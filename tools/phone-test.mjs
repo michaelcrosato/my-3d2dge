@@ -37,7 +37,7 @@
 // the platformer's toast over its card and its two thumbs (input.clicked()). The 3D kits hold the columns, GAME OVER's
 // flick and the toast over a card (tools/kit3d-test.mjs, 4). The army's case (17) went with the strategy module and its
 // fixture: 200 units under orders in budget, r.pick over a crowd, a tap that selects and orders, a long press's box, a drag
-// that pans (r.pick, the box and the free camera went from the engine with D277; a drag's pan stays in
+// that pans (r.pick, the box and the free camera went from the engine; a drag's pan stays in
 // tools/contract-test.mjs).
 // Usage: node tools/phone-test.mjs [kit ...]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1
 // on failure. Each check prints what it measured, so a failure says what a player would have seen.

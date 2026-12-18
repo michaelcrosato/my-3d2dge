@@ -66,10 +66,10 @@
  *    steps at once, game.input.tap('jump') and hold('right') script input, game.debug = { snapshot() { ... } } is
  *    your game's handle for tests and tools; game.stop(), start() and dispose() stop, resume and end it.
  * Errors in your game are shown on screen and in the console (game.errors).
- * THE HANDOFF PACKAGE holds this file and what it needs (dist/handoff/ in the repo):
- *    API.md, the card (read it whole; the single-file editions embed it), API-INDEX.md (every public name, one line
- *    each: search it), AI_GUIDE.md (the recipes), tools/check.mjs, filmstrip.mjs and replay.mjs, and game/, a
- *    template game with a headless test.
+ * THIS FILE IS YOURS TO CHANGE: fix, extend or rewrite any of it as you see fit. Handed on its own (dist/my-3d2dge.js:
+ *    the core and every module), its manuals are beside it in the repo: API.md, the card (read it whole; a kit's page
+ *    embeds it), API-INDEX.md (every public name, one line each: search it), AI_GUIDE.md (the recipes), and
+ *    tools/check.mjs, filmstrip.mjs and replay.mjs, which play, film and replay a game.
  * MORE, outside this file (github.com/michaelcrosato/my-3d2dge; search it and take only what a game needs, its files
  *    are large): 329 curated motion clips and 2,548 motion-capture takes as readable key poses that play on any
  *    Humanoid by name (docs/CLIPS.md is their card: tools/anim-find.mjs searches them, tools/anim-set.mjs cuts the
@@ -13950,7 +13950,7 @@ const SESSION = (() => {
   // the save is the engine's keys, never the rest of the storage: on 52in1 every game shares it (the hub's rule: a game
   // reads and removes only its own, never clear(), never a key of the hub's, ai-hub:), so a session carries no key another
   // engine wrote, and its replay (tools/replay.mjs, a fresh profile) removes and writes none. The engine's: my3d2dge:
-  // (E.store, the settings, this switch; my3d2dge. too, the Stress Test's), which on an origin several
+  // (E.store, the settings, this switch; my3d2dge. too, the retired stress test's), which on an origin several
   // my-3D2dge games share (52in1's) are theirs too, and this page's language (lang:<page>)
   const own = (k, page) => typeof k === 'string' && (/^my3d2dge[:.]/.test(k) || k === 'lang:' + page);
   if (!R) try { const now = pageKey(); for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (own(k, now)) rec.storage.push([k, localStorage.getItem(k)]); } } catch (e) { /* no storage */ }

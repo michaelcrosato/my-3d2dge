@@ -18,14 +18,12 @@
 //      behind a wall), cycle goes round to the next and keeps the lock when none other is in sight, the chase camera
 //      frames both and ground() strafes round the target, the lock lets go of a target that dies, leaves or goes out of
 //      range; the same at 60, 90, 120 and 144 frames (camera zones, tank steering and the door between rooms went with
-//      3D Horror, D274; world.reach and the door thing with D277)
+//      3D Horror, D274; world.reach and the door thing)
 //   3d. (vehicles, tracks, flight and their split screen went with the 3D engine's section 8b, D268)
 //   3e. first person with the cel filter, on both backends: the filtered hall and the overlay's gun are both drawn
 //      (check-output/kit3d/fps-cel-<backend>.png); a fixed camera's roll leans the way pen.at's does (its right side down)
-//   3f. the handoff package's 3D side (dist/handoff/, D85), served as the site serves it (/handoff/): each 3D kit's page
-//      starts its slice from its deep link on the package's own engines and vendor/ (nothing loaded from outside
-//      /handoff/), and its proof gives the hash the site's kit gave; the 3D template (game3d/) plays; the package's
-//      vendor/ is the repository's byte for byte; tools/check.mjs, run in the package, serves a 3D page and passes it
+//   3f. tools/check.mjs serves a 3D page and passes it: the quick start's page, as the manual hosts it (the handoff
+//      package's 3D side, which this part played, retired with the package)
 //   4. on an emulated phone held upright (390 x 844 at 3x, touch): every kit starts, the 3D picture lies exactly under the
 //      game's, the touch buttons are there, four or more in two columns right of the middle (the move stick's half
 //      clear); a sideways flick on GAME OVER goes to the title (not one in its first moment); on four phones (320 to 430
@@ -438,37 +436,12 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
   }
 }
 
-/* 3f. the handoff package's 3D side */
-if (existsSync(join(root, 'dist/handoff/my-3d2dge-3d.js'))) {
-  const HO = join(root, 'dist/handoff');
-  for (const f of readdirSync(join(root, 'vendor')).filter(d => d !== 'hub').flatMap(d => readdirSync(join(root, 'vendor', d)).map(x => 'vendor/' + d + '/' + x)))   // (the 3D libraries: vendor/hub/ is 52in1's, not the package's)
-    if (!existsSync(join(HO, f)) || !readFileSync(join(HO, f)).equals(readFileSync(join(root, f)))) fail(`handoff: ${f} is not the repository's byte for byte (node tools/build.mjs copies it)`);
-  // (a page of the package: no errors, and every file it loaded is the package's own, under /handoff/)
-  const open = async (path, ready, arg) => {
-    const page = await browser.newPage({ viewport: { width: 1000, height: 640 } }), errors = watch(page);
-    await page.goto(SITE + path);
-    try { await page.waitForFunction(ready, arg, { timeout: 120000 }); } catch (e) { errors.push('it did not start in 120 s'); }
-    const outside = await page.evaluate(() => performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => !p.startsWith('/handoff/') && p !== '/favicon.ico'));
-    if (outside.length) errors.push('it loaded files from outside the package: ' + [...new Set(outside)].join(', '));
-    return { page, errors };
-  };
-  for (const s of SLICES) {
-    const label = `handoff: kits/3d-${s}.html#${s}`;
-    const { page, errors } = await open(`/handoff/kits/3d-${s}.html?backend=webgl#${s}`, id => window.__game && __game.game.sceneName === id && __game.scenes[id].world.stats.frames > 2, s);
-    if (!errors.length) {
-      const h = await page.evaluate(id => __game.scenes[id].run(600), s);
-      if (hashes[s] && hashes[s].webgl && h !== hashes[s].webgl) fail(`${label}: its proof gives ${h}, the site's kit ${hashes[s].webgl} (the package's kit should be the same game)`);
-    }
-    for (const e of errors) fail(`${label}: ${e}`);
-    await page.close();
-  }
-  {
-    const { page, errors } = await open('/handoff/game3d/index.html?backend=webgl', () => window.My3D2dge && My3D2dge.current && My3D2dge.current.sceneName === 'play' && My3D2dge.World3D.worlds.some(w => w.stats.frames > 2));
-    for (const e of errors) fail(`handoff: game3d/index.html: ${e}`);
-    await page.close();
-  }
-  const c = spawnSync(process.execPath, ['tools/check.mjs', 'game3d/index.html', '--out', join(OUT, 'handoff-check')], { cwd: HO, encoding: 'utf8', env: process.env });
-  if (c.status !== 0 || !/no errors/.test(c.stdout)) fail(`handoff: node tools/check.mjs game3d/index.html, run in the package, failed (exit ${c.status}): ${(c.stdout + c.stderr).split('\n').filter(l => /error|Error|FAIL/.test(l)).join(' | ').slice(0, 500)}`);
+/* 3f. tools/check.mjs on a 3D page: the quick start's, as the manual hosts it, written beside the pictures (the checker
+   serves it from the repository, the folder above it, where /dist/ and /vendor/ are) */
+{
+  writeFileSync(join(OUT, 'quickstart.html'), QUICK);
+  const c = spawnSync(process.execPath, ['tools/check.mjs', join(OUT, 'quickstart.html'), '--out', join(OUT, 'check')], { cwd: root, encoding: 'utf8', env: process.env });
+  if (c.status !== 0 || !/no errors/.test(c.stdout)) fail(`node tools/check.mjs on the quick start's page failed (exit ${c.status}): ${(c.stdout + c.stderr).split('\n').filter(l => /error|Error|FAIL/.test(l)).join(' | ').slice(0, 500)}`);
 }
 
 /* 4. an upright phone */
@@ -603,4 +576,4 @@ await browser.close();
 server.close();
 for (const n of [...new Set(notes)]) console.log('note: ' + n);
 if (problems.length) { console.error('3D kits check FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
-console.log(`3D kits check passed: the rules hold in ${SOURCES.length} sources; the manual's quick start runs; ${pages.length} pages on WebGL 2 and WebGPU, ${SLICES.length} slices (${Object.entries(hashes).map(([s, h]) => s + ' ' + (h.webgl || h.webgpu)).join(', ')}: the same hash on both backends and run again, no pipeline built mid-game); the camera's contracts at 60, 90, 120 and 144 Hz; every kit on a phone; ${pictures} pictures in check-output/kit3d/`);
+console.log(`3D kits check passed: the rules hold in ${SOURCES.length} sources; the manual's quick start runs, and tools/check.mjs serves and passes its page; ${pages.length} pages on WebGL 2 and WebGPU, ${SLICES.length} slices (${Object.entries(hashes).map(([s, h]) => s + ' ' + (h.webgl || h.webgpu)).join(', ')}: the same hash on both backends and run again, no pipeline built mid-game); the camera's contracts at 60, 90, 120 and 144 Hz; every kit on a phone; ${pictures} pictures in check-output/kit3d/`);

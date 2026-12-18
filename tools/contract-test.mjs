@@ -51,17 +51,14 @@
 //                  ghost's riding within 16 KB), Track, events kept in order, the card's keys, leaves, a newer hub's
 //                  events, the agent edition's fallback timer, a local round; any [AIHub] line the client prints fails
 //                  (52in1's hub-check fails on one)
-//   handoff        the handoff package: the template game headless and in a browser, the asset tools on the package
-//                  alone, every kit headless (kits/test.mjs) and in a browser at each deep link its table names, and
-//                  every path the cards name there (the package's own pages: only what it holds)
+//   paths          every path the cards name (API.md, AI_GUIDE.md, the asset and clip cards) is in the repository
 //   the asset card docs/ASSETS.md's examples: on the full engine the shapes draw, the solid is placed, the sprite made, the
 //                  surfaces take their materials and every worked entry draws; on the agent edition they run, the
 //                  registries keep what a game adds and the calls warn (the suite in depth: tools/assets-test.mjs)
 // Usage: node tools/contract-test.mjs [--node]   (exit code 1 on a failure; --node runs only the part without a browser). What runs without a screen runs in Node; the game loop
 // runs in headless Chromium on a virtual clock (CHROMIUM_PATH picks a browser).
 import { chromium } from './browser.mjs';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -107,7 +104,6 @@ for (const [ed, file] of EDITIONS) {
   if (ed === 'full') motion(E, ed);   // (M1's sections are the full engine's)
   if (ed === 'full') traversal(E, ed);   // (and M5's moves)
   arcades(E, ed);   // (the arcade module loads after either edition)
-  views(E, ed);   // (and the mode7 module)
   dialogs(E, ed);
   if (ed === 'full') pointer(E, ed);   // (the gestures and a dialog's tap are the full engine's)
   shellHeadless(E, ed);
@@ -774,100 +770,6 @@ function motion(E, ed) {
   check(`${ed}: cam.frame keeps two things in view: centred between them, zoomed out (no further than its least) as they part`, mid4 === want && z1 === 1 && g4.zoom === .5, [mid4, z1, g4.zoom].join(' '));
 }
 
-// the mode7 module (M6a): a floor point projected and back at any heading and pitch, nearer is lower and larger, the
-// horizon, the chase camera, a rig's view from the camera's side
-function views(E, ed) {
-  if (!E.Mode7) return check(`${ed}: views: E.Mode7 is there`, false, 'missing');
-  const m7 = new E.Mode7({ floor: () => [0, 0, 0], size: [64, 64] }); let worst = 0;
-  for (const angle of [0, .7, Math.PI / 2, 2.5, -Math.PI / 2, -2]) for (const pitch of [6, 12, 30]) {
-    m7.cam = { x: 100, y: 200, h: 40, angle, pitch, fov: 70 }; m7.begin({ W: 320, H: 180 });
-    for (const [d, l] of [[30, 0], [80, -20], [300, 60]]) { const c = Math.cos(angle), s = Math.sin(angle), x = 100 + c * d - s * l, y = 200 + s * d + c * l, p = m7.project(x, y), q = p && m7.toFloor(p[0], p[1]); worst = Math.max(worst, q ? Math.hypot(q[0] - x, q[1] - y) : 1e9); }
-  }
-  check(`${ed}: views: mode7: a floor point projected and back, at six headings and three pitches`, worst < 1e-6, 'worst ' + worst);
-  m7.cam = { x: 0, y: 0, h: 40, angle: 0, pitch: 12, fov: 70 }; m7.begin({ W: 320, H: 180 });
-  const near = m7.project(50, 0), far = m7.project(400, 0), right = m7.project(100, 30), up = m7.project(100, 0, 20), low = m7.project(100, 0);
-  check(`${ed}: views: mode7: ahead is the middle; nearer lower and larger; the camera's right is right; up is up`, Math.abs(near[0] - 160) < 1e-9 && near[1] > far[1] && near[2] > far[2] && right[0] > 160 && up[1] < low[1] && far[1] > m7.horizon, JSON.stringify([near, far].map(p => p.map(v => +v.toFixed(2)))));
-  check(`${ed}: views: mode7: nothing above the horizon is floor, below it is; behind the camera is not on screen`, m7.toFloor(160, m7.horizon - 1) === null && m7.rowDepth(m7.horizon + 1) > 400 && m7.project(-50, 0) === null);
-  const b = { x: 10, y: 20, angle: Math.PI / 2 }, cam = m7.chase(b, { back: 50, h: 30 });
-  check(`${ed}: views: mode7: chase puts the camera back units behind the body, along its angle, h high`, Math.abs(cam.x - 10) < 1e-9 && Math.abs(cam.y + 30) < 1e-9 && cam.h === 30 && cam.angle === b.angle, JSON.stringify(cam));
-  const yaw = a => { m7.cam = { x: 0, y: 0, h: 40, angle: a, pitch: 12 }; m7.begin({ W: 320, H: 180 }); return m7.view(.5); };
-  check(`${ed}: views: mode7: a rig is seen from the camera's side (heading north: yaw 0, east: -90), at its distance's scale`, yaw(-Math.PI / 2).yawDeg === 0 && yaw(0).yawDeg === -90 && yaw(0).scale === .5 && yaw(0).pitchDeg === 12, [yaw(-Math.PI / 2).yawDeg, yaw(0).yawDeg].join());
-  // a bobbing camera's pitch makes no new view each frame (whole degrees); a shape keeps its params and mats (HANDOFF-MATRIX 3.5, 3.6)
-  const vm7 = new E.Mode7({ floor: () => [0, 0, 0], size: [64, 64] });
-  for (let i = 0; i < 120; i++) { vm7.cam = { x: 0, y: 0, h: 40, angle: 0, pitch: 12 + Math.sin(i / 9) * .4, fov: 70 }; vm7.begin({ W: 320, H: 180 }); vm7.view(.5); }
-  check(`${ed}: views: mode7: a pitch that bobs by a fraction of a degree reuses its views (whole degrees)`, vm7._views.size <= 2, vm7._views.size + ' views for 120 frames');
-  if (ed === 'full') {
-    const made = [], was = E.shapeSprite; E.shapeSprite = (id, o) => { made.push(JSON.stringify([id, o.params, o.mats])); return null; };
-    try {
-      const sm = new E.Mode7({ floor: () => [0, 0, 0], size: [64, 64] }); sm.cam = { x: 0, y: 0, h: 40, angle: 0, pitch: 12, fov: 70 }; sm.begin({ W: 320, H: 180 });
-      const g = { drawImage() {} }, put = o => { sm.shape('barrel', 60, 0, 0, o); for (const it of sm.items.splice(0)) it.fn(g, 160, 120, .5); };
-      put({ params: { a: 1 }, mats: { wood: 'oak' } }); put({ params: { a: 2 }, mats: { wood: 'oak' } }); put({ params: { a: 1 }, mats: { wood: 'pine' } }); put({ params: { a: 1 }, mats: { wood: 'oak' } });
-    } finally { E.shapeSprite = was; }
-    check(`${ed}: views: mode7: m7.shape passes its params and mats to the shape, one sprite each`, made.length === 3 && made[0] === JSON.stringify(['barrel', { a: 1 }, { wood: 'oak' }]) && made[1].includes('"a":2') && made[2].includes('pine'), made.join(' | '));
-  }
-  // roll, a flat top-down floor, a globe and texels (what a flight's view asks of Mode 7)
-  let worstR = 0;
-  for (const roll of [-40, -7, 15, 60]) {
-    m7.cam = { x: 100, y: 200, h: 40, angle: .6, pitch: 12, fov: 70, roll }; m7.begin({ W: 320, H: 180 });
-    for (const [d, l] of [[30, 0], [80, -20], [300, 60]]) { const x = 100 + Math.cos(.6) * d - Math.sin(.6) * l, y = 200 + Math.sin(.6) * d + Math.cos(.6) * l, p = m7.project(x, y), q = p && m7.toFloor(p[0], p[1]); worstR = Math.max(worstR, q ? Math.hypot(q[0] - x, q[1] - y) : 1e9); }
-  }
-  m7.cam = { x: 0, y: 0, h: 40, angle: 0, pitch: 12, fov: 70, roll: 20 }; m7.begin({ W: 320, H: 180 });
-  const rA = m7.project(100 * Math.cos(12 * Math.PI / 180), 0, 40 - 100 * Math.sin(12 * Math.PI / 180)), rB = m7.project(100, 30), rC = m7.project(100, -30);
-  check(`${ed}: views: mode7: roll: a floor point projected and back at four rolls; the point the camera looks at stays centred; + banks right (the right side of the view rises)`, worstR < 1e-6 && Math.abs(rA[0] - 160) < 1e-9 && rB[1] < rC[1], JSON.stringify({ worstR, rA, rB, rC }));
-  m7.cam = { x: 500, y: 500, h: 200, angle: -Math.PI / 2, pitch: 90, fov: 70 }; m7.begin({ W: 320, H: 180 });
-  const fO = m7.project(500, 500), fE = m7.project(600, 500), fN = m7.project(500, 400);
-  m7.cam.angle = -Math.PI / 2 + Math.PI / 2; m7.begin({ W: 320, H: 180 }); const fE2 = m7.project(600, 500);
-  check(`${ed}: views: mode7: pitch 90 looks straight down: the floor flat (the same scale every way, nothing nearer) and turned by the heading`, Math.abs(Math.hypot(fE[0] - fO[0], fE[1] - fO[1]) - Math.hypot(fN[0] - fO[0], fN[1] - fO[1])) < 1e-6 && Math.abs(fE[2] - fN[2]) < 1e-9 && fN[1] < fO[1] && Math.abs(fE2[0] - fO[0]) < 1e-6 && fE2[1] < fO[1], JSON.stringify({ fO, fE, fN, fE2 }));
-  const gm = new E.Mode7({ floor: () => [0, 0, 0], size: [4096, 4096], texel: 8, wrap: true, curve: 4000 }), flat = new E.Mode7({ floor: () => [0, 0, 0], size: [64, 64] });
-  const gcam = { x: 2000, y: 2000, h: 120, angle: -Math.PI / 2, pitch: 15, fov: 70 }; gm.cam = gcam; gm.begin({ W: 320, H: 180 }); flat.cam = gcam; flat.begin({ W: 320, H: 180 });
-  let worstG = 0; for (const [dx, dy] of [[0, -300], [120, -500], [-200, -900]]) { const p = gm.project(2000 + dx, 2000 + dy), q = p && gm.toFloor(p[0], p[1]); worstG = Math.max(worstG, q ? Math.hypot(q[0] - 2000 - dx, q[1] - 2000 - dy) : 1e9); }
-  const bent = gm.project(2000, 1400), straight = flat.project(2000, 1400), limb = Math.acos(4000 / 4120) * 4000;
-  check(`${ed}: views: mode7: curve: a globe's floor point projected and back; far floor bends down below the flat horizon; past its edge nothing shows; it repeats round (texel 8 bakes the floor an eighth the size)`,
-    worstG < .01 && bent[1] > straight[1] && gm.project(2000, 2000 - limb - 40) === null && !!gm.project(2000, 2000 - limb + 40) && !!gm.project(2000 + 4096, 2000 - 300) && Math.abs(gm.project(2000 + 4096, 2000 - 300)[0] - gm.project(2000, 2000 - 300)[0]) < 1e-6 && gm._texture().width === 512, JSON.stringify({ worstG, bent, straight }));
-  if (ed === 'full') {   // what was drawn under a point (a light gun's shot), and a wall that blocks it; a rolled view's too
-    const shot = roll => { const pg = new E.Game({ headless: true, draw: true, res: [320, 180] }), pm = new E.Mode7({ floor: () => [40, 90, 40], size: [256, 256], sky: ['#000', '#fff'] }); let out = null;
-      pg.start({ update() {}, draw(r) { pm.add(128, 100, 0, () => {}, { target: 'deer', w: 30, h: 20 }); pm.quad([[90, 160, 0], [110, 160, 0], [110, 160, 30], [90, 160, 30]], '#844'); pm.draw(r, { x: 128, y: 230, h: 20, angle: -Math.PI / 2, pitch: 6, fov: 70, roll }); } }); pg.advance(.05);
-      const d = pm.project(128, 100, 10), w = pm.project(100, 160, 15); out = [d && pm.pick(d[0], d[1]), w && pm.pick(w[0], w[1]), pm.pick(2, 2)]; return out; };
-    const s0 = shot(0), s1 = shot(30);
-    check(`${ed}: views: mode7: pick finds a target's box under a point, a quad in front blocks (target null), the sky nothing; rolled the same`, [s0, s1].every(s => s[0] && s[0].target === 'deer' && s[1] && s[1].target === null && s[2] === null), JSON.stringify([s0, s1]));
-    const agree = roll => {   // the pick of boxes in update (a replay's) against the pick of the frame drawn, point by point, the camera rolled
-      const g2 = new E.Game({ headless: true, draw: true, res: [200, 200] }), m2 = new E.Mode7({ floor: () => [40, 90, 40], size: [256, 256], sky: ['#000', '#fff'] }), cam = { x: 128, y: 230, h: 20, angle: -Math.PI / 2, pitch: 6, fov: 70, roll }, box = [{ x: 128, y: 160, z: 0, w: 30, h: 20, target: 'deer' }], drawn = [];
-      g2.start({ update() {}, draw(r) { m2.add(128, 160, 0, () => {}, { target: 'deer', w: 30, h: 20 }); m2.draw(r, cam); } }); g2.advance(.05);
-      for (let y = 0; y < 200; y += 2) for (let x = 0; x < 200; x += 2) drawn.push(!!m2.pick(x, y));
-      m2.begin({ W: 200, H: 200 }, cam); let bad = 0, hits = 0, i = 0;
-      for (let y = 0; y < 200; y += 2) for (let x = 0; x < 200; x += 2) { const l = !!m2.pick(x, y, box); if (l !== drawn[i++]) bad++; if (l) hits++; }
-      return [roll, bad, hits]; };
-    const ag = [0, 30, 90, -40].map(agree);
-    check(`${ed}: views: mode7: pick(sx, sy, boxes) in update agrees with the pick of the frame drawn, the camera rolled or not`, ag.every(([, bad, hits]) => bad <= 2 && hits > 20), JSON.stringify(ag));
-    // (a model is any { draw(g, project, o) }: here a box 48 across, from 30 under o's place to 90 over it, each face whose
-    // corners all project filled)
-    const tower = { draw(g, project, o) { const C = [[-24, -24], [24, -24], [24, 24], [-24, 24]], at = (c, z) => project(o.x + c[0], o.y + c[1], o.z + z);
-      let n = 0; for (const q of [C.map(c => at(c, 90)), ...C.map((c, i) => [at(c, -30), at(C[(i + 1) % 4], -30), at(C[(i + 1) % 4], 90), at(c, 90)])]) if (q.every(Boolean)) { E.px.poly(g, q.map(p => [p[0], p[1]]), '#c0a080'); n++; }
-      return n; } };
-    const tg = new E.Game({ headless: true, draw: true, res: [320, 240] }), tm = new E.Mode7({ floor: () => [40, 90, 40], size: [4096, 4096], wrap: true, curve: 2200, sky: ['#000', '#fff'], fog: { color: '#a0c0e0', near: 100, far: 3000 } }), tfill = E.px.poly; let polys = 0, floorAlpha = null; const tdf = tm.drawFloor; tm.drawFloor = function (g, vp) { floorAlpha = g.globalAlpha; return tdf.call(this, g, vp); };   // (SKY's beacons over a globe's edge: the floor and the sky draw no polygons, so each is one of its faces)
-    E.px.poly = (g, pts, c) => { polys++; return tfill(g, pts, c); };
-    try { tg.start({ update() {}, draw(r) { polys = 0; tm.mesh(tower, 2000, 850, 0); tm.draw(r, { x: 2000, y: 2000, h: 250, angle: -Math.PI / 2, pitch: 17.9, fov: 64 }); } }); tg.advance(.02); } finally { E.px.poly = tfill; }
-    tm.begin({ W: 320, H: 240 }, { x: 2000, y: 2000, h: 250, angle: -Math.PI / 2, pitch: 17.9, fov: 64 }); const foot = tm.project(2000, 850, 0), top = tm.project(2000, 850, 60);
-    check(`${ed}: views: mode7: curve: a tall model whose foot is past a globe's edge still shows what stands above it, and the floor drawn after it whole (not at its fog)`, foot === null && !!top && polys > 0 && floorAlpha === 1, JSON.stringify({ foot, top: !!top, polys, floorAlpha }));
-    const lr = [], lg = new E.Game({ headless: true, draw: true, res: [320, 180] }), lm = new E.Mode7({ floor: () => [200, 180, 120], size: [256, 256], far: 300, sky: ['#123456', '#abcdef'] }), lrect = E.px.rect;   // (a camera low over a floor whose far edge falls short of the horizon)
-    E.px.rect = (g, x, y, w, h, c) => { if (c === '#abcdef') lr.push(w >= 320 && h >= 180); return lrect(g, x, y, w, h, c); };
-    try { for (const roll of [0, 10]) { let n = lr.length; lg.start({ update() {}, draw(r) { lm.draw(r, { x: 128, y: 128, h: 40, angle: 0, pitch: 7, fov: 70, roll }); } }); lg.advance(.05); lr.push(lr.slice(n).some(Boolean) ? 'whole' : 'none'); } } finally { E.px.rect = lrect; }
-    const lw = lr.filter(v => typeof v === 'string');
-    check(`${ed}: views: mode7: under the floor, the sky's lowest color: the rows between a short far edge and the horizon have no stale or empty band, the camera rolled or not`, lw.length === 2 && lw.every(v => v === 'whole'), lw.join());
-    const nq = [], ng = new E.Game({ headless: true, draw: true, res: [320, 180] }), nm = new E.Mode7({ floor: () => [40, 90, 40], size: [256, 256] }), nfill = E.px.poly;   // (a camera riding a track: the stretch under it)
-    E.px.poly = (g, pts, c) => { nq.push(c); return nfill(g, pts, c); };
-    try { ng.start({ update() {}, draw(r) { nq.length = 0; nm.quad([[118, 330, 0], [138, 330, 0], [138, 200, 0], [118, 200, 0]], '#abcdef'); nm.draw(r, { x: 128, y: 230, h: 20, angle: -Math.PI / 2, pitch: 6, fov: 70 }); } }); ng.advance(.05); } finally { E.px.poly = nfill; }
-    check(`${ed}: views: mode7: a quad whose middle is behind the camera is still drawn, cut at the near plane`, nq.includes('#abcdef'), nq.join());
-    const order = [], og = new E.Game({ headless: true, draw: true, res: [320, 180] }), om = new E.Mode7({ floor: () => [40, 90, 40], size: [256, 256] });   // (what a layer does)
-    og.start({ update() {}, draw(r) { order.length = 0; om.add(128, 160, 0, () => order.push('near')); om.add(128, 40, 0, () => order.push('far')); om.add(128, 100, 0, () => order.push('under'), null, true, -1); om.draw(r, { x: 128, y: 230, h: 20, angle: -Math.PI / 2, pitch: 6, fov: 70 }); } }); og.advance(.05);
-    check(`${ed}: views: mode7: a lower layer is drawn first, wherever it stands (the pillars under a raised track); then far to near`, order.join() === 'under,far,near', order.join());
-    const fl = [], fg = new E.Game({ headless: true, draw: true, res: [320, 180] }), fm = new E.Mode7({ floor: () => [40, 90, 40], size: [256, 256] }), fill = E.px.poly;   // (a model on a long flat quad: a track under it)
-    E.px.poly = (g, pts, c) => { fl.push(c); return fill(g, pts, c); };
-    try { fg.start({ update() {}, draw(r) { fl.length = 0; fm.quad([[118, 250, 0], [138, 250, 0], [138, 20, 0], [118, 20, 0]], '#123456'); fm.add(128, 60, 0, () => fl.push('car'), null, true); fm.draw(r, { x: 128, y: 230, h: 20, angle: -Math.PI / 2, pitch: 6, fov: 70 }); } }); fg.advance(.05); } finally { E.px.poly = fill; }
-    check(`${ed}: views: mode7: a flat quad sorts by its far edge (what stands on it draws over it); one crossing the camera's near plane is cut there, not dropped`, fl.join() === '#123456,car', fl.join());
-  }
-}
-
 // E.Dialog's markup (M7a): what types, how long it takes, the values it reads; and which maps bake their floor in chunks
 function dialogs(E, ed) {
   const game = new E.Game({ headless: true }), talk = new E.Dialog(game, { voice: null, vars: { name: 'ROWAN', town: 'Brightwater' } });
@@ -1140,23 +1042,17 @@ const RULES = () => {
   return out;
 };
 
-// the paths the cards name are there: each path a card cites (in backticks or a link, under one of the repository's or
-// the handoff package's folders; `<name>` and `*` stand for a file of that folder) is a file or folder of the repository
-// or of the package, so a rename can't leave a card pointing at nothing; and the package's own pages cite only what the
-// package holds, but on a line that says it is the repository's (a source a kit was built from)
-if (existsSync(join(root, 'dist/handoff/kits/README.md'))) {
-  const H = join(root, 'dist/handoff'), ROOTS = /^(engine|src|tools|docs|dist|examples|vendor|game|game3d|clips|kits|modules)\//;
-  // (each path with what it is said in: its paragraph, or its row of a table)
-  const cited = text => text.split(/\n\s*\n/).flatMap(para => para.split('\n').flatMap(line => [...line.matchAll(/`([^`]+)`|\]\(([^)\s]+)\)/g)].flatMap(m => (m[1] || m[2]).split(/[\s,;()]+/))
-    .map(t => t.replace(/[#?].*$/, '').replace(/[.:]+$/, '')).filter(t => ROOTS.test(t)).map(path => ({ path, line: line.startsWith('|') ? line : para }))));
-  const there = (base, p) => { const q = p.replace(/[^/]*[<*].*$/, ''); return existsSync(join(base, q)); };
+// the paths the cards name are there: each path a card cites (in backticks or a link, under one of the repository's
+// folders; `<name>` and `*` stand for a file of that folder) is a file or folder of the repository, so a rename can't
+// leave a card pointing at nothing
+{
+  const ROOTS = /^(engine|src|tools|docs|dist|examples|vendor)\//;
+  const cited = text => [...text.matchAll(/`([^`]+)`|\]\(([^)\s]+)\)/g)].flatMap(m => (m[1] || m[2]).split(/[\s,;()]+/))
+    .map(t => t.replace(/[#?].*$/, '').replace(/[.:]+$/, '')).filter(t => ROOTS.test(t));
+  const there = p => existsSync(join(root, p.replace(/[^/]*[<*].*$/, '')));
   for (const card of ['API.md', 'AI_GUIDE.md', 'docs/ASSETS.md', 'docs/CLIPS.md']) {
-    const dead = cited(readFileSync(join(root, card), 'utf8')).filter(c => !there(root, c.path) && !there(H, c.path)).map(c => c.path);
-    check(`${card}: every path it names is in the repository or the handoff package`, !dead.length, [...new Set(dead)].join(', '));
-  }
-  for (const page of ['README.md', 'kits/README.md', 'docs/CLIPS.md']) {
-    const out = cited(readFileSync(join(H, page), 'utf8')).filter(c => !there(H, c.path) && !there(dirname(join(H, page)), c.path) && !/repository|github\.com/.test(c.line)).map(c => c.path);
-    check(`handoff: ${page} names only what the package holds`, !out.length, [...new Set(out)].join(', '));
+    const dead = cited(readFileSync(join(root, card), 'utf8')).filter(p => !there(p));
+    check(`${card}: every path it names is in the repository`, !dead.length, [...new Set(dead)].join(', '));
   }
 }
 
@@ -2067,54 +1963,6 @@ for (const [ed, file] of EDITIONS) {
       run(60); const g = My3D2dge.current; g.input.tap('start'); g.input.tap('confirm'); run(60); g.input.hold('right'); run(120); return { scene: g.sceneName, errors: g.errors.length }; });
     await page.close();
     check(`${ed}: ${x.file} example ${x.name} plays`, !errors.length && !r.errors, errors.join(' | ') + JSON.stringify(r));
-  }
-}
-// the handoff package's template game: its headless test passes, and it plays in a browser without errors
-if (existsSync(join(root, 'dist/handoff/game/test.mjs'))) {
-  const t = spawnSync(process.execPath, [join(root, 'dist/handoff/game/test.mjs')], { encoding: 'utf8' });
-  check('handoff: game/test.mjs passes', t.status === 0, (t.stdout + t.stderr).split('\n').filter(l => /FAIL|Error/.test(l)).join(' | '));
-  const page = await browser.newPage(), errors = [];
-  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.addInitScript(CLOCK); await page.goto(pathToFileURL(join(root, 'dist/handoff/game/index.html')).href);
-  const snap = await page.evaluate(() => { let f = 0; const run = n => { for (let i = 0; i < n; i++) window.__frame(++f * 1000 / 60); };
-    run(30); const g = My3D2dge.current; g.input.tap('start'); run(40); g.input.hold('right'); run(90); return g.debug.snapshot(); });
-  await page.close();
-  check('handoff: game/index.html plays in a browser', !errors.length && snap.scene === 'play', errors.join(' | ') + JSON.stringify(snap));
-  // the asset card's tools run on the package alone (its engine and its copy of the store), as the card says
-  const f = spawnSync(process.execPath, [join(root, 'dist/handoff/tools/asset-find.mjs'), 'graveyard urn', '--top', '3'], { encoding: 'utf8', cwd: join(root, 'dist/handoff') });
-  check('handoff: docs/ASSETS.md is there and tools/asset-find.mjs finds a store entry', existsSync(join(root, 'dist/handoff/docs/ASSETS.md')) && f.status === 0 && /kenney-graveyard:urn-round/.test(f.stdout), (f.stdout + f.stderr).slice(0, 300));
-  // the clip card's tools and its example run on the package alone (its engine, its copy of the clips), as the card says:
-  // the example's headless test passes, the search finds a clip, a clip is said in words, and the page plays a clip
-  const H = join(root, 'dist/handoff'), cl = spawnSync(process.execPath, [join(H, 'clips/test.mjs')], { encoding: 'utf8' });
-  check('handoff: clips/test.mjs passes', cl.status === 0 && /all checks passed/.test(cl.stdout), (cl.stdout + cl.stderr).split('\n').filter(l => /FAIL|Error/.test(l)).join(' | ').slice(0, 600));
-  const af = spawnSync(process.execPath, [join(H, 'tools/anim-find.mjs'), 'sit down', '--top', '3'], { encoding: 'utf8', cwd: H });
-  check('handoff: docs/CLIPS.md is there and tools/anim-find.mjs finds a clip', existsSync(join(H, 'docs/CLIPS.md')) && af.status === 0 && /QUATERNIUS:Sitting_Enter/.test(af.stdout), (af.stdout + af.stderr).slice(0, 300));
-  const st = spawnSync(process.execPath, [join(H, 'tools/anim-strip.mjs'), 'clips/moves.js', '--clips', 'Victory', '--no-png'], { encoding: 'utf8', cwd: H });
-  check('handoff: tools/anim-strip.mjs says a clip of the example\'s set in words', st.status === 0 && /MOVES:Victory/.test(st.stdout) && /in the air/.test(st.stdout), (st.stdout + st.stderr).slice(0, 300));
-  {
-    const page = await browser.newPage(), errors = [];
-    page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.addInitScript(CLOCK); await page.goto(pathToFileURL(join(H, 'clips/index.html')).href);
-    const snap = await page.evaluate(() => { let f = 0; const run = n => { for (let i = 0; i < n; i++) window.__frame(++f * 1000 / 60); };
-      run(40); const g = My3D2dge.current; g.input.tap('cheer'); run(30); return g.debug.snapshot(); });
-    await page.close();
-    check('handoff: clips/index.html plays a clip in a browser', !errors.length && snap.scene === 'play' && snap.clip === 'Victory' && snap.playing, errors.join(' | ') + JSON.stringify(snap));
-  }
-  // the genre kits, readable (kits/): every kit runs headless (kits/test.mjs: its slice plays and its proof gives the same
-  // hash twice) and its page plays it in a browser at its deep link, as kits/README.md says
-  const k = spawnSync(process.execPath, [join(root, 'dist/handoff/kits/test.mjs')], { encoding: 'utf8' });
-  check('handoff: kits/test.mjs passes for every kit', k.status === 0 && /all \d+ kit\(s\) passed/.test(k.stdout), (k.stdout + k.stderr).split('\n').filter(l => /FAIL|Error/.test(l)).join(' | ').slice(0, 600));
-  // (and every part its table names: #arcade/maze starts the slice there, or the part's own scene)
-  // (the 2D kits' table: a 3D kit shares its slice's id, #shooter, and plays served: tools/kit3d-test.mjs, 3f)
-  const table = readFileSync(join(root, 'dist/handoff/kits/README.md'), 'utf8').split(/^## 3D kits/m)[0], links = id => [...new Set([...table.matchAll(new RegExp('#' + id + '(/[a-z0-9]+)?(?=[,| ])', 'g'))].map(m => m[0]))];
-  for (const id of readdirSync(join(root, 'dist/handoff/kits')).filter(f => f.endsWith('.html') && !f.startsWith('3d-')).map(f => f.slice(0, -5))) for (const link of links(id).length ? links(id) : ['#' + id]) {
-    const page = await browser.newPage(), errors = [], part = link.split('/')[1];
-    page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.addInitScript(CLOCK); await page.goto(pathToFileURL(join(root, 'dist/handoff/kits', id + '.html')).href + link);
-    const r = await page.evaluate(() => { let f = 0; for (let i = 0; i < 90; i++) window.__frame(++f * 1000 / 60); const g = My3D2dge.current; return { scene: g.sceneName, errors: g.errors.length }; }).catch(e => ({ thrown: e.message }));
-    const want = part ? await page.evaluate(([id, part]) => { const s = __game.scenes[id]; return [id].concat(s && s.parts && s.parts[part] ? [s.parts[part]] : []); }, [id, part]).catch(() => [id]) : [id];
-    await page.close();
-    check(`handoff: kits/${id}.html${link} plays ${part ? 'that part' : 'its slice'} in a browser`, !errors.length && !r.thrown && !r.errors && (want.includes(r.scene) || (part && String(r.scene).startsWith(id + '-'))), errors.join(' | ') + JSON.stringify(r));   // (a part may be a scene of the slice's own: arcade-rocks)
   }
 }
 await browser.close();

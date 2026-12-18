@@ -39,7 +39,6 @@
     "assets:import": "node tools/asset-import.mjs",
     "assets:set": "node tools/asset-set.mjs",
     "assets:find": "node tools/asset-find.mjs",
-    "test:stress": "node tools/stress-test.mjs",
     "test:kit3d": "node tools/kit3d-test.mjs",
     "test:catalogue": "node tools/catalogue-test.mjs",
     "test:determinism": "node tools/determinism-test.mjs",

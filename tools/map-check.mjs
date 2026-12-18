@@ -35,7 +35,7 @@ let names = null;   // every tracked file's name, for a bare NAME.md (read once,
 const tracked = n => {
   if (!names) {
     try { names = new Set(execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').map(f => basename(f))); }
-    catch (e) { names = new Set(); }   // (not a checkout: the handoff package, a zip)
+    catch (e) { names = new Set(); }   // (not a checkout: a copy, a zip)
   }
   return !names.size || names.has(n);
 };

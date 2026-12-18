@@ -16,12 +16,12 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve as resolvePath } from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { load as loadEngine } from './engine-lib.mjs';
 
-// the repository (the core and its modules, through engine-lib), or the handoff package (the full engine in one file)
+// the engine: the repository's core and its modules, through engine-lib
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LIB = existsSync(join(root, 'engine/my-3d2dge.js')) ? await import('./engine-lib.mjs') : null;
 const quiet = { log() {}, warn() {}, error() {}, info() {} };
-const load = () => { if (LIB) return LIB.load('full', { console: quiet }); const ctx = { console: quiet }; vm.createContext(ctx); vm.runInContext(readFileSync(join(root, 'my-3d2dge.js'), 'utf8'), ctx); return ctx.My3D2dge; };
+const load = () => loadEngine('full', { console: quiet });
 
 export const ID = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 const OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
@@ -30,7 +30,7 @@ let ENGINE = null;
 export function engineAll() { if (!ENGINE) ENGINE = load().lang.engineLines(); return ENGINE; }
 /** the 3D engine's lines (its settings), read from its source as data (it needs three.js to run) */
 export function engine3dLines() {
-  const f = ['engine/my-3d2dge-3d.js', 'my-3d2dge-3d.js'].map(p => join(root, p)).find(p => existsSync(p)); if (!f) return {};   // (the repository's, or the handoff package's)
+  const f = join(root, 'engine/my-3d2dge-3d.js'); if (!existsSync(f)) return {};
   const src = readFileSync(f, 'utf8'), out = {};
   const grab = (start, end) => { const i = src.indexOf(start); if (i < 0) return null; const j = src.indexOf(end, i); return vm.runInNewContext('(' + src.slice(i + start.length - 1, j + end.length - 1) + ')'); };
   const specs = grab('World3D.SETTINGS = [', '\n];') || [];
@@ -39,7 +39,7 @@ export function engine3dLines() {
 }
 /** the engine's lines a page needs: the core's, the modules' it carries (ids engine.<module>.*), the 3D engine's on a 3D page */
 export function engineLines({ modules = [], threeD = false } = {}) {
-  const all = engineAll(), mods = new Set(modules === 'all' ? null : modules), named = /^engine\.([a-z0-9]+)\./, MOD = new Set(['arcade', 'mode7']);
+  const all = engineAll(), mods = new Set(modules === 'all' ? null : modules), named = /^engine\.([a-z0-9]+)\./, MOD = new Set(['arcade']);
   const out = {};
   for (const [k, v] of Object.entries(all)) { const m = named.exec(k); if (m && MOD.has(m[1]) && modules !== 'all' && !mods.has(m[1])) continue; out[k] = v; }
   return threeD ? Object.assign(out, engine3dLines()) : out;
@@ -134,8 +134,7 @@ export function putBlock(html, obj, id = 'game-lines') {
 const ISOLATED = /[\u2066-\u2068][^\u2066-\u2069]*\u2069/g;
 /** what turns round in a right-to-left run, outside any isolate: a sign before its number ('+12%' reads '12%+'), a
  *  count over a count with spaces ('1 / 7' reads '7 / 1'), two isolated values side by side ('WASD' reads 'DSAW'): the
- *  names of those found, [] for none. tools/ed-lang-test.mjs holds every text a page draws right to left to it, and
- *  rtlFlips every line */
+ *  names of those found, [] for none. rtlFlips holds every line to it (tools/ed-words.mjs) */
 export function flips(s) {
   s = String(s); const out = [];
   if (/\u2069[\u2066-\u2068]/.test(s)) out.push('two isolated values side by side');

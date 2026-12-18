@@ -1,19 +1,19 @@
-// The North Star's open measures (DOCTRINE.md): how well a fresh coding agent builds a game from the handoff package
-// alone. It copies dist/handoff/ into an empty directory outside the repository (so no CLAUDE.md, AGENTS.md or repo is
-// in sight), gives a coding agent a brief there (claude with --safe-mode: no instructions, skills, plugins, hooks or MCP
-// servers of this machine; or codex), and records:
+// The North Star's open measures (DOCTRINE.md): how well a fresh coding agent builds a game from a handoff alone: the 2D
+// engine file (dist/my-3d2dge.js: the core and every module, its header the manual). It copies that file into an empty directory outside the repository (so no
+// CLAUDE.md, AGENTS.md or repo is in sight), gives a coding agent a brief there (claude with --safe-mode: no instructions,
+// skills, plugins, hooks or MCP servers of this machine; or codex), and records:
 //   - its output tokens, cost, turns and wall time (from the agent's own JSON stream);
 //   - whether its first build passes tools/check.mjs (no page errors, something drawn) and its own game/test.mjs;
 //   - whether it opened the engine below its header (read past the header's last line: a Read, cat, sed, head or tail
 //     of my-3d2dge.js), searched it (grep, rg) or patched it;
-//   - how it read the manuals (API-INDEX.md, API.md, AI_GUIDE.md, docs/ASSETS.md, README.md): each Read, cat, sed, head,
+//   - how it read the manuals (API-INDEX.md, API.md, AI_GUIDE.md, docs/ASSETS.md, README.md: not in the directory, so read
+//     only where it fetched one from the repository the header names): each Read, cat, sed, head,
 //     tail, Grep, grep or rg of one, as a whole read, a range or a search, with the lines and tokens its result held
 //     (the stream's tool results) and whether the Read tool cut it short; and, for each read of the engine below its
 //     header, whether a search of the index came in the three tool calls before it (a lookup the index didn't answer).
 //     A run trips the index's split rule (D38, D41) when it reads it whole or through ranges covering most of it, or
 //     when more than a third of its searches are followed by a read of the source; two runs in a row that trip it
 //     reopen the split (D43);
-//   - which genre kits it opened (kits/<id>.js: did it find its genre's?);
 //   - a vision judge's score of the check's screenshots against the PS1/N64-era 2D bar (tools/agent-bench/judge.md).
 // It writes result.json and prints one table row per run (the format DOCTRINE.md's open measures take).
 //
@@ -32,18 +32,16 @@ import { spawnSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, cpSync, createWriteStream } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { homedir } from 'node:os';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), BENCH = join(root, 'tools/agent-bench');
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; }, flag = n => args.includes('--' + n);
 const ENGINE = 'my-3d2dge.js', INDEX = 'API-INDEX.md';
-// the manuals whose reads are recorded (by name: the package's README, not a game's)
+// the manuals whose reads are recorded (by name: the repository's README, not a game's)
 const MANUALS = ['API-INDEX.md', 'API.md', 'AI_GUIDE.md', 'ASSETS.md', 'README.md'];
 // tokens of a tool's result: cl100k where gpt-tokenizer is installed (the repository's dev dependency), else estimated
 let tokens = s => Math.ceil(s.length / 3.3);
 try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tokens = s => encode(s).length; } catch (e) { /* estimated */ }
-const hash = f => existsSync(f) ? createHash('sha1').update(readFileSync(f)).digest('hex') : null;
 
 /** the line where the engine's header ends (the IIFE that opens its code): reading past it is reading the source */
 export const headerEnd = src => { const i = src.split('\n').findIndex(l => /^\(function \(root\) \{/.test(l)); return i < 0 ? 80 : i; };
@@ -105,11 +103,9 @@ function grepLines(text, g) {
 /** read an agent's JSON stream (claude stream-json or codex --json) into what the bench measures. o.lines: each manual's
  *  line count in the workspace ({ 'API-INDEX.md': 1077 }), for how much of it a read covers and whether a Read was cut */
 export function readStream(text, header, o = {}) {
-  const out = { agent: null, outputTokens: 0, inputTokens: 0, costUsd: null, turns: 0, ms: null, reads: [], searches: [], belowHeader: false, patched: false, result: '', error: null, manuals: [], kits: [] };
+  const out = { agent: null, outputTokens: 0, inputTokens: 0, costUsd: null, turns: 0, ms: null, reads: [], searches: [], belowHeader: false, patched: false, result: '', error: null, manuals: [] };
   const engine = p => typeof p === 'string' && basename(p) === ENGINE && !/\/node_modules\//.test(p);
-  const manual = p => typeof p === 'string' && !/\/node_modules\/|(^|\/)(game|kits)\//.test(p) && MANUALS.includes(basename(p)) ? basename(p) : null;
-  // the genre kits it opened (kits/<id>.js, by a read, a search or a command naming it): whether it found its genre's
-  const kit = t => { for (const [, id] of String(t || '').matchAll(/(?:^|[\s'"\/=])kits\/([\w-]+)\.js\b/g)) if (!out.kits.includes(id)) out.kits.push(id); };
+  const manual = p => typeof p === 'string' && !/\/node_modules\/|(^|\/)game\//.test(p) && MANUALS.includes(basename(p)) ? basename(p) : null;
   // every tool call in order, each with the manuals it read and its read of the engine below the header, if any
   const calls = [], byId = new Map();
   const call = id => { const c = { at: calls.length, manuals: [] }; calls.push(c); if (id) byId.set(id, c); return c; };
@@ -120,14 +116,14 @@ export function readStream(text, header, o = {}) {
   // nl, less or awk read the file whole; anything else (wc, ls, cp, node ...) reads nothing. A search of a folder: its
   // result says which manuals it hit
   const shell = (id, cmd) => {
-    const c = call(id); if (typeof cmd !== 'string') return; kit(cmd);
+    const c = call(id); if (typeof cmd !== 'string') return;
     cmd = cmd.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\2(?=\s|$)/g, '<<script').replace(/\s-e\s+(["'])[\s\S]*?\1/g, ' -e script');   // a script that loads the engine is not a read of it
     if (/\b(sed\s+-i|perl\s+-pi)\b[^;|&]*my-3d2dge\.js|>\s*\S*my-3d2dge\.js/.test(cmd)) { out.patched = true; return; }
     const pipes = pipelines(cmd); c.reads = 0;
     // (the pipelines that print something: the result is one read's alone only when nothing else in the call prints)
     c.prints = pipes.filter(P => !['cd', 'export', 'mkdir', 'cp', 'mv', 'rm', 'touch', 'set', 'true', 'pushd', 'popd', 'unset', 'source', '.'].includes(basename(P[0][0] || ''))).length;
     for (const P of pipes) {
-      const r = classify(P), named = P[0].slice(1).filter(a => !/(^|\/)(game|kits)\//.test(a)).map(a => basename(a)).filter(a => a === ENGINE || MANUALS.includes(a));
+      const r = classify(P), named = P[0].slice(1).filter(a => !/(^|\/)game\//.test(a)).map(a => basename(a)).filter(a => a === ENGINE || MANUALS.includes(a));
       if (!r) continue;   // (not a read)
       if (r.how === 'search' && !named.length) { c.grep = cmd; continue; }   // (a folder's: its result says which manuals)
       for (const f of named) {
@@ -170,7 +166,6 @@ export function readStream(text, header, o = {}) {
       for (const c of e.message.content || []) if (c.type === 'tool_use') {
         const i = c.input || {}, man = manual(i.file_path) || manual(i.path);
         if (c.name === 'Bash') { shell(c.id, i.command); continue; }
-        kit(' ' + (i.file_path || '') + ' ' + (i.path || ''));
         const k = call(c.id);
         if ((c.name === 'Read' || c.name === 'View') && engine(i.file_path)) { const from = i.offset || 1, to = from + (i.limit || 2000) - 1; engineRead(k, { how: 'read', from, to }); }
         else if ((c.name === 'Read' || c.name === 'View') && man) readMan(k, man, i.offset || i.limit ? 'range' : 'whole', 'Read', i.offset || i.limit ? { from: i.offset || 1, to: (i.offset || 1) + (i.limit || 2000) - 1 } : {});
@@ -255,7 +250,7 @@ function score(dir, o = {}) {
   const lines = {}, files = {}; for (const f of MANUALS) { const p = [join(work, f), join(work, 'docs', f)].find(existsSync); if (p) { files[f] = readFileSync(p, 'utf8'); lines[f] = files[f].replace(/\n$/, '').split('\n').length; } }
   const s = readStream(existsSync(join(dir, 'stream.jsonl')) ? readFileSync(join(dir, 'stream.jsonl'), 'utf8') : '', meta.header, { lines, files });
   const page = join(work, 'game/index.html'), res = Object.assign({ brief: meta.brief, agent: meta.agent, model: meta.model || 'default', wallSeconds: meta.wallSeconds || (s.ms ? s.ms / 1000 : null) }, s);
-  res.game = existsSync(page) && hash(join(work, 'game/game.js')) !== meta.template;   // (the package's template game alone is not a build)
+  res.game = existsSync(page);   // (the directory holds the engine file alone: any game/index.html is the agent's)
   res.code = codeSize(join(work, 'game'));
   if (res.game) {
     const c = run(process.execPath, [join(root, 'tools/check.mjs'), page, '--out', join(dir, 'check')], { cwd: root });
@@ -277,7 +272,7 @@ function score(dir, o = {}) {
   writeFileSync(join(dir, 'result.json'), JSON.stringify(res, null, 2));
   return res;
 }
-const row = r => `| ${r.brief} | ${r.agent} ${r.model} | ${r.code ? '~' + Math.round(r.code.tokens / 100) / 10 + 'k (+' + Math.round(r.code.testTokens / 100) / 10 + 'k tests)' : '-'} | ${Math.round(r.outputTokens / 100) / 10}k | ${r.wallSeconds ? Math.round(r.wallSeconds / 60) + ' min' : '?'} | ${r.costUsd !== null && r.costUsd !== undefined ? '$' + r.costUsd.toFixed(2) : '?'} | ${r.game ? (r.checkPasses ? 'yes' : 'no') : 'no game (the template unchanged)'}${r.error ? ' (cut off: ' + r.error.split(':')[0] + ')' : ''} | ${r.belowHeader ? 'yes' : 'no'}${r.patched ? ', patched it' : ''} | ${indexCell(r.index)} | ${r.judge ? r.judge.score + '/10' : '-'} |`;
+const row = r => `| ${r.brief} | ${r.agent} ${r.model} | ${r.code ? '~' + Math.round(r.code.tokens / 100) / 10 + 'k (+' + Math.round(r.code.testTokens / 100) / 10 + 'k tests)' : '-'} | ${Math.round(r.outputTokens / 100) / 10}k | ${r.wallSeconds ? Math.round(r.wallSeconds / 60) + ' min' : '?'} | ${r.costUsd !== null && r.costUsd !== undefined ? '$' + r.costUsd.toFixed(2) : '?'} | ${r.game ? (r.checkPasses ? 'yes' : 'no') : 'no game'}${r.error ? ' (cut off: ' + r.error.split(':')[0] + ')' : ''} | ${r.belowHeader ? 'yes' : 'no'}${r.patched ? ', patched it' : ''} | ${indexCell(r.index)} | ${r.judge ? r.judge.score + '/10' : '-'} |`;
 const k = n => n >= 1000 ? Math.round(n / 100) / 10 + 'k' : String(n);
 /** the index's column: searches / ranges / whole reads (their tokens), and what followed */
 const indexCell = x => !x ? '-' : `${x.search.n} / ${x.range.n} / ${x.whole.n} (${k(x.search.tokens)} / ${k(x.range.tokens)} / ${k(x.whole.tokens)})${x.cut ? `, ${x.cut} cut short` : ''}${x.search.n ? `; ${x.searchesThenSource} of ${x.search.n} searches then read the source` : ''}${x.tripsSplit ? '; trips the split rule' : ''}`;
@@ -347,9 +342,6 @@ function selftest() {
   ok('a read of the source within three calls of an index search is a lookup it missed; one later is not', s.reads.length === 2 && s.reads[0].afterIndexSearch === true && s.reads[1].afterIndexSearch === false, JSON.stringify(s.reads));
   ok('so 1 of 2 index searches then read the source: over a third trips the split rule', s.index.search.n === 2 && s.index.searchesThenSource === 1 && s.index.tripsSplit, JSON.stringify(s.index));
   ok('a game\'s own README is not a manual', !readStream(S(useId('a', 'Read', { file_path: '/w/game/README.md' })), 70).manuals.length);
-  s = readStream(S(useId('a', 'Bash', { command: 'cd /w; cat kits/README.md; sed -n 190,400p kits/shooter.js' }), res('a', 'table and code'), useId('b', 'Read', { file_path: '/w/kits/3d-action.js' }), res('b', 'code'),
-    useId('c', 'Grep', { pattern: 'E.Arcade', path: '/w/kits/shooter.js' }), res('c', '200: E.Arcade')), 70);
-  ok('the kits it opened, in order, once each; the kits\' README is not the package\'s', s.kits.join() === 'shooter,3d-action' && !s.manuals.length, JSON.stringify({ kits: s.kits, manuals: s.manuals }));
   ok('the row\'s index column', indexCell(indexReads([{ file: 'API-INDEX.md', how: 'search', tokens: 1200 }, { file: 'API-INDEX.md', how: 'search', tokens: 300, thenSource: true }, { file: 'API-INDEX.md', how: 'range', tokens: 2100, from: 1, to: 40 }], 1000)) === '2 / 1 / 0 (1.5k / 2.1k / 0); 1 of 2 searches then read the source; trips the split rule',
     indexCell(indexReads([{ file: 'API-INDEX.md', how: 'search', tokens: 1200 }, { file: 'API-INDEX.md', how: 'search', tokens: 300, thenSource: true }, { file: 'API-INDEX.md', how: 'range', tokens: 2100, from: 1, to: 40 }], 1000)));
   const ce = childEnv({ PATH: '/bin', HOME: '/h', ANTHROPIC_BASE_URL: 'u', CLAUDECODE: '1', CLAUDE_CODE_SESSION_ID: 's', CLAUDE_EFFORT: 'max', CLAUDE_CODE_REMOTE: 'true', CLAUDE_SESSION_INGRESS_TOKEN_FILE: 't', CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST: '1' });
@@ -362,17 +354,17 @@ function selftest() {
 if (resolve(process.argv[1] || '') !== fileURLToPath(import.meta.url)) { /* imported (readStream, codeSize, readJudge): no command line */ }
 else if (flag('selftest')) selftest();
 else if (flag('list')) console.log(briefs().join('\n'));
-else if (opt('rescore')) { const r = score(resolve(opt('rescore')), { judgeModel: opt('judge-model'), noJudge: flag('no-judge') }); console.log(HEAD + '\n' + row(r) + '\n\nkits opened: ' + (r.kits.join(', ') || 'none')); }
+else if (opt('rescore')) { const r = score(resolve(opt('rescore')), { judgeModel: opt('judge-model'), noJudge: flag('no-judge') }); console.log(HEAD + '\n' + row(r)); }
 else {
   const name = opt('brief'); if (!name) { console.error('Usage: node tools/agent-bench.mjs --brief <' + briefs().join('|') + '> [--agent claude|codex] [--model M] [--budget 30] [--dry-run]'); process.exit(2); }
   const agent = opt('agent', 'claude'), model = opt('model'), budget = +opt('budget', 30), text = brief(name);
-  if (!existsSync(join(root, 'dist/handoff/' + ENGINE))) { console.error('no dist/handoff/: run node tools/build.mjs'); process.exit(2); }
+  if (!existsSync(join(root, 'dist/' + ENGINE))) { console.error('no dist/' + ENGINE + ': run node tools/build.mjs'); process.exit(2); }
   const dir = join(resolve(opt('runs', join(homedir(), '.cache/my-3d2dge-bench'))), `${basename(name, '.md')}-${agent}-${new Date().toISOString().replace(/[:.]/g, '-')}`), work = join(dir, 'work');
   if (dir.startsWith(root)) { console.error('the run directory must be outside the repository (an agent there would read its CLAUDE.md and AGENTS.md)'); process.exit(2); }
-  mkdirSync(work, { recursive: true }); cpSync(join(root, 'dist/handoff'), work, { recursive: true });
+  mkdirSync(work, { recursive: true }); cpSync(join(root, 'dist/' + ENGINE), join(work, ENGINE));   // (the 2D engine file: the handoff)
   const header = headerEnd(readFileSync(join(work, ENGINE), 'utf8')), [cmd, a] = agentCmd(agent, text, { model, budget });
-  writeFileSync(join(dir, 'meta.json'), JSON.stringify({ brief: name, agent, model, budget, header, template: hash(join(work, 'game/game.js')), cmd: [cmd, ...a.map(x => x === text ? '<brief>' : x)] }, null, 2));
-  console.log(`run: ${dir}\nworkspace: ${work} (the handoff package; header ends at line ${header})\nagent: ${cmd} ${a.map(x => x === text ? '<brief>' : x).join(' ')}`);
+  writeFileSync(join(dir, 'meta.json'), JSON.stringify({ brief: name, agent, model, budget, header, cmd: [cmd, ...a.map(x => x === text ? '<brief>' : x)] }, null, 2));
+  console.log(`run: ${dir}\nworkspace: ${work} (the 2D engine file, ${ENGINE}; its header ends at line ${header})\nagent: ${cmd} ${a.map(x => x === text ? '<brief>' : x).join(' ')}`);
   if (flag('dry-run')) { console.log('dry run: nothing started, nothing spent'); process.exit(0); }
   const t0 = Date.now(), log = createWriteStream(join(dir, 'stream.jsonl'));   // (written as it comes: tail it to watch a run)
   const child = spawn(cmd, a, { cwd: work, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv() });
@@ -380,6 +372,6 @@ else {
   child.on('close', code => log.end(() => {
     const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')); meta.wallSeconds = (Date.now() - t0) / 1000; meta.exit = code; writeFileSync(join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
     const r = score(dir, { judgeModel: opt('judge-model') });
-    console.log('\n' + HEAD + '\n' + row(r) + '\n\nkits opened: ' + (r.kits.join(', ') || 'none') + '\nresult: ' + join(dir, 'result.json'));
+    console.log('\n' + HEAD + '\n' + row(r) + '\nresult: ' + join(dir, 'result.json'));
   }));
 }

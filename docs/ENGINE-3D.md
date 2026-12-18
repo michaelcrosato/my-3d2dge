@@ -12,7 +12,7 @@ the code below them.
 | Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 6,300 tokens |
 | The 3D starter: a title stage and the 3D slices (a kit holds one) | `src/starter3d/` and `src/starter3d.template.html` |
 | The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html` (the page that carried both retired with D274) |
-| For an agent, in the handoff package | `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`, with the page that plays it, `kits/3d-<id>.html`) and a 3D template game (`game3d/`, the quick start), with `tools/check.mjs` to serve and play them (D85) |
+| For an agent: a 3D handoff (D275) | `dist/my-3d2dge-3d.js`, with `dist/my-3d2dge.js` (the 2D engine runs the game) and the two libraries, `vendor/three-0.182.0/` and `vendor/rapier3d-simd-compat-0.19.3/` (their licences and `VERSION.json` with them), laid out at the paths the manual's "Host it" page names (`/dist/...`, `/vendor/...`, or that page's import map and scripts pointed at where they are), served: browsers load modules only over http. The manual's quick start is a complete game to begin from; `tools/check.mjs` serves and plays such a page |
 | The check | `node tools/kit3d-test.mjs` (in `npm test`) |
 | The libraries | `vendor/three-0.182.0/`, `vendor/rapier3d-simd-compat-0.19.3/` (pinned, with checksums: `node tools/vendor-3d.mjs --check`) |
 
@@ -51,8 +51,7 @@ screen, sound. The 3D engine adds `E.World3D` (and `E.THREE`, `E.TSL`, `E.RAPIER
   gets too far. Whom it picks reads only the world, never the camera, so it replays the same. (Camera zones and tank
   controls went with 3D Horror, the `'behind'` camera with the karts and ships before it: D274, D268.)
 - **Doors** are a game's own: the 3D SHOOTER's swing in their frames, and a thing of your own (`E.World3D.THINGS`) draws
-  any other. (The door, item box and typewriter things, `world.reach` and the flashlight went with D277; `world.unlock`
-  and `world.through`, Resident Evil's door between rooms, with 3D Horror, D274.)
+  any other.
 - **Split screen** (v0.80.0): with the 2D engine's `game.splitScreen(n)`, viewport i draws through `world.cameras[i]`
   (`world.addCamera(o)`) in its own part of the one 3D canvas (a scissor each; the first clears), the HUD drawn per
   viewport as in 2D; filters are off while split.

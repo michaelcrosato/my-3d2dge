@@ -402,6 +402,6 @@ Prices and contents as of October 2026.
 - a broken edit accepted, or rejected without a clear message;
 - an edit applied in the panel that does not play, or that Reset does not undo.
 
-`npm run test:clips` (`tools/clips-test.mjs`, no browser: both editions of the engine in Node) checks the player, `rig.clips`: a clip plays to its end and lets go, crossfades in and out, loops, holds, the upper body alone over the rig's own legs, cues, travel in world units, a clip named in the rig's state, a one-shot over the state's loop, every error's wording, the warning for `play` called every step, the search and strip tools, and the package's clips example (`src/handoff/clips/`) with its own test.
+`npm run test:clips` (`tools/clips-test.mjs`, no browser: both editions of the engine in Node) checks the player, `rig.clips`: a clip plays to its end and lets go, crossfades in and out, loops, holds, the upper body alone over the rig's own legs, cues, travel in world units, a clip named in the rig's state, a one-shot over the state's loop, every error's wording, the warning for `play` called every step, and the search, strip and cut tools.
 
 `tools/ed-clips-test.mjs` plays Emberdeep and checks each of the hero's moments: the stash (and that he turns to it), the waystone, a talk, walking off, loot, a heavy blow, death (the YOU DIED panel waits until he has landed, and he lies on his back), the get-up in town, and every gallery entry.
