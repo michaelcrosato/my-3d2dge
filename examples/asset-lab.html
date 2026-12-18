@@ -14799,7 +14799,7 @@ root.My3D2dge = E;
 
 </script>
 <script>
-/* ---- inlined from src/assets/sets (action3d.js, adventure.js, ambientcg.js, animlab.js, brawler.js, emberdeep.js, kaykit-dungeon-remastered.js, kaykit-furniture-bits.js, kaykit-halloween-bits.js, kaykit-restaurant-bits.js, kenney-fantasy-town.js, kenney-food.js, kenney-furniture.js, kenney-graveyard.js, kenney-holiday.js, kenney-mini-dungeon.js, kenney-nature.js, kenney-pirate.js, kenney-platformer.js, kenney-survival.js, kenney-tiny-battle.js, kenney-tiny-dungeon.js, kenney-tiny-town.js, platformer.js, platformer3d.js, rpg.js, shooter.js, stealth.js, tavern.js) ---- */
+/* ---- inlined from src/assets/sets (action3d.js, adventure.js, ambientcg.js, animlab.js, brawler.js, emberdeep.js, kaykit-dungeon-remastered.js, kaykit-furniture-bits.js, kaykit-halloween-bits.js, kaykit-restaurant-bits.js, kenney-fantasy-town.js, kenney-food.js, kenney-furniture.js, kenney-graveyard.js, kenney-holiday.js, kenney-mini-dungeon.js, kenney-nature.js, kenney-pirate.js, kenney-platformer.js, kenney-survival.js, kenney-tiny-battle.js, kenney-tiny-dungeon.js, kenney-tiny-town.js, platformer.js, rpg.js, shooter.js, tavern.js) ---- */
 /* action3d: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
  * The 3D action starter's barrels in the hall (src/starter3d/10-action.js)
  * 1 shapes, 2 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
@@ -16593,22 +16593,6 @@ cross: {about:'grey stone cross with flared arms on a square base',tags:'grave g
 sprites: {
 }};
 
-/* platformer3d: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
- * The 3D platformer starter's signposts (src/starter3d/20-platformer.js)
- * 1 shapes, 2 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
- * "sources" records each download (its url, date, sha256 and license); an entry's src names its download, orig the file in
- * it, and fit how close it is: a shape's silhouette IoU at game scale (mean and worst view) and color dE.
- * Load it with E.addAssets(window.ASSETS['platformer3d']): its ids become 'platformer3d:id'. */
-(window.ASSETS = window.ASSETS || {})['platformer3d'] = { set: 'platformer3d', format: 1, credit: 'The 3D platformer starter\'s signposts (src/starter3d/20-platformer.js)',
-sources: {'kenney-platformer':{label:'Kenney Platformer Kit',origin:'Kenney (kenney.nl), platformer-kit',license:'CC0 1.0',url:'https://kenney.nl/media/pages/assets/platformer-kit/1585cf62b4-1775122253/kenney_platformer-kit.zip',page:'https://kenney.nl/assets/platformer-kit',fetched:'2026-10-14',sha256:'899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b',licenseHash:'e1185354d8f0f055',dir:'platformer-kit',scale:2.5,factors:'srgb'}},
-materials: {
-clay: '#d07b56 planks bw=3',
-oak: '#985941 planks bw=3'},
-shapes: {
-arrows: {about:'wooden signpost with two arrow boards',tags:'sign platformer forest',mats:{a:'clay',b:'oak'},parts:[['prism','a',[0,1,0],[[-7.5,12],[-8.5,21],[2.8,21.5],[3.1,24],[10.5,19],[4.5,12],[3.8,14.5]],3.7,{axis:'y'}],['prism','a',[0,1,0],[[-4,24],[-10,30],[-10,31],[-9,32],[-3.1,36],[-2.8,33.5],[9,33],[8,24],[-3.6,26.5]],3.7,{axis:'y'}],['cyl','b',[0,-0.6,0],2.6,36,{r2:1.4}],['box','a',[0,-0.7,36],[3,2.5,0.5]]],src:'kenney-platformer',orig:'Models/GLB format/arrows.glb',fit:{iou:0.89,worst:0.87,dE:3}}},
-sprites: {
-}};
-
 /* rpg: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
  * The RPG battle starter's broken column on the plaza (src/starter/40-rpg.js)
  * 1 shapes, 1 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
@@ -16638,21 +16622,6 @@ wool: '#c5575d cloth'},
 shapes: {
 'hay-bale-bundled': {about:'golden hay bale tied with two red bands',tags:'farm graveyard barn',mats:{a:'birch',b:'wool'},parts:[['box','a',[0,0,0.4],[19.5,13,11.5]],['lathe','b',[-7,0,6],[[0,0],[8,0.4],[7.5,3.1],[0,3.1],[0,11],[7.5,11],[7.5,14],[0,14]],{rot:[0,90,0]}]],src:'kenney-graveyard',orig:'Models/GLB format/hay-bale-bundled.glb',fit:{iou:0.87,worst:0.84,dE:5}},
 'hay-bale': {about:'rectangular golden hay bale',tags:'farm graveyard barn',mats:{a:'birch'},parts:[['box','a',[0,0,0],[19.5,13,11.5]]],src:'kenney-graveyard',orig:'Models/GLB format/hay-bale.glb',fit:{iou:0.85,worst:0.81,dE:6}}},
-sprites: {
-}};
-
-/* stealth: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
- * The stealth starter's stacked planks on the roofs (src/starter/70-stealth.js)
- * 1 shapes, 1 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
- * "sources" records each download (its url, date, sha256 and license); an entry's src names its download, orig the file in
- * it, and fit how close it is: a shape's silhouette IoU at game scale (mean and worst view) and color dE.
- * Load it with E.addAssets(window.ASSETS['stealth']): its ids become 'stealth:id'. */
-(window.ASSETS = window.ASSETS || {})['stealth'] = { set: 'stealth', format: 1, credit: 'The stealth starter\'s stacked planks on the roofs (src/starter/70-stealth.js)',
-sources: {'kenney-survival':{label:'Kenney Survival Kit',origin:'Kenney (kenney.nl), survival-kit',license:'CC0 1.0',url:'https://kenney.nl/media/pages/assets/survival-kit/4065a8185b-1712149243/kenney_survival-kit.zip',page:'https://kenney.nl/assets/survival-kit',fetched:'2026-10-14',sha256:'c3586341b5932c87eb43d75d915434f47daed168b17ed36a03e8ca9977c7443e',licenseHash:'62c8356876481204',dir:'survival-kit',scale:3.5,factors:'srgb'}},
-materials: {
-clay: '#cc7853 planks bw=3'},
-shapes: {
-'resource-planks': {about:'small pile of loose wooden planks',tags:'item camp survival',mats:{a:'clay'},parts:[['prism','a',[0,-0.5,0],[[-2.3,0],[-2.7,1.7],[-7,1.7],[-7,3.8],[0.1,3.8],[0.1,1.7],[3.3,1.7],[3.3,0]],29,{axis:'y'}],['box','a',[4,-1.3,1.7],[5.5,32.5,1.7]],['prism','a',[0,0,0],[[-8,-12],[-10.5,16],[-5,16.5],[-2.4,-11.5]],1.7],['prism','a',[0,0,0],[[5.5,-10.5],[3.5,-10.5],[4.5,17],[10.5,17.5],[9,-10.5]],1.7],['prism','a',[0,0,3.5],[[2.3,-12.5],[-5,9.5],[0,12],[7.5,-10.5]],1.7]],src:'kenney-survival',orig:'Models/GLB format/resource-planks.glb',fit:{iou:0.96,worst:0.95,dE:6}}},
 sprites: {
 }};
 

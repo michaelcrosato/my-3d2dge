@@ -20,16 +20,6 @@
 //      a computer; left alone, the cabinet plays a demo and comes back to its table, then its title
 //  11. fighting: a tap on a portrait picks a fighter; four thumb-sized buttons; the stick walks it; a quarter circle on
 //      the stick and a tap on LP throw a fireball
-//  12. metroidvania: three thumb-sized buttons (JUMP, FIRE, MAP; DASH once found); the stick walks the hero and aims
-//  13. kart: DRIFT and ITEM, thumb-sized; it accelerates by itself; the stick steers; pinned against a wall by the gas, the
-//      stick held down brakes and backs it off
-//  13c. blaster: the jet's MISSILE and ROLL thumb-sized; the stick banks it; in the valley a tap shoots where it lands,
-//      and a tap squarely on a foe as the frame drew it (across the screen from the cursor) shoots it down
-//  13d. road: BRAKE and REWIND thumb-sized; it accelerates by itself; the stick steers; the striker and the cotton show FIRE alone (the witch moved by the stick)
-//  13f. special: JUMP thumb-sized on the planet, a tap on it jumps; in the fort FIRE thumb-sized, the stick turns the
-//      soldier (and the world under him); in the arena the kart drives by itself and the stick pulled down backs it up
-//  13e. zero: BOOST thumb-sized; it accelerates by itself; the stick steers (held for 36 of the game's own steps, not the
-//      wall's time: a busy machine runs fewer frames)
 //  13b. sky: GAS and SLOW thumb-sized in the plane (ACT only where it acts: the chute, a landing); the stick banks the
 //      plane and it turns; GAS opens the throttle; the dive's ACT and SLOW (no GAS): ACT tapped above the chute's band
 //      opens nothing, in it the chute; the voyage's GAS, SLOW and ACT (its landings); the hang glider's SLOW alone (its
@@ -46,57 +36,37 @@
 //      footman and a tap on open ground orders him there; a drag pans the camera
 //  19. sim: the tools and the time controls a thumb's size; 4X, then pause; PATH then a tap lays a tile; DRINK, a tap
 //      and PLACE build a lemonade stand; a tap on the carousel shows its price, + raises it; 1X; a drag pans the camera
-//  20. pointclick: a tap walks the hero; a tap on a hotspot shows its verbs (the coin), each a thumb's size; TAKE picks
-//      the rope up; its inventory slot a thumb's size, a tap puts it on the cursor and a tap takes it off; a long press
-//      looks (at the tavern's door); a tap on a person, TALK, and a tap on a choice picks it
-//  21. sports: PASS, SHOOT and LOB a thumb's size; the stick runs the player (with the ball at its feet); PASS passes to
-//      the teammate; SHOOT held and let go shoots; a thumb resting on the stick through a goal, or another finger resting
-//      on the pitch, leaves the radio clear of the buttons as they come back at the kickoff
 //  21. pinball: a tap starts a game; a swipe up fires the plunger (the ball leaves the lane); a finger on the left half
 //      raises the left flipper and lifting it lowers it, the right half the right, two fingers both
 //  22. artillery: ONE PLAYER a thumb's height, a tap on it starts a match; on the player's turn a tap beside the grub
 //      walks it there; WEAPON, named for the weapon, changes it; JUMP jumps; a drag back, let go, fires the other way
 //      (the shot flies, and the turn passes to the CPU)
-//  23. rhythm: STEP UP a thumb's height, a tap on it starts the song; a thumb on each of the four columns plays its lane:
-//      notes touched as they meet their targets are judged (not missed), each in the lane touched; CALIBRATE: taps
-//      anywhere count
-//      the cannon (held up, a shot goes up); JUMP jumps; MAP opens the map and closes it
 //  24. touchless (tools/fixtures/touchless.html: touch: 'never'): no touch buttons, a notice that a controller or a
 //      keyboard is needed with Settings (a tap opens them), gone at a key
-//  25. menus: the engine's own under a thumb, at least 44 CSS px held either way: E.Menu's rows (kart, fighting and sky's
+//  25. menus: the engine's own under a thumb, at least 44 CSS px held either way: E.Menu's rows (fighting and sky's
 //      modes, GAME OVER), a dialog's choices (Morwen's riddle, a tap a little low of one still answers it), the reference
 //      edition's FamilyMenu, the Shell's Settings and Controls tabs and sliders; sky's menu, too long on its side, scrolls
 //      under a finger to BACK, which a tap picks. After the keys (a touch laptop, a phone after a keyboard or a pad) the
 //      rows are drawn small, and a finger's tap held a moment picks what it pressed on, the rows unchanged under it and a
-//      thumb's after it: kart's BACK, FamilyMenu's POINT-AND-CLICK, Morwen's A WHALE; one on kart's BACK that creeps past
-//      a tap's reach and back before it lifts is no tap (it picks nothing as the rows grow); a touch laptop's first touch
-//      on a bottom dialog's choice answers it, the touch buttons it brings moving nothing from under it. A thumb resting on
-//      the stick holds no new screen: after the keys, at rest on it in play (its press held), GAME OVER comes up a thumb's
-//      size, and so do the Shell's Settings in a page of their own; on GAME OVER one that lands on the stick's half and
-//      moves past a tap's reach lets the rows grow while it rests, and a slow tap there (held past a long press) still
-//      picks the row it pressed on
-//  26. the stick's half (stealth, roguelike, metroidvania): upright, their four or five touch buttons in two columns right
-//      of the middle (those that come and go shown too), a left thumb set down at the bottom-left steers; on its side a
-//      row; GAME OVER (upright and on its side) and the rts end menu go to the title on a sideways flick, not one in
-//      GAME OVER's first moment (a dodge mashed as the run ends); a real finger's flick that begins on the stick's half
-//      (on RETRY's row there too) backs out of GAME OVER and kart's results held either way, and in play it stays the
-//      stick's (it steers, and no swipe reaches the game or a menu)
+//      thumb's after it: FamilyMenu's RPG, Morwen's A WHALE; a touch laptop's first touch on a bottom dialog's choice
+//      answers it, the touch buttons it brings moving nothing from under it. A thumb resting on the stick holds no new
+//      screen: after the keys, at rest on it in play (its press held), GAME OVER comes up a thumb's size, and so do the
+//      Shell's Settings in a page of their own; on GAME OVER one that lands on the stick's half and moves past a tap's
+//      reach lets the rows grow while it rests, and a slow tap there (held past a long press) still picks the row it
+//      pressed on
+//  26. the stick's half (roguelike): upright, its touch buttons in two columns right of the middle (those that come and
+//      go shown too), a left thumb set down at the bottom-left steers; on its side a row; GAME OVER (upright and on its
+//      side) and the rts end menu go to the title on a sideways flick, not one in GAME OVER's first moment (a dodge mashed
+//      as the run ends); a real finger's flick that begins on the stick's half (on RETRY's row there too) backs out of
+//      GAME OVER held either way, and in play it stays the stick's (it steers, and no swipe reaches the game or a menu)
 //  27. the Shell's bands (bands): in every kit with touch buttons, on four phones (320 to 430 wide) held upright and on
 //      their side, every touch button shown (those that come and go too), its toast (a title and a line), prompt, tip and
 //      tutorial card lie over none of them, nor the corner's, nor one another, on the screen (the tip aside on a phone 320
 //      high on its side); under an objective and a status column the toast and the prompt clear them too (but 320 high);
-//      stealth's map as the minimap: under the status column, beside the toast, a finger on it or on the card's × takes
-//      only that; on its side 640 wide a toast taller than a line comes and goes and nothing moves (the layout, the
-//      card's ×, the minimap); a toast of several lines where the card leaves it no room above (stealth upright 320x568,
-//      six lines; platformer on its side 640x360 with its minimap, four): the toast and the prompt on the screen, the card
-//      under the toast in its place, a finger at the ×'s place takes the toast, the next the card; a tall toast where no
-//      card is up (metroidvania and stealth on their side 568x320, the top HUD up, four lines and six): the toast on the
-//      screen and off every button, the prompt on the screen or under the toast; with no touch buttons
-//      (where the toast still lies over its top) a finger on the toast takes only the toast; all of it at once
-//      (stealth's HUD, the minimap, the card, a two-line toast): the stack settles, the toast on the screen, 140 wide or
-//      more, over no button; stealth's fight: the parry's toast above BLOCK and ROLL, a finger low on BLOCK presses it
-//      (the toast stays), a tap on the toast takes it away; a laptop's touch screen: the prompt and the tip over the key
-//      strip
+//      a toast of several lines where the card leaves it no room above (platformer on its side 640x360 with its minimap,
+//      four): the toast and the prompt on the screen, the card under the toast in its place, a finger at the x's place
+//      takes the toast, the next the card. (The cases on the Stealth kit's HUD, its minimap and its fight, and the tall
+//      toasts on Metroidvania and Stealth, went with those kits: docs/HANDOFF-LEAN.md, For the owner.)
 //  28. two thumbs (platformer, on its side and upright): a tap is its own finger's: input.clicked() reads a finger's tap
 //      on the right half whatever the stick's thumb does meanwhile (it lands, steers or lifts, in every order) and while
 //      a finger on JUMP lifts; the stick's thumb, steered and brought back, is no tap; a finger on the stick's half lifted
@@ -202,7 +172,7 @@ const lastMenu = p => ev(p, () => { const M = My3D2dge.Menu.prototype, d0 = M.dr
 
 /* 1. a tap on the title's entry starts the kit */
 console.log('title: the first tap starts the game');
-for (const kit of ['adventure', 'pointclick', 'platformer', 'metroidvania', 'shooter', 'arcade', 'pinball', 'kart', 'road', 'zero', 'special', 'sky', 'blaster', 'puzzle', 'rhythm', 'rpg', 'roguelike', 'tactics', 'rts', 'artillery', 'sim', 'brawler', 'fighting', 'stealth', 'sports', 'animlab']) {
+for (const kit of ['adventure', 'platformer', 'shooter', 'pinball', 'sky', 'rpg', 'roguelike', 'tactics', 'rts', 'artillery', 'sim', 'brawler', 'fighting', 'animlab']) {
   if (!want(kit)) continue;
   const { page, ctx, errors } = await open(kit, UP, '');
   await wait(400);
@@ -277,8 +247,8 @@ if (want('pacing')) {
     const pump = () => { const v = at() - P, run = [...q.values()]; q.clear(); for (const f of run) f(v); setTimeout(pump, Math.max(0, at() - performance.now())); };
     window.requestAnimationFrame = f => { q.set(++id, f); return id; }; window.cancelAnimationFrame = i => q.delete(i); setTimeout(pump, P);
   });
-  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-stealth.html')).href + '#stealth');
-  await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'stealth');
+  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-brawler.html')).href + '#brawler');
+  await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'brawler');
   // the scene's frame made to cost ms (busy, or nothing: light), then measured over 2 s: the refresh read, every how many
   // refreshes, the gaps. Light first, as a phone's title would be: the engine reads the refresh from frames that fit one, and
   // the scene's own may not on a slow machine (8 to 16 ms on a 4-core cloud box), where busy frames from the start read
@@ -323,7 +293,7 @@ if (want('pacing')) {
       // the gaps between frames drawn in the last ms
       gaps(ms) { const d = vt.draws, t0 = d[d.length - 1] - ms, out = []; for (let i = 1; i < d.length; i++) if (d[i - 1] >= t0) out.push(+(d[i] - d[i - 1]).toFixed(2)); return out; } };
   });
-  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-stealth.html')).href + '#stealth');
+  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-brawler.html')).href + '#brawler');
   await page.waitForFunction(() => window.__vt && window.__game && window.__game.game, null, { polling: 50 });
   const vt = (fn, arg) => ev(page, fn, arg);
   // when drawEvery turned 2 in a watch's timeline (ms from its start, to 50 ms; null: never)
@@ -333,7 +303,7 @@ if (want('pacing')) {
   // a 10 ms frame from the first refresh (which came 5 ms after start(): read as one, 200 Hz until 90 more were)
   await vt(() => { __vt.hook(window.__game.game); __vt.cost = 10; __vt.run(1000, 120); });
   const first = await state();
-  check('virtual: a 10 ms frame from the first refresh: every other refresh, the screen read 120 Hz', first.scene === 'stealth' && first.every === 2 && first.hz === 120 && even(first.gaps) === 100, `${first.scene}, every ${first.every}, ${first.hz} Hz, ${even(first.gaps)}% of gaps 16.7 ms`);
+  check('virtual: a 10 ms frame from the first refresh: every other refresh, the screen read 120 Hz', first.scene === 'brawler' && first.every === 2 && first.hz === 120 && even(first.gaps) === 100, `${first.scene}, every ${first.every}, ${first.hz} Hz, ${even(first.gaps)}% of gaps 16.7 ms`);
   // light frames from then on: every refresh again once the 3 s hold the first frames' missed refreshes started is over
   // (14 s: the hold back to 3 s for the next, below)
   await vt(() => { window.__game.game.scene.draw = () => {}; __vt.cost = 1; __vt.run(14000, 120); });   // (the scene's own drawing off: its cost is vt.cost)
@@ -522,22 +492,6 @@ if (want('roguelike')) {
   }
   await ctx.close();
 }
-/* 8. puzzle: drag and tap */
-if (want('puzzle')) {
-  console.log('puzzle: drag to move, tap to turn');
-  const { page, ctx, cdp, errors } = await open('puzzle', UP); await wait(600);
-  const entry = await ev(page, () => { const g = window.__game.game; return [g.W / 2, 92 + 6]; });   // BLOCKS, the menu's first entry
-  const [ex, ey] = await toCss(page, entry[0], entry[1]); await page.touchscreen.tap(ex, ey); await wait(500);
-  const s0 = await ev(page, () => { const s = window.__game.scenes.puzzle.state(); return s.cur && { mode: s.mode, x: s.cur.x, r: s.cur.r }; });
-  const [cx, cy] = await toCss(page, 160, 300); await drag(cdp, line([cx, cy], [cx + 90, cy], 18), 30); await wait(300);
-  const s1 = await ev(page, () => { const s = window.__game.scenes.puzzle.state(); return s.cur && { x: s.cur.x, r: s.cur.r, k: s.cur.k }; });
-  await page.touchscreen.tap(cx, cy); await wait(300);
-  const s2 = await ev(page, () => { const s = window.__game.scenes.puzzle.state(); return s.cur && { x: s.cur.x, r: s.cur.r }; });
-  check('puzzle: a tap on BLOCKS starts it', !!s0 && s0.mode === 'blocks', JSON.stringify(s0));
-  check('puzzle: a drag to the right moves the piece right, a cell a step', !!s0 && !!s1 && s1.x > s0.x, JSON.stringify([s0, s1]));
-  check('puzzle: a tap turns it', !!s1 && !!s2 && (s2.r !== s1.r || s1.k === 'O') && !errors.length, JSON.stringify([s1, s2]) + (errors.length ? ' errors: ' + errors.join(' | ') : ''));
-  await ctx.close();
-}
 
 /* 11. fighting: a fighter picked by a tap, the stick and four buttons, a motion on the stick */
 if (want('fighting')) {
@@ -569,59 +523,7 @@ if (want('fighting')) {
   }
 }
 
-/* 12. metroidvania: its buttons, the stick (walking and aiming), the map */
-if (want('metroidvania')) {
-  console.log('metroidvania: three thumb-sized buttons; the stick walks and aims; JUMP jumps; MAP opens and closes the map');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('metroidvania', vp); await wait(900);
-    const st = () => ev(page, () => window.__game.scenes.metroidvania.state());
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, w: q.width, h: q.height, x: q.x + q.width / 2, y: q.y + q.height / 2 }; }));
-    const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h))), at = a => btns.find(b => b.act === a);
-    check(`metroidvania ${label}: JUMP, FIRE and MAP (DASH not yet found), each a thumb's size`, acts === 'fire,jump,map' && small >= 44, `buttons ${acts}, smallest ${Math.round(small)} CSS px`);
-    // the stick: a thumb on the left dragged right walks the hero; a tap on JUMP hops (a short press, a short jump)
-    const s0 = await st(), sx = vp.width * .2, sy = vp.height * .75;
-    await drag(cdp, line([sx, sy], [sx + 60, sy], 30), 25);
-    const s1 = await st(); let top = s1.z;
-    await page.touchscreen.tap(at('jump').x, at('jump').y); for (let i = 0; i < 6; i++) { await wait(60); top = Math.max(top, (await st()).z); }
-    // held up on the stick, FIRE sends a shot upward
-    const R = await ev(page, () => window.__game.game.input.stickRadius || 50), T = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p });
-    await wait(500); await T('touchStart', [{ x: sx, y: sy, id: 1 }]); await wait(40); await T('touchMove', [{ x: sx, y: sy - R, id: 1 }]); await wait(120);
-    const f = at('fire'); await T('touchStart', [{ x: sx, y: sy - R, id: 1 }, { x: f.x, y: f.y, id: 2 }]); await wait(60);
-    const up = await ev(page, () => window.__game.scenes.metroidvania.state().shot);
-    await T('touchEnd', [{ x: sx, y: sy - R, id: 1 }]); await wait(30); await T('touchEnd', []); await wait(200);
-    check(`metroidvania ${label}: the stick walks the hero; JUMP jumps; held up, FIRE shoots up`, s1.x > s0.x + 15 && top > s1.z + 8 && !!up && up.vz > 200 && Math.abs(up.vx) < 40, `x ${Math.round(s0.x)} -> ${Math.round(s1.x)}, jump to ${Math.round(top - s1.z)} above, shot ${JSON.stringify(up)}`);
-    // MAP opens the map; again, it closes
-    await page.touchscreen.tap(at('map').x, at('map').y); await wait(250); const m1 = (await st()).mapOpen;
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `metroidvania-map-${label.replace(/ /g, '-')}.png`) });
-    await page.touchscreen.tap(at('map').x, at('map').y); await wait(250); const m2 = (await st()).mapOpen;
-    await page.screenshot({ path: resolve('check-output/phone', `metroidvania-${label.replace(/ /g, '-')}.png`) });
-    check(`metroidvania ${label}: MAP opens the map, and closes it`, m1 === true && m2 === false && !errors.length, `open ${m1}, then ${m2}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
 
-/* 13. kart: its buttons, the gas by itself, the stick steering, and held down backing off a wall */
-if (want('kart')) {
-  console.log('kart: DRIFT and ITEM, thumb-sized; it accelerates by itself; the stick steers; held down, it backs off a wall');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('kart', vp, 'kart/race'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(3600);   // (past the countdown)
-    const st = () => ev(page, () => window.__game.scenes.kart.state().you);
-    await ev(page, () => { window.__game.scenes.kart.race().racers.find(R => R.input).item = 'hazard'; }); await wait(200);   // (an item in hand: ITEM shows, named for it; at the back of the grid no kart is close behind, so the touch assist keeps the peel)
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, text: b.textContent.trim(), w: q.width, h: q.height }; }));
-    const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-    const s0 = await st(), sx = vp.width * .2, sy = vp.height * .75;
-    await steer(page, cdp, [sx, sy], [sx + 50, sy]); const s1 = await st();
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `kart-${label.replace(/ /g, '-')}.png`) });
-    // facing the west wall beside the start straight: the gas by itself drives it in and pins it there; the stick held down
-    // (a thumb's 1.5 s) brakes, and backs it off the wall as the down key does
-    await ev(page, () => { const R = window.__game.scenes.kart.race().racers.find(R => R.input); Object.assign(R.car, { x: 100, y: 500, angle: Math.PI, vx: 0, vy: 0 }); }); await wait(1500); const s2 = await st();
-    let s3 = null; await drag(cdp, line([sx, sy], [sx, sy + 50], 10), 30, async i => { if (i === 9) { await wait(1500); s3 = await st(); } });
-    check(`kart ${label}: DRIFT and, with an item in hand, ITEM named for it (PEEL), each a thumb's size`, acts === 'drift,item' && btns.some(b => b.act === 'item' && b.text === 'PEEL') && small >= 44, `buttons ${btns.map(b => b.act + ' ' + b.text).join(', ')}, smallest ${Math.round(small)} CSS px`);
-    check(`kart ${label}: it accelerates by itself; the stick held right turns it right`, s0.auto && s0.speed > 30 && s1.angle > s0.angle + .3 && !errors.length, `speed ${Math.round(s0.speed)}, turned ${(s1.angle - s0.angle).toFixed(2)}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    check(`kart ${label}: pinned against a wall by the gas by itself, the stick held down backs it off`, s2.x < 80 && Math.abs(s2.speed) < 12 && s3 && s3.speed < -30 && s3.x > s2.x + 20 && !errors.length, `pinned at x ${Math.round(s2.x)}, speed ${Math.round(s2.speed)}; stick down: speed ${s3 && Math.round(s3.speed)}, x ${s3 && Math.round(s3.x)}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
 
 /* 13b. sky: its buttons, the stick banking the plane, GAS; the dive's ACT, the chute; the voyage's buttons */
 if (want('sky')) {
@@ -670,228 +572,11 @@ if (want('sky')) {
   }
 }
 
-/* 13c. blaster: the jet's buttons and the stick; a tap's shot in the valley; a tap on a foe as drawn shoots it down */
-if (want('blaster')) {
-  console.log('blaster: MISSILE and ROLL, thumb-sized; the stick banks the jet; a tap in the valley shoots where it lands; a tap on a foe as drawn shoots it down');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('blaster', vp, 'blaster/burner'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(2600);
-    const st = () => ev(page, () => window.__game.scenes.blaster.state());
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, w: q.width, h: q.height }; }));
-    const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-    const sx = vp.width * .2, sy = vp.height * .75;
-    await steer(page, cdp, [sx, sy], [sx + 50, sy]); const s1 = await st();
-    await ev(page, () => window.__game.game.go('blaster', { part: 'safari' }, { fade: 0 })); await wait(2600); const v0 = await st();
-    await page.touchscreen.tap(vp.width * .6, vp.height * .45); await wait(400); const v1 = await st();
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `blaster-${label.replace(/ /g, '-')}.png`) });
-    check(`blaster ${label}: MISSILE and ROLL, each a thumb's size`, acts === 'missile,roll' && small >= 44, `buttons ${acts}, smallest ${Math.round(small)} CSS px`);
-    check(`blaster ${label}: the stick held right banks the jet; a tap in the valley moves the cursor there and shoots, once`, s1.hero[3] > .3 && v1.hero[1] !== v0.hero[1] && v1.fired === v0.fired + 1 && !errors.length, `roll ${s1.hero[3]}, cursor ${v0.hero[1]} -> ${v1.hero[1]}, shots fired ${v0.fired} -> ${v1.fired}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    // a tap squarely on a foe as the frame drew it (its box's middle, sights(): of those a tap can reach, not about to
-    // reach the player, the one farthest across from the cursor), the cursor first sent to the far side of the screen
-    // from it by a tap there (the camera turns with the cursor: one turned to the tap before the shot is picked would
-    // miss it by more than its width): it falls, the score up
-    const sighted = () => ev(page, () => { const B = window.__game.scenes.blaster, c = B.state().hero[1]; return B.sights().filter(o => o.w >= 12 && o.d > 200).sort((a, b) => Math.abs(b.x - c) - Math.abs(a.x - c))[0]; });
-    await page.waitForFunction(() => window.__game.scenes.blaster.sights().some(o => o.w >= 12 && o.d > 200), null, { timeout: 10000 }).catch(() => {});
-    const far = await sighted(), gw = await ev(page, () => window.__game.game.W);
-    if (far) { const [x, y] = await toCss(page, far.x < gw / 2 ? gw - 10 : 10, far.y); await page.touchscreen.tap(x, y); await wait(300); }
-    const aim = await sighted(), v2 = await st(); if (aim) { const [x, y] = await toCss(page, aim.x, aim.y); await page.touchscreen.tap(x, y); } await wait(400); const v3 = await st();
-    const fell = !!aim && !(await ev(page, i => window.__game.scenes.blaster.sights().some(o => o.i === i), aim.i)), turn = aim ? Math.abs(aim.x - v2.hero[1]) / gw * .25 : 0;   // turn: how far a camera turned to the tap would swing (radians), against 25 / d, the foe's half width: more, and a pick through it misses
-    check(`blaster ${label}: a tap squarely on a foe as drawn, across the screen from the cursor, shoots it down`, fell && turn > 25 / aim.d && v3.score > v2.score && v3.fired === v2.fired + 1 && !errors.length, `${aim ? `a ${aim.kind} ${Math.round(aim.d)} away, ${Math.round(aim.w)} px wide, tapped at ${Math.round(aim.x)}, ${Math.round(aim.y)} (${Math.round(aim.x - v2.hero[1])} px across from the cursor, a turn of ${turn.toFixed(3)} rad against the ${(25 / aim.d).toFixed(3)} that would miss it): ${fell ? 'gone' : 'still there'}` : 'no foe on the screen to tap'}, score ${v2.score} -> ${v3.score}, shots fired ${v2.fired} -> ${v3.fired}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
 
-/* 13d. road: its buttons, the gas by itself, the stick steering */
-if (want('road')) {
-  console.log('road: BRAKE and REWIND, thumb-sized; it accelerates by itself; the stick steers; the striker and the cotton FIRE alone');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('road', vp, 'road/car'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(1500);
-    const st = () => ev(page, () => window.__game.scenes.road.state());
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, w: q.width, h: q.height }; }));
-    const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-    const s0 = await st(), sx = vp.width * .2, sy = vp.height * .75;
-    await drag(cdp, line([sx, sy], [sx + 50, sy], 20), 30); const s1 = await st();
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `road-${label.replace(/ /g, '-')}.png`) });
-    check(`road ${label}: BRAKE and REWIND, each a thumb's size`, acts === 'brake,rewind' && small >= 44, `buttons ${acts}, smallest ${Math.round(small)} CSS px`);
-    check(`road ${label}: it accelerates by itself; the stick held right moves it right`, s0.speed > 30 && s1.x > s0.x + .2 && !errors.length, `speed ${s0.speed}, x ${s0.x} -> ${s1.x}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-  {   // the striker flies at its own speed: no BRAKE beside its FIRE
-    const { page, ctx, errors } = await open('road', SIDE, 'road/striker'); await page.touchscreen.tap(SIDE.width / 2, SIDE.height * .3); await wait(1500);
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => b.dataset.act + ':' + b.textContent.trim()).sort().join());
-    check('road striker: FIRE alone (it flies at its own speed: no BRAKE)', btns === 'nitro:FIRE' && !errors.length, `buttons ${btns}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-  {   // the cotton: the witch flies at her own speed too, FIRE alone beside the stick; the stick held right moves her right
-    const { page, ctx, cdp, errors } = await open('road', UP, 'road/cotton'); await page.touchscreen.tap(UP.width / 2, UP.height * .3); await wait(1500);
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => b.dataset.act + ':' + b.textContent.trim()).sort().join());
-    const st = () => ev(page, () => window.__game.scenes.road.state()), s0 = await st(), sx = UP.width * .2, sy = UP.height * .75;
-    await drag(cdp, line([sx, sy], [sx + 50, sy], 20), 30); const s1 = await st();
-    await page.screenshot({ path: resolve('check-output/phone', 'road-cotton.png') });
-    check('road cotton: FIRE alone; the stick held right moves the witch right', btns === 'nitro:FIRE' && !!s0.cotton && s1.x > s0.x + .2 && !errors.length, `buttons ${btns}, x ${s0.x} -> ${s1.x}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
 
-/* 13e. zero: its button, the gas by itself, the stick steering */
-if (want('zero')) {
-  console.log('zero: BOOST, thumb-sized; it accelerates by itself; the stick steers');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    // (each wait the game's own time: past the countdown, the BOOST button's turn, the tap's; a busy machine runs fewer frames)
-    const { page, ctx, cdp, errors } = await open('zero', vp, 'zero/city'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await played(page, 3.6);   // (past the countdown)
-    await ev(page, () => { const R = window.__game.scenes.zero.race().racers.find(R => R.input); R.lap = 1; R.energy = 90; }); await played(page, .2);   // (BOOST shows only where it fires: from the second lap, with the energy)
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, w: q.width, h: q.height }; }));
-    const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-    // the stick held right for 36 of the game's steps (.3 s of its time, at full tilt): 2.05 radians a second at speed turns
-    // it .6 radians, twice the .3 asked (and meets no wall: a slower drag steered it into the start straight's)
-    const sx = vp.width * .2, sy = vp.height * .75, [s0, s1] = await steerHeld(page, cdp, 'zero', [sx, sy], [sx + 50, sy], 36), turned = s0 && s1 ? E_turn(s0.angle, s1.angle) : NaN;
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `zero-${label.replace(/ /g, '-')}.png`) });
-    check(`zero ${label}: BOOST, a thumb's size`, acts === 'boost' && small >= 44, `buttons ${acts}, smallest ${Math.round(small)} CSS px`);
-    check(`zero ${label}: it accelerates by itself; the stick held right turns it right`, !!s1 && s0.auto && s0.speed > 30 && turned > .3 && !errors.length, (s1 ? `speed ${s0.speed}, turned ${turned.toFixed(2)} in ${(s1.t - s0.t).toFixed(2)} s of its steps` : s0 ? 'the game stepped no .3 s with the stick held' : 'the game never read the stick at full tilt') + (errors.length ? ', errors: ' + errors.join(' | ') : ''));
-    // its menu left alone 26 seconds races by itself; a tap (a phone presses no key) brings the menu back (state(): null there)
-    const demo = await ev(page, () => { const g = window.__game.game; g.go('zero', null, { fade: 0 }); g.advance(26); const s = window.__game.scenes.zero.state(); return s && s.mode; });
-    await page.touchscreen.tap(vp.width / 2, vp.height * .3); await played(page, .4); const back = await ev(page, () => window.__game.scenes.zero.state());
-    check(`zero ${label}: left alone it races by itself, and a tap brings the menu back`, demo === 'race' && back === null && !errors.length, `before the tap ${demo}, after it ${back ? back.mode : 'the menu'}`);
-    await ctx.close();
-  }
-}
 
-/* 13f. special: the planet's JUMP, the fort's FIRE and its stick turning the fort, the arena's stick backing the kart up */
-if (want('special')) {
-  console.log('special: JUMP, thumb-sized, jumps on the planet; FIRE, thumb-sized, and the stick turns the soldier in the fort; the stick pulled down backs the kart up in the arena');
-  const buttons = page => ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, w: q.width, h: q.height, x: q.x + q.width / 2, y: q.y + q.height / 2, text: b.textContent.trim() }; }));
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const shot = (page, part) => { mkdirSync(resolve('check-output/phone'), { recursive: true }); return page.screenshot({ path: resolve('check-output/phone', `special-${part}-${label.replace(/ /g, '-')}.png`) }); };
-    {   // the planet: one button, JUMP (the jump action's); a tap on it lifts the runner off the globe
-      const { page, ctx, errors } = await open('special', vp, 'special/planet'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(400);
-      const btns = await buttons(page), b = btns.find(q => q.act === 'jump'), small = Math.min(...btns.map(q => Math.min(q.w, q.h)));
-      let z = 0; if (b) { await page.touchscreen.tap(b.x, b.y); for (let k = 0; k < 8; k++) { await wait(50); z = Math.max(z, (await ev(page, () => window.__game.scenes.special.state())).z); } }
-      await shot(page, 'planet');
-      check(`special ${label}: on the planet JUMP, a thumb's size; a tap on it jumps`, btns.length === 1 && !!b && b.text === 'JUMP' && small >= 44 && z > 0 && !errors.length, `buttons ${btns.map(q => q.text).join()}, smallest ${Math.round(small)} CSS px, the runner up ${z}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-      await ctx.close();
-    }
-    {   // the fort: FIRE; the stick held right turns the soldier
-      const { page, ctx, cdp, errors } = await open('special', vp, 'special/turn'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(600);
-      const st = () => ev(page, () => window.__game.scenes.special.state());
-      const btns = await buttons(page), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-      const s0 = await st(), sx = vp.width * .2, sy = vp.height * .75;
-      await steer(page, cdp, [sx, sy], [sx + 50, sy]); const s1 = await st();
-      await shot(page, 'turn');
-      check(`special ${label}: in the fort FIRE, a thumb's size`, btns.length === 1 && btns[0].act === 'fire' && btns[0].text === 'FIRE' && small >= 44, `buttons ${btns.map(q => q.text).join()}, smallest ${Math.round(small)} CSS px`);
-      check(`special ${label}: the stick held right turns the soldier right`, s0.part === 'turn' && E_turn(s0.a, s1.a) > .3 && !errors.length, `turned ${E_turn(s0.a, s1.a).toFixed(2)}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-      await ctx.close();
-    }
-    {   // the arena: the kart drives by itself; the stick pulled down (and held) brakes it and backs it up, past -20: the
-      // wall ahead, which it may reach as it brakes, bounces it back a few units at most
-      const { page, ctx, cdp, errors } = await open('special', vp, 'special/arena'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(1000);
-      const st = () => ev(page, () => window.__game.scenes.special.state()), s0 = await st(), sx = vp.width * .2, sy = vp.height * .75;
-      const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: sx, y, id: 1 }] });
-      await touch('touchStart', sy); for (let k = 1; k <= 10; k++) { await touch('touchMove', sy + k * 6); await wait(20); }
-      // (read until it backs up, or 2.5 s of the game's time: braking stops the kart in about .65 s, it waits about a second at
-      // a standstill (a bounce off the wall ahead leaves it a few units back at most), then backs up past -20 by about 1.7 s)
-      const t1 = await ev(page, () => window.__game.game.time); let back = 0, s1 = s0;
-      for (let k = 0; k < 120; k++) { await wait(100); s1 = await st(); back = Math.min(back, s1.speed); if (back < -20 || await ev(page, t => window.__game.game.time >= t, t1 + 2.5)) break; }
-      await shot(page, 'arena'); await touch('touchEnd');
-      check(`special ${label}: in the arena the kart drives by itself; the stick pulled down backs it up`, s0.part === 'arena' && s0.speed > 30 && back < -20 && s1.you[0] < 560 && !errors.length, `speed ${s0.speed}, then ${back} with the stick down, at ${s1.you}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-      await ctx.close();
-    }
-  }
-}
 
-/* 21. sports: its buttons; the stick runs the player; PASS passes; SHOOT held and let go shoots */
-if (want('sports')) {
-  console.log('sports: PASS, SHOOT and LOB, thumb-sized; the stick runs the player; PASS passes; SHOOT held and let go shoots');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('sports', vp, 'sports/match'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(1800);   // (past the kickoff's whistle)
-    const st = () => ev(page, () => window.__game.scenes.sports.state());
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, w: q.width, h: q.height, x: q.x + q.width / 2, y: q.y + q.height / 2 }; }));
-    const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-    const hold = async (b, ms) => { if (!b) return; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x, y: b.y }] }); await wait(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-    const kickoff = async () => { await ev(page, () => window.__game.game.go('sports', { part: 'match' }, { fade: 0 })); await wait(1800); };   // (the ball at player 1's feet)
-    // each from a kickoff of its own (the CPU presses once the kickoff's rule ends): a shot, a run, a pass
-    const s0 = await st(); await hold(btns.find(b => b.act === 'shoot'), 500); await wait(300); const s1 = await st();
-    await kickoff(); const sx = vp.width * .2, sy = vp.height * .75, s2 = await st(); await drag(cdp, line([sx, sy], [sx + 50, sy], 20), 30); const s3 = await st();
-    await kickoff(); await hold(btns.find(b => b.act === 'pass'), 120); await wait(300); const s4 = await st();
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `sports-${label.replace(/ /g, '-')}.png`) });
-    check(`sports ${label}: PASS, SHOOT and LOB, each a thumb's size`, acts === 'lob,pass,shoot' && small >= 44, `buttons ${acts}, smallest ${Math.round(small)} CSS px`);
-    check(`sports ${label}: SHOOT held and let go shoots; the stick held right runs the player right with the ball; PASS passes`, s0.mode === 'play' && s1.shots >= 1 && s3.you.x > s2.you.x + 20 && s4.passes >= 1 && !errors.length,
-      `mode ${s0.mode}, shots ${s1.shots}, x ${s2.you && s2.you.x} -> ${s3.you && s3.you.x}, passes ${s4.passes}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    // the radio (a box play goes on under, at the bottom) through a goal, with a thumb resting on the stick, then with a
-    // finger resting on the pitch apart from it: at the kickoff, the buttons back, it is drawn clear of them (the game's own
-    // steps, each read as its frame would draw it)
-    await ev(page, () => { const D = My3D2dge.Dialog.prototype, s0 = D.say; D.say = function (...a) { if (a[1] && a[1].modal === false) window.__radio = this; return s0.apply(this, a); }; });
-    const toKick = () => ev(page, () => {
-      const G = window.__game.game, I = G.input, st = () => window.__game.scenes.sports.state(); let goal = false, open = 0, over = 0, worst = '';
-      for (let i = 0; i < 60 * 240; i++) {
-        G.advance(1 / 60); const m = st().mode, D = window.__radio; if (m === 'goal') goal = true;
-        if (D && D.open) { const b = D._drawn(), t = I.touchArea(); if (goal && m === 'kickoff') { open++; if (t && b.x + b.w > t.x0 && b.x < t.x1 && b.y + b.h > t.y0 && b.y < t.y1) { over++; worst = worst || `the radio ${[b.x, b.y, b.w, b.h]} over the buttons ${[t.x0, t.y0, t.x1, t.y1].map(Math.round)}`; } } }
-        if (goal && m === 'play') break;
-      }
-      return { goal, open, over, worst };
-    });
-    const rest = [vp.width * .18, vp.height * .82];
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rest[0], y: rest[1], id: 1 }] }); await wait(150);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: rest[0] + 20, y: rest[1] - 6, id: 1 }] }); await wait(150);
-    const k1 = await toKick(); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: vp.width * .7, y: vp.height * .35, id: 2 }] }); await wait(150);
-    const k2 = await toKick(); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200);
-    check(`sports ${label}: a thumb resting on the stick through a goal, and then a finger resting on the pitch: at the kickoffs the radio is drawn clear of PASS, SHOOT and LOB`, k1.goal && k2.goal && k1.open && k2.open && !k1.over && !k2.over && !errors.length,
-      `on the stick: ${k1.goal ? `${k1.over} of ${k1.open} kickoff frames under the buttons` : 'no goal'}${k1.worst ? ` (${k1.worst})` : ''}; resting apart: ${k2.goal ? `${k2.over} of ${k2.open}` : 'no goal'}${k2.worst ? ` (${k2.worst})` : ''}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
 
-/* 9. arcade: the three games to their tables by touch, keys and pad; the attract mode */
-if (want('arcade')) {
-  console.log('arcade: each game from the cabinet to its table, by taps, keys and a pad; the attract mode');
-  const GAMES = ['maze', 'formation', 'rocks'], css = async (p, n) => ev(p, n => { const S = window.__game.game.screen; return n * S.S / S.dpr; }, n);
-  const tapAt = async (p, x, y) => { const [cx, cy] = await toCss(p, x, y); await p.touchscreen.tap(cx, cy); await wait(160); };
-  const st = (p, id) => ev(p, id => window.__game.scenes['arcade-' + id].state(), id);
-  // by taps on a phone held upright
-  {
-    const { page, ctx, errors } = await open('arcade', UP); await wait(700);
-    for (let i = 0; i < 3; i++) {
-      const id = GAMES[i], t = await ev(page, () => window.__game.scenes.arcade.state()), c = t.cabs[i];
-      await tapAt(page, c[0] + c[2] / 2, c[1] + c[3] / 2); await wait(900);
-      const scene = await ev(page, () => window.__game.game.sceneName);
-      await ev(page, ([id, s]) => window.__game.scenes['arcade-' + id].end(s), [id, 3000 + i * 100]); await wait(300);
-      const w = (await st(page, id)).wheel, small = w ? Math.min(await css(page, w.cw), await css(page, w.up[1] - w.up[0]), await css(page, w.ok[3])) : 0;
-      if (w) { await tapAt(page, w.x + w.cw / 2, (w.up[0] + w.up[1]) / 2); for (let k = 0; k < 3; k++) await tapAt(page, w.ok[0] + w.ok[2] / 2, w.ok[1] + w.ok[3] / 2); }
-      await wait(200); const s = await st(page, id); await wait(1100); await tapAt(page, 100, 100); await wait(900);
-      const back = await ev(page, () => window.__game.game.sceneName), top = s.table[0] || {};
-      check(`arcade (touch): ${id}: a tap on its cabinet plays it, the wheel's arrows and OK take initials (targets ${Math.round(small)} CSS px), the table has them, a tap goes back`,
-        scene === 'arcade-' + id && small >= 44 && s.stage === 'table' && top.name === 'BAA' && top.score === 3000 + i * 100 && back === 'arcade' && !errors.length, JSON.stringify({ scene, stage: s.stage, top, back }) + (errors.length ? ' errors: ' + errors.join(' | ') : ''));
-    }
-    // left alone: the demo, then its table, then the title (the game's clock run on: advance)
-    const a0 = await ev(page, () => { const g = window.__game.game, A = window.__game.scenes.arcade; g.advance(20.5); const demo = g.sceneName, d = g.scenes[demo] && g.scenes[demo].state && g.scenes[demo].state().demo; for (let i = 0; i < 40 && g.sceneName !== 'arcade'; i++) g.advance(1); const back = g.sceneName, phase = A.state().phase, table = A.state().table; g.advance(6.5); return { demo, d, back, phase, table, after: A.state().phase }; });
-    check('arcade: left alone, the cabinet plays a demo, comes back to its table, then its title', a0.demo.startsWith('arcade-') && a0.d && a0.back === 'arcade' && a0.phase === 'scores' && !!a0.table && a0.after === 'title' && !errors.length, JSON.stringify(a0));
-    await ctx.close();
-  }
-  // by keys and by a pad, on a computer
-  {
-    const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } }); await ctx.addInitScript(() => { window.testPads = []; Object.defineProperty(navigator, 'getGamepads', { value: () => window.testPads }); });
-    const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-arcade.html')).href + '#arcade'); await page.waitForFunction(() => window.__game && window.__game.game.sceneName === 'arcade'); await wait(500);
-    const key = async (code, n = 1) => { for (let k = 0; k < n; k++) { await page.keyboard.down(code); await wait(70); await page.keyboard.up(code); await wait(70); } };
-    // the continue (keys): Enter continues with the lives back
-    await key('ArrowRight'); await key('Enter'); await wait(900);
-    await ev(page, () => window.__game.scenes['arcade-formation'].end(4200, true)); await wait(200);
-    const c0 = await st(page, 'formation'); await key('Enter'); await wait(200); const c1 = await st(page, 'formation');
-    check('arcade (keys): the continue counts down, Enter continues', c0.continuing && !c1.continuing && c1.stage === 'play' && !errors.length, JSON.stringify([c0.stage, c0.continuing, c1.stage, c1.continuing]));
-    await ev(page, () => window.__game.scenes['arcade-formation'].end(4200)); await wait(200);
-    await key('ArrowUp', 2); await key('Enter', 3); await wait(200); const k = await st(page, 'formation'); await wait(1100); await key('Enter'); await wait(900);
-    const kb = await ev(page, () => window.__game.game.sceneName);
-    check('arcade (keys): formation from the cabinet to its table: up turns the letter, Enter takes it', k.stage === 'table' && (k.table[0] || {}).name === 'CAA' && kb === 'arcade' && !errors.length, JSON.stringify({ stage: k.stage, top: k.table[0], back: kb }));
-    // a pad: the d-pad and A (button 0)
-    const pad = async (b, n = 1) => { for (let q = 0; q < n; q++) { await ev(page, b => { const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: i === b, value: i === b ? 1 : 0 })); window.testPads = [{ index: 0, id: 'test pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: performance.now() }]; }, b); await wait(90); await ev(page, () => { window.testPads[0].buttons.forEach(x => { x.pressed = false; x.value = 0; }); window.testPads[0].timestamp = performance.now(); }); await wait(90); } };
-    await pad(15); await wait(100); const pk = await ev(page, () => window.__game.scenes.arcade.state().pick); await pad(0); await wait(900);
-    const ps = await ev(page, () => window.__game.game.sceneName);
-    await ev(page, () => window.__game.scenes['arcade-rocks'].end(2600)); await wait(200);
-    await pad(12, 3); await pad(0, 3); await wait(200); const pr = await st(page, 'rocks'); await wait(1100); await pad(0); await wait(900);
-    const pb = await ev(page, () => window.__game.game.sceneName);
-    check('arcade (pad): the d-pad picks rocks, A plays it, the d-pad and A take initials, A goes back', pk === 2 && ps === 'arcade-rocks' && pr.stage === 'table' && (pr.table[0] || {}).name === 'DAA' && pb === 'arcade' && !errors.length, JSON.stringify({ pick: pk, scene: ps, stage: pr.stage, top: pr.table[0], back: pb }) + (errors.length ? ' errors: ' + errors.join(' | ') : ''));
-    await ctx.close();
-  }
-}
 
 /* 10. the shooter's arcade frame */
 if (want('shooter')) {
@@ -1164,51 +849,6 @@ if (want('sim')) {
   }
 }
 
-/* 20. pointclick: walking, the verb coin, the inventory, a long press, a talk's choice, by taps */
-if (want('pointclick')) {
-  console.log('pointclick: an adventure played by taps');
-  for (const [label, vp] of [['on its side', SIDE], ['upright', UP]]) {
-    const { page, ctx, cdp, errors } = await open('pointclick', vp);
-    await wait(600);
-    const st = () => ev(page, () => { const s = window.__game.scenes.pointclick.state(), S = window.__game.game.screen, D = s.story.talk; return { mode: s.mode, room: s.pc.room, hero: [s.pc.hero.x, s.pc.hero.y], inv: s.inv, item: s.pc.item, line: s.pc.line && s.pc.line.lines[s.pc.line.i], talking: s.story.running, asking: !!(D.open && D.choices && !D.typing && D.i >= D.pages.length - 1), boxes: s.pc.boxes, k: S.S / S.dpr }; });
-    const tapGame = async (x, y) => { const [cx, cy] = await toCss(page, x, y); await page.touchscreen.tap(cx, cy); await wait(250); };
-    const tapBox = async b => { if (b) await tapGame(b.x + b.w / 2, b.y + b.h / 2); return !!b; };
-    const room = (x, y) => ev(page, ([x, y]) => window.__game.scenes.pointclick.state().pc.screen(x, y), [x, y]), spot = id => ev(page, id => window.__game.scenes.pointclick.state().pc.where(id), id);
-    const idle = async () => { for (let i = 0; i < 60; i++) { if (!await ev(page, () => window.__game.scenes.pointclick.state().pc.busy)) return; await wait(200); } };
-    // the opening card, then Finn's talk tapped through (a tap on the box turns its page)
-    await ev(page, () => window.__game.game.W).then(W => tapGame(W / 2, 40)); await wait(300);
-    for (let i = 0; i < 30 && (await st()).talking; i++) await tapGame(...await ev(page, () => { const G = window.__game.game; return [G.W / 2, G.H - 24]; }));
-    await idle();
-    // a tap on open ground walks the hero there
-    const h0 = (await st()).hero; await tapGame(...await room(150, 158)); await idle(); const h1 = (await st()).hero;
-    check(`pointclick ${label}: a tap on the ground walks the hero there`, Math.hypot(h1[0] - 150, h1[1] - 158) < 3, `from ${h0.map(Math.round)} to ${h1.map(Math.round)} (asked 150,158)`);
-    // a tap on the rope: its verbs, a thumb's size; TAKE
-    await tapGame(...await spot('rope')); const s2 = await st(), coin = s2.boxes.filter(b => b.id.startsWith('coin:')), small = Math.min(...coin.map(b => Math.min(b.w, b.h))) * s2.k;
-    await tapBox(coin.find(b => b.id === 'coin:pickup')); await idle(); for (let i = 0; i < 10 && (await st()).line; i++) await tapGame(...await room(60, 150)); const s3 = await st();
-    check(`pointclick ${label}: a tap on a hotspot shows its verbs, each a thumb's size; TAKE picks it up`, coin.length >= 3 && small >= 44 && s3.inv.includes('rope'), `verbs ${coin.map(b => b.id.slice(5))}, smallest ${Math.round(small)} CSS px; inventory ${s3.inv}`);
-    // the inventory: the rope's slot a thumb's size; a tap puts it on the cursor, a tap takes it off
-    const slot = s3.boxes.find(b => b.id === 'item:rope'); await tapBox(slot); const s4 = await st(); await tapBox(slot); const s5 = await st();
-    check(`pointclick ${label}: the inventory's slot is a thumb's size; a tap holds the item, a tap lets it go`, !!slot && Math.min(slot.w, slot.h) * s3.k >= 44 && s4.item === 'rope' && s5.item === null, `slot ${slot && Math.round(Math.min(slot.w, slot.h) * s3.k)} CSS px; held ${s4.item}, then ${s5.item}`);
-    // a long press on the tavern's door looks at it
-    const lh = await spot('door'), [lx, ly] = await toCss(page, lh[0], lh[1]);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: lx, y: ly, id: 1 }] }); await wait(700); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    for (let i = 0; i < 40 && !(await st()).line; i++) await wait(150);   // (he walks to it, then says what he sees)
-    const s6 = await st();
-    check(`pointclick ${label}: a long press looks`, /Salty Gull/.test(s6.line || ''), `the line: "${s6.line}"`);
-    for (let i = 0; i < 10 && (await st()).line; i++) await tapGame(...await room(60, 150));
-    // a tap on Finn, TALK, his question tapped to, the last choice (goodbye) by a tap on it
-    // (upright the room is drawn at 2x and scrolls with Pip: walk toward Finn until he is on the screen)
-    for (let i = 0; i < 4; i++) { const f = await spot('finn'), W = await ev(page, () => window.__game.game.W); if (f && f[0] > 8 && f[0] < W - 8) break; await tapGame(...await room(...await ev(page, () => [Math.min(window.__game.scenes.pointclick.state().pc.hero.x + 70, 215), 150]))); await idle(); }
-    await tapGame(...await spot('finn')); const s7 = await st(); await tapBox(s7.boxes.find(b => b.id === 'coin:talk'));
-    for (let i = 0; i < 40 && !(await st()).asking; i++) await wait(150);
-    const asked = (await st()).asking, last = await ev(page, () => { const D = window.__game.scenes.pointclick.state().story.talk; return D.choiceAt(D.choices.length - 1); });
-    if (last) await tapGame(...last); await wait(300); const said = await ev(page, () => window.__game.scenes.pointclick.state().story.log.slice(-2).map(e => e.text));
-    for (let i = 0; i < 10 && (await st()).talking; i++) await tapGame(...await ev(page, () => { const G = window.__game.game; return [G.W / 2, G.H - 24]; }));
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `pointclick-${label.replace(/ /g, '-')}.png`) });
-    check(`pointclick ${label}: a tap on Finn, TALK, and a tap on a choice picks it`, asked && said.includes('I\'D BETTER GO') && !errors.length, `choices shown ${asked}; said: ${said.join(' / ')}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
 
 /* 21. pinball: the screen's halves flip, a swipe up plunges */
 if (want('pinball')) {
@@ -1260,41 +900,6 @@ if (want('artillery')) {
   }
 }
 
-/* 23. rhythm: the four columns are the lanes */
-if (want('rhythm')) {
-  console.log('rhythm: the lanes by thumb');
-  for (const [label, vp] of [['on its side', SIDE], ['upright', UP]]) {
-    const { page, ctx, cdp, errors } = await open('rhythm', vp, 'rhythm', () => { window.addEventListener('load', () => {}); });
-    await wait(600);
-    const btn = await ev(page, () => window.__game.scenes.rhythm.state().buttons()[0]), [bx, by] = await toCss(page, btn.x + btn.w / 2, btn.y + btn.h / 2), [, r0] = await toCss(page, 0, btn.y), [, r1] = await toCss(page, 0, btn.y + btn.h);
-    await page.touchscreen.tap(bx, by); await wait(400);
-    const st0 = await ev(page, () => { const s = window.__game.scenes.rhythm.state(); return { mode: s.mode, song: s.song }; });
-    check(`rhythm ${label}: STEP UP is a thumb's height; a tap on it starts the song`, r1 - r0 >= 44 && st0.mode === 'play' && st0.song === 'stepup', `the button ${(r1 - r0).toFixed(0)} CSS px, mode ${st0.mode}, ${st0.song}`);
-    // touch each of the next notes' columns as it meets its target (the column's middle, low on the screen)
-    const touched = [];
-    for (const until = Date.now() + 20000; Date.now() < until && touched.length < 6;) {
-      const nx = await ev(page, () => { const s = window.__game.scenes.rhythm.state(), a = s.rh.ahead().find(x => !x.note.j && !x.note.call && x.dt < .05 && x.dt > -.08); return a && { lane: a.note.lane, step: a.note.step }; });
-      if (nx && !touched.some(t => t.step === nx.step && t.lane === nx.lane)) {
-        const x = vp.width * (nx.lane + .5) / 4, y = vp.height * .85;
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await wait(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        touched.push(nx);
-      } else await wait(8);
-    }
-    await wait(300);
-    const res = await ev(page, (T) => { const s = window.__game.scenes.rhythm.state(); return T.map(t => { const n = s.rh.notes.find(n => n.step === t.step && n.lane === t.lane); return n ? n.j : 'none'; }); }, touched);
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `rhythm-${label.replace(/ /g, '-')}.png`) });
-    const good = res.filter(j => j && j !== 'miss' && j !== 'none').length;
-    check(`rhythm ${label}: a thumb on a lane's column as its note meets its target is judged in that lane`, touched.length >= 6 && good >= 5, `${touched.map((t, i) => 'lane ' + t.lane + ': ' + res[i]).join(', ')}`);
-    // the calibration: back to the menu, CALIBRATE, taps anywhere below the top count
-    await ev(page, () => window.__game.game.back()); await wait(300);
-    const cb = await ev(page, () => window.__game.scenes.rhythm.state().buttons()[2]), [cx, cy] = await toCss(page, cb.x + cb.w / 2, cb.y + cb.h / 2);
-    await page.touchscreen.tap(cx, cy); await wait(900);
-    for (let i = 0; i < 4; i++) { await page.touchscreen.tap(vp.width / 2, vp.height * .7); await wait(600); }
-    const cal = await ev(page, () => { const s = window.__game.scenes.rhythm.state(); return { mode: s.mode, taps: s.cal ? s.cal.taps : -1 }; });
-    check(`rhythm ${label}: CALIBRATE, then taps anywhere count`, cal.mode === 'calibrate' && cal.taps >= 2 && !errors.length, `mode ${cal.mode}, ${cal.taps} taps counted${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
 
 /* 24. a touchless game (new E.Game({ touch: 'never' })): no touch buttons on a phone, a notice that says a controller or a
  * keyboard is needed with Settings, gone once a key is pressed */
@@ -1325,7 +930,7 @@ if (want('menus')) {
   const rowsOf = p => ev(p, () => { const S = window.__game.game.screen, k = S.S / S.dpr; return [...window.__menus].filter(m => m._box).map(m => ({ items: m.items.length, vis: m._box.vis, h: m._box.rowH * k, w: m._box.w * k, top: m._layout().y, bottom: m._layout().y + m._layout().h, H: window.__game.game.H })); });
   const hook = p => ev(p, () => { const M = My3D2dge.Menu.prototype, d0 = M.draw; window.__menus = new Set(); M.draw = function (r) { window.__menus.add(this); return d0.call(this, r); }; });
   for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    for (const kit of ['kart', 'fighting', 'sky']) {
+    for (const kit of ['fighting', 'sky']) {
       const { page, ctx, errors, cdp } = await open(kit, vp); await wait(500); await hook(page); await wait(300);
       const m = (await rowsOf(page))[0];
       check(`menus ${label}: ${kit}'s mode menu, every row a thumb's size, on the screen`, !!m && m.h >= 44 && m.w >= 44 && m.top >= 0 && m.bottom <= m.H && !errors.length, m ? `rows ${m.h.toFixed(1)} x ${m.w.toFixed(0)} CSS px, ${m.vis} of ${m.items} shown, the box ${m.top}..${m.bottom} of ${m.H}${errors.length ? '; errors: ' + errors.join(' | ') : ''}` : 'no menu drawn');
@@ -1342,15 +947,6 @@ if (want('menus')) {
       const m = (await rowsOf(page))[0];
       check(`menus ${label}: GAME OVER's rows a thumb's size`, !!m && m.h >= 44 && m.w >= 44 && !errors.length, m ? `${m.h.toFixed(1)} x ${m.w.toFixed(0)} CSS px` : 'no menu drawn');
       await ctx.close(); }
-    { const { page, ctx, errors } = await open('pointclick', vp); await wait(300);
-      for (let i = 0; i < 20 && await ev(page, () => window.__game.scenes.pointclick.state().mode === 'open'); i++) { await page.touchscreen.tap(vp.width / 2, vp.height / 2); await wait(400); }   // (the opening card tapped away)
-      await ev(page, () => window.__game.scenes.pointclick.state().story.run('riddle1'));
-      for (let i = 0; i < 40; i++) { if (await ev(page, () => { const D = window.__game.scenes.pointclick.state().story.talk; if (D.open && D.typing) D.shown = D.pageLen; return D.open && D.choices && !D.typing && D.i >= D.pages.length - 1; })) break; await wait(100); }
-      await wait(200); const q = await ev(page, () => { const D = window.__game.scenes.pointclick.state().story.talk, S = window.__game.game.screen, k = S.S / S.dpr, b = D._cbox(D._dims()); return { h: b.rh * k, w: b.w * k, top: b.y, at: D.choiceAt(1) }; });
-      await page.touchscreen.tap(...await toCss(page, q.at[0], q.at[1] + q.h / 6)); await wait(400);   // (a thumb a little low of the middle: still that answer)
-      const said = await ev(page, () => (window.__game.scenes.pointclick.state().story.log.filter(e => e.who === 'choice').slice(-1)[0] || {}).text);
-      check(`menus ${label}: a dialog's choices (Morwen's riddle) a thumb's size; a tap a little low of A RIVER answers it`, q.h >= 44 && q.w >= 44 && q.top >= 0 && said === 'A RIVER' && !errors.length, `${q.h.toFixed(1)} x ${q.w.toFixed(0)} CSS px, the box's top ${q.top}; answered ${said}`);
-      await ctx.close(); }
     { const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(pathToFileURL(resolve('dist/my-3d2dge.html')).href); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title'); await wait(600);
       const f = await ev(page, () => { const m = window.__game.titleMenu, S = window.__game.game.screen, L = m.lay; return { h: L.rowH * S.S / S.dpr, view: L.view, rows: L.rows, bottom: m.y + L.view * L.rowH + 8, H: window.__game.game.H }; });
@@ -1362,41 +958,12 @@ if (want('menus')) {
       await tapText('settings'); const s = await sizes(); await ev(page, () => window.__game.game.shell.back()); await wait(200); await tapText('controls'); const c = await sizes(); const all = s.concat(c), small = all.filter(e => e[2] < 44);
       check(`menus ${label}: the Shell's Settings and Controls tabs and sliders a thumb's height`, s.length >= 4 && c.length >= 4 && !small.length && !errors.length, small.length ? 'under 44: ' + small.map(e => e.join(' ')).join(', ') : `${all.length} measured, the lowest ${Math.min(...all.map(e => e[2]))} CSS px`);
       await ctx.close(); }
-    // the keys first (a touch laptop, a phone after a keyboard or a pad): the rows drawn for them, a finger's tap held a moment
-    // answers what it pressed on (the rows don't grow under it: they grow to a thumb's once its tap has been read)
-    { const { page, ctx, errors, cdp } = await open('kart', vp); await wait(500); await hook(page); await wait(200); await useKeys(page);
-      const r = await ev(page, () => { const m = [...window.__menus][0]; return { th: m._box.th, back: m.rowAt(2), dev: window.__game.game.input.lastDevice }; });
-      const under = await hold(cdp, await toCss(page, r.back[0] + r.back[2] / 2, r.back[1] + r.back[3] / 2), 120, () => ev(page, () => [...window.__menus][0]._box.th)); await wait(600);
-      const scene = await ev(page, () => window.__game.game.sceneName);
-      check(`menus ${label}: after the keys, a finger's tap held on kart's BACK (its rows drawn small) picks BACK`, r.dev === 'keyboard' && r.th === 0 && under === 0 && scene === 'title' && !errors.length, `the device ${r.dev}, rows ${r.th ? 'a thumb\'s' : 'small'} before and ${under ? 'a thumb\'s' : 'small'} under the finger; the scene ${scene}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-      await ctx.close(); }
     { const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = [], cdp = await ctx.newCDPSession(page); page.on('pageerror', e => errors.push(e.message));
       await page.goto(pathToFileURL(resolve('dist/my-3d2dge.html')).href); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title'); await wait(600); await useKeys(page);
-      const f = await ev(page, () => { const m = window.__game.titleMenu, k = m.slices.findIndex(s => s.id === 'pointclick'); window.__picked = []; m.onPick = i => window.__picked.push(m.slices[i].label); return { at: m.spot(k), label: m.slices[k].label, h: m.lay.rowH }; });
+      const f = await ev(page, () => { const m = window.__game.titleMenu, k = m.slices.findIndex(s => s.id === 'rpg'); window.__picked = []; m.onPick = i => window.__picked.push(m.slices[i].label); return { at: m.spot(k), label: m.slices[k].label, h: m.lay.rowH }; });
       const under = await hold(cdp, await toCss(page, f.at[0], f.at[1]), 120, () => ev(page, () => window.__game.titleMenu.lay.rowH)); await wait(500);
       const g = await ev(page, () => { const S = window.__game.game.screen; return { picked: window.__picked, h: window.__game.titleMenu.lay.rowH * S.S / S.dpr }; });
       check(`menus ${label}: after the keys, a finger's tap held on the reference edition's ${f.label} (FamilyMenu, rows drawn small) picks it; its rows a thumb's after`, under === f.h && g.picked.join() === f.label && g.h >= 44 && !errors.length, `rows ${f.h} px before, ${under} under the finger, ${g.h.toFixed(1)} CSS px after; picked ${g.picked.join() || 'nothing'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-      await ctx.close(); }
-    { const { page, ctx, errors, cdp } = await open('pointclick', vp); await wait(300);
-      for (let i = 0; i < 20 && await ev(page, () => window.__game.scenes.pointclick.state().mode === 'open'); i++) { await page.touchscreen.tap(vp.width / 2, vp.height / 2); await wait(400); }
-      await ev(page, () => window.__game.scenes.pointclick.state().story.run('riddle1'));
-      for (let i = 0; i < 40; i++) { if (await ev(page, () => { const D = window.__game.scenes.pointclick.state().story.talk; if (D.open && D.typing) D.shown = D.pageLen; return D.open && D.choices && !D.typing && D.i >= D.pages.length - 1; })) break; await wait(100); }
-      await useKeys(page);
-      const q = await ev(page, () => { const D = window.__game.scenes.pointclick.state().story.talk; return { at: D.choiceAt(0), rh: D._cbox(D._dims()).rh, first: D.choices[0] }; });
-      const under = await hold(cdp, await toCss(page, q.at[0], q.at[1]), 120, () => ev(page, () => { const D = window.__game.scenes.pointclick.state().story.talk; return D._cbox(D._dims()).rh; })); await wait(500);
-      const said = await ev(page, () => (window.__game.scenes.pointclick.state().story.log.filter(e => e.who === 'choice').slice(-1)[0] || {}).text);
-      check(`menus ${label}: after the keys, a finger's tap held on Morwen's ${q.first} (the choices drawn small) answers it`, under === q.rh && said === q.first && !errors.length, `rows ${q.rh} px before, ${under} under the finger; answered ${said}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-      await ctx.close(); }
-    // a finger that creeps past a tap's reach and back before it lifts is no tap (the layout let go of it as it strayed, and
-    // the rows grew under it): after the keys, on kart's BACK as drawn small, it picks nothing, not the row now under it
-    { const { page, ctx, errors, cdp } = await open('kart', vp); await wait(500); await hook(page); await wait(200); await useKeys(page);
-      const r = await ev(page, () => { const m = [...window.__menus][0]; window.__picks = []; m.onPick = i => window.__picks.push(m.items[i]); return { th: m._box.th, back: m.rowAt(2) }; });
-      const q = await toCss(page, r.back[0] + r.back[2] / 2, r.back[1] + r.back[3] / 2), at = (type, dx) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: q[0] + dx, y: q[1], id: 1 }] });
-      await at('touchStart', 0); await wait(60); let grew = 0;
-      for (const dx of [5, 10, 14, 9, 4]) { await at('touchMove', dx); await wait(50); if (dx === 4) grew = await ev(page, () => [...window.__menus][0]._box.th); }
-      await at('touchEnd'); await wait(500);
-      const g = await ev(page, () => ({ picks: window.__picks, scene: window.__game.game.sceneName }));
-      check(`menus ${label}: after the keys, a finger on kart's BACK (its rows drawn small) that creeps past a tap's reach and back to 4 CSS px before it lifts is no tap: it picks nothing as the rows grow`, r.th === 0 && grew > 0 && !g.picks.length && g.scene === 'kart' && !errors.length, `rows ${r.th ? 'a thumb\'s' : 'small'} before and ${grew ? 'a thumb\'s' : 'small'} as it came back; picked ${g.picks.join() || 'nothing'}, the scene ${g.scene}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
       await ctx.close(); }
     // a thumb resting on the stick holds no layout for a new screen: after the keys, set down on it in play and resting there
     // still (its press held, as a tap's would be), GAME OVER comes up meanwhile a thumb's size (a scene entered), and in a
@@ -1456,7 +1023,7 @@ talk.say('Which way?', { choices: ['THE NORTH ROAD', 'THE RIVER', 'THE OLD MILL'
  * first moment, a dodge mashed as the run ends, does nothing) */
 if (want('stick')) {
   console.log('the stick\'s half and the end menus');
-  for (const kit of ['stealth', 'roguelike', 'metroidvania']) for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
+  for (const kit of ['roguelike']) for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
     const { page, ctx, cdp, errors } = await open(kit, vp); await wait(600);
     const b = await ev(page, () => { const I = window.__game.game.input, all = () => [...document.querySelectorAll('[data-sys=touch] [data-act]')].filter(b => b.dataset.act !== 'menu');
       for (const b of all()) I.touchSet(b.dataset.act, null, true);
@@ -1502,46 +1069,20 @@ if (want('stick')) {
     check(`platformer ${label}: in play a flick on the stick's half steers, and no flick reaches the game or a menu`, steer > .5 && play.scene === 'platformer' && !play.sw.length && !errors.length, `the stick pushed ${steer.toFixed(2)}; the scene ${play.scene}; read ${play.sw.join(', ') || 'no flick'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   }
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, errors, cdp } = await open('kart', vp); await wait(400);
-    await ev(page, () => window.__game.game.input.tap('confirm')); await page.waitForFunction(() => window.__game.scenes.kart.race(), null, { timeout: 10000 });
-    await ev(page, () => { for (const R of window.__game.scenes.kart.race().racers) R.finished = true; });   // (every kart over the line: its results come up)
-    await page.waitForFunction(() => (window.__game.scenes.kart.state() || {}).mode === 'results', null, { timeout: 15000 }); await wait(700);
-    // (a flick is a quarter of a second's work by the game's clock; a busy machine can stretch the finger's past .35 s, a drag to the game, as
-    // it should be: then no flick was read and the finger goes again, three times at most)
-    await watch(page); let mode, read = [], tries = 0;
-    do {
-      await drag(cdp, line([vp.width * .12, vp.height * .7], [vp.width * .42, vp.height * .7], 4), 24); await wait(600); tries++;
-      mode = await ev(page, () => window.__game.scenes.kart.race() ? window.__game.scenes.kart.state().mode : 'menu'); read = read.concat(await ev(page, () => window.__sw.splice(0)));
-    } while (mode !== 'menu' && !read.length && tries < 3);
-    check(`kart ${label}: its results menu backs out to its menu on a finger's sideways flick that begins on the stick's half`, mode === 'menu' && !errors.length, `then ${mode}; read ${read.join(', ') || 'no flick'} in ${tries}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
 }
 
 /* 27. the Shell's bands keep off the touch buttons and off one another: in every kit that has them, on four phones held
  * upright and on their side, every touch button shown (those that come and go too: a fight's BLOCK and ROLL), the
- * Shell's toast (a title and a line, as stealth's say() makes one), prompt, tip and tutorial card show and lie over none
- * of them, nor the corner's buttons, nor one another, on the screen (a tip under the toast on a screen too short for both
- * waits hidden there; over a card and the prompt on a phone 320 high on its side, it reaches past the top, as it always
- * did), the card never lying under the others (that is for buttons with no room left above them); with a top HUD (an
- * objective, a status column) the toast and the prompt clear it too, but on a phone 320 high on its side, where they
- * never had the room, or where the buttons stand over half the height. Stealth's map as the minimap: under the status column, beside
- * the toast, and a finger on it (or on the card's ×) takes it, the toast staying up; on its side 640 wide, with the
- * prompt and the card up too, a toast taller than a line (a '\n' in it, or a long line) comes and goes and nothing
- * moves: the layout (above the buttons or beside them), the card's × and the minimap stay, and a finger at the ×'s
- * place takes the card; a toast of several lines where the card leaves it no room above (stealth upright 320x568, a
- * title and six lines; platformer on its side 640x360 with its minimap and the prompt, four lines): the toast, then the
- * prompt, on the screen and off the corner's buttons, the card lying under the toast while it's up, in its place, and
- * nothing a finger takes moving; a finger at the ×'s place takes the toast alone, the next the card; with no touch
- * buttons (Touch: off,
- * each piece where it always stood) a finger on the toast where it lies over the minimap takes the toast and nothing
- * else, the next finger the minimap. All of it at once (stealth's own objective and status, the minimap, the prompt, the
- * tip, the card, a toast of two lines): the stack settles in the game's steps, the toast on the screen, 140 wide or
- * more, over no button. In stealth's fight (a guard alert
- * beside the hero) the parry's toast is above BLOCK, a finger low on BLOCK presses it and leaves the toast up, and a tap
- * on the toast takes it away. A laptop's touch screen (a fine pointer: the key strip shows with the touch buttons): the
- * prompt and the tip stand over the key strip */
+ * Shell's toast (a title and a line), prompt, tip and tutorial card show and lie over none of them, nor the corner's
+ * buttons, nor one another, on the screen (a tip under the toast on a screen too short for both waits hidden there; over
+ * a card and the prompt on a phone 320 high on its side, it reaches past the top, as it always did), the card never
+ * lying under the others (that is for buttons with no room left above them); with a top HUD (an objective, a status
+ * column) the toast and the prompt clear it too, but on a phone 320 high on its side, where they never had the room, or
+ * where the buttons stand over half the height. A toast of several lines where the card leaves it no room above
+ * (platformer on its side 640x360 with its minimap and the prompt, four lines): the toast, then the prompt, on the
+ * screen and off the corner's buttons, the card lying under the toast while it's up, in its place, and nothing a finger
+ * takes moving; a finger at the x's place takes the toast alone, the next the card. The cases that stood on the Stealth
+ * kit (its minimap, all of it at once, its fight, a laptop's touch screen) went with it (docs/HANDOFF-LEAN.md) */
 if (want('bands')) {
   console.log('the Shell\'s bands clear of the touch buttons and of one another');
   const PHONES = [[320, 568], [360, 640], [390, 844], [430, 932]], still = '.esh *{transition:none!important}';   // (where the bands end, not where they slide from)
@@ -1575,99 +1116,25 @@ if (want('bands')) {
     sh.tutorial(null); sh.hud({}); return { n: btns.length, over };
   };
   const seen = [];
-  for (const kit of ['adventure', 'pointclick', 'platformer', 'metroidvania', 'shooter', 'arcade', 'pinball', 'kart', 'road', 'zero', 'special', 'sky', 'blaster', 'puzzle', 'rhythm', 'rpg', 'roguelike', 'tactics', 'rts', 'artillery', 'sim', 'brawler', 'fighting', 'stealth', 'sports', 'animlab']) {
+  for (const kit of ['adventure', 'platformer', 'shooter', 'pinball', 'sky', 'rpg', 'roguelike', 'tactics', 'rts', 'artillery', 'sim', 'brawler', 'fighting', 'animlab']) {
     const { page, ctx, errors } = await open(kit, UP); await page.addStyleTag({ content: still }); await wait(300);
     let n = 0; const bad = [];
     for (const [w, h] of PHONES.flatMap(([w, h]) => [[w, h], [h, w]])) for (const mode of ['all', 'hud']) { await turn(page, w, h); const r = await ev(page, bands, mode); if (!r) continue; n = Math.max(n, r.n); if (r.over.length) bad.push(`${w}x${h} ${mode}: ${r.over.join(', ')}`); }
     if (n) { seen.push(kit); check(`bands ${kit}: the toast, prompt, tip and card clear of its ${n} touch buttons, the corner's and one another, and the toast and prompt of a top HUD, held either way`, !bad.length && !errors.length, bad.join('; ') + (errors.length ? ' errors: ' + errors.join(' | ') : '') || 'clear at 8 sizes'); }
     await ctx.close();
   }
-  check('bands: the kits with touch buttons measured (stealth, roguelike and metroidvania among them)', seen.length >= 15 && ['stealth', 'roguelike', 'metroidvania'].every(k => seen.includes(k)), seen.join(' '));
-  // stealth's map as the minimap (passed every step, as the Shell's manual has it, with an onClick), its own status column
-  // and a toast: the minimap under the column, beside the toast, over no touch button; a finger on it takes it (once) and
-  // leaves the toast up, and a finger on the tutorial card's × takes the card and leaves the toast up
-  {
-    const { page, ctx, cdp, errors } = await open('stealth', UP); await page.addStyleTag({ content: still }); await wait(500);
-    const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await wait(80); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200); };
-    await tap(30, 300);   // (a finger: the device in use is touch)
-    await ev(page, () => { const sh = window.__game.game.shell, st = window.__game.scenes.stealth.state(), M = { map: st.map, at: st.hero, onClick: () => window.__mini++ }, h0 = sh.hud.bind(sh); window.__mini = 0; sh.hud = s => h0(Object.assign({}, s, { minimap: M })); });
-    for (const [w, h] of PHONES.flatMap(([w, h]) => [[w, h], [h, w]])) {
-      await turn(page, w, h); await wait(150);
-      const q = await ev(page, () => {
-        const G = window.__game.game, sh = G.shell, I = G.input, E3 = sh._els, R = e => { const q = e.getBoundingClientRect(); return q.width && q.height && !e.hidden ? [q.left, q.top, q.right, q.bottom] : null; };
-        for (const b of document.querySelectorAll('[data-sys=touch] [data-act]')) if (b.dataset.act !== 'menu') I.touchSet(b.dataset.act, null, true);
-        sh.toast('Checkpoint', 'The ledger is yours', 30); sh._step();
-        const m = R(E3.mini), ov = (a, b) => a && b && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > .5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > .5;
-        const btn = [...document.querySelectorAll('[data-sys=touch] [data-act], [data-sys=corner] button')].map(R).filter(Boolean);
-        return { m, t: R(E3.toast), col: R(E3.vit), over: [ov(m, R(E3.toast)) && 'the toast', ov(m, R(E3.vit)) && 'the status column', btn.some(b => ov(m, b)) && 'a button', m && (m[0] < 0 || m[1] < 0 || m[2] > innerWidth || m[3] > innerHeight) && 'off the screen'].filter(Boolean) };
-      });
-      const r = n => n ? n.map(Math.round).join(',') : 'none';
-      let line = `the minimap ${r(q.m)}, the toast ${r(q.t)}, the status ${r(q.col)}`, ok = !!q.m && !q.over.length;
-      if (h > w && q.m) {   // upright: real fingers on the minimap and on the card's ×, the toast up
-        const x = (q.m[0] + q.m[2]) / 2, y = q.m[1] + .7 * (q.m[3] - q.m[1]); await tap(x, y);
-        const a = await ev(page, () => ({ n: window.__mini, up: document.querySelector('.esh-toast').classList.contains('on') }));
-        await ev(page, () => { const sh = window.__game.game.shell; window.__mini = 0; sh.tutorial('Climb', 'Walk into a wall to climb it: Space at its face latches on, the stick climbs, Space leaps up', 30); sh._step(); });
-        const xq = await ev(page, () => { const q = document.querySelector('.esh-tut .esh-x').getBoundingClientRect(); return [(q.left + q.right) / 2, (q.top + q.bottom) / 2]; }); await tap(...xq);
-        const b = await ev(page, () => ({ card: !document.querySelector('.esh-tut').hidden, up: document.querySelector('.esh-toast').classList.contains('on') }));
-        ok = ok && a.n === 1 && a.up && !b.card && b.up; line += `; a finger on the minimap: its onClick ${a.n}x, the toast up ${a.up}; on the card's ×: the card gone ${!b.card}, the toast up ${b.up}`;
-      }
-      check(`bands stealth ${w}x${h}: the minimap clear of the toast, the status column and the buttons${h > w ? ', a finger on it or on the card\'s × takes only that' : ''}`, ok && !errors.length, line + (q.over.length ? '; over ' + q.over.join(', ') : '') + (errors.length ? '; errors: ' + errors.join(' | ') : ''));
-    }
-    // on its side 640 wide, the minimap, the prompt and the card up: a toast taller than a line (a '\n' in it, or a line too
-    // long for one) comes and goes, and nothing moves (whether the pieces stand above the buttons or beside them, --fl and
-    // --fr, is the screen's: no toast tips it), so a finger on the card's × or the minimap where they stood takes them
-    await turn(page, 640, 360);
-    await ev(page, () => { const sh = window.__game.game.shell, h1 = window.__hud1 = sh.hud; sh.hud = s => h1(Object.assign({}, s, { prompt: { key: 'E', label: 'Take the ledger' } })); sh.tutorial('Climb', 'Walk into a wall to climb it', 60); }); await wait(250);
-    for (const [k, text] of [['a \'\\n\' in it', 'Strength +1\nAgility +1'], ['a long line', 'The ledger is yours: now the east gate, past the two guards on the bridge and the dogs in the yard below']]) {
-      const q = await ev(page, text => {
-        const G = window.__game.game, sh = G.shell, I = G.input, E3 = sh._els, show = () => { for (const b of document.querySelectorAll('[data-sys=touch] [data-act]')) if (b.dataset.act !== 'menu') I.touchSet(b.dataset.act, null, true); };
-        const R = e => { const q = e && e.getBoundingClientRect(); return q && q.width && q.height && !e.hidden ? [q.left, q.top, q.right, q.bottom].map(Math.round) : null; }, mid = q => q && [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2];
-        const snap = () => ({ f: [sh.root.style.getPropertyValue('--fl'), sh.root.style.getPropertyValue('--fr')].join('/'), x: R(E3.tut.querySelector('.esh-x')), m: R(E3.mini) });
-        const hit = (p, sel) => { const e = p && document.elementFromPoint(...p); return !!(e && e.closest(sel)); };
-        show(); E3.toast.classList.remove('on'); sh._toastEnd = 0; sh._step(); const a = snap();
-        sh.toast('Checkpoint', text, 30); show(); sh._step(); const b = snap(), t = R(E3.toast), lines = t ? 1 + Math.round((t[3] - t[1] - 64) / 17) : 0;
-        const onX = hit(mid(a.x), '.esh-x'), onM = hit(mid(a.m), '.esh-mini');
-        E3.toast.classList.remove('on'); sh._toastEnd = 0; show(); sh._step(); const c = snap();
-        sh.toast('Checkpoint', text, 30); show(); sh._step(); return { a, b, c, t, lines, onX, onM, at: mid(a.x) };
-      }, text);
-      let ok = !!(q.a.x && q.a.m && q.t) && q.lines >= 2 && [q.b, q.c].every(s => s.f === q.a.f && JSON.stringify([s.x, s.m]) === JSON.stringify([q.a.x, q.a.m])) && q.onX && q.onM;
-      let line = `the toast ${q.t} (${q.lines} lines); --fl/--fr ${q.a.f} with it away, ${q.b.f} up, ${q.c.f} gone; the card's × ${q.a.x} -> ${q.b.x} -> ${q.c.x}; the minimap ${q.a.m} -> ${q.b.m} -> ${q.c.m}; at their places from before a finger meets the × ${q.onX}, the minimap ${q.onM}`;
-      if (q.at) {   // a real finger at the ×'s place while the toast is up: the card goes, the toast stays
-        await tap(...q.at); const r = await ev(page, () => ({ card: !document.querySelector('.esh-tut').hidden, up: document.querySelector('.esh-toast').classList.contains('on') }));
-        ok = ok && !r.card && r.up; line += `; a finger there: the card gone ${!r.card}, the toast up ${r.up}`;
-        await ev(page, () => { const sh = window.__game.game.shell; sh._els.toast.classList.remove('on'); sh._toastEnd = 0; sh.tutorial('Climb', 'Walk into a wall to climb it', 60); }); await wait(150);
-      }
-      check(`bands stealth 640x360: a toast taller than a line (${k}) comes and goes, and the layout, the card's × and the minimap stay where they stood`, ok && !errors.length, line + (errors.length ? '; errors: ' + errors.join(' | ') : ''));
-    }
-    await ev(page, () => { const sh = window.__game.game.shell; sh.hud = window.__hud1; sh.tutorial(null); }); await wait(150);
-    // no touch buttons (Settings, Touch: off), on its side 640 wide: each piece where it always stood, the narrow toast
-    // over the minimap's top; a finger there takes the toast and nothing else (its click doesn't fall through to the
-    // minimap as the toast goes from under it), and the next finger there takes the minimap
-    await turn(page, 640, 360);
-    await ev(page, () => { const G = window.__game.game; G.settings.set('touch', 'off'); window.__mini = 0; G.shell.toast('Checkpoint', 'The ledger is yours', 30); }); await wait(300);
-    const o = await ev(page, () => { const E3 = window.__game.game.shell._els, m = E3.mini.getBoundingClientRect(), t = E3.toast.getBoundingClientRect(), y0 = Math.max(m.top, t.top), y1 = Math.min(m.bottom, t.bottom), x0 = Math.max(m.left, t.left), x1 = Math.min(m.right, t.right);
-      return { buttons: !!document.querySelector('[data-sys=touch] [data-act]'), band: E3.mini.style.getPropertyValue('--y') || E3.toast.style.getPropertyValue('--y'), at: x1 - x0 > 4 && y1 - y0 > 4 ? [(x0 + x1) / 2, (y0 + y1) / 2] : null }; });
-    let eat = 'no overlap to tap';
-    if (o.at) {
-      await tap(...o.at); const a = await ev(page, () => ({ n: window.__mini, up: document.querySelector('.esh-toast').classList.contains('on') }));
-      await tap(...o.at); const b = await ev(page, () => window.__mini);
-      eat = `a finger on the toast over the minimap: the toast up ${a.up}, the minimap's onClick ${a.n}x; the next finger: ${b}x`; o.ok = !a.up && a.n === 0 && b === 1;
-    }
-    check('bands stealth 640x360 without touch buttons: the toast where it stood, over the minimap\'s top; a finger on it takes the toast only, the next the minimap', !o.buttons && !o.band && !!o.ok && !errors.length, eat + (o.buttons ? '; touch buttons still up' : '') + (o.band ? '; a piece still stood by the bands (--y ' + o.band + ')' : '') + (errors.length ? '; errors: ' + errors.join(' | ') : ''));
-    await ctx.close();
-  }
-  // a toast of several lines where the card leaves it no room above: stealth upright 320x568 with the card (and the prompt,
-  // with its map as the minimap or without), a title and six lines; platformer on its side 640x360 (a minimap no status
-  // column narrows) with the card, the minimap and the prompt, a title and four lines. The toast, then the prompt, stay
-  // on the screen and off the corner's buttons (the card lying under the toast while it's up); the layout, the card, its ×
-  // and the minimap stay where they stood, and the card is on top again when the toast goes; a finger at the ×'s place
-  // takes the toast alone where it lies over it, the card where it doesn't, and the next finger there the card
-  for (const [kit, w, h, n, mini] of [['stealth', 320, 568, 6, false], ['stealth', 320, 568, 6, true], ['platformer', 640, 360, 4, true]]) {
+  check('bands: the kits with touch buttons measured (roguelike among them)', seen.length >= 6 && ['roguelike'].every(k => seen.includes(k)), seen.join(' '));
+  // a toast of several lines where the card leaves it no room above: platformer on its side 640x360 (a minimap's
+  // column narrows) with the card, the minimap and the prompt, a title and four lines. The toast, then the prompt,
+  // on the screen and off the corner's buttons (the card lying under the toast while it's up); the layout, the card's x
+  // and the minimap stay where they stood, and the card is on top again when the toast goes. (Its cases on the
+  // Stealth kit went with that kit: docs/HANDOFF-LEAN.md, For the owner.)
+  for (const [kit, w, h, n, mini] of [['platformer', 640, 360, 4, true]]) {
     const { page, ctx, cdp, errors } = await open(kit, { width: w, height: h }); await page.addStyleTag({ content: still }); await wait(500);
     const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await wait(80); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200); };
     await tap(30, Math.round(h * .45));   // (a finger: the device in use is touch)
     const text = ['Strength +1', 'Agility +1', 'Stealth +1', 'Luck +1', 'Wits +1', 'Grit +1'].slice(0, n).join('\n'), card = () => window.__game.game.shell.tutorial('Climb', 'Walk into a wall to climb it: Space at its face latches on, the stick climbs, Space leaps up', 60);
-    await ev(page, mini => { const sh = window.__game.game.shell, S = window.__game.scenes.stealth, st = S && S.state && S.state(), h0 = sh.hud.bind(sh), map = st ? st.map : { T: 16, w: 30, h: 20, version: 1, height: () => 0, cell: () => 0, floorAt: () => '' };
+    await ev(page, mini => { const sh = window.__game.game.shell, st = null, h0 = sh.hud.bind(sh), map = st ? st.map : { T: 16, w: 30, h: 20, version: 1, height: () => 0, cell: () => 0, floorAt: () => '' };
       sh.hud = s => h0(Object.assign({}, s, { prompt: { key: 'E', label: 'Take the ledger' } }, mini && { minimap: { map, at: st ? st.hero : { x: 40, y: 40 }, onClick: () => {} } })); sh.hud({}); }, mini);
     await ev(page, card); await wait(250);
     const q = await ev(page, text => {
@@ -1690,89 +1157,6 @@ if (want('bands')) {
     }
     check(`bands ${kit} ${w}x${h}${mini ? ', its minimap up' : ''}: the card up and a toast of a title and ${n} lines: the toast and the prompt on the screen, off the corner's buttons; the layout, the card, its × and the minimap stay where they stood`, ok && !errors.length, line + (errors.length ? '; errors: ' + errors.join(' | ') : ''));
     await ctx.close();
-  }
-  // a tall toast where no card is up to lie under it (D117's costs, docs/HANDOFF-FINISH.md A2): metroidvania and stealth
-  // on their side at 568x320, the top HUD and the prompt up, every touch button shown, a title and four lines, then six.
-  // The toast stays whole where it can and on the screen always, off the corner's buttons and every touch button; the
-  // prompt (it takes no taps) stays on the screen or lies under the toast while it's up (esh-sunk), never past the top
-  for (const kit of ['metroidvania', 'stealth']) {
-    const { page, ctx, cdp, errors } = await open(kit, { width: 568, height: 320 }); await page.addStyleTag({ content: still }); await wait(500);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 30, y: 150 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200);   // (a finger: the device in use is touch)
-    const bad = [];
-    for (const n of [4, 6]) {
-      const q = await ev(page, n => {
-        const G = window.__game.game, sh = G.shell, I = G.input, E3 = sh._els, F = sh._fit.getBoundingClientRect();
-        for (const b of document.querySelectorAll('[data-sys=touch] [data-act]')) if (b.dataset.act !== 'menu') I.touchSet(b.dataset.act, null, true);
-        sh.tutorial(null); sh.hud({ prompt: { key: 'E', label: 'Take the ledger' }, objective: { step: '01 / 02', title: 'Steal the ledger', text: 'On the brick roof, past the two guards' }, bars: [{ label: 'Health', value: 3, max: 5, kind: 'pips' }], counts: [['Guards down', 0]] });
-        sh.toast('Level up', ['Strength +1', 'Agility +1', 'Stealth +1', 'Luck +1', 'Wits +1', 'Grit +1'].slice(0, n).join('\n'), 30); sh._step(); sh._step();
-        const R = e => { const q = e && e.getBoundingClientRect(), c = e && getComputedStyle(e); return q && q.width && q.height && c.visibility !== 'hidden' ? q : null; }, ov = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5;
-        const t = R(E3.toast), p = R(E3.pr), sunk = E3.pr.classList.contains('esh-sunk'), top = F.top - 14, on = [];
-        for (const e of document.querySelectorAll('[data-sys=corner] button, [data-sys=touch] [data-act]')) { const b = R(e); if (t && b && ov(t, b)) on.push(e.dataset.act || e.getAttribute('aria-label')); }
-        const out = { t: t && [t.left, t.top, t.right, t.bottom].map(Math.round), sunk, on, past: !t || t.top < top - .5, prompt: !!p && p.top < top - .5, gone: !p && !sunk, cls: E3.toast.className };
-        sh.hud({}); E3.toast.classList.remove('on'); sh._toastEnd = 0; sh._step(); return out;
-      }, n);
-      if (q.past || q.on.length || q.prompt || q.gone) bad.push(`${n} lines: the toast ${q.t}${q.past ? ' past the top' : ''}${q.on.length ? ' over ' + q.on.join(', ') : ''}${q.prompt ? ', the prompt past the top' : ''}${q.gone ? ', the prompt hidden but not under the toast' : ''}`);
-    }
-    check(`bands ${kit} 568x320, the top HUD and the prompt up, no card: a toast of a title and four lines, then six, on the screen and off every button; the prompt on the screen or under the toast`, !bad.length && !errors.length, bad.join('; ') + (errors.length ? ' errors: ' + errors.join(' | ') : '') || 'both whole, on the screen');
-    await ctx.close();
-  }
-  // stealth with all of it at once (its own objective and status, its map as the minimap, the prompt, the tip, the card,
-  // a toast of two lines, every touch button shown), in the game's own steps: the stack settles (no piece moves after
-  // the first steps: the toast's lines, which change with its width, never sway where it stands), the toast at least 140
-  // wide, on the screen, over no touch button nor the corner's
-  {
-    const { page, ctx, cdp, errors } = await open('stealth', UP); await page.addStyleTag({ content: still }); await wait(500);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 30, y: 300 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200);
-    await ev(page, () => { const G = window.__game.game, sh = G.shell, st = window.__game.scenes.stealth.state(), M = { map: st.map, at: st.hero }, h0 = sh.hud.bind(sh);
-      sh.hud = s => h0(Object.assign({}, s, { minimap: M, prompt: { key: 'E', label: 'Take the ledger' }, tip: { title: 'Hidden', text: 'Stay in the grass' } })); });
-    for (const [w, h] of PHONES.flatMap(([w, h]) => [[w, h], [h, w]])) {
-      await turn(page, w, h);
-      const r = await ev(page, async () => {
-        const G = window.__game.game, sh = G.shell, I = G.input, E3 = sh._els, show = () => { for (const b of document.querySelectorAll('[data-sys=touch] [data-act]')) if (b.dataset.act !== 'menu') I.touchSet(b.dataset.act, null, true); };
-        show(); sh.toast('Checkpoint', 'The ledger is yours, and the roof is quiet now', 60); sh.tutorial('Climb', 'Walk into a wall to climb it: Space at its face latches on, the stick climbs, Space leaps up', 60);
-        const snap = () => [E3.toast, E3.pr, E3.tip, E3.tut, E3.mini].map(e => ['--y', '--tl', '--tr', '--mw'].map(n => e.style.getPropertyValue(n)).join('/')).join(' ') + ' ' + sh.root.style.getPropertyValue('--fl') + '/' + sh.root.style.getPropertyValue('--fr');
-        const seen = []; for (let i = 0; i < 60; i++) { await new Promise(r => requestAnimationFrame(r)); show(); seen.push(snap()); }
-        const q = E3.toast.getBoundingClientRect(), hit = [...document.querySelectorAll('[data-sys=touch] [data-act], [data-sys=corner] button')].filter(b => { const p = b.getBoundingClientRect(); return p.width && Math.min(q.right, p.right) - Math.max(q.left, p.left) > .5 && Math.min(q.bottom, p.bottom) - Math.max(q.top, p.top) > .5; }).map(b => b.dataset.act || b.getAttribute('aria-label'));
-        return { states: new Set(seen.slice(10)).size, t: [q.left, q.top, q.right, q.bottom].map(Math.round), on: q.left >= -.5 && q.top >= -.5 && q.right <= innerWidth + .5 && q.bottom <= innerHeight + .5, hit };
-      });
-      check(`bands stealth ${w}x${h}, all of it at once: the stack settles, the toast on the screen, 140 wide or more, over no button`, r.states === 1 && r.on && r.t[2] - r.t[0] >= 140 && !r.hit.length && !errors.length, `${r.states} layout${r.states === 1 ? '' : 's'} after the first steps, the toast ${r.t.join(',')}${r.hit.length ? ' over ' + r.hit.join(', ') : ''}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    }
-    await ctx.close();
-  }
-  // stealth's fight: a guard alert beside the hero (the game's own BLOCK and ROLL up), the parry's toast as say() makes it
-  const { page, ctx, cdp, errors } = await open('stealth', UP); await page.addStyleTag({ content: still }); await wait(500);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 30, y: 200 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });   // (a finger: the device in use is touch)
-  await ev(page, () => { const st = window.__game.scenes.stealth.state(), { hero, guards } = st, g = guards.filter(g => !g.dead).sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y))[0];
-    setInterval(() => { Object.assign(g, { x: hero.x + 30, y: hero.y, z: hero.z }); g.mind.level = 2; g.mind.state = 'alert'; hero.hp = 99; }, 20); });
-  for (const [w, h] of PHONES) {
-    await turn(page, w, h); await wait(300);
-    await ev(page, () => window.__game.game.shell.toast(My3D2dge.t('stealth.toast.parried'), '', 3)); await wait(200);
-    const q = await ev(page, () => { const b = document.querySelector('[data-sys=touch] [data-act=block]').getBoundingClientRect(), t = document.querySelector('.esh-toast').getBoundingClientRect(); return { shown: !!b.width, b: [b.left, b.top, b.right, b.bottom], t: [t.left, t.top, t.right, t.bottom] }; });
-    const x = (q.b[0] + q.b[2]) / 2, y = q.b[1] + .75 * (q.b[3] - q.b[1]);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await wait(100);
-    const held = await ev(page, () => window.__game.game.input.held.has('Act:block'));
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(100);
-    const up = await ev(page, () => document.querySelector('.esh-toast').classList.contains('on'));
-    await page.touchscreen.tap((q.t[0] + q.t[2]) / 2, (q.t[1] + q.t[3]) / 2); await wait(150);
-    const gone = await ev(page, () => !document.querySelector('.esh-toast').classList.contains('on'));
-    check(`bands stealth ${w}x${h}: in a fight the parry's toast is above BLOCK, a finger low on BLOCK presses it (the toast stays), a tap on the toast takes it away`, q.shown && q.t[3] <= q.b[1] && held && up && gone && !errors.length,
-      `BLOCK ${q.shown ? 'shown' : 'hidden'} at ${Math.round(q.b[1])}..${Math.round(q.b[3])}, the toast ${Math.round(q.t[1])}..${Math.round(q.t[3])}; pressed ${held}, the toast up after ${up}, gone at a tap ${gone}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-  }
-  await ctx.close();
-  // a laptop's touch screen: a mouse and keys (a fine pointer, so the key strip shows), Settings, Touch: on; the keys again
-  for (const vp of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }]) {
-    const c = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-stealth.html')).href + '#stealth'); await p.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'stealth');
-    await ev(p, () => window.__game.game.settings.set('touch', 'on')); await wait(300); await p.keyboard.down('KeyD'); await wait(150); await p.keyboard.up('KeyD'); await wait(300);
-    const r = await ev(p, () => {
-      const G = window.__game.game, sh = G.shell, I = G.input, E3 = sh._els, R = e => { const q = e.getBoundingClientRect(); return q.width && q.height && getComputedStyle(e).display !== 'none' ? [q.left, q.top, q.right, q.bottom] : null; };
-      sh.hud({ keys: [['WASD', 'Move'], [{ act: 'attack' }, 'Attack'], [{ act: 'crouch' }, 'Crouch'], [{ act: 'interact' }, 'Interact']], prompt: { act: 'attack', label: 'Take down', hint: 'From behind' }, tip: { title: 'Hidden', text: 'Stay in the grass' } }); sh._step();
-      const k = R(E3.keys), pr = R(E3.pr), tip = R(E3.tip), b = I._touchEl && R(I._touchEl), ov = (a, c) => a && c && Math.min(a[2], c[2]) - Math.max(a[0], c[0]) > .5 && Math.min(a[3], c[3]) - Math.max(a[1], c[1]) > .5;
-      const out = { k, pr, tip, b, over: [ov(k, pr) && 'the prompt on the key strip', ov(tip, pr) && 'the tip on the prompt', ov(k, b) && 'the key strip on the touch buttons', ov(pr, b) && 'the prompt on the touch buttons'].filter(Boolean) }; sh.hud({}); return out;
-    });
-    const s = q => q ? q.map(Math.round).join(',') : 'none';
-    check(`bands stealth on a laptop's touch screen ${vp.width}x${vp.height}: the prompt and the tip over the key strip, all clear of the touch buttons`, !!(r.k && r.pr && r.b) && !r.over.length && !errs.length, `touch buttons ${s(r.b)}, the key strip ${s(r.k)}, the prompt ${s(r.pr)}, the tip ${s(r.tip)}${r.over.length ? '; ' + r.over.join(', ') : ''}${errs.length ? '; errors: ' + errs.join(' | ') : ''}`);
-    await c.close();
   }
 }
 

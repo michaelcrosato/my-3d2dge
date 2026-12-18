@@ -15,7 +15,7 @@
 // A page that asks for something this has no answer for throws there, by its name ("document.createRange is not a
 // function"): the engine has begun to use a part of the page this stand-in lacks, and it is added below.
 //   import { open } from './page.mjs';
-//   const page = open('dist/kits/my-3d2dge-kart.html', { hash: '#kart', width: 960, height: 640 });
+//   const page = open('dist/kits/my-3d2dge-brawler.html', { hash: '#brawler', width: 960, height: 640 });
 //   page.window.__game.game.advance(2);   page.errors   page.logs   page.tick(1000 / 60)   page.clock(1000 / 120)   page.key('keydown', 'KeyJ')
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';

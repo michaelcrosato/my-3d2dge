@@ -1,5 +1,5 @@
 // The 3D ACTION kit's game (a 3D arena: combos, dashes and waves, Zelda 64 and Diablo by way of the stress test), readable: the 3D starter's shell (src/starter3d/00-shell.js), then
-// the slice from line 177 (src/starter3d/10-action.js: its header says what it plays and how), then the start (90-start.js), as the single-file
+// the slice from line 173 (src/starter3d/10-action.js: its header says what it plays and how), then the start (90-start.js), as the single-file
 // 3D kit holds them between GAME START and GAME END. A module, loaded after both engines (../my-3d2dge.js, then ../my-3d2dge-3d.js,
 // whose header is the 3D manual): 3d-action.html plays it, served (node tools/check.mjs kits/3d-action.html#action).
 /* ============================== GAME START ==============================
@@ -29,12 +29,8 @@ const scenes = {}, BOOT = [];    // BOOT: the slices' heavy setup, [label, fn] s
 // starter3d.slice.<id>, starter3d.slice.<id>.about and starter3d.family.<family>
 const SLICES = [
   { id: 'action', label: 'ACTION', about: 'A 3D ARENA: COMBOS, DASHES AND WAVES', family: 'ACTION ADVENTURE' },
-  { id: 'platformer', label: 'PLATFORMER', about: 'A 3D COURSE: ISLANDS, PLATFORMS AND COINS', family: 'PLATFORM' },
   { id: 'shooter', label: 'SHOOTER', about: 'AN OPEN WORLD: MOVE, CLIMB AND FIGHT, FIRST OR THIRD PERSON', family: 'SHOOTER' },
   { id: 'horror', label: 'HORROR', about: 'A MANSION BY FLASHLIGHT: FIXED CAMERAS, FEW BULLETS', family: 'ACTION ADVENTURE' },
-  { id: 'racing', label: 'RACING', about: 'A KART CIRCUIT: DRIFTS, ITEMS, A SHORTCUT, TWO PLAYERS', family: 'RACING' },
-  { id: 'flight', label: 'FLIGHT', about: 'ON RAILS TO THE BASE, A BOSS IN FREE FLIGHT', family: 'SHOOTER' },
-  { id: 'crawler', label: 'CRAWLER', about: 'A DUNGEON IN FIRST PERSON: A PARTY OF FOUR, A CELL AT A TIME', family: 'RPG' }
 ].map(s => Object.assign(s, { label: E.t('starter3d.slice.' + s.id), about: E.t('starter3d.slice.' + s.id + '.about'), family: E.t('starter3d.family.' + s.family.toLowerCase().replace(/ /g, '_')) }));
 // a prompt in the player's own controls ('J Sword', '□ Sword' on a pad, 'ATTACK Sword' on a touch screen); word is a
 // line (E.t), and the two are a line too (starter3d.prompt), so a language can put them the other way round
@@ -149,7 +145,7 @@ scenes.title = {
 };
 
 /* ---- GAME OVER and COURSE CLEAR: shared by every slice, over its world, frozen where it ended. ○, Backspace, Esc or a
- * sideways swipe goes back to the title, as the scene's back() and RACING's results do, once the menu has shown .4 s (a
+ * sideways swipe goes back to the title, as the scene's back() does, once the menu has shown .4 s (a
  * dodge mashed as the run ends is no answer); Options opens the standard menu ---- */
 const toTitle = () => game.go('title'), backOut = (m, t) => { m.onCancel = t > .4 ? toTitle : null; };   // (each step: the menu, how long it has shown)
 const overMenu = new E.Menu(game, [E.t('starter3d.over.retry'), E.t('starter3d.over.title')], { y: 'center', onPick: i => game.go(i === 0 ? over.from : 'title') });
@@ -595,7 +591,7 @@ const ACTION = (() => {
 scenes.action = ACTION;
 
 /* ---- START: the boot (the 3D engine, then each slice's world, behind the boot screen), then the title menu, or a
- * slice named in the address (#platformer; #racing/vs: the slice's enter(data) gets { part }) ---- */
+ * slice named in the address (#action; #<id>/<part>: the slice's enter(data) gets { part }) ---- */
 // a 3D genre kit file holds one slice: the menu lists only the slices in this file
 for (let i = SLICES.length - 1; i >= 0; i--) if (!scenes[SLICES[i].id]) SLICES.splice(i, 1);
 titleMenu = menuOf(SLICES, { y: 0, room: 34, onPick: i => game.go(SLICES[i].id) });

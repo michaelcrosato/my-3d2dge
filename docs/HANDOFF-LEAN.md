@@ -1,7 +1,7 @@
 # Handoff: the lean repo (sixteen kits out, two handoffs, less to carry)
 
-> **Status (2026-12-18, at v0.171.8): a plan, nothing removed yet.** Stage 0 (this plan and D268) is the first merge;
-> stages 1 to 4 follow, one pull request each, in order. [Progress](#progress) says what has landed; [Resume](#resume)
+> **Status (2026-12-18, at v0.171.8): stage 0 merged (`c90d6af`); stage 1, the kits, in progress (its draft pull
+> request is the claim).** Stages 1 to 4 follow, one pull request each, in order. [Progress](#progress) says what has landed; [Resume](#resume)
 > says how to pick it up. The owner's decisions are D268. Baseline: v0.171.7 (`969b4a2`), tracked files 171,192,867 bytes
 > (`git ls-files -z | xargs -0 du -cb | tail -1`), 96 source files hit by [the sweep](#the-sweep).
 
@@ -43,6 +43,14 @@ changelog, rebuild, `npm run test:changed`, GitHub's `tests` green on its last c
 A change to the build or the engine runs every suite (an hour or more here: start it in the background).
 
 ### Stage 1: the sixteen kits (a minor version)
+
+**Where it stands (draft PR #345, branch `claude/hopeful-cannon-5106fs`):** done: the slices, lines and two asset sets;
+the shells' `SLICES` and lines; the build's `SLICES`/`SLICES3D`; the templates; `src/labs.json` (32 entries); the routes;
+the bots; the stale `dist/kits` pages; `tools/phone-test.mjs`'s eleven per-kit blocks and its loop. Left in the phone
+test: its header notes (cases 12, 13, 13c, 13e, 13f, 20, 21 and the kits named in 25 and 26), the orphaned `/* N. kit */`
+comments, the pacing blocks (they open the Stealth page: move them to a kept kit), and in the menus, stick and bands
+blocks the cases on Kart, Point-and-click, Stealth and Metroidvania. Then `kit3d-test.mjs` (20 hits), `quarter-test.mjs`,
+`kits-test.mjs`, `assets-test.mjs`, `agent-bench.mjs`, `determinism-test.mjs`, `page.mjs`, then the words.
 
 - Delete each slice and its `.lines.json`; `src/assets/sets/stealth.js`, `platformer3d.js` and their `@inline-with`
   lines in `src/starter.template.html` and `src/starter3d.template.html`.
@@ -117,7 +125,7 @@ filled in by stage 2.
 
 | Stage | What | Version | Commit | Status |
 | --- | --- | --- | --- | --- |
-| 0 | this plan, D268 | v0.171.8 | | open |
+| 0 | this plan, D268 | v0.171.8 | `c90d6af` | merged |
 | 1 | the sixteen kits | | | |
 | 2 | the orphaned engine code | | | |
 | 3 | the handoffs | | | |

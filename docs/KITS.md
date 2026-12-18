@@ -121,8 +121,8 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
 - **Registered where kits are:** the shell's `SLICES`, `tools/build.mjs` (`SLICES` or `SLICES3D`: a line on what it
   plays, which the kit's header and the handoff package's table of kits show), `tools/routes.json`'s kit routes,
   `src/labs.json` (Starter kits, and a To check card), README's tables, the API card's playbook. Its deep links are named in its slice's header (`#<id>/<part>`: the build reads them there), and
-  the handoff package carries each kit's game by itself (`kits/<id>.js`, a 3D kit's `kits/3d-<id>.js`: D73, D85). A slice's number keeps families together (`25-metroidvania` beside
-  `20-platformer`).
+  the handoff package carries each kit's game by itself (`kits/<id>.js`, a 3D kit's `kits/3d-<id>.js`: D73, D85). A slice's number keeps families together (`45-roguelike` beside
+  `40-rpg`).
 
 ## Every change that adds to the engine
 
@@ -155,6 +155,3 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   `main` in the same container before reading it as a change's, and run browser work beside `npm test` only when its
   timing checks don't matter. A check that excuses the machine's hiccups one cause at a time fails on the next cause:
   have it measure the promise itself, as the audio suite's clock check does (D67: past 10 ms only in short stretches).
-- **A 3D circuit's drivers.** E.Race's drivers steer at the racing line, walls or not: a kart that leaves the course must
-  be set back on the road (the 3D RACING kit's Lakitu), and a bank or a crest that rises within a few units throws karts
-  over the wall (`world.track` eases its banking over about 40).

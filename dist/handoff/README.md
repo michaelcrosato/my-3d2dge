@@ -142,7 +142,7 @@ node clips/test.mjs                  # the clips example's headless test: no bro
 node tools/anim-find.mjs "sit down"  # search the motion clips by words: no browser
 node tools/anim-strip.mjs clips/moves.js --clips Victory   # a clip's frames, as a picture and in words: no browser
 node kits/test.mjs arcade            # a 2D kit, headless: it plays, and its proof gives the same hash twice
-node tools/check.mjs kits/arcade.html#arcade/maze   # a kit in a browser, at a part (its deep link)
+node tools/check.mjs kits/shooter.html#shooter/horizontal   # a kit in a browser, at a part (its deep link)
 node tools/check.mjs game3d/index.html              # a 3D page: served and played on WebGL 2 (its boot takes seconds)
 node tools/check.mjs kits/3d-horror.html#horror     # a 3D kit
 node tools/filmstrip.mjs game/index.html --steps "wait:800 press:Enter wait:500 rec:16:2 down:KeyD wait:600" --seed 1

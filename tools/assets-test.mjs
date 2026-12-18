@@ -407,8 +407,8 @@ console.log('9. the games\' cut sets: what the code names is there, and nothing 
 {
   const { readSet } = await import('./asset-lib.mjs');
   const GAMES = { platformer: ['src/starter/20-platformer.js'], shooter: ['src/starter/30-shooter.js'], brawler: ['src/starter/50-brawler.js'], animlab: ['src/starter/60-animlab.js'],
-    adventure: ['src/starter/10-adventure.js'], rpg: ['src/starter/40-rpg.js'], stealth: ['src/starter/70-stealth.js'], action3d: ['src/starter3d/10-action.js'],
-    platformer3d: ['src/starter3d/20-platformer.js'], emberdeep: ['src/emberdeep/53-scenes.js', 'src/emberdeep/56-town.js'] };
+    adventure: ['src/starter/10-adventure.js'], rpg: ['src/starter/40-rpg.js'], action3d: ['src/starter3d/10-action.js'],
+    emberdeep: ['src/emberdeep/53-scenes.js', 'src/emberdeep/56-town.js'] };
   for (const [set, files] of Object.entries(GAMES)) {
     const S = readSet(join(root, 'src/assets/sets', set + '.js')), ids = new Set(Object.keys(S.shapes || {})), src = files.map(f => readFileSync(join(root, f), 'utf8')).join('\n');
     // named: 'set:id' written out, or D + 'id' where the file says const D = 'set:'

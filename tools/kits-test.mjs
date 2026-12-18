@@ -4,7 +4,7 @@
 //      Math.random, the game clock from 0, scripted keys; a 3D slice's is its own world.hash()), with no errors and no
 //      call to what the kit diet left out (its stubs warn "left out of this kit")
 //   3. its bot, where its slice has one (bot(): it plays to the end through the game's own rules, as a player would, from
-//      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the roguelike's ten floors, the puzzle's lines; BOTS3D,
+//      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the roguelike's ten floors; BOTS3D,
 //      the horror wing to its boss), with no errors
 //   4. its size in cl100k tokens (tools/doctrine-check.mjs holds the budgets: a 2D kit at most 216,000 (D83), six of their own,
 //      D69; each 3D kit its own, D70)
@@ -76,12 +76,6 @@ for (const k of kits) {
     const r = await page.evaluate(id => { try { return __game.scenes[id].bot(); } catch (e) { return { thrown: e.message }; } }, k.id);
     check(`${k.file}: its bot ${B ? B.say : 'plays'}, with no errors`, !!B && !r.thrown && !r.errors && B.ok(r) && !errors.length, (B ? '' : 'no expectation in BOTS or BOTS3D (tools/kit-bots.mjs) ') + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
   }
-  if (k.id === 'zero' || k.id === 'kart') {   // #<kit>/gba in a window that isn't 3:2 (960 x 640 is 4 x 240 by 4 x 160: expanded or letterboxed, the same): 240 x 160 exactly, then the kit's own screen back
-    await page.setViewportSize({ width: 1280, height: 640 });
-    const g = await page.evaluate(id => { const g = __game.game; g.go(id, { part: 'gba' }, { fade: 0 }); g.advance(1 / 60); const gba = [g.W, g.H]; g.go(id, null, { fade: 0 }); g.advance(1 / 60); const back = [g.W, g.H]; g.go('title', null, { fade: 0 }); g.advance(1 / 60); return { gba, back, errors: g.errors.length }; }, k.id).catch(e => ({ thrown: e.message }));
-    await page.setViewportSize({ width: 960, height: 640 });
-    check(`${k.file}: #${k.id}/gba in a 2:1 window is 240 x 160 (letterboxed), its menu after it filling the 2:1 window`, !g.thrown && !g.errors && g.gba[0] === 240 && g.gba[1] === 160 && g.back[0] === 2 * g.back[1] && !errors.length, JSON.stringify(g));
-  }
   check(`${k.file}: nothing the kit diet left out was called`, !left.length, left.slice(0, 3).join(' | '));
   await page.close();
   // its words: the block as the hub checks it, then the three test languages (en-XA: no word drawn that isn't a line)
@@ -140,7 +134,6 @@ const PLAY = {   // keys that play each slice for a few seconds (the slice's own
   rpg: 'wait:2500 rec:24:10 press:Enter wait:500 press:Enter wait:1500 press:Enter wait:500 press:Enter wait:1500',
   brawler: 'wait:1500 rec:24:8 down:ArrowRight wait:900 press:KeyJ wait:200 press:KeyJ wait:200 press:KeyK wait:600 up:ArrowRight press:KeyZ wait:600',
   animlab: 'wait:1500 rec:24:8 press:ArrowDown wait:700 press:ArrowRight wait:700 press:KeyJ wait:900 press:KeyL wait:700',
-  stealth: 'wait:1500 rec:24:8 down:KeyD wait:900 press:Space wait:500 up:KeyD down:KeyS wait:600 press:KeyJ wait:500 up:KeyS press:KeyC wait:500'
 };
 if (compare) {
   console.log(`\nfilmed beside ${compare}`);

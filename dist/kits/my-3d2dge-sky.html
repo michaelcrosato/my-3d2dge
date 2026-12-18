@@ -60,7 +60,7 @@ Aim above SNES, level with the best PS1 / N64 2D games (Symphony of the Night, M
 9. **Light every scene**: `game.lights.enabled = true; game.lights.ambient = .5` in a scene's `enter`, then each draw a few lights where light comes from (`r.prop('lamp', x, y, 0, { light: true })`, `game.lights.add(x, y, z, 60, .9, { color })`): dusk, torchlight and glows give depth. It looks the same in every browser and check; `game.enableGPU({ map })` adds shadows in ground views, and falls back to it.
 10. **Faces in dialog**: `talk.say(lines, { name: 'MIRA', portrait: miraRig })` puts a live close-up of that Humanoid (blinking, hair, hat) beside every line. `rig.drawPortrait(g, x, y, 40)` draws one anywhere (HUD, RPG party windows).
 11. **Small units read apart** (tactics, strategy, a crowd): rigs through `r.actor` (each outlined), sprites with `{ outline: true }` (a sprite has none by default), and a palette for each side. The TACTICS slice is the example.
-12. **Open ground is dressed like a room** (a track's fields, an overworld): stripes or a texture on the field, rows of trees and props past its edges, a backdrop over its horizon. The KART slice is the example.
+12. **Open ground is dressed like a room** (a track's fields, an overworld): stripes or a texture on the field, rows of trees and props past its edges, a backdrop over its horizon.
 
 ## Coordinates: what x, y, z mean in each view
 World units: one tile = 16. **z is always up.** Game logic never stores screen pixels.
@@ -232,8 +232,8 @@ The repo (github.com/michaelcrosato/my-3d2dge; any file at `https://raw.githubus
 - **Objects and materials** (full engine): `r.shape('barrel', x, y, 0, { facing })` draws a still object from any view and facing, `map.solid(...)` makes it solid and `map.moveSolid(sol, x, y, z, { facing })` moves it each step, carrying whoever stands on it (a raft, a lift, a turntable); `sol.pushable = true` lets a Mover with `shove` push and pull it, and `map.solidFits(sol, x, y)` says whether it would fit there; `E.MATERIALS` dresses floors (`floorMat`), walls (`face`, `roof`) and platform tiles (`mat`). `docs/ASSETS.md` is the card: the format, the library, writing one and checking it with `node tools/asset-sheet.mjs`.
 - **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game on this engine: 29 monster, boss and dummy bodies, 3 heroes and 30 skills, registered with `def(kind, id, spec)` (one search lists them); adapt them, they lean on the game's own helpers. `docs/CHARACTERS.md` is the recipe for a new body.
 - **Modules** (`engine/modules/<name>.js`; `modules/` in the handoff package): general systems in files of their own, each a `<script>` after the engine, its header its manual (read it there, or its section of the index). A kit carries the modules its slice names (`@modules` in its header); the full engine (`dist/my-3d2dge.js`; `my-3d2dge.js` in the handoff package) carries them all.
-  - `mode7`: the SNES's Mode 7 (`E.Mode7`): a camera over a flat floor (a TileMap's, a function's or a canvas), a turning sky, billboards far to near (rigs, sprites, shapes, models, quads, your drawing), fog, roll, a globe (`curve`), `project`, `toFloor`, `pick`, split screens. KART, SKY, BLASTER, ZERO, SPECIAL.
-  - `mesh`: low-poly models (`E.Mesh`): parts (box, tube, ball, face) drawn flat-shaded and crisp through any projection (Mode 7's, the road's, your own). SKY, BLASTER, ROAD, ZERO.
+  - `mode7`: the SNES's Mode 7 (`E.Mode7`): a camera over a flat floor (a TileMap's, a function's or a canvas), a turning sky, billboards far to near (rigs, sprites, shapes, models, quads, your drawing), fog, roll, a globe (`curve`), `project`, `toFloor`, `pick`, split screens. SKY.
+  - `mesh`: low-poly models (`E.Mesh`): parts (box, tube, ball, face) drawn flat-shaded and crisp through any projection (Mode 7's, the road's, your own). SKY.
   - (the modules this kit carries; API.md lists every one)
   - `hub-world` (needs `hub`): one world for all of them (`E.HubWorld`): the host's copy runs it, the others send their player's input, predict him and draw the rest as the host sends it: things by kind (`list`, `pack`, `born`, `apply`), events, places every copy builds alike, `W.input(id)` read as `game.input`, corrections that glide; late, lost and malformed messages are its to bear. Online co-op and versus.
 - **Everything running**: `index.html`, the repository's home page
@@ -241,7 +241,7 @@ The repo (github.com/michaelcrosato/my-3d2dge; any file at `https://raw.githubus
 ## Before you hand the game back
 - One IIFE starting with `const E = My3D2dge` (between the markers in a single file; `game/game.js` in the handoff package). Only your game: no leftover starter menu or unused slices. No network, no libraries.
 - Title screen and game-over screen as scenes; `pausable: true` on gameplay scenes. No pause, settings, rebinding or full-screen code of your own (they're standard); prompts from `game.input.label(action)`. Every word players read is a line (`E.t`; the Languages section).
-- The camera follows the player (`game.focus` every update) and shows the level; the HUD uses screen pixels, or `E.Shell`'s HTML for a modern game (the STEALTH kit; the handoff package's template).
+- The camera follows the player (`game.focus` every update) and shows the level; the HUD uses screen pixels, or `E.Shell`'s HTML for a modern game (the handoff package's template).
 - Sound effects on jump, hit, pickup and death; music per scene.
 - The look target list above: backdrop, textured tiles, props, sized and dressed HD characters, effects, title font, lights. Compare your screenshots with Symphony of the Night or Metal Slug, not with NES games.
 - If you can run commands: `node tools/check.mjs game/index.html` (your page; add `#scene` to jump to a scene). It presses start, plays, cycles the views, prints how much of the screen is filled and how many colors it uses, adds look notes (flat areas, checkerboard dithering, low contrast, a thin palette), and fails on any error. Act on every look note. `node tools/filmstrip.mjs game/index.html#scene --steps "wait:1500 press:Enter wait:800 rec:16:2 press:KeyJ" --crop x,y,w,h` records an animation frame by frame into one contact sheet: check every attack with it (a swing must wind up, strike, and settle back without jerks or backward sweeps).
@@ -282,38 +282,18 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
     "starter.over.title": "Title",
     "starter.slice.adventure": "ADVENTURE",
     "starter.slice.adventure.about": "TOP-DOWN ACTION ADVENTURE",
-    "starter.slice.pointclick": "POINT-AND-CLICK",
-    "starter.slice.pointclick.about": "RELIGHT THE LIGHTHOUSE ON GULL ROCK",
     "starter.slice.platformer": "PLATFORMER",
     "starter.slice.platformer.about": "SIDE-SCROLLING PLATFORMER",
-    "starter.slice.metroidvania": "METROIDVANIA",
-    "starter.slice.metroidvania.about": "A WORLD OF ROOMS, ITS MAP, ITS GATES",
     "starter.slice.brawler": "BRAWLER",
     "starter.slice.brawler.about": "SIDE-SCROLLING BEAT-EM-UP",
     "starter.slice.fighting": "FIGHTING",
     "starter.slice.fighting.about": "ONE ON ONE, BEST OF THREE",
     "starter.slice.shooter": "SHOOTER",
     "starter.slice.shooter.about": "VERTICAL SHOOT-EM-UP",
-    "starter.slice.blaster": "BLASTER",
-    "starter.slice.blaster.about": "INTO THE SCREEN: SIX STAGES, FOUR BOSSES",
-    "starter.slice.arcade": "ARCADE",
-    "starter.slice.arcade.about": "A CABINET OF THREE CLASSICS",
     "starter.slice.pinball": "PINBALL",
     "starter.slice.pinball.about": "ONE TABLE: RAMP, MULTIBALL, JACKPOT",
-    "starter.slice.kart": "KART",
-    "starter.slice.kart.about": "MODE 7 KARTS, THREE LAPS",
-    "starter.slice.road": "ROAD",
-    "starter.slice.road.about": "RACE, FIGHT, CHASE AND FLY DOWN THE ROAD",
-    "starter.slice.zero": "ZERO",
-    "starter.slice.zero.about": "ANTI-GRAVITY: A CITY, A RIBBON IN THE SKY",
-    "starter.slice.special": "SPECIAL",
-    "starter.slice.special.about": "A PLANET, A HALF-PIPE, AN ARENA, A FORT, A ROOM",
     "starter.slice.sky": "SKY",
     "starter.slice.sky.about": "PLANE, SKYDIVE, BELT, GLIDER, HELICOPTER, AIRSHIP",
-    "starter.slice.puzzle": "PUZZLE",
-    "starter.slice.puzzle.about": "FALLING BLOCKS AND FALLING PAIRS",
-    "starter.slice.rhythm": "RHYTHM",
-    "starter.slice.rhythm.about": "STEP UP! FOUR LANES, TWO SONGS",
     "starter.slice.rpg": "RPG",
     "starter.slice.rpg.about": "A JOURNEY: TOWN, WORLD, CAVE, BATTLES",
     "starter.slice.roguelike": "ROGUELIKE",
@@ -326,10 +306,6 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
     "starter.slice.artillery.about": "TWO TEAMS OF THREE ON AN ISLAND THAT BLOWS APART",
     "starter.slice.sim": "SIM",
     "starter.slice.sim.about": "BUILD A THEME PARK, KEEP THEM SMILING",
-    "starter.slice.stealth": "STEALTH",
-    "starter.slice.stealth.about": "ROOFTOP STEALTH AND PARKOUR",
-    "starter.slice.sports": "SPORTS",
-    "starter.slice.sports.about": "TWO AGAINST TWO IN THE CAGE",
     "starter.slice.animlab": "ANIMATION LAB",
     "starter.slice.animlab.about": "EVERY MOVE, SKIN AND VIEW",
     "starter.family.action_adventure": "ACTION ADVENTURE",
@@ -337,14 +313,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
     "starter.family.platform": "PLATFORM",
     "starter.family.fighting": "FIGHTING",
     "starter.family.arcade": "ARCADE",
-    "starter.family.racing": "RACING",
     "starter.family.flight": "FLIGHT",
-    "starter.family.puzzle": "PUZZLE",
-    "starter.family.music": "MUSIC",
     "starter.family.rpg": "RPG",
     "starter.family.strategy": "STRATEGY",
     "starter.family.simulation": "SIMULATION",
-    "starter.family.sports": "SPORTS",
     "starter.family.tools": "TOOLS",
     "sky.title": "SKY",
     "sky.tagline": "FLIGHT SCHOOL OVER THE ISLE OF GULLS",
@@ -710,7 +682,6 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
     "starter.how.keys": "The title screen's key help: four hints separated by three spaces. {key:move} and {key:confirm} are the player's own keys; keep the fixed key names (V, - =, M).",
     "starter.note.view": "{view} is the camera view's name (side, iso, top-down); shown in capitals.",
     "starter.note.turn": "The camera turned to {angle} degrees.",
-    "starter.slice.pointclick": "The genre point-and-click adventure.",
     "sky.title": "The flight game's title, on its menu.",
     "sky.tagline": "Under the title: a flight school over an island called the Isle of Gulls.",
     "sky.menu.plane": "An event: fly a small propeller plane.",
@@ -1055,7 +1026,6 @@ touchpad): the game is whole on any controller. Gyro aim adds to the stick or th
 
 
 
-
 <script>
 /* ---- inlined from src/starter (00-shell.js, 64-sky.js, 90-start.js) ---- */
 /* ============================== GAME START ==============================
@@ -1091,30 +1061,18 @@ const prompt = (a, word) => E.t('starter.prompt', { key: game.input.label(a), wo
 // starter.slice.<id>, starter.slice.<id>.about and starter.family.<family>
 const SLICES = [
   { id: 'adventure', label: 'ADVENTURE', about: 'TOP-DOWN ACTION ADVENTURE', family: 'ACTION ADVENTURE' },
-  { id: 'pointclick', label: 'POINT-AND-CLICK', about: 'RELIGHT THE LIGHTHOUSE ON GULL ROCK', family: 'ADVENTURE' },
   { id: 'platformer', label: 'PLATFORMER', about: 'SIDE-SCROLLING PLATFORMER', family: 'PLATFORM' },
-  { id: 'metroidvania', label: 'METROIDVANIA', about: 'A WORLD OF ROOMS, ITS MAP, ITS GATES', family: 'PLATFORM' },
   { id: 'brawler', label: 'BRAWLER', about: 'SIDE-SCROLLING BEAT-EM-UP', family: 'FIGHTING' },
   { id: 'fighting', label: 'FIGHTING', about: 'ONE ON ONE, BEST OF THREE', family: 'FIGHTING' },
   { id: 'shooter', label: 'SHOOTER', about: 'VERTICAL SHOOT-EM-UP', family: 'ARCADE' },
-  { id: 'blaster', label: 'BLASTER', about: 'INTO THE SCREEN: SIX STAGES, FOUR BOSSES', family: 'ARCADE' },
-  { id: 'arcade', label: 'ARCADE', about: 'A CABINET OF THREE CLASSICS', family: 'ARCADE' },
   { id: 'pinball', label: 'PINBALL', about: 'ONE TABLE: RAMP, MULTIBALL, JACKPOT', family: 'ARCADE' },
-  { id: 'kart', label: 'KART', about: 'MODE 7 KARTS, THREE LAPS', family: 'RACING' },
-  { id: 'road', label: 'ROAD', about: 'RACE, FIGHT, CHASE AND FLY DOWN THE ROAD', family: 'RACING' },
-  { id: 'zero', label: 'ZERO', about: 'ANTI-GRAVITY: A CITY, A RIBBON IN THE SKY', family: 'RACING' },
-  { id: 'special', label: 'SPECIAL', about: 'A PLANET, A HALF-PIPE, AN ARENA, A FORT, A ROOM', family: 'ARCADE' },
   { id: 'sky', label: 'SKY', about: 'PLANE, SKYDIVE, BELT, GLIDER, HELICOPTER, AIRSHIP', family: 'FLIGHT' },
-  { id: 'puzzle', label: 'PUZZLE', about: 'FALLING BLOCKS AND FALLING PAIRS', family: 'PUZZLE' },
-  { id: 'rhythm', label: 'RHYTHM', about: 'STEP UP! FOUR LANES, TWO SONGS', family: 'MUSIC' },
   { id: 'rpg', label: 'RPG', about: 'A JOURNEY: TOWN, WORLD, CAVE, BATTLES', family: 'RPG' },
   { id: 'roguelike', label: 'ROGUELIKE', about: 'A CRYPT OF TEN GENERATED FLOORS', family: 'RPG' },
   { id: 'tactics', label: 'TACTICS', about: 'TAKE THE HILL FORT, TURN BY TURN', family: 'STRATEGY' },
   { id: 'rts', label: 'RTS', about: 'GATHER GOLD, RAISE AN ARMY, BURN THEIR CAMP', family: 'STRATEGY' },
   { id: 'artillery', label: 'ARTILLERY', about: 'TWO TEAMS OF THREE ON AN ISLAND THAT BLOWS APART', family: 'STRATEGY' },
   { id: 'sim', label: 'SIM', about: 'BUILD A THEME PARK, KEEP THEM SMILING', family: 'SIMULATION' },
-  { id: 'stealth', label: 'STEALTH', about: 'ROOFTOP STEALTH AND PARKOUR', family: 'ACTION ADVENTURE' },
-  { id: 'sports', label: 'SPORTS', about: 'TWO AGAINST TWO IN THE CAGE', family: 'SPORTS' },
   { id: 'animlab', label: 'ANIMATION LAB', about: 'EVERY MOVE, SKIN AND VIEW', family: 'TOOLS' }
 ].map(s => Object.assign(s, { label: E.t('starter.slice.' + s.id, null, s.label), about: E.t('starter.slice.' + s.id + '.about', null, s.about), family: s.family && E.t('starter.family.' + s.family.toLowerCase().replace(/ /g, '_'), null, s.family) }));   // (a slice of your own without lines yet shows its own words)
 /* the camera: each slice's scene says how the player may zoom it, camera: { zoom: [min, max] | false, start, tall }: the
@@ -1143,7 +1101,7 @@ const HEROES = [   // six heroes, each dressed with the HD rig options
   { face: 0, rig: new E.Humanoid({ size: 1.3, build: 'bulky', weapon: null, hat: { style: 'band', color: '#e03a3a' }, colors: { cloth: '#f0f0f0', pants: '#2f5fd0' } }) },
   { face: Math.PI, rig: new E.Humanoid({ size: 1.25, weapon: 'gun', hat: 'cap', sleeves: 'long', colors: { cloth: '#d83a2a', pants: '#2f5fd0', glove: '#f0f0f0' } }) },
   { face: Math.PI, rig: new E.Humanoid({ size: 1.25, weapon: 'staff', outfit: 'robe', hair: 'ponytail', sleeves: 'long', colors: { cloth: '#6a3ab0', hair: '#c8402a', trim: '#e8c860' } }) },
-  { face: Math.PI, rig: new E.Humanoid({ size: 1.25, build: 'heroic', hood: true, outfit: 'coat', sleeves: 'long', colors: { cloth: '#e8e4dc', coat: '#d8d2c8', trim: '#b02a2a', belt: '#b02a2a', pants: '#4a4a5a', boot: '#3a2e2a' } }) }   // the stealth slice's hooded assassin
+  { face: Math.PI, rig: new E.Humanoid({ size: 1.25, build: 'heroic', hood: true, outfit: 'coat', sleeves: 'long', colors: { cloth: '#e8e4dc', coat: '#d8d2c8', trim: '#b02a2a', belt: '#b02a2a', pants: '#4a4a5a', boot: '#3a2e2a' } }) }   // a hooded assassin
 ];
 HEROES.forEach((h, i) => { h.x = MID + (i - 2.5) * 35; });
 // the corner's buttons (menu, full screen, the page's ? API) in game pixels: about 170 x 60 CSS pixels at the top right
