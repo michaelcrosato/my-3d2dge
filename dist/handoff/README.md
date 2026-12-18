@@ -1,4 +1,4 @@
-# my-3D2dge handoff package (v0.179.0)
+# my-3D2dge handoff package (v0.180.0)
 
 Everything a coding agent needs to build, run, test and check a game on my-3D2dge, in one folder of text files: the 2D
 engine, the 3D engine with the libraries it loads, their manuals, the genre kits (complete games: a 2D shoot-'em-up,
@@ -131,6 +131,13 @@ the Asset Lab shows them all (`examples/asset-lab.html` in the repository).
 (`catalogs/`: each clip's tags and a line on what the body does) and the two scripts that play them (`readable.js`,
 `mocap.js`). All free to use (CC0, and CMU's capture data). The sets are large (75 KB to 820 KB): search them, cut the
 few clips the game plays (`tools/anim-set.mjs`), and load that.
+
+**Searching:** this package's `.ignore` keeps `vendor/` (minified) and the stores' imports from the CC0 libraries
+(`src/assets/sets/kenney-*.js`, `kaykit-*.js`, `ambientcg.js`; `src/mocap/sets/cmu.js`, `mesh2motion.js`,
+`quaternius.js`) out of a search with `rg` (and the agent tools built on it), so `rg walk` reads the engines, the
+manuals, the games and the catalogs: what each entry is, in `src/assets/catalogs/` and `src/mocap/catalogs/`, which the
+find tools read. To search one of those anyway, name it (`rg walk src/mocap/sets/cmu.js`), or search everything:
+`rg -uu walk`.
 
 ## Run, test, check
 

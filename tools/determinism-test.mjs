@@ -23,7 +23,7 @@ const CASES = [   // [name, page, steps (' | ' between them), seed]
   ['emberdeep-void', 'examples/emberdeep.html?mechs=launch#depth-3', ['wait:3500', ed('e.spawnPack(h.x + 60, h.y + 10, { n: 4, instant: true }); if (!e.MOV.stage("ledge")) throw new Error("no lip");'), 'rec:40:8',
     'wait:1900', ed('if (!e.MOV.stage("rope")) throw new Error("no rope");'), 'wait:2200', ed('if (!e.MOV.stage("cable")) throw new Error("no line");'), 'wait:3600'], 5],
   // a starter game, what models copy: the shooter slice's first wave comes in, the ship firing as it weaves, then a bomb
-  ['shooter', 'dist/my-3d2dge.html#shooter', ['wait:3600', 'rec:16:6', 'down:Space', 'down:ArrowLeft', 'wait:900', 'up:ArrowLeft', 'down:ArrowUp', 'wait:900',
+  ['shooter', 'dist/kits/my-3d2dge-shooter.html#shooter', ['wait:3600', 'rec:16:6', 'down:Space', 'down:ArrowLeft', 'wait:900', 'up:ArrowLeft', 'down:ArrowUp', 'wait:900',
     'press:KeyX', 'wait:900', 'up:ArrowUp', 'up:Space', 'wait:600'], 3],
   // two players on one keyboard (the players suite's page): player 2 drops in on the right half (2), and the two walk toward
   // each other (in view, the camera holding the arena's middle) and strike

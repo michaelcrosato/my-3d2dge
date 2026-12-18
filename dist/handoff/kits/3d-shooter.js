@@ -1,10 +1,10 @@
 // The 3D SHOOTER kit's game (an open world to move through and fight in, first or third person: Apex Legends without the multiplayer), readable: the 3D starter's shell (src/starter3d/00-shell.js), then
-// the slice from line 172 (src/starter3d/30-shooter.js: its header says what it plays and how), then the start (90-start.js), as the single-file
+// the slice from line 168 (src/starter3d/30-shooter.js: its header says what it plays and how), then the start (90-start.js), as the single-file
 // 3D kit holds them between GAME START and GAME END. A module, loaded after both engines (../my-3d2dge.js, then ../my-3d2dge-3d.js,
 // whose header is the 3D manual): 3d-shooter.html plays it, served (node tools/check.mjs kits/3d-shooter.html#shooter).
 /* ============================== GAME START ==============================
- * MY-3D2DGE 3D STARTER: a title menu and the 3D slices (a 3D genre kit file holds one). Each slice is a complete small
- * 3D game, written to be copied and changed: its own header (below this shell) says what it plays, its keys and touch
+ * MY-3D2DGE 3D STARTER: a title menu and a 3D slice (a 3D genre kit file holds one of those below). Each is a complete
+ * small 3D game, written to be copied and changed: its own header (below this shell) says what it plays, its keys and touch
  * controls, its deep links and how it works. The 3D engine's manual (the header of engine/my-3d2dge-3d.js) says how a
  * game runs on a 3D world: E.Game as in 2D with bg: null, world.step(dt) in update, world.draw(r) then the HUD in draw.
  * THE SHELL'S KEYS: M mutes; in a slice whose camera follows the game's view, V changes the view, [ ] turn it and 0
@@ -25,12 +25,11 @@ const E = My3D2dge, W3 = E.World3D, { clamp, lerp, approach, TAU } = E;
 const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, bg: null, input: W3.INPUT, menu: { settings: W3.SETTINGS } });
 const P = game.particles, A = game.audio;
 const scenes = {}, BOOT = [];    // BOOT: the slices' heavy setup, [label, fn] steps run behind the boot screen
-// each slice: its scene's id, its title entry, a line about it, and its family (the title groups them under it), as lines:
-// starter3d.slice.<id>, starter3d.slice.<id>.about and starter3d.family.<family>
+// each slice: its scene's id, its title entry and a line about it, as lines: starter3d.slice.<id> and starter3d.slice.<id>.about
 const SLICES = [
-  { id: 'action', label: 'ACTION', about: 'A 3D ARENA: COMBOS, DASHES AND WAVES', family: 'ACTION ADVENTURE' },
-  { id: 'shooter', label: 'SHOOTER', about: 'AN OPEN WORLD: MOVE, CLIMB AND FIGHT, FIRST OR THIRD PERSON', family: 'SHOOTER' },
-].map(s => Object.assign(s, { label: E.t('starter3d.slice.' + s.id), about: E.t('starter3d.slice.' + s.id + '.about'), family: E.t('starter3d.family.' + s.family.toLowerCase().replace(/ /g, '_')) }));
+  { id: 'action', label: 'ACTION', about: 'A 3D ARENA: COMBOS, DASHES AND WAVES' },
+  { id: 'shooter', label: 'SHOOTER', about: 'AN OPEN WORLD: MOVE, CLIMB AND FIGHT, FIRST OR THIRD PERSON' },
+].map(s => Object.assign(s, { label: E.t('starter3d.slice.' + s.id), about: E.t('starter3d.slice.' + s.id + '.about') }));
 // a prompt in the player's own controls ('J Sword', '□ Sword' on a pad, 'ATTACK Sword' on a touch screen); word is a
 // line (E.t), and the two are a line too (starter3d.prompt), so a language can put them the other way round
 const prompt = (a, word) => E.t('starter3d.prompt', { key: game.input.label(a), word }), touch = () => game.input.lastDevice === 'touch';   // (a touch-only device starts on touch: the engine's lastDevice)
@@ -105,10 +104,7 @@ BOOT.push([E.t('starter3d.boot.title_stage'), () => {
   w.camera.set('fixed');
   title = { world: w, cx, cy, heroes, slime, wisp, t: 0 };
 }]);
-/** the title's menu for the slices in this file: grouped by family when there are several (FamilyMenu, in 05-families.js:
- *  the reference editions carry it, a genre kit of one slice doesn't), else a plain E.Menu */
-const menuOf = (slices, o) => new Set(slices.map(s => s.family)).size > 1 ? new FamilyMenu(slices, o) : new E.Menu(game, slices.map(s => s.label), o);
-let titleMenu = null;   // (made at the start, once the file's slices are known)
+let titleMenu = null;   // the title's menu of the slices in this file (an E.Menu, made at the start, once they are known)
 scenes.title = {
   view: 'iso', input: MENU_IN,
   enter() { A.music('title'); active = null; game.resetCamera(); },
@@ -2360,7 +2356,7 @@ scenes.shooter = SHOOT;
  * slice named in the address (#action; #<id>/<part>: the slice's enter(data) gets { part }) ---- */
 // a 3D genre kit file holds one slice: the menu lists only the slices in this file
 for (let i = SLICES.length - 1; i >= 0; i--) if (!scenes[SLICES[i].id]) SLICES.splice(i, 1);
-titleMenu = menuOf(SLICES, { y: 0, room: 34, onPick: i => game.go(SLICES[i].id) });
+titleMenu = new E.Menu(game, SLICES.map(s => s.label), { y: 0, room: 34, onPick: i => game.go(SLICES[i].id) });
 const [first, part] = (location.hash || '').slice(1).split('/');
 // (the boot screen's title and steps are lines too: starter3d.boot.*, and each slice's BOOT steps its own)
 game.start({ scenes, scene: scenes[first] ? first : 'title', data: scenes[first] && part ? { part } : undefined, boot: { title: E.t('starter3d.boot.title'), steps: [

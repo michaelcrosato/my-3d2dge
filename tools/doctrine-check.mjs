@@ -5,9 +5,9 @@
 //                                          the engine, and where (the Temporary labs' uses are allowed and belong here)
 //   node tools/doctrine-check.mjs --baseline   print what GRANDFATHERED would be today (to tighten it after a cleanup)
 //   node tools/doctrine-check.mjs --base <ref> compare the decisions log with <ref> instead of where this branch left main
-// 1. assets (principle 4): no binary file in the repository outside the approved list: fonts anywhere, and the pictures
-//    our own tools draw for the docs (docs/assets/, written by tools/ed-codex-showcase.mjs). A binary is a file with a zero
-//    byte in its first 8 KB, or a picture, sound, model or archive by its extension.
+// 1. assets (principle 4): no binary file in the repository outside the approved list: fonts anywhere (D7; the pictures
+//    our tools drew for the docs, docs/assets/, went with D274: the playground shows the heroes live). A binary is a file
+//    with a zero byte in its first 8 KB, or a picture, sound, model or archive by its extension.
 // 2. the manuals' sizes (principle 1), said and never held to anything (D252; they were budgets, soft since D98): the agent
 //    edition's header, the API card, the API index, the 3D engine's header (its manual), the asset card and each module's
 //    (engine/modules/), in cl100k tokens (exact with gpt-tokenizer, a dev dependency since D28; without it estimated from
@@ -23,8 +23,7 @@
 //    writes it), every public name in it has a description, and it answers the lookups of tools/api-index-lookups.json
 //    (D39).
 // 6. the kits' sizes (principle 1), said and never held to anything (D252): each kit is a whole engine, card and game for a
-//    chat model's context (dist/kits/; the kit diet, tools/build.mjs, keeps out what its game never calls). Counted with
-//    gpt-tokenizer only (an estimate of minified code is too rough)
+//    chat model's context (dist/kits/). Counted with gpt-tokenizer only (an estimate of minified code is too rough)
 // 7. a builder's copy (D76): the manuals a builder reads (the API card, the guide, the handoff package's README, the single
 //    files' headers, the agent edition's and the 3D engine's manuals) say the engine is theirs to change ("yours to
 //    change"), and none says not to (never edit the engine, do not change it unless asked, keep everything outside GAME
@@ -47,7 +46,7 @@ const fail = (part, m) => problems.push(`${part}: ${m}`);
 /* 1. assets */
 const FONTS = ['.woff2', '.woff', '.ttf', '.otf'];
 const BINARY_EXT = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.ico', '.wav', '.mp3', '.ogg', '.flac', '.glb', '.fbx', '.blend', '.bin', '.wasm', '.zip', '.gz', '.mp4', '.webm'];
-const APPROVED = [f => FONTS.includes(extname(f).toLowerCase()), f => f.startsWith('docs/assets/')];
+const APPROVED = [f => FONTS.includes(extname(f).toLowerCase())];
 {
   let files = [];
   try { files = [...git('ls-files').split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean); }

@@ -693,8 +693,8 @@ const QTR_DIO = {
 /* ---------- the Workshop's stations (M3): pieces on the floor (plinth: false), drawn at the thing's level, each lit and
  * moving on game time ---------- */
 Object.assign(QTR_DIO, {
-  /* the 2D kits: the great anvil on its block, a hearth of stone beside it whose coals breathe; the hero's swing near it
-   * strikes sparks off it (BUS strike, below) */
+  /* the 2D kit (the shooter's): the great anvil on its block, a hearth of stone beside it whose coals breathe; the hero's
+   * swing near it strikes sparks off it (BUS strike, below) */
   anvil: { top: 22, plinth: false,
     draw(r, X) {
       const x = X.x, y = X.y, t = game.time, hx = x + 11, hy = y - 4, f = .85 + .1 * Math.sin(t * 6.3) * Math.sin(t * 1.7 + x);
@@ -703,8 +703,9 @@ Object.assign(QTR_DIO, {
       r.queue(hx, hy, 6.7, g => { px.glow(g, 1); px.poly(g, r.groundPts(hx, hy, 2.6, 10, 6.7), f > .92 ? '#ffb347' : '#ff7a2a'); const [sx, sy] = r.w(hx, hy, 8); r.glowDisc(g, sx, sy, 9 * f, '#ff9a4a', .16); px.glow(g, 0); }, { emissive: true, bias: .002 });
     },
     light(r, X) { const t = game.time; L.add(X.x + 11, X.y - 4, 14, 52, .75 * (.9 + .1 * Math.sin(t * 6.3)), { color: '#ff9a4a', shadow: true }); L.heat(X.x + 11, X.y - 5, 40, 4, .5); } },
-  /* the 3D kits: a doorway of dark oak, its door swung open toward the room, and through it a 3D world's light: a floor of
-   * lines running to the horizon, a sky's bands, a cube turning; the light spills out across the boards */
+  /* the 3D kits (3D action's, the 3D shooter folded into it): a doorway of dark oak, its door swung open toward the room,
+   * and through it a 3D world's light: a floor of lines running to the horizon, a sky's bands, a cube turning; the light
+   * spills out across the boards */
   door3d: { top: 30, plinth: false,
     draw(r, X) {
       const K = TOWN.kit, x = X.x, y = X.y, t = game.time, hw = 6.5, zt = 25, oak = E.tones('#5a3a24');
@@ -856,7 +857,7 @@ function QTR_layout(X, w, side, small) {
   const t2 = E.font.width(name, { scale: 2 }) <= tw, title = t2 ? [name] : E.font.wrap(name, tw);
   const added = () => e.added ? QW('panel.added', { date: e.added }, 'Added {date}') : '';
   const made = CAPS((X.note ? (QTR_tried(e) ? QW('panel.tried_on', { version: QTR_marks()[QTR_hash(e)] }, 'Tried on {version}') : QW('panel.untried', null, 'Not tried yet')) + (QTR_COPY.key === X.key && QTR_COPY.ok ? '  •  ' + QW('panel.copied', null, 'Copied') : '')
-    : X.folded && X.host ? QW('panel.in', { host: QTR_say(X.host.entry, 'title') }, 'In {host}') + (e.added ? '  •  ' + added() : '')
+    : X.folded && X.host ? QW('panel.in', { host: QTR_say(X.host.entry, 'title') }, 'Beside {host}') + (e.added ? '  •  ' + added() : '')
     : (X.n ? QW('panel.number', { n: X.n }, 'No. {n}') + '  •  ' : '') + (X.history ? QW('panel.span', { from: 'v0.113.0', to: 'v0.121.0' }, '{from} to {to}') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : added())));
   const words = E.font.wrap(QTR_say(e, e.question ? 'question' : 'what'), tw, f).concat(e.look ? [''].concat(E.font.wrap(QW('panel.look', { look: QTR_say(e, 'look') }, 'Look for: {look}'), tw, f)) : [])
     .concat(QTR_ALONE && !X.history && e.href ? [''].concat(E.font.wrap(QW('panel.elsewhere', null, 'Its page is in the my-3D2dge play file: open my-3D2dge on 52in1.'), tw, f)) : []), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
@@ -1001,12 +1002,13 @@ function QTR_through(L0, h) { const K = TOWN.kit; if (!L0 || L0.leaving) return;
 }
 
 /* =============================================================================
- * THE WORKSHOP'S STATIONS (M3; git show c90d6af:docs/HANDOFF-MUSEUM.md 3.5): the labs, chosen by route as the hall chose them (each entry's
- * play-file route, the same in every copy): the 2D kits (?play=2d) the great anvil and its hearth, the 3D kits (?play=3d)
- * a door ajar on a 3D world's light; the Tools (keep) the Playground (Emberdeep's, #playground) the mannequin posing on
- * its stand, the Asset Lab's shelf of samples and the Mocap Lab's capture stage; a prototype (temporary) a scaffold with its
- * question. Every other kit stays folded into its edition's one file (D133): no place of its own, its panel at its
- * host's by address only (#at/kits/<slug>). The Notice Board stands before the door: USE (Read) opens the inbox, the
+ * THE WORKSHOP'S STATIONS (M3; git show c90d6af:docs/HANDOFF-MUSEUM.md 3.5): the labs, chosen by the page each entry's
+ * play-file route opens (its pid, the same in every copy): the first 2D kit (the shooter, ?play=shooter) the great anvil
+ * and its hearth, the first 3D kit (?play=3d-action) a door ajar on a 3D world's light; the Tools (keep) the Playground
+ * (Emberdeep's, #playground) the mannequin posing on its stand, the Asset Lab's shelf of samples and the Mocap Lab's
+ * capture stage; a prototype (temporary) a scaffold with its question. Every other kit is folded into its own kind's
+ * station (D133; the 3D shooter at the door): no place of its own, its panel at its host's by address only
+ * (#at/kits/<slug>). The Notice Board stands before the door: USE (Read) opens the inbox, the
  * notes to check in pages, each a panel whose PLAY marks it tried (the hall's marks, kept under its key: D129), Copy a
  * note (its title, the build, its route), its box where the clipboard refuses
  * ============================================================================= */
@@ -1019,12 +1021,11 @@ const QTR_WS = { mannequin: [28, 30], great: [56, 30], door3d: [88, 30], shelf: 
 function QTR_workshop() {
   const S = id => QTR_section(id), ents = id => S(id) ? S(id).entries : [], places = [], notes = [], folded = [], spare = QTR_WS.spare.slice();
   const st = (e, look, at, sec) => { const X = QTR_place(e, 'workshop', 0, at[0], at[1], S(sec)); X.look = look; X.station = true; places.push(X); return X; };
-  const kits = ents('kits'), route = r => kits.find(e => e.route === r) || null;
-  const great = route('?play=2d'), far = route('?play=3d');
+  const kits = ents('kits'), is3d = e => /^3d-/.test(e.pid || ''), great = kits.find(e => !is3d(e)) || null, far = kits.find(is3d) || null;
   const G = great && st(great, 'anvil', QTR_WS.great, 'kits'), F = far && st(far, 'door3d', QTR_WS.door3d, 'kits');
   for (const e of ents('keep')) { const look = e.pid === 'asset-lab' ? 'shelf' : e.pid === 'mocap-lab' ? 'stage' : /#playground\b/.test(e.route || '') ? 'mannequin' : null, at = look === 'shelf' ? QTR_WS.shelf : look === 'stage' ? QTR_WS.stage : look === 'mannequin' ? QTR_WS.mannequin : spare.shift(); if (at) st(e, look || 'bench', at, 'keep'); else folded.push([e, 'keep', null]); }
   for (const e of ents('temporary')) { const at = spare.shift(); if (at) st(e, 'scaffold', at, 'temporary'); else folded.push([e, 'temporary', null]); }
-  for (const e of kits) if (e !== great && e !== far) folded.push([e, 'kits', /^\?play=3d/.test(e.route) ? F : /^\?play=2d/.test(e.route) ? G : null]);
+  for (const e of kits) if (e !== great && e !== far) folded.push([e, 'kits', is3d(e) ? F : G]);
   const B = QTR_place({ key: 'workshop/board', slug: 'board', pid: null, title: QW('board.title', null, 'The Notice Board'), what: '', links: [] }, 'workshop', 0, QTR_WS.board[0], QTR_WS.board[1], S('check'));
   B.board = true; B.look = 'board'; B.station = true; places.push(B);
   for (const e of ents('check')) notes.push(Object.assign(QTR_place(e, 'workshop', 0, B.x, B.y, S('check')), { note: true, at: B }));
@@ -1125,8 +1126,8 @@ function QTR_turn(d) {
  * #quarter: Emberhold, in the archway's mouth facing up the lane; #check: the Workshop, before the Notice Board, its inbox
  * open; #at/<key>: the room of the place with that key (a note's: the Board; a folded kit's: its host), he before it
  * facing it, its panel open; #<page id> (a carried page's way home, the play file's ?#<id>): before its exhibit or
- * station, nothing open (the one whose PLAY opened that page first, then the station whose own page it is, ?play=2d's
- * great anvil before a kit folded into it or a note, then any). null: none of these */
+ * station, nothing open (the one whose PLAY opened that page first, then the station whose own page it is, the shooter's
+ * great anvil before a note of its page, then any: a folded kit's, at its host's). null: none of these */
 TOWN.route = link => {
   if (link === 'quarter') return { arrive: 'quarter' };
   if (link === 'check') return { inside: 'workshop', at: 'workshop/board', open: true };

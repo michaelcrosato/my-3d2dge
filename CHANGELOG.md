@@ -5,6 +5,26 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.180.0 (2026-12-18)
+
+- **Engine**: one page a kit (D275, `docs/HANDOFF-LEAN2.md` stage 3): the combined pages `dist/my-3d2dge.html` and
+  `dist/my-3d2dge-3d.html` retire; the play file carries each kit's own page (`?play=shooter`, `?play=3d-action`,
+  `?play=3d-shooter`) and the old addresses lead there; the families menus go. The kit diet goes (`tools/diet.mjs` and
+  the build's `DIET`): a kit carries the whole minified engine, the shooter 346k tokens, 3D action 367k, 3D shooter
+  441k (the owner's word: the kits are not handoffs any more). A new engine section needs no row in the build.
+- **Engine**: the five labs (arena, asset lab, mocap lab, perspective lab, stress test) take the minified core: 9.75 MB
+  to 6.28 MB; Emberdeep keeps the readable engine.
+- **Emberdeep**: the Workshop's anvil is the shooter's station and its door 3D action's; the 3D shooter stands beside the
+  door. In the play file the kits' settings start fresh and three To check cards show untried again: their routes moved.
+- **Tools**: the Codex pictures' tool (`tools/ed-codex-showcase.mjs`) and `tools/ed-balance.mjs` (D254) go; the suites
+  check the old addresses land on their kits. The bulk data leaves default searches: the imported asset and mocap sets
+  and the `.tsv` ledgers (`.ignore`), and the handoff package has an `.ignore` of its own: a broad `rg` reads 36% less
+  in the repository and 96% less in the package; a named path or `rg -uu` still reads them.
+- **Docs**: the Codex pictures (1.2 MB, the old body) go: README and `docs/CODEX.md` link the playground's yard, and no
+  approved binary file is left. `docs/HANDOFF-LEAN2.md` gains For the owner: about 50 KB of core code nothing kept
+  calls (tweens and scripts, weather, save slots, transitions, input sequences, gestures, picking, the free camera,
+  `E.SpatialHash`, three 3D things), for his call. CLAUDE.md and a route no longer name what went.
+
 ## 0.179.0 (2026-12-18)
 
 - **Engine**: the nine modules only the removed kits loaded go, the owner's word (D274, `docs/HANDOFF-LEAN2.md` stage 2):

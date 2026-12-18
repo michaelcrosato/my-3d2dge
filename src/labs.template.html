@@ -104,17 +104,16 @@ footer .ver{margin-top:6px;font-size:12px;opacity:.8}
 (() => {   // (in a function: the play file writes its pages over this one, and a page's names must find none of these)
 const LABS = <!-- @inline-raw src/labs.json -->;
 // The play file (index.html) opens each page inside it: ?play=<id>, then the page's own ?query and #part. A kit's tile
-// opens its edition at the kit's slice: 2d (dist/my-3d2dge.html) or 3d (dist/my-3d2dge-3d.html), at #<genre>.
+// opens its own page there, by the kit's name (dist/kits/my-3d2dge-shooter.html is ?play=shooter).
 // The Labs page links by file when it is a file (on disk, or served at /examples/labs.html): the pages sit next to it and
-// the starters are in ../dist/; at the tools' local server's short addresses (/labs, and /mocap-lab: tools/routes.json)
+// the kits are in ../dist/kits/; at the tools' local server's short addresses (/labs, and /mocap-lab: tools/routes.json)
 // it links by those.
 const PLAY = '{{HOME}}' === 'play';
 const LOCAL = location.protocol === 'file:' || /\/examples\/[^/]*$/.test(location.pathname);
 const url = p => p.startsWith('dist/') ? (LOCAL ? '../' : '/') + p : LOCAL ? p + '.html' : '/' + p;
-const play = (page, add) => {   // (a file of dist/ is the entry's page, a kit's tile, or what a link adds, a check's)
-  const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add);
-  if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add);
-  return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : ''));
+const play = (page, add) => {   // (a file of dist/kits/ is the entry's page, a kit's tile, or what a link adds, a check's)
+  const k = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add), tail = t => t.startsWith('?') ? '&' + t.slice(1) : t;
+  return k ? '?play=' + k[1] + tail(k[2]) : '?play=' + page + tail(add);
 };
 // the address's language (?lang=, as 52in1 passes it) goes on with every link, before its #part, as Emberdeep's PLAY
 // carries it (57-quarter.js QTR_withLang); none, none added

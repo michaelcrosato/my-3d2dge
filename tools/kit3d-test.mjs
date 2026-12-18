@@ -1,4 +1,4 @@
-// The 3D engine's check (engine/my-3d2dge-3d.js) and its kits (src/starter3d/, built into dist/my-3d2dge-3d.html and
+// The 3D engine's check (engine/my-3d2dge-3d.js) and its kits (src/starter3d/, built into
 // dist/kits/my-3d2dge-3d-<slice>.html).
 //   1. the rules, read from the 3D engine's and the kits' own sources (not the vendored libraries): three.js through
 //      WebGPURenderer and node materials only (no WebGLRenderer, ShaderMaterial, onBeforeCompile, EffectComposer,
@@ -6,7 +6,7 @@
 //      vendored files that exist, and those files match their checksums (tools/vendor-3d.mjs --check)
 //   2. the manual's quick start (the ```js quickstart block in the engine's header) runs as the manual hosts it: no
 //      errors, a hero that walks and jumps, gems to take; actors added after a step drawn on a frame between steps
-//   3. every 3D kit, served at its short address (/kits/3d-<slice>, /3d: tools/routes.json), on WebGL 2 and on WebGPU (headless Chromium runs
+//   3. every 3D kit, served at its short address (/kits/3d-<slice>: tools/routes.json), on WebGL 2 and on WebGPU (headless Chromium runs
 //      WebGPU on SwiftShader, through a stand-in canvas): no page errors, the title
 //      draws, each slice starts; each slice's proof run gives the same hash twice and on both backends (the game never
 //      reads the renderer); a minute of scripted play builds no GPU pipeline mid-game (the warm-up's job) and moves
@@ -228,7 +228,7 @@ let pictures = 0;
 
 /* 3. the kits on both backends */
 const hashes = {};
-const pages = [['3d', '/3d'], ...SLICES.map(s => ['3d-' + s, '/kits/3d-' + s])];
+const pages = SLICES.map(s => ['3d-' + s, '/kits/3d-' + s]);
 for (const want of ['webgl', 'webgpu']) for (const [name, path] of pages) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
   if (want === 'webgpu') await page.addInitScript(standInCanvas);

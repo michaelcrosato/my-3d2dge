@@ -13,8 +13,7 @@
   "starter.over.retry": "Retry",
   "starter.over.title": "Title",
   "starter.slice.shooter": "SHOOTER",
-  "starter.slice.shooter.about": "VERTICAL SHOOT-EM-UP",
-  "starter.family.arcade": "ARCADE"
+  "starter.slice.shooter.about": "VERTICAL SHOOT-EM-UP"
  },
  "notes": {
   "starter.logo": "The engine's name, as its logo on the title screen: keep it as written.",
