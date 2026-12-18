@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.1 (2026-12-18)
+
+**Docs**
+
+- `docs/HANDOFF-MOVES.md`: the yard filmed from above. Every move of the playground's yard was filmed from Isometric and from Top-down; Part 0 gains thirteen faults (0.8 to 0.20) and why. In Top-down what he holds or hangs from comes apart from his hands (a carried pot or slime on his chest, the ledge and the monkey bars far below his hands, the rope ending at his hips, the gem at his hip, the axe left in the tree drawn long and low): the world is drawn at the view's real angle and his body from a lower one, and the yard has no rule for it where the game has one (`MOV_tall`, for its ledge). In every view: a crouch that lets go of the bars or the rope also starts a ground pound (section 17e's memory of the button is old after a rail's or a swing's step), and he teeters in the middle of the raised lift (section 17g tests a drop on the tiles alone). And smaller ones of the yard's: the villager hidden behind him, the station signs drawn over him, his shadow ahead of him at a crate, a second catch of the rope, the cape.
+
 ## 0.171.0 (2026-12-18)
 
 - **Emberdeep**: the playground's screen is Emberdeep's own (D262, the owner's word): the place label top left (the
