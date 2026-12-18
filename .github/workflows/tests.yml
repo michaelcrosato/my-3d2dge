@@ -1,0 +1,66 @@
+# my-3D2dge's suites on GitHub's own machines, six side by side: for a pull request the suites its change calls for
+# (npm run test:changed, read against the commit it would merge onto), for every push to main all of them (npm test),
+# and by hand (Actions, Tests, Run workflow). The repository is public, so these minutes cost nothing. An agent whose
+# machine has no browser reads its change's result here before it merges (CLAUDE.md, Checks); the job "tests" at the
+# end is the one answer for a commit: success only when every share passed.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A pull request's newer push stops its older run. On main a run finishes what it started, and of the pushes that came
+# meanwhile only the newest waits its turn.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  suites:
+    name: suites, share ${{ matrix.share }} of 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: The four packages, and Playwright's Chromium
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          npx playwright install --with-deps chromium
+      # (read against the first parent of the commit GitHub tests, which is main as the change would merge onto it)
+      - name: The suites this change calls for (npm run test:changed)
+        if: github.event_name == 'pull_request'
+        run: node tools/test-run.mjs --changed --base HEAD^1 --shard ${{ matrix.share }}/6 --jobs 2
+      - name: Every suite (npm test)
+        if: github.event_name != 'pull_request'
+        run: node tools/test-run.mjs --all --shard ${{ matrix.share }}/6 --jobs 2
+      - name: The logs of what failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-run-share-${{ matrix.share }}
+          path: check-output/test-run/
+          retention-days: 7
+  tests:
+    name: tests
+    if: always()
+    needs: suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every share passed
+        run: test "${{ needs.suites.result }}" = "success"

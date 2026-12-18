@@ -53,6 +53,7 @@ Most of the repository is what the build writes: about 130 of its 150 MB. The so
 | a captured move played on a rig by name (`rig.clips.play`): finding, seeing, cutting, playing a clip | `docs/CLIPS.md` (the clip card), `src/mocap/mocap.js` (the player), `tools/anim-find.mjs`, `tools/anim-strip.mjs`, `tools/anim-set.mjs`, the package's example `src/handoff/clips/`, `npm run test:clips` |
 | motion capture as readable key poses: importing a library, the format, retargeting | `docs/MOCAP.md`, `src/mocap/` |
 | which suites cover the files you changed | `npm run test:which` (the `SUITES` table of `tools/test-run.mjs`). For files you have not changed yet: `node tools/test-run.mjs --list --files engine/modules/rewind.js,src/starter/66-road.js` (commas, no spaces) |
+| the suites on GitHub's own machines: a pull request's, and all of them for every push to main | `.github/workflows/tests.yml` (six shares side by side: `node tools/test-run.mjs --all --shard 2/6 --list` says what a share holds); its job `tests` answers for a commit. How to read it: `CLAUDE.md`, Checks |
 | the work in flight, and what waits on the owner | `docs/HANDOFF-*.md`: each is a plan that opens with its status |
 | why a thing is the way it is | `docs/DECISIONS.md` |
 | what builders asked for that was not done | `docs/FEEDBACK-LOG.md` |
@@ -143,5 +144,6 @@ Of the suites `npm run test:which` chooses, the four that always run (version, s
 marked `no browser` in the `SUITES` table (`grep -n 'no browser' tools/test-run.mjs`) run in Node alone; take every
 other one to open a page in Chromium.
 Where `echo $CHROMIUM_PATH` prints nothing and Playwright has no browser of its own, `npx playwright install chromium`
-gets one, once. `test:which` and `test:changed` fetch main before they compare:
+gets one, once. Where none may be installed, GitHub's machines run the suites for a pull request and for every push to
+main (`.github/workflows/tests.yml`; `CLAUDE.md`, Checks): push the branch, open a draft, read its job `tests`. `test:which` and `test:changed` fetch main before they compare:
 `npm run test:which -- --base origin/main` compares with the main you have.

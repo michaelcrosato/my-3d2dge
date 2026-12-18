@@ -5301,3 +5301,26 @@ still leave theirs out.
   figures', or the owner's eye on 52in1.
 - **Answered:** the owner's word to mend them; the regimes are this session's call, reversible
 - **Landed in:** v0.171.2
+
+## D264 · 2026-12-18 · The suites run on GitHub's machines: a pull request's, and all of them for every push to main
+
+- **Principle:** the owner's word (2026-12-18): "make sure that the repo is set up so every time that the repo commits, push, merge, and all the
+  test run is successful and stuff, it should automatically go to 52-in-1." Before a build can go anywhere by itself, something must say of a
+  commit on main that every suite passed on it. CLAUDE.md (Checks): a change's suites run before it merges.
+- **Call:** `.github/workflows/tests.yml` runs the suites on GitHub's own machines, six side by side, each a share
+  (`tools/test-run.mjs --shard i/n`, dealt by the table's minutes so every machine deals alike): for a pull request the suites its change calls
+  for, read against the commit it would merge onto; for every push to main all of them; and by hand. One job, `tests`, is green only when every
+  share passed: that is the answer for a commit, and what a hand-in may wait for. The repository is public, so the minutes cost nothing. A pull
+  request's newer push stops its older run; on main a run finishes, and of the pushes that came meanwhile only the newest waits.
+  The hand-in to 52in1 itself stays by hand (HANDOFF-52IN1.md, Part M): asked the same day whether to build it, the owner said not yet.
+  The first run of every suite there (76 jobs, 2026-12-18) passed but one case of the hub's 85: a host that left halfway through a versus round on the
+  play file gave its two clients 99 and 82 records in 119 and 116 frames, where the test asked for more than a hundred whatever the machine.
+  The test now asks for a hundred, or one for every two frames taken where the round was short of that: the test's to mend, never the game's.
+- **Why:** a session whose machine may have no browser could run four quick checks and nothing that opens a page, so it could not merge a change
+  to the game by this repository's own rule; and nothing recorded that a commit on main had passed. The shares bring a full run from about
+  three hours on one such machine to under one. What would change it: the minutes costing something (the repository made private), or a
+  machine of the owner's that should run them instead.
+- **Answered:** the owner's word for the aim; the means (GitHub's machines, the shares, the mended count) are this entry's, flagged in the pull
+  request; reversible: delete the workflow
+- **Landed in:** v0.171.3
+
