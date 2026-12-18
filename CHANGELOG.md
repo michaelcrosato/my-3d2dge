@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.172.1 (2026-12-18)
+
+**Tools**
+
+- `tools/ed-net-test.mjs`: the King's fight's looks give the client's copy up to 1.5 s of its own clock to catch up with a blow before they hold the two to one life (within 8 percent). The copies are read one after the other, and on a busy machine the client's was read a blow behind the host's (47% of his life against 55%, beside other suites at v0.171.9): the suite failed where the game had no fault. A copy that stays apart still fails.
+
 ## 0.172.0 (2026-12-18)
 
 - **Engine**: sixteen kits out, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 1): Kart, Road, Zero, Special, Arcade, Metroidvania, Blaster, Puzzle, Rhythm, Point-and-click, Stealth and Sports, and in 3D Platformer, Racing, Flight and Crawler, with their slices, words, bots, routes, the asset sets `stealth.js` and `platformer3d.js`, their Labs cards (Starter kits and To check) and their pages in `dist/kits/` and the handoff package. The 2D starter keeps thirteen slices and the animation lab, the 3D starter three (action, shooter, horror); the families no kit is left in go from the title menus.
