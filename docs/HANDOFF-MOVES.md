@@ -5,7 +5,9 @@
 > (the engine, the playground, the suites, the controls standard, the 52in1 plan): what it said of the engine
 > that the code does not bear out is corrected where it stood, and what it left out is in
 > [What every part stands on](#what-every-part-stands-on), [Part 0](#part-0-mend-first) and
-> [The owner's calls, open](#the-owners-calls-open); D260 lists the calls the audit made without the owner.
+> [The owner's calls, open](#the-owners-calls-open); D260 lists the calls the audit made without the owner. **Filmed
+> from above on 2026-12-18 at v0.171.0** (every move of the yard, from Isometric and from Top-down): what looked off,
+> and why, is in [Part 0](#part-0-mend-first), 0.8 to 0.20.
 > Written 2026-12-17 at v0.170.1. The owner's goal: one core character that fits almost any game made on the engine (a
 > platformer, an action RPG, a town to roam like a crime sandbox, a stealth game, a farm) and looks great doing it, its
 > movement so fluid that moving is fun for its own sake, as the first courtyard of Super Mario 64 is. General movement
@@ -269,6 +271,74 @@ read in F5.)
 - **0.7. On a pad the playground's legend prints a line with no key** where an action has no button there: " held:
   walk", and since v0.170.2 "a quick turn of the stick (): twirl" (`keyLabel` gives nothing for an action not bound
   on the device, and the legend prints its line all the same; read in the code, not seen on a screen).
+
+**Seen from above (filmed 2026-12-18, at v0.171.0).** At the owner's word, every move of the yard was filmed from the
+view it opens in (Isometric) and from Top-down (V, or Settings), a strip a move on the repeatable clock
+(`tools/filmstrip.mjs`'s `repeatable`), the hero put at each station by the yard's handle (`__ed.PG.inYard`) and the
+stick given by hand: the Wanderer's every move in the new version, his blows, dodge and run in the game version, and
+Codex's and Dan's runs, blows and rolls in both versions, their jumps in the new. Most of it reads as well from above as from the side: the run
+and its tricks, the rolls, the dive, the slam, the sword, the spin cut, the bow, the hits, the fall and the getting up,
+the crawl, the idles, the bench, the chop, the fishing. What looked off follows, each a thing the code can mend: first
+what Top-down alone gets wrong (0.8 to 0.13), then two faults of the engine that show in every view (0.14, 0.15), then
+smaller ones of the yard's (0.16 to 0.20). What the view does by its nature is last, and is not a fault.
+
+**Why Top-down comes apart.** In a view steeper than 70 degrees the engine draws figures and shapes from a lower,
+sprite-like angle, so their faces show (`E.charView`, section 3): a unit of height is about 1.2 pixels on the screen, as
+in Three-quarter. The world's own floor, walls, poles and lines are drawn from the view's real angle, 80 degrees, where
+a unit of height is a third of a pixel. The yard draws what he holds and hangs from on the world's scale (`r.w`, or a
+world body carried at a height) and his body on the figure's, so the two meet at his feet and part as they rise: by
+some 25 pixels at his raised hands. Isometric and Three-quarter draw heights alike for both, so Top-down alone shows it.
+The game mends it where its own hero meets it: the lip he hangs from over a pit (`24-moves.js`, `MOV_tall` and
+`MOV_drawZ`: what hangs is drawn at its height times 3.5), and the loot in his hand (`41-loot.js` projects it through
+the figure's view). The yard's moves have nothing of the kind. One rule mends 0.8 to 0.13: what he holds or hangs from
+is drawn on his scale. A hold above the ground draws his body at the hold's height H plus (z − H) × `MOV_tall`, so his
+hands come to it (the game's rule, from a lip at 0 to one at any height); a thing he carries is drawn at his feet's
+height plus its rise above them × `MOV_tall`; what is in his hand, and the axe left in the trunk, is projected through
+the figure's view, as the loot is. Every move of this plan that touches the world needs the same before it goes into
+the game (Part E's climbing, Part F's hands).
+
+- **0.8. A carried pot or slime is drawn on his chest, not over his head** (Top-down): his hands are up over his head,
+  and the pot, or the dizzy slime, covers him from belt to chin and leaves from there when he throws it.
+- **0.9. Hanging from a ledge, he seems to stand on its top with his arms raised** (Top-down): his hands are some 25
+  pixels over the lip and his body over the ledge's top, in the catch, the hang, the shimmy and the lowering alike.
+- **0.10. On the monkey bars his hands are well above the bars**, which cross him at the waist (Top-down).
+- **0.11. The rope swing's rope ends at his hips**, not at his hands over his head (Top-down). The zip line runs through
+  his body instead of to his hands; it shows less, the line running toward the camera.
+- **0.12. The gem from the chest is held at his hip while his hand is raised over his head** (Top-down), and the herb
+  he picks is drawn a little below his hand.
+- **0.13. The axe left in the tree is drawn twice its length, at the trunk's foot, its haft reaching out to him**, and
+  the cuts his blows leave are at the foot too (Top-down: drawn on the flat scale beside a trunk drawn on the tall one;
+  in his hands the axe is right). The lever's handle is likewise at its box's foot.
+- **0.14. Letting go of the monkey bars or the rope with crouch also starts a ground pound**, in every view: the press
+  lets go, and on the next step the jumps' code reads the button, still held, as a new press, so he tucks and slams (off
+  the bars, down into the pond). The acrobatics keep the crouch button's last state only on the steps they run (`_acH`,
+  section 17e); a rail's step and a swing's (sections 17p, 17n) return before them, so the state they find is old. Keep
+  it on every step: every game on the engine has the fault.
+- **0.15. He teeters, arms wheeling, in the middle of the lift whenever it is up**, in every view. The lively reactions
+  test for a drop with `map.heightAt`, which knows only the tiles, while the body stands on `map.groundAt`, which knows
+  the solids too (section 17g): on a raised solid every spot is an edge (the lift; by the same code, a crate's top).
+  Test the drop on `groundAt`.
+- **0.16. Seen from the south, he hides what he works at**: talking to the villager he steps in to arm's length straight
+  at him, so from the south (the camera looks north) the villager is wholly behind him and only his words show; at the
+  lever and the herb his back is to the camera and his hands are hidden. The chest already turns him to the camera with
+  what he found; at the villager, step in to one side of him.
+- **0.17. The stations' signs are drawn over him**: the RAFT plate stays where the raft is moored and the raft carries
+  him through it, the BENCH plate cuts through him as he sits, the LEDGE plate covers his waist as he hangs and the LEVER
+  plate the lever's top, where his hand goes. Keep a plate off him, as `signs()` keeps one off the HUD's words.
+- **0.18. Pushing a crate, his body is drawn well behind his shadow** (Top-down; in Isometric the crate hides it): the
+  shadow, his body's place, is under his hands at the crate's face, and the lean puts his feet some 15 units back.
+- **0.19. A jump off the rope with the stick at rest catches the rope again** as he comes down under it (the yard waits
+  .4 seconds after a let-go, then takes hold again if he is under it), so he lets go, tucks, and is hanging again.
+- **0.20. The cape**: starting a walk it flips out flat behind him, as in a gale, before it hangs; after a quick turn
+  (the twirl, the chest's turn to the camera) it swings out to his side and, edge-on, is drawn as a thin dark stick at
+  his hip for about half a second.
+
+**What the view does, and is not a fault.** Running east or west is seen from above in profile, where the head is a
+round of hair with a sliver of face and the stride looks shorter in the leg than in Isometric; the pose is the same and
+sound (he leans 5 degrees walking, 10 running, 24 sprinting). Height is small from above: a jump, the fall from the
+tower, the zip line's drop and the lift's ride show mostly in the shadow. And Codex's body shows no swing for the
+yard's sword in the new version, having no sword in its contract (`18-characters.js`): a move that does not fit
+Codex's body or Dan's is fine, the owner has said (2026-12-17).
 
 ## Part A. What the engine has and the playground doesn't show
 
@@ -830,7 +900,7 @@ the owner says otherwise (D260):
 
 | Part | What | Version | State |
 |---|---|---|---|
-| 0 | mend first: seven faults that stand under this plan | | not started |
+| 0 | mend first: twenty faults that stand under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | | not started |
 | A | what the engine has, in the playground | | not started |
 | B | the animation system's foundations | | not started |
 | C | the feel: the courtyard test | | not started |
