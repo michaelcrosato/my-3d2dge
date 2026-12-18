@@ -436,7 +436,7 @@ named, and where it lands here:
 | C | the feel: the courtyard test | | not started |
 | D | ground that is not flat | | not started |
 | E | climbing and water | | not started |
-| F | the controller, and everyday things | | not started |
+| F | the controller, and everyday things | v0.170.2 (F5: in the playground, Y the use button) | started |
 | G | reactions | | not started |
 | H | social and everyday life | | not started |
 | | the bigger playground: each part's stations as it lands | | not started |

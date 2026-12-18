@@ -3763,10 +3763,11 @@
     "playground.keys.sprint": "{key:sprint} sprint (a trigger: as hard as it is pressed)",
     "playground.keys.jump": "{key:jump} jump",
     "playground.keys.crouch": "{key:crouch} crouch, crawl (in the air: a ground pound)",
-    "playground.keys.use": "{key:attack} the sword, or use, grab, throw",
+    "playground.keys.use": "{key:interact} use: talk, open, pick up, throw",
+    "playground.keys.sword": "{key:attack} the sword",
     "playground.keys.spin": "{key:attack} held after a cut: wind up, let go: a spin cut",
     "playground.keys.roll": "{key:dodge} roll (in the air: a dive)",
-    "playground.keys.twirl": "{key:twirl} twirl",
+    "playground.keys.twirl": "a quick turn of the stick ({key:twirl}): twirl",
     "playground.keys.pull": "{key:pull} held: pull a crate, or block",
     "playground.keys.lock": "{key:lock} held: face a slime",
     "playground.keys.bow": "{key:lock} + {key:sprint}: the bow (press to draw, let go to shoot)",
@@ -3776,7 +3777,7 @@
     "playground.keys.side.jump": "{key:jump} jump",
     "playground.keys.side.grab": "{key:attack} grab, throw",
     "playground.keys.side.dive": "{key:dash} dive",
-    "playground.keys.side.twirl": "{key:twirl} twirl",
+    "playground.keys.side.twirl": "a quick turn of the stick ({key:twirl}): twirl",
     "playground.keys.side.crouch": "{key:down} crouch (in the air: a ground pound)",
     "playground.keys.side.hook": "{key:up} at the hook: swing",
     "playground.keys.game": "The game's own controls (Settings > Controls)",
@@ -6849,6 +6850,7 @@
     "playground.keys.jump": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend of the controls at the foot of its screen, a key or button then what it does, in lower case. Keep the {key:...} tags as they are. ",
     "playground.keys.crouch": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend of the controls at the foot of its screen, a key or button then what it does, in lower case. Keep the {key:...} tags as they are. ",
     "playground.keys.use": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend of the controls at the foot of its screen, a key or button then what it does, in lower case. Keep the {key:...} tags as they are. ",
+    "playground.keys.sword": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend of the controls at the foot of its screen, a key or button then what it does, in lower case. Keep the {key:...} tags as they are. ",
     "playground.keys.spin": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend of the controls at the foot of its screen, a key or button then what it does, in lower case. Keep the {key:...} tags as they are. ",
     "playground.keys.roll": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend of the controls at the foot of its screen, a key or button then what it does, in lower case. Keep the {key:...} tags as they are. ",
     "playground.keys.twirl": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend of the controls at the foot of its screen, a key or button then what it does, in lower case. Keep the {key:...} tags as they are. ",
@@ -7500,7 +7502,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.170.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.170.2</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7592,7 +7594,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.170.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.170.2  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7680,7 +7682,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.170.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.170.2', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -22303,7 +22305,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.170.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.170.2: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -22620,7 +22622,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.170.1: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.170.2: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -23237,7 +23239,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.170.1: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.170.2: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 
@@ -51886,7 +51888,18 @@ const fw=FIDGETS.includes(h.fidget)?W("fidget."+h.fidget):null
 if(fw&&h.fidget!==feed.last.fidget)say(fw)
 feed.last.fidget=h.fidget
 if(fw)feed.now.push(fw)}const PS={id:null,version:"new",place:"yard",real:null,hud:[]}
-let PGH=null
+const SPIN={a:null,turns:[]}
+function stickSpun(I,dt){const m=I.move(),r=Math.hypot(m[0],m[1])
+for(const q of SPIN.turns)q[0]+=dt
+SPIN.turns=SPIN.turns.filter(q=>q[0]<.55)
+if(r<.7){SPIN.a=null
+SPIN.turns.length=0
+return false}const a=Math.atan2(m[1],m[0])
+if(SPIN.a!==null)SPIN.turns.push([0,E.angDiff(a,SPIN.a)])
+SPIN.a=a
+if(Math.abs(SPIN.turns.reduce((n,q)=>n+q[1],0))<Math.PI*1.75)return false
+SPIN.turns.length=0
+return true}let PGH=null
 const person=b=>b instanceof E.Humanoid
 function heroFor(id){const h=loadHeroOrNew(id),b=h.rig
 if((PS.version==="new"||PS.place==="side")&&person(b)){if(b.o.weapon==="sword")b.o.weapon="swordbow"
@@ -51928,7 +51941,9 @@ if(v==="game")dummies()
 game.input.use(v==="game"?GAME_INPUT:NEW_INPUT)
 syncTouchControls(true)
 say(W("version."+v))
-sfx("confirm")}function playEnter(place,data={}){PS.place=place
+sfx("confirm")}function playEnter(place,data={}){SPIN.a=null
+SPIN.turns.length=0
+PS.place=place
 ED.mode="playground"
 UI.closeAll()
 BUS.clear("level")
@@ -51950,15 +51965,15 @@ return false}const PG_KEYS={pgHero:["KeyN","Pad15"],pgVersion:["KeyG","Pad13"]}
 const keep=ids=>Object.fromEntries(ids.map(a=>[a,INPUT[a]]))
 const MENU_KEYS=["menuUp","menuDown","menuLeft","menuRight","click","rclick","alt","pagePrev","pageNext","panelPrev","panelNext","camIn","camOut","camReset","mute","hud"]
 const GAME_INPUT=Object.assign({},INPUT,PG_KEYS)
-const NEW_INPUT=(({interact:interact,use:use,map:m,block:block,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.jump,crouch:k.crouch,attack:k.attack,dodge:k.dodge,sprint:k.sprint,twirl:["KeyE","Mouse2","Pad3"],pull:["KeyF","KeyK","Pad4"],walk:["AltLeft","KeyQ"],lock:["KeyR","Pad6"],camView:["KeyV","Pad8"],camLeft:INPUT.camLeft,camRight:INPUT.camRight,pause:["Escape","Pad9"],cancel:["Escape"]},PG_KEYS))(E.Input.THIRDPERSON)
-const SIDE_INPUT=(({skill:skill,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.jump,attack:k.attack,dash:k.dash,camView:[],camLeft:[],camRight:[],twirl:["KeyE","KeyV","Mouse2","Pad3"],pause:["Escape","Pad9"],cancel:["Escape"]},PG_KEYS))(E.Input.PLATFORMER)
+const NEW_INPUT=(({interact:interact,use:use,map:m,block:block,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.jump,crouch:k.crouch,attack:k.attack,dodge:k.dodge,sprint:k.sprint,interact:["KeyE","Pad3"],twirl:["KeyT","Mouse2"],pull:["KeyF","KeyK","Pad4"],walk:["AltLeft","KeyQ"],lock:["KeyR","Pad6"],camView:["KeyV","Pad8"],camLeft:INPUT.camLeft,camRight:INPUT.camRight,pause:["Escape","Pad9"],cancel:["Escape"]},PG_KEYS))(E.Input.THIRDPERSON)
+const SIDE_INPUT=(({skill:skill,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.jump,attack:[...k.attack,"KeyE","Pad3"],dash:k.dash,camView:[],camLeft:[],camRight:[],twirl:["KeyT","KeyV","Mouse2"],pause:["Escape","Pad9"],cancel:["Escape"]},PG_KEYS))(E.Input.PLATFORMER)
 function touchSet(){const bar=[["pause",TX("controls.button.back")],["pgHero",TX("playground.button.hero")]]
 if(PS.place==="yard")bar.push(["pgVersion",TX("playground.button."+(PS.version==="new"?"game":"new"))],["camView",TX("playground.button.view")])
-const acts=PS.place==="side"?[["jump","jump"],["attack","grab"],["dash","dive"],["twirl","twirl"]]:PS.version==="game"?null:[["pull","block"],["lock","lock"],["twirl","twirl"],["crouch","crouch"],["dodge","roll"],["sprint","sprint"],["attack","sword"],["jump","jump"]]
+const acts=PS.place==="side"?[["jump","jump"],["attack","grab"],["dash","dive"],["twirl","twirl"]]:PS.version==="game"?null:[["pull","block"],["lock","lock"],["interact","use"],["crouch","crouch"],["dodge","roll"],["sprint","sprint"],["attack","sword"],["jump","jump"]]
 return{acts:acts&&acts.map(([a,id])=>[a,TX("playground.button."+id)]),bar:bar,key:PS.place+":"+PS.version}}function touchWord(a,id){const b=TOUCH.el&&TOUCH.el.querySelector('[data-act="'+a+'"]')
 if(b&&b.dataset.pgw!==id){b.dataset.pgw=id
 b.textContent=TX("playground.button."+id)
-touchFit(b)}}const YARD_KEYS=["keys.walk","keys.sprint","keys.jump","keys.crouch","keys.use","keys.spin","keys.roll","keys.twirl","keys.pull","keys.lock","keys.bow","keys.hero","keys.version","keys.back"]
+touchFit(b)}}const YARD_KEYS=["keys.walk","keys.sprint","keys.jump","keys.crouch","keys.use","keys.sword","keys.spin","keys.roll","keys.twirl","keys.pull","keys.lock","keys.bow","keys.hero","keys.version","keys.back"]
 const GAME_KEYS=["keys.game","keys.hero","keys.version","keys.back"]
 const SIDE_KEYS=["keys.side.jump","keys.side.grab","keys.side.dive","keys.side.twirl","keys.side.crouch","keys.side.hook","keys.hero","keys.back"]
 function pgHud(r,keys,hp0){r.overlay(g=>{const f=HUD_in(g,r)
@@ -52046,6 +52061,7 @@ sfx("whoosh")}else for(const c of crates.slice().sort((a,b)=>Math.abs(a.x-hero.x
 break}}swingCool=Math.max(0,swingCool-dt)
 if(!hero.swinging&&!hero.onGround&&swingCool<=0&&I.down("up")&&Math.hypot(hero.x-hook.x,hero.z+hero.h-hook.z)<110)hero.swingFrom(hook.x,hook.z)
 if(hero.swinging)swingCool=.35
+if(stickSpun(I,dt))hero.twirl()
 hero.update(dt,level,I,crates)
 for(const c of crates)if(!c.heldBy){c.vz=Math.max(-520,c.vz-900*dt)
 if(c.onGround)c.vx*=Math.max(0,1-10*dt)
@@ -52149,7 +52165,8 @@ const loose=()=>[...pots.filter(p=>!p.gone),...slimes.filter(s=>s.dead<=0&&s.diz
 const byTouch=()=>/touch/.test(game.input.lastDevice||"")
 const touchWords=()=>{if(!byTouch()||!TOUCH.el)return
 const fishing=find&&find.what===ROD&&find.ph===1,pick=!mover.holding&&loose().some(t=>Math.hypot(t.x-mover.x,t.y-mover.y)<t.r+mover.r+8)
-touchWord("attack",mover.holding?"throw":fishing?"pull":find?"sword":inReach()?"use":pick?"grab":"sword")
+touchWord("attack",mover.holding?"throw":"sword")
+touchWord("interact",mover.holding?"throw":fishing?"pull":inReach()?"use":pick?"grab":"use")
 touchWord("sprint",fishing?find.s==="out"?"reel":"cast":lockOn&&person(yrig)?"bow":"sprint")
 touchWord("lock",lockOn?"unlock":"lock")
 touchWord("pull",mover.shoving||mover.pulling||boxes.some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+4&&Math.abs(b.py-mover.y)<b.hy+mover.r+4)?"pull":"block")}
@@ -52256,7 +52273,8 @@ lever.k=E.approach(lever.k,lever.on?1:-1,dt*9)
 map.moveSolid(raft,C(7)+56*Math.sin(raftT*.45),raft.py,0)
 map.moveSolid(lift,lift.px,lift.py,liftZ(yt))
 if(PS.version==="game"){gameStep(dt)
-return}for(const s of slimes){if(s.dead>0){s.dead-=dt
+return}const spun=stickSpun(I,dt)
+for(const s of slimes){if(s.dead>0){s.dead-=dt
 if(s.dead<=0)Object.assign(s,{x:s.home[0],y:s.home[1],z:0,vx:0,vy:0,vz:0,dizzy:0})
 continue}if(s.heldBy){s.blob.update(dt,{squash:.2,squint:true})
 continue}s.dizzy=Math.max(0,s.dizzy-dt)
@@ -52352,7 +52370,7 @@ say(W("say.sitting"))
 if(K)K.play("Sitting_Enter",{fade:.15,hold:true})}}if(F.ph===0&&F.t>2.5)find=null}else if(F.ph===1){mover.vx=mover.vy=0
 mover.facing=FRONT
 if(K&&K.is("Sitting_Enter")&&K.done)K.play("Sitting_Idle_Loop",{fade:.25})
-if(F.t>.9&&(Math.hypot(m[0],m[1])>.5||I.pressed("jump")||I.pressed("attack")||I.pressed("dodge"))){F.ph=2
+if(F.t>.9&&(Math.hypot(m[0],m[1])>.5||I.pressed("jump")||I.pressed("attack")||I.pressed("interact")||I.pressed("dodge"))){F.ph=2
 F.t=0
 say(W("say.up"))
 if(K)K.play("Sitting_Exit",{fade:.15,out:.25})}}else{mover.vx=mover.vy=0
@@ -52456,7 +52474,7 @@ if(fl&&fl.st==="water"){if(fl.bite>0){if((fl.bite-=dt)<=0){fl.bite=0
 fl.wait=2+Math.random()*2.5}}else if((fl.wait-=dt)<=0){fl.bite=.95
 say(W("say.bite"))
 sfx("pickup")
-splash(fl.x,fl.y,2)}}}if(F.s==="out"&&fl&&fl.st==="water"&&I.pressed("attack")){F.s="catch"
+splash(fl.x,fl.y,2)}}}if(F.s==="out"&&fl&&fl.st==="water"&&I.pressed("interact")){F.s="catch"
 F.jt=.3
 F.got=fl.bite>0
 F.lifted=false
@@ -52507,18 +52525,18 @@ sfx("thud")}}if(!low&&!lev&&!tk&&t0<.62&&F.t>=.62){say(W("say.gem"))
 sfx("powerup")}if(!lev&&!tk)yrig.reachLow=low?1:0
 yrig.reachK=ease(E.clamp(low?Math.min(F.t/.26,(.74-F.t)/.2):F.t/.26,0,1))
 yrig.aloftK=ease(E.clamp(Math.min((F.t-.62)/.3,(1.8-F.t)/.16),0,1))
-if(!lev&&!tk&&F.t>=(low?.74:1.8))find=null}}else if(I.pressed("attack")){const what=inReach()
+if(!lev&&!tk&&F.t>=(low?.74:1.8))find=null}}else if(I.pressed("interact")){const what=inReach()
 if(what===vill){vill.line=(vill.line+1)%VILL_LINES.length
 say(W("say.talking"))
 if(RC)RC.play("Idle Listening",{fade:.3,out:.3})}if(what===lever&&RC)RC.play("Interact",{speed:1.5,fade:.1,out:.22})
 if(what)find={t:0,what:what,sp:E.clamp(Math.hypot(mover.vx,mover.vy),50,95),ph:0,sx:E.clamp(mover.x,bench.x-8,bench.x+8)}
 else if(mover.holding){mover.toss()
 sfx("whoosh")}else{const near=loose().sort((a,b)=>Math.hypot(a.x-mover.x,a.y-mover.y)-Math.hypot(b.x-mover.x,b.y-mover.y))
-let took=false
 for(const t of near)if(mover.take(t)){sfx("pickup")
-took=true
-break}if(!took&&bladeFree()){if(blade.step>=2&&(!blade.busy||blade.current.phase==="recover"))blade.cancel()
-if(blade.press())coil.armed=true}}}if(!find&&I.pressed("dodge")){if(!mover.onGround)mover.dive()
+break}}}else if(I.pressed("attack")){if(mover.holding){mover.toss()
+sfx("whoosh")}else if(bladeFree()){if(blade.step>=2&&(!blade.busy||blade.current.phase==="recover"))blade.cancel()
+if(blade.press())coil.armed=true}}if(!find&&spun)mover.twirl()
+if(!find&&I.pressed("dodge")){if(!mover.onGround)mover.dive()
 else{const m=I.move(),g=Math.hypot(m[0],m[1])>.3?game.view.screenDirToGround(m[0],m[1]):null
 mover.dodge(g?Math.atan2(g[1],g[0]):undefined,34+Math.max(0,Math.hypot(mover.vx,mover.vy)-50)*.4)}}yswingCool=Math.max(0,yswingCool-dt)
 if(!mover.swinging&&!mover.onGround&&yswingCool<=0){const d=Math.hypot(mover.x-PIV.x,mover.y-PIV.y),hz=mover.z+33

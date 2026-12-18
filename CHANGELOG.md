@@ -5,6 +5,18 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.170.2 (2026-12-18)
+
+- **Emberdeep**: the playground's new moves answer to the engine's own third-person keys: E (a pad's Y) is use: talk,
+  open, pick up, throw; J (X) is the sword alone, so a swing by the chest is a swing; and the twirl no longer takes a
+  face button of its own: a quick full turn of the stick twirls (Super Mario Odyssey's spin), as T and the right mouse
+  button do, on the side course too. On a phone the use button stands where the twirl's was. (The owner: a whole button
+  for one move.)
+- **Tools**: the playground's test presses E at the chest and goes round the keyboard's eight ways for a twirl; it
+  holds a key until each hero moves, from where he stood (a fixed half second could be too short on a busy machine).
+- **Docs**: Emberdeep's contract says the playground's keys and points to the plan of moves; the plan's Progress
+  marks F5's first half.
+
 ## 0.170.1 (2026-12-18)
 
 - **Docs**: `docs/HANDOFF-MOVES.md`, the hero's moves to come, a plan: two briefs to four models at the owner's word

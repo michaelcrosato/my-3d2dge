@@ -1,7 +1,8 @@
 // The Gallery's playground (src/emberdeep/93-playground.js) and its two reels (92-gallery.js): every hero in both versions
 // and both places, as a person would try them, on a laptop and on a phone.
 //   1. #playground opens the yard in the new version with the chosen hero's own body: it moves by the keys, jumps and
-//      swings, and the world draws him where the new version's body is
+//      swings, and the world draws him where the new version's body is; E (a pad's Y) is use (a chest opens), J the
+//      sword, and a quick full turn of the stick twirls (the twirl has no face button of its own)
 //   2. G turns the yard to the game version: the game's own hero code moves him (his keys, a skill, the dodge) among
 //      training dummies; G turns it back, and the body comes in where the game's hero stood
 //   3. N takes each hero in turn, in both versions: the Wanderer, Codex and Dan in their own bodies, each moving and
@@ -70,6 +71,24 @@ check(await until(() => __ed.PG.inYard.mover.z > 2, null, 'a jump'), 'Space jump
 await until(() => __ed.PG.inYard.mover.onGround, null, 'landing');
 await page.keyboard.press('KeyJ');
 check(await until(() => !!__ed.PG.inYard.blade.state, null, 'a cut'), 'J cuts with the sword');
+// E (a pad's Y) is use: the chest in front of him opens; J by it is the sword still
+await until(() => !__ed.PG.inYard.blade.state, null, 'the cut ending');
+await ev(() => { const Y = __ed.PG.inYard, c = Y.chest; Object.assign(Y.mover, { x: c.x, y: c.y + (c.hy || 5) + 9, z: 0, vx: 0, vy: 0, facing: -Math.PI / 2 }); });
+await page.waitForTimeout(150); await page.keyboard.press('KeyE');
+check(await until(() => __ed.PG.inYard.chest.shape === 'pgChestOpen', null, 'the chest opening'), 'E uses: the chest in front of him opens');
+// a quick full turn of the stick twirls: the twirl has no face button of its own (the keyboard's eight ways, gone round)
+await until(() => !__ed.PG.inYard.find, null, 'the chest done');
+let held = [];
+for (const keys of [['KeyW'], ['KeyW', 'KeyD'], ['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], ['KeyA', 'KeyW'], ['KeyW']]) {
+  for (const k of keys) if (!held.includes(k)) await page.keyboard.down(k);
+  for (const k of held) if (!keys.includes(k)) await page.keyboard.up(k);
+  held = keys; await page.waitForTimeout(45);
+}
+for (const k of held) await page.keyboard.up(k);
+check(await until(() => !!__ed.PG.inYard.mover.twirling, null, 'a twirl'), 'a quick turn of the stick twirls, with no button of its own');
+await until(() => !__ed.PG.inYard.mover.twirling, null, 'the twirl ending');
+await ev(() => Object.assign(__ed.PG.inYard.mover, { x: 16 * 16 + 8, y: 13 * 16 + 8, z: 0, vx: 0, vy: 0, facing: 0 }));   // (back on open ground, clear of the chest)
+await page.waitForTimeout(200);
 await shot('1-new'); s = await state(); check(s.finite, 'every joint a number');
 
 // ---- 2. the game version ----
@@ -104,8 +123,10 @@ for (const version of ['new', 'game']) {
     if (!await until(c => __ed.ED.hero.character === c, id, id)) continue;
     await ev(v => { const h = __ed.ED.hero, Y = __ed.PG.inYard, x = 16 * 16 + 8, y = 13 * 16 + 8; if (v === 'new') Object.assign(Y.mover, { x, y, z: 0, vx: 0, vy: 0, facing: 0 }); else Object.assign(h, { x, y, vx: 0, vy: 0 }); }, version);   // (each from the open ground north of the start, room to walk south)
     await page.waitForTimeout(150); s = await state();
-    const ax = version === 'new' ? s.mx : s.x; await hold(version === 'new' ? 'KeyS' : 'KeyW', 500);
-    const moved = await until(([v, x]) => Math.abs((v === 'new' ? __ed.PG.inYard.mover.y : __ed.ED.hero.y) - x) > 5, [version, version === 'new' ? await ev(() => __ed.PG.inYard.mover.y) : s.y], id + ' moving');
+    const y0 = version === 'new' ? await ev(() => __ed.PG.inYard.mover.y) : s.y, key = version === 'new' ? 'KeyS' : 'KeyW';
+    await page.keyboard.down(key);   // (held until he has moved, from where he stood: a fixed hold can be too short on a busy machine)
+    const moved = await until(([v, y]) => Math.abs((v === 'new' ? __ed.PG.inYard.mover.y : __ed.ED.hero.y) - y) > 5, [version, y0], id + ' moving');
+    await page.keyboard.up(key);
     await page.keyboard.press('KeyJ');
     const struck = await until(v => v === 'new' ? !!__ed.PG.inYard.blade.state : !!__ed.ED.hero.act, version, id + ' striking');
     await page.waitForTimeout(400); s = await state();
@@ -172,7 +193,7 @@ await open('playground');
 await page.touchscreen.tap(422, 200); await page.waitForTimeout(300);
 const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act));
 let b = await buttons();
-check(['jump', 'attack', 'dodge', 'crouch', 'twirl', 'pull', 'lock', 'sprint', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)), `the new version's eight buttons and the bar (${b.join(' ')})`);
+check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's eight buttons and the bar (${b.join(' ')})`);
 const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
 await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === 'game', null, 'the game version by a tap'), 'GAME turns to the game version');
