@@ -5,6 +5,17 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.170.1 (2026-12-18)
+
+- **Docs**: `docs/HANDOFF-MOVES.md`, the hero's moves to come, a plan: two briefs to four models at the owner's word
+  (Grok 4.7 and MetaMuse 1.3, then GPT 6.3 Astra and Gemini Carbon 4 with their answers in hand; then the controller
+  and the animation system to all four), every suggestion checked against the engine and ordered into Parts A to H:
+  what the engine has and the playground doesn't show; the animation system's foundations (one order of layers, an
+  action defined once, masks, added reactions, changes that keep motion, the gait's clock, locked feet, contacts, one
+  bus of events, the three bodies by one dial, tools to judge motion); the feel; slopes; climbing and water; the
+  controller (no wheel for moves; one readied thing, quick slots) and everyday things; reactions; social life. With the
+  rules of feel, the bigger playground and the best-loved moves to learn from. The map points to it.
+
 ## 0.170.0 (2026-12-17)
 
 - **Emberdeep**: the playground is Emberdeep's own now, and here to stay (D259): the Gallery's new PLAYGROUND reel opens
