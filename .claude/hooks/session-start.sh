@@ -18,6 +18,6 @@ if [ -z "${CHROMIUM_PATH:-}" ] && [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   else
     # No pre-installed Chromium in this image. What a SessionStart hook prints goes into the session's context, so the
     # agent reads this before it starts a suite that opens a page, not minutes into one.
-    echo 'my-3D2dge: this image has no Chromium at /opt/pw-browsers/chromium, so CHROMIUM_PATH is not set. The suites that open a page need a browser: if Playwright has none of its own, "npx playwright install chromium" gets one, once. The checks that need no browser run as they are (CLAUDE.md, Checks).'
+    echo 'my-3D2dge: this image has no Chromium at /opt/pw-browsers/chromium, so CHROMIUM_PATH is not set. The suites that open a page need a browser: if Playwright has none of its own, "npx playwright install chromium" gets one, once. The checks that need no browser run as they are (CLAUDE.md, Before pushing).'
   fi
 fi

@@ -5,9 +5,8 @@
 //        node tools/version.mjs 0.8.0      write 0.8.0 everywhere and open a CHANGELOG.md section for it (fill it in, then
 //                                          run node tools/build.mjs so the pages carry it)
 // Semantic versioning while the major number is 0: the minor number (0.8.0) for features, the patch (0.7.1) for fixes.
-// Every change merged to main bumps it and adds its lines to CHANGELOG.md, except one confined to a prototype (a Temporary
-// lab; CLAUDE.md, DOCTRINE.md). The build (which commit)
-// is not written here: tools/stamp.mjs adds it to a copy made to share (My3D2dge.build, My3D2dge.versionLabel()).
+// It changes at a release (a hand-in to 52in1, or when the owner asks; CLAUDE.md), not at every merge. The build (which
+// commit) is not written here: tools/stamp.mjs adds it to a copy made to share (My3D2dge.build, My3D2dge.versionLabel()).
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +23,6 @@ const PLACES = [
   ['engine/my-3d2dge-3d.js', /(my-3D2dge 3D v)(\d+\.\d+\.\d+)()/],
   ['API.md', /(# my-3D2dge API card \(v)([^)]+)(\))/],
   ['AI_GUIDE.md', /(`engine\/my-3d2dge\.js` v)(\d+\.\d+\.\d+)()/],
-  ['README.md', /(`My3D2dge\.version`, now \*\*)(\d+\.\d+\.\d+)(\*\*)/],
   // every module's manual (engine/modules/), and the modules suite's fixture
   ...['engine/modules', 'tools/fixtures/modules'].flatMap(d => existsSync(join(root, d)) ? readdirSync(join(root, d)).filter(f => f.endsWith('.js')).sort().map(f => [d + '/' + f, /(my-3D2dge module [\w-]+ v)(\d+\.\d+\.\d+)()/]) : [])
 ];

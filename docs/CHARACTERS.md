@@ -7,13 +7,12 @@ A playable character is one file. It registers with `def('characters', id, spec)
 ```
 npm run new:character -- <id> [--body humanoid|custom] [--name "Ranger"] [--title "The Far-Sighted"]
 npm run character:check -- <id> [--quick]     # after every change: syntax, build, the character test, the sheet
-npm test                                      # before you push: every hero, the templates, everything else
+npm run test:changed                          # before you push: the suites a change can break (CLAUDE.md)
 ```
 
 1. `new:character` writes `src/emberdeep/22-char-<id>.js`, a hero that already passes every check: an entry, a body (a dressed Humanoid, or a custom body that keeps the contract) and two skills of its own.
 2. Change one thing (the brief, the look, a skill), then run `character:check` (`--quick` skips every shared skill and the phone while you iterate). Read its summary and the sheet image (`check-output/sheet-<id>.png`); open the test's screenshots (`check-output/character-<id>/`) only when something failed.
 3. Play it: `examples/emberdeep.html?character=<id>#town`, or one gallery entry: `#gallery/poses/fall`, `#gallery/skills/<skill id>` (add `?view=topdown` to change the view). The playground puts him beside the others, as the game plays him and with the new moves: `#playground/yard/<id>/game` (G switches, N takes the next hero). For an animation, record a filmstrip: `node tools/filmstrip.mjs "examples/emberdeep.html?character=<id>#gallery/skills/<skill>" --seed 1 --steps "wait:200 rec:16:20"`.
-4. Bump the version and add a line to `CHANGELOG.md` under **Characters** (see `CLAUDE.md`).
 
 ## 1. The brief, first
 
@@ -135,4 +134,4 @@ A skill is `def('skills', id, spec)`; the spec is documented at the top of `25-s
 - [ ] The brief is in the file and in `desc` and `style`.
 - [ ] `npm run character:check -- <id>` passes and the sheet has nothing left to look at that you did not choose.
 - [ ] It looks right in all four views and plays well in the gallery and a depth.
-- [ ] `npm test` passes; the version is bumped and `CHANGELOG.md` says what was added.
+- [ ] `npm run test:changed` passes.

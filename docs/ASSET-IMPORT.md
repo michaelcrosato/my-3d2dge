@@ -72,7 +72,7 @@ each sprite and compares it with its source image pixel for pixel, where the dow
 ## Adding a library, step by step
 
 1. **Check its license** on its own page, and that it is CC0 (or the public-domain mark). Anything else waits for the
-   owner (`DOCTRINE.md`: adding a license is hard to undo). Record what the page says in this file's table.
+   owner (`CLAUDE.md`: a license is the owner's call). Record what the page says in this file's table.
 2. **Fetch**: `node tools/asset-fetch.mjs kenney pirate-kit` (or `kaykit <repo>`, or `ambientcg <ids>`). A new kind of
    source needs a branch in `asset-fetch.mjs` that records `label`, `origin`, `license`, `url`, `fetched`, `sha256` (or
    `commit`) and `licenseHash`, and a `dir`.

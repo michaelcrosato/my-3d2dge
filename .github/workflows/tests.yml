@@ -1,7 +1,7 @@
 # my-3D2dge's suites on GitHub's own machines, six side by side: for a pull request the suites its change calls for
 # (npm run test:changed, read against the commit it would merge onto), for every push to main all of them (npm test),
 # and by hand (Actions, Tests, Run workflow). The repository is public, so these minutes cost nothing. An agent whose
-# machine has no browser reads its change's result here before it merges (CLAUDE.md, Checks); the job "tests" at the
+# machine has no browser reads its change's result here before it merges (CLAUDE.md, Before pushing); the job "tests" at the
 # end is the one answer for a commit: success only when every share passed.
 name: Tests
 
