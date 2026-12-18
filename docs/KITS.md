@@ -1,7 +1,7 @@
 # Genres, systems and kits: how the engine grows
 
 How my-3D2dge covers the era's games (the early 80s to the late PS1), and the rules for adding to that: which system goes
-where, how a module is made, how a kit stays small, what every kit has, and the traps. These were the design rules of
+where, how a module is made, what a kit carries, what every kit has, and the traps. These were the design rules of
 the genre plan (`docs/HANDOFF-GENRES.md`, 2026-10-27 to 2026-10-29: Milestones 0 to 14 and 16; folded in at v0.81.2,
 and again at v0.81.5 after a last version with M16's row, D65 and D68; its full text with every milestone's as-built
 note and progress row in `git show 24aee29:docs/HANDOFF-GENRES.md`).
@@ -61,31 +61,21 @@ loads after, how the builds and the tools take it (`tools/engine-lib.mjs`), its 
 `contract`, `agent`, `modules`, `kits` and the phone test of the kits that carry it). A kit carries the modules its
 slice names (`@modules arcade dualsense` in the shooter's header). The index gets a section per module, the API card one line.
 
-## The kit diet
+## What a kit carries
 
-- A kit leaves out the core's sections its slice never calls; each becomes a stub that warns once (a constructor throws,
-  naming the section and the file that has it). `DIET` in `tools/build.mjs` names the parts that may go and the methods
-  that lead into them; `tools/diet.mjs` works out the rest from the code (what the kit's shell, slice, sets, modules and,
-  in 3D, the 3D engine call). The build fails when a slice uses a name it would leave out.
-- A part's options: `entries` (methods or fields that lead into it), `names` (strings or option names that do: game.go's
-  `'iris'`), `via` (the names its methods count on: the shapes' `r`, so Mode 7's `m7.shape` is not `r.shape`),
-  `proto: false` (its methods wrap a class's own, so only its entries reach it: the solids' `collide`; when it goes, the
-  class keeps its own) and `with` (a part that extends another goes with it: the solids with the tile map). What the core
-  adds to a part as it loads goes with it: the core library's shapes go with the shapes, and its materials stay (a tile's
-  `roof: 'cobble'`).
+- **The whole core**, minified with its manual kept, the API card and one slice, with the modules its slice names
+  (`@modules arcade dualsense` in the shooter's header) and the ones those need, each minified after it. The kit diet (a
+  kit's engine less the sections its game never called) retired with D274: with three kits it cost more than it saved (a
+  row for every new engine section, and an edit to the build, which runs every suite), and the kits grew by about 80,000
+  tokens (the 2D shooter) and 99,000 (each 3D kit) without it. The play file carries one minified core for every kit and
+  lab.
 - **The card in a kit:** a kit's API card keeps its genre playbook's rows for the kit's own slice and its list of modules
-  for the kit's own; `API.md`, the reference editions and the handoff package carry the whole card (D71). It says once
-  that the kit's engine is on the diet, and where the kit's engine leaves out a name the card's quick start uses, the
-  quick start is a pointer to the kit's own game (D74).
-- The diet changes no pixel: `kits-test` runs each slice's proof (no stub ever called), and `kits-test --compare <dir>`
-  films each kit beside a build from before.
-- A core addition that not every game calls goes in a section of its own (a `/* ====` banner) with a line in `DIET`; a
-  part that only some kits reach goes in one too, even inside another (21g, the solid shapes, out of 21e's shapes).
-- **Sizes are known, never a limit** (D252): `doctrine-check` prints every kit's, in thousands of cl100k tokens, and the manuals'. The 2D kit,
-  the shooter, is some 266,000 today, the 3D ones 271,000 (action) and 344,000 (the shooter). The diet keeps out what a kit's game never calls, by itself; nothing is held
-  back or trimmed to fit a number.
-- **What every 2D kit carries for its title:** the shell's title draws six HD heroes on a platform map's ledge before a
-  backdrop, so every 2D kit keeps the Humanoid, the platform map and the backdrops whatever its slice calls.
+  for the kit's own; `API.md` and the handoff package carry the whole card (D71).
+- A core addition that not every game calls goes in a section of its own (a `/* ====` banner), even inside another (21g,
+  the solid shapes, out of 21e's shapes), so it reads apart from the rest and a builder's copy can drop it.
+- **Sizes are known, never a limit** (D252): `doctrine-check` prints every kit's, in thousands of cl100k tokens, and the
+  manuals'. The 2D kit, the shooter, is some 346,000 today, the 3D ones 367,000 (action) and 441,000 (the shooter);
+  nothing is held back or trimmed to fit a number.
 
 ## What every new kit has
 
@@ -111,8 +101,7 @@ slice names (`@modules arcade dualsense` in the shooter's header). The index get
 - **Registered where kits are:** the shell's `SLICES`, `tools/build.mjs` (`SLICES` or `SLICES3D`: a line on what it
   plays, which the kit's header and the handoff package's table of kits show), `tools/routes.json`'s kit routes,
   `src/labs.json` (Starter kits, and a To check card), README's tables, the API card's playbook. Its deep links are named in its slice's header (`#<id>/<part>`: the build reads them there), and
-  the handoff package carries each kit's game by itself (`kits/<id>.js`, a 3D kit's `kits/3d-<id>.js`: D73, D85). A slice's number keeps families together on the title's
-  list.
+  the handoff package carries each kit's game by itself (`kits/<id>.js`, a 3D kit's `kits/3d-<id>.js`: D73, D85).
 
 ## Every change that adds to the engine
 
@@ -130,7 +119,6 @@ slice names (`@modules arcade dualsense` in the shooter's header). The index get
 ## Traps
 
 - **Changing a default.** Compare filmstrips of every page a change could reach.
-- **A stub that changes behavior.** The diet must leave a kit's play and pixels exactly as they were.
 - **The audio clock in gameplay.** Only the music clock on game time; the sound follows it, never the other way round.
 - **Cosmetic randomness on the gameplay stream.** A draw made only when something is on screen breaks replays.
 - **Two players on one keyboard.** Many keyboards drop a third or fourth key held at once (ghosting): the two halves'

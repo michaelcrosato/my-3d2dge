@@ -47,7 +47,7 @@ E.Tally = Tally;
   (`E.lang.engine({ 'engine.<name>.<what>': 'Text' })`), and shown with `E.t(id, values)`: whole sentences with
   `{blanks}`, capitals by `E.lang.upper`, words a game passes in shown as given. A kit's page carries the lines of the
   modules it carries (`node tools/lines.mjs --engine` lists them all); the manual says so in a sentence.
-- **Where it goes:** `dist/my-3d2dge.js` and the reference editions carry every module; a kit carries the modules its
+- **Where it goes:** `dist/my-3d2dge.js` carries every module; a kit carries the modules its
   slice names in its header (`@modules arcade dualsense`) and those they need; `dist/handoff/modules/` has each on its own.
   `tools/engine-lib.mjs` loads them for every tool.
 - **Its name** is its file's, in lower case, words joined by a hyphen (`hub-world.js`, HUB-WORLD in its first line). One

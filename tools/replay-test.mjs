@@ -21,7 +21,8 @@
 //      file: its title, NEW GAME by Enter, the intro, a walk in Emberhold. And where replay.mjs replays each kind of
 //      address: / recorded on v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play
 //      file; a clone's index.html from disk on the play file, even under a folder named game; the handoff package's
-//      /game/index.html on its own game/index.html
+//      /game/index.html on its own game/index.html; the play file's retired 2D edition (?play=2d#shooter/horizontal, D274)
+//      on the shooter's kit
 //  11. Emberdeep's Copy a note at the play file's root (the first To check note's #at/ address), recorded where the clipboard refuses
 //      (its box, closed by Escape: the dialog's own cancel, recorded at it; then the note's panel by Escape), replays
 //      where it would take the text: in a session the box shows either way, so the replay closes the same things
@@ -106,7 +107,7 @@ if (!phone.S.events.some(e => e[1] === 'pointerdown' && e[4] === 'touch')) fail(
 check('emberdeep-phone', phone, ED_PROBE);
 
 console.log('3. a starter game (shooter)');
-const shot = await record('shooter', 'dist/my-3d2dge.html?record=1#shooter', { viewport: { width: 800, height: 600 } }, async p => {
+const shot = await record('shooter', 'dist/kits/my-3d2dge-shooter.html?record=1#shooter', { viewport: { width: 800, height: 600 } }, async p => {
   await p.waitForTimeout(1500); await p.keyboard.down('Space');   // (Space held: its autofire)
   await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(900); await p.keyboard.up('ArrowLeft');
   await p.keyboard.down('ArrowUp'); await p.waitForTimeout(600); await p.keyboard.up('ArrowUp');
@@ -229,6 +230,7 @@ console.log('10. the play file\'s home, Emberdeep: its title, NEW GAME, the intr
     ['/ on v0.109.0', '/?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
     ['/ on v0.113.0', '/?record=1', '0.113.0', '.', onFile('index.html') + '?record=1,'],
     ['a clone in a folder named game, from disk', '/home/someone/game/my-3d2dge/index.html?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
+    ['the play file\'s 2D edition, retired (D274)', '/?play=2d&record=1#shooter/horizontal', S0.version, '.', onFile('dist/kits/my-3d2dge-shooter.html') + '?record=1#shooter/horizontal,'],
     ['the handoff package\'s /game/index.html', '/game/index.html?record=1#depth-3', S0.version, 'dist/handoff', onFile('dist/handoff/game/index.html') + '?record=1#depth-3,']]) {
     const file = join(out, 'choice-' + what.replace(/\W+/g, '-') + '.json');
     writeFileSync(file, JSON.stringify(Object.assign({}, S0, { href, version })));

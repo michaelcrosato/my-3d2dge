@@ -15,10 +15,10 @@
 //  24. touchless (tools/fixtures/touchless.html: touch: 'never'): no touch buttons, a notice that a controller or a
 //      keyboard is needed with Settings (a tap opens them), gone at a key
 //  25. menus: the engine's own under a thumb, at least 44 CSS px held either way: E.Menu's rows (the shared GAME OVER, the
-//      reference edition's title: its slices are of one family), the Shell's Settings and Controls tabs and sliders.
+//      kit's title), the Shell's Settings and Controls tabs and sliders.
 //      After the keys (a touch laptop, a phone after a keyboard or a pad) the rows are drawn small, and a finger's tap
-//      held a moment picks what it pressed on, the rows unchanged under it and a thumb's after it: the reference
-//      edition's SHOOTER; a touch laptop's first touch on a bottom dialog's choice answers it, the touch buttons it brings
+//      held a moment picks what it pressed on, the rows unchanged under it and a thumb's after it: the title's
+//      SHOOTER; a touch laptop's first touch on a bottom dialog's choice answers it, the touch buttons it brings
 //      moving nothing from under it. A thumb resting on the stick (the shooter's: a drag from anywhere) holds no new
 //      screen: after the keys, at rest on it in play (its press held), GAME OVER comes up a thumb's size, and so do the
 //      Shell's Settings in a page of their own; on GAME OVER one that lands on the stick's half and moves past a tap's
@@ -358,8 +358,8 @@ if (want('touchless')) {
   await ctx.close();
 }
 
-/* 25. the engine's menus under a finger: every E.Menu row (the shared GAME OVER, the reference edition's title: its
- * slices are of one family) and the Shell's Settings and Controls tabs and sliders at least 44 CSS px, held either way.
+/* 25. the engine's menus under a finger: every E.Menu row (the shared GAME OVER, the kit's title) and the Shell's
+ * Settings and Controls tabs and sliders at least 44 CSS px, held either way.
  * (A menu too long for the screen, scrolled by a finger to its last row, stood on a kit D274 took) */
 if (want('menus')) {
   console.log('menus: a thumb\'s rows in the engine\'s menus');
@@ -371,9 +371,9 @@ if (want('menus')) {
       check(`menus ${label}: GAME OVER's rows a thumb's size`, !!m && m.h >= 44 && m.w >= 44 && !errors.length, m ? `${m.h.toFixed(1)} x ${m.w.toFixed(0)} CSS px` : 'no menu drawn');
       await ctx.close(); }
     { const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
-      await page.goto(pathToFileURL(resolve('dist/my-3d2dge.html')).href); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title'); await wait(600);
+      await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-shooter.html')).href); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title'); await wait(600);
       const f = await ev(page, () => { const m = window.__game.titleMenu, S = window.__game.game.screen, n = m.items.length, a = m.rowAt(0), z = m.rowAt(n - 1); return { h: a ? a[3] * S.S / S.dpr : 0, rows: n, bottom: z ? z[1] + z[3] : Infinity, H: window.__game.game.H }; });
-      check(`menus ${label}: the reference edition's title (one family's slices: an E.Menu): rows a thumb's height, on the screen`, f.h >= 44 && f.bottom <= f.H && !errors.length, `${f.h.toFixed(1)} CSS px, ${f.rows} row(s), the last ending at ${f.bottom} of ${f.H}`);
+      check(`menus ${label}: the kit's title (an E.Menu): rows a thumb's height, on the screen`, f.h >= 44 && f.bottom <= f.H && !errors.length, `${f.h.toFixed(1)} CSS px, ${f.rows} row(s), the last ending at ${f.bottom} of ${f.H}`);
       await ctx.close(); }
     { const { page, ctx, errors } = await open('shooter', vp); await wait(300); await ev(page, () => window.__game.game.menu()); await wait(300);
       const tapText = async t => { for (const e of await page.$$('.esh button')) if ((await e.textContent()).trim().toLowerCase() === t) { await e.tap(); await wait(300); return true; } return false; };
@@ -384,11 +384,11 @@ if (want('menus')) {
       check(`menus ${label}: the Shell's Settings and Controls tabs and sliders a thumb's height`, s.length >= 3 && c.length >= 4 && all.some(e => e[0] === 'slider') && !small.length && !errors.length, small.length ? 'under 44: ' + small.map(e => e.join(' ')).join(', ') : `${all.length} measured (${all.filter(e => e[0] === 'slider').length} sliders), the lowest ${Math.min(...all.map(e => e[2]))} CSS px${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
       await ctx.close(); }
     { const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = [], cdp = await ctx.newCDPSession(page); page.on('pageerror', e => errors.push(e.message));
-      await page.goto(pathToFileURL(resolve('dist/my-3d2dge.html')).href); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title'); await wait(600); await useKeys(page);
+      await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-shooter.html')).href); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title'); await wait(600); await useKeys(page);
       const f = await ev(page, () => { const m = window.__game.titleMenu, b = m.rowAt(0); window.__picked = []; m.onPick = (i, it) => window.__picked.push(it); return { at: [b[0] + b[2] / 2, b[1] + b[3] / 2], label: m.items[0], h: b[3] }; });
       const under = await hold(cdp, await toCss(page, f.at[0], f.at[1]), 120, () => ev(page, () => window.__game.titleMenu.rowAt(0)[3])); await wait(500);
       const g = await ev(page, () => { const S = window.__game.game.screen; return { picked: window.__picked, h: window.__game.titleMenu.rowAt(0)[3] * S.S / S.dpr }; });
-      check(`menus ${label}: after the keys, a finger's tap held on the reference edition's ${f.label} (its title's E.Menu, rows drawn small) picks it; its rows a thumb's after`, under === f.h && g.picked.join() === f.label && g.h >= 44 && !errors.length, `rows ${f.h} px before, ${under} under the finger, ${g.h.toFixed(1)} CSS px after; picked ${g.picked.join() || 'nothing'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
+      check(`menus ${label}: after the keys, a finger's tap held on the title's ${f.label} (its E.Menu, rows drawn small) picks it; its rows a thumb's after`, under === f.h && g.picked.join() === f.label && g.h >= 44 && !errors.length, `rows ${f.h} px before, ${under} under the finger, ${g.h.toFixed(1)} CSS px after; picked ${g.picked.join() || 'nothing'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
       await ctx.close(); }
     // a thumb resting on the stick holds no layout for a new screen: after the keys, set down on it in play and resting there
     // still (its press held, as a tap's would be; the shooter's stick is a drag from anywhere), GAME OVER comes up meanwhile

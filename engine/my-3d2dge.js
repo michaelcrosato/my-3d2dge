@@ -325,8 +325,8 @@ const store = {
 Object.assign(E, { clamp, lerp, approach, ease, wrap, angDiff, lerpAng, approachAng, rng, hash2, noise2, bayer, hex, shade, mix, mkCanvas, ctx2d, V3, ik3,
   rand, randInt, pick, chance, dist, angleTo, arc, overlap, overlapBox, inArc, targets, HEIGHTS, prune, store });
 
-/* the ways in for the core's sections a kit may leave out (the kit diet: sprite turns, tweens, scripts, transitions,
-   weather, input sequences, the camera's window): each puts its functions here as it loads, so a kit without it has
+/* the ways in for the core's sections that stand apart (sprite turns, tweens, scripts, transitions, weather, input
+   sequences, the camera's window): each puts its functions here as it loads, so a copy of the engine without it has
    nothing to call. input(game, dt) after the input's step, step(game, dt) after the timers (game time: paused, frozen
    and slowed with the game), enter(game, old) as a scene starts (before its enter), draw(game, r, g) over the lit
    world, under the overlays; rot(spr, a, steps): a sprite turned (section 2b); frame(game, shx, shy): a split screen's
@@ -335,8 +335,8 @@ Object.assign(E, { clamp, lerp, approach, ease, wrap, angDiff, lerpAng, approach
 const HOOKS = { input: [], step: [], enter: [], draw: [], rot: null, frame: null, pose: null, pole: null, head: null, gaze: null, afloat: null, pause: null }, FADES = {};
 
 /* =============================================================================
- * 1b. MORE EASINGS  the rest of Penner's set, beside the core's (E.ease): in a section of its own, so a kit whose game eases
- *    with none of them leaves it out
+ * 1b. MORE EASINGS  the rest of Penner's set, beside the core's (E.ease): in a section of its own, so a copy whose game eases
+ *    with none of them can drop it
  * ============================================================================= */
 Object.assign(ease, {
   inSine: u => 1 - Math.cos(u * Math.PI / 2),   // slow start (the gentlest)
@@ -491,8 +491,8 @@ px.sprite = (g, spr, x, y, flip = false) => {
   g.drawImage(flip ? spr.fl : spr.cv, x, y);
 };
 E.px = px;
-// a sprite turned by o.rot (section 2b, which a kit may leave out: then a warning, and the sprite as it is)
-const _turn = (spr, o) => HOOKS.rot ? HOOKS.rot(spr, o.rot, o.steps) : (warn('rot', 'sprite turns (rot) are left out of this kit (section 2b): the full engine has them'), spr);
+// a sprite turned by o.rot (section 2b; a copy without it warns, and draws the sprite as it is)
+const _turn = (spr, o) => HOOKS.rot ? HOOKS.rot(spr, o.rot, o.steps) : (warn('rot', 'sprite turns (rot) are left out of this copy of the engine (section 2b): the full engine has them'), spr);
 /** a nearest-neighbour scaled copy of a sprite (cached per factor), used by the camera zoom */
 function scaleSprite(spr, z) {
   const c = spr._zc || (spr._zc = {}); if (c[z]) return c[z];
@@ -1182,7 +1182,7 @@ class Input {
   }
   /** the last second of input, oldest first: [{ t (input.clock), dir (numpad 1-9 for a fighter facing right: 5 neutral),
    *  pressed: the actions pressed then, directions aside }], one entry each time the direction changes or a button is
-   *  pressed: an input display draws it; sequence() and motion() read it (section 10h: a kit without it has none) */
+   *  pressed: an input display draws it; sequence() and motion() read it (section 10h: a copy without it has none) */
   get history() { return this._hist || []; }
   /** any action pressed this step (title screens: "press any button") */
   anyPressed() { return this._now.size > 0; }
@@ -2898,7 +2898,7 @@ class Renderer {
 
 /* =============================================================================
  * 9b. SPANS  r.queueSpan: a long piece of geometry queued a cell at a time, so each piece sorts at its own place. In a
- *    section of its own: a kit whose game queues none leaves it out
+ *    section of its own: a copy whose game queues none can drop it
  * ============================================================================= */
 /** queue a long piece of geometry (a wall, a fence, a roof's edge, drawn whole by fn(g)) a cell at a time from a to b
  *  ([x, y] world units) at height z, h tall: each cell-long piece sorts at its own middle, clipped to its part, with
@@ -3539,7 +3539,7 @@ class Game {
     let fade = o.fade === undefined ? this.fadeTime : o.fade, kind = null;
     if (typeof fade === 'string') {
       kind = fade; fade = o.seconds === undefined ? .4 : +o.seconds || 0;
-      if (kind !== 'black' && kind !== 'white' && !FADES[kind]) warn('fade:' + kind, 'game.go: no transition "' + kind + '" here (black, white, wipe, iris, mosaic, swirl, dissolve; a kit may leave them out: the full engine has them): a fade through black');
+      if (kind !== 'black' && kind !== 'white' && !FADES[kind]) warn('fade:' + kind, 'game.go: no transition "' + kind + '" here (black, white, wipe, iris, mosaic, swirl, dissolve; a copy of the engine may drop them: the full engine has them): a fade through black');
     }
     if (fade > 0 && this.scene) this._fade = { t: 0, dur: fade, name, data, out: true, kind, at: o.at };
     else { this._fade = null; this._next = { name, data }; }
@@ -4684,7 +4684,7 @@ HOOKS.pause = (sh, acts) => {   // the pause menu's Save and Load, with menu: { 
 /* =============================================================================
  * 10l. MORE INPUT  input.value(a) (how far an action is pressed: a trigger's travel, a stick's push), game.hook (a
  *    game's own function on the engine's clock), and the notice a game made with touch: 'never' shows on a phone. In a
- *    section of its own: a kit whose game calls none of them leaves it out
+ *    section of its own: a copy whose game calls none of them can drop it
  * ============================================================================= */
 /** how far action a is pressed, 0 to 1: a gamepad button by its travel (the triggers, even short of a press), a stick's
  *  direction (PadAxisUp ..., or up / down / left / right on the touch stick) by its push, any other code held 1 */
@@ -4794,7 +4794,7 @@ class Humanoid {
     /** capeL: the cape's left edge points (null until it has a cape and has moved) */
     this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
     /** headYaw: how far its head is turned to a side now, radians (+ toward its right hand: state lookAt turns it,
-     *  section 11b; 0 in a kit without it); headPitch: how far its head is tipped up (+) or down (-) now, radians */
+     *  section 11b; 0 in a copy without it); headPitch: how far its head is tipped up (+) or down (-) now, radians */
     this.headYaw = 0; this.headPitch = 0;
     this.solvePose();
   }
@@ -5002,9 +5002,9 @@ class Humanoid {
     if (o.cape) this._cape(dt);
     if (o.hair.style === 'long' || o.hair.style === 'ponytail') this._hair(dt);
     if (HOOKS.pose) HOOKS.pose.call(this, dt, s);   // (crawling, swimming, swinging, the acrobatic moves and the reactions: section 16c)
-    else if (s.crawl || s.swim || s.sit || s.dive || s.leap || s.teeter || s.stretch || s.flail) warn('pose', 'the move poses (crawl, swim, sit, dive, stretch, ...) are left out of this kit (section 16c): the full engine has them');
+    else if (s.crawl || s.swim || s.sit || s.dive || s.leap || s.teeter || s.stretch || s.flail) warn('pose', 'the move poses (crawl, swim, sit, dive, stretch, ...) are left out of this copy of the engine (section 16c): the full engine has them');
     if (HOOKS.pole) HOOKS.pole.call(this, dt, s);   // (on a pole: section 17o)
-    else if (s.pole) warn('pole', 'the pole pose (pole) is left out of this kit (section 17o): the full engine has it');
+    else if (s.pole) warn('pole', 'the pole pose (pole) is left out of this copy of the engine (section 17o): the full engine has it');
     if (s.flip && s.flip > -1 && s.flip < 1) this._roll(Math.abs(s.flip), s.flip < 0 ? -1 : 1, s.tuck === undefined ? 1 : clamp(+s.tuck || 0, 0, 1), !!s.aerial);
     const OW = this._ownW || (this._ownW = {});   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
     for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) HUMANOID_POSES[id](this.J, w, this); }
@@ -5020,7 +5020,7 @@ class Humanoid {
     const tl = s.tilt || 0, rl = s.roll || 0;   // the whole body tilted forward (a dive, a fall) and rolled sideways (a cartwheel's lean), radians, about the feet
     if (tl || rl) { const ct = Math.cos(tl), st = Math.sin(tl), cr = Math.cos(rl), sr = Math.sin(rl); for (const k in this.J) { const q = this.J[k]; if (!q) continue; const f = q[0] * ct + q[2] * st, z0 = -q[0] * st + q[2] * ct; this.J[k] = [f, q[1] * cr + z0 * sr, -q[1] * sr + z0 * cr]; } }
     if (HOOKS.head) HOOKS.head.call(this, dt, s);   // (the head turned to look at something, state lookAt: section 11b)
-    else if (s.lookAt) warn('lookAt', 'the head turn (lookAt) is left out of this kit (section 11b): the full engine has it');
+    else if (s.lookAt) warn('lookAt', 'the head turn (lookAt) is left out of this copy of the engine (section 11b): the full engine has it');
     // weapon trail: remember where the blade (or fist, or foot) really went, so the smear works in every view
     const T = this.trail;
     for (const p of T) p.age += dt;
@@ -7763,14 +7763,12 @@ class Platformer {
   }
   /** come down on a thing's top and spring off it (stomps: section 16e): if (hero.stomp(foe)) hurt(foe). thing:
    *  { x, z, w, h } (x its middle, z its feet; vz when it moves up or down); o: { bounce: the share of its jump speed it
-   *  springs with (1), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false; false in a kit whose game never
-   *  calls it */
+   *  springs with (1), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false; false in a copy without that section */
   stomp(thing, o) { return !!this._smHit && this._smHit(thing, o || {}); }
   /** ask for a twirl (twirls: section 16f): it whirls round where it runs, jumps or falls, its arms flung out, for
    *  twirlTime seconds, and once each time it is in the air a twirl lifts it. A jump made while it whirls is a spin
    *  jump: higher, slow to fall, whirling until it lands. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, ducked, rolling,
-   *  dashing, in a dive, a slam, a long jump or a flip, or holding on to something; false in a kit whose game never
-   *  twirls */
+   *  dashing, in a dive, a slam, a long jump or a flip, or holding on to something; false in a copy without that section */
   twirl() { return !!this._twAsk && this._twAsk(); }
   /** true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: { x, z, w, h } (x its
    *  middle, z its feet); reach: how far past its own sides the arms reach (twirlReach: 8) */
@@ -8790,7 +8788,7 @@ Object.assign(Platformer.prototype, {
  *           feet may be (half the thing's height, 4 to 10; deeper the faster it falls) }
  *    A thing that moves up or down says so with vz: what counts is how fast the two close, and a rising thing
  *    throws the body the higher. The rig springs (its state: spring, 1 easing to 0 over a third of a second). In a
- *    section of its own: a kit whose game never calls stomp leaves it out
+ *    section of its own: a copy whose game never calls stomp can drop it
  * ============================================================================= */
 Object.assign(Platformer.prototype, {
   // stomp(thing, o): see hero.stomp
@@ -8847,7 +8845,7 @@ Object.assign(Platformer.prototype, {
  *    twirl it began in) for each thing ({ x, z, w, h }) within reach of its sides (twirlReach: 8, the arms' length)
  *    and level with it: the game says what a hit costs the thing. The rig turns twirlTurns times (2), fast and then
  *    slower, in the held pose 'twirl' (state pose: 'twirl' with spin: any rig may be asked for it, where this section
- *    is). In a section of its own: a kit whose game never twirls leaves it out
+ *    is). In a section of its own: a copy whose game never twirls can drop it
  * ============================================================================= */
 // the twirl's pose (E.Humanoid.pose's 'twirl'): the arms flung straight out; in the air the legs together under it, on
 // the ground up on one foot with the other drawn up to its knee
@@ -9386,8 +9384,8 @@ class Mover extends Body {
    *  twirlTime seconds, and once each time it is in the air a twirl lifts it. A jump made while it whirls is a spin
    *  jump: higher, slow to fall, soft to land, whirling until it does. It starts as its step ends (twirled).
    *  Returns true when it can start now: not with one on or just over, its hands full, knocked, crouched, gliding, in
-   *  an action, a dive, a slam, a long jump or a flip, on a wall, a ledge or the water; false in a kit whose game
-   *  never twirls */
+   *  an action, a dive, a slam, a long jump or a flip, on a wall, a ledge or the water; false in a copy without that
+   *  section */
   twirl() { return !!this._twAsk && this._twAsk(); }
   /** true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: anything with x, y, r
    *  and h (z: its feet, 0 by default); reach: how far past its own edge the arms reach (twirlReach: 8) */
@@ -9397,7 +9395,7 @@ class Mover extends Body {
    *  swings as a weight on a rope: the stick pumps it, a jump press lets go with its speed and a hop, a crouch press
    *  just lets go, and so do its feet coming down (swinging.keep = true keeps it tied). On the ground it walks and
    *  jumps as ever, as far as the rope lets it. swinging is then the point. Returns true when it took hold: not
-   *  carried, knocked, in an action, afloat or in a hazard; false in a kit whose game never swings */
+   *  carried, knocked, in an action, afloat or in a hazard; false in a copy without that section */
   swingFrom(x, y, z, len) { return !!this._sgFrom && this._sgFrom(x, y, z, len); }
   /** let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one */
   release(up) { return !!this._sgOff && this._sgOff(up || 0); }
@@ -9680,7 +9678,7 @@ E.Mover = Mover;
  *    jump's own height no longer rolls the body as it lands: the landing roll (rollAt) goes by how far below its
  *    take-off it comes down. rigState() carries the moves' poses (the rig's keys of section 16c).
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the poses of the moves: a kit without the Platformer keeps them for these)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the poses of the moves: a copy without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
   // is this acrobatic move on? (acrobatics: true is all of them; { dive: false } leaves one out)
   _ac(k) { const a = this.acrobatics; return !!a && (a === true || a[k] !== false); },
@@ -9840,7 +9838,7 @@ Object.assign(Mover.prototype, {
  *    the hands), thrown while it flies and crashed the step that ends (E.Body). Its numbers: holdSpeed, holdZ,
  *    tossSpeed, tossUp (the Mover's fields).
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hold and the throw are its poses: a kit without the Platformer keeps them for these)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hold and the throw are its poses: a copy without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
   // is carrying on? (grab: true; { down: false }: crouch does not set the thing down)
   _gbOn(k) { const a = this.grab; return a === true || (!!a && (!k || a[k] !== false)); },
@@ -9950,7 +9948,7 @@ Object.assign(Mover.prototype, {
  *    Sneaking, carrying, a trick, an action, a wall held, a glide and a hit's flinch show none of them, but the head: it
  *    leads a turn and tips in the air while sneaking or carrying too. The edge of a drop is one deeper than dropMin (8).
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the reactions are its poses: a kit without the Platformer keeps them for these)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the reactions are its poses: a copy without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
   // is this reaction on? (lively: true is all of them; { fidget: false } leaves one out)
   _lvOn(k) { const a = this.lively; return a === true || (!!a && a[k] !== false); },
@@ -10124,9 +10122,9 @@ Object.assign(Mover.prototype, {
  *    the water and strokes (its state: swim, stroke, afloat), clear of a wall or a bank it swims up to or backs onto
  *    (room: how near one is, ahead and behind). Drawn in the HD style, what is under the surface shows through the
  *    water and rings spread from it (colors.ripple). The map is read by its version: change water with map.setFloor
- *    or map.block. In a section of its own: a kit whose game never writes swim leaves it out
+ *    or map.block. In a section of its own: a copy whose game never writes swim can drop it
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the swim is its pose: a kit without the Platformer keeps it for this)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the swim is its pose: a copy without the Platformer keeps it for this)
 // a rig afloat, drawn (the Humanoid's draw: ops are its parts, far to near; S its projection): what is under the surface
 // shows faintly through the water, and rings spread over the surface from its chest, behind it and in front
 const _UW = { fillStyle: '', m: new Map(), fillRect(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.m.set((y + j + 8192) * 16384 + x + i + 8192, this.fillStyle); } };   // (what lies under the surface is drawn here first: each pixel once, however many parts cross it)
@@ -10225,9 +10223,9 @@ Object.assign(Mover.prototype, {
  *    (heldBy), the game moves it off its hold, or the lip under its hands goes (map.set).
  *      { lower: false } leaves the lowering out, { mantle: false } the scramble; tire.hang: stamina a second hanging
  *      spends (0: none; out of it, it lets go). The rig hangs and shimmies (its state: hang, hangZ, shimmy).
- *    In a section of its own: a kit whose game never writes ledge leaves it out
+ *    In a section of its own: a copy whose game never writes ledge can drop it
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the shimmy is its pose: a kit without the Platformer keeps it for this)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the shimmy is its pose: a copy without the Platformer keeps it for this)
 const LEDGE_DROP = 30;   // how far under the lip its feet hang (the climbUp action's own reach)
 Object.assign(Mover.prototype, {
   // is this part of it on ('lower', 'mantle')?
@@ -10360,10 +10358,10 @@ Object.assign(Mover.prototype, {
  *           reach: how far past the two radii it still lands on it (1), band: how far under the top its feet may be
  *           (half the thing's height, 4 to 10; deeper the faster it falls) }
  *    A thing that moves up or down says so with vz: what counts is how fast the two close. The rig springs (its
- *    state: spring, 1 easing to 0 over a third of a second). In a section of its own: a kit whose game never calls
- *    stomp leaves it out
+ *    state: spring, 1 easing to 0 over a third of a second). In a section of its own: a copy whose game never calls
+ *    stomp can drop it
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the spring is its pose: a kit without the Platformer keeps it for this)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the spring is its pose: a copy without the Platformer keeps it for this)
 Object.assign(Mover.prototype, {
   // stomp(thing, o): see mover.stomp
   _smHit(thing, o) {
@@ -10426,9 +10424,9 @@ Object.assign(Mover.prototype, {
  *    began in) for each thing (x, y, r, h; z: its feet) whose edge is within reach of its own (twirlReach: 8, the
  *    arms' length) and level with it: the game says what a hit costs the thing. The rig turns twirlTurns times (2),
  *    fast and then slower, in the held pose 'twirl' (state pose: 'twirl' with spin: any rig may be asked for it, where
- *    this section is). In a section of its own: a kit whose game never twirls leaves it out
+ *    this section is). In a section of its own: a copy whose game never twirls can drop it
  * ============================================================================= */
-if (!HUMANOID_POSES.twirl) HUMANOID_POSES.twirl = _twirlPose;   // (the Platformer's: section 16f; a kit without that body keeps the pose for this)
+if (!HUMANOID_POSES.twirl) HUMANOID_POSES.twirl = _twirlPose;   // (the Platformer's: section 16f; a copy without that body keeps the pose for this)
 Object.assign(Mover.prototype, {
   // twirl(): see mover.twirl
   _twAsk() { this._twQ = true; return !(this._twT > 0) && !(this._twCD > 0) && !this._twNo(); },
@@ -10474,7 +10472,7 @@ Object.assign(Mover.prototype, {
  *    It shoves standing on the ground: not crouched, carrying, twirling or in a trick. A flow field reads the block's
  *    new place when the map next changes: map.version++ once shoving is null again. Not in the agent edition.
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the push and the pull are its poses: a kit without the Platformer keeps them for these)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the push and the pull are its poses: a copy without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
   // is this part of it on? (shove: true is all of it; { pull: false } leaves one out)
   _shOn(k) { const a = this.shove; return a === true || (!!a && a[k] !== false); },
@@ -10588,7 +10586,7 @@ Object.assign(Mover.prototype, {
  *    out of stamina it lets go. The body is a point under its hands: a wall stops its middle, not its feet swung out,
  *    there are no ceilings, and the rope itself passes through walls. Not in the agent edition.
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the swing is its pose: a kit without the Platformer keeps it for this)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the swing is its pose: a copy without the Platformer keeps it for this)
 Object.assign(Mover.prototype, {
   // take hold (swingFrom's)
   _sgFrom(x, y, z, len) {
@@ -10913,7 +10911,7 @@ HOOKS.pole = function (dt, s) {
  *    and the body trails behind them). Any game may ask its rig for it: rig.update(dt, { swing: 0, swingMove: 34 }).
  *    Not in the agent edition.
  * ============================================================================= */
-if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hang is its pose: a kit without the Platformer keeps it for this)
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hang is its pose: a copy without the Platformer keeps it for this)
 Object.assign(Mover.prototype, {
   // a rail's numbers: [its length over the ground, its way (x, y), its first end's height, its far end's], or null
   // for what is no rail (one with no length over the ground: a pole)
@@ -12586,7 +12584,7 @@ E.addAssets = set => {
  *    speed untouched (standing still it stands still, and walks on it as on the ground), is held up over blocked floor
  *    and out of the hazard there (a raft over deep water), and a mover does not take a moving solid as its last safe
  *    spot. A jump or a step off its edge keeps the solid's speed over the ground until it comes down: a jump straight
- *    up lands on the spot it left. In a section of its own, so a kit that draws shapes on no tile map leaves both out
+ *    up lands on the spot it left. In a section of its own, so a copy that draws shapes on no tile map can drop both
  * ============================================================================= */
 /* ---- collision: a solid shape is a box with a bottom and a top, turned with the shape ---- */
 /** make a shape solid in this map: map.solid(id | entry, x, y, z, o) with r.shape's placement (facing, scale, flip, params)

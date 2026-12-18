@@ -1,7 +1,7 @@
 # Handoff: the lean repo, second pass (fourteen kits out, nine modules with them)
 
-> **Status (2026-12-18, at v0.179.0): stages 0 to 2 merged (this plan, D274; the fourteen kits; the nine modules);
-> stage 3, the kit frame and the owner's list, next.** Stages 1 to 4
+> **Status (2026-12-18, at v0.180.0): stages 0 to 3 merged (this plan, D274; the fourteen kits; the nine modules; the
+> kit frame, D275); stage 4, the suites, next. For the owner waits on his word.** Stages 1 to 4
 > follow, one pull request each, in order. Two outside reviews checked it before it landed ([What the reviews
 > found](#what-the-reviews-found)): what held up in the code is in the stages; four calls wait on the owner. [Progress](#progress) says what has landed; [Resume](#resume) says how to
 > pick it up. The owner's word is D274. Baseline: v0.177.0, tracked files about 80.6 MB (58.2 of it built), 17 kits,
@@ -136,6 +136,33 @@ set selects only the kits that inline it. The slow Emberdeep suites get a quick 
 `src/assets/sets/tavern.js` "orphaned" (the Asset Lab carries every set); the agent bench's five era briefs (they still
 measure building without a kit, 3 KB).
 
+## For the owner
+
+The core's public names that no kept code calls any more (counted at stage 3): Emberdeep, the three kits, the labs, the
+handoff templates, the modules and the 3D engine call none of them, and no tool does but a test of that very name. They
+stay until you say. Each is still in the API card and the index, so a builder may use one: the RTS, tactics, fighting and
+horror recipes are built on several. Sizes are the readable engine's (`engine/my-3d2dge.js`, 1.33 MB): about 50 KB in
+all, some 4% of it. Each removal would be a commit of its own, with its tests and its words.
+
+| Name | Callers left | Size | What removing it takes |
+| --- | --- | --- | --- |
+| `input.box()`, `input.longPress()`, `input.doubleTap()` (section 5) | contract-test's gestures | 8 lines (0.6 KB), and some 10 lines of the gesture code (1.5 KB) | the box mode, the long-press timer and the double tap in `_gesture` and `tick` (the pan mode stays: a swipe is a quick pan); the card's input line, the RTS row and recipe |
+| `input.pan()` | **in use**: E.Menu scrolls a long list under a finger by it, and `cam.free` reads it | 3 lines | stays, unless E.Menu reads the drag itself |
+| `input.zones` | contract-test's zones | 7 lines (0.6 KB), and some 10 lines of checks in the pointer's handlers and `feed` (1.5 KB) | those checks; the card's touch line |
+| `game.cam.free` (`_freeCam`, `_screenToGround`) | contract-test's free camera (two cases) | 21 lines (2.1 KB), and 6 lines of the camera's doc | the step's call; the card's camera line, the RTS and sim rows and recipes |
+| `r.pick` and the `{ pick }` option | contract-test's pick | 4 lines (0.6 KB), and some 6 lines where actors, sprites, props and shapes keep a pick box and the frame gathers them (1.5 KB) | the card's `r.actor` options, the RTS row and recipe |
+| `map.pick` | contract-test's map.pick | 33 lines (2.6 KB), and its copy in the agent edition | both editions (the agent edition stays a subset); the Tactics row and recipe (`_walk` stays: ray and sight use it) |
+| section 10h, input sequences: `input.sequence()`, `input.motion()`, `input.history` | contract-test's sequences | 50 lines (4.3 KB) | the card's moves line, the fighting recipe |
+| `E.SpatialHash` (section 19) | agent-test's coverage scene; api-index's instance name | 28 lines (1.8 KB), and 20 (1.6 KB) in the agent edition | both editions, agent-test, api-index, the card's line |
+| section 9b, spans: `r.queueSpan` | contract-test's spans | 16 lines (1.8 KB) | the renderer's note that points to it |
+| section 10d, tweens and scripts: `game.tween`, `game.script`, `E.until`, `E.all`, `E.any`, `E.Tween`, `E.Script` | contract-test's tweens and scripts | 103 lines (7.6 KB) | the card's Motion and timing (its full-script example), 16 lines of `AI_GUIDE.md` (cutscenes, waves), 28 of the index |
+| section 10f, transitions: `game.go`'s wipe, iris, mosaic, swirl, dissolve | contract-test; the motion suite | 39 lines (3.6 KB); the black and white fades are the core's | the motion suite's transitions, `game.go`'s warning that names them |
+| section 10g, weather: `game.weather` | contract-test; the motion suite | 92 lines (7.0 KB) | the motion suite's weather (with 10f, all of that suite but the screen filter) |
+| section 10k, save slots: `game.saves`, `menu: { saves }`, the pause menu's Save and Load | standard-test's saves (Emberdeep keeps its own) | 124 lines (11.3 KB), and the engine's 25 `engine.saves.*` lines (1.1 KB), which every page's game-lines block carries | standard-test's saves cases, the Shell's hook, the card (4 lines), `AI_GUIDE.md` (6), the index (24), `docs/STANDARD-FEATURES.md` |
+| 3D: `world.reach` | kit3d-test's 3c | 15 lines (1.1 KB) | that check, the 3D manual's line |
+| 3D: `world.flashlight` and the world's spot lights (`spots`) | none | some 23 lines (2.5 KB): the method, its lights, their step | the 3D manual's lines, the horror row |
+| 3D: the things `door`, `trunk`, `typewriter` | kit3d-test's reach check makes a door (the 3D shooter's doors are its own code) | 31 lines (2.8 KB), their sizes and the door's block | the 3D manual's list of things and its door line, `docs/ENGINE-3D.md`, the horror row and recipe (doors, an item box, saves at a typewriter) |
+
 ## The sweep
 
 Must print nothing on main after stage 3 (the history and this plan left out). The first pass searched names and paths
@@ -156,8 +183,8 @@ own code, not the kits'), the genre names a recipe or the controls standard keep
 | --- | --- | --- | --- | --- |
 | 0 | this plan, D274 | v0.177.1 | `288ef7a` | merged (#352) |
 | 1 | the fourteen kits | v0.178.0 | `9b6767c` | merged (#353) |
-| 2 | the nine modules | v0.179.0 | | in its pull request |
-| 3 | what is left to slim, the owner's list | | | |
+| 2 | the nine modules | v0.179.0 | `3816fae` | merged (#354) |
+| 3 | what is left to slim, the owner's list | v0.180.0 | | in its pull request |
 | 4 | the suites: what runs when, the audit, done | | | |
 
 ## Resume

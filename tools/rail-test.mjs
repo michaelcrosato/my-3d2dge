@@ -426,7 +426,7 @@ function wander(seed, steps, o = {}, strip = false, rails = yard(), lure = yard(
 
 console.log('8. a game with no rails goes as it did');
 {
-  // the same random input: a body with rails named and the part left out (as the kit diet does), twice
+  // the same random input: a body with rails named and the part left out (a copy of the engine without its section), twice
   const A = wander(11, 15000, {}, true);
   check('with the part left out a body runs, rails named or not, and takes hold of none', !A.bad && A.on === 0 && A.hero.onRail === null, A.bad);
   const never = (() => { const r1 = wander(11, 15000, {}, true); return r1.sum === A.sum && r1.line() === A.line(); })();

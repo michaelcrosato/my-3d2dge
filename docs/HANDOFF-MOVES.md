@@ -104,9 +104,8 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    default is the owner's, a decision each ([What every part stands on](#what-every-part-stands-on), 1). A reaction that
    only shows comes with `lively`, whose own contract is that it never changes how the body moves (sections 16c, 17g);
    one that moves the body (a stumble, a slip, a hop off hot ground, a breakfall, the bonk) comes with a switch of its
-   own. In a section of its own, with its row in `DIET` (`tools/build.mjs`), so a kit whose game never calls it does
-   not carry it and the figure works with it left out. A doc comment for every name, its section's header for its
-   options.
+   own. In a section of its own, so it reads apart and the figure works with it left out (a builder's copy can drop it;
+   the kit diet, which did, retired with D274). A doc comment for every name, its section's header for its options.
 2. **In the playground**: a station, a sign over it and its words (three lines a station today: `playground.sign.*`,
    `playground.say.*` and `playground.now.*` in `93-playground.lines.json`; lines, and no more than lines: nothing is
    laid out for another language until the owner starts translations, D261), on

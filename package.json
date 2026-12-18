@@ -82,10 +82,8 @@
     "test:playground": "node tools/ed-playground-test.mjs",
     "character:check": "node tools/character-check.mjs",
     "character:sheet": "node tools/ed-sheet.mjs",
-    "character:balance": "node tools/ed-balance.mjs",
     "new:character": "node tools/new-character.mjs",
-    "test:codex": "npm run build && node tools/ed-codex-test.mjs",
-    "showcase:codex": "node tools/ed-codex-showcase.mjs"
+    "test:codex": "npm run build && node tools/ed-codex-test.mjs"
   },
   "devDependencies": {
     "acorn": "^8.15.0",

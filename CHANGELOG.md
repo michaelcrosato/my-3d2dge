@@ -7,11 +7,23 @@ One version number covers the engine, its agent edition, the docs and the games 
 
 ## 0.180.0 (2026-12-18)
 
-- **Docs**: `CLAUDE.md` is the one instruction file for every agent: the rules, then the map that was `AGENTS.md`, cut to fit what other agents read of it (Antigravity 24,000 bytes) by taking words out, not rules. `AGENTS.md` is a link to it: Codex, Antigravity and Muse load `AGENTS.md` and never `CLAUDE.md` beside it, and through the link all three read the whole of `CLAUDE.md` (tried with a canary word; D275).
-- **Docs**: a call that is hard to undo waits for the owner's answer; the 15-minute timer that made it on silence, with tools only some cloud sessions have, is gone (D275, after D11 and D13). After a merge, main's run of every suite on GitHub is the check, not a second full `npm test` here. A branch takes in a moved main with a merge, not a rebase: no amend, no forced push.
-- **Docs**: what had drifted goes: sizes and durations the tools already say, `.ignore`'s 150 MB and its `E.Race`, the shorthand's `M3`, the doctrine's "every suite runs in Chromium", `docs/KITS.md`'s "at most 1,500 tokens" (D252); a setup line says what the build needs installed. The owner's quotes stay in the decisions log.
-- **Tools**: `tools/map-check.mjs` reads the map from `CLAUDE.md`, fails while `AGENTS.md` is anything but the link to it, checks `.github/` paths, and says `CLAUDE.md`'s size beside what Antigravity reads.
-- **Tools**: Claude Code's project settings refuse edits to what the build writes and to `vendor/`; the session hook runs at startup and resume only, quoted, with npm's lines kept out of the session's context. `.gitignore` keeps out worktrees, local settings and personal notes (`.claude/worktrees/`, `.claude/settings.local.json`, `CLAUDE.local.md`, `AGENTS.override.md`).
+- **Engine**: one page a kit (D275, `docs/HANDOFF-LEAN2.md` stage 3): the combined pages `dist/my-3d2dge.html` and
+  `dist/my-3d2dge-3d.html` retire; the play file carries each kit's own page (`?play=shooter`, `?play=3d-action`,
+  `?play=3d-shooter`) and the old addresses lead there; the families menus go. The kit diet goes (`tools/diet.mjs` and
+  the build's `DIET`): a kit carries the whole minified engine, the shooter 346k tokens, 3D action 367k, 3D shooter
+  441k (the owner's word: the kits are not handoffs any more). A new engine section needs no row in the build.
+- **Engine**: the five labs (arena, asset lab, mocap lab, perspective lab, stress test) take the minified core: 9.75 MB
+  to 6.28 MB; Emberdeep keeps the readable engine.
+- **Emberdeep**: the Workshop's anvil is the shooter's station and its door 3D action's; the 3D shooter stands beside the
+  door. In the play file the kits' settings start fresh and three To check cards show untried again: their routes moved.
+- **Tools**: the Codex pictures' tool (`tools/ed-codex-showcase.mjs`) and `tools/ed-balance.mjs` (D254) go; the suites
+  check the old addresses land on their kits. The bulk data leaves default searches: the imported asset and mocap sets
+  and the `.tsv` ledgers (`.ignore`), and the handoff package has an `.ignore` of its own: a broad `rg` reads 36% less
+  in the repository and 96% less in the package; a named path or `rg -uu` still reads them.
+- **Docs**: the Codex pictures (1.2 MB, the old body) go: README and `docs/CODEX.md` link the playground's yard, and no
+  approved binary file is left. `docs/HANDOFF-LEAN2.md` gains For the owner: about 50 KB of core code nothing kept
+  calls (tweens and scripts, weather, save slots, transitions, input sequences, gestures, picking, the free camera,
+  `E.SpatialHash`, three 3D things), for his call. CLAUDE.md and a route no longer name what went.
 
 ## 0.179.0 (2026-12-18)
 

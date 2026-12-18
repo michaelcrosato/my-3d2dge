@@ -77,7 +77,7 @@ const href = new URL(S.href, 'http://site');
 let page = opt('page', null), tail = href.search + href.hash;
 if (!page && href.searchParams.get('play')) {   // the play file: the page it played, the address less its ?play=
   // (tools/play.mjs is the repository's: the handoff package has no play file, and replays its own pages)
-  try { page = (await import('./play.mjs')).pageFile(root, href.searchParams.get('play')); } catch (e) { page = null; }
+  try { page = (await import('./play.mjs')).pageFile(root, href.searchParams.get('play'), href.hash); } catch (e) { page = null; }   // (an edition's old address, ?play=2d or 3d: the kit its #<slice> names)
   const rest = href.search.slice(1).split('&').filter(kv => !kv.startsWith('play='));
   if (page) tail = (rest.length ? '?' + rest.join('&') : '') + href.hash;
 }

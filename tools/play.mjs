@@ -4,9 +4,10 @@
 // `list`, the Labs list (src/labs.json, the template in its play mode); the list is at ?list and #list (and at #<section
 // id>) whatever the home. A pick opens ?play=<id> (and the page's own ?query and #part), and the bootstrap below writes
 // that page over the root: the same page the repository's own file is, as files load it, but read from this one.
-//   the pages: each lab the list names (examples/<id>.html), and the two editions every kit's slice is in: 2d, the
-//     complete reference (dist/my-3d2dge.html; a 2D kit's tile opens it at #<genre>), and 3d, the 3D starter
-//     (dist/my-3d2dge-3d.html; a 3D kit's at #<genre>). The Mocap Lab's CMU library (examples/cmu-lib, 68 MB) stays out.
+//   the pages: each lab the list names (examples/<id>.html), and each kit's page (dist/kits/my-3d2dge-<id>.html), by its
+//     name: shooter, 3d-action, 3d-shooter. The editions every slice was in (2d and 3d) retired with the kits D274 took:
+//     their addresses open the kit their #<slice> names (EDITIONS). The Mocap Lab's CMU library (examples/cmu-lib, 68 MB)
+//     stays out.
 //   each page's links to the others become routes (labs.html is the home, '?'; a page's own way home is '?#<its id>',
 //     so the home can bring the player back to its place: D127, Emberdeep's quarter since D139), and its module scripts
 //     are written inert: document.write never runs a module, so the bootstrap puts each back, in its order, once the page
@@ -27,7 +28,7 @@ import { createHash } from 'node:crypto';
 
 const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
 const read = (root, f) => {
-  if (!existsSync(join(root, f))) throw new Error(`index.html carries ${f}, and it isn't built (node tools/build.mjs builds it; the 3D starter needs the dev dependencies: npm install)`);
+  if (!existsSync(join(root, f))) throw new Error(`index.html carries ${f}, and it isn't built (node tools/build.mjs builds it; the kits need the dev dependencies: npm install)`);
   const s = readFileSync(join(root, f), 'utf8');
   for (const c of [ESC, MARK, '\r']) if (s.includes(c)) throw new Error(`${f} holds U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}, which the play file can't carry as it is`);
   return s;
@@ -46,15 +47,30 @@ const outside = (html, fn) => {
   return out + fn(html.slice(at));
 };
 
-/** the pages the play file carries, in order: [id, file], each lab the list names and the two editions */
+/** the pages the play file carries, in order: [id, file], each lab the list names, then each kit the list names (its
+ *  page in dist/kits/, its id its name) */
 export function pages(root) {
-  const labs = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8'));
-  const ids = [...new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)))].filter(id => existsSync(join(root, 'examples', id + '.html')));
-  return [...ids.map(id => [id, 'examples/' + id + '.html']), ['2d', 'dist/my-3d2dge.html'], ['3d', 'dist/my-3d2dge-3d.html']];
+  const labs = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), named = [...new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)))];
+  const ids = named.filter(id => existsSync(join(root, 'examples', id + '.html'))), kits = named.map(f => (/^dist\/kits\/my-3d2dge-([\w-]+)\.html$/.exec(f) || [])[1]).filter(Boolean);
+  return [...ids.map(id => [id, 'examples/' + id + '.html']), ...kits.sort().map(id => [id, 'dist/kits/my-3d2dge-' + id + '.html'])];
 }
 
-/** the file a route plays: pageFile(root, '3d') is 'dist/my-3d2dge-3d.html' (null: none) */
-export const pageFile = (root, id) => (pages(root).find(p => p[0] === id) || [])[1] || null;
+/** the editions' old addresses (D274), from the kits' ids in name order: { 2d: { '': its first kit, <slice>: its kit },
+ *  3d: ... }: ?play=2d#shooter/horizontal is the shooter's page there, ?play=3d#shooter the 3D shooter's, ?play=3d 3D
+ *  action's */
+export function editions(kits) {
+  const out = {};
+  for (const id of kits) { const ed = id.startsWith('3d-') ? '3d' : '2d', E = out[ed] || (out[ed] = { '': id }); E[id.replace(/^3d-/, '')] = id; }
+  return out;
+}
+
+/** the file a route plays: pageFile(root, 'shooter') is 'dist/kits/my-3d2dge-shooter.html' (null: none); an edition's old
+ *  address (2d, 3d) the kit its hash names (pageFile(root, '3d', '#shooter') the 3D shooter's) */
+export const pageFile = (root, id, hash = '') => {
+  const list = pages(root), all = editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0])), E = Object.hasOwn(all, id) && all[id], s = hash.replace(/^#/, '').split('/')[0];
+  if (E) id = (Object.hasOwn(E, s) && E[s]) || E[''];
+  return (list.find(p => p[0] === id) || [])[1] || null;
+};
 
 /** a page as the play file carries it: its links to the others are routes, its way home '?#<self>' (self, the page's own
  *  id: its place in the home; '?' with none), its modules inert, its import map's libraries play:/vendor/... (the
@@ -67,11 +83,8 @@ export function prepare(html, ids, self = '') {
     const to = (id, t) => q + '?play=' + id + (t.startsWith('?') ? '&' + t.slice(1) : t) + q;
     if (base === 'labs' || base === 'index') return q + '?' + (self ? '#' + self : '') + q;
     if (ids.includes(base)) return to(base, tail);
-    const k = /^my-3d2dge(?:-(3d))?(?:-(compact)|-([\w-]+))?$/.exec(base);
-    if (!k) return m;
-    if (k[3] && k[3].startsWith('3d-')) return to('3d', tail || '#' + k[3].slice(3));
-    if (k[3]) return to(k[1] ? '3d' : '2d', tail || '#' + k[3]);
-    return to(k[1] ? '3d' : '2d', tail);
+    const k = /^my-3d2dge-([\w-]+)$/.exec(base);   // (a kit's page: by its name, as the file carries it)
+    return k && ids.includes(k[1]) ? to(k[1], tail) : m;
   });
   return scripts(link, (a, b, c) => a === '<script type="module">' ? '<script type="text/x-play-module">' + b + c
     : a === '<script type="importmap">' ? a + b.replace(/"(\/vendor\/[^"]+)"/g, '"play:$1"') + c
@@ -89,7 +102,7 @@ export function prepare(html, ids, self = '') {
  *  asleep in a recorded or replayed session. Opened by 52in1 for a round (its client, the file's first script, says so),
  *  the file is its home whatever the address says, and never the list: a home that didn't start tells the hub, which
  *  skips the copy; how long a copy may take to load is the hub's to say (D250) */
-function boot(ESC, MARK, LISTS, HOME) {
+function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
   const $ = sel => document.querySelector(sel), un = s => s.split(ESC).join('<');
   const page = id => {   // a page whole: its text, each shared part put back
     const el = $('script[data-page="' + id + '"]');
@@ -101,6 +114,10 @@ function boot(ESC, MARK, LISTS, HOME) {
   // (the Moves playground's ?play=moves, #yard and #side: the playground, under the Gallery)
   const MOVED = new Map([['moves', h => /^yard/.test(h) ? 'playground/yard' : /^side/.test(h) ? 'playground/side' : 'gallery/playground']]), was = q.get('play');
   if (!round && MOVED.has(was)) { if (HOME === 'emberdeep') q.delete('play'); else q.set('play', 'emberdeep'); const rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '') + '#' + MOVED.get(was)(hash())); return; }
+  // an edition's old address (D274: ?play=2d, ?play=3d, the pages of every slice): the kit its #<slice> names (the
+  // edition's first without one), the rest of the address kept: ?play=2d#shooter/horizontal is ?play=shooter#shooter/horizontal
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null, ed = !round && own(EDITIONS, was);
+  if (ed) { q.set('play', own(ed, hash().split('/')[0]) || ed['']); location.replace(location.pathname + '?' + q.toString() + location.hash); return; }
   const listView = !round && (q.has('list') || LISTS.includes(hash())), home = round || (!q.get('play') && HOME === 'emberdeep' && !listView), id = home ? 'emberdeep' : q.get('play');
   /** the list, for good: at the section the address names (a note's, a road's, a lab's), the home's game gone */
   const toList = why => {
@@ -198,7 +215,7 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
     const body = bodyOf(prepare('<script>' + p.body + '</script>', ids));
     return { file: p.file, late: isLate, body, hash: hash(body) };
   });
-  // a file a carried page inlines too must be the very body it carries under the exact banner (the 3D starter's minified
+  // a file a carried page inlines too must be the very body it carries under the exact banner (a kit's minified
   // engine has another banner, and is another body)
   for (const p of own) {
     const banner = '\n/* ---- inlined from ' + p.file + ' ---- */\n';
@@ -234,7 +251,7 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   };
   for (const [, s] of texts) for (const m of s.matchAll(/"play:(\/vendor\/[^"]+)"/g)) add(m[1]);
   for (const l of libs) body += `<script type="text/plain" data-vendor="${l.path}" data-imports='${JSON.stringify(l.imports).replace(/'/g, '&#39;')}'>${esc(l.src)}</script>\n`;
-  const args = [ESC, MARK, lists, home].map(v => JSON.stringify(v)).join(', ');
+  const args = [ESC, MARK, lists, home, editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0]))].map(v => JSON.stringify(v)).join(', ');
   // the bootstrap sits raw in the root's head: a script's closing tag would end it there, and the head's own closing
   // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment); nor a
   // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself

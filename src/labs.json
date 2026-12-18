@@ -16,7 +16,7 @@
           "links": []
         },
         {
-          "page": "dist/my-3d2dge.html",
+          "page": "dist/kits/my-3d2dge-shooter.html",
           "title": "The controls standard on a phone",
           "what": "Open the home page on your phone and play Emberdeep and the kits upright, then on their side: Emberdeep, the shooter, 3D action, 3D shooter. Added with v0.107.0 (docs/CONTROLS.md).",
           "look": "Does a swipe put away a dialogue, a notice and a menu? Do the buttons sit under your thumb (a pad-like diamond where there are four), appear only when they have something to do, and take several fingers at once? Do the assists help without playing for you: the basic attack in Emberdeep, the shooter firing, the 3D shooter sprinting at the stick's rim? Does Settings, Controls, Touch, Touch assists turn them off?",
@@ -97,12 +97,6 @@
           "links": [["Stage 2", "#shooter/horizontal"]]
         },
         {
-          "page": "dist/my-3d2dge.html",
-          "title": "2D kits",
-          "what": "Every 2D kit in one file: the engine, its API card and the one 2D game left, the shooter (D274). Its kit is the same game, small enough for a chat model.",
-          "links": []
-        },
-        {
           "page": "dist/kits/my-3d2dge-3d-action.html",
           "title": "3D action",
           "what": "A torch-lit hall in real 3D (Zelda 64, Diablo): a combo, a dash, a jump and a bolt against five waves, then a knight.",
@@ -112,12 +106,6 @@
           "page": "dist/kits/my-3d2dge-3d-shooter.html",
           "title": "3D shooter",
           "what": "An open world two kilometres across (Apex Legends without the multiplayer), first or third person: sprint, slide, vault, mantle, climb, ziplines, kick doors in; a rifle, a shotgun, a punch and grenades against raiders holding five outposts.",
-          "links": []
-        },
-        {
-          "page": "dist/my-3d2dge-3d.html",
-          "title": "3D kits",
-          "what": "Every 3D kit in one file: the 3D engine (three.js r182 and Rapier, under the 2D engine), its manual, the API card and both 3D games (action and shooter). Served, not opened from a disk.",
           "links": []
         }
       ]

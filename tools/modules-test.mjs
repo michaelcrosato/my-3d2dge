@@ -3,8 +3,8 @@
 // (check-output/modules-test/repo: the sources, and node_modules linked), the fixture goes in engine/modules/ and a slice
 // that names it (tools/fixtures/starter/85-fixture.js, "@modules fixture") in src/starter/, registered as a new kit is
 // (the shell's SLICES, tools/build.mjs). Then the repository's own tools run there, and:
-//   build     the fixture's kit carries the module (minified, its manual kept) and no other kit does; dist/my-3d2dge.js,
-//             the reference editions and dist/handoff/ (my-3d2dge.js, modules/fixture.js) carry it
+//   build     the fixture's kit carries the module (minified, its manual kept) and no other kit does; dist/my-3d2dge.js
+//             and dist/handoff/ (my-3d2dge.js, modules/fixture.js) carry it
 //   doctrine  doctrine-check passes, counting the fixture's manual among the sizes it prints
 //   index     API-INDEX.md has the module's section with its names
 //   contract  contract-test (Node) runs the manual's example on both editions
@@ -56,7 +56,6 @@ check("the fixture's kit header names its module", /Its modules follow it[\s\S]{
 const others = kits.filter(f => f !== 'my-3d2dge-fixture.html' && read('dist/kits/' + f).includes('engine/modules/fixture.js'));
 check('every other kit leaves it out (' + (kits.length - 1) + ')', !others.length, others.join(', '));
 check('dist/my-3d2dge.js is the core and the module', read('dist/my-3d2dge.js').startsWith('/*!\n * my-3D2dge v') && read('dist/my-3d2dge.js').includes('my-3D2dge module FIXTURE'));
-check('the reference editions carry it', ['dist/my-3d2dge.html'].every(f => read(f).includes(mark)));
 check('the handoff package carries it: in my-3d2dge.js and as modules/fixture.js, listed', read('dist/handoff/my-3d2dge.js').includes('my-3D2dge module FIXTURE') && read('dist/handoff/modules/fixture.js') === read('engine/modules/fixture.js') && read('dist/handoff/index.html').includes('modules/fixture.js'));
 
 console.log('doctrine and the index');

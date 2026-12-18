@@ -75,5 +75,4 @@ Shared skills, gear, crafting and the passive tree all work as for any hero. Gea
 ## Verification
 
 - `npm run character:check -- dan`: all ten checks of the character test (its entry and body, the menu and its own save, movement and the dodge, its six skills, every shared skill and its Echo, the paper doll, arriving, drinking, a knockdown, death and revival, every view, the title and gallery, a phone held upright) and a clean sheet.
-- `node tools/ed-balance.mjs --character dan --to 10`: the autopilot clears depths 1-10 in 0.73x the Wanderer's time with no deaths (the Wanderer: none), reaching the same level. (Codex: 1.34x, no deaths.)
 - `#gallery/skills/dan_reap` (and the other five) plays each skill on the training dummies with its runes.
