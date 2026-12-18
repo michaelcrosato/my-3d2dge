@@ -5604,3 +5604,20 @@ still leave theirs out.
   the merge still finds (D272).
 - **Answered:** reversible; the owner's to keep or take back, told to him with this merge
 - **Landed in:** v0.181.0
+
+## D277 · 2026-12-18 · What is no longer necessary goes: git keeps it
+
+- **Principle:** the owner's word (2026-12-18), answering `docs/HANDOFF-LEAN2.md`'s For the owner and the calls the reviews left him:
+  "Remove anything that is no longer necessary and is dead weight. Remember, it's always going to be in the Git if we actually need
+  it. It's just not visible unless we do some digging. Worst case scenario. So it's better to cut and delete than just let stuff
+  linger just because it's already going to be somewhere if we absolutely need it." With his direction of the same day (D275): the
+  kits are not handoffs any more; a handoff is the core 2D game by its URL, the 2D engine file or the 3D engine file.
+- **Call:** the plan's stage 5, in two pull requests: (a) the core code nothing calls (For the owner's list, all but `input.pan()`,
+  which E.Menu uses), in both editions, with its tests and words; (b) the handoff package, the road's early demos (Scarfrunner,
+  Emberwell, the perspective lab, the stress test; their plaques stay in the Hall of the Road as history) with the `mode7` module,
+  and the resting language suite. Not cut: the three kits (the owner moves them himself), the Mocap Lab and the Asset Lab (in use),
+  the agent edition and the two engine files, and the logs this file is one of (CLAUDE.md keeps them, a rule only the owner changes).
+- **Why:** the owner's; a thing kept only because it might be wanted costs every agent who reads past it and every change that must
+  keep it working, and git returns it on the day it is wanted (`git show <commit>:<path>`).
+- **Answered:** the owner's word
+- **Landed in:** v0.181.1 (the call); stage 5a and 5b's versions in the plan's Progress

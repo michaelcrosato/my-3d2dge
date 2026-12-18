@@ -1,13 +1,11 @@
 # Handoff: the lean repo, second pass (fourteen kits out, nine modules with them)
 
-> **Status (2026-12-18, at v0.181.0): done but For the owner.** Stages 0 to 4 are merged (this plan, D274; the fourteen
-> kits; the nine modules; the kit frame, D275; the suites, D276). [For the owner](#for-the-owner) waits on his word; the
-> plan folds when he has answered it. Stages 1 to 4
-> follow, one pull request each, in order. Two outside reviews checked it before it landed ([What the reviews
-> found](#what-the-reviews-found)): what held up in the code is in the stages; four calls wait on the owner. [Progress](#progress) says what has landed; [Resume](#resume) says how to
-> pick it up. The owner's word is D274. Baseline: v0.177.0, tracked files about 80.6 MB (58.2 of it built), 17 kits,
-> 14 modules. The first pass is D268 (`git show 13cf4f0:docs/HANDOFF-LEAN.md`): it took 16 kits, 8 modules, the CMU
-> library and the finished plans, and its lesson is in [The sweep](#the-sweep): search the prose too.
+> **Status (2026-12-18, at v0.181.1): stages 0 to 4 merged; stage 5, the owner's answer, in progress.** He answered
+> [For the owner](#for-the-owner) on 2026-12-18 (D277): what is no longer necessary goes, the calls the reviews left him
+> included, since git keeps it. [Progress](#progress) says what has landed; [Resume](#resume) how to pick it up. The
+> owner's word is D274 and D277. Baseline: v0.177.0, tracked files about 80.6 MB (58.2 of it built), 17 kits, 14 modules;
+> at v0.181.0, 58.6 MB, 3 kits, 5 modules. The first pass is D268 (`git show 13cf4f0:docs/HANDOFF-LEAN.md`); its lesson
+> is in [The sweep](#the-sweep): search the prose too.
 
 ## The owner's word (2026-12-18, D274)
 
@@ -83,6 +81,24 @@ change to the engine or the build runs every suite: start it in the background.
   guards, what else guards it; the single-move suites in one harness where they share their map and rig; every cut a
   line in `docs/DECISIONS.md`.
 - Last: the sweep prints nothing; this plan's status says done, with each stage's version and commit; it folds.
+
+### Stage 5: what the owner's answer cuts (two pull requests, minor versions)
+
+The owner's word (2026-12-18, D277): "Remove anything that is no longer necessary and is dead weight. Remember, it's
+always going to be in the Git if we actually need it." So:
+- **5a, the core code:** every name in [For the owner](#for-the-owner) but `input.pan()` (in use), in both editions, with
+  its tests and its words; a recipe or playbook row that stood on one says how to do without it, or goes if it cannot.
+- **5b, what no longer earns its place around it:** the handoff package (`src/handoff/`, `dist/handoff/`,
+  `tools/handoff.mjs`, the build's assembly of it, its tests and words): a handoff is now the core 2D game by its URL, the
+  2D engine file or the 3D engine file. The road's early demos (Scarfrunner, Emberwell, the perspective lab, the stress
+  test: their pages, sources and `tools/stress-test.mjs`): the Hall of the Road keeps their plaques as history, as it keeps
+  the Waystone Hall's; and `mode7` with them (the module, its views checks and fixture). The resting language suite
+  (`tools/ed-lang-test.mjs`): CLAUDE.md says where it is in git, for when translation starts (D261).
+- **Not cut, and why:** the three kits (the owner moves them out himself); the Mocap Lab and the Asset Lab (tools in use);
+  the agent edition and the two engine files (the handoffs); the logs (`CHANGELOG.md`, `docs/DECISIONS.md`,
+  `docs/FEEDBACK-LOG.md`: CLAUDE.md says they are never cleaned up, a rule only the owner changes); the version's churn
+  across files (a process, not weight).
+- Last: the sweep prints nothing; the status says done, with each stage's version and commit; the plan folds.
 
 ## What the reviews found
 
@@ -254,8 +270,8 @@ minutes of work.
 ## For the owner
 
 The core's public names that no kept code calls any more (counted at stage 3): Emberdeep, the three kits, the labs, the
-handoff templates, the modules and the 3D engine call none of them, and no tool does but a test of that very name. They
-stay until you say. Each is still in the API card and the index, so a builder may use one: the RTS, tactics, fighting and
+handoff templates, the modules and the 3D engine call none of them, and no tool does but a test of that very name. **Answered
+(2026-12-18, D277): they go, in stage 5a.** Each is still in the API card and the index, so a builder may use one: the RTS, tactics, fighting and
 horror recipes are built on several. Sizes are the readable engine's (`engine/my-3d2dge.js`, 1.33 MB): about 50 KB in
 all, some 4% of it. Each removal would be a commit of its own, with its tests and its words.
 
@@ -300,7 +316,10 @@ own code, not the kits'), the genre names a recipe or the controls standard keep
 | 1 | the fourteen kits | v0.178.0 | `9b6767c` | merged (#353) |
 | 2 | the nine modules | v0.179.0 | `3816fae` | merged (#354) |
 | 3 | what is left to slim, the owner's list | v0.180.0 | `eab740a` | merged (#355) |
-| 4 | the suites: what runs when, the audit, done | v0.181.0 | | in its pull request |
+| 4 | the suites: what runs when, the audit | v0.181.0 | `d7663b5` | merged (#357) |
+| 5 | the owner's answer (D277): this plan's stage 5 | v0.181.1 | | in its pull request |
+| 5a | the core code nothing calls | | | |
+| 5b | the handoff package, the early demos and mode7, the resting language suite; the plan folds | | | |
 
 ## Resume
 
