@@ -36,7 +36,7 @@ screen, sound. The 3D engine adds `E.World3D` (and `E.THREE`, `E.TSL`, `E.RAPIER
 - **Characters** are drawn as the 3D Prototype drew them: cards (the 2D engine draws each rig from the camera's own turn
   and tilt onto a card in an atlas) or puppets (3D parts on the same joints, in instanced batches with outlines).
 - **Things**: pickups and set dressing drawn by code from four shapes with a pen (`world.thing('coin', ...)`, chests,
-  doors, flags, springs, trees...), and a registry a game adds kinds to.
+  flags, springs, trees...), and a registry a game adds kinds to.
 - **Shapes**: the 2D engine's objects as data (`docs/ASSETS.md`: the core library, the store's sets, a game's own
   entries) drawn in 3D from the same resolved parts (`E.shapeMesh`), each material's pattern a tile of one atlas texture
   (`E.materialTile`) on one toon material, so a new shape builds no shader; a solid one gets a fixed collider from the
@@ -50,16 +50,14 @@ screen, sound. The 3D engine adds `E.World3D` (and `E.THREE`, `E.TSL`, `E.RAPIER
   to frame both and `ground()` strafes round the target; a reticle marks it; it lets go of a target that dies, leaves or
   gets too far. Whom it picks reads only the world, never the camera, so it replays the same. (Camera zones and tank
   controls went with 3D Horror, the `'behind'` camera with the karts and ships before it: D274, D268.)
-- **Doors and reach** (v0.79.0): a door thing swings on hinges (`swing: true`) or rises, and shows a lock while `locked`
-  holds a key's id; `world.reach(hero)` is the thing in front within reach: what a check button acts on. `trunk` (an
-  item box) and `typewriter` (a save point, with the 2D engine's `game.saves`) are things. (`world.unlock` and
-  `world.through`, Resident Evil's door between rooms, went with 3D Horror, D274.)
+- **Doors** are a game's own: the 3D SHOOTER's swing in their frames, and a thing of your own (`E.World3D.THINGS`) draws
+  any other. (The door, item box and typewriter things, `world.reach` and the flashlight went with D277; `world.unlock`
+  and `world.through`, Resident Evil's door between rooms, with 3D Horror, D274.)
 - **Split screen** (v0.80.0): with the 2D engine's `game.splitScreen(n)`, viewport i draws through `world.cameras[i]`
   (`world.addCamera(o)`) in its own part of the one 3D canvas (a scissor each; the first clears), the HUD drawn per
   viewport as in 2D; filters are off while split.
-- **The picture**: torches that light the nearest action (one casting shadows), a sun with shadows, a flashlight that
-  follows an actor's facing and flickers like a failing bulb (`world.flashlight`, a spot light made with the world), a sky, fog,
-  the game's particles in 3D, ground arcs (telegraphs), glows, weapon trails, and the 3D Prototype's filters (Comic cel,
+- **The picture**: torches that light the nearest action (one casting shadows), a sun with shadows, lights of your own
+  that flicker like a failing bulb (`world.light`), a sky, fog, the game's particles in 3D, ground arcs (telegraphs), glows, weapon trails, and the 3D Prototype's filters (Comic cel,
   Pixel, bloom, FXAA); the player picks cards or puppets, the resolution, shadows and the filter in the pause menu
   (`E.World3D.SETTINGS`). Every shader is built in a warm-up frame behind the boot screen, so none stalls the game.
 - **Open worlds** (v0.47.0): `terrain: { height, color, ... }` in place of a level. The ground is the game's height
@@ -113,13 +111,13 @@ self-contained file: it loads the two vendored libraries through its import map,
 ## Checks
 
 `node tools/kit3d-test.mjs`: the 3D labs' rules on the 3D engine's and the kits' sources (WebGPURenderer and node
-materials only, no compute or storage buffers, nothing read back from the GPU, vendored imports); the manual's quick start
-run as the manual hosts it; every 3D page on WebGL 2 and WebGPU (SwiftShader, through the stand-in canvas the 3D labs'
-tests use): the title draws, each slice starts, its proof gives the same hash twice and on both backends, a few seconds
-of scripted play move the hero and build no GPU pipeline mid-game; the camera's lock-on and `world.reach` at four
-refresh rates' steps; every core shape built and drawn on both backends,
-solid where it stands (a hero stops at a crate, lands on a table), and a sheet of each beside its 2D picture; every kit on an upright phone (the 3D picture lies exactly under
-the game's, the touch buttons are there). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
+materials only, no compute or storage buffers, nothing read back from the GPU, vendored imports); the manual's quick
+start run as the manual hosts it; every 3D page on WebGL 2 and WebGPU (SwiftShader, through the stand-in canvas the 3D
+labs' tests use): the title draws, each slice starts, its proof gives the same hash twice and on both backends, a few
+seconds of scripted play move the hero and build no GPU pipeline mid-game; the camera's lock-on at four refresh rates'
+steps; every core shape built and drawn on both backends, solid where it stands (a hero stops at a crate, lands on a
+table), and a sheet of each beside its 2D picture; every kit on an upright phone (the 3D picture lies exactly under the
+game's, the touch buttons are there). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
 `tools/version.mjs` keeps its version line with the rest.
 
 ## Things to know

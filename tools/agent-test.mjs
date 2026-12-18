@@ -48,7 +48,7 @@ const rigs = Array.from({ length: 12 }, (_, i) => new E.Humanoid({ build: builds
   cape: i % 2 ? { len: 5 } : null, hood: i === 5, eyeGlow: i === 7 ? '#ff4030' : null, sleeves: ['short', 'long', 'none'][i % 3], face: { eyes: i % 2 ? 'big' : 'normal' }, size: 1 + (i % 3) * .2 }));
 const blobs = [new E.Blob({ wings: true, mouth: 'fangs' }), new E.Blob({ ears: 'rabbit', feet: true }), new E.Blob({ ears: 'cat', tail: true, horns: true, face: 'front', mouth: true })];
 const moves = Object.keys(E.MOVES), poses = ['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block', 'die', 'down', null], phases = ['wind', 'active', 'recover'];
-const shots = new E.Bullets(game), side = new E.Bullets(game, { plane: 'side' }), grid = new E.SpatialHash(32), flow = new E.FlowField(map);
+const shots = new E.Bullets(game), side = new E.Bullets(game, { plane: 'side' }), flow = new E.FlowField(map);
 const runner = new E.Platformer({ x: 24, z: 16, airJumps: 1, wallJump: true, dash: 220 }), lift = { x: 120, z: 40, w: 32, h: 6, vx: 20, vz: 0 };
 const combo = new E.Combo(['jab', 'cross', 'roundhouse']), slash = new E.Attack('thrust', { reach: 10 }), ORB = E.sprite('.o.\\nooo\\n.o.', { o: '#80e0ff' }, 2);
 const talk = new E.Dialog(game), menu = new E.Menu(game, ['ONE', { label: 'TWO', disabled: true }, 'THREE'], { title: 'MENU', x: 8, y: 8 });
@@ -73,7 +73,7 @@ game.start({ update(dt) {
     }
     combo.update(dt); slash.update(dt); combo.hits(rigs, () => true, () => {}); slash.hits(blobs, () => true, () => {});
     shots.update(dt, map); side.update(dt, level); shots.hit(rigs.map(r => ({ x: r.x, y: r.y, r: 5 })), () => {}, 'foe'); side.hit([{ x: 100, z: 16, w: 10, h: 20 }], () => {}, 'player');
-    grid.build(rigs); grid.near(60, 40, 20, () => {}); flow.update(40, 30); flow.dir(120, 50, 40, 30); map.los(20, 20, 140, 60); map.groundAt(70, 30, 5, 20);
+    flow.update(40, 30); flow.dir(120, 50, 40, 30); map.los(20, 20, 140, 60); map.groundAt(70, 30, 5, 20);
     lift.x += lift.vx * dt; if (lift.x > 180 || lift.x < 100) lift.vx = -lift.vx;
     runner.update(dt, level, { x: Math.sin(t), jump: t % 1 < .5, jumpPressed: t % 1 < dt * 2, up: t % 4 > 3, down: t % 5 > 4.5, dash: t % 3 < dt * 2 }, [lift]);
     if (runner.z < -50) Object.assign(runner, { x: 24, z: 16, vx: 0, vz: 0 });
@@ -172,7 +172,7 @@ if (!only) {
       }
       const game = new E.Game({ canvas: cv }), map = new E.TileMap({ rows: ['#.'], legend: { '#': 1 }, types: { 1: {} } }), level = new E.PlatformMap({ rows: ['#'], legend: { '#': 1 }, types: { 1: {} } });
       const inst = { Game: game, Renderer: game.r, Audio: game.audio, Particles: game.particles, Input: game.input, Humanoid: new E.Humanoid(), Blob: new E.Blob(), TileMap: map, PlatformMap: level,
-        Platformer: new E.Platformer(), Body: new E.Body(), Bullets: new E.Bullets(game), SpatialHash: new E.SpatialHash(), FlowField: new E.FlowField(map), Attack: new E.Attack('slash'),
+        Platformer: new E.Platformer(), Body: new E.Body(), Bullets: new E.Bullets(game), FlowField: new E.FlowField(map), Attack: new E.Attack('slash'),
         Combo: new E.Combo(['jab']), Dialog: new E.Dialog(game), Menu: new E.Menu(game, ['A']), View: E.VIEWS.iso };
       for (const k in inst) own(inst[k], k);
       return [...out];

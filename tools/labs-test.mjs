@@ -137,7 +137,7 @@ for (const href of routes) {
   for (const u of outside) fail(`${href.replace(PLAY, 'index.html')}: loaded ${u}, outside the file`);
   played++;
 }
-// each page keeps its own settings (and save slots, and language): the pages share the play file's path, and the page it
+// each page keeps its own settings (and language): the pages share the play file's path, and the page it
 // plays names what each keeps. Vibration off in the shooter's page leaves 3D action's as it was, and is still off after
 const settled = () => page.waitForFunction(() => window.My3D2dge && My3D2dge.current && My3D2dge.current.settings, null, { timeout: 30000 });
 await page.goto(PLAY + '?play=shooter'); await settled();

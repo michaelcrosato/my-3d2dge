@@ -10,11 +10,9 @@
 //   flow fields    a FlowField follows map.block() and map.set() at its next update
 //   heights        E.HEIGHTS, map.ray/sight/standable/ledge/landing/drop/arcClear, E.inArc's dz, E.targets
 //                  and FlowField over heights, on small maps (a roof edge, a kerb, a gap, a planter, a guard above)
-//   the pointer    the full engine's: its gestures (a box, a long press and a box, a double tap, a pan, a zoom's point);
-//                  the free camera in every ground view and turn (a drag keeps the world under the finger, a zoom keeps
-//                  it under the pointer, bounds, keys); touch zones (a finger holds its zone's act until it lifts, two
-//                  fingers two zones, two in one zone until both lift); a tap on a dialog's choice picks it (these lived
-//                  in the strategy, physics and story modules' tests until those modules went, D274)
+//   the pointer    the full engine's: its gestures (a finger's drag and a middle button's a pan, a left drag none, a
+//                  zoom's point); a tap on a dialog's choice picks it (these lived in the strategy, physics and story
+//                  modules' tests until those modules went, D274)
 //   the matrix     what 96 builders patched into the engine (cc-matrix, v0.85.2; docs/HANDOFF-MATRIX.md): the font draws
 //                  every symbol input.label() returns and the accented letters, from the agent edition's table of digit
 //                  rows, every glyph of both fonts as at v0.86.0; a rig moved with vx alone keeps finite
@@ -30,9 +28,6 @@
 //   the cape       E.Humanoid's cloth on both editions: a walk's start lifts it no higher than 40 degrees and a run's no
 //                  higher than 80, though a run still trails it; half a turn on the spot leaves it out at his side no
 //                  longer than a twentieth of a second (it would show edge-on, a stick at his hip)
-//   picking        map.pick on a map of heights in every ready-made view, turned four ways and zoomed: the cell and face
-//                  the line of sight meets first, against a test of every cell's box; the camera's offset; off the map;
-//                  in Chromium, r.pick on a body drawn from its kept image (r.actor's every) the box it has redrawn
 //   audio          audio.duck(on) is public
 //   third person   E.sees, E.hears, maps built in code (fill, setFloor) and r.marker's edge arrow on both editions; on the
 //                  full one E.Mover climbs, vaults, leaps a gap, hops down, rolls, takes fall damage and jumps once a press,
@@ -105,7 +100,6 @@ for (const [ed, file] of EDITIONS) {
   map.set(4, 1, 1); check(`${ed}: flow field follows set() closing a door`, at() === 10, 'distance ' + d(7, 1));
   map.set(4, 1, 0); check(`${ed}: flow field follows set() opening a door`, at() === 6, 'distance ' + d(7, 1));
   heights(E, ed);
-  picks(E, ed);
   examples(E, ed);
   lifecycle(E, ed);
   seesAndMaps(E, ed);
@@ -115,7 +109,7 @@ for (const [ed, file] of EDITIONS) {
   arcades(E, ed);   // (the arcade module loads after either edition)
   views(E, ed);   // (and the mode7 module)
   dialogs(E, ed);
-  if (ed === 'full') pointer(E, ed);   // (the gestures, the free camera, touch zones and a dialog's tap are the full engine's)
+  if (ed === 'full') pointer(E, ed);   // (the gestures and a dialog's tap are the full engine's)
   shellHeadless(E, ed);
   matrixFixes(E, ed);
   matrixInput(E, ed);
@@ -299,10 +293,6 @@ function matrixInput2(E, ed) {
   const was = E.px.sprite; E.px.sprite = (g, sp, ...a) => { widths.push(sp.w); return was(g, sp, ...a); };
   try { pg.start({ update() {}, draw(r) { ppu = r.ppu; r.sprite(40, 40, 0, spr); r.sprite(60, 40, 0, spr, { world: true }); } }); pg.advance(.05); } finally { E.px.sprite = was; }
   check(`${ed}: r.ppu is the view's pixels per unit (threequarter 1.5 at zoom 1); r.sprite(..., { world: true }) grows with it`, ppu === 1.5 && widths.join() === '2,3', JSON.stringify({ ppu, widths }));
-  // 3.9 a long piece of geometry queued a cell at a time (each piece sorts at its own place, clipped to its part)
-  const qg = new E.Game({ headless: true, draw: true, view: 'iso' }); let pieces = null, calls = 0;
-  qg.start({ update() {}, draw(r) { if (!r.queueSpan) return; const n0 = r._items.length; r.queueSpan([0, 40], [96, 40], 0, 32, g => { calls++; }, { occluder: true }); pieces = r._items.slice(n0).map(it => Math.round(it.k * 100) / 100); } }); qg.advance(.05);
-  check(`${ed}: r.queueSpan(a, b, z, h, fn): a 96-unit wall queued as six cell-long pieces, each at its own depth, fn drawing each`, !!pieces && pieces.length === 6 && new Set(pieces).size === 6 && calls === 6, JSON.stringify({ pieces, calls }));
   // 3.11 colours: rgb(), rgba(), hsl(), hsla() and the basic names are colours too; px takes [r, g, b]
   const C = c => JSON.stringify(E.hex(c)), g0 = { fillStyle: '', fillRect() {}, _c: null };
   E.px.rect(g0, 0, 0, 1, 1, [255, 128, 0]);
@@ -505,55 +495,6 @@ function lifecycle(E, ed) {
   check(`${ed}: dispose() ends it`, game.disposed && E.current !== game);
   let threw = ''; try { new E.Game({ headless: true }).advance(1); } catch (e) { threw = e.message; }
   check(`${ed}: advance() before start() says what to do`, /start/.test(threw), threw);
-}
-
-// map.pick: the cell under a screen point, checked against a test of its own (the line of sight against every cell's box,
-// the hit nearest the camera kept) at random points over the map, in every view, turned four ways, at two zooms
-function picks(E, ed) {
-  const R = E.rng(7), H = [0, 0, 8, 16, 24, 40], W = 9, D = 7, cells = [], types = { 1: { h: 8 }, 2: { h: 16 }, 3: { h: 24 }, 4: { h: 40 } };
-  for (let i = 0; i < W * D; i++) { const h = H[Math.floor(R() * H.length)]; cells.push(h ? [0, 8, 16, 24, 40].indexOf(h) : 0); }
-  const map = new E.TileMap({ w: W, h: D, cells, types }), T = map.T;
-  // the slab test: where the line through screen point (px, py) first meets a cell's box, from the camera's side
-  const truth = (v, px, py) => {
-    const N = [v.ay * v.bz, -v.ax * v.bz, v.ax * v.by - v.ay * v.bx], M = [[v.ax, v.ay, 0], [v.bx, v.by, v.bz]];
-    const a = M[0].reduce((s, x) => s + x * x, 0), b = M[0].reduce((s, x, i) => s + x * M[1][i], 0), c = M[1].reduce((s, x) => s + x * x, 0), dt = a * c - b * b;
-    const u = (c * px - b * py) / dt, w = (a * py - b * px) / dt, P = [0, 1, 2].map(i => M[0][i] * u + M[1][i] * w);
-    let best = null;
-    for (let cy = 0; cy < D; cy++) for (let cx = 0; cx < W; cx++) {
-      const h = map.height(cx, cy), lo = [cx * T, cy * T, 0], hi = [cx * T + T, cy * T + T, h];
-      let t0 = -Infinity, t1 = Infinity, ax = -1, ok = true;   // t: along N, toward the camera; the entry is the largest t
-      for (let i = 0; i < 3 && ok; i++) {
-        if (Math.abs(N[i]) < 1e-12) { if (P[i] < lo[i] - 1e-9 || P[i] > hi[i] + 1e-9) ok = false; continue; }
-        const p = (lo[i] - P[i]) / N[i], q = (hi[i] - P[i]) / N[i], e = Math.max(p, q), x = Math.min(p, q);
-        if (e < t1) { t1 = e; ax = i; } t0 = Math.max(t0, x);
-      }
-      if (!ok || t0 > t1 + 1e-9) continue;
-      if (!best || t1 > best.t) best = { t: t1, cx, cy, face: ax === 2 ? 'top' : 'side' };
-    }
-    return best;
-  };
-  let n = 0, bad = [], tops = 0, sides = 0;
-  for (const id of Object.keys(E.VIEWS)) for (const turn of [0, 90, 180, 270]) for (const zoom of [1, 2]) {
-    const b = E.VIEWS[id], v = new E.View(id, b.label, b.yawDeg + turn, b.pitchDeg, b.scale * zoom, b.zBoost), pts = [];
-    for (const x of [0, W * T]) for (const y of [0, D * T]) for (const z of [0, 40]) pts.push(v.p(x, y, z));
-    const x0 = Math.min(...pts.map(p => p[0])) - 6, x1 = Math.max(...pts.map(p => p[0])) + 6, y0 = Math.min(...pts.map(p => p[1])) - 6, y1 = Math.max(...pts.map(p => p[1])) + 6;
-    for (let k = 0; k < 120; k++) {
-      const px = x0 + R() * (x1 - x0), py = y0 + R() * (y1 - y0), want = truth(v, px, py), ix = Math.floor(R() * 200 - 100), iy = Math.floor(R() * 200 - 100);
-      const got = map.pick(px - ix, py - iy, { view: v, ix, iy });
-      n++;
-      const same = want ? got && got.cx === want.cx && got.cy === want.cy && got.face === want.face : !got;
-      if (!same) bad.push(`${id}+${turn}x${zoom} (${px.toFixed(1)}, ${py.toFixed(1)}): want ${want ? want.cx + ',' + want.cy + ' ' + want.face : 'null'}, got ${got ? got.cx + ',' + got.cy + ' ' + got.face : 'null'}`);
-      else if (want) want.face === 'top' ? tops++ : sides++;
-    }
-  }
-  check(`${ed}: map.pick finds the cell and face the line of sight meets first, in ${Object.keys(E.VIEWS).length} views x 4 turns x 2 zooms (${n} points: ${tops} tops, ${sides} faces)`, !bad.length && tops > n / 4 && sides > n / 20, bad.length + ' wrong: ' + bad.slice(0, 4).join('; '));
-  // a cell's top seen from the camera, its middle picked: that cell, its height
-  const v = E.VIEWS.iso, h = map.height(4, 3), [qx, qy] = v.p(4.5 * T, 3.5 * T, h), hit = map.pick(qx, qy, { view: v, ix: 0, iy: 0 }), see = truth(v, qx, qy);
-  check(`${ed}: map.pick on a top's middle gives that top at its height (or what stands in front of it)`, hit && hit.cx === see.cx && hit.cy === see.cy && (see.cx !== 4 || see.cy !== 3 || Math.abs(hit.z - h) < 1e-6), JSON.stringify(hit));
-  // a headless game's camera at the start: a point off the map is null
-  const game = new E.Game({ headless: true, view: 'iso' });
-  check(`${ed}: map.pick reads a game's view and camera; off the map, null`, map.pick(-5000, -5000, game) === null && map.pick(...v.p(W * T / 2, D * T / 2, 0).map((c, i) => c - (i ? game.screen.iy : game.screen.ix)), game) !== null);
-  game.dispose();
 }
 
 // the height rules (E.HEIGHTS): collision, standing, sight, reach and navigation read heights the same way
@@ -802,26 +743,9 @@ function seesAndMaps(E, ed) {
   built.fill(1, 1, 2, 2, 0); check(`${ed}: fill() with 0 clears`, built.cell(1, 1) === 0 && built.cell(2, 2) === 0);
 }
 
-// motion and presentation (the genre plan's M1, v0.62.0): tweens, scripts, paths, frames, turns, swaps, wrap-around, input
-// sequences, the camera's window and framing, the weather and the transitions' names, headless
+// motion and presentation (the genre plan's M1, v0.62.0): paths, frames, turns, swaps, wrap-around, the easings, the camera's
+// window and framing, headless
 function motion(E, ed) {
-  const scenes = { a: { update() {}, draw() {} }, b: { update() {}, draw() {} } };
-  const game = new E.Game({ headless: true }), o = { x: 0 }; game.start({ scenes, scene: 'a' }); game.advance(1 / 120);
-  const tw = game.tween(o, { x: 10 }, 1, { ease: 'linear' }); game.advance(.5); const half = o.x;
-  game.paused = true; game.advance(.5); const paused = o.x; game.paused = false;
-  game.timeScale = .5; game.advance(.5); const slow = o.x; game.timeScale = 1;
-  game.go('b', null, { fade: 0 }); game.advance(.5);
-  check(`${ed}: game.tween runs on game time: halfway at half time, still while paused, half speed in slow motion, ended by a scene change`, Math.abs(half - 5) < 1e-9 && paused === half && Math.abs(slow - 7.5) < 1e-9 && o.x === slow && tw.done, [half, paused, slow, o.x, tw.done].join(' '));
-  const k = { x: 0 }, kept = game.tween(k, { x: 1 }, 1, { keep: true }); game.go('a', null, { fade: 0 }); game.advance(1.01);
-  check(`${ed}: a kept tween outlives the scene and ends exactly on its values`, kept.done && k.x === 1, k.x);
-  const y = { v: 0 }; let ended = 0; game.tween(y, { v: 4 }, .25, { repeat: 1, yoyo: true, onDone: () => ended++ }); game.advance(.25); const top = y.v; game.advance(.26);
-  check(`${ed}: repeat and yoyo play it there and back; onDone once`, Math.abs(top - 4) < .1 && y.v === 0 && ended === 1, [top, y.v, ended].join(' '));
-  const ev = [], t0 = game.time, door = { open: false }, at = () => +(game.time - t0).toFixed(4);
-  const sc = game.script(function* () { ev.push(at()); yield .5; ev.push(at()); yield E.until(() => door.open); ev.push(at()); yield game.tween(o, { x: 0 }, .25); ev.push(at()); yield E.all([.1, function* () { yield .2; }]); ev.push(at()); yield E.any([10, () => true]); yield; ev.push(at()); return 'done'; });
-  game.advance(.75); door.open = true; game.advance(1);
-  check(`${ed}: game.script waits at each yield: seconds, E.until, a tween, E.all of a wait and a generator, E.any, a step`, ev.join() === '0,0.5,0.7583,1.0083,1.2083,1.2167' && sc.done && sc.value === 'done', ev.join());
-  const late = game.script(function* () { yield 5; ev.push('late'); }); game.go('b', null, { fade: 0 }); game.advance(6);
-  check(`${ed}: a script ends with the scene unless kept`, late.done && !ev.includes('late'));
   // paths
   const sq = new E.Path([[0, 0], [10, 0], [10, 10], [0, 10]], { closed: true }), p15 = sq.at(15), p45 = sq.at(45);
   check(`${ed}: E.Path: a closed square's length, its points by distance (wrapping round), headings, nearest`, sq.length === 40 && p15.x === 10 && p15.y === 5 && Math.abs(p15.angle - Math.PI / 2) < 1e-9 && p45.x === 5 && p45.y === 0 && sq.nearest(10, 4) === 14 && sq.nearest(3, -2) === 3, JSON.stringify([p15, p45]));
@@ -838,22 +762,6 @@ function motion(E, ed) {
   check(`${ed}: E.recolor swaps colors by color or by character`, px(sw, 0, 0) === '#123456' && px(sw, 1, 0) === '#abcdef' && px(f1, 0, 0) === '#ff0000');
   check(`${ed}: E.wrap: across the seam`, E.wrap(-1, 0, 10) === 9 && E.wrap(330, 0, 320) === 10 && E.wrap(5, 0, 10) === 5);
   check(`${ed}: E.ease has Penner's set, each from 0 to 1`, ['linear', 'inSine', 'outSine', 'inOutSine', 'inQuad', 'outQuad', 'inOutQuad', 'inCubic', 'outCubic', 'inOutCubic', 'inBack', 'outBack', 'inOutBack', 'inElastic', 'outElastic', 'inOutElastic', 'inBounce', 'outBounce', 'inOutBounce'].every(n => E.ease[n] && Math.abs(E.ease[n](0)) < 1e-9 && Math.abs(E.ease[n](1) - 1) < 1e-9));
-  // input sequences: a quarter circle forward, mirrored by facing
-  const g2 = new E.Game({ headless: true }), I = g2.input; g2.start({ update() {}, draw() {} }); g2.advance(1 / 120);
-  let hits = [];
-  const step = n => { for (let i = 0; i < n; i++) { g2.advance(1 / 120); hits.push([I.motion('236', 'attack'), I.motion('236', 'attack', { facing: -1 }), I.sequence(['up', 'up', 'down', 'attack'], { window: 2 })]); } };
-  const press = (dirs, btn) => { for (const d of ['up', 'down', 'left', 'right']) I.hold(d, dirs.includes(d)); if (btn) I.tap(btn); step(3); };
-  press(['down']); press(['down', 'right']); press(['right']); press(['right'], 'attack');
-  const right = hits.map(h => h[0]).filter(Boolean).length, mirror = hits.some(h => h[1]); hits = []; press([]); step(80);
-  press(['down']); press(['down', 'left']); press(['left']); press(['left'], 'attack');
-  const left = hits.some(h => h[1]), notRight = !hits.some(h => h[0]); hits = []; press([]); step(80);
-  press(['down']); press(['down', 'right']); press(['right'], 'attack');
-  const same = hits.some(h => h[0]); hits = []; press([]); step(80);
-  press(['down']); step(80); press(['down', 'right']); press(['right'], 'attack');
-  const slowMove = hits.some(h => h[0]); hits = []; press([]);
-  press(['up']); press([]); press(['up']); press([]); press(['down']); press(['down'], 'attack');
-  check(`${ed}: input.motion('236', 'attack'): true on one step for a fighter facing right, mirrored for one facing left, the button allowed on the motion's last step, not when too slow`, right === 1 && !mirror && left && notRight && same && !slowMove, JSON.stringify({ right, mirror, left, notRight, same, slowMove }));
-  check(`${ed}: input.sequence: a code of repeated directions; input.history in numpad notation`, hits.some(h => h[2]) && I.history.slice(-2).map(h => h.dir + ':' + h.pressed).join() === '2:,2:attack', I.history.slice(-3).map(h => h.dir + ':' + h.pressed).join());
   // the camera: a window, a height followed on landing, framing two things
   const g3 = new E.Game({ headless: true, view: 'side' }), hero = { x: 100, y: 0, z: 0, onGround: true }; g3.start({ update() {}, draw() {} });
   g3.follow(hero, { z: 0 }); g3.cam.smooth = 0; g3.cam.window = [60, 0]; g3.advance(2 / 120);
@@ -864,12 +772,6 @@ function motion(E, ed) {
   const g4 = new E.Game({ headless: true, view: 'side' }), a = { x: 0, y: 0, z: 0 }, b = { x: 200, y: 0, z: 0 }; g4.start({ update() {}, draw() {} });
   g4.cam.smooth = 0; g4.cam.frame([a, b]); g4.advance(2 / 120); const mid4 = g4.cam.x + g4.W / 2, want = g4.view.p(100, 0, 0)[0], z1 = g4.zoom; b.x = 1200; g4.advance(.1);
   check(`${ed}: cam.frame keeps two things in view: centred between them, zoomed out (no further than its least) as they part`, mid4 === want && z1 === 1 && g4.zoom === .5, [mid4, z1, g4.zoom].join(' '));
-  // the weather headless: its own stream, the same twice; lightning flashes
-  const wx = seed => { const g = new E.Game({ headless: true, view: 'iso' }); g.start({ update() {}, draw() {} }); let fl = 0; const f = g.flash.bind(g); g.flash = (...x) => { fl++; f(...x); }; g.weather = { kind: 'rain', amount: .6, lightning: 1 }; const r = Math.random; let n = 0; Math.random = () => { n++; return r(); }; g.advance(12); Math.random = r; return { calls: n, fl, drops: g._wx.drops.length, at: g._wx.drops.slice(0, 5).map(d => [d.x, d.y, d.z].map(v => v.toFixed(3)).join()).join('|') }; };
-  const W1 = wx(), W2 = wx();
-  check(`${ed}: game.weather: pooled drops from its own stream (never Math.random), the same twice; lightning flashes`, W1.calls === 0 && W1.at === W2.at && W1.drops === Math.round(.6 * E.WEATHER.rain.n) && W1.fl >= 2, JSON.stringify(W1));
-  const g5 = new E.Game({ headless: true }); g5.start({ scenes, scene: 'a' }); g5.weather = { kind: 'snow' }; g5.go('b', null, { fade: 'iris', seconds: .2 }); g5.advance(.5);
-  check(`${ed}: game.go with a transition's name goes there in its seconds; the weather ends with the scene`, g5.sceneName === 'b' && g5.weather === null, g5.sceneName + ' ' + JSON.stringify(g5.weather));
 }
 
 // the mode7 module (M6a): a floor point projected and back at any heading and pitch, nearer is lower and larger, the
@@ -1055,47 +957,17 @@ function traversal(E, ed) {
     check(`${ed}: traversal: the rig crawls prone, swims level and hangs at a swing's angle`, crawl.head[2] < stand.head[2] * .45 && Math.abs(swim.head[2] - swim.hip[2]) < 6 && swim.head[0] > 6 && swing.hand[2] > swing.head[2] && Math.abs(swing.foot[0] - swing.hand[0]) > 6, [crawl.head[2].toFixed(1), stand.head[2].toFixed(1), (swim.head[2] - swim.hip[2]).toFixed(1), swim.head[0].toFixed(1), (swing.foot[0] - swing.hand[0]).toFixed(1)].join()); }
 }
 
-// the pointer (the full engine's input): its gestures, the free camera in every ground view and turn, touch zones, a tap
-// on a dialog's choice. They lived in the strategy, physics and story modules' tests until those modules went (D274)
+// the pointer (the full engine's input): its gestures, a tap on a dialog's choice. They lived in the strategy, physics
+// and story modules' tests until those modules went (D274)
 function pointer(E, ed) {
   // gestures, fed as a browser would give them
-  { const g = new E.Game({ headless: true, view: 'topdown' }), I = g.input, seen = []; g.start({ update() { for (const [k, v] of [['box', I.box()], ['long', I.longPress()], ['tap2', I.doubleTap()], ['pan', I.pan()]]) if (v) seen.push(k + (k === 'box' ? (v.done ? '!' : '') : '')); }, draw() {} });
+  { const g = new E.Game({ headless: true, view: 'topdown' }), I = g.input, seen = []; g.start({ update() { const p = I.pan(); if (p) seen.push('pan' + p.join()); if (I.clicked()) seen.push('click'); }, draw() {} });
     const step = () => g.advance(1 / 120);
     I.feed('down', 10, 10); step(); I.feed('move', 40, 30); step(); I.feed('up', 40, 30); step();
-    I.feed('down', 60, 60); I.feed('up', 60, 60); g.advance(.1); I.feed('down', 61, 60); I.feed('up', 61, 60); step();
-    I.feed('down', 90, 90, { touch: true }); g.advance(.5); I.feed('move', 110, 100, { touch: true }); step(); I.feed('up', 110, 100, { touch: true }); step();
-    I.feed('down', 90, 90, { touch: true }); step(); I.feed('move', 105, 92, { touch: true }); step(); I.feed('up', 105, 92, { touch: true }); step(); I.feed('zoom', 33, 44);
-    check(`${ed}: input gestures: a mouse's drag is a box, two clicks a double tap, a long press then a drag a box, a finger's drag a pan; a zoom's point`, seen.join(' ') === 'box box! tap2 long box box! pan' && I.zoomPoint().join() === '33,44', seen.join(' '));
-    g.dispose(); }
-  // the free camera in every ground view and turn: a drag keeps the world point under the finger there, a zoom keeps the
-  // point under the pointer there (during its preview and after), bounds hold it, the keys move it
-  let bad = [];
-  for (const view of ['iso', 'threequarter', 'topdown', 'overhead']) for (const turn of [0, 90, 180]) {
-    const g = new E.Game({ headless: true, view }), I = g.input, S = g.screen, at = (sx, sy) => { const v = g.view, z = g._zoomTo || g.zoom, k = g.zoom / z; return v.toGround(g.cam.x + S.W / 2 + (sx - S.W / 2) * k, g.cam.y + S.H / 2 + (sy - S.H / 2) * k); };
-    g.start({ scenes: { s: { camera: { zoom: [.5, 3] }, update() {}, draw() {} } }, scene: 's' }); g.rotateView(turn); g.cam.free = { bounds: [-2000, -2000, 2000, 2000] }; g.focus(300, 200); g.advance(.05);
-    const P = [120, 90], w0 = at(...P); I.feed('down', ...P, { button: 1 }); g.advance(1 / 120);
-    for (let i = 1; i <= 4; i++) { I.feed('move', P[0] + 10 * i, P[1] + 6 * i, { button: 1 }); g.advance(1 / 120); }
-    I.feed('up', P[0] + 40, P[1] + 24, { button: 1 }); g.advance(1 / 120);
-    const w1 = at(P[0] + 40, P[1] + 24), drag = Math.hypot(w1[0] - w0[0], w1[1] - w0[1]);
-    const Q = [70, 150], z0 = at(...Q); I.feed('zoom', ...Q, { k: 1.3 }); g.advance(1 / 120); const z1 = at(...Q); g.advance(.4); const z2 = at(...Q);
-    const zoom = Math.max(Math.hypot(z1[0] - z0[0], z1[1] - z0[1]), Math.hypot(z2[0] - z0[0], z2[1] - z0[1]));
-    if (drag > 1 || zoom > 1.5 || !(g.zoom > 1.2)) bad.push(`${view}+${turn}: drag off by ${drag.toFixed(2)}, zoom by ${zoom.toFixed(2)} (zoom ${g.zoom})`);
-    g.dispose();
-  }
-  { const g = new E.Game({ headless: true, view: 'iso' }), I = g.input; g.start({ update() {}, draw() {} }); g.cam.free = { bounds: [0, 0, 400, 300], speed: 200 }; g.focus(200, 150); g.advance(.05);
-    const a = [g.cam.tx, g.cam.ty]; I.hold('right'); g.advance(.5); I.hold('right', false); const b = [g.cam.tx, g.cam.ty];
-    I.hold('left'); g.advance(20); I.hold('left', false);
-    check(`${ed}: the free camera: a drag keeps the world under the finger and a zoom keeps it under the pointer, in four views turned three ways; the keys pan it; bounds hold it`, !bad.length && Math.hypot(b[0] - a[0], b[1] - a[1]) > 40 && g.cam.tx >= 0 && g.cam.ty <= 300 && (g.cam.tx === 0 || g.cam.ty === 300), bad.slice(0, 3).join('; ') + ` keys moved ${Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(0)}, bounded at ${g.cam.tx.toFixed(0)}, ${g.cam.ty.toFixed(0)}`);
-    g.dispose(); }
-  // touch zones (M11b): a finger in a zone holds its act until it lifts, two fingers two zones, two in one zone hold it
-  // until both lift; no stick, no tap; with no zones a finger is a gesture again
-  { const g = new E.Game({ headless: true, view: 'overhead', input: Object.assign({}, E.Input.DEFAULT, { flipL: ['KeyZ'], flipR: ['KeyM'] }) }), I = g.input, W = g.screen.W, H = g.screen.H, seen = [];
-    g.start({ update() { seen.push((I.down('flipL') ? 'L' : '-') + (I.down('flipR') ? 'R' : '-') + (I.clicked() ? 'c' : '')); }, draw() {} });
-    const step = () => g.advance(1 / 120), f = (t, x, id) => { I.feed(t, x, H / 2, { touch: true, id }); step(); };
-    I.zones = [{ x0: 0, y0: 0, x1: .5, y1: 1, act: 'flipL' }, { x0: .5, y0: 0, x1: 1, y1: 1, act: 'flipR' }];
-    f('down', W * .25, 1); f('down', W * .75, 2); f('up', W * .25, 1); f('up', W * .75, 2); f('down', W * .1, 3); f('down', W * .3, 4); f('up', W * .1, 3); f('up', W * .3, 4);
-    I.zones = null; f('down', W * .25, 5); f('up', W * .25, 5); step();
-    check(`${ed}: input zones: a finger holds its zone's act until it lifts, two fingers two zones, two in one zone until both lift; none: a tap`, seen.join(' ') === 'L- LR -R -- L- L- L- -- -- --c --', seen.join(' '));
+    I.feed('down', 60, 60); I.feed('up', 60, 60); step();
+    I.feed('down', 90, 90, { touch: true }); step(); I.feed('move', 105, 92, { touch: true }); step(); I.feed('up', 105, 92, { touch: true }); step();
+    I.feed('down', 50, 50, { button: 1 }); step(); I.feed('move', 56, 58, { button: 1 }); step(); I.feed('up', 56, 58, { button: 1 }); step(); I.feed('zoom', 33, 44);
+    check(`${ed}: input gestures: a mouse's left drag is none, a click a click, a finger's drag and a middle button's a pan by how far it went; a zoom's point`, seen.join(' ') === 'click pan15,2 pan6,8' && I.zoomPoint().join() === '33,44', seen.join(' '));
     g.dispose(); }
   // a tap on a dialog's choice picks it (choiceAt gives where)
   { const g = new E.Game({ headless: true }), D = new E.Dialog(g); let picked = -1; D.say('Which?', { choices: ['ONE', 'TWO', 'THREE'], onChoice: i => { picked = i; } }); g.start({ update(dt) { D.update(dt); }, draw() {} });
@@ -1246,15 +1118,6 @@ const BEATS = (hz, headless) => {
   return log.join(' ');
 };
 // the rest of the clock's contract, at 60 Hz
-// a script's timeline and a tween at a refresh rate (M1): the same at every rate, as the steps are
-const TIMELINE = hz => {
-  const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: 'snes' }), frame = 1000 / hz, log = [], o = { x: 0 };
-  let frames = 0;
-  game.start({ update() {}, draw() {} });
-  game.script(function* () { for (let i = 0; i < 6; i++) { yield .13; log.push(game.time.toFixed(6)); } const t = game.tween(o, { x: 100 }, .37, { ease: 'outBounce' }); yield t; log.push(game.time.toFixed(6) + ':' + o.x); });
-  while (frames * frame < 2000) window.__frame(++frames * frame);
-  return log.join(' ');
-};
 const RULES = () => {
   const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: 'snes' }), I = game.input, out = {};
   let f = 0, dts = [], pressedAtZero = false, unpaused = false;
@@ -2085,23 +1948,6 @@ const SHELL = () => {
   game.dispose(); out.gone = !q('.esh') && game.shell === null;
   return out;
 };
-// r.pick on a body drawn from its kept image (r.actor's every): the same box as on the frames it is redrawn, so where two
-// bodies' boxes meet the answer holds from frame to frame. Its box is scanned through r.pick on a line across its middle
-// and one down it, on the frame it is drawn and on the two its image is kept
-const PICK_KEPT = () => {
-  const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: 'snes', view: 'iso', loop: false }), rig = new E.Humanoid({ size: .62 }), who = { name: 'body' };
-  game.start({ update() {}, draw(r) { r.sky(['#000', '#000']); r.actor(60, 60, 0, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { pick: who, every: 3, key: who }); } });
-  game.follow({ x: 60, y: 60, z: 0 });
-  const R = game.r, out = [];
-  for (let f = 0; f < 6; f++) {
-    game.advance(1 / 60, { draw: true });
-    const [cx, cy] = R.w(60, 60, 0), xs = [], ys = [];
-    for (let x = Math.round(cx) - 30; x <= Math.round(cx) + 30; x++) if (R.pick(x, Math.round(cy) - 8).includes(who)) xs.push(x);
-    for (let y = Math.round(cy) - 40; y <= Math.round(cy) + 10; y++) if (R.pick(Math.round(cx), y).includes(who)) ys.push(y);
-    out.push([xs[0], xs[xs.length - 1], ys[0], ys[ys.length - 1]].join(','));
-  }
-  return out;
-};
 // docs/ASSETS.md's examples in a game: the surfaces (on a small map), the stool, the worked entries (as card-<id>), and
 // the use block in draw (its shape, its solid and its sprite); what is drawn with and without it, and every warning
 const CARD = ([use, surf, entry, worked]) => {
@@ -2161,8 +2007,6 @@ for (const [ed, file] of EDITIONS) {
     check(`${ed}: the fonts draw letters they lack with the device's font (你好 lights ${r.han.n} pixels, ?? ${r.qq.n}); an Arabic line in a box ends at its right edge (x ${r.ar.x1} of 160)`, r.han.n > 2 * r.qq.n && r.w >= 20 && r.ar.n > 20 && r.ar.x1 >= 150 && r.ar.x1 <= 161 && r.ar.x0 > 20 && !errors.length, JSON.stringify(r) + ' ' + errors.join(' | '));
   }
   if (ed === 'full') {
-    const T = {}; for (const hz of [60, 90, 120, 144]) T[hz] = await run(TIMELINE, hz);
-    check(`${ed}: a script's waits and a tween give the same timeline at 60, 90, 120 and 144 Hz`, T[60].split(' ').length === 7 && [90, 120, 144].every(hz => T[hz] === T[60]), JSON.stringify(T));
     const B = {}, node = new Function('My3D2dge', 'return (' + BEATS + ')')(load('engine/my-3d2dge.js'))(60, true); for (const hz of [60, 90, 120, 144]) B[hz] = await run(BEATS, hz);
     check(`${ed}: the music clock: its beats, an at(), a synced song's pause, a tempo change and a layer on the same steps headless (Node) and in the browser at 60, 90, 120 and 144 Hz`, node.split(' ').length > 8 && [60, 90, 120, 144].every(hz => B[hz] === node), 'Node: ' + node + (B[60] !== node ? ' | 60 Hz: ' + B[60] : ''));
   }
@@ -2205,10 +2049,6 @@ for (const [ed, file] of EDITIONS) {
     console.log('  x-ray:', JSON.stringify(X));
     check(`${ed}: x-ray: a tall wall or a tall prop in front shows the hero through it; a cut-down wall or low grass doesn't`, X.tall > 20 && X.pillar > 20 && X.low === 0 && X.grass === 0, JSON.stringify(X));
     check(`${ed}: x-ray: hides: true makes a low prop hide; the outline is on by default, outline: false leaves it out`, X.grassHides > 0 && X.outline > 10 && X.noOutline === 0, JSON.stringify(X));
-  }
-  if (ed === 'full') {
-    const PK = await run(PICK_KEPT);
-    check(`${ed}: r.pick gives a body drawn from its kept image (every: 3) the same box as on the frames it is redrawn`, PK.length === 6 && PK.every(b => b === PK[0]) && !/undefined/.test(PK[0]), PK.join(' | '));
   }
   const CODE = FENCED('docs/ASSETS.md').map(x => x.code), K = await run(CARD, CODE);
   console.log('  the asset card:', JSON.stringify(Object.assign({}, K, { warns: K.warns.length })));
