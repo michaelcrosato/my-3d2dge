@@ -22,8 +22,7 @@
 //      moving nothing from under it. A thumb resting on the stick (the shooter's: a drag from anywhere) holds no new
 //      screen: after the keys, at rest on it in play (its press held), GAME OVER comes up a thumb's size, and so do the
 //      Shell's Settings in a page of their own; on GAME OVER one that lands on the stick's half and moves past a tap's
-//      reach lets the rows grow while it rests, and a slow tap there (held past a long press) still picks the row it
-//      pressed on
+//      reach lets the rows grow while it rests, and a slow tap there (held .6 s) still picks the row it pressed on
 //  26. the end menu's flicks (stick): GAME OVER (upright and on its side) goes to the title on a sideways flick, not one in
 //      its first moment (a dodge mashed as the run ends); a real finger's flick that begins on the stick's half (on
 //      RETRY's row there too) backs out of GAME OVER held either way
@@ -38,7 +37,8 @@
 // the platformer's toast over its card and its two thumbs (input.clicked()). The 3D kits hold the columns, GAME OVER's
 // flick and the toast over a card (tools/kit3d-test.mjs, 4). The army's case (17) went with the strategy module and its
 // fixture: 200 units under orders in budget, r.pick over a crowd, a tap that selects and orders, a long press's box, a drag
-// that pans (r.pick on a kept image and the free camera's drag stay in tools/contract-test.mjs).
+// that pans (r.pick, the box and the free camera went from the engine with D277; a drag's pan stays in
+// tools/contract-test.mjs).
 // Usage: node tools/phone-test.mjs [kit ...]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1
 // on failure. Each check prints what it measured, so a failure says what a player would have seen.
 import { chromium } from './browser.mjs';
@@ -408,7 +408,7 @@ if (want('menus')) {
     const se = await still(async page => { await ev(page, () => window.__game.game.menu('settings')); await wait(400); return { tabs: await ev(page, () => [...document.querySelectorAll('.esh-tabs button, .esh input[type=range]')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height))) }; });
     check(`menus ${label}: after the keys, a thumb resting still on the stick in play (its press held): the Shell's Settings tabs and sliders come up a thumb's size`, se.dev === 'keyboard' && se.on && se.held && se.tabs.length >= 3 && Math.min(...se.tabs) >= 44 && !se.errors.length, `${se.said}; Settings' ${se.tabs.join(' ')} CSS px`);
     // on GAME OVER, where nothing steers: after the keys a thumb that lands on the stick's half and moves past a tap's reach
-    // lets the rows grow while it rests there (it picks nothing as it lifts); a slow tap there, held past a long press on
+    // lets the rows grow while it rests there (it picks nothing as it lifts); a slow tap there, held .6 s on
     // TITLE's row as drawn small, is a tap all the same and picks TITLE (the rows held under it)
     { const { page, ctx, errors, cdp } = await open('shooter', vp); await wait(300); await lastMenu(page);
       await ev(page, () => window.__game.game.go('over', { from: 'shooter' }, { fade: 0 })); await wait(800); await useKeys(page);

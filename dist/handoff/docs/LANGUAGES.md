@@ -11,7 +11,7 @@ is how a game uses it. The engine's side is section 6b of `engine/my-3d2dge.js` 
 
 1. **Words players read are lines.** Keep them in the page's `<script type="application/json" id="game-lines">` block in
    its `<head>`, each under an id (`^[a-z0-9_]+(\.[a-z0-9_]+)*$`: `menu.start`, `rpg.shop.buy`), and show them with
-   `E.t('menu.start')`. The engine's own words (its menus, settings, saves, notices, key names) are lines too, under
+   `E.t('menu.start')`. The engine's own words (its menus, settings, notices, key names) are lines too, under
    `engine.*` ids: `node tools/lines.mjs page.html` puts them in the page's block. A word left in the code shows in
    English in every language; `?lang=en-XA` brackets every line, so a word without brackets is one.
 2. **Whole sentences with `{blanks}`**, never glued: `E.t('hud.score', { points })` for `"Score {points}"`. A number is

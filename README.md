@@ -68,8 +68,8 @@ keeps the pause menu, settings, touch buttons, boot screen and sound. `new E.Wor
 written as text (walls, raised floors, stairs, platforms in the air, pits, pillars, braziers), heroes walked by Rapier's
 character controller and mobs that are physics bodies, the 2D engine's rigs as cards or 3D puppets, pickups and set
 dressing drawn by code, moving platforms, a camera with the 2D views in real 3D plus chase, first person, fly and fixed,
-lock-on, split screen, torches, a sun, a sky, a flashlight, the game's particles in 3D, and filters (Comic cel, Pixel).
-The same inputs give the same `world.hash()` on WebGPU and WebGL 2. Its header is the whole manual (about 6,300 tokens, with a complete game). The handoff package
+lock-on, split screen, torches, a sun, a sky, the game's particles in 3D, and filters (Comic cel, Pixel).
+The same inputs give the same `world.hash()` on WebGPU and WebGL 2. Its header is the whole manual (about 6,100 tokens, with a complete game). The handoff package
 carries all of it for an agent: `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`) and a 3D
 template game (`game3d/`). The two 3D kits
 (`dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html`) are ACTION (a torch-lit hall,
@@ -224,7 +224,7 @@ The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIG
 - Perception for stealth: `E.sees` (sight through the height rules; cover, tall grass and crouching lower a target's
   exposure), `E.hears`, and `E.Suspicion`, a guard's mind from calm to notice, search and alert. `r.sightCone` draws
   what a guard sees, cut short by walls, and `r.marker` an objective marker that becomes an arrow at the screen's edge.
-- `Bullets` with patterns (aim, spread, ring), and a `SpatialHash` for crowds.
+- `Bullets` with patterns (aim, spread, ring).
 
 **Game structure**
 - Scenes (title, play, game over) with per-scene view, keys and resolution.
@@ -278,15 +278,15 @@ The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIG
 |---|---|---|
 | Platformers, Metroidvanias, run-and-guns (Mario, Mega Man, Metroid, Contra) | side, or brawler for 2.5D | PlatformMap, Platformer (crouching, ledges, clinging, water, ropes, bars, swinging, momentum), Bullets |
 | Action adventures and action RPGs (Zelda, Secret of Mana, Diablo, Landstalker) | three-quarter, top-down, iso | TileMap, Body, Humanoid, Dialog |
-| Beat-'em-ups and fighting (Final Fight, Streets of Rage, Street Fighter II) | brawler, side | Humanoid attack and kick specs, `E.Combo`, specials by `input.motion` (a fighter's frame data and rounds are the game's own) |
+| Beat-'em-ups and fighting (Final Fight, Streets of Rage, Street Fighter II) | brawler, side | Humanoid attack and kick specs, `E.Combo` (a fighter's specials, frame data and rounds are the game's own) |
 | Shoot-'em-ups (1942, Xevious, Gradius, R-Type) | overhead | Bullets, patterns, a vertical and a horizontal stage, the arcade frame (SHOOTER kit) |
 | Flight over a world (Pilotwings, Final Fantasy VI's airship, Secret of Mana's Flammie) | Mode 7, pitched and rolled; a globe | the mode7 module's camera roll (`cam.roll`), any pitch (90: flat, Contra III's top-down stages) and a floor that curves away into a globe (`curve`); craft of your own polygons through `m7.mesh` |
-| JRPGs (Dragon Quest, Final Fantasy, EarthBound) | three-quarter towns and world maps, brawler battles | Dialog markup and choices, menus, save slots, chunked big maps (the party's rules are the game's own) |
-| Roguelikes (Rogue, Mystery Dungeon, Shiren) | three-quarter, iso | TileMap rows from a seed, flow fields, `map.sight`, tweened steps |
-| Tactics (Final Fantasy Tactics, Tactics Ogre, Shining Force, Fire Emblem) | iso, turned in quarters | `map.pick` (the cell under the cursor on a map of heights), `map.height`, `map.arcClear` for a bow's arc |
-| Real-time strategy and sims (Dune II, Warcraft II, StarCraft, SimCity, Theme Park) | iso, top-down, three-quarter | a free camera, the pointer's box and `r.pick`, flow fields round buildings, E.Shell's minimap, `game.timeScale` (the rules are the game's own) |
+| JRPGs (Dragon Quest, Final Fantasy, EarthBound) | three-quarter towns and world maps, brawler battles | Dialog markup and choices, menus, chunked big maps (the party's rules and saves are the game's own) |
+| Roguelikes (Rogue, Mystery Dungeon, Shiren) | three-quarter, iso | TileMap rows from a seed, flow fields, `map.sight`, eased steps (`E.ease`) |
+| Tactics (Final Fantasy Tactics, Tactics Ogre, Shining Force, Fire Emblem) | iso, turned in quarters | a map of heights (`map.height`), `map.arcClear` for a bow's arc |
+| Real-time strategy and sims (Dune II, Warcraft II, StarCraft, SimCity, Theme Park) | iso, top-down, three-quarter | the pointer (`input.pointer()`, a drag's `input.pan()`), flow fields round buildings, E.Shell's minimap, `game.timeScale` (the rules and the camera are the game's own) |
 | 3D-era remakes (Mario 64, Ocarina, Crash) | iso, three-quarter, brawler | TileMap blocks with heights plus Body jumping (z is real height); in real 3D, the 3D engine: a level as text, a character controller, the chase camera, lock-on (`camera.lock`) (the 3D ACTION kit) |
-| Survival horror (Resident Evil, Alone in the Dark, Silent Hill) | the 3D engine's fixed cameras | a fixed camera set by room, lock-on aiming high and low, doors with a lock on them, a flashlight that flickers, fog, an item box, saves at a typewriter |
+| Survival horror (Resident Evil, Alone in the Dark, Silent Hill) | the 3D engine's fixed cameras | a fixed camera set by room, lock-on aiming high and low, fog (doors, an item box and saves are the game's own) |
 | Everything else of the era, by recipe (`AI_GUIDE.md`, Genre recipes) | as each says | twin-stick shooters (Robotron, Smash TV), Bomberman, Gauntlet, Frogger, Breakout, Asteroids, Scorched Earth, Sokoban, Sonic without the loops, the cinematic platformer (Prince of Persia, Flashback), visual novels, light guns, the indoor corridor shooter (Doom, GoldenEye) on the 3D engine: each a recipe on the engine's systems, and the kit closest to it where there is one |
 
 

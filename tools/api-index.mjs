@@ -31,7 +31,7 @@ const load = file => loadEngine(file === AGENT ? 'agent' : 'full', { console: { 
 // (a class only the game makes, not on E, is listed by its instance's name alone: game.screen, r, game.lights, ...)
 const INST = { Game: 'game', Input: 'input', Screen: 'game.screen', Renderer: 'r', View: 'view', Lighting: 'game.lights', Particles: 'game.particles',
   TileMap: 'map', PlatformMap: 'level', Humanoid: 'rig', Blob: 'blob', Body: 'body', Platformer: 'hero', FlowField: 'flow', Bullets: 'shots',
-  SpatialHash: 'grid', Attack: 'slash', Combo: 'combo', ChipAudio: 'game.audio', Dialog: 'talk', Menu: 'menu', Backdrop: 'backdrop', GPULighting: 'game.gpu',
+  Attack: 'slash', Combo: 'combo', ChipAudio: 'game.audio', Dialog: 'talk', Menu: 'menu', Backdrop: 'backdrop', GPULighting: 'game.gpu',
   FullScreen: 'fullscreen', Settings: 'settings', HubWorld: 'W' };
 // objects inside a class whose own fields are part of the API: game.cam.offset, game.stats.frameMs
 const NESTED = { Game: ['cam', 'stats'] };
@@ -78,7 +78,7 @@ function scan(src) {
     }
     // methods added after the class: TileMap.prototype.solid = function (...) (an engine section that extends a class)
     for (let i = 0; i < L.length; i++) { const m = /^(\w+)\.prototype\.(\w+) = function\s*\(/.exec(L[i]); if (m && m[1] === name && !methods.has(m[2])) methods.set(m[2], i); }
-    // and getters: Object.defineProperty(Game.prototype, 'saves', { get() {...} }) (a section's field made when first read)
+    // and getters: Object.defineProperty(Game.prototype, 'lights', { get() {...} }) (a field made when first read: the agent edition's stand-in)
     for (let i = 0; i < L.length; i++) { const m = /^Object\.defineProperty\((\w+)\.prototype, '(\w+)'/.exec(L[i]); if (m && m[1] === name && !methods.has(m[2])) methods.set(m[2], i); }
     // a subclass lists only what it adds: the fields its parent sets are the parent's
     if (c.parent) { const P = members(c.parent); if (P) for (const f of P.fields.keys()) if (!/Object\.assign/.test(L[fields.get(f)] || '')) fields.delete(f); else if (P.fields.has(f)) fields.delete(f); }

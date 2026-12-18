@@ -14,11 +14,11 @@
 //   3b. shapes (world.shape: the 2D engine's entries in 3D): every core shape builds and draws on WebGL 2 and on WebGPU (its
 //      pixels change where it stands), a hero walking into a solid one stops and one dropped on a table lands on it; a
 //      sheet of every core shape in 3D beside its 2D picture (check-output/kit3d/shapes-<backend>.png: read it)
-//   3c. the camera's lock-on and world.reach, on a page of their own: lock picks the one in sight nearest where the hero
-//      faces (never one behind a wall), cycle goes round to the next and keeps the lock when none other is in sight, the
-//      chase camera frames both and ground() strafes round the target, the lock lets go of a target that dies, leaves or
-//      goes out of range; world.reach finds the door in front; the same at 60, 90, 120 and 144 frames (camera zones, tank
-//      steering and the door between rooms went with 3D Horror, D274)
+//   3c. the camera's lock-on, on a page of its own: lock picks the one in sight nearest where the hero faces (never one
+//      behind a wall), cycle goes round to the next and keeps the lock when none other is in sight, the chase camera
+//      frames both and ground() strafes round the target, the lock lets go of a target that dies, leaves or goes out of
+//      range; the same at 60, 90, 120 and 144 frames (camera zones, tank steering and the door between rooms went with
+//      3D Horror, D274; world.reach and the door thing with D277)
 //   3d. (vehicles, tracks, flight and their split screen went with the 3D engine's section 8b, D268)
 //   3e. first person with the cel filter, on both backends: the filtered hall and the overlay's gun are both drawn
 //      (check-output/kit3d/fps-cel-<backend>.png); a fixed camera's roll leans the way pen.at's does (its right side down)
@@ -100,7 +100,7 @@ game.start({ scenes: { sheet }, scene: 'sheet', boot: { steps: [['3D', () => E.W
   ambient: ['#ffffff', '#8a8aa0', 2.2], sun: { color: '#fff1d6', intensity: 2.4, dir: [-.5, .6, -.8], area: 400 }, torchLights: 0, camera: { mode: 'view', proj: 'ortho', dist: .45, lag: 0 } }); world.prepare(); }]] } });
 window.__sheet = { game, IDS, at, FACING, get world() { return world; }, look(i) { const [x, y] = at(i); Object.assign(focus, { x, y, z: 12 }); }, lookAt(x, y) { Object.assign(focus, { x, y, z: 6 }); } };
 </script></body></html>`;
-// the camera's contracts: a hall with a wall across it, three mobs, a door (window.__cam runs the checks)
+// the camera's contracts: a hall with a wall across it, three mobs (window.__cam runs the checks)
 const CAMERA_PAGE = QUICK.split('<script type="module">')[0] + `<script type="module">
 const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: [320, 240], bg: null, menu: false });
 const LEVEL = { rows: ['################', '#..............#', '#..............#', '#.....###......#', '#..............#', '#..............#', '#..............#', '########..######', '#..............#', '#..............#', '################'], legend: {} };
@@ -123,11 +123,6 @@ window.__cam = { game, get world() { return world; }, run(hz) {
   ahead.alive = false; steps(.05); out.dead = cam.lockOn === null; ahead.alive = true;
   cam.lock(hero, right); w.remove(right); steps(.05); out.gone = cam.lockOn === null;
   const far = mk(150, 92); cam.lock(hero, far, { range: 40 }); far.place(240, 20); steps(.05); out.far = cam.lockOn === null; cam.lockRange = 160;
-  // world.reach: the door in front of the hero, within reach
-  for (const m of [ahead, hidden, far]) w.remove(m);
-  const door = w.thing('door', 144, 120, 0, { w: 30, swing: true, solid: true });
-  hero.place(144, 104); hero.facing = Math.PI / 2; steps(.05);
-  out.reach = w.reach(hero, 16) === door;
   return out;
 } };
 </script></body></html>`;
@@ -385,7 +380,7 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
   }
 }
 
-/* 3c. the camera's lock-on and world.reach, at four refresh rates' steps */
+/* 3c. the camera's lock-on, at four refresh rates' steps */
 {
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } }), errors = watch(page);
   await page.goto(SITE + '/check/camera.html?backend=webgl');
@@ -399,7 +394,6 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
       if (!(r.yaw < .25)) bad.push(`the chase camera faces ${r.yaw.toFixed(2)} radians off the line to the target`);
       if (!(r.strafe < .05)) bad.push(`a strafe along the line to the target: ${r.strafe.toFixed(2)} (0: square to it)`);
       if (!r.dead || !r.gone || !r.far) bad.push(`the lock held a target that died (${!r.dead}), left (${!r.gone}) or went out of range (${!r.far})`);
-      if (!r.reach) bad.push('world.reach missed the door in front of the hero');
       for (const b of bad) fail(`the camera's contracts at ${hz} Hz: ${b}`);
     }
     if (JSON.stringify(runs[0][1]) !== JSON.stringify(runs[2][1])) notes.push('the camera contracts differ between 60 and 120 Hz steps (allowed: the steps differ); each holds on its own');
