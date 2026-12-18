@@ -109,7 +109,7 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    every hero, at an address a tool can open ([The bigger playground](#the-bigger-playground): there is none for a
    station today). A body that cannot do a move skips it (the BODY CONTRACT of `18-characters.js`: B11); mass is the
    only thing that changes a shared move's timing.
-3. **Checked**: `npm run test:changed`, which for any change to the engine is every suite (73 rows in
+3. **Checked**: `npm run test:changed`, which for any change to the engine is every suite (74 rows in
    `tools/test-run.mjs`; 50 to 60 minutes at v0.168.1, D255), because far more than the `mover-*` suites and
    `ed-playground` hold these sections: the Mover's other suites (`stomp`, `twirl`, `shove`, `swing`, `pole`, `rail`,
    `ride`), the Platformer's (`acrobatics`, `lively`, `grab`, `knock`, `traversal`), the rig's (`lookat`,
