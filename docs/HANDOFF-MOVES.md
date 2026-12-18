@@ -1,6 +1,6 @@
 # Handoff: the hero's moves
 
-> **Status (2026-12-18, at v0.171.4): a plan, with Part 0 done but for the cape (v0.171.4: the seven faults that
+> **Status (2026-12-18, at v0.171.6): a plan, with Part 0 done but for the cape (v0.171.4: the seven faults that
 > stood under it, 0.1 to 0.7; v0.171.2: what looked off from above, 0.8 to 0.19) and its first piece in the
 > playground (v0.170.2: the use button, and the twirl by a turn of the stick);
 > nothing else of it built yet. Audited on 2026-12-18 against the code at v0.170.2**
@@ -10,6 +10,8 @@
 > [The owner's calls, open](#the-owners-calls-open); D260 lists the calls the audit made without the owner. **Filmed
 > from above on 2026-12-18 at v0.171.0** (every move of the yard, from Isometric and from Top-down): what looked off,
 > and why, is in [Part 0](#part-0-mend-first), 0.8 to 0.20; all of it but the cape mended in v0.171.2 (D263).
+> **Who can work on what at the same time, and when**, is in
+> [Working on it side by side](#working-on-it-side-by-side) (2026-12-18, the owner's word).
 > Written 2026-12-17 at v0.170.1. The owner's goal: one core character that fits almost any game made on the engine (a
 > platformer, an action RPG, a town to roam like a crime sandbox, a stealth game, a farm) and looks great doing it, its
 > movement so fluid that moving is fun for its own sake, as the first courtyard of Super Mario 64 is. General movement
@@ -370,6 +372,8 @@ Codex's body or Dan's is fine, the owner has said (2026-12-17).
 
 ## Part A. What the engine has and the playground doesn't show
 
+**Side by side:** lane Y, the yard: taken. A1, A2 and A4 to A8 are being built in it (2026-12-18), A9 follows them, and A3 waits for C9. ([Working on it side by side](#working-on-it-side-by-side))
+
 No new engine code, but for A3: the playground's yard turns on what the Mover already does, and each gets its station
 and sign. (Under each item, what its station needs, from the code and from headless runs of the yard's own numbers on
 2026-12-18.)
@@ -418,6 +422,8 @@ and sign. (Under each item, what its station needs, from the code and from headl
   (`swingReel`), a block pushed in whole steps (`shove: { grid }`), a gap the jump is helped across (`gapAssist`).
 
 ## Part B. The animation system's foundations
+
+**Side by side:** lane P, the poser: one agent, B1 then B2, and nothing else of the figure's beside those two. From B3 on in the order the lanes' table gives. B12's tools are lane Y's: the first of them can start now. ([Working on it side by side](#working-on-it-side-by-side))
 
 All four, asked about the system as it is: keep the procedural figure (it fits any size and any body, and it reads at
 thirty pixels) and build the frame around it before the new moves, so sixty of them compose instead of each adding
@@ -517,6 +523,8 @@ size: Grok).
 
 ## Part C. The feel: the courtyard test
 
+**Side by side:** each item's rule is lane M's and can start now, behind its switch (C5, C6, the air control of C3, the curve of C2, C4); each item's pose is lane P's and waits for B2. C1 lands with B6, C8 waits for B4, C7 for D6, C9 for the six before it. ([Working on it side by side](#working-on-it-side-by-side))
+
 The first milestone (Astra's words): **sprint, jump, steer in the air, land, dive, slide, roll, sprint**, in both
 directions, at every speed, with all three heroes and in every view, until someone does it again and again because it
 feels good. Then the hill of Part D makes it **sprint, hill, slide, jump, land, roll, sprint**. The feel is mostly the
@@ -560,6 +568,8 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
 
 ## Part D. Ground that is not flat
 
+**Side by side:** lane T, the tile map: D1 can start now, beside every other lane; D6 after it, never the two at once. D3 follows D1; D2, D4 and D5 wait for B7's locked feet as well. ([Working on it side by side](#working-on-it-side-by-side))
+
 The largest piece of engine work outside the animation system, and one of three (clearance, D6, and water with depth,
 E8, are the others): the ground views' height map is in steps today. The side views have much of this part already,
 and the Mover takes their names: a slope tile (its `from` and `to` heights) with `momentum`, a tile's `friction` (ice)
@@ -590,6 +600,8 @@ room, a ceiling that stops a jump.
 
 ## Part E. Climbing and water
 
+**Side by side:** nothing here opens yet. E2, E5 and E6 wait for B2; E1, E4 and E7 for B8; E3's rule is lane M's and its pose waits for B2; E8 is lane T's third piece, after D6. ([Working on it side by side](#working-on-it-side-by-side))
+
 - **E1. Reaching for a lip** (Grok, Astra, Carbon): in a jump with a ledge in reach, the arms go up and forward (a
   contact: B8), so the catch reads at thirty pixels and is something to aim for.
 - **E2. Kicking off from a hang** (Muse, Astra, Carbon): from a hang, a jump away from the wall: the knees coil and the
@@ -616,6 +628,8 @@ room, a ceiling that stops a jump.
   last in the part.
 
 ## Part F. The controller, and everyday things
+
+**Side by side:** lane I, the buttons: F1 to F4 and F6 can start now, beside every other lane. F7 to F14 are poses and wait for lane P: F10, F11, F12 and F13 for B3, the rest for B8. ([Working on it side by side](#working-on-it-side-by-side))
 
 The second brief asked the four whether the controller needs a selection wheel like Grand Theft Auto V's (the owner's
 idea, to open up the buttons). All four: **never for moves**. Every move in this plan comes from the stick, a tap or a
@@ -761,6 +775,8 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
 
 ## Part G. Reactions
 
+**Side by side:** waits for B4 (G6 for B3). The three that move the body (G1, G5, G7) have a rule each, lane M's, behind a switch of its own; G7's can follow B2. ([Working on it side by side](#working-on-it-side-by-side))
+
 Short layers over what the body is doing (B4), each from a real event: a skilled runner is never tripped at random, and
 no reaction steers the player off a cliff (Astra). Those that only show come with `lively`; those that move the body
 (G1, G5, G7, and D4's slip) are states of the controller behind a switch of their own, since `lively` never moves a
@@ -789,6 +805,8 @@ knockdown and the get-up, and a moment after in which hits miss.
   thrown away from the side it was hit on (the shove is already from the hitter: the upper body's answer is the work).
 
 ## Part H. Social and everyday life
+
+**Side by side:** waits for B3; H6 for D6 as well. ([Working on it side by side](#working-on-it-side-by-side))
 
 The next tier: each serves several kinds of game, none is needed to move well. Gestures are actions in place, written
 as a file of joint offsets or a short clip, not new code each (Grok, Astra).
@@ -928,17 +946,97 @@ the owner says otherwise (D260):
    place.
 10. **D174**, open since 2026-12-14: B2's call that empties every weight at once is its fix.
 
+## Working on it side by side
+
+The owner asked (2026-12-18) that the plan say what can be worked on at the same time, and when, so that more than
+one agent can take a piece. It can, in lanes. What follows is read from this plan's own cross-references and from
+where each item's code lives in the engine; where two items were not shown to be apart they are in one lane. An agent
+that finds an item needs more than its row says corrects the row in its own pull request (D267).
+
+**What sets the limits.**
+
+1. **Merges come one at a time, whoever writes.** Every merge bumps the version and rebuilds the pages, so the second
+   of two branches never merges as it stands: it fetches, rebases, takes the next version and decision number,
+   rebuilds and lets its suites run again (`CLAUDE.md`, "When main has moved"). For a change to the engine that is
+   every suite, 30 to 50 minutes on GitHub's machines (D264); for the playground's files alone, fewer than half of
+   them; for a doc, four quick checks. So the writing goes side by side and the merging is a queue. A branch that
+   waited costs a rebuild, not a rewrite, as long as its lane kept to its own files.
+2. **Three places where everything meets.** `engine/my-3d2dge.js`, one file: two agents in one of its sections at
+   once rewrite each other, and two in different sections merge as text. The playground (`93-playground.js`, its
+   lines file, `tools/ed-playground-test.mjs`): every item's station lands there. And the logs every merge adds to
+   (this file's Progress, `CHANGELOG.md`, `docs/DECISIONS.md`): written last, on the day of the merge.
+3. **The frame comes before the poses.** B1 splits today's poser into its layers with the same pixels, and B2 gives
+   every move one way to be an action. A pose, a mask, a contact or a reaction written before those two is written
+   twice. What can go ahead of them is whatever is not a pose: the controller's rules behind their switches, the
+   tile map, the buttons, the playground.
+
+**The lanes.** One agent in a lane at a time; the lanes run beside each other.
+
+| Lane | What it owns | Its items, in their order | Opens |
+|---|---|---|---|
+| **P, the poser** | the figure (section 11, 11b) and its actions (17b), the agent edition's figure, `src/mocap` where B2 reaches it, the rows of `CHAR_STATES` and the two rigs of their own | B1, B2; then B3, B5, B9, B4; B6 with C1; B7, B8, B10, B11, B13; and after them the pose of every item marked "pose" below | now |
+| **M, the body's rules** | the Mover (17c, 17e to 17q) and the Platformer (16b to 16f): what the body decides, each rule behind a switch of its own, its state published for the poser to read | C5, C6, C3 and C2 and C4 (the rule of each), C9 with A3; later E3, E5, G1, G5, G7, G8 (the rule of each) | now |
+| **T, the tile map** | the tile map in both editions (section 13), the flow field (14), solid shapes (21g), the floor's drawing, and the lines of the body (17, 17c) that read a floor's height | D1, then D6, then E8: the three large pieces, never two at once; D3 and D4 behind D1 | now |
+| **I, the buttons** | input (section 5, 10h, 10l), `61-controls.js`, the playground's key maps and touch set, `docs/CONTROLS.md` | F1, F2, F3, F4, F6, the engine's half of F5 | now |
+| **Y, the yard** | the playground's three files and nothing in the engine | Part A's rest (A9), B12's tools that need no layer (slow motion, a step at a time, one move in every view), each area of the bigger playground as its part lands | now: this lane is taken (the session that built A1 to A8) |
+
+**Who may run beside whom.** P, T, I and Y touch different sections: any of them beside any other. M beside P: yes,
+M writes a rule and the state key it publishes, P reads it. M beside T: with care, both reach into 17c (the body's
+step): each names the functions it changes in its pull request, and whoever merges second reads the other's diff
+before it rebases. Never beside themselves: two agents in P before B2 has merged; two of T's three pieces; two
+agents adding stations to the yard in the same week without the rule below.
+
+**When each item opens.** "Rule" is the controller's half (lane M), "pose" the figure's (lane P): where an item has
+both, the rule can merge first, behind its switch, with today's pose.
+
+| Opens | Items |
+|---|---|
+| **now** | B1 (P). D1 (T). C5, C6's rule, C3's air control, C2's curve, C4's rule (M). F1, F2, F3, F4, F6 (I). A9, B12's first tools (Y) |
+| **when B1 has merged** | B2 (P); B12's drawing of the layers and their weights (Y); Part 0's 0.20, the cape (P: the cloth is one of B1's layers, secondary motion) |
+| **when B2 has merged** | B3, B4, B5, B9 and B6 with C1, in P's order; the pose of C2, C3, C4, C6, E2, E5, E6; E3's rule and pose; G7; D174 is settled here |
+| **when B3 has merged** (masks) | F10, F11, F12, F13 (with F1 and F4), G6, H1 to H5, H7, H8 |
+| **when B4 has merged** (added reactions) | C8, G2, G3, G4, G5, G8, and G1 with C2's roll or stumble |
+| **when B7 has merged** (locked feet) | D5; D2 and D4's feet (each also behind D1) |
+| **when B8 has merged** (contacts) | E1, E7, E4 (with B6's clock), F7, F8 (its first door is built with B8 itself), F9, F14, B13 |
+| **when D1 has merged** | D3, D4's sliding, the hill of the bigger playground; then D6 |
+| **when D6 has merged** | C7, H6, rule 11; then E8 |
+| **when C1 to C6 have merged** | C9, and A3 with it |
+
+**The rules for an agent taking a piece.**
+
+1. **Claim it before the first line.** Look at the open pull requests, then open your own as a draft at once, its
+   title starting with the lane and the item ("P, B1: ..."). The draft is the claim: nobody else starts an item that
+   has one, and a draft with no push in two days is free again.
+2. **Stay in your lane's files.** A fault seen in another lane's file is a line in your pull request's description,
+   not a fix.
+3. **A station without a quarrel.** Until the yard's stations are data (below), an item's station is added as one
+   block: its rows at the end of each list (`YARD_SIGNS`, `YARD_SPOTS`, `HOWTO.yard`, the map's fills), its ground in
+   the area the bigger playground gives its part, its cases as a new section at the end of
+   `tools/ed-playground-test.mjs` before the phone's, its lines at the end of their group. Two such blocks merge as
+   text. An engine change may merge before its station, the station following in a version of lane Y's.
+4. **No machine with a browser is needed.** A pull request's suites run on GitHub's machines (D264), and the
+   workflow Look takes its pictures there (D266): `CLAUDE.md`, Checks. Read both before you merge.
+5. **Merge as soon as you are green; then tell the queue.** After your merge every open draft of this plan is behind:
+   its owner rebases as rule 1 of the limits says. Nobody rebases another's branch.
+6. **The rules of this repository hold for each agent alone**: every engine addition behind a switch, a decision
+   entry for every call, no translation work (D261), and nothing goes to 52in1 but by hand.
+
+**What would let more run at once.** Two changes, neither made yet, each its own item for lane Y: the yard's stations
+as data (one object a station: its cells, sign, reset point, how-to and test's driver), so that a station is a file's
+worth of its own and no list is shared; and the suites dealt by the minutes each took on GitHub's machines last time,
+not the table's, since the six shares run from 18 to 48 minutes today and the slowest sets the wait.
+
 ## Progress
 
-| Part | What | Version | State |
-|---|---|---|---|
-| 0 | mend first: twenty faults that stood under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7) | done, but 0.20 (the cape) |
-| A | what the engine has, in the playground | | not started |
-| B | the animation system's foundations | | not started |
-| C | the feel: the courtyard test | | not started |
-| D | ground that is not flat | | not started |
-| E | climbing and water | | not started |
-| F | the controller, and everyday things | v0.170.2 (F5: in the playground, Y the use button) | started |
-| G | reactions | | not started |
-| H | social and everyday life | | not started |
-| | the bigger playground: each part's stations as it lands | | not started |
+| Part | What | Version | State | Lane, and when it opens |
+|---|---|---|---|---|
+| 0 | mend first: twenty faults that stood under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7) | done, but 0.20 (the cape) | done |
+| A | what the engine has, in the playground | | not started | Y: taken |
+| B | the animation system's foundations | | not started | P: B1 now, one agent |
+| C | the feel: the courtyard test | | not started | M: its rules now; P: its poses after B2 |
+| D | ground that is not flat | | not started | T: D1 now |
+| E | climbing and water | | not started | after B2 and B8; E8 after D6 |
+| F | the controller, and everyday things | v0.170.2 (F5: in the playground, Y the use button) | started | I: F1 to F4 and F6 now; the rest after B3 and B8 |
+| G | reactions | | not started | after B4 |
+| H | social and everyday life | | not started | after B3 |
+| | the bigger playground: each part's stations as it lands | | not started | Y |
