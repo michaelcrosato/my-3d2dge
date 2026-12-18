@@ -5,6 +5,28 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.4 (2026-12-18)
+
+- **Engine**: a rig that stands on uneven ground (`ground` in its state) and is moved a long way in one step (a
+  respawn, a new scene: more than 24 times its size) starts the heights under its feet fresh, as it did its cape and
+  hair: the feet no longer glide for up to a second from where the old ground was.
+- **Engine**: a wading rig is drawn as deep as the water is, whatever its size (`wade` in its state is world units; a
+  rig of size 1.5 was drawn half as deep again). A sized rig's wading walk goes by the depth against its own legs.
+  No kit and no hero of Emberdeep's is drawn differently (none of another size wades today).
+- **Emberdeep**: leaving the playground gives the player's own controls back, the keys chosen in Settings > Controls,
+  not the defaults; its "as in the game" version plays by them too.
+- **Emberdeep**: after the side course the Gallery, the yard and the game are seen in the view the page had, not from
+  the side.
+- **Emberdeep**: in the Gallery a clip of the Clips reel lets go of the hero when another reel is taken (a loop no
+  longer plays on over a pose); the Labs page's Playground entry opens the playground, not the title.
+- **Emberdeep**: on a gamepad, or by touch, a station's how-to is never shown with a hole where a move has no button
+  there: such a line is left out, and the side course's twirl is two lines (the turn of the stick; its key).
+- **Tools**: each of the seven has its case: the playground's test (the player's keys in the game version and after
+  leaving, the view after the course, the reel's clip, a pad's how-to), the Labs page's (the entry's link reaches the
+  playground), and `mover-analog`, in Node (the feet after a far move, a wading rig of five sizes).
+- **Docs**: the moves plan's Part 0, 0.1 to 0.7, is done (D265): what each fault was, how it was mended, and five small things seen
+  beside them, each left for the part it belongs to. Emberdeep's contract says the test languages' debt rests (D261).
+
 ## 0.171.3 (2026-12-18)
 
 - **Tools**: the suites run on GitHub's own machines (`.github/workflows/tests.yml`, D264): for a pull request the

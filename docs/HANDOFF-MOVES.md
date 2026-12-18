@@ -1,7 +1,9 @@
 # Handoff: the hero's moves
 
-> **Status (2026-12-18, at v0.170.3): a plan; its first piece is in the playground (v0.170.2: the use button, and the
-> twirl by a turn of the stick), nothing else of it built yet. Audited on 2026-12-18 against the code at v0.170.2**
+> **Status (2026-12-18, at v0.171.4): a plan, with Part 0 done but for the cape (v0.171.4: the seven faults that
+> stood under it, 0.1 to 0.7; v0.171.2: what looked off from above, 0.8 to 0.19) and its first piece in the
+> playground (v0.170.2: the use button, and the twirl by a turn of the stick);
+> nothing else of it built yet. Audited on 2026-12-18 against the code at v0.170.2**
 > (the engine, the playground, the suites, the controls standard, the 52in1 plan): what it said of the engine
 > that the code does not bear out is corrected where it stood, and what it left out is in
 > [What every part stands on](#what-every-part-stands-on), [Part 0](#part-0-mend-first) and
@@ -249,28 +251,43 @@ Every move, old and new, is held to these (the four answers agree on most; where
 
 ## Part 0. Mend first
 
-Seven faults: six the repository's automated review reported on two merges (v0.169.0, the weighted run; v0.170.0, the
-playground), each read again in the code on 2026-12-18 and still there, and one this audit read in the playground's
-legend. Every one stands under a part of this plan, and none was caught by a suite, so they go first, each with its
-case in a test. (v0.170.2 had no second reader: the automated review had reached its limit. Its turn of the stick is
-read in F5.)
+**0.1 to 0.7: done, v0.171.4** (D265). Seven faults stood under this plan: six the repository's automated review had reported on
+two merges (v0.169.0, the weighted run; v0.170.0, the playground), each read again in the code on 2026-12-18 and still
+there, and one this audit read in the playground's legend. None was caught by a suite, so each was mended with its
+case in a test (0.1 to 0.3 and 0.7 in `ed-playground`, 0.4 in `labs`, 0.5 and 0.6 in `mover-analog`, which needs no
+browser). What each was, and how it was mended:
 
-- **0.1. Leaving the playground drops the player's own controls**: `playExit()` puts the default `INPUT` map back, not
-  the player's (`applyControls`, `61-controls.js`), and the game version's map is built from the defaults too, though
-  its legend says "the game's own controls". Part F rewrites these maps.
-- **0.2. The view stays side-on after the side course**: its scene sets `view: 'side'` and its way out never puts the
-  view back, so the Gallery, the yard and the game are drawn edge-on until V is pressed.
-- **0.3. A looping clip plays on after the Gallery's CLIPS reel is left** (`92-gallery.js` starts the player and never
-  stops it), over the pose the next reel shows.
-- **0.4. The Labs page's Playground entry opens Emberdeep's title**, not the playground: its entry in `src/labs.json`
-  has no `at`.
-- **0.5. A rig on uneven ground keeps its feet's old heights through a teleport**: a respawn or a new scene starts the
-  cape and hair fresh, and not `_gf`. B7 and D2 lock feet to those heights.
-- **0.6. A wading rig's depth is multiplied by its size** (the state says world units, the drawing multiplies by
-  `size`): B11's "a size changes nothing".
-- **0.7. On a pad the playground's legend prints a line with no key** where an action has no button there: " held:
-  walk", and since v0.170.2 "a quick turn of the stick (): twirl" (`keyLabel` gives nothing for an action not bound
-  on the device, and the legend prints its line all the same; read in the code, not seen on a screen).
+- **0.1. Leaving the playground dropped the player's own controls**: `playExit()` put the default `INPUT` map back,
+  and the game version's map was built from the defaults too. The way out is now the game's own `applyControls`
+  (`61-controls.js`), and the game version's map is made at each use from the player's keys and the playground's two.
+- **0.2. The view stayed side-on after the side course**: the engine sets a scene's `view` before its `enter`, when
+  the view the page had can no longer be read. The course now takes its view in its own `enter`, keeps the page's, and
+  puts it back on the way out.
+- **0.3. A looping clip played on after the Gallery's CLIPS reel was left**: the reel's clip now lets go of the hero
+  when any other entry is taken.
+- **0.4. The Labs page's Playground entry opened Emberdeep's title**: its entry in `src/labs.json` has its `at`.
+- **0.5. A rig on uneven ground kept its feet's old heights through a teleport**: a move of more than 24 times its size
+  in a step now starts `_gf` fresh, as it did the cape and the hair. B7 and D2 lock feet to those heights.
+- **0.6. A wading rig's depth was multiplied by its size**: the depth is now turned into the rig's own units as it comes
+  in, so every size is drawn as deep as the water is. With it a sized rig's wading walk goes by the depth against its
+  own legs (at size 1.5 in water 4.5 deep the wade's weight is .75, where it was 1): B11's "lengths in the body's own
+  units". Nothing drawn today changes: no kit wades, and Emberdeep's heroes are size 1.
+- **0.7. On a pad a line was printed with no key** where a move has no button there. v0.171.0 replaced that legend (a
+  slot with no key on the device is left out); what was left of the fault was one how-to line, the twirl's on the
+  side course, which ended "or" with nothing after it. A station's how-to that names a key the device has none for is
+  now left out, and the turn of the stick and the twirl's key are a line each.
+
+Seen beside them and left as they are, each a small thing for the part named:
+
+- a jump of less than 24 times a rig's size to another height still eases its feet there at 60 units a second (B7);
+- a rig never stands deeper than seven tenths of its hips, so a rig of size .5 in water 4.5 deep is drawn 4.06 deep
+  (E8);
+- in the game version a key the player has put on N or G does both its own work and the playground's (Part F);
+- since v0.171.0 the side course has the game's menu, and a view chosen in its Settings while on the course is
+  overridden on the way out by the view the page had on the way in (Part F);
+- a Labs link to a part of Emberdeep's own page (`#playground`, `#gallery/clips`) opened where Emberdeep is already
+  that page changes the address and nothing else: nothing there listens for it (read in the code, not seen; the
+  bigger playground's addresses).
 
 **Seen from above (filmed 2026-12-18, at v0.171.0).** At the owner's word, every move of the yard was filmed from the
 view it opens in (Isometric) and from Top-down (V, or Settings), a strip a move on the repeatable clock
@@ -615,7 +632,8 @@ the use: talk, open, pick up, throw (since v0.170.2; on the side course they gra
 full turn of the stick, or T or the right click (V too on the side course), with no face button of its own (since
 v0.170.2); L1, F or K pulls, and guards; R1 or L rolls (in the air, the dive); L2 or R, held, locks; R2 (by its
 travel), L3 or Shift sprints; L2 with R2 draws the bow; Create or V changes the view, and `[` and `]` turn it 45
-degrees (keys only); Options or Esc goes back to the Gallery; N or d-pad right is the next hero, G or d-pad down the
+degrees (keys only); Options or Esc opens the menu (since v0.171.0: the game's pause panel with the playground's
+rows, the way back to the Gallery its last); N or d-pad right is the next hero, G or d-pad down the
 other version. Nothing reads the right stick, R3 or the touchpad. Touch: eight buttons (block, lock, use, crouch,
 roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn alone.
 
@@ -632,10 +650,12 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   whole keyboard's, and two at one keyboard go without them.
 - **Emberdeep's own game** has no button free and no jump ([What every part stands on](#what-every-part-stands-on),
   8): nothing bound here goes into the game with a move.
-- **What a change to these maps touches.** In the playground: its maps, legends and touch set (`PG_KEYS`, `NEW_INPUT`,
-  `SIDE_INPUT`, `touchSet`, the `..._KEYS` legends), its lines (`playground.keys.*`, `playground.button.*`),
-  `ed-playground`'s presses and its phone's list, the census's count (`ed-lang`'s legend too, once translations
-  start: D261). In the engine: the presets
+- **What a change to these maps touches.** In the playground: its maps and touch set (`PG_KEYS`, `NEW_INPUT`,
+  `SIDE_INPUT`, `gameInput`, `touchSet`), and since v0.171.0 the foot's slots (`HINTS`, `HINT_WORDS`), the prompts and
+  the stations' how-to lines (`HOWTO`), the menu's rows and Keys & help's groups (`pauseRows`, `helpGroups`), with
+  their lines (`playground.hint.*`, `.prompt.*`, `.howto.*`, `.help.*`, `.button.*`), `ed-playground`'s presses and
+  its phone's list, and the census's count (`ed-lang`'s screens too, once translations start: D261). In the engine:
+  the presets
   (and, by hand, the agent edition's), the actions' names for the Controls screen (the engine names 22; `twirl`,
   `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`, `AI_GUIDE.md`,
   `docs/STANDARD-FEATURES.md` and the table by genre in `docs/CONTROLS.md`.
@@ -691,7 +711,8 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   move itself, so the keyboard's eight ways, the d-pad and a touch stick make the turn too, and "at its rim" is
   seven tenths. The engine's input sequences (section 10h) cannot say it (eight directions off the move actions,
   pressed past half, passing over what does not match): in the engine it is an angle counted inside the twirl. The
-  Controls screen can neither list nor rebind a gesture, and a pad has no key to print in its legend's line (0.7).
+  Controls screen can neither list nor rebind a gesture, and a pad has no key to print for it: its how-to there is
+  the turn of the stick alone (0.7).
   And on the side course nothing keeps a turn from also being, on its way round, a crouch, a ground pound (down, in
   the air) or a grab of the hook (up): for the Platformer the option guards those, or is a game's to turn on.
 - **F6. Touch** (Astra, Carbon): eight buttons (jump, crouch, the readied thing, use, guard, roll, lock, and the slots),
@@ -911,7 +932,7 @@ the owner says otherwise (D260):
 
 | Part | What | Version | State |
 |---|---|---|---|
-| 0 | mend first: twenty faults that stand under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19) | started |
+| 0 | mend first: twenty faults that stood under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7) | done, but 0.20 (the cape) |
 | A | what the engine has, in the playground | | not started |
 | B | the animation system's foundations | | not started |
 | C | the feel: the courtyard test | | not started |
