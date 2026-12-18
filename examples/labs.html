@@ -620,8 +620,14 @@ const LABS = {
     {
       "id": "keep",
       "title": "Tools",
-      "about": "For looking closely: every imported animation clip, on a mannequin and on the hero.",
+      "about": "For looking closely: every move a hero can make (the Playground), every imported animation clip (the Mocap Lab) and every object (the Asset Lab).",
       "entries": [
+        {
+          "page": "emberdeep",
+          "title": "Playground",
+          "what": "Every move a hero can make, to try in the hands, with each of Emberdeep's heroes: as the game plays him, and with the new moves (his speed by the stick, with weight; jumps and their tricks, ledges, poles, ropes, swimming, wading, crawling, crates, a lock, a bow, and things to use). One tap changes the hero, another the version. A top-down yard and a side-on course; in Emberdeep it is the Gallery's Playground, and the Gallery's Clips reel plays the captured clips on the hero.",
+          "links": [["As in the game", "#playground/yard/wanderer/game"], ["Codex", "#playground/yard/codex"], ["Side course", "#playground/side"], ["Clips", "#gallery/clips"]]
+        },
         {
           "page": "mocap-lab",
           "title": "Mocap Lab",
@@ -642,14 +648,6 @@ const LABS = {
       "about": "Prototypes, each answering one question, in the order they were made. Once a question is answered, its page is deleted or kept as a tool.",
       "empty": "Nothing here right now. One-off comparisons and experiments land here, each with its date and the question it answers.",
       "entries": [
-        {
-          "page": "moves",
-          "title": "Moves playground",
-          "added": "2026-12-13",
-          "question": "Do the hero's moves from v0.122.0 to v0.143.0, and the yard's new run and everyday moves from v0.169.0, feel right in the hands, and which belong in a kit or in Emberdeep?",
-          "what": "Every move the heroes learned in that series, switched on at once (no kit or game turns them on yet). A side course: chained jumps, a long jump, a backflip, a turn flip, a ground pound and a dive; carrying and throwing; stomps and twirls on slimes that knock you back; a ledge, a crumbling bridge, a pool, a rope, monkey bars, a swing hook and a wall-jump shaft; and the lively reactions (leaning, teetering, looking up, fidgeting, flailing). A top-down yard: the same jumps, swimming, a ledge to hang from and shimmy round, a raft and a lift that carry the hero, crates to push and pull, a rope swing, poles to climb and perch on, monkey bars and a zip line. The yard's hero is Emberdeep's Wanderer with a body that has weight: his speed follows the stick and the trigger, he leans, banks and skids, his feet stay planted, and he wades, crawls, climbs stone steps, limps when hurt and locks onto a target. And he has things to do: a chest to open, a herb to pick, a lever to pull, someone to talk to, a bench to sit on, a tree to chop down, a rod to fish with and a bow to draw. Words on screen name each move as it happens.",
-          "links": [["Side course", "#side"], ["Top-down yard", "#yard"]]
-        }
       ]
     }
   ]
@@ -721,7 +719,7 @@ foot.append('The list is src/labs.json; ');
 el('a', '', 'the game', foot).href = target('emberdeep', '');
 foot.append(' links here from its Settings (Keys & help, and Tools).');
 // the release and the commit it was built from (dev-build in the repository; tools/stamp.mjs fills in a commit for a copy)
-el('div', 'ver', 'my-3D2dge v0.169.1 · dev-build', foot);
+el('div', 'ver', 'my-3D2dge v0.170.0 · dev-build', foot);
 })();
 </script>
 

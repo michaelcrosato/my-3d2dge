@@ -32,7 +32,8 @@
 //      none, and in a recorded session, its text the note's title, the build and its route, closed by Escape; the
 //      Board's amber while a note waits; the anvil's sparks at a swing; each station's page's way home; every view
 //   6. the play file's home (M4, D139): the root boots Emberdeep, its title the first paint (from the file and served),
-//      its EVERY PAGE the list and TO CHECK the Notice Board's inbox, neither in Emberdeep's own page; the list at ?list,
+//      its TO CHECK (below the GALLERY) the Notice Board's inbox, no EVERY PAGE (the list is Settings' and the town's:
+//      D259), neither in Emberdeep's own page; the list at ?list (where the game's Every page goes),
 //      #list and a section's #id (no engine); a broken boot (Emberdeep throwing, or never stepping once its boot ends:
 //      the boot's own steps take as long as they take) back to the list, at the section its address named; the home
 //      opened before the rest of the file has come (D251); the head's lines (every word of the list's prose a labs.*
@@ -597,21 +598,22 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
   const words = await drawn(page);
   check(at.scene === 'title' && at.title === (readFileSync('examples/emberdeep.html', 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1] && at.url === '' && at.play === 'emberdeep' && !at.failed, 'the root boots Emberdeep: its title the first paint, the address the root\'s', 'the root: ' + JSON.stringify(at));
   const left = CHECK.entries.length;
-  check(words.includes('EVERY PAGE') && words.includes('TO CHECK · ' + left + ' LEFT'), `its title offers EVERY PAGE and TO CHECK · ${left} LEFT`, 'the title drew ' + JSON.stringify(words.filter(w => /^[A-Z ·0-9]+$/.test(w)).slice(0, 12)));
+  const tc = words.indexOf('TO CHECK · ' + left + ' LEFT'), gi = words.indexOf('GALLERY');
+  check(!words.includes('EVERY PAGE') && tc > 0 && tc === gi + 1, `its title offers TO CHECK · ${left} LEFT, below the GALLERY, and no EVERY PAGE (D259)`, 'the title drew ' + JSON.stringify(words.filter(w => /^[A-Z ·0-9]+$/.test(w) && w !== 'EMBERDEEP').slice(0, 12)));
   check(!errors.length, 'the root: no page error', 'the root: ' + errors.slice(0, 3).join(' | '));
-  // EVERY PAGE (the arrows and Enter): the list
-  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(100);
-  await Promise.all([page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
+  // the list, where the game's Every page goes (Settings, Keys & help: TOWN.everyPage)
+  await Promise.all([page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 15000 }).catch(() => {}), page.evaluate(() => location.assign(__ed.TOWN.everyPage()))]);
   await listUp(page).catch(() => {});
   const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, engine: !!window.My3D2dge, url: location.search }));
-  check(L.h1 === 'my-3D2dge' && !L.engine && L.url === '?list', 'EVERY PAGE: the list (?list), with no engine', 'EVERY PAGE: ' + JSON.stringify(L));
+  check(L.h1 === 'my-3D2dge' && !L.engine && L.url === '?list', 'Every page: the list (?list), with no engine', 'Every page: ' + JSON.stringify(L));
   await ctx.close();
 }
 {
   // TO CHECK: the Notice Board's inbox, a quiet hero
   const { page, ctx } = await rootPage('');
   await emberdeepUp(page); await page.waitForTimeout(400);
-  for (const k of ['ArrowDown', 'ArrowDown', 'Enter']) { await page.keyboard.press(k); await page.waitForTimeout(120); }
+  const tw = await drawn(page), down = tw.findIndex(w => /^TO CHECK/.test(w)) - tw.indexOf('NEW GAME');   // (the menu from its first item, NEW GAME with no save, down to TO CHECK)
+  for (const k of [...Array(Math.max(0, down)).fill('ArrowDown'), 'Enter']) { await page.keyboard.press(k); await page.waitForTimeout(120); }
   await page.waitForFunction(() => __ed.ED.L && __ed.ED.L.inside === 'workshop' && __ed.UI.top(), null, { timeout: 10000 }).catch(() => {});
   const r = await page.evaluate(() => ({ inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
   check(r.inside === 'workshop' && r.top === 'inbox', 'TO CHECK: the Workshop, the Notice Board\'s inbox open', 'TO CHECK: ' + JSON.stringify(r));

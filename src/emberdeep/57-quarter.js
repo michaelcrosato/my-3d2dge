@@ -367,6 +367,9 @@ TOWN.open = h => location.assign(h);
 const QTR_HOME = 'labs.html';
 /** is this copy the play file's (its home since D139)? and the list's address there (?list) or here (the Labs page) */
 TOWN.playFile = () => QTR_HOME[0] === '?';
+/** a page of the list by its id ('mocap-lab'): its address as this copy has it, or null (none such, or a copy that stands
+ *  alone: no page is beside it) */
+TOWN.pageHref = pid => { if (QTR_ALONE) return null; for (const S of QTR_LIST.sections) for (const e of S.entries) if (e.pid === pid && e.href) return QTR_withLang(QTR_href(e.href), QTR_lang()); return null; };
 TOWN.everyPage = () => QTR_ALONE ? null : QTR_withLang(TOWN.playFile() ? '?list' : QTR_HOME, QTR_lang());   // (beside the page's file, the Labs page as it always opened: labs.html; alone, none; the address's ?lang= with it, as PLAY carries it)
 /** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
  *  (D137). History only: no PLAY */

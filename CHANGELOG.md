@@ -5,6 +5,43 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.170.0 (2026-12-17)
+
+- **Emberdeep**: the playground is Emberdeep's own now, and here to stay (D259): the Gallery's new PLAYGROUND reel opens
+  it, or `#playground`. Every move a hero can make, to try in the hands, with Emberdeep's heroes: a top-down yard
+  and a side course. In the yard each hero comes in two versions, and G switches them where he stands: as the game
+  plays him (the game's own hero code and keys, his skills, dodge, potion and swimming, training dummies to swing
+  at) and with the new moves (the analog body and the natural walk, every jump, climb, crate, rope and pole the
+  engine has, and the yard's things, some of them captured). N takes the next hero. So a new run can be judged
+  beside the game's, and kept while a new swing is not. The signs over the yard's things show with the new moves
+  only. The side course has the new moves only. Nothing done there is saved. On a phone: the version's own buttons,
+  and BACK, HERO and GAME / NEW in the bar.
+- **Emberdeep**: the Gallery's new CLIPS reel plays every captured clip the page carries, by name, with the line that
+  plays it (`rig.clips.play('Victory')`); its last entry opens the Mocap Lab, which plays every library.
+  `#gallery/clips/yard:wave_hello`. Where eight reels do not fit one row (a longer language on a phone), they take
+  two.
+- **Emberdeep**: the title menu (in the play file) no longer has Every page: the list stays in Settings (Keys & help) and in
+  town. To check now stands below the Gallery.
+- **Emberdeep**: addresses: `#playground/side`, `#playground/yard/<hero>/<game or new>` (`#playground/yard/codex/game`).
+  `window.__ed.PG` is the playground's handle (`PG.state()`, `PG.hero(id)`, `PG.version(v)`).
+- **Mocap**: the yard's twenty captured clips are a set of the store, `src/mocap/sets/yard.js` (`MOCAP.YARD`), so
+  `tools/anim-find.mjs` finds them and the handoff package carries them.
+- **Tools**: `tools/ed-playground-test.mjs` (`npm run test:playground`, the suite `ed-playground`): every hero in both
+  versions, from one place, the training dummies hit, the side course's jumps, the way back to the Gallery with
+  nothing saved, the Clips reel and every address, and a phone's buttons. The language test reads the playground's
+  screens and the two new reels in the three test languages.
+- **Tools**: the quarter test reads the play file's new title (To check below the Gallery, no Every page) and reaches
+  the list where the game's Every page goes; the party census pins the playground's and the Clips reel's player-1
+  uses.
+- **Tools**: `tools/ed-words.mjs` takes a `{key:action}` whose action is in a part's own key map (an object literal
+  named `..._INPUT` or `..._KEYS`), as the playground's versions have keys of their own.
+- **Tools**: the Moves Playground lab is gone from the Labs page and the build (`examples/moves.html`): the
+  playground is Emberdeep's. The play file sends its old addresses there: `?play=moves` to the Gallery's PLAYGROUND
+  reel, `?play=moves#yard` and `#side` to the yard and the side course.
+- **Docs**: the map, the tour, the guide, the clip card, the character guide and the handoff package's README send a
+  builder to the playground first, to see what a body can do and what captured movement there is. Emberdeep's
+  DESIGN.md: "The playground" and "The gallery's CLIPS reel". D259.
+
 ## 0.169.1 (2026-12-17)
 
 - **Docs**: the 52in1 plan is done, Part M too: where each thing found at the hand-in went, and how the next build goes in. Emberdeep's TUNING.md

@@ -11,7 +11,7 @@
 // objects reels), and last the card before a 52in1 round (a local round of four, ?hubtest=round,card&hubplayers=4: the
 // seats' names are the hub's, no lines; nothing of it run under its buttons) and a shared world's (its own goal and
 // controls). Then, on a page of its own, the play file's title (play-title: index.html, whose home is Emberdeep's title
-// with its longer menu: Every page, To check; with a save, its longest), where the page walked is examples/emberdeep.html
+// with its longer menu: To check; with a save, its longest), where the page walked is examples/emberdeep.html
 // and the play file is built (asked for anywhere else, --screens play-title fails). Two small phones on their side, for
 // their tightest screens alone (SIZE_ONLY): 667 x 375 the titles and the cards, 640 x 360 the bag, its tooltip and the sheet.
 // Beside the walk, on pages of their own (TOGETHER), playing together and 52in1's rounds: the PLAY TOGETHER lobby (alone, with
@@ -265,7 +265,7 @@ function instrument() {
     // (what takes a press in the last frame drawn: a button, a cell, a finger's pop-up)
     const ctl = UI && UI.hot ? UI.hot.filter(r => r.click || r.drag || r.rclick).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })) : [];
     const css = sc ? (sc.S || 1) / (sc.dpr || devicePixelRatio || 1) : 1;   // (CSS pixels a game pixel: a finger's 44 measured in them)
-    return Object.assign(rec, { dom, dialogs, missing, card: cd, touch, ctl, css, frames: L.frame, W: G.W, H: G.H, lang: E.lang.code, dir: E.lang.dir, htmlLang: document.documentElement.lang, scene: G.sceneName, exit: E.t('hud.exit', { dist: '7' }).replace('7', '#'), errors: G.errors.map(e => (e.where || '') + ': ' + e.message), shapes: Object.keys(E.SHAPES), seats: window.__ed && window.__ed.hub && window.__ed.hub.card ? window.__ed.hub.card().seats.map(q => String(q.name)) : [], cardFit: window.__ed && window.__ed.hub && window.__ed.hub.card && window.__ed.hub.card().up ? window.__ed.hub.card().layout : null });
+    return Object.assign(rec, { dom, dialogs, missing, card: cd, touch, ctl, css, frames: L.frame, W: G.W, H: G.H, lang: E.lang.code, dir: E.lang.dir, htmlLang: document.documentElement.lang, scene: G.sceneName, exit: E.t('hud.exit', { dist: '7' }).replace('7', '#'), errors: G.errors.map(e => (e.where || '') + ': ' + e.message), shapes: Object.keys(E.SHAPES), clips: Object.values(window.MOCAP || {}).flatMap(S => Object.keys(S.clips || {})), clipWords: Object.entries(window.MOCAP || {}).flatMap(([k, S]) => [k, S.title || '', ...Object.entries(S.clips || {}).flatMap(([n, c]) => [n, (c && c.desc) || ''])]).join(' '), seats: window.__ed && window.__ed.hub && window.__ed.hub.card ? window.__ed.hub.card().seats.map(q => String(q.name)) : [], cardFit: window.__ed && window.__ed.hub && window.__ed.hub.card && window.__ed.hub.card().up ? window.__ed.hub.card().layout : null });
   };
 }
 
@@ -316,7 +316,7 @@ function problems(rec, lang, screen) {
   // what the screen shows: under an open HTML window (Settings, the character and Language windows) the game's screen is
   // covered, its texts not read (a canvas of the window's own, the character's preview, is)
   const drawn = rec.texts.filter(T => T.s.trim() && !(rec.dialogs.length && T.main)), texts = drawn.filter(T => !T.hidden);   // (hidden: scrolled out of its window)
-  const objects = screen === 'gallery-objects' ? new Set(rec.shapes.map(s => s.toLowerCase())) : null;
+  const objects = screen === 'gallery-objects' ? new Set(rec.shapes.map(s => s.toLowerCase())) : screen === 'gallery-clips' ? new Set(rec.clips.map(s => s.toLowerCase())) : null;   // (the Clips reel's: the captured clips' names, as the sets write them)
   const exempt = rec.seats && rec.seats.length ? new Set((rec.seats || []).map(s => s.toLowerCase())) : objects;   // (the card's seats: the hub's names, drawn as text, no lines)
   add('page or game errors', rec.errors.concat(rec.pageErrors || []));
   if (rec.lang !== lang) add('the wrong language', [`the page is in ${rec.lang}, not ${lang}`]);
@@ -443,8 +443,10 @@ function problems(rec, lang, screen) {
   add('two texts over each other', over);
   add('two headings of one row less than 2 pixels apart', touch);
   if (lang === 'en-XA') {
-    // (the Objects reel's description is the asset store's own, in English: dev.gallery.object, developer text)
-    add('drawn, not a line (no brackets)', texts.filter(T => !(objects && T.s.includes('r.shape(')) && plainWords(T.s, exempt).length).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));
+    // (the Objects reel's description is the asset store's own, in English: dev.gallery.object, developer text; the Clips reel's
+    // a clip's own, dev.gallery.clip)
+    const own = screen === 'gallery-clips' ? new Set((rec.clipWords.match(/\p{L}[\p{L}'’-]*/gu) || []).map(w => w.toLowerCase())) : null;   // (the sets' own words: their titles, the clips' names and descriptions)
+    add('drawn, not a line (no brackets)', texts.filter(T => !(objects && (T.s.includes('r.shape(') || T.s.includes('rig.clips.play('))) && plainWords(T.s, exempt).filter(w => !(own && own.has(w.toLowerCase()))).length).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));
     add('in the HTML, not a line (no brackets)', rec.dom.filter(d => !d.own && !(d.sys && DIAG.test(d.s)) && plainWords(d.s).length).map(d => `${short(d.s)} in ${d.where}`));
     const BR = brackets(drawn);
     add('a \'[\' whose \']\' is never drawn (a line cut short, or a box\'s rows dropped)', BR.open.map(short));
@@ -584,6 +586,13 @@ const SCREENS = [
   ['gallery', async page => { await closeAll(page); await ev(page, () => window.__ed.game.go('gallery')); await scene(page, 'gallery'); await advance(page, .6); }],
   ['gallery-bosses', async page => { await ev(page, () => { window.__ed.galOpen('bosses'); window.__ed.galReset(); }); await advance(page, .4); }],
   ['gallery-objects', async page => { await ev(page, () => { window.__ed.galOpen('objects'); window.__ed.galReset(); }); await advance(page, .4); }],
+  // the Gallery's own two reels and the playground (93-playground.js): its places, a clip, the yard in either version with
+  // its band, and the side course (each on a page of the gallery's; leaving the playground gives the gallery back)
+  ['gallery-playground', async page => { await ev(page, () => { window.__ed.galOpen('playground'); window.__ed.galReset(); }); await advance(page, .4); }],
+  ['gallery-clips', async page => { await ev(page, () => { window.__ed.galOpen('clips', 'yard:victory'); window.__ed.galReset(); }); await advance(page, .4); }],
+  ['playground', async page => { await ev(page, () => window.__ed.game.go('playground', { place: 'yard', version: 'new' })); await scene(page, 'playground'); await advance(page, .8); }],
+  ['playground-game', async page => { await ev(page, () => window.__ed.PG.version('game')); await advance(page, .8); }],
+  ['playground-side', async page => { await ev(page, () => window.__ed.game.go('playside', { place: 'side' })); await scene(page, 'playside'); await advance(page, .8); }],
   // a 52in1 round's own card (98-hub-card.js), last: the page again as a local round of four with its card (the init script
   // puts __LT back), its card up, seat 1 ready and done cheering; then a shared world's, co-op
   ['card', page => cardUp(page, 'round,card')],
@@ -677,7 +686,7 @@ const TOGETHER = [
 // what a screen stands on: the screens walked through before it (a place, the bag's items and the hero's level, the skills
 // panel open, Pip's box closed before a shop)
 const TOWN = ['talk', 'vendor', 'vendor-gamble', 'smith', 'mystic', 'smith-item', 'mystic-item', 'mystic-powers', 'stash', 'waystone', 'town'], ON = { 'town-arrival': ['title'], 'depth-1': ['town-arrival'], notices: ['depth-1'], bag: ['notices'], 'bag-tooltip': ['bag'], sheet: ['notices'], skills: ['notices'], 'skills-end': ['skills'], tree: ['notices'], pause: ['notices'],
-  'depth-3': ['notices'], 'depth-5': ['notices'], boss: ['depth-5'], death: ['boss'], gallery: ['town-arrival'], 'gallery-bosses': ['gallery'], 'gallery-objects': ['gallery'] };
+  'depth-3': ['notices'], 'depth-5': ['notices'], boss: ['depth-5'], death: ['boss'], gallery: ['town-arrival'], 'gallery-bosses': ['gallery'], 'gallery-objects': ['gallery'], 'gallery-playground': ['gallery'], 'gallery-clips': ['gallery'], playground: ['gallery'], 'playground-game': ['playground'], 'playground-side': ['gallery'] };
 for (const q of TOWN) ON[q] = ['town-arrival'];
 /** every screen of list, and those they stand on */
 const walked = list => { const out = new Set(), add = q => { if (!out.has(q)) { out.add(q); (ON[q] || []).forEach(add); } }; list.forEach(add); return out; };

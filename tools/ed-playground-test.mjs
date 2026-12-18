@@ -1,0 +1,186 @@
+// The Gallery's playground (src/emberdeep/93-playground.js) and its two reels (92-gallery.js): every hero in both versions
+// and both places, as a person would try them, on a laptop and on a phone.
+//   1. #playground opens the yard in the new version with the chosen hero's own body: it moves by the keys, jumps and
+//      swings, and the world draws him where the new version's body is
+//   2. G turns the yard to the game version: the game's own hero code moves him (his keys, a skill, the dodge) among
+//      training dummies; G turns it back, and the body comes in where the game's hero stood
+//   3. N takes each hero in turn, in both versions: the Wanderer, Codex and Dan in their own bodies, each moving and
+//      striking, every joint a number
+//   4. Esc goes back to the Gallery's Playground reel, the page's own hero and keys given back
+//   5. the side course: the platformer's jump with each hero, and no game version there (a notice)
+//   6. the Clips reel: each clip of the page's sets plays on the hero, a hero without a person's body has the Wanderer
+//      stand in, and its last entry is the Mocap Lab
+//   7. the addresses: #playground/yard/<hero>/<version>, #playground/side, #gallery/playground/side, #gallery/clips/<set:clip>
+//   8. on a phone: the new version's buttons and the bar (BACK, HERO, GAME / NEW, VIEW), its taps, and the game's own
+//      buttons in the game version
+//   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
+// Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
+import { chromium } from './browser.mjs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { mkdirSync } from 'node:fs';
+
+const url = pathToFileURL(resolve('examples/emberdeep.html')).href, out = 'check-output/ed-playground';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const problems = [], seen = [];
+const check = (ok, what) => { (ok ? seen : problems).push(what); console.log((ok ? '  ok   ' : '  FAIL ') + what); };
+const WAIT = 20000;   // (how long a moment may take on a busy machine: the wait ends as soon as it comes)
+let page;
+async function fresh(o = {}) {
+  if (page) await page.context().close();
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: 1100, height: 720 } }, o));
+  page = await ctx.newPage();
+  page.on('pageerror', e => problems.push('page error: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /^(my-3D2dge|EMBERDEEP):/.test(m.text()))) problems.push(m.type() + ': ' + m.text().slice(0, 300)); });
+}
+async function open(hash, mode = 'playground') {
+  await page.goto('about:blank'); await page.goto(url + '#' + hash);   // (a new hash alone would not reload the game)
+  await page.waitForFunction(m => window.__ed && __ed.ED && __ed.ED.mode === m && __ed.ED.hero && __ed.ED.hero.rig, mode, { timeout: 60000 });
+  await page.waitForTimeout(400);
+}
+const ev = (f, a) => page.evaluate(f, a);
+const until = (f, a, what) => page.waitForFunction(f, a, { timeout: WAIT, polling: 50 }).then(() => true, () => { problems.push('never: ' + what); return false; });
+const state = () => ev(() => {
+  const P = __ed.PG, s = P.state(), h = __ed.ED.hero, Y = __ed.game.sceneName === 'playground' ? P.inYard : null, J = h && h.rig && h.rig.J;
+  return Object.assign(s, { scene: __ed.game.sceneName, mode: __ed.ED.mode, char: h && h.character, body: h && h.rig && h.rig.constructor.name, x: h ? h.x : 0, y: h ? h.y : 0,
+    mx: Y ? Y.mover.x : 0, mz: Y ? Y.mover.z : 0, act: !!(h && h.act), dodge: h ? h.dodgeT > 0 : false, blade: Y ? !!Y.blade.state : false, foes: __ed.ED.foes.filter(m => m.alive).map(m => m.kind),
+    finite: !J || Object.values(J).every(v => !v || !Array.isArray(v) || v.every(Number.isFinite)), jump: !!(__ed.game.input.map && __ed.game.input.map.jump), s0: !!(__ed.game.input.map && __ed.game.input.map.s0) });
+});
+const hold = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
+const shot = n => page.screenshot({ path: out + '/' + n + '.png' });
+
+await fresh();
+await page.goto(url); await page.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'title', null, { timeout: 60000 });
+const saved = await ev(() => JSON.stringify(Object.keys(localStorage).filter(k => /^ed:save/.test(k)).map(k => [k, localStorage.getItem(k)])));
+
+// ---- 1. the yard, new version ----
+console.log('\n1. the yard, the new version');
+await open('playground');
+let s = await state();
+check(s.place === 'yard' && s.version === 'new' && s.char === 'wanderer' && s.body === 'Humanoid', `#playground: the yard, the new version, the Wanderer in his own body (${s.place}, ${s.version}, ${s.char}, ${s.body})`);
+check(await ev(() => __ed.ED.hero.rig.o.weapon === 'swordbow' && !!__ed.ED.hero.rig.clips), 'his sword hand can hold a bow, an axe and a rod, and he plays the yard\'s captured clips');
+check(s.jump && !s.s0, 'the keys are the new version\'s (a jump, no skill slots)');
+const x0 = s.mx; await hold('KeyD', 700);
+await until(x => Math.abs(__ed.PG.inYard.mover.x - x) > 8, x0, 'the new version\'s body moving on D');
+s = await state();
+check(Math.abs(s.mx - x0) > 8 && Math.abs(s.x - s.mx) < 1.5, `D moves the body, and the world draws him where it is (${(s.mx - x0).toFixed(1)} units; drawn ${Math.abs(s.x - s.mx).toFixed(2)} off)`);
+await page.keyboard.press('Space');
+check(await until(() => __ed.PG.inYard.mover.z > 2, null, 'a jump'), 'Space jumps');
+await until(() => __ed.PG.inYard.mover.onGround, null, 'landing');
+await page.keyboard.press('KeyJ');
+check(await until(() => !!__ed.PG.inYard.blade.state, null, 'a cut'), 'J cuts with the sword');
+await shot('1-new'); s = await state(); check(s.finite, 'every joint a number');
+
+// ---- 2. the game version ----
+console.log('\n2. the game version');
+await page.waitForTimeout(500); await page.keyboard.press('KeyG');
+check(await until(() => __ed.PG.state().version === 'game', null, 'the game version'), 'G turns to the game version');
+s = await state();
+check(s.s0 && !s.jump, 'its keys are the game\'s own (the skill slots, no jump)');
+check(s.foes.length === 3 && s.foes.every(f => /dummy/.test(f)), `three training dummies stand by the slime pen (${s.foes.join(', ')})`);
+const gx = s.x; await hold('KeyA', 700);
+check(await until(x => Math.abs(__ed.ED.hero.x - x) > 8, gx, 'the game\'s hero moving'), 'A moves him by the game\'s own code');
+await page.keyboard.press('KeyJ');
+check(await until(() => !!__ed.ED.hero.act, null, 'a skill'), 'J (his first slot) uses his skill');
+await until(() => !__ed.ED.hero.act, null, 'the skill ending'); await page.waitForTimeout(200);
+await page.keyboard.press('Space');
+check(await until(() => __ed.ED.hero.dodgeT > 0, null, 'a dodge'), 'Space dodges, as in the game');
+await page.waitForTimeout(500); await shot('2-game');
+const pot = await ev(() => __ed.ED.hero.potions); await page.keyboard.press('KeyQ');
+check(await until(p => __ed.ED.hero.potions < p, pot, 'a potion'), 'Q drinks a potion, as in the game');
+const wasAt = await ev(() => [__ed.ED.hero.x, __ed.ED.hero.y]);
+await page.keyboard.press('KeyG');
+check(await until(() => __ed.PG.state().version === 'new', null, 'the new version again'), 'G turns it back');
+s = await state();
+check(Math.hypot(s.mx - wasAt[0], s.y - wasAt[1]) < 2 && s.foes.length === 0, `the new version's body comes in where he stood, and the dummies go (${Math.hypot(s.mx - wasAt[0], s.y - wasAt[1]).toFixed(1)} off)`);
+
+// ---- 3. every hero, both versions ----
+console.log('\n3. every hero, in both versions');
+for (const version of ['new', 'game']) {
+  await ev(v => __ed.PG.version(v), version);
+  for (const [id, body] of [['codex', 'CodexRig'], ['dan', 'DanRig'], ['wanderer', 'Humanoid']]) {
+    await page.keyboard.press('KeyN');
+    if (!await until(c => __ed.ED.hero.character === c, id, id)) continue;
+    await ev(v => { const h = __ed.ED.hero, Y = __ed.PG.inYard, x = 16 * 16 + 8, y = 13 * 16 + 8; if (v === 'new') Object.assign(Y.mover, { x, y, z: 0, vx: 0, vy: 0, facing: 0 }); else Object.assign(h, { x, y, vx: 0, vy: 0 }); }, version);   // (each from the open ground north of the start, room to walk south)
+    await page.waitForTimeout(150); s = await state();
+    const ax = version === 'new' ? s.mx : s.x; await hold(version === 'new' ? 'KeyS' : 'KeyW', 500);
+    const moved = await until(([v, x]) => Math.abs((v === 'new' ? __ed.PG.inYard.mover.y : __ed.ED.hero.y) - x) > 5, [version, version === 'new' ? await ev(() => __ed.PG.inYard.mover.y) : s.y], id + ' moving');
+    await page.keyboard.press('KeyJ');
+    const struck = await until(v => v === 'new' ? !!__ed.PG.inYard.blade.state : !!__ed.ED.hero.act, version, id + ' striking');
+    await page.waitForTimeout(400); s = await state();
+    check(s.body === body && moved && struck && s.finite, `${id} (${version}): his own body (${s.body}), moving and striking, every joint a number (moved ${moved}, struck ${struck}, joints ${s.finite})`);
+    await shot(`3-${version}-${id}`);
+  }
+}
+await ev(() => __ed.PG.version('new'));
+
+// ---- 4. back to the Gallery ----
+console.log('\n4. back to the Gallery');
+await page.keyboard.press('Escape');
+check(await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery'), 'Esc goes back to the Gallery');
+s = await ev(() => ({ reel: __ed.ED.mode === 'gallery' && __ed.galItems().join(','), hero: __ed.ED.hero && __ed.ED.hero.character, jump: !!__ed.game.input.map.jump, s0: !!__ed.game.input.map.s0 }));
+check(s.reel === 'yard,side' && s.hero === 'wanderer' && !s.jump && s.s0, `at its Playground reel, the page's hero and keys given back (${s.reel}, ${s.hero})`);
+const saves = () => ev(() => JSON.stringify(Object.keys(localStorage).filter(k => /^ed:save/.test(k)).map(k => [k, localStorage.getItem(k)])));
+check(await saves() === saved, 'nothing done in the playground is saved (a potion drunk, the heroes changed)');
+await shot('4-gallery');
+
+// ---- 5. the side course ----
+console.log('\n5. the side course');
+await page.waitForTimeout(500); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); await page.keyboard.press('Enter');
+check(await until(() => __ed.game.sceneName === 'playside', null, 'the side course'), 'Enter on the side course goes in');
+if (await ev(() => __ed.game.sceneName) !== 'playside') { console.log('   (scene ' + await ev(() => __ed.game.sceneName) + ': going in by hand)'); await ev(() => __ed.game.go('playside', { place: 'side' })); await page.waitForTimeout(500); }
+for (const id of ['wanderer', 'codex', 'dan']) {
+  if (id !== 'wanderer') { await page.keyboard.press('KeyN'); await until(c => __ed.ED.hero.character === c, id, id); }
+  await until(() => __ed.PG.onSide.hero.onGround, null, 'standing');
+  const z0 = await ev(() => __ed.PG.onSide.hero.z); await page.keyboard.press('Space');
+  check(await until(z => __ed.PG.onSide.hero.z > z + 4, z0, id + ' jumping'), `${id} jumps on the side course`);
+}
+await page.keyboard.press('KeyG'); await page.waitForTimeout(300);
+check(await ev(() => __ed.PG.state().version) !== 'game', 'G there brings no game version (a notice says why)');
+await shot('5-side'); await page.keyboard.press('Escape');
+await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery again');
+
+// ---- 6. the Clips reel ----
+console.log('\n6. the Clips reel');
+const clips = await ev(() => { __ed.galOpen('clips'); __ed.galReset(); return __ed.galItems(); });
+check(clips.length >= 36 && clips[clips.length - 1] === 'LAB:mocap-lab' && clips.includes('HERO:Victory') && clips.includes('YARD:Victory'), `every clip of the page's sets, and last the Mocap Lab (${clips.length})`);
+for (const k of ['HERO:Victory', 'YARD:Sitting_Enter', 'YARD:Wave_Hello']) {
+  const n = k.split(':')[1];
+  await ev(k => { __ed.galOpen('clips', k.toLowerCase().replace(/ /g, '-')); __ed.galReset(); }, k);
+  check(await until(n => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === n, n, k), `${k} plays on the hero`);
+}
+await shot('6-clips');
+
+// ---- 7. the addresses ----
+console.log('\n7. the addresses');
+await open('playground/yard/dan/game');
+s = await state(); check(s.char === 'dan' && s.version === 'game' && s.body === 'DanRig', `#playground/yard/dan/game (${s.char}, ${s.version})`);
+await open('playground/side'); s = await state(); check(s.scene === 'playside' && s.place === 'side', '#playground/side');
+await open('gallery/playground/side', 'gallery'); check(await ev(() => __ed.galItems().join(',') === 'yard,side'), '#gallery/playground/side');
+await open('gallery/clips/hero:victory', 'gallery'); check(await until(() => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === 'Victory', null, 'the clip by address'), '#gallery/clips/hero:victory plays it');
+await page.goto('about:blank'); await page.goto(url + '?character=codex#gallery/clips/yard:victory');
+await page.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'gallery' && __ed.ED.hero, null, { timeout: 60000 });
+check(await until(() => __ed.ED.hero.character === 'wanderer' && __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === 'Victory', null, 'the stand-in'), 'with Codex chosen, the Wanderer stands in for the clips');
+await ev(() => { __ed.galOpen('poses'); __ed.galReset(); });
+check(await ev(() => __ed.ED.hero.character === 'codex'), 'and Codex is back for the other reels');
+
+// ---- 8. on a phone ----
+console.log('\n8. on a phone');
+await fresh({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+await open('playground');
+await page.touchscreen.tap(422, 200); await page.waitForTimeout(300);
+const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act));
+let b = await buttons();
+check(['jump', 'attack', 'dodge', 'crouch', 'twirl', 'pull', 'lock', 'sprint', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)), `the new version's eight buttons and the bar (${b.join(' ')})`);
+const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
+await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
+await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === 'game', null, 'the game version by a tap'), 'GAME turns to the game version');
+await page.waitForTimeout(300); b = await buttons();
+check(b.includes('s0') && b.includes('dodge') && !b.includes('jump'), `and there the game's own buttons (${b.join(' ')})`);
+await shot('8-phone');
+await tapAct('pause'); check(await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery by a tap'), 'BACK goes back to the Gallery');
+
+await browser.close();
+console.log(problems.length ? `\n${problems.length} PROBLEMS:\n  ` + problems.join('\n  ') : `\nall ${seen.length} checks passed`);
+process.exit(problems.length ? 1 : 0);
