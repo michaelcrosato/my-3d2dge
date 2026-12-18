@@ -5401,3 +5401,19 @@ still leave theirs out.
   or 3D Shooter; the repository's weight is what an agent searches and a clone carries.
 - **Answered:** the owner's word
 - **Landed in:** v0.171.8 (the plan); each stage's version in its Progress
+
+## D269 · 2026-12-18 · An engine change lands on its suites' run when the last merge of main under it brought docs alone
+
+- **Principle:** `CLAUDE.md`, Checks: `npm run test:changed` before a push, which for a change to the engine is every suite; D267: the
+  branch behind a merge rebuilds and lets its suites run again.
+- **Call:** v0.171.9 (the cape, the moves plan's 0.20) landed on two runs. Every suite ran on its tree with main up to v0.171.7. On its
+  final tree, which merged v0.171.8 in during the run's last minutes, the four quick checks ran (version, syntax, doctrine, map): that
+  merge added docs (`docs/HANDOFF-LEAN.md`, D268) and version numbers, every other source line checked to be one, and for those files
+  the runner chooses those four (`node tools/test-run.mjs --list --files`). Every suite runs on main after the merge (the full
+  `npm test`, and GitHub's run for the push), as after any merge.
+- **Why:** five versions landed while its suites ran, 35 minutes a run (v0.171.4 to v0.171.8: two of docs alone, two of tools alone),
+  each a few minutes' check, and each sent the engine change back to run every suite again, so it could wait without end. A merge of
+  docs alone changes nothing a suite reads but what the four quick checks read. What would change it: a suite that reads a doc beyond
+  those four, or a docs merge that touches code too (here none did, line by line).
+- **Answered:** reversible, and for this merge only: the queue's rule stays D267's until the owner or the next writer makes this one
+- **Landed in:** v0.171.9

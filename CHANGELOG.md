@@ -18,6 +18,7 @@ One version number covers the engine, its agent edition, the docs and the games 
 **Docs**
 
 - `docs/HANDOFF-MOVES.md`: Part 0's 0.20, the cape, mended: with 0.1 to 0.7 (v0.171.4), Part 0 is done. The lanes' table (D267) no longer holds it back for B1, which takes the cloth into its layer as it stands.
+- `docs/DECISIONS.md`: D269, the call this version lands on: its suites ran on its tree with main up to v0.171.7; v0.171.8, docs alone, merged in after, and on the final tree the four quick checks ran.
 
 ## 0.171.8 (2026-12-18)
 
