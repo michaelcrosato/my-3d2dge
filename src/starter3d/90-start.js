@@ -1,5 +1,5 @@
 /* ---- START: the boot (the 3D engine, then each slice's world, behind the boot screen), then the title menu, or a
- * slice named in the address (#platformer; #racing/vs: the slice's enter(data) gets { part }) ---- */
+ * slice named in the address (#action; #<id>/<part>: the slice's enter(data) gets { part }) ---- */
 // a 3D genre kit file holds one slice: the menu lists only the slices in this file
 for (let i = SLICES.length - 1; i >= 0; i--) if (!scenes[SLICES[i].id]) SLICES.splice(i, 1);
 titleMenu = menuOf(SLICES, { y: 0, room: 34, onPick: i => game.go(SLICES[i].id) });

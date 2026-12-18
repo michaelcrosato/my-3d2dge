@@ -1,7 +1,7 @@
 # Handoff: the lean repo (sixteen kits out, two handoffs, less to carry)
 
-> **Status (2026-12-18, at v0.171.8): a plan, nothing removed yet.** Stage 0 (this plan and D268) is the first merge;
-> stages 1 to 4 follow, one pull request each, in order. [Progress](#progress) says what has landed; [Resume](#resume)
+> **Status (2026-12-18, at v0.171.8): stage 0 merged (`c90d6af`); stage 1, the kits, in progress (its draft pull
+> request is the claim).** Stages 1 to 4 follow, one pull request each, in order. [Progress](#progress) says what has landed; [Resume](#resume)
 > says how to pick it up. The owner's decisions are D268. Baseline: v0.171.7 (`969b4a2`), tracked files 171,192,867 bytes
 > (`git ls-files -z | xargs -0 du -cb | tail -1`), 96 source files hit by [the sweep](#the-sweep).
 
@@ -43,6 +43,10 @@ changelog, rebuild, `npm run test:changed`, GitHub's `tests` green on its last c
 A change to the build or the engine runs every suite (an hour or more here: start it in the background).
 
 ### Stage 1: the sixteen kits (a minor version)
+
+**Where it stands (PR #345, v0.172.0):** done, all of the above but `kit3d-test.mjs`'s vehicles (stage 2) and
+`docs/ENGINE-3D.md` (stage 2). False friends the sweep allows: Sky's `FLIGHT` family and its tagline (FLIGHT SCHOOL),
+Emberdeep's `CRAWLER` rig (`src/emberdeep/33-beasts.js`), the Hall of the Road's `road` in `tools/quarter-test.mjs`.
 
 - Delete each slice and its `.lines.json`; `src/assets/sets/stealth.js`, `platformer3d.js` and their `@inline-with`
   lines in `src/starter.template.html` and `src/starter3d.template.html`.
@@ -113,12 +117,17 @@ HANDOFF-FRONT.md, the 3D engine and ENGINE-3D.md, HANDOFF-FINISH.md, the shells'
 General core features that nothing in the repository uses once the kits are gone (they stay; say if one should go):
 filled in by stage 2.
 
+Coverage that went with a kit (stage 1): the phone test's bands cases on the Stealth kit (the Shell's toast beside its
+minimap, a toast taller than a line on its side, all of the HUD at once, its fight's parry toast, a laptop's touch
+screen) and the tall toasts on Metroidvania and Stealth. The Shell itself is unchanged; a fixture page with a minimap
+and an objective could carry those cases again (`tools/fixtures/`), if the owner wants them back.
+
 ## Progress
 
 | Stage | What | Version | Commit | Status |
 | --- | --- | --- | --- | --- |
-| 0 | this plan, D268 | v0.171.8 | | open |
-| 1 | the sixteen kits | | | |
+| 0 | this plan, D268 | v0.171.8 | `c90d6af` | merged |
+| 1 | the sixteen kits | v0.172.0 | (this merge) | merged (PR #345) |
 | 2 | the orphaned engine code | | | |
 | 3 | the handoffs | | | |
 | 4 | the CMU library, the finished plans | | | |

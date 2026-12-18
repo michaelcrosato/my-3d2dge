@@ -347,9 +347,9 @@ function selftest() {
   ok('a read of the source within three calls of an index search is a lookup it missed; one later is not', s.reads.length === 2 && s.reads[0].afterIndexSearch === true && s.reads[1].afterIndexSearch === false, JSON.stringify(s.reads));
   ok('so 1 of 2 index searches then read the source: over a third trips the split rule', s.index.search.n === 2 && s.index.searchesThenSource === 1 && s.index.tripsSplit, JSON.stringify(s.index));
   ok('a game\'s own README is not a manual', !readStream(S(useId('a', 'Read', { file_path: '/w/game/README.md' })), 70).manuals.length);
-  s = readStream(S(useId('a', 'Bash', { command: 'cd /w; cat kits/README.md; sed -n 190,400p kits/arcade.js' }), res('a', 'table and code'), useId('b', 'Read', { file_path: '/w/kits/puzzle.js' }), res('b', 'code'),
-    useId('c', 'Grep', { pattern: 'E.Arcade', path: '/w/kits/arcade.js' }), res('c', '200: E.Arcade')), 70);
-  ok('the kits it opened, in order, once each; the kits\' README is not the package\'s', s.kits.join() === 'arcade,puzzle' && !s.manuals.length, JSON.stringify({ kits: s.kits, manuals: s.manuals }));
+  s = readStream(S(useId('a', 'Bash', { command: 'cd /w; cat kits/README.md; sed -n 190,400p kits/shooter.js' }), res('a', 'table and code'), useId('b', 'Read', { file_path: '/w/kits/pinball.js' }), res('b', 'code'),
+    useId('c', 'Grep', { pattern: 'E.Arcade', path: '/w/kits/shooter.js' }), res('c', '200: E.Arcade')), 70);
+  ok('the kits it opened, in order, once each; the kits\' README is not the package\'s', s.kits.join() === 'shooter,pinball' && !s.manuals.length, JSON.stringify({ kits: s.kits, manuals: s.manuals }));
   ok('the row\'s index column', indexCell(indexReads([{ file: 'API-INDEX.md', how: 'search', tokens: 1200 }, { file: 'API-INDEX.md', how: 'search', tokens: 300, thenSource: true }, { file: 'API-INDEX.md', how: 'range', tokens: 2100, from: 1, to: 40 }], 1000)) === '2 / 1 / 0 (1.5k / 2.1k / 0); 1 of 2 searches then read the source; trips the split rule',
     indexCell(indexReads([{ file: 'API-INDEX.md', how: 'search', tokens: 1200 }, { file: 'API-INDEX.md', how: 'search', tokens: 300, thenSource: true }, { file: 'API-INDEX.md', how: 'range', tokens: 2100, from: 1, to: 40 }], 1000)));
   const ce = childEnv({ PATH: '/bin', HOME: '/h', ANTHROPIC_BASE_URL: 'u', CLAUDECODE: '1', CLAUDE_CODE_SESSION_ID: 's', CLAUDE_EFFORT: 'max', CLAUDE_CODE_REMOTE: 'true', CLAUDE_SESSION_INGRESS_TOKEN_FILE: 't', CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST: '1' });

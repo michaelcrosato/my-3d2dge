@@ -30,7 +30,7 @@ These rules are for changes to this repository: what merges into its `main`. An 
 A change confined to prototypes (a Temporary lab's own sources and its `labs.json` entry) skips these steps; its commit says which build it is.
 
 1. Bump the version: `node tools/version.mjs X.Y.Z` (minor for features, patch for fixes, while the major number is 0; a change to the docs alone has always been a patch). It writes the number everywhere it lives and opens a section in `CHANGELOG.md`.
-2. Fill in that section: one line for each change, under the parts it touched (**Rendering**, **Animation**, **Art**, **Mocap**, **Engine**, **Emberdeep**, **Characters**, **Tools**, **Docs**). A module and a kit's game go under **Engine**, a kit's line opening with its name (`KART: ...`).
+2. Fill in that section: one line for each change, under the parts it touched (**Rendering**, **Animation**, **Art**, **Mocap**, **Engine**, **Emberdeep**, **Characters**, **Tools**, **Docs**). A module and a kit's game go under **Engine**, a kit's line opening with its name (`SHOOTER: ...`).
 3. Rebuild (`node tools/build.mjs`). `npm test` fails while any place disagrees with `package.json` or the changelog has no section.
 4. When you report work, give the version and the commit (`v0.7.0`, `a1b2c3d`). A built page shows its own: `My3D2dge.versionLabel()`, the Emberdeep title, its Settings (Keys & help), the Labs page (`dev-build` in the repository; `tools/stamp.mjs` fills in the commit in a copy made to share).
 

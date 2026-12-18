@@ -31,22 +31,6 @@
           "links": [["Iso view", "#roguelike"]]
         },
         {
-          "page": "dist/kits/my-3d2dge-puzzle.html",
-          "at": "#puzzle",
-          "title": "Puzzle: how the blocks handle",
-          "what": "Play BLOCKS for a few minutes with the keys (arrows, Space drop, C hold), then on your phone (drag, tap, flick down, flick up); then a round of PAIRS. Added with v0.63.0 (Milestone 2).",
-          "look": "Does it handle like a modern Tetris: the auto-shift when you hold a side, the turn by a wall (kicks), time to slide a piece once it lands? On the phone, does a flick drop or hold every time, and never by mistake? In PAIRS, does a chain feel worth it?",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-arcade.html",
-          "at": "#arcade",
-          "title": "Arcade: do the three classics feel right?",
-          "what": "Play each cabinet for a few minutes, on the keys or a pad (arrows, Space fires; in ROCKS up thrusts, X warps), then once on your phone. Press C (a pad's Y) in a game to switch to the classic look and back. Lose all your lives once to see the continue, the letter wheel and the table; leave the cabinet alone for 20 seconds to see the demo. Added with v0.64.0 (Milestone 3).",
-          "look": "MAZE: does a turn pressed early happen at the next corner, and do the four wisps feel different (one chases, one cuts you off, one flanks, one is shy)? FORMATION: do the dives look like Galaga's swoops, and is it fair? ROCKS: do thrust and drift feel weighty, and do the glowing lines read well? Is the remaster or the classic look better, and are the cabinet's sides too busy?",
-          "links": [["Maze", "#arcade/maze"], ["Formation", "#arcade/formation"], ["Rocks", "#arcade/rocks"]]
-        },
-        {
           "page": "dist/kits/my-3d2dge-shooter.html",
           "at": "#shooter/horizontal",
           "title": "Shooter: the horizontal stage",
@@ -63,14 +47,6 @@
           "links": []
         },
         {
-          "page": "dist/kits/my-3d2dge-puzzle.html",
-          "at": "#puzzle",
-          "title": "Puzzle versus",
-          "what": "With a friend: press 2 so the friend joins (or Start on a gamepad), then pick VERSUS (W and S move the cursor, F picks). Player 1 plays on WASD with F to turn, H to drop and R to hold; player 2 on the arrows with . to turn, , to drop and L to hold. Clear two rows or more at once to send rows to the other field. Added with v0.65.0 (Milestone 4).",
-          "look": "Do the rows you send feel like an attack (the red bar beside the other field, then grey rows rising at its next piece)? Is it clear who won? Are the two fields big enough on a laptop screen?",
-          "links": []
-        },
-        {
           "page": "dist/kits/my-3d2dge-fighting.html",
           "at": "#fighting/training",
           "title": "Fighting: does it feel like Street Fighter?",
@@ -79,60 +55,12 @@
           "links": [["Arcade", "#fighting/arcade"], ["Versus", "#fighting/versus"]]
         },
         {
-          "page": "dist/kits/my-3d2dge-metroidvania.html",
-          "at": "#metroidvania",
-          "title": "Metroidvania: does it feel like Super Metroid?",
-          "what": "Play from the landing site (the button opens it): right through the caverns (crouch with down to crawl under the rock), down the flooded shaft into the shrine for the SPRING BOOTS, back up the vine to the save room, through the green hatch and up the tower to the beetle; its dash opens the blue hatch to the laboratory, the lift and the reactor's boss. Arrows move and aim, Space jumps (twice, with the boots), X fires (hold it to charge), E lashes, Shift dashes, Q held stands still to aim, Tab shows the map. The other buttons go straight to the two boss fights (with the abilities given) and to the map. Added with v0.67.0 (Milestone 5).",
-          "look": "Do the moves feel right: the jump's height, the ledge you catch, crawling, swimming, the vine, the monkey bars, the walls you cling to? Does aiming eight ways and the charged shot feel like Metroid? Does a room's door slide you into the next cleanly, and does the map fill in as you go? Are the bosses fair (the beetle jumped as it charges, then shot from behind; the eye shot while it is open)? Does a save bring you back where you saved? On your phone: the stick (it aims too), JUMP, FIRE (it lashes beside a foe) and MAP.",
-          "links": [["Mini-boss", "#metroidvania/miniboss"], ["Boss", "#metroidvania/boss"], ["Map", "#metroidvania/map"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-kart.html",
-          "at": "#kart/race",
-          "title": "Kart: does it feel like Super Mario Kart?",
-          "what": "Race three laps against five (the button starts it): up or Z is the gas, down or X brakes, left and right steer; tap Space as you turn into a bend and hold it to drift (sparks blue, then orange: let go for a boost); drive through a ? box for an item and fire it with E (a boost, a shell that flies ahead, a peel dropped behind). Then VS with a friend: press 2 (or Start on a pad), and the screen splits. Added with v0.69.0 (Milestone 6).",
-          "look": "Does the Mode 7 track feel right: the floor turning under you, the sky turning with it, the karts and trees growing as you near them? Does the kart grip in a bend, slide in a drift, and does the drift boost feel earned? Do the other drivers race you (braking for bends, passing, spinning out on a shell) without getting stuck? Is the race close? On your phone: it drives itself forward; the stick steers; DRIFT and ITEM.",
-          "links": [["VS (two players)", "#kart/vs"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-road.html",
-          "at": "#road",
-          "title": "Road: does it feel like OutRun, Super Hang-On and Chase H.Q.?",
-          "what": "In the car, brake while steering hard at speed to drift (Victory Heat Rally's): let go after a long one for a boost. #road/hd is the coast run at 960 x 540. STRIKER (Night Striker): up and down rise and fall, left and right cross the road, C fires at the drones and cars that come at you. CIRCUIT (Pole Position, Top Gear): a qualifying lap alone sets your grid slot, then three laps of a closed desert track against seven cars; a tank lasts about two laps: slow into the blue pit lane on the right before the line to refuel; finish in the top three. COTTON (Panorama Cotton): a witch on a broom over green hills: the arrows anywhere on the screen, C throws stars; sixteen waves, then the Pumpkin King. DUEL (Top Gear, Lotus): two players race the circuit and its pack, the screen split (player 2 joins with Start on a pad or 2 on the keyboard; on one keyboard W and the up arrow are the gas). RASH (Road Rash): a bike race down the canyon against seven riders; C punches the one beside you (three blows and he falls), they punch back; finish in the top three. COAST RUN (the car or the bike): pick a song on the radio (left and right, then Enter), then drive: up or Z the gas, down or X the brake, left and right steer. Make each checkpoint before the clock runs out; where the road splits, keep left or right to pick the next stage (six in a pyramid). Hit the scenery fast and you spin out; hold R to rewind (three a run). CHASE: catch the getaway car through the night traffic and ram it until it stops; where the road forks, take the side the radio names; C the nitro (three). Rebuilt with v0.97.0.",
-          "look": "Does it feel fast: the stripes, the palms and the bends rushing at you, the hills hiding the road? Does the car (and the bike's lean) look right from behind, the traffic worth weaving through? Do the forks read, the two roads parting? Is the clock tight but fair, and is the rewind a relief? Does the chase's ramming feel good? On your phone: it drives itself forward; the stick steers; BRAKE and REWIND (NITRO in the chase).",
-          "links": [["The bike", "#road/bike"], ["The chase", "#road/chase"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-zero.html",
-          "at": "#zero",
-          "title": "Zero: does it feel like F-Zero and Power Drift?",
-          "what": "GRAND PRIX runs both tracks for points. NEON CITY: up or Z the gas, down or X the brake, left and right steer; the barriers drain your energy (the bar at the bottom), the green pit lane on the start straight fills it, the yellow dash plates fling you; from the second lap Space spends energy on a boost. SKY RIBBON: the same on a track raised over a desert on pillars, banking in the bends and passing over itself; its pit is the green stretch. VS: two to four players in a split screen (player 2 presses 2, or Start on a pad; two on one keyboard drive with W and the up arrow, the boost on F and .). Added with v0.98.0.",
-          "look": "Is it fast and slick, the machines hovering, the barriers worth fearing? Does the energy-and-boost trade feel like F-Zero's? Does the ribbon feel raised, the climb and the drop, the pass over and under itself like Power Drift? Is four players in a split screen playable? On your phone: it drives itself forward; the stick steers; BOOST.",
-          "links": [["Sky ribbon", "#zero/sky"], ["VS", "#zero/vs"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-special.html",
-          "at": "#special",
-          "title": "Special: do the bonus stages and the arena feel right?",
-          "what": "PLANET: left and right turn a quarter at the next crossing, Space jumps; run over every blue sphere (it turns red), never touch a red one. TUBE: left and right run up the half-pipe's walls, Space jumps; enough rings by each of three gates, past the bombs. ARENA: up or Z the gas, left and right steer, Space fires a shell that bounces off the walls; pop the other karts' balloons, keep yours (players 2 to 4 press 2 or Start before it begins; two on one keyboard drive with W and the up arrow and fire with F and .). TURN: left and right turn the soldier, the fort turning under him, up and down walk, Space fires; clear the three nests. ROOM (Super Castlevania IV): left and right walk, Space jumps; the room turns a quarter every few seconds and you fall down the screen whichever way it stands: take the three gems, then the door. Added with v0.99.0.",
-          "look": "Does the planet curve away on every side? Does the tube twist and roll with you, the runner on its wall? Is the battle fun, the shells' bounces readable? Does the fort turn smoothly, the soldier always facing up? On your phone: the stick and one button (JUMP or FIRE).",
-          "links": [["Planet", "#special/planet"], ["Tube", "#special/tube"], ["Arena", "#special/arena"], ["Turn", "#special/turn"], ["Room", "#special/room"]]
-        },
-        {
           "page": "dist/kits/my-3d2dge-sky.html",
           "at": "#sky",
           "title": "Sky: does it feel like Pilotwings and Final Fantasy's airship?",
           "what": "Six events from the SKY menu. HANG GLIDER: no engine; the arrows bank and pitch it, circle in a thermal (the golden coils) to climb, four rings, then the bullseye, slow and level (X is an air brake). HELICOPTER: Z climbs, X comes down, the arrows tilt and turn it, Space fires a missile; destroy the five anti-aircraft turrets, then land on the pad. ROCKET BELT: Z climbs (let go and you sink), the arrows lean you forward or back and turn you; through the five low rings, then down softly on the pad before the fuel runs out. LIGHT PLANE: the arrows are the stick (down climbs, up dives, left and right bank), Z more throttle, X less; fly through the ten rings, then land on the runway, lined up, slow and level. SKYDIVE: steer through the three hoops as you fall, Space opens the chute in the green band, then land on the bullseye (X brakes for a soft landing). VOYAGE: an airship over a world that curves away below you; follow the compass, come down low by each beacon and press Space to land, then fly home. Added with v0.95.0.",
           "look": "Does the plane feel light and floaty, banking with the horizon tilting as it turns? Is the landing hard enough to be a skill but not a wall? Does the free fall rush up at you, and the canopy glide? Does the voyage's world feel round, the horizon bending as you climb? On your phone: the stick flies, GAS and SLOW the throttle, ACT the chute.",
           "links": [["Skydive", "#sky/dive"], ["Rocket belt", "#sky/belt"], ["Glider", "#sky/glider"], ["Helicopter", "#sky/heli"], ["Voyage", "#sky/voyage"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-blaster.html",
-          "at": "#blaster",
-          "title": "Blaster: does it feel like Space Harrier, After Burner and Yoshi's Safari?",
-          "what": "BLADE (Thunder Blade): a helicopter over a city, first from straight overhead (shoot down at the tanks and rooftop guns), then up its avenue between the towers: the arrows across and up and down, Space fires; a gunship at the end. SPEEDER (Super Star Wars): free over the dunes, left and right turn, up faster, Space fires; the radar (bottom left) shows the four crawlers to bring down. ZONE (HyperZone): a craft along a winding course over a neon grid, the arrows across and up, Space fires; steer round the mines to the gate. START plays the six stages in a row (or pick one). THE PLAIN: the arrows fly the hero anywhere on the screen, J fires into it; dodge the columns, shoot the saucers and the serpent. THE SEA: the arrows bank and climb the jet (up climbs), J the cannon, hold the reticle on a bandit to lock it and K fires missiles at what is locked, L a barrel roll that shakes off missiles; the bomber at the end. THE VALLEY: the mouse (or the arrows) aims the cursor, a click (or J) fires; slimes and bats come out from behind the rocks, and a walker waits at the end: its arms first, then its core. Added with v0.96.0.",
-          "look": "Does the plain rush at you, the hero big and quick, the shots meeting what you aim at? Does the jet's turn tilt the horizon like After Burner's, and the lock-on feel good? Does the valley read as a light-gun ride, a rock in the way stopping your shot? On your phone: the stick moves and it fires by itself; MISSILE and ROLL in the jet; a tap shoots in the valley.",
-          "links": [["The sea", "#blaster/burner"], ["The valley", "#blaster/safari"]]
         },
         {
           "page": "dist/kits/my-3d2dge-rpg.html",
@@ -167,14 +95,6 @@
           "links": []
         },
         {
-          "page": "dist/kits/my-3d2dge-pointclick.html",
-          "at": "#pointclick",
-          "title": "POINT-AND-CLICK: does it feel like Monkey Island and Broken Sword?",
-          "what": "Relight the lighthouse on Gull Rock. Click a verb at the bottom (PICK UP, USE, TALK TO...), then a thing; a plain click walks, a double click runs, a right click looks. To use an item, click it in the inventory, then what to use it on (another item too). Talk to Finn on the pier, Bruno and Morwen in the tavern (the choices are clickable); win Morwen's riddle contest. Try Settings, Point and click, Interface: Icons (a right click turns the cursor), Verb coin, Two buttons. About ten minutes. Added with v0.75.0 (Milestone 10).",
-          "look": "Do the rooms read as painted backgrounds with depth (Pip smaller far away, walking behind the bar, the table and the great lamp)? Does he walk round things sensibly and stop where you clicked? Are the puzzles fair: can you work out the grapple, the riddles and the lamp from what people say and what you see? Is the writing funny enough, and does any line feel off? Which interface do you prefer? On your phone: a tap walks, a tap on a thing shows its verbs, a long press looks, the inventory and the talk's choices by taps; on your side and upright.",
-          "links": []
-        },
-        {
           "page": "dist/kits/my-3d2dge-pinball.html",
           "at": "#pinball",
           "title": "PINBALL: does it feel like Pinball Fantasies and Space Cadet?",
@@ -191,30 +111,6 @@
           "links": [["Two CPUs", "#artillery/cpu"]]
         },
         {
-          "page": "dist/kits/my-3d2dge-rhythm.html",
-          "at": "#rhythm",
-          "title": "RHYTHM: does it feel like Dance Dance Revolution and PaRappa?",
-          "what": "First pick CALIBRATE: press a lane key (D F J K, or tap the screen on a phone) on each click you hear; after a dozen taps it keeps your audio offset (Settings, Sound has the same, with a Calibrate button). Then play STEP UP: D F J K or the arrows as each arrow meets its ring at the bottom (hold the long ones), and RAP SCHOOL: Master Beat raps a line (his arrows over his head), you answer it the next bar. Each ends with a grade. Added with v0.78.0 (Milestone 12).",
-          "look": "Does a note you hit right on the beat say PERFECT (if it is always late or early, calibrate again and tell me the number it found)? Are the songs fun to play, the charts fair, the holds clear? Does the dancer feel in time with the music, and the crowd? Is RAP SCHOOL's call and answer easy to follow? On your phone: each quarter of the screen is a lane, under its arrows; both ways up.",
-          "links": [["STEP UP", "#rhythm/stepup"], ["RAP SCHOOL", "#rhythm/rapschool"], ["Calibrate", "#rhythm/calibrate"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-sports.html",
-          "at": "#sports",
-          "title": "SPORTS: does it play like Sensible Soccer, with friends?",
-          "what": "Play a MATCH against the CPU: the stick runs, J passes (to the teammate you point at), L lobs over a defender, K held fills the meter and shoots on letting go (push the stick across the ball's path just after: it curls); without the ball J slides in, K switches to your other player. Then VERSUS with up to three friends (2 on the keyboard, or Start on a pad): player 2 takes the RUST, 3 and 4 the second of each side. On a phone: the stick, PASS, SHOOT (hold it), LOB. Added with v0.84.0 (Milestone 15).",
-          "look": "Is it fun at once: the passing, the lob, the shot's meter, the curl? Are the CPU's two a fair fight (pressing, covering the goal, running ahead for a pass)? Is the ball easy to follow, and the commentary welcome? Two minutes of play, then a golden goal if level: about right?",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-stealth.html",
-          "at": "#stealth",
-          "title": "STEALTH's music: does the chase come in by layers, smoothly?",
-          "what": "Sneak along the roofs: the music is quiet (a bass, ticks and a lead). Let a guard see you until he shouts (!): the chase's drums and a saw come in over the same song, without a cut; get away (or take him down) and they fade out again over a couple of seconds. Added with v0.78.0 (Milestone 12).",
-          "look": "Is the switch to the chase exciting, and the return to sneaking gentle? Does anything sound off (too loud, out of time, a click)? Compare with how it was: the music used to cut to another song.",
-          "links": []
-        },
-        {
           "page": "dist/kits/my-3d2dge-3d-horror.html",
           "at": "#horror",
           "title": "HORROR: does it feel like Resident Evil and Alone in the Dark?",
@@ -228,30 +124,6 @@
           "title": "3D ACTION: does the lock-on feel like Zelda's?",
           "what": "Press Q (or Tab, or a pad's left bumper; LOCK on a phone) in the hall: it locks on the nearest monster in sight, a mark over it; Q again picks the next, and when no other is in sight it lets go. Swing at it and dash round it. Press C for the chase camera: it swings behind you to keep you both in view, and A and D circle round the target. Added with v0.79.0 (Milestone 13).",
           "look": "Does the lock pick the one you meant? Is circling round a target in the chase camera smooth, and does the camera keep both in view? Is the mark easy to see? Does the knight feel better to fight locked on?",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-racing.html",
-          "at": "#racing/race",
-          "title": "RACING: does it feel like Mario Kart 64?",
-          "what": "Race three laps against five drivers: Z (or up) for the gas, left and right to steer, Space to hop into a bend and hold it to drift (the sparks go blue, then orange: let go for a boost), E for the item (a boost, a shell, a peel). Try the dirt shortcut across the hairpin in the infield (slow unless you boost through it), the jump over the stream, the hill. Then VS from its menu with a second player (2 on the keyboard, or Start on a pad). On a phone it accelerates by itself: the stick steers, DRIFT and ITEM. Added with v0.81.0 (Milestone 14).",
-          "look": "Does the kart feel weighty yet nimble, the drift satisfying, the boost worth it? Is the camera behind the kart steady through a drift? Are the drivers fair (close, not cheating)? Is the shortcut worth taking? Does a kart that flies off get set back on the road quickly enough? Is the split screen readable? On your phone: is steering with the stick comfortable?",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-flight.html",
-          "at": "#flight",
-          "title": "FLIGHT: does it feel like Star Fox 64?",
-          "what": "Fly the stage: the stick moves the ship about the screen, J fires (hold it to charge: the reticle locks on what is ahead, let go to fire), K barrel-rolls (it turns shots aside), Shift boosts and X brakes. Fly through the rings, save KESTREL when a fighter gets on its tail, weave through the masts over the base, then fight the flagship in the bay, where the rails end and you fly free. Settings has Invert flight. On a phone: the stick, FIRE, ROLL, BOOST, BRAKE. Added with v0.81.0 (Milestone 14).",
-          "look": "Is it exciting on the rails: enough to shoot, readable shots, the rolls worth doing? Is the charged shot's lock clear? Does free flight round the flagship feel good (turning, keeping it in view), and is the fight the right length? Is KESTREL's radio fun, or in the way? Does the camera keep you oriented?",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-crawler.html",
-          "at": "#crawler",
-          "title": "CRAWLER: does it feel like Eye of the Beholder and Dungeon Master?",
-          "what": "Take the party down the Lantern Vaults a cell at a time: W and S step, A and D turn, Q and E step aside (on a phone: the stick, and ACT, BOLT, HEAL, MAP). J uses what is in front (the lever on a wall, the gate with an iron lock) or has the next one ready act: the two in front strike what stands before them, the mage bolts what comes down the corridor; K bolts, H heals, 1 to 4 (or a click on a portrait) has that one act; Tab opens the map of what you have seen. Find the lever, the key, the plate, and what holds the stair. Settings, Game, Turns: Real time or Turns. Added with v0.83.0 (Milestone 15).",
-          "look": "Do the steps and turns feel right (quick enough, never lost)? Is the dungeon readable: the gates, the lever, the plates, a monster before you? Are the fights fair in real time, and does Turns feel like Wizardry (the vaults waiting for you)? Is the map useful? On your phone: upright and on its side.",
           "links": []
         }
       ]
@@ -313,22 +185,10 @@
           "links": []
         },
         {
-          "page": "dist/kits/my-3d2dge-pointclick.html",
-          "title": "Point-and-click",
-          "what": "A point-and-click adventure (Monkey Island, Day of the Tentacle, Broken Sword): a harbour at dusk, a tavern and a lighthouse's lamp room; four puzzles (items combined, a riddle contest to win); the nine verbs, Sierra's icons, a verb coin or two buttons; an inventory, people who talk with close-ups, an opening and an ending.",
-          "links": []
-        },
-        {
           "page": "dist/kits/my-3d2dge-platformer.html",
           "title": "Platformer",
           "what": "Side-scroller (Castlevania, Mega Man X): a night approach to a castle, in five zones.",
           "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-metroidvania.html",
-          "title": "Metroidvania",
-          "what": "A world of rooms (Metroid, Super Metroid): twelve rooms joined at their doors, the map of what you have seen, two abilities that open the gates (a second jump, a dash), an arm cannon aimed eight ways and a lash, a save room, a mini-boss and a boss.",
-          "links": [["Mini-boss", "#metroidvania/miniboss"], ["Boss", "#metroidvania/boss"], ["Map", "#metroidvania/map"]]
         },
         {
           "page": "dist/kits/my-3d2dge-brawler.html",
@@ -349,52 +209,16 @@
           "links": [["Stage 2", "#shooter/horizontal"]]
         },
         {
-          "page": "dist/kits/my-3d2dge-arcade.html",
-          "title": "Arcade",
-          "what": "A cabinet of three (Pac-Man, Galaga, Asteroids): a maze with four chasers, moths that fly in and dive, rocks that split and wrap; high-score tables with initials, two players taking turns, a demo when left alone; each a remaster with its classic look one key away.",
-          "links": [["Maze", "#arcade/maze"], ["Formation", "#arcade/formation"], ["Rocks", "#arcade/rocks"]]
-        },
-        {
           "page": "dist/kits/my-3d2dge-pinball.html",
           "title": "Pinball",
           "what": "A pinball table (Pinball Fantasies, Space Cadet): Nebula Run, seen down its slant; flippers, bumpers, slingshots, drop targets, a ramp, a saucer, a spinner, a kickback; the jackpot and a multiball; a dot-matrix display, nudges and tilt, high scores.",
           "links": []
         },
         {
-          "page": "dist/kits/my-3d2dge-kart.html",
-          "title": "Kart",
-          "what": "Mode 7 karts (Super Mario Kart, F-Zero): a circuit in a meadow, six karts with HD drivers, three laps, kerbs, sand, boost pads, item boxes (a boost, a shell, a peel), a drift that charges a boost; VS for two in a split screen.",
-          "links": [["GBA", "#kart/gba"], ["Race", "#kart/race"], ["VS", "#kart/vs"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-road.html",
-          "title": "Road",
-          "what": "The pseudo-3D road (OutRun, Super Hang-On, Pole Position, Top Gear, Road Rash, Chase H.Q., Night Striker, Panorama Cotton): a coast run of six stages in a pyramid, picked where the road forks, in a convertible or on a bike that leans, traffic, checkpoints and a rewind; a circuit, a qualifying lap for your grid slot, then three laps against a pack of seven, the fuel running low and a pit lane; a bike race against seven riders who fight; two players racing the circuit in a split screen; a police chase that rams a getaway car to a stop; an armoured car that flies over the night road, shooting; a witch on a broom over rolling hills, throwing stars at winged foes. The cars low-poly models.",
-          "links": [["HD", "#road/hd"], ["Circuit", "#road/circuit"], ["Cotton", "#road/cotton"], ["Striker", "#road/striker"], ["Duel", "#road/duel"], ["Rash", "#road/rash"], ["Car", "#road/car"], ["Bike", "#road/bike"], ["Chase", "#road/chase"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-zero.html",
-          "title": "Zero",
-          "what": "Anti-gravity racing in Mode 7 (F-Zero, F-Zero X, Power Drift): six machines on a night city circuit (energy, barriers, dash plates, a pit) and on a ribbon raised on pillars that climbs, banks and crosses itself; a Grand Prix; two to four players in a split screen.",
-          "links": [["GBA", "#zero/gba"], ["Grand Prix", "#zero/gp"], ["City", "#zero/city"], ["Ribbon", "#zero/sky"], ["VS", "#zero/vs"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-special.html",
-          "title": "Special",
-          "what": "The Mode 7 era's bonus stages and arenas (Sonic 3's Blue Sphere, Sonic 2's half-pipe, Super Mario Kart's battle, Contra III's top-down stages, Super Castlevania IV's turning room): a checkered planet that curves away, a half-pipe in space, karts with balloons for one to four players, a fort seen from above that turns with you, a room seen side on that turns a quarter at a time, gravity always down the screen.",
-          "links": [["Planet", "#special/planet"], ["Tube", "#special/tube"], ["Arena", "#special/arena"], ["Turn", "#special/turn"], ["Room", "#special/room"]]
-        },
-        {
           "page": "dist/kits/my-3d2dge-sky.html",
           "title": "Sky",
           "what": "Mode 7 flight (Pilotwings, Final Fantasy VI's airship): a light plane through ten rings and onto a runway, a skydive through hoops onto a target, a rocket belt through low rings onto a pad, a hang glider climbing in thermals, an attack helicopter against anti-aircraft turrets, an airship over a world that curves away below it; the camera pitched and rolled with the plane, the craft low-poly models.",
           "links": [["Plane", "#sky/plane"], ["Skydive", "#sky/dive"], ["Rocket belt", "#sky/belt"], ["Glider", "#sky/glider"], ["Helicopter", "#sky/heli"], ["Voyage", "#sky/voyage"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-blaster.html",
-          "title": "Blaster",
-          "what": "Shooters into the screen (Space Harrier, After Burner, Yoshi's Safari, HyperZone, Super Star Wars, Thunder Blade): a jet-pack hero over a checkered plain against saucers and a serpent, a jet that banks the horizon and locks missiles onto bandits and a bomber, a first-person ride through a valley with a cursor against slimes, bats and a walker; a craft along a winding course over a neon grid; a speeder free over the dunes, crawlers found by a radar; an attack helicopter over a city, overhead and then up its avenue between the towers, a gunship at the end.",
-          "links": [["Blade", "#blaster/blade"], ["Speeder", "#blaster/speeder"], ["Zone", "#blaster/zone"], ["The plain", "#blaster/harrier"], ["The sea", "#blaster/burner"], ["The valley", "#blaster/safari"]]
         },
         {
           "page": "dist/kits/my-3d2dge-rpg.html",
@@ -433,30 +257,6 @@
           "links": []
         },
         {
-          "page": "dist/kits/my-3d2dge-puzzle.html",
-          "title": "Puzzle",
-          "what": "Falling blocks by today's rules (Tetris) and falling pairs that chain (Puyo Puyo), with a mascot.",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-rhythm.html",
-          "title": "Rhythm",
-          "what": "A rhythm game (Dance Dance Revolution, PaRappa the Rapper, Beatmania): STEP UP!, two songs on four lanes (notes, jumps, holds; a rapping teacher to answer), judged on the music clock, a combo, a life gauge and a grade, a dancer and a crowd on the beat, the audio offset's calibration.",
-          "links": [["STEP UP", "#rhythm/stepup"], ["RAP SCHOOL", "#rhythm/rapschool"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-sports.html",
-          "title": "Sports",
-          "what": "Two against two in a walled cage (Sensible Soccer, NBA Jam), for up to four players: a ball that bounces off the boards and curls, passes led to your teammate, lobs, shots on a meter with aftertouch, teammates by formation, two halves and a golden goal, commentary on the radio.",
-          "links": [["Match", "#sports/match"], ["Versus", "#sports/vs"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-stealth.html",
-          "title": "Stealth",
-          "what": "Rooftops at dusk (Tenchu, Assassin's Creed): steal the ledger past three guards.",
-          "links": []
-        },
-        {
           "page": "dist/kits/my-3d2dge-animlab.html",
           "title": "Animation lab",
           "what": "Every move, pose and skin the character rigs have, from every view.",
@@ -475,12 +275,6 @@
           "links": []
         },
         {
-          "page": "dist/kits/my-3d2dge-3d-platformer.html",
-          "title": "3D platformer",
-          "what": "A sunlit course of islands over the void (Mario 64, Spyro): double jumps, moving platforms, springs, coins and three stars.",
-          "links": []
-        },
-        {
           "page": "dist/kits/my-3d2dge-3d-shooter.html",
           "title": "3D shooter",
           "what": "An open world two kilometres across (Apex Legends without the multiplayer), first or third person: sprint, slide, vault, mantle, climb, ziplines, kick doors in; a rifle, a shotgun, a punch and grenades against raiders holding five outposts.",
@@ -491,24 +285,6 @@
           "title": "3D horror",
           "what": "A mansion's wings by flashlight under fixed cameras (Resident Evil, Alone in the Dark): a pistol that locks on, a knife, zombies that grab and dogs that run, two keys and a crank, herbs to mix, an item box, a typewriter that saves, and something in the gallery.",
           "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-racing.html",
-          "title": "3D racing",
-          "what": "A kart circuit in a valley (Mario Kart 64, Crash Team Racing): banked bends, a hill, a jump over the stream, a dirt shortcut through the hairpin, boost pads and item boxes; hop into a drift for a boost; you and five drivers, three laps; two players in a split screen.",
-          "links": [["Race", "#racing/race"], ["Two players", "#racing/vs"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-flight.html",
-          "title": "3D flight",
-          "what": "A stage on rails over the sea to the enemy's base (Star Fox 64): fighters in waves, rings, turrets and masts, then a flagship to fight in free flight in a bay; twin lasers, charged shots that lock on, barrel rolls that turn shots aside, a wingman on the radio.",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-crawler.html",
-          "title": "3D crawler",
-          "what": "A dungeon in first person, a cell at a time (Eye of the Beholder, Dungeon Master, Wizardry): a party of four with portraits (two who fight, two who cast), gates that rise, a lever, plates (one springs darts), wisps, slimes, the dead and the Warden, an automap of what you have seen; real time or turns.",
-          "links": [["The Warden", "#crawler/warden"]]
         },
         {
           "page": "dist/my-3d2dge-3d.html",
