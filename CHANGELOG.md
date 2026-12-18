@@ -5,6 +5,19 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.170.3 (2026-12-18)
+
+- **Docs**: `docs/HANDOFF-MOVES.md`, the hero's moves to come, audited claim by claim against the code at the owner's
+  word (D260). Corrected where it stood: the kick off a hang is in both bodies already; a crawl under a low beam is
+  new physics (the ground views have no ceiling), so C7 waits for D6; moving floors carry a body today and only the
+  pose is new; the bonk is a dive's in its flight; `climbAny` takes the yard's wall kick away; a landing is three
+  strengths by height; the two bodies' buffer and coyote numbers differ; blends, taps and holds are measured in game
+  time, not counted in steps. "What the hero has" says whose each move is. New: What every part stands on (today's
+  figure stays behind a switch; a pose feeds play, not only the picture; the two editions and the 3D engine; the three
+  bodies; online and replays; what a move owes to enter Emberdeep's game), Part 0 (seven faults still in the code, to
+  mend first: named there, not fixed here), four stations Part A missed (A6 to A9), Part F's map as v0.170.2 left it
+  and what binds it, and The owner's calls, open (ten, each with the call the plan goes by until then).
+
 ## 0.170.2 (2026-12-18)
 
 - **Emberdeep**: the playground's new moves answer to the engine's own third-person keys: E (a pad's Y) is use: talk,
