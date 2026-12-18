@@ -5,6 +5,10 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.8 (2026-12-18)
+
+- **Docs**: the lean repo, the owner's word (D268): `docs/HANDOFF-LEAN.md` is the plan that takes sixteen kits out (Kart, Road, Zero, Special, Arcade, Metroidvania, Blaster, Puzzle, Rhythm, Point-and-click, Stealth, Sports; in 3D Platformer, Racing, Flight, Crawler), with the modules and the 3D vehicles only they used, leaves two engine files as the handoffs (the agent edition, bare-bones; `dist/my-3d2dge.js`, all-encompassing), takes the CMU library (68 MB) out of git and folds the finished plans away; stages 1 to 4 follow, one pull request each.
+
 ## 0.171.7 (2026-12-18)
 
 - **Tools**: a long look keeps all its pictures. `tools/look.mjs` ended its process as soon as it had printed, and what
