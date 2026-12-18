@@ -15,6 +15,9 @@
 //   7. the addresses: #playground/yard/<hero>/<version>, #playground/side, #gallery/playground/side, #gallery/clips/<set:clip>
 //   8. on a phone: the new version's buttons and the bar (MENU, HERO, GAME / NEW, VIEW), its taps, and the game's own
 //      buttons in the game version
+//   9. from above (Top-down, where figures are drawn taller than the world): on the monkey bars his figure takes their
+//      scale, and a crouch lets go of them with no slam; hanging from a ledge it is drawn down from the lip; talking, he
+//      stands beside the villager, not between him and the camera; the rope is taken once a flight
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -170,8 +173,13 @@ console.log('\n5. the side course');
 await page.waitForTimeout(500); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); await page.keyboard.press('Enter');
 check(await until(() => __ed.game.sceneName === 'playside', null, 'the side course'), 'Enter on the side course goes in');
 if (await ev(() => __ed.game.sceneName) !== 'playside') { console.log('   (scene ' + await ev(() => __ed.game.sceneName) + ': going in by hand)'); await ev(() => __ed.game.go('playside', { place: 'side' })); await page.waitForTimeout(500); }
-for (const id of ['wanderer', 'codex', 'dan']) {
-  if (id !== 'wanderer') { await page.keyboard.press('KeyN'); await until(c => __ed.ED.hero.character === c, id, id); }
+// every hero in turn, from the one it opens with: the last visit's (section 4's HERO row left Codex), as the yard's way
+// in names him (playEnter); N takes the next. (Each switch is waited for: a check made before the key's frame would pass
+// on the hero still standing there)
+const order = await ev(() => Object.keys(__ed.CHARACTERS)), first = await ev(() => __ed.ED.hero.character);
+for (let k = 0; k < order.length; k++) {
+  const id = order[(order.indexOf(first) + k) % order.length];
+  if (k) { await hold('KeyN', 80); await until(c => __ed.ED.hero.character === c, id, id); }
   await until(() => __ed.PG.onSide.hero.onGround, null, 'standing');
   const z0 = await ev(() => __ed.PG.onSide.hero.z); await page.keyboard.press('Space');
   check(await until(z => __ed.PG.onSide.hero.z > z + 4, z0, id + ' jumping'), `${id} jumps on the side course`);
@@ -208,6 +216,34 @@ await page.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'gal
 check(await until(() => __ed.ED.hero.character === 'wanderer' && __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === 'Victory', null, 'the stand-in'), 'with Codex chosen, the Wanderer stands in for the clips');
 await ev(() => { __ed.galOpen('poses'); __ed.galReset(); });
 check(await ev(() => __ed.ED.hero.character === 'codex'), 'and Codex is back for the other reels');
+
+// ---- 9. from above ----
+console.log('\n9. from above (Top-down)');
+await fresh(); await open('playground/yard/wanderer/new');
+await ev(() => __ed.chooseView('topdown'));
+const again = async () => { await ev(() => __ed.game.go('playground', { place: 'yard', hero: 'wanderer', version: 'new' })); await until(() => __ed.ED.mode === 'playground' && __ed.PG.inYard.mover && !__ed.PG.inYard.mover.swimming && __ed.PG.inYard.mover.onGround, null, 'the yard again'); await page.waitForTimeout(300); };
+const put = (x, y, z, f, air) => ev(([x, y, z, f, air]) => { const m = __ed.PG.inYard.mover; m.x = x; m.y = y; m.z = z; m.vx = m.vy = m.vz = 0; m.facing = f; if (air) m.onGround = false; }, [x, y, z, f, air]);
+// watch every frame for what a step could miss: a slam, a second catch of the rope
+const watch = () => ev(() => { const W = window.__w = { slam: false, ropes: 0, was: false, on: true }; const m = () => __ed.PG.inYard.mover; (function w() { const M = m(); if (M.trick === 'slam') W.slam = true; if (M.swinging && !W.was) W.ropes++; W.was = !!M.swinging; if (W.on) requestAnimationFrame(w); })(); });
+await put(228, 104, 0, Math.PI); await page.waitForTimeout(200); await watch();
+await hold('Space', 80);
+check(await until(() => __ed.PG.inYard.mover.onRail && __ed.ED.hero.holdK > .99 && __ed.ED.hero.holdZ === 0, null, 'the bars at his scale'), 'on the monkey bars his figure is drawn at their scale, from the ground under him (as the bars are)');
+await hold('KeyA', 1200);   // (hand over hand, out over the pond)
+await hold('KeyC', 150);
+check(await until(() => __ed.PG.inYard.mover.swimming, null, 'into the pond') && !(await ev(() => window.__w.slam)), 'a crouch lets go of the bars: he drops into the pond, and no slam');
+await again(); await put(312, 104, 30, -Math.PI / 2, true); await hold('KeyW', 150);   // (falling just short of the ledge, steered at it)
+check(await until(() => __ed.PG.inYard.mover.hanging && __ed.ED.hero.holdK > .99 && __ed.ED.hero.holdZ === 52, null, 'the ledge from its lip'), 'hanging from a ledge his figure is drawn down from its lip (52)');
+await again(); await put(440, 250, 0, -Math.PI / 2);
+await page.keyboard.down('KeyW'); await until(() => { const Y = __ed.PG.inYard; return Math.hypot(Y.mover.x - Y.vill.x, Y.mover.y - Y.vill.y) < 23; }, null, 'up to the villager'); await page.keyboard.up('KeyW');
+await page.waitForTimeout(150); await hold('KeyE', 60); await page.waitForTimeout(700);
+const side = await ev(() => { const Y = __ed.PG.inYard, g = __ed.game.view.screenDirToGround(0, 1), cam = Math.atan2(g[1], g[0]), a = Math.atan2(Y.mover.y - Y.vill.y, Y.mover.x - Y.vill.x); let d = a - cam; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return { talking: !!Y.find && Y.find.what === Y.vill, off: Math.abs(d) }; });
+check(side.talking && side.off > .7, `talking, he stands beside the villager, not between him and the camera (${(side.off * 180 / Math.PI).toFixed(0)} degrees off the camera's line)`);
+await again(); await watch(); await put(150, 248, 24, Math.PI, true);   // (in the air beside the rope, as a jump off the bank brings him)
+check(await until(() => __ed.PG.inYard.mover.swinging, null, 'the rope'), 'in the air beside the rope, he takes it');
+await page.waitForTimeout(500); await hold('Space', 60);
+await until(() => { const M = __ed.PG.inYard.mover; return M.onGround || M.swimming; }, null, 'down from the rope');
+const ropes = await ev(() => { window.__w.on = false; return window.__w.ropes; });
+check(ropes === 1, `let go with a hop, he comes down without taking the rope again (${ropes} catch${ropes === 1 ? '' : 'es'})`);
 
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');

@@ -33,6 +33,11 @@
  *                word changing while a state lasts: CLIMB hanging, THROW holding), the game's prompt over it for what
  *                the use button would do or how to do the move of the station he is at, the stations' signs the
  *                Lantern Quarter's wooden plates; Keys & help lists every control of the place and version.
+ *   FROM ABOVE   in a steep view (Top-down) the engine draws figures and shapes taller than the world (E.charView): what
+ *                he holds or hangs from is drawn on his figure's scale (D263): the bars and the rope's frame as tall as the
+ *                figures, and he as tall over the ground from the moment he takes them until he lands; from a ledge's
+ *                lip his figure is drawn down (MOV_drawZ, PGH.holdZ and holdK); what he carries on his scale, what is in
+ *                his hand through his figure's view (yardDraw's bodyPt, atShape, heldZ).
  * Its words are lines (93-playground.lines.json: playground.*, DESIGN.md, Words). What the hero did rises as a word, so a
  * move can be checked on a filmstrip. window.__ed.PG is its handle for a test or a console: PG.state(), PG.hero(id),
  * PG.version(v), PG.station, PG.prompt, and in the yard PG.yard.mover, PG.yard.rig.
@@ -242,7 +247,7 @@ function watchCommon(h) {
   feed.last.fidget = h.fidget; if (fw) feed.now.push(fw);
 }
 /* ---- the hero, the version and the place: the playground's choice (kept while the page is open) ---- */
-const PS = { id: null, version: 'new', place: 'yard', real: null, station: null, hud: [] };   // (station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
+const PS = { id: null, version: 'new', place: 'yard', real: null, station: null, hud: [], lip: null, flown: false };   // (lip: the height of the lip he hangs from, kept while he pulls himself up from it; flown: he has taken the bars or the rope, and not yet landed: the yard's hold, below; station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
 /** a quick full turn of the stick (Super Mario Odyssey's spin): true on the step it comes round. The turns of the last
  *  .55 s are summed, the stick out toward its rim (seven tenths) all the while, so a run round a wide bend, or a turn
  *  that passes near the middle to go the other way, never makes one, and a turn back takes off what it had (the keyboard's eight ways, gone round as quickly, make one too) */
@@ -280,7 +285,7 @@ function setHero(id) {
   PS.id = h.character; PGH = ED.hero = h;
   RC = (PS.version === 'new' || PS.place === 'side') && person(h.rig) && CLIPS && characterOf(h).clips !== false ? h.rig.clips : null;
   if (PS.place === 'side') rig = h.rig;
-  else { yrig = h.rig; yrig.bow = bow; yrig.coilK = 0; find = null; }
+  else { yrig = h.rig; yrig.bow = bow; yrig.coilK = 0; find = null; PS.lip = null; PS.flown = false; }
 }
 /** the next hero (the playable characters in their order) */
 function nextHero() { const ids = Object.keys(CHARACTERS), i = ids.indexOf(PS.id); setHero(ids[(i + 1) % ids.length]); sfx('select'); pgNote(); }
@@ -485,9 +490,11 @@ function pgHud(r, hp0) {
  * distance (a sign's words: sign.<id>) ---- */
 function signs(r, list, at) {
   const F = UI.frame, under = (cx, top, hw) => PS.hud.some(b => cx + hw > b[0] + F.l && cx - hw < b[2] + F.l && top + 9 > b[1] + F.t && top - 1 < b[3] + F.t);   // (a plate the HUD's words cover, last frame's, is not drawn)
+  const o = PGH && r.w(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)), k = r.view.scale / 1.5, hx = 9 * k, hy = 50 * k;   // (nor one over him: his figure's box, about)
+  const onHim = (cx, top, hw) => !!o && cx + hw > o[0] - hx && cx - hw < o[0] + hx && top + 9 > o[1] - hy && top - 1 < o[1] + 2;
   for (const [x, y, z, id] of list) {
     const a = E.clamp(1.25 - Math.hypot(x - at.x, y - at.y) / T / 9, .35, 1), t = W('sign.' + id);
-    r.queue(x, y + .3, z + 3, g => { const q = r.w(x, y + .4, z + 2.6), hw = Math.ceil(E.font.width(t, { font: 'tiny' }) / 2) + 3; if (!under(q[0], q[1] - 3, hw)) px.blend(g, a, 'normal', () => QTR_plate(r, g, x, y + .4, z + 2.6, t)); }, { bias: .003 });
+    r.queue(x, y + .3, z + 3, g => { const q = r.w(x, y + .4, z + 2.6), hw = Math.ceil(E.font.width(t, { font: 'tiny' }) / 2) + 3; if (!under(q[0], q[1] - 3, hw) && !onHim(q[0], q[1] - 3, hw)) px.blend(g, a, 'normal', () => QTR_plate(r, g, x, y + .4, z + 2.6, t)); }, { bias: .003 });
   }
 }
 /* ---- Esc and Start: the game's pause panel, its rows the playground's (60-ui-core.js pauseItems asks for them) ---- */
@@ -688,7 +695,7 @@ E.SHAPES.pgChestOpen = { parts: [['box', 'oak', [0, 0, 0], [16, 10, 8]], ['mirro
   ['box', 'oak', [0, -6, 7], [16, 2.5, 9]], ['mirror', 'x', ['box', 'iron', [5.5, -6, 7], [1.5, 3.2, 9.4]]]] };
 const FALLEN = { x: 0, y: 0 };   // (what he is 'using' while he is out of hearts: the fall, the lying there and the getting up)
 const yardGround = (x, y) => { const h = map.heightAt(x, y); return Math.abs(h - mover.z) <= mover.step + .01 ? h : mover.z; };   // (what his feet stand on: he steps up and down the yard's steps a foot at a time; a foot never reaches for ground the body itself would not step onto, like the bench's back beside him)
-let map, mover, yrig, raft, lift, pots, slimes, blade, yt = 0, yswingCool = 0, guard = false, guardT = 0, lockOn = false, boxes, chest, herb, lever, vill, bench, tree, axe, rod, sitO = [0, 0], raftT = 0, raftV = 1, hp = { n: 3, t: 0 }, find = null, hardT = 0, wasDown = false, beaten = 0, cheerT = 0, cheerP = 0, bow = null, arrows = [], coil = null;
+let map, mover, yrig, raft, lift, pots, slimes, blade, yt = 0, yswingCool = 0, yswingOff = false, guard = false, guardT = 0, lockOn = false, boxes, chest, herb, lever, vill, bench, tree, axe, rod, sitO = [0, 0], raftT = 0, raftV = 1, hp = { n: 3, t: 0 }, find = null, hardT = 0, wasDown = false, beaten = 0, cheerT = 0, cheerP = 0, bow = null, arrows = [], coil = null;
 // the way to the camera on the ground (where he turns to show what he found)
 // the tree and where he stands to chop it: on its south-west, his axe arm to the camera, so that it falls away to the
 // north-east. CHOP.d and CHOP.face put the bit a little way into the trunk as a blow lands; the axe is left stuck there
@@ -978,8 +985,14 @@ const yard = {
       else {
         const ex = E.clamp(mover.x, T.x - hx, T.x + hx), ey = E.clamp(mover.y, T.y - hy, T.y + hy), d = Math.hypot(ex - mover.x, ey - mover.y);
         const arm = lev ? 9.3 : tk ? 20 : 9.5;
-        if (F.t < .25 && d > arm) { const k = Math.min(d - arm, F.sp * dt) / d; mover.x += (ex - mover.x) * k; mover.y += (ey - mover.y) * k; }   // (a short step in, to arm's length: from a run he goes down into it as he comes)
-        else if (F.t < .25 && (low || lev || tk) && d < (lev ? 8.9 : tk ? 17 : 8.5)) { const k = Math.min((lev ? 8.9 : tk ? 17 : 8.5) - d, 50 * dt); mover.x -= Math.cos(mover.facing) * k; mover.y -= Math.sin(mover.facing) * k; }   // (or back, off what is at his feet)
+        if (tk && F.t < .45) {                                          // talking: he steps in to arm's length beside the villager, never straight between him and the camera, so that the one does not hide the other
+          const cam = toCamera(), a0 = Math.atan2(mover.y - T.y, mover.x - T.x), off = E.angDiff(cam, a0), a = Math.abs(off) < .75 ? cam + (off < 0 ? -.75 : .75) : a0;
+          const tx = T.x + Math.cos(a) * arm, ty = T.y + Math.sin(a) * arm, dd = Math.hypot(tx - mover.x, ty - mover.y);
+          if (dd > .2) { const k = Math.min(dd, Math.max(F.sp, 60) * dt) / dd; mover.x += (tx - mover.x) * k; mover.y += (ty - mover.y) * k; }
+        }
+        else if (tk) {}
+        else if (F.t < .25 && d > arm) { const k = Math.min(d - arm, F.sp * dt) / d; mover.x += (ex - mover.x) * k; mover.y += (ey - mover.y) * k; }   // (a short step in, to arm's length: from a run he goes down into it as he comes)
+        else if (F.t < .25 && (low || lev) && d < (lev ? 8.9 : 8.5)) { const k = Math.min((lev ? 8.9 : 8.5) - d, 50 * dt); mover.x -= Math.cos(mover.facing) * k; mover.y -= Math.sin(mover.facing) * k; }   // (or back, off what is at his feet)
         mover.vx = mover.vy = 0; mover.facing = E.approachAng(mover.facing, low || lev || tk || F.t < .62 ? Math.atan2(T.y - mover.y, T.x - mover.x) + (lev ? .4 : 0) : toCamera(), dt * 11);   // (at the lever a little side on, so that it is his free hand that comes to it)
         if (tk) {                                                       // talking: he stands and listens, nods at the end; the stick walks him out of it
           const m = I.move(); mover.idle = 0; mover.fidget = null;
@@ -1021,11 +1034,12 @@ const yard = {
       }
     }
     yswingCool = Math.max(0, yswingCool - dt);                          // the rope: in the air under its top, it takes hold
-    if (!mover.swinging && !mover.onGround && yswingCool <= 0) {
+    if (mover.onGround || mover.swimming) yswingOff = false;           // (once he has let go, the rope is not his again until his feet have touched down: a hop off it does not take it back)
+    if (!mover.swinging && !mover.onGround && yswingCool <= 0 && !yswingOff) {
       const d = Math.hypot(mover.x - PIV.x, mover.y - PIV.y), hz = mover.z + 33;
       if (d < 24 && hz > PIV.z - 110 && hz < PIV.z - 20) mover.swingFrom(PIV.x, PIV.y, PIV.z);
     }
-    if (mover.swinging) yswingCool = .4;
+    if (mover.swinging) { yswingCool = .4; yswingOff = true; }
     {                                                                   // lock held (by touch a tap holds it, and another lets go): its face kept to the nearest slime (the one it has, while that one is near)
       lockOn = byTouch() ? lockOn !== I.pressed('lock') : I.down('lock');
       const ok = s => s && s.dead <= 0 && !s.heldBy && Math.hypot(s.x - mover.x, s.y - mover.y) < 190, T = lockOn && !mover.holding && E.targets(mover, slimes.filter(ok), { range: 150, dz: 80 })[0];
@@ -1165,7 +1179,16 @@ const yard = {
     } else { rod.lag = null; rod.tip = null; rod.bob = null; yrig.rodSway = 0; }
     { const hz = yrig.J.hipC ? yrig.J.hipC[2] : yrig.o.hipZ, k = find && find.what === bench && find.ph ? E.clamp((yrig.o.hipZ - .3 - hz) / (yrig.o.hipZ - 7.2), 0, 1) : 0; sitO = [0, k * (bench.seatY + 3.5 - mover.y)]; }   // (as his hips go down he is drawn that much further back, onto the plank: his body stays in front of what is solid of it)   // (locked on, his eyes are on it too; a cut of the sword is the page's)
     { const h = PGH; h.x = mover.x + sitO[0]; h.y = mover.y + sitO[1]; h.z = mover.z; h.vx = mover.vx; h.vy = mover.vy; h.facing = h.aim = mover.facing; h.rigState = st;   // the hero the world draws (drawHero), where the new version's body is
-      h.fade = mover.invulnerable && !mover.downed && !(find && find.what === FALLEN) ? .6 : undefined; }
+      h.fade = mover.invulnerable && !mover.downed && !(find && find.what === FALLEN) ? .6 : undefined;
+      // what his hands hold: in a steep view his figure is drawn at its own scale there (MOV_drawZ), eased in as he takes
+      // hold. A lip is the world's, drawn flat: his figure hangs down from it, so that his hands come to it, and eases out as
+      // he lets go. The bars and the rope are the yard's, drawn as tall as the figures (drawRail, drawFrame): his figure
+      // stands that tall over the ground under him, from the moment he takes them until he lands again. The zip line runs
+      // from the tower, the world's, and is left as it is
+      if (mover.hanging) PS.lip = mover.hanging.top; else if (!(mover.action && mover.action.name === 'climbUp')) PS.lip = null;   // (pulling himself up onto the top, he climbs from the lip he held)
+      if ((mover.onRail && !mover.onRail.slide) || (mover.swinging && !mover.onGround)) PS.flown = true; else if (mover.onGround || mover.swimming || mover.hanging || mover.onPole || mover.onRail) PS.flown = false;
+      const hz = PS.lip !== null ? PS.lip : PS.flown ? map.groundAt(mover.x, mover.y, mover.r, mover.z) : null;
+      if (hz !== null) h.holdZ = hz; h.holdK = E.approach(h.holdK || 0, hz !== null ? 1 : 0, dt / (hz !== null ? .12 : .2)); if (!(h.holdK > 0)) h.holdZ = undefined; }
     game.focus(mover.x, mover.y, 16 + Math.max(0, mover.z) * .6);
     watchCommon(mover);
     const m = mover;
@@ -1185,29 +1208,38 @@ const yard = {
 };
 /** the yard's things, over Emberdeep's world (its drawOver): what stands in the yard, and what he holds or sends off */
 function yardDraw(r) {
+    // in a steep view (Top-down) the engine draws figures and shapes from a lower angle than the world (E.charView, r.shape):
+    // a unit of height is some 3.5 times taller on them. So what the yard draws itself is drawn as what it belongs to is:
+    // bodyPt, a point of his body (a hand, what is in it), through his figure's own view, from where he is drawn; atShape,
+    // a point of a thing standing in the yard (the axe in the tree, the lever's handle, the rod in its rest), as a shape there
+    // is drawn, from its foot; heldZ, what he carries or sends flying, on his scale, from his feet or the ground under it
+    const tall = MOV_tall(r.view), cv = E.charView(r.view), sv = r.view.pitchDeg >= 70 ? cv : r.view;
+    const bodyPt = (p, dz = 0) => { const o = r.w(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)), q = (yrig.o.charView !== false ? cv : r.view).p(p[0] - yrig.x, p[1] - yrig.y, p[2] + dz - yrig.z); return [Math.round(o[0]) + q[0], Math.round(o[1]) + q[1]]; };
+    const atShape = (bx, by, bz = 0) => { const o = r.w(bx, by, bz); return p => { const q = sv.p(p[0] - bx, p[1] - by, p[2] - bz); return [o[0] + q[0], o[1] + q[1]]; }; };
+    const heldZ = b => { if (!b.heldBy && !b.thrown) return b.z; const g = b.heldBy ? b.heldBy.z : map.groundAt(b.x, b.y, 0, b.z); return g + (b.z - g) * tall; };
     for (const s of map.solids) if (s !== tree || !tree.up) r.shape(s.shape, s.px, s.py, s.z, s.o);
     {                                                                   // the tree: standing (it shudders at a blow, and shows the cut), growing back, or on its way over; and its axe, stuck in it
       const sk = tree.shake > 0 ? Math.sin(tree.shake * 52) * 1.3 * tree.shake / .26 : 0, ux = Math.cos(CHOP.side), uy = Math.sin(CHOP.side);
       if (tree.up) r.shape('pgTree', TREE.x - ux * sk, TREE.y - uy * sk, 0, tree.grow < 1 ? { scale: Math.round(tree.grow * 16) / 16 } : undefined);
       else if (tree.fall && (tree.fall.rest < 1.3 || Math.floor(tree.fall.rest * 22) % 2)) r.shape('pgTreeFall', TREE.x, TREE.y, 0, { params: { tip: Math.round(tree.fall.a / 2) * 2, dir: Math.round(CHOP.fall * 180 / Math.PI) } });
-      if (tree.up && tree.hits > 0) r.queue(TREE.x + ux * 3.4, TREE.y + uy * 3.4, 14, g => { const h = tree.hits, q = (k, z) => { const p = r.w(TREE.x + ux * k - ux * sk, TREE.y + uy * k - uy * sk, z); return [p[0], p[1]]; };   // the cut: a pale wedge in the trunk, deeper with each blow
+      if (tree.up && tree.hits > 0) r.queue(TREE.x + ux * 3.4, TREE.y + uy * 3.4, 14, g => { const h = tree.hits, Ts = atShape(TREE.x - ux * sk, TREE.y - uy * sk), q = (k, z) => Ts([TREE.x + ux * k - ux * sk, TREE.y + uy * k - uy * sk, z]);   // the cut: a pale wedge in the trunk, deeper with each blow
         E.px.poly(g, [q(3.3, 16.2 + .5 * h), q(3.3, 13.4 - .3 * h), q(2.6 - .75 * h, 14.2)], '#e8cf9a'); const a = q(3.3, 13.4 - .3 * h), b = q(2.6 - .75 * h, 14.2); E.px.line(g, a[0], a[1], b[0], b[1], '#b8925a'); }, { bias: .03 });
       if (axe.k < 1) { const A = CHOP.axeTrunk, B = CHOP.axeStump, V = E.V3, k = axe.stump, G = V.lerp(A.G, B.G, k), d = V.norm(V.lerp(A.d, B.d, k)), e = V.norm(V.lerp(A.e, B.e, k));
         if (tree.up && tree.grow >= 1) { G[0] -= ux * sk; G[1] -= uy * sk; }
         const loose = axe.k > 0;                                         // (on its way to his hand it is his: the figure draws it, from there to his grip)
         if (loose) { const o = yrig.worldOffset([1, 0, 0]), ol = Math.hypot(o[0], o[1]) || 1, c = o[0] / ol, n = o[1] / ol, L = (p, at) => { const x = p[0] - (at ? yrig.x : 0), y = p[1] - (at ? yrig.y : 0); return [(x * c + y * n) / ol, (-x * n + y * c) / ol, p[2] - (at ? yrig.z : 0)]; };
           yrig.axe = { k: axe.k, G: L(G, true), d: V.norm(L(d)), e: V.norm(L(e)) }; }
-        else { yrig.axe = null; r.queue(G[0], G[1], G[2], g => { const a = r.w(G[0], G[1], G[2]), b = r.w(G[0], G[1], G[2] + 1); drawAxe(g, p => r.w(p[0], p[1], p[2]), G, d, e, Math.hypot(b[0] - a[0], b[1] - a[1])); }, { bias: .04 }); }
+        else { yrig.axe = null; r.queue(G[0], G[1], G[2], g => { const Ts = atShape(TREE.x - (tree.up && tree.grow >= 1 ? ux * sk : 0), TREE.y - (tree.up && tree.grow >= 1 ? uy * sk : 0)), a = Ts(G), b = Ts([G[0], G[1], G[2] + 1]); drawAxe(g, Ts, G, d, e, Math.hypot(b[0] - a[0], b[1] - a[1])); }, { bias: .04 }); }   // (as the trunk or the stump is drawn: from its foot)
       } else yrig.axe = { k: 1, G: [0, 0, 0], d: [1, 0, 0], e: [0, 0, -1] };
     }
     {                                                                   // the rod: in its rest at the water's edge (a forked stick holds it, leaning out), or his; the float in the air or on the water, and the rings round it
-      const V = E.V3, RG = [ROD.x, ROD.y, .5], RD = V.norm([.42, 0, .9]), fl = rod.fl, W = p => r.w(p[0], p[1], p[2]);
-      r.queue(ROD.x + 3.4, ROD.y, 0, g => { const a = W([ROD.x + 3.4, ROD.y, 0]), b = W([ROD.x + 3.4, ROD.y, 6]), c1 = W([ROD.x + 2.6, ROD.y - .8, 8.2]), c2 = W([ROD.x + 4.4, ROD.y + .8, 8.2]);
+      const V = E.V3, RG = [ROD.x, ROD.y, .5], RD = V.norm([.42, 0, .9]), fl = rod.fl, W = p => r.w(p[0], p[1], p[2]), Ws = atShape(ROD.x, ROD.y);   // (Ws: the rod in its rest and its fork stand as a shape does, from their foot)
+      r.queue(ROD.x + 3.4, ROD.y, 0, g => { const a = Ws([ROD.x + 3.4, ROD.y, 0]), b = Ws([ROD.x + 3.4, ROD.y, 6]), c1 = Ws([ROD.x + 2.6, ROD.y - .8, 8.2]), c2 = Ws([ROD.x + 4.4, ROD.y + .8, 8.2]);
         E.px.line(g, a[0], a[1], b[0], b[1], '#5a4024', 2); E.px.line(g, b[0], b[1], c1[0], c1[1], '#5a4024'); E.px.line(g, b[0], b[1], c2[0], c2[1], '#5a4024'); }, { bias: .02 });
       if (rod.k > 0) { const o = yrig.worldOffset([1, 0, 0]), ol = Math.hypot(o[0], o[1]) || 1, c = o[0] / ol, n = o[1] / ol, L = (p, at) => { const x = p[0] - (at ? yrig.x : 0), y = p[1] - (at ? yrig.y : 0); return [(x * c + y * n) / ol, (-x * n + y * c) / ol, (p[2] - (at ? yrig.z : 0)) / ol]; };
         yrig.rod = { k: rod.k, G: L(RG, true), d: V.norm(L(RD)), lag: rod.lag, own: !(fl && fl.st !== 'hang'), end: fl && fl.st !== 'hang' ? L([fl.x, fl.y, fl.z + .8], true) : rod.bob && rod.k >= 1 ? L(rod.bob, true) : null, sag: fl && fl.st === 'water' ? 5 - 3.5 * (find && find.reel || 0) : 1, fish: fl && fl.fish ? 1 + (Math.floor(yrig.t * 9) & 1) : 0 }; }
-      else { yrig.rod = null; r.queue(ROD.x + 4, ROD.y, 6, g => { const a = W(RG), b = W([RG[0], RG[1], RG[2] + 1]), pts = ROD_S.map(s => V.add(RG, V.mul(RD, ROD_L * s))), tip = pts[pts.length - 1], e = [tip[0], tip[1], tip[2] - 6];
-        drawRod(g, W, pts, Math.hypot(b[0] - a[0], b[1] - a[1])); drawLine(g, W, tip, e, 0); const q = W(e); drawFloat(g, q[0], q[1], false); }, { bias: .04 }); }
+      else { yrig.rod = null; r.queue(ROD.x + 4, ROD.y, 6, g => { const a = Ws(RG), b = Ws([RG[0], RG[1], RG[2] + 1]), pts = ROD_S.map(s => V.add(RG, V.mul(RD, ROD_L * s))), tip = pts[pts.length - 1], e = [tip[0], tip[1], tip[2] - 6];
+        drawRod(g, Ws, pts, Math.hypot(b[0] - a[0], b[1] - a[1])); drawLine(g, Ws, tip, e, 0); const q = Ws(e); drawFloat(g, q[0], q[1], false); }, { bias: .04 }); }
       if (fl && fl.st !== 'hang') r.queue(fl.x, fl.y, Math.max(0, fl.z), g => { const q = W([fl.x, fl.y, fl.z + .8]); drawFloat(g, q[0], q[1], fl.st === 'back' && fl.fish ? 1 + (Math.floor(yrig.t * 9) & 1) : 0); }, { bias: .06 });
       for (const k of rod.rings) r.queue(k.x, k.y, 0, g => { const R = 1.5 + 10 * k.t, col = k.t < .3 ? '#ffffff' : k.t < .6 ? '#d8f6ff' : '#8ec8f0'; let a = W([k.x + R, k.y, .1]);
         for (let i = 1; i <= 10; i++) { const t = i / 10 * Math.PI * 2, b = W([k.x + Math.cos(t) * R, k.y + Math.sin(t) * R, .1]); if (i % 2 || k.t < .45) E.px.line(g, a[0], a[1], b[0], b[1], col); a = b; } }, { bias: .01 });
@@ -1215,31 +1247,31 @@ function yardDraw(r) {
     for (const p of POLES) r.queue(p.x, p.y, p.z, g => r.box(g, p.x - 2, p.y - 2, p.z, p.x + 2, p.y + 2, p.z + p.h, '#e0bc78', '#8a6a3a'));
     for (const R of RAILS) drawRail(r, R);
     drawFrame(r);
-    for (const p of pots) if (p.gone <= 0) r.shape('pot', p.x, p.y, p.z);
+    for (const p of pots) if (p.gone <= 0) r.shape('pot', p.x, p.y, heldZ(p));   // (carried or thrown, on his scale: over his head where his hands are)
     if (coil.ring > 0) { const u = 1 - coil.ring / .3, R = coil.rr * (.45 + .55 * Math.sqrt(u)), z = map.heightAt(coil.rx, coil.ry) + .6, n = 30;   // the spin cut's sweep: a ring that runs out over the ground to as far as it reaches
       r.queue(coil.rx, coil.ry, z, g => { for (let i = 0; i < n; i++) { if (u > .5 && i % 2) continue; const a = i / n * Math.PI * 2, q = r.w(coil.rx + Math.cos(a) * R, coil.ry + Math.sin(a) * R, z); E.px.dot(g, q[0], q[1], u < .6 ? '#ffffff' : '#fff3a8'); if (u < .5) E.px.dot(g, q[0] + 1, q[1], '#fff3a8'); } }, { bias: -.02 }); }
-    for (const a of arrows) r.queue(a.x, a.y, a.z, g => { const p0 = r.w(a.x - a.d[0] * 11, a.y - a.d[1] * 11, a.z - a.d[2] * 11), p1 = r.w(a.x, a.y, a.z), p2 = r.w(a.x - a.d[0] * 9.6, a.y - a.d[1] * 9.6, a.z - a.d[2] * 9.6);   // arrows, in the air and stuck where they landed
+    for (const a of arrows) r.queue(a.x, a.y, a.z, g => { const gz = map.groundAt(a.x, a.y, 0, a.z), A = (x, y, z) => r.w(x, y, gz + (z - gz) * tall), p0 = A(a.x - a.d[0] * 11, a.y - a.d[1] * 11, a.z - a.d[2] * 11), p1 = A(a.x, a.y, a.z), p2 = A(a.x - a.d[0] * 9.6, a.y - a.d[1] * 9.6, a.z - a.d[2] * 9.6);   // arrows, in the air and stuck where they landed (off his bow on his scale, down to the ground's)
       E.px.line(g, p0[0], p0[1], p1[0], p1[1], '#e6d6a8'); E.px.line(g, p0[0], p0[1], p2[0], p2[1], '#c8453a'); E.px.dot(g, p1[0], p1[1], '#ffffff'); });
-    if (PS.version === 'new') for (const s of slimes) if (s.dead <= 0) r.actor(s.x, s.y, s.z, (g, ox, oy) => s.blob.draw(g, ox, oy, r.view));
+    if (PS.version === 'new') for (const s of slimes) if (s.dead <= 0) r.actor(s.x, s.y, heldZ(s), (g, ox, oy) => s.blob.draw(g, ox, oy, r.view));
     r.actor(vill.x, vill.y, 0, (g, ox, oy) => vill.rig.draw(g, ox, oy, r.view));
     if (find && find.what === vill && find.t > .25 && find.t < 2.9) r.textAt(vill.x, vill.y, 44, W('villager.' + VILL_LINES[vill.line]), '#ffffff');   // (what he says, where his sign was)
     if (mover.swinging) {                                               // the rope, from its top to the hand
       const S = mover.swinging, h = yrig.hand('R'), H = h ? (Array.isArray(h) ? h : [h.x, h.y, h.z]) : [mover.x, mover.y, mover.z + 33];
-      r.overlay(g => { const a = r.w(S.x, S.y, S.z), b = r.w(H[0], H[1], H[2]); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); });
+      r.overlay(g => { const a = r.w(S.x, S.y, S.z * tall), b = bodyPt(H); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); });   // (from its top as the frame draws it: drawFrame)
     }
     const sprig = (g, x, y) => { E.px.rect(g, x, y - 4, 1, 4, '#2f7a3a'); E.px.rect(g, x - 2, y - 3, 2, 1, '#48a850'); E.px.rect(g, x + 1, y - 2, 2, 1, '#48a850'); E.px.rect(g, x - 1, y - 7, 3, 3, '#f0d048'); E.px.dot(g, x, y - 6, '#fff6c0'); };
     r.queue(lever.x, lever.y, 9, g => {                                   // the lever's handle, over to one side or the other, with a red knob
-      const a = .5 * lever.k, p = r.w(lever.x, lever.y, 9), q = r.w(lever.x + 9 * Math.sin(a), lever.y, 9 + 9 * Math.cos(a));
+      const a = .5 * lever.k, Ls = atShape(lever.x, lever.y), p = Ls([lever.x, lever.y, 9]), q = Ls([lever.x + 9 * Math.sin(a), lever.y, 9 + 9 * Math.cos(a)]);   // (on top of its box, as the box is drawn)
       E.px.line(g, Math.round(p[0]), Math.round(p[1]), Math.round(q[0]), Math.round(q[1]), '#c8ccd8'); E.px.disc(g, Math.round(q[0]), Math.round(q[1]), 2, lever.on ? '#e04838' : '#8a3a34'); E.px.dot(g, Math.round(q[0]) - 1, Math.round(q[1]) - 1, '#ffb0a0');
     }, { bias: .03 });
     if (herb.gone <= 0) r.queue(herb.x, herb.y, 0, g => { const [sx, sy] = r.w(herb.x, herb.y, 0); sprig(g, Math.round(sx), Math.round(sy)); });   // the herb, growing
     if (find && find.what === herb && find.t >= .34) {                  // and picked, in his hand
-      const h = yrig.hand('L'); r.queue(mover.x, mover.y, mover.z, g => { const [sx, sy] = r.w(h[0], h[1], h[2]); sprig(g, Math.round(sx), Math.round(sy) + 2); }, { bias: .02 });
+      const h = yrig.hand('L'); r.queue(mover.x, mover.y, mover.z, g => { const [sx, sy] = bodyPt(h); sprig(g, Math.round(sx), Math.round(sy) + 2); }, { bias: .02 });
     }
     if (find && find.what === chest && find.t > .5) {                   // what he found: a gem, out of the chest in his hand and then held up, with a glint
       const h = yrig.hand('L'), k = E.clamp((find.t - .5) / .12, 0, 1);
       r.queue(mover.x, mover.y, mover.z, g => {
-        const [sx, sy] = r.w(h[0], h[1], h[2] + 2.5 * k), x = Math.round(sx), y = Math.round(sy) - 3;
+        const [sx, sy] = bodyPt(h, 2.5 * k), x = Math.round(sx), y = Math.round(sy) - 3;
         for (const [dy, hw, c] of [[0, 0, '#c8fff0'], [1, 1, '#8af0d8'], [2, 2, '#4ad0b8'], [3, 2, '#2aa894'], [4, 1, '#1c8474'], [5, 0, '#14605a']]) E.px.rect(g, x - hw, y + dy, hw * 2 + 1, 1, c);
         E.px.dot(g, x - 1, y + 1, '#ffffff');
         if (find.t > .62 && Math.sin(find.t * 16) > 0) { E.px.rect(g, x - 5, y - 2, 2, 1, '#fff6c0'); E.px.rect(g, x + 4, y - 2, 2, 1, '#fff6c0'); E.px.rect(g, x, y - 5, 1, 2, '#fff6c0'); }
@@ -1251,7 +1283,8 @@ function yardDraw(r) {
 const post = (r, x, y, z0, z1) => r.queue(x, y, z0, g => r.box(g, x - 2, y - 2, z0, x + 2, y + 2, z1, '#8a7a68', '#5a4a3a'));
 // a rail or a line: in short pieces, each sorted where it is; bars are two rails and their rungs, a zip line one cable
 function drawRail(r, R) {
-  const N = 12, P = t => [R.x + (R.x2 - R.x) * t, R.y + (R.y2 - R.y) * t, R.z + (R.z2 - R.z) * t];
+  const up = R.slide ? 1 : MOV_tall(r.view), g0 = map.heightAt(R.x, R.y), g1 = map.heightAt(R.x2, R.y2);   // (in a steep view bars stand on their posts as tall as the figures: their heights over the ground times up; a zip line runs from the tower, the world's, as the world draws it)
+  const N = 12, P = t => { const g = g0 + (g1 - g0) * t; return [R.x + (R.x2 - R.x) * t, R.y + (R.y2 - R.y) * t, g + (R.z + (R.z2 - R.z) * t - g) * up]; };
   const len = Math.hypot(R.x2 - R.x, R.y2 - R.y) || 1, nx = -(R.y2 - R.y) / len * 3, ny = (R.x2 - R.x) / len * 3;
   for (let i = 0; i < N; i++) {
     const A = P(i / N), B = P((i + 1) / N), M = P((i + .5) / N);
@@ -1261,14 +1294,14 @@ function drawRail(r, R) {
       const a = r.w(A[0] - nx, A[1] - ny, A[2]), b = r.w(A[0] + nx, A[1] + ny, A[2]); E.px.line(g, a[0], a[1], b[0], b[1], '#8a7a68');
     });
   }
-  post(r, R.x, R.y, map.heightAt(R.x, R.y), R.z + 4); post(r, R.x2, R.y2, map.heightAt(R.x2, R.y2), R.z2 + 4);
+  post(r, R.x, R.y, g0, g0 + (R.z + 4 - g0) * up); post(r, R.x2, R.y2, g1, g1 + (R.z2 + 4 - g1) * up);
 }
 // the rope's frame over the channel: two posts, a crossbar, and the rope with its ring (to the hand while it swings)
 function drawFrame(r) {
-  const xa = C(4), xb = C(12), y = PIV.y, z = PIV.z;
-  post(r, xa, y, 0, z + 4); post(r, xb, y, 0, z + 4);
-  r.queue(PIV.x, y, z, g => { const a = r.w(xa, y, z + 2), b = r.w(xb, y, z + 2); E.px.line(g, a[0], a[1], b[0], b[1], '#8a7a68'); });
-  if (!mover.swinging) r.queue(PIV.x, y, z - 60, g => { const a = r.w(PIV.x, y, z), b = r.w(PIV.x, y, z - 70); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); E.px.disc(g, b[0], b[1] + 2, 2, '#e8c860'); });
+  const xa = C(4), xb = C(12), y = PIV.y, z = PIV.z, up = MOV_tall(r.view);   // (in a steep view as tall as the figures, as the bars are: drawRail)
+  post(r, xa, y, 0, (z + 4) * up); post(r, xb, y, 0, (z + 4) * up);
+  r.queue(PIV.x, y, z, g => { const a = r.w(xa, y, (z + 2) * up), b = r.w(xb, y, (z + 2) * up); E.px.line(g, a[0], a[1], b[0], b[1], '#8a7a68'); });
+  if (!mover.swinging) r.queue(PIV.x, y, z - 60, g => { const a = r.w(PIV.x, y, z * up), b = r.w(PIV.x, y, (z - 70) * up); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); E.px.disc(g, b[0], b[1] + 2, 2, '#e8c860'); });
 }
 
 /* ---- for a test or a console (window.__ed.PG): the state, the hero and the version by hand, each place's own ---- */

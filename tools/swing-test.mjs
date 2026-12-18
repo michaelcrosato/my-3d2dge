@@ -283,6 +283,8 @@ console.log('9. what it does not do on the rope');
   check('lowered onto a head it does not stomp it, where a body dropped onto it does', fine(St) && !St.s && !!Sf.s && last(St).sw, `${St.s} and ${Sf.s}`);
   const Ac = play(level(40, 200, [1, 0], { steps: 100, o: all, go: i => ({ crouch: i === 40 }) })), Aj = play(level(40, 200, [1, 0], { steps: 100, o: all, go: i => ({ jumpPressed: i === 40 }) }));
   check('a crouch press is no ground pound and a jump press no glide: each just lets go', fine(Ac) && fine(Aj) && !Ac.log[40].sw && !Aj.log[40].sw && Ac.log.every(l => !l.rs.slam) && !Ac.hero.trick && Aj.hero.gliding === false && Aj.log.slice(40, 60).every(l => !l.rs.hang));
+  const Ah = play(level(40, 200, [1, 0], { steps: 100, o: all, go: i => ({ crouch: i >= 40 && i < 55 }), each: (l, h) => { l.trick = h.trick; } }));   // (a button is down for longer than a step)
+  check('nor is the crouch that lets go when it is still held down on the steps after', fine(Ah) && !Ah.log[40].sw && Ah.log.every(l => !l.rs.slam && l.trick !== 'slam'), `tricks: ${[...new Set(Ah.log.map(l => l.trick).filter(Boolean))].join(', ') || 'none'}`);
   check('dive() is false on the rope', (() => { const Q = play(level(40, 200, [1, 0], { steps: 30, o: all, go: (i, h, R) => { if (i === 20) R.dv = h.dive(); return {}; } })); return fine(Q) && Q.dv === false && last(Q).sw; })());
   // a wall with its top in reach across the swing: no catch on the rope, a catch once it has let go
   const map = lane('..........#'), Lg = play({ map, at: [100, 104, 62], air: true, take: [130, 104, 95], steps: 400, o: all });

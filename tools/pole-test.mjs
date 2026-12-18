@@ -255,6 +255,8 @@ console.log('5. kicking away, letting go');
   // letting go
   const Lg = play(held(60, { steps: 200, go: i => ({ crouch: i === 30 }) })), ldg = when(Lg, l => l.g);
   check('a crouch press lets go: it drops straight down beside the pole', fine(Lg) && !Lg.log[30].on && Lg.log[31].sp === 0 && ldg > 30 && near(Lg.log[ldg].x, 191) && near(Lg.log[ldg].fell, 60, 1.5), `fell ${f1(ldg > 0 ? Lg.log[ldg].fell : 0)}`);
+  const Ls = play(held(60, { steps: 200, o: { acrobatics: true }, go: i => ({ crouch: i >= 30 && i < 45 }), each: (l, h) => { l.trick = h.trick; } }));   // (a button is down for longer than a step)
+  check('with the jumps on, the crouch that lets go, still held down after, is no slam', fine(Ls) && !Ls.log[30].on && Ls.log.every(l => l.trick !== 'slam') && last(Ls).g, `tricks: ${[...new Set(Ls.log.map(l => l.trick).filter(Boolean))].join(', ') || 'none'}`);
   const Lh = play({ at: [150, 100, 0], steps: 200, go: (i, h) => ({ move: h.onPole ? [0, 0] : [1, 0], jumpPressed: i === 40, jump: i >= 40 && i < 70, crouch: i > 45 }) });
   check('a crouch held as it takes hold is no press: it holds on', fine(Lh) && when(Lh, l => l.on) > 45 && last(Lh).on);
   const Lp = play(held(60, { steps: 60, view: E.VIEWS.brawler, go: i => pad([0, 0], { crouch: i === 30 }) }));

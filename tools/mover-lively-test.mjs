@@ -37,8 +37,9 @@ const LEDGE = [blank, row('.......TTT'), row('..@....TTT'), row('.......TTT'), b
 const KEYS = ['push', 'teeter', 'pant', 'balance', 'stretch', 'sit', 'doze', 'tap', 'flail', 'spin'];
 
 /** run a script: go(i, hero, R) gives step i's intent; each(i, hero, rs, R) reads the step. R gathers what it showed */
-function sim({ rows = FLAT, o = {}, go, steps, each, things = [], extra }) {
+function sim({ rows = FLAT, o = {}, go, steps, each, things = [], extra, make }) {
   const map = new E.TileMap({ rows, legend: LEGEND, types: TYPES }), at = map.spawns.find(s => s.tag === 'hero') || { x: 40, y: 40 };
+  if (make) make(map);   // (solids the case puts on the map: a crate, a lift)
   const hero = new E.Mover(Object.assign({ x: at.x, y: at.y, r: 5, lively: true }, o)), rig = new E.Humanoid({ build: 'heroic', hair: 'ponytail', seed: 7 });
   const R = { hero, rig, map, things, keys: new Set(), seen: {}, first: {}, last: {}, nan: 0, bad: 0, odd: [], path: [], fid: [], acts: [] };
   const see = (k, i) => { R.seen[k] = (R.seen[k] || 0) + 1; if (R.first[k] === undefined) R.first[k] = i; R.last[k] = i; };
@@ -123,6 +124,13 @@ console.log('3. teeter');
   check('a step down is not a drop', never(step, 'teeter') && step.hero.z === 6, `x ${f1(step.hero.x)}`);
   const deep = sim({ rows: ROOF, o: Object.assign({ dropMin: 40 }, up), go: stopAt(109.5), steps: 400 });
   check('dropMin says how deep a drop is an edge', never(deep, 'teeter'));
+  // a solid raised off the floor, as a lift up its shaft: what it stands on is the solid's top, not the floor far below
+  // (heightAt counts a solid only from what reaches it; the drop is read on groundAt, what a body would stand on)
+  const lift = map => map.moveSolid(map.solid('crate', 120, 40, 0), 120, 40, 40);   // (a crate 15 by 15, 14 high, its foot at 40: its top 54)
+  const mid = sim({ rows: FLAT, make: lift, o: { x: 120, y: 40, z: 54 }, steps: 300 });
+  check('standing in the middle of a raised solid, it does not teeter', never(mid, 'teeter') && mid.hero.onGround && mid.hero.z === 54, `z ${f1(mid.hero.z)}, ${mid.seen.teeter || 0} steps teetering`);
+  const rim = sim({ rows: FLAT, make: lift, o: { x: 127, y: 40, z: 54 }, steps: 300 });
+  check('at the raised solid\'s edge, it teeters', rim.seen.teeter > 200 && rim.hero.z === 54, `${rim.seen.teeter || 0} steps, z ${f1(rim.hero.z)}`);
   const corner = sim({ rows: ROOF, o: { x: 111.5, y: 63.5, z: 36 }, steps: 120, each: (i, h, rs, R) => { if (h.teetering) R.t = h.teetering.slice(); } });
   check('at a corner it is the way out over both drops', !!corner.t && corner.t[0] > .5 && corner.t[1] > .5, corner.t ? corner.t.map(f1).join(',') : 'none');
   const no = sim({ rows: ROOF, o: Object.assign({ lively: { teeter: false } }, up), go: stopAt(109.5), steps: 400 });

@@ -7,7 +7,7 @@
 > [What every part stands on](#what-every-part-stands-on), [Part 0](#part-0-mend-first) and
 > [The owner's calls, open](#the-owners-calls-open); D260 lists the calls the audit made without the owner. **Filmed
 > from above on 2026-12-18 at v0.171.0** (every move of the yard, from Isometric and from Top-down): what looked off,
-> and why, is in [Part 0](#part-0-mend-first), 0.8 to 0.20.
+> and why, is in [Part 0](#part-0-mend-first), 0.8 to 0.20; all of it but the cape mended in v0.171.2 (D263).
 > Written 2026-12-17 at v0.170.1. The owner's goal: one core character that fits almost any game made on the engine (a
 > platformer, an action RPG, a town to roam like a crime sandbox, a stealth game, a farm) and looks great doing it, its
 > movement so fluid that moving is fun for its own sake, as the first courtyard of Super Mario 64 is. General movement
@@ -309,7 +309,8 @@ the game (Part E's climbing, Part F's hands).
 - **0.13. The axe left in the tree is drawn twice its length, at the trunk's foot, its haft reaching out to him**, and
   the cuts his blows leave are at the foot too (Top-down: drawn on the flat scale beside a trunk drawn on the tall one;
   in his hands the axe is right). The lever's handle is likewise at its box's foot.
-- **0.14. Letting go of the monkey bars or the rope with crouch also starts a ground pound**, in every view: the press
+- **0.14. Letting go of the monkey bars, the rope or a pole with crouch also starts a ground pound**, in every view (the
+  pole's found by its test, after the filming): the press
   lets go, and on the next step the jumps' code reads the button, still held, as a new press, so he tucks and slams (off
   the bars, down into the pond). The acrobatics keep the crouch button's last state only on the steps they run (`_acH`,
   section 17e); a rail's step and a swing's (sections 17p, 17n) return before them, so the state they find is old. Keep
@@ -332,6 +333,16 @@ the game (Part E's climbing, Part F's hands).
 - **0.20. The cape**: starting a walk it flips out flat behind him, as in a gale, before it hangs; after a quick turn
   (the twirl, the chest's turn to the camera) it swings out to his side and, edge-on, is drawn as a thin dark stick at
   his hip for about half a second.
+
+**Mended in v0.171.2** (D263): 0.8 to 0.19, each filmed again from both views. What he holds or hangs from is drawn on
+his figure's scale in a steep view, as fits each: the bars and the rope's frame stand as tall as the figures, and he as
+tall over the ground under him from the moment he takes them until he lands (so a drop from them falls down the screen);
+from a ledge's lip, the world's, his figure is drawn down (`MOV_drawZ` with `h.holdZ`, easing in and out); what he
+carries or sends flying is on his scale until it lands, what is in his hands goes through his figure's view, and the
+yard's own props are drawn as a shape is. The zip line is left as it was (drawn tall it would start far above the tower,
+and it shows little). The engine's two (0.14, 0.15) are mended in sections 17e and 17g, each with its case in the rail,
+swing, pole and reactions suites; the yard's, with section 9 of `tools/ed-playground-test.mjs`. Left: 0.20, the cape,
+for a pass of its own (the engine's cloth, on every figure that wears one).
 
 **What the view does, and is not a fault.** Running east or west is seen from above in profile, where the head is a
 round of hair with a sliver of face and the stride looks shorter in the leg than in Isometric; the pose is the same and
@@ -900,7 +911,7 @@ the owner says otherwise (D260):
 
 | Part | What | Version | State |
 |---|---|---|---|
-| 0 | mend first: twenty faults that stand under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | | not started |
+| 0 | mend first: twenty faults that stand under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19) | started |
 | A | what the engine has, in the playground | | not started |
 | B | the animation system's foundations | | not started |
 | C | the feel: the courtyard test | | not started |
