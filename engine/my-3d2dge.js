@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.171.3  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.171.4  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.171.3', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.171.4', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -4877,7 +4877,7 @@ class Humanoid {
   update(dt, s = {}) {
     const o = this.o;
     const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 4) { un[i].x = un[i + 1]; un[i].y = un[i + 2]; un[i].z = un[i + 3]; } }   // last step's roll turned the cloth for drawing only
-    if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; }   // teleported: cloth and hair start fresh
+    if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; this._gf = undefined; }   // teleported: cloth, hair and the ground under its feet start fresh
     /** expr: the face shown ('smile', 'shout', 'angry', 'wince'), or null */
     this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;   // (a state with no place, a figure in a menu: the origin, so its cape and hair have somewhere to hang)
     if (typeof s.ground === 'function') this._ground(dt, s); else this._gf = undefined;   // (uneven ground under its feet)
@@ -4929,7 +4929,7 @@ class Humanoid {
     this._pf = this.facing;
     this._tirW = approach(this._tirW || 0, gOn ? clamp(+s.tired || 0, 0, 1) : 0, dt * 5);   // (out of breath on the move: the state's tired)
     this._limpW = approach(this._limpW || 0, gOn ? clamp(+s.limp || 0, 0, 1) : 0, dt * 4);   // (hurt in a leg: the state's limp)
-    this._wadeD = approach(this._wadeD || 0, gOn ? clamp(+s.wade || 0, 0, o.hipZ * .7) : 0, dt * 60);   // (standing in shallow water that deep: the state's wade)
+    this._wadeD = approach(this._wadeD || 0, gOn ? clamp((+s.wade || 0) / (o.size || 1), 0, o.hipZ * .7) : 0, dt * 60);   // (standing in shallow water that deep: the state's wade, world units, kept in the rig's own, so a rig of any size stands as deep as the water is)
     this._wadeG = approach(this._wadeG || 0, s.air || s.flip !== undefined ? 0 : Math.min(1, this._wadeD / 4), dt * 8);   // (and how far its walk is a wade: not in the air, nor in a roll)
     this._dashW = approach(this._dashW, s.dash ? 1 : 0, dt * (s.dash ? 24 : 8));
     this.hurtW = approach(this.hurtW, s.hurt ? 1 : 0, dt * (!s.hurt && gw > .5 ? 6 : 14));   // (the flinch comes on sharp; on the natural gait it lets go slower, so the arms come down from it and don't snap)

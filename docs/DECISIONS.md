@@ -5324,3 +5324,27 @@ still leave theirs out.
   request; reversible: delete the workflow
 - **Landed in:** v0.171.3
 
+## D265 · 2026-12-18 · The moves plan's Part 0, mended: the calls made in it
+
+- **Principle:** the owner's word (2026-12-18): "Let's get the plan off on the right foot by starting with a plan that doesn't have problems. So
+  fix those and whatever you need to fix with the repo." `docs/HANDOFF-MOVES.md`, Part 0 (D260): seven faults that stood under the plan (0.1 to 0.7; 0.8 to 0.20 are
+  the filming's, D263), each to be mended with its case in a test. CLAUDE.md: a reversible call is made at once and logged.
+- **Call:** the seven are mended, each with its case (0.1 to 0.3 and 0.7 in `ed-playground`, 0.4 in `labs`, 0.5 and 0.6 in `mover-analog`). Where
+  a mend had more than one way, the one taken:
+  1. 0.6, a wading rig's depth: turned into the rig's own units as the state comes in, not on the way to the drawing. So every size is drawn as
+     deep as the water is, and a sized rig's wading walk (the knee's lift, the arms, the blade held level) goes by the depth against its own
+     legs: at size 1.5 in water 4.5 deep the wade's weight is .75, where it was 1. B11 of the plan: lengths in the body's own units. No picture
+     of today's changes: no kit wades, Emberdeep's heroes are size 1, and Codex and Dan have rigs of their own;
+  2. 0.7, as v0.171.0 left it (D262 replaced the legend it was found in): a station's how-to line that names a key the device in use has none
+     for is left out whole, and the twirl's how-to on the side course is two lines, the turn of the stick and its key. No rule that reads a
+     sentence's words ("or" before a key), which no other language would keep;
+  3. 0.2, the side course's view: taken in the course's own `enter` and given back in its `exit`, not by the scene's `view` field, which the
+     engine applies before `enter`, when the view the page had can no longer be read. The engine's scenes are left as they are;
+  4. 0.1, the game version's keys: the player's own with the playground's two, made at each use. A key the player has put on N or G then does
+     both; left, and written in the plan with four more small things seen beside the seven.
+- **Why:** each mend is the smallest that makes its test's case true and leaves every other picture as it was (a comparison step by step of the
+  engine before and after: no joint or drawing differs for a size-1 wading rig, a far move without `ground`, or a sized rig on steps). What
+  would change it: the owner preferring the wading walk as it was for sized rigs (then the cap goes by the size and the draw is not scaled).
+- **Answered:** the mends, the owner's word; the four calls, this entry's, flagged in the pull request; reversible
+- **Landed in:** v0.171.4
+

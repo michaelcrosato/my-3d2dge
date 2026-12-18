@@ -251,7 +251,7 @@ function galReset() {
   if (GAL.reels[GAL.reel] === 'clips' && GAL_clipOf(GAL.cur)[0] !== 'LAB') {   // the clip on his body, from its start
     const [set, name] = GAL_clipOf(GAL.cur), lib = GAL_lib(set); h.facing = h.aim = Math.PI / 2;
     if (lib && h.rig instanceof E.Humanoid) { Mocap.drive(h.rig, lib); h.rig.HCL = null; h.rig.clips.play(name, { fade: .1 }); }   // (HCL: the hero's own set is driven again when it next plays one, 96-hero-clips.js)
-  }
+  } else if (h.rig.clips) h.rig.clips.stop(0);   // any other entry (another reel's, or the Mocap Lab's): the reel's clip lets go of his body at once, so a loop does not play on over the pose shown next
   if (GAL.reel !== 2) playSong('title');
   game.setZoom(GAL.reel === 3 || GAL.reel >= 6 ? 2.5 : GAL.reel === 2 ? 1.25 : GAL.reel === 4 || GAL.reel === 5 ? 2 : 1.75);
   GAL.cam = null;

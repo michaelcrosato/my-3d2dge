@@ -4,14 +4,18 @@
 //      swings, and the world draws him where the new version's body is; E (a pad's Y) is use (a chest opens), J the
 //      sword, and a quick full turn of the stick twirls (the twirl has no face button of its own)
 //   2. G turns the yard to the game version: the game's own hero code moves him (his keys, a skill, the dodge) among
-//      training dummies; G turns it back, and the body comes in where the game's hero stood
+//      training dummies, by the keys the player chose in Settings > Controls; G turns it back, and the body comes in
+//      where the game's hero stood
 //   3. N takes each hero in turn, in both versions: the Wanderer, Codex and Dan in their own bodies, each moving and
 //      striking, every joint a number
 //   4. Esc opens the game's pause menu with the playground's rows (the world stopped; HERO takes the next; Esc closes
-//      it); BACK TO THE GALLERY leaves for the Gallery's Playground reel, the page's own hero and keys given back
-//   5. the side course: the platformer's jump with each hero, and no game version there (a notice)
+//      it); BACK TO THE GALLERY leaves for the Gallery's Playground reel, the page's own hero and keys given back (the
+//      player's own keys, not the defaults)
+//   5. the side course: the platformer's jump with each hero, and no game version there (a notice); on a pad no how-to
+//      line of a station is shown with a hole where a move has no button; left, the view the page had is back (the
+//      Gallery is not seen from the side)
 //   6. the Clips reel: each clip of the page's sets plays on the hero, a hero without a person's body has the Wanderer
-//      stand in, and its last entry is the Mocap Lab
+//      stand in, and its last entry is the Mocap Lab; a looping clip lets go of him when another reel is taken
 //   7. the addresses: #playground/yard/<hero>/<version>, #playground/side, #gallery/playground/side, #gallery/clips/<set:clip>
 //   8. on a phone: the new version's buttons and the bar (MENU, HERO, GAME / NEW, VIEW), its taps, and the game's own
 //      buttons in the game version
@@ -101,10 +105,14 @@ await shot('1-new'); s = await state(); check(s.finite, 'every joint a number');
 
 // ---- 2. the game version ----
 console.log('\n2. the game version');
+await ev(() => { __ed.CONTROL.bindings.bag = ['KeyU']; });   // (a key the player chose in Settings > Controls, as its page keeps one; not saved, so it goes with the page)
 await page.waitForTimeout(500); await page.keyboard.press('KeyG');
 check(await until(() => __ed.PG.state().version === 'game', null, 'the game version'), 'G turns to the game version');
 s = await state();
 check(s.s0 && !s.jump, 'its keys are the game\'s own (the skill slots, no jump)');
+const bagKeys = () => ev(() => { const m = __ed.game.input.map; return (m.bag || []).join() + (m.pgHero && m.pgVersion ? ' +2' : ''); });
+let bag = await bagKeys();
+check(/\bKeyU\b/.test(bag) && !/KeyI/.test(bag) && / \+2$/.test(bag), `and the player's own: the key chosen in Settings > Controls is the bag's here, beside the playground's two (${bag})`);
 check(s.foes.length === 3 && s.foes.every(f => /dummy/.test(f)), `three training dummies stand by the slime pen (${s.foes.join(', ')})`);
 const gx = s.x; await hold('KeyA', 700);
 check(await until(x => Math.abs(__ed.ED.hero.x - x) > 8, gx, 'the game\'s hero moving'), 'A moves him by the game\'s own code');
@@ -164,12 +172,15 @@ await page.keyboard.press('Enter');
 check(await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery'), 'its last row, BACK TO THE GALLERY, leaves for the Gallery');
 s = await ev(() => ({ reel: __ed.ED.mode === 'gallery' && __ed.galItems().join(','), hero: __ed.ED.hero && __ed.ED.hero.character, jump: !!__ed.game.input.map.jump, s0: !!__ed.game.input.map.s0 }));
 check(s.reel === 'yard,side' && s.hero === 'wanderer' && !s.jump && s.s0, `at its Playground reel, the page's hero and keys given back (${s.reel}, ${s.hero})`);
+bag = await bagKeys();
+check(/\bKeyU\b/.test(bag) && !/KeyI/.test(bag) && !/ \+2$/.test(bag), `and the keys are the player's own, as the game applies them: the bag's is the key chosen in Settings, not the default (${bag})`);
 const saves = () => ev(() => JSON.stringify(Object.keys(localStorage).filter(k => /^ed:save/.test(k)).map(k => [k, localStorage.getItem(k)])));
 check(await saves() === saved, 'nothing done in the playground is saved (a potion drunk, the heroes changed)');
 await shot('4-gallery');
 
 // ---- 5. the side course ----
 console.log('\n5. the side course');
+const view0 = await ev(() => { const was = __ed.game.baseView.id; __ed.game.setView('threequarter'); return was; });   // (a view of the player's choosing, not saved: the course takes its own and gives this one back)
 await page.waitForTimeout(500); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); await page.keyboard.press('Enter');
 check(await until(() => __ed.game.sceneName === 'playside', null, 'the side course'), 'Enter on the side course goes in');
 if (await ev(() => __ed.game.sceneName) !== 'playside') { console.log('   (scene ' + await ev(() => __ed.game.sceneName) + ': going in by hand)'); await ev(() => __ed.game.go('playside', { place: 'side' })); await page.waitForTimeout(500); }
@@ -186,12 +197,26 @@ for (let k = 0; k < order.length; k++) {
 }
 await page.keyboard.press('KeyG'); await page.waitForTimeout(300);
 check(await ev(() => __ed.PG.state().version) !== 'game', 'G there brings no game version (a notice says why)');
+s = await ev(() => ({ view: __ed.game.baseView.id }));
+check(s.view === 'side', `the course is seen from the side (${s.view})`);
+// a station's how-to on each device: by the keys the twirl has its key's line; on a pad, where it has no button, that
+// line is left out and no line is shown with a hole in it (a key left out of the middle or the end of a sentence)
+const howto = dev => ev(dev => { const I = __ed.game.input, was = I.lastDevice; I.lastDevice = dev; try { return __ed.PG.howto('carry'); } finally { I.lastDevice = was; } }, dev);
+let how = await howto('keyboard');
+check(how.length === 4 && how.some(l => /\[[^\]\s][^\]]*\] twirls/.test(l)), `by the keys the crates' station has four how-to lines, the twirl's key or button among them (${how.join(' | ')})`);
+how = await howto('gamepad');
+check(how.length === 3 && how.every(l => !/\{key:|\[\s*\]|(,| or| and)\s*$|\s{2,}/.test(l)) && how.some(l => /stick$/.test(l)), `on a pad three, none with a hole where the twirl has no button (${how.join(' | ')})`);
 await shot('5-side'); await page.keyboard.press('Escape'); await menuOpen();
 rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
 check(rows.length === 8 && /YARD/.test(rows[2]), `the side course's menu has no version row, and goes to the yard (${rows.join(' | ')})`);
 for (let i = 0; i < rows.length - 1; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); }
 await page.keyboard.press('Enter');
 await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery again');
+s = await ev(() => ({ view: __ed.game.baseView.id, seen: __ed.game.view.id }));
+check(s.view === 'threequarter' && s.seen === 'threequarter', `the Gallery is seen in the view the page had, not from the side (${s.view}, drawn in ${s.seen})`);
+bag = await bagKeys();
+check(/\bKeyU\b/.test(bag) && !/KeyI/.test(bag), `and the player's own keys are back after the course too (${bag})`);
+await ev(v => __ed.game.setView(v), view0);
 
 // ---- 6. the Clips reel ----
 console.log('\n6. the Clips reel');
@@ -203,6 +228,12 @@ for (const k of ['HERO:Victory', 'YARD:Sitting_Enter', 'YARD:Wave_Hello']) {
   check(await until(n => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === n, n, k), `${k} plays on the hero`);
 }
 await shot('6-clips');
+// a clip lets go of him as its reel is left: a loop does not play on over the pose the next reel shows
+await ev(() => { __ed.galOpen('clips', 'hero:idle_foldarms_loop'); __ed.galReset(); });
+check(await until(() => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.is('Idle_FoldArms_Loop'), null, 'a looping clip'), 'HERO:Idle_FoldArms_Loop, a loop, plays on the hero');
+await ev(() => { __ed.galOpen('poses'); __ed.galReset(); }); await page.waitForTimeout(300);
+s = await ev(() => { const r = __ed.ED.hero.rig; return { reel: __ed.GAL.reels[__ed.GAL.reel], playing: !!(r.clips && r.clips.playing), clip: r.clips && r.clips.name, held: !!r.mocap }; });
+check(s.reel === 'poses' && !s.playing && !s.held, `and lets go of him when the Poses reel is taken: no clip plays over its pose (${s.reel}, ${s.playing ? s.clip : 'none playing'})`);
 
 // ---- 7. the addresses ----
 console.log('\n7. the addresses');

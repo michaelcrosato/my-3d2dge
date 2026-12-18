@@ -247,7 +247,7 @@ function watchCommon(h) {
   feed.last.fidget = h.fidget; if (fw) feed.now.push(fw);
 }
 /* ---- the hero, the version and the place: the playground's choice (kept while the page is open) ---- */
-const PS = { id: null, version: 'new', place: 'yard', real: null, station: null, hud: [], lip: null, flown: false };   // (lip: the height of the lip he hangs from, kept while he pulls himself up from it; flown: he has taken the bars or the rope, and not yet landed: the yard's hold, below; station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
+const PS = { id: null, version: 'new', place: 'yard', real: null, view: null, station: null, hud: [], lip: null, flown: false };   // (view: the view the page had when the side course took its own, given back as it leaves; lip: the height of the lip he hangs from, kept while he pulls himself up from it; flown: he has taken the bars or the rope, and not yet landed: the yard's hold, below; station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
 /** a quick full turn of the stick (Super Mario Odyssey's spin): true on the step it comes round. The turns of the last
  *  .55 s are summed, the stick out toward its rim (seven tenths) all the while, so a run round a wide bend, or a turn
  *  that passes near the middle to go the other way, never makes one, and a turn back takes off what it had (the keyboard's eight ways, gone round as quickly, make one too) */
@@ -301,7 +301,7 @@ function setVersion(v) {
   setHero(PS.id);
   mover = makeMover(at[0], at[1], f);
   ED.foes.length = 0; ED.corpses.length = 0; if (v === 'game') dummies();
-  game.input.use(v === 'game' ? GAME_INPUT : NEW_INPUT); syncTouchControls(true);
+  game.input.use(v === 'game' ? gameInput() : NEW_INPUT); syncTouchControls(true);
   pgNote(); sfx('confirm');
 }
 /** a place's way in (the yard's and the side course's enter): the mode, the hero the address or the last visit names,
@@ -312,11 +312,12 @@ function playEnter(place, data = {}) {
   PS.real = ED.hero || null; PGH = null;
   if (data.version === 'game' || data.version === 'new') PS.version = data.version;
   setHero(data.hero && CHARACTERS[data.hero] ? data.hero : PS.id || CHAR.selected);
-  game.input.use(place === 'side' ? SIDE_INPUT : PS.version === 'game' ? GAME_INPUT : NEW_INPUT); syncTouchControls(true);
+  game.input.use(place === 'side' ? SIDE_INPUT : PS.version === 'game' ? gameInput() : NEW_INPUT); syncTouchControls(true);
   PS.station = null; showCard(W('place.' + place), W('title'), null, 2.6);   // (the game's level card, as a depth's: the place, PLAYGROUND over it; the hero and the version are the label's)
 }
-/** and its way out: the game's own keys again, and the hero the page had */
-function playExit() { game.input.use(INPUT); ED.hero = PS.real; PS.real = null; PGH = null; RC = null; syncTouchControls(true); }
+/** and its way out: the hero the page had, and the player's own keys again, as the game applies them (61-controls.js
+ *  applyControls: the keys chosen in Settings > Controls, the keyboard's halves, and the touch layer set again) */
+function playExit() { ED.hero = PS.real; PS.real = null; PGH = null; RC = null; applyControls(false); }
 /** the playground's own keys, in either place and version: the menu (Esc, Options, the bar's MENU: the game's pause
  *  panel with the playground's rows, pauseRows), the next hero, the other version. -> true when this step is done with */
 function playKeys() {
@@ -333,8 +334,10 @@ function playKeys() {
 const PG_KEYS = { pgHero: ['KeyN', 'Pad15'], pgVersion: ['KeyG', 'Pad13'] };
 const keep = ids => Object.fromEntries(ids.map(a => [a, INPUT[a]]));
 const MENU_KEYS = ['menuUp', 'menuDown', 'menuLeft', 'menuRight', 'click', 'rclick', 'alt', 'pagePrev', 'pageNext', 'panelPrev', 'panelNext', 'camIn', 'camOut', 'camReset', 'mute', 'hud'];
-/** the game version's: the game's own (00-core.js INPUT) and the playground's two */
-const GAME_INPUT = Object.assign({}, INPUT, PG_KEYS);
+/** the game version's: the player's own (00-core.js INPUT with the keys chosen in Settings > Controls, as 61-controls.js
+ *  applyControls builds them) and the playground's two. Made each time the version is turned to: the player may have
+ *  chosen other keys since */
+const gameInput = () => { const m = Object.assign({}, INPUT, PG_KEYS); for (const [a] of CONTROL_ACTIONS) m[a] = actionCodes(a); return m; };
 /** the new version's: the engine's third-person ones (less the use, the map and the block, which the yard does its own
  *  way), the yard's twirl, pull, walk and lock, the game's menus, camera, sound and HUD keys (V and the pad's Create
  *  change the view), and the playground's two. Esc or Options goes back: ○ is a move here */
@@ -432,7 +435,7 @@ function usePrompt() {
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
 const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 2, shallows: 1, steps: 1 },
-  side: { jumps: 1, ledge: 1, pound_it: 1, carry: 3, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1 } };
+  side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1 } };
 /** the station he is at: the nearest sign within three and a half cells, kept until another is a third nearer or he
  *  is five cells off it (so two near ones never flicker); null where none is near */
 function stationAt(list, x, y) {
@@ -441,10 +444,21 @@ function stationAt(list, x, y) {
   if (cur && cd < 5 * T && !(best !== cur && bd < cd * .67)) return PS.station;
   return (PS.station = best && bd < 3.5 * T ? best[3] : null);
 }
-/** how to do the move of the station he is at (a line with its keys), or null */
+/** true when the device in use has a key, a button or (by touch) a touch button for every {key:action} a line names */
+function keysWhole(s) {
+  const dev = ctlDevice(), touch = dev === 'touch';
+  return [...String(s).matchAll(/\{key:(\w+)\}/g)].every(m => touch ? touchWordOf(m[1]) : keyLabel(m[1], false, dev));
+}
+/** a station's how-to lines here, on the device in use. One that names a key the device has none for is left out, so
+ *  none is shown with a hole in it (the twirl's key on a pad, where the turn of the stick is a line of its own) */
+function howtoOf(id) {
+  const n = HOWTO[PS.place][id] || 0, at = 'playground.howto.' + PS.place + '.' + id;
+  return (n > 1 ? Array.from({ length: n }, (q, i) => TX(at + '.' + (i + 1))) : n ? [TX(at)] : []).filter(keysWhole);
+}
+/** how to do the move of the station he is at (a line with its keys; a station's several take turns), or null */
 function stationLine() {
-  const side = PS.place === 'side', id = stationAt(side ? SIDE_SIGNS : YARD_SIGNS, side ? hero.x : mover.x, side ? 0 : mover.y), n = id && HOWTO[PS.place][id];
-  return n ? TX('playground.howto.' + PS.place + '.' + id + (n > 1 ? '.' + (Math.floor((game.time || 0) / 3.2) % n + 1) : '')) : null;
+  const side = PS.place === 'side', id = stationAt(side ? SIDE_SIGNS : YARD_SIGNS, side ? hero.x : mover.x, side ? 0 : mover.y), lines = id ? howtoOf(id) : [];
+  return lines.length ? lines[Math.floor((game.time || 0) / 3.2) % lines.length] : null;
 }
 /** the prompt over the legend: what the use button would do, as the game's prompt says it ('[E] Open the chest'; by
  *  touch the verb alone), else how to do the station's move; above the touch buttons by touch. -> its top */
@@ -565,8 +579,11 @@ const SIDE_SIGNS = [[12 * T, 0, 112, 'jumps'], [30 * T, 0, 112, 'ledge'], [46 * 
   [81 * T, 0, 104, 'swim'], [96 * T, 0, 112, 'rope_bars'], [112 * T, 0, 112, 'swing_up'], [126 * T + 8, 0, 112, 'wall_jump']];
 let level, hero, rig, crates, goons, hook, swingCool = 0;
 const side = {
-  view: 'side',
+  // seen from the side, a view the course takes in its own enter and not by the scene's view field: the engine sets
+  // that one before enter is called, when the view the page had (the player's own: V, Settings > Graphics) can no
+  // longer be read. It is kept here and put back on the way out, so the Gallery, the yard and the game are not left edge-on
   enter(data) {
+    PS.view = game.baseView; game.setView('side');
     level = new E.PlatformMap({ rows: sideRows(), legend: SIDE_LEGEND, types: SIDE_TYPES });
     hero = new E.Platformer({ x: 4 * T, z: GZ, w: 9, h: 28, run: 100, jump: 300, crouch: true, ledge: true, wallJump: true, acrobatics: true, lively: true, grab: true });
     playEnter('side', data);   // (his body: rig, the hero's own; the keys, the touch bar)
@@ -577,7 +594,7 @@ const side = {
     L.enabled = false; if (gpu) gpu.enabled = false;   // (a course by day: Emberdeep's lights are its depths')
     feed.last = {};   // (the place's name is the level card's: playEnter)
   },
-  exit() { game.cam.bounds = null; L.enabled = !OPT.fullLight; playExit(); },
+  exit() { game.cam.bounds = null; L.enabled = !OPT.fullLight; if (PS.view) { game.setView(PS.view); PS.view = null; } playExit(); },
   update(dt) {
     if (updateUI(dt) || ED.mode !== 'playground') return;   // (a panel up, or the scene left)
     if (playKeys()) return;
@@ -1315,6 +1332,8 @@ return {
   pauseRows, helpGroups,
   /** the station he is at (its how-to's) and the prompt's id now: for a test */
   get station() { return PS.station; }, get prompt() { return ED.mode === 'playground' ? usePrompt() : null; },
+  /** a station's how-to lines in this place as the prompt shows them, on the device in use: for a test */
+  howto: id => ED.mode === 'playground' ? howtoOf(id).map(keysIn) : [],
   get inYard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN }; },
   get onSide() { return { hero, rig, level, crates, goons, hook }; }
 };

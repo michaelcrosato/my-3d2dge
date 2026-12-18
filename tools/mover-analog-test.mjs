@@ -11,9 +11,11 @@
 //   9. afloat, along a lip and at a crate it goes as fast as the stick is pushed
 //  10. the figure: a foot on the ground does not slide at any speed, no limb stretches, hips and shoulders turn against
 //      each other; a stop ends on both feet, at rest
-//  11. uneven ground (state ground): up and down steps on its feet, each foot on its own step; hands and knees too
+//  11. uneven ground (state ground): up and down steps on its feet, each foot on its own step; hands and knees too;
+//      moved a long way in one step (a respawn), its feet start from where it stands now
 //  12. what its head turns to as it comes by (notice): looked at for a while, then let be; one that moves, for longer
-//  13. drawn: wading in every view and both styles, the surface's alpha put back; crawling, limping, a blade put away
+//  13. drawn: wading in every view and both styles, the surface's alpha put back; crawling, limping, a blade put away;
+//      a wading rig of any size as deep as the water is
 //  14. random input and hits over steps, water, walls and crates: every number a number, the same run from the same seed
 // Usage: node tools/mover-analog-test.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from './engine-lib.mjs';
@@ -185,6 +187,12 @@ const foot = (rig, m, k) => { const w = rig._w(rig.J['foot' + k]); return [m.x +
   { const L = s2._w(s2.J.footL), R = s2._w(s2.J.footR), hl = map.heightAt(edge - 1 + L[0], 184 + L[1]), hr = map.heightAt(edge - 1 + R[0], 184 + R[1]); gap = Math.max(Math.abs(3 + s2.J.footL[2] - hl), Math.abs(3 + s2.J.footR[2] - hr)); check('standing across an edge, each foot is down on its own step', hl !== hr && gap < .35, `one at ${hl}, one at ${hr}; ${f2(gap)} off at most`); }
   const kn = bodyOf({ x: 200, y: 184, step: 3, stepDown: 3, crawl: true }), kr = new E.Humanoid({}); let bad = 0; run(kn, 900, { move: [1, 0], crouch: true }, { map, rig: kr, state: ground, each: () => { if (!Object.values(kr.J).every(p => !p || p.every(Number.isFinite))) bad++; } });
   check('on hands and knees it goes over them too', kn.onGround && kn.x > 330 && !bad, `to x ${f1(kn.x)}`); void st;
+  // a respawn, a new scene: from a ledge far off and 60 up to the same edge in one step, its feet are under it where it
+  // stands now, and find their own steps from there (not eased down from the heights they stood on before)
+  const far = new E.Humanoid({ seed: 1 }), here = { x: edge - 1, y: 184 }, at = (p, z) => ({ x: p.x, y: p.y, z, vx: 0, vy: 0, facing: Math.PI / 2, gait: true, ground: (x, y) => x > 2000 ? 60 : map.heightAt(x, y) }); let lift = 0, miss = 0;
+  for (let i = 0; i < 200; i++) far.update(DT, at({ x: 4000, y: 184 }, 60));
+  for (let i = 0; i < 30; i++) { far.update(DT, at(here, 3)); const F = [foot(far, here, 'L'), foot(far, here, 'R')]; if (!i) lift = Math.max(...F.map(f => Math.abs(f[2]))); miss = Math.max(...F.map(f => Math.abs(3 + f[2] - map.heightAt(f[0], f[1])))); }
+  check('moved a long way in one step, its feet are under it at once, and down on their own steps a quarter of a second on', lift < .35 && miss < .35, `${f2(lift)} from its own height as it gets there, then ${f2(miss)} off their steps`);
 }
 
 // --- 12. what it notices ---
@@ -205,6 +213,10 @@ const foot = (rig, m, k) => { const w = rig._w(rig.J['foot' + k]); return [m.x +
     if (P.calls.length < 60 || P.g.globalAlpha !== 1 || P.calls.some(c => !c.slice(0, 4).every(Number.isFinite)) || warns.length > before) bad.push(`${trans} ${id} ${name}: ${P.calls.length} rectangles, alpha ${P.g.globalAlpha}`);
   }
   E.style.trans = 'alpha'; check('it is drawn in every view and both styles, wading, limping, crawling, tired, skidding and its blade put away', views.length > 3 && !bad.length, bad.length ? bad.slice(0, 3).join('; ') : `${n} drawings`);
+  // the state's wade is the water's depth in world units, whatever the rig's size: each size drawn from the side at two
+  // pixels a unit, wading and on dry ground, and how much lower its head is drawn read back in world units
+  const side = new E.View('side', 'Side', 0, 0, 2, 1), sizes = [.75, 1, 1.5, 2], top = (size, wade) => { const r = new E.Humanoid({ seed: 1, size, weapon: null }); for (let i = 0; i < 90; i++) r.update(DT, { x: 0, y: 0, vx: 0, vy: 0, facing: .6, gait: true, wade }); const P = pen(); r.draw(P.g, 160, 200, side); return Math.min(...P.calls.map(c => c[1])); };
+  const deep = sizes.map(size => (top(size, 4.5) - top(size, 0)) / -side.bz); check('a wading rig of any size is drawn as deep as the water is', deep.every(d => near(d, 4.5, .26)), `${deep.map(f2).join(', ')} deep in water of 4.5, at sizes ${sizes.join(', ')}`);
   const R = new E.Humanoid({ weapon: 'sword' }), hold = s => { for (let i = 0; i < 90; i++) R.update(DT, Object.assign({ x: 0, y: 0, facing: 0, gait: true }, s)); return R._sheW; }; check('the blade goes to its hip when the game says so, or its hands are on a ledge, and comes back', hold({ sheathe: true }) === 1 && hold({}) === 0 && hold({ hang: true, hangZ: 36, air: true }) === 1 && hold({}) === 0);
 }
 

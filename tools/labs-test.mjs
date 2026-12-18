@@ -4,6 +4,8 @@
 // holds together: each next names a page on it, and each page of a line says when it was made. Each lab's
 // "All labs" link and the game's Settings button (Keys & help) must reach the Labs page, and held upright on a phone every lab's
 // picture must fill the screen with none of its buttons running off the edge (the Asset Lab, a page: nothing off its side).
+// An entry's own link, its heading, opens what the entry names: the Playground's opens the playground in Emberdeep, not the
+// game's title (its at: src/labs.json), from the Labs page and from the play file's list.
 // The play file (index.html, tools/play.mjs) is the same list with every page inside it, its home at its root Emberdeep
 // (D139), which loads nothing from outside the file; ?list is the list with no engine: its links are its own routes;
 // each page it carries is the page's own file, letter for letter, but for its links (its way home '?#<its id>', D127);
@@ -162,6 +164,17 @@ await page.goto(PLAY + '?play=emberdeep');
 await page.waitForFunction(() => window.__ed && __ed.UI); await page.evaluate(() => __ed.UI.open('settings', { tab: 'help' }));
 await Promise.all([page.waitForURL(u => new URL(u).searchParams.has('list')), page.getByRole('button', { name: 'Every page ↗' }).click()]);
 if (await page.textContent('h1') !== 'my-3D2dge') fail('?play=emberdeep: its Every page button didn\'t reach the list');
+
+/* an entry's own link, its heading: the Playground's opens the playground in Emberdeep (its at, '#playground': without
+   one the link is the page alone, which for Emberdeep is the game's title), on the Labs page and in the play file's list */
+for (const [where, list] of [['the Labs page', SITE + '/labs'], ['the play file\'s list', PLAY + '?list']]) {
+  await page.goto('about:blank'); await page.goto(list);
+  const href = await page.$$eval('#list h3 a', as => (as.find(a => a.firstChild && a.firstChild.textContent === 'Playground') || {}).href || '');
+  if (!href) { fail(`${where}: no entry headed Playground`); continue; }
+  await page.goto('about:blank'); await page.goto(href);
+  const at = await page.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'playground' && __ed.game.sceneName === 'playground', null, { timeout: 30000 }).then(() => true, () => false);
+  if (!at) fail(`${where}: the Playground's own link (${href.replace(SITE, '').replace(PLAY, 'index.html')}) opened ${await page.evaluate(() => window.__ed && __ed.game ? 'Emberdeep\'s ' + __ed.game.sceneName : 'no game')}, not the playground`);
+}
 
 /* the handoff package for coding agents (dist/handoff/) is served at /handoff/ */
 for (const path of ['/handoff/', '/handoff/README.md', '/handoff/game/index.html', '/handoff/tools/check.mjs']) {
