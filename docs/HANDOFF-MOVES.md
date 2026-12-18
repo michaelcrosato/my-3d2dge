@@ -1,6 +1,6 @@
 # Handoff: the hero's moves
 
-> **Status (2026-12-18, at v0.171.8): a plan, with Part 0 done (v0.171.8: the cape, 0.20; v0.171.4: the seven faults
+> **Status (2026-12-18, at v0.171.9): a plan, with Part 0 done (v0.171.9: the cape, 0.20; v0.171.4: the seven faults
 > that stood under it, 0.1 to 0.7; v0.171.2: what looked off from above, 0.8 to 0.19) and its first piece in the
 > playground (v0.170.2: the use button, and the twirl by a turn of the stick);
 > nothing else of it built yet. Audited on 2026-12-18 against the code at v0.170.2**
@@ -9,7 +9,7 @@
 > [What every part stands on](#what-every-part-stands-on), [Part 0](#part-0-mend-first) and
 > [The owner's calls, open](#the-owners-calls-open); D260 lists the calls the audit made without the owner. **Filmed
 > from above on 2026-12-18 at v0.171.0** (every move of the yard, from Isometric and from Top-down): what looked off,
-> and why, is in [Part 0](#part-0-mend-first), 0.8 to 0.20: mended in v0.171.2 (D263) and the cape in v0.171.8.
+> and why, is in [Part 0](#part-0-mend-first), 0.8 to 0.20: mended in v0.171.2 (D263) and the cape in v0.171.9.
 > **Who can work on what at the same time, and when**, is in
 > [Working on it side by side](#working-on-it-side-by-side) (2026-12-18, the owner's word).
 > Written 2026-12-17 at v0.170.1. The owner's goal: one core character that fits almost any game made on the engine (a
@@ -361,7 +361,7 @@ carries or sends flying is on his scale until it lands, what is in his hands goe
 yard's own props are drawn as a shape is. The zip line is left as it was (drawn tall it would start far above the tower,
 and it shows little). The engine's two (0.14, 0.15) are mended in sections 17e and 17g, each with its case in the rail,
 swing, pole and reactions suites; the yard's, with section 9 of `tools/ed-playground-test.mjs`. **0.20, the cape,
-mended in v0.171.8**, in the engine's cloth (on every figure that wears one, both editions): its swing about the
+mended in v0.171.9**, in the engine's cloth (on every figure that wears one, both editions): its swing about the
 shoulders that hold it now dies away (its own damping, beside the air's drag), and it lies on the back, turning with
 it but for a little it lags. A walk's start lifts it 30 degrees where it was 59 and a run's 60 where it was 95, a run
 still trailing it at about 50; after a twirl, a turn about or the chest's turn to the camera it is behind him, not out at
@@ -1036,7 +1036,7 @@ not the table's, since the six shares run from 18 to 48 minutes today and the sl
 
 | Part | What | Version | State | Lane, and when it opens |
 |---|---|---|---|---|
-| 0 | mend first: twenty faults that stood under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7), v0.171.8 (0.20) | done | done |
+| 0 | mend first: twenty faults that stood under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7), v0.171.9 (0.20) | done | done |
 | A | what the engine has, in the playground | | not started | Y: taken |
 | B | the animation system's foundations | | not started | P: B1 now, one agent |
 | C | the feel: the courtyard test | | not started | M: its rules now; P: its poses after B2 |
