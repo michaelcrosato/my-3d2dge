@@ -3,7 +3,8 @@
 // unreliable messages lost), in Chromium. What only a browser shows: what a player sees and presses. The numbers of whole
 // rounds are tools/hub-sim.mjs --page's (no browser).
 //   1. the host and a client side by side at depths 1 to 5 and in the King's fight: every monster of the host's is the
-//      client's, and where it was at the same time of the hub's clock (within 8 px)
+//      client's, and where it was at the same time of the hub's clock (within 8 px); the King's life one on both (within
+//      8 percent, once the client's copy has caught up with a blow: 1.5 s of its own clock at most)
 //   2. a key held on a client moves its hero on its next frames, and the host has him there .3 s later: no correction he
 //      could see, no jump
 //   3. its skill's bolt flies at once and its hit shows at once; the monster's life falls, and it dies, when the host says
@@ -95,8 +96,9 @@ const GROUPS = {
       const r = await apart(H, C); check(`depth ${d}: ${r.n} monsters, each where the host had it`, r.missing <= 1 && r.near <= 8, JSON.stringify(r)); await A.shot('depth-' + d);
     }
     const woke = await until(() => ed(H, () => __ed.ED.boss && !__ed.ED.boss.dormant && !(__ed.ED.boss.introT > 0) && __ed.ED.boss.hp < __ed.ED.boss.maxHp * .97), 60000, 200); check('the King is fought', !!woke); await played(C, 3);
-    for (let k = 0; k < 3; k++) { const r = await apart(H, C), b = await Promise.all([H, C].map(f => ed(f, () => { const b = __ed.ED.boss; return b && [b.hp / b.maxHp, !!b.dormant, b.phase || 0, b.name]; }))); const fell = k > 0 && !b[0] && !b[1];   // (on a slow machine the two may have slain him between two looks: then on both copies)
-      check(`the King's fight, look ${k + 1}: ${fell ? 'he has fallen, on both' : 'one place, one life'}`, r.near <= 8 && (fell || (!!b[0] && !!b[1] && Math.abs(b[0][0] - b[1][0]) < .08 && b[0][3] === b[1][3])), JSON.stringify([r, b])); await A.shot('king-' + (k + 1)); await played(C, 2.5); }
+    for (let k = 0; k < 3; k++) { const r = await apart(H, C), life = () => Promise.all([H, C].map(f => ed(f, () => { const b = __ed.ED.boss; return b && [b.hp / b.maxHp, !!b.dormant, b.phase || 0, b.name]; }))), one = b => !!b[0] && !!b[1] && Math.abs(b[0][0] - b[1][0]) < .08 && b[0][3] === b[1][3], gone = b => k > 0 && !b[0] && !b[1];   // (on a slow machine the two may have slain him between two looks: then on both copies)
+      let b = await life(); for (let i = 0; i < 15 && !one(b) && !gone(b); i++) { await played(C, .1); b = await life(); }   // (the copies are read one after the other, and a busy machine may read the client's a blow behind the host's: 47% of his life against 55%, beside other suites at v0.171.9. One life is the two agreeing within 1.5 s of the client's own clock)
+      const fell = gone(b); check(`the King's fight, look ${k + 1}: ${fell ? 'he has fallen, on both' : 'one place, one life'}`, r.near <= 8 && (fell || one(b)), JSON.stringify([r, b])); await A.shot('king-' + (k + 1)); await played(C, 2.5); }
     await A.done('depths 1 to 5');
   },
   async 2() {
