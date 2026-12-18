@@ -7,11 +7,16 @@ One version number covers the engine, its agent edition, the docs and the games 
 
 ## 0.181.0 (2026-12-18)
 
-- **Docs**: `CLAUDE.md` is the one instruction file for every agent: the rules, then the map that was `AGENTS.md`, cut to fit what other agents read of it (Antigravity 24,000 bytes) by taking words out, not rules. `AGENTS.md` is a link to it: Codex, Antigravity and Muse load `AGENTS.md` and never `CLAUDE.md` beside it, and through the link all three read the whole of `CLAUDE.md` (tried with a canary word; D276).
-- **Docs**: a call that is hard to undo waits for the owner's answer; the 15-minute timer that made it on silence, with tools only some cloud sessions have, is gone (D276, after D11 and D13). After a merge, main's run of every suite on GitHub is the check, not a second full `npm test` here. A branch takes in a moved main with a merge, not a rebase: no amend, no forced push.
-- **Docs**: what had drifted goes: sizes and durations the tools already say, `.ignore`'s 150 MB and its `E.Race`, the shorthand's `M3`, the doctrine's "every suite runs in Chromium", `docs/KITS.md`'s "at most 1,500 tokens" (D252); a setup line says what the build needs installed. The owner's quotes stay in the decisions log.
-- **Tools**: `tools/map-check.mjs` reads the map from `CLAUDE.md`, fails while `AGENTS.md` is anything but the link to it, checks `.github/` paths, and says `CLAUDE.md`'s size beside what Antigravity reads.
-- **Tools**: Claude Code's project settings refuse edits to what the build writes and to `vendor/`; the session hook runs at startup and resume only, quoted, with npm's lines kept out of the session's context. `.gitignore` keeps out worktrees, local settings and personal notes (`.claude/worktrees/`, `.claude/settings.local.json`, `CLAUDE.local.md`, `AGENTS.override.md`).
+- **Tools**: a change runs the suites it can break (D276, `docs/HANDOFF-LEAN2.md` stage 4): a doc selects only the suites
+  that read it (an edit to Emberdeep's `DESIGN.md` now runs the four quick checks, not 33 jobs); an asset set only the
+  kits that inline it; `package.json`'s scripts alone only the quick checks. On `test:changed` the slowest suites run a
+  quick form (the hub, `hub-full` merged into it; the party simulation 44 minutes to 12; the attract mode 16 to 5),
+  whole in `npm test`, on main and when their own files change. An engine edit's run goes from about 31 minutes to 21,
+  an Emberdeep code edit's from 22 to 15.
+- **Tools**: the 22 move suites are one, `moves` (`tools/moves/`, `npm run test:moves`); `--list` says how long a choice
+  takes, on the measured minutes. Nothing is removed: every suite still guards something that stays.
+- **Docs**: the plan's The suites: each suite's minutes, what it guards, what changed, and the kits' share, marked to go
+  with them. The lean repo's second pass is done but for the owner's list (For the owner).
 
 ## 0.180.0 (2026-12-18)
 

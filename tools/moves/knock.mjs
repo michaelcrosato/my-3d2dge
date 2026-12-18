@@ -12,8 +12,8 @@
 //   8. the figure: every joint a number, flat on the ground, up on a knee, standing again
 //   9. a body nobody hits: hits that all miss leave a run as it is, number for number
 //  10. random input and random hits with every move on, on a map with everything in it
-// Usage: node tools/knock-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/knock.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

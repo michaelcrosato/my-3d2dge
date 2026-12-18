@@ -3,7 +3,7 @@
 // point, so a file that was moved, renamed or deleted has to leave them in the same change: a map that names what is
 // gone costs every later reader a search. Quick, no browser, no dependencies; npm run test:changed and npm test always
 // run it, beside the version, syntax and doctrine checks (tools/test-run.mjs).
-// AGENTS.md is a link to CLAUDE.md, so the agents that load AGENTS.md by themselves read the same words (D276): this
+// AGENTS.md is a link to CLAUDE.md, so the agents that load AGENTS.md by themselves read the same words (D277): this
 // check fails when it is anything else (a Windows checkout without links leaves the text "CLAUDE.md", which passes),
 // and says CLAUDE.md's size beside what those agents read of it (Antigravity the first 24,000 bytes, Codex 32 KiB).
 //   node tools/map-check.mjs              CLAUDE.md and README.md, and AGENTS.md's link; exit code 1 when a name leads nowhere

@@ -10,8 +10,8 @@
 //   6. what turns: the head's details, about the top of the neck, and nothing else of the figure, in every view
 //   7. through the bodies: a Platformer and a Mover pass lookAt in rigState; a crawl and a dodge roll let the head go
 //   8. targets with no place, and random ones: never a number that isn't one, never past the neck's limits
-// Usage: node tools/lookat-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/lookat.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

@@ -163,7 +163,7 @@ An entry:
 - **Answered:** yes, the owner.
 - **Landed in:** v0.16.0
 - **Narrowed by D13** (v0.16.1): the timer is for calls that are hard to undo; reversible calls are made at once.
-- **Superseded by D276** (v0.181.0): a call that is hard to undo waits for the owner's answer, with no timer.
+- **Superseded by D277** (v0.182.0): a call that is hard to undo waits for the owner's answer, with no timer.
 
 ## D12 · 2026-10-10 · Replay recorded sessions, when a bug needs it; sound on its own random stream now
 
@@ -206,7 +206,7 @@ An entry:
   The owner's goal for this round named both: reversible calls at once, and the timer.
 - **Answered:** yes, the owner.
 - **Landed in:** v0.16.1
-- **Superseded by D276** (v0.181.0): the timer is gone; a call that is hard to undo waits for the owner's answer.
+- **Superseded by D277** (v0.182.0): the timer is gone; a call that is hard to undo waits for the owner's answer.
 
 ## D14 · 2026-10-10 · Sessions recorded on any device replay exactly
 
@@ -5582,7 +5582,32 @@ still leave theirs out.
   its own; a handoff will be the core 2D game (a URL he gives), the 2D engine file or the 3D engine file.
 - **Landed in:** v0.180.0
 
-## D276 · 2026-12-18 · One instruction file for every agent, AGENTS.md a link to it, and what conflicted or slowed agents taken out
+## D276 · 2026-12-18 · The lean repo's stage 4: a change runs what it can break, the slow suites quick on a branch
+
+- **Principle:** D274's plan, stage 4; the owner's word on the suites (2026-12-18): "we also want to remove any tests that are no
+  longer needed as well. We have accumulated a lot of tests and those really also need to be audited". D272 (what a branch runs);
+  `CLAUDE.md`, "Deviating in the engine tier": each call reversible, made at once and logged here.
+- **Call:** in `tools/test-run.mjs`:
+  - A doc selects only the suites that read it: an edit to Emberdeep's `DESIGN.md` or `TUNING.md` (which no tool reads) runs the four
+    quick checks, and the contract suite is now chosen by the three docs it does read.
+  - On `test:changed` the slowest suites run a quick form: the hub's (one row now, `hub-full` merged in), the party simulation's
+    three parts (44 minutes to 12) and the attract mode's two clips (16 to 5). Each runs whole in `npm test`, on main after a merge,
+    and when its own files change.
+  - An asset set selects only the kits that inline it; `package.json`'s scripts alone select the quick checks (a dependency still
+    selects everything).
+  - The 22 move suites are one, `moves` (`tools/moves/`, one process, each one's checks under its own name).
+  - The table's minutes are the measured ones, and `--list` says how long a choice takes; a change to the runner selects `modules`,
+    which checks the runner.
+  - Nothing is removed: no suite guards only what the passes took, and the pairs that look alike check one thing with a browser and
+    without. The kits' share (about 4.5 of the full run's 152 minutes of work) is marked in the plan, to go with them.
+- **Why:** an Emberdeep doc edit ran 33 jobs (about 22 minutes six at a time) and now takes seconds; an engine edit 31 minutes to 21;
+  an Emberdeep code edit 22 to 15. The full run stays about 31 minutes: Emberdeep's and 52in1's suites are 125 of its 152 minutes of
+  work, and none is weakened. What would change it: a fault only a suite's whole form would find on a branch, which main's run after
+  the merge still finds (D272).
+- **Answered:** reversible; the owner's to keep or take back, told to him with this merge
+- **Landed in:** v0.181.0
+
+## D277 · 2026-12-18 · One instruction file for every agent, AGENTS.md a link to it, and what conflicted or slowed agents taken out
 
 - **Principle:** the request that started this change (2026-12-18): "I want agent.md to point at claude.md if that is
   possible. In addition I want to remove any verbiage that is conflicting or slowing things down." Principle 1
@@ -5629,4 +5654,4 @@ still leave theirs out.
 - **Answered:** asked for (the pointer, and taking out what conflicts or slows); which lines counted as either, the
   link rather than a sentence, and items 2 to 5 are this entry's calls, flagged in the pull request; reversible: a
   revert restores them
-- **Landed in:** v0.181.0
+- **Landed in:** v0.182.0

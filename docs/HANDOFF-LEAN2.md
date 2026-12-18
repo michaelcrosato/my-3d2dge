@@ -1,7 +1,8 @@
 # Handoff: the lean repo, second pass (fourteen kits out, nine modules with them)
 
-> **Status (2026-12-18, at v0.180.0): stages 0 to 3 merged (this plan, D274; the fourteen kits; the nine modules; the
-> kit frame, D275); stage 4, the suites, next. For the owner waits on his word.** Stages 1 to 4
+> **Status (2026-12-18, at v0.181.0): done but For the owner.** Stages 0 to 4 are merged (this plan, D274; the fourteen
+> kits; the nine modules; the kit frame, D275; the suites, D276). [For the owner](#for-the-owner) waits on his word; the
+> plan folds when he has answered it. Stages 1 to 4
 > follow, one pull request each, in order. Two outside reviews checked it before it landed ([What the reviews
 > found](#what-the-reviews-found)): what held up in the code is in the stages; four calls wait on the owner. [Progress](#progress) says what has landed; [Resume](#resume) says how to
 > pick it up. The owner's word is D274. Baseline: v0.177.0, tracked files about 80.6 MB (58.2 of it built), 17 kits,
@@ -136,6 +137,120 @@ set selects only the kits that inline it. The slow Emberdeep suites get a quick 
 `src/assets/sets/tavern.js` "orphaned" (the Asset Lab carries every set); the agent bench's five era briefs (they still
 measure building without a kit, 3 KB).
 
+## The suites
+
+Stage 4's audit (2026-12-18). A suite's minutes are its time in the full run after stages 1 and 2 (`npm test` on the
+owner's machine, six at a time: 30 min 45 s in all; the run after stage 1 agrees within a minute a suite), and a new
+form's as run for this stage (two at a time, beside other agents' runs). What runs when is `tools/test-run.mjs`: its
+table, `SUITES`, holds each suite's paths, minutes and quick form, and `npm run test:which` (`--list`) now says about
+how long a choice takes, by those minutes, which deal the shares on GitHub's machines too.
+
+- **A doc selects the suites that read it.** A `.md` under `src/` or `engine/` selects only a suite that names it whole,
+  never one by its folder: no tool reads Emberdeep's `DESIGN.md` or `TUNING.md` (`rg` over `tools/` finds comments), nor
+  the modules' README. Contract names the three docs it reads that selected nothing (`docs/ASSETS.md`, the handoff
+  package's two READMEs); `docs/CHARACTERS.md`, `docs/ASSETS.md` and `docs/ASSET-IMPORT.md` no longer select the suites
+  that read none of them (`ed-character`, `new-character`, `assets`).
+- **Quick forms on `test:changed`**; `npm test` and main's run take the whole, where what a quick form leaves out is
+  found and fixed forward. `hub` is one suite where it was `hub` and `hub-full`: its quick plan on a change, the whole
+  when `vendor/hub/` or the test itself changes. `ed-party-sim` runs the census, one hero alone, a party of two, the
+  rules, twins and halves, in three parts, but the whole when the party's own files change (`19-heroes.js`,
+  `85-join.js`, `86-party.js`, `87-versus.js`, `88-split.js`, the sim, `tools/page.mjs`). `ed-attract` runs two clips
+  (a boss's depth, the town) and no real-time run, but the whole when the attract mode's files change (`90-scenes.js`,
+  `91-attract.js`, `91-reel.js`, the test, `tools/filmstrip.mjs`); `ed-reel` plays every clip to its end, with no
+  browser, on every change to Emberdeep. The suites over ten minutes are these three and the resting `ed-lang`;
+  `ed-party` (8 minutes) and `ed-reel` (7) stay whole.
+- **An asset set** selects the kits that inline it (their templates' `@inline-with`), not every kit; the suites that
+  read every set (`assets`; `labs` and `catalogue`, through the Asset Lab) and Emberdeep's (`ed-scenes`) as before.
+- **`package.json`'s scripts** alone select the four quick checks; any other field, a dependency, still selects every
+  suite (`--files` can't tell the two apart, and counts it a dependency).
+- **The moves are one suite.** The 22 suites of the bodies' moves (E.Platformer's, E.Mover's, the Humanoid's head), each
+  a process, a row, an npm script and a line of every run, are `moves`: their files in `tools/moves/`, changed in their
+  path alone, run in turn in one process by `tools/moves-test.mjs` (160 s alone), each one's checks under its name.
+  `node tools/moves/<name>.mjs` runs one alone, and a new move's suite dropped into the folder runs with them.
+- **A change to the runner** selects `modules`, which checks the runner's choice for a module.
+
+| Suite | Min | What it guards (and what else does) | Changed |
+| --- | --- | --- | --- |
+| version, syntax, doctrine, map | 0.0 | one version and its changelog; Emberdeep's joined script; binaries, the API boundary, the logs; what the map names | none: always run |
+| look | 0.0 | a picture carried through a job's log (the Look workflow) | |
+| ed-words | 0.0 | Emberdeep's lines files and its code agree | |
+| ed-controls | 2.9, alone | Emberdeep's real keys, mouse, touch and pads | |
+| ed-codex | 0.7 | Codex's own rules: his pages, glide, spells, a keg in his gauntlets (ed-character: what every hero owes) | |
+| ed-character | 2.5 | what every hero owes, each hero | not selected by `docs/CHARACTERS.md` |
+| new-character | 1.4 | the two character templates pass the character test | not selected by `docs/CHARACTERS.md` |
+| ed-moves | 2.5 | the hero's moves: inert in play, each reaction when it should | |
+| ed-playground | 1.8 | the Gallery's playground: every hero, both versions, both places, a phone | |
+| ed-tune | 0.1 | Settings' tuning | |
+| ed-scenes | 0.3 | the depths' set dressing from the store | |
+| ed-lang | 12, resting | Emberdeep in the three test languages | rests (D261) |
+| ed-reel | 6.8 | every clip and moment to its end, with no browser | |
+| ed-attract | 15.9 | `window.attract` in Chromium: every clip from the title, idle, input, real time, `?noui` | quick: 5.0 |
+| ed-party-sim | 44.4 | several heroes, with no browser (ed-party: what needs a screen, real keys and pads) | quick: 12.4, in three parts |
+| ed-party | 8.2 | the party's screen, keys and pads | |
+| bench | 0.0 | the agent bench's own machinery | |
+| standard | 0.3 | what every game gets, on both editions | |
+| phone | 1.7 | the shooter on a phone; pacing, sessions, menus, flicks and the Shell's bands on its page; a game with no touch | kits: below |
+| kits | 1.4 | each kit's title, its proof twice, its bot, its words | kits only; an asset set runs its own kits |
+| kits-node | 0.3 | the 2D kit's bot to its end in Node (kits does it in Chromium) | kits only; the same |
+| contract | 0.5 | every documented behavior on both editions; the cards' examples and paths; the handoff package | selected by the three docs it reads |
+| agent | 0.6 | the agent edition: its examples, its coverage, a subset of the full | |
+| motion | 0.4 | transitions, the weather, the screen filter (10f and 10g are on the owner's list) | |
+| players | 0.2 | `game.players`: joining, half keyboards, pads, the split screen | |
+| traversal | 0.6 | the Platformer's moves filmed twice, the same pixels (moves holds their numbers) | |
+| moves | 3.1 | the bodies move by move, with no browser | 22 suites made one (2.7 alone) |
+| views | 0.5 | mode7's views and the chunked floor (mode7: the owner's call 2) | |
+| modules | 0.3 | a module's path, by a fixture module and its kit; the runner's choice for it | selected by the runner |
+| clips | 0.1 | the clip player, on both editions | |
+| mocap | 2.8 | the Mocap Lab: every clip of every set on both figures | |
+| ed-clips | 0.8 | the hero's captured moments in Emberdeep | |
+| determinism | 1.4 | the same seed, the same pixels: Emberdeep (three), the shooter, two players | kits: the shooter's case |
+| replay | 2.2 | sessions replay exactly: Emberdeep, the play file, the shooter, two players | kits: the shooter's case |
+| assets | 0.0 | shapes, materials, the store, the games' cut sets | not selected by its two docs |
+| labs | 1.9 | the Labs page and every route of the play file | kits: their routes |
+| quarter | 1.6 | the Lantern Quarter and the play file's home | kits: the anvil and the door |
+| audio | 3.4, alone | the music clock | |
+| stress | 0.2 | the stress test's cameras (the owner's call 2) | |
+| catalogue | 0.0 | 52in1's checker on Emberdeep's page and the play file | |
+| hub-sim | 0.4 | 52in1's round with no browser: every mode on the fixture, both editions | |
+| hub | 21.0 | 52in1's harness: the fixture, the play file's whole plan, Emberdeep's finish | one suite with `hub-full`; quick: 4.4 |
+| ed-hub | 5.5 | Emberdeep's round, step by step | |
+| ed-net-sim | 1.4 | the shared world, whole copies, with no browser | |
+| ed-net-census | 3.6 | everything the world makes, filed for the other copies | |
+| ed-net | 5.6 | the shared world in Chromium | |
+| package | 0.3 | the package for 52in1 and its covers | |
+| kit3d | 3.1 | the 3D engine (its rules, quick start, shapes, lock-on, first person) and the 3D kits | kits: below |
+
+About how long, as `--list` reckons it (`--jobs 6`) on the measured minutes: before, the old table's choice; after,
+the new one's:
+
+| A run | Before | After |
+| --- | --- | --- |
+| every suite (`npm test`, main's run) | 76 jobs: 152 min of work, about 31 six at a time | 55 jobs: 152 min, about 31 |
+| an Emberdeep doc (`src/emberdeep/DESIGN.md`) | 33 jobs: 116 min, about 22 | the 4 quick checks: seconds |
+| Emberdeep's code (`src/emberdeep/30-monsters-core.js`) | 33 jobs: 116 min, about 22 | 30 jobs: 73 min, about 15 |
+| the engine (`engine/my-3d2dge.js`) | 76 jobs: 152 min, about 31 | 52 jobs: 93 min, about 21 |
+
+A full run stays where it was. No suite left guards only what the lean passes took (they took theirs with them: `fight`,
+the fourteen kits' cases), and the pairs that look alike guard one thing from two sides: with a browser and without
+(`kits` and `kits-node`, `ed-party` and `ed-party-sim`, `ed-attract` and `ed-reel`, `hub` and `hub-sim`), or one hero
+and every hero (`ed-codex` and `ed-character`). Its time is Emberdeep's and 52in1's, some 125 of its 152 minutes of
+work and `hub`'s whole plan its longest job (21), which this stage weakens in no way; its other floor is the two suites
+that run alone at its end (`audio`, `ed-controls`: 6.3 minutes), which time real sound and frames and so run by
+themselves.
+
+**The kits' share**, to go with them (the owner's direction, 2026-12-18: the kits are no longer handoffs; 3D action and
+3D shooter will most likely leave the repository and the 2D shooter become a game of its own; the handoffs are the core
+2D game, `dist/my-3d2dge.js` and `dist/my-3d2dge-3d.js`). Kept passing, not grown: `kits` (1.4 minutes) and `kits-node`
+(0.3), whole; in `kit3d` (3.1) each kit on both backends, the package's kit pages and the kits on a phone, about 1.7
+(38, 15 and 29 of its 143 seconds alone; the rules, the quick start, shapes, lock-on and first person stay with the 3D
+engine); in `phone` (1.7) the shooter's own cases, about 0.5 (its first tap, the thumb drag, the zoom, its arcade frame:
+24 of its 91 seconds alone), while pacing, sessions, the menus, the flicks and the Shell's bands (about 1.2) run on its
+page and need another when it goes, as the touchless case has its fixture; a case each in `determinism` and `replay`
+(the shooter's), the kits' routes in `labs`, the Workshop's anvil and door in `quarter`, the package's kits in
+`contract` and their cut sets in `assets`, seconds each. `modules` proves a module's path through a fixture kit, the
+runner chooses kits for a module or a set, and `tools/kit-bots.mjs` is the kits' alone. About 4.5 of a full run's 152
+minutes of work.
+
 ## For the owner
 
 The core's public names that no kept code calls any more (counted at stage 3): Emberdeep, the three kits, the labs, the
@@ -184,8 +299,8 @@ own code, not the kits'), the genre names a recipe or the controls standard keep
 | 0 | this plan, D274 | v0.177.1 | `288ef7a` | merged (#352) |
 | 1 | the fourteen kits | v0.178.0 | `9b6767c` | merged (#353) |
 | 2 | the nine modules | v0.179.0 | `3816fae` | merged (#354) |
-| 3 | what is left to slim, the owner's list | v0.180.0 | | in its pull request |
-| 4 | the suites: what runs when, the audit, done | | | |
+| 3 | what is left to slim, the owner's list | v0.180.0 | `eab740a` | merged (#355) |
+| 4 | the suites: what runs when, the audit, done | v0.181.0 | | in its pull request |
 
 ## Resume
 

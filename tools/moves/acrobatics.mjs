@@ -11,8 +11,8 @@
 //   8. random input on a map with everything in it (water, a rope, bars, ice, a belt, springs, crumbling tiles, a slope,
 //      one-ways, a ladder): no error, no number that isn't one, the box one of its two heights, never stuck in a move
 //   9. ladders: up and down held together grab one without an error (an older fault the random input found)
-// Usage: node tools/acrobatics-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/acrobatics.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
