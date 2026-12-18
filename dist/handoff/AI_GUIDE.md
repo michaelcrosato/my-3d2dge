@@ -658,7 +658,7 @@ The engine files carry the engine; the repo (github.com/michaelcrosato/my-3d2dge
 
 **Starters**: `dist/kits/my-3d2dge-<genre>.html`, one vertical slice per genre (21 of them: the README's kits list, the API card's playbook), each a complete game to copy from (in the handoff package, `kits/`).
 
-**Real 3D**: `dist/my-3d2dge-3d.js` puts a three.js and Rapier world under a game (make the game with `bg: null`); its header is its manual, with a complete game. Its kits, `dist/kits/my-3d2dge-3d-<action|platformer|shooter|horror|racing|flight|crawler>.html`, are served, not opened from a disk (they load `vendor/`); the handoff package carries the 3D engine, `vendor/`, every 3D kit's game readable (`kits/3d-<id>.js`) and a 3D template (`game3d/`). `docs/ENGINE-3D.md` says how it fits the engine.
+**Real 3D**: `dist/my-3d2dge-3d.js` puts a three.js and Rapier world under a game (make the game with `bg: null`); its header is its manual, with a complete game. Its kits, `dist/kits/my-3d2dge-3d-<action|shooter|horror>.html`, are served, not opened from a disk (they load `vendor/`); the handoff package carries the 3D engine, `vendor/`, every 3D kit's game readable (`kits/3d-<id>.js`) and a 3D template (`game3d/`). `docs/ENGINE-3D.md` says how it fits the engine.
 
 ## Performance
 - **Rigs:** projection costs microseconds. The outline composite is the expensive part, so crowds should use `outline: false`.
