@@ -1,13 +1,20 @@
 # Handoff: the hero's moves
 
-> **Status (2026-12-17, written at v0.170.1): a plan; nothing of it built yet.** The owner's goal: one core character that fits almost any game made on the engine (a
+> **Status (2026-12-18, at v0.170.3): a plan; its first piece is in the playground (v0.170.2: the use button, and the
+> twirl by a turn of the stick), nothing else of it built yet. Audited on 2026-12-18 against the code at v0.170.2**
+> (the engine, the playground, the suites, the controls standard, the 52in1 plan): what it said of the engine
+> that the code does not bear out is corrected where it stood, and what it left out is in
+> [What every part stands on](#what-every-part-stands-on), [Part 0](#part-0-mend-first) and
+> [The owner's calls, open](#the-owners-calls-open); D260 lists the calls the audit made without the owner.
+> Written 2026-12-17 at v0.170.1. The owner's goal: one core character that fits almost any game made on the engine (a
 > platformer, an action RPG, a town to roam like a crime sandbox, a stealth game, a farm) and looks great doing it, its
 > movement so fluid that moving is fun for its own sake, as the first courtyard of Super Mario 64 is. General movement
 > and answers to the world come first; a few attacks are enough. It is the engine's standard figure (`E.Humanoid`) that
 > learns them, so every game made with it has them; Emberdeep's other heroes, bodies of their own, take what fits them.
 > Each move is tried in the playground (Emberdeep's Gallery, PLAYGROUND: `examples/emberdeep.html#playground`, D259),
-> where a builder is sent to see what a body can do, and the owner judges it there, on 52in1, as it lands. Parts A to H
-> land in order, each as versions of its own, and each part's row in [Progress](#progress) says where it went.
+> where a builder is sent to see what a body can do, and the owner judges it there, on 52in1, once its build is handed
+> in (by hand, a part at a time: [How a move lands](#how-a-move-lands), 5). Part 0, then Parts A to H, land in order,
+> each as versions of its own, and each part's row in [Progress](#progress) says where it went.
 
 **Where it comes from.** On 2026-12-17, at the owner's word, two briefs went to four models. The first (what the engine
 is, what the hero does today, the goal, and six questions: missing movement, reactions, things in the world, what makes
@@ -18,16 +25,38 @@ Every suggestion was checked against the engine: about a dozen were already ther
 [Later, and left out](#later-and-left-out). Each item says who asked for it, by the shortest name: Grok, Muse, Astra,
 Carbon, or all four.
 
-**What the hero has** (v0.170.0; the playground shows it): a run whose speed is the stick's push, with weight, a skid,
-a natural gait, sprinting with stamina, crouching, crawling, sneaking, limping, wading, its feet on stairs, strafing a
-lock; a jump, double and triple jumps, a long jump, a backflip, a side flip, a wall slide and wall kick, a ground pound,
-a dive into a belly slide and a roll out (a wall met at speed bonks it), stomps; ledges (hanging, shimmying round
-corners, lowering to hang, climbing up), poles, monkey bars and ropes hand over hand, a rope swing (pumped, let go with
-its speed), a zip line, vaulting and hopping down; swimming at the surface and climbing out onto a low bank; carrying,
-throwing, pushing and pulling crates; a lever, a chest, a herb, a bench, an axe, a rod, a bow, a twirl; a sword combo, a spin cut, a block and parry, a dodge roll; pushing at a wall run into head-on, teetering at
-a drop, arms out on a beam, flailing in a long fall, a flinch and a shove when hit, knocked out and getting up, panting
-when out of breath; idling (glancing, stretching, tapping a foot, sitting, dozing) with a head that looks at things. In
-the engine but not yet in the playground: climbing any wall on stamina and gliding on updrafts (Part A).
+**What the hero has** (v0.170.0; the playground shows it, but for what the next paragraph names): a run whose speed is
+the stick's push, with weight, a skid, a natural gait, sprinting with stamina, crouching, crawling, sneaking, limping,
+wading, its feet on stairs, strafing a lock; a jump, double and triple jumps, a long jump, a backflip, a side flip, a
+wall kick (and, from the side, a wall slide), a ground pound, a dive into a belly slide and a roll out (a wall met in
+the dive's flight bonks it), stomps; ledges (hanging, shimmying round corners, lowering to hang, climbing up, kicking
+away), poles, monkey bars and ropes hand over hand, a rope swing (pumped, let go with its speed), a zip line, vaulting
+and hopping down; swimming at the surface and climbing out onto a low bank; carrying, throwing, setting down, pushing
+and pulling crates; riding a raft and a lift (a solid that moves carries what stands on it: section 21g); a lever, a
+chest, a herb, a bench, an axe, a rod, a bow, a twirl; a sword combo, a spin cut, a block and parry, a dodge roll, a
+roll out of a fall landed at a run; pushing at a wall run into head-on, teetering at a drop, arms out on a beam,
+flailing in a long fall, a flinch and a shove when hit, knocked out and getting up, panting when out of breath; idling
+(glancing, stretching, tapping a foot, sitting, dozing) with a head that looks at things.
+
+**Whose each of these is** (the audit, 2026-12-18; it decides what a game made on the engine gets, and B11's lists):
+- **One body's only.** The Platformer alone has the wall slide, and much of Parts C to E already: ladders, slopes with
+  momentum, ice, conveyors, springs and crumbling blocks (a tile's `friction`, `carry`, `bounce`, `crumble`), one-way
+  and moving platforms, a jump cut short by letting go (`cut`), a ceiling that stops a jump (`hitCeiling`), a crouch
+  into a box half as tall, swimming under water, a landing squashed by its speed, a dash, air jumps, a wall cling
+  (sections 16 to 16c). The Mover alone has the weighted run, the sprint and its stamina, sneaking, limping, wading,
+  the lock, poles, the zip line, the vault and the hop down, crates pushed and pulled, the dodge roll, the beam and
+  the panting. Where this plan gives the Mover what the Platformer has, it takes the Platformer's names, as sections
+  17e to 17p did.
+- **The playground's own code, and the Wanderer's alone** (`93-playground.js`: its poses, its `find` machine, its
+  clips): the lever, the chest, the herb, the bench, the axe, the rod, the bow, the spin cut, the guard's block and
+  parry (the engine has the pose `block`; the timing that makes a parry is the page's), and since v0.170.2 the use
+  button and the stick's turn that twirls. The sword combo is the
+  engine's `E.Attack` and `E.Combo`, wired by the page; the feet on stairs are the body's `stepDown` and the rig
+  state `ground`, both passed by the page. None of these is `E.Mover`'s: a game made on the engine has none of them
+  until Parts F and G move them into it.
+- **In the engine, and not to be done in the yard today**: climbing any wall and gliding (A1, A2), and five the first
+  writing missed (A4 to A9): sneaking, the hop down, the vault at the blocks built for it, the climb onto a bank, the
+  dive from the ground; on the side course the Platformer's ladders, slopes, ice and conveyors.
 
 **How it is animated today** (section 11, `E.Humanoid`; `src/mocap/mocap.js`): one procedural poser. Each step the
 figure reads the body's state and moves some thirty weights toward their targets at rates chosen move by move (crouch,
@@ -36,48 +65,159 @@ registry (`E.Humanoid.pose`); knees and elbows are placed from where feet and ha
 from the length of the step; a cape and hair are simulated points and the head looks on its own. Captured clips play
 by name over it, whole or the upper body only, and own the body until they end. There is no order of layers, no
 general system of contacts or of added reactions, no matching of a move's end to the run's step, and no bus of events
-but the clips' cues: Part B builds them, before the new moves.
+but the clips' cues: Part B builds them, before the new moves. What is there to build on, and what the first writing
+did not say: the weights' rates and a clip's fades are in seconds of game time (`dt`), and a game snaps a pose at once
+with `rig.update(0, ...)` or `rig.update(1, ...)`; a move that takes the body for a time is an `E.Action` (section 17b:
+its beats, the beat that may be cut short, the window in which hits miss, its pose each step), which is half of B2
+already; `E.ik3` is the two-bone solve; `rig.debug(r)` draws the skeleton; the natural gait (state `gait`) plants its
+feet, and with the state `ground` stands each on its own height. And a pose here is not only a picture: games read
+the joints ([What every part stands on](#what-every-part-stands-on), 2).
 
 **What is missing**, in one line: the frame the moves are built in (Part B), the joins between the moves (landing,
-recovering, steering in the air), ground that is not flat (slopes, ice, moving floors, low ceilings), the rest of a
-climb and of the water (ladders, reaching for a lip, going in and under, treading), the controller's room for what a
-game adds and the everyday verbs a town and a dungeon share (doors, switches, carrying by weight, setting down, turning
-to face), and reactions that make the body answer the world.
+recovering, steering in the air), ground that is not flat (slopes, ice, low ceilings: the ground views have no slope,
+no ceiling and one height of body; a moving floor carries the body already, and only its pose is missing), the rest of
+a climb and of the water (ladders, reaching for a lip, going in and under, treading: the ground views' water has no
+depth), the controller's room for what a game adds and the everyday verbs a town and a dungeon share (doors, switches,
+carrying by weight, setting down, turning to face), and reactions that make the body answer the world.
 
 ## How a move lands
 
-Every item below lands the same way, in its own version:
+Every item below lands the same way, in a version of its own or, where two items are one change in the code, in a
+version they share (the gait's clock with the rise into stride, B6 and C1; a slope with its gait, D1 and D2):
 
-1. **In the engine**, procedural first: a state of the body (`E.Mover`, sections 17 to 17q, or the Platformer, 16) and
-   its pose (`E.Humanoid`, section 11), for any body size, in every view, through Part B's frame (an action with its
-   mask, its contacts, its events). A captured clip only where a motion is too human to fake (a hand on a handle, food
-   to the mouth), and then through the same action slot, with its hands and feet placed by the contacts. Off by
-   default where it changes a game's level design (a game turns it on: `climbAny`, `glide` today); a reaction comes with
-   `lively`. A doc comment for every name, its section's header for its options.
-2. **In the playground**: a station, a sign over it and its word (`93-playground.lines.json`), on every hero. A body that
-   cannot do a move skips it (its list of what it can do: B11); mass is the only thing that changes a shared move's
-   timing.
-3. **Checked**: its test (the `mover-*` suites, `ed-playground`), Part B's checks that need no pixels (a locked foot's
-   drift, a hand's distance from its target, the limbs' lengths, the time from a press to the first shift of weight), a
-   filmstrip at real size in all four views (`node tools/filmstrip.mjs ... --seed 1`), and the rules of feel below.
-4. **Written down**: the guide's recipe (`AI_GUIDE.md`, Animation), the changelog, a row here.
-5. **Judged by the owner**, on 52in1, in the playground's new version. A move goes into Emberdeep's game ("as in the
-   game") only at the owner's word, one at a time ("I like the new run, but not the new swing"), each such word a
-   decision in `docs/DECISIONS.md`.
+1. **In the engine**, procedural first: a state of the body (`E.Mover`, sections 17 to 17q, or the Platformer, 16b to
+   16f) and its pose (`E.Humanoid`, section 11), for any body size, in every view, through Part B's frame (an action
+   with its mask, its contacts, its events). A captured clip only where a motion is too human to fake (a hand on a
+   handle, food to the mouth), and then through the same action slot, with its hands and feet placed by the contacts.
+   **Behind a switch, always**, which is the repository's rule for every addition to the engine (`docs/KITS.md`: a new
+   option on an existing class defaults to today's behavior, and every kit, lab and Emberdeep plays exactly as
+   before): a move by an option of the body, as `climbAny`, `glide`, `acrobatics` and `analog` are; a change to how the
+   figure itself moves by a state key, a rig's option or `E.style`, as `gait` is. Which of them later become the
+   default is the owner's, a decision each ([What every part stands on](#what-every-part-stands-on), 1). A reaction that
+   only shows comes with `lively`, whose own contract is that it never changes how the body moves (sections 16c, 17g);
+   one that moves the body (a stumble, a slip, a hop off hot ground, a breakfall, the bonk) comes with a switch of its
+   own. In a section of its own, with its row in `DIET` (`tools/build.mjs`), so a kit whose game never calls it does
+   not carry it and the figure works with it left out. A doc comment for every name, its section's header for its
+   options.
+2. **In the playground**: a station, a sign over it and its words (three lines a station today: `playground.sign.*`,
+   `playground.say.*` and `playground.now.*` in `93-playground.lines.json`, each read in the three test languages), on
+   every hero, at an address a tool can open ([The bigger playground](#the-bigger-playground): there is none for a
+   station today). A body that cannot do a move skips it (the BODY CONTRACT of `18-characters.js`: B11); mass is the
+   only thing that changes a shared move's timing.
+3. **Checked**: `npm run test:changed`, which for any change to the engine is every suite (73 rows in
+   `tools/test-run.mjs`; 50 to 60 minutes at v0.168.1, D255), because far more than the `mover-*` suites and
+   `ed-playground` hold these sections: the Mover's other suites (`stomp`, `twirl`, `shove`, `swing`, `pole`, `rail`,
+   `ride`), the Platformer's (`acrobatics`, `lively`, `grab`, `knock`, `traversal`), the rig's (`lookat`,
+   `lively-head`, `clips`, `mocap`, and `contract` and `agent` on both editions), Emberdeep's (`ed-moves`,
+   `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`, `ed-lang`) and every kit's. Beside them the move's own test,
+   with the case each of those suites has (off by default: its rig state has no new key, and nothing else changes);
+   Part B's checks that need no pixels (a locked foot's drift, a hand's distance from its target, the limbs' lengths,
+   the time from a press to the first shift of weight); a filmstrip at real size (`--scale 1`) in each of the yard's
+   four views (`?view=iso`, `threequarter`, `topdown`, `brawler`: a strip is one view, so four runs; the side course
+   is `side`), repeatable (`node tools/filmstrip.mjs ... --seed 1`), with `--compare <the page before> --expect-same`
+   for whatever the change must not have touched; and the rules of feel below.
+4. **Written down**: the guide (`AI_GUIDE.md`: Animation, and its own parts on the Platformer, the Mover and the
+   Humanoid), the card (`API.md`, Movement and physics, and Characters: `contract` runs its examples), the clip card
+   (`docs/CLIPS.md`) where what a clip may do changes, `docs/CHARACTERS.md` and the BODY CONTRACT where a body of its
+   own must answer a new state, Emberdeep's `DESIGN.md` (The playground), `docs/CONTROLS.md` for anything of Part F,
+   the changelog, a row here.
+5. **Judged by the owner**, on 52in1, in the playground's new version. A build reaches 52in1 by hand, never on a
+   merge (`docs/HANDOFF-52IN1.md`, Part M: `node tools/package.mjs --check` on a clean main, about 45 minutes, then
+   the owner's own ingest and push), and the build that plan says is on the wall, v0.169.1, is older than the
+   Gallery's playground (v0.170.0). So what is judged there is a hand-in: a part, or a few moves, at a time. Until one
+   goes in, a move is judged from its filmstrips and from its page in the repository. A move goes into Emberdeep's
+   game ("as in the game") only at the owner's word, one at a time ("I like the new run, but not the new swing"), each
+   such word a decision in `docs/DECISIONS.md`; what that costs is a list of its own
+   ([What every part stands on](#what-every-part-stands-on), 8).
+
+**What it costs.** The parts hold 82 items (71 as first written, Part 0's seven and four the audit added to Part A). At
+a full run of the suites for each change to the engine, one version an item is some seventy hours of suites before
+the last merge, so an item shares a version wherever the code makes them one, and Part A's stations, which touch the
+playground's file alone (fewer than half the suites), land a few at a time.
+
+## What every part stands on
+
+What the first writing did not say, found by reading the code on 2026-12-18. Each binds every part below.
+
+1. **Today's figure stays.** The rule above is one reason. The other is this plan's own step 5: the playground's "as
+   in the game" version and its "new moves" version draw the same class, `E.Humanoid`, so a change to the base poser
+   with no switch lands in the game the day it merges and leaves the owner nothing to judge it against (D259: "a new
+   run can be judged beside the game's"). So Part B's frame and Part C's feel come behind a state key, as the natural
+   gait does (the state's `gait`, else the rig's own option, else `E.style.gait`; 0 is today's walk, untouched), the
+   playground's new version turns each on, and each default changed afterwards is a decision of the owner's. The same
+   holds for the Mover: a tap that hops (C5), air control by commitment (rule 5) and a bonk off a sprint (C6) change
+   every scripted jump in the suites and every game on the Mover unless they are options.
+2. **A pose is not only a picture.** The fighting module makes its hurt and hit boxes from the rig's joints
+   (`engine/modules/fight.js`, `_boxes`); shots, bolts and strikes leave from `rig.hand()` and `rig.tip()` (Emberdeep's
+   skills and monsters, the metroidvania and brawler kits); every humanoid monster's reach is measured on a
+   spare rig with `rig.update(1, ...)` (`30-monsters-core.js`, and the 3D action kit the same way); `checkRig` fails a
+   body whose hand or tip moves more than .01 with a look, "so a look would move a shot". So an added breath, a
+   spring, a carried blend or a locked foot (B4, B5, B7, B9) changes play and replays in those games unless `hand()`
+   and `tip()` stay where the solve has them while an attack or a cast is on. `rig.update(0, ...)` and
+   `rig.update(1, ...)` must still snap the whole pose, which a carried blend would break: the frame needs a public
+   way to empty every weight, spring and carried offset at once. That is the open call D174 (the Wanderer's bolt
+   leaves up to 8 units off after a calm pose, "the fix is a small public engine way to empty them, in both
+   editions"): Part B settles it, in B2. Kept as they are: `E.Humanoid.pose(id, (J, w, rig) => ...)`, a class that
+   extends the Humanoid (the brawler's `Fighter`), and game code that writes `rig.J` after `update` (Emberdeep's
+   flask).
+3. **Time is game time.** Every rate here is in seconds of `dt`, and a step is 1/120 s times the game's `timeScale`:
+   slow motion makes steps shorter, never fewer, and a pause still runs them with `dt` 0 (section 10). So a blend, a
+   tap, a hold and a window are measured in game seconds, never in the wall clock and never as a count of steps: a
+   count would finish during a pause, and would run four times fast against the body in the slow motion B12 judges
+   by. Input's own clock keeps game time too (D105). Where the four answers said "four to ten steps", read .03 to .08
+   s. A choice left to chance (which fidget) comes from the rig's own seeded stream, never `Math.random`: sections 11
+   and 16b to 17q draw it once, in the figure's constructor, and the suites hold the fidgets' order.
+4. **Two editions, and the 3D engine.** The agent edition has a simpler Humanoid and Platformer and no Mover or
+   Action (they throw "only in the full engine"); its API need only be a subset (`agent-test`), but
+   `src/mocap/mocap.js` runs on both (`clips` holds it), so B2's one slot for a pose and a clip has to work on the
+   agent edition's figure, and the tile map is in both (`mover-sweep` runs in both), so D1's slopes are a change to
+   two files. The 3D engine has no figure of its own: it draws `E.Humanoid` from `rig.J`, so a change to the poser
+   reaches the 3D kits, and a new move of the Mover's does not.
+5. **Three bodies, two of them no Humanoid.** The Wanderer is an `E.Humanoid`; Codex is `CodexRig`, a floating folio
+   with detached gauntlets and no legs; Dan is `DanRig`, on reverse-kneed legs of three bones. In the playground's new
+   version one Mover, with one set of numbers, drives all three through `rigState()`. Locked feet and a two-bone reach
+   (B7, B8) fit the first alone; for the other two every new state key is a line in a rig of their own and a row of
+   `CHAR_STATES` (`18-characters.js`; `npm run character:check`), and the plan's "on every hero" means that work, or
+   a body that skips the move by its contract.
+6. **What the playground's file pins.** `tools/ed-party-sim.mjs` counts the literal `ED.hero` and `game.input` in
+   `93-playground.js` (5 and 7 today, comments included), `tools/ed-words.mjs` wants a key line's action to be a key
+   of a `..._INPUT` or `..._KEYS` literal, `ed-lang` reads four of its screens in three test languages at four
+   sizes, and `ed-playground` presses its keys by name. A station, a key or a tool's overlay changes each.
+7. **Online, and replays.** Each copy of a shared world derives a hero's animation from the rig state that is sent
+   (`hubFrame`, `98-hub.js`: his place, facing and speed, and each scalar key of his rig state; arrays and objects
+   are dropped; a move travels as one numbered code): a new scalar key travels by itself, a contact (a point and a
+   window) does not, and the host's copy of a pose decides where a shot leaves. A session records the inputs and a
+   checksum of `game.stateHash()`, not events (section 23): B10's events are derived again on a replay, with nothing
+   to log them into, and "the same on every replay" is checked by putting the mover's and the rig's state into the
+   playground's `stateHash`. B13's "draws less" is drawing only: where a hand feeds play, or a copy has no camera at
+   all (a host's), nothing is left unsolved.
+8. **Into Emberdeep's game.** Emberdeep keeps its own controller: no `E.Mover` ever holds its hero, and a move comes
+   in as a pose, or as a hero action under the game's own keys (D172; `24-moves.js`). The game has no jump (✕ is the
+   dodge) and no pad button free (□ △ ○ L1 R1 R2 the skills, L2 the potion, the d-pad the map, labels, portal and
+   use, the right stick the aim). What a move owes there: its pose in both rigs of their own and its row of
+   `CHAR_STATES`, its ghost code (`MOV_GHOSTED`), a place in `NET_ACTS` if it has a press, the hero taken as `h` (the
+   party's census), the autopilot, the reel's moments and `TUNING.md`'s table of them, and the covers' chosen
+   seconds read again (D241). Part G of `docs/HANDOFF-52IN1.md` is the record of the first eight.
+9. **Three large pieces of engine work, not one**, each in the tile map both editions carry: slopes (D1), clearance
+   (D6: a body's height by its stance, and a ceiling), and water with depth (E8).
 
 ## The rules of feel
 
 Every move, old and new, is held to these (the four answers agree on most; where one alone said it, it is named):
 
 1. **Answer on the next step.** The first shift of weight shows on the tick after the press. A jump pressed a little
-   early still happens (the buffer, 0.12 s today) and one pressed just after walking off an edge too (coyote, 0.1 s).
-   Never wait for an anticipation to finish, and never hold back a take-off to read how long a button is held.
+   early still happens (the buffer: 0.12 s in the Mover today, 0.13 in the Platformer) and one pressed just after
+   walking off an edge too (coyote: 0.1 s and 0.09). Never wait for an anticipation to finish, and never hold back a
+   take-off to read how long a button is held: where one button has a tap and a hold, the tap's move starts on the
+   press and the hold changes it as it goes (C5's jump), or the plan names the tap as this rule's exception (F3).
 2. **Anticipate without delay.** The squash of a jump happens as the body rises, not before it; a start leans into the
    first step; a heavy lift or a charged blow may take longer, ordinary movement never.
 3. **Keep momentum until something spends it.** Run feeds jump, jump feeds dive, dive feeds slide, slide feeds roll, roll
    feeds run. A skid, a hard landing, a wall and a hit spend speed; a change of animation never does.
 4. **Every move has more than one way out**, chosen by the stick: held, the recovery runs straight on (a landing's first
-   step is the run's, a roll rises into stride, a vault carries over); let go, it settles and stands.
+   step is the run's, a roll rises into stride, a vault carries over); let go, it settles and stands. Held to this
+   too are the actions there are (section 17b): the climb up is .9 s and lets go in its first beat alone, the vault
+   .5 s with no way out, the get-up a second. Each is given its ways out with C1, or named as rule 2's heavy move.
 5. **Air control by commitment**: generous on the ordinary jumps, little on a long jump, a dive, a wall kick or a pound,
    so a choice of move has a cost (Carbon, Muse).
 6. **One curve, never buckets.** A step down, a soft landing, a deep one and the three-point landing are one scale of the
@@ -92,29 +232,89 @@ Every move, old and new, is held to these (the four answers agree on most; where
    hair, cape and the scholar's paper edges settle last, bounded and the same every time.
 10. **The camera is not the body.** Poses, contacts and facing live in the world: turning the view never restarts a move
     or slides a planted foot, and no pose changes with the view. A shadow on the ground under a body in the air is what
-    shows its height from above. Two to four frames of hit-stop sell a parry or a stomp (`game.freeze`).
+    shows its height from above. Two to four frames of hit-stop sell a parry or a stomp (`game.freeze(s)`, which
+    takes seconds: .03 to .07).
 11. **The controller is in charge.** Animation obeys collision, clearance, traction, which hands are free and what holds
     the body up: no standing up under a low ceiling, no foot planted on air, no clip moving the body through a wall.
-12. **The same inputs give the same motion.** Blends, taps and holds are counted in steps, never in seconds of the
-    clock; idle life may choose among its fidgets; a jump never varies.
+    (In the ground views there is no ceiling to obey yet, and a body is one height whatever its stance: D6.)
+12. **The same inputs give the same motion.** Blends, taps and holds are measured in game time (`dt`), never in
+    seconds of the wall clock, and not as a count of steps either, which a pause and slow motion would break
+    ([What every part stands on](#what-every-part-stands-on), 3); idle life may choose among its fidgets, from the
+    rig's own seeded stream; a jump never varies.
+
+## Part 0. Mend first
+
+Seven faults: six the repository's automated review reported on two merges (v0.169.0, the weighted run; v0.170.0, the
+playground), each read again in the code on 2026-12-18 and still there, and one this audit read in the playground's
+legend. Every one stands under a part of this plan, and none was caught by a suite, so they go first, each with its
+case in a test. (v0.170.2 had no second reader: the automated review had reached its limit. Its turn of the stick is
+read in F5.)
+
+- **0.1. Leaving the playground drops the player's own controls**: `playExit()` puts the default `INPUT` map back, not
+  the player's (`applyControls`, `61-controls.js`), and the game version's map is built from the defaults too, though
+  its legend says "the game's own controls". Part F rewrites these maps.
+- **0.2. The view stays side-on after the side course**: its scene sets `view: 'side'` and its way out never puts the
+  view back, so the Gallery, the yard and the game are drawn edge-on until V is pressed.
+- **0.3. A looping clip plays on after the Gallery's CLIPS reel is left** (`92-gallery.js` starts the player and never
+  stops it), over the pose the next reel shows.
+- **0.4. The Labs page's Playground entry opens Emberdeep's title**, not the playground: its entry in `src/labs.json`
+  has no `at`.
+- **0.5. A rig on uneven ground keeps its feet's old heights through a teleport**: a respawn or a new scene starts the
+  cape and hair fresh, and not `_gf`. B7 and D2 lock feet to those heights.
+- **0.6. A wading rig's depth is multiplied by its size** (the state says world units, the drawing multiplies by
+  `size`): B11's "a size changes nothing".
+- **0.7. On a pad the playground's legend prints a line with no key** where an action has no button there: " held:
+  walk", and since v0.170.2 "a quick turn of the stick (): twirl" (`keyLabel` gives nothing for an action not bound
+  on the device, and the legend prints its line all the same; read in the code, not seen on a screen).
 
 ## Part A. What the engine has and the playground doesn't show
 
-No new engine code: the playground's yard turns on what the Mover already does, and each gets its station and sign.
+No new engine code, but for A3: the playground's yard turns on what the Mover already does, and each gets its station
+and sign. (Under each item, what its station needs, from the code and from headless runs of the yard's own numbers on
+2026-12-18.)
 
 - **A1. Climbing any wall on stamina** (`climbAny`, section 17c): latch on, climb up, down and along, round corners, a
   climb jump, pull up at the top, let go when the breath runs out. A cliff by the tower. *Muse asked for it (a stamina
   climb with a tired slip), Astra put it later, Grok and Carbon would keep it out of the core. The call: an option a
-  game turns on, shown here.*
+  game turns on, shown here.* The station: `climbAny` is one switch on the whole body, and with it on a jump at a wall
+  latches on instead of kicking off (the wall kick is for "a body without climbAny"), at a hang the stick held away
+  takes hold of the face below instead of letting go, and a glide into a wall takes hold. So the page turns it on by
+  place, while he is at the cliff, or the yard loses its wall kick. Free climbing starts only where the ledge climb
+  refuses, so the cliff stands higher than `climbMax` (82). And the breath never runs out on a tower: a climb spends
+  9 a second at 34 of wall a second, so the yard's 100 of stamina lasts some 378 units, nearly four towers. The
+  station gives the cliff a stamina of its own. The tired slip is not there (out of breath it lets go and falls): E3.
 - **A2. Gliding on updrafts** (`glide`): a jump in the air opens it, it sinks slowly, steers, rides an updraft. A launch
   ledge on the tower and a fan below it. *Grok, Astra and Carbon put it later, Muse would skip it: here as an option, for
-  the same reason.*
-- **A3. The swing let go into the dive**: the rope's release already keeps its speed (`swingPump`); its pose becomes the
-  dive's, the chest facing where the arc goes (all four: the Spider-Man swing).
+  the same reason.* The station: an updraft is the Mover's `lift` (a speed, or a function of the mover), so the fan is
+  the page setting `lift` where he flies over it; and the engine draws no sail (the rig hangs by its hands), so the
+  page draws one, as the handoff package's game does.
+- **A3. The swing let go into the dive**: the rope's release already keeps its speed (`release()`, and `swingHop` on a
+  jump press; `swingPump` is how hard the stick pumps); its pose becomes the dive's, the chest facing where the arc
+  goes (all four: the Spider-Man swing). *Engine code after all:* a flung body is in the plain jump's pose today and
+  turns to the stick, and `dive()` cannot stand in for it, since it sets a speed of its own over the one the release
+  kept. The flung body's pose in `rigState()` is a small engine change behind its switch, and lands with C9's chain.
 - **A4. Lowering into a hang and dropping** from the top of a ledge (section 17j) and the climb out of water onto a low
-  bank (`swimReach`): both there; each gets a place where it is the way on (the tower roof, the moat's bank).
-- **A5. The bonk**: a dive met by a wall at speed knocks the body back (`bonked`); a wall stands at the end of the slide
-  lane so it can be tried (and see C6).
+  bank (`swimReach`): both there; each gets a place where it is the way on (the tower roof, the moat's bank). The
+  lowering is on in the yard already (a slow walk off the 52 ledge hangs from it). The bank is new: every shore of
+  the yard is level, and `swimReach` is 26, so the bank stands 26 or less over the water. (In the headless runs a
+  swimmer also got out at a lip of 36 and 44, by a hop and the ledge catch, and not at 27 to 33: measure it again when
+  the bank is built, and build no bank in that gap.)
+- **A5. The bonk**: a dive met by a wall at speed knocks the body back (`bonked`), in its flight only: a dive that has
+  landed and slides into the wall just stops. So the wall stands where the dive is still in the air, and the yard's
+  roll button, which dives in the air only today, dives from a run on the ground too, as the engine's `dive()` does
+  (and see C6).
+- **A6. Sneaking**: the Mover sneaks in a crouch only without `crawl`, and the yard's body crawls. A place where the
+  crouch sneaks (long grass by the village corner, the page switching `crawl` there), or the call that the crawl
+  takes its place and "sneaking" leaves the list above.
+- **A7. The hop down**: an analog body hops down only from a drop its own jump would land hurt from and no deeper than
+  `hopMax`: 38 to 48 at the yard's numbers (gravity 700, a jump of 220, `hurtAt` 72, `hopMax` 48). The yard's tops are
+  3, 6, 9, 16, 24, 52, 64 and 100. A terrace in that window.
+- **A8. The vault**: the knee-high blocks "to vault" are 16 high and the Mover vaults a wall up to `vault`, 14: a
+  running jump at them climbs or clears them. Blocks of 14 or less, or `vault: 16` on the yard's body.
+- **A9. What else the bodies have and no station shows**: on the side course a ladder, a slope with `momentum`, ice
+  and a conveyor (a tile's `friction` and `carry`), a one-way platform, and the Platformer's `dash`, `airJumps` and
+  `wallCling`, all off there; in the yard a takedown and the climb down (section 17b), the rope reeled in and paid out
+  (`swingReel`), a block pushed in whole steps (`shove: { grid }`), a gap the jump is helped across (`gapAssist`).
 
 ## Part B. The animation system's foundations
 
@@ -124,60 +324,95 @@ weights, rates and contact hacks of its own. The first step changes nothing on s
 layers below with the same joints, proved by a short list of filmstrips (the run in four facings, a jump, a hang, a
 carry, an attack) staying the same pixels (Grok). Each later item lands with its own checks.
 
+That first step's proof is wider than a short list, and most of it exists: `node tools/kits-test.mjs --compare <the
+kits before>` films every 2D kit beside the build before it and fails on a pixel; `tools/filmstrip.mjs --compare ...
+--expect-same` does the same for Emberdeep's pages (the page before is in git: `git show <commit>:examples/emberdeep.html`);
+new is a check in Node that compares every joint, in every state of `CHAR_STATES` and each build of body, with the
+engine before. A warning from the log: the built-in poses (cheer, cast, guard, kneel, crouch, wave, hips, block, down,
+die) are the rig's own solve, and the last plan that moved them onto the pose registry was refused, since "as `(J, w)`
+functions they would blend differently and change what every game shows" (F8.10). The split keeps the solve's own
+order wherever a pose leans on it. And every item after the first comes behind the frame's switch, with the hands a
+game shoots from left where the solve has them ([What every part stands on](#what-every-part-stands-on), 1 and 2).
+
 - **B1. One order of layers, every step** (all four): the controller decides (intent, collisions, support, what the
   body is doing) → the base (the gait, swimming, climbing, gliding, sliding, crouching, sitting: today's weights) → one
   action over it, the whole body or masked (a pose function or a clip, in the same slot) → added reactions → contacts
   and locked feet, knees and elbows solved → secondary motion (the head's look, cape, hair, a weapon's sway) → the joints
   and the events published. The poser reads the controller's state; it never asks the world and never moves the root
-  (Grok).
+  (Grok). A weapon's sway is drawn only: `tip()` stays where the solve has it, since shots leave from it.
 - **B2. An action, defined once** (Astra, Grok, Muse): what starts it, its mask, its priority, what may interrupt it and
-  when, its blend in and out in steps (a few steps read crisp: Grok, Muse), its contact windows, its events, and how it
-  moves the body. A pose function and a captured clip obey the same contract. A clip never owns the body: an early exit
-  hands the motion back over a few steps, so nothing slides (all four).
+  when, its blend in and out (a few hundredths of a second read crisp: Grok, Muse), its contact windows, its events,
+  and how it moves the body. A pose function and a captured clip obey the same contract. A clip never owns the body:
+  an early exit hands the motion back over a moment, so nothing slides (all four). It grows from what is there:
+  `E.Action` and `E.ACTIONS` (section 17b) already define a move of the body by its beats, the beat that may be cut
+  short, the window in which hits miss and its pose each step, and the Mover plays them. The clip player's contract
+  today is the other way round ("A clip owns the body until it ends or is stopped", one mask, `upper`:
+  `src/mocap/mocap.js`, `docs/CLIPS.md`), so this item changes what builders were told, behind the frame's switch, on
+  both editions, with `clips` green. With it comes the one call that empties every weight, spring and carried offset
+  at once, so `rig.update(0, ...)` still snaps: the fix D174 has waited for.
 - **B3. Masks, few** (all four): the whole body, the upper body, one arm (either: a light carry leaves the other free to
   press or open; Carbon), the head. Carrying, aiming, gesturing and reacting compose instead of each needing a
-  combination of its own.
+  combination of its own. (A clip has the one mask today, the upper body.)
 - **B4. Added reactions** (all four): small offsets over whatever the body does, each a spring that settles (Carbon),
   with a cap on what they add together, so wind, a bump and a landing at once still read; one at a time over the action,
   a second only if it is a hit (Grok). Idle breathing and the shift of weight are added too, and die within a step or
-  two of a move (Grok).
+  two of a move (Grok). None of them moves `hand()` or `tip()` while an attack or a cast is on.
 - **B5. Changes that keep motion** (Carbon, Astra): when one move gives way to another, the jump in each joint's place
-  and speed is carried and eased out over four to ten steps (inertialization), so only the new move runs and an
+  and speed is carried and eased out over .03 to .08 s (inertialization), so only the new move runs and an
   interrupt in the middle of a change is clean. No graph of every pair of moves: the controller stays the only graph of
   states (all four).
 - **B6. The gait's clock** (all four): one phase from the distance walked (as today), kept through everything that is not
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
-  so the run picks up on the right step (C1 stands on it).
+  so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
+  footstep each time it passes a half turn: a phase that is set skips no footfall's sound and fires none twice.
 - **B7. Feet that stay put** (all four): a foot that has planted is held where it stands, in the frame of what it stands
   on (a raft carries it), until it lifts; a big turn or a long stretch lets it go; on ice it slides. A pixel of skate
-  shows from above (Carbon).
+  shows from above (Carbon). Some of it is there: the natural gait plants its feet and times its last footfall to a
+  stop (`halt`), with the state `ground` each foot stands on its own height, a raft carries the body
+  (`body.riding`), and `mover-analog` measures the slip (under 1.5 units a second at the ninth tenth) and the limbs'
+  stretch. The lock itself, in the frame of what the foot stands on, is the work, after 0.5.
 - **B8. Contacts** (all four): a limb, a point, a weight and a window, published by the controller (a hand on a lip, a
   rung, a handle, a crate; the hips on a seat). Two-bone IK reaches it at the limb's true lengths, knees and elbows
   bending the right way; a reach that falls short bends the body (a crouch, a lean: effort for free; Carbon); the root
   never moves to satisfy a hand (Grok). The poles, bars and ropes move onto it when they are next touched (Grok).
+  `E.ik3` is the two-bone solve there is, and `checkRig` already fails a hand more than 3 from the lip or the rope it
+  holds.
 - **B9. Blends that keep the limbs whole** (Carbon): hands and feet blend round the body (an angle, a distance and a
   height about the chest and the hips), not in straight lines through it, and the knees and elbows are solved after, so
   no limb shrinks and no hand cuts through the chest in the middle of a blend.
 - **B10. One bus of events** (all four): footsteps, a contact made and lost, a window opened and closed (a parry's, a
-  hit's), a release, from the step clock, for procedural moves and clips alike, each fired once, logged for the replay.
+  hit's), a release, from the step clock, for procedural moves and clips alike, each fired once. A session records
+  inputs and a checksum, not events, so a replay derives them again; the check that it does is in the checksum
+  ([What every part stands on](#what-every-part-stands-on), 7).
 - **B11. The three bodies by one dial** (all four): mass (with stiffness, damping, bank and stride), read by the
   controller and the poser alike; lengths in the body's own units (its leg, its arm), so a size changes nothing; each
-  body lists what it can do, and a move it cannot do never starts.
+  body lists what it can do, and a move it cannot do never starts. The lists are the BODY CONTRACT's, which is there;
+  two of the three bodies are no Humanoid and take each new state in a rig of their own
+  ([What every part stands on](#what-every-part-stands-on), 5); 0.6 comes first.
 - **B12. Tools to judge motion** (all four): in the playground, slow motion and a step at a time; the skeleton over the
   figure, its phase, its layers' weights, its contacts and its locked feet drawn (Grok, Astra); the same move in all
   four views side by side at real size (Carbon); checks that need no pixels (a locked foot's drift, a hand's distance
   from its target, the limbs' lengths, the ground never pierced, the time from a press to the first shift of weight,
   each event fired once); a matrix that interrupts every move with every other and looks for pops (Carbon, Muse).
+  There to build on: `rig.debug(r)` draws the skeleton, the Gallery has a slow motion (Z, at .3), `mover-analog`
+  measures a planted foot's slip and the limbs' stretch, the character sheet (`tools/ed-sheet.mjs`) lints sliding
+  feet, pops and joints under the floor, `checkRig` the grip. New are the time from a press to the first shift of
+  weight, the matrix, the four views on one sheet (a filmstrip is one view a run) and an address for each station.
+  The owner judges on a phone: each tool has its button in the playground's touch bar, and its words are lines.
 - **B13. Crowds**: fifteen joints are cheap, so every figure is posed every step and a replay never depends on the
   camera (Grok); what is far or off screen draws less, fewer capes and hair simulated and its contacts not refined
-  (Astra, Carbon, Muse), as drawing only, never in the simulation.
+  (Astra, Carbon, Muse), as drawing only, never in the simulation. Off screen means off every view of a split
+  screen, and a host's copy of a shared world has no camera: where a hand feeds play nothing is left unsolved.
 
 **The proof** (Astra): sprint, jump, land on the moving raft, run on, reach for a handle, open a door, run on: smooth,
 at once, and the same on every replay. When that sequence is right, the frame is ready for the rest of the list.
+The raft is in the yard today. The handle and the door are Part F's (F7, F8), four parts on, so the proof's one door
+is built here with B8, as the first contact's test piece (a door pushed open by its latch), and F8 makes the rest.
 
 **Left out of the system** (all four): a node graph of animation states; a weight and a rate of its own for every new
 move; poses stacked without a cap; clips that take the body; poses that change with the view; blends in seconds of the
-clock; motion matching (a research project on a figure this size: Grok).
+wall clock (game time is what they are measured in: rule 12); motion matching (a research project on a figure this
+size: Grok).
 
 ## Part C. The feel: the courtyard test
 
@@ -187,32 +422,54 @@ feels good. Then the hill of Part D makes it **sprint, hill, slide, jump, land, 
 controller's; the pose reads what it decided (Grok: one jump pose with its numbers, one landing with its).
 
 - **C1. Rise into stride** (Grok, Astra, Carbon): the end of a landing, a roll, a slide, a crouch or a climb is already
-  the run when the stick is held, on the right foot (B6); let go, it settles.
+  the run when the stick is held, on the right foot (B6); let go, it settles. Half is there on an analog body: a
+  roll's last beat comes up running at the speed the stick asks for, and with the natural gait a light landing at a
+  run is run through. The slide, the crouch and the climb up (.9 s, let go of in its first beat alone) are the work.
 - **C2. A weighted landing, as one curve** (all four): hips and knees absorb by the speed met, from a step down to a deep
   crouch and on to the three-point landing (`rig.land(strength)` today, in a few steps); after a long fall at speed, a
-  roll or a stumble on (with G1).
+  roll or a stumble on (with G1). Today the Mover sends three strengths, by how far it fell and not how fast: .4 for
+  a fall over 6, 1 from `rollAt` (26, less than the body's own height, and 1 already puts a hand down) and 1.2 from
+  `hurtAt` (72); a fall of 26 or more landed on the move plays the landing roll. The Platformer's landing squashes by
+  its speed already. One curve of the speed met takes the three's place, behind its switch.
 - **C3. Steering in the air** (Grok, Astra, Carbon): chest, hips and knees turn toward the stick in flight, so the
   landing already faces the way out; the air control itself by commitment (rule 5).
 - **C4. Walking off an edge** (Astra): a step that finds no ground becomes a fall without a jump: the foot searches, the
-  hips drop, the arms open.
+  hips drop, the arms open. With `ledge` on, a walk off an edge already turns and lowers itself to a hang (A4): this
+  is the edge left at a run, or one with nothing to hold.
 - **C5. A jump by the button** (the Platformer has it, the ground views' body not): a tap a hop, held the full jump,
   the body leaving the ground on the press either way. *Not a charged squat (Muse asked for one; Astra and Carbon were
-  against it).*
+  against it).* As the Platformer's `cut` (the share of its rise kept when the button is let go), and an option of the
+  Mover's: an AI's intent and every scripted `jumpPressed` in the suites hold nothing down, and they keep the full
+  jump. To check with it: an analog body on the move chooses to jump a step it would else have climbed by the full
+  jump's height (`_parkour`), and a tapped hop must still clear the step it chose.
 - **C6. The bonk, everywhere it belongs** (the owner's question: Mario's wall): a long jump, a dive or a full sprint into
-  a wall bounces off it and sits down hard, then shakes it off; walking into one pushes at it, as now.
+  a wall bounces off it and sits down hard, then shakes it off; walking into one pushes at it, as now. Today a run, a
+  sprint, a jump and a long jump all stop dead at the wall and show the push .12 s on; the dive in its flight alone
+  bonks, back onto its feet (the sitting down is new). The same touch of a wall also starts the ledge catch, the wall
+  kick, a climber's latch, the push and a crate's shove: the item says which wins. An option, since a sprint that can
+  knock the body down changes every game on the Mover.
 - **C7. A head bump** (Astra, Carbon): a jump or a stand-up into a ceiling or an overhang: the head ducks into the
-  shoulders, the rise stops, the fall begins.
+  shoulders, the rise stops, the fall begins. The Platformer's rise is stopped already (`hitCeiling`), with no pose
+  for it. The ground views have no ceiling: a solid overhead that the body's 32 of height reaches pushes it out
+  sideways, and a jump goes on rising. So this waits for D6's clearance and lands after it, out of this part's order.
 - **C8. Start and stop** (Muse): a lean into the first step, a settle of the chest on the stop (the stop on both feet is
-  there), the cape and hair carrying on past it (rule 9).
+  there, and on the analog body the lean into the start), the cape and hair carrying on past it (rule 9).
 - **C9. The chains, audited** (Grok, Astra, Carbon): every pair of moves in rule 3's chain hands over its speed and its
   pose; a test runs the chain and measures the speed at each join.
 
 ## Part D. Ground that is not flat
 
-The one large piece of engine work outside the animation system: the ground views' height map is in steps today.
+The largest piece of engine work outside the animation system, and one of three (clearance, D6, and water with depth,
+E8, are the others): the ground views' height map is in steps today. The side views have much of this part already,
+and the Mover takes their names: a slope tile (its `from` and `to` heights) with `momentum`, a tile's `friction` (ice)
+and `carry` (a conveyor), moving platforms, a crouch into a box half as tall that stands again only where there is
+room, a ceiling that stops a jump.
 
 - **D1. Slopes in the ground views**: a cell's floor may rise from one side to another, so a hill is a hill; the height
-  map, the body and the drawing all learn it, in every view.
+  map, the body and the drawing all learn it, in every view. What reads a floor's height today, and learns the slope
+  with it: the map's `heightAt`, `groundAt`, `collide`, `standable`, `ledge`, `wall`, `landing`, `drop` and `ray`
+  (so sight and hearing, section 17d), the solids of section 21g, the floor baked for each view, shadows and lights,
+  the flow field. In both editions' tile maps.
 - **D2. Slope gait and uneven footing** (Grok, Astra, Carbon): short steps uphill, long ones down, the torso leaning to
   the grade (the whole body tips only a little: Grok); each foot on its own height on rocks, curbs and hillsides, the
   pelvis between them, the feet locked to the ground's height and its slope (B7).
@@ -221,29 +478,41 @@ The one large piece of engine work outside the animation system: the ground view
 - **D4. Slippery ground** (all four): ice, mud, oil, wet stone (a floor's tag): a foot shoots away, the arms wheel, the
   stride saves it or it sits down and gets up; at speed, turns and stops slide; locked feet slide too (B7).
 - **D5. Moving floors** (Astra, Carbon): on a raft, a lift or a cart, the feet held to it (B7), the knees flex against
-  its acceleration and the weight leans into its turn; a tremor widens the stance.
-- **D6. Low ceilings**: under a low beam the body ducks as it passes, a crouch the ceiling forces (the crawl is there for
-  lower).
+  its acceleration and the weight leans into its turn; a tremor widens the stance. The carrying is there (section 21g:
+  a solid that moves takes what stands on it along, up and round, `body.riding`; the suite `ride`; the yard's raft and
+  lift): the body's answer is the work.
+- **D6. Low ceilings, and the clearance they need**: under a low beam the body ducks as it passes, a crouch the ceiling
+  forces, and under a lower one it crawls. New physics in the ground views, where a body is 32 high whatever its
+  stance (a crawling body is stopped by a beam it should pass under) and nothing stops a rise from below: a height by
+  stance (standing, crouched, crawling), a ceiling that stops a jump, and a look for room before standing up, as the
+  Platformer's crouch has. Rule 11 and C7 stand on it.
 
 ## Part E. Climbing and water
 
 - **E1. Reaching for a lip** (Grok, Astra, Carbon): in a jump with a ledge in reach, the arms go up and forward (a
   contact: B8), so the catch reads at thirty pixels and is something to aim for.
 - **E2. Kicking off from a hang** (Muse, Astra, Carbon): from a hang, a jump away from the wall: the knees coil and the
-  feet push the body out (dropping and lowering are there).
+  feet push the body out (dropping and lowering are there). So is the kick itself, in both bodies: a jump with the
+  stick held away from the wall leaves backwards at most of a run's speed. Its pose, the coil and the push, is the
+  work.
 - **E3. A slipping grip** (all four: Shadow of the Colossus): out of breath or hit while hanging or climbing, one hand
   loses its hold, the body drops a little and the hand slaps back on; a second miss lets go.
 - **E4. Ladders in the ground views** (all four): get on from the foot or from the top, opposite hand and foot on the
   rungs (contacts, and the gait's clock: Carbon), swing over the top, slide down held, leap off. The Platformer has
-  ladders; the Mover none. The beast climbs its own way or not at all.
+  ladders; the Mover none. The rig has the pose (the state `climb`: hand over hand on a ladder); the side course has
+  no ladder to show the Platformer's (A9). The beast climbs its own way or not at all.
 - **E5. Going into water** (all four): feet first or a steep dive goes in straight, a flat fast dive belly-flops, and both
-  become the swim.
+  become the swim. (Today every way in is the swim at once, with a splash by how fast it fell.)
 - **E6. Treading water** (all four): still in deep water, upright, the arms sculling wide (it reads from above), the legs
-  kicking under.
+  kicking under. (Today it lies level and still.)
 - **E7. Climbing out, in full** (all four: Wind Waker): hands on the bank, the chest over, a knee up, standing or running
   on: the pose of A4's climb, its hands on contacts.
 - **E8. Under the water** (Astra and Carbon should; Grok must): the body pitches with the stick and strokes, and breaks
-  the surface with the head thrown back. Needs the water drawn so a body under it shows: last in the part.
+  the surface with the head thrown back. The Platformer swims under water already (in a water tile it sinks slowly,
+  strokes on each jump and leaps out at the surface). The ground views need more than the water drawn so a body under
+  it shows: water there is a floor's tag on a blocked cell, with no depth, and a swimmer out of breath "goes under" as
+  a hazard does. The tile map learns a depth of water, in both editions: the third large piece of engine work, and
+  last in the part.
 
 ## Part F. The controller, and everyday things
 
@@ -254,54 +523,143 @@ door or the ice made it plain. What a game adds (weapons, tools, items, gestures
 changes: that gets slots, and a wheel where a game has many. The engine offers them; a game decides whether it has
 them at all.
 
+**The map as it is** (the playground's new version, `NEW_INPUT` in `93-playground.js`, read on 2026-12-18; in the
+names of the standard, `docs/CONTROLS.md`, which writes the pad the PlayStation way: this part's X and Y are its □ and
+△). The left stick, the d-pad, WASD and the arrows move; ✕ or Space jumps; ○ or C crouches (in the air the pound;
+with the hands full it sets the thing down); □, J or the left click is the sword (and throws what is held); △ or E is
+the use: talk, open, pick up, throw (since v0.170.2; on the side course they grab and throw); the twirl is a quick
+full turn of the stick, or T or the right click (V too on the side course), with no face button of its own (since
+v0.170.2); L1, F or K pulls, and guards; R1 or L rolls (in the air, the dive); L2 or R, held, locks; R2 (by its
+travel), L3 or Shift sprints; L2 with R2 draws the bow; Create or V changes the view, and `[` and `]` turn it 45
+degrees (keys only); Options or Esc goes back to the Gallery; N or d-pad right is the next hero, G or d-pad down the
+other version. Nothing reads the right stick, R3 or the touchpad. Touch: eight buttons (block, lock, use, crouch,
+roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn alone.
+
+**What binds this part** (the audit):
+- **The standard.** One action a key in a scene ("a key that both attacks and talks is a bug"): until v0.170.2 the
+  attack button was also the use, and d-pad right and down still both walk the hero and switch him, which F2 mends.
+  Common
+  actions never need a chord or a stick's click (`docs/STANDARD-FEATURES.md`): the bow's chord goes (F1). The d-pad is
+  for quick actions in play where the stick moves (`docs/CONTROLS-PAD.md`, 4), which is F2's slots; but every preset
+  of the engine has the d-pad on the moves and keeps it there whatever is bound (`FIXED_CODES`), and the menus are
+  driven by it, so the slots come with a preset that frees the d-pad in play, as an option.
+- **The keyboard.** The number keys 1 and 2 are the shared keyboard's start, pause and join (`KEY_HALVES`), and half a
+  keyboard has eight buttons where the third-person map has nine actions already: slots and a wheel are a pad's and a
+  whole keyboard's, and two at one keyboard go without them.
+- **Emberdeep's own game** has no button free and no jump ([What every part stands on](#what-every-part-stands-on),
+  8): nothing bound here goes into the game with a move.
+- **What a change to these maps touches.** In the playground: its maps, legends and touch set (`PG_KEYS`, `NEW_INPUT`,
+  `SIDE_INPUT`, `touchSet`, the `..._KEYS` legends), its lines (`playground.keys.*`, `playground.button.*`),
+  `ed-playground`'s presses and its phone's list, the census's count, `ed-lang`'s legend. In the engine: the presets
+  (and, by hand, the agent edition's), the actions' names for the Controls screen (the engine names 22; `twirl`,
+  `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`, `AI_GUIDE.md`,
+  `docs/STANDARD-FEATURES.md` and the table by genre in `docs/CONTROLS.md`.
+- **The owner's play test of the standard** on real devices is still open (`docs/HANDOFF-CONTROLS.md`): this part
+  changes the third-person row before it has been played.
+
 - **F1. One readied thing** (Grok, Astra, Carbon): the hands hold one thing at a time (nothing, the sword, the bow, a
-  tool; a carried thing for as long as it is carried); the attack button (X, J) does what it does: a tap its light use
-  (the combo, a shot), held its charged one (the spin cut, the bow drawn, aimed with the right stick, the run slowed). It
-  draws itself (F11). The bow leaves the chord of both triggers, which fights a lock at a sprint (Grok, Carbon).
+  tool; a carried thing for as long as it is carried); the attack button (□, J, the left click) does what it does: a
+  tap its light use (the combo, a shot), held its charged one (the spin cut, the bow drawn, aimed with the right
+  stick, the run slowed). It draws itself (F11). The bow leaves the chord of both triggers, which fights a lock at a
+  sprint (Grok, Carbon). That chord is the lock held (L2) with the sprint's trigger (R2) as the draw, in the
+  playground's own code and for the Wanderer alone. Off the triggers, the draw is how long □ is held, in game time,
+  and no longer the trigger's travel: named, since the standard gives the triggers to "fire and aim". The tap's shot
+  starts on the press and the hold draws on from it (rule 1).
 - **F2. Quick slots, and a wheel where a game wants one** (all four): the d-pad's four directions are four slots (three
   things and put away; Carbon), the number keys on a keyboard. A game with more holds a button for one wheel (the d-pad's
   up for things, its down for gestures; Carbon) and picks with the right stick while the body moves on. It never pauses
   or slows the game (it is input, logged for the replay: Grok, Carbon, Muse), equipping never fires the thing, and it
-  never makes a move by itself. (The playground's hero and version keys leave the d-pad when the slots come.)
-- **F3. The use button, one prompt** (all four): Y does the one thing in front of the body; when two are, a set order
-  (a seat, a person, a fixture, a pickup: Grok) and no flicker between them (Astra), the right stick choosing between
-  them (Grok); while carrying, a tap throws and a hold sets down (Grok, Carbon, Muse). Taps and holds are counted in
-  steps (Muse).
+  never makes a move by itself. (The playground's hero and version keys leave the d-pad when the slots come: for R3
+  and the touchpad's click, which nothing reads, beside N and G.) A wheel is new interface (the engine has menus and
+  a HUD prompt, nothing radial) and new input (the right stick is `input.padAim`); what the mouse and the keys do in
+  it is part of the item. A session records the pad's axes, so the pick replays.
+- **F3. The use button, one prompt** (all four): △ does the one thing in front of the body (with E: the third-person
+  preset's own action, `interact`); when two are, a set order (a seat, a person, a fixture, a pickup: Grok) and no
+  flicker between them (Astra), the right stick choosing between them (Grok); while carrying, a tap throws and a hold
+  sets down (Grok, Carbon, Muse). Taps and holds are measured in game time (Muse asked for steps: rule 12). In the
+  playground since v0.170.2, as its own code: △ or E talks, opens, picks up and throws, on the press; the attack
+  button still throws what is held; a crouch press sets down. Not built: the prompt, the set order, the choice
+  between two things, and the hold that sets down. On that last: a tap is told from a hold only at the release, so
+  "a tap throws" makes the throw wait for the button to come up, which would be rule 1's one exception; as built the
+  throw is on the press and the set-down on crouch, and the plan keeps that unless the owner wants the hold. The
+  right stick cannot choose between two things and turn the camera wherever two things stand near: the order is
+  F4's. And the parts of the rest are there: Emberdeep's own game has a use button with one prompt (`heroPrompt`,
+  `promptUse`, `townUse`: the waystone first, then the nearest, its touch button named by the verb), and the engine
+  has `E.targets` and the Shell's HUD prompt. The engine's use button is made of those, and the playground's
+  `inReach()` gives way to it.
 - **F4. The right stick**: it turns the camera (the views' turn, on keys today), and aims while the bow is drawn (Grok,
-  Astra, Carbon).
+  Astra, Carbon). One order, since this part gives it four jobs: with a wheel open it picks; with an aim held it
+  aims; else it turns the camera; and it chooses between two things in reach only if the owner wants that over the
+  camera there. The turn is by steps: the keys turn the view 45 degrees a press (`game.rotateView`), and a map bakes
+  its floor and walls for each view it is seen from, so a turn that follows the stick freely is a cost to measure
+  before it is promised. In the standard the right stick aims in a 2D game and turns the camera in a 3D one, and in
+  Emberdeep's own game it aims: the engine offers both, a game chooses. On a keyboard the mouse aims the bow (the
+  standard, 3).
 - **F5. The twirl's turn of the stick** (the owner: the twirl should not take a whole button; first in the
-  playground, where Y becomes the use button): a quick full turn of the stick at its rim, Super Mario Odyssey's spin; a turn back, or one that passes
-  near the middle, is not one, so turning round never twirls (Grok); its key stays (T, the right mouse button) and the
-  legend says it, as a spin of the stick is hard to find (Muse); a game may switch it off (Carbon). The engine takes it
-  as an option of the twirl, for every game and for the Platformer too.
+  playground, where △ becomes the use button): a quick full turn of the stick at its rim, Super Mario Odyssey's spin;
+  a turn back, or one that passes near the middle, is not one, so turning round never twirls (Grok); its key stays
+  (T, the right mouse button) and the legend says it, as a spin of the stick is hard to find (Muse); a game may
+  switch it off (Carbon). The engine takes it as an option of the twirl, for every game and for the Platformer too.
+  The first half is in the playground since v0.170.2, as its own code (`stickSpun`): the turns of the last .55 s
+  are summed while the stick is out past seven tenths, a pass near the middle starts it over and a turn back takes
+  off what it had. The second half, the engine's option, is left, and the code says this of it. The page reads the
+  move itself, so the keyboard's eight ways, the d-pad and a touch stick make the turn too, and "at its rim" is
+  seven tenths. The engine's input sequences (section 10h) cannot say it (eight directions off the move actions,
+  pressed past half, passing over what does not match): in the engine it is an angle counted inside the twirl. The
+  Controls screen can neither list nor rebind a gesture, and a pad has no key to print in its legend's line (0.7).
+  And on the side course nothing keeps a turn from also being, on its way round, a crouch, a ground pound (down, in
+  the air) or a grab of the hook (up): for the Platformer the option guards those, or is a game's to turn on.
 - **F6. Touch** (Astra, Carbon): eight buttons (jump, crouch, the readied thing, use, guard, roll, lock, and the slots),
-  sprint at the stick's outer ring.
+  sprint at the stick's outer ring. Eight is today's count, so this is another eight and no fewer. Since v0.170.2 the
+  use button stands where TWIRL stood, and the twirl on a phone is the stick's turn alone. "The slots" is one button
+  that opens a row under the thumb, or four more.
+  The engine's touch stick has no outer ring (its push ends at 1, at the stick's radius): sprint at the rim is the
+  touch assist the stealth kit has (the stick pushed past .95, while `input.assist` is on), with a SPRINT button
+  when assists are off, since touch is an add-on that must not change how the game plays (`docs/CONTROLS.md`).
 - **F7. Reach and operate** (all four): press a button, flip a switch, turn a valve or a crank, open a drawer, try a key;
   a floor plate stamped on; the near hand reaching a contact (B8), the body turning to it as part of the action. The
-  lever stays the long pull.
+  lever stays the long pull. There today, as the playground's own code and the Wanderer's alone: the poses `reach`,
+  `touch` and `aloft`, the lever (a captured clip), the chest, the herb, and `inReach()`; in Emberdeep's game a
+  level's uses and their clips. The engine has no switch, valve, crank, drawer or key: the things, as solids a game
+  places, and the action that works them, move into the engine with this item.
 - **F8. Doors** (all four): the near hand takes the latch, pushes through or steps back pulling, slides one aside; a
   locked one rattles and the hand comes off; at a sprint a shoulder barges an unlocked one (Carbon). Gates and hatches
-  too.
+  too. The 2D engine has no door with a latch: a cell opened (`map.set(cx, cy, 0)`), the prop `door` (a picture) and a
+  solid turned on its hinge (`map.moveSolid`, section 21g) are the parts; the 3D engine has a door among its things,
+  whose names this one takes. B's proof builds the first (Part B, The proof).
 - **F9. Setting down** (Grok, Astra, Carbon): a crouch, the load lowered onto the floor, a table or a shelf at its
-  height, the hands open, the body rises (`putDown()` sets it down today; the heights and the pose are the work).
+  height, the hands open, the body rises (`putDown()` sets it down today, and so does a crouch press, on the floor
+  alone; the heights and the pose are the work).
 - **F10. Carrying by weight** (Grok, Astra, Carbon): a light thing in one hand (a torch, a lantern, a mug, a key: the
   one-arm mask, B3) with every gait and the jump left free; a heavy one against the belly in both arms (the upper mask
-  and two contacts, a wider stance, a shorter step: Grok), no sprint, no jump (a boulder, an anvil, a body).
+  and two contacts, a wider stance, a shorter step: Grok), no sprint, no jump (a boulder, an anvil, a body). There is
+  one carry today, over the head (`take`: it runs at `holdSpeed`, jumps and does not sprint). The first writing did
+  not say whether it stays: the call here is that it does, as the carry of what is thrown (a pot, a stunned slime),
+  beside these two.
 - **F11. Drawing and putting away on the move** (Grok, Astra, Carbon): the hand to the hip or the back, the weapon out
-  or away, the legs going on (the sheathed state is there: the change is the work).
+  or away, the legs going on (the sheathed state is there: the change is the work). It is the rig's state `sheathe`,
+  with the natural gait only: the blade at the hip, eased in with no hand going to it, and on by itself when both
+  hands are busy. The back is new.
 - **F12. Turning to face** (Grok, Carbon): talking, trading or using a thing from where it stands, the head first, then
-  the shoulders, then two steps of the feet; any input takes over at once.
+  the shoulders, then two steps of the feet; any input takes over at once. (There: the head's `lookAt`, section 11b,
+  the Mover's `notice`, and its `lock`, which keeps its face to a thing.)
 - **F13. Aiming on the move** (Carbon): the bow drawn or a throw cocked while strafing, the chest pitched up or down to a
-  target above or below (F1, F4).
+  target above or below (F1, F4). (The playground's bow already steps while it is drawn, and the rig aims up and
+  down with `aim` while it points: the chest's pitch, and the move into the engine, are the work.)
 - **F14. A seat to ride** (Grok, Muse, Carbon; Astra later; the owner named the crime sandbox): get in and out of a seat
   (a cart, a car, a boat, a horse), the hips on the seat and the hands on the wheel, the reins or the oars (contacts),
   the body taking the ride's motion and leaning into a turn (Red Dead Redemption 2's weight). A seat is a thing of the
-  world; the ride, and what the stick does while seated, are a game's (Y still gets out).
+  world; the ride, and what the stick does while seated, are a game's (△ still gets out). No seat that a Mover rides
+  exists: the bench is the playground's (a pose and three captured clips). What carries a body is section 21g's
+  moving solid, which `tools/ride-test.mjs` holds: a cart or a boat is one of those with a seat on it.
 
 ## Part G. Reactions
 
 Short layers over what the body is doing (B4), each from a real event: a skilled runner is never tripped at random, and
-no reaction steers the player off a cliff (Astra).
+no reaction steers the player off a cliff (Astra). Those that only show come with `lively`; those that move the body
+(G1, G5, G7, and D4's slip) are states of the controller behind a switch of their own, since `lively` never moves a
+body. What a hit does today (section 17h): a flinch, a shove from the hitter that turns the body to face it, a
+knockdown and the get-up, and a moment after in which hits miss.
 
 - **G1. Stumbling and catching it** (all four: Uncharted): a shove, a curb at a sprint or a messy landing: the chest
   pitches, a hand brushes the ground (a short contact), two quick steps, and the run goes on. It is a short state of its
@@ -315,9 +673,12 @@ no reaction steers the player off a cliff (Astra).
 - **G5. Pulling back from harm** (all four): hot ground or spikes: the foot snaps up, a hop on the other; caught burning,
   a run with the arms high.
 - **G6. A blow on the guard** (Grok, Astra, Carbon: Sekiro): the guard holds, the knees give, the back foot slides; a
-  parry stays the wider shape.
+  parry stays the wider shape. (The guard is the playground's own code today: one pose, `block`, for the block and
+  the parry both, told apart by a timer, a word and a sound. The guard moves into the engine first, and the parry's
+  wider shape is new.)
 - **G7. The breakfall** (Carbon, Grok: Super Smash Bros.): jump or roll pressed as a knockback lands turns it into a roll
-  back onto the feet; otherwise the knockdown as now.
+  back onto the feet; otherwise the knockdown as now. (Today a jump pressed while it lies there gets it up at once
+  and quicker, and a roll is refused while it is knocked.)
 - **G8. Hits by side and weight** (Muse; Astra's scale, rule 6): from a flinch to a stagger to a knockdown, the body
   thrown away from the side it was hit on (the shove is already from the hitter: the upper body's answer is the work).
 
@@ -331,12 +692,14 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   it).
 - **H2. Giving and receiving** (all four): the arms out with the thing, or a hand meeting it and drawing it in.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
-  from above (Emberdeep's flask is drunk with IK already).
+  from above (Emberdeep's flask is drunk with IK already, in the game's own code: `heroDrinkPose`, `20-hero.js`).
 - **H4. Reading and examining** (all four): a book or a map held wide, the head down; a thing held up and turned.
 - **H5. Kneeling to work** (Carbon): one loop on a knee for picking a lock, searching, tending, reviving, lighting a
   fire, crafting on the ground.
 - **H6. The crouch slide** (Muse, Astra, Carbon: Mirror's Edge): crouch at a sprint drops onto a hip, feet first, under
-  a bar, and pops back up running (the belly slide stays the dive's).
+  a bar, and pops back up running (the belly slide stays the dive's). Crouch pressed at a run already arms the long
+  jump (section 17e: crouch at a run, then jump): the slide is that press with no jump after it, and the item says
+  how the two share it. Under a bar it needs D6's clearance.
 - **H7. Sidling and squeezing** (Grok, Astra, Carbon): back or chest to the wall along a narrow shelf, or turned sideways
   through a gap one body wide; the beast skips it.
 - **H8. Cover and peeking** (all four: Metal Gear Solid): against a low or a tall wall, the head and a shoulder lean out
@@ -349,8 +712,8 @@ needs routes made for it); lying in a bed and getting up (Grok, Muse, Carbon; As
 Astra, Carbon); tools for a farm (dig, hoe, pour: the axe's rhythm of wind-up, strike, follow-through and recovery, as
 Stardew Valley's; Grok, Astra, Carbon); weather (shivering, wiping the brow, shaking off water: all four); a drowning
 gasp (Grok, Carbon), a shock (Grok, Carbon) and other elements (Astra: a game's own); pushing a cart, rowing, poling a
-boat (Muse, Carbon); dances (the libraries have them, and the Gallery's CLIPS reel plays what Emberdeep carries); a
-four-legged run for the beast (Carbon).
+boat (Muse, Carbon); dances (the libraries have them, in the Mocap Lab; the Gallery's CLIPS reel plays the two sets
+Emberdeep's page carries, which hold none); a four-legged run for the beast (Carbon).
 
 **Left out of the core**: an air dash (Muse and Astra later, Carbon never: a thirty-pixel body has many shapes in the air
 already); a charged jump squat (C5 instead); face, finger and wrist acting (invisible from above); more weapon combos,
@@ -370,6 +733,13 @@ each part adding its stations as it lands. One circuit runs through it with no m
 4. Up the ladder, onto a ledge, shimmy round a corner, up onto the roof.
 5. Lower over the far side, drop, wall-kick across a gap; or the rope, the zip line, the glider.
 6. Carve down the steep side of the hill, jump its lip, land, roll and run back into the yard.
+
+What growing it touches: the yard is one Emberdeep world in one file, on the page that is the play file's home, and
+the play file opens once its home's part has arrived (D251; D259 kept the clip libraries off that page for it), so
+each part's changelog says what it added to the page (a size is known, never a limit: D252). Every station gets an
+address (`#playground/yard/<hero>/<version>/<station>`): the reset point beside it, what a filmstrip and
+`tools/check.mjs` open, and what `ed-playground` walks. And each station's lines, keys and counts are pinned
+([What every part stands on](#what-every-part-stands-on), 6).
 
 The stations beside it (most of the four answers' lists agree):
 
@@ -392,9 +762,10 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
 
 - **A measured wall**: an ankle step, a vault, a climb, a jump-and-grab and a lip out of reach side by side, marked every
   four units: reach and size problems show at once, on every hero.
-- **A camera ring**: a figure eight to run while the view goes round isometric, three-quarter, top-down and side-on and
-  turns; slow motion; the body at its real size, and as a black silhouette. A move that reads in one view only is not
-  done (Grok).
+- **A camera ring**: a figure eight to run while the view goes round isometric, three-quarter, top-down and the
+  brawler's (the yard's four: `iso`, `threequarter`, `topdown`, `brawler`; side-on is the side course's) and turns;
+  slow motion; the body at its real size, and as a black silhouette. A move that reads in one view only is not done
+  (Grok).
 - **Starting again at once**: a reset point by each station, and stamina, injury, a carried weight and the speed of
   approach set without playing for them.
 
@@ -427,10 +798,35 @@ named, and where it lands here:
 | Metal Gear Solid | a peek breaks the corner with the head and a shoulder | H8 |
 | Grand Theft Auto V | a wheel for what a player carries | F2 (for things, never for moves) |
 
+## The owner's calls, open
+
+What the audit could not settle from the code or the repository's rules. Each has the call the plan goes by until
+the owner says otherwise (D260):
+
+1. **Whose default.** Everything of Parts B and C lands behind a switch, by the repository's rule. Which of them
+   become every game's default, and when, is the owner's, a decision each.
+2. **Hand-ins.** A build reaches 52in1 by hand. The plan goes by one at the end of each part; more often is the
+   owner's to ask for.
+3. **The throw and the set-down**: as v0.170.2 built it, the use button throws on the press (the attack button
+   too) and a crouch press sets down. F3's "a tap throws and a hold sets down" (three of the four answers) makes the
+   throw wait for the release. The plan goes by what is built.
+4. **The right stick where two things are in reach**: the camera, or the choice between the two (Grok). The plan
+   goes by the camera, and the set order chooses.
+5. **The camera's turn**: by steps of 45 degrees, as the keys turn it, or freely with the stick. The plan goes by
+   steps until a free turn's cost is measured.
+6. **The bow off the triggers** gives up the trigger's travel as its draw. The plan goes by F1 as it was written;
+   the other way is to keep the pair and move the sprint.
+7. **The carry over the head** stays, beside F10's two.
+8. **Touch**: one button for the slots, or four. The plan goes by one.
+9. **Sneaking** in the yard: a place where the crouch sneaks, or the crawl in its place (A6). The plan goes by a
+   place.
+10. **D174**, open since 2026-12-14: B2's call that empties every weight at once is its fix.
+
 ## Progress
 
 | Part | What | Version | State |
 |---|---|---|---|
+| 0 | mend first: six faults that stand under this plan | | not started |
 | A | what the engine has, in the playground | | not started |
 | B | the animation system's foundations | | not started |
 | C | the feel: the courtyard test | | not started |

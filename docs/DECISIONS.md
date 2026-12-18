@@ -5201,3 +5201,29 @@ still leave theirs out.
   carried whole).
 - **Answered:** the owner's word for the playground and the menu; the libraries without an answer, flagged in the pull request; reversible
 - **Landed in:** v0.170.0
+
+## D260 · 2026-12-18 · The moves plan after its audit: the calls made in it without the owner
+
+- **Principle:** the owner's word (2026-12-18): audit the plan and every system connected to it, see that it is properly thought out, and write the
+  changes into it. `docs/KITS.md` (every change that adds to the engine is opt-in); CLAUDE.md (gameplay takes time only from `dt`; a reversible call is
+  made at once and logged)
+- **Call:** `docs/HANDOFF-MOVES.md` was checked claim by claim against the code at v0.170.2: the engine's sections 5, 10, 11, 16 to 17q, 21g and 23,
+  the playground, the suites' table, the controls standard and the 52in1 plan. What it said of the engine that the code does not bear out is
+  corrected where it stood (the kick off a hang, the crawl under a beam, moving floors, where the bonk happens, a landing's strengths,
+  `swingPump`, the buffer's numbers, the views' names), and what it left out is its new sections. The calls made in it, each the plan's until the
+  owner says otherwise:
+  1. everything of Parts B and C lands behind a switch, as the natural gait did, so the figure every kit and Emberdeep's game draw stays as it
+     is, and the playground's two versions stay two;
+  2. blends, taps and holds are measured in game time, not counted in steps;
+  3. a Part 0 goes first: seven faults still in the code, each under a part of the plan (six the automated review reported on v0.169.0 and
+     v0.170.0, one read in the playground's legend);
+  4. A3's pose is engine code and lands with C9, C7 waits for D6's clearance, and Part B's proof builds its one door itself;
+  5. items that are one change in the code share a version, and a build goes to 52in1 at the end of a part;
+  6. in Part F: the throw stays on the press and the set-down on crouch, as v0.170.2 built them; the right stick turns the camera where two
+     things are near; the camera turns by steps; the carry over the head stays; and touch gets one button for the slots.
+  The plan's own section, The owner's calls, open, lists those that are the owner's to change.
+- **Why:** nothing of the plan is built, so a wrong line costs a line now and a version later. As written, a builder would have looked for a crawl
+  under a beam the ground views cannot do, lost the yard's wall kick to the cliff's own switch, split the poser with no way to keep today's figure
+  beside the new one, and counted blends in steps that still run through a pause. What would change it: the owner's word on any call.
+- **Answered:** the audit and its changes, the owner's word; the calls without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.170.3
