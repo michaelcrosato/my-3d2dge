@@ -21,9 +21,9 @@ A genre converts well when:
 
 **Out of scope**, each with what covers it instead: online play (the co-op plan, scrapped in v0.108.3 for another
 plan; its text: `git show b2cc5a1:docs/HANDOFF-COOP.md`); text adventures and parsers; realistic simulations (Gran Turismo's driving, flight simulators: arcade handling only); 3D
-fighting (the fight module and the 3D engine's puppets could make one: no kit until a builder asks); extreme sports (a 3D
+fighting (the 3D engine's puppets could make one: no kit until a builder asks); extreme sports (a 3D
 trick system); loops in a side-scroller (the Platformer's momentum stops at slopes); video, voice, licensed music, MMOs,
-level editors, mod tools; card and board games (a recipe, `grid` and the pointer, if a builder asks); production
+level editors, mod tools; card and board games (a recipe on the pointer, if a builder asks); production
 hardening (principle 10: when a game heads to production).
 
 ## General systems, proven by kits
@@ -39,24 +39,18 @@ in the core.
 | transitions, weather, a screen filter | core | every genre |
 | input sequences | core | fighting moves, cheat codes, rhythm |
 | a camera window, framing several targets | core | platformers, local players, racing |
-| grids: paths, ranges, fields of view, fog, turns | module `grid` | roguelikes, tactics, puzzles, mazes, board games, strategy's fog |
-| generated maps | module `gen` | roguelikes, action RPG dungeons, strategy maps |
 | scores, tables, lives, attract mode | module `arcade` | arcade, shooters, puzzles, pinball, brawlers |
 | two to four players, split screen | core | fighting, co-op, versus puzzles, racing, artillery, sports |
-| fighters and matches | module `fight` | fighting, brawlers' bosses |
 | side-view traversal | the core's Platformer | platformers, cinematic platformers |
 | Mode 7 | module `mode7` | world maps, flying |
-| low-poly models drawn through any camera | module `mesh` | racing's cars, flight's craft, rail shooters' ships |
-| dialogue, flags, quests; items, inventories, stats, shops, encounters | modules `story`, `rpg` | JRPGs, adventures, point-and-click, visual novels, horror, sims |
 | save slots, dialog markup, big ground maps | core | every long game |
 | picking under the cursor | core | tactics, strategy, point-and-click, board games |
-| a free camera; selection and orders; agents with needs | core and module `strategy` | RTS, builders, sims, tactics |
-| 2D rigid bodies; destructible terrain | modules `physics`, `terrain` | pinball, Breakout, artillery, Lemmings, Asteroids |
+| a free camera; selection by the pointer (a box, a long press, a double tap) | core | RTS, builders, sims, tactics |
 | a music clock, layers | core audio | every genre's music |
 | the controls standard: prompts by device, swipes, touch layouts and assists, the pad's cursor; a DualSense's light bar, adaptive triggers, gyro, touchpad, speaker and mic | core input and Shell, module `dualsense` | every genre (`docs/CONTROLS.md`) |
 | play together online on 52in1: parallel, ghost, moments, a shared world | module `hub` | any game with a score, a time or a finish |
 | one world for every player of a 52in1 session, co-op or versus | module `hub-world` (needs `hub`) | a game whose players share a world |
-| lock-on, camera zones, tank controls | the 3D engine | 3D action, horror, shooters |
+| lock-on | the 3D engine | 3D action, horror, shooters |
 
 ## Modules
 
@@ -74,7 +68,7 @@ slice names (`@modules arcade dualsense` in the shooter's header). The index get
   that lead into them; `tools/diet.mjs` works out the rest from the code (what the kit's shell, slice, sets, modules and,
   in 3D, the 3D engine call). The build fails when a slice uses a name it would leave out.
 - A part's options: `entries` (methods or fields that lead into it), `names` (strings or option names that do: game.go's
-  `'iris'`), `via` (the names its methods count on: the shapes' `r`, so the grid module's `grid.shape` is not `r.shape`),
+  `'iris'`), `via` (the names its methods count on: the shapes' `r`, so Mode 7's `m7.shape` is not `r.shape`),
   `proto: false` (its methods wrap a class's own, so only its entries reach it: the solids' `collide`; when it goes, the
   class keeps its own) and `with` (a part that extends another goes with it: the solids with the tile map). What the core
   adds to a part as it loads goes with it: the core library's shapes go with the shapes, and its materials stay (a tile's
@@ -128,9 +122,8 @@ slice names (`@modules arcade dualsense` in the shooter's header). The index get
   `Math.random`, cosmetic randomness from the screen's own stream. Nothing in gameplay reads the audio clock, the screen
   or the GPU. A module's contract tests run at 60, 90, 120 and 144 Hz.
 - **Common ground (principle 7).** The names and algorithms agents already know: Penner's easings, generator coroutines,
-  A* and Dijkstra, symmetric shadowcasting, numpad notation for fighting moves, SCUMM's verbs, arcade car physics with
-  lateral grip. A system agents may know under another engine's name (Phaser's tweens, Unity's coroutines, Godot's
-  `AStarGrid2D`) says so in its manual.
+  breadth-first flow fields, numpad notation for fighting moves, the SNES's Mode 7. A system agents may know under
+  another engine's name (Phaser's tweens, Unity's coroutines) says so in its manual.
 - **Decisions** (a deviation) go in `docs/DECISIONS.md`, in a commit of their own, flagged in the pull
   request.
 
@@ -144,8 +137,8 @@ slice names (`@modules arcade dualsense` in the shooter's header). The index get
   presets keep each player's keys apart, and pads are best for four.
 - **Touch and the pointer.** A drag that pans and a drag that selects; a tap that walks and a tap that acts. Decide once
   per module and write it in its manual.
-- **Per-pixel loops** (Mode 7, fog, terrain): measure them on the phone test's emulated phone, at the PS1
-  resolution.
+- **Per-pixel loops** (Mode 7, a fog of war, a ground baked in chunks): measure them on the phone test's emulated
+  phone, at the PS1 resolution.
 - **The manuals.** Write what the work needs; a detail few games use goes to the index, which is searched, not read whole.
 - **Timing checks on a slow machine.** The phone suite's timing checks fail in a slow container, `main` alike: run one on
   `main` in the same container before reading it as a change's, and run browser work beside `npm test` only when its

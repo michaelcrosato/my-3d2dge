@@ -11,7 +11,7 @@ engine is yours to change in any way you see fit (D76).
 
 ## What is what
 
-Most of the repository is what the build writes: about 46 of its 67 MB. The sources are about 18 MB, and `vendor/` the
+Most of the repository is what the build writes: about 44 of its 65 MB. The sources are about 18 MB, and `vendor/` the
 other 4.
 
 | Path | What it holds | Edit it? |
@@ -32,7 +32,7 @@ other 4.
 | the tour: what the engine does and every page to try | `README.md` (70 KB: read the part you need) |
 | an engine name: its signature, units, defaults and what it does | `rg -n "hitFx" API-INDEX.md`: one line a public name, written from the engine's doc comments. What a line leaves out (an option's defaults) is in the header of the section it names, or of the name's own |
 | the code behind an engine feature | its section of `engine/my-3d2dge.js`. Every section and its line: `grep -n -E '^ \* [0-9]+[a-z]?\. [A-Z]' engine/my-3d2dge.js` (the first fifteen are the header's own points). One of them: `grep -n '^ \* 10j\. ' engine/my-3d2dge.js` |
-| a system several genres share (grids and turns, races, fights, an RPG's rules, songs) | `engine/modules/<name>.js`, whose header is its manual; how one is written and tested: `engine/modules/README.md`. A module's own checks are in `tools/contract-test.mjs`, run on both editions: search it for the module's name |
+| a system several genres share (an arcade's frame, Mode 7, a DualSense's extras, 52in1's sessions and a world shared on them) | `engine/modules/<name>.js`, whose header is its manual; how one is written and tested: `engine/modules/README.md`. A module's own checks are in `tools/contract-test.mjs`, run on both editions: search it for the module's name |
 | real 3D (a perspective camera, physics) | `engine/my-3d2dge-3d.js`, whose header is its manual; `docs/ENGINE-3D.md` (`git show c90d6af:docs/LAB-3D.md` is the record of the two labs it grew from, since deleted) |
 | the agent edition | `engine/my-3d2dge-agent.js` (sections: `grep -n '^// ---- ' engine/my-3d2dge-agent.js`). It is a curated copy of the engine: a fix to the full engine is ported to it by hand |
 | a genre kit's game | `src/starter/<NN>-<genre>.js`, its words in `<NN>-<genre>.lines.json`. Every kit carries `00-shell.js` before its slice and `90-start.js` after it; `05-families.js` is the title menu of the editions with every slice. `src/starter.template.html` is the page; the build writes `dist/my-3d2dge.html` and `dist/kits/my-3d2dge-<genre>.html`. A 3D kit: `src/starter3d/`. A kit describes itself in several places, so a fact such as the shooter's two stages is changed in each: its line on the title menu (`about` in `SLICES`, `src/starter/00-shell.js`, and `starter.slice.<id>.about` in `src/starter/00-shell.lines.json`), its description in `tools/build.mjs` (`SLICES`: a change to the build runs every suite), and the rest of `docs/KITS.md`, "Registered where kits are" |

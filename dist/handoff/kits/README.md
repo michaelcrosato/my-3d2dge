@@ -1,4 +1,4 @@
-# The genre kits (v0.178.0)
+# The genre kits (v0.179.0)
 
 A kit is a complete small game in one genre, written to be copied: its title, play and end, the modules it rests on,
 its sound, touch controls and a phone's screen. The API card's Genre playbook (`API.md`) names the kit for each genre

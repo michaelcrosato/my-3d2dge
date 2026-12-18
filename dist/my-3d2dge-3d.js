@@ -1,5 +1,5 @@
 /*!
-my-3D2dge 3D v0.178.0: real 3D worlds under my-3D2dge games (three.js r182 and Rapier 0.19.3)
+my-3D2dge 3D v0.179.0: real 3D worlds under my-3D2dge games (three.js r182 and Rapier 0.19.3)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 A 3D world, its physics and its camera under a my-3D2dge game. The 2D engine (engine/my-3d2dge.js) still runs the game:
@@ -167,10 +167,8 @@ a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), 
   it), data }. Add a kind:
   E.World3D.THINGS.lamp = (pen, t, time) => { pen.tube(0, 0, 0, 0, 0, 20, 1, '#555').glow(0, 0, 21, 2, '#ffd36a'); }
   A door: { w (32, across its local x), h (40), swing: true (leaves on hinges; else a gate that rises), locked: 'iron' (a
-  key's id) }. world.reach(hero, 14, kinds) -> the thing in front of it within reach (what a check button acts on);
-  world.unlock(door, inv) -> 'open' | 'unlocked' (the key taken from an E.RPG inventory) | 'locked';
-  world.through(door, hero, { then }): the door opening between rooms (Resident Evil's): the camera goes through as it
-  swings open, the hero comes out beyond it; while world.passing the world holds still: skip your rules
+  key's id: a lock shows on it until you set door.locked = null) }. world.reach(hero, 14, kinds) -> the thing in front
+  of it within reach (what a check button acts on)
 
 ## Drawing for one frame (in draw, before world.draw(r))
   world.arc(x, y, z, r0, r1, a0, a1, color, alpha): a flat arc on the ground (a telegraph)
@@ -191,18 +189,12 @@ a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), 
   front cut low), 'chase' (behind the target; it swings round behind as the target moves; a click captures the mouse to
   turn it; the right stick and a finger on a touch screen's free half turn it too: camera.padLook, camera.touchLook
   false leave them to the game), 'first' (the target's eyes), 'fly', 'fixed' (camera.fixed = { x, y, z, yaw, pitch, roll, fov }: your own,
-  roll as pen.at's), 'zones' (Resident Evil's: camera.zones = [{ box: [x0, y0, x1, y1], at: [x, y, z], look: [x, y, z]
-  (fixed) | follow: true (turning after the target) | rail: [[x, y, z], [x, y, z]] (sliding level with it), fov (framed
-  for 4:3: a taller screen widens it) }]: the target's zone is the camera, cut once it is camera.margin (8) units in
-  (camera.zone, camera.cuts); across a cut ground() keeps the old way while the stick is held)
+  roll as pen.at's; a camera for each room: set it from the room the hero is in)
   camera: { capture: true (a click captures the mouse in any mode; camera.takeMouse(out) -> its [dx, dy] since the last
   call: turn your own camera), near, far (units) }; camera.target also sizes the outlines and centres the sun's shadow
   camera.set(mode), camera.follow(actor), camera.ground(move, out) -> the stick turned to the ground,
   camera.aim(actor) -> the angle the mouse (on the floor) or right stick points from it (where the stick turns the camera, ahead), or null; camera.heading,
   camera.pose, camera.chase = { pitch, dist, fov, height, auto }, camera.first = { pitch, fov }
-  camera.steer(hero, move, dt, out) -> the way to go by the player's setting (game.settings.define(E.World3D.CONTROLS)):
-  ground(), or tank controls (up forward along hero.facing, down back, left and right turn it: set facing yourself only
-  when !camera.tank)
   Lock-on (Zelda's targeting): camera.lock(hero, mobs, { range: 160 }) -> the one in sight (alive, in range, a clear
   line) nearest where hero faces, or null; camera.cycle(mobs, 1 | -1) the next round the hero; camera.unlock();
   camera.lockOn. The chase and first cameras swing behind the hero to frame both, the view frames both, ground() strafes
@@ -217,9 +209,8 @@ collider made near actors (world.step), its meshes near the camera (world.draw: 
 and world.terrain.normal(x, y) read the triangles Rapier collides with; flow() goes straight. sky: { top, horizon, ground,
 sun, haze } is a dome; fog: { color, near, far }. Keep height() fast: it runs per sample.
 
-## The behind camera, a tipped pen, split screen
-camera 'behind': behind the target's heading (yaw, angle or facing) and pitch, swinging after it (camera.behind = { dist,
-height, ahead, lag, fov, roll }). world.pen.at(x, y, z, yaw, size, pitch, roll) tips the pen.
+## A tipped pen, split screen
+world.pen.at(x, y, z, yaw, size, pitch, roll) tips the pen.
 Split screen: game.splitScreen(2) and world.addCamera(o): viewport i draws through world.cameras[i]; world.project
 answers in the viewport drawn last; no filter while split.
 
@@ -1617,12 +1608,7 @@ function makeAtlas(world) {
  *      'first'  the target's eyes (its body isn't drawn), 'fly' a free camera the move stick flies (jump up, dash
  *               down), 'fixed' stays where camera.fixed says ({ x, y, z, yaw, pitch, roll, fov }): a game that runs its
  *               own camera (a shooter's eyes, its over-the-shoulder view) sets it every step
- *      'zones'  Resident Evil's: the region the target is in gives the camera (camera.zones: a fixed one, one that turns
- *               to follow, one that slides on a rail), a cut when it moves on, held back until it is `margin` units
- *               into the next region (hysteresis: no flicking back and forth on a border)
- *    camera.ground(move) -> the move stick turned to the ground ([x, y], W walks away from the camera); across a cut it
- *    keeps the old camera's way while the stick is held the same way (no walking back out of a doorway);
- *    camera.steer(actor, move, dt) -> the same, or tank controls (the player's setting: World3D.CONTROLS);
+ *    camera.ground(move) -> the move stick turned to the ground ([x, y], W walks away from the camera);
  *    camera.lock(from, target | list) -> lock-on (Zelda's targeting): the chase and first cameras turn to frame both,
  *    ground() strafes round the target, a reticle marks it; cycle(list) the next in sight, unlock();
  *    camera.aim(actor) -> the angle the mouse (on the floor) or right stick points from it (where the stick turns the camera, ahead), or null;
@@ -1642,9 +1628,6 @@ class Camera3D {
      *  round behind the target as it moves) }; first: { pitch, fov }; fly: { x, y, z, yaw, pitch, fov }; fixed: a pose */
     this.chase = Object.assign({ pitch: -.36, dist: 88, fov: 60, height: 24, auto: true }, o.chase);
     this.first = Object.assign({ pitch: -.08, fov: 75 }, o.first);
-    /** behind: the 'behind' camera's { dist (70), height (24), ahead (40: where it looks past the target), lag (5: how
-     *  fast it swings after the target's heading), fov (64), roll (0: the share of its target's roll it takes) } */
-    this.behind = Object.assign({ dist: 70, height: 24, ahead: 40, lag: 5, fov: 64, roll: 0 }, o.behind);
     this.fly = { x: 0, y: 0, z: 90, yaw: -Math.PI / 2, pitch: -.32, fov: 70 }; this.fixed = o.fixed || null;
     /** yaw: the heading of the chase, first and fly cameras (radians, the ground angle they look along); locked: the
      *  mouse is captured (pointer lock) and turns them; mouseLook: false never captures it */
@@ -1653,15 +1636,9 @@ class Camera3D {
      *  captures the mouse in any mode and its moves collect in camera.mouse ([dx, dy] pixels) for the game to take
      *  (camera.takeMouse()) instead of turning the camera: a shooter turns its own (fixed) camera */
     this.far = o.far || 9600; this.near = o.near || null; this.capture = !!o.capture; this.mouse = [0, 0];
-    /** zones (mode 'zones'): [{ box: [x0, y0, x1, y1] (units), at: [x, y, z] (the camera), look: [x, y, z] (where a
-     *  fixed one looks), follow: true (it turns to follow the target), rail: [[x, y, z], [x, y, z]] (it slides along the
-     *  rail, level with the target), height (20: where on the target it looks), fov (50) }], the first holding the target
-     *  counts; zone: the one now; cuts: how many cuts so far; margin: how deep into the next zone the target goes first */
-    this.zones = o.zones || []; this.zone = null; this.cuts = 0; this.margin = o.margin ?? 8;
     /** lockOn: what the camera is locked on (camera.lock), lockFrom: who locks on, lockRange: how far it holds (it lets go
      *  past 1.25 times that); reticle: the lock's mark (a color; false: none) */
     this.lockOn = null; this.lockFrom = null; this.lockRange = o.lockRange || 160; this.reticle = o.reticle ?? '#ffd34a';
-    this._hold = null; this._mv = [0, 0]; this._cutting = false;
     this.focus = null; this.smooth = null; this.eyeZ = 24; this.pose = null; this._gyaw = null; this._held = 0;
     this.persp = new THREE.PerspectiveCamera(40, 1, .1, 600); this.ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 2000); this.cam = this.persp;
     /** the cards' view of the world: the camera's axes in three.js space, the cards' pixels per metre, its turn and tilt */
@@ -1670,8 +1647,7 @@ class Camera3D {
   }
   /** switch mode, keeping the way it looks where it can ('view' -> 'chase' looks the same way) */
   set(mode) {
-    if (!['view', 'chase', 'first', 'fly', 'fixed', 'zones', 'behind'].includes(mode) || mode === this.mode) return this;
-    if (mode === 'zones') this.zone = null;
+    if (!['view', 'chase', 'first', 'fly', 'fixed'].includes(mode) || mode === this.mode) return this;
     const p = this.pose, was = this.mode;
     if (p && mode !== 'view') this.yaw = p.yaw;
     if (mode === 'fly' && p) Object.assign(this.fly, was === 'first' ? { x: p.x - Math.cos(p.yaw) * 56, y: p.y - Math.sin(p.yaw) * 56, z: p.z + 26, yaw: p.yaw, pitch: Math.min(p.pitch, -.3), fov: 70 } : { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, fov: p.fov || 70 });
@@ -1688,7 +1664,7 @@ class Camera3D {
   /** the view mode's angles [yaw, pitch] in degrees (the 2D engine's: yaw 0 has the camera to the south) */
   viewAngles() { const g = this.world.game, v = g.baseView || g.view; return [v.yawDeg + (v.pitchDeg < 5 ? 0 : g.yaw || 0), v.pitchDeg]; }
   /** the ground angle the camera looks along now */
-  get heading() { return this.pose ? this.pose.yaw : this.mode === 'view' ? headingOf(this.viewAngles()[0]) : this.mode === 'zones' ? this.update(0).yaw : this.yaw; }
+  get heading() { return this.pose ? this.pose.yaw : this.mode === 'view' ? headingOf(this.viewAngles()[0]) : this.yaw; }
   /** a step of the game: where every camera is (fixed steps: the controls read it) */
   update(dt) {
     const g = this.world.game, t = this._target();
@@ -1711,58 +1687,9 @@ class Camera3D {
     }
     // the lock lets go of a target that died, left the world or got too far away
     const L = this.lockOn, F = this.lockFrom; if (L && (L.alive === false || !this.world.actors.includes(L) || !F || Math.hypot(L.x - F.x, L.y - F.y) > this.lockRange * 1.25)) this.unlock();
-    const m = this.mode, P = this.world.passing;
-    this.pose = P ? this._passPose(P) : m === 'view' ? this._viewPose(dt, t) : m === 'chase' ? this._chasePose(dt, t) : m === 'first' ? this._firstPose(dt, t) : m === 'fly' ? this._flyPose(dt) : m === 'zones' ? this._zonePose(dt, t) : m === 'behind' ? this._behindPose(dt, t) : Object.assign({ ortho: false }, this.fixed || this._viewPose(dt, t));
-    if (this._cutting) { this._cutting = false; this._was = null; }   // (a cut: the frames after it don't slide in from the old pose)
+    const m = this.mode;
+    this.pose = m === 'view' ? this._viewPose(dt, t) : m === 'chase' ? this._chasePose(dt, t) : m === 'first' ? this._firstPose(dt, t) : m === 'fly' ? this._flyPose(dt) : Object.assign({ ortho: false }, this.fixed || this._viewPose(dt, t));
     return this.pose;
-  }
-  /** a cut: the next frames start at the new pose; a stick held now keeps its way on the ground until it lets go */
-  _cutNow() {
-    this._cutting = true;
-    if (this.pose && Math.hypot(this._mv[0], this._mv[1]) > .3) this._hold = { yaw: this.pose.yaw, mv: [this._mv[0], this._mv[1]] };
-  }
-  /** the zone at (x, y): the one it is in while within margin of its box, else the first whose box holds the point */
-  _zoneAt(x, y) {
-    const inBox = (z, e) => { const b = z.box; return !!b && x >= b[0] - e && x <= b[2] + e && y >= b[1] - e && y <= b[3] + e; };
-    if (this.zone && this.zones.includes(this.zone) && inBox(this.zone, this.margin)) return this.zone;
-    return this.zones.find(z => inBox(z, 0)) || this.zone;
-  }
-  _zonePose(dt, t) {
-    const Z = this._zoneAt(t.x, t.y);
-    if (Z !== this.zone) { if (this.zone) { this.cuts++; this._cutNow(); } this.zone = Z; this.smooth = null; }
-    if (!Z) return this._viewPose(dt, t);
-    const k = dt > 0 ? 1 - Math.exp(-dt * 5) : 1, lz = (t.z || 0) + (Z.height ?? 20);
-    let at = Z.at, look = !Z.follow && !Z.rail && Z.look ? Z.look : [t.x, t.y, lz];
-    if (Z.rail) {   // level with the target along the rail's line on the ground
-      const [a, b] = Z.rail, dx = b[0] - a[0], dy = b[1] - a[1], u = clamp(((t.x - a[0]) * dx + (t.y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-      at = [a[0] + dx * u, a[1] + dy * u, a[2] + (b[2] - a[2]) * u];
-    }
-    if (Z.follow || Z.rail) {   // (eased: it turns and slides after the target, never snaps)
-      const s = this.smooth || (this.smooth = [...at, ...look]);
-      for (let i = 0; i < 3; i++) { s[i] += (at[i] - s[i]) * k; s[i + 3] += (look[i] - s[i + 3]) * k; }
-      at = s.slice(0, 3); look = s.slice(3);
-    }
-    const dx = look[0] - at[0], dy = look[1] - at[1];
-    return { x: at[0], y: at[1], z: at[2], yaw: Math.atan2(dy, dx), pitch: Math.atan2(look[2] - at[2], Math.hypot(dx, dy)), fov: Z.fov || 50, ortho: false, wide: true };   // (wide: framed for 4:3, a taller screen sees as much across)
-  }
-  /** behind the target along its heading (t.yaw, t.angle or t.facing) and its pitch, swinging after it (a kart's drift
-   *  swings the kart, not the view), in front of walls */
-  _behindPose(dt, t) {
-    const B = this.behind, k = dt > 0 ? 1 - Math.exp(-dt * B.lag) : 1, kp = dt > 0 ? 1 - Math.exp(-dt * 20) : 1, yaw = t.yaw ?? t.angle ?? t.facing ?? 0, pitch = t.pitch || 0;
-    const s = this.smooth || (this.smooth = [t.x, t.y, t.z || 0, yaw, pitch, 0]);
-    s[0] += (t.x - s[0]) * kp; s[1] += (t.y - s[1]) * kp; s[2] += ((t.z || 0) - s[2]) * kp;
-    s[3] += E.angDiff(s[3], yaw) * k; s[4] += E.angDiff(s[4], pitch) * k; s[5] += ((t.roll || 0) * B.roll - s[5]) * k;
-    const cy = Math.cos(s[3]), sy = Math.sin(s[3]), cp = Math.cos(s[4]), sp = Math.sin(s[4]), f = [cy * cp, sy * cp, sp], u = [-cy * sp, -sy * sp, cp];
-    const look = [s[0] + f[0] * B.ahead + u[0] * B.height * .4, s[1] + f[1] * B.ahead + u[1] * B.height * .4, s[2] + f[2] * B.ahead + u[2] * B.height * .4];
-    let d = B.dist; const zoom = clamp(this.world.game.zoom || 1, .5, 3); d /= zoom;
-    for (let r = 8; r <= d; r += 4) { const x = s[0] - f[0] * r + u[0] * B.height, y = s[1] - f[1] * r + u[1] * B.height, z = s[2] - f[2] * r + u[2] * B.height; if (z < this.world.topH(x, y) + 4) { d = Math.max(8, r - 5); break; } }   // (in front of a wall)
-    const x = s[0] - f[0] * d + u[0] * B.height, y = s[1] - f[1] * d + u[1] * B.height, z = s[2] - f[2] * d + u[2] * B.height, dx = look[0] - x, dy = look[1] - y;
-    return { x, y, z, yaw: Math.atan2(dy, dx), pitch: Math.atan2(look[2] - z, Math.hypot(dx, dy)), roll: s[5], fov: B.fov, ortho: false };
-  }
-  /** the door opening between rooms (world.through): from the actor's side to the far one, through the doorway */
-  _passPose(P) {
-    const d = P.door, v = clamp((P.t / P.time - .2) / .8, 0, 1), s = lerp(34, -16, v * v * (3 - 2 * v)) * P.side;
-    return { x: d.x + P.nx * s, y: d.y + P.ny * s, z: d.z + 22, yaw: Math.atan2(-P.ny * P.side, -P.nx * P.side), pitch: -.06, fov: 55, ortho: false };
   }
   _viewPose(dt, t) {
     const g = this.world.game, k = dt > 0 ? 1 - Math.exp(-dt / Math.max(.001, this.lag)) : 1, L = this.lockOn && this.lockFrom === t ? this.lockOn : null;
@@ -1804,28 +1731,14 @@ class Camera3D {
     return Object.assign({}, F, { ortho: false });
   }
   /** the move stick ([x, y]: x right, y down, as game.input.move() gives it) turned to the ground: W walks away from the
-   *  camera, D to its right. Across a cut it keeps the old camera's way while the stick is held the same way (within 45
-   *  degrees); locked on in the chase or first camera, W walks at the target and A and D strafe round it. Returns [x, y]
-   *  in out */
+   *  camera, D to its right; locked on in the chase or first camera, W walks at the target and A and D strafe round it.
+   *  Returns [x, y] in out */
   ground(mv, out = [0, 0]) {
-    let a = this.heading; const h = this._hold, m = Math.hypot(mv[0], mv[1]), L = this.lockOn, F = this.lockFrom;
-    this._mv[0] = mv[0]; this._mv[1] = mv[1];
-    if (h) { if (m > .3 && (mv[0] * h.mv[0] + mv[1] * h.mv[1]) > .7 * m * Math.hypot(h.mv[0], h.mv[1])) a = h.yaw; else this._hold = null; }
+    let a = this.heading; const L = this.lockOn, F = this.lockFrom;
     if (L && F && (this.mode === 'chase' || this.mode === 'first')) a = Math.atan2(L.y - F.y, L.x - F.x);
     const fx = Math.cos(a), fy = Math.sin(a);
     out[0] = -fy * mv[0] + fx * -mv[1]; out[1] = fx * mv[0] + fy * -mv[1];
     return out;
-  }
-  /** the player's Controls setting (World3D.CONTROLS, game.settings.tank3d): tank controls when true */
-  get tank() { const s = this.world.game.settings; return !!(s && s.tank3d); }
-  /** the way an actor goes this step by the player's controls ([x, y] into out, length up to 1): camera-relative
-   *  (ground), or tank controls (o.tank, else the setting): up walks forward along a.facing, down back (o.back: .5 of the
-   *  speed), left and right turn it (o.turn: 3.4 radians a second; it sets a.facing: set it yourself only when
-   *  !camera.tank) */
-  steer(a, mv, dt, out = [0, 0], o = {}) {
-    if (!(o.tank ?? this.tank)) return this.ground(mv, out);
-    a.facing += mv[0] * (o.turn ?? 3.4) * dt; const f = -mv[1] * (mv[1] > 0 ? o.back ?? .5 : 1);
-    out[0] = Math.cos(a.facing) * f; out[1] = Math.sin(a.facing) * f; return out;
   }
   /** lock on (Zelda's targeting): the chase and first cameras swing behind `from` to frame it and the target, the view
    *  camera frames both, ground() strafes round it, a reticle marks it. target: an actor, or a list to pick from: the one
@@ -1873,7 +1786,7 @@ class Camera3D {
     const p = this.pose || this.update(0), g = this.world.game, cam = p.ortho ? this.ortho : this.persp, aspect = w / h, sh = g.shaking || 0, t = g.real || 0;
     const shx = sh > .05 ? (Math.sin(t * 83) + Math.sin(t * 57.3)) * .5 * sh : 0, shy = sh > .05 ? (Math.sin(t * 71) + Math.sin(t * 49.7)) * .5 * sh : 0;
     if (p.ortho) { const hh = p.Hf / U / 2; Object.assign(this.ortho, { left: -hh * aspect, right: hh * aspect, top: hh, bottom: -hh, near: .1, far: 3000 }); }
-    else Object.assign(this.persp, { fov: p.wide && aspect < 4 / 3 ? 2 * Math.atan(Math.tan(p.fov * DEG / 2) * 4 / 3 / aspect) / DEG : p.fov, aspect, near: this.near ? this.near / U : this.mode === 'first' ? .3 : .1, far: this.far / U });
+    else Object.assign(this.persp, { fov: p.fov, aspect, near: this.near ? this.near / U : this.mode === 'first' ? .3 : .1, far: this.far / U });
     const cp = Math.cos(p.pitch), fx = Math.cos(p.yaw) * cp, fz = Math.sin(p.yaw) * cp, fy = Math.sin(p.pitch), rx = -Math.sin(p.yaw), rz = Math.cos(p.yaw), k = .05 / U * 4;
     cam.position.set(p.x / U + rx * shx * k, p.z / U - shy * k, p.y / U + rz * shx * k);
     cam.up.set(0, 1, 0); if (Math.abs(fy) > .999) cam.up.set(Math.cos(p.yaw), 0, Math.sin(p.yaw));   // (straight down: up on the screen is where it heads)
@@ -2039,7 +1952,7 @@ class World3D {
     this.level.colliders(pw);
     // the level's own shapes (a legend's { shape }) stand again; a game's are gone with the rest
     this.shapes.length = 0; this._shapeKit.clear(); for (const [id, x, y, z, sp] of this.level.shapes) this.shape(id, x, y, z, sp);
-    this.time = 0; this.n = 0; this.passing = null; if (this.camera) Object.assign(this.camera.unlock(), { focus: null, smooth: null, pose: null, zone: null, cuts: 0, _hold: null, _mv: [0, 0] });   // (the camera starts afresh where the hero is)
+    this.time = 0; this.n = 0; if (this.camera) Object.assign(this.camera.unlock(), { focus: null, smooth: null, pose: null });   // (the camera starts afresh where the hero is)
     return this;
   }
 
@@ -2248,32 +2161,6 @@ class World3D {
     }
     return best;
   }
-  /** a locked door (door.locked: the id of the key it takes) and an inventory (E.RPG's, or anything with has and remove):
-   *  'open' (not locked), 'unlocked' (the key used up, or kept with o.keep: door.locked is null now) or 'locked' (no key) */
-  unlock(door, inv, o = {}) {
-    const k = door.locked; if (!k) return 'open'; if (!inv || !inv.has(k)) return 'locked';
-    if (!o.keep) inv.remove(k, 1); door.locked = null; return 'unlocked';
-  }
-  /** the door opening between rooms (Resident Evil's): the camera cuts to the door from the actor's side, the door swings
-   *  open away from it as the camera goes through, then the actor stands on the far side (o.to: [x, y], else o.dist: 22
-   *  units past the door), facing in, the door shut behind it, and the camera cuts back to its mode. Takes o.time (1.6)
-   *  seconds of world.step, in which nothing else moves: world.passing is set (skip your rules), o.then(door) runs at the
-   *  end. False while another passing plays */
-  through(door, a, o = {}) {
-    if (this.passing) return false;
-    const nx = -Math.sin(door.yaw), ny = Math.cos(door.yaw), side = (a.x - door.x) * nx + (a.y - door.y) * ny >= 0 ? 1 : -1, d = o.dist ?? 22;
-    this.passing = { door, a, t: 0, time: o.time ?? 1.6, side, nx, ny, to: o.to || [door.x - nx * side * d, door.y - ny * side * d], then: o.then || null, vis: a.visible };
-    door.swingTo = -side; a.vx = a.vy = 0; a.visible = false; a.facing = Math.atan2(-ny * side, -nx * side); this.camera._cutNow(); this.camera._hold = null;
-    return true;
-  }
-  _pass(dt) {
-    const P = this.passing, u = (P.t += dt) / P.time, D = P.door;
-    D.open = clamp(u < .5 ? u * 2 : (1 - u) / .15, 0, 1);
-    if (u < 1) return;
-    this.passing = null; D.open = 0; P.a.visible = P.vis; P.a.place(P.to[0], P.to[1]);
-    this.camera._cutNow(); this.camera.zone = null;   // (the camera picks its zone afresh where the actor stands)
-    if (P.then) P.then(D);
-  }
 
   /* ---- shapes (section 5b) ---- */
   /** a shape (an E.SHAPES id, a store set's 'SET:id' after E.addAssets, or an entry) standing at (x, y), on the floor
@@ -2301,7 +2188,6 @@ class World3D {
     for (const a of this.actors) (a._ip || (a._ip = [0, 0, 0, 0])).splice(0, 4, a.x, a.y, a.z || 0, a.rig ? a.rig.facing : a.facing || 0);   // (where each was, and its facing, before the step: a frame between steps draws them part way)
     for (const q of this.platforms) (q._ip || (q._ip = [0, 0, 0])).splice(0, 3, q.x, q.y, q.z);
     for (const c of this.cameras) c._was = c.pose; this._stepAt = this.game.real;
-    if (this.passing) { this._pass(dt); for (const c of this.cameras) { c.update(dt); c._stepPose = c.pose; } return; }   // (a door between rooms: the rest holds still)
     if (this.level.stream) this.level.stream(this);   // (a terrain: the heightfields near the actors)
     // where the platforms go this step (worked out first, given to Rapier after the heroes' controllers have looked:
     // a controller that saw a platform's next place would carry its rider some steps and not others)
@@ -2577,7 +2463,7 @@ Object.assign(World3D.prototype, {
     const k = 1 - (this._al ?? 1);
     for (const h of this._beams) {   // a flashlight: from the actor's hand, along its facing (drawn part way between steps, as it is)
       const L = h._L, a = h.actor, w = a._ip, m = w && k && Math.abs(w[0] - a.x) + Math.abs(w[1] - a.y) < 40 ? k : 0, f = a.facing + (m ? E.angDiff(a.facing, w[3]) * m : 0);
-      const on = h.on && (a.visible !== false || (this.passing && this.passing.a === a)); L.intensity = on ? h.power * flick(h, t) : 0; L.castShadow = this.shadows && h.shadow;   // (kept as it is while out: no shader built mid-game)
+      const on = h.on && a.visible !== false; L.intensity = on ? h.power * flick(h, t) : 0; L.castShadow = this.shadows && h.shadow;   // (kept as it is while out: no shader built mid-game)
       if (!on) continue;
       const x = a.x + (m ? (w[0] - a.x) * m : 0) + Math.cos(f) * 5, y = a.y + (m ? (w[1] - a.y) * m : 0) + Math.sin(f) * 5, z = (a.z || 0) + (m ? (w[2] - (a.z || 0)) * m : 0) + h.height, cp = Math.cos(h.pitch);
       L.position.set(x / U, z / U, y / U); L.target.position.set((x + Math.cos(f) * cp * 60) / U, (z + Math.sin(h.pitch) * 60) / U, (y + Math.sin(f) * cp * 60) / U); L.target.updateMatrixWorld();
@@ -3010,11 +2896,8 @@ World3D.SETTINGS = [
   { key: 'shadows3d', label: 'Shadows', group: 'Display', value: true, help: 'Torches and the sun cast real shadows.' },
   { key: 'filter3d', label: 'Filter', group: 'Display', value: 'clean', options: [['clean', 'None'], ['cel', 'Comic cel'], ['pixel', 'Pixel']], help: 'A look over the whole picture: comic-book ink and flat light, or big dithered pixels.' }
 ];
-/** the Controls setting of a game that offers tank controls (game.settings.define(E.World3D.CONTROLS), or in menu.settings):
- *  camera.steer reads it */
-World3D.CONTROLS = { key: 'tank3d', label: 'Tank controls', group: 'Game', value: false, help: 'Up walks forward the way your character faces, down backs away, left and right turn it, whatever the camera does. Off: the stick moves it the way the camera looks.' };
 // their words are the engine's lines (engine.setting.<key>, .help, .<option>): the menus show them in the player's language
-if (E.lang && E.lang.engine) { const L = {}; for (const sp of [...World3D.SETTINGS, World3D.CONTROLS]) { const id = 'engine.setting.' + sp.key; L[id] = sp.label; if (sp.help) L[id + '.help'] = sp.help; for (const o of sp.options || []) L[id + '.' + o[0]] = o[1]; } E.lang.engine(L); }
+if (E.lang && E.lang.engine) { const L = {}; for (const sp of World3D.SETTINGS) { const id = 'engine.setting.' + sp.key; L[id] = sp.label; if (sp.help) L[id + '.help'] = sp.help; for (const o of sp.options || []) L[id + '.' + o[0]] = o[1]; } E.lang.engine(L); }
 Object.defineProperties(World3D, {
   /** 'WebGPU' | 'WebGL 2' | 'none': what draws the 3D picture (after init) */
   backend: { get: () => PAGE.backend },

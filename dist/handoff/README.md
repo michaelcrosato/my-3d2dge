@@ -1,4 +1,4 @@
-# my-3D2dge handoff package (v0.178.0)
+# my-3D2dge handoff package (v0.179.0)
 
 Everything a coding agent needs to build, run, test and check a game on my-3D2dge, in one folder of text files: the 2D
 engine, the 3D engine with the libraries it loads, their manuals, the genre kits (complete games: a 2D shoot-'em-up,
@@ -20,7 +20,7 @@ changed and why helps: it shows what the engine lacks.
 | which kit is which | `kits/README.md`: the 2D and the 3D tables (the card's Genre playbook names the kit for each genre that has one) |
 | a name in the 2D engine | `grep -n "ledge\|landing" API-INDEX.md`: every public name, one line each (search it, don't read it whole) |
 | a name in the 3D engine (`E.World3D`, `world.hero`, `world.camera`) | `grep -n "camera.lock" my-3d2dge-3d.js`: its header, the 3D manual, names them all |
-| a module (grids and turns, races, fights, an RPG's rules, songs ...) | `modules/<name>.js`, whose header is its manual (`my-3d2dge.js` carries every module) |
+| a module (an arcade's frame, Mode 7, a DualSense's extras, 52in1's sessions ...) | `modules/<name>.js`, whose header is its manual (`my-3d2dge.js` carries every module) |
 | a genre's recipe, the look to aim for, heights, recorded sessions | `AI_GUIDE.md` (search it) |
 | objects without drawing code (a barrel, a table, a tree) | `docs/ASSETS.md`, then `node tools/asset-find.mjs "market stall"` |
 | what a body can do, every move and clip, seen before you write a line | the playground in Emberdeep, the engine's own game: in the play file (my-3d2dge on 52in1, or the repository's `index.html`), the title's GALLERY, then PLAYGROUND (every move a hero can make, in the hands) and CLIPS (each clip played by name, with its line). Here, with no browser: `docs/CLIPS.md` and `tools/anim-strip.mjs` |
@@ -50,7 +50,7 @@ What differs is the camera.
    still does there (the game and its scenes, input, the rigs and moves, the HUD, menus, sound).
 2. **A 3D game: read the 3D manual too**, the header of `my-3d2dge-3d.js` (about 7,000 tokens, to its first `*/`): how
    to host the page, the mental model, a complete game, the level, the world, actors, the camera (chase, first person,
-   fixed, zones, lock-on), things and shapes, the rules. Don't read the code below it.
+   fixed, lock-on), things and shapes, the rules. Don't read the code below it.
 3. **Start from a game, not an empty file.** The kit for your genre, if it has one (`kits/`: a 2D shoot-'em-up, 3D
    action and a 3D shooter; the card's Genre playbook names them, `kits/README.md` says which file is which):
    `kits/shooter.js` is a complete 2D game, readable (its title, play and end, the modules it rests on, sound, touch

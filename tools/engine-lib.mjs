@@ -5,11 +5,11 @@
 // assets-test, doctrine-check, modules-test and kits-test.
 // A module's header (/*! ... */) is its manual. Its first lines say what it is, which editions it loads after and which
 // modules it needs:
-//   my-3D2dge module GRID v0.60.0: grids, paths, fields of view and turns
+//   my-3D2dge module ARCADE v0.60.0: the coin-op's frame: scores, lives, credits, turns, the attract mode
 //   https://github.com/michaelcrosato/my-3d2dge (MIT License)
 //   Loads after: the full engine or the agent edition. Needs: no other module.
-// ("Loads after: the full engine only." for a module that uses a name the agent edition doesn't have; "Needs: grid, gen."
-// for one built on others.) MY3D2DGE_MODULES (folders, comma-separated) adds modules from elsewhere: modules-test's
+// ("Loads after: the full engine only." for a module that uses a name the agent edition doesn't have; "Needs: hub."
+// for one built on another.) MY3D2DGE_MODULES (folders, comma-separated) adds modules from elsewhere: modules-test's
 // fixture, in a copy of the repository.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, isAbsolute } from 'node:path';
@@ -85,5 +85,5 @@ export function load(edition = 'full', o = {}) {
   return ctx.My3D2dge;
 }
 
-/** the modules a slice names in its header ("@modules grid gen"), from its source: [names] */
+/** the modules a slice names in its header ("@modules arcade dualsense"), from its source: [names] */
 export const sliceModules = src => { const m = /@modules ([a-z0-9 -]+)/.exec(src.slice(0, src.indexOf('*/') + 2)); return m ? m[1].trim().split(/\s+/) : []; };

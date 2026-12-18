@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module MODE7 v0.178.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.179.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17,12 +17,12 @@ billboards (rigs drawn at the size their distance gives, sprites, models, your o
   right: the horizon tilts, After Burner's turns) }; m7.chase(body, { back: 56, h: 34, angle }) puts it behind a body
   (body.angle, or angle) each step: back 0 and a low h is first person.
 - In draw: m7.rig(rig, x, y, z), m7.sprite(spr or E.anim, x, y, z, { scale, flip, t, target }), m7.shape(id, x, y, z,
-  { facing, size, params, mats }) (full engine), m7.mesh(model, x, y, z, o) (the mesh module's E.Mesh, o its draw's:
-  yaw, pitch, roll, colors, target), m7.quad([[x, y, z], ...], color, target, layer) (a wall, a sign: a flat polygon in
-  the world; one lying flat sorts by its far edge; layer -1 draws it first: pillars under a raised track), m7.add(x, y,
-  z, (g, sx, sy, k) => ..., { target, w, h }) gather what is drawn (k: screen pixels per world unit there); m7.draw(r,
-  cam) draws sky, floor, fog and them, far to near, as an overlay (in a split screen, in r.viewport: give each player's
-  cam).
+  { facing, size, params, mats }) (full engine), m7.mesh(model, x, y, z, o) (a model: any { draw(g, project, o) },
+  given the camera's project(x, y, z) -> [sx, sy, k] or null and o with x, y, z; o.target), m7.quad([[x, y, z], ...],
+  color, target, layer) (a wall, a sign: a flat polygon in the world; one lying flat sorts by its far edge; layer -1
+  draws it first: pillars under a raised track), m7.add(x, y, z, (g, sx, sy, k) => ..., { target, w, h }) gather what
+  is drawn (k: screen pixels per world unit there); m7.draw(r, cam) draws sky, floor, fog and them, far to near, as an
+  overlay (in a split screen, in r.viewport: give each player's cam).
 - m7.pick(sx, sy) -> { target, k } nearest under a screen point in the view last drawn (a target's box: a sprite's or
   model's drawn size, add's w x h units over its foot; a quad blocks what is behind it), or null; m7.pick(sx, sy, [{ x,
   y, z, w, h, target }]) tests those boxes through the camera begun, nothing drawn: a light gun's shot that replays
@@ -148,8 +148,9 @@ class Mode7 {
       if (sp) g.drawImage(sp.cv, Math.round(sx - sp.foot[0]), Math.round(sy - sp.foot[1]));
     });
   }
-  /** gather a model (the mesh module's E.Mesh, or any { draw(g, project, o) }) at (x, y, z), drawn through this camera:
-   *  o as its draw takes (yaw, pitch, roll, scale, colors), o.target (m7.pick finds it by the box it was drawn in) */
+  /** gather a model (any { draw(g, project, o) }: project(x, y, z) -> [sx, sy, k] or null through this camera, o with x,
+   *  y, z and fog's mix: ['#hex', t]) at (x, y, z), o as its draw takes, o.target (m7.pick finds it by the box it was
+   *  drawn in) */
   mesh(model, x, y, z = 0, o = {}) {
     return this.add(x, y, z, (g, sx, sy, k) => {
       const a = g.globalAlpha, fog = this.o.fog; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;

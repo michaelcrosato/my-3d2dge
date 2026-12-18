@@ -12,9 +12,6 @@
 //   6. zoom: none where a slice has it off (the shooter's playfield is the whole screen): a pinch leaves it as it is
 //  10. shooter's arcade frame: the vertical stage's last ship lost brings a continue a tap takes; the horizontal stage
 //      (#shooter/horizontal) plays; its end brings initials by taps, the table, and a tap goes to the title
-//  17. army (tools/fixtures/army.html, the strategy module): 200 units under orders update and draw within the budget
-//      (30 ms, the median); r.pick gives what was drawn under a point, front to back; a tap on a unit selects it, a tap
-//      on open ground orders it there, a drag pans the camera, a long press and a drag draws a box that selects
 //  24. touchless (tools/fixtures/touchless.html: touch: 'never'): no touch buttons, a notice that a controller or a
 //      keyboard is needed with Settings (a tap opens them), gone at a key
 //  25. menus: the engine's own under a thumb, at least 44 CSS px held either way: E.Menu's rows (the shared GAME OVER, the
@@ -39,7 +36,9 @@
 // roguelike's walk, the fighter's motions, the sky's buttons and its long menu, the tactics', RTS's, sim's, pinball's and
 // artillery's taps, the fighter's mode menu, the stick's half's two columns and its steering in play, the RTS's end menu,
 // the platformer's toast over its card and its two thumbs (input.clicked()). The 3D kits hold the columns, GAME OVER's
-// flick and the toast over a card (tools/kit3d-test.mjs, 4).
+// flick and the toast over a card (tools/kit3d-test.mjs, 4). The army's case (17) went with the strategy module and its
+// fixture: 200 units under orders in budget, r.pick over a crowd, a tap that selects and orders, a long press's box, a drag
+// that pans (r.pick on a kept image and the free camera's drag stay in tools/contract-test.mjs).
 // Usage: node tools/phone-test.mjs [kit ...]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1
 // on failure. Each check prints what it measured, so a failure says what a player would have seen.
 import { chromium } from './browser.mjs';
@@ -336,91 +335,6 @@ if (want('shooter')) {
   await wait(200); const h1 = await ev(page, () => window.__game.scenes['shooter-horizontal'].state()); await wait(1100); await tapAt(120, 200); await wait(900);
   const back = await ev(page, () => window.__game.game.sceneName);
   check('shooter (touch): #shooter/horizontal plays; its end brings initials by taps, the table, then the title', h0.x > 0 && w === 'entry' && !!wheel && h1.ending === 'table' && (h1.table[0] || {}).name === 'BAA' && back === 'title' && !errors.length, JSON.stringify({ x: h0.x, w, top: h1.table[0], back }) + (errors.length ? ' errors: ' + errors.join(' | ') : ''));
-  await ctx.close();
-}
-
-/* 17. army: 200 units in budget; r.pick; a tap selects and orders, a drag pans, a long press and a drag boxes */
-if (want('army')) {
-  console.log('army: 200 units under orders on a phone');
-  const ctx = await browser.newContext({ viewport: SIDE, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  const page = await ctx.newPage(), errors = [], cdp = await ctx.newCDPSession(page);
-  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
-  await page.goto(pathToFileURL(resolve('tools/fixtures/army.html')).href);
-  await page.waitForFunction(() => window.__fx && window.__fx.game.time > 2);
-  const r = await ev(page, () => new Promise(res => {   // 180 frames as the armies march and meet
-    const g = window.__fx.game, d = []; let n = 0;
-    const tick = () => { d.push(g.stats.renderMs + g.stats.updateMs); if (++n < 180) requestAnimationFrame(tick); else { d.sort((a, b) => a - b); res({ med: d[90], p95: d[171], units: window.__fx.rts.units.filter(u => !u.building).length, drawn: g.stats.actors }); } };
-    requestAnimationFrame(tick);
-  }));
-  check('army: 200 units under orders update and draw within 30 ms a frame (the median)', r.med < 30 && r.units >= 150, `${r.med.toFixed(1)} ms (95% within ${r.p95.toFixed(1)}), ${r.units} units standing, ${r.drawn} drawn`);
-  // r.pick: a point on each body drawn picks it; where several overlap, the nearest comes first; open ground picks none
-  const p = await ev(page, () => {
-    const { game, rts } = window.__fx, R = game.r, S = game.screen, out = { tried: 0, found: 0, stacks: 0, sorted: 0, empty: null };
-    for (const u of rts.units.filter(u => !u.building && rts.visible(u))) {   // (the fog hides foes out of sight: not drawn)
-      const [sx, sy] = R.w(u.x, u.y, 0); if (sx < 8 || sy < 16 || sx > S.W - 8 || sy > S.H - 4) continue;
-      const hit = R.pick(sx, sy - 6); out.tried++; if (hit.includes(u)) out.found++;
-      if (hit.length > 1) { out.stacks++; if (hit.every((v, i) => !i || game.view.order(hit[i - 1].x, hit[i - 1].y, 0) >= game.view.order(v.x, v.y, 0))) out.sorted++; }
-    }
-    for (let y = 10; y < S.H && !out.empty; y += 12) for (let x = 10; x < S.W && !out.empty; x += 12)
-      if (rts.units.every(u => Math.hypot(...R.w(u.x, u.y, 0).map((v, i) => v - [x, y][i])) > 40)) out.empty = [x, y, R.pick(x, y).length];
-    return out;
-  });
-  check('army: r.pick gives what was drawn under a point, front to back', p.tried > 50 && p.found === p.tried && p.stacks > 10 && p.sorted === p.stacks && p.empty && p.empty[2] === 0, `${p.found} of ${p.tried} bodies picked; ${p.sorted} of ${p.stacks} overlaps nearest first; open ground ${p.empty ? p.empty[2] + ' picked' : 'not found'}`);
-  // a tap on a blue unit selects it; a tap on open ground orders it there. A unit alone under the finger, with 2 pixels
-  // to spare all round, and the battle holding still meanwhile (timeScale 0: the steps still read input), so none marches
-  // under the finger while the tap travels; the open ground found once it holds still (found before, a march can cross it
-  // before the tap), and every body redrawn as it now stands first (an image kept from before, mid-swing, can be wider):
-  // frames drawn, not time, since a slow machine draws fewer in a while
-  await ev(page, () => { window.__fx.game.timeScale = 0; window.__fx.held = window.__fx.drawn; });
-  await page.waitForFunction(() => window.__fx.drawn - window.__fx.held >= 6, null, { timeout: 10000 });
-  p.empty = await ev(page, () => { const { game, rts } = window.__fx, R = game.r, S = game.screen;
-    for (let y = 10; y < S.H; y += 12) for (let x = 10; x < S.W; x += 12)
-      if (rts.units.every(u => Math.hypot(...R.w(u.x, u.y, 0).map((v, i) => v - [x, y][i])) > 40)) return [x, y, R.pick(x, y).length];
-    return null; });
-  const css = (x, y) => ev(page, ([x, y]) => { const S = window.__fx.game.screen, rc = S.canvas.getBoundingClientRect(); return [rc.left + (x * S.S + S.OX) / S.dpr, rc.top + (y * S.S + S.OY) / S.dpr]; }, [x, y]);
-  const one = await ev(page, () => { const { game, rts } = window.__fx, R = game.r, S = game.screen;
-    const solo = (u, x, y) => [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]].every(([dx, dy]) => { const h = R.pick(x + dx, y + dy); return h.length === 1 && h[0] === u; });
-    for (const alone of [true, false]) for (const u of rts.of('blue').filter(u => !u.building)) { const [sx, sy] = R.w(u.x, u.y, 0); if (sx > 20 && sy > 30 && sx < S.W - 20 && sy < S.H - 10 && R.pick(sx, sy - 6)[0] === u && (!alone || solo(u, sx, sy - 6))) return { id: u.id, at: [sx, sy - 6] }; }
-    return null; });
-  let sel = null, ord = null;
-  if (one) {
-    const [x, y] = await css(...one.at); await page.touchscreen.tap(x, y); await wait(200);
-    sel = await ev(page, () => window.__fx.rts.selected.map(u => u.id));
-    const [gx, gy] = await css(p.empty[0], p.empty[1]); await page.touchscreen.tap(gx, gy); await wait(200);
-    ord = await ev(page, id => { const u = window.__fx.rts.units.find(u => u.id === id); return u && u.orders[0] ? u.orders[0].kind : null; }, one.id);
-  }
-  await ev(page, () => { window.__fx.game.timeScale = 1; });
-  check('army: a tap on a unit selects it, a tap on open ground orders it there', !!one && !!p.empty && sel.length === 1 && sel[0] === one.id && ord === 'move', one ? `selected ${JSON.stringify(sel)} (tapped ${one.id}), then its order: ${ord}` : 'no unit in front on screen');
-  // a long press and a drag draws a box that selects the units inside (before any drag has moved the camera: it eases)
-  const box = await ev(page, () => { const { game, rts } = window.__fx, R = game.r, S = game.screen, blue = rts.of('blue').filter(u => !u.building);   // (they hold still for it)
-    for (const u of blue) { u.K = Object.assign({}, u.K, { sight: 0 }); } rts.order(blue, 'stop');
-    const pts = blue.map(u => R.w(u.x, u.y, 0)).filter(q => q[0] > 12 && q[1] > 12 && q[0] < S.W - 12 && q[1] < S.H - 12);
-    if (pts.length < 3) return null; const xs = pts.map(q => q[0]).sort((a, b) => a - b), ys = pts.map(q => q[1]).sort((a, b) => a - b);
-    return [xs[0] - 6, ys[0] - 6, xs[xs.length - 1] + 6, ys[ys.length - 1] + 6, pts.length]; });
-  let boxed = 0, inside = 0, strays = 0;
-  if (box) {
-    const [ax, ay] = await css(box[0], box[1]), [bx, by] = await css(box[2], box[3]);
-    // (where each unit stood on the screen in the step that selected: the crowd still jostles after it, and on a page slow
-    // to answer the measure came far enough after the box to find a unit past its edge, 1 of 58 in a full run)
-    await ev(page, () => { const { game, rts } = window.__fx, R = game.r, input = rts.input.bind(rts); let was = rts.selected; window.__boxAt = null;
-      rts.input = (...a) => { const r = input(...a); if (rts.selected !== was) { was = rts.selected; window.__boxAt = new Map(rts.units.map(u => [u, R.w(u.x, u.y, 0)])); } return r; }; window.__boxInput = input; });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: ax, y: ay }] }); await wait(600);   // a long press (.45 s), then the drag
-    for (const q of line([ax, ay], [bx, by], 10)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: q[0], y: q[1] }] }); await wait(25); }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(250);
-    // (stopped, the crowd still jostles: a unit at the box's edge may be a few pixels past it, so those well inside must be
-    // selected and those selected near it; those inside still standing: a foe may strike one down meanwhile)
-    [boxed, inside, strays] = await ev(page, b => { const { game, rts } = window.__fx, R = game.r, S = rts.selected, m = 8, B = window.__boxAt, at = u => (B && B.get(u)) || R.w(u.x, u.y, 0);
-      rts.input = window.__boxInput;
-      const within = (q, d) => q[0] >= b[0] - d && q[0] <= b[2] + d && q[1] >= b[1] - d && q[1] <= b[3] + d, core = rts.of('blue').filter(u => !u.building && !u.dead && within(at(u), -m));
-      return [S.length, core.length, S.filter(u => !within(at(u), m)).length + core.filter(u => !S.includes(u)).length]; }, box);
-  }
-  check('army: a long press and a drag draws a box that selects the units inside', !!box && inside >= 3 && boxed >= inside && !strays && !errors.length, `${boxed} selected, ${inside} well inside, ${strays} selected outside or left out (${box ? box[4] : 0} at the start)${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-  // a drag on open ground pans the camera
-  const cam0 = await ev(page, () => [window.__fx.game.cam.x, window.__fx.game.cam.y]);
-  await drag(cdp, line([SIDE.width * .5, SIDE.height * .8], [SIDE.width * .3, SIDE.height * .55], 12)); await wait(300);
-  const cam1 = await ev(page, () => [window.__fx.game.cam.x, window.__fx.game.cam.y]);
-  check('army: a drag on open ground pans the camera', Math.hypot(cam1[0] - cam0[0], cam1[1] - cam0[1]) > 20, `the camera moved ${Math.hypot(cam1[0] - cam0[0], cam1[1] - cam0[1]).toFixed(0)} px`);
-  mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', 'army.png') });
   await ctx.close();
 }
 
