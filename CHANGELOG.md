@@ -5,6 +5,14 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.6 (2026-12-18)
+
+- **Docs**: the moves plan says who can work beside whom, and when (`docs/HANDOFF-MOVES.md`, Working on it side by
+  side; D267, the owner's word): five lanes by where an item's code lives (the poser, the body's rules, the tile map,
+  the buttons, the yard), one agent a lane, which items open today and what each later merge opens, and the rules for
+  an agent taking a piece (a draft pull request is the claim; a station is one block at the end of the yard's lists).
+  Each part has its label under its heading and the Progress table a column for it.
+
 ## 0.171.5 (2026-12-18)
 
 - **Tools**: a look from GitHub's machines, for a session whose own machine cannot open a browser (D266): the workflow

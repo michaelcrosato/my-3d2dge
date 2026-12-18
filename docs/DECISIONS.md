@@ -5364,3 +5364,22 @@ still leave theirs out.
   machine (then the tools run where the work is, and this is one more way).
 - **Answered:** this session's call, flagged in the pull request; reversible: delete the workflow and the tool
 - **Landed in:** v0.171.5
+
+## D267 · 2026-12-18 · The moves plan says who can work beside whom: five lanes, and a draft pull request as the claim
+
+- **Principle:** the owner's word (2026-12-18): "label things so that one would know what parts can be worked on in parallel and when. This is
+  just so i have a couple other agent accounts that can work on this if it is possible. If it isnt that is fine we can just continue to work on
+  one thing at a time." CLAUDE.md: when main has moved, fetch, rebase, take the next version, rebuild.
+- **Call:** it is possible, in lanes (`docs/HANDOFF-MOVES.md`, Working on it side by side). Five lanes by where an item's code lives: P, the
+  poser (the figure and its actions); M, the body's rules (the Mover and the Platformer); T, the tile map; I, the buttons; Y, the yard. One
+  agent in a lane at a time, the lanes beside each other, M beside T with care (both reach into the body's step). Open today: B1, D1, the
+  rules of C2 to C6, F1 to F4 and F6, A9 and the first of B12's tools. Everything that is a pose waits for B2, and the table there says what
+  each later merge opens. Merging stays a queue: each merge is a version, and the branch behind it rebuilds and runs its suites again. An
+  agent claims an item by opening its pull request as a draft before the first line, titled with the lane and the item; a station is added as
+  one block at the end of each of the yard's lists. Each part carries its label under its heading, and the Progress table a column.
+- **Why:** one engine file, one playground file and a version on every merge make two branches collide wherever they touch the same lines, and
+  not otherwise; the plan's own cross-references say which items stand on which. The lanes are read from those and from the engine's sections,
+  not tried: no two agents have yet built two of this plan's items at once. What would change it: the first pair that does and finds a lane too
+  wide or too narrow (it corrects the table in its own pull request), or the yard's stations made data, which would open lane Y to more than one.
+- **Answered:** the owner's word for the labels; the lanes, their order and the claim's rule are this entry's, reversible
+- **Landed in:** v0.171.6
