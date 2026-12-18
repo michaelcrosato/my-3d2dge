@@ -159,7 +159,7 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    every scripted jump in the suites and every game on the Mover unless they are options.
 2. **A pose is not only a picture.** The fighting module makes its hurt and hit boxes from the rig's joints
    (`engine/modules/fight.js`, `_boxes`); shots, bolts and strikes leave from `rig.hand()` and `rig.tip()` (Emberdeep's
-   skills and monsters, and kits such as the brawler); every humanoid monster's reach is measured on a
+   skills and monsters, and the 3D action kit's strikes); every humanoid monster's reach is measured on a
    spare rig with `rig.update(1, ...)` (`30-monsters-core.js`, and the 3D action kit the same way); `checkRig` fails a
    body whose hand or tip moves more than .01 with a look, "so a look would move a shot". So an added breath, a
    spring, a carried blend or a locked foot (B4, B5, B7, B9) changes play and replays in those games unless `hand()`
@@ -168,8 +168,8 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    way to empty every weight, spring and carried offset at once. That is the open call D174 (the Wanderer's bolt
    leaves up to 8 units off after a calm pose, "the fix is a small public engine way to empty them, in both
    editions"): Part B settles it, in B2. Kept as they are: `E.Humanoid.pose(id, (J, w, rig) => ...)`, a class that
-   extends the Humanoid (the brawler's `Fighter`), and game code that writes `rig.J` after `update` (Emberdeep's
-   flask).
+   extends the Humanoid (a game's own; none in the repository since D274), and game code that writes `rig.J` after
+   `update` (Emberdeep's flask).
 3. **Time is game time.** Every rate here is in seconds of `dt`, and a step is 1/120 s times the game's `timeScale`:
    slow motion makes steps shorter, never fewer, and a pause still runs them with `dt` 0 (section 10). So a blend, a
    tap, a hold and a window are measured in game seconds, never in the wall clock and never as a count of steps: a
@@ -602,11 +602,13 @@ weights, rates and contact hacks of its own. The first step changes nothing on s
 layers below with the same joints, proved by a short list of filmstrips (the run in four facings, a jump, a hang, a
 carry, an attack) staying the same pixels (Grok). Each later item lands with its own checks.
 
-That first step's proof is wider than a short list, and most of it exists: `node tools/kits-test.mjs --compare <the
-kits before>` films every 2D kit beside the build before it and fails on a pixel; `tools/filmstrip.mjs --compare ...
---expect-same` does the same for Emberdeep's pages (the page before is in git: `git show <commit>:examples/emberdeep.html`);
-new is a check in Node that compares every joint, in every state of `CHAR_STATES` and each build of body, with the
-engine before. A warning from the log: the built-in poses (cheer, cast, guard, kneel, crouch, wave, hips, block, down,
+That first step's proof is wider than a short list, and most of it exists:
+`tools/filmstrip.mjs --compare ... --expect-same` films Emberdeep's pages beside the build before (the page before is
+in git: `git show <commit>:examples/emberdeep.html`) and fails on a pixel; it carries most of the proof now,
+Emberdeep's heroes, monsters, gallery and playground holding the figure's moves.
+`node tools/kits-test.mjs --compare <the kits before>` does the same for the one 2D kit left since D274, the shooter
+(its title and its play); new is a check in Node that compares every joint, in every state of `CHAR_STATES` and each
+build of body, with the engine before. A warning from the log: the built-in poses (cheer, cast, guard, kneel, crouch, wave, hips, block, down,
 die) are the rig's own solve, and the last plan that moved them onto the pose registry was refused, since "as `(J, w)`
 functions they would blend differently and change what every game shows" (F8.10). The split keeps the solve's own
 order wherever a pose leans on it. And every item after the first comes behind the frame's switch, with the hands a
@@ -905,7 +907,7 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   use button stands where TWIRL stood, and the twirl on a phone is the stick's turn alone. "The slots" is one button
   that opens a row under the thumb, or four more.
   The engine's touch stick has no outer ring (its push ends at 1, at the stick's radius): sprint at the rim is the
-  touch assist the 3D shooter and horror kits have (the stick pushed past .9, while `input.assist` is on), with a SPRINT button
+  touch assist the 3D shooter has (the stick pushed past .9, while `input.assist` is on), with a SPRINT button
   when assists are off, since touch is an add-on that must not change how the game plays (`docs/CONTROLS.md`).
 - **F7. Reach and operate** (all four): press a button, flip a switch, turn a valve or a crank, open a drawer, try a key;
   a floor plate stamped on; the near hand reaching a contact (B8), the body turning to it as part of the action. The

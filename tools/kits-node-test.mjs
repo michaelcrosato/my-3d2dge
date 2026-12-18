@@ -10,11 +10,11 @@
 // starts: a hero that a hit now drops onto spikes, a boss that can't be reached, a part the diet cut that a game calls.
 // What it cannot see, and tools/kits-test.mjs (in a browser) does: a pixel (the stand-in page draws nothing: a draw's
 // errors show, no picture does), the 3D kits (they build their world with WebGL), a kit's size in tokens, its words
-// in the test languages, the two racers' GBA screen, the reference editions' title menu, and --compare. A pass here
-// is not a pass there: a browser lays text out by its font, and a proof's hash here need not be a browser's.
+// in the test languages, the reference editions' title menu, and --compare. A pass here is not a pass there: a browser
+// lays text out by its font, and a proof's hash here need not be a browser's.
 // Each kit plays in a process of its own (a kit that hangs or throws stops only itself), --jobs at a time (the
-// machine's cores, 8 at most); a kit has --limit seconds to finish (900). The whole suite takes a few minutes: the
-// park's ten days and the RTS's match are the long ones.
+// machine's cores, 8 at most); a kit has --limit seconds to finish (900). Its bot is most of a kit's time: the
+// shooter's, the horizontal stage to its battleship.
 //   --dir <dir>   the kits of another build, in place of dist/kits. git keeps every build's kits, so whether a bot
 //                 that fails here failed before a change is one command away:
 //                 git show <commit>:dist/kits/my-3d2dge-<id>.html > <dir>/my-3d2dge-<id>.html

@@ -1,9 +1,9 @@
 // The SHOOTER kit's game (a vertical shoot-'em-up stage, then a horizontal one: waves, power-ups, bosses; 1943 and Raiden, then Gradius and R-Type), readable: the starter's shell (src/starter/00-shell.js), then
-// the slice from line 178 (src/starter/30-shooter.js: its header says what it plays and how), then the start (90-start.js), as the
+// the slice from line 165 (src/starter/30-shooter.js: its header says what it plays and how), then the start (90-start.js), as the
 // single-file kit holds them between GAME START and GAME END. shooter.html plays it; node kits/test.mjs shooter runs it headless.
 /* ============================== GAME START ==============================
  * MY-3D2DGE STARTER: a title menu and vertical slices, one per genre (a genre kit file holds one; the file with every
- * slice adds an animation lab). Each slice is a complete small game, written to be copied and changed: its own header
+ * slice holds them all). Each slice is a complete small game, written to be copied and changed: its own header
  * (below this shell) says what it plays, its keys and touch controls, its deep links and how it works.
  * FULL SCREEN, ANY SHAPE: res: 'ps1', expand: true. 320 x 240 is the least the screen shows; a wider or taller window
  * shows more world (r.W x r.H grows), so every HUD anchors to r.W and r.H, never to 320 and 240, and every level fills
@@ -24,7 +24,7 @@ const E = My3D2dge, { px, clamp, lerp, approach, TAU } = E;
 const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', bg: '#07060d' });
 const P = game.particles, L = game.lights, A = game.audio;
 const scenes = {};
-let gpu = null;                               // WebGPU lighting, used by the adventure slice only
+let gpu = null;                               // WebGPU lighting, for a slice that turns it on (none does since D274)
 const best = (k, v) => { const old = E.store.get('best:' + k, 0); if (v > old) E.store.set('best:' + k, v); return Math.max(old, v); };
 // a prompt in the player's own controls, after rebinding: 'J Sword' on a keyboard, '□ Sword' on a pad (X with Xbox's), 'ATTACK Sword' (the
 // button's name) on a touch screen, where the buttons sit over the bottom corner: touch() says so, to move a prompt off it.
@@ -33,20 +33,7 @@ const prompt = (a, word) => E.t('starter.prompt', { key: game.input.label(a), wo
 // each slice: its scene's id, its title entry, a line about it, and its family (the title groups them under it), as lines:
 // starter.slice.<id>, starter.slice.<id>.about and starter.family.<family>
 const SLICES = [
-  { id: 'adventure', label: 'ADVENTURE', about: 'TOP-DOWN ACTION ADVENTURE', family: 'ACTION ADVENTURE' },
-  { id: 'platformer', label: 'PLATFORMER', about: 'SIDE-SCROLLING PLATFORMER', family: 'PLATFORM' },
-  { id: 'brawler', label: 'BRAWLER', about: 'SIDE-SCROLLING BEAT-EM-UP', family: 'FIGHTING' },
-  { id: 'fighting', label: 'FIGHTING', about: 'ONE ON ONE, BEST OF THREE', family: 'FIGHTING' },
   { id: 'shooter', label: 'SHOOTER', about: 'VERTICAL SHOOT-EM-UP', family: 'ARCADE' },
-  { id: 'pinball', label: 'PINBALL', about: 'ONE TABLE: RAMP, MULTIBALL, JACKPOT', family: 'ARCADE' },
-  { id: 'sky', label: 'SKY', about: 'PLANE, SKYDIVE, BELT, GLIDER, HELICOPTER, AIRSHIP', family: 'FLIGHT' },
-  { id: 'rpg', label: 'RPG', about: 'A JOURNEY: TOWN, WORLD, CAVE, BATTLES', family: 'RPG' },
-  { id: 'roguelike', label: 'ROGUELIKE', about: 'A CRYPT OF TEN GENERATED FLOORS', family: 'RPG' },
-  { id: 'tactics', label: 'TACTICS', about: 'TAKE THE HILL FORT, TURN BY TURN', family: 'STRATEGY' },
-  { id: 'rts', label: 'RTS', about: 'GATHER GOLD, RAISE AN ARMY, BURN THEIR CAMP', family: 'STRATEGY' },
-  { id: 'artillery', label: 'ARTILLERY', about: 'TWO TEAMS OF THREE ON AN ISLAND THAT BLOWS APART', family: 'STRATEGY' },
-  { id: 'sim', label: 'SIM', about: 'BUILD A THEME PARK, KEEP THEM SMILING', family: 'SIMULATION' },
-  { id: 'animlab', label: 'ANIMATION LAB', about: 'EVERY MOVE, SKIN AND VIEW', family: 'TOOLS' }
 ].map(s => Object.assign(s, { label: E.t('starter.slice.' + s.id, null, s.label), about: E.t('starter.slice.' + s.id + '.about', null, s.about), family: s.family && E.t('starter.family.' + s.family.toLowerCase().replace(/ /g, '_'), null, s.family) }));   // (a slice of your own without lines yet shows its own words)
 /* the camera: each slice's scene says how the player may zoom it, camera: { zoom: [min, max] | false, start, tall }: the
    engine zooms it with the mouse wheel, - and =, a pinch on a phone and Settings, Camera zoom (the player's own, kept, on
@@ -101,7 +88,7 @@ const toTitle = () => game.go('title'), backOut = (m, t) => { m.onCancel = t > .
  * slice afresh on a game clock at 0, with Math.random seeded, runs n fixed steps of 1/120 s with script(i, key) pressing
  * keys (key.hold('right'), key.up('right'), key.tap('attack')), and gives a hash of what state() returns: the numbers that
  * say how the run went. fresh(), when given, runs first (seeded): it puts back what the slice keeps between visits. A
- * slice's run(n) is one (__game.scenes.adventure.run(600)): the same number every time ---- */
+ * slice's run(n) is one (__game.scenes.shooter.run(600)): the same number every time ---- */
 const proof = (id, n, script, state, fresh) => {
   const was = Math.random, I = game.input, held = new Set();
   const key = { hold: a => { held.add(a); I.hold(a); }, up: a => { held.delete(a); I.hold(a, false); }, tap: a => I.tap(a) };
@@ -1060,12 +1047,12 @@ const SHOOT = (() => {
 })();
 scenes.shooter = SHOOT;
 
-/* ---- START: the title menu, or a slice named in the address (#platformer) ---- */
+/* ---- START: the title menu, or a slice named in the address (#shooter) ---- */
 // a genre kit file holds one slice: the menu lists only the slices in this file
 for (let i = SLICES.length - 1; i >= 0; i--) if (!scenes[SLICES[i].id]) SLICES.splice(i, 1);
 titleMenu = menuOf(SLICES, { y: 76, onPick: i => game.go(SLICES[i].id) });
-// #<slice>/<part> jumps in (#arcade/maze, #shooter/horizontal): the slice's enter(data) gets { part }; a part that is a
-// scene of its own (the slice's parts: { battle: 'rpg-battle' }) starts there
+// #<slice>/<part> jumps in (#shooter/horizontal): the slice's enter(data) gets { part }; a part that is a scene of its
+// own (the slice's parts: { <part>: '<its scene>' }) starts there
 const [first, part] = (location.hash || '').slice(1).split('/'), sc = scenes[first], to = sc && part && sc.parts && sc.parts[part];
 game.start({ scenes, scene: to || (sc ? first : 'title'), data: sc && part ? { part } : undefined });
 window.__game = { game, scenes, titleMenu };   // for tests

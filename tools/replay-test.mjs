@@ -3,12 +3,13 @@
 // headless with tools/replay.mjs, and checks that the replay matched every checksum and ends in the same state:
 //   1. Emberdeep at a desk: keys, mouse aim and clicks, a dodge, the bag, the wheel
 //   2. Emberdeep on a phone (390 x 844 at 3x, a touch screen): the movement stick dragged, the action buttons tapped
-//   3. a starter game (the brawler slice), which gives no stateHash: the engine's own checksum
+//   3. a starter game (the shooter slice), which gives no stateHash: the engine's own checksum
 //   4. the first session with one input taken out: the replay must say where it diverged
 //   5. a session recorded in a browser whose own Math differs from Chromium's in the last bit (as an iPhone's Safari
 //      may: every native sin, cos, pow... is nudged by one unit in the last place before the page loads) replays in
 //      Chromium to the same state: while recording and replaying, the engine's portable math is used, not the browser's
-//   6. two players on one keyboard (the brawler: player 2 drops in on the right half with 2): both heroes, replayed
+//   6. two players on one keyboard (the players suite's page, tools/fixtures/players.html?join=1: player 2 drops in on the
+//      right half with 2): both heroes, replayed on that page (--page: it is no page of the site's)
 //   7. a session recorded in the play file (index.html?play=emberdeep, tools/play.mjs) replays on Emberdeep's own page,
 //      with what the player had set there (vibration off, stored under the play file's page) moved to the page's own name
 //   8. a session recorded at the old site's root (/, Emberdeep until v0.92.0: case 1's, its address and version changed)
@@ -21,7 +22,7 @@
 //      address: / recorded on v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play
 //      file; a clone's index.html from disk on the play file, even under a folder named game; the handoff package's
 //      /game/index.html on its own game/index.html
-//  11. Emberdeep's Copy a note at the play file's root (a note's #at/ address), recorded where the clipboard refuses
+//  11. Emberdeep's Copy a note at the play file's root (the first To check note's #at/ address), recorded where the clipboard refuses
 //      (its box, closed by Escape: the dialog's own cancel, recorded at it; then the note's panel by Escape), replays
 //      where it would take the text: in a session the box shows either way, so the replay closes the same things
 //  12. the museum (src/emberdeep/57-quarter.js, M2): arrived by a page's way home (#arena), Emberwell's panel opened by
@@ -33,13 +34,14 @@ import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { slug } from './lines.mjs';
 
 const out = resolve('check-output/replay-test'); mkdirSync(out, { recursive: true });
 const failures = [], fail = m => { failures.push(m); console.log('  FAIL ' + m); };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const ED_PROBE = '[__ed.ED.hero.x, __ed.ED.hero.y, __ed.ED.hero.hp, __ed.ED.foes.length, __ed.ED.depth, My3D2dge.session.frame]';
-const GAME_PROBE = '[My3D2dge.current.time, My3D2dge.current.cam.x, My3D2dge.current.cam.y, My3D2dge.current.sceneName, My3D2dge.session.frame]';
-const TWO_PROBE = '(s => [My3D2dge.current.time, My3D2dge.current.players.length, s.hero.x, s.hero.y, s.hero2 && s.hero2.x, s.hero2 && s.hero2.y, s.foes.map(f => f.hp), My3D2dge.session.frame])(__game.scenes.brawler.state())';
+const GAME_PROBE = '(s => [My3D2dge.current.time, s.ship.x, s.ship.y, s.score, My3D2dge.current.sceneName, My3D2dge.session.frame])(__game.scenes.shooter.state())';
+const TWO_PROBE = '[My3D2dge.current.time, My3D2dge.current.players.length, ...__fx.heroes.slice(0, 2).flatMap(h => [h.x, h.y, h.presses]), My3D2dge.session.frame]';
 
 /** open a page with recording on, play it, then save the session and the state at that moment (between two frames) */
 async function record(name, page, ctxOpts, play, probe, initScript) {
@@ -64,8 +66,8 @@ function replay(file, probe, extra = []) {
   const text = (r.stdout || '') + (r.stderr || ''), m = text.match(/ = (\[.*\])\s*$/m);
   return { code: r.status, logged: m ? m[1] : null, text };
 }
-function check(name, rec, probe) {   // (returns the replay's report)
-  const r = replay(rec.file, probe);
+function check(name, rec, probe, extra = []) {   // (returns the replay's report; extra: replay.mjs's own options, --page)
+  const r = replay(rec.file, probe, extra);
   const line = (r.text.match(/^played .*$/m) || ['(no report)'])[0];
   console.log('  ' + line);
   if (r.code !== 0) fail(name + ': the replay failed:\n' + r.text);
@@ -103,25 +105,25 @@ const phone = await record('emberdeep-phone', 'examples/emberdeep.html?record=1#
 if (!phone.S.events.some(e => e[1] === 'pointerdown' && e[4] === 'touch')) fail('emberdeep-phone: no touch input was recorded');
 check('emberdeep-phone', phone, ED_PROBE);
 
-console.log('3. a starter game (brawler)');
-const brawl = await record('brawler', 'dist/my-3d2dge.html?record=1#brawler', { viewport: { width: 800, height: 600 } }, async p => {
-  await p.waitForTimeout(1500); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
-  await p.keyboard.down('ArrowRight'); await p.waitForTimeout(900); await p.keyboard.up('ArrowRight');
-  for (let i = 0; i < 4; i++) { await p.keyboard.press('KeyJ'); await p.waitForTimeout(220); }
-  await p.keyboard.press('KeyK'); await p.waitForTimeout(1200);
+console.log('3. a starter game (shooter)');
+const shot = await record('shooter', 'dist/my-3d2dge.html?record=1#shooter', { viewport: { width: 800, height: 600 } }, async p => {
+  await p.waitForTimeout(1500); await p.keyboard.down('Space');   // (Space held: its autofire)
+  await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(900); await p.keyboard.up('ArrowLeft');
+  await p.keyboard.down('ArrowUp'); await p.waitForTimeout(600); await p.keyboard.up('ArrowUp');
+  await p.keyboard.press('KeyX'); await p.waitForTimeout(900); await p.keyboard.up('Space'); await p.waitForTimeout(600);   // (X: a bomb)
 }, GAME_PROBE);
-check('brawler', brawl, GAME_PROBE);
+check('shooter', shot, GAME_PROBE);
 
-console.log('6. two players on one keyboard (the brawler)');
-const two = await record('brawler-2p', 'dist/my-3d2dge.html?record=1#brawler', { viewport: { width: 800, height: 600 } }, async p => {
-  await p.waitForTimeout(1500); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+console.log('6. two players on one keyboard (the players suite\'s page)');
+const two = await record('players-2p', 'tools/fixtures/players.html?join=1&record=1', { viewport: { width: 800, height: 600 } }, async p => {
+  await p.waitForTimeout(800);
   await p.keyboard.press('Digit2'); await p.waitForTimeout(400);   // player 2 drops in on the keyboard's right half
-  await p.keyboard.down('KeyD'); await p.keyboard.down('ArrowRight'); await p.waitForTimeout(900); await p.keyboard.up('KeyD'); await p.keyboard.up('ArrowRight');
-  for (let i = 0; i < 3; i++) { await p.keyboard.press('KeyF'); await p.waitForTimeout(160); await p.keyboard.press('Period'); await p.waitForTimeout(160); }
-  await p.keyboard.press('KeyG'); await p.waitForTimeout(1000);   // (G: player 1's kick)
+  await p.keyboard.down('KeyD'); await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(900); await p.keyboard.up('KeyD'); await p.keyboard.up('ArrowLeft');   // (toward each other)
+  for (let i = 0; i < 3; i++) { await p.keyboard.press('KeyF'); await p.waitForTimeout(160); await p.keyboard.press('Period'); await p.waitForTimeout(160); }   // (F: player 1's attack, .: player 2's)
+  await p.keyboard.down('KeyW'); await p.keyboard.down('ArrowDown'); await p.waitForTimeout(600); await p.keyboard.up('KeyW'); await p.keyboard.up('ArrowDown'); await p.waitForTimeout(500);
 }, TWO_PROBE);
-if (!/^\[[^,]+,2,/.test(two.state)) fail('brawler-2p: player 2 did not join (' + two.state + ')');
-check('brawler-2p', two, TWO_PROBE);
+if (!/^\[[^,]+,2,/.test(two.state)) fail('players-2p: player 2 did not join (' + two.state + ')');
+check('players-2p', two, TWO_PROBE, ['--page', 'tools/fixtures/players.html']);
 
 console.log('4. a session with one input taken out must diverge');
 {
@@ -246,7 +248,8 @@ console.log('11. Emberdeep\'s Copy a note at the play file\'s root, recorded whe
   const PROBE11 = '[__ed.UI.stack.map(s => s.id).join(), !!(document.getElementById("ed-copy") || {}).open, __ed.ED.hero.x, __ed.ED.hero.y, My3D2dge.session.frame]';
   const REFUSE = `navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'));`;
   let seen = null;
-  const copy = await record('quarter-copy', 'index.html?record=1#at/check/roguelike_on_your_phone', { viewport: { width: 960, height: 540 } }, async p => {
+  const C = JSON.parse(readFileSync('src/labs.json', 'utf8')).sections.find(S => S.id === 'check').entries[0], note = 'check/' + slug(C.key || C.title);   // (the list's first note: build.mjs keys it so)
+  const copy = await record('quarter-copy', 'index.html?record=1#at/' + note, { viewport: { width: 960, height: 540 } }, async p => {
     const on = f => p.waitForFunction(f, null, { timeout: 10000 }).then(() => true, () => false);
     await on(() => window.__ed && __ed.UI.top() && __ed.UI.top().id === 'exhibit'); await p.waitForTimeout(500);
     const n = await p.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X).indexOf('COPY A NOTE'));

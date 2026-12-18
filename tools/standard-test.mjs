@@ -9,8 +9,7 @@
 //   input        input.label() per device and controller family, the touch START (Act:menu) starting a title and pausing
 //                a scene in play; on the full engine rebind() (a conflict or a reserved code changes nothing, the arrow
 //                keys and d-pad stay on the moves, bindings survive use() and are saved), resetBindings(); an open dialog's
-//                keys following the device in use; no preset with Ctrl beside WASD, and the RTS kit (Ctrl and a digit for
-//                its groups) asking before the page goes while a match runs, on a page of its own
+//                keys following the device in use; no preset with Ctrl beside WASD
 //   page         the viewport (viewport-fit=cover, pinch zoom left alone) and the canvas's touch-action; a fixed
 //                resolution filling a high-density screen ('auto' scale) or kept whole ('sharp'); expand filling every
 //                shape with no bars; the touch stick pressing the directions; a bottom dialog clear of the touch buttons;
@@ -38,8 +37,6 @@
 // Usage: node tools/standard-test.mjs [--node]   (exit code 1 on a failure; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
 import { load as loadEngine, engineSource } from './engine-lib.mjs';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const EDITIONS = [['full', 'engine/my-3d2dge.js'], ['agent', 'engine/my-3d2dge-agent.js']];
 const failures = [];
@@ -506,15 +503,6 @@ if (!process.argv.includes('--node')) {
     check(`${ed}: boot: false takes the splash away at once`, (await ev(b, () => [getComputedStyle(document.getElementById('e3-boot')).display, game.sceneName])).join() === 'none,play');
     await b.close(); await desk.close();
   }
-  // the RTS keeps Ctrl+digit for its groups (the genre's), beside WASD's camera: while the player's match runs, leaving the
-  // page asks first (beforeunload), on a page of its own only (52in1's frame shows no browser dialogs); not on its title
-  { const ctx = await browser.newContext(), q = await ctx.newPage(), errors = [], ev = (p, f, a) => p.evaluate(f, a); q.on('pageerror', e => errors.push(e.message));
-    await q.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-rts.html')).href); await q.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title');
-    const asks = () => ev(q, () => { const e = new Event('beforeunload', { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; });
-    const onTitle = await asks(); await ev(q, () => window.__game.game.go('rts', null, { fade: 0 })); await q.waitForTimeout(300); const inMatch = await asks();
-    await ev(q, () => { window.AIHubSettings = new EventTarget(); }); const inHub = await asks(); await ev(q, () => { delete window.AIHubSettings; window.__game.game.go('title', null, { fade: 0 }); }); await q.waitForTimeout(200); const after = await asks();
-    check('rts: while a match runs leaving the page asks first (a stray Ctrl+W beside WASD), not on its title, not inside 52in1', !onTitle && inMatch && !inHub && !after && !errors.length, JSON.stringify({ onTitle, inMatch, inHub, after, errors }));
-    await ctx.close(); }
   await browser.close();
 }
 console.log(failures.length ? `\nFAILED ${failures.length} of ${passed + failures.length}:\n  ` + failures.join('\n  ') : `\nstandard features ok: ${passed} checks`);

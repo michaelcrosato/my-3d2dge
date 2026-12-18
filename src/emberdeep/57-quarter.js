@@ -729,7 +729,7 @@ Object.assign(QTR_DIO, {
       }, { bias: .002 });
     },
     light(r, X) { L.add(X.x, X.y + 6, 6, 46, .6 + .1 * Math.sin(game.time * 1.3), { color: '#7ab8ff' }); } },
-  /* the Animation lab: a jointed wooden mannequin on a low stand, taking a pose in turn every 2.5 s of game time (the
+  /* the Playground: a jointed wooden mannequin on a low stand, taking a pose in turn every 2.5 s of game time (the
    * engine's rig, seeded: it draws nothing from Math.random, and is stepped in update, never in draw) */
   mannequin: { top: 32, plinth: false,
     init(st) { st.rig = new E.Humanoid({ seed: 1, size: .9, hair: 'bald', weapon: null, outfit: 'shirt', sleeves: 'none', colors: { skin: '#dcb27a', cloth: '#cfa36a', pants: '#bf935c', boot: '#8a6a44', belt: '#8a6a44', eye: '#6a4a2c' } }); },
@@ -1003,8 +1003,8 @@ function QTR_through(L0, h) { const K = TOWN.kit; if (!L0 || L0.leaving) return;
 /* =============================================================================
  * THE WORKSHOP'S STATIONS (M3; git show c90d6af:docs/HANDOFF-MUSEUM.md 3.5): the labs, chosen by route as the hall chose them (each entry's
  * play-file route, the same in every copy): the 2D kits (?play=2d) the great anvil and its hearth, the 3D kits (?play=3d)
- * a door ajar on a 3D world's light, the Animation lab (?play=2d#animlab) the mannequin posing on its stand; the Tools
- * (keep) the Asset Lab's shelf of samples and the Mocap Lab's capture stage; a prototype (temporary) a scaffold with its
+ * a door ajar on a 3D world's light; the Tools (keep) the Playground (Emberdeep's, #playground) the mannequin posing on
+ * its stand, the Asset Lab's shelf of samples and the Mocap Lab's capture stage; a prototype (temporary) a scaffold with its
  * question. Every other kit stays folded into its edition's one file (D133): no place of its own, its panel at its
  * host's by address only (#at/kits/<slug>). The Notice Board stands before the door: USE (Read) opens the inbox, the
  * notes to check in pages, each a panel whose PLAY marks it tried (the hall's marks, kept under its key: D129), Copy a
@@ -1020,11 +1020,11 @@ function QTR_workshop() {
   const S = id => QTR_section(id), ents = id => S(id) ? S(id).entries : [], places = [], notes = [], folded = [], spare = QTR_WS.spare.slice();
   const st = (e, look, at, sec) => { const X = QTR_place(e, 'workshop', 0, at[0], at[1], S(sec)); X.look = look; X.station = true; places.push(X); return X; };
   const kits = ents('kits'), route = r => kits.find(e => e.route === r) || null;
-  const great = route('?play=2d'), far = route('?play=3d'), mq = route('?play=2d#animlab');
-  const G = great && st(great, 'anvil', QTR_WS.great, 'kits'), F = far && st(far, 'door3d', QTR_WS.door3d, 'kits'), M = mq && st(mq, 'mannequin', QTR_WS.mannequin, 'kits');
-  for (const e of ents('keep')) { const look = e.pid === 'asset-lab' ? 'shelf' : e.pid === 'mocap-lab' ? 'stage' : null, at = look === 'shelf' ? QTR_WS.shelf : look === 'stage' ? QTR_WS.stage : spare.shift(); if (at) st(e, look || 'bench', at, 'keep'); else folded.push([e, 'keep', null]); }
+  const great = route('?play=2d'), far = route('?play=3d');
+  const G = great && st(great, 'anvil', QTR_WS.great, 'kits'), F = far && st(far, 'door3d', QTR_WS.door3d, 'kits');
+  for (const e of ents('keep')) { const look = e.pid === 'asset-lab' ? 'shelf' : e.pid === 'mocap-lab' ? 'stage' : /#playground\b/.test(e.route || '') ? 'mannequin' : null, at = look === 'shelf' ? QTR_WS.shelf : look === 'stage' ? QTR_WS.stage : look === 'mannequin' ? QTR_WS.mannequin : spare.shift(); if (at) st(e, look || 'bench', at, 'keep'); else folded.push([e, 'keep', null]); }
   for (const e of ents('temporary')) { const at = spare.shift(); if (at) st(e, 'scaffold', at, 'temporary'); else folded.push([e, 'temporary', null]); }
-  for (const e of kits) if (e !== great && e !== far && e !== mq) folded.push([e, 'kits', /^\?play=3d/.test(e.route) ? F : /^\?play=2d/.test(e.route) ? G : null]);
+  for (const e of kits) if (e !== great && e !== far) folded.push([e, 'kits', /^\?play=3d/.test(e.route) ? F : /^\?play=2d/.test(e.route) ? G : null]);
   const B = QTR_place({ key: 'workshop/board', slug: 'board', pid: null, title: QW('board.title', null, 'The Notice Board'), what: '', links: [] }, 'workshop', 0, QTR_WS.board[0], QTR_WS.board[1], S('check'));
   B.board = true; B.look = 'board'; B.station = true; places.push(B);
   for (const e of ents('check')) notes.push(Object.assign(QTR_place(e, 'workshop', 0, B.x, B.y, S('check')), { note: true, at: B }));

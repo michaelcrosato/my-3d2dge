@@ -67,13 +67,12 @@ const SUITES = [
   ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs'], { mins: 8 }],
   ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench']],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs', 'src/starter/', 'src/starter.template.html', 'src/handoff/']],
-  ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/diet.mjs', 'engine/modules/strategy.js', 'tools/fixtures/army.html', 'tools/fixtures/touchless.html'], { mins: 11 }],
-  ['kits', 'node tools/kits-test.mjs', ['src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'src/assets/sets/', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/diet.mjs', 'tools/filmstrip.mjs'], { mins: 8 }],
-  ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'src/assets/sets/', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs', 'tools/diet.mjs'], { mins: 3 }],   // (no browser: each 2D kit in a stand-in page, its bot to the end; a few minutes)
+  ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/diet.mjs', 'engine/modules/strategy.js', 'tools/fixtures/army.html', 'tools/fixtures/touchless.html'], { mins: 2 }],
+  ['kits', 'node tools/kits-test.mjs', ['src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'src/assets/sets/', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/diet.mjs', 'tools/filmstrip.mjs'], { mins: 2 }],
+  ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'src/assets/sets/', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs', 'tools/diet.mjs']],   // (no browser: each 2D kit in a stand-in page, its bot to the end; under a minute)
   ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/CLIPS.md', 'src/handoff/', 'src/mocap/mocap.js', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/soft-canvas.mjs', 'engine/modules/', 'tools/contract-test.mjs', 'tools/api-index.mjs', 'tools/check.mjs', 'tools/replay.mjs', 'tools/filmstrip.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: 4 }],   // (52in1's client and its round.js: E.Hub's checks run over the one and against the other)
   ['agent', 'node tools/agent-test.mjs', ['API.md', 'AI_GUIDE.md', 'src/mocap/', 'src/starter/', 'engine/modules/', 'tools/agent-test.mjs', 'tools/anim-set.mjs', 'tools/cmu.mjs', 'tools/mocap-lib.mjs']],
   ['motion', 'node tools/motion-test.mjs', ['tools/motion-test.mjs', 'tools/fixtures/motion.html', 'tools/filmstrip.mjs']],
-  ['fight', 'node tools/fight-test.mjs', ['engine/modules/fight.js', 'src/starter/55-fighting.js', 'tools/fight-test.mjs']],
   ['players', 'node tools/players-test.mjs', ['tools/players-test.mjs', 'tools/fixtures/players.html', 'tools/filmstrip.mjs']],
   ['traversal', 'node tools/traversal-test.mjs', ['tools/traversal-test.mjs', 'tools/fixtures/traversal.html', 'tools/filmstrip.mjs']],
   ['acrobatics', 'node tools/acrobatics-test.mjs', ['tools/acrobatics-test.mjs']],   // (no browser: the engine in Node)
@@ -103,8 +102,8 @@ const SUITES = [
   ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'src/handoff/clips/', 'engine/my-3d2dge.js', 'engine/my-3d2dge-agent.js', 'tools/clips-test.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs', 'tools/lines.mjs']],   // (no browser: the engine in Node)
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/mocap-lib.mjs', 'tools/anim-']],
   ['ed-clips', 'node tools/ed-clips-test.mjs', ['src/emberdeep/', 'src/mocap/', 'tools/ed-clips-test.mjs']],
-  ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs']],
-  ['replay', 'node tools/replay-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'src/labs.template.html', 'tools/play.mjs', 'tools/replay.mjs', 'tools/replay-test.mjs']],
+  ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/fixtures/players.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs']],
+  ['replay', 'node tools/replay-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/fixtures/players.html', 'tools/play.mjs', 'tools/replay.mjs', 'tools/replay-test.mjs']],
   ['assets', 'node tools/assets-test.mjs', ['docs/ASSETS.md', 'docs/ASSET-IMPORT.md', 'tools/assets-test.mjs', 'tools/asset-', 'src/assets/']],
   ['labs', 'node tools/labs-test.mjs', ['src/', 'tools/routes.json', 'tools/play.mjs', 'tools/labs-test.mjs'], { mins: 4 }],
   // Emberhold's Lantern Quarter and the houses you walk into (git show c90d6af:docs/HANDOFF-MUSEUM.md, section 5): the town, going in and

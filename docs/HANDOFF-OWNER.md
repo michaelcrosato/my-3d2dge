@@ -7,9 +7,11 @@
 ## Play and judge
 
 - **The controls standard on the real devices** (a TV and a DualSense, a phone held both ways, a touch laptop): Emberdeep
-  and the kept kits (`git show c90d6af:docs/HANDOFF-CONTROLS.md`, 1; `git show c90d6af:docs/HANDOFF-FINISH.md`, B1).
-- **The kept kits' To check cards** (`src/labs.json`, section `check`; the Labs page's To check): each asks what to look
-  for (`git show c90d6af:docs/HANDOFF-REVIEW.md`, 1).
+  and the kept kits (the 2D shooter, 3D action and the 3D shooter: D274; `git show c90d6af:docs/HANDOFF-CONTROLS.md`, 1;
+  `git show c90d6af:docs/HANDOFF-FINISH.md`, B1).
+- **The kept kits' To check cards** (`src/labs.json`, section `check`; the Labs page's To check): the shooter's
+  horizontal stage and 3D action's lock-on, beside the two on the controls standard; each asks what to look for
+  (`git show c90d6af:docs/HANDOFF-REVIEW.md`, 1). The others went with their kits (D274).
 
 ## Read the calls made without you (each reversible: a revert undoes it)
 

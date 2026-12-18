@@ -3,7 +3,7 @@
 `engine/my-3d2dge-3d.js` (v0.34.0) puts a real 3D world under a my-3D2dge game: a level written as text (or an open world's terrain), its physics,
 its characters, its camera and its picture, drawn by three.js r182 and simulated by Rapier 0.19.3. It is the stress
 test's 3D world (the 3D Prototype, deleted in v0.51.4; `git show c90d6af:docs/LAB-3D.md`) taken apart and made general, so that a game can be built on it the
-way the 2D starter kits are built on the engine. Its header is its manual: an agent reads that and the API card, never
+way a 2D game is built on the engine. Its header is its manual: an agent reads that and the API card, never
 the code below them.
 
 | What | Where |
@@ -11,7 +11,7 @@ the code below them.
 | The 3D engine (an ES module) | `engine/my-3d2dge-3d.js`; built copy `dist/my-3d2dge-3d.js` |
 | Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 7,200 tokens |
 | The 3D starter: a title stage and every 3D slice | `src/starter3d/` and `src/starter3d.template.html`, built into `dist/my-3d2dge-3d.html` |
-| The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html`, `dist/kits/my-3d2dge-3d-horror.html` |
+| The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html` |
 | For an agent, in the handoff package | `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`, with the page that plays it, `kits/3d-<id>.html`) and a 3D template game (`game3d/`, the quick start), with `tools/check.mjs` to serve and play them (D85) |
 | The check | `node tools/kit3d-test.mjs` (in `npm test`) |
 | The libraries | `vendor/three-0.182.0/`, `vendor/rapier3d-simd-compat-0.19.3/` (pinned, with checksums: `node tools/vendor-3d.mjs --check`) |
@@ -86,7 +86,7 @@ screen, sound. The 3D engine adds `E.World3D` (and `E.THREE`, `E.TSL`, `E.RAPIER
 
 ## The kits
 
-Each 3D slice is a complete small game in the style of the 2D slices (dense, commented, procedural art), with
+Each 3D slice is a complete small game in the style of the 2D one (dense, commented, procedural art), with
 `window.__game.scenes.<slice>.run(n)` for its proof:
 
 - **Action** (`src/starter3d/10-action.js`): the stress test's game cut down to a kit. A torch-lit hall with pillars,
@@ -109,19 +109,10 @@ Each 3D slice is a complete small game in the style of the 2D slices (dense, com
   the gun by IK; slides, vaults, climbs, a death that folds and falls); first person draws its arms and guns with the
   overlay's pen in layers (stance, sway, bob, kick, reloads, punches, kicks, hands on ledges and rungs).
 
-- **Horror** (`src/starter3d/40-horror.js`): Resident Evil and Alone in the Dark. A mansion's two wings and their
-  rooms (a foyer with a typewriter and an item box, two halls, a kitchen, a dining room, a library, a gallery) under
-  fixed cameras by room (`camera.zones`: fixed, turning, on a rail), lit by braziers and a flashlight with a failing bulb,
-  in fog. A pistol held to aim: it locks on the nearest thing in front (`camera.lock`), aims high (a head) and low (a
-  dog), cycles to the next; a knife; few bullets. Zombies that shamble and grab (tap to shake free), dogs drawn with the
-  pen that run and leap, and a hulking thing in the gallery that swings and charges. Doors between rooms
-  (`world.through`), two keys for two locks, a crank for the grille over the second, herbs that mix (the rpg module's
-  six-slot inventory), an item box, saves at the typewriter (`game.saves`) and an autosave at each door. Tank or modern
-  controls (Settings). `HORROR.bot()` plays it from the foyer through every room to the boss and out.
-
 A kit is the minified 2D engine, the API card, the minified 3D engine with its manual, the shell and one slice: about
-200,000 cl100k tokens (a 2D kit is about 180,000 on the same count), so a 200k-token chat holds it with little room; a
-coding agent reads the 3D engine's header and the API card and builds from those. Unlike a 2D kit, a 3D kit is not one
+271,000 cl100k tokens for action and 344,000 for the shooter (the 2D kit is about 266,000 on the same count;
+`npm run doctrine:check` says each), past a 200k-token chat; a coding agent reads the 3D engine's header and the API
+card and builds from those. Unlike a 2D kit, a 3D kit is not one
 self-contained file: it loads the two vendored libraries through its import map, so it is served (D27).
 
 ## Checks
@@ -133,7 +124,7 @@ tests use): the title draws, each slice starts, its proof gives the same hash tw
 of scripted play move the hero and build no GPU pipeline mid-game; the camera's contracts (lock-on, zones and their
 cuts, the stick across a cut, tank steering, the door between rooms) at four refresh rates' steps; every core shape built and drawn on both backends,
 solid where it stands (a hero stops at a crate, lands on a table), and a sheet of each beside its 2D picture; every kit on an upright phone (the 3D picture lies exactly under
-the game's, the touch buttons are there). `tools/kits-test.mjs` plays each 3D slice's bot (the horror wing to its end). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
+the game's, the touch buttons are there). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
 `tools/version.mjs` keeps its version line with the rest.
 
 ## Things to know

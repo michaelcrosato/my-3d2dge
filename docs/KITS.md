@@ -7,7 +7,8 @@ and again at v0.81.5 after a last version with M16's row, D65 and D68; its full 
 note and progress row in `git show 24aee29:docs/HANDOFF-GENRES.md`).
 
 Where a genre stands today: README's **Genre coverage** (a kit or a recipe on every row), the API card's playbook (each
-genre, its view, its modules, the kit to copy) and `AI_GUIDE.md`'s **Genre recipes**.
+genre, its view, its modules, and the kit to copy where it has one) and `AI_GUIDE.md`'s **Genre recipes**. Three genres
+have a kit (D274): the 2D shooter, 3D action and the 3D shooter.
 
 ## What converts well
 
@@ -64,7 +65,7 @@ after the core, its header its manual (at most 1,500 cl100k tokens, or its line 
 only the core's public API. `engine/modules/README.md` is the authority: the header's form, which editions a module
 loads after, how the builds and the tools take it (`tools/engine-lib.mjs`), its tests (a change to a module runs
 `contract`, `agent`, `modules`, `kits` and the phone test of the kits that carry it). A kit carries the modules its
-slice names (`@modules grid gen` in its header). The index gets a section per module, the API card one line.
+slice names (`@modules arcade dualsense` in the shooter's header). The index gets a section per module, the API card one line.
 
 ## The kit diet
 
@@ -86,8 +87,8 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   films each kit beside a build from before.
 - A core addition that not every game calls goes in a section of its own (a `/* ====` banner) with a line in `DIET`; a
   part that only some kits reach goes in one too, even inside another (21g, the solid shapes, out of 21e's shapes).
-- **Sizes are known, never a limit** (D252): `doctrine-check` prints every kit's, in thousands of cl100k tokens, and the manuals'. A 2D kit is
-  some 203,000 to 286,000 today, a 3D one 262,000 to 341,000. The diet keeps out what a kit's game never calls, by itself; nothing is held
+- **Sizes are known, never a limit** (D252): `doctrine-check` prints every kit's, in thousands of cl100k tokens, and the manuals'. The 2D kit,
+  the shooter, is some 266,000 today, the 3D ones 271,000 (action) and 344,000 (the shooter). The diet keeps out what a kit's game never calls, by itself; nothing is held
   back or trimmed to fit a number.
 - **What every 2D kit carries for its title:** the shell's title draws six HD heroes on a platform map's ledge before a
   backdrop, so every 2D kit keeps the Humanoid, the platform map and the backdrops whatever its slice calls.
@@ -116,8 +117,8 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
 - **Registered where kits are:** the shell's `SLICES`, `tools/build.mjs` (`SLICES` or `SLICES3D`: a line on what it
   plays, which the kit's header and the handoff package's table of kits show), `tools/routes.json`'s kit routes,
   `src/labs.json` (Starter kits, and a To check card), README's tables, the API card's playbook. Its deep links are named in its slice's header (`#<id>/<part>`: the build reads them there), and
-  the handoff package carries each kit's game by itself (`kits/<id>.js`, a 3D kit's `kits/3d-<id>.js`: D73, D85). A slice's number keeps families together (`45-roguelike` beside
-  `40-rpg`).
+  the handoff package carries each kit's game by itself (`kits/<id>.js`, a 3D kit's `kits/3d-<id>.js`: D73, D85). A slice's number keeps families together on the title's
+  list.
 
 ## Every change that adds to the engine
 

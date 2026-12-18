@@ -24,8 +24,8 @@
 //   4. the routes (M2): #quarter (the archway's mouth, facing up the lane); #at/<key> for each exhibit (before it,
 //      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open), the one a
 //      PLAY was pressed at first; each before any save (a quiet new hero: no intro) and with one (continued)
-//   5. the Workshop (M3): its stations by route (the great anvil ?play=2d, the door ?play=3d, the mannequin
-//      ?play=2d#animlab, the Asset Lab's shelf, the Mocap Lab's stage) and the Notice Board, each's View (Read) reached;
+//   5. the Workshop (M3): its stations by route (the great anvil ?play=2d, the door ?play=3d; the Tools:
+//      the Playground's mannequin, the Asset Lab's shelf, the Mocap Lab's stage) and the Notice Board, each's View (Read) reached;
 //      every other kit folded, its panel at its host's by #at/<key>; the inbox (#check, and Read at the Board): its pages,
 //      a note's panel, its PLAY marking it tried (the hall's key and hash), the mark kept across a reload and taken back
 //      by Mark untried, marks the hall set shown tried; Copy a note's box where the clipboard refuses, where there is
@@ -466,10 +466,10 @@ const keyOf = (S, L) => S.id + '/' + slug(L.key || L.title);
 {
   const { page, close } = await open('workshop');
   const W = await page.evaluate(() => { const L = __ed.ED.L; return { places: L.places.filter(X => X.station).map(X => ({ key: X.key, look: X.look, route: X.entry.route, ux: X.ux, uy: X.uy, vx: X.vx, vy: X.vy })), notes: L.places.filter(X => X.note).length, folded: L.places.filter(X => X.folded).map(X => [X.key, X.host && X.host.key]) }; });
-  const want = { anvil: '?play=2d', door3d: '?play=3d', mannequin: '?play=2d#animlab' };
-  check(Object.entries(want).every(([look, r]) => W.places.some(X => X.look === look && X.route === r)), 'its stations by route: the great anvil ?play=2d, the door ajar ?play=3d, the mannequin ?play=2d#animlab', 'the stations: ' + JSON.stringify(W.places.map(X => [X.look, X.route])));
-  check(W.places.some(X => X.look === 'shelf' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'asset-lab'))) && W.places.some(X => X.look === 'stage' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'mocap-lab'))) && W.places.some(X => X.look === 'board'), 'the Tools: the Asset Lab\'s shelf and the Mocap Lab\'s stage; the Notice Board before the door', 'the Tools: ' + JSON.stringify(W.places.map(X => X.look)));
-  const kitKeys = KITS.entries.map(L => [keyOf(KITS, L), routeOf(L.page, L.at || '')]).filter(([, r]) => r !== '?play=2d' && r !== '?play=3d' && r !== '?play=2d#animlab');
+  const want = { anvil: '?play=2d', door3d: '?play=3d' };
+  check(Object.entries(want).every(([look, r]) => W.places.some(X => X.look === look && X.route === r)), 'its stations by route: the great anvil ?play=2d, the door ajar ?play=3d', 'the stations: ' + JSON.stringify(W.places.map(X => [X.look, X.route])));
+  check(W.places.some(X => X.look === 'shelf' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'asset-lab'))) && W.places.some(X => X.look === 'stage' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'mocap-lab'))) && W.places.some(X => X.look === 'mannequin' && X.key === keyOf(KEEP, KEEP.entries.find(L => /^#playground\b/.test(L.at || '')))) && W.places.some(X => X.look === 'board'), 'the Tools: the Playground\'s mannequin, the Asset Lab\'s shelf and the Mocap Lab\'s stage; the Notice Board before the door', 'the Tools: ' + JSON.stringify(W.places.map(X => X.look)));
+  const kitKeys = KITS.entries.map(L => [keyOf(KITS, L), routeOf(L.page, L.at || '')]).filter(([, r]) => r !== '?play=2d' && r !== '?play=3d');
   const anvil = W.places.find(X => X.look === 'anvil'), door = W.places.find(X => X.look === 'door3d');
   check(W.notes === CHECK.entries.length && kitKeys.length === W.folded.length && W.folded.every(([k, host]) => host === (kitKeys.find(q => q[0] === k)[1].startsWith('?play=3d') ? door.key : anvil.key)), `every other kit folded into its edition's station (${W.folded.length}: the 2D ones at the great anvil, the 3D ones at the door), the ${W.notes} notes at the Board`, 'folded: ' + JSON.stringify(W.folded.slice(0, 6)) + ', notes ' + W.notes);
   // each station's View (the Board's Read) at its place
@@ -494,8 +494,13 @@ const keyOf = (S, L) => S.id + '/' + slug(L.key || L.title);
   check(ib.top === 'inbox' && ib.inside === 'workshop', '#check: the Workshop, the inbox open before the Board', '#check: ' + JSON.stringify(ib));
   const words = (await drawn(page)).join('\n'), first = CHECK.entries[0];
   check(words.includes(CHECK.entries.length + ' LEFT TO TRY') && words.includes(first.title.slice(0, 20)), `the inbox: ${CHECK.entries.length} left to try, the first note on its first page`, 'the inbox drew ' + JSON.stringify(words.slice(0, 200)));
-  const pages = await page.evaluate(() => { const e = __ed, out = []; const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); e.game.advance(1 / 60); }; for (let i = 0; i < 12; i++) { out.push(e.TOWN.quarter.inbox.page); key('ArrowRight'); } return out; });
-  check(new Set(pages).size > 1 && pages[0] === 0, `its pages turned by the arrow keys (${[...new Set(pages)].length} of them)`, 'its pages: ' + JSON.stringify(pages));
+  // its pages, turned by the arrow keys: the list's notes stretched for it (24 more, as the museum's road above: its own
+  // few fill a page), then as they were
+  const pages = await page.evaluate(() => { const e = __ed, out = [], N = e.TOWN.list.sections.find(s => s.id === 'check').entries, n0 = N.length;
+    for (let i = 0; i < 24; i++) N.push({ key: 'check/extra_' + i, slug: 'extra_' + i, pid: 'extra-' + i, route: '?play=extra-' + i, title: 'Extra ' + i, what: 'A stretched list\'s note.', href: 'extra-' + i + '.html', links: [] });
+    const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); e.game.advance(1 / 60); }; for (let i = 0; i < 12; i++) { out.push(e.TOWN.quarter.inbox.page); key('ArrowRight'); }
+    N.length = n0; e.TOWN.quarter.inbox.page = 0; e.game.advance(1 / 60); return out; });
+  check(new Set(pages).size > 1 && pages[0] === 0, `its pages turned by the arrow keys (${[...new Set(pages)].length} of them, with ${CHECK.entries.length} notes and 24 more)`, 'its pages: ' + JSON.stringify(pages));
   // a note's panel from its row, its PLAY: the note's own address, and marked tried
   const n0 = await page.evaluate(() => {
     const e = __ed, Q = e.TOWN.quarter, out = [], was = e.TOWN.open; e.TOWN.open = h => out.push(h); Q.inbox.page = 0;
@@ -542,7 +547,7 @@ for (const [what, init, rec] of [['the clipboard refusing', `navigator.clipboard
 }
 // the routes: #at/<key> for a folded kit (its host, its own panel), each station's page's way home, a note's #at/
 {
-  const folded = KITS.entries.find(L => /#/.test(routeOf(L.page, L.at || '')) && !/animlab/.test(L.page)), fk = keyOf(KITS, folded);
+  const folded = KITS.entries.find(L => /#/.test(routeOf(L.page, L.at || ''))), fk = keyOf(KITS, folded);
   const { page, close } = await open('at/' + fk);
   const r = await page.evaluate(k => { const e = __ed, X = e.ED.L.places.find(p => p.key === k), h = e.ED.hero; return { inside: e.ED.L.inside, open: e.TOWN.quarter.panel.X && e.TOWN.quarter.panel.X.key, at: X && Math.hypot(h.x - X.vx, h.y - X.vy) < 1, host: X && X.host && X.host.look }; }, fk);
   check(r.inside === 'workshop' && r.open === fk && r.at && r.host === 'anvil', `#at/${fk}: a folded kit's own panel, at its host's (the great anvil)`, `#at/${fk}: ` + JSON.stringify(r));

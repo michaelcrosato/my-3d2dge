@@ -28,7 +28,7 @@ const [, sw, sh, sd] = (opt('size', '1280x720') || '').match(/^(\d+)x(\d+)(?:@(\
 const dpr = +(sd || 1), size = { viewport: { width: +sw, height: +sh }, deviceScaleFactor: dpr, ...(dpr >= 2 && { isMobile: true, hasTouch: true }) };
 mkdirSync(out, { recursive: true });
 
-// a #hash after the file name is kept, so deep links like game.html#platformer work (and a ?query, on a served page)
+// a #hash after the file name is kept, so deep links like game.html#shooter work (and a ?query, on a served page)
 const [filePath, hash] = file.split('#'), [diskPath, query] = filePath.split('?'), page0 = resolve(diskPath);
 const served = existsSync(page0) && /<script\b[^>]*\btype=["']?(module|importmap)\b/i.test(readFileSync(page0, 'utf8'));
 const inside = dir => !relative(dir, page0).startsWith('..') && !relative(dir, page0).startsWith(sep);

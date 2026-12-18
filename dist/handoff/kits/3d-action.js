@@ -1,5 +1,5 @@
 // The 3D ACTION kit's game (a 3D arena: combos, dashes and waves, Zelda 64 and Diablo by way of the stress test), readable: the 3D starter's shell (src/starter3d/00-shell.js), then
-// the slice from line 173 (src/starter3d/10-action.js: its header says what it plays and how), then the start (90-start.js), as the single-file
+// the slice from line 172 (src/starter3d/10-action.js: its header says what it plays and how), then the start (90-start.js), as the single-file
 // 3D kit holds them between GAME START and GAME END. A module, loaded after both engines (../my-3d2dge.js, then ../my-3d2dge-3d.js,
 // whose header is the 3D manual): 3d-action.html plays it, served (node tools/check.mjs kits/3d-action.html#action).
 /* ============================== GAME START ==============================
@@ -30,7 +30,6 @@ const scenes = {}, BOOT = [];    // BOOT: the slices' heavy setup, [label, fn] s
 const SLICES = [
   { id: 'action', label: 'ACTION', about: 'A 3D ARENA: COMBOS, DASHES AND WAVES', family: 'ACTION ADVENTURE' },
   { id: 'shooter', label: 'SHOOTER', about: 'AN OPEN WORLD: MOVE, CLIMB AND FIGHT, FIRST OR THIRD PERSON', family: 'SHOOTER' },
-  { id: 'horror', label: 'HORROR', about: 'A MANSION BY FLASHLIGHT: FIXED CAMERAS, FEW BULLETS', family: 'ACTION ADVENTURE' },
 ].map(s => Object.assign(s, { label: E.t('starter3d.slice.' + s.id), about: E.t('starter3d.slice.' + s.id + '.about'), family: E.t('starter3d.family.' + s.family.toLowerCase().replace(/ /g, '_')) }));
 // a prompt in the player's own controls ('J Sword', '□ Sword' on a pad, 'ATTACK Sword' on a touch screen); word is a
 // line (E.t), and the two are a line too (starter3d.prompt), so a language can put them the other way round
