@@ -826,7 +826,7 @@ the owner says otherwise (D260):
 
 | Part | What | Version | State |
 |---|---|---|---|
-| 0 | mend first: six faults that stand under this plan | | not started |
+| 0 | mend first: seven faults that stand under this plan | | not started |
 | A | what the engine has, in the playground | | not started |
 | B | the animation system's foundations | | not started |
 | C | the feel: the courtyard test | | not started |
