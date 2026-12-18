@@ -5531,3 +5531,23 @@ still leave theirs out.
   change to keep; a builder who wants one has its code (D76). What would change it: a builder's game that needs one of them back.
 - **Answered:** the owner's word
 - **Landed in:** v0.177.0
+
+## D274 · 2026-12-18 · The lean repo, second pass: fourteen kits out, and the nine modules only they used
+
+- **Principle:** the owner's word (2026-12-18), after D268's pass: "The rest are cool, but I don't think they add value. The value
+  anymore, it was an attempt to get weaker models to make games but they would just make bad version of the games that look like a
+  my-3d2dge." "The goal is to lean up the repo, make it easier for agents to use when they are handed it and reduce the cost and
+  complexity to iterate and improve the core engine/game." His answers the same day: the 2D shooter, 3D action and 3D shooter stay;
+  the modules no kept game uses go too; plan it, then do it.
+- **Call:** `docs/HANDOFF-LEAN2.md`, in five stages: the plan; the fourteen kits (Adventure, Platformer, Pinball, Artillery, RPG,
+  Roguelike, Tactics, RTS, Sim, Brawler, Fighting, Animlab, Sky, and 3D Horror), with everything registered for them; the nine
+  modules only they loaded (fight, gen, grid, mesh, physics, rpg, story, strategy, terrain) and the code those leave; then the kit
+  frame cut to what remains and the core's names only the removed kits called listed for the owner; then the suites (what runs
+  when, and an audit of the rest), and the plan folded. Two outside reviews (GPT 6.3 Astra, Gemini 4 Carbon) checked the plan first:
+  what held up in the code is in its stages, and four calls wait on the owner (the plan, What the reviews found).
+  The kept kits, Emberdeep and its playground, the modules arcade, mode7, dualsense, hub and hub-world, the engine's Shell and the
+  history stay.
+- **Why:** builders' good games came from the core, Emberdeep and the two 3D kits (D268); every kit and module is weight an agent
+  reads and a cost on every change to the core. About 14 MB of the repository's 80.6 MB is the fourteen kits.
+- **Answered:** the owner's word
+- **Landed in:** v0.177.1 (the plan); each stage's version in its Progress
