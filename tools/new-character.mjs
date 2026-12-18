@@ -236,7 +236,7 @@ const taken = readdirSync(dir).some(f => f.endsWith('.js') && new RegExp(`def\\(
 if (existsSync(file) || taken || id === 'wanderer') { console.error(`a character "${id}" exists already`); process.exit(1); }
 const q = t => t.replace(/[\\']/g, m => '\\' + m);   // (the name and title go inside quotes in the file)
 writeFileSync(file, template(id, body, q(opt('name', cap(id))), q(opt('title', 'The Unnamed'))));
-const syn = spawnSync(process.execPath, ['tools/ed-syntax.mjs', '--all'], { cwd: root, encoding: 'utf8' });
+const syn = spawnSync(process.execPath, ['tools/ed-syntax.mjs'], { cwd: root, encoding: 'utf8' });
 console.log(`wrote src/emberdeep/22-char-${id}.js (${body} body, two skills of its own)${syn.status ? '\n' + syn.stdout + syn.stderr : ''}
 next:
   npm run character:check -- ${id}     the test and the sheet: it passes as written

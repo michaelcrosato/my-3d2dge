@@ -2,7 +2,7 @@
 # (npm run test:changed, read against the commit it would merge onto), for every push to main all of them (npm test),
 # and by hand (Actions, Tests, Run workflow). The repository is public, so these minutes cost nothing. An agent whose
 # machine has no browser reads its change's result here before it merges (CLAUDE.md, Before pushing); the job "tests" at the
-# end is the one answer for a commit: success only when every share passed.
+# end is the one answer for a commit: success only when every share passed and the committed built files are the build's.
 name: Tests
 
 on:
@@ -36,10 +36,10 @@ jobs:
           fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: The four packages, and Playwright's Chromium
         run: |
-          npm install --no-audit --no-fund --no-package-lock
+          npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
       # (read against the first parent of the commit GitHub tests, which is main as the change would merge onto it)
       - name: The suites this change calls for (npm run test:changed)
@@ -55,12 +55,34 @@ jobs:
           name: test-run-share-${{ matrix.share }}
           path: check-output/test-run/
           retention-days: 7
+  # what the build writes is committed, so a change that forgot to rebuild would ship stale pages: build again, and nothing may differ
+  built:
+    name: built files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/build.mjs
+      - name: The committed built files are what the build writes
+        run: |
+          stale=$(git status --porcelain -- dist examples index.html API-INDEX.md)
+          if [ -n "$stale" ]; then
+            echo "$stale"
+            echo "::error::Stale built files: run npm ci and node tools/build.mjs, and commit what it writes"
+            exit 1
+          fi
   tests:
     name: tests
     if: always()
-    needs: suites
+    needs: [suites, built]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every share passed
-        run: test "${{ needs.suites.result }}" = "success"
+      - name: Every share passed, and the built files are fresh
+        run: test "${{ needs.suites.result }} ${{ needs.built.result }}" = "success success"

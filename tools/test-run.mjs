@@ -35,7 +35,7 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 // what the quick form leaves out could break); --all runs the whole }]
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
-  ['syntax', 'node tools/ed-syntax.mjs --all', ['*']],   // (Emberdeep's parts)
+  ['syntax', 'node tools/ed-syntax.mjs', ['*']],   // (Emberdeep's parts)
   ['doctrine', 'node tools/doctrine-check.mjs', ['*']],
   ['map', 'node tools/map-check.mjs', ['*']],   // (every path and npm script CLAUDE.md and README.md name exists; AGENTS.md links to CLAUDE.md)
   ['look', 'node tools/look.mjs --selftest', ['tools/look.mjs', '.github/workflows/look.yml']],   // (no browser: seconds; a picture printed into a log and read back out of it)
@@ -125,9 +125,8 @@ const SUITES = [
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'src/handoff/', 'tools/check.mjs'], { mins: 3 }]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),
-// the dependencies (package.json: installs keep no lockfile, and a bump that changes only its version counts as
-// unchanged, as does one to its scripts alone: scriptsOnly; or a lockfile if one comes); not the 3D engine (only the 3D
-// kits load it: kit3d covers it) and not a module (only dist/my-3d2dge.js and the kits that name it carry it: MODULE below)
+// the dependencies (package-lock.json, and package.json but for its scripts and its version: scriptsOnly); not the 3D engine
+// (only the 3D kits load it: kit3d covers it) and not a module (only dist/my-3d2dge.js and the kits that name it carry it: MODULE below)
 // Suites that rest until the owner says otherwise: never chosen, by --changed or by --all, and each run says so (--waiting runs them all the
 // same). D261, the owner's word (2026-12-18): no translation work until he starts it himself. So the suite that lays every screen of
 // Emberdeep out in the three test languages rests, and what it would find is nobody's to mend yet. When he starts: take its line out.

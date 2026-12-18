@@ -293,7 +293,7 @@ The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIG
 ## Build and check
 
 ```
-npm install --no-package-lock     # once: Playwright, terser, acorn, gpt-tokenizer
+npm ci                            # once: Playwright, terser, acorn, gpt-tokenizer
 node tools/build.mjs              # writes examples/, dist/ (the kits, the engine files) and index.html, the play file
 npm run test:changed              # the suites a change can break (npm run test:which lists them; npm test runs them all)
 node tools/check.mjs dist/kits/my-3d2dge-shooter.html#shooter   # plays a page headless: errors, frame times, cheap-looking frames
