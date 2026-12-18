@@ -5,6 +5,13 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.7 (2026-12-18)
+
+- **Tools**: a long look keeps all its pictures. `tools/look.mjs` ended its process as soon as it had printed, and what
+  the job's log had not yet taken was lost: the first look of nineteen commands kept 5 of 37 pictures and still said
+  success. It now ends when its output has gone, and its self-test sends 6 MB of pictures through a pipe and reads
+  every byte back (it fails on the tool as it was).
+
 ## 0.171.6 (2026-12-18)
 
 - **Docs**: the moves plan says who can work beside whom, and when (`docs/HANDOFF-MOVES.md`, Working on it side by

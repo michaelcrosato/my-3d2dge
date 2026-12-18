@@ -18,6 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2), opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
 const MARK = '@@LOOK', END = '@@LOOK-END', ROW = '@@', WIDE = 3000, MOST = 3 * 2 ** 20, MOST_ALL = 24 * 2 ** 20;
@@ -67,11 +68,19 @@ if (args.includes('--selftest')) {
   const bytes = Buffer.from(Array.from({ length: 7001 }, (q, i) => (i * 37 + 11) % 256)), log = ['2026-01-01T00:00:00.0000000Z some other line', ...printed('check-output/a/b.png', bytes).map(l => '2026-01-01T00:00:00.0000000Z ' + l), 'the end'].join('\n');
   const got = read(log), w = words('node tools/check.mjs "examples/a b.html#x" --seconds 2');
   const ok = got.length === 1 && got[0].ok && got[0].name === 'check-output/a/b.png' && got[0].bytes.equals(bytes) && w && w.length === 5 && w[2] === 'examples/a b.html#x' && words('node "open') === null;
-  console.log(ok ? 'look ok: a picture printed and read back, the same bytes; a quoted argument kept whole' : 'look FAILED: ' + JSON.stringify({ found: got.length, ok: got[0] && got[0].ok, words: w }));
-  process.exit(ok ? 0 : 1);
+  // and through a pipe, as a job's log takes it: 6 MB of pictures printed by a process of its own, every byte read back
+  // (a process that ends by process.exit() loses what a pipe has not yet taken: the first long look lost 32 of 37 pictures)
+  const far = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--selftest-print'], { encoding: 'utf8', maxBuffer: 64 * 2 ** 20 }), sent = read(far.stdout || '');
+  const piped = far.status === 0 && sent.length === 3 && sent.every(p => p.ok && p.bytes.length === 2 * 2 ** 20);
+  console.log(ok && piped ? 'look ok: a picture printed and read back, the same bytes; a quoted argument kept whole; 6 MB through a pipe, whole' : 'look FAILED: ' + JSON.stringify({ found: got.length, ok: got[0] && got[0].ok, words: w, piped: sent.length, status: far.status }));
+  process.exitCode = ok && piped ? 0 : 1;
+}
+else if (args.includes('--selftest-print')) {   // (the self-test's other process: three pictures of 2 MB, printed as the commands' are and ended as they end)
+  for (let k = 0; k < 3; k++) console.log(printed(`check-output/selftest/${k}.png`, Buffer.from(Array.from({ length: 2 * 2 ** 20 }, (q, i) => (i * 31 + k * 7) % 256))).join('\n'));
+  process.exitCode = 0;
 }
 
-if (args.includes('--read')) {
+else if (args.includes('--read')) {
   const file = opt('read'), out = resolve(opt('out', 'check-output/look'));
   if (!file || !existsSync(file)) { console.error('Usage: node tools/look.mjs --read job.log [--out check-output/look]'); process.exit(2); }
   const found = read(readFileSync(file, 'utf8')); let bad = 0;
@@ -82,8 +91,9 @@ if (args.includes('--read')) {
     console.log(`  ${relative(process.cwd(), to).split(sep).join('/')}  ${p.bytes.length} B`);
   }
   console.log(found.length ? `${found.length - bad} of ${found.length} pictures written under ${relative(process.cwd(), out).split(sep).join('/') || '.'}` : 'no picture in this log');
-  process.exit(bad || !found.length ? 1 : 0);
+  process.exitCode = bad || !found.length ? 1 : 0;
 }
+else {
 
 // on GitHub (or any machine with a browser): the commands, then the pictures they wrote
 const lines = (process.env.LOOK_COMMANDS || '').split(/\r?\n| ;; /).map(l => l.trim()).filter(Boolean);
@@ -105,4 +115,5 @@ for (const p of found) {
   console.log(printed(name, bytes).join('\n'));
 }
 console.log(`${shown} of ${found.length} pictures printed, ${all} B. Read them out of this log with: node tools/look.mjs --read <the saved log>`);
-process.exit(failed ? 1 : 0);
+process.exitCode = failed ? 1 : 0;   // (never process.exit() here: it would end the process before the log's pipe has taken the pictures)
+}
