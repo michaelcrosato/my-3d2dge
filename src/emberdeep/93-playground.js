@@ -22,9 +22,10 @@
  *                18-characters.js) and pass over the rest. What the yard asks of a person's hands (the things to use,
  *                the bow, the captured clips) is the Wanderer's alone: with the others the use button is the sword.
  *   KEYS         the version's own: the game's in game (Settings > Controls), the engine's third-person ones in new
- *                (WASD or the stick, Space jump, C crouch, J the sword or use, L roll, E twirl, F pull or block, Shift
- *                sprint, Q or Alt walk, R lock, V view); Esc or Options back to the Gallery. A touch screen has the
- *                version's buttons, and a bar: BACK, HERO, GAME / NEW.
+ *                (WASD or the stick, Space jump, C crouch, E use: talk, open, pick up, throw (a pad's Y), J the sword
+ *                (X), L roll, F pull or block, Shift sprint, Q or Alt walk, R lock, V view; a quick full turn of the
+ *                stick twirls, as T and the right mouse button do: no face button is the twirl's alone); Esc or Options
+ *                back to the Gallery. A touch screen has the version's buttons, and a bar: BACK, HERO, GAME / NEW.
  * Its words are lines (93-playground.lines.json: playground.*, DESIGN.md, Words). What the hero did rises as a word, and
  * what he is doing stands under the title, so a move can be checked on a filmstrip. window.__ed.PG is its handle for a
  * test or a console: PG.state(), PG.hero(id), PG.version(v), and in the yard PG.yard.mover, PG.yard.rig.
@@ -234,7 +235,22 @@ function watchCommon(h) {
   feed.last.fidget = h.fidget; if (fw) feed.now.push(fw);
 }
 /* ---- the hero, the version and the place: the playground's choice (kept while the page is open) ---- */
-const PS = { id: null, version: 'new', place: 'yard', real: null, hud: [] };   // (hud: the screen the band and the keys took last frame, [x0, y0, x1, y1]: the signs keep clear of it)   // (real: the hero the page had when it came in, given back as it leaves)
+const PS = { id: null, version: 'new', place: 'yard', real: null, hud: [] };
+/** a quick full turn of the stick (Super Mario Odyssey's spin): true on the step it comes round. The turns of the last
+ *  .55 s are summed, the stick out toward its rim (seven tenths) all the while, so a run round a wide bend, or a turn
+ *  that passes near the middle to go the other way, never makes one, and a turn back takes off what it had (the keyboard's eight ways, gone round as quickly, make one too) */
+const SPIN = { a: null, turns: [] };
+function stickSpun(I, dt) {
+  const m = I.move(), r = Math.hypot(m[0], m[1]);
+  for (const q of SPIN.turns) q[0] += dt;
+  SPIN.turns = SPIN.turns.filter(q => q[0] < .55);
+  if (r < .7) { SPIN.a = null; SPIN.turns.length = 0; return false; }
+  const a = Math.atan2(m[1], m[0]);
+  if (SPIN.a !== null) SPIN.turns.push([0, E.angDiff(a, SPIN.a)]);
+  SPIN.a = a;
+  if (Math.abs(SPIN.turns.reduce((n, q) => n + q[1], 0)) < Math.PI * 1.75) return false;
+  SPIN.turns.length = 0; return true;
+}   // (hud: the screen the band and the keys took last frame, [x0, y0, x1, y1]: the signs keep clear of it)   // (real: the hero the page had when it came in, given back as it leaves)
 let PGH = null;   // the hero here, ED.hero while the playground is open: a copy of his save
 /** is a body a person's (E.Humanoid)? The yard's poses, its captured clips and its bow, axe and rod are a person's */
 const person = b => b instanceof E.Humanoid;
@@ -279,6 +295,7 @@ function setVersion(v) {
 /** a place's way in (the yard's and the side course's enter): the mode, the hero the address or the last visit names,
  *  the version, the keys and the touch bar */
 function playEnter(place, data = {}) {
+  SPIN.a = null; SPIN.turns.length = 0;
   PS.place = place; ED.mode = 'playground'; UI.closeAll(); BUS.clear('level');
   PS.real = ED.hero || null; PGH = null;
   if (data.version === 'game' || data.version === 'new') PS.version = data.version;
@@ -308,17 +325,17 @@ const GAME_INPUT = Object.assign({}, INPUT, PG_KEYS);
 /** the new version's: the engine's third-person ones (less the use, the map and the block, which the yard does its own
  *  way), the yard's twirl, pull, walk and lock, the game's menus, camera, sound and HUD keys (V and the pad's Create
  *  change the view), and the playground's two. Esc or Options goes back: ○ is a move here */
-const NEW_INPUT = (({ interact, use, map: m, block, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, crouch: k.crouch, attack: k.attack, dodge: k.dodge, sprint: k.sprint, twirl: ['KeyE', 'Mouse2', 'Pad3'], pull: ['KeyF', 'KeyK', 'Pad4'],
+const NEW_INPUT = (({ interact, use, map: m, block, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, crouch: k.crouch, attack: k.attack, dodge: k.dodge, sprint: k.sprint, interact: ['KeyE', 'Pad3'], twirl: ['KeyT', 'Mouse2'], pull: ['KeyF', 'KeyK', 'Pad4'],
   walk: ['AltLeft', 'KeyQ'], lock: ['KeyR', 'Pad6'], camView: ['KeyV', 'Pad8'], camLeft: INPUT.camLeft, camRight: INPUT.camRight, pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.THIRDPERSON);
 /** the side course's: the engine's platformer ones and the twirl (V too: there is no view to change from the side) */
-const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, attack: k.attack, dash: k.dash, camView: [], camLeft: [], camRight: [], twirl: ['KeyE', 'KeyV', 'Mouse2', 'Pad3'], pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.PLATFORMER);
+const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, attack: [...k.attack, 'KeyE', 'Pad3'], dash: k.dash, camView: [], camLeft: [], camRight: [], twirl: ['KeyT', 'KeyV', 'Mouse2'], pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.PLATFORMER);
 /** what the touch layer (61-controls.js syncTouchControls) shows here: the version's buttons (null: the game's own)
  *  and the bar (BACK, HERO, GAME / NEW, and the view in the yard), and a key that changes with them */
 function touchSet() {
   const bar = [['pause', TX('controls.button.back')], ['pgHero', TX('playground.button.hero')]];
   if (PS.place === 'yard') bar.push(['pgVersion', TX('playground.button.' + (PS.version === 'new' ? 'game' : 'new'))], ['camView', TX('playground.button.view')]);
   const acts = PS.place === 'side' ? [['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['twirl', 'twirl']]
-    : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['twirl', 'twirl'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']];
+    : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['interact', 'use'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']];
   return { acts: acts && acts.map(([a, id]) => [a, TX('playground.button.' + id)]), bar, key: PS.place + ':' + PS.version };
 }
 /** a touch button's word where he stands (the new version's: the use button says what it does, the sprint button what
@@ -331,7 +348,7 @@ function touchWord(a, id) {
 /* ---- the band over the world, in both places: its title and the place's, the hero and the version, what he is doing
  * now, the word for what he just did, his hearts and breath in the new version, and at the foot the version's keys (by
  * touch the buttons name themselves; the game version's keys are the game's, and its own HUD stands at the foot) ---- */
-const YARD_KEYS = ['keys.walk', 'keys.sprint', 'keys.jump', 'keys.crouch', 'keys.use', 'keys.spin', 'keys.roll', 'keys.twirl', 'keys.pull', 'keys.lock', 'keys.bow', 'keys.hero', 'keys.version', 'keys.back'];
+const YARD_KEYS = ['keys.walk', 'keys.sprint', 'keys.jump', 'keys.crouch', 'keys.use', 'keys.sword', 'keys.spin', 'keys.roll', 'keys.twirl', 'keys.pull', 'keys.lock', 'keys.bow', 'keys.hero', 'keys.version', 'keys.back'];
 const GAME_KEYS = ['keys.game', 'keys.hero', 'keys.version', 'keys.back'];
 const SIDE_KEYS = ['keys.side.jump', 'keys.side.grab', 'keys.side.dive', 'keys.side.twirl', 'keys.side.crouch', 'keys.side.hook', 'keys.hero', 'keys.back'];
 function pgHud(r, keys, hp0) {
@@ -440,6 +457,7 @@ const side = {
     swingCool = Math.max(0, swingCool - dt);                             // the hook: up in the air near it takes hold
     if (!hero.swinging && !hero.onGround && swingCool <= 0 && I.down('up') && Math.hypot(hero.x - hook.x, hero.z + hero.h - hook.z) < 110) hero.swingFrom(hook.x, hook.z);
     if (hero.swinging) swingCool = .35;
+    if (stickSpun(I, dt)) hero.twirl();                                  // a quick full turn of the stick: a twirl
     hero.update(dt, level, I, crates);
     for (const c of crates) if (!c.heldBy) {                             // the crates' fall and flight are the page's
       c.vz = Math.max(-520, c.vz - 900 * dt); if (c.onGround) c.vx *= Math.max(0, 1 - 10 * dt);
@@ -566,7 +584,8 @@ const byTouch = () => /touch/.test(game.input.lastDevice || '');
 const touchWords = () => {
   if (!byTouch() || !TOUCH.el) return;
   const fishing = find && find.what === ROD && find.ph === 1, pick = !mover.holding && loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < t.r + mover.r + 8);
-  touchWord('attack', mover.holding ? 'throw' : fishing ? 'pull' : find ? 'sword' : inReach() ? 'use' : pick ? 'grab' : 'sword');
+  touchWord('attack', mover.holding ? 'throw' : 'sword');
+  touchWord('interact', mover.holding ? 'throw' : fishing ? 'pull' : inReach() ? 'use' : pick ? 'grab' : 'use');
   touchWord('sprint', fishing ? (find.s === 'out' ? 'reel' : 'cast') : lockOn && person(yrig) ? 'bow' : 'sprint');
   touchWord('lock', lockOn ? 'unlock' : 'lock');
   touchWord('pull', mover.shoving || mover.pulling || boxes.some(b => Math.abs(b.px - mover.x) < b.hx + mover.r + 4 && Math.abs(b.py - mover.y) < b.hy + mover.r + 4) ? 'pull' : 'block');
@@ -670,6 +689,7 @@ const yard = {
     map.moveSolid(raft, C(7) + 56 * Math.sin(raftT * .45), raft.py, 0);   // before the bodies: what stands on them goes with them
     map.moveSolid(lift, lift.px, lift.py, liftZ(yt));
     if (PS.version === 'game') { gameStep(dt); return; }   // the game's own hero code: the rest is the new version's
+    const spun = stickSpun(I, dt);                                      // (a quick full turn of the stick: a twirl, below)
     for (const s of slimes) {                                           // the slimes hop about their pen
       if (s.dead > 0) { s.dead -= dt; if (s.dead <= 0) Object.assign(s, { x: s.home[0], y: s.home[1], z: 0, vx: 0, vy: 0, vz: 0, dizzy: 0 }); continue; }
       if (s.heldBy) { s.blob.update(dt, { squash: .2, squint: true }); continue; }
@@ -733,7 +753,7 @@ const yard = {
         else if (F.ph === 1) {                                          // down onto it, and at rest
           mover.vx = mover.vy = 0; mover.facing = FRONT;
           if (K && K.is('Sitting_Enter') && K.done) K.play('Sitting_Idle_Loop', { fade: .25 });   // (not words: captured clips' names)
-          if (F.t > .9 && (Math.hypot(m[0], m[1]) > .5 || I.pressed('jump') || I.pressed('attack') || I.pressed('dodge'))) { F.ph = 2; F.t = 0; say(W('say.up')); if (K) K.play('Sitting_Exit', { fade: .15, out: .25 }); }   // (not words: captured clips' names)
+          if (F.t > .9 && (Math.hypot(m[0], m[1]) > .5 || I.pressed('jump') || I.pressed('attack') || I.pressed('interact') || I.pressed('dodge'))) { F.ph = 2; F.t = 0; say(W('say.up')); if (K) K.play('Sitting_Exit', { fade: .15, out: .25 }); }   // (not words: captured clips' names)
         }
         else { mover.vx = mover.vy = 0; mover.facing = FRONT; if (F.t >= (K ? .98 : .5)) find = null; }   // and up again
         yrig.seatK = F.ph === 1 ? ease(E.clamp(F.t / .55, 0, 1)) : F.ph === 2 ? 1 - ease(E.clamp(F.t / .45, 0, 1)) : 0;
@@ -806,7 +826,7 @@ const yard = {
                 else if ((fl.wait -= dt) <= 0) { fl.bite = .95; say(W('say.bite')); sfx('pickup'); splash(fl.x, fl.y, 2); }
               }
             }
-            if (F.s === 'out' && fl && fl.st === 'water' && I.pressed('attack')) {   // the use button: he pulls the rod up and back, and out comes the float
+            if (F.s === 'out' && fl && fl.st === 'water' && I.pressed('interact')) {   // the use button: he pulls the rod up and back, and out comes the float
               F.s = 'catch'; F.jt = .3; F.got = fl.bite > 0; F.lifted = false; sfx('whoosh'); if (K) K.play('Fishing_Catch', { at: .3, speed: 0, hold: true, fade: .1, out: .3 }); }   // (not words: captured clips' names)
           }
           else if (F.s === 'catch') {
@@ -845,7 +865,7 @@ const yard = {
         if (!lev && !tk && F.t >= (low ? .74 : 1.8)) find = null;
       }
     }
-    else if (I.pressed('attack')) {                                     // hands: open the chest or pick the herb in front of it, throw what it holds, or take the nearest pot or dizzy slime
+    else if (I.pressed('interact')) {                                   // the use button: open the chest or pick the herb in front of it, throw what it holds, or take the nearest pot or dizzy slime
       const what = inReach();
       if (what === vill) { vill.line = (vill.line + 1) % VILL_LINES.length; say(W('say.talking')); if (RC) RC.play('Idle Listening', { fade: .3, out: .3 }); }   // (he listens: captured, where the page has it) (not words: captured clips' names)
       if (what === lever && RC) RC.play('Interact', { speed: 1.5, fade: .1, out: .22 });   // (the captured reach, where the page has it) (not words: captured clips' names)
@@ -853,10 +873,14 @@ const yard = {
       else if (mover.holding) { mover.toss(); sfx('whoosh'); }
       else {
         const near = loose().sort((a, b) => Math.hypot(a.x - mover.x, a.y - mover.y) - Math.hypot(b.x - mover.x, b.y - mover.y));
-        let took = false; for (const t of near) if (mover.take(t)) { sfx('pickup'); took = true; break; }
-        if (!took && bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }                        // nothing in reach of its hands: the sword (press again as a cut ends for the next of three)
+        for (const t of near) if (mover.take(t)) { sfx('pickup'); break; }
       }
     }
+    else if (I.pressed('attack')) {                                     // the sword (what it holds, thrown)
+      if (mover.holding) { mover.toss(); sfx('whoosh'); }
+      else if (bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin)
+    }
+    if (!find && spun) mover.twirl();                                   // the stick's turn: a twirl (the body says when it can)
     if (!find && I.pressed('dodge')) {                                  // a roll on the ground, a dive in the air
       if (!mover.onGround) mover.dive();
       else {                                                            // (the roll goes the way the stick is pushed: sideways or back from a slime it is locked on; and further from a run)
