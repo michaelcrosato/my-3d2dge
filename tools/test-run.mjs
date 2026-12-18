@@ -8,6 +8,8 @@
 //   --jobs N    so many suites at a time (by default what the machine has room for: one for every five threads and every
 //               2.5 GB free, six at most; 1 runs them one after another, on the screen)
 //   --again     every suite chosen, though it has passed on this very tree already
+//   --shard i/n one share of the chosen jobs, for machines that run side by side (GitHub's: .github/workflows/tests.yml); with --list it
+//               says the share and runs nothing
 //   --waiting   the suites that rest for the owner's word too (WAITING, below): neither --all nor --changed chooses one without it
 // Beside others, a suite writes to check-output/test-run/<suite>.log and its line comes as it ends; the ones that time
 // real sound or frames (alone, below) run last, by themselves; and what failed beside others runs once more alone, on the
@@ -214,6 +216,19 @@ else {
   if (skipped.length) console.log(`  skipped: ${skipped.join(', ')}`);
   if (resting()) console.log(resting());
 }
+/** the jobs of the chosen suites: a suite, or each part of one that is run in parts (a suite another chosen one does all the work of is left out) */
+const jobsOf = list => list.filter(([, , , o = {}]) => !list.some(c => c[0] === o.within)).flatMap(([name, cmd, , o = {}]) => (o.parts || ['']).map((part, i) => ({ name, id: o.parts ? name + ' ' + (i + 1) + '/' + o.parts.length : name, cmd: part ? cmd + ' ' + part : cmd, alone: !!o.alone, mins: (o.mins || .5) / (o.parts || ['']).length })));
+// --shard i/n: dealt by the table's minutes, the longest job first to the lightest share, so every machine deals alike whatever it
+// remembers of its own runs; every share builds for itself
+let mine = null;
+if (args.includes('--shard')) {
+  const [i, n] = String(args[args.indexOf('--shard') + 1]).split('/').map(Number);
+  if (!(n >= 1 && i >= 1 && i <= n)) { console.error('--shard i/n: i from 1 to n'); process.exit(2); }
+  const all = jobsOf(chosen), load = Array(n).fill(0), share = new Map();
+  for (const [j] of all.map((j, k) => [j, k]).sort((a, b) => b[0].mins - a[0].mins || a[1] - b[1])) { const k = load.indexOf(Math.min(...load)); load[k] += j.mins; share.set(j.id, k); }
+  mine = new Set(all.filter(j => share.get(j.id) === i - 1).map(j => j.id));
+  console.log(`  share ${i} of ${n}: ${mine.size} of ${all.length} jobs, about ${Math.round(load[i - 1])} min by the table: ${[...mine].join(', ') || 'none'}`);
+}
 if (opt('list')) process.exit(0);
 
 // build first (what the suites open), then the chosen suites, several at a time
@@ -244,7 +259,7 @@ const keep = (file, key, value) => { if (!file) return; const all = readJson(fil
 
 chosen = chosen.filter(([name, , , o = {}]) => !chosen.some(c => c[0] === o.within));
 // the jobs: a suite, or each part of one that is run in parts, longest first (by its last time here, else by the table's)
-const jobs = chosen.flatMap(([name, cmd, , o = {}]) => (o.parts || ['']).map((part, i) => ({ name, id: o.parts ? name + ' ' + (i + 1) + '/' + o.parts.length : name, cmd: part ? cmd + ' ' + part : cmd, alone: !!o.alone, mins: (o.mins || .5) / (o.parts || ['']).length })));
+const jobs = jobsOf(chosen).filter(j => !mine || mine.has(j.id));
 for (const j of jobs) { j.s = took[j.cmd] || j.mins * 60; j.kept = passed[j.cmd]; }
 const left = jobs.filter(j => !j.kept), N = Math.max(1, +(args.includes('--jobs') ? args[args.indexOf('--jobs') + 1] : process.env.TEST_JOBS) || Math.min(6, Math.floor(cpus().length / 5), Math.floor(freemem() / 2 ** 30 / 2.5)));
 if (left.length < jobs.length) console.log(`\npassed on this very tree already: ${[...new Set(jobs.filter(j => j.kept).map(j => j.name))].join(', ')} (--again runs them again)`);

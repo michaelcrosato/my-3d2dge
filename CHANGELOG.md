@@ -5,6 +5,18 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.3 (2026-12-18)
+
+- **Tools**: the suites run on GitHub's own machines (`.github/workflows/tests.yml`, D264): for a pull request the
+  suites its change calls for, for every push to main all of them, six machines side by side. Its job `tests` is the
+  one answer for a commit. A session whose machine has no browser reads its change's result there before it merges.
+- **Tools**: `tools/test-run.mjs --shard i/n` runs one share of the chosen suites, dealt by the table's minutes so every
+  machine deals alike; with `--list` it says the share and runs nothing.
+- **Tools**: the hub's test asks of a client in a shared world a hundred records, or one for every two frames it took
+  where a round was short of that (a host that leaves halfway, on a slow machine): its count no longer depends on the
+  machine's speed.
+- **Docs**: `CLAUDE.md` (Checks) and `AGENTS.md` say how to read a run on GitHub and when to wait for it.
+
 ## 0.171.2 (2026-12-18)
 
 **Engine**
