@@ -1,5 +1,5 @@
 /* =============================================================================
- * THE 52in1 ROUND: Emberdeep in a session of 52in1's hub (docs/HANDOFF-52IN1.md, Part C; the module is
+ * THE 52in1 ROUND: Emberdeep in a session of 52in1's hub (git show c90d6af:docs/HANDOFF-52IN1.md, Part C; the module is
  * engine/modules/hub.js, E.Hub, and HUB is this page's session, joined in 00-core.js: inert outside a round)
  * The race is the Descent: depth 1 down to the Cinder King (ROUND_TO), his fall the finish, result({ time }), lower
  * winning; at time-up result({ score }), the depth x 1000 and the depth's progress, sent by E.Hub from hubFinal. Every

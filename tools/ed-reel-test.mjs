@@ -1,4 +1,4 @@
-// Emberdeep's scenes and the attract mode's clips (src/emberdeep/91-attract.js, 91-reel.js; docs/HANDOFF-52IN1.md, Part E),
+// Emberdeep's scenes and the attract mode's clips (src/emberdeep/91-attract.js, 91-reel.js; git show c90d6af:docs/HANDOFF-52IN1.md, Part E),
 // in a stand-in page (tools/page.mjs: no browser, the built examples/emberdeep.html; node tools/build.mjs first). Each page
 // opens with Math.random seeded, and steps the game itself (game.advance(1 / 120) with the page's clock(1000 / 120), so
 // slow motion and the clips' wall cap run as in a browser):

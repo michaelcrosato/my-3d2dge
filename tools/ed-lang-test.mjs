@@ -1,4 +1,4 @@
-// Emberdeep in the three test languages (B5 of docs/HANDOFF-52IN1.md; AI Hub Languages v1, "Testing with three test
+// Emberdeep in the three test languages (B5 of git show c90d6af:docs/HANDOFF-52IN1.md; AI Hub Languages v1, "Testing with three test
 // languages"; the engine makes them from the page's own lines: section 6b, docs/LANGUAGES.md). For each of ?lang=en-XA,
 // zh-XC and ar-XB, at a laptop's size (1280 x 720), a phone held upright (390 x 844 at 3x, touch) and on its side (844 x
 // 390) and a TV's (1920 x 1080: its small words are in the normal font), it walks Emberdeep's screens on one page: the boot

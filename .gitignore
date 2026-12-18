@@ -1,7 +1,7 @@
 node_modules
 .DS_Store
 check-output/
-# the package for 52in1 (node tools/package.mjs, docs/HANDOFF-52IN1.md Part L): its covers are JPEGs, and the repository
+# the package for 52in1 (node tools/package.mjs, git show c90d6af:docs/HANDOFF-52IN1.md Part L): its covers are JPEGs, and the repository
 # keeps no binary files, so it is written, never committed (a trial goes under check-output/)
 examples/PACKAGE/
 *:Zone.Identifier
@@ -9,3 +9,6 @@ examples/PACKAGE/
 .cache/
 # builders' feedback as it arrives (the owner's drop folder): what we keep from it goes into docs/FEEDBACK-LOG.md
 temp-feedback/
+# the Mocap Lab's CMU library (68 MB): every take of the CMU database, made with node tools/cmu.mjs all, then
+# node tools/cmu.mjs library; out of git since D268 (docs/HANDOFF-LEAN.md)
+examples/cmu-lib/

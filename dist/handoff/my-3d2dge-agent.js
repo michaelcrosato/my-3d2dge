@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.175.0: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.176.0: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -372,8 +372,9 @@ only what the game needs; never read one whole. Its home page, index.html, opens
   takes, as readable key poses that play on any Humanoid by name (either engine). docs/CLIPS.md is their card.
     find  node tools/anim-find.mjs "sit down" (or read src/mocap/catalogs/quaternius.json, mesh2motion.json, cmu.json);
           node tools/cmu.mjs ledger kick: the takes. See one, no browser: node tools/anim-strip.mjs <set file>
-    take  node tools/anim-set.mjs src/mocap/sets/quaternius.js examples/cmu-lib/CMU_10.js --clips Idle_Loop,10_01
-          --name MINE --out mine.js     (take NN_xx is in examples/cmu-lib/CMU_NN.js; curated sets: src/mocap/sets/)
+    take  node tools/anim-set.mjs src/mocap/sets/quaternius.js src/mocap/sets/cmu.js --clips Idle_Loop,Jump_Kick
+          --name MINE --out mine.js     (curated sets: src/mocap/sets/; every CMU take once you make the
+          library: node tools/cmu.mjs all, then library, and take NN_xx is in its CMU_NN.js)
     play  load src/mocap/readable.js, src/mocap/mocap.js and mine.js after the engine, then
           Mocap.drive(rig, MOCAP.MINE) once, and rig.clips.play('Idle_Loop') when it should start (not every step:
           rig.update steps it). Options { mask: 'upper' } keeps the rig's own legs, { hold: true } the last pose;
@@ -388,7 +389,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.175.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.176.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded

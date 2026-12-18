@@ -1,6 +1,6 @@
 /* =============================================================================
  * A SHARED WORLD ON 52in1: two to four players, each on their own device, in one world run by the host's copy: one descent
- * (co-op), or the Proving Grounds, at each other (versus: 87-versus.js) (docs/HANDOFF-52IN1.md, Part J; DESIGN.md, A shared world; the module is engine/modules/hub-world.js, E.HubWorld, and
+ * (co-op), or the Proving Grounds, at each other (versus: 87-versus.js) (git show c90d6af:docs/HANDOFF-52IN1.md, Part J; DESIGN.md, A shared world; the module is engine/modules/hub-world.js, E.HubWorld, and
  * NET is this page's world on HUB, inert outside a shared-world round). ED.net says what this copy is: 'host' (it runs the
  * world, every hero of it his player's: h.net is what his own device sends; NET.server: with no player here), 'client' (it
  * shows the host's world and plays its own hero ahead of it), null anywhere else: then nothing here runs but the checks of

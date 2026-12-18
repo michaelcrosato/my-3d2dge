@@ -1,5 +1,5 @@
 /* =============================================================================
- * THE PARTY: two to four heroes playing one world on one screen (DESIGN.md, Several heroes; docs/HANDOFF-52IN1.md, Part H)
+ * THE PARTY: two to four heroes playing one world on one screen (DESIGN.md, Several heroes; git show c90d6af:docs/HANDOFF-52IN1.md, Part H)
  * 19-heroes.js has the list and the helpers; here are the rules only a party has, each doing nothing with one hero:
  *   falls     a fallen hero lies where he fell; a friend beside him holds interact (TUNE.coopRaise) and he gets up with
  *             TUNE.coopRaiseLife of his life. The next depth, the town and the portal raise everyone (90-scenes.js); the

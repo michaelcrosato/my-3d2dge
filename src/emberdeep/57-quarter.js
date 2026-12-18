@@ -7,7 +7,7 @@
  * light list. The hero stands just inside the door, facing in; walking out through it (or USE at it) runs
  * goTown({ arrive: 'door', from: id }): back in Emberhold on that door's step, facing out. A room is about its house's
  * footprint, so it fits a phone held upright at the town's zoom (the camera holds it centred; past that, it follows him
- * as the town does). M1 (docs/HANDOFF-MUSEUM.md): both rooms built, lit and furnished, holding no exhibits yet.
+ * as the town does). M1 (git show c90d6af:docs/HANDOFF-MUSEUM.md): both rooms built, lit and furnished, holding no exhibits yet.
  * INSIDE[id] (TOWN.inside: the routes #museum and #workshop, 99-start.js) = {
  *   name, where (the HUD's line), leave (its door's prompt), w, h (the room's cells, its walls included), door (the doorway's cell in the south
  *   wall), wall (its TileMap wall type: QTR_wall's decorate paints the inner faces), floor(x, y) -> [r, g, b], ambient,
@@ -330,7 +330,7 @@ function QTR_room(id, B, o = {}) {
 }
 
 /* =============================================================================
- * THE HALL OF THE ROAD'S EXHIBITS (M2; docs/HANDOFF-MUSEUM.md 3.4, 3.6, 3.7): one for each entry of the list's road
+ * THE HALL OF THE ROAD'S EXHIBITS (M2; git show c90d6af:docs/HANDOFF-MUSEUM.md 3.4, 3.6, 3.7): one for each entry of the list's road
  * (src/labs.json's line section, inlined by the build: <!-- @labs-data -->, tools/build.mjs), in its order, round the
  * winding carpet, and one the list doesn't name, the Waystone Hall (D137). Each is a plinth, a live diorama on it running
  * on game time, and a bronze plaque whose words show as you near it; USE (View) opens its panel, the plaque in full:
@@ -1001,7 +1001,7 @@ function QTR_through(L0, h) { const K = TOWN.kit; if (!L0 || L0.leaving) return;
 }
 
 /* =============================================================================
- * THE WORKSHOP'S STATIONS (M3; docs/HANDOFF-MUSEUM.md 3.5): the labs, chosen by route as the hall chose them (each entry's
+ * THE WORKSHOP'S STATIONS (M3; git show c90d6af:docs/HANDOFF-MUSEUM.md 3.5): the labs, chosen by route as the hall chose them (each entry's
  * play-file route, the same in every copy): the 2D kits (?play=2d) the great anvil and its hearth, the 3D kits (?play=3d)
  * a door ajar on a 3D world's light, the Animation lab (?play=2d#animlab) the mannequin posing on its stand; the Tools
  * (keep) the Asset Lab's shelf of samples and the Mocap Lab's capture stage; a prototype (temporary) a scaffold with its

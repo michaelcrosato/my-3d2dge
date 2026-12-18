@@ -1,4 +1,4 @@
-// Emberdeep's attract mode in Chromium (src/emberdeep/91-attract.js, 91-reel.js; docs/HANDOFF-52IN1.md, Part E, E6), as
+// Emberdeep's attract mode in Chromium (src/emberdeep/91-attract.js, 91-reel.js; git show c90d6af:docs/HANDOFF-52IN1.md, Part E, E6), as
 // my-game-matrix's attr-10s-v3 asks and a filming tool (my-ai-marketing tools/footage/capture.mjs) uses it. Each page
 // runs on a virtual clock with Math.random seeded (tools/filmstrip.mjs's repeatable, its --seed, imported), and
 // navigator.getGamepads gives window.__pads, which a run fills:

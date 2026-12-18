@@ -1,4 +1,4 @@
-// The Lantern Quarter (src/emberdeep/56-town.js, its rooms 57-quarter.js; docs/HANDOFF-MUSEUM.md, section 5): Emberhold at
+// The Lantern Quarter (src/emberdeep/56-town.js, its rooms 57-quarter.js; git show c90d6af:docs/HANDOFF-MUSEUM.md, section 5): Emberhold at
 // 64 cells and the houses you walk into. Each group names the part that added it:
 //   1. the town (M1): Emberhold 64 x 40, its east wall at x 63 (the low front), the old east wall's line open but for the
 //      archway's two gate pillars; each townsperson's round walked whole (every step of it reached) and every body (the

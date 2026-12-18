@@ -1,4 +1,4 @@
-// The package for 52in1 (docs/HANDOFF-52IN1.md, Part L; 52in1's AI Hub Catalogue v1, "The package" and "The
+// The package for 52in1 (git show c90d6af:docs/HANDOFF-52IN1.md, Part L; 52in1's AI Hub Catalogue v1, "The package" and "The
 // screenshots"): after a build, the folder 52in1's importer takes in (pnpm ingest, the owner's to run: Part M), laid out
 // as the hub is:
 //   examples/PACKAGE/

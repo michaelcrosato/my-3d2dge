@@ -2,7 +2,7 @@
 
 `engine/my-3d2dge-3d.js` (v0.34.0) puts a real 3D world under a my-3D2dge game: a level written as text (or an open world's terrain), its physics,
 its characters, its camera and its picture, drawn by three.js r182 and simulated by Rapier 0.19.3. It is the stress
-test's 3D world (the 3D Prototype, deleted in v0.51.4; `docs/LAB-3D.md`) taken apart and made general, so that a game can be built on it the
+test's 3D world (the 3D Prototype, deleted in v0.51.4; `git show c90d6af:docs/LAB-3D.md`) taken apart and made general, so that a game can be built on it the
 way the 2D starter kits are built on the engine. Its header is its manual: an agent reads that and the API card, never
 the code below them.
 
@@ -11,7 +11,7 @@ the code below them.
 | The 3D engine (an ES module) | `engine/my-3d2dge-3d.js`; built copy `dist/my-3d2dge-3d.js` |
 | Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 7,200 tokens |
 | The 3D starter: a title stage and every 3D slice | `src/starter3d/` and `src/starter3d.template.html`, built into `dist/my-3d2dge-3d.html` |
-| The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-platformer.html`, `dist/kits/my-3d2dge-3d-shooter.html`, `dist/kits/my-3d2dge-3d-horror.html`, `dist/kits/my-3d2dge-3d-racing.html`, `dist/kits/my-3d2dge-3d-flight.html`, `dist/kits/my-3d2dge-3d-crawler.html` |
+| The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html`, `dist/kits/my-3d2dge-3d-horror.html` |
 | For an agent, in the handoff package | `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`, with the page that plays it, `kits/3d-<id>.html`) and a 3D template game (`game3d/`, the quick start), with `tools/check.mjs` to serve and play them (D85) |
 | The check | `node tools/kit3d-test.mjs` (in `npm test`) |
 | The libraries | `vendor/three-0.182.0/`, `vendor/rapier3d-simd-compat-0.19.3/` (pinned, with checksums: `node tools/vendor-3d.mjs --check`) |
@@ -165,5 +165,5 @@ the game's, the touch buttons are there). `tools/kits-test.mjs` plays each 3D sl
   soldiers and camera part way itself (`keepPrev`, `between`, the frame's clock `drawT`).
 - The 3D Prototype (`/stress-world`, once Stress test: 3D world) stayed on the Labs page as the record of what the
   engine was built from (the owner's call, 2026-10-14) until v0.51.4, when it was deleted with the 3D Proof (D44): its
-  code is in git, its record in `docs/LAB-3D.md`, and its addresses lead to `/3d`. New 3D work goes into the engine and
+  code is in git, its record in `git show c90d6af:docs/LAB-3D.md`, and its addresses lead to `/3d`. New 3D work goes into the engine and
   its kits.

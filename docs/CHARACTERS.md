@@ -76,7 +76,7 @@ What makes a custom body look like it belongs:
 - **Swing on a spring.** A strike's wind-up, sweep and recovery driven through a critically damped spring gathers speed and settles instead of jumping a frame where one phase hands over to the next.
 - Start from the template (`--body custom`), from `CodexRig` in `21-codex.js` (a floating body) or from `DanRig` in `22-char-dan.js` (a beast on reverse-kneed legs with a tail).
 
-**The hero's moves** (`24-moves.js`, Part G of `docs/HANDOFF-52IN1.md`) reach every body as keys of the rig state, and a custom body answers each one in a pose of its own, eased in and out like any other (a Humanoid has the engine's, section 17g):
+**The hero's moves** (`24-moves.js`, Part G of `git show c90d6af:docs/HANDOFF-52IN1.md`) reach every body as keys of the rig state, and a custom body answers each one in a pose of its own, eased in and out like any other (a Humanoid has the engine's, section 17g):
 
 | Key | When | What it must show |
 |---|---|---|

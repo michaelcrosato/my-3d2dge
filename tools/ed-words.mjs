@@ -1,4 +1,4 @@
-// Emberdeep's words (Part B of docs/HANDOFF-52IN1.md; the convention is src/emberdeep/DESIGN.md, Words): the English still
+// Emberdeep's words (Part B of git show c90d6af:docs/HANDOFF-52IN1.md; the convention is src/emberdeep/DESIGN.md, Words): the English still
 // in the code, file by file, and whether the lines files and the code agree. Node alone, no browser: a few seconds.
 //   node tools/ed-words.mjs                       the English left in the code: each file's count, then each literal's
 //                                                 line, where it goes (the call or the field it feeds) and its text

@@ -1,5 +1,5 @@
 /* =============================================================================
- * THE CARD: Emberdeep's own card before a 52in1 round (docs/HANDOFF-52IN1.md, Part K; AI Hub Session Protocol v1, "The
+ * THE CARD: Emberdeep's own card before a 52in1 round (git show c90d6af:docs/HANDOFF-52IN1.md, Part K; AI Hub Session Protocol v1, "The
  * card"). 00-core.js joins with card: true, so the hub's card steps aside at ready() and from the first card event until
  * start (hubCardUp) the screen is this: depth 1 held behind it, dimmed, embers rising; EMBERDEEP and the round's kind;
  * the seats lined up as their heroes (in a shared world each the character its player will play, 98-net.js), each outlined

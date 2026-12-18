@@ -1,5 +1,5 @@
 /* =============================================================================
- * HEROES: several heroes in one world, under the hood (DESIGN.md, Several heroes; docs/HANDOFF-52IN1.md, Part H)
+ * HEROES: several heroes in one world, under the hood (DESIGN.md, Several heroes; git show c90d6af:docs/HANDOFF-52IN1.md, Part H)
  * ED.heroes (00-core.js) is every hero in the world, in seat order; its first is player 1's, which the accessor `hero`
  * gives, and that accessor means only him: his save, the title, the developer, the round. Every other line asks a helper
  * here who it is about:

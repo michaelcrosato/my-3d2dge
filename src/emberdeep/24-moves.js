@@ -1,5 +1,5 @@
 /* =============================================================================
- * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175, D178 to D181): what the engine's roaming hero (E.Mover, engine
+ * THE HERO'S MOVES (Part G of git show c90d6af:docs/HANDOFF-52IN1.md; D172, D173, D175, D178 to D181): what the engine's roaming hero (E.Mover, engine
  * sections 17e to 17p) learned, brought to Emberdeep's hero as rig-state keys his bodies draw: the Wanderer through the
  * Humanoid's own poses (section 17g), Codex and Dan in their own rigs (21-codex.js, 22-char-dan.js). Emberdeep keeps its
  * controller: no E.Mover ever holds him, and a move that needs a behaviour is an ordinary hero action (G-2 on).
