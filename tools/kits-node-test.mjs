@@ -5,12 +5,11 @@
 //   2. its proof: the slice's run(600) twice gives the same hash, with no errors
 //   3. its bot, where its slice has one (bot(): it plays to the end through the game's own rules, as a player would): the
 //      end it must reach (tools/kit-bots.mjs, BOTS: the list the browser suite reads), with no errors
-//   4. nothing the kit diet left out was called (its stubs warn "left out of this kit")
 // So a change to the engine or to a starter that stops a kit's game being played to its end shows where no browser
-// starts: a hero that a hit now drops onto spikes, a boss that can't be reached, a part the diet cut that a game calls.
+// starts: a hero that a hit now drops onto spikes, a boss that can't be reached.
 // What it cannot see, and tools/kits-test.mjs (in a browser) does: a pixel (the stand-in page draws nothing: a draw's
 // errors show, no picture does), the 3D kits (they build their world with WebGL), a kit's size in tokens, its words
-// in the test languages, the reference editions' title menu, and --compare. A pass here is not a pass there: a browser
+// in the test languages, and --compare. A pass here is not a pass there: a browser
 // lays text out by its font, and a proof's hash here need not be a browser's.
 // Each kit plays in a process of its own (a kit that hangs or throws stops only itself), --jobs at a time (the
 // machine's cores, 8 at most); a kit has --limit seconds to finish (900). Its bot is most of a kit's time: the
@@ -50,7 +49,6 @@ if (opt('one')) {
       try { out.bot = { r: slice.bot() }; } catch (e) { out.bot = { r: { thrown: e.message } }; }
       out.bot.errors = page.errors.slice(p0, p0 + 3); out.bot.seconds = (Date.now() - t) / 1000;
     }
-    out.left = page.logs.filter(l => /left out of this kit/.test(l[1])).map(l => l[1]).slice(0, 3);
   }
   out.seconds = (Date.now() - t0) / 1000;
   process.stdout.write(JSON.stringify(out) + '\n', () => process.exit(0));   // (the page's timers and its loop end with the process)
@@ -98,7 +96,6 @@ if (opt('one')) {
       else { try { ok = !!b && !b.thrown && !b.errors && !!B.ok(b) && !r.bot.errors.length; } catch (e) { why = 'its result is not the shape its expectation reads (' + e.message + ') '; } if (!ok) why += short(b) + (r.bot.errors.length ? ' ' + short(r.bot.errors.join(' | '), 500) : ''); }
       check(`${k.file}: its bot ${B ? B.say : 'plays'}, with no errors`, ok, ok ? `in ${r.bot.seconds.toFixed(1)} s` : why);
     }
-    check(`${k.file}: nothing the kit diet left out was called`, !r.left.length, r.left.join(' | '));
     return lines;
   };
   // --jobs kits at a time, each kit's lines printed in the kits' order as soon as the ones before it are in

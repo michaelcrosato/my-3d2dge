@@ -1,7 +1,7 @@
 # What a search should skip. ripgrep reads this file, and so do the agent tools built on it (Claude Code's and Codex's
 # searches among them). Git does not: every file named here is tracked.
 #
-# Most of the repository (about 130 of its 150 MB) is what the build writes: each page of dist/ and examples/ and the
+# Most of the repository (about 39 of its 59 MB) is what the build writes: each page of dist/ and examples/ and the
 # play file, index.html, carries a copy of the engine, most of them minified onto one line. Without this file one
 # search for an engine name answers with megabytes of copies; with it, a search reads the sources.
 #
@@ -14,3 +14,21 @@
 
 # the 3D engine's two pinned libraries, minified (three.js, Rapier), and 52in1's files (vendor/hub/): never edited here (CLAUDE.md)
 /vendor/
+
+# the stores' imports from the CC0 libraries (tools/asset-import.mjs, tools/anim-import.mjs, tools/cmu.mjs): rows of
+# shapes, sprites and key poses, a megabyte and more that a search for a word answers with. What each entry is stays
+# searchable in its catalogue beside it (src/assets/catalogs/*.json, src/mocap/catalogs/*.json), which the find tools
+# read (tools/asset-find.mjs, tools/anim-find.mjs), and so do the games' own cuts (src/assets/sets/emberdeep.js,
+# shooter.js, action3d.js, tavern.js; src/mocap/sets/hero.js, yard.js). To search an import, name it
+# (rg barrel src/assets/sets/kenney-furniture.js), or rg -uu. The handoff package carries vendor/ and these sets too:
+# the build writes this file's lines for vendor/ and src/ into the package's own (dist/handoff/.ignore)
+/src/assets/sets/ambientcg.js
+/src/assets/sets/kaykit-*.js
+/src/assets/sets/kenney-*.js
+/src/mocap/sets/cmu.js
+/src/mocap/sets/mesh2motion.js
+/src/mocap/sets/quaternius.js
+
+# the importers' ledgers (every file of a library and what became of it, src/*/catalogs/*.tsv): tab-separated rows for
+# the tools, not for reading
+/src/*/catalogs/*.tsv

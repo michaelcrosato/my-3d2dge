@@ -1,7 +1,7 @@
 /* ============================== GAME START ==============================
- * MY-3D2DGE STARTER: a title menu and vertical slices, one per genre (a genre kit file holds one; the file with every
- * slice holds them all). Each slice is a complete small game, written to be copied and changed: its own header
- * (below this shell) says what it plays, its keys and touch controls, its deep links and how it works.
+ * MY-3D2DGE STARTER: a title menu and a vertical slice (a genre kit file holds one). The slice is a complete small game,
+ * written to be copied and changed: its own header (below this shell) says what it plays, its keys and touch controls,
+ * its deep links and how it works.
  * FULL SCREEN, ANY SHAPE: res: 'ps1', expand: true. 320 x 240 is the least the screen shows; a wider or taller window
  * shows more world (r.W x r.H grows), so every HUD anchors to r.W and r.H, never to 320 and 240, and every level fills
  * what a wide screen or an upright phone shows. Prompts name the player's own keys: prompt('attack', 'Sword').
@@ -27,11 +27,10 @@ const best = (k, v) => { const old = E.store.get('best:' + k, 0); if (v > old) E
 // button's name) on a touch screen, where the buttons sit over the bottom corner: touch() says so, to move a prompt off it.
 // word is a line (E.t), and the two are a line too (starter.prompt), so a language can put them the other way round
 const prompt = (a, word) => E.t('starter.prompt', { key: game.input.label(a), word }), touch = () => game.input.lastDevice === 'touch';
-// each slice: its scene's id, its title entry, a line about it, and its family (the title groups them under it), as lines:
-// starter.slice.<id>, starter.slice.<id>.about and starter.family.<family>
+// each slice: its scene's id, its title entry and a line about it, as lines: starter.slice.<id> and starter.slice.<id>.about
 const SLICES = [
-  { id: 'shooter', label: 'SHOOTER', about: 'VERTICAL SHOOT-EM-UP', family: 'ARCADE' },
-].map(s => Object.assign(s, { label: E.t('starter.slice.' + s.id, null, s.label), about: E.t('starter.slice.' + s.id + '.about', null, s.about), family: s.family && E.t('starter.family.' + s.family.toLowerCase().replace(/ /g, '_'), null, s.family) }));   // (a slice of your own without lines yet shows its own words)
+  { id: 'shooter', label: 'SHOOTER', about: 'VERTICAL SHOOT-EM-UP' },
+].map(s => Object.assign(s, { label: E.t('starter.slice.' + s.id, null, s.label), about: E.t('starter.slice.' + s.id + '.about', null, s.about) }));   // (a slice of your own without lines yet shows its own words)
 /* the camera: each slice's scene says how the player may zoom it, camera: { zoom: [min, max] | false, start, tall }: the
    engine zooms it with the mouse wheel, - and =, a pinch on a phone and Settings, Camera zoom (the player's own, kept, on
    top of the slice's start: tall on a phone held upright). Keys every slice shares besides: V changes the camera view,
@@ -107,10 +106,7 @@ const pickOnStart = m => { const P = game.players; if (P.some(I => I.pressed('st
 // (Settings, Controls, Button symbols), so a controller reaches them before it plays (on a game over Esc is a cancel key
 // first: it goes back with ○, Options opens the menu)
 const MENU_IN = { ...E.Input.MENU, start: ['Enter', 'NumpadEnter'], options: ['Escape', 'Pad9'] };
-/** the title's menu for the slices in this file: grouped by family when there are several (FamilyMenu, in 05-families.js:
- *  the reference editions carry it, a genre kit of one slice doesn't), else a plain E.Menu */
-const menuOf = (slices, o) => new Set(slices.map(s => s.family)).size > 1 ? new FamilyMenu(slices, o) : new E.Menu(game, slices.map(s => s.label), o);
-let titleMenu = null;   // (made at the start, once the file's slices are known)
+let titleMenu = null;   // the title's menu of the slices in this file (an E.Menu, made at the start, once they are known)
 scenes.title = {
   view: 'side', views: ['side', 'brawler'], input: MENU_IN, res: 'ps1',
   enter() { A.music('title'); game.resetCamera(); game.follow(null); game.cam.room = null; game.cam.bounds = null; if (gpu) gpu.enabled = false; L.enabled = false; },

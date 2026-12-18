@@ -2,17 +2,16 @@
 // Usage: node tools/build.mjs
 // Every output is a single self-contained HTML file (no network, no other files) that
 // you can open, host, or hand to another AI model.
-//   dist/my-3d2dge.html          readable engine + API card + every starter slice: the play file's and the Labs page's
-//                                2D kits (a page, not a handoff: D268)
 //   dist/kits/my-3d2dge-<genre>.html  minified engine + API card + ONE slice: the smallest file to
-//                                hand a model that is making a game in that genre. Its engine is on the kit diet: the
-//                                core less the sections its game never calls (DIET below, tools/diet.mjs)
+//                                hand a model that is making a game in that genre (the whole core minified: the kit
+//                                diet, which left out the sections a kit's game never called, retired with D274)
 //   dist/my-3d2dge.js            the engine alone, the all-encompassing handoff (D268): the core and every module (engine/modules/) in
 //                                one file
-//   dist/my-3d2dge-3d.html       the 3D starter: the engine and the 3D engine (engine/my-3d2dge-3d.js: three.js r182 and
-//                                Rapier 0.19.3 from vendor/, through the page's import map: served, not double-clicked),
-//                                the API card and every 3D slice (src/starter3d/)
-//   dist/kits/my-3d2dge-3d-<genre>.html  the same with ONE 3D slice: a 3D genre kit
+//   dist/kits/my-3d2dge-3d-<genre>.html  a 3D genre kit: the engine and the 3D engine (engine/my-3d2dge-3d.js: three.js
+//                                r182 and Rapier 0.19.3 from vendor/, through the page's import map: served, not
+//                                double-clicked), the API card and ONE 3D slice (src/starter3d/)
+//   (each kit's page is the play file's and the Labs page's too: the pages of every slice, a 2D and a 3D one, retired
+//   with the kits D274 took)
 //   dist/my-3d2dge-3d.js         the 3D engine alone (an ES module), readable
 //   dist/my-3d2dge-agent.js      the agent edition: the essential engine plus its manual in one readable file,
 //                                for AI coding agents (source: engine/my-3d2dge-agent.js; test: node tools/agent-test.mjs)
@@ -28,9 +27,9 @@
 // THE CATALOGUE (AI Hub Catalogue v1, 52in1's card for a page: git show c90d6af:docs/HANDOFF-52IN1.md): <!-- @icon <file.svg> --> in a
 // template's <head> becomes its icon, the drawing as a data: address (Emberdeep's tags are in its template); the play
 // file's tags come at <!-- @play-head description|tags --> (PLAY_HUB, below). node tools/catalogue-test.mjs checks both pages.
-// MODULES (engine/modules/<name>.js, engine/modules/README.md): each loads after the core, in a <script> of its own. The
-// reference editions carry every module; a kit carries the ones its slice names in its header (@modules arcade dualsense) and
-// the ones those need; an examples page the ones its entry names (Emberdeep: dualsense, hub).
+// MODULES (engine/modules/<name>.js, engine/modules/README.md): each loads after the core, in a <script> of its own.
+// dist/my-3d2dge.js carries every module; a kit carries the ones its slice names in its header (@modules arcade dualsense)
+// and the ones those need; an examples page the ones its entry names (Emberdeep: dualsense, hub).
 // THE SESSION CLIENT (AI Hub Session Protocol v1; D159): <!-- @hub-client --> in a template's <head>, right after its
 // <meta charset>, becomes 52in1's client exactly as vendor/hub/session.js holds it, in a <script> of its own with nothing
 // else inside (52in1's checker finds it by its banner and hashes it to its last line), the page's first script. The
@@ -50,59 +49,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = 'engine/my-3d2dge.js';
 const STARTER = 'src/starter', STARTER3D = 'src/starter3d', ENGINE3D = 'engine/my-3d2dge-3d.js';
 const SLICES = { shooter: 'SHOOTER (a vertical shoot-\'em-up stage, then a horizontal one: waves, power-ups, bosses; 1943 and Raiden, then Gradius and R-Type)' };
-// THE KIT DIET (docs/KITS.md, The kit diet): a kit's engine leaves out the core's sections its game never calls. This
-// table names the parts that may go (one or more of the core's sections, by number) and, where a part is reached only
-// through a method or field of what stays, those (entries), or through a string or option name the kit writes (names:
-// game.go's 'iris'); tools/diet.mjs works out the rest from the code: what the kit calls (its
-// shell, slice, sets, modules and, in 3D, the 3D engine), and what each of the core's statements needs. A part the kit
-// calls stays, and so does anything it needs; a kit that would call what went fails the build.
-const EASES = ['inSine', 'outSine', 'inOutSine', 'inCubic', 'inOutCubic', 'inOutQuad', 'inBack', 'inOutBack', 'outElastic', 'inElastic', 'inOutElastic', 'outBounce', 'inBounce', 'inOutBounce'];
-const DIET = [
-  { part: 'blob', sections: ['12'] },                         // E.Blob
-  { part: 'tilemap', sections: ['13'] },                      // E.TileMap, and what extends it (wall faces, shapes as solids)
-  { part: 'flow', sections: ['14'] },                         // E.FlowField
-  { part: 'tex', sections: ['15'] },                          // E.tex
-  { part: 'platformmap', sections: ['16'] },                  // E.PlatformMap (side-scroller levels), E.TILES
-  { part: 'platformer', sections: ['16b', '16c'] },           // E.Platformer, and its further moves and their poses
-  { part: 'platformerhits', sections: ['16d'], entries: ['knock'], names: ['knock'], with: 'platformer' },   // the Platformer's fuller hits (knock(from, o): a knock-down, the get-up, the mercy after): only for a kit that calls knock
-  { part: 'platformerstomp', sections: ['16e'], entries: ['stomp'], with: 'platformer' },   // the Platformer's stomps (stomp(thing): down on a thing's top and sprung off it): only for a kit that calls stomp
-  { part: 'platformertwirl', sections: ['16f'], entries: ['twirl', 'twirlHit', 'twirling', 'twirled'], names: ['twirl', 'twirlPressed'], with: 'platformer' },   // the Platformer's twirl (twirl(), twirlHit(thing): a whirl that hits what it touches, and lifts it once in the air): only for a kit that twirls
-  { part: 'headturn', sections: ['11b'], entries: ['headYaw', 'headPitch', 'lively'], names: ['lookAt', 'lively'] },   // a Humanoid's head turned to look at something: only for a kit that writes the rig state's lookAt as an option ({ lookAt: thing }), reads rig.headYaw / rig.headPitch, or writes or reads lively (a lively body's head moves by itself: the reaction 'head') (lookAt is not an entry: the 3D engine's camera has a lookAt of its own)
-  { part: 'body', sections: ['17'] },                         // E.Body
-  { part: 'shapes', sections: ['21e'], via: ['r'] },          // E.SHAPES, r.shape (on the renderer: Mode 7's m7.shape is not it); the core library's shapes go with it, its materials stay (a roof: 'cobble')
-  { part: 'solids', sections: ['21g'], entries: ['solid', 'solids', 'moveSolid', 'solidFits'], with: 'tilemap', proto: false },   // map.solid, map.moveSolid and map.solidFits; its collide, groundAt and heightAt wrap the map's own
-  { part: 'thirdperson', sections: ['17b', '17c', '17d'] },   // E.ACTIONS, E.Action, E.Mover, E.sees, E.hears, E.Suspicion
-  { part: 'moveracro', sections: ['17e'], entries: ['acrobatics'], names: ['acrobatics'], with: 'thirdperson' },   // the Mover's acrobatic moves: only for a kit that writes or reads acrobatics
-  { part: 'movergrab', sections: ['17f'], entries: ['grab'], names: ['grab'], with: 'thirdperson' },   // the Mover's hands (take, toss, putDown): only for a kit that writes or reads grab
-  { part: 'moverlively', sections: ['17g'], entries: ['lively'], names: ['lively'], with: 'thirdperson' },   // the Mover's reactions (push, teeter, balance, tired, fidget, fall): only for a kit that writes or reads lively
-  { part: 'moverhits', sections: ['17h'], entries: ['knock'], names: ['knock'], with: 'thirdperson' },   // the Mover's hits (knock: a flinch, a knock-down, the get-up, the mercy after): only for a kit that calls knock
-  { part: 'moverswim', sections: ['17i'], entries: ['swim', 'swimming'], names: ['swim'], with: 'thirdperson' },   // the Mover's swimming (deep water open to it, the swim at the surface): only for a kit that writes swim or reads swimming
-  { part: 'moverledge', sections: ['17j'], entries: ['hanging'], names: ['ledge'], with: 'thirdperson' },   // the Mover's ledges (a lip caught, the hang, the shimmy, lowering off an edge): only for a kit that writes ledge or reads hanging
-  { part: 'moverstomp', sections: ['17k'], entries: ['stomp'], with: 'thirdperson' },   // the Mover's stomps (stomp(thing): down on a thing's top and sprung off it): only for a kit that calls stomp
-  { part: 'movertwirl', sections: ['17l'], entries: ['twirl', 'twirlHit', 'twirling', 'twirled'], names: ['twirl', 'twirlPressed'], with: 'thirdperson' },   // the Mover's twirl (twirl(), twirlHit(thing): a whirl that hits what it touches, and lifts it once in the air): only for a kit that twirls
-  { part: 'movershove', sections: ['17m'], entries: ['shoving', 'pulling', 'pushable', 'shoveStep'], names: ['shove', 'pushable'], with: 'thirdperson' },   // the Mover's shoves (a pushable solid pushed and pulled: the lean, the push, the grip, the drag): only for a kit that writes shove or pushable, or reads shoving
-  { part: 'moverswing', sections: ['17n'], entries: ['swingFrom', 'swinging'], with: 'thirdperson' },   // the Mover's swing (swingFrom(x, y, z, len): it hangs from a point on a rope and swings, pumps, reels and lets go): only for a kit that swings
-  { part: 'moverpole', sections: ['17o'], entries: ['poles', 'onPole', 'perched'], names: ['poles'], with: 'thirdperson' },   // the Mover's poles (poles: [{ x, y, h }]: a pole caught in a jump, the climb, the slide, the turn round it, the perch on its top and the leap off it): only for a kit that writes poles or reads onPole
-  { part: 'moverrail', sections: ['17p'], entries: ['rails', 'onRail'], names: ['rails'], with: 'thirdperson' },   // the Mover's rails (rails: [{ x, y, z, x2, y2 }]: a rail overhead caught in a jump, hand over hand under it, the swing off it, and a line to slide down, slide: true): only for a kit that writes rails or reads onRail
-  { part: 'moveranalog', sections: ['17q'], entries: ['analog'], names: ['analog'], with: 'thirdperson' },   // the Mover's analog run (analog: true: its speed by the stick's push and the trigger's travel, with weight, the lean and the bank, the skid out of a reversal)
-  { part: 'bullets', sections: ['18'] },                      // E.Bullets, E.pattern
-  { part: 'hash', sections: ['19'] },                         // E.SpatialHash
-  { part: 'gpu', sections: ['22'], entries: ['enableGPU'] },  // GPU lighting: only through game.enableGPU
-  { part: 'easings', sections: ['1b'], entries: EASES, names: EASES },   // E.ease's names beyond the core's (read, or named in a string)
-  { part: 'sprites', sections: ['2b'], names: ['rot'] },      // E.anim, E.recolor, and r.sprite's { rot }
-  { part: 'tweens', sections: ['10d'] },                      // game.tween, game.script, E.until, E.all, E.any
-  { part: 'paths', sections: ['10e'] },                       // E.Path
-  { part: 'transitions', sections: ['10f'], names: ['wipe', 'iris', 'mosaic', 'swirl', 'dissolve'] },   // game.go's { fade: 'iris' }
-  { part: 'weather', sections: ['10g'], entries: ['weather'] },   // game.weather = { ... }
-  { part: 'sequences', sections: ['10h'], entries: ['history'] },   // input.sequence, input.motion, input.history
-  { part: 'camera', sections: ['10i'], entries: ['window', 'snapY', 'frame'] },   // game.cam.window, cam.snapY, cam.frame
-  { part: 'players', sections: ['10j'], entries: ['allowJoin', 'addPlayer', 'removePlayer', 'splitScreen', 'viewport', 'halfKeys', 'joinPrompt'] },   // game.allowJoin, game.splitScreen, Input.halfKeys (game.players and game.viewports are the core's)
-  { part: 'saves', sections: ['10k'], entries: ['saves'], names: ['saves'] },   // game.saves, and menu: { saves }
-  { part: 'spans', sections: ['9b'], entries: ['queueSpan'] },   // r.queueSpan
-  { part: 'input2', sections: ['10l'], entries: ['value', 'hook'], names: ['never'] }   // input.value, game.hook, and touch: 'never''s notice
-];
 // the parts a slice's deep link can jump into (#arcade/maze): each slice's own header names them ("#arcade/maze"), for its
-// kit's header, the reference editions' and the handoff package's table of kits
+// kit's header and the handoff package's table of kits
 const partsOf = dir => Object.fromEntries(readdirSync(join(root, dir)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).map(f => {
   const id = f.replace(/^\d+-|\.js$/g, ''), head = readFileSync(join(root, dir, f), 'utf8').split(/\*\/\s*$/m)[0];
   return [id, [...new Set([...head.matchAll(new RegExp('#' + id + '/([a-z0-9]+)', 'g'))].map(m => m[1]))]];
@@ -110,30 +58,20 @@ const partsOf = dir => Object.fromEntries(readdirSync(join(root, dir)).filter(f 
 const PARTS = partsOf(STARTER), PARTS3D = partsOf(STARTER3D);
 /** a long line of a page's header, wrapped at its width and continued at its indent (at: the columns its first line has used) */
 const wrapHead = (text, at = 0, w = 116) => { const out = ['']; let col = at; for (const word of text.split(' ')) { if (col + word.length + 1 > w && out[out.length - 1]) { out.push(''); col = 7; } out[out.length - 1] += (out[out.length - 1] ? ' ' : '') + word; col += word.length + 1; } return out.join('\n       '); };
-const links = (ids, parts, one) => wrapHead((one ? 'Deep link: add #' : 'Deep links: add #') + ids.join(', #') + ' to the address to start ' + (one ? 'the slice' : 'a slice') +
+const links = (ids, parts) => wrapHead('Deep link: add #' + ids.join(', #') + ' to the address to start the slice' +
   (Object.keys(parts).some(id => ids.includes(id)) ? '; ' + ids.flatMap(id => (parts[id] || []).map(p => '#' + id + '/' + p)).join(', ') + ' jump into a part.' : '.'), 2);
-// the reference edition's header: its slices, one or several (said as many as there are)
-const GENRES = Object.keys(SLICES), many = GENRES.length > 1;
-const ALL = {
-  WHOLE: 'the whole engine', GAMES: many ? GENRES.length + ' working games' : 'one working game',
-  ENGINE: '\n       Every module follows it, each a script marked "inlined from engine/modules/<name>.js" that starts with its manual.',
-  CONTENTS: wrapHead('a title menu plus ' + (many ? GENRES.length + ' vertical slices' : 'one vertical slice') + ' (' + GENRES.map(id => SLICES[id].split(' (')[0]).join(', ') + ').', 52),
-  LINKS: links(GENRES, PARTS, !many)
-};
 // a kit's line on its modules (the scripts marked "inlined from engine/modules/...", after the engine), when it has any
 const modLine = mods => mods.length ? '\n       ' + wrapHead('Its modules follow it, each a script marked "inlined from engine/modules/<name>.js" that starts with its manual: ' + resolveModules(mods, MODS).map(m => m.name).join(', ') + '.', 7) : '';
 const kit = (id, mods = []) => ({
-  EDITION: id + ' kit', WHOLE: 'the engine (on the kit diet: 2. says what it leaves out)', GAMES: 'one working game to copy', ENGINE: modLine(mods),
+  EDITION: id + ' kit', WHOLE: 'the engine', GAMES: 'one working game to copy', ENGINE: modLine(mods),
   CONTENTS: 'a title menu plus the ' + SLICES[id] + ' slice.\n       This is a genre kit: the handoff package (dist/handoff/) has every kit readable, with both engines,\n       the index, the guide and the tools (github.com/michaelcrosato/my-3d2dge).',
-  LINKS: links([id], PARTS, true)
+  LINKS: links([id], PARTS)
 });
 // the 3D slices: their ids and what each is (the kit's header names it)
 const SLICES3D = { action: 'ACTION (a 3D arena: combos, dashes and waves, Zelda 64 and Diablo by way of the stress test)', shooter: 'SHOOTER (an open world to move through and fight in, first or third person: Apex Legends without the multiplayer)' };
-const ALL3D = { EDITION: '3D edition', GAMES: 'the 3D starter games', ENGINE: '', CONTENTS: 'a title menu plus every 3D slice (' + Object.keys(SLICES3D).map(k => k.toUpperCase()).join(', ') + ').', LINKS: links(Object.keys(SLICES3D), PARTS3D) };
-const kit3d = (id, mods = []) => ({ EDITION: '3D ' + id + ' kit', GAMES: 'one 3D game to copy', ENGINE: modLine(mods), CONTENTS: 'a title menu plus the ' + SLICES3D[id] + ' slice.\n       This is a 3D genre kit: dist/my-3d2dge.js and dist/my-3d2dge-3d.js are both engines whole, and the handoff\n       package (dist/handoff/) has every kit readable (github.com/michaelcrosato/my-3d2dge).', LINKS: links([id], PARTS3D, true) });
-// the modules a slice names (@modules in its header), and those of a folder of slices together
+const kit3d = (id, mods = []) => ({ EDITION: '3D ' + id + ' kit', GAMES: 'one 3D game to copy', ENGINE: modLine(mods), CONTENTS: 'a title menu plus the ' + SLICES3D[id] + ' slice.\n       This is a 3D genre kit: dist/my-3d2dge.js and dist/my-3d2dge-3d.js are both engines readable, and the\n       handoff package (dist/handoff/) has every kit readable (github.com/michaelcrosato/my-3d2dge).', LINKS: links([id], PARTS3D) });
+// the modules a slice names (@modules in its header)
 const sliceMods = file => sliceModules(readFileSync(join(root, file), 'utf8'));
-const dirMods = dir => [...new Set(readdirSync(join(root, dir)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).flatMap(f => sliceMods(join(dir, f))))];
 const MODS = allModules();
 // THE PLAY FILE ON 52in1 (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; D250): the one game of this
 // repository on the wall, my-3d2dge, one of its Top 52: everything in one file, its home Emberdeep. So its head says what
@@ -147,31 +85,30 @@ const PLAY_HUB = {
   description: 'The my-3D2dge engine in one file: its games (Emberdeep, an isometric action RPG, among them), labs, kits and tools, in 2D and 3D.',
   icon: 'src/labs.icon.svg', home: 'src/emberdeep.template.html'
 };
+// (compact: the engine and its modules minified, as the kits carry them, so the play file holds one minified copy for the
+// labs and the kits; Emberdeep's page keeps the readable engine, D227)
 const builds = [
   // one arena page for every view: iso by default, arena.html#threequarter (or keys 1-4, V) for the others
-  { template: 'src/arena.template.html', out: 'examples/arena.html', vars: { VIEW: 'iso', TITLE: 'Emberwell · my-3D2dge' } },
-  { template: 'src/lab.template.html', out: 'examples/perspective-lab.html', vars: {} },
-  { template: 'src/stress.template.html', out: 'examples/stress-test.html', vars: {}, modules: ['mode7'] },
+  { template: 'src/arena.template.html', out: 'examples/arena.html', vars: { VIEW: 'iso', TITLE: 'Emberwell · my-3D2dge' }, compact: true },
+  { template: 'src/lab.template.html', out: 'examples/perspective-lab.html', vars: {}, compact: true },
+  { template: 'src/stress.template.html', out: 'examples/stress-test.html', vars: {}, modules: ['mode7'], compact: true },
   // imported animation clips (tools/anim-import.mjs) on a look-alike mannequin and on the hero
-  { template: 'src/mocap.template.html', out: 'examples/mocap-lab.html', vars: {} },
+  { template: 'src/mocap.template.html', out: 'examples/mocap-lab.html', vars: {}, compact: true },
   // every entry of the asset store (src/assets/sets/, inlined) and the core library, to browse, search and copy
-  { template: 'src/asset-lab.template.html', out: 'examples/asset-lab.html', vars: {} },
-  // a Temporary lab (src/labs.json): every move of v0.122.0 to v0.143.0 switched on, a side course and a top-down yard
+  { template: 'src/asset-lab.template.html', out: 'examples/asset-lab.html', vars: {}, compact: true },
   // one page that links to every lab, test page and demo, from the list in src/labs.json (index.html, the play file, holds
   // the same list with every page inside it, built last, below, at ?list and #list beside its home, Emberdeep: D139)
   { template: 'src/labs.template.html', out: 'examples/labs.html', vars: { HOME: 'labs', TITLE: 'Labs · my-3D2dge', H1: 'Labs', INTRO: 'Every page of my-3D2dge to play, test or judge, one tap away. Each opens in this tab; your browser\'s back button returns here.' } },
   // the signature game: src/emberdeep/*.js (one script, joined in name order)
   { template: 'src/emberdeep.template.html', out: 'examples/emberdeep.html', vars: {}, modules: ['dualsense', 'hub', 'hub-world'] },   // (a DualSense's extras: docs/CONTROLS.md; 52in1's sessions: engine/modules/hub.js, and a shared world on them: hub-world.js)
-  // the files to share with AI models: API card + engine + starter slices
-  { template: 'src/starter.template.html', out: 'dist/my-3d2dge.html', vars: Object.assign({ EDITION: 'single-file edition' }, ALL), modules: 'all' },
-  // genre kits: the shell (00-shell.js, not 05-families.js: one slice needs no families), one slice and the start code
+  // the files to share with AI models, the genre kits: the API card, the engine, the shell (00-shell.js), one slice and
+  // the start code (90-start.js)
   ...readdirSync(join(root, STARTER)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).map(f => {
     const id = f.replace(/^\d+-|\.js$/g, '');
     if (!SLICES[id]) throw new Error(STARTER + '/' + f + ': name the slice in SLICES (tools/build.mjs)');
     return { template: 'src/starter.template.html', out: 'dist/kits/my-3d2dge-' + id + '.html', vars: kit(id, sliceMods(join(STARTER, f))), label: SLICES[id].split(' (')[0], compact: true, kit: true, parts: p => /^(00|9)/.test(p) || p === f, modules: sliceMods(join(STARTER, f)) };
   }),
-  // the 3D starter (src/starter3d/: the shell, every 3D slice, the start) and a 3D genre kit for each slice
-  { template: 'src/starter3d.template.html', out: 'dist/my-3d2dge-3d.html', vars: ALL3D, compact: true, modules: dirMods(STARTER3D) },
+  // a 3D genre kit for each 3D slice (src/starter3d/: the shell, the slice, the start)
   ...readdirSync(join(root, STARTER3D)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).map(f => {
     const id = f.replace(/^\d+-|\.js$/g, '');
     if (!SLICES3D[id]) throw new Error(STARTER3D + '/' + f + ': name the slice in SLICES3D (tools/build.mjs)');
@@ -184,64 +121,15 @@ const builds = [
 ];
 
 let minified = null, minified3d = null;
-const dieted = new Map();
-/** a kit's code, everything that may call the engine: what its template inlines for its parts (the shell, the slice, the
- *  start, its sets; in 3D the 3D engine), and its modules */
-function kitCodes(b) {
-  const tpl = readFileSync(join(root, b.template), 'utf8'), raw = f => readFileSync(join(root, f), 'utf8'), codes = [];
-  const dirParts = dir => readdirSync(join(root, dir)).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort().map(f => raw(join(dir, f))).join('\n');
-  for (const m of tpl.matchAll(/<!-- @inline-with (\S+) (\S+) -->/g)) if (!b.parts || b.parts(m[1])) codes.push({ text: raw(m[2]) });
-  for (const m of tpl.matchAll(/<!-- @inline-(parts|module) (\S+) -->/g)) codes.push({ text: dirParts(m[2]), module: m[1] === 'module' });
-  for (const m of tpl.matchAll(/<!-- @inline-esm (\S+) -->/g)) codes.push({ text: raw(m[1]), module: true });
-  for (const m of tpl.matchAll(/<!-- @inline (\S+) -->/g)) if (m[1] !== ENGINE) codes.push({ text: raw(m[1]) });
-  for (const m of resolveModules(b.modules || [], MODS)) codes.push({ text: m.src });
-  return codes;
-}
-/** what each of E's names is in the full engine (a class, a function or an object), for the stubs of what a kit leaves out */
-const KINDS = (() => { const ctx = { console: { log() {}, warn() {}, error() {} } }; vm.createContext(ctx); vm.runInContext(readFileSync(join(root, ENGINE), 'utf8'), ctx); const E = ctx.My3D2dge, out = {};
-  for (const k of Object.keys(E)) { const v = E[k]; out[k] = typeof v === 'function' ? (/^class\b/.test(Function.prototype.toString.call(v)) ? 'class' : 'function') : 'object'; } return out; })();
-/** a kit's engine on the diet, minified (its manual kept): { diet, min }; null without acorn or terser (npm install) */
-async function kitEngine(b) {
-  let D; try { D = await import('./diet.mjs'); } catch (e) { console.warn('acorn is not installed (npm install); skipping the kits'); return null; }
-  const d = D.diet(readFileSync(join(root, ENGINE), 'utf8'), DIET, D.uses(kitCodes(b)), KINDS, b.template === 'src/starter3d.template.html' ? { full: 'dist/my-3d2dge.js and dist/my-3d2dge-3d.js, both engines whole' } : {});
-  if (!dieted.has(d.src)) { let code = false; try { const { minify } = await import('terser'); code = (await minify(d.src, { compress: true, mangle: true, format: { comments: /^!/ } })).code; } catch (e) { /* no terser */ } dieted.set(d.src, code); }
-  return { diet: d, min: dieted.get(d.src) };
-}
 /** a kit's API card: the whole card, but its genre playbook keeps the rows of the kit's own slice and its list of modules
- *  the kit's own (the card diet: every row and every module are in API.md, in the repo and in the reference editions); its
- *  pieces on a part its engine leaves out go, a line in their place naming them (CARD_PARTS); and where its quick start
- *  calls what the kit's engine leaves out (diet.gone), the quick start is the kit's own game */
-const DIETLIB = await import('./diet.mjs').catch(() => null);
-// the card's pieces on a part of the kit diet (DIET's part names): a bold head and the lines under it to a blank line
-// (**TileMap**), or an item and the lines under it to the next item (- Weather: ...), each gone from a kit whose engine
-// leaves that part out (calling what it describes there only warns); one line in their place names them and says where
-// they are. A piece on a part that stays, or a part no diet leaves out, stays word for word
-const CARD_PARTS = {
-  head: { TileMap: 'tilemap', Heights: 'tilemap', PlatformMap: 'platformmap', Platformer: 'platformer', Body: 'body', Mover: 'thirdperson', Bullets: 'bullets', Blob: 'blob' },
-  item: { Tweens: 'tweens', Scripts: 'tweens', Paths: 'paths', Weather: 'weather', 'GPU lighting': 'gpu' }
-};
-const cardFor = (b, card, diet) => {
+ *  the kit's own (the card diet, D71: every row and every module are in API.md, in the repo and in the handoff package) */
+const cardFor = (b, card) => {
   const label = b.label, mods = new Set(resolveModules(b.modules || [], MODS).map(m => m.name)), lines = card.split('\n'), out = [];
-  const qs = /^## Quick start.*\n```js\n([\s\S]*?)\n```$/m.exec(card), lost = qs && diet && DIETLIB ? [...DIETLIB.uses([{ text: qs[1] }]).E].filter(n => diet.gone.includes(n)) : [];
   const mine = row => { const cols = row.split('|'), copy = (cols[cols.length - 2] || '').toUpperCase(); return new RegExp('(^|[^0-9A-Z-])' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Z-])').test(label.startsWith('3D ') ? copy : copy.replace(/3D [A-Z-]+/g, '')); };
   const row = l => /^\| /.test(l) && !/^\| Genre/.test(l), kept = (() => { let sec = ''; return lines.filter(l => { if (l.startsWith('## ')) sec = l; return sec.startsWith('## Genre playbook') && row(l) && mine(l); }).length; })();
-  const LEFT = new Set(diet ? diet.left.map(p => p.part) : []);
-  const headOf = l => { const m = /^\*\*([A-Za-z]+)\*\*/.exec(l); return m && m[0]; }, itemOf = l => { const m = /^- ([A-Z][A-Za-z]*(?: [a-z]+)?)(?= \(|:)/.exec(l); return m && m[1]; };
-  let sec = '', cut = 0, modsIn = 0, modsCut = 0, skip = null, gone = [];   // (skip: the piece being left out, 'head' or 'item'; gone: the section's pieces left out)
-  const note = () => { if (gone.length) { out.push(`(This kit's engine leaves out ${gone.join(', ')}: API.md, in the repo and in the handoff package, has ${gone.length > 1 ? 'them' : 'it'}.)`, ''); gone = []; } };
+  let sec = '', cut = 0, modsIn = 0, modsCut = 0;
   for (const l of lines) {
-    if (skip === 'head' && (!l.trim() || l.startsWith('## ') || headOf(l))) { skip = null; if (!l.trim()) continue; }   // (a head's piece ends at a blank line, which goes with it)
-    if (skip === 'item' && (/^- /.test(l) || !l.trim() || l.startsWith('## ') || headOf(l))) skip = null;
-    if (skip) continue;
-    if (l.startsWith('## ')) { note(); sec = l; }
-    const h = headOf(l), it = !h && itemOf(l), part = h ? CARD_PARTS.head[h.slice(2, -2)] : it ? CARD_PARTS.item[it] : null;
-    if (part && LEFT.has(part)) {   // (Heights is the tile map's rule: named with it)
-      skip = h ? 'head' : 'item'; const name = h ? (h === '**Heights**' ? null : '`' + h.slice(2, -2) + '`') : /^[A-Z][a-z]/.test(it) ? it.toLowerCase() : it;
-      if (name && !gone.includes(name)) gone.push(name); continue;
-    }
-    // the card describes the full engine: say once that this kit's leaves sections out
-    if (l.startsWith('**Looking a name up:**') && diet && diet.left.length) out.push(`**This kit's engine** leaves out the sections its game never calls (the kit diet: the file's header lists them). A name from one warns once, naming its section, and a class throws; the card describes the full engine, \`dist/my-3d2dge.js\`.`, '');
-    if (sec.startsWith('## Quick start') && lost.length) { if (l === sec) out.push(l, `This kit's engine leaves out ${lost.map(n => '`E.' + n + '`').join(', ')}, which the card's quick start (a top-down walk) is built on. This kit's quick start is its own game, between \`GAME START\` and \`GAME END\`: the slice's header says what it plays and how. \`API.md\` and the reference editions have the card's.`, ''); continue; }
+    if (l.startsWith('## ')) sec = l;
     if (sec.startsWith('## Genre playbook')) {
       if (!kept && /^\|/.test(l)) { if (!cut++) out.push(`(API.md, in the repo and in the handoff package, has the playbook: a row for each genre, none of them this kit's.)`); continue; }   // (no table)
       if (row(l)) { if (mine(l)) out.push(l); else cut++; continue; }
@@ -252,15 +140,7 @@ const cardFor = (b, card, diet) => {
     if (modsIn && modsCut) { out.push(mods.size ? `  - (the modules this kit carries; API.md lists every one)` : `  - (this kit carries no module; API.md lists every one)`); modsCut = 0; }
     out.push(l);
   }
-  note();
   return out.join('\n');
-};
-/** a kit's header line on what its engine leaves out (a 3D kit's whole engine, with every 3D slice, is the 3D starter's) */
-const dietLine = (d, is3d) => {
-  if (!d.left.length) return '';
-  const items = d.left.flatMap(l => l.sections.map(([id, t]) => id + ' ' + t));
-  return '\n       ' + wrapHead('It leaves out what its game never calls (the kit diet): ' + items.join('; ') + '. Calling one of them warns, naming its section (a class throws). ' +
-    (is3d ? 'dist/my-3d2dge.js and dist/my-3d2dge-3d.js are both engines whole.' : 'A game of several genres starts from the full engine: dist/my-3d2dge.js (the core and every module, readable).'), 7);
 };
 const minMods = new Map();
 /** a module minified, its manual (the /*! header) kept; false without terser */
@@ -320,15 +200,16 @@ const boot = html => html.replace(/<!-- @boot ?(.*?) -->/g, (_, t) => bootSplash
 // <!-- @labs-data --> becomes the list's data for Emberdeep's Lantern Quarter (src/emberdeep/57-quarter.js: the museum's
 // exhibits, the Workshop's stations), a JSON block (id labs-data): every section (id, title, short, about, empty, line)
 // and entry: key (its place's and the labs.* lines': <section>/<slug>, as the hall's stations were keyed), slug, pid (the play file's page id its
-// address opens: a lab's own, 2d or 3d), route (that address as the play file's route, ?play=2d#shooter, the same in
-// every copy: what the Workshop chooses its stations by and a note's tried mark hashes, as the hall did), its words,
-// href (its address from examples/, as the Labs page writes it there: the page's file, a starter's under ../dist/) and
-// links [[label, href, slug]]. In the play file, whose pages' links become its routes (tools/play.mjs prepare), each
-// href is the list's own anchor there
-const LABS_PID = page => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?[\w-]+|my-3d2dge(-3d)?)\.html$/.exec(page); return !k ? page : k[1] || k[2] === '-3d' ? '3d' : '2d'; };
+// address opens: a lab's own, a kit's its name, shooter or 3d-action), route (that address as the play file's route,
+// ?play=shooter#shooter/horizontal, the same in every copy: what the Workshop chooses its stations by and a note's tried
+// mark hashes, as the hall did), its words, href (its address from examples/, as the Labs page writes it there: the
+// page's file, a kit's under ../dist/kits/) and links [[label, href, slug]]. In the play file, whose pages' links become
+// its routes (tools/play.mjs prepare), each href is the list's own anchor there
+const KIT_PAGE = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/, playTail = t => t.startsWith('?') ? '&' + t.slice(1) : t;
+const LABS_PID = page => { const k = KIT_PAGE.exec(page); return k ? k[1] : page; };
 const labsHref = (page, add = '') => add.startsWith('dist/') ? '../' + add : (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
 /** an address as the play file's route: the Labs page's own rule in the play file (src/labs.template.html play) */
-const labsRoute = (page, add = '') => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add); if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add); return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : '')); };
+const labsRoute = (page, add = '') => { const k = KIT_PAGE.exec(add.startsWith('dist/') ? add : page + add); return k ? '?play=' + k[1] + playTail(k[2]) : '?play=' + page + playTail(add); };
 function labsData() {
   const LABS = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), keep = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   const data = { sections: LABS.sections.map(S => keep({ id: S.id, title: S.title, short: S.short, about: S.about, empty: S.empty, line: S.line ? true : undefined,
@@ -399,20 +280,20 @@ function playStep(b, html) {
   return html;
 }
 for (const b of builds) {
-  const ke = b.kit ? await kitEngine(b) : null, min = b.compact ? (ke ? ke.min : b.kit ? null : await engineMin()) : null;
-  if (b.compact && !min) continue;
+  const min = b.compact ? await engineMin() : null;
+  if (b.kit && !min) continue;   // (without terser a kit isn't built, and a lab takes the readable engine)
   let html = readFileSync(join(root, b.template), 'utf8');
-  const vars = Object.assign({}, GLOBAL, b.vars); if (ke) vars.ENGINE += dietLine(ke.diet, b.template === 'src/starter3d.template.html');
+  const vars = Object.assign({}, GLOBAL, b.vars);
   for (const [k, v] of Object.entries(vars)) html = html.replaceAll(`{{${k}}}`, v);
   html = labsBlock(boot(html)).replace(/<!-- @icon (\S+) -->/g, (_, f) => iconLink(f));
   // the page's game-lines block: the lines of the parts it inlines, then the engine's (its modules', the 3D engine's)
   html = html.replace('<!-- @lines -->', () => {
     const dir = /@inline-parts (\S+)/.exec(html) || /@inline-module (src\/starter3d)/.exec(html), parts = dir ? readdirSync(join(root, dir[1])).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort().map(f => join(dir[1], f)) : [];
-    return blockHTML(gameLines(parts, { modules: b.modules === 'all' ? 'all' : resolveModules(b.modules || [], MODS).map(m => m.name), threeD: /@inline-esm engine\/my-3d2dge-3d\.js/.test(html) }));
+    return blockHTML(gameLines(parts, { modules: resolveModules(b.modules || [], MODS).map(m => m.name), threeD: /@inline-esm engine\/my-3d2dge-3d\.js/.test(html) }));
   });
   // a file one part needs, only where that part is (a kit of one slice leaves out the others' sets)
   html = html.replace(/<!-- @inline-with (\S+) (\S+) -->/g, (_, part, file) => !b.parts || b.parts(part) ? `<!-- @inline ${file} -->` : '');
-  html = html.replace(/<!-- @inline-raw (\S+) -->/g, (_, file) => file === 'API.md' && b.kit ? cardFor(b, read(file), ke && ke.diet) : read(file));
+  html = html.replace(/<!-- @inline-raw (\S+) -->/g, (_, file) => file === 'API.md' && b.kit ? cardFor(b, read(file)) : read(file));
   // a folder of script parts joined in name order into one <script> (the starter game: shell + one file per slice)
   html = html.replace(/<!-- @inline-parts (\S+) -->/g, (_, dir) => {
     const parts = readdirSync(join(root, dir)).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort();
@@ -440,14 +321,14 @@ for (const b of builds) {
   const mods = await moduleScripts(b);
   html = html.replace(/<!-- @inline (\S+) -->/g, (_, file) => {
     const src = file === ENGINE && min ? min.replaceAll('</script', '<\\/script') : read(file);
-    const how = file !== ENGINE || !min ? '' : ke && ke.diet.left.length ? ' (minified, less the sections its game never calls: the header above lists them; the readable engine is in the repo)' : ' (minified; the readable engine is in the repo)';
+    const how = file !== ENGINE || !min ? '' : ' (minified; the readable engine is in the repo)';
     return `<script>\n/* ---- inlined from ${file}${how} ---- */\n${src}\n</script>` + (file === ENGINE && mods ? '\n' + mods : '');
   });
   html = html.replace('<!-- @hub-client -->', () => hubClientScript());   // (after every other directive: none of them reads the client)
   html = playStep(b, html);   // last: no directive above searches the pages the play file carries (D125)
   mkdirSync(dirname(join(root, b.out)), { recursive: true });
   writeFileSync(join(root, b.out), html);
-  console.log('built', b.out, (html.length / 1024).toFixed(1) + ' KB' + (ke && ke.diet.left.length ? ', leaving out ' + ke.diet.left.map(l => l.part).join(', ') : ''));
+  console.log('built', b.out, (html.length / 1024).toFixed(1) + ' KB');
 }
 // the engine alone: the core, then every module (each starts with its manual)
 const EVERY = resolveModules('all', MODS);
@@ -504,6 +385,16 @@ for (const [to, from] of HANDOFF) {
   const lines = own ? blockHTML(gameLines(['src/handoff/' + own[1] + '/game.js'], { modules: [] })) : null;   // (the template game's words, and the clips example's, each in its page's head)
   writeFileSync(join(root, H, to), (from.startsWith('src/handoff/') && !from.endsWith('.js') && !from.endsWith('.mjs') ? fill(text) : text).replace('<!-- @lines -->', () => lines || ''));
 }
+// what a search skips in the package (its .ignore: ripgrep reads it, and so do the agent tools built on it): the
+// repository's own rules for what the package carries too (the root's .ignore: its lines for vendor/, the libraries the
+// 3D engine loads, minified, and for src/, the stores' imports, whose catalogues stay searchable), so one list says it
+writeFileSync(join(root, H, '.ignore'), ['# What a search should skip in this package: ripgrep reads this file, and so do the agent tools built on it',
+  '# (Claude Code\'s and Codex\'s searches among them). vendor/ is three.js and Rapier, minified; the sets named below are',
+  '# the stores\' imports from the CC0 libraries, rows of shapes, sprites and key poses a search for a word answers with.',
+  '# What each entry is stays searchable in its catalogue (src/assets/catalogs/, src/mocap/catalogs/), which the find tools',
+  '# read (tools/asset-find.mjs, tools/anim-find.mjs). To search one anyway, name it (rg walk src/mocap/sets/cmu.js), or',
+  '# search everything: rg -uu walk.',
+  ...readFileSync(join(root, '.ignore'), 'utf8').split('\n').filter(l => /^\/(vendor|src)\//.test(l)), ''].join('\n'));
 // the store: a page of its own listing every set (what each holds, from its header; the folder itself has no page), and
 // one line for it on the index
 const sets = HANDOFF.filter(([to]) => to.startsWith('src/assets/sets/')).map(([to, from]) => { const t = readFileSync(join(root, from), 'utf8'), n = /(\d+) shapes, (\d+) materials, (\d+) sprites/.exec(t);
@@ -579,4 +470,4 @@ const GROUPS = [
   ['Assets', [item('src/assets/README.md', 'src/assets/', SAY['src/assets/README.md']), item('src/mocap/mocap.js', 'src/mocap/', SAY['src/mocap/mocap.js'])]]
 ];
 writeFileSync(join(root, H, 'index.html'), fill(readFileSync(join(root, 'src/handoff/index.html'), 'utf8')).replace('{{FILES}}', () => GROUPS.map(([h, l]) => `<h2>${h}</h2>\n<ul>\n${l.join('\n')}\n</ul>`).join('\n')));
-console.log('built ' + H + '/ (' + (HANDOFF.length + 6 + (KITS.length + KITS3D.length) * 2) + ' files)');
+console.log('built ' + H + '/ (' + (HANDOFF.length + 7 + (KITS.length + KITS3D.length) * 2) + ' files)');

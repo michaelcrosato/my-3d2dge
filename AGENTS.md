@@ -11,7 +11,7 @@ engine is yours to change in any way you see fit (D76).
 
 ## What is what
 
-Most of the repository is what the build writes: about 44 of its 65 MB. The sources are about 18 MB, and `vendor/` the
+Most of the repository is what the build writes: about 39 of its 59 MB. The sources are about 16 MB, and `vendor/` the
 other 4.
 
 | Path | What it holds | Edit it? |
@@ -35,8 +35,8 @@ other 4.
 | a system several genres share (an arcade's frame, Mode 7, a DualSense's extras, 52in1's sessions and a world shared on them) | `engine/modules/<name>.js`, whose header is its manual; how one is written and tested: `engine/modules/README.md`. A module's own checks are in `tools/contract-test.mjs`, run on both editions: search it for the module's name |
 | real 3D (a perspective camera, physics) | `engine/my-3d2dge-3d.js`, whose header is its manual; `docs/ENGINE-3D.md` (`git show c90d6af:docs/LAB-3D.md` is the record of the two labs it grew from, since deleted) |
 | the agent edition | `engine/my-3d2dge-agent.js` (sections: `grep -n '^// ---- ' engine/my-3d2dge-agent.js`). It is a curated copy of the engine: a fix to the full engine is ported to it by hand |
-| a genre kit's game | `src/starter/<NN>-<genre>.js`, its words in `<NN>-<genre>.lines.json`. Every kit carries `00-shell.js` before its slice and `90-start.js` after it; `05-families.js` is the title menu of the editions with every slice. `src/starter.template.html` is the page; the build writes `dist/my-3d2dge.html` and `dist/kits/my-3d2dge-<genre>.html`. A 3D kit: `src/starter3d/`. A kit describes itself in several places, so a fact such as the shooter's two stages is changed in each: its line on the title menu (`about` in `SLICES`, `src/starter/00-shell.js`, and `starter.slice.<id>.about` in `src/starter/00-shell.lines.json`), its description in `tools/build.mjs` (`SLICES`: a change to the build runs every suite), and the rest of `docs/KITS.md`, "Registered where kits are" |
-| how a genre is added, which system goes where, the kit diet | `docs/KITS.md` |
+| a genre kit's game | `src/starter/<NN>-<genre>.js`, its words in `<NN>-<genre>.lines.json`. Every kit carries `00-shell.js` before its slice and `90-start.js` after it. `src/starter.template.html` is the page; the build writes `dist/kits/my-3d2dge-<genre>.html` (the play file carries it as `?play=<genre>`). A 3D kit: `src/starter3d/`, its page `dist/kits/my-3d2dge-3d-<genre>.html`. A kit describes itself in several places, so a fact such as the shooter's two stages is changed in each: its line on the title menu (`about` in `SLICES`, `src/starter/00-shell.js`, and `starter.slice.<id>.about` in `src/starter/00-shell.lines.json`), its description in `tools/build.mjs` (`SLICES`: a change to the build runs every suite), and the rest of `docs/KITS.md`, "Registered where kits are" |
+| how a genre is added, which system goes where, what a kit is | `docs/KITS.md` |
 | Emberdeep, the signature game | `src/emberdeep/<NN>-<part>.js`, joined in name order into one script that shares one scope. Its contract: `src/emberdeep/DESIGN.md`. Its numbers: `src/emberdeep/TUNING.md`. A new playable character: `docs/CHARACTERS.md` (the two made so far: `docs/CODEX.md`, `docs/DAN.md`) |
 | Emberdeep's scenes, the attract mode's clips (`window.attract`, `?noui`), and the moments that use them | `src/emberdeep/91-attract.js` (the runner, the borrow and restore, the loop and its input, `window.attract`'s play) and `src/emberdeep/91-reel.js` (the clips, in the loop's order, and the moments); `src/emberdeep/DESIGN.md`, "Scenes and the attract mode" and, for the moments (their rules and HUD in `98-hub.js`), "Sessions (52in1)"; their tests `tools/ed-reel-test.mjs` (no browser; `--measure`: TUNING.md's Moments) and `tools/ed-attract-test.mjs`. A picture of a clip: `examples/emberdeep.html?noui=1#scene/<id>`; a moment offline: `examples/emberdeep.html?moment=<id>` |
 | Emberdeep with two to four heroes in one world | `src/emberdeep/19-heroes.js` (the list and the helpers every line asks who it is about) and `src/emberdeep/86-party.js` (the party's rules, camera and plates); players joining on one device (the lobby, a pad or half the keyboard, their saves, pauses and keys): `src/emberdeep/85-join.js`; versus, the heroes turned on each other: `src/emberdeep/87-versus.js`; the split screen, a view each: `src/emberdeep/88-split.js`; `src/emberdeep/DESIGN.md`, "Several heroes"; their tests `tools/ed-party-sim.mjs` (no browser; `--only census`, a second, says which line reads player 1's hero) and `tools/ed-party-test.mjs` |
@@ -76,7 +76,7 @@ The docs and the comments cite each other by short names. What each one is, and 
 | the owner | the person who owns this repository, briefs the work and reviews it on a phone | |
 | the card, the index, the guide | the manuals a builder reads | `API.md`, `API-INDEX.md`, `AI_GUIDE.md` |
 | the play file | every page of the repository in one file | `index.html` |
-| a slice, a kit, an edition | one genre's complete small game; the single file that carries the engine and one slice; a single file that carries every slice | `src/starter/`, `dist/kits/`, `dist/my-3d2dge.html` |
+| a slice, a kit | one genre's complete small game; the single file that carries the engine and one slice (the pages that carried every slice, the editions, retired with D274) | `src/starter/`, `dist/kits/` |
 | the engine tier, a prototype, a Temporary lab | the two tiers of work and their rules | `CLAUDE.md`, "The doctrine" |
 
 ## Searching, reading and diffs
@@ -84,6 +84,13 @@ The docs and the comments cite each other by short names. What each one is, and 
 - **Search with `rg`.** `.ignore` keeps what the build writes out of a search, so `rg rotateView` reads the sources. Name
   a built file or folder to search it (`rg rotateView dist/`), or `rg -uu` for everything. A plain `grep -r` reads
   every minified copy: give it the folders (`grep -rn rotateView engine src tools docs`).
+- **The bulk data is out of a search too:** the stores' imports from the CC0 libraries (`src/assets/sets/kenney-*.js`,
+  `kaykit-*.js`, `ambientcg.js`; `src/mocap/sets/cmu.js`, `mesh2motion.js`, `quaternius.js`) and the importers' ledgers
+  (`src/*/catalogs/*.tsv`). What each entry is stays searchable in its JSON catalogue beside it, which the find tools read
+  (`node tools/asset-find.mjs "barrel"`, `node tools/anim-find.mjs "sit down"`), and so do the games' own cuts
+  (`src/assets/sets/emberdeep.js`, `shooter.js`, `action3d.js`, `tavern.js`; `src/mocap/sets/hero.js`, `yard.js`). To
+  search an import, name it (`rg barrel src/assets/sets/kenney-furniture.js`) or `rg -uu`. The handoff package has an
+  `.ignore` of its own (`dist/handoff/.ignore`, the build's: its `vendor/` and the same imports).
 - **A diff reads the sources.** `.gitattributes` makes `git diff`, `git show` and `git grep` say that a built file
   differs or matches without printing it. `git diff --text dist/my-3d2dge.js` prints one all the same.
 - **Search these, never read them whole:** `engine/my-3d2dge.js` (1 MB), `engine/my-3d2dge-agent.js` and
@@ -146,9 +153,9 @@ node tools/map-check.mjs              # this file, CLAUDE.md and README.md name 
 node dist/handoff/game/test.mjs       # the template game plays headless, as a builder would run it
 node dist/handoff/kits/test.mjs       # the 2D kit, the shooter, plays in Node, and its proof gives the same hash twice (a name picks a kit)
                                       # two seconds and a 600-step proof: its whole bot (the horizontal stage to its core battleship) is the next line's
-node tools/kits-node-test.mjs shooter # the kit's own file in a stand-in page (tools/page.mjs): its title, its proof, its bot to the end,
-                                      # nothing the diet left out called (every 2D kit without a name; --dir <dir> plays
-                                      # another build's kits). No pixels and no 3D kits: those are tools/kits-test.mjs, in a browser
+node tools/kits-node-test.mjs shooter # the kit's own file in a stand-in page (tools/page.mjs): its title, its proof, its bot to the end
+                                      # (every 2D kit without a name; --dir <dir> plays another build's kits). No pixels and
+                                      # no 3D kits: those are tools/kits-test.mjs, in a browser
 ```
 
 Of the suites `npm run test:which` chooses, the four that always run (version, syntax, doctrine, map) and the ones

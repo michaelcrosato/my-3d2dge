@@ -24,7 +24,7 @@
 //   4. the routes (M2): #quarter (the archway's mouth, facing up the lane); #at/<key> for each exhibit (before it,
 //      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open), the one a
 //      PLAY was pressed at first; each before any save (a quiet new hero: no intro) and with one (continued)
-//   5. the Workshop (M3): its stations by route (the great anvil ?play=2d, the door ?play=3d; the Tools:
+//   5. the Workshop (M3): its stations by the page each opens (the great anvil the 2D kit's, the door the first 3D kit's; the Tools:
 //      the Playground's mannequin, the Asset Lab's shelf, the Mocap Lab's stage) and the Notice Board, each's View (Read) reached;
 //      every other kit folded, its panel at its host's by #at/<key>; the inbox (#check, and Read at the Board): its pages,
 //      a note's panel, its PLAY marking it tried (the hall's key and hash), the mark kept across a reload and taken back
@@ -459,19 +459,22 @@ for (const [i, key] of roadKeys.slice(0, 5).concat(['museum/the_waystone_hall'])
 /* ---------- 5. the Workshop (M3) ---------- */
 console.log('5. the Workshop');
 const KITS = LABS.sections.find(S => S.id === 'kits'), CHECK = LABS.sections.find(S => S.id === 'check'), KEEP = LABS.sections.find(S => S.id === 'keep');
-/** the list's own play-file route for an entry (the Labs page's rule) */
-const routeOf = (page, add = '') => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add); if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add); return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : '')); };
-const fnv = s0 => { let h = 2166136261; for (let i = 0; i < s0.length; i++) h = Math.imul(h ^ s0.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
 const keyOf = (S, L) => S.id + '/' + slug(L.key || L.title);
+/** the list's own play-file route for an entry (the Labs page's rule: a kit's page by its name) */
+const routeOf = (page, add = '') => { const k = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add), tail = t => t.startsWith('?') ? '&' + t.slice(1) : t; return k ? '?play=' + k[1] + tail(k[2]) : '?play=' + page + tail(add); };
+/** the kits' stations: the great anvil the first 2D kit's (the shooter's), the door ajar the first 3D kit's; every other kit
+ *  folded into its kind's */
+const KIT_ROUTES = KITS.entries.map(L => [keyOf(KITS, L), routeOf(L.page, L.at || '')]), is3dRoute = r => /^\?play=3d-/.test(r);
+const HOSTS = { anvil: (KIT_ROUTES.find(([, r]) => !is3dRoute(r)) || [])[1], door3d: (KIT_ROUTES.find(([, r]) => is3dRoute(r)) || [])[1] };
+const fnv = s0 => { let h = 2166136261; for (let i = 0; i < s0.length; i++) h = Math.imul(h ^ s0.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
 {
   const { page, close } = await open('workshop');
   const W = await page.evaluate(() => { const L = __ed.ED.L; return { places: L.places.filter(X => X.station).map(X => ({ key: X.key, look: X.look, route: X.entry.route, ux: X.ux, uy: X.uy, vx: X.vx, vy: X.vy })), notes: L.places.filter(X => X.note).length, folded: L.places.filter(X => X.folded).map(X => [X.key, X.host && X.host.key]) }; });
-  const want = { anvil: '?play=2d', door3d: '?play=3d' };
-  check(Object.entries(want).every(([look, r]) => W.places.some(X => X.look === look && X.route === r)), 'its stations by route: the great anvil ?play=2d, the door ajar ?play=3d', 'the stations: ' + JSON.stringify(W.places.map(X => [X.look, X.route])));
+  check(Object.entries(HOSTS).every(([look, r]) => r && W.places.some(X => X.look === look && X.route === r)), `its stations by the page each opens: the great anvil ${HOSTS.anvil} (the 2D kit), the door ajar ${HOSTS.door3d} (the first 3D kit)`, 'the stations: ' + JSON.stringify(W.places.map(X => [X.look, X.route])));
   check(W.places.some(X => X.look === 'shelf' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'asset-lab'))) && W.places.some(X => X.look === 'stage' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'mocap-lab'))) && W.places.some(X => X.look === 'mannequin' && X.key === keyOf(KEEP, KEEP.entries.find(L => /^#playground\b/.test(L.at || '')))) && W.places.some(X => X.look === 'board'), 'the Tools: the Playground\'s mannequin, the Asset Lab\'s shelf and the Mocap Lab\'s stage; the Notice Board before the door', 'the Tools: ' + JSON.stringify(W.places.map(X => X.look)));
-  const kitKeys = KITS.entries.map(L => [keyOf(KITS, L), routeOf(L.page, L.at || '')]).filter(([, r]) => r !== '?play=2d' && r !== '?play=3d');
+  const kitKeys = KIT_ROUTES.filter(([, r]) => r !== HOSTS.anvil && r !== HOSTS.door3d);
   const anvil = W.places.find(X => X.look === 'anvil'), door = W.places.find(X => X.look === 'door3d');
-  check(W.notes === CHECK.entries.length && kitKeys.length === W.folded.length && W.folded.every(([k, host]) => host === (kitKeys.find(q => q[0] === k)[1].startsWith('?play=3d') ? door.key : anvil.key)), `every other kit folded into its edition's station (${W.folded.length}: the 2D ones at the great anvil, the 3D ones at the door), the ${W.notes} notes at the Board`, 'folded: ' + JSON.stringify(W.folded.slice(0, 6)) + ', notes ' + W.notes);
+  check(W.notes === CHECK.entries.length && kitKeys.length === W.folded.length && W.folded.every(([k, host]) => host === (is3dRoute(kitKeys.find(q => q[0] === k)[1]) ? door.key : anvil.key)), `every other kit folded into its kind's station (${W.folded.length}: a 2D one at the great anvil, a 3D one at the door), the ${W.notes} notes at the Board`, 'folded: ' + JSON.stringify(W.folded.slice(0, 6)) + ', notes ' + W.notes);
   // each station's View (the Board's Read) at its place
   for (const X of W.places) {
     const p = await page.evaluate(X => { const h = __ed.ED.hero; __ed.UI.closeAll(); h.x = X.vx; h.y = X.vy; h.vx = h.vy = 0; __ed.game.advance(2 / 60); return { prompt: __ed.UI.prompt, verb: __ed.UI.promptVerb }; }, X);
@@ -547,16 +550,18 @@ for (const [what, init, rec] of [['the clipboard refusing', `navigator.clipboard
 }
 // the routes: #at/<key> for a folded kit (its host, its own panel), each station's page's way home, a note's #at/
 {
-  const folded = KITS.entries.find(L => /#/.test(routeOf(L.page, L.at || ''))), fk = keyOf(KITS, folded);
+  const [fk, fr] = KIT_ROUTES.find(([, r]) => r !== HOSTS.anvil && r !== HOSTS.door3d), host = is3dRoute(fr) ? 'door3d' : 'anvil';
   const { page, close } = await open('at/' + fk);
   const r = await page.evaluate(k => { const e = __ed, X = e.ED.L.places.find(p => p.key === k), h = e.ED.hero; return { inside: e.ED.L.inside, open: e.TOWN.quarter.panel.X && e.TOWN.quarter.panel.X.key, at: X && Math.hypot(h.x - X.vx, h.y - X.vy) < 1, host: X && X.host && X.host.look }; }, fk);
-  check(r.inside === 'workshop' && r.open === fk && r.at && r.host === 'anvil', `#at/${fk}: a folded kit's own panel, at its host's (the great anvil)`, `#at/${fk}: ` + JSON.stringify(r));
+  check(r.inside === 'workshop' && r.open === fk && r.at && r.host === host, `#at/${fk}: a folded kit's own panel, at its host's (${host === 'anvil' ? 'the great anvil' : 'the door ajar'})`, `#at/${fk}: ` + JSON.stringify(r));
   await close('#at/' + fk);
 }
-for (const pid of ['2d', '3d', 'asset-lab', 'mocap-lab']) {
+// (each kit's page by its name: the 2D kit's way home is the great anvil, a 3D kit's the door, the one folded into it too)
+const STATION = Object.assign({ 'asset-lab': 'shelf', 'mocap-lab': 'stage' }, ...KIT_ROUTES.map(([, r]) => ({ [r.slice(6).split('#')[0]]: is3dRoute(r) ? 'door3d' : 'anvil' })));
+for (const pid of Object.keys(STATION)) {
   const { page, close } = await open(pid);
   const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, X = e.ED.L.places.find(p => Math.hypot(h.x - p.vx, h.y - p.vy) < 1 && p.station); return { inside: e.ED.L.inside, look: X && X.look, top: e.UI.top() && e.UI.top().id }; });
-  const want = { '2d': 'anvil', '3d': 'door3d', 'asset-lab': 'shelf', 'mocap-lab': 'stage' }[pid];
+  const want = STATION[pid];
   check(r.inside === 'workshop' && r.look === want && !r.top, `#${pid} (its way home): before its station (${want}), nothing open`, `#${pid}: ` + JSON.stringify(r));
   await close('#' + pid);
 }
@@ -676,8 +681,8 @@ for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `O
   const vals = new Set(block ? Object.values(block.lines) : []), missing = prose.filter(t => !vals.has(t));
   check(block && !missing.length && Object.keys(block.lines).some(k => k.startsWith('engine.')), `the head's lines: the list's prose, every word of it a labs.* line (${prose.length}), and the engine's`, 'not lines: ' + JSON.stringify(missing.slice(0, 4)));
 }
-// every carried page's way home (?#<its id>): at its place in the quarter, nothing open
-const PLACE = { 'scarfrunner-side': 'line/scarfrunner', arena: 'line/emberwell', 'perspective-lab': 'line/perspective_lab', 'stress-test': 'line/stress_test', emberdeep: 'line/emberdeep', '2d': 'kits/2d_kits', '3d': 'kits/3d_kits', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
+// every carried page's way home (?#<its id>): at its place in the quarter, nothing open (a folded kit's, its host's)
+const PLACE = { 'scarfrunner-side': 'line/scarfrunner', arena: 'line/emberwell', 'perspective-lab': 'line/perspective_lab', 'stress-test': 'line/stress_test', emberdeep: 'line/emberdeep', shooter: 'kits/shooter', '3d-action': 'kits/3d_action', '3d-shooter': 'kits/3d_action', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
 const TEMPORARY = new Set(((LABS.sections.find(S => S.id === 'temporary') || {}).entries || []).map(L => L.page));   // (a prototype comes and goes: its place is its scaffold)
 for (const [id] of playPages('.')) {
   const { page, ctx, errors } = await rootPage('?#' + id);

@@ -10,8 +10,8 @@ the code below them.
 | --- | --- |
 | The 3D engine (an ES module) | `engine/my-3d2dge-3d.js`; built copy `dist/my-3d2dge-3d.js` |
 | Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 6,300 tokens |
-| The 3D starter: a title stage and every 3D slice | `src/starter3d/` and `src/starter3d.template.html`, built into `dist/my-3d2dge-3d.html` |
-| The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html` |
+| The 3D starter: a title stage and the 3D slices (a kit holds one) | `src/starter3d/` and `src/starter3d.template.html` |
+| The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html` (the page that carried both retired with D274) |
 | For an agent, in the handoff package | `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`, with the page that plays it, `kits/3d-<id>.html`) and a 3D template game (`game3d/`, the quick start), with `tools/check.mjs` to serve and play them (D85) |
 | The check | `node tools/kit3d-test.mjs` (in `npm test`) |
 | The libraries | `vendor/three-0.182.0/`, `vendor/rapier3d-simd-compat-0.19.3/` (pinned, with checksums: `node tools/vendor-3d.mjs --check`) |
@@ -105,7 +105,7 @@ Each 3D slice is a complete small game in the style of the 2D one (dense, commen
   overlay's pen in layers (stance, sway, bob, kick, reloads, punches, kicks, hands on ledges and rungs).
 
 A kit is the minified 2D engine, the API card, the minified 3D engine with its manual, the shell and one slice: about
-271,000 cl100k tokens for action and 344,000 for the shooter (the 2D kit is about 266,000 on the same count;
+367,000 cl100k tokens for action and 441,000 for the shooter (the 2D kit is about 346,000 on the same count;
 `npm run doctrine:check` says each), past a 200k-token chat; a coding agent reads the 3D engine's header and the API
 card and builds from those. Unlike a 2D kit, a 3D kit is not one
 self-contained file: it loads the two vendored libraries through its import map, so it is served (D27).
@@ -151,5 +151,5 @@ the game's, the touch buttons are there). Pictures in `check-output/kit3d/`. `to
   soldiers and camera part way itself (`keepPrev`, `between`, the frame's clock `drawT`).
 - The 3D Prototype (`/stress-world`, once Stress test: 3D world) stayed on the Labs page as the record of what the
   engine was built from (the owner's call, 2026-10-14) until v0.51.4, when it was deleted with the 3D Proof (D44): its
-  code is in git, its record in `git show c90d6af:docs/LAB-3D.md`, and its addresses lead to `/3d`. New 3D work goes into the engine and
+  code is in git, its record in `git show c90d6af:docs/LAB-3D.md`. New 3D work goes into the engine and
   its kits.

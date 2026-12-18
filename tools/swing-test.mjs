@@ -383,7 +383,7 @@ function wander(seed, steps, o = {}, strip = false) {
 
 console.log('12. a game with no rope goes as it did');
 {
-  // the same random input: a body that never takes a rope, and its twin with the part left out (as the kit diet does)
+  // the same random input: a body that never takes a rope, and its twin with the part left out (a copy without its section)
   const A = wander(11, 15000, {}, true), h = new E.Mover({ x: 0, y: 0 }); for (const k of ['_sgFrom', '_sgOff', '_sgStep', '_sgPost', '_sgFling', '_sgRig', '_sgSteer']) h[k] = undefined;
   check('with the part left out a body runs, and swingFrom and release are false', !A.bad && h.swingFrom(0, 0, 50) === false && h.release() === false && h.swinging === null, A.bad);
   const never = (() => { const r1 = wander(11, 15000, {}, true); return r1.sum === A.sum && r1.line() === A.line(); })();

@@ -1,0 +1,14 @@
+# What a search should skip in this package: ripgrep reads this file, and so do the agent tools built on it
+# (Claude Code's and Codex's searches among them). vendor/ is three.js and Rapier, minified; the sets named below are
+# the stores' imports from the CC0 libraries, rows of shapes, sprites and key poses a search for a word answers with.
+# What each entry is stays searchable in its catalogue (src/assets/catalogs/, src/mocap/catalogs/), which the find tools
+# read (tools/asset-find.mjs, tools/anim-find.mjs). To search one anyway, name it (rg walk src/mocap/sets/cmu.js), or
+# search everything: rg -uu walk.
+/vendor/
+/src/assets/sets/ambientcg.js
+/src/assets/sets/kaykit-*.js
+/src/assets/sets/kenney-*.js
+/src/mocap/sets/cmu.js
+/src/mocap/sets/mesh2motion.js
+/src/mocap/sets/quaternius.js
+/src/*/catalogs/*.tsv

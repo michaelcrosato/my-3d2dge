@@ -5551,3 +5551,31 @@ still leave theirs out.
   reads and a cost on every change to the core. About 14 MB of the repository's 80.6 MB is the fourteen kits.
 - **Answered:** the owner's word
 - **Landed in:** v0.177.1 (the plan); each stage's version in its Progress
+
+## D275 · 2026-12-18 · The lean repo's stage 3: one page a kit, no kit diet, the labs on the minified core
+
+- **Principle:** D274's plan, stage 3, with the reviews' stage-3 items (`docs/HANDOFF-LEAN2.md`, What the reviews found); `CLAUDE.md`,
+  "Deviating in the engine tier": each a reversible call, made at once and logged here.
+- **Call:**
+  - The combined pages retire (`dist/my-3d2dge.html`, `dist/my-3d2dge-3d.html`): the play file carries each kit's own page
+    (`?play=shooter`, `?play=3d-action`, `?play=3d-shooter`) and the old addresses (`?play=2d...`, `?play=3d...`) lead to them. The
+    Workshop's anvil is the shooter's station, its door 3D action's. Measured: the two 3D kit pages made the play file 141 KB smaller
+    than the 3D page did. The families menus go with them (one family a page).
+  - The kit diet goes (`tools/diet.mjs`, `DIET` and the kit-engine code in `tools/build.mjs`): a kit carries the whole minified engine.
+    The kits grow: the shooter from 266k to 346k tokens, 3D action from 268k to 367k, 3D shooter from 342k to 441k (29 to 37%). In
+    exchange a new engine section needs no row in the build (whose every edit ran every suite), and 16 KB of tool and about 110 lines
+    of the build go. The card keeps D71's trim: its genre's playbook rows and modules.
+  - The five labs take the minified core: 9.75 MB to 6.28 MB, the play file 14 KB smaller; Emberdeep keeps the readable engine (D227).
+  - The Codex pictures (1.2 MB, showing the old body: D142) and their tool go; README and `docs/CODEX.md` link the playground's yard;
+    no approved binary file is left in the repository.
+  - `tools/ed-balance.mjs` goes (D254: balance is the players').
+  - The bulk data leaves default searches: the imported asset and mocap sets and the `.tsv` ledgers in the repository's `.ignore`, and
+    an `.ignore` of the package's own, written by the build from the same lines: `rg -i walk` reads 36% less in the repository and 96%
+    less in the package. A named path or `rg -uu` still reads them.
+- **Why:** the owner's goal (D274): less to carry and read, and cheaper iteration on the core. The diet's cost fell on every engine
+  change; its benefit on three kits that are no longer the main handoff (D268's two engine files are). What would change it: the owner
+  preferring smaller kit pages to a simpler build: a revert of the diet's removal brings it back.
+- **Answered:** the owner's word (2026-12-18): keep the kits on the full engine. The kits are not handoffs any more: 3D action and
+  3D shooter will most likely leave the repository (or go where there is no handoff), and the 2D shooter will become a full game of
+  its own; a handoff will be the core 2D game (a URL he gives), the 2D engine file or the 3D engine file.
+- **Landed in:** v0.180.0

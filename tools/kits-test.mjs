@@ -1,8 +1,7 @@
 // The kits suite: every kit in dist/kits/ (node tools/build.mjs writes them), as a model gets it.
 //   1. its title: no errors, and its menu lists its one slice
 //   2. its proof: the slice's run(600) twice gives the same hash (a 2D slice's runs through the shell's proof(): a seeded
-//      Math.random, the game clock from 0, scripted keys; a 3D slice's is its own world.hash()), with no errors and no
-//      call to what the kit diet left out (its stubs warn "left out of this kit")
+//      Math.random, the game clock from 0, scripted keys; a 3D slice's is its own world.hash()), with no errors
 //   3. its bot, where its slice has one (bot(): it plays to the end through the game's own rules, as a player would, from
 //      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the shooter's horizontal stage to its battleship; BOTS3D,
 //      the 3D slices' own, none yet), with no errors
@@ -10,14 +9,10 @@
 //   4b. its words (AI Hub Languages v1, docs/LANGUAGES.md): its game-lines block passes the hub's checks (tools/lines.mjs),
 //      and it starts in each test language (en-XA, zh-XC, ar-XB) with no error; in en-XA, where every line is bracketed,
 //      every word its title and its slice draw is a line
-//   5. the reference editions' title (dist/my-3d2dge.html, and dist/my-3d2dge-3d.html served): every slice under its
-//      family's heading, two columns on a wide screen, each reached by the keys and picked by a tap; on a short screen
-//      one column that scrolls to the last. An edition whose slices share one family (the 2D one's) lists them in a plain
-//      E.Menu, as a kit's title does: every slice there, reached by the keys and picked by a tap
 // The 2D kits open from their files; the 3D kits are served (they load vendor/), on WebGL 2 (kit3d-test runs WebGPU too).
 //   --compare <dir>  also film each 2D kit, its title and its slice in play, beside the same kit in <dir> (the kits of
 //                    another build: the ones before a change) and fail on any pixel that differs (tools/filmstrip.mjs
-//                    --compare --expect-same): how the diet proves it changes nothing, and any change that must not show
+//                    --compare --expect-same): how a change that must not show proves it
 // Usage: node tools/kits-test.mjs [--compare <dir>] [kit ...]   (exit code 1 on a failure; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
@@ -55,9 +50,9 @@ let plain = null;   // (the 2D kits' test languages: a browser of their own, wit
 for (const k of kits) {
   const html = readFileSync(join(K, k.file), 'utf8'), n = tok(html);
   console.log(`\n${k.file} (${n.toLocaleString('en')} tokens)`);
-  const page = await browser.newPage({ viewport: { width: 960, height: 640 } }), errors = [], left = [];
+  const page = await browser.newPage({ viewport: { width: 960, height: 640 } }), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); if (/left out of this kit/.test(m.text())) left.push(m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   page.on('response', r => { if (r.status() >= 400 && !/\/favicon\.ico$/.test(r.url())) errors.push(r.status() + ' ' + r.url()); });   // (a missing file, not the browser's icon)
   await page.goto(k.is3d ? SITE + '/dist/kits/' + k.file + '?backend=webgl' : pathToFileURL(join(K, k.file)).href);
   try { await page.waitForFunction(() => window.__game && __game.game.sceneName === 'title', null, { timeout: k.is3d ? 120000 : 30000 }); }
@@ -76,7 +71,6 @@ for (const k of kits) {
     const r = await page.evaluate(id => { try { return __game.scenes[id].bot(); } catch (e) { return { thrown: e.message }; } }, k.id);
     check(`${k.file}: its bot ${B ? B.say : 'plays'}, with no errors`, !!B && !r.thrown && !r.errors && B.ok(r) && !errors.length, (B ? '' : 'no expectation in BOTS or BOTS3D (tools/kit-bots.mjs) ') + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
   }
-  check(`${k.file}: nothing the kit diet left out was called`, !left.length, left.slice(0, 3).join(' | '));
   await page.close();
   // its words: the block as the hub checks it, then the three test languages (en-XA: no word drawn that isn't a line)
   const blk = linesCheck(html);
@@ -99,35 +93,6 @@ for (const k of kits) {
     check(`${k.file}: in ${L} it starts with no error${L === 'en-XA' ? ', and every word it draws is a line' : ''}`, ok && r.lang === L && !r.errors.length && !e2.length && !bare.length,
       (ok ? '' : 'it did not start ') + r.lang + ' ' + [...r.errors, ...e2].slice(0, 2).join(' | ') + (bare.length ? ' words not lines: ' + JSON.stringify(bare.slice(0, 6)) : ''));
     await p2.close();
-  }
-}
-// the reference editions' title menu: families, keys, a tap, and scrolling on a short screen; slices of one family in a
-// plain E.Menu (the 2D edition's). Every slice is there: as many as the edition's kits (ids)
-if (!only.length) for (const [file, url, ids] of [['dist/my-3d2dge.html', pathToFileURL(join(root, 'dist/my-3d2dge.html')).href, kits.filter(k => !k.is3d).map(k => k.id)], ['dist/my-3d2dge-3d.html', SITE + '/dist/my-3d2dge-3d.html?backend=webgl', kits.filter(k => k.is3d).map(k => k.id)]]) {
-  console.log('\n' + file + ': the title menu');
-  for (const [w, h] of [[960, 540], [640, 480]]) {
-    const page = await browser.newPage({ viewport: { width: w, height: h } }), errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await page.goto(url);
-    try { await page.waitForFunction(() => window.__game && __game.game.sceneName === 'title' && __game.titleMenu, null, { timeout: 120000 }); }
-    catch (e) { check(`${file} at ${w}x${h}: the title`, false, 'it did not start ' + errors.join(' | ')); await page.close(); continue; }
-    await page.waitForTimeout(300);
-    const m = await page.evaluate(() => { const M = __game.titleMenu, g = __game.game; if (!M.layout) return { plain: true, n: M.items.length, items: M.items.map(x => typeof x === 'string' ? x : x.label) };
-      const L = M.layout(g.W, g.H); return { n: M.slices.length, fams: new Set(M.slices.map(s => s.family)).size, heads: L.cols.flat().filter(e => e.head).length, cols: L.cols.length, rows: L.rows, view: L.view }; });
-    if (m.plain) check(`${file} at ${w}x${h}: ${m.n} slice${m.n === 1 ? '' : 's'} of one family in a plain menu (E.Menu), every one its kits have`, m.n === ids.length, JSON.stringify(m) + ', the kits: ' + ids.join(', '));
-    else check(`${file} at ${w}x${h}: ${m.n} slices under ${m.fams} family headings, in ${m.cols} column(s) (${m.view} of ${m.rows} rows in view)`, m.heads === m.fams && m.fams > 1 && m.n === ids.length && (w < 700 || m.cols === 2 || m.rows <= m.view), JSON.stringify(m) + ', the kits: ' + ids.join(', '));
-    const seen = new Set(); let top = 0;
-    for (let k = 0; k < m.n; k++) { seen.add(await page.evaluate(() => __game.titleMenu.i)); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); top = Math.max(top, await page.evaluate(() => __game.titleMenu.top || 0)); }
-    check(`${file} at ${w}x${h}: the keys reach every slice${m.rows > m.view ? ', scrolling' : ''}`, seen.size === m.n && (m.plain || m.rows <= m.view || top > 0), `${seen.size} of ${m.n}, scrolled to row ${top}`);
-    // a tap on the entry under the cursor picks it (a click: the screen's game pixels to the page's); a plain menu's entry
-    // is its slice's label, the line starter.slice.<id>
-    const at = await page.evaluate(ids => { const M = __game.titleMenu, S = __game.game.screen, rc = S.canvas.getBoundingClientRect(), it = M.items[M.i];
-      const p = M.spot ? M.spot(M.i) : (b => b && [b[0] + b[2] / 2, b[1] + b[3] / 2])(M.rowAt(M.i)), id = M.slices ? M.slices[M.i].id : ids.find(id => My3D2dge.t('starter.slice.' + id) === (typeof it === 'string' ? it : it.label));
-      return p && { id, x: rc.left + (p[0] * S.S + S.OX) / S.dpr, y: rc.top + (p[1] * S.S + S.OY) / S.dpr }; }, ids);
-    if (at) { await page.mouse.click(at.x, at.y); await page.waitForFunction(id => __game.game.sceneName === id, at.id, { timeout: 20000 }).catch(() => {}); }
-    const scene = await page.evaluate(() => __game.game.sceneName);
-    check(`${file} at ${w}x${h}: a click on an entry plays its slice`, !!at && scene === at.id && !errors.length, (at ? at.id : 'no entry in view') + ' -> ' + scene + ' ' + errors.slice(0, 2).join(' | '));
-    await page.close();
   }
 }
 await browser.close(); if (plain) await plain.close(); server.close();
