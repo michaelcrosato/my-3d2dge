@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.171.6: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.171.7: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -388,7 +388,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.171.6', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.171.7', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
@@ -2370,15 +2370,23 @@ class Humanoid {
     const c = this.o.cape, sz = this.o.size, N = c.len || 6, seg = (c.seg || 2.4) * sz, W0 = (c.width || 5) * sz;
     const anchor = s => { const J = this.J, sh = s > 0 ? J.shR : J.shL, w = this._w(V3.add(sh, [-1.3, -s * .6, -.6])); return [this.x + w[0], this.y + w[1], this.z + w[2]]; };
     if (!this.capeL) {
-      this.capeL = []; this.capeR = [];
+      this.capeL = []; this.capeR = []; this._capeF = this.facing;
       const bx = -Math.cos(this.facing) * (c.body || 3.4) * sz, by = -Math.sin(this.facing) * (c.body || 3.4) * sz;
       for (const s of [-1, 1]) { const a = anchor(s), ch = s < 0 ? this.capeL : this.capeR; for (let i = 0; i < N; i++) { const k = Math.min(1, i / 2); ch.push({ x: a[0] + bx * k, y: a[1] + by * k, z: a[2] - i * seg, px: a[0] + bx * k, py: a[1] + by * k, pz: a[2] - i * seg }); } }
     }
-    const damp = Math.pow(.982, dt * 120), dt2 = dt * dt, fx = Math.cos(this.facing + this.spin), fy = Math.sin(this.facing + this.spin);   // trails behind the body's turn
+    // damp: the air's drag on the cloth (its speed through the air dies away: it trails behind a run); settle: the cloth's own
+    // (its swing about the shoulders that hold it dies away, so a start, a stop or a turn sends it back and it comes to rest
+    // there, not flung out flat at the start of a walk or left swinging out at the side after a turn)
+    const damp = Math.pow(.982, dt * 120), settle = Math.pow(.93, dt * 120), dt2 = dt * dt, fx = Math.cos(this.facing + this.spin), fy = Math.sin(this.facing + this.spin);   // trails behind the body's turn
+    // and the cloth lies on the back: as the body turns (its facing; not a twirl's spin, which flares it) the cape turns with
+    // it, all but a little that it lags and swings back (else a quick turn leaves it out at the side, seen edge-on)
+    const dA = this._capeF === undefined ? 0 : Math.atan2(Math.sin(this.facing - this._capeF), Math.cos(this.facing - this._capeF)); this._capeF = this.facing;
+    if (dA) { const c = Math.cos(dA * .7), sn = Math.sin(dA * .7); for (const ch of [this.capeL, this.capeR]) for (let i = 1; i < N; i++) { const n = ch[i], rx = n.x - this.x, ry = n.y - this.y, qx = n.px - this.x, qy = n.py - this.y;
+      n.x = this.x + rx * c - ry * sn; n.y = this.y + rx * sn + ry * c; n.px = this.x + qx * c - qy * sn; n.py = this.y + qx * sn + qy * c; } }
     for (const [ch, s] of [[this.capeL, -1], [this.capeR, 1]]) {
-      const a = anchor(s); Object.assign(ch[0], { x: a[0], y: a[1], z: a[2], px: a[0], py: a[1], pz: a[2] });
+      const a = anchor(s), ax = a[0] - ch[0].x, ay = a[1] - ch[0].y, az = a[2] - ch[0].z; Object.assign(ch[0], { x: a[0], y: a[1], z: a[2], px: a[0], py: a[1], pz: a[2] });   // (ax, ay, az: the shoulder's own step)
       for (let i = 1; i < N; i++) {
-        const n = ch[i], vx = (n.x - n.px) * damp, vy = (n.y - n.py) * damp, vz = (n.z - n.pz) * damp;
+        const n = ch[i], vx = (ax + (n.x - n.px - ax) * settle) * damp, vy = (ay + (n.y - n.py - ay) * settle) * damp, vz = (az + (n.z - n.pz - az) * settle) * damp;
         n.px = n.x; n.py = n.y; n.pz = n.z;
         const fl = Math.sin(this.t * 11 - i * .8 + s) * 40 * (i / N);
         n.x += vx - fx * 30 * dt2; n.y += vy - fy * 30 * dt2; n.z += vz + (-230 + fl) * dt2;

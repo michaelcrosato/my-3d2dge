@@ -5,6 +5,20 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.7 (2026-12-18)
+
+**Engine**
+
+- E.Humanoid's cape (both editions): its swing about the shoulders that hold it dies away, the cloth's own damping beside the air's drag, and it lies on the back, turning with the body (its facing; not a twirl's spin, which still flares it) all but a little it lags. A walk's start no longer flings it out flat (it lifts 30 degrees where it lifted 59; a run's start 60 where it was 95, a run still trailing it at about 50), and a quick turn no longer leaves it out at the side, where it showed edge-on as a stick at the hip (after a twirl, half a turn or the playground chest's turn to the camera it is behind him). The moves plan's 0.20.
+
+**Tools**
+
+- `tools/contract-test.mjs`: the cape, on both editions: a walk's start lifts it no higher than 40 degrees and a run's no higher than 80, though a run still trails it; half a turn on the spot leaves it out at the side no longer than a twentieth of a second. Each fails on the engine before this version.
+
+**Docs**
+
+- `docs/HANDOFF-MOVES.md`: Part 0's 0.20, the cape, mended: with 0.1 to 0.7 (v0.171.4), Part 0 is done. The lanes' table (D267) no longer holds it back for B1, which takes the cloth into its layer as it stands.
+
 ## 0.171.6 (2026-12-18)
 
 - **Docs**: the moves plan says who can work beside whom, and when (`docs/HANDOFF-MOVES.md`, Working on it side by
