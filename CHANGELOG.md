@@ -5,6 +5,29 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.0 (2026-12-18)
+
+- **Emberdeep**: the playground's screen is Emberdeep's own (D262, the owner's word): the place label top left (the
+  place in gold, the hero and the version in grey), the level card on the way into a place, a notice for N and G; at
+  the foot the title legend's band, the body's actions and the playground's keys from the live bindings of the device
+  in use (a mouse's LMB, a pad's glyphs), each in a slot that keeps its place, a word changing only while a state lasts
+  (CLIMB while hanging, THROW while holding, CAST and REEL with the rod); over it the game's prompt for what the use
+  button would do ("[E] Open the chest", "[E] Talk", "[E] Sit down"), or how to do the move of the station the hero is
+  at ("Crates: walk into one to push it; hold [F] to pull it"). The twenty floating signs are the Lantern Quarter's
+  wooden plates, in the world, fading with distance; the band and the six-line key list are gone. By touch the
+  buttons name themselves and the prompt sits at the foot beside them; the label goes under the touch bar where it
+  will not fit beside it. An idle fidget's word ("GLANCING ABOUT") is small and grey; a move's stays big.
+- **Emberdeep**: Esc and Start open a menu, the game's pause panel, with the playground's rows: RESUME, HERO (the next),
+  the other version, the other place, START OVER, CONTROLS, SETTINGS, FULL SCREEN, BACK TO THE GALLERY. The world
+  stops while it is open. They used to leave at once; the touch bar's BACK is MENU.
+- **Emberdeep**: Settings, Keys & help: in the playground, its controls first, for its place and version, grouped
+  (Move, Jumps, Fight, Things, Playground), a move of several presses said how ("Long jump: at a run, crouch, then
+  jump"); the game's own keys only in the "as in the game" version.
+- **Tools**: the playground's test opens the menu by Esc (the world stopped, HERO from the menu, Esc closing it, BACK
+  TO THE GALLERY leaving; the side course's without a version row), checks the prompt by the chest and the crates'
+  how-to, and MENU by touch. The language test reads the chest's prompt, a station's how-to, the menu and Keys & help
+  in the three test languages on every size.
+
 ## 0.170.4 (2026-12-18)
 
 - **Tools**: `npm test` and `npm run test:changed` leave out the suite that lays every screen of Emberdeep out in the

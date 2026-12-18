@@ -24,11 +24,18 @@
  *   KEYS         the version's own: the game's in game (Settings > Controls), the engine's third-person ones in new
  *                (WASD or the stick, Space jump, C crouch, E use: talk, open, pick up, throw (a pad's Y), J the sword
  *                (X), L roll, F pull or block, Shift sprint, Q or Alt walk, R lock, V view; a quick full turn of the
- *                stick twirls, as T and the right mouse button do: no face button is the twirl's alone); Esc or Options
- *                back to the Gallery. A touch screen has the version's buttons, and a bar: BACK, HERO, GAME / NEW.
- * Its words are lines (93-playground.lines.json: playground.*, DESIGN.md, Words). What the hero did rises as a word, and
- * what he is doing stands under the title, so a move can be checked on a filmstrip. window.__ed.PG is its handle for a
- * test or a console: PG.state(), PG.hero(id), PG.version(v), and in the yard PG.yard.mover, PG.yard.rig.
+ *                stick twirls, as T and the right mouse button do: no face button is the twirl's alone). Esc or
+ *                Options opens the game's pause panel with the playground's rows (the hero, the version, the other
+ *                place, start over, Keys & help, Settings, back to the Gallery). A touch screen has the version's
+ *                buttons, and a bar: MENU, HERO, GAME / NEW.
+ *   THE SCREEN   Emberdeep's own HUD parts (D262): the place label top left, the level card on the way in, the notice
+ *                feed for N and G, at the foot the title legend's band (the body's actions, a key and a word each, the
+ *                word changing while a state lasts: CLIMB hanging, THROW holding), the game's prompt over it for what
+ *                the use button would do or how to do the move of the station he is at, the stations' signs the
+ *                Lantern Quarter's wooden plates; Keys & help lists every control of the place and version.
+ * Its words are lines (93-playground.lines.json: playground.*, DESIGN.md, Words). What the hero did rises as a word, so a
+ * move can be checked on a filmstrip. window.__ed.PG is its handle for a test or a console: PG.state(), PG.hero(id),
+ * PG.version(v), PG.station, PG.prompt, and in the yard PG.yard.mover, PG.yard.rig.
  * ============================================================================= */
 const PG = (() => {
 const T = 16;
@@ -207,8 +214,8 @@ E.Humanoid.pose('aloft', (J, w, rig) => {
 });
 
 /* ---- the words on screen: what the hero just did (a word that rises) and what it is doing now ---- */
-const feed = { word: '', t: 0, now: [], last: {} };
-const say = w => { feed.word = w; feed.t = 1.3; };
+const feed = { word: '', t: 0, now: [], last: {}, quiet: false };
+const say = (w, quiet = false) => { feed.word = w; feed.t = 1.3; feed.quiet = quiet; };   // (quiet: an idle fidget's word, small and grey; a move's is big)
 const splash = (x, y, n) => { rod.rings.push({ x, y, t: 0 });           // the float into the water, or out of it: a ring and a few drops
   for (let i = 0; i < n; i++) game.particles.add({ kind: 'bit', x, y, z: 1, vx: (Math.random() - .5) * 26, vy: (Math.random() - .5) * 26, vz: 30 + Math.random() * 40, g: 300, drag: 1, max: .3 + Math.random() * .25, size: 1, color: i % 2 ? '#d8f6ff' : '#ffffff' }); };
 // a state that turns on says its word once, and is listed while it lasts
@@ -231,11 +238,11 @@ function watchCommon(h) {
   flag(h.falling > .5, 'falling', W('now.flailing'));
   flag(h.downed || h.stun > 0, 'hurt', W('now.knocked_back'));
   const fw = FIDGETS.includes(h.fidget) ? W('fidget.' + h.fidget) : null;   // (a fidget of the engine's with no word: none shown)
-  if (fw && h.fidget !== feed.last.fidget) say(fw);
+  if (fw && h.fidget !== feed.last.fidget) say(fw, true);
   feed.last.fidget = h.fidget; if (fw) feed.now.push(fw);
 }
 /* ---- the hero, the version and the place: the playground's choice (kept while the page is open) ---- */
-const PS = { id: null, version: 'new', place: 'yard', real: null, hud: [] };
+const PS = { id: null, version: 'new', place: 'yard', real: null, station: null, hud: [] };   // (station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
 /** a quick full turn of the stick (Super Mario Odyssey's spin): true on the step it comes round. The turns of the last
  *  .55 s are summed, the stick out toward its rim (seven tenths) all the while, so a run round a wide bend, or a turn
  *  that passes near the middle to go the other way, never makes one, and a turn back takes off what it had (the keyboard's eight ways, gone round as quickly, make one too) */
@@ -276,7 +283,7 @@ function setHero(id) {
   else { yrig = h.rig; yrig.bow = bow; yrig.coilK = 0; find = null; }
 }
 /** the next hero (the playable characters in their order) */
-function nextHero() { const ids = Object.keys(CHARACTERS), i = ids.indexOf(PS.id); setHero(ids[(i + 1) % ids.length]); sfx('select'); say(CAPS(PGH.name || CHARACTERS[PS.id].name)); }
+function nextHero() { const ids = Object.keys(CHARACTERS), i = ids.indexOf(PS.id); setHero(ids[(i + 1) % ids.length]); sfx('select'); pgNote(); }
 /** the yard's other version, from where he stands: the game's hero code on open ground (he climbs nothing), with the
  *  training dummies, or a fresh E.Mover where the game's hero was. The side course has the new version only */
 function setVersion(v) {
@@ -290,7 +297,7 @@ function setVersion(v) {
   mover = makeMover(at[0], at[1], f);
   ED.foes.length = 0; ED.corpses.length = 0; if (v === 'game') dummies();
   game.input.use(v === 'game' ? GAME_INPUT : NEW_INPUT); syncTouchControls(true);
-  say(W('version.' + v)); sfx('confirm');
+  pgNote(); sfx('confirm');
 }
 /** a place's way in (the yard's and the side course's enter): the mode, the hero the address or the last visit names,
  *  the version, the keys and the touch bar */
@@ -301,14 +308,15 @@ function playEnter(place, data = {}) {
   if (data.version === 'game' || data.version === 'new') PS.version = data.version;
   setHero(data.hero && CHARACTERS[data.hero] ? data.hero : PS.id || CHAR.selected);
   game.input.use(place === 'side' ? SIDE_INPUT : PS.version === 'game' ? GAME_INPUT : NEW_INPUT); syncTouchControls(true);
+  PS.station = null; showCard(W('place.' + place), W('title'), null, 2.6);   // (the game's level card, as a depth's: the place, PLAYGROUND over it; the hero and the version are the label's)
 }
 /** and its way out: the game's own keys again, and the hero the page had */
 function playExit() { game.input.use(INPUT); ED.hero = PS.real; PS.real = null; PGH = null; RC = null; syncTouchControls(true); }
-/** the playground's own keys, in either place and version: back to the Gallery (Esc, Options, the bar's BACK), the next
- *  hero, the other version. -> true when the scene was left */
+/** the playground's own keys, in either place and version: the menu (Esc, Options, the bar's MENU: the game's pause
+ *  panel with the playground's rows, pauseRows), the next hero, the other version. -> true when this step is done with */
 function playKeys() {
   const I = game.input;
-  if (I.pressed('pause')) { game.go('gallery', { reel: 'playground', item: PS.place }); return true; }
+  if (I.pressed('pause')) { UI.open('pause'); return true; }
   if (I.pressed('pgHero')) nextHero();
   if (I.pressed('pgVersion')) setVersion(PS.version === 'new' ? 'game' : 'new');
   return false;
@@ -332,7 +340,7 @@ const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jum
 /** what the touch layer (61-controls.js syncTouchControls) shows here: the version's buttons (null: the game's own)
  *  and the bar (BACK, HERO, GAME / NEW, and the view in the yard), and a key that changes with them */
 function touchSet() {
-  const bar = [['pause', TX('controls.button.back')], ['pgHero', TX('playground.button.hero')]];
+  const bar = [['pause', TX('controls.button.menu')], ['pgHero', TX('playground.button.hero')]];
   if (PS.place === 'yard') bar.push(['pgVersion', TX('playground.button.' + (PS.version === 'new' ? 'game' : 'new'))], ['camView', TX('playground.button.view')]);
   const acts = PS.place === 'side' ? [['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['twirl', 'twirl']]
     : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['interact', 'use'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']];
@@ -345,52 +353,176 @@ function touchWord(a, id) {
   if (b && b.dataset.pgw !== id) { b.dataset.pgw = id; b.textContent = TX('playground.button.' + id); touchFit(b); }
 }
 
-/* ---- the band over the world, in both places: its title and the place's, the hero and the version, what he is doing
- * now, the word for what he just did, his hearts and breath in the new version, and at the foot the version's keys (by
- * touch the buttons name themselves; the game version's keys are the game's, and its own HUD stands at the foot) ---- */
-const YARD_KEYS = ['keys.walk', 'keys.sprint', 'keys.jump', 'keys.crouch', 'keys.use', 'keys.sword', 'keys.spin', 'keys.roll', 'keys.twirl', 'keys.pull', 'keys.lock', 'keys.bow', 'keys.hero', 'keys.version', 'keys.back'];
-const GAME_KEYS = ['keys.game', 'keys.hero', 'keys.version', 'keys.back'];
-const SIDE_KEYS = ['keys.side.jump', 'keys.side.grab', 'keys.side.dive', 'keys.side.twirl', 'keys.side.crouch', 'keys.side.hook', 'keys.hero', 'keys.back'];
-function pgHud(r, keys, hp0) {
+/* ---- the HUD (D262): Emberdeep's own parts. Top left the game's place label (the place in gold; the hero and the
+ * version in grey, the switches' keys in its brackets where the foot has no legend), his hearts and breath top right
+ * (under the touch bar), the word of the move just made, the level card on the way into a place; at the foot the
+ * title legend's band (the body's actions and the playground's keys, a key and a word each from the live bindings of the
+ * device in use, in slots that keep their places), with the game's interaction prompt over it, or how to do the move of
+ * the station he is at. The "as in the game" version keeps the game's own HUD under its label. Every word a line
+ * (93-playground.lines.json); by touch no legend (the buttons name themselves); H hides it all, as it hides the game's */
+const HINTS = {
+  yard: [[['move'], ['jump', 'jump'], ['interact', 'use'], ['attack', 'sword'], ['dodge', 'roll'], ['crouch', 'crouch'], ['sprint', 'sprint']],
+    [['pgHero', 'hero'], ['pgVersion', 'version'], ['camView', 'view'], ['pause', 'menu']]],
+  side: [[['move'], ['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['down', 'crouch']], [['pgHero', 'hero'], ['pause', 'menu']]]
+};
+// a slot's words, the widest of which sets its width (so a word that changes moves nothing beside it)
+const HINT_WORDS = { jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop'], use: ['use', 'throw', 'reel'], sword: ['sword', 'throw'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'] };
+/** a slot's word now: what its button does while a state lasts (hanging, holding a thing, on a rope, a pole or the bars,
+ *  fishing), else its own; never for a moment in the air */
+function hintWord(a, id) {
+  const B = PS.place === 'side' ? hero : mover; if (!B) return id;
+  if (B.hanging && a === 'jump') return 'climb';
+  if (B.hanging && (a === 'crouch' || a === 'down')) return 'drop';
+  if ((B.onRail || B.onRope || B.onBars || B.onPole || B.swinging) && a === 'jump') return 'let_go';
+  if (B.holding && (a === 'interact' || a === 'attack')) return 'throw';
+  if (PS.place === 'yard' && find && find.what === ROD && find.ph === 1) { if (a === 'interact') return 'reel'; if (a === 'sprint') return 'cast'; }
+  return id;
+}
+/** a key as the title legend names it: its label for the device in use, the short one for a long name */
+const hintKey = (a, dev) => { const l = keyLabel(a, false, dev); return l.length > 6 ? keyLabel(a, true, dev) : l; };
+/** the touch button's own word for an action, in capitals (the version's buttons: touchSet), or the stick's way */
+function touchWordOf(a) {
+  if (a === 'up' || a === 'down') return W('touch.' + a);
+  const s = touchSet(), hit = s.acts && s.acts.find(q => q[0] === a);
+  return hit ? CAPS(hit[1]) : '';
+}
+/** a line's {key:action} tags as the prompt names keys: in brackets ('[C]', a pad's '[B]'), by touch the touch button's
+ *  own word ('[CROUCH]'); a key the device has none for is left out with its brackets */
+function keysIn(s) {
+  const dev = ctlDevice(), touch = dev === 'touch';
+  return ISO_RUN(String(s).replace(/\{key:(\w+)\}/g, (t, a) => { const k = touch ? touchWordOf(a) : keyLabel(a, false, dev); return k ? '[' + ISO(k) + ']' : ''; }));
+}
+/** the legend at the foot: the title's band, two rows of a key and a word (more where a long language needs them), each
+ *  in its slot, a word that has changed in gold. -> the band's top (H: none: by touch, and in the game version) */
+function pgLegend(g, W0, H) {
+  const dev = ctlDevice(); if (dev === 'touch' || (PS.place === 'yard' && PS.version === 'game')) return H;
+  const f = UI_tf({ align: 'center', outline: false }), gap = E.font.width('   ', f), room = W0 - 12, rows = [];
+  const unit = (a, id) => a === 'move' ? ISO_RUN(CAPS(TX(dev === 'gamepad' ? 'title.legend.left_stick' : 'title.legend.move')).replace(/\{key:(\w+)\}/g, (t, b) => ISO(hintKey(b, dev))))
+    : hintKey(a, dev) ? ISO_RUN(ISO(hintKey(a, dev)) + ' ' + W('hint.' + id)) : '';
+  for (const line of HINTS[PS.place]) {
+    let cur = [], w = 0;
+    for (const [a, id] of line) {
+      const now = id ? hintWord(a, id) : null, txt = unit(a, now); if (!txt) continue;
+      const u = { txt, lit: !!id && now !== id, w: Math.max(...(HINT_WORDS[id] || [id]).map(i => E.font.width(unit(a, i), f))) };
+      if (cur.length && w + gap + u.w > room) { rows.push(cur); cur = []; w = 0; }
+      w += (cur.length ? gap : 0) + u.w; cur.push(u);
+    }
+    if (cur.length) rows.push(cur);
+  }
+  const lh = UI_lh(f.font ? 7 : 9, f), bh = rows.length * lh + (f.font ? 7 : 5), top = H - bh, rtl = E.lang.dir === 'rtl';
+  px.blend(g, .7, 'normal', () => px.rect(g, 0, top, W0, bh + UI.frame.b, '#05040a')); PS.hud.push([0, top, W0, H]);
+  rows.forEach((row, i) => {
+    let x = Math.round(W0 / 2 - (row.reduce((s, u) => s + u.w, 0) + gap * (row.length - 1)) / 2);
+    for (const u of rtl ? row.slice().reverse() : row) { UI_say(g, u.txt, x + u.w / 2, top + 4 + i * lh, u.lit ? GOLD : '#b8b0d0', f); x += u.w + gap; }
+  });
+  return top;
+}
+/** what the use button would do now, the prompt's line id (prompt.*), or null */
+function usePrompt() {
+  if (PS.place === 'side') return hero.holding ? 'side.throw' : crates.some(c => !c.heldBy && Math.abs(c.x - hero.x) < 20 && Math.abs(c.z - hero.z) < 12) ? 'side.crate' : null;
+  if (mover.holding) return 'throw';
+  if (find) return find.what === ROD && find.ph === 1 ? (find.s === 'out' ? 'reel' : 'cast') : find.what === bench && find.ph === 1 ? 'stand' : null;
+  const T = inReach(); if (T) return T === chest ? 'open' : T === herb ? 'herb' : T === lever ? 'lever' : T === vill ? 'talk' : T === bench ? 'sit' : T === tree ? 'chop' : T === ROD ? 'rod' : null;
+  return loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < 16) ? 'pick_up' : null;
+}
+// the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
+const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 2, shallows: 1, steps: 1 },
+  side: { jumps: 1, ledge: 1, pound_it: 1, carry: 3, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1 } };
+/** the station he is at: the nearest sign within three and a half cells, kept until another is a third nearer or he
+ *  is five cells off it (so two near ones never flicker); null where none is near */
+function stationAt(list, x, y) {
+  let best = null, bd = 1e9; for (const s of list) { const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = s; } }
+  const cur = PS.station && list.find(s => s[3] === PS.station), cd = cur ? Math.hypot(cur[0] - x, cur[1] - y) : 1e9;
+  if (cur && cd < 5 * T && !(best !== cur && bd < cd * .67)) return PS.station;
+  return (PS.station = best && bd < 3.5 * T ? best[3] : null);
+}
+/** how to do the move of the station he is at (a line with its keys), or null */
+function stationLine() {
+  const side = PS.place === 'side', id = stationAt(side ? SIDE_SIGNS : YARD_SIGNS, side ? hero.x : mover.x, side ? 0 : mover.y), n = id && HOWTO[PS.place][id];
+  return n ? TX('playground.howto.' + PS.place + '.' + id + (n > 1 ? '.' + (Math.floor((game.time || 0) / 3.2) % n + 1) : '')) : null;
+}
+/** the prompt over the legend: what the use button would do, as the game's prompt says it ('[E] Open the chest'; by
+ *  touch the verb alone), else how to do the station's move; above the touch buttons by touch. -> its top */
+function pgPrompt(g, W0, H, top) {
+  const id = usePrompt(), how = id ? null : stationLine(); if (!id && !how) return top;
+  const s = id ? promptText(TX('playground.prompt.' + id)) : keysIn(how), F = UI.frame, lh = UI_lh(10), f = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
+  const side = TOUCH.el && F.actL > 0, w0 = side ? F.actL - 4 : W0, R = E.font.width(s) <= w0 - 12 ? [s] : E.font.wrap(s, w0 - 12).slice(0, 2), y = top - 3 - R.length * lh, cx = Math.round(w0 / 2);   // (by touch: the room left of the touch buttons, at the foot)
+  R.forEach((l, i) => UI_say(g, l, cx, y + i * lh, id ? '#ffffff' : '#e8e0f8', f));
+  PS.hud.push([cx - w0 / 2, y - 2, cx + w0 / 2, top]);
+  return y;
+}
+/** the place label, the game's (HUD_place's look): the place in gold, the hero and the version in grey; in the game
+ *  version, which has no legend, the switches' keys in brackets (by touch none: the bar has HERO and GAME / NEW) */
+function pgLabel(g, W0) {
+  const C = CHARACTERS[PS.id], hero0 = CAPS((PGH && PGH.name) || (C ? C.name : '')), ver = W('version.' + (PS.place === 'side' ? 'new' : PS.version));
+  const keys = PS.place === 'yard' && PS.version === 'game' && ctlDevice() !== 'touch', F = UI.frame;
+  const gold = W('place.' + PS.place), grey = keys ? keysIn(CAPS(TX('playground.label.keys', { hero: hero0, version: ver }))) : CAPS(TX('playground.label.line', { hero: hero0, version: ver }));
+  const wide = t => Math.min(E.font.width(t), E.font.width(t, { font: 'tiny' })), bar = TOUCH.el && F.barB > 0, under = bar && Math.max(wide(gold), wide(grey)) > F.barL - 15;   // (beside the touch bar where it fits, else on the row under it)
+  const room = (bar && !under ? F.barL - 10 : W0 - 46) - 5, y0 = under ? HUD_under() + 1 : 0, fit = t => Object.assign({ shadow: '#05040a', outline: false }, E.font.width(t) <= room ? {} : { font: 'tiny' });   // (the game's: the normal font, the tiny one where a longer language's line will not fit)
+  UI_say(g, gold, 5, 4 + y0, GOLD, fit(gold));
+  UI_say(g, grey, 5, 13 + UI_up() + y0, '#c8c0d8', fit(grey));
+  return [0, 0, 5 + Math.max(E.font.width(gold, fit(gold)), E.font.width(grey, fit(grey))) + 3, 22 + UI_up() + y0];
+}
+/** the hero and the version, a line of the game's notice feed (on N and G) */
+const pgNote = () => notify(CAPS(TX('playground.label.line', { hero: CAPS((PGH && PGH.name) || CHARACTERS[PS.id].name), version: W('version.' + (PS.place === 'side' ? 'new' : PS.version)) })), '#e8e0f8', 2);
+function pgHud(r, hp0) {
   r.overlay(g => { const f = HUD_in(g, r); try {
-    const W0 = f.W, H = f.H, cx = W0 / 2, T0 = HUD_under(), C = CHARACTERS[PS.id], dev = ctlDevice(), K = a => keyLabel(a, true, dev), KF = s => s.replace(/\{key:(\w+)\}/g, (t, a) => ISO(K(a)));
-    const ver = PS.place === 'side' ? W('version.side') : W('version.' + PS.version), lines = [W('title') + '  •  ' + W('place.' + PS.place), (C ? CAPS(C.name) : '') + '  •  ' + ver];
-    if (feed.now.length) lines.push(feed.now.join('  •  '));
-    const tf = UI_tf({ align: 'center', outline: '#0c0818' }), lh = UI_lh(10, tf), top = T0 + 3, rows = lines.flatMap((l, i) => E.font.wrap(l, W0 - (hp0 ? 80 : 16), tf).map(t => [t, i]));
-    if (keys === GAME_KEYS && dev !== 'touch') for (const l of UI_hintRows(keys.map(k => KF(TX('playground.' + k))), W0 - 16, tf, '   ')) rows.push([l, 3]);   // (the game version's keys in the band: its own HUD has the foot)
-    const band = top + rows.length * lh + 3;
-    if (UI.hideHud) { PS.hud = []; return; }   // (H hides the band and the keys, as it hides the game's HUD)
-    const F = UI.frame, at = (x0, y0, x1, y1) => [x0 + (f === r ? 0 : F.l), y0 + (f === r ? 0 : F.t), x1 + (f === r ? 0 : F.l), y1 + (f === r ? 0 : F.t)];
-    PS.hud = [at(0, -F.t, W0, band + 2)];
-    px.blend(g, .55, 'normal', () => px.rect(g, 0, -UI.frame.t, W0, band + UI.frame.t, '#05040a'));
-    rows.forEach(([l, i], k) => E.font.text(g, l, cx, top + k * lh, i ? i === 1 ? '#bfe2ff' : i === 3 ? '#a89ec8' : '#e8e0f8' : GOLD, tf));
-    if (hp0) {   // his hearts and his breath, at the band's right (the new version: the yard's own)
-      const x0 = W0 - 60, y0 = top + 1;
+    if (UI.hideHud) { PS.hud = []; return; }
+    const W0 = f.W, H = f.H, own = PS.place === 'side' || PS.version === 'new';   // (own: the playground draws the foot; else the game's HUD does)
+    PS.hud = [pgLabel(g, W0)];
+    if (hp0) {   // his hearts and his breath, top right (under the touch bar by touch)
+      const x0 = W0 - 32, y0 = 5 + (TOUCH.el ? HUD_under() : 0);
       for (let i = 0; i < 3; i++) { const x = x0 + i * 9, c = i < hp0.n ? (hp0.t > 0 && Math.sin(hp0.t * 40) > 0 ? '#ffffff' : '#e8485a') : '#4a3a48'; px.rect(g, x, y0, 2, 2, c); px.rect(g, x + 3, y0, 2, 2, c); px.rect(g, x, y0 + 1, 5, 2, c); px.rect(g, x + 1, y0 + 3, 3, 1, c); px.rect(g, x + 2, y0 + 4, 1, 1, c); }
       if (mover && mover.stamina < mover.staminaMax) E.ui.bar(g, x0, y0 + 7, 26, 3, mover.stamina / mover.staminaMax, mover.panting ? '#e05a4a' : '#7ad870');
     }
-    if (feed.t > 0 && !UI.hideHud) { const big = E.font.width(feed.word) * 2 <= W0 - 16, wy = band + 6 - Math.round((1.3 - feed.t) * 8), ww = E.font.width(feed.word) * (big ? 2 : 1); E.font.text(g, feed.word, cx, wy, '#ffffff', { align: 'center', scale: big ? 2 : 1, outline: '#0c0818' }); PS.hud.push(at(cx - ww / 2 - 2, wy - 2, cx + ww / 2 + 2, wy + E.font.lineHeight({ scale: big ? 2 : 1 }) + 2)); }
-    if (dev === 'touch' || !keys || keys === GAME_KEYS || UI.hideHud) return;
-    const ff = UI_tf({ align: 'center', outline: false }), parts = keys.map(k => KF(TX('playground.' + k))), fl = ff.font ? UI_hintRows(parts, W0 - 12, ff, '   ') : E.font.wrap(parts.join('   '), W0 - 12);
-    const kl = UI_lh(9, ff), y1 = H - (ff.font ? 6 : 10) - UI_up(ff) - (fl.length - 1) * kl;
-    px.blend(g, .55, 'normal', () => px.rect(g, 0, y1 - 3, W0, H - y1 + 3 + UI.frame.b, '#05040a')); PS.hud.push(at(0, y1 - 4, W0, H + F.b));
-    fl.forEach((l, i) => E.font.text(g, l, cx, y1 + i * kl, '#c8c0e0', Object.assign({}, ff, { shadow: '#05040a' })));
+    if (feed.t > 0) { const big = !feed.quiet && E.font.width(feed.word) * 2 <= W0 - 16; E.font.text(g, feed.word, W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0) - Math.round((1.3 - feed.t) * 8), feed.quiet ? '#b8b0d0' : '#ffffff', { align: 'center', scale: big ? 2 : 1, outline: '#0c0818' }); }   // (a move's word big, an idle fidget's small and grey)
+    if (!own) return;
+    UI.overBar = pgPrompt(g, W0, H, pgLegend(g, W0, H)) - 2;   // (the level card keeps over the prompt, as the game's does)
+    if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, W0, H, Math.round(W0 / 2), UI.card);
   } finally { HUD_out(g); } });
 }
-/** the signs over the yard and the course (a sign's words: sign.<id>), each whole on the screen and clear of the band,
- *  the keys, the touch buttons and one another, the nearest to the hero first: one with no room this frame waits for
- *  the camera to give it some (a longer language's signs are longer, and two may meet) */
+/* ---- the signs: the Lantern Quarter's wooden plates (QTR_plate), in the world, full near the hero and fading with
+ * distance (a sign's words: sign.<id>) ---- */
 function signs(r, list, at) {
-  r.overlay(g => {
-    const F = UI.frame, taken = PS.hud.slice(), lh = E.font.lineHeight(), cut = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-    if (F.barB > 0) taken.push([F.barL - 2, 0, r.W, F.barB + 2]);
-    if (F.actT > 0) taken.push([F.actL - 2, F.actT - 2, F.actR + 2, r.H]);
-    for (const [x, y, z, id] of list.slice().sort((a, b) => Math.hypot(a[0] - at.x, a[1] - at.y) - Math.hypot(b[0] - at.x, b[1] - at.y))) {
-      const t = W('sign.' + id), [sx, sy] = r.w(x, y, z), w = E.font.width(t), box = [sx - w / 2 - 2, sy - 2, sx + w / 2 + 2, sy + lh + 1];
-      if (box[0] < F.l + 1 || box[2] > r.W - F.r - 1 || box[1] < F.t || box[3] > r.H - F.b || taken.some(b => cut(b, box))) continue;
-      taken.push(box); E.font.text(g, t, sx, sy, '#ffe6a8', { align: 'center' });
-    }
-  });
+  const F = UI.frame, under = (cx, top, hw) => PS.hud.some(b => cx + hw > b[0] + F.l && cx - hw < b[2] + F.l && top + 9 > b[1] + F.t && top - 1 < b[3] + F.t);   // (a plate the HUD's words cover, last frame's, is not drawn)
+  for (const [x, y, z, id] of list) {
+    const a = E.clamp(1.25 - Math.hypot(x - at.x, y - at.y) / T / 9, .35, 1), t = W('sign.' + id);
+    r.queue(x, y + .3, z + 3, g => { const q = r.w(x, y + .4, z + 2.6), hw = Math.ceil(E.font.width(t, { font: 'tiny' }) / 2) + 3; if (!under(q[0], q[1] - 3, hw)) px.blend(g, a, 'normal', () => QTR_plate(r, g, x, y + .4, z + 2.6, t)); }, { bias: .003 });
+  }
+}
+/* ---- Esc and Start: the game's pause panel, its rows the playground's (60-ui-core.js pauseItems asks for them) ---- */
+function pauseRows() {
+  const other = PS.place === 'yard' ? 'side' : 'yard', go = place => { UI.closeAll(); game.go(place === 'side' ? 'playside' : 'playground', { place, hero: PS.id, version: PS.version }); };
+  return [[CAPS(TX('pause.resume')), () => UI.close('pause')],
+    [W('row.hero', { name: CAPS((PGH && PGH.name) || CHARACTERS[PS.id].name) }), () => nextHero()],
+    PS.place === 'yard' ? [W('version.' + (PS.version === 'new' ? 'game' : 'new')), () => setVersion(PS.version === 'new' ? 'game' : 'new')] : null,   // (what a press does, as FULL SCREEN's row says)
+    [W('place.' + other), () => go(other)],
+    [W('row.start_over'), () => go(PS.place)],
+    [W('row.controls'), () => UI.open('settings', { tab: 'help' })],
+    [CAPS(TX('pause.settings')), () => UI.open('settings')],
+    FS.can() ? [CAPS(FS.on() ? TX('pause.fullscreen_off') : TX('pause.fullscreen')), () => FS.toggle()] : null,
+    [W('row.gallery'), () => { UI.closeAll(); game.go('gallery', { reel: 'playground', item: PS.place }); }]].filter(Boolean);
+}
+/* ---- Settings, Keys & help: the playground's controls first, for the place and version in use (64-menu.js helpPage
+ * asks for them), each row its keys for the device in use; the game's own rows only in the game version ---- */
+const HELP = {
+  yard: [['move', [['move', ['up', 'left', 'down', 'right']], ['walk', ['walk']], ['sprint', ['sprint']], ['crouch', ['crouch']], ['roll', ['dodge']]]],
+    ['jumps', [['jump', ['jump']], ['double', ['jump']], ['triple', ['jump']], ['long', ['crouch', 'jump']], ['backflip', ['crouch', 'jump']], ['sideflip', ['jump']], ['wallkick', ['jump']], ['pound', ['crouch']], ['dive', ['dodge']]]],
+    ['fight', [['sword', ['attack']], ['spin', ['attack']], ['block', ['pull']], ['lock', ['lock']], ['bow', ['lock', 'sprint']], ['twirl', ['twirl']]]],
+    ['things', [['use', ['interact']], ['pull', ['pull']], ['fish', ['sprint', 'interact']]]],
+    ['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['view', ['camView']], ['menu', ['pause']]]]],
+  side: [['move', [['move', ['left', 'right']], ['side.crouch', ['down']]]],
+    ['jumps', [['jump', ['jump']], ['side.double', ['jump']], ['side.walljump', ['jump']], ['side.pound', ['down']], ['side.dive', ['dash']]]],
+    ['things', [['side.grab', ['attack']], ['side.swing', ['up']], ['twirl', ['twirl']]]],
+    ['playground', [['hero', ['pgHero']], ['menu', ['pause']]]]],
+  game: [['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['menu', ['pause']]]]]
+};
+/** the groups Keys & help shows here: [[title, [[what, keys]]]] (keys: the labels for the device in use, a stick's
+ *  name on a pad for moving) */
+function helpGroups() {
+  const pad = ctlDevice() === 'gamepad', set = PS.place === 'side' ? HELP.side : PS.version === 'game' ? HELP.game : HELP.yard;
+  return set.map(([gid, rows]) => [TX('playground.help.group.' + gid), rows.map(([id, acts]) => [TX('playground.help.' + id),
+    pad && id === 'move' ? TX('playground.help.stick') : pad && id === 'walk' ? TX('playground.help.stick_little') : acts.map(a => keyLabel(a)).filter(Boolean).join(id === 'move' ? ' ' : ' + ')])]);   // (a pad walks by the stick pushed a little)
 }
 
 /* =====================================================================================
@@ -436,7 +568,7 @@ const side = {
     hook = { x: 115 * T + 8, z: 12 * T + 8 };
     game.cam.bounds = v => level.bounds(v); game.follow(hero, { z: 24, lead: 20 }); game.setZoom(1);
     L.enabled = false; if (gpu) gpu.enabled = false;   // (a course by day: Emberdeep's lights are its depths')
-    feed.last = {}; say(W('place.side'));
+    feed.last = {};   // (the place's name is the level card's: playEnter)
   },
   exit() { game.cam.bounds = null; L.enabled = !OPT.fullLight; playExit(); },
   update(dt) {
@@ -485,7 +617,7 @@ const side = {
     for (const gn of goons) if (gn.dead <= 0) r.actor(gn.x, 0, gn.z, (g, ox, oy) => gn.blob.draw(g, ox, oy, r.view));
     r.actor(hero.x, 0, hero.z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { alpha: hero.invulnerable && !hero.downed ? .6 : 1 });
     level.drawWater(r);
-    pgHud(r, SIDE_KEYS, null);
+    pgHud(r, null);
     drawPanels(r);
   }
 };
@@ -678,7 +810,7 @@ const yard = {
     playEnter('yard', data);   // (his body: yrig, the hero's own; the version, the keys, the touch bar)
     if (PS.version === 'game') { const g = groundNear(at.x, at.y); PGH.x = g[0]; PGH.y = g[1]; dummies(); } else { PGH.x = at.x; PGH.y = at.y; }
     PGH.facing = PGH.aim = 0;
-    feed.last = {}; say(W('place.yard'));
+    feed.last = {};   // (the place's name is the level card's: playEnter)
   },
   exit() { ED.foes.length = 0; playExit(); },
   update(dt) {
@@ -1045,10 +1177,10 @@ const yard = {
     flag(m.crawling && Math.hypot(m.vx, m.vy) > 4, 'crawling', W('now.crawling')); flag(m.sprintK > .5 && m.onGround, 'sprinting', W('now.sprinting')); flag(!!m.lock, 'locked', W('now.locked_on')); flag(bow.st === 'draw' && bow.p >= .3, 'aiming', W('now.bow')); flag(coil.on && coil.k > .15, 'coiling', W('now.winding_up'));
   },
   draw(r) {
-    ED.L.noHud = PS.version === 'new';   // (the new version's band is its HUD; the game version keeps the game's)
+    ED.L.noHud = PS.version === 'new';   // (the new version's HUD is the playground's own parts; the game version keeps the game's)
     if (PS.version === 'new') PGH.drawBias = benchBias(r);
+    pgHud(r, PS.version === 'new' ? hp : null);   // (before the world: its overlay is drawn first, so the panels, their dim and the notices go over it)
     worldDraw(r);
-    pgHud(r, PS.version === 'game' ? GAME_KEYS : YARD_KEYS, PS.version === 'new' ? hp : null);
   }
 };
 /** the yard's things, over Emberdeep's world (its drawOver): what stands in the yard, and what he holds or sends off */
@@ -1146,6 +1278,10 @@ return {
   hero: id => { if (ED.mode === 'playground') setHero(id); },
   version: v => { if (ED.mode === 'playground') setVersion(v); },
   touch: touchSet,
+  /** the pause panel's rows here (60-ui-core.js pauseItems) and Keys & help's groups (64-menu.js helpPage) */
+  pauseRows, helpGroups,
+  /** the station he is at (its how-to's) and the prompt's id now: for a test */
+  get station() { return PS.station; }, get prompt() { return ED.mode === 'playground' ? usePrompt() : null; },
   get inYard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN }; },
   get onSide() { return { hero, rig, level, crates, goons, hook }; }
 };

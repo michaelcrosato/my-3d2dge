@@ -185,11 +185,16 @@ function difficultyPage(el) {
  *  sound and screen keys too */
 function helpPage(el) {
   const dev = ctlDevice(), pad = dev === 'gamepad', touch = dev === 'touch';
+  if (ED.mode === 'playground' && !touch) for (const [title, rows] of PG.helpGroups()) {   // the playground's controls first, for its place and version (93-playground.js; by touch its buttons name themselves)
+    devSection(el, title, null); const pt = formElement('div', '', el, { class: 'ed-keys' });
+    for (const [what, keys] of rows) { formElement('span', what, pt); formElement('kbd', keys || TX('menu.help.unbound'), pt); }
+  }
+  const own = ED.mode !== 'playground' || (PG.state().place === 'yard' && PG.state().version === 'game');   // (the game's own keys do nothing in the playground's new version and on its side course)
   devSection(el, pad ? TX('menu.help.buttons') : touch ? TX('menu.help.touch') : TX('menu.help.keys'), touch ? TX('menu.help.touch_about') : TX('menu.help.bound', { controls: menuTabName('controls') }) + ' ' + (pad ? TX('menu.help.sticks') : TX('menu.help.fixed')));
   const t = formElement('div', '', el, { class: 'ed-keys' });
   const key = (what, keys) => { formElement('span', what, t); formElement('kbd', keys, t); }, both = (a, b) => [keyLabel(a), keyLabel(b)].filter(Boolean).join(' / ');
   if (!touch) {
-    for (const [a, label] of CONTROL_ACTIONS) if (!(pad && MOVE_ACTS.includes(a))) key(label, keyLabel(a) || (pad ? TX('menu.help.in_menu') : TX('menu.help.unbound')));
+    if (own) for (const [a, label] of CONTROL_ACTIONS) if (!(pad && MOVE_ACTS.includes(a))) key(label, keyLabel(a) || (pad ? TX('menu.help.in_menu') : TX('menu.help.unbound')));
     key(TX('menu.help.menu'), keyLabel('pause'));
     key(TX('menu.help.panel_back'), keyLabel('cancel')); key(TX('menu.help.panel_alt'), keyLabel('alt')); key(TX('menu.help.panel_tabs'), pad ? both('pagePrev', 'pageNext') : TX('menu.help.tabs_back', { key: keyLabel('pageNext'), shift: game.input.codeLabel('ShiftLeft') }));
     if (pad) { key(TX('menu.help.panels'), both('panelPrev', 'panelNext')); key(TX('menu.help.pages'), both('pagePrev', 'pageNext')); }
