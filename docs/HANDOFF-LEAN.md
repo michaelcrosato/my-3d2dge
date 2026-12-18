@@ -127,7 +127,7 @@ and an objective could carry those cases again (`tools/fixtures/`), if the owner
 | Stage | What | Version | Commit | Status |
 | --- | --- | --- | --- | --- |
 | 0 | this plan, D268 | v0.171.8 | `c90d6af` | merged |
-| 1 | the sixteen kits | v0.172.0 | | open (PR #345) |
+| 1 | the sixteen kits | v0.172.0 | (this merge) | merged (PR #345) |
 | 2 | the orphaned engine code | | | |
 | 3 | the handoffs | | | |
 | 4 | the CMU library, the finished plans | | | |
