@@ -13,8 +13,10 @@ game.views = VIEW_IDS.slice();
 // town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
 const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'board' ? 'check' : h.startsWith('board/') ? 'at/check/' + h.slice(6) : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
 const link = HUB.active ? '' : HALL_TO((location.hash || '').slice(1)), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
-// #playground[/yard|/side][/<hero>][/game|/new]: the Gallery's playground, a place, a hero and a version (93-playground.js)
-const pm = /^playground(?:\/(yard|side))?(?:\/([\w-]+))?(?:\/(game|new))?$/.exec(link);
+// #playground[/yard|/side][/<hero>][/game|/new][/<station>]: the Gallery's playground, a place, a hero, a version and a
+// station of the place to stand at (93-playground.js: YARD_SPOTS, SIDE_SPOTS; the side course has one version, so its
+// station follows its hero: #playground/side/wanderer/hill)
+const pm = /^playground(?:\/(yard|side))?(?:\/([\w-]+))?(?:\/(game|new))?(?:\/([\w-]+))?$/.exec(link);
 // #scene/<id>[/<seed>]: a clip of the attract mode from its first frame, as window.attract.play(id) starts it (a picture of
 // it: ?noui=1#scene/molten-throne); a name that is no clip opens the title
 const smLink = /^scene\/([a-z0-9-]+)(?:\/(\d+))?$/.exec(link), sm = smLink && Object.hasOwn(REG.scene, smLink[1]) && REG.scene[smLink[1]].clip ? smLink : null;
@@ -29,7 +31,7 @@ if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the
    with lines of its own while it runs (99-start.lines.json: start.boot.*; DESIGN.md, Words) */
 const EMBER_LINES = [TX('start.boot.line_1'), TX('start.boot.line_2'), TX('start.boot.line_3'), TX('start.boot.line_4'), TX('start.boot.line_5'),
   TX('start.boot.line_6'), TX('start.boot.line_7'), TX('start.boot.line_8'), TX('start.boot.line_9', { depth: E.lang.num(2000) }), TX('start.boot.line_10')];
-game.start({ scenes, scene: HUB.active ? 'hub' : sm ? 'scene' : link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : pm ? (pm[1] === 'side' ? 'playside' : 'playground') : 'title', data: HUB.active ? undefined : sm ? { id: sm[1], seed: sm[2] === undefined ? undefined : +sm[2] } : dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : pm ? { place: pm[1] || 'yard', hero: pm[2], version: pm[3] } : undefined),
+game.start({ scenes, scene: HUB.active ? 'hub' : sm ? 'scene' : link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : pm ? (pm[1] === 'side' ? 'playside' : 'playground') : 'title', data: HUB.active ? undefined : sm ? { id: sm[1], seed: sm[2] === undefined ? undefined : +sm[2] } : dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : pm ? { place: pm[1] || 'yard', hero: pm[2], version: pm[3], station: pm[4] } : undefined),
   boot: { title: 'EMBERDEEP' /* not words: the game's name, shown alone */, version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES, steps: [
     [TX('start.boot.reach'), () => { for (const id in REG.archetypes) measureAttacks(REG.archetypes[id]); }],
     [TX('start.boot.compose', { depth: NUM(PLANNED) }), () => comboAt(PLANNED + 200)]].slice(0, HUB.active ? 1 : 2) } });   // (a round's Descent ends at depth 5: nothing past 15 to compose)
