@@ -89,7 +89,7 @@ const DIET = [
   { part: 'hash', sections: ['19'] },                         // E.SpatialHash
   { part: 'gpu', sections: ['22'], entries: ['enableGPU'] },  // GPU lighting: only through game.enableGPU
   { part: 'easings', sections: ['1b'], entries: EASES, names: EASES },   // E.ease's names beyond the core's (read, or named in a string)
-  { part: 'sprites', sections: ['2b'], names: ['rot'] },      // E.anim, E.rotSprite, E.recolor, and r.sprite's { rot }
+  { part: 'sprites', sections: ['2b'], names: ['rot'] },      // E.anim, E.recolor, and r.sprite's { rot }
   { part: 'tweens', sections: ['10d'] },                      // game.tween, game.script, E.until, E.all, E.any
   { part: 'paths', sections: ['10e'] },                       // E.Path
   { part: 'transitions', sections: ['10f'], names: ['wipe', 'iris', 'mosaic', 'swirl', 'dissolve'] },   // game.go's { fade: 'iris' }

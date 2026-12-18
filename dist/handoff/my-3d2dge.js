@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.176.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.177.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.176.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.177.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -125,9 +125,6 @@ const ease = {
 /** v wrapped into lo..hi (hi left out): wrap(-1, 0, 10) is 9, wrap(330, 0, 320) is 10. A world whose edges meet
  *  (Asteroids, a looping stage): x = E.wrap(x, 0, W) */
 const wrap = (v, lo, hi) => { const s = hi - lo; return s > 0 ? lo + ((v - lo) % s + s) % s : lo; };
-/** the shortest signed difference from a to b on a span of size that wraps round: wrapDiff(9, 1, 10) is 2 (across the
- *  seam, not -8). Aim and chase across the edge */
-const wrapDiff = (a, b, size) => wrap(b - a + size / 2, 0, size) - size / 2;
 /** the shortest signed turn from angle a to angle b, -π..π (radians) */
 const angDiff = (a, b) => ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 /** an angle t of the way from a to b by the shorter way round */
@@ -282,8 +279,6 @@ const HEIGHTS = { eye: 30, chest: 22, level: 8, step: 2 };
 /** melee cone on the ground: is b (with optional radius r) within range of a and within halfAngle of facing? dz (optional)
  *  also limits the height difference, so a hero on a roof can't hit a guard in the street (left out, height is ignored) */
 const inArc = (a, facing, b, range, halfAngle, dz) => { const dx = b.x - a.x, dy = b.y - a.y; return Math.hypot(dx, dy) <= range + (b.r || 0) && Math.abs(angDiff(facing, Math.atan2(dy, dx))) <= halfAngle && (dz === undefined || Math.abs((b.z || 0) - (a.z || 0)) <= dz); };
-/** within tol (default E.HEIGHTS.level, 8) of the same height: sameLevel(hero, guard) */
-const sameLevel = (a, b, tol = HEIGHTS.level) => Math.abs((a.z || 0) - (b.z || 0)) <= tol;
 /**
  * the things in list that `from` can reach, nearest first, each as { target, d (ground distance), dz, angle (from -> it) }:
  * melee auto-aim, lock-on, takedowns, interaction prompts. o: { range, arc (half angle around facing, radians; default all
@@ -327,8 +322,8 @@ const store = {
   remove(key) { STORE_MEM.delete('my3d2dge:' + key); try { localStorage.removeItem('my3d2dge:' + key); } catch (e) { /* storage blocked */ } },   // forget key
   clear() { STORE_MEM.clear(); try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('my3d2dge:')) localStorage.removeItem(k); } } catch (e) { /* no storage */ } }   // forget every key (all of this engine's on the page's origin): tests that make several games in one process
 };
-Object.assign(E, { clamp, lerp, approach, ease, wrap, wrapDiff, angDiff, lerpAng, approachAng, rng, hash2, noise2, bayer, smoothDamp, hex, toHex, shade, mix, mkCanvas, ctx2d, V3, ik3,
-  rand, randInt, pick, chance, dist, angleTo, arc, overlap, overlapBox, inArc, sameLevel, targets, HEIGHTS, prune, store });
+Object.assign(E, { clamp, lerp, approach, ease, wrap, angDiff, lerpAng, approachAng, rng, hash2, noise2, bayer, hex, shade, mix, mkCanvas, ctx2d, V3, ik3,
+  rand, randInt, pick, chance, dist, angleTo, arc, overlap, overlapBox, inArc, targets, HEIGHTS, prune, store });
 
 /* the ways in for the core's sections a kit may leave out (the kit diet: sprite turns, tweens, scripts, transitions,
    weather, input sequences, the camera's window): each puts its functions here as it loads, so a kit without it has
@@ -487,8 +482,8 @@ function sprite(rows, colors = {}, scale = 1) {
   return { w, h, cv, fl, runs, isSprite: true, _src: [rows, colors, s] };
 }
 E.sprite = sprite;
-/** draw a sprite with its top-left corner at buffer pixel (x, y). flip mirrors it left-right; or o: { flip, rot (radians,
- *  turned about its center: E.rotSprite), steps, scale (nearest-neighbour) } */
+/** draw a sprite with its top-left corner at buffer pixel (x, y). flip mirrors it left-right; or o: { flip, rot (radians:
+ *  turned about its center in whole pixels, cached in `steps` steps a turn, 16 by default), steps, scale (nearest-neighbour) } */
 px.sprite = (g, spr, x, y, flip = false) => {
   if (flip && typeof flip === 'object') { const o = flip; flip = !!o.flip; const w = spr.w, h = spr.h; if (o.scale && o.scale !== 1) spr = scaleSprite(spr, o.scale); if (o.rot) spr = _turn(spr, o); x += Math.floor((w - spr.w) / 2); y += Math.floor((h - spr.h) / 2); }
   x = Math.round(x); y = Math.round(y);
@@ -510,8 +505,8 @@ function scaleSprite(spr, z) {
 const faceClass = (nx, ny) => nx > 0 ? 5 : nx < 0 ? 6 : ny > 0 ? 7 : 8;
 
 /* =============================================================================
- * 2b. SPRITE FRAMES, TURNS AND SWAPS  E.anim (frames to play), E.rotSprite (r.sprite's and px.sprite's rot: turned in
- *    whole pixels, cached in 16 or 32 steps a turn as games of the era pre-rotated theirs), E.recolor (palette swaps)
+ * 2b. SPRITE FRAMES, TURNS AND SWAPS  E.anim (frames to play), r.sprite's and px.sprite's rot (turned in whole pixels,
+ *    cached in 16 or 32 steps a turn as games of the era pre-rotated theirs), E.recolor (palette swaps)
  * ============================================================================= */
 // a sprite's pixels, x, y -> '#rrggbb' or null: from its rows (any sprite E.sprite made, in Node too), else read back from
 // its image (a shape's or a prop's sprite, in a page)
@@ -560,7 +555,7 @@ function anim(frames, fps = 8, o = {}) {
   return { frames, fps, loop, pingpong: pp, isAnim: true, duration: period / fps, index, frame: t => frames[index(t)] };
 }
 HOOKS.rot = rotSprite;
-Object.assign(E, { rotSprite, recolor, anim });
+Object.assign(E, { recolor, anim });
 
 /* =============================================================================
  * 3. VIEWS (projections)
@@ -6175,7 +6170,6 @@ function parseLevel(rows, legend = {}) {
   }
   return { w, h, cells, floor, block, spawns };
 }
-E.parseLevel = parseLevel;
 const DEFAULT_WALL = { h: 32, top: '#6a6280', side: '#4a4360' };
 /**
  * the facade vocabulary, wall type options painted by the decoration hook (each true, or an object of its options):
@@ -6236,6 +6230,9 @@ class TileMap {
    *   { rows: [...ASCII...], legend: { '#': 1, '@': 'hero' }, types, floorTex }   (recommended)
    * or { w, h, cells: [ids...], floor: [tags...], blocked: [0 | 1...], types, floorTex } (built in code: fill, setFloor;
    * with no cells it starts as open floor).
+   * - rows, legend: the level as ASCII rows, top row first, one character a tile ('.' and ' ' empty); legend maps a
+   *     character to a number (a wall type id, 0 empty), a string (a spawn tag: the cell stays empty and spawns gets
+   *     { tag, ch, cx, cy }) or { tile, floor, spawn, block } (block: nobody walks there). PlatformMap reads them the same
    * - types: types[id] = { h, top, side, line, course, cut, cutH, face, roof }
    * - types[id].face: the wall's material (E.MATERIALS): 'brick' (default) | 'stone' | 'rock' | 'plank' | 'timber' |
    *     'plaster' | 'hedge' | 'none' | any material id or '#hex pattern'
@@ -14719,7 +14716,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.176.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.177.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14960,7 +14957,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.176.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.177.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15274,7 +15271,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module FIGHT v0.176.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.177.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15848,7 +15845,7 @@ E.FightSelect = FightSelect;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GEN v0.176.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.177.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16031,7 +16028,7 @@ E.gen = gen;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GRID v0.176.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.177.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16440,7 +16437,7 @@ E.Turns = Turns;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB v0.176.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.177.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17054,7 +17051,7 @@ E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB-WORLD v0.176.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.177.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 
@@ -17739,7 +17736,7 @@ E.HubWorld = HubWorld;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MESH v0.176.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.177.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17877,7 +17874,7 @@ E.Mesh = Mesh;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MODE7 v0.176.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.177.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18236,7 +18233,7 @@ E.Mode7 = Mode7;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module PHYSICS v0.176.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.177.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18603,7 +18600,7 @@ E.Physics = Physics;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RPG v0.176.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.177.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18938,7 +18935,7 @@ E.RPG = RPG;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STORY v0.176.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.177.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19146,7 +19143,7 @@ E.Story = Story;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STRATEGY v0.176.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.177.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -19601,7 +19598,7 @@ E.tooltip = (r, x, y, lines) => {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module TERRAIN v0.176.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.177.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

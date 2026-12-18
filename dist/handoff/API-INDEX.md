@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.176.0)
+# my-3D2dge API index (v0.177.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -52,59 +52,59 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - 109 The engine object (E = My3D2dge)
 - 120 Math
-- 196 Pixel primitives
-- 215 Sprite frames, turns and swaps
-- 221 Views (projections); E.View: view
-- 248 Screen; game.screen
-- 270 Input; E.Input: input
-- 376 Pixel fonts
-- 388 Languages
-- 422 Lighting; game.lights
-- 441 Particles; E.Particles: game.particles
-- 462 Renderer; r
-- 512 Game; E.Game: game
-- 628 Standard features; settings, fullscreen
-- 645 10c. Boot
-- 650 10d. Tweens and scripts; E.Script: script, E.Tween: tween
-- 667 10e. Paths; E.Path: path
-- 677 10g. Weather
-- 681 10k. Save slots; E.Saves: saves
-- 704 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 785 Blob rig; E.Blob: blob
-- 805 Tile map; E.TileMap: map
-- 871 Materials
-- 892 Flow field; E.FlowField: flow
-- 910 Texture helpers for floortex functions
-- 921 Platform map; E.PlatformMap: level
-- 955 Platformer; E.Platformer: hero
-- 1011 Body; E.Body: body
-- 1034 Actions; E.Action: action
-- 1056 17c. Mover; E.Mover: mover
-- 1162 17d. Perception; E.Suspicion: suspicion
-- 1179 Bullets; E.Bullets: shots
-- 1199 Spatial hash; E.SpatialHash: grid
-- 1209 Audio; game.audio
-- 1243 Backdrops; E.Backdrop: backdrop
-- 1251 21c. Props
-- 1256 21e. Shapes
-- 1268 Ui; E.Dialog: talk, E.Menu: menu
-- 1330 21d. Shell; E.Shell: shell
-- 1359 Gpu lighting (webgpu); game.gpu
-- 1380 Sessions
-- 1390 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1425 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1431 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
-- 1512 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
-- 1523 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
-- 1582 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1591 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
-- 1625 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
-- 1635 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
-- 1661 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
-- 1690 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
-- 1709 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
-- 1738 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
-- 1785 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
+- 192 Pixel primitives
+- 211 Sprite frames, turns and swaps
+- 216 Views (projections); E.View: view
+- 243 Screen; game.screen
+- 265 Input; E.Input: input
+- 371 Pixel fonts
+- 383 Languages
+- 417 Lighting; game.lights
+- 436 Particles; E.Particles: game.particles
+- 457 Renderer; r
+- 507 Game; E.Game: game
+- 623 Standard features; settings, fullscreen
+- 640 10c. Boot
+- 645 10d. Tweens and scripts; E.Script: script, E.Tween: tween
+- 662 10e. Paths; E.Path: path
+- 672 10g. Weather
+- 676 10k. Save slots; E.Saves: saves
+- 699 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 780 Blob rig; E.Blob: blob
+- 800 Tile map; E.TileMap: map
+- 866 Materials
+- 887 Flow field; E.FlowField: flow
+- 905 Texture helpers for floortex functions
+- 916 Platform map; E.PlatformMap: level
+- 950 Platformer; E.Platformer: hero
+- 1006 Body; E.Body: body
+- 1029 Actions; E.Action: action
+- 1051 17c. Mover; E.Mover: mover
+- 1157 17d. Perception; E.Suspicion: suspicion
+- 1174 Bullets; E.Bullets: shots
+- 1194 Spatial hash; E.SpatialHash: grid
+- 1204 Audio; game.audio
+- 1238 Backdrops; E.Backdrop: backdrop
+- 1246 21c. Props
+- 1251 21e. Shapes
+- 1263 Ui; E.Dialog: talk, E.Menu: menu
+- 1325 21d. Shell; E.Shell: shell
+- 1354 Gpu lighting (webgpu); game.gpu
+- 1375 Sessions
+- 1385 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1420 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1426 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
+- 1507 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
+- 1518 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
+- 1577 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1586 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1620 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
+- 1630 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
+- 1656 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
+- 1685 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
+- 1704 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
+- 1733 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
+- 1780 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
 
 ## The engine object (E = My3D2dge)
 
@@ -113,7 +113,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.176.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.177.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -178,20 +178,16 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.rand(a = 1, b)`: rand() 0..1, rand(b) 0..b, rand(a, b) a..b
 - `E.randInt(a, b)`: whole number from a to b, both included
 - `E.rng(s)`: a seeded random stream: const R = E.rng(42); R() gives 0..1, the same numbers for the same seed (mulberry32)
-- `E.sameLevel(a, b, tol = HEIGHTS.level)`: within tol (default E.HEIGHTS.level, 8) of the same height: sameLevel(hero, guard)
 - `E.shade(h, a)`: shade('#336699', -0.3) darker, (+0.3) lighter. Hue-shifted like painted pixel art: darker drifts cool, lighter drifts warm
-- `E.smoothDamp(cur, target, vel, st, dt)`: critically damped follow: [next, nextVelocity] = smoothDamp(cur, target, vel, smoothTime, dt); settles in about smoothTime seconds without overshoot
 - `E.store`: saved data that survives reloads (localStorage, JSON). Never throws. Where there is no storage (Node, a sandboxed frame such as the AI Hub's) or it is blocked or full, a value is kept for the visit instead
 - `E.store.clear()`: forget every key (all of this engine's on the page's origin): tests that make several games in one process
 - `E.store.get(key, fallback = null)`: the value saved under key (any JSON), or fallback
 - `E.store.remove(key)`: forget key
 - `E.store.set(key, value)`: save value (any JSON) under key; false when it lasts for this visit only (no storage, blocked or full)
 - `E.targets(from, list, o = {})`: the things in list that `from` can reach, nearest first, each as { target, d (ground distance), dz, angle (from -> it) }: melee auto-aim, lock-on, takedowns, interaction prompts. o: { range, arc (half angle around facing, radians; default all round), facing (default from.facing), dz (most height difference, default E.HEIGHTS.level), sight: map (only those its eyes see), filter: t => bool }. A target's r adds to the range
-- `E.toHex(c)`: [r, g, b] -> '#rrggbb'
 - `E.toHsl(h)`: a color's hue (degrees), saturation and lightness (0..1): toHsl('#e05a3a') -> [h, s, l]
 - `E.tones(c, strength = 1)`: five shades of a color for painted-looking pixel art: { deep, sh, base, lt, hi }. Shadows drift toward blue-violet, highlights toward warm yellow (strength 0..2, default 1).
 - `E.wrap(v, lo, hi)` †: v wrapped into lo..hi (hi left out): wrap(-1, 0, 10) is 9, wrap(330, 0, 320) is 10. A world whose edges meet (Asteroids, a looping stage): x = E.wrap(x, 0, W)
-- `E.wrapDiff(a, b, size)` †: the shortest signed difference from a to b on a span of size that wraps round: wrapDiff(9, 1, 10) is 2 (across the seam, not -8). Aim and chase across the edge
 
 ## 2. Pixel primitives
 
@@ -208,7 +204,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `px.polyDither(g, pts, c, a, wx = 0, wy = 0)`: translucent polygon: a = 0..1 opacity (stepped alpha, or a dither pattern in 'dither' style). wx/wy = world pixel offset for the pattern
 - `px.rect(g, x, y, w, h, c)`: a filled rectangle, snapped to whole pixels
 - `px.reset(g)`: forget the color cache (after drawing on g with the canvas API directly)
-- `px.sprite(g, spr, x, y, flip = false)`: draw a sprite with its top-left corner at buffer pixel (x, y). flip mirrors it left-right; or o: { flip, rot (radians, turned about its center: E.rotSprite), steps, scale (nearest-neighbour) }
+- `px.sprite(g, spr, x, y, flip = false)`: draw a sprite with its top-left corner at buffer pixel (x, y). flip mirrors it left-right; or o: { flip, rot (radians: turned about its center in whole pixels, cached in `steps` steps a turn, 16 by default), steps, scale (nearest-neighbour) }
 - `E.sprite(rows, colors = {}, scale = 1)`: Pixel sprite written as strings. Each character is one pixel; colors maps a character to a hex color; '.' and ' ' are transparent. scale (whole number) enlarges each pixel. const COIN = E.sprite(['.yy.', 'yYYy', 'yYYy', '.yy.'], { y: '#f0b020', Y: '#fff0a0' }); Draw it with r.sprite(x, y, z, COIN) (depth sorted) or px.sprite(g, COIN, sx, sy).
 - `E.style: trans`: Translucency style. 'alpha' (default, PS1 / N64 / SNES color math): real transparency in 1/8 steps, plus blend modes. 'dither' (NES, Game Boy, Genesis look): ordered-dither patterns. Set E.style.trans = 'dither' for the older look. gait: true gives every E.Humanoid of the game the natural walk and run (its state's gait: section 11).
 
@@ -216,7 +212,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `E.anim(frames, fps = 8, o = {})` †: frames to play: anim([spr1, spr2, spr3], fps = 8, { loop: true, pingpong: false }), or anim(sheet, 8, { frames: 4 }) for several frames side by side in one sprite's rows. Draw it with r.sprite(x, y, z, a, { t }) (t: its clock, seconds; the game's time by default); a.frame(t) is the sprite at time t, a.index(t) its number, a.duration one play (seconds)
 - `E.recolor(spr, map)` †: a copy of a sprite with its colors swapped (palette swaps: the second player, a hurt flash, a stronger enemy): recolor(spr, { '#3a8a4a': '#8a3a4a', h: '#e0b040' }), each key a color or one of the sprite's own characters
-- `E.rotSprite(spr, a, steps = 16)` †: the sprite turned by angle a (radians; the way the world's angles turn, so a ship drawn facing east turns to its facing): nearest-neighbour, whole pixels, about its center, in `steps` steps a turn (16; 32 for a smoother one) and cached, as games of the era pre-rotated theirs. r.sprite's and px.sprite's rot option use it
 
 ## 3. Views (projections)
 
@@ -805,6 +800,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## 13. Tile map
 
 - `new E.TileMap(o = {}) → map`: Walls standing on a floor (top-down, isometric, brawler). Either { rows: [...ASCII...], legend: { '#': 1, '@': 'hero' }, types, floorTex } (recommended) or { w, h, cells: [ids...], floor: [tags...], blocked: [0 | 1...], types, floorTex } (built in code: fill, setFloor; with no cells it starts as open floor).
+- `new E.TileMap({ rows, legend })`: the level as ASCII rows, top row first, one character a tile ('.' and ' ' empty); legend maps a character to a number (a wall type id, 0 empty), a string (a spawn tag: the cell stays empty and spawns gets { tag, ch, cx, cy }) or { tile, floor, spawn, block } (block: nobody walks there). PlatformMap reads them the same
 - `new E.TileMap({ types })`: types[id] = { h, top, side, line, course, cut, cutH, face, roof }
 - `new E.TileMap({ types[id].face })`: the wall's material (E.MATERIALS): 'brick' (default) | 'stone' | 'rock' | 'plank' | 'timber' | 'plaster' | 'hedge' | 'none' | any material id or '#hex pattern'
 - `new E.TileMap({ types[id].roof })`: the top's material: 'speckle' (default) | 'plain' | 'tiles' (roof shingles) | 'slab' (paving) | 'leaves' | 'grass' | any material id or '#hex pattern'
@@ -866,7 +862,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.spawns`: spawn points from the ASCII rows: { tag, ch, cx, cy, x, y, z } (x, y = cell center)
 - `map.types`: the wall types by id ({ h, top, side, face, roof, cut, ... })
 - `map.version = 0`: counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild
-- `E.parseLevel(rows, legend = {})`: Parse an ASCII level (top row first; every character is one tile). legend maps a character to a number -> tile / wall type id (0 = empty) a string -> a spawn tag; the cell stays empty and spawns[] gets { tag, ch, cx, cy } an object -> any of { tile: id, floor: 'water', spawn: 'hero', block: true } (block: nobody can walk on this cell) '.' and ' ' are empty unless the legend says otherwise. Unknown characters warn once and become empty.
 
 ## 13b. Materials
 

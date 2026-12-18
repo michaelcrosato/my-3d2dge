@@ -5,6 +5,21 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.177.0 (2026-12-18)
+
+- **Engine**: six helpers nothing in the repository used leave the public API, the owner's word (D273, the lean plan's last
+  calls): `E.wrapDiff` and `E.sameLevel` are gone (compare `z` with `E.HEIGHTS.level` for the same level); `E.smoothDamp`,
+  `E.toHex`, `E.rotSprite` and `E.parseLevel` stay inside the engine, which calls them (the camera's follow, the colours, a
+  sprite's `rot`, a map's `rows`), and are no longer `E.` names, in both editions. `E.shapeInfo` stays: the asset tools read
+  shapes through it. The level legend's format is in `E.TileMap`'s own comment (and so in the index).
+- **Tools**: the contract test's checks of `E.wrapDiff`, `E.sameLevel` and `E.rotSprite` go with them.
+- **Docs**: the lean plan folds (D268, done: `git show 13cf4f0:docs/HANDOFF-LEAN.md`); its last calls are D273, its stages'
+  commits in D268, and `docs/HANDOFF-OWNER.md` loses its lean item. What its sweep missed goes too: the controls standard's rows
+  for the removed kits (`docs/CONTROLS.md`: racing, puzzle and rhythm, the stealth, metroidvania, sports, arcade, blaster,
+  point-and-click, 3D platformer, crawler, flight and racing cells), README's list of 3D kits and its 3D diet, two lines of the
+  moves plan and one of `docs/CONTROLS-TOUCH.md`; the sizes AGENTS.md and README give (the repository 81 MB, 58 of it built; the
+  package ~12 MB; the kits' tokens) are measured again.
+
 ## 0.176.0 (2026-12-18)
 
 - **Mocap**: the Mocap Lab's CMU library (`examples/cmu-lib`, 68 MB, every take of the CMU database) leaves git, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 4): `node tools/cmu.mjs all`, then `node tools/cmu.mjs library`, makes it; `.gitignore` keeps it out. The clip recipe (the agent edition's header, AI_GUIDE.md) cuts `Jump_Kick` from the curated `src/mocap/sets/cmu.js`; `mocap-test` checks the library only where it was made.
