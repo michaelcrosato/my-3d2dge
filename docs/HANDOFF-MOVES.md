@@ -118,8 +118,8 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    `ride`), the Platformer's (`acrobatics`, `lively`, `grab`, `knock`, `traversal`), the rig's (`lookat`,
    `lively-head`, `clips`, `mocap`, and `contract` and `agent` on both editions), Emberdeep's (`ed-moves`,
    `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`; `ed-lang` rests, D261) and every kit's. Beside them the
-   move's own test, with the case each of those suites has (off by default: its rig state has no new key, and
-   nothing else changes);
+   move's own test (a file of `tools/moves/`, where the bodies' move suites are: `moves` runs them all), with the
+   case each of those suites has (off by default: its rig state has no new key, and nothing else changes);
    Part B's checks that need no pixels (a locked foot's drift, a hand's distance from its target, the limbs' lengths,
    the time from a press to the first shift of weight); a filmstrip at real size (`--scale 1`) in each of the yard's
    four views (`?view=iso`, `threequarter`, `topdown`, `brawler`: a strip is one view, so four runs; the side course
@@ -942,7 +942,7 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   the body taking the ride's motion and leaning into a turn (Red Dead Redemption 2's weight). A seat is a thing of the
   world; the ride, and what the stick does while seated, are a game's (△ still gets out). No seat that a Mover rides
   exists: the bench is the playground's (a pose and three captured clips). What carries a body is section 21g's
-  moving solid, which `tools/ride-test.mjs` holds: a cart or a boat is one of those with a seat on it.
+  moving solid, which `tools/moves/ride.mjs` holds: a cart or a boat is one of those with a seat on it.
 
 ## Part G. Reactions
 

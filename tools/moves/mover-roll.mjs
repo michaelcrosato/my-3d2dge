@@ -9,8 +9,8 @@
 //   6. a landing roll: a running jump that lands in front of a wall rolls up to the wall, not into it
 //   7. random maps: thousands of dodges on maps of walls, blocks and water, at three step lengths: its centre is never
 //      in a wall, out of the map or on water; the same roll in the open ends where the unclipped roll ends
-// Usage: node tools/mover-roll-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/mover-roll.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

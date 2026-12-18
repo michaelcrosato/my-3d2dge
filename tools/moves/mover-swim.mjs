@@ -19,8 +19,8 @@
 //      its head stays out of a wall it swims up to, and its feet out of one at its back
 //  11. random input and random hits on a map with water, banks, walls and heights: no error, no number that isn't
 //      one, afloat only on water, never the hazard; the same seed gives the same run
-// Usage: node tools/mover-swim-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/mover-swim.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

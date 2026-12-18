@@ -315,7 +315,7 @@ To test any game file in a headless browser, run the checker:
 npx playwright install chromium   # once
 node tools/check.mjs dist/kits/my-3d2dge-shooter.html#shooter
 npm test                         # every suite, several at a time (--jobs N), but those that have passed on this very tree (--again: those too)
-npm run test:changed              # before a push: the suites that cover what you changed against main (npm run test:which lists them)
+npm run test:changed              # before a push: the suites that cover what you changed against main (npm run test:which lists them, and about how long)
 npm run test:smoke -- --secs 2    # title, town, gallery, proving, depths 1–20
 npm run test:smoke -- --character codex --secs 2 --out check-output/codex-smoke
 npm run test:codex                # character, spells, progression, saves and device checks
@@ -328,13 +328,14 @@ npm run test:determinism          # a fight in Emberdeep and in a starter game, 
 npm run test:replay               # sessions recorded in real time (desk, phone touch, a starter) replay to the same state
 npm run test:quarter              # Emberhold's Lantern Quarter and the play file's home: the town, the houses, the museum, the Workshop, the routes, the root's boot of Emberdeep and its fallback to the list
 npm run test:kit3d                # the 3D engine and kits: their rules, the manual's quick start, every 3D kit on WebGL 2 and WebGPU (the same proof hash), a phone
-npm run test:phone                # the starter kits on an emulated phone, upright and on its side (about seven minutes): first tap, steering, reach, frame time, thumb-sized buttons
+npm run test:phone                # the starter kits on an emulated phone, upright and on its side (about a minute and a half): first tap, steering, reach, frame time, thumb-sized buttons
 npm run test:kits                 # every kit: its title, its slice's proof twice (the same hash), its bot, its words in the test languages
 npm run test:kits -- --compare <dir>   # also film every 2D kit beside the same kit in <dir> (another build): the same pixels, or it fails
 npm run test:kits-node            # the 2D kits with no browser, each in a stand-in page: its title, its proof twice, its bot played to its end
 npm run test:motion               # game.go's transitions and the weather, filmed (check-output/motion/); the screen filter on the canvas only
 npm run test:modules              # the path every engine module takes, proven with a fixture module in a copy of the repository
 npm run test:views                # the mode7 module's views, filmed twice (the same pixels), and a frame of each within a phone's budget
+npm run test:moves                # no browser: the engine's bodies move by move (tools/moves/, a suite a move: E.Platformer's, E.Mover's, the Humanoid's head)
 node tools/replay.mjs session.json --shots 600   # replay a recorded session (a bug report) headless, with pictures
 node tools/font.mjs Aé✕ [--tiny]  # the pixel fonts' glyphs as rows of # and . (the engine holds a digit a row); --encode <char> <rows> for a new one
 npm run bench -- --brief assassins-creed --dry-run   # the North Star's measures: a fresh agent, a brief, the handoff package (a real run spends money: ask first)
@@ -359,7 +360,7 @@ The checker presses start and plays the game (move, jump, attack, fire), then cy
 
 ## Versions
 
-One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.180.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
+One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.181.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
 
 ## Docs
 

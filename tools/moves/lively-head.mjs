@@ -16,8 +16,8 @@
 //   7. the game's own lookAt wins, and lookAt: null holds the head ahead
 //   8. it moves nothing: the same random input with the head and without gives the same run and the same joints
 //   9. random input: every number is one, the head never past the neck's limits, never whipped round
-// Usage: node tools/lively-head-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/lively-head.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

@@ -12,8 +12,8 @@
 //   6. the sweep: random maps, random input, every option set, three step lengths: never in a wall, out of the map or
 //      standing on water unnoticed; no shove but the ones the engine means (a nudge onto the bank, a lunge to a wall, a
 //      turn round a corner)
-// Usage: node tools/mover-sweep-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/mover-sweep.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

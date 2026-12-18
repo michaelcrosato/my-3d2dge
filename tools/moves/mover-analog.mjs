@@ -17,8 +17,8 @@
 //  13. drawn: wading in every view and both styles, the surface's alpha put back; crawling, limping, a blade put away;
 //      a wading rig of any size as deep as the water is
 //  14. random input and hits over steps, water, walls and crates: every number a number, the same run from the same seed
-// Usage: node tools/mover-analog-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/mover-analog.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
