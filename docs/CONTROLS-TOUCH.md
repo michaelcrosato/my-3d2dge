@@ -26,7 +26,7 @@ them in how a tap is read.
 ## The layout under a finger
 
 7. **Nothing grows under a held press.** Switching from the keys to touch grows the rows to a thumb's; if that happens
-   as the finger lands, the tap is read against rows the player never saw (kart's BACK picked VS). Hold the device the
+   as the finger lands, the tap is read against rows the player never saw (the Kart kit's BACK, since removed, picked VS). Hold the device the
    layout is drawn for (`input.layoutDevice`) while a press that can still be a tap is down; grow after the tap (D116).
 8. **Only a press that can still be a tap holds it.** A thumb resting on the stick must not keep GAME OVER or Settings
    small; a new scene or screen is laid out for the device in use, and a box play goes on under (a radio) never freezes.

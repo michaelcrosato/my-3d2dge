@@ -66,7 +66,7 @@
 //      a toast of several lines where the card leaves it no room above (platformer on its side 640x360 with its minimap,
 //      four): the toast and the prompt on the screen, the card under the toast in its place, a finger at the x's place
 //      takes the toast, the next the card. (The cases on the Stealth kit's HUD, its minimap and its fight, and the tall
-//      toasts on Metroidvania and Stealth, went with those kits: docs/HANDOFF-LEAN.md, For the owner.)
+//      toasts on Metroidvania and Stealth, went with those kits, D268, and stay gone, D273.)
 //  28. two thumbs (platformer, on its side and upright): a tap is its own finger's: input.clicked() reads a finger's tap
 //      on the right half whatever the stick's thumb does meanwhile (it lands, steers or lifts, in every order) and while
 //      a finger on JUMP lifts; the stick's thumb, steered and brought back, is no tap; a finger on the stick's half lifted
@@ -1082,7 +1082,7 @@ if (want('stick')) {
  * (platformer on its side 640x360 with its minimap and the prompt, four lines): the toast, then the prompt, on the
  * screen and off the corner's buttons, the card lying under the toast while it's up, in its place, and nothing a finger
  * takes moving; a finger at the x's place takes the toast alone, the next the card. The cases that stood on the Stealth
- * kit (its minimap, all of it at once, its fight, a laptop's touch screen) went with it (docs/HANDOFF-LEAN.md) */
+ * kit (its minimap, all of it at once, its fight, a laptop's touch screen) went with it (D268; not rebuilt, D273) */
 if (want('bands')) {
   console.log('the Shell\'s bands clear of the touch buttons and of one another');
   const PHONES = [[320, 568], [360, 640], [390, 844], [430, 932]], still = '.esh *{transition:none!important}';   // (where the bands end, not where they slide from)
@@ -1128,7 +1128,7 @@ if (want('bands')) {
   // column narrows) with the card, the minimap and the prompt, a title and four lines. The toast, then the prompt,
   // on the screen and off the corner's buttons (the card lying under the toast while it's up); the layout, the card's x
   // and the minimap stay where they stood, and the card is on top again when the toast goes. (Its cases on the
-  // Stealth kit went with that kit: docs/HANDOFF-LEAN.md, For the owner.)
+  // Stealth kit went with that kit, D268, and stay gone, D273.)
   for (const [kit, w, h, n, mini] of [['platformer', 640, 360, 4, true]]) {
     const { page, ctx, cdp, errors } = await open(kit, { width: w, height: h }); await page.addStyleTag({ content: still }); await wait(500);
     const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await wait(80); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200); };

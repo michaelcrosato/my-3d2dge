@@ -1,6 +1,6 @@
 # my-3D2dge guide for AI models
 
-This guide is for an AI (or a person) asked to build, port, remaster or remix a game with my-3D2dge. `API.md` is the compact reference, read whole: every single file carries it (a genre kit, `dist/my-3d2dge.html`), and so does the handoff package. This guide explains the ideas, the workflow for remaking a classic, recipes for each genre, and the checks to run before handing a game back: search it for what you need. Its paths are the repository's (github.com/michaelcrosato/my-3d2dge); the handoff package's `README.md` says which of them it holds. Everything here matches `engine/my-3d2dge.js` v0.176.0.
+This guide is for an AI (or a person) asked to build, port, remaster or remix a game with my-3D2dge. `API.md` is the compact reference, read whole: every single file carries it (a genre kit, `dist/my-3d2dge.html`), and so does the handoff package. This guide explains the ideas, the workflow for remaking a classic, recipes for each genre, and the checks to run before handing a game back: search it for what you need. Its paths are the repository's (github.com/michaelcrosato/my-3d2dge); the handoff package's `README.md` says which of them it holds. Everything here matches `engine/my-3d2dge.js` v0.177.0.
 
 A coding agent that reads files gets the handoff package (`dist/handoff/`: the full engine and the 3D engine readable, the cards, the tools, every kit's game, 2D and 3D, and a template game for each) or the agent edition alone (`dist/my-3d2dge-agent.js`: the essential engine in one readable file, its header, about 8k tokens, a complete manual with three example games). Games written for the agent edition run unchanged on the full engine, which adds the lighting, props, backdrops, touch controls and camera tools this guide also covers.
 
@@ -181,7 +181,7 @@ The code every game writes by hand, in the engine and on game time: each pauses 
 - **Paths:** `new E.Path(points, { closed, smooth: 'catmull' })` measures a line by distance along it: `at(d)` is a point with its heading (a moving platform's place, an enemy's dive, a rail, a camera track: `d = speed * time`), `nearest(x, y)` the distance along of the nearest point (a racer's progress round the lap, for places), `draw(r)` shows it while you build.
 - **Weather:** `game.weather = { kind, amount, wind, lightning }` (rain, snow, ash, leaves, sand): drops fall through the world's height in ground views and in three layers of parallax in side and overhead views, splash or settle on the floor (`particles.ground`, the platforms' height in a side view), and lightning flashes (the player's Screen flashes setting) and thunders. It is cosmetic: its own seeded random stream, never `Math.random`, so replays and gameplay are untouched. `E.WEATHER` holds the kinds; add your own.
 - **Sprites** (frames, turns, swaps): `E.anim([...frames], fps, { loop, pingpong })` (or one sheet cut into `frames`) is played by `r.sprite(x, y, z, anim, { t })`; `rot` turns a sprite in whole pixels, cached in 16 or 32 steps as the era's games pre-rotated theirs (a ship facing its heading, a spinning blade); `scale` grows it nearest-neighbour; `E.recolor(spr, map)` is a palette swap (the second player, a stronger enemy).
-- **Wrap-around:** `E.wrap(v, lo, hi)` keeps a position on a world whose edges meet (Asteroids, Pac-Man's tunnel, a looping stage), `E.wrapDiff(a, b, size)` the short way across the seam (aim and chase across it), and `wrap: [w, h]` on `r.sprite` and `r.actor` draws a copy across each edge a thing straddles.
+- **Wrap-around:** `E.wrap(v, lo, hi)` keeps a position on a world whose edges meet (Asteroids, Pac-Man's tunnel, a looping stage), and `wrap: [w, h]` on `r.sprite` and `r.actor` draws a copy across each edge a thing straddles.
 
 ### TileMap (ground-plane levels)
 - ASCII `rows` and a `legend`: a number is a wall type, a string is a spawn tag, `{ tile, floor, spawn }` combines them.
@@ -200,7 +200,7 @@ One rule for collision, standing, sight, reach, navigation and drawing, so a gam
 - World units, one tile = 16, z up. A body's `z` is its feet. A cell's top is `map.height(cx, cy)`: 0 on the floor, and a wall is solid from 0 up to its `h` (one column per cell: no passages under things yet).
 - A body stands on the highest top within `z + step` under its footprint (`step` 2, `Body.step`), so a kerb of 2 is walked over and a block of 14 is jumped onto.
 - Eyes are at `z + E.HEIGHTS.eye` (30) and a target is seen at `z + E.HEIGHTS.chest` (22), the heights of a size-1.3 Humanoid. A body's own `eye` and `chest` override them: a crouching hero sets `hero.chest = 8`.
-- "The same level" is `|dz| <= E.HEIGHTS.level` (8) unless a call says otherwise. `E.dist` is 3D; `E.inArc` is flat unless you pass `dz`, and `E.overlap` is always flat (pair it with `E.sameLevel`).
+- "The same level" is `|dz| <= E.HEIGHTS.level` (8) unless a call says otherwise. `E.dist` is 3D; `E.inArc` is flat unless you pass `dz`, and `E.overlap` is always flat (pair it with `Math.abs(a.z - b.z) <= E.HEIGHTS.level`).
 
 The queries on a `TileMap` (`dir` is an angle in radians or a ground vector `[dx, dy]`; `from` is a body or any `{ x, y, z, r }`):
 - `map.ray(a, b, { eye, target })` walks every cell between two points and returns `{ clear, t, x, y, z }`, where it stops. `map.sight(a, b)` is eyes to chest; `los()` only looks across the ground (a 12-unit planter blocks it, not `sight`).
@@ -212,7 +212,7 @@ The queries on a `TileMap` (`dir` is an angle in radians or a ground vector `[dx
 
 Reach and perception:
 - `E.targets(from, list, { range, arc, facing, dz, sight: map, filter })` → `[{ target, d, dz, angle }]`, nearest first. `dz` defaults to the same level; `arc` is a half angle around `facing`. Melee auto-aim, lock-on, takedowns and interaction prompts use it.
-- `E.inArc(a, facing, b, range, halfAngle, dz)` and `E.sameLevel(a, b, tol)`.
+- `E.inArc(a, facing, b, range, halfAngle, dz)`.
 
 Navigation: `new E.FlowField(map, { step: 2, climb: 0, drop: 0, jump: 0 })` walks the tops a body can stand on. Next-door cells connect when their tops differ by at most `step`, or by up to `climb` going up and `drop` going down. A guard on a roof gets a field across the roofs; with `climb` and `drop` set, it chases between levels. With `jump` (the widest gap, world units) it also links roofs across a gap a jump clears, and a climb costs more than a leap, so a chase leaps rather than drop to the street and climb back. `flow.next(x, y)` → `{ x, y, z, kind: 'walk' | 'climb' | 'drop' | 'jump', edge }` says where to head: an AI on the ground presses jump for a `climb` or a `jump` once `edge` (the distance to the side of its cell it leaves by) is under its radius plus a little, and `E.Mover` does the climb or the leap.
 

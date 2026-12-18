@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.176.0: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.177.0: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -204,7 +204,7 @@ TileMap (iso, threequarter, topdown and brawler levels):
   Heights: z = feet; a cell's top = height(cx, cy); eyes at z + E.HEIGHTS.eye (30) see z + chest (22); same level |dz| <= 8.
   map.sight(a, b), ray(a, b), standable(x, y, z, r), ledge / landing / drop(from, dir), arcClear(a, b, apex);
   map.pick(sx, sy) -> { cx, cy, z, face } the cell under a screen point (input.mouseScreen()), in any view and turn
-  E.sameLevel(a, b), E.targets(from, list, { range, arc, dz, sight: map }) nearest first, inArc(..., dz)
+  E.targets(from, list, { range, arc, dz, sight: map }) nearest first, inArc(..., dz)
   E.sees(guard, hero, { map, range: 120, fov: 1.6 }) -> { seen, exposure } (hero.crouch, hero.exposure 0..1 hide it);
   E.hears(guard, { x, y, z, loud: 80 }, map) -> 1 at the noise .. 0 at loud, halved through a wall
 Body (ground physics): new E.Body({ x, y, r: 5, gravity: 700, friction: 0, bounce: 0 }); set vx, vy, then
@@ -389,7 +389,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.176.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.177.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
@@ -528,7 +528,6 @@ const overlapBox = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && a.z < b.z + 
 const HEIGHTS = { eye: 30, chest: 22, level: 8, step: 2 };
 // melee cone on the ground; dz (optional) also limits the height difference
 const inArc = (a, facing, b, range, halfAngle, dz) => { const dx = b.x - a.x, dy = b.y - a.y; return Math.hypot(dx, dy) <= range + (b.r || 0) && Math.abs(angDiff(facing, Math.atan2(dy, dx))) <= halfAngle && (dz === undefined || Math.abs((b.z || 0) - (a.z || 0)) <= dz); };
-const sameLevel = (a, b, tol = HEIGHTS.level) => Math.abs((a.z || 0) - (b.z || 0)) <= tol;
 // what `from` can reach in list, nearest first: [{ target, d, dz, angle }]. o: { range, arc (half angle), facing, dz (default
 // HEIGHTS.level), sight: map, filter }
 const targets = (from, list, o = {}) => {
@@ -570,8 +569,8 @@ const store = {
   remove(key) { STORE_MEM.delete('my3d2dge:' + key); try { localStorage.removeItem('my3d2dge:' + key); } catch (e) { /* storage blocked */ } },
   clear() { STORE_MEM.clear(); try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('my3d2dge:')) localStorage.removeItem(k); } } catch (e) { /* no storage */ } }   // every key (tests making several games)
 };
-Object.assign(E, { clamp, lerp, approach, ease, angDiff, lerpAng, approachAng, rng, hash2, noise2, smoothDamp, hex, toHex, toHsl, hsl, shade, mix, tones, ramp,
-  mkCanvas, ctx2d, V3, ik3, rand, randInt, pick, chance, dist, angleTo, overlap, overlapBox, inArc, sameLevel, targets, sees, hears, HEIGHTS, prune, store });
+Object.assign(E, { clamp, lerp, approach, ease, angDiff, lerpAng, approachAng, rng, hash2, noise2, hex, toHsl, hsl, shade, mix, tones, ramp,
+  mkCanvas, ctx2d, V3, ik3, rand, randInt, pick, chance, dist, angleTo, overlap, overlapBox, inArc, targets, sees, hears, HEIGHTS, prune, store });
 
 // ---- 2. PIXELS: every shape snaps to whole pixels (never anti-aliased); g is a CanvasRenderingContext2D ----
 const px = {};
@@ -2773,7 +2772,6 @@ function parseLevel(rows, legend = {}) {
   }
   return { w, h, cells, floor, block, spawns };
 }
-E.parseLevel = parseLevel;
 const DEFAULT_WALL = { h: 32, top: '#6a6280', side: '#4a4360' };
 const groundDir = d => { if (typeof d === 'number') return [Math.cos(d), Math.sin(d)]; const l = Math.hypot(d[0], d[1]) || 1; return [d[0] / l, d[1] / l]; };   // an angle or [dx, dy]
 class TileMap {

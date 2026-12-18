@@ -21,7 +21,7 @@
 //      is margin units in (and not back on the border), the stick held across a cut keeps its way until it is let go;
 //      tank steering turns and walks along the facing; world.reach finds the door in front, world.unlock takes the key,
 //      world.through puts the actor beyond the door while nothing else moves; the same at 60, 90, 120 and 144 frames
-//   3d. (vehicles, tracks, flight and their split screen went with the 3D engine's section 8b: docs/HANDOFF-LEAN.md)
+//   3d. (vehicles, tracks, flight and their split screen went with the 3D engine's section 8b, D268)
 //   3e. first person with the cel filter, on both backends: the filtered hall and the overlay's gun are both drawn
 //      (check-output/kit3d/fps-cel-<backend>.png); a fixed camera's roll leans the way pen.at's does (its right side down)
 //   3f. the handoff package's 3D side (dist/handoff/, D85), served as the site serves it (/handoff/): each 3D kit's page

@@ -159,7 +159,7 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    every scripted jump in the suites and every game on the Mover unless they are options.
 2. **A pose is not only a picture.** The fighting module makes its hurt and hit boxes from the rig's joints
    (`engine/modules/fight.js`, `_boxes`); shots, bolts and strikes leave from `rig.hand()` and `rig.tip()` (Emberdeep's
-   skills and monsters, the metroidvania and brawler kits); every humanoid monster's reach is measured on a
+   skills and monsters, and kits such as the brawler); every humanoid monster's reach is measured on a
    spare rig with `rig.update(1, ...)` (`30-monsters-core.js`, and the 3D action kit the same way); `checkRig` fails a
    body whose hand or tip moves more than .01 with a look, "so a look would move a shot". So an added breath, a
    spring, a carried blend or a locked foot (B4, B5, B7, B9) changes play and replays in those games unless `hand()`
@@ -905,7 +905,7 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   use button stands where TWIRL stood, and the twirl on a phone is the stick's turn alone. "The slots" is one button
   that opens a row under the thumb, or four more.
   The engine's touch stick has no outer ring (its push ends at 1, at the stick's radius): sprint at the rim is the
-  touch assist the stealth kit has (the stick pushed past .95, while `input.assist` is on), with a SPRINT button
+  touch assist the 3D shooter and horror kits have (the stick pushed past .9, while `input.assist` is on), with a SPRINT button
   when assists are off, since touch is an add-on that must not change how the game plays (`docs/CONTROLS.md`).
 - **F7. Reach and operate** (all four): press a button, flip a switch, turn a valve or a crank, open a drawer, try a key;
   a floor plate stamped on; the near hand reaching a contact (B8), the body turning to it as part of the action. The

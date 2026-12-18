@@ -8,7 +8,7 @@
 //   the mouse      a second button pressed or let go while one is held (Chromium sends a pointermove, not a down or
 //                  up), by real mouse input: right held to aim, a left click fires; either let go first, the other holds
 //   flow fields    a FlowField follows map.block() and map.set() at its next update
-//   heights        E.HEIGHTS, map.ray/sight/standable/ledge/landing/drop/arcClear, E.inArc's dz, E.sameLevel, E.targets
+//   heights        E.HEIGHTS, map.ray/sight/standable/ledge/landing/drop/arcClear, E.inArc's dz, E.targets
 //                  and FlowField over heights, on small maps (a roof edge, a kerb, a gap, a planter, a guard above)
 //   tactics        the grid module's reach over heights past allies, shapes of effect, facing and blows from behind, threat maps
 //   strategy       the pointer's gestures (a box, a long press and a box, a double tap, a pan, a zoom's point); the free
@@ -646,7 +646,6 @@ function heights(E, ed) {
   const hero = { x: 4.5 * T, y: 3.5 * T, z: 40, facing: Math.PI }, low = { x: 3.5 * T, y: 3.5 * T, z: 0, r: 4 }, near = { x: 4.0 * T, y: 3.5 * T, z: 38, r: 4 };
   check(`${ed}: inArc without dz stays flat`, E.inArc(hero, Math.PI, low, 20, 1));
   check(`${ed}: inArc with dz limits the height difference`, !E.inArc(hero, Math.PI, low, 20, 1, 8) && E.inArc(hero, Math.PI, near, 20, 1, 8));
-  check(`${ed}: sameLevel`, E.sameLevel(hero, near) && !E.sameLevel(hero, low) && E.sameLevel(hero, low, 40));
   const tg = E.targets(hero, [low, near, { x: 9 * T, y: 3.5 * T, z: 40 }], { range: 30 });
   check(`${ed}: targets keeps the same level, nearest first`, tg.length === 1 && tg[0].target === near && Math.abs(tg[0].dz + 2) < 1e-9 && Math.abs(tg[0].angle - Math.PI) < 1e-9, JSON.stringify(tg.map(t => [t.d, t.dz])));
   const tg2 = E.targets(hero, [low, near], { range: 30, dz: 50 });
@@ -857,11 +856,10 @@ function motion(E, ed) {
   check(`${ed}: E.anim: frames by time, looping, ping-pong and once`, [0, .1, .2, .3].map(A.index).join() === '0,1,2,0' && [0, .1, .2, .3, .4].map(P.index).join() === '0,1,2,1,0' && O.index(5) === 2 && A.frame(.15) === f2 && A.duration === .3);
   const sheet = E.anim(E.sprite(['aabbab'], c), 8, { frames: 3 });
   check(`${ed}: E.anim cuts a sheet of frames side by side`, sheet.frames.length === 3 && sheet.frames[0].w === 2 && sheet.frames[2]._src[0][0].length === 2);
-  const arrow = E.sprite(['ab.', '...', '...'], c), q = E.rotSprite(arrow, Math.PI / 2), q32 = E.rotSprite(arrow, Math.PI / 2 + .1, 32), px = (s, x, y) => { const S = s._src, ch = S[0][y][x]; return ch === '.' ? null : S[1][ch]; };
-  check(`${ed}: E.rotSprite turns a sprite's pixels about its centre (a quarter turn: the top row down the right side), cached`, q.w === 3 && q.h === 3 && px(q, 2, 0) === '#ff0000' && px(q, 2, 1) === '#00ff00' && px(q, 0, 0) === null && E.rotSprite(arrow, Math.PI / 2) === q && E.rotSprite(arrow, 0) === arrow && q32 !== q, q._src[0].join('/'));
+  const px = (s, x, y) => { const S = s._src, ch = S[0][y][x]; return ch === '.' ? null : S[1][ch]; };
   const sw = E.recolor(f1, { '#ff0000': '#123456', b: '#abcdef' });
   check(`${ed}: E.recolor swaps colors by color or by character`, px(sw, 0, 0) === '#123456' && px(sw, 1, 0) === '#abcdef' && px(f1, 0, 0) === '#ff0000');
-  check(`${ed}: E.wrap and E.wrapDiff: across the seam`, E.wrap(-1, 0, 10) === 9 && E.wrap(330, 0, 320) === 10 && E.wrap(5, 0, 10) === 5 && E.wrapDiff(9, 1, 10) === 2 && E.wrapDiff(1, 9, 10) === -2);
+  check(`${ed}: E.wrap: across the seam`, E.wrap(-1, 0, 10) === 9 && E.wrap(330, 0, 320) === 10 && E.wrap(5, 0, 10) === 5);
   check(`${ed}: E.ease has Penner's set, each from 0 to 1`, ['linear', 'inSine', 'outSine', 'inOutSine', 'inQuad', 'outQuad', 'inOutQuad', 'inCubic', 'outCubic', 'inOutCubic', 'inBack', 'outBack', 'inOutBack', 'inElastic', 'outElastic', 'inOutElastic', 'inBounce', 'outBounce', 'inOutBounce'].every(n => E.ease[n] && Math.abs(E.ease[n](0)) < 1e-9 && Math.abs(E.ease[n](1) - 1) < 1e-9));
   // input sequences: a quarter circle forward, mirrored by facing
   const g2 = new E.Game({ headless: true }), I = g2.input; g2.start({ update() {}, draw() {} }); g2.advance(1 / 120);
@@ -1247,8 +1245,8 @@ function physicsToys(E, ed) {
     g.dispose(); }
 }
 
-// the story's backlog, auto and skip; a dialog's choice by a tap (in the click module's test until that module went:
-// docs/HANDOFF-LEAN.md)
+// the story's backlog, auto and skip; a dialog's choice by a tap (in the click module's test until that module went,
+// D268)
 function storyLog(E, ed) {
   const make = () => { const g = new E.Game({ headless: true }), story = new E.Story(g, { nodes: { hi: [{ say: 'Hello.' }, { say: 'And again.' }] } });
     g.start({ update(dt) { story.update(dt); }, draw(r) { story.draw(r); } }); return { g, story }; };

@@ -11,7 +11,8 @@ engine is yours to change in any way you see fit (D76).
 
 ## What is what
 
-Most of the repository is what the build writes: about 130 of its 150 MB. The sources are about 15 MB.
+Most of the repository is what the build writes: about 58 of its 81 MB. The sources are about 19 MB, and `vendor/` the
+other 4.
 
 | Path | What it holds | Edit it? |
 | --- | --- | --- |

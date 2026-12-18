@@ -5400,7 +5400,9 @@ still leave theirs out.
 - **Why:** every kit is overhead on every engine change, and the builders whose games turned out well used Emberdeep's code, 3D Action
   or 3D Shooter; the repository's weight is what an agent searches and a clone carries.
 - **Answered:** the owner's word
-- **Landed in:** v0.171.8 (the plan); each stage's version in its Progress
+- **Landed in:** v0.171.8 (the plan, `c90d6af`); its four stages v0.172.0 (#345, `df0390a`), v0.174.0 (#346, `64187a6`), v0.175.0
+  (#349, `5ac3f17`) and v0.176.0 (#350, `13cf4f0`); its last calls and the plan folded in v0.177.0 (D273; its last text:
+  `git show 13cf4f0:docs/HANDOFF-LEAN.md`)
 
 ## D269 · 2026-12-18 · An engine change lands on its suites' run when the last merge of main under it brought docs alone
 
@@ -5508,3 +5510,24 @@ still leave theirs out.
   that reads something neither the runner's list nor a built page shows, found by a red main after a merge made this way.
 - **Answered:** reversible; the owner's to keep or take back, and told to him with this merge
 - **Landed in:** v0.173.0
+
+## D273 · 2026-12-18 · The lean plan's last calls: six helpers off the public API, the lost phone checks let go; the plan folds
+
+- **Principle:** D268's plan left two calls for the owner (For the owner, `git show 13cf4f0:docs/HANDOFF-LEAN.md`): the core's names
+  nothing in the repository uses, and the phone test's cases that went with the Stealth and Metroidvania kits. The owner's word
+  (2026-12-18): remove the unused helpers "and update all documentation and related terms"; of the cases, "let them go, we are
+  cleaning up, we also want to remove any tests that are no longer needed as well".
+- **Call:** of the seven helpers, `E.wrapDiff` and `E.sameLevel` are gone, with their contract checks (nothing else called them but
+  the card and the guide). `E.smoothDamp` (the camera's follow), `E.toHex` (the colour functions, `px.col`), `E.rotSprite` (a
+  sprite's `rot`) and `E.parseLevel` (a tile map's and a platform map's `rows`) stay inside the engine, since the engine calls them,
+  and are no longer `E.` names, in both editions; the level legend's format, which only `E.parseLevel`'s comment gave the index, is in
+  the tile map's now. `E.rotSprite`'s check goes: the `rot` option keeps its code, with no check and nothing in the repository drawing
+  with it. `E.shapeInfo` stays public, as the one complication: the asset tools and their suite (`tools/asset-import.mjs`,
+  `tools/asset-sheet.mjs`, `tools/assets-test.mjs`) read shapes through it, and a tool uses only the public API. The seven names
+  behind what games call (`Tween`, `Script`, `WEATHER`, `Saves`, `PATTERNS`, `showError`, `bootSplash`) stay. The phone test's lost
+  cases are not rebuilt. The plan folds, with what its sweep missed: the controls standard's rows for the removed kits (`docs/CONTROLS.md`),
+  README's 3D kits and 3D diet, two lines of the moves plan and one of `docs/CONTROLS-TOUCH.md`, and the sizes AGENTS.md and README say.
+- **Why:** the owner's. A name off `E` is a line fewer in the card, the index and the contract for every builder to read and every
+  change to keep; a builder who wants one has its code (D76). What would change it: a builder's game that needs one of them back.
+- **Answered:** the owner's word
+- **Landed in:** v0.177.0
