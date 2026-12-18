@@ -5227,3 +5227,26 @@ still leave theirs out.
   beside the new one, and counted blends in steps that still run through a pause. What would change it: the owner's word on any call.
 - **Answered:** the audit and its changes, the owner's word; the calls without an answer, flagged in the pull request; reversible
 - **Landed in:** v0.170.3
+
+## D261 · 2026-12-18 · No translation work until the owner starts it
+
+- **Principle:** the owner's word (2026-12-18): "make sure that we don't do any translations or translation work until I manually initiate it,
+  because I don't want us wasting time working on translations and fixing translation stuff until we have something that I'm like, okay, this
+  kind of good, let's go for it. So just no translation work." And, asked where it should be kept: "The repo rule is the best place for it."
+- **Call:** nothing is translated, and no screen is laid out, checked or mended for another language, until he says so himself. It is the rule in
+  `CLAUDE.md` (Emberdeep) in D253's place, which stands for the day he starts: the pass is his own, by hand. What follows from it here:
+  1. the suite `ed-lang`, whose whole work is every screen of Emberdeep in the three test languages at four sizes (twelve minutes a run, and
+     the three versions of layout fixes it asked for, v0.166.1 to v0.166.3), rests: `WAITING` in `tools/test-run.mjs` keeps it out of `npm test`
+     and `npm run test:changed`, each run says so, and `--waiting` runs it. A new screen owes its lists nothing meanwhile, so the suite will
+     want its lists brought up to date on the day it wakes;
+  2. every word stays a line. That is how the code holds a word (`E.t(id, values, the English)`), it takes no time, and `ed-words`, the kits'
+     and the quarter's suites go on holding it: a word outside the lines is a fault of the code's, not translation work;
+  3. the other suites' language checks stay as they are (that a page starts in each test language with no error, that a link keeps `?lang=`):
+     they hold the engine's own working. A failure of theirs that is only a layout in another language is written down, not mended;
+  4. the package's check (`tools/package.mjs --check`) still runs its language steps. They rest with the change that makes the hand-in
+     automatic, which is the next one to touch that tool: it cannot be tried where this was written (no browser).
+- **Why:** it is the owner's time and his order of work: the game first, its languages when he judges it good enough. A layout mended today for
+  a screen that changes tomorrow is paid for twice. What would change it: his word, and then the line leaves `WAITING` and this rule.
+- **Answered:** yes, the owner; the reading of "translation stuff" as the layouts in the test languages (1, 3 and 4) is this entry's, flagged in
+  the pull request; reversible
+- **Landed in:** v0.170.4

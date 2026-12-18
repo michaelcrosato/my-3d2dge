@@ -63,14 +63,15 @@ Who wins is not on this list: balance is the players' (D254), and what people wh
 
 **The owner's calls, open:**
 - `drive-emberdeep-foundry`: it stays for now, and the owner may take it down later (2026-12-17).
-- Translations are the owner's own pass, by hand (gpt-6.2-sol at max); 52in1 translates nothing (D253). A `game-translations` block in the play
+- No translation work until the owner starts it (D261, 2026-12-18): nothing is translated and no screen is mended for another language before then.
+  Then: translations are the owner's own pass, by hand (gpt-6.2-sol at max); 52in1 translates nothing (D253). A `game-translations` block in the play
   file's head reaches every line of Emberdeep's, whether that head lists it or not (tried on 2026-12-17).
 - D165: a panel open on the title stops the attract mode's count, a deviation from attr-10s-v3's letter; one line undoes it.
 - D174: the Wanderer's Ember Bolt, cast the instant after a calm pose, leaves up to 8 units off, because the engine's Humanoid eases its own
   move weights out; the fix is a small public engine way to empty them, in both editions.
 
-**For whoever changes a part:** a new screen or word goes into `tools/ed-lang-test.mjs`' list with it (DESIGN.md, "What a screen owes the three
-test languages"); a check that fails only on a busy machine is run alone before it is believed, then the test is mended, never the game.
+**For whoever changes a part:** a new word is a line, as ever; a new screen went into `tools/ed-lang-test.mjs`' list with it (DESIGN.md, "What a
+screen owes the three test languages") until D261, and owes it nothing while translations wait for the owner; a check that fails only on a busy machine is run alone before it is believed, then the test is mended, never the game.
 
 ## The standards
 

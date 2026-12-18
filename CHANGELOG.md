@@ -5,6 +5,15 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.170.4 (2026-12-18)
+
+- **Tools**: `npm test` and `npm run test:changed` leave out the suite that lays every screen of Emberdeep out in the
+  three test languages (`ed-lang`) and say so on every run: no translation work until the owner starts it (D261).
+  `--waiting` runs it all the same; `WAITING` in `tools/test-run.mjs` is the one line to take out when he does.
+- **Docs**: the rule in `CLAUDE.md` (Emberdeep), at the owner's word: nothing is translated, and no screen is laid out,
+  checked or mended for another language, until he starts it himself; every word stays a line, as the code holds it.
+  The moves plan and the 52in1 plan say the same where they asked for the test languages.
+
 ## 0.170.3 (2026-12-18)
 
 - **Docs**: `docs/HANDOFF-MOVES.md`, the hero's moves to come, audited claim by claim against the code at the owner's
