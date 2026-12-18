@@ -44,13 +44,9 @@ A change to the build or the engine runs every suite (an hour or more here: star
 
 ### Stage 1: the sixteen kits (a minor version)
 
-**Where it stands (draft PR #345, branch `claude/hopeful-cannon-5106fs`):** done: the slices, lines and two asset sets;
-the shells' `SLICES` and lines; the build's `SLICES`/`SLICES3D`; the templates; `src/labs.json` (32 entries); the routes;
-the bots; the stale `dist/kits` pages; `tools/phone-test.mjs`'s eleven per-kit blocks and its loop. Left in the phone
-test: its header notes (cases 12, 13, 13c, 13e, 13f, 20, 21 and the kits named in 25 and 26), the orphaned `/* N. kit */`
-comments, the pacing blocks (they open the Stealth page: move them to a kept kit), and in the menus, stick and bands
-blocks the cases on Kart, Point-and-click, Stealth and Metroidvania. Then `kit3d-test.mjs` (20 hits), `quarter-test.mjs`,
-`kits-test.mjs`, `assets-test.mjs`, `agent-bench.mjs`, `determinism-test.mjs`, `page.mjs`, then the words.
+**Where it stands (PR #345, v0.172.0):** done, all of the above but `kit3d-test.mjs`'s vehicles (stage 2) and
+`docs/ENGINE-3D.md` (stage 2). False friends the sweep allows: Sky's `FLIGHT` family and its tagline (FLIGHT SCHOOL),
+Emberdeep's `CRAWLER` rig (`src/emberdeep/33-beasts.js`), the Hall of the Road's `road` in `tools/quarter-test.mjs`.
 
 - Delete each slice and its `.lines.json`; `src/assets/sets/stealth.js`, `platformer3d.js` and their `@inline-with`
   lines in `src/starter.template.html` and `src/starter3d.template.html`.
@@ -121,12 +117,17 @@ HANDOFF-FRONT.md, the 3D engine and ENGINE-3D.md, HANDOFF-FINISH.md, the shells'
 General core features that nothing in the repository uses once the kits are gone (they stay; say if one should go):
 filled in by stage 2.
 
+Coverage that went with a kit (stage 1): the phone test's bands cases on the Stealth kit (the Shell's toast beside its
+minimap, a toast taller than a line on its side, all of the HUD at once, its fight's parry toast, a laptop's touch
+screen) and the tall toasts on Metroidvania and Stealth. The Shell itself is unchanged; a fixture page with a minimap
+and an objective could carry those cases again (`tools/fixtures/`), if the owner wants them back.
+
 ## Progress
 
 | Stage | What | Version | Commit | Status |
 | --- | --- | --- | --- | --- |
 | 0 | this plan, D268 | v0.171.8 | `c90d6af` | merged |
-| 1 | the sixteen kits | | | |
+| 1 | the sixteen kits | v0.172.0 | | open (PR #345) |
 | 2 | the orphaned engine code | | | |
 | 3 | the handoffs | | | |
 | 4 | the CMU library, the finished plans | | | |

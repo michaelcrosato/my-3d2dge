@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.172.0 (2026-12-18)
+
+- **Engine**: sixteen kits out, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 1): Kart, Road, Zero, Special, Arcade, Metroidvania, Blaster, Puzzle, Rhythm, Point-and-click, Stealth and Sports, and in 3D Platformer, Racing, Flight and Crawler, with their slices, words, bots, routes, the asset sets `stealth.js` and `platformer3d.js`, their Labs cards (Starter kits and To check) and their pages in `dist/kits/` and the handoff package. The 2D starter keeps thirteen slices and the animation lab, the 3D starter three (action, shooter, horror); the families no kit is left in go from the title menus.
+- **Tools**: the phone test without them: pacing on Brawler, the menus' cases on Fighting, Sky and the reference edition's RPG row, the stick's half on Roguelike, the bands on the kept kits (the cases that stood on Stealth's HUD, minimap and fight went with it: the plan's For the owner); `kits-test`, `assets-test`, `agent-bench`'s self-test and `page.mjs` name kept kits.
+- **Docs**: README (the files table, the starter's slices, the 3D starter, Genre coverage), API.md's playbook (sixteen rows) and its modules' kit lists, AI_GUIDE.md's recipes (ten that needed a removed kit or module go; the rest stand alone), `docs/KITS.md`; `docs/MODE7.md` folded (`git show c90d6af:docs/MODE7.md`: Sky is the one Mode 7 kit left), AGENTS.md's row says where Sky is.
+
 ## 0.171.9 (2026-12-18)
 
 **Engine**
