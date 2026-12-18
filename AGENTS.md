@@ -54,6 +54,7 @@ Most of the repository is what the build writes: about 130 of its 150 MB. The so
 | motion capture as readable key poses: importing a library, the format, retargeting | `docs/MOCAP.md`, `src/mocap/` |
 | which suites cover the files you changed | `npm run test:which` (the `SUITES` table of `tools/test-run.mjs`). For files you have not changed yet: `node tools/test-run.mjs --list --files engine/modules/rewind.js,src/starter/66-road.js` (commas, no spaces) |
 | the suites on GitHub's own machines: a pull request's, and all of them for every push to main | `.github/workflows/tests.yml` (six shares side by side: `node tools/test-run.mjs --all --shard 2/6 --list` says what a share holds); its job `tests` answers for a commit. How to read it: `CLAUDE.md`, Checks |
+| pictures from a real browser where the machine has none (a screenshot, a filmstrip, read before a change that draws something merges) | the workflow Look (`.github/workflows/look.yml`) run on your branch, then `node tools/look.mjs --read <its job's log>`; the header of `tools/look.mjs` has the call. `CLAUDE.md`, Checks |
 | the work in flight, and what waits on the owner | `docs/HANDOFF-*.md`: each is a plan that opens with its status |
 | why a thing is the way it is | `docs/DECISIONS.md` |
 | what builders asked for that was not done | `docs/FEEDBACK-LOG.md` |

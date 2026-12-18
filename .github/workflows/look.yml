@@ -1,0 +1,43 @@
+# Pictures from a real browser for a session whose machine has none: by hand (Actions, Look, Run workflow) or by the
+# API, on any branch that holds this file. It builds, runs the commands it is given (each `node tools/<tool>.mjs ...`,
+# with no shell: tools/look.mjs) and prints every picture they wrote under check-output/ into its log, where
+# `node tools/look.mjs --read <the saved log>` writes them out again. CLAUDE.md, Checks.
+# A pull request that changes the tool or this file runs it once on the playground's yard, so the way itself is proved
+# end to end before it merges.
+name: Look
+
+on:
+  workflow_dispatch:
+    inputs:
+      commands:
+        description: 'What to look at, one command a line (or " ;; " between them): node tools/check.mjs "examples/emberdeep.html#playground" --seconds 2'
+        required: true
+  pull_request:
+    paths: ['tools/look.mjs', '.github/workflows/look.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    name: look
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: The four packages, and Playwright's Chromium
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          npx playwright install --with-deps chromium
+      - name: The build
+        run: node tools/build.mjs
+      - name: The commands, then the pictures they wrote
+        env:
+          LOOK_COMMANDS: >-
+            ${{ inputs.commands || 'node tools/check.mjs "examples/emberdeep.html#playground" --seconds 2' }}
+        run: node tools/look.mjs

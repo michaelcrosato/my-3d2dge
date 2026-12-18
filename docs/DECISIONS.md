@@ -5348,3 +5348,19 @@ still leave theirs out.
 - **Answered:** the mends, the owner's word; the four calls, this entry's, flagged in the pull request; reversible
 - **Landed in:** v0.171.4
 
+## D266 · 2026-12-18 · A look from GitHub's machines: pictures for a session that cannot open a browser
+
+- **Principle:** the owner's word (2026-12-18): "Make sure to do what we can to make sure the work is good." CLAUDE.md (Checks): look at what you
+  changed, read the screenshots, record a filmstrip for any animation. D264: a session whose machine has no browser reads its suites' result on
+  GitHub's machines. It could still not see one picture of what it had changed.
+- **Call:** the workflow Look (`.github/workflows/look.yml`) builds and runs the tools that take pictures on one of GitHub's machines, and prints
+  every picture they wrote under `check-output/` into its job's log, in base64 between marked lines; `node tools/look.mjs --read <the saved log>`
+  writes them out again, each checked against the hash its line carries. It runs only `node tools/<tool>.mjs <arguments>`, with no shell, and
+  never itself. It is started by hand or by the API on any branch that holds it, and a pull request that changes the tool runs it once on the
+  playground's yard, so the way itself is proved before it merges. Through the log and not as a stored file: a session's machine may reach
+  GitHub's API and not the store its files are kept in (this one's could not). A picture over 3 MB, or past 24 MB in a run, is named and left out.
+- **Why:** the suites say a page works, not that it looks right: v0.171.1's filming of the yard from above found thirteen faults no suite had
+  caught. A change that draws something is not done until its pictures have been read. What would change it: a browser on every session's own
+  machine (then the tools run where the work is, and this is one more way).
+- **Answered:** this session's call, flagged in the pull request; reversible: delete the workflow and the tool
+- **Landed in:** v0.171.5
