@@ -1143,7 +1143,7 @@ that finds an item needs more than its row says corrects the row in its own pull
 
 1. **Merges come one at a time, whoever writes.** Every merge bumps the version and rebuilds the pages, so the second
    of two branches never merges as it stands: it fetches, rebases, takes the next version and decision number,
-   rebuilds and lets its suites run again (`AGENTS.md`, "When main has moved"). For a change to the engine that is
+   rebuilds and lets its suites run again (`CLAUDE.md`, "When main has moved"). For a change to the engine that is
    every suite, 30 to 50 minutes on GitHub's machines (D264); for the playground's files alone, fewer than half of
    them; for a doc, four quick checks. So the writing goes side by side and the merging is a queue. A branch that
    waited costs a rebuild, not a rewrite, as long as its lane kept to its own files. And since D272 it runs again

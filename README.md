@@ -8,7 +8,7 @@
 |---|---|
 | play it | [`index.html`](index.html), the play file |
 | build a game on it | the [handoff package](dist/handoff/) for a coding agent, or one of the files under [Share it with an AI model](#share-it-with-an-ai-model) for a chat model |
-| change this repository | [`AGENTS.md`](AGENTS.md), the map (what is where, what to open for a task, what D76 or section 10j means), then [`CLAUDE.md`](CLAUDE.md), the rules for every change |
+| change this repository | [`CLAUDE.md`](CLAUDE.md): the rules for every change, then the map (what is where, what to open for a task, what D76 or section 10j means). [`AGENTS.md`](AGENTS.md) points there for agents that load it |
 | know why it is built this way | [`DOCTRINE.md`](DOCTRINE.md) |
 
 **On this page:** [North star](#north-star) · [How it works](#how-it-works) · [Share it with an AI model](#share-it-with-an-ai-model) · [Try it](#try-it) · [Emberdeep](#emberdeep-the-signature-game) · [What's in the engine](#whats-in-the-engine) · [Genre coverage](#genre-coverage) · [Build and check](#build-and-check) · [Versions](#versions) · [Docs](#docs)
@@ -326,7 +326,7 @@ npm run test:agent                # agent edition: header examples and a coverag
 npm run test:mocap                # both animation sets on the mannequin and the hero in every view, and the hero's captured moments in Emberdeep
 npm run test:clips                # no browser: the clip player (rig.clips), its errors, the search and strip tools, the package's clips example
 npm run doctrine:check            # the doctrine's quick checks: binary files, the manuals' and kits' sizes (said, no limits), the API boundary, the decisions log
-node tools/map-check.mjs          # the map: every path and npm script AGENTS.md, CLAUDE.md and this file name exists, and every doc is on the map
+node tools/map-check.mjs          # the map: every path and npm script CLAUDE.md, AGENTS.md and this file name exists, and every doc is on CLAUDE.md's map
 npm run test:determinism          # a fight in Emberdeep and in a starter game, played twice under the harness: the same pixels
 npm run test:replay               # sessions recorded in real time (desk, phone touch, a starter) replay to the same state
 npm run test:quarter              # Emberhold's Lantern Quarter and the play file's home: the town, the houses, the museum, the Workshop, the routes, the root's boot of Emberdeep and its fallback to the list
@@ -367,7 +367,7 @@ One version number covers the engine, its agent edition, the docs and the games:
 
 ## Docs
 
-- `AGENTS.md`: the map for whoever changes the repository, an agent or a person: what is where, what to open for a task (every doc in `docs/` has a row), how to search without reading the built files, and what the shorthand means (D76, F7.1, section 10j). Coding agents load it when they open the repository; `node tools/map-check.mjs` keeps it, `CLAUDE.md` and this file true.
+- `CLAUDE.md`: the one instruction file for whoever changes the repository, an agent or a person: the rules every change follows (versioning, building, testing), then the map: what is where, what to open for a task (every doc in `docs/` has a row), how to search without reading the built files, and what the shorthand means (D76, F7.1, section 10j). `AGENTS.md` only points to it, for the coding agents that load `AGENTS.md` by themselves; `node tools/map-check.mjs` keeps both and this file true.
 - `DOCTRINE.md`: what the engine optimizes (good ideas found per unit of time and tokens) and its ten principles for an engine built for AI coding agents, then how each applies here, what was grandfathered when it was adopted, and which check holds it. `docs/DECISIONS.md` logs every deviation, exception and call made without an answer, and is never cleaned up.
 - `docs/FEEDBACK-LOG.md`: the points from builders' feedback that we did not act on, counted by theme so patterns show. What we act on goes into a plan (`docs/HANDOFF-*.md`), then the changelog.
 - `API.md`: the API card, some 28,000 tokens (`npm run doctrine:check` counts it). It is embedded in every single-file edition.
@@ -379,7 +379,7 @@ One version number covers the engine, its agent edition, the docs and the games:
 - `docs/KITS.md`: how the engine grows by genre: what converts well, which system goes where (core, a module or the 3D engine), the kit diet, what every new kit has, the rules of every addition, the traps.
 - `docs/ENGINE-3D.md`: the 3D engine (`engine/my-3d2dge-3d.js`) and the 3D kits: how they sit on the 2D engine, what they hold, how they are checked, and what three.js and Rapier taught.
 - `docs/CHARACTERS.md`: adding a playable character to Emberdeep, from a brief to a checked hero: the scaffold, the body contract, the character test and the character sheet.
-- `CHANGELOG.md`: what each version changed, by part (rendering, animation, art, mocap, Emberdeep, characters, tools, docs). `CLAUDE.md`: the rules every change follows (versioning, building, testing).
+- `CHANGELOG.md`: what each version changed, by part (rendering, animation, art, mocap, Emberdeep, characters, tools, docs).
 - `docs/ASSETS.md`: the asset card: still objects and materials as data (`r.shape`, `E.MATERIALS`), the core library, writing an object and checking it with `tools/asset-sheet.mjs`. `docs/ASSET-IMPORT.md`: how the asset store is made from CC0 libraries (`tools/asset-fetch.mjs`, `asset-import.mjs`, `asset-set.mjs`, `asset-find.mjs`), adding a library step by step, provenance and fit.
 - `docs/CLIPS.md`: the clip card, for a game that plays captured moves: `Mocap.drive(rig, set)` once and `rig.clips.play(name)` (crossfades, loops, holds, the upper body alone, cues, travel), finding a clip by words (`tools/anim-find.mjs`), seeing one with no browser (`tools/anim-strip.mjs`), cutting a small set (`tools/anim-set.mjs`), and the package's example (`src/handoff/clips/`).
 - `docs/MOCAP.md`: importing ready-made skeletal animation into the readable key-pose format: a step-by-step guide to adding a library (`tools/to-glb.py` converts Blender, FBX and BVH files, `tools/anim-import.mjs` imports, `tools/anim-sheet.mjs` draws contact sheets for the catalog, `tools/anim-set.mjs` picks a game's clips), where to get more animation and what it costs, retargeting onto the engine's rigs, and the hero's captured moments.

@@ -1,8 +1,9 @@
 // The map's check: every path and npm script that the files an agent opens first name must exist. Those files are
-// AGENTS.md (the map), CLAUDE.md (the rules) and README.md (the tour). An agent that opens the repository cold goes
-// where they point, so a file that was moved, renamed or deleted has to leave them in the same change: a map that
-// names what is gone costs every later reader a search. Quick, no browser, no dependencies; npm run test:changed and
-// npm test always run it, beside the version, syntax and doctrine checks (tools/test-run.mjs).
+// CLAUDE.md (the rules and the map), AGENTS.md (which only points to it) and README.md (the tour). An agent that
+// opens the repository cold goes where they point, so a file that was moved, renamed or deleted has to leave them in
+// the same change: a map that names what is gone costs every later reader a search. Quick, no browser, no
+// dependencies; npm run test:changed and npm test always run it, beside the version, syntax and doctrine checks
+// (tools/test-run.mjs).
 //   node tools/map-check.mjs              the three files; exit code 1 when a name leads nowhere
 //   node tools/map-check.mjs docs/KITS.md other Markdown files, by the same rules
 // What it reads, in `code` and in fenced blocks, and as the target of a [link](target):
@@ -12,7 +13,7 @@
 //   a file    a bare NAME.md, index.html or package.json must be some tracked file's name (DESIGN.md is Emberdeep's)
 //   a script  npm run <name> must be one of package.json's scripts (npm test is its "test")
 // What is gone is said in words, without its path: the changelog and the decisions log keep the history.
-// And the map is whole: every Markdown file in docs/ is named in AGENTS.md, by its path or by a pattern
+// And the map is whole: every Markdown file in docs/ is named in CLAUDE.md, by its path or by a pattern
 // (docs/HANDOFF-*.md), so a new doc is put where an agent will find it.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -77,12 +78,12 @@ for (const file of FILES) {
 
 // every doc on the map (the default run only: a file given by name is checked for what it names)
 let docs = 0;
-if (!given.length && existsSync(join(root, 'AGENTS.md'))) {
-  const named = [...readFileSync(join(root, 'AGENTS.md'), 'utf8').matchAll(/`(docs\/[^`\s]+)`/g)].map(m => m[1]);
+if (!given.length && existsSync(join(root, 'CLAUDE.md'))) {
+  const named = [...readFileSync(join(root, 'CLAUDE.md'), 'utf8').matchAll(/`(docs\/[^`\s]+)`/g)].map(m => m[1]);
   const covers = (n, f) => n === f || (n.includes('*') && new RegExp('^' + n.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*') + '$').test(f));
   for (const f of readdirSync(join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => 'docs/' + f)) {
     docs++;
-    if (!named.some(n => covers(n, f))) problems.push(`AGENTS.md: ${f} is not on the map (a row of "Find it fast" that says what it answers)`);
+    if (!named.some(n => covers(n, f))) problems.push(`CLAUDE.md: ${f} is not on the map (a row of "Find it fast" that says what it answers)`);
   }
 }
 

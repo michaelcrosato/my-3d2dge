@@ -137,9 +137,8 @@ A principle without a check drifts.
   waits.
 - **In the engine, a call that is hard to undo:** one that reaches outside the repository or can't be taken back with a
   revert (deleting what others rely on, publishing, spending, a license). Escalate: say which principle, what you
-  recommend and why, arm a wake-up timer for 15 minutes, and keep working on whatever doesn't depend on the answer;
-  with nothing left, end your turn and let the timer bring you back. If it fires with no response, make your call in
-  its own commit and continue. An answer that comes first cancels the timer. For the rest of that run, or until a
+  recommend and why, and keep working on whatever doesn't depend on the answer. The call itself waits for the owner's
+  answer: if the work ends first, leave it undone and say so in the PR (D275). For the rest of that run, or until a
   human responds, report further conflicts without stopping.
 - **Record:** every call made without a response, reversible or not, goes in the decisions log (date, principle, the call, why, the commit)
   and in the PR description. The log is never cleaned up.
@@ -183,7 +182,7 @@ D16). `doctrine-check` holds the manuals to it.
 
 | Principle | Here | Grandfathered or open | Checked by |
 |---|---|---|---|
-| 1 Agent-readable | The agent edition's header is the whole manual for coding agents: a complete game and the API (10,298 tokens; 8,952 at adoption). The API card is embedded in every single-file edition (27,620; 12,217 at adoption). The API index (`API-INDEX.md`, written from the engine by `tools/api-index.mjs`) lists every public name with its signature and description (72,563; 27,270 when it began, D17), answering the lookups agents went to the source for (D38 to D42). The agent edition's sections start with greppable `// ---- N. NAME` banners, the full engine's with `/* ====` headers. A module (`engine/modules/`) is a small file of its own whose header is its manual, about 1,500 (D50). These sizes are known, not limits (D252): `doctrine-check` counts them each time. The agents who change the repository have a map, `AGENTS.md`: what is where, what the shorthand means, and searches and diffs that leave out what the build writes (`.ignore`, `.gitattributes`). | | `doctrine-check` (the sizes; every public name described in the index, and its lookups answered), `agent-test` (the header's games run on both engines), `contract-test` (the cards' and the index's examples run), `map-check` (the map, the rules and the README name only what exists; every doc is on the map) |
+| 1 Agent-readable | The agent edition's header is the whole manual for coding agents: a complete game and the API (8,952 tokens at adoption). The API card is embedded in every single-file edition (12,217 at adoption). The API index (`API-INDEX.md`, written from the engine by `tools/api-index.mjs`) lists every public name with its signature and description (27,270 tokens when it began, D17), answering the lookups agents went to the source for (D38 to D42). The agent edition's sections start with greppable `// ---- N. NAME` banners, the full engine's with `/* ====` headers. A module (`engine/modules/`) is a small file of its own whose header is its manual (D50). These sizes are known, not limits (D252): `doctrine-check` counts them each time, so this row keeps none of today's. The agents who change the repository have one instruction file, `CLAUDE.md` (`AGENTS.md` points to it): the rules, then a map of what is where, what the shorthand means, and searches and diffs that leave out what the build writes (`.ignore`, `.gitattributes`). | | `doctrine-check` (the sizes; every public name described in the index, and its lookups answered), `agent-test` (the header's games run on both engines), `contract-test` (the cards' and the index's examples run), `map-check` (the map, the rules and the README name only what exists; every doc is on the map) |
 | 2 Agent-operable | Emberdeep: `window.__ed`, deep links (`#depth-7`, `#gallery/...`), Settings' tuning pages over the `TUNE` knobs. The stress test: `window.__game`, `?cam=` links. `tools/ed-play.mjs` scripts input. | Any moment of a recorded session is reachable: `tools/replay.mjs --to <frame>` (v0.17.0). **Open:** live tuning of a game's numbers is Emberdeep's own (its `TUNE` knobs); move it into the engine when a second game needs it. | the suites drive every page through these handles |
 | 3 Headless | Every suite runs in headless Chromium, and a game runs in Node with no screen at all (`new E.Game({ headless: true })`, `game.advance`, `input.tap`; v0.19.0). `tools/check.mjs` plays a page and notes cheap-looking frames; `tools/filmstrip.mjs` records frame strips and `--compare` marks every pixel a change touched. Humans judge from the built pages: every one two taps from the first paint of the home (`index.html`, Emberdeep's title since v0.121.0, D139: its **EVERY PAGE**, then the page), the notes to check (**TO CHECK**) and the list one tap, and `?list` the plain list with no engine (D132). | | `npm test` |
 | 4 Assets | Stricter than the doctrine: no image, sound or font files; fonts are drawn by code. Motion capture is stored as readable key poses with its provenance. | Approved (D7): the pictures our tools draw for the docs (`docs/assets/`). | `doctrine-check` (assets) |
@@ -252,8 +251,8 @@ to copy for each genre, and the 3D engine for survival horror, and the package c
 
 - `node tools/doctrine-check.mjs`: assets, the manuals' and the kits' sizes (counted and said, never a limit: D252), the API boundary, the logs that are never cleaned up (decisions and feedback), and the API index (current, every public name described, its lookups answered), and a builder's copy (the manuals a builder reads say the engine is theirs to change, D76). Quick, no
   browser; `npm run test:changed` and `npm test` always run it, beside the version and syntax checks.
-- `node tools/map-check.mjs`: the files an agent opens first (`AGENTS.md`, the map; `CLAUDE.md`, the rules; `README.md`, the
-  tour) name only paths and npm scripts that exist, and every doc in `docs/` is on the map. Quick, no browser, no
+- `node tools/map-check.mjs`: the files an agent opens first (`CLAUDE.md`, the rules and the map; `AGENTS.md`, which
+  points to it; `README.md`, the tour) name only paths and npm scripts that exist, and every doc in `docs/` is on the map. Quick, no browser, no
   dependencies; it always runs, beside the version, syntax and doctrine checks.
 - `node tools/determinism-test.mjs`: Emberdeep and a starter game, recorded twice under the harness, must match pixel for
   pixel. It runs when the engine, Emberdeep, the starters or the harness change.
@@ -276,7 +275,6 @@ to copy for each genre, and the 3D engine for survival horror, and the package c
 The decisions log is `docs/DECISIONS.md`. A call made without a response is also named in the pull request's
 description. A deviation in a prototype goes in one line in its `labs.json` entry instead.
 
-Reversible calls are made at once (D13); the timer is for the rest. The 15-minute timer, in a cloud session (D11): `send_later` (the claude-code-remote tools) with `delay_minutes: 15`
-delivers a message back into the same session, even after the turn has ended; if the human answers first,
-`delete_trigger` cancels it. Where no such tool exists, ask, keep working, and make the call when the work reaches the
-point that needs the answer.
+Reversible calls are made at once (D13). A call that is hard to undo waits for the owner's answer, with no timer: today's
+coding agents will not publish, spend or delete what others rely on without a yes, and a call a revert can't undo is the
+one that most needs one (D275, which replaced the 15-minute timer of D11).
