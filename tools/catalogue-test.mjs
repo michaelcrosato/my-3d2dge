@@ -1,4 +1,4 @@
-// The catalogue suite (docs/HANDOFF-52IN1.md, A7): Emberdeep's page and the play file as 52in1 reads them, by its own
+// The catalogue suite (git show c90d6af:docs/HANDOFF-52IN1.md, A7): Emberdeep's page and the play file as 52in1 reads them, by its own
 // checker (vendor/hub/catalogue-check.mjs, pinned: tools/vendor-hub.mjs), offline, so it runs anywhere Node does.
 //   1. vendor/hub/ is the pinned copy of 52in1's files, byte for byte (tools/vendor-hub.mjs --check)
 //   2. for each page (index.html, the play file: the game 52in1 has, my-3d2dge, its home Emberdeep, D250; and
@@ -39,14 +39,14 @@ const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  
 const lineOf = (html, n) => html.split('\n')[n - 1] || '';
 const DIALOG = /(?:\bwindow\.|(?<![.\w$]))(?:alert|confirm|prompt)\s*\(\s*["'`]/g;
 /** the notes the checker gives that stay, each with why: a test of the note's text (and the page's line it names), the
- *  reason. A note not here fails the suite (fix it, or write it here with its reason and in docs/HANDOFF-52IN1.md) */
+ *  reason. A note not here fails the suite (fix it, or write it here with its reason and in git show c90d6af:docs/HANDOFF-52IN1.md) */
 const ACCEPTED = [
   { pages: ['emberdeep', 'play'], test: t => /navigator\.hid/.test(t),
     why: 'the DualSense module (engine/modules/dualsense.js) opens a controller itself only outside the hub; in 52in1 it never does, and reads window.AIHubSettings.dualsense, as the catalogue says of this engine' },
   // (the note names the file: index.html here, games/my-3d2dge-vX.Y.Z.html in the package)
   { pages: ['play'], test: (t, html) => { const m = /^(?:games\/)?[\w.-]+\.html:(\d+) shows a browser dialog/.exec(t); if (!m) return false; const hits = [...lineOf(html, +m[1]).matchAll(DIALOG)].map(h => h.index); const line = lineOf(html, +m[1]); return hits.length > 0 && hits.every(i => /^prompt\s*\(\s*'[a-z0-9]+',/.test(line.slice(i))); },
     why: 'the kits\' own helper prompt(action, words), which names the player\'s key or button for an action (src/starter/00-shell.js, src/starter3d/00-shell.js): no browser dialog, though the checker\'s rule reads one in its name' },
-  // online only (--online, --library): the wall's own games, compared (docs/HANDOFF-52IN1.md, A7 and Parts L and M). Not
+  // online only (--online, --library): the wall's own games, compared (git show c90d6af:docs/HANDOFF-52IN1.md, A7 and Parts L and M). Not
   // accepted, so they fail: "emberdeep is on the wall as ..." (Emberdeep's own page isn't handed in: D250), and any other
   // namesake
   { pages: ['emberdeep'], test: t => /^the wall already shows a game called "Emberdeep" \(drive-emberdeep-foundry\): this one would show as "Emberdeep \([^"()]+\)"/.test(t),
@@ -87,7 +87,7 @@ function hold(P, where, html, game, others, pkg) {
     const a = ACCEPTED.find(A => A.pages.includes(P.id) && A.test(n.text, html));
     const taken = !a && P.id === 'emberdeep' && /^emberdeep is on the wall as /.test(n.text);   // (never accepted: D244)
     check(`${where}: the ${n.level === 'note' ? 'note (·)' : 'note'} "${n.text.slice(0, 110)}${n.text.length > 110 ? '…' : ''}"${a ? ' stays: ' + a.why : ''}`, !!a,
-      a ? '' : taken ? 'the wall\'s emberdeep is another game: this would be its next build. A renaming call for the owner (D244), never written down here' : 'not one written down: fix it, or add it to ACCEPTED with its reason (and to docs/HANDOFF-52IN1.md)');
+      a ? '' : taken ? 'the wall\'s emberdeep is another game: this would be its next build. A renaming call for the owner (D244), never written down here' : 'not one written down: fix it, or add it to ACCEPTED with its reason (and to git show c90d6af:docs/HANDOFF-52IN1.md)');
   }
   const f = game ? game.fields : {};
   const sessionOk = Object.entries(P.session).every(([k, v]) => (f[k] ?? null) === v), says = JSON.stringify(Object.fromEntries(Object.keys(P.session).map(k => [k, f[k] ?? null])));

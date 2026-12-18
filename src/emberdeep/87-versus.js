@@ -1,6 +1,6 @@
 /* =============================================================================
  * VERSUS: two to four heroes on one device turned on each other in the Proving Grounds, the waves still coming
- * (DESIGN.md, Several heroes; docs/HANDOFF-52IN1.md, Part H). The lobby's MODE row starts it (85-join.js); its numbers are
+ * (DESIGN.md, Several heroes; git show c90d6af:docs/HANDOFF-52IN1.md, Part H). The lobby's MODE row starts it (85-join.js); its numbers are
  * knobs (01-tune.js, Versus). PTY.vs is the round (VS_round), null in any other game; each hero's own tally is h.vs.
  *   the heroes   nobody's own: a trial hero each (VS_hero), built the same every time from his character alone, his level,
  *                gear and skills. Player 1's own waits in PTY.saved and comes back as they leave; nothing is saved meanwhile

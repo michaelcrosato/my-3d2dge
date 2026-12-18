@@ -1,9 +1,11 @@
 # Handoff: the lean repo (sixteen kits out, two handoffs, less to carry)
 
-> **Status (2026-12-18, at v0.171.8): stage 0 merged (`c90d6af`); stage 1, the kits, in progress (its draft pull
-> request is the claim).** Stages 1 to 4 follow, one pull request each, in order. [Progress](#progress) says what has landed; [Resume](#resume)
-> says how to pick it up. The owner's decisions are D268. Baseline: v0.171.7 (`969b4a2`), tracked files 171,192,867 bytes
-> (`git ls-files -z | xargs -0 du -cb | tail -1`), 96 source files hit by [the sweep](#the-sweep).
+> **Status (2026-12-18, at v0.176.0): done.** The four stages are merged, one pull request each: the sixteen kits
+> (v0.172.0, #345, `df0390a`), the orphaned engine code (v0.174.0, #346), the handoffs (v0.175.0, #349) and the CMU
+> library with the finished plans (v0.176.0, this one); [Progress](#progress) has each. [The sweep](#the-sweep) prints
+> nothing; the tracked files went from 171,192,867 bytes (v0.171.7) to about 80.4 MB. What waits on the owner is in
+> `docs/HANDOFF-OWNER.md`; what this plan left for the owner, in [For the owner](#for-the-owner). It is temporary: it
+> folds away (`git show <its last commit>:docs/HANDOFF-LEAN.md`) when the owner has read For the owner.
 
 ## The owner's word (2026-12-18, D268)
 
@@ -110,16 +112,16 @@ screen's check stood on the vehicles page (the split screen itself stays, and Em
 
 ## The sweep
 
-Must print nothing on main after stage 4 (the regex is also in `git show <this plan's commit>`; tighten it where a hit
-is a false friend, and say so here):
+Must print nothing on main after stage 4 (the history, this plan and the CMU ledger's data are left out; `FLIGHT` and
+`CRAWLER` are not searched bare: Sky's family and its FLIGHT SCHOOL, and Emberdeep's CRAWLER rig, are false friends;
+the Hall of the Road's `road` is not searched either):
 
 ```
-rg -P -n '(15-pointclick|25-metroidvania|31-blaster|32-arcade|35-puzzle|37-rhythm|65-kart|66-road|67-zero|68-special|68-sports|70-stealth|starter3d/(20-platformer|50-racing|60-flight|70-crawler))|my-3d2dge-(pointclick|metroidvania|blaster|arcade|puzzle|rhythm|kart|road|zero|special|sports|stealth|3d-platformer|3d-racing|3d-flight|3d-crawler)\b|kits/(pointclick|metroidvania|blaster|arcade|puzzle|rhythm|kart|road|zero|special|sports|stealth|3d-(platformer|racing|flight|crawler))\.|\b(POINTCLICK|MVANIA|BLASTER|PUZZLE|RHYTHM|KART|ZERO|SPECIAL|SPORTS|STEALTH|RACING|FLIGHT|CRAWLER)\b|modules/(click|rooms|drive|road|rewind|songs|rhythm|mga)\.js|E\.(Click|Walkbox|World|Car|Race|Road|Rewind|Songbook|Rhythm|MGA)\b|\bworld\.(vehicle|track|flyer)\b|DIET3D|my-3d2dge-compact\.html|my-3d2dge\.min\.js|(?<!:)docs/(HANDOFF-(52IN1|MUSEUM|FRONT|REVIEW|CONTROLS|FINISH)|LAB-3D)\.md' -g '!CHANGELOG.md' -g '!docs/DECISIONS.md' -g '!docs/FEEDBACK-LOG.md' -g '!docs/HANDOFF-LEAN.md' -g '!API-INDEX.md' -g '!src/mocap/catalogs/cmu-takes.tsv'
+rg -P -n '(15-pointclick|25-metroidvania|31-blaster|32-arcade|35-puzzle|37-rhythm|65-kart|66-road|67-zero|68-special|68-sports|70-stealth|starter3d/(20-platformer|50-racing|60-flight|70-crawler))|my-3d2dge-(pointclick|metroidvania|blaster|arcade|puzzle|rhythm|kart|road|zero|special|sports|stealth|3d-platformer|3d-racing|3d-flight|3d-crawler)\b|kits/(pointclick|metroidvania|blaster|arcade|puzzle|rhythm|kart|road|zero|special|sports|stealth|3d-(platformer|racing|flight|crawler))\.|\b(POINTCLICK|MVANIA|BLASTER|PUZZLE|RHYTHM|KART|ZERO|SPECIAL|SPORTS|STEALTH|RACING)\b|modules/(click|rooms|drive|road|rewind|songs|rhythm|mga)\.js|E\.(Click|Walkbox|World|Car|Race|Road|Rewind|Songbook|Rhythm|MGA)\b|\bworld\.(vehicle|track|flyer)\b|DIET3D|my-3d2dge-compact\.html|my-3d2dge\.min\.js|(?<![:\w/])docs/(HANDOFF-(52IN1|MUSEUM|FRONT|REVIEW|CONTROLS|FINISH)|LAB-3D|MODE7)\.md' src tools docs engine AGENTS.md CLAUDE.md README.md API.md AI_GUIDE.md DOCTRINE.md package.json .gitignore -g '!docs/DECISIONS.md' -g '!docs/FEEDBACK-LOG.md' -g '!docs/HANDOFF-LEAN.md' -g '!src/mocap/catalogs/cmu-takes.tsv'
 git ls-files examples/cmu-lib | wc -l   # 0
 ```
 
-At v0.171.7 it hits 96 files; the most: contract-test.mjs, labs.json, AI_GUIDE.md, MODE7.md, README.md, API.md,
-HANDOFF-FRONT.md, the 3D engine and ENGINE-3D.md, HANDOFF-FINISH.md, the shells' lines, build.mjs, Emberdeep's DESIGN.md.
+At v0.171.7 the first version of it hit 96 files; on the stage 4 branch it prints nothing.
 
 ## For the owner
 
@@ -141,9 +143,9 @@ and an objective could carry those cases again (`tools/fixtures/`), if the owner
 | --- | --- | --- | --- | --- |
 | 0 | this plan, D268 | v0.171.8 | `c90d6af` | merged |
 | 1 | the sixteen kits | v0.172.0 | (this merge) | merged (PR #345) |
-| 2 | the orphaned engine code | v0.174.0 | | open (PR #346) |
-| 3 | the handoffs | v0.175.0 | | open |
-| 4 | the CMU library, the finished plans | | | |
+| 2 | the orphaned engine code | v0.174.0 | | merged (PR #346) |
+| 3 | the handoffs | v0.175.0 | | merged (PR #349) |
+| 4 | the CMU library, the finished plans | v0.176.0 | | merged (its PR) |
 
 ## Resume
 

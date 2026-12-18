@@ -1,4 +1,4 @@
-// Emberdeep's shared world, controlled (docs/HANDOFF-52IN1.md, Part J; src/emberdeep/98-net.js): examples/emberdeep.html in
+// Emberdeep's shared world, controlled (git show c90d6af:docs/HANDOFF-52IN1.md, Part J; src/emberdeep/98-net.js): examples/emberdeep.html in
 // the scripted hub (tools/fixtures/hub-host.html: 52in1's own bridge and round) over a poor network (150 ± 50 ms, 5% of the
 // unreliable messages lost), in Chromium. What only a browser shows: what a player sees and presses. The numbers of whole
 // rounds are tools/hub-sim.mjs --page's (no browser).

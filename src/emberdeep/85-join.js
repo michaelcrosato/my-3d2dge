@@ -1,5 +1,5 @@
 /* =============================================================================
- * JOINING: two to four players on one device (DESIGN.md, Several heroes; docs/CONTROLS.md; docs/HANDOFF-52IN1.md, Part H)
+ * JOINING: two to four players on one device (DESIGN.md, Several heroes; docs/CONTROLS.md; git show c90d6af:docs/HANDOFF-52IN1.md, Part H)
  * The engine's section 10j has the players (game.players, each an input of its own) and the way in (game.allowJoin: Options
  * on a pad no one holds, 2 on the keyboard); 19-heroes.js the list of heroes and the keyboard's halves; 86-party.js the
  * party's rules. Here is how a player gets a hero and how he goes:

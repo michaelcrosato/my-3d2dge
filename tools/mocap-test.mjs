@@ -24,6 +24,7 @@ page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' &&
 await page.goto(pathToFileURL(resolve('examples/mocap-lab.html')).href + '#Idle_Loop');
 await page.waitForFunction(() => window.__mocap && __mocap.game.fps > 0, null, { timeout: 15000 });
 
+await page.evaluate(v => { window.__hasCmuLib = v; }, existsSync(resolve('examples/cmu-lib/index.js')));   // (the CMU library is made, not committed: D268)
 const report = await page.evaluate(async () => {
   const M = __mocap, R = MocapReadable, out = { sets: {}, frames: 0, bad: [] }, wait = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const views = My3D2dge.VIEW_ORDER, X = new Float32Array(R.P * 3), Y = new Float32Array(R.P * 3);
@@ -118,8 +119,8 @@ const report = await page.evaluate(async () => {
     M.setView('threequarter');
   }
   // the CMU library (?set=library, examples/cmu-lib): takes of different subjects load as they are picked and play on
-  // both figures (a 60 fps subject, a long take's part, a take the site never described)
-  {
+  // both figures (a 60 fps subject, a long take's part, a take the site never described); only where it was made (D268)
+  if (window.__hasCmuLib) {
     M.setCast('both'); await M.setLibrary('02_01');
     for (const name of ['02_01', '79_38', '15_05_part3', '121_01', '140_08']) {
       if (!M.LIBRARY.byName[name]) { out.bad.push('CMU library: no take ' + name); continue; }
@@ -159,7 +160,8 @@ problems.push(...report.bad);
   for (const r of rows) if (!/error|not downloaded/.test(r.flags) && !(r.sec && r.category && /^\d+\/\d+$/.test(r.fit) && /^[\d.]+-[\d.]+$/.test(r.active))) { problems.push('CMU ledger: take ' + r.id + ' is not fully measured'); break; }
   // and the lab's CMU library has every take of it, each subject's file beside the index
   const libDir = resolve('examples/cmu-lib'), sb = { window: {} };
-  try {
+  if (!existsSync(resolve(libDir, 'index.js'))) console.log('  (the CMU library, examples/cmu-lib, is out of git since D268: its checks wait for node tools/cmu.mjs all, then library)');
+  else try {
     (await import('node:vm')).runInNewContext(readFileSync(resolve(libDir, 'index.js'), 'utf8'), sb);
     const X = sb.window.CMU_LIB, have = new Set(X.takes.map(t => t[0]));
     for (const r of rows) if (!/error|not downloaded/.test(r.flags) && !have.has(r.id)) { problems.push('the CMU library lacks take ' + r.id); break; }
@@ -172,4 +174,4 @@ problems.push(...report.bad);
 }
 if (problems.length) { console.error('mocap lab: ' + problems.length + ' problem(s)\n  ' + [...new Set(problems)].slice(0, 40).join('\n  ')); process.exit(1); }
 const sets = Object.entries(report.sets).map(([id, s]) => `${id} ${s.clips} clips (${s.keys} key poses, ${s.fit.toFixed(1)} mm from the capture)`).join(', ');
-console.log(`mocap lab: ${sets}; ${report.frames} poses checked on the mannequin and the hero; the CMU library: ${report.library.takes} takes, ${report.library.loaded} subjects loaded and played; no problems`);
+console.log(`mocap lab: ${sets}; ${report.frames} poses checked on the mannequin and the hero; the CMU library: ${report.library ? report.library.takes + ' takes, ' + report.library.loaded + ' subjects loaded and played' : 'not made here (D268)'}; no problems`);

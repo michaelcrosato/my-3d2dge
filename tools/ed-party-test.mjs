@@ -1,4 +1,4 @@
-// A party on one screen (docs/HANDOFF-52IN1.md, Part H; src/emberdeep/DESIGN.md, Several heroes; 86-party.js), in the built
+// A party on one screen (git show c90d6af:docs/HANDOFF-52IN1.md, Part H; src/emberdeep/DESIGN.md, Several heroes; 86-party.js), in the built
 // game, in Chromium: what tools/ed-party-sim.mjs, which has no pixels and no keyboard, cannot see. Every page runs on a
 // clock that moves only with the test's steps (1/60 s each), Math.random seeded, as tools/ed-moves-test.mjs's.
 //   1. alone    one player and nothing of a party: Digit2 on the title and in a depth seats nobody; 600 steps of the
@@ -37,7 +37,7 @@
 //               portal, a house, the next depth, a fall and a raise. Then VIEW turned in the lobby, and depth 1 played to its
 //               end by two pads, and by the keyboard's halves; versus split, by two pads: a round to its end, its result once over
 //               both, a rematch, home; pictures of it for two, three and four on versus' sizes. Pictures: check-output/ed-split/
-// The numbers are the design's (docs/HANDOFF-52IN1.md, Part H).
+// The numbers are the design's (git show c90d6af:docs/HANDOFF-52IN1.md, Part H).
 // Pads are stand-ins (window.testPads, as tools/players-test.mjs's), keys Playwright's. Who plays a depth by them is the
 // autopilot's mind (__ed.party.think: what it would do), turned into sticks, buttons and keys. Pictures: check-output/ed-party/.
 // Page errors and engine warnings (my-3D2dge: / EMBERDEEP:) fail it.

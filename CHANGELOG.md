@@ -5,6 +5,11 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.176.0 (2026-12-18)
+
+- **Mocap**: the Mocap Lab's CMU library (`examples/cmu-lib`, 68 MB, every take of the CMU database) leaves git, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 4): `node tools/cmu.mjs all`, then `node tools/cmu.mjs library`, makes it; `.gitignore` keeps it out. The clip recipe (the agent edition's header, AI_GUIDE.md) cuts `Jump_Kick` from the curated `src/mocap/sets/cmu.js`; `mocap-test` checks the library only where it was made.
+- **Docs**: six finished plans and `docs/LAB-3D.md` folded (`git show c90d6af:docs/<name>.md`): HANDOFF-52IN1, -MUSEUM, -FRONT, -REVIEW, -CONTROLS, -FINISH; the 52in1 standards now in Emberdeep's DESIGN.md (Sessions); `docs/HANDOFF-OWNER.md` is the one short list of what waits on the owner; every reference to a folded plan is its pointer. The lean plan done: its sweep prints nothing.
+
 ## 0.175.0 (2026-12-18)
 
 - **Engine**: two engine files are the handoffs, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 3): the bare-bones `dist/my-3d2dge-agent.js` and the all-encompassing `dist/my-3d2dge.js` (with `dist/my-3d2dge-3d.js` beside it), both in the handoff package with the kept kits. `dist/my-3d2dge-compact.html` and `dist/my-3d2dge.min.js` retire; `dist/my-3d2dge.html` and `dist/my-3d2dge-3d.html` stay as the play file's and the Labs page's pages, not handoffs.

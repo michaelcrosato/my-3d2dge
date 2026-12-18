@@ -1,5 +1,5 @@
 /* =============================================================================
- * SCENES AND THE ATTRACT MODE (docs/HANDOFF-52IN1.md, Part E; DESIGN.md, "Scenes and the attract mode")
+ * SCENES AND THE ATTRACT MODE (git show c90d6af:docs/HANDOFF-52IN1.md, Part E; DESIGN.md, "Scenes and the attract mode")
  * A SCENE (def('scene', id, spec), the specs in 91-reel.js) opens straight into a part of the game, set up the same way
  * every time, whatever was on screen: a depth (the layout of a fresh hero's first visit), the Lantern Quarter or the
  * Proving Grounds; a hero of its own (character, level, kit, skills); where he stands; what the autopilot does there;

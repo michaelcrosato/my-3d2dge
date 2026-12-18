@@ -56,7 +56,7 @@ rounds found real defects a player meets in a minute. Rounds 3 to 5 mostly found
    pages at a TV's size (`E.Shell`), notices clear of the touch buttons.
 4. **Each game:** the genre's keys, the pad's layout, the touch layout held both ways, its context actions, its assists.
 5. **The extras last** (a DualSense's), each behind its permission.
-6. **Verify:** each page's checks, the pixel comparison, then the owner's play test (`docs/HANDOFF-CONTROLS.md`).
+6. **Verify:** each page's checks, the pixel comparison, then the owner's play test (`git show c90d6af:docs/HANDOFF-CONTROLS.md`).
 
 ## Tools to reuse
 

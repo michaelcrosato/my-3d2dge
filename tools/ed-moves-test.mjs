@@ -1,4 +1,4 @@
-// The hero's moves (src/emberdeep/24-moves.js; docs/HANDOFF-52IN1.md, Part G), checked in the built game, in Chromium.
+// The hero's moves (src/emberdeep/24-moves.js; git show c90d6af:docs/HANDOFF-52IN1.md, Part G), checked in the built game, in Chromium.
 // Every page runs on a clock that moves only with the test's steps (1/60 s each, no frames drawn but the boot's) with
 // Math.random seeded and counted, so a run is the same every time. A depth's visit is chosen by
 // h.visits[d] = k - 1 before __ed.descend(d) (90-scenes.js).

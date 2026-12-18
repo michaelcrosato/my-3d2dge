@@ -1,4 +1,4 @@
-// Emberdeep's 52in1 round, controlled (docs/HANDOFF-52IN1.md, Part C-2; src/emberdeep/98-hub.js): examples/emberdeep.html
+// Emberdeep's 52in1 round, controlled (git show c90d6af:docs/HANDOFF-52IN1.md, Part C-2; src/emberdeep/98-hub.js): examples/emberdeep.html
 // in the scripted hub (tools/fixtures/hub-host.html: 52in1's own bridge and round, no latency, nothing moving but what
 // the test does), in Chromium, served from the repository's root.
 //   1. straight into the round: each copy opens into depth 1 with no key pressed, readies by itself, and its boot leaves

@@ -77,4 +77,4 @@ The longest part of the pass: four rounds of review and fixes before the right r
 - The gyro through the stand-in: a slow turn moves the aim all the way, nothing creeps at rest, a worn controller laid
   down after pans creeps no further; each check failing with the gyro silent.
 - `tools/ed-controls-test.mjs` does all three for Emberdeep; `tools/standard-test.mjs` the glyphs and labels.
-- No stand-in replaces a real DualSense on a TV: the owner's play test (`docs/HANDOFF-CONTROLS.md`).
+- No stand-in replaces a real DualSense on a TV: the owner's play test (`git show c90d6af:docs/HANDOFF-CONTROLS.md`).

@@ -1,4 +1,4 @@
-// Several heroes in one world (docs/HANDOFF-52IN1.md, Part H; src/emberdeep/DESIGN.md, Several heroes; 19-heroes.js),
+// Several heroes in one world (git show c90d6af:docs/HANDOFF-52IN1.md, Part H; src/emberdeep/DESIGN.md, Several heroes; 19-heroes.js),
 // with no browser: Emberdeep's built page in a stand-in page (tools/page.mjs), Math.random seeded (mulberry32, as
 // tools/filmstrip.mjs seeds it), the game stepped by hand (game.advance(1 / 120) and the page's clock). Parts H-1a, H-1b, H-2, H-3 and I:
 //   1. census   (text only, a second) each literal `ED.hero` (player 1's hero) and `game.input` (player 1's input) left

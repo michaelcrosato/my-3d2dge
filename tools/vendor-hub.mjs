@@ -1,4 +1,4 @@
-// Vendors 52in1's own files into vendor/hub/ (docs/HANDOFF-52IN1.md, call 4; D147): the session client a game pastes
+// Vendors 52in1's own files into vendor/hub/ (git show c90d6af:docs/HANDOFF-52IN1.md, call 4; D147): the session client a game pastes
 // unmodified as its first script (session.js: the AI Hub Session Protocol), the harness that tests a game in each online
 // mode (harness.html, with the bridge and the round it loads), the catalogue's checker (catalogue-check.mjs) and their
 // licence (MIT). The one code in a game that this repository did not write, and the tools that judge a game as the hub

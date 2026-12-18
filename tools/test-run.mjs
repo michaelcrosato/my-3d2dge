@@ -50,7 +50,7 @@ const SUITES = [
   ['new-character', 'node tools/new-character.mjs --test', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/new-character.mjs', 'docs/CHARACTERS.md']],
   ['ed-tune', 'node tools/ed-tune-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-tune-test.mjs']],
   ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs']],
-  // Emberdeep in the three test languages (B5 of docs/HANDOFF-52IN1.md): its parts and their lines files, the page, the
+  // Emberdeep in the three test languages (B5 of git show c90d6af:docs/HANDOFF-52IN1.md): its parts and their lines files, the page, the
   // block's writer; the engine's side (section 6b: E.t, the test languages, the device's font) is the engine's, whose
   // change runs every suite (EVERYTHING, below)
   ['ed-lang', 'node tools/ed-lang-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/lines.mjs', 'tools/ed-lang-test.mjs'], { mins: 12 }],
@@ -107,7 +107,7 @@ const SUITES = [
   ['replay', 'node tools/replay-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'src/labs.template.html', 'tools/play.mjs', 'tools/replay.mjs', 'tools/replay-test.mjs']],
   ['assets', 'node tools/assets-test.mjs', ['docs/ASSETS.md', 'docs/ASSET-IMPORT.md', 'tools/assets-test.mjs', 'tools/asset-', 'src/assets/']],
   ['labs', 'node tools/labs-test.mjs', ['src/', 'tools/routes.json', 'tools/play.mjs', 'tools/labs-test.mjs'], { mins: 4 }],
-  // Emberhold's Lantern Quarter and the houses you walk into (docs/HANDOFF-MUSEUM.md, section 5): the town, going in and
+  // Emberhold's Lantern Quarter and the houses you walk into (git show c90d6af:docs/HANDOFF-MUSEUM.md, section 5): the town, going in and
   // out, the museum, the routes, the Workshop, and the play file's home (D139: its boot, the list, the returns)
   ['quarter', 'node tools/quarter-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/play.mjs', 'tools/lines.mjs', 'tools/lines-scan.mjs', 'tools/routes.json', 'tools/quarter-test.mjs']],
   ['audio', 'node tools/audio-test.mjs', ['tools/audio-test.mjs', 'tools/fixtures/audio.html'], { mins: 3, alone: true }],
@@ -128,7 +128,7 @@ const SUITES = [
   ['ed-net-census', 'node tools/hub-sim.mjs --page examples/emberdeep.html --census', ['src/emberdeep/', 'tools/hub-page.mjs'], { mins: 3 }],   // (no browser: three minutes)
   ['ed-net', 'node tools/ed-net-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'tools/ed-net-test.mjs', 'tools/fixtures/hub-host.html'], { mins: 4 }],
   ['hub-full', 'node tools/hub-test.mjs', ['vendor/hub/'], { mins: 25 }],   // (every mode at every count: about twenty-five minutes)
-  // the package for 52in1 (tools/package.mjs, Part L of docs/HANDOFF-52IN1.md): written under check-output/ (stamped
+  // the package for 52in1 (tools/package.mjs, Part L of git show c90d6af:docs/HANDOFF-52IN1.md): written under check-output/ (stamped
   // -dirty before a commit), its game held to the play file by 52in1's checker on the package (offline), and its three covers
   // taken and checked (Chromium, about a minute): what makes it (its clock is filmstrip's), and what its covers show
   // (the title, the staged scenes, the deep link #scene/ and the play file passing it on, the Hall of the Road's route)

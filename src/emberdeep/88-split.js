@@ -1,6 +1,6 @@
 /* =============================================================================
  * SPLIT SCREEN: two to four heroes on one device, each with a view of his own (DESIGN.md, Several heroes;
- * docs/HANDOFF-52IN1.md, Part I). The engine's section 10j draws the scene once for each view (game.splitScreen; r.viewport
+ * git show c90d6af:docs/HANDOFF-52IN1.md, Part I). The engine's section 10j draws the scene once for each view (game.splitScreen; r.viewport
  * says which: { i, x, y, w, h }), then the scene's hud(r) once over the whole screen. While PTY.view is 'split' (the lobby's
  * VIEW) and two heroes or more are in the world:
  *   the views   side by side, one over another or a grid (SPL_layout), on pixels small enough that each holds a whole HUD

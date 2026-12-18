@@ -25,7 +25,7 @@
 // LINES (AI Hub Languages v1; tools/lines.mjs): <!-- @lines --> in a template's <head> becomes the page's game-lines block, the
 // words its players read by id: each part's src/<dir>/<part>.lines.json, then the engine's own (and its modules', and the
 // 3D engine's on a 3D page), so a translation step can work on the page as the hub ships it.
-// THE CATALOGUE (AI Hub Catalogue v1, 52in1's card for a page: docs/HANDOFF-52IN1.md): <!-- @icon <file.svg> --> in a
+// THE CATALOGUE (AI Hub Catalogue v1, 52in1's card for a page: git show c90d6af:docs/HANDOFF-52IN1.md): <!-- @icon <file.svg> --> in a
 // template's <head> becomes its icon, the drawing as a data: address (Emberdeep's tags are in its template); the play
 // file's tags come at <!-- @play-head description|tags --> (PLAY_HUB, below). node tools/catalogue-test.mjs checks both pages.
 // MODULES (engine/modules/<name>.js, engine/modules/README.md): each loads after the core, in a <script> of its own. The
@@ -364,7 +364,7 @@ const hubHead = (o, part) => {
 //   <!-- @play-boot emberdeep|list -->  the bootstrap (head): the home it opens, Emberdeep's page (D139) or the Labs list
 //   <!-- @play-lines <dir> <part>... --> the game-lines block (head), which the bootstrap merges into the home's: the lines files
 //                                       of the home's parts it names (57-quarter: the Lantern Quarter's, call 8 of
-//                                       docs/HANDOFF-52IN1.md; Emberdeep's page carries the rest in a block of its own),
+//                                       git show c90d6af:docs/HANDOFF-52IN1.md; Emberdeep's page carries the rest in a block of its own),
 //                                       the names of the dir's every part, labs.json's prose (labsLines), the engine core's
 //   <!-- @play-splash Title -->         the boot screen's splash, as @boot makes it (the home's, while the file is read)
 //   <!-- @play-data -->                 the pages, the shared parts and the libraries

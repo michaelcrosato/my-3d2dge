@@ -132,7 +132,7 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    own must answer a new state, Emberdeep's `DESIGN.md` (The playground), `docs/CONTROLS.md` for anything of Part F,
    the changelog, a row here.
 5. **Judged by the owner**, on 52in1, in the playground's new version. A build reaches 52in1 by hand, never on a
-   merge (`docs/HANDOFF-52IN1.md`, Part M: `node tools/package.mjs --check` on a clean main, about 45 minutes, then
+   merge (`git show c90d6af:docs/HANDOFF-52IN1.md`, Part M: `node tools/package.mjs --check` on a clean main, about 45 minutes, then
    the owner's own ingest and push), and the build that plan says is on the wall, v0.169.1, is older than the
    Gallery's playground (v0.170.0). So what is judged there is a hand-in: a part, or a few moves, at a time. Until one
    goes in, a move is judged from its filmstrips and from its page in the repository. A move goes into Emberdeep's
@@ -208,7 +208,7 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    use, the right stick the aim). What a move owes there: its pose in both rigs of their own and its row of
    `CHAR_STATES`, its ghost code (`MOV_GHOSTED`), a place in `NET_ACTS` if it has a press, the hero taken as `h` (the
    party's census), the autopilot, the reel's moments and `TUNING.md`'s table of them, and the covers' chosen
-   seconds read again (D241). Part G of `docs/HANDOFF-52IN1.md` is the record of the first eight.
+   seconds read again (D241). Part G of `git show c90d6af:docs/HANDOFF-52IN1.md` is the record of the first eight.
 9. **Three large pieces of engine work, not one**, each in the tile map both editions carry: slopes (D1), clearance
    (D6: a body's height by its stance, and a ceiling), and water with depth (E8).
 
@@ -844,7 +844,7 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   (and, by hand, the agent edition's), the actions' names for the Controls screen (the engine names 22; `twirl`,
   `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`, `AI_GUIDE.md`,
   `docs/STANDARD-FEATURES.md` and the table by genre in `docs/CONTROLS.md`.
-- **The owner's play test of the standard** on real devices is still open (`docs/HANDOFF-CONTROLS.md`): this part
+- **The owner's play test of the standard** on real devices is still open (`git show c90d6af:docs/HANDOFF-CONTROLS.md`): this part
   changes the third-person row before it has been played.
 
 - **F1. One readied thing** (Grok, Astra, Carbon): the hands hold one thing at a time (nothing, the sword, the bow, a
