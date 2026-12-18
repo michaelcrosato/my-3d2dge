@@ -22,7 +22,7 @@
 // not given) and prints which frames changed, so a visual change can be checked to do only what it should.
 // --expect-same (with --compare) exits with code 1 when any frame differs: tools/determinism-test.mjs compares a page with
 // itself this way, to prove the same steps give the same pixels.
-// Example: node tools/filmstrip.mjs dist/my-3d2dge.html#brawler --steps "wait:1500 press:Enter wait:800 rec:16:2 press:KeyJ wait:120 press:KeyJ" --out jab.png
+// Example: node tools/filmstrip.mjs dist/my-3d2dge.html#shooter --steps "wait:1500 rec:16:2 down:Space wait:900 up:Space press:KeyX" --out bomb.png
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

@@ -243,7 +243,7 @@ function matrixHeadless(E, ed) {
   const sg = new EW.Game({ headless: true }); warned.length = 0;
   sg.start({ scenes: { a: { update() {}, camera() { return 1; }, views: 'side', touch: 'jump' } }, scene: 'a' }); sg.advance(.05);
   check(`${ed}: a scene field of the wrong type warns, naming it (${ed === 'full' ? 'camera a function, views and touch not lists' : 'views not a list'})`, (ed === 'full' ? ['camera', 'views', 'touch'] : ['views']).every(k => warned.some(w => w.includes('"a"') && w.includes('its ' + k))), warned.join(' | ').slice(0, 300));
-  // slow motion: game.timeScale outlives a scene change (a game's speed: Emberdeep's, the sim's), hitstop doesn't
+  // slow motion: game.timeScale outlives a scene change (a game's speed, as Emberdeep's), hitstop doesn't
   const sl = new E.Game({ headless: true }); sl.start({ scenes: { a: { update() {} }, b: { update() {} } }, scene: 'a' }); sl.advance(.05);
   sl.timeScale = .5; sl.hitstop = 1; sl.go('b', null, { fade: 0 }); sl.advance(1 / 120);
   check(`${ed}: game.timeScale outlives a scene change, hitstop ends with it`, sl.sceneName === 'b' && sl.timeScale === .5 && sl.hitstop === 0, [sl.sceneName, sl.timeScale, sl.hitstop].join());
@@ -949,7 +949,7 @@ function views(E, ed) {
     } finally { E.shapeSprite = was; }
     check(`${ed}: views: mode7: m7.shape passes its params and mats to the shape, one sprite each`, made.length === 3 && made[0] === JSON.stringify(['barrel', { a: 1 }, { wood: 'oak' }]) && made[1].includes('"a":2') && made[2].includes('pine'), made.join(' | '));
   }
-  // roll, a flat top-down floor, a globe and texels (the Mode 7 kit: SKY)
+  // roll, a flat top-down floor, a globe and texels (what a flight's view asks of Mode 7)
   let worstR = 0;
   for (const roll of [-40, -7, 15, 60]) {
     m7.cam = { x: 100, y: 200, h: 40, angle: .6, pitch: 12, fov: 70, roll }; m7.begin({ W: 320, H: 180 });
@@ -2565,7 +2565,7 @@ if (existsSync(join(root, 'dist/handoff/game/test.mjs'))) {
   const k = spawnSync(process.execPath, [join(root, 'dist/handoff/kits/test.mjs')], { encoding: 'utf8' });
   check('handoff: kits/test.mjs passes for every kit', k.status === 0 && /all \d+ kit\(s\) passed/.test(k.stdout), (k.stdout + k.stderr).split('\n').filter(l => /FAIL|Error/.test(l)).join(' | ').slice(0, 600));
   // (and every part its table names: #arcade/maze starts the slice there, or the part's own scene)
-  // (the 2D kits' table: a 3D kit shares its slice's id, #platformer, and plays served: tools/kit3d-test.mjs, 3f)
+  // (the 2D kits' table: a 3D kit shares its slice's id, #shooter, and plays served: tools/kit3d-test.mjs, 3f)
   const table = readFileSync(join(root, 'dist/handoff/kits/README.md'), 'utf8').split(/^## 3D kits/m)[0], links = id => [...new Set([...table.matchAll(new RegExp('#' + id + '(/[a-z0-9]+)?(?=[,| ])', 'g'))].map(m => m[0]))];
   for (const id of readdirSync(join(root, 'dist/handoff/kits')).filter(f => f.endsWith('.html') && !f.startsWith('3d-')).map(f => f.slice(0, -5))) for (const link of links(id).length ? links(id) : ['#' + id]) {
     const page = await browser.newPage(), errors = [], part = link.split('/')[1];

@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.177.1: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.178.0: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -384,12 +384,12 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 - Worked examples: Emberdeep (src/emberdeep/), a whole game on the full engine, one line per part:
   grep -nE "def\(['\"](archetypes|characters|skills)" src/emberdeep/*.js (29 bodies, 3 heroes, 30 skills); bodies
   not people: grep -n "^class " src/emberdeep/*.js. Adapt them, do not paste them (docs/CHARACTERS.md).
-- A starter game per genre: dist/kits/my-3d2dge-<genre>.html (22 genres; 7 more in 3D: my-3d2dge-3d-<genre>.html).
+- Three starter games, each a kit: dist/kits/my-3d2dge-shooter.html (2D), my-3d2dge-3d-action.html, my-3d2dge-3d-shooter.html.
 */
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.177.1', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.178.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded

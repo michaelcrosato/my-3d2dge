@@ -1,9 +1,9 @@
-# my-3D2dge handoff package (v0.177.1)
+# my-3D2dge handoff package (v0.178.0)
 
 Everything a coding agent needs to build, run, test and check a game on my-3D2dge, in one folder of text files: the 2D
-engine, the 3D engine with the libraries it loads, their manuals, a complete game in every genre (2D and 3D), two
-template games and the tools. You don't need the engine's repository, and you don't need to read the engines' source
-below their headers.
+engine, the 3D engine with the libraries it loads, their manuals, the genre kits (complete games: a 2D shoot-'em-up,
+3D action and a 3D shooter), two template games and the tools. You don't need the engine's repository, and you don't
+need to read the engines' source below their headers.
 
 **The engine is yours to change.** This copy is yours to fix, extend or rewrite in any way you see fit: `my-3d2dge.js`
 is the engine, readable, with every module, and every page and test here loads it (`modules/` and `my-3d2dge-agent.js`
@@ -15,9 +15,9 @@ changed and why helps: it shows what the engine lacks.
 | You want | Open |
 | --- | --- |
 | how the engine works (once, whole) | `API.md`, the API card |
-| a 2D game: any classic view (iso, three-quarter, side-on, top-down, Mode 7, the pseudo-3D road) | your genre's kit, `kits/<id>.js`, or the template, `game/` |
-| a game in real 3D: a perspective camera (first person, a 3D platformer, karts on banked roads, flight, fixed cameras by room, a dungeon crawled in 3D) | the 3D engine, `my-3d2dge-3d.js`, whose header is the 3D manual (read it whole too); your genre's 3D kit, `kits/3d-<id>.js`, or the template, `game3d/` |
-| which kit is which | `kits/README.md`: the 2D and the 3D tables (the card's Genre playbook names a kit for every genre) |
+| a 2D game: any classic view (iso, three-quarter, side-on, top-down, Mode 7) | the template, `game/`, or the 2D kit, `kits/shooter.js`, for a shoot-'em-up |
+| a game in real 3D: a perspective camera (first or third person, a chase camera, fixed cameras by room) | the 3D engine, `my-3d2dge-3d.js`, whose header is the 3D manual (read it whole too); a 3D kit, `kits/3d-<id>.js` (action, a shooter), or the template, `game3d/` |
+| which kit is which | `kits/README.md`: the 2D and the 3D tables (the card's Genre playbook names the kit for each genre that has one) |
 | a name in the 2D engine | `grep -n "ledge\|landing" API-INDEX.md`: every public name, one line each (search it, don't read it whole) |
 | a name in the 3D engine (`E.World3D`, `world.hero`, `world.camera`) | `grep -n "camera.lock" my-3d2dge-3d.js`: its header, the 3D manual, names them all |
 | a module (grids and turns, races, fights, an RPG's rules, songs ...) | `modules/<name>.js`, whose header is its manual (`my-3d2dge.js` carries every module) |
@@ -50,12 +50,13 @@ What differs is the camera.
    still does there (the game and its scenes, input, the rigs and moves, the HUD, menus, sound).
 2. **A 3D game: read the 3D manual too**, the header of `my-3d2dge-3d.js` (about 7,000 tokens, to its first `*/`): how
    to host the page, the mental model, a complete game, the level, the world, actors, the camera (chase, first person,
-   fixed, zones, lock-on), things and shapes, vehicles, tracks and flight, the rules. Don't read the code below it.
-3. **Start from a game, not an empty file.** The kit for your genre (`kits/`; the card's Genre playbook names one for
-   each genre, `kits/README.md` says which file is which): `kits/<id>.js` is a complete 2D game in that genre, readable
-   (its title, play and end, the modules it rests on, sound, touch controls), `kits/<id>.html` plays it, and
-   `node kits/test.mjs <id>` runs it headless; `kits/3d-<id>.js` is a 3D one, `kits/3d-<id>.html` plays it, served.
-   Or a template: `game/` (2D: climbing, a guard with sight, an HTML HUD, scenes, a headless test) or `game3d/` (3D:
+   fixed, zones, lock-on), things and shapes, the rules. Don't read the code below it.
+3. **Start from a game, not an empty file.** The kit for your genre, if it has one (`kits/`: a 2D shoot-'em-up, 3D
+   action and a 3D shooter; the card's Genre playbook names them, `kits/README.md` says which file is which):
+   `kits/shooter.js` is a complete 2D game, readable (its title, play and end, the modules it rests on, sound, touch
+   controls), `kits/shooter.html` plays it, and `node kits/test.mjs shooter` runs it headless; `kits/3d-<id>.js` is a
+   3D one, `kits/3d-<id>.html` plays it, served. Or a template, where any other genre starts, with its recipe in
+   `AI_GUIDE.md`: `game/` (2D: climbing, a guard with sight, an HTML HUD, scenes, a headless test) or `game3d/` (3D:
    the manual's quick start, a hero, gems and slimes in a room). Copy a kit's game into the template's folder and make
    it yours.
 4. **Search `API-INDEX.md`** when you need a 2D name: every public name in the engine and its modules, one line each,
@@ -104,7 +105,7 @@ What differs is the camera.
 
 | Folder | What it is |
 | --- | --- |
-| `kits/` | every genre kit, readable: each 2D kit's game (`<id>.js`) and the page that plays it (`<id>.html`), each 3D kit's (`3d-<id>.js`, `3d-<id>.html`), their tables (`README.md`) and the 2D kits' headless test (`test.mjs`) |
+| `kits/` | every genre kit, readable: the 2D kit's game (`shooter.js`) and the page that plays it (`shooter.html`), each 3D kit's (`3d-<id>.js`, `3d-<id>.html`: action, shooter), their tables (`README.md`) and the 2D kit's headless test (`test.mjs`) |
 | `game/` | the 2D template game: `index.html`, `game.js`, its words (`game.lines.json`) and its headless test (`test.mjs`) |
 | `game3d/` | the 3D template game: the 3D manual's quick start, `index.html` (the import map, both engines, the game) and `game.js` |
 | `clips/` | the clips example: a small 2D game that plays six captured moves by name (a cheer, a pick-up over the walk, a fall held and a get-up, a roll that travels, a waiting loop), its set (`moves.js`), its words and its headless test (`test.mjs`) |
@@ -141,17 +142,17 @@ node tools/check.mjs game/index.html # play it in a browser: errors, screenshots
 node clips/test.mjs                  # the clips example's headless test: no browser
 node tools/anim-find.mjs "sit down"  # search the motion clips by words: no browser
 node tools/anim-strip.mjs clips/moves.js --clips Victory   # a clip's frames, as a picture and in words: no browser
-node kits/test.mjs arcade            # a 2D kit, headless: it plays, and its proof gives the same hash twice
+node kits/test.mjs shooter           # a 2D kit, headless: it plays, and its proof gives the same hash twice
 node tools/check.mjs kits/shooter.html#shooter/horizontal   # a kit in a browser, at a part (its deep link)
 node tools/check.mjs game3d/index.html              # a 3D page: served and played on WebGL 2 (its boot takes seconds)
-node tools/check.mjs kits/3d-horror.html#horror     # a 3D kit
+node tools/check.mjs kits/3d-action.html#action     # a 3D kit
 node tools/filmstrip.mjs game/index.html --steps "wait:800 press:Enter wait:500 rec:16:2 down:KeyD wait:600" --seed 1
 node tools/lines.mjs game/index.html # put the engine's own lines (its menus) in the page's game-lines block; --check checks it
 node tools/lines-scan.mjs game/index.html   # play it in en-XA: every word should be a line
 ```
 
 Open `game/index.html` in a browser to play. A 3D page must be served: run `npx serve` here and open the address it
-prints, then `/game3d/` or `/kits/3d-horror.html#horror`. To hand a single 2D file to a person, inline the two scripts
+prints, then `/game3d/` or `/kits/3d-action.html#action`. To hand a single 2D file to a person, inline the two scripts
 into the page, writing every `</script` inside them as `<\/script` (the agent edition's header has one, and the page
 would end there); a 3D game stays a folder (its page, the engines and `vendor/`), served.
 

@@ -3,7 +3,7 @@
 // looks like). Prints the best matches, most words matched first: the id to draw, what it is, its tokens and its set.
 // Usage: node tools/asset-find.mjs "tavern table" [--kind shape|material|sprite] [--top 20] [--set kenney-furniture]
 //        node tools/asset-find.mjs --show kenney-furniture:table      (prints the entry itself, to copy)
-// A game's own cut set (tools/asset-set.mjs: tavern, emberdeep, platformer) copies the store's entries and has no catalog:
+// A game's own cut set (tools/asset-set.mjs: tavern, emberdeep, shooter) copies the store's entries and has no catalog:
 // it is searched only when --set names it, so a search lists each entry once, where it came from.
 import { readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';

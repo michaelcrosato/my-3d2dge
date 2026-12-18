@@ -1,6 +1,6 @@
 // Playwright's Chromium for the test suites, blind to the controllers of the machine it runs on. A headless page reads a
 // controller plugged into the computer like any other, so whoever plays with one while the suites run steers them: a
-// thumbstick moved the title's highlight and took a seat in the brawler (D249). Every page, and every frame in it, finds no
+// thumbstick moved the title's highlight and took a seat in a two-player kit (D249). Every page, and every frame in it, finds no
 // controller unless its test puts one there (navigator.getGamepads set by an init script or in the page, as before).
 //   import { chromium } from './browser.mjs';   // in place of 'playwright': chromium.launch(...) and all that follows are the same
 // The tools a builder is handed (check, filmstrip, replay) don't import this: each travels alone.

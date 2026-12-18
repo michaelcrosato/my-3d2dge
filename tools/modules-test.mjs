@@ -94,7 +94,7 @@ const open = async (file, hash) => {
   await page.close();
 }
 {
-  const { page, errors } = await open('dist/kits/my-3d2dge-adventure.html', '');
+  const { page, errors } = await open('dist/kits/my-3d2dge-shooter.html', '');
   const r = await page.evaluate(() => typeof My3D2dge.Tally);
   check('a kit that doesn\'t name the module hasn\'t got it', r === 'undefined' && !errors.length, r + ' ' + errors.join(' | '));
   await page.close();

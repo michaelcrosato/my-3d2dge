@@ -19,7 +19,7 @@ asset-sheet --grid                            contact sheets of a set, for curat
 (curate)     ->  src/assets/catalogs/<set>.json  "id": ["tags", "what it looks like"], $skip with reasons, $mats
 asset-import ->  src/assets/sets/<set>.js     the set: sources, materials, shapes, sprites, each entry with src, orig, fit
 asset-set    ->  a smaller set (a game's own), with the shapes and materials its entries use (src/assets/sets/tavern.js;
-                 emberdeep.js, Emberdeep's set dressing; platformer.js, shooter.js, brawler.js, animlab.js, the kits')
+                 emberdeep.js, Emberdeep's set dressing; shooter.js and action3d.js, the kits')
 asset-find   ->  search every set and the core library
 ```
 
@@ -193,8 +193,8 @@ read as speckle; the card's recipe now says so. The first sheet drew shapes as s
 ## Who uses the store, and what still draws by its own code
 Every page that draws a world takes from the store or the core library:
 - **Emberdeep:** its set `emberdeep.js` dresses the dungeons (`53-scenes.js`) and the town.
-- **The 2D kits:** each loads a cut of its own (`src/assets/sets/<genre>.js`, 597 to 1,391 tokens), next to the core shapes it draws.
-- **The 3D kits:** `action3d.js` and `platformer3d.js`, through `world.shape`.
+- **The 2D kit:** the shooter loads a cut of its own (`src/assets/sets/shooter.js`, 689 tokens), next to the core shapes it draws.
+- **The 3D kits:** 3D action's `action3d.js`, through `world.shape`.
 - **Emberwell and the Perspective Lab:** the core library.
 - **The stress test:** its Shapes slider.
 - **The Mocap Lab:** its Props button, off by default.

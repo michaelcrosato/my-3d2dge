@@ -22,12 +22,13 @@ const CASES = [   // [name, page, steps (' | ' between them), seed]
   // zip line ridden and rolled out of (the Sundered Bridges with the launch pads of the thirteenth depth)
   ['emberdeep-void', 'examples/emberdeep.html?mechs=launch#depth-3', ['wait:3500', ed('e.spawnPack(h.x + 60, h.y + 10, { n: 4, instant: true }); if (!e.MOV.stage("ledge")) throw new Error("no lip");'), 'rec:40:8',
     'wait:1900', ed('if (!e.MOV.stage("rope")) throw new Error("no rope");'), 'wait:2200', ed('if (!e.MOV.stage("cable")) throw new Error("no line");'), 'wait:3600'], 5],
-  // a starter game, what models copy: the brawler slice's thugs walk in and trade blows with the hero
-  ['brawler', 'dist/my-3d2dge.html#brawler', ['wait:1500', 'press:Enter', 'wait:800', 'rec:16:6', 'down:ArrowRight', 'wait:900', 'up:ArrowRight',
-    'press:KeyJ', 'wait:200', 'press:KeyJ', 'wait:200', 'press:KeyJ', 'wait:900', 'press:KeyK', 'wait:1200'], 3],
-  // two players on one keyboard: player 2 drops in on the right half (2) and both fight the first wave
-  ['brawler-2p', 'dist/my-3d2dge.html#brawler', ['wait:1500', 'press:Enter', 'wait:800', 'press:Digit2', 'wait:300', 'rec:16:6', 'down:KeyD', 'down:ArrowRight', 'wait:900', 'up:KeyD', 'up:ArrowRight',
-    'press:KeyF', 'wait:200', 'press:Period', 'wait:200', 'press:KeyF', 'wait:900', 'press:KeyG', 'wait:1200'], 3]
+  // a starter game, what models copy: the shooter slice's first wave comes in, the ship firing as it weaves, then a bomb
+  ['shooter', 'dist/my-3d2dge.html#shooter', ['wait:3600', 'rec:16:6', 'down:Space', 'down:ArrowLeft', 'wait:900', 'up:ArrowLeft', 'down:ArrowUp', 'wait:900',
+    'press:KeyX', 'wait:900', 'up:ArrowUp', 'up:Space', 'wait:600'], 3],
+  // two players on one keyboard (the players suite's page): player 2 drops in on the right half (2), and the two walk toward
+  // each other (in view, the camera holding the arena's middle) and strike
+  ['players-2p', 'tools/fixtures/players.html?join=1', ['wait:800', 'press:Digit2', 'wait:300', 'rec:16:6', 'down:KeyD', 'down:ArrowLeft', 'wait:900', 'up:KeyD', 'up:ArrowLeft',
+    'press:KeyF', 'wait:200', 'press:Period', 'wait:200', 'press:KeyF', 'wait:900', 'down:KeyW', 'down:ArrowDown', 'wait:600', 'up:KeyW', 'up:ArrowDown', 'wait:600'], 3]
 ];
 
 mkdirSync('check-output/determinism', { recursive: true });

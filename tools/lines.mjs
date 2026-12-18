@@ -44,7 +44,7 @@ export function engineLines({ modules = [], threeD = false } = {}) {
   for (const [k, v] of Object.entries(all)) { const m = named.exec(k); if (m && MOD.has(m[1]) && modules !== 'all' && !mods.has(m[1])) continue; out[k] = v; }
   return threeD ? Object.assign(out, engine3dLines()) : out;
 }
-/** a part's lines file beside it (src/starter/10-adventure.js -> 10-adventure.lines.json), or null */
+/** a part's lines file beside it (src/starter/30-shooter.js -> 30-shooter.lines.json), or null */
 export function partLines(file) { const f = join(root, file.replace(/\.js$/, '.lines.json')); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; }
 /** the game-lines object for a page: its parts' lines (in order), then o.extra's ({ lines, brief, names }: the play
  *  file's labs.* lines, labsLines below, and the names of its home's every part), then the engine's, which silently win: so where extra is given (the play file's home,

@@ -49,7 +49,7 @@ import { slim } from './slim.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = 'engine/my-3d2dge.js';
 const STARTER = 'src/starter', STARTER3D = 'src/starter3d', ENGINE3D = 'engine/my-3d2dge-3d.js';
-const SLICES = { adventure: 'ADVENTURE (a top-down action adventure: a village, ruins and a shrine, a sword, a key and a great door, talk with portraits; Zelda and Secret of Mana)', platformer: 'PLATFORMER (a side-scroller: a night approach to a castle in five zones, a sword, a dash, candles, a 2.5D view; Castlevania, Mega Man X, Klonoa)', brawler: "BRAWLER (a beat-'em-up: a city block at dusk, combos, grabs and kicks, waves that lock the screen, a second player who drops in; Final Fight, Streets of Rage)", fighting: 'FIGHTING (one on one: three fighters, versus, arcade, training)', shooter: 'SHOOTER (a vertical shoot-\'em-up stage, then a horizontal one: waves, power-ups, bosses; 1943 and Raiden, then Gradius and R-Type)', pinball: 'PINBALL (one table: flippers, bumpers, a ramp, drop targets, a spinner, a kickback, a mission, multiball, tilt, a dot-matrix display)', sky: 'SKY (Mode 7 flight, six ways: a light plane through rings onto a runway, a skydive onto a target, a rocket belt through low rings onto a pad, a hang glider climbing in thermals, an attack helicopter against flak turrets, an airship over a world that curves away; the camera pitched and rolled; Pilotwings, Final Fantasy VI\'s airship)', rpg: 'RPG (a JRPG\'s journey: a town, a world map, a cave and its boss, the ATB battle, menus and save slots)', roguelike: 'ROGUELIKE (a turn-based crypt of ten generated floors: fields of view and fog, turns by speed, potions and scrolls; Rogue, Mystery Dungeon)', tactics: 'TACTICS (an isometric battle on a map of heights: charge time or phases, facing, arcs, areas, a scoring AI)', rts: 'RTS (real-time strategy: workers, gold, a barracks and a stable, three kinds to fight, fog, an enemy camp that builds and attacks in waves)', sim: 'SIM (a theme park: paths, four rides and two shops, guests with needs and money, prices, a rating, day and night, time controls)', artillery: 'ARTILLERY (two teams of three on an island every blast carves: turns, aim and power, wind, a rocket, a bouncing grenade, a cluster bomb, falls and the sea, a CPU that tries its shots in simulation)', animlab: 'ANIMATION LAB (every move, pose, skin and view of the character rigs)' };
+const SLICES = { shooter: 'SHOOTER (a vertical shoot-\'em-up stage, then a horizontal one: waves, power-ups, bosses; 1943 and Raiden, then Gradius and R-Type)' };
 // THE KIT DIET (docs/KITS.md, The kit diet): a kit's engine leaves out the core's sections its game never calls. This
 // table names the parts that may go (one or more of the core's sections, by number) and, where a part is reached only
 // through a method or field of what stays, those (entries), or through a string or option name the kit writes (names:
@@ -112,12 +112,13 @@ const PARTS = partsOf(STARTER), PARTS3D = partsOf(STARTER3D);
 const wrapHead = (text, at = 0, w = 116) => { const out = ['']; let col = at; for (const word of text.split(' ')) { if (col + word.length + 1 > w && out[out.length - 1]) { out.push(''); col = 7; } out[out.length - 1] += (out[out.length - 1] ? ' ' : '') + word; col += word.length + 1; } return out.join('\n       '); };
 const links = (ids, parts, one) => wrapHead((one ? 'Deep link: add #' : 'Deep links: add #') + ids.join(', #') + ' to the address to start ' + (one ? 'the slice' : 'a slice') +
   (Object.keys(parts).some(id => ids.includes(id)) ? '; ' + ids.flatMap(id => (parts[id] || []).map(p => '#' + id + '/' + p)).join(', ') + ' jump into a part.' : '.'), 2);
-const GENRES = Object.keys(SLICES).filter(id => id !== 'animlab');
+// the reference edition's header: its slices, one or several (said as many as there are)
+const GENRES = Object.keys(SLICES), many = GENRES.length > 1;
 const ALL = {
-  WHOLE: 'the whole engine', GAMES: GENRES.length + ' working games and an animation lab',
+  WHOLE: 'the whole engine', GAMES: many ? GENRES.length + ' working games' : 'one working game',
   ENGINE: '\n       Every module follows it, each a script marked "inlined from engine/modules/<name>.js" that starts with its manual.',
-  CONTENTS: wrapHead('a title menu plus ' + GENRES.length + ' vertical slices (' + GENRES.map(id => SLICES[id].split(' (')[0]).join(', ') + ') and an ANIMATION LAB that plays every move, pose and skin in every view.', 52),
-  LINKS: links(Object.keys(SLICES), PARTS)
+  CONTENTS: wrapHead('a title menu plus ' + (many ? GENRES.length + ' vertical slices' : 'one vertical slice') + ' (' + GENRES.map(id => SLICES[id].split(' (')[0]).join(', ') + ').', 52),
+  LINKS: links(GENRES, PARTS, !many)
 };
 // a kit's line on its modules (the scripts marked "inlined from engine/modules/...", after the engine), when it has any
 const modLine = mods => mods.length ? '\n       ' + wrapHead('Its modules follow it, each a script marked "inlined from engine/modules/<name>.js" that starts with its manual: ' + resolveModules(mods, MODS).map(m => m.name).join(', ') + '.', 7) : '';
@@ -127,7 +128,7 @@ const kit = (id, mods = []) => ({
   LINKS: links([id], PARTS, true)
 });
 // the 3D slices: their ids and what each is (the kit's header names it)
-const SLICES3D = { action: 'ACTION (a 3D arena: combos, dashes and waves, Zelda 64 and Diablo by way of the stress test)', shooter: 'SHOOTER (an open world to move through and fight in, first or third person: Apex Legends without the multiplayer)', horror: 'HORROR (a mansion\'s wings by flashlight under fixed cameras: a pistol that locks on, zombies, dogs, keys, a crank, an item box and saves, a boss; Resident Evil and Alone in the Dark)' };
+const SLICES3D = { action: 'ACTION (a 3D arena: combos, dashes and waves, Zelda 64 and Diablo by way of the stress test)', shooter: 'SHOOTER (an open world to move through and fight in, first or third person: Apex Legends without the multiplayer)' };
 const ALL3D = { EDITION: '3D edition', GAMES: 'the 3D starter games', ENGINE: '', CONTENTS: 'a title menu plus every 3D slice (' + Object.keys(SLICES3D).map(k => k.toUpperCase()).join(', ') + ').', LINKS: links(Object.keys(SLICES3D), PARTS3D) };
 const kit3d = (id, mods = []) => ({ EDITION: '3D ' + id + ' kit', GAMES: 'one 3D game to copy', ENGINE: modLine(mods), CONTENTS: 'a title menu plus the ' + SLICES3D[id] + ' slice.\n       This is a 3D genre kit: dist/my-3d2dge.js and dist/my-3d2dge-3d.js are both engines whole, and the handoff\n       package (dist/handoff/) has every kit readable (github.com/michaelcrosato/my-3d2dge).', LINKS: links([id], PARTS3D, true) });
 // the modules a slice names (@modules in its header), and those of a folder of slices together
@@ -319,7 +320,7 @@ const boot = html => html.replace(/<!-- @boot ?(.*?) -->/g, (_, t) => bootSplash
 // <!-- @labs-data --> becomes the list's data for Emberdeep's Lantern Quarter (src/emberdeep/57-quarter.js: the museum's
 // exhibits, the Workshop's stations), a JSON block (id labs-data): every section (id, title, short, about, empty, line)
 // and entry: key (its place's and the labs.* lines': <section>/<slug>, as the hall's stations were keyed), slug, pid (the play file's page id its
-// address opens: a lab's own, 2d or 3d), route (that address as the play file's route, ?play=2d#animlab, the same in
+// address opens: a lab's own, 2d or 3d), route (that address as the play file's route, ?play=2d#shooter, the same in
 // every copy: what the Workshop chooses its stations by and a note's tried mark hashes, as the hall did), its words,
 // href (its address from examples/, as the Labs page writes it there: the page's file, a starter's under ../dist/) and
 // links [[label, href, slug]]. In the play file, whose pages' links become its routes (tools/play.mjs prepare), each
@@ -567,7 +568,7 @@ const linkList = (list, f) => list.map(x => `<a href="${f(x)[0]}">${f(x)[1]}</a>
 const GROUPS = [
   ['Start here', [item('README.md', 'README.md', 'what the package holds, 2D or 3D, which page to read, how to run and test a game'), item('API.md', 'API.md', SAY['API.md'])]],
   ['Games to start from', [
-    `<li><a href="kits/README.md">kits/</a><span>the ${KITS.length} 2D genre kits, readable (each kit's game, kits/&lt;id&gt;.js, and the page that plays it; node kits/test.mjs runs them headless): ${linkList(KITS, k => ['kits/' + k.id + '.html', k.id])}</span></li>`,
+    `<li><a href="kits/README.md">kits/</a><span>the ${KITS.length === 1 ? '2D genre kit' : KITS.length + ' 2D genre kits'}, readable (a kit's game, kits/&lt;id&gt;.js, and the page that plays it; node kits/test.mjs runs ${KITS.length === 1 ? 'it' : 'them'} headless): ${linkList(KITS, k => ['kits/' + k.id + '.html', k.id])}</span></li>`,
     `<li><a href="kits/README.md">kits/3d-*</a><span>the ${KITS3D.length} 3D genre kits on the 3D engine, readable (kits/3d-&lt;id&gt;.js, and the page that plays it, served): ${linkList(KITS3D, k => ['kits/3d-' + k.id + '.html#' + k.id, '3d-' + k.id])}</span></li>`,
     item('game/index.html', 'game/', SAY['game/index.html']), item('game3d/index.html', 'game3d/', SAY['game3d/index.html']), item('clips/index.html', 'clips/', SAY['clips/index.html'])]],
   ['The engines', [...['my-3d2dge.js', 'my-3d2dge-agent.js', 'my-3d2dge-3d.js'].map(f => item(f, f, SAY[f])),

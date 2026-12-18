@@ -4,16 +4,16 @@
 //      Math.random, the game clock from 0, scripted keys; a 3D slice's is its own world.hash()), with no errors and no
 //      call to what the kit diet left out (its stubs warn "left out of this kit")
 //   3. its bot, where its slice has one (bot(): it plays to the end through the game's own rules, as a player would, from
-//      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the roguelike's ten floors; BOTS3D,
-//      the horror wing to its boss), with no errors
-//   4. its size in cl100k tokens (tools/doctrine-check.mjs holds the budgets: a 2D kit at most 216,000 (D83), six of their own,
-//      D69; each 3D kit its own, D70)
+//      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the shooter's horizontal stage to its battleship; BOTS3D,
+//      the 3D slices' own, none yet), with no errors
+//   4. its size in cl100k tokens, said and never held to anything (D252; tools/doctrine-check.mjs says them too)
 //   4b. its words (AI Hub Languages v1, docs/LANGUAGES.md): its game-lines block passes the hub's checks (tools/lines.mjs),
 //      and it starts in each test language (en-XA, zh-XC, ar-XB) with no error; in en-XA, where every line is bracketed,
 //      every word its title and its slice draw is a line
 //   5. the reference editions' title (dist/my-3d2dge.html, and dist/my-3d2dge-3d.html served): every slice under its
 //      family's heading, two columns on a wide screen, each reached by the keys and picked by a tap; on a short screen
-//      one column that scrolls to the last
+//      one column that scrolls to the last. An edition whose slices share one family (the 2D one's) lists them in a plain
+//      E.Menu, as a kit's title does: every slice there, reached by the keys and picked by a tap
 // The 2D kits open from their files; the 3D kits are served (they load vendor/), on WebGL 2 (kit3d-test runs WebGPU too).
 //   --compare <dir>  also film each 2D kit, its title and its slice in play, beside the same kit in <dir> (the kits of
 //                    another build: the ones before a change) and fail on any pixel that differs (tools/filmstrip.mjs
@@ -82,8 +82,8 @@ for (const k of kits) {
   const blk = linesCheck(html);
   check(`${k.file}: its game-lines block passes the hub's checks`, !blk.errors.length, blk.errors.slice(0, 3).join(' | '));
   for (const L of ['en-XA', 'zh-XC', 'ar-XB']) {
-    // (a 2D kit in a browser without WebGPU: its slice plays live here, and the adventure's GPU lighting on the software adapter
-    // throws "A valid external Instance reference no longer exists", main's build too; without it, the canvas lighting)
+    // (a 2D kit in a browser without WebGPU: its slice plays live here, and the starter's GPU lighting on the software adapter
+    // threw "A valid external Instance reference no longer exists"; without it, the canvas lighting)
     if (!k.is3d && !plain) plain = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
     const p2 = await (k.is3d ? browser : plain).newPage({ viewport: { width: 960, height: 640 } }), e2 = [];
     p2.on('pageerror', e => e2.push(e.message));
@@ -101,8 +101,9 @@ for (const k of kits) {
     await p2.close();
   }
 }
-// the reference editions' title menu: families, keys, a tap, and scrolling on a short screen
-if (!only.length) for (const [file, url] of [['dist/my-3d2dge.html', pathToFileURL(join(root, 'dist/my-3d2dge.html')).href], ['dist/my-3d2dge-3d.html', SITE + '/dist/my-3d2dge-3d.html?backend=webgl']]) {
+// the reference editions' title menu: families, keys, a tap, and scrolling on a short screen; slices of one family in a
+// plain E.Menu (the 2D edition's). Every slice is there: as many as the edition's kits (ids)
+if (!only.length) for (const [file, url, ids] of [['dist/my-3d2dge.html', pathToFileURL(join(root, 'dist/my-3d2dge.html')).href, kits.filter(k => !k.is3d).map(k => k.id)], ['dist/my-3d2dge-3d.html', SITE + '/dist/my-3d2dge-3d.html?backend=webgl', kits.filter(k => k.is3d).map(k => k.id)]]) {
   console.log('\n' + file + ': the title menu');
   for (const [w, h] of [[960, 540], [640, 480]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h } }), errors = [];
@@ -111,13 +112,18 @@ if (!only.length) for (const [file, url] of [['dist/my-3d2dge.html', pathToFileU
     try { await page.waitForFunction(() => window.__game && __game.game.sceneName === 'title' && __game.titleMenu, null, { timeout: 120000 }); }
     catch (e) { check(`${file} at ${w}x${h}: the title`, false, 'it did not start ' + errors.join(' | ')); await page.close(); continue; }
     await page.waitForTimeout(300);
-    const m = await page.evaluate(() => { const M = __game.titleMenu, g = __game.game, L = M.layout(g.W, g.H); return { n: M.slices.length, fams: new Set(M.slices.map(s => s.family)).size, heads: L.cols.flat().filter(e => e.head).length, cols: L.cols.length, rows: L.rows, view: L.view }; });
-    check(`${file} at ${w}x${h}: ${m.n} slices under ${m.fams} family headings, in ${m.cols} column(s) (${m.view} of ${m.rows} rows in view)`, m.heads === m.fams && m.fams > 1 && (w < 700 || m.cols === 2 || m.rows <= m.view), JSON.stringify(m));
+    const m = await page.evaluate(() => { const M = __game.titleMenu, g = __game.game; if (!M.layout) return { plain: true, n: M.items.length, items: M.items.map(x => typeof x === 'string' ? x : x.label) };
+      const L = M.layout(g.W, g.H); return { n: M.slices.length, fams: new Set(M.slices.map(s => s.family)).size, heads: L.cols.flat().filter(e => e.head).length, cols: L.cols.length, rows: L.rows, view: L.view }; });
+    if (m.plain) check(`${file} at ${w}x${h}: ${m.n} slice${m.n === 1 ? '' : 's'} of one family in a plain menu (E.Menu), every one its kits have`, m.n === ids.length, JSON.stringify(m) + ', the kits: ' + ids.join(', '));
+    else check(`${file} at ${w}x${h}: ${m.n} slices under ${m.fams} family headings, in ${m.cols} column(s) (${m.view} of ${m.rows} rows in view)`, m.heads === m.fams && m.fams > 1 && m.n === ids.length && (w < 700 || m.cols === 2 || m.rows <= m.view), JSON.stringify(m) + ', the kits: ' + ids.join(', '));
     const seen = new Set(); let top = 0;
-    for (let k = 0; k < m.n; k++) { seen.add(await page.evaluate(() => __game.titleMenu.i)); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); top = Math.max(top, await page.evaluate(() => __game.titleMenu.top)); }
-    check(`${file} at ${w}x${h}: the keys reach every slice${m.rows > m.view ? ', scrolling' : ''}`, seen.size === m.n && (m.rows <= m.view || top > 0), `${seen.size} of ${m.n}, scrolled to row ${top}`);
-    // a tap on the entry under the cursor picks it (a click: the screen's game pixels to the page's)
-    const at = await page.evaluate(() => { const M = __game.titleMenu, S = __game.game.screen, p = M.spot(M.i), rc = S.canvas.getBoundingClientRect(); return p && { id: M.slices[M.i].id, x: rc.left + (p[0] * S.S + S.OX) / S.dpr, y: rc.top + (p[1] * S.S + S.OY) / S.dpr }; });
+    for (let k = 0; k < m.n; k++) { seen.add(await page.evaluate(() => __game.titleMenu.i)); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); top = Math.max(top, await page.evaluate(() => __game.titleMenu.top || 0)); }
+    check(`${file} at ${w}x${h}: the keys reach every slice${m.rows > m.view ? ', scrolling' : ''}`, seen.size === m.n && (m.plain || m.rows <= m.view || top > 0), `${seen.size} of ${m.n}, scrolled to row ${top}`);
+    // a tap on the entry under the cursor picks it (a click: the screen's game pixels to the page's); a plain menu's entry
+    // is its slice's label, the line starter.slice.<id>
+    const at = await page.evaluate(ids => { const M = __game.titleMenu, S = __game.game.screen, rc = S.canvas.getBoundingClientRect(), it = M.items[M.i];
+      const p = M.spot ? M.spot(M.i) : (b => b && [b[0] + b[2] / 2, b[1] + b[3] / 2])(M.rowAt(M.i)), id = M.slices ? M.slices[M.i].id : ids.find(id => My3D2dge.t('starter.slice.' + id) === (typeof it === 'string' ? it : it.label));
+      return p && { id, x: rc.left + (p[0] * S.S + S.OX) / S.dpr, y: rc.top + (p[1] * S.S + S.OY) / S.dpr }; }, ids);
     if (at) { await page.mouse.click(at.x, at.y); await page.waitForFunction(id => __game.game.sceneName === id, at.id, { timeout: 20000 }).catch(() => {}); }
     const scene = await page.evaluate(() => __game.game.sceneName);
     check(`${file} at ${w}x${h}: a click on an entry plays its slice`, !!at && scene === at.id && !errors.length, (at ? at.id : 'no entry in view') + ' -> ' + scene + ' ' + errors.slice(0, 2).join(' | '));
@@ -128,12 +134,7 @@ await browser.close(); if (plain) await plain.close(); server.close();
 
 // --compare: each 2D kit filmed beside the same kit of another build, title and play, pixel for pixel
 const PLAY = {   // keys that play each slice for a few seconds (the slice's own controls)
-  adventure: 'wait:1500 rec:24:8 down:ArrowRight wait:700 press:KeyJ wait:400 up:ArrowRight down:ArrowDown wait:700 press:KeyJ wait:500 up:ArrowDown',
-  platformer: 'wait:1500 rec:24:8 down:ArrowRight wait:800 press:Space wait:400 press:KeyX wait:900 up:ArrowRight press:KeyC wait:600',
   shooter: 'wait:1500 rec:24:8 down:Space down:ArrowLeft wait:900 up:ArrowLeft down:ArrowUp wait:900 press:KeyX wait:600 up:ArrowUp up:Space',
-  rpg: 'wait:2500 rec:24:10 press:Enter wait:500 press:Enter wait:1500 press:Enter wait:500 press:Enter wait:1500',
-  brawler: 'wait:1500 rec:24:8 down:ArrowRight wait:900 press:KeyJ wait:200 press:KeyJ wait:200 press:KeyK wait:600 up:ArrowRight press:KeyZ wait:600',
-  animlab: 'wait:1500 rec:24:8 press:ArrowDown wait:700 press:ArrowRight wait:700 press:KeyJ wait:900 press:KeyL wait:700',
 };
 if (compare) {
   console.log(`\nfilmed beside ${compare}`);

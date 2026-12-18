@@ -78,7 +78,7 @@ Pick one to see it drawn by the engine beside the hero, turn it, edit its text a
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.177.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.178.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -166,7 +166,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.177.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.178.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -14796,7 +14796,7 @@ root.My3D2dge = E;
 
 </script>
 <script>
-/* ---- inlined from src/assets/sets (action3d.js, adventure.js, ambientcg.js, animlab.js, brawler.js, emberdeep.js, kaykit-dungeon-remastered.js, kaykit-furniture-bits.js, kaykit-halloween-bits.js, kaykit-restaurant-bits.js, kenney-fantasy-town.js, kenney-food.js, kenney-furniture.js, kenney-graveyard.js, kenney-holiday.js, kenney-mini-dungeon.js, kenney-nature.js, kenney-pirate.js, kenney-platformer.js, kenney-survival.js, kenney-tiny-battle.js, kenney-tiny-dungeon.js, kenney-tiny-town.js, platformer.js, rpg.js, shooter.js, tavern.js) ---- */
+/* ---- inlined from src/assets/sets (action3d.js, ambientcg.js, emberdeep.js, kaykit-dungeon-remastered.js, kaykit-furniture-bits.js, kaykit-halloween-bits.js, kaykit-restaurant-bits.js, kenney-fantasy-town.js, kenney-food.js, kenney-furniture.js, kenney-graveyard.js, kenney-holiday.js, kenney-mini-dungeon.js, kenney-nature.js, kenney-pirate.js, kenney-platformer.js, kenney-survival.js, kenney-tiny-battle.js, kenney-tiny-dungeon.js, kenney-tiny-town.js, shooter.js, tavern.js) ---- */
 /* action3d: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
  * The 3D action starter's barrels in the hall (src/starter3d/10-action.js)
  * 1 shapes, 2 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
@@ -14810,23 +14810,6 @@ steel: '#9da4c5 metal',
 'clay-b': '#ca704e planks bw=3'},
 shapes: {
 barrel: {about:'squat wooden barrel, two wide blue-grey iron hoops',tags:'container dungeon tavern',mats:{a:'steel',b:'clay-b'},parts:[['lathe','b',[0,0,0],[[0,0],[8,0],[10,5.5],[10,13.5],[8,19],[0,19]]],['lathe','a',[0,0,3.8],[[0,0],[10.5,0],[10.5,4],[0,4],[0,7.5],[10.5,7.5],[10.5,11.5],[0,11.5]]]],src:'kenney-mini-dungeon',orig:'Models/GLB format/barrel.glb',fit:{iou:0.92,worst:0.91,dE:4}}},
-sprites: {
-}};
-
-/* adventure: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
- * The adventure starter's village stump and shrine obelisks (src/starter/10-adventure.js)
- * 2 shapes, 2 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
- * "sources" records each download (its url, date, sha256 and license); an entry's src names its download, orig the file in
- * it, and fit how close it is: a shape's silhouette IoU at game scale (mean and worst view) and color dE.
- * Load it with E.addAssets(window.ASSETS['adventure']): its ids become 'adventure:id'. */
-(window.ASSETS = window.ASSETS || {})['adventure'] = { set: 'adventure', format: 1, credit: 'The adventure starter\'s village stump and shrine obelisks (src/starter/10-adventure.js)',
-sources: {'kenney-nature':{label:'Kenney Nature Kit',origin:'Kenney (kenney.nl), nature-kit',license:'CC0 1.0',url:'https://kenney.nl/media/pages/assets/nature-kit/37ac38a37b-1677698939/kenney_nature-kit.zip',page:'https://kenney.nl/assets/nature-kit',fetched:'2026-10-14',sha256:'fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d',licenseHash:'cb96b75e3560ac78',dir:'nature-kit',scale:2.2,factors:'srgb'},'kenney-graveyard':{label:'Kenney Graveyard Kit',origin:'Kenney (kenney.nl), graveyard-kit',license:'CC0 1.0',url:'https://kenney.nl/media/pages/assets/graveyard-kit/ba8d4b4517-1760691807/kenney_graveyard-kit_5.0.zip',page:'https://kenney.nl/assets/graveyard-kit',fetched:'2026-10-14',sha256:'1a93613f2e5675f3310acf49ec9ef13ae7adeb756ac3b205bfb6cc9311a81062',licenseHash:'a48e274258386c6b',dir:'graveyard-kit',scale:2,factors:'srgb'}},
-materials: {
-copper: '#e68458 bark',
-steel: '#99a0c0 speck'},
-shapes: {
-'stump-round': {about:'round brown tree stump, flared base',tags:'stump forest',mats:{a:'copper'},parts:[['lathe','a',[0,0,0],[[0,0],[6.5,0],[5,2.5],[5,7.5],[0,7.5]]]],src:'kenney-nature',orig:'Models/GLTF format/stump_round.glb',fit:{iou:0.89,worst:0.84,dE:0}},
-'pillar-obelisk': {about:'stepped grey stone obelisk on a round base',tags:'decoration graveyard monument',mats:{a:'steel'},parts:[['box','a',[0.5,0.5,3],[9,9,1]],['box','a',[0,0,4],[8,8,16]],['box','a',[0,0,20],[6,6,9]],['box','a',[0,0,29],[4,4,2]],['box','a',[0,0,31],[2,2,2]],['cyl','a',[0,0,0],7,3.2],['cyl','a',[0,0,6.5],6,3.2]],src:'kenney-graveyard',orig:'Models/GLB format/pillar-obelisk.glb',fit:{iou:0.86,worst:0.84,dE:4}}},
 sprites: {
 }};
 
@@ -14909,39 +14892,6 @@ grass001: {color:'#456425',pattern:'foliage',ramp:['#000a00','#1a2e00','#456425'
 rust009: {color:'#844c2f',pattern:'metal',ramp:['#310000','#591b00','#844c2f','#ae6940','#e78946'],about:'rusty orange-brown iron, rivet dots',tags:'metal rust orange',src:'ambientcg-Rust009',orig:'Rust009',fit:{dE:7,structure:0}}},
 shapes: {
 },
-sprites: {
-}};
-
-/* animlab: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
- * The animation lab's spears (src/starter/60-animlab.js)
- * 1 shapes, 2 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
- * "sources" records each download (its url, date, sha256 and license); an entry's src names its download, orig the file in
- * it, and fit how close it is: a shape's silhouette IoU at game scale (mean and worst view) and color dE.
- * Load it with E.addAssets(window.ASSETS['animlab']): its ids become 'animlab:id'. */
-(window.ASSETS = window.ASSETS || {})['animlab'] = { set: 'animlab', format: 1, credit: 'The animation lab\'s spears (src/starter/60-animlab.js)',
-sources: {'kenney-mini-dungeon':{label:'Kenney Mini Dungeon',origin:'Kenney (kenney.nl), mini-dungeon',license:'CC0 1.0',url:'https://kenney.nl/media/pages/assets/mini-dungeon/6cd72dc849-1785314274/kenney_mini-dungeon.zip',page:'https://kenney.nl/assets/mini-dungeon',fetched:'2026-10-14',sha256:'19c4648680cb1d2e8836cade96cbf9781c0c1f45fbc6d2ce41cee8239a3ec4d8',licenseHash:'f8b470068a1c0438',dir:'mini-dungeon',scale:2.5,factors:'srgb'}},
-materials: {
-steel: '#9da4c5 metal',
-'clay-b': '#ca704e planks bw=3'},
-shapes: {
-'weapon-spear': {about:'upright spear, grey steel head, wooden shaft',tags:'weapon dungeon',mats:{a:'steel',b:'clay-b'},parts:[['prism','a',[0,0,0],[[-1.4,16],[-2.9,20],[-0.8,24],[0.7,24],[3,20],[1.5,16]],2.8,{axis:'y'}],['cyl','a',[0,0,12],2.7,4],['box','b',[0,0,0],[2.8,2.8,12]]],src:'kenney-mini-dungeon',orig:'Models/GLB format/weapon-spear.glb',fit:{iou:0.88,worst:0.82,dE:3}}},
-sprites: {
-}};
-
-/* brawler: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
- * The brawler starter's alley boxes (src/starter/50-brawler.js)
- * 2 shapes, 2 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
- * "sources" records each download (its url, date, sha256 and license); an entry's src names its download, orig the file in
- * it, and fit how close it is: a shape's silhouette IoU at game scale (mean and worst view) and color dE.
- * Load it with E.addAssets(window.ASSETS['brawler']): its ids become 'brawler:id'. */
-(window.ASSETS = window.ASSETS || {})['brawler'] = { set: 'brawler', format: 1, credit: 'The brawler starter\'s alley boxes (src/starter/50-brawler.js)',
-sources: {'kenney-survival':{label:'Kenney Survival Kit',origin:'Kenney (kenney.nl), survival-kit',license:'CC0 1.0',url:'https://kenney.nl/media/pages/assets/survival-kit/4065a8185b-1712149243/kenney_survival-kit.zip',page:'https://kenney.nl/assets/survival-kit',fetched:'2026-10-14',sha256:'c3586341b5932c87eb43d75d915434f47daed168b17ed36a03e8ca9977c7443e',licenseHash:'62c8356876481204',dir:'survival-kit',scale:3.5,factors:'srgb'}},
-materials: {
-clay: '#cc7853 planks bw=3',
-sandstone: '#e9b18b bark'},
-shapes: {
-box: {about:'brown box with a pale tape strip',tags:'container camp survival',mats:{a:'clay',b:'sandstone'},parts:[['box','a',[0,0,0],[14,14,14]],['mirror','y',['box','b',[0,6.5,10],[4,1,5]]],['box','b',[0,7.5,13],[4,1,1]],['box','b',[0,0,14],[4,12,1]],['box','b',[0,7,0.5],[4,1,0.5]],['box','b',[0,7,1],[4,0.5,3]]],src:'kenney-survival',orig:'Models/GLB format/box.glb',fit:{iou:0.93,worst:0.89,dE:5}},
-'box-open': {about:'open brown box, top flaps folded out',tags:'container camp survival',mats:{a:'clay',c:'sandstone'},parts:[['box','a',[0,0,0],[14,14,16.5]],['mirror','x',['box','c',[2.9,0,16],[0.5,13,1.1]]],['mirror','x',['box','c',[2.1,0,16.5],[1.1,13,0.5]]],['mirror','x',['box','c',[1.9,0,17],[0.5,13,0.5]]],['box','c',[0,7,10.5],[4,0.5,3.5]],['box','c',[0,7.5,13],[4,0.5,0.5]],['box','c',[0,7,0.5],[4,1,0.5]],['box','c',[0,7,1],[4,0.5,3]]],src:'kenney-survival',orig:'Models/GLB format/box-open.glb',fit:{iou:0.87,worst:0.82,dE:4}}},
 sprites: {
 }};
 
@@ -16571,39 +16521,6 @@ sprites: {
 'tile-0129': {about:'hoe, grey blade, wooden handle',tags:'tool farm',rows:['......0000000...','....0000000000..','...0000hhe3300..','..000hhhhe3300..','..00hhhhhe3300..','.000hhhooe3300..','.00hhoo0005500..','.00oo000005500..','.0000000005500..','.00000..001100..','........005500..','........001100..','........005500..','........005500..','........000000..','.........0000...'],colors:{0:'#3f2631',1:'#eaa56c',3:'#8b9bb4',5:'#bd6c4a',h:'#8c9cb5',e:'#52607c',o:'#c1ccdd'},src:'kenney-tiny-town',orig:'Tiles/tile_0129.png',fit:0},
 'tile-0130': {about:'open wooden barrel, empty',tags:'container town',rows:['...0000000000...','..000000000000..','.00022e33e22000.','0002000000002000','0020555555550200','00255kkkkkk55200','0025k000000k5200','0025k000000k5200','0025500000055200','000k55555555k000','.005kkkkkkkk500.','.00555555555500.','.00555555555500.','.00055555555000.','..000000000000..','...0000000000...'],colors:{0:'#3f2631',2:'#c0cbdc',3:'#8b9bb4',5:'#bd6c4a',e:'#52607c',k:'#773833'},src:'kenney-tiny-town',orig:'Tiles/tile_0130.png',fit:0},
 'tile-0131': {about:'wooden barrel filled with blue water',tags:'container town',rows:['...0000000000...','..000000000000..','.00022e33e22000.','0002000000002000','0020555555550200','00255kkkkkk55200','0025krrrrrrk5200','0025knnnnnnk5200','00255nnnnnn55200','000k55555555k000','.005kkkkkkkk500.','.00555555555500.','.00555555555500.','.00055555555000.','..000000000000..','...0000000000...'],colors:{0:'#3f2631',2:'#c0cbdc',3:'#8b9bb4',5:'#bd6c4a',e:'#52607c',k:'#773833',r:'#76e4ff',n:'#009adc'},src:'kenney-tiny-town',orig:'Tiles/tile_0131.png',fit:0}}};
-
-/* platformer: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
- * A night graveyard's stones for the platformer starter (src/starter/20-platformer.js)
- * 3 shapes, 2 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
- * "sources" records each download (its url, date, sha256 and license); an entry's src names its download, orig the file in
- * it, and fit how close it is: a shape's silhouette IoU at game scale (mean and worst view) and color dE.
- * Load it with E.addAssets(window.ASSETS['platformer']): its ids become 'platformer:id'. */
-(window.ASSETS = window.ASSETS || {})['platformer'] = { set: 'platformer', format: 1, credit: 'A night graveyard\'s stones for the platformer starter (src/starter/20-platformer.js)',
-sources: {'kenney-graveyard':{label:'Kenney Graveyard Kit',origin:'Kenney (kenney.nl), graveyard-kit',license:'CC0 1.0',url:'https://kenney.nl/media/pages/assets/graveyard-kit/ba8d4b4517-1760691807/kenney_graveyard-kit_5.0.zip',page:'https://kenney.nl/assets/graveyard-kit',fetched:'2026-10-14',sha256:'1a93613f2e5675f3310acf49ec9ef13ae7adeb756ac3b205bfb6cc9311a81062',licenseHash:'a48e274258386c6b',dir:'graveyard-kit',scale:2,factors:'srgb'}},
-materials: {
-steel: '#99a0c0 speck',
-iron: '#636982 speck'},
-shapes: {
-'crypt-a': {about:'stone sarcophagus with gabled lid on a low base',tags:'grave graveyard crypt',mats:{a:'steel'},parts:[['prism','a',[0,0,0],[[-5.5,8],[-6,9.5],[-8,9.5],[-8,12.5],[-1.3,17],[1.3,17],[8.5,12.5],[8.5,10],[6,9.5],[6,8]],31.5,{axis:'y'}],['box','a',[0,0,0],[20,35.5,4]],['box','a',[0,0,4],[16,31.5,4]]],src:'kenney-graveyard',orig:'Models/GLB format/crypt-a.glb',fit:{iou:0.95,worst:0.93,dE:5}},
-cross: {about:'grey stone cross with flared arms on a square base',tags:'grave graveyard',mats:{a:'steel'},parts:[['box','a',[0,0,3],[6,4,26]],['mirror','x',['box','a',[4.5,0,21],[3,4,5]]],['box','a',[0,0,0],[8,8,3.2]],['prism','a',[0,0,0],[[-7,20],[-10.5,22.5],[-10.5,24.5],[-7,27.5],[-6.5,27.5],[-6,27],[-6,20]],5,{axis:'y'}],['prism','a',[0,0,0],[[6.5,20],[6,20],[6,27],[6.5,27.5],[7,27.5],[10.5,24.5],[10.5,22.5],[7.5,20]],5,{axis:'y'}],['prism','a',[0,0,0],[[-3.3,29],[-3.7,29],[-3.7,30],[-0.8,33.5],[0.8,33.5],[3.8,30],[3.8,29],[3.4,29]],5,{axis:'y'}],['prism','a',[0,2.5,0],[[0,21],[-2.6,23.5],[-0.1,26],[2.7,23.5]],1.4,{axis:'y'}]],src:'kenney-graveyard',orig:'Models/GLB format/cross.glb',fit:{iou:0.9,worst:0.88,dE:5}},
-'urn-round': {about:'dark grey lidded funeral urn on a footed base',tags:'decoration graveyard crypt',mats:{a:'iron',b:'steel'},parts:[['lathe','a',[0,0,4],[[0,0],[2.6,0],[3.2,1.5],[3.7,4.5],[3.7,5],[0,5]]],['lathe','a',[0,0,0],[[0,0],[3.2,0],[3.1,1.8],[2.4,2.5],[1.6,2.5],[1.9,4],[0,4]]],['lathe','a',[0,0,9],[[0,0],[4,0],[4,0.9],[3.6,1.6],[1,1.6],[1.4,2.5],[0,2.5]]],['lathe','b',[0,0,5.5],[[0,0],[2.4,0],[2.9,3.2],[0,3.3],[0,4.5],[0.9,4.5],[1.4,5.5],[1,6.5],[0,6.5]]],['box','b',[0,0,2],[2,5,0.5]],['mirror','x',['box','b',[1.5,0,2],[1,4,0.5]]],['mirror','x',['box','b',[2.3,0,2],[0.5,2,0.5]]]],src:'kenney-graveyard',orig:'Models/GLB format/urn-round.glb',fit:{iou:0.93,worst:0.92,dE:4}}},
-sprites: {
-}};
-
-/* rpg: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
- * The RPG battle starter's broken column on the plaza (src/starter/40-rpg.js)
- * 1 shapes, 1 materials, 0 sprites. docs/ASSETS.md is the format; docs/ASSET-IMPORT.md how it was made.
- * "sources" records each download (its url, date, sha256 and license); an entry's src names its download, orig the file in
- * it, and fit how close it is: a shape's silhouette IoU at game scale (mean and worst view) and color dE.
- * Load it with E.addAssets(window.ASSETS['rpg']): its ids become 'rpg:id'. */
-(window.ASSETS = window.ASSETS || {})['rpg'] = { set: 'rpg', format: 1, credit: 'The RPG battle starter\'s broken column on the plaza (src/starter/40-rpg.js)',
-sources: {'kenney-nature':{label:'Kenney Nature Kit',origin:'Kenney (kenney.nl), nature-kit',license:'CC0 1.0',url:'https://kenney.nl/media/pages/assets/nature-kit/37ac38a37b-1677698939/kenney_nature-kit.zip',page:'https://kenney.nl/assets/nature-kit',fetched:'2026-10-14',sha256:'fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d',licenseHash:'cb96b75e3560ac78',dir:'nature-kit',scale:2.2,factors:'srgb'}},
-materials: {
-'ice-e': '#add2d8 noise'},
-shapes: {
-'statue-column-damaged': {about:'broken grey stone column, jagged top',tags:'ruin column temple',mats:{a:'ice-e'},parts:[['box','a',[0,0,0],[12,12,6]],['box','a',[0,0,6],[10,10,1]],['box','a',[0,0,7],[8,8,11]],['box','a',[-3,-3,18],[2,2,7]],['mirror','y',['box','a',[3,3,18],[2,2,4]]],['box','a',[-3,3,18],[2,2,5]]],src:'kenney-nature',orig:'Models/GLTF format/statue_columnDamaged.glb',fit:{iou:0.9,worst:0.86,dE:8}}},
-sprites: {
-}};
 
 /* shooter: a set of my-3D2dge's asset store (written by tools/asset-*.mjs; entries may be edited by hand).
  * The shooter starter's hay in the fields (src/starter/30-shooter.js)

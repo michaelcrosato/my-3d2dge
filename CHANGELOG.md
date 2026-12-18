@@ -5,6 +5,30 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.178.0 (2026-12-18)
+
+- **Engine**: fourteen kits go, the owner's word (D274, `docs/HANDOFF-LEAN2.md` stage 1): Adventure, Platformer, Pinball,
+  Artillery, RPG, Roguelike, Tactics, RTS, Sim, Brawler, Fighting, the Animation lab, Sky, and 3D Horror, with their
+  words, their asset sets (adventure, platformer, rpg, brawler, animlab), their pages in `dist/kits/` and the handoff
+  package, and every registry that named them (the title menus, the build's slices, the routes, the Labs list and its
+  To check cards, the bots). The kits are the 2D shooter, 3D action and 3D shooter. The nine modules only they loaded
+  stay until stage 2.
+- **Emberdeep**: the Workshop's mannequin, the Animation lab's station until now, stands for the Playground (Tools):
+  the same figure in the same place, opening Emberdeep's own playground.
+- **Tools**: the suites run on the three kits: the phone test's cases that were not the removed kits' own moved to the
+  shooter (pacing, a saved session and its replay, GAME OVER, Settings and Controls, a thumb resting on the stick); the
+  two-player replay and determinism cases play `tools/fixtures/players.html`; the Notice Board's paging test makes
+  its own notes. The fight suite retires with the fighting kit (its module goes in stage 2). What the removed kits
+  alone covered, not rebuilt (as D273 let the first pass's go): the camera's pinch zoom, its slider and keys, and the
+  zoom kept across a reload (the standard suite still checks it headless); a menu longer than the screen scrolled by a
+  finger; a flick steering in play; two fingers and `input.clicked()`; a 2D kit's frame budget and Fast lighting on a
+  phone.
+- **Docs**: README, AGENTS.md, API.md (its playbook keeps every recipe, the removed kits' cells now "a recipe"),
+  AI_GUIDE.md, `docs/KITS.md`, `docs/CONTROLS.md` (the rows of the removed kits), `docs/ENGINE-3D.md`,
+  `docs/STANDARD-FEATURES.md`, `docs/ASSET-IMPORT.md`, the handoff package's READMEs, the moves plan (B1's proof now
+  rests on Emberdeep's pages) and the owner's list; with what the first pass left (AGENTS.md's Kart checks, the
+  package's vehicles, the agent edition's "22 genres", the Labs list's "seven 3D games").
+
 ## 0.177.1 (2026-12-18)
 
 - **Docs**: the lean repo's second pass, the owner's word (D274, `docs/HANDOFF-LEAN2.md`): fourteen kits go (all but the

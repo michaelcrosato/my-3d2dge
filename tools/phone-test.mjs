@@ -3,92 +3,56 @@
 //   1. every kit: a tap on its title entry starts it (the first tap, the one that goes full screen), with no page errors
 //   2. shooter: one continuous thumb drag, started anywhere (the right half too), flies the ship from one side of the
 //      playfield to the other and back (no lifting the thumb to go on), the page going full screen under the second
-//   3. brawler: walking right, no street is ever on screen beyond where the hero can walk (the camera stops at a fight's
-//      lock, so the screen's edge is the wall)
-//   4. adventure: a phone gets Fast lighting (no GPU lighting, Settings: Lighting), and a frame draws within budget;
-//      pacing: on a 120 Hz screen a frame that won't fit is drawn every other refresh, evenly (game.drawEvery), and a GPU
-//              behind (refreshes missed) the same, then each refresh again after a hold; on a virtual clock (deterministic,
-//              a minute of play in seconds): the hold's backoff, a display changing its refresh rate while paced, the
-//              player's Frame rate (Auto, 60, Full)
-//      session: a recorded page (?record=1) saves its session from the pause menu (its frame times: the device's refreshes)
-//   5. rpg: the battle (#rpg/battle): a whole turn is played by taps, and every tap target (commands, foes) is at least
-//      44 CSS pixels (a thumb)
-//   7. roguelike: a tap on a floor cell it has seen walks the hero there, a cell a turn (the grid's path)
-//   8. puzzle: a tap on BLOCKS starts it; a drag sideways moves the piece a cell a step of the thumb, a tap turns it
-//   9. arcade: each of its three games from the cabinet to its high-score table: by taps on a phone (a cabinet, then the
-//      letter wheel's arrows and OK, every target at least 44 CSS pixels), by keys (the continue too) and by a gamepad on
-//      a computer; left alone, the cabinet plays a demo and comes back to its table, then its title
-//  11. fighting: a tap on a portrait picks a fighter; four thumb-sized buttons; the stick walks it; a quarter circle on
-//      the stick and a tap on LP throw a fireball
-//  13b. sky: GAS and SLOW thumb-sized in the plane (ACT only where it acts: the chute, a landing); the stick banks the
-//      plane and it turns; GAS opens the throttle; the dive's ACT and SLOW (no GAS): ACT tapped above the chute's band
-//      opens nothing, in it the chute; the voyage's GAS, SLOW and ACT (its landings); the hang glider's SLOW alone (its
-//      air brake: held, it slows); the helicopter's GAS, SLOW and FIRE (ACT, labelled): GAS held lifts it, FIRE a missile
-//  15. rpg's journey: its windows' rows a thumb's height; a tap on New game starts it; the stick walks the party; MENU
-//      opens the menu, a tap on a row opens it, BACK closes it
-//  16. tactics: the command list's rows a thumb's height; a tap on a unit selects it (its card); MOVE, then a tap on a
-//      blue cell walks the hero there; ATTACK, then a tap on a foe in range strikes it; TURN turns the view a quarter
+//   4. pacing (on the shooter's page): on a 120 Hz screen a frame that won't fit is drawn every other refresh, evenly
+//      (game.drawEvery), and a GPU behind (refreshes missed) the same, then each refresh again after a hold; on a virtual
+//      clock (deterministic, a minute of play in seconds): the hold's backoff, a display changing its refresh rate while
+//      paced, the player's Frame rate (Auto, 60, Full)
+//      session: a recorded page (?record=1, the shooter's) saves its session from the pause menu (its frame times: the
+//      device's refreshes), and the session replays exactly; replay --pacing reads a session's refreshes
+//   6. zoom: none where a slice has it off (the shooter's playfield is the whole screen): a pinch leaves it as it is
+//  10. shooter's arcade frame: the vertical stage's last ship lost brings a continue a tap takes; the horizontal stage
+//      (#shooter/horizontal) plays; its end brings initials by taps, the table, and a tap goes to the title
 //  17. army (tools/fixtures/army.html, the strategy module): 200 units under orders update and draw within the budget
 //      (30 ms, the median); r.pick gives what was drawn under a point, front to back; a tap on a unit selects it, a tap
 //      on open ground orders it there, a drag pans the camera, a long press and a drag draws a box that selects
-//  18. rts: HALL, ARMY and IDLE and the panel's commands a thumb's size; HALL selects the hall, WORKER trains one; a tap
-//      selects a worker, BARRACKS then a tap shows the plan there and PLACE sends him to build it; a tap selects a
-//      footman and a tap on open ground orders him there; a drag pans the camera
-//  19. sim: the tools and the time controls a thumb's size; 4X, then pause; PATH then a tap lays a tile; DRINK, a tap
-//      and PLACE build a lemonade stand; a tap on the carousel shows its price, + raises it; 1X; a drag pans the camera
-//  21. pinball: a tap starts a game; a swipe up fires the plunger (the ball leaves the lane); a finger on the left half
-//      raises the left flipper and lifting it lowers it, the right half the right, two fingers both
-//  22. artillery: ONE PLAYER a thumb's height, a tap on it starts a match; on the player's turn a tap beside the grub
-//      walks it there; WEAPON, named for the weapon, changes it; JUMP jumps; a drag back, let go, fires the other way
-//      (the shot flies, and the turn passes to the CPU)
 //  24. touchless (tools/fixtures/touchless.html: touch: 'never'): no touch buttons, a notice that a controller or a
 //      keyboard is needed with Settings (a tap opens them), gone at a key
-//  25. menus: the engine's own under a thumb, at least 44 CSS px held either way: E.Menu's rows (fighting and sky's
-//      modes, GAME OVER), a dialog's choices (Morwen's riddle, a tap a little low of one still answers it), the reference
-//      edition's FamilyMenu, the Shell's Settings and Controls tabs and sliders; sky's menu, too long on its side, scrolls
-//      under a finger to BACK, which a tap picks. After the keys (a touch laptop, a phone after a keyboard or a pad) the
-//      rows are drawn small, and a finger's tap held a moment picks what it pressed on, the rows unchanged under it and a
-//      thumb's after it: FamilyMenu's RPG, Morwen's A WHALE; a touch laptop's first touch on a bottom dialog's choice
-//      answers it, the touch buttons it brings moving nothing from under it. A thumb resting on the stick holds no new
+//  25. menus: the engine's own under a thumb, at least 44 CSS px held either way: E.Menu's rows (the shared GAME OVER, the
+//      reference edition's title: its slices are of one family), the Shell's Settings and Controls tabs and sliders.
+//      After the keys (a touch laptop, a phone after a keyboard or a pad) the rows are drawn small, and a finger's tap
+//      held a moment picks what it pressed on, the rows unchanged under it and a thumb's after it: the reference
+//      edition's SHOOTER; a touch laptop's first touch on a bottom dialog's choice answers it, the touch buttons it brings
+//      moving nothing from under it. A thumb resting on the stick (the shooter's: a drag from anywhere) holds no new
 //      screen: after the keys, at rest on it in play (its press held), GAME OVER comes up a thumb's size, and so do the
 //      Shell's Settings in a page of their own; on GAME OVER one that lands on the stick's half and moves past a tap's
 //      reach lets the rows grow while it rests, and a slow tap there (held past a long press) still picks the row it
 //      pressed on
-//  26. the stick's half (roguelike): upright, its touch buttons in two columns right of the middle (those that come and
-//      go shown too), a left thumb set down at the bottom-left steers; on its side a row; GAME OVER (upright and on its
-//      side) and the rts end menu go to the title on a sideways flick, not one in GAME OVER's first moment (a dodge mashed
-//      as the run ends); a real finger's flick that begins on the stick's half (on RETRY's row there too) backs out of
-//      GAME OVER held either way, and in play it stays the stick's (it steers, and no swipe reaches the game or a menu)
+//  26. the end menu's flicks (stick): GAME OVER (upright and on its side) goes to the title on a sideways flick, not one in
+//      its first moment (a dodge mashed as the run ends); a real finger's flick that begins on the stick's half (on
+//      RETRY's row there too) backs out of GAME OVER held either way
 //  27. the Shell's bands (bands): in every kit with touch buttons, on four phones (320 to 430 wide) held upright and on
 //      their side, every touch button shown (those that come and go too), its toast (a title and a line), prompt, tip and
 //      tutorial card lie over none of them, nor the corner's, nor one another, on the screen (the tip aside on a phone 320
-//      high on its side); under an objective and a status column the toast and the prompt clear them too (but 320 high);
-//      a toast of several lines where the card leaves it no room above (platformer on its side 640x360 with its minimap,
-//      four): the toast and the prompt on the screen, the card under the toast in its place, a finger at the x's place
-//      takes the toast, the next the card. (The cases on the Stealth kit's HUD, its minimap and its fight, and the tall
-//      toasts on Metroidvania and Stealth, went with those kits, D268, and stay gone, D273.)
-//  28. two thumbs (platformer, on its side and upright): a tap is its own finger's: input.clicked() reads a finger's tap
-//      on the right half whatever the stick's thumb does meanwhile (it lands, steers or lifts, in every order) and while
-//      a finger on JUMP lifts; the stick's thumb, steered and brought back, is no tap; a finger on the stick's half lifted
-//      unmoved is one
-//  10. shooter's arcade frame: the vertical stage's last ship lost brings a continue a tap takes; the horizontal stage
-//      (#shooter/horizontal) plays; its end brings initials by taps, the table, and a tap goes to the title
-//   6. zoom: the player's own camera zoom on top of the slice's (camera: { zoom: [min, max], start, tall }): two fingers
-//      pinch it (not the stick: a thumb steering beside a resting finger doesn't), kept; none where a slice has it off
-//      (the shooter); a phone held upright starts at the slice's tall zoom; Settings, Camera zoom; the wheel and - = on a
-//      computer
+//      high on its side); under an objective and a status column the toast and the prompt clear them too (but 320 high)
+// The cases that stood on the kits D274 took went with them: the brawler's street and its tall zoom, the adventure's
+// lighting and the player's zoom there (pinched, kept, from Settings, by the wheel), the RPG's battle and journey, the
+// roguelike's walk, the fighter's motions, the sky's buttons and its long menu, the tactics', RTS's, sim's, pinball's and
+// artillery's taps, the fighter's mode menu, the stick's half's two columns and its steering in play, the RTS's end menu,
+// the platformer's toast over its card and its two thumbs (input.clicked()). The 3D kits hold the columns, GAME OVER's
+// flick and the toast over a card (tools/kit3d-test.mjs, 4).
 // Usage: node tools/phone-test.mjs [kit ...]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1
 // on failure. Each check prints what it measured, so a failure says what a player would have seen.
 import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 
 const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const want = k => !only.length || only.includes(k);
 const UP = { width: 390, height: 844 }, SIDE = { width: 844, height: 390 };
-const E_turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));   // (the signed turn from heading a to b)
+// the 2D kits, as the build writes them (dist/kits/my-3d2dge-<id>.html; the 3D ones are tools/kit3d-test.mjs's)
+const KITS = readdirSync(resolve('dist/kits')).filter(f => /^my-3d2dge-.+\.html$/.test(f) && !f.startsWith('my-3d2dge-3d-')).map(f => f.slice(10, -5)).sort();
 const problems = [], t0 = Date.now();
 const check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 
@@ -140,27 +104,6 @@ async function fingers(cdp, from, to, n = 12, ms = 20) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 const line = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
-/** the stick dragged from a to b in n steps of ms each, then held there until the game itself has run that long since the
- *  press (a machine busy with other work runs fewer frames in the same wall time: the check steers for the game time it
- *  means, the same as before where the frames keep up) */
-async function steer(page, cdp, a, b, n = 30, ms = 30) {
-  const t0 = await ev(page, () => window.__game.game.time), secs = n * ms / 1000;
-  await drag(cdp, line(a, b, n), ms, async i => { if (i === n - 1) await page.waitForFunction(t => window.__game.game.time >= t, t0 + secs, { polling: 'raf', timeout: 10000 }).catch(() => {}); });
-}
-/** the stick dragged from a to b (n moves, ms apart) and held there for `steps` of the game's own steps (1/120 s each,
- *  counted on its clock from the first frame that reads the stick at full tilt, not on the wall's: a machine busy with
- *  other work runs fewer frames in the same wall time, and a drag timed on the wall steered for less game time, into a
- *  wall sooner or later), then lifted: the kit's state().you at the start of the hold and at its end, each read in that
- *  frame, with the game's time (t). The hold is short and the drag quick, so a car steered off a straight meets no wall */
-async function steerHeld(page, cdp, kit, a, b, steps = 36, n = 3, ms = 30) {
-  const at = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1], id: 1 }] : [] }), pts = line(a, b, n);
-  const you = ([kit, t]) => { const g = window.__game.game; return (t === null ? Math.abs(g.input.stick[0]) > .99 : g.time >= t - 1e-6) && Object.assign({ t: g.time }, window.__game.scenes[kit].state().you); };
-  const read = t => page.waitForFunction(you, [kit, t], { polling: 'raf', timeout: 30000 }).then(h => h.jsonValue(), () => null);
-  await at('touchStart', pts[0]); for (const q of pts.slice(1)) { await at('touchMove', q); await wait(ms); }
-  const s0 = await read(null), s1 = s0 && await read(s0.t + steps / 120); await at('touchEnd'); return [s0, s1];
-}
-/** until the game has stepped secs of its own clock (game.real) from now: a wait that means the game's time, not the wall's */
-const played = async (page, secs) => { const r = await ev(page, () => window.__game.game.real); await page.waitForFunction(t => window.__game.game.real >= t, r + secs, { polling: 'raf', timeout: 30000 + secs * 10000 }).catch(() => {}); };
 /** one finger held still at q (CSS px) for ms, then lifted: a real tap's moment; mid() measured while it is down */
 async function hold(cdp, q, ms = 120, mid) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: q[0], y: q[1], id: 1 }] }); await wait(ms);
@@ -172,7 +115,7 @@ const lastMenu = p => ev(p, () => { const M = My3D2dge.Menu.prototype, d0 = M.dr
 
 /* 1. a tap on the title's entry starts the kit */
 console.log('title: the first tap starts the game');
-for (const kit of ['adventure', 'platformer', 'shooter', 'pinball', 'sky', 'rpg', 'roguelike', 'tactics', 'rts', 'artillery', 'sim', 'brawler', 'fighting', 'animlab']) {
+for (const kit of KITS) {
   if (!want(kit)) continue;
   const { page, ctx, errors } = await open(kit, UP, '');
   await wait(400);
@@ -204,36 +147,6 @@ if (want('shooter')) {
   }
 }
 
-/* 3. brawler: the walkable street ends where the screen does */
-if (want('brawler')) {
-  console.log('brawler: the street on screen is the street you can walk');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, errors } = await open('brawler', vp);
-    await wait(800);
-    const sample = () => ev(page, () => { const g = window.__game.game, s = g.scene.state(); return { right: (g.cam.x + g.W) / g.view.ax, end: s.end, x: s.hero.x }; });
-    let worst = { over: -1e9 }; await page.keyboard.down('ArrowRight');
-    for (let i = 0; i < 40; i++) { await wait(100); const s = await sample(), over = s.right - (s.end + 12); if (over > worst.over) worst = { over, ...s }; }
-    await page.keyboard.up('ArrowRight');
-    check(`brawler ${label}: no street on screen beyond the walkable end`, worst.over <= 0 && !errors.length, `screen's right edge ${worst.right.toFixed(0)}, walkable to ${worst.end.toFixed(0)}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
-
-/* 4. adventure: Fast lighting on a phone, and a frame in budget */
-if (want('adventure')) {
-  console.log('adventure: smooth on a phone');
-  const { page, ctx, errors } = await open('adventure', UP);
-  await page.touchscreen.tap(300, 150); await wait(800);
-  const r = await ev(page, () => new Promise(res => {
-    const g = window.__game.game, d = []; let n = 0;
-    const tick = () => { d.push(g.stats.renderMs + g.stats.updateMs); if (++n < 90) requestAnimationFrame(tick); else res({ light: g.settings.advLight, gpu: !!(g.gpu && g.gpu.enabled), ms: d.sort((a, b) => a - b)[45] }); };
-    requestAnimationFrame(tick);
-  }));
-  check('adventure: a phone gets Fast lighting (no GPU lighting)', r.light === 'auto' && !r.gpu, `setting ${r.light}, GPU lighting ${r.gpu ? 'on' : 'off'}`);
-  check('adventure: a frame updates and draws within 30 ms (median)', r.ms < 30 && !errors.length, `${r.ms.toFixed(1)} ms${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-  await ctx.close();
-}
-
 /* 4b. a 120 Hz phone (frames on an 8.33 ms grid, real timers; a late frame waits for the next): a frame that won't fit is
    drawn every other refresh, evenly, instead of at random. (A light frame drawn every refresh is checked on 4c's virtual
    clock: here a busy machine's late timers miss refreshes, which the engine is right to pace) */
@@ -247,8 +160,8 @@ if (want('pacing')) {
     const pump = () => { const v = at() - P, run = [...q.values()]; q.clear(); for (const f of run) f(v); setTimeout(pump, Math.max(0, at() - performance.now())); };
     window.requestAnimationFrame = f => { q.set(++id, f); return id; }; window.cancelAnimationFrame = i => q.delete(i); setTimeout(pump, P);
   });
-  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-brawler.html')).href + '#brawler');
-  await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'brawler');
+  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-shooter.html')).href + '#shooter');
+  await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'shooter');
   // the scene's frame made to cost ms (busy, or nothing: light), then measured over 2 s: the refresh read, every how many
   // refreshes, the gaps. Light first, as a phone's title would be: the engine reads the refresh from frames that fit one, and
   // the scene's own may not on a slow machine (8 to 16 ms on a 4-core cloud box), where busy frames from the start read
@@ -293,7 +206,7 @@ if (want('pacing')) {
       // the gaps between frames drawn in the last ms
       gaps(ms) { const d = vt.draws, t0 = d[d.length - 1] - ms, out = []; for (let i = 1; i < d.length; i++) if (d[i - 1] >= t0) out.push(+(d[i] - d[i - 1]).toFixed(2)); return out; } };
   });
-  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-brawler.html')).href + '#brawler');
+  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-shooter.html')).href + '#shooter');
   await page.waitForFunction(() => window.__vt && window.__game && window.__game.game, null, { polling: 50 });
   const vt = (fn, arg) => ev(page, fn, arg);
   // when drawEvery turned 2 in a watch's timeline (ms from its start, to 50 ms; null: never)
@@ -303,7 +216,7 @@ if (want('pacing')) {
   // a 10 ms frame from the first refresh (which came 5 ms after start(): read as one, 200 Hz until 90 more were)
   await vt(() => { __vt.hook(window.__game.game); __vt.cost = 10; __vt.run(1000, 120); });
   const first = await state();
-  check('virtual: a 10 ms frame from the first refresh: every other refresh, the screen read 120 Hz', first.scene === 'brawler' && first.every === 2 && first.hz === 120 && even(first.gaps) === 100, `${first.scene}, every ${first.every}, ${first.hz} Hz, ${even(first.gaps)}% of gaps 16.7 ms`);
+  check('virtual: a 10 ms frame from the first refresh: every other refresh, the screen read 120 Hz', first.scene === 'shooter' && first.every === 2 && first.hz === 120 && even(first.gaps) === 100, `${first.scene}, every ${first.every}, ${first.hz} Hz, ${even(first.gaps)}% of gaps 16.7 ms`);
   // light frames from then on: every refresh again once the 3 s hold the first frames' missed refreshes started is over
   // (14 s: the hold back to 3 s for the next, below)
   await vt(() => { window.__game.game.scene.draw = () => {}; __vt.cost = 1; __vt.run(14000, 120); });   // (the scene's own drawing off: its cost is vt.cost)
@@ -363,8 +276,8 @@ if (want('session')) {
   const ctx = await browser.newContext({ viewport: SIDE, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => { navigator.canShare = () => true; navigator.share = d => d.files[0].text().then(t => { window.__shared = { name: d.files[0].name, frames: JSON.parse(t).frames.length, text: t }; }); });
-  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-adventure.html')).href + '?record=1#adventure');
-  await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'adventure');
+  await page.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-shooter.html')).href + '?record=1#shooter');
+  await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'shooter');
   await wait(1000);
   await page.tap('#e3-corner button[aria-label=Menu]'); await wait(300);
   const btns = await ev(page, () => [...document.querySelectorAll('.esh-sh button')].map(b => b.textContent));
@@ -387,196 +300,24 @@ if (want('session')) {
   Fs.push(3000); run(240, 1000 / 120); run(120, 1000 / 60); evs.push([Fs.length, 'visibilitychange', 'document', 1]); Fs.push(Fs[Fs.length - 1] + 5000); evs.push([Fs.length - 1, 'visibilitychange', 'document', 0]);
   run(120, 1000 / 120); Fs.push(Fs[Fs.length - 1] + 2500); run(120, 1000 / 120);
   const sf = resolve('check-output/phone/synthetic-session.json'); mkdirSync(resolve('check-output/phone'), { recursive: true });
-  writeFileSync(sf, JSON.stringify({ format: 'my3d2dge-session', v: 1, version: '0', build: 'synthetic', href: '/kits/adventure', ua: 'synthetic', frames: Fs, events: evs }));
+  writeFileSync(sf, JSON.stringify({ format: 'my3d2dge-session', v: 1, version: '0', build: 'synthetic', href: '/kits/shooter', ua: 'synthetic', frames: Fs, events: evs }));
   const rep = execFileSync('node', ['tools/replay.mjs', sf, '--pacing'], { encoding: 'utf8' }), cols = rep.split('second by second')[1].split('\n').slice(1).join(' ').trim().split(/\s+/);
   const miss = +(rep.match(/(\d+) refreshes missed/) || [])[1];
   check('session: replay --pacing reads a 60 Hz stretch as nothing missed, leaves hidden time out, spreads a stall over its seconds', miss >= 295 && miss <= 305 && /hidden for 4 gaps/.test(rep) && cols.filter(c => /\/0\/17@60$/.test(c)).length === 2 && cols.filter(c => c === '-').length >= 7 && cols.filter(c => /\/2500$/.test(c)).length === 3, `${miss} missed; ${cols.join(' ')}`);
 }
 
-/* 5. rpg: thumb-sized buttons, a turn played by taps, AUTO */
-if (want('rpg')) {
-  console.log('rpg: a battle played by thumb');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, errors } = await open('rpg', vp, 'rpg/battle');
-    await page.touchscreen.tap(vp.width * .5, vp.height * .12);   // the device is touch now
-    await page.waitForFunction(() => window.__game.game.scene.state().mode === 'command', null, { timeout: 8000 });
-    const st = () => ev(page, () => window.__game.game.scene.state());
-    const k = await ev(page, () => { const S = window.__game.game.screen; return S.S / S.dpr; });   // CSS pixels per screen pixel
-    const tapPad = async (p) => { const [x, y] = await toCss(page, p.x + p.w / 2, p.y + p.h / 2); await page.touchscreen.tap(x, y); await wait(250); };
-    const s0 = await st(), small = s0.pads.filter(p => p && (p.w * k < 44 || p.h * k < 44));
-    check(`rpg ${label}: every button is thumb-sized (44 CSS px or more)`, s0.pads.filter(Boolean).length === 6 && !small.length, `${s0.pads.filter(Boolean).map(p => p.label).join(', ')}: smallest ${Math.min(...s0.pads.filter(Boolean).map(p => Math.min(p.w, p.h) * k)).toFixed(0)} CSS px`);
-    await tapPad(s0.pads.find(p => p && p.label === 'Attack')); const s1 = await st();
-    const foe = s1.pads.find(p => p && p.label === 'Gargoyle'), back = s1.pads.find(p => p && p.label === 'BACK');
-    check(`rpg ${label}: Attack shows a button per foe and BACK`, s1.mode === 'target' && !!foe && !!back, `mode ${s1.mode}, ${s1.pads.filter(Boolean).map(p => p.label).join(', ')}`);
-    if (foe) { await tapPad(foe); const s2 = await st(); check(`rpg ${label}: a foe's button sends the hero at it`, s2.mode === 'act' && s2.act === 'chop', `mode ${s2.mode}, act ${s2.act}`); }
-    if (label === 'upright') {   // AUTO: the party fights on with no more taps
-      await page.waitForFunction(() => window.__game.game.scene.state().mode !== 'act', null, { timeout: 8000 });
-      const a = (await st()).pads.find(p => p && p.label === 'AUTO'); await tapPad(a);
-      const acts = new Set(); let end = '';
-      for (let i = 0; i < 120 && acts.size < 4 && !end; i++) { await wait(100); const q = await st(); if (q.act) acts.add(q.actor + ' ' + q.act); if (/win|won|lose/.test(q.mode)) end = q.mode; if (q.mode === 'command') { end = 'waiting for a tap'; break; } }
-      check('rpg: AUTO fights on by itself', acts.size >= 4 || end === 'won' || end === 'win', `${[...acts].join(', ')}${end ? ' (' + end + ')' : ''}`);
-    }
-    check(`rpg ${label}: no page errors`, !errors.length, errors.join(' | '));
-    await ctx.close();
-  }
-}
-
-/* 6. zoom: the player zooms the camera, on top of the slice's own */
+/* 6. zoom: none where a slice has it off (the shooter's playfield is the whole screen: camera: { zoom: false }), a pinch
+ * leaving it as it is. (The player's own zoom, pinched, kept, from Settings, by the wheel and tall on an upright phone,
+ * stood on two of the kits D274 took) */
 if (want('zoom')) {
-  console.log('zoom: the player\'s camera zoom');
-  const { page, ctx, cdp, errors } = await open('adventure', UP);
-  await wait(800);
-  const st = () => ev(page, () => { const g = window.__game.game, h = g.scene.state().hero; return { zoom: g.zoom, f: +g.settings.zoom.toFixed(3), x: h.x, y: h.y }; });
-  const s0 = await st();
-  // apart: while the fingers move, the world drawn is scaled (a preview: no new size baked at every step); a quarter second
-  // after they lift it is drawn at the new zoom
-  await fingers(cdp, [[160, 420], [230, 420]], [[70, 420], [320, 420]]); await wait(400); const s1 = await st();
-  await fingers(cdp, [[60, 420], [330, 420]], [[100, 420], [290, 420]], 6); await wait(400); const s2 = await st();   // together, a little
-  const walked = Math.max(Math.hypot(s1.x - s0.x, s1.y - s0.y), Math.hypot(s2.x - s1.x, s2.y - s1.y));
-  check('zoom: two fingers apart zoom in, together out, the hero standing (not the stick)', s0.zoom === 1 && s1.zoom >= 1.8 && s2.zoom < s1.zoom - .3 && s2.zoom > 1 && Math.abs(s2.f - s2.zoom) < .05 && walked < 3, `${s0.zoom}x, apart ${s1.zoom}x, together ${s2.zoom}x, the hero moved ${walked.toFixed(1)}`);
-  // a thumb steering (the stick, left half) while another finger rests on the glass: the hero walks, the zoom stays
-  await fingers(cdp, [[100, 600], [300, 600]], [[30, 600], [300, 600]], 12, 40); await wait(400); const s3 = await st();
-  check('zoom: a thumb on the stick beside a resting finger steers, and zooms nothing', s3.zoom === s2.zoom && s2.x - s3.x > 4, `${s3.zoom}x, the hero walked ${(s2.x - s3.x).toFixed(1)} left`);
-  await page.reload(); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'adventure'); await wait(300);
-  const s4 = await st();
-  check('zoom: the player\'s zoom is kept (the page loaded again)', s4.zoom === s2.zoom && s4.f === s2.f && !errors.length, `${s4.zoom}x (factor ${s4.f})${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-  // Settings, Camera zoom: its slider zooms the camera under the menu
-  await page.tap('#e3-corner button[aria-label=Menu]'); await wait(300);
-  const sb = await page.$('.esh-sh button:has-text("Settings")'); if (sb) await sb.tap(); await wait(300);
-  let row = await ev(page, () => { const r = [...document.querySelectorAll('.esh-row')].find(r => /^Camera zoom/.test(r.textContent)), i = r && r.querySelector('input[type=range]'); if (!i) return null; i.value = '1.5'; i.dispatchEvent(new Event('input')); return { out: r.querySelector('output').textContent }; });
-  if (row) { await wait(400); row.zoom = await ev(page, () => window.__game.game.zoom); }
-  check('zoom: Settings has Camera zoom; its slider zooms the camera', !!row && row.out === '1.5×' && row.zoom === 1.5, row ? `${row.out}: ${row.zoom}x` : 'no Camera zoom row');
-  await ctx.close();
+  console.log('zoom: none where the slice has it off');
   // the shooter's playfield is the whole screen (camera: { zoom: false }): a pinch leaves it as it is
   const sh = await open('shooter', UP); await wait(600);
   await fingers(sh.cdp, [[160, 420], [230, 420]], [[70, 420], [320, 420]]); await wait(400);
   const shz = await ev(sh.page, () => window.__game.game.zoom);
   check('zoom: none where the slice has it off (the shooter)', shz === 1 && !sh.errors.length, `${shz}x${sh.errors.length ? ', errors: ' + sh.errors.join(' | ') : ''}`);
   await sh.ctx.close();
-  // the brawler: a phone held upright starts at its tall 1.5x, on its side at 1x; the player's zoom multiplies either
-  const br = await open('brawler', UP); await wait(600);
-  const bz = () => ev(br.page, () => window.__game.game.zoom), up0 = await bz();
-  await turnTo(br.page, SIDE); await wait(400); const side0 = await bz();
-  await ev(br.page, () => window.__game.game.settings.set('zoom', .8)); await wait(400); const side1 = await bz();
-  await turnTo(br.page, UP); await wait(400); const up1 = await bz();
-  check('zoom: the brawler starts at 1.5x upright, 1x on its side; the player\'s .8 makes them 1.2x and .8x', up0 === 1.5 && side0 === 1 && side1 === .8 && up1 === 1.2 && !br.errors.length, `upright ${up0}x, on its side ${side0}x; at .8: ${side1}x, upright ${up1}x${br.errors.length ? ', errors: ' + br.errors.join(' | ') : ''}`);
-  await br.ctx.close();
-  // a computer: the wheel (a notch 10%), - and =, 0 resets
-  const dctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), dp = await dctx.newPage(), derr = [];
-  dp.on('pageerror', e => derr.push(e.message));
-  await dp.goto(pathToFileURL(resolve('dist/kits/my-3d2dge-adventure.html')).href + '#adventure');
-  await dp.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'adventure'); await wait(400);
-  const dz = () => ev(dp, () => window.__game.game.zoom);
-  await dp.mouse.move(640, 360); for (let i = 0; i < 3; i++) { await dp.mouse.wheel(0, -100); await wait(50); } await wait(400); const w3 = await dz();
-  await dp.keyboard.press('Minus'); await wait(400); const m1 = await dz();
-  await dp.keyboard.press('Digit0'); await wait(100); const r0 = await dz();
-  check('zoom: on a computer the wheel zooms (3 notches: 1.35x), - steps out, 0 resets', w3 === 1.35 && m1 === 1.25 && r0 === 1 && !derr.length, `${w3}x, ${m1}x, ${r0}x${derr.length ? ', errors: ' + derr.join(' | ') : ''}`);
-  await dctx.close();
 }
-
-/* 7. roguelike: tap to walk */
-if (want('roguelike')) {
-  console.log('roguelike: tap a cell to walk there');
-  // (Math.random seeded: the same floor every run; a monster coming into view stops a walk, as it should)
-  const { page, ctx, errors } = await open('roguelike', UP, 'roguelike', () => { let a = 20261028; Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }); await wait(900);
-  // the farthest seen, walkable cell within a few steps, on screen
-  const goal = await ev(page, () => { const s = window.__game.scenes.roguelike.state(), h = s.hero, g = window.__game.game, r = g.r; let best = null;
-    for (const c of s.grid.reach([h.cx, h.cy], 5).cells) { if (!s.fog.visible([c[0], c[1]])) continue; const [x, y] = r.w((c[0] + .5) * 16, (c[1] + .5) * 16, 0), sx = x, sy = y; if (sx < 20 || sy < 60 || sx > g.W - 20 || sy > g.H - 120) continue; if (!best || c[2] > best.d) best = { c: [c[0], c[1]], d: c[2], sx, sy }; }
-    return best && Object.assign(best, { from: [h.cx, h.cy] }); });
-  if (!goal) check('roguelike: a seen cell to tap', false, 'none on screen');
-  else {
-    const [x, y] = await toCss(page, goal.sx, goal.sy); await page.touchscreen.tap(x, y);
-    await page.waitForFunction(c => { const h = window.__game.scenes.roguelike.state().hero; return h.cx === c[0] && h.cy === c[1]; }, goal.c, { timeout: 8000 }).catch(() => {});   // (a cell a turn: on a slow machine the game's clock runs behind the page's)
-    const at = await ev(page, () => { const h = window.__game.scenes.roguelike.state().hero; return [h.cx, h.cy]; });
-    check(`roguelike: a tap ${goal.d} steps away walks the hero there`, at.join() === goal.c.join() && !errors.length, `from ${goal.from} to ${at}, wanted ${goal.c}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-  }
-  await ctx.close();
-}
-
-/* 11. fighting: a fighter picked by a tap, the stick and four buttons, a motion on the stick */
-if (want('fighting')) {
-  console.log('fighting: a tap picks a fighter; the stick walks, four buttons strike, a quarter circle on the stick throws a fireball');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('fighting', vp, 'fighting/training'); await wait(700);
-    const r0 = await ev(page, () => window.__game.scenes.fighting.select().rects[0]), [px0, py0] = await toCss(page, r0[0] + r0[2] / 2, r0[1] + r0[3] / 2);
-    await page.touchscreen.tap(px0, py0); await wait(1600);
-    const s0 = await ev(page, () => window.__game.scenes.fighting.state());
-    const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, w: q.width, h: q.height, x: q.x + q.width / 2, y: q.y + q.height / 2 }; }));
-    const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-    check(`fighting ${label}: a tap on RYO's portrait picks him; four buttons (LP HP LK HK), each a thumb's size`, s0.mode === 'fight' && s0.picks[0] === 'ryo' && acts === 'hk,hp,lk,lp' && small >= 44, `picks ${s0.picks}, buttons ${acts}, smallest ${Math.round(small)} CSS px`);
-    // the stick: a thumb on the left of the screen dragged right walks RYO in
-    const x0 = (await ev(page, () => window.__game.scenes.fighting.state())).x[0], sx = vp.width * .2, sy = vp.height * .78;
-    await drag(cdp, line([sx, sy], [sx + 60, sy], 30), 25);
-    const x1 = (await ev(page, () => window.__game.scenes.fighting.state())).x[0];
-    // a quarter circle forward on the stick (down, down-forward, forward) while a second finger taps LP: the fireball
-    await ev(page, () => { const m = window.__game.scenes.fighting.match(), f = m.f[0]; f.reset(f.x, 1); window.__fired = null; const tick = () => { if (f.act && !window.__fired) window.__fired = f.act.m.id; requestAnimationFrame(tick); }; tick(); });
-    const R = await ev(page, () => window.__game.game.input.stickRadius || 50), lp = btns.find(b => b.act === 'lp');
-    const T = (pts) => cdp.send('Input.dispatchTouchEvent', { type: pts.type, touchPoints: pts.p });
-    await T({ type: 'touchStart', p: [{ x: sx, y: sy, id: 1 }] }); await wait(40);
-    for (const [dx, dy] of [[0, .9], [.7, .7], [.9, 0]]) { await T({ type: 'touchMove', p: [{ x: sx + dx * R, y: sy + dy * R, id: 1 }] }); await wait(40); }
-    await T({ type: 'touchStart', p: [{ x: sx + .9 * R, y: sy, id: 1 }, { x: lp.x, y: lp.y, id: 2 }] }); await wait(50);
-    await T({ type: 'touchEnd', p: [{ x: sx + .9 * R, y: sy, id: 1 }] }); await wait(30); await T({ type: 'touchEnd', p: [] }); await wait(400);
-    const fired = await ev(page, () => window.__fired);
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `fighting-${label.replace(/ /g, '-')}.png`) });
-    check(`fighting ${label}: the stick walks RYO in; a quarter circle on it and a tap on LP throw the fireball`, x1 > x0 + 15 && /^fire/.test(fired || '') && !errors.length, `x ${Math.round(x0)} -> ${Math.round(x1)}, move ${fired}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
-
-
-
-/* 13b. sky: its buttons, the stick banking the plane, GAS; the dive's ACT, the chute; the voyage's buttons */
-if (want('sky')) {
-  console.log('sky: GAS and SLOW, thumb-sized; the stick banks the plane and it turns; GAS opens the throttle; the dive\'s ACT opens the chute in its band, not above it; the voyage has GAS, SLOW and ACT; the glider SLOW alone, its air brake; the helicopter GAS, SLOW and FIRE, GAS lifting it and FIRE firing');
-  const shown = page => ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, text: b.textContent, w: q.width, h: q.height, x: q.x + q.width / 2, y: q.y + q.height / 2 }; }));
-  const hold = async (cdp, b, ms) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x, y: b.y }] }); await wait(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(100); };
-  const tap = async (cdp, b) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x, y: b.y }] }); await wait(150); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(150); };
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('sky', vp, 'sky/plane'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(1200);
-    const st = () => ev(page, () => window.__game.scenes.sky.state());
-    const btns = await shown(page);
-    const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-    const s0 = await st(), sx = vp.width * .2, sy = vp.height * .75;
-    await steer(page, cdp, [sx, sy], [sx + 50, sy]); const s1 = await st();
-    const gas = btns.find(b => b.act === 'gas'); if (gas) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: gas.x, y: gas.y }] }); await wait(1200); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
-    const s2 = await st();
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `sky-${label.replace(/ /g, '-')}.png`) });
-    check(`sky ${label}: GAS and SLOW, each a thumb's size`, acts === 'gas,slow' && small >= 44, `buttons ${acts}, smallest ${Math.round(small)} CSS px`);
-    check(`sky ${label}: the stick held right banks the plane right and turns it; GAS opens the throttle`, s1.roll > .3 && E_turn(s0.yaw, s1.yaw) > .1 && s2.thr > s1.thr + .2 && !errors.length, `roll ${s1.roll}, turned ${E_turn(s0.yaw, s1.yaw).toFixed(2)}, throttle ${s1.thr} -> ${s2.thr}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    // the dive: ACT tapped high above the band (nothing), then the fall run on at once to the band (z 1050) and ACT again
-    await ev(page, () => window.__game.game.go('sky', { part: 'dive' }, { fade: 0 })); await wait(600);
-    const dv = await shown(page), dacts = dv.map(b => b.act).sort().join(), dsmall = Math.min(...dv.map(b => Math.min(b.w, b.h))), act = dv.find(b => b.act === 'act');
-    if (act) await tap(cdp, act); const d0 = await st();
-    await ev(page, () => { const g = window.__game.game, sky = window.__game.scenes.sky; for (let i = 0; i < 400 && sky.state().z > 1050; i++) g.advance(1 / 20); });
-    if (act) await tap(cdp, act); const d1 = await st();
-    await page.screenshot({ path: resolve('check-output/phone', `sky-dive-${label.replace(/ /g, '-')}.png`) });
-    check(`sky ${label}: the dive's ACT and SLOW (no GAS), each a thumb's size`, dacts === 'act,slow' && dsmall >= 44, `buttons ${dacts}, smallest ${Math.round(dsmall)} CSS px`);
-    check(`sky ${label}: ACT tapped above the chute's band opens nothing; tapped in it, the chute`, d0.ev === 'dive' && d0.z > 1150 && d0.chute === null && d1.chute > 600 && d1.chute < 1150 && !errors.length, `at ${d0.z}: ${d0.chute === null ? 'nothing' : 'opened at ' + d0.chute}; at the band: ${d1.chute === null ? 'nothing' : 'opened at ' + d1.chute}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ev(page, () => window.__game.game.go('sky', { part: 'voyage' }, { fade: 0 })); await wait(600);
-    const vy = await shown(page), vacts = vy.map(b => b.act).sort().join(), vsmall = Math.min(...vy.map(b => Math.min(b.w, b.h)));
-    check(`sky ${label}: the voyage's GAS and SLOW (ACT, LAND, only by a beacon low enough), each a thumb's size`, vacts === 'gas,slow' && vsmall >= 44 && !errors.length, `buttons ${vacts}, smallest ${Math.round(vsmall)} CSS px${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    // the hang glider: SLOW alone (no engine: no GAS), held its air brake
-    await ev(page, () => window.__game.game.go('sky', { part: 'glider' }, { fade: 0 })); await wait(600);
-    const gl = await shown(page), gacts = gl.map(b => b.act).sort().join(), gsmall = Math.min(...gl.map(b => Math.min(b.w, b.h))), g0 = await st();
-    const slow = gl.find(b => b.act === 'slow'); if (slow) await hold(cdp, slow, 1500); const g1 = await st();
-    await page.screenshot({ path: resolve('check-output/phone', `sky-glider-${label.replace(/ /g, '-')}.png`) });
-    check(`sky ${label}: the glider's SLOW alone, a thumb's size; held, its air brake slows it`, gacts === 'slow' && gsmall >= 44 && g0.ev === 'glider' && g1.speed < g0.speed - 5 && !errors.length, `buttons ${gacts}, smallest ${Math.round(gsmall)} CSS px; speed ${g0.speed} -> ${g1.speed}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    // the helicopter: GAS, SLOW and ACT (labelled FIRE); GAS held lifts it off the pad, FIRE tapped fires a missile
-    await ev(page, () => window.__game.game.go('sky', { part: 'heli' }, { fade: 0 })); await wait(600);
-    const hb = await shown(page), hacts = hb.map(b => b.act).sort().join(), hsmall = Math.min(...hb.map(b => Math.min(b.w, b.h))), fire = hb.find(b => b.act === 'act'), up = hb.find(b => b.act === 'gas');
-    const h0 = await st(); if (up) await hold(cdp, up, 1200); const h1 = await st(); if (fire) await tap(cdp, fire); const h2 = await st();
-    await page.screenshot({ path: resolve('check-output/phone', `sky-heli-${label.replace(/ /g, '-')}.png`) });
-    check(`sky ${label}: the helicopter's GAS, SLOW and FIRE (ACT), each a thumb's size`, hacts === 'act,gas,slow' && fire && fire.text === 'FIRE' && hsmall >= 44, `buttons ${hb.map(b => b.act + ' ' + b.text).join(', ')}, smallest ${Math.round(hsmall)} CSS px`);
-    check(`sky ${label}: GAS held lifts the helicopter off the pad; FIRE tapped fires a missile`, h0.ev === 'heli' && h0.z === 0 && h1.z > 30 && h2.fired === 1 && !errors.length, `height ${h0.z} -> ${h1.z}, missiles fired ${h2.fired}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
-
-
-
-
-
-
 
 /* 10. the shooter's arcade frame */
 if (want('shooter')) {
@@ -596,79 +337,6 @@ if (want('shooter')) {
   const back = await ev(page, () => window.__game.game.sceneName);
   check('shooter (touch): #shooter/horizontal plays; its end brings initials by taps, the table, then the title', h0.x > 0 && w === 'entry' && !!wheel && h1.ending === 'table' && (h1.table[0] || {}).name === 'BAA' && back === 'title' && !errors.length, JSON.stringify({ x: h0.x, w, top: h1.table[0], back }) + (errors.length ? ' errors: ' + errors.join(' | ') : ''));
   await ctx.close();
-}
-
-/* 15. rpg's journey: thumb-sized rows, New game by a tap, the stick, MENU, a row, BACK */
-if (want('rpg')) {
-  console.log("rpg: the journey by thumb");
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('rpg', vp);
-    await page.touchscreen.tap(vp.width * .5, vp.height * .08); await wait(300);   // the device is touch now: the windows' rows grow
-    const st = () => ev(page, () => window.__game.scenes.rpg.state()), k = await ev(page, () => { const S = window.__game.game.screen; return S.S / S.dpr; });
-    const tapRow = async label => { const row = (await st()).rows.find(r => r.label === label); if (!row) return false; const [x, y] = await toCss(page, row.at[0], row.at[1]); await page.touchscreen.tap(x, y); await wait(300); return true; };
-    const btn = act => ev(page, a => { const b = [...document.querySelectorAll('[data-sys=touch] button')].find(b => b.dataset.act === a && b.style.display !== 'none'); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height, label: b.textContent }; }, act);
-    const s0 = await st(), small = Math.min(...s0.rows.map(r => r.h * k));
-    await tapRow('New game'); const s1 = await st();
-    check(`rpg ${label}: the title's rows are a thumb's height; a tap on New game starts the journey`, small >= 44 && s1.mode === 'walk', `rows ${Math.round(small)} CSS px, mode ${s1.mode}`);
-    const sx = vp.width * .2, sy = vp.height * .75; await drag(cdp, line([sx, sy], [sx, sy - 50], 30), 30); const s2 = await st();
-    check(`rpg ${label}: the stick walks the party`, s2.y < s1.y - 8, `from ${s1.x}, ${s1.y} to ${s2.x}, ${s2.y}`);
-    const menu = await btn('party'); if (menu) { await page.touchscreen.tap(menu.x, menu.y); await wait(300); }
-    const s3 = await st(); await tapRow('Status'); const s4 = await st();
-    const back = await btn('cancel'); if (back) { await page.touchscreen.tap(back.x, back.y); await wait(300); } const s5 = await st();
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `rpg-journey-${label.replace(/ /g, '-')}.png`) });
-    check(`rpg ${label}: MENU (a thumb's size) opens the menu, a tap on Status opens it, BACK closes it`, !!menu && menu.label === 'MENU' && Math.min(menu.w, menu.h) >= 44 && s3.wins[0] === 'MENU' && s4.wins[1] === 'STATUS' && !!back && s5.wins.length === 1 && !errors.length,
-      `${menu ? menu.label + ' ' + Math.round(Math.min(menu.w, menu.h)) + ' px' : 'no MENU'}; windows ${s3.wins.join('/')} → ${s4.wins.join('/')} → ${s5.wins.join('/')}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
-
-/* 16. tactics: thumb-sized rows; a tap selects, a tap on a blue cell moves, a tap on a foe in range strikes; TURN */
-if (want('tactics')) {
-  console.log('tactics: a battle by taps');
-  for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, errors } = await open('tactics', vp, 'tactics/battle');
-    await page.touchscreen.tap(vp.width * .5, vp.height * .5); await wait(200);   // the device is touch now: the rows grow, TURN shows
-    const st = () => ev(page, () => { const s = window.__game.scenes.tactics.state(), S = window.__game.game.screen; return { mode: s.mode, active: s.active && s.active.name, side: s.active && s.active.side, sel: s.sel && s.sel.name, cells: s.cells, rows: s.ui.rows, turn: s.ui.turn, yaw: window.__game.game.yaw || 0, W: S.W, H: S.H,
-      units: s.units.map(u => { const at = s.at(u.cx, u.cy), h = s.map.pick(at[0], at[1] - 1, window.__game.game); return { name: u.name, side: u.side, cx: u.cx, cy: u.cy, hp: u.hp, dead: u.dead, at, seen: !!h && h.cx === u.cx && h.cy === u.cy }; }), labels: s.rows.map(r => r.label) }; });
-    const k = await ev(page, () => { const S = window.__game.game.screen; return S.S / S.dpr; });
-    const tapGame = async (x, y) => { const [cx, cy] = await toCss(page, x, y); await page.touchscreen.tap(cx, cy); await wait(250); };
-    const tapCell = async (cx, cy) => { const p = await ev(page, ([x, y]) => window.__game.scenes.tactics.state().at(x, y), [cx, cy]); await tapGame(p[0], p[1] - 1); };
-    const tapRow = async name => { const s = await st(), i = s.labels.indexOf(name), b = s.rows[i]; if (!b) return false; await tapGame(b.x + b.w / 2, b.y + b.h / 2); return true; };
-    const ready = () => page.waitForFunction(() => { const s = window.__game.scenes.tactics.state(); return s.mode === 'command' && s.active && s.active.side === 'hero' && s.ui.rows.length; }, null, { timeout: 40000 });
-    await ready(); await wait(1200); const s0 = await st(), hero = s0.units.find(u => u.name === s0.active),   // (the camera settled on the hero)
-      small = Math.min(...s0.rows.map(r => r.h * k));
-    // a tap on a foe on screen selects it: its card shows
-    const inView = (p, s) => p[0] > s.W * .12 && p[0] < s.W * .7 && p[1] > s.H * .18 && p[1] < s.H * .72;
-    const foe = s0.units.find(u => u.side === 'foe' && !u.dead && u.seen && inView(u.at, s0)) || s0.units.find(u => u.side === 'foe' && !u.dead && u.seen);   // (one whose cell's top shows: not behind the gate's posts)
-    await tapCell(foe.cx, foe.cy); const s1 = await st();
-    check(`tactics ${label}: the command rows are a thumb's height; a tap on a unit selects it`, small >= 44 && s1.sel === foe.name, `rows ${Math.round(small)} CSS px; tapped ${foe.name}, selected ${s1.sel}`);
-    // MOVE, then a tap on a blue cell two or more steps off, on screen
-    await tapRow('MOVE'); const s2 = await st();
-    const spots = await ev(page, () => { const s = window.__game.scenes.tactics.state(); return (s.cells || []).map(c => ({ c, p: s.at(c[0], c[1]) })); });
-    const to = spots.filter(o => Math.abs(o.c[0] - hero.cx) + Math.abs(o.c[1] - hero.cy) >= 2 && inView(o.p, s2))[0];
-    if (to) await tapCell(to.c[0], to.c[1]);
-    await ready(); const s3 = await st(), moved = s3.units.find(u => u.name === hero.name);
-    check(`tactics ${label}: MOVE, then a tap on a blue cell walks ${hero.name} there`, s2.mode === 'move' && !!to && moved.cx === to.c[0] && moved.cy === to.c[1], `mode ${s2.mode}; to ${to && to.c}, now at ${moved.cx},${moved.cy}`);
-    // a foe beside the hero (placed for the test), ATTACK, a tap on it strikes
-    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [moved.cx + dx, moved.cy + dy]);
-    const spot = await ev(page, ([nb, name]) => { const s = window.__game.scenes.tactics.state(), h = s.units.find(u => u.name === name), f = s.units.find(u => u.side === 'foe' && !u.dead && !u.lead) || s.units.find(u => u.side === 'foe' && !u.dead);
-      const c = nb.find(c => s.grid.walk(c) && !s.units.some(u => !u.dead && u.cx === c[0] && u.cy === c[1]) && Math.abs(s.map.height(c[0], c[1]) - s.map.height(h.cx, h.cy)) <= 16); if (!c) return null; s.place(f, c[0], c[1]); return { name: f.name, c, hp: f.hp }; }, [nb, hero.name]);
-    await wait(200); const isBow = (await st()).labels[1] === 'ATTACK' && hero.name === 'WREN';
-    let s4 = null, s5 = null;
-    if (spot && !isBow) { await tapRow('ATTACK'); s4 = await st(); await tapCell(spot.c[0], spot.c[1]); await wait(1500); s5 = await st(); }
-    else if (spot) {   // a bow can't strike a cell beside it: its foe goes two cells off
-      await ev(page, ([name, hx, hy]) => { const s = window.__game.scenes.tactics.state(), f = s.units.find(u => u.name === name); for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [1, 2]]) { const c = [hx + dx, hy + dy]; if (s.grid.walk(c) && !s.units.some(u => !u.dead && u !== f && u.cx === c[0] && u.cy === c[1])) { s.place(f, c[0], c[1]); return; } } }, [spot.name, moved.cx, moved.cy]);
-      const f = (await st()).units.find(u => u.name === spot.name); spot.c = [f.cx, f.cy];
-      await tapRow('ATTACK'); s4 = await st(); await tapCell(spot.c[0], spot.c[1]); await wait(2000); s5 = await st();
-    }
-    const after = s5 && s5.units.find(u => u.name === spot.name);
-    check(`tactics ${label}: ATTACK, then a tap on a foe in range strikes it`, !!spot && s4.mode === 'target' && after.hp < spot.hp, spot ? `${hero.name} on ${spot.name}: mode ${s4 && s4.mode}, HP ${spot.hp} -> ${after && after.hp}` : 'no cell beside the hero');
-    // TURN (a thumb's size) turns the view a quarter
-    const s6 = await st(); if (s6.turn) await tapGame(s6.turn.x + s6.turn.w / 2, s6.turn.y + s6.turn.h / 2); await wait(300); const s7 = await st();
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `tactics-${label.replace(/ /g, '-')}.png`) });
-    check(`tactics ${label}: TURN turns the view a quarter`, !!s6.turn && Math.min(s6.turn.w, s6.turn.h) * k >= 44 && (s7.yaw - s6.yaw + 360) % 360 === 90 && !errors.length, `${s6.turn ? Math.round(Math.min(s6.turn.w, s6.turn.h) * k) + ' px' : 'no TURN'}; yaw ${s6.yaw} -> ${s7.yaw}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
 }
 
 /* 17. army: 200 units in budget; r.pick; a tap selects and orders, a drag pans, a long press and a drag boxes */
@@ -756,151 +424,6 @@ if (want('army')) {
   await ctx.close();
 }
 
-/* 18. rts: the HUD's buttons a thumb's size; train, build and order by taps; a drag pans */
-if (want('rts')) {
-  console.log('rts: a base run by taps');
-  for (const [label, vp] of [['on its side', SIDE], ['upright', UP]]) {
-    const { page, ctx, cdp, errors } = await open('rts', vp);
-    await wait(2800);   // (past the banner)
-    const st = () => ev(page, () => { const s = window.__game.scenes.rts.state(), R = s.rts; return { mode: s.mode, sel: R.selected.map(u => u.kind), gold: R.side('blue').res.gold, cmds: s.commands, boxes: s.boxes, k: window.__game.game.screen.S / window.__game.game.screen.dpr }; });
-    const tapGame = async (x, y) => { const [cx, cy] = await toCss(page, x, y); await page.touchscreen.tap(cx, cy); await wait(250); };
-    const tapBox = async b => { if (b) await tapGame(b.x + b.w / 2, b.y + b.h / 2); return !!b; };
-    // a unit of kind on the screen, clear of the HUD: where to tap it
-    const find = kind => ev(page, kind => { const s = window.__game.scenes.rts.state(), S = window.__game.game.screen, H = [...s.boxes.side, ...s.boxes.cmds];
-      for (const u of s.rts.of('blue', kind)) { const [x, y] = s.at(u), p = [x, y - 8]; if (p[0] > 50 && p[1] > 30 && p[0] < S.W - 70 && p[1] < S.H - 60 && !H.some(b => p[0] >= b.x - 4 && p[0] < b.x + b.w + 4 && p[1] >= b.y - 4 && p[1] < b.y + b.h + 4) && window.__game.game.r.pick(...p)[0] === u) return { id: u.id, p }; }
-      return null; }, kind);
-    const open_ = () => ev(page, () => { const s = window.__game.scenes.rts.state(), R = s.rts, S = window.__game.game.screen, r = window.__game.game.r;
-      for (let y = 60; y < S.H - 70; y += 10) for (let x = 60; x < S.W - 90; x += 10) if (!r.pick(x, y).length && R.units.every(u => Math.hypot(...s.at(u).map((v, i) => v - [x, y][i])) > 30)) return [x, y];
-      return null; });
-    const g0 = await open_(); if (g0) await tapGame(...g0);   // (a link opens it without the title's tap: the first tap says a finger plays)
-    const s0 = await st(), small = Math.min(...s0.boxes.side.map(b => Math.min(b.w, b.h))) * s0.k;
-    await tapBox(s0.boxes.side.find(b => b.id === 'hall')); const s1 = await st();
-    const g1 = s1.gold; await tapBox(s1.boxes.cmds[0]); const s2 = await st();
-    check(`rts ${label}: HALL, ARMY and IDLE are a thumb's size; HALL selects the hall, a tap on WORKER trains one`, small >= 44 && s1.sel.join() === 'hall' && s1.cmds[0] === 'WORKER' && s2.gold === g1 - 50 && Math.min(s2.boxes.cmds[0].w, s2.boxes.cmds[0].h) * s2.k >= 44, `buttons ${Math.round(small)} CSS px; selected ${s1.sel}; ${s1.cmds}; gold ${g1} -> ${s2.gold}`);
-    // a worker, BARRACKS, a tap where it stands, PLACE
-    const w = await find('worker'); if (w) await tapGame(...w.p); const s3 = await st();
-    const spot = await ev(page, () => { const s = window.__game.scenes.rts.state(), R = s.rts, h = R.of('blue', 'hall')[0], S = window.__game.game.screen;
-      for (let d = 4; d < 9; d++) for (let a = 0; a < 16; a++) { const cx = Math.round(h.cx + Math.cos(a / 8 * Math.PI) * d), cy = Math.round(h.cy + Math.sin(a / 8 * Math.PI) * d), [x, y] = s.at({ x: (cx + 1.5) * 16, y: (cy + 1.5) * 16 });
-        if (R.canPlace('barracks', cx, cy) && x > 60 && y > 40 && x < S.W - 80 && y < S.H - 80) return { c: [cx, cy], p: [x, y] }; }
-      return null; });
-    await tapBox(s3.boxes.cmds[0]); const s4 = await st();
-    if (spot) await tapGame(...spot.p); const s5 = await ev(page, () => window.__game.scenes.rts.state().placing);
-    await tapBox((await st()).boxes.place.find(b => b.id === 'place'));
-    const order = w && await ev(page, id => { const u = window.__game.scenes.rts.state().rts.units.find(u => u.id === id); return u && u.orders[0] && u.orders[0].kind; }, w.id);
-    check(`rts ${label}: a tap selects a worker; BARRACKS, a tap where it stands and PLACE send him to build it`, !!w && s3.sel.join() === 'worker' && s3.cmds[0] === 'BARRACKS' && s4.mode === 'place' && !!spot && s5 && s5.cx === spot.c[0] && s5.cy === spot.c[1] && order === 'build', `selected ${s3.sel}; ${s3.cmds}; mode ${s4.mode}; plan at ${s5 && [s5.cx, s5.cy]} (tapped ${spot && spot.c}); the worker's order ${order}`);
-    // a footman, then a tap on open ground
-    const f = await find('footman'); if (f) await tapGame(...f.p); const s6 = await st();
-    const ground = await open_();
-    if (ground) await tapGame(...ground);
-    const fo = f && await ev(page, id => { const u = window.__game.scenes.rts.state().rts.units.find(u => u.id === id); return u && u.orders[0] && u.orders[0].kind; }, f.id);
-    check(`rts ${label}: a tap selects a footman, a tap on open ground sends him there`, !!f && s6.sel.join() === 'footman' && !!ground && fo === 'move', `selected ${s6.sel}; tapped ${ground}; his order ${fo}`);
-    // a drag pans the camera
-    const c0 = await ev(page, () => [window.__game.game.cam.x, window.__game.game.cam.y]);
-    await drag(cdp, line([vp.width * .3, vp.height * .6], [vp.width * .6, vp.height * .35], 12)); await wait(400);
-    const c1 = await ev(page, () => [window.__game.game.cam.x, window.__game.game.cam.y]);
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `rts-${label.replace(/ /g, '-')}.png`) });
-    check(`rts ${label}: a drag pans the camera`, Math.hypot(c1[0] - c0[0], c1[1] - c0[1]) > 20 && !errors.length, `moved ${Math.hypot(c1[0] - c0[0], c1[1] - c0[1]).toFixed(0)} px${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
-
-/* 19. sim: thumb-sized tools; time controls; a path, a stand and a price by taps; a drag pans */
-if (want('sim')) {
-  console.log('sim: a park run by taps');
-  for (const [label, vp] of [['on its side', SIDE], ['upright', UP]]) {
-    const { page, ctx, cdp, errors } = await open('sim', vp);
-    await wait(600);
-    const st = () => ev(page, () => { const s = window.__game.scenes.sim.state(), S = window.__game.game.screen; return { money: s.money, speed: s.speed, ts: window.__game.game.timeScale, tool: s.tool, placing: s.placing, picked: s.picked && (s.picked.kind || s.picked.name), price: s.picked && s.picked.price, spots: s.spots.map(o => o.kind), boxes: s.boxes, k: S.S / S.dpr }; });
-    const tapGame = async (x, y) => { const [cx, cy] = await toCss(page, x, y); await page.touchscreen.tap(cx, cy); await wait(250); };
-    const tapBox = async b => { if (b) await tapGame(b.x + b.w / 2, b.y + b.h / 2); return !!b; };
-    const cellAt = (cx, cy) => ev(page, ([cx, cy]) => window.__game.scenes.sim.state().at((cx + .5) * 16, (cy + .5) * 16), [cx, cy]);
-    // a grass tile on screen beside the path (for a path tile), and a stand's corner beside the path (for DRINK)
-    const pick = () => ev(page, () => { const s = window.__game.scenes.sim.state(), S = window.__game.game.screen, ok = ([x, y]) => x > 40 && y > 50 && x < S.W - 40 && y < S.H - 110, out = {};
-      for (let y = 2; y < s.map.h - 2 && !out.tile; y++) for (let x = 2; x < s.map.w - 2 && !out.tile; x++) if (!s.isPath(x, y) && s.map.walkable(x, y) && s.isPath(x, y + 1) && !s.fits('lemonade', x, y - 1) && ok(s.at((x + .5) * 16, (y + .5) * 16))) out.tile = [x, y];
-      for (let y = 2; y < s.map.h - 3 && !out.stand; y++) for (let x = 2; x < s.map.w - 3 && !out.stand; x++) if (s.fits('lemonade', x, y) && ok(s.at((x + 1) * 16, (y + 1) * 16)) && !(out.tile && Math.abs(out.tile[0] - x) < 4 && Math.abs(out.tile[1] - y) < 4)) out.stand = [x, y];
-      return out; });
-    await ev(page, () => window.__game.game.W).then(W => tapGame(W / 2, 46));   // (the first tap says a finger plays)
-    const s0 = await st(), small = Math.min(...s0.boxes.tools.map(b => b.h), ...s0.boxes.time.map(b => Math.min(b.w, b.h))) * s0.k;
-    await tapBox(s0.boxes.time.find(b => b.k === 4)); const s1 = await st(); await tapBox(s1.boxes.time.find(b => b.k === 0)); const s3 = await st();   // (paused while it builds: no guest pays at the gate meanwhile)
-    check(`sim ${label}: the tools and time controls are a thumb's size; 4X, then pause`, small >= 44 && s1.ts === 4 && s3.ts === 0, `buttons ${Math.round(small)} CSS px; time ${s1.ts}, then ${s3.ts}`);
-    // PATH, a tap on a tile beside the path
-    const where = await pick(); await tapBox(s3.boxes.tools.find(b => b.t === 'path'));
-    if (where.tile) await tapGame(...await cellAt(...where.tile));
-    const laid = where.tile && await ev(page, c => window.__game.scenes.sim.state().isPath(...c), where.tile), s4 = await st();
-    check(`sim ${label}: PATH, then a tap lays a tile ($10)`, !!laid && s4.money === s3.money - 10, `tile ${where.tile}: ${laid ? 'path' : 'grass'}; money ${s3.money} -> ${s4.money}`);
-    await tapBox(s4.boxes.tools.find(b => b.t === 'path'));   // (the tool off)
-    // DRINK, a tap where the stand goes, PLACE
-    const s5 = await st(); await tapBox(s5.boxes.tools.find(b => b.t === 'lemonade'));
-    if (where.stand) { const [x, y] = await ev(page, c => window.__game.scenes.sim.state().at((c[0] + 1.5) * 16, (c[1] + 1.5) * 16), where.stand); await tapGame(x, y); }   // (the tile under the finger is the plan's middle)
-    const s6 = await st(); await tapBox(s6.boxes.place.find(b => b.id === 'place')); const s7 = await st();
-    check(`sim ${label}: DRINK, a tap and PLACE build a lemonade stand ($250)`, !!where.stand && !!s6.placing && s7.spots.filter(k => k === 'lemonade').length === 1 && s7.money === s6.money - 250, `plan ${s6.placing && [s6.placing.cx, s6.placing.cy]} (for ${where.stand}); stands ${s7.spots}; money ${s6.money} -> ${s7.money}`);
-    // a tap on the carousel: its panel; + raises its price
-    const car = await ev(page, () => { const s = window.__game.scenes.sim.state(), c = s.spots.find(o => o.kind === 'carousel'); return s.at(c.x, c.y); });
-    await tapGame(car[0], car[1] - 10); const s8 = await st(); await tapBox(s8.boxes.panel.find(b => b.id === 'up')); const s9 = await st();
-    await tapBox(s9.boxes.time.find(b => b.k === 1)); const s10 = await st();
-    check(`sim ${label}: a tap on the carousel shows it; + raises its price; 1X runs again`, s8.picked === 'carousel' && s9.price === s8.price + 1 && s10.ts === 1, `picked ${s8.picked}; price ${s8.price} -> ${s9.price}; time ${s10.ts}`);
-    // a drag pans the camera
-    const c0 = await ev(page, () => [window.__game.game.cam.x, window.__game.game.cam.y]);
-    await drag(cdp, line([vp.width * .3, vp.height * .45], [vp.width * .6, vp.height * .3], 12)); await wait(400);
-    const c1 = await ev(page, () => [window.__game.game.cam.x, window.__game.game.cam.y]);
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `sim-${label.replace(/ /g, '-')}.png`) });
-    check(`sim ${label}: a drag pans the camera`, Math.hypot(c1[0] - c0[0], c1[1] - c0[1]) > 20 && !errors.length, `moved ${Math.hypot(c1[0] - c0[0], c1[1] - c0[1]).toFixed(0)} px${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
-
-
-/* 21. pinball: the screen's halves flip, a swipe up plunges */
-if (want('pinball')) {
-  console.log('pinball: flippers and the plunger by touch');
-  for (const [label, vp] of [['on its side', SIDE], ['upright', UP]]) {
-    const { page, ctx, cdp, errors } = await open('pinball', vp);
-    await wait(500);
-    const st = () => ev(page, () => { const s = window.__game.scenes.pinball.state(); return { mode: s.mode, inLane: s.st.inLane, ball: s.balls[0] && [s.balls[0].x, s.balls[0].y], L: s.F.L.angle, R: s.F.R.angle, Lup: s.F.L.up, Rup: s.F.R.up, Lrest: s.F.L.rest, Rrest: s.F.R.rest }; });
-    const touches = async (pts, ms) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: i + 1 })) }); await wait(ms); const s = await st(); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(250); return s; };
-    await page.touchscreen.tap(vp.width / 2, vp.height / 2); await wait(400);
-    const s0 = await st();
-    await drag(cdp, line([vp.width / 2, vp.height * .7], [vp.width / 2, vp.height * .3], 10), 30); await wait(900);
-    const s1 = await st();
-    check(`pinball ${label}: a tap starts a game; a swipe up fires the plunger`, s0.mode === 'play' && s0.inLane && s1.ball && s1.ball[1] < 470, `mode ${s0.mode}, in the lane ${s0.inLane}; the ball at ${s1.ball && s1.ball.map(Math.round)}`);
-    for (let i = 0; i < 20 && (await st()).inLane; i++) await wait(150);
-    const l = await touches([[vp.width * .2, vp.height * .6]], 250), r = await touches([[vp.width * .8, vp.height * .6]], 250), both = await touches([[vp.width * .2, vp.height * .6], [vp.width * .8, vp.height * .6]], 250), after = await st();
-    const near = (a, b) => Math.abs(a - b) < .05;
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `pinball-${label.replace(/ /g, '-')}.png`) });
-    check(`pinball ${label}: the left half raises the left flipper, the right half the right, two fingers both; lifted, they fall`, near(l.L, l.Lup) && near(l.R, l.Rrest) && near(r.R, r.Rup) && near(r.L, r.Lrest) && near(both.L, both.Lup) && near(both.R, both.Rup) && near(after.L, after.Lrest) && near(after.R, after.Rrest) && !errors.length,
-      `left ${l.L.toFixed(2)}/${l.R.toFixed(2)}, right ${r.L.toFixed(2)}/${r.R.toFixed(2)}, both ${both.L.toFixed(2)}/${both.R.toFixed(2)}, after ${after.L.toFixed(2)}/${after.R.toFixed(2)}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
-
-/* 22. artillery: a turn by touch */
-if (want('artillery')) {
-  console.log('artillery: a turn by touch');
-  for (const [label, vp] of [['on its side', SIDE], ['upright', UP]]) {
-    const { page, ctx, cdp, errors } = await open('artillery', vp);
-    await wait(500);
-    const st = () => ev(page, () => { const s = window.__game.scenes.artillery.state(), g = s.cur; return { mode: s.mode, phase: s.phase, turn: s.turnNo, human: !!g && s.teams[g.team].human, x: g && g.x, y: g && g.y, ground: g && g.ground, weapon: s.weapon, shots: s.stats ? s.stats.shots : 0, btn: s.buttons()[0], at: g && s.at(g.x, g.y) }; });
-    const b = (await st()).btn, [bx, by] = await toCss(page, b.x + b.w / 2, b.y + b.h / 2), [, r0] = await toCss(page, 0, b.y), [, r1] = await toCss(page, 0, b.y + b.h);
-    await page.touchscreen.tap(bx, by); await wait(1800);   // (the turn's banner)
-    const s0 = await st();
-    check(`artillery ${label}: ONE PLAYER is a thumb's height; a tap on it starts a match, the player's grub first`, r1 - r0 >= 44 && s0.mode === 'play' && s0.human && s0.phase === 'aim', `the button ${(r1 - r0).toFixed(0)} CSS px, mode ${s0.mode}, the player's turn ${s0.human}`);
-    const side = s0.x < 400 ? 1 : -1, [tx, ty] = await toCss(page, s0.at[0] + side * 30, s0.at[1] - 4);
-    await page.touchscreen.tap(tx, ty); await wait(1600);
-    const s1 = await st(), wb = page.locator('[data-act="weapon"]'), w0 = await wb.textContent(); await wb.tap(); await wait(300);
-    const w1 = await wb.textContent(), s2 = await st();
-    check(`artillery ${label}: a tap beside the grub walks it there; WEAPON, named for the weapon, changes it`, Math.sign(s1.x - s0.x) === side && Math.abs(s1.x - s0.x) > 8 && w0 === 'ROCKET' && w1 === 'GRENADE' && s2.weapon === 'grenade', `walked ${(s1.x - s0.x).toFixed(1)} (toward ${side}); the button ${w0}, then ${w1}`);
-    await page.locator('[data-act="jump"]').tap(); let up = 0; for (let i = 0; i < 6; i++) { await wait(60); const q = await st(); up = Math.max(up, q.y - s2.y); }
-    await wait(1200); const s3 = await st(), [cx, cy] = [vp.width / 2, vp.height / 2];
-    await drag(cdp, line([cx, cy], [cx - side * 55, cy + 55], 10), 30); await wait(300);
-    const s4 = await st(); for (let i = 0; i < 60 && (await st()).turn < 2; i++) await wait(200);
-    const s5 = await st();
-    mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `artillery-${label.replace(/ /g, '-')}.png`) });
-    check(`artillery ${label}: JUMP jumps; a drag back, let go, fires the other way; the turn passes to the CPU`, up > 4 && s3.ground && s4.shots === 1 && s5.turn >= 2 && !s5.human && !errors.length, `rose ${up.toFixed(1)}; shots ${s4.shots} (${s4.phase}); then turn ${s5.turn}, the CPU's ${!s5.human}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
-}
-
-
 /* 24. a touchless game (new E.Game({ touch: 'never' })): no touch buttons on a phone, a notice that says a controller or a
  * keyboard is needed with Settings, gone once a key is pressed */
 if (want('touchless')) {
@@ -921,55 +444,44 @@ if (want('touchless')) {
   await ctx.close();
 }
 
-/* 25. the engine's menus under a finger: every E.Menu row (a kit's modes, the shared GAME OVER), an E.Dialog's choices
- * (Morwen's riddle), the reference edition's FamilyMenu and the Shell's Settings and Controls tabs and sliders at least 44
- * CSS px, held either way; a menu too long for the screen on its side scrolls under a finger to its last row, which a tap
- * picks */
+/* 25. the engine's menus under a finger: every E.Menu row (the shared GAME OVER, the reference edition's title: its
+ * slices are of one family) and the Shell's Settings and Controls tabs and sliders at least 44 CSS px, held either way.
+ * (A menu too long for the screen, scrolled by a finger to its last row, stood on a kit D274 took) */
 if (want('menus')) {
   console.log('menus: a thumb\'s rows in the engine\'s menus');
   const rowsOf = p => ev(p, () => { const S = window.__game.game.screen, k = S.S / S.dpr; return [...window.__menus].filter(m => m._box).map(m => ({ items: m.items.length, vis: m._box.vis, h: m._box.rowH * k, w: m._box.w * k, top: m._layout().y, bottom: m._layout().y + m._layout().h, H: window.__game.game.H })); });
   const hook = p => ev(p, () => { const M = My3D2dge.Menu.prototype, d0 = M.draw; window.__menus = new Set(); M.draw = function (r) { window.__menus.add(this); return d0.call(this, r); }; });
   for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    for (const kit of ['fighting', 'sky']) {
-      const { page, ctx, errors, cdp } = await open(kit, vp); await wait(500); await hook(page); await wait(300);
-      const m = (await rowsOf(page))[0];
-      check(`menus ${label}: ${kit}'s mode menu, every row a thumb's size, on the screen`, !!m && m.h >= 44 && m.w >= 44 && m.top >= 0 && m.bottom <= m.H && !errors.length, m ? `rows ${m.h.toFixed(1)} x ${m.w.toFixed(0)} CSS px, ${m.vis} of ${m.items} shown, the box ${m.top}..${m.bottom} of ${m.H}${errors.length ? '; errors: ' + errors.join(' | ') : ''}` : 'no menu drawn');
-      if (kit === 'sky' && m && m.vis < m.items) {   // the rest by a finger: dragged up twice, then a tap on BACK (its last row) goes to the title
-        for (let i = 0; i < 2; i++) { const b = await ev(page, () => [...window.__menus][0]._box), a = await toCss(page, b.x + b.w / 2, b.y + b.rowH * (b.vis - .5)), z = await toCss(page, b.x + b.w / 2, b.y + b.rowH * .3); await drag(cdp, line(a, z, 12), 30); await wait(300); }
-        const last = await ev(page, () => { const m = [...window.__menus][0]; return m.rowAt(m.items.length - 1); });
-        if (last) await page.touchscreen.tap(...await toCss(page, last[0] + last[2] / 2, last[1] + last[3] / 2)); await wait(700);
-        const scene = await ev(page, () => window.__game.game.sceneName);
-        check(`menus ${label}: sky's menu, too long for the screen, scrolls under a finger; a tap on its last row (BACK) picks it`, !!last && scene === 'title', `its last row ${last ? 'in view' : 'never in view'}; the scene ${scene}`);
-      }
-      await ctx.close();
-    }
-    { const { page, ctx, errors } = await open('platformer', vp); await wait(300); await ev(page, () => window.__game.game.go('over', { from: 'platformer' }, { fade: 0 })); await wait(600); await hook(page); await wait(300);
+    { const { page, ctx, errors } = await open('shooter', vp); await wait(300); await ev(page, () => window.__game.game.go('over', { from: 'shooter' }, { fade: 0 })); await wait(600); await hook(page); await wait(300);
       const m = (await rowsOf(page))[0];
       check(`menus ${label}: GAME OVER's rows a thumb's size`, !!m && m.h >= 44 && m.w >= 44 && !errors.length, m ? `${m.h.toFixed(1)} x ${m.w.toFixed(0)} CSS px` : 'no menu drawn');
       await ctx.close(); }
     { const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(pathToFileURL(resolve('dist/my-3d2dge.html')).href); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title'); await wait(600);
-      const f = await ev(page, () => { const m = window.__game.titleMenu, S = window.__game.game.screen, L = m.lay; return { h: L.rowH * S.S / S.dpr, view: L.view, rows: L.rows, bottom: m.y + L.view * L.rowH + 8, H: window.__game.game.H }; });
-      check(`menus ${label}: the reference edition's title (FamilyMenu): rows a thumb's height`, f.h >= 44 && f.bottom <= f.H && !errors.length, `${f.h.toFixed(1)} CSS px, ${f.view} of ${f.rows} rows in view`);
+      const f = await ev(page, () => { const m = window.__game.titleMenu, S = window.__game.game.screen, n = m.items.length, a = m.rowAt(0), z = m.rowAt(n - 1); return { h: a ? a[3] * S.S / S.dpr : 0, rows: n, bottom: z ? z[1] + z[3] : Infinity, H: window.__game.game.H }; });
+      check(`menus ${label}: the reference edition's title (one family's slices: an E.Menu): rows a thumb's height, on the screen`, f.h >= 44 && f.bottom <= f.H && !errors.length, `${f.h.toFixed(1)} CSS px, ${f.rows} row(s), the last ending at ${f.bottom} of ${f.H}`);
       await ctx.close(); }
-    { const { page, ctx, errors } = await open('platformer', vp); await wait(300); await ev(page, () => window.__game.game.menu()); await wait(300);
+    { const { page, ctx, errors } = await open('shooter', vp); await wait(300); await ev(page, () => window.__game.game.menu()); await wait(300);
       const tapText = async t => { for (const e of await page.$$('.esh button')) if ((await e.textContent()).trim().toLowerCase() === t) { await e.tap(); await wait(300); return true; } return false; };
       const sizes = () => ev(page, () => [...document.querySelectorAll('.esh-tabs button, .esh input[type=range]')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim() || 'slider', Math.round(r.width), Math.round(r.height)]; }));
       await tapText('settings'); const s = await sizes(); await ev(page, () => window.__game.game.shell.back()); await wait(200); await tapText('controls'); const c = await sizes(); const all = s.concat(c), small = all.filter(e => e[2] < 44);
-      check(`menus ${label}: the Shell's Settings and Controls tabs and sliders a thumb's height`, s.length >= 4 && c.length >= 4 && !small.length && !errors.length, small.length ? 'under 44: ' + small.map(e => e.join(' ')).join(', ') : `${all.length} measured, the lowest ${Math.min(...all.map(e => e[2]))} CSS px`);
+      // (the shooter's Settings: three tabs, and no slider on its first, Display: its playfield has no camera zoom; Controls:
+      // three tabs and two sliders)
+      check(`menus ${label}: the Shell's Settings and Controls tabs and sliders a thumb's height`, s.length >= 3 && c.length >= 4 && all.some(e => e[0] === 'slider') && !small.length && !errors.length, small.length ? 'under 44: ' + small.map(e => e.join(' ')).join(', ') : `${all.length} measured (${all.filter(e => e[0] === 'slider').length} sliders), the lowest ${Math.min(...all.map(e => e[2]))} CSS px${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
       await ctx.close(); }
     { const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = [], cdp = await ctx.newCDPSession(page); page.on('pageerror', e => errors.push(e.message));
       await page.goto(pathToFileURL(resolve('dist/my-3d2dge.html')).href); await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.sceneName === 'title'); await wait(600); await useKeys(page);
-      const f = await ev(page, () => { const m = window.__game.titleMenu, k = m.slices.findIndex(s => s.id === 'rpg'); window.__picked = []; m.onPick = i => window.__picked.push(m.slices[i].label); return { at: m.spot(k), label: m.slices[k].label, h: m.lay.rowH }; });
-      const under = await hold(cdp, await toCss(page, f.at[0], f.at[1]), 120, () => ev(page, () => window.__game.titleMenu.lay.rowH)); await wait(500);
-      const g = await ev(page, () => { const S = window.__game.game.screen; return { picked: window.__picked, h: window.__game.titleMenu.lay.rowH * S.S / S.dpr }; });
-      check(`menus ${label}: after the keys, a finger's tap held on the reference edition's ${f.label} (FamilyMenu, rows drawn small) picks it; its rows a thumb's after`, under === f.h && g.picked.join() === f.label && g.h >= 44 && !errors.length, `rows ${f.h} px before, ${under} under the finger, ${g.h.toFixed(1)} CSS px after; picked ${g.picked.join() || 'nothing'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
+      const f = await ev(page, () => { const m = window.__game.titleMenu, b = m.rowAt(0); window.__picked = []; m.onPick = (i, it) => window.__picked.push(it); return { at: [b[0] + b[2] / 2, b[1] + b[3] / 2], label: m.items[0], h: b[3] }; });
+      const under = await hold(cdp, await toCss(page, f.at[0], f.at[1]), 120, () => ev(page, () => window.__game.titleMenu.rowAt(0)[3])); await wait(500);
+      const g = await ev(page, () => { const S = window.__game.game.screen; return { picked: window.__picked, h: window.__game.titleMenu.rowAt(0)[3] * S.S / S.dpr }; });
+      check(`menus ${label}: after the keys, a finger's tap held on the reference edition's ${f.label} (its title's E.Menu, rows drawn small) picks it; its rows a thumb's after`, under === f.h && g.picked.join() === f.label && g.h >= 44 && !errors.length, `rows ${f.h} px before, ${under} under the finger, ${g.h.toFixed(1)} CSS px after; picked ${g.picked.join() || 'nothing'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
       await ctx.close(); }
     // a thumb resting on the stick holds no layout for a new screen: after the keys, set down on it in play and resting there
-    // still (its press held, as a tap's would be), GAME OVER comes up meanwhile a thumb's size (a scene entered), and in a
-    // page of its own so do the Shell's Settings (a Shell screen opened): nothing on either was under it
+    // still (its press held, as a tap's would be; the shooter's stick is a drag from anywhere), GAME OVER comes up meanwhile
+    // a thumb's size (a scene entered), and in a page of its own so do the Shell's Settings (a Shell screen opened): nothing
+    // on either was under it
     const still = async show => {
-      const { page, ctx, errors, cdp } = await open('platformer', vp); await wait(500); await hook(page); await useKeys(page);
+      const { page, ctx, errors, cdp } = await open('shooter', vp); await wait(500); await hook(page); await useKeys(page);
       const dev = await ev(page, () => window.__game.game.input.lastDevice), st = [vp.width * .15, vp.height * .75];
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: st[0], y: st[1], id: 1 }] }); await wait(400);
       const s = await ev(page, () => { const I = window.__game.game.input; return { on: I.stickOn, held: !!I._press && I.lastDevice === 'touch' && I.layoutDevice === 'keyboard' }; });   // (the thumb's press holds the keys' layout until the screen is new)
@@ -977,15 +489,15 @@ if (want('menus')) {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200); await ctx.close();
       return Object.assign(s, got, { dev, errors, said: `the device ${dev}, the stick ${s.on ? 'held' : 'not held'}, the keys' layout ${s.held ? 'held' : 'not held'} under it as the screen comes` + (errors.length ? '; errors: ' + errors.join(' | ') : '') });
     };
-    const ov = await still(async page => { await ev(page, () => window.__game.game.go('over', { from: 'platformer' }, { fade: 0 })); await wait(600); const m = (await rowsOf(page))[0]; return { h: m ? m.h : 0 }; });
+    const ov = await still(async page => { await ev(page, () => window.__game.game.go('over', { from: 'shooter' }, { fade: 0 })); await wait(600); const m = (await rowsOf(page))[0]; return { h: m ? m.h : 0 }; });
     check(`menus ${label}: after the keys, a thumb resting still on the stick in play (its press held): GAME OVER's rows come up a thumb's size`, ov.dev === 'keyboard' && ov.on && ov.held && ov.h >= 44 && !ov.errors.length, `${ov.said}; GAME OVER's rows ${ov.h.toFixed(1)} CSS px`);
     const se = await still(async page => { await ev(page, () => window.__game.game.menu('settings')); await wait(400); return { tabs: await ev(page, () => [...document.querySelectorAll('.esh-tabs button, .esh input[type=range]')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height))) }; });
-    check(`menus ${label}: after the keys, a thumb resting still on the stick in play (its press held): the Shell's Settings tabs and sliders come up a thumb's size`, se.dev === 'keyboard' && se.on && se.held && se.tabs.length >= 4 && Math.min(...se.tabs) >= 44 && !se.errors.length, `${se.said}; Settings' ${se.tabs.join(' ')} CSS px`);
+    check(`menus ${label}: after the keys, a thumb resting still on the stick in play (its press held): the Shell's Settings tabs and sliders come up a thumb's size`, se.dev === 'keyboard' && se.on && se.held && se.tabs.length >= 3 && Math.min(...se.tabs) >= 44 && !se.errors.length, `${se.said}; Settings' ${se.tabs.join(' ')} CSS px`);
     // on GAME OVER, where nothing steers: after the keys a thumb that lands on the stick's half and moves past a tap's reach
     // lets the rows grow while it rests there (it picks nothing as it lifts); a slow tap there, held past a long press on
     // TITLE's row as drawn small, is a tap all the same and picks TITLE (the rows held under it)
-    { const { page, ctx, errors, cdp } = await open('platformer', vp); await wait(300); await lastMenu(page);
-      await ev(page, () => window.__game.game.go('over', { from: 'platformer' }, { fade: 0 })); await wait(800); await useKeys(page);
+    { const { page, ctx, errors, cdp } = await open('shooter', vp); await wait(300); await lastMenu(page);
+      await ev(page, () => window.__game.game.go('over', { from: 'shooter' }, { fade: 0 })); await wait(800); await useKeys(page);
       const th0 = await ev(page, () => window.__menu._box.th), a = [vp.width * .12, vp.height * .85];
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a[0], y: a[1], id: 1 }] }); await wait(100);
       for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a[0] + i * 5, y: a[1], id: 1 }] }); await wait(80); }
@@ -1017,72 +529,46 @@ talk.say('Which way?', { choices: ['THE NORTH ROAD', 'THE RIVER', 'THE OLD MILL'
     await ctx.close(); }
 }
 
-/* 26. the move stick's half and the end menus: upright, a kit of four or five touch buttons has them in two columns right of
- * the screen's middle (the ones that come and go shown too, as in a fight), a left thumb set down at the bottom-left steers,
- * and on its side the row is as it was; GAME OVER and the rts end menu go to the title on a sideways flick (one in their
- * first moment, a dodge mashed as the run ends, does nothing) */
+/* 26. the end menu's flicks: GAME OVER goes to the title on a sideways flick (one in its first moment, a dodge mashed as the
+ * run ends, does nothing), and a real finger's flick that begins on the move stick's half backs out of it as one on the
+ * other half does. (A kit of four or five touch buttons in two columns right of the middle, the stick's half steering in
+ * play and the RTS's end menu stood on kits D274 took; the 3D kits hold the columns and GAME OVER's flick:
+ * tools/kit3d-test.mjs, 4) */
 if (want('stick')) {
-  console.log('the stick\'s half and the end menus');
-  for (const kit of ['roguelike']) for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open(kit, vp); await wait(600);
-    const b = await ev(page, () => { const I = window.__game.game.input, all = () => [...document.querySelectorAll('[data-sys=touch] [data-act]')].filter(b => b.dataset.act !== 'menu');
-      for (const b of all()) I.touchSet(b.dataset.act, null, true);
-      return all().map(b => { const q = b.getBoundingClientRect(); return { a: b.dataset.act, x0: Math.round(q.left), x1: Math.round(q.right), y1: Math.round(q.bottom) }; }); });
-    const left = b.filter(q => q.x0 < vp.width / 2), cols = new Set(b.map(q => q.x0)).size;
-    check(`${kit} ${label}: its ${b.length} touch buttons right of the middle (${label === 'upright' ? 'two columns' : 'a row'})`, b.length >= 4 && !left.length && (label === 'upright' ? cols === 2 : cols === b.length) && !errors.length, b.map(q => q.a + '@' + q.x0 + '..' + q.x1).join(' ') + (errors.length ? '; errors: ' + errors.join(' | ') : ''));
-    if (label === 'upright') {
-      const hit = await ev(page, ([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.dataset.act || e.tagName : null; }, [60, vp.height - 44]);
-      let on = false; await drag(cdp, line([60, vp.height - 44], [135, vp.height - 44], 15), 30, async i => { if (i === 13) on = await ev(page, () => window.__game.game.input.stickOn && window.__game.game.input.move()[0] > .5); });
-      check(`${kit} upright: a left thumb set down at the bottom-left steers`, hit === 'CANVAS' && on, `under it: ${hit}, the stick pushed right: ${on}`);
-    }
-    await ctx.close();
-  }
+  console.log('the end menu\'s flicks');
   // (the flicks fed to the input on the game's own clock, input.feed('swipe'), so a busy machine's slow fingers neither
   // land in GAME OVER's first moment nor turn a flick into a drag: the gesture itself is the standard test's)
   const swipeAt = (steps, scene) => `const g = window.__game.game, I = g.input; for (let i = 0; i < ${steps}; i++) g.advance(1 / 60); I.feed('swipe', 300, 200, { dir: 'left' }); for (let i = 0; i < 40; i++) g.advance(1 / 60); return g.sceneName`;
   for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, errors } = await open('platformer', vp); await wait(400);
-    const early = await ev(page, js => { window.__game.game.go('over', { from: 'platformer' }, { fade: 0 }); return new Function(js)(); }, swipeAt(2));
-    const late = await ev(page, js => { window.__game.game.go('over', { from: 'platformer' }, { fade: 0 }); return new Function(js)(); }, swipeAt(40));
+    const { page, ctx, errors } = await open('shooter', vp); await wait(400);
+    const early = await ev(page, js => { window.__game.game.go('over', { from: 'shooter' }, { fade: 0 }); return new Function(js)(); }, swipeAt(2));
+    const late = await ev(page, js => { window.__game.game.go('over', { from: 'shooter' }, { fade: 0 }); return new Function(js)(); }, swipeAt(40));
     check(`GAME OVER ${label}: a sideways flick goes to the title (not one in its first moment)`, early === 'over' && late === 'title' && !errors.length, `at once: ${early}, after .7 s: ${late}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   }
-  {
-    const { page, ctx, errors } = await open('rts', UP); await wait(400);
-    const after = await ev(page, js => { const u = window.__game.scenes.rts.state().rts.units; for (let i = u.length - 1; i >= 0; i--) if (u[i].side === 'red' && u[i].building) u.splice(i, 1); return new Function(js)(); }, swipeAt(120));
-    check('rts upright: its end menu goes to the title on a sideways flick', after === 'title' && !errors.length, `then ${after}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ctx.close();
-  }
   // a real finger's flick on the move stick's half: where nothing steers by the stick (a result menu) it backs out as one on
-  // the other half does; in play it is the stick's (it steers, and no flick reaches the game's swipe() or a menu)
+  // the other half does
   const watch = p => ev(p, () => { const I = window.__game.game.input, t0 = I.tick; window.__sw = []; I.tick = function (...a) { const r = t0.apply(this, a); const s = this._swipeAt || this._stickAt; if (s) window.__sw.push((this._swipeAt ? '' : 'stick ') + s.dir); return r; }; });
   for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, errors, cdp } = await open('platformer', vp); await wait(400); await watch(page); await lastMenu(page);
-    await ev(page, () => window.__game.game.go('over', { from: 'platformer' }, { fade: 0 })); await wait(1000);
+    const { page, ctx, errors, cdp } = await open('shooter', vp); await wait(400); await watch(page); await lastMenu(page);
+    await ev(page, () => window.__game.game.go('over', { from: 'shooter' }, { fade: 0 })); await wait(1000);
     const row = await ev(page, () => window.__menu.rowAt(0)), a = await toCss(page, row[0] + 4, row[1] + row[3] / 2), from = [Math.max(a[0], vp.width * .15), a[1]];   // (on RETRY's row, on the stick's half)
     await drag(cdp, line(from, [from[0] + vp.width * .3, from[1]], 4), 24); await wait(600);
     const over = await ev(page, () => window.__game.game.sceneName), sw = await ev(page, () => window.__sw.splice(0));
     check(`GAME OVER ${label}: a finger's sideways flick that begins on the stick's half, on RETRY's row, goes to the title and retries nothing`, from[0] < vp.width / 2 && over === 'title' && !errors.length, `from ${from.map(Math.round)} CSS px (RETRY's row from ${Math.round(a[0])}); the scene ${over}; read ${sw.join(', ') || 'no flick'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    await ev(page, () => window.__game.game.go('platformer', null, { fade: 0 })); await wait(1200); await ev(page, () => window.__sw.splice(0));
-    let steer = 0; await drag(cdp, line([vp.width * .15, vp.height * .6], [vp.width * .42, vp.height * .6], 4), 24, async () => { steer = Math.max(steer, await ev(page, () => { const I = window.__game.game.input; return I.stickOn ? I.stick[0] : 0; })); }); await wait(500);
-    const play = await ev(page, () => ({ scene: window.__game.game.sceneName, sw: window.__sw.splice(0) }));
-    check(`platformer ${label}: in play a flick on the stick's half steers, and no flick reaches the game or a menu`, steer > .5 && play.scene === 'platformer' && !play.sw.length && !errors.length, `the stick pushed ${steer.toFixed(2)}; the scene ${play.scene}; read ${play.sw.join(', ') || 'no flick'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   }
 }
 
 /* 27. the Shell's bands keep off the touch buttons and off one another: in every kit that has them, on four phones held
- * upright and on their side, every touch button shown (those that come and go too: a fight's BLOCK and ROLL), the
- * Shell's toast (a title and a line), prompt, tip and tutorial card show and lie over none of them, nor the corner's
- * buttons, nor one another, on the screen (a tip under the toast on a screen too short for both waits hidden there; over
- * a card and the prompt on a phone 320 high on its side, it reaches past the top, as it always did), the card never
- * lying under the others (that is for buttons with no room left above them); with a top HUD (an objective, a status
- * column) the toast and the prompt clear it too, but on a phone 320 high on its side, where they never had the room, or
- * where the buttons stand over half the height. A toast of several lines where the card leaves it no room above
- * (platformer on its side 640x360 with its minimap and the prompt, four lines): the toast, then the prompt, on the
- * screen and off the corner's buttons, the card lying under the toast while it's up, in its place, and nothing a finger
- * takes moving; a finger at the x's place takes the toast alone, the next the card. The cases that stood on the Stealth
- * kit (its minimap, all of it at once, its fight, a laptop's touch screen) went with it (D268; not rebuilt, D273) */
+ * upright and on their side, every touch button shown (those that come and go too), the Shell's toast (a title and a
+ * line), prompt, tip and tutorial card show and lie over none of them, nor the corner's buttons, nor one another, on the
+ * screen (a tip under the toast on a screen too short for both waits hidden there; over a card and the prompt on a phone
+ * 320 high on its side, it reaches past the top, as it always did), the card never lying under the others (that is for
+ * buttons with no room left above them); with a top HUD (an objective, a status column) the toast and the prompt clear it
+ * too, but on a phone 320 high on its side, where they never had the room, or where the buttons stand over half the
+ * height. (A toast of several lines where the card leaves it no room above stood on the platformer's side 640x360, which
+ * D274 took, and on the Stealth kit, D268; the 3D kits hold it: tools/kit3d-test.mjs, 4) */
 if (want('bands')) {
   console.log('the Shell\'s bands clear of the touch buttons and of one another');
   const PHONES = [[320, 568], [360, 640], [390, 844], [430, 932]], still = '.esh *{transition:none!important}';   // (where the bands end, not where they slide from)
@@ -1116,91 +602,14 @@ if (want('bands')) {
     sh.tutorial(null); sh.hud({}); return { n: btns.length, over };
   };
   const seen = [];
-  for (const kit of ['adventure', 'platformer', 'shooter', 'pinball', 'sky', 'rpg', 'roguelike', 'tactics', 'rts', 'artillery', 'sim', 'brawler', 'fighting', 'animlab']) {
+  for (const kit of KITS) {
     const { page, ctx, errors } = await open(kit, UP); await page.addStyleTag({ content: still }); await wait(300);
     let n = 0; const bad = [];
     for (const [w, h] of PHONES.flatMap(([w, h]) => [[w, h], [h, w]])) for (const mode of ['all', 'hud']) { await turn(page, w, h); const r = await ev(page, bands, mode); if (!r) continue; n = Math.max(n, r.n); if (r.over.length) bad.push(`${w}x${h} ${mode}: ${r.over.join(', ')}`); }
     if (n) { seen.push(kit); check(`bands ${kit}: the toast, prompt, tip and card clear of its ${n} touch buttons, the corner's and one another, and the toast and prompt of a top HUD, held either way`, !bad.length && !errors.length, bad.join('; ') + (errors.length ? ' errors: ' + errors.join(' | ') : '') || 'clear at 8 sizes'); }
     await ctx.close();
   }
-  check('bands: the kits with touch buttons measured (roguelike among them)', seen.length >= 6 && ['roguelike'].every(k => seen.includes(k)), seen.join(' '));
-  // a toast of several lines where the card leaves it no room above: platformer on its side 640x360 (a minimap's
-  // column narrows) with the card, the minimap and the prompt, a title and four lines. The toast, then the prompt,
-  // on the screen and off the corner's buttons (the card lying under the toast while it's up); the layout, the card's x
-  // and the minimap stay where they stood, and the card is on top again when the toast goes. (Its cases on the
-  // Stealth kit went with that kit, D268, and stay gone, D273.)
-  for (const [kit, w, h, n, mini] of [['platformer', 640, 360, 4, true]]) {
-    const { page, ctx, cdp, errors } = await open(kit, { width: w, height: h }); await page.addStyleTag({ content: still }); await wait(500);
-    const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await wait(80); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(200); };
-    await tap(30, Math.round(h * .45));   // (a finger: the device in use is touch)
-    const text = ['Strength +1', 'Agility +1', 'Stealth +1', 'Luck +1', 'Wits +1', 'Grit +1'].slice(0, n).join('\n'), card = () => window.__game.game.shell.tutorial('Climb', 'Walk into a wall to climb it: Space at its face latches on, the stick climbs, Space leaps up', 60);
-    await ev(page, mini => { const sh = window.__game.game.shell, st = null, h0 = sh.hud.bind(sh), map = st ? st.map : { T: 16, w: 30, h: 20, version: 1, height: () => 0, cell: () => 0, floorAt: () => '' };
-      sh.hud = s => h0(Object.assign({}, s, { prompt: { key: 'E', label: 'Take the ledger' } }, mini && { minimap: { map, at: st ? st.hero : { x: 40, y: 40 }, onClick: () => {} } })); sh.hud({}); }, mini);
-    await ev(page, card); await wait(250);
-    const q = await ev(page, text => {
-      const G = window.__game.game, sh = G.shell, I = G.input, E3 = sh._els, show = () => { for (const b of document.querySelectorAll('[data-sys=touch] [data-act]')) if (b.dataset.act !== 'menu') I.touchSet(b.dataset.act, null, true); };
-      const R = e => { const q = e && e.getBoundingClientRect(); return q && q.width && q.height && !e.hidden ? [q.left, q.top, q.right, q.bottom].map(Math.round) : null; }, ov = (a, b) => a && b && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > .5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > .5;
-      const snap = () => ({ f: [sh.root.style.getPropertyValue('--fl'), sh.root.style.getPropertyValue('--fr')].join('/'), card: R(E3.tut), x: R(E3.tut.querySelector('.esh-x')), m: R(E3.mini), under: E3.tut.classList.contains('esh-yield') });
-      const step = () => { show(); sh._step(); sh._step(); }, away = () => { E3.toast.classList.remove('on'); sh._toastEnd = 0; step(); };
-      away(); const a = snap(); sh.toast('Level up', text, 30); step(); const b = snap(), t = R(E3.toast), p = R(E3.pr), lines = t ? 1 + Math.round((t[3] - t[1] - 64) / 17) : 0;
-      const on = []; for (const e of document.querySelectorAll('[data-sys=corner] button, [data-sys=touch] [data-act]')) if (ov(t, R(e))) on.push(e.dataset.act || e.getAttribute('aria-label'));
-      const covered = ov(t, a.x); away(); const c = snap(); sh.toast('Level up', text, 30); step();
-      return { a, b, c, t, p, lines, on, covered, at: a.x && [(a.x[0] + a.x[2]) / 2, (a.x[1] + a.x[3]) / 2] };
-    }, text);
-    const J = JSON.stringify, same = s => s.f === q.a.f && J([s.card, s.x, s.m]) === J([q.a.card, q.a.x, q.a.m]);
-    let ok = !!(q.a.x && q.t && q.p) && q.lines >= n && q.t[1] >= -.5 && q.p[1] >= -.5 && !q.on.length && same(q.b) && same(q.c) && !q.a.under && !q.c.under;
-    let line = `the toast ${q.t} (${q.lines} lines)${q.on.length ? ' over ' + q.on.join(', ') : ''}, the prompt ${q.p}; the card ${q.a.card} -> ${q.b.card}${q.b.under ? ' (under the toast)' : ''} -> ${q.c.card}${q.c.under ? ' (under)' : ''}; its × ${q.a.x} -> ${q.b.x} -> ${q.c.x}; the minimap ${q.a.m} -> ${q.b.m} -> ${q.c.m}; --fl/--fr ${q.a.f}, ${q.b.f}, ${q.c.f}`;
-    if (q.at) {   // real fingers at the ×'s place, the toast up
-      await tap(...q.at); const r1 = await ev(page, () => ({ card: !document.querySelector('.esh-tut').hidden, up: document.querySelector('.esh-toast').classList.contains('on') }));
-      await tap(...q.at); const r2 = await ev(page, () => !document.querySelector('.esh-tut').hidden);
-      ok = ok && (q.covered ? !r1.up && r1.card && !r2 : r1.up && !r1.card); line += `; a finger at the ×'s place (the toast ${q.covered ? 'over it' : 'clear of it'}): the toast up ${r1.up}, the card up ${r1.card}; the next: the card up ${r2}`;
-    }
-    check(`bands ${kit} ${w}x${h}${mini ? ', its minimap up' : ''}: the card up and a toast of a title and ${n} lines: the toast and the prompt on the screen, off the corner's buttons; the layout, the card, its × and the minimap stay where they stood`, ok && !errors.length, line + (errors.length ? '; errors: ' + errors.join(' | ') : ''));
-    await ctx.close();
-  }
-}
-
-/* 28. two thumbs: a tap is its own finger's. input.clicked() as the platformer's steps read it, under real touches: a
- * finger's tap on the right half counts in every order the stick's thumb lands, steers and lifts around it, and while a
- * touch button's finger lifts; the stick's thumb, steered and brought back to where it landed, is no tap; a finger that
- * lands on the stick's half and lifts unmoved is (a menu's row there, a cell tapped there) */
-if (want('taps')) {
-  console.log('two thumbs: a tap is its own finger\'s');
-  /** touches one after another, [id, 'down' | 'move' | 'up', [x, y] (CSS px)], ms between. A touchStart or touchMove
-   *  carries every finger on the glass (CDP presses the new one, moves those that changed); a touchEnd names the finger
-   *  that lifts (Chromium lifts those it names: a touchMove without one lifts nothing) */
-  async function touches(cdp, seq, ms = 50) {
-    const on = new Map();
-    for (const [id, type, q] of seq) {
-      if (type === 'up') on.delete(id); else on.set(id, q);
-      await cdp.send('Input.dispatchTouchEvent', { type: type === 'down' ? 'touchStart' : type === 'up' ? 'touchEnd' : 'touchMove', touchPoints: type === 'up' ? [{ x: q[0], y: q[1], id }] : [...on].map(([id, q]) => ({ x: q[0], y: q[1], id })) });
-      await wait(ms);
-    }
-  }
-  for (const [label, vp] of [['on its side', SIDE], ['upright', UP]]) {
-    const { page, ctx, errors, cdp } = await open('platformer', vp); await wait(400);
-    await ev(page, () => { const I = window.__game.game.input, t0 = I.tick; window.__ck = []; I.tick = function (...a) { const r = t0.apply(this, a); const c = this.clicked(); if (c) window.__ck.push(c.slice()); return r; }; });
-    const S = [vp.width * .14, vp.height * .78], T = [vp.width * .66, vp.height * .3], ST = [S[0] + 34, S[1] - 6], j = await ev(page, () => { const b = document.querySelector('[data-sys=touch] [data-act=jump]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
-    const under = await ev(page, ps => ps.map(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.dataset.act || e.tagName : null; }), [S, T, j]);
-    await touches(cdp, [[9, 'down', [vp.width * .5, vp.height * .1]], [9, 'up', [vp.width * .5, vp.height * .1]]]); await wait(500);   // (a first tap: the one a phone goes full screen on)
-    const [s, t] = await ev(page, ps => ps.map(([x, y]) => window.__game.game.input.screenPoint(x, y)), [S, T]); await ev(page, () => window.__ck.splice(0));
-    const steer = id => [[id, 'move', [S[0] + 12, S[1]]], [id, 'move', [S[0] + 24, S[1] - 4]], [id, 'move', ST]];   // (the stick's thumb pushed right)
-    const near = (c, p) => Math.hypot(c[0] - p[0], c[1] - p[1]) < 1.5, fmt = c => c.map(Math.round).join(',');
-    const run = async (name, seq, want1) => {
-      await touches(cdp, seq); await wait(250);
-      const ck = await ev(page, () => window.__ck.splice(0)), ok = want1 ? ck.length === 1 && near(ck[0], want1) : !ck.length;
-      check(`${label}: ${name}`, ok && !errors.length, `${want1 ? 'the tap at ' + fmt(want1) + '; ' : ''}clicked() read ${ck.map(fmt).join(' ') || 'nothing'}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
-    };
-    check(`${label}: the stick's thumb, the tap's finger and JUMP's on what they should be`, under[0] === 'CANVAS' && under[1] === 'CANVAS' && under[2] === 'jump', under.join(', '));
-    await run('stick thumb down, tap finger down, stick thumb up, tap finger up: the tap counts', [[1, 'down', S], ...steer(1), [2, 'down', T], [1, 'up', ST], [2, 'up', T]], t);
-    await run('stick thumb down, tap finger down and up, stick thumb up: the tap counts', [[1, 'down', S], ...steer(1), [2, 'down', T], [2, 'up', T], [1, 'up', ST]], t);
-    await run('tap finger down, stick thumb down and steering, tap finger up, stick thumb up: the tap counts', [[2, 'down', T], [1, 'down', S], ...steer(1), [2, 'up', T], [1, 'up', ST]], t);
-    await run('tap finger down, stick thumb down, steering and up, tap finger up: the tap counts', [[2, 'down', T], [1, 'down', S], ...steer(1), [1, 'up', ST], [2, 'up', T]], t);
-    await run('a finger on JUMP lifting during the tap: the tap counts', [[3, 'down', j], [2, 'down', T], [3, 'up', j], [2, 'up', T]], t);
-    await run('the stick\'s thumb steered and brought back to where it landed: no tap', [[1, 'down', S], ...steer(1), [1, 'move', [S[0] + 10, S[1]]], [1, 'move', S], [1, 'up', S]], null);
-    await run('a finger on the stick\'s half lifted where it landed, steering nothing: a tap', [[1, 'down', S], [1, 'up', S]], s);
-    await ctx.close();
-  }
+  check('bands: the kits with touch buttons measured (the shooter among them)', seen.includes('shooter'), seen.join(' ') || 'none');
 }
 
 await browser.close();
