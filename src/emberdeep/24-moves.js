@@ -815,9 +815,15 @@ function MOV_hang(h, to) {
 }
 /** how much taller a view draws a body than a height on its ground: 1, but in a steep view (Top-down: it draws bodies from a
  *  lower angle, E.charView) 3.5, where its hands would miss the lip it hangs from, the rope and the line: what hangs is
- *  drawn at its height times this. MOV_drawZ: the height h is drawn at (20-hero.js drawHero): his z, but that over the void */
+ *  drawn at its height times this. MOV_drawZ: the height h is drawn at (20-hero.js drawHero): his z, but that over the
+ *  void; and while his hands hold something above the floor (h.holdZ: its height, as the playground's lips, rails, line
+ *  and rope; h.holdK 0..1: how far he has taken hold, eased by whoever sets it), drawn down from it at his own scale, so
+ *  that his hands come to it (93-playground.js) */
 const MOV_tall = view => (view.bz ? E.charView(view).bz / view.bz : 1);
-const MOV_drawZ = (h, view) => (h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z);
+const MOV_drawZ = (h, view) => {
+  if (h.holdZ !== undefined && h.holdK > 0) { const k = h.holdK * h.holdK * (3 - 2 * h.holdK); return h.z + k * (h.holdZ - h.z) * (1 - MOV_tall(view)); }   // (his feet as far under the hold as his figure draws them)
+  return h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z;
+};
 /** a body under the floor's level (hanging at a lip, falling), just drawn at (ox, oy) in its own canvas g: what the floor
  *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, or the rock hanging under
  *  floor between it and him: 51-themes.js WLD_cliff's ray), from the row its place has on the floor downward; nx, ny the

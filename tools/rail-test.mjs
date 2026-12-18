@@ -179,6 +179,11 @@ console.log('3. letting go');
   check('a crouch held as it takes hold is no press', fine(Hc) && last(Hc).on, why(Hc) || `let go at ${when(Hc, l => l.i > 20 && !l.on)}`);
   const Pd = play(held(130, { steps: 100, view: E.VIEWS.brawler, go: i => pad([0, 0], { crouch: i === 60 }) }));
   check("a pad's crouch press lets go too, and its jump press swings off", fine(Pd) && Pd.log[59].on && !Pd.log[60].on && fine(play(held(130, { steps: 100, view: E.VIEWS.brawler, go: i => pad([0, 0], { jump: i === 60 }), each: (l, h) => { if (l.i === 60 && !(l.vx > 80)) throw new Error('no swing'); } }))));
+  // the crouch that lets go, still down on the steps after it (a button is pressed for longer than a step), is no slam:
+  // the acrobatics read a press against the step before whatever took it (section 17e), and the rail took it
+  const noSlam = c => play(held(130, { steps: 120, o: { acrobatics: true }, go: c, each: (l, h) => { l.trick = h.trick; } }));
+  const Sl = noSlam(i => ({ crouch: i >= 60 && i < 75 })), Sp = noSlam(i => pad([0, 0], { crouch: i === 60 }, { crouch: i >= 60 && i < 75 }));
+  check('with the jumps on, a crouch held down as it lets go is no slam: it just drops', fine(Sl) && fine(Sp) && [Sl, Sp].every(R => R.log[59].on && !R.log[60].on && R.log.slice(60).every(l => l.trick !== 'slam') && last(R).g), why(Sl) || why(Sp) || `tricks: ${[...new Set([...Sl.log, ...Sp.log].map(l => l.trick).filter(Boolean))].join(', ') || 'none'}`);
   // just after it let go
   const Ag = play(held(130, { steps: 140, go: i => ({ crouch: i === 60 }), each: (l, h) => { if (l.i === 61) { h.z = HANG + .4; h.vz = -1; } } }));
   check('it catches none just after it let go, though its hands are at the rail', fine(Ag) && Ag.log.slice(60).every(l => !l.on));

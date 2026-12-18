@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.171.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.171.2  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.171.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.171.2', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -9446,6 +9446,10 @@ class Mover extends Body {
   _step(dt, map, ctl, view) {
     this._m = map; if (this.crashed) this.crashed = null;   // (the map its rolls stop on; crashed lasts one step)
     this._lvX = this._lvY = 0; this._lvB = false;   // (what was asked of it this step, for the reactions)
+    // the crouch button now and on the step before, kept here, before anything can take the step: the acrobatics read a
+    // press against the step before whatever took it (a rail, a rope, a pole, a lip, an action), so the crouch that lets go
+    // of a hold, still down on the next step, is no slam (section 17e)
+    this._acHp = this._acH; this._acH = !!ctl && (typeof ctl.move === 'function' ? !!ctl.map.crouch && ctl.down('crouch') : !!ctl.crouch);
     if (this.grab && this._gbPre && !this._gbIn && this._gbPre(dt, map, ctl, view)) return this;   // (its hands full: section 17f)
     this.fell = 0; this.hurt = false; this._land = 0; this.caught = false;
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt);   // (after a stomp: section 17k)
@@ -9731,9 +9735,9 @@ Object.assign(Mover.prototype, {
   // each step it is free (no action, no wall): the tricks in progress, and the ones that begin in the air. True: a trick
   // took the whole step
   _acro(dt, map, mx, my, ctl) {
-    const inp = !!ctl && typeof ctl.move === 'function', held = inp ? !!ctl.map.crouch && ctl.down('crouch') : !!(ctl && ctl.crouch), down = held && !this._acH;
+    const inp = !!ctl && typeof ctl.move === 'function', held = inp ? !!ctl.map.crouch && ctl.down('crouch') : !!(ctl && ctl.crouch), down = held && !this._acHp;   // (_acHp: the button on the step before, whatever took that step: _step keeps it)
     const g = this.onGround, J = this.jumpSpeed, run = this.run, r = this.r || 5, ml = Math.hypot(mx, my), moving = ml > .08, sp = Math.hypot(this.vx, this.vy);
-    this._acH = held; this.slammed = this.bonked = false;
+    this.slammed = this.bonked = false;
     if (this.gliding) { if (this.trick || this._acFl) this._acEnd(); return false; }
     if (inp ? !!ctl.map.dive && ctl.pressed('dive') : !!(ctl && ctl.divePressed)) this._acDive(moving ? Math.atan2(my, mx) : undefined);
     const F = this._acFl; if (F && (F.t += dt * (g ? 2.5 : 1)) >= F.dur) this._acFl = null;   // (a flip that lands early finishes quickly, as a roll)
@@ -9950,7 +9954,7 @@ Object.assign(Mover.prototype, {
     const mx = this._lvX || 0, my = this._lvY || 0, ml = Math.hypot(mx, my), moving = ml > .08, g = this.onGround, sp = Math.hypot(this.vx, this.vy);
     const free = !this.action && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging && !this.shoving && !this.swinging && !this.onPole && !this.onRail;
     const hold = (k, on, t) => (this[k] = on ? (this[k] || 0) + dt : 0) > t, min = this.dropMin === undefined ? 8 : this.dropMin;
-    const low = (x, y) => !!map && this.z - map.heightAt(x, y) >= min;   // is (x, y) over a drop from where it stands?
+    const low = (x, y) => !!map && this.z - map.groundAt(x, y, 0, this.z) >= min;   // is (x, y) over a drop from where it stands? (groundAt: what it would stand on there, a solid's top as well as a tile's; heightAt leaves out a solid raised off the floor, as a lift up its shaft, and every spot of it would be an edge)
     /** pushing: the wall face it stands pushing at (map.wall's: its facing is the angle into it), or null (section
      *  17g: lively) */
     let P = null;
@@ -10303,7 +10307,7 @@ Object.assign(Mover.prototype, {
       else this._lgUp(map);
       return;
     }
-    if (fresh) { this._lgGo(); this._acH = true; return; }   // (the crouch that lets go is no slam)
+    if (fresh) { this._lgGo(); return; }   // (the crouch that lets go is no slam: _step keeps the button)
     const side = Math.abs(al) > .3 && (!free || Math.abs(al) > Math.abs(tw) + .1) ? Math.sign(al) : 0;
     this._lgT = free && !side && tw > .5 ? this._lgT + dt : 0; this._lgA = free && !side && tw < -.5 ? this._lgA + dt : 0;
     if (this._lgT >= .3 && this._lgUp(map)) return;

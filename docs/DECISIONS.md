@@ -5275,3 +5275,29 @@ still leave theirs out.
   change it: the owner's eye on 52in1.
 - **Answered:** the owner's word; the audit's points taken or not as above, each checked against the code; reversible
 - **Landed in:** v0.171.0
+
+## D263 · 2026-12-18 · From above, what the hero holds or hangs from is drawn on his figure's scale
+
+- **Principle:** the owner's word (2026-12-17): mend what looked off in the yard filmed from above (`docs/HANDOFF-MOVES.md`,
+  Part 0, 0.8 to 0.19). In a steep view the engine draws figures and shapes from a lower angle, taller than the world
+  (`E.charView`, section 3), so in Top-down what the yard drew on the world's scale came apart from his hands.
+- **Call:** what he holds or hangs from is drawn on his figure's scale, each in the way that keeps its moments whole. The
+  bars and the rope's frame are the yard's, standing on the ground: they are drawn as tall as the figures, and his figure
+  as tall over the ground under him from the moment he takes them until he lands, so a drop from them falls down the
+  screen. A ledge is the world's, drawn flat: his figure is drawn down from its lip (`MOV_drawZ` with `h.holdZ`, the
+  game's own rule for a lip over a pit, from a lip at 0 to one at any height), easing in as he takes hold and out as he
+  lets go (from a ledge above the floor his feet hang below its foot, and letting go he rises to it: the lesser of the
+  two faults, the hang being the long part). The zip line runs from the tower, the world's, and is left as it was: drawn
+  tall it would start far above the tower's top, and it runs toward the camera, so it shows little. What he carries or
+  sends flying (a pot, a slime, an arrow) is drawn on his scale until it lands; what is in his hands (the gem, the herb,
+  the rope's end) through his figure's own view; the yard's own props (the axe in the tree and its cut, the lever's
+  handle, the rod in its rest) as a shape is drawn there. And with the faults of the same audit: talking, he steps in
+  beside the villager, never between him and the camera; no station's sign is drawn over him; he takes the rope once a
+  flight; leaning into a block, his shadow is under his hips. Two engine faults it found are mended in section 17
+  (a crouch that lets go of a rail, a rope or a pole is no slam; a raised solid's top is ground to the reactions). Left
+  for its own pass: the cape (0.20).
+- **Why:** a hold read by the hands is what makes a hang a hang; each regime keeps the long state right and moves the
+  short one least. What would change it: an engine that draws the world's heights in a steep view as it draws the
+  figures', or the owner's eye on 52in1.
+- **Answered:** the owner's word to mend them; the regimes are this session's call, reversible
+- **Landed in:** v0.171.2

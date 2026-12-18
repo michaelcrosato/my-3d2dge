@@ -5,6 +5,28 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.171.2 (2026-12-18)
+
+**Engine**
+
+- E.Mover (section 17e): the crouch button's last state is kept at the top of every step, whatever then takes the step (a rail, a rope, a pole, a lip, an action), and the jumps read a press against it, so the crouch that lets go of a rail, a rope or a pole, still held down on the next step, is no slam (a ledge had a patch of its own for it, which goes). Each with its case in the rail, swing and pole suites, a button held down for longer than a step.
+- E.Mover's reactions (section 17g): a drop is read on `map.groundAt`, what the body would stand on there, and no longer on `map.heightAt`, which leaves out a solid raised off the floor: standing in the middle of a lift up its shaft, or on a crate's top, is no teeter, and at its edge it still teeters. Its cases in the reactions suite.
+
+**Emberdeep**
+
+- The playground from above (Top-down, where the engine draws figures and shapes taller than the world): what the hero holds or hangs from is drawn on his figure's scale (D263; the moves plan's Part 0, 0.8 to 0.13). The bars and the rope's frame stand as tall as the figures, and he as tall over the ground from the moment he takes them until he lands, so a drop from them falls down the screen; from a ledge's lip his figure is drawn down, his hands on it; a carried pot or slime is over his head, and it and an arrow keep his scale until they land; the gem and the herb are in his hand, the rope ends at it; the axe left in the tree, its cut, the lever's handle and the rod in its rest are drawn as a shape there is. The zip line is left as it was.
+- And the yard's smaller faults of the same audit (0.16 to 0.19): talking, he steps in beside the villager, never between him and the camera; no station's sign is drawn over him; once he lets go of the rope it is not his again until he lands; leaning into a block or back from it, his shadow is under his hips.
+- `MOV_drawZ` (24-moves.js) takes a hold's height (`h.holdZ`, eased by `h.holdK`): the game's rule for a lip over a pit, from a lip at 0 to one at any height; `drawHero` draws no shadow under a figure drawn down from a lip in a steep view.
+
+**Tools**
+
+- `tools/ed-playground-test.mjs`: section 9, from above: on the bars his figure takes their scale and a crouch lets go with no slam, from a ledge it is drawn from the lip, talking he stands beside the villager, the rope is taken once a flight. The side course takes the heroes in turn from the one it opens with (section 4's HERO row leaves Codex, the last visit's hero), each switch waited for: a check made before the key's frame passed on the hero still standing there, by luck.
+- The rail, swing, pole and reactions suites: their cases for the two engine fixes.
+
+**Docs**
+
+- `docs/HANDOFF-MOVES.md`: Part 0, 0.8 to 0.19 mended (0.20, the cape, left for a pass of its own); `src/emberdeep/DESIGN.md` and the playground's manual: the rule from above; D263.
+
 ## 0.171.1 (2026-12-18)
 
 **Docs**
