@@ -142,7 +142,7 @@ and an objective could carry those cases again (`tools/fixtures/`), if the owner
 | 0 | this plan, D268 | v0.171.8 | `c90d6af` | merged |
 | 1 | the sixteen kits | v0.172.0 | (this merge) | merged (PR #345) |
 | 2 | the orphaned engine code | v0.174.0 | | open (PR #346) |
-| 3 | the handoffs | | | |
+| 3 | the handoffs | v0.175.0 | | open |
 | 4 | the CMU library, the finished plans | | | |
 
 ## Resume

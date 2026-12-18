@@ -2,12 +2,12 @@
 // Usage: node tools/build.mjs
 // Every output is a single self-contained HTML file (no network, no other files) that
 // you can open, host, or hand to another AI model.
-//   dist/my-3d2dge.html          readable engine + API card + every starter slice (the reference)
-//   dist/my-3d2dge-compact.html  same, with the engine minified (fewer tokens)
+//   dist/my-3d2dge.html          readable engine + API card + every starter slice: the play file's and the Labs page's
+//                                2D kits (a page, not a handoff: D268)
 //   dist/kits/my-3d2dge-<genre>.html  minified engine + API card + ONE slice: the smallest file to
 //                                hand a model that is making a game in that genre. Its engine is on the kit diet: the
 //                                core less the sections its game never calls (DIET below, tools/diet.mjs)
-//   dist/my-3d2dge.js / .min.js  the engine alone, for multi-file projects: the core and every module (engine/modules/) in
+//   dist/my-3d2dge.js            the engine alone, the all-encompassing handoff (D268): the core and every module (engine/modules/) in
 //                                one file
 //   dist/my-3d2dge-3d.html       the 3D starter: the engine and the 3D engine (engine/my-3d2dge-3d.js: three.js r182 and
 //                                Rapier 0.19.3 from vendor/, through the page's import map: served, not double-clicked),
@@ -123,13 +123,13 @@ const ALL = {
 const modLine = mods => mods.length ? '\n       ' + wrapHead('Its modules follow it, each a script marked "inlined from engine/modules/<name>.js" that starts with its manual: ' + resolveModules(mods, MODS).map(m => m.name).join(', ') + '.', 7) : '';
 const kit = (id, mods = []) => ({
   EDITION: id + ' kit', WHOLE: 'the engine (on the kit diet: 2. says what it leaves out)', GAMES: 'one working game to copy', ENGINE: modLine(mods),
-  CONTENTS: 'a title menu plus the ' + SLICES[id] + ' slice.\n       This is a genre kit: dist/my-3d2dge.html has every slice, and the handoff package (dist/handoff/)\n       every kit readable, with the index, the guide and the tools (both in github.com/michaelcrosato/my-3d2dge).',
+  CONTENTS: 'a title menu plus the ' + SLICES[id] + ' slice.\n       This is a genre kit: the handoff package (dist/handoff/) has every kit readable, with both engines,\n       the index, the guide and the tools (github.com/michaelcrosato/my-3d2dge).',
   LINKS: links([id], PARTS, true)
 });
 // the 3D slices: their ids and what each is (the kit's header names it)
 const SLICES3D = { action: 'ACTION (a 3D arena: combos, dashes and waves, Zelda 64 and Diablo by way of the stress test)', shooter: 'SHOOTER (an open world to move through and fight in, first or third person: Apex Legends without the multiplayer)', horror: 'HORROR (a mansion\'s wings by flashlight under fixed cameras: a pistol that locks on, zombies, dogs, keys, a crank, an item box and saves, a boss; Resident Evil and Alone in the Dark)' };
 const ALL3D = { EDITION: '3D edition', GAMES: 'the 3D starter games', ENGINE: '', CONTENTS: 'a title menu plus every 3D slice (' + Object.keys(SLICES3D).map(k => k.toUpperCase()).join(', ') + ').', LINKS: links(Object.keys(SLICES3D), PARTS3D) };
-const kit3d = (id, mods = []) => ({ EDITION: '3D ' + id + ' kit', GAMES: 'one 3D game to copy', ENGINE: modLine(mods), CONTENTS: 'a title menu plus the ' + SLICES3D[id] + ' slice.\n       This is a 3D genre kit: dist/my-3d2dge-3d.html has every 3D slice and the whole of both engines\n       (github.com/michaelcrosato/my-3d2dge).', LINKS: links([id], PARTS3D, true) });
+const kit3d = (id, mods = []) => ({ EDITION: '3D ' + id + ' kit', GAMES: 'one 3D game to copy', ENGINE: modLine(mods), CONTENTS: 'a title menu plus the ' + SLICES3D[id] + ' slice.\n       This is a 3D genre kit: dist/my-3d2dge.js and dist/my-3d2dge-3d.js are both engines whole, and the handoff\n       package (dist/handoff/) has every kit readable (github.com/michaelcrosato/my-3d2dge).', LINKS: links([id], PARTS3D, true) });
 // the modules a slice names (@modules in its header), and those of a folder of slices together
 const sliceMods = file => sliceModules(readFileSync(join(root, file), 'utf8'));
 const dirMods = dir => [...new Set(readdirSync(join(root, dir)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).flatMap(f => sliceMods(join(dir, f))))];
@@ -163,7 +163,6 @@ const builds = [
   { template: 'src/emberdeep.template.html', out: 'examples/emberdeep.html', vars: {}, modules: ['dualsense', 'hub', 'hub-world'] },   // (a DualSense's extras: docs/CONTROLS.md; 52in1's sessions: engine/modules/hub.js, and a shared world on them: hub-world.js)
   // the files to share with AI models: API card + engine + starter slices
   { template: 'src/starter.template.html', out: 'dist/my-3d2dge.html', vars: Object.assign({ EDITION: 'single-file edition' }, ALL), modules: 'all' },
-  { template: 'src/starter.template.html', out: 'dist/my-3d2dge-compact.html', vars: Object.assign({ EDITION: 'compact edition (engine minified)' }, ALL), compact: true, modules: 'all' },
   // genre kits: the shell (00-shell.js, not 05-families.js: one slice needs no families), one slice and the start code
   ...readdirSync(join(root, STARTER)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).map(f => {
     const id = f.replace(/^\d+-|\.js$/g, '');
@@ -203,7 +202,7 @@ const KINDS = (() => { const ctx = { console: { log() {}, warn() {}, error() {} 
 /** a kit's engine on the diet, minified (its manual kept): { diet, min }; null without acorn or terser (npm install) */
 async function kitEngine(b) {
   let D; try { D = await import('./diet.mjs'); } catch (e) { console.warn('acorn is not installed (npm install); skipping the kits'); return null; }
-  const d = D.diet(readFileSync(join(root, ENGINE), 'utf8'), DIET, D.uses(kitCodes(b)), KINDS, b.template === 'src/starter3d.template.html' ? { full: 'dist/my-3d2dge-3d.html, both engines whole' } : {});
+  const d = D.diet(readFileSync(join(root, ENGINE), 'utf8'), DIET, D.uses(kitCodes(b)), KINDS, b.template === 'src/starter3d.template.html' ? { full: 'dist/my-3d2dge.js and dist/my-3d2dge-3d.js, both engines whole' } : {});
   if (!dieted.has(d.src)) { let code = false; try { const { minify } = await import('terser'); code = (await minify(d.src, { compress: true, mangle: true, format: { comments: /^!/ } })).code; } catch (e) { /* no terser */ } dieted.set(d.src, code); }
   return { diet: d, min: dieted.get(d.src) };
 }
@@ -228,7 +227,7 @@ const cardFor = (b, card, diet) => {
   const LEFT = new Set(diet ? diet.left.map(p => p.part) : []);
   const headOf = l => { const m = /^\*\*([A-Za-z]+)\*\*/.exec(l); return m && m[0]; }, itemOf = l => { const m = /^- ([A-Z][A-Za-z]*(?: [a-z]+)?)(?= \(|:)/.exec(l); return m && m[1]; };
   let sec = '', cut = 0, modsIn = 0, modsCut = 0, skip = null, gone = [];   // (skip: the piece being left out, 'head' or 'item'; gone: the section's pieces left out)
-  const note = () => { if (gone.length) { out.push(`(This kit's engine leaves out ${gone.join(', ')}: API.md, in the repo and in dist/my-3d2dge.html, has ${gone.length > 1 ? 'them' : 'it'}.)`, ''); gone = []; } };
+  const note = () => { if (gone.length) { out.push(`(This kit's engine leaves out ${gone.join(', ')}: API.md, in the repo and in the handoff package, has ${gone.length > 1 ? 'them' : 'it'}.)`, ''); gone = []; } };
   for (const l of lines) {
     if (skip === 'head' && (!l.trim() || l.startsWith('## ') || headOf(l))) { skip = null; if (!l.trim()) continue; }   // (a head's piece ends at a blank line, which goes with it)
     if (skip === 'item' && (/^- /.test(l) || !l.trim() || l.startsWith('## ') || headOf(l))) skip = null;
@@ -240,12 +239,12 @@ const cardFor = (b, card, diet) => {
       if (name && !gone.includes(name)) gone.push(name); continue;
     }
     // the card describes the full engine: say once that this kit's leaves sections out
-    if (l.startsWith('**Looking a name up:**') && diet && diet.left.length) out.push(`**This kit's engine** leaves out the sections its game never calls (the kit diet: the file's header lists them). A name from one warns once, naming its section, and a class throws; the card describes the full engine, \`dist/my-3d2dge.html\`.`, '');
+    if (l.startsWith('**Looking a name up:**') && diet && diet.left.length) out.push(`**This kit's engine** leaves out the sections its game never calls (the kit diet: the file's header lists them). A name from one warns once, naming its section, and a class throws; the card describes the full engine, \`dist/my-3d2dge.js\`.`, '');
     if (sec.startsWith('## Quick start') && lost.length) { if (l === sec) out.push(l, `This kit's engine leaves out ${lost.map(n => '`E.' + n + '`').join(', ')}, which the card's quick start (a top-down walk) is built on. This kit's quick start is its own game, between \`GAME START\` and \`GAME END\`: the slice's header says what it plays and how. \`API.md\` and the reference editions have the card's.`, ''); continue; }
     if (sec.startsWith('## Genre playbook')) {
-      if (!kept && /^\|/.test(l)) { if (!cut++) out.push(`(API.md, in the repo and in dist/my-3d2dge.html, has the playbook: a row for each genre, none of them this kit's.)`); continue; }   // (no table)
+      if (!kept && /^\|/.test(l)) { if (!cut++) out.push(`(API.md, in the repo and in the handoff package, has the playbook: a row for each genre, none of them this kit's.)`); continue; }   // (no table)
       if (row(l)) { if (mine(l)) out.push(l); else cut++; continue; }
-      if (cut && kept && !/^\|/.test(l)) { out.push(`(This kit's ${label} rows; API.md, in the repo and in dist/my-3d2dge.html, has the playbook's every genre.)`); cut = 0; }
+      if (cut && kept && !/^\|/.test(l)) { out.push(`(This kit's ${label} rows; API.md, in the repo and in the handoff package, has the playbook's every genre.)`); cut = 0; }
     }
     const m = /^  - `([a-z0-9]+)`/.exec(l);
     if (sec.startsWith('## More') && m) { modsIn++; if (mods.has(m[1])) out.push(l); else modsCut++; continue; }
@@ -260,7 +259,7 @@ const dietLine = (d, is3d) => {
   if (!d.left.length) return '';
   const items = d.left.flatMap(l => l.sections.map(([id, t]) => id + ' ' + t));
   return '\n       ' + wrapHead('It leaves out what its game never calls (the kit diet): ' + items.join('; ') + '. Calling one of them warns, naming its section (a class throws). ' +
-    (is3d ? 'dist/my-3d2dge-3d.html has both engines whole.' : 'A game of several genres starts from the full engine: dist/my-3d2dge.html (every slice and section, readable) or dist/my-3d2dge-compact.html.'), 7);
+    (is3d ? 'dist/my-3d2dge.js and dist/my-3d2dge-3d.js are both engines whole.' : 'A game of several genres starts from the full engine: dist/my-3d2dge.js (the core and every module, readable).'), 7);
 };
 const minMods = new Map();
 /** a module minified, its manual (the /*! header) kept; false without terser */
@@ -325,10 +324,10 @@ const boot = html => html.replace(/<!-- @boot ?(.*?) -->/g, (_, t) => bootSplash
 // href (its address from examples/, as the Labs page writes it there: the page's file, a starter's under ../dist/) and
 // links [[label, href, slug]]. In the play file, whose pages' links become its routes (tools/play.mjs prepare), each
 // href is the list's own anchor there
-const LABS_PID = page => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?[\w-]+|my-3d2dge(-3d|-compact)?)\.html$/.exec(page); return !k ? page : k[1] || k[2] === '-3d' ? '3d' : '2d'; };
+const LABS_PID = page => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?[\w-]+|my-3d2dge(-3d)?)\.html$/.exec(page); return !k ? page : k[1] || k[2] === '-3d' ? '3d' : '2d'; };
 const labsHref = (page, add = '') => add.startsWith('dist/') ? '../' + add : (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
 /** an address as the play file's route: the Labs page's own rule in the play file (src/labs.template.html play) */
-const labsRoute = (page, add = '') => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d|-compact)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add); if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add); return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : '')); };
+const labsRoute = (page, add = '') => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add); if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add); return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : '')); };
 function labsData() {
   const LABS = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), keep = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   const data = { sections: LABS.sections.map(S => keep({ id: S.id, title: S.title, short: S.short, about: S.about, empty: S.empty, line: S.line ? true : undefined,
@@ -457,8 +456,6 @@ writeFileSync(join(root, 'dist/my-3d2dge-agent.js'), readFileSync(join(root, 'en
 console.log('built dist/my-3d2dge-agent.js');
 writeFileSync(join(root, 'dist/my-3d2dge-3d.js'), readFileSync(join(root, ENGINE3D), 'utf8'));
 console.log('built dist/my-3d2dge-3d.js');
-const min = await engineMin();
-if (min) { const mm = []; for (const m of EVERY) mm.push(await moduleMin(m)); writeFileSync(join(root, 'dist/my-3d2dge.min.js'), [min, ...mm].join('\n')); console.log('built dist/my-3d2dge.min.js'); }
 
 // the API index, from the engine itself
 const { build: indexOf, render: renderIndex } = await import('./api-index.mjs');
@@ -551,8 +548,8 @@ writeFileSync(join(root, H, 'game3d/game.js'), '// The 3D template game: the 3D 
 writeFileSync(join(root, H, 'game3d/index.html'), fill(readFileSync(join(root, 'src/handoff/game3d/index.html'), 'utf8').replace('{{IMPORTMAP}}', () => importMap('../'))).replace('<!-- @lines -->', () => blockHTML(gameLines([], { modules: [], threeD: true }))));
 // the index page: the package's files by what an agent wants of them
 const clipSets = HANDOFF.filter(([to]) => to.startsWith('src/mocap/sets/'));
-const SAY = { 'my-3d2dge.js': 'the full 2D engine, readable: the core and every module; every 2D page here loads it, and so does every 3D page, first',
-  'my-3d2dge-agent.js': 'the agent edition: the essential engine, its header a short manual', 'my-3d2dge-3d.js': 'the 3D engine (an ES module): a three.js and Rapier world under a game; its header is the 3D manual, with a complete game',
+const SAY = { 'my-3d2dge.js': 'the all-encompassing 2D engine, readable: the core and every module; every 2D page here loads it, and so does every 3D page, first',
+  'my-3d2dge-agent.js': 'the bare-bones engine (the agent edition): the essential engine, its header a short manual', 'my-3d2dge-3d.js': 'the 3D engine (an ES module): a three.js and Rapier world under a game; its header is the 3D manual, with a complete game',
   'vendor/': 'three.js r182 and Rapier 0.19.3, the libraries the 3D engine loads (their licences and checksums with them)',
   'API.md': 'the API card: read it whole', 'API-INDEX.md': 'every public 2D name, one line each: search it (3D names: the 3D manual)', 'AI_GUIDE.md': 'the guide: recipes for every genre, the look, heights, sessions: search it',
   'docs/ASSETS.md': 'the asset card: objects and materials as data (r.shape), the core library, writing one', 'docs/LANGUAGES.md': 'every word a line: a game in the player\'s own language',

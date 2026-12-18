@@ -460,7 +460,7 @@ for (const [i, key] of roadKeys.slice(0, 5).concat(['museum/the_waystone_hall'])
 console.log('5. the Workshop');
 const KITS = LABS.sections.find(S => S.id === 'kits'), CHECK = LABS.sections.find(S => S.id === 'check'), KEEP = LABS.sections.find(S => S.id === 'keep');
 /** the list's own play-file route for an entry (the Labs page's rule) */
-const routeOf = (page, add = '') => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d|-compact)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add); if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add); return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : '')); };
+const routeOf = (page, add = '') => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add); if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add); return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : '')); };
 const fnv = s0 => { let h = 2166136261; for (let i = 0; i < s0.length; i++) h = Math.imul(h ^ s0.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
 const keyOf = (S, L) => S.id + '/' + slug(L.key || L.title);
 {

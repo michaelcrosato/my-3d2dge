@@ -7855,7 +7855,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.174.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.175.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7900,7 +7900,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 {"key":"kits/sim","slug":"sim","pid":"2d","route":"?play=2d#sim","title":"Sim","what":"A theme park (Theme Park, RollerCoaster Tycoon): lay paths, build four rides and two stands, guests with money and needs who queue, ride, eat and leave happy or not; prices, a rating, day and night, pause and 1x to 4x, a crowds overlay.","href":"../dist/kits/my-3d2dge-sim.html","links":[]},
 {"key":"kits/roguelike","slug":"roguelike","pid":"2d","route":"?play=2d#roguelike","title":"Roguelike","what":"Turn-based crypt (Rogue, Mystery Dungeon): ten generated floors, fog, bats that move twice, the Amulet at the bottom.","href":"../dist/kits/my-3d2dge-roguelike.html","links":[]},
 {"key":"kits/animation_lab","slug":"animation_lab","pid":"2d","route":"?play=2d#animlab","title":"Animation lab","what":"Every move, pose and skin the character rigs have, from every view.","href":"../dist/kits/my-3d2dge-animlab.html","links":[]},
-{"key":"kits/2d_kits","slug":"2d_kits","pid":"2d","route":"?play=2d","title":"2D kits","what":"Every 2D kit in one file: the engine, its API card, every 2D game and the animation lab, with a title menu to pick one from. A kit is one game of it, small enough for a chat model.","href":"../dist/my-3d2dge.html","links":[["Compact edition","../dist/my-3d2dge-compact.html","compact_edition"]]},
+{"key":"kits/2d_kits","slug":"2d_kits","pid":"2d","route":"?play=2d","title":"2D kits","what":"Every 2D kit in one file: the engine, its API card, every 2D game and the animation lab, with a title menu to pick one from. A kit is one game of it, small enough for a chat model.","href":"../dist/my-3d2dge.html","links":[]},
 {"key":"kits/3d_action","slug":"3d_action","pid":"3d","route":"?play=3d#action","title":"3D action","what":"A torch-lit hall in real 3D (Zelda 64, Diablo): a combo, a dash, a jump and a bolt against five waves, then a knight.","href":"../dist/kits/my-3d2dge-3d-action.html","links":[]},
 {"key":"kits/3d_shooter","slug":"3d_shooter","pid":"3d","route":"?play=3d#shooter","title":"3D shooter","what":"An open world two kilometres across (Apex Legends without the multiplayer), first or third person: sprint, slide, vault, mantle, climb, ziplines, kick doors in; a rifle, a shotgun, a punch and grenades against raiders holding five outposts.","href":"../dist/kits/my-3d2dge-3d-shooter.html","links":[]},
 {"key":"kits/3d_horror","slug":"3d_horror","pid":"3d","route":"?play=3d#horror","title":"3D horror","what":"A mansion's wings by flashlight under fixed cameras (Resident Evil, Alone in the Dark): a pistol that locks on, a knife, zombies that grab and dogs that run, two keys and a crank, herbs to mix, an item box, a typewriter that saves, and something in the gallery.","href":"../dist/kits/my-3d2dge-3d-horror.html","links":[]},
@@ -7915,7 +7915,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.174.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.175.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -8003,7 +8003,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.174.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.175.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -22638,7 +22638,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.174.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.175.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -22955,7 +22955,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.174.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.175.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -23572,7 +23572,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.174.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.175.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 

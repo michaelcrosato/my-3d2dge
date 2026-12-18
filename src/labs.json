@@ -266,7 +266,7 @@
           "page": "dist/my-3d2dge.html",
           "title": "2D kits",
           "what": "Every 2D kit in one file: the engine, its API card, every 2D game and the animation lab, with a title menu to pick one from. A kit is one game of it, small enough for a chat model.",
-          "links": [["Compact edition", "dist/my-3d2dge-compact.html"]]
+          "links": []
         },
         {
           "page": "dist/kits/my-3d2dge-3d-action.html",
