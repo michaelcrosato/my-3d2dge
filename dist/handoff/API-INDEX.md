@@ -1,8 +1,8 @@
-# my-3D2dge API index (v0.173.0)
+# my-3D2dge API index (v0.174.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
-**Real 3D is not here:** `E.World3D` and its names (`world.hero`, `world.camera`, `world.track`, `world.flyer`: a three.js and Rapier world under a game) are in the 3D engine's header, the 3D manual: `engine/my-3d2dge-3d.js` in the repository, `my-3d2dge-3d.js` in the handoff package. Grep it as you grep this.
+**Real 3D is not here:** `E.World3D` and its names (`world.hero`, `world.camera`: a three.js and Rapier world under a game) are in the 3D engine's header, the 3D manual: `engine/my-3d2dge-3d.js` in the repository, `my-3d2dge-3d.js` in the handoff package. Grep it as you grep this.
 
 ## Units and the height rules
 
@@ -50,69 +50,61 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 117 The engine object (E = My3D2dge)
-- 128 Math
-- 204 Pixel primitives
-- 223 Sprite frames, turns and swaps
-- 229 Views (projections); E.View: view
-- 256 Screen; game.screen
-- 278 Input; E.Input: input
-- 384 Pixel fonts
-- 396 Languages
-- 430 Lighting; game.lights
-- 449 Particles; E.Particles: game.particles
-- 470 Renderer; r
-- 520 Game; E.Game: game
-- 636 Standard features; settings, fullscreen
-- 653 10c. Boot
-- 658 10d. Tweens and scripts; E.Script: script, E.Tween: tween
-- 675 10e. Paths; E.Path: path
-- 685 10g. Weather
-- 689 10k. Save slots; E.Saves: saves
-- 712 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 793 Blob rig; E.Blob: blob
-- 813 Tile map; E.TileMap: map
-- 879 Materials
-- 900 Flow field; E.FlowField: flow
-- 918 Texture helpers for floortex functions
-- 929 Platform map; E.PlatformMap: level
-- 963 Platformer; E.Platformer: hero
-- 1019 Body; E.Body: body
-- 1042 Actions; E.Action: action
-- 1064 17c. Mover; E.Mover: mover
-- 1170 17d. Perception; E.Suspicion: suspicion
-- 1187 Bullets; E.Bullets: shots
-- 1207 Spatial hash; E.SpatialHash: grid
-- 1217 Audio; game.audio
-- 1251 Backdrops; E.Backdrop: backdrop
-- 1259 21c. Props
-- 1264 21e. Shapes
-- 1276 Ui; E.Dialog: talk, E.Menu: menu
-- 1338 21d. Shell; E.Shell: shell
-- 1367 Gpu lighting (webgpu); game.gpu
-- 1388 Sessions
-- 1398 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1433 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
-- 1478 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
-- 1517 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1523 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
-- 1604 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
-- 1615 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
-- 1674 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1683 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
-- 1717 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
-- 1727 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
-- 1734 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
-- 1760 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
-- 1789 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
-- 1799 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
-- 1831 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
-- 1850 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
-- 1879 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
-- 1898 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
-- 1906 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
-- 1935 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
-- 1982 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
+- 109 The engine object (E = My3D2dge)
+- 120 Math
+- 196 Pixel primitives
+- 215 Sprite frames, turns and swaps
+- 221 Views (projections); E.View: view
+- 248 Screen; game.screen
+- 270 Input; E.Input: input
+- 376 Pixel fonts
+- 388 Languages
+- 422 Lighting; game.lights
+- 441 Particles; E.Particles: game.particles
+- 462 Renderer; r
+- 512 Game; E.Game: game
+- 628 Standard features; settings, fullscreen
+- 645 10c. Boot
+- 650 10d. Tweens and scripts; E.Script: script, E.Tween: tween
+- 667 10e. Paths; E.Path: path
+- 677 10g. Weather
+- 681 10k. Save slots; E.Saves: saves
+- 704 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 785 Blob rig; E.Blob: blob
+- 805 Tile map; E.TileMap: map
+- 871 Materials
+- 892 Flow field; E.FlowField: flow
+- 910 Texture helpers for floortex functions
+- 921 Platform map; E.PlatformMap: level
+- 955 Platformer; E.Platformer: hero
+- 1011 Body; E.Body: body
+- 1034 Actions; E.Action: action
+- 1056 17c. Mover; E.Mover: mover
+- 1162 17d. Perception; E.Suspicion: suspicion
+- 1179 Bullets; E.Bullets: shots
+- 1199 Spatial hash; E.SpatialHash: grid
+- 1209 Audio; game.audio
+- 1243 Backdrops; E.Backdrop: backdrop
+- 1251 21c. Props
+- 1256 21e. Shapes
+- 1268 Ui; E.Dialog: talk, E.Menu: menu
+- 1330 21d. Shell; E.Shell: shell
+- 1359 Gpu lighting (webgpu); game.gpu
+- 1380 Sessions
+- 1390 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1425 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1431 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
+- 1512 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
+- 1523 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
+- 1582 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1591 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1625 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
+- 1635 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
+- 1661 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
+- 1690 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
+- 1709 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
+- 1738 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
+- 1785 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
 
 ## The engine object (E = My3D2dge)
 
@@ -121,7 +113,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.173.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.174.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -1430,90 +1422,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `arcade.players = []`: [{ n, score, lives, save (the game's own: a stage kept while the other plays), next (the score of the next extra life) }]
 - `arcade.wheel = null`: where the letter wheel was last drawn (taps answer to it): { x, y, cw, up, down, ok } in screen pixels: three columns cw wide from x, the up and down bands [y0, y1], the OK button [x, y, w, h]
 
-## Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js)
-
-- `new E.Click(game, o = {}) → click` †: new E.Click(game, { rooms, items, rules, hero, ui, story, room, at, on }): see the manual
-- `click.act(verb, target, item = null)` †: do verb on target (a hotspot's id, or an item's: in the inventory), with item (held) or not: the hero walks there first (a hotspot), then the first rule that matches, else the hotspot's own, else a line. Tests and bots call it
-- `click.at(x, y)` †: what is under a room point: an inventory item never; a hotspot (the nearest-drawn), or null
-- `click.busy` †: true while play waits on it: a fade, a line, a talk, a walk
-- `click.draw(r)` †: the room over the whole screen: its backdrop, bodies and things by depth, the lines, the panel (call after the scene)
-- `click.end()` †: the step's pointer stops changing the canvas's cursor (call on leaving the scene)
-- `click.give(id)` †: add an item
-- `click.go(id, at, now)` †: to room id, the hero at at (or the room's start), with a fade (now: none)
-- `click.has(id)` †: is the item held?
-- `click.restore(s)` †: put back what state() gave
-- `click.say(lines, who)` †: the hero says lines (over his head; a line's time by its length); who: anything with x, y and k to speak instead
-- `click.scaleAt(y)` †: a body's scale where its feet are (the room's depth: [yFar, kFar, yNear, kNear])
-- `click.screen(x, y)` †: a room point on the screen: [x, y] in screen pixels (the room scrolled or centred above the panel)
-- `click.state()` †: what a save keeps: the room, the hero's place, the inventory
-- `click.take(id)` †: take an item away
-- `click.update(dt)` †: read the pointer and keys, walk the hero, run the talk and the hero's line; true while play should wait
-- `click.walkTo(x, y, then, run)` †: walk to (x, y) (the nearest point you can stand on), then(pc) when there; run: twice the speed
-- `click.where(id)` †: where a hotspot is on the screen: [x, y] (its middle; an actor's chest), or null (not in this room, or hidden)
-- `click.boxes = []` †: the panel's and the coin's buttons in the last frame ({ id: 'verb:look' | 'icon:hand' | 'item:rope' | 'coin:use' | 'inv:<', x, y, w, h }: screen pixels, for tests and bots)
-- `click.game` †: the game
-- `click.hero` †: the hero: { x, y, rig, speed, face (radians: 0 right), k (its scale), path, room }
-- `click.inv = []` †: the items held, by id
-- `click.item = null` †: the item on the cursor (or null)
-- `click.items` †: the items by id
-- `click.line = null` †: the line being said ({ lines, i, who }, or null)
-- `click.on` †: its events
-- `click.panel = true` †: false hides the verbs and the inventory, keeping their place (a cutscene)
-- `click.room = null` †: the room's id
-- `click.rooms` †: the rooms by id
-- `click.rules` †: the rules (data)
-- `click.story` †: the E.Story that talks (or null)
-- `click.ui` †: 'verbs' | 'coin' | 'two'
-- `click.verb = 'walk'` †: the verb chosen ('walk' when none)
-- `new E.Walkbox(outline, holes = []) → walkbox` †: new E.Walkbox(outline, holes): polygons of [x, y] (room pixels); holes are places inside it no one stands
-- `walkbox.inside(x, y)` †: is (x, y) in the area and in none of its holes?
-- `walkbox.nearest(x, y)` †: the point you can stand on nearest (x, y): itself when inside, else the nearest on an edge (a pixel in)
-- `walkbox.path(a, b)` †: the shortest way from a to b (b moved to the nearest point inside): [a, ..., b], round the holes
-- `walkbox.sees(a, b)` †: can one walk straight from a to b? (it crosses no edge, and its middle is inside)
-- `walkbox.edges = []` †: every side of both, as [a, b]
-- `walkbox.holes` †: its holes
-- `walkbox.nodes = []` †: the corners a shortest path turns at: the outline's inward-pointing ones and every hole's outward one, set a pixel off
-- `walkbox.outline` †: the area's edge
-
-## Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js)
-
-- `new E.Car(o = {}) → car`: new E.Car({ x, y, angle, top, accel, brake, turn, grip, drift, kart, auto, surfaces, ground }): a car (the manual)
-- `E.Car.collide(cars)`: bump every pair of cars that touch apart (equal weights, a little bounce)
-- `car.boost(sec = .8, power = .4)`: a boost: seconds of it, power (.4: top speed up by that share)
-- `car.spinOut(sec = 1)`: spin out (a shot, a hazard): seconds without control, most of its speed lost
-- `car.update(dt, map, c = {})`: one step: steering, engine, grip, drift, the surface, then E.Body's walls and hop. c: an input or an intent
-- `car.airT = 0`: a hop's seconds in the air
-- `car.angle`: its heading
-- `car.boostT = 0`: a boost's seconds left
-- `car.bumped = false`: it hit a wall or a car this step
-- `car.charge = 0`: a kart's drift boost building (1 blue, 2 orange)
-- `car.drifting = 0`: -1 left, 1 right, 0 not
-- `car.o`: its options
-- `car.offroad = false`: on a surface that slows it
-- `car.onGround = false`, `car.vz`: E.Body's (a hop leaves the ground)
-- `car.slide = 0`: sideways
-- `car.speed = 0`: along it (units a second, - backing up)
-- `car.spinT = 0`: a spin-out's
-- `car.surface = null`: the floor tag under it
-- `car.vx`, `car.vy`: its speed on the ground (E.Body's): along its heading and the slide
-- `new E.Race(o = {}) → race`: new E.Race({ path, laps, checkpoints, countdown, width, items }): a race round a closed path (the manual)
-- `race.add(car, o = {})`: a racer: its car, o.name, o.input (a player's controls) or o.ai ({ skill, rubber, lane }); returns it
-- `race.box(x, y, z)`: an item box at (x, y) (z: its pass, where a track with heights crosses itself): a racer that drives through it gets an item (when it holds none)
-- `race.drive(R, dt)`: a racer's way round: the intent race.update gives an AI racer's car (look ahead along the line, bends, overtakes, unsticking, the rubber band)
-- `race.grid(n)`: the start: n places behind the line, two by two, facing along it: [{ x, y, z (the line's, with heights), angle }]
-- `race.hud(r, R, o = {})`: the standard HUD for a racer, in its viewport: place, lap, time, item, the countdown, WRONG WAY, FINISH (o.color; o.right: the x its right-hand text ends before, clear of a corner button)
-- `race.update(dt, map)`: one step: the countdown, every car, bumps, items, progress, laps, wrong way, places, the finish
-- `race.use(R)`: fire a racer's item: boost (now), shot (ahead along its heading), hazard (behind it)
-- `race.wantsItem(R, k)`: would a driver use racer R's item now (the CPU's own test: a boost on a straight, a shot with a car ahead, a hazard with one behind)? A touch assist uses it to fire the player's item by itself. k: the bend ahead (the CPU's own)
-- `race.boxes = []`, `race.hazards = []`, `race.shots = []`: the items on the track
-- `race.go = false`: racing (the countdown over)
-- `race.o`: its options
-- `race.over = false`: every racer finished
-- `race.path`: the racing line
-- `race.racers = []`: every racer, in the order added
-- `race.results = []`: the racers as they finished
-- `race.t`: seconds since GO (- before it)
-
 ## Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
 
 - `E.DualSense` †: attach(game, o) gives a game its DualSense extras (the manual above); effect(e) a trigger effect's bytes
@@ -1724,13 +1632,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mesh.bounds = 0`: its radius from its origin
 - `mesh.faces = []`: [{ p: [[x, y, z], ...], c (a color or a name), both, n (its normal) }]
 
-## Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
-
-- `E.MGA` †: my-game-audio songs on game.audio
-- `E.MGA.attach()` †: attach(game, MyGameAudio, opts): game.audio plays my-game-audio songs from then on; returns { player, song, cue }
-- `E.MGA.clock()` †: clock(song, cue): the silent chip song's numbers for a cue: { bpm, steps: 4, len, intro, start, stepAt(t), bpmAt(t), varies } (steps; stepAt: where the music is t seconds in)
-- `E.MGA.isSong()` †: isSong(x): true for a my-game-audio song (sections and a form, no tracks)
-
 ## Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js)
 
 - `new E.Mode7(o = {}) → mode7`: new E.Mode7({ floor, size, texel, outside, wrap, sky, fog, far, curve }): a Mode 7 view (the manual above)
@@ -1786,96 +1687,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `physics.sleep`: bodies at rest sleep
 - `physics.substeps`: steps per step(dt)
 
-## Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js)
-
-- `new E.Rewind(o = {}) → rewind`: new E.Rewind({ seconds, every }): a rewind (the manual above)
-- `rewind.back(dt, speed = 1)`: rewinding: step back dt * speed seconds; the snapshot to put back (null when none is kept)
-- `rewind.clear()`: forget every snapshot (a new stage, a restart)
-- `rewind.keep(dt, fn)`: in play: take a snapshot (fn() -> a fresh copy of the state) when one is due; returns the rewind
-- `rewind.seconds`: how many seconds of play are kept now
-- `rewind.o`: its options
-- `rewind.ring = []`: the snapshots kept, oldest first
-
-## Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js)
-
-- `new E.Rhythm(game, o = {}) → rhythm` †: new E.Rhythm(game, { song, chart, lanes, windows, life, lead, voice, on }): see the manual
-- `rhythm.accuracy` †: how well so far, 0..1: a perfect counts whole, a great .7, a good .4
-- `rhythm.ahead(call = false)` †: the notes to show now: [{ note, dt, dtEnd }] (seconds to the note's time and to its end; a little past the line for the missed, the held while held); call: the calls instead
-- `rhythm.draw(r, o = {})` †: draw the highway on the overlay (see the manual)
-- `rhythm.grade` †: the grade of the accuracy: 'S' (95%), 'A' (85), 'B' (70), 'C' (50), 'D'
-- `rhythm.hit(lane)` †: a press in a lane: judged against the nearest note there within the good window (a hold starts held)
-- `rhythm.release(lane)` †: a lane let go: a hold let go before its end (less the good window) drops
-- `rhythm.reset()` †: back to the start: no judgments, a full combo of nothing, life as given
-- `rhythm.start()` †: play the song from its start (synced: it pauses with the game) and judge from here
-- `rhythm.total` †: the notes to play (not the calls)
-- `rhythm.update()` †: each step, after the input: the lanes' actions pressed and let go, calls sounded, notes missed, holds kept, the end
-- `rhythm.combo = 0` †: the notes hit in a row
-- `rhythm.counts` †: { perfect, great, good, miss }
-- `rhythm.done = false` †: the song is over, or failed
-- `rhythm.down` †: each lane held now
-- `rhythm.failed = false` †: the life ran out
-- `rhythm.game` †: its game
-- `rhythm.lanes` †: the actions, one a lane
-- `rhythm.last = null` †: the last judgment { j, lane, ms, t }
-- `rhythm.lead` †: seconds of notes shown ahead
-- `rhythm.life` †: the gauge 0..1
-- `rhythm.maxCombo = 0` †: the longest combo
-- `rhythm.notes` †: every note of the chart in time order ({ lane, step, end, call, j: its judgment or null, ms })
-- `rhythm.on` †: { judge, fail, done }
-- `rhythm.score = 0` †: the points
-- `rhythm.song` †: the song charted
-- `rhythm.started = false` †: start() was called
-- `rhythm.voice` †: the calls' sound
-- `rhythm.windows` †: { perfect, great, good } in ms either side of a note
-
-## Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js)
-
-- `new E.Road(o = {}) → road`: new E.Road({ segment, width, lanes, rumble, draw, fov, height, colors, fog, sky }): a road (the manual above)
-- `road.add(n, o = {})`: n segments more, bending (curve) and climbing (hill: units up, - down), eased in and out; o.tunnel, o.colors
-- `road.ahead(h = this.o.height, r)`: how far past the camera the player's car stands when drawn at the screen's bottom, for a camera h over the road; square, that depends on the screen's shape: give r (draw's), and draw the camera that far behind the car (keep the car's own place along the road as it was: the game plays the same on any screen)
-- `road.centers(z)`: the roads' middles at a distance, in half roads from the line the camera follows ([0]; a split's two)
-- `road.curveAt(z)`: how hard the road bends at a distance
-- `road.draw(r, v = {})`: draw the road over r's frame (an overlay; r.viewport's part in a split screen): { z, x, h, turn, cars }
-- `road.hits(z, x, w)`: the scenery a body w half roads wide at (z, x) touches
-- `road.mesh(model, z, x, o = {})`: a car for draw's cars: a model (the mesh module's E.Mesh) at distance z, x half roads across, drawn through the road's projection (its forward along the road; o: yaw, pitch, roll, scale, colors, y its height over the road)
-- `road.place(z, offset, what, scale = 8)`: scenery at distance z, offset across: what = an E.sprite or E.anim (scale: world units a pixel, 8) or { draw(g, sx, sy, scale), w }
-- `road.project(z, x, y = 0)`: a point (distance z, across x in half roads, height y over the road) -> [sx, sy, scale] for the camera last drawn, or null behind it
-- `road.seg(z)`: the segment at a distance (it wraps)
-- `road.yAt(z)`: the road's height at a distance
-- `road.depth`: the camera's depth (1 / tan(fov / 2): a unit that far away fills half the screen's width)
-- `road.length = 0`: the lap in world units
-- `road.o`: its options (colors over the defaults)
-- `road.segs = []`: its segments ({ i, z, y0, y1, curve, tunnel, colors, things })
-
-## Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js)
-
-- `new E.World(game, o = {}) → world`: new E.World(game, { id, screen: [20, 12], view: 'side' | 'top', legend, types, rooms, start, transition: 'slide', make }): a world of rooms (the manual above)
-- `world.cells()`: every cell of the world grid that a room holds: [{ gx, gy, room, seen }]
-- `world.clear()`: forget the save
-- `world.draw(r)`: draw the room's map (the kit draws its actors after)
-- `world.drawMap(g, x, y, cell = 6, o = {})`: draw the explored map with its top-left cell at x, y, each cell a square of cell pixels: the seen cells (o.all: every room's), walls where rooms end with gaps at their doors, save rooms S and the boss's B, the hero's cell blinking; o: { all, color, wall, save, boss }
-- `world.drawOver(r)`: draw the transition over everything (last): the old screen sliding away, or a fade through black
-- `world.enter(id)`: go to a room by id (the camera's bounds become its map's); returns the room
-- `world.give(name)`: an ability or a key got ('dash', 'key:red'): its gates open in every room
-- `world.has(name)`: true once it has an ability or a key
-- `world.load()`: go back to the save (its room entered, what was got and seen restored): { room, x, z, got, seen, extra }, or null
-- `world.map`: the room's map
-- `world.roomAt(gx, gy)`: the room that holds world cell (gx, gy), or null
-- `world.save(b, extra)`: keep a save: the room, the hero's place, what was got and seen, and extra (anything JSON)
-- `world.shellMap()`: the explored map for E.Shell's minimap: game.shell.hud({ minimap: world.shellMap() }) (a cell a square, the save and boss rooms marked, the hero's cell)
-- `world.update(dt, b)`: each step, after the hero moves: the cell it is in marked seen; off an edge into the next room, the room changes ('enter' that step), off one with no room past it, it stops as at a wall; the transition plays on
-- `world.defs`: the rooms' definitions by id
-- `world.game`: its game
-- `world.got`: the abilities and keys it has
-- `world.grid`: the world grid's extent in cells { x0, y0, w, h }
-- `world.here = null`: its cell [gx, gy]
-- `world.id`: its name (its saves')
-- `world.moving = false`: a transition is playing
-- `world.o`: its options
-- `world.room = null`: the room it is in
-- `world.rooms`: every room by id: { id, def, map, at, w, h } (its size in screens)
-- `world.seen`: the world grid's cells the hero has been in ('gx,gy')
-
 ## Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js)
 
 - `new E.RPG(o = {}) → rpg`: new E.RPG({ items, monsters, status, curve }): the rules of a role-playing game (the manual above)
@@ -1894,14 +1705,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `rpg.items`: the items by id
 - `rpg.monsters`: the monsters by id
 - `rpg.status`: the status effects by name (the defaults and yours)
-
-## Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
-
-- `E.Songbook`: the songbook: songs by id, their moods, get(id), find(mood) (see the manual)
-- `E.Songbook.find(mood)`: the ids of the songs of a mood, in the order listed
-- `E.Songbook.get(id)`: a song by id (playable: game.audio.music(E.Songbook.get('town'))), or undefined
-- `E.Songbook.moods`: every mood a song has, in the order of the manual
-- `E.Songbook.songs`: every song by id ({ title, mood: [...], bpm, steps, tracks, loop }; the core's own songs are E.songs')
 
 ## Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js)
 

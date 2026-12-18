@@ -1,6 +1,6 @@
-// The views suite (the genre plan's M6a, v0.68.0): the mode7 and road modules' views on tools/fixtures/views.html
+// The views suite (the genre plan's M6a, v0.68.0): the mode7 module's views on tools/fixtures/views.html
 // (?view=mode7: a camera due north, the fast floor; turn: around a track, any heading, the sky turning; split: two
-// cameras in a split screen; road: curves, hills, a tunnel, scenery and cars), filmed into check-output/views/: each
+// cameras in a split screen), filmed into check-output/views/: each
 // strip twice from the same seed, the same pixels, with no errors; Mode 7's two floors (a row stretched due north, a
 // pixel sampled at any heading) drawing the same floor; a split screen's two cameras each in its own half; and each view
 // drawing a frame within the phone test's budget on an emulated phone (30 ms, the median of 90). The contract tests
@@ -22,7 +22,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(roo
 mkdirSync(out, { recursive: true });
 const failures = []; let passed = 0;
 const check = (name, ok, detail = '') => { if (ok) { passed++; console.log('  ok   ' + name + (detail ? ': ' + detail : '')); } else { failures.push(name + (detail ? ': ' + detail : '')); console.log('  FAIL ' + name + (detail ? ': ' + detail : '')); } };
-const t0 = Date.now(), only = process.argv.slice(2), VIEWS = ['mode7', 'turn', 'split', 'road'].filter(v => !only.length || only.includes(v)), BIG = ['threequarter', 'iso', 'topdown'], big = !only.length || only.includes('bigmap');
+const t0 = Date.now(), only = process.argv.slice(2), VIEWS = ['mode7', 'turn', 'split'].filter(v => !only.length || only.includes(v)), BIG = ['threequarter', 'iso', 'topdown'], big = !only.length || only.includes('bigmap');
 const BIGPAGE = join(root, 'tools/fixtures/bigmap.html');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 // 1. each view filmed twice from one seed: the same pixels

@@ -5,6 +5,13 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.174.0 (2026-12-18)
+
+- **Engine**: the modules only the removed kits used are gone, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 2): click, rooms, drive, road, rewind, songs, rhythm and mga (`E.Click`, `E.Walkbox`, `E.World`, `E.Car`, `E.Race`, `E.Road`, `E.Rewind`, `E.Songbook`, `E.Rhythm`, `E.MGA`); `dist/my-3d2dge.js` carries the core and fourteen modules. The 3D engine without its vehicles, tracks and flyers (section 8b: `world.vehicle`, `world.track`, `world.flyer`); its manual's section is now the behind camera, a tipped pen and split screen. The build without the 3D diet (`DIET3D`), which had nothing left to leave out.
+- **Tools**: `tools/mga-test.mjs` gone; the contract test without the rooms, drive, click, road and rewind checks (the story's log, auto and skip and a dialog's tap kept on their own, `storyLog`); the audio suite plays five songs kept in its fixture; the views suite without the road's view; `kit3d-test.mjs` without its vehicles page (the 3D split screen's check stood on it).
+- **Docs**: API.md's and AI_GUIDE.md's module lists, README, `docs/KITS.md` (its systems table, the 3D diet), `docs/ENGINE-3D.md` (vehicles, flight, the four removed 3D kits), CONTROLS.md, the package's README; the plan lists the core's names nothing uses (For the owner).
+
+
 ## 0.173.0 (2026-12-18)
 
 - **Emberdeep**: the playground's yard has seven new stations, east of the tower on ten new columns of ground (the

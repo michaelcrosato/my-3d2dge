@@ -1,12 +1,12 @@
 /*!
-my-3D2dge module MESH v0.173.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.174.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
 Star Fox's, Stunt Race FX's and Virtua Racing's look, for what a camera turns round: a car seen from behind and then
 from the side as it passes, a jet that rolls, an airship. These are the 2D engine's own polygons on its canvas (a game on
 the 3D engine uses three.js meshes). A model is data: parts in its own units (x forward, y right, z up; its origin at its
-foot). It is drawn through a projection (the mode7 module's m7.mesh, the road module's road.mesh, or your own
+foot). It is drawn through a projection (the mode7 module's m7.mesh, or your own
 (x, y, z) -> [sx, sy, k] or null), faces turned away left out, the rest painted far to near, each shaded by how it
 faces the light (hue-shifted, as the engine shades), pixel-snapped.
 - const ship = new E.Mesh([ part, ... ]), each part [kind, ...]:

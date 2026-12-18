@@ -59,21 +59,6 @@ screen, sound. The 3D engine adds `E.World3D` (and `E.THREE`, `E.TSL`, `E.RAPIER
   the camera cuts to the door, it swings open as the camera goes through, the hero comes out beyond it, while the rest
   of the world holds still (`world.passing`). `world.reach(hero)` is the thing in front within reach: what a check
   button acts on. `trunk` (an item box) and `typewriter` (a save point, with the 2D engine's `game.saves`) are things.
-- **Vehicles and tracks** (v0.80.0): `world.vehicle({ kind: 'kart' | 'car' | 'hover' })` is a ball Rapier rolls (walls,
-  bumps, ramps and jumps come from the physics) steered by the drive module's arcade handling, E.Car's: speed along
-  the heading, a slide that grip takes away, a kart's hop into a drift that charges a boost, the ground's surface under
-  it (a track's road, its boost pads, the grass beside it, the level's ground) slowing or boosting it; it is drawn by
-  code with the pen on its tilt (the ground's slope under it), its driver seated. E.Race races it as it races an E.Car
-  (`race.update(dt, null)`: Rapier does the bumps). Rapier's ray-cast vehicle controller (a chassis on four sprung
-  wheels) was the other way; the Vehicle Lab (a prototype, deleted in v0.117.0: D134) drove both on one track, and D62 says why
-  the engine took the ball. `world.track({ path, width, bank, walls, pads, off })` builds the road along an `E.Path`
-  with heights: one mesh (asphalt, a dashed line, striped kerbs), banked at its bends, low walls, solid as a triangle
-  mesh and wall boxes; `track.where(x, y)` says how far along, how far across and the road's height there.
-- **Flight** (v0.80.0): `world.flyer(o)` is arcade flight worked out in the steps, not a body: yaw, pitch, a bank into
-  turns, boost and brake, barrel rolls and loops, free within bounds (it turns back at their edge and keeps above the
-  ground) or on rails (Star Fox: the rail's point rides along a path and the ship moves about a window across it, the
-  camera following the rail's point); `f.seek(list)` finds what a charged shot locks on, in a cone, in range and in
-  sight. The camera's `'behind'` mode swings after a heading and a pitch: a kart's camera and a ship's.
 - **Split screen** (v0.80.0): with the 2D engine's `game.splitScreen(n)`, viewport i draws through `world.cameras[i]`
   (`world.addCamera(o)`) in its own part of the one 3D canvas (a scissor each; the first clears), the HUD drawn per
   viewport as in 2D; filters are off while split.
@@ -109,10 +94,6 @@ Each 3D slice is a complete small game in the style of the 2D slices (dense, com
   skeletons, slimes and wisps in five waves that take turns to attack (at most three at once) and telegraph their swings,
   then a knight; big hits throw bodies; crates and barrels break and drop hearts. Bookcases, benches, sacks and an anvil
   (shapes, in the level's legend) stand along its walls.
-- **Platformer** (`src/starter3d/20-platformer.js`): a sunlit course of grass islands over the void, from the start to
-  the flag: plank platforms, a terrace and a tower of stone steps, a platform that rides across a gap, a spring up to a
-  high deck; a jump held for height, a double jump, a dash on the ground and once in the air; slimes to stomp; coins,
-  three stars, checkpoint flags. Its trees (the 2D engine's tree generator), bushes and rocks are shapes.
 - **Shooter** (`src/starter3d/30-shooter.js`): Apex Legends' movement and gunplay without the multiplayer, in first or
   third person (T). A badlands two kilometres across on a terrain (golden grass that sways, red mesas in strata, dry
   riverbeds, junipers and pines streamed by chunk), six outposts on flat pads joined by roads routed round the steep
@@ -137,30 +118,6 @@ Each 3D slice is a complete small game in the style of the 2D slices (dense, com
   (`world.through`), two keys for two locks, a crank for the grille over the second, herbs that mix (the rpg module's
   six-slot inventory), an item box, saves at the typewriter (`game.saves`) and an autosave at each door. Tank or modern
   controls (Settings). `HORROR.bot()` plays it from the foyer through every room to the boss and out.
-- **Racing** (`src/starter3d/50-racing.js`, the drive module): Mario Kart 64 and Crash Team Racing. A kart circuit in
-  a valley (`world.track`: banked bends, a hill whose crest throws you, a jump over a stream, boost pads; its walls
-  opened where a dirt shortcut, a track of its own without walls, crosses the infield's hairpin), item boxes in rows,
-  you and five drivers (`world.vehicle` karts with their rigs seated, raced by the drive module's `E.Race`: laps
-  through checkpoints, places, its drivers, a boost, a shell and a peel), three laps; a kart off the course a while is
-  set back on the road (Lakitu). VS: two players in a split screen (`game.splitScreen`, `world.addCamera`). The title
-  races the drivers by themselves. `RACING.bot()` races every kart to the end (yours over the shortcut each lap), then
-  two players split.
-- **Flight** (`src/starter3d/60-flight.js`): Star Fox 64 and Panzer Dragoon. A terrain of sea, rock islands, a coast,
-  the enemy's base on a plateau and mountains round a bay. The stage on rails (`world.flyer` with `rail`: the camera
-  behind the rail's point, the ship moving in a window across it): fighters in waves on the rail's frame, rings that
-  mend the shield, turrets and masts on the base, a fighter on the wingman's tail to shoot off it; then free flight in
-  the bay (`bounds`) round a flagship (four engines, then its core). Twin lasers, a charged shot that locks on
-  (`f.seek`), barrel rolls that turn shots aside, boost and brake on a meter, KESTREL on the radio (`Dialog`, not
-  modal). `FLIGHT.bot()` flies the stage and downs the flagship.
-- **Crawler** (`src/starter3d/70-crawler.js`): Eye of the Beholder, Dungeon Master and Wizardry. The Lantern Vaults, a
-  map of cells (each 2 x 2 of the level's tiles: corridors two metres wide) with braziers in niches, a ceiling drawn over
-  it and the party's lantern. The camera is `'fixed'` at the party's eyes, its pose tweened per step (steps, quarter
-  turns, a step aside, a lurch into a wall). A party of four (`rig.drawPortrait` on its cards): two in front who
-  strike what stands before them, a cleric who heals, a mage whose bolt flies down the corridor. Gates that rise
-  (`world.thing('door')`, one with an iron lock: `world.unlock`), a lever on a wall, a plate that raises a gate and one
-  that springs darts, wisps, slimes, the dead and the Warden walked cell to cell on the grid module's paths, an automap
-  from `E.Fog`; real time (`E.Turns` `'atb'`: each one's gauge) or turns (`'speed'`: the vaults wait). `CRAWLER.bot()`
-  plays to the Warden and up the stair, then checks that in turns the vaults hold still until the party moves.
 
 A kit is the minified 2D engine, the API card, the minified 3D engine with its manual, the shell and one slice: about
 200,000 cl100k tokens (a 2D kit is about 180,000 on the same count), so a 200k-token chat holds it with little room; a
@@ -174,12 +131,9 @@ materials only, no compute or storage buffers, nothing read back from the GPU, v
 run as the manual hosts it; every 3D page on WebGL 2 and WebGPU (SwiftShader, through the stand-in canvas the 3D labs'
 tests use): the title draws, each slice starts, its proof gives the same hash twice and on both backends, a few seconds
 of scripted play move the hero and build no GPU pipeline mid-game; the camera's contracts (lock-on, zones and their
-cuts, the stick across a cut, tank steering, the door between rooms) at four refresh rates' steps; vehicles, tracks,
-flight and split screen on both backends (top speed, a boost pad, a wall, the grass, a drift's boost, a hovercraft's
-cushion, a banked bend, E.Race racing two AI vehicles a lap, rails, a barrel roll, bounds, `seek`; twice the same and
-the same on each; two viewports drawn); every core shape built and drawn on both backends,
+cuts, the stick across a cut, tank steering, the door between rooms) at four refresh rates' steps; every core shape built and drawn on both backends,
 solid where it stands (a hero stops at a crate, lands on a table), and a sheet of each beside its 2D picture; every kit on an upright phone (the 3D picture lies exactly under
-the game's, the touch buttons are there). `tools/kits-test.mjs` plays each 3D slice's bot (the horror wing to its end, a race of six karts and a split race, the flight to the flagship's end, the vaults to the Warden and out). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
+the game's, the touch buttons are there). `tools/kits-test.mjs` plays each 3D slice's bot (the horror wing to its end). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
 `tools/version.mjs` keeps its version line with the rest.
 
 ## Things to know
@@ -209,11 +163,6 @@ the game's, the touch buttons are there). `tools/kits-test.mjs` plays each 3D sl
   (`game.alpha`), and a pause or a hit-stop shows the last step as it is; a camera pose the game sets itself in `onDraw`
   is the game's to place, and what a game draws with the pen is drawn where its own numbers say: the shooter draws its
   soldiers and camera part way itself (`keepPrev`, `between`, the frame's clock `drawT`).
-- **A track's triangles face up in engine axes, not three's** (z is up in the engine, y in three): wound the other way,
-  Rapier pushed a vehicle down through the road and three culled the road from above. A road laid flat on a flat floor
-  fought it for the same pixels, so a track sits 1 unit up (`lift`).
-- **Rapier's ray-cast vehicle controller felt its own chassis** until its query left out dynamic bodies and the vehicle's
-  own group (the Vehicle Lab's kart A sank and would not move).
 - The 3D Prototype (`/stress-world`, once Stress test: 3D world) stayed on the Labs page as the record of what the
   engine was built from (the owner's call, 2026-10-14) until v0.51.4, when it was deleted with the 3D Proof (D44): its
   code is in git, its record in `docs/LAB-3D.md`, and its addresses lead to `/3d`. New 3D work goes into the engine and
