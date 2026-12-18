@@ -8,7 +8,7 @@
 |---|---|
 | play it | [`index.html`](index.html), the play file |
 | build a game on it | the [handoff package](dist/handoff/) for a coding agent, or one of the files under [Share it with an AI model](#share-it-with-an-ai-model) for a chat model |
-| change this repository | [`CLAUDE.md`](CLAUDE.md): the rules for every change, then the map (what is where, what to open for a task, what D76 or section 10j means). [`AGENTS.md`](AGENTS.md) points there for agents that load it |
+| change this repository | [`CLAUDE.md`](CLAUDE.md): the rules for every change, then the map (what is where, what to open for a task, what D76 or section 10j means). [`AGENTS.md`](AGENTS.md) is a link to it |
 | know why it is built this way | [`DOCTRINE.md`](DOCTRINE.md) |
 
 **On this page:** [North star](#north-star) · [How it works](#how-it-works) · [Share it with an AI model](#share-it-with-an-ai-model) · [Try it](#try-it) · [Emberdeep](#emberdeep-the-signature-game) · [What's in the engine](#whats-in-the-engine) · [Genre coverage](#genre-coverage) · [Build and check](#build-and-check) · [Versions](#versions) · [Docs](#docs)
@@ -363,11 +363,11 @@ The checker presses start and plays the game (move, jump, attack, fire), then cy
 
 ## Versions
 
-One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.179.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
+One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.180.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
 
 ## Docs
 
-- `CLAUDE.md`: the one instruction file for whoever changes the repository, an agent or a person: the rules every change follows (versioning, building, testing), then the map: what is where, what to open for a task (every doc in `docs/` has a row), how to search without reading the built files, and what the shorthand means (D76, F7.1, section 10j). `AGENTS.md` only points to it, for the coding agents that load `AGENTS.md` by themselves; `node tools/map-check.mjs` keeps both and this file true.
+- `CLAUDE.md`: the one instruction file for whoever changes the repository, an agent or a person: the rules every change follows (versioning, building, testing), then the map: what is where, what to open for a task (every doc in `docs/` has a row), how to search without reading the built files, and what the shorthand means (D76, F7.1, section 10j). `AGENTS.md` is a link to it, so the coding agents that load `AGENTS.md` by themselves read the same words; `node tools/map-check.mjs` keeps the link and this file true.
 - `DOCTRINE.md`: what the engine optimizes (good ideas found per unit of time and tokens) and its ten principles for an engine built for AI coding agents, then how each applies here, what was grandfathered when it was adopted, and which check holds it. `docs/DECISIONS.md` logs every deviation, exception and call made without an answer, and is never cleaned up.
 - `docs/FEEDBACK-LOG.md`: the points from builders' feedback that we did not act on, counted by theme so patterns show. What we act on goes into a plan (`docs/HANDOFF-*.md`), then the changelog.
 - `API.md`: the API card, some 28,000 tokens (`npm run doctrine:check` counts it). It is embedded in every single-file edition.

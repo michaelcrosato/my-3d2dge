@@ -1,4 +1,4 @@
-# my-3D2dge handoff package (v0.179.0)
+# my-3D2dge handoff package (v0.180.0)
 
 Everything a coding agent needs to build, run, test and check a game on my-3D2dge, in one folder of text files: the 2D
 engine, the 3D engine with the libraries it loads, their manuals, the genre kits (complete games: a 2D shoot-'em-up,

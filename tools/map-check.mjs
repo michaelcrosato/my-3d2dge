@@ -1,10 +1,12 @@
 // The map's check: every path and npm script that the files an agent opens first name must exist. Those files are
-// CLAUDE.md (the rules and the map), AGENTS.md (which only points to it) and README.md (the tour). An agent that
-// opens the repository cold goes where they point, so a file that was moved, renamed or deleted has to leave them in
-// the same change: a map that names what is gone costs every later reader a search. Quick, no browser, no
-// dependencies; npm run test:changed and npm test always run it, beside the version, syntax and doctrine checks
-// (tools/test-run.mjs).
-//   node tools/map-check.mjs              the three files; exit code 1 when a name leads nowhere
+// CLAUDE.md (the rules and the map) and README.md (the tour). An agent that opens the repository cold goes where they
+// point, so a file that was moved, renamed or deleted has to leave them in the same change: a map that names what is
+// gone costs every later reader a search. Quick, no browser, no dependencies; npm run test:changed and npm test always
+// run it, beside the version, syntax and doctrine checks (tools/test-run.mjs).
+// AGENTS.md is a link to CLAUDE.md, so the agents that load AGENTS.md by themselves read the same words (D275): this
+// check fails when it is anything else (a Windows checkout without links leaves the text "CLAUDE.md", which passes),
+// and says CLAUDE.md's size beside what those agents read of it (Antigravity the first 24,000 bytes, Codex 32 KiB).
+//   node tools/map-check.mjs              CLAUDE.md and README.md, and AGENTS.md's link; exit code 1 when a name leads nowhere
 //   node tools/map-check.mjs docs/KITS.md other Markdown files, by the same rules
 // What it reads, in `code` and in fenced blocks, and as the target of a [link](target):
 //   a path    a name under engine/, src/, tools/, docs/, dist/, examples/, vendor/ or .claude/ must be a file or a folder.
@@ -15,15 +17,15 @@
 // What is gone is said in words, without its path: the changelog and the decisions log keep the history.
 // And the map is whole: every Markdown file in docs/ is named in CLAUDE.md, by its path or by a pattern
 // (docs/HANDOFF-*.md), so a new doc is put where an agent will find it.
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, lstatSync, readlinkSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const given = process.argv.slice(2).filter(a => !a.startsWith('--'));
-const FILES = given.length ? given : ['AGENTS.md', 'CLAUDE.md', 'README.md'];
-const TOPS = 'engine|src|tools|docs|dist|examples|vendor|\\.claude';
+const FILES = given.length ? given : ['CLAUDE.md', 'README.md'];
+const TOPS = 'engine|src|tools|docs|dist|examples|vendor|\\.claude|\\.github';
 // a path inside a span: at its start or after a space, a quote, a bracket or an equals sign (never after a colon or a
 // slash: a commit's path, an address); it ends where a pattern begins (< * { [) or the text does
 const PATH = new RegExp('(?:^|[\\s"\'(=])/?((?:' + TOPS + ')/[A-Za-z0-9_./-]*)', 'g');
@@ -87,9 +89,19 @@ if (!given.length && existsSync(join(root, 'CLAUDE.md'))) {
   }
 }
 
+// AGENTS.md is CLAUDE.md, by a link (the default run only)
+let size = '';
+if (!given.length) {
+  const A = join(root, 'AGENTS.md');
+  let link = null; try { link = lstatSync(A).isSymbolicLink() ? readlinkSync(A) : readFileSync(A, 'utf8').trim(); } catch (e) { /* missing */ }
+  if (link !== 'CLAUDE.md') problems.push(`AGENTS.md: must be a link to CLAUDE.md (ln -s CLAUDE.md AGENTS.md), so every agent reads one file; it is ${link === null ? 'missing' : 'something else'}`);
+  const n = statSync(join(root, 'CLAUDE.md')).size;
+  size = `; CLAUDE.md is ${n} bytes${n > 24000 ? ' (Antigravity reads only the first 24,000 of AGENTS.md, its link: put what every agent needs above that)' : ''}`;
+}
+
 if (problems.length) {
   console.error(`map: ${problems.length} problem(s). Name what exists; what is gone is said in words, without its path:`);
   for (const p of problems) console.error('  ' + p);
   process.exit(1);
 }
-console.log(`map ok: ${paths} paths and ${runs} npm scripts named in ${FILES.join(', ')} exist${docs ? `; ${docs} docs on the map` : ''}`);
+console.log(`map ok: ${paths} paths and ${runs} npm scripts named in ${FILES.join(', ')} exist${docs ? `; ${docs} docs on the map` : ''}${size}`);

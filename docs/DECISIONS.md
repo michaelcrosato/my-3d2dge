@@ -163,7 +163,7 @@ An entry:
 - **Answered:** yes, the owner.
 - **Landed in:** v0.16.0
 - **Narrowed by D13** (v0.16.1): the timer is for calls that are hard to undo; reversible calls are made at once.
-- **Superseded by D275** (VERSION_TBD): a call that is hard to undo waits for the owner's answer, with no timer.
+- **Superseded by D275** (v0.180.0): a call that is hard to undo waits for the owner's answer, with no timer.
 
 ## D12 · 2026-10-10 · Replay recorded sessions, when a bug needs it; sound on its own random stream now
 
@@ -206,7 +206,7 @@ An entry:
   The owner's goal for this round named both: reversible calls at once, and the timer.
 - **Answered:** yes, the owner.
 - **Landed in:** v0.16.1
-- **Superseded by D275** (VERSION_TBD): the timer is gone; a call that is hard to undo waits for the owner's answer.
+- **Superseded by D275** (v0.180.0): the timer is gone; a call that is hard to undo waits for the owner's answer.
 
 ## D14 · 2026-10-10 · Sessions recorded on any device replay exactly
 
@@ -5554,34 +5554,51 @@ still leave theirs out.
 - **Answered:** the owner's word
 - **Landed in:** v0.177.1 (the plan); each stage's version in its Progress
 
-## D275 · 2026-12-18 · One instruction file: AGENTS.md points to CLAUDE.md, and what conflicted or slowed agents comes out
+## D275 · 2026-12-18 · One instruction file for every agent, AGENTS.md a link to it, and what conflicted or slowed agents taken out
 
 - **Principle:** the request that started this change (2026-12-18): "I want agent.md to point at claude.md if that is
   possible. In addition I want to remove any verbiage that is conflicting or slowing things down." Principle 1
-  (agent-readable).
+  (agent-readable). Four outside audits (GPT 6.3 Astra at ultra, Gemini 4 Carbon High, Muse Spark 1.3 at max, Grok
+  4.7) were read beside this session's own; only what was checked here against the code, the docs or a run went in.
 - **Call:**
-  1. `CLAUDE.md` holds everything an agent needs to change the repository: the rules, then the map that was `AGENTS.md`
-     (what is what, find it fast, the shorthand, searching, when main has moved; its checks that need no browser went
-     into Checks). `AGENTS.md` only points to it, for the agents that load `AGENTS.md` by themselves (Codex and Meta's
-     Muse among them; Muse ignores a `CLAUDE.md` beside an `AGENTS.md`). Claude Code reads `AGENTS.md` only where there is
-     no `CLAUDE.md`, so the pointer costs it nothing and nothing loads twice. `tools/map-check.mjs` reads the map from
-     `CLAUDE.md`.
+  1. `CLAUDE.md` holds everything an agent needs to change the repository: the rules, then the map that was
+     `AGENTS.md` (its checks that need no browser went into Checks). `AGENTS.md` is a link to `CLAUDE.md`, so the
+     agents that load `AGENTS.md` by themselves read the same words. Tried on 2026-12-18 with a canary word in each
+     file: Codex, Antigravity and Muse load `AGENTS.md` and never `CLAUDE.md` beside it (Muse says it ignores it), and
+     Claude Code reads `AGENTS.md` only where there is no `CLAUDE.md`; through the link all three read the whole of
+     `CLAUDE.md`, its last line included. A line saying "read `CLAUDE.md`" would have left them only that line.
+     Antigravity reads the first 24,000 bytes of the file (tried: a word at 20 KB was read, one at 27 KB not) and Codex
+     32 KiB, so `CLAUDE.md` was cut to fit by taking words out, not rules: the map's rows keep where to look and lose
+     what the files they name already say. `tools/map-check.mjs` reads the map from `CLAUDE.md`, fails while
+     `AGENTS.md` is anything but the link, says `CLAUDE.md`'s size beside the 24,000, and checks `.github/` paths too.
+     A Windows checkout without links has the text `CLAUDE.md` in `AGENTS.md`: a pointer still.
   2. A call that is hard to undo (deleting what others rely on, publishing, spending, a license) waits for the owner's
      answer: it is no longer made when a 15-minute timer fires with no answer (D11, D13). Today's coding agents won't
      publish, spend or delete what others rely on without a yes, whatever a file says, so the rule had agents behave
      differently from one another; its tools (`send_later`, `delete_trigger`) exist only in some cloud sessions; and the
-     timer's own reason, that the worst case is a review, a change or a rollback, does not hold for a call a revert can't
-     undo. Agents still never wait: they escalate, keep working, and say in the pull request what was left undone. The
-     hand-in to 52in1 already worked this way (D264).
-  3. After a merge, main's own run of every suite on GitHub's machines (D264) is the check, and the full local `npm test`
-     after every merge goes: it ran the same suites on the same tree a second time, for an hour or more, on a machine
-     other agents share.
-  4. What was said twice is said once (the browser hook, the quick checks, the note for builders), and numbers that had
-     drifted go: the sizes `doctrine:check` says (D252), README's and the changelog's sizes in kilobytes, the 3D
-     manual's and the modules' tokens, the phone test's minutes, `.ignore`'s 150 MB and its example `E.Race`, a name no
-     longer in the engine. The owner's words stay quoted where they were said, in this log.
-- **Why:** one file can't disagree with itself, and an agent reads it once. A rule an agent can't or won't follow, a step
-  that repeats CI's work, and a number that is wrong each cost every reader something.
-- **Answered:** asked for (the pointer, and taking out what conflicts or slows); which lines counted as either, the new
-  wording, and items 2 and 3 are this entry's calls, flagged in the pull request; reversible: a revert restores them
-- **Landed in:** VERSION_TBD
+     timer's own reason, that the worst case is a review, a change or a rollback, does not hold for a call a revert
+     can't undo. Agents still never wait: they escalate, keep working, and say in the pull request what was left
+     undone. The hand-in to 52in1 already worked this way (D264).
+  3. After a merge, main's own run of every suite on GitHub's machines (D264) is the check, and the full local
+     `npm test` after every merge goes: it ran the same suites on the same tree a second time, for an hour or more, on
+     a machine other agents share. `CLAUDE.md` now says how main's runs go: one at a time, only the newest waiting.
+  4. When main has moved, a branch takes it in with a merge, not a rebase: the pull request is squash-merged, so the
+     merge costs nothing in main's history, and it needs no `git commit --amend` or forced push, the steps agents'
+     safety checks stop (the old recipe's fallback, a new branch when a forced push was refused, shows they did).
+  5. Claude Code's project settings refuse edits to what the build writes and to `vendor/` (`permissions.deny`: they
+     hold in every permission mode); the rule stays in the words for the other agents. The session hook runs at
+     startup and resume only, its path quoted, npm's lines kept out of the session's context. `.gitignore` keeps out
+     what Claude Code and Codex keep for one machine (`.claude/worktrees/`, local settings, `CLAUDE.local.md`,
+     `AGENTS.override.md`), so a worktree or a personal file never ends up in `git add -A`.
+  6. What was said twice is said once, and what had drifted goes: sizes `doctrine-check` says (D252), README's and the
+     changelog's sizes, the 3D manual's and the modules' tokens, the phone test's minutes, `.ignore`'s 150 MB and its
+     example `E.Race`, a name no longer in the engine, the shorthand's example `M3`, which no plan holds any more, the
+     doctrine's claim that every suite runs in Chromium, and `docs/KITS.md`'s "at most 1,500 tokens", a cap D252 took
+     away. The owner's words stay quoted where they were said, in this log. A setup line says what the build and the
+     suites need installed, since without it the build quietly writes different files.
+- **Why:** one file can't disagree with itself, every agent reads it at the start, and it is read once. A rule an agent
+  can't or won't follow, a step that repeats CI's work, and a number that is wrong each cost every reader something.
+- **Answered:** asked for (the pointer, and taking out what conflicts or slows); which lines counted as either, the
+  link rather than a sentence, and items 2 to 5 are this entry's calls, flagged in the pull request; reversible: a
+  revert restores them
+- **Landed in:** v0.180.0

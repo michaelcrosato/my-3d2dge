@@ -9,10 +9,11 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
 fi
 
 cd "$CLAUDE_PROJECT_DIR"
-npm install --no-audit --no-fund --no-package-lock
+# (npm's own lines go to stderr: what this hook prints on stdout is put into the session's context)
+npm install --no-audit --no-fund --no-package-lock >&2
 
-if [ -z "${CHROMIUM_PATH:-}" ]; then
-  if [ -x /opt/pw-browsers/chromium ]; then
+if [ -z "${CHROMIUM_PATH:-}" ] && [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+  if [ -f /opt/pw-browsers/chromium ] && [ -x /opt/pw-browsers/chromium ]; then
     echo 'export CHROMIUM_PATH=/opt/pw-browsers/chromium' >> "$CLAUDE_ENV_FILE"
   else
     # No pre-installed Chromium in this image. What a SessionStart hook prints goes into the session's context, so the

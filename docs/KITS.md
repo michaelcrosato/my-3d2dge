@@ -55,7 +55,7 @@ in the core.
 ## Modules
 
 A system several genres share that the core doesn't need is a module: one small file, `engine/modules/<name>.js`, loaded
-after the core, its header its manual (at most 1,500 cl100k tokens, or its line in `tools/doctrine-check.mjs`), using
+after the core, its header its manual (about 1,500 cl100k tokens: `doctrine-check` counts it, never a limit, D252), using
 only the core's public API. `engine/modules/README.md` is the authority: the header's form, which editions a module
 loads after, how the builds and the tools take it (`tools/engine-lib.mjs`), its tests (a change to a module runs
 `contract`, `agent`, `modules`, `kits` and the phone test of the kits that carry it). A kit carries the modules its
