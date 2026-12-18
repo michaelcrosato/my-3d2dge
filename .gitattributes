@@ -10,8 +10,5 @@
 /examples/**        -diff linguist-generated
 /vendor/**          -diff linguist-vendored
 
-# written by hand, before the engine: the one page of examples/ the build does not write
-/examples/scarfrunner-side.html   diff -linguist-generated
-
 # written by the build from the engine's doc comments, but read as text: tools/test-run.mjs diffs it, and reviews read it
 /API-INDEX.md       linguist-generated

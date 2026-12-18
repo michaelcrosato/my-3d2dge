@@ -1,7 +1,7 @@
 # What a search should skip. ripgrep reads this file, and so do the agent tools built on it (Claude Code's and Codex's
 # searches among them). Git does not: every file named here is tracked.
 #
-# Most of the repository (about 39 of its 59 MB) is what the build writes: each page of dist/ and examples/ and the
+# Most of the repository (about 26 of its 46 MB) is what the build writes: each page of dist/ and examples/ and the
 # play file, index.html, carries a copy of the engine, most of them minified onto one line. Without this file one
 # search for an engine name answers with megabytes of copies; with it, a search reads the sources.
 #
@@ -20,8 +20,7 @@
 # searchable in its catalogue beside it (src/assets/catalogs/*.json, src/mocap/catalogs/*.json), which the find tools
 # read (tools/asset-find.mjs, tools/anim-find.mjs), and so do the games' own cuts (src/assets/sets/emberdeep.js,
 # shooter.js, action3d.js, tavern.js; src/mocap/sets/hero.js, yard.js). To search an import, name it
-# (rg barrel src/assets/sets/kenney-furniture.js), or rg -uu. The handoff package carries vendor/ and these sets too:
-# the build writes this file's lines for vendor/ and src/ into the package's own (dist/handoff/.ignore)
+# (rg barrel src/assets/sets/kenney-furniture.js), or rg -uu.
 /src/assets/sets/ambientcg.js
 /src/assets/sets/kaykit-*.js
 /src/assets/sets/kenney-*.js

@@ -11,7 +11,7 @@
 //   each page's links to the others become routes (labs.html is the home, '?'; a page's own way home is '?#<its id>',
 //     so the home can bring the player back to its place: D127, Emberdeep's quarter since D139), and its module scripts
 //     are written inert: document.write never runs a module, so the bootstrap puts each back, in its order, once the page
-//     is in; its <link>s to the web stay out (Scarfrunner's web font: its own fallback, Trebuchet MS, shows instead)
+//     is in
 //   a script body two pages share (the engine, in every lab) is kept once; every page, part and library sits in a
 //     <script type="text/plain">, with each '<' that could end it or open a comment there written as U+E000
 //   the home comes first, after the shared parts it refers to, and opens as soon as it is in, about a third of the file;
@@ -40,17 +40,11 @@ const scripts = (html, fn) => html.replace(/<!--[\s\S]*?-->|(<script\b[^>]*>)([\
 // file's own: @play-client): its banner, written in two parts so this file never holds it whole (52in1's tools find a
 // client by it)
 const CLIENT = new RegExp('^\\s*/\\*! aihub' + '-session ');
-/** a page's markup outside its comments and scripts, through fn(text) */
-const outside = (html, fn) => {
-  let out = '', at = 0;
-  for (const m of html.matchAll(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>/gi)) { out += fn(html.slice(at, m.index)) + m[0]; at = m.index + m[0].length; }
-  return out + fn(html.slice(at));
-};
 
 /** the pages the play file carries, in order: [id, file], each lab the list names, then each kit the list names (its
- *  page in dist/kits/, its id its name) */
+ *  page in dist/kits/, its id its name); an entry of history (a page retired: its plaque alone, D277) names none */
 export function pages(root) {
-  const labs = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), named = [...new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)))];
+  const labs = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), named = [...new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)).filter(Boolean))];
   const ids = named.filter(id => existsSync(join(root, 'examples', id + '.html'))), kits = named.map(f => (/^dist\/kits\/my-3d2dge-([\w-]+)\.html$/.exec(f) || [])[1]).filter(Boolean);
   return [...ids.map(id => [id, 'examples/' + id + '.html']), ...kits.sort().map(id => [id, 'dist/kits/my-3d2dge-' + id + '.html'])];
 }
@@ -74,11 +68,10 @@ export const pageFile = (root, id, hash = '') => {
 
 /** a page as the play file carries it: its links to the others are routes, its way home '?#<self>' (self, the page's own
  *  id: its place in the home; '?' with none), its modules inert, its import map's libraries play:/vendor/... (the
- *  bootstrap swaps each for the module it makes), its <link>s to the web gone, and its session client left out: the file
+ *  bootstrap swaps each for the module it makes), and its session client left out: the file
  *  has one copy, its own first script (D250), whose window.AIHub is the home's too (document.write keeps the window), so
  *  52in1's tools find that one and bring it up to date, never a second packed inside (D159) */
 export function prepare(html, ids, self = '') {
-  html = outside(html, t => t.replace(/<link\b[^>]*\bhref=["']https?:\/\/[^>]*>\n?/gi, ''));
   const link = html.replace(/(["'])((?:\.\.\/)?(?:examples\/|dist\/(?:kits\/)?)?([\w-]+)\.html)([?#][^"'\s]*)?\1/g, (m, q, path, base, tail = '') => {
     const to = (id, t) => q + '?play=' + id + (t.startsWith('?') ? '&' + t.slice(1) : t) + q;
     if (base === 'labs' || base === 'index') return q + '?' + (self ? '#' + self : '') + q;

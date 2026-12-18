@@ -12,7 +12,7 @@ the code below them.
 | Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 6,300 tokens |
 | The 3D starter: a title stage and the 3D slices (a kit holds one) | `src/starter3d/` and `src/starter3d.template.html` |
 | The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html` (the page that carried both retired with D274) |
-| For an agent, in the handoff package | `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`, with the page that plays it, `kits/3d-<id>.html`) and a 3D template game (`game3d/`, the quick start), with `tools/check.mjs` to serve and play them (D85) |
+| For an agent: a 3D handoff (D275, D277) | `dist/my-3d2dge-3d.js`, with `dist/my-3d2dge.js` (the 2D engine runs the game) and the two libraries, `vendor/three-0.182.0/` and `vendor/rapier3d-simd-compat-0.19.3/` (their licences and `VERSION.json` with them), laid out at the paths the manual's "Host it" page names (`/dist/...`, `/vendor/...`, or that page's import map and scripts pointed at where they are), served: browsers load modules only over http. The manual's quick start is a complete game to begin from; `tools/check.mjs` serves and plays such a page (the handoff package that carried all this, D85, retired with D277) |
 | The check | `node tools/kit3d-test.mjs` (in `npm test`) |
 | The libraries | `vendor/three-0.182.0/`, `vendor/rapier3d-simd-compat-0.19.3/` (pinned, with checksums: `node tools/vendor-3d.mjs --check`) |
 

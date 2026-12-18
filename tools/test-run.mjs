@@ -10,7 +10,6 @@
 //   --again     every suite chosen, though it has passed on this very tree already
 //   --shard i/n one share of the chosen jobs, for machines that run side by side (GitHub's: .github/workflows/tests.yml); with --list it
 //               says the share and runs nothing
-//   --waiting   the suites that rest for the owner's word too (WAITING, below): neither --all nor --changed chooses one without it
 // Beside others, a suite writes to check-output/test-run/<suite>.log and its line comes as it ends; the ones that time
 // real sound or frames (alone, below) run last, by themselves; and what failed beside others runs once more alone, on the
 // screen: only that counts, and the summary names it, for its test to be mended. A pass is remembered for the tree it was
@@ -56,10 +55,6 @@ const SUITES = [
   ['new-character', 'node tools/new-character.mjs --test', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/new-character.mjs'], { mins: 1.4 }],
   ['ed-tune', 'node tools/ed-tune-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-tune-test.mjs']],
   ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs'], { mins: .3 }],
-  // Emberdeep in the three test languages (B5 of git show c90d6af:docs/HANDOFF-52IN1.md): its parts and their lines files, the page, the
-  // block's writer; the engine's side (section 6b: E.t, the test languages, the device's font) is the engine's, whose
-  // change runs every suite (EVERYTHING, below)
-  ['ed-lang', 'node tools/ed-lang-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/lines.mjs', 'tools/ed-lang-test.mjs'], { mins: 12 }],
   // the attract mode's clips and the moments (src/emberdeep/91-attract.js, 91-reel.js): each to its end and the same start
   // whatever came before, in Node
   ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'engine/modules/hub.js'], { mins: 7 }],   // (no browser: Emberdeep in tools/page.mjs)
@@ -78,11 +73,11 @@ const SUITES = [
       quick: { mins: 12, parts: ['--only census,twins,halves,rules', '--only parties:2', '--only alone'] }, full: ['src/emberdeep/19-heroes.js', 'src/emberdeep/85-join.js', 'src/emberdeep/86-party.js', 'src/emberdeep/87-versus.js', 'src/emberdeep/88-split.js', 'tools/ed-party-sim.mjs', 'tools/page.mjs'] }],   // (no browser: Emberdeep in tools/page.mjs; forty minutes of work, in six parts of ten or less)
   ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs'], { mins: 8 }],
   ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench']],
-  ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs', 'src/starter/', 'src/starter.template.html', 'src/handoff/'], { mins: .25 }],
+  ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs', 'src/starter/', 'src/starter.template.html'], { mins: .25 }],
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/fixtures/touchless.html'], { mins: 1.7 }],
   ['kits', 'node tools/kits-test.mjs', ['src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/filmstrip.mjs'], { mins: 1.4 }],
   ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs'], { mins: .3 }],   // (no browser: each 2D kit in a stand-in page, its bot to the end; under a minute)
-  ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'src/handoff/', 'src/handoff/README.md', 'src/handoff/kits/README.md', 'src/mocap/mocap.js', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/soft-canvas.mjs', 'engine/modules/', 'tools/contract-test.mjs', 'tools/api-index.mjs', 'tools/check.mjs', 'tools/replay.mjs', 'tools/filmstrip.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: .5 }],   // (the cards' examples and paths, the handoff package's two READMEs as it holds them; 52in1's client and its round.js: E.Hub's checks run over the one and against the other)
+  ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'src/mocap/mocap.js', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/soft-canvas.mjs', 'engine/modules/', 'tools/contract-test.mjs', 'tools/api-index.mjs', 'tools/check.mjs', 'tools/replay.mjs', 'tools/filmstrip.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: .5 }],   // (the cards' examples and paths; 52in1's client and its round.js: E.Hub's checks run over the one and against the other)
   ['agent', 'node tools/agent-test.mjs', ['API.md', 'AI_GUIDE.md', 'src/mocap/', 'src/starter/', 'engine/modules/', 'tools/agent-test.mjs', 'tools/anim-set.mjs', 'tools/cmu.mjs', 'tools/mocap-lib.mjs'], { mins: .6 }],
   ['motion', 'node tools/motion-test.mjs', ['tools/motion-test.mjs', 'tools/fixtures/motion.html', 'tools/filmstrip.mjs'], { mins: .4 }],
   ['players', 'node tools/players-test.mjs', ['tools/players-test.mjs', 'tools/fixtures/players.html', 'tools/filmstrip.mjs'], { mins: .2 }],
@@ -90,9 +85,9 @@ const SUITES = [
   // the engine's bodies move by move (E.Platformer's, E.Mover's, the Humanoid's head): each move's suite a file of tools/moves/,
   // all of them run in turn in one process
   ['moves', 'node tools/moves-test.mjs', ['tools/moves-test.mjs', 'tools/moves/'], { mins: 3 }],   // (no browser: the engine in Node)
-  ['views', 'node tools/views-test.mjs', ['engine/modules/mode7.js', 'tools/views-test.mjs', 'tools/fixtures/views.html', 'tools/filmstrip.mjs'], { mins: .5 }],
+  ['views', 'node tools/views-test.mjs', ['tools/views-test.mjs', 'tools/fixtures/bigmap.html', 'tools/filmstrip.mjs'], { mins: .4 }],   // (a TileMap's floor baked in chunks, its big map in three views)
   ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/doctrine-check.mjs', 'tools/contract-test.mjs', 'tools/agent-test.mjs', 'tools/version.mjs', 'tools/test-run.mjs'], { mins: .3 }],   // (and the runner's choice for a module: --list)
-  ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'src/handoff/clips/', 'engine/my-3d2dge.js', 'engine/my-3d2dge-agent.js', 'tools/clips-test.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs', 'tools/lines.mjs']],   // (no browser: the engine in Node)
+  ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'engine/my-3d2dge.js', 'engine/my-3d2dge-agent.js', 'tools/clips-test.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs', 'tools/lines.mjs']],   // (no browser: the engine in Node)
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/mocap-lib.mjs', 'tools/anim-'], { mins: 2.8 }],
   ['ed-clips', 'node tools/ed-clips-test.mjs', ['src/emberdeep/', 'src/mocap/', 'tools/ed-clips-test.mjs'], { mins: .75 }],
   ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/fixtures/players.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs'], { mins: 1.4 }],
@@ -103,7 +98,6 @@ const SUITES = [
   // out, the museum, the routes, the Workshop, and the play file's home (D139: its boot, the list, the returns)
   ['quarter', 'node tools/quarter-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/play.mjs', 'tools/lines.mjs', 'tools/lines-scan.mjs', 'tools/routes.json', 'tools/quarter-test.mjs'], { mins: 1.6 }],
   ['audio', 'node tools/audio-test.mjs', ['tools/audio-test.mjs', 'tools/fixtures/audio.html'], { mins: 3.4, alone: true }],
-  ['stress', 'node tools/stress-test.mjs', ['src/stress.', 'engine/modules/mode7.js', 'tools/routes.json', 'tools/stress-test.mjs'], { mins: .2 }],
   // 52in1's checker on Emberdeep's page and the play file, offline: every source either page carries (the play file every
   // page, the kits' modules, the 3D engine and its libraries, the card the kits inline; the core is EVERYTHING's)
   ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'engine/my-3d2dge-3d.js', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/lines.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
@@ -126,16 +120,12 @@ const SUITES = [
   // taken and checked (Chromium, about a minute): what makes it (its clock is filmstrip's), and what its covers show
   // (the title, the staged scenes, the deep link #scene/ and the play file passing it on, the Hall of the Road's route)
   ['package', 'node tools/package.mjs --out check-output/package --test', ['tools/package.mjs', 'tools/stamp.mjs', 'tools/filmstrip.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs', 'vendor/hub/', 'src/emberdeep/91-reel.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/90-scenes.js', 'src/emberdeep/99-start.js', 'src/emberdeep/56-town.js', 'src/emberdeep/57-quarter.js', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/play.mjs'], { mins: .3 }],
-  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'src/handoff/', 'tools/check.mjs'], { mins: 3 }]
+  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/check.mjs'], { mins: 3 }]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),
 // the dependencies (package.json: installs keep no lockfile, and a bump that changes only its version counts as
 // unchanged, as does one to its scripts alone: scriptsOnly; or a lockfile if one comes); not the 3D engine (only the 3D
 // kits load it: kit3d covers it) and not a module (only dist/my-3d2dge.js and the kits that name it carry it: MODULE below)
-// Suites that rest until the owner says otherwise: never chosen, by --changed or by --all, and each run says so (--waiting runs them all the
-// same). D261, the owner's word (2026-12-18): no translation work until he starts it himself. So the suite that lays every screen of
-// Emberdeep out in the three test languages rests, and what it would find is nobody's to mend yet. When he starts: take its line out.
-const WAITING = { 'ed-lang': 'no translation work until the owner starts it (D261)' };
 const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/slim.mjs', 'tools/engine-lib.mjs', 'tools/browser.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
 // a module's file (engine/modules/<name>.js) and the kits that carry it: the slices that name it, or a module that needs it
 const MODULE = /^engine\/modules\/([a-z0-9-]+)\.js$/;
@@ -156,9 +146,8 @@ function inliners(files) {
     if (files.includes(set)) out[kind].push(slice.replace(/^\d+-|\.js$/g, ''));
   return out;
 }
-// a doc in a folder of code (a .md under src/ or engine/: Emberdeep's DESIGN.md and TUNING.md, the modules' README, the
-// handoff package's two) is none of that folder's code, and no suite of it reads one: only a path that names it whole selects
-// a suite for it (contract reads the package's two, as the build copies them)
+// a doc in a folder of code (a .md under src/ or engine/: Emberdeep's DESIGN.md and TUNING.md, the modules' README) is none
+// of that folder's code, and no suite of it reads one: only a path that names it whole selects a suite for it
 const DOC = /^(src|engine)\/.+\.md$/;
 // what is not a source: the build's output, the changelog, test pictures
 const IGNORE = ['examples/', 'dist/', 'index.html', 'check-output/', 'CHANGELOG.md'];
@@ -204,8 +193,7 @@ function versionOnly(base, f) {
 const covers = (paths, f) => paths.some(p => p === '*' || f === p || (f.startsWith(p) && !DOC.test(f))) && !(paths === EVERYTHING && NOT_EVERYTHING.some(p => f === p || f.startsWith(p)));
 
 let chosen, why = {};
-const rests = name => !opt('waiting') && WAITING[name], resting = () => SUITES.filter(s => rests(s[0])).map(s => `  resting: ${s[0]}, ${WAITING[s[0]]}; --waiting runs it`).join('\n');
-if (opt('all')) { chosen = SUITES.filter(s => !rests(s[0])); if (resting()) console.log(resting()); }
+if (opt('all')) chosen = SUITES.slice();
 else {
   const { base, files, scripts } = changedFiles(), every = files.filter(f => covers(EVERYTHING, f) && !(scripts && f === 'package.json')), all = every.length > 0;
   console.log(`changed since ${base}: ${files.length ? files.join(', ') : 'nothing but version numbers, the build\'s output or the changelog'}${scripts ? ' (package.json: its scripts alone)' : ''}`);
@@ -234,11 +222,9 @@ else {
     return [s[0], o.quick.args ? s[1] + ' ' + o.quick.args : s[1], s[2], { ...o, parts: o.quick.parts, mins: o.quick.mins, form: 'quick' }];
   });
   chosen.sort((a, b) => SUITES.findIndex(s => s[0] === a[0]) - SUITES.findIndex(s => s[0] === b[0]));
-  chosen = chosen.filter(s => !rests(s[0]));
   for (const [name] of chosen) console.log(`  ${name.padEnd(13)} ${why[name]}`);
-  const skipped = SUITES.filter(s => !chosen.some(c => c[0] === s[0]) && !rests(s[0])).map(s => s[0]);
+  const skipped = SUITES.filter(s => !chosen.some(c => c[0] === s[0])).map(s => s[0]);
   if (skipped.length) console.log(`  skipped: ${skipped.join(', ')}`);
-  if (resting()) console.log(resting());
 }
 /** the jobs of the chosen suites: a suite, or each part of one that is run in parts (a quick form's named so) */
 const jobsOf = list => list.flatMap(([name, cmd, , o = {}]) => (o.parts || ['']).map((part, i) => ({ name, id: name + (o.form ? ' ' + o.form : '') + (o.parts ? ' ' + (i + 1) + '/' + o.parts.length : ''), cmd: part ? cmd + ' ' + part : cmd, alone: !!o.alone, mins: (o.mins || .1) / (o.parts || ['']).length })));

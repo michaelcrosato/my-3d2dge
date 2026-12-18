@@ -10,7 +10,7 @@ replayable sessions, tweens, scripts, transitions, weather, and more.
 
 AGENTS: this header is the whole manual. Build games from it; you do not need to read the code below.
 Read a section to debug it, or to change it (the engine is yours to change, in any way you see fit): each starts
-with "// ---- N. NAME" (grep "// ---- 10." for the Humanoid). With the handoff package, grep API-INDEX.md for a name
+with "// ---- N. NAME" (grep "// ---- 10." for the Humanoid). With the repository, grep API-INDEX.md for a name
 first: one line each (a † marks the full engine's only).
 
 ## Host it
@@ -19,7 +19,7 @@ first: one line each (a † marks the full engine's only).
 <body><canvas id="screen"></canvas><script src="my-3d2dge-agent.js"></script><script src="game.js"></script></body></html>
 For a single-file game, paste both scripts inline, a backslash before the slash of each closing script tag in them
 (this header has one). Start every game with: const E = My3D2dge;
-Modules (engine/modules/<name>.js; the handoff's modules/): one system each, a <script> after this file when its manual
+Modules (engine/modules/<name>.js in the repository): one system each, a <script> after this file when its manual
 (its header) says it loads after the agent edition.
 
 ## Mental model

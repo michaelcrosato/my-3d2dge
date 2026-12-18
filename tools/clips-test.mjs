@@ -17,17 +17,15 @@
 //      every step (it would stay on its first pose) is said once, with what to write instead
 //  12. what was there before still works: rig.mocap = lib.sample(clip, t) by hand, on a driven rig, as the lab and
 //      Emberdeep play clips; and every clip of the hero's set plays whole with every joint a number
-//  13. the tools and the package's example, once, from the sources: anim-find finds a clip by words, anim-strip says a
-//      clip in words and draws its PNG, a wrong name in a command names the clip meant, the example's set
-//      (src/handoff/clips/moves.js) is what anim-set cuts today, and the example (src/handoff/clips/) passes its own
-//      test in a folder laid out as the handoff package is, in English and in the test language
+//  13. the tools, once, from the sources: anim-find finds a clip by words, anim-strip says a clip in words and draws its
+//      PNG, a wrong name in a command names the clip meant, and anim-set cuts a small set from two sets that share a
+//      library, which a rig plays by name (the handoff package's clips example, which held such a set, retired: D277)
 // Usage: node tools/clips-test.mjs [--out check-output/clips-test]   (needs no build and no browser). Exit code 1 on failure.
 import vm from 'node:vm';
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { root, EDITIONS } from './engine-lib.mjs';
-import { join, resolve, dirname } from 'node:path';
-import { gameLines, blockHTML } from './lines.mjs';
+import { join, resolve } from 'node:path';
 
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const f2 = v => (+v).toFixed(2), f3 = v => (+v).toFixed(3);
@@ -267,7 +265,7 @@ for (const edition of ['full', 'agent']) {
   check('no engine warnings', !warns.length, warns.slice(0, 3).join(' | '));
 }
 
-console.log('\n13. the tools and the package\'s example');
+console.log('\n13. the tools');
 {
   const at = process.argv.indexOf('--out'), out = resolve(root, at > 0 ? process.argv[at + 1] : 'check-output/clips-test');
   rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
@@ -291,19 +289,17 @@ console.log('\n13. the tools and the package\'s example');
   chk('a wrong name in a command fails, names the clip meant and lists the set\'s', slip.code === 1 && /Did you mean "Victory"\?/.test(slip.out) && /HERO has 15 clips/.test(slip.out), last(slip.out));
 
   const cut = node(['tools/anim-set.mjs', 'src/mocap/sets/hero.js', 'src/mocap/sets/quaternius.js', '--clips', 'HERO:Victory,HERO:PickUp_Table,HERO:Death01,HERO:LayToIdle,HERO:Idle_FoldArms_Loop,Roll_RM', '--name', 'MOVES', '--title', 'Clips example', '--out', join(out, 'moves.js')]);
-  let same = false; try { same = readFileSync(join(out, 'moves.js'), 'utf8') === read('src/handoff/clips/moves.js'); } catch (e) {}
-  chk('the example\'s set is what anim-set cuts today from the hero\'s set and Quaternius\' (two sets that share a library)', cut.code === 0 && same, last(cut.out));
-
-  // the example, in a folder laid out as the handoff package is (tools/build.mjs: its HANDOFF list)
-  const pkg = join(out, 'package'), put = (to, text) => { mkdirSync(dirname(join(pkg, to)), { recursive: true }); writeFileSync(join(pkg, to), text); };
-  put('my-3d2dge.js', read(EDITIONS.full));
-  for (const f of ['src/mocap/readable.js', 'src/mocap/mocap.js']) put(f, read(f));
-  for (const f of readdirSync(join(root, 'src/handoff/clips'))) put('clips/' + f, f === 'index.html' ? read('src/handoff/clips/' + f).replace('<!-- @lines -->', () => blockHTML(gameLines(['src/handoff/clips/game.js'], { modules: [] }))) : read('src/handoff/clips/' + f));
-  const page = readFileSync(join(pkg, 'clips/index.html'), 'utf8'), srcs = [...page.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  chk('the example\'s page loads the engine, the two clip scripts, its set and its game, in that order', srcs.join(' ') === '../my-3d2dge.js ../src/mocap/readable.js ../src/mocap/mocap.js moves.js game.js', srcs.join(' '));
-  const en = node(['clips/test.mjs'], pkg), xa = node(['clips/test.mjs'], pkg, { LANG_TEST: 'en-XA' });
-  chk('the example passes its own test (node clips/test.mjs)', en.code === 0 && !/^FAIL /m.test(en.out) && (en.out.match(/^ok {3}/gm) || []).length >= 15, last(en.out));
-  chk('and in the test language (LANG_TEST=en-XA)', xa.code === 0 && !/^FAIL /m.test(xa.out), last(xa.out));
+  let got = null;
+  try {   // (the cut set after the engine and the player, as a page loads them; a rig driven by it plays a clip by name)
+    const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx);
+    for (const f of [EDITIONS.full, 'src/mocap/readable.js', 'src/mocap/mocap.js']) vm.runInContext(read(f), ctx, { filename: f });
+    vm.runInContext(readFileSync(join(out, 'moves.js'), 'utf8'), ctx, { filename: 'moves.js' });
+    const S = ctx.MOCAP.MOVES, rig = ctx.Mocap.drive(new ctx.My3D2dge.Humanoid({ seed: 7 }), S);
+    rig.clips.play('Victory'); for (let i = 0; i < 30; i++) rig.update(1 / 60, { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 });
+    got = { from: S.from, names: rig.clips.lib.names, playing: rig.clips.name === 'Victory' && rig.clips.playing && finite(rig) };
+  } catch (e) { got = { error: e.message }; }
+  const SIX = ['Victory', 'PickUp_Table', 'Death01', 'LayToIdle', 'Idle_FoldArms_Loop', 'Roll_RM'];
+  chk('anim-set cuts six clips from the hero\'s set and Quaternius\' (two sets that share a library) into one, which a rig plays by name', cut.code === 0 && !!got && !got.error && String(got.from) === 'HERO,QUATERNIUS' && got.names.length === 6 && SIX.every(n => got.names.includes(n)) && got.playing, last(cut.out) + ' ' + JSON.stringify(got));
 }
 
 console.log(problems.length ? `\n${problems.length} problem(s):\n  ` + problems.join('\n  ') : '\nall clip player checks passed');

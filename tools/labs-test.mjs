@@ -1,7 +1,8 @@
 // Labs check: the Labs page (examples/labs.html, built from src/labs.json) and the way back to it. It serves the repo with
 // the pages' short addresses (tools/routes.json), opens the Labs page at /labs and /labs.html, and opens every link on it: each
 // must load (status 200) without a page error. As files on disk, every link must point at a file that exists. The list
-// holds together: each next names a page on it, and each page of a line says when it was made. Each lab's
+// holds together: each next names a page on it, each page of a line says when it was made, and an entry of history (a
+// page retired, D277: its card alone) has no page and no link. Each lab's
 // "All labs" link and the game's Settings button (Keys & help) must reach the Labs page, and held upright on a phone every lab's
 // picture must fill the screen with none of its buttons running off the edge (the Asset Lab, a page: nothing off its side).
 // An entry's own link, its heading, opens what the entry names: the Playground's opens the playground in Emberdeep, not the
@@ -56,13 +57,15 @@ await page.goto(SITE + '/labs.html');
 if (JSON.stringify(await links()) !== JSON.stringify(siteLinks)) fail('/labs.html links differ from /labs');
 const labs = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8'));
 for (const S of labs.sections) if (!sections.includes(S.title)) fail('section missing: ' + S.title);
-// the list's own links: each next (the page a prototype led to) is on the list, and each page of a line says when it was made
-const pages = new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)));
+// the list's own links: each next (the page a prototype led to) is on the list, each page of a line says when it was made,
+// and an entry of history names no page and no link (the Labs page shows its card with none)
+const pages = new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)).filter(Boolean));
 for (const S of labs.sections) for (const L of S.entries) {
   if (L.next && !pages.has(L.next)) fail(`${L.title}: next is ${L.next}, not a page on the list`);
   if (S.line && !L.made) fail(`${L.title}: a page of the line "${S.title}" with no made`);
+  if (L.history ? L.page || (L.links || []).length : !L.page) fail(`${L.title}: ${L.history ? 'history, with a page or a link' : 'no page'}`);
 }
-const want = labs.sections.reduce((n, S) => n + S.entries.reduce((m, L) => m + 1 + L.links.length, 0), 0);
+const want = labs.sections.reduce((n, S) => n + S.entries.reduce((m, L) => m + (L.history ? 0 : 1 + L.links.length), 0), 0);
 if (siteLinks.length !== want) fail(`the Labs page shows ${siteLinks.length} links, src/labs.json has ${want}`);
 let opened = 0;
 for (const href of [...new Set(siteLinks)]) {
@@ -164,11 +167,11 @@ for (const r of ['/?play=emberdeep', '/?play=3d-action#action']) {
   for (const e of errors) fail(`${r} (served): page error: ${e}`);
 }
 // the way back: a page's All labs link comes back to the play file's home, Emberdeep, at the page's place (?#<page id>:
-// the Emberwell's exhibit); the game's Every page button (Settings, Keys & help) to the list
-await page.goto(PLAY + '?play=arena');
+// the Mocap Lab's stage in the Workshop); the game's Every page button (Settings, Keys & help) to the list
+await page.goto(PLAY + '?play=mocap-lab');
 await Promise.all([page.waitForURL(u => !new URL(u).searchParams.get('play')), page.locator('a.to-labs').click()]);
-const back = await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.inside === 'museum' && __ed.ED.L.places && __ed.ED.L.places.some(p => p.key === 'line/emberwell' && Math.hypot(__ed.ED.hero.x - p.vx, __ed.ED.hero.y - p.vy) < 1), null, { timeout: 30000 }).then(() => true, () => false);
-if (!back) fail('?play=arena: its way back didn\'t reach the Emberwell\'s exhibit in Emberdeep, the play file\'s home');
+const back = await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.inside === 'workshop' && __ed.ED.L.places && __ed.ED.L.places.some(p => p.key === 'keep/mocap_lab' && Math.hypot(__ed.ED.hero.x - p.vx, __ed.ED.hero.y - p.vy) < 1), null, { timeout: 30000 }).then(() => true, () => false);
+if (!back) fail('?play=mocap-lab: its way back didn\'t reach the Mocap Lab\'s stage in Emberdeep\'s Workshop, the play file\'s home');
 await page.goto(PLAY + '?play=emberdeep');
 await page.waitForFunction(() => window.__ed && __ed.UI); await page.evaluate(() => __ed.UI.open('settings', { tab: 'help' }));
 await Promise.all([page.waitForURL(u => new URL(u).searchParams.has('list')), page.getByRole('button', { name: 'Every page ↗' }).click()]);
@@ -185,13 +188,9 @@ for (const [where, list] of [['the Labs page', SITE + '/labs'], ['the play file\
   if (!at) fail(`${where}: the Playground's own link (${href.replace(SITE, '').replace(PLAY, 'index.html')}) opened ${await page.evaluate(() => window.__ed && __ed.game ? 'Emberdeep\'s ' + __ed.game.sceneName : 'no game')}, not the playground`);
 }
 
-/* the handoff package for coding agents (dist/handoff/) is served at /handoff/ */
-for (const path of ['/handoff/', '/handoff/README.md', '/handoff/game/index.html', '/handoff/tools/check.mjs']) {
-  const r = await fetch(SITE + path); if (r.status !== 200) fail(`${path} gave ${r.status}, not the handoff package's file`);
-}
-
 /* the way back: each lab's "All labs" link, and the game's Settings (Keys & help) */
-for (const lab of ['mocap-lab', 'asset-lab', 'perspective-lab', 'stress-test', 'arena']) {
+const LABS_BACK = ['mocap-lab', 'asset-lab'], LABS_UP = ['mocap-lab'];
+for (const lab of LABS_BACK) {
   await page.goto(SITE + '/' + lab);
   const a = page.locator('a.to-labs');
   if (await a.count() !== 1) { fail(lab + ': no All labs link'); continue; }
@@ -206,7 +205,7 @@ if (await page.textContent('h1') !== 'Labs') fail('the Settings button (Every pa
 
 /* held upright on a phone, every lab's picture fills the screen (the engine's portrait sizing) */
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-for (const lab of ['mocap-lab', 'perspective-lab', 'stress-test', 'arena']) {
+for (const lab of LABS_UP) {
   await phone.goto(SITE + '/' + lab);
   await phone.waitForTimeout(500);
   const fills = await phone.evaluate(() => { const sc = (window.__mocap || window.__game).game.screen; return sc.W * sc.S >= sc.canvas.width - sc.S && sc.H * sc.S >= sc.canvas.height - sc.S; });
@@ -224,4 +223,4 @@ if (!wide.shown || !wide.tiles) fail('asset-lab: #barrel did not show the barrel
 await browser.close();
 server.close();
 if (problems.length) { console.error('labs check FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
-console.log(`labs check passed: ${siteLinks.length} links (${opened} pages opened on the site, all found as files); the play file: ${ids.length} pages letter for letter, ${played} routes played from the file (${threeD.size} pages in 3D), each page's own settings, ${moved} of the editions' old addresses at their kits, the way back from 2; the way back from 5 labs and the game, 4 labs fill an upright phone, their buttons on screen, the Asset Lab fits one`);
+console.log(`labs check passed: ${siteLinks.length} links (${opened} pages opened on the site, all found as files); the play file: ${ids.length} pages letter for letter, ${played} routes played from the file (${threeD.size} pages in 3D), each page's own settings, ${moved} of the editions' old addresses at their kits, the way back from 2; the way back from ${LABS_BACK.length} labs and the game, ${LABS_UP.length} lab${LABS_UP.length === 1 ? '' : 's'} ${LABS_UP.length === 1 ? 'fills' : 'fill'} an upright phone, ${LABS_UP.length === 1 ? 'its' : 'their'} buttons on screen, the Asset Lab fits one`);

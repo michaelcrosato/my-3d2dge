@@ -18,8 +18,9 @@
   Lantern Quarter holds the road and the labs: D139) with this list at #list and ?list, so the one file plays everything,
   from disk or from any server. Edit the list, not these pages. tools/labs-test.mjs opens every link of both.
   Everything is in the list's order. A bar at the top jumps to each section (it marks the one on screen). A card opens its
-  page from anywhere on it; its chips are other places to start. A line's cards are numbered, with when each was made; the
-  kits are small tiles; the Temporary cards lead with their question and say which page each one led to.
+  page from anywhere on it; its chips are other places to start. A line's cards are numbered, with when each was made (a
+  card of history, whose page retired, opens nothing: D277); the kits are small tiles; the Temporary cards lead with
+  their question and say which page each one led to.
 -->
 <style>
 :root{
@@ -58,6 +59,7 @@ h2{margin:0;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 /* a card: its title's link covers the whole card; the chips and the details sit above it */
 .card{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px 13px}
 .card:hover{border-color:var(--accent)}
+.card.history:hover{border-color:var(--line)}
 .card h3{margin:0;font-size:18px;line-height:1.25}
 .card h3 a{color:var(--ink);text-decoration:none}
 .card h3 a::after{content:"";position:absolute;inset:0;border-radius:inherit}
@@ -139,9 +141,9 @@ for (const S of LABS.sections) {
   const temp = S.id === 'temporary', kits = S.id === 'kits';
   const grid = el('div', kits ? 'grid tiles' : 'grid', '', sec);
   S.entries.forEach((L, i) => {
-    const card = el('article', 'card', '', grid), a = el('a', '', L.title, el('h3', '', '', card));
-    a.href = target(L.page, L.at || ''); el('i', '', ' →', a);
-    if (S.line) { const m = el('div', 'meta', '', card); el('span', 'step', String(i + 1), m); m.append(L.made ? 'Made ' + L.made : ''); }   // one line, in the order it was made
+    const card = el('article', L.history ? 'card history' : 'card', '', grid), h3 = el('h3', '', L.history ? L.title : '', card);
+    if (!L.history) { const a = el('a', '', L.title, h3); a.href = target(L.page, L.at || ''); el('i', '', ' →', a); }   // (history: a page retired, its card alone)
+    if (S.line) { const m = el('div', 'meta', '', card); el('span', 'step', String(i + 1), m); m.append((L.made ? 'Made ' + L.made : '') + (L.history ? (L.made ? ' · ' : '') + 'retired' : '')); }   // one line, in the order it was made
     if (L.added) el('div', 'meta', 'Added ' + L.added + ' · ' + age(L.added), card);
     if (L.question) el('p', 'q', L.question, card);
     if (L.deviates) { const d = el('p', 'dev', '', card); el('b', '', 'Deviates: ', d); d.append(L.deviates); }   // a prototype's departure from DOCTRINE.md, in a line
@@ -149,7 +151,7 @@ for (const S of LABS.sections) {
     else el('p', '', L.what, card);
     if (L.look) { const d = el('p', 'q', '', card); el('b', '', 'Look for: ', d); d.append(L.look); }   // a check's question (the To check section)
     if (L.next) { const d = el('p', 'dev', '', card); el('b', '', 'Led to: ', d); d.append(titleOf(L.next)); }
-    const links = L.links.filter(([, add]) => carried(add));
+    const links = (L.links || []).filter(([, add]) => carried(add));
     if (links.length) { const row = el('div', 'links', '', card); for (const [label, add] of links) el('a', '', label, row).href = target(L.page, add); }
   });
 }

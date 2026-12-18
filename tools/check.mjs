@@ -10,7 +10,7 @@
 // A game that sets game.debug = { snapshot() { return {...} } } gets its snapshot printed after play (its own state:
 // the hero, the objective, what an agent needs to see the game is where it should be).
 // A page that loads ES modules (a 3D game: the 3D engine and its import map) is served, as browsers load modules only
-// over http: from the folder above this tool (the repository, or the handoff package) when the page is in it, else from
+// over http: from the folder above this tool (the repository) when the page is in it, else from
 // the folder it is run in or the page's own. It plays on WebGL 2 (?backend=webgl, unless the address says otherwise), its
 // boot waited out, and a game whose canvas is clear (bg: null, a 3D world under it) is measured from the screenshot.
 import { chromium } from 'playwright';

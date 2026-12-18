@@ -12,9 +12,10 @@
 //      door's step facing out, saved again, the song whole; the room drawn in every view; #museum and #workshop just inside
 //      the door; a new game's intro saying where the quarter is
 //   3. the museum (M2): an exhibit for each of the list's road entries in its order (numbered, its diorama by its
-//      page), and the Waystone Hall's; USE (View) at each, its panel's words its entry's, PLAY and its links the
+//      entry), and the Waystone Hall's; USE (View) at each, its panel's words its entry's, PLAY and its links the
 //      list's own addresses (the page's file standalone; the play file's route in the play file, as its list links),
-//      none for history; the panel closed by Esc, by BACK and by a tap outside, its focus moved by the arrows and
+//      none for history (the Waystone Hall, and the early demos whose pages retired, D277: their plaques say so, and
+//      their list's cards have no link); the panel closed by Esc, by BACK and by a tap outside, its focus moved by the arrows and
 //      pressed by Enter; at a phone's size (touch), a laptop's and a TV's it fits the screen, every button drawn and,
 //      on touch, a finger tall; Wren on her tour, greeting, telling the road in its order; the dioramas on game time
 //      (900 sixtieths at 60 and at 120 Hz: the same state), drawn in every view; a stretched list (12 more): five in
@@ -22,7 +23,7 @@
 //      stands alone (52in1's own, D148): no PLAY and no links, its words saying where the page is, the Help naming the
 //      play file in place of Every page
 //   4. the routes (M2): #quarter (the archway's mouth, facing up the lane); #at/<key> for each exhibit (before it,
-//      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open), the one a
+//      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open; history has none), the one a
 //      PLAY was pressed at first; each before any save (a quiet new hero: no intro) and with one (continued)
 //   5. the Workshop (M3): its stations by the page each opens (the great anvil the 2D kit's, the door the first 3D kit's; the Tools:
 //      the Playground's mannequin, the Asset Lab's shelf, the Mocap Lab's stage) and the Notice Board, each's View (Read) reached;
@@ -259,26 +260,28 @@ async function viewAt(page, key) {
 {
   const { page, close } = await open('museum');
   const P = await places(page), main = P.filter(X => X.room === 'museum');
-  const road = main.filter(X => !X.history).sort((a, b) => a.n - b.n);
+  const road = main.filter(X => X.n).sort((a, b) => a.n - b.n), gone = ROAD.entries.filter(L => L.history).length;
   check(JSON.stringify(road.map(X => X.key)) === JSON.stringify(roadKeys.slice(0, 5)) && road.every((X, i) => X.n === i + 1), `an exhibit for each of the road's ${road.length} entries, in its order, numbered (${road.map(X => X.n + ' ' + X.title).join(', ')})`, `the museum's road: ${JSON.stringify(road.map(X => [X.n, X.key]))}, the list's ${JSON.stringify(roadKeys)}`);
+  check(gone > 0 && road.every((X, i) => X.history === !!ROAD.entries[i].history), `the ${gone} whose pages retired are history (D277): ${road.filter(X => X.history).map(X => X.title).join(', ')}`, 'history: ' + JSON.stringify(road.map(X => [X.key, X.history])));
   const LOOK = { scarfrunner: 'scarf', emberwell: 'arena', perspective_lab: 'lens', stress_test: 'crowd', emberdeep: 'window' };
-  check(road.every(X => LOOK[X.key.split('/')[1]] === X.look), `each its own diorama, by its page (${road.map(X => X.look).join(', ')})`, 'the dioramas: ' + JSON.stringify(road.map(X => [X.key, X.look])));
-  const hall = main.find(X => X.history);
-  check(hall && hall.key === 'museum/the_waystone_hall' && hall.look === 'hall', 'and one the list doesn\'t name: the Waystone Hall (history), the Rune Hall in miniature', 'the Waystone Hall\'s exhibit: ' + JSON.stringify(hall));
+  check(road.every(X => LOOK[X.key.split('/')[1]] === X.look), `each its own diorama, by its entry (${road.map(X => X.look).join(', ')})`, 'the dioramas: ' + JSON.stringify(road.map(X => [X.key, X.look])));
+  const hall = main.find(X => !X.n);
+  check(hall && hall.key === 'museum/the_waystone_hall' && hall.look === 'hall' && hall.history, 'and one the list doesn\'t name: the Waystone Hall (history), the Rune Hall in miniature', 'the Waystone Hall\'s exhibit: ' + JSON.stringify(hall));
   // USE at each: View, its panel, its words its entry's, its buttons
   for (const X of main) {
-    const v = await viewAt(page, X.key), E0 = X.history ? null : ROAD.entries[X.n - 1];
+    const v = await viewAt(page, X.key), E0 = X.n ? ROAD.entries[X.n - 1] : null;
     check(v.verb === 'View' && (v.prompt || '').endsWith('View ' + X.title), `${X.key}: before it USE says "View ${X.title}", the touch button View`, `${X.key}: before it the prompt is ${JSON.stringify(v.prompt)} (${v.verb})`);
-    const want = E0 ? ['PLAY', ...E0.links.map(([l]) => l.toUpperCase()), 'BACK'] : ['BACK'];
+    const want = E0 && !E0.history ? ['PLAY', ...E0.links.map(([l]) => l.toUpperCase()), 'BACK'] : ['BACK'];
     check(v.top === 'exhibit' && v.key === X.key && JSON.stringify(v.buttons) === JSON.stringify(want), `${X.key}: USE opens its panel: ${v.buttons.join(', ')}`, `${X.key}: the panel ${v.top} (${v.key}), its buttons ${JSON.stringify(v.buttons)}, the list's ${JSON.stringify(want)}`);
-    const madeLine = X.history ? 'V0.113.0 TO V0.121.0' : 'MADE ' + E0.made.toUpperCase();
+    const madeLine = !E0 ? 'V0.113.0 TO V0.121.0' : 'MADE ' + E0.made.toUpperCase() + (E0.history ? '  •  RETIRED' : '');
     const words = v.words.join('\n');
     check(v.words.includes(X.title) && words.includes(madeLine) && words.includes('THE HALL OF THE ROAD'), `${X.key}: its panel says its title, when it was made (${madeLine}) and where`, `${X.key}: the panel drew ${JSON.stringify(v.words.slice(0, 12))}`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(120);
     check(!(await page.evaluate(() => __ed.UI.top())), `${X.key}: Esc closes it`, `${X.key}: Esc left ${await page.evaluate(() => __ed.UI.top() && __ed.UI.top().id)} open`);
   }
-  // PLAY and the links, standalone: the page's own file beside this one (TOWN.open stubbed), the arrows and Enter
-  const em = road.find(X => X.key === 'line/emberwell'), EW = ROAD.entries[em.n - 1];
+  // PLAY and the links, standalone: the page's own file beside this one (TOWN.open stubbed), the arrows and Enter (on the
+  // road's one exhibit with a page left, Emberdeep's)
+  const em = road.find(X => X.key === 'line/emberdeep'), EW = ROAD.entries[em.n - 1];
   await viewAt(page, em.key);
   const opened = await page.evaluate(async n => {
     const e = __ed, out = [], was = e.TOWN.open; e.TOWN.open = h => out.push(h);
@@ -288,8 +291,8 @@ async function viewAt(page, key) {
     e.TOWN.open = was; return { out, left: My3D2dge.store.get('ed:quarter:left') };
   }, EW.links.length + 1);
   const wantFile = [fileHref(EW.page), ...EW.links.map(([, a]) => fileHref(EW.page, a))];
-  check(JSON.stringify(opened.out) === JSON.stringify(wantFile), `standalone, Emberwell's PLAY and its links open the page's own file (${opened.out.join(', ')}), by the arrows and Enter`, `standalone, Emberwell's buttons opened ${JSON.stringify(opened.out)}, the list's ${JSON.stringify(wantFile)}`);
-  check(opened.left && opened.left.key === em.key && opened.left.pid === 'arena', 'its PLAY remembered (the way home finds it first)', 'remembered: ' + JSON.stringify(opened.left));
+  check(JSON.stringify(opened.out) === JSON.stringify(wantFile), `standalone, Emberdeep's PLAY and its links open the page's own file (${opened.out.join(', ')}), by the arrows and Enter`, `standalone, Emberdeep's buttons opened ${JSON.stringify(opened.out)}, the list's ${JSON.stringify(wantFile)}`);
+  check(opened.left && opened.left.key === em.key && opened.left.pid === 'emberdeep', 'its PLAY remembered (the way home finds it first)', 'remembered: ' + JSON.stringify(opened.left));
   // BACK and a tap outside close it
   await viewAt(page, em.key);
   const back = await page.evaluate(() => { const e = __ed, n = e.TOWN.quarter.buttons(e.TOWN.quarter.panel.X).length; e.UI.focus = n - 1; e.UI.keyNav = true; dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); return !e.UI.top(); });
@@ -343,7 +346,8 @@ async function viewAt(page, key) {
       e.TOWN.open = was; e.UI.closeAll(); return out;
     }, (await page.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X).length)) - 1));
   }
-  check(JSON.stringify(got) === JSON.stringify(anchors.slice(0, P.length)), `in the play file, each exhibit's PLAY and links are the list's own anchors (${got.flat().length}: ${got.map(a => a[0]).join(', ')})`, 'in the play file the buttons opened ' + JSON.stringify(got) + ', the list\'s anchors ' + JSON.stringify(anchors));
+  const linked = anchors.filter(a => a.length), bare = anchors.length - linked.length;   // (a card of history has no link)
+  check(JSON.stringify(got) === JSON.stringify(linked.slice(0, P.length)) && bare === ROAD.entries.filter(L => L.history).length, `in the play file, each exhibit's PLAY and links are the list's own anchors (${got.flat().length}: ${got.map(a => a[0]).join(', ')}), and the ${bare} cards of history have none`, 'in the play file the buttons opened ' + JSON.stringify(got) + ', the list\'s anchors ' + JSON.stringify(anchors));
   await close('the museum in the play file');
 }
 // the devices: at a phone's size (touch), a laptop's and a TV's, every exhibit's panel fits, every button drawn; on touch a finger tall
@@ -417,12 +421,12 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
 {
   const file = join(mkdtempSync(join(tmpdir(), 'ed-alone-')), 'emberdeep.html');
   writeFileSync(file, readFileSync(fileURLToPath(PAGE), 'utf8').replace('</head>', '<meta name="my3d2dge:standalone" content="1">\n</head>'));
-  const { page, close } = await open('at/line/emberwell', undefined, { url: pathToFileURL(file).href });
+  const { page, close } = await open('at/line/emberdeep', undefined, { url: pathToFileURL(file).href });
   await page.waitForFunction(() => __ed.UI.top() && __ed.UI.top().id === 'exhibit', null, { timeout: 15000 }).catch(() => {});
   const r = await page.evaluate(() => { const T = __ed.TOWN, X = T.quarter.panel.X, F = T.quarter.fit(__ed.game.W, __ed.game.H);
     return { alone: T.standalone(), every: T.everyPage(), buttons: X ? T.quarter.buttons(X) : null, links: X ? (X.entry.links || []).length : 0, words: F ? F.L.words.join(' ') : '' }; });
   check(r.alone && r.every === null && r.buttons && !r.buttons.includes('PLAY') && r.buttons.length === 1 && r.buttons[0] === 'BACK' && r.links > 0 && /52in1/.test(r.words),
-    'standing alone: Emberwell\'s panel has no PLAY and none of its links, only BACK, and its words say where its page is', 'standing alone: ' + JSON.stringify(r));
+    'standing alone: Emberdeep\'s panel has no PLAY and none of its links, only BACK, and its words say where its page is', 'standing alone: ' + JSON.stringify(r));
   await page.evaluate(() => { __ed.UI.close('exhibit'); __ed.UI.open('settings', { tab: 'help' }); });
   await page.waitForFunction(() => document.querySelector('dialog.ed-dialog[open]'), null, { timeout: 8000 }).catch(() => {});
   const help = await page.evaluate(() => { const d = document.querySelector('dialog.ed-dialog[open]'); return d ? { button: [...d.querySelectorAll('button')].some(b => /Every page/.test(b.textContent)), told: /in its play file/.test(d.textContent) } : null; });
@@ -443,8 +447,8 @@ for (const [i, key] of roadKeys.slice(0, 5).concat(['museum/the_waystone_hall'])
   const { page, close } = await open('at/' + key);
   const s = await state(page), r = await page.evaluate(k => { const e = __ed, X = e.ED.L.places.find(p => p.key === k); return { X: X && { vx: X.vx, vy: X.vy, face: X.face }, top: e.UI.top() && e.UI.top().id, open: e.TOWN.quarter.panel.X && e.TOWN.quarter.panel.X.key, card: !!e.UI.card && e.UI.cardT > 0 }; }, key);
   check(s.inside === 'museum' && r.X && near(s.x, r.X.vx) && near(s.y, r.X.vy) && angOff(s.facing, r.X.face) < .05 && r.top === 'exhibit' && r.open === key && !r.card, `#at/${key}: in the museum before it, facing it, its panel open; a quiet new hero (no intro)`, `#at/${key}: ` + JSON.stringify([s.inside, s.x, s.y, s.facing, r]));
-  if (i < 5) {
-    // the page's way home (#<its id>), with a save now: before its exhibit, nothing open, that hero continued
+  if (i < 5 && ROAD.entries[i].page) {
+    // the page's way home (#<its id>), with a save now: before its exhibit, nothing open, that hero continued (history: no page, none)
     await page.evaluate(() => { __ed.UI.closeAll(); __ed.ED.hero.gold = 900 + 1; __ed.saveGame(); });
     const pid = ROAD.entries[i].page;
     await page.goto('about:blank'); await page.goto(PAGE + '#' + pid);
@@ -665,7 +669,7 @@ for (const address of ['?list', '#list', '#kits', '#check']) {
 // a broken boot: back to the list, at the section its address named
 for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } })`, '#at/check/' + keyOf(CHECK, CHECK.entries[0]).split('/')[1], 'check'],
   ['Emberdeep never stepping once its boot ends', `(() => { const raf = window.requestAnimationFrame.bind(window); let stop = false, armed = false;
-    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#arena', null]]) {
+    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#mocap-lab', null]]) {
   const { page, ctx } = await rootPage(address, { init });
   await page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 20000 }).catch(() => {});
   await listUp(page).catch(() => {});
@@ -682,7 +686,7 @@ for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `O
   check(block && !missing.length && Object.keys(block.lines).some(k => k.startsWith('engine.')), `the head's lines: the list's prose, every word of it a labs.* line (${prose.length}), and the engine's`, 'not lines: ' + JSON.stringify(missing.slice(0, 4)));
 }
 // every carried page's way home (?#<its id>): at its place in the quarter, nothing open (a folded kit's, its host's)
-const PLACE = { 'scarfrunner-side': 'line/scarfrunner', arena: 'line/emberwell', 'perspective-lab': 'line/perspective_lab', 'stress-test': 'line/stress_test', emberdeep: 'line/emberdeep', shooter: 'kits/shooter', '3d-action': 'kits/3d_action', '3d-shooter': 'kits/3d_action', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
+const PLACE = { emberdeep: 'line/emberdeep', shooter: 'kits/shooter', '3d-action': 'kits/3d_action', '3d-shooter': 'kits/3d_action', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
 const TEMPORARY = new Set(((LABS.sections.find(S => S.id === 'temporary') || {}).entries || []).map(L => L.page));   // (a prototype comes and goes: its place is its scaffold)
 for (const [id] of playPages('.')) {
   const { page, ctx, errors } = await rootPage('?#' + id);
@@ -694,28 +698,28 @@ for (const [id] of playPages('.')) {
 }
 // leaving by PLAY: the address names where he stood (#at/<key>), so the browser's Back comes back to it, its panel open
 // (D127); the address's language (?lang=, as 52in1 passes it) goes into the page, and the page's way home, which drops
-// it, gets it back
+// it, gets it back (the Mocap Lab's station: a page with an All labs link, the road's early demos retired)
 {
-  const { page, ctx, errors } = await rootPage('?lang=en-XA#at/line/emberwell');
+  const { page, ctx, errors } = await rootPage('?lang=en-XA#at/keep/mocap_lab');
   const panelOn = key => page.waitForFunction(k => window.__ed && __ed.UI.top() && __ed.UI.top().id === 'exhibit' && __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key === k, key, { timeout: 30000 }).then(() => true, () => false);
-  await emberdeepUp(page).catch(() => {}); await panelOn('line/emberwell'); await page.waitForTimeout(300);
-  await page.evaluate(() => window.history.replaceState(null, '', '?lang=en-XA#museum'));   // (as if he had walked there from the door)
+  await emberdeepUp(page).catch(() => {}); await panelOn('keep/mocap_lab'); await page.waitForTimeout(300);
+  await page.evaluate(() => window.history.replaceState(null, '', '?lang=en-XA#workshop'));   // (as if he had walked there from the door)
   for (const k of ['ArrowDown', 'ArrowUp']) { await page.keyboard.press(k); await page.waitForTimeout(100); }   // (the arrows take the focus: PLAY)
-  await Promise.all([page.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
+  await Promise.all([page.waitForURL(u => /[?&]play=mocap-lab\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
   const out = await page.evaluate(() => location.search);
   await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
   await page.goBack().catch(() => {});
   await emberdeepUp(page).catch(() => {});
-  const backOpen = await panelOn('line/emberwell'), backAt = await page.evaluate(() => location.search + location.hash);
+  const backOpen = await panelOn('keep/mocap_lab'), backAt = await page.evaluate(() => location.search + location.hash);
   await page.goForward().catch(() => {});
   await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
   await Promise.all([page.waitForURL(u => !/[?&]play=/.test(u), { timeout: 15000 }).catch(() => {}), page.locator('a.to-labs').click().catch(() => {})]);
   await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(400);
   const home = await page.evaluate(() => ({ search: location.search, hash: location.hash, inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
-  check(out === '?play=arena&lang=en-XA', 'PLAY carries the address\'s ?lang= into the page (?play=arena&lang=en-XA)', 'PLAY went to ' + out);
-  check(backOpen && backAt === '?lang=en-XA#at/line/emberwell', 'the browser\'s Back: Emberwell\'s exhibit, its panel open (the address PLAY wrote: ?lang=en-XA#at/line/emberwell)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
-  check(home.search === '?lang=en-XA' && home.hash === '#arena' && home.inside === 'museum' && !home.top && !errors.length,
-    'the page\'s way home (All labs: ?#arena) gets the language back (?lang=en-XA#arena), in the museum, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
+  check(out === '?play=mocap-lab&lang=en-XA', 'PLAY carries the address\'s ?lang= into the page (?play=mocap-lab&lang=en-XA)', 'PLAY went to ' + out);
+  check(backOpen && backAt === '?lang=en-XA#at/keep/mocap_lab', 'the browser\'s Back: the Mocap Lab\'s station, its panel open (the address PLAY wrote: ?lang=en-XA#at/keep/mocap_lab)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
+  check(home.search === '?lang=en-XA' && home.hash === '#mocap-lab' && home.inside === 'workshop' && !home.top && !errors.length,
+    'the page\'s way home (All labs: ?#mocap-lab) gets the language back (?lang=en-XA#mocap-lab), in the Workshop, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
   await ctx.close();
 }
 // EVERY PAGE (and Settings' "Every page ↗") keeps the address's ?lang= as PLAY does, and so does every link of the list
@@ -768,7 +772,7 @@ const panelWords = (page, id) => page.evaluate(id => {
 }, id);
 {
   const note = keyOf(CHECK, CHECK.entries[0]), kit = (LABS.sections.find(S => S.id === 'kits').entries.map(e => keyOf(LABS.sections.find(S => S.id === 'kits'), e)).find(k => !/^kits\/(2d|3d)_kits$/.test(k) && !/anim/.test(k)));
-  for (const [what, address] of [['Emberwell\'s panel', '#at/line/emberwell'], ['a note\'s panel', '#at/' + note], ['a folded kit\'s panel', '#at/' + kit], ['the Waystone Hall\'s panel', '#at/museum/the_waystone_hall']]) {
+  for (const [what, address] of [['Emberwell\'s panel (history)', '#at/line/emberwell'], ['a note\'s panel', '#at/' + note], ['a folded kit\'s panel', '#at/' + kit], ['the Waystone Hall\'s panel', '#at/museum/the_waystone_hall']]) {
     const { page, ctx, errors } = await rootPage('?lang=en-XA' + address);
     await emberdeepUp(page).catch(() => {});
     await page.waitForFunction(() => __ed.UI.top() && __ed.UI.top().id === 'exhibit', null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);

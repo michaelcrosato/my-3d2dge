@@ -12,8 +12,8 @@
        Its modules follow it, each a script marked "inlined from engine/modules/<name>.js" that starts with its
        manual: dualsense.
     3. The games live between GAME START and GAME END: a title menu plus the SHOOTER (an open world to move through and fight in, first or third person: Apex Legends without the multiplayer) slice.
-       This is a 3D genre kit: dist/my-3d2dge.js and dist/my-3d2dge-3d.js are both engines readable, and the
-       handoff package (dist/handoff/) has every kit readable (github.com/michaelcrosato/my-3d2dge).
+       This is a 3D genre kit: dist/my-3d2dge.js and dist/my-3d2dge-3d.js are both engines readable, in the
+       repository with the index, the guide and the tools (github.com/michaelcrosato/my-3d2dge).
        To make a new game, change the slice closest to your genre into yours (its own title, play and game-over
        scenes) and delete what you don't use of the rest.
     4. SERVED, NOT DOUBLE-CLICKED: the 3D engine loads three.js r182 and Rapier 0.19.3 from /vendor/ (this repository's
@@ -33,9 +33,9 @@
 
 my-3D2dge ("My 3D 2D Game Engine") is a general-purpose retro-modern 2D game engine built for AI models. Use it to port, remaster, reimagine and remix games from the 8-bit to 64-bit eras (NES, SNES, Genesis, N64, PS1), or to make spiritual successors to them. Everything is drawn by code: no image or sound files. Characters are 3D skeletons drawn as pixel art, and the camera can be any classic 2D view.
 
-**Start from a kit where your genre has one:** a complete small game written to be copied, in three genres: the 2D SHOOTER, 3D ACTION and 3D SHOOTER (the Genre playbook below names them; any other genre starts from the quick start below or the handoff package's template game, with its recipe in `AI_GUIDE.md`). In a single file a kit's game sits between `GAME START` and `GAME END`: the starter's shell (the game, its title menu, the proof), the slice and the start; a genre kit holds one slice. In the handoff package each kit's game is `kits/<id>.js` (a 3D kit's `kits/3d-<id>.js`), readable. **To make a game, change the slice into yours, with its own title, play and game-over scenes, and delete the starter's menu. The engine is yours to change too:** fix, extend or rewrite any of it as you see fit.
+**Start from a kit where your genre has one:** a complete small game written to be copied, in three genres: the 2D SHOOTER, 3D ACTION and 3D SHOOTER (the Genre playbook below names them; any other genre starts from the quick start below, with its recipe in `AI_GUIDE.md`). In a single file a kit's game sits between `GAME START` and `GAME END`: the starter's shell (the game, its title menu, the proof), the slice and the start; a genre kit holds one slice. **To make a game, change the slice into yours, with its own title, play and game-over scenes, and delete the starter's menu. The engine is yours to change too:** fix, extend or rewrite any of it as you see fit.
 
-**Looking a name up:** grep `API-INDEX.md` (every public name, one line; members are filed under instance names: `rig.`, `talk.`, `mover.`, `flow.`, `map.`), not the engine's source. It, the guide (`AI_GUIDE.md`) and the tools are in the handoff package (`dist/handoff/`) and the repository. A 3D name (`E.World3D`, `world.camera`) is in the 3D engine's header, its manual (`engine/my-3d2dge-3d.js`; `my-3d2dge-3d.js` in the handoff package).
+**Looking a name up:** grep `API-INDEX.md` (every public name, one line; members are filed under instance names: `rig.`, `talk.`, `mover.`, `flow.`, `map.`), not the engine's source. It, the guide (`AI_GUIDE.md`) and the tools are in the repository. A 3D name (`E.World3D`, `world.camera`) is in the 3D engine's header, its manual (`engine/my-3d2dge-3d.js`, built as `dist/my-3d2dge-3d.js`).
 
 ## Quick start (a complete game)
 ```js
@@ -274,27 +274,27 @@ With no code: a **pause menu** on pausable scenes (Resume, Settings, Controls, F
 | Genre (examples) | View | Build it with | Copy slice |
 |---|---|---|---|
 | First-person shooter (Doom, GoldenEye 007, Apex Legends) | the 3D engine's first person (or third) | a level of text rows or a terrain, `world.ray` hitscan, recoil and reloads, doors (`world.thing('door')`), raiders on `world.flow()` | 3D SHOOTER |
-(This kit's 3D SHOOTER rows; API.md, in the repo and in the handoff package, has the playbook's every genre.)
+(This kit's 3D SHOOTER rows; API.md, in the repo, has the playbook's every genre.)
 
 **Sizes:** heroes 40-60 px tall at 320x240 (`size: 1.2-1.4`), bosses 1.8-2.4. Small things (coins, bullets, ships, pickups) are string sprites designed at 8-16 px, drawn at scale 2 if they are the player's ship. Keep hitboxes smaller than the art.
 
 **Feel numbers** (world units per second, tile = 16): walk 70-90, run 95-140, jump 250-320 with gravity 800, fall cap 330, dash 200-260, bullets 250-320 (player) and 70-120 (enemy), enemy walk 25-45. Hit feedback: `game.hitFx` (Effects).
 
 ## More: animation and examples outside this card
-The repo (github.com/michaelcrosato/my-3d2dge; any file at `https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/<path>`) holds more to take from. Its files are large: search them and take only what the game needs. Real 3D (`E.World3D`: first or third person, a chase camera, fixed cameras by room) is the 3D engine, `engine/my-3d2dge-3d.js`, its header its manual (the handoff package has it, `vendor/` and every 3D kit).
+The repo (github.com/michaelcrosato/my-3d2dge; any file at `https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/<path>`) holds more to take from. Its files are large: search them and take only what the game needs. Real 3D (`E.World3D`: first or third person, a chase camera, fixed cameras by room) is the 3D engine, `engine/my-3d2dge-3d.js`, its header its manual (handed on its own as `dist/my-3d2dge-3d.js`, with `dist/my-3d2dge.js` and the two libraries in `vendor/` beside it).
 - **Motion clips**: 329 clips of captured movement (a cheer, sitting down, a fall, a dance) that play on any Humanoid by name: `Mocap.drive(rig, MOCAP.MINE)` once, then `rig.clips.play('Sitting_Enter', { hold: true })`. Find one with `node tools/anim-find.mjs "sit down"`, see it with `tools/anim-strip.mjs`, cut a small set with `tools/anim-set.mjs` (`docs/CLIPS.md`, the clip card).
 - **Objects and materials** (full engine): `r.shape('barrel', x, y, 0, { facing })` draws a still object from any view and facing, `map.solid(...)` makes it solid and `map.moveSolid(sol, x, y, z, { facing })` moves it each step, carrying whoever stands on it (a raft, a lift, a turntable); `sol.pushable = true` lets a Mover with `shove` push and pull it, and `map.solidFits(sol, x, y)` says whether it would fit there; `E.MATERIALS` dresses floors (`floorMat`), walls (`face`, `roof`) and platform tiles (`mat`). `docs/ASSETS.md` is the card: the format, the library, writing one and checking it with `node tools/asset-sheet.mjs`.
 - **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game on this engine: 29 monster, boss and dummy bodies, 3 heroes and 30 skills, registered with `def(kind, id, spec)` (one search lists them); adapt them, they lean on the game's own helpers. `docs/CHARACTERS.md` is the recipe for a new body.
-- **Modules** (`engine/modules/<name>.js`; `modules/` in the handoff package): general systems in files of their own, each a `<script>` after the engine, its header its manual (read it there, or its section of the index). A kit carries the modules its slice names (`@modules` in its header); the full engine (`dist/my-3d2dge.js`; `my-3d2dge.js` in the handoff package) carries them all.
+- **Modules** (`engine/modules/<name>.js`): general systems in files of their own, each a `<script>` after the engine, its header its manual (read it there, or its section of the index). A kit carries the modules its slice names (`@modules` in its header); the full engine (`dist/my-3d2dge.js`) carries them all.
   - `dualsense` (the full engine only): a DualSense's extras (`E.DualSense.attach(game, { light, triggers, gyro, speaker, mic })`), each a row on the Controls screen: the light bar, adaptive triggers, gyro aim, the touchpad, its speaker and mic; a game plays the same without them (`docs/CONTROLS.md`). SHOOTER, 3D ACTION, 3D SHOOTER.
   - (the modules this kit carries; API.md lists every one)
   - `hub-world` (needs `hub`): one world for all of them (`E.HubWorld`): the host's copy runs it, the others send their player's input, predict him and draw the rest as the host sends it: things by kind (`list`, `pack`, `born`, `apply`), events, places every copy builds alike, `W.input(id)` read as `game.input`, corrections that glide; late, lost and malformed messages are its to bear. Online co-op and versus.
 - **Everything running**: `index.html`, the repository's home page
 
 ## Before you hand the game back
-- One IIFE starting with `const E = My3D2dge` (between the markers in a single file; `game/game.js` in the handoff package). Only your game: no leftover starter menu or unused slices. No network, no libraries.
+- One IIFE starting with `const E = My3D2dge` (between the markers in a single file; with files, `game.js` beside your page). Only your game: no leftover starter menu or unused slices. No network, no libraries.
 - Title screen and game-over screen as scenes; `pausable: true` on gameplay scenes. No pause, settings, rebinding or full-screen code of your own (they're standard); prompts from `game.input.label(action)`. Every word players read is a line (`E.t`; the Languages section).
-- The camera follows the player (`game.focus` every update) and shows the level; the HUD uses screen pixels, or `E.Shell`'s HTML for a modern game (the handoff package's template).
+- The camera follows the player (`game.focus` every update) and shows the level; the HUD uses screen pixels, or `E.Shell`'s HTML for a modern game.
 - Sound effects on jump, hit, pickup and death; music per scene.
 - The look target list above: backdrop, textured tiles, props, sized and dressed HD characters, effects, title font, lights. Compare your screenshots with Symphony of the Night or Metal Slug, not with NES games.
 - If you can run commands: `node tools/check.mjs game/index.html` (your page; add `#scene` to jump to a scene). It presses start, plays, cycles the views, prints how much of the screen is filled and how many colors it uses, adds look notes (flat areas, checkerboard dithering, low contrast, a thin palette), and fails on any error. Act on every look note. `node tools/filmstrip.mjs game/index.html#scene --steps "wait:1500 press:Enter wait:800 rec:16:2 press:KeyJ" --crop x,y,w,h` records an animation frame by frame into one contact sheet: check every attack with it (a swing must wind up, strike, and settle back without jerks or backward sweeps).
@@ -932,10 +932,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
  *    steps at once, game.input.tap('jump') and hold('right') script input, game.debug = { snapshot() { ... } } is
  *    your game's handle for tests and tools; game.stop(), start() and dispose() stop, resume and end it.
  * Errors in your game are shown on screen and in the console (game.errors).
- * THE HANDOFF PACKAGE holds this file and what it needs (dist/handoff/ in the repo):
- *    API.md, the card (read it whole; the single-file editions embed it), API-INDEX.md (every public name, one line
- *    each: search it), AI_GUIDE.md (the recipes), tools/check.mjs, filmstrip.mjs and replay.mjs, and game/, a
- *    template game with a headless test.
+ * THIS FILE IS YOURS TO CHANGE: fix, extend or rewrite any of it as you see fit. Handed on its own (dist/my-3d2dge.js:
+ *    the core and every module), its manuals are beside it in the repo: API.md, the card (read it whole; a kit's page
+ *    embeds it), API-INDEX.md (every public name, one line each: search it), AI_GUIDE.md (the recipes), and
+ *    tools/check.mjs, filmstrip.mjs and replay.mjs, which play, film and replay a game.
  * MORE, outside this file (github.com/michaelcrosato/my-3d2dge; search it and take only what a game needs, its files
  *    are large): 329 curated motion clips and 2,548 motion-capture takes as readable key poses that play on any
  *    Humanoid by name (docs/CLIPS.md is their card: tools/anim-find.mjs searches them, tools/anim-set.mjs cuts the
@@ -1028,8 +1028,9 @@ way you see fit): its sections start with "/* ===" and a number.
 <script type="module" src="/dist/my-3d2dge-3d.js"><\/script>  this file
 <script type="module" src="game.js"><\/script>                your game, a module (const E = My3D2dge;)
 Inlined into a page's own script tag instead, this file ends the page at its first closing script tag (this header has
-four): write each with a backslash before its slash, as the build's single files do. In the handoff package this page
-is game3d/index.html, its paths relative (../vendor/, ../my-3d2dge.js, ../my-3d2dge-3d.js); kits/3d-<id>.html the same.
+four): write each with a backslash before its slash, as the build's single files do. Handed on its own, this file goes
+with dist/my-3d2dge.js and vendor/'s three-0.182.0/ and rapier3d-simd-compat-0.19.3/, at the paths above (or the import
+map and the scripts pointed at where they are).
 
 ## Mental model
 - The 2D engine's units: x east, y south, z up; 16 units = 1 metre = 1 tile; speeds in units a second; angles in

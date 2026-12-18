@@ -24,8 +24,9 @@ way you see fit): its sections start with "/* ===" and a number.
 <script type="module" src="/dist/my-3d2dge-3d.js"></script>  this file
 <script type="module" src="game.js"></script>                your game, a module (const E = My3D2dge;)
 Inlined into a page's own script tag instead, this file ends the page at its first closing script tag (this header has
-four): write each with a backslash before its slash, as the build's single files do. In the handoff package this page
-is game3d/index.html, its paths relative (../vendor/, ../my-3d2dge.js, ../my-3d2dge-3d.js); kits/3d-<id>.html the same.
+four): write each with a backslash before its slash, as the build's single files do. Handed on its own, this file goes
+with dist/my-3d2dge.js and vendor/'s three-0.182.0/ and rapier3d-simd-compat-0.19.3/, at the paths above (or the import
+map and the scripts pointed at where they are).
 
 ## Mental model
 - The 2D engine's units: x east, y south, z up; 16 units = 1 metre = 1 tile; speeds in units a second; angles in

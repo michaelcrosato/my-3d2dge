@@ -13,7 +13,7 @@
 //         other, one and other always: 52in1's checker asks both of English); a note or a max for a line of its file, a max no narrower than the English;
 //         {key:action} an action of INPUT (00-core.js) or of a part's own key map (an object a constant named ..._INPUT
 //         or ..._KEYS holds: the playground's, 93-playground.js); nothing turned round right to left (lines.mjs rtlFlips, the rule of
-//         ed-lang-test's flips: each line as E.t draws it in ar-XB, and no sign before a blank or a digit in a line: a signed
+//         lines.mjs flips: each line as E.t draws it in ar-XB, and no sign before a blank or a digit in a line: a signed
 //         value is one blank, its sign in the value the code passes, '{armor} Armor' with '+' + NUM(n))
 //       the code: every id it shows (TX, TXS, TXCAPS, E.t, E.lang.t, E.lang.has, and any helper that prefixes one, as the
 //         quarter's QW: found by reading the code) a line, engine.* the engine's, labs.* the list's; a pattern
@@ -222,8 +222,8 @@ function ids() {
     if (L.brief !== undefined && typeof L.brief !== 'string') say(w, 'brief: text');
   }
   // right to left, nothing turns round (DESIGN.md, Words, Numbers): a sign before its number, a count over a count, values
-  // side by side, held as ed-lang-test holds what a page draws (lines.mjs flips), here for every line (dev.* aside: never
-  // translated), where a screen shows only some (an item's power when the bag's random item has it)
+  // side by side (lines.mjs flips), here for every line (dev.* aside: never translated), where a screen shows only some
+  // (an item's power when the bag's random item has it)
   const HOW = { 'a sign before its number': 'a signed value is one blank, its sign in the value the code passes (\'{armor} Armor\', armor: \'+\' + NUM(n)), never \'+{armor}\' or \'+4%\' in the line', 'a count over a count': 'a count over a count is blanks ({now} / {max}: E.t keeps them one run) or one value the code builds (ISO)' };
   for (const p of rtlFlips(Object.fromEntries([...lines].map(([id, l]) => [id, l.v])))) say(shown(lines.get(p.id).file), p.id + ': right to left, ' + p.problem + ' in ' + JSON.stringify(p.text) + (HOW[p.problem] ? ': ' + HOW[p.problem] : ''));
   const ENGINE = engineAll(), LABS = labsLines(JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')));

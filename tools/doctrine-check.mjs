@@ -24,8 +24,8 @@
 //    (D39).
 // 6. the kits' sizes (principle 1), said and never held to anything (D252): each kit is a whole engine, card and game for a
 //    chat model's context (dist/kits/). Counted with gpt-tokenizer only (an estimate of minified code is too rough)
-// 7. a builder's copy (D76): the manuals a builder reads (the API card, the guide, the handoff package's README, the single
-//    files' headers, the agent edition's and the 3D engine's manuals) say the engine is theirs to change ("yours to
+// 7. a builder's copy (D76): the manuals a builder reads (the API card, the guide, the single files' headers, the full
+//    engine's, the agent edition's and the 3D engine's manuals) say the engine is theirs to change ("yours to
 //    change"), and none says not to (never edit the engine, do not change it unless asked, keep everything outside GAME
 //    START and GAME END as it is, read the code only to debug).
 // 8. no code in a comment: a // comment at the end of a line of the sources whose text ends with a statement (a call or
@@ -178,11 +178,11 @@ if (opt('baseline')) {
 /* 7. a builder's copy (D76) */
 // the manuals a builder reads say the engine is theirs to change, and none says not to (the owner's call, after the v0.85.0
 // audit wrote "Never edit the engine." into the card and the guide): every page built from them (the kits' cards and
-// headers, the handoff package) follows
+// headers, the engine files a builder is handed) follows
 {
   const head = s => s.slice(0, s.indexOf('*/') + 2);   // an engine file's manual: its header
-  const COPIES = [['API.md'], ['AI_GUIDE.md'], ['src/handoff/README.md'], ['src/starter.template.html'], ['src/starter3d.template.html'],
-    ['engine/my-3d2dge-agent.js', head], ['engine/my-3d2dge-3d.js', head]];
+  const COPIES = [['API.md'], ['AI_GUIDE.md'], ['src/starter.template.html'], ['src/starter3d.template.html'],
+    ['engine/my-3d2dge.js', head], ['engine/my-3d2dge-agent.js', head], ['engine/my-3d2dge-3d.js', head]];
   // the ways they said it: never edit (change, patch, touch) the engine; do not change it unless asked (or "(do not edit
   // it)"); keep everything outside GAME START and GAME END as it is; read the code only to debug
   const NOT = /\b(?:never|don['’]t|do not|must not)\s+(?:edit|change|modify|patch|touch|alter)\s+(?:(?:it|them)\b(?:\s+unless\b|\))|(?:(?:the|this|its|their|your)\s+)?engines?\b)|\boutside GAME START and GAME END as it is\b|\bonly to debug\b/gi;

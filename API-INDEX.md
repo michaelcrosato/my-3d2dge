@@ -2,7 +2,7 @@
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
-**Real 3D is not here:** `E.World3D` and its names (`world.hero`, `world.camera`: a three.js and Rapier world under a game) are in the 3D engine's header, the 3D manual: `engine/my-3d2dge-3d.js` in the repository, `my-3d2dge-3d.js` in the handoff package. Grep it as you grep this.
+**Real 3D is not here:** `E.World3D` and its names (`world.hero`, `world.camera`: a three.js and Rapier world under a game) are in the 3D engine's header, the 3D manual: `engine/my-3d2dge-3d.js` in the repository, `dist/my-3d2dge-3d.js` built. Grep it as you grep this.
 
 ## Units and the height rules
 
@@ -50,52 +50,51 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 100 The engine object (E = My3D2dge)
-- 111 Math
-- 183 Pixel primitives
-- 202 Sprite frames, turns and swaps
-- 207 Views (projections); E.View: view
-- 234 Screen; game.screen
-- 256 Input; E.Input: input
-- 362 Pixel fonts
-- 374 Languages
-- 408 Lighting; game.lights
-- 427 Particles; E.Particles: game.particles
-- 448 Renderer; r
-- 498 Game; E.Game: game
-- 614 Standard features; settings, fullscreen
-- 631 10c. Boot
-- 636 10d. Tweens and scripts; E.Script: script, E.Tween: tween
-- 653 10e. Paths; E.Path: path
-- 663 10g. Weather
-- 667 10k. Save slots; E.Saves: saves
-- 690 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 771 Blob rig; E.Blob: blob
-- 791 Tile map; E.TileMap: map
-- 857 Materials
-- 878 Flow field; E.FlowField: flow
-- 896 Texture helpers for floortex functions
-- 907 Platform map; E.PlatformMap: level
-- 941 Platformer; E.Platformer: hero
-- 997 Body; E.Body: body
-- 1020 Actions; E.Action: action
-- 1042 17c. Mover; E.Mover: mover
-- 1148 17d. Perception; E.Suspicion: suspicion
-- 1165 Bullets; E.Bullets: shots
-- 1185 Spatial hash; E.SpatialHash: grid
-- 1195 Audio; game.audio
-- 1229 Backdrops; E.Backdrop: backdrop
-- 1237 21c. Props
-- 1242 21e. Shapes
-- 1254 Ui; E.Dialog: talk, E.Menu: menu
-- 1316 21d. Shell; E.Shell: shell
-- 1345 Gpu lighting (webgpu); game.gpu
-- 1366 Sessions
-- 1376 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1411 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1417 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1426 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
-- 1460 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
+- 99 The engine object (E = My3D2dge)
+- 110 Math
+- 182 Pixel primitives
+- 201 Sprite frames, turns and swaps
+- 206 Views (projections); E.View: view
+- 233 Screen; game.screen
+- 255 Input; E.Input: input
+- 361 Pixel fonts
+- 373 Languages
+- 407 Lighting; game.lights
+- 426 Particles; E.Particles: game.particles
+- 447 Renderer; r
+- 497 Game; E.Game: game
+- 613 Standard features; settings, fullscreen
+- 630 10c. Boot
+- 635 10d. Tweens and scripts; E.Script: script, E.Tween: tween
+- 652 10e. Paths; E.Path: path
+- 662 10g. Weather
+- 666 10k. Save slots; E.Saves: saves
+- 689 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 770 Blob rig; E.Blob: blob
+- 790 Tile map; E.TileMap: map
+- 856 Materials
+- 877 Flow field; E.FlowField: flow
+- 895 Texture helpers for floortex functions
+- 906 Platform map; E.PlatformMap: level
+- 940 Platformer; E.Platformer: hero
+- 996 Body; E.Body: body
+- 1019 Actions; E.Action: action
+- 1041 17c. Mover; E.Mover: mover
+- 1147 17d. Perception; E.Suspicion: suspicion
+- 1164 Bullets; E.Bullets: shots
+- 1184 Spatial hash; E.SpatialHash: grid
+- 1194 Audio; game.audio
+- 1228 Backdrops; E.Backdrop: backdrop
+- 1236 21c. Props
+- 1241 21e. Shapes
+- 1253 Ui; E.Dialog: talk, E.Menu: menu
+- 1315 21d. Shell; E.Shell: shell
+- 1344 Gpu lighting (webgpu); game.gpu
+- 1365 Sessions
+- 1375 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1410 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1416 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1425 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1456,29 +1455,3 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `W.now`: the hub's time a client's view is at: behind S.now by the host's lag and delay, never running back (-Infinity before the host's first frame)
 - `W.o`: join's options
 - `W.stats`: what it counted: frames (world frames, made or taken), records (sent or taken), births, deaths, events, messages; acks, error (the avatar's last one measured, px), corrections and snaps; wait (the longest a record waited for room, s); bad (what came that was no such message) and faults (the game's callbacks that threw)
-
-## Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js)
-
-- `new E.Mode7(o = {}) → mode7`: new E.Mode7({ floor, size, texel, outside, wrap, sky, fog, far, curve }): a Mode 7 view (the manual above)
-- `mode7.add(x, y, z, fn, hit, deep, layer)`: gather a billboard: fn(g, sx, sy, k) draws it with its foot at (sx, sy), k screen pixels per unit; hit: { target, w, h } gives m7.pick its box (w x h world units over its foot); everything sorts by its depth from the camera (one under another behind it); deep: it draws its own shape, each point projected (models and quads are), so on a globe it is kept with its foot past the edge, what stands above the edge shown; layer: a lower one is drawn first
-- `mode7.begin(rect = {}, cam = this.cam)`: set up the projection for a camera (default this.cam) and a rectangle of the screen ({ W, H, x, y, cx, cy }: its size, its top left and its centre; focal: screen pixels per unit at a distance of one, instead of the fov)
-- `mode7.chase(b, o = {})`: the camera behind a body each step: back units behind it, h high, looking along its angle (o.angle to set one)
-- `mode7.draw(r, cam = this.cam)`: draw the view as an overlay over r's frame (in a split screen, r.viewport's part): sky, floor, fog, then the billboards far to near (gathered with add, rig, sprite, mesh, quad; they are used up)
-- `mode7.drawFloor(g, vp)`: draw the floor below the horizon in the rectangle ({ x, y, w, h }), a row at a time, and the fog over it
-- `mode7.drawSky(g, r, vp)`: the sky above the horizon: a Backdrop turned with the heading, or a gradient of two colors
-- `mode7.fullRes(game, on)`: draw at the screen's own pixels (on, called each step: sharper, slower) or the game's again (off); returns the pixel size the game had (1 when it had no other)
-- `mode7.mesh(model, x, y, z = 0, o = {})`: gather a model (any { draw(g, project, o) }: project(x, y, z) -> [sx, sy, k] or null through this camera, o with x, y, z and fog's mix: ['#hex', t]) at (x, y, z), o as its draw takes, o.target (m7.pick finds it by the box it was drawn in)
-- `mode7.pick(sx, sy, list)`: what was drawn under a screen point (sx, sy) in the view last drawn, nearest first: { target, k }, or null; with a list ([{ x, y, z, w, h, target }]: boxes w x h world units over those feet), those boxes through the camera begun, nothing drawn (gameplay that replays: m7.begin(rect, cam) in update first)
-- `mode7.project(x, y, z = 0)`: a world point -> [screen x, screen y, screen pixels per unit there], or null at or behind the camera (or past a globe's edge)
-- `mode7.quad(pts, color, target = null, layer = 0)`: gather a flat polygon in the world ([[x, y, z], ...]: a wall, a fence, a sign), sorted with the billboards by its middle's depth (one lying flat, a floor or a track, by its far edge: what stands on it draws over it); target: m7.pick finds it (null: it only blocks what is behind it); layer -1: drawn before the rest (a pillar under a raised track, which no sort by depth keeps behind it)
-- `mode7.refresh()`: forget the floor's baked texture (after changing the map or the function: it bakes again)
-- `mode7.rig(rig, x, y, z = 0)`: gather a rig, drawn by the engine at the size its distance gives, from the camera's side (it faces rig.facing)
-- `mode7.rowDepth(sy)`: a screen row's floor distance ahead of the camera, or 0 at or above the horizon (a flat floor, unrolled)
-- `mode7.shape(id, x, y, z = 0, o = {})`: gather one of the engine's shapes (r.shape's: 'barrel', 'tree', ...; the full engine), seen from the camera's side at its distance's size: o.facing (radians), o.size (1), o.params and o.mats (as r.shape's: a door's angle, a crate's wood)
-- `mode7.sprite(spr, x, y, z = 0, o = {})`: gather a sprite (E.sprite, or E.anim's frames at o.t, the game's time by default), its foot at the point: o.scale (world units a sprite pixel, 1), o.flip, o.target (m7.pick finds it by the box it was drawn in)
-- `mode7.toFloor(sx, sy)`: a screen point -> the floor point under it [x, y], or null above the horizon
-- `mode7.view(k)`: the engine view a rig is drawn with at k pixels per unit, seen from the camera's heading (sixteenths, reused) and pitch (whole degrees: a bobbing camera makes no new view each frame)
-- `mode7.cam`: the camera ({ x, y, h, angle, pitch, fov, roll })
-- `mode7.horizon = 0`: the screen row of the horizon in the last drawing
-- `mode7.items = []`: the billboards gathered for the next draw
-- `mode7.o`: its options

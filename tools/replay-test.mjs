@@ -20,14 +20,13 @@
 //  10. a session recorded at the play file's root, its home Emberdeep (index.html?record=1, D139), replays on the play
 //      file: its title, NEW GAME by Enter, the intro, a walk in Emberhold. And where replay.mjs replays each kind of
 //      address: / recorded on v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play
-//      file; a clone's index.html from disk on the play file, even under a folder named game; the handoff package's
-//      /game/index.html on its own game/index.html; the play file's retired 2D edition (?play=2d#shooter/horizontal, D274)
-//      on the shooter's kit
+//      file; a clone's index.html from disk on the play file, even under a folder named game; the play file's retired 2D
+//      edition (?play=2d#shooter/horizontal, D274) on the shooter's kit
 //  11. Emberdeep's Copy a note at the play file's root (the first To check note's #at/ address), recorded where the clipboard refuses
 //      (its box, closed by Escape: the dialog's own cancel, recorded at it; then the note's panel by Escape), replays
 //      where it would take the text: in a session the box shows either way, so the replay closes the same things
-//  12. the museum (src/emberdeep/57-quarter.js, M2): arrived by a page's way home (#arena), Emberwell's panel opened by
-//      USE, its focus moved, closed by Escape, a walk past the other exhibits while Wren tours and the dioramas run
+//  12. the museum (src/emberdeep/57-quarter.js, M2): arrived by a page's way home (#emberdeep), Emberdeep's panel opened
+//      by USE, its focus moved, closed by Escape, a walk past the other exhibits while Wren tours and the dioramas run
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
 // Sessions and pictures in check-output/replay-test/.
 import { chromium } from './browser.mjs';
@@ -223,15 +222,14 @@ console.log('10. the play file\'s home, Emberdeep: its title, NEW GAME, the intr
   const onFile = f => '  on ' + pathToFileURL(resolve(f)).href;   // (replay.mjs's line: the page, then its ?query and #hash)
   if (!r.text.includes(onFile('index.html') + '?record=1,')) fail('the home\'s session was not replayed on the play file:\n' + r.text);
   // where replay.mjs replays a session, read from its "on" line (it prints it before the browser starts): a session of
-  // case 1's with only its address and version changed; the handoff package's from its own folder, with its own copy
+  // case 1's with only its address and version changed
   const S0 = JSON.parse(readFileSync(desk.file, 'utf8'));
   for (const [what, href, version, cwd, want] of [
     ['/ on v0.91.0', '/?record=1#depth-3', '0.91.0', '.', onFile('examples/emberdeep.html') + '?record=1#depth-3,'],
     ['/ on v0.109.0', '/?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
     ['/ on v0.113.0', '/?record=1', '0.113.0', '.', onFile('index.html') + '?record=1,'],
     ['a clone in a folder named game, from disk', '/home/someone/game/my-3d2dge/index.html?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
-    ['the play file\'s 2D edition, retired (D274)', '/?play=2d&record=1#shooter/horizontal', S0.version, '.', onFile('dist/kits/my-3d2dge-shooter.html') + '?record=1#shooter/horizontal,'],
-    ['the handoff package\'s /game/index.html', '/game/index.html?record=1#depth-3', S0.version, 'dist/handoff', onFile('dist/handoff/game/index.html') + '?record=1#depth-3,']]) {
+    ['the play file\'s 2D edition, retired (D274)', '/?play=2d&record=1#shooter/horizontal', S0.version, '.', onFile('dist/kits/my-3d2dge-shooter.html') + '?record=1#shooter/horizontal,']]) {
     const file = join(out, 'choice-' + what.replace(/\W+/g, '-') + '.json');
     writeFileSync(file, JSON.stringify(Object.assign({}, S0, { href, version })));
     const q = spawnSync(process.execPath, ['tools/replay.mjs', file, '--to', '0', '--out', join(out, 'pictures')], { cwd: resolve(cwd), encoding: 'utf8', timeout: 120000 });
@@ -268,20 +266,20 @@ console.log('11. Emberdeep\'s Copy a note at the play file\'s root, recorded whe
   check('quarter-copy', copy, PROBE11);
 }
 
-console.log('12. the museum: Emberwell\'s panel by USE, its focus, Escape, a walk while Wren tours and the dioramas run');
+console.log('12. the museum: Emberdeep\'s panel by USE, its focus, Escape, a walk while Wren tours and the dioramas run');
 {
   const PROBE12 = '[__ed.ED.hero.x, __ed.ED.hero.y, __ed.ED.L.inside, (__ed.ED.L.npcs.find(n => n.id === "wren") || {}).x, (__ed.ED.L.npcs.find(n => n.id === "wren") || {}).ti, __ed.UI.stack.length, __ed.ED.L.things.filter(t => t.kind === "exhibit").map(t => +t.st.t.toFixed(4)).join(), My3D2dge.session.frame]';
   let seen = null;
-  const museum = await record('museum', 'examples/emberdeep.html?record=1#arena', { viewport: { width: 960, height: 540 } }, async p => {
+  const museum = await record('museum', 'examples/emberdeep.html?record=1#emberdeep', { viewport: { width: 960, height: 540 } }, async p => {
     await p.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.inside === 'museum', null, { timeout: 60000 }); await p.waitForTimeout(1500);
     await p.keyboard.press('KeyE'); await p.waitForTimeout(900);
     const open = await p.evaluate(() => __ed.UI.top() && __ed.UI.top().id);
     await p.keyboard.press('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(250);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-    for (const [k, ms] of [['KeyD', 500], ['KeyW', 450], ['KeyD', 400], ['KeyS', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(150); }
+    for (const [k, ms] of [['KeyA', 500], ['KeyS', 450], ['KeyA', 400], ['KeyW', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(150); }   // (west along the back row, past the others)
     seen = { open, end: await p.evaluate(() => __ed.UI.stack.length) };
   }, PROBE12);
-  if (!seen || seen.open !== 'exhibit' || seen.end !== 0) fail('museum: the recording did not open Emberwell\'s panel by USE and close it: ' + JSON.stringify(seen));
+  if (!seen || seen.open !== 'exhibit' || seen.end !== 0) fail('museum: the recording did not open Emberdeep\'s panel by USE and close it: ' + JSON.stringify(seen));
   check('museum', museum, PROBE12);
 }
 
