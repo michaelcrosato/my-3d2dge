@@ -58,21 +58,6 @@ function QTR_planks(x, y, P, seed) {
   if (K.nz(x * .45 + seed, y * 2.6) > .8) return P.grain;
   return P.c[Math.floor(K.hs(Math.floor((x + off) / len), row * 3 + seed) * 3)];
 }
-/** a runner laid north-south: fringe at its two ends, a gold border, a chain of diamonds down its middle; R: { x0, y0,
- *  x1, y1, c, b, m } (world units, colours), its tones made once */
-function QTR_runner(x, y, R) {
-  if (x < R.x0 || x >= R.x1 || y < R.y0 || y >= R.y1) return null;
-  const rgb = TOWN.kit.rgb, P = R._p || (R._p = { c: rgb(R.c), cs: rgb(E.shade(R.c, -.22)), b: rgb(R.b), bs: rgb(E.shade(R.b, -.3)), m: rgb(R.m), f: rgb('#e8d8b0') });
-  const u = x - R.x0, v = y - R.y0, w = R.x1 - R.x0, h = R.y1 - R.y0;
-  if (v < 2.5 || h - v < 2.5) return Math.floor(u) % 2 === 0 ? P.f : null;                         // the fringe
-  const e = Math.min(u, w - u, v - 2.5, h - 2.5 - v);
-  if (e < 3) return e < 1 ? P.bs : P.b;                                                         // the border
-  if (e < 4.2) return P.cs;
-  const cu = Math.abs(u - w / 2) / (w / 2 - 4.2), cv = ((v - 2.5) % 16) / 16, dm = cu + Math.abs(cv - .5) * 2;   // a diamond every 16 units
-  if (Math.abs(dm - .78) < .1) return P.b;
-  if (dm < .42) return (Math.floor(u / 2.5) + Math.floor(v / 2.5)) & 1 ? P.m : P.b;
-  return (Math.floor(u * 2) + Math.floor(v)) % 9 === 0 ? P.cs : P.c;
-}
 
 /* ---------- the walls: decorate paints each inner face as it is baked (cached with the wall): a wainscot of dark panels to
  * the dado rail, the upper wall, a cornice; the windows on the dusk. Outer faces (the ledge the cutaway leaves) are the
@@ -178,28 +163,6 @@ function QTR_pot(x, y, c = '#8a4a2e', leaf = '#3e6e40') {
       K.line3(r, g, base, mid, near ? C[2] : C[1], zm + 1); K.line3(r, g, mid, tip, near ? C[3] : C[1], zm); K.line3(r, g, base, mid, near ? C[4] : C[2]);
     }
   });
-}
-/** the Workshop's iron stove: a squat box on feet, its grate glowing, a pipe up into the dark; heat, and embers from the pipe */
-function QTR_stove(x, y) {
-  const K = TOWN.kit;
-  return { kind: 'stove', x, y, r: 7, solid: true, keep: true,
-    update(dt) { if (Math.random() < dt * 2) P.add({ kind: 'ember', x: x + (Math.random() - .5) * 4, y: y - 3, z: 40, vx: (Math.random() - .5) * 6, vy: 0, vz: 10 + Math.random() * 8, drag: 1, max: .7, color: '#ff8a3a' }); },
-    draw(r) {
-      if (!r.visible(x, y, 0, 60, 120, 50)) return;
-      const t = game.time, fl = .85 + .1 * Math.sin(t * 7) + .05 * Math.sin(t * 17);
-      r.queue(x, y, 0, g => {
-        for (const [a, b] of [[-5, -4], [5, -4], [-5, 4], [5, 4]]) K.obox(r, g, x + a, y + b, 0, 3, .8, .8, 0, '#2a2630', '#1e1a24');   // feet
-        K.obox(r, g, x, y, 3, 15, 6.5, 5.5, 0, '#3e3a48', '#2e2a38', { grain: 2 });                                                      // the body
-        K.obox(r, g, x, y, 15, 16.5, 7, 6, 0, '#4e4a58', '#3a3644');                                                                     // its top plate
-        K.cyl(r, g, x, y - 2, 16.5, 60, 1.8, '#2e2a36', { n: 8, top: null, bands: [30, 45], band: '#4a4656' });                         // the pipe
-        if (K.faces(r, 0, 1)) {   // the grate: bars over coals, glowing with the fire's breath
-          K.quad(r, g, [[x - 3.5, y + 5.6, 5], [x + 3.5, y + 5.6, 5], [x + 3.5, y + 5.6, 11], [x - 3.5, y + 5.6, 11]], fl > .92 ? '#ffb040' : '#e8782a');
-          K.quad(r, g, [[x - 2.5, y + 5.7, 5.6], [x + 2.5, y + 5.7, 5.6], [x + 2.5, y + 5.7, 8], [x - 2.5, y + 5.7, 8]], '#fff0a0');
-          for (let k = -2; k <= 2; k++) K.line3(r, g, [x + k * 1.5, y + 5.8, 5], [x + k * 1.5, y + 5.8, 11], '#1e1a24');
-        }
-      });
-      K.glowAt(r, x, y + 6, 8, 12, 1.1 * fl, '#ffa040'); L.add(x, y + 12, 6, 70, .75 * fl, { color: '#ff8a3a', shadow: true }); L.heat(x, y - 2, 58, 6, .6);
-    } };
 }
 /** the tool rack over the Workshop's bench: a pegboard of pale oak in a dark frame, a saw, a hammer, a mallet and two
  *  chisels on their pegs, each lit along its top */

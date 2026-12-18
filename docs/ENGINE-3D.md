@@ -9,7 +9,7 @@ the code below them.
 | What | Where |
 | --- | --- |
 | The 3D engine (an ES module) | `engine/my-3d2dge-3d.js`; built copy `dist/my-3d2dge-3d.js` |
-| Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 6,300 tokens |
+| Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 6,100 tokens |
 | The 3D starter: a title stage and the 3D slices (a kit holds one) | `src/starter3d/` and `src/starter3d.template.html` |
 | The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html` (the page that carried both retired with D274) |
 | For an agent: a 3D handoff (D275) | `dist/my-3d2dge-3d.js`, with `dist/my-3d2dge.js` (the 2D engine runs the game) and the two libraries, `vendor/three-0.182.0/` and `vendor/rapier3d-simd-compat-0.19.3/` (their licences and `VERSION.json` with them), laid out at the paths the manual's "Host it" page names (`/dist/...`, `/vendor/...`, or that page's import map and scripts pointed at where they are), served: browsers load modules only over http. The manual's quick start is a complete game to begin from; `tools/check.mjs` serves and plays such a page |
@@ -102,8 +102,7 @@ Each 3D slice is a complete small game in the style of the 2D one (dense, commen
   overlay's pen in layers (stance, sway, bob, kick, reloads, punches, kicks, hands on ledges and rungs).
 
 A kit is the minified 2D engine, the API card, the minified 3D engine with its manual, the shell and one slice: about
-367,000 cl100k tokens for action and 441,000 for the shooter (the 2D kit is about 346,000 on the same count;
-`npm run doctrine:check` says each), past a 200k-token chat; a coding agent reads the 3D engine's header and the API
+355,000 cl100k tokens for action and 428,000 for the shooter (the 2D kit is about 335,000 on the same count), past a 200k-token chat; a coding agent reads the 3D engine's header and the API
 card and builds from those. Unlike a 2D kit, a 3D kit is not one
 self-contained file: it loads the two vendored libraries through its import map, so it is served (D27).
 

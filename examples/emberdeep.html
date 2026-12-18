@@ -9499,7 +9499,6 @@ E.font = {
   _f(o) { const n = (o && typeof o === 'object' && o.font) || this.default; return FONTS[n] || FONTS.normal; },
   _o(o) { return typeof o === 'number' ? { scale: o } : (o || {}); },
   _g(f, ch) { return f.glyphs[f.upper ? ch.toUpperCase() : ch] || f.glyphs[ch.toUpperCase()]; },
-  _glyph(f, ch) { return this._g(f, ch) || f.glyphs['?']; },
   _has(f) { return f._has || (f._has = ch => !!this._g(f, ch)); },
   // a line's widths in the font's pixels (unscaled), the invisible marks (isolates, joiners) taking none
   _lineW(f, line) {
@@ -16516,7 +16515,6 @@ class Action {
     /** the name of the beat playing now */
     this.beat = beat; this._state = r.state || {}; this._other = r.other || null;
     if (this.other && r.other) { const v = this.other; v.x = r.other.x; v.y = r.other.y; v.z = r.other.z || 0; if (v.vx !== undefined) { v.vx = v.vy = 0; } }
-    if (this.o.map) this._shadowZ = this.o.map.groundAt(b.x, b.y, b.r || 0, b.z, HEIGHTS.step);   // the ground under the body (with o.map), for its shadow
   }
   /** move the bodies one step; returns true while the action runs (false once it has ended) */
   update(dt) {
@@ -20604,7 +20602,7 @@ class Shell {
   constructor(game, o = {}) {
     if (game.shell && game.shell._sys && !o.system) game.shell.dispose();   // the game's own shell takes over from the engine's
     /** game: the game it is over; o: its options; root: its DOM element (null in a headless game) */
-    this._game = game; this._o = o; this.root = null; this._stack = []; this._keep = new Set(); this._held = new Set(); this._last = {};
+    this._game = game; this._o = o; this.root = null; this._stack = []; this._held = new Set(); this._last = {};
     this._sys = !!o.system; this._std = o.standard !== false && game.o.menu !== false;
     const old = store.get(o.store || 'shell-settings', null) || {}, S = game.settings;   // (settings saved by an older version are kept)
     for (const it of this._items()) if (!S.spec(it.key)) { if (S._raw[it.key] === undefined && old[it.key] !== undefined) S._raw[it.key] = old[it.key]; S.define(Object.assign({ group: 'Game' }, it)); }
@@ -21446,7 +21444,7 @@ class GPULighting {
       const ad = await navigator.gpu.requestAdapter();
       if (!ad) throw new Error('No compatible GPU was found');
       /** adapterInfo: the GPU's description from the browser (vendor, architecture), or null */
-      this._adapter = ad; this.adapterInfo = ad.info || null;
+      this.adapterInfo = ad.info || null;
       const dev = await ad.requestDevice(); this._dev = dev;
       dev.lost.then(i => { if (!this.failed) this._fail(new Error('GPU device lost: ' + i.message)); });
       dev.addEventListener('uncapturederror', ev => this._fail(ev.error));
@@ -27334,8 +27332,7 @@ if(st.shock)return["#fff4a0",(.1+.06*Math.sin(t*7+ph))*k]
 if(st.poison)return["#8ae04a",(.11+.03*Math.sin(t*4+ph))*k]
 if(st.curse)return["#9a60e0",(.12+.03*Math.sin(t*4+ph))*k]
 if(st.chill)return["#9fdfff",(.07+st.chill.n*.035)*k]
-return null}const TEAMS_HIT={hero:"foe",foe:"hero"}
-function enemiesOf(team){return team==="hero"?ED.foes:heroSide()}function heroSide(){const out=[]
+return null}function enemiesOf(team){return team==="hero"?ED.foes:heroSide()}function heroSide(){const out=[]
 for(const h of ED.heroes)if(h.alive)out.push(h)
 for(const a of ED.allies)if(a.alive&&a.targetable!==false)out.push(a)
 return out}const GRID={C:16,m:new Map,key:(cx,cy)=>cx+cy*8192,build(list){this.m.clear()
@@ -38334,20 +38331,7 @@ return it}const itemFlavor=it=>{const U=it&&it.rarity===4&&REG.uniques[it.unique
 return U?U.flavor:null}
 const dmgText=it=>{const min=fmt(it.dmg[0]),max=fmt(it.dmg[1])
 return it.el&&it.el!=="phys"?TX("item.damage.element",{min:min,max:max,element:EL(it.el).name}):TX("item.damage",{min:min,max:max})}
-function itemLines(it){const out=[],rc=RARITY[it.rarity].color,base=REG.itemBases[it.base],G=gradeInfo(it.grade)
-out.push({t:it.name,c:rc,big:true})
-const kind={rarity:RARITY[it.rarity].name,grade:G?G.name:"",base:base?base.name:""}
-out.push({t:TX(G?"item.tip.kind_graded":"item.tip.kind",kind)+"  •  "+TX("item.tip.level",{level:fmt(it.ilvl)}),c:"#9a90b0"})
-if(it.dmg)out.push({t:dmgText(it),c:"#ffffff"})
-for(const a of it.implicit)out.push({t:statText(a.stat,a.v),c:"#c8c0d8"})
-if(it.implicit.length&&it.affixes.length)out.push({t:"",c:"#000",sep:true})
-for(const a of it.affixes)out.push({t:(a.g?"★ ":"")+affixText(a),c:a.g?"#ffe070":"#8ab4ff"})
-const pw=powerSpec(it.power)
-if(pw){out.push({t:"",sep:true})
-for(const l of E.font.wrap(pw.desc,150))out.push({t:l,c:"#ff9a4a"})}const fl=itemFlavor(it)
-if(fl)out.push({t:fl,c:"#a89878"})
-out.push({t:TX("item.sells",{gold:fmt(it.value)}),c:"#8a8070"})
-return out}statSource((h,add)=>{for(const s of SLOTS){const it=h.gear[s]
+statSource((h,add)=>{for(const s of SLOTS){const it=h.gear[s]
 if(!it)continue
 for(const a of it.implicit)if(a.stat!=="armor")add(a.stat,a.v)
 if(it.armor)add("armor",it.armor)
@@ -39423,10 +39407,7 @@ function LOT_star(g,cx,cy,c){px.rect(g,cx-2,cy,5,1,c)
 px.rect(g,cx,cy-2,1,5,c)
 const d=E.shade(c,-.35)
 for(const[dx,dy]of[[-1,-1],[1,-1],[-1,1],[1,1]])px.dot(g,cx+dx,cy+dy,d)
-px.dot(g,cx,cy,"#ffffff")}function LOT_pip(g,x,y,it,a){if(a.g)return LOT_star(g,x+2,y+2,LOT_GREAT)
-const inf=a.id==="u"||it.rarity===4?null:affixInfo(it,a)
-px.rect(g,x+1,y+1,3,3,inf?LOT_PIP[inf.pos]:"#e8c890")
-px.dot(g,x+2,y+1,"#ffffff")}function LOT_rangeText(it,a){const inf=a.id==="u"||it.rarity===4?null:affixInfo(it,a)
+px.dot(g,cx,cy,"#ffffff")}function LOT_rangeText(it,a){const inf=a.id==="u"||it.rarity===4?null:affixInfo(it,a)
 return!inf?"":inf.fixed?CAPS(TX("pickup.range.fixed")):TX("pickup.range.tier",{tier:NUM(inf.t+1),range:fmtV(inf.lo)+"-"+fmtV(inf.hi)})}function LOT_fit(s,w,f){s=String(s)
 if(E.font.width(s,f)<=w)return s
 const P=E.lang.pieces(s,"grapheme")
@@ -43229,8 +43210,7 @@ if(k<.14)Object.assign(v,{scale:1.32,hpMul:1.9,dmgMul:1.3,speedMul:.82,prefix:TX
 else if(k<.24)Object.assign(v,{scale:.78,hpMul:.45,dmgMul:.7,speedMul:1.25,count:2,prefix:TX("depth.pack.swarming")})}return v}function populate(L0){const R=RNG(L0.rec.seed+99)
 for(const p of L0.packs){const v=packVariant(L0.rec.depth,R)
 spawnPack(p.x,p.y,{pool:L0.rec.pool,elite:p.elite,rng:R,instant:true,n:p.elite===2?3+R.int(0,2):undefined,el:v.el,mod:v})}if(L0.rec.boss)spawnBoss(L0.rec.boss,L0.exit.x,L0.exit.y-10,{hue:L0.hue,dormant:true})}const flicker=t=>.9+Math.sin(t*13)*.05+Math.sin(t*29)*.04+Math.sin(t*7.3)*.04
-function drawBrazier(g,r,b){drawBrazierBase(g,r,b)
-drawBrazierFlame(g,r,b)}function drawBrazierBase(g,r,b){r.box(g,b.x-3,b.y-3,0,b.x+3,b.y+3,8,"#5d566f","#433d55")
+function drawBrazierBase(g,r,b){r.box(g,b.x-3,b.y-3,0,b.x+3,b.y+3,8,"#5d566f","#433d55")
 px.poly(g,r.groundPts(b.x,b.y,5.5,14,11),"#2b2430")
 px.poly(g,r.groundPts(b.x,b.y,5.5,14,9),"#3a3036")}function drawBrazierFlame(g,r,b){px.glow(g,.9)
 px.poly(g,r.groundPts(b.x,b.y,4,12,11.2),b.color==="#ff9a4a"?"#ff8a3c":b.color)
@@ -43380,8 +43360,7 @@ const band=Math.floor((d+Math.sin(u*.23+hs*6)*2.4)/6),crack=(u*.13+hs*3)%1<.05&&
 let tn=(face?1:2)+((band&3)===1?1:(band&3)===3?-1:0)+(crack?2:0)
 const f=d/Dm
 tn+=f>.8?2:f>.52?1:0
-return C.cliffR[Math.max(0,Math.min(6,tn))]}return null}function WLD_std(L0,x,y,tag,base){const s=standardFloor(L0,x,y,tag,base)
-return s===null?WLD_cliff(L0,x,y):s}function WLD_rune(L0,x,y,C){const rs=L0.runes
+return C.cliffR[Math.max(0,Math.min(6,tn))]}return null}function WLD_rune(L0,x,y,C){const rs=L0.runes
 if(!rs||!rs.length)return null
 let m=L0._wr
 if(!m||m.n!==rs.length){const a=new Uint8Array(L0.w*L0.h)
@@ -46038,17 +46017,7 @@ goTown(B&&B.out?B.out():{arrive:"door",from:id})}function QTR_planks(x,y,P,seed)
 if(ly<.9||j<.9)return P.line
 if(Math.abs(j-2.3)<.6&&Math.abs(ly-2.7)<.6)return P.nail
 if(K.nz(x*.45+seed,y*2.6)>.8)return P.grain
-return P.c[Math.floor(K.hs(Math.floor((x+off)/len),row*3+seed)*3)]}function QTR_runner(x,y,R){if(x<R.x0||x>=R.x1||y<R.y0||y>=R.y1)return null
-const rgb=TOWN.kit.rgb,P=R._p||(R._p={c:rgb(R.c),cs:rgb(E.shade(R.c,-.22)),b:rgb(R.b),bs:rgb(E.shade(R.b,-.3)),m:rgb(R.m),f:rgb("#e8d8b0")})
-const u=x-R.x0,v=y-R.y0,w=R.x1-R.x0,h=R.y1-R.y0
-if(v<2.5||h-v<2.5)return Math.floor(u)%2===0?P.f:null
-const e=Math.min(u,w-u,v-2.5,h-2.5-v)
-if(e<3)return e<1?P.bs:P.b
-if(e<4.2)return P.cs
-const cu=Math.abs(u-w/2)/(w/2-4.2),cv=(v-2.5)%16/16,dm=cu+Math.abs(cv-.5)*2
-if(Math.abs(dm-.78)<.1)return P.b
-if(dm<.42)return Math.floor(u/2.5)+Math.floor(v/2.5)&1?P.m:P.b
-return(Math.floor(u*2)+Math.floor(v))%9===0?P.cs:P.c}const QTR_DUSK=["#2e1e4c","#4a2a5e","#6a3458","#94485c","#c8705c","#e8985e"]
+return P.c[Math.floor(K.hs(Math.floor((x+off)/len),row*3+seed)*3)]}const QTR_DUSK=["#2e1e4c","#4a2a5e","#6a3458","#94485c","#c8705c","#e8985e"]
 const QTR_inner=(f,w,h)=>{const ox=f.cx+f.nx,oy=f.cy+f.ny
 return ox>0&&oy>0&&ox<w-1&&oy<h-1}
 function QTR_window(f,u,z0,hw,gh,o={}){const g=f.g,top=z0+gh,frame=o.frame||"#3a3040",lead=o.lead||"#241a2e",arched=!!o.arched
@@ -46112,19 +46081,7 @@ for(const f of fronds.slice().sort((p,q)=>v.depth(Math.cos(p.a),Math.sin(p.a),0)
 const near=ca*v.fx+sa*v.fy>0
 K.line3(r,g,base,mid,near?C[2]:C[1],zm+1)
 K.line3(r,g,mid,tip,near?C[3]:C[1],zm)
-K.line3(r,g,base,mid,near?C[4]:C[2])}})}function QTR_stove(x,y){const K=TOWN.kit
-return{kind:"stove",x:x,y:y,r:7,solid:true,keep:true,update(dt){if(Math.random()<dt*2)P.add({kind:"ember",x:x+(Math.random()-.5)*4,y:y-3,z:40,vx:(Math.random()-.5)*6,vy:0,vz:10+Math.random()*8,drag:1,max:.7,color:"#ff8a3a"})},draw(r){if(!r.visible(x,y,0,60,120,50))return
-const t=game.time,fl=.85+.1*Math.sin(t*7)+.05*Math.sin(t*17)
-r.queue(x,y,0,g=>{for(const[a,b]of[[-5,-4],[5,-4],[-5,4],[5,4]])K.obox(r,g,x+a,y+b,0,3,.8,.8,0,"#2a2630","#1e1a24")
-K.obox(r,g,x,y,3,15,6.5,5.5,0,"#3e3a48","#2e2a38",{grain:2})
-K.obox(r,g,x,y,15,16.5,7,6,0,"#4e4a58","#3a3644")
-K.cyl(r,g,x,y-2,16.5,60,1.8,"#2e2a36",{n:8,top:null,bands:[30,45],band:"#4a4656"})
-if(K.faces(r,0,1)){K.quad(r,g,[[x-3.5,y+5.6,5],[x+3.5,y+5.6,5],[x+3.5,y+5.6,11],[x-3.5,y+5.6,11]],fl>.92?"#ffb040":"#e8782a")
-K.quad(r,g,[[x-2.5,y+5.7,5.6],[x+2.5,y+5.7,5.6],[x+2.5,y+5.7,8],[x-2.5,y+5.7,8]],"#fff0a0")
-for(let k=-2;k<=2;k++)K.line3(r,g,[x+k*1.5,y+5.8,5],[x+k*1.5,y+5.8,11],"#1e1a24")}})
-K.glowAt(r,x,y+6,8,12,1.1*fl,"#ffa040")
-L.add(x,y+12,6,70,.75*fl,{color:"#ff8a3a",shadow:true})
-L.heat(x,y-2,58,6,.6)}}}const QTR_toolRack=(x,y)=>QTR_onWall("toolRack",x,y,"s",(r,g,P)=>{const K=TOWN.kit,oak=E.tones("#b08458"),dark=E.tones("#4a2e1c"),steel=E.tones("#a8b2c2"),wood=E.tones("#7a4a2a"),zm=K.zw(r)
+K.line3(r,g,base,mid,near?C[4]:C[2])}})}const QTR_toolRack=(x,y)=>QTR_onWall("toolRack",x,y,"s",(r,g,P)=>{const K=TOWN.kit,oak=E.tones("#b08458"),dark=E.tones("#4a2e1c"),steel=E.tones("#a8b2c2"),wood=E.tones("#7a4a2a"),zm=K.zw(r)
 const box=(u0,z0,u1,z1,c,o=.5)=>K.quad(r,g,[P(u0,z0,o),P(u1,z0,o),P(u1,z1,o),P(u0,z1,o)],c)
 box(-13,19.5,13,31,dark.base,.4)
 box(-12,20.5,12,30,oak.base,.45)

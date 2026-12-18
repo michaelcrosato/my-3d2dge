@@ -12,8 +12,8 @@
 // plan; the assets suite holds every record to the same allowlist).
 // Usage: node tools/asset-fetch.mjs <lib> <name> [<name> ...] [--top N] [--category A,B] [--force]
 //        node tools/asset-fetch.mjs <lib> --survey      (rewrites the ledger from what is in .cache, keeping the notes)
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, lstatSync } from 'node:fs';
-import { join, dirname, relative, extname, basename } from 'node:path';
+import { readFileSync, existsSync, mkdirSync, readdirSync, statSync, lstatSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { root, LICENSES, readCatalog, writeCatalog, readLedger, writeLedger, surveyFile, cacheDir } from './asset-lib.mjs';

@@ -65,18 +65,6 @@ const corner = () => { const S = game.screen, k = S.dpr / S.S; return [170 * k, 
 // where a HUD's top-right corner ends: left of the corner's menu button while it stays there in play (a touch screen,
 // from the first frame, before any touch: cornerArea's pinned), else the edge
 const cornerX = () => { const ca = game.cornerArea({ pinned: true }); return ca && ca.y0 < 40 ? Math.floor(ca.x0) - 4 : game.W; };
-// the touch buttons upright: a row of four or five reaches across the screen's middle into the move stick's half, under
-// the left thumb set down to steer, so a slice with that many lays them out in two columns in the corner while the screen
-// is taller than wide (the ones that come and go first: the top row, where they leave a gap and move none), its row on its
-// side. fit = touchColumns(TOUCH, { labels }); enter: fit.reset() (the scene's row is laid out); each step, before its
-// touchSet calls: fit(), or fit(list), the buttons the player's settings can show (null: the row). Cheap: it lays them out
-// again only when that changes (the phone turned, a setting)
-const touchColumns = (actions, o = {}) => {
-  let was = null;   // (the list in two columns, or null: the scene's row)
-  const fit = (list = actions) => { const now = (game.screen.portrait && list) || null; if (now === was) return; was = now; game.input.touchButtons(now || actions, now ? Object.assign({}, o, { layout: 'grid' }) : o); };
-  fit.reset = () => { was = null; };
-  return fit;
-};
 // a result menu's way back to the title (○, Backspace, a sideways swipe; Esc where the scene leaves it to the menu), read
 // once the menu has shown t > .4 s: a dodge or a skip mashed as the game ends is no answer. Each step: backOut(menu, t)
 const toTitle = () => game.go('title'), backOut = (m, t) => { m.onCancel = t > .4 ? toTitle : null; };

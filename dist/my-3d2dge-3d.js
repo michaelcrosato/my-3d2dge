@@ -243,7 +243,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
  * ============================================================================= */
 const E = globalThis.My3D2dge;
 if (!E || !E.Game) throw new Error('my-3D2dge 3D: load the engine (engine/my-3d2dge.js, a classic script) before this module');
-const { clamp, lerp, approach, TAU } = E;
+const { clamp, lerp, TAU } = E;
 /** U: engine units per metre (one floor tile is 16 units: one metre). three.js works in metres with y up */
 const U = 16, T = 16, DEG = Math.PI / 180, OUTLINE = '#0c0818';
 const Z_UP = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };   // Rapier's capsules and cylinders stand along y: this stands them up along z
@@ -998,7 +998,7 @@ Terrain.prototype.meshes = function (world) {
   const edge = [k => at(k, 0), k => at(n, k), k => at(n - k, n), k => at(0, n - k)];   // north, east, south, west, each running round clockwise
   for (let side = 0; side < 4; side++) for (let k = 0; k < n; k++) { const a = edge[side](k), b = edge[side](k + 1), a2 = sk(side, k), b2 = sk(side, k + 1); idx.push(a, b, b2, a, b2, a2, a, b2, b, a, a2, b2); }
   const index = new THREE.BufferAttribute(new Uint32Array(idx), 1);
-  this._pool = []; this._nodes = new Map(); this._edge = edge; this._V = V; this._frame = 0;
+  this._pool = []; this._nodes = new Map(); this._edge = edge; this._frame = 0;
   for (let k = 0, np = def.pool || (n <= 16 ? 400 : TERRAIN_POOL); k < np; k++) {
     const geo = own(new THREE.BufferGeometry());
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(V * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(V * 3), 3));
@@ -1897,7 +1897,7 @@ class World3D {
     /** time: seconds stepped; n: steps; stats: the last frame's numbers (draw calls, triangles, actors drawn, physics
      *  and draw milliseconds) */
     this.time = 0; this.n = 0; this.stats = { calls: 0, tris: 0, drawn: 0, culled: 0, physicsMs: 0, drawMs: 0, bodies: 0, frames: 0 };
-    this._queue = { arcs: [], glows: [] }; this._warm = false; this._seen = new Set();
+    this._queue = { arcs: [], glows: [] }; this._warm = false;
     PAGE.worlds.add(this);
     this.reset();
   }
@@ -2311,7 +2311,6 @@ const quatToThree = (q, out) => out.set(-q[0], -q[2], -q[1], q[3]);
 const FLICKER = t => .9 + Math.sin(t * 13) * .05 + Math.sin(t * 29) * .04 + Math.sin(t * 7.3) * .04;   // the 2D hall's torch flicker
 /** a light's own flicker (h.flicker 0..1): a failing bulb's stutter now and then, a faint shimmer between (cosmetic) */
 const flick = (h, t) => { const f = h.flicker; if (!f) return 1; const s = Math.sin(t * 2.3 + Math.sin(t * .7) * 4) * Math.sin(t * 5.9); return 1 - f * (s > .55 ? .9 * (.5 + .5 * Math.sin(t * 47)) : .08 * (.5 + .5 * Math.sin(t * 13))); };
-const TRAIL = { hero: lin('#d8f2ff'), claw: lin('#ff7a5a') };
 
 Object.assign(World3D.prototype, {
   /* ---- lights: a fixed set made with the world (the count never changes, so shaders never rebuild mid-game) ---- */

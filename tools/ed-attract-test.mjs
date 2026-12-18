@@ -25,7 +25,7 @@
 // [--skip 2,6]. --page plays another copy of the page (the package's, tools/package.mjs --check); examples/emberdeep.html
 // when none is named.
 import { chromium } from './browser.mjs';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { repeatable } from './filmstrip.mjs';

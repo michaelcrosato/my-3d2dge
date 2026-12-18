@@ -1633,7 +1633,6 @@ E.font = {
   _f(o) { const n = (o && typeof o === 'object' && o.font) || this.default; return FONTS[n] || FONTS.normal; },
   _o(o) { return typeof o === 'number' ? { scale: o } : (o || {}); },
   _g(f, ch) { return f.glyphs[f.upper ? ch.toUpperCase() : ch] || f.glyphs[ch.toUpperCase()]; },
-  _glyph(f, ch) { return this._g(f, ch) || f.glyphs['?']; },
   _has(f) { return f._has || (f._has = ch => !!this._g(f, ch)); },
   // a line's widths in the font's pixels (unscaled), the invisible marks (isolates, joiners) taking none
   _lineW(f, line) {
@@ -8650,7 +8649,6 @@ class Action {
     /** the name of the beat playing now */
     this.beat = beat; this._state = r.state || {}; this._other = r.other || null;
     if (this.other && r.other) { const v = this.other; v.x = r.other.x; v.y = r.other.y; v.z = r.other.z || 0; if (v.vx !== undefined) { v.vx = v.vy = 0; } }
-    if (this.o.map) this._shadowZ = this.o.map.groundAt(b.x, b.y, b.r || 0, b.z, HEIGHTS.step);   // the ground under the body (with o.map), for its shadow
   }
   /** move the bodies one step; returns true while the action runs (false once it has ended) */
   update(dt) {
@@ -12738,7 +12736,7 @@ class Shell {
   constructor(game, o = {}) {
     if (game.shell && game.shell._sys && !o.system) game.shell.dispose();   // the game's own shell takes over from the engine's
     /** game: the game it is over; o: its options; root: its DOM element (null in a headless game) */
-    this._game = game; this._o = o; this.root = null; this._stack = []; this._keep = new Set(); this._held = new Set(); this._last = {};
+    this._game = game; this._o = o; this.root = null; this._stack = []; this._held = new Set(); this._last = {};
     this._sys = !!o.system; this._std = o.standard !== false && game.o.menu !== false;
     const old = store.get(o.store || 'shell-settings', null) || {}, S = game.settings;   // (settings saved by an older version are kept)
     for (const it of this._items()) if (!S.spec(it.key)) { if (S._raw[it.key] === undefined && old[it.key] !== undefined) S._raw[it.key] = old[it.key]; S.define(Object.assign({ group: 'Game' }, it)); }
@@ -13580,7 +13578,7 @@ class GPULighting {
       const ad = await navigator.gpu.requestAdapter();
       if (!ad) throw new Error('No compatible GPU was found');
       /** adapterInfo: the GPU's description from the browser (vendor, architecture), or null */
-      this._adapter = ad; this.adapterInfo = ad.info || null;
+      this.adapterInfo = ad.info || null;
       const dev = await ad.requestDevice(); this._dev = dev;
       dev.lost.then(i => { if (!this.failed) this._fail(new Error('GPU device lost: ' + i.message)); });
       dev.addEventListener('uncapturederror', ev => this._fail(ev.error));

@@ -79,7 +79,7 @@ and `docs/CONTROLS-TV.md`.
    mashed as the run ends is no answer: the starters' `backOut`), context buttons appear only where they act (`touchSet`),
    and the move stick's half stays the stick's in play (a menu of the engine's that nothing steers under backs out on a
    flick there too): upright, a row of four or more buttons that would reach across the middle goes in two columns in
-   the corner (`layout: 'grid'`, the starters' `touchColumns`). The simple, common, low-skill
+   the corner (`layout: 'grid'`, the 3D starter's `touchColumns`). The simple, common, low-skill
    actions run by themselves on touch (the table below), each `if (input.assist)`. Something complicated to automate is
    left to the player. Everything a thumb presses is at least 44 CSS px on every phone held either way: a screen too
    small for its layout splits into pages under thumb-tall tabs (Emberdeep's bag and shops: a row of tabs held upright, a

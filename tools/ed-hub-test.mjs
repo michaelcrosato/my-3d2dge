@@ -149,7 +149,6 @@ const ed = (f, fn, arg) => f.evaluate(fn, arg);
 const key = (f, code, type) => f.evaluate(([code, type]) => window.__press(code, type), [code, type]);   // (a key pressed and let go, or one of the two: watchBoot)
 const click = f => f.evaluate(() => window.__click());   // (a click on the screen, right of its middle)
 const hero = f => ed(f, () => { const h = __ed.ED.hero; return { x: h.x, y: h.y, act: h.act && h.act.name, dodgeT: h.dodgeT, alive: h.alive, dead: h.dead }; });
-const hubOf = f => ed(f, () => { const S = __ed.HUB, R = __ed.ED.round; return { phase: S.phase, now: S.now, reported: S.reported, ended: S.ended, round: R && { fp: R.fp, fps: R.fps, falls: R.falls, done: R.done, timeUp: R.timeUp, at: R.at } }; });
 
 async function corner() {
   console.log('12. the corner under 52in1\'s scores');
