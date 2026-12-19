@@ -1434,7 +1434,7 @@ class Renderer {
   w(x, y, z = 0) { const v = this.game.view; return [v.ax * x + v.ay * y - this.ix, v.bx * x + v.by * y + v.bz * z - this.iy]; }
   queue(x, y, z, fn, o) {
     let k = this.game.view.order(x, y, z) + (o && o.bias || 0);
-    if (z > .5 && this._map && !(o && o.occluder)) k = this._map._liftOrder(this.game.view, x, y, z, k);   // standing on a TileMap block: sort after it
+    if (this._map && !(o && o.occluder) && (z > .5 || (this._map.slopes && this._map._slope(Math.floor(x / this._map.T), Math.floor(y / this._map.T))))) k = this._map._liftOrder(this.game.view, x, y, z, k);   // standing on a TileMap block: sort after it
     this._items.push({ k, fn });
   }
   decal(fn) { this._decals.push(fn); }
@@ -2216,6 +2216,8 @@ const BUILDS = {
   heroic: { legUpper: 7.4, legLower: 7.4, hipZ: 14.3, torso: 9.6, shoulderHalf: 3.5, headR: 3.05, neck: 1.5, armUpper: 5.5, armLower: 5.4, hipHalf: 1.8, stride: 7.8, speedRef: 80 },
   bulky: { legUpper: 6.4, legLower: 6.2, hipZ: 12.2, torso: 9.4, shoulderHalf: 4.6, headR: 3.2, neck: .9, armUpper: 5.2, armLower: 5.2, hipHalf: 2.4, limbW: 2.6, torsoW: 4.2, footSpread: 2.4, stride: 6.6, speedRef: 60 }
 };
+// what rig.snap leaves as it is: the random stream, and what only a drawing writes (the view it was last drawn from, buffers)
+const SNAP_KEEPS = new Set(['_rnd', '_cheat', '_pitch', '_camSide']);
 class Humanoid {
   constructor(o = {}) {
     if (o.build && !BUILDS[o.build]) warn('build:' + o.build, 'Humanoid build "' + o.build + '" is unknown (chibi, heroic, bulky)');
@@ -2234,11 +2236,32 @@ class Humanoid {
     const C = this.C;
     C.clothLt = C.clothLt || shade(C.cloth, .25);
     this._rnd = rng(o.seed !== undefined ? o.seed : Math.floor(Math.random() * 2147483647) + 1);   // (its own stream: o.seed, else one draw of Math.random; its blinks never draw from Math.random)
-    this.t = this._rnd() * 10; this.phase = 0; this._spW = 0; this._mv = [1, 0]; this._dashW = 0; this.hurtW = 0; this._atkW = 0;
+    this.t = this._rnd() * 10; this.phase = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
+    this._rest(); this.solvePose();
+  }
+  /** the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip
+   *  it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run
+   *  starts again from a stand); what it leaves out of where it stands and faces stays as it is. Its clock, its blinks and its random stream go on, the walk's phase
+   *  stays in its own half turn (no footstep twice, none lost), the cape and the hair hang afresh; a landing (land) is left out, a
+   *  clip the state names is on at once, from its start. For a respawn, a cut, a figure taken from a pool; and before a blow or a
+   *  cast that must leave the hand as from a stand, whatever pose it was in. Returns the figure */
+  snap(state = {}) {
+    const t = this.t, ph = this.phase, blink = this.blink, s = Object.assign({ x: this.x, y: this.y, z: this.z, facing: this.facing }, state, { land: 0 }), hold = Object.assign({}, s, { clip: undefined, halt: false });
+    for (const k of Object.keys(this)) if (k[0] === '_' && !SNAP_KEEPS.has(k)) this[k] = undefined;   // (by what is kept: a weight a later move brings is emptied with no word here)
+    for (const k of ['mocap', 'mocapW', 'mocapMask', 'mocapBlade', 'mocapTilt']) if (k in this) this[k] = undefined;
+    this._rest(); if (this.clips) this.clips.snap(); this.solvePose();
+    this.blink = 99; this.update(1, hold); this.update(1, hold);   // (every ease at its end; twice, since the ground and the gait's clock read the step before)
+    this.t = t; this.blink = blink; this.phase = this._gaitW > 0 && !(this._spW > 0) ? (Math.floor(ph / Math.PI) + .5) * Math.PI : ph;   // (standing, the natural gait has both feet down in the middle of its half turn)
+    this.sq = this.sqV = 0; this.capeL = null; if (this.capeR) this.capeR = null; if (this._hairPts) this._hairPts = null; if (this.trail) this.trail.length = 0;
+    if (this.clips) this.clips.snap(s.clip);
+    this.update(0, s); return this;
+  }
+  // what a figure's pose starts from: the constructor's, and snap's
+  _rest() {
+    this._spW = 0; this._mv = [1, 0]; this._dashW = 0; this.hurtW = 0; this._atkW = 0;
     this._theta = 1.2; this.atkZ = 10; this.reach = 7; this._twist = 0; this.spin = 0; this._atkLean = 0;
-    this.sq = 0; this.sqV = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
-    this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
-    this.solvePose();
+    this.sq = 0; this.sqV = 0; this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
+    for (const k of ['poseW', 'lunge', 'hop', 'downW', 'dieT', 'expr']) if (k in this) this[k] = undefined;   // (made by the first update)
   }
   kick(v) { this.sqV += v; }
   hand(which = 'R') { const w = this._w(this.J['hand' + which] || this.J.handR); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
@@ -2842,30 +2865,31 @@ class TileMap {
   block(cx, cy, on = true) { const i = cy * this.w + cx, v = on ? 1 : 0; if (cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.blocked[i] !== v) { this.blocked[i] = v; this.version++; } }
   solidAt(x, y) { return this.solidCell(Math.floor(x / this.T), Math.floor(y / this.T)); }
   height(cx, cy) { const c = this.cell(cx, cy); return c > 0 ? this.types[c].h : c < 0 ? 1e9 : 0; }
-  heightAt(x, y) { return this.height(Math.floor(x / this.T), Math.floor(y / this.T)); }
+  heightAt(x, y) { const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T), c = this.cell(cx, cy); return c > 0 && this.types[c].slope ? this.topAt(cx, cy, x, y) : this.height(cx, cy); }   // (on a slope, its top under that point)
   floorAt(x, y) { if (!this.floorTags) return null; const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); return cx < 0 || cy < 0 || cx >= this.w || cy >= this.h ? null : this.floorTags[cy * this.w + cx]; }
   groundAt(x, y, r = 0, z = 1e9, step = 2) {
     const T = this.T, rr = r * .6; let g = 0;
+    if (this.slopes) { const on = this._onSlope(x, y, z, step, r); if (on !== null) return on; }   // (a body that stands on a slope stands at its height under its own middle)
     for (let cy = Math.floor((y - rr) / T); cy <= Math.floor((y + rr) / T); cy++) for (let cx = Math.floor((x - rr) / T); cx <= Math.floor((x + rr) / T); cx++) {
-      const c = this.cell(cx, cy); if (c <= 0) continue; const h = this.types[c].h; if (h <= z + step && h > g) g = h;
+      const c = this.cell(cx, cy); if (c <= 0) continue; const h = this.types[c].slope ? this.topAt(cx, cy, x, y) : this.types[c].h; if (h <= z + step && h > g) g = h;
     }
     return g;
   }
   collide(b) {
-    const T = this.T, zA = typeof b.z === 'number', step = b.step === undefined ? 2 : b.step;
+    const T = this.T, zA = typeof b.z === 'number', step = b.step === undefined ? 2 : b.step, sl = zA && this.slopes;
     let hit = false;
     for (let it = 0; it < 2; it++) {
       const c0 = Math.floor((b.x - b.r) / T), c1 = Math.floor((b.x + b.r) / T), r0 = Math.floor((b.y - b.r) / T), r1 = Math.floor((b.y + b.r) / T);
       for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
         const c = this.cell(cx, cy);
         if (c === 0) { if (!this.blocked[cy * this.w + cx] || (zA && b.z > step)) continue; }
-        else if (zA && c > 0 && this.types[c].h <= b.z + step) continue;
+        else if (zA && c > 0 && (sl ? !this._rises(cx, cy, c, b.x, b.y, b.z, step) : this.types[c].h <= b.z + step)) continue;   // (sl: on a map with slopes a top stops it where it rises over its step faster than the slope does)
         const nx = clamp(b.x, cx * T, cx * T + T), ny = clamp(b.y, cy * T, cy * T + T);
         let dx = b.x - nx, dy = b.y - ny, d = Math.hypot(dx, dy);
         if (d >= b.r) continue;
         hit = true;
         if (d < 1e-4) {
-          const open = (x, y) => { const n = this.cell(x, y); return n === 0 ? !this.blocked[y * this.w + x] || (zA && b.z > step) : zA && n > 0 && this.types[n].h <= b.z + step; };   // (blocked floor is open to a body above it, as in the rule above)
+          const open = (x, y) => { const n = this.cell(x, y); return n === 0 ? !this.blocked[y * this.w + x] || (zA && b.z > step) : zA && n > 0 && (sl ? !this._rises(x, y, n, b.x, b.y, b.z, step) : this.types[n].h <= b.z + step); };   // (blocked floor is open to a body above it, as in the rule above)
           const opts = [[b.x - cx * T, -1, 0], [cx * T + T - b.x, 1, 0], [b.y - cy * T, 0, -1], [cy * T + T - b.y, 0, 1]].filter(o2 => open(cx + o2[1], cy + o2[2])).sort((p, q) => p[0] - q[0]);
           if (opts.length) { const [, ox, oy] = opts[0]; if (ox) b.x = ox < 0 ? cx * T - b.r : cx * T + T + b.r; else b.y = oy < 0 ? cy * T - b.r : cy * T + T + b.r; }
           else this._escape(b, zA, step);
@@ -2887,7 +2911,7 @@ class TileMap {
   }
   _liftOrder(view, x, y, z, k) {
     const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), c = this.cell(cx, cy), t = c > 0 ? this.types[c] : null;
-    if (!t || z < t.h - 1) return k;
+    if (!t || z < (t.slope ? this.topAt(cx, cy, x, y) : t.h) - 1) return k;
     return Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5);
   }
   los(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4); for (let i = 1; i < n; i++) if (this.solidAt(lerp(x0, x1, i / n), lerp(y0, y1, i / n))) return false; return true; }
@@ -2897,6 +2921,12 @@ class TileMap {
     return this._walk(a.x, a.y, b.x, b.y, (cx, cy, t0, t1) => {
       const top = this.height(cx, cy), za = z0 + dz * t0, zb = z0 + dz * t1;
       if (top <= Math.min(za, zb) + 1e-6) return null;   // (the segment is straight: its lowest point in a cell is at one end)
+      if (this.slopes && this._slope(cx, cy)) {   // (a slope's top is straight too: the segment is under it at one end, or over it all the way)
+        const ta = this.topAt(cx, cy, a.x + dx * t0, a.y + dy * t0), tb = this.topAt(cx, cy, a.x + dx * t1, a.y + dy * t1), fa = za - ta, fb = zb - tb;
+        if (fa >= -1e-6 && fb >= -1e-6) return null;
+        const t = fa < -1e-6 ? t0 : t0 + (t1 - t0) * fa / (fa - fb);
+        return { clear: false, t, x: a.x + dx * t, y: a.y + dy * t, z: z0 + dz * t, cx, cy };
+      }
       const t = za <= top ? t0 : (top - z0) / dz;   // it meets the cell's side, or comes down onto its top
       return { clear: false, t, x: a.x + dx * t, y: a.y + dy * t, z: z0 + dz * t, cx, cy };
     }) || { clear: true, t: 1, x: b.x, y: b.y, z: z0 + dz };
@@ -2912,7 +2942,7 @@ class TileMap {
     for (let cy = Math.floor((y - r) / T); cy <= Math.floor((y + r) / T); cy++) for (let cx = Math.floor((x - r) / T); cx <= Math.floor((x + r) / T); cx++) {
       const e = Math.hypot(x - clamp(x, cx * T, cx * T + T), y - clamp(y, cy * T, cy * T + T)); if (e > 0 && e >= r) continue;   // (a corner the circle misses)
       const c = this.cell(cx, cy); if (c < 0) return false;
-      if ((c > 0 ? this.types[c].h : 0) > z + step) return false;
+      if (c > 0 && this.slopes ? this._rises(cx, cy, c, x, y, z, step) : (c > 0 ? this.types[c].h : 0) > z + step) return false;
       if (c === 0 && z <= step && this.blocked[cy * this.w + cx]) return false;
     }
     return this.groundAt(x, y, r, z, step) >= z - step;
@@ -2923,16 +2953,17 @@ class TileMap {
     const r = from.r || 5, z = from.z || 0, [ux, uy] = groundDir(dir), a0 = Math.atan2(uy, ux); let best = null;
     for (const off of spread ? [0, -spread, spread] : [0]) {
       const a = a0 + off, dx = Math.cos(a), dy = Math.sin(a), at = d => this.heightAt(from.x + dx * d, from.y + dy * d);
-      for (let d = 1, prev = 0; d <= reach; d++) {
+      for (let d = 1, prev = 0, zs = z; d <= reach; d++) {
         const h = at(d);
-        if (h < z - HEIGHTS.step) break;   // a drop first: that is a jump, not a climb
-        if (h - z < min) { prev = d; continue; }
+        if (this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) { prev = d; continue; }   // (up or down a slope it walks: no ledge; zs: its feet as they would be there)
+        if (h < zs - HEIGHTS.step) break;   // a drop first: that is a jump, not a climb
+        if (h - zs < min) { prev = d; continue; }
         if (h - z > rise) break;           // too high to climb
         let lo = prev, hi = d; for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (at(mid) >= h) hi = mid; else lo = mid; }   // the edge
         const ex = from.x + dx * hi, ey = from.y + dy * hi;
         for (const k of [r + 1, this.T / 2]) {
-          const x = ex + dx * k, y = ey + dy * k, score = d + Math.abs(off) * 12;
-          if (this.standable(x, y, h, r)) { if (!best || score < best.score) best = { x, y, z: h, rise: h - z, facing: a, edge: [ex, ey], score }; break; }
+          const x = ex + dx * k, y = ey + dy * k, score = d + Math.abs(off) * 12, top = this.slopes && this._slope(Math.floor(x / this.T), Math.floor(y / this.T)) ? this.heightAt(x, y) : h;   // (a slope's flank: its top where the body will stand)
+          if (top - z <= rise && this.standable(x, y, top, r)) { if (!best || score < best.score) best = { x, y, z: top, rise: top - z, facing: a, edge: [ex, ey], score }; break; }
         }
         break;
       }
@@ -2944,10 +2975,11 @@ class TileMap {
   landing(from, dir, o = {}) {
     const min = o.min === undefined ? 35 : o.min, max = o.max === undefined ? 83 : o.max, rise = o.rise === undefined ? 11 : o.rise, drop = o.drop === undefined ? 18 : o.drop;
     const apex = o.apex === undefined ? 20 : o.apex, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir);
-    let gap = false, low = 1e9;
+    let gap = false, low = 1e9, zs = z;
     for (let d = 1; d <= max; d++) {
       const h = this.heightAt(from.x + dx * d, from.y + dy * d);
-      if (!gap) { if (h > z + st) return null; if (h < z - st) { gap = true; low = h; } continue; }
+      if (!gap && this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) continue;   // (a slope it walks is no gap and no wall)
+      if (!gap) { if (h > zs + st) return null; if (h < zs - st) { gap = true; low = h; } continue; }
       low = Math.min(low, h);
       if (h <= low + st || h > z + rise || h < z - drop || d + r > max) continue;
       const x = from.x + dx * Math.max(min, d + r), y = from.y + dy * Math.max(min, d + r), g = this.heightAt(x, y);   // a radius in from the far edge
@@ -2958,10 +2990,11 @@ class TileMap {
   // what lies past the edge ahead: { x, y, z, fall } or null. o: { reach: 12 }
   drop(from, dir, o = {}) {
     const reach = o.reach === undefined ? 12 : o.reach, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir);
-    for (let d = 1; d <= reach; d++) {
+    for (let d = 1, zs = z; d <= reach; d++) {
       const h = this.heightAt(from.x + dx * d, from.y + dy * d);
-      if (h > z + st) return null;
-      if (h < z - st) { const x = from.x + dx * (d + r), y = from.y + dy * (d + r), g = this.groundAt(x, y, r, z, st); return { x, y, z: g, fall: z - g }; }
+      if (this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) continue;   // (down a slope it walks is no drop)
+      if (h > zs + st) return null;
+      if (h < zs - st) { const x = from.x + dx * (d + r), y = from.y + dy * (d + r), g = this.groundAt(x, y, r, z, st); return { x, y, z: g, fall: z - g }; }
     }
     return null;
   }
@@ -2970,7 +3003,7 @@ class TileMap {
     const za = a.z || 0, zb = b.z || 0, D = zb - za, M = Math.max(za, zb) + apex - (za + zb) / 2, k = 2 * M + Math.sqrt(Math.max(0, 4 * M * M - D * D));
     const zAt = t => za + D * t + k * t * (1 - t), l = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / l * r * .9, ny = (b.x - a.x) / l * r * .9;
     for (const s of r > 0 ? [0, -1, 1] : [0])   // (the arc is concave: over a cell its lowest point is at one end)
-      if (this._walk(a.x + nx * s, a.y + ny * s, b.x + nx * s, b.y + ny * s, (cx, cy, t0, t1) => this.height(cx, cy) > Math.min(zAt(t0), zAt(t1)) + 1e-6)) return false;
+      if (this._walk(a.x + nx * s, a.y + ny * s, b.x + nx * s, b.y + ny * s, (cx, cy, t0, t1) => this.height(cx, cy) > Math.min(zAt(t0), zAt(t1)) + 1e-6 && (!this.slopes || !this._slope(cx, cy) || this.topAt(cx, cy, a.x + nx * s + (b.x - a.x) * t0, a.y + ny * s + (b.y - a.y) * t0) > zAt(t0) + 1e-6 || this.topAt(cx, cy, a.x + nx * s + (b.x - a.x) * t1, a.y + ny * s + (b.y - a.y) * t1) > zAt(t1) + 1e-6))) return false;   // (over a slope the arc is clear of it at both ends of its stretch there)
     return true;
   }
   // every cell the segment crosses, as fn(cx, cy, t0, t1); stops at the first truthy result
@@ -3019,7 +3052,7 @@ class TileMap {
       if (this.ao) {
         const fcx = Math.floor(gx / T), fcy = Math.floor(gy / T), lx = gx - fcx * T, ly = gy - fcy * T, R = this.ao;
         let ao = 0;
-        const wall = (dx, dy) => this.cell(fcx + dx, fcy + dy) > 0;
+        const sl = this.slopes, wall = (dx, dy) => this.cell(fcx + dx, fcy + dy) > 0 && !(sl && this._foot(fcx + dx, fcy + dy, -dx, -dy));   // (not at the foot of a slope)
         if (wall(-1, 0)) ao = Math.max(ao, 1 - lx / R); if (wall(1, 0)) ao = Math.max(ao, 1 - (T - lx) / R);
         if (wall(0, -1)) ao = Math.max(ao, 1 - ly / R); if (wall(0, 1)) ao = Math.max(ao, 1 - (T - ly) / R);
         if (wall(-1, -1)) ao = Math.max(ao, 1 - Math.hypot(lx, ly) / R); if (wall(1, -1)) ao = Math.max(ao, 1 - Math.hypot(T - lx, ly) / R);
@@ -3062,7 +3095,7 @@ class TileMap {
     const view = r.view, T = this.T; r._map = this;
     for (let cy = 0; cy < this.h; cy++) for (let cx = 0; cx < this.w; cx++) {
       const id = this.cell(cx, cy); if (id <= 0) continue;
-      const t = this.types[id], h = this.isFront(cx, cy, view) ? (t.cutH || 6) : t.h;
+      const t = this.types[id], h = !t.slope && this.isFront(cx, cy, view) ? (t.cutH || 6) : t.h;   // (a slope is ground: never cut down)
       const [sx, sy] = r.w(cx * T + T / 2, cy * T + T / 2, 0);
       if (sx < -40 || sx > r.W + 40 || sy < -20 || sy > r.H + 90) continue;
       r.queue(cx * T + T / 2, cy * T + T / 2, 0, g => this._boxCached(g, r, cx, cy, t, h), { occluder: true });
@@ -3080,7 +3113,7 @@ class TileMap {
     }
     if (!e.cv) {
       const c = e.cv = mkCanvas(e.w, e.hh), sx = r.ix, sy = r.iy; r.ix = e.x0; r.iy = e.y0;
-      try { this._box(ctx2d(c), r, cx, cy, t, h); } finally { r.ix = sx; r.iy = sy; }
+      try { if (t.slope) this._wedge(ctx2d(c), r, cx, cy, t); else this._box(ctx2d(c), r, cx, cy, t, h); } finally { r.ix = sx; r.iy = sy; }
     }
     g.drawImage(e.cv, e.x0 - r.ix, e.y0 - r.iy);
   }
@@ -3091,7 +3124,7 @@ class TileMap {
       const faces = [[0, -1, [x1, y0], [x0, y0]], [0, 1, [x0, y1], [x1, y1]], [-1, 0, [x0, y0], [x0, y1]], [1, 0, [x1, y1], [x1, y0]]];
       for (const [nx, ny, A, B] of faces) {
         if (nx * view.fx + ny * view.fy <= .02) continue;
-        const nh = this.cell(cx + nx, cy + ny) > 0 ? (this.isFront(cx + nx, cy + ny, view) ? (this.types[this.cell(cx + nx, cy + ny)].cutH || 6) : this.height(cx + nx, cy + ny)) : 0;
+        const nh = this.cell(cx + nx, cy + ny) > 0 ? (this.slopes && this._slope(cx + nx, cy + ny) ? Math.min(this.topAt(cx + nx, cy + ny, A[0], A[1]), this.topAt(cx + nx, cy + ny, B[0], B[1])) : this.isFront(cx + nx, cy + ny, view) ? (this.types[this.cell(cx + nx, cy + ny)].cutH || 6) : this.height(cx + nx, cy + ny)) : 0;   // (beside a slope: down to its top along this face)
         if (nh >= h) continue;
         const lit = Lv ? nx * Lv[0] + ny * Lv[1] : -(nx * this.light[0] + ny * this.light[1]), hi = Lv ? .3 : .2, lo = Lv ? -.38 : -.2;
         const col = lit > hi ? t.sideLt || shade(t.side, .12) : lit < lo ? t.sideDk || shade(t.side, -.25) : t.side;
@@ -3142,6 +3175,81 @@ function wallLight(view) {
   return V3.norm([-.45 * cw - .45 * sp * sw + .77 * sw * cp, .45 * sw - .45 * sp * cw + .77 * cw * cp, .45 * cp + .77 * sp]);
 }
 E.TileMap = TileMap;
+// SLOPES: a wall type with slope ('n' 'e' 's' 'w': the side its top rises to, from its h0, 0, to its h) is a hill's
+// cell: { h: 24, slope: 'e' }, and { h: 48, h0: 24, slope: 'e' } the next one. Bodies walk it on their feet and are
+// stopped by its flanks and back; heightAt, groundAt, standable, collide, ray, ledge, landing, drop and the flow field
+// read it; it is drawn as a wedge, its top lit by the way it faces. A map with none is what it was
+TileMap.prototype.topAt = function (cx, cy, x, y) {   // a cell's top under a world point (taken at the cell's nearest point)
+  const c = this.cell(cx, cy); if (c <= 0) return c < 0 ? 1e9 : 0;
+  const t = this.types[c], s = t.slope; if (!s) return t.h;
+  const T = this.T, u = s === 'e' ? x / T - cx : s === 'w' ? cx + 1 - x / T : s === 's' ? y / T - cy : cy + 1 - y / T, h0 = t.h0 || 0;
+  return h0 + (t.h - h0) * clamp(u, 0, 1);
+};
+TileMap.prototype.slopeAt = function (x, y) {   // the ground's slope at a world point: [rise over run eastward, southward]
+  const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T), t = this._slope(cx, cy); if (!t) return [0, 0];
+  const g = (t.h - (t.h0 || 0)) / this.T, s = t.slope;
+  return s === 'e' ? [g, 0] : s === 'w' ? [-g, 0] : s === 's' ? [0, g] : [0, -g];
+};
+Object.assign(TileMap.prototype, {
+  _slope(cx, cy) { const c = this.cell(cx, cy), t = c > 0 ? this.types[c] : null; return t && t.slope ? t : null; },
+  // the height a body at (x, y, z) stands at on the slope under its middle, or null when it does not stand on one
+  _onSlope(x, y, z, step, r) {
+    const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), t = this._slope(cx, cy); if (!t) return null;
+    const h = this.topAt(cx, cy, x, y), up = (t.h - (t.h0 || 0)) / T * Math.max(5, r || 0);   // (up: what it may rise under a body in one step of its own, however fast: a radius of the way)
+    return h <= z + step + up && z - h <= step + .5 + up ? h : null;   // (and what it may fall away under it in one step down it, as far)
+  },
+  // does cell (cx, cy), of type id c, rise over the step of a body at (x, y, z)? Its top at its point nearest the body
+  // is ground while it rises no faster than a slope does: the one the body stands on, or its own
+  _rises(cx, cy, c, x, y, z, step) {
+    const T = this.T, t = this.types[c], nx = clamp(x, cx * T, cx * T + T), ny = clamp(y, cy * T, cy * T + T), h = t.slope ? this.topAt(cx, cy, nx, ny) : t.h;
+    if (h <= z + step) return false;
+    const dx = nx - x, dy = ny - y, d = Math.hypot(dx, dy); if (d < 1e-6) return !t.slope || h > z + step + (t.h - (t.h0 || 0)) / T * 5;
+    const on = this._onSlope(x, y, z, step); if (on !== null && on > z) z = on;   // (its feet as the slope under it has them at this point: a step up a steep one is more than a step)   // (under its own middle: a wall's top, or a slope it stands in deeper than a step of its own takes it)
+    const a = this.slopeAt(x, y), g = t.slope ? (t.h - (t.h0 || 0)) / T : 0, s = t.slope, bx = s === 'e' ? g : s === 'w' ? -g : 0, by = s === 's' ? g : s === 'n' ? -g : 0;
+    return h > z + step + Math.max(0, a[0] * dx + a[1] * dy, bx * dx + by * dy);
+  },
+  // a read ahead of a body (ledge, landing, drop): its feet at the next point, gone with a slope's rise or fall of a step or less
+  _along(x, y, h, zs) {
+    if (h === zs || Math.abs(h - zs) > HEIGHTS.step) return zs;
+    const T = this.T; return this._slope(Math.floor(x / T), Math.floor(y / T)) ? h : zs;
+  },
+  // is the side of cell (cx, cy) that faces (dx, dy) the foot of a slope, down at the floor?
+  _foot(cx, cy, dx, dy) { const t = this._slope(cx, cy); return !!t && (t.h0 || 0) < 1 && (t.slope === 'e' ? dx < 0 && !dy : t.slope === 'w' ? dx > 0 && !dy : t.slope === 's' ? dy < 0 && !dx : dy > 0 && !dx); },
+  // draw a slope's block: its flanks and back where they show, down to what stands beside them, and its top, lit by the way it faces
+  _wedge(g, r, cx, cy, t) {
+    const view = r.view, T = this.T, x0 = cx * T, y0 = cy * T, x1 = x0 + T, y1 = y0 + T, P = (x, y, z) => r.w(x, y, z), H = (x, y) => this.topAt(cx, cy, x, y);
+    const Lv = this.light ? null : wallLight(view), hi = Lv ? .3 : .2, lo = Lv ? -.38 : -.2, drawn = [];
+    const lightOn = (nx, ny) => Lv ? nx * Lv[0] + ny * Lv[1] : -(nx * this.light[0] + ny * this.light[1]);
+    const beside = (nx, ny, x, y, own) => this.cell(cx + nx, cy + ny) > 0 ? Math.min(own, this.topAt(cx + nx, cy + ny, x, y)) : 0;
+    if (!view.isTop) {
+      const faces = [[0, -1, [x1, y0], [x0, y0]], [0, 1, [x0, y1], [x1, y1]], [-1, 0, [x0, y0], [x0, y1]], [1, 0, [x1, y1], [x1, y0]]];
+      for (const [nx, ny, A, B] of faces) {
+        if (nx * view.fx + ny * view.fy <= .02) continue;
+        const hA = H(A[0], A[1]), hB = H(B[0], B[1]), nA = beside(nx, ny, A[0], A[1], hA), nB = beside(nx, ny, B[0], B[1], hB);
+        if (hA - nA < .05 && hB - nB < .05) continue;
+        const lit = lightOn(nx, ny), col = lit > hi ? t.sideLt || shade(t.side, .12) : lit < lo ? t.sideDk || shade(t.side, -.25) : t.side;
+        px.poly(g, [P(A[0], A[1], nA), P(B[0], B[1], nB), P(B[0], B[1], hB), P(A[0], A[1], hA)], col); drawn.push([A, B, hA, hB]);
+        const b0 = P(A[0], A[1], nA + .6), b1 = P(B[0], B[1], nB + .6); if (hA - nA > 1.2 && hB - nB > 1.2) px.line(g, b0[0], b0[1], b1[0], b1[1], shade(col, -.35));
+      }
+    }
+    const s = t.slope, dn = s === 'e' ? [-1, 0] : s === 'w' ? [1, 0] : s === 's' ? [0, -1] : [0, 1], tl = lightOn(dn[0], dn[1]);
+    const tc = tl > hi ? t.topLt || shade(t.top, .1) : tl < lo ? t.topDk || shade(t.top, -.16) : t.top;
+    const top = [P(x0, y0, H(x0, y0)), P(x1, y0, H(x1, y0)), P(x1, y1, H(x1, y1)), P(x0, y1, H(x0, y1))];
+    px.poly(g, top, tc);
+    if (t.texture !== false && t.roof !== 'plain') { const tt = tones(tc); scan(top, (xa, xb, y) => { for (let x = xa; x <= xb; x++) { const v = hash2(x * 3 + cx * 71, y * 5 + cy * 37); if (v < .08 || v > .96) { px.col(g, v < .08 ? tt.sh : tt.lt); g.fillRect(x, y, 1, 1); } } }); }
+    const edge = t.edge || shade(tc, .22);
+    for (const [A, B, hA, hB] of drawn) { const a = P(A[0], A[1], hA), b = P(B[0], B[1], hB); px.line(g, a[0], a[1], b[0], b[1], edge); }
+    for (const [ax, ay, bx, by, nx, ny] of [[x0, y0, x1, y0, 0, -1], [x0, y1, x0, y0, -1, 0]]) {
+      const hA = H(ax, ay), hB = H(bx, by); if (hA - beside(nx, ny, ax, ay, hA) < .5 && hB - beside(nx, ny, bx, by, hB) < .5) continue;
+      const a = P(ax, ay, hA), b = P(bx, by, hB); px.line(g, a[0], a[1], b[0], b[1], edge);
+    }
+  }
+});
+// slopes: true when one of the map's wall types is a slope; read when the map is made and whenever its cells change
+Object.defineProperty(TileMap.prototype, 'slopes', { configurable: true, get() {
+  if (this._slV !== this.version || this._sl === undefined) { this._slV = this.version; this._sl = false; const ty = this.types || {}; for (const k in ty) if (ty[k] && ty[k].slope) { this._sl = true; break; } }
+  return this._sl;
+} });
 class FlowField {
   // new E.FlowField(map, { step: 2, climb: 0, drop: 0 }): paths over the tops a body can stand on (HEIGHTS)
   constructor(map, o = {}) {
@@ -3153,13 +3261,25 @@ class FlowField {
     if (m.types && m.height) { const c = m.cell(cx, cy); return c < 0 || (c === 0 && m.blocked && m.blocked[cy * m.w + cx]) ? NaN : c > 0 ? m.height(cx, cy) : 0; }
     return (m.walkable ? m.walkable(cx, cy) : !m.solidCell(cx, cy)) ? 0 : NaN;
   }
-  _link(i, j) { const dz = this._tops[j] - this._tops[i]; return dz >= 0 ? dz <= Math.max(this.step, this.climb) : -dz <= Math.max(this.step, this.drop); }   // (NaN: false)
+  _link(i, j) { const dz = this._edge(j, i - j) - this._edge(i, j - i); return dz >= 0 ? dz <= Math.max(this.step, this.climb) : -dz <= Math.max(this.step, this.drop); }   // (NaN: false)
+  // the height an agent stands at in cell i where it meets the cell k on in the grid's order (1 east, -1 west, the map's
+  // width south, less north): the cell's top, or on a slope its top at that side
+  _edge(i, k) {
+    const s = this._sd && this._sd[i]; if (!s) return this._tops[i];
+    const hi = this._tops[i], lo = this._lo[i], e = k === 1 ? 1 : k === -1 ? 2 : k > 0 ? 3 : 4;
+    return s === e ? hi : (s === 1 && e === 2) || (s === 2 && e === 1) || (s === 3 && e === 4) || (s === 4 && e === 3) ? lo : (hi + lo) / 2;
+  }
   update(x, y) {
     const m = this.map, T = m.T, W = m.w, H = m.h, tx = Math.floor(x / T), ty = Math.floor(y / T);
     if (tx === this.tx && ty === this.ty && m.version === this.version) return;
     this.tx = tx; this.ty = ty; this.version = m.version;
     const d = this.d, q = this._q, top = this._tops; d.fill(1e9);
     for (let cy = 0, i = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++, i++) top[i] = this._top(cx, cy);
+    this._sd = null;
+    if (m.slopes) {   // (the map's slopes: each one's side and its low end, for the links to the cells beside it)
+      const sd = this._sd = new Uint8Array(W * H), lo = this._lo = new Float64Array(W * H);
+      for (let cy = 0, i = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++, i++) { const t = m._slope(cx, cy); if (t) { sd[i] = t.slope === 'e' ? 1 : t.slope === 'w' ? 2 : t.slope === 's' ? 3 : 4; lo[i] = t.h0 || 0; } }
+    }
     if (tx < 0 || ty < 0 || tx >= W || ty >= H || Number.isNaN(top[ty * W + tx])) return;
     let h = 0, t = 0; d[ty * W + tx] = 0; q[t++] = ty * W + tx;
     while (h < t) {
@@ -3550,6 +3670,12 @@ class Body {
   constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false }, o); }
   push(ix, iy, iz = 0) { this.vx += ix; this.vy += iy; if (iz) { this.vz += iz; this.onGround = false; } return this; }
   jump(v = 220) { if (!this.onGround) return false; this.vz = v; this.onGround = false; return true; }
+  // its feet stay on the ground down a slope (update's): this step's fall is no more than the slope it stands on, or
+  // has just left, makes of the way it went
+  _slDown(map, ground, dt) {
+    const a = map.slopeAt(this.x, this.y), b = map.slopeAt(this.x - this.vx * dt, this.y - this.vy * dt), g = Math.max(Math.hypot(a[0], a[1]), Math.hypot(b[0], b[1]));
+    return g > 0 && this.z - ground <= g * Math.hypot(this.vx, this.vy) * dt + .5;
+  }
   update(dt, map) {
     this.landed = false; this.hitWall = false; this.bounced = false;
     if (this.friction) { const k = Math.exp(-this.friction * dt); this.vx *= k; this.vy *= k; }
@@ -3563,7 +3689,7 @@ class Body {
       }
     }
     const ground = map && map.groundAt ? map.groundAt(this.x, this.y, this.r, this.z, this.step) : 0;
-    if (this.onGround && this.z > ground + .5) this.onGround = false;
+    if (this.onGround && this.z > ground + .5 && !(map && map.slopes && this._slDown(map, ground, dt))) this.onGround = false;   // (down a slope its feet stay on the ground)
     if (this.onGround) { this.z = ground; this.vz = 0; }
     else {
       this.vz -= this.gravity * dt; this.z += this.vz * dt;
