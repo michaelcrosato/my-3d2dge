@@ -80,20 +80,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 967 Platformer; E.Platformer: hero
 - 1078 Body; E.Body: body
 - 1102 17c. Mover; E.Mover: mover
-- 1332 17d. Perception; E.Suspicion: suspicion
-- 1349 Bullets; E.Bullets: shots
-- 1369 Audio; game.audio
-- 1403 Backdrops; E.Backdrop: backdrop
-- 1411 21c. Props
-- 1416 21e. Shapes
-- 1428 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1534 21d. Shell; E.Shell: shell
-- 1563 Gpu lighting (webgpu); game.gpu
-- 1584 Sessions
-- 1594 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1629 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1635 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1644 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1339 17d. Perception; E.Suspicion: suspicion
+- 1356 Bullets; E.Bullets: shots
+- 1376 Audio; game.audio
+- 1410 Backdrops; E.Backdrop: backdrop
+- 1418 21c. Props
+- 1423 21e. Shapes
+- 1435 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1541 21d. Shell; E.Shell: shell
+- 1570 Gpu lighting (webgpu); game.gpu
+- 1591 Sessions
+- 1601 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1636 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1642 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1651 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1107,7 +1107,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.dodge(dir, dist = 34)` †: a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null
 - `mover.does(name)` †: what it is doing by that name, or null: hero.does('lantern') (several at once, where their masks share no joint: section 11c)
 - `mover.faceTo(thing)` †: turn to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then two steps of its feet; faced is true once its feet have come round, and any input takes over at once (section 19m). thing: { x, y } (with z and h, its head looks at its top) or [x, y]; null lets it go. Returns the thing
-- `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
+- `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.knock(from, o)` †: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
 - `mover.perched` †: true while it is on the top of the pole it is on (onPole: section 17o)
 - `mover.place(x, y, z = 0)` †: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
@@ -1286,6 +1286,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.railSlide` †: its top speed down a line (150) (section 17p)
 - `mover.railSpeed` †: its speed under a rail (34) (section 17p)
 - `mover.riseRunning` †: with the stick held, the end of a move is already the run (true; section 19r) (section 19r)
+- `mover.rollOn` †: the roll a landing is rolled out of keeps the speed the body came down with (section 19o)
+- `mover.rollTime` †: with landBySpeed from 1, section 17u), the body rolls on under its own speed for rollTime (.48 seconds) (section 19o)
+- `mover.rollTurn` †: the stick bends its way a little (rollTurn: 1 radian a second) (section 19o)
+- `mover.rolling` †: rolling is how far through it is (0 to 1 (section 19o)
 - `mover.scrabble` †: On steeper ground it cannot stand: pushing up it, its feet scrabble for scrabble seconds (.2: its legs run and it gets nowhere), and then, as at once when it stands still or heads down or across, it sits and slides (section 17x)
 - `mover.seatBrake`, `mover.seatTurn` †: the stick turns it (seatTurn: 2 radians a second) and, held against the way it goes, brakes it (seatBrake: 160 (section 17x)
 - `mover.seatGrip` †: On ground it can walk it slides on, slowing (seatGrip: 150): once slower than its run, the stick held brings it up running at the speed it has (section 17x)
@@ -1316,6 +1320,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.swimReach` †: the highest bank a jump press climbs out onto (26) (section 17i)
 - `mover.swimSpeed` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17i)
 - `mover.swimUnder` †: new E.Mover({ swim: true, swimUnder: true }) has it (section 19i)
+- `mover.swingDive` †: flung off a rope (section 17n), the ground views' body flies as a dive: flat out, its chest to where its flight goes (section 19p)
+- `mover.swingDiveAt` †: when let go of a rope in the air (a jump press, a crouch press, release(), its breath gone) and going along the ground at swingDiveAt or faster (60: more than a walk) (section 19p)
+- `mover.swingDiveUp` †: swingDiveUp seconds (.15) before it would touch the ground the word ends and its feet come under it: it lands on them, as ever, with its speed (section 19p)
 - `mover.swingHop` †: the upward speed a jump press lets go with (jumpSpeed * .5) (section 17n)
 - `mover.swingPump` †: how hard the stick pumps a swing (130) (section 17n)
 - `mover.swingReel` †: how fast the rope shortens or pays out to len (60) (section 17n)
