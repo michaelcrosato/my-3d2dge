@@ -700,7 +700,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   down, the get-up) keep today's rule, `until` and `may` on them included. **Left to B9:** an elbow that is nearly straight in the
   middle of a slow fade can bend over to its other side in a step (9 units, with a fade of .25 s; not seen at .06). The tests:
   `tools/moves/act.mjs` (the contract), `act-figure.mjs`, `act-body.mjs`, `act-clip.mjs`.
-  *In the playground (#NNN):* a bench, in the yard's new version. The semicolon chooses one of `E.ACTIONS` (by the
+  *In the playground (#405):* a bench, in the yard's new version. The semicolon chooses one of `E.ACTIONS` (by the
   engine's name), the apostrophe plays it on the hero (`mover.play`), the backslash holds one moment of it on his
   figure through the state's `act`, `actBeat` and `actU` while he walks. A move of the body plays where the yard gives
   it what it needs (a ledge, an edge, a low wall, the cliff, the sentry) and says what it needs where it does not; a
@@ -1563,7 +1563,7 @@ on. The table under the lists is what was there before the work was shared out.
   engine: `views` of `game.splitScreen` (a split without it is what it was). In the playground: the comma, the full
   stop and the slash, the touch bar's SLOW, STOP and 4 VIEWS, and two rows of the menu.
 - **B2, in the playground** (what #390 asks of it: play anything of `E.ACTIONS` on the hero, and one moment of one):
-  #NNN. No switch of the engine's: the bench calls `mover.play` and passes the state `act`, `actBeat`, `actU`. In the
+  #405. No switch of the engine's: the bench calls `mover.play` and passes the state `act`, `actBeat`, `actU`. In the
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
