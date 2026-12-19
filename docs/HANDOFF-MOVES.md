@@ -740,7 +740,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   (with `hitFrom` and `hitK`; the trunk's flinch, its arms are G8's still), `brace`, `jolt` and `headHit`. C8, G2 to G5 and G8 each add a line there,
   and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now; a foot's with a mask of
   its own in `E.MASKS`). A new word that is an angle goes into the `angles` of `E.Hub`'s track too (`engine/modules/hub.js`), as its three are. Nothing here moves a foot: a
-  wider stance, a step or a hop is B7's and the rules'. The landing stays the solve's till C2's curve has its pose. `tools/moves/react.mjs`.
+  wider stance, a step or a hop is B7's and the rules'. The landing's pose, over the solve's, is section 11p's. `tools/moves/react.mjs`.
   *In the playground (#431):* the bench has the four after its actions (`reactHurt`, `reactHeadHit`, `reactBrace`,
   `reactJolt`). Played, one is a call on his figure (`rig.react`) from the side chosen, light, middling and full in
   turn; the bench's third control takes the next side (ahead, his right, behind, his left).
@@ -1696,6 +1696,7 @@ has to say, the game does), P reads them.
 | `climbSlide` | `true` | with `climb`: sliding down, holding on | E4 |
 | `rungZ` | world units | with `rungs`: how far its feet are above the rung under them (0 to `rungs`) | E4 |
 | `overTop` | 0 to 1 | going over a ladder's top, or coming down from it: 0 on the rungs, 1 standing on the top | E4 |
+| `ladder` | world units | with `rungs` or `overTop`: how far ahead of its middle the ladder stands (`hangZ` beside `rungs`: the ladder's top over its feet) | E4 |
 | `plunge` | `'feet'`, `'dive'`, `'flop'` | how it goes into the water, until it swims | E5 |
 | `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points | E8 |
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |
@@ -1711,6 +1712,10 @@ has to say, the game does), P reads them.
 | `carryHand`, `carryArms` | -1 or 1; 0 to 1 | with `hold`, once the thing is up: carried in one hand (1: the right); borne in both arms against the belly (half its width, over 16) | F10 |
 | `sidle` | -1 to 1, never 0 | its back to a wall on a narrow shelf: how fast it shuffles toward its right hand, as a share of `sidleSpeed` (standing there: .0001) (`E.ACTIONS.sidle`) | H7 |
 | `squeeze` | -1 or 1 | turned sideways in a gap too narrow for its shoulders: the shoulder that leads (1: the right) (`E.ACTIONS.squeeze`) | H7 |
+
+Drawn, in section 11p of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
+`kickOff`, `plunge`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop`, `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
+sent, with no switch of its own. The walk on a slope (`grade`, `camber`: D2), `duck`, `swimPitch` and C8 are still to draw.
 
 How to use them:
 
@@ -1792,6 +1797,9 @@ on. The table under the lists is what was there before the work was shared out.
 - B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
 - B6 with C1, the first step out of a move and the rise into stride: #435. The switches: `frame` for the figure, `riseRunning: true` for the
   body (the yard's Mover, the side course's Platformer). For TM: lines of it stand in 17c (the step), 17e (the slide), 17h (the get-up), 16c, 16d.
+- The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
+  ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
+  the bench has sixteen more actions, and the words show at the stations there are.
 
 ### TM
 
