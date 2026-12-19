@@ -475,6 +475,13 @@ and sign. (Under each item, what its station needs, from the code and from headl
   `dive`, the way its flight goes, and it faces the way it flies, not the stick; .15 of a second before the ground the
   word ends and its feet come under it, and it lands as it did. Its flight is what it was, step for step; `dive()` in
   it is the dive itself, which lands sliding; with `plunge` it meets the water as a dive does.
+  *In the playground (#NNN):* `swingDive: true` on the yard's new body. Its station is the rope over the channel
+  (`rope_swing`), with a third line of how-to. Swung by the stick and let go on the upswing at 230 a second, he flies
+  as a dive for a third of a second, facing where he flies though the stick is held back, and the word ends .14 of a
+  second before he lands on his feet east of the channel, with his speed. Let go at the top of a swing it is a fall.
+  Swung north and let go on the upswing he reaches the pond and goes in as a dive (`plunging`), the word kept to the
+  surface. The band says DIVING OFF THE ROPE while his figure is told `dive` and he is in no trick: the body has no
+  word of its own for it.
 - **A4. Lowering into a hang and dropping** from the top of a ledge (section 17j) and the climb out of water onto a low
   bank (`swimReach`): both there; each gets a place where it is the way on (the tower roof, the moat's bank). The
   lowering is on in the yard already (a slow walk off the 52 ledge hangs from it). The bank is new: every shore of
@@ -923,6 +930,14 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   body going faster than the stick asks. One join did not hold: the roll a landing is rolled out of began at 165 for
   a sprint's 125, ended at rest, and came up at two thirds of a run. `rollOn: true` (section 19o) is its mend: the body
   rolls on under its own speed, 125 through the roll and out of it with the stick held, slowing to a stand without.
+  *In the playground (#NNN):* `rollOn: true` on the yard's new body. Its station is the drop garden as it stands
+  (`drops`), with a fourth line of how-to: a run off the fourth top lands at 85 a second in a roll that is the body's
+  own state (`PG.inYard.mover.rolling`), no action, is never under 85 through its .48 of a second, and is running at
+  85 after it; with the stick let go as he lands he slows through it and stands. A jump pressed a fifth of the way
+  through it is not taken; pressed in its last moments he jumps as he comes up. The band says ROLLING ON, and the
+  landing the yard keeps for its tools says he rolled, by either roll. A sprint off that top lands at 125 and rolls at
+  125, but the hill's foot stands 108 units south of the top's edge and a sprint's flight and roll take 114: he meets
+  it in the roll's last tenth.
 
 ## Part D. Ground that is not flat
 
@@ -1854,6 +1869,9 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
+- **C9 with A3, stations** (what #446 asks of the playground): #NNN. The switches: `rollOn: true` and `swingDive:
+  true` on the yard's new body (`PG.inYard.mover.rollOn`, `swingDive`). Their stations are the drop garden and the
+  rope, as they stand (`#playground/yard/wanderer/new/drops`, `rope_swing`).
 - **G4, stations** (what #444 asks of the playground): #449. The switch: `forces: true` on the yard's new body
   (`PG.inYard.mover.forces`). Its stations are the windy strip, the belt and the channel's current
   (`#playground/yard/wanderer/new/wind`, `belt`, `current`).

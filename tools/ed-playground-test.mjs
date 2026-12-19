@@ -1352,6 +1352,60 @@ check(fc.drift.swims && Math.abs(fc.drift.d - 30) < 1 && fc.drift.carried === '0
 check(fc.against < -8 && fc.against > -18, `swimming north against it he makes ${wf(-fc.against)} units in a second`);
 check(fc.under.uw && fc.under.z < -30 && Math.abs(fc.under.d - 30) < 1 && fc.up >= 0, `under the surface (${wf(fc.under.z)}) it carries him the same, ${wf(fc.under.d)} in a second`);
 check(fc.out.n > 0 && fc.out.row > 18.9 && fc.out.row < 19.4 && fc.out.carried === '0,0' && fc.out.v < 1 && !fc.said.includes(FWB), `left to it he is set on the sand at the channel's south end (row ${wf(fc.out.row)}), on his feet and still`);
+
+// ---- 10l. the chains (the plan's C9 with A3): a landing's roll keeps its speed, and flung off the rope he flies as a dive ----
+// The yard's new body is made with rollOn and swingDive. Off the drop garden's fourth top a run lands in a roll that is the body's own state, not
+// the roll action: 85 a second into it, through it and out of it with the stick held; with the stick let go as he lands he slows through it and
+// stands. A jump pressed early in it is not taken; pressed in its last moments he jumps as he comes up. On the rope, let go on the upswing he flies
+// as a dive, facing where he flies whatever the stick says, and his feet are under him before the ground; let go with no speed it is a fall. Swung
+// north and let go on the upswing he goes into the pond as a dive. (By the game's own steps)
+await ev(() => { __ed.PG.spot('drops'); __ed.game.setView('topdown'); }); await standing(); await station('drops');
+const ch = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, R = { on: M().rollOn === true && M().swingDive === true, said: [] };
+  const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } };
+  // south off the fourth top, 68 up, with these keys held; o.letGo: the stick let go as he lands; o.jumpAt: jump pressed that far through the roll
+  const off = (keys, o = {}) => { Object.assign(M(), { x: 49 * 16, y: 24, z: 68, vx: 0, vy: 0, vz: 0, facing: Math.PI / 2 }); run(30); keys.forEach(k => I.hold(k, true)); const L = { steps: 0, min: 1e9, late: 0, left: false }; let ph = 0, n = 0, jumped = false;
+    for (let i = 0; i < 900 && ph < 3; i++) { run(1); const m = M();
+      if (ph === 0 && !m.onGround) ph = 1;
+      else if (ph === 1 && m.onGround) { ph = 2; Object.assign(L, { landV: sp(), roll: PG.inYard.landing.roll, act: m.action ? m.action.name : null }); if (o.letGo) keys.forEach(k => I.hold(k, false)); }
+      if (ph === 2) { if (m.rolling > 0) { L.steps++; L.min = Math.min(L.min, sp()); L.flip = m.rigState().flip; if (m.rolling < .6) L.late = sp(); if (!m.onGround) L.left = true; if (o.jumpAt && !jumped && m.rolling >= o.jumpAt) { I.tap('jump'); jumped = true; } }
+        else if (L.steps) { if (n === 0) L.endV = sp(); n++; if (n === 4) L.air = !m.onGround; if (n === 24) { L.after = sp(); ph = 3; } } } }
+    keys.forEach(k => I.hold(k, false)); run(120); return L; };
+  g.setView('topdown');
+  R.run = off(['down']); R.letGo = off(['down'], { letGo: true }); R.sprint = off(['down', 'sprint']); R.early = off(['down'], { jumpAt: .2 }); R.last = off(['down'], { jumpAt: .85 });
+  return R; });
+const FWR = await word('now.rolling_on'), FWD = await word('now.rope_dive'), cf = v => (+v).toFixed(1), cf2 = v => (+v).toFixed(2);
+check(ch.on && ch.run.roll && ch.run.act === null && Math.abs(ch.run.landV - 85) < 1 && ch.run.steps >= 55 && ch.run.steps <= 60 && ch.run.min > 84 && Math.abs(ch.run.endV - 85) < 1 && Math.abs(ch.run.after - 85) < 1 && ch.run.flip > .9 && ch.said.includes(FWR),
+  `C9: a run off the fourth top lands at ${cf(ch.run.landV)} a second in a roll that is the body's own state, no action; through its ${cf2(ch.run.steps / 120)} seconds he is never under ${cf(ch.run.min)}, and he is running at ${cf(ch.run.after)} a fifth of a second after it; the yard says ${FWR}`);
+check(ch.letGo.roll && ch.letGo.steps >= 55 && ch.letGo.min < 5 && ch.letGo.endV < 5 && ch.letGo.after < 1 && !ch.letGo.air, `with the stick let go as he lands he slows through the roll and is standing as it ends (${cf(ch.letGo.endV)} a second then)`);
+check(Math.abs(ch.sprint.landV - 125) < 1 && Math.abs(ch.sprint.late - 125) < 1, `a sprint off it lands at ${cf(ch.sprint.landV)} and is rolling at ${cf(ch.sprint.late)} more than half way through (the hill's foot, 108 units south of the top, meets the last of a sprint's roll)`);
+check(!ch.early.left && ch.early.air === false && Math.abs(ch.early.after - 85) < 1 && ch.last.air === true, 'a jump pressed a fifth of the way through the roll is not taken, and he runs on; pressed in its last moments he jumps as he comes up');
+await ev(() => { __ed.PG.spot('rope_swing'); __ed.game.setView('topdown'); }); await standing(); await station('rope_swing');
+const rd = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, R = { said: [] };
+  const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } };
+  const take = () => { PG.spot('rope_swing'); run(20); I.hold('right', true); for (let i = 0; i < 300 && M().x <= 76; i++) run(1); I.hold('jump', true); for (let i = 0; i < 400 && !M().swinging; i++) run(1); I.hold('jump', false); I.hold('right', false); return !!M().swinging; };
+  // swung by the stick, east and west or north and south, until `when`
+  const swing = (axis, when) => { const keys = axis === 'y' ? ['down', 'up'] : ['right', 'left']; let ok = false; for (let i = 0; i < 2400 && !ok; i++) { const m = M(), e = (axis === 'y' ? m.vy : m.vx) >= 0; I.hold(keys[0], e); I.hold(keys[1], !e); run(1); ok = i > 100 && !!M().swinging && when(M()); } keys.forEach(k => I.hold(k, false)); return ok; };
+  // then let go with jump, and his flight to the ground or the water
+  const fling = (axis, when, steer) => { const F = { took: take(), air: 0, dive: 0, last: -1, off: 0, pl: null }; F.ok = swing(axis, when); F.v0 = sp(); I.tap('jump'); if (steer) I.hold(steer, true);
+    for (let i = 0; i < 700; i++) { run(1); const m = M(), st = m.rigState(); if (m.swinging) continue; if (m.plunging) F.pl = m.plunging;
+      if (!m.onGround && !m.swimming) { F.air++; if (st.dive !== undefined) { F.dive++; F.last = F.air; const a = Math.atan2(m.vy, m.vx); F.off = Math.max(F.off, Math.abs(Math.atan2(Math.sin(m.facing - a), Math.cos(m.facing - a)))); } }
+      else { Object.assign(F, { wet: !!m.swimming, v1: sp(), col: m.x / 16, row: m.y / 16 }); break; } }
+    if (steer) I.hold(steer, false); for (let i = 0; i < 150; i++) { run(1); if (M().plunging) F.pl = M().plunging; } F.tail = F.air - F.last; return F; };
+  g.setView('topdown');
+  R.east = fling('x', m => m.vx > 90 && m.vz > 20); R.back = fling('x', m => m.vx > 90 && m.vz > 20, 'left'); R.slow = fling('x', m => Math.abs(m.vx) < 15 && m.z > 30);
+  // north, to the pond. The raft crosses it a row south of where he comes down: he takes the rope as it sets out east from the west shore, so that it is at its east end as he flies
+  const raft = PG.inYard.raft; let was = raft.x; for (let i = 0; i < 2000; i++) { run(1); const x = raft.x, east = x > was; was = x; if (east && x > 84 && x < 92) break; }
+  R.pond = fling('y', m => m.vy < -180 && m.vz > 40);
+  // for the picture: flung east again, time stopped in his flight
+  take(); swing('x', m => m.vx > 90 && m.vz > 20); I.tap('jump'); run(22); R.shot = M().rigState().dive !== undefined && !M().onGround; g.setView('threequarter'); PG.tool('step');
+  return R; });
+check(rd.east.took && rd.east.ok && rd.east.v0 > 150 && rd.east.dive > 30 && rd.east.off < .05 && rd.east.tail >= 14 && rd.east.tail <= 21 && !rd.east.wet && Math.abs(rd.east.v1 - rd.east.v0) < 2 && rd.said.includes(FWD),
+  `A3: let go of the rope on the upswing at ${cf(rd.east.v0)} a second he flies as a dive for ${rd.east.dive} steps, the yard says ${FWD}, and the word ends ${cf2(rd.east.tail / 120)} of a second before the ground: he lands on his feet east of the channel (column ${cf(rd.east.col)}) with all his speed`);
+check(rd.back.ok && rd.back.dive > 30 && rd.back.off < .05 && !rd.back.wet && rd.back.v1 < rd.back.v0 - 50, `with the stick held back against his flight he still faces where he flies, and it brakes him: down at ${cf(rd.back.v1)} a second for ${cf(rd.back.v0)}`);
+check(rd.slow.ok && rd.slow.dive === 0 && rd.slow.air > 30, `let go at the top of a swing, with next to no speed (${cf(rd.slow.v0)}), it is a fall: no dive in the ${rd.slow.air} steps of it`);
+check(rd.pond.ok && rd.pond.wet && rd.pond.pl === 'dive' && rd.pond.tail === 0 && rd.pond.row < 8.2, `swung north and let go on the upswing he flies to the pond (row ${cf(rd.pond.row)}) and goes in as a dive, the word kept to the surface`);
+check(rd.shot && await ev(() => __ed.PG.tools.held), 'flung east and time stopped: the picture is of him in the air off the rope, flat out');
+await page.waitForTimeout(400); await shot('10-rope-dive'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the rope dive\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
