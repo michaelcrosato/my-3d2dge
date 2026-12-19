@@ -50,52 +50,53 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 100 The engine object (E = My3D2dge)
-- 111 Math
-- 183 Pixel primitives
-- 202 Sprite frames, turns and swaps
-- 207 Views (projections); E.View: view
-- 235 Screen; game.screen
-- 257 Input; E.Input: input
-- 359 Pixel fonts
-- 371 Languages
-- 405 Lighting; game.lights
-- 424 Particles; E.Particles: game.particles
-- 445 Renderer; r
-- 493 Game; E.Game: game
-- 619 Standard features; settings, fullscreen
-- 636 10c. Boot
-- 641 10e. Paths; E.Path: path
-- 651 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 744 11c. Actions; E.Action: action
-- 772 11e. Reactions
-- 783 11f. Gestures
-- 788 11h. Hand to hand
-- 792 11j. Contacts
-- 797 Blob rig; E.Blob: blob
-- 817 Tile map; E.TileMap: map
-- 896 Materials
-- 917 Flow field; E.FlowField: flow
-- 935 Texture helpers for floortex functions
-- 946 Platform map; E.PlatformMap: level
-- 980 Platformer; E.Platformer: hero
-- 1092 Body; E.Body: body
-- 1116 17c. Mover; E.Mover: mover
-- 1399 17d. Perception; E.Suspicion: suspicion
-- 1416 Bullets; E.Bullets: shots
-- 1436 Audio; game.audio
-- 1470 Backdrops; E.Backdrop: backdrop
-- 1478 21c. Props
-- 1483 21e. Shapes
-- 1495 21g. Solid shapes
-- 1499 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1605 21d. Shell; E.Shell: shell
-- 1634 Gpu lighting (webgpu); game.gpu
-- 1655 Sessions
-- 1665 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1700 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1706 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1715 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 101 The engine object (E = My3D2dge)
+- 112 Math
+- 184 Pixel primitives
+- 203 Sprite frames, turns and swaps
+- 208 Views (projections); E.View: view
+- 236 Screen; game.screen
+- 258 Input; E.Input: input
+- 360 Pixel fonts
+- 372 Languages
+- 406 Lighting; game.lights
+- 425 Particles; E.Particles: game.particles
+- 446 Renderer; r
+- 494 Game; E.Game: game
+- 620 Standard features; settings, fullscreen
+- 637 10c. Boot
+- 642 10e. Paths; E.Path: path
+- 652 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 745 11c. Actions; E.Action: action
+- 773 11e. Reactions
+- 784 11f. Gestures
+- 789 11h. Hand to hand
+- 793 11j. Contacts
+- 798 Blob rig; E.Blob: blob
+- 818 Tile map; E.TileMap: map
+- 897 Materials
+- 918 Flow field; E.FlowField: flow
+- 936 Texture helpers for floortex functions
+- 947 Platform map; E.PlatformMap: level
+- 981 Platformer; E.Platformer: hero
+- 1093 Body; E.Body: body
+- 1117 17c. Mover; E.Mover: mover
+- 1407 17d. Perception; E.Suspicion: suspicion
+- 1424 19z. Mover a seat to ride
+- 1428 Bullets; E.Bullets: shots
+- 1448 Audio; game.audio
+- 1482 Backdrops; E.Backdrop: backdrop
+- 1490 21c. Props
+- 1495 21e. Shapes
+- 1507 21g. Solid shapes
+- 1511 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1617 21d. Shell; E.Shell: shell
+- 1646 Gpu lighting (webgpu); game.gpu
+- 1667 Sessions
+- 1677 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1712 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1718 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1727 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -743,7 +744,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (49)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (50)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1135,6 +1136,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.respawn()`: back to the last safe spot (after water, a pit, a fall it shouldn't survive)
 - `mover.rigState(extra)`: the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing action's pose; extra is merged over it
 - `mover.sheathe()`: put its blade away on the move: its right hand takes it to the hip, or over the shoulder to its back (the figure's stow), while the legs go on, and sheathed is true the moment it is home (section 19k). Returns the action; null when the blade is away already, something has the body, or its right hand is full
+- `mover.sit(seat, o)`: get onto a seat and ride it (section 19z): a cart's, a boat's, a horse's, a bench's. seat: { at: [x, y, z], the middle of its top; on: the solid it is a part of (section 21g; at is then a point of that solid's shape, as E.pointOn takes it), facing, legs, astride, hands, out, reach, keep }. It goes where the seat goes and faces as it faces; seated is the seat, seatStick the stick, and a jump press or stand() gets it off. Returns true when it took the seat: on its feet and free, its hands empty, within reach of it, and nobody on it
+- `mover.stand()`: get off the seat it is on (section 19z): to the seat's out, else beside it where there is room to stand. Returns true when it is getting off: false on no seat, or with no room anywhere
 - `mover.startle(from, o)`: start at a near miss or a sudden noise (section 19u): its shoulders rise, its head snaps round to it, its weight rocks back and settles, and its legs go on. from: what it starts at ({ x, y }, with z and h; [x, y] or [x, y, z]), the way to it (a world angle), or nothing: a bang from nowhere. o: { k: how much, 0 to 1 (.8); time: seconds (startleTime, .5) }. startled is the seconds of it left and startledBy what it was. Returns true when it took: not in an action, knocked, afloat or on a hold, and while one lasts only a stronger one
 - `mover.stomp(thing, o)`: come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing: anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false
 - `mover.swingFrom(x, y, z, len)`: hang from a point (a grapple's hook, a ring, a branch, a vine: section 17n): a rope from (x, y, z) to its hands, len long (the distance now by default; a shorter one reels it in, off the ground if need be). In the air it swings as a weight on a rope: the stick pumps it, a jump press lets go with its speed and a hop, a crouch press just lets go, and so do its feet coming down (swinging.keep = true keeps it tied). On the ground it walks and jumps as ever, as far as the rope lets it. swinging is then the point. Returns true when it took hold: not carried, knocked, in an action, afloat or in a hazard; false in a copy without that section
@@ -1340,8 +1343,13 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.rolling`: rolling is how far through it is (0 to 1 (section 19o)
 - `mover.scrabble`: On steeper ground it cannot stand: pushing up it, its feet scrabble for scrabble seconds (.2: its legs run and it gets nowhere), and then, as at once when it stands still or heads down or across, it sits and slides (section 17x)
 - `mover.seatBrake`, `mover.seatTurn`: the stick turns it (seatTurn: 2 radians a second) and, held against the way it goes, brakes it (seatBrake: 160 (section 17x)
+- `mover.seatFull`: seatLean and seatBank, radians: back as the ride gathers speed and forward as it brakes, and into a turn, by how hard the seat is pushed (.3 at the most, at seatFull, 500 a second each second) (section 19z)
 - `mover.seatGrip`: On ground it can walk it slides on, slowing (seatGrip: 150): once slower than its run, the stick held brings it up running at the speed it has (section 17x)
+- `mover.seatIn`, `mover.seating`: It swings onto it in seatIn (.3 s): seating is 'in', then null (section 19z)
+- `mover.seatOut`: GETTING OFF it steps to the seat's out, else beside it, in seatOut (.25 s): seating is 'out', and then it stands there, at a stand, and seated is null: on the ground there, or on what it can step to under the seat's top (a deck, a platform) (section 19z)
 - `mover.seatPull`, `mover.seatTop`: The slope speeds it up down its fall line (seatPull: its gravity, times the slope's own share of it: what a slope with no grip gives) to seatTop (260) at the most (section 17x)
+- `mover.seatStick`: seatStick is the stick, [x, y] on the ground, for the game to drive by (section 19z)
+- `mover.seated`: seated is the seat (section 19z)
 - `mover.setDown`: new E.Mover({ grab: true, setDown: true }) has it (section 19y)
 - `mover.setDownTime`: lowered the load takes setDownTime (.16 s) and its way at 120 a second, between .2 and .6 s: .45 s from over its head to the floor, .3 to a table, less to a shelf (section 19y)
 - `mover.setDownTop`: a surface putDown(), or crouch with its hands full, looks ahead first: a top more than a step over its feet and no more than setDownTop (26) over them, with the thing's middle on it and room for it there (a wall type's top, or a solid's: section 21g) (section 19y)
@@ -1412,6 +1420,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `suspicion.state = 'calm'`: 'calm' | 'notice' | 'search' | 'alert'
 - `E.hears(lis, noise, map)`: how loud a noise ({ x, y, z, loud: its radius in world units, 80 }) is where listener stands: 1 at the noise, 0 at its radius and beyond, halved when a top of map stands between them (a wall muffles it)
 - `E.sees(obs, tgt, o = {})`: can observer see target? { seen, d (ground distance), angle (observer -> target), exposure: 0..1 }. The target must be within range and inside the cone fov wide (radians) about the observer's facing; exposure is the share of three points on it (its feet, its chest, its head) that the observer's eyes see past every top of o.map, times the target's own exposure (default 1) and .6 when it crouches (it also shows lower). o: { range: 120, fov: 1.6, facing, map, eye }
+
+## 19z. Mover a seat to ride
+
+- `E.seat(S)`: E.seat(seat): a seat (section 19z: { at, on, facing, legs, hands, out, ... }) made a thing the use button takes (E.Use): kind 'seat' where it has none, and x, y, z, read where it is now: its middle, at the level a rider's feet rest. Returns the seat itself, for hero.sit(seat)
 
 ## 18. Bullets
 

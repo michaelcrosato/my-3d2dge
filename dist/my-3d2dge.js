@@ -2,10 +2,10 @@
 my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual in one file
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
-HOW TO READ IT. It is 2.0 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 565. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 567 to 946 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 948.
+HOW TO READ IT. It is 2.1 MB: never read it whole.
+1. Read the manual, the API card, whole: lines 13 to 566. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 568 to 947 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 949.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -420,6 +420,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `startle(from)` | it starts at a near miss or a sudden noise: its shoulders rise, its head snaps round to what it was, its weight rocks back from it and settles. Its legs go on and its speed is its own; true when it took | `startled`, `startledBy`, `startleTime` | 19u |
 | `lookBack(thing)` | what it runs from: while it moves away from the thing it glances back at it over a shoulder, the first glance at once, the legs running on; `lookBack(null)` lets it be | `lookingBack`, `looksBack`, `glanceTime`, `glanceEvery`, `lookBackNear` | 19u |
 | `kneelAt(thing)` | it stops, turns to the thing and goes down on a knee, and its hands work: at a lock, a fire, someone hurt. With `{ time }`, `workDone` is true for a step when the work is done and it gets up; the stick or a jump gets it up sooner (not with `hold`), and `kneelAt(null)` at any time | `kneeling`, `worked`, `workDone`, `kneelDown`, `workTurn` | 19v |
+| `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep }`; `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
 | `sheathe()`, `unsheathe()` | puts its blade away and draws it on the move, with one arm while the legs go on; the figure keeps it at its left hip, or across its back with `new E.Humanoid({ stow: 'back' })` | `sheathed` | 19k |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
@@ -947,121 +948,122 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1091 1. MATH
-  1322 1b. MORE EASINGS
-  1343 1c. ADVICE
-  1404 2. PIXEL PRIMITIVES
-  1553 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1606 3. VIEWS (projections)
-  1702 4. SCREEN
-  1814 5. INPUT
-  2659 6. PIXEL FONTS
-  2838 6b. LANGUAGES
-  3125 7. LIGHTING
-  3234 8. PARTICLES
-  3350 9. RENDERER
-  3929 10. GAME
-  4709 10b. STANDARD FEATURES
-  4924 10c. BOOT
-  5076 10e. PATHS
-  5130 10i. CAMERA WINDOW AND FRAMING
-  5157 10j. PLAYERS AND SPLIT SCREEN
-  5325 10l. MORE INPUT
-  5387 11. HUMANOID RIG
-  6848 11b. HEAD TURN
-  6938 11c. ACTIONS
-  7300 11d. CARRY
-  7389 11e. REACTIONS
-  7506 11p. THE MOVES' POSES
-  7793 11f. GESTURES
-  7896 11g. THE FIRST STEP
-  7941 11h. HAND TO HAND
-  7986 11i. FEET THAT STAY PUT
-  8090 11j. CONTACTS
-  8219 12. BLOB RIG
-  8319 13. TILE MAP
-  9039 13c. SLOPES
-  9166 13d. GRIP
-  9183 13e. WATER WITH DEPTH
-  9214 13f. CARRY AND WIND
-  9249 13b. MATERIALS
-  9515 14. FLOW FIELD
-  9660 15. TEXTURE HELPERS for floorTex functions
-  9723 16. PLATFORM MAP
- 10150 16b. PLATFORMER
- 10356 16c. TRAVERSAL
- 11138 16d. PLATFORMER HITS
- 11217 16e. PLATFORMER STOMPS
- 11272 16f. PLATFORMER TWIRL
- 11408 16g. PLATFORMER SLIPPING GRIP
- 11447 16h. PLATFORMER BREAKFALL
- 11496 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11524 17. BODY
- 11592 17b. ACTIONS
- 11743 17c. MOVER
- 12405 17e. MOVER ACROBATICS
- 12571 17f. MOVER HANDS
- 12685 17g. MOVER REACTIONS
- 12802 17h. MOVER HITS
- 12875 17i. MOVER SWIMMING
- 12981 17j. MOVER LEDGES
- 13120 17k. MOVER STOMPS
- 13184 17l. MOVER TWIRL
- 13241 17m. MOVER SHOVES
- 13356 17n. MOVER SWING
- 13499 17o. MOVER POLES
- 13677 17p. MOVER RAILS
- 13831 17q. MOVER ANALOG
- 13968 17r. MOVER JUMP BY THE BUTTON
- 13998 17s. MOVER BONK
- 14067 17t. MOVER AIR STEERING
- 14121 17u. MOVER LANDING BY SPEED
- 14156 17v. MOVER OFF AN EDGE
- 14179 17w. MOVER ON A SLOPE
- 14195 17x. MOVER DOWNHILL SLIDE
- 14279 17y. MOVER TRACTION
- 14333 17z. MOVER BRACING
- 14373 19. MOVER SLIPPING GRIP
- 14418 19b. MOVER LADDERS
- 14609 19c. PLUNGE
- 14678 19d. MOVER STUMBLE
- 14758 19e. MOVER HOT GROUND
- 14824 19f. MOVER BREAKFALL
- 14858 19g. MOVER HITS BY SIDE AND WEIGHT
- 14911 19h. MOVER CLEARANCE
- 14992 19i. MOVER UNDER THE WATER
- 15095 19j. MOVER CARRYING BY WEIGHT
- 15164 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15237 19l. MOVER CROUCH SLIDE
- 15330 19m. MOVER TURNING TO FACE
- 15395 19n. MOVER FORCES
- 15498 17d. PERCEPTION
- 15563 19o. MOVER ROLLING ON
- 15614 19p. MOVER SWING DIVE
- 15647 19q. MOVER SIDLING AND SQUEEZING
- 15797 19s. MOVER COVER
- 15967 19t. MOVER BUMPING INTO PEOPLE
- 16039 19u. MOVER STARTLED, AND LOOKING BACK
- 16131 19v. MOVER KNEELING TO WORK
- 16214 19w. READING AND EXAMINING
- 16240 19x. MOVER GUARD
- 16347 19y. MOVER SETTING DOWN
- 16380 19r. RISE INTO STRIDE
- 16415 18. BULLETS
- 16495 20. AUDIO
- 16895 21b. BACKDROPS
- 17053 21c. PROPS
- 17190 21e. SHAPES
- 17735 21g. SOLID SHAPES
- 17896 21f. THE CORE LIBRARY
- 17964 21. UI
- 18532 21d. SHELL
- 19272 22. GPU LIGHTING (WebGPU)
- 19614 23. SESSIONS
- 20062 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 20302 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 20616 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 21228 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1093 1. MATH
+  1324 1b. MORE EASINGS
+  1345 1c. ADVICE
+  1406 2. PIXEL PRIMITIVES
+  1555 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1608 3. VIEWS (projections)
+  1704 4. SCREEN
+  1816 5. INPUT
+  2661 6. PIXEL FONTS
+  2840 6b. LANGUAGES
+  3127 7. LIGHTING
+  3236 8. PARTICLES
+  3352 9. RENDERER
+  3931 10. GAME
+  4711 10b. STANDARD FEATURES
+  4926 10c. BOOT
+  5078 10e. PATHS
+  5132 10i. CAMERA WINDOW AND FRAMING
+  5159 10j. PLAYERS AND SPLIT SCREEN
+  5327 10l. MORE INPUT
+  5389 11. HUMANOID RIG
+  6850 11b. HEAD TURN
+  6940 11c. ACTIONS
+  7302 11d. CARRY
+  7391 11e. REACTIONS
+  7508 11p. THE MOVES' POSES
+  7795 11f. GESTURES
+  7898 11g. THE FIRST STEP
+  7943 11h. HAND TO HAND
+  7988 11i. FEET THAT STAY PUT
+  8092 11j. CONTACTS
+  8221 12. BLOB RIG
+  8321 13. TILE MAP
+  9041 13c. SLOPES
+  9168 13d. GRIP
+  9185 13e. WATER WITH DEPTH
+  9216 13f. CARRY AND WIND
+  9251 13b. MATERIALS
+  9517 14. FLOW FIELD
+  9662 15. TEXTURE HELPERS for floorTex functions
+  9725 16. PLATFORM MAP
+ 10152 16b. PLATFORMER
+ 10358 16c. TRAVERSAL
+ 11140 16d. PLATFORMER HITS
+ 11219 16e. PLATFORMER STOMPS
+ 11274 16f. PLATFORMER TWIRL
+ 11410 16g. PLATFORMER SLIPPING GRIP
+ 11449 16h. PLATFORMER BREAKFALL
+ 11498 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11526 17. BODY
+ 11594 17b. ACTIONS
+ 11745 17c. MOVER
+ 12418 17e. MOVER ACROBATICS
+ 12584 17f. MOVER HANDS
+ 12698 17g. MOVER REACTIONS
+ 12815 17h. MOVER HITS
+ 12889 17i. MOVER SWIMMING
+ 12995 17j. MOVER LEDGES
+ 13134 17k. MOVER STOMPS
+ 13198 17l. MOVER TWIRL
+ 13255 17m. MOVER SHOVES
+ 13370 17n. MOVER SWING
+ 13513 17o. MOVER POLES
+ 13691 17p. MOVER RAILS
+ 13845 17q. MOVER ANALOG
+ 13982 17r. MOVER JUMP BY THE BUTTON
+ 14012 17s. MOVER BONK
+ 14081 17t. MOVER AIR STEERING
+ 14135 17u. MOVER LANDING BY SPEED
+ 14170 17v. MOVER OFF AN EDGE
+ 14193 17w. MOVER ON A SLOPE
+ 14209 17x. MOVER DOWNHILL SLIDE
+ 14293 17y. MOVER TRACTION
+ 14347 17z. MOVER BRACING
+ 14387 19. MOVER SLIPPING GRIP
+ 14432 19b. MOVER LADDERS
+ 14623 19c. PLUNGE
+ 14692 19d. MOVER STUMBLE
+ 14772 19e. MOVER HOT GROUND
+ 14838 19f. MOVER BREAKFALL
+ 14872 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14925 19h. MOVER CLEARANCE
+ 15006 19i. MOVER UNDER THE WATER
+ 15109 19j. MOVER CARRYING BY WEIGHT
+ 15178 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15251 19l. MOVER CROUCH SLIDE
+ 15344 19m. MOVER TURNING TO FACE
+ 15409 19n. MOVER FORCES
+ 15512 17d. PERCEPTION
+ 15577 19o. MOVER ROLLING ON
+ 15628 19p. MOVER SWING DIVE
+ 15661 19q. MOVER SIDLING AND SQUEEZING
+ 15811 19s. MOVER COVER
+ 15981 19t. MOVER BUMPING INTO PEOPLE
+ 16053 19u. MOVER STARTLED, AND LOOKING BACK
+ 16145 19v. MOVER KNEELING TO WORK
+ 16228 19w. READING AND EXAMINING
+ 16254 19x. MOVER GUARD
+ 16361 19y. MOVER SETTING DOWN
+ 16394 19z. MOVER A SEAT TO RIDE
+ 16576 19r. RISE INTO STRIDE
+ 16611 18. BULLETS
+ 16691 20. AUDIO
+ 17091 21b. BACKDROPS
+ 17249 21c. PROPS
+ 17386 21e. SHAPES
+ 17931 21g. SOLID SHAPES
+ 18092 21f. THE CORE LIBRARY
+ 18160 21. UI
+ 18728 21d. SHELL
+ 19468 22. GPU LIGHTING (WebGPU)
+ 19810 23. SESSIONS
+ 20258 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 20498 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 20812 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 21424 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -11952,7 +11954,7 @@ class Mover extends Body {
   /** put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands */
   place(x, y, z = 0) { this.lastSafe = { x, y, z }; this.respawn(); this.groundZ = z; return this; }
   /** back to the last safe spot (after water, a pit, a fall it shouldn't survive) */
-  respawn() { this._letGo(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, onLadder: null, bonking: null, stumbling: 0 }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
+  respawn() { this._letGo(); if (this.seated && this._seOff) this._seOff(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, onLadder: null, bonking: null, stumbling: 0 }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
   /** throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in
    *  the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet.
    *  Returns true when it dived */
@@ -12049,6 +12051,15 @@ class Mover extends Body {
    *  and a jump do not get it up }. kneeling is the thing, worked the seconds of work done. Returns true when it went
    *  down, or got up: on its feet and free, its hands empty */
   kneelAt(thing, o) { return this._kwGo ? this._kwGo(thing, o || {}) : false; }
+  /** get onto a seat and ride it (section 19z): a cart's, a boat's, a horse's, a bench's. seat: { at: [x, y, z], the middle of
+   *  its top; on: the solid it is a part of (section 21g; at is then a point of that solid's shape, as E.pointOn takes
+   *  it), facing, legs, astride, hands, out, reach, keep }. It goes where the seat goes and faces as it faces; seated is
+   *  the seat, seatStick the stick, and a jump press or stand() gets it off. Returns true when it took the seat: on
+   *  its feet and free, its hands empty, within reach of it, and nobody on it */
+  sit(seat, o) { return this._seGo ? this._seGo(seat, o || {}) : false; }
+  /** get off the seat it is on (section 19z): to the seat's out, else beside it where there is room to stand. Returns true
+   *  when it is getting off: false on no seat, or with no room anywhere */
+  stand() { return this._seOut ? this._seOut() : false; }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
   get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable) || (this.rolling > .075 && this.rolling < .5); }
@@ -12140,6 +12151,7 @@ class Mover extends Body {
     this.fell = 0; this.hurt = false; this._land = 0; this.caught = false;
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt);   // (after a stomp: section 17k)
     if (this.heldBy) { this.hanging = this.swinging = this.onPole = this.onRail = this.onLadder = null; return this; }   // carried: its carrier places it (and it has let go of any lip, rope, pole or rail)
+    if (this.seated && this._seStep && this._seStep(dt, map, ctl, view)) return this;   // (on a seat, the ride has it: section 19z)
     if (!this.lastSafe && map && this.onGround && !this.action && map.standable(this.x, this.y, this.z, this.r) && !(map.solids && map._under && (map._under(this) || 0).moved)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (where it starts, before a jump on its first step; not on a solid that moves: section 21g)
     let mx = 0, my = 0, sprint = false, jumpPressed = false, crouchPressed = false, raw = [0, 0], spK = 0;
     const v = view || (E.current && E.current.view);
@@ -12379,6 +12391,7 @@ class Mover extends Body {
     if (this._bpT > 0 && this._bpRig) extra = Object.assign(this._bpRig(), extra);   // (a shoulder turned in past someone it bumped: section 19t)
     if ((this.startled > 0 || this.looksBack) && this._slRig) extra = Object.assign(this._slRig(), extra);   // (startled, or glancing back over a shoulder: section 19u)
     if (this.kneeling && this._kwRig) extra = Object.assign(this._kwRig(), extra);   // (on a knee, its hands at work: section 19v)
+    if (this.seated && this._seRig) extra = Object.assign(this._seRig(extra), extra);   // (on a seat: section 19z)
     if ((this.guarding || this._gdT !== undefined) && this._gdRig) extra = Object.assign(this._gdRig(), extra);   // (its guard, and a blow on it: section 19x)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A._says(extra)), extra);   // (what it is doing, under its own motion: section 11c)
@@ -12835,6 +12848,7 @@ Object.assign(Mover.prototype, {
     if (this.action) { this._letGo(); if (this.z > (this.groundZ || 0) + .5) this.onGround = false; }
     if (this._acEnd) { this._acEnd(); this._acC = this._acSk = this._acBk = 0; this.jumpN = 0; this.slammed = this.bonked = false; }
     if (this.holding && this._gbLet) this._gbLet(this.holding, dx * sp * .3, dy * sp * .3, 60);   // (what it carried drops the way it was hit)
+    if (this.seated && this._seOff) this._seOff(true);   // (a hit that lands knocks it off its seat: section 19z)
     if (this.wall) this.onGround = false;
     this.wall = this.hanging = this.onPole = this.onRail = this.onLadder = this.bonking = null; this.gliding = this.crouch = this.sprinting = this._leap = false; this._jb = this._coy = 0;
     this.vx = dx * sp; this.vy = dy * sp; this.vz = up; if (up > 0) this.onGround = false; this._peak = pk;
@@ -16375,6 +16389,188 @@ Object.assign(Mover.prototype, {
     return null;
   }
 });
+
+/* =============================================================================
+ * 19z. MOVER A SEAT TO RIDE  the ground views' body gets onto a seat and rides it: a cart, a car, a boat, a horse, a
+ *    bench. There is no switch: the game says which seat and when. A seat is a thing of the world, and what the
+ *    stick does while it sits is the game's.
+ *      const cart = map.solid('cart', 200, 100), bench = E.seat({ on: cart, at: [0, -4, 12], hands: [[3, 6, 16], [-3, 6, 16]] });
+ *      each step, before the bodies' updates:  if (hero.seated === bench) drive(cart, hero.seatStick, dt);   // map.moveSolid
+ *      const hit = use.update(dt, hero, [hero.seated || bench]); if (hit) hero.seated ? hero.stand() : hero.sit(hit);   // (use: new E.Use(game))
+ *    E.seat(seat) makes a seat a thing the use button takes (E.Use): kind 'seat', and x, y, z, where it is now. A game
+ *    with a button of its own needs none: sit takes the plain object.
+ *    THE SEAT  an object of the game's:
+ *      at       [x, y, z]: the middle of the seat's top. With on, a point of that solid's shape, as E.pointOn takes
+ *               it (section 21g); with none, of the world
+ *      on       the solid it is a part of: the seat goes and turns with it
+ *      facing   the way a rider faces, radians: off the way the solid faces (0, left out: as it faces, along its
+ *               shape's own y); with no solid, in the world
+ *      legs     how far under the seat's top its feet rest (7): a chair's height. The body's z is that far under at
+ *      astride  true: a leg down each side (a horse, a saddle), not both before it
+ *      hands    [left, right]: where its hands hold on, points as at is (the wheel, the reins, the oars; null: in its
+ *               lap). Told to the figure as contacts (section 11j), with the frame's switch on
+ *      out      [x, y]: where it steps off to, a point as at is. Left out, or with no room there: beside the seat, to
+ *               its left, its right, behind it, before it, the first with room to stand: 7 past its own radius
+ *               from the seat's middle, or as much further as clears the seat's own solid (the side of a cart)
+ *      reach    how far from the seat it may get on from (16, past its own radius)
+ *      keep     true: a jump press does not get it off (stand() does)
+ *      rider    written by the engine: the body on it, null when it is free. A taken seat takes no other
+ *    GETTING ON  sit(seat) from on its feet and free (not in the air, an action, knocked, afloat, on a hold, crouched in
+ *    cover, on a knee), its hands empty, within reach and no more than its own height under or over the seat. It
+ *    swings onto it in seatIn (.3 s): seating is 'in', then null. seated is the seat.
+ *    ON IT  the ride has the body: it is where the seat is and faces as the seat faces, every step, whatever the solid
+ *    does (move the solid before the bodies' updates). Its own speed is 0; nothing pushes it, it bumps into no wall
+ *    and falls into no hazard. seatStick is the stick, [x, y] on the ground, for the game to drive by. A jump press
+ *    gets it off (not with keep); so does stand().
+ *    GETTING OFF  it steps to the seat's out, else beside it, in seatOut (.25 s): seating is 'out', and then it stands
+ *    there, at a stand, and seated is null: on the ground there, or on what it can step to under the seat's top (a
+ *    deck, a platform). Where the ground is further under its feet than its chest is high (a high wagon, a seat at an
+ *    edge) it takes a spot it need not drop from first, and with none steps off and falls. With no room anywhere
+ *    stand() answers false and it stays. A hit that
+ *    lands (knock) throws it off at once, as a hit throws it; an action played and respawn() take it off too.
+ *    THE FIGURE  the rig's state says seat (its legs), and astride; seatLean and seatBank, radians: back as the ride
+ *    gathers speed and forward as it brakes, and into a turn, by how hard the seat is pushed (.3 at the most, at
+ *    seatFull, 500 a second each second); seatGive, units: how far the seat is over or under where it rides (a
+ *    horse's gait, a cart on cobbles: its hips go with the seat and its back takes it up, so its head rides nearly
+ *    level; 2 at the most); its hands' points; and rideX, rideY, rideTurn, the ride's speed (section 11i).
+ *    E.ACTIONS.seat is the pose (section 11c), of the whole body: its hips on the seat, its thighs out before it and
+ *    its shins down to where its feet rest, or a leg down each side, its hands in its lap.
+ *    In a section of its own: a copy whose game never calls sit can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // free to take a seat: on its feet, nothing else has it, and its hands are empty
+  _seFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  // where a seat is now: [x, y, the z of its top, the way a rider faces]
+  _seAt(S) { const p = S.on ? E.pointOn(S.on, S.at) : S.at, on = S.on; return [p[0], p[1], p[2] || 0, (on ? Math.atan2(on.s, on.c) + Math.PI / 2 : 0) + (+S.facing || 0)]; },
+  // how far on or off it is, 0 to 1 (1 on the step the time is up, whatever the sum of the steps lost in the adding)
+  _seUp(u) { return u >= 1 - 1e-9 ? 1 : u; },
+  // a point of the seat's (its hands, its out) in the world
+  _sePt(S, p) { return !p ? null : S.on ? E.pointOn(S.on, p) : p; },
+  // sit's own (the class's sit calls it): true when it took the seat
+  _seGo(S, o) {
+    if (!S || !S.at || this.seated || !this._seFree() || (S.rider && S.rider !== this && S.rider.seated === S)) return false;
+    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : 16) + (this.r || 5);
+    if (Math.hypot(P[0] - this.x, P[1] - this.y) > reach || Math.abs(P[2] - this.z) > this.h) return false;
+    /** seated: the seat it is on (sit's, section 19z), from the step it takes it until it stands beside it again; null on none */
+    this.seated = S; S.rider = this;
+    /** seating: with seated (section 19z), 'in' while it swings onto the seat, 'out' while it steps off it, null while it sits */
+    this.seating = 'in';
+    /** seatStick: with seated (section 19z), the stick as the body read it this step, [x, y] on the ground: the game's to drive the ride by */
+    this.seatStick = [0, 0];
+    this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this._seP = this._seV = this._seZ = null; this._seL = [0, 0, 0];
+    this.vx = this.vy = this.vz = 0; this.crouch = this.sprinting = this.crawling = false; this.sprintK = 0;
+    return true;
+  },
+  // stand's own: true when it is getting off
+  _seOut() {
+    const S = this.seated; if (!S) return false; if (this.seating === 'out') return true;
+    const map = this._m, P = this._seAt(S), r = this.r || 5, c = Math.cos(P[3]), sn = Math.sin(P[3]), on = S.on, out = this._sePt(S, S.out), Q = out ? [out] : [];
+    // is a spot in the seat's own solid, its feet at g? (beside a cart it stands clear of the cart: not pushed out of it as it lands)
+    const inIt = (x, y, g) => { if (!on || g >= on.top - HEIGHTS.step || g + this.h <= on.z) return false; const lx = (x - on.x) * on.c + (y - on.y) * on.s, ly = -(x - on.x) * on.s + (y - on.y) * on.c; return Math.abs(lx) < on.hx + r && Math.abs(ly) < on.hy + r; };
+    const feet = P[2] - (S.legs === undefined ? 7 : +S.legs), low = (x, y) => (map ? map.groundAt(x, y, r, P[2] + HEIGHTS.step) : feet);
+    for (const [f, l] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {   // (to its left, its right, behind it, before it: of each the nearest spot that is clear of the seat's solid)
+      let d = r + 7; const ux = c * f - sn * l, uy = sn * f + c * l; while (d < r + 47 && inIt(P[0] + ux * d, P[1] + uy * d, low(P[0] + ux * d, P[1] + uy * d))) d += 2;
+      Q.push([P[0] + ux * d, P[1] + uy * d]);
+    }
+    const spot = far => {   // (far: a spot it has to drop from)
+      for (const q of Q) {
+        const g = low(q[0], q[1]), drop = feet - g > HEIGHTS.chest;
+        if (drop !== far || inIt(q[0], q[1], g) || (map && !map.standable(q[0], q[1], g, r))) continue;   // (a wall there, deep water, no floor)
+        return [q[0], q[1], drop ? feet : g, drop];
+      }
+      return null;
+    }, G = spot(false) || spot(true);
+    if (!G) return false;
+    this.seating = 'out'; this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this._seTo = G;
+    return true;
+  },
+  // off the seat where it is (a hit, an action, respawn; and the end of getting off): the seat is free. up: it is
+  // on the seat's top, not with its feet under it (thrown off it, it is thrown from there, and not from inside a cart)
+  _seOff(up) { const S = this.seated; if (up && S && !this.seating) { this.z = Math.max(this.z, this._seAt(S)[2]); this._peak = this.z; } if (S && S.rider === this) S.rider = null; this.seated = null; this.seating = null; this._seP = this._seV = this._seZ = this._seTo = this._seFrom = null; this._seL = [0, 0, 0]; this.seatStick = [0, 0]; },
+  // the step on a seat (_step's; ctl: its intent or its Input): true when the seat took it
+  _seStep(dt, map, ctl, view) {
+    const S = this.seated;
+    if (this.action || this.holding || this.inHazard) { this._seOff(true); return false; }   // (something else has the body: it is off the seat, and the step is its own)
+    let mx = 0, my = 0, jump = false;
+    if (ctl && typeof ctl.move === 'function') { const v = view || (E.current && E.current.view), m = ctl.move(), g = v ? v.screenDirToGround(m[0], m[1]) : m; mx = g[0]; my = g[1]; jump = !!ctl.map.jump && ctl.pressed('jump'); }
+    else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; jump = !!ctl.jumpPressed; }
+    this.seatStick = [mx, my];
+    const P = this._seAt(S), T = [P[0], P[1], P[2] - (S.legs === undefined ? 7 : +S.legs)], sm = u => u * u * (3 - 2 * u);
+    this.vx = this.vy = this.vz = 0; this.onGround = true; this.crouch = this.sprinting = this.crawling = false; this.sprintK = 0; this._coy = this.coyote; this._jb = 0; this._peak = T[2]; this._rdR = null;
+    if (this.seating === 'in') {   // (swinging onto it, from where it stood)
+      const F = this._seFrom, u = this._seU = this._seUp(this._seU + dt / Math.max(.02, this.seatIn === undefined ? .3 : +this.seatIn)), e = sm(u);
+      this.x = lerp(F[0], T[0], e); this.y = lerp(F[1], T[1], e); this.z = lerp(F[2], T[2], e) + Math.sin(e * Math.PI) * 3; this.facing = lerpAng(F[3], P[3], e);
+      if (u >= 1) this.seating = null;
+    } else if (this.seating === 'out') {   // (stepping off it, to where it will stand)
+      const F = this._seFrom, G = this._seTo, u = this._seU = this._seUp(this._seU + dt / Math.max(.02, this.seatOut === undefined ? .25 : +this.seatOut)), e = sm(u);
+      this.x = lerp(F[0], G[0], e); this.y = lerp(F[1], G[1], e); this.z = lerp(F[2], G[2], e) + Math.sin(e * Math.PI) * 3;
+      if (u >= 1) { this.x = G[0]; this.y = G[1]; this.z = G[2]; this._seOff(); this._peak = this.z; if (G[3]) this.onGround = false; return true; }   // (G[3]: a long way down from the seat: it steps off, and falls)
+    } else {
+      if (jump && !S.keep && this._seOut()) return true;   // (a jump press: off it, from the next step)
+      this.x = T[0]; this.y = T[1]; this.z = T[2]; this.facing = P[3];
+    }
+    // the ride's motion, for the figure: its speed (the feet's: section 11i), and how it throws a rider
+    const Q = this._seP, L = this._seL, k = Math.min(1, dt * 8); let lean = 0, bank = 0;
+    if (Q && dt > 0) {
+      const vx = (P[0] - Q[0]) / dt, vy = (P[1] - Q[1]) / dt, w = angDiff(Q[3], P[3]) / dt, V = this._seV, e = Math.min(1, dt * 30);
+      if (!this.seating && (vx || vy || w)) this._rdR = [vx, vy, w];
+      if (V) {   // (its speed, evened over a few steps: a ride moved every other step is no shaking)
+        const nx = V[0] + (vx - V[0]) * e, ny = V[1] + (vy - V[1]) * e, ax = (nx - V[0]) / dt, ay = (ny - V[1]) / dt, c = Math.cos(P[3]), sn = Math.sin(P[3]), full = this.seatFull === undefined ? 500 : +this.seatFull;
+        lean = clamp(-(ax * c + ay * sn) / full, -1, 1) * .3; bank = clamp((ay * c - ax * sn) / full, -1, 1) * .3; V[0] = nx; V[1] = ny;
+      } else this._seV = [vx, vy];
+    }
+    // up and down: where the seat rides, followed with its speed (a lift that rises is no bump), and how far off that it is
+    const Z = this._seZ;
+    if (!Z || !(dt > 0)) this._seZ = [P[2], 0]; else { const a = Math.min(1, dt * 4.5), r = P[2] - (Z[0] + Z[1] * dt); Z[0] += Z[1] * dt + a * r; Z[1] += a * a * .5 * r / dt; }
+    L[0] += (lean - L[0]) * k; L[1] += (bank - L[1]) * k; L[2] = this.seating ? 0 : clamp(P[2] - this._seZ[0], -2, 2); this._seP = P;
+    return true;
+  },
+  // the rig's words on a seat (rigState's; extra: what it was told): the seat, how the ride throws it, and its hands' points
+  _seRig(extra) {
+    const S = this.seated, s = { air: false, crouch: false, sprint: false, vx: 0, vy: 0, vz: 0 }, L = this._seL || [0, 0, 0];
+    if (this.seating === 'out') return s;
+    s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = true;
+    if (Math.abs(L[0]) > .004) s.seatLean = L[0]; if (Math.abs(L[1]) > .004) s.seatBank = L[1]; if (Math.abs(L[2]) > .02) s.seatGive = L[2];
+    if (!this.seating && S.hands && HOOKS.holds) Object.assign(s, HOOKS.holds(extra, this._sePt(S, S.hands[0]), this._sePt(S, S.hands[1])));
+    return s;
+  }
+});
+/** E.seat(seat): a seat (section 19z: { at, on, facing, legs, hands, out, ... }) made a thing the use button takes
+ *  (E.Use): kind 'seat' where it has none, and x, y, z, read where it is now: its middle, at the level a rider's
+ *  feet rest. Returns the seat itself, for hero.sit(seat) */
+E.seat = S => {
+  const at = () => (S.on ? E.pointOn(S.on, S.at) : S.at), get = f => ({ get: f, enumerable: true, configurable: true });
+  if (S.kind === undefined) S.kind = 'seat';
+  return Object.defineProperties(S, { x: get(() => at()[0]), y: get(() => at()[1]), z: get(() => (at()[2] || 0) - (S.legs === undefined ? 7 : +S.legs)) });
+};
+// the figure on a seat, through the actions' frame (section 11c), of the whole body: its hips on the seat (the word
+// is how far under it its feet rest), its thighs out before it and its shins down, or a leg down each side; its
+// trunk up, leant as the ride throws it (seatLean: forward; seatBank: toward its right) and shorter or longer as the
+// seat is over or under where it rides (seatGive), its hands in its lap
+ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: .16, word: v => (+v > 0 ? {} : null),
+  pose(J, w, rig, A) {
+    if (!J.hipC || !J.shC || !J.shL || !J.shR || !J.handL || !J.footL) return;
+    const o = rig.o, s = A.s || {}, sz = o.size || 1, h = Math.max(.5, +s.seat || 7) / sz, L1 = o.legUpper, L2 = o.legLower, T = {}, ride = !!s.astride;
+    const a = clamp(+s.seatLean || 0, -.5, .5) + .06, b = clamp(+s.seatBank || 0, -.5, .5), gv = clamp(+s.seatGive || 0, -2, 2) / sz, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    const hip = T.hipC = [-.5, 0, h + .7]; T.hipL = [hip[0], -o.hipHalf, hip[2]]; T.hipR = [hip[0], o.hipHalf, hip[2]];
+    for (const d of [-1, 1]) {
+      const q = d < 0 ? T.hipL : T.hipR, far = (L1 + L2) * .98, down = Math.min(hip[2], far * .94);   // (a seat higher than its legs are long: they hang)
+      // (on a chair its thighs lie level and its shins hang: its feet a thigh before its hips; the higher the seat, the nearer under them)
+      const foot = ride ? [hip[0] + 1.2, d * (o.hipHalf + 3.2), hip[2] - Math.min(down, far * .86)] : [hip[0] + L1 * clamp((far - down) / Math.max(.01, far - L2), .15, 1), d * (o.hipHalf + .8), hip[2] - down];
+      const r = ik3(q, foot, L1, L2, ride ? [.6, d * 1, .3] : [1, d * .12, .9]);
+      if (d < 0) { T.kneeL = r[0]; T.footL = r[1]; } else { T.kneeR = r[0]; T.footR = r[1]; }
+    }
+    const up = [sa * cb, sb, ca * cb], sh = T.shC = [hip[0] + up[0] * o.torso + Math.max(0, gv) * .25, hip[1] + up[1] * o.torso, hip[2] + up[2] * o.torso - gv * .6], half = o.shoulderHalf, nk = o.neck + o.headR * .85;
+    T.shL = [sh[0], sh[1] - cb * half, sh[2] + sb * half]; T.shR = [sh[0], sh[1] + cb * half, sh[2] - sb * half];
+    T.head = [sh[0] + up[0] * nk * .6 + .3, sh[1] + up[1] * nk * .6, sh[2] + nk - gv * .2];   // (its head stays nearer level than its back, and nearer still than its hips)
+    for (const d of [-1, 1]) {   // (its hands in its lap, on its thighs: what holds a wheel or the reins is told as contacts)
+      const q = d < 0 ? T.shL : T.shR, kn = d < 0 ? T.kneeL : T.kneeR, hp = d < 0 ? T.hipL : T.hipR, r = ik3(q, [lerp(hp[0], kn[0], .55), lerp(hp[1], kn[1], .55) - d * .3, lerp(hp[2], kn[2], .55) + 1], o.armUpper, o.armLower, [-.5, d * .8, -.3]);
+      if (d < 0) { T.elbowL = r[0]; T.handL = r[1]; } else { T.elbowR = r[0]; T.handR = r[1]; }
+    }
+    const e = A.beat === 'on' ? A.u * A.u * (3 - 2 * A.u) : 1;
+    for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
+    if (J.bladeDir) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [.5, .3, -.8], e));   // (a blade in its hand lies down along its thigh)
+  } };
 
 /* =============================================================================
  * 19r. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
