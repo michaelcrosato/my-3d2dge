@@ -28,6 +28,8 @@
 //   the cape       E.Humanoid's cloth on both editions: a walk's start lifts it no higher than 40 degrees and a run's no
 //                  higher than 80, though a run still trails it; half a turn on the spot leaves it out at his side no
 //                  longer than a twentieth of a second (it would show edge-on, a stick at his hip)
+//   the traps      what the card once had to warn of: boot: false starts a game whose go() changes the scene, settings.reset
+//                  takes a setting's name too, a floor's color with its glow ([r, g, b, glow]) paints, not clear
 //   advice         a mistake that would pass in silence gets a word in the console, once: an option misspelled or none, a
 //                  value no list has, a wrong intent, scene key or drawing option; and a game's own fields on a body, a
 //                  scene or a state get none (the full edition's, section 1c)
@@ -106,6 +108,7 @@ for (const [ed, file] of EDITIONS) {
   examples(E, ed);
   lifecycle(E, ed);
   seesAndMaps(E, ed);
+  traps(E, ed);
   if (ed === 'full') advice(ed, file);
   if (ed === 'full') thirdPerson(E, ed);   // (the rest of the kit is the full engine's)
   if (ed === 'full') motion(E, ed);   // (M1's sections are the full engine's)
@@ -121,6 +124,17 @@ for (const [ed, file] of EDITIONS) {
   if (ed === 'full') matrixInput2(E, ed);   // (additions of the full engine's)
   matrixRig(E, ed);
   capeCloth(E, ed);
+}
+
+// what used to be a trap an agent had to be told of
+function traps(E, ed) {
+  const g = new E.Game({ headless: true }); let steps = 0;
+  g.start({ boot: false, scene: 'a', scenes: { a: { update() {} }, b: { update() { steps++; } } } }); g.advance(.1); g.go('b', null, { fade: 0 }); g.advance(.5);
+  check(`${ed}: start({ boot: false }) is no boot: go() changes the scene`, g.sceneName === 'b' && steps > 50, g.sceneName + ' ' + steps);
+  const was = g.settings.volume; g.settings.set('volume', .2); g.settings.set('music', .3); g.settings.reset('volume');
+  check(`${ed}: settings.reset('volume') is that one, reset('Sound') the group`, g.settings.volume === was && g.settings.music === .3 && (g.settings.reset('Sound'), g.settings.music !== .3), g.settings.volume + ' ' + g.settings.music);
+  const got = [], ctx = { set fillStyle(v) { got.push(v); }, get fillStyle() { return ''; }, fillRect() {}, globalAlpha: 1 };
+  E.px.rect(ctx, 0, 0, 2, 2, [90, 80, 70, .2]); check(`${ed}: a floor's color with its glow paints as the color`, got[0] === '#5a5046', got.join());
 }
 
 // a word for what would pass in silence (section 1c): each mistake on an engine of its own, as each is said once
