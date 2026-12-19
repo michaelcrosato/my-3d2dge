@@ -9,8 +9,8 @@ module simulates and draws the world under the game's clear canvas. Everything i
 textures pixel by pixel, characters by the 2D engine's rigs (as cards, or as 3D puppets on the same joints), props and
 pickups from four shapes. No image, model or sound files.
 
-AGENTS: this header is the whole manual for the 3D side; the API card (API.md) covers the 2D side (E.Game, input, rigs,
-moves, E.font, E.ui, E.Menu, audio). Read the code below to debug it, or to change it (it is yours to change, in any
+AGENTS: this header is the whole manual for the 3D side; the API card (API.md; dist/my-3d2dge.js opens with it) covers the
+2D side (E.Game, input, rigs, moves, E.font, E.ui, E.Menu, audio). Read the code below to debug it, or to change it (it is yours to change, in any
 way you see fit): its sections start with "/* ===" and a number.
 
 ## Host it (served: browsers load modules only over http; npx serve at the repository's root)
@@ -143,7 +143,8 @@ hero: a kinematic capsule walked by Rapier's character controller: it slides alo
 steps up curbs, rides moving platforms, pushes crates and shoves mobs. mob: a dynamic body; the crowd pushes and piles
 up by itself, knockback is momentum. o: { x, y, z, rig: new E.Humanoid(...) | blob: new E.Blob(...) | orb: { color, r },
 r, half (the capsule: radius, half its straight part; half 0 a ball), facing, fly (no gravity), mass, trail (a color for
-the rig's weapon trail), look ('card' | 'puppet' for this one), shadow, pose: false (you pose it yourself) }
+the rig's weapon trail), look ('card' | 'puppet' for this one), shadow, visible, data, pose: false (you pose it yourself) };
+a hero's step (4: how high a step it walks up), slope (50 degrees: the steepest it walks), snap (4); a mob's damping (0)
 Each step you set what it wants: a.vx, a.vy (units a second on the ground: E.approach toward a target speed), a.jump(v)
 or a.vz, a.facing, a.anim (what its rig does: { attack: move.state, pose: 'cheer' | 'die' | 'cast', hurt, dash, expr };
 a blob's { squash, look: [dx, dy], squint, flap }); world.step moves it, reads back a.x, a.y, a.z (its feet), a.vx,
@@ -1845,11 +1846,20 @@ class Actor {
  *    platforms and things, its lights, sky and camera. world.step(dt) in the game's update, world.draw(r) in its draw
  * ============================================================================= */
 const RES = ['pixels', 'balanced', 'full'];
+/** the options each takes; what is none of them gets a word in the console while a game is built (the 2D engine's section 1c) */
+const OPTIONS = {
+  world: ['level', 'terrain', 'look', 'res', 'gravity', 'sky', 'fog', 'ambient', 'sun', 'torchLights', 'torchShadows', 'torchPower', 'lights', 'glowLights', 'shadows', 'outlines', 'filter', 'camera', 'overlay', 'onDraw'],
+  camera: ['mode', 'proj', 'fov', 'dist', 'yaw', 'lag', 'lead', 'near', 'far', 'cut', 'target', 'chase', 'first', 'fixed', 'capture', 'mouseLook', 'reticle', 'lockRange'],
+  actor: ['x', 'y', 'z', 'rig', 'blob', 'orb', 'r', 'half', 'facing', 'fly', 'mass', 'trail', 'look', 'shadow', 'visible', 'pose', 'data', 'step', 'slope', 'snap', 'damping'],
+  platform: ['x', 'y', 'z', 'w', 'd', 'h', 'path', 'speed', 'wait', 'loop', 'side', 'color', 'data']
+};
+const none = (what, o, names) => { if (E._advise) E._advise(what, o, names, { whole: true }); };
 class World3D {
   constructor(game, o = {}) {
     if (!PAGE.ready) throw new Error('my-3D2dge 3D: await E.World3D.init(game) (a boot step) before new E.World3D(game, ...)');
     if (!o.terrain && (!o.level || !o.level.rows)) throw new Error('my-3D2dge 3D: new E.World3D(game, { level: { rows: [...], legend: {...} } }) needs a level written as text (or { terrain: { height: (x, y) => z, ... } }: an open world)');
     /** game: the 2D engine's game that runs it; scene: its three.js scene (add your own meshes: E.THREE); o: its options */
+    none('E.World3D', o, OPTIONS.world); none('the camera of E.World3D', o.camera, OPTIONS.camera);
     this.game = game; this.o = o; this.scene = new THREE.Scene(); this._owned = []; this._mats = new Map(); this._objMats = new Set();
     const st = game.settings || {};
     /** look: 'card' (each rig drawn by the 2D engine on a card, exactly as in 2D) | 'puppet' (3D parts on its joints);
@@ -1985,6 +1995,7 @@ class World3D {
   /* ---- actors ---- */
   /** a hero: { x, y (where it starts; on the floor there), rig, r (4.5), half (9), facing, trail, look, fly } */
   hero(o = {}) {
+    none('world.hero', o, OPTIONS.actor);
     const a = new Actor(this, 'hero', o), pw = this.pw, z = o.z ?? this.floorAt(a.x, a.y);
     a.body = pw.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(a.x, a.y, z + a.foot + .4));
     a.col = pw.createCollider((a.half ? RAPIER.ColliderDesc.capsule(a.half, a.r).setRotation(Z_UP) : RAPIER.ColliderDesc.ball(a.r)).setCollisionGroups(GROUPS.hero), a.body);
@@ -1996,6 +2007,7 @@ class World3D {
   }
   /** a mob: { x, y, rig | blob | orb, r, half, mass, fly (no gravity: it holds its own height), facing, look } */
   mob(o = {}) {
+    none('world.mob', o, OPTIONS.actor);
     const a = new Actor(this, 'mob', o), pw = this.pw, z = o.z ?? this.floorAt(a.x, a.y) + (a.fly ? 20 : 0);
     const desc = RAPIER.RigidBodyDesc.dynamic().setTranslation(a.x, a.y, z + a.foot).lockRotations().setCanSleep(true).setLinearDamping(o.damping ?? 0);
     if (a.fly) desc.setGravityScale(0);
@@ -2057,6 +2069,7 @@ class World3D {
   /* ---- platforms that move: { x, y, z (its top), w, d, h (6), path: [[x, y, z], ...] (its top's points; it goes there
    *      and back, or round with loop: true), speed (units a second), wait (seconds at each end), side, color } ---- */
   platform(o) {
+    none('world.platform', o, OPTIONS.platform);
     const w = o.w || 32, d = o.d || 32, hh = o.h || 6, path = (o.path || [[o.x, o.y, o.z]]).map(p => [p[0], p[1], p[2]]);
     const [x, y, z] = path[0], body = this.pw.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z - hh / 2));
     this.pw.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, d / 2, hh / 2).setFriction(1).setCollisionGroups(GROUPS.platform), body);

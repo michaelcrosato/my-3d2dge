@@ -21,8 +21,8 @@
 - **The plan that replaces co-op** (`git show c90d6af:docs/HANDOFF-FINISH.md`, B3), and the agent's Part C after your answers.
 - **The agent edition:** keep it or retire it? It is a copy of the engine cut down by hand, and every fix is ported to it
   by hand. Until then it is kept in step.
-- **A docs pass:** `README.md`'s long tour, `API.md` and `AI_GUIDE.md`, the controls notes, `docs/STANDARD-FEATURES.md` and
-  `docs/ENGINE-3D.md` could all be cut down; and `tools/doctrine-check.mjs` still has the retired doctrine's name.
+- **The agents' benchmark** (`tools/agent-bench.mjs`, its briefs): each run pays for an agent, and it has had none since October:
+  keep it or retire it? A blind trial by a helper agent (2026-12-19) answered the same question with a one-page brief.
 - **Outside models for audits:** which to keep? In three rounds on 2026-12-18 GPT's and Gemini's claims held up best; most
   that failed the check were Grok's and Muse's.
 
