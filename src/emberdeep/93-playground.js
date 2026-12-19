@@ -279,6 +279,70 @@ const PS = { id: null, version: 'new', place: 'yard', real: null, view: null, st
 let PGH = null;   // the hero here, ED.hero while the playground is open: a copy of his save
 /** is a body a person's (E.Humanoid)? The yard's poses, its captured clips and its bow, axe and rod are a person's */
 const person = b => b instanceof E.Humanoid;
+/* ---- the tools to judge motion by (docs/HANDOFF-MOVES.md, B12's first three). In both places: slow motion, and time
+ * stopped and gone through a step at a time. In the yard's new version: the sheet, one move in the yard's four views
+ * side by side at the game's own size (the engine's split screen with a view to each: game.splitScreen's views). Each
+ * has a key (, . and /), a button of the touch bar whose word is what its next press does, and a line under the place's
+ * label while it is on; the two that need no second press have a row of the menu too, which is where a pad finds them.
+ * They are kept from the yard to the side course and over a start again (but for the stop), and end with the
+ * playground ---- */
+const TOOLS = { slow: false, held: false, go: false, steps: 0, sheet: false, keep: false };
+const SLOW_K = .3;   // (the Gallery's slow motion)
+/** the game's speed as the tools have it, set where it differs: stopped (and whole for the one step asked for), slow, or
+ *  its own again */
+function toolSpeed() { const k = TOOLS.held ? (TOOLS.go ? 1 : 0) : TOOLS.slow ? SLOW_K : 1; if (SLOW.raw !== k) slowMoReset(k); }
+/** the slow motion's key: slow, and back; while time is stopped it lets it run again, as slow as it was */
+function toolSlow() { if (TOOLS.held) toolsRun(); else { TOOLS.slow = !TOOLS.slow; toolSpeed(); } sfx('select'); }
+/** the step's key: the first press stops time, each later one lets one step of the game through (1/120 s, whole,
+ *  whatever the slow motion: playKeys counts it and stops time again). Held down, the steps come twenty a second */
+function toolStep() { if (TOOLS.held) TOOLS.go = true; else { TOOLS.held = true; TOOLS.go = false; TOOLS.steps = 0; sfx('select'); } toolSpeed(); }
+/** the sheet on or off: the yard's four views side by side, each camera on him (sheetCams). The yard's new version
+ *  alone: the moves to judge are its body's */
+function toolSheet(on = !TOOLS.sheet) {
+  if (on && (PS.place !== 'yard' || PS.version !== 'new')) { notify(W('tool.views_note'), '#bfe2ff', 2.5); return; }
+  TOOLS.sheet = on; game.splitScreen(on ? 4 : 0, { views: VIEW_IDS, layout: 'grid' }); game.cam.snap = true; if (on) sheetCams(true); sfx('select');
+}
+/** time runs again, as slow as it was (the stop taken off: a way out of the place is a fade of the game's, in game time) */
+function toolsRun() { TOOLS.held = TOOLS.go = false; toolSpeed(); }
+/** the tools as a place comes in (the sheet again where it was on, time running) and as it goes (the game's own speed,
+ *  one screen; all of them off where the playground itself is left: TOOLS.keep is the menu's, for a place of its own) */
+function toolsEnter() { TOOLS.held = TOOLS.go = TOOLS.keep = false; TOOLS.steps = 0; if (PS.place !== 'yard' || PS.version !== 'new') TOOLS.sheet = false; toolSpeed(); if (TOOLS.sheet) { game.splitScreen(4, { views: VIEW_IDS, layout: 'grid' }); sheetCams(true); } }
+function toolsExit() { if (!TOOLS.keep) TOOLS.slow = TOOLS.sheet = false; TOOLS.held = TOOLS.go = false; game.splitScreen(0); slowMoReset(1); }
+/** what of a view of the sheet nothing stands over, [x0, y0, x1, y1] on the screen: the view, less the phone's edges,
+ *  the touch bar across its top and the grid of touch buttons (its side or its top, whichever costs the view less) */
+function sheetClear(v) {
+  const F = UI.frame; let x0 = Math.max(v.x, F.l), y0 = Math.max(v.y, F.t), x1 = Math.min(v.x + v.w, game.W - F.r), y1 = Math.min(v.y + v.h, game.H - F.b);
+  if (!TOUCH.el) return [x0, y0, x1, y1];
+  if (F.barB > y0 && F.barB < y1 && F.barL < x1) y0 = F.barB;
+  if (F.actT > 0 && F.actT < y1 && F.actL < x1 && F.actR > x0) {
+    const side = F.actL - x0 > x1 - F.actR ? [x0, F.actL] : [F.actR, x1];   // (beside the grid: the wider side of it)
+    if ((side[1] - side[0]) * (y1 - y0) >= (x1 - x0) * (F.actT - y0)) [x0, x1] = side; else y1 = F.actT;
+  }
+  return [x0, y0, x1, y1];
+}
+/** each view of the sheet looks at him, and he stands in the middle of what is clear of it. Where the yard's one camera
+ *  follows six tenths of his height, a view of the sheet follows all of it: a quarter of the screen is too low to
+ *  keep a jump off a hill's top in the picture otherwise, and a move judged is a move seen whole */
+function sheetCams(snap) {
+  for (const v of game.viewports) {
+    const c = sheetClear(v); v.focus(mover.x, mover.y, 16 + Math.max(0, mover.z));
+    v.cam.offset = [Math.round((c[0] + c[2]) / 2 - v.x - v.w / 2), Math.round((c[1] + c[3]) / 2 - v.y - v.h / 2)]; v.cam.smooth = game.cam.smooth; if (snap) v.cam.snap = true;
+  }
+}
+/** the line under the place's label while a tool is on: time stopped and the steps gone through since (and how long
+ *  they are), else the slow motion's share of full speed; null with neither */
+const toolLine = () => TOOLS.held ? W('tool.held', { n: TOOLS.steps, ms: Math.round(TOOLS.steps * 1000 / 120) }) : TOOLS.slow ? W('tool.slow', { percent: Math.round(SLOW_K * 100) }) : null;
+/** the sheet's views named, each at the top of what is clear of it, the one the moves go by in gold (hud: the yard's,
+ *  once over the four) */
+function sheetNames(r) {
+  r.overlay(g => { const f = HUD_in(g, r), F = UI.frame; try {
+    if (UI.hideHud) return;
+    for (const v of game.viewports) {
+      const c = sheetClear(v), lab = !v.i && PS.hud[0] ? PS.hud[0][3] + 1 : 0, name = CAPS(v.view ? v.view.label : game.view.label);
+      UI_say(g, name, c[0] - F.l + 4, Math.max(c[1] - F.t + 3, lab), v.view && v.view.id === game.baseView.id ? GOLD : '#c8c0d8', { font: 'tiny', shadow: '#05040a', outline: false });
+    }
+  } finally { HUD_out(g); } });
+}
 /* ---- what his hands have ready (docs/HANDOFF-MOVES.md, F1 and F2). One thing at a time: PS.ready, 'sword' or 'bow', and
  * PS.away, true while it is put away (the blade at his hip, no bow in his hand: the attack button draws it again and uses
  * it on the same press). A person's alone: the other bodies have one blow, and it is the attack button's. The quick slots
@@ -401,6 +465,7 @@ function nextHero() { const ids = Object.keys(CHARACTERS), i = ids.indexOf(PS.id
 function setVersion(v) {
   if (PS.place !== 'yard') { notify(W('version.side_note'), '#bfe2ff', 2.5); return; }
   if (v === PS.version) return;
+  if (TOOLS.sheet) toolSheet(false);   // (the sheet is the new version's)
   for (const t of [...pots, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }   // (what he held is let go where it is)
   const at = v === 'game' ? groundNear(mover.x, mover.y) : [PGH.x, PGH.y], f = v === 'game' ? mover.facing : PGH.facing;
   PS.version = v; PGH.x = at[0]; PGH.y = at[1]; PGH.z = 0; PGH.facing = f;
@@ -420,26 +485,37 @@ function playEnter(place, data = {}) {
   setHero(data.hero && CHARACTERS[data.hero] ? data.hero : PS.id || CHAR.selected);
   game.input.use(place === 'side' ? SIDE_INPUT : PS.version === 'game' ? gameInput() : NEW_INPUT); syncTouchControls(true);
   PS.station = null; showCard(W('place.' + place), W('title'), null, 2.6);   // (the game's level card, as a depth's: the place, PLAYGROUND over it; the hero and the version are the label's)
+  toolsEnter();   // (the tools to judge by: the slow motion and the sheet as they were, time running)
 }
 /** and its way out: the hero the page had, and the player's own keys again, as the game applies them (61-controls.js
  *  applyControls: the keys chosen in Settings > Controls, the keyboard's halves, and the touch layer set again) */
-function playExit() { ED.hero = PS.real; PS.real = null; PGH = null; RC = null; applyControls(false); }
+function playExit() { toolsExit(); ED.hero = PS.real; PS.real = null; PGH = null; RC = null; applyControls(false); }
 /** the playground's own keys, in either place and version: the menu (Esc, Options, the bar's MENU: the game's pause
  *  panel with the playground's rows, pauseRows), the next hero, the other version. -> true when this step is done with */
-function playKeys() {
+function playKeys(dt) {
   const I = game.input;
+  if (TOOLS.go && dt > 0) { TOOLS.go = false; TOOLS.steps++; toolSpeed(); }   // (this is the step that was asked for: after it time stands again)
   if (I.pressed('pause')) { hideWheels(); UI.open('pause'); return true; }   // (a wheel open as the menu comes up closes with no pick)
   if (I.pressed('pgHero')) nextHero();
   if (I.pressed('pgVersion')) setVersion(PS.version === 'new' ? 'game' : 'new');
+  if (I.pressed('pgSlow')) toolSlow();
+  if (I.repeat('pgStep', .35, .05)) toolStep();
+  if (I.pressed('pgViews')) toolSheet();
+  if (TOUCH.el) { touchWord('pgSlow', toolWord('slow')); touchWord('pgStep', toolWord('stop')); touchWord('pgViews', toolWord('views4')); }   // (a tool's button says what its next press does)
   return false;
 }
+/** a tool's word now, for its button, its legend slot and its row: what its next press does ('slow': slow, normal or,
+ *  time stopped, run; 'stop': stop or step; 'views4': 4 views or 1 view) */
+const toolWord = id => id === 'slow' ? (TOOLS.held ? 'run' : TOOLS.slow ? 'normal' : 'slow') : id === 'stop' ? (TOOLS.held ? 'step' : 'stop') : TOOLS.sheet ? 'view1' : 'views4';
 // the keys. Each version's are its own, and the playground's two are in every one: N or R3 the next hero, G or the
 // touchpad's click the other version (a pad with no touchpad has the menu's rows; in the game version R3 is also the
 // portal and the touchpad the map: neither does anything here). They left the d-pad for the quick slots (F2): its right
 // and its down walked the hero on the side course and switched him too. pgReady has no key: it is the touch bar's button
-// that takes the next thing to hand. Emberdeep reads its camera, sound and HUD keys in every scene (90-scenes.js), so
+// that takes the next thing to hand. The tools to judge by have the comma (slow motion), the full stop (stop, then a
+// step a press) and the slash (the four views): three keys in a row that nothing here used, and no button of a pad, which
+// has none left (its menu's rows). Emberdeep reads its camera, sound and HUD keys in every scene (90-scenes.js), so
 // the new version and the side course keep those of them that fit (the side course turns no view)
-const PG_KEYS = { pgHero: ['KeyN', 'Pad11'], pgVersion: ['KeyG', 'Pad17'], pgReady: [] };
+const PG_KEYS = { pgHero: ['KeyN', 'Pad11'], pgVersion: ['KeyG', 'Pad17'], pgReady: [], pgSlow: ['Comma'], pgStep: ['Period'], pgViews: ['Slash'] };
 const keep = ids => Object.fromEntries(ids.map(a => [a, INPUT[a]]));
 const MENU_KEYS = ['menuUp', 'menuDown', 'menuLeft', 'menuRight', 'click', 'rclick', 'alt', 'pagePrev', 'pageNext', 'panelPrev', 'panelNext', 'camIn', 'camOut', 'camReset', 'mute', 'hud'];
 /** the game version's: the player's own (00-core.js INPUT with the keys chosen in Settings > Controls, as 61-controls.js
@@ -461,6 +537,8 @@ const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jum
 function touchSet() {
   const bar = [['pause', TX('controls.button.menu')], ['pgHero', TX('playground.button.hero')]];
   if (PS.place === 'yard') bar.push(['pgVersion', TX('playground.button.' + (PS.version === 'new' ? 'game' : 'new'))], ['camView', TX('playground.button.view')]);
+  bar.push(['pgSlow', TX('playground.button.' + toolWord('slow'))], ['pgStep', TX('playground.button.' + toolWord('stop'))]);   // (the tools to judge by: their words change in place, playKeys)
+  if (PS.place === 'yard' && PS.version === 'new') bar.push(['pgViews', TX('playground.button.' + toolWord('views4'))]);
   const slots = PS.place === 'yard' && PS.version === 'new' && !!PGH && person(PGH.rig);   // (a person's quick slots by touch: a ninth button, in the corner, that opens the wheel of his things)
   const acts = PS.place === 'side' ? [['jump', 'jump'], ['attack', 'grab'], ['dash', hero && hero.dash > 0 ? 'dash' : 'dive'], ['twirl', 'twirl']]   // (the dash button dives, and dashes where the body has a dash of its own: the dash's station)
     : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['interact', 'use'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']].concat(slots ? [['pgReady', 'things']] : []);
@@ -488,14 +566,15 @@ function touchShown(a, on) {
  * (93-playground.lines.json); by touch no legend (the buttons name themselves); H hides it all, as it hides the game's */
 const HINTS = {
   yard: [[['move'], ['jump', 'jump'], ['interact', 'use'], ['attack', 'sword'], ['dodge', 'roll'], ['crouch', 'crouch'], ['sprint', 'sprint']],
-    [['pgHero', 'hero'], ['pgVersion', 'version'], ['camView', 'view'], ['pause', 'menu']]],
-  side: [[['move'], ['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['down', 'crouch']], [['pgHero', 'hero'], ['pause', 'menu']]]
+    [['pgHero', 'hero'], ['pgVersion', 'version'], ['camView', 'view'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pgViews', 'views4'], ['pause', 'menu']]],
+  side: [[['move'], ['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['down', 'crouch']], [['pgHero', 'hero'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pause', 'menu']]]
 };
 // a slot's words, the widest of which sets its width (so a word that changes moves nothing beside it)
-const HINT_WORDS = { jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel'], sword: ['sword', 'throw', 'bow'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
+const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views4: ['views4', 'view1'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel'], sword: ['sword', 'throw', 'bow'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
 /** a slot's word now: what its button does while a state lasts (hanging, holding a thing, on a rope, a pole or the bars,
  *  fishing), else its own; never for a moment in the air */
 function hintWord(a, id) {
+  if (a === 'pgSlow' || a === 'pgStep' || a === 'pgViews') return toolWord(id);   // (a tool's key: what its next press does)
   const B = PS.place === 'side' ? hero : mover; if (!B) return id;
   if ((B.hanging || B.wall) && a === 'jump') return 'climb';
   if ((B.hanging || B.wall) && (a === 'crouch' || a === 'down')) return 'drop';
@@ -562,7 +641,7 @@ function usePrompt() {
   const T = useBtn && useBtn.thing; return T ? (useHow.get(T) || LOOSE).id : null;   // (the one thing the button has: E.Use)
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
-const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 3 },
+const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 3, hills: 3 },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
 /** the station he is at: the nearest sign within three and a half cells, kept until another is a third nearer or he
  *  is five cells off it (so two near ones never flicker); null where none is near */
@@ -600,7 +679,8 @@ function pgPrompt(g, W0, H, top) {
   return y;
 }
 /** the place label, the game's (HUD_place's look): the place in gold, the hero and the version in grey; in the game
- *  version, which has no legend, the switches' keys in brackets (by touch none: the bar has HERO and GAME / NEW) */
+ *  version, which has no legend, the switches' keys in brackets (by touch none: the bar has HERO and GAME / NEW); and
+ *  under them, while a tool to judge by is on, its line (toolLine) */
 function pgLabel(g, W0) {
   const C = CHARACTERS[PS.id], hero0 = CAPS((PGH && PGH.name) || (C ? C.name : '')), ver = W('version.' + (PS.place === 'side' ? 'new' : PS.version));
   const keys = PS.place === 'yard' && PS.version === 'game' && ctlDevice() !== 'touch', F = UI.frame;
@@ -609,7 +689,8 @@ function pgLabel(g, W0) {
   const room = (bar && !under ? F.barL - 10 : W0 - 46) - 5, y0 = under ? HUD_under() + 1 : 0, fit = t => Object.assign({ shadow: '#05040a', outline: false }, E.font.width(t) <= room ? {} : { font: 'tiny' });   // (the game's: the normal font, the tiny one where a longer language's line will not fit)
   UI_say(g, gold, 5, 4 + y0, GOLD, fit(gold));
   UI_say(g, grey, 5, 13 + UI_up() + y0, '#c8c0d8', fit(grey));
-  return [0, 0, 5 + Math.max(E.font.width(gold, fit(gold)), E.font.width(grey, fit(grey))) + 3, 22 + UI_up() + y0];
+  const tool = toolLine(); if (tool) UI_say(g, tool, 5, 22 + 2 * UI_up() + y0, '#bfe2ff', fit(tool));   // (a tool to judge by, while it is on)
+  return [0, 0, 5 + Math.max(E.font.width(gold, fit(gold)), E.font.width(grey, fit(grey)), tool ? E.font.width(tool, fit(tool)) : 0) + 3, (tool ? 31 + 2 * UI_up() : 22 + UI_up()) + y0];
 }
 /** the quick slots, top right under his hearts: what each readies, the one that is his now framed in gold. On a pad a
  *  cross, as the d-pad's four lie; by the keys a row, each over its number key. A person's, in the new version; by
@@ -661,16 +742,18 @@ function signs(r, list, at) {
 }
 /* ---- Esc and Start: the game's pause panel, its rows the playground's (60-ui-core.js pauseItems asks for them) ---- */
 function pauseRows() {
-  const other = PS.place === 'yard' ? 'side' : 'yard', go = place => { UI.closeAll(); game.go(place === 'side' ? 'playside' : 'playground', { place, hero: PS.id, version: PS.version }); };
+  const other = PS.place === 'yard' ? 'side' : 'yard', go = place => { UI.closeAll(); toolsRun(); TOOLS.keep = true; game.go(place === 'side' ? 'playside' : 'playground', { place, hero: PS.id, version: PS.version }); };   // (keep: the tools to judge by go with him; time runs: the way to a place is the game's own fade, which stopped time would never end)
   return [[CAPS(TX('pause.resume')), () => UI.close('pause')],
     [W('row.hero', { name: CAPS((PGH && PGH.name) || CHARACTERS[PS.id].name) }), () => nextHero()],
     PS.place === 'yard' ? [W('version.' + (PS.version === 'new' ? 'game' : 'new')), () => setVersion(PS.version === 'new' ? 'game' : 'new')] : null,   // (what a press does, as FULL SCREEN's row says)
     [W('place.' + other), () => go(other)],
     [W('row.start_over'), () => go(PS.place)],
+    [W('row.' + toolWord('slow')), () => toolSlow()],   // (the tools to judge by that need no second press: what a press does)
+    PS.place === 'yard' && PS.version === 'new' ? [W('row.' + toolWord('views4')), () => toolSheet()] : null,
     [W('row.controls'), () => UI.open('settings', { tab: 'help' })],
     [CAPS(TX('pause.settings')), () => UI.open('settings')],
     FS.can() ? [CAPS(FS.on() ? TX('pause.fullscreen_off') : TX('pause.fullscreen')), () => FS.toggle()] : null,
-    [W('row.gallery'), () => { UI.closeAll(); game.go('gallery', { reel: 'playground', item: PS.place }); }]].filter(Boolean);
+    [W('row.gallery'), () => { UI.closeAll(); toolsRun(); game.go('gallery', { reel: 'playground', item: PS.place }); }]].filter(Boolean);
 }
 /* ---- Settings, Keys & help: the playground's controls first, for the place and version in use (64-menu.js helpPage
  * asks for them), each row its keys for the device in use; the game's own rows only in the game version ---- */
@@ -680,19 +763,20 @@ const HELP = {
     ['fight', [['sword', ['attack']], ['spin', ['attack']], ['block', ['pull']], ['lock', ['lock']], ['bow', ['attack']], ['aim', []], ['twirl', ['twirl']]]],
     ['hands', [['ready_sword', ['slot1']], ['ready_bow', ['slot2']], ['put_away', ['slot3']], ['wheel_things', ['slot1']], ['wheel_gestures', ['slot3']]]],
     ['things', [['use', ['interact']], ['pull', ['pull']], ['fish', ['sprint', 'interact']]]],
-    ['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['view', ['camView']], ['turn', ['camLeft', 'camRight']], ['menu', ['pause']]]]],
+    ['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['view', ['camView']], ['turn', ['camLeft', 'camRight']], ['slow', ['pgSlow']], ['step', ['pgStep']], ['views', ['pgViews']], ['menu', ['pause']]]]],
   side: [['move', [['move', ['left', 'right']], ['side.crouch', ['down']], ['side.ladder', ['up']], ['side.roll', ['down']], ['side.charge', ['down', 'jump']]]],
     ['jumps', [['jump', ['jump']], ['side.double', ['jump']], ['side.walljump', ['jump']], ['side.pound', ['down']], ['side.dive', ['dash']], ['side.drop', ['down', 'jump']], ['side.airjump', ['jump']], ['side.dash', ['dash']], ['side.cling', ['jump']]]],
     ['things', [['side.grab', ['attack']], ['side.swing', ['up']], ['twirl', ['twirl']]]],
-    ['playground', [['hero', ['pgHero']], ['menu', ['pause']]]]],
-  game: [['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['menu', ['pause']]]]]
+    ['playground', [['hero', ['pgHero']], ['slow', ['pgSlow']], ['step', ['pgStep']], ['menu', ['pause']]]]],
+  game: [['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['slow', ['pgSlow']], ['step', ['pgStep']], ['menu', ['pause']]]]]
 };
 /** the groups Keys & help shows here: [[title, [[what, keys]]]] (keys: the labels for the device in use, a stick's
- *  name on a pad for moving) */
+ *  name on a pad for moving; a pad has no button for the tools to judge by: the slow motion and the four views are
+ *  rows of its menu, and the step is left out) */
 function helpGroups() {
   const pad = ctlDevice() === 'gamepad', set = PS.place === 'side' ? HELP.side : PS.version === 'game' ? HELP.game : HELP.yard;
-  return set.map(([gid, rows]) => [TX('playground.help.group.' + gid), rows.map(([id, acts]) => [TX('playground.help.' + id),
-    pad && id === 'move' ? TX('playground.help.stick') : pad && id === 'walk' ? TX('playground.help.stick_little') : pad && id === 'turn' ? TX('playground.help.rstick') : acts.map(a => keyLabel(a)).filter(Boolean).join(id === 'move' || id === 'turn' ? ' ' : ' + ')])]);   // (a pad walks by the stick pushed a little)
+  return set.map(([gid, rows]) => [TX('playground.help.group.' + gid), rows.filter(([id]) => !(pad && id === 'step')).map(([id, acts]) => [TX('playground.help.' + id),
+    pad && id === 'move' ? TX('playground.help.stick') : pad && id === 'walk' ? TX('playground.help.stick_little') : pad && id === 'turn' ? TX('playground.help.rstick') : pad && (id === 'slow' || id === 'views') ? TX('playground.help.in_menu') : acts.map(a => keyLabel(a)).filter(Boolean).join(id === 'move' || id === 'turn' ? ' ' : ' + ')])]);   // (a pad walks by the stick pushed a little)
 }
 
 /* =====================================================================================
@@ -829,7 +913,7 @@ const side = {
   exit() { game.cam.bounds = null; L.enabled = !OPT.fullLight; if (PS.view) { game.setView(PS.view); PS.view = null; } playExit(); },
   update(dt) {
     if (updateUI(dt) || ED.mode !== 'playground') return;   // (a panel up, or the scene left)
-    if (playKeys()) return;
+    if (playKeys(dt)) return;
     const I = game.input; feed.t = Math.max(0, feed.t - dt); feed.now = []; sideT += dt;
     level.update(dt);                                                    // crumbling tiles, and their return
     for (const g of goons) {                                             // the slimes walk their beat
@@ -907,6 +991,10 @@ function crateSide(r, g, c) {
  * what the engine leaves to a game: the poles, the bars and the zip line with their posts, and the rope's frame.
  * ===================================================================================== */
 const YW = 58, YH = 28;
+const ON_A_HILL = { balance: false, teeter: false };   // (what of the lively body is off while he stands on a slope: the yard's update says why)
+/** a cell of a hill (the engine's slopes, section 13c): grass over earth, its top at h, rising from h0 toward the side
+ *  `to` ('e', 'w'); with no side a level top */
+const hill = (h, h0, to) => Object.assign({ h, top: '#5a7a3a', roof: 'grass', side: '#6a5a40', face: 'rock' }, to ? { slope: to } : null, h0 ? { h0 } : null);
 const YARD_TYPES = {
   1: { h: 64, top: '#3a3448', side: '#5a5068', face: 'stone', roof: 'plain', cut: true, cutH: 6 },   // the yard's wall (low on the camera's side)
   2: { h: 16, top: '#8a7a5a', side: '#6a5a40', face: 'stone' },                    // knee-high blocks
@@ -920,8 +1008,10 @@ const YARD_TYPES = {
   11: { h: 100, top: '#7d776c', side: '#5b554c', face: 'rock' },                   // the cliff: rock as high as the tower's roof, and so past the highest ledge he climbs (climbMax, 82): from the ground only free climbing goes up it (from the terrace, 46, its top is a ledge within his reach, as the roof's is)
   12: { h: 84, top: '#4a4458', side: '#6a6078', face: 'stone' },                 // a buttress against the yard's north wall, to dive into: too high for its top to be caught after the bonk (a lip is caught within 36 of his feet, and a jump and a dive take them 38 up)
   13: { h: 12, top: '#b8a888', side: '#7c6e58', face: 'stone' }, 14: { h: 24, top: '#b0a080', side: '#766850', face: 'stone' }, 15: { h: 48, top: '#a89878', side: '#70624c', face: 'stone' },
-  16: { h: 68, top: '#a09070', side: '#6a5c46', face: 'stone' }, 17: { h: 80, top: '#988868', side: '#645640', face: 'stone' } };   // (13 to 17: the drop garden's tops, ever higher: 12, 24, 48, 68 and 80. The fourth is 68 and not 64: a landing is 1, a hand to the ground or a roll, from a fall worth 64, and a run off a top of 64 is worth 63.95 by the step he leaves it on: .9999, and neither came. 68 is over it and under the fall that hurts, 72)
-const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, T: 9, B: 10, R: 11, W: 12, 4: 13, 5: 14, 6: 15, 7: 16, 8: 17, '~': { floor: 'deep', block: true }, '-': { floor: 'water' }, ',': { floor: 'sand' }, g: { floor: 'tall' }, '@': 'hero' };
+  16: { h: 68, top: '#a09070', side: '#6a5c46', face: 'stone' }, 17: { h: 80, top: '#988868', side: '#645640', face: 'stone' },   // (13 to 17: the drop garden's tops, ever higher: 12, 24, 48, 68 and 80. The fourth is 68 and not 64: a landing is 1, a hand to the ground or a roll, from a fall worth 64, and a run off a top of 64 is worth 63.95 by the step he leaves it on: .9999, and neither came. 68 is over it and under the fall that hurts, 72)
+  18: hill(16, 0, 'e'), 19: hill(32, 16, 'e'), 20: hill(32), 21: hill(32, 16, 'w'), 22: hill(16, 0, 'w'),   // (18 to 22: a long hill, the plan's D1: up two cells to a level top, 32, and down its far side: 16 a cell, a grade of 1)
+  23: hill(8, 0, 'e'), 24: hill(16, 8, 'e'), 25: hill(24, 16, 'e'), 26: hill(32, 24, 'e'), 27: hill(32, 0, 'e') };   // (23 to 26: a gentle ramp to the same height in four cells, a grade of a half; 27: a steep one beside it, the whole 32 in one cell, a grade of 2)
+const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, T: 9, B: 10, R: 11, W: 12, 4: 13, 5: 14, 6: 15, 7: 16, 8: 17, e: 18, E: 19, M: 20, D: 21, d: 22, p: 23, q: 24, r: 25, s: 26, S: 27, '~': { floor: 'deep', block: true }, '-': { floor: 'water' }, ',': { floor: 'sand' }, g: { floor: 'tall' }, '@': 'hero' };
 function yardRows() {
   const g = Array.from({ length: YH }, () => Array(YW).fill('.'));
   const fill = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (r >= 0 && r < YH && c >= 0 && c < YW) g[r][c] = ch; };
@@ -940,6 +1030,8 @@ function yardRows() {
   fill(44, 1, 44, 1, 'W'); fill(43, 1, 43, 1, 'L');                     // a buttress in the north-east corner, at the end of a clear run north: the wall a sprint, a long jump and a dive bonk off (the plan's C6), and west of it a lower one (52) whose lip a jump at it catches: there the catch wins
   fill(35, 11, 38, 14, 'g');                                            // a patch of long grass south of the terrace: a crouch sneaks in it (the floor tag 'tall')
   DROPS.forEach(([c0, ch]) => fill(c0, 1, c0 + 1, 3, ch));                // the drop garden, against the north wall of the east strip: five tops, each two cells by three, rising westward from its east end
+  fill(48, 11, 48, 13, 'e'); fill(49, 11, 49, 13, 'E'); fill(50, 11, 52, 13, 'M'); fill(53, 11, 53, 13, 'D'); fill(54, 11, 54, 13, 'd');   // the hills, in the east strip south of the drop garden (the plan's D1): a long hill three cells wide, up two cells to a level top and down its far side, with a clear run at it from the west
+  ['p', 'q', 'r', 's'].forEach((ch, i) => fill(48 + i, 16, 48 + i, 17, ch)); fill(51, 18, 51, 19, 'S'); fill(52, 16, 53, 19, 'M');   // and south of it a gentle ramp, four cells long, with a steep one beside it, one cell long, to the same top: the gentle one's south flank rises from the floor beside the way to the steep one
   fill(0, 0, YW - 1, 0, '#'); fill(0, YH - 1, YW - 1, YH - 1, '#'); fill(0, 0, 0, YH - 1, '#'); fill(YW - 1, 0, YW - 1, YH - 1, '#');
   g[18][16] = '@';                                                      // the start: in the open, between the poles and the beam
   return g.map(row => row.join(''));
@@ -974,7 +1066,7 @@ const TALL = { base: '#3f8a45', dark: '#2f6e38', light: '#57a85a' };
 let tufts = [];
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing'], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
-  [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(15), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T]];
+  [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(15), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T], [C(51), C(14.5), 46, 'hills', 7 * T]];
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
 // letter from above)
 // (a fifth number is a station's own reach, where it is wider than a sign's 3.5 cells: the drop garden is ten cells long)
@@ -983,7 +1075,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
 const YARD_SPOTS = { vault: [C(25.5), C(19.5), 0, -Math.PI / 2], terrace: [C(35.5), C(4.5), 46, Math.PI / 2],
   roof: [C(32), C(5), 100, 0], bank: [C(2.5), C(1), 0, 0], cliff: [C(40), 9 * T, 0, -Math.PI / 2],
   glide: [C(41), C(3), 100, Math.PI / 2], bonk: [C(44), C(5), 0, -Math.PI / 2], grass: [C(36.5), C(15.5), 0, -Math.PI / 2],
-  drops: [C(50.5), C(6.5), 0, -Math.PI / 2] };
+  drops: [C(50.5), C(6.5), 0, -Math.PI / 2], hills: [C(45.5), C(12), 0, 0] };
 E.SHAPES.pgRaft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };
 E.SHAPES.pgBenchBack = { parts: [['box', 'oak', [0, 0, 0], [26, 3.5, 5]]] };   // a bench: what is solid of it is its back half (he sits with his legs over the front)
 E.SHAPES.pgBench = { parts: [['box', 'oak', [0, 1.75, 3.6], [26, 7, 1.4]], ['mirror', 'x', ['box', 'granite', [9.5, 1.75, 0], [3, 6, 3.6]]]] };   // (and what is drawn of it: a plank on two stones)
@@ -1078,7 +1170,7 @@ function villStep(dt) {      const dv = Math.hypot(mover.x - vill.x, mover.y - v
 /** the new version's body: E.Mover's analog body with every move, the yard's poles and rails, and what it notices. A
  *  fresh one for each visit and each switch: a version comes in from where the other stood */
 function makeMover(x, y, f, z = 0) {
-  const m = new E.Mover({ x, y, z, r: 5, vault: 16, acrobatics: true, grab: true, lively: true, swim: ['deep'], ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true, twirlSpin: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2; twirlSpin: a quick full turn of the stick twirls, the engine's own count: F5)
+  const m = new E.Mover({ x, y, z, r: 5, vault: 16, acrobatics: true, grab: true, lively: true, swim: ['deep'], ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true, twirlSpin: true, walkOff: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2; twirlSpin: a quick full turn of the stick twirls, the engine's own count: F5; walkOff: it says when it has gone off an edge with no jump, offEdge: C4)
   m.facing = f || 0;
   m.step = m.stepDown = 3;   // (he walks up one of the stone steps, and down one without falling; the engine's own step is 2)
   // (vault: 16, where the engine's own is 14: the knee-high blocks are 16 high, so a running jump at one is the vault they
@@ -1098,6 +1190,7 @@ function toSpot(id) {
   if (PS.place === 'side') {
     for (const c of crates) if (c.heldBy) Object.assign(c, { heldBy: null, thrown: null, solid: undefined });   // (a crate he held falls where it is, solid again)
     hero = sideBody(s); swingCool = 0; game.follow(hero, { z: 24, lead: 20 });
+    if (rig && rig.snap) rig.snap(hero.rigState());   // (his figure with it, in the pose of a stand there and nothing left of what it was doing: the plan's B2)
     return true;
   }
   if (PS.version !== 'new') return false;
@@ -1105,6 +1198,7 @@ function toSpot(id) {
   find = null; lockOn = false; guard = false; hardT = 0; coil.on = coil.armed = false; hp = { n: 3, t: 0 }; if (RC && RC.playing) RC.stop(0);   // (out of hearts and lying there too: he is whole again and the fall's clip lets go of him)
   Object.assign(bow, { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; gest = null; hideWheels();   // (what he has ready stays his: a reset point is a place, not a new visit)
   mover = makeMover(s[0], s[1], s[3], s[2]);
+  if (yrig && yrig.snap) yrig.snap(mover.rigState());   // (his figure with it, in the pose of a stand there and nothing left of what it was doing: the plan's B2, rig.snap. A body that is no person's has none)
   return true;
 }
 /** the open floor nearest (x, y) at the ground's level, clear of the yard's things: where the game's hero can stand. He
@@ -1179,7 +1273,7 @@ const yard = {
   exit() { ED.foes.length = 0; rimStep(null, true); playExit(); },
   update(dt) {
     if (updateUI(dt) || ED.mode !== 'playground') return;   // (a panel up, or the scene left)
-    if (playKeys()) return;
+    if (playKeys(dt)) return;
     const I = game.input; yt += dt; feed.t = Math.max(0, feed.t - dt); feed.now = [];
     raftV = E.approach(raftV, lever.on ? 1 : 0, dt * 1.5); raftT += dt * raftV; lever.k = E.approach(lever.k, lever.on ? 1 : -1, dt * 9);   // (the raft slows to a stop and gets going again, as the lever says)
     map.moveSolid(raft, C(7) + 56 * Math.sin(raftT * .45), raft.py, 0);   // before the bodies: what stands on them goes with them
@@ -1452,6 +1546,7 @@ const yard = {
     hardT = Math.max(0, hardT - dt);
     mover.climbAny = !!mover.wall || (mover.x > CLIFF.x0 && mover.x < CLIFF.x1 && mover.y > CLIFF.y0 && mover.y < CLIFF.y1);   // (he climbs at the cliff alone, and goes on climbing wherever a wall he holds takes him)
     mover.glide = mover.x >= GLIDE_X && (mover.x < DROP_X0 || mover.gliding);   // (and the sail opens over the east field alone, short of the drop garden; open, it flies on wherever he steers it)
+    { const sl = map.slopeAt(mover.x, mover.y); mover.lively = sl[0] || sl[1] ? ON_A_HILL : true; }   // (on a slope he neither balances nor teeters: the engine's rule for a beam and an edge takes the uphill side of a slope for a drop, since no ground within his step is there, and his arms would go out on every walk across a hill. The rule is the body's, TM's, section 17g: this goes when it knows a slope)
     mover.crawl = map.floorAt(mover.x, mover.y) !== 'tall';              // (and in the long grass a crouch sneaks: everywhere else in the yard it crawls)
     rimStep(I);                                                         // by touch, sprint at the stick's rim
     { const aim = bow.st === 'draw' || bow.st === 'loose', m = aim && I.move(), gd = aim && game.view.screenDirToGround(m[0], m[1]), f = 1 - .45 * bow.k;   // (aiming he steps, slower the further the string is back, and does not sprint)
@@ -1557,7 +1652,7 @@ const yard = {
       if (mover.wall && mover.wall.top - mover.z <= WALL_REACH) PS.lip = mover.wall.top;   // (and on a wall he climbs, once his hands are at its top, that is the lip he pulls up from)
       const hz = PS.lip !== null ? PS.lip : mover.wall ? mover.z + WALL_REACH : PS.flown ? map.groundAt(mover.x, mover.y, mover.r, mover.z) : null;   // (lower on a wall his hands are the hold, a reach over his feet: his figure is drawn down from them, so they stay on the rock)
       if (hz !== null) h.holdZ = hz; h.holdK = E.approach(h.holdK || 0, hz !== null ? 1 : 0, dt / (hz !== null ? .12 : .2)); if (!(h.holdK > 0)) h.holdZ = undefined; }
-    game.focus(mover.x, mover.y, 16 + Math.max(0, mover.z) * .6);
+    game.focus(mover.x, mover.y, 16 + Math.max(0, mover.z) * .6); if (TOOLS.sheet) sheetCams();
     const wet = feed.last.swimming, held = feed.last.wall;              // (afloat until this step: a climb that begins now is the climb out onto a bank; on the cliff until this step: let go with no breath left, he lost his grip)
     watchCommon(mover);
     const m = mover, act = m.action ? m.action.name : null;
@@ -1576,11 +1671,19 @@ const yard = {
   draw(r) {
     ED.L.noHud = PS.version === 'new';   // (the new version's HUD is the playground's own parts; the game version keeps the game's)
     if (PS.version === 'new') PGH.drawBias = benchBias(r);
-    pgHud(r, PS.version === 'new' ? hp : null);   // (before the world: its overlay is drawn first, so the panels, their dim and the notices go over it)
-    if (PS.version === 'new' && wheels && !UI.hideHud) { wheels.things.draw(r); wheels.gestures.draw(r); }   // (a wheel held open, over the HUD and under the panels)
+    if (!r.viewport) yardHud(r);   // (before the world: its overlay is drawn first, so the panels, their dim and the notices go over it. The sheet's four views: once over them all, hud)
     worldDraw(r);
-  }
+  },
+  /** the sheet's (the engine's split screen draws the scene once a view, then this once over them all): the
+   *  playground's HUD, each view's name, and what the game draws once over a split (88-split.js SPL_hud: the panels,
+   *  the notices, the talk) */
+  hud(r) { yardHud(r); sheetNames(r); SPL_hud(r); }
 };
+/** the yard's HUD: the playground's parts, and a wheel held open over them and under the panels */
+function yardHud(r) {
+  pgHud(r, PS.version === 'new' ? hp : null);
+  if (PS.version === 'new' && wheels && !UI.hideHud) { wheels.things.draw(r); wheels.gestures.draw(r); }
+}
 /** the yard's things, over Emberdeep's world (its drawOver): what stands in the yard, and what he holds or sends off */
 function yardDraw(r) {
     // in a steep view (Top-down) the engine draws figures and shapes from a lower angle than the world (E.charView, r.shape):
@@ -1720,6 +1823,10 @@ return {
   /** a station's how-to lines in this place as the prompt shows them, on the device in use: for a test */
   howto: id => ED.mode === 'playground' ? howtoOf(id).map(keysIn) : [],
   get inYard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, use: useBtn, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN, ready: readied(), gesture: gest ? gest.id : null, wheels, landing }; },
+  /** the tools to judge by: which are on, and the steps gone through since time was stopped; and one pressed by hand
+   *  ('slow', 'step', 'views'), as its key would: for a test or a console */
+  get tools() { return { slow: TOOLS.slow, held: TOOLS.held, steps: TOOLS.steps, sheet: TOOLS.sheet }; },
+  tool: id => { if (ED.mode !== 'playground') return; if (id === 'slow') toolSlow(); else if (id === 'step') toolStep(); else if (id === 'views') toolSheet(); },
   /** what a person's hands have ready put by hand ('sword', 'bow', 'away'), as a slot's press would: for a test */
   ready: what => { if (ED.mode === 'playground' && PS.place === 'yard' && PS.version === 'new' && ['sword', 'bow', 'away'].includes(what)) setReady(what); },
   get onSide() { return { hero, rig, level, crates, goons, hook }; }

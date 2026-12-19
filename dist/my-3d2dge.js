@@ -3082,8 +3082,8 @@ class Game {
   /** the players: [game.input (player 1), ...the ones who joined (game.allowJoin, game.addPlayer: section 10j)]; each an
    *  input with player (1..4), name ('P1'), color (E.PLAYER_COLORS) and device. A game of one: [game.input] */
   get players() { if (!this._players) { const I = this.input; Object.assign(I, { player: 1, name: 'P1', color: E.PLAYER_COLORS[0] }); this._players = [I]; } return this._players; }
-  /** a split screen's viewports ({ i, x, y, w, h, cam, focus(x, y, z), follow(target, { z }): game.splitScreen), or []
-   *  on one screen */
+  /** a split screen's viewports ({ i, x, y, w, h, cam, view, focus(x, y, z), follow(target, { z }): game.splitScreen;
+   *  view: its own, where the split gave it one, or null), or [] on one screen */
   get viewports() { return this._split ? this._split.vps : []; }
   _camera() { const s = this.scene, c = s && s.camera; return (c && typeof c === 'object' ? c : null) || this.o.camera || null; }   // (a method named camera() is no camera: sceneField warns)
   _zoomStart() { const c = this._camera(); if (!c) return 1; return clamp(+(this.upright && c.tall !== undefined ? c.tall : c.start) || 1, .5, 3); }
@@ -3218,16 +3218,19 @@ class Game {
     f.innerHTML = cornerIcon(fs.on ? CORNER_ICONS.exit : CORNER_ICONS.full); f.setAttribute('aria-label', fs.on ? 'Leave full screen' : 'Full screen'); f.title = f.getAttribute('aria-label');
   }
   _applyView() {
-    const b = this.baseView, z = this.zoom || 1, y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
-    if (z === 1 && !y) this.view = b;
-    else {
-      const key = b.id + ':' + b.yawDeg + ':' + b.pitchDeg + ':' + b.scale + ':' + b.zBoost + ':' + z + ':' + y, vc = this._vc || (this._vc = new Map());
-      let v = vc.get(key);
-      if (!v) { v = new View(b.id, b.label, b.yawDeg + y, b.pitchDeg, b.scale * z, b.zBoost); v.zoom = z; vc.set(key, v); }
-      this.view = v;
-    }
+    this.view = this._viewOf(this.baseView);
     this.cam.snap = true;
     for (const f of this._viewListeners) f(this.view);
+  }
+  /** view b with the camera's zoom and turn on it, as game.view has the chosen one (and a split screen's viewport its
+   *  own: splitScreen's views) */
+  _viewOf(b) {
+    const z = this.zoom || 1, y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
+    if (z === 1 && !y) return b;
+    const key = b.id + ':' + b.yawDeg + ':' + b.pitchDeg + ':' + b.scale + ':' + b.zBoost + ':' + z + ':' + y, vc = this._vc || (this._vc = new Map());
+    let v = vc.get(key);
+    if (!v) { v = new View(b.id, b.label, b.yawDeg + y, b.pitchDeg, b.scale * z, b.zBoost); v.zoom = z; vc.set(key, v); }
+    return v;
   }
   /** cycle through game.views (or every view): bind it to a key for players who like to switch */
   nextView(dir = 1) { const list = this.views || E.VIEW_ORDER, i = list.indexOf(this.baseView.id); this.setView(list[((i + dir) % list.length + list.length) % list.length]); }
@@ -3268,8 +3271,14 @@ class Game {
    */
   follow(target, o = {}) { this._follow = target ? { target, z: o.z === undefined ? 16 : o.z, lead: o.lead || 0 } : null; this.cam.snap = true; }
   /** the mouse's point on the ground: [x, y] in world units (an array, not { x, y }), or null with no mouse over the
-   *  canvas */
-  mouseGround() { const m = this.input.mouseScreen(); return m ? this.view.toGround(m[0], m[1]) : null; }
+   *  canvas. On a split screen whose viewports have views of their own (splitScreen's views): through the viewport
+   *  the pointer is over, by its camera and its view; null between two */
+  mouseGround() {
+    const m = this.input.mouseScreen(), S = this._split; if (!m) return null;
+    if (!S || !S.vps.some(v => v.view)) return this.view.toGround(m[0], m[1]);
+    const sc = this.screen, x = m[0] - sc.ix, y = m[1] - sc.iy, v = S.vps.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+    return v && v.cam.x !== undefined ? _vpView(this, v, () => this.view.toGround(x - v.x + Math.floor(v.cam.x), y - v.y + Math.floor(v.cam.y))) : null;
+  }
   /** where the player aims from a body on the ground ({ x, y }): an angle in radians, or null while nothing aims. The
    *  right stick while it is pushed (through the view: up on the stick is up the screen), else the mouse where it was
    *  the last to aim (from the body to the point under it). o: dead (3: a pointer nearer the body than this many world
@@ -4065,7 +4074,9 @@ Game.prototype._camAim = function (tx, ty) {
  *    number), name ('P2') and color. A pause says who paused, a lost controller names its player, the Controls screen
  *    has a page each. game.splitScreen(n, { layout, follow }): two to four viewports, each its own camera (viewport.follow,
  *    viewport.focus), the scene drawn once in each (r.viewport says which: { i, x, y, w, h }) and scene.hud(r) once over
- *    the whole screen; GPU lighting off while split. A scene's start ends a split.
+ *    the whole screen; GPU lighting off while split. A scene's start ends a split. With views: ['iso', 'topdown', ...]
+ *    each viewport has a view of its own too: one scene in two to four views at once, to judge a move by (the
+ *    playground's sheet), or a map beside the play.
  * ============================================================================= */
 const KEY_HALVES = {   // each half's moves, its buttons in order (the preset's other actions take them in turn) and its menu keys
   left: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], buttons: [['KeyF'], ['KeyG'], ['KeyH'], ['KeyR'], ['KeyT'], ['KeyY'], ['KeyV'], ['KeyB']], start: ['Digit1'], pause: ['Escape', 'Digit1'], confirm: ['KeyF'], cancel: ['KeyG'] },
@@ -4132,22 +4143,35 @@ Game.prototype.removePlayer = function (p) {
   _pClaim(this);
 };
 /** split the screen into n viewports (2 to 4; 0 or 1: one screen again), o: { layout: 'auto' (side by side on a wide
- *  screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1 } */
+ *  screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1,
+ *  views: [a view for each viewport: an id of E.VIEWS or a View; a hole, or no list: the game's own] }. With views the
+ *  one scene is seen in two to four views at once, each with the camera's zoom and turn on it: viewport.view is the
+ *  chosen one (null: the game's), and game.view is the viewport's own while its camera is worked out and while it is
+ *  drawn, so a scene draws by r.view as ever. The moves still go by the game's own view (setView) */
 Game.prototype.splitScreen = function (n, o = {}) {
   if (!(n >= 2)) { this._split = null; return this; }
   const prev = this._split, vps = Array.from({ length: Math.min(4, n) }, (_, i) => (prev && prev.vps[i]) || _vp(i));
   this._split = { layout: o.layout || 'auto', gap: o.gap === undefined ? 1 : o.gap, vps };
+  vps.forEach((v, i) => { const w = (o.views && o.views[i] && this._view(o.views[i])) || null; if (w !== v.view) { v.view = w; v.cam.snap = true; } });
   if (o.follow) o.follow.forEach((t, i) => vps[i] && vps[i].follow(t, o));
   _vpLayout(this); return this;
 };
-// a viewport: where it is on the screen, and its camera (as game.cam: a focus it eases to, the bounds of game.cam)
+// a viewport: where it is on the screen, and its camera (as game.cam: a focus it eases to, the bounds of game.cam, and
+// cam.offset, [x, y] pixels the focus stands off the viewport's middle: none unless a game sets one)
 function _vp(i) {
-  const v = { i, x: 0, y: 0, w: 0, h: 0, target: null, z: 16, cam: { tx: 0, ty: 0, tz: 0, x: undefined, y: 0, vx: 0, vy: 0, smooth: .12, snap: true, bounds: null } };
+  const v = { i, x: 0, y: 0, w: 0, h: 0, target: null, z: 16, view: null, cam: { tx: 0, ty: 0, tz: 0, x: undefined, y: 0, vx: 0, vy: 0, smooth: .12, snap: true, bounds: null } };
   /** look at a world point */
   v.focus = (x, y, z = 0) => { v.target = null; Object.assign(v.cam, { tx: x, ty: y, tz: z }); };
   /** keep the camera on an object ({ x, y, z }); o.z: the height looked at (16) */
   v.follow = (t, o = {}) => { v.target = t || null; if (o.z !== undefined) v.z = o.z; v.cam.snap = true; };
   return v;
+}
+// a viewport's own view in the game's place while f runs (its camera worked out, its picture drawn, the pointer's
+// ground asked for), then the game's again: nothing hears of it (onView), as nothing was chosen
+function _vpView(game, v, f) {
+  if (!v.view) return f();
+  const was = game.view, base = game.baseView; game.baseView = v.view; game.view = game._viewOf(v.view);
+  try { return f(); } finally { game.view = was; game.baseView = base; }
 }
 function _vpLayout(game) {
   const S = game._split, n = S.vps.length, W = game.screen.W, H = game.screen.H, g = S.gap;
@@ -4160,8 +4184,8 @@ function _vpLayout(game) {
 }
 function _vpCam(game, v, dt) {   // (game.cam's rules in the viewport's size: centred on its focus, inside the bounds, eased)
   const c = v.cam, t = v.target; if (t) { c.tx = t.x; c.ty = t.y || 0; c.tz = (t.z || 0) + v.z; }
-  const [sx, sy] = game.view.p(c.tx, c.ty, c.tz), bf = c.bounds || game.cam.bounds, b = bf && bf(game.view);
-  let tx = sx - v.w / 2, ty = sy - v.h / 2;
+  const [sx, sy] = game.view.p(c.tx, c.ty, c.tz), bf = c.bounds || game.cam.bounds, b = bf && bf(game.view), off = c.offset;
+  let tx = sx - v.w / 2 - (off ? off[0] : 0), ty = sy - v.h / 2 - (off ? off[1] : 0);   // (offset: [x, y] pixels its focus stands off the viewport's middle, as game.cam.offset)
   if (b) { tx = b.x1 - b.x0 < v.w ? (b.x0 + b.x1 - v.w) / 2 : clamp(tx, b.x0, b.x1 - v.w); ty = b.y1 - b.y0 < v.h ? (b.y0 + b.y1 - v.h) / 2 : clamp(ty, b.y0, b.y1 - v.h); }
   if (c.snap || c.x === undefined || !(c.smooth > 0)) { c.x = tx; c.y = ty; c.vx = c.vy = 0; c.snap = false; return; }
   [c.x, c.vx] = smoothDamp(c.x, tx, c.vx, c.smooth, dt); [c.y, c.vy] = smoothDamp(c.y, ty, c.vy, c.smooth, dt);
@@ -4191,18 +4215,20 @@ HOOKS.enter.push(game => {   // a scene's start: the others take its keys too (a
   const I = P[0]; if (I.half && game.scene && game.scene.input) { I._full = I.preset; I.use(Input.halfKeys(I._full, 'left')); }
   for (const q of P.slice(1)) q.use(_pPreset(game, q));
 });
-HOOKS.step.push((game, dt) => { if (game._split) for (const v of game._split.vps) _vpCam(game, v, dt); });
+HOOKS.step.push((game, dt) => { if (game._split) for (const v of game._split.vps) _vpView(game, v, () => _vpCam(game, v, dt)); });
 // a split screen's frame: the scene drawn in each viewport (its own camera, lights and overlays, clipped to it), then
 // the dividers, the scene's hud(r) over the whole screen and the frame's own overlays (notes, pause, fades)
 HOOKS.frame = (game, shx, shy) => {
   const r = game.r, sc = game.scene, S = game._split; _vpLayout(game);
-  for (const v of S.vps) {
-    if (v.cam.x === undefined) _vpCam(game, v, 0);
-    game.lights._clear(); r._begin(v.cam.x + shx - v.x, v.cam.y + shy - v.y, v); r.viewport = v;
-    if (sc && sc.draw) sc.draw(r);
-    r._finish();
-  }
-  r.viewport = null; r._items.length = 0; r._decals.length = 0; r._overlays.length = 0; r._only = true;
+  try {
+    for (const v of S.vps) _vpView(game, v, () => {
+      if (v.cam.x === undefined) _vpCam(game, v, 0);
+      game.lights._clear(); r._begin(v.cam.x + shx - v.x, v.cam.y + shy - v.y, v); r.viewport = v;
+      if (sc && sc.draw) sc.draw(r);
+      r._finish();
+    });
+  } finally { r.viewport = null; }   // (also where a draw threw: the next frame, split or not, begins in no viewport)
+  r._items.length = 0; r._decals.length = 0; r._overlays.length = 0; r._only = true;
   r.overlay(g => { for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); } });
   if (sc && sc.hud) sc.hud(r);
 };
@@ -5949,6 +5975,7 @@ class TileMap {
    * - floorTex: floorTex(x, y, floorTag, view) -> [r, g, b] or [r, g, b, glow]
    * - floorMat, floorMats: a material for the floor, floorMats: { tag: material } for tagged cells (in place of floorTex)
    * - block: ['water', 'lava'] floor tags nobody can walk on (or put block: true in a legend entry)
+   * - friction: { ice: .15, mud: .6 } how well the floor of a tag holds a foot (types[id].friction: a top's; section 13d)
    * - chunks: bake the floor in squares near the camera (true, false; by default a map of more than 128 x 128 cells)
    */
   constructor(o = {}) {
@@ -5980,6 +6007,9 @@ class TileMap {
     /** floorMat: a material (E.MATERIALS id or '#hex pattern') for every floor cell; floorMats: { tag: material } for
      *  the cells with that floor tag, over floorMat (untagged cells have the tag null). Either stands in for floorTex */
     this.floorMat = o.floorMat || null; this.floorMats = o.floorMats || null;
+    /** friction: { tag: grip } for the cells with that floor tag: how well the floor holds a foot there (1, or no entry:
+     *  as ground does; ice .15), for the bodies that mind it (section 13d). A wall type says its top's: types[id].friction */
+    this.friction = o.friction || null;
     /** contact shadow width (world units) along the foot of walls; 0 turns it off */
     this.ao = o.ao === undefined ? 5 : o.ao;
     /** animated sparkle on floor cells tagged 'water' or 'lava' */
@@ -6663,6 +6693,23 @@ Object.defineProperty(TileMap.prototype, 'slopes', { configurable: true, get() {
   if (this._slV !== this.version || this._sl === undefined) { this._slV = this.version; this._sl = false; const ty = this.types || {}; for (const k in ty) if (ty[k] && ty[k].slope) { this._sl = true; break; } }
   return this._sl;
 } });
+/* =============================================================================
+ * 13d. GRIP  how well a tile map's ground holds a foot, for the bodies that mind it (E.Mover's traction: section 17y).
+ *      new E.TileMap({ rows, legend: { '~': { floor: 'ice' } }, friction: { ice: .15, mud: .6 } })   // a floor, by its tag
+ *      types: { 3: { h: 24, friction: .15 } }                                                         // a block's top, a slope
+ *    1 holds as ground does, 0 not at all (the side views' tile types say it by the same name: section 16c).
+ *    map.frictionAt(x, y, z) is the grip under a point; a map that names none answers 1 everywhere.
+ * ============================================================================= */
+/** the grip of the ground under the world point (x, y) for feet at z (0 to 1; 1: as ground does): the friction of the
+ *  wall type whose top they stand on (types[id].friction), else of the floor's tag there (the map's friction table,
+ *  { tag: grip }), else 1 */
+TileMap.prototype.frictionAt = function (x, y, z = 0) {
+  const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), c = this.cell(cx, cy), near = HEIGHTS.step + .5;
+  if (c > 0) { const t = this.types[c], top = t.slope && this.topAt ? this.topAt(cx, cy, x, y) : t.h; if (Math.abs(top - z) <= near) return t.friction === undefined ? 1 : t.friction; }
+  if (z > near || !this.friction || !this.floorTags) return 1;   // (over the floor, on a rim or a solid: as ground does)
+  const f = this.friction[this.floorAt(x, y)];
+  return f === undefined ? 1 : f;
+};
 /* =============================================================================
  * 13b. MATERIALS  one open registry for every surface: wall faces, wall tops, floors, platform tiles and the faces of
  *    shapes (21e). A material is data: { color, pattern, ...the pattern's numbers, ramp, glow } or the shorthand
@@ -9293,12 +9340,16 @@ class Mover extends Body {
     const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz, ls = this.lastSafe;   // (a swimmer's map, its deep water open to it: section 17i)
     if (sw) map = sw;
     if ((this.riding || this._rdV) && map && map._carry && !this._gbIn) { map._carry(this, dt); this._rdS = 1; }   // (the solid it stands on has moved: section 21g)
+    if (this.brace && this._brPre) this._brPre(dt);   // (how the floor it rides speeds up or turns under it: section 17z)
     const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
+    const hs0 = !!this.hillSlide && !!this._hsPost; if (hs0) { this._hsScr = null; this._hsOk = false; }   // (a slide lasts while its own step keeps it: section 17x)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
     this._step(dt, map, ctl, view);
     if (bk0) this._bkMeet(map, bk0);
+    if (hs0) this._hsPost();
+    if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
@@ -9347,6 +9398,7 @@ class Mover extends Body {
     if (this.swinging && this._sgStep && this._sgStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (hung from a point: section 17n)
     if ((this.stun > 0 || this.downed || this.mercy > 0) && this._knStep && this._knStep(dt, map, jumpPressed)) return this;   // (knocked: section 17h)
     if (this.bonking && this._bkStep && this._bkStep(dt, map, jumpPressed)) return this;   // (thrown back off a wall: section 17s)
+    if (this.slipped > 0 && this._trDown && this._trDown(dt, map)) return this;   // (its feet gone from under it: section 17y)
     const ac = !!this.acrobatics && !!this._acro;   // (the acrobatic moves: section 17e)
     if (ac && (this.action || this.wall)) this._acEnd();
     if (this.action) {
@@ -9361,6 +9413,7 @@ class Mover extends Body {
     if (this.hanging && this._lgStep) { this._lgStep(dt, map, mx, my, jumpPressed, crouchPressed); return this; }   // (hanging from a ledge: section 17j)
     if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint, spK)) return this;   // (afloat: section 17i)
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
+    if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
     if (this._jb > 0 && !this.onGround && this._coy <= 0 && this.climbAny && map && this._latch(map)) { this._jb = 0; this.gliding = false; if (ac) this._acEnd(); return this; }   // a jump press in the air at a wall
@@ -9382,6 +9435,7 @@ class Mover extends Body {
       if (ac) this._acJump(mx, my, moving);   // (which jump of the family it is: a chain's, a long jump, a flip)
       if (this.cut < 1 && this._jcGo) this._jcGo();   // (as high as the button is held: section 17r)
     }
+    const tr = this.traction && this._trPre && this.onGround && map && !this.gliding ? this._trPre(map) : null;   // (slippery ground: section 17y)
     if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole or swung off a rail, it keeps its speed: sections 17n, 17o, 17p)
       if (an && this.onGround && !this.gliding) this._anRun(dt, mx, my, len, moving);   // (on the ground an analog body runs its own way: section 17q)
       else if (this.airSteer && this._asAir && !this.onGround && !this.gliding) this._asAir(dt, mx, my, len, moving, an);   // (in the air, by what it committed to: section 17t)
@@ -9391,6 +9445,7 @@ class Mover extends Body {
         if (dl <= a) { this.vx = tx; this.vy = ty; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
       }
     }
+    if (tr) this._trPost(dt, tr);
     return this._fall(dt, map);
   }
   /** the step's end: its speed moves it (the Body's step), gliding or falling, and a landing is read (fell, hurt, a roll) */
@@ -9522,6 +9577,8 @@ class Mover extends Body {
   /** the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing
    *  action's pose; extra is merged over it */
   rigState(extra) {
+    if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
+    if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
     if (this._twF > 0 && !this._twNo()) extra = Object.assign({ spin: this._twO }, extra);   // (a twirl's last turn: section 17l)
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
@@ -9529,11 +9586,13 @@ class Mover extends Body {
     if (this.swimming && this._swRig) return this._swRig(extra);   // (afloat: section 17i)
     if ((this.stun > 0 || this.downed) && this._knRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._knRig(), extra);   // (knocked: section 17h)
     if (this.bonking && this._bkRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._bkRig(), extra);   // (off a wall: section 17s)
+    if (this.slipped > 0 && this._trRig) return this._trRig(extra);   // (down on slippery ground: section 17y)
     if (this.hanging && this._lgRig) return this._lgRig(extra);   // (from a ledge: section 17j)
     if (this.onPole && this._plRig) return this._plRig(extra);   // (on a pole: section 17o)
     if (this.onRail && this._rlRig) return this._rlRig(extra);   // (under a rail: section 17p)
     if (this.swinging && !this.onGround && (this.swinging._w || this.swinging.taut) && this._sgRig) return this._sgRig(extra);   // (hung on a rope: section 17n)
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
+    if ((this.sliding || this._hsScr) && this._hsRig) return this._hsRig(extra);   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
     if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
     return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.crawling ? (this._crT > 0 ? { crawl: 'knees', crouch: false } : { pose: 'crouch', crouch: false }) : null, this.analog && this._anRig ? this._anRig() : null, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this.airSteer && this._asRig && this._asRig(), this.walkOff && this.offEdge && { offEdge: true }, extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k; steered in the air: 17t; off an edge with no jump: 17v)
@@ -11278,6 +11337,182 @@ Object.assign(Mover.prototype, {
     const c = Math.cos(this.facing), s = Math.sin(this.facing);
     return { grade: g[0] * c + g[1] * s, camber: -g[0] * s + g[1] * c };
   }
+});
+
+/* =============================================================================
+ * 17x. MOVER DOWNHILL SLIDE  past the steepest grade it can walk, the ground views' body sits down and slides (a tile
+ *    map's slopes: section 13c). new E.Mover({ hillSlide: true }) has it; without it every slope is walked.
+ *      steep      the steepest grade it walks, rise over run (.8: about 39 degrees). On steeper ground it cannot stand:
+ *                 pushing up it, its feet scrabble for scrabble seconds (.2: its legs run and it gets nowhere), and
+ *                 then, as at once when it stands still or heads down or across, it sits and slides. A wall type says
+ *                 for itself where it should: { slope: 'e', slide: true } is a slide however gentle (a chute), and
+ *                 slide: false is never one (a stair)
+ *      the slide  sliding is true, and the rig's state says slideOn: 'seat' (beside today's sit). The slope speeds it
+ *                 up down its fall line (seatPull: its gravity, times the slope's own share of it: what a slope
+ *                 with no grip gives) to seatTop (260) at the most; the stick turns it (seatTurn: 2 radians a second)
+ *                 and, held against the way it goes, brakes it (seatBrake: 160; on steep ground half the slope's pull
+ *                 at the most, so it never holds itself there). It faces the way it goes, and a wall takes the speed
+ *                 that went into it
+ *      out        a jump leaves it at any time, with the speed it has. On ground it can walk it slides on, slowing
+ *                 (seatGrip: 150): once slower than its run, the stick held brings it up running at the speed it has;
+ *                 let go, it slides to a stop and stands
+ *      a lip      off an edge it flies on with the speed the ground gave it, up or down: a rise at a slide's foot that
+ *                 ends in a drop throws it up and out
+ *    In a section of its own: a copy whose game never writes hillSlide can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // the ground under it, where it is too steep to stand on (or its type says slide): [the way down it: x, y, its
+  // grade], else null
+  _hsOn(map) {
+    if (!map.slopes) return null;
+    const g = map.slopeAt(this.x, this.y), k = Math.hypot(g[0], g[1]); if (k < 1e-6) return null;
+    const t = map._slope(Math.floor(this.x / map.T), Math.floor(this.y / map.T)), s = t ? t.slide : undefined;
+    return s === false || (s !== true && k <= (this.steep === undefined ? .8 : this.steep) * (this.traction && this._trF ? this._trF(map) : 1)) ? null : [-g[0] / k, -g[1] / k, k];   // (slippery ground is steeper than it looks: section 17y)
+  },
+  // the step (_step's; mx, my: the stick on the ground): true when the slide, or the scrabble before it, took it
+  _hsStep(dt, map, mx, my) {
+    if (!this.onGround) { this._hsT = 0; return false; }
+    const on = this._hsOn(map), len = Math.hypot(mx, my), moving = len > .08, ux = moving ? mx / len : 0, uy = moving ? my / len : 0, def = (v, d) => v === undefined ? d : v;
+    if (!this.sliding) {
+      if (!on) { this._hsT = 0; return false; }
+      if (this._jb > 0) return false;   // (a jump pressed there is a jump)
+      if (moving && -(ux * on[0] + uy * on[1]) > .3 && (this._hsT = (this._hsT || 0) + dt) < def(this.scrabble, .2)) {   // up it: its feet scrabble, and it gets nowhere
+        const sp = Math.hypot(this.vx, this.vy), k = Math.max(0, sp - this.accel * dt) / (sp || 1); this.vx *= k; this.vy *= k;
+        this.facing = approachAng(this.facing, Math.atan2(my, mx), this.turn * dt); this.sprinting = false; this._coy = this.coyote;
+        this._hsScr = [ux * this.run, uy * this.run]; this._fall(dt, map); return true;
+      }
+      /** sliding: with hillSlide (section 17x), true while it slides down a hill on its seat */
+      this.sliding = true; this._hsT = 0; this._hsVz = 0; this.sprinting = this.crawling = false; if (this.trick && this._acEnd) this._acEnd();
+    }
+    this._hsOk = true; this._coy = this.coyote;
+    if (this._jb > 0) {   // a jump out of it, with the speed it has
+      this._jb = 0; this._coy = 0; this._jcTo = null; this.sliding = false; this.vz = this.jumpSpeed; this.onGround = false; this._peak = this.z;
+      if (this.cut < 1 && this._jcGo) this._jcGo();   // (as high as the button is held: section 17r)
+      this._fall(dt, map); return true;
+    }
+    let vx = this.vx, vy = this.vy; const sp = Math.hypot(vx, vy), g = map.slopeAt(this.x, this.y), k = Math.hypot(g[0], g[1]);
+    if (!on) {   // ground it can walk: it gets up, or slides on, slowing
+      if (sp < 14 || (moving && sp < this.run)) { this.sliding = false; this._hsOk = false; return false; }
+      const d = Math.max(0, sp - def(this.seatGrip, 150) * (this.traction && this._trF ? this._trF(map) : 1) * dt) / sp; vx *= d; vy *= d;   // (by the ground's grip: section 17y)
+    }
+    const pull = k > 1e-6 ? def(this.seatPull, this.gravity) * k / (1 + k * k) : 0;   // (down its fall line: the slope's share of the pull, along the ground)
+    if (pull) { vx -= g[0] / k * pull * dt; vy -= g[1] / k * pull * dt; }
+    let s1 = Math.hypot(vx, vy);
+    if (moving && s1 > 1) {   // the stick: across the way it goes it turns it, against it it brakes
+      const cx = vx / s1, cy = vy / s1, w = Math.min(1, len), turn = clamp(cx * uy - cy * ux, -1, 1) * def(this.seatTurn, 2) * w * dt, c = Math.cos(turn), sn = Math.sin(turn), along = cx * ux + cy * uy;
+      [vx, vy] = [vx * c - vy * sn, vx * sn + vy * c];
+      if (along < 0) { const b = Math.max(0, s1 + along * w * (on ? Math.min(def(this.seatBrake, 160), pull / 2) : def(this.seatBrake, 160)) * dt) / s1; vx *= b; vy *= b; }   // (on steep ground never more than half the slope's pull: it cannot hold itself there)
+    }
+    const top = Math.max(sp, def(this.seatTop, 260)); s1 = Math.hypot(vx, vy); if (s1 > top) { vx *= top / s1; vy *= top / s1; }   // (the slope takes it to seatTop, and no faster than it came)
+    this.vx = vx; this.vy = vy; if (s1 > 8) this.facing = approachAng(this.facing, Math.atan2(vy, vx), 10 * dt);
+    const x0 = this.x, y0 = this.y, z0 = this.z;
+    this._fall(dt, map);
+    if (this.hitWall) { this.vx = (this.x - x0) / dt; this.vy = (this.y - y0) / dt; }   // (a wall takes the speed that went into it)
+    if (this.onGround && map.heightAt(this.x, this.y) < this.z - HEIGHTS.step) this.onGround = false;   // (its middle past an edge: sliding, it does not stand there on its rim)
+    if (this.onGround) this._hsVz = (this.z - z0) / dt;
+    else { this.vz += this._hsVz || 0; this._hsVz = 0; this.sliding = false; this._peak = this.z; }   // off an edge: it flies on with the speed the ground gave it, up or down (a lip throws it)
+    return true;
+  },
+  // the step's end (update's): a slide its own step did not keep is over (an action, a hit, a wall or the water took it)
+  _hsPost() { if (this.sliding && !this._hsOk) this.sliding = false; },
+  // the rig's state down a hill on its seat (beside today's sit), or scrabbling at one: its legs run at its run's speed
+  // and it gets nowhere
+  _hsRig(extra) {
+    const s = this._hsScr, base = { x: this.x, y: this.y, z: this.z, vz: 0, facing: this.facing, air: false };
+    return s && !this.sliding ? Object.assign(base, { vx: s[0], vy: s[1], crouch: false, sprint: false, land: 0 }, extra) : Object.assign(base, { vx: 0, vy: 0, slideOn: 'seat', sit: true }, extra);
+  }
+});
+
+/* =============================================================================
+ * 17y. MOVER TRACTION  slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip:
+ *    section 13d). new E.Mover({ traction: true }) has it; without it every ground holds alike.
+ *      the grip   what its feet do to its speed along the ground in a step (a start, a stop, a turn) they do by the
+ *                 grip under them: on ice (.15) it is six times as long getting going, stopping and coming round,
+ *                 so at speed its turns and its stops slide. grip is the ground's under it (1 in the air)
+ *      slip       0 to 1: how far its feet have gone from under it. It grows while it asks the ground for more than
+ *                 the ground gives: the faster it goes and the harder it turns or brakes, the faster (slipGain:
+ *                 2.2 a second at the most on ground with no grip; hardly at all while it only speeds up the way it
+ *                 goes), and eases off (slipEase: 1.1 a second) as soon as it asks less: the stride saves it. The
+ *                 rig's state says slip meanwhile
+ *      down       at 1 it goes down: slipped is the seconds left of it (slipDown: .8), sat on the ground with no
+ *                 say, sliding on as far as the ground's grip lets it (slideGrip times it); then it is up, its slip
+ *                 gone. The rig's state says slip: 1 beside today's sit
+ *    With the downhill slide (section 17x) slippery ground is steeper than it looks: the steepest grade it walks is
+ *    steep times the grip, and its seat slides on further.
+ *    In a section of its own: a copy whose game never writes traction can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // the grip under it (the map's, section 13d): 1 in the air, with no map, or on a map that names none
+  _trF(map) { return this.onGround && map && map.frictionAt ? clamp(map.frictionAt(this.x, this.y, this.z), 0, 1) : 1; },
+  // before its feet change its speed (_step's): the speed it has and the ground's grip, where that is less than whole
+  _trPre(map) { const f = this._trF(map); return f < 1 ? [this.vx, this.vy, f] : null; },
+  // after (_step's; tr: _trPre's): the change is the grip's share of what its feet would have made, and what it asked
+  // of the ground beyond its grip is kept for its slip (_trEnd's)
+  _trPost(dt, tr) {
+    const x0 = tr[0], y0 = tr[1], f = tr[2], dx = this.vx - x0, dy = this.vy - y0, d = Math.hypot(dx, dy), sp = Math.hypot(x0, y0);
+    this.vx = x0 + dx * f; this.vy = y0 + dy * f;
+    const fwd = d > 1e-9 && sp > 1e-9 ? Math.max(0, (dx * x0 + dy * y0) / (d * sp)) : 0;   // (1 where it only speeds up the way it goes)
+    this._trAsk = (1 - f) * Math.min(1.5, d / dt / this.accel) * Math.min(1.5, sp / this.run) * lerp(1, .3, fwd);
+  },
+  // the step's end (update's): its slip, by what its feet asked of the ground this step; at 1 it goes down
+  _trEnd(dt, map) {
+    const def = (v, d) => v === undefined ? d : v, ask = this._trAsk || 0; this._trAsk = 0;
+    /** grip: with traction (section 17y), the grip of the ground under it, 0 to 1 (1 in the air and on plain ground) */
+    this.grip = this._trF(map);
+    if (this.slipped > 0) return;
+    /** slip: with traction (section 17y), how far its feet have gone from under it, 0 to 1 */
+    this.slip = clamp((this.slip || 0) + (ask * def(this.slipGain, 2.2) - def(this.slipEase, 1.1)) * dt, 0, 1);
+    if (this.slip >= 1 && this.onGround && !this.action && !this.heldBy && !this.sliding && !this.wall && !this.hanging && !this.swimming && !(this.stun > 0) && !this.downed && !this.bonking) {
+      /** slipped: with traction (section 17y), seconds left of being down after its feet went from under it (0: up) */
+      this.slipped = def(this.slipDown, .8); this.sprinting = this.crawling = false; if (this.trick && this._acEnd) this._acEnd();
+    }
+  },
+  // down (_step's): no say, sliding on by the ground's grip; true while it lasts
+  _trDown(dt, map) {
+    this.slipped -= dt; if (!(this.slipped > 0)) { this.slipped = 0; this.slip = 0; return false; }
+    const sp = Math.hypot(this.vx, this.vy), k = sp > 0 ? Math.max(0, sp - (this.slideGrip || 300) * this._trF(map) * dt) / sp : 0;
+    this.vx *= k; this.vy *= k; this.sprinting = false; this._jb = 0; this._fall(dt, map); return true;
+  },
+  // the rig's state down on slippery ground: beside today's sit
+  _trRig(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: this.vz, facing: this.facing, air: !this.onGround, slip: 1, sit: true }, extra); }
+});
+
+/* =============================================================================
+ * 17z. MOVER BRACING  the ground views' body answers the floor it rides (a solid that moves: section 21g). The carrying
+ *    is the map's; this is what the body feels of it. new E.Mover({ brace: true }) has it; without it there is no
+ *    word of it.
+ *      bracing    0 to 1: how hard the floor under it speeds up, slows, turns, rises or drops (1 at braceFull: 300
+ *                 world units a second squared; smoothed over a tenth of a second, so a raft that sets off at once is
+ *                 a jolt that dies away, and one that swings to and fro is a steady lean). A floor that moves evenly
+ *                 is no push at all, and neither is its own walk across it. Stepping or jumping onto a floor that
+ *                 moves, or off one, is a jolt; landing on the floor it jumped from is none (it kept that floor's speed
+ *                 in the air)
+ *      braceDir   the way it is pushed, as an angle on the ground: against the floor's change of speed (a raft that
+ *                 sets off east throws it west). Null when the push is all up or down (a lift), or a tremor
+ *      tremor     the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the
+ *                 least, with no way to it)
+ *    The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces,
+ *    + toward its right hand. In a section of its own: a copy whose game never writes brace can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // after the floor it rides has carried it (update's): the floor's speed under its feet now, against the step before
+  _brPre(dt) {
+    const air = !this.onGround, s = air ? null : this.riding, l = air ? this._rdV : s ? this._rdL : null, first = !this._brV, v = this._brV || (this._brV = [0, 0, 0]), a = this._brA || (this._brA = [0, 0, 0]);
+    // the speed of what carries it: the floor under its feet, or in the air the floor's speed it left with (so the floor
+    // it jumped from it meets again at that floor's own speed, and the ground beside a raft it stepped off at the raft's)
+    const nx = l ? l[0] : 0, ny = l ? l[1] : 0, nz = s && this._brS === s && dt > 0 ? (s.top - this._brT) / dt : 0;
+    const felt = !air && !first && dt > 0;   // (its feet feel it; in the air nothing pushes)
+    const ax = felt ? (nx - v[0]) / dt : 0, ay = felt ? (ny - v[1]) / dt : 0, az = felt ? (nz - v[2]) / dt : 0, k = Math.min(1, dt * 10);
+    a[0] += (ax - a[0]) * k; a[1] += (ay - a[1]) * k; a[2] += (az - a[2]) * k;
+    v[0] = nx; v[1] = ny; v[2] = air ? 0 : nz; this._brS = s; this._brT = s ? s.top : 0;
+    const full = this.braceFull === undefined ? 300 : this.braceFull, flat = Math.hypot(a[0], a[1]), push = Math.min(1, Math.hypot(flat, a[2]) / full), shake = clamp(this.tremor || 0, 0, 1);
+    /** bracing: with brace (section 17z), how hard the floor it rides pushes it, 0 to 1 (and a tremor's share) */
+    this.bracing = Math.max(push, shake);
+    /** braceDir: with brace (section 17z), the way the floor's push throws it (an angle on the ground), or null */
+    this.braceDir = push > .02 && flat > Math.abs(a[2]) * .3 && push >= shake ? Math.atan2(-a[1], -a[0]) : null;
+  },
+  // the rig's state braced against the floor (rigState's)
+  _brRig() { return this.braceDir === null || this.braceDir === undefined ? { brace: this.bracing, braceBy: 'floor' } : { brace: this.bracing, braceBy: 'floor', braceDir: angDiff(this.facing, this.braceDir) }; }
 });
 
 /* =============================================================================
