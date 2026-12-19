@@ -310,7 +310,8 @@ browser). What each was, and how it was mended:
 
 Seen beside them and left as they are, each a small thing for the part named:
 
-- a jump of less than 24 times a rig's size to another height still eases its feet there at 60 units a second (B7);
+- a jump of less than 24 times a rig's size to another height still eases its feet there at 60 units a second (with
+  `frame` on they are never more than a leg's reach over the ground, since B7: at the foot of a slide he hung 25 up);
 - a rig never stands deeper than seven tenths of its hips, so a rig of size .5 in water 4.5 deep is drawn 4.06 deep
   (E8);
 - in the game version a key the player has put on N or G does both its own work and the playground's (Part F);
@@ -782,7 +783,9 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   the ground under it is (under half a pixel in every view). Where the pose holds a foot down that can't stay it takes a step of its own, so he closes his feet after a stop.
   New to the state: `rideX`, `rideY`, `rideTurn`. To read: `rig.planted` (B12's locked feet). Left to D2: on a hill the hips trail the ground by the
   ease meant for stairs, as they did: too high downhill, too low uphill. Left to C2's pose: the hand of a three-point landing goes along with a body that runs on. Left as it is: a body shoved
-  aside by a solid says no speed and glides. `tools/moves/feet.mjs`.
+  aside by a solid says no speed and glides. At a push and a pull a foot is down once it has gone still over the ground (that pose has its feet in the floor while they swing), and a leg is drawn
+  longer than it is on the move alone. On a hill as steep as 1 a foot that comes down further off than his leg reaches stands up to 3 over it (D2). Stepping to and fro
+  under an aim or a load he is off both feet a fifth of the time, the price of steps that do not slide. `tools/moves/feet.mjs`.
 - **B8. Contacts** (all four): a limb, a point, a weight and a window, published by the controller (a hand on a lip, a
   rung, a handle, a crate; the hips on a seat). Two-bone IK reaches it at the limb's true lengths, knees and elbows
   bending the right way; a reach that falls short bends the body (a crouch, a lean: effort for free; Carbon); the root
