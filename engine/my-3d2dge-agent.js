@@ -3224,6 +3224,7 @@ class TileMap {
     this.ao = o.ao === undefined ? 5 : o.ao;
     this.light = o.light || null; this.version = 0; this.outside = o.outside;
     this.depth = o.depth || null; if (o.rows && o.legend) this._dpLegend(o.rows, o.legend);   // (how deep its water is: WATER WITH DEPTH, below)
+    this.carry = o.carry || null; if (o.rows && o.legend) this._cvLegend(o.rows, o.legend); this.wind = o.wind || null;   // (how fast its floors and its water carry what is on them, and the air's own speed: CARRY AND WIND, below)
   }
   find(tag) { return this.spawns.find(s => s.tag === tag) || null; }
   findAll(tag) { return this.spawns.filter(s => s.tag === tag); }
@@ -3578,6 +3579,31 @@ TileMap.prototype._dpLegend = function (rows, legend) {   // the depths a legend
     const v = rows[y] ? legend[rows[y][x]] : null; if (!v || typeof v !== 'object' || v.depth === undefined) continue;
     if (!this._dp) this._dp = new Float32Array(this.w * this.h).fill(NaN);
     this._dp[y * this.w + x] = Math.max(0, +v.depth || 0);
+  }
+};
+// CARRY AND WIND: a floor that carries what stands on it, water that runs, and the air's own speed. By floor tag
+// (new E.TileMap({ ..., carry: { belt: [60, 0] } }), world units a second), by the cell in the legend ({ floor: 'belt',
+// carry: [60, 0] }), or one cell as the game goes (map.setCarry(cx, cy, [vx, vy]); null: its tag's again).
+// map.carryAt(x, y) reads it: [0, 0] where there is none. map.wind = [wx, wy] is the air's speed over the whole map, the
+// game's to set (null: still air). Nothing here reads them: they are for the body you write that is carried and braces
+// (the full edition's E.Mover does, with forces)
+const NO_CARRY = Object.freeze([0, 0]);
+TileMap.prototype.carryAt = function (x, y) {   // how fast the floor or the water carries what is on it at a world point: the cell's own, else its floor tag's, else [0, 0]
+  const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); if (this.cell(cx, cy) !== 0) return NO_CARRY;
+  const i = cy * this.w + cx, own = this._cv ? this._cv[i] : undefined, d = own !== undefined ? own : this.carry && this.floorTags ? this.carry[this.floorTags[i]] : null;
+  return d && (d[0] || d[1]) ? d : NO_CARRY;
+};
+TileMap.prototype.setCarry = function (cx, cy, v) {   // one cell's own speed, [vx, vy] ([0, 0]: not at all; null: its floor tag's again)
+  if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return;
+  if (!this._cv) this._cv = new Array(this.w * this.h);
+  this._cv[cy * this.w + cx] = v === null || v === undefined ? undefined : [+v[0] || 0, +v[1] || 0];
+};
+TileMap.prototype._cvLegend = function (rows, legend) {   // what a legend's entries have their cells carry at (the constructor's)
+  if (typeof rows === 'string') rows = rows.replace(/^\n+|\n+$/g, '').split('\n');
+  for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+    const v = rows[y] ? legend[rows[y][x]] : null; if (!v || typeof v !== 'object' || !v.carry) continue;
+    if (!this._cv) this._cv = new Array(this.w * this.h);
+    this._cv[y * this.w + x] = [+v.carry[0] || 0, +v.carry[1] || 0];
   }
 };
 // SLOPES: a wall type with slope ('n' 'e' 's' 'w': the side its top rises to, from its h0, 0, to its h) is a hill's
