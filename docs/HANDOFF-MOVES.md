@@ -254,20 +254,26 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
 
 - **0.21. Down on a ladder's top crouches and never climbs down**, with `crouch` on: the crouch takes the step
   (`_travStep`, section 16c) before the ladder's code in `update` is reached. Two seconds of down: still on top; with
-  `crouch` off he climbs down.
+  `crouch` off he climbs down. *Mended:* no crouch starts with a ladder under his feet, so down climbs down it, with
+  `momentum` too (it ducks as `crouch` does).
 - **0.22. With `momentum` a body at rest on a slope cannot start up it**: the slope's push makes its speed the other way,
   which the stick's own way takes for a turn and brakes to nothing, every step (`_travStep`). Two seconds of the stick
-  up the slope: 0 units; with `momentum` off, 195.
+  up the slope: 0 units; with `momentum` off, 195. *Mended:* a turn is his own speed against the stick, and a slope's
+  push alone is none: 183 up a slope of one cell to a row in two seconds, 185 with `momentum` off.
 - **0.23. A belt against him can take his speed for good** (a tile's `carry`): on the step his own speed is exactly the
   belt's against it, `update` takes the sum, nothing, for a wall's stop and leaves his speed at nothing. His speed grows
   7.5 a step, so a belt of 60 carries him 79 the wrong way in three seconds at a run of 100; against one of 64 he gets
-  103 forward. The knocked body's step has the same sum (section 16d).
+  103 forward. The knocked body's step has the same sum (section 16d). *Mended* in both steps: a sum of nothing is a
+  wall's stop only where a wall was met. Against the belt of 60 he gets 115 forward.
 - **0.24. A dash off a ledge sinks .08** in its first step in the air (gravity is taken off a dash only in the air, and
   that step began on the ground), so over a gap it meets a far edge of its own height too low, stops at it and slides
-  down to a hang. In both editions.
+  down to a hang. In both editions. *Mended* in both: the step that leaves the ledge gives that fall back, and a dash
+  over a gap lands on a far edge of its own height.
 - **0.25. A slope of one cell to a row stops a body 9 wide dead at cells' edges on the way up**: its edge meets the next
   cell's block 4.5 under its top, more by what it moved that step, and a step up is 5 (`stepUp`, section 16). One of two
-  cells to a row does not. In both editions.
+  cells to a row does not. In both editions. *Mended* in both: the block a slope runs up to is the slope going on,
+  whatever `stepUp` is (`_mx`), for a body of any width at any speed. One 12 wide never got up at all, and one 8 wide
+  stopped at twice a run.
 - **0.26. Every hop down takes .34 s, whatever the drop**: `E.ACTIONS.hopDown` (section 17b) works out how much longer a
   deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it.
 
@@ -1310,7 +1316,7 @@ Nothing yet.
 
 ### TM
 
-Nothing yet.
+- 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
 
 ### IY
 
