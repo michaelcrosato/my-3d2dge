@@ -1045,7 +1045,7 @@ room, a ceiling that stops a jump.
   out to, straight, and in the air the body does not bend. They are there .1 s after it is said.
   *Built (Progress):* in both bodies, with `frame`. `rigState` runs the catch's own tests along the jump as it goes then, .24 s ahead and step by step, and says both hands where it will hang. It keeps nothing and changes nothing of the body. Every catch of 744 jumps in the ground
   views and of 549 in the side views was said before it came (the hand under 1 from the lip as he takes it, where it was 12); of 1,033 with the stick thrown about in the air 8 said one that did not come. 20 to 50 millionths of a second a step in the air.
-  The state says the lip's height too (`hangZ`), so from above he is drawn down to it while he reaches and not at the catch (section 11j). `tools/moves/over-under.mjs`.
+  The state says the lip's height too (`hangZ`, with `shimmy` 0: a climb from the floor says no shimmy, and is lowered by half), so from above he is drawn down to it while he reaches and not at the catch (section 11j). `tools/moves/over-under.mjs`.
 - **E2. Kicking off from a hang** (Muse, Astra, Carbon): from a hang, a jump away from the wall: the knees coil and the
   feet push the body out (dropping and lowering are there). So is the kick itself, in both bodies: a jump with the
   stick held away from the wall leaves backwards at most of a run's speed. Its pose, the coil and the push, is the
