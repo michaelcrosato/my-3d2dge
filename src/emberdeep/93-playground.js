@@ -1230,8 +1230,8 @@ const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, T: 9, B:
 // jump at a run catches by its hands, to hang and then climb (68); and a lip out of reach (84: a jump from a stand beside the wall catches up to 80).
 // Measured on the yard's own body, a height at a time (tools: none; the pull request says how). Each face has a rule, marked every four units
 const MEASURE_ROW = 32, MEASURES = [[14, 3, 'j'], [16, 16, 'K'], [18, 40, 'n'], [20, 68, 'N'], [22, 84, 'O']];
-for (const [, h] of MEASURES) E.SHAPES['pgRule' + h] = { parts: [['box', 'birch', [0, 0, 0], [5, .8, h]],
-  ...Array.from({ length: Math.floor(h / 4) }, (_, i) => { const z = 4 * (i + 1), long = z % 16 === 0; return ['box', long ? 'iron' : 'walnut', [long ? 0 : -1, .5, z - .5], [long ? 5 : 3, .5, 1]]; })] };   // (a board up the face with a mark every 4 and a longer, darker one every 16: written facing south, as a shape is)
+for (const [, h] of MEASURES) E.SHAPES['pgRule' + h] = { parts: [['box', 'bone', [0, 0, 0], [5, .8, h]],
+  ...Array.from({ length: Math.floor(h / 4) }, (_, i) => { const z = 4 * (i + 1), long = z % 16 === 0; return ['box', long ? 'iron' : 'walnut', [long ? 0 : -1, .5, z - .5], [long ? 5 : 3, .5, 1]]; })] };   // (a pale board up the face with a mark every 4 and a longer, darker one every 16: written facing south, as a shape is. Pale, where its first board was the ladders' wood and read as one of them)
 function yardRows() {
   const g = Array.from({ length: YH }, () => Array(YW).fill('.'));
   const fill = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (r >= 0 && r < YH && c >= 0 && c < YW) g[r][c] = ch; };
