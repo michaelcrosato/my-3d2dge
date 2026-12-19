@@ -1422,7 +1422,7 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   and he crawls. So the how-to says to hold.
   *Since (#448, TM's):* a tapped slide goes on to a bar ahead of it, so the far end of that window is some 70 units now
   (under the bar at 61 a second from 50 before it); the near end is as it was. The how-to could say tap again.
-  *In the playground (#NNN):* the fifth line of how-to says tap again. By the yard's own button a tap at a sprint from
+  *In the playground (#452):* the fifth line of how-to says tap again. By the yard's own button a tap at a sprint from
   68 to 18 units before the third beam's near edge takes him under it on his hip: tapped as he passes the second beam,
   46 before it, he is never under 80 a second and is up 10 units past it. Tapped 78 before it the slide is over first
   and he crawls under at 21; 10 before it the beam has him on his knees already.
@@ -1877,7 +1877,7 @@ on. The table under the lists is what was there before the work was shared out.
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
 - **H6, the tip after #448** (what #448 asks of the playground: the beams' fifth line of how-to could say tap again):
-  #NNN. No switch. In the playground: that line, and a check of the tap by the yard's own button.
+  #452. No switch. In the playground: that line, and a check of the tap by the yard's own button.
 - **C9 with A3, stations** (what #446 asks of the playground): #451. The switches: `rollOn: true` and `swingDive:
   true` on the yard's new body (`PG.inYard.mover.rollOn`, `swingDive`). Their stations are the drop garden and the
   rope, as they stand (`#playground/yard/wanderer/new/drops`, `rope_swing`).
