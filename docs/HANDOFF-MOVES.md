@@ -1382,6 +1382,14 @@ knockdown and the get-up, and a moment after in which hits miss.
   parry stays the wider shape. (The guard is the playground's own code today: one pose, `block`, for the block and
   the parry both, told apart by a timer, a word and a sound. The guard moves into the engine first, and the parry's
   wider shape is new.)
+  *Built (Progress):* `guard: true` (section 19x), in the ground views. The block button held on his feet is a
+  guard: `guarding`, with the figure's own `pose: 'block'` (`'guard'`, his fists, with the blade put away). Behind
+  it he keeps the way he faces and steps back, aside and in at half his speeds. `knock()` from within 1.25 radians
+  of his face does not land: it answers false, `blocked` is who struck, his knees give (`E.REACTIONS.guardHit`)
+  and he slides back on his feet by the blow's weight, 2.8 units for a stagger's blow and 7.8 for a knockdown's,
+  moved and not thrown. Met within .3 of a second of the press it is a parry: `parried`, no slide, and the wider
+  shape (`E.ACTIONS.parry`: the weapon arm swept out across the blow). A blow from his side or behind, an
+  unblockable one and a forced one land as they would. What it costs the one who struck is the game's.
 - **G7. The breakfall** (Carbon, Grok: Super Smash Bros.): jump or roll pressed as a knockback lands turns it into a roll
   back onto the feet; otherwise the knockdown as now. (Today a jump pressed while it lies there gets it up at once
   and quicker, and a roll is refused while it is knocked.)
@@ -1780,6 +1788,8 @@ has to say, the game does), P reads them.
 | `startle`, `startleFrom` | 0 to 1; radians, + to its right | startled by a near miss or a sudden noise: how much, and where it came from (none: from ahead, or from nowhere); with `lookAt`, what it was (`E.REACTIONS.startle`) | G2 |
 | `lookBack` | -1 or 1 | a glance back at what it runs from: the shoulder it looks over (1: its right); with `lookAt`, the thing (`E.ACTIONS.lookBack`) | G2 |
 | `work` | 0 to 1, never 0 | on a knee (with `pose: 'kneel'`), its hands at work: how far through one turn of them; with `lookAt`, down at them (`E.ACTIONS.work`) | H5 |
+| `guardHit`, `guardHitFrom` | 0 to 1; radians, + to its right | a blow has met its guard: the blow's weight, for .3 s, and where it came from (not said from dead ahead): the knees give (`E.REACTIONS.guardHit`) | G6 |
+| `parry` | 0 to 1, never 0 | it has parried a blow: how far through the .35 s it shows (`E.ACTIONS.parry`, the wider shape) | G6 |
 
 Drawn, in section 11p of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
 `kickOff`, `plunge`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop`, `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
@@ -1909,6 +1919,7 @@ on. The table under the lists is what was there before the work was shared out.
 - G2, whole (startled, and looking back): #461. No switch: two calls (section 19u). `hero.startle(from, o)`: `from` a thing, a point, a world angle or nothing; `o`: `k` (.8), `time`; `hero.startled` (seconds left), `hero.startledBy`; `startleTime` (.5); true when it took (not in an action, knocked, afloat or on a hold; while one lasts only a stronger one). The rig's state says `startle`, `startleFrom` and `lookAt`; `E.REACTIONS.startle` is the look, a reaction (11e): it shows with the frame's switch on. `hero.lookBack(thing)`, `lookBack(null)`: `hero.lookingBack` (the thing), `hero.looksBack` (1 or -1 during a glance: the shoulder); `glanceTime` (.7), `glanceEvery` (1.3), `lookBackNear` (300). It glances while it is on its feet, moving away from the thing faster than 20, the thing behind it. The rig's state says `lookBack` and `lookAt`; `E.ACTIONS.lookBack` is the pose, of the upper body: the chest and the arms turned back about the hips. Neither call changes its speed or its way. The ground views only.
 - H5, whole (kneeling to work): #464. No switch: a call, `hero.kneelAt(thing, o)` (section 19v): `thing` a thing, a point, `true` (where it stands) or `null` (up); `o`: `time`, `hold`. `hero.kneeling` (the thing), `hero.worked` (seconds of work), `hero.workDone` (true for a step as timed work ends); `kneelDown` (.3), `workTurn` (.9). It stops, turns to the thing and kneels; the stick (over .3), a jump, a hit or an action gets it up, and `hold` keeps the stick and a jump from it. On a knee its `crouch` is on, it bumps no one and no twirl begins. The rig's state says `pose: 'kneel'` (the figure's own), and once it is down `work` and `lookAt`; `E.ACTIONS.work` is the pose, of the upper body: the trunk bent over the work, both hands low before it going round in turn. The ground views only.
 - H4, whole (reading and examining): #466. No switch: two tables of `E.GESTURES` played as actions (section 19w, the full engine), of the rank `work` and the upper body: `read` (beats `open`, `read`; it stays, and the body keeps half its speed under it) and `examine` (beats `lift`, `turn`, `lower`; 1.95 s; `{ side: -1 }` the left hand). A jump or a crouch lets go of either; a gesture does not take their place, a move or a hit does. No new word of the state: a body says `act` as for any action. The engine draws nothing in the hands. Its suite: `tools/moves/read-examine.mjs`.
+- G6, whole (a blow on the guard): #467. The switch: `guard` (`new E.Mover({ guard: true })`, section 19x); the button is `block` (`E.Input`'s, or an intent's `block: true`; `guardButton` names another), and the switch may be turned on and off as the game goes. `hero.guarding`, `hero.guardFor` (seconds the button has been down), `hero.blocked` (who struck the guard, through the next update), `hero.parried`; `guardPace` (.5), `guardPose` (`'block'`), `guardArc` (1.25), `guardSlide` (60), `guardGrip` (240), `guardShow` (.3), `parryTime` (.3); `knock(from, { unblockable: true })` goes through. The rig's state says `pose: 'block'`, and `guardHit` with `guardHitFrom`, or `parry`; `E.REACTIONS.guardHit` and `E.ACTIONS.parry` are the poses. The ground views only. For IY, in the pull request: the yard's own guard can go, and the bench has a seventh reaction. For P: the figure's `block` and `guard` are yours as they stood.
 
 ### IY
 
