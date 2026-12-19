@@ -4284,6 +4284,8 @@ const BUILDS = {
   skeleton: { legUpper: 7, legLower: 7, hipZ: 13.4, torso: 9, shoulderHalf: 3.2, headR: 3.1, neck: 1.6, armUpper: 5.3, armLower: 5.2, hipHalf: 1.5, limbW: .6, torsoW: 2.6, stride: 7, hunch: .2, skeleton: true, hair: 'bald', sleeves: 'none', eyeGlow: '#ff5a40' }
 };
 const _WADE = { fillStyle: '', m: new Map(), fillRect(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.m.set((y + j + 8192) * 16384 + x + i + 8192, this.fillStyle); } };   // (a wading rig's parts under the water are drawn here first: each pixel once, however many parts cross it)
+// what rig.snap leaves as it is: the random stream, and what only a drawing writes (the view it was last drawn from, buffers)
+const SNAP_KEEPS = new Set(['_rnd', '_cheat', '_pitch', '_camSide', '_ops', '_wetP', '_pv', '_pcs']);
 class Humanoid {
   /** new E.Humanoid({ size: 1.3, build, weapon, outfit, hair, hat, sleeves, armor, hood, cape, colors, ... }): a
    *  character rig posed from math every step (API.md, "Characters", lists the options); update(dt, state) each
@@ -4317,23 +4319,28 @@ class Humanoid {
     C.clothDk = C.clothDk || shade(C.cloth, -.3); C.clothLt = C.clothLt || shade(C.cloth, .25);
     C.pantsDk = C.pantsDk || shade(C.pants, -.3); C.bootDk = C.bootDk || shade(C.boot, -.3); C.skinDk = C.skinDk || shade(C.skin, -.2);
     this._rnd = rng(o.seed !== undefined ? o.seed : Math.floor(Math.random() * 2147483647) + 1);   // (its own stream: o.seed, else one draw of Math.random; its blinks never draw from Math.random)
-    /** t: seconds of its own clock (idle breathing, blinks); phase: the walk cycle's phase, radians; mv: the last
-     *  ground direction it moved, a unit vector; hurtW: 0..1, how far into the hurt flinch */
-    this.t = this._rnd() * 10; this.phase = 0; this._spW = 0; this._mv = [1, 0]; this._dashW = 0; this.hurtW = 0; this._atkW = 0;
+    /** t: seconds of its own clock (idle breathing, blinks); phase: the walk cycle's phase, radians; blink: seconds to the next
+     *  blink; facing: the angle it faces, radians; x, y, z: where its feet are (from the last update); J: its joints this
+     *  step in its own frame ({ hipL, kneeL, footL, shC, head, handR, ... }; rig.worldOffset(J.handR) gives one in
+     *  the world) */
+    this.t = this._rnd() * 10; this.phase = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
+    this._rest(); this.solvePose();
+  }
+  // what a figure's pose starts from: the constructor's, and snap's
+  _rest() {
+    /** hurtW: 0..1, how far into the hurt flinch */
+    this._spW = 0; this._mv = [1, 0]; this._dashW = 0; this.hurtW = 0; this._atkW = 0;   // (_mv: the last ground direction it moved, a unit vector)
     /** atkZ: the height of the weapon hand during an attack; reach: how far it reaches forward; spin: the body's
      *  extra turn during a spinning move, radians */
     this._theta = 1.2; this.atkZ = 10; this.reach = 7; this._twist = 0; this.spin = 0; this._atkLean = 0;
-    /** sq: squash and stretch, -0.45..0.45 (kick adds to it); sqV: its speed; blink: seconds to the next blink;
-     *  facing: the angle it faces, radians; x, y, z: where its feet are (from the last update); J: its joints this
-     *  step in its own frame ({ hipL, kneeL, footL, shC, head, handR, ... }; rig.worldOffset(J.handR) gives one in
-     *  the world); smear: the swing's smear arc, or null */
-    this.sq = 0; this.sqV = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {}; this._smear = null;
+    /** sq: squash and stretch, -0.45..0.45 (kick adds to it); sqV: its speed */
+    this.sq = 0; this.sqV = 0; this._smear = null;   // (_smear: the swing's smear arc, or null)
     /** capeL: the cape's left edge points (null until it has a cape and has moved) */
     this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
     /** headYaw: how far its head is turned to a side now, radians (+ toward its right hand: state lookAt turns it,
      *  section 11b; 0 in a copy without it); headPitch: how far its head is tipped up (+) or down (-) now, radians */
     this.headYaw = 0; this.headPitch = 0;
-    this.solvePose();
+    for (const k of ['poseW', 'lunge', 'hop', 'downW', 'dieT', 'expr']) if (k in this) this[k] = undefined;   // (made by the first update: the held poses' weights, a blow's lunge and hop, how far down it is)
   }
   /** a squash-and-stretch kick: + stretches (a jump), - squashes (a landing, a hit) */
   kick(v) { this.sqV += v; }
@@ -5333,6 +5340,24 @@ class Humanoid {
       }
     }, { bias: .6 });
   }
+  /** the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip
+   *  it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run
+   *  starts again from a stand); left out, it stands at 0, 0. Its clock, its blinks and its random stream go on, the walk's phase
+   *  stays in its own half turn (no footstep twice, none lost), the cape and the hair hang afresh; a landing (land) is left out, a
+   *  clip the state names is on at once, from its start. For a respawn, a cut, a figure taken from a pool; and before a blow or a
+   *  cast that must leave the hand as from a stand, whatever pose it was in. Returns the figure */
+  snap(state = {}) {
+    const t = this.t, ph = this.phase, blink = this.blink, s = Object.assign({}, state, { land: 0 }), hold = Object.assign({}, s, { clip: undefined, halt: false });
+    for (const k of Object.keys(this)) if (k[0] === '_' && !SNAP_KEEPS.has(k)) this[k] = undefined;   // (by what is kept: a weight a later move brings is emptied with no word here)
+    for (const k of ['mocap', 'mocapW', 'mocapMask', 'mocapBlade', 'mocapTilt']) if (k in this) this[k] = undefined;
+    this._rest(); if (this.clips) this.clips.snap(); this.solvePose();
+    this.blink = 99; this.update(1, hold); this.update(1, hold);   // (every ease at its end; twice, since the ground and the gait's clock read the step before)
+    this.t = t; this.blink = blink; this.phase = this._gaitW > 0 && !(this._spW > 0) ? (Math.floor(ph / Math.PI) + .5) * Math.PI : ph;   // (standing, the natural gait has both feet down in the middle of its half turn)
+    if (this._gf) { this.update(0, hold); this._gfUp = null; this._ground(1, hold); }   // (uneven ground: each foot on what is under it now, not on what it stood on a second of steps away)
+    this.sq = this.sqV = 0; this.capeL = null; if (this.capeR) this.capeR = null; if (this._hairPts) this._hairPts = null; if (this.trail) this.trail.length = 0;
+    if (this.clips) this.clips.snap(s.clip);
+    this.update(0, s); return this;
+  }
   /** what poses it now, layer by layer (E.Humanoid.LAYERS): [{ name, layer, w }], each thing whose weight w is over 0 (to 1, and
    *  a landing to 1.5); layers(true): every name there is, in the same places each time, the ones that are off at 0. A name is
    *  the state key that asks for it, where there is one ('pose kneel' and 'stance ready' by key and value, a game's own pose
@@ -5443,7 +5468,7 @@ HUMANOID_HATS.pointed = h => {
 const HUMANOID_WEIGHTS = (() => {
   const rig = k => r => r[k], move = k => r => r._acW && r._acW[k], held = k => r => r.poseW && r.poseW[k], rows = (layer, list) => list.map(([n, w]) => [n, layer, w]), moves = (...ks) => ks.map(k => [k, move(k)]);
   return [
-    ...rows('base', [['walk', r => Math.min(1, r._spW)], ['gait', rig('_gaitW')], ['turn', rig('_trnW')], ['lean', r => Math.abs(r._leanS) / .7], ['bank', r => Math.abs(r._bankS) / .7], ['sprint', rig('_sprintW')], ['crouch', rig('_sneakW')], ['wade', rig('_wadeG')], ['limp', rig('_limpW')], ['tired', rig('_tirW')], ['air', rig('_airW')], ['climb', rig('_climbW')],
+    ...rows('base', [['walk', r => Math.min(1, r._spW)], ['gait', rig('_gaitW')], ['turn', rig('_trnW')], ['lean', r => Math.abs(r._leanS) > .005 ? Math.abs(r._leanS) / .7 : 0], ['bank', r => Math.abs(r._bankS) > .005 ? Math.abs(r._bankS) / .7 : 0], ['sprint', rig('_sprintW')], ['crouch', rig('_sneakW')], ['wade', rig('_wadeG')], ['limp', rig('_limpW')], ['tired', rig('_tirW')], ['air', rig('_airW')], ['climb', rig('_climbW')],
       ['hang', rig('_hangW')], ['shimmy', move('shimmy')], ['pole', rig('_poW')], ['swing', rig('_swingW')], ['swim', rig('_swimW')], ['crawl', r => Math.max(r._crawlW || 0, r._kneesW || 0)], ...moves('slide', 'skid'), ['wallslide', move('wall')], ...moves('sit', 'doze', 'balance'), ['down', rig('downW')]]),
     ...rows('action', [['attack', rig('_armW')], ['point', rig('_pointW')], ['dash', rig('_dashW')], ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block'].map(k => ['pose ' + k, held(k)]), ['stance guard', rig('_stW')], ['stance ready', rig('_rdW')], ['sheathe', r => r._gaitW > .5 ? r._shS : 0],
       ['flip', rig('_flpW')], ...moves('tuck', 'reach', 'slam', 'leap', 'dive', 'push', 'pull', 'hold', 'toss'), ['clip', r => r.mocap ? r.mocapW === undefined ? 1 : r.mocapW : 0]]),

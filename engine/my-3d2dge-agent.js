@@ -2216,6 +2216,8 @@ const BUILDS = {
   heroic: { legUpper: 7.4, legLower: 7.4, hipZ: 14.3, torso: 9.6, shoulderHalf: 3.5, headR: 3.05, neck: 1.5, armUpper: 5.5, armLower: 5.4, hipHalf: 1.8, stride: 7.8, speedRef: 80 },
   bulky: { legUpper: 6.4, legLower: 6.2, hipZ: 12.2, torso: 9.4, shoulderHalf: 4.6, headR: 3.2, neck: .9, armUpper: 5.2, armLower: 5.2, hipHalf: 2.4, limbW: 2.6, torsoW: 4.2, footSpread: 2.4, stride: 6.6, speedRef: 60 }
 };
+// what rig.snap leaves as it is: the random stream, and what only a drawing writes (the view it was last drawn from, buffers)
+const SNAP_KEEPS = new Set(['_rnd', '_cheat', '_pitch', '_camSide']);
 class Humanoid {
   constructor(o = {}) {
     if (o.build && !BUILDS[o.build]) warn('build:' + o.build, 'Humanoid build "' + o.build + '" is unknown (chibi, heroic, bulky)');
@@ -2234,11 +2236,32 @@ class Humanoid {
     const C = this.C;
     C.clothLt = C.clothLt || shade(C.cloth, .25);
     this._rnd = rng(o.seed !== undefined ? o.seed : Math.floor(Math.random() * 2147483647) + 1);   // (its own stream: o.seed, else one draw of Math.random; its blinks never draw from Math.random)
-    this.t = this._rnd() * 10; this.phase = 0; this._spW = 0; this._mv = [1, 0]; this._dashW = 0; this.hurtW = 0; this._atkW = 0;
+    this.t = this._rnd() * 10; this.phase = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
+    this._rest(); this.solvePose();
+  }
+  /** the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip
+   *  it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run
+   *  starts again from a stand); left out, it stands at 0, 0. Its clock, its blinks and its random stream go on, the walk's phase
+   *  stays in its own half turn (no footstep twice, none lost), the cape and the hair hang afresh; a landing (land) is left out, a
+   *  clip the state names is on at once, from its start. For a respawn, a cut, a figure taken from a pool; and before a blow or a
+   *  cast that must leave the hand as from a stand, whatever pose it was in. Returns the figure */
+  snap(state = {}) {
+    const t = this.t, ph = this.phase, blink = this.blink, s = Object.assign({}, state, { land: 0 }), hold = Object.assign({}, s, { clip: undefined, halt: false });
+    for (const k of Object.keys(this)) if (k[0] === '_' && !SNAP_KEEPS.has(k)) this[k] = undefined;   // (by what is kept: a weight a later move brings is emptied with no word here)
+    for (const k of ['mocap', 'mocapW', 'mocapMask', 'mocapBlade', 'mocapTilt']) if (k in this) this[k] = undefined;
+    this._rest(); if (this.clips) this.clips.snap(); this.solvePose();
+    this.blink = 99; this.update(1, hold); this.update(1, hold);   // (every ease at its end; twice, since the ground and the gait's clock read the step before)
+    this.t = t; this.blink = blink; this.phase = this._gaitW > 0 && !(this._spW > 0) ? (Math.floor(ph / Math.PI) + .5) * Math.PI : ph;   // (standing, the natural gait has both feet down in the middle of its half turn)
+    this.sq = this.sqV = 0; this.capeL = null; if (this.capeR) this.capeR = null; if (this._hairPts) this._hairPts = null; if (this.trail) this.trail.length = 0;
+    if (this.clips) this.clips.snap(s.clip);
+    this.update(0, s); return this;
+  }
+  // what a figure's pose starts from: the constructor's, and snap's
+  _rest() {
+    this._spW = 0; this._mv = [1, 0]; this._dashW = 0; this.hurtW = 0; this._atkW = 0;
     this._theta = 1.2; this.atkZ = 10; this.reach = 7; this._twist = 0; this.spin = 0; this._atkLean = 0;
-    this.sq = 0; this.sqV = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
-    this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
-    this.solvePose();
+    this.sq = 0; this.sqV = 0; this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
+    for (const k of ['poseW', 'lunge', 'hop', 'downW', 'dieT', 'expr']) if (k in this) this[k] = undefined;   // (made by the first update)
   }
   kick(v) { this.sqV += v; }
   hand(which = 'R') { const w = this._w(this.J['hand' + which] || this.J.handR); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
