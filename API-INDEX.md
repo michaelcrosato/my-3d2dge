@@ -69,28 +69,28 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 633 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
 - 717 Blob rig; E.Blob: blob
 - 737 Tile map; E.TileMap: map
-- 805 Materials
-- 826 Flow field; E.FlowField: flow
-- 844 Texture helpers for floortex functions
-- 855 Platform map; E.PlatformMap: level
-- 889 Platformer; E.Platformer: hero
-- 945 Body; E.Body: body
-- 968 Actions; E.Action: action
-- 990 17c. Mover; E.Mover: mover
-- 1097 17d. Perception; E.Suspicion: suspicion
-- 1114 Bullets; E.Bullets: shots
-- 1134 Audio; game.audio
-- 1168 Backdrops; E.Backdrop: backdrop
-- 1176 21c. Props
-- 1181 21e. Shapes
-- 1193 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1299 21d. Shell; E.Shell: shell
-- 1328 Gpu lighting (webgpu); game.gpu
-- 1349 Sessions
-- 1359 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1394 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1400 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1409 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 808 Materials
+- 829 Flow field; E.FlowField: flow
+- 847 Texture helpers for floortex functions
+- 858 Platform map; E.PlatformMap: level
+- 892 Platformer; E.Platformer: hero
+- 948 Body; E.Body: body
+- 971 Actions; E.Action: action
+- 993 17c. Mover; E.Mover: mover
+- 1100 17d. Perception; E.Suspicion: suspicion
+- 1117 Bullets; E.Bullets: shots
+- 1137 Audio; game.audio
+- 1171 Backdrops; E.Backdrop: backdrop
+- 1179 21c. Props
+- 1184 21e. Shapes
+- 1196 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1302 21d. Shell; E.Shell: shell
+- 1331 Gpu lighting (webgpu); game.gpu
+- 1352 Sessions
+- 1362 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1397 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1403 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1412 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -744,6 +744,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `new E.TileMap({ floorTex })`: floorTex(x, y, floorTag, view) -> [r, g, b] or [r, g, b, glow]
 - `new E.TileMap({ floorMat, floorMats })`: a material for the floor, floorMats: { tag: material } for tagged cells (in place of floorTex)
 - `new E.TileMap({ block })`: ['water', 'lava'] floor tags nobody can walk on (or put block: true in a legend entry)
+- `new E.TileMap({ friction })`: { ice: .15, mud: .6 } how well the floor of a tag holds a foot (types[id].friction: a top's; section 13d)
 - `new E.TileMap({ chunks })`: bake the floor in squares near the camera (true, false; by default a map of more than 128 x 128 cells)
 - `map.arcClear(a, b, apex = 20, r = 0)`: does a jump arc from a to b (feet, { x, y, z }) clear every top on the way? The arc is a parabola peaking apex above the higher end; r > 0 also checks a track on each side of it. Jumps, throws, aerial takedowns
 - `map.block(cx, cy, on = true)`: mark a cell blocked or free at runtime (a bridge appears, lava cools)
@@ -758,6 +759,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.findAll(tag)`: every spawn with this tag
 - `map.floorAt(x, y)`: floor tag from the legend ({ floor: 'water' }) at a world point, or null
 - `map.floorBytes()` †: the bytes the baked floors hold now (each view's, chunks and the lighting's canvases counted): what a big map's floor costs in memory
+- `map.frictionAt(x, y, z = 0)` †: the grip of the ground under the world point (x, y) for feet at z (0 to 1; 1: as ground does): the friction of the wall type whose top they stand on (types[id].friction), else of the floor's tag there (the map's friction table, { tag: grip }), else 1
 - `map.groundAt(x, y, r = 0, z = 1e9, step = 2)`: highest surface under a circle footprint that a body at height z can stand on (floor = 0)
 - `map.height(cx, cy)`: a cell's top: its wall's h, 0 on the floor, 1e9 outside the map (the height rules: E.HEIGHTS)
 - `map.heightAt(x, y)`: wall height at a world point (0 on the floor; on a slope, section 13c, its top under that point)
@@ -794,6 +796,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.floorTags`: each cell's floor tag from the legend ('water', 'lava', ...), row by row, or null for a map built from cells
 - `map.floorTex`: floorTex(x, y, tag, view) -> [r, g, b], the floor's color per pixel
 - `map.floors`: the baked floor images by view (floors = {} re-bakes them after floorTex changes)
+- `map.friction` †: { tag: grip } for the cells with that floor tag: how well the floor holds a foot there (1, or no entry: as ground does; ice .15), for the bodies that mind it (section 13d). A wall type says its top's: types[id].friction
 - `map.h`, `map.w`: the map's size in cells
 - `map.light`: null shades wall faces with the shapes' light (from the viewer's upper left: a face toward it lit, the other face of a corner a shade darker, in every view), or a direction [x, y, 0] the light comes from
 - `map.outside`: the ground beyond the map (ground views): undefined continues the map's floor past its edge, darkening into one color that fills the rest of the screen, a color ('#2a2630') fades into that, false leaves it empty
