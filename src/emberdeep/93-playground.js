@@ -438,9 +438,10 @@ function actLine() {
  * trunk yellow, a white dot a joint), and under the place's label says what poses him this step: how far through
  * his stride he is (the gait's phase), and his layers with their weights, layer by layer (rig.layers(): the engine's
  * own names, E.Humanoid.LAYERS, which are no words). In both places and both versions, for a figure that is a
- * person's (the others have no such skeleton); in the sheet it is over him in every view. The touch bar's BONES, and a
- * row of the menu. What the engine does not publish yet is not drawn: the contacts and the locked feet come with the
- * plan's B7 and B8 ---- */
+ * person's (the others have no such skeleton); in the sheet it is over him in every view. Under the layers, three numbers
+ * that need no pixels (bonesStep): how far his worst limb is from its true length, how far a foot is under the ground,
+ * and how long after a press his weight first shifted. The touch bar's BONES, and a row of the menu. What the engine
+ * does not publish yet is not drawn or measured: the contacts and the locked feet come with the plan's B7 and B8 ---- */
 const BONE_LINES = [['hipL', 'kneeL', '#2aa6c0'], ['kneeL', 'footL', '#2aa6c0'], ['hipR', 'kneeR', '#46f0ff'], ['kneeR', 'footR', '#46f0ff'], ['shL', 'elbowL', '#b04a98'], ['elbowL', 'handL', '#b04a98'],
   ['shR', 'elbowR', '#ff5ad1'], ['elbowR', 'handR', '#ff5ad1'], ['hipL', 'hipR', '#ffe45a'], ['shL', 'shR', '#ffe45a'], ['hipC', 'shC', '#ffe45a'], ['shC', 'head', '#ffe45a']];
 /** the figure the tools judge here: the side course's, or the yard's (the hero's own in either version) */
@@ -448,7 +449,7 @@ const toolRig = () => PS.place === 'side' ? rig : yrig;
 /** the skeleton on or off (the key's, the button's, the row's); a body that is no person's says it has none */
 function toolBones() {
   if (!TOOLS.bones && !person(toolRig())) { notify(W('tool.bones_note'), '#bfe2ff', 2.5); return; }
-  TOOLS.bones = !TOOLS.bones; sfx('select');
+  TOOLS.bones = !TOOLS.bones; Object.assign(MEAS, { limbs: 0, tl: 0, under: 0, tu: 0, press: null, watch: null }); sfx('select');
 }
 /** draw a figure's skeleton into g: R the figure, at(p) the screen point of a point of its own frame (a joint) */
 function bonesDraw(g, R, at) {
@@ -459,12 +460,42 @@ function bonesDraw(g, R, at) {
   if (R.o.weapon && J.handR && J.bladeDir) { const a = P.handR || at(J.handR), b = at(E.V3.add(J.handR, E.V3.mul(J.bladeDir, R.o.bladeLen))); px.line(g, a[0], a[1], b[0], b[1], '#ffffff'); }
 }
 const bonesW = w => w >= .995 && w < 1.005 ? '1' : w.toFixed(2).replace(/^0/, '');   // (a weight as the label writes it: 1, .63, 1.20)
+// three numbers that need no pixels (the plan's B12: its checks), measured each step while the skeleton is on: how far the
+// worst of his limbs is from its true length (limbs: units; each of the two bones of an arm or a leg against the figure's
+// own lengths), how far a foot is under the ground he stands on (under: units, in the yard's new version, on his feet),
+// each held at its worst for a second so that a spike can be read; and how long after a press his weight first shifted
+// (press: { a: the action, ms }): the time in the game from a move's button, or the stick pushed from a stand, to the
+// first step on which his hips or his chest have moved, his feet have left where they were or his speed has changed
+const MEAS = { limbs: 0, tl: 0, under: 0, tu: 0, press: null, watch: null, push: 0 };
+const LIMBS = [['hipL', 'kneeL', 'footL', 'legUpper', 'legLower'], ['hipR', 'kneeR', 'footR', 'legUpper', 'legLower'], ['shL', 'elbowL', 'handL', 'armUpper', 'armLower'], ['shR', 'elbowR', 'handR', 'armUpper', 'armLower']];
+const PRESSES = { yard: ['jump', 'dodge', 'attack', 'crouch'], game: ['s0', 's1', 'dodge'], side: ['jump', 'attack', 'dash'] };
+/** the measures' step, after the figure's own: R the figure, B its body, ground: (x, y) => the height his feet stand on,
+ *  or null where that is not his to read (riding, the game's hero, the side course) */
+function bonesStep(dt, R, B, ground) {
+  if (!TOOLS.bones || !person(R) || !R.J || !(dt > 0)) return;
+  const J = R.J, far = (a, b) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]), I = game.input;
+  let limbs = 0, under = 0;
+  for (const [a, b, c, u, l] of LIMBS) if (J[a] && J[b] && J[c]) limbs = Math.max(limbs, Math.abs(far(a, b) - R.o[u]), Math.abs(far(b, c) - R.o[l]));
+  if (ground && B.onGround && !B.action) for (const k of ['footL', 'footR']) { const o = R.worldOffset(J[k]); under = Math.max(under, ground(R.x + o[0], R.y + o[1]) - (R.z + o[2])); }
+  if (limbs >= MEAS.limbs || (MEAS.tl -= dt) <= 0) { MEAS.limbs = limbs; MEAS.tl = 1; }
+  if (under >= MEAS.under || (MEAS.tu -= dt) <= 0) { MEAS.under = under; MEAS.tu = 1; }
+  const sp = Math.hypot(B.vx || 0, B.vy || 0), mv = I.move(), push = Math.hypot(mv[0], mv[1]), keys = PRESSES[PS.place === 'side' ? 'side' : PS.version === 'game' ? 'game' : 'yard'];
+  const a = keys.find(q => I.pressed(q)) || (push > .5 && MEAS.push <= .5 && sp < 4 ? 'move' : null), w = MEAS.watch; MEAS.push = push;
+  if (a) MEAS.watch = { a, t: 0, hip: J.hipC.slice(), sh: J.shC.slice(), z: B.z || 0, sp };
+  else if (w) {
+    const moved = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); w.t += dt;
+    if (moved(J.hipC, w.hip) > .5 || moved(J.shC, w.sh) > .5 || Math.abs((B.z || 0) - w.z) > .5 || Math.abs(sp - w.sp) > 5) { MEAS.press = { a: w.a, ms: Math.round(w.t * 1000) }; MEAS.watch = null; }
+    else if (w.t > .75) MEAS.watch = null;   // (nothing of him moved for it: a press that did nothing where he stands)
+  }
+}
 /** the skeleton's lines under the place's label: his stride, then each layer that has something on, its names and
- *  their weights (the engine's names, not words); [] with the tool off or a body that is no person's */
+ *  their weights (the engine's names, not words), then the measures (bonesStep); [] with the tool off or a body that
+ *  is no person's */
 function bonesLines() {
   const R = TOOLS.bones ? toolRig() : null; if (!R || !person(R) || !R.layers) return [];
   const by = {}; for (const q of R.layers()) (by[q.layer] = by[q.layer] || []).push(q.name + ' ' + bonesW(q.w));
-  return [W('tool.bones', { percent: Math.round(((R.phase / (Math.PI * 2)) % 1 + 1) % 1 * 100) })].concat(E.Humanoid.LAYERS.filter(l => by[l]).map(l => CAPS(l + ': ' + by[l].join(', '))));
+  const fit = PS.place === 'yard' && PS.version === 'new' ? W('tool.bones_fit', { limbs: MEAS.limbs.toFixed(2), under: MEAS.under.toFixed(1) }) : W('tool.bones_limbs', { limbs: MEAS.limbs.toFixed(2) });
+  return [W('tool.bones', { percent: Math.round(((R.phase / (Math.PI * 2)) % 1 + 1) % 1 * 100) })].concat(E.Humanoid.LAYERS.filter(l => by[l]).map(l => CAPS(l + ': ' + by[l].join(', '))), fit, MEAS.press ? W('tool.bones_press', { ms: MEAS.press.ms }) : []);
 }
 /** the sheet's views named, each at the top of what is clear of it, the one the moves go by in gold (hud: the yard's,
  *  once over the four) */
@@ -1087,7 +1118,7 @@ const side = {
       else if (hero.twirlHit(g)) { g.spin = 1.2; g.kick = Math.sign(g.x - hero.x || 1) * 140; sfx('swing'); }
       else if (g.spin <= 0 && !hero.invulnerable && !hero.twirling && E.overlapBox(hero, g)) { hero.knock(g); sfx('hurt'); }
     }
-    rig.update(dt, hero.rigState({ gait: true }));                       // (the natural walk and run here too, as in the yard)
+    rig.update(dt, hero.rigState({ gait: true })); bonesStep(dt, rig, hero, null);   // (the natural walk and run here too, as in the yard; then the skeleton's measures)
     sideUnder(); watchCommon(hero, !!hero.downed || (hero.stun > 0 && hero.invulnerable));   // (a knock is a hit's stun: the body's invulnerable says so, and is not true of the moment after a wall jump)
     flag(hero.onRope, 'onRope', W('now.on_rope')); flag(hero.onBars, 'onBars', W('now.monkey_bars')); flag(hero.wallSliding, 'wallSliding', W('now.wall_slide'));
     flag(hero.crouching, 'crouching', W('now.crouching')); flag(hero.looking, 'looking', W('now.looking_up'));
@@ -1450,7 +1481,7 @@ function gameStep(dt) {
   worldStep(dt, { canAct: true });
   const h = ED.hero; if (!h) return;
   mover.x = h.x; mover.y = h.y; mover.z = 0; mover.facing = h.facing;   // (on the ground, as the game's hero is: a station's address may have made it on a roof)
-  villStep(dt); sentryStep(dt);
+  villStep(dt); sentryStep(dt); bonesStep(dt, yrig, h, null);
 }
 /** the bench is long and sorts by its middle: beside it, he is put in front of it or behind it by which side he is on
  *  (drawHero's bias: h.drawBias) */
@@ -1853,7 +1884,7 @@ const yard = {
       }
     }
     touchWords();
-    const st = mover.rigState(Object.assign(mover.riding ? {} : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || (person(yrig) && (PS.away || PS.ready === 'bow') && !blade.state) || gest ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState())); yrig.update(dt, st);   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
+    const st = mover.rigState(Object.assign(mover.riding ? {} : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || (person(yrig) && (PS.away || PS.ready === 'bow') && !blade.state) || gest ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState())); yrig.update(dt, st); bonesStep(dt, yrig, mover, mover.riding || sitO[1] ? null : yardGround);   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
     if (mover.landed) landing = { land: st.land || 0, roll: !!(mover.action && mover.action.name === 'roll'), hurt: !!mover.hurt };   // (how he landed last, for a tool: how hard, 0 to 1.5, and whether he rolled out of it or it hurt)
     if (rod.k > 0 && yrig.J && yrig.J.handL) { const G = yrig.J.handL, a = rodAngle(G) + (yrig.rodSway || 0); rod.lag = rod.lag === null ? a : rod.lag + (a - rod.lag) * Math.min(1, dt * 12);   // the rod's tip trails its butt (it bends in the cast), and the float flies from where the tip is
       const o = yrig.worldOffset(rodPoint(G, a, rod.lag, 1)); rod.tip = [yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]];
@@ -2054,9 +2085,11 @@ return {
    *  ('slow', 'step', 'views', 'bones'), as its key would: for a test or a console */
   get tools() { return { slow: TOOLS.slow, held: TOOLS.held, steps: TOOLS.steps, sheet: TOOLS.sheet, bones: TOOLS.bones }; },
   tool: id => { if (ED.mode !== 'playground') return; if (id === 'slow') toolSlow(); else if (id === 'step') toolStep(); else if (id === 'views') toolSheet(); else if (id === 'bones') toolBones(); },
-  /** the skeleton's lines as the label has them now (his stride, then a line a layer), and how many times its bones
-   *  have been drawn since the playground came in (once a frame, and once a view of the sheet): for a test */
-  get bones() { return { lines: bonesLines(), drawn: PS.bonesN || 0 }; },
+  /** the skeleton's lines as the label has them now (his stride, a line a layer, then the measures), how many times its
+   *  bones have been drawn since the playground came in (once a frame, and once a view of the sheet), and the measures
+   *  themselves: limbs and under (units, each the worst of the last second) and press ({ a, ms }: the last press that
+   *  moved him, and how long it took), null before one: for a test */
+  get bones() { return { lines: bonesLines(), drawn: PS.bonesN || 0, limbs: MEAS.limbs, under: MEAS.under, press: MEAS.press && { a: MEAS.press.a, ms: MEAS.press.ms } }; },
   /** the bench: the action chosen and all there are to choose from (the engine's names), the one on him now (on: its
    *  name, beat and 0..1 through the whole) and the moment held ({ name, beat, u }), each null with none; no: the line
    *  of the last refusal ('tool.act_busy', 'tool.act_needs.wall', ...), null once one plays; and the bench
