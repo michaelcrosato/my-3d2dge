@@ -371,12 +371,12 @@ const toolLine = () => TOOLS.held ? W('tool.held', { n: TOOLS.steps, ms: Math.ro
  * actU: the start, the middle and the end of each beat in turn, then none) while he walks and the view turns under
  * it. The yard's new version alone; a button of the touch bar plays, and three rows of the menu do all three, which is
  * where a pad finds them ---- */
-const ACTS = { i: 0, hold: null, no: null };   // (i: the one chosen; hold: the moment held; no: the line of the last refusal, until one plays)
+const ACTS = { i: 0, hold: null, no: null, at: -9 };   // (i: the one chosen; hold: the moment held; no: the line of the last refusal, until one plays; at: when it was last chosen, by the page's clock)
 const actNames = () => Object.keys(E.ACTIONS);
 /** the action the bench has chosen, by the engine's name */
 const actName = () => { const n = actNames(); return n[ACTS.i % n.length]; };
 /** on to the next of them (the moment held is let go: it was the last one's) */
-function actNext() { ACTS.i = (ACTS.i + 1) % actNames().length; ACTS.hold = null; notify(W('tool.act', { name: actName() }), '#bfe2ff', 2.5); sfx('select'); }
+function actNext() { ACTS.i = (ACTS.i + 1) % actNames().length; ACTS.hold = null; ACTS.at = game.real; sfx('select'); }   // (its name on the bench's line for a moment, at once: a notice of the feed would wait its turn behind the last ones)
 // what the place gives a move of the body where he stands, by its name: the options it plays with, or null where the
 // place has none of it. The far side of a low wall is found as the engine's own run at one finds it
 const ACT_PLACE = {
@@ -426,12 +426,12 @@ function pgSip(body) { if (body === mover && PS.place === 'yard' && hp.n > 0 && 
 /** the bench's words of the figure's state while a moment is held (the yard's rigState takes them), else null */
 const actState = () => ACTS.hold && E.ACTIONS[ACTS.hold.name] ? { act: ACTS.hold.name, actBeat: ACTS.hold.beat, actU: ACTS.hold.u, actSide: E.ACTIONS[ACTS.hold.name].side } : null;
 /** the bench's line under the place's label: the action that plays on him (its beat, and how far through the whole it
- *  is), or the moment held; null with neither */
+ *  is), or the moment held, or for a moment the one just chosen; null with none of these */
 function actLine() {
   if (PS.place !== 'yard' || PS.version !== 'new' || !mover) return null;
   const A = mover.action && !mover.action.done ? mover.action : mover.doing && !mover.doing.done ? mover.doing : null;
   if (A && E.ACTIONS[A.name] === A.spec) return W('tool.act_on', { name: A.name, beat: A.beat, percent: Math.round((A.o.reverse ? 1 - A.u : A.u) * 100) });
-  return ACTS.hold ? W('tool.act_hold', { name: ACTS.hold.name, beat: ACTS.hold.beat, percent: Math.round(ACTS.hold.u * 100) }) : null;
+  return ACTS.hold ? W('tool.act_hold', { name: ACTS.hold.name, beat: ACTS.hold.beat, percent: Math.round(ACTS.hold.u * 100) }) : game.real - ACTS.at < 2.5 ? W('tool.act', { name: actName() }) : null;
 }
 /* ---- the skeleton, and what poses the figure (docs/HANDOFF-MOVES.md, B12: the next of its tools). X draws the
  * figure's skeleton over it, in the colours of the engine's own rig.debug (the left limbs dim, the right bright, the
