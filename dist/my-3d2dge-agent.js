@@ -3286,8 +3286,10 @@ class PlatformMap {
     const blocked = () => { for (let cz = Math.floor((b.z + .01) / T); cz <= Math.floor((b.z + b.h - .01) / T); cz++) if (this.kind(cx, cz) === 'solid') return cz; return null; };
     let hit = blocked();
     if (hit !== null && b._grounded) {
-      const top = (hit + 1) * T, up = top - b.z;
-      if (up > 0 && up <= (b.stepUp === undefined ? 5 : b.stepUp)) { const oz = b.z; b.z = top; if (blocked() === null) hit = null; else b.z = oz; }
+      const top = (hit + 1) * T, up = top - b.z, sc = cx - Math.sign(dx);
+      // (the block a slope runs up to is the slope going on, whatever stepUp is: the body's edge meets it by half its own width under its top, and by what it moved this step more)
+      const ramp = up > 0 && Math.floor(b.x / T) === sc && this.kind(sc, hit) === 'slope' && this.slopeZ(sc, hit, (dx > 0 ? cx : cx + 1) * T) >= top - .01;
+      if (up > 0 && (ramp || up <= (b.stepUp === undefined ? 5 : b.stepUp))) { const oz = b.z; b.z = top; if (blocked() === null) hit = null; else b.z = oz; }
     }
     if (hit !== null) { b.x = dx > 0 ? cx * T - hw - .001 : (cx + 1) * T + hw + .001; b.vx = 0; b.hitWall = dx > 0 ? 1 : -1; return true; }
     if (solids) for (const s of solids) {
@@ -3503,6 +3505,7 @@ class Platformer {
       }
       const pushing = this.hitWall;
       level.move(this, dt, solids);
+      if (this.dashing > 0 && wasGround && !this.onGround && this.vz < 0) { this.z -= this.vz * dt; this.vz = 0; }   // (a dash leaves a ledge level: the step it left on began on the ground, and had its gravity)
       if (!this.hitWall && pushing && ix === pushing && !this.onGround) this.hitWall = pushing;
     }
     if (this.onGround && !wasGround) this.landed = true;
