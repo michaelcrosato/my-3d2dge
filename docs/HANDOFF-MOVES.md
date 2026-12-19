@@ -1368,12 +1368,17 @@ Nothing yet.
 - **F1, F2** (one readied thing; quick slots and a wheel): #365. The switch: a layout made with
   `E.Input.slots(preset)` (every preset keeps its d-pad on the moves), and `E.Wheel` where a game wants a wheel. In the
   playground: the yard's new version, for a person's body.
-- **0.21 to 0.25, station** (what #366 asks of the playground): #369. No switch: the side course without its five
-  ways round (the ladder's top, a stand on a slope, the belt at 60, the dash's gap level, the hill one cell to a row).
-- **C5, station** (what #368 asks of the playground): #371. The switch: `cut: .45` on the yard's new body
-  (`PG.inYard.mover.cut`).
-- **F3** (the use button, one prompt): #372. The switch: a game makes an `E.Use` and gives it its things; nothing
-  changes for one that does not. In the playground: the yard's new version.
+- **0.21 to 0.25, station** (what #366 asks of the playground): #369, its account of the item; it went in with #365.
+  No switch: the side course without its five ways round (the ladder's top, a stand on a slope, the belt at 60, the
+  dash's gap level, the hill one cell to a row).
+- **C5, station** (what #368 asks of the playground): #371, its account; it went in with #365. The switch: `cut: .45`
+  on the yard's new body (`PG.inYard.mover.cut`).
+- **F3** (the use button, one prompt): #372, its account; it went in with #365. The switch: a game makes an `E.Use`
+  and gives it its things; nothing changes for one that does not. In the playground: the yard's new version.
+
+Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
+is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
+stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
 
 ### Before the work was shared out
 
