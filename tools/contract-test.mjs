@@ -443,6 +443,8 @@ function matrixRig(E, ed) {
   const t0 = new H({}), t1 = new H({}); t0.update(1 / 120, { x: 0, y: 0 }); t1.update(1 / 120, { x: 0, y: 0, tilt: Math.PI / 2, roll: 0 });
   const t2 = new H({}); t2.update(1 / 120, { x: 0, y: 0, roll: Math.PI / 2 });
   check(`${ed}: state.tilt lays the body forward (a dive: the head ahead at the hips' height), roll on its side`, Math.abs(t1.J.head[0] - t0.J.head[2]) < 1 && Math.abs(t1.J.head[2]) < 1.5 && Math.abs(Math.abs(t2.J.head[1]) - t0.J.head[2]) < 1, JSON.stringify({ up: t0.J.head, tilt: t1.J.head, roll: t2.J.head }));
+  { const far = [{ tilt: 0 }, { tilt: .8 }, { tilt: 1.4 }, { roll: 1 }].map(t => { const r = new H({ cape: true, hair: { style: 'long' } }); for (let i = 0; i < 60; i++) r.update(1 / 120, { x: 5, y: 3, facing: .4, ...t }); const gap = (a, p) => a && p && a[0] ? Math.hypot(...r._w(p).map((v, i) => v + [r.x, r.y, r.z][i] - [a[0].x, a[0].y, a[0].z][i])) : 0; return [gap(r.capeL, r.J.shL), gap(r._hairPts, r.J.head)]; });
+    check(`${ed}: a body that tilts or rolls takes its cape and its hair with it`, far.every(f => Math.abs(f[0] - far[0][0]) < .2 && Math.abs(f[1] - far[0][1]) < .2), JSON.stringify(far.map(f => f.map(v => +v.toFixed(1))))); }
 }
 
 // the cc-matrix run's patches, in the engine now (HANDOFF-MATRIX): each was made by builders again and again
