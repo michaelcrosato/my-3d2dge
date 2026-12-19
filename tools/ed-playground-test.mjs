@@ -1058,22 +1058,23 @@ const dr = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = 
   // nine blows standing: each one's weight, the side it came from by where the sentry stood, what his figure is told, how it sent him and where
   R.blows = []; R.far = 0; R.off = 0; let n = tot();
   for (let i = 0; i < 120 * 40 && R.blows.length < 9; i++) { const m0 = [M().x, M().y], d0 = [D().x, D().y]; g.advance(1 / 120); if (!D().on) R.off++; if (tot() === n) continue; n = tot();
-    const st = M().rigState(), to = Math.atan2(d0[1] - m0[1], d0[0] - m0[0]), B = { w: D().last, k: st.hitK, from: st.hitFrom, side: ang(M().facing, to), hop: 0, lost: 0, down: !!M().downed };
+    const st = M().rigState(), to = Math.atan2(d0[1] - m0[1], d0[0] - m0[0]), B = { w: D().last, said: PG.said, k: st.hitK, from: st.hitFrom, side: ang(M().facing, to), hop: 0, lost: 0, down: !!M().downed };
     for (let k = 0; k < 400 && tot() === n; k++) { g.advance(1 / 120); B.hop = Math.max(B.hop, M().z); if (M().stun > 0 || M().downed) B.lost = k + 1; R.far = Math.max(R.far, Math.hypot(M().x - K.x, M().y - K.y)); if (k > 60 && !M().downed && !(M().stun > 0)) break; }
     B.d = Math.hypot(M().x - m0[0], M().y - m0[1]); B.away = Math.abs(ang(Math.atan2(M().y - m0[1], M().x - m0[0]), to)); B.turned = Math.abs(ang(R.f0, M().facing)); R.blows.push(B); }
   R.hearts = Y().hp.n; R.turn = D().n;
   // at a run across the ground, the sentry beside his way: the light one whatever the turn, a stumble and no stop
   for (let i = 0; i < 600 && (M().downed || M().stun > 0 || M().action || !M().onGround); i++) g.advance(1 / 120); run(100);   // (on his feet again after the ninth, and the mercy a hit leaves him run out)
   Object.assign(M(), { x: K.x - 56, y: K.y, vx: 0, vy: 0, facing: 0 }); run(2); Object.assign(D(), { x: K.x - 6, y: K.y - 21, cool: 0, n: 2 }); I.hold('right', true); R.run = null;
-  for (let i = 0; i < 260; i++) { const v = sp(), was = tot(); g.advance(1 / 120); if (!R.run && tot() !== was) R.run = { w: D().last, v, i, st: 0, stun: 0, after: 0, turn: D().n }; else if (R.run) { if (M().stumbling > 0) R.run.st++; R.run.stun = Math.max(R.run.stun, M().stun || 0); if (i === R.run.i + 50) R.run.after = sp(); } }
+  for (let i = 0; i < 260; i++) { const v = sp(), was = tot(); g.advance(1 / 120); if (!R.run && tot() !== was) R.run = { w: D().last, said: PG.said, v, i, st: 0, stun: 0, after: 0, turn: D().n }; else if (R.run) { if (M().stumbling > 0) R.run.st++; R.run.stun = Math.max(R.run.stun, M().stun || 0); if (i === R.run.i + 50) R.run.after = sp(); } }
   I.hold('right', false); run(60);
   // past the marks' margin he is let go, and the sentry walks back to his post
   Object.assign(M(), { x: K.x, y: K.y + K.h + 56, vx: 0, vy: 0 }); run(360); R.home = { on: D().on, d: Math.hypot(D().x - PG.drill.post[0], D().y - PG.drill.post[1]) };
   // for the picture: back on the ground, the first step of a blow that lands, time stopped
   PG.spot('drill'); D().n = 1; n = tot(); for (let i = 0; i < 900 && tot() === n; i++) g.advance(1 / 120); run(6); R.shot = tot() === n + 1; if (R.shot) { g.setView('threequarter'); PG.tool('step'); }
   return R; });
-const WD = await word('say.hit.down'), f2 = v => (+v).toFixed(2), bw = dr.blows.map(b => b.w[0]).join(''), byW = w => dr.blows.filter(b => b.w === w);
+const HITW = { flinch: await word('say.hit.flinch'), stagger: await word('say.hit.stagger'), down: await word('say.hit.down') }, f2 = v => (+v).toFixed(2), bw = dr.blows.map(b => b.w[0]).join(''), byW = w => dr.blows.filter(b => b.w === w);
 check(dr.on && bw === 'fsdfsdfsd' && dr.blows.every(b => Math.abs(b.k - ({ flinch: .3, stagger: .6, down: 1 })[b.w]) < .02), `G8: on the marked ground the sentry walks round him and hits in turn, lightly, harder and down, and his figure is told each one's weight (${bw}: ${dr.blows.slice(0, 3).map(b => f2(b.k)).join(', ')})`);
+check(dr.blows.every(b => b.said === HITW[b.w]) && dr.run && dr.run.said === HITW.flinch, `the yard says which it was, standing and at a run (${dr.blows.slice(0, 3).map(b => b.said).join(', ')}; at a run ${dr.run && dr.run.said})`);
 check(byW('flinch').every(b => b.hop < .5 && b.lost < 30 && b.d < 12 && !b.down) && byW('stagger').every(b => b.hop > 2 && b.d > 18 && !b.down) && byW('down').every(b => b.down && b.d > 35 && b.lost > 120), `the light one is a shove on his feet with no hop, the stick back in ${byW('flinch')[0].lost} steps; the harder one a hop back, ${f2(byW('stagger')[0].d)} units; the third throws him down, ${f2(byW('down')[0].d)} units`);
 check(dr.blows.every(b => b.away > 2.6 && b.turned < .02), `each sends him straight away from the sentry, and he keeps the way he faced through all nine (${dr.blows.map(b => f2(b.away)).join(' ')})`);
 check(dr.blows.every(b => Math.abs(b.from - b.side) < .2 || Math.abs(Math.abs(b.from - b.side) - 2 * Math.PI) < .2) && dr.blows.some(b => Math.abs(b.from) < .8) && dr.blows.some(b => Math.abs(b.from) > 2.3) && dr.blows.some(b => b.from > .8 && b.from < 2.3) && dr.blows.some(b => b.from < -.8 && b.from > -2.3), `so the blows come from ahead, behind and either side of him, and his figure is told the side (${dr.blows.map(b => Math.round(b.from * 57.3)).join(' ')} degrees)`);
@@ -1882,8 +1883,8 @@ const G = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = (
   const sh0 = J().shR[2]; PG.gesture('shrug'); run(45); R.shrug = { up: J().shR[2] - sh0, out: J().handR[1] - J().shR[1], outL: J().shL[1] - J().handL[1], chin: rig().headPitch }; run(80); R.shrugOver = Y().gesture;
   PG.gesture('no'); R.no = [0, 0]; for (let i = 0; i < 150; i++) { run(1); R.no[0] = Math.min(R.no[0], rig().headYaw); R.no[1] = Math.max(R.no[1], rig().headYaw); } R.noOver = Y().gesture;
   // hands up: it stays; his face is kept, so the stick pulled toward his back backs him off; picked again, it is let go
-  const f0 = M().facing, x0 = M().x; PG.gesture('handsUp'); run(360); R.up = { on: Y().gesture, over: Math.min(J().handR[2], J().handL[2]) - J().head[2] };
-  I.hold('right', true); run(120); R.back = { dx: M().x - x0, turned: Math.abs(M().facing - f0), v: Math.hypot(M().vx, M().vy), on: Y().gesture }; I.hold('right', false); run(30);
+  const f0 = M().facing, y0 = M().y; PG.gesture('handsUp'); run(360); R.up = { on: Y().gesture, over: Math.min(J().handR[2], J().handL[2]) - J().head[2] };
+  I.hold('up', true); run(120); R.back = { dx: y0 - M().y, turned: Math.abs(M().facing - f0), v: Math.hypot(M().vx, M().vy), on: Y().gesture }; I.hold('up', false); run(30);   // (he faces south at the station: his back is to the north)
   R.again = PG.gesture('handsUp'); run(60); R.down = { on: Y().gesture, hands: Math.max(J().handR[2], J().handL[2]) - J().head[2] };
   // one of the wheel's held poses and one of these take each other's place, and a cut ends one
   PG.spot('gestures'); run(30); PG.gesture('wave'); run(10); const w1 = Y().gesture; PG.gesture('shrug'); run(5); const w2 = Y().gesture; PG.gesture('cheer'); run(5); R.swap = [w1, w2, Y().gesture, !!M().does('shrug')].join(); run(240);
