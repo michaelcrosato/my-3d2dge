@@ -964,7 +964,7 @@ function usePrompt() {
   const T = useBtn && useBtn.thing; return T ? (useHow.get(T) || LOOSE).id : null;   // (the one thing the button has: E.Use)
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
-const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 2, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 3, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 3, hills: 3, slide: 5, lip: 1, rink: 3, icehill: 1, mud: 1, oil: 1, gap: 1, climbdown: 1, takedown: 2, blocks: 1, grip: 4, ladders: 3, measure: 3, ring: 3, kerb: 2, wire: 2, coals: 3, log: 3, gestures: 3 },
+const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 2, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 3, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 3, hills: 3, slide: 5, lip: 1, rink: 3, icehill: 1, mud: 1, oil: 1, gap: 1, climbdown: 1, takedown: 2, blocks: 1, grip: 4, ladders: 3, measure: 3, ring: 3, kerb: 2, wire: 2, coals: 3, log: 3, gestures: 3, drill: 3 },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
 /** the station he is at: the nearest sign within three and a half cells, kept until another is a third nearer or he
  *  is five cells off it (so two near ones never flicker); null where none is near */
@@ -1185,7 +1185,7 @@ let level, hero, rig, crates, goons, hook, swingCool = 0, sideT = 0, sideWas = n
 /** the course's body: E.Platformer with every move the older stations show, at a place ([x, 0, z, the way he faces]: the
  *  start, or a station's reset point). A fresh one for each visit and each reset */
 function sideBody(at) {
-  const b = new E.Platformer({ x: at[0], z: at[2], w: 9, h: 28, run: 100, jump: 300, crouch: true, ledge: true, wallJump: true, acrobatics: true, lively: true, grab: true, twirlSpin: true, gripSlip: true, kickOff: true, rungs: 8, plunge: true, breakfall: true });   // (twirlSpin: a quick full turn of the stick twirls, the engine's own count: the plan's F5; gripSlip, kickOff: a hit on a hold is a hand off before it is a fall, and a kick off a hang says so: E3; rungs: how far apart its ladder's rungs are, for his hands and feet to find them when the figure has that pose: E4; plunge: into water feet first, in a dive or flat on his belly, by how he met it: E5)
+  const b = new E.Platformer({ x: at[0], z: at[2], w: 9, h: 28, run: 100, jump: 300, crouch: true, ledge: true, wallJump: true, acrobatics: true, lively: true, grab: true, hitSides: true, twirlSpin: true, gripSlip: true, kickOff: true, rungs: 8, plunge: true, breakfall: true });   // (twirlSpin: a quick full turn of the stick twirls, the engine's own count: the plan's F5; gripSlip, kickOff: a hit on a hold is a hand off before it is a fall, and a kick off a hang says so: E3; rungs: how far apart its ladder's rungs are, for his hands and feet to find them when the figure has that pose: E4; plunge: into water feet first, in a dive or flat on his belly, by how he met it: E5)
   b.facing = at[3]; sideWas = { coy: 0, through: 0, rolls: false };   // (what the page keeps of his last step, for the words: sideWords; rolls: he is where down rolls, for the legend)
   return b;
 }
@@ -1432,6 +1432,33 @@ function logStep(dt) {
   else if (!near && Math.abs(mover.x - w.x) > 15) w.on = false;
   if (mover.breakfell) { log.rolls++; say(W('say.breakfall')); sfx('land'); game.particles.dust(mover.x, mover.y, mover.z + 1, 6, { speed: 34 }); }   // (the roll out of a knockdown, wherever he was thrown down: the engine's cue)
 }
+// the drill (what the plan's G8 asks of the playground; the engine's section 19g: the yard's new body is made with hitSides). In the south field's east
+// end, a marked ground (DRILL) and a second sentry, who walks round whoever stands on it and strikes with his staff every so often: a light hit, a
+// harder one, and one that throws him down, in turn (mover.knock(sentry, { weight })). The body keeps the way it faces, so as the sentry goes round
+// the blows come from ahead, a side and behind, and his figure answers each by its side and weight (the plan's B4: the yard's figure has frame on).
+// A hero at a run takes the light one whatever the turn (with stumble, the plan's G1, he stumbles on and keeps running). Past DRILL.keep from the
+// ground's middle the sentry goes to the outside of him, so the next blow sends him back in; two and a half cells past the marks he lets him go
+// and walks back to his post at the ground's north edge. No blow here costs a heart
+const DRILL = { x: C(75.5), y: C(29), w: 4.5 * T, h: 2.5 * T, r: 20, reach: 27, lap: 7, every: 1.9, pace: 135, keep: 24 }, DRILL_WEIGHTS = ['flinch', 'stagger', 'down'];
+const DRIG = { size: 1, outfit: 'tunic', hair: 'short', sleeves: 'long', armor: true, weapon: 'staff', hat: 'helmet', colors: { skin: '#c89870', hair: '#2a2420', cloth: '#8a4a3a', pants: '#40343a', boot: '#2a2420', belt: '#c8a040' } };
+const drillPost = () => [DRILL.x, DRILL.y - DRILL.h - 9];
+/** the drill's sentry, each step: round the hero while he is on the ground, a blow when it is time and he is in reach; else back to his post.
+ *  still: the yard as in the game, where he only stands his post */
+function drillStep(dt, still) {
+  const K = DRILL, d = drill, m = d.on ? 2.5 * T : 0, on = !still && Math.abs(mover.x - K.x) < K.w + m && Math.abs(mover.y - K.y) < K.h + m && mover.z < 14, [px, py] = drillPost();   // (m: once he is at him, two and a half cells past the marks: a blow that throws the hero over them is not the end of it)
+  if (on) { const far = Math.hypot(mover.x - K.x, mover.y - K.y); d.a += far > K.keep ? E.clamp(E.angDiff(d.a, Math.atan2(mover.y - K.y, mover.x - K.x)), -dt * 5, dt * 5) : dt * Math.PI * 2 / K.lap; }   // (round him; far from the middle, to the outside of him)
+  const tx = on ? mover.x + Math.cos(d.a) * K.r : px, ty = on ? mover.y + Math.sin(d.a) * K.r : py, dx = tx - d.x, dy = ty - d.y, l = Math.hypot(dx, dy), sp = dt > 0 ? Math.min(K.pace, l / dt) : 0;
+  const vx = l > .01 ? dx / l * sp : 0, vy = l > .01 ? dy / l * sp : 0; d.x += vx * dt; d.y += vy * dt; d.on = on;
+  const away = still ? 1e9 : Math.hypot(mover.x - d.x, mover.y - d.y);
+  d.facing = on ? Math.atan2(mover.y - d.y, mover.x - d.x) : l > 1 ? Math.atan2(vy, vx) : Math.PI / 2;   // (his face to the hero as he goes round him; at his post, to the ground)
+  if (d.att.update(dt) === 'active' && on && away < K.reach) {   // the blow lands: the next weight of the three
+    const fast = mover.onGround && Math.hypot(mover.vx, mover.vy) > mover.run * .6, w = fast ? 'flinch' : DRILL_WEIGHTS[d.n % 3];   // (a runner: the light one, and the turn stays where it was)
+    if (mover.knock(d, { weight: w })) { if (!fast) d.n++; d.hits[w]++; d.last = w; say(W('say.hit.' + w)); sfx(w === 'flinch' ? 'bump' : 'thud'); if (w === 'down') game.shake(2); }
+  }
+  d.cool -= dt;
+  if (on && d.cool <= 0 && !d.att.busy && away < K.reach - 3 && away > 8 && mover.onGround && !mover.downed && !(mover.stun > 0) && !mover.action) { d.att.start(); d.cool = K.every; }
+  d.rig.update(dt, { x: d.x, y: d.y, z: 0, vx, vy, facing: d.facing, gait: true, attack: d.att.state });
+}
 // the coals, the brazier and the pool (what the plan's G5 asks of the playground; the engine's section 19e: the yard's new body is made with
 // hotGround). At the south field's west end: a bed of coals six cells long and three wide to cross from the west (COALS: a floor tagged 'hot': his
 // feet on it, a foot snaps up and he hops, foot to foot, and a jump clears it); south-east of it, off the line he crosses on, a brazier (BRAZIER: a
@@ -1496,7 +1523,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
   [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(15), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T], [C(51), C(14.5), 46, 'hills', 7 * T], [C(62), C(6.5), 50, 'slide', 7 * T], [C(67), C(6.5), 50, 'lip', 6 * T],
   [C(72), RINK.y, 46, 'rink', 9 * T], [C(73), C(4.5), 50, 'icehill'], [C(76.5), C(21), 30, 'mud', 5 * T], [C(67), C(23), 30, 'oil', 6 * T],
-  [C(52.5), C(20), 50, 'gap'], [C(52.5), C(24.5), 50, 'climbdown', 2.5 * T], [POST.x, POST.y, 44, 'takedown', 5 * T], [C(48), C(23), 34, 'blocks', 5 * T], [C(58), 17 * T + 8, 62, 'grip', 5 * T], [C(35.5), C(23), 92, 'ladders', 5 * T], [C(18.5), C(MEASURE_ROW), 104, 'measure', 7 * T], [EIGHT.x, EIGHT.y, 60, 'ring', 7 * T], [C(54.5), C(29), 40, 'kerb', 7 * T], [C(67), C(29), 40, 'wire', 7 * T], [C(6.5), C(28), 40, 'coals', 6 * T], [LOG.x, 30 * T, 84, 'log', 7 * T], [C(46.5), C(30), 40, 'gestures', 4 * T]];   // (the rink's plate stands at its west edge, where he comes onto it)
+  [C(52.5), C(20), 50, 'gap'], [C(52.5), C(24.5), 50, 'climbdown', 2.5 * T], [POST.x, POST.y, 44, 'takedown', 5 * T], [C(48), C(23), 34, 'blocks', 5 * T], [C(58), 17 * T + 8, 62, 'grip', 5 * T], [C(35.5), C(23), 92, 'ladders', 5 * T], [C(18.5), C(MEASURE_ROW), 104, 'measure', 7 * T], [EIGHT.x, EIGHT.y, 60, 'ring', 7 * T], [C(54.5), C(29), 40, 'kerb', 7 * T], [C(67), C(29), 40, 'wire', 7 * T], [C(6.5), C(28), 40, 'coals', 6 * T], [LOG.x, 30 * T, 84, 'log', 7 * T], [C(46.5), C(30), 40, 'gestures', 4 * T], [DRILL.x, DRILL.y, 48, 'drill', 5.5 * T]];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
 // letter from above)
 // (a fifth number is a station's own reach, where it is wider than a sign's 3.5 cells: the drop garden is ten cells long)
@@ -1508,7 +1535,7 @@ const YARD_SPOTS = { vault: [C(25.5), C(19.5), 0, -Math.PI / 2], terrace: [C(35.
   drops: [C(50.5), C(6.5), 0, -Math.PI / 2], hills: [C(45.5), C(12), 0, 0],
   slide: [C(62), C(1.5), 96, Math.PI / 2], lip: [C(66.5), C(1.5), 96, Math.PI / 2],   // (the slide's two: on its top, the hill before him)
   rink: [C(64.5), RINK.y + 2 * T, 0, 0], icehill: [C(73), C(1.5), 32, Math.PI / 2], mud: [C(76.5), C(24.5), 0, -Math.PI / 2], oil: [C(62), C(23), 0, 0],
-  rope_swing: [C(4), C(15), 0, 0], gap: [C(52.5), C(18.5), 32, Math.PI / 2], climbdown: [C(52.5), C(24), 32, Math.PI / 2], takedown: [POST.x, C(20.5), 0, -Math.PI / 2], blocks: [C(43.5), C(22), 0, 0], grip: [C(60), C(15.5), 0, Math.PI / 2], ladders: [34 * T + 24, C(23), 0, Math.PI], measure: [C(18.5), C(MEASURE_ROW + 3), 0, -Math.PI / 2], ring: [EIGHT.x, EIGHT.y, 0, -Math.PI / 2], kerb: [C(50.5), 33 * T, 0, 0], wire: [C(62.5), 33 * T, 0, 0], coals: [C(2), C(30), 0, 0], log: [LOG.x + 14, C(35), 0, -Math.PI / 2], gestures: [C(48), C(32.5), 0, Math.PI] };   // (the gestures': south-east of its sign, facing west, so the sign is ahead and to his right hand)   // (A9's five: on the channel's west shore, the rope ahead over the water; on the ramps' top, the gap before him; on the island, a step from its south edge; behind the sentry; west of a stone block, its court's curb between)   // (the slippery ground's four: a run west of the rink, its post ahead and a little to his left; on the icy slope's top; south of the mud; a run west of the oil)   // (the ladders': a step east of the west tower's ladder, facing it)
+  rope_swing: [C(4), C(15), 0, 0], gap: [C(52.5), C(18.5), 32, Math.PI / 2], climbdown: [C(52.5), C(24), 32, Math.PI / 2], takedown: [POST.x, C(20.5), 0, -Math.PI / 2], blocks: [C(43.5), C(22), 0, 0], grip: [C(60), C(15.5), 0, Math.PI / 2], ladders: [34 * T + 24, C(23), 0, Math.PI], measure: [C(18.5), C(MEASURE_ROW + 3), 0, -Math.PI / 2], ring: [EIGHT.x, EIGHT.y, 0, -Math.PI / 2], kerb: [C(50.5), 33 * T, 0, 0], wire: [C(62.5), 33 * T, 0, 0], coals: [C(2), C(30), 0, 0], log: [LOG.x + 14, C(35), 0, -Math.PI / 2], gestures: [C(48), C(32.5), 0, Math.PI], drill: [DRILL.x, DRILL.y, 0, Math.PI / 2] };   // (the gestures': south-east of its sign, facing west, so the sign is ahead and to his right hand)   // (A9's five: on the channel's west shore, the rope ahead over the water; on the ramps' top, the gap before him; on the island, a step from its south edge; behind the sentry; west of a stone block, its court's curb between)   // (the slippery ground's four: a run west of the rink, its post ahead and a little to his left; on the icy slope's top; south of the mud; a run west of the oil)   // (the ladders': a step east of the west tower's ladder, facing it)
 E.SHAPES.pgRaft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };
 E.SHAPES.pgBlock = { parts: [['box', 'granite', [0, 0, 0], [15, 15, 13]]] };   // a stone block to push a whole tile at a time
 E.SHAPES.pgPost = { parts: [['cyl', 'oak', [0, 0, 0], 2.6, 30], ['cyl', 'iron', [0, 0, 30], 3.2, 1.5]] };   // the rink's post, to turn round
@@ -1535,7 +1562,7 @@ E.SHAPES.pgChestOpen = { parts: [['box', 'oak', [0, 0, 0], [16, 10, 8]], ['mirro
 const FALLEN = { x: 0, y: 0 };   // (what he is 'using' while he is out of hearts: the fall, the lying there and the getting up)
 const yardGround = (x, y) => { const h = map.heightAt(x, y); return Math.abs(h - mover.z) <= mover.step + .01 ? h : mover.z; };   // (what his feet stand on: he steps up and down the yard's steps a foot at a time; a foot never reaches for ground the body itself would not step onto, like the bench's back beside him)
 let landing = null;   // (the yard's last landing: { land, roll, hurt })
-let map, mover, yrig, raft, lift, pots, slimes, sentry, blocks, weight, log, blade, yt = 0, yswingCool = 0, yswingOff = false, guard = false, guardT = 0, lockOn = false, boxes, chest, herb, lever, vill, bench, tree, axe, rod, sitO = [0, 0], raftT = 0, raftV = 1, hp = { n: 3, t: 0 }, find = null, hardT = 0, wasDown = false, beaten = 0, cheerT = 0, cheerP = 0, bow = null, arrows = [], coil = null;
+let map, mover, yrig, raft, lift, pots, slimes, sentry, drill, blocks, weight, log, blade, yt = 0, yswingCool = 0, yswingOff = false, guard = false, guardT = 0, lockOn = false, boxes, chest, herb, lever, vill, bench, tree, axe, rod, sitO = [0, 0], raftT = 0, raftV = 1, hp = { n: 3, t: 0 }, find = null, hardT = 0, wasDown = false, beaten = 0, cheerT = 0, cheerP = 0, bow = null, arrows = [], coil = null;
 // the way to the camera on the ground (where he turns to show what he found)
 // the tree and where he stands to chop it: on its south-west, his axe arm to the camera, so that it falls away to the
 // north-east. CHOP.d and CHOP.face put the bit a little way into the trunk as a blow lands; the axe is left stuck there
@@ -1659,7 +1686,7 @@ function sentryStep(dt) {
 /** the new version's body: E.Mover's analog body with every move, the yard's poles and rails, and what it notices. A
  *  fresh one for each visit and each switch: a version comes in from where the other stood */
 function makeMover(x, y, f, z = 0) {
-  const m = new E.Mover({ x, y, z, r: 5, vault: 16, acrobatics: true, grab: true, lively: true, swim: ['deep'], ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true, twirlSpin: true, walkOff: true, hillSlide: true, traction: true, brace: true, gripSlip: true, kickOff: true, plunge: true, stumble: true, hotGround: true, breakfall: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2; twirlSpin: a quick full turn of the stick twirls, the engine's own count: F5; walkOff: it says when it has gone off an edge with no jump, offEdge: C4; hillSlide: on ground too steep to stand on he sits down and slides: D3; traction: he minds the grip of the ground under him, the map's table GRIP and the icy slope's types: D4; brace: it says how hard the floor it rides pushes it, the lift and the raft: D5)
+  const m = new E.Mover({ x, y, z, r: 5, vault: 16, acrobatics: true, grab: true, lively: true, hitSides: true, swim: ['deep'], ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true, twirlSpin: true, walkOff: true, hillSlide: true, traction: true, brace: true, gripSlip: true, kickOff: true, plunge: true, stumble: true, hotGround: true, breakfall: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2; twirlSpin: a quick full turn of the stick twirls, the engine's own count: F5; walkOff: it says when it has gone off an edge with no jump, offEdge: C4; hillSlide: on ground too steep to stand on he sits down and slides: D3; traction: he minds the grip of the ground under him, the map's table GRIP and the icy slope's types: D4; brace: it says how hard the floor it rides pushes it, the lift and the raft: D5)
   m.facing = f || 0; m.ladders = LADDERS; WIRE.px = null;   // (ladders: the plan's E4, the engine's section 19b)
   m.step = m.stepDown = 3;   // (he walks up one of the stone steps, and down one without falling; the engine's own step is 2)
   // (vault: 16, where the engine's own is 14: the knee-high blocks are 16 high, so a running jump at one is the vault they
@@ -1727,7 +1754,7 @@ function gameStep(dt) {
   worldStep(dt, { canAct: true });
   const h = ED.hero; if (!h) return;
   mover.x = h.x; mover.y = h.y; mover.z = 0; mover.facing = h.facing;   // (on the ground, as the game's hero is: a station's address may have made it on a roof)
-  villStep(dt); sentryStep(dt);
+  villStep(dt); sentryStep(dt); drillStep(dt, true);
 }
 /** the bench is long and sorts by its middle: beside it, he is put in front of it or behind it by which side he is on
  *  (drawHero's bias: h.drawBias) */
@@ -1756,6 +1783,7 @@ const yard = {
     blocks = [[47, 22], [49, 24]].map(([cx, cy]) => Object.assign(map.solid('pgBlock', C(cx), C(cy), 0), { pushable: true }));   // two stone blocks on the paved patch, each on a tile's middle
     sentry = { x: POST.x, y: POST.y, z: 0, r: 5, h: 26, facing: POST.facing, rig: new E.Humanoid(SRIG), lie: 0, up: null, hit: false };
     weight = { t: 0, x: WEIGHT.x, y: WEIGHT.y, z: WEIGHT.z, way: 1, on: false, hits: 0 };
+    drill = { x: drillPost()[0], y: drillPost()[1], z: 0, facing: Math.PI / 2, rig: new E.Humanoid(DRIG), att: new E.Attack('slash'), a: -Math.PI / 2, cool: 1.1, n: 0, on: false, last: null, hits: { flinch: 0, stagger: 0, down: 0 } };   // (the drill's sentry, at his post: the plan's G8)
     log = { t: 0, x: LOG.x, z: LOG.z, way: 1, on: false, hits: 0, rolls: 0 }; map.solid('pgLogPost', LOG.x, LOG.y - LOG.post, 0); map.solid('pgLogPost', LOG.x, LOG.y + LOG.post, 0);   // (the swinging log and its frame's two posts: the plan's G7)
     pots = [[3, 24], [6, 25], [10, 25]].map(([cx, cy]) => Object.assign(new E.Body({ x: C(cx), y: C(cy), r: 5, gravity: 700, friction: 6 }), { h: 10, home: [C(cx), C(cy)], gone: 0 }));
     START.pot = Object.assign(new E.Body({ x: C(2), y: C(2), r: 5, gravity: 700, friction: 6 }), { h: 10, home: [C(2), C(2)], gone: 1e9 }); pots.push(START.pot); START.go = null; START.last = null;   // (the tool's own pot, gone until he is started with it in his hands: starting again at once)
@@ -2077,7 +2105,7 @@ const yard = {
       if (K.is('Victory') && (!mover.onGround || mover.stun > 0 || mover.downed || mover.action || blade.busy || guard || find)) K.stop(.1);   // (not words: captured clips' names)
     }
     wasDown = mover.downed;
-    villStep(dt); sentryStep(dt); weightStep(dt); logStep(dt);
+    villStep(dt); sentryStep(dt); weightStep(dt); logStep(dt); drillStep(dt);
     for (const s of slimes) { if (s.dead > 0 && !s.out) beaten++; s.out = s.dead > 0; }   // three slimes beaten without taking a hit: a cheer
     if (beaten >= 3) { beaten = 0; cheerT = .35; }
     if (cheerT > 0 && (cheerT -= dt) <= 0 && mover.onGround && !find && !blade.busy && bladeFree()) {
@@ -2262,6 +2290,8 @@ function yardDraw(r) {
     if (PS.version === 'new') for (const s of slimes) if (s.dead <= 0) r.actor(s.x, s.y, heldZ(s), (g, ox, oy) => s.blob.draw(g, ox, oy, r.view));
     r.actor(vill.x, vill.y, 0, (g, ox, oy) => vill.rig.draw(g, ox, oy, r.view));
     r.actor(sentry.x, sentry.y, sentry.z, (g, ox, oy) => sentry.rig.draw(g, ox, oy, r.view));
+    r.actor(drill.x, drill.y, 0, (g, ox, oy) => drill.rig.draw(g, ox, oy, r.view));   // (the drill's sentry, and the ground he keeps: its four sides marked on the grass)
+    if (r.visible(DRILL.x, DRILL.y, 0, 2 * DRILL.w + 8, 2 * DRILL.h + 8, 8)) r.decal(g => { if (g._info) return; const K = DRILL, P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => r.w(K.x + i * K.w, K.y + j * K.h, 0)); for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; E.px.line(g, Math.round(a[0]), Math.round(a[1]), Math.round(b[0]), Math.round(b[1]), '#e8e2cc'); } });
     {                                                                   // the weight: its mast on the hang wall's top, an arm out over the face, the rope and the sandbag (drawn as what stands in the yard is, from the ground under it)
       const K = WEIGHT, [mx, my, mz] = K.mast; r.shape('pgMast', mx, my, mz);
       for (const l of LADDERS) r.shape('pgLadder', l.x, l.y, 0, { facing: l.face });   // (and the ladders, each against its tower)
@@ -2368,6 +2398,8 @@ return {
   /** the swinging log (the plan's G7): its swing ({ x, y, z, reach, period, half: half its length }), where it is now and which way it goes ({ t, x, z, way, on }, the yard's own: a test sets t),
    *  how many times it has thrown him down this visit (hits) and how many knockdowns he has rolled out of (rolls): for a test */
   get log() { return { at: LOG, now: log, hits: log ? log.hits : 0, rolls: log ? log.rolls : 0 }; },
+  /** the drill (the plan's G8): its ground and numbers, its sentry as he is, where his post is */
+  get drill() { return { at: DRILL, now: drill, post: drillPost(), weights: DRILL_WEIGHTS }; },
   get coals() { const box = (c0, r0, c1, r1) => ({ x0: c0 * T, x1: (c1 + 1) * T, y0: r0 * T, y1: (r1 + 1) * T }); return { bed: box(COALS.c0, COALS.r0, COALS.c1, COALS.r1), pool: box(POOL.c0, POOL.r0, POOL.c1, POOL.r1), brazier: { x: BRAZIER.x, y: BRAZIER.y, r: BRAZIER.r, secs: BRAZIER.secs }, stings: COALS.stings, hotFoot: (PS.place === 'yard' && mover && mover.hotFoot) || 0, burning: !!(PS.place === 'yard' && mover && mover.burning) }; },
   get kerb() { return { x0: KERB.c0 * T, x1: (KERB.c1 + 1) * T, y0: KERB.r0 * T, y1: (KERB.r1 + 1) * T, h: KERB.h, wire: { x: WIRE.x, y0: WIRE.y0, y1: WIRE.y1, pace: WIRE.pace, t: WIRE.t }, by: PS.stumble || null }; },
   /** the camera ring as it stands: how many views it has shown since it came on (n), the view and the turn (degrees) it shows now, whether it is

@@ -552,7 +552,14 @@
     "playground.reacts.from.3": "from his left",
     "playground.reacts.hard.0": "light",
     "playground.reacts.hard.1": "middling",
-    "playground.reacts.hard.2": "full"
+    "playground.reacts.hard.2": "full",
+    "playground.sign.drill": "Drill: three weights",
+    "playground.howto.yard.drill.1": "The drill: stand on the marked ground. The sentry walks round and hits: lightly, harder, then down",
+    "playground.howto.yard.drill.2": "He keeps the way he faces: hit from behind he goes forward, hit from a side he goes to the other",
+    "playground.howto.yard.drill.3": "Run on the ground: the sentry only clips him, and he stumbles on and keeps running",
+    "playground.say.hit.flinch": "A light hit",
+    "playground.say.hit.stagger": "A hard hit",
+    "playground.say.hit.down": "Knocked down"
   },
   "notes": {
     "playground.title": "The name of the Playground, on its band at the top of the screen and as the place's name in the game: a walled yard and a side-on course where the player tries every move a hero can make, with each of the game's heroes, as the game plays him and with new moves.",
@@ -1104,7 +1111,14 @@
     "playground.reacts.from.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a few words set into two other lines of this screen (a notice and a menu row), in capitals: the side a blow or a shake reaches the hero from. Here: from the hero's left-hand side.",
     "playground.reacts.hard.0": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, one word set into a notice of this screen, in capitals: how hard the blow or the shake is. Here: a light one: he flinches.",
     "playground.reacts.hard.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, one word set into a notice of this screen, in capitals: how hard the blow or the shake is. Here: a middling one: he staggers.",
-    "playground.reacts.hard.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, one word set into a notice of this screen, in capitals: how hard the blow or the shake is. Here: the whole of it."
+    "playground.reacts.hard.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, one word set into a notice of this screen, in capitals: how hard the blow or the shake is. Here: the whole of it.",
+    "playground.sign.drill": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a marked ground where a sentry walks round the hero and hits him with a staff: lightly, harder, and hard enough to knock him down, in turn (\"three weights\" of blow).",
+    "playground.howto.yard.drill.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a marked ground and a sentry with a staff. He circles the hero and strikes every couple of seconds: a light blow, a harder one, then one that knocks the hero down, and round again.",
+    "playground.howto.yard.drill.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the same drill. The hero does not turn to face a blow: one from behind pushes him forward, one from his left pushes him to his right.",
+    "playground.howto.yard.drill.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the same drill. While the hero runs, the sentry's blow is always the light one: the hero stumbles a few steps and runs on, with no pause.",
+    "playground.say.hit.flinch": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what just happened to him. A light blow: he flinches and is shoved a short step.",
+    "playground.say.hit.stagger": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what just happened to him. A harder blow: he staggers back with a hop.",
+    "playground.say.hit.down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what just happened to him. A blow hard enough to throw him onto the ground."
   },
   "max": {
     "playground.title": 14,
@@ -1259,6 +1273,7 @@
     "playground.gesture.shrug": 12,
     "playground.gesture.no": 12,
     "playground.gesture.hands_up": 12,
-    "playground.sign.gestures": 24
+    "playground.sign.gestures": 24,
+    "playground.sign.drill": 24
   }
 }

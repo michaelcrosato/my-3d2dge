@@ -1047,6 +1047,42 @@ check(lg.hits === 6 && lg.rolls === 3, `the yard counts them: thrown down ${lg.h
 check(lg.shot && await ev(() => __ed.PG.tools.held), 'a tenth of a second after the log has hit him, time stopped: the picture is of him thrown, the log past him on its ropes');
 await page.waitForTimeout(400); await shot('10-log'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the log\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
+// the drill (what G8 asks of the playground; the engine's 19g: hits by side and weight). He stands on the marked ground: the sentry comes off his
+// post, walks round him and hits in turn, lightly, harder and down; each sends him straight away from the sentry, and he keeps the way he faces,
+// so the blows come from every side of him, and his figure is told the side and the weight. At a run he is only clipped, and stumbles on. Two
+// and a half cells past the marks the sentry lets him go. No heart is lost. (By the game's own steps)
+await station('drill');
+const dr = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = () => PG.inYard, M = () => Y().mover, D = () => PG.drill.now, K = PG.drill.at, R = { on: M().hitSides === true }, tot = () => D().hits.flinch + D().hits.stagger + D().hits.down;
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, ang = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }, sp = () => Math.hypot(M().vx, M().vy);
+  g.setView('topdown'); R.f0 = M().facing;
+  // nine blows standing: each one's weight, the side it came from by where the sentry stood, what his figure is told, how it sent him and where
+  R.blows = []; R.far = 0; R.off = 0; let n = tot();
+  for (let i = 0; i < 120 * 40 && R.blows.length < 9; i++) { const m0 = [M().x, M().y], d0 = [D().x, D().y]; g.advance(1 / 120); if (!D().on) R.off++; if (tot() === n) continue; n = tot();
+    const st = M().rigState(), to = Math.atan2(d0[1] - m0[1], d0[0] - m0[0]), B = { w: D().last, k: st.hitK, from: st.hitFrom, side: ang(M().facing, to), hop: 0, lost: 0, down: !!M().downed };
+    for (let k = 0; k < 400 && tot() === n; k++) { g.advance(1 / 120); B.hop = Math.max(B.hop, M().z); if (M().stun > 0 || M().downed) B.lost = k + 1; R.far = Math.max(R.far, Math.hypot(M().x - K.x, M().y - K.y)); if (k > 60 && !M().downed && !(M().stun > 0)) break; }
+    B.d = Math.hypot(M().x - m0[0], M().y - m0[1]); B.away = Math.abs(ang(Math.atan2(M().y - m0[1], M().x - m0[0]), to)); B.turned = Math.abs(ang(R.f0, M().facing)); R.blows.push(B); }
+  R.hearts = Y().hp.n; R.turn = D().n;
+  // at a run across the ground, the sentry beside his way: the light one whatever the turn, a stumble and no stop
+  for (let i = 0; i < 600 && (M().downed || M().stun > 0 || M().action || !M().onGround); i++) g.advance(1 / 120); run(100);   // (on his feet again after the ninth, and the mercy a hit leaves him run out)
+  Object.assign(M(), { x: K.x - 56, y: K.y, vx: 0, vy: 0, facing: 0 }); run(2); Object.assign(D(), { x: K.x - 6, y: K.y - 21, cool: 0, n: 2 }); I.hold('right', true); R.run = null;
+  for (let i = 0; i < 260; i++) { const v = sp(), was = tot(); g.advance(1 / 120); if (!R.run && tot() !== was) R.run = { w: D().last, v, i, st: 0, stun: 0, after: 0, turn: D().n }; else if (R.run) { if (M().stumbling > 0) R.run.st++; R.run.stun = Math.max(R.run.stun, M().stun || 0); if (i === R.run.i + 50) R.run.after = sp(); } }
+  I.hold('right', false); run(60);
+  // past the marks' margin he is let go, and the sentry walks back to his post
+  Object.assign(M(), { x: K.x, y: K.y + K.h + 56, vx: 0, vy: 0 }); run(360); R.home = { on: D().on, d: Math.hypot(D().x - PG.drill.post[0], D().y - PG.drill.post[1]) };
+  // for the picture: back on the ground, the first step of a blow that lands, time stopped
+  PG.spot('drill'); D().n = 1; n = tot(); for (let i = 0; i < 900 && tot() === n; i++) g.advance(1 / 120); run(6); R.shot = tot() === n + 1; if (R.shot) { g.setView('threequarter'); PG.tool('step'); }
+  return R; });
+const WD = await word('say.hit.down'), f2 = v => (+v).toFixed(2), bw = dr.blows.map(b => b.w[0]).join(''), byW = w => dr.blows.filter(b => b.w === w);
+check(dr.on && bw === 'fsdfsdfsd' && dr.blows.every(b => Math.abs(b.k - ({ flinch: .3, stagger: .6, down: 1 })[b.w]) < .02), `G8: on the marked ground the sentry walks round him and hits in turn, lightly, harder and down, and his figure is told each one's weight (${bw}: ${dr.blows.slice(0, 3).map(b => f2(b.k)).join(', ')})`);
+check(byW('flinch').every(b => b.hop < .5 && b.lost < 30 && b.d < 12 && !b.down) && byW('stagger').every(b => b.hop > 2 && b.d > 18 && !b.down) && byW('down').every(b => b.down && b.d > 35 && b.lost > 120), `the light one is a shove on his feet with no hop, the stick back in ${byW('flinch')[0].lost} steps; the harder one a hop back, ${f2(byW('stagger')[0].d)} units; the third throws him down, ${f2(byW('down')[0].d)} units`);
+check(dr.blows.every(b => b.away > 2.6 && b.turned < .02), `each sends him straight away from the sentry, and he keeps the way he faced through all nine (${dr.blows.map(b => f2(b.away)).join(' ')})`);
+check(dr.blows.every(b => Math.abs(b.from - b.side) < .2 || Math.abs(Math.abs(b.from - b.side) - 2 * Math.PI) < .2) && dr.blows.some(b => Math.abs(b.from) < .8) && dr.blows.some(b => Math.abs(b.from) > 2.3) && dr.blows.some(b => b.from > .8 && b.from < 2.3) && dr.blows.some(b => b.from < -.8 && b.from > -2.3), `so the blows come from ahead, behind and either side of him, and his figure is told the side (${dr.blows.map(b => Math.round(b.from * 57.3)).join(' ')} degrees)`);
+check(dr.hearts === 3 && dr.off === 0 && dr.far < 100, `no blow costs a heart, and the sentry keeps him on the ground: sent out, the next blow comes from outside him (never more than ${Math.round(dr.far)} units from its middle)`);
+check(dr.run && dr.run.w === 'flinch' && dr.run.v > 60 && dr.run.st > 10 && dr.run.stun === 0 && dr.run.after > 60 && dr.run.turn === 2, `at a run he is only clipped, whatever the turn: he stumbles on and keeps running (hit at ${dr.run && Math.round(dr.run.v)} a second, ${dr.run && dr.run.st} steps of stumble, ${dr.run && Math.round(dr.run.after)} a second after)`);
+check(dr.home.on === false && dr.home.d < 2, 'two and a half cells past the marks the sentry lets him go and walks back to his post');
+check(dr.shot && await ev(() => __ed.PG.tools.held), 'a blow landed and time stopped: the picture is of the sentry\'s staff on him');
+await page.waitForTimeout(400); await shot('10-drill'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the drill\'s picture');
+await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
