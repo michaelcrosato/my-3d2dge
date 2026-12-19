@@ -8677,7 +8677,9 @@ Object.assign(Platformer.prototype, {
  *        else if (!hero.invulnerable && !hero.twirling && E.overlapBox(hero, f)) { hp--; hero.knock(f); }
  *      }
  *    twirl() asks for one (so does an input action named twirl, or an intent's twirlPressed: a press is kept for a
- *    moment). It starts as the step ends: twirled is 'twirl' on that step, and for twirlTime seconds (.45) twirling is
+ *    moment; and with twirlSpin: true a quick full turn of the stick, section 17l's: on a side view the turn passes
+ *    down and up on its way, so where down ducks or pounds, or up takes hold of something, the game says whether it
+ *    wants it). It starts as the step ends: twirled is 'twirl' on that step, and for twirlTime seconds (.45) twirling is
  *    true. It runs, jumps and falls as ever while it whirls. In the air, a twirl that finds it rising slower than
  *    twirlLift of its jump speed (.5; 0: no lift) throws it up at that speed (twirled is 'lift'): once, until it
  *    stands, takes hold of something or stomps. A jump made while it whirls, or a twirl that starts within a tenth of
@@ -8706,12 +8708,30 @@ function _twirlPose(J, w, rig) {
     mix('foot' + S, V3.lerp([side * .4, side * hh * .5, Math.max(.1, hz - (U + L) * .96)], [U * .14, hh * .33, hz - U * .95], up));
   }
 }
+// the stick's quick full turn (twirlSpin; ctl: an input, or the step's intents): true on the step it comes round. The
+// turns of the last twirlSpinTime seconds are summed while the stick stays out past twirlSpinRim: a pass near the
+// middle starts the count over and a turn back takes off what it had, so turning round, or a run round a bend, never
+// makes one. The keys' eight ways and a d-pad, gone round as quickly, make one too
+function _twirlSpun(b, dt, ctl, inp) {
+  const m = inp ? ctl.move() : !ctl ? null : Array.isArray(ctl.move) ? ctl.move : ctl.ix !== undefined ? [ctl.ix, (ctl.down ? 1 : 0) - (ctl.up ? 1 : 0)] : null;
+  const S = b._twSp || (b._twSp = { a: null, turns: [] }), win = b.twirlSpinTime === undefined ? .55 : b.twirlSpinTime, rim = b.twirlSpinRim === undefined ? .7 : b.twirlSpinRim;
+  for (const q of S.turns) q[0] += dt;
+  while (S.turns.length && S.turns[0][0] >= win) S.turns.shift();
+  if (!m || Math.hypot(m[0], m[1]) < rim) { S.a = null; S.turns.length = 0; return false; }
+  const a = Math.atan2(m[1], m[0]);
+  if (S.a !== null && a !== S.a) S.turns.push([0, angDiff(S.a, a)]);
+  S.a = a;
+  let sum = 0; for (const q of S.turns) sum += q[1];
+  if (Math.abs(sum) < Math.PI * 1.75) return false;
+  S.turns.length = 0; return true;
+}
 // a twirl's step, as the body's own step ends (b: a Platformer or a Mover; jump: its jump speed; jd: it made a jump on
 // this step, 2 when a spring threw it; dir: which way a twirl that starts now turns; flip: a side view's body has
 // turned round). True: it lifted it
 function _twirlStep(b, dt, ctl, jump, jd, dir, flip) {
   const inp = !!ctl && typeof ctl.move === 'function', no = b._twNo(), T = b.twirlTime || .45, w = TAU * (b.twirlTurns || 2);
-  if (b._twQ || (inp ? !!ctl.map.twirl && ctl.pressed('twirl') : !!(ctl && ctl.twirlPressed))) b._twB = .12; else if (b._twB > 0) b._twB -= dt;   // (a press is kept a moment)
+  const spun = !!b.twirlSpin && _twirlSpun(b, dt, ctl, inp);   // (the stick's quick full turn, where the game asked for it)
+  if (b._twQ || spun || (inp ? !!ctl.map.twirl && ctl.pressed('twirl') : !!(ctl && ctl.twirlPressed))) b._twB = .12; else if (b._twB > 0) b._twB -= dt;   // (a press is kept a moment)
   b._twQ = false; b.twirled = false; if (b._twCD > 0 && (b._twCD -= dt) < 1e-6) b._twCD = 0;   // (1e-6: the count ends on its step, whatever the sum's last digits)
   if (b.onGround || no === 2) b._twA = false;   // (it stands, or holds on to something: a twirl in the air lifts it again)
   if (jd) { b._twJ = .1; b._twJv = jd > 1 ? 0 : b.vz; }   // (a jump just made: a twirl on now, or one that starts within a tenth of a second, makes it a spin jump)
@@ -10305,7 +10325,12 @@ Object.assign(Mover.prototype, {
  *        else if (!hero.invulnerable && !hero.twirling && E.overlap(hero, f) && hero.z < f.z + f.h) { hp--; hero.knock(f); }
  *      }
  *    twirl() asks for one (so does an input action named twirl, or an intent's twirlPressed: a press is kept for a
- *    moment). It starts as the step ends: twirled is 'twirl' on that step, and for twirlTime seconds (.45) twirling is
+ *    moment). With twirlSpin: true (new E.Mover({ twirlSpin: true }), or the field) a quick full turn of the stick
+ *    asks for one too, so the twirl needs no button of its own: the turns of the last twirlSpinTime seconds (.55) are
+ *    summed while the stick stays out past twirlSpinRim (.7 of its reach), a pass near the middle starts the count
+ *    over and a turn back takes off what it had, so turning round never twirls, nor a run round a bend. The keys'
+ *    eight ways and a d-pad make the turn too. It is read from what update() was given: an input's move(), or an
+ *    intent's move. It starts as the step ends: twirled is 'twirl' on that step, and for twirlTime seconds (.45) twirling is
  *    true. It walks, runs, jumps and falls as ever while it whirls. In the air, a twirl that finds it rising slower
  *    than twirlLift of its jump speed (.5; 0: no lift) throws it up at that speed (twirled is 'lift'): once, until it
  *    stands, takes hold of something or stomps. A jump made while it whirls, or a twirl that starts within a tenth of

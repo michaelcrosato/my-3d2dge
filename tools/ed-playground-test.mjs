@@ -11,7 +11,8 @@
 //   4. Esc opens the game's pause menu with the playground's rows (the world stopped; HERO takes the next; Esc closes
 //      it); BACK TO THE GALLERY leaves for the Gallery's Playground reel, the page's own hero and keys given back (the
 //      player's own keys, not the defaults)
-//   5. the side course: the platformer's jump with each hero, and no game version there (a notice); on a pad no how-to
+//   5. the side course: the platformer's jump with each hero, and no game version there (a notice); a quick turn of
+//      the stick twirls there as in the yard; on a pad no how-to
 //      line of a station is shown with a hole where a move has no button; left, the view the page had is back (the
 //      Gallery is not seen from the side)
 //   6. the Clips reel: each clip of the page's sets plays on the hero, a hero without a person's body has the Wanderer
@@ -36,7 +37,10 @@
 //      wall beside it catches its lip; C3, on the same run: a jump out of a full sprint keeps the sprint's speed in the
 //      air, and the stick let go he sails on; A6: a crouch crawls up to the long grass and sneaks through it; C2, the
 //      drop garden: a run off each of its five tops lands ever harder on one curve, off the fourth he rolls out of it, off
-//      the highest he lands hard, and the tops are stairs from their east end)
+//      the highest he lands hard, and the tops are stairs from their east end; C4, there too: off a top at a run he
+//      says he has gone off an edge with no jump, and never on a jump's way down; D1, the hills: a walk, a run and a
+//      sprint over the long hill with his feet on the ground all the way, the gentle ramp and the steep one to one top,
+//      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -246,6 +250,18 @@ await page.keyboard.press('KeyG'); await page.waitForTimeout(300);
 check(await ev(() => __ed.PG.state().version) !== 'game', 'G there brings no game version (a notice says why)');
 s = await ev(() => ({ view: __ed.game.baseView.id }));
 check(s.view === 'side', `the course is seen from the side (${s.view})`);
+// the stick's quick turn twirls here too (the engine's twirlSpin on the course's body: the plan's F5), by the keyboard's
+// eight ways gone round; a turn passes down on its way, and he twirls as it comes round
+await until(() => { const h = __ed.PG.onSide.hero; return h.onGround && !h.twirling; }, null, 'standing on the course');
+{ let down = [];
+  for (const keys of [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], ['KeyA', 'KeyW'], ['KeyW'], ['KeyW', 'KeyD'], ['KeyD']]) {
+    for (const k of keys) if (!down.includes(k)) await page.keyboard.down(k);
+    for (const k of down) if (!keys.includes(k)) await page.keyboard.up(k);
+    down = keys; await page.waitForTimeout(45);
+  }
+  for (const k of down) await page.keyboard.up(k); }
+check(await until(() => !!__ed.PG.onSide.hero.twirling, null, 'a twirl on the course'), 'and on the side course a quick turn of the stick twirls too');
+await until(() => { const h = __ed.PG.onSide.hero; return !h.twirling && h.onGround; }, null, 'the course\'s twirl ending');
 // a station's how-to on each device: by the keys the twirl has its key's line; on a pad, where it has no button, that
 // line is left out and no line is shown with a hole in it (a key left out of the middle or the end of a sentence)
 const howto = dev => ev(dev => { const I = __ed.game.input, was = I.lastDevice; I.lastDevice = dev; try { return __ed.PG.howto('carry'); } finally { I.lastDevice = was; } }, dev);
@@ -332,7 +348,7 @@ let down = [];
 const keys = async want => { for (const k of want) if (!down.includes(k)) await page.keyboard.down(k); for (const k of down) if (!want.includes(k)) await page.keyboard.up(k); down = want; };
 // tapWhen(cond, action, then): the press comes on the frame cond is true; with then, an action's name, the same loop goes on
 // until the body is in that action, and answers with the word risen over him then ('' when none: PG.said), or false when it
-// never came. Read in the page, frame by frame: a hop down is over in a third of a second, which a look from here could miss
+// never came. Read in the page, frame by frame: a hop down is over in half a second or so (.54 s at the terrace: the deeper the drop the longer, since #367), which a look from here could miss
 const tapWhen = (cond, action, then) => ev(([c, a, n]) => new Promise(done => { const f = new Function('return (' + c + ')()'), t0 = performance.now(); let tapped = 0;
   (function look() { const now = performance.now();
     if (!tapped) { if (f()) { __ed.game.input.tap(a); tapped = now; if (!n) return done(true); } else if (now - t0 > 20000) return done(false); }
@@ -531,6 +547,20 @@ const d68 = await landed(48, 68), d68b = await landed(48, 68, true);
 check(d68.roll && !d68.hurt && d68b.land >= 1 && !d68b.roll && !d68b.hurt, `off the fourth, 68, he rolls out of it at a run; with the stick pulled back in the air a hand goes to the ground (${d68b.land.toFixed(2)})`);
 const d80 = await landed(46, 80);
 check(d80.hurt && d80.land > d68b.land && !d80.roll, `and off the highest he lands hard, with no roll (${d80.land.toFixed(2)})`);
+// C4's rule (#380: the yard's body is made with walkOff): he says when his feet have left the ground with no jump
+// (mover.offEdge), all the way down, and never on a jump's way down. There is nothing to see of it until its pose
+const edge = jump => ev(jump => new Promise(done => { const I = __ed.game.input, t0 = performance.now(); let left = false, said = 0, air = 0, pressed = false;
+  Object.assign(__ed.PG.inYard.mover, { x: 53 * 16, y: 24, z: 24, vx: 0, vy: 0, vz: 0, facing: Math.PI / 2 });
+  const end = r => { I.hold('down', false); I.hold('jump', false); done(r); };
+  setTimeout(() => { I.hold('down', true);
+    (function look() { const m = __ed.PG.inYard.mover;
+      if (jump && !pressed && m.onGround && m.y > 40) { pressed = true; I.hold('jump', true); setTimeout(() => I.hold('jump', false), 150); }
+      if (!m.onGround) { left = true; air++; if (m.offEdge) said++; }
+      if (left && m.onGround && m.z < 1) return end({ air, said, pressed });
+      if (performance.now() - t0 > 8000) return end(null); requestAnimationFrame(look); })(); }, 300); }), !!jump);
+const e1 = await edge(false); await standing(); await page.waitForTimeout(250);
+const e2 = await edge(true); await standing(); await page.waitForTimeout(250);
+check(!!e1 && e1.air > 3 && e1.said === e1.air && !!e2 && e2.pressed && e2.air > 3 && e2.said === 0, `C4: off a top at a run he says he has gone off an edge with no jump, all the way down, and never on a jump's way down (${e1 && e1.said} of ${e1 && e1.air} looks in the air; ${e2 && e2.said} of ${e2 && e2.air})`);
 await ev(() => { __ed.PG.spot('drops'); }); await page.waitForTimeout(300);
 const up = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), seen = []; let jt = 0;
   Object.assign(__ed.PG.inYard.mover, { x: 56 * 16 + 8, y: 40, z: 0, vx: 0, vy: 0, facing: Math.PI }); I.hold('left', true);
@@ -541,6 +571,67 @@ const up = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = 
     if (m.onGround && Math.round(m.z) === 80) return end(seen); if (now - t0 > 15000) return end(seen); requestAnimationFrame(look); })(); }));
 check(up[up.length - 1] === 80 && up.includes(48) && up.includes(68), `and the tops are stairs: from the east end a jump at each face takes him up to the highest (${up.join(' > ')})`);
 await ev(() => { __ed.PG.spot('drops'); }); await page.waitForTimeout(200); await shot('10-drops');
+
+// D1, the hills (#382: the yard's map has cells that slope): a long hill three cells wide, up two cells to a level top
+// (32) and down its far side; south of it a gentle ramp four cells long and a steep one beside it, one cell long, to
+// one top. A walk, a run and a sprint over the hill keep his feet on the ground all the way (no look finds him in
+// the air: no hop at its top or its foot), the rig's state saying the grade (1 up, -1 down); the two ramps end on the
+// same top at their own grades; a jump at the hill lands on its slope where it comes down; a roll goes along the
+// ground; from the side the hill's flank stops him like a wall, and at its low end he steps over it
+await station('hills');
+const cm = n => n * 16 + 8;
+const over = (keys, x0, x1, y) => ev(([keys, x0, x1, y]) => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), grades = new Set(); let air = 0, top = 0;
+  Object.assign(__ed.PG.inYard.mover, { x: x0, y, z: 0, vx: 0, vy: 0, vz: 0, facing: x1 > x0 ? 0 : Math.PI });
+  const end = r => { for (const k of keys) I.hold(k, false); done(r); };
+  setTimeout(() => { for (const k of keys) I.hold(k, true);
+    (function look() { const m = __ed.PG.inYard.mover, st = m.rigState();
+      if (!m.onGround) air++; top = Math.max(top, m.z); if (st.grade !== undefined) grades.add(Math.round(st.grade * 100) / 100);
+      if (x1 > x0 ? m.x >= x1 : m.x <= x1) return end({ air, top, z: m.z, grades: [...grades] });
+      if (performance.now() - t0 > 12000) return end(null); requestAnimationFrame(look); })(); }, 300); }), [keys, x0, x1, y]);
+const crossed = async (keys, x0, x1, y) => { const r = await over(keys, x0, x1, y); await standing(); await page.waitForTimeout(200); return r || { air: -1, top: -1, z: -1, grades: [] }; };
+const hillOk = r => r.air === 0 && Math.abs(r.top - 32) < .6 && r.z < .6 && r.grades.includes(1) && r.grades.includes(-1);
+const hw = await crossed(['right', 'walk'], cm(46), cm(56), cm(12)), hr = await crossed(['right'], cm(46), cm(56), cm(12)), hs = await crossed(['right', 'sprint'], cm(40), cm(56), cm(12)), hb = await crossed(['left'], cm(56), cm(46), cm(12));
+check(hillOk(hw) && hillOk(hr) && hillOk(hs) && hillOk(hb), `D1: a walk, a run and a sprint east over the hill, and a run back west, go up to its top and down its far side with his feet on the ground all the way, the grade 1 up and -1 down (in the air on ${[hw, hr, hs, hb].map(r => r.air).join(', ')} looks; tops ${[hw, hr, hs, hb].map(r => r.top.toFixed(1)).join(', ')})`);
+const rg = await crossed(['right'], cm(46), cm(52.5), cm(16.5)), rs = await crossed(['right'], cm(46), cm(52.5), cm(18.5));
+check(rg.air === 0 && rs.air === 0 && Math.abs(rg.z - 32) < .6 && Math.abs(rs.z - 32) < .6 && rg.grades.join() === '0.5' && rs.grades.join() === '2', `the gentle ramp and the steep one beside it end on one top, each at its own grade (${rg.grades.join(' ')} and ${rs.grades.join(' ')}; at ${rg.z.toFixed(1)} and ${rs.z.toFixed(1)})`);
+const onto = await ev(x0 => new Promise(done => { const I = __ed.game.input, Y = __ed.PG.inYard, t0 = performance.now(); let left = false;
+  Object.assign(Y.mover, { x: x0, y: 200, z: 0, vx: 0, vy: 0, vz: 0, facing: 0 }); I.hold('right', true);
+  const end = r => { I.hold('right', false); I.hold('jump', false); done(r); };
+  setTimeout(() => { I.hold('jump', true); setTimeout(() => I.hold('jump', false), 300);
+    (function look() { const m = __ed.PG.inYard.mover;
+      if (!m.onGround) left = true; else if (left) return end({ x: m.x, z: m.z, g: Y.map.heightAt(m.x, m.y) });
+      if (performance.now() - t0 > 6000) return end(null); requestAnimationFrame(look); })(); }, 250); }), cm(46));
+await standing();
+check(!!onto && onto.z > 4 && onto.z < 31 && Math.abs(onto.z - onto.g) < 3, `a jump at the hill lands on its slope where it comes down, not at its foot and not on its top (at ${onto ? onto.z.toFixed(1) : 'none'} high, the ground there ${onto ? onto.g.toFixed(1) : 'none'})`);
+const rolled = await ev(x0 => new Promise(done => { const I = __ed.game.input, Y = __ed.PG.inYard, t0 = performance.now(); let n = 0, off = 0, up = 0;
+  Object.assign(Y.mover, { x: x0, y: 200, z: 0, vx: 0, vy: 0, vz: 0, facing: 0 }); I.hold('right', true);
+  const end = r => { I.hold('right', false); done(r); };
+  setTimeout(() => { I.hold('dodge', true); setTimeout(() => I.hold('dodge', false), 80);
+    (function look() { const m = __ed.PG.inYard.mover, a = m.action && m.action.name;
+      if (a === 'roll') { n++; off = Math.max(off, Math.abs(m.z - Y.map.heightAt(m.x, m.y))); up = Math.max(up, m.z); } else if (n) return end({ n, off, up });
+      if (performance.now() - t0 > 6000) return end({ n, off, up }); requestAnimationFrame(look); })(); }, 120); }), cm(46.5));
+await standing();
+check(rolled.n > 5 && rolled.off < 1.5 && rolled.up > 6, `a roll up the hill goes along the ground (${rolled.n} looks of it, never more than ${rolled.off.toFixed(1)} off the slope, up to ${rolled.up.toFixed(1)})`);
+const flank = async x => { await ev(([x, y]) => { Object.assign(__ed.PG.inYard.mover, { x, y, z: 0, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2 }); }, [x, cm(15)]); await page.waitForTimeout(250); await hold('KeyW', 1100); await page.waitForTimeout(250); return ev(() => { const m = __ed.PG.inYard.mover; return { y: m.y, z: m.z, hang: !!m.hanging }; }); };
+const fHigh = await flank(cm(49)), fLow = await flank(cm(48) - 6);
+check(fHigh.y > 224 && fHigh.y < 236 && fHigh.z < 1 && !fHigh.hang && fLow.y < 215, `from the side the hill's flank stops him like a wall where it is over his step, and at the hill's low end he steps onto it and over (stopped at y ${fHigh.y.toFixed(0)}; past it to y ${fLow.y.toFixed(0)})`);
+const across = await ev(() => new Promise(done => { const I = __ed.game.input, Y = __ed.PG.inYard, t0 = performance.now(); let n = 0, bal = 0;
+  Object.assign(Y.mover, { x: 792, y: 221, z: Y.map.heightAt(792, 221), vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2 }); I.hold('up', true);
+  (function look() { const m = __ed.PG.inYard.mover; if (m.onGround && Math.hypot(m.vx, m.vy) > 20) { n++; if (m.balancing || m.teetering) bal++; }
+    if (m.y < 184 || performance.now() - t0 > 4000) { I.hold('up', false); return done({ n, bal }); } requestAnimationFrame(look); })(); }));
+await standing();
+check(across.n > 5 && across.bal === 0, `across the hill's slope he walks as on any ground: his arms do not go out as on a beam (${across.bal} of ${across.n} looks)`);
+// B2 (#383: rig.snap is a station's reset): put back at the station out of a sprint, his figure is in the pose of a stand
+// there at once, nothing left of the sprint (without the snap its feet are some nine units out a step later)
+const pose = () => ev(() => { const J = __ed.PG.inYard.rig.J, o = {}; for (const k in J) if (Array.isArray(J[k]) && J[k].length >= 3) o[k] = J[k].slice(0, 3); return o; });
+await ev(() => { __ed.PG.spot('hills'); }); await page.waitForTimeout(1500); const rest = await pose();
+await keys(['KeyD', 'ShiftLeft']); await page.waitForTimeout(700); await keys([]);   // (let go a moment before: still at a sprint's speed, and nothing held to start him off again from the reset)
+const snapped = await ev(() => new Promise(done => { const m = __ed.PG.inYard.mover, sp = Math.hypot(m.vx, m.vy); __ed.PG.spot('hills'); requestAnimationFrame(() => { const J = __ed.PG.inYard.rig.J, o = { sp: [sp, 0, 0] }; for (const k in J) if (Array.isArray(J[k]) && J[k].length >= 3) o[k] = J[k].slice(0, 3); done(o); }); }));
+const wasFast = snapped.sp[0]; delete snapped.sp;
+const far = Math.max(...Object.keys(rest).map(k => snapped[k] ? Math.hypot(...rest[k].map((n, i) => n - snapped[k][i])) : 99));
+check(wasFast > 60 && far < 1.5, `B2: put back at a station out of a sprint, his figure stands there at once, nothing left of the sprint (at ${Math.round(wasFast)} a second as he was put back; its joints within ${far.toFixed(2)} of the resting pose a frame later)`);
+await ev(() => { __ed.PG.spot('hills'); }); await page.waitForTimeout(300); await shot('10-hills-top');
+await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-hills');
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
