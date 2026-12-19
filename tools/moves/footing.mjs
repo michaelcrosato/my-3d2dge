@@ -12,7 +12,11 @@
 //      over a pit it falls when the dash is over
 //   5. a slope of one cell to a row: bodies 8, 9 and 12 wide, at a run and at twice that, go up it without a stop and
 //      down again; a block a slope does not reach, a wall on the block it does reach, and a block on the flat still
-//      stop it
+//      stop it. And it is on the slope's own line from its foot to its top, up and down, at a walk and a run, on a slope of two
+//      cells to a row too: at no step is its height off the line, or changed by more than it went along (it went up
+//      in a jump of half its width at each block's corner, and down in one; at a walk down it went in a sawtooth). A
+//      jump at a run with its edge already under a block's corner meets no wall; with stepUp 0 it still comes to the
+//      top; let down from the air beside a corner it lands on the slope; standing there it stands still
 //   6. a stick pushed part way (a pad's; right and up held is .71 of each): against a wall, at a ledge, clinging, kicking off
 //      a hang it does what a full one does, and faces one side or the other
 //   7. random input over all of it: every number a number, the body never in a wall, the same run from the same seed
@@ -141,6 +145,31 @@ console.log('5. a slope of one cell to a row');
   {
     const S = stage(E, ['', '', '', '     ###', '########'], { x: 2 * T, z: T, w: 9 }); run(S, 30); run(S, 240, () => ({ x: 1 }));
     check('a block on the flat stops it', S.hero.hitWall === 1 && Math.abs(S.hero.x - (5 * T - 4.5)) < .01 && S.hero.z === T, `at x ${f2(S.hero.x)}, z ${f1(S.hero.z)}`);
+  }
+  // on the slope's own line: lineZ(x) is the height of the stair under a body's middle, from its foot to its top (on the floor at its foot it may be a fifth of a
+  // unit over it for a step, as on any floor it comes down to: foot)
+  const clampZ = (v, a, b) => Math.max(a, Math.min(b, v)), LINES = { right: x => clampZ(T + (x - 4 * T), T, 9 * T), left: x => clampZ(T + (16 * T - x), T, 9 * T), gentle: x => clampZ(T + (x - 4 * T) / 2, T, 8 * T) };
+  const onLine = (rows, o, dir, lineZ, a, n) => {
+    const S = stage(E, rows, o), R = { off: 0, more: 0, air: 0, wall: 0, foot: 0 }; run(S, 30); let pz = S.hero.z, px = S.hero.x;
+    const each = (i, h) => { const on = lineZ(h.x) > T && lineZ(h.x) < lineZ(dir > 0 ? 1e9 : -1e9); if (lineZ(h.x) > T) R.off = Math.max(R.off, Math.abs(h.z - lineZ(h.x))); else R.foot = Math.max(R.foot, Math.abs(h.z - T)); R.more = Math.max(R.more, Math.abs(h.z - pz) - Math.abs(h.x - px) * (lineZ === LINES.gentle ? .5 : 1)); if (!h.onGround) R.air++; if (h.hitWall && on) R.wall++; pz = h.z; px = h.x; };
+    run(S, n, () => ({ x: dir * a }), each); R.top = S.hero.z; run(S, n, () => ({ x: -dir * a }), each); R.end = S.hero.z; return R; };
+  for (const [name, rows, x, dir, lineZ, topZ] of [['rising right', stair(8), 2 * T, 1, LINES.right, 9 * T], ['rising left', stair(8, true), 18 * T, -1, LINES.left, 9 * T], ['two cells to a row', ramp(7), 2 * T, 1, LINES.gentle, 8 * T]]) for (const w of [8, 9, 12]) {
+    const W = onLine(rows, { x, z: T, w }, dir, lineZ, .5, lineZ === LINES.gentle ? 700 : 520), Rn = onLine(rows, { x, z: T, w }, dir, lineZ, 1, lineZ === LINES.gentle ? 350 : 260);
+    check(`${name}, ${w} wide: on the slope's own line from its foot to its top, up and down, at a walk and at a run`, W.off < .02 && Rn.off < .02 && W.foot < .3 && Rn.foot < .3 && W.more < .01 && Rn.more < .01 && !W.air && !Rn.air && !W.wall && !Rn.wall && W.top === topZ && Rn.top === topZ && W.end === T && Rn.end === T,
+      `off the line ${f2(W.off)} and ${f2(Rn.off)} at the most; its height changed by ${f2(Math.max(W.more, Rn.more))} more than it went along at the most; ${W.air + Rn.air} steps off the ground`);
+  }
+  for (const before of [3.9, 2.5, 1]) {   // (its edge is under the corner of the block at 8 cells from 4 before it)
+    const S = stage(E, stair(8), { x: 2 * T, z: T, w: 8 }); run(S, 30); let jumped = false, wall = 0, slow = 999, air = 0, zj = 0;
+    run(S, 300, (i, h) => { const j = !jumped && h.onGround && h.x >= 8 * T - before && h.x < 8 * T; if (j) { jumped = true; zj = h.z; } return { x: 1, jump: jumped, jumpPressed: j }; }, (i, h) => { if (jumped && !h.onGround) { air++; if (h.hitWall) wall++; slow = Math.min(slow, h.vx); } });
+    check(`a jump at a run, ${before} before a block's corner and under its top: it meets no wall and keeps its speed`, jumped && zj < 5 * T - .5 && air > 20 && !wall && slow > 94, `from ${f1(5 * T - zj)} under the block's top; ${air} steps in the air, never slower than ${f1(slow)}`);
+  }
+  {
+    const S = stage(E, stair(8), { x: 2 * T, z: T, w: 9 }); S.hero.stepUp = 0; let stops = 0; run(S, 30); run(S, 300, () => ({ x: 1 }), (i, h) => { if (h.hitWall && h.z < 9 * T - 1) stops++; });
+    check('with stepUp 0 it still goes up it to the top without a stop', !stops && S.hero.z === 9 * T && S.hero.x > 12 * T, `stopped ${stops} steps, reached ${f1(S.hero.z)} at x ${f1(S.hero.x)}`);
+  }
+  {
+    const S = stage(E, stair(8), { x: 8 * T - 2, z: LINES.right(8 * T - 2) + 30, w: 8 }); run(S, 120); const z = S.hero.z; let moved = 0, off = 0; run(S, 120, null, (i, h) => { if (h.z !== z || !h.onGround) moved++; }); off = Math.abs(z - LINES.right(8 * T - 2));
+    check('let down from the air beside a block\'s corner it lands on the slope under its middle, and stands still there', off < .02 && !moved && S.hero.x === 8 * T - 2, `${f2(off)} off the line, ${f1(5 * T - z)} under the block's top; ${moved} steps it moved`);
   }
 }
 

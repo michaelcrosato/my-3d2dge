@@ -277,6 +277,17 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
 - **0.26. Every hop down takes .34 s, whatever the drop**: `E.ACTIONS.hopDown` (section 17b) works out how much longer a
   deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it. *Mended:* it sets the
   beat's length now, .34 s on the level, .39 from 10, .55 from 48.
+- **0.27. Up a stair of slopes the side views' body goes in jumps, and down in jumps** (TM's; seen with D2, #470).
+  Since 0.25's mend its edge, meeting the block a slope runs up to, was put on that block's top there and then: up by
+  half its own width in a step (4 for a body 8 wide, 6 for one 12 wide, half that on a slope of two cells to a row),
+  level to the corner, and on. Down, that block held its trailing edge as long, and it dropped as far in a step. And
+  at a walk down any slope it went in a sawtooth of a third of a unit. The figure's hips ride over the jumps since D2;
+  the body, its shadow and the camera did not. *Mended* (#475): the body stays on the slope under its middle. The
+  block a slope runs up to is no wall and no floor to its edge (`_rampEnd`, in `_mx`, `_mz`, `_probe` and
+  `_surfaceBelow`, section 16), which goes in under the block's corner, in the air over the slope too; and a body on
+  a slope is on it, not within half a unit of it. It is on the line at every step, up and down, at a walk and a run.
+  A wall on that block and a block the slope does not reach stop it as before, and a level with no slope is as it
+  was, number for number.
 
 The side course had its ways round the first five (A9, at its end). They are gone (#369).
 
@@ -861,6 +872,16 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   camera (Grok); what is far or off screen draws less, fewer capes and hair simulated and its contacts not refined
   (Astra, Carbon, Muse), as drawing only, never in the simulation. Off screen means off every view of a split
   screen, and a host's copy of a shared world has no camera: where a hand feeds play nothing is left unsolved.
+  *Built (Progress):* nothing in the figure, three things in section 9 (`r.actor`, `r.visible`), for every game with no word of its own. What measuring said: a figure is posed in 5 millionths
+  of a second a step (with `frame`, a cape and long hair 15, of which the cape 2.5, the hair .7, a contact nothing but while a hand is told a point, then 8), and drawn in 500: in Emberdeep's own
+  horde of 150 the whole of the posing is 3% of a frame, the capes and the hair .05%, and putting the drawn bodies' pictures together 73%. A cape left alone off screen and settled as its owner comes
+  in is 3 to 12 units from where it would have been and takes half a second and more to come back, to save .6 of the 26 thousandths a frame of 150 such figures takes: not built. What was: a body's picture (its outline, itself,
+  its lit edge) is put together on one small sheet in place of three canvases of 256 x 256, pixel for pixel the same, in under half the time where the browser draws by its processor and a tenth less on a graphics card; a body whose picture is wholly outside the frame is not put
+  together at all (a third of those drawn, in the isometric view); and what is outside the viewport being drawn is off the screen (Emberdeep's own line for it in `88-split.js` has gone). `every` with `key`, the
+  one word a game may say for a crowd, drew all of it anew on the same frame and showed one viewport's picture in another's view: they take turns now, each view with its own. Found, and left: `hand()`
+  and `tip()` turn with the view the figure was last drawn in, 2 units at most from above, 5 from the side, and a blow in a side view goes by the picture's plane once it has been drawn (`swingPlane: 'side'`
+  says it outright): so one never drawn, a host's, holds its hand that much elsewhere; and its cape, which hangs from the shoulders as the eye has them, is 1 to 3 units from where a twin's is that was drawn all along, for .8 s after it is first seen, with no leap.
+  The same picture in Firefox and in WebKit too. `tools/crowd-test.mjs`.
 
 **The proof** (Astra): sprint, jump, land on the moving raft, run on, reach for a handle, open a door, run on: smooth,
 at once, and the same on every replay. When that sequence is right, the frame is ready for the rest of the list.
@@ -946,6 +967,10 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   sideways, and a jump goes on rising. So this waits for D6's clearance and lands after it, out of this part's order.
 - **C8. Start and stop** (Muse): a lean into the first step, a settle of the chest on the stop (the stop on both feet is
   there, and on the analog body the lean into the start), the cape and hair carrying on past it (rule 9).
+  *Built (Progress):* section 11k, behind `frame`, the full engine, with D2. Nothing has to be said: the figure reads both off its own speed, so every body has them, on any gait. What measuring said first: at a stop
+  he leant back 9 degrees and faded upright, with no settle; and the cape and the hair swung past and back by themselves, so they were left alone. Now the chest is 22 degrees ahead .06 s after the stand (9 out of a walk),
+  the knees and the arms take it, he comes back past upright and is at rest .4 s on, the cape after him; and from the first step of a start it is thrown ahead (17 degrees at .07 s, where it was 8). They are entries of `E.REACTIONS`
+  (`start`, `stop`), through 11e's one spring. A stop played whole as he stands looked snapped: it begins in the last two fifths of the braking. A tap of the stick nods him, 18 degrees where it was 9. `tools/moves/walk.mjs`.
 - **C9. The chains, audited** (Grok, Astra, Carbon): every pair of moves in rule 3's chain hands over its speed and its
   pose; a test runs the chain and measures the speed at each join.
   *Built (Progress):* `tools/moves/chain.mjs` runs the chains on the yard's body and measures the ground it covers on
@@ -987,6 +1012,11 @@ room, a ceiling that stops a jump.
 - **D2. Slope gait and uneven footing** (Grok, Astra, Carbon): short steps uphill, long ones down, the torso leaning to
   the grade (the whole body tips only a little: Grok); each foot on its own height on rocks, curbs and hillsides, the
   pelvis between them, the feet locked to the ground's height and its slope (B7).
+  *Built (Progress):* section 11k, behind `frame`, the full engine; its header says how. What measuring said first: uneven ground was there since B7 (curbs, stairs and cells of 0 to 3; a foot is now down on it as it lands, where it was up to 2.8 over it), and a hill was worse than "the hips trail it": the solve follows the ground at a stair's pace, 60 a second, so a run up a long hill of 1 sank him 39 under it, a sprint 73, and down one he ran with a foot 11 over it.
+  So on a slope the pose is made as on the level and laid on the hill after it: hips 8.4 to 12.1 over it (10.2 to 11.7 on the level) where they were -73 to 18, and no foot that stands more than 1.3 off it. He leans toward the hill, up, down and across. His steps are two thirds as long up a
+  grade of 1; down they are as long as ever to a half and a fifth shorter down 1: long ones there were tried, and a walk became a run. `rig.phase` is the distance's still, so footsteps come oftener uphill, one for each foot that comes down,
+  the same on a replay. A boot turned along the slope was tried and does not show at this size. Lying, crawling on his belly and sliding he lies along the hill. **Left as it is:** `hand()` in a blow, an aim and a cast trails a hill as it did (the owner's calls);
+  without `frame` the figure still sinks; at a hill's end the words alone (another screen, a game with no `ground`) have the foot ahead up to 6 off for a step; past a grade of 2 his knees go into it. `tools/moves/walk.mjs`.
 - **D3. The downhill slide** (all four: Mario 64's hill): past the steepest walkable grade the feet scrabble and the body
   sits into a slide it steers and can jump out of, keeping its speed; a lip at the bottom to launch from.
   *In the playground (#395):* the yard's slide (`#playground/yard/wanderer/new/slide`, and `.../lip`), in the field:
@@ -1020,6 +1050,8 @@ room, a ceiling that stops a jump.
   stance (a crawling body is stopped by a beam it should pass under) and nothing stops a rise from below: a height by
   stance (standing, crouched, crawling), a ceiling that stops a jump, and a look for room before standing up, as the
   Platformer's crouch has. Rule 11 and C7 stand on it.
+  *Built, the pose of `duck` (Progress):* laid on in section 11e, behind `frame`: the back over first, then the knees, until the top of his head is as low as the ceiling makes it (it was 5.8 over the underside of a beam at 26), his face still ahead, with the gait, a load
+  and a blow going on over it. It is no entry of `E.REACTIONS` (their cap leaves the head in the stone) nor of `E.ACTIONS` (`headHit` would take its place just as the head meets the beam). `tools/moves/over-under.mjs`.
   *In the playground (#437):* `clearance: true` on the yard's new body (`crawl` was on). Along the south wall east
   of the wire (its station `beams`): four beams across a lane, each a solid of the map's above the ground on two
   posts, their undersides at 40, 26, 16 and 8 (`BEAMS`, `PG.beams`). Walking east from the station's reset point he
@@ -1039,6 +1071,9 @@ room, a ceiling that stops a jump.
   contact: B8), so the catch reads at thirty pixels and is something to aim for.
   *What B8 leaves to it:* the rule alone. Where a jump will catch a lip, its `rigState` says both hands there as 17j does hanging (`HOOKS.holds(extra, left, right)`): what is not yet in reach the arms are held
   out to, straight, and in the air the body does not bend. They are there .1 s after it is said.
+  *Built (Progress):* in both bodies, with `frame`. `rigState` runs the catch's own tests along the jump as it goes then, .24 s ahead and step by step, and says both hands where it will hang. It keeps nothing and changes nothing of the body. Every catch of 744 jumps in the ground
+  views and of 549 in the side views was said before it came (the hand under 1 from the lip as he takes it, where it was 12); of 1,033 with the stick thrown about in the air 8 said one that did not come. 20 to 50 millionths of a second a step in the air.
+  The state says the lip's height too (`hangZ`, with `shimmy` 0: a climb from the floor says no shimmy, and is lowered by half), so from above he is drawn down to it while he reaches and not at the catch (section 11j). `tools/moves/over-under.mjs`.
 - **E2. Kicking off from a hang** (Muse, Astra, Carbon): from a hang, a jump away from the wall: the knees coil and the
   feet push the body out (dropping and lowering are there). So is the kick itself, in both bodies: a jump with the
   stick held away from the wall leaves backwards at most of a run's speed. Its pose, the coil and the push, is the
@@ -1073,6 +1108,8 @@ room, a ceiling that stops a jump.
   kicking under. (Today it lies level and still.)
 - **E7. Climbing out, in full** (all four: Wind Waker): hands on the bank, the chest over, a knee up, standing or running
   on: the pose of A4's climb, its hands on contacts.
+  *Built (Progress):* it wanted no new pose: the ladder's top (`overTop`) serves, once the rule says where the edge is (`lipX`). A move of the body may say words with the switch on alone (`framed` in what its `at` gives back: section 17b), so every climb up over a ledge has it, in
+  both bodies, out of the water or not: the hands press down, the chest goes over, a foot comes up beside them and stays 1.5 past the edge as he stands up out of it. `tools/moves/over-under.mjs`.
 - **E8. Under the water** (Astra and Carbon should; Grok must): the body pitches with the stick and strokes, and breaks
   the surface with the head thrown back. The Platformer swims under water already (in a water tile it sinks slowly,
   strokes on each jump and leaps out at the surface). The ground views need more than the water drawn so a body under
@@ -1088,6 +1125,8 @@ room, a ceiling that stops a jump.
   the surface where he goes under and comes up (`pondStep`, `PG.pond`). It gives him no breath to run out of
   (`breathMax` is not set): the yard has no meter for one. Down on the bed he swims beneath the raft (since #442's
   rule; it was a wall to him at any depth before), and at the surface it is a wall to him still.
+  *Built, the pose (Progress):* `swimPitch` and `surface` (section 11p), in both bodies. What was there: as he went under he leapt 18 up, and was drawn solid at any depth, swimming the crawl level. Now he lies the way he points and swims by strokes, a jump press being a kick; he is drawn
+  through the water, the fainter the deeper; and he breaks the surface to the chest with his head thrown back. Out onto a level shore his feet step up from under it. For IY: in the yard the page's caption covers him when he is 40 deep. `tools/moves/over-under.mjs`.
 
 ## Part F. The controller, and everyday things
 
@@ -1269,6 +1308,17 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   `touch` and `aloft`, the lever (a captured clip), the chest, the herb, and `inReach()`; in Emberdeep's game a
   level's uses and their clips. The engine has no switch, valve, crank, drawer or key: the things, as solids a game
   places, and the action that works them, move into the engine with this item.
+  *Built (Progress):* section 24, in the ground views, with no switch. `map.fixture(id, x, y, z, o)` places a
+  thing as a solid and gives its `E.Fixture`: `button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`,
+  each a shape whose part moves with a param, and `E.FIXTURES` says how each is worked, a game's own beside them.
+  `thing.update(dt)` each step, before the bodies; `hero.operate(thing)` works it. He turns to it as he reaches. A
+  button and a switch are one arm's, on the move too; the others he stands to: both hands on a valve's rim, hand
+  over hand, a sixth of a turn to each grip; a crank's handle round under one hand, and on with the next round
+  while the button asks; a drawer out to him; a key into a keyhole, and a locked thing rattled; a floor plate
+  stamped on, his knee up and his foot down, and down too under who stands on it. No pose is written: each is an
+  action of contacts (B8), so the figure bends to what is low and keeps its hands on what moves. The lever, the
+  chest and the herb stay the playground's. Not built: a thing worked from a seat, a wheel that springs back,
+  and the side views.
 - **F8. Doors** (all four): the near hand takes the latch, pushes through or steps back pulling, slides one aside; a
   locked one rattles and the hand comes off; at a sprint a shoulder barges an unlocked one (Carbon). Gates and hatches
   too. The 2D engine has no door with a latch: a cell opened (`map.set(cx, cy, 0)`), the prop `door` (a picture) and a
@@ -1277,9 +1327,29 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   *What B8 leaves to it:* the first door is in the header of section 11j, a solid of the game's with an entry of `E.ACTIONS`: pushed open by its latch from either side, from a stand, at a walk and at a run.
   `E.pointOn(solid, point)` is its latch in the world as it turns, `E.nearHand(body, point)` the side. Left: a door pulled, to open it or to shut it (the same contact, the body stepping back under it: his hand moves no body), one slid aside,
   the rattle of a locked one, the shoulder at a sprint, gates and hatches, and whether a door of the engine's own (its turn, its lock) is worth a name.
+  *Built (Progress):* in section 24, as four more fixtures: `door`, `gate`, `slider`, `hatch`, placed by
+  `map.fixture` with the hinge at the shape's origin. The solid itself turns on its hinge or slides, so a shut one
+  stops a body and an open one lets it through. `hero.operate(door)` works it from either face. Pushed, it is one
+  arm's and he walks on: from a stand it starts slowly (a spring: it is heavy), on the move it sets out at his own
+  pace, so taken as soon as it is in reach, at a walk, a run or a sprint, he loses no step against an open doorway.
+  One that comes toward him (`opens: 1`, or shut from the face it shuts toward) is pulled: he steps back out of
+  its swing, away from its hinge, quickest at first, his hand on the latch all through, and the leaf comes no
+  faster than he steps clear, so it never moves him. A slider goes aside under his hand; a hatch is lifted with
+  both hands and falls shut if let go under half way; a locked one is tried, three tugs, and one with a keyhole
+  takes a key from either face. `door.update(dt, [hero])` lets a shoulder at a sprint burst a shut one that is not
+  locked: `barged` is said, and he is never slowed. No pose is written. A door of the engine's own is worth its
+  name: the pull's step back and the pace of a push are not a game's to write. Not built: two leaves that open
+  as one, a door held open for someone, a door on the side views; the door in the header of 11j stays as it is.
 - **F9. Setting down** (Grok, Astra, Carbon): a crouch, the load lowered onto the floor, a table or a shelf at its
   height, the hands open, the body rises (`putDown()` sets it down today, and so does a crouch press, on the floor
   alone; the heights and the pose are the work).
+  *Built (Progress):* `setDown: true` (section 19y), with `grab`, in the ground views. `putDown()`, and crouch with
+  his hands full, look ahead first for a top more than a step over his feet and no more than 26 over them (a wall
+  type's, or a solid's), with room for the thing and its middle on it: he sets it there, a little further in where
+  the edge is in the way. A heavy thing in both arms goes no higher than 8 over his belly. With no such top, the
+  floor ahead or behind, as ever. The load is lowered by how far it goes, .2 to .6 of a second: .45 from over his
+  head to the floor, .3 to a table. The pose is the hold's own, which follows the thing down: he bends and gives at
+  the knees to the floor and stays up at a table.
 - **F10. Carrying by weight** (Grok, Astra, Carbon): a light thing in one hand (a torch, a lantern, a mug, a key: the
   one-arm mask, B3) with every gait and the jump left free; a heavy one against the belly in both arms (the upper mask
   and two contacts, a wider stance, a shorter step: Grok), no sprint, no jump (a boulder, an anvil, a body). There is
@@ -1314,12 +1384,33 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
 - **F13. Aiming on the move** (Carbon): the bow drawn or a throw cocked while strafing, the chest pitched up or down to a
   target above or below (F1, F4). (The playground's bow already steps while it is drawn, and the rig aims up and
   down with `aim` while it points: the chest's pitch, and the move into the engine, are the work.)
+  *Built (Progress):* `aim: true` (section 19a), in the ground views: the yard's bow as a rule of the body's. The
+  attack button's press brings the bow up and nocks in .19 of a second, held it draws to full in .87 more, and let
+  go it looses: `loosed` is the draw the arrow leaves with, .3 for a tap to 1, for the one step, and what flies is
+  the game's. He steps at 1 less .45 of the draw of his speeds and does not sprint. `aimAt`, the game's each step
+  (`game.aimAngle`, a lock, a point): he turns to it and keeps to it, and goes aside, back and in under it; with
+  none he turns as he walks. `aimYaw` and `aimPitch` are the way of the shot. The poses (`E.ACTIONS.aimBow`, and
+  `E.ACTIONS.aimThrow` with `aimPose: 'throw'`), of the upper body: the bow arm out along the aim, the string
+  hand back to the face, the chest turned its bow shoulder to the mark and pitched up or down with the aim; or
+  the throwing arm cocked back over the shoulder and thrown through. The bow in his hands is still a game's to
+  draw.
 - **F14. A seat to ride** (Grok, Muse, Carbon; Astra later; the owner named the crime sandbox): get in and out of a seat
   (a cart, a car, a boat, a horse), the hips on the seat and the hands on the wheel, the reins or the oars (contacts),
   the body taking the ride's motion and leaning into a turn (Red Dead Redemption 2's weight). A seat is a thing of the
   world; the ride, and what the stick does while seated, are a game's (△ still gets out). No seat that a Mover rides
   exists: the bench is the playground's (a pose and three captured clips). What carries a body is section 21g's
   moving solid, which `tools/moves/ride.mjs` holds: a cart or a boat is one of those with a seat on it.
+  *Built (Progress):* section 19z, in the ground views: two calls and no switch. `hero.sit(seat)` from on his feet
+  beside it, his hands empty: he swings on in .3 of a second and is then where the seat is and faces as it faces
+  on every step, whatever its solid does; his own speed is 0, no wall or water touches him, and `seatStick` is the
+  stick for the game to drive by. A seat is an object of the game's: `at`, the middle of its top, a point of the
+  solid it is `on` (or of the world), `facing`, `legs` (how far under it his feet rest), `astride`, `hands` (two
+  points: the reins, the wheel, the oars, told to the figure as contacts), `out`, `reach`, `keep`. `E.seat(seat)`
+  makes it a thing `E.Use` takes, so △ gets him on and off; `stand()` or a jump press (not with `keep`) gets him
+  off beside it, clear of its solid, and a hit throws him off. The figure (`E.ACTIONS.seat`): hips on the seat,
+  thighs out and shins down, or a leg down each side; thrown back as the ride gathers speed and forward as it
+  brakes, leaning into a turn; and on a seat that goes up and down (a horse's gait) his hips go with it and his
+  back takes it up, so his head rides nearly level.
 
 ## Part G. Reactions
 
@@ -1391,6 +1482,14 @@ knockdown and the get-up, and a moment after in which hits miss.
   parry stays the wider shape. (The guard is the playground's own code today: one pose, `block`, for the block and
   the parry both, told apart by a timer, a word and a sound. The guard moves into the engine first, and the parry's
   wider shape is new.)
+  *Built (Progress):* `guard: true` (section 19x), in the ground views. The block button held on his feet is a
+  guard: `guarding`, with the figure's own `pose: 'block'` (`'guard'`, his fists, with the blade put away). Behind
+  it he keeps the way he faces and steps back, aside and in at half his speeds. `knock()` from within 1.25 radians
+  of his face does not land: it answers false, `blocked` is who struck, his knees give (`E.REACTIONS.guardHit`)
+  and he slides back on his feet by the blow's weight, 2.8 units for a stagger's blow and 7.8 for a knockdown's,
+  moved and not thrown. Met within .3 of a second of the press it is a parry: `parried`, no slide, and the wider
+  shape (`E.ACTIONS.parry`: the weapon arm swept out across the blow). A blow from his side or behind, an
+  unblockable one and a forced one land as they would. What it costs the one who struck is the game's.
 - **G7. The breakfall** (Carbon, Grok: Super Smash Bros.): jump or roll pressed as a knockback lands turns it into a roll
   back onto the feet; otherwise the knockdown as now. (Today a jump pressed while it lies there gets it up at once
   and quicker, and a roll is refused while it is knocked.)
@@ -1673,6 +1772,9 @@ the owner says otherwise (D260):
 10. **D174**, open since 2026-12-14: `rig.snap(state)` at the press is its fix (the hand then leaves exactly as from a stand, at a
     stand, a walk and a run; `tools/moves/snap.mjs`). The picture jumps with it, 9 units out of the panting pose and 20 out of the
     stretch, in the step the skill starts. Whether Emberdeep's skills call it is the owner's.
+11. **A shot on a hill** (D2): with `frame` on, `hand()` and `tip()` in a blow, an aim and a cast are what they were to the bit, so they trail a hill as
+    the solve does, and the man who is drawn no longer does: 1 to 4 off his seen hand at a walk on a grade of 1, 6 over it at a run down, 17 under it (30 at the
+    most) at a run up a long one. The plan goes by today's hand. The other way is one condition fewer (`!aiming(s)` in `_ground`): then they are within 2 of it.
 
 ## Working on it side by side
 
@@ -1752,7 +1854,7 @@ has to say, the game does), P reads them.
 | `bonk` | `'back'`, `'sit'`, `'shake'` | thrown back off a wall; sat down hard; shaking it off | C6 |
 | `headHit` | 1, dying away in .2 s | its head has met a ceiling | C7 |
 | `dive` (there today) | radians above level | flung off a rope: the way its flight goes | A3 |
-| `grade`, `camber` | rise over run (1 is 45 degrees) | the slope under it: ahead of it (+ uphill), and toward its right hand (+ rising) | D1, D2 |
+| `grade`, `camber` | rise over run (1 is 45 degrees) | the slope under it: ahead of it (+ uphill), and toward its right hand (+ rising). The side views' body says `grade` with `frame` | D1, D2 |
 | `slideOn` | `'seat'`, `'hip'` | sliding feet first: down a hill; out of a sprint | D3, H6 |
 | `hipSlide` | `true` | with `slideOn: 'hip'`: the word the slide's pose answers (`E.ACTIONS.hipSlide`) | H6 |
 | `slip` | 0 to 1 | how far its feet have gone from under it (1: it goes down) | D4 |
@@ -1766,7 +1868,10 @@ has to say, the game does), P reads them.
 | `overTop` | 0 to 1 | going over a ladder's top, or coming down from it: 0 on the rungs, 1 standing on the top | E4 |
 | `ladder` | world units | with `rungs` or `overTop`: how far ahead of its middle the ladder stands (`hangZ` beside `rungs`: the ladder's top over its feet) | E4 |
 | `plunge` | `'feet'`, `'dive'`, `'flop'` | how it goes into the water, until it swims | E5 |
-| `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points | E8 |
+| `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points. Never exactly 0 (0 is not sent): level is .0001. The side views' body says it with `frame` | E8 |
+| `surface` | 1, dying away in .45 s | it has come up from under the water (the side views' body, with `frame`: or leapt out of it) | E8 |
+| `lipX` | world units, never 0 | with `overTop`, going up over a lip and not a ladder's top: how far ahead of its middle the edge is (behind it: below 0); with `frame` | E7 |
+| `atWall` | true | a wall has stopped it in this step, so no stop throws its chest on into the stone (section 11k); both bodies say it, with `frame` | D2 |
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |
 | `hotFoot` | -1 or 1 | the foot it snatches up off something that hurts (1: the right) | G5 |
 | `burning` | `true` | it is on fire (the game says so, as it does `limp`) | G5 |
@@ -1789,10 +1894,17 @@ has to say, the game does), P reads them.
 | `startle`, `startleFrom` | 0 to 1; radians, + to its right | startled by a near miss or a sudden noise: how much, and where it came from (none: from ahead, or from nowhere); with `lookAt`, what it was (`E.REACTIONS.startle`) | G2 |
 | `lookBack` | -1 or 1 | a glance back at what it runs from: the shoulder it looks over (1: its right); with `lookAt`, the thing (`E.ACTIONS.lookBack`) | G2 |
 | `work` | 0 to 1, never 0 | on a knee (with `pose: 'kneel'`), its hands at work: how far through one turn of them; with `lookAt`, down at them (`E.ACTIONS.work`) | H5 |
+| `guardHit`, `guardHitFrom` | 0 to 1; radians, + to its right | a blow has met its guard: the blow's weight, for .3 s, and where it came from (not said from dead ahead): the knees give (`E.REACTIONS.guardHit`) | G6 |
+| `parry` | 0 to 1, never 0 | it has parried a blow: how far through the .35 s it shows (`E.ACTIONS.parry`, the wider shape) | G6 |
+| `seat`; `astride` | units; `true` | on a seat (`hero.sit`): how far under the seat's top its feet rest, so how high its hips are over its feet; a leg down each side (`E.ACTIONS.seat`) | F14 |
+| `seatLean`, `seatBank` | radians, never 0 | how the ride throws a seated body: + forward (it brakes), - back (it gathers speed); + toward its right, into a turn; .3 at the most | F14 |
+| `seatGive` | units, never 0 | how far the seat is over (+) or under where it rides, a horse's gait: its hips go with it and its back takes it up; 2 at the most | F14 |
+| `aimBow`, `aimThrow` | 0 to 1, never 0 | it aims (`aim: true`): how far through the draw its arms are, .3 up and nocked, 1 the full draw, and on a moment after the shot (`E.ACTIONS.aimBow`); with `aimPose: 'throw'`, a throw cocked (`E.ACTIONS.aimThrow`). With them `aim`, the rig's own word, is the way up (+) or down: the chest pitches with it | F13 |
+| `aimLoose` | 0 to 1, never 0 | it has loosed: how far through the .4 s after the shot (the string hand off the string; the throw gone through) | F13 |
 
 Drawn, in section 11p of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
-`kickOff`, `plunge`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop`, `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
-sent, with no switch of its own. The walk on a slope (`grade`, `camber`: D2), `duck`, `swimPitch` and C8 are still to draw.
+`kickOff`, `plunge`, `swimPitch`, `surface`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop` (with `lipX` the climb up over a lip), `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
+sent, with no switch of its own. With `frame`: `grade` and `camber` (the walk on a slope: section 11k) and `duck` (section 11e). A start and a stop have no word: the figure reads them off `vx` and `vy` (11k).
 
 How to use them:
 
@@ -1888,10 +2000,18 @@ on. The table under the lists is what was there before the work was shared out.
 - B10, what a figure did in a step: #PRB10. No switch: a list, `rig.events`, that nobody reads until a game does. For IY: one loop after `rig.update` (the header's) gives the yard and the side course, which sound no footstep today, steps, landings, hands and blows;
   the readers it can take over are named under B10; the skeleton tool can list the last second's, which is B12's "each event fired once", to be seen; and a count of them in the playground's `stateHash` (`told += rig.events.length`) has a replay check them. For TM:
   a new word whose thing the hands hold goes into `evHeld` (11l), one whose move has the feet into `FEET_OFF` (11g).
+- D2 with C8, the walk's weight (section 11k): #470. The switch: `frame`. Nothing to say but `grade` and `camber`, which the Mover says, and the Platformer now with `frame` (a line of it stands in 16b, one in 16c), and `atWall`, which both say (a body of a game's own may). For TM: the side views' body goes up a ramp of 1 by
+  jumps of 5 at each cell's seam; the hips ride over them, the body, its shadow and the camera do not. For IY: two lines of yours came with it, or a foot went
+  into the yard's hill: `yardGround` lets the ground go to 32 from his height on a slope (the steep ramp's whole height), and the side course's figure is told its `ground`. The bench has three more reactions (`reactSlope`, `reactStart`, `reactStop`).
+- E8's pose, E7, E1 and the pose of D6's `duck`: #470. The switch: none for `swimPitch` and `surface` in the ground views; `frame` for the rest. For TM: lines of it stand in 16b, 16c, 17b, 17c, 17i, 17j (`_lgAir`'s tests are split so that a jump can ask them ahead) and 19i, and the Mover's plain steering is a method now (`_steer`, section 17), so that the look ahead flies by it; a move of the
+  body may give `framed: {...}` beside `state`. For IY: all of it shows at the stations there are (`dive`, `bank`, `grip`, `beams`); the bench has two more actions (`swimPitch`, `surface`).
+- B13, crowds: #468. No switch: the same picture for less, in section 9 (nobody's). Nothing in the figure, and no word to say. Where a game has dozens on the screen at once and some matter little,
+  `{ every: 3, key: t }` on `r.actor` is the one word there is (section 9, A CROWD).
 
 ### TM
 
 - 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
+- 0.27, the side views' body on a ramp's own line: #475. No switch (a fault, seen with D2: #470's note for TM); its cases in `tools/moves/footing.mjs`.
 - C5, the rule (a jump as high as the button is held): #368. The switch: `cut` (`new E.Mover({ cut: .45 })`), the Platformer's name; an intent holds the button with `jump: true`. No pose.
 - C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's. Since #439 `steer` is never exactly 0: straight ahead is .0001.
@@ -1922,6 +2042,12 @@ on. The table under the lists is what was there before the work was shared out.
 - G2, whole (startled, and looking back): #461. No switch: two calls (section 19u). `hero.startle(from, o)`: `from` a thing, a point, a world angle or nothing; `o`: `k` (.8), `time`; `hero.startled` (seconds left), `hero.startledBy`; `startleTime` (.5); true when it took (not in an action, knocked, afloat or on a hold; while one lasts only a stronger one). The rig's state says `startle`, `startleFrom` and `lookAt`; `E.REACTIONS.startle` is the look, a reaction (11e): it shows with the frame's switch on. `hero.lookBack(thing)`, `lookBack(null)`: `hero.lookingBack` (the thing), `hero.looksBack` (1 or -1 during a glance: the shoulder); `glanceTime` (.7), `glanceEvery` (1.3), `lookBackNear` (300). It glances while it is on its feet, moving away from the thing faster than 20, the thing behind it. The rig's state says `lookBack` and `lookAt`; `E.ACTIONS.lookBack` is the pose, of the upper body: the chest and the arms turned back about the hips. Neither call changes its speed or its way. The ground views only.
 - H5, whole (kneeling to work): #464. No switch: a call, `hero.kneelAt(thing, o)` (section 19v): `thing` a thing, a point, `true` (where it stands) or `null` (up); `o`: `time`, `hold`. `hero.kneeling` (the thing), `hero.worked` (seconds of work), `hero.workDone` (true for a step as timed work ends); `kneelDown` (.3), `workTurn` (.9). It stops, turns to the thing and kneels; the stick (over .3), a jump, a hit or an action gets it up, and `hold` keeps the stick and a jump from it. On a knee its `crouch` is on, it bumps no one and no twirl begins. The rig's state says `pose: 'kneel'` (the figure's own), and once it is down `work` and `lookAt`; `E.ACTIONS.work` is the pose, of the upper body: the trunk bent over the work, both hands low before it going round in turn. The ground views only.
 - H4, whole (reading and examining): #466. No switch: two tables of `E.GESTURES` played as actions (section 19w, the full engine), of the rank `work` and the upper body: `read` (beats `open`, `read`; it stays, and the body keeps half its speed under it) and `examine` (beats `lift`, `turn`, `lower`; 1.95 s; `{ side: -1 }` the left hand). A jump or a crouch lets go of either; a gesture does not take their place, a move or a hit does. No new word of the state: a body says `act` as for any action. The engine draws nothing in the hands. Its suite: `tools/moves/read-examine.mjs`.
+- G6, whole (a blow on the guard): #467. The switch: `guard` (`new E.Mover({ guard: true })`, section 19x); the button is `block` (`E.Input`'s, or an intent's `block: true`; `guardButton` names another), and the switch may be turned on and off as the game goes. `hero.guarding`, `hero.guardFor` (seconds the button has been down), `hero.blocked` (who struck the guard, through the next update), `hero.parried`; `guardPace` (.5), `guardPose` (`'block'`), `guardArc` (1.25), `guardSlide` (60), `guardGrip` (240), `guardShow` (.3), `parryTime` (.3); `knock(from, { unblockable: true })` goes through. The rig's state says `pose: 'block'`, and `guardHit` with `guardHitFrom`, or `parry`; `E.REACTIONS.guardHit` and `E.ACTIONS.parry` are the poses. The ground views only. For IY, in the pull request: the yard's own guard can go, and the bench has a seventh reaction. For P: the figure's `block` and `guard` are yours as they stood.
+- F9, whole (setting down): #469. The switch: `setDown` (`new E.Mover({ grab: true, setDown: true })`, section 19y). `putDown()` and crouch set a thing on a top ahead, from a step to `setDownTop` (26) over its feet (a heavy one to 8 over its belly), and the load takes `setDownTime` (.16) and its way at 120 a second, .2 to .6 s. No new word: the rig's state says `hold` all the way down, and the pose is the hold's. The ground views only. For IY, in the pull request: the yard's lantern and boulder can go on the bench or a crate's top with the switch alone.
+- F14, whole (a seat to ride): #471. No switch: two calls, `hero.sit(seat, o)` and `hero.stand()` (section 19z). A seat: `{ at, on, facing, legs (7), astride, hands, out, reach (16), keep }`, and `seat.rider` is who is on it; `E.seat(seat)` gives it `kind: 'seat'` and `x`, `y`, `z` for `E.Use`. `hero.seated` (the seat), `hero.seating` (`'in'`, `'out'`, null), `hero.seatStick` ([x, y], the stick, the game's to drive by); `seatIn` (.3), `seatOut` (.25), `seatFull` (500). The rig's state says `seat` (and `astride`), `seatLean`, `seatBank`, `seatGive`, the hands' points with `frame` on, and `rideX`, `rideY`, `rideTurn`; `E.ACTIONS.seat` is the pose. The ground views only. For IY, in the pull request: the yard's bench can be a seat, and what a cart in the yard needs. For P: the pose is whole-body and reads the state; the feet's rest on a seat is not a contact.
+- F13, whole (aiming on the move): #472. The switch: `aim` (`new E.Mover({ aim: true })`, section 19a); the button is `attack` (`E.Input`'s, or an intent's `aim: true`; `aimButton` names another), and the switch may be turned on and off as the game goes. `hero.aiming`, `hero.nocked`, `hero.drawn` (0 to 1), `hero.loosed` (the draw a shot left with, for the one step: the game's cue), `hero.aimAt` (the game's: an angle, a thing, a point, or null), `hero.aimYaw`, `hero.aimPitch`; `aimNock` (.19), `drawTime` (.87), `aimTap` (.3), `aimSlow` (.45), `aimCool` (.22), `aimFollow` (.4), `aimPose` (`'bow'`, `'throw'`). The rig's state says `aimBow` (or `aimThrow`), `aim` and `aimLoose`; `E.ACTIONS.aimBow` and `E.ACTIONS.aimThrow` are the poses. The ground views only. For IY, in the pull request: the yard's bow can run on it, and what stays the yard's (the arrow, the bow's drawing, the captured clips). For P: an engine weapon for the bow is yours if you want one.
+- F7, whole (reach and operate): #473. No switch: `map.fixture(id, x, y, z, o)` places a thing and returns its `E.Fixture` (section 24; `new E.Fixture(solid, o)` for a solid already placed), and `hero.operate(thing, o)` works it (`o`: `key`, `dir`, `to`, `side`); `hero.operating` is the thing meanwhile. The seven: `button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`, shapes of the engine's with a `t` (or an `a`) for the part, and `E.FIXTURES` (`way`: `press`, `flip`, `turn`, `crank`, `pull`, `key`, `stamp`; `hand`, or `hub` and `rim`; `params`, `steps`, `range`, `front`) takes a game's own. A fixture: `update(dt, bodies)` before the bodies' updates, `draw(r)`, `work(o)`, `set(at)`, `within(body)`; `at`, `to`, `on`, `worked`, `changed`, `refused`, `locked`, `user`, `by`; `kind: 'fixture'` and `x`, `y`, `z` for `E.Use`. The rig's state says the hands' points (a foot's, for the plate) as any contact and `lookAt`, the thing; the actions are `opPress`, `opFlip`, `opPull`, `opTurn`, `opCrank`, `opKey`, `opRattle`, `opStamp`, with no pose. The ground views only. For IY, in the pull request: what the yard needs to have one, and that the bench lists eight more actions that show nothing played bare. For P: nothing asked; a wrist that turns with a key would be yours.
+- F8, whole (doors): #474. Four more fixtures of section 24: `door`, `gate` (`way: 'swing'`), `slider` (`'slide'`), `hatch` (`'lift'`), placed by `map.fixture` with the hinge at the shape's origin; the solid itself turns or slides (`map.moveSolid`), a hatch's stays (`still`). `hero.operate(door)` goes by the face he is at: `opPush` (one arm's, he walks on, and on the move the door sets out at his pace), `opDraw` (pulled: he steps back out of its swing, the leaf no faster than he clears it), `opSlide`, `opLift` (both hands), `opRattle` for a locked one, `opKey` where it has a `keyhole`. A fixture's new fields: `opens` (0 away from whoever opens it, 1 toward its front alone, -1 away alone), `open`, `travel`, `off`, `heavy`, `still`, and its state `swung`, `barged`; `update(dt, bodies)` lets one of `bodies` at a sprint burst a shut door with a shoulder (the bump of 19t). No new word of the rig's state. The ground views only. For IY, in the pull request: what a door in the yard needs, and four more actions on the bench. For P: nothing asked; the door in 11j's header still stands.
 
 ### IY
 
