@@ -766,7 +766,7 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
 - **C4. Walking off an edge** (Astra): a step that finds no ground becomes a fall without a jump: the foot searches, the
   hips drop, the arms open. With `ledge` on, a walk off an edge already turns and lowers itself to a hang (A4): this
   is the edge left at a run, or one with nothing to hold.
-  *In the playground (#385):* the yard's new body has `walkOff: true`, and the drop garden is this rule's station
+  *In the playground (#386):* the yard's new body has `walkOff: true`, and the drop garden is this rule's station
   too: a run off any of its tops is a fall with no jump, a jump off the same top is not. There is nothing to see of
   it until its pose: the word is `PG.inYard.mover.offEdge`.
 - **C5. A jump by the button** (the Platformer has it, the ground views' body not): a tap a hop, held the full jump,
@@ -1459,7 +1459,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **C2, station** (what #376 asks of the playground): #381. The switch: `landBySpeed: true` on the yard's new body
   (`PG.inYard.mover.landBySpeed`). Its station is the drop garden (`#playground/yard/wanderer/new/drops`), in a strip
   twelve columns wide added to the yard's east.
-- **C4, station** (what #380 asks of the playground): #385. The switch: `walkOff: true` on the yard's new body
+- **C4, station** (what #380 asks of the playground): #386. The switch: `walkOff: true` on the yard's new body
   (`PG.inYard.mover.walkOff`). Its station is the drop garden, as #380 says.
 - **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
   true })`, the Platformer the same). In the playground: the yard's body and the side course's, in place of the
