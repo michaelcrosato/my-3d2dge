@@ -9205,7 +9205,9 @@ class Mover extends Body {
      *  is back on its feet; mercy: seconds hits still miss once it has control again; swim: it swims in deep water
      *  (true: floors tagged 'water'; ['water', 'swamp']: these tags; section 17i); swimming: afloat now; splash: 0..1 on
      *  the step it goes into the water or comes out of it, harder from a fall; swimSpeed, swimFast: its speed afloat and
-     *  with sprint held (walk * .85, and half as much again); stumble: true has it stumble and catch itself (a curb
+     *  with sprint held (walk * .85, and half as much again); hot: true, or the floor tags that hurt its feet
+     *  (['coals', 'spikes']), has it snatch a foot up and hop off such ground (hotFoot, stung; hotHop), and run when
+     *  the game sets burning: section 17ae; stumble: true has it stumble and catch itself (a curb
      *  met at a sprint, a hard landing on the move, the game's trip(): stumbling, stumbled; stumbleTime, stumbleAt,
      *  curb, stumbleLand, stumbleTurn: section 17ad); plunge: true has it go into the water its own way by
      *  how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops;
@@ -9362,9 +9364,11 @@ class Mover extends Body {
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
     const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 17ac)
     const st0 = this.stumble && this._stPost ? [this.vx, this.vy] : null;   // (its speed before the step: a curb met at a sprint, section 17ad)
+    if (this.hot && this.stung) this.stung = false;   // (stung lasts a step: section 17ae)
     this._step(dt, map, ctl, view);
     if (bk0) this._bkMeet(map, bk0);
     if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 17ad)
+    if (this.hot && this._htPost) this._htPost(map);   // (a hop off hot ground lasts until it is down on ground that is not: section 17ae)
     if (hs0) this._hsPost();
     if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
     if (an0) this._anPost(dt, an0, map);
@@ -9411,9 +9415,11 @@ class Mover extends Body {
       if (this.analog) { spK = has('sprint') && typeof ctl.value === 'function' ? ctl.value('sprint') : sprint ? 1 : 0; sprint = spK > .12; if (has('walk') && ctl.down('walk')) { mx *= .45; my *= .45; } }   // (the trigger's travel; a keyboard's walk key is half a stick: section 17q)
     } else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; raw = [m[0], m[1], true]; sprint = !!ctl.sprint; jumpPressed = !!ctl.jumpPressed; crouchPressed = !!ctl.crouch; if (ctl.crouch !== undefined && !this.wall && !this.hanging) this.crouch = !!ctl.crouch; if (this.analog) spK = typeof ctl.sprint === 'number' ? clamp(ctl.sprint, 0, 1) : sprint ? 1 : 0; }
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
+    if (this.hot && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 17ae)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed;
     if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 17aa)
+    if (this.hot && this.burning && this._htBurn) { const b = this._htBurn(dt, mx, my); mx = b[0]; my = b[1]; }   // (on fire it cannot stand still: section 17ae)
     if (this.onPole && this._plStep && this._plStep(dt, map, raw, v, mx, my, jumpPressed, crouchPressed)) return this;   // (on a pole: section 17o)
     if (this.onRail && this._rlStep && this._rlStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (under a rail: section 17p)
     if (this.onLadder && this._ldStep && this._ldStep(dt, map, raw, mx, my, sprint, jumpPressed, crouchPressed)) return this;   // (on a ladder: section 17ab)
@@ -9459,6 +9465,7 @@ class Mover extends Body {
       if (ac) this._acJump(mx, my, moving);   // (which jump of the family it is: a chain's, a long jump, a flip)
       if (this.cut < 1 && this._jcGo) this._jcGo();   // (as high as the button is held: section 17r)
     }
+    if (this.hot && this._htHop && this.onGround && map) this._htHop(map);   // (its feet on hot ground: the foot snaps up and it hops, section 17ae)
     const tr = this.traction && this._trPre && this.onGround && map && !this.gliding ? this._trPre(map) : null;   // (slippery ground: section 17y)
     if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my)) && !(this._ldFl && this._ldFling && this._ldFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole, swung off a rail or leapt off a ladder, it keeps its speed: sections 17n, 17o, 17p, 17ab)
       if (an && this.onGround && !this.gliding) this._anRun(dt, mx, my, len, moving);   // (on the ground an analog body runs its own way: section 17q)
@@ -9604,6 +9611,7 @@ class Mover extends Body {
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 17aa)
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 17ac)
     if (this.stumbling > 0 && this._stRig) extra = Object.assign(this._stRig(), extra);   // (catching a stumble: section 17ad)
+    if (this.hot && (this.hotFoot || this.burning) && this._htRig) extra = Object.assign(this._htRig(), extra);   // (a foot snatched up off hot ground; on fire: section 17ae)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
@@ -11912,6 +11920,72 @@ Object.assign(Mover.prototype, {
   },
   // the rig's word of it (rigState's), beside its run
   _stRig() { return { stumble: Math.min(1, this.stumbling) }; }
+});
+
+/* =============================================================================
+ * 17ae. MOVER HOT GROUND  the ground views' body pulls back from what hurts its feet, and runs when it is on fire.
+ *    new E.Mover({ hot: true }) has it for floors tagged 'hot' (legend: { '^': { floor: 'hot' } }); hot: ['coals',
+ *    'spikes'] names the tags. Such a floor is ground like any other without this, and it is still the game that says
+ *    what it costs.
+ *      a hop      the step its feet are on such a floor (walked onto, landed on, set down on), a foot snaps up and it
+ *                 hops: off the ground at hotHop (90: a quarter of a second in the air), steering and keeping its
+ *                 speed as in any jump. stung is true on that step: the game's cue to take what it takes. hotFoot
+ *                 says the foot, 1 the right and -1 the left, until it is down on ground that does not hurt; each
+ *                 landing on hot ground is the next hop, on the other foot, so it crosses coals from foot to foot
+ *                 and cannot stand on them. A jump pressed at any time in a hop is a whole jump from its landing.
+ *                 A wall's top or a solid shape over a hot floor is not hot; in an action, knocked down, carried
+ *                 or afloat it does not hop.
+ *      on fire    hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds.
+ *                 While it lasts the body cannot stand, sneak or crouch: with the stick let go it runs on the way it
+ *                 faces, and the stick steers it at a run or faster. Water puts it out (afloat: burning is false).
+ *    The rig's state says hotFoot (-1 or 1) in a hop, and burning while it lasts. In a section of its own: a copy
+ *    whose game never writes hot can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // is the floor under its feet one that hurts: its tag among hot's, and the floor itself (no wall's top, no solid
+  // shape over it)
+  _htOn(map) {
+    if (!map || !map.floorAt || this.z > .5 || this.riding) return false;
+    const t = map.floorAt(this.x, this.y); if (!t) return false;
+    if (this.hot === true ? t !== 'hot' : !(Array.isArray(this.hot) ? this.hot.includes(t) : this.hot === t)) return false;
+    return !map.cell || map.cell(Math.floor(this.x / map.T), Math.floor(this.y / map.T)) === 0;
+  },
+  // the step's start (step's): a jump pressed in a hop is kept, and taken the step it is down
+  _htPre(jumpPressed) {
+    if (!this.hotFoot) { this._htJ = false; return; }
+    if (jumpPressed) this._htJ = true;
+    if (this._htJ && this.onGround) { this._jb = this.buffer; this._htJ = false; }
+  },
+  // on its feet in the plain state (step's, after the jump's own turn): on hot ground a foot snaps up and it hops
+  _htHop(map) {
+    if (this.heldBy || this.inHazard || !this._htOn(map)) return;
+    /** hotFoot: with hot (section 17ae), the foot it has snatched up off ground that hurts, 1 the right, -1 the left,
+     *  until it is down on ground that does not; else 0 */
+    this.hotFoot = this.hotFoot === 1 ? -1 : 1;
+    /** stung: with hot (section 17ae), true on the step a foot snaps up off ground that hurts: the game's cue */
+    this.stung = true;
+    this.vz = this.hotHop === undefined ? 90 : this.hotHop; this.onGround = false; this._peak = this.z; this._coy = 0;
+    this.crouch = false; this.crawling = false;
+  },
+  // the step's end (update's): the hop is over once it is down on ground that does not hurt, or something else has it
+  _htPost(map) {
+    if (!this.hotFoot) return;
+    if (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.heldBy || this.inHazard || this.stun > 0 || this.downed || this.bonking || (this.onGround && !this._htOn(map))) { this.hotFoot = 0; this._htJ = false; }
+  },
+  // on fire (step's; mx, my: the stick): what the step is to take as asked. It runs on the way it faces, or the way
+  // the stick says, at a run at the least
+  _htBurn(dt, mx, my) {
+    /** burning: with hot (section 17ae), the game's to set: true, or seconds, while the body is on fire. It cannot
+     *  stand still, and water puts it out */
+    if (typeof this.burning === 'number') { this.burning -= dt; if (!(this.burning > 0)) this.burning = false; }
+    if (this.swimming) this.burning = false;
+    if (!this.burning || this.action || this.wall || this.hanging || this.swinging || this.onPole || this.onRail || this.onLadder || this.stun > 0 || this.downed) return [mx, my];
+    this.crouch = false;
+    const ml = Math.hypot(mx, my);
+    return ml > .3 ? [mx / ml, my / ml] : [Math.cos(this.facing), Math.sin(this.facing)];   // (a full push of the stick: a run)
+  },
+  // the rig's words (rigState's): the foot snatched up, and the fire
+  _htRig() { const o = {}; if (this.hotFoot) o.hotFoot = this.hotFoot; if (this.burning) o.burning = true; return o; }
 });
 
 /* =============================================================================
