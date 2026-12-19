@@ -723,7 +723,8 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   extreme in six bends of the body (the lean ahead and aside, the turn, the drop, the tuck, the arms), all through one spring. A state that
   says its name shows it, from the side its name and `From` give (`joltFrom`); `rig.react(name, { k, from })` is only to be seen. There are `hurt`
   (with `hitFrom` and `hitK`; the trunk's flinch, its arms are G8's still), `brace`, `jolt` and `headHit`. C8, G2 to G5 and G8 each add a line there,
-  and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now). Nothing here moves a foot: a
+  and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now; a foot's with a mask of
+  its own in `E.MASKS`). A new word that is an angle goes into the `angles` of `E.Hub`'s track too (`engine/modules/hub.js`), as its three are. Nothing here moves a foot: a
   wider stance, a step or a hop is B7's and the rules'. The landing stays the solve's till C2's curve has its pose. `tools/moves/react.mjs`.
 - **B5. Changes that keep motion** (Carbon, Astra): when one move gives way to another, the jump in each joint's place
   and speed is carried and eased out over .03 to .08 s (inertialization), so only the new move runs and an
@@ -1455,7 +1456,7 @@ has to say, the game does), P reads them.
 | `act` with `actBeat`, `actU` | a beat's name; 0 to 1 through it | the same by hand, for a station or a picture that shows one moment | B2 |
 | `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
 | `jolt`, `joltFrom` | 1, dying away in .2 s; radians | shoved or shaken by what has no word of its own; the side it comes from (as `hitFrom`) | B4 |
-| `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1) | G8 |
+| `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). It dies away from that, never to exactly 0 while `hurt` lasts (0 is not sent), so a second blow shows as it rises again | G8 |
 
 How to use them:
 
