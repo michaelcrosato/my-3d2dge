@@ -9340,6 +9340,7 @@ class Mover extends Body {
     const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz, ls = this.lastSafe;   // (a swimmer's map, its deep water open to it: section 17i)
     if (sw) map = sw;
     if ((this.riding || this._rdV) && map && map._carry && !this._gbIn) { map._carry(this, dt); this._rdS = 1; }   // (the solid it stands on has moved: section 21g)
+    if (this.brace && this._brPre) this._brPre(dt);   // (how the floor it rides speeds up or turns under it: section 17z)
     const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
     const hs0 = !!this.hillSlide && !!this._hsPost; if (hs0) { this._hsScr = null; this._hsOk = false; }   // (a slide lasts while its own step keeps it: section 17x)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
@@ -9577,6 +9578,7 @@ class Mover extends Body {
    *  action's pose; extra is merged over it */
   rigState(extra) {
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
+    if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
     if (this._twF > 0 && !this._twNo()) extra = Object.assign({ spin: this._twO }, extra);   // (a twirl's last turn: section 17l)
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
@@ -11473,6 +11475,44 @@ Object.assign(Mover.prototype, {
   },
   // the rig's state down on slippery ground: beside today's sit
   _trRig(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: this.vz, facing: this.facing, air: !this.onGround, slip: 1, sit: true }, extra); }
+});
+
+/* =============================================================================
+ * 17z. MOVER BRACING  the ground views' body answers the floor it rides (a solid that moves: section 21g). The carrying
+ *    is the map's; this is what the body feels of it. new E.Mover({ brace: true }) has it; without it there is no
+ *    word of it.
+ *      bracing    0 to 1: how hard the floor under it speeds up, slows, turns, rises or drops (1 at braceFull: 300
+ *                 world units a second squared; smoothed over a tenth of a second, so a raft that sets off at once is
+ *                 a jolt that dies away, and one that swings to and fro is a steady lean). A floor that moves evenly
+ *                 is no push at all, and neither is its own walk across it. Stepping or jumping onto a floor that
+ *                 moves, or off one, is a jolt; landing on the floor it jumped from is none (it kept that floor's speed
+ *                 in the air)
+ *      braceDir   the way it is pushed, as an angle on the ground: against the floor's change of speed (a raft that
+ *                 sets off east throws it west). Null when the push is all up or down (a lift), or a tremor
+ *      tremor     the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the
+ *                 least, with no way to it)
+ *    The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces,
+ *    + toward its right hand. In a section of its own: a copy whose game never writes brace can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // after the floor it rides has carried it (update's): the floor's speed under its feet now, against the step before
+  _brPre(dt) {
+    const air = !this.onGround, s = air ? null : this.riding, l = air ? this._rdV : s ? this._rdL : null, first = !this._brV, v = this._brV || (this._brV = [0, 0, 0]), a = this._brA || (this._brA = [0, 0, 0]);
+    // the speed of what carries it: the floor under its feet, or in the air the floor's speed it left with (so the floor
+    // it jumped from it meets again at that floor's own speed, and the ground beside a raft it stepped off at the raft's)
+    const nx = l ? l[0] : 0, ny = l ? l[1] : 0, nz = s && this._brS === s && dt > 0 ? (s.top - this._brT) / dt : 0;
+    const felt = !air && !first && dt > 0;   // (its feet feel it; in the air nothing pushes)
+    const ax = felt ? (nx - v[0]) / dt : 0, ay = felt ? (ny - v[1]) / dt : 0, az = felt ? (nz - v[2]) / dt : 0, k = Math.min(1, dt * 10);
+    a[0] += (ax - a[0]) * k; a[1] += (ay - a[1]) * k; a[2] += (az - a[2]) * k;
+    v[0] = nx; v[1] = ny; v[2] = air ? 0 : nz; this._brS = s; this._brT = s ? s.top : 0;
+    const full = this.braceFull === undefined ? 300 : this.braceFull, flat = Math.hypot(a[0], a[1]), push = Math.min(1, Math.hypot(flat, a[2]) / full), shake = clamp(this.tremor || 0, 0, 1);
+    /** bracing: with brace (section 17z), how hard the floor it rides pushes it, 0 to 1 (and a tremor's share) */
+    this.bracing = Math.max(push, shake);
+    /** braceDir: with brace (section 17z), the way the floor's push throws it (an angle on the ground), or null */
+    this.braceDir = push > .02 && flat > Math.abs(a[2]) * .3 && push >= shake ? Math.atan2(-a[1], -a[0]) : null;
+  },
+  // the rig's state braced against the floor (rigState's)
+  _brRig() { return this.braceDir === null || this.braceDir === undefined ? { brace: this.bracing, braceBy: 'floor' } : { brace: this.bracing, braceBy: 'floor', braceDir: angDiff(this.facing, this.braceDir) }; }
 });
 
 /* =============================================================================
