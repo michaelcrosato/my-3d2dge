@@ -1251,7 +1251,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
    - `window.__ed` gives you ED, REG, spawnMonster, spawnPack, spawnBoss, makeItem, equip, UI, FX, dealDamage, heroHit and more.
    - Deep links: `#depth-7`, `#town`, `#proving`, and one gallery entry: `#gallery/bestiary/<monster id>`, `#gallery/skills/<skill id>`, `#gallery/bosses/<boss id>`, `#gallery/poses/<pose name>`,
      `#gallery/clips/<set>:<clip>`, and the playground: `#playground/yard/<hero>/<game or new>`, with a station of the yard after it to stand at its reset point (`.../new/cliff`:
-     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`; `YARD_SPOTS`;
+     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`; `YARD_SPOTS`;
      put back at one, his figure is snapped to a stand there, `rig.snap`), `#playground/side`, with a hero and a station of the course after it (`#playground/side/wanderer/hill`:
      `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`).
      A wrong name warns with the list of right ones.

@@ -938,6 +938,13 @@ room, a ceiling that stops a jump.
   work.
 - **E3. A slipping grip** (all four: Shadow of the Colossus): out of breath or hit while hanging or climbing, one hand
   loses its hold, the body drops a little and the hand slaps back on; a second miss lets go.
+  *In the playground (#NNN):* `gripSlip` and `kickOff` are on in the yard's new body and the side course's. The yard has
+  a wall to hang from in the field (`#playground/yard/wanderer/new/grip`: a jump climbs it, a slow step off its far
+  edge hangs him) and a weight that swings along the face he hangs from, once round in 4.4 seconds. In the middle of
+  the wall it passes him every 2.2 s: the first hit takes a hand off, the second takes him off. At an end of its swing
+  it comes once a round and he holds every time, by one hand and then the other. Out of breath on the cliff a hand
+  comes off, he sags and then drops. The band says ONE HAND OFF while `slipHand` is set, and KICK OFF rises as the
+  rig's state says `kickOff`. P: the poses will show here as they land, with nothing more to do in the yard.
 - **E4. Ladders in the ground views** (all four): get on from the foot or from the top, opposite hand and foot on the
   rungs (contacts, and the gait's clock: Carbon), swing over the top, slide down held, leap off. The Platformer has
   ladders; the Mover none. The rig has the pose (the state `climb`: hand over hand on a ladder); the side course has
@@ -1584,6 +1591,9 @@ on. The table under the lists is what was there before the work was shared out.
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **B12, the skeleton, the layers and three measures**: #407. No switch of the engine's: the tool reads `rig.J` and
   `rig.layers()`. In the playground: X, the touch bar's BONES, a row of the menu.
+- **E3, station** (what #392 asks of the playground): #NNN. The switches: `gripSlip: true` and `kickOff: true` on the
+  yard's new body and the side course's. Its station is the hang wall and its swinging weight
+  (`#playground/yard/wanderer/new/grip`), with the cliff for the breath.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
   for its lip), in new ground east of the strip: the yard is 84 x 28.

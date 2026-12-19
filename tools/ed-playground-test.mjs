@@ -841,6 +841,24 @@ const braced = (what, ms) => ev(([what, ms]) => new Promise(done => { const Y = 
 await again(); const bl = await braced('lift', 9600), br = await braced('raft', 7000);
 const b0 = await ev(() => new Promise(done => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); setTimeout(() => done(__ed.PG.inYard.mover.bracing), 900); }));
 check(bl.on > 60 && bl.most > .2 && !!bl.st && bl.st.by === 'floor' && bl.st.dir === null && br.on > 60 && br.most < .15 && b0 < .02, `D5: on the lift he is braced as it starts and stops, by the floor, with no way to the push (up to ${bl.most.toFixed(2)} of 1; the rig's state: ${bl.st ? JSON.stringify(bl.st) : 'none'}); on the raft, which swings gently, next to nothing (${br.most.toFixed(2)}); on the ground none (${b0.toFixed(3)})`);
+// E3, a grip that slips before it fails (#392: the yard's body and the side course's have gripSlip and kickOff on): the
+// hang wall in the field, a weight swinging along the face he hangs from. In the middle of the wall it passes him every
+// 2.2 s: its first hit takes a hand off and he holds, its second, inside the three seconds a grip needs to rest, takes
+// him off. At an end of its swing it comes once in 4.4 s and he holds every time, by one hand and then the other. And
+// from a hang, the stick away from the wall and a jump kick off it, the body saying so
+await station('grip');
+await keys(['KeyS', 'Space']); const upWall = await until(() => { const m = __ed.PG.inYard.mover; return m.onGround && m.z > 40; }, null, 'onto the hang wall'); await keys([]); await page.waitForTimeout(300);
+const hangNow = async () => { await keys(['AltLeft', 'KeyS']); const ok = await until(() => !!__ed.PG.inYard.mover.hanging, null, 'a hang from the wall'); await keys([]); await ev(() => { __ed.PG.inYard.weight.hits = 0; }); return ok; };
+const hitN = (n, ms) => ev(([n, ms]) => new Promise(done => { const Y = __ed.PG.inYard, t0 = performance.now(), hands = []; (function look() { const m = Y.mover, h = Y.weight.hits; if (h > hands.length) hands.push(m.slipHand || 0); if (h >= n || performance.now() - t0 > ms) return done({ hits: h, hands, hanging: !!m.hanging }); requestAnimationFrame(look); })(); }), [n, ms]);
+const hung1 = await hangNow(), h1 = await hitN(1, 6000); await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('10-grip');
+const oneHand = await ev(() => __ed.PG.said) === await word('now.one_hand'); await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); const h2 = await hitN(2, 6000);
+check(upWall && hung1 && h1.hits === 1 && h1.hanging && h1.hands[0] !== 0 && oneHand && h2.hits === 2 && !h2.hanging, `E3, the hang wall: a jump climbs it and a slow step off its far edge hangs him there; in the middle of the wall the weight's first hit takes a hand off and he holds, and its second takes him off (after the first: hanging ${h1.hanging}, hand ${h1.hands[0]}, the word ONE HAND OFF: ${oneHand}; after the second: hanging ${h2.hanging})`);
+await standing(); await put(1002, 280, 48, Math.PI / 2); await page.waitForTimeout(300);
+const hung2 = await hangNow(), h3 = await hitN(3, 13000);
+check(hung2 && h3.hits === 3 && h3.hanging && h3.hands[0] * h3.hands[1] === -1 && h3.hands[1] * h3.hands[2] === -1, `at the end of its swing it comes once a round, and he holds through three hits, by one hand and then the other (hands ${h3.hands.join(', ')}; still hanging: ${h3.hanging})`);
+await page.waitForTimeout(700); await keys(['KeyS', 'Space']); const kicked = await until(w => __ed.PG.said === w && !__ed.PG.inYard.mover.hanging, await word('say.kick_off'), 'a kick off the hang'); await keys([]);
+check(kicked, 'hanging, the stick away from the wall and a jump kick off it, and the body says so');
+await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
