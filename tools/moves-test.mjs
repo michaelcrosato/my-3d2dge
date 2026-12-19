@@ -8,6 +8,7 @@
 //   both bodies: breakfall, grip, hit-sides, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
 //     (11b): lookat, lively-head; its gestures (11f): gestures
 //   the ground they walk (13c, 13e, in both editions): depth, slopes
+//   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
 //   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport)

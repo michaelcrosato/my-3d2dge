@@ -10,8 +10,8 @@ import { STATES } from '../figure-states.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); for (const f of [EDITIONS.full, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) {
-  const src = readFileSync(join(root, f), 'utf8'), feel = 'if (HOOKS.feel) HOOKS.feel.call(this, dt, s);'; if (f === EDITIONS.full && !src.includes(feel)) throw new Error('carry.mjs leaves the reactions (section 11e) out by the line that calls them, and it is not there');
-  vm.runInContext(src.replace(feel, ''), ctx, { filename: f });   // (the same switch turns on the reactions, whose breathing and flinch are not today's: react.mjs has those, and the two together)
+  const src = readFileSync(join(root, f), 'utf8'), feel = 'if (HOOKS.feel) HOOKS.feel.call(this, dt, s);', clock = 'HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined'; if (f === EDITIONS.full && !(src.includes(feel) && src.includes(clock))) throw new Error('carry.mjs leaves the reactions (section 11e) and the walk\'s waiting clock (11g) out by the lines that call them, and one is not there');
+  vm.runInContext(src.replace(feel, '').replace(clock, 'undefined'), ctx, { filename: f });   // (the same switch turns on the reactions, whose breathing and flinch are not today's, and the clock that waits: react.mjs has those, and the two together, stride.mjs the clock)
 }
 const E = ctx.My3D2dge, DT = 1 / 120, base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0, gait: true }, K = ['hipC', 'shC', 'head', 'kneeL', 'kneeR', 'footL', 'footR', 'elbowL', 'elbowR', 'handL', 'handR'], dist = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
 const rig = o => new E.Humanoid({ seed: 3, build: 'heroic', ...o }), run = (r, n, s = {}, dt = DT) => { for (let i = 0; i < n; i++) r.update(dt, { ...base, ...(typeof s === 'function' ? s(i) : s) }); return r; }, F = { frame: true };

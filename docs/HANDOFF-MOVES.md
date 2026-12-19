@@ -751,6 +751,14 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
   so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
   footstep each time it passes a half turn: a phase that is set skips no footfall's sound and fires none twice.
+  *Built, with C1 (Progress):* section 11g, behind `frame`, the full engine; its header says how. What measuring did not bear out: the phase
+  is not set from a foot at the let-go. Of 24 phases tried at the end of each of 20 moves the best is nearly always one place: one foot under
+  the body with its weight on it, the other passing it. So while a move has the feet the clock goes there by itself and waits, and whenever the
+  move lets go the first step is a whole one. Out of the air the left foot stands (the jump's pose leads with the right knee), not the one that
+  is forward. It crosses no half turn on the ground, so a roll has no footstep, where a quarter were heard inside moves and the next one double.
+  A new word of the state whose move has the feet goes into `FEET_OFF` there. Left to B7: a foot still slides while a pose lets go of it (8 to
+  20 units off a knee, off hands and knees, out of a crouch). Left to C2's pose: a hard landing at a run, whose three-point
+  landing slides 40 units while the body never slows. `tools/moves/stride.mjs`.
 - **B7. Feet that stay put** (all four): a foot that has planted is held where it stands, in the frame of what it stands
   on (a raft carries it), until it lifts; a big turn or a long stretch lets it go; on ice it slides. A pixel of skate
   shows from above (Carbon). Some of it is there: the natural gait plants its feet and times its last footfall to a
@@ -840,6 +848,11 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   the run when the stick is held, on the right foot (B6); let go, it settles. Half is there on an analog body: a
   roll's last beat comes up running at the speed the stick asks for, and with the natural gait a light landing at a
   run is run through. The slide, the crouch and the climb up (.9 s, let go of in its first beat alone) are the work.
+  *Built (Progress):* section 19r, `riseRunning: true` on the Mover and, for its slide, its climb up and its get-up, on the Platformer. With the
+  stick held, from the move's start until it runs: the climb up .9 s to .7, the slide .41 to .17 (it ends as it has slowed to a run; with
+  crouch held it slides on), the get-up 1.72 to 1.5 and hits miss as long as ever; a vault and a hop down keep the speed brought to them, where
+  they ended at rest. A landing and a crouch let go of had nothing to end: the body ran already, and now the figure does (B6). An entry of
+  `E.ACTIONS` names the beat it comes up in by `rise`. Rule 2's heavy moves, paid in full: the landing of a slam, a bonk, a hit's flinch.
 - **C2. A weighted landing, as one curve** (all four): hips and knees absorb by the speed met, from a step down to a deep
   crouch and on to the three-point landing (`rig.land(strength)` today, in a few steps); after a long fall at speed, a
   roll or a stumble on (with G1). Today the Mover sends three strengths, by how far it fell and not how fast: .4 for
@@ -1646,6 +1659,8 @@ on. The table under the lists is what was there before the work was shared out.
 - B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
 - B4, small answers of the body: #422. The switch: `frame`. For TM: a floor's push whose way is exactly 0 is not sent to other screens; send a small number.
 - B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
+- B6 with C1, the first step out of a move and the rise into stride: #435. The switches: `frame` for the figure, `riseRunning: true` for the
+  body (the yard's Mover, the side course's Platformer). For TM: lines of it stand in 17c (the step), 17e (the slide), 17h (the get-up), 16c, 16d.
 
 ### TM
 
