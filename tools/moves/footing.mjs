@@ -1,7 +1,7 @@
 // The Platformer's footing (E.PlatformMap, section 16; E.Platformer, sections 16b to 16d; the agent edition's map and
 // body where it has them): what the ground under the side views' body does to it, each case scripted with no browser,
 // at the engine's own 120 steps a second. Five faults stood here (docs/HANDOFF-MOVES.md, 0.21 to 0.25): each has its
-// case, and beside it what had to stay as it was.
+// case, and beside it what had to stay as it was; the sixth came with the stick.
 //   1. a ladder's top: down climbs down it, with a crouch of its own too (crouch, momentum, acrobatics); beside the
 //      ladder down still ducks, and up the ladder is what it was
 //   2. momentum on a slope: from rest the stick takes it up, either way, on a steep slope and a gentle one; let go, it
@@ -13,7 +13,9 @@
 //   5. a slope of one cell to a row: bodies 8, 9 and 12 wide, at a run and at twice that, go up it without a stop and
 //      down again; a block a slope does not reach, a wall on the block it does reach, and a block on the flat still
 //      stop it (both editions)
-//   6. random input over all of it: every number a number, the body never in a wall, the same run from the same seed
+//   6. a stick pushed part way (a pad's; right and up held is .71 of each): against a wall, at a ledge, clinging, kicking off
+//      a hang it does what a full one does, and faces one side or the other (the wall in both editions, the rest in the full)
+//   7. random input over all of it: every number a number, the body never in a wall, the same run from the same seed
 // Usage: node tools/moves/footing.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -173,6 +175,13 @@ for (const ed of ['full', 'agent']) {
     check(`${ed}: 24000 steps of random input, seed ${seed}`, !a.bad && !a.inWall && a.sum === b.sum, `numbers that are none ${a.bad}, steps in a wall ${a.inWall}, the same run twice ${a.sum === b.sum}`);
   }
 }
+
+// 6. a stick pushed part way
+for (const ed of ['full', 'agent']) { const E = ED[ed], C = 40, wall = (n, at = 12) => [...Array(11 - n).fill(' '.repeat(C)), ...Array(n - 1).fill(' '.repeat(at) + '#'.repeat(C - at)), '    @'.padEnd(at) + '#'.repeat(C - at), '#'.repeat(C)];
+  const go = (rows, o, a, after, n = 800) => { const map = new E.PlatformMap({ rows, legend: { '#': 1, '@': 'hero' }, types: { 1: { style: 'stone' } } }), p = map.find('hero'), h = new E.Platformer({ x: p.x, z: p.z, w: 9, h: 28, run: 100, jump: 300, ...o }), out = { wall: 0, hang: 0, cling: 0, face: new Set(), vx: null, held: 0 }; let at = 0, gone = 0; for (let i = 0; i < n; i++) { const held = h.hanging || h.clinging, jump = !at && h.x > 172 && h.onGround; if (jump) at = i; if (held) out.held++; const off = after && (gone || out.held > 20); h.update(DT, map, off ? { x: -a, jump: after === 'jump', jumpPressed: after === 'jump' && !gone } : { x: a, jump: !!at, jumpPressed: jump }); if (off && !gone) { gone = 1; out.vx = h.vx; out.climb = !!h.climbUp; out.let = !h.clinging; } if (h.hitWall) out.wall++; if (h.hanging) { out.hang++; out.face.add(h.facing); } if (h.clinging) out.cling++; } return out; };
+  const W = [1, .9, .71, .5].map(a => go(wall(8), { wallJump: true }, a).wall); check(`${ed}: a stick pushed part way keeps to a wall`, W.every(v => v > 300), W.join(' ')); if (ed === 'agent') continue;
+  const L = [1, .9, .71, .5].map(a => go(wall(4), { ledge: true }, a)), K = [1, .9, .5].map(a => go(wall(4), { ledge: true }, a, 'jump')), G = [1, .9, .5].map(a => go(wall(8), { wallCling: true }, a)), A = [1, .9, .5].map(a => go(wall(8), { wallCling: true }, a, 'let go'));
+  check(`${ed}: ... catches a ledge, and faces it`, L.every(o => o.hang > 300 && [...o.face].join() === '1'), L.map(o => `${o.hang} facing ${[...o.face]}`).join(', ')); check(`${ed}: ... a jump with it held away kicks off the hang`, K.every(o => Math.round(o.vx) === -100 && !o.climb), K.map(o => f1(o.vx)).join(' ')); check(`${ed}: ... clings to a wall, and lets go as it is pulled away`, G.every(o => o.cling > 300) && A.every(o => o.let), G.map(o => o.cling).join(' ')); }
 
 check('the engine warned of nothing', !warns.length, warns.slice(0, 3).join(' | '));
 console.log(problems.length ? `\nfooting: ${problems.length} FAILED\n  ` + problems.join('\n  ') : '\nfooting: all passed');
