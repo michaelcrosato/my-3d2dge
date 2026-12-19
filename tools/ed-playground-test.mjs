@@ -18,7 +18,10 @@
 //      stand in, and its last entry is the Mocap Lab; a looping clip lets go of him when another reel is taken
 //   7. the addresses: #playground/yard/<hero>/<version>, #playground/side, #gallery/playground/side, #gallery/clips/<set:clip>
 //   8. on a phone: the new version's buttons and the bar (MENU, HERO, GAME / NEW, VIEW), its taps, and the game's own
-//      buttons in the game version
+//      buttons in the game version; the touch set (Part F's F6): a ninth button, THINGS, opens the wheel of his things
+//      beside the buttons and under none, a tap on an entry readies it, a second tap of the button is the wheel of his
+//      gestures and a tap beside a wheel closes it; the stick at its rim sprints and short of it runs, with no SPRINT
+//      button shown; with the touch assists off the button is there and the rim is a run
 //   9. from above (Top-down, where figures are drawn taller than the world): on the monkey bars his figure takes their
 //      scale, and a crouch lets go of them with no slam; hanging from a ledge it is drawn down from the lip; talking, he
 //      stands beside the villager, not between him and the camera; the rope is taken once a flight
@@ -30,7 +33,10 @@
 //      a jump press in the air off the ledge opens the glide, which sinks slowly and rises over the fan; A5: at a run
 //      the roll button dives, and the wall meets the dive in the air: a bonk; C6, at the same wall: thrown back he sits
 //      down and shakes it off, a full sprint into it does the same and a run only leans, and a long jump at the lower
-//      wall beside it catches its lip; A6: a crouch crawls up to the long grass and sneaks through it)
+//      wall beside it catches its lip; C3, on the same run: a jump out of a full sprint keeps the sprint's speed in the
+//      air, and the stick let go he sails on; A6: a crouch crawls up to the long grass and sneaks through it; C2, the
+//      drop garden: a run off each of its five tops lands ever harder on one curve, off the fourth he rolls out of it, off
+//      the highest he lands hard, and the tops are stairs from their east end)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -43,11 +49,14 @@
 //      go at full; 1 the sword again; 3 puts it away, and J draws the sword and cuts on the same press; 4 is an empty
 //      slot; the d-pad readies and neither walks him nor takes the next hero; 1 held opens the wheel of his things, an
 //      entry lit under it by its key while he walks on, readied as the button is let go; 3 held the wheel of his
-//      gestures; a hero with no person's body has no slots, and J is his strike; by touch one button of the bar takes
-//      the next thing
+//      gestures; a hero with no person's body has no slots, and J is his strike (by touch: 8, the touch set)
 //   13. the use button (Part F's F3; the engine's E.Use): it has the one thing in front of him, by a set order and then
 //      the nearest: beside the villager with a pot at his feet the prompt is the villager's (a person before a pickup,
 //      though the pot is nearer); his back to the villager, it is the pot's, from any side, and E picks it up
+//   14. the right stick's order (Part F's F4), with a controller of the test's own: pushed to a side it turns the view a
+//      step at once and, held, on; with a wheel open it lights the wheel's entry and the view stays, also once the wheel
+//      is let go with the stick still pushed; with the bow drawn it aims (he turns to the way it points, the view
+//      stays, the arrow flies there); and the mouse aims the drawn bow once it moves, but not lying where it lay
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -474,6 +483,23 @@ const lj = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = 
 check(lj.hung && !lj.bonk, `a long jump at the lower wall beside it catches its lip, and no bonk (${lj.trick || 'no trick'}${lj.bonk ? ', a bonk' : ''})`);
 await page.waitForTimeout(500); await page.keyboard.press('KeyC');   // (a crouch lets go of the lip, once he has swung in under it: a press before that is not read)
 check(await until(() => { const m = __ed.PG.inYard.mover; return !m.hanging && m.onGround; }, null, 'down from the lip'), 'and a crouch lets go of it');
+// C3, the air (the yard's body is made with airSteer): from further south along the same run, a jump out of a full
+// sprint keeps the sprint's speed in the air (without the switch it flew 56 units and landed at a run's 85 a second),
+// and with the stick let go as he leaves the ground he sails on (it stopped him in mid-air: 31 units, landed still)
+const sprintJump = letGo => ev(letGo => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), m = __ed.PG.inYard.mover; let st = 0, x0 = 0, y0 = 0;
+  Object.assign(m, { x: 712, y: 300, z: 0, vx: 0, vy: 0, facing: -Math.PI / 2 }); I.hold('up', true); I.hold('sprint', true);
+  const end = r => { for (const a of ['up', 'sprint', 'jump']) I.hold(a, false); done(r); };
+  (function look() { const m = __ed.PG.inYard.mover;
+    if (st === 0 && m.y < 230 && m.onGround) { I.hold('jump', true); st = 1; x0 = m.x; y0 = m.y; }
+    else if (st === 1 && !m.onGround) { st = 2; if (letGo) { I.hold('up', false); I.hold('sprint', false); } }
+    else if (st === 2 && m.onGround) return end({ len: Math.hypot(m.x - x0, m.y - y0), sp: Math.hypot(m.vx, m.vy) });
+    if (performance.now() - t0 > 8000) end(null); else requestAnimationFrame(look); })(); }), letGo);
+await station('bonk'); await page.waitForTimeout(200);
+let sj = await sprintJump(false); await standing();
+check(sj && sj.len > 68 && sj.sp > 110, `C3: a jump out of a full sprint keeps its speed in the air: it flies a sprint's length and lands at a sprint (${sj ? sj.len.toFixed(0) + ' units, landed at ' + sj.sp.toFixed(0) + ' a second' : 'never landed'})`);
+await station('bonk'); await page.waitForTimeout(200);
+sj = await sprintJump(true); await standing();
+check(sj && sj.len > 55 && sj.sp > 60, `and with the stick let go in the air he sails on (${sj ? sj.len.toFixed(0) + ' units, landed at ' + sj.sp.toFixed(0) + ' a second' : 'never landed'})`);
 // A6, the long grass (its patch is y 176 to 240): from its reset point north, crouched: he crawls up to it, sneaks
 // through it on his feet, and crawls on out of its far side
 await station('grass');
@@ -483,6 +509,38 @@ check(await until(w => { const m = __ed.PG.inYard.mover; return m.y < 236 && m.y
   'A6: in the long grass the crouch sneaks, on his feet and faster than a crawl');
 check(await until(() => { const m = __ed.PG.inYard.mover; return m.y < 172 && m.crawling && m.crawl; }, null, 'a crawl again'), 'and out of its far side he crawls again');
 await keys([]); await page.keyboard.press('KeyC');
+
+// C2, the drop garden (the yard's body is made with landBySpeed): tops of 12, 24, 48, 68 and 80 against the north wall of
+// the east strip. A run south off each, and the landing the yard keeps (PG.inYard.landing: how hard, 0 to 1.5, and
+// whether he rolled out of it or it hurt): the three lower ones bend his knees ever deeper, off the fourth he rolls
+// out of it (and with the stick pulled back in the air a hand goes down), off the highest he lands hard; and the tops
+// are stairs, from the east end
+await station('drops');
+const runOff = (c, h, back) => ev(([c, h, back]) => new Promise(done => { const I = __ed.game.input, t0 = performance.now(); let left = false;
+  Object.assign(__ed.PG.inYard.mover, { x: (c + 1) * 16, y: 24, z: h, vx: 0, vy: 0, vz: 0, facing: Math.PI / 2 });
+  const end = r => { I.hold('down', false); I.hold('up', false); done(r); };
+  setTimeout(() => { I.hold('down', true);
+    (function look() { const m = __ed.PG.inYard.mover;
+      if (!m.onGround && !left) { left = true; if (back) { I.hold('down', false); I.hold('up', true); } }
+      if (left && m.onGround && m.z < 1) return end(__ed.PG.inYard.landing);
+      if (performance.now() - t0 > 8000) return end(null); requestAnimationFrame(look); })(); }, 300); }), [c, h, !!back]);
+const landed = async (c, h, back) => { const l = await runOff(c, h, back); await standing(); await page.waitForTimeout(250); return l || { land: -1, roll: false, hurt: false }; };
+const d12 = await landed(54, 12), d24 = await landed(52, 24), d48 = await landed(50, 48);
+check(d12.land > .05 && d12.land < d24.land && d24.land < d48.land && d48.land < 1 && ![d12, d24, d48].some(l => l.roll || l.hurt), `C2: a run off each of the three lower tops bends his knees ever deeper, on one curve, and he runs on (${[d12, d24, d48].map(l => l.land.toFixed(2)).join(', ')} of 1)`);
+const d68 = await landed(48, 68), d68b = await landed(48, 68, true);
+check(d68.roll && !d68.hurt && d68b.land >= 1 && !d68b.roll && !d68b.hurt, `off the fourth, 68, he rolls out of it at a run; with the stick pulled back in the air a hand goes to the ground (${d68b.land.toFixed(2)})`);
+const d80 = await landed(46, 80);
+check(d80.hurt && d80.land > d68b.land && !d80.roll, `and off the highest he lands hard, with no roll (${d80.land.toFixed(2)})`);
+await ev(() => { __ed.PG.spot('drops'); }); await page.waitForTimeout(300);
+const up = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), seen = []; let jt = 0;
+  Object.assign(__ed.PG.inYard.mover, { x: 56 * 16 + 8, y: 40, z: 0, vx: 0, vy: 0, facing: Math.PI }); I.hold('left', true);
+  const end = r => { I.hold('left', false); I.hold('jump', false); done(r); };
+  (function look() { const m = __ed.PG.inYard.mover, now = performance.now();
+    if (m.onGround && !m.action && [12, 24, 48, 68, 80].includes(Math.round(m.z)) && seen[seen.length - 1] !== Math.round(m.z)) seen.push(Math.round(m.z));
+    if (m.onGround && m.hitWall && now > jt) { I.hold('jump', true); jt = now + 600; setTimeout(() => I.hold('jump', false), 450); }
+    if (m.onGround && Math.round(m.z) === 80) return end(seen); if (now - t0 > 15000) return end(seen); requestAnimationFrame(look); })(); }));
+check(up[up.length - 1] === 80 && up.includes(48) && up.includes(68), `and the tops are stairs: from the east end a jump at each face takes him up to the highest (${up.join(' > ')})`);
+await ev(() => { __ed.PG.spot('drops'); }); await page.waitForTimeout(200); await shot('10-drops');
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
@@ -776,6 +834,72 @@ check(u.prompt === 'pick_up' && u.kind === 'pickup', `his back to the villager, 
 await page.keyboard.press('KeyE');
 check(await until(() => !!__ed.PG.inYard.mover.holding, null, 'the pot picked up') && await until(() => __ed.PG.prompt === 'throw', null, 'the prompt for what he holds'), 'E takes the thing the prompt names, and the prompt is then the throw\'s');
 
+// ---- 14. the right stick's order ----
+console.log('\n14. the right stick: a wheel\'s, else the drawn bow\'s aim, else the view\'s turn (Part F: F4)');
+await open('playground');
+{
+// a controller of the test's own, read by the engine as a real one is (navigator.getGamepads)
+await ev(() => { const pad = window.__pad = { index: 0, id: 'test pad', connected: true, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })) }; navigator.getGamepads = () => [pad]; });
+const rstick = (x, y) => ev(([x, y]) => { window.__pad.axes[2] = x; window.__pad.axes[3] = y; window.__pad.timestamp++; }, [x, y]);
+const yawNow = () => ev(() => __ed.game.yaw || 0), level = () => ev(() => { __ed.game.rotateView(-(__ed.game.yaw || 0)); });
+const facing = () => ev(() => { const Y = __ed.PG.inYard, m = Y.mover, a = Y.arrows[0]; return { f: m.facing, lock: !!m.lock, aim: !!(m.lock && m.lock.aim), bow: Y.bow.st, shot: a ? Math.atan2(a.d[1], a.d[0]) : null }; });
+const off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+await page.waitForTimeout(300); const yaw0 = await yawNow();
+await rstick(1, 0);
+const once = await until(a => (__ed.game.yaw || 0) === (a + 45) % 360, yaw0, 'the view turned a step by the stick');
+const on = await until(a => (__ed.game.yaw || 0) === (a + 135) % 360, yaw0, 'the view turned on, the stick held');
+await rstick(0, 0); await page.waitForTimeout(250); const held = await yawNow(), steps = ((held - yaw0 + 360) % 360) / 45;
+await page.waitForTimeout(450);
+check(once && on && steps >= 3 && Number.isInteger(steps) && await yawNow() === held, `the right stick pushed to a side turns the view a step at once, and held it turns on, a step at a time (${steps} steps, from ${yaw0} to ${held}; let go it stays)`);
+await rstick(-1, 0); await page.waitForTimeout(120); await rstick(0, 0);
+check(await until(a => (__ed.game.yaw || 0) === (a + 315) % 360, held, 'a step back by a flick'), 'and a flick the other way turns it a step back');
+await level(); await page.waitForTimeout(150);
+// a wheel open has the stick: it lights an entry and the view stays, also once the wheel is let go with the stick still pushed
+await page.keyboard.down('Digit1');
+await until(() => __ed.PG.inYard.wheels.things.open, null, 'the wheel of his things open');
+await rstick(1, 0); await page.waitForTimeout(400);
+let w = await ev(() => ({ lit: __ed.PG.inYard.wheels.things.i, yaw: __ed.game.yaw || 0 }));
+await page.keyboard.up('Digit1'); await page.waitForTimeout(700);
+let after = await ev(() => ({ ready: __ed.PG.inYard.ready, yaw: __ed.game.yaw || 0 }));
+check(w.lit === 1 && w.yaw === 0 && after.ready === 'bow' && after.yaw === 0, `with a wheel open the stick is the wheel's: it lights the entry it points at, which is readied as the button is let go, and the view does not turn, nor after it with the stick still pushed (lit ${w.lit}, the ${after.ready} ready, the view at ${after.yaw})`);
+await rstick(0, 0); await page.waitForTimeout(120); await rstick(1, 0);
+check(await until(() => (__ed.game.yaw || 0) === 45, null, 'the view turned by a new push'), 'back in the middle and pushed again, it turns the view');
+await rstick(0, 0); await level(); await page.waitForTimeout(150);
+// the bow drawn: the stick aims it, through the view (down on the stick is down the screen); he faces the aim, the view stays, and the arrow goes that way
+const downWay = await ev(() => { const d = __ed.game.view.screenDirToGround(0, 1); return Math.atan2(d[1], d[0]); });
+const leftWay = await ev(() => { const d = __ed.game.view.screenDirToGround(-1, 0); return Math.atan2(d[1], d[0]); });
+await page.keyboard.down('KeyJ');
+await until(() => __ed.PG.inYard.bow.st === 'draw', null, 'the bow drawn');
+await rstick(0, 1);
+const aimed = await until(a => { const m = __ed.PG.inYard.mover; return Math.abs(Math.atan2(Math.sin(m.facing - a), Math.cos(m.facing - a))) < .1; }, downWay, 'his face to the stick\'s aim');
+let f = await facing(); const yawAim = await yawNow();
+check(aimed && f.aim && yawAim === 0, `with the bow drawn the stick aims it: he turns to the way it points, and the view stays (facing ${f.f.toFixed(2)}, the stick's way ${downWay.toFixed(2)}, the view at ${yawAim})`);
+await rstick(-1, 0);
+await until(a => { const m = __ed.PG.inYard.mover; return Math.abs(Math.atan2(Math.sin(m.facing - a), Math.cos(m.facing - a))) < .1; }, leftWay, 'his face to the stick\'s new aim');
+await until(() => __ed.PG.inYard.bow.k > .98, null, 'a full draw, aimed'); await shot('14-aim');
+await page.keyboard.up('KeyJ');
+const flew = await got(() => { const q = __ed.PG.inYard.arrows[0]; return q ? Math.atan2(q.d[1], q.d[0]) : false; }, null, 'the aimed shot');
+check(flew !== null && off(flew, leftWay) < .1, `and the arrow flies the way it was aimed (${flew !== null ? flew.toFixed(2) : 'none'}, the stick's way ${leftWay.toFixed(2)})`);
+await quiet(); await rstick(0, 0); await page.waitForTimeout(250);
+f = await facing();
+check(!f.lock && await yawNow() === 0, 'the shot leaves no aim behind, and the view where it was');
+// by the mouse: moved while the bow is drawn it aims; left lying where it lay before the draw, it does not
+const cv = await ev(() => { const q = document.querySelector('canvas').getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; });
+await page.mouse.move(cv[0] + cv[2] * .25, cv[1] + cv[3] * .45); await page.mouse.move(cv[0] + cv[2] * .2, cv[1] + cv[3] * .4);
+await page.keyboard.press('KeyD'); await page.waitForTimeout(400);   // (a step on the keys: the pad is no longer the last to aim, and he faces along it)
+const before = (await facing()).f;
+await page.keyboard.down('KeyJ');
+await until(() => __ed.PG.inYard.bow.k > .98, null, 'a full draw, the mouse lying still');
+f = await facing();
+check(!f.aim && off(f.f, before) < .05, `a mouse left lying over the yard since before the draw aims nothing: he draws the way he faces (${f.f.toFixed(2)}, as before ${before.toFixed(2)})`);
+await page.mouse.move(cv[0] + cv[2] * .22, cv[1] + cv[3] * .42);
+const mouseWay = await ev(() => { const g = __ed.game.mouseGround(), m = __ed.PG.inYard.mover; return g ? Math.atan2(g[1] - m.y, g[0] - m.x) : null; });
+const turned = mouseWay !== null && await until(a => { const m = __ed.PG.inYard.mover; return !!(m.lock && m.lock.aim) && Math.abs(Math.atan2(Math.sin(m.facing - a), Math.cos(m.facing - a))) < .1; }, mouseWay, 'his face to the pointer');
+await page.keyboard.up('KeyJ');
+const flewM = await got(() => { const q = __ed.PG.inYard.arrows[0]; return q ? Math.atan2(q.d[1], q.d[0]) : false; }, null, 'the shot by the mouse');
+check(turned && flewM !== null && off(flewM, mouseWay) < .1, `moved while the bow is drawn, the mouse aims it: he turns to the pointer and the arrow flies there (${flewM !== null ? flewM.toFixed(2) : 'none'}, the pointer's way ${mouseWay !== null ? mouseWay.toFixed(2) : 'none'})`);
+await quiet(); await ev(() => { navigator.getGamepads = () => []; });
+}
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
 await fresh({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -783,15 +907,48 @@ await open('playground');
 await page.touchscreen.tap(422, 200); await page.waitForTimeout(300);
 const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act));
 let b = await buttons();
-check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's eight buttons and the bar (${b.join(' ')})`);
+check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar (${b.join(' ')})`);
 const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
-// the bar's button for what his hands have ready: each tap takes the next (the sword, the bow, put away), its word the thing's
-const readyWord = () => ev(() => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.offsetParent ? q.dataset.pgw + ' ' + __ed.PG.inYard.ready : 'none'; });
-check(b.includes('pgReady') && await until(() => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.dataset.pgw === 'sword'; }, null, 'the bar\'s readied thing'), `and the bar says what his hands have ready (${await readyWord()})`);
-const turns = [];
-for (const want of ['bow', 'away', 'sword']) { await tapAct('pgReady'); await until(w => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.dataset.pgw === w && __ed.PG.inYard.ready === w; }, want, 'the next thing by a tap: ' + want); turns.push(await readyWord()); }
-check(turns.join(', ') === 'bow bow, away away, sword sword', `each tap of it takes the next: the bow, put away, the sword (${turns.join(', ')})`);
-await tapAct('pgReady'); await until(() => __ed.PG.inYard.ready === 'bow', null, 'the bow by a tap'); await page.waitForTimeout(350);
+// F6, the touch set: a ninth button in the corner of the eight opens the wheel of his things beside them (never under
+// them), a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a tap beside a wheel
+// closes it; and with the touch assists on, sprint is the stick at its rim and the SPRINT button is not shown
+const shown = a => ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]'); return !!q && !!q.offsetParent && getComputedStyle(q).visibility !== 'hidden'; }, a);
+const things = () => ev(() => { const q = document.querySelector('.ed-touch-actions [data-act="pgReady"]'), Y = __ed.PG.inYard; return { word: q ? q.dataset.pgw : 'none', n: document.querySelectorAll('.ed-touch-actions [data-act]').length, ready: Y.ready, things: Y.wheels.things.open, gestures: Y.wheels.gestures.open, gesture: Y.gesture }; });
+const worded = (w, what) => until(w => { const q = document.querySelector('.ed-touch-actions [data-act="pgReady"]'); return !!q && q.dataset.pgw === w; }, w, what);
+// an entry of a wheel on the page (CSS pixels), and what stands there: the canvas, or a button over it
+const entry = (which, i) => ev(([which, i]) => { const w = __ed.PG.inYard.wheels[which], at = w.entryAt(i), c = document.querySelector('canvas'), rc = c.getBoundingClientRect(), sc = __ed.game.screen, x = rc.left + at[0] / sc.W * rc.width, y = rc.top + at[1] / sc.H * rc.height, a = document.querySelector('.ed-touch-actions').getBoundingClientRect(); return { x, y, free: document.elementFromPoint(x, y) === c, beside: x < a.left && y > a.top - 80 }; }, [which, i]);
+let t9 = (await worded('things', 'the THINGS button')) && await things();
+check(t9 && t9.n === 9 && !(await shown('sprint')) && !(await buttons()).filter(a => a === 'pgReady').some((a, i) => i > 0), `a ninth button, THINGS, stands with the eight, and with the touch assists on SPRINT is not shown: sprint is the stick's rim (${t9 && t9.n} buttons)`);
+await tapAct('pgReady');
+const openT = await until(() => __ed.PG.inYard.wheels.things.open, null, 'the wheel of his things by a tap'), eBow = await entry('things', 1); await shot('8-phone-wheel');
+check(openT && eBow.free && eBow.beside && await worded('gestures', 'the button\'s next word'), `a tap of THINGS opens the wheel of his things beside the buttons, in the thumb's reach and under none of them (an entry at ${Math.round(eBow.x)}, ${Math.round(eBow.y)})`);
+await page.touchscreen.tap(eBow.x, eBow.y);
+check(await until(() => { const Y = __ed.PG.inYard; return Y.ready === 'bow' && !Y.wheels.things.open; }, null, 'the bow by a tap on its entry') && await worded('things', 'the button\'s word again'), 'a tap on an entry readies it and closes the wheel');
+await tapAct('pgReady'); await until(() => __ed.PG.inYard.wheels.things.open, null, 'the wheel of his things again'); await tapAct('pgReady');
+const openG = await until(() => { const W = __ed.PG.inYard.wheels; return W.gestures.open && !W.things.open; }, null, 'the wheel of his gestures by a second tap'), eG = await entry('gestures', 0);
+check(openG && eG.free && await worded('close', 'the button\'s third word'), 'a second tap of the button is the wheel of his gestures');
+await page.touchscreen.tap(eG.x, eG.y);
+check(await until(() => { const Y = __ed.PG.inYard; return !!Y.gesture && !Y.wheels.gestures.open; }, null, 'a gesture by a tap on its entry'), `and a tap on an entry makes the gesture (${(await things()).gesture})`);
+await until(() => !__ed.PG.inYard.gesture, null, 'the gesture over');
+await tapAct('pgReady'); await until(() => __ed.PG.inYard.wheels.things.open, null, 'the wheel once more'); await page.touchscreen.tap(422, 60);
+t9 = await until(() => !__ed.PG.inYard.wheels.things.open, null, 'the wheel closed by a tap beside it') && await things();
+check(t9 && t9.ready === 'bow' && !t9.gestures, 'a tap beside a wheel closes it with nothing picked');
+// the stick at its rim sprints, short of it he runs; with the touch assists off the SPRINT button is there, and the rim is a run
+const cdp = await page.context().newCDPSession(page), finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ id: 7, x, y }] });
+const pace = () => ev(() => { const m = __ed.PG.inYard.mover, I = __ed.game.input; return { k: m.sprintK, sp: Math.hypot(m.vx, m.vy), push: Math.hypot(I.stick[0], I.stick[1]), held: I.down('sprint') }; });
+const stood = await ev(() => { const m = __ed.PG.inYard.mover; return [m.x, m.y]; });   // (where he stands: put back there after the runs, which may end in the pond)
+await finger('touchStart', 150, 250); await finger('touchMove', 150, 228); await finger('touchMove', 150, 204);
+const rimmed = await until(() => __ed.PG.inYard.mover.sprintK > .9, null, 'a sprint at the stick\'s rim'); let pc = await pace();
+check(rimmed && pc.push > .9 && pc.held, `the stick pushed to its rim sprints (pushed ${pc.push.toFixed(2)}, at ${Math.round(pc.sp)} a second)`);
+await finger('touchMove', 150, 222);
+const eased = await until(() => { const m = __ed.PG.inYard.mover; return m.sprintK < .1 && Math.hypot(m.vx, m.vy) > 20; }, null, 'a run short of the rim'); pc = await pace();
+check(eased && pc.push < .9 && !pc.held, `and short of the rim he runs (pushed ${pc.push.toFixed(2)}, at ${Math.round(pc.sp)} a second)`);
+await ev(() => __ed.game.settings.set('assists', false)); await finger('touchMove', 150, 204);
+const btn = await until(() => { const q = document.querySelector('.ed-touch [data-act="sprint"]'); return !!q && getComputedStyle(q).visibility !== 'hidden'; }, null, 'the SPRINT button with the assists off'); await page.waitForTimeout(400); pc = await pace();
+check(btn && pc.push > .9 && !pc.held && pc.k < .1, `with the touch assists off the SPRINT button is there, and the rim is a run as before (pushed ${pc.push.toFixed(2)}, sprint ${pc.k.toFixed(2)})`);
+await finger('touchEnd'); await ev(() => __ed.game.settings.set('assists', true));
+await ev(at => { Object.assign(__ed.PG.inYard.mover, { x: at[0], y: at[1], z: 0, vx: 0, vy: 0, vz: 0 }); }, stood);
+await until(() => { const q = document.querySelector('.ed-touch [data-act="sprint"]'); return !!q && getComputedStyle(q).visibility === 'hidden'; }, null, 'the SPRINT button gone again with the assists on'); await standing(); await page.waitForTimeout(350);
 await tapAct('attack'); check(await until(() => __ed.PG.inYard.arrows.length > 0, null, 'an arrow by a tap'), 'and with the bow in hand a tap of the attack button shoots');
 await shot('8-phone-bow');
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');

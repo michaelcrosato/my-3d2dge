@@ -109,10 +109,13 @@ body's state and the world in front of it. Both are an option a game takes: ever
   lit; a click or a tap on an entry picks it at once. It never pauses or slows the game: the body moves on by the left
   stick under it, a pick is input like any other (a recorded session replays it), and a pick never makes a move.
 - **By touch** a button of the game's readies the next thing or opens the wheel (`wheel.show()`: a tap on an entry
-  picks, a tap beside them closes it).
+  picks, a tap beside them closes it). A wheel drawn on the canvas must not stand under the game's own touch buttons,
+  which would take its taps: set `wheel.x` and `wheel.y` beside them (`wheel.entryAt(i)` says where its entries
+  stand).
 - **In Emberdeep** the playground's yard has them (the new version; `93-playground.js`): the sword, the bow and his
   hands free on the first three slots, the first held for the wheel of his things and the third for the wheel of his
-  gestures. Emberdeep's own game keeps its d-pad as it is.
+  gestures. By touch a ninth button, THINGS, opens the wheel of his things beside the buttons, and its second tap the
+  wheel of his gestures. Emberdeep's own game keeps its d-pad as it is.
 
 ## The use button, one prompt
 
@@ -134,6 +137,39 @@ says what it would do. `E.Use` picks that one thing; the game does it and shows 
   comes up, and the press would have to wait for that).
 - `use.choose(thing)` puts one thing over the order while it stays in reach, for a game that lets the player pick
   between two; `use.all` lists what is in reach, in the order the button would take them.
+
+## The right stick, one order
+
+A game with a wheel, an aim and a camera to turn gives the right stick three jobs. They never meet when they are
+asked in one order:
+
+1. **A wheel open has it.** The stick lights the entry it points at (`E.Wheel` reads it itself).
+2. **Else an aim held has it** (a bow drawn, a throw wound up). `game.aimAngle(body)` is the way the player aims, or
+   null while nothing aims and the body keeps its own facing. The stick aims through the view: up on the stick is up
+   the screen, however the view is turned. On a keyboard the mouse aims, from the body to the point under the
+   pointer. With `{ since }` (a time of `input.clock`: when the aim began) a mouse that has lain still since then,
+   no button of it down, aims nothing, so a pointer left over the game does not aim for a player on the keys.
+3. **Else it turns the camera**, in a game that turns one. In a ground view the turn is by steps: `PadRAxisLeft` and
+   `PadRAxisRight` (the stick past halfway to a side) on two actions of the game's own, `input.repeat(action, delay,
+   rate)` to turn on while it is held, and each step a `game.rotateView(45)`. A push begun for a wheel or an aim
+   turns nothing until the stick has been back in the middle, so letting a wheel go never swings the view.
+
+The engine offers the aim and the turn and a game chooses: in a 2D game the stick aims at all times (Emberdeep's own
+game), in a 3D one it looks. Choosing between two things in reach is the stick's only where a game gives it that
+over the camera (`use.choose`).
+
+- **In Emberdeep** the playground's yard has the order (the new version; `93-playground.js`, `stickStep`): the two
+  wheels, then the drawn bow's aim (he turns to it and the arrow flies there; the mouse aims it too, once it moves
+  or draws by its button), then the view's turn, the same step the keys [ and ] make, at once and on while held.
+  Emberdeep's own game keeps the stick as its aim.
+
+## Touch: sprint at the stick's rim
+
+Where a game has more buttons than a thumb's corner holds, sprint can leave the buttons: with the touch assists on
+(`input.assist`), the stick pushed past nine tenths (`input.stickOn`, `input.stick`) is the sprint, and the freed
+place goes to something else. With the assists off the SPRINT button is there, since a touch screen adds to how a
+game plays and changes nothing of it. The 3D shooter does this, and the playground's yard does (`rimStep`: it holds
+the sprint action as its button would, `input.hold('sprint', on)`, so everything that reads the action reads the rim).
 
 ## By genre
 

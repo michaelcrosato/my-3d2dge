@@ -275,7 +275,8 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
   whatever `stepUp` is (`_mx`), for a body of any width at any speed. One 12 wide never got up at all, and one 8 wide
   stopped at twice a run.
 - **0.26. Every hop down takes .34 s, whatever the drop**: `E.ACTIONS.hopDown` (section 17b) works out how much longer a
-  deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it.
+  deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it. *Mended:* it sets the
+  beat's length now, .34 s on the level, .39 from 10, .55 from 48.
 
 The side course had its ways round the first five (A9, at its end). They are gone (#369).
 
@@ -635,6 +636,20 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   and locked feet, knees and elbows solved → secondary motion (the head's look, cape, hair, a weapon's sway) → the joints
   and the events published. The poser reads the controller's state; it never asks the world and never moves the root
   (Grok). A weapon's sway is drawn only: `tip()` stays where the solve has it, since shots leave from it.
+  *Built (the pull request is in [Progress](#progress)):* `update` is a list of steps (`_read`, `_weigh`, `_clock`, `_strike`, the
+  solve, the moves, the limbs, the tilt, the cloth, the look, the trail), and the solve another (the trunk, where the feet and
+  the hands go, the ground, the arms and legs, the blade, lying down). What each weight is has a layer and a public name
+  (`E.Humanoid.LAYERS`, `rig.layers()`; tilt, roll and spin are angles of the whole body and are in none). What the code did
+  not bear out: today's poser cannot be put in the order above and keep its numbers. Its layers alternate: in the hands the
+  flinch lies under the aim, the held poses and the ladder; half of the base (swimming, crawling, sitting, swinging) is laid
+  after the blow and the limbs' solve; a landing and a flinch are terms of the trunk's one sum. The flinch alone, laid after
+  the held poses, moved a joint on 1,843 steps of a test of 65,840, by up to 8.9; laid last, on 3,267, by up to 13.7. So each
+  stands where it stood, named. The cloth has moved to its place at the end; in the solve the trunk is finished before the
+  feet, and the ground and the limbs are passes of their own. The order above is for B2's frame, behind its switch.
+  `tools/figure-same.mjs` holds a figure to an older engine's bit for bit (14 s, and 5 for the agent edition with `--agent`):
+  every state and every state into every other, odd steps, clips, bodies at play. The list of states this part first asked to
+  compare sees too little alone: it caught 48 of 120 numbers changed by a billionth. Run the tool for any change to the figure
+  that must not show with its switch off, and add a state to it with each new name.
 - **B2. An action, defined once** (Astra, Grok, Muse): what starts it, its mask, its priority, what may interrupt it and
   when, its blend in and out (a few hundredths of a second read crisp: Grok, Muse), its contact windows, its events,
   and how it moves the body. A pose function and a captured clip obey the same contract. A clip never owns the body:
@@ -730,8 +745,24 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   a fall over 6, 1 from `rollAt` (26, less than the body's own height, and 1 already puts a hand down) and 1.2 from
   `hurtAt` (72); a fall of 26 or more landed on the move plays the landing roll. The Platformer's landing squashes by
   its speed already. One curve of the speed met takes the three's place, behind its switch.
+  *In the playground (station):* the yard's new body is made with `landBySpeed: true`, and its station is the drop
+  garden (`#playground/yard/<hero>/new/drops`), the first ground of the bigger playground: the yard is twelve columns
+  wider to the east (58 x 28), and against the new strip's north wall stand five tops, two cells by three, rising
+  westward: 12, 24, 48, 68 and 80. A run south off each lands at .15, .34 and .74 of 1 (his knees alone, ever
+  deeper), off the fourth he rolls out of it, and with the stick pulled back in the air a hand goes down (1.07); off
+  the highest he lands hard (1.26, the fall that hurts). The fourth is 68 where #376 says 64: a run off a top of
+  exactly 64 is a fall of 63.95 by the step he leaves it on, .9999 of 1, and neither the hand nor the roll came. The
+  tops are stairs from their east end (a jump at each face), a walk off one of 48 or more lowers him to hang first
+  (A4), and no sail opens over the garden (a press in the air there is the landing's own). `PG.inYard.landing` keeps
+  the yard's last landing for a tool (`{ land, roll, hurt }`). The page is 2,369 bytes larger for it.
 - **C3. Steering in the air** (Grok, Astra, Carbon): chest, hips and knees turn toward the stick in flight, so the
   landing already faces the way out; the air control itself by commitment (rule 5).
+  *In the playground (station):* the yard's new body is made with `airSteer: true`. It has no station of its own: it is
+  every jump in the yard, and the long run to the bonk's wall shows it best (`#playground/yard/<hero>/new/bonk`, from
+  further south). Measured there: a jump out of a full sprint flies 78 units and lands at the sprint's 125 a second
+  (56, landing at 85, without the switch); the stick let go in the air, he sails 71 and lands at 95 (31, and stopped);
+  thrown across, the flight bends and keeps its speed; pulled back, he brakes to a stop at 49. Every station's own
+  move is as it was: the playground's browser checks pass unchanged with the switch on.
 - **C4. Walking off an edge** (Astra): a step that finds no ground becomes a fall without a jump: the foot searches, the
   hips drop, the arms open. With `ledge` on, a walk off an edge already turns and lowers itself to a hang (A4): this
   is the edge left at a run, or one with nothing to hold.
@@ -952,6 +983,16 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   before it is promised. In the standard the right stick aims in a 2D game and turns the camera in a 3D one, and in
   Emberdeep's own game it aims: the engine offers both, a game chooses. On a keyboard the mouse aims the bow (the
   standard, 3).
+  **Built** (#375). In the engine: `game.aimAngle(body)`, the way the player aims or null: the right stick through
+  the view while it is pushed, else from the body to the mouse's point where the mouse aimed last; with `since`, a
+  mouse left lying since the aim began aims nothing. The turn needed nothing new: the stick's sides are codes a game
+  binds (`PadRAxisLeft`, `PadRAxisRight`), `input.repeat` turns on while one is held, and each step is the keys' own
+  `game.rotateView(45)`. The order is the game's to keep, and the playground keeps it (`stickStep`, the yard's new
+  version): an open wheel, else the drawn bow's aim, else the view's turn, a step at once, another after .45 s and
+  then every .3 s; a push begun for a wheel or an aim turns nothing until the stick is back in the middle. He turns
+  to the aim (the Mover's lock, with a point 200 units that way) and the arrow flies there. Not built, and the
+  owner's to want: the stick choosing between two things in reach, and a turn that follows the stick freely (the
+  cost above is not measured). Its suite: `tools/moves/aim.mjs`.
 - **F5. The twirl's turn of the stick** (the owner: the twirl should not take a whole button; first in the
   playground, where △ becomes the use button): a quick full turn of the stick at its rim, Super Mario Odyssey's spin;
   a turn back, or one that passes near the middle, is not one, so turning round never twirls (Grok); its key stays
@@ -974,6 +1015,16 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   The engine's touch stick has no outer ring (its push ends at 1, at the stick's radius): sprint at the rim is the
   touch assist the 3D shooter has (the stick pushed past .9, while `input.assist` is on), with a SPRINT button
   when assists are off, since touch is an add-on that must not change how the game plays (`docs/CONTROLS.md`).
+  **Built** (#379), in the playground's yard (the new version). The eight keep their places, and a person's body has
+  a ninth in their corner: THINGS, "the slots" as one button. A tap opens the wheel of his things (`wheel.show()`)
+  beside the buttons, in the thumb's reach and under none of them (`wheelBeside`, from where the engine says its
+  entries stand); a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a
+  third, or a tap beside a wheel, closes it; the button says what its next tap does. The bar's button that took the
+  next thing is gone. With the touch assists on, sprint is the stick past nine tenths (`rimStep` holds the sprint
+  action as its button would) and the SPRINT button is hidden, its place kept, but for the rod, whose CAST and REEL
+  it is; with the assists off it is there and the rim is a run, as before. A how-to line names the rim where it
+  would name the button. Not built: four more buttons for the slots (the wheel serves), and nothing for Emberdeep's
+  own game, whose touch set is its own.
 - **F7. Reach and operate** (all four): press a button, flip a switch, turn a valve or a crank, open a drawer, try a key;
   a floor plate stamped on; the near hand reaching a contact (B8), the body turning to it as part of the action. The
   lever stays the long pull. There today, as the playground's own code and the Wanderer's alone: the poses `reach`,
@@ -1087,7 +1138,7 @@ A), never the default.
 
 **Side by side:** IY's, an area as its part lands. ([Working on it side by side](#working-on-it-side-by-side))
 
-The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
@@ -1237,8 +1288,8 @@ item first, and comes back.
   not name is whirled out of), and to `_twRig` a name that has to show in one. And IY adds F5's guard where the
   Platformer reads up and down (16b, 16c).
 - **The playground**: every move has its switch turned on there and a station, and only IY edits its files (rules 3 to 5).
-- **The engine's one file**: changes in different sections merge as text. What the build writes does not: whoever merges
-  second merges main in, rebuilds, and lets the suites run again (`CLAUDE.md`, A conflict with main).
+- **The engine's one file**: changes in different sections merge as text, so a green pull request stays green while the
+  others merge. Never commit what the build writes: GitHub does, on main (`CLAUDE.md`, Rules).
 
 ### What opens when
 
@@ -1360,7 +1411,9 @@ on. The table under the lists is what was there before the work was shared out.
 
 ### P
 
-Nothing yet.
+- 0.26, the hop down's time: #367. No switch (a fault).
+- B1, the poser in its layers: #367. No switch: the figure is the same, bit for bit. (A game's own pose that moved more than
+  the joints, the rig's spin or its cape, would differ: the cape follows it now. None here does.) `rig.layers()` for a tool.
 
 ### TM
 
@@ -1369,6 +1422,8 @@ Nothing yet.
 - C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's.
 - C2, the rule (a landing as hard as the speed it met the ground with, on one curve): #376. The switch: `landBySpeed` (`new E.Mover({ landBySpeed: true })`); `landFrom`, `landHand`. The rig's `land` takes every value from 0 to 1.5; the pose is P's.
+- C4, the rule (it says when it has gone off an edge with no jump): #380. The switch: `walkOff` (`new E.Mover({ walkOff: true })`). The rig's state says `offEdge: true` while it falls free; nothing beside it; the pose is P's.
+- D1, slopes in the ground views, in both editions: #382. The switch: a wall type with `slope` (`types: { 5: { h: 24, slope: 'e' } }`; `h0` for the next cell of a hill); a map with none is what it was. New: `map.topAt`, `map.slopeAt`, `map.slopes`. The rig's state says `grade` and `camber` on one; the gait is P's (D2).
 
 ### IY
 
@@ -1385,6 +1440,17 @@ Nothing yet.
 - **C6, station** (what #370 asks of the playground): #374. The switch: `bonk: true` on the yard's new body
   (`PG.inYard.mover.bonk`). Its station is the yard's bonk station (`#playground/yard/wanderer/new/bonk`): the tall
   wall for the bonk, the lower one beside it for the catch that wins over it.
+- **F4** (the right stick, one order): #375, its account; it went in with #377. The switch: nothing changes for a game that does not ask;
+  `game.aimAngle(body)` is the aim, and the stick's sides are codes to bind for a turn by steps. In the playground: the
+  yard's new version (a wheel's, else the drawn bow's aim, else the view's turn; the mouse aims the drawn bow too).
+- **C3, station** (what #373 asks of the playground): #377. The switch: `airSteer: true` on the yard's new body
+  (`PG.inYard.mover.airSteer`). No station of its own: every jump in the yard.
+- **F6** (touch): #379, its account; it went in with #381. No switch: nothing of the engine's changes. In the
+  playground: the yard's new version by touch (THINGS and the wheels beside the buttons; sprint at the stick's rim
+  with the touch assists on).
+- **C2, station** (what #376 asks of the playground): #381. The switch: `landBySpeed: true` on the yard's new body
+  (`PG.inYard.mover.landBySpeed`). Its station is the drop garden (`#playground/yard/wanderer/new/drops`), in a strip
+  twelve columns wide added to the yard's east.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They

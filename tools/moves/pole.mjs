@@ -420,8 +420,8 @@ console.log('9. a game with no poles goes as it did');
 
 console.log('10. random play');
 {
-  const runs = [21, 22, 23].map(seed => wander(seed, 20000)), on = runs.reduce((t, R) => t + R.on, 0), tk = runs.reduce((t, R) => t + R.takes, 0), tp = runs.reduce((t, R) => t + R.tops, 0), lp = runs.reduce((t, R) => t + R.leaps, 0);
-  check('three runs of 20000 steps, every option on, poles that move and change height: no error, every number one, never in a wall, never off its pole', runs.every(R => !R.bad) && warns.length === 0, runs.map(R => R.bad).filter(Boolean)[0] || warns[0] || `${tk} holds taken, ${on} steps on a pole, ${tp} of them on a top, ${lp} leaps`);
+  const runs = [21, 22, 23, 24].map(seed => wander(seed, 20000)), on = runs.reduce((t, R) => t + R.on, 0), tk = runs.reduce((t, R) => t + R.takes, 0), tp = runs.reduce((t, R) => t + R.tops, 0), lp = runs.reduce((t, R) => t + R.leaps, 0);
+  check('four runs of 20000 steps, every option on, poles that move and change height: no error, every number one, never in a wall, never off its pole', runs.every(R => !R.bad) && warns.length === 0, runs.map(R => R.bad).filter(Boolean)[0] || warns[0] || `${tk} holds taken, ${on} steps on a pole, ${tp} of them on a top, ${lp} leaps`);
   check('and it did climb: scores of holds, thousands of steps on poles, tops reached and leapt from', tk > 60 && on > 5000 && tp > 300 && lp > 3, `${tk} holds, ${on} steps, ${tp} on a top, ${lp} leaps`);
   const again = wander(21, 20000);
   check('the same seed gives the same run', again.sum === runs[0].sum && again.line() === runs[0].line());
