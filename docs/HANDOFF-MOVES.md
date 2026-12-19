@@ -967,6 +967,16 @@ room, a ceiling that stops a jump.
   stance (a crawling body is stopped by a beam it should pass under) and nothing stops a rise from below: a height by
   stance (standing, crouched, crawling), a ceiling that stops a jump, and a look for room before standing up, as the
   Platformer's crouch has. Rule 11 and C7 stand on it.
+  *In the playground (#437):* `clearance: true` on the yard's new body (`crawl` was on). Along the south wall east
+  of the wire (its station `beams`): four beams across a lane, each a solid of the map's above the ground on two
+  posts, their undersides at 40, 26, 16 and 8 (`BEAMS`, `PG.beams`). Walking east from the station's reset point he
+  passes under the first at his full height, ducks under the second by half at his own pace (85 a second), goes
+  down on hands and knees for the third and is up again 7 units past it (11 before #442's rule), and stops 7 short of the
+  fourth's middle.
+  A jump under the first stops 8 up, where the open gives him 44, and he drops straight down; a crouch let go under
+  the second stays 26 high until he is out. The yard says HEAD BUMP on `headHit` and DUCKING while `ducking` is
+  over .2. The lift is the yard's one other solid above the ground: a body under it as it comes down is pressed
+  into a duck and a crawl before it is pushed aside.
 
 ## Part E. Climbing and water
 
@@ -1014,6 +1024,15 @@ room, a ceiling that stops a jump.
   it shows: water there is a floor's tag on a blocked cell, with no depth, and a swimmer out of breath "goes under" as
   a hazard does. The tile map learns a depth of water, in both editions: the third large piece of engine work, and
   last in the part.
+  *In the playground (#438):* `swimUnder: true` on the yard's new body, and the yard's map says how deep its deep
+  water is (`depth: { deep: 40 }`: the pond, the channel south of it and the coals' pool). Toward the pond's east
+  shore the bed comes up in two shelves, 26 and 14 (`POND`, set by the cell with `map.setDepth`). Its station is
+  `dive`, on the pond's west shore. Crouch held takes him down to the bed in a second and a quarter; let go, he is
+  afloat again 229 steps on; a press of jump is a kick of 7.6 units in a tenth of a second, where letting go gives
+  1.8. Under water each shelf stops him at its edge until he has risen over it. The yard says UNDER WATER and rings
+  the surface where he goes under and comes up (`pondStep`, `PG.pond`). It gives him no breath to run out of
+  (`breathMax` is not set): the yard has no meter for one. Down on the bed he swims beneath the raft (since #442's
+  rule; it was a wall to him at any depth before), and at the surface it is a wall to him still.
 
 ## Part F. The controller, and everyday things
 
@@ -1210,10 +1229,28 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   one carry today, over the head (`take`: it runs at `holdSpeed`, jumps and does not sprint). The first writing did
   not say whether it stays: the call here is that it does, as the carry of what is thrown (a pot, a stunned slime),
   beside these two.
+  *In the playground (#440):* no switch. On the open ground east of the pond (its station `carry`): a lantern
+  (`carry: 'hand'`) and a boulder (`carry: 'arms'`), each an `E.Body` (`CARRY`, `carryStep`, `PG.carry`), taken
+  with the use button as the pots are. The lantern is taken at a run with no step lost, and he sprints at 125,
+  jumps and crouches with it; the use button then sets it down (`mover.putDown`) and the attack button throws it,
+  33 units. The boulder he stops for, has in his arms 35 steps on, and bears at 27.5 a second, with no sprint and
+  no jump; either button heaves it to 18 units from where he stood, and crouch sets it down. The yard says CARRYING
+  IN ONE HAND and CARRYING IN BOTH ARMS. A press of the use button on a thing its prompt shows but his hands do not
+  yet reach is kept for three tenths of a second (`reachFor`): at a run the prompt leads him by a moment. They are
+  clear of the slimes, whose knock would take them out of his hands, and a sprint into a wall drops the lantern, as
+  any knockdown does.
 - **F11. Drawing and putting away on the move** (Grok, Astra, Carbon): the hand to the hip or the back, the weapon out
   or away, the legs going on (the sheathed state is there: the change is the work). It is the rig's state `sheathe`,
   with the natural gait only: the blade at the hip, eased in with no hand going to it, and on by itself when both
   hands are busy. The back is new.
+  *In the playground (#441):* no switch, and no new key. The yard's slots play them: the third, which puts the
+  sword away, calls `mover.sheathe()`, and the first, or the second for the bow, `mover.unsheathe()` or `sheathe()`
+  as the blade's place asks (`setReady`). The third pressed again while it is away moves it between his hip and his
+  back (`PS.stow`, written to the figure's `stow`): ON HIS BACK, AT HIS HIP. At a run of 85 the blade is home 26
+  steps after the press and in his hand 19 steps after the draw's, with no step lost; in a jump it goes on through
+  the flight. The attack's and the guard's draw are at once, their blow being on the same press. Where no action
+  can play (his right hand full, a body just made at a reset point) the yard writes `mover.sheathed` itself
+  (`bladeStep`). The figure is told the blade's place by the body now, not by the page.
 - **F12. Turning to face** (Grok, Carbon): talking, trading or using a thing from where it stands, the head first, then
   the shoulders, then two steps of the feet; any input takes over at once. (There: the head's `lookAt`, section 11b,
   the Mover's `notice`, and its `lock`, which keeps its face to a thing.)
@@ -1317,6 +1354,15 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   a bar, and pops back up running (the belly slide stays the dive's). Crouch pressed at a run already arms the long
   jump (section 17e: crouch at a run, then jump): the slide is that press with no jump after it, and the item says
   how the two share it. Under a bar it needs D6's clearance.
+  *In the playground (#443):* the switch is on in the yard's new body (`crouchSlide: true`). Nothing new is built:
+  D6's beams are its station (`#playground/yard/wanderer/new/beams`), with a fifth line of how-to, and the band says
+  CROUCH SLIDE while he is on his hip. By the yard's own buttons, whose crouch is a toggle: a tap at a sprint slides
+  him 33 units in .3 of a second and he is up at 95 a second with no crouch left on; held, he slides 73 units and
+  ends in a crouch, which stays until a tap; at a run the press is the crouch it was; a jump a tenth of a second
+  after the press is the long jump. Held from 30 units before the third beam (16 up) he is under it at 98 a second,
+  where the crawl goes at 27. A tap takes him under only when it comes 20 to 33 units before the beam: nearer, the
+  beam has slowed him already and the press is a crouch; farther, the slide's .3 of a second is over before the beam
+  and he crawls. So the how-to says to hold.
 - **H7. Sidling and squeezing** (Grok, Astra, Carbon): back or chest to the wall along a narrow shelf, or turned sideways
   through a gap one body wide; the beast skips it.
 - **H8. Cover and peeking** (all four: Metal Gear Solid): against a low or a tall wall, the head and a shoulder lean out
@@ -1552,6 +1598,7 @@ has to say, the game does), P reads them.
 |---|---|---|---|
 | `land` (there today) | 0 to 1.5, on the step it lands | how hard, by the speed met, on one curve: under 1 the knees alone, from 1 a hand to the ground (`rig.land`) | C2 |
 | `steer` | radians | in the air: where the stick points, from the way it faces. Never exactly 0 (0 is not sent): straight ahead is .0001 | C3 |
+| `faceTo` | radians, + to its right | turning to a thing from where it stands (with `lookAt`, the thing): where the thing is from the way its feet point, as far as its shoulders have followed | F12 |
 | `offEdge` | `true` | in the air off an edge, with no jump | C4 |
 | `bonk` | `'back'`, `'sit'`, `'shake'` | thrown back off a wall; sat down hard; shaking it off | C6 |
 | `headHit` | 1, dying away in .2 s | its head has met a ceiling | C7 |
@@ -1580,6 +1627,7 @@ has to say, the game does), P reads them.
 | `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
 | `jolt`, `joltFrom` | 1, dying away in .2 s; radians | shoved or shaken by what has no word of its own; the side it comes from (as `hitFrom`) | B4 |
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). Never exactly 0 while `hurt` lasts (0 is not sent). A body that can be hit again while it is hurt lets it die away, so the next blow shows as it rises: the Mover and the Platformer say all of it for .05 s, then let it die away to a tenth of it as the stun ends (a knockdown's in half a second) | G8 |
+| `faceArm` | 0 to 1 | braced by a wind in its face (`braceBy: 'wind'`): a forearm up before its face, how far (`E.ACTIONS.faceArm`) | G4 |
 | `carryHand`, `carryArms` | -1 or 1; 0 to 1 | with `hold`, once the thing is up: carried in one hand (1: the right); borne in both arms against the belly (half its width, over 16) | F10 |
 
 Drawn, in section 11h of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
@@ -1689,11 +1737,13 @@ on. The table under the lists is what was there before the work was shared out.
 - G5, the rule (it pulls back from ground that hurts its feet, and runs when it is on fire): #403. The switch: `hotGround` (`new E.Mover({ hotGround: true })` for floors tagged `'hot'`, or `hotGround: ['coals', 'spikes']`); `hotHop`; `hero.burning` for the game to set, true or seconds. `stung` and `hotFoot` to read. The rig's state says `hotFoot` (-1 or 1) in a hop and `burning` while it lasts; the poses are P's. The Mover only.
 - G7, the rule (the breakfall: jump or roll pressed as a knockdown lands is a roll back onto its feet): #408. The switch: `breakfall` (`new E.Mover({ breakfall: true })`, and the Platformer's the same); `breakfallTime`. `breakfell` to read. The figure is the roll's (the roll action in the ground views, `flip` in the side views): no new name. Both bodies.
 - G8, the rule (hits by side and weight: a flinch, a stagger, a knockdown, and the body keeps its facing): #413. The switch: `hitSides` (`new E.Mover({ hitSides: true })`, and the Platformer's the same); `knock(from, { weight })`, 0 to 1 or `'flinch'`, `'stagger'`, `'down'`. The rig's state says `hitFrom` (from the way it faces: 0 in front, + toward its right hand, pi behind) and `hitK` while it is hurt or down; the upper body's answer is P's. With `stumble`, a flinch that meets a Mover running is a stumble. Both bodies. Since #439 `hitK` is the whole weight for .05 s and then dies away to a tenth of it as the stun ends, never 0, so a second blow shows as it rises (what B4 asked of TM).
-- D6, the rule (low ceilings: a body as tall as its stance, a duck, a forced crawl, room to stand up, a head bump): #415. The switch: `clearance` (`new E.Mover({ clearance: true })`); its heights are its own `h`, `crouchH` (20) and `crawlH` (12). `hero.ducking` is how far a ceiling presses it down, `hero.headHit` 1 on the step its head meets one. The rig's state says `duck` and `headHit`: the ducked walk is P's, and C7 can stand on `headHit`. A roll and the other actions keep their height: see the pull request. The ground views only.
-- E8, the rule (under the water: the tile map's water has a depth, and the ground views' body swims under it): #419. The map, in both editions: `depth: { water: 48 }` by floor tag, `depth` in a legend entry, `map.setDepth(cx, cy, d)`, `map.depthAt(x, y)`. The switch: `swimUnder` (`new E.Mover({ swim: true, swimUnder: true })`): crouch held swims down, jump held up, a jump press is a stroke; `hero.underwater` is how far under it is, and `breathMax` the seconds it can stay. The rig's state says `swim` with no `afloat`, and `swimPitch`: the pose and the drawing of a body under the surface are P's. The ground views only.
+- D6, the rule (low ceilings: a body as tall as its stance, a duck, a forced crawl, room to stand up, a head bump): #415. The switch: `clearance` (`new E.Mover({ clearance: true })`); its heights are its own `h`, `crouchH` (20) and `crawlH` (12). `hero.ducking` is how far a ceiling presses it down, `hero.headHit` 1 on the step its head meets one. The rig's state says `duck` and `headHit`: the ducked walk is P's, and C7 can stand on `headHit`. A roll and the other actions keep their height: see the pull request. The ground views only. Since #442 it minds the way it goes, not all round: down once and up once under a beam, and a lift it stands beside is not over it (what #437 met).
+- E8, the rule (under the water: the tile map's water has a depth, and the ground views' body swims under it): #419. The map, in both editions: `depth: { water: 48 }` by floor tag, `depth` in a legend entry, `map.setDepth(cx, cy, d)`, `map.depthAt(x, y)`. The switch: `swimUnder` (`new E.Mover({ swim: true, swimUnder: true })`): crouch held swims down, jump held up, a jump press is a stroke; `hero.underwater` is how far under it is, and `breathMax` the seconds it can stay. The rig's state says `swim` with no `afloat`, and `swimPitch`: the pose and the drawing of a body under the surface are P's. The ground views only. Since #442 it meets the map's solids at its own depth, lying `swimH` (12) high: it swims under a raft, a sunken thing is a wall and its top a bed, and under a solid it comes up no further than its underside (what #438 met).
 - F10, whole (carrying by weight: a light thing in one hand, a heavy one in both arms): #426. No switch on the body: a thing says how it is carried (`new E.Body({ carry: 'hand' })`, or `'arms'`), and one that says nothing goes over the head as it did. In one hand every gait and the jump are free; in both arms it goes at `heavySpeed` with no run and no jump. The rig's state says `carryHand` or `carryArms` beside `hold`, and `E.ACTIONS.carryHand` and `E.ACTIONS.carryArms` are their poses (one arm; the upper body). The heavy carry's wider stance and shorter step, and its two contacts, are left for B8 and the gait. The ground views only.
 - F11, whole (drawing and putting away on the move): #430. `hero.sheathe()` and `hero.unsheathe()` are actions of the right arm (`E.ACTIONS.sheathe`, `E.ACTIONS.unsheathe`), so the legs and the other hand go on; `hero.sheathed` says where the blade is, and the rig's state says `sheathe` from the moment it is home. Where it is kept is the figure's: `new E.Humanoid({ stow: 'back' })` wears it across the back, the hilt over the right shoulder; left out, at the left hip as it was. With the natural gait, as the state's `sheathe` is. One line in the weapon's drawing (section 11) is the only change to the figure outside the section. The ground views only.
 - H6, whole (the crouch slide): #432. The switch: `crouchSlide` (`new E.Mover({ crouchSlide: true })`); `hipSliding`; `slideFrom`, `slideDrag`, `slideTurn`, `slideMin`, `slideEnd`, `slideH`. Crouch pressed at a sprint is the slide, and a jump in its first .3 of a second is still the long jump: the slide is that press with no jump after it. With `clearance` it is as low as on hands and knees while it slides. The rig's state says `slideOn: 'hip'` and `hipSlide`, and `E.ACTIONS.hipSlide` is the pose. The ground views only.
+- F12, whole (turning to face): #434. `hero.faceTo(thing)` turns it to a thing from where it stands: its head at once, its shoulders .12 of a second on, its feet from .3 in two steps; `hero.facingTo`, `hero.faced` (the game's cue), `faceNear`. Any input takes over at once, and so does anything that takes the body. The rig's state says `lookAt`, the thing, and `faceTo`, and `E.ACTIONS.faceTo` is the pose: the upper body turned about the hips. The ground views only.
+- G4, whole (bracing against a force: the wind, a current, a belt): #444. The switch: `forces` (`new E.Mover({ forces: true })`). The map, in both editions: `carry: { tag: [vx, vy] }` by floor tag, `carry` in a legend entry, `map.setCarry(cx, cy, v)`, `map.carryAt(x, y)`, and `map.wind`. `hero.force`, `forceBy`, `forceDir`, `carried` and `lee`; `windHold`, `windGive`, `windAir`, `windFull`, `carryFull`. The rig's state says `brace`, `braceBy` (`'wind'`, `'water'`, `'belt'`) and `braceDir`, and `faceArm` with a wind in its face (`E.ACTIONS.faceArm`). Left for P: the wider stance, and the cape and the hair in a wind. The ground views only.
 
 ### IY
 
@@ -1750,13 +1800,27 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
+- **H6, in the playground** (what #432 asks of it): #443. The switch: `crouchSlide: true` on the yard's new body
+  (`PG.inYard.mover.crouchSlide`). Its station is D6's beams (`#playground/yard/wanderer/new/beams`).
+- **F11, in the playground** (what #430 asks of it: a button for the blade, and a toggle for the back): #441, its account;
+  it went in with #443. No
+  switch. In the playground: the slots (1 and 3 on the keys, up and down on a pad's d-pad, the wheel of his things),
+  and the third again for his back.
+- **F10, station** (what #426 asks of the playground): #440, its account; it went in with #443. No switch: the things say how they are carried. Its
+  station is the lantern and the boulder (`#playground/yard/wanderer/new/carry`).
+- **E8, station** (what #419 asks of the playground): #438, its account; it went in with #443. The switch: `swimUnder: true` on the yard's new body
+  (`PG.inYard.mover.swimUnder`), and `depth` in the yard's map. Its station is the pond's west shore
+  (`#playground/yard/wanderer/new/dive`).
+- **D6, station** (what #415 asks of the playground): #437, its account; it went in with #443. The switch: `clearance: true` on the yard's new body
+  (`PG.inYard.mover.clearance`). Its station is the four beams (`#playground/yard/wanderer/new/beams`).
 - **G8, station** (what #413 asks of the playground): #433. The switch: `hitSides: true` on the yard's new body
   (`PG.inYard.mover.hitSides`) and the side course's. Its station is the drill ground
   (`#playground/yard/wanderer/new/drill`).
-- **B4, in the playground** (what #422 asks of it: buttons that call `rig.react` with a side): #431. The switch is
+- **B4, in the playground** (what #422 asks of it: buttons that call `rig.react` with a side): #431, its account; it
+  went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
-- **H1** (open to anyone: whole, its rule and its poses): #429. No switch: a gesture shows when a game plays its
+- **H1** (open to anyone: whole, its rule and its poses): #429, its account; it went in with #433. No switch: a gesture shows when a game plays its
   action (`E.GESTURES`: `point`, `shrug`, `no`, `handsUp`; section 11f, the full engine). In the playground: the wheel
   of gestures and `#playground/yard/wanderer/new/gestures`.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
@@ -1797,7 +1861,8 @@ stand on one another (the same three files), were tested together, and each keep
 Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
 playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
-bigger playground's third tool and G7's station.
+bigger playground's third tool and G7's station. And three with #433: H1, B4 in the playground and G8's station.
+And five with #443: D6's, E8's and F10's stations, and F11 and H6 in the playground.
 
 ### Before the work was shared out
 

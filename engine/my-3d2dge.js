@@ -7112,6 +7112,13 @@ class TileMap {
      *  surface (no entry: none), for the bodies that swim under it (section 13e). A legend entry says its cells' own
      *  ({ floor: 'water', block: true, depth: 20 }), and map.setDepth one cell's */
     this.depth = o.depth || null; if (o.rows && o.legend && this._dpLegend) this._dpLegend(o.rows, o.legend);
+    /** carry: { tag: [vx, vy] } for the cells with that floor tag: how fast the floor or the water there carries what
+     *  is on it, world units a second (no entry: it does not), for the bodies that mind it (section 13f). A legend
+     *  entry says its cells' own ({ floor: 'belt', carry: [60, 0] }), and map.setCarry one cell's */
+    this.carry = o.carry || null; if (o.rows && o.legend && this._cvLegend) this._cvLegend(o.rows, o.legend);
+    /** wind: [wx, wy], the air's own speed over the whole map, world units a second, the game's to set a gust at a
+     *  time (null: still air), for the bodies that mind it (section 13f) */
+    this.wind = o.wind || null;
     /** contact shadow width (world units) along the foot of walls; 0 turns it off */
     this.ao = o.ao === undefined ? 5 : o.ao;
     /** animated sparkle on floor cells tagged 'water' or 'lava' */
@@ -7843,6 +7850,41 @@ TileMap.prototype._dpLegend = function (rows, legend) {
     const v = rows[y] ? legend[rows[y][x]] : null; if (!v || typeof v !== 'object' || v.depth === undefined) continue;
     if (!this._dp) this._dp = new Float32Array(this.w * this.h).fill(NaN);
     this._dp[y * this.w + x] = Math.max(0, +v.depth || 0);
+  }
+};
+/* =============================================================================
+ * 13f. CARRY AND WIND  a floor that carries what stands on it, water that runs, and the air's own speed over a tile map
+ *    (carry is the side views' own word for a conveyor: section 16).
+ *      new E.TileMap({ rows, legend, carry: { belt: [60, 0], river: [0, 40] }, wind: [-120, 0] })   // by floor tag: world units a second
+ *      legend: { '>': { floor: 'belt', carry: [60, 0] } }                                           // by the cell
+ *      map.setCarry(cx, cy, [0, -60])                                                               // one cell's own, as the game goes (null: its floor tag's again)
+ *      map.wind = [-200, 0]                                                                         // the game's to set, a gust at a time (null: still air)
+ *    map.carryAt(x, y) is how fast a point is carried, [vx, vy]: [0, 0] where it is not, and everywhere on a map that
+ *    names none. They move nothing by themselves: a body that minds them is carried and braces (E.Mover's forces:
+ *    section 19n). The same in both editions.
+ * ============================================================================= */
+const NO_CARRY = Object.freeze([0, 0]);
+/** how fast the floor or the water carries what is on it at the world point (x, y), [vx, vy] in world units a second:
+ *  the cell's own (its legend entry's carry, or map.setCarry's), else its floor tag's (the map's carry table, { tag:
+ *  [vx, vy] }), else [0, 0]. A wall has none */
+TileMap.prototype.carryAt = function (x, y) {
+  const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); if (this.cell(cx, cy) !== 0) return NO_CARRY;
+  const i = cy * this.w + cx, own = this._cv ? this._cv[i] : undefined, d = own !== undefined ? own : this.carry && this.floorTags ? this.carry[this.floorTags[i]] : null;
+  return d && (d[0] || d[1]) ? d : NO_CARRY;
+};
+/** have one cell carry at a speed of its own: [vx, vy] ([0, 0]: not at all; null: its floor tag's again) */
+TileMap.prototype.setCarry = function (cx, cy, v) {
+  if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return;
+  if (!this._cv) this._cv = new Array(this.w * this.h);
+  this._cv[cy * this.w + cx] = v === null || v === undefined ? undefined : [+v[0] || 0, +v[1] || 0];
+};
+// what a legend's entries have their cells carry at (the constructor's)
+TileMap.prototype._cvLegend = function (rows, legend) {
+  if (typeof rows === 'string') rows = rows.replace(/^\n+|\n+$/g, '').split('\n');
+  for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+    const v = rows[y] ? legend[rows[y][x]] : null; if (!v || typeof v !== 'object' || !v.carry) continue;
+    if (!this._cv) this._cv = new Array(this.w * this.h);
+    this._cv[y * this.w + x] = [+v.carry[0] || 0, +v.carry[1] || 0];
   }
 };
 /* =============================================================================
@@ -10607,6 +10649,10 @@ class Mover extends Body {
    *  the shove (40) }. It stumbles and catches itself, the run going on. Returns true when it stumbled: on its feet
    *  and free, and not already stumbling */
   trip(from, o) { return !!this.stumble && !!this._stTrip && this._stTrip(from, o || {}); }
+  /** turn to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then
+   *  two steps of its feet; faced is true once its feet have come round, and any input takes over at once (section
+   *  19m). thing: { x, y } (with z and h, its head looks at its top) or [x, y]; null lets it go. Returns the thing */
+  faceTo(thing) { return this._ftGo ? this._ftGo(thing) : null; }
   /** put its blade away on the move: its right hand takes it to the hip, or over the shoulder to its back (the figure's
    *  stow), while the legs go on, and sheathed is true the moment it is home (section 19k). Returns the action; null
    *  when the blade is away already, something has the body, or its right hand is full */
@@ -10632,8 +10678,10 @@ class Mover extends Body {
     if (sw) map = sw;
     if ((this.riding || this._rdV) && map && map._carry && !this._gbIn) { map._carry(this, dt); this._rdS = 1; }   // (the solid it stands on has moved: section 21g)
     if (this.brace && this._brPre) this._brPre(dt);   // (how the floor it rides speeds up or turns under it: section 17z)
+    if (this.forces && this._fcPre) this._fcPre(dt, map); else if (this._fcG !== undefined && this._fcOff) this._fcOff();   // (the wind, a current and a belt move it: section 19n)
     const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
     const hs0 = !!this.hillSlide && !!this._hsPost; if (hs0) { this._hsScr = null; this._hsOk = false; }   // (a slide lasts while its own step keeps it: section 17x)
+    if (this.facingTo) this._ftOk = false;   // (and a turn to face a thing: section 19m)
     if (this.hipSliding) this._csOk = false;   // (and a slide on a hip: section 19l)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
@@ -10658,6 +10706,7 @@ class Mover extends Body {
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
+    if (this.facingTo && !this._ftOk && this._ftEnd) this._ftEnd();   // (something took the body: its turn to face a thing is over, section 19m)
     if (this.hipSliding && (!this._csOk || this.swimming) && this._csEnd) this._csEnd();   // (a slide on a hip its own step did not keep is over, and the water ends one: section 19l)
     if (pg0 !== null) this._pgPost(pg0, dt);   // (into the water feet first, in a dive or flat on its belly: section 19c)
     if (this._uwPost && (this.swimUnder || this.underwater)) this._uwPost(dt, map, v0);   // (under the water: section 19i)
@@ -10736,6 +10785,7 @@ class Mover extends Body {
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.stumbling > 0 && this._stStep && this._stStep(dt, map, mx, my)) return this;   // (catching a stumble: section 19d)
+    if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
@@ -10908,12 +10958,14 @@ class Mover extends Body {
     if (this.clearance && (this.ducking > 0 || this.headHit > 0) && this._clRig) extra = Object.assign(this._clRig(), extra);   // (ducked under a low ceiling; its head against one: section 19h)
     if (this.hotGround && (this.hotFoot || this.burning) && this._htRig) extra = Object.assign(this._htRig(), extra);   // (a foot snatched up off hot ground; on fire: section 19e)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
+    if (this.forces && this.force > .02 && this._fcRig && !(this.brace && this.bracing > this.force)) extra = Object.assign(this._fcRig(), extra);   // (braced against the wind, a current or a belt, where that pushes harder than the floor it rides: section 19n)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
     if (this._twF > 0 && !this._twNo()) extra = Object.assign({ spin: this._twO }, extra);   // (a twirl's last turn: section 17l)
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
     if (this.sheathed) extra = Object.assign({ sheathe: true }, extra);   // (its blade put away: section 19k)
     if (this.hipSliding && this.onGround && !(this.stun > 0) && this._csRig) extra = Object.assign(this._csRig(), extra);   // (down on a hip out of a sprint: section 19l)
+    if (this.facingTo && this._ftRig) extra = Object.assign(this._ftRig(), extra);   // (its head and its shoulders to the thing it turns to: section 19m)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -13438,6 +13490,10 @@ Object.assign(Mover.prototype, {
  *      a crawl      under one lower than crouchH and no lower than crawlH a body with crawl goes down on hands and
  *                   knees (crouch is set for as long as that lasts) and is up again when it is out. Lower than its
  *                   lowest stance a ceiling is a wall, as it was.
+ *      ahead        it minds what is over where it stands and over the way it is going: a tenth of a second of its
+ *                   speed and 2 more, and 2 the way the stick is pushed, so it is down before it is under. Down on
+ *                   hands and knees it goes on looking as far as when it went down, however slowly it crawls. What
+ *                   is beside it or behind it is not over it: a lift it stands next to, a beam it has left.
  *      standing up  takes room: a crouch let go under a low ceiling stays as low as the ceiling makes it.
  *      a head bump  a rise that meets a ceiling stops there and the fall begins: a jump under a beam. Standing up
  *                   into one is a bump too. headHit is 1 on that step, dying away in .2 s.
@@ -13447,9 +13503,19 @@ Object.assign(Mover.prototype, {
 Object.assign(Mover.prototype, {
   // the room over its feet: the lowest underside of a solid over where it is (within reach of its middle) that is no
   // lower than low above its feet (lower is a wall to it) and lower than top; Infinity where there is none
-  _clRoom(map, low, top, reach) {
+  _clRoom(map, low, top, reach, x = this.x, y = this.y) {
     let room = Infinity; const L = map && map.solids;
-    if (L) for (const s of L) { const d = s.z - this.z; if (d < low - .01 || d >= top || d >= room) continue; if (solidPush(s, this.x, this.y, reach)) room = d; }
+    if (L) for (const s of L) { const d = s.z - this.z; if (d < low - .01 || d >= top || d >= room) continue; if (solidPush(s, x, y, reach)) room = d; }
+    return room;
+  },
+  // the room over it as it goes (pre's): over where it stands, and over the way its speed takes it in the next tenth of
+  // a second and 2 more (while a ceiling has it on hands and knees, as far as when it went down: _clL), and 2 the way
+  // the stick is pushed. Not beside it and not behind it. _clD: how far it looked along its way
+  _clAhead(map, low, top) {
+    const r = this.r, sp = Math.hypot(this.vx, this.vy), mx = this._lvX || 0, my = this._lvY || 0, m = Math.hypot(mx, my); let room = this._clRoom(map, low, top, r);
+    const look = (ux, uy, d) => { for (let n = Math.ceil(d / Math.max(1, r)), i = 1; i <= n; i++) room = Math.min(room, this._clRoom(map, low, top, r, this.x + ux * d * i / n, this.y + uy * d * i / n)); return d; };
+    this._clD = sp > 1 ? look(this.vx / sp, this.vy / sp, Math.max(2 + sp * .1, this._clF ? this._clL || 0 : 0)) : 0;
+    if (m > .08) look(mx / m, my / m, 2);
     return room;
   },
   // headHit dies away (update's, before the step). Its feet's height before the step
@@ -13468,10 +13534,10 @@ Object.assign(Mover.prototype, {
     if (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.heldBy || this.downed) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clF = this._clC = false; return; }   // (something else has the body: as tall as it was, until there is room for all of it)
     if (!this.onGround) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clC = false; return; }   // (in the air the same: as tall as it left the ground)
     if (this.hipSliding && this._csH) { this.h = this._csH(); this._clF = this._clC = false; return; }   // (down on a hip out of a sprint: as low as on hands and knees, section 19l)
-    const room = this._clRoom(map, low, H0, this.r + 2 + Math.hypot(this.vx, this.vy) * .1);
+    const room = this._clAhead(map, low, H0);
     if (this._clF && !(room < hc)) { this.crouch = false; this._clF = false; }   // (out from under what had it on hands and knees: up again)
     const asked = this.crouch && !this._clF;   // (crouched because it was told to)
-    if (room < hc && !this.crouch) { this.crouch = true; this._clF = true; }   // (too low to duck under: hands and knees, for as long as it lasts)
+    if (room < hc && !this.crouch) { this.crouch = true; this._clF = true; this._clL = this._clD; }   // (too low to duck under: hands and knees, for as long as it lasts)
     const want = this.crouch ? low : H0;
     if (this._clC && !asked && room < H0) this.headHit = 1;   // (the crouch let go under a ceiling: its head meets it)
     this._clC = asked;
@@ -13503,6 +13569,9 @@ Object.assign(Mover.prototype, {
  *      the bed      it goes no deeper than the bed under its body, and a floor higher than it swims is a wall to it:
  *                   a bank, a shoal, the pool's side. A bed that rises by 2 or less from one cell to the next it
  *                   swims up along.
+ *      solids       it meets the map's solids (section 21g) at its own depth, lying level and swimH (12) high: it
+ *                   swims under a raft that is that far over it, one at its depth is a wall, one under it is its
+ *                   bed, and under one it comes up no further than its underside: out from under it first.
  *      coming up    at the surface it is afloat again, with a splash.
  *      its breath   breathMax: 10 is how many seconds it can stay under; with none given, as long as it likes.
  *                   breathLeft is what is left of them, and at the surface it has them all again. Out of breath it
@@ -13511,7 +13580,7 @@ Object.assign(Mover.prototype, {
  *    afloat, and swimPitch: the way its body points, radians above level. In a section of its own: a copy whose game
  *    never writes swimUnder can drop it.
  * ============================================================================= */
-const UW_MIN = 8;   // the least depth of water a body goes under in
+const UW_MIN = 8, UW_NONE = [];   // the least depth of water a body goes under in; no solids (the step of a body under the surface)
 Object.assign(Mover.prototype, {
   // the top of floor cell (cx, cy) as a body under the surface meets it: the bed of water it swims in, that far below
   // the water's level; the level itself for any other floor (a bank, a shoal)
@@ -13539,13 +13608,17 @@ Object.assign(Mover.prototype, {
     const free = !(this.stun > 0) && !this.plunging;
     this._uwB = free ? [!!this._acH, !!ctl && (typeof ctl.move === 'function' ? !!ctl.map.jump && ctl.down('jump') : !!ctl.jump)] : null;
     this._uwZ = null;
-    if (this.z < 0) { this._uwZ = this.z; this.z = 0; if (this._jb > 0) { this._jb = 0; this._uwK = free; } }   // (a jump press under water is a stroke, not a hop off the surface)
+    if (this.z < 0) {
+      this._uwZ = this.z; this.z = 0; if (this._jb > 0) { this._jb = 0; this._uwK = free; }   // (a jump press under water is a stroke, not a hop off the surface)
+      if (map && map.solids && map.solids.length && Object.prototype.hasOwnProperty.call(map, '_wet')) map.solids = UW_NONE;   // (the solids are at the surface's level in that step, and it is not: _uwPost meets them at its depth)
+    }
     else if (free && this._uwB[0] && map && map.depthAt && map._wet && -this._uwBed(map, 1e9) >= UW_MIN) this._uwZ = 0;   // (crouch held, afloat with water deep enough under all of it: under it goes)
   },
   // the step's end (update's; v0: how fast it rose or fell before the step): under the surface its depth moves by what
   // was asked of it, the bed and the shallows hold it, and at the surface it is afloat again
   _uwPost(dt, map, v0) {
     const air = () => { if (this.breathMax > 0) this.breathLeft = +this.breathMax; };
+    if (map && map.solids === UW_NONE) delete map.solids;   // (its own map has the solids again)
     if (!this.swimUnder || !this.swimming || !map || !map._wet || !map.depthAt) { this.underwater = 0; this._uwZ = null; this._uwV = this._uwP = 0; this._uwK = this._uwPg = false; air(); return; }
     let z = this._uwZ === undefined ? null : this._uwZ; this._uwZ = null;
     if (!this.plunging) this._uwPg = false;
@@ -13559,9 +13632,18 @@ Object.assign(Mover.prototype, {
     if (this._uwK) { this._uwK = false; this._uwV = Math.max(this._uwV || 0, slow * 2.2); }   // (a stroke: a kick upward)
     this._uwV = approach(this._uwV || 0, B && B[0] ? -slow * .8 : B && B[1] ? slow * .9 : slow * .5, (this.plunging ? 200 : 320) * dt);
     // the shallows are walls to it, and it goes no deeper than the bed under it
-    const bed = this._uwBed(map, z, true);
+    let bed = this._uwBed(map, z, true), cap = Infinity;
+    // the solids at its depth: one under it is its bed, one over it as far up as it goes, one in its way a wall
+    const L = map.solids, H = this.swimH === undefined ? 12 : +this.swimH;
+    if (L) for (const s of L) {
+      if (z >= s.top - 2) { if (s.top > bed && solidPush(s, this.x, this.y, Math.max(.01, this.r * .6))) bed = s.top; continue; }
+      if (z + H <= s.z + .01) { if (s.z - H < cap && solidPush(s, this.x, this.y, this.r)) cap = s.z - H; continue; }
+      const q = solidPush(s, this.x, this.y, this.r); if (!q) continue;
+      this.x += q[0]; this.y += q[1]; const d = Math.hypot(q[0], q[1]) || 1, vn = (this.vx * q[0] + this.vy * q[1]) / d; if (vn < 0) { this.vx -= vn * q[0] / d; this.vy -= vn * q[1] / d; }
+    }
     z += this._uwV * dt;
     if (z <= bed) { z = bed; if (this._uwV < 0) this._uwV = 0; }
+    if (z > cap) { z = Math.max(bed, cap); if (this._uwV > 0) this._uwV = 0; }   // (under a solid: no further up than its underside)
     if (z >= 0) { this.z = 0; this.vz = 0; this.underwater = 0; this._uwV = this._uwP = 0; this.splash = Math.max(this.splash || 0, .5); air(); return; }   // (it breaks the surface: afloat again)
     this.z = z; this.vz = this._uwV; this.underwater = -z;
     const hs = Math.hypot(this.vx, this.vy), sp = Math.hypot(hs, this._uwV);
@@ -13799,6 +13881,166 @@ ACTIONS.hipSlide = { beats: [['drop', .14], ['slide', .4]], stay: true, fade: .0
     const d = ik3(T.shL, [T.shL[0] + 5.6, T.shL[1] - 1.6, T.shL[2] + 1.2], o.armUpper, o.armLower, [0, -.4, -1]); T.elbowL = d[0]; T.handL = d[1];   // (the left arm out ahead)
     for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
     if (J.bladeDir) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [-.55, .8, .2], e));   // (a blade in its hand lies back along the ground)
+  } };
+
+/* =============================================================================
+ * 19m. MOVER TURNING TO FACE  the ground views' body turns to a thing from where it stands, for a talk, a trade or a
+ *    use: its head first, then its shoulders, then two steps of its feet.
+ *      hero.faceTo(npc)   begins it: a thing { x, y } (with z and h its head looks at its top) or a point [x, y]. Once
+ *                         it stands, its head goes to the thing at once, its shoulders a moment after (.12 of a
+ *                         second), and from .3 of a second its feet come round in two steps, half the way each. A
+ *                         thing less than faceNear (.5 radians) to a side turns no feet. faceTo(null) lets it go.
+ *      hero.facingTo      the thing, while it lasts; hero.faced: true once its feet have come round (or need not): the
+ *                         game's cue to open the talk. It goes on facing the thing: its head and shoulders follow one
+ *                         that moves, and its feet step round again when it is more than faceNear to a side.
+ *    Any input takes over at once: the stick, a jump, a crouch, a sprint. So does anything that takes the body (a hit,
+ *    an action, the water). It turns only on its feet and standing; called on the move, it waits until it stands.
+ *    The rig's state says lookAt, the thing (section 11b), and faceTo: where the thing is from the way its feet point,
+ *    radians, + to its right, as far as its shoulders have followed. E.ACTIONS.faceTo is the pose (section 11c): the
+ *    chest, the arms and the head turned about the hips by half of it, .6 radians at the most.
+ *    In a section of its own: a copy whose game never calls faceTo can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // faceTo's: begin, go on, or let go
+  _ftGo(thing) {
+    if (!thing) { this._ftEnd(); return null; }
+    if (this.facingTo !== thing) {
+      /** facingTo: the thing it turns to face, or has turned to, from where it stands (faceTo's, section 19m); null when none */
+      this.facingTo = thing; this._ftT = this._ftC = 0; this._ftF0 = null;
+      /** faced: with facingTo (section 19m), true once its feet have come round to the thing */
+      this.faced = false;
+    }
+    this._ftOk = true; return thing;
+  },
+  _ftEnd() { this.facingTo = null; this.faced = false; this._ftC = 0; this._ftF0 = null; },
+  // the way to the thing, a world angle; null on top of it
+  _ftAng() { const K = this.facingTo, dx = (K.x !== undefined ? K.x : K[0]) - this.x, dy = (K.y !== undefined ? K.y : K[1]) - this.y; return dx * dx + dy * dy > 1 ? Math.atan2(dy, dx) : null; },
+  // the step (_step's, once its buttons are read; mx, my: the stick on the ground)
+  _ftStep(dt, mx, my) {
+    if (Math.hypot(mx, my) > .08 || this._lvB) return this._ftEnd();   // (any input takes over at once)
+    this._ftOk = true;
+    const a = this._ftAng(); if (a === null || !this.onGround || Math.hypot(this.vx, this.vy) > 12) return;   // (it waits until it stands)
+    const t = this._ftT += dt, near = this.faceNear === undefined ? .5 : this.faceNear; let d = angDiff(this.facing, a);
+    if (!this._ftF0 && t >= .3) { if (Math.abs(d) > near) { this._ftF0 = [this.facing, t]; this.faced = false; } else this.faced = true; }   // (its feet: only for a thing well to a side)
+    if (this._ftF0) {   // two steps, half the way each
+      const u = t - this._ftF0[1], st = k => { const q = clamp((u - k * .22) / .16, 0, 1); return q * q * (3 - 2 * q); };
+      this.facing = this._ftF0[0] + angDiff(this._ftF0[0], a) * (st(0) + st(1)) / 2; d = angDiff(this.facing, a);
+      if (u >= .38) { this._ftF0 = null; this.faced = true; }
+    }
+    this._ftC = t < .12 ? 0 : approach(this._ftC, d, 7 * dt);   // (its shoulders, a moment after its head)
+  },
+  // the rig's state with it: its head to the thing, and how far its shoulders have followed
+  _ftRig() {
+    const K = this.facingTo, s = { lookAt: K.x !== undefined ? K : [K[0], K[1], K[2] === undefined ? this.z + this.h * .8 : K[2]] };
+    if (Math.abs(this._ftC) > .01) s.faceTo = this._ftC;
+    return s;
+  }
+});
+// the figure's pose for it, through the actions' frame (section 11c): the chest, the arms and the head turned about the
+// hips, half as far as the word says and .6 radians at the most (the head's own turn does the rest: section 11b)
+ACTIONS.faceTo = { beats: [['turn', 1]], mask: 'upper', fade: .1, out: .22, word: v => ({ all: Math.min(1, Math.abs(v) / 1.2), side: v }),
+  pose(J, w, rig, A) {
+    if (!J.hipC) return;
+    const a = A.all * .6 * (A.side < 0 ? -1 : 1), c = Math.cos(a), sn = Math.sin(a), ox = J.hipC[0], oy = J.hipC[1];
+    for (const k of MASKS.upper) {
+      const p = J[k]; if (!p) continue;
+      J[k] = k === 'bladeDir' ? [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c, p[2]] : [ox + (p[0] - ox) * c - (p[1] - oy) * sn, oy + (p[0] - ox) * sn + (p[1] - oy) * c, p[2]];
+    }
+  } };
+
+/* =============================================================================
+ * 19n. MOVER FORCES  the ground views' body is moved by what moves round it, and braces against it: the wind, a
+ *    current, a floor that carries what stands on it. The map says them (section 13f): map.wind, and its carry by
+ *    floor tag or by the cell. new E.Mover({ forces: true }) has it; without it none of them moves it.
+ *      a belt       a dry floor that carries takes a body on its feet at the floor's own speed, whatever it does
+ *                   there: it walks on it as on any floor, and over the ground it goes at both speeds. It leaves a
+ *                   belt with the belt's speed (a jump along it is longer) and lands on one at the speed it has over
+ *                   it. Stepping on or off is a jolt: the floor's speed under its feet changes at once.
+ *      a current    water that carries takes a swimmer at its own speed, afloat or under the surface, and a body
+ *                   that wades (analog, with wade) at half of it.
+ *      the wind     map.wind, the air's speed. On its feet a wind slower than windHold (60) does not move it; a
+ *                   faster one carries it at windGive (.3) of what is over. Crouched or on hands and knees it holds
+ *                   against twice as much. In the air it is carried at windAir (.5) of the wind, and gliding at all
+ *                   of it. In the water, on a wall, hanging, on a pole, a rail, a rope or a ladder, lying knocked
+ *                   down and in someone's hands, the wind does not move it.
+ *      the lee      behind something as tall as its chest, within 20 upwind of it, it is out of the wind: lee goes
+ *                   to 1 there, and the wind is nothing to it.
+ *    carried is how fast the map moves it this step, [vx, vy], over and above its own speed. force is how hard it is
+ *    pushed, 0 to 1: the wind against windFull (200), a current against carryFull (80), a belt's change of speed as
+ *    the floor it rides (braceFull: 300 a second squared, section 17z). forceBy is 'wind', 'water' or 'belt', the
+ *    hardest of them (null: none), and forceDir the way it pushes, an angle on the ground. The rig's state says brace
+ *    (force), braceBy and braceDir from the way it faces, + toward its right hand; and with a wind of more than .4 in
+ *    its face faceArm, 0 to 1: a forearm before its face, the pose E.ACTIONS.faceArm (the actions' frame: section
+ *    11c). In a section of its own: a copy whose game never writes forces can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // in the lee (pre's; ux, uy: the way the wind goes): something as tall as its chest stands upwind of it, within 20
+  _fcLee(map, ux, uy) {
+    if (!map || !map.heightAt) return false; const top = this.z + this.h * .5;
+    for (const d of [8, 14, 20]) if (map.heightAt(this.x - ux * d, this.y - uy * d) > top) return true;
+    return false;
+  },
+  // forces switched off (update's): no word of them
+  _fcOff() { this._fcG = undefined; this._fcWet = false; this.force = 0; this.forceBy = this.forceDir = null; this.lee = this._fcArm = 0; if (this.carried) this.carried[0] = this.carried[1] = 0; if (this._fcW) this._fcW[0] = this._fcW[1] = 0; if (this._fcA) this._fcA[0] = this._fcA[1] = 0; if (this._fcB) this._fcB[0] = this._fcB[1] = 0; },
+  // the step's start (update's, after a solid has carried it): the map moves it, and it is told how hard
+  _fcPre(dt, map) {
+    const def = (v, d) => v === undefined ? d : v, g = !!this.onGround, wet = !!this.swimming, wade = !wet && this.wading > .02 ? Math.min(1, this.wading) : 0;
+    const free = !(this.heldBy || this.thrown || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging);
+    // ---- what is under it: a belt under its feet, a current round it (_fcB: how fast that carried it on its last step there; _fcA: how that changes)
+    const D = map && map.carryAt && free && (g || wet) && !this.riding ? map.carryAt(this.x, this.y) : NO_CARRY, sh = wet ? 1 : 1 - .5 * wade, bx = D[0] * sh, by = D[1] * sh;
+    const B = this._fcB || (this._fcB = [0, 0]), a = this._fcA || (this._fcA = [0, 0]), k10 = Math.min(1, dt * 10);
+    if (!wet && !this._fcWet && free) {   // (its own speed is over the floor: it leaves a belt with the belt's speed too, and lands on one with what it has over it)
+      if (this._fcG === true && !g) { this.vx += B[0]; this.vy += B[1]; }
+      else if (this._fcG === false && g) { this.vx -= bx; this.vy -= by; }
+    }
+    const felt = g && this._fcG === true && !wet && !wade && dt > 0;   // (its feet feel the floor's speed change; in the air and in the water nothing jolts)
+    a[0] += ((felt ? (bx - B[0]) / dt : 0) - a[0]) * k10; a[1] += ((felt ? (by - B[1]) / dt : 0) - a[1]) * k10;
+    if (g || wet) { B[0] = bx; B[1] = by; }
+    this._fcG = g; this._fcWet = wet;
+    // ---- the wind (_fcW: how fast it carries it, coming on and dying away at 320 a second squared)
+    const W = map && map.wind, ws = W ? Math.hypot(+W[0] || 0, +W[1] || 0) : 0, wv = this._fcW || (this._fcW = [0, 0]); let blow = 0, wx = 0, wy = 0;
+    if (ws > 1 && free && !wet && !(this.downed && g)) {
+      const ux = W[0] / ws, uy = W[1] / ws, low = this.crouch || this.crawling;
+      /** lee: with forces (section 19n), how far it is out of the wind behind something upwind of it, 0 to 1 */
+      this.lee = approach(this.lee || 0, this._fcLee(map, ux, uy) ? 1 : 0, dt * 6);
+      blow = ws * (1 - this.lee);
+      const c = g ? Math.max(0, blow - def(this.windHold, 60) * (low ? 2 : 1)) * def(this.windGive, .3) : blow * (this.gliding ? 1 : def(this.windAir, .5));
+      wx = ux * c; wy = uy * c;
+    } else this.lee = 0;
+    if (free) { wv[0] = approach(wv[0], wx, 320 * dt); wv[1] = approach(wv[1], wy, 320 * dt); } else wv[0] = wv[1] = 0;
+    // ---- it goes with them
+    /** carried: with forces (section 19n), how fast the map moves it this step, [vx, vy] in world units a second: a belt, a current and the wind together, over and above its own speed */
+    const C = this.carried || (this.carried = [0, 0]); C[0] = bx + wv[0]; C[1] = by + wv[1];
+    if ((C[0] || C[1]) && dt > 0) {
+      const x0 = this.x, y0 = this.y; this.x += C[0] * dt; this.y += C[1] * dt;
+      if (map && map.collide && !(wet && this.z < 0)) map.collide(this);   // (under the surface the end of its step holds it to the bed, the shallows and the solids: section 19i)
+      if (this.action && !this.action.done) { const c = this.action._rd || (this.action._rd = [0, 0, 0]); c[0] += this.x - x0; c[1] += this.y - y0; }   // (an action that moves it goes with it too)
+    }
+    // ---- how hard it is pushed, by what, and which way
+    const kw = Math.min(1, blow / def(this.windFull, 200)), kd = wet || wade > .5 ? Math.min(1, Math.hypot(bx, by) / def(this.carryFull, 80)) : 0, kb = Math.min(1, Math.hypot(a[0], a[1]) / def(this.braceFull, 300));
+    const k = Math.max(kw, kd, kb), what = kw >= kd && kw >= kb ? 'wind' : kd >= kb ? 'water' : 'belt';
+    /** force: with forces (section 19n), how hard the wind, a current or a belt pushes it, 0 to 1 */
+    this.force = k > .02 ? k : 0;
+    /** forceBy: with forces (section 19n), what pushes it hardest: 'wind', 'water' (a current) or 'belt' (the floor's speed changed under its feet), or null */
+    this.forceBy = this.force ? what : null;
+    /** forceDir: with forces (section 19n), the way it is pushed (an angle on the ground), or null */
+    this.forceDir = !this.force ? null : what === 'wind' ? Math.atan2(W[1], W[0]) : what === 'water' ? Math.atan2(by, bx) : Math.atan2(-a[1], -a[0]);
+    // a forearm before its face: on its feet, its hands free, a wind of more than .4 in its face (within 60 degrees)
+    const face = this.forceBy === 'wind' && g && !low0(this) && !this.holding && !this.action && !(this.stun > 0) && Math.cos(angDiff(this.facing, this.forceDir)) < -.5;
+    this._fcArm = approach(this._fcArm || 0, face ? clamp((kw - .4) / .3, 0, 1) : 0, dt * 5);
+  },
+  // the rig's words braced against a force (rigState's): how hard, by what, the way from the way it faces (never 0: a 0 is not sent)
+  _fcRig() { const s = { brace: this.force, braceBy: this.forceBy, braceDir: angDiff(this.facing, this.forceDir) || 1e-4 }; if (this._fcArm > .02) s.faceArm = this._fcArm; return s; }
+});
+const low0 = b => !!(b.crouch || b.crawling);
+// the figure's pose for a wind in its face, through the actions' frame (section 11c): it answers its word of the state
+ACTIONS.faceArm = { beats: [['up', 1]], mask: 'armL', fade: .1, out: .2, word: v => clamp(+v || 0, 0, 1),
+  // the left forearm up before its brow, the elbow out and forward (A.all: how far up)
+  pose(J, w, rig, A) {
+    const o = rig.o, q = J.shL, h = J.head; if (!q || !h || !J.handL) return;
+    const to = V3.lerp(J.handL, [h[0] + o.headR * 1.25, h[1] - o.headR * .1, h[2] + o.headR * .25], clamp(A.all, 0, 1));
+    const r = ik3(q, to, o.armUpper, o.armLower, [.5, -1, .1]);
+    J.elbowL = r[0]; J.handL = r[1];
   } };
 
 /* =============================================================================

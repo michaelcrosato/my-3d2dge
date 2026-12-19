@@ -115,7 +115,10 @@ body's state and the world in front of it. Both are an option a game takes: ever
 - **In Emberdeep** the playground's yard has them (the new version; `93-playground.js`): the sword, the bow and his
   hands free on the first three slots, the first held for the wheel of his things and the third for the wheel of his
   gestures. By touch a ninth button, THINGS, opens the wheel of his things beside the buttons, and its second tap the
-  wheel of his gestures. Emberdeep's own game keeps its d-pad as it is.
+  wheel of his gestures. Emberdeep's own game keeps its d-pad as it is. The sword is put away and drawn by the
+  body's own hand, on the move (`hero.sheathe()`, `hero.unsheathe()`), and the third slot pressed again while it is
+  away moves it between his hip and his back. The attack button's draw is at once: its cut is on the same press, and
+  a game that strikes asks `hero.sheathed` first.
 
 ## The use button, one prompt
 
