@@ -270,6 +270,21 @@ E.ACTIONS.pgKneel = { beats: [['down', .36], ['rest', .9], ['up', .36]], until: 
       handL: [5.2, -2.7, hz + 1.3], elbowL: [sx + 1.2, -sh - 1.3, sz - o.armUpper * .82], handR: [.4, sh + 1.1, hz - 2.2], elbowR: [sx - .9, sh + 1.5, sz - o.armUpper * .86] };
     for (const q in P) if (J[q]) J[q] = E.V3.lerp(J[q], P[q], k);
   } };
+// and two more for several at once (the plan's B3: actions whose masks share no joint go on side by side). pgLamp is the left
+// arm's and stays: a lantern held out before him until a crouch, or the bench's play on it again, puts it away (the yard
+// draws the lantern in his hand). pgWave is the right arm's: a wave over his head, while the left holds the lamp and he walks
+E.ACTIONS.pgLamp = { beats: [['raise', .3], ['held', .4]], mask: 'armL', stay: true, until: 'crouch',
+  pose(J, w, rig, A) {
+    const sh = J.shL, k = (A.beat === 'raise' ? E.ease.inOut(A.u) : 1) * w; if (!sh) return;
+    const P = { handL: [sh[0] + rig.o.armUpper * 1.25, sh[1] - .6, sh[2] - rig.o.armUpper * .5], elbowL: [sh[0] + rig.o.armUpper * .45, sh[1] - 1.9, sh[2] - rig.o.armUpper * .9] };
+    for (const q in P) if (J[q]) J[q] = E.V3.lerp(J[q], P[q], k);
+  } };
+E.ACTIONS.pgWave = { beats: [['up', .22], ['wave', .9], ['down', .22]], mask: 'armR', rank: 'gesture',
+  pose(J, w, rig, A) {
+    const sh = J.shR, k = beatK(A, 'up', 'down') * w, sw = A.beat === 'wave' ? Math.sin(A.u * Math.PI * 6) : 0; if (!sh) return;
+    const P = { handR: [sh[0] + .8, sh[1] + 2.2 + sw * 2.4, sh[2] + rig.o.armUpper * 1.5], elbowR: [sh[0] + .4, sh[1] + 3.4, sh[2] + rig.o.armUpper * .35] };
+    for (const q in P) if (J[q]) J[q] = E.V3.lerp(J[q], P[q], k);
+  } };
 
 /* ---- the words on screen: what the hero just did (a word that rises) and what it is doing now ---- */
 const feed = { word: '', t: 0, now: [], last: {}, quiet: false };
@@ -404,6 +419,7 @@ function actPlay() {
   const name = actName(), e = E.ACTIONS[name], no = id => { ACTS.no = id; notify(W(id, { name }), '#bfe2ff', 2.5); return null; };
   if (find || mover.holding || (mover.action && !mover.action.done)) return no('tool.act_busy');
   ACTS.hold = ACTS.no = null; let A = null;
+  { const on = !e.at && e.stay && mover.does(name); if (on) { on.cancel(); sfx('select'); return on; } }   // (one that stays, played again: put away)
   if (!e.at) A = mover.play(name);
   else {
     let o = null; try { o = name in ACT_PLACE ? ACT_PLACE[name]() : mover.onGround ? { map } : null; if (o) A = mover.play(name, o); } catch (err) { o = null; }   // (a move this page has no place for, played bare: the engine says what it lacks by throwing)
@@ -418,19 +434,22 @@ function actPlay() {
 function actMoment() {
   if (PS.place !== 'yard' || PS.version !== 'new') { notify(W('tool.act_note'), '#bfe2ff', 2.5); return; }
   const name = actName(), e = E.ACTIONS[name]; if (!e.pose) { ACTS.no = 'tool.act_no_pose'; notify(W('tool.act_no_pose', { name }), '#bfe2ff', 2.5); return; }
-  const k = ACTS.hold ? ACTS.hold.k + 1 : 0; if (mover.doing) mover.doing.cancel();
+  const k = ACTS.hold ? ACTS.hold.k + 1 : 0; for (const A of actsOn()) if (A !== mover.action) A.cancel();
   ACTS.hold = k < e.beats.length * 3 ? { k, name, beat: e.beats[Math.floor(k / 3)][0], u: k % 3 / 2 } : null; sfx('select');
 }
 /** the swig of pgDrink, told by the action as that beat begins: in the yard, with a heart gone, it mends one */
 function pgSip(body) { if (body === mover && PS.place === 'yard' && hp.n > 0 && hp.n < 3) { hp.n++; hp.t = .8; say(W('say.mended')); sfx('pickup'); } }
 /** the bench's words of the figure's state while a moment is held (the yard's rigState takes them), else null */
 const actState = () => ACTS.hold && E.ACTIONS[ACTS.hold.name] ? { act: ACTS.hold.name, actBeat: ACTS.hold.beat, actU: ACTS.hold.u, actSide: E.ACTIONS[ACTS.hold.name].side } : null;
-/** the bench's line under the place's label: the action that plays on him (its beat, and how far through the whole it
+/** every action on him now: his body's move if it is in one, then all he is doing beside it, in the table's order (several
+ *  at once, where their masks share no joint: the plan's B3, mover.does) */
+const actsOn = () => !mover ? [] : [mover.action && !mover.action.done ? mover.action : null, ...actNames().map(n => mover.does(n))].filter(Boolean);
+/** the bench's line under the place's label: each action that plays on him (its beat, and how far through the whole it
  *  is), or the moment held, or for a moment the one just chosen; null with none of these */
 function actLine() {
   if (PS.place !== 'yard' || PS.version !== 'new' || !mover) return null;
-  const A = mover.action && !mover.action.done ? mover.action : mover.doing && !mover.doing.done ? mover.doing : null;
-  if (A && E.ACTIONS[A.name] === A.spec) return W('tool.act_on', { name: A.name, beat: A.beat, percent: Math.round((A.o.reverse ? 1 - A.u : A.u) * 100) });
+  const on = actsOn().filter(A => E.ACTIONS[A.name] === A.spec);
+  if (on.length) return on.map(A => W('tool.act_on', { name: A.name, beat: A.beat, percent: Math.round((A.o.reverse ? 1 - A.u : A.u) * 100) })).join(' + ');
   return ACTS.hold ? W('tool.act_hold', { name: ACTS.hold.name, beat: ACTS.hold.beat, percent: Math.round(ACTS.hold.u * 100) }) : game.real - ACTS.at < 2.5 ? W('tool.act', { name: actName() }) : null;
 }
 /* ---- the skeleton, and what poses the figure (docs/HANDOFF-MOVES.md, B12: the next of its tools). X draws the
@@ -2063,6 +2082,9 @@ function yardDraw(r) {
       const S = mover.swinging, h = yrig.hand('R'), H = h ? (Array.isArray(h) ? h : [h.x, h.y, h.z]) : [mover.x, mover.y, mover.z + 33];
       r.overlay(g => { const a = r.w(S.x, S.y, S.z * tall), b = bodyPt(H); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); });   // (from its top as the frame draws it: drawFrame)
     }
+    if (person(yrig) && yrig.J && yrig.J.handL && mover.does('pgLamp')) r.queue(mover.x, mover.y + .6, mover.z, g => {   // the lantern of pgLamp, hanging from his left hand (the bench's: the plan's B3)
+      const o = yrig.worldOffset(yrig.J.handL), [x, y] = bodyPt([yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]]), k = r.view.scale / 1.5;
+      E.px.line(g, x, y, x, y + 2 * k, '#3a3020'); E.px.disc(g, x, y + 4.2 * k, 2.6 * k, '#3a3020'); E.px.disc(g, x, y + 4.2 * k, 1.8 * k, '#ffc850'); E.px.disc(g, x, y + 4 * k, .9 * k, '#fff2c0'); }, { bias: .02 });
     if (TOOLS.bones && person(yrig)) r.overlay(g => { PS.bonesN = (PS.bonesN || 0) + 1; bonesDraw(g, yrig, p => { const o = yrig.worldOffset(p); return bodyPt([yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]]); }); });   // (his skeleton over him, where his figure is drawn: the tool's)
     const sprig = (g, x, y) => { E.px.rect(g, x, y - 4, 1, 4, '#2f7a3a'); E.px.rect(g, x - 2, y - 3, 2, 1, '#48a850'); E.px.rect(g, x + 1, y - 2, 2, 1, '#48a850'); E.px.rect(g, x - 1, y - 7, 3, 3, '#f0d048'); E.px.dot(g, x, y - 6, '#fff6c0'); };
     r.queue(lever.x, lever.y, 9, g => {                                   // the lever's handle, over to one side or the other, with a red knob
@@ -2141,11 +2163,11 @@ return {
    *  moved him, and how long it took), null before one: for a test */
   get bones() { return { lines: bonesLines(), drawn: PS.bonesN || 0, limbs: MEAS.limbs, under: MEAS.under, press: MEAS.press && { a: MEAS.press.a, ms: MEAS.press.ms } }; },
   /** the bench: the action chosen and all there are to choose from (the engine's names), the one on him now (on: its
-   *  name, beat and 0..1 through the whole) and the moment held ({ name, beat, u }), each null with none; no: the line
+   *  name, beat and 0..1 through the whole), all: the names of every one on him, and the moment held ({ name, beat, u }), each null with none; no: the line
    *  of the last refusal ('tool.act_busy', 'tool.act_needs.wall', ...), null once one plays; and the bench
    *  worked by hand, as its keys would: act('next'), act('play') -> the E.Action or null, act('moment'), or a name to
    *  choose that one */
-  get acts() { const A = mover && (mover.action && !mover.action.done ? mover.action : mover.doing && !mover.doing.done ? mover.doing : null); return { name: actName(), names: actNames(), on: A ? { name: A.name, beat: A.beat, u: A.u } : null, hold: ACTS.hold ? { name: ACTS.hold.name, beat: ACTS.hold.beat, u: ACTS.hold.u } : null, no: ACTS.no }; },
+  get acts() { const A = mover && (mover.action && !mover.action.done ? mover.action : mover.doing && !mover.doing.done ? mover.doing : null); return { name: actName(), names: actNames(), on: A ? { name: A.name, beat: A.beat, u: A.u } : null, all: actsOn().map(A => A.name), hold: ACTS.hold ? { name: ACTS.hold.name, beat: ACTS.hold.beat, u: ACTS.hold.u } : null, no: ACTS.no }; },
   act: id => { if (ED.mode !== 'playground') return null; if (id === 'next') actNext(); else if (id === 'play') return actPlay(); else if (id === 'moment') actMoment(); else if (actNames().includes(id)) { ACTS.i = actNames().indexOf(id); ACTS.hold = null; } return null; },
   /** what a person's hands have ready put by hand ('sword', 'bow', 'away'), as a slot's press would: for a test */
   ready: what => { if (ED.mode === 'playground' && PS.place === 'yard' && PS.version === 'new' && ['sword', 'bow', 'away'].includes(what)) setReady(what); },

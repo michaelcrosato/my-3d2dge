@@ -70,7 +70,8 @@
 //      word of what it needs where there is none; a drink of the page's own that he walks on under, a crouch ends and
 //      whose swig mends a heart; a kneel he stands to, which a push of the stick ends. The backslash holds a moment of
 //      one on his figure while he walks, each beat's start, middle and end in turn; the menu's three rows; and none of
-//      it in the game version (by touch: 8, the bar's ACT)
+//      it in the game version (by touch: 8, the bar's ACT); and several at once (Part B's B3): a lantern held in the
+//      left hand while he walks and the right waves, which a drink takes the place of and a cut does not
 //   17. the skeleton (Part B's B12, the next of its tools): X draws the figure's skeleton over it and lists under the
 //      place's label his stride and his layers with their weights; in every view of the sheet; a body that is no
 //      person's has none; the menu's row; in the game version and on the side course too (by touch: 8, the bar's BONES)
@@ -1406,6 +1407,27 @@ check(!!a.hold && a.hold.name === 'pgDrink' && a.hold.beat === 'swig' && a.hold.
 await page.keyboard.press('Slash'); await page.waitForTimeout(600); await shot('16-moment-sheet'); await page.keyboard.press('Slash'); await page.waitForTimeout(200);
 await ev(() => { __ed.PG.act('roll'); }); await page.keyboard.press('Backslash'); await page.waitForTimeout(120); a = await acts();
 check(!a.hold && a.no === 'tool.act_no_pose', `a move of the body has no moment to hold: the notice says to stop time and step through it (${a.no})`);
+// several at once (what Part B's B3 asks of the playground): a lantern in his left hand stays while he walks and his right hand waves; what moves
+// the left arm takes the lantern's place; a cut of the sword leaves it; played again, or at a crouch, it is put away. (By the game's own steps)
+await standing();
+const many = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, all = () => PG.acts.all.join('+'), R = {};
+  Object.assign(M(), { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0, facing: 0 }); g.setView('topdown'); run(60); R.rest = PG.inYard.rig.J.handL[2];
+  PG.act('pgLamp'); R.lamp = !!PG.act('play'); run(140); R.stays = all(); R.left = PG.inYard.rig.J.handL[2];
+  I.hold('right', true); run(90); R.walk = Math.hypot(M().vx, M().vy); PG.act('pgWave'); R.wave = !!PG.act('play'); run(60); R.both = all(); const st = M().rigState(); R.state = [st.act, st.act2].join('+'); R.right = PG.inYard.rig.J.handR[2]; R.leftStill = PG.inYard.rig.J.handL[2];
+  I.hold('right', false); PG.tool('step'); g.setView('iso'); return R; });
+await page.waitForTimeout(600); await shot('16-lamp-wave');
+check(many.lamp && many.stays === 'pgLamp' && many.left > many.rest + 4 && many.walk > 60, `the lantern of the bench's: his left hand comes up with it and stays (from ${many.rest.toFixed(1)} to ${many.left.toFixed(1)} high, a second on), and he walks under it at his own speed (${many.walk.toFixed(0)})`);
+check(many.wave && many.both === 'pgLamp+pgWave' && many.state === 'pgLamp+pgWave' && many.right > 22 && many.leftStill > many.rest + 3, `a wave beside it: both are on him, each in a place of its own in his figure's state (${many.state}), the right hand over his head (${many.right.toFixed(1)}) and the left still out with the lantern (${many.leftStill.toFixed(1)})`);
+const many2 = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = PG.inYard, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, all = () => PG.acts.all.join('+'), R = {};
+  g.setView('topdown'); PG.tool('slow'); run(170); R.after = all();
+  I.hold('attack', true); run(4); I.hold('attack', false); run(30); R.cut = !!Y.blade.state; R.cutAll = all(); run(100);
+  PG.act('pgDrink'); R.drink = !!PG.act('play'); run(30); R.drinkAll = all(); run(220);
+  PG.act('pgLamp'); PG.act('play'); run(90); R.again = all(); R.off = !!PG.act('play'); run(40); R.put = all();
+  PG.act('play'); run(90); I.hold('crouch', true); run(4); I.hold('crouch', false); run(40); R.crouch = all(); I.hold('crouch', true); run(4); I.hold('crouch', false); run(60); return R; });
+check(many2.after === 'pgLamp' && many2.cut && many2.cutAll === 'pgLamp', `the wave over, the lantern is still held, and through a cut of the sword too (${many2.cutAll})`);
+check(many2.drink && many2.drinkAll === 'pgDrink', `a drink is the left arm's too: it takes the lantern's place (${many2.drinkAll})`);
+check(many2.again === 'pgLamp' && many2.off && many2.put === '' && many2.crouch === '', `played again on the lantern, the bench puts it away; and so does a crouch`);
+await standing();
 // the menu's rows, and the game version
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the bench');
 let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
