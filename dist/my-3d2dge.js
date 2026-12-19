@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.7 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 533. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 535 to 914 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 916.
+1. Read the manual, the API card, whole: lines 13 to 534. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 536 to 915 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 917.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -390,6 +390,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `ladders: [{ x, y, h, face }]` | climbs a ladder it walks or jumps into: the stick climbs, sprint slides down, jump leaps off, and it goes over the top | `onLadder` | 19b |
 | `plunge: true` (with `swim`) | says how it met the water until it swims: feet first, in a dive, or flat on its belly | `plunging`, `flopped` | 19c |
 | `stumble: true` | a curb met at a sprint, a hard landing on the move or the game's `trip()` pitches it forward, and the run goes on | `stumbling`, `stumbled`, `trip(from)` | 19d |
+| `hotGround: true` (or its floor tags) | on a floor that hurts its feet it hops from foot to foot; on fire (`burning`, the game's to set) it cannot stand still | `hotFoot`, `stung`, `burning` | 19e |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -915,89 +916,90 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1027 1. MATH
-  1258 1b. MORE EASINGS
-  1279 1c. ADVICE
-  1340 2. PIXEL PRIMITIVES
-  1489 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1542 3. VIEWS (projections)
-  1638 4. SCREEN
-  1750 5. INPUT
-  2595 6. PIXEL FONTS
-  2774 6b. LANGUAGES
-  3063 7. LIGHTING
-  3172 8. PARTICLES
-  3288 9. RENDERER
-  3867 10. GAME
-  4647 10b. STANDARD FEATURES
-  4862 10c. BOOT
-  5014 10e. PATHS
-  5068 10i. CAMERA WINDOW AND FRAMING
-  5095 10j. PLAYERS AND SPLIT SCREEN
-  5263 10l. MORE INPUT
-  5325 11. HUMANOID RIG
-  6753 11b. HEAD TURN
-  6843 11c. ACTIONS
-  7169 11d. CARRY
-  7259 12. BLOB RIG
-  7359 13. TILE MAP
-  8068 13c. SLOPES
-  8195 13d. GRIP
-  8212 13b. MATERIALS
-  8478 14. FLOW FIELD
-  8623 15. TEXTURE HELPERS for floorTex functions
-  8686 16. PLATFORM MAP
-  9113 16b. PLATFORMER
-  9316 16c. TRAVERSAL
- 10094 16d. PLATFORMER HITS
- 10166 16e. PLATFORMER STOMPS
- 10221 16f. PLATFORMER TWIRL
- 10357 16g. PLATFORMER SLIPPING GRIP
- 10396 17. BODY
- 10464 17b. ACTIONS
- 10613 17c. MOVER
- 11176 17e. MOVER ACROBATICS
- 11341 17f. MOVER HANDS
- 11446 17g. MOVER REACTIONS
- 11563 17h. MOVER HITS
- 11628 17i. MOVER SWIMMING
- 11726 17j. MOVER LEDGES
- 11856 17k. MOVER STOMPS
- 11920 17l. MOVER TWIRL
- 11977 17m. MOVER SHOVES
- 12089 17n. MOVER SWING
- 12232 17o. MOVER POLES
- 12410 17p. MOVER RAILS
- 12565 17q. MOVER ANALOG
- 12701 17r. MOVER JUMP BY THE BUTTON
- 12731 17s. MOVER BONK
- 12800 17t. MOVER AIR STEERING
- 12853 17u. MOVER LANDING BY SPEED
- 12888 17v. MOVER OFF AN EDGE
- 12911 17w. MOVER ON A SLOPE
- 12927 17x. MOVER DOWNHILL SLIDE
- 13011 17y. MOVER TRACTION
- 13065 17z. MOVER BRACING
- 13103 19. MOVER SLIPPING GRIP
- 13148 19b. MOVER LADDERS
- 13331 19c. PLUNGE
- 13400 19d. MOVER STUMBLE
- 13480 17d. PERCEPTION
- 13545 18. BULLETS
- 13625 20. AUDIO
- 14025 21b. BACKDROPS
- 14183 21c. PROPS
- 14320 21e. SHAPES
- 14865 21g. SOLID SHAPES
- 15023 21f. THE CORE LIBRARY
- 15091 21. UI
- 15659 21d. SHELL
- 16399 22. GPU LIGHTING (WebGPU)
- 16741 23. SESSIONS
- 17189 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 17430 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 17744 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 18358 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1029 1. MATH
+  1260 1b. MORE EASINGS
+  1281 1c. ADVICE
+  1342 2. PIXEL PRIMITIVES
+  1491 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1544 3. VIEWS (projections)
+  1640 4. SCREEN
+  1752 5. INPUT
+  2597 6. PIXEL FONTS
+  2776 6b. LANGUAGES
+  3065 7. LIGHTING
+  3174 8. PARTICLES
+  3290 9. RENDERER
+  3869 10. GAME
+  4649 10b. STANDARD FEATURES
+  4864 10c. BOOT
+  5016 10e. PATHS
+  5070 10i. CAMERA WINDOW AND FRAMING
+  5097 10j. PLAYERS AND SPLIT SCREEN
+  5265 10l. MORE INPUT
+  5327 11. HUMANOID RIG
+  6755 11b. HEAD TURN
+  6845 11c. ACTIONS
+  7171 11d. CARRY
+  7261 12. BLOB RIG
+  7361 13. TILE MAP
+  8070 13c. SLOPES
+  8197 13d. GRIP
+  8214 13b. MATERIALS
+  8480 14. FLOW FIELD
+  8625 15. TEXTURE HELPERS for floorTex functions
+  8688 16. PLATFORM MAP
+  9115 16b. PLATFORMER
+  9318 16c. TRAVERSAL
+ 10096 16d. PLATFORMER HITS
+ 10168 16e. PLATFORMER STOMPS
+ 10223 16f. PLATFORMER TWIRL
+ 10359 16g. PLATFORMER SLIPPING GRIP
+ 10398 17. BODY
+ 10466 17b. ACTIONS
+ 10615 17c. MOVER
+ 11186 17e. MOVER ACROBATICS
+ 11351 17f. MOVER HANDS
+ 11456 17g. MOVER REACTIONS
+ 11573 17h. MOVER HITS
+ 11638 17i. MOVER SWIMMING
+ 11736 17j. MOVER LEDGES
+ 11866 17k. MOVER STOMPS
+ 11930 17l. MOVER TWIRL
+ 11987 17m. MOVER SHOVES
+ 12099 17n. MOVER SWING
+ 12242 17o. MOVER POLES
+ 12420 17p. MOVER RAILS
+ 12575 17q. MOVER ANALOG
+ 12711 17r. MOVER JUMP BY THE BUTTON
+ 12741 17s. MOVER BONK
+ 12810 17t. MOVER AIR STEERING
+ 12863 17u. MOVER LANDING BY SPEED
+ 12898 17v. MOVER OFF AN EDGE
+ 12921 17w. MOVER ON A SLOPE
+ 12937 17x. MOVER DOWNHILL SLIDE
+ 13021 17y. MOVER TRACTION
+ 13075 17z. MOVER BRACING
+ 13113 19. MOVER SLIPPING GRIP
+ 13158 19b. MOVER LADDERS
+ 13341 19c. PLUNGE
+ 13410 19d. MOVER STUMBLE
+ 13490 19e. MOVER HOT GROUND
+ 13556 17d. PERCEPTION
+ 13621 18. BULLETS
+ 13701 20. AUDIO
+ 14101 21b. BACKDROPS
+ 14259 21c. PROPS
+ 14396 21e. SHAPES
+ 14941 21g. SOLID SHAPES
+ 15099 21f. THE CORE LIBRARY
+ 15167 21. UI
+ 15735 21d. SHELL
+ 16475 22. GPU LIGHTING (WebGPU)
+ 16817 23. SESSIONS
+ 17265 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 17506 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 17820 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 18434 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -10707,7 +10709,9 @@ class Mover extends Body {
      *  is back on its feet; mercy: seconds hits still miss once it has control again; swim: it swims in deep water
      *  (true: floors tagged 'water'; ['water', 'swamp']: these tags; section 17i); swimming: afloat now; splash: 0..1 on
      *  the step it goes into the water or comes out of it, harder from a fall; swimSpeed, swimFast: its speed afloat and
-     *  with sprint held (walk * .85, and half as much again); stumble: true has it stumble and catch itself (a curb
+     *  with sprint held (walk * .85, and half as much again); hotGround: true, or the floor tags that hurt its feet
+     *  (['coals', 'spikes']), has it snatch a foot up and hop off such ground (hotFoot, stung; hotHop), and run when
+     *  the game sets burning: section 19e; stumble: true has it stumble and catch itself (a curb
      *  met at a sprint, a hard landing on the move, the game's trip(): stumbling, stumbled; stumbleTime, stumbleAt,
      *  curb, stumbleLand, stumbleTurn: section 19d); plunge: true has it go into the water its own way by
      *  how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops;
@@ -10900,6 +10904,7 @@ class Mover extends Body {
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
     const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
     const st0 = this.stumble && this._stPost ? [this.vx, this.vy] : null;   // (its speed before the step: a curb met at a sprint, section 19d)
+    if (this.hotGround && this.stung) this.stung = false;   // (with hotGround, true on the step a foot snaps up off ground that hurts, the game's cue; it lasts that step: section 19e)
     // (what it is doing leaves it a share of its speed, or none: section 11c)
     const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), 1), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
@@ -10907,6 +10912,7 @@ class Mover extends Body {
     if (this.doing && !this._gbIn) this._doStep(dt);   // (_gbIn: its hands full, it steps within its own step)
     if (bk0) this._bkMeet(map, bk0);
     if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 19d)
+    if (this.hotGround && this._htPost) this._htPost(map);   // (a hop off hot ground lasts until it is down on ground that is not: section 19e)
     if (hs0) this._hsPost();
     if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
     if (an0) this._anPost(dt, an0, map);
@@ -10953,9 +10959,11 @@ class Mover extends Body {
       if (this.analog) { spK = has('sprint') && typeof ctl.value === 'function' ? ctl.value('sprint') : sprint ? 1 : 0; sprint = spK > .12; if (has('walk') && ctl.down('walk')) { mx *= .45; my *= .45; } }   // (the trigger's travel; a keyboard's walk key is half a stick: section 17q)
     } else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; raw = [m[0], m[1], true]; sprint = !!ctl.sprint; jumpPressed = !!ctl.jumpPressed; crouchPressed = !!ctl.crouch; if (ctl.crouch !== undefined && !this.wall && !this.hanging) this.crouch = !!ctl.crouch; if (this.analog) spK = typeof ctl.sprint === 'number' ? clamp(ctl.sprint, 0, 1) : sprint ? 1 : 0; }
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
+    if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
     if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 19)
+    if (this.hotGround && this.burning && this._htBurn) { const b = this._htBurn(dt, mx, my); mx = b[0]; my = b[1]; }   // (on fire it cannot stand still: section 19e)
     if (this.onPole && this._plStep && this._plStep(dt, map, raw, v, mx, my, jumpPressed, crouchPressed)) return this;   // (on a pole: section 17o)
     if (this.onRail && this._rlStep && this._rlStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (under a rail: section 17p)
     if (this.onLadder && this._ldStep && this._ldStep(dt, map, raw, mx, my, sprint, jumpPressed, crouchPressed)) return this;   // (on a ladder: section 19b)
@@ -11002,6 +11010,7 @@ class Mover extends Body {
       if (ac) this._acJump(mx, my, moving);   // (which jump of the family it is: a chain's, a long jump, a flip)
       if (this.cut < 1 && this._jcGo) this._jcGo();   // (as high as the button is held: section 17r)
     }
+    if (this.hotGround && this._htHop && this.onGround && map) this._htHop(map);   // (its feet on hot ground: the foot snaps up and it hops, section 19e)
     const tr = this.traction && this._trPre && this.onGround && map && !this.gliding ? this._trPre(map) : null;   // (slippery ground: section 17y)
     if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my)) && !(this._ldFl && this._ldFling && this._ldFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole, swung off a rail or leapt off a ladder, it keeps its speed: sections 17n, 17o, 17p, 19b)
       if (an && this.onGround && !this.gliding) this._anRun(dt, mx, my, len, moving);   // (on the ground an analog body runs its own way: section 17q)
@@ -11147,6 +11156,7 @@ class Mover extends Body {
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
     if (this.stumbling > 0 && this._stRig) extra = Object.assign(this._stRig(), extra);   // (catching a stumble: section 19d)
+    if (this.hotGround && (this.hotFoot || this.burning) && this._htRig) extra = Object.assign(this._htRig(), extra);   // (a foot snatched up off hot ground; on fire: section 19e)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
@@ -13474,6 +13484,72 @@ Object.assign(Mover.prototype, {
   },
   // the rig's word of it (rigState's), beside its run
   _stRig() { return { stumble: Math.min(1, this.stumbling) }; }
+});
+
+/* =============================================================================
+ * 19e. MOVER HOT GROUND  the ground views' body pulls back from what hurts its feet, and runs when it is on fire.
+ *    new E.Mover({ hotGround: true }) has it for floors tagged 'hot' (legend: { '^': { floor: 'hot' } });
+ *    hotGround: ['coals', 'spikes'] names the tags. Such a floor is ground like any other without this, and it is
+ *    still the game that says what it costs.
+ *      a hop      the step its feet are on such a floor (walked onto, landed on, set down on), a foot snaps up and it
+ *                 hops: off the ground at hotHop (90: a quarter of a second in the air), steering and keeping its
+ *                 speed as in any jump. stung is true on that step: the game's cue to take what it takes. hotFoot
+ *                 says the foot, 1 the right and -1 the left, until it is down on ground that does not hurt; each
+ *                 landing on hot ground is the next hop, on the other foot, so it crosses coals from foot to foot
+ *                 and cannot stand on them. A jump pressed at any time in a hop is a whole jump from its landing.
+ *                 A wall's top or a solid shape over a hot floor is not hot; in an action, knocked down, carried
+ *                 or afloat it does not hop.
+ *      on fire    hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds.
+ *                 While it lasts the body cannot stand, sneak or crouch: with the stick let go it runs on the way it
+ *                 faces, and the stick steers it at a run or faster. Water puts it out (afloat: burning is false).
+ *    The rig's state says hotFoot (-1 or 1) in a hop, and burning while it lasts. In a section of its own: a copy
+ *    whose game never writes hotGround can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // is the floor under its feet one that hurts: its tag among hotGround's, and the floor itself (no wall's top, no solid
+  // shape over it)
+  _htOn(map) {
+    if (!map || !map.floorAt || this.z > .5 || this.riding) return false;
+    const t = map.floorAt(this.x, this.y); if (!t) return false;
+    if (this.hotGround === true ? t !== 'hot' : !(Array.isArray(this.hotGround) ? this.hotGround.includes(t) : this.hotGround === t)) return false;
+    return !map.cell || map.cell(Math.floor(this.x / map.T), Math.floor(this.y / map.T)) === 0;
+  },
+  // the step's start (step's): a jump pressed in a hop is kept, and taken the step it is down
+  _htPre(jumpPressed) {
+    if (!this.hotFoot) { this._htJ = false; return; }
+    if (jumpPressed) this._htJ = true;
+    if (this._htJ && this.onGround) { this._jb = this.buffer; this._htJ = false; }
+  },
+  // on its feet in the plain state (step's, after the jump's own turn): on hot ground a foot snaps up and it hops
+  _htHop(map) {
+    if (this.heldBy || this.inHazard || !this._htOn(map)) return;
+    /** hotFoot: with hotGround (section 19e), the foot it has snatched up off ground that hurts, 1 the right, -1 the left,
+     *  until it is down on ground that does not; else 0 */
+    this.hotFoot = this.hotFoot === 1 ? -1 : 1;
+    /** stung: with hotGround (section 19e), true on the step a foot snaps up off ground that hurts: the game's cue */
+    this.stung = true;
+    this.vz = this.hotHop === undefined ? 90 : this.hotHop; this.onGround = false; this._peak = this.z; this._coy = 0;
+    this.crouch = false; this.crawling = false;
+  },
+  // the step's end (update's): the hop is over once it is down on ground that does not hurt, or something else has it
+  _htPost(map) {
+    if (!this.hotFoot) return;
+    if (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.heldBy || this.inHazard || this.stun > 0 || this.downed || this.bonking || (this.onGround && !this._htOn(map))) { this.hotFoot = 0; this._htJ = false; }
+  },
+  // on fire (step's; mx, my: the stick): what the step is to take as asked. It runs on the way it faces, or the way
+  // the stick says, at a run at the least
+  _htBurn(dt, mx, my) {
+    /** burning: with hotGround (section 19e), the game's to set: true, or seconds, while the body is on fire. It cannot
+     *  stand still, and water puts it out */
+    if (typeof this.burning === 'number') { this.burning -= dt; if (!(this.burning > 0)) this.burning = false; }
+    if (this.swimming) this.burning = false;
+    if (!this.burning || this.action || this.wall || this.hanging || this.swinging || this.onPole || this.onRail || this.onLadder || this.stun > 0 || this.downed) return [mx, my];
+    this.crouch = false;
+    const ml = Math.hypot(mx, my);
+    return ml > .3 ? [mx / ml, my / ml] : [Math.cos(this.facing), Math.sin(this.facing)];   // (a full push of the stick: a run)
+  },
+  // the rig's words (rigState's): the foot snatched up, and the fire
+  _htRig() { const o = {}; if (this.hotFoot) o.hotFoot = this.hotFoot; if (this.burning) o.burning = true; return o; }
 });
 
 /* =============================================================================
