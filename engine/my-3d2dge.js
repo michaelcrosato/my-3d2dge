@@ -6897,6 +6897,31 @@ E.handOver = (giver, taker, o = {}) => {
 /* ---- 11h ends ---- */
 
 /* =============================================================================
+ * 11i. EATING AND DRINKING  a hand to the mouth, made to read from above: the elbow out to the side and the head tipped
+ *    back for a drink, the head down to the hand for a bite. Two more of the gestures' tables (section 11f), so each is
+ *    an action in place (section 11c) with no code of its own:
+ *      drink     the side's hand up before the mouth with the elbow out (lift); the head tips back and the hand tips
+ *                up over it (swig); and down (lower). 1.16 seconds. swig is the moment the drink is drunk:
+ *                  hero.play('drink', { on: { swig() { flask.sips--; heal(hero); } } })
+ *      eat       the side's hand up to the mouth (lift); the head comes down to it (bite); the hand goes down to the
+ *                chest and the head nods as it chews (chew); and away (lower). 1.4 seconds. bite is the moment. One
+ *                bite a play: a meal is as many plays as it has bites
+ *    The left hand, unless the play says { side: 1 }: the right is the sword's. Their mask is 'upper' (a hand and the
+ *    head are theirs; the other arm goes on as the body has it), their rank 'work', and a body walks on under them.
+ *    A crouch ends either (until).
+ *    The engine draws no flask and no bread, and takes none from a bag: what is in the hand, and whose it was, are the
+ *    game's. The hand goes to where the mouth is on every build (a third of an arm ahead of the shoulder, a quarter
+ *    in and three tenths up), within a quarter of a head.
+ *    In a section of its own: a copy whose game plays neither can drop it.
+ * ============================================================================= */
+E.gesture('drink', { beats: [['lift', .28], ['swig', .6], ['lower', .28]], mask: 'upper', side: -1, rank: 'work', until: 'crouch',
+  poses: { lift: { hand: [.33, -.23, .22], elbow: [0, 1, -.5] }, swig: { hand: [.3, -.23, .34], elbow: [0, 1, 0], head: [0, .45], lean: [-.4, 0, 0] } } });
+E.gesture('eat', { beats: [['lift', .22], ['bite', .25], ['chew', .7], ['lower', .23]], mask: 'upper', side: -1, rank: 'work', until: 'crouch',
+  poses: { lift: { hand: [.33, -.23, .25], elbow: [0, 1, -.6] }, bite: { hand: [.31, -.23, .27], elbow: [0, 1, -.6], head: [0, -.22], lean: [.25, 0, 0] }, chew: { hand: [.5, -.2, -.1], elbow: [-.2, 1, -.8] } },
+  sway: { chew: { times: 3, head: [0, .07] } } });
+/* ---- 11i ends ---- */
+
+/* =============================================================================
  * 12. BLOB RIG  (slimes, jellies) squash-and-stretch sphere that looks at a target
  * ============================================================================= */
 class Blob {
