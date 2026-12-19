@@ -331,6 +331,18 @@ class Player {
     this._key = name; this._keyO = (Array.isArray(v) && v[1]) || {};
     if (name) this.play(name, this._keyO); else this.stop();
   }
+  // the state's clip of this step, by the frame's rule: it too lets go as the body walks or strikes, and comes back as it stands (one that had run
+  // to its end stays over). It never takes with it a clip that plays over it. Returns the clip the state still has on
+  _stateClip(want, s) {
+    const name = want ? Array.isArray(want) ? want[0] : want : null, o = (Array.isArray(want) && want[1]) || {}, over = this.playing && this.name !== name;
+    if (name && framed(this.rig, s) && busy(s) && !(this._key === name && this.done) && yields(this.lib.need(name, 'state clip'), o)) {
+      if (over) this._key = ''; else this._want(null);   // ('': let go of under a clip that plays over it)
+      return null;
+    }
+    if (name && over && this._key === '') { this._key = name; this._keyO = o; }   // (back under it: that one goes on into it at its end, as ever)
+    else this._want(want);
+    return want;
+  }
   /** one step of the clip, before the rig poses itself: its clock, its cues, its end, its weight, and the pose for the rig */
   _advance(dt, s) {
     let k = this._k; const rig = this.rig, L = this.lib, mv = this.moved; mv[0] = mv[1] = 0;
@@ -494,12 +506,7 @@ function drive(rig, lib) {
   rig.update = function (dt, s) {
     let want = s ? s.clip : undefined;   // (a name, [name, options] or null; a state's clip of another kind, a gun's rounds, is the game's own)
     const named = want === null || typeof want === 'string' || Array.isArray(want);
-    const name = named && want ? Array.isArray(want) ? want[0] : want : null, o = (Array.isArray(want) && want[1]) || {}, over = player.playing && player.name !== name;
-    if (name && framed(this, s) && busy(s) && !(player._key === name && player.done) && yields(lib.need(name, 'state clip'), o)) {   // (the frame: the state's clip too lets go, and comes back as the body stands; one that had run to its end stays over)
-      if (over) player._key = ''; else player._want(null);   // (never the clip that plays over it: '' says the state's is let go of under it)
-      want = null;
-    } else if (name && over && player._key === '') { player._key = name; player._keyO = o; }   // (back under it: it goes on into it at its end, as ever)
-    else if (named) player._want(want);
+    if (named) want = player._stateClip(want, s);
     player._named = named && want ? (Array.isArray(want) ? want[0] : want) : null;   // (the clip the state names this step: a one-shot played over that loop goes back into it)
     player._advance(dt, s);
     this._ownSpin = null; return update.call(this, dt, s);
