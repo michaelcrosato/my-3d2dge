@@ -954,7 +954,7 @@ room, a ceiling that stops a jump.
   stance (a crawling body is stopped by a beam it should pass under) and nothing stops a rise from below: a height by
   stance (standing, crouched, crawling), a ceiling that stops a jump, and a look for room before standing up, as the
   Platformer's crouch has. Rule 11 and C7 stand on it.
-  *In the playground (#NNN):* `clearance: true` on the yard's new body (`crawl` was on). Along the south wall east
+  *In the playground (#437):* `clearance: true` on the yard's new body (`crawl` was on). Along the south wall east
   of the wire (its station `beams`): four beams across a lane, each a solid of the map's above the ground on two
   posts, their undersides at 40, 26, 16 and 8 (`BEAMS`, `PG.beams`). Walking east from the station's reset point he
   passes under the first at his full height, ducks under the second by half at his own pace (85 a second), goes
@@ -1731,7 +1731,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
-- **D6, station** (what #415 asks of the playground): #NNN. The switch: `clearance: true` on the yard's new body
+- **D6, station** (what #415 asks of the playground): #437. The switch: `clearance: true` on the yard's new body
   (`PG.inYard.mover.clearance`). Its station is the four beams (`#playground/yard/wanderer/new/beams`).
 - **G8, station** (what #413 asks of the playground): #433. The switch: `hitSides: true` on the yard's new body
   (`PG.inYard.mover.hitSides`) and the side course's. Its station is the drill ground
