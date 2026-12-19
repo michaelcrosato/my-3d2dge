@@ -586,6 +586,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   J (□) uses the one thing his hands have ready: the sword cuts, the bow shoots on a tap and draws while held (no chord).
   The keys 1 to 4 and a pad's d-pad ready a thing and use nothing (the sword, the bow, his hands free, and a slot left empty), shown top right under the hearts;
   put away, the attack press takes out what he had and uses it on that same press.
+  Putting the sword away and drawing it are his body's own (the engine's `sheathe` and `unsheathe`, the plan's F11: his right hand takes it to its place while his legs go on), played by the slots (`setReady`), and the third slot pressed again moves it between his hip and his back (`PS.stow`); the attack's own draw is at once (`bladeStep`).
   The first slot held opens the wheel of his things and the third the wheel of his gestures (`E.Wheel`: the right stick, the mouse or a slot's key lights an entry while he walks on, and letting go picks it).
   The wheel of gestures has the engine's four after its own held poses (`E.GESTURES`, the engine's section 11f, the plan's H1: a point, a shrug, a no, hands up), each played as an action of his body's (`startGesture`), so he walks on under it.
   His point goes to where the sign of the station he is at stands, level (`pointAt`), and straight ahead away from every sign; under hands up his face is kept the way it was, so the stick pulled back backs him off, and picked again it is let go.
@@ -611,6 +612,10 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   A play is from the side chosen and harder at each press (a flinch, a stagger, the whole of it); the bench's third control, which holds a moment of an action, takes a reaction's next side (`reactTurn`), and the menu's third row says the side.
   What the bench plays is only to be seen; the drill ground hits him in earnest (`DRILL`, `drillStep`; the engine's `hitSides`, the plan's G8): a second sentry walks round him while he is on its marked ground and cuts at him with a flinch, a stagger and a knockdown in turn.
   A hero who runs there takes the light one and stumbles on, and the yard says which weight it was.
+  South of it four beams cross a lane, each lower than the last (`BEAMS`; the engine's `clearance`, the plan's D6): he walks under the first and a jump there meets it, ducks under the second, crawls under the third and is stopped by the fourth.
+  The yard's body has the crouch slide too (`crouchSlide`; the plan's H6): crouch at a sprint drops him onto a hip, feet first, and held from a little before the third beam it takes him under it at a run; the band says CROUCH SLIDE.
+  The yard's deep water has a depth (`POND`; the engine's `swimUnder` and the map's `depth`, the plan's E8): afloat, crouch held takes him under, and toward the pond's east shore the bed comes up in two shelves that stop him under water.
+  East of the pond lie a lantern and a boulder (`CARRY`; the engine's carrying by weight, the plan's F10): the lantern rides in one hand with every move left free, the use button sets it down and the attack button throws it; the boulder he bears in both arms at a slow walk and heaves.
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
   in both places and both versions for a person's figure, over him in every view of the sheet; the touch bar's BONES and a row of the menu.
   A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
@@ -1273,7 +1278,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
    - `window.__ed` gives you ED, REG, spawnMonster, spawnPack, spawnBoss, makeItem, equip, UI, FX, dealDamage, heroHit and more.
    - Deep links: `#depth-7`, `#town`, `#proving`, and one gallery entry: `#gallery/bestiary/<monster id>`, `#gallery/skills/<skill id>`, `#gallery/bosses/<boss id>`, `#gallery/poses/<pose name>`,
      `#gallery/clips/<set>:<clip>`, and the playground: `#playground/yard/<hero>/<game or new>`, with a station of the yard after it to stand at its reset point (`.../new/cliff`:
-     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`, `log`, `gestures`, `drill`; `YARD_SPOTS`;
+     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`, `log`, `gestures`, `drill`, `beams`, `dive`, `carry`; `YARD_SPOTS`;
      put back at one, his figure is snapped to a stand there, `rig.snap`), `#playground/side`, with a hero and a station of the course after it (`#playground/side/wanderer/hill`:
      `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`).
      A wrong name warns with the list of right ones.

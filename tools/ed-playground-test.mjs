@@ -1083,6 +1083,146 @@ check(dr.run && dr.run.w === 'flinch' && dr.run.v > 60 && dr.run.st > 10 && dr.r
 check(dr.home.on === false && dr.home.d < 2, 'two and a half cells past the marks the sentry lets him go and walks back to his post');
 check(dr.shot && await ev(() => __ed.PG.tools.held), 'a blow landed and time stopped: the picture is of the sentry\'s staff on him');
 await page.waitForTimeout(400); await shot('10-drill'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the drill\'s picture');
+// the beams (what D6 asks of the playground; the engine's 19h: low ceilings). Four across a lane, each lower than the last. Under the first, 40
+// up, a jump meets it and he drops straight down; the second, 26, he ducks under at the pace he had; the third, 16, puts him on hands and knees
+// and he is up again on its far side by himself; the fourth, 8, stops him. A crouch let go under the second stays as low as the beam until he is
+// out. (By the game's own steps)
+await station('beams');
+const bm = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, B = PG.beams, L = B.list, R = { on: M().clearance === true, list: L.map(b => b[1]).join() };
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy), put = x => { Object.assign(M(), { x, y: B.at.y, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, crouch: false }); run(12); };
+  g.setView('topdown');
+  // a walk east down the lane from the reset point: what he is under each beam, his pace, and where it ends
+  const W = R.walk = { duck: 0, vDuck: 1e9, h: [99, 99, 99], crouched: false, crawl: false, up: null }; I.hold('right', true);
+  for (let i = 0; i < 1300; i++) { g.advance(1 / 120); const m = M();
+    if (Math.abs(m.x - L[0][0]) < 2) W.h[0] = Math.min(W.h[0], m.h);
+    if (Math.abs(m.x - L[1][0]) < 8) { W.duck = Math.max(W.duck, m.ducking); W.vDuck = Math.min(W.vDuck, sp()); W.h[1] = Math.min(W.h[1], m.h); W.crouched = W.crouched || !!m.crouch; }
+    if (Math.abs(m.x - L[2][0]) < 2) { W.h[2] = Math.min(W.h[2], m.h); W.crawl = W.crawl || (!!m.crawling && !!m.crouch); }
+    if (m.x > L[2][0] + 6 && W.up === null && m.h === 32 && !m.crouch) W.up = m.x - L[2][0]; }
+  I.hold('right', false); W.end = M().x - L[3][0]; W.v = sp(); run(30);
+  // a jump under the first: how high, what his head is told, whether it moves him; and the same jump in the open
+  put(L[0][0]); const b0 = PG.beams.bumps, x0 = M().x, J = R.jump = { top: 0, hit: 0, dx: 0, n: 0, said: '', rig: 0 }; I.tap('jump');
+  for (let i = 0; i < 200; i++) { I.hold('jump', i < 40); g.advance(1 / 120); const m = M(); J.top = Math.max(J.top, m.z); J.hit = Math.max(J.hit, m.headHit || 0); J.rig = Math.max(J.rig, m.rigState().headHit || 0); J.dx = Math.max(J.dx, Math.abs(m.x - x0), Math.abs(m.y - B.at.y)); if (PG.said) J.said = PG.said; if (m.onGround && i > 10) { J.n = i; break; } }
+  I.hold('jump', false); J.bumps = PG.beams.bumps - b0;
+  put(L[0][0] - 60); R.open = 0; I.tap('jump'); for (let i = 0; i < 200; i++) { I.hold('jump', i < 40); g.advance(1 / 120); R.open = Math.max(R.open, M().z); if (M().onGround && i > 10) break; } I.hold('jump', false);
+  // a crouch (a toggle) taken to under the second and let go there: as low as the beam until he is out
+  run(60); put(L[1][0] - 30); I.tap('crouch'); run(20); const Q = R.low = { h0: M().h }; I.hold('right', true); for (let i = 0; i < 900 && M().x < L[1][0]; i++) g.advance(1 / 120); I.hold('right', false); run(20);
+  const b1 = PG.beams.bumps; I.tap('crouch'); run(3); Object.assign(Q, { h1: M().h, crouch: !!M().crouch, bumps: PG.beams.bumps - b1 }); run(120); Q.h2 = M().h; I.hold('right', true); run(200); I.hold('right', false); Q.h3 = M().h; Q.c3 = !!M().crouch;
+  // for the picture: on hands and knees under the third, time stopped
+  put(L[2][0] - 40); I.hold('right', true); for (let i = 0; i < 900 && M().x < L[2][0] - 1; i++) g.advance(1 / 120); I.hold('right', false); R.shot = !!M().crawling && M().h < 20; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const HB = await word('say.head_bump'), b2 = v => (+v).toFixed(2);
+check(bm.on && bm.list === '40,26,16,8' && bm.walk.h[0] === 32, `D6: the yard's body minds what is over its head; under the first beam, 40 up, he walks at his full height (beams at ${bm.list}; ${bm.walk.h[0]} high under it)`);
+check(bm.walk.h[1] === 26 && Math.abs(bm.walk.duck - .5) < .05 && !bm.walk.crouched && bm.walk.vDuck > 80, `the second, 26 up, he ducks under by half without crouching or slowing (${bm.walk.h[1]} high, ${Math.round(bm.walk.vDuck)} a second at his slowest)`);
+check(bm.walk.crawl && bm.walk.h[2] === 12 && bm.walk.up !== null && bm.walk.up < 24, `the third, 16 up, puts him on hands and knees, and he is up again by himself ${bm.walk.up === null ? 'never' : Math.round(bm.walk.up) + ' units'} past it`);
+check(Math.abs(bm.walk.end + 7) < 1.5 && bm.walk.v < 1, `the fourth, 8 up, is a wall to him: he stops ${b2(-bm.walk.end)} short of its middle`);
+check(Math.abs(bm.jump.top - 8) < .05 && bm.jump.hit === 1 && bm.jump.rig > .5 && bm.jump.dx < .01 && bm.jump.bumps === 1 && bm.jump.said === HB && bm.open > 25, `a jump under the first stops with his head at it, ${b2(bm.jump.top)} up where the open gives him ${b2(bm.open)}; he drops straight down, his figure is told, and the yard says ${HB}`);
+check(bm.low.h0 === 12 && bm.low.h1 === 26 && !bm.low.crouch && bm.low.bumps === 1 && bm.low.h2 === 26 && bm.low.h3 === 32 && !bm.low.c3, `a crouch let go under the second stays as low as the beam, with a bump, and he stands once he is out (${bm.low.h0}, ${bm.low.h1}, a second on ${bm.low.h2}, out ${bm.low.h3})`);
+check(bm.shot && await ev(() => __ed.PG.tools.held), 'under the third on hands and knees and time stopped: the picture is of the four beams, him under the third');
+await page.waitForTimeout(400); await shot('10-beams'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the beams\' picture');
+// the crouch slide (what H6 asks of the playground, #432; the engine's 19l). Crouch pressed at a sprint drops him onto a hip and he slides feet
+// first: let go, he is up with most of his speed; held, he slides down to his walk and ends in a crouch. At a run the press is the crouch it was,
+// and a jump soon after the press is still the long jump. Held from a little before the third beam it takes him under it far faster than the
+// crawl does. (By the game's own steps and the yard's own buttons: its crouch is a toggle, which the rule's own suite did not try)
+const sl = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, L = PG.beams.list, R = { on: M().crouchSlide === true };
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy), keys = on => { I.hold('right', on); I.hold('sprint', on); };
+  const open = () => { keys(false); I.hold('crouch', false); run(40); if (M().crouch) { I.tap('crouch'); run(20); } Object.assign(M(), { x: 700, y: 584, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, crouch: false }); run(12); };   // (a point in the open, away from every sign)
+  g.setView('topdown');
+  // a tap at a sprint, the stick let go with it
+  open(); keys(true); run(140); const T = R.tap = { v0: sp(), x0: M().x, said: '', n: 13 }; I.tap('crouch'); run(1); T.at = !!M().hipSliding; keys(false); run(12);
+  T.rig = [M().rigState().slideOn, M().rigState().hipSlide].join(); T.h = M().h; while (M().hipSliding && T.n < 400) { g.advance(1 / 120); T.n++; if (PG.said) T.said = PG.said; }
+  T.d = M().x - T.x0; T.v1 = sp(); T.crouch = !!M().crouch;
+  // held to its end
+  open(); keys(true); run(140); const H = R.held = { x0: M().x, n: 1 }; I.hold('crouch', true); run(1); while (M().hipSliding && H.n < 400) { g.advance(1 / 120); H.n++; }
+  H.d = M().x - H.x0; H.v1 = sp(); H.crouch = !!M().crouch; I.hold('crouch', false); keys(false); run(30); H.stays = !!M().crouch; I.tap('crouch'); run(20); H.up = !M().crouch;
+  // at a run the press is the crouch it was
+  open(); I.hold('right', true); run(140); const N = R.run = { v0: sp() }; I.tap('crouch'); run(3); N.slides = !!M().hipSliding; N.crouch = !!M().crouch; run(60); N.v1 = sp(); I.tap('crouch'); run(20); I.hold('right', false);
+  // a jump a tenth of a second after the press: the long jump, as before
+  open(); keys(true); run(140); const J = R.jump = { x0: M().x, trick: '' }; I.tap('crouch'); run(12); I.tap('jump');
+  for (let i = 0; i < 200; i++) { I.hold('jump', i < 30); g.advance(1 / 120); if (M().trick) J.trick = M().trick; if (i > 5 && M().onGround) break; } I.hold('jump', false); J.d = M().x - J.x0; keys(false);
+  // under the third beam, at a sprint from the reset point: with no crouch (the crawl), and with crouch held from 30 units before it and let go past it
+  const lane = hold => { open(); PG.spot('beams'); run(20); keys(true); const U = { v: 1e9, slid: false, t0: 0, n: 0 };
+    for (let i = 1; i < 1200 && M().x < L[2][0] + 26; i++) { g.advance(1 / 120); const m = M(); if (!U.t0 && m.x > L[2][0] - 30) { U.t0 = i; if (hold) I.hold('crouch', true); }
+      if (Math.abs(m.x - L[2][0]) < 4) { U.v = Math.min(U.v, sp()); U.slid = U.slid || !!m.hipSliding; } if (hold && m.x > L[2][0] + 8) I.hold('crouch', false); if (U.t0) U.n = i - U.t0; }
+    U.after = sp(); U.crouch = !!M().crouch; keys(false); I.hold('crouch', false); run(60); return U; };
+  R.crawl = lane(false); R.under = lane(true);
+  // for the picture: on his hip a little before the beam, seen from the side, time stopped
+  open(); PG.spot('beams'); run(20); keys(true); for (let i = 0; i < 1200 && M().x < L[2][0] - 34; i++) g.advance(1 / 120); I.hold('crouch', true); run(16); keys(false); R.shot = !!M().hipSliding; g.setView('brawler'); PG.tool('step'); I.hold('crouch', false);
+  return R; });
+const CSW = await word('now.crouch_slide'), sl1 = v => (+v).toFixed(1);
+check(sl.on && sl.tap.at && sl.tap.rig === 'hip,true' && sl.tap.h === 12 && sl.tap.said === CSW && sl.tap.d > 25 && sl.tap.d < 45 && !sl.tap.crouch && sl.tap.v1 > 85, `H6: crouch tapped at a sprint (${Math.round(sl.tap.v0)} a second) drops him onto a hip on the next step: he slides ${sl1(sl.tap.d)} units feet first, as low as on hands and knees, and is up at ${Math.round(sl.tap.v1)} a second with no crouch left on; the yard says ${CSW}`);
+check(sl.held.d > 60 && sl.held.d > sl.tap.d + 20 && sl.held.crouch && sl.held.v1 < 60 && sl.held.stays && sl.held.up, `held, he slides ${sl1(sl.held.d)} units, down to his walk, and ends in a crouch; it stays when the button is let go (the yard's crouch is a toggle), and a tap stands him`);
+check(sl.run.v0 > 80 && sl.run.v0 < 90 && !sl.run.slides && sl.run.crouch && sl.run.v1 < 30, `at a run (${Math.round(sl.run.v0)} a second) the press is the crouch it was: no slide, and he sneaks at ${Math.round(sl.run.v1)}`);
+check(sl.jump.trick === 'long' && sl.jump.d > 60, `a jump a tenth of a second after the press is the long jump, as before (${sl1(sl.jump.d)} units)`);
+check(sl.under.slid && sl.under.v > 80 && !sl.crawl.slid && sl.crawl.v < 40 && sl.under.n < sl.crawl.n - 30 && !sl.under.crouch && sl.under.after > 60, `held from a little before the third beam and let go past it, he goes under at ${Math.round(sl.under.v)} a second where the crawl goes at ${Math.round(sl.crawl.v)} (${sl.under.n} steps from 30 before it to 26 past, for ${sl.crawl.n}), and comes up running at ${Math.round(sl.under.after)}`);
+check(sl.shot && await ev(() => __ed.PG.tools.held), 'on his hip before the third beam and time stopped: the picture is of the slide, from the side');
+await page.waitForTimeout(400); await shot('10-slide'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the slide\'s picture');
+// the pond's depth (what E8 asks of the playground; the engine's 13e and 19i: under the water). From the west shore he swims out; crouch held
+// takes him under and down to the bed, 40 down; let go, he rises by himself and is afloat again; a press of jump under water is a kick upward.
+// Toward the east shore the bed comes up in two shelves, and under water each stops him until he has risen over it. (By the game's own steps)
+await station('dive');
+const dv = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, map = PG.inYard.map, C = n => n * 16 + 8, R = { on: M().swimUnder === true, deep: PG.pond.deep, row: [9, 10, 11, 12].map(c => map.depthAt(C(c), C(5))).join() };
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy);
+  g.setView('topdown');
+  // out from the shore, and under
+  I.hold('right', true); for (let i = 0; i < 600 && !(M().swimming && M().x > C(3)); i++) g.advance(1 / 120); I.hold('right', false); run(20); R.afloat = !!M().swimming && !(M().underwater > 0); const d0 = PG.pond.dives;
+  I.hold('crouch', true); R.said = []; for (let i = 0; i < 240; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); }
+  const st = M().rigState(); R.down = { z: M().z, dives: PG.pond.dives - d0, swim: !!st.swim, afloat: !!st.afloat, rz: st.z };
+  // let go: up by himself
+  I.hold('crouch', false); R.up = -1; for (let i = 0; i < 600 && R.up < 0; i++) { g.advance(1 / 120); if (!(M().underwater > 0)) R.up = i; } R.top = { z: M().z, swims: !!M().swimming };
+  // a kick: under again, let go, and a press of jump against a tenth of a second of rising by himself
+  I.hold('crouch', true); run(150); I.hold('crouch', false); run(2); const z0 = M().z; run(12); R.rise = M().z - z0; I.tap('jump'); const z1 = M().z; run(12); R.kick = M().z - z1; run(300);
+  // along the bed to the east: the first shelf stops him; risen over it and down again, the second
+  I.hold('crouch', true); run(200); I.hold('right', true); run(1300); R.shelf1 = { col: M().x / 16, z: M().z, v: sp() };
+  I.hold('crouch', false); for (let i = 0; i < 400 && M().x < C(10) - 2; i++) g.advance(1 / 120); I.hold('crouch', true); run(600); R.shelf2 = { col: M().x / 16, z: M().z, v: sp() };
+  I.hold('right', false); I.hold('crouch', false); run(300);
+  // for the picture: half way down off the west shore, time stopped
+  PG.spot('dive'); run(20); I.hold('right', true); for (let i = 0; i < 600 && !(M().swimming && M().x > C(4)); i++) g.advance(1 / 120); I.hold('right', false); I.hold('crouch', true); run(70); I.hold('crouch', false); R.shot = M().underwater > 10; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const UW = await word('now.underwater'), d2 = v => (+v).toFixed(2);
+check(dv.on && dv.deep === 40 && dv.row === '40,26,14,0' && dv.afloat, `E8: the yard's deep water is ${dv.deep} deep and comes up in shelves toward the east shore (${dv.row}); from the west shore he swims out afloat`);
+check(Math.abs(dv.down.z + 40) < .5 && dv.down.dives === 1 && dv.said.includes(UW) && dv.down.swim && !dv.down.afloat && Math.abs(dv.down.rz + 40) < .5, `crouch held takes him under and down to the bed (${d2(dv.down.z)}); the yard says ${UW}, and his figure is told he swims with no surface, and how deep`);
+check(dv.up > 100 && dv.up < 400 && Math.abs(dv.top.z) < .01 && dv.top.swims, `let go, he rises by himself and is afloat again ${dv.up} steps on`);
+check(dv.kick > 4 && dv.kick > dv.rise * 2, `a press of jump under water is a kick upward: ${d2(dv.kick)} units in a tenth of a second, where letting go gives ${d2(dv.rise)}`);
+check(Math.abs(dv.shelf1.col - (10 - 5 / 16)) < .1 && dv.shelf1.v < 1 && Math.abs(dv.shelf1.z + 40) < .5 && Math.abs(dv.shelf2.col - (11 - 5 / 16)) < .1 && dv.shelf2.v < 1 && Math.abs(dv.shelf2.z + 26) < .5, `along the bed the first shelf stops him (column ${d2(dv.shelf1.col)}, ${d2(dv.shelf1.z)}); risen over it and down again he lies on it, and the second stops him (column ${d2(dv.shelf2.col)}, ${d2(dv.shelf2.z)})`);
+check(dv.shot && await ev(() => __ed.PG.tools.held), 'under the surface off the west shore and time stopped: the picture is of him below the water');
+await page.waitForTimeout(400); await shot('10-dive'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the dive\'s picture');
+// the lantern and the boulder (what F10 asks of the playground; the engine's 19j: carrying by weight). The lantern is taken on the move and rides
+// in one hand: he runs, sprints, jumps and crouches with it; the use button sets it down and the attack button throws it. The boulder he stops to
+// lift and bears in both arms at a slow walk, with no sprint and no jump; the use button heaves it a step ahead, and crouch sets it down. (By the
+// game's own steps)
+await station('carry');
+const cy = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = () => PG.inYard, M = () => Y().mover, L = () => PG.carry.lantern, B = () => PG.carry.boulder, R = { kinds: [L().carry, B().carry].join() };
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy), words = st => Object.keys(st).filter(k => /^carry/.test(k)).map(k => k + ' ' + st[k]).join();
+  g.setView('topdown');
+  // the lantern: north from the reset point, the use button pressed the step its prompt shows
+  const T = R.take = { at: -1, slow: 1e9, said: '' }; I.hold('up', true);
+  for (let i = 0; i < 400 && !(T.at >= 0 && i > T.at + 50); i++) { g.advance(1 / 120); if (T.at < 0 && PG.prompt === 'pick_up') { I.tap('interact'); T.at = i; T.v = sp(); } if (T.at >= 0) { T.slow = Math.min(T.slow, sp()); if (PG.said) T.said = PG.said; } }
+  T.holds = M().holding === L(); T.rig = words(M().rigState()); T.prompt = PG.prompt;
+  // with it: a sprint, a jump, a crouch (east along the open ground south of the station: north of it is a ledge to run into)
+  I.hold('up', false); run(20); Object.assign(M(), { x: 17 * 16 + 8, y: 14 * 16 + 8, vx: 0, vy: 0, facing: 0 }); run(10); I.hold('right', true); I.hold('sprint', true); run(100); const W = R.with = { sprint: sp() }; I.hold('sprint', false); I.hold('right', false); run(40); I.tap('jump'); W.top = 0; for (let i = 0; i < 110; i++) { I.hold('jump', i < 30); g.advance(1 / 120); W.top = Math.max(W.top, M().z); } I.hold('jump', false);
+  I.tap('crouch'); run(40); W.crouch = !!M().crouch && M().holding === L(); I.tap('crouch'); run(40); W.holds = M().holding === L();
+  // set down with the use button; taken again, thrown with the attack button
+  I.tap('interact'); run(60); const D = R.down = { free: !M().holding, d: Math.hypot(L().x - M().x, L().y - M().y), z: L().z, thrown: !!L().thrown, prompt: PG.prompt };
+  I.tap('interact'); run(60); D.again = M().holding === L(); I.tap('attack'); run(200); D.far = Math.hypot(L().x - M().x, L().y - M().y); D.cut = !!Y().blade.state; D.freeAgain = !M().holding;
+  // the boulder: from the reset point again (both back at their places), west to stand south of it, and the use button
+  PG.spot('carry'); run(20); R.home = Math.hypot(L().x - L().home[0], L().y - L().home[1]) < .01;
+  Object.assign(M(), { x: B().x, y: B().y + 20, vx: 0, vy: 0, facing: -Math.PI / 2 }); run(20); const H = R.heavy = { up: -1, said: '' }; I.tap('interact');
+  for (let i = 0; i < 200; i++) { g.advance(1 / 120); if (H.up < 0 && M().rigState().carryArms) H.up = i; if (PG.said) H.said = PG.said; } H.holds = M().holding === B(); H.rig = words(M().rigState()); H.prompt = PG.prompt;
+  I.hold('up', true); run(120); H.pace = sp(); H.walk = M().walk; I.hold('sprint', true); run(120); H.sprint = sp(); I.hold('sprint', false); I.tap('jump'); H.top = 0; for (let i = 0; i < 60; i++) { g.advance(1 / 120); H.top = Math.max(H.top, M().z); } I.hold('up', false); run(40);
+  const m0 = [M().x, M().y]; I.tap('interact'); run(240); H.heave = Math.hypot(B().x - m0[0], B().y - m0[1]); H.free = !M().holding;
+  Object.assign(M(), { x: B().x, y: B().y + 18, vx: 0, vy: 0, facing: -Math.PI / 2 }); run(20); I.tap('interact'); run(150); H.again = M().holding === B(); I.tap('crouch'); run(120); H.set = !M().holding && B().z < .5; if (M().crouch) { I.tap('crouch'); run(30); }
+  // for the picture: the boulder in his arms, walking, time stopped
+  I.tap('interact'); run(150); I.hold('up', true); run(40); I.hold('up', false); R.shot = M().holding === B(); g.setView('threequarter'); PG.tool('step');
+  return R; });
+const WC1 = await word('now.carry.hand'), WC2 = await word('now.carry.arms'), c2 = v => (+v).toFixed(1);
+check(cy.kinds === 'hand,arms' && cy.take.at >= 0 && cy.take.holds && cy.take.v > 60 && cy.take.slow > cy.take.v - 3 && cy.take.rig === 'carryHand 1' && cy.take.said === WC1 && cy.take.prompt === 'put_down', `F10: the lantern is taken on the move, at ${Math.round(cy.take.v)} a second and no slower after; it is in his right hand, and the yard says ${WC1} (${cy.take.rig})`);
+check(cy.with.sprint > 110 && cy.with.top > 25 && cy.with.crouch && cy.with.holds, `with it he sprints (${Math.round(cy.with.sprint)} a second), jumps (${c2(cy.with.top)} up) and crouches, and it stays in his hand`);
+check(cy.down.free && cy.down.d < 16 && cy.down.z < .5 && !cy.down.thrown && cy.down.prompt === 'pick_up' && cy.down.again && cy.down.freeAgain && cy.down.far > 20 && !cy.down.cut, `the use button sets it down at his feet (${c2(cy.down.d)} from him); taken again, the attack button throws it ${c2(cy.down.far)} units and cuts nothing`);
+check(cy.home && cy.heavy.holds && cy.heavy.up > 20 && cy.heavy.rig.startsWith('carryArms ') && cy.heavy.said === WC2 && cy.heavy.prompt === 'throw', `the boulder he lifts standing, and it is up in both arms ${cy.heavy.up} steps on; the yard says ${WC2} (${cy.heavy.rig})`);
+check(Math.abs(cy.heavy.pace - .55 * cy.heavy.walk) < 1 && Math.abs(cy.heavy.sprint - cy.heavy.pace) < 1 && cy.heavy.top < .01, `with it he goes at ${c2(cy.heavy.pace)} a second, just over half his walk, the sprint button adds nothing and the jump does nothing`);
+check(cy.heavy.free && cy.heavy.heave > 10 && cy.heavy.heave < 30 && cy.heavy.again && cy.heavy.set, `the use button heaves it a step ahead (${c2(cy.heavy.heave)} from where he stood), and lifted again, crouch sets it down`);
+check(cy.shot && await ev(() => __ed.PG.tools.held), 'the boulder in his arms and time stopped: the picture is of him bearing it, the lantern on the ground beside');
+await page.waitForTimeout(400); await shot('10-carry'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the carry\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
@@ -1297,7 +1437,7 @@ console.log('\n12. one readied thing, the quick slots and the two wheels (Part F
 await open('playground');
 const got = (f, a, what) => page.waitForFunction(f, a, { timeout: WAIT, polling: 30 }).then(h => h.jsonValue(), () => { problems.push('never: ' + what); return null; });
 const yard = () => ev(() => { const Y = __ed.PG.inYard, m = Y.mover; return { ready: Y.ready, gesture: Y.gesture, things: Y.wheels.things.open, lit: Y.wheels.things.i, gestures: Y.wheels.gestures.open, x: m.x, y: m.y, blade: !!Y.blade.state, bow: Y.bow.st, arrows: Y.arrows.length, said: __ed.PG.said, hero: __ed.PG.state().hero }; });
-const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.slot_empty', 'gesture.wave']) W12[id] = await word(id);
+const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.slot_empty', 'gesture.wave', 'say.stow.back', 'say.stow.hip']) W12[id] = await word(id);
 const says = (id, what) => until(w => __ed.PG.said === w, W12[id], what);
 const quiet = () => until(() => { const Y = __ed.PG.inYard; return !Y.blade.state && !Y.bow.st && !Y.arrows.length; }, null, 'his hands still');
 let y = await yard();
@@ -1325,9 +1465,24 @@ check(await until(() => !!__ed.PG.inYard.blade.state && !__ed.PG.inYard.arrows.l
 await quiet();
 await page.keyboard.press('Digit3');
 check(await until(() => __ed.PG.inYard.ready === 'away', null, 'his hands free') && await says('say.ready.away', 'the word for put away'), '3 puts it away: his hands are free');
+// F11 (what #430 asks of the playground): putting it away and drawing it are his body's own, by his right hand while his legs go on; put away
+// again, it moves between his hip and his back; and the attack's draw is at once, since its cut is on the same press. (By the game's own steps)
+const bd = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = () => PG.inYard, M = () => Y().mover, R = {}, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy);
+  run(120); R.away = { sheathed: M().sheathed === true, rig: M().rigState().sheathe === true, stow: Y().rig.o.stow || 'hip' };   // (the press above, a second on)
+  I.tap('slot3'); run(4); R.back = { said: PG.said, stow: Y().rig.o.stow, ready: Y().ready, sheathed: M().sheathed === true }; I.tap('slot3'); run(4); R.hip = { said: PG.said, stow: Y().rig.o.stow || 'hip' };
+  // drawn and put away at a run: the action, the step its word changes on, and his pace through it
+  g.setView('topdown'); const x0 = M().x, y0 = M().y; I.hold('right', true); run(70); const v = sp();
+  const play = (slot, name, to) => { I.tap(slot); const Q = { played: false, at: -1, slow: 1e9, beats: [] }; for (let i = 0; i < 100; i++) { g.advance(1 / 120); const A = M().does(name); if (A) { Q.played = true; if (!Q.beats.includes(A.beat)) Q.beats.push(A.beat); } if (Q.at < 0 && !!M().sheathed === to) Q.at = i; Q.slow = Math.min(Q.slow, sp()); } Q.beats = Q.beats.join(); Q.ready = Y().ready; return Q; };
+  R.draw = play('slot1', 'unsheathe', false); R.put = play('slot3', 'sheathe', true); R.v = v;
+  I.hold('right', false); run(30); Object.assign(M(), { x: x0, y: y0, vx: 0, vy: 0 }); run(10); R.end = { ready: Y().ready, sheathed: M().sheathed === true };
+  return R; });
+check(bd.away.sheathed && bd.away.rig && bd.away.stow === 'hip', 'F11: put away, his body says so and his figure is told: the blade is at his hip');
+check(bd.back.said === W12['say.stow.back'] && bd.back.stow === 'back' && bd.back.ready === 'away' && bd.back.sheathed && bd.hip.said === W12['say.stow.hip'] && bd.hip.stow === 'hip', `3 again moves it to his back, and again to his hip (${bd.back.said}, ${bd.hip.said})`);
+check(bd.draw.played && bd.draw.beats === 'reach,grip,out' && bd.draw.at > 5 && bd.draw.at < 60 && bd.draw.ready === 'sword' && bd.put.played && bd.put.beats === 'reach,seat,free' && bd.put.at > 5 && bd.put.at < 60 && bd.put.ready === 'away', `at a run 1 draws it by his hand (${bd.draw.beats}: in his hand ${bd.draw.at} steps on) and 3 puts it away (${bd.put.beats}: home ${bd.put.at} steps on)`);
+check(bd.v > 60 && bd.draw.slow > bd.v - 1 && bd.put.slow > bd.v - 1 && bd.end.ready === 'away' && bd.end.sheathed, `and he never breaks stride (${Math.round(bd.v)} a second, no slower through either)`);
 await page.waitForTimeout(300);
 await page.keyboard.press('KeyJ');
-check(await until(() => !!__ed.PG.inYard.blade.state && __ed.PG.inYard.ready === 'sword', null, 'the sword drawn by the press'), 'and J draws the sword and cuts on the same press');
+check(await until(() => !!__ed.PG.inYard.blade.state && __ed.PG.inYard.ready === 'sword' && !__ed.PG.inYard.mover.sheathed, null, 'the sword drawn by the press'), 'and J draws the sword and cuts on the same press, the blade in his hand at once');
 await quiet();
 await page.keyboard.press('Digit4');
 check(await says('say.slot_empty', 'the empty slot\'s word') && (await yard()).ready === 'sword', '4, an empty slot, says so and changes nothing');
