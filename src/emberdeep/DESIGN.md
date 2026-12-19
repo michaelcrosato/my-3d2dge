@@ -606,10 +606,10 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   While any action is on him, the engine's own too, a line under the label names it, its beat and how far through it is: with time stopped, a move read a step at a time.
   The touch bar's ACT plays; three rows of the menu choose, play and hold, which is where a pad finds them (the playground's menu goes in two columns where one is taller than the screen: `PAUSE_rows`).
   One action is the page's own, for the bench to have one of the whole body's before the engine has a pose of its own for it: `pgKneel` (he stands to it, the stick or a jump ends it).
-  The engine's `drink` and `eat` (its section 11i, the plan's H3) are on the bench as every action is; there the swig and the bite mend a heart, by the play's own `on` (`ACT_ON`), and he walks on under either.
+  The engine's `drink` and `eat` (its section 11n, the plan's H3) are on the bench as every action is; there the swig and the bite mend a heart, by the play's own `on` (`ACT_ON`), and he walks on under either.
   Two more are for several at once (the plan's B3): `pgLamp`, the left arm's, which stays (a lantern held out, drawn in his hand; a crouch or the bench's play on it again puts it away), and `pgWave`, the right arm's.
   The lantern held, he walks, waves and cuts; what moves the left arm, or the whole body, takes its place. The bench's line names every action on him.
-  After the actions the bench has the engine's reactions (`E.REACTIONS`, the plan's B4: `reactHurt`, `reactHeadHit`, `reactBrace`, `reactJolt`, `reactLand`), each a call on his figure and only to be seen (`reactPlay`: `rig.react`).
+  After the actions the bench has the engine's reactions (`E.REACTIONS`, the plan's B4: `reactHurt`, `reactHeadHit`, `reactBrace`, `reactJolt`, `reactLand`, `reactSlope`, `reactStart`, `reactStop`, `reactStartle`), each a call on his figure and only to be seen (`reactPlay`: `rig.react`).
   A play is from the side chosen and harder at each press (a flinch, a stagger, the whole of it); the bench's third control, which holds a moment of an action, takes a reaction's next side (`reactTurn`), and the menu's third row says the side.
   What the bench plays is only to be seen; the drill ground hits him in earnest (`DRILL`, `drillStep`; the engine's `hitSides`, the plan's G8): a second sentry walks round him while he is on its marked ground and cuts at him with a flinch, a stagger and a knockdown in turn.
   A hero who runs there takes the light one and stumbles on, and the yard says which weight it was.
@@ -625,6 +625,9 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   Afloat in the channel his station is the current's, and its how-to shows, though the rope's sign hangs nearer over the same water: the rope is the air's.
   The yard's body rolls on out of a long drop and dives off the rope (`rollOn`, `swingDive`; the plan's C9 and A3): a run off the drop garden's fourth top lands in a roll that keeps his speed with the stick held and slows to a stand without, and let go of the rope on the upswing he flies as a dive and lands on his feet.
   The band says ROLLING ON while the body's `rolling` runs, and DIVING OFF THE ROPE while his figure is told `dive` and he is in no trick; the landing the yard keeps for its tools counts either roll.
+  In the south field, between the ring's eight and the gestures' ground, are the narrow places (`NARROW`; the engine's `sidle`, the plan's H7): a stone shelf 8 deep along a wall's face, where he turns his back to the wall and shuffles, and two stones 7 apart, where he turns a shoulder to the gap and squeezes through.
+  The shelf and the stones are solids of the map's, since a cell is wider than either; the band says SIDLING and SQUEEZING THROUGH, and each sign stands by its own thing, clear of the signs around, which reach that field too.
+  The gap runs north and south: the views that look from the south see him in it from its mouth, where a gap run east and west hid him behind its near stone.
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
   in both places and both versions for a person's figure, over him in every view of the sheet; the touch bar's BONES and a row of the menu.
   A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
@@ -650,7 +653,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   and Settings' Keys & help lists the playground's controls first (`helpPage` asks `PG.helpGroups`).
   From above (Top-down, where the engine draws figures and shapes taller than the world: `E.charView`), what he holds or hangs from is drawn on his figure's scale (D263):
   the bars and the rope's frame stand as tall as the figures and his figure over the ground as tall, from the moment he takes them until he lands;
-  from a ledge's lip, the world's, his figure is drawn down (`MOV_drawZ` with `h.holdZ`, 24-moves.js);
+  from a ledge's lip, the world's, his figure is drawn down (by itself where its hands are told the lip, the engine's section 11j; else `MOV_drawZ` with `h.holdZ`, 24-moves.js);
   what he carries is drawn on his scale, and what is in his hands through his figure's own view, the yard's own props (the axe in the tree, the lever's handle, the rod in its rest) as the engine draws a shape.
   A new move that touches the world takes the same rule before it goes into the game.
   What comes next, and in what order: `docs/HANDOFF-MOVES.md`.

@@ -1,5 +1,5 @@
 // The poses of the moves' words (engine section 11p). What would show one broken, not its taste: the real bodies (E.Mover, E.Platformer) say the words on small maps, and the
-// same engine without the entries draws the same states beside it, its twin. Headless, the full engine.
+// same engine without the entries draws the same states beside it, its twin. Headless.
 //   1. words     each word is said, shows, and leaves nothing behind; a figure told none of them is the twin, to the bit
 //   2. whole     at every step, in three builds, bare hands and a sword, the gait and the frame on and off: limbs at their lengths, no knee backward, nothing through the body or
 //                under the floor, and no leap the twin hasn't
@@ -8,11 +8,13 @@
 //                name, the faces, the sword, the sizes; 4c: a game's own hats, hooks, entries and flinches beside them)
 //   5. clock     the same at any step, on a screen that sees one step in four, and snapped to
 // Usage: node tools/moves/poses.mjs   (needs no build and no browser; about 15 s). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import vm from 'node:vm';
+import { engineSource, load } from '../engine-lib.mjs';
 import { STATES } from '../figure-states.mjs';
 import { SoftCanvas } from '../soft-canvas.mjs';
 
-const said = [], quiet = { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) }, E = load('full', { modules: [], console: quiet }), N = load('full', { modules: [], console: quiet });
+const said = [], quiet = { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) }, FEET = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);', SRC = engineSource([]), own = () => { const x = { console: quiet }; vm.createContext(x); vm.runInContext(SRC.replace(FEET, ''), x); return x.My3D2dge; }, E = own(), N = own();   // (the feet that stay put, section 11i, left out by their line: feet.mjs has those)
+if (!SRC.includes(FEET)) throw new Error('poses.mjs leaves section 11i out by the line that calls it, and it is not there');
 const WORDS = ['bonk', 'stumble', 'slip', 'hotFoot', 'burning', 'hurt', 'offEdge', 'steer', 'kickOff', 'plunge', 'headHit', 'rungs', 'climbSlide', 'overTop', 'slipHand', 'slideOn'], gone = WORDS.filter(w => !E.ACTIONS[w]); for (const w of WORDS) delete N.ACTIONS[w]; delete N.REACTIONS.land;   // (N: the twin)
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); }, done = () => { console.log(bad.length ? `\nFAILED: ${bad.length} check(s)\n  ` + bad.join('\n  ') : '\nok: every word has its pose'); process.exit(bad.length ? 1 : 0); };
 console.log('\nThe poses of the moves (engine/my-3d2dge.js, section 11p)\n'); if (gone.length || !E.REACTIONS.land) { check('every word has an entry', false, 'none for ' + [...gone, ...(E.REACTIONS.land ? [] : ['land'])].join(', ')); done(); }
@@ -55,7 +57,7 @@ for (const n in LOG) {
   check(`${n}: ${w}`, before && most > 3 && (after < .05 || WORDS.some(k => L[L.length - 1][k])), `steps ${a} to ${b}, ${f1(most)} from the twin at the most, ${f2(after)} in the end`);
 }
 {
-  const off = []; let c = 0; for (const [n, f] of STATES(E, true)) { if ([0, 9, 21].some(i => { const s = f(i); return s.land || s.brace || s.hitK || WORDS.some(w => w !== 'hurt' && s[w]); })) continue; c++; const o = { ...HERO, weapon: 'sword' }, a = fig(E, o), b = fig(N, o); for (let i = 0; i < 40; i++) { a.update(DT, f(i)); b.update(DT, f(i)); } if (far(a.J, b.J) !== 0 || dist(a.J.bladeDir, b.J.bladeDir) !== 0) off.push(n); }
+  const off = []; let c = 0; for (const [n, f] of STATES(E)) { if ([0, 9, 21].some(i => { const s = f(i); return s.land || s.brace || s.hitK || WORDS.some(w => w !== 'hurt' && s[w]); })) continue; c++; const o = { ...HERO, weapon: 'sword' }, a = fig(E, o), b = fig(N, o); for (let i = 0; i < 40; i++) { a.update(DT, f(i)); b.update(DT, f(i)); } if (far(a.J, b.J) !== 0 || dist(a.J.bladeDir, b.J.bladeDir) !== 0) off.push(n); }
   check('told none of them, a figure is the twin to the bit', c > 60 && !off.length, off.slice(0, 5).join(', ') || `${c} states`); said.length = 0; for (const w of WORDS) fig().update(DT, { [w]: w === 'bonk' ? 'sit' : w === 'plunge' ? 'feet' : w === 'slideOn' ? 'seat' : 1 }); check('no word is taken for a slip of another', !said.length, said[0] || ''); said.length = 0;
 }
 
@@ -118,7 +120,7 @@ console.log('4. play');
   check('in the air a slip is the jump\'s', far(stood({ air: true, z: 8, vz: 40, slip: .6 }).J, stood({ air: true, z: 8, vz: 40, slip: .6 }, 40, HERO, N).J) === 0); const held = L => { let d = 0; const T = []; const M = L.map(s => ({ ...s, hold: [.5, 30, 5, 12] })); feed(N, HERO, M, r => T.push(cp(r))); feed(E, HERO, M, (r, i) => { if (i < LOG['off a top'].b) d = Math.max(d, far(r.J, T[i], ['handL', 'handR'])); }); return d; }; check('a load stays in its hands off an edge', held(LOG['off a top'].L) < .2);
   const fall = LOG['off a top'].L.map((s, i) => i > LOG['off a top'].a + 20 ? { ...s, flail: 1 } : s), T = []; feed(N, HERO, fall, r => T.push(cp(r))); let d = 9; feed(E, HERO, fall, (r, i) => { if (i === LOG['off a top'].a + 42) d = far(r.J, T[i]); }); check('a long fall\'s flail takes over', d < .3, f2(d));
   const over = (s, w) => stood(s, 10).layers().some(l => l.name === w); check('bonk, a slip that is down and a slide pass over the sit and the flinch they come beside', !over({ bonk: 'sit', sit: true }, 'sit') && !over({ bonk: 'back', hurt: true, air: true }, 'react') && !over({ slip: 1, sit: true }, 'sit') && !over({ slideOn: 'seat', sit: true }, 'sit'));
-  const X = load('agent', { modules: [], console: quiet }); let got = null; X.ACTIONS.word1 = { word: true, beats: [['a', .1]], pose: (J, w, r, A) => { got = A.s; } }; new X.Humanoid({}).update(DT, { word1: true, speed1: 3 }); check('a pose is told the figure\'s state, in the agent edition too', !!got && got.speed1 === 3);
+  let got = null; E.ACTIONS.word1 = { word: true, beats: [['a', .1]], pose: (J, w, r, A) => { got = A.s; } }; new E.Humanoid({}).update(DT, { word1: true, speed1: 3 }); delete E.ACTIONS.word1; check('a pose is told the figure\'s state', !!got && got.speed1 === 3);
 }
 
 console.log('4b. who keeps the body, the faces, the sizes');

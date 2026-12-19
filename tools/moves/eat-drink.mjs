@@ -1,4 +1,4 @@
-// Eating and drinking (engine/my-3d2dge.js, section 11i: drink and eat, two of the gestures' tables, and the pose key
+// Eating and drinking (engine/my-3d2dge.js, section 11n: drink and eat, two of the gestures' tables, and the pose key
 // they are made with, fromHead of section 11f): every case on rigs and bodies with no browser, at the engine's own
 // 120 steps a second.
 //   1. off until one is played: a state has no new word, and a figure that has made one is afterwards as one that never did
@@ -12,7 +12,7 @@
 // Usage: node tools/moves/eat-drink.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined && detail !== '' ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, S = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 }, TWO = ['drink', 'eat'], BUILDS = ['heroic', 'chibi', 'bulky', 'skeleton'];
 const f2 = v => (+v).toFixed(2), sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = v => Math.hypot(v[0], v[1], v[2]), dist = (a, b) => len(sub(a, b));

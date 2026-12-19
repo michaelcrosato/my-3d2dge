@@ -1,5 +1,5 @@
 // The clip player suite (src/mocap/mocap.js: rig.clips, the player Mocap.drive gives a Humanoid): each case on a rig
-// with no browser, on the full engine and on the agent edition.
+// with no browser.
 //   1. a driven rig nobody asks to play: its joints are those of a rig that was never driven, step for step
 //   2. a one-shot: it fades in over the rig's own animation, plays once, lets go, and the rig's own pose is back exactly
 //   3. a loop stays until stop(); stop(0) lets go at once; hold keeps a one-shot's last pose
@@ -19,22 +19,22 @@
 //      Emberdeep play clips; and every clip of the hero's set plays whole with every joint a number
 //  13. the tools, once, from the sources: anim-find finds a clip by words, anim-strip says a clip in words and draws its
 //      PNG, a wrong name in a command names the clip meant, and anim-set cuts a small set from two sets that share a
-//      library, which a rig plays by name
+//      library, which a rig plays by name; cmu's ledger finds takes by a word
 // Usage: node tools/clips-test.mjs [--out check-output/clips-test]   (needs no build and no browser). Exit code 1 on failure.
 import vm from 'node:vm';
 import { readFileSync, mkdirSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { root, EDITIONS } from './engine-lib.mjs';
+import { root, CORE } from './engine-lib.mjs';
 import { join, resolve } from 'node:path';
 
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const f2 = v => (+v).toFixed(2), f3 = v => (+v).toFixed(3);
 const read = f => readFileSync(join(root, f), 'utf8');
-/** an engine edition with the clip code and the sets, as a page's scripts would load them */
-function page(edition) {
+/** the engine with the clip code and the sets, as a page's scripts would load them */
+function page() {
   const warns = [], ctx = { console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } };
   ctx.window = ctx; vm.createContext(ctx);
-  for (const f of [EDITIONS[edition], 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js', 'src/mocap/sets/quaternius.js', 'src/mocap/sets/mesh2motion.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of [CORE, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js', 'src/mocap/sets/quaternius.js', 'src/mocap/sets/mesh2motion.js']) vm.runInContext(read(f), ctx, { filename: f });
   return { E: ctx.My3D2dge, Mocap: ctx.Mocap, MOCAP: ctx.MOCAP, warns };
 }
 const KEYS = ['hipC', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'shC', 'shL', 'shR', 'head', 'elbowL', 'elbowR', 'handL', 'handR'];
@@ -44,9 +44,8 @@ const finite = rig => Object.values(rig.J).every(p => p.every(Number.isFinite));
 const snap = rig => KEYS.map(k => rig.J[k].slice());
 const jump = (rig, was) => Math.max(...KEYS.map((k, i) => Math.hypot(...rig.J[k].map((v, j) => v - was[i][j]))));
 
-for (const edition of ['full', 'agent']) {
-  console.log(`\n== the ${edition === 'full' ? 'full engine' : 'agent edition'} ==`);
-  const { E, Mocap, MOCAP, warns } = page(edition);
+{
+  const { E, Mocap, MOCAP, warns } = page();
   const mk = () => new E.Humanoid({ build: 'heroic', seed: 7 });
   const STAND = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 }, WALK = { x: 0, y: 0, z: 0, vx: 70, vy: 0, facing: 0 };
   /** a driven rig beside one that was never driven, stepped together */
@@ -279,6 +278,9 @@ console.log('\n13. the tools');
   const none = node(['tools/anim-find.mjs', 'xyzzy']);
   chk('anim-find with no match says so, and what to try', none.code === 0 && /no clip for "xyzzy"/.test(none.out), last(none.out));
 
+  const takes = node(['tools/cmu.mjs', 'ledger', 'kick', '--top', '3']);
+  chk('cmu\'s ledger finds takes by a word, a line each', takes.code === 0 && (takes.out.match(/^\d\d_\d\d\t/gm) || []).length === 3, last(takes.out));
+
   const strip = node(['tools/anim-strip.mjs', 'src/mocap/sets/hero.js', '--clips', 'Victory,Death01', '--frames', '6', '--out', out]);
   let png = null; try { png = readFileSync(join(out, 'hero-1.png')); } catch (e) {}
   chk('anim-strip says a clip in words: its length, each frame\'s body, hands and feet, and how to play it', strip.code === 0 && /HERO:Victory +1\.67 s, plays once/.test(strip.out) && /in the air/.test(strip.out) && /rig\.clips\.play\('Victory'\)/.test(strip.out) && /HERO:Death01/.test(strip.out), last(strip.out));
@@ -292,7 +294,7 @@ console.log('\n13. the tools');
   let got = null;
   try {   // (the cut set after the engine and the player, as a page loads them; a rig driven by it plays a clip by name)
     const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx);
-    for (const f of [EDITIONS.full, 'src/mocap/readable.js', 'src/mocap/mocap.js']) vm.runInContext(read(f), ctx, { filename: f });
+    for (const f of [CORE, 'src/mocap/readable.js', 'src/mocap/mocap.js']) vm.runInContext(read(f), ctx, { filename: f });
     vm.runInContext(readFileSync(join(out, 'moves.js'), 'utf8'), ctx, { filename: 'moves.js' });
     const S = ctx.MOCAP.MOVES, rig = ctx.Mocap.drive(new ctx.My3D2dge.Humanoid({ seed: 7 }), S);
     rig.clips.play('Victory'); for (let i = 0; i < 30; i++) rig.update(1 / 60, { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 });

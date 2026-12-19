@@ -1,4 +1,4 @@
-// The release number: one version for the engine, its agent edition, the docs and the games, kept in step everywhere.
+// The release number: one version for the engine, the docs and the games, kept in step everywhere.
 // Usage: node tools/version.mjs            print the version and every place it is written
 //        node tools/version.mjs --check    exit 1 when a place disagrees with package.json, the built engine files were
 //                                          not rebuilt, or CHANGELOG.md has no section for it (npm test runs this first)
@@ -20,8 +20,6 @@ const PLACES = [
   ['package-lock.json', /("": \{\s*"name": "my-3d2dge",\s*"version": ")([^"]+)(")/],
   ['engine/my-3d2dge.js', /(\* my-3D2dge v)(\d+\.\d+\.\d+)()/],
   ['engine/my-3d2dge.js', /(const E = \{ version: ')([^']+)(')/],
-  ['engine/my-3d2dge-agent.js', /(my-3D2dge AGENT EDITION v)(\d+\.\d+\.\d+)()/],
-  ['engine/my-3d2dge-agent.js', /(const E = \{ version: ')([^']+)(')/],
   ['engine/my-3d2dge-3d.js', /(my-3D2dge 3D v)(\d+\.\d+\.\d+)()/],
   ['API.md', /(# my-3D2dge API card \(v)([^)]+)(\))/],
   // every module's manual (engine/modules/), and the modules suite's fixture
@@ -30,7 +28,6 @@ const PLACES = [
 // copies tools/build.mjs makes: they must carry the same number (a bump without a rebuild leaves them behind)
 const BUILT = [
   ['dist/my-3d2dge.js', /(const E = \{ version: ')([^']+)(')/],
-  ['dist/my-3d2dge-agent.js', /(const E = \{ version: ')([^']+)(')/],
   ['dist/my-3d2dge-3d.js', /(my-3D2dge 3D v)(\d+\.\d+\.\d+)()/]
 ];
 const read = f => readFileSync(join(root, f), 'utf8');

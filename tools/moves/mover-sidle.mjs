@@ -11,8 +11,8 @@
 //      and squeezeGap are the body's
 //   5. sidling: on a narrow shelf beside a wall its back goes to the wall and the stick shuffles it along at
 //      sidleSpeed, either way; the rig's state says sidle, to its right or its left, never 0
-//   6. it does not step off: not over the edge with the stick aslant, and not off the shelf's end; held straight out
-//      from the wall for sidleOff it steps off; a jump is a jump
+//   6. it does not step off: not over the edge with the stick aslant or on a keyboard's diagonal, and not off the
+//      shelf's end; held straight out from the wall for sidleOff it steps off; a jump is a jump
 //   7. which shelves: a wide one is walked, a low drop is no shelf, a corridor is none, with no wall there is none;
 //      sidleShelf: 18 sidles along a shelf one cell wide; crouched, or its hands full, it does not sidle
 //   8. what ends them: a hit (thin from a gap, it is as wide as it was once there is room), an action; no twirl
@@ -22,7 +22,7 @@
 // Usage: node tools/moves/mover-sidle.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = .01) => Math.abs(a - b) <= e;
 // a slab 40 along x, 30 along y, 48 high; a low one 10 high; a shelf 120 long and 8 wide, its top at 40; a wide one 24
@@ -138,6 +138,8 @@ console.log('\n6. it does not step off');
 {
   const slant = play(Object.assign({ o: ON, go: () => ({ move: [.8, -.6] }), steps: 400 }, SHELF));
   check('the stick aslant, out over the edge and along: it goes along, and stays on the shelf', fine(slant) && slant.log.every(l => l.z === 40 && near(l.y, 251, .01)) && slant.end.x > 300, why(slant) || `to x ${f1(slant.end.x)} at ${f1(slant.log[200].sp)} a second`);
+  const diag = play(Object.assign({ o: ON, go: () => ({ move: [.7071, -.7071] }), steps: 700 }, SHELF)), diagW = play(Object.assign({ o: ON, at: [350, 251], z: 40, go: () => ({ move: [-.7071, -.7071] }), steps: 700 }, SHELF, { at: [350, 251] }));
+  check('a keyboard\'s diagonal, along and out together, keeps it on the shelf: it takes more out than along to step off', fine(diag) && fine(diagW) && diag.log.every(l => l.z === 40 && l.sd) && diag.end.x > 350 && diagW.log.every(l => l.z === 40 && l.sd) && diagW.end.x < 250, why(diag) || why(diagW) || `east to x ${f1(diag.end.x)}, west to ${f1(diagW.end.x)}, on the shelf all the way`);
   const end = play(Object.assign({ o: ON, go: () => ({ move: EAST }), steps: 900 }, SHELF)), endW = play(Object.assign({ o: ON, go: () => ({ move: WEST }), steps: 600 }, SHELF));
   check('at the shelf\'s end it stops: no step onto air, at either end', fine(end) && end.end.z === 40 && end.end.x < 360 && end.end.x > 350 && end.end.sp < .5 && end.end.sd && endW.end.z === 40 && endW.end.x > 240 && endW.end.x < 250, why(end) || `east to x ${f1(end.end.x)} (the shelf ends at 360), west to ${f1(endW.end.x)} (it begins at 240)`);
   const off = play(Object.assign({ o: ON, go: i => ({ move: i < 100 ? NONE : NORTH }), steps: 300 }, SHELF)), left = off.log.findIndex(l => !l.sd);

@@ -742,6 +742,7 @@ class CodexRig {
 			if (this.flip >= 1 || !quiet) this.flip = -1;
 		}
 		this._bookmarks(dt, speed);
+		this.events = E.eventsOf(this, dt, s); // (what it did in this step: engine section 11l)
 	}
 	/* the two bookmarks: each link is dragged after the one above it and sinks, so they stream behind a glide,
 	 * swing out of a turn and hang still at rest */

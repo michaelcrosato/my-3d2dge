@@ -368,7 +368,12 @@ await hold('KeyA', 1200);   // (hand over hand, out over the pond)
 await hold('KeyC', 150);
 check(await until(() => __ed.PG.inYard.mover.swimming, null, 'into the pond') && !(await ev(() => window.__w.slam)), 'a crouch lets go of the bars: he drops into the pond, and no slam');
 await again(); await put(312, 104, 30, -Math.PI / 2, true); await hold('KeyW', 150);   // (falling just short of the ledge, steered at it)
-check(await until(() => __ed.PG.inYard.mover.hanging && __ed.ED.hero.holdK > .99 && __ed.ED.hero.holdZ === 52, null, 'the ledge from its lip'), 'hanging from a ledge his figure is drawn down from its lip (52)');
+// (the farther of his hands from its point of the lip, up and down the screen, as the page draws him: his place in the world's picture, the shift of it and the joints his figure is drawn with)
+await ev(() => { const R = __ed.game.r, r = __ed.PG.inYard.rig, m = __ed.PG.inYard.mover, hud = r._drawHD, actor = R.actor, shadow = R.shadow; let at = null; R.shadow = function (x, y, ...l) { if (Math.hypot(x - m.x, y - m.y) < .5) window.__shade = true; return shadow.call(this, x, y, ...l); }; R.actor = function (x, y, z, f, o) { const q = this.w(x, y, z); return actor.call(this, x, y, z, (g, ox, oy, ...l) => { at = [q[1], oy]; try { return f(g, ox, oy, ...l); } finally { at = null; } }, o); };
+  r._drawHD = function (g, ox, oy, v) { if (at && v.id === __ed.game.view.id) { const C = this.contacts; window.__hands = C.length ? Math.max(...C.map(c => Math.abs(at[0] + oy - at[1] + v.p(...this._w(this.J[c.limb]))[1] - R.w(c.x, c.y, c.z)[1]))) : undefined; } return hud.apply(this, arguments); }; window.__unhook = () => { R.actor = actor; R.shadow = shadow; delete r._drawHD; }; });
+check(await until(() => __ed.PG.inYard.mover.hanging && __ed.PG.inYard.rig.contacts.length === 2 && __ed.PG.inYard.rig.contacts.every(c => c.z === 52 && c.w === 1), null, 'the ledge from its lip'), 'hanging from a ledge his hands are on its lip (52)');
+await page.waitForTimeout(400); await ev(() => { window.__shade = false; }); await page.waitForTimeout(100); const off52 = await ev(() => { window.__unhook(); return [window.__hands, window.__shade]; });
+check(off52[0] < 1.5 && !off52[1], `and from above they are drawn on it, with no shadow under him as if he stood (${off52[0] === undefined ? '-' : off52[0].toFixed(1)} px off${off52[1] ? ', a shadow' : ''})`);
 await again(); await put(440, 250, 0, -Math.PI / 2);
 await page.keyboard.down('KeyW'); await until(() => { const Y = __ed.PG.inYard; return Math.hypot(Y.mover.x - Y.vill.x, Y.mover.y - Y.vill.y) < 23; }, null, 'up to the villager'); await page.keyboard.up('KeyW');
 await page.waitForTimeout(150); await hold('KeyE', 60); await page.waitForTimeout(700);
@@ -473,7 +478,7 @@ check(await until(() => !!__ed.PG.inYard.mover.wall, null, 'a hold on the cliff'
 check(await until(() => { const m = __ed.PG.inYard.mover, h = __ed.ED.hero; if (!(m.wall && m.z > 20 && m.stamina < 70)) return false; window.__hold = [h.holdK, h.holdZ, m.z, m.wall.top]; return true; }, null, 'climbing on his breath'), 'the stick climbs it, and the climb spends his breath');
 const hd = await ev(() => window.__hold || null);
 check(hd && hd[0] > .9 && Math.abs(hd[1] - Math.min(hd[2] + 30, hd[3])) < 1.5, `from above his figure is drawn down from his hands on the rock (a hold ${hd && Math.round(hd[1])} up, his feet at ${hd && Math.round(hd[2])})`);
-check(await until(() => { const m = __ed.PG.inYard.mover, h = __ed.ED.hero; if (m.action && m.action.name === 'climbUp' && h.holdZ === 100 && h.holdK > .9) window.__lip = true; return m.onGround && !m.action && Math.abs(m.z - 100) < 1; }, null, 'the top of the cliff'), 'and at the top he pulls himself up and stands on it');
+check(await until(() => { const m = __ed.PG.inYard.mover, h = __ed.ED.hero; if (m.action && m.action.name === 'climbUp' && __ed.PG.inYard.rig.contacts.some(c => c.z === 100 && c.w === 1)) window.__lip = true; return m.onGround && !m.action && Math.abs(m.z - 100) < 1; }, null, 'the top of the cliff'), 'and at the top he pulls himself up and stands on it');
 check(await ev(() => window.__lip === true), 'pulled up from the cliff\'s lip, as from a ledge\'s');
 await keys([]);
 // out of breath on the rock he lets go of it (his breath is taken here, to spare the wait: a climb spends 36 a second)
@@ -1422,6 +1427,63 @@ check(rd.slow.ok && rd.slow.dive === 0 && rd.slow.air > 30, `let go at the top o
 check(rd.pond.ok && rd.pond.wet && rd.pond.pl === 'dive' && rd.pond.tail === 0 && rd.pond.row < 8.2, `swung north and let go on the upswing he flies to the pond (row ${cf(rd.pond.row)}) and goes in as a dive, the word kept to the surface`);
 check(rd.shot && await ev(() => __ed.PG.tools.held), 'flung east and time stopped: the picture is of him in the air off the rope, flat out');
 await page.waitForTimeout(400); await shot('10-rope-dive'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the rope dive\'s picture');
+
+// ---- 10m. narrow places (the plan's H7, the body's sidle): a shelf too narrow to walk, and a gap too narrow for his shoulders ----
+// The yard's new body is made with sidle. In the south field a stone shelf 8 deep runs along a wall's south face, 40 up, between two tops: walking
+// east off the west top he turns his back to the wall and shuffles along it at 28 a second, the stick along it and a sprint change nothing, and he
+// walks on where the east top widens it. He does not step off; the stick held straight out from the wall for a quarter of a second steps him off.
+// South of it two stones stand 7 apart: walked into, he turns a shoulder to the gap and goes through at 24 a second, as thin as the gap; he can
+// back out, and a jump there is not taken. (By the game's own steps)
+await ev(() => { __ed.PG.spot('sidle'); __ed.game.setView('topdown'); }); await standing(); await station('sidle');
+const nw = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, S = PG.narrow.shelf, R = { on: M().sidle === true, said: [] };
+  const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  const mid = () => { PG.spot('sidle'); run(10); I.hold('right', true); until(() => M().x >= (S.x0 + S.x1) / 2); I.hold('right', false); run(30); };   // (to the shelf's middle, and the stick let go)
+  g.setView('topdown');
+  // east off the west top, the stick held east: he turns his back to the wall and shuffles
+  I.hold('right', true); const A = R.along = { n: until(() => !!M().sidling, 200), x0: M().x }; run(90); const st = M().rigState(), x1 = M().x; run(60);
+  Object.assign(A, { v: (M().x - x1) * 2, facing: M().facing, rig: st.sidle, y: M().y, z: M().z, still: !!M().sidling });
+  I.hold('sprint', true); const x2 = M().x; run(60); I.hold('sprint', false); A.sprint = (M().x - x2) * 2;
+  // to its east end: the top there, and he walks on
+  A.end = until(() => !M().sidling, 600); A.endX = M().x; run(12); A.walks = sp(); A.onTop = M().onGround && Math.abs(M().z - S.top) < .5; I.hold('right', false); run(30);
+  // standing on it, then west along it
+  mid(); const B = R.back = { sidling: !!M().sidling, rig0: M().rigState().sidle, v0: sp() }; I.hold('left', true); run(40); const x3 = M().x; run(60); I.hold('left', false); B.v = (M().x - x3) * 2; B.rig = M().rigState().sidle; run(20);
+  // the stick straight out from the wall: a tenth of a second of it and he stays; a quarter of a second and he steps off, and falls
+  mid(); const O = R.out = { y0: M().y }; I.hold('down', true); run(12); I.hold('down', false); run(40); O.stays = !!M().sidling && Math.abs(M().y - O.y0) < .5;
+  I.hold('down', true); O.n = until(() => !M().sidling, 200); O.fell = until(() => M().onGround && M().z < S.top - 5, 300) >= 0; I.hold('down', false); run(40); O.hurt = !!M().hurt;
+  // for the picture: on the shelf's middle, his back to the wall, time stopped
+  mid(); R.shot = !!M().sidling; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const FNS = await word('now.sidling'), FNQ = await word('now.squeezing'), nf = v => (+v).toFixed(1), nf2 = v => (+v).toFixed(2);
+check(nw.on && nw.along.n >= 0 && nw.along.n < 60 && Math.abs(nw.along.x0 - 640) < 3 && nw.along.still && Math.abs(nw.along.facing - Math.PI / 2) < .2 && nw.along.rig < -.9 && nw.said.includes(FNS),
+  `H7: walking east off the west top onto the shelf he is sidling after ${nw.along.n} steps (the yard says ${FNS}): his back to the wall, facing out (${nf2(nw.along.facing)} radians), and his figure is told he shuffles toward his left hand (${nf2(nw.along.rig)})`);
+check(Math.abs(nw.along.v - 28) < 2 && Math.abs(nw.along.sprint - 28) < 2 && Math.abs(nw.along.z - 40) < .5 && Math.abs(nw.along.y - 453) < 1, `he shuffles along it at ${nf(nw.along.v)} a second, 40 up, and a sprint changes nothing (${nf(nw.along.sprint)})`);
+check(nw.along.end > 0 && nw.along.endX > 718 && nw.along.endX < 724 && nw.along.walks > 40 && nw.along.onTop, `where the east top widens the shelf (x ${nf(nw.along.endX)}) he turns and walks on, at ${nf(nw.along.walks)} a second a tenth of a second later`);
+check(nw.back.sidling && nw.back.v0 < 1 && Math.abs(nw.back.rig0) < .01 && nw.back.rig0 !== 0 && Math.abs(nw.back.v + 28) < 2 && nw.back.rig > .9, `standing on it with the stick let go he is sidling still, and his figure is told so; the stick west shuffles him back at ${nf(-nw.back.v)}, toward his right hand`);
+check(nw.out.stays && nw.out.n >= 24 && nw.out.n <= 40 && nw.out.fell && !nw.out.hurt, `the stick straight out from the wall for a tenth of a second and he stays; held, he steps off after ${nf2(nw.out.n / 120)} of a second and drops the 40 to the ground, unhurt`);
+check(nw.shot && await ev(() => __ed.PG.tools.held), 'on the shelf\'s middle and time stopped: the picture is of him with his back to the wall');
+await page.waitForTimeout(400); await shot('10-sidle'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the shelf\'s picture');
+await ev(() => { __ed.PG.spot('squeeze'); __ed.game.setView('topdown'); }); await standing(); await station('squeeze');
+const sq = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, G = PG.narrow.gap, R = { said: [], r0: M().r, gx: G.x, y0: G.y + G.len / 2, y1: G.y - G.len / 2 };
+  const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  g.setView('topdown');
+  // into the gap's south mouth with the stick held north, and through: it runs north and south, so that the views that look from the south see him in it
+  I.hold('up', true); const T = R.thru = { n: until(() => !!M().squeezing, 200), y: M().y }; run(60); const st = M().rigState(), ya = M().y; run(60);
+  Object.assign(T, { v: (ya - M().y) * 2, r: M().r, lead: M().squeezing, rig: st.squeeze, facing: M().facing, x: M().x });
+  I.tap('jump'); run(20); T.jump = M().onGround && M().z < .5 && !!M().squeezing;
+  T.out = until(() => !M().squeezing, 600); T.outY = M().y; T.rOut = M().r; run(20); T.walks = sp(); I.hold('up', false); run(30);
+  // in again, and back out the way he came
+  PG.spot('squeeze'); run(10); I.hold('up', true); until(() => !!M().squeezing && M().y < G.y - 8, 400); I.hold('up', false); const B = R.back = { in: !!M().squeezing, y: M().y, lead: M().squeezing }; run(30); B.stands = !!M().squeezing && sp() < 1;
+  I.hold('down', true); run(30); const yb = M().y; run(60); B.v = (M().y - yb) * 2; B.same = M().squeezing === B.lead; B.out = until(() => !M().squeezing, 600); I.hold('down', false); run(20); B.outY = M().y; B.r = M().r;
+  // for the picture: in the gap's middle, time stopped
+  PG.spot('squeeze'); run(10); I.hold('up', true); until(() => !!M().squeezing && M().y < G.y, 400); I.hold('up', false); run(4); R.shot = !!M().squeezing; g.setView('threequarter'); PG.tool('step');
+  return R; });
+check(sq.thru.n >= 0 && sq.thru.n < 80 && Math.abs(sq.thru.y - sq.y0) < 8 && Math.abs(sq.thru.lead) === 1 && sq.thru.rig === sq.thru.lead && sq.thru.r < 3.6 && sq.thru.r >= 2.9 && Math.abs(Math.sin(sq.thru.facing)) < .25 && sq.said.includes(FNQ),
+  `walked into the gap between the stones he is squeezing after ${sq.thru.n} steps (the yard says ${FNQ}): a quarter turn to the gap, a shoulder first, and as thin as it (${nf2(sq.thru.r)} for his ${sq.r0})`);
+check(Math.abs(sq.thru.v - 24) < 2 && Math.abs(sq.thru.x - sq.gx) < 1 && sq.thru.jump, `he goes through at ${nf(sq.thru.v)} a second, and a jump pressed in the gap is not taken`);
+check(sq.thru.out > 0 && sq.thru.outY < sq.y1 + 4 && sq.thru.outY > sq.y1 - 12 && sq.thru.rOut === sq.r0 && sq.thru.walks > 40, `out of its north mouth (y ${nf(sq.thru.outY)}) he is his own width again and walks on`);
+check(sq.back.in && sq.back.stands && sq.back.v > 20 && sq.back.v < 28 && sq.back.same && sq.back.out > 0 && sq.back.outY > sq.y0 - 2 && sq.back.r === sq.r0, `in the gap with the stick let go he stands there, side on; the stick south backs him out the way he came at ${nf(sq.back.v)}, the same shoulder to the stones`);
+check(sq.shot && await ev(() => __ed.PG.tools.held), 'in the gap\'s middle and time stopped: the picture is of him side on between the stones, seen from its mouth');
+await page.waitForTimeout(400); await shot('10-squeeze'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the gap\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
@@ -1906,7 +1968,7 @@ await standing(); await ev(() => { __ed.PG.inYard.mover.facing = -Math.PI / 2; _
 w = played('hopDown'); await ev(() => { __ed.PG.inYard.mover.facing = -Math.PI / 2; __ed.PG.act('play'); }); r = await w;
 check(r.beats.join() === 'hop' && r.z < 1, `and from its top, at the edge, a hop down (${r.beats.join(' ')}; ${r.z.toFixed(0)} high after it)`);
 await standing();
-// an action that leaves the way to the body's own step: a drink (the engine's: the plan's H3, section 11i). He walks on under it, its swig mends
+// an action that leaves the way to the body's own step: a drink (the engine's: the plan's H3, section 11n). He walks on under it, its swig mends
 // a heart (the bench's own doing, by the play's on), a crouch ends it
 await put(264, 296, 0, 0); await page.waitForTimeout(300);
 await ev(() => { __ed.PG.inYard.hp.n = 2; __ed.PG.act('drink'); }); a = await acts();
@@ -2257,7 +2319,7 @@ const B = await ev(() => { const g = __ed.game, PG = __ed.PG, rig = () => PG.inY
   PG.act('reactLand'); R.land = [play(), play(), play()].map(q => q.r ? q.r.hard : -1).join(''); PG.act('rungs'); R.loop = [!!PG.act('play')]; run(300); R.loop.push(!!PG.inYard.mover.does('rungs'), !!PG.act('play')); run(5); R.loop.push(!!PG.inYard.mover.does('rungs'));
   run(200); R.still = Math.hypot(PG.inYard.mover.vx, PG.inYard.mover.vy); PG.act('roll'); R.back = PG.pauseRows().map(r => r[0]).includes('HOLD A MOMENT OF IT'); return R; });
 const f2 = v => (+v).toFixed(2);
-check(B.names.join() === 'reactHurt,reactHeadHit,reactBrace,reactJolt,reactLand' && B.chosen === 'reactHurt,hurt' && B.rows.includes('ACTION: REACTHURT') && B.rows.includes('IT COMES FROM AHEAD') && !B.rows.includes('HOLD A MOMENT OF IT') && B.back, `the bench has the engine's five reactions after its actions, and with one chosen the menu's third row is the side it comes from (${B.names.join(' ')}; ${B.all} in all)`);
+check(B.names.join() === 'reactHurt,reactHeadHit,reactBrace,reactJolt,reactLand,reactSlope,reactStart,reactStop,reactStartle,reactGuardHit' && B.chosen === 'reactHurt,hurt' && B.rows.includes('ACTION: REACTHURT') && B.rows.includes('IT COMES FROM AHEAD') && !B.rows.includes('HOLD A MOMENT OF IT') && B.back, `the bench has the engine's ten reactions after its actions, and with one chosen the menu's third row is the side it comes from (${B.names.join(' ')}; ${B.all} in all)`);
 check(B.hurt.every((h, i) => h.from === i && h.hard === '012' && h.top[0] > .8 && h.top[1] > h.top[0] * 1.5 && h.top[2] > h.top[1] * 1.1), `played, the hurt throws his chest further at each play, light, middling and full, from every side (from ahead ${B.hurt[0].top.map(f2).join(', ')} units)`);
 check(B.hurt[0].way[0] < -2 && B.hurt[1].way[1] < -2 && B.hurt[2].way[0] > 2 && B.hurt[3].way[1] > 2 && Math.abs(B.hurt[0].way[1]) < .5 && Math.abs(B.hurt[1].way[0]) < .5, `and away from the side it comes from: back from ahead, to his left from his right, forward from behind, to his right from his left (${B.hurt.map(h => f2(h.way[0]) + ', ' + f2(h.way[1])).join('; ')})`);
 check(B.round === 0 && B.row === 'IT COMES FROM AHEAD' && B.first === 0, 'the fourth turn of the side is ahead again, and the next play light again');

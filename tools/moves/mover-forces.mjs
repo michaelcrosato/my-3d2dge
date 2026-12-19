@@ -3,11 +3,12 @@
 // the engine's own 120 steps a second.
 //   1. asked for nothing, it is what it was: without forces a belt and a gale move nothing; with it, on a map with
 //      neither, the same run number for number and no word of it
-//   2. the map: what a floor carries at by floor tag, by the cell in the legend, one cell's own, a wall's none; the wind as given; the
-//      same in the agent edition
-//   3. a belt: carried at its speed, standing or walking; a jump along it is longer; it lands on one with what it has
-//      over it; stepping on and off is a jolt, and a steady belt is no push
-//   4. a current: a swimmer is carried at its speed, afloat and under; one that wades at half of it; braced by water
+//   2. the map: what a floor carries at by floor tag, by the cell in the legend, one cell's own, a wall's none; the wind as given
+//   3. a belt: carried at its speed, standing or walking; the belt's speed goes with it through the air, so a jump
+//      on the spot comes down where it stood on the belt and a jump along it is longer; it lands with what it has
+//      over the floor it lands on; stepping on and off is a jolt, and a steady belt is no push
+//   4. a current: a swimmer is carried at its speed, afloat and under; one that wades at half of it; braced by water;
+//      set ashore by it, or wading out, there is no jolt
 //   5. the wind: a breeze leans it and moves it not; a gale carries it, less crouched, more in the air, all of it
 //      gliding; the lee of a wall; not on a wall and not in the water; a gust comes on and dies away
 //   6. the words: force, forceBy, forceDir and carried; the rig's brace, braceBy and braceDir, never 0; the hardest of
@@ -19,7 +20,7 @@
 // Usage: node tools/moves/mover-forces.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, PI = Math.PI, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 const rng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -77,9 +78,6 @@ console.log('\n2. the map');
   check('by the cell in the legend, over its floor tag\'s', same(L.carryAt(40, 8), [50, 0]) && same(L.carryAt(40, 24), [0, 25]) && same(L.carryAt(8, 8), [0, 0]));
   const W = new E.TileMap({ rows: ['....'], wind: [-120, 0] });
   check('the wind is the map\'s, as given, and the game\'s to set; a map that names none has none', W.wind[0] === -120 && W.wind[1] === 0 && m.wind === null && m.carry.belt[0] === BELT);
-  const A = load('agent', { modules: [], console: { log() {}, warn() {}, error() {} } }), a = new A.TileMap({ rows: ['..>>..'], legend: { '>': { floor: 'belt', carry: [50, 0] } }, carry: { belt: [9, 9] }, wind: [1, 2] });
-  a.setCarry(0, 0, [3, 4]);
-  check('the agent edition\'s map says the same', same(a.carryAt(40, 8), [50, 0]) && same(a.carryAt(8, 8), [3, 4]) && same(a.carryAt(88, 8), [0, 0]) && a.wind[1] === 2 && a.carry.belt[0] === 9);
 }
 
 console.log('\n3. a belt');
@@ -96,7 +94,21 @@ console.log('\n3. a belt');
   const HOP = { forces: true, airSteer: true, cut: .45 };
   const jump = (map, x0 = 100) => { const R = play({ map, o: HOP, at: [x0, Y], go: i => ({ move: [1, 0], jumpPressed: i === 60, jump: i === 60 }), steps: 200 }), up = R.log.findIndex(l => !l.g), dn = R.log.findIndex(l => l.i > up && l.g); return { R, far: R.log[dn].x - R.log[up - 1].x, t: (dn - up) * DT, up, dn }; };
   const J0 = jump(open()), J1 = jump(long());
-  check('it leaves a belt with the belt\'s speed: a jump along it is longer by the belt\'s speed for as long as it flies', near(J1.t, J0.t, DT) && near(J1.far - J0.far, BELT * J0.t, 1.5) && near(J1.R.log[J1.up + 1].vx, J0.R.log[J0.up + 1].vx + BELT, 1), `${f1(J1.far)} against ${f1(J0.far)} in ${f2(J0.t)} s`);
+  check('it leaves a belt with the belt\'s speed, which goes with it through the air over and above its own: a jump along it is longer by the belt\'s speed for as long as it flies', near(J1.t, J0.t, DT) && near(J1.far - J0.far, BELT * J0.t, 1.5) && near(J1.R.log[J1.up + 1].vx, J0.R.log[J0.up + 1].vx, 1e-6) && J1.R.log[J1.up + 1].c[0] === BELT, `${f1(J1.far)} against ${f1(J0.far)} in ${f2(J0.t)} s`);
+  // a jump on the spot, the stick let go: a plain body (its air takes the speed the stick does not ask for) and an analog one
+  const spot = o => { const R = play({ map: long(), o, at: [100, Y], go: i => ({ jumpPressed: i === 60, jump: i >= 60 && i < 100 }), steps: 260 }), up = R.log.findIndex(l => !l.g), dn = R.log.findIndex(l => l.i > up && l.g); return { R, far: R.log[dn].x - R.log[up].x, t: (dn - up) * DT, up, dn }; };
+  const P0 = spot(ON), P1 = spot({ forces: true, analog: true, acrobatics: true });
+  check('a jump on the spot comes down where it stood on the belt: the belt\'s speed is not its own for the air to take', fine(P0.R) && fine(P1.R) && P0.t > .4 && near(P0.far, BELT * P0.t, .6) && near(P1.far, BELT * P1.t, .6) && P0.R.log.slice(P0.up, P0.dn).every(l => l.vx === 0 && l.c[0] === BELT), why(P0.R) || why(P1.R) || `${f1(P0.far)} on in ${f2(P0.t)} s, the belt ${f1(BELT * P0.t)}; an analog body ${f1(P1.far)} for ${f1(BELT * P1.t)}`);
+  check('and it lands on the belt with no jolt and no speed of its own', P0.R.log.slice(P0.dn + 1, P0.dn + 40).every(l => l.vx === 0 && l.c[0] === BELT && l.f === 0));
+  // a jump off the belt's end onto still ground, the stick let go (the yard's belt ends at x 320)
+  const Q = play({ at: [300, Y], go: i => ({ jumpPressed: i === 5, jump: i >= 5 && i < 45 }), steps: 200 }), qu = Q.log.findIndex(l => !l.g), qd = Q.log.findIndex(l => l.i > qu && l.g);
+  check('off a belt onto still ground it lands with the belt\'s speed as its own, the ground takes it, and nothing jolts', fine(Q) && Q.log[qd].x > 322 && near(Q.log[qd].c[0], BELT, 1e-9) && Q.log[qd + 1].c[0] === 0 && Q.log[qd + 1].vx > BELT - 10 && Q.end.vx === 0 && Q.log.slice(qd).every(l => l.by !== 'belt'), why(Q) || `down at x ${f1(Q.log[qd].x)}, ${f1(Q.log[qd + 1].vx)} a second on the step after, at rest ${f1(Q.end.x - Q.log[qd].x)} on`);
+  // a wall across the belt (columns 0 to 11 carry; the wall is column 12, its face at x 192), met in the air
+  const walled = new E.TileMap({ rows: Array.from({ length: 14 }, () => '>'.repeat(12) + '#' + '.'.repeat(10)), legend: { '#': 1, '>': { floor: 'belt' } }, types: { 1: { h: 120 } }, carry: { belt: [BELT, 0] } });   // (too high to climb)
+  const V = play({ map: walled, at: [160, Y], go: i => ({ jumpPressed: i === 5, jump: i >= 5 && i < 45 }), steps: 200 }), vu = V.log.findIndex(l => !l.g), vd = V.log.findIndex(l => l.i > vu && l.g), hit = V.log.findIndex(l => l.i > vu && l.x >= 187 - .01);
+  check('a wall met in the air takes the belt\'s speed from it: it is carried no more, and lands as a body that stood still over the ground', fine(V) && hit > vu && hit < vd - 10 && V.log.slice(hit + 2, vd + 1).every(l => l.c[0] === 0 && near(l.x, 187, .01)) && V.log[vd + 1].vx < -BELT + 10, why(V) || `at the wall on step ${hit}, down on step ${vd}, ${f1(V.log[vd + 1].vx)} a second over the belt the step after`);
+  const QW = play({ o: { forces: true, swim: true }, map: new E.TileMap({ rows: Array.from({ length: 14 }, () => '>'.repeat(10) + '~'.repeat(20)), legend: { '>': { floor: 'belt' }, '~': { floor: 'water', block: true } }, depth: { water: 48 }, carry: { belt: [BELT, 0] } }), at: [140, Y], go: i => ({ jumpPressed: i === 5, jump: i >= 5 && i < 45 }), steps: 200 });
+  check('and into still water the belt\'s speed does not go on carrying it', fine(QW) && QW.end.sw && QW.log.filter(l => l.sw).slice(1).every(l => l.c[0] === 0), why(QW));
   check('and lands on it with what it has over it: its own speed again, and no roll', J0.R.log[J0.dn + 3].vx > 60 && near(J1.R.log[J1.dn + 3].vx, J0.R.log[J0.dn + 3].vx, 1e-6) && !J1.R.log.some(l => l.rs.act), `${f1(J1.R.log[J1.dn + 3].vx)} against ${f1(J0.R.log[J0.dn + 3].vx)}`);
   // a jump from still ground onto the belt: it lands going backward over it by the belt's speed
   const K = play({ at: [105, Y], o: HOP, go: i => ({ move: [1, 0], jumpPressed: i === 60, jump: i === 60 }), steps: 130 }), up = K.log.findIndex(l => !l.g), dn = K.log.findIndex(l => l.i > up && l.g);
@@ -120,11 +132,22 @@ console.log('\n4. a current');
   const C = play({ o: SW, at: [700, 150], go: () => ({ move: [0, -1] }), steps: 240 });
   check('swimming against it, it makes what its stroke has over the current', C.end.vy < -RUNS && near((C.end.y - C.log[120].y) / (119 * DT), C.end.vy + RUNS, .5), `its stroke ${f1(-C.end.vy)}, ${f1(-(C.end.y - C.log[120].y) / (119 * DT))} a second up the pool`);
   check('it is braced by the water, as hard as the current runs against carryFull (80), the way it runs', A.end.by === 'water' && near(A.end.f, RUNS / 80, 1e-9) && near(A.end.dir, PI / 2, 1e-9) && A.end.rs.braceBy === 'water' && near(A.end.rs.brace, .5, 1e-9));
+  // set ashore: a channel that runs south at 30 onto sand, and the same through two rows of shallows
+  const shore = shal => new E.TileMap({ rows: Array.from({ length: 20 }, (_, r) => '....' + (r >= 2 && r < 10 ? '~~~' : shal && r >= 10 && r < 12 ? ':::' : '...') + '....'), legend: { '~': { floor: 'water', block: true }, ':': { floor: 'shallows' } }, depth: { water: 48 }, carry: { water: [0, 30], shallows: [0, 30] } });
+  const ash = shal => { const R = play({ map: shore(shal), o: { forces: true, swim: true, swimUnder: true, analog: true, wade: true }, at: [88, 60], steps: 1400 }); return { R, out: R.log.findIndex((l, i) => i > 0 && !l.sw && R.log[i - 1].sw) }; };
+  const A1 = ash(false), A2 = ash(true);
+  check('set ashore by the current there is no jolt: from its first dry step nothing pushes it, and no belt is spoken of', !A1.R.err && !A1.R.nan && A1.out > 0 && !A1.R.end.sw && A1.R.log.slice(A1.out + 1).every(l => l.f === 0 && l.by === null && l.rs.brace === undefined), why(A1.R) || `out of the water on step ${A1.out}, at y ${f1(A1.R.end.y)}`);
+  check('and wading out through shallows that run the same way: the water pushes it until it is dry, then nothing does', !A2.R.err && !A2.R.nan && A2.out > 0 && A2.R.end.y > 192 && A2.R.log.slice(A2.out + 1).some(l => l.by === 'water') && A2.R.log.slice(A2.out + 1).every(l => l.by !== 'belt') && A2.R.log.slice(-30).every(l => l.f === 0), why(A2.R) || `it ends at y ${f1(A2.R.end.y)}`);
   const D = play({ o: { forces: true, analog: true, wade: true }, at: [824, 60], steps: 240 }), E2 = play({ o: { forces: true }, at: [824, 60], steps: 240 });
   check('a body that wades is carried at half of it, braced by the water; one that does not wade rides it as a belt', D.hero.wading > .9 && near((D.end.y - D.log[120].y) / (119 * DT), RUNS / 2, .05) && D.end.by === 'water' && near(D.end.f, RUNS / 2 / 80, 1e-9) && near((E2.end.y - E2.log[120].y) / (119 * DT), RUNS, .05) && E2.end.f === 0, `${f1((D.end.y - D.log[120].y) / (119 * DT))} and ${f1((E2.end.y - E2.log[120].y) / (119 * DT))} a second`);
 }
 
 console.log('\n5. the wind');
+{
+  // the numbers the manual gives for a crouch: a wind of 180, and one of 120
+  const back = (ws, cr) => { const R = play({ map: open(), at: [600, Y], each: gale(-ws), go: () => ({ crouch: cr }), steps: 360 }); return (R.log[239].x - R.end.x) / (120 * DT); };
+  check('crouched it holds against twice as much: a wind of 180 carries it at 36 standing and 18 crouched, and one of 120 does not move it crouched', near(back(180, false), 36, .05) && near(back(180, true), 18, .05) && near(back(120, true), 0, 1e-9) && back(120, false) > 17, `${f1(back(180, false))}, ${f1(back(180, true))}, ${f1(back(120, true))}; standing in 120: ${f1(back(120, false))}`);
+}
 {
   const M = () => open(), rate = (R, a = 120) => (R.end.x - R.log[a].x) / ((R.log.length - 1 - a) * DT);
   const A = play({ map: M(), at: [300, Y], each: gale(50) });

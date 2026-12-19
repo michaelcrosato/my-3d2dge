@@ -106,7 +106,7 @@ function stage() {
   if (!S.sel) return; const x = S.sel; drawn = x; makeRoom(); game.setView(S.view === 'topdown' ? 'topdown' : S.view);
   $('pick').hidden = false; $('pickName').textContent = x.id; $('pickAbout').textContent = x.about + (x.tags ? '  [' + x.tags + ']' : '');
   const src = x.set !== 'core' && x.e && x.e.src ? (SETS.find(s => s.set === x.set).sources || {})[x.e.src] : null;
-  $('pickSrc').textContent = x.set === 'core' ? 'The core library (engine/my-3d2dge.js), in every game on the full engine.' : src ? `${src.label}, ${src.license}; ${x.e.orig || ''}; fetched ${src.fetched}${x.e.fit !== undefined ? '; fit ' + js(x.e.fit) : ''}` : x.set;
+  $('pickSrc').textContent = x.set === 'core' ? 'The core library (engine/my-3d2dge.js), in every game.' : src ? `${src.label}, ${src.license}; ${x.e.orig || ''}; fetched ${src.fetched}${x.e.fit !== undefined ? '; fit ' + js(x.e.fit) : ''}` : x.set;
   if (document.activeElement !== $('text')) $('text').value = x.text;
   $('tokens').textContent = '≈ ' + x.tokens + ' tokens';
   for (const b of grid.querySelectorAll('.tile')) b.setAttribute('aria-pressed', String(b.dataset.id === x.id && S.kind === x.kind));

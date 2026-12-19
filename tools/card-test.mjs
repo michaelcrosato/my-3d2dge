@@ -1,10 +1,10 @@
-// The card's calls: every call API.md writes down, made once as it is written, on the full engine in Node (draw runs on its
+// The card's calls: every call API.md writes down, made once as it is written, in Node (draw runs on its
 // stand-in). tools/quick-check.mjs holds the card's names to the index; this holds its signatures: a call that throws, gives
 // back what the card does not say, or makes the engine speak up (its advice, a warning, an error in draw) fails. A call the card
-// gains, or one that changes, gets its line here.
-//   node tools/card-test.mjs        a second, no browser; exit code 1 on a failure
+// gains, or one that changes, gets its line here. Then a scene of everything at once, for what no line of the card draws.
+//   node tools/card-test.mjs        a few seconds, no browser; exit code 1 on a failure
 import { load } from './engine-lib.mjs';
-const said = [], E = load('full', { console: { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push('error: ' + a.join(' ').slice(0, 300)) } }), { px } = E; let n = 0, bad = 0;
+const said = [], E = load({ console: { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push('error: ' + a.join(' ').slice(0, 300)) } }), { px } = E; let n = 0, bad = 0;
 /** one call (what: its name in the card), and whether what it gives back is what the card says */
 const t = (what, fn, ok = v => v !== undefined) => { n++; try { const v = fn(); if (!ok(v)) { bad++; let s = ''; try { s = JSON.stringify(v).slice(0, 160); } catch (e) { s = String(v); } console.log('  FAIL', what, 'gave', s); } } catch (e) { bad++; console.log('  FAIL', what, 'threw', e.message); } };
 const any = () => true, num = v => typeof v === 'number' && !isNaN(v), arr = k => v => Array.isArray(v) && v.length >= k;
@@ -51,8 +51,58 @@ const P = game.particles; t('particles', () => { P.explosion(1, 2, 3, 1); P.fire
 t('helpers', () => [E.clamp(5, 0, 1), E.lerp(0, 2, .5), E.approach(0, 9, 1), E.angDiff(0, 1), E.approachAng(0, 1, .1), E.ease.outCubic(.5), E.ease.outBack(.5), E.ease.inOutSine(.5), E.rand(1, 2), E.randInt(1, 2), E.pick([1]), E.rng(4)(), E.noise2(1, 2), E.hash2(1, 2), E.dist(hero, foe), E.angleTo(hero, foe), E.wrap(-1, 0, 9)], v => v.every(num)); t('helpers 2', () => [E.chance(.5), E.overlap(hero, foe), E.overlapBox({ x: 0, z: 0, w: 2, h: 2 }, { x: 1, z: 0, w: 2, h: 2 }), E.shade('#336699', -.3), E.mix('#000', '#fff', .5), E.hex('#fff'), E.tones('#888').deep, E.ramp('#888', 4), E.arc({ x: 0, y: 0, z: 0 }, { x: 40, y: 0, z: 0 }, 700, { apex: 20 }).vz], v => v.every(x => x !== undefined)); t('path', () => { const p = new E.Path([[0, 0, 0], [40, 0, 0], [40, 40, 0]], { closed: false, smooth: 'catmull' }); return [p.length, p.at(10).x, p.at(10).angle, p.nearest(30, 0)]; }, v => v.every(x => x !== undefined)); t('view', () => new E.View('x', 'X', 30, 40, 1.5, 1)); t('E.t', () => { E.lang.load({ lines: { 'hud.lives': { one: '{count} life', other: '{count} lives' } } }); return E.t('hud.lives', { count: 2 }); }, v => v === '2 lives'); t('go', () => { game.go('b', { x: 1 }, { fade: 'white' }); game.advance(1.5); return game.sceneName; }, v => v === 'b'); t('boot', () => { const g = new E.Game({ headless: true }); g.start({ scene: 'a', scenes: { a: { update() {}, draw() {} } }, boot: { title: 'T', steps: [['Building the city', () => {}]] } }); g.advance(.1); return g.sceneName; }, v => v === 'a'); t('fail', () => game.fail('my power', new Error('x')), any);
 // the last rows: a body put somewhere, the stick pushed a way over the ground, an attack's state
 t('place', () => [foe.place(40, 40, 0), hero.place(40, 40, 0), plat.place(40, 16)], v => v.every(b => b.onGround && b.vx === 0)); t("hold('move')", () => { I.hold('move', game.view.groundDirToScreen(1, 0)); const m = I.move(); I.hold('move', false); return m; }, arr(2)); t('slash.busy, active, cancel', () => { slash.start(); const b = slash.busy; slash.cancel(); return [b, slash.active, slash.busy]; }, v => v[0] === true && v[1] === false && v[2] === false);
-const errors = game.errors.filter(e => e.where !== 'my power'), words = said.filter(x => !/error in my power/.test(x));
+const errors = game.errors.filter(e => e.where !== 'my power'), calls = n, check = t;
+// everything at once, for what no line of the card draws: twelve figures in every build, outfit, hat and weapon, through every move and
+// pose; blobs, both kinds of level with their tile styles, textures, bullets, particles, panels and letters, in every view
+{
+  const game = new E.Game({ headless: true, draw: true, res: 'ps1', view: 'threequarter' });
+  const map = new E.TileMap({ rows: ['##########', '#@..1..~~#', '#.2...s..#', '#..s.....#', '##########'], legend: { '#': 1, '1': 2, '2': 3, '@': 'hero', s: 'slime', '~': { floor: 'lava', block: true } },
+    types: { 1: { h: 30, top: '#57506a', side: '#3d3750', cut: true }, 2: { h: 8, top: '#7a6a50', side: '#5a4a30', face: 'none', roof: 'plain' }, 3: { h: 16, top: '#4a7a3a', side: '#3a5a2a' } },
+    floorTex: (x, y, tag) => tag === 'lava' ? E.tex.dirt(x, y, { base: '#e05020' }) : x < 48 ? E.tex.planks(x, y) : x < 96 ? E.tex.checker(x, y) : y < 40 ? E.tex.water(x, y) : E.tex.plain(x, y) });
+  const level = new E.PlatformMap({ rows: ['        L     ', '  ==  ?L  BB  ', ' /#\\  L ~~ ^^ ', '##############'], legend: { '#': 1, '=': 2, '?': 3, '^': 4, L: 5, '/': 6, '\\': 7, '~': 8, B: 9, '@': 'hero' },
+    types: { 1: { style: 'brick', side: '#8a5a32' }, 2: { kind: 'oneway' }, 3: { style: 'bonus', side: '#e8a830', glyph: '!' }, 4: { kind: 'hazard' }, 5: { kind: 'ladder' }, 6: { kind: 'slope', dir: 1 }, 7: { kind: 'slope', dir: -1 }, 8: { style: 'liquid', kind: 'hazard', side: '#3060c0' }, 9: { kind: 'back', style: 'plain' } } });
+  const builds = ['chibi', 'heroic', 'bulky'], weapons = ['sword', 'gun', 'staff', null], outfits = ['shirt', 'tunic', 'robe', 'coat'], hats = ['cap', 'pointed', 'helmet', 'crown', null], views = ['iso', 'threequarter', 'topdown', 'brawler', 'side', 'overhead'];
+  const rigs = Array.from({ length: 12 }, (_, i) => new E.Humanoid({ build: builds[i % 3], weapon: weapons[i % 4], outfit: outfits[i % 4], hat: hats[i % 5], hair: i % 3 ? 'short' : 'bald', cape: i % 2 ? { len: 5 } : null, hood: i === 5, eyeGlow: i === 7 ? '#ff4030' : null, sleeves: ['short', 'long', 'none'][i % 3], face: { eyes: i % 2 ? 'big' : 'normal' }, size: 1 + (i % 3) * .2 }));
+  const blobs = [new E.Blob({ wings: true, mouth: 'fangs' }), new E.Blob({ ears: 'rabbit', feet: true }), new E.Blob({ ears: 'cat', tail: true, horns: true, face: 'front', mouth: true })];
+  const moves = Object.keys(E.MOVES), poses = ['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block', 'die', 'down', null], phases = ['wind', 'active', 'recover'], sounds = ['jump', 'coin', 'hit', 'explode', 'powerup', 'laser'], songs = ['title', 'adventure', 'dungeon', 'boss', 'victory', null];
+  const shots = new E.Bullets(game), side = new E.Bullets(game, { plane: 'side' }), flow = new E.FlowField(map), runner = new E.Platformer({ x: 24, z: 16, airJumps: 1, wallJump: true, dash: 220 }), lift = { x: 120, z: 40, w: 32, h: 6, vx: 20, vz: 0 };
+  const combo = new E.Combo(['jab', 'cross', 'roundhouse']), slash = new E.Attack('thrust', { reach: 10 }), ORB = E.sprite('.o.\nooo\n.o.', { o: '#80e0ff' }, 2), talk = new E.Dialog(game), menu = new E.Menu(game, ['ONE', { label: 'TWO', disabled: true }, 'THREE'], { title: 'MENU', x: 8, y: 8 });
+  talk.say(['A long first page that has to wrap across the dialog box more than once to test the wrapping.', 'Pick one.'], { name: 'TEST', choices: ['A', 'B'], portrait: (g, x, y, s) => px.rect(g, x, y, s, s, '#406080') });
+  const sideOn = v => v.isSide || v.id === 'brawler'; let t = 0, vi = -1, drawn = 0;
+  game.start({
+    update(dt) {
+      t += dt; const v = Math.floor(t * 1.5) % views.length; if (v !== vi) { vi = v; game.setView(views[v]); game.audio.sfx(sounds[v]); game.audio.music(songs[v]); }
+      const flat = sideOn(game.view); if (talk.update(dt) && t > 1) { game.input.consumeAll(); talk.close(); } menu.update(dt);
+      rigs.forEach((rig, i) => { const k = Math.floor(t * 3) + i, a = t + i;
+        rig.update(dt, { x: 40 + (i % 4) * 28, y: 30 + Math.floor(i / 4) * 20, z: 0, vx: Math.cos(a) * 60 * (i % 2), vy: Math.sin(a) * 60 * (i % 2), vz: i === 3 ? 40 : 0, facing: a, attack: i % 3 === 0 ? E.move(moves[k % moves.length], (t * 4) % 1, phases[k % 3]) : null, pose: poses[k % poses.length], stance: ['guard', 'ready', null][i % 3],
+          air: i === 4 && Math.sin(t * 3) > 0, point: i === 1, aim: Math.sin(t), climb: i === 3, run: i === 6 ? .8 : 0, hurt: i === 8 && Math.sin(t * 5) > .5, dash: i === 10 }); if (i === 2) rig.kick(.3); });
+      blobs.forEach((b, i) => b.update(dt, { look: [Math.cos(t), Math.sin(t)], squash: Math.sin(t * 6) * .3, squint: i === 2, walk: 1, flap: i ? 1 : .2, hang: i === 0 && Math.sin(t) > .5 }));
+      if (Math.floor(t * 8) !== Math.floor((t - dt) * 8)) {
+        const p = game.particles; p.explosion(100, 40, 0, 1.6, { freeze: false }); p.smoke(60, 40, 0, 2); p.dust(80, 50, 0, 3); p.glints(90, 50, 8); p.ring(70, 40, 4, 20, '#ffe0a0'); p.add({ kind: 'ember', x: 50, y: 40, z: 10, vz: 10, max: .5, color: '#ff8030' }); p.text(60, 40, 10, '99', '#ffffff', { bounce: true });
+        shots.burst({ x: 80, y: 40, z: 8, team: 'foe', pierce: true }, E.pattern.ring(6, 90, t)); shots.fire({ x: 80, y: 40, z: 8, vx: 100, sprite: ORB, grav: 50 }); side.burst({ x: 40, z: 30, team: 'player' }, E.pattern.spread(0, 3, .6, 160)); if (combo.press()) game.hitFx(80, 40, 8, { damage: 7, power: 2 }); slash.start(true);
+      }
+      combo.update(dt); slash.update(dt); combo.hits(rigs, () => true, () => {}); slash.hits(blobs, () => true, () => {});
+      shots.update(dt, map); side.update(dt, level); shots.hit(rigs.map(r => ({ x: r.x, y: r.y, r: 5 })), () => {}, 'foe'); side.hit([{ x: 100, z: 16, w: 10, h: 20 }], () => {}, 'player'); flow.update(40, 30); flow.dir(120, 50, 40, 30); map.los(20, 20, 140, 60); map.groundAt(70, 30, 5, 20);
+      lift.x += lift.vx * dt; if (lift.x > 180 || lift.x < 100) lift.vx = -lift.vx;
+      runner.update(dt, level, { x: Math.sin(t), jump: t % 1 < .5, jumpPressed: t % 1 < dt * 2, up: t % 4 > 3, down: t % 5 > 4.5, dash: t % 3 < dt * 2 }, [lift]); if (runner.z < -50) runner.place(24, 16);
+      game.particles.ground = flat ? (x, y, z) => level.groundBelow(x, z) : null; if (flat) game.focus(runner.x, 0, runner.z + 24); else game.focus(80, 40, 10);
+    },
+    draw(r) {
+      drawn++; if (sideOn(r.view)) { r.sky(['#203060', '#6080c0', '#f0c080'], { bands: 8 }); r.starfield({ count: 30, height: .5, dir: 'left' }); level.draw(r); } else { map.drawFloor(r); map.queueWalls(r); }
+      rigs.forEach((rig, i) => { r.shadow(rig.x, rig.y, 5, .5, '#0c0818', i === 2 ? 8 : 0); r.actor(rig.x, rig.y, rig.z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { flash: i === 5 && '#ff0000', flashMix: i === 5 ? 1 : .5, alpha: i === 9 ? .5 : undefined, outline: i !== 11 }); });
+      blobs.forEach((b, i) => r.actor(150 + i * 14, 60, 0, (g, ox, oy) => b.draw(g, ox, oy, r.view))); r.actor(runner.x, 0, runner.z, (g, ox, oy) => rigs[0].draw(g, ox, oy, r.view)); r.queue(lift.x, 0, lift.z, g => r.box(g, lift.x - 16, -6, lift.z, lift.x + 16, 6, lift.z + 6, '#c0a060', '#806030'));
+      shots.draw(r); side.draw(r); r.sprite(60, 60, 0, ORB, { flip: true, outline: true }); r.sprite(64, 60, 0, ORB, { anchor: 'top', alpha: .5 }); r.decal(() => { r.groundArc(80, 40, 6, 20, 0, 2, '#ff4040', .5); r.groundDisc(80, 40, 10, '#4080ff', .4); r.groundRing(80, 40, 14, '#ffffff', .8); });
+      r.textAt(80, 40, 30, 'AT', '#ffe08a'); r.text('Right aligned', r.W - 4, 4, '#ffffff', { align: 'right', shadow: '#000', outline: false });
+      r.overlay(g => { E.ui.box(g, 4, 180, 120, 40, { bg: ['#203060', '#101830'] }); E.ui.box(g, 130, 180, 60, 40, { alpha: .5 }); E.ui.bar(g, 8, 184, 60, 5, (t % 2) / 2, '#40e060'); E.ui.hearts(g, 8, 192, 2.5, 13, { perRow: 10 }); E.ui.counter(g, 8, 208, 'GOLD', 42); E.font.title(g, 'COVER', r.W / 2, 30, { align: 'center', scale: 2 });
+        E.font.text(g, 'gradient ♥★←→↑↓•×♪▸©', 200, 200, '#ffffff', { gradient: ['#ffffff', '#ff8040'], scale: 1, wrap: 100 }); r.glowDisc(g, 300, 20, 8, '#ffcc66', .8); px.ddisc(g, 40, 20, 6, '#0080ff', .5); px.blend(g, .5, 'multiply', () => px.rect(g, 0, 0, 10, 10, '#808080')); px.polyDither(g, [[0, 30], [20, 30], [10, 40]], '#ffff00', .4); });
+      talk.draw(r); menu.draw(r);
+    }
+  });
+  for (let i = 0; i < 400; i++) game.advance(1 / 60, { draw: true }); check('the scene of everything', () => [t, drawn], v => v[0] > 4 && v[1] === 400);   // (t: past the last view's turn; the hits' stops hold it back)
+  errors.push(...game.errors);
+}
+const words = said.filter(x => !/error in my power/.test(x));
 for (const e of errors) console.log('  FAIL an error in', e.where + ':', e.message); for (const w of words) console.log('  FAIL the engine said:', w.slice(0, 240));
 bad += errors.length + words.length;
-console.log(bad ? `${bad} FAILED of ${n} calls` : `all ${n} calls of the card are as it writes them`);
+console.log(bad ? `${bad} FAILED` : `all ${calls} calls of the card are as it writes them, and the scene of everything draws`);
 process.exit(bad ? 1 : 0);
