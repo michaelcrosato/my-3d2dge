@@ -2788,7 +2788,8 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *                 from its second beat on. Or (by, A) => true with by { move, jump, crouch }, asked at every moment (A.canCancel)
  *      may        (body, o) => false: it can't start now (play answers null). Not for a move of the body (at)
  *      walk       0..1, on a body: the share of its speed the body keeps under it (1 with a mask; 0, it stands, without)
- *      contacts   [{ limb: 'hand' (the side's) or a joint, on: [beat, ...], at: [x, y, z] or A => one }]: what a limb holds, and when
+ *      contacts   [{ limb: 'hand' or 'foot' (the side's), 'handL', 'footR', ..., on: [beat, ...], at: [x, y, z] or A => one, or null: not now }]: what a
+ *                 limb is on, a point of the world, and when. The full engine's figure reaches it and bends to it, whatever the mask: no pose is needed (section 11j)
  *      on         { beat: A => ..., end: A => ... }: called once as that beat begins, and once when it is over, however it ended
  *                 (A.finished: it ran to its end). The play's own on is called beside it
  *      word       it answers the state's word of its own name: true (the word's value names a beat, or, anything else that is
@@ -2816,6 +2817,7 @@ const meets = (a, b) => !a || !b || a.some(k => b.includes(k));
 const maskOf = (e, side) => !e.mask || e.mask === 'all' ? null : MASKS[e.mask === 'arm' ? side < 0 ? 'armL' : 'armR' : e.mask] || null;
 const wayOf = e => e.beats.reduce((a, b) => a + b[1], 0);
 const easeW = w => w * w * (3 - 2 * w);
+const framed = extra => !!(extra && extra.frame !== undefined ? extra.frame : E.style.frame);   // (the frame's switch, as a body's rigState is told it)
 // an arm or a leg half way between two of its poses. A hand goes round the chest, by an angle, a distance from the spine and a height, the way it
 // would with the arm at its side and in front; a foot goes straight. The elbow turns about the line from the shoulder to the hand. Both angles are counted
 // from the way the limb is made for, so a pose is never reached by way of the chest, or of an elbow bent backward, and a limb that is nearly straight, or a
@@ -2854,7 +2856,7 @@ function checkEntry(A) {
   if (rankOf(s, A.o) < 0) bad('rank', A.rank, RANKS);
   if (typeof s.pose === 'string' && !(Humanoid.poses || {})[s.pose]) bad('pose', s.pose, Object.keys(Humanoid.poses || {}));
   if (typeof U === 'string') for (const k of U.split(' ')) if (!['move', 'jump', 'crouch'].includes(k)) bad('until', k, ['move', 'jump', 'crouch']);
-  for (const c of s.contacts || []) for (const b of c.on) if (!beats.includes(b)) bad('a contact\'s beat', b, beats);
+  for (const c of s.contacts || []) { if (!/^(hand|foot)[LR]?$/.test(c.limb)) bad('a contact\'s limb', c.limb, ['hand', 'handL', 'handR', 'foot', 'footL', 'footR']); for (const b of c.on) if (!beats.includes(b)) bad('a contact\'s beat', b, beats); }
   if (s.rise !== undefined && !beats.includes(s.rise)) bad('rise', s.rise, beats);
   for (const on of [s.on, A.o.on]) for (const b in on || {}) if (b !== 'end' && !beats.includes(b)) bad('on', b, [...beats, 'end']);
 }
@@ -2959,12 +2961,12 @@ class Action {
     if (this.spec.cancel && !this.canCancel) return false;
     return U.split(' ').some(k => by[k] && (!h[k] || (k === 'move' && this._i !== (this.o.reverse ? this.beats.length - 1 : 0))));
   }
-  /** what its limbs hold now (spec.contacts): [{ limb, x, y, z, w }, ...] in the world. w is 1 through its beats; it rises over the .1 s
-   *  before them and falls over the .1 s after, so a hand is there before the thing moves */
+  /** what its limbs hold now (spec.contacts): [{ limb, x, y, z, w }, ...] in the world. w is 1 through its beats; it rises over the .15 s
+   *  before them and falls over the .15 s after, so a hand is there before the thing moves */
   contacts() {
-    const out = [], T = wayOf(this), t = (this.o.reverse ? 1 - this.u : this.u) * T;
+    const out = [], T = wayOf(this), t = (this.o.reverse ? 1 - this.u : this.u) * T, L = !this._loop ? 0 : this.o.reverse ? -T : T, ts = !L ? [t] : this.t < this.duration ? [t, t - L] : [t, t - L, t + L];   // (a loop: as its next time round sees it, and the one before)
     for (const c of this.spec.contacts || []) {
-      let w = 0, a = -1, acc = 0; const held = b => { w = Math.max(w, 1 + Math.min(t - a, b - t) / .1); a = -1; };   // (each run of neighbouring beats is a hold of its own)
+      let w = 0, a = -1, acc = 0; const held = b => { for (const q of ts) w = Math.max(w, 1 + Math.min(q - a, b - q) / .15); a = -1; };   // (each run of neighbouring beats is a hold of its own)
       for (const [n, d] of this.beats) { if (!c.on.includes(n)) { if (a >= 0) held(acc); } else if (a < 0) a = acc; acc += d; }
       if (a >= 0) held(acc); w = Math.min(1, w);
       const p = w > 0 && !this.done ? typeof c.at === 'function' ? c.at(this) : c.at : null;
@@ -2972,6 +2974,9 @@ class Action {
     }
     return out;
   }
+  // what its limbs are on, in the words of a figure's state (section 11j: a copy without it says none), and all a figure is told of it: one of the engine's own moves (framed) says its contacts with the frame's switch on alone
+  _holds() { const H = {}; for (const c of E.contact ? this.contacts() : []) if (!(H[c.limb] > c.w)) Object.assign(H, E.contact(c.limb, [c.x, c.y, c.z], c.w)); return H; }   // (two things for one limb: the one it has more of)
+  _says(extra) { return Object.assign(this.spec.pose ? this._word() : {}, this.spec.contacts && (!this.spec.framed || framed(extra)) ? this._holds() : null); }
   // the words that name it and its moment to a figure, on this screen or another. actN is one number that never falls while it plays: which
   // play of its body's it is, the beats it has begun and how far through the last (below 0: backwards), so a screen that sees one step in
   // four and runs evenly from one to the next never shows it going back
@@ -2981,7 +2986,7 @@ class Action {
     const w = { ['act' + i]: this.name, ['actN' + i]: rev ? -N : N }; if (this.side < 0) w['actSide' + i] = -1; return w;   // (_k: 0, 1 or 2, its place among the ones its body does at once: act, act2, act3)
   }
   /** the rig state for the body (merge extra over it): x, y, z, its speed, facing and the beat's pose */
-  rigState(extra) { const b = this.body; return Object.assign({ x: b.x, y: b.y, z: b.z, vx: this._vx, vy: this._vy, vz: this._vz }, this._state, this.spec.pose ? this._word() : null, extra); }
+  rigState(extra) { const b = this.body; return Object.assign({ x: b.x, y: b.y, z: b.z, vx: this._vx, vy: this._vy, vz: this._vz }, this._state, this._says(extra), extra); }
   /** the rig state for the other body of a paired action (the victim of a takedown) */
   otherState(extra) { const v = this.other || {}; return Object.assign({ x: v.x, y: v.y, z: v.z, vx: 0, vy: 0 }, this._other && this._other.state, extra); }
 }
@@ -3055,6 +3060,7 @@ Object.assign(Humanoid.prototype, {
       if (X.some(N => N.rank >= r && (N.rank > 0 || !N.e.word) && meets(N.keys, M)) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
       else if (dt > 0) A.update(dt);
       if (A.done) { const i = this._acts.indexOf(A); if (i >= 0) this._acts.splice(i, 1); this.action = this._acts[this._acts.length - 1] || null; continue; }
+      if (A.spec.contacts) { if (!S.copy) { s = Object.assign({}, s); S.copy = true; } Object.assign(s, A._holds()); }
       for (let i = X.length; i-- > 0;) if (meets(X[i].keys, M)) X.splice(i, 1);   // (it outranks those: they go on beneath, unseen)
       X.push({ key: A, e: A.spec, name: A.name, beat: A.beat, u: A._bu, all: A.o.reverse ? 1 - A.u : A.u, side: A.side, fade: A.o.fade, out: A.o.out, keys: M });
     }

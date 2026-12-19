@@ -792,6 +792,15 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   never moves to satisfy a hand (Grok). The poles, bars and ropes move onto it when they are next touched (Grok).
   `E.ik3` is the two-bone solve there is, and `checkRig` already fails a hand more than 3 from the lip or the rope it
   holds.
+  *Built (Progress):* section 11j, the full engine; its header is the manual, with a door, a lever and a chest to copy, which `tools/moves/contacts.mjs` runs as they stand there. Who has the thing says a point
+  of the world for a limb: an action by its `contacts` (they were there since B2, and nothing drew them), a rule or a game by four numbers of the state (`E.contact`), and other screens are sent those. The
+  figure does the rest, so no pose is needed: the engine's first door is five lines and has none. What measuring said first, hands from what they hold in real play, the three builds: a lip 1 to 2 units, the
+  pull up over it up to 15 (the arms stayed up in the air while the edge went down past him), a block 1 to 4.5, two who hand a thing over up to 6; and 3 to 5 pixels of it were the drawing's, which turns a
+  figure up to half a radian to the eye. Now under a unit in the world and under a pixel in every view. What it did not bear out: the hips on a seat are no contact, they are where the body is (F14); and a hand
+  that lags to be smooth arrives late, so the body follows a thing that moves exactly, and only the way to it is eased. **Moved onto it**, with `frame`: the lip, along it and up over it, in both bodies (17j, 17b, 16c),
+  the block (17m); and hand to hand (11h), always. **Left where they were**, for when they are next touched: the pole (.1 off), the ladder (.7, its pose knows the rungs: E4), the rope (a game draws it to
+  `rig.hand()`, so it always meets), the rail (2.7 off, the chibi 5: hands told hand over hand were on the bar to .1 and his swing read worse), a wall climbed by its face (4.3 short of it, the worst there
+  is: the pose stands off, hands and feet), the loads (0 to 5, the chibi's pot the worst).
 - **B9. Blends that keep the limbs whole** (Carbon): hands and feet blend round the body (an angle, a distance and a
   height about the chest and the hips), not in straight lines through it, and the knees and elbows are solved after, so
   no limb shrinks and no hand cuts through the chest in the middle of a blend.
@@ -1021,6 +1030,8 @@ room, a ceiling that stops a jump.
 
 - **E1. Reaching for a lip** (Grok, Astra, Carbon): in a jump with a ledge in reach, the arms go up and forward (a
   contact: B8), so the catch reads at thirty pixels and is something to aim for.
+  *What B8 leaves to it:* the rule alone. Where a jump will catch a lip, its `rigState` says both hands there as 17j does hanging (`HOOKS.holds(extra, left, right)`): what is not yet in reach the arms are held
+  out to, straight, and in the air the body does not bend. They are there .1 s after it is said.
 - **E2. Kicking off from a hang** (Muse, Astra, Carbon): from a hang, a jump away from the wall: the knees coil and the
   feet push the body out (dropping and lowering are there). So is the kick itself, in both bodies: a jump with the
   stick held away from the wall leaves backwards at most of a run's speed. Its pose, the coil and the push, is the
@@ -1257,6 +1268,9 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   too. The 2D engine has no door with a latch: a cell opened (`map.set(cx, cy, 0)`), the prop `door` (a picture) and a
   solid turned on its hinge (`map.moveSolid`, section 21g) are the parts; the 3D SHOOTER has doors of its own
   (they swing in their frames). B's proof builds the first (Part B, The proof).
+  *What B8 leaves to it:* the first door is in the header of section 11j, a solid of the game's with an entry of `E.ACTIONS`: pushed open by its latch from either side, from a stand, at a walk and at a run.
+  `E.pointOn(solid, point)` is its latch in the world as it turns, `E.nearHand(body, point)` the side. Left: a door pulled, to open it or to shut it (the same contact, the body stepping back under it: his hand moves no body), one slid aside,
+  the rattle of a locked one, the shoulder at a sprint, gates and hatches, and whether a door of the engine's own (its turn, its lock) is worth a name.
 - **F9. Setting down** (Grok, Astra, Carbon): a crouch, the load lowered onto the floor, a table or a shelf at its
   height, the hands open, the body rises (`putDown()` sets it down today, and so does a crouch press, on the floor
   alone; the heights and the pose are the work).
@@ -1751,6 +1765,7 @@ has to say, the game does), P reads them.
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). Never exactly 0 while `hurt` lasts (0 is not sent). A body that can be hit again while it is hurt lets it die away, so the next blow shows as it rises: the Mover and the Platformer say all of it for .05 s, then let it die away to a tenth of it as the stun ends (a knockdown's in half a second) | G8 |
 | `faceArm` | 0 to 1 | braced by a wind in its face (`braceBy: 'wind'`): a forearm up before its face, how far (`E.ACTIONS.faceArm`) | G4 |
 | `rideX`, `rideY`; `rideTurn` | world units a second; radians a second | how fast what it stands on (a solid that moves, a belt, a platform) carries it over the ground, and turns it, over and above its own speed; with `frame` on alone | B7 |
+| `handL`, `handR`, `footL`, `footR`, each with `handLX`, `handLY`, `handLZ`, ... | 0 to 1; world units | that limb is on that point of the world, how much of it (`E.contact`, an action's `contacts`) | B8 |
 | `carryHand`, `carryArms` | -1 or 1; 0 to 1 | with `hold`, once the thing is up: carried in one hand (1: the right); borne in both arms against the belly (half its width, over 16) | F10 |
 | `sidle` | -1 to 1, never 0 | its back to a wall on a narrow shelf: how fast it shuffles toward its right hand, as a share of `sidleSpeed` (standing there: .0001) (`E.ACTIONS.sidle`) | H7 |
 | `squeeze` | -1 or 1 | turned sideways in a gap too narrow for its shoulders: the shoulder that leads (1: the right) (`E.ACTIONS.squeeze`) | H7 |
@@ -1786,7 +1801,7 @@ How to use them:
   swing swingMove gripZ wallslide swim afloat stroke room dive slide slam leap reach skid spring hold toss push pull
   teeter balance pant look stretch tap sit doze flail`, and for other bodies than the Humanoid
   `squash squint flap walk charge lift crumble jaw sway writhe dead dan codexPose codexStroke`.
-- **Contacts** (a limb, a point, a weight, a window) are not names of this table: B8 gives them their form.
+- **Contacts** are `handR` and its like: say them with `E.contact`, or with an action's `contacts` (section 11j), never letter by letter.
 
 ### The rules for each of you
 
@@ -1849,6 +1864,10 @@ on. The table under the lists is what was there before the work was shared out.
 - B7, feet that stay put: #460. The switch: `frame`. For TM: both bodies say `rideX`, `rideY` and `rideTurn` while something carries them (lines of it stand in 21g, 19n, 16 and 16b); a new way of
   carrying a body sets `_rdR` ([vx, vy, turn], for the step) too. For IY: `rig.planted` is the skeleton tool's locked feet; and `yardGround` gives back the body's own height where the ground is more than a step from it,
   which on a hill puts a foot ahead of him in the air or in the ground: let it go to 7 where `mover` is on a slope.
+- B8, contacts: #463. No switch for what a figure is told; `frame` for what the engine's own rules tell it. For TM: lines of it stand in 16c (`_travRig`), 17j (`_lgHands`) and 17m (`_shRig`); a new thing held by the hands says
+  where in its own piece of `rigState`: `HOOKS.holds && HOOKS.holds(extra, left, right)`. For IY: `rig.contacts` is the skeleton tool's contacts, and its `off` the hand's distance from its target; the yard's lever, chest, herb and
+  villager's hand can have `contacts` in their entries in place of the poses `reach` and `touch`; and a station with the header's door. A check of the yard's that reads a hand on a lip or a crate reads it on the edge now.
+  From above the figure itself is drawn lower by a lip (it was `MOV_drawZ`'s, which still does it for Codex and Dan): what the yard draws on him goes down by `rig.lowered` too, as `bodyPt` does.
 - The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
