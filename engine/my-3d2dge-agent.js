@@ -807,6 +807,7 @@ class Input {
     const stick = { up: 'PadAxisUp', down: 'PadAxisDown', left: 'PadAxisLeft', right: 'PadAxisRight' };   // the left stick past halfway, as the d-pad
     this.map = {}; for (const a in map) if (Array.isArray(map[a])) this.map[a] = [...new Set([...map[a], ...(a === 'start' || a === 'pause' ? ['Act:menu'] : []), ...(stick[a] ? [stick[a]] : []), 'Act:' + a])];   // (Act:menu: a touch START)
     this._codes = {}; for (const a in this.map) for (const c of this.map[a]) (this._codes[c] = this._codes[c] || []).push(a);
+    this.dpadSlots = map.dpad === 'slots';   // (the layout gave the d-pad's four to quick slots: Input.slots)
     if (this.held) {   // in play: a key held stays held (down in the new layout, not pressed again); a press no step has seen yet counts in it
       for (const a in this.map) this._used[a] = true;
       this._now.clear(); this._fresh.clear(); this._nowUp.clear(); this._freshUp.clear(); this._pt = {}; this._rk = {};
@@ -836,6 +837,21 @@ class Input {
     if (!this.down(a) || this._pt[a] === undefined) return false;
     const t = this.clock - this._pt[a]; if (t < delay) return false;
     const k = Math.floor((t - delay) / rate); if (k !== this._rk[a]) { this._rk[a] = k; return true; }
+    return false;
+  }
+  // the d-pad's own button for a direction ('up' | 'down' | 'left' | 'right') where the layout gave the d-pad to quick slots
+  // (Input.slots; else false: the moves have it): pressed this step, or with how 'down' held
+  dpad(a, how = 'pressed') { const c = this.dpadSlots && DPAD_CODES[a]; return !!c && (how === 'down' ? this.held.has(c) : !!this._nowCodes && this._nowCodes.has(c)); }
+  // a menu's direction: repeat(a), and the d-pad's own button that way where the layout gave the d-pad to quick slots.
+  // E.Menu and E.Dialog read their cursor by it; a menu of your own does too: if (input.nav('down')) row++
+  nav(a, delay = .3, rate = .08) {
+    if (this.repeat(a, delay, rate)) return true;
+    const c = this.dpadSlots && DPAD_CODES[a]; if (!c) return false;
+    const N = this._navT || (this._navT = {});
+    if (this._nowCodes && this._nowCodes.has(c)) { N[c] = [this.clock, -1]; return true; }
+    const q = N[c]; if (!q || !this.held.has(c)) return false;
+    const t = this.clock - q[0]; if (t < delay) return false;
+    const k = Math.floor((t - delay) / rate); if (k !== q[1]) { q[1] = k; return true; }
     return false;
   }
   buffered(a, win = .15) { if (!this.map[a]) this._check(a); const t = this._pt[a]; return t !== undefined && !this._used[a] && this.clock - t <= win; }
@@ -908,6 +924,7 @@ class Input {
     for (const c of this._tapsDue) if (!this._holds.has(c)) this.release(c);   // a tap is held for the one step after it (a hold() of the same action stays)
     const due = this._tapsDue; due.clear(); this._tapsDue = this._taps; this._taps = due;
     // presses since the last step become this step's pressed() / released()
+    const nc = this._nowCodes || (this._nowCodes = new Set()); nc.clear(); for (const c of this._freshCodes) nc.add(c);   // (the codes pressed this step: dpad, nav)
     const n = this._now; n.clear(); this._now = this._fresh; this._fresh = n; this._freshCodes.clear();
     const u = this._nowUp; u.clear(); this._nowUp = this._freshUp; this._freshUp = u;
     this._swipeAt = this._gSwipe; this._gSwipe = null;
@@ -929,6 +946,18 @@ const DIRS = { up: ['KeyW', 'ArrowUp', 'Pad12'], down: ['KeyS', 'ArrowDown', 'Pa
 Input.DEFAULT = { ...DIRS, attack: ['KeyJ', 'KeyX', 'Mouse0', 'Pad0', 'Pad7'], dash: ['Space', 'ShiftLeft', 'ShiftRight', 'KeyK', 'Pad1', 'Pad6'], skill: ['KeyL', 'KeyE', 'Mouse2', 'Pad2', 'Pad5'], jump: ['KeyZ', 'Pad3'], ...MENU_KEYS };
 Input.PLATFORMER = { ...DIRS, jump: ['Space', 'KeyZ', 'KeyK', 'Pad0'], attack: ['KeyX', 'KeyJ', 'Mouse0', 'Pad2'], dash: ['ShiftLeft', 'ShiftRight', 'KeyC', 'KeyL', 'Pad1', 'Pad5'], skill: ['KeyE', 'KeyV', 'Mouse2', 'Pad3'], ...MENU_KEYS };
 Input.SHMUP = { ...DIRS, fire: ['Space', 'KeyZ', 'KeyJ', 'Mouse0', 'Pad0', 'Pad7'], bomb: ['KeyX', 'KeyK', 'Mouse2', 'Pad1', 'Pad6'], ...MENU_KEYS };
+// a layout with quick slots: a copy of a preset in which the d-pad's four leave the moves for slot1 to slot4 (up, right,
+// down, left: clockwise from the top), which the number keys 1 to 4 press too (a digit the preset uses stays its own;
+// o.keys false: no digits). The left stick and the keys move as before, and E.Menu and E.Dialog go on answering to the
+// d-pad (input.nav, input.dpad). What a slot readies is the game's: if (input.pressed('slot2')) ready = 'bow'
+const DPAD_CODES = { up: 'Pad12', down: 'Pad13', left: 'Pad14', right: 'Pad15' };
+Input.slots = (preset, o = {}) => {
+  const P = typeof preset === 'string' ? Input[preset.toUpperCase()] || Input.DEFAULT : preset || Input.DEFAULT, pads = ['Pad12', 'Pad15', 'Pad13', 'Pad14'], out = {}, used = new Set();
+  for (const a in P) { out[a] = Array.isArray(P[a]) ? P[a].filter(c => !pads.includes(c)) : P[a]; if (Array.isArray(P[a])) for (const c of P[a]) used.add(c); }
+  pads.forEach((c, i) => { const k = 'Digit' + (i + 1); out['slot' + (i + 1)] = (o.keys === false || used.has(k) ? [] : [k]).concat(c); });
+  out.dpad = 'slots';
+  return out;
+};
 E.Input = Input;
 // the touch standard's assists (gate each on input.assist): the target nearest a point within range, and aim turned onto
 // the target nearest the direction within cone radians (default .35) and range, as a unit [dx, dy]
@@ -3952,8 +3981,8 @@ class Dialog {
     }
     if (!this.modal) return false;
     if (asking) {
-      if (inp.repeat('up') || inp.repeat('left')) { this.choice = (this.choice + this.choices.length - 1) % this.choices.length; this.game.audio.sfx('select'); }
-      if (inp.repeat('down') || inp.repeat('right')) { this.choice = (this.choice + 1) % this.choices.length; this.game.audio.sfx('select'); }
+      if (inp.nav('up') || inp.nav('left')) { this.choice = (this.choice + this.choices.length - 1) % this.choices.length; this.game.audio.sfx('select'); }
+      if (inp.nav('down') || inp.nav('right')) { this.choice = (this.choice + 1) % this.choices.length; this.game.audio.sfx('select'); }
     }
     if (inp.pressed('confirm')) {
       if (this.typing) { this.shown = len; this._hold = 0; }
@@ -4012,8 +4041,8 @@ class Menu {
   update() {
     if (!this.active || !this.items.length) return false;
     const inp = this.game.input, n = this.items.length, old = this.i;
-    if (inp.repeat('up')) { this.i = (this.i + n - 1) % n; this._skip(-1); }
-    if (inp.repeat('down')) { this.i = (this.i + 1) % n; this._skip(1); }
+    if (inp.nav('up')) { this.i = (this.i + n - 1) % n; this._skip(-1); }
+    if (inp.nav('down')) { this.i = (this.i + 1) % n; this._skip(1); }
     if (this.i !== old) { if (this.sound) this.game.audio.sfx('select'); if (this.onMove) this.onMove(this.i, this.items[this.i]); }
     if (inp.pressed('confirm') && !this._off(this.items[this.i])) { if (this.sound) this.game.audio.sfx('confirm'); inp.consumeAll(); if (this.onPick) this.onPick(this.i, this.items[this.i]); return true; }
     const sw = this.onCancel && inp.swipe && inp.swipe(), away = sw && (sw.dir === 'left' || sw.dir === 'right');   // (a sideways swipe goes back)
@@ -4052,6 +4081,7 @@ Renderer.prototype.shape = fullOnly('r.shape');
 TileMap.prototype.solid = fullOnly('map.solid');
 Renderer.prototype.sightCone = fullOnly('r.sightCone');
 for (const k of ['Mover', 'Action', 'Suspicion']) E[k] = class { constructor() { throw new Error('E.' + k + ' is only in the full engine (dist/my-3d2dge.js), with the rest of the third-person kit'); } };
+E.Wheel = class { constructor() { throw new Error('E.Wheel is only in the full engine (dist/my-3d2dge.js): a game with more things than slots picks from it') } };
 E.Shell = class { constructor(game) { fullOnly('E.Shell')(); this.game = game; this.root = null; } get settings() { return this.game.settings; } get screen() { return null; } show() { return this; } back() { return this; } hide() { return this; } toast() { return this; } tutorial() { return this; } hud() { return this; } dispose() {} };
 E.Backdrop = class { constructor() { fullOnly('E.Backdrop')(); } draw() {} };
 for (const m of ['enableGPU', 'setZoom', 'rotateView', 'resetCamera', 'zoomBy', 'zoomRange']) Game.prototype[m] = fullOnly('game.' + m);
