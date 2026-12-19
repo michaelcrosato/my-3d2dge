@@ -1227,6 +1227,13 @@ knockdown and the get-up, and a moment after in which hits miss.
   forearm shields the face; the cape, hair and paper stream back.
 - **G5. Pulling back from harm** (all four): hot ground or spikes: the foot snaps up, a hop on the other; caught burning,
   a run with the arms high.
+  *In the playground (#NNN):* `hotGround: true` on the yard's new body, and a floor tagged `hot` in the yard's map. At
+  the south field's west end (its station `coals`): a bed of coals six cells long and three wide to cross from the
+  west (`COALS`); south-east of it, off the line he crosses on, a brazier whose touch sets him alight for three seconds
+  (`BRAZIER`, `mover.burning`); and south of the bed a pool of deep water in a ring of sand, a second's run from the
+  brazier. What a hop costs here is a tick and sparks and no heart (`coalsStep` reads `stung`): the yard is for trying
+  the move, and three hops would have him down. The band says HOT FOOT and ON FIRE; alight he trails flames, and the
+  pool leaves a puff of steam. A run across the bed is five hops, a walk twelve.
 - **G6. A blow on the guard** (Grok, Astra, Carbon: Sekiro): the guard holds, the knees give, the back foot slides; a
   parry stays the wider shape. (The guard is the playground's own code today: one pose, `block`, for the block and
   the parry both, told apart by a timer, a word and a sound. The guard moves into the engine first, and the parry's
@@ -1655,6 +1662,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
   `pgWave`.
+- **G5, station** (what #403 asks of the playground): #NNN. The switch: `hotGround: true` on the yard's new body
+  (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
+  (`#playground/yard/wanderer/new/coals`).
 - **G1, stations** (what #401 asks of the playground): #421. The switch: `stumble: true` on the yard's new body
   (`PG.inYard.mover.stumble`). Its stations are the kerb and the wire (`#playground/yard/wanderer/new/kerb`, `wire`),
   with the drop garden's third top for the landing.

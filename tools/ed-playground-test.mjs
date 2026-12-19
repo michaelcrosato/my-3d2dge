@@ -45,7 +45,8 @@
 //      the bigger playground's measured wall: a step, a jump onto, a pull up, a hang and a climb, and a lip out of reach;
 //      E5, at the bank: into the water feet first, in a clean dive, in a belly flop; G1, the kerb and the wire: a sprint trips
 //      up onto the kerb and goes on, a run stops at it, the wire trips a run from either side, a walk and a jump pass it, and off
-//      the drop garden's third top the landing is a stumble)
+//      the drop garden's third top the landing is a stumble; G5, the coals, the brazier and the pool: hops from foot to foot
+//      at a run and a walk, no standing on them, a jump clear, on fire he runs and the pool puts him out)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -968,6 +969,41 @@ check(kerb.drop48.by === 'landing' && kerb.drop48.st >= 50 && kerb.drop48.said.i
 check(kerb.shot && await ev(() => __ed.PG.tools.held), 'a tenth of a second after the wire trips him, time stopped: the picture is of the straight, the kerb behind him and the wire twanging');
 await page.waitForTimeout(400); await shot('10-kerb-wire'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the wire\'s picture');
 await ev(() => { __ed.PG.spot('kerb'); __ed.game.setView('topdown'); }); await standing();
+// G5's station, the coals, the brazier and the pool (what #403 asks of the playground; the yard's new body is made with hotGround: the engine's
+// section 19e). On the coals a foot snaps up and he hops, each landing the next hop on the other foot, at a run and at a walk; set down on them he
+// cannot stand; a jump pressed there is a whole jump, clear of them. A touch of the brazier sets him on fire: he runs and cannot stop, and the
+// pool puts him out; left to himself he runs on the way he faces until it burns out. (By the game's own steps)
+await station('coals');
+const hot = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, C = PG.coals, B = C.brazier, rel = () => { for (const k of ['right', 'left', 'up', 'down', 'sprint', 'walk', 'jump']) I.hold(k, false); };
+  const inBed = m => m.x > C.bed.x0 && m.x < C.bed.x1 && m.y > C.bed.y0 && m.y < C.bed.y1, put = o => { rel(); PG.spot('coals'); for (let i = 0; i < 24; i++) g.advance(1 / 120); if (o) Object.assign(M(), { z: 0, vx: 0, vy: 0, vz: 0 }, o); for (let i = 0; i < 12; i++) g.advance(1 / 120); };
+  const R = { c: C, on: M().hotGround === true, floor: PG.inYard.map.floorAt(C.bed.x0 + 8, C.bed.y0 + 8), water: PG.inYard.map.floorAt(C.pool.x0 + 8, C.pool.y0 + 8) }; g.setView('topdown');
+  // across the bed from its reset point: the hops the coals cost, the foot snatched up each time, the steps his feet were on them, how high he went, the words risen over him
+  const cross = o => { put(); const s0 = PG.coals.stings, r = { hops: 0, feet: [], stood: 0, peak: 0, said: [] }; I.hold('right', true); if (o.walk) I.hold('walk', true); let foot = 0, jumped = false;
+    for (let i = 0; i < o.n && M().x < C.bed.x1 + 12; i++) { if (o.jump) { const m0 = M(), over = m0.x > C.bed.x0 + 4; I.hold('jump', (over && !jumped) || (jumped && !m0.onGround && m0.vz > 0)); if (over && m0.onGround) jumped = true; }
+      g.advance(1 / 120); const m = M(); if (m.stung) r.hops++; if (m.hotFoot && m.hotFoot !== foot) { foot = m.hotFoot; r.feet.push(foot); } if (inBed(m)) { if (m.onGround) r.stood++; r.peak = Math.max(r.peak, m.z); } if (PG.said && !r.said.includes(PG.said)) r.said.push(PG.said); }
+    rel(); return Object.assign(r, { x: M().x, stings: PG.coals.stings - s0, foot: M().hotFoot || 0, burning: !!M().burning }); };
+  R.run = cross({ n: 500 }); R.walk = cross({ walk: true, n: 900 }); R.jump = cross({ jump: true, n: 400 });
+  put({ x: (C.bed.x0 + C.bed.x1) / 2, y: (C.bed.y0 + C.bed.y1) / 2 }); R.stand = { hops: 0, ground: 0 }; for (let i = 0; i < 240; i++) { g.advance(1 / 120); if (M().stung) R.stand.hops++; if (M().onGround) R.stand.ground++; } R.stand.in = inBed(M());
+  // the brazier: walked into from its east; alight, he is steered to the pool (in the top-down view the stick is the world's)
+  put({ x: B.x + 30, y: B.y, facing: Math.PI }); I.hold('left', true); R.fire = { lit: -1, out: -1, slow: 0, said: [] }; const px = (C.pool.x0 + C.pool.x1) / 2, py = (C.pool.y0 + C.pool.y1) / 2;
+  for (let i = 0; i < 900 && R.fire.out < 0; i++) { const m = M(), F = R.fire; if (F.lit < 0 && m.burning) { F.lit = i; rel(); } if (F.lit >= 0) { const dx = px - m.x, dy = py - m.y; I.hold('right', dx > 6); I.hold('left', dx < -6); I.hold('down', dy > 6); I.hold('up', dy < -6); if (i > F.lit + 12 && Math.hypot(m.vx, m.vy) < 20 && !m.swimming) F.slow++; if (!m.burning) F.out = i; }
+    g.advance(1 / 120); if (PG.said && !F.said.includes(PG.said)) F.said.push(PG.said); }
+  rel(); R.fire.wet = !!M().swimming; R.fire.secs = (R.fire.out - R.fire.lit) / 120;
+  // alight with the stick let go, on open ground: he runs on the way he faces until it burns out
+  put({ x: 300, y: 456, facing: 0 }); M().burning = B.secs; R.alone = { steps: 0, x0: M().x }; for (let i = 0; i < 600; i++) { g.advance(1 / 120); if (M().burning) R.alone.steps++; } R.alone.ran = M().x - R.alone.x0;
+  // for the picture: set down on the coals in the three-quarter view, time stopped at the top of a hop
+  put({ x: (C.bed.x0 + C.bed.x1) / 2, y: (C.bed.y0 + C.bed.y1) / 2 }); g.setView('threequarter'); R.shot = false; for (let i = 0; i < 240 && !R.shot; i++) { g.advance(1 / 120); R.shot = !!M().hotFoot && M().z > 4; } if (R.shot) PG.tool('step');
+  return R; });
+const WH = { foot: await word('now.hot_foot'), fire: await word('now.burning') };
+check(hot.on && hot.floor === 'hot' && hot.water === 'deep' && hot.run.hops >= 4 && hot.run.feet.every((f, i) => i === 0 || f === -hot.run.feet[i - 1]) && hot.run.stood === hot.run.hops && hot.run.stings === hot.run.hops && hot.run.x > hot.c.bed.x1 && hot.run.said.includes(WH.foot) && !hot.run.burning, `G5: a run across the coals is ${hot.run.hops} hops from foot to foot (${WH.foot}), his feet on them for one step each, and he is over and not alight`);
+check(hot.walk.hops > hot.run.hops && hot.walk.stood === hot.walk.hops && hot.walk.x > hot.c.bed.x1, `a walk across is more of them (${hot.walk.hops}): the hops are his pace's`);
+check(hot.stand.hops >= 6 && hot.stand.ground === hot.stand.hops && hot.stand.in, `set down in the middle with the stick let go he cannot stand: ${hot.stand.hops} hops in two seconds, where he was put`);
+check(hot.jump.peak > 25 && hot.jump.stings < hot.run.stings, `a jump pressed on the coals is a whole jump (${hot.jump.peak.toFixed(0)} high) and costs fewer hops (${hot.jump.stings})`);
+check(hot.fire.lit >= 0 && hot.fire.out > hot.fire.lit && hot.fire.wet && hot.fire.secs < hot.c.brazier.secs - .2 && hot.fire.slow === 0 && hot.fire.said.includes(WH.fire), `a touch of the brazier sets him on fire (${WH.fire}): he never slows, and steered into the pool he is out after ${hot.fire.secs.toFixed(1)} seconds, swimming`);
+check(hot.alone.steps >= 355 && hot.alone.steps <= 362 && hot.alone.ran > 200, `alight with the stick let go he runs on the way he faces, ${hot.alone.ran.toFixed(0)} units, and it burns out in three seconds`);
+check(hot.shot && await ev(() => __ed.PG.tools.held), 'time stopped at the top of a hop on the coals: the picture is of the bed, the brazier and the pool');
+await page.waitForTimeout(400); await shot('10-coals'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the coals\' picture');
+await ev(() => { __ed.PG.spot('coals'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
