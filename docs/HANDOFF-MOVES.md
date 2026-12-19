@@ -750,6 +750,11 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   bonks, back onto its feet (the sitting down is new). The same touch of a wall also starts the ledge catch, the wall
   kick, a climber's latch, the push and a crate's shove: the item says which wins. An option, since a sprint that can
   knock the body down changes every game on the Mover.
+  *In the playground (station):* the yard's new body is made with `bonk: true`, and its station is the buttress
+  the dive had (`#playground/yard/<hero>/new/bonk`): from the reset point a full sprint north has its speed by the wall
+  and is thrown back, sat down and shaking it off in a second (a jump press as he sits: .7 s); a run leans; a dive and
+  a long jump bonk and sit. The buttress's west half is now a lower wall (52), where a long jump catches the lip and
+  no bonk comes: the catch winning.
 - **C7. A head bump** (Astra, Carbon): a jump or a stand-up into a ceiling or an overhang: the head ducks into the
   shoulders, the rise stops, the fall begins. The Platformer's rise is stopped already (`hitCeiling`), with no pose
   for it. The ground views have no ceiling: a solid overhead that the body's 32 of height reaches pushes it out
@@ -1376,6 +1381,9 @@ Nothing yet.
   on the yard's new body (`PG.inYard.mover.cut`).
 - **F3** (the use button, one prompt): #372, its account; it went in with #365. The switch: a game makes an `E.Use`
   and gives it its things; nothing changes for one that does not. In the playground: the yard's new version.
+- **C6, station** (what #370 asks of the playground): #374. The switch: `bonk: true` on the yard's new body
+  (`PG.inYard.mover.bonk`). Its station is the yard's bonk station (`#playground/yard/wanderer/new/bonk`): the tall
+  wall for the bonk, the lower one beside it for the catch that wins over it.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
