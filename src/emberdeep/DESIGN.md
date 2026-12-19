@@ -597,6 +597,12 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   each view's camera on him in the middle of what the touch buttons leave clear of it (`sheetClear`), the view the moves go by named in gold.
   Each has a button of the touch bar whose word is what its next tap does, a line under the place's label while it is on, and, the two that need no second press, a row of the menu, which is where a pad finds them.
   They go with him from the yard to the side course and over START OVER (the stop aside: a way out is a fade in game time), and end with the playground.
+  And a bench for the engine's actions (the plan's B2; `ACTS`), in the yard's new version: the semicolon chooses one of `E.ACTIONS` by the engine's own name, the apostrophe plays it on him (`mover.play`),
+  the backslash holds a moment of it on his figure (the state's `act`, `actBeat`, `actU`: each beat's start, middle and end in turn, then none) while he walks and the view turns.
+  One that leaves the way to the body's own step plays wherever he stands free; a move of the body plays where the place gives it what it needs (`ACT_PLACE`: a ledge before him, an edge, a low wall, the cliff under his hands, the sentry's back) and a notice says what it needs where it does not.
+  While any action is on him, the engine's own too, a line under the label names it, its beat and how far through it is: with time stopped, a move read a step at a time.
+  The touch bar's ACT plays; three rows of the menu choose, play and hold, which is where a pad finds them (the playground's menu goes in two columns where one is taller than the screen: `PAUSE_rows`).
+  Two actions are the page's own, for the bench to have one of each kind before the engine has poses of its own for it: `pgDrink`, one arm's (he walks on under it, a crouch ends it, its swig mends a heart: `on`), and `pgKneel`, the whole body's (he stands to it, the stick or a jump ends it).
   Its screen is Emberdeep's own parts (D262): the place label top left (the place in gold, the hero and the version in grey), the level card on the way into a place, the notice feed for N and G,
   at the foot the title legend's band (the body's actions and the playground's keys, from the live bindings of the device in use, in slots that keep their places, a word changing only while a state lasts:
   CLIMB while hanging, THROW while holding), the game's interaction prompt over it for what the use button would do (or how to do the move of the station he is at),
