@@ -877,8 +877,9 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   the axe and the rod stay where the use button takes them up. With the bow: the press nocks, a tap's arrow leaves a
   fifth of a second after it at three tenths of the bow's strength, and held it draws on to full in about a second of
   game time; let go on the way, it looses at what it had reached. With the sword the tap is the combo and the hold the
-  spin cut, as before. Put away, the attack press draws the sword and cuts on that same press (the least of F11; the
-  bow comes into the hand as it is readied). Not here: the aim by the right stick (F4).
+  spin cut, as before. Put away, the attack press takes out what he had and uses it on that same press (the sword
+  drawn and the cut are one press: the least of F11; the bow comes into the hand as it is readied). Not here: the aim
+  by the right stick (F4).
 - **F2. Quick slots, and a wheel where a game wants one** (all four): the d-pad's four directions are four slots
   (three things and put away; Carbon), the number keys on a keyboard. A game with more holds a button for one wheel
   (the d-pad's up for things, its down for gestures; Carbon) and picks with the right stick while the body moves on.
