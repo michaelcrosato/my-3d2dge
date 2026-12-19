@@ -2964,9 +2964,9 @@ class Action {
   /** what its limbs hold now (spec.contacts): [{ limb, x, y, z, w }, ...] in the world. w is 1 through its beats; it rises over the .15 s
    *  before them and falls over the .15 s after, so a hand is there before the thing moves */
   contacts() {
-    const out = [], T = wayOf(this), t = (this.o.reverse ? 1 - this.u : this.u) * T;
+    const out = [], T = wayOf(this), t = (this.o.reverse ? 1 - this.u : this.u) * T, L = !this._loop ? 0 : this.o.reverse ? -T : T, ts = !L ? [t] : this.t < this.duration ? [t, t - L] : [t, t - L, t + L];   // (a loop: as its next time round sees it, and the one before)
     for (const c of this.spec.contacts || []) {
-      let w = 0, a = -1, acc = 0; const held = b => { w = Math.max(w, 1 + Math.min(t - a, b - t) / .15); a = -1; };   // (each run of neighbouring beats is a hold of its own)
+      let w = 0, a = -1, acc = 0; const held = b => { for (const q of ts) w = Math.max(w, 1 + Math.min(q - a, b - q) / .15); a = -1; };   // (each run of neighbouring beats is a hold of its own)
       for (const [n, d] of this.beats) { if (!c.on.includes(n)) { if (a >= 0) held(acc); } else if (a < 0) a = acc; acc += d; }
       if (a >= 0) held(acc); w = Math.min(1, w);
       const p = w > 0 && !this.done ? typeof c.at === 'function' ? c.at(this) : c.at : null;
@@ -2974,9 +2974,9 @@ class Action {
     }
     return out;
   }
-  // what its limbs are on, in the words of a figure's state (section 11j: a copy without it says none), and all a figure is told of it: a move of the body (at) says its contacts with the frame's switch on alone
-  _holds() { return Object.assign({}, ...(E.contact ? this.contacts() : []).map(c => E.contact(c.limb, [c.x, c.y, c.z], c.w))); }
-  _says(extra) { return Object.assign(this.spec.pose ? this._word() : {}, this.spec.contacts && (!this.spec.at || framed(extra)) ? this._holds() : null); }
+  // what its limbs are on, in the words of a figure's state (section 11j: a copy without it says none), and all a figure is told of it: one of the engine's own moves (framed) says its contacts with the frame's switch on alone
+  _holds() { const H = {}; for (const c of E.contact ? this.contacts() : []) if (!(H[c.limb] > c.w)) Object.assign(H, E.contact(c.limb, [c.x, c.y, c.z], c.w)); return H; }   // (two things for one limb: the one it has more of)
+  _says(extra) { return Object.assign(this.spec.pose ? this._word() : {}, this.spec.contacts && (!this.spec.framed || framed(extra)) ? this._holds() : null); }
   // the words that name it and its moment to a figure, on this screen or another. actN is one number that never falls while it plays: which
   // play of its body's it is, the beats it has begun and how far through the last (below 0: backwards), so a screen that sees one step in
   // four and runs evenly from one to the next never shows it going back

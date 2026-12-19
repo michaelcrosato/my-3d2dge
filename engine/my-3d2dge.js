@@ -4774,7 +4774,7 @@ class Humanoid {
     for (let i = 0; i < 2; i++) {
       const k = i ? 'R' : 'L', f = (this._hJ || this.J)['foot' + k];   // (its own feet, whatever an action shows: section 11c)
       if (f && (still || !up || up[i] > .3)) {   // (a lifted foot clears what is under it and what it is coming to, a tenth of a second on)
-        const w = this._w(f, this._hJ ? this._slS : this.spin), at = (x, y) => { const h = +s.ground(x, y); return Math.abs(h - z) <= lim ? h : z; }, px = this.x + w[0], py = this.y + w[1];
+        const w = this._w(f, this._hJ ? this._slS : this.spin, this._eyed()), at = (x, y) => { const h = +s.ground(x, y); return Math.abs(h - z) <= lim ? h : z; }, px = this.x + w[0], py = this.y + w[1];
         g['t' + k] = still ? at(px, py) : Math.max(at(px, py), at(px + (s.vx || 0) * .1, py + (s.vy || 0) * .1));
       }
       else if (!(Math.abs(g['t' + k] - z) <= lim)) g['t' + k] = z;
@@ -5114,7 +5114,7 @@ class Humanoid {
     this._cheat = st > 0 && this.o.cheat ? clamp(angDiff(this.facing, camA), -this.o.cheat, this.o.cheat) * st : 0;
     const J = this.J, H = view.id === 'portrait' ? null : this._ho, yaw = this.headYaw; if (H) { const t = this._cheat * H.w; H.turn = this._cheat; this._cheat -= t; this.headYaw += t; }   // (what a hand holds is seen on it: the body is turned to the eye by less, the head as much as ever: section 11j)
     if (this._pl && HOOKS.tread) this.J = HOOKS.tread.call(this, eye, view);   // (its feet drawn where the ground under them is: section 11i)
-    if (H && view !== eye) { this.J = HOOKS.touch.call(this, eye, view); oy += H.down; }
+    if (H) { H.down = 0; if (view !== eye) { this.J = HOOKS.touch.call(this, eye, view, J); oy += H.down; } }
     try { if (this.o.style === 'classic') this._drawClassic(g, ox, oy, view); else this._drawHD(g, ox, oy, view); } finally { this.J = J; this.headYaw = yaw; }
   }
   /**
@@ -5498,6 +5498,8 @@ class Humanoid {
   }
   /** what its hands and feet are on (section 11j): [{ limb: 'handL', ..., x, y, z: the point in the world, w: 0 to 1, how far it has it, off: how far from it the limb is, world units }]; [] when nothing */
   get contacts() { return this._ho ? this._ho.L.flatMap((h, i) => h.p ? [{ limb: LIMBS[i][2], x: h.p[0], y: h.p[1], z: h.p[2], w: h.k, off: V3.len(V3.sub(V3.add(this._w(this.J[LIMBS[i][2]], this.spin, 0), [this.x, this.y, this.z]), h.p)) }] : []) : []; }
+  /** how far down the screen draw moved it last, pixels of that view: in a view steeper than 70 degrees, for the lip it hangs by; else 0. What a game draws on it goes as far (section 11j) */
+  get lowered() { return this._ho ? this._ho.down : 0; }
   /** where its feet stand, with the frame's switch on: { L, R }, each [x, y, z] in the world, or null while it is in the air or a move has it (section 11i) */
   get planted() { const L = this._pl, k = this.o.size || 1, at = i => { const f = L && L.F[i]; return f && f.on ? [this.x + f.x * k, this.y + f.y * k, this.z + f.z * k] : null; }; return { L: at(0), R: at(1) }; }
   /** what poses it now, layer by layer (E.Humanoid.LAYERS): [{ name, layer, w }], each thing whose weight w is over 0 (to 1, and
@@ -6089,9 +6091,9 @@ class Action {
   /** what its limbs hold now (spec.contacts): [{ limb, x, y, z, w }, ...] in the world. w is 1 through its beats; it rises over the .15 s
    *  before them and falls over the .15 s after, so a hand is there before the thing moves */
   contacts() {
-    const out = [], T = wayOf(this), t = (this.o.reverse ? 1 - this.u : this.u) * T;
+    const out = [], T = wayOf(this), t = (this.o.reverse ? 1 - this.u : this.u) * T, L = !this._loop ? 0 : this.o.reverse ? -T : T, ts = !L ? [t] : this.t < this.duration ? [t, t - L] : [t, t - L, t + L];   // (a loop: as its next time round sees it, and the one before)
     for (const c of this.spec.contacts || []) {
-      let w = 0, a = -1, acc = 0; const held = b => { w = Math.max(w, 1 + Math.min(t - a, b - t) / .15); a = -1; };   // (each run of neighbouring beats is a hold of its own)
+      let w = 0, a = -1, acc = 0; const held = b => { for (const q of ts) w = Math.max(w, 1 + Math.min(q - a, b - q) / .15); a = -1; };   // (each run of neighbouring beats is a hold of its own)
       for (const [n, d] of this.beats) { if (!c.on.includes(n)) { if (a >= 0) held(acc); } else if (a < 0) a = acc; acc += d; }
       if (a >= 0) held(acc); w = Math.min(1, w);
       const p = w > 0 && !this.done ? typeof c.at === 'function' ? c.at(this) : c.at : null;
@@ -6099,9 +6101,9 @@ class Action {
     }
     return out;
   }
-  // what its limbs are on, in the words of a figure's state (section 11j: a copy without it says none), and all a figure is told of it: a move of the body (at) says its contacts with the frame's switch on alone
-  _holds() { return Object.assign({}, ...(E.contact ? this.contacts() : []).map(c => E.contact(c.limb, [c.x, c.y, c.z], c.w))); }
-  _says(extra) { return Object.assign(this.spec.pose ? this._word() : {}, this.spec.contacts && (!this.spec.at || framed(extra)) ? this._holds() : null); }
+  // what its limbs are on, in the words of a figure's state (section 11j: a copy without it says none), and all a figure is told of it: one of the engine's own moves (framed) says its contacts with the frame's switch on alone
+  _holds() { const H = {}; for (const c of E.contact ? this.contacts() : []) if (!(H[c.limb] > c.w)) Object.assign(H, E.contact(c.limb, [c.x, c.y, c.z], c.w)); return H; }   // (two things for one limb: the one it has more of)
+  _says(extra) { return Object.assign(this.spec.pose ? this._word() : {}, this.spec.contacts && (!this.spec.framed || framed(extra)) ? this._holds() : null); }
   // the words that name it and its moment to a figure, on this screen or another. actN is one number that never falls while it plays: which
   // play of its body's it is, the beats it has begun and how far through the last (below 0: backwards), so a screen that sees one step in
   // four and runs evenly from one to the next never shows it going back
@@ -7042,16 +7044,17 @@ HOOKS.tread = function (eye, view) {
  *      a state says it     rig.update(dt, hero.rigState(E.contact('handR', [x, y, z]))), at every step while it holds. Both hands: Object.assign({}, E.contact('handL', p), E.contact('handR', q))
  *      limb                'hand': the hand of the action's side, hero.play(name, { side: E.nearHand(hero, point) }) the nearer one; 'handL', 'handR'; 'foot', 'footL', 'footR' (a plate, a pedal: the leg alone, some 5 from where it stands)
  *      the point           where the middle of the hand goes, in the world: the thing's face, or a unit off it. Of a solid (section 21g) that goes or turns: E.pointOn(solid, [x, y, z]). Move the thing
- *                          before the body's update, and the hand is on it, not a step behind. Two hands: each the point on its own side (he looks east: the right one's is to the south); two figures on one thing: each the same point
+ *                          before the body's update, and the hand is on it, not a step behind. Two hands: each the point on its own side (he looks east: the right one's is to the south); two who pass a thing: each the same point, two who hold one together: each his own
  *    WHAT THE FIGURE DOES WITH IT
  *      reaches      round the chest and not through it, and on to another point the same way
  *      bends        its shoulder goes to it, its back leans, for what is low its knees give: as much as it takes to be there, a little always. The feet stay. In the air, hung by its hands, climbing
- *                   and swimming its arms alone. A hand with a load, or one that another action poses, stays where it is
+ *                   and swimming its arms alone. His other hand, with a load or posed by another action, stays where it is (one that is told a point leaves its load)
  *      stops short  past that: the arm straight, toward it. No limb is ever longer than it is. What it has held and cannot reach any more (a door that swings on) it lets go of by itself
  *      gives way    to a blow, an aim or a cast that wants that hand, lying down and in a roll: hand() and tip() answer there as if nothing were held. A blade in a hand that holds is at its hip (with the
  *                   natural gait), or out to its side
  *      is drawn     on the thing, in every view: with the body turned to the eye by less than it is. (A view steeper than 70 degrees shows figures and r.shape's shapes taller than the
- *                   world, E.charView: draw what is held as a shape there, a line of r.w's lies lower than the hand. What he hangs by, hang or hangZ in the state, is taken as the map's own.)
+ *                   world, E.charView: draw what is held as a shape there, a line of r.w's lies lower than the hand. What he hangs by, hang or hangZ in the state, is taken as the map's own:
+ *                   there he is drawn lower, by rig.lowered pixels, and what a game draws on him goes with him.)
  *    HOW FAR  at size 1 a hand gets 13 ahead and to its own side, 9 across, from the shins to over the head (the build chibi: 12 and 8): stand him 6 to 12 from the thing, facing it. On the move play
  *    it that much earlier than he is there as he goes in the first beat, 16 from it at a walk, 24 at a run: E.Use does (its lead), of a thing with a range of 10 or less.
  *    TOLD to another screen as it is, four numbers a limb (some 55 bytes): handR, how much of it, 0 to 1, with handRX, handRY, handRZ; handL, footL, footR the same. Nothing is asked there.
@@ -7093,12 +7096,13 @@ HOOKS.holds = (extra, L, R) => framed(extra) ? Object.assign(E.contact('handL', 
 const toward = (u, v, most) => { const t = turnTo(V3.norm(u), V3.norm(v)); return V3.mul(t.a, Math.min(t.t[0], most(t.a))); }, turned = (v, r) => { const a = V3.len(r); return a > 1e-9 ? turnBy(v, V3.mul(r, 1 / a), a) : v; };
 // _ho: L: for each of LIMBS { w: how far in it is, k: the same, eased; p: the point told, in the world (null: none now), v: its speed, e: what is left of the way from the one before; q: where the limb goes, p and e, in the figure's own frame
 // (once it is told none it stays there beside the body, and the limb lets go from it); t: the turns of the way there (blendLimb's); far: how far out of reach it is with the body bent as far as it goes, had: it has been on it };
-// lip: 1 for what it hangs by (a part of the map), down: how far down the screen draw moves it for that; free: 0 in a blow, an aim and a cast, which no bend may move; w: how far the hands are in; turn: how far draw turned the figure to the eye, before that was taken back for what it holds
+// lip: 1 for what it hangs by (a part of the map), hung: 1 once it has hung there with nothing under it, down: how far down the screen draw moves it for both; free: 0 in a blow, an aim and a cast, which no bend may move; w: how far the hands are in; turn: how far draw turned the figure to the eye, before that was taken back for what it holds
 HOOKS.hold = function (dt, s, hung) {
   let H = this._ho; if (!H && !LIMBS.some(l => s[l[2]] > 0)) return;
-  const o = this.o, J = this.J, sz = o.size || 1, a = this.facing + this.spin, ca = Math.cos(a), sa = Math.sin(a), kx = (1 - this.sq * .4) * sz, kz = (1 + this.sq) * sz, busy = aiming(s), lies = this.downW > .05 || !!s.flip, eases = dt > 0 && dt <= .1, at = s.attack;
+  const o = this.o, J = this.J, sz = o.size || 1, a = this.facing + this.spin, ca = Math.cos(a), sa = Math.sin(a), kx = (1 - this.sq * .4) * sz, kz = (1 + this.sq) * sz, busy = aiming(s), lies = this.downW > .05 || !!s.flip, eases = dt > 0 && dt <= .1, at = s.attack, to = (a, b, d) => eases ? approach(a, b, d) : dt > 0 ? b : a;   // (to: while time stands still nothing moves)
   const own = p => { const x = p[0] - this.x, y = p[1] - this.y; return [(x * ca + y * sa) / kx, (y * ca - x * sa) / kx, (p[2] - this.z) / kz]; }, out = q => [this.x + (q[0] * ca - q[1] * sa) * kx, this.y + (q[0] * sa + q[1] * ca) * kx, this.z + q[2] * kz];
-  if (!H) H = this._ho = { L: LIMBS.map(() => ({ w: 0, k: 0, p: null, v: null, e: null, q: null, t: undefined, far: 0, had: false })), free: busy ? 0 : 1, w: 0, turn: undefined, lip: s.hang || s.hangZ > 0 ? 1 : 0, down: 0 };
+  const hangs0 = !!s.hang && s.shimmy !== undefined;   // (by its hands, and stays so: 17j's hang says shimmy, a climb from the floor up over a lip does not)
+  if (!H) H = this._ho = { L: LIMBS.map(() => ({ w: 0, k: 0, p: null, v: null, e: null, q: null, t: undefined, far: 0, had: false })), free: busy ? 0 : 1, w: 0, turn: undefined, lip: s.hang || s.hangZ > 0 ? 1 : 0, hung: hangs0 ? 1 : 0, down: 0 };
   let on = false;
   H.L.forEach((h, i) => {
     const n = LIMBS[i][2], P = s[n] > 0 ? ['X', 'Y', 'Z'].map(c => +s[n + c] || 0) : null, wants = i < 2 ? this._wants(s, [n]) : i === 3 && !!at && !!at.spec.kick;
@@ -7108,14 +7112,14 @@ HOOKS.hold = function (dt, s, hung) {
       h.e = V3.mul(h.e, 1 - Math.min(1 - Math.exp(-HOLD_AWAY * dt), 1.5 * HOLD_LEAP * sz * dt / (V3.len(h.e) || 1))); h.p = P; h.q = own(V3.add(P, h.e)); on = true;
     } else h.p = null;
     const v = !P || lies || wants ? 0 : Math.min(1, +s[n]) * (h.had ? clamp(1 - (h.far - 1) / HOLD_LOSE, 0, 1) : 1);
-    h.w = eases ? approach(h.w, v, dt / (v > h.w ? HOLD_IN : wants ? .06 : HOLD_OUT)) : dt > 0 || !h.w || !v ? v : h.w; h.k = easeW(h.w); if (h.w > 0) on = true;
+    h.w = eases || h.w ? to(h.w, v, dt / (v > h.w ? HOLD_IN : wants ? .06 : HOLD_OUT)) : v; h.k = easeW(h.w); if (h.w > 0) on = true;
   });
-  if (!(H.L[0].w > 0 || H.L[1].w > 0) && H.turn !== undefined) this._cheat = H.turn; if (!on) { this._ho = undefined; return; }
-  H.free = eases ? approach(H.free, busy ? 0 : 1, dt * 10) : busy ? 0 : 1;
-  if (H.L[0].p || H.L[1].p) { const v = s.hang || s.hangZ > 0 || H.lip > 0 ? 1 : 0; H.lip = eases ? approach(H.lip, v, dt * 10) : v; }   // (what it has hung by it has till it lets go: up over a lip too)
+  if (!H.L.some(h => h.w > 0) && H.turn !== undefined) this._cheat = H.turn; if (!on) { this._ho = undefined; return; }
+  H.free = to(H.free, busy ? 0 : 1, dt * 10);
+  if (H.L[0].p || H.L[1].p) { const v = s.hang || s.hangZ > 0 || H.lip > 0 ? 1 : 0; H.lip = to(H.lip, v, dt * 10); H.hung = to(H.hung, hangs0 || H.hung > 0 ? 1 : 0, dt * 6); }   // (what it has hung by it has till it lets go: up over a lip too)
   const A = this._acW, hangs = Math.min(1, Math.max(this._hangW || 0, this._climbW || 0, this._poW || 0, this._swingW || 0, this._swimW || 0, this._airW || 0, this._crawlW || 0)), T = V3.sub(J.shC, J.hipC), up = clamp((T[2] / o.torso - .35) * 4, 0, 1) * (1 - (this.downW || 0)) * H.free, stands = up * (1 - hangs), arm = o.armUpper + o.armLower;
   const two = [0, 1], hs = H.L.slice(0, 2), K = Math.max(hs[0].k, hs[1].k), any = two.filter(i => K > 0 ? hs[i].k > 0 : hs[i].p), G = two.map(i => V3.sub(J[LIMBS[i][0]], J.shC)), stay = ['handL', 'handR'].map(e => busy && this._wants(s, [e]) ? 1 : Math.min(1, Math.max(hangs, A ? Math.max(A.hold, A.toss) : 0, (this._slK > 0 && this._slAll[e]) || 0)));
-  let R = [0, 0, 0], hp = R, g = [R, R]; H.w = K * H.free;   // (the back's turn, the hips' way, each shoulder's turn)
+  let R = [0, 0, 0], hp = R, g = [R, R]; H.w = Math.max(K, H.L[2].k, H.L[3].k) * H.free;   // (the back's turn, the hips' way, each shoulder's turn)
   if (any.length) {
     // all of the bend together, by one share of it, e: r, how much each hand has to say; M, the middle of what they hold; low, how far that is under the shoulders
     const r = two.map(i => any.includes(i) ? K > 0 ? hs[i].k / K : 1 : 0), M = two.reduce((m, i) => r[i] ? V3.add(m, V3.mul(hs[i].q, r[i] / (r[0] + r[1]))) : m, [0, 0, 0]), low = clamp((J.shC[2] - M[2]) / arm - .75, 0, 1);
@@ -7140,7 +7144,7 @@ HOOKS.hold = function (dt, s, hung) {
       if (stay[i] > 0) { D[e] = V3.lerp(D[e], J[e], stay[i]); limbAgain(J, D, i); } if (!(h.k > 0)) { h.t = undefined; continue; }
       const P = { ...D }, al = V3.dot(V3.norm(V3.sub(h.q, D[p])), V3.norm(hint(way))), m = Math.sign(al) * clamp(Math.abs(al) * 4 - 3, 0, 1);   // (m: the arm lies along the very way its elbow goes: there the elbow goes back, or down before the chest)
       [P[b], P[e]] = ik3(D[p], h.q, o.armUpper, o.armLower, hint([way[0] - 1.3 * m, way[1], way[2] + .65 * m]));
-      if (h.k >= 1) { D[b] = P[b]; D[e] = P[e]; h.t = undefined; } else h.t = blendLimb(l, o, { ...D }, P, D, h.k, F, F, F, clamp(1.5 - (h.q[2] - D.shC[2]) / 4, 0, 1), h.t);   // (a hand over the head has no chest to go round)
+      if (h.k >= 1) { D[b] = P[b]; D[e] = P[e]; h.t = undefined; } else { const n = part(roundIt(F, D[e], l[6])[1], roundIt(F, P[e], l[6])[1], h.k); h.t = blendLimb(l, o, { ...D }, P, D, h.k, F, F, F, clamp(1.5 - (h.q[2] - D.shC[2]) / 4, 0, 1), h.t && Math.abs(n - .5) > .485 ? [undefined, h.t[1]] : h.t); }   // (a hand over the head has no chest to go round; and while it is at either end of its way the way round is chosen anew: so near the spine its own place has no angle)
     }
     const w = hs[1].k; if (w > 0 && o.weapon && D.bladeDir) { D.bladeDir = V3.norm(V3.lerp(D.bladeDir, [-.2, .95, .25], w)); if (this._gaitW > .5) this._sheW = Math.max(this._sheW || 0, w); }
     if (hung) clothToo(this, J, D, hung);
@@ -7148,12 +7152,14 @@ HOOKS.hold = function (dt, s, hung) {
   if (!this._hJ) { this._hJ = J; this._slS = this.spin; this._hOn = busy; } this.J = D;
 };
 // draw's, in a steep view, whose figures are drawn from a lower eye: a hand that holds is over the spot of the ground where the world has its thing (as the feet are: HOOKS.tread), the arm as long as that takes.
-// A figure is drawn taller there than the map is (so are r.shape's shapes: a door, a lever); what it hangs by is the map's, so there half of what it is too tall comes off its arms and half off its place: its hands are on the lip
-HOOKS.touch = function (eye, view) {
-  const J = this.J, H = this._ho, up = Math.sin(eye.pitch) / Math.sin(view.pitch) - 1, tall = .5 * H.lip * (eye.bz - view.bz), D = { ...J }, a = this.facing + this.spin + this._cheat, c = Math.cos(a), n = Math.sin(a); H.down = 0;
-  for (const i of [0, 1]) if (H.L[i].k > 0) {
-    const e = LIMBS[i][2], f = J[e], k = H.L[i].k * H.free, x = f[0] * c - f[1] * n, y = f[0] * n + f[1] * c, d = (x * view.fx + y * view.fy) * up * k, X = x + view.fx * d, Y = y + view.fy * d;
-    H.down = Math.max(H.down, tall * f[2] * k * (1 + this.sq) * this.o.size); D[e] = [X * c + Y * n, Y * c - X * n, f[2] * (1 + tall / view.bz * k)]; legAgain(J, D, i, true);
+// A figure is drawn taller there than the map is (so are r.shape's shapes: a door, a lever); what it hangs by is the map's. So what it is too tall comes off its place: it hangs down from the lip, its arms straight;
+// and on its way up from the floor half off its place and half off its arms, or it would sink far under the ground it has just left
+HOOKS.touch = function (eye, view, J) {
+  const H = this._ho, up = Math.sin(eye.pitch) / Math.sin(view.pitch) - 1, tall = H.lip * (eye.bz - view.bz), D = { ...this.J }, a = this.facing + this.spin + this._cheat, c = Math.cos(a), n = Math.sin(a), K = H.L.map(h => h.k * H.free), two = K[0] + K[1];
+  const low = two > 0 ? .5 * (1 + H.hung) * tall * (K[0] * J.handL[2] + K[1] * J.handR[2]) / two : 0; H.down = low * Math.max(K[0], K[1]) * (1 + this.sq) * this.o.size;   // (by the middle of its hands: one may be lifted on its way along)
+  for (const i of [0, 1, 2, 3]) if (K[i] > 0) {
+    const e = LIMBS[i][2], f = J[e], x = f[0] * c - f[1] * n, y = f[0] * n + f[1] * c, d = (x * view.fx + y * view.fy) * up, X = x + view.fx * d, Y = y + view.fy * d;
+    D[e] = V3.lerp(D[e], [X * c + Y * n, Y * c - X * n, f[2] + (tall * f[2] - low) / view.bz], K[i]); legAgain(J, D, i, true);
   }
   return D;
 };
@@ -9595,7 +9601,7 @@ Object.assign(Platformer.prototype, {
   _travRig(extra) {
     if (this.downed && this._knRig) return this._knRig();   // (thrown down: section 16d)
     if (this.swinging) return { swing: this.swinging.a * this.facing, air: false, climb: false };
-    const lip = (x, z) => HOOKS.holds && z - this.z > 12 && HOOKS.holds(extra, ...[-3.2, 3.2].map(k => [x + this.facing * (this.w / 2 + .8), this.facing * k, z]));   // (both hands on the lip, until it is at his knees: section 11j)
+    const lip = (x, z) => HOOKS.holds && z - this.z > 12 && HOOKS.holds(extra, ...[-3.2, 3.2].map(k => this.slipHand === Math.sign(k) ? null : [x + this.facing * (this.w / 2 + .8), this.facing * k, z]));   // (both hands on the lip, until it is at his knees: section 11j)
     if (this.hanging) return Object.assign({ hang: true, hangZ: this.hanging.top - this.z, air: false }, lip(this.x, this.hanging.top));
     if (this.climbUp) { const C = this.climbUp; return C.t / C.dur < .6 ? Object.assign({ hang: true, hangZ: C.z1 - this.z, air: false }, lip(C.x0, C.z1)) : C.out ? { air: false } : { pose: 'crouch', air: false, ...((extra && extra.frame !== undefined ? extra.frame : E.style.frame) && { rideX: 0 }) }; }   // (rideX 0: its step in over the top is its own, nothing carries it: section 11i)
     if (this.clinging) return { climb: true, vz: 0, vx: 0, air: false, facing: this.clinging > 0 ? 0 : Math.PI };
@@ -10551,7 +10557,7 @@ const _p = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a
 Object.assign(ACTIONS, {
   /** onto a ledge (o.to: a map.ledge result): reach and hang below the edge, pull up, stand. reverse: climb down from it to o.from */
   climbUp: {
-    beats: [['hang', .28], ['pull', .42], ['stand', .2]], cancel: ['hang'], rise: 'stand',
+    beats: [['hang', .28], ['pull', .42], ['stand', .2]], cancel: ['hang'], rise: 'stand', framed: true,
     contacts: [-1, 1].map(k => ({ limb: k < 0 ? 'handL' : 'handR', on: ['hang', 'pull'], at(A) { if (A.top - A.body.z < 12) return null; const r = A.body.r || 5, c = Math.cos(A.facing), n = Math.sin(A.facing), d = r * .8 + .8, u = k * r * .65; return [A.hang.x + c * d - n * u, A.hang.y + n * d + c * u, A.top]; } })),   // (its hands stay on the edge as it goes up past them, until that is at its knees: section 11j)
     setup(A) {
       if (!A.o.to) throw new Error('E.Action("climbUp") needs { to }: a ledge, as map.ledge(body, dir) gives it (null means there is none to climb)');
@@ -12254,7 +12260,8 @@ Object.assign(Mover.prototype, {
     const a = this._shA; if (!a) return null;
     const s = this.shoving, c = Math.cos(a[2]), n = Math.sin(a[2]), long = Math.abs(c * s.c + n * s.s) > .7, d = (s.x - this.x) * c + (s.y - this.y) * n - (long ? s.hx : s.hy), w = Math.max(1, (long ? s.hy : s.hx) - 1), off = (this.y - s.y) * c - (this.x - s.x) * n, z = this.z + Math.min(a[4] - .8, .58 * (this.h || 32));
     const hands = HOOKS.holds && HOOKS.holds(extra, ...[-3.2, 3.2].map(k => { const u = clamp(off + k, -w, w) - off; return [this.x + c * d - n * u, this.y + n * d + c * u, z]; }));   // (both hands on the face it stands at, before its chest or at the edge of a lower one: section 11j)
-    return Object.assign(a[0] < 0 ? { pull: a[1], gripZ: a[4], facing: a[2] } : a[0] > 0 && !a[3] ? { push: a[1], gripZ: a[4], facing: a[2], run: .4 } : { push: a[1], gripZ: a[4], facing: a[2] }, hands);   // (straining at one that will not move, its feet work in place)
+    const lean = hands ? Math.max(.5, 9 - a[1]) : a[1];   // (the push pose stands back twice what the face is ahead: with its hands told, it stands as far from any face as from one at 4.5)
+    return Object.assign(a[0] < 0 ? { pull: a[1], gripZ: a[4], facing: a[2] } : a[0] > 0 && !a[3] ? { push: lean, gripZ: a[4], facing: a[2], run: .4 } : { push: lean, gripZ: a[4], facing: a[2] }, hands);   // (straining at one that will not move, its feet work in place)
   }
 });
 

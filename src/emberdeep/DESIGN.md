@@ -652,7 +652,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   and Settings' Keys & help lists the playground's controls first (`helpPage` asks `PG.helpGroups`).
   From above (Top-down, where the engine draws figures and shapes taller than the world: `E.charView`), what he holds or hangs from is drawn on his figure's scale (D263):
   the bars and the rope's frame stand as tall as the figures and his figure over the ground as tall, from the moment he takes them until he lands;
-  from a ledge's lip, the world's, his figure is drawn down (`MOV_drawZ` with `h.holdZ`, 24-moves.js);
+  from a ledge's lip, the world's, his figure is drawn down (by itself where its hands are told the lip, the engine's section 11j; else `MOV_drawZ` with `h.holdZ`, 24-moves.js);
   what he carries is drawn on his scale, and what is in his hands through his figure's own view, the yard's own props (the axe in the tree, the lever's handle, the rod in its rest) as the engine draws a shape.
   A new move that touches the world takes the same rule before it goes into the game.
   What comes next, and in what order: `docs/HANDOFF-MOVES.md`.
