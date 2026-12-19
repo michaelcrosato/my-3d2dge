@@ -6,7 +6,8 @@
 // 2. the API boundary: engine-private members (names starting with _ that engine/my-3d2dge.js defines) used outside
 //    engine/, or by a module (engine/modules/: a module uses only the core's public API).
 // 3. the API index: API-INDEX.md is what tools/api-index.mjs makes of the engine today (node tools/build.mjs writes it),
-//    every public name in it has a description, and it answers the lookups of tools/api-index-lookups.json.
+//    every public name in it has a description, and it answers the lookups of tools/api-index-lookups.json. And the card
+//    (API.md), the manual every agent reads first, names only what is there: the engine's names and its sections.
 // 4. no code in a comment: a // comment at the end of a line of the sources whose text ends with a statement (a call or
 //    an assignment after the comment's closing parenthesis, then a ;) has swallowed code that was meant to run.
 import { execFileSync } from 'node:child_process';
@@ -66,13 +67,31 @@ const walk = d => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e 
   console.log(`2. the API boundary: ${n ? n + ' use(s) of engine-private members' : 'nothing outside engine/ uses its private members'}`);
 }
 
-/* 3. the API index */
+/* 3. the API index, and the card's names by it */
 {
   const { build, render, names, lookupReport } = await import(pathToFileURL(join(root, 'tools/api-index.mjs')).href), r = build(), want = render(r), lk = lookupReport(want);
   const have = existsSync(join(root, 'API-INDEX.md')) ? read('API-INDEX.md') : '';
   if (r.missing.length) fail('index', `${r.missing.length} public name(s) have no description (a doc comment above, or a // comment at the end of its line): ${r.missing.slice(0, 10).map(m => m.key).join(', ')}${r.missing.length > 10 ? ', ...' : ''}. node tools/api-index.mjs --missing lists them: document each, or make it private (_)`);
   if (have !== want) fail('index', 'API-INDEX.md is not what the engine gives today: run node tools/build.mjs (it writes the index)');
   for (const p of lk.problems) fail('index', p);
+  // the card's names: `E.x`, then `game.x`, `hero.x`, `rig.x`, ... by what each name of an instance stands for there
+  const card = read('API.md'), own = new Map(), add = (c, n) => own.set(c, (own.get(c) || new Set()).add(n)), wrong = new Set();
+  for (const e of r.entries) { const p = e.key.split(/[#.]/); for (let k = 1; k < p.length; k++) add(p.slice(0, k).join('.'), p[k].split(' ')[0]); }
+  const BODIES = ['Mover', 'Platformer', 'Body'], IS = { E: ['E'], px: ['E.px'], game: ['Game'], input: ['Input'], cam: ['Game.cam'], r: ['Renderer'], map: ['TileMap'], level: ['PlatformMap'], hero: BODIES, mover: BODIES, rig: ['Humanoid'], audio: ['ChipAudio'],
+    lights: ['Lighting'], particles: ['Particles'], talk: ['Dialog'], menu: ['Menu'], ui: ['Shell'], flow: ['FlowField'], shots: ['Bullets'], slash: ['Attack'], mind: ['Suspicion'], wheel: ['Wheel'], use: ['Use'] };
+  const ELSEWHERE = new Set(['E.World3D', 'game.js', 'r.viewport', 'rig.clips', 'hero.bumped']);   // (the 3D engine's; a file; set while the screen is split; mocap.js's; set by the level's move)
+  const has = (cs, n) => cs.some(c => own.has(c) && own.get(c).has(n));
+  for (const m of card.matchAll(/(?<![\w.'/-])(?:game\.)?([A-Za-z]\w*)\.([A-Za-z]\w*)/g)) if (IS[m[1]] && !has(IS[m[1]], m[2]) && !ELSEWHERE.has(m[1] + '.' + m[2])) wrong.add(m[1] + '.' + m[2]);
+  // the bodies' tables: every option, call and field of a row is the body's own (or the thing's it names), its sections the engine's
+  const secs = new Set([...ENGINE.matchAll(/^ \* (\d+[a-z]?)\. [A-Z]/gm)].map(m => m[1])); let rows = 0;
+  for (const l of card.split('\n')) {
+    const c = l.split('|').map(x => x.trim()); if (c.length !== 6 || !/^\d/.test(c[4])) continue;   // (| what | does | read | section |)
+    rows++; for (const m of (c[1] + ' ' + c[3]).matchAll(/`([a-zA-Z]\w*)/g)) if (!has(BODIES, m[1]) && !['thrown', 'crashed', 'pull'].includes(m[1])) wrong.add('hero.' + m[1]);
+    for (const n of c[4].split(', ')) if (!secs.has(n)) wrong.add('section ' + n);
+  }
+  if (rows < 20) fail('card', `only ${rows} rows of the bodies' tables were read: their form has changed (| option | what | read | section |)`);
+  for (const m of card.matchAll(/\((\d\d?[a-z]?(?:, \d\d?[a-z]?)*)[);]/g)) for (const n of m[1].split(', ')) if (/[a-z]$/.test(n) && !secs.has(n)) wrong.add('section ' + n);
+  if (wrong.size) fail('card', `API.md names what the engine does not have: ${[...wrong].join(', ')}. Correct the card (or document the name in the engine, so the index has it)`);
   console.log(`3. the API index: ${names(r)} public names, ${r.missing.length ? r.missing.length + ' without a description' : 'every one described'}${have === want ? '' : ', out of date'}; ${lk.line}`);
 }
 

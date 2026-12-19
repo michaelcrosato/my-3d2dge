@@ -25,7 +25,7 @@ const read = f => readFileSync(isAbsolute(f) ? f : join(root, f), 'utf8');
 /** a source's manual: its header comment (/*! ... *\/), as written; '' without one */
 export const manualOf = src => { const m = /^\/\*![\s\S]*?\*\//.exec(src); return m ? m[0] : ''; };
 /** a manual's fenced examples (```js name ... ```): [{ name, code }] (an unnamed one is #1, #2, ...) */
-export const examplesOf = text => [...text.matchAll(/```js( \w+)?\n([\s\S]*?)\n```/g)].map((m, i) => ({ name: (m[1] || '').trim() || '#' + (i + 1), code: m[2] }));
+export const examplesOf = text => [...text.matchAll(/```js( [\w-]+)?\n([\s\S]*?)\n```/g)].map((m, i) => ({ name: (m[1] || '').trim() || '#' + (i + 1), code: m[2] }));
 
 /** every module, by name: { name, file (from the repository's root), src, manual, about, editions: ['full', 'agent'?],
  *  needs: [names] }. A module's name is its file's; MY3D2DGE_MODULES adds folders */

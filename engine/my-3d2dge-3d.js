@@ -9,8 +9,8 @@ module simulates and draws the world under the game's clear canvas. Everything i
 textures pixel by pixel, characters by the 2D engine's rigs (as cards, or as 3D puppets on the same joints), props and
 pickups from four shapes. No image, model or sound files.
 
-AGENTS: this header is the whole manual for the 3D side; the API card (API.md) covers the 2D side (E.Game, input, rigs,
-moves, E.font, E.ui, E.Menu, audio). Read the code below to debug it, or to change it (it is yours to change, in any
+AGENTS: this header is the whole manual for the 3D side; the API card (API.md; dist/my-3d2dge.js opens with it) covers the
+2D side (E.Game, input, rigs, moves, E.font, E.ui, E.Menu, audio). Read the code below to debug it, or to change it (it is yours to change, in any
 way you see fit): its sections start with "/* ===" and a number.
 
 ## Host it (served: browsers load modules only over http; npx serve at the repository's root)

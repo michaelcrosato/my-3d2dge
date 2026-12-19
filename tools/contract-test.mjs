@@ -52,13 +52,16 @@
 //                  events, the agent edition's fallback timer, a local round; any [AIHub] line the client prints fails
 //                  (52in1's hub-check fails on one)
 //   paths          every path the cards name (API.md, AI_GUIDE.md, the asset and clip cards) is in the repository
+//   the recipe     the card's test.mjs, saved beside its first example and the engine as it tells an agent to, plays the game
 //   the asset card docs/ASSETS.md's examples: on the full engine the shapes draw, the solid is placed, the sprite made, the
 //                  surfaces take their materials and every worked entry draws; on the agent edition they run, the
 //                  registries keep what a game adds and the calls warn (the suite in depth: tools/assets-test.mjs)
 // Usage: node tools/contract-test.mjs [--node]   (exit code 1 on a failure; --node runs only the part without a browser). What runs without a screen runs in Node; the game loop
 // runs in headless Chromium on a virtual clock (CHROMIUM_PATH picks a browser).
 import { chromium } from './browser.mjs';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -1071,6 +1074,17 @@ const RULES = () => {
     const dead = cited(readFileSync(join(root, card), 'utf8')).filter(p => !there(p));
     check(`${card}: every path it names is in the repository`, !dead.length, [...new Set(dead)].join(', '));
   }
+}
+
+// the card's way to test a game in Node: its test.mjs, copied as written, plays its first example
+{
+  const dir = mkdtempSync(join(tmpdir(), 'card-')), recipe = /^\/\/ test\.mjs,[\s\S]*?(?=\n```)/m.exec(readFileSync(join(root, 'API.md'), 'utf8')); let said = '';
+  try {
+    writeFileSync(join(dir, 'my-3d2dge.js'), engineSource()); writeFileSync(join(dir, 'game.js'), EXAMPLES.find(x => x.name === 'full-quickstart').code); writeFileSync(join(dir, 'test.mjs'), recipe[0]);
+    said = execFileSync(process.execPath, [join(dir, 'test.mjs')], { encoding: 'utf8' });
+  } catch (e) { said = String(e.message); }
+  rmSync(dir, { recursive: true, force: true });
+  check('API.md: its test.mjs plays its first example in Node', /scene: 'play'/.test(said) && /\[\]\s*$/.test(said), said.slice(0, 300));
 }
 
 // ---- 52in1 sessions: E.Hub (engine/modules/hub.js) over 52in1's own client, as a page in a session runs them: the

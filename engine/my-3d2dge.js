@@ -1,82 +1,14 @@
 /*!
- * my-3D2dge v0.181.0  (My "3D" 2D Game Engine)
- * Procedural pixel-puppet engine for every 2D perspective.
+ * my-3D2dge v0.181.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
- * READ THIS FIRST (humans and AI models extending a my-3D2dge game)
- * -----------------------------------------------------------------------------
- * 0. EVERY GAME STARTS WITH  const E = My3D2dge;  and then uses E.Game, E.px, ...
- * 1. WORLD SPACE IS 3D. x = east, y = south, z = up. One floor tile = 16 units.
- *    Game logic never thinks about screen pixels.
- * 2. A VIEW turns world points into screen pixels. Swap the view and the whole game
- *    re-renders from another angle: E.VIEWS.iso, .threequarter, .topdown,
- *    .brawler, .side  (or build your own: new E.View(id, label, yaw, pitch, scale, zBoost)).
- * 3. CHARACTERS ARE RIGS, NOT SPRITES. E.Humanoid and E.Blob recompute their
- *    joints from math every step, in 3D, then project them. That is why they move
- *    fluidly and can face any angle in any view without extra art. Small things
- *    (coins, bullets, icons) can be pixel sprites written as strings: E.sprite().
- * 4. PIXEL RULES. Draw with E.px (rect, line, disc, ell, poly, sprite...). Every shape
- *    snaps to whole pixels. Never use ctx.arc / ctx.stroke / ctx.fillText on the game
- *    buffer: they anti-alias and break the look (E.font alone uses fillText, for letters its
- *    glyphs lack: readable text in the player's language comes first). Translucency and glow go through
- *    px.blend / polyDither / ddisc / r.glowDisc: stepped alpha and blend modes like PS1
- *    hardware (E.style.trans = 'dither' switches to NES / Genesis style dithering).
- * 5. FRAME ORDER (handled by the Renderer):
- *      background (r.sky, map.drawFloor or level.draw) -> decals (ground marks, shadows)
- *      -> sorted queue (walls, props, actors, particles) -> lighting -> overlays -> present
- *    Anything that can be in front of or behind something else goes through
- *    r.queue(x, y, z, fn), r.actor(x, y, z, drawFn, opts) or r.sprite(...).
- * 6. TIME. game.start({ update(dt), draw(r) }) or game.start({ scenes, scene }).
- *    update runs in exact fixed steps: each 1/120 s of real time is one update with
- *    dt = 1/120 * timeScale, so motion is identical at 60, 90, 120 or 144 Hz (game.alpha =
- *    the part of a step left over). game.freeze(s) = hit-stop, game.shake(n) = screen shake,
- *    game.timeScale = slow motion, game.paused = pause, game.after(s, fn) = timer.
- * 7. LEVELS. Top-down / isometric / brawler floors: E.TileMap (walls on the ground
- *    plane). Side-scrollers: E.PlatformMap + E.Platformer (tiles on the x/z plane,
- *    solid, one-way, ladders, hazards, moving platforms; crouching, ledges, clinging, water, ropes, bars, swinging and
- *    momentum on request: 16c). Both read ASCII rows. Third person (Assassin's Creed):
- *    E.Mover on a TileMap of roofs climbs, vaults and leaps; E.ACTIONS, and E.sees / E.Suspicion for guards (17b-17d).
- * 8. SOUND, TEXT, MENUS. game.audio.sfx('jump'), game.audio.music(song);
- *    E.font.text(...) (5x7 proportional font), E.font.title(...), E.ui.box/bar/hearts,
- *    new E.Dialog(game) (markup: {c=#hex}, {w=.5}, {s=12}, {shake}, {wave}, {$name}, {key:jump}; a line may be a function,
- *    called again for a new device), new E.Menu(game, items) (by touch, their rows a thumb's size). An HTML interface
- *    (title, pause, settings, help, results, map screens and a HUD with a minimap) from data: new E.Shell(game, {...}) (21d).
- * 8c. LANGUAGES (AI Hub Languages v1; docs/LANGUAGES.md, 6b). Every word a player reads is a line: the page's
- *    <script type="application/json" id="game-lines"> block, shown with E.t('hud.lives', { count }) (whole sentences with
- *    {blanks}, plural forms by {count}, {key:jump} for the player's key). A translation step adds a game-translations
- *    block; the language follows ?lang=, the Language menu, the browser. The fonts draw what they lack with the device's
- *    font; ?lang=en-XA, zh-XC, ar-XB test a game. Lay text out with E.font.lineHeight() and width(), never counted pixels.
- * 8a. STANDARD FEATURES come with every game (10b): a pause menu with settings and controls the player rebinds, saved
- *    per game (game.settings), full screen (game.fullscreen; a phone's first tap), pausing when the page is hidden, and
- *    input.label(action) for prompts, and a boot (10c): heavy setup in game.start({ boot: { steps } }) runs behind a
- *    boot screen, and an error before play shows a report to screenshot. Don't build your own: adjust them with
- *    new E.Game({ menu: { items, settings, controls, quit } }), or leave them out (menu: false, fullscreen: false,
- *    corner: false, autoPause: false).
- * 8b. LOOK. Aim for PS1 / N64 era 2D, not NES: HD rigs (size, outfit, hair, armor),
- *    new E.Backdrop('castle-night') behind levels, textured tiles (stone, brick, wood,
- *    metal), r.prop('torch', ...) set dressing, particles.explosion / smoke / fire,
- *    game.flash, and E.tones(hex) / E.ramp(hex) for hue-shifted shading.
- * 9. GPU LIGHTING is optional: game.enableGPU({ map }). Mark glowing things with
- *    px.glow(g, 1) inside queue callbacks, pass { color, shadow } to lights.add, and
- *    register shadow casters with game.lights.caster(). Falls back to Canvas lighting.
- * 10. SESSIONS. E.session.record(true) records every later page load (or ?record=1 for one): the frame times, the
- *    inputs, the random seed, the screen and the save. E.session.share() saves it as a file; node tools/replay.mjs
- *    plays it back headless, exactly, and stops where it differs (game.stateHash = () => [...] sharpens that).
- * 11. TESTS. new E.Game({ headless: true }) (the default in Node) runs with no screen: game.advance(1) runs 120 fixed
- *    steps at once, game.input.tap('jump') and hold('right') script input, game.debug = { snapshot() { ... } } is
- *    your game's handle for tests and tools; game.stop(), start() and dispose() stop, resume and end it.
- * Errors in your game are shown on screen and in the console (game.errors).
- * THIS FILE IS YOURS TO CHANGE: fix, extend or rewrite any of it as you see fit. Handed on its own (dist/my-3d2dge.js:
- *    the core and every module), its manuals are beside it in the repo: API.md, the card (read it whole; a kit's page
- *    embeds it), API-INDEX.md (every public name, one line each: search it), AI_GUIDE.md (the recipes), and
- *    tools/check.mjs, filmstrip.mjs and replay.mjs, which play, film and replay a game.
- * MORE, outside this file (github.com/michaelcrosato/my-3d2dge; search it and take only what a game needs, its files
- *    are large): 329 curated motion clips and 2,548 motion-capture takes as readable key poses that play on any
- *    Humanoid by name (docs/CLIPS.md is their card: tools/anim-find.mjs searches them, tools/anim-set.mjs cuts the
- *    ones you want into a small set, rig.clips.play(name) plays one), and Emberdeep (src/emberdeep/), a whole game of worked
- *    examples: monsters, bosses, heroes with bodies that are not people, skills. AI_GUIDE.md, "Where to find more",
- *    says how to search them and take what you need. Still objects and materials as data (r.shape, E.MATERIALS):
- *    docs/ASSETS.md, its recipe checked with tools/asset-sheet.mjs.
+ * THE MANUAL is the card, API.md: read it first, whole. dist/my-3d2dge.js, the copy an agent is handed, opens with it and
+ *    carries every module too.
+ * THIS FILE is in numbered sections, and the comment a section starts with is its full manual. To list them:
+ *    grep -n -E '^ \* [0-9]+[a-z]?\. [A-Z]' my-3d2dge.js
+ * EVERY PUBLIC NAME has a doc comment beside it; API-INDEX.md is all of them, a line each. A name that starts with _ is the
+ *    engine's own: a game never uses one.
+ * IT IS YOURS TO CHANGE: fix, extend or rewrite any of it as you see fit.
  */
 (function (root) {
 'use strict';
@@ -270,8 +202,8 @@ const overlap = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y, r = (a.r || 0)
 /** side-view boxes: { x (center), z (feet), w, h } (the Platformer / PlatformMap convention) */
 const overlapBox = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && a.z < b.z + b.h && b.z < a.z + a.h;
 /**
- * the numbers of THE HEIGHT RULES, which collision, standing, sight, reach, navigation and drawing all read (API.md,
- * "Heights", and the API index's head give the rules), in world units above a body's feet. The defaults fit a size-1.3
+ * the numbers of THE HEIGHT RULES, which collision, standing, sight, reach, navigation and drawing all read
+ * (section 13's header gives the rules), in world units above a body's feet. The defaults fit a size-1.3
  * Humanoid; a body's own eye and chest override these (crouching lowers them)
  */
 const HEIGHTS = { eye: 30, chest: 22, level: 8, step: 2 };
@@ -2294,6 +2226,15 @@ E.Particles = Particles;
 
 /* =============================================================================
  * 9. RENDERER  per-frame drawing API handed to your draw(r) function
+ *    Backgrounds go first and are drawn at once (r.sky, a backdrop's draw, map.drawFloor, level.draw). Everything else is kept
+ *    and drawn when draw(r) returns, whatever order it came in:
+ *      1. decals     ground marks, shadows, telegraphs: r.decal, r.shadow
+ *      2. the queue  what stands in the world, sorted by depth: r.queue, r.actor, r.sprite, r.prop, r.shape, map.queueWalls, the
+ *                    particles, the afterimages. A thing sorts by the point it was queued at, so queue a long one a piece at a
+ *                    time, or give its whole base: { footprint: [x0, y0, x1, y1] } lifts a canopy or a cart over every block
+ *                    under it (r.prop and r.sprite take it too)
+ *      3. lighting   darkens the picture; what is emissive is drawn again over it, behind what stands in front of it
+ *      4. overlays   unlit, in screen pixels: r.overlay, r.text, r.textAt, dialogs, menus, damage numbers
  * ============================================================================= */
 const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
 class Renderer {
@@ -2858,6 +2799,13 @@ class Renderer {
 
 /* =============================================================================
  * 10. GAME  loop, clock, camera, hit-stop, shake, slow motion
+ *    A FRAME. The clock adds the real time since the last one (at most 50 ms: what is over is given up, not caught up) and runs
+ *    a step for each whole 1/120 s of it: 2 a frame at 60 Hz, 1 at 120, 1 or 0 at 144. A step ticks the input, then (but for a
+ *    hit-stop or a pause) the timers, the scene's update(dt), the particles and the camera. Then draw(r) runs, once; game.alpha
+ *    (0..1) is the part of a step left over. Slow motion makes each step shorter, never fewer; above 1 a step is split, so
+ *    none is longer than 1/120 s. Paused, or at timeScale 0, the steps still run with dt 0, for the input. What is pressed in
+ *    a hit-stop is the first step's after it, once. An error in update or draw shows in a red box and is logged once
+ *    (game.errors), and the loop goes on.
  * ============================================================================= */
 /** on-screen error box: the fastest way for a person (or model) to see why a game broke */
 let _errBox = null;
@@ -2964,7 +2912,7 @@ class Game {
      *  sets it); snap: true makes it jump there at the next step instead of gliding (a new level, a teleport);
      *  window: [w, h] screen pixels, a dead zone round the focus it moves in before the camera follows (Super Mario
      *  World's; [48, 0] for sideways only); snapY: true follows a followed body's height only when it lands (onGround)
-     *  or nears the screen's edge (side-scrollers); frame(targets, { margin: 24, zoom: [min, max] or false }) keeps
+     *  or nears the screen's edge (side-scrollers); frame(targets, { margin: 24, zoom: [min, max] or false }): keeps
      *  every one of them (anything with x, y, z) in view, centered between them and zoomed out (no further than min)
      *  when they spread apart, until frame(null) */
     this.cam = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, tz: 0, smooth: .18, bounds: null, snap: true, room: null, moving: false, offset: null, window: null, snapY: false,
@@ -4276,7 +4224,8 @@ Game.prototype._needSync = function () {
  *    Attack specs (angles relative to facing, + = toward the right hand):
  *      { a0, a1, z0, z1, reach, blade, spin }   e.g. horizontal slash a0: 1.7 -> a1: -1.9
  *    Drive with rig.update(dt, { x, y, z, vx, vy, facing, dash, hurt, attack:{ spec, phase, u } })
- *    where phase is 'wind' | 'active' | 'recover' and u is 0..1 progress in that phase.
+ *    where phase is 'wind' | 'active' | 'recover' and u is 0..1 progress in that phase. Every key a state may have is in the
+ *    comment above update(dt, s); a Mover's and a Platformer's rigState() fills in all that it does.
  *    A step's order (update): the body's word (_read), the solve's weights a step on (_weigh, _clock, _strike), the solve
  *    (solvePose: the trunk, where the feet and the hands go, the ground under the feet, the arms and legs, the blade, lying
  *    down), the moves laid over it (sections 16c, 17o, 16f, a roll, a game's own poses: each steps its own weight), the limbs at their lengths, the
@@ -5853,8 +5802,21 @@ E.Blob = Blob;
 
 /* =============================================================================
  * 13. TILE MAP  floor texture baked per view, walls as extruded boxes, collision
- *    cells: array of type ids (0 = floor). types: { id: { h, top, side, line, cut, cutH } }
- *    floorTex(x, y) -> [r, g, b] or null  (called per pixel when a view is first used)
+ *    new E.TileMap({ rows, legend, types, floorTex }): rows are text, a character a cell. legend says what a character is: a
+ *    number is a wall type, a string a spawn tag (map.find), { tile, floor, spawn, block } any of them together. Or
+ *    { w, h, types }: open floor to build in code with map.fill, map.setFloor and map.set.
+ *    cells: array of type ids (0 = floor). types[id]: { h: its height, top, side, line, course: colors; face, roof: materials
+ *    (13b); cut: true (it drops to cutH where it stands in front of the floor); slope, h0 (13c); friction (13d) }, and to make
+ *    a facade of it windows: true or { w, h, step, from, lit }, door: { chance, color }, shutters: color, balcony: { z, color },
+ *    arch: { chance }, beam: color. Anything else on a wall is decorate(face), called as the face is baked, so it costs a frame
+ *    nothing: face.side, u0..u1 along the wall in world units (patterns line up across cells), z0..z1, at(u, z),
+ *    quad(u0, z0, u1, z1, color), line, dot, tones, view.
+ *    floorTex(x, y, tag, view) -> [r, g, b] or null, called per pixel when a view is first used; or floorMat, floorMats (13b).
+ *    THE HEIGHT RULES, one for collision, standing, sight, reach, paths and drawing (E.HEIGHTS): a body's z is its feet. A cell's
+ *    top is map.height(cx, cy), 0 on the floor, and a wall is solid from 0 up to it. A body stands on the highest top within
+ *    z + 2 (its step) under its footprint. Eyes are at z + 30 and see a target at z + 22; a body's own eye and chest win (a
+ *    crouched one's are lower). Two things within 8 are on the same level. E.dist is 3D, E.overlap flat, E.inArc flat unless
+ *    it is given dz.
  * ============================================================================= */
 /**
  * Parse an ASCII level (top row first; every character is one tile). legend maps a character to
@@ -6952,6 +6914,14 @@ TileMap.prototype._floorColor = function (id, x, y, tag, view) {
 
 /* =============================================================================
  * 14. FLOW FIELD  BFS distance map toward a target: cheap pathfinding for crowds
+ *      const flow = new E.FlowField(map, { climb: 56, drop: 56, jump: 60 });   // one field for every body going there
+ *      each step: flow.update(hero.x, hero.y);   // or [[x, y], ...]: the nearest. It works again only when the target's cell or the map changes
+ *                 const [dx, dy] = flow.dir(e.x, e.y, hero.x, hero.y);   // for each body
+ *    It walks the tops a body can stand on (THE HEIGHT RULES, section 13): cells side by side connect when their tops differ by at
+ *    most step (2), or by up to climb going up and drop going down, so a guard on a roof has a field across the roofs, and one that
+ *    climbs chases between levels. jump, the widest gap, links roofs a leap clears; a climb costs more than a leap.
+ *    flow.next(x, y) -> { x, y, z, kind: 'walk' | 'climb' | 'drop' | 'jump', edge } is for a body that has to press something: on the ground
+ *    it presses jump for a 'climb' or a 'jump' once edge is under its radius and a little, and E.Mover does the rest.
  * ============================================================================= */
 class FlowField {
   /**
@@ -7089,17 +7059,20 @@ E.FlowField = FlowField;
 /* =============================================================================
  * 15. TEXTURE HELPERS for floorTex functions
  * ============================================================================= */
-/** floor textures for a TileMap's floorTex(x, y), each giving [r, g, b] at a world point; as materials too: floorMat: 'grass' */
+const FLAG_PAL = { stones: ['#6b6f5a', '#767a63', '#626653'].map(hex), mortar: hex('#3a3c31'), hi: hex('#8b8f75'), lo: hex('#51543f'), speck: hex('#45473a') };
+/** floor textures for a TileMap's floorTex(x, y), each giving [r, g, b] at a world point; as materials too: floorMat: 'grass'.
+ *  Each has colors of its own, and takes yours as hex colors: E.tex.grass(x, y, { base: '#4a7a3a' }) */
 E.tex = {
-  /** stone flagstones with running-bond rows. pal: {stones:[hex..], mortar, hi, lo, speck} */
-  flagstone(x, y, pal, size = 16) {
-    const row = Math.floor(y / size), off = (row & 1) * size / 2, col = Math.floor((x + off) / size), lx = x + off - col * size, ly = y - row * size;
-    if (lx < 1 || ly < 1) return pal.mortar;
-    const h = hash2(col, row); let c = pal.stones[(h * pal.stones.length) | 0];
-    if (lx < 2 || ly < 2) c = pal.hi; else if (lx > size - 1.5 || ly > size - 1.5) c = pal.lo;
-    const n = hash2(Math.floor(x * 1.3), Math.floor(y * 1.3)); if (n < .05) c = pal.speck;
-    if (h > .93 && lx > 3 && lx < size - 3 && Math.abs(lx - ly * .7 - 3) < .6) c = pal.mortar;
-    return c;
+  /** stone flagstones in running-bond rows. o: { stones: [a few], mortar, hi, lo, speck } colors; size: a stone's (16) */
+  flagstone(x, y, o = FLAG_PAL, size = 16) {
+    const col = k => { const c = o[k] || FLAG_PAL[k]; return typeof c === 'string' ? hex(c) : c; };
+    const row = Math.floor(y / size), off = (row & 1) * size / 2, cx = Math.floor((x + off) / size), lx = x + off - cx * size, ly = y - row * size;
+    if (lx < 1 || ly < 1) return col('mortar');
+    const h = hash2(cx, row), S = o.stones || FLAG_PAL.stones;
+    if (h > .93 && lx > 3 && lx < size - 3 && Math.abs(lx - ly * .7 - 3) < .6) return col('mortar');   // (a crack)
+    if (hash2(Math.floor(x * 1.3), Math.floor(y * 1.3)) < .05) return col('speck');
+    if (lx < 2 || ly < 2) return col('hi'); if (lx > size - 1.5 || ly > size - 1.5) return col('lo');
+    const c = S[(h * S.length) | 0]; return typeof c === 'string' ? hex(c) : c;
   },
   /** grass with darker tufts and a few flowers. o: { base, dark, light, flower } hex colors */
   grass(x, y, o = {}) {
@@ -7137,9 +7110,8 @@ E.tex = {
 };
 
 // the floor textures as materials: floorMat: 'dirt' draws E.tex.dirt, and the same names work on every other surface
-const FLAG_PAL = { stones: ['#6b6f5a', '#767a63', '#626653'].map(hex), mortar: hex('#3a3c31'), hi: hex('#8b8f75'), lo: hex('#51543f'), speck: hex('#45473a') };
 Object.assign(MATERIALS, {
-  flagstone: { color: '#6b6f5a', pattern: 'stones', size: 8, floor: (x, y) => E.tex.flagstone(x, y, FLAG_PAL) },
+  flagstone: { color: '#6b6f5a', pattern: 'stones', size: 8, floor: (x, y) => E.tex.flagstone(x, y) },
   dirt: { color: '#9a7048', pattern: 'speck', floor: (x, y) => E.tex.dirt(x, y) },
   water: { color: '#2f7fd0', pattern: 'glaze', floor: (x, y) => E.tex.water(x, y) },
   planks: { color: '#9d6a3f', pattern: 'planks', bw: 6, floor: (x, y) => E.tex.planks(x, y) },
@@ -7778,7 +7750,9 @@ E.Platformer = Platformer;
  *    .15), carry (a conveyor's speed), bounce (a spring's jump speed), crumble (seconds it holds once stood on, then falls
  *    away until respawn seconds pass: level.update(dt) each step). swingFrom(x, z) hangs it from a point (a grapple, a
  *    whip): a pendulum it pumps with left and right, let go of with jump at its speed. State for the rig and the game:
- *    crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash.
+ *    crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash. Numbers:
+ *    crawlSpeed (a share of its run: .45), swimSpeed (run * .7), pump (how hard the stick drives a swing: 4).
+ *    What level.move says of it each step, as of any box it moves: hitCeiling, bumped, onOneWay (it stands on a one-way tile).
  *    acrobatics (true: all of them; { dive: false } leaves one out) adds the jumps a run strings together:
  *      chain     a jump within a moment of landing goes higher, and a third at a run higher still, somersaulting
  *      long      down and jump at a run: a low leap half as far again as a jump
@@ -7792,7 +7766,9 @@ E.Platformer = Platformer;
  *    trick names the move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide',
  *    'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed. Its numbers: chainBoost
  *    ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300). With momentum,
- *    down is the roll and the charge: the long jump and the backflip are the other bodies'.
+ *    down is the roll and the charge: the long jump and the backflip are the other bodies'. Building for them: a gap 6
+ *    tiles wide wants the long jump, a ledge 5 or 6 tiles up the triple or the backflip, a floor of crumble tiles the
+ *    slam, a gap 1 tile high under a wall the slide.
  *    lively (true: all of them; { fidget: false } leaves one out) has the body show what it is doing besides moving. It
  *    never changes how the body moves: only what it reports and how the rig stands.
  *      push      held against a wall it stands at, it leans in and shoves (pushing: the wall's side)
@@ -7956,7 +7932,7 @@ Object.assign(Platformer.prototype, {
     if (ducks && this.onGround && !this.climbing && ok && !this.rolling && c.down && !this.crouching && !(this.momentum && Math.abs(this.vx) > this.run * .5) && !level.touching({ x: this.x, z: this.z - 3, w: 2, h: 3 }, 'ladder')) { this.crouching = true; this.h = h0 * .5; }   // (not on a ladder's top: down climbs down it, in update)
     if (this.crouching && (!c.down || !this.onGround) && !_solidIn(level, { x: this.x, z: this.z + h0 * .5, w: this.w - 1, h: h0 * .5 })) {
       this.crouching = false; this.h = h0;
-      if (this.charge > 0) { this.rolling = true; this.h = h0 * .5; this.vx = this.facing * (this.run * 1.4 + this.charge * this.run * 1.6); this.charge = 0; this.dashed = true; }
+      if (this.charge > 0) { this.rolling = true; this.h = h0 * .5; this.vx = this.facing * (this.run * 1.4 + this.charge * this.run * 1.6); this.charge = 0; }
     }
     if (this.crouching) {
       if (this.momentum && c.jumpPressed && !(c.down && this.onOneWay)) { consume('jump'); this.charge = Math.min(1, (this.charge || 0) + .3); }
@@ -9097,7 +9073,8 @@ E.Action = Action;
  *    water, and slide along them.
  *      const hero = new E.Mover({ x, y, r: 5 });   // a Body, so map.collide, groundAt and the height rules all apply
  *      each step: hero.update(dt, map, game.input) (with new E.Game({ input: 'THIRDPERSON' })), or for an AI an intent
- *        { move: [dx, dy] (a ground direction, length <= 1), sprint, crouch, jumpPressed };   rig.update(dt, hero.rigState())
+ *        { move: [dx, dy] (a ground direction, length <= 1; under .55 it walks), sprint, crouch, jumpPressed };
+ *        then rig.update(dt, hero.rigState())
  *        (with cut, section 17r, also jump: true while it holds the jump button)
  *    read: onGround, action (the E.Action playing: climbing, vaulting, rolling; null when free), crouch, sprinting,
  *    fell (how far it fell, on the step it lands), hurt (that fall was over hurtAt), inHazard (it came down in deep water
@@ -9107,8 +9084,10 @@ E.Action = Action;
  *    on (mover.wall: the face, map.wall's); the stick moves it up, down and along the face as the screen shows it (up the
  *    screen is up the wall; an AI's intent: move [along, -up]); it turns outer and inner corners, a jump press leaps up
  *    (climbJump) or, pulling away, pushes off; at the top it pulls up (climbUp), at the floor it stands, crouch lets go.
- *    It holds a face from in front of it, and the map's edge is not a wall to hold.
- *    GLIDING (glide: true): a jump press in the air, glideMin over the ground, opens it: it sinks at glideSink, steers at
+ *    It holds a face from in front of it, and the map's edge is not a wall to hold. A wall up to climbMax (82) is still a
+ *    ledge, pulled up onto at once: lower it (30) for low roofs to be climbed hand over hand too.
+ *    GLIDING (glide: true): a jump press in the air, glideMin over the ground, opens it (just off an edge, within coyote, the
+ *    press is still a jump); the rig hangs by its hands, for the game to draw a sail over: it sinks at glideSink, steers at
  *    glideSpeed, takes no fall damage, rises over an updraft (lift: a speed, or a function of the mover), and closes on a
  *    press, on landing, or at a wall (where a climber takes hold). STAMINA (staminaMax > 0): climbing, climb jumps, gliding
  *    and sprinting draw on it (tire: per second, a climb jump each), standing refills it (staminaRegen); at 0 it lets go of
@@ -9966,8 +9945,8 @@ Object.assign(Mover.prototype, {
  *    knock(from, o) returns true when the hit landed. from: who or what hit it ({ x, y }: it is thrown the other way),
  *    or the way it is thrown (an angle or [dx, dy]). A hit ends what the body was doing: an action, a climb, a glide,
  *    a trick, a carry (the thing drops). It turns to the blow ({ turn: false }: it keeps its facing), leaves the ground
- *    with the shove (speed 90 and up 80; a hard one 120 and 130) and has no control while stun runs (.3 s): the stick
- *    does nothing and it slides to a stop. { down: true }: it lands on its back (downed), lies there (lie: .35 s) and
+ *    with the shove ({ speed: 90, up: 80 }; a hard one 120 and 130: name less near a drop) and has no control while stun runs
+ *    (.3 s): the stick does nothing and it slides to a stop. { down: true }: it lands on its back (downed), lies there (lie: .35 s) and
  *    gets up (the getUp action); a jump press on the ground gets it up at once, and quicker. Hits miss (invulnerable;
  *    knock returns false) from the blow until mercy (.6 s) after it has control again, as they do in a roll's safe
  *    part, on a carried body and in the hazard; { force: true } lands all the same (never on a carried body). Knocked
@@ -10135,7 +10114,8 @@ Object.assign(Mover.prototype, {
  *    go. It does not catch with its hands full, knocked, afloat, in a slam, a dive or a slide, with its back to the
  *    wall, or for a moment after letting go; a hit knocks it off, and it lets go when another body picks it up
  *    (heldBy), the game moves it off its hold, or the lip under its hands goes (map.set).
- *      { lower: false } leaves the lowering out, { mantle: false } the scramble; tire.hang: stamina a second hanging
+ *      { lower: false } leaves the lowering out (for a guard your code walks off edges), { mantle: false } the scramble;
+ *      held toward the wall it pulls up after a third of a second; tire.hang (10, say): stamina a second hanging
  *      spends (0: none; out of it, it lets go). The rig hangs and shimmies (its state: hang, hangZ, shimmy).
  *    In a section of its own: a copy whose game never writes ledge can drop it
  * ============================================================================= */
@@ -10374,7 +10354,7 @@ Object.assign(Mover.prototype, {
  * 17m. MOVER SHOVES  the ground views' body pushes and pulls the solid shapes a game lets it (section 21g): a block
  *    slid onto a switch, a crate dragged under a ledge to climb by. new E.Mover({ shove: true }), and for each solid
  *    it may move: const crate = map.solid('crate', x, y, 0); crate.pushable = true (a number: its share of the speed,
- *    .5 for a heavy one).
+ *    .5 for a heavy one). Draw it where it is now: r.shape(crate.shape, crate.px, crate.py, crate.z, crate.o).
  *      push   run head-on at a face of the block, on the floor it stands on: the body leans into it (shoving: the
  *             solid), and after shoveDelay (.25 s) the block gives and slides straight along its own axis at
  *             shoveSpeed (30 a second), the body walking behind it. Steering off the face, a jump, a crouch or the
@@ -10505,6 +10485,10 @@ Object.assign(Mover.prototype, {
  *    from the point to the rig's hands. tire.swing is the stamina a second in the air on the rope costs (0: none):
  *    out of stamina it lets go. The body is a point under its hands: a wall stops its middle, not its feet swung out,
  *    there are no ceilings, and the rope itself passes through walls. Not in the agent edition.
+ *    Drawing the rope, after rig.update: const S = hero.swinging, h = rig.hand('R'); if (S) r.queue(hero.x, hero.y, hero.z, g => {
+ *      const a = r.w(h[0], h[1], h[2]), b = r.w(S.x, S.y, S.z); E.px.line(g, a[0], a[1], b[0], b[1], '#d8c890'); });
+ *    Building for it: a swing gives back a little less height than it began with, so over a pit between banks of one height
+ *    reel in as it goes (a len some 15 shorter), or let ledge: true catch the far lip.
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the swing is its pose: a copy without the Platformer keeps it for this)
 Object.assign(Mover.prototype, {
@@ -10647,6 +10631,7 @@ Object.assign(Mover.prototype, {
  *    The figure: rigState's pole (the hands going hand over hand above the head, the knees out, the feet clamped
  *    on; poleSlide: both hands together, the legs long); on the top it is the rig's crouch with balance. Any game
  *    may ask its rig for them: rig.update(dt, { pole: 6, vz: 30 }). Not in the agent edition.
+ *    Building for it: a kick off a pole carries some 50 to the next one, caught a little higher than the last was left.
  * ============================================================================= */
 const POLE_HANG = 22, POLE_MOUNT = .34;   // how far under a pole's top its feet stop (its hands are at the top); seconds from there onto the top, or back
 Object.assign(Mover.prototype, {
@@ -10830,6 +10815,9 @@ HOOKS.pole = function (dt, s) {
  *    swingMove: the speed it goes at, its hands going one over the other at that pace; down a line both hands hold
  *    and the body trails behind them). Any game may ask its rig for it: rig.update(dt, { swing: 0, swingMove: 34 }).
  *    Not in the agent edition.
+ *    Building for it (a rig of size 1): it hangs with its feet 33 under the rail, so a plain jump reaches one up to 66 over
+ *    the floor, one under 39 is too low to hang from, and it swings off across some 36 to the next. A line whose lower end is
+ *    36 or less over the floor sets it down running.
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hang is its pose: a copy without the Platformer keeps it for this)
 Object.assign(Mover.prototype, {
@@ -11598,6 +11586,12 @@ E.pattern = {
  *    saw, sine and noise voices, ready-made sound effects and a step sequencer.
  *    Browsers allow sound only after the first key press or click; the engine
  *    waits for that by itself, so call sfx() and music() whenever you like.
+ *    THE MUSIC CLOCK. A song's place is game time (audio.pos), not the sound's, so a beat lands on the same step headless and
+ *    on any device, and the sound is held to it: time gameplay to audio.pos, audio.at(step, fn) and audio.onBeat(fn).
+ *    { sync: true } pauses the song with the game. One song in layers beats cuts between songs: name the tracks, start the
+ *    extra ones with on: false and bring them in with audio.layer('drums', 1, .5); audio.tempo(bpm) for a hurry-up,
+ *    audio.sting(song, { at: 'bar' }) for a jingle on the next bar, music(song, { fade: 1 }) to cross over. Every track loops on
+ *    its own length, so a short bass runs on under a long melody.
  * ============================================================================= */
 const NOTE_RE = /^([A-Ga-g])([#b]?)(-?\d)$/, SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** note name -> frequency: E.note('A4') = 440, E.note('C#5'), E.note('Bb2'). Numbers pass through */

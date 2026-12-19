@@ -55,7 +55,14 @@ check("the fixture's kit carries the module after the engine, minified with its 
 check("the fixture's kit header names its module", /Its modules follow it[\s\S]{0,160}?manual:\s+fixture\./.test(fx));
 const others = kits.filter(f => f !== 'my-3d2dge-fixture.html' && read('dist/kits/' + f).includes('engine/modules/fixture.js'));
 check('every other kit leaves it out (' + (kits.length - 1) + ')', !others.length, others.join(', '));
-check('dist/my-3d2dge.js is the core and the module', read('dist/my-3d2dge.js').startsWith('/*!\n * my-3D2dge v') && read('dist/my-3d2dge.js').includes('my-3D2dge module FIXTURE'));
+{
+  // the copy an agent is handed: the card first, then the line each section starts on (the module's too), then the code
+  const L = read('dist/my-3d2dge.js').split('\n'), at = L.indexOf('## Sections of this file'), list = [];
+  for (let i = at + 2; at > 0 && L[i] !== undefined && L[i] !== '*/'; i++) list.push(/^ *(\d+) (.+)$/.exec(L[i]));
+  const off = list.filter(m => !m || !(L[m[1] - 1].startsWith(' * ' + m[2]) || L[m[1] - 1].toLowerCase().startsWith('my-3d2dge ' + m[2].split(':')[0] + ' v')));
+  check('dist/my-3d2dge.js opens with the card', L[0] === '/*!' && L.slice(0, 20).some(l => l.startsWith('# my-3D2dge API card')));
+  check('it lists every section at the line it starts on, the module\'s too', list.length > 60 && !off.length && list.some(m => /^module fixture/.test(m[2])), off.slice(0, 3).map(m => m && m[0]).join(' | '));
+}
 
 console.log('doctrine and the index');
 const d = node(['tools/doctrine-check.mjs']);

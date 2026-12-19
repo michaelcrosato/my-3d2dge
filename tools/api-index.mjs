@@ -15,6 +15,9 @@
 // A doc comment's options, one to a line as "- name: what it does" (or "- a, b: ...", with the lines under it that start
 // no other), become lines of their own named by their owner: `new E.Game({ expand })`, `shell.show('help')` for
 // "- 'help': ...", `E.shapeMesh() → groups` for "- → groups: ..."; a long description splits so a search finds the clause.
+// A class's later sections (Object.assign(Mover.prototype, {...}): section 17s gives the Mover its bonk) give its instances fields
+// too: each public one their code reads or sets is a line, with the constructor's clause for it, else the sentence its section's
+// header has, and the section's number: so an option is in the index as soon as its header says what it does.
 // A constructor's line ends with the name its instances go by (`new E.Attack(...) → slash`: its methods are slash.*), and
 // a contents block after the examples gives each section's line and its classes' instance names.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -33,6 +36,8 @@ const INST = { Game: 'game', Input: 'input', Screen: 'game.screen', Renderer: 'r
   TileMap: 'map', PlatformMap: 'level', Humanoid: 'rig', Blob: 'blob', Body: 'body', Platformer: 'hero', FlowField: 'flow', Bullets: 'shots',
   Attack: 'slash', Combo: 'combo', ChipAudio: 'game.audio', Dialog: 'talk', Menu: 'menu', Backdrop: 'backdrop', GPULighting: 'game.gpu',
   FullScreen: 'fullscreen', Settings: 'settings', HubWorld: 'W' };
+// what a section's code calls `this` that is no field of the body's: a canvas context's in a drawing hook, the rig's
+const NOT_FIELDS = new Set(['fillStyle', 'm', 'o', 't', 'blink', 'shell']);
 // objects inside a class whose own fields are part of the API: game.cam.offset, game.stats.frameMs
 const NESTED = { Game: ['cam', 'stats'] };
 
@@ -80,11 +85,40 @@ function scan(src) {
     for (let i = 0; i < L.length; i++) { const m = /^(\w+)\.prototype\.(\w+) = function\s*\(/.exec(L[i]); if (m && m[1] === name && !methods.has(m[2])) methods.set(m[2], i); }
     // and getters: Object.defineProperty(Game.prototype, 'lights', { get() {...} }) (a field made when first read: the agent edition's stand-in)
     for (let i = 0; i < L.length; i++) { const m = /^Object\.defineProperty\((\w+)\.prototype, '(\w+)'/.exec(L[i]); if (m && m[1] === name && !methods.has(m[2])) methods.set(m[2], i); }
+    // the fields its later sections give it: [the section that says what each is, its words there]
+    const later = new Map(), ext = [], used = new Set(), own = code => { for (const m of code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*/g, '').matchAll(/\bthis\.([a-z]\w*)\b(?!\s*\()/g)) used.add(m[1]); };
+    for (const [k, x] of sections.entries()) {
+      const part = L.slice(x.at, k + 1 < sections.length ? sections[k + 1].at : L.length), text = part.join('\n'), head = text.slice(0, text.indexOf('*/'));
+      const mine = part.some(l => l.startsWith(`Object.assign(${name}.prototype, {`)); if (!mine && !(x.at <= c.at && c.at < x.at + part.length)) continue;
+      ext.push([x.n, head.replace(/={10,}/g, '').replace(/\n \* ?/g, '\n').replace(/\s+/g, ' ').replace(/^.*?\d+[a-z]?\. [A-Z][A-Z ]+ /, '')]);
+      if (!mine) continue;
+      own(text.slice(head.length));
+      // (a helper the two bodies share calls the body b: what it reads there, where the header has words for it)
+      for (const m of text.slice(head.length).replace(/(^|\s)\/\/.*/g, '').matchAll(/\bb\.([a-z]\w{3,})\b(?!\s*\()/g)) if (sentence(ext[ext.length - 1][1], m[1])[0]) used.add(m[1]);
+    }
+    if (ext.length > 1) own(L.slice(c.at, c.end).join('\n'));   // (what its own code only reads: the option that turns a later section on)
+    for (const f of used) if (!fields.has(f) && !methods.has(f)) {
+      const [, words, n] = ext.map(([n, text]) => [...sentence(text, f), n]).reduce((a, b) => b[0] > a[0] ? b : a, [0, '', ext[0] && ext[0][0]]);
+      later.set(f, [n, words]);
+    }
     // a subclass lists only what it adds: the fields its parent sets are the parent's
-    if (c.parent) { const P = members(c.parent); if (P) for (const f of P.fields.keys()) if (!/Object\.assign/.test(L[fields.get(f)] || '')) fields.delete(f); else if (P.fields.has(f)) fields.delete(f); }
-    return { methods, fields, defaults };
+    if (c.parent) { const P = members(c.parent); if (P) for (const f of [...P.fields.keys(), ...P.methods.keys()]) later.delete(f); if (P) for (const f of P.fields.keys()) if (!/Object\.assign/.test(L[fields.get(f)] || '')) fields.delete(f); else if (P.fields.has(f)) fields.delete(f); }
+    return { methods, fields, defaults, later };
   };
   return { L, sections, section, top, classes, spaces, members };
+}
+
+/** what a section's header says of `name`: [how surely it says what the name is, the sentence, cut to some 260 letters round
+ *  the name]: 3 where it is the option that turns the section on ("new E.Mover({ bonk: true })": what the section is), 2 where it is given a meaning
+ *  ("bonkBack: 60", "sliding (...)"), 1 where it is only used, 0 where it is not named */
+function sentence(text, name) {
+  const all = text.split(/(?<=[.;])\s+(?=\S)/), B = '\\b' + name + '\\b', find = re => all.find(x => new RegExp(re).test(x));
+  const on = find('new E\\.\\w+\\(\\{ ' + name + ':'), means = find(B + '(?::| \\(| is | says | = )'), t = on || means || find(B);
+  if (!t) return [0, ''];
+  if (on) return [3, all[0]];   // (what the section is)
+  const sure = means ? 2 : 1, at = t.search(new RegExp(B)); if (t.length <= 260) return [sure, t.replace(/;$/, '')];
+  const from = at < 130 ? 0 : t.lastIndexOf(' ', at - 110) + 1, to = t.indexOf(' ', Math.min(t.length - 1, from + 240));
+  return [sure, (from ? '... ' : '') + t.slice(from, to < 0 ? undefined : to) + (to < 0 ? '' : ' ...')];
 }
 
 // an option's line in a doc comment: "- name: what it does", "- a, b: ...", "- 'title': ...", "- → result: ..."
@@ -218,9 +252,15 @@ export function build() {
       const shared = (F.L[i].match(/this\.(?!_)\w+\s*=(?![=>])/g) || []).length > 1 || /Object\.assign\(this/.test(F.L[i]), dv = mem.defaults.get(f);
       const init = initial(F.L[i], f) || (dv && /^(-?[\d.]+|'[^']*'|true|false|null)$/.test(dv) ? dv : '');
       // a nested object's own fields: one clause each in the comment above (its own line keeps the rest)
-      const lit = (NESTED[k] || []).includes(f) && /=\s*\{(.*)\};?/.exec(F.L[i]), sub = lit ? [...lit[1].matchAll(/(?:^|,)\s*(\w+)\s*:/g)].map(m => m[1]).filter(n => !n.startsWith('_')) : [];
+      const lit = (NESTED[k] || []).includes(f) && /=\s*\{(.*?)\};/s.exec(F.L.slice(i, i + 6).join('\n').replace(/\/\/.*/g, '').replace(/=>\s*\{[^{}]*\{[^{}]*\}[^{}]*\}|\([^()]*\)/g, '')), sub = lit ? [...lit[1].matchAll(/(?:^|,)\s*(\w+)\s*:/g)].map(m => m[1]).filter(n => !n.startsWith('_')) : [];
       add(sec, `${inst}.${f}` + (init ? ' = ' + init : ''), cut(docAt(F, i, f, shared), sub), !!(amem && amem.fields.has(f)), `${k}.${f}`, i);
       for (const n of sub) add(sec, `${inst}.${f}.${n}`, docAt(F, i, n, true), !!(amem && amem.fields.has(f)), `${k}.${f}.${n}`, i);
+    }
+    // the fields of its later sections: the constructor's clause for it, else its section's words
+    const ctor = [...mem.fields.values()].find(i => /Object\.assign\(this/.test(F.L[i]));
+    for (const [f, [n, words]] of [...mem.later].filter(([f]) => !protoNames.includes(f) && !NOT_FIELDS.has(f)).sort((a, b) => a[0] < b[0] ? -1 : 1)) {
+      const clause = ctor === undefined ? '' : docAt(F, ctor, f, true), doc = clause || words;
+      add(sec, `${inst}.${f}`, doc && `${doc.replace(/[.;]$/, '')} (section ${n})`, !!(amem && (amem.fields.has(f) || amem.later.has(f))), `${k}.${f}`, ctor);
     }
   };
   for (const k of Object.keys(E).sort()) {
