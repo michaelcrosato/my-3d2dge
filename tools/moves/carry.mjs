@@ -1,16 +1,16 @@
 // A change of move keeps its motion (engine section 11d, the frame's switch): a pose that leaps is come to from where the figure was, round
-// its hips and its shoulders, over about .08 s, as it is seen alone. Headless, the full engine.
+// its hips and its shoulders, over about .08 s, as it is seen alone. Headless.
 //   --matrix   every state of figure-states.mjs into every other: how far a joint moves in a step, today and carried (about 20 s; the test takes a share)
 // Usage: node tools/moves/carry.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 import { STATES } from '../figure-states.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
-const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); for (const f of [EDITIONS.full, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) {
-  const src = readFileSync(join(root, f), 'utf8'), feel = 'if (HOOKS.feel) HOOKS.feel.call(this, dt, s);', clock = 'HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined', plant = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);'; if (f === EDITIONS.full && !(src.includes(feel) && src.includes(clock) && src.includes(plant))) throw new Error('carry.mjs leaves the reactions (section 11e), the walk\'s waiting clock (11g) and the feet that stay put (11i) out by the lines that call them, and one is not there');
+const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); for (const f of [CORE, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) {
+  const src = readFileSync(join(root, f), 'utf8'), feel = 'if (HOOKS.feel) HOOKS.feel.call(this, dt, s);', clock = 'HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined', plant = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);'; if (f === CORE && !(src.includes(feel) && src.includes(clock) && src.includes(plant))) throw new Error('carry.mjs leaves the reactions (section 11e), the walk\'s waiting clock (11g) and the feet that stay put (11i) out by the lines that call them, and one is not there');
   vm.runInContext(src.replace(feel, '').replace(clock, 'undefined').replace(plant, ''), ctx, { filename: f });   // (the same switch turns on the reactions, whose breathing and flinch are not today's, the clock that waits and the feet that stand: react.mjs has the first, and the two together, stride.mjs the clock, feet.mjs the feet)
 }
 const E = ctx.My3D2dge, DT = 1 / 120, base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0, gait: true }, K = ['hipC', 'shC', 'head', 'kneeL', 'kneeR', 'footL', 'footR', 'elbowL', 'elbowR', 'handL', 'handR'], dist = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));

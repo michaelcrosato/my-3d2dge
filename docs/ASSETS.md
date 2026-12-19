@@ -1,10 +1,9 @@
 # Objects and materials as data
 
-The full engine draws still objects (barrels, tables, trees, wells) from a few lines of data, in every view and facing,
+The engine draws still objects (barrels, tables, trees, wells) from a few lines of data, in every view and facing,
 with the house shading and outline, and gives every surface (floors, wall faces, wall tops, platform tiles, the objects'
 own faces) a material from one open registry. An object costs one to a few hundred tokens of data (the core's median is
-125); you check it headless with one command. Read this card whole before you write one. (The agent edition keeps the
-registries and ignores the calls: `E.addAssets` returns empty lists, the others null.)
+125); you check it headless with one command. Read this card whole before you write one.
 
 ## Use one
 

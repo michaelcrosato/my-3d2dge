@@ -15,7 +15,7 @@
 // then alone, on the screen: only that counts, and the summary names it, for its test to be mended.
 // What counts as changed: source files, not what the build writes (examples/, dist/, index.html) and not the changelog. A change to
 // the engine, the build, the engine's loader or the dependencies runs everything (package.json's scripts are none: a change to
-// them alone runs the quick checks); a change to a module (engine/modules/) runs contract, agent and modules, and the kits,
+// them alone runs the quick checks); a change to a module (engine/modules/) runs contract and modules, and the kits,
 // kits-node and phone tests (kit3d, in 3D) of the kits that carry it; an asset set (src/assets/sets/) the same four
 // of the kits that inline it; a doc in a folder of code (a .md under src/ or engine/: Emberdeep's DESIGN.md and
 // TUNING.md) only a suite that names it whole (DOC, below). Three suites play every clip, every mode of 52in1's harness
@@ -77,7 +77,6 @@ const SUITES = [
   ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs'], { cores: 1, mins: 0.4 }],   // (no browser: each 2D kit in a stand-in page, its bot to the end; under a minute)
   ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'engine/modules/', 'tools/contract-test.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: 0.3 }],   // (the cards' examples and paths; 52in1's client and its round.js: E.Hub's checks run over the one and against the other)
   ['card', 'node tools/card-test.mjs', ['API.md', 'tools/card-test.mjs']],   // (no browser: a second; every call the card writes down, made as it is written)
-  ['agent', 'node tools/agent-test.mjs', ['API.md', 'AI_GUIDE.md', 'src/mocap/', 'src/starter/', 'engine/modules/', 'tools/agent-test.mjs', 'tools/cmu.mjs', 'tools/asf-amc.mjs', 'tools/mocap-lib.mjs'], { mins: 0.6 }],
   ['motion', 'node tools/motion-test.mjs', ['tools/motion-test.mjs', 'tools/fixtures/motion.html', 'tools/filmstrip.mjs']],   // (the white fade and the screen filter: seconds)
   ['players', 'node tools/players-test.mjs', ['tools/players-test.mjs', 'tools/fixtures/players.html', 'tools/filmstrip.mjs'], { mins: 0.2 }],
   ['traversal', 'node tools/traversal-test.mjs', ['tools/traversal-test.mjs', 'tools/fixtures/traversal.html', 'tools/filmstrip.mjs'], { mins: 0.8 }],
@@ -85,8 +84,8 @@ const SUITES = [
   // all of them run in turn in one process
   ['moves', 'node tools/moves-test.mjs', ['tools/moves-test.mjs', 'tools/moves/'], { mins: 3.8, cores: 1, parts: [['--part 1/3', 1.3], ['--part 2/3', 1.5], ['--part 3/3', 1.0]] }],   // (no browser: the engine in Node)
   ['views', 'node tools/views-test.mjs', ['tools/views-test.mjs', 'tools/fixtures/bigmap.html', 'tools/filmstrip.mjs'], { mins: 0.4 }],   // (a TileMap's floor baked in chunks, its big map in three views)
-  ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/agent-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
-  ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'engine/my-3d2dge.js', 'engine/my-3d2dge-agent.js', 'tools/clips-test.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs']],   // (no browser: the engine in Node)
+  ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
+  ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'tools/clips-test.mjs', 'tools/cmu.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs']],   // (no browser: the engine in Node)
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/cmu.mjs', 'tools/asf-amc.mjs', 'tools/mocap-lib.mjs'], { mins: 2.8 }],
   ['ed-clips', 'node tools/ed-clips-test.mjs', ['src/emberdeep/', 'src/mocap/', 'tools/ed-clips-test.mjs'], { mins: 0.8 }],
   ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/fixtures/players.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs'], { mins: 1.5 }],
@@ -101,8 +100,8 @@ const SUITES = [
   // page, the kits' modules, the 3D engine and its libraries, the card the kits inline; the core is EVERYTHING's)
   ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'engine/my-3d2dge-3d.js', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
   // 52in1 sessions (E.Hub and E.HubWorld, engine/modules/hub.js and hub-world.js): 52in1's own round, bridges and
-  // client with the modules and their fixture, headless; then 52in1's harness in Chromium on the fixture, both
-  // editions, and on the play file and Emberdeep's page: the whole of hub-check's plan on the play file, which 52in1 has,
+  // client with the modules and their fixture, headless; then 52in1's harness in Chromium on the fixture,
+  // and on the play file and Emberdeep's page: the whole of hub-check's plan on the play file, which 52in1 has,
   // and Emberdeep's finish (every mode at every count, about twenty minutes), quick on --changed (four minutes) but when
   // 52in1's files or the test change; Emberdeep's round driven step by step in the scripted hub (ed-hub)
   ['hub-sim', 'node tools/hub-sim.mjs', ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs', 'tools/fixtures/hub.html'], { cores: 1, mins: 0.5 }],   // (no browser: seconds)

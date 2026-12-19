@@ -63,7 +63,7 @@ const walk = d => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e 
     for (const m of code.matchAll(/(?<!\bthis)\.(_[A-Za-z]\w*)\b/g)) {
       if (!PRIVATE.has(m[1]) || seen.has(m[1])) continue;
       seen.add(m[1]); n++;
-      fail('boundary', `${f} uses the engine's private ${m[1]}: ` + (PROMOTED[m[1]] ? `use ${PROMOTED[m[1]]}` : `use the public API, or make ${m[1]} public (the engine, the agent edition, API.md)`));
+      fail('boundary', `${f} uses the engine's private ${m[1]}: ` + (PROMOTED[m[1]] ? `use ${PROMOTED[m[1]]}` : `use the public API, or make ${m[1]} public (the engine, API.md)`));
     }
   }
   console.log(`2. the API boundary: ${n ? n + ' use(s) of engine-private members' : 'nothing outside engine/ uses its private members'}`);

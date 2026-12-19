@@ -1,5 +1,5 @@
-// Slopes in the ground views (both editions' E.TileMap, section 13c; E.Body's step, section 17; E.FlowField, section 14;
-// and in engine/my-3d2dge.js the Mover's word of them, section 17w): a wall type with slope is a hill's cell, each case
+// Slopes in the ground views (E.TileMap, section 13c; E.Body's step, section 17; E.FlowField, section 14; the Mover's word
+// of them, section 17w): a wall type with slope is a hill's cell, each case
 // scripted with no browser, at the engine's own 120 steps a second.
 //   1. a map with no slope is what it was: no word of one, and the heights it gives
 //   2. heights: a slope's top rises to the side it names, in one line; a hill's cells meet with no step; topAt, slopeAt
@@ -9,11 +9,11 @@
 //   5. off a hill's head, where it ends in a drop, and off a flank from its top, it falls
 //   6. a jump comes down on the slope, at its height there
 //   7. sight follows the slope: over the crest it sees, through the hill it does not
-//   8. ahead of a body a hill is no ledge, no gap and no drop (and no wall: the full edition); a flank is a wall and a
+//   8. ahead of a body a hill is no ledge, no gap and no drop, and no wall; a flank is a wall and a
 //      ledge
 //   9. a flow field goes up and over a hill by its foot and its head, not by its flanks; a block as high has no way up
-//  10. the full edition: a solid shape finds no footing on a slope
-//  11. the full edition's Mover: it walks, runs and sprints a hill on its feet; its rig's state says grade and camber
+//  10. a solid shape finds no footing on a slope
+//  11. the Mover: it walks, runs and sprints a hill on its feet; its rig's state says grade and camber
 //      on a slope and nothing of them on the level; a roll goes up and down the ground; no ledge is climbed and no gap
 //      leapt on a hill
 //  12. its block draws in every view, to each side: a top from straight above, flanks from the side
@@ -22,7 +22,7 @@
 import { load } from '../engine-lib.mjs';
 
 const warns = [], quiet = { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) };
-const ED = { full: load('full', { modules: [], console: quiet }), agent: load('agent', { modules: [], console: quiet }) };
+const E = load({ modules: [], console: quiet });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 const W = 40, row = (s = '') => s + '.'.repeat(W - s.length);
@@ -40,9 +40,8 @@ function push(E, map, o, vx, vy, steps, dt = DT) {
   return R;
 }
 
-for (const ed of ['full', 'agent']) {
-  const E = ED[ed], hill = mapOf(E, HILL);
-  console.log(`\n== the ${ed} edition ==`);
+{
+  const hill = mapOf(E, HILL);
 
   console.log('1. a map with no slope');
   {
@@ -136,38 +135,36 @@ for (const ed of ['full', 'agent']) {
     check('two slopes side by side are linked', f.d[i(10, 8)] === 4 && f.d[i(10, 10)] === 4);
   }
 
-  if (ed === 'full') {
-    console.log('10. a solid shape');
-    {
-      const m = mapOf(E, HILL), s = m.solid('crate', 120, Y, 0);
-      check('finds no footing on a slope, at its foot or on its top beside one', m.solidFits(s, 130, Y) === true && m.solidFits(s, 148, Y) === true && m.solidFits(s, 156, Y) === false && m.solidFits(s, 172, Y) === false && m.solidFits(s, 216, Y, 24) === true && m.solidFits(s, 188, Y, 24) === false);
-    }
+  console.log('10. a solid shape');
+  {
+    const m = mapOf(E, HILL), s = m.solid('crate', 120, Y, 0);
+    check('finds no footing on a slope, at its foot or on its top beside one', m.solidFits(s, 130, Y) === true && m.solidFits(s, 148, Y) === true && m.solidFits(s, 156, Y) === false && m.solidFits(s, 172, Y) === false && m.solidFits(s, 216, Y, 24) === true && m.solidFits(s, 188, Y, 24) === false);
+  }
 
-    console.log('11. the Mover');
-    const mover = (o, x = 120, y = Y, z = 0) => new E.Mover(Object.assign({ x, y, z, r: 5 }, o));
-    for (const [name, ctl, o] of [['a walk', { move: [.5, 0] }, {}], ['a run', { move: [1, 0] }, {}], ['a sprint', { move: [1, 0], sprint: true }, {}], ['an analog body\'s run', { move: [1, 0] }, { analog: true }], ['a body with every part on', { move: [1, 0], sprint: true }, { acrobatics: true, ledge: true, lively: true, analog: true, bonk: true }]]) {
-      const m = mover(o); let air = 0, acts = 0, off = 0, top = 0;
-      for (let i = 0; i < 700 && m.x < 300; i++) { m.update(DT, hill, ctl); if (!m.onGround) air++; if (m.action) acts++; top = Math.max(top, m.z); off = Math.max(off, Math.abs(m.z - hill.heightAt(m.x, m.y))); }
-      check(`${name} goes up, over and down on its feet`, m.x >= 300 && air === 0 && acts === 0 && top === 24 && off < 1e-9 && !m.bonking, `steps in the air ${air}, actions ${acts}, highest ${f1(top)}`);
-    }
-    {
-      const up = mover({}, 150); for (let i = 0; i < 40; i++) up.update(DT, hill, { move: [1, 0] });
-      const dn = mover({}, 250, Y, 16.5); for (let i = 0; i < 6; i++) dn.update(DT, hill, { move: [1, 0] });
-      const ac = mover({}, 176, Y, 12); for (let i = 0; i < 30; i++) ac.update(DT, hill, { move: [0, 1] });
-      const lv = mover({}, 100); for (let i = 0; i < 20; i++) lv.update(DT, hill, { move: [1, 0] });
-      const U = up.rigState(), Dn = dn.rigState(), A = ac.rigState(), Lv = lv.rigState();
-      check('its rig\'s state says grade: + uphill, - downhill', up.onGround && near(U.grade, .75) && near(U.camber, 0) && dn.onGround && near(Dn.grade, -.75), `${f2(U.grade)} going up, ${f2(Dn.grade)} going down`);
-      check('and camber: + where the ground rises toward its right hand', ac.onGround && near(A.grade, 0, 1e-9) && near(A.camber, -.75), `facing south across a hill that rises east (to its left): ${f2(A.camber)}`);
-      const jp = mover({}, 170, Y, hillZ(170)); jp.update(DT, hill, { jumpPressed: true }); jp.update(DT, hill, {});
-      check('on the level, in the air and on a map with no slope there is no word of either', !('grade' in Lv) && !('camber' in Lv) && !jp.onGround && !('grade' in jp.rigState()) && !('grade' in mover({}, 120).rigState()));
-    }
-    {
-      const rollAt = (x, dir) => { const m = mover({}, x, Y, hillZ(x)); m.update(DT, hill, {}); m.dodge(dir); let off = 0, n = 0; for (let i = 0; i < 120 && (i === 0 || m.action); i++) { m.update(DT, hill, {}); off = Math.max(off, Math.abs(m.z - hill.heightAt(m.x, m.y))); n++; } return { m, off, n }; };
-      const u = rollAt(162, 0), d = rollAt(188, Math.PI);
-      check('a roll goes up the ground and down it, and ends on its feet on it', u.m.x > 180 && u.off < .01 && u.m.onGround && d.m.x < 172 && d.off < .01 && d.m.onGround, `up: to x ${f1(u.m.x)}, ${f1(u.m.z)} up; down: to x ${f1(d.m.x)}, ${f1(d.m.z)} up; off the ground by ${f2(Math.max(u.off, d.off))} at the most`);
-      const j = mover({}, 150); let acts = new Set(), leapt = false; for (let i = 0; i < 200; i++) { j.update(DT, hill, { move: [1, 0], jumpPressed: i === 10 || i === 90 }); if (j.action) acts.add(j.action.name); if (j._leap) leapt = true; }
-      check('a jump at a hill\'s foot and one on its top are jumps: no ledge climbed, no gap leapt', ![...acts].some(a => a !== 'roll') && !leapt && j.x > 250, `it ends at x ${f1(j.x)}${acts.size ? ', with a landing ' + [...acts].join() : ''}`);
-    }
+  console.log('11. the Mover');
+  const mover = (o, x = 120, y = Y, z = 0) => new E.Mover(Object.assign({ x, y, z, r: 5 }, o));
+  for (const [name, ctl, o] of [['a walk', { move: [.5, 0] }, {}], ['a run', { move: [1, 0] }, {}], ['a sprint', { move: [1, 0], sprint: true }, {}], ['an analog body\'s run', { move: [1, 0] }, { analog: true }], ['a body with every part on', { move: [1, 0], sprint: true }, { acrobatics: true, ledge: true, lively: true, analog: true, bonk: true }]]) {
+    const m = mover(o); let air = 0, acts = 0, off = 0, top = 0;
+    for (let i = 0; i < 700 && m.x < 300; i++) { m.update(DT, hill, ctl); if (!m.onGround) air++; if (m.action) acts++; top = Math.max(top, m.z); off = Math.max(off, Math.abs(m.z - hill.heightAt(m.x, m.y))); }
+    check(`${name} goes up, over and down on its feet`, m.x >= 300 && air === 0 && acts === 0 && top === 24 && off < 1e-9 && !m.bonking, `steps in the air ${air}, actions ${acts}, highest ${f1(top)}`);
+  }
+  {
+    const up = mover({}, 150); for (let i = 0; i < 40; i++) up.update(DT, hill, { move: [1, 0] });
+    const dn = mover({}, 250, Y, 16.5); for (let i = 0; i < 6; i++) dn.update(DT, hill, { move: [1, 0] });
+    const ac = mover({}, 176, Y, 12); for (let i = 0; i < 30; i++) ac.update(DT, hill, { move: [0, 1] });
+    const lv = mover({}, 100); for (let i = 0; i < 20; i++) lv.update(DT, hill, { move: [1, 0] });
+    const U = up.rigState(), Dn = dn.rigState(), A = ac.rigState(), Lv = lv.rigState();
+    check('its rig\'s state says grade: + uphill, - downhill', up.onGround && near(U.grade, .75) && near(U.camber, 0) && dn.onGround && near(Dn.grade, -.75), `${f2(U.grade)} going up, ${f2(Dn.grade)} going down`);
+    check('and camber: + where the ground rises toward its right hand', ac.onGround && near(A.grade, 0, 1e-9) && near(A.camber, -.75), `facing south across a hill that rises east (to its left): ${f2(A.camber)}`);
+    const jp = mover({}, 170, Y, hillZ(170)); jp.update(DT, hill, { jumpPressed: true }); jp.update(DT, hill, {});
+    check('on the level, in the air and on a map with no slope there is no word of either', !('grade' in Lv) && !('camber' in Lv) && !jp.onGround && !('grade' in jp.rigState()) && !('grade' in mover({}, 120).rigState()));
+  }
+  {
+    const rollAt = (x, dir) => { const m = mover({}, x, Y, hillZ(x)); m.update(DT, hill, {}); m.dodge(dir); let off = 0, n = 0; for (let i = 0; i < 120 && (i === 0 || m.action); i++) { m.update(DT, hill, {}); off = Math.max(off, Math.abs(m.z - hill.heightAt(m.x, m.y))); n++; } return { m, off, n }; };
+    const u = rollAt(162, 0), d = rollAt(188, Math.PI);
+    check('a roll goes up the ground and down it, and ends on its feet on it', u.m.x > 180 && u.off < .01 && u.m.onGround && d.m.x < 172 && d.off < .01 && d.m.onGround, `up: to x ${f1(u.m.x)}, ${f1(u.m.z)} up; down: to x ${f1(d.m.x)}, ${f1(d.m.z)} up; off the ground by ${f2(Math.max(u.off, d.off))} at the most`);
+    const j = mover({}, 150); let acts = new Set(), leapt = false; for (let i = 0; i < 200; i++) { j.update(DT, hill, { move: [1, 0], jumpPressed: i === 10 || i === 90 }); if (j.action) acts.add(j.action.name); if (j._leap) leapt = true; }
+    check('a jump at a hill\'s foot and one on its top are jumps: no ledge climbed, no gap leapt', ![...acts].some(a => a !== 'roll') && !leapt && j.x > 250, `it ends at x ${f1(j.x)}${acts.size ? ', with a landing ' + [...acts].join() : ''}`);
   }
 
   console.log('12. its block draws');
@@ -189,22 +186,12 @@ for (const ed of ['full', 'agent']) {
     const rows = Array.from({ length: 24 }, (_, y) => y % 8 >= 2 && y % 8 <= 5 ? row('....ab' + 'PP' + 'cd' + '...n....a##' + '..d') : y % 8 === 6 ? row('...........s') : row());
     const once = seed => {
       let s = seed; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; const map = mapOf(E, rows); let bad = 0, under = 0, sum = 0, hi = 0;
-      if (ed === 'full') {
-        const m = new E.Mover({ x: 40, y: 40, r: 5, acrobatics: true, ledge: true }); let c = {};
-        for (let i = 0; i < 20000; i++) {
-          if (i % 20 === 0) { const a = rnd() * 6.283; c = { move: rnd() < .15 ? [0, 0] : [Math.cos(a), Math.sin(a)], jumpPressed: rnd() < .4, sprint: rnd() < .5, crouch: rnd() < .06 }; } else c = Object.assign({}, c, { jumpPressed: false });
-          m.update(DT, map, c); if (i % 701 === 0) m.dodge(rnd() * 6.283);
-          if (![m.x, m.y, m.z, m.vx, m.vy, m.vz].every(Number.isFinite)) bad++; if (!m.action && !m.hanging && m.z < map.heightAt(m.x, m.y) - 2.5 && map.cell(Math.floor(m.x / 16), Math.floor(m.y / 16)) > 0 && map._slope(Math.floor(m.x / 16), Math.floor(m.y / 16))) under++;
-          hi = Math.max(hi, m.onGround ? m.z : 0); sum = (sum * 31 + Math.round(m.x * 100) + Math.round(m.y * 100) * 7 + Math.round(m.z * 100) * 13) % 2147483647; if (m.inHazard) m.respawn();
-        }
-      } else {
-        const b = new E.Body({ x: 40, y: 40, r: 5, gravity: 700 }); let vx = 0, vy = 0;
-        for (let i = 0; i < 20000; i++) {
-          if (i % 20 === 0) { const a = rnd() * 6.283, v = rnd() < .15 ? 0 : 60 + rnd() * 70; vx = Math.cos(a) * v; vy = Math.sin(a) * v; if (rnd() < .3 && b.onGround) { b.vz = 220; b.onGround = false; } }
-          b.vx = vx; b.vy = vy; b.update(DT, map);
-          if (![b.x, b.y, b.z, b.vz].every(Number.isFinite)) bad++; if (b.z < map.heightAt(b.x, b.y) - 2.5 && map._slope(Math.floor(b.x / 16), Math.floor(b.y / 16))) under++;
-          hi = Math.max(hi, b.onGround ? b.z : 0); sum = (sum * 31 + Math.round(b.x * 100) + Math.round(b.y * 100) * 7 + Math.round(b.z * 100) * 13) % 2147483647;
-        }
+      const m = new E.Mover({ x: 40, y: 40, r: 5, acrobatics: true, ledge: true }); let c = {};
+      for (let i = 0; i < 20000; i++) {
+        if (i % 20 === 0) { const a = rnd() * 6.283; c = { move: rnd() < .15 ? [0, 0] : [Math.cos(a), Math.sin(a)], jumpPressed: rnd() < .4, sprint: rnd() < .5, crouch: rnd() < .06 }; } else c = Object.assign({}, c, { jumpPressed: false });
+        m.update(DT, map, c); if (i % 701 === 0) m.dodge(rnd() * 6.283);
+        if (![m.x, m.y, m.z, m.vx, m.vy, m.vz].every(Number.isFinite)) bad++; if (!m.action && !m.hanging && m.z < map.heightAt(m.x, m.y) - 2.5 && map.cell(Math.floor(m.x / 16), Math.floor(m.y / 16)) > 0 && map._slope(Math.floor(m.x / 16), Math.floor(m.y / 16))) under++;
+        hi = Math.max(hi, m.onGround ? m.z : 0); sum = (sum * 31 + Math.round(m.x * 100) + Math.round(m.y * 100) * 7 + Math.round(m.z * 100) * 13) % 2147483647; if (m.inHazard) m.respawn();
       }
       return { bad, under, sum, hi };
     };
@@ -213,6 +200,6 @@ for (const ed of ['full', 'agent']) {
   }
 }
 
-check('the engines warned of nothing', !warns.length, warns.slice(0, 3).join(' | '));
+check('the engine warned of nothing', !warns.length, warns.slice(0, 3).join(' | '));
 console.log(problems.length ? `\nslopes: ${problems.length} FAILED\n  ` + problems.join('\n  ') : '\nslopes: all passed');
 process.exit(problems.length ? 1 : 0);

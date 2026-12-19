@@ -1,4 +1,4 @@
-// Asset sheet: draws a shape the way a game will (the full engine, headless) and says what reads badly, so a model that
+// Asset sheet: draws a shape the way a game will (the engine, headless) and says what reads badly, so a model that
 // wrote an object can look at it before using it (docs/ASSETS.md, "Make one").
 //   node tools/asset-sheet.mjs barrel                     a core shape
 //   node tools/asset-sheet.mjs mine.js#stool              a file that sets E.SHAPES.stool, or a store set

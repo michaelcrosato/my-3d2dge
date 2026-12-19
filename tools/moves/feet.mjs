@@ -1,15 +1,15 @@
 // Feet that stay put: with the frame's switch on a foot that has come down stands where it came down, over the ground or over what carries him, until it lifts, and it is drawn there in
-// every view (engine section 11i). On real play of both bodies, beside this engine without the line that asks for it (the twin). Headless, the full engine.
+// every view (engine section 11i). On real play of both bodies, beside this engine without the line that asks for it (the twin). Headless.
 // Usage: node tools/moves/feet.mjs [--list]   (exit code 1 on failure; --list: every play's figures)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 import { STATES } from '../figure-states.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); }, LIST = process.argv.includes('--list');
 // (the probe: where its joints are drawn, read where they are projected, and nothing painted)
-const SRC = readFileSync(join(root, EDITIONS.full), 'utf8'), CALL = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);', EYE = 'const dC = (Q.hipC[2] + Q.shC[2]) * .5, u = sc', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src.replace(EYE, 'if (this._probe) { this._seenQ = Q; return; } ' + EYE), ctx); const E = ctx.My3D2dge; E.SHAPES.feetRaft = { parts: [['box', 'oak', [0, 0, 0], [140, 140, 2]]] }; return E; };
+const SRC = readFileSync(join(root, CORE), 'utf8'), CALL = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);', EYE = 'const dC = (Q.hipC[2] + Q.shC[2]) * .5, u = sc', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src.replace(EYE, 'if (this._probe) { this._seenQ = Q; return; } ' + EYE), ctx); const E = ctx.My3D2dge; E.SHAPES.feetRaft = { parts: [['box', 'oak', [0, 0, 0], [140, 140, 2]]] }; return E; };
 console.log('\nFeet that stay put (engine section 11i)\n');
 check('the figure asks section 11i for its feet, and its drawing can be read (the twin below is this engine without the first)', SRC.includes(CALL) && SRC.includes(EYE));
 const E = load(SRC), N = load(SRC.replace(CALL, '')), DT = 1 / 120, PI = Math.PI, hyp = Math.hypot, fx = (v, d = 2) => (+v).toFixed(d), len = (a, b) => hyp(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

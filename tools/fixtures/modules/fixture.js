@@ -1,11 +1,11 @@
 /*!
 my-3D2dge module FIXTURE v0.181.0: proves the path every module takes (a test's own; never shipped)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: no other module.
+Loads after engine/my-3d2dge.js. Needs: no other module.
 
 tools/modules-test.mjs copies the repository, drops this file into the copy's engine/modules/ with a slice that names
 it (tools/fixtures/starter/85-fixture.js), and checks the whole path a module takes: this manual counted against its
-budget, its example run on both editions, its names in the API index, the fixture's kit carrying it and every other kit
+budget, its example run, its names in the API index, the fixture's kit carrying it and every other kit
 leaving it out.
 
 ## API
@@ -21,7 +21,7 @@ if (t.total !== 6 || E.echo(t.reset().total) !== 2) throw new Error('a tally fro
 */
 (function (E) {
 'use strict';
-if (!E) throw new Error('my-3D2dge module FIXTURE: load engine/my-3d2dge.js (or the agent edition) first');
+if (!E) throw new Error('my-3D2dge module FIXTURE: load engine/my-3d2dge.js first');
 
 /* =============================================================================
  * FIXTURE  a counter and an echo: the least a module holds

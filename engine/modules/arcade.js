@@ -1,7 +1,7 @@
 /*!
 my-3D2dge module ARCADE v0.181.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: no other module.
+Loads after engine/my-3d2dge.js. Needs: no other module.
 
 What every coin-op had around its game: for arcade games, shooters, puzzles, pinball and brawlers.
 - const cab = new E.Arcade(game, { id: 'maze', lives: 3, extra: [10000] (or every: 20000), credits: null (free play;
@@ -35,13 +35,12 @@ are lines: engine.arcade.* (docs/LANGUAGES.md).
 */
 (function (E) {
 'use strict';
-if (!E) throw new Error('my-3D2dge module ARCADE: load engine/my-3d2dge.js (or the agent edition) first');
+if (!E) throw new Error('my-3D2dge module ARCADE: load engine/my-3d2dge.js first');
 
 /* =============================================================================
  * ARCADE  scores, tables, initials, lives, credits, turns, cards and the attract mode
  * ========================================================================== */
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-! ', COLS = ['#ff4a4a', '#ffffff', '#ffe070'];
-const clicked = I => I.clicked ? I.clicked() : null;   // (a tap: the full engine's; the agent edition has none)
 const KEPT = {};   // the tables this visit, beside E.store (they still show where storage is blocked)
 // its words are lines (docs/LANGUAGES.md), English here: the cards and words it shows itself, the HUD, the continue, the
 // entry and the table (a game's own cards and words are its lines)
@@ -128,7 +127,7 @@ class Arcade {
    *  until endDemo()), 'scores' (o.scores seconds), then 'title' again; any input goes back to 'title' */
   attract(dt) {
     const I = this.game.input, o = this.o, P = this.game.players || [I], n = P.length, joined = n !== (this._n || 1); this._n = n;
-    if (P.some(q => q.anyPressed()) || joined || clicked(I) || (I.swipe && I.swipe())) { this._idle = 0; this.phase = 'title'; return 'title'; }   // (any player's input, a tap or a flick, or one joining)
+    if (P.some(q => q.anyPressed()) || joined || I.clicked() || I.swipe()) { this._idle = 0; this.phase = 'title'; return 'title'; }   // (any player's input, a tap or a flick, or one joining)
     this._idle += dt;
     const next = this.phase === 'title' ? (this._idle >= o.idle ? 'demo' : null) : this.phase === 'demo' ? (this._idle >= o.demo ? 'scores' : null) : this._idle >= o.scores ? 'title' : null;
     if (next) { this.phase = next; this._idle = 0; }
@@ -143,7 +142,7 @@ class Arcade {
     this._t += dt;
     for (const c of this._cards) c.t -= dt;
     this._cards = this._cards.filter(c => c.t > 0);
-    const I = this.game.input, e = this.entry, tap = clicked(I);
+    const I = this.game.input, e = this.entry, tap = I.clicked();
     if (e) {
       e.t += dt;
       const turn = d => { e.name[e.i] = (e.name[e.i] + d + LETTERS.length) % LETTERS.length; this.game.audio.sfx('blip'); };
@@ -156,7 +155,7 @@ class Arcade {
         this._mt = I.mouse.t; const q = I.pointer(), col = q ? Math.floor((q[0] - b.x) / b.cw) : -1;
         if (col >= 0 && col < 3 && q[1] >= b.up[0] && q[1] < b.down[1]) e.i = col;
       }
-      const sw = I.swipe && I.swipe(true);   // a flick: up or down turns the letter, sideways moves along
+      const sw = I.swipe(true);   // a flick: up or down turns the letter, sideways moves along
       if (sw) { if (sw.dir === 'up') turn(1); else if (sw.dir === 'down') turn(-1); else if (sw.dir === 'left') e.i = Math.max(0, e.i - 1); else e.i = Math.min(2, e.i + 1); }
       if (tap && b) {   // a tap: OK takes the letter; in a letter's column, above it turns it up, below down, on it picks it
         const col = Math.floor((tap[0] - b.x) / b.cw), y = tap[1];

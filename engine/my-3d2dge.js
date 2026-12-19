@@ -1615,7 +1615,7 @@ E.assist = {
 // 5 wide, e = .###., h = #...#, h, v = #####, h, h, h. The 5x7 is proportional with lower case and descenders; beside
 // ASCII it draws every symbol input.label() returns (✕ ○ □ △ and the arrows), ✓ ✗ · • … – — ° ² ³ × € £ ¢ ¡ ¿ ’ “ ”,
 // ▲ ▼ ◀ ▶ ◂ ▸ ● ■ ★ ♥ ♪ © and the accented letters of the Latin alphabets (é à ç ñ ü ö ß ..., a capital five rows tall
-// under its accent); any other character draws as ?. It is the agent edition's table. To see glyphs as rows of # and .:
+// under its accent); any other character draws as ?. To see glyphs as rows of # and .:
 // node tools/font.mjs <characters> [--tiny]
 const GLYPHS = "075557 126227 271747 371717 455711 574717 674757 771222 875757 975717 A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 J11152 K55655 L44447 M57755 N65555 O25552 P65644 Q25563 R65655 S34216 T72222 U55557 V55552 W55775 X55255 Y55222 Z71247 +02720 -00700 !22202 .00002 :02020 /11244 x05250 ?71202 ,00024 '22000 \"55000 (12221 )42224 %51245 *05250 =07070 <12421 >42124 #57575 &25253 _00007 ;02024 [64446 ]31113 $36736 ^25000 @75743 ~03600 ♥57720 ♡55520 ★27250 •02720 ←04740 →01710 ↑27222 ↓22272 ©75557 ✕05250 ○02520 □07570 △02570 ✓01520 ·00200 –00700 —00700 ▲02700 ▼07200 ▶46764 ◀13731 ▸46764 ◂13731 °25200 −00700 À4275755 Á1275755 Â2575755 Ã7075755 Ä5075755 Å2525755 Ç344432 È4274647 É1274647 Ê2574647 Ë5074647 Ì4272227 Í1272227 Î2572227 Ï5072227 Ñ7065555 Ò4275557 Ó1275557 Ô2575557 Õ7075557 Ö5075557 Ù4255557 Ú1255557 Û2555557 Ü5055557 Ý1255222";
 const G57 = "05ehjlphe 154c4444e 25eh1248v 35u11e11u 4526aiv22 55vgu11he 65egguhhe 75v124888 85ehhehhe 95ehhf11e A5ehhvhhh B5uhhuhhu C5ehggghe D5uhhhhhu E5vgguggv F5vgguggg G5ehgnhhf H5hhhvhhh I37222227 J572222ic K5hikokih L5ggggggv M5hrllhhh N5hhpljhh O5ehhhhhe P5uhhuggg Q5ehhhlid R5uhhukih S5fgge11u T5v444444 U5hhhhhhe V5hhhhha4 W5hhhllla X5hha4ahh Y5hha4444 Z5v1248gv a500e1fhf b5gguhhhu c500eggge d511fhhhf e500ehvge f434f4444 g500fhhhf1e h5gguhhhh i11011111 j3101111152 k4889aca9 l22222221 m500qllll n500uhhhh o500ehhhe p500uhhhugg q500fhhhf11 r400bc888 s500fge1u t444f4443 u500hhhhf v500hhha4 w500hhlla x500ha4ah y500hhhhf1e z500v248v !11111101 \"35500000 #5aavavaa $54fke5u4 %5pp248jj &5cik8lid '11100000 (31244421 )34211124 *50level0 +5044v440 ,200000112 -4000f000 .10000001 /511248gg :10010010 ;200100112 <41248421 =500v0v00 >48421248 ?5eh12404 @5ehnlngf [37444447 \\5gg84211 ]37111117 ^54ah0000 _5000000v `22100000 {43448443 |11111111 }4c22122c ~5008l200 ♥50avve40 ★544veah0 ←5048v840 →5042v240 ↑54el4440 ↓50444le4 •30027200 ©5ehlklhe ×50ha4ah0 ▸48cefec8 ♪56544cs8 ✕50ha4ah0 ○50ehhhe0 □50vhhhv0 △504aahv0 ✓50012k80 ✗50ha4ah0 ◂4137f731 ◀4137f731 ▶48cefec8 ◄4137f731 ►48cefec8 ▲5004ev00 ▼500ve400 ●50evvve0 ■50vvvvv0 ·10001000 –4000f000 —5000v000 …5000000l ’21120000 ‘21220000 “45aa0000 ”455a0000 °32520000 ²36127000 ³37317000 €578u8u87 £5698s88v ¢504ekke4 ¡11011111 ¿54048ghe ß5ciimhhm á524e1fhf é524ehvge í31222222 ó524ehhhe ú524hhhhf ý524hhhhf1e Á524ehvhh É524vgugv Í31272227 Ó524ehhhe Ú524hhhhe Ý524ha444 à584e1fhf è584ehvge ì34222222 ò584ehhhe ù584hhhhf À584ehvhh È584vgugv Ì34272227 Ò584ehhhe Ù584hhhhe â54ae1fhf ê54aehvge î32522222 ô54aehhhe û54ahhhhf Â54aehvhh Ê54avgugv Î32572227 Ô54aehhhe Û54ahhhhe ä5a0e1fhf ë5a0ehvge ï35022222 ö5a0ehhhe ü5a0hhhhf ÿ5a0hhhhf1e Ä5a0ehvhh Ë5a0vgugv Ï35072227 Ö5a0ehhhe Ü5a0hhhhe ã59me1fhf õ59mehhhe ñ59muhhhh Ã59mehvhh Õ59mehhhe Ñ59mhpljh ç500eggge4c Ç5ehggghe4c −5000v000";
@@ -1792,7 +1792,6 @@ E.font = {
  *    glyphs lack with the device's font (section 6), E.Dialog types whole letters at the original line's pace, and the
  *    engine's own words are lines too (engine.* ids, English until the page's lines say otherwise; E.lang.engineLines())
  * ============================================================================= */
-// @lang-shared-start (the agent edition has this text too, the same to the letter: contract-test holds it)
 const LANG_RTL = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i, LANG_JOINED = /^(ar|fa|ur|ps|sd|ug|ckb)\b/i, LANG_FAKE = ['en-XA', 'zh-XC', 'ar-XB'];
 // a right-to-left line's filled values kept the way they read (each is isolated, U+2068 ... U+2069): a sign before a value
 // goes into its run ('+⁨5⁩' read '5+'), a '%' after one too, values side by side are one run ('⁨W⁩⁨A⁩⁨S⁩⁨D⁩' read DSAW),
@@ -1960,7 +1959,7 @@ E.lang = {
   /** an engine part's own lines (the 3D engine's, a module's), English by id: engineLines() lists them with the rest */
   engine(lines) { for (const k in lines) if (/^engine\.[a-z0-9_]+(\.[a-z0-9_]+)*$/.test(k) && LANG_OK(lines[k])) ENGINE_LINES[k] = lines[k]; return this; }
 };
-/* the device's font, for the letters a pixel font lacks (both editions' E.font): a line is cut into runs, the pixel
+/* the device's font, for the letters a pixel font lacks: a line is cut into runs, the pixel
    font's and the device's, each of the device's drawn in one call so its letters join; a line with letters written right
    to left is the device's whole, so its directions settle as they should. Spaces, ASCII punctuation and the invisible
    marks (isolates, joiners) go with the run before them */
@@ -2031,7 +2030,6 @@ const LANG_DEV = {
 };
 /** E.t(id, values): E.lang.t, a line in the player's language */
 E.t = (id, values, fallback) => E.lang.t(id, values, fallback);
-// @lang-shared-end
 /** an id's part from a name: 'frameRate' -> 'frame_rate', 'ShiftLeft' -> 'shift_left' (ids are lower case: the spec's) */
 const idPart = s => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().replace(/[^a-z0-9_]+/g, '_');
 /** the engine's own words: ENG('shell.resume') is the line engine.shell.resume in the player's language */
@@ -3161,7 +3159,7 @@ class Game {
   /**
    * open the menu (the corner's menu button and the touch START do it): a pausable scene (or a game started without
    * scenes) pauses on its pause screen; any other scene, a title, waits under the settings. menu('settings') or
-   * menu('controls') opens that screen. Without a menu (menu: false, or the agent edition) it pauses a scene in play.
+   * menu('controls') opens that screen. Without a menu (menu: false) it pauses a scene in play.
    * o: { pause: false } opens it over a world that keeps stepping, as game.live does for every pause. Returns true when
    * a menu opened
    */
@@ -3925,7 +3923,7 @@ E.diagnose = (game = E.current) => {
   let storage = 'none'; try { if (typeof localStorage !== 'undefined') { localStorage.setItem('my3d2dge:probe', '1'); localStorage.removeItem('my3d2dge:probe'); storage = g && g.settings && !g.settings.saved ? 'full or blocked' : 'OK'; } } catch (e) { storage = 'blocked: settings last this visit'; }
   const sc = g && g.screen, A = g && g.audio, G = g && g.gpu;
   const d = {
-    engine: 'my-3D2dge v' + E.version + (E.edition === 'agent' ? ' (agent edition)' : '') + ' · ' + E.build,
+    engine: 'my-3D2dge v' + E.version + ' · ' + E.build,
     game: ((o.title || (typeof document !== 'undefined' && document.title) || 'a game') + (o.version ? ' ' + o.version : '')).trim(),
     time: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC',
     page: typeof location !== 'undefined' ? (location.pathname + location.search + location.hash).slice(-90) : 'none (no page)',
@@ -5873,7 +5871,7 @@ Humanoid.prototype._offsets = function (S) {
 };
 
 /* =============================================================================
- * 11c. ACTIONS  what a body or a figure does for a while, defined once as an entry of E.ACTIONS. (The same text in both editions.)
+ * 11c. ACTIONS  what a body or a figure does for a while, defined once as an entry of E.ACTIONS.
  *      E.ACTIONS.drink = { beats: [['lift', .2], ['swig', .5], ['lower', .2]], mask: 'arm', side: -1, until: 'crouch',
  *        pose(J, w, rig, A) { J.handL = ...; }, on: { swig: A => heal(A.body) } };
  *      hero.play('drink')     on a body (a Mover): what the game must know about (a door, a drink, a pick-up). It runs on the
@@ -5918,7 +5916,7 @@ Humanoid.prototype._offsets = function (S) {
  *    The figure goes by the entry's own rank, fade and out for what a body does; the play's options are the body's.
  * ============================================================================= */
 /** E.ACTIONS: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the
- *  body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = {
+ *  body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = {
  *  beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may
  *  change A.beats. Play one: mover.play('takedown', { other }) */
 const ACTIONS = {};
@@ -7979,7 +7977,7 @@ TileMap.prototype.frictionAt = function (x, y, z = 0) {
  *      map.setDepth(cx, cy, 20)                                                                                     // one cell's own, as the game goes
  *    map.depthAt(x, y) is the depth of the water at a point, 0 where there is none; a map that names none answers 0
  *    everywhere. It changes nothing by itself: a body that swims under the surface reads it (E.Mover's swimUnder:
- *    section 19i). The same in both editions.
+ *    section 19i).
  * ============================================================================= */
 /** how deep the water is at the world point (x, y): the cell's own depth (its legend entry's, or map.setDepth's), else
  *  its floor tag's (the map's depth table, { tag: units }), else 0. A wall has none */
@@ -8012,7 +8010,7 @@ TileMap.prototype._dpLegend = function (rows, legend) {
  *      map.wind = [-200, 0]                                                                         // the game's to set, a gust at a time (null: still air)
  *    map.carryAt(x, y) is how fast a point is carried, [vx, vy]: [0, 0] where it is not, and everywhere on a map that
  *    names none. They move nothing by themselves: a body that minds them is carried and braces (E.Mover's forces:
- *    section 19n). The same in both editions.
+ *    section 19n).
  * ============================================================================= */
 const NO_CARRY = Object.freeze([0, 0]);
 /** how fast the floor or the water carries what is on it at the world point (x, y), [vx, vy] in world units a second:
@@ -12023,7 +12021,7 @@ Object.assign(Mover.prototype, {
  *    where the whole of it is free, and once started it is finished, whether the stick is let go or the body knocked
  *    off it. The figure: rigState's push (leant in, the hands flat on the block) and pull (leant back, holding on).
  *    It shoves standing on the ground: not crouched, carrying, twirling or in a trick. A flow field reads the block's
- *    new place when the map next changes: map.version++ once shoving is null again. Not in the agent edition.
+ *    new place when the map next changes: map.version++ once shoving is null again.
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the push and the pull are its poses: a copy without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
@@ -12137,7 +12135,7 @@ Object.assign(Mover.prototype, {
  *    catch ledges. The figure: rigState's swing (both hands up on the rope, the body in line with it). Draw the rope
  *    from the point to the rig's hands. tire.swing is the stamina a second in the air on the rope costs (0: none):
  *    out of stamina it lets go. The body is a point under its hands: a wall stops its middle, not its feet swung out,
- *    there are no ceilings, and the rope itself passes through walls. Not in the agent edition.
+ *    there are no ceilings, and the rope itself passes through walls.
  *    Drawing the rope, after rig.update: const S = hero.swinging, h = rig.hand('R'); if (S) r.queue(hero.x, hero.y, hero.z, g => {
  *      const a = r.w(h[0], h[1], h[2]), b = r.w(S.x, S.y, S.z); E.px.line(g, a[0], a[1], b[0], b[1], '#d8c890'); });
  *    Building for it: a swing gives back a little less height than it began with, so over a pit between banks of one height
@@ -12283,7 +12281,7 @@ Object.assign(Mover.prototype, {
  *    on its side costs (0: none; a quarter of it holding still; the perch is a rest): out of stamina it lets go.
  *    The figure: rigState's pole (the hands going hand over hand above the head, the knees out, the feet clamped
  *    on; poleSlide: both hands together, the legs long); on the top it is the rig's crouch with balance. Any game
- *    may ask its rig for them: rig.update(dt, { pole: 6, vz: 30 }). Not in the agent edition.
+ *    may ask its rig for them: rig.update(dt, { pole: 6, vz: 30 }).
  *    Building for it: a kick off a pole carries some 50 to the next one, caught a little higher than the last was left.
  * ============================================================================= */
 const POLE_HANG = 22, POLE_MOUNT = .34;   // how far under a pole's top its feet stop (its hands are at the top); seconds from there onto the top, or back
@@ -12467,7 +12465,6 @@ HOOKS.pole = function (dt, s) {
  *    The figure: the rig's hanging pose (rigState's swing: the body's sway about its hands, + toward its front;
  *    swingMove: the speed it goes at, its hands going one over the other at that pace; down a line both hands hold
  *    and the body trails behind them). Any game may ask its rig for it: rig.update(dt, { swing: 0, swingMove: 34 }).
- *    Not in the agent edition.
  *    Building for it (a rig of size 1): it hangs with its feet 33 under the rail, so a plain jump reaches one up to 66 over
  *    the floor, one under 39 is too low to hang from, and it swings off across some 36 to the next. A line whose lower end is
  *    36 or less over the floor sets it down running; one that leaves a roof begins past its edge, or sets it down on that roof.
@@ -13213,7 +13210,6 @@ Object.assign(Mover.prototype, {
  *    and climbSlide while it slides; over the top overTop, 0 on the rungs to 1 on the top, with ladder,
  *    beside the hang and the crouch of a pull up. A leap off says kickOff where the body has that switch (section
  *    19).
- *    Not in the agent edition.
  * ============================================================================= */
 const LADDER_HANG = 14;   // how far under a ladder's top its feet stop (its hands are on the top)
 Object.assign(Mover.prototype, {

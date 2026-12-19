@@ -1,13 +1,13 @@
 // The end of a move is already the run. The walk's clock waits while a move has the feet, so out of it the first step is a whole one on the right foot, and no footfall is lost
-// or heard twice (engine section 11g, the frame's switch); and with riseRunning and the stick held a body leaves a move running (section 19r). Both bodies, on real play. Headless, the full engine.
+// or heard twice (engine section 11g, the frame's switch); and with riseRunning and the stick held a body leaves a move running (section 19r). Both bodies, on real play. Headless.
 // Usage: node tools/moves/stride.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
-const FEET = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);', WHOLE = readFileSync(join(root, EDITIONS.full), 'utf8'), SRC = WHOLE.replace(FEET, ''), CALL = 'HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx.My3D2dge; };
+const FEET = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);', WHOLE = readFileSync(join(root, CORE), 'utf8'), SRC = WHOLE.replace(FEET, ''), CALL = 'HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx.My3D2dge; };
 check('the walk asks section 11g before its clock goes on (the twin below is this engine without that line)', SRC.includes(CALL));
 check('and section 11i for its feet: left out here by its line, for what the clock alone does to them (feet.mjs has them)', WHOLE.includes(FEET));
 const E = load(SRC), N = load(SRC.replace(CALL, 'undefined')), DT = 1 / 120, PI = Math.PI, STEPS = [400, 240, 120, 60, 30], hyp = Math.hypot, half = p => Math.floor(p / PI), fx = (v, d = 2) => (+v).toFixed(d), near = (a, b, e) => Math.abs(a - b) <= e, mean = l => l.reduce((a, b) => a + b, 0) / l.length;

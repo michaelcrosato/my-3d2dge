@@ -1,5 +1,5 @@
 // The motion suite (the genre plan's M1, v0.62.0): what the presentation draws, filmed on tools/fixtures/motion.html
-// (two scenes, the full engine from dist/my-3d2dge.js) into check-output/motion/:
+// (two scenes, on dist/my-3d2dge.js) into check-output/motion/:
 //   the fade     game.go's white fade filmed going from one scene to the other beside the plain fade through black: frames
 //                differ; it ends in the new scene, with no errors (the named transitions and the weather went)
 //   the filter   the screen filter darkens the canvas's rows as the picture is presented, leaves the game's buffer as it
