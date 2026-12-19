@@ -1310,7 +1310,8 @@ await standing(); await page.keyboard.press('Quote'); await until(() => { const 
 await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('16-drink');
 await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); await page.waitForTimeout(150); await keys(['KeyC']); await page.waitForTimeout(250); a = await acts(); await keys([]);
 check(!a.on, 'and a crouch ends it');
-await standing(); await page.waitForTimeout(300);
+await page.keyboard.press('KeyC'); await until(() => !__ed.PG.inYard.mover.crawling, null, 'on his feet again after the crouch');   // (the yard's crouch stays down until it is pressed again)
+await standing(); await page.waitForTimeout(400);
 // one of the whole body: a kneel. He stands to it; a push of the stick ends it
 await ev(() => { __ed.PG.act('pgKneel'); }); const k0 = await acts(), hipUp = await ev(() => __ed.PG.inYard.rig.J.hipC[2]); w = played('pgKneel'); await page.keyboard.press('Quote'); r = await w;
 check(r.beats.join() === 'down,rest,up' && Math.hypot(r.x - k0.x, r.y - k0.y) < .5 && r.ms > 1300 && r.ms < 2600, `a kneel, the whole body's: down, a breath, up, and he stands to it (${r.beats.join(' ')}; ${(r.ms / 1000).toFixed(2)} s; he moved ${Math.hypot(r.x - k0.x, r.y - k0.y).toFixed(2)})`);
