@@ -816,7 +816,9 @@ const tiles = await ev(() => new Promise(done => { const Y = __ed.PG.inYard, I =
 check(Math.abs(pushed.one - 16) < 1e-6 && tiles.went >= 16 && Math.abs(tiles.went / 16 - Math.round(tiles.went / 16)) < 1e-6 && tiles.x <= 50 * 16 + 8 + 1e-6, `the stone blocks go a whole tile at a push: let go as it begins to move, it finishes its tile (${pushed.one.toFixed(2)}); pushed on, it goes tile by tile to the court's curb and no further (${tiles.went.toFixed(0)} more, to x ${tiles.x.toFixed(0)}; the curb is past 808)`);
 await ev(() => { __ed.PG.spot('blocks'); __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-blocks');
 await station('rope_swing');
-await keys(['KeyD']); await tapWhen(() => __ed.PG.inYard.mover.x > 88, 'jump'); const onRope = await until(() => __ed.PG.inYard.mover.swinging, null, 'the rope from its shore'); await keys([]);
+// (a jump held, from anywhere on the shore's last tile and a half: a tapped one from its last half tile caught the rope at the
+// end of its reach, and in GitHub's browser, a frame late, went into the pond instead)
+await keys(['KeyD']); await until(() => __ed.PG.inYard.mover.x > 76, null, 'a step toward the rope'); await keys(['KeyD', 'Space']); const onRope = await until(() => __ed.PG.inYard.mover.swinging, null, 'the rope from its shore'); await keys([]);
 const L0 = await ev(() => { const S = __ed.PG.inYard.mover.swinging; return S ? S.L : -1; });
 await keys(['ShiftLeft']); await page.waitForTimeout(1600); const L1 = await ev(() => { const S = __ed.PG.inYard.mover.swinging; return S ? S.L : -1; }); await keys([]); await page.waitForTimeout(500);
 const L2 = await ev(() => { const S = __ed.PG.inYard.mover.swinging; return S ? S.L : -1; });
