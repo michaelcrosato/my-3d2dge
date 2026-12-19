@@ -11,7 +11,8 @@
 //   4. Esc opens the game's pause menu with the playground's rows (the world stopped; HERO takes the next; Esc closes
 //      it); BACK TO THE GALLERY leaves for the Gallery's Playground reel, the page's own hero and keys given back (the
 //      player's own keys, not the defaults)
-//   5. the side course: the platformer's jump with each hero, and no game version there (a notice); on a pad no how-to
+//   5. the side course: the platformer's jump with each hero, and no game version there (a notice); a quick turn of
+//      the stick twirls there as in the yard; on a pad no how-to
 //      line of a station is shown with a hole where a move has no button; left, the view the page had is back (the
 //      Gallery is not seen from the side)
 //   6. the Clips reel: each clip of the page's sets plays on the hero, a hero without a person's body has the Wanderer
@@ -246,6 +247,18 @@ await page.keyboard.press('KeyG'); await page.waitForTimeout(300);
 check(await ev(() => __ed.PG.state().version) !== 'game', 'G there brings no game version (a notice says why)');
 s = await ev(() => ({ view: __ed.game.baseView.id }));
 check(s.view === 'side', `the course is seen from the side (${s.view})`);
+// the stick's quick turn twirls here too (the engine's twirlSpin on the course's body: the plan's F5), by the keyboard's
+// eight ways gone round; a turn passes down on its way, and he twirls as it comes round
+await until(() => { const h = __ed.PG.onSide.hero; return h.onGround && !h.twirling; }, null, 'standing on the course');
+{ let down = [];
+  for (const keys of [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], ['KeyA', 'KeyW'], ['KeyW'], ['KeyW', 'KeyD'], ['KeyD']]) {
+    for (const k of keys) if (!down.includes(k)) await page.keyboard.down(k);
+    for (const k of down) if (!keys.includes(k)) await page.keyboard.up(k);
+    down = keys; await page.waitForTimeout(45);
+  }
+  for (const k of down) await page.keyboard.up(k); }
+check(await until(() => !!__ed.PG.onSide.hero.twirling, null, 'a twirl on the course'), 'and on the side course a quick turn of the stick twirls too');
+await until(() => { const h = __ed.PG.onSide.hero; return !h.twirling && h.onGround; }, null, 'the course\'s twirl ending');
 // a station's how-to on each device: by the keys the twirl has its key's line; on a pad, where it has no button, that
 // line is left out and no line is shown with a hole in it (a key left out of the middle or the end of a sentence)
 const howto = dev => ev(dev => { const I = __ed.game.input, was = I.lastDevice; I.lastDevice = dev; try { return __ed.PG.howto('carry'); } finally { I.lastDevice = was; } }, dev);
