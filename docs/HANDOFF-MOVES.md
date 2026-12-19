@@ -1212,6 +1212,13 @@ knockdown and the get-up, and a moment after in which hits miss.
 - **G1. Stumbling and catching it** (all four: Uncharted): a shove, a curb at a sprint or a messy landing: the chest
   pitches, a hand brushes the ground (a short contact), two quick steps, and the run goes on. It is a short state of its
   own, not an added layer (Grok).
+  *In the playground (#NNN):* `stumble: true` on the yard's new body. In the south field, east of the eight, a straight
+  to sprint along eastward: a kerb across it, a stone flat six cells long and 6 high (`KERB`; its station `kerb`), and
+  64 past its far end a wire pegged across the same straight (`WIRE`, `wireStep`; its station `wire`), which trips a
+  body crossing it on its feet faster than 50 (`mover.trip()`: a walk is 38) and twangs. No ledge is built: the drop
+  garden's third top is 48, and a run off it lands at .74. The band says TRIPPED UP THE KERB, STUMBLING ON or TRIPPED
+  while `stumbling` lasts, with a scuff and a little dust on its first step, until P's pose. Two more things in the
+  yard land in the rule's band on the move and now stumble: the third of a triple jump (.92) and the side flip (.82).
 - **G2. Startled, and looking back** (all four): a near miss or a sudden noise: the shoulders rise, the head snaps round,
   the weight rocks back and settles; running from something, the head and shoulder turn back while the legs run on.
 - **G3. Bumping into people** (all four): a shoulder turned in, the hands up, half a step aside, the walk going on: a
@@ -1648,6 +1655,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
   `pgWave`.
+- **G1, stations** (what #401 asks of the playground): #NNN. The switch: `stumble: true` on the yard's new body
+  (`PG.inYard.mover.stumble`). Its stations are the kerb and the wire (`#playground/yard/wanderer/new/kerb`, `wire`),
+  with the drop garden's third top for the landing.
 - **The bigger playground, the camera ring** (the second of its three tools): #420. No switch. In the playground: O
   and B, two rows of the menu, `#playground/yard/wanderer/new/ring`.
 - **The bigger playground, the measured wall** (the first of its three tools): #416, its account; it went in with

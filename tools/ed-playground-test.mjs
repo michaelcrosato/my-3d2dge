@@ -43,7 +43,9 @@
 //      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once;
 //      E4, the ladders: up one and over its top, back down it, the slide, the leap to the one across, a sprint off the top;
 //      the bigger playground's measured wall: a step, a jump onto, a pull up, a hang and a climb, and a lip out of reach;
-//      E5, at the bank: into the water feet first, in a clean dive, in a belly flop)
+//      E5, at the bank: into the water feet first, in a clean dive, in a belly flop; G1, the kerb and the wire: a sprint trips
+//      up onto the kerb and goes on, a run stops at it, the wire trips a run from either side, a walk and a jump pass it, and off
+//      the drop garden's third top the landing is a stumble)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -935,6 +937,37 @@ check(WP[40] && WP[40].jump.up >= 0 && WP[40].jump.seen.includes('climbUp') && !
 check(WP[68] && WP[68].jump.up >= 0 && WP[68].jump.seen.includes('hang') && WP[68].jump.seen.includes('climbUp'), `at the 68 he catches it by his hands, hangs, and climbs (${WP[68] && WP[68].jump.seen.join(', ')})`);
 check(WP[84] && WP[84].jump.up < 0 && WP[84].walk < 0, 'and the 84 is out of reach');
 await page.waitForTimeout(500); await shot('10-measure'); await ev(() => { __ed.game.setView('topdown'); }); await standing();
+// G1's two stations, the kerb and the wire (what #401 asks of the playground; the yard's new body is made with stumble: the engine's
+// section 19d). A sprint at the kerb trips him up onto it and he is sprinting again by its far end; a run stops at it. The wire past it
+// trips him at a run, from either side, and twangs; a walk steps over it and a held jump clears it. And off the drop garden's third top
+// at a run the landing is a stumble, off its second it is not. (By the game's own steps, as the measured wall's)
+await station('kerb'); await station('wire');
+const kerb = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, K = PG.kerb, rel = () => { for (const k of ['right', 'left', 'down', 'sprint', 'walk', 'jump']) I.hold(k, false); }, R = {};
+  g.setView('topdown');
+  // go(o): from a station's reset point (or put at o.x, o.y, o.z), a key held n steps or until he is past o.until: what began a stumble and where, how many steps it lasted,
+  // his lowest speed in it, the steps the wire twanged, the step he first stood on the kerb, the words risen over him, and where and how fast he ended
+  const go = o => { rel(); PG.spot(o.spot || 'kerb'); for (let i = 0; i < 24; i++) g.advance(1 / 120); if (o.x) Object.assign(M(), { x: o.x, y: o.y || M().y, z: o.z || 0, vx: 0, vy: 0, vz: 0, facing: o.f || 0 }); for (let i = 0; i < 12; i++) g.advance(1 / 120);
+    const r = { by: null, at: 0, st: 0, low: 999, twang: 0, top: -1, said: [] }; I.hold(o.dir || 'right', true); if (o.sprint) I.hold('sprint', true); if (o.walk) I.hold('walk', true);
+    for (let i = 0; i < o.n && !(o.until && M().x > o.until); i++) { if (o.jump) I.hold('jump', Math.abs(K.wire.x - M().x) < 30); g.advance(1 / 120); const m = M(); if (m.stumbled && !r.by) { r.by = m.stumbled; r.at = m.x; } if (m.stumbling > 0) { r.st++; r.low = Math.min(r.low, Math.hypot(m.vx, m.vy)); }
+      if (PG.kerb.wire.t > 0) r.twang++; if (r.top < 0 && m.onGround && Math.abs(m.z - K.h) < .5) r.top = i; if (PG.said && !r.said.includes(PG.said)) r.said.push(PG.said); }
+    r.x = M().x; r.y = M().y; r.sp = Math.hypot(M().vx, M().vy); rel(); return r; };
+  R.k = K; R.on = M().stumble === true;
+  R.sprint = go({ sprint: true, n: 400, until: K.x1 - 6 }); R.run = go({ n: 300 });
+  R.wireRun = go({ spot: 'wire', n: 260 }); R.wireWalk = go({ spot: 'wire', walk: true, n: 400, until: K.wire.x + 24 }); R.wireJump = go({ spot: 'wire', jump: true, n: 200 }); R.wireWest = go({ spot: 'wire', x: K.wire.x + 70, dir: 'left', f: Math.PI, n: 160 });
+  R.drop48 = go({ spot: 'drops', x: 51 * 16, y: 24, z: 48, f: Math.PI / 2, dir: 'down', n: 300 }); R.drop24 = go({ spot: 'drops', x: 53 * 16, y: 24, z: 24, f: Math.PI / 2, dir: 'down', n: 300 });
+  // for the picture: over the wire at a run, time stopped a tenth of a second after it trips him
+  rel(); PG.spot('wire'); for (let i = 0; i < 24; i++) g.advance(1 / 120); I.hold('right', true); let t = -1; for (let i = 0; i < 240 && t < 12; i++) { g.advance(1 / 120); if (M().stumbling > 0) t++; } rel(); R.shot = t >= 12; if (R.shot) PG.tool('step');
+  return R; });
+const WK = { curb: await word('now.stumble.curb'), landing: await word('now.stumble.landing'), trip: await word('now.stumble.trip') };
+check(kerb.on && kerb.k.h === 6 && kerb.sprint.by === 'curb' && kerb.sprint.top >= 0 && kerb.sprint.st >= 50 && kerb.sprint.low < 75 && kerb.sprint.sp > 110 && kerb.sprint.said.includes(WK.curb), `G1: a sprint at the kerb trips him up onto it (${WK.curb}); his speed dips to ${kerb.sprint.low.toFixed(0)} and he is sprinting again by its far end (${kerb.sprint.sp.toFixed(0)} units a second)`);
+check(!kerb.run.by && kerb.run.top < 0 && kerb.run.x < kerb.k.x0 && kerb.run.x > kerb.k.x0 - 8 && kerb.run.sp < 5, `at a run the kerb stops him, as it did (at ${kerb.run.x.toFixed(0)}, the kerb's face at ${kerb.k.x0})`);
+check(kerb.wireRun.by === 'trip' && Math.abs(kerb.wireRun.at - kerb.k.wire.x) < 4 && kerb.wireRun.st >= 50 && kerb.wireRun.twang > 30 && kerb.wireRun.x > kerb.k.wire.x + 60 && kerb.wireRun.said.includes(WK.trip), `the wire trips him at a run, the way he goes, and twangs (${WK.trip}; he stumbles on ${(kerb.wireRun.x - kerb.k.wire.x).toFixed(0)} units past it)`);
+check(!kerb.wireWalk.by && kerb.wireWalk.x > kerb.k.wire.x + 20 && !kerb.wireJump.by && kerb.wireJump.x > kerb.k.wire.x + 20 && !kerb.wireWalk.twang && !kerb.wireJump.twang, 'a walk steps over the wire, and a held jump clears it');
+check(kerb.wireWest.by === 'trip' && kerb.wireWest.x < kerb.k.wire.x, 'and it trips him from its far side as well');
+check(kerb.drop48.by === 'landing' && kerb.drop48.st >= 50 && kerb.drop48.said.includes(WK.landing) && !kerb.drop24.by, `off the drop garden's third top at a run he lands and stumbles on (${WK.landing}); off its second he runs on`);
+check(kerb.shot && await ev(() => __ed.PG.tools.held), 'a tenth of a second after the wire trips him, time stopped: the picture is of the straight, the kerb behind him and the wire twanging');
+await page.waitForTimeout(400); await shot('10-kerb-wire'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the wire\'s picture');
+await ev(() => { __ed.PG.spot('kerb'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
