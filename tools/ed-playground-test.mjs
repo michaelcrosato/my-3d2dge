@@ -1156,6 +1156,19 @@ check(sl.jump.trick === 'long' && sl.jump.d > 60, `a jump a tenth of a second af
 check(sl.under.slid && sl.under.v > 80 && !sl.crawl.slid && sl.crawl.v < 40 && sl.under.n < sl.crawl.n - 30 && !sl.under.crouch && sl.under.after > 60, `held from a little before the third beam and let go past it, he goes under at ${Math.round(sl.under.v)} a second where the crawl goes at ${Math.round(sl.crawl.v)} (${sl.under.n} steps from 30 before it to 26 past, for ${sl.crawl.n}), and comes up running at ${Math.round(sl.under.after)}`);
 check(sl.shot && await ev(() => __ed.PG.tools.held), 'on his hip before the third beam and time stopped: the picture is of the slide, from the side');
 await page.waitForTimeout(400); await shot('10-slide'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the slide\'s picture');
+// (since #448 a tapped slide goes on to a bar ahead of it. By the yard's own button: a tap as he passes the second beam slides him on under the
+// third; a tap two cells sooner is over before it, and he crawls as he did)
+await ev(() => { __ed.PG.spot('beams'); __ed.game.setView('topdown'); }); await standing();
+const stp = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, X2 = PG.beams.list[1][0], X3 = PG.beams.list[2][0];
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy);
+  const tap = at => { PG.spot('beams'); run(20); I.hold('right', true); I.hold('sprint', true); const T = { n: 0, slid: 0, crawl: 0, min: 1e9, up: null, v0: 0 }; let tapped = false;
+    for (let i = 0; i < 700 && M().x < X3 + 30; i++) { run(1); const m = M(); if (!tapped && m.x >= at) { I.tap('crouch'); tapped = true; T.v0 = sp(); }
+      if (Math.abs(m.x - X3) < 4) { T.n++; T.min = Math.min(T.min, sp()); if (m.hipSliding) T.slid++; if (m.crawling) T.crawl++; }
+      if (tapped && T.up === null && m.x > X3 + 4 && !m.hipSliding && !m.crawling && !m.crouch && !(m.ducking > .05)) T.up = m.x - X3; }
+    I.hold('right', false); I.hold('sprint', false); run(60); T.crouch = !!M().crouch; if (T.crouch) { I.tap('crouch'); run(20); } return T; };
+  g.setView('topdown'); return { second: tap(X2), early: tap(X2 - 32) }; });
+check(stp.second.v0 > 120 && stp.second.n > 5 && stp.second.slid === stp.second.n && stp.second.crawl === 0 && stp.second.min > 60 && stp.second.up !== null && stp.second.up < 14 && !stp.second.crouch && stp.early.slid === 0 && stp.early.crawl > 5 && stp.early.min < 40,
+  `a tap of crouch at a sprint as he passes the second beam slides him on under the third, never under ${sl1(stp.second.min)} a second, and he is up ${stp.second.up === null ? 'never' : sl1(stp.second.up)} units past it; tapped two cells sooner the slide is over before the beam and he crawls under at ${sl1(stp.early.min)}`);
 // the pond's depth (what E8 asks of the playground; the engine's 13e and 19i: under the water). From the west shore he swims out; crouch held
 // takes him under and down to the bed, 40 down; let go, he rises by himself and is afloat again; a press of jump under water is a kick upward.
 // Toward the east shore the bed comes up in two shelves, and under water each stops him until he has risen over it. (By the game's own steps)
