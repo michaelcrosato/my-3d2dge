@@ -1320,7 +1320,7 @@ on. The table under the lists is what was there before the work was shared out.
 ### P
 
 - 0.26, the hop down's time: #364. No switch (a fault).
-- B1, the poser in its layers: pull request PRNUM. No switch: nothing it draws or moves has changed. `rig.layers()` for a tool.
+- B1, the poser in its layers: #367. No switch: nothing it draws or moves has changed. `rig.layers()` for a tool.
 
 ### TM
 
