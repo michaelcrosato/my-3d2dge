@@ -11,7 +11,8 @@
 //   4. Esc opens the game's pause menu with the playground's rows (the world stopped; HERO takes the next; Esc closes
 //      it); BACK TO THE GALLERY leaves for the Gallery's Playground reel, the page's own hero and keys given back (the
 //      player's own keys, not the defaults)
-//   5. the side course: the platformer's jump with each hero, and no game version there (a notice); on a pad no how-to
+//   5. the side course: the platformer's jump with each hero, and no game version there (a notice); a quick turn of
+//      the stick twirls there as in the yard; on a pad no how-to
 //      line of a station is shown with a hole where a move has no button; left, the view the page had is back (the
 //      Gallery is not seen from the side)
 //   6. the Clips reel: each clip of the page's sets plays on the hero, a hero without a person's body has the Wanderer
@@ -246,6 +247,18 @@ await page.keyboard.press('KeyG'); await page.waitForTimeout(300);
 check(await ev(() => __ed.PG.state().version) !== 'game', 'G there brings no game version (a notice says why)');
 s = await ev(() => ({ view: __ed.game.baseView.id }));
 check(s.view === 'side', `the course is seen from the side (${s.view})`);
+// the stick's quick turn twirls here too (the engine's twirlSpin on the course's body: the plan's F5), by the keyboard's
+// eight ways gone round; a turn passes down on its way, and he twirls as it comes round
+await until(() => { const h = __ed.PG.onSide.hero; return h.onGround && !h.twirling; }, null, 'standing on the course');
+{ let down = [];
+  for (const keys of [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], ['KeyA', 'KeyW'], ['KeyW'], ['KeyW', 'KeyD'], ['KeyD']]) {
+    for (const k of keys) if (!down.includes(k)) await page.keyboard.down(k);
+    for (const k of down) if (!keys.includes(k)) await page.keyboard.up(k);
+    down = keys; await page.waitForTimeout(45);
+  }
+  for (const k of down) await page.keyboard.up(k); }
+check(await until(() => !!__ed.PG.onSide.hero.twirling, null, 'a twirl on the course'), 'and on the side course a quick turn of the stick twirls too');
+await until(() => { const h = __ed.PG.onSide.hero; return !h.twirling && h.onGround; }, null, 'the course\'s twirl ending');
 // a station's how-to on each device: by the keys the twirl has its key's line; on a pad, where it has no button, that
 // line is left out and no line is shown with a hole in it (a key left out of the middle or the end of a sentence)
 const howto = dev => ev(dev => { const I = __ed.game.input, was = I.lastDevice; I.lastDevice = dev; try { return __ed.PG.howto('carry'); } finally { I.lastDevice = was; } }, dev);
@@ -332,7 +345,7 @@ let down = [];
 const keys = async want => { for (const k of want) if (!down.includes(k)) await page.keyboard.down(k); for (const k of down) if (!want.includes(k)) await page.keyboard.up(k); down = want; };
 // tapWhen(cond, action, then): the press comes on the frame cond is true; with then, an action's name, the same loop goes on
 // until the body is in that action, and answers with the word risen over him then ('' when none: PG.said), or false when it
-// never came. Read in the page, frame by frame: a hop down is over in a third of a second, which a look from here could miss
+// never came. Read in the page, frame by frame: a hop down is over in half a second or so (.54 s at the terrace: the deeper the drop the longer, since #367), which a look from here could miss
 const tapWhen = (cond, action, then) => ev(([c, a, n]) => new Promise(done => { const f = new Function('return (' + c + ')()'), t0 = performance.now(); let tapped = 0;
   (function look() { const now = performance.now();
     if (!tapped) { if (f()) { __ed.game.input.tap(a); tapped = now; if (!n) return done(true); } else if (now - t0 > 20000) return done(false); }
@@ -531,6 +544,20 @@ const d68 = await landed(48, 68), d68b = await landed(48, 68, true);
 check(d68.roll && !d68.hurt && d68b.land >= 1 && !d68b.roll && !d68b.hurt, `off the fourth, 68, he rolls out of it at a run; with the stick pulled back in the air a hand goes to the ground (${d68b.land.toFixed(2)})`);
 const d80 = await landed(46, 80);
 check(d80.hurt && d80.land > d68b.land && !d80.roll, `and off the highest he lands hard, with no roll (${d80.land.toFixed(2)})`);
+// C4's rule (#380: the yard's body is made with walkOff): he says when his feet have left the ground with no jump
+// (mover.offEdge), all the way down, and never on a jump's way down. There is nothing to see of it until its pose
+const edge = jump => ev(jump => new Promise(done => { const I = __ed.game.input, t0 = performance.now(); let left = false, said = 0, air = 0, pressed = false;
+  Object.assign(__ed.PG.inYard.mover, { x: 53 * 16, y: 24, z: 24, vx: 0, vy: 0, vz: 0, facing: Math.PI / 2 });
+  const end = r => { I.hold('down', false); I.hold('jump', false); done(r); };
+  setTimeout(() => { I.hold('down', true);
+    (function look() { const m = __ed.PG.inYard.mover;
+      if (jump && !pressed && m.onGround && m.y > 40) { pressed = true; I.hold('jump', true); setTimeout(() => I.hold('jump', false), 150); }
+      if (!m.onGround) { left = true; air++; if (m.offEdge) said++; }
+      if (left && m.onGround && m.z < 1) return end({ air, said, pressed });
+      if (performance.now() - t0 > 8000) return end(null); requestAnimationFrame(look); })(); }, 300); }), !!jump);
+const e1 = await edge(false); await standing(); await page.waitForTimeout(250);
+const e2 = await edge(true); await standing(); await page.waitForTimeout(250);
+check(!!e1 && e1.air > 3 && e1.said === e1.air && !!e2 && e2.pressed && e2.air > 3 && e2.said === 0, `C4: off a top at a run he says he has gone off an edge with no jump, all the way down, and never on a jump's way down (${e1 && e1.said} of ${e1 && e1.air} looks in the air; ${e2 && e2.said} of ${e2 && e2.air})`);
 await ev(() => { __ed.PG.spot('drops'); }); await page.waitForTimeout(300);
 const up = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), seen = []; let jt = 0;
   Object.assign(__ed.PG.inYard.mover, { x: 56 * 16 + 8, y: 40, z: 0, vx: 0, vy: 0, facing: Math.PI }); I.hold('left', true);

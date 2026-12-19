@@ -163,6 +163,16 @@ over the camera (`use.choose`).
   or draws by its button), then the view's turn, the same step the keys [ and ] make, at once and on while held.
   Emberdeep's own game keeps the stick as its aim.
 
+## A move with no button: the stick's quick turn
+
+A twirl need not cost a button. With `twirlSpin: true` on an `E.Mover` or an `E.Platformer`, a quick full turn of the
+stick asks for one (Super Mario Odyssey's spin): the turns of the last .55 s are summed while the stick stays out past
+seven tenths of its reach, so turning round, a run round a bend, or a turn that passes the middle never makes one.
+The keys' eight ways and a d-pad, gone round as quickly, make it too. A game still gives the twirl a key where it has
+one to spare, and says the turn in its how-to: the Controls screen can neither list nor rebind a gesture. On a side
+view the turn passes down and up on its way, so a game whose down ducks or pounds, or whose up takes hold of
+something, turns it on knowing that. The playground's yard and side course have it on.
+
 ## Touch: sprint at the stick's rim
 
 Where a game has more buttons than a thumb's corner holds, sprint can leave the buttons: with the touch assists on

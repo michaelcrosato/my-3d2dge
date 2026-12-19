@@ -772,6 +772,9 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
 - **C4. Walking off an edge** (Astra): a step that finds no ground becomes a fall without a jump: the foot searches, the
   hips drop, the arms open. With `ledge` on, a walk off an edge already turns and lowers itself to a hang (A4): this
   is the edge left at a run, or one with nothing to hold.
+  *In the playground (#386):* the yard's new body has `walkOff: true`, and the drop garden is this rule's station
+  too: a run off any of its tops is a fall with no jump, a jump off the same top is not. There is nothing to see of
+  it until its pose: the word is `PG.inYard.mover.offEdge`.
 - **C5. A jump by the button** (the Platformer has it, the ground views' body not): a tap a hop, held the full jump,
   the body leaving the ground on the press either way. *Not a charged squat (Muse asked for one; Astra and Carbon were
   against it).* As the Platformer's `cut` (the share of its rise kept when the button is let go), and an option of the
@@ -1014,6 +1017,12 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   the turn of the stick alone (0.7).
   And on the side course nothing keeps a turn from also being, on its way round, a crouch, a ground pound (down, in
   the air) or a grab of the hook (up): for the Platformer the option guards those, or is a game's to turn on.
+  **Built, the engine's half** (#384): `twirlSpin: true` on an `E.Mover` or an `E.Platformer` (off unless a game
+  asks; `twirlSpinTime` .55, `twirlSpinRim` .7). The count is the playground's, moved inside the twirl's step
+  (`_twirlSpun`): read from what `update()` is given, an input's `move()` or an intent's `move`, and for the
+  Platformer's intents from its left and right, up and down. The playground's own `stickSpun` is gone: the yard's body
+  and the side course's are made with the option. For the Platformer it is the game's to turn on, with no guard: the
+  section says what a turn passes on its way.
 - **F6. Touch** (Astra, Carbon): eight buttons (jump, crouch, the readied thing, use, guard, roll, lock, and the slots),
   sprint at the stick's outer ring. Eight is today's count, so this is another eight and no fewer. Since v0.170.2 the
   use button stands where TWIRL stood, and the twirl on a phone is the stick's turn alone. "The slots" is one button
@@ -1462,6 +1471,11 @@ on. The table under the lists is what was there before the work was shared out.
 - **C2, station** (what #376 asks of the playground): #381. The switch: `landBySpeed: true` on the yard's new body
   (`PG.inYard.mover.landBySpeed`). Its station is the drop garden (`#playground/yard/wanderer/new/drops`), in a strip
   twelve columns wide added to the yard's east.
+- **C4, station** (what #380 asks of the playground): #386. The switch: `walkOff: true` on the yard's new body
+  (`PG.inYard.mover.walkOff`). Its station is the drop garden, as #380 says.
+- **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
+  true })`, the Platformer the same). In the playground: the yard's body and the side course's, in place of the
+  page's own count.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They

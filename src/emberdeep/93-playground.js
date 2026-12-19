@@ -275,21 +275,7 @@ function watchCommon(h, knocked = h.downed || h.stun > 0) {   // (knocked: the s
 }
 /* ---- the hero, the version and the place: the playground's choice (kept while the page is open) ---- */
 const PS = { id: null, version: 'new', place: 'yard', real: null, view: null, station: null, hud: [], lip: null, flown: false, over: [], ready: 'sword', away: false };   // (view: the view the page had when the side course took its own, given back as it leaves; lip: the height of the lip he hangs from, kept while he pulls himself up from it; flown: he has taken the bars or the rope, and not yet landed: the yard's hold, below; station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
-/** a quick full turn of the stick (Super Mario Odyssey's spin): true on the step it comes round. The turns of the last
- *  .55 s are summed, the stick out toward its rim (seven tenths) all the while, so a run round a wide bend, or a turn
- *  that passes near the middle to go the other way, never makes one, and a turn back takes off what it had (the keyboard's eight ways, gone round as quickly, make one too) */
-const SPIN = { a: null, turns: [] };
-function stickSpun(I, dt) {
-  const m = I.move(), r = Math.hypot(m[0], m[1]);
-  for (const q of SPIN.turns) q[0] += dt;
-  SPIN.turns = SPIN.turns.filter(q => q[0] < .55);
-  if (r < .7) { SPIN.a = null; SPIN.turns.length = 0; return false; }
-  const a = Math.atan2(m[1], m[0]);
-  if (SPIN.a !== null) SPIN.turns.push([0, E.angDiff(a, SPIN.a)]);
-  SPIN.a = a;
-  if (Math.abs(SPIN.turns.reduce((n, q) => n + q[1], 0)) < Math.PI * 1.75) return false;
-  SPIN.turns.length = 0; return true;
-}   // (hud: the screen the band and the keys took last frame, [x0, y0, x1, y1]: the signs keep clear of it)   // (real: the hero the page had when it came in, given back as it leaves)
+// (hud: the screen the band and the keys took last frame, [x0, y0, x1, y1]: the signs keep clear of it)   // (real: the hero the page had when it came in, given back as it leaves)
 let PGH = null;   // the hero here, ED.hero while the playground is open: a copy of his save
 /** is a body a person's (E.Humanoid)? The yard's poses, its captured clips and its bow, axe and rod are a person's */
 const person = b => b instanceof E.Humanoid;
@@ -428,7 +414,6 @@ function setVersion(v) {
 /** a place's way in (the yard's and the side course's enter): the mode, the hero the address or the last visit names,
  *  the version, the keys and the touch bar */
 function playEnter(place, data = {}) {
-  SPIN.a = null; SPIN.turns.length = 0;
   PS.place = place; ED.mode = 'playground'; UI.closeAll(); BUS.clear('level');
   PS.real = ED.hero || null; PGH = null;
   if (data.version === 'game' || data.version === 'new') PS.version = data.version;
@@ -783,7 +768,7 @@ let level, hero, rig, crates, goons, hook, swingCool = 0, sideT = 0, sideWas = n
 /** the course's body: E.Platformer with every move the older stations show, at a place ([x, 0, z, the way he faces]: the
  *  start, or a station's reset point). A fresh one for each visit and each reset */
 function sideBody(at) {
-  const b = new E.Platformer({ x: at[0], z: at[2], w: 9, h: 28, run: 100, jump: 300, crouch: true, ledge: true, wallJump: true, acrobatics: true, lively: true, grab: true });
+  const b = new E.Platformer({ x: at[0], z: at[2], w: 9, h: 28, run: 100, jump: 300, crouch: true, ledge: true, wallJump: true, acrobatics: true, lively: true, grab: true, twirlSpin: true });   // (twirlSpin: a quick full turn of the stick twirls, the engine's own count: the plan's F5)
   b.facing = at[3]; sideWas = { coy: 0, through: 0, rolls: false };   // (what the page keeps of his last step, for the words: sideWords; rolls: he is where down rolls, for the legend)
   return b;
 }
@@ -860,7 +845,6 @@ const side = {
     swingCool = Math.max(0, swingCool - dt);                             // the hook: up in the air near it takes hold
     if (!hero.swinging && !hero.onGround && swingCool <= 0 && I.down('up') && Math.hypot(hero.x - hook.x, hero.z + hero.h - hook.z) < 110) hero.swingFrom(hook.x, hook.z);
     if (hero.swinging) swingCool = .35;
-    if (stickSpun(I, dt)) hero.twirl();                                  // a quick full turn of the stick: a twirl
     sideSwitches();                                                      // the body's switches by place: the east stations' moves, each where its station stands
     const was = { air: !hero.onGround, held: !!(hero.hanging || hero.climbUp || hero.clinging || hero.onRope || hero.onBars || hero.swinging || hero.swimming || hero.climbing), wall: hero.hitWall, rolling: !!hero.rolling, charge: hero.charge || 0, clinging: !!hero.clinging };
     sideWas.coy = hero.onGround ? hero.coyote : sideWas.coy - dt;
@@ -1094,7 +1078,7 @@ function villStep(dt) {      const dv = Math.hypot(mover.x - vill.x, mover.y - v
 /** the new version's body: E.Mover's analog body with every move, the yard's poles and rails, and what it notices. A
  *  fresh one for each visit and each switch: a version comes in from where the other stood */
 function makeMover(x, y, f, z = 0) {
-  const m = new E.Mover({ x, y, z, r: 5, vault: 16, acrobatics: true, grab: true, lively: true, swim: ['deep'], ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2)
+  const m = new E.Mover({ x, y, z, r: 5, vault: 16, acrobatics: true, grab: true, lively: true, swim: ['deep'], ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true, twirlSpin: true, walkOff: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2; twirlSpin: a quick full turn of the stick twirls, the engine's own count: F5; walkOff: it says when it has gone off an edge with no jump, offEdge: C4)
   m.facing = f || 0;
   m.step = m.stepDown = 3;   // (he walks up one of the stone steps, and down one without falling; the engine's own step is 2)
   // (vault: 16, where the engine's own is 14: the knee-high blocks are 16 high, so a running jump at one is the vault they
@@ -1201,7 +1185,6 @@ const yard = {
     map.moveSolid(raft, C(7) + 56 * Math.sin(raftT * .45), raft.py, 0);   // before the bodies: what stands on them goes with them
     map.moveSolid(lift, lift.px, lift.py, liftZ(yt));
     if (PS.version === 'game') { gameStep(dt); return; }   // the game's own hero code: the rest is the new version's
-    const spun = stickSpun(I, dt);                                      // (a quick full turn of the stick: a twirl, below)
     readyStep(I);                                                       // the quick slots and their wheels: what his hands have ready
     useBtn.update(dt, mover, usable());                                 // the use button: the one thing in front of him (read below, and by the prompt)
     stickStep(I);                                                       // the right stick: a wheel's, else the bow's aim, else the view's turn
@@ -1404,7 +1387,6 @@ const yard = {
         if (thing() === 'sword' && bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin. The bow's press is read with the bow, below)
       }
     }
-    if (!find && spun) mover.twirl();                                   // the stick's turn: a twirl (the body says when it can)
     if (!find && I.pressed('dodge')) {                                  // the roll button: a dive in the air, and off the ground from a run, as the engine's dive() goes; slower than a run, a roll
       const m = I.move(), g = Math.hypot(m[0], m[1]) > .3 ? game.view.screenDirToGround(m[0], m[1]) : null, way = g ? Math.atan2(g[1], g[0]) : undefined, sp = Math.hypot(mover.vx, mover.vy);
       if (!mover.onGround) mover.dive();
