@@ -41,7 +41,7 @@
 // Pads are stand-ins (window.testPads, as tools/players-test.mjs's), keys Playwright's. Who plays a depth by them is the
 // autopilot's mind (__ed.party.think: what it would do), turned into sticks, buttons and keys. Pictures: check-output/ed-party/.
 // Page errors and engine warnings (my-3D2dge: / EMBERDEEP:) fail it.
-// Usage: node tools/ed-party-test.mjs [--page examples/emberdeep.html] [--only alone|pads|lobby|halves|rules|screen|split|coming|versus|touch|session]   (node tools/build.mjs first)
+// Usage: node tools/ed-party-test.mjs [--page examples/emberdeep.html] [--only alone,pads,lobby,halves,rules,screen,split,coming,versus,touch,session]   (node tools/build.mjs first)
 //        node tools/ed-party-test.mjs --perf [--secs 20] [--at depth-5,proving,versus] [--rates 1,4,6]   what one to four views
 //        cost on a phone, in real time: numbers for TUNING.md (Together), no checks
 import { mkdirSync } from 'node:fs';
@@ -50,7 +50,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from './browser.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
-const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, only = opt('only', null), OUT = resolve('check-output/ed-party'); for (const d of [OUT, resolve('check-output/ed-split')]) mkdirSync(d, { recursive: true });
+const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, only = opt('only', null), does = part => !only || only.split(',').includes(part), OUT = resolve('check-output/ed-party'); for (const d of [OUT, resolve('check-output/ed-split')]) mkdirSync(d, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 let failed = 0;
 const check = (name, ok, why = '') => { if (ok) console.log('  ok', name); else { failed++; console.log('  FAIL', name + (why ? ': ' + why : '')); } };
@@ -582,17 +582,17 @@ async function perf() {
 }
 
 if (args.includes('--perf')) { await perf(); await browser.close(); process.exit(0); }
-if (!only || only === 'alone') await alone();
-if (!only || only === 'pads') await pads();
-if (!only || only === 'lobby') await lobby();
-if (!only || only === 'halves') await halves();
-if (!only || only === 'rules') await rules();
-if (!only || only === 'screen') await screen();
-if (!only || only === 'split') await split();
-if (!only || only === 'coming') await coming();
-if (!only || only === 'versus') await versus();
-if (!only || only === 'touch') await touch();
-if (!only || only === 'session') await session();
+if (does('alone')) await alone();
+if (does('pads')) await pads();
+if (does('lobby')) await lobby();
+if (does('halves')) await halves();
+if (does('rules')) await rules();
+if (does('screen')) await screen();
+if (does('split')) await split();
+if (does('coming')) await coming();
+if (does('versus')) await versus();
+if (does('touch')) await touch();
+if (does('session')) await session();
 await browser.close();
 console.log(failed ? `ed-party-test: ${failed} failed` : 'ed-party-test: ok');
 process.exit(failed ? 1 : 0);

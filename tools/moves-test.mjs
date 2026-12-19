@@ -8,14 +8,15 @@
 // the engine as it does alone (tools/engine-lib.mjs: a context of its own, its own console for the engine's warnings), its
 // checks printed under its name, then a line for each with how long it took. A suite dropped into the folder runs with
 // the others. node tools/moves/<name>.mjs runs one alone, as before.
-// Usage: node tools/moves-test.mjs [name ...]   (needs no build and no browser; every one named runs; exit code 1 when one
-// fails, 2 for a name that is no suite)
+// Usage: node tools/moves-test.mjs [name ...] [--part 1/3]   (needs no build and no browser; every one named runs, or a third
+// of them all; exit code 1 when one fails, 2 for a name that is no suite)
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'moves'), all = readdirSync(dir).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).sort();
-const names = process.argv.slice(2).length ? process.argv.slice(2) : all, unknown = names.filter(n => !all.includes(n));
+const args = process.argv.slice(2), at = args.indexOf('--part'), [part, of] = at >= 0 ? args.splice(at, 2)[1].split('/').map(Number) : [1, 1];
+const names = (args.length ? args : all).filter((n, i) => i % of === part - 1), unknown = names.filter(n => !all.includes(n));
 if (unknown.length) { console.error(`moves: no suite ${unknown.join(', ')} in tools/moves/ (${all.join(', ')})`); process.exit(2); }
 
 // a suite ends with process.exit(code) (or simply ends, passed): here that ends its turn, not the run
