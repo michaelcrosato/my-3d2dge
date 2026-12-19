@@ -1,21 +1,20 @@
-// What a body or a figure does for a while: an entry of E.ACTIONS, hero.play, rig.play, a word of the state (engine section 11c;
-// both editions, the Mover's half on the full one). Headless. Each side whole: act-figure.mjs, act-body.mjs, act-clip.mjs.
+// What a body or a figure does for a while: an entry of E.ACTIONS, hero.play, rig.play, a word of the state (engine section 11c).
+// Headless. Each side whole: act-figure.mjs, act-body.mjs, act-clip.mjs.
 // Usage: node tools/moves/act.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 const ALL = ['hipC', 'shC', 'head', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'shL', 'shR', 'elbowL', 'elbowR', 'handL', 'handR', 'bladeDir'], LEGS = ['hipC', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR'], DT = 1 / 120;
 const dist = (p, q) => Math.hypot(...p.map((v, i) => v - q[i])), far = (a, b, keys = ALL) => Math.max(...keys.map(k => dist(a.J[k], b.J[k])));
 const world = r => ALL.filter(k => k !== 'bladeDir').map(k => [r.x, r.y, r.z].map((v, i) => v + r._w(r.J[k])[i])), leap = (a, b) => Math.max(...a.map((p, i) => dist(p, b[i])));
 const throws = (fn, ...words) => { try { fn(); return false; } catch (e) { return words.every(w => e.message.includes(w)); } };
-for (const ed of ['full', 'agent']) {
+{
   const warned = [], ctx = { console: { log() {}, warn: (...a) => warned.push(a.join(' ')), error() {} } }; ctx.window = ctx; vm.createContext(ctx);
-  for (const f of [EDITIONS[ed], 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
-  const E = ctx.My3D2dge, { Mocap, MOCAP } = ctx, A = E.ACTIONS, full = ed === 'full', base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 };
-  console.log(full ? 'the full engine' : 'the agent edition');
+  for (const f of [CORE, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
+  const E = ctx.My3D2dge, { Mocap, MOCAP } = ctx, A = E.ACTIONS, base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 };
   const rig = o => new E.Humanoid({ seed: 3, build: 'heroic', ...o }), run = (r, n, s, dt = DT) => { for (let i = 0; i < n; i++) r.update(dt, typeof s === 'function' ? s(i) : s); return r; };
   // entries to play with: the two hands up, one arm out, a bow from the waist, a turn on the spot
   const up = (J, w, r, M) => { const z = r.o.hipZ + r.o.torso + 4 + 3 * M.all; J.handL = [2, -3, z]; J.handR = [2, 3, z]; J.elbowL = [1, -4, z - 3]; J.elbowR = [1, 4, z - 3]; J.bladeDir = [0, 0, 1]; };
@@ -84,7 +83,6 @@ for (const ed of ['full', 'agent']) {
     const named = play(true, null, { vx: 60 }, { clip: loop }); check('one the state names comes back as the body stands again', !named[0] && named[1]); }
   // 10. the figure emptied at once
   { const r = run(rig(), 40, base); r.play('up'); run(r, 30, base); r.snap(base); const n = rig(); n.t = r.t; n.phase = r.phase; n.snap(base); const gone = far(r, n), st = { ...base, act: 'up', actBeat: 'hold', actU: 1 }; r.snap(st); const l = run(rig(), 400, st); check('snap leaves nothing of it, and shows one the state names whole', gone < 1e-9 && r.action === null && far(r, l, ['handL', 'handR', 'elbowL', 'bladeDir']) < .3, `${gone} and ${far(r, l, ['handL', 'handR', 'elbowL', 'bladeDir']).toFixed(3)} off`); }
-  if (!full) { check('the agent edition has no moves of the body, and its table is there for a game\'s own', Object.keys(A).every(k => !A[k].at) && throws(() => new E.Mover({}), 'full engine')); continue; }
 
   // 11. on a body: a Mover does it under its own step
   const map = new E.TileMap({ rows: Array(20).fill('.'.repeat(120)) }), hero = o => new E.Mover({ x: 160, y: 160, ...o }), go = (h, n, c) => { for (let i = 0; i < n; i++) h.update(DT, map, typeof c === 'function' ? c(i) : c); return h; };

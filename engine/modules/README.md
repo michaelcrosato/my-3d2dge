@@ -9,7 +9,7 @@ A module is one general system in a small file of its own, `engine/modules/<name
 /*!
 my-3D2dge module TALLY v0.60.0: a counter that adds and resets
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: no other module.
+Loads after engine/my-3d2dge.js. Needs: no other module.
 
 What it holds, its API, a complete example and its rules: this header is the module's manual.
 
@@ -20,7 +20,7 @@ if (t.add(3) !== 5) throw new Error('...');
 */
 (function (E) {
 'use strict';
-if (!E) throw new Error('my-3D2dge module TALLY: load engine/my-3d2dge.js (or the agent edition) first');
+if (!E) throw new Error('my-3D2dge module TALLY: load engine/my-3d2dge.js first');
 
 /* =============================================================================
  * TALLY  a counter: what it holds, in a line
@@ -32,10 +32,8 @@ E.Tally = Tally;
 ~~~
 
 - **The header is the manual** (`/*!`, so minified copies keep it): its first line names the module and says what it
-  is; the third says which editions it loads after ("the full engine only" when it uses a name the agent edition
-  doesn't have) and which modules it needs ("Needs: hub."). Then what it holds, its API, a complete example and
-  its rules, in about 1,500 tokens (a size to aim at, never a limit: D252). Its fenced examples run in `contract-test` (and in `agent-test` on the
-  agent edition when it loads after it).
+  is; the third says which modules it needs ("Needs: hub."). Then what it holds, its API, a complete example and
+  its rules, in about 1,500 tokens (a size to aim at, never a limit: D252). Its fenced examples run in `contract-test`.
 - **The code** sits at the first column inside the wrapper, as the core's does, with a doc comment on every public name
   (`node tools/api-index.mjs --missing` lists those without). It uses only the core's public API: `quick-check`
   fails on a core-private name (`._x`).
@@ -50,6 +48,6 @@ E.Tally = Tally;
   `tools/engine-lib.mjs` loads them for every tool.
 - **Its name** is its file's, in lower case, words joined by a hyphen (`hub-world.js`, HUB-WORLD in its first line). One
   built on another says so ("Needs: hub.") and is loaded after it.
-- **Its tests:** a change to a module runs `contract`, `agent`, `modules`, `kits` and the phone test of the kits that
+- **Its tests:** a change to a module runs `contract`, `modules`, `kits` and the phone test of the kits that
   carry it (`tools/test-run.mjs`); to 52in1's two (`hub`, `hub-world`) `hub-sim` and `hub` too, whose fixture plays them
   in 52in1's own round and harness (`tools/fixtures/hub.html`). `tools/modules-test.mjs` proves the whole path with a fixture module.

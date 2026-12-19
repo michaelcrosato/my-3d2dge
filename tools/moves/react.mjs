@@ -1,14 +1,14 @@
 // The small answers of a body (engine section 11e, the frame's switch): a hit by its side and weight, a jolt, a force it braces against, a head that
-// meets a ceiling, its breathing; what they come to together, and what they leave alone. Headless, the full engine.
+// meets a ceiling, its breathing; what they come to together, and what they leave alone. Headless.
 // Usage: node tools/moves/react.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 import { STATES } from '../figure-states.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
-const load = feel => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); const src = readFileSync(join(root, EDITIONS.full), 'utf8'), a = 'if (HOOKS.feel) HOOKS.feel.call(this, dt, s);'; if (!src.includes(a)) throw new Error('react.mjs: the line that calls HOOKS.feel is not there'); vm.runInContext(feel ? src : src.replace(a, ''), ctx); return ctx.My3D2dge; };
+const load = feel => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); const src = readFileSync(join(root, CORE), 'utf8'), a = 'if (HOOKS.feel) HOOKS.feel.call(this, dt, s);'; if (!src.includes(a)) throw new Error('react.mjs: the line that calls HOOKS.feel is not there'); vm.runInContext(feel ? src : src.replace(a, ''), ctx); return ctx.My3D2dge; };
 const E = load(true), N = load(false), DT = 1 / 120, F = { frame: true }, base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0, gait: true, ...F }, PI = Math.PI;   // (N: the same engine without them, its twin)
 const K = ['hipC', 'shC', 'head', 'kneeL', 'kneeR', 'footL', 'footR', 'elbowL', 'elbowR', 'handL', 'handR'], dist = (p, q) => Math.hypot(...p.map((v, i) => v - q[i])), far = (a, b, k = K) => Math.max(...k.map(j => dist(a.J[j], b.J[j])));
 const rig = (o, X = E) => new X.Humanoid({ seed: 3, build: 'heroic', weapon: null, ...o }), run = (r, n, s = {}, dt = DT) => { for (let i = 0; i < n; i++) r.update(dt, { ...base, ...(typeof s === 'function' ? s(i) : s) }); return r; }, sh = r => r.J.shC.map((v, i) => v - r.J.hipC[i]), bend = r => { const d = sh(r), z = sh(run(rig(), 1)); return Math.hypot(Math.atan2(d[0], d[2]) - Math.atan2(z[0], z[2]), Math.atan2(d[1], d[2])); };

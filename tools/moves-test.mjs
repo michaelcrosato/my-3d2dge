@@ -1,6 +1,6 @@
 // The moves suite: the engine's bodies move by move, each case scripted with no browser at the engine's own 120 steps a
 // second. Each move's suite is a file of its own in tools/moves/, its header its manual (what it holds and how):
-//   E.Platformer, the side views (section 16): acrobatics, footing (in both editions), grab, knock, lively
+//   E.Platformer, the side views (section 16): acrobatics, footing, grab, knock, lively
 //   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-air, mover-analog, mover-bonk, mover-brace,
 //     mover-bump, mover-carry, mover-clearance, mover-cover, mover-crouchslide, mover-edge, mover-faceto, mover-forces,
 //     mover-grab, mover-grip, mover-hot, mover-jump, mover-knock, mover-land, mover-ledge, mover-lively, mover-roll,
@@ -9,7 +9,7 @@
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
 //   both bodies: breakfall, grip, hit-sides, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
 //     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover
-//   the ground they walk (13c, 13e, in both editions): depth, slopes
+//   the ground they walk (13c, 13e): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)

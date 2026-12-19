@@ -1,5 +1,5 @@
 // The pixel fonts' glyphs as rows of # and . (the engine holds each glyph as one digit a row: engine/my-3d2dge.js,
-// section 6, and the agent edition's 5x7 table is the same), and a glyph's rows back to an entry of that table.
+// section 6), and a glyph's rows back to an entry of that table.
 //   node tools/font.mjs Aé✕             those characters in the 5x7 font ('normal', the default)
 //   node tools/font.mjs 0123 --tiny     in the 3x5 font
 //   node tools/font.mjs --all [--tiny]  every glyph
@@ -15,7 +15,7 @@ if (args.includes('--encode')) {
   console.log(tiny ? ch + digits : ch + w + digits);
   process.exit(0);
 }
-const E = load('full'), f = E.font._f({ font: tiny ? 'tiny' : 'normal' }), h = tiny ? 5 : 9;
+const E = load(), f = E.font._f({ font: tiny ? 'tiny' : 'normal' }), h = tiny ? 5 : 9;
 const chars = args.includes('--all') ? Object.keys(f.glyphs) : [...rest.join('')];
 if (!chars.length) { console.error('usage: node tools/font.mjs <characters> [--tiny] | --all [--tiny] | --encode <char> <rows>'); process.exit(1); }
 for (const ch of chars) {

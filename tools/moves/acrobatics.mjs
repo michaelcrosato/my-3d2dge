@@ -14,7 +14,7 @@
 // Usage: node tools/moves/acrobatics.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, T = 16, FLOOR = T, f1 = v => (+v).toFixed(1);
 const TYPES = { 1: { style: 'stone' }, 2: { kind: 'water' }, 3: { kind: 'rope' }, 4: { kind: 'bars' }, 5: { friction: .15 }, 6: { carry: 50 }, 7: { bounce: 470 }, 8: { crumble: .35, respawn: 1.6 }, 9: { kind: 'slope', dir: -1 }, 10: { kind: 'oneway' }, 11: { kind: 'ladder' } };
@@ -189,12 +189,11 @@ console.log('8. random input on a map with everything in it');
 }
 
 console.log('9. ladders with up and down held together');
-for (const ed of ['full', 'agent']) {
-  const L = ed === 'full' ? E : load('agent', { modules: [], console: { log() {}, warn() {}, error() {} } });
-  const rows = ['          ', '    H     ', '    H     ', '    H     ', '  @ H     ', '##########'], map = new L.PlatformMap({ rows, legend: LEGEND, types: TYPES }), p = map.find('hero');
-  const hero = new L.Platformer(Object.assign({ x: p.x, z: p.z }, HERO)); let err = '', under = 0;
+{
+  const rows = ['          ', '    H     ', '    H     ', '    H     ', '  @ H     ', '##########'], map = new E.PlatformMap({ rows, legend: LEGEND, types: TYPES }), p = map.find('hero');
+  const hero = new E.Platformer(Object.assign({ x: p.x, z: p.z }, HERO)); let err = '', under = 0;
   try { for (let i = 0; i < 600; i++) { hero.update(DT, map, { x: i < 40 ? 1 : 0, up: i % 3 !== 0, down: true }); if (hero.z < FLOOR - .01) under++; } } catch (e) { err = e.message; }
-  check(`the ${ed} engine: no error, and never pushed into the floor`, !err && under === 0, err || under + ' steps under the floor');
+  check('no error, and never pushed into the floor', !err && under === 0, err || under + ' steps under the floor');
 }
 
 check('the engine gave no warning', !warns.length, warns.slice(0, 3).join(' | '));

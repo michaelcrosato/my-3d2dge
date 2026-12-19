@@ -1,5 +1,5 @@
 // The quick slots and the wheel (engine/my-3d2dge.js: E.Input.slots in section 10l, input.dpad and input.nav in section
-// 5, E.Wheel in section 21; the agent edition's layout and menus): what a player carries, readied while the game goes
+// 5, E.Wheel in section 21): what a player carries, readied while the game goes
 // on (docs/CONTROLS.md, Quick slots and the wheel; docs/HANDOFF-MOVES.md, F2). Each case scripted with no browser, at
 // the engine's own 120 steps a second.
 //   1. the layout: E.Input.slots(preset) takes the d-pad's four off the moves for slot1 to slot4 (up, right, down,
@@ -14,16 +14,15 @@
 //      entry lit; the right stick, the mouse and an entry's key light an entry (a disabled one never); the game sees no
 //      slot press under it; letting go picks the one lit, once; the game goes on meanwhile (its clock, its moves);
 //      show(), hide(), a tap on an entry; hidden while held it waits for the next press; prev and next step round
-//   6. the agent edition: the layout and the menus' reading; E.Wheel is the full engine's
 // Usage: node tools/moves/slots.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
 const warns = [], quiet = { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) };
-const E = load('full', { modules: [], console: quiet }), A = load('agent', { modules: [], console: quiet });
+const E = load({ modules: [], console: quiet });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** a headless game on a layout, its scene's update fn(game, input) each step */
-const play = (Eng, input, fn = () => {}) => { const game = new Eng.Game({ headless: true, input }); game.start({ update(dt) { fn(game, game.input, dt); }, draw() {} }); return game; };
+const play = (input, fn = () => {}) => { const game = new E.Game({ headless: true, input }); game.start({ update(dt) { fn(game, game.input, dt); }, draw() {} }); return game; };
 const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(t); game.input.release(code); game.advance(DT * 2); };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -41,7 +40,7 @@ const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(
   check('a preset by its name', same(E.Input.slots('shmup').fire, E.Input.SHMUP.fire) && !!E.Input.slots('shmup').slot4);
   const L = E.Input.halfKeys(P, 'left'), R = E.Input.halfKeys(P, 'right');
   check('half a keyboard gets no slot key, and a pad keeps its d-pad\'s four', same(L.slot1, ['Pad12']) && same(R.slot4, ['Pad14']) && L.dpad === 'slots' && R.dpad === 'slots' && L.jump.length === 2 && ![L, R].some(H => Object.values(H).some(c => Array.isArray(c) && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].some(d => c.includes(d)) && c !== H.pause && c !== H.start)) && [3, 4].every(i => same(L['slot' + i], R['slot' + i])), JSON.stringify([L.slot1, R.slot4, L.jump]));
-  const g = play(E, P);
+  const g = play(P);
   check('the engine names them for the Controls screen', E.lang.has('engine.action.slot1') && E.t('engine.action.slot3') === 'Slot 3' && g.input.rebindable('slot2'));
 }
 
@@ -49,7 +48,7 @@ const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(
 // 2. in play
 // ---------------------------------------------------------------------------------------------------------------
 {
-  const seen = [], g = play(E, E.Input.slots(E.Input.THIRDPERSON), (game, I) => { for (let i = 1; i <= 4; i++) if (I.pressed('slot' + i)) seen.push(i); }), I = g.input;
+  const seen = [], g = play(E.Input.slots(E.Input.THIRDPERSON), (game, I) => { for (let i = 1; i <= 4; i++) if (I.pressed('slot' + i)) seen.push(i); }), I = g.input;
   for (const c of ['Pad12', 'Pad15', 'Pad13', 'Pad14']) { I.press(c); g.advance(DT); if (Math.hypot(...I.move()) > 0 || ['up', 'down', 'left', 'right'].some(a => I.down(a))) seen.push('walked'); I.release(c); g.advance(DT * 2); }
   check('the d-pad\'s four ready slots 1 to 4 and walk nobody', same(seen, [1, 2, 3, 4]), seen.join(' '));
   seen.length = 0; for (const c of ['Digit1', 'Digit2', 'Digit3', 'Digit4']) tapCode(g, c);
@@ -63,7 +62,7 @@ const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(
 // 3. the menus
 // ---------------------------------------------------------------------------------------------------------------
 {
-  const g = play(E, E.Input.slots(E.Input.THIRDPERSON)), I = g.input, menu = new E.Menu(g, ['A', 'B', 'C', 'D'], { sound: false });
+  const g = play(E.Input.slots(E.Input.THIRDPERSON)), I = g.input, menu = new E.Menu(g, ['A', 'B', 'C', 'D'], { sound: false });
   const press = c => { I.press(c); g.advance(DT); menu.update(); const i = menu.i; I.release(c); g.advance(DT * 2); menu.update(); return i; };
   check('E.Menu\'s cursor goes down and up by the d-pad', press('Pad13') === 1 && press('Pad13') === 2 && press('Pad12') === 1, String(menu.i));
   check('and by the left stick and the keys still', press('PadAxisDown') === 2 && press('KeyW') === 1, String(menu.i));
@@ -84,11 +83,11 @@ const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(
 {
   const pads = { up: 'Pad12', down: 'Pad13', left: 'Pad14', right: 'Pad15' };
   check('every preset keeps its d-pad on the moves', ['DEFAULT', 'PLATFORMER', 'THIRDPERSON', 'SHMUP', 'MENU'].every(n => Object.keys(pads).every(a => E.Input[n][a].includes(pads[a])) && E.Input[n].dpad === undefined && !('slot1' in E.Input[n])));
-  const trace = how => { const g = play(E, E.Input.THIRDPERSON), I = g.input, out = []; let i = 0; I.press('Pad13');
+  const trace = how => { const g = play(E.Input.THIRDPERSON), I = g.input, out = []; let i = 0; I.press('Pad13');
     for (let n = 0; n < 90; n++) { g.advance(DT); if (how === 'nav' ? I.nav('down') : I.repeat('down')) i++; out.push(i); if (I.dpad('down') || I.dpad('down', 'down')) out.push('dpad'); } return { out, flag: I.dpadSlots }; };
   const a = trace('nav'), b = trace('repeat');
   check('there dpad() is false and nav() is repeat(), step for step', same(a.out, b.out) && a.flag === false && !a.out.includes('dpad') && a.out[89] > 5, 'steps ' + a.out[89]);
-  const g = play(E, E.Input.THIRDPERSON); g.input.press('Pad12'); g.advance(DT);
+  const g = play(E.Input.THIRDPERSON); g.input.press('Pad12'); g.advance(DT);
   check('and the d-pad walks', same(g.input.move(), [0, -1]) && g.input.down('up'));
 }
 
@@ -99,7 +98,7 @@ const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(
   const seen = [], picks = [], moves = []; let aim = null, cur = 0;
   const items = [{ id: 'sword', label: 'SWORD' }, 'BOW', { label: 'ROPE', disabled: true }, { id: 'away', label: 'HANDS' }];
   let wheel = null;
-  const g = play(E, E.Input.slots(E.Input.THIRDPERSON), (game, I) => { I.padAim = aim; const got = wheel.update(); if (got) seen.push('got ' + (got.id || got)); for (let i = 1; i <= 4; i++) if (I.pressed('slot' + i)) seen.push('slot' + i); moves.push(I.move()[0]); }), I = g.input;
+  const g = play(E.Input.slots(E.Input.THIRDPERSON), (game, I) => { I.padAim = aim; const got = wheel.update(); if (got) seen.push('got ' + (got.id || got)); for (let i = 1; i <= 4; i++) if (I.pressed('slot' + i)) seen.push('slot' + i); moves.push(I.move()[0]); }), I = g.input;
   wheel = new E.Wheel(g, items, { hold: 'slot1', keys: ['slot1', 'slot2', 'slot3', 'slot4'], current: () => cur, onPick: (i, it) => picks.push(i), sound: false });
   const run = t => g.advance(t), lit = () => wheel.i;
   tapCode(g, 'Pad12', .1);
@@ -129,7 +128,7 @@ const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(
   wheel.hide(); wheel.after = 0; I.press('Pad12'); run(DT * 2); const atOnce = wheel.open; wheel.hide(); I.release('Pad12'); run(DT * 2); wheel.after = .25;
   check('after: 0 opens it on the press', atOnce);
   // prev and next: actions that step round it (the mouse's wheel, bound to them)
-  const g2 = play(E, { ...E.Input.slots(E.Input.THIRDPERSON), wheelPrev: ['WheelUp'], wheelNext: ['WheelDown'] }), w2 = new E.Wheel(g2, items, { hold: 'slot1', prev: 'wheelPrev', next: 'wheelNext', current: () => 0, sound: false });
+  const g2 = play({ ...E.Input.slots(E.Input.THIRDPERSON), wheelPrev: ['WheelUp'], wheelNext: ['WheelDown'] }), w2 = new E.Wheel(g2, items, { hold: 'slot1', prev: 'wheelPrev', next: 'wheelNext', current: () => 0, sound: false });
   g2.start({ update() { w2.update(); }, draw(r) { w2.draw(r); } }); g2.input.press('Pad12'); g2.advance(.3);
   const step = a => { g2.input.tap(a); g2.advance(DT * 3); return w2.i; };
   const n1 = step('wheelNext'), n2 = step('wheelNext'), n3 = step('wheelNext'), p1 = step('wheelPrev');
@@ -138,20 +137,6 @@ const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(
   check('it draws with no error, and nothing was warned of', (g2.errors || []).length === 0 && (g.errors || []).length === 0, (g2.errors || []).map(e => e.message).join(' | '));
   let threw = ''; try { new E.Wheel(g, []).update(); } catch (e) { threw = e.message; }
   check('a wheel with no entries does nothing', threw === '');
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// 6. the agent edition
-// ---------------------------------------------------------------------------------------------------------------
-{
-  const P = A.Input.slots(A.Input.PLATFORMER), g = play(A, P), I = g.input, menu = new A.Menu(g, ['A', 'B', 'C'], { sound: false });
-  check('the agent edition has the layout', same(P.slot2, ['Digit2', 'Pad15']) && same(P.up, ['KeyW', 'ArrowUp']) && P.dpad === 'slots' && I.dpadSlots === true);
-  I.press('Pad13'); g.advance(DT); const walked = Math.hypot(...I.move()) > 0, slot = I.pressed('slot3'); menu.update(); const i = menu.i; I.release('Pad13'); g.advance(DT * 2);
-  check('its d-pad readies, walks nobody and still moves a menu\'s cursor', !walked && slot && i === 1, `${walked} ${slot} ${i}`);
-  const g0 = play(A, A.Input.PLATFORMER); g0.input.press('Pad13'); g0.advance(DT);
-  check('and by default it walks, as before', g0.input.dpadSlots === false && same(g0.input.move(), [0, 1]) && !g0.input.dpad('down') && g0.input.nav('down') === g0.input.repeat('down'));
-  let said = ''; try { new A.Wheel(g, []); } catch (e) { said = e.message; }
-  check('E.Wheel is the full engine\'s, and says so', /only in the full engine/.test(said), said);
 }
 
 check('nothing was warned of along the way', warns.length === 0, warns.slice(0, 3).join(' | '));
