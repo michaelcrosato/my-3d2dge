@@ -768,7 +768,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   a row of the menu, for a pad. For the sheet the engine's split screen takes a view for each viewport
   (`game.splitScreen(4, { views: [...] })`, section 10j; `tools/moves/views.mjs`): one scene in several views at
   once, for any game.
-  **Built, the skeleton, the layers and three measures** (#NNN): X draws the figure's skeleton over it and, under the
+  **Built, the skeleton, the layers and three measures** (#407): X draws the figure's skeleton over it and, under the
   place's label, his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`,
   B1's names), in the yard's both versions and on the side course, over him in every view of the sheet; the touch
   bar's BONES, a row of the menu. Under the layers, three of the checks that need no pixels, read live on any hero
@@ -1576,7 +1576,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **B2, in the playground** (what #390 asks of it: play anything of `E.ACTIONS` on the hero, and one moment of one):
   #405. No switch of the engine's: the bench calls `mover.play` and passes the state `act`, `actBeat`, `actU`. In the
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
-- **B12, the skeleton, the layers and three measures**: #NNN. No switch of the engine's: the tool reads `rig.J` and
+- **B12, the skeleton, the layers and three measures**: #407. No switch of the engine's: the tool reads `rig.J` and
   `rig.layers()`. In the playground: X, the touch bar's BONES, a row of the menu.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
