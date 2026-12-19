@@ -341,14 +341,35 @@ function readyStep(I) {
   if (got) setReady(got.id);
   if (made) startGesture(made.id);
   SLOT_THINGS.forEach((t, i) => { if (!I.pressed('slot' + (i + 1))) return; if (t) setReady(t); else { say(W('say.slot_empty'), true); sfx('bump'); } });
-  if (I.pressed('pgReady')) setReady(PS.away ? 'sword' : PS.ready === 'sword' ? 'bow' : 'away');   // (the touch bar's: the next)
+  if (I.pressed('pgReady')) {                                          // the touch button: the wheel of his things, at a second tap the wheel of his gestures, at a third neither
+    if (A.open) { A.hide(); wheelBeside(B); B.show(); } else if (B.open) B.hide(); else { wheelBeside(A); A.show(); }
+    sfx('select');
+  } else if (!A.open && !B.open && !byTouch()) A.x = A.y = B.x = B.y = 'center';   // (held open by a key or a pad's button, a wheel stands in the screen's middle)
+}
+/** by touch a wheel stands beside the buttons, in the thumb's reach: left of them (right, for a left hand's layout) where
+ *  the screen has the room, else over them; never under them, where a button would take its taps */
+function wheelBeside(w) {
+  const a = TOUCH.el && TOUCH.el.querySelector('.ed-touch-actions'), rc = canvas.getBoundingClientRect(), sc = game.screen;
+  w.x = w.y = 'center'; if (!a || !(rc.width > 0 && rc.height > 0)) return;
+  const q = a.getBoundingClientRect(), m = w.reach, sx = v => (v - rc.left) / rc.width * sc.W, sy = v => (v - rc.top) / rc.height * sc.H, left = CONTROL.handed === 'left';
+  const room = left ? sc.W - sx(q.right) : sx(q.left);
+  if (room >= 2 * m + sc.W * .3) { w.x = left ? sx(q.right) + m : sx(q.left) - m; w.y = sy((q.top + q.bottom) / 2); }   // (beside them, clear of the stick's third of the screen)
+  else { w.x = sx((q.left + q.right) / 2); w.y = sy(q.top) - m; }
+}
+/* SPRINT AT THE STICK'S RIM (the plan's F6), each step of the new version: by touch with the assists on, the stick pushed
+ * past nine tenths holds the sprint action as its button would (not with the rod out: there the button is the cast).
+ * Told to end (the yard left), it lets go */
+let rimOn = false;
+function rimStep(I, end) {
+  const rim = !end && rimSprints() && !find && I.stickOn && Math.hypot(I.stick[0], I.stick[1]) > .9;
+  if (rim !== rimOn) { rimOn = rim; I.hold('sprint', rim); }
 }
 /* THE RIGHT STICK'S ORDER (the plan's F4), each step of the new version. An open wheel has it (the wheel reads it
  * itself). Else, the bow drawn, it aims, and so does the mouse where it aimed last (game.aimAngle: aimA, the way the
  * arrow will go, or null: the way he faces; a mouse left lying over the yard since before the draw, no button of it
- * down, aims nothing: the keys' player shoots the way he faces, as before). Else a push of it to a side turns the view a step, the keys' own turn
- * ([ and ]): a tap of the game's camLeft or camRight, which the scene reads on the next step; held, it turns on. A push
- * begun for a wheel or an aim turns nothing until the stick has been back in the middle */
+ * down, aims nothing: the keys' player shoots the way he faces, as before). Else a push of it to a side turns the view
+ * a step, the keys' own turn ([ and ]): a tap of the game's camLeft or camRight, which the scene reads on the next step;
+ * held, it turns on. A push begun for a wheel or an aim turns nothing until the stick has been back in the middle */
 let aimA = null, aimT = null, stickFree = true;   // (aimT: when this draw began, by the input's clock)
 function stickStep(I) {
   const open = !!wheels && (wheels.things.open || wheels.gestures.open), drawn = bow.st === 'draw';
@@ -448,10 +469,9 @@ const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jum
 function touchSet() {
   const bar = [['pause', TX('controls.button.menu')], ['pgHero', TX('playground.button.hero')]];
   if (PS.place === 'yard') bar.push(['pgVersion', TX('playground.button.' + (PS.version === 'new' ? 'game' : 'new'))], ['camView', TX('playground.button.view')]);
-  const slots = PS.place === 'yard' && PS.version === 'new' && !!PGH && person(PGH.rig);   // (a person's quick slots by touch: one button on the bar that takes the next thing to hand, and says what he has)
-  if (slots) bar.push(['pgReady', TX('playground.button.' + (PS.away ? 'away' : PS.ready))]);
+  const slots = PS.place === 'yard' && PS.version === 'new' && !!PGH && person(PGH.rig);   // (a person's quick slots by touch: a ninth button, in the corner, that opens the wheel of his things)
   const acts = PS.place === 'side' ? [['jump', 'jump'], ['attack', 'grab'], ['dash', hero && hero.dash > 0 ? 'dash' : 'dive'], ['twirl', 'twirl']]   // (the dash button dives, and dashes where the body has a dash of its own: the dash's station)
-    : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['interact', 'use'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']];
+    : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['interact', 'use'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']].concat(slots ? [['pgReady', 'things']] : []);
   return { acts: acts && acts.map(([a, id]) => [a, TX('playground.button.' + id)]), bar, key: PS.place + ':' + PS.version + (slots ? ':slots' : '') };
 }
 /** a touch button's word where he stands (the new version's: the use button says what it does, the sprint button what
@@ -459,6 +479,12 @@ function touchSet() {
 function touchWord(a, id) {
   const b = TOUCH.el && TOUCH.el.querySelector('[data-act="' + a + '"]');
   if (b && b.dataset.pgw !== id) { b.dataset.pgw = id; b.textContent = TX('playground.button.' + id); touchFit(b); }
+}
+/** a touch button there or not, its place kept (hidden under a finger, it is let go) */
+function touchShown(a, on) {
+  const b = TOUCH.el && TOUCH.el.querySelector('[data-act="' + a + '"]'), want = on ? '' : 'hidden';
+  if (!b || b.style.visibility === want) return;
+  b.style.visibility = want; if (!on && b.classList.contains('on')) { b.classList.remove('on'); game.input.release('Act:' + a); }
 }
 
 /* ---- the HUD (D262): Emberdeep's own parts. Top left the game's place label (the place in gold; the hero and the
@@ -494,9 +520,14 @@ function hintWord(a, id) {
 }
 /** a key as the title legend names it: its label for the device in use, the short one for a long name */
 const hintKey = (a, dev) => { const l = keyLabel(a, false, dev); return l.length > 6 ? keyLabel(a, true, dev) : l; };
+/** by touch with the touch assists on (Settings; on at first), in the yard's new version: sprint is the stick pushed to
+ *  its rim, and the SPRINT button shows only for the rod. With the assists off the button is there, as before: a touch
+ *  screen adds to how the yard plays and changes nothing of it (docs/CONTROLS.md; the plan's F6) */
+const rimSprints = () => PS.place === 'yard' && PS.version === 'new' && !!game.input.assist;
 /** the touch button's own word for an action, in capitals (the version's buttons: touchSet), or the stick's way */
 function touchWordOf(a) {
   if (a === 'up' || a === 'down') return W('touch.' + a);
+  if (a === 'sprint' && rimSprints()) return W('touch.rim');
   const s = touchSet(), hit = s.acts && s.acts.find(q => q[0] === a);
   return hit ? CAPS(hit[1]) : '';
 }
@@ -1020,9 +1051,10 @@ const touchWords = () => {
   if (!byTouch() || !TOUCH.el) return;
   const fishing = find && find.what === ROD && find.ph === 1, pick = !mover.holding && loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < t.r + mover.r + 8);
   touchWord('attack', mover.holding ? 'throw' : thing());
-  if (person(yrig)) touchWord('pgReady', readied());
+  if (person(yrig) && wheels) touchWord('pgReady', wheels.things.open ? 'gestures' : wheels.gestures.open ? 'close' : 'things');   // (what its next tap does)
   touchWord('interact', mover.holding ? 'throw' : fishing ? 'pull' : inReach() ? 'use' : pick || (useBtn && useBtn.thing) ? 'grab' : 'use');
   touchWord('sprint', fishing ? (find.s === 'out' ? 'reel' : 'cast') : 'sprint');
+  touchShown('sprint', fishing || !rimSprints());
   touchWord('lock', lockOn ? 'unlock' : 'lock');
   touchWord('pull', mover.shoving || mover.pulling || boxes.some(b => Math.abs(b.px - mover.x) < b.hx + mover.r + 4 && Math.abs(b.py - mover.y) < b.hy + mover.r + 4) ? 'pull' : 'block');
 };
@@ -1141,7 +1173,7 @@ const yard = {
     PGH.facing = PGH.aim = sp ? sp[3] : 0;
     feed.last = {};   // (the place's name is the level card's: playEnter)
   },
-  exit() { ED.foes.length = 0; playExit(); },
+  exit() { ED.foes.length = 0; rimStep(game.input, true); playExit(); },
   update(dt) {
     if (updateUI(dt) || ED.mode !== 'playground') return;   // (a panel up, or the scene left)
     if (playKeys()) return;
@@ -1420,6 +1452,7 @@ const yard = {
     mover.climbAny = !!mover.wall || (mover.x > CLIFF.x0 && mover.x < CLIFF.x1 && mover.y > CLIFF.y0 && mover.y < CLIFF.y1);   // (he climbs at the cliff alone, and goes on climbing wherever a wall he holds takes him)
     mover.glide = mover.x >= GLIDE_X;                                    // (and the sail opens over the east field alone; open, it flies on wherever he steers it)
     mover.crawl = map.floorAt(mover.x, mover.y) !== 'tall';              // (and in the long grass a crouch sneaks: everywhere else in the yard it crawls)
+    rimStep(I);                                                         // by touch, sprint at the stick's rim
     { const aim = bow.st === 'draw' || bow.st === 'loose', m = aim && I.move(), gd = aim && game.view.screenDirToGround(m[0], m[1]), f = 1 - .45 * bow.k;   // (aiming he steps, slower the further the string is back, and does not sprint)
       mover.update(dt, map, find || hardT > 0 ? { move: find && find.walk || [0, 0], jump: I.down('jump'), jumpPressed: !!find && find.what === FALLEN && mover.downed && find.t > 2 && I.pressed('jump') } : aim ? { move: [gd[0] * f, gd[1] * f], sprint: 0, jump: I.down('jump'), jumpPressed: I.pressed('jump') } : I); }    // (his hands are in the chest, or he has just come down hard: the stick waits)
     if (RC) {                                                           // the captured moves (RC: his body's clip player plays them over its own animation)

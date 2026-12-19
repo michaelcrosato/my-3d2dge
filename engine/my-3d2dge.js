@@ -12883,6 +12883,9 @@ class Wheel {
   }
   /** entry i's middle on the screen, [x, y] in screen pixels (where a tap picks it: a test's feed('down') and feed('up') there) */
   entryAt(i) { return this._layout().at(i); }
+  /** how far it reaches from its middle, in screen pixels: its ring, an entry's own half and a little air (to stand it
+   *  beside something of the game's: wheel.x = left - wheel.reach) */
+  get reach() { const L = this._layout(); return L.R + L.rd + 3 * L.k; }
   /** open it from code, with entry i lit (left out: opts.current's); it stays open until a pick or hide() */
   show(i) {
     const inp = this.input || this.game.input, c = i === undefined && this.current ? this.current() : i;
