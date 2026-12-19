@@ -4,8 +4,9 @@
 // a change that draws is done when its pictures are looked at) where nothing can open a page.
 //   on GitHub:  LOOK_COMMANDS=<one command a line> node tools/look.mjs
 //               runs each line after the build, with no shell: only `node tools/<tool>.mjs <arguments>` (check.mjs,
-//               filmstrip.mjs, a suite that takes screenshots), a quoted argument kept whole. Then every .png and .jpg
-//               written under check-output/ since it began is printed between two marked lines, in base64
+//               filmstrip.mjs, a suite that takes screenshots), a quoted argument kept whole. After each, every .png and
+//               .jpg it wrote under check-output/ is printed between two marked lines, in base64, before the next can
+//               write the same file again (that one's is then named with a number: shot.png, shot.2.png)
 //   here:       node tools/look.mjs --read job.log [--out check-output/look]
 //               writes the pictures of a saved log (gh api repos/<owner>/<repo>/actions/jobs/<id>/logs > job.log), each
 //               checked against the hash its line carries, and says where
@@ -16,7 +17,8 @@
 // A picture over 3 MB, or past 24 MB in all, is named and left out: crop it (filmstrip's --crop) or take fewer.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -62,22 +64,48 @@ function pictures(dir, since) {
   if (existsSync(dir)) walk(dir);
   return out.sort((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs || (a < b ? -1 : 1));
 }
+/** a line into the log, whole before anything else runs: a pipe takes a long one in parts, and a command started meanwhile
+ *  would write its own lines into the middle of it */
+const say = text => new Promise(done => process.stdout.write(text + '\n', done));
+/** an album of the pictures under a folder: next() prints those written since it was last called (the first time, since
+ *  `since`); { next, wrote, shown, bytes } */
+function album(dir, since) {
+  const last = new Map(), uses = new Map();   // each file's time when it was printed, and how often its name was
+  return { wrote: 0, shown: 0, bytes: 0, async next() {
+    for (const p of pictures(dir, since)) {
+      const t = statSync(p).mtimeMs; if (last.get(p) === t) continue;
+      const plain = p.split(sep).join('/'), n = (uses.get(plain) || 0) + 1, name = n > 1 ? plain.replace(/\.\w+$/, '.' + n + '$&') : plain, bytes = readFileSync(p);
+      last.set(p, t); uses.set(plain, n); this.wrote++;
+      if (bytes.length > MOST || this.bytes + bytes.length > MOST_ALL) { await say(`  left out: ${name}, ${bytes.length} B (${bytes.length > MOST ? 'over 3 MB' : 'past 24 MB in all'})`); continue; }
+      this.bytes += bytes.length; this.shown++;
+      await say(printed(name, bytes).join('\n'));
+    }
+  } };
+}
+
+/** the self-test's picture k: 2 MB of any bytes (nothing here draws them) */
+const shot = k => Buffer.from(Array.from({ length: 2 * 2 ** 20 }, (q, i) => (i * 31 + k * 7) % 256));
 
 if (args.includes('--selftest')) {
   // a small picture's bytes (any bytes do: nothing here draws them), printed as a log has them and read back
   const bytes = Buffer.from(Array.from({ length: 7001 }, (q, i) => (i * 37 + 11) % 256)), log = ['2026-01-01T00:00:00.0000000Z some other line', ...printed('check-output/a/b.png', bytes).map(l => '2026-01-01T00:00:00.0000000Z ' + l), 'the end'].join('\n');
   const got = read(log), w = words('node tools/check.mjs "examples/a b.html#x" --seconds 2');
   const ok = got.length === 1 && got[0].ok && got[0].name === 'check-output/a/b.png' && got[0].bytes.equals(bytes) && w && w.length === 5 && w[2] === 'examples/a b.html#x' && words('node "open') === null;
-  // and through a pipe, as a job's log takes it: 6 MB of pictures printed by a process of its own, every byte read back
-  // (a process that ends by process.exit() loses what a pipe has not yet taken: the first long look lost 32 of 37 pictures)
+  // and through a pipe, as a job's log takes it: three commands write one file in turn, 2 MB each, printed by a process of
+  // its own, every byte read back under a name of its own (a process that ends by process.exit() loses what a pipe has not
+  // yet taken: the first long look lost 32 of 37 pictures)
   const far = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--selftest-print'], { encoding: 'utf8', maxBuffer: 64 * 2 ** 20 }), sent = read(far.stdout || '');
-  const piped = far.status === 0 && sent.length === 3 && sent.every(p => p.ok && p.bytes.length === 2 * 2 ** 20);
-  console.log(ok && piped ? 'look ok: a picture printed and read back, the same bytes; a quoted argument kept whole; 6 MB through a pipe, whole' : 'look FAILED: ' + JSON.stringify({ found: got.length, ok: got[0] && got[0].ok, words: w, piped: sent.length, status: far.status }));
+  const piped = far.status === 0 && sent.map(p => p.name.split('/').pop()).join() === 'a.png,a.2.png,a.3.png' && sent.every((p, k) => p.ok && p.bytes.equals(shot(k)));
+  console.log(ok && piped ? 'look ok: a picture printed and read back, the same bytes; a quoted argument kept whole; one file written by three commands, 6 MB through a pipe, all three whole' : 'look FAILED: ' + JSON.stringify({ found: got.length, ok: got[0] && got[0].ok, words: w, piped: sent.map(p => [p.name, p.ok, p.bytes.length]), status: far.status }));
   process.exitCode = ok && piped ? 0 : 1;
 }
-else if (args.includes('--selftest-print')) {   // (the self-test's other process: three pictures of 2 MB, printed as the commands' are and ended as they end)
-  for (let k = 0; k < 3; k++) console.log(printed(`check-output/selftest/${k}.png`, Buffer.from(Array.from({ length: 2 * 2 ** 20 }, (q, i) => (i * 31 + k * 7) % 256))).join('\n'));
-  process.exitCode = 0;
+else if (args.includes('--selftest-print')) {   // (the self-test's other process: three commands write a.png in turn, each saying a line of its own)
+  const dir = mkdtempSync(join(tmpdir(), 'look-')), shots = album(dir, 0);
+  for (let k = 0; k < 3; k++) {
+    spawnSync(process.execPath, ['-e', 'console.log("a command\'s own line")'], { stdio: 'inherit' });
+    writeFileSync(join(dir, 'a.png'), shot(k)); await shots.next();
+  }
+  rmSync(dir, { recursive: true });
 }
 
 else if (args.includes('--read')) {
@@ -95,25 +123,18 @@ else if (args.includes('--read')) {
 }
 else {
 
-// on GitHub (or any machine with a browser): the commands, then the pictures they wrote
+// on GitHub (or any machine with a browser): each command, then the pictures it wrote
 const lines = (process.env.LOOK_COMMANDS || '').split(/\r?\n| ;; /).map(l => l.trim()).filter(Boolean);
 if (!lines.length) { console.error('LOOK_COMMANDS is empty: one command a line, each `node tools/<tool>.mjs <arguments>`'); process.exit(2); }
-const t0 = Date.now() - 1000; let failed = 0;
+const shots = album('check-output', Date.now() - 1000); let failed = 0;
 for (const line of lines) {
   const w = words(line);
-  if (!w || w[0] !== 'node' || !/^tools\/[\w.-]+\.mjs$/.test(w[1] || '') || w[1] === 'tools/look.mjs') { console.log(`\n✗ not run: ${line}\n  (only \`node tools/<tool>.mjs <arguments>\`, and no look inside a look)`); failed++; continue; }
-  console.log(`\n▶ ${line}`);
+  if (!w || w[0] !== 'node' || !/^tools\/[\w.-]+\.mjs$/.test(w[1] || '') || w[1] === 'tools/look.mjs') { await say(`\n✗ not run: ${line}\n  (only \`node tools/<tool>.mjs <arguments>\`, and no look inside a look)`); failed++; continue; }
+  await say(`\n▶ ${line}`);
   const r = spawnSync(process.execPath, w.slice(1), { stdio: 'inherit' });
-  if (r.status !== 0) { failed++; console.log(`  (it ended with code ${r.status}: its pictures, if it wrote any, follow all the same)`); }
+  if (r.status !== 0) { failed++; await say(`  (it ended with code ${r.status}: its pictures, if it wrote any, follow all the same)`); }
+  await shots.next();
 }
-const found = pictures('check-output', t0); let all = 0, shown = 0;
-console.log(`\n${found.length} pictures written under check-output/ by ${lines.length} command${lines.length === 1 ? '' : 's'}:`);
-for (const p of found) {
-  const bytes = readFileSync(p), name = p.split(sep).join('/');
-  if (bytes.length > MOST || all + bytes.length > MOST_ALL) { console.log(`  left out: ${name}, ${bytes.length} B (${bytes.length > MOST ? 'over 3 MB' : 'past 24 MB in all'})`); continue; }
-  all += bytes.length; shown++;
-  console.log(printed(name, bytes).join('\n'));
-}
-console.log(`${shown} of ${found.length} pictures printed, ${all} B. Read them out of this log with: node tools/look.mjs --read <the saved log>`);
+await say(`\n${shots.shown} of ${shots.wrote} pictures printed, ${shots.bytes} B. Read them out of this log with: node tools/look.mjs --read <the saved log>`);
 process.exitCode = failed ? 1 : 0;   // (never process.exit() here: it would end the process before the log's pipe has taken the pictures)
 }

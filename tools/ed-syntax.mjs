@@ -1,26 +1,23 @@
-// Syntax-checks the joined Emberdeep script (every file in src/emberdeep, or --mine a.js,b.js on top of the core)
-// without a browser, then reads it with acorn for names used but declared in no scope around them (ESLint's no-undef):
-// a line moved out of the function whose locals it names still parses, and passes every suite that never runs it, then
-// throws a ReferenceError each time it does run (42-inventory.js in v0.108.0: `cols * CS` and `x + pad` threw every
-// frame in the bag once the hero wore a legendary power, and in Harrow's forge on a TV).
-//   node tools/ed-syntax.mjs [--all | --mine a.js,b.js] [--dir <path>: another copy of src/emberdeep, an old commit's]
-// The files are one classic script (tools/ed-build.mjs joins them), so every file's top-level declarations are seen by
-// every file (with --mine or the core alone, the files left out count too: only --all joins them, and a part may name
-// another's). Past those a name is declared by a scope around it: var and function hoisted to their function (a function
-// in a block to its block alone in strict code, as the game is: 00-core.js's 'use strict', which the files left out of a
-// --mine build count under too; to both in sloppy code), let, const and class to their block, parameters (defaults,
-// destructuring, rest), a catch's, a named function or class expression's own name, a function's `arguments`; or it is
-// a global (GLOBALS). Property keys, members and labels are not names; `{ a }` reads a; `typeof x` is a guard, not a
-// read; a name assigned is reported too. Without acorn (npm install) only the syntax is checked.
+// Syntax-checks the joined Emberdeep script (every file in src/emberdeep) without a browser, then reads it with acorn
+// for names used but declared in no scope around them (ESLint's no-undef): a line moved out of the function whose locals
+// it names still parses, and passes every suite that never runs it, then throws a ReferenceError each time it does run
+// (42-inventory.js in v0.108.0: `cols * CS` and `x + pad` threw every frame in the bag once the hero wore a legendary
+// power, and in Harrow's forge on a TV).
+//   node tools/ed-syntax.mjs [--dir <path>: another copy of src/emberdeep, an old commit's]
+// The files are one classic script (tools/build.mjs joins them), so every file's top-level declarations are seen by
+// every file. Past those a name is declared by a scope around it: var and function hoisted to their function (a function
+// in a block to its block alone in strict code, as the game is: 00-core.js's 'use strict'; to both in sloppy code), let,
+// const and class to their block, parameters (defaults, destructuring, rest), a catch's, a named function or class
+// expression's own name, a function's `arguments`; or it is a global (GLOBALS). Property keys, members and labels are not
+// names; `{ a }` reads a; `typeof x` is a guard, not a read; a name assigned is reported too. Without acorn (npm install)
+// only the syntax is checked.
 // Exit code 1 on a syntax error or an undeclared name (each one's file and line).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { Script } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] || '' : ''; };
-const dir = opt('dir') ? resolve(opt('dir')) : join(root, 'src/emberdeep'), mine = opt('mine').split(',').filter(Boolean);
-const core = readFileSync(join(root, 'tools/ed-build.mjs'), 'utf8').match(/const CORE = (\[[^\]]+\])/)[1].replace(/'/g, '"');
-const CORE = JSON.parse(core), files = readdirSync(dir).filter(f => f.endsWith('.js')).sort().filter(f => args.includes('--all') || CORE.includes(f) || mine.includes(f));
+const dir = opt('dir') ? resolve(opt('dir')) : join(root, 'src/emberdeep'), files = readdirSync(dir).filter(f => f.endsWith('.js')).sort();
 const texts = files.map(f => readFileSync(join(dir, f), 'utf8')), src = texts.join('\n');
 const starts = []; { let n = 1; for (const t of texts) { starts.push(n); n += t.split('\n').length; } }   // each file's first line in the joined script
 const where = n => { let i = starts.length - 1; while (i > 0 && starts[i] > n) i--; return files[i] + ':' + (n - starts[i] + 1); };
@@ -122,19 +119,9 @@ const visit = (n, s) => {
   }
   for (const k in n) { const v = n[k]; if (!v || typeof v !== 'object') continue; if (Array.isArray(v)) { for (const x of v) if (x && typeof x.type === 'string') visit(x, s); } else if (typeof v.type === 'string') visit(v, s); }
 };
-const read = text => parse(text, { ecmaVersion: 'latest', sourceType: 'script' });
-const top = scope(null), skipped = [], ast = read(src);   // the script's scope: every file's top level
-top.strict = strictIn(ast.body);
-// the files left out of a --mine or core build still declare theirs (only --all joins them all), as the body of 00-core.js's
-// function would hold them: strict code if it is ('use strict' first in it), so a function in a block there stays the block's
-const game = ast.body.find(x => x.type === 'ExpressionStatement' && x.expression.type === 'CallExpression' && x.expression.callee.body && x.expression.callee.body.type === 'BlockStatement');
-const outside = { names: top.names, up: null, strict: top.strict || !!game && strictIn(game.expression.callee.body.body) };
-for (const f of readdirSync(dir).filter(f => f.endsWith('.js') && !files.includes(f))) {
-  try { const b = read(readFileSync(join(dir, f), 'utf8')).body; hoistAll(b, outside); lexical(b, outside); } catch (e) { skipped.push(f); }
-}
-hoistAll(ast.body, top); body(ast.body, top);
+const top = scope(null), ast = parse(src, { ecmaVersion: 'latest', sourceType: 'script' });   // the script's scope: every file's top level
+top.strict = strictIn(ast.body); hoistAll(ast.body, top); body(ast.body, top);
 
-if (skipped.length) console.log(`(left out and not read: ${skipped.join(', ')} do not parse on their own; names they declare count as undeclared)`);
 if (!found.length) { console.log('syntax ok:', files.length, 'files; no undeclared names'); process.exit(0); }
 const nl = [0]; for (let i = 0; (i = src.indexOf('\n', i) + 1) > 0;) nl.push(i);   // each joined line's first offset
 const lineOf = p => { let lo = 0, hi = nl.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (nl[m] <= p) lo = m; else hi = m - 1; } return lo + 1; };

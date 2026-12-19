@@ -52,7 +52,7 @@ const shown = f => (opt('dir') ? opt('dir').replace(/\/+$/, '') : 'src/emberdeep
 const comments = [];
 let ast;
 try { ast = parse(src, { ecmaVersion: 'latest', sourceType: 'script', locations: true, onComment: comments }); }
-catch (e) { const w = at(e.loc ? e.loc.line : 1); console.error(`ed-words: ${w.file}:${w.line} does not parse (${e.message}): node tools/ed-syntax.mjs --all`); process.exit(2); }
+catch (e) { const w = at(e.loc ? e.loc.line : 1); console.error(`ed-words: ${w.file}:${w.line} does not parse (${e.message}): node tools/ed-syntax.mjs`); process.exit(2); }
 
 // "not words": a line comment passes over its line, a block comment the literal just before it
 const quietLines = new Set(), quietEnds = new Set();
