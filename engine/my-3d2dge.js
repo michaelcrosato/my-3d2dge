@@ -5342,12 +5342,12 @@ class Humanoid {
   }
   /** the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip
    *  it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run
-   *  starts again from a stand); left out, it stands at 0, 0. Its clock, its blinks and its random stream go on, the walk's phase
+   *  starts again from a stand); what it leaves out of where it stands and faces stays as it is. Its clock, its blinks and its random stream go on, the walk's phase
    *  stays in its own half turn (no footstep twice, none lost), the cape and the hair hang afresh; a landing (land) is left out, a
    *  clip the state names is on at once, from its start. For a respawn, a cut, a figure taken from a pool; and before a blow or a
    *  cast that must leave the hand as from a stand, whatever pose it was in. Returns the figure */
   snap(state = {}) {
-    const t = this.t, ph = this.phase, blink = this.blink, s = Object.assign({}, state, { land: 0 }), hold = Object.assign({}, s, { clip: undefined, halt: false });
+    const t = this.t, ph = this.phase, blink = this.blink, s = Object.assign({ x: this.x, y: this.y, z: this.z, facing: this.facing }, state, { land: 0 }), hold = Object.assign({}, s, { clip: undefined, halt: false });
     for (const k of Object.keys(this)) if (k[0] === '_' && !SNAP_KEEPS.has(k)) this[k] = undefined;   // (by what is kept: a weight a later move brings is emptied with no word here)
     for (const k of ['mocap', 'mocapW', 'mocapMask', 'mocapBlade', 'mocapTilt']) if (k in this) this[k] = undefined;
     this._rest(); if (this.clips) this.clips.snap(); this.solvePose();

@@ -40,7 +40,8 @@ for (const ed of ['full', 'agent']) {
   const a = new E.Humanoid({ seed: 9, gait: full }), b = new E.Humanoid({ seed: 9, gait: full }), run = { ...base, vx: 70 }; let steps = [0, 0]; const half = r => Math.floor(r.phase / Math.PI);
   for (let i = 0; i < 400; i++) { const h = [half(a), half(b)]; if (i % 30 === 11) a.snap(run); a.update(1 / 60, run); b.update(1 / 60, run); steps[0] += Math.abs(half(a) - h[0]); steps[1] += Math.abs(half(b) - h[1]); }
   check('its clock, its blinks and its random stream go on, and no footstep is lost or sounds twice', a.t === b.t && a.blink === b.blink && Math.abs(steps[0] - steps[1]) <= 1, `${steps.join(' steps against ')}`);
-  check('snap() with no state stands it at 0, 0 and returns the figure', (r => r.snap() === r && r.x === 0 && far(r, new E.Humanoid({ seed: 9 }).snap()) < .5)(new E.Humanoid({ seed: 9 })));
+  const w = new E.Humanoid({ seed: 9 }), there = { x: 70, y: -30, z: 12, facing: 2.1 }; for (let i = 0; i < 60; i++) w.update(1 / 60, { ...base, ...there, vx: 60 }); const back = w.snap();
+  check('snap() with no state leaves it standing where it is, facing as it did, and returns the figure', back === w && w.x === 70 && w.y === -30 && w.z === 12 && w.facing === 2.1 && far(w, (r => (r.t = w.t, r.phase = w.phase, r.snap({ ...base, ...there })))(new E.Humanoid({ seed: 9 }))) < 1e-9);
   // D174: the hand a cast leaves from, 70 ms in
   const CALM = full ? { teeter: { teeter: 1 }, pant: { pant: true }, stretch: { stretch: 1 }, balance: { balance: true }, sitting: { sit: true } } : { cheer: { pose: 'cheer' }, hips: { pose: 'hips' }, kneel: { pose: 'kneel' } }, got = [], was = [];
   for (const go of [{}, { vx: 40 }, { vx: 85 }]) for (const gait of full ? [false, true] : [false]) for (const k in CALM) {
