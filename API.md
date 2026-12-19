@@ -360,6 +360,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `crawl: true` | crouched, it goes on hands and knees | `crawling` | 17c |
 | `acrobatics: true` | double and triple jump, long jump, backflip, side flip, ground pound, dive, wall kick (`{ dive: false }` leaves one out) | `dive()`, `trick`, `jumpN`, `slammed` | 17e |
 | `grab: true` | picks up, carries and throws an `E.Body` or a stunned `E.Mover` | `take(thing)`, `toss({ at })`, `putDown()`, `holding`; on the thing `thrown`, `crashed` | 17f |
+| `grab: true`, with a thing that says `{ carry: 'hand' }` or `'arms'` | a light thing rides in one hand, with every gait and the jump left free; a heavy one is borne against the belly in both arms, slowly, with no run and no jump | `carrySide`, `heavySpeed`, `handZ`, `bellyZ` | 19j |
 | `lively: true` | leans on walls, teeters at a drop, balances on a beam, pants, fidgets left alone; its head looks where it goes | `pushing`, `teetering`, `idle`, `notice` | 17g |
 | `swim: true` | deep water is open to it: it swims, and a jump climbs out onto a low bank | `swimming`, `splash` | 17i |
 | `ledge: true` | catches a lip it falls just short of: hangs, shimmies, pulls up or lets go | `hanging`, `caught` | 17j |
