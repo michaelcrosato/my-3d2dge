@@ -248,19 +248,11 @@ E.Humanoid.pose('aloft', (J, w, rig) => {
   if (J.head) J.head = E.V3.lerp(J.head, [J.head[0] - .5, J.head[1] - .4, J.head[2] + .15], w);   // (his chin up to it)
   if (J.bladeDir) J.bladeDir = E.V3.norm(E.V3.lerp(J.bladeDir, [.25, .5, -.83], w));
 });
-// two actions of this page's own (E.ACTIONS, the engine's section 11c), for the bench to play beside the engine's until
-// the engine has poses of its own for it: one of each kind a body can be doing. pgDrink is one arm's: a flask to his
-// mouth with the left hand, and he walks on under it; a crouch ends it, and its swig is the moment it does something
-// (pgSip: the yard mends a heart). pgKneel is the whole body's: down on a knee, a breath there, up; he stands to it,
-// and a push of the stick or a jump ends it
+// an action of this page's own (E.ACTIONS, the engine's section 11c), for the bench to play beside the engine's until
+// the engine has a pose of its own for it. pgKneel is the whole body's: down on a knee, a breath there, up; he stands to
+// it, and a push of the stick or a jump ends it. (The drink that stood beside it, one arm's, is the engine's now, with a
+// bite: section 11i, the plan's H3. The bench plays those with a moment of its own, ACT_ON)
 const beatK = (A, into, out) => A.beat === into ? E.ease.inOut(A.u) : A.beat === out ? 1 - E.ease.inOut(A.u) : 1;   // (0..1: how far in its pose an action of three beats is)
-E.ACTIONS.pgDrink = { beats: [['lift', .28], ['swig', .6], ['lower', .28]], mask: 'arm', side: -1, until: 'crouch', on: { swig: A => pgSip(A.body) },
-  pose(J, w, rig, A) {
-    const L = A.side < 0, y = L ? -1 : 1, sh = J[L ? 'shL' : 'shR'], hd = J.head, k = beatK(A, 'lift', 'lower') * w, tip = A.beat === 'swig' ? Math.sin(A.u * Math.PI) : 0;
-    if (!sh || !hd) return;
-    const P = { hand: [hd[0] + rig.o.headR * .95, y * .7, hd[2] - rig.o.headR * .5 + tip * .9], elbow: [sh[0] + 2.6, sh[1] + y * 3, sh[2] - 2.4 + tip * 1.5] };
-    for (const q in P) { const j = q + (L ? 'L' : 'R'); if (J[j]) J[j] = E.V3.lerp(J[j], P[q], k); }
-  } };
 E.ACTIONS.pgKneel = { beats: [['down', .36], ['rest', .9], ['up', .36]], until: 'move jump',
   pose(J, w, rig, A) {
     const k = beatK(A, 'down', 'up') * w, o = rig.o, sh = o.shoulderHalf, hh = o.hipHalf, hd = o.neck + o.headR, a = .1 + (A.beat === 'rest' ? .025 * Math.sin(A.u * Math.PI) : 0);
@@ -526,7 +518,7 @@ function actPlay() {
   if (find || mover.holding || (mover.action && !mover.action.done)) return no('tool.act_busy');
   ACTS.hold = ACTS.no = null; let A = null;
   { const on = !e.at && (e.stay || e.loop) && mover.does(name); if (on) { on.cancel(); sfx('select'); return on; } }   // (one that stays or goes round, played again: put away)
-  if (!e.at) A = mover.play(name);
+  if (!e.at) A = mover.play(name, ACT_ON[name]);
   else {
     let o = null; try { o = name in ACT_PLACE ? ACT_PLACE[name]() : mover.onGround ? { map } : null; if (o) A = mover.play(name, o); } catch (err) { o = null; }   // (a move this page has no place for, played bare: the engine says what it lacks by throwing)
     if (!o) { const what = ACT_NEEDS[name]; ACTS.no = what ? 'tool.act_needs.' + what : 'tool.act_needs'; notify(what ? W('tool.act_needs.' + what, { name }) : W('tool.act_needs', { name }), '#bfe2ff', 2.5); return null; }
@@ -544,7 +536,9 @@ function actMoment() {
   const k = ACTS.hold ? ACTS.hold.k + 1 : 0; for (const A of actsOn()) if (A !== mover.action) A.cancel();
   ACTS.hold = k < e.beats.length * 3 ? { k, name, beat: e.beats[Math.floor(k / 3)][0], u: k % 3 / 2 } : null; sfx('select');
 }
-/** the swig of pgDrink, told by the action as that beat begins: in the yard, with a heart gone, it mends one */
+/** the moment of a drink or a bite on the bench (the engine's drink and eat, section 11i: its swig, its bite), told to
+ *  the play's own on as that beat begins: in the yard, with a heart gone, it mends one */
+const ACT_ON = { drink: { on: { swig: A => pgSip(A.body) } }, eat: { on: { bite: A => pgSip(A.body) } } };
 function pgSip(body) { if (body === mover && PS.place === 'yard' && hp.n > 0 && hp.n < 3) { hp.n++; hp.t = .8; say(W('say.mended')); sfx('pickup'); } }
 /** the bench's words of the figure's state while a moment is held (the yard's rigState takes them), else null */
 const actState = () => ACTS.hold && E.ACTIONS[ACTS.hold.name] ? { act: ACTS.hold.name, actBeat: ACTS.hold.beat, actU: ACTS.hold.u, actSide: E.ACTIONS[ACTS.hold.name].side } : null;

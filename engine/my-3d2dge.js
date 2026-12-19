@@ -6747,6 +6747,10 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      head      [yaw, pitch], radians (+ to its right, + up): the head turned, by the head turn of section 11b, so no joint
  *                moves; it wins over the state's lookAt while that pose shows. Its mask must have the head ('head',
  *                'upper', or none)
+ *      fromHead  true: its hands are measured from the head's middle and not from their shoulders, [forward, out, up] in
+ *                head radii (the mouth is [.9, 0, -.45]), and they turn as the head is turned: a hand at the mouth stays
+ *                at the mouth as the head tips back. For a flask, a bite, a hand over the eyes or at an ear, a salute:
+ *                what has to meet the face on a build of any shape. A hand out of the arm's reach goes as far as it can
  *    Every length is the figure's own, so one table fits every build and size, and a table is plain data: a game may keep
  *    its gestures in a file and hand each to E.gesture.
  * ============================================================================= */
@@ -6754,7 +6758,7 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *  action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
 const GESTURES = {};
 E.GESTURES = GESTURES;
-const GEST_POSE = ['hand', 'elbow', 'handL', 'handR', 'elbowL', 'elbowR', 'hands', 'elbows', 'aim', 'shrug', 'lean', 'head'], GEST_SWAY = ['times', 'hand', 'handL', 'handR', 'hands', 'shrug', 'lean', 'head'];
+const GEST_POSE = ['hand', 'elbow', 'handL', 'handR', 'elbowL', 'elbowR', 'hands', 'elbows', 'aim', 'shrug', 'lean', 'head', 'fromHead'], GEST_SWAY = ['times', 'hand', 'handL', 'handR', 'hands', 'shrug', 'lean', 'head'];
 // a table's pose for a beat (a beat's name in its place: that beat's), or null: the body's own
 const gestAt = (T, name) => { let p = (T.poses || {})[name]; for (let i = 0; typeof p === 'string' && i < 9; i++) p = T.poses[p]; return p && typeof p === 'object' ? p : null; };
 // one pose laid whole on the joints J (the body's own frame: forward, right, up). side: the hand of a mask 'arm'; S, s: the
@@ -6765,12 +6769,14 @@ function gestLay(J, rig, P, side, S, s) {
   if (lean) for (const k of ['shC', 'shL', 'shR', 'head']) if (J[k]) J[k] = [J[k][0] + lean[0] * o.headR, J[k][1] + lean[1] * o.headR, J[k][2] + (+lean[2] || 0) * o.headR];
   if (up) for (const k of ['shL', 'shR']) if (J[k]) J[k] = [J[k][0], J[k][1], J[k][2] + up * o.neck];
   const yaw = P.aim ? rig.headYaw || 0 : 0, cp = Math.cos(P.aim ? rig.headPitch || 0 : 0), sp = Math.sin(P.aim ? rig.headPitch || 0 : 0);
+  const hd = P.fromHead && J.head ? J.head : null, hy = hd ? rig.headYaw || 0 : 0, hc = Math.cos(hd ? rig.headPitch || 0 : 0), hs = Math.sin(hd ? rig.headPitch || 0 : 0);   // (fromHead: the head's middle, moved by the lean already, and its turn)
   for (const sd of [-1, 1]) {
     const n = sd < 0 ? 'L' : 'R', sh = J['sh' + n], own = sd === side; if (!sh || !J['hand' + n] || !J['elbow' + n]) continue;
     const h = P['hand' + n] || P.hands || (own ? P.hand : null);
     if (!h) { const d = V3.sub(sh, was[n]); J['elbow' + n] = V3.add(J['elbow' + n], d); J['hand' + n] = V3.add(J['hand' + n], d); continue; }   // (no place of its own: it goes with its shoulder)
     const at = far(h, S && (S['hand' + n] || S.hands || (own ? S.hand : null))), e = P['elbow' + n] || P.elbows || (own ? P.elbow : null) || [-.4, 1, -.8], y = yaw * sd < 0 ? yaw / 3 : yaw;
-    const turn = v => V3.rz([v[0] * cp - v[2] * sp, sd * v[1], v[0] * sp + v[2] * cp], y), [mid, end] = ik3(sh, V3.add(sh, V3.mul(turn(at), L)), o.armUpper, o.armLower, turn(e));
+    const turn = v => V3.rz([v[0] * cp - v[2] * sp, sd * v[1], v[0] * sp + v[2] * cp], y);
+    const goal = hd ? V3.add(hd, V3.mul(V3.rz([at[0] * hc - at[2] * hs, sd * at[1], at[0] * hs + at[2] * hc], hy), o.headR)) : V3.add(sh, V3.mul(turn(at), L)), [mid, end] = ik3(sh, goal, o.armUpper, o.armLower, turn(e));
     J['elbow' + n] = mid; J['hand' + n] = end;
   }
 }
@@ -6791,7 +6797,7 @@ const gestPose = T => (J, w, rig, A) => {
 /** E.gesture(name, table): a gesture of a game's own, or one of the engine's changed (section 11f). The table is kept in
  *  E.GESTURES and its action written to E.ACTIONS, to be played as any: hero.play(name), rig.play(name). table: { beats,
  *  mask, side, stay, loop, until, walk, fade, out, rank, on, poses: { beat: pose }, sway: { beat: { times, ... } } }; a
- *  pose: { hand, elbow, handL, handR, elbowL, elbowR, hands, elbows, aim, shrug, lean, head }. A slip in it is said in
+ *  pose: { hand, elbow, handL, handR, elbowL, elbowR, hands, elbows, aim, shrug, lean, head, fromHead }. A slip in it is said in
  *  plain words at once. Returns the action's entry */
 E.gesture = (name, T) => {
   const say = why => { throw new Error('E.gesture("' + name + '"): ' + why); };
@@ -6895,6 +6901,33 @@ E.handOver = (giver, taker, o = {}) => {
   return [A, B];
 };
 /* ---- 11h ends ---- */
+
+/* =============================================================================
+ * 11i. EATING AND DRINKING  a hand to the mouth, made to read from above: the elbow out to the side and the head tipped
+ *    back for a drink, the head down to the hand for a bite. Two more of the gestures' tables (section 11f), so each is
+ *    an action in place (section 11c) with no code of its own:
+ *      drink     the side's hand up before the mouth with the elbow out (lift); the head tips back and the hand goes
+ *                up with it, the elbow as high as the shoulder (swig); and down (lower). 1.16 seconds. swig is the
+ *                moment the drink is drunk:
+ *                  hero.play('drink', { on: { swig() { flask.sips--; heal(hero); } } })
+ *      eat       the side's hand up to the mouth (lift); the head comes down to it (bite); the hand goes down to the
+ *                chest while the head comes up and nods down once more, chewing (chew); and away (lower). 1.4 seconds.
+ *                bite is the moment. One bite a play: a meal is as many plays as it has bites
+ *    The left hand, unless the play says { side: 1 }: the right is the sword's. Their mask is 'upper' (a hand and the
+ *    head are theirs; the other arm goes on as the body has it), their rank 'work', and a body walks on under them.
+ *    A crouch ends either (until). Played again while it goes on, it begins again, as any action of its own rank takes
+ *    its place (section 11c): a game that would have the first one finished asks hero.does('drink') before it plays.
+ *    The engine draws no flask and no bread, and takes none from a bag: what is in the hand, and whose it was, are the
+ *    game's. The hand is placed from the head (a pose's fromHead), so it meets the mouth on a build of any shape, and
+ *    stays at it as the head tips.
+ *    In a section of its own: a copy whose game plays neither can drop it.
+ * ============================================================================= */
+E.gesture('drink', { beats: [['lift', .28], ['swig', .6], ['lower', .28]], mask: 'upper', side: -1, rank: 'work', until: 'crouch',
+  poses: { lift: { fromHead: true, hand: [1.2, .12, -.6], elbow: [0, 1, -.5] }, swig: { fromHead: true, hand: [1.25, .12, -.3], elbow: [0, 1, -.1], head: [0, .45], lean: [-.4, 0, 0] } } });
+E.gesture('eat', { beats: [['lift', .22], ['bite', .25], ['chew', .7], ['lower', .23]], mask: 'upper', side: -1, rank: 'work', until: 'crouch',
+  poses: { lift: { fromHead: true, hand: [1.2, .1, -.55], elbow: [0, 1, -.6] }, bite: { fromHead: true, hand: [1.1, .08, -.45], elbow: [0, 1, -.6], head: [0, -.22], lean: [.25, 0, 0] }, chew: { hand: [.5, -.2, -.1], elbow: [-.2, 1, -.8], head: [0, -.1] } },
+  sway: { chew: { times: 2, head: [0, .3] } } });
+/* ---- 11i ends ---- */
 
 /* =============================================================================
  * 12. BLOB RIG  (slimes, jellies) squash-and-stretch sphere that looks at a target
