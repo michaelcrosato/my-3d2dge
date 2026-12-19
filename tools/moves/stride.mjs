@@ -7,8 +7,9 @@ import { join } from 'node:path';
 import { root, EDITIONS } from '../engine-lib.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
-const SRC = readFileSync(join(root, EDITIONS.full), 'utf8'), CALL = 'HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx.My3D2dge; };
+const FEET = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);', WHOLE = readFileSync(join(root, EDITIONS.full), 'utf8'), SRC = WHOLE.replace(FEET, ''), CALL = 'HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx.My3D2dge; };
 check('the walk asks section 11g before its clock goes on (the twin below is this engine without that line)', SRC.includes(CALL));
+check('and section 11i for its feet: left out here by its line, for what the clock alone does to them (feet.mjs has them)', WHOLE.includes(FEET));
 const E = load(SRC), N = load(SRC.replace(CALL, 'undefined')), DT = 1 / 120, PI = Math.PI, STEPS = [400, 240, 120, 60, 30], hyp = Math.hypot, half = p => Math.floor(p / PI), fx = (v, d = 2) => (+v).toFixed(d), near = (a, b, e) => Math.abs(a - b) <= e, mean = l => l.reduce((a, b) => a + b, 0) / l.length;
 const W = 120, row = s => s + '.'.repeat(W - s.length), field = (s = '', X = E) => new X.TileMap({ rows: Array.from({ length: 24 }, (_, i) => i > 6 && i < 17 ? row(s) : row('')), legend: { '#': 1, a: 2, b: 3, c: 4, d: 5, e: 6 }, types: { 1: { h: 48 }, 2: { h: 12 }, 3: { h: 24 }, 4: { h: 80 }, 5: { h: 68 }, 6: { h: 9 } } });
 const BODY = { r: 5, vault: 16, acrobatics: true, analog: true, crawl: true, airSteer: true, landBySpeed: true }, R = { move: [1, 0], jump: true }, OFF = { move: [0, 0] }, rigOf = (o, X = E) => new X.Humanoid({ seed: 3, build: 'heroic', weapon: null, ...o });

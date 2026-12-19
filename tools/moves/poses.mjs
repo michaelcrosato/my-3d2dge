@@ -8,11 +8,13 @@
 //                name, the faces, the sword, the sizes; 4c: a game's own hats, hooks, entries and flinches beside them)
 //   5. clock     the same at any step, on a screen that sees one step in four, and snapped to
 // Usage: node tools/moves/poses.mjs   (needs no build and no browser; about 15 s). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import vm from 'node:vm';
+import { engineSource, load } from '../engine-lib.mjs';
 import { STATES } from '../figure-states.mjs';
 import { SoftCanvas } from '../soft-canvas.mjs';
 
-const said = [], quiet = { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) }, E = load('full', { modules: [], console: quiet }), N = load('full', { modules: [], console: quiet });
+const said = [], quiet = { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) }, FEET = 'if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);', SRC = engineSource('full', []), own = () => { const x = { console: quiet }; vm.createContext(x); vm.runInContext(SRC.replace(FEET, ''), x); return x.My3D2dge; }, E = own(), N = own();   // (the feet that stay put, section 11i, left out by their line: feet.mjs has those)
+if (!SRC.includes(FEET)) throw new Error('poses.mjs leaves section 11i out by the line that calls it, and it is not there');
 const WORDS = ['bonk', 'stumble', 'slip', 'hotFoot', 'burning', 'hurt', 'offEdge', 'steer', 'kickOff', 'plunge', 'headHit', 'rungs', 'climbSlide', 'overTop', 'slipHand', 'slideOn'], gone = WORDS.filter(w => !E.ACTIONS[w]); for (const w of WORDS) delete N.ACTIONS[w]; delete N.REACTIONS.land;   // (N: the twin)
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); }, done = () => { console.log(bad.length ? `\nFAILED: ${bad.length} check(s)\n  ` + bad.join('\n  ') : '\nok: every word has its pose'); process.exit(bad.length ? 1 : 0); };
 console.log('\nThe poses of the moves (engine/my-3d2dge.js, section 11p)\n'); if (gone.length || !E.REACTIONS.land) { check('every word has an entry', false, 'none for ' + [...gone, ...(E.REACTIONS.land ? [] : ['land'])].join(', ')); done(); }
