@@ -10823,6 +10823,16 @@ class Mover extends Body {
    *  until bumpTime (.2 s) after the last touch. Returns true on the step it first touches them, the game's cue for what they
    *  do, and bumped is them until its next step. o: { keep: the share of its speed it keeps (bumpKeep, .85) } */
   bump(thing, o) { return this._bpGo ? this._bpGo(thing, o || {}) : false; }
+  /** start at a near miss or a sudden noise (section 19u): its shoulders rise, its head snaps round to it, its weight rocks back
+   *  and settles, and its legs go on. from: what it starts at ({ x, y }, with z and h; [x, y] or [x, y, z]), the way to it (a
+   *  world angle), or nothing: a bang from nowhere. o: { k: how much, 0 to 1 (.8); time: seconds (startleTime, .5) }.
+   *  startled is the seconds of it left and startledBy what it was. Returns true when it took: not in an action, knocked,
+   *  afloat or on a hold, and while one lasts only a stronger one */
+  startle(from, o) { return this._slGo ? this._slGo(from, o || {}) : false; }
+  /** what it runs from (section 19u): while it moves away from the thing it glances back at it over a shoulder, its legs
+   *  running on: looksBack is 1 or -1 during a glance, the shoulder it looks over. thing: { x, y } (with z and h) or
+   *  [x, y]; null lets it be. lookingBack is the thing. Returns the thing */
+  lookBack(thing) { return this._lbGo ? this._lbGo(thing) : null; }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
   get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable) || (this.rolling > .075 && this.rolling < .5); }
@@ -10888,6 +10898,7 @@ class Mover extends Body {
     if (wo0 !== null) this._woPost(wo0);
     if ((this.gripSlip || this._koT > 0) && this._gsEnd) this._gsEnd(dt, map);   // (a hand off its hold comes back: section 19)
     if ((this._bpT > 0 || this.bumped) && this._bpEnd) this._bpEnd(dt);   // (a bump's moment passes: section 19t)
+    if ((this.startled > 0 || this.lookingBack) && this._slEnd) this._slEnd(dt);   // (a start runs out, and the glances back at what it runs from: section 19u)
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
   }
@@ -11145,6 +11156,7 @@ class Mover extends Body {
     if (this.hipSliding && this.onGround && !(this.stun > 0) && this._csRig) extra = Object.assign(this._csRig(), extra);   // (down on a hip out of a sprint: section 19l)
     if (this.facingTo && this._ftRig) extra = Object.assign(this._ftRig(), extra);   // (its head and its shoulders to the thing it turns to: section 19m)
     if (this._bpT > 0 && this._bpRig) extra = Object.assign(this._bpRig(), extra);   // (a shoulder turned in past someone it bumped: section 19t)
+    if ((this.startled > 0 || this.looksBack) && this._slRig) extra = Object.assign(this._slRig(), extra);   // (startled, or glancing back over a shoulder: section 19u)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -14785,6 +14797,98 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
     const f = ik3(far, [sh[0] + 3.2, sh[1] + d * .3, sh[2] - 2], o.armUpper, o.armLower, [-.2, -d * .3, -1]);   // (the far one up before its chest)
     if (d > 0) { T.elbowR = n[0]; T.handR = n[1]; T.elbowL = f[0]; T.handL = f[1]; } else { T.elbowL = n[0]; T.handL = n[1]; T.elbowR = f[0]; T.handR = f[1]; }
     for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
+  } };
+
+/* =============================================================================
+ * 19u. MOVER STARTLED, AND LOOKING BACK  the ground views' body starts at a near miss or a sudden noise, and glances
+ *    back over a shoulder at what it runs from. Neither has a switch: the game says when, and at what.
+ *      if (arrow.missed(hero)) hero.startle(arrow);      hero.startle(null, { k: 1 });   // a bang from nowhere
+ *      hero.lookBack(wolf);   ...   hero.lookBack(null);
+ *    startle(from, o): its shoulders rise, its head snaps round to what it was, its weight rocks back from it and
+ *    settles. Its legs go on and its speed is its own: nothing of play hangs on a start but what the game hangs on it.
+ *    from: a thing ({ x, y }, with z and h: it looks at its top), a point ([x, y] or [x, y, z]), the way to it (a world
+ *    angle), or nothing. o: { k: how much of it, 0 to 1 (.8); time: how long (startleTime, .5 s) }. startled is the
+ *    seconds of it left (0 when none) and startledBy what it was. It takes on its feet and in the air; not in an
+ *    action, knocked, afloat, on a wall, a ledge, a pole, a rail, a ladder or a rope; while one lasts only a stronger
+ *    one takes. Returns true when it took. The rig's state says startle (how much, while it lasts), startleFrom (where
+ *    it came from: radians from the way it faces, + to its right; none from nowhere) and lookAt, the thing (section
+ *    11b; a game's own lookAt wins). E.REACTIONS.startle is the look, a reaction of the figure's (section 11e: it
+ *    shows with the frame's switch on, as a flinch does): the shoulders up round the head, the trunk thrown back from
+ *    it and turned to its side, the knees given a little, settling through the reactions' spring.
+ *    lookBack(thing): what it runs from, until lookBack(null). lookingBack is the thing. While it is on its feet,
+ *    moving away from the thing faster than 20, the thing behind it and within lookBackNear (300), it glances back:
+ *    the first glance at once, each glanceTime (.7 s) long, glanceEvery (1.3 s) between them. looksBack is 1 or -1
+ *    during a glance, the shoulder it looks over (1: its right; the side the thing is on as the glance begins), else
+ *    0. Its speed and its way are its own. The rig's state says lookBack (1 or -1) and lookAt, the thing, and
+ *    E.ACTIONS.lookBack is the pose (section 11c), of the upper body: the chest and the arms turned back about the
+ *    hips toward that shoulder, the head's own turn (section 11b) doing the rest, while the legs run on. Turned to
+ *    the thing, stopped, in the air or in an action it does not glance, and the next flight begins with a glance.
+ *    In a section of its own: a copy whose game calls neither can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // startle's own (the class's startle calls it): true when it took
+  _slGo(from, o) {
+    if (this.action || this.stun > 0 || this.downed || this.swimming || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging || this.heldBy || this.inHazard || this.bonking) return false;
+    const k = o.k === undefined ? .8 : clamp(+o.k, 0, 1), t = o.time !== undefined ? +o.time : this.startleTime === undefined ? .5 : +this.startleTime;
+    if (!(k > 0) || !(t > 0) || (this.startled > 0 && k <= this._slK)) return false;   // (while one lasts, only a stronger one)
+    let a = null, at = null;   // (the way to it, a world angle, and what its head turns to)
+    if (typeof from === 'number') { if (Number.isFinite(from)) a = from; }
+    else if (from) {
+      const x = from.x !== undefined ? +from.x : +from[0], y = from.y !== undefined ? +from.y : +from[1];
+      if (Number.isFinite(x) && Number.isFinite(y)) { if ((x - this.x) * (x - this.x) + (y - this.y) * (y - this.y) > 1) a = Math.atan2(y - this.y, x - this.x); at = from.x !== undefined ? from : [x, y, from[2] === undefined ? this.z + this.h * .8 : +from[2]]; }
+    }
+    /** startled: with startle() (section 19u), the seconds of a start left; 0 when none (not set on a body that has never started) */
+    this.startled = t;
+    /** startledBy: with startle() (section 19u), what it started at, as the call gave it, while startled; else null (not set on a body that has never started) */
+    this.startledBy = from === undefined ? null : from;
+    this._slK = k; this._slA = a; this._slAt = at;
+    return true;
+  },
+  // lookBack's own (the class's lookBack calls it)
+  _lbGo(thing) {
+    /** lookingBack: the thing it glances back at while it runs from it (lookBack's, section 19u); null when none */
+    this.lookingBack = thing || null; this._lbT = 0;
+    /** looksBack: with lookingBack (section 19u), 1 or -1 during a glance back, the shoulder it looks over (1: its right); else 0 */
+    this.looksBack = 0;
+    return this.lookingBack;
+  },
+  // the step's end (update's): a start runs out; and the glances back at what it runs from
+  _slEnd(dt) {
+    if (this.startled > 0 && !((this.startled -= dt) > 0)) { this.startled = 0; this.startledBy = null; }
+    const K = this.lookingBack; if (!K) return;
+    const dx = (K.x !== undefined ? +K.x : +K[0]) - this.x, dy = (K.y !== undefined ? +K.y : +K[1]) - this.y, d = Math.hypot(dx, dy), on = !!this.looksBack;
+    const off = d > 1 ? angDiff(this.facing, Math.atan2(dy, dx)) : 0;   // (where it is from the way it faces, + to its right)
+    const free = this.onGround && !this.action && !(this.stun > 0) && !this.downed && !this.swimming && !this.wall && !this.hanging && !this.onPole && !this.onRail && !this.onLadder && !this.swinging && !this.heldBy && !this.inHazard && !this.bonking && !this.sidling && !this.squeezing && !this.inCover;
+    const flees = free && Number.isFinite(d) && d <= (this.lookBackNear === undefined ? 300 : +this.lookBackNear) && Math.abs(off) > (on ? 1.6 : 1.9) && Math.hypot(this.vx, this.vy) > (on ? 12 : 20) && this.vx * dx + this.vy * dy < 0;
+    if (!flees) { this.looksBack = 0; this._lbT = 0; return; }   // (and its next flight begins with a glance)
+    if (this._lbT > 0 && (this._lbT -= dt) > 1e-9) return;   // (a glance, or the wait between two, has time left: a glance keeps its shoulder)
+    if (on) { this.looksBack = 0; this._lbT = this.glanceEvery === undefined ? 1.3 : +this.glanceEvery; }
+    else { this.looksBack = off < 0 ? -1 : 1; this._lbT = this.glanceTime === undefined ? .7 : +this.glanceTime; }
+  },
+  // the rig's word of them (rigState's)
+  _slRig() {
+    const s = {};
+    if (this.looksBack) { const K = this.lookingBack; s.lookBack = this.looksBack < 0 ? -1 : 1; if (K) s.lookAt = K.x !== undefined ? K : [K[0], K[1], K[2] === undefined ? this.z + this.h * .8 : K[2]]; }
+    if (this.startled > 0) {
+      s.startle = this._slK; const d = this._slA === null ? 0 : angDiff(this.facing, this._slA); if (d) s.startleFrom = d;
+      if (this._slAt) s.lookAt = this._slAt; else if (d) s.lookAt = { yaw: d, pitch: 0 };
+    }
+    return s;
+  }
+});
+// the figure's start, a reaction of its own (section 11e): the shoulders up round the head, the trunk thrown back from
+// what it was and turned to its side, the knees given a little; it plays once and settles through the reactions' spring
+REACTIONS.startle = { lean: -.3, turn: .5, drop: .1, tuck: 1, arms: .15, hold: .08 };
+// the figure's glance back, through the actions' frame (section 11c): the chest, the arms and the head turned about
+// the hips toward the shoulder it looks over (the head's own turn does the rest: section 11b); the legs are its own
+ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08, out: .24, word: v => (+v ? { side: v < 0 ? -1 : 1 } : null),
+  pose(J, w, rig, A) {
+    if (!J.hipC) return;
+    const e = A.beat === 'in' ? A.u * A.u * (3 - 2 * A.u) : 1, a = .55 * e * (A.side < 0 ? -1 : 1), c = Math.cos(a), sn = Math.sin(a), ox = J.hipC[0], oy = J.hipC[1];
+    for (const k of MASKS.upper) {
+      const p = J[k]; if (!p) continue;
+      J[k] = k === 'bladeDir' ? [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c, p[2]] : [ox + (p[0] - ox) * c - (p[1] - oy) * sn, oy + (p[0] - ox) * sn + (p[1] - oy) * c, p[2]];
+    }
   } };
 
 /* =============================================================================
