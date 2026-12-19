@@ -2974,6 +2974,7 @@ Object.assign(Humanoid.prototype, {
   // what it shows this step: the body's action (state act), a rule's word, or the action of its own, whose clock this is. Returns the state
   // it poses from
   _does(dt, s) {
+    this._hOn = false;   // (till _ends says what hand() answers from this step)
     if (this._slD !== undefined) { this.downW = this._slD; this._slD = undefined; }   // (its own again: the slot's was for drawing)
     if (this._slTl) { this.mocapTilt = null; this._slTl = false; }
     let e = null, key = null, name = null, v, u, side = 1, N = null, sure = false;
