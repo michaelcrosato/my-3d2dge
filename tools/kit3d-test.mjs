@@ -132,6 +132,10 @@ window.__cam = { game, get world() { return world; }, run(hz) {
   // a cold brazier lights nothing until it is lit, and a reset puts it out; the sky's light changes in play
   const b = w.torches[0], glow = () => { w._light(b.x, b.y, 0); return [...w._shadowLights, ...w._torchLights].reduce((a, l) => a + l.intensity, 0); };
   out.cold = [b.lit, glow()]; b.lit = true; out.lit = glow(); w.reset(); out.again = b.lit; w.ambient = ['#ffffff', '#808080', 7]; out.sky = w.ambient.join(' ');
+  w.sky = '#4a90d8'; out.air = w.scene.background ? w.scene.background.getHexString() : 'none';
+  // the chase camera with a wall at the hero's back rises to look over it, well clear of him; in the open it looks down as ever
+  const h2 = w.hero({ x: 26, y: 92, facing: 0, rig: new E.Humanoid() }), off = () => Math.hypot(cam.pose.x - h2.x, cam.pose.y - h2.y, cam.pose.z - 20); cam.set('chase'); cam.yaw = 0; cam.follow(h2); steps(1);
+  out.wall = [off(), cam.pose.pitch]; h2.place(150, 92); steps(1.5); out.free = [off(), cam.pose.pitch - cam.chase.pitch];
   return out;
 } };
 </script></body></html>`;
@@ -404,6 +408,8 @@ if (part('camera')) {
       if (!(r.strafe < .05)) bad.push(`a strafe along the line to the target: ${r.strafe.toFixed(2)} (0: square to it)`);
       if (!(r.shut < 156 && r.open > 185)) bad.push(`a solid chest at 160: the hero walking at it from 112 got to ${r.shut} with its block, to ${r.open} without`);
       if (r.cold[0] || r.cold[1] > 0 || !(r.lit > 5) || r.again || r.sky !== '#ffffff #808080 7') bad.push(`a cold brazier: lit ${r.cold[0]}, its light ${r.cold[1]}, once lit ${r.lit}, after a reset ${r.again}; world.ambient set reads ${r.sky}`);
+      if (r.air !== '4a90d8') bad.push(`world.sky set to #4a90d8 in play: the background is ${r.air}`);
+      if (!(r.wall[0] > 45 && r.wall[1] < -.7) || !(r.free[0] > 45 && Math.abs(r.free[1]) < .01)) bad.push(`the chase camera with a wall at the hero's back stands ${r.wall[0].toFixed(0)} from him looking down ${(-r.wall[1]).toFixed(2)} (over 45, over .7); in the open ${r.free[0].toFixed(0)}, ${r.free[1].toFixed(2)} off its pitch (none)`);
       if (!r.dead || !r.gone || !r.far) bad.push(`the lock held a target that died (${!r.dead}), left (${!r.gone}) or went out of range (${!r.far})`);
       for (const b of bad) fail(`the camera's contracts at ${hz} Hz: ${b}`);
     }

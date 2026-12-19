@@ -121,11 +121,13 @@ intensity, dir: [x, y, z] (it shines along it), area, shadow }, torchLights: 6, 
 lights: 2 (your own), glowLights: 4, shadows, outlines, filter, camera: { mode, proj, fov, chase, ... }, terrain (an open
 world instead of the level: below), overlay: { fov } (first person: below), onDraw: (world, r) => {} (your own 3D drawing
 each frame, whichever scene draws the world) }
-  world.step(dt) / world.draw(r) / world.reset() / world.hash([your numbers]) / world.prepare() (build the shaders now)
+  world.step(dt) / world.draw(r) / world.hash([your numbers]) / world.prepare() (build the shaders now)
+  world.reset(): the level as it began, for a scene's enter: every actor, prop, platform, thing, shape and block you made is
+      gone, the braziers are as the legend has them. The lights of world.light() stay: make those once, with the world
   world.dispose(): frees a world (its physics, meshes and textures); dispose a level's world before making the next
   world.width, depth (units), mw, mh (tiles), bottom, marks, torches ([{ x, y, z, lit }]), actors, props, platforms, things,
-      time, stats; set at any time: world.ambient = [sky, ground, intensity], world.sun = { intensity, color, dir } (a world
-      that will dawn is made with sun: { intensity: 0 })
+      time, stats; set at any time (dusk, a hall that is lit): world.ambient = [sky, ground, intensity], world.sky =
+      '#hex' or [top, horizon], world.sun = { intensity, color, dir } (a world that will dawn is made with sun: { intensity: 0 })
   world.ground(x, y)   the ground's height (a wall's top on a wall; bottom over a pit)
   world.floorAt(x, y, z)   the surface a body at height z stands on or falls to (platforms too)
   world.topH(x, y)     the top of whatever stands there (shots stop below it)
@@ -149,8 +151,9 @@ r, half (the capsule: radius, half its straight part; half 0 a ball), facing, fl
 the rig's weapon trail), look ('card' | 'puppet' for this one), shadow, visible, data, pose: false (you pose it yourself) };
 a hero's step (4: how high a step it walks up), slope (50 degrees: the steepest it walks), snap (4); a mob's damping (0)
 Each step you set what it wants: a.vx, a.vy (units a second on the ground: E.approach toward a target speed), a.jump(v)
-or a.vz, a.facing, a.anim (what its rig does: { attack: move.state, pose: 'cheer' | 'die' | 'cast', hurt, dash, expr };
-a blob's { squash, look: [dx, dy], squint, flap }); world.step moves it, reads back a.x, a.y, a.z (its feet), a.vx,
+or a.vz, a.facing, a.anim (what its rig does, as the 2D figure's state: { attack: move.state, pose: 'cheer' | 'die' | 'cast'
+..., hurt: true (while it flinches), dash: true, expr: 'smile' | 'shout' | 'angry' | 'wince' }; a blob's { squash, look:
+[dx, dy], squint, flap }); world.step moves it, reads back a.x, a.y, a.z (its feet), a.vx,
 a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), and poses its rig.
   a.place(x, y, z), a.push(vx, vy, vz) (knockback), a.setSolid(false) (fallen: it stops blocking the others), a.remove(),
   a.resize(half) (a crouch, a slide: the capsule shorter, the feet kept; look up with world.ray before standing)
@@ -175,12 +178,15 @@ a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), 
   const gate = world.thing('gate', gx, gy, 0, { open: 0, solid: [6, 32, 30] }), lever = world.thing('lever', lx, ly, 0);
   each step: if (game.input.pressed('skill') && world.touching(hero, 'lever').includes(lever)) { lever.on = true; world.setSolid(gate, false); }
              gate.open = E.approach(gate.open, lever.on ? 1 : 0, dt);
+  A pit's way back: if (hero.grounded && world.ground(hero.x, hero.y) >= 0) safe = [hero.x, hero.y];   // (over a pit: below 0)
+             if (hero.fell) { hp--; hero.place(...safe); }
 
 ## Drawing for one frame (in draw, before world.draw(r))
   world.arc(x, y, z, r0, r1, a0, a1, color, alpha): a flat arc on the ground (a telegraph)
   world.glow(x, y, z, r, color, { core, light: true }): a glowing ball (a bolt); the first four asked for light the scene
   world.pen.at(x, y, z, yaw, size, pitch, roll).box(x, y, z, w, d, h, color).ball(x, y, z, rx, ry, rz, color).tube(x0, y0, z0, x1,
       y1, z1, r, color).cone(...base to tip).bar(x0, y0, z0, x1, y1, z1, w, t, color).glow(x, y, z, r, color)
+      .halo(x, y, z, r, color) (light that adds round it)
       .slab(x0, y0, z0, x1, y1, z1, ax, ay, az, w, t, color) (a box from one point to the other, w wide along a: any lean)
   world.light({ color, reach, power, flicker }) (made once, with the world): a light; set its x, y, z and on each frame
   game.particles (sparks, dust, bits, rings, glints, fire, text): drawn in 3D; they land on the level; text goes on the HUD
@@ -190,10 +196,11 @@ a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), 
   modes: 'view' (the 2D engine's views as real 3D cameras following camera.target: game.view (game.nextView()),
   game.yaw (game.rotateView(45)): the starter's shell binds V and [ ] to them, the engine no key; game.zoom (the wheel,
   a pinch, Settings, where the scene's camera.zoom allows); proj 'persp' | 'ortho'; dist; walls in
-  front cut low), 'chase' (behind the target; it swings round behind as the target moves; a click captures the mouse to
+  front cut low), 'chase' (behind the target; it swings round behind as the target moves, stands in front of a wall and, with one close behind
+  the target, rises to look down over it; a click captures the mouse to
   turn it; the right stick and a finger on a touch screen's free half turn it too: camera.padLook, camera.touchLook
   false leave them to the game), 'first' (the target's eyes), 'fly', 'fixed' (camera.fixed = { x, y, z, yaw, pitch, roll, fov }: your own,
-  roll as pen.at's; a camera for each room: set it from the room the hero is in)
+  where you put it, inside a wall too; roll as pen.at's; a camera for each room: set it from the room the hero is in)
   camera: { capture: true (a click captures the mouse in any mode; camera.takeMouse(out) -> its [dx, dy] since the last
   call: turn your own camera), near, far (units) }; camera.target also sizes the outlines and centres the sun's shadow
   camera.set(mode), camera.follow(actor), camera.ground(move, out) -> the stick turned to the ground,
@@ -285,7 +292,9 @@ const PAGE = { ready: null, renderer: null, canvas: null, backend: 'none', game:
 async function init(game, o = {}) {
   if (PAGE.ready) return PAGE.ready;
   return (PAGE.ready = (async () => {
-    await RAPIER.init({});
+    // (Rapier 0.19 warns of its own call as it starts, "using deprecated parameters ...": no game can answer it, so none is told)
+    const say = console.warn; console.warn = (...a) => { if (!/deprecated parameters for the initialization/.test(a[0])) say.apply(console, a); };
+    try { await RAPIER.init({}); } finally { console.warn = say; }
     PAGE.game = game;
     if (o.render === false || !game || game.headless || typeof document === 'undefined') return PAGE;
     // the 3D canvas: the page's #view, or one made right under the game's canvas, which stays on top (clear: bg null)
@@ -1688,10 +1697,15 @@ class Camera3D {
       const want = Math.atan2(t.vy, t.vx), off = Math.abs(((want - this.yaw + Math.PI * 3) % TAU) - Math.PI);
       if (off < 2.6) this.yaw = E.approachAng(this.yaw, want, dt * 1.6 * Math.min(1, sp / 80) * (off > 1.6 ? .4 : 1));
     }
-    const sep = L ? Math.hypot(L.x - s[0], L.y - s[1]) : 0, tx = L ? lerp(s[0], L.x, .3) : s[0], ty = L ? lerp(s[1], L.y, .3) : s[1], tz = s[2] + C.height, cp = Math.cos(C.pitch), fx = Math.cos(this.yaw) * cp, fy = Math.sin(this.yaw) * cp, fz = Math.sin(C.pitch);
-    const want = Math.max(C.dist / clamp(g.zoom || 1, .5, 3), sep * .5 + 30); let d = want;
-    for (let r = 6; r <= want; r += 3) { const x = tx - fx * r, y = ty - fy * r, z = tz - fz * r; if (z < this.world.topH(x, y) + 4) { d = Math.max(6, r - 5); break; } }   // in front of a wall
-    return { x: tx - fx * d, y: ty - fy * d, z: tz - fz * d, yaw: this.yaw, pitch: C.pitch, fov: C.fov, ortho: false };
+    const sep = L ? Math.hypot(L.x - s[0], L.y - s[1]) : 0, tx = L ? lerp(s[0], L.x, .3) : s[0], ty = L ? lerp(s[1], L.y, .3) : s[1], tz = s[2] + C.height, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    // how far back it may stand, looking down by this much, before a wall is in the way. With one close behind the hero (less
+    // than CLOSE) it rises and looks down on him from over it, eased, where it once stood inside him
+    const want = Math.max(C.dist / clamp(g.zoom || 1, .5, 3), sep * .5 + 30), CLOSE = Math.min(want, 64);
+    const back = pitch => { const cp = Math.cos(pitch), fz = Math.sin(pitch); for (let r = 6; r <= want; r += 3) if (tz - fz * r < this.world.topH(tx - cy * cp * r, ty - sy * cp * r) + 4) return Math.max(6, r - 5); return want; };
+    let up = 0, best = back(C.pitch); for (let u = .1; best < CLOSE && C.pitch - u > -1.35; u += .1) { const b = back(C.pitch - u); if (b > best + 2) { best = b; up = u; } }
+    this.rise = dt > 0 ? E.approach(this.rise || 0, up, dt * 2.5) : this.rise || 0;
+    const pitch = C.pitch - this.rise, d = back(pitch), cp = Math.cos(pitch);
+    return { x: tx - cy * cp * d, y: ty - sy * cp * d, z: tz - Math.sin(pitch) * d, yaw: this.yaw, pitch, fov: C.fov, ortho: false };
   }
   _firstPose(dt, t) {
     let ez = (t.z || 0) + 24;
@@ -1939,7 +1953,7 @@ class World3D {
     // the level's own shapes (a legend's { shape }) stand again; a game's are gone with the rest
     this.shapes.length = 0; this._shapeKit.clear(); for (const [id, x, y, z, sp] of this.level.shapes) this.shape(id, x, y, z, sp);
     for (const b of this.torches) b.lit = !b.cold;
-    this.time = 0; this.n = 0; if (this.camera) Object.assign(this.camera.unlock(), { focus: null, smooth: null, pose: null });   // (the camera starts afresh where the hero is)
+    this.time = 0; this.n = 0; if (this.camera) Object.assign(this.camera.unlock(), { focus: null, smooth: null, pose: null, rise: 0 });   // (the camera starts afresh where the hero is)
     return this;
   }
 
@@ -1947,6 +1961,14 @@ class World3D {
    *  hall that is lit, dusk) */
   get ambient() { const L = this._ambient; return ['#' + L.color.getHexString(), '#' + L.groundColor.getHexString(), L.intensity]; }
   set ambient([sky, ground, power]) { const L = this._ambient; if (sky) L.color.set(sky); if (ground) L.groundColor.set(ground); if (power !== undefined) L.intensity = power; }
+  /** the sky's color, and the fog's with it, at any time: world.sky = '#203050', or [top, horizon] for a world made with the two
+   *  (not a dome: its sun and haze are made with the world) */
+  set sky(v) {
+    const [top, low] = Array.isArray(v) ? v : [v, v];
+    if (this._skyTop) { this._skyTop.value.set(top); this._skyLow.value.set(low); } else if (this.scene.background && this.scene.background.isColor) this.scene.background.set(top);
+    else { E.warn('3d:sky', 'world.sky: this world\'s sky is a dome, made with the world; only a sky of one color or [top, horizon] changes in play'); return; }
+    if (this._fog) { this._fog.color = low; this.scene.fog.color.set(low); }
+  }
   /** the sun of a world made with one, changed at any time: world.sun = { color, intensity, dir }, what is left out as it
    *  was. A world that will dawn is made with sun: { intensity: 0 } (a light added later would rebuild every shader) */
   get sun() { const L = this._sun; return L ? { color: '#' + L.color.getHexString(), intensity: L.intensity, dir: [this._sunDir.x, this._sunDir.z, this._sunDir.y] } : null; }
@@ -2384,7 +2406,7 @@ Object.assign(World3D.prototype, {
     if (sky && typeof sky === 'object' && !Array.isArray(sky)) return this._dome(sky, o);
     const top = Array.isArray(sky) ? sky[0] : sky, bot = Array.isArray(sky) ? sky[1] : sky;
     if (top === bot) this.scene.background = new THREE.Color(top);
-    else this.scene.backgroundNode = TSL.mix(TSL.color(bot), TSL.color(top), TSL.screenUV.y.oneMinus().pow(.8));
+    else { const T = this._skyTop = TSL.uniform(new THREE.Color(top)), B = this._skyLow = TSL.uniform(new THREE.Color(bot)); this.scene.backgroundNode = TSL.mix(B, T, TSL.screenUV.y.oneMinus().pow(.8)); }
     const f = o.fog === undefined ? { color: bot, near: 190, far: 1120 } : o.fog;
     this._fog = f ? { color: f.color || bot, near: f.near ?? 190, far: f.far ?? 1120 } : null;
     this.scene.fog = this._fog ? new THREE.Fog(this._fog.color, 30, 90) : null;
