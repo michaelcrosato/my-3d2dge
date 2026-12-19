@@ -715,10 +715,22 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   where their masks share no joint (`hero.does('lantern')`); what overlaps takes the other's place or is refused. Each has a place of
   its own in the state (`act`, `act2`, `act3`), and what was letting go where one begins is kept whole beneath it till it is in. Tests: `tools/moves/act-many.mjs`. What a
   body carries over its head, pushes or climbs is the base's still (`hold`, `push`, ...), and an action goes over it.
+  *In the playground (#417):* the bench plays several at once. Two more entries of the page's own: `pgLamp` (`mask:
+  'armL'`, `stay: true`: a lantern held out in his left hand, which the yard draws; a crouch, or the bench's play on it
+  again, puts it away) and `pgWave` (`mask: 'armR'`). With the lantern held he walks, waves and cuts with the sword;
+  the drink, which is the left arm's, takes its place, and so does the kneel, which is the whole body's. The bench's
+  line names every action on him, and `PG.acts.all` lists them for a test.
 - **B4. Added reactions** (all four): small offsets over whatever the body does, each a spring that settles (Carbon),
   with a cap on what they add together, so wind, a bump and a landing at once still read; one at a time over the action,
   a second only if it is a hit (Grok). Idle breathing and the shift of weight are added too, and die within a step or
   two of a move (Grok). None of them moves `hand()` or `tip()` while an attack or a cast is on.
+  *Built (Progress):* section 11e, behind `frame`, the full engine; its header says how. A reaction is an entry of `E.REACTIONS`, one drawn
+  extreme in six bends of the body (the lean ahead and aside, the turn, the drop, the tuck, the arms), all through one spring. A state that
+  says its name shows it, from the side its name and `From` give (`joltFrom`); `rig.react(name, { k, from })` is only to be seen. There are `hurt`
+  (with `hitFrom` and `hitK`; the trunk's flinch, its arms are G8's still), `brace`, `jolt` and `headHit`. C8, G2 to G5 and G8 each add a line there,
+  and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now; a foot's with a mask of
+  its own in `E.MASKS`). A new word that is an angle goes into the `angles` of `E.Hub`'s track too (`engine/modules/hub.js`), as its three are. Nothing here moves a foot: a
+  wider stance, a step or a hop is B7's and the rules'. The landing stays the solve's till C2's curve has its pose. `tools/moves/react.mjs`.
 - **B5. Changes that keep motion** (Carbon, Astra): when one move gives way to another, the jump in each joint's place
   and speed is carried and eased out over .03 to .08 s (inertialization), so only the new move runs and an
   interrupt in the middle of a change is clean. No graph of every pair of moves: the controller stays the only graph of
@@ -727,6 +739,12 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   faster than any pose eases has leapt. Over every state of `tools/figure-states.mjs` into every other, the changes that move a
   joint over 20 units in a step go from 1,279 to 4, all four a blow begun half way, which play never does. B9's limbs are in it;
   its blends inside the slot (an action's fade) are still straight lines. `tools/moves/carry.mjs` (`--matrix`: every pair).
+  *In the playground (#412):* `frame: true` in the state of the yard's new figure and the side course's; the game
+  version stays without, for the two to be told apart. With it a clip of the whole body lets go of a body that moves,
+  so three of the yard's captured moves that begin while he is still slowing say `until: null` (the hard landing, the
+  reach at the lever, the listening): the page ends them as it did. What it does there, by the joints' worst step in
+  the world about his own place: the bench's roll cut by a hit 18 units to 4, a backflip cut by one 15 to 5, the rope let
+  go at a run 11 to 3, a turn about in the side view 15 to 9. The skeleton tool's lines say `CARRY` while it is on.
 - **B6. The gait's clock** (all four): one phase from the distance walked (as today), kept through everything that is not
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
   so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
@@ -941,12 +959,30 @@ room, a ceiling that stops a jump.
   work.
 - **E3. A slipping grip** (all four: Shadow of the Colossus): out of breath or hit while hanging or climbing, one hand
   loses its hold, the body drops a little and the hand slaps back on; a second miss lets go.
+  *In the playground (#410):* `gripSlip` and `kickOff` are on in the yard's new body and the side course's. The yard has
+  a wall to hang from in the field (`#playground/yard/wanderer/new/grip`: a jump climbs it, a slow step off its far
+  edge hangs him) and a weight that swings along the face he hangs from, once round in 4.4 seconds. In the middle of
+  the wall it passes him every 2.2 s: the first hit takes a hand off, the second takes him off. At an end of its swing
+  it comes once a round and he holds every time, by one hand and then the other. Out of breath on the cliff a hand
+  comes off, he sags and then drops. The band says ONE HAND OFF while `slipHand` is set, and KICK OFF rises as the
+  rig's state says `kickOff`. P: the poses will show here as they land, with nothing more to do in the yard.
 - **E4. Ladders in the ground views** (all four): get on from the foot or from the top, opposite hand and foot on the
   rungs (contacts, and the gait's clock: Carbon), swing over the top, slide down held, leap off. The Platformer has
   ladders; the Mover none. The rig has the pose (the state `climb`: hand over hand on a ladder); the side course has
   no ladder to show the Platformer's (A9). The beast climbs its own way or not at all.
+  *In the playground (#414):* two stone towers 64 high in the open south-east of the yard's tree, four cells between them,
+  a ladder up the inner face of each (`LADDERS`, the yard's body's `ladders`; `pgLadder` draws them). Each ladder stands
+  4 out from its wall on stand-offs, so the two are 56 apart, the leap's distance, where the towers' faces are whole
+  cells. The west tower's top is two cells by three, to walk on. The band says ON THE LADDER and SLIDING DOWN; the leap
+  says KICK OFF, E3's word. The side course's body says `rungs: 8`. Until P's pose he is drawn as on a wall he climbs.
 - **E5. Going into water** (all four): feet first or a steep dive goes in straight, a flat fast dive belly-flops, and both
   become the swim. (Today every way in is the swim at once, with a splash by how fast it fell.)
+  *In the playground (#418):* `plunge: true` on the yard's new body and the side course's. Nothing new is built: the
+  pond's low bank (20 high, its station `bank`) is what he jumps and dives from, and the sand of its south shore is the
+  level shore. Off the bank a jump or a walk goes in feet first; a sprint, a jump and the roll button in the air go in
+  clean and he glides 48 on; from the sand a dive at a run is the belly flop. The band says GOING UNDER, DIVING IN or
+  BELLY FLOP while `plunging` says which, and the flop's step (`flopped`) has a slap and a shake. The bank's how-to has
+  two more lines.
 - **E6. Treading water** (all four): still in deep water, upright, the arms sculling wide (it reads from above), the legs
   kicking under. (Today it lies level and still.)
 - **E7. Climbing out, in full** (all four: Wind Waker): hands on the bank, the chest over, a knee up, standing or running
@@ -1183,6 +1219,13 @@ knockdown and the get-up, and a moment after in which hits miss.
 - **G1. Stumbling and catching it** (all four: Uncharted): a shove, a curb at a sprint or a messy landing: the chest
   pitches, a hand brushes the ground (a short contact), two quick steps, and the run goes on. It is a short state of its
   own, not an added layer (Grok).
+  *In the playground (#421):* `stumble: true` on the yard's new body. In the south field, east of the eight, a straight
+  to sprint along eastward: a kerb across it, a stone flat six cells long and 6 high (`KERB`; its station `kerb`), and
+  64 past its far end a wire pegged across the same straight (`WIRE`, `wireStep`; its station `wire`), which trips a
+  body crossing it on its feet faster than 50 (`mover.trip()`: a walk is 38) and twangs. No ledge is built: the drop
+  garden's third top is 48, and a run off it lands at .74. The band says TRIPPED UP THE KERB, STUMBLING ON or TRIPPED
+  while `stumbling` lasts, with a scuff and a little dust on its first step, until P's pose. Two more things in the
+  yard land in the rule's band on the move and now stumble: the third of a triple jump (.92) and the side flip (.82).
 - **G2. Startled, and looking back** (all four): a near miss or a sudden noise: the shoulders rise, the head snaps round,
   the weight rocks back and settles; running from something, the head and shoulder turn back while the legs run on.
 - **G3. Bumping into people** (all four): a shoulder turned in, the hands up, half a step aside, the walk going on: a
@@ -1191,6 +1234,13 @@ knockdown and the get-up, and a moment after in which hits miss.
   forearm shields the face; the cape, hair and paper stream back.
 - **G5. Pulling back from harm** (all four): hot ground or spikes: the foot snaps up, a hop on the other; caught burning,
   a run with the arms high.
+  *In the playground (#423):* `hotGround: true` on the yard's new body, and a floor tagged `hot` in the yard's map. At
+  the south field's west end (its station `coals`): a bed of coals six cells long and three wide to cross from the
+  west (`COALS`); south-east of it, off the line he crosses on, a brazier whose touch sets him alight for three seconds
+  (`BRAZIER`, `mover.burning`); and south of the bed a pool of deep water in a ring of sand, a second's run from the
+  brazier. What a hop costs here is a tick and sparks and no heart (`coalsStep` reads `stung`): the yard is for trying
+  the move, and three hops would have him down. The band says HOT FOOT and ON FIRE; alight he trails flames, and the
+  pool leaves a puff of steam. A run across the bed is five hops, a walk twelve.
 - **G6. A blow on the guard** (Grok, Astra, Carbon: Sekiro): the guard holds, the knees give, the back foot slides; a
   parry stays the wider shape. (The guard is the playground's own code today: one pose, `block`, for the block and
   the parry both, told apart by a timer, a word and a sound. The guard moves into the engine first, and the parry's
@@ -1198,6 +1248,14 @@ knockdown and the get-up, and a moment after in which hits miss.
 - **G7. The breakfall** (Carbon, Grok: Super Smash Bros.): jump or roll pressed as a knockback lands turns it into a roll
   back onto the feet; otherwise the knockdown as now. (Today a jump pressed while it lies there gets it up at once
   and quicker, and a roll is refused while it is knocked.)
+  *In the playground (#427):* `breakfall: true` on the yard's new body and the side course's. In the south field,
+  between the measured wall and the eight (its station `log`): a log hung by two ropes from a beam on two posts,
+  swinging east and west (`LOG`, `logStep`), which throws a body it meets down the way it goes, once a pass
+  (`mover.knock(way, { down: true })`). The yard's roll button is `dodge(way)` while he is thrown down in the air,
+  the way the stick is pushed, and a dive in the air otherwise, as it was. On `breakfell` the yard says ROLLED OUT OF
+  IT, with a thump and dust. Thrown from a stand he is 44 steps in the air: nothing pressed he has his feet again
+  208 steps after the hit, a press in time 116, a jump once he lies there 147. Nothing on the side course throws
+  him down yet: its switch is on for when something does.
 - **G8. Hits by side and weight** (Muse; Astra's scale, rule 6): from a flinch to a stagger to a knockdown, the body
   thrown away from the side it was hit on (the shove is already from the hitter: the upper body's answer is the work).
 
@@ -1246,7 +1304,7 @@ A), never the default.
 
 **Side by side:** IY's, an area as its part lands. ([Working on it side by side](#working-on-it-side-by-side))
 
-The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink, 86 x 38 since the measured wall) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
@@ -1299,12 +1357,34 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
 
 - **A measured wall**: an ankle step, a vault, a climb, a jump-and-grab and a lip out of reach side by side, marked every
   four units: reach and size problems show at once, on every hero.
+  *Built (#416):* in ten new rows south of the yard, the south field (the yard is 86 x 38), a wall five parts long,
+  each two cells by one: 3, 16, 40, 68 and 84 high (`MEASURES` in `93-playground.js`), with a rule up each south face,
+  a mark every 4 and a longer one every 16 (`pgRule<h>`). The heights are what the yard's body does, measured a height
+  at a time against one wall: up to 3 he walks up; 4 to 32 a jump at a run lands on; 36 to 44 the jump catches the top
+  and he pulls up with no hang; 48 to 68 he hangs by his hands and climbs; 72 to 80 only a jump from a stand beside the
+  wall catches; from 84 nothing does. Its address is `#playground/yard/<hero>/new/measure`; N takes the next hero to
+  the same marks. The south field is where the next two tools and the stations to come have room.
 - **A camera ring**: a figure eight to run while the view goes round isometric, three-quarter, top-down and the
   brawler's (the yard's four: `iso`, `threequarter`, `topdown`, `brawler`; side-on is the side course's) and turns;
   slow motion; the body at its real size, and as a black silhouette. A move that reads in one view only is not done
   (Grok).
+  *Built (#420):* O is the ring: the yard's view goes to the next of its four every two and a half seconds of the
+  game's time and turns an eighth each time round (`toolRing`, `ringStep`), a line under the place's name saying where
+  it is; off, the view and its turn are as they were. In the south field a figure eight is drawn on the ground
+  (`EIGHT`: two rings of 44, 553 round): with the ring on and the stick let go he runs it by himself (`ringRun`), a
+  sprint with its button, a walk with the walk key, and the stick takes him back. B draws him as a black shape
+  (`toolShade`: the figure's own picture filled as it is drawn), in both places and both versions. The slow motion is
+  B12's and runs under the ring; the body is at the game's own scale in every view. Each has a row of the menu. Its
+  address is `#playground/yard/<hero>/new/ring`.
 - **Starting again at once**: a reset point by each station, and stamina, injury, a carried weight and the speed of
   approach set without playing for them.
+  *Built (#425):* the reset points were there (each station's address, `YARD_SPOTS`). Y is the start: back at the
+  reset point of the station he is at, or was last at (`startAgain`). The menu's START AS row opens four more, each its
+  next choice at a press: his breath (full, half, spent), his hearts (3, 2, or 1 and limping), his hands (empty, or a
+  pot lifted: the tool's own, a fourth beside the yard's three) and how he arrives (standing, or at a walk, a run or a
+  sprint on the step he is put there, the way the station faces, until the stick is touched: `startRun`). The label
+  says what he starts with. The side course has Y and the reset point alone. A pot thrown now breaks where it lands,
+  as the yard meant: the engine takes `thrown` off a body on the step its flight ends, and the yard read `thrown`.
 
 ## The best-loved moves, and what this hero takes from each
 
@@ -1458,7 +1538,8 @@ has to say, the game does), P reads them.
 | `act2`, `act3` (with their `actN2`, `actSide2`, ...) | the same | a second and a third thing it does at once, where their masks share no joint | B3 |
 | `act` with `actBeat`, `actU` | a beat's name; 0 to 1 through it | the same by hand, for a station or a picture that shows one moment | B2 |
 | `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
-| `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1) | G8 |
+| `jolt`, `joltFrom` | 1, dying away in .2 s; radians | shoved or shaken by what has no word of its own; the side it comes from (as `hitFrom`) | B4 |
+| `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). It dies away from that, never to exactly 0 while `hurt` lasts (0 is not sent), so a second blow shows as it rises again | G8 |
 
 How to use them:
 
@@ -1536,6 +1617,7 @@ on. The table under the lists is what was there before the work was shared out.
 - B5, a change of move keeps its motion, with what B9 asks of the limbs in it: #402. The switch: `frame` (the rig's option, the
   state's word, or `E.style.frame = true` for a game).
 - B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
+- B4, small answers of the body: #422. The switch: `frame`. For TM: a floor's push whose way is exactly 0 is not sent to other screens; send a small number.
 
 ### TM
 
@@ -1599,6 +1681,37 @@ on. The table under the lists is what was there before the work was shared out.
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **B12, the skeleton, the layers and three measures**: #407. No switch of the engine's: the tool reads `rig.J` and
   `rig.layers()`. In the playground: X, the touch bar's BONES, a row of the menu.
+- **B5, in the playground** (what #402 asks of it): #412, its account; it went in with #414. The switch: `frame: true` in the figure's state, the
+  yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
+  move there, and the bench (`;`, `'`) to cut one short by hand.
+- **E5, station** (what #397 asks of the playground): #418. The switch: `plunge: true` on the yard's new body
+  (`PG.inYard.mover.plunge`) and the side course's. Its station is the pond's bank as it stands
+  (`#playground/yard/wanderer/new/bank`).
+- **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
+  #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
+  `pgWave`.
+- **G7, station** (what #408 asks of the playground): #427. The switch: `breakfall: true` on the yard's new body
+  (`PG.inYard.mover.breakfall`) and the side course's. Its station is the swinging log
+  (`#playground/yard/wanderer/new/log`).
+- **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
+  with #427. No switch. In the
+  playground: Y, the menu's START AS row and its six.
+- **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
+  (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
+  (`#playground/yard/wanderer/new/coals`).
+- **G1, stations** (what #401 asks of the playground): #421, its account; it went in with #423. The switch: `stumble: true` on the yard's new body
+  (`PG.inYard.mover.stumble`). Its stations are the kerb and the wire (`#playground/yard/wanderer/new/kerb`, `wire`),
+  with the drop garden's third top for the landing.
+- **The bigger playground, the camera ring** (the second of its three tools): #420. No switch. In the playground: O
+  and B, two rows of the menu, `#playground/yard/wanderer/new/ring`.
+- **The bigger playground, the measured wall** (the first of its three tools): #416, its account; it went in with
+  #418. No switch. In the playground: `#playground/yard/wanderer/new/measure`, in ten new rows south of the yard.
+- **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
+  (`PG.inYard.mover.ladders`), and `rungs: 8` on the side course's. Its station is the two towers and their ladders
+  (`#playground/yard/wanderer/new/ladders`).
+- **E3, station** (what #392 asks of the playground): #410, its account; it went in with #414. The switches: `gripSlip: true` and `kickOff: true` on the
+  yard's new body and the side course's. Its station is the hang wall and its swinging weight
+  (`#playground/yard/wanderer/new/grip`), with the cliff for the breath.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
   for its lip), in new ground east of the strip: the yard is 84 x 28.
@@ -1618,6 +1731,10 @@ on. The table under the lists is what was there before the work was shared out.
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
+Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
+one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
+playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
+bigger playground's third tool and G7's station.
 
 ### Before the work was shared out
 
