@@ -1052,7 +1052,7 @@ function yardRows() {
   fill(71, 20, 82, 22, 'm');                                            // a strip of mud along its south side, a cell of grass between: what slides off the rink stops in it
   fill(65, 21, 69, 25, 'o');                                            // and a small patch of oil in the open, south of the lip's landing, a clear run at it from the west (five cells by five: at a run he is on it a second, which is what a turn needs to put him down)
   fill(52, 23, 53, 25, 'M');                                            // an island of the hills' own height three cells south of the ramps' top (the plan's A9): a gap a jump of his own does not cross, and the engine's help does; and a top to climb down from
-  fill(46, 21, 50, 25, 'P');                                            // a paved patch west of it, a tile to a cell: where the stone blocks stand, which move a whole tile at a push
+  fill(45, 20, 51, 26, '1'); fill(46, 21, 50, 25, 'P');                 // a paved court west of it, a tile to a cell, inside a curb of the stone steps' lowest stone (3 high: he steps over it, and no block goes up a step, so the stone blocks stay in their court): where the blocks stand, which move a whole tile at a push
   fill(0, 0, YW - 1, 0, '#'); fill(0, YH - 1, YW - 1, YH - 1, '#'); fill(0, 0, 0, YH - 1, '#'); fill(YW - 1, 0, YW - 1, YH - 1, '#');
   g[18][16] = '@';                                                      // the start: in the open, between the poles and the beam
   return g.map(row => row.join(''));
@@ -1091,11 +1091,11 @@ const GLIDE_X = 38 * T, FAN = { x: C(41), y: C(10.5), r: 26, top: 170, lift: 64 
 // steep view as tall beside him as in any other (MOV_tall, as the bars are)
 const TALL = { base: '#3f8a45', dark: '#2f6e38', light: '#57a85a' };
 let tufts = [];
-const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing'], [C(19), C(6), 64, 'ledge_jump'],
+const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
   [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(15), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T], [C(51), C(14.5), 46, 'hills', 7 * T], [C(62), C(6.5), 50, 'slide', 7 * T], [C(67), C(6.5), 50, 'lip', 6 * T],
   [C(72), RINK.y, 46, 'rink', 9 * T], [C(73), C(4.5), 50, 'icehill'], [C(76.5), C(21), 30, 'mud', 5 * T], [C(67), C(23), 30, 'oil', 6 * T],
-  [C(52.5), C(21), 50, 'gap'], [C(52.5), C(24.5), 50, 'climbdown', 2.5 * T], [POST.x, POST.y, 44, 'takedown'], [C(48), C(23), 34, 'blocks']];   // (the rink's plate stands at its west edge, where he comes onto it)
+  [C(52.5), C(20), 50, 'gap'], [C(52.5), C(24.5), 50, 'climbdown', 2.5 * T], [POST.x, POST.y, 44, 'takedown', 5 * T], [C(48), C(23), 34, 'blocks', 5 * T]];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
 // letter from above)
 // (a fifth number is a station's own reach, where it is wider than a sign's 3.5 cells: the drop garden is ten cells long)
@@ -1107,7 +1107,7 @@ const YARD_SPOTS = { vault: [C(25.5), C(19.5), 0, -Math.PI / 2], terrace: [C(35.
   drops: [C(50.5), C(6.5), 0, -Math.PI / 2], hills: [C(45.5), C(12), 0, 0],
   slide: [C(62), C(1.5), 96, Math.PI / 2], lip: [C(66.5), C(1.5), 96, Math.PI / 2],   // (the slide's two: on its top, the hill before him)
   rink: [C(64.5), RINK.y + 2 * T, 0, 0], icehill: [C(73), C(1.5), 32, Math.PI / 2], mud: [C(76.5), C(24.5), 0, -Math.PI / 2], oil: [C(62), C(23), 0, 0],
-  rope_swing: [C(4), C(15), 0, 0], gap: [C(52.5), C(18.5), 32, Math.PI / 2], climbdown: [C(52.5), C(25), 32, Math.PI / 2], takedown: [POST.x, C(21), 0, -Math.PI / 2], blocks: [C(44.5), C(22), 0, 0] };   // (A9's five: on the channel's west shore, the rope ahead over the water; on the ramps' top, the gap before him; at the island's south edge; behind the sentry; west of a stone block)   // (the slippery ground's four: a run west of the rink, its post ahead and a little to his left; on the icy slope's top; south of the mud; a run west of the oil)
+  rope_swing: [C(4), C(15), 0, 0], gap: [C(52.5), C(18.5), 32, Math.PI / 2], climbdown: [C(52.5), C(24), 32, Math.PI / 2], takedown: [POST.x, C(20.5), 0, -Math.PI / 2], blocks: [C(43.5), C(22), 0, 0] };   // (A9's five: on the channel's west shore, the rope ahead over the water; on the ramps' top, the gap before him; on the island, a step from its south edge; behind the sentry; west of a stone block, its court's curb between)   // (the slippery ground's four: a run west of the rink, its post ahead and a little to his left; on the icy slope's top; south of the mud; a run west of the oil)
 E.SHAPES.pgRaft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };
 E.SHAPES.pgBlock = { parts: [['box', 'granite', [0, 0, 0], [15, 15, 13]]] };   // a stone block to push a whole tile at a time
 E.SHAPES.pgPost = { parts: [['cyl', 'oak', [0, 0, 0], 2.6, 30], ['cyl', 'iron', [0, 0, 30], 3.2, 1.5]] };   // the rink's post, to turn round
