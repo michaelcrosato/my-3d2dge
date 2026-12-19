@@ -78,20 +78,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 949 Platformer; E.Platformer: hero
 - 1059 Body; E.Body: body
 - 1083 17c. Mover; E.Mover: mover
-- 1277 17d. Perception; E.Suspicion: suspicion
-- 1294 Bullets; E.Bullets: shots
-- 1314 Audio; game.audio
-- 1348 Backdrops; E.Backdrop: backdrop
-- 1356 21c. Props
-- 1361 21e. Shapes
-- 1373 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1479 21d. Shell; E.Shell: shell
-- 1508 Gpu lighting (webgpu); game.gpu
-- 1529 Sessions
-- 1539 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1574 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1580 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1589 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1282 17d. Perception; E.Suspicion: suspicion
+- 1299 Bullets; E.Bullets: shots
+- 1319 Audio; game.audio
+- 1353 Backdrops; E.Backdrop: backdrop
+- 1361 21c. Props
+- 1366 21e. Shapes
+- 1378 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1484 21d. Shell; E.Shell: shell
+- 1513 Gpu lighting (webgpu); game.gpu
+- 1534 Sessions
+- 1544 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1579 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1585 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1594 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1210,16 +1210,21 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.burning` †: on fire hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds (section 19e)
 - `mover.chainBoost` †: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
 - `mover.chainTime` †: seconds after landing a jump still chains (.22) (section 17e)
+- `mover.clearance` †: the ground views' body is as tall as its stance, and minds what is over its head (section 19h)
+- `mover.crawlH` †: with crawl, crouched is on hands and knees: crawlH (12) (section 19h)
 - `mover.crawlSpeed` †: its speed crawling (sneak * .6) (section 17c)
+- `mover.crouchH` †: crouched, crouchH (20) (section 19h)
 - `mover.curb`, `mover.stumbleAt`, `mover.stumbleTime` †: A stumble is a short state of its own (stumbleTime: .5 s), from a real event: a curb met at a sprint (going at stumbleAt or faster: midway between a run and a sprint), a low top no higher than curb (10) above its feet, which stops a body dead .. (section 19d)
 - `mover.cut` †: the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes a tap a hop; undefined, or 1: a press is the whole jump) (section 17r)
 - `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed` †: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
 - `mover.dropMin` †: how deep a drop is an edge to it (8) (section 17g)
+- `mover.ducking` †: ducking is how far it is pressed down, 0 to 1 (1: to its crouch) (section 19h)
 - `mover.fidgetWait` †: seconds left alone before the first fidget (4) (section 17g)
 - `mover.flopped` †: It stops nearly dead with the biggest splash, and flopped is true that step (a slap, a laugh, a sting: the game's) (section 19c)
 - `mover.grip`, `mover.traction` †: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest` †: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
 - `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
+- `mover.headHit` †: headHit is 1 on that step, dying away in .2 s (section 19h)
 - `mover.heldBy` †: so does the game, with thing.heldBy = null (section 17f)
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
 - `mover.hitSides` †: the ground views' body takes a hit by its weight and on the side it came from: from a flinch to a stagger to a knockdown, thrown away from the side it was hit on (section 19g)
