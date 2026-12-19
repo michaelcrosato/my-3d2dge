@@ -1325,13 +1325,14 @@ on. The table under the lists is what was there before the work was shared out.
 
 ### P
 
-- 0.26, the hop down's time: #364. No switch (a fault).
+- 0.26, the hop down's time: #367. No switch (a fault).
 - B1, the poser in its layers: #367. No switch: nothing it draws or moves has changed. `rig.layers()` for a tool.
 
 ### TM
 
 - 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
 - C5, the rule (a jump as high as the button is held): #368. The switch: `cut` (`new E.Mover({ cut: .45 })`), the Platformer's name; an intent holds the button with `jump: true`. No pose.
+- C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
 
 ### IY
 
