@@ -127,7 +127,7 @@ for (const a of document.querySelectorAll('.intro a[href^="?"]')) a.setAttribute
 // the Mocap Lab's CMU library (examples/cmu-lib, 68 MB, loaded as it is picked) isn't in the play file
 const carried = add => !PLAY || !/[?&]set=library\b/.test(add);
 const el = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-// how long a prototype has been up: the doctrine deletes or graduates it once its question is settled
+// how long a prototype has been up: it is deleted or graduates once its question is settled
 const age = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00')) / 864e5); return n < 1 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
 const list = document.getElementById('list'), jump = document.getElementById('jump');
 const titleOf = page => { for (const S of LABS.sections) for (const L of S.entries) if (L.page === page) return L.title; return page; };

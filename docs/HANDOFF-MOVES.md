@@ -124,9 +124,10 @@ change at a release (`CLAUDE.md`).
 4. **Written down once** (the owner's pass for agents, 2026-12-18: each move used to be described in full in four places,
    and an agent had to read past all of it). The whole of it goes in **its section's header in the engine**: what it does,
    its options and their numbers, what to read, what wins over it, an example. A doc comment for every public name gives
-   the index its lines. The card (`API.md`, Movement and physics) gets **one line, at most 200 characters**: the option,
-   what the body does then, what to read, its section. **The guide (`AI_GUIDE.md`) gets nothing**: what it says of the bodies
-   is going, since the headers say it. Beside those, only where the item changes what they are for: the clip card
+   the index its lines (a field the section reads is there too, with the header's sentence for it). The card (`API.md`,
+   Bodies) gets **one row of the Mover's or the Platformer's table**: the option, what the body does then in a short
+   sentence, what to read, the section; a check fails when the row names what the engine hasn't. **The guide (`AI_GUIDE.md`)
+   gets nothing**: the bodies' part of it has gone into the headers. Beside those, only where the item changes what they are for: the clip card
    (`docs/CLIPS.md`), `docs/CHARACTERS.md` and the BODY CONTRACT, `docs/CONTROLS.md` (Part F), Emberdeep's `DESIGN.md`
    (The playground: a line); and your line in [Progress](#progress).
 5. **Judged by the owner**, on 52in1, in the playground's new version. A build reaches 52in1 by hand, never on a
@@ -864,6 +865,13 @@ room, a ceiling that stops a jump.
   were (its long hill has a grade of 1, over the .8 he stands on, and its station is his feet on a slope).
 - **D4. Slippery ground** (all four): ice, mud, oil, wet stone (a floor's tag): a foot shoots away, the arms wheel, the
   stride saves it or it sits down and gets up; at speed, turns and stops slide; locked feet slide too (B7).
+  *In the playground (#396):* east of the slide, four stations (`#playground/yard/wanderer/new/rink`, `icehill`, `mud`,
+  `oil`): a rink of ice twelve cells by twelve with a post in its middle; an icy slope down onto it from a snowy
+  top of 32, four cells each falling 8 (a half: walked on any other ground, a slide on ice); a strip of mud along
+  the rink's south side; a patch of oil five cells by five in the open (at a run he is on it a second, what a
+  turn needs to put him down: three by three was too small). Two columns of grass stand between the rink and the
+  yard's east wall, so what slides off the ice sitting stops on grass (the yard is 86 x 28). The switch is
+  `traction: true` on the yard's body and `friction: { ice: .15, mud: .6, oil: .05 }` on its map.
 - **D5. Moving floors** (Astra, Carbon): on a raft, a lift or a cart, the feet held to it (B7), the knees flex against
   its acceleration and the weight leans into its turn; a tremor widens the stance. The carrying is there (section 21g:
   a solid that moves takes what stands on it along, up and round, `body.riding`; the suite `ride`; the yard's raft and
@@ -952,7 +960,7 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   its phone's list, and the census's count. In the engine:
   the presets
   (and, by hand, the agent edition's), the actions' names for the Controls screen (the engine names 22; `twirl`,
-  `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`, `AI_GUIDE.md`,
+  `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`,
   `docs/STANDARD-FEATURES.md` and the table by genre in `docs/CONTROLS.md`.
 - **The owner's play test of the standard** on real devices is still open (`git show c90d6af:docs/HANDOFF-CONTROLS.md`): this part
   changes the third-person row before it has been played.
@@ -1191,7 +1199,7 @@ A), never the default.
 
 **Side by side:** IY's, an area as its part lands. ([Working on it side by side](#working-on-it-side-by-side))
 
-The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
@@ -1490,7 +1498,7 @@ on. The table under the lists is what was there before the work was shared out.
 - D3, the rule (past the steepest grade it walks, it sits down and slides): #385. The switch: `hillSlide` (`new E.Mover({ hillSlide: true })`); `steep`, `scrabble`, `seatPull`, `seatTop`, `seatTurn`, `seatBrake`, `seatGrip`; a slope's type may say `slide: true` or `slide: false`. The rig's state says `slideOn: 'seat'` beside today's `sit`; the pose is P's.
 - D4, the rule (slippery ground: the map's grip, and a body that minds it): #387. The map: `friction` by floor tag and by wall type, `map.frictionAt`. The switch: `traction` (`new E.Mover({ traction: true })`); `slipGain`, `slipEase`, `slipDown`. The rig's state says `slip`, and down `slip: 1` beside today's `sit`; the pose is P's.
 - D5, the rule (it says what it feels of the floor it rides): #389. The switch: `brace` (`new E.Mover({ brace: true })`); `braceFull`, and `tremor` for the game to set. The rig's state says `brace`, `braceBy: 'floor'` and `braceDir`; a belt, wind and water are G4's; the pose is P's.
-- E3, the rule (a grip that slips before it fails), with E2's `kickOff`: #392. The switches: `gripSlip` and `kickOff` (`new E.Mover({ gripSlip: true, kickOff: true })`, and the Platformer's the same); `slipTime`, `slipDrop`, `gripRest`. The rig's state says `slipHand` (-1 or 1) on the steps a hand is off, and `kickOff` (1 dying away in .25 s) after a kick off a hang, in both bodies; the poses are P's.
+- E3, the rule (a grip that slips before it fails), with E2's `kickOff`: #392. The switches: `gripSlip` and `kickOff` (`new E.Mover({ gripSlip: true, kickOff: true })`, and the Platformer's the same); `slipTime`, `slipDrop`, `gripRest`. The rig's state says `slipHand` (-1 or 1) on the steps a hand is off, and `kickOff` (1 dying away in .25 s) after a kick off a hang, in both bodies; the poses are P's. The Mover's section is 19: section 17 has no letter left, and the index reads a section's number as digits and one letter at most, so the ground views' body goes on at 19, 19b and so on.
 - E4, the rule (ladders in the ground views): #394. The switch: a list of ladders (`new E.Mover({ ladders: [{ x, y, h, face }] })`); `ladderSpeed`, `ladderSlide`, `ladderMount`; `new E.Platformer({ rungs: 8 })` for the side views' word. The rig's state says `climb` with `rungs`, `rungZ` and `climbSlide`, and `overTop` over the top (`rungZ` and `overTop` are new to the table); the poses are P's.
 
 ### IY
@@ -1531,6 +1539,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
   for its lip), in new ground east of the strip: the yard is 84 x 28.
+- **D4, station** (what #387 asks of the playground): #396. The switch: `traction: true` on the yard's new body
+  (`PG.inYard.mover.traction`) and the map's `friction` table. Its stations are the rink, the icy slope, the mud and
+  the oil (`#playground/yard/wanderer/new/rink`, `icehill`, `mud`, `oil`), east of the slide: the yard is 86 x 28.
 - **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
   true })`, the Platformer the same). In the playground: the yard's body and the side course's, in place of the
   page's own count.
