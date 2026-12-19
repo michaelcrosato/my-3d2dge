@@ -39,7 +39,7 @@ import vm from 'node:vm';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
 import { gameLines, partLines, blockHTML, labsLines, LABS_BRIEF, slug } from './lines.mjs';
 import { pack } from './play.mjs';
-import { slim } from './slim.mjs';
+import { slim, minify } from './slim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = 'engine/my-3d2dge.js';
@@ -113,6 +113,7 @@ const builds = [
 ];
 
 let minified = null, minified3d = null;
+const MINIFY = { compress: true, mangle: true, format: { comments: /^!/ } };
 /** a kit's API card: the whole card, but its genre playbook keeps the rows of the kit's own slice and its list of modules
  *  the kit's own (the card diet, D71: every row and every module are in API.md, in the repo) */
 const cardFor = (b, card) => {
@@ -135,12 +136,10 @@ const cardFor = (b, card) => {
   return out.join('\n');
 };
 const minMods = new Map();
-/** a module minified, its manual (the /*! header) kept; false without terser */
+/** a module minified, its manual (the /*! header) kept */
 async function moduleMin(m) {
-  if (minMods.has(m.name)) return minMods.get(m.name);
-  let code = false;
-  try { const { minify } = await import('terser'); code = (await minify(m.src, { compress: true, mangle: true, format: { comments: /^!/ } })).code; } catch (e) { /* no terser */ }
-  minMods.set(m.name, code); return code;
+  if (!minMods.has(m.name)) minMods.set(m.name, (await minify(m.src, MINIFY)).code);
+  return minMods.get(m.name);
 }
 /** the <script> of each module a build carries, after the engine's (minified in a compact build) */
 async function moduleScripts(b) {
@@ -151,24 +150,9 @@ async function moduleScripts(b) {
   }
   return out.join('\n');
 }
-async function engineMin() {
-  if (minified !== null) return minified;
-  try {
-    const { minify } = await import('terser');
-    const res = await minify(readFileSync(join(root, ENGINE), 'utf8'), { compress: true, mangle: true, format: { comments: /^!/ } });
-    minified = res.code;
-  } catch (e) { console.warn('terser is not installed (npm install); skipping the compact build'); minified = false; }
-  return minified;
-}
+async function engineMin() { return minified ??= (await minify(readFileSync(join(root, ENGINE), 'utf8'), MINIFY)).code; }
 /** the 3D engine minified as a module, its manual (the /*! header) kept */
-async function engine3dMin() {
-  if (minified3d !== null) return minified3d;
-  try {
-    const { minify } = await import('terser');
-    minified3d = (await minify(readFileSync(join(root, ENGINE3D), 'utf8'), { module: true, compress: true, mangle: true, format: { comments: /^!/ } })).code;
-  } catch (e) { minified3d = false; }
-  return minified3d;
-}
+async function engine3dMin() { return minified3d ??= (await minify(readFileSync(join(root, ENGINE3D), 'utf8'), { module: true, ...MINIFY })).code; }
 
 const read = file => readFileSync(join(root, file), 'utf8').replaceAll('</script', '<\\/script');
 /** 52in1's session client as vendor/hub/session.js holds it, once its bytes are the ones VERSION.json pins (D159) */
@@ -275,7 +259,6 @@ function playStep(b, html) {
 }
 for (const b of builds) {
   const min = b.compact ? await engineMin() : null;
-  if (b.kit && !min) continue;   // (without terser a kit isn't built, and a lab takes the readable engine)
   let html = readFileSync(join(root, b.template), 'utf8');
   const vars = Object.assign({}, GLOBAL, b.vars);
   for (const [k, v] of Object.entries(vars)) html = html.replaceAll(`{{${k}}}`, v);

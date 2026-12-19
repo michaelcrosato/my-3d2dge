@@ -28,7 +28,7 @@ import { createHash } from 'node:crypto';
 
 const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
 const read = (root, f) => {
-  if (!existsSync(join(root, f))) throw new Error(`index.html carries ${f}, and it isn't built (node tools/build.mjs builds it; the kits need the dev dependencies: npm install)`);
+  if (!existsSync(join(root, f))) throw new Error(`index.html carries ${f}, and it isn't built (node tools/build.mjs builds it)`);
   const s = readFileSync(join(root, f), 'utf8');
   for (const c of [ESC, MARK, '\r']) if (s.includes(c)) throw new Error(`${f} holds U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}, which the play file can't carry as it is`);
   return s;
@@ -202,7 +202,7 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   // the shared parts: a script body of SHARE characters or more that two pages or more carry
   const seen = new Map();
   for (const [id, s] of texts) scripts(s, (a, b, c) => { if (b.length >= SHARE) { const h = hash(b); seen.set(h, { body: b, n: (seen.has(h) ? seen.get(h).n : 0) + 1 }); } return a + b + c; });
-  const shared = new Map([...seen].filter(([h, v]) => v.n > 1));
+  const shared = new Map([...seen].filter(([, v]) => v.n > 1));
   const esc = s => s.replace(/<(?=!--|\/?script)/gi, ESC);
   let body = '';
   const marked = new Map(texts.map(([id, s]) => [id, scripts(s, (a, b, c) => { const h = hash(b); return a + (b.length >= SHARE && shared.has(h) ? MARK + h + MARK : b) + c; })]));

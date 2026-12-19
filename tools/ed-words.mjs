@@ -42,7 +42,7 @@ import { ID, engineAll, labsLines, rtlFlips } from './lines.mjs';
 const args = process.argv.slice(2), flag = k => args.includes('--' + k), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] || '' : ''; };
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dir = opt('dir') ? resolve(opt('dir')) : join(root, 'src/emberdeep');
 const STAY = ['01-tune.js', '62-developer.js'];   // the developer's tuning and tools pages: English, out of the block
-let parse; try { ({ parse } = await import('acorn')); } catch (e) { console.error('ed-words: acorn is not installed (npm install)'); process.exit(2); }
+let parse; try { ({ parse } = await import('acorn')); } catch (e) { console.error('ed-words: acorn is not installed: run npm ci'); process.exit(2); }
 
 // the parts, joined as the page joins them (one classic script), and each one's first line in it
 const files = readdirSync(dir).filter(f => f.endsWith('.js')).sort(), texts = files.map(f => readFileSync(join(dir, f), 'utf8')), src = texts.join('\n');

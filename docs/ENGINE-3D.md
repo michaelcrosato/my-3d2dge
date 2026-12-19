@@ -116,7 +116,7 @@ seconds of scripted play move the hero and build no GPU pipeline mid-game; the c
 steps; every core shape built and drawn on both backends, solid where it stands (a hero stops at a crate, lands on a
 table), and a sheet of each beside its 2D picture; every kit on an upright phone (the 3D picture lies exactly under the
 game's, the touch buttons are there). Pictures in `check-output/kit3d/`.
-`tools/version.mjs` keeps its version line with the rest.
+`tools/version.mjs` keeps the manual's version line with the rest.
 
 ## Things to know
 

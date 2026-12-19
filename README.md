@@ -38,7 +38,7 @@ A handoff is one of three (D275): the 2D engine file (all-encompassing, or the b
 | **`dist/kits/my-3d2dge-shooter.html`** | The 2D kit (no longer a handoff, D275: here until the owner moves it), for a chat model making a shoot-'em-up: the whole core minified, the API card and one slice (`shooter`). It is past a 200k context now (the controls standard its game plays to, D100, its languages, D83), so give it to a model that takes more, and nothing is held back to fit one (D252). Its API card keeps the genre playbook's rows and the modules of its own (D71), and it carries a small cut of the asset store of its own (`src/assets/sets/shooter.js`, about 690 tokens). | ~335k tokens |
 | **`dist/kits/my-3d2dge-3d-<genre>.html`** | A [3D kit](#real-3d-the-3d-engine): the same, with the 3D engine and its manual and one 3D slice (`action`, `shooter`). Served, not opened from a disk: it loads three.js and Rapier from `vendor/`. | ~355k-428k tokens (the shooter's open world is the largest) |
 
-Token counts are cl100k (`gpt-tokenizer`), counted on 2026-12-18; other tokenizers differ.
+Token counts are cl100k, counted on 2026-12-18; other tokenizers differ.
 
 Attach a kit and ask for a game ("remake Mega Man 2's first stage", "a Zelda-like with three dungeons", "a spiritual successor to Gradius"). Each kit contains:
 
@@ -290,9 +290,9 @@ The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIG
 ## Build and check
 
 ```
-npm ci                            # once: Playwright, terser, acorn, gpt-tokenizer
+npm ci                            # once: Playwright, terser, acorn
 node tools/build.mjs              # writes examples/, dist/ (the kits, the engine files) and index.html, the play file
-npm run test:changed              # the suites a change can break (npm run test:which lists them; npm test runs them all)
+npm run test:changed              # the suites a change can break, as GitHub runs them (npm run test:which lists them; npm test runs them all)
 node tools/check.mjs dist/kits/my-3d2dge-shooter.html#shooter   # plays a page headless: errors, frame times, cheap-looking frames
 node tools/filmstrip.mjs "examples/emberdeep.html#gallery/skills/whirlwind" --seed 1   # a repeatable contact sheet of a motion
 node tools/replay.mjs session.json --shots 600                  # replays a recorded session (a bug report) headless

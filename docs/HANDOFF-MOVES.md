@@ -111,7 +111,7 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    every hero, at an address a tool can open ([The bigger playground](#the-bigger-playground): there is none for a
    station today). A body that cannot do a move skips it (the BODY CONTRACT of `18-characters.js`: B11); mass is the
    only thing that changes a shared move's timing.
-3. **Checked**: `npm run test:changed`, which for any change to the engine is every suite (the table in
+3. **Checked**: the pull request's `tests` job, which for any change to the engine is every suite (the table in
    `tools/test-run.mjs`), because far more than `ed-playground` holds these sections: the bodies' moves (`moves`: every
    file of `tools/moves/`), `traversal`, the rig's (`clips`, `mocap`, and `contract` and `agent` on both editions), Emberdeep's (`ed-moves`,
    `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`) and every kit's. Beside them the
@@ -1194,7 +1194,7 @@ both, the rule can merge first, behind its switch, with today's pose.
    `tools/ed-playground-test.mjs` before the phone's, its lines at the end of their group. Two such blocks merge as
    text. An engine change may merge before its station, the station following in a change of lane Y's.
 4. **No machine with a browser is needed.** A pull request's suites run on GitHub's machines (D264), and the
-   workflow Look takes its pictures there (D266): `CLAUDE.md`, Before pushing. Read both before you merge.
+   workflow Look takes its pictures there (D266): `CLAUDE.md`, Before merging. Read both before you merge.
 5. **Merge as soon as you are green; then tell the queue.** After your merge every open draft of this plan is behind:
    its owner merges main in, as rule 1 of the limits says. Nobody changes another's branch.
 6. **The rules of this repository hold for each agent alone**: every engine addition behind a switch, no

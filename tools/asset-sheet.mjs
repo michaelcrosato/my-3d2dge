@@ -17,13 +17,13 @@
 //   a part not seen    a part with no pixel in the isometric or the three-quarter view (under a pixel, or hidden)
 //   few tones          fewer than 4 colors in the isometric view (a flat-looking object)
 //   low contrast       its mean lightness within 12% of a floor's
-//   tokens             the entry as written, in cl100k tokens (exact)
+//   tokens             the entry as written, in cl100k tokens (about: asset-lib's tok)
 // Exit code 1 on an engine warning or a page error (an unknown material, a broken part).
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { engineFile } from './asset-lib.mjs';
+import { engineFile, tok } from './asset-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
@@ -33,7 +33,6 @@ const out = resolve(opt('out', join(root, 'check-output/asset-sheet'))), zoom = 
 const [file, want] = target.includes('.js') ? target.split('#') : [null, target];
 if (file && !existsSync(file)) { console.error('no such file: ' + file); process.exit(2); }
 const src = file ? readFileSync(file, 'utf8') : null;
-let tok = s => Math.ceil(s.length / 3.2); try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tok = s => encode(s).length; } catch (e) { /* estimated */ }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage(), problems = [];

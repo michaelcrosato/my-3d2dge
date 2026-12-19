@@ -154,7 +154,7 @@ npm run mocap:sheet -- src/mocap/sets/quaternius.js --uncataloged src/mocap/cata
 
 **8. Add it to the lab.** Add one line to `src/mocap.template.html`, next to the other sets: `<!-- @inline src/mocap/sets/mesh2motion.js -->`. The lab makes a button for every set it carries, and `tools/mocap-test.mjs` checks every one. Then run `npm run build` and look through the clips.
 
-**9. Test and commit.** Run `npm run test:changed`. Commit the set and the catalog, never the source files, and add the source and its license to the table below.
+**9. Commit.** Commit the set, the catalog and what the build wrote, never the source files, and add the source and its license to the table below.
 
 **10. Use it in a game.** A game ships only the clips it plays: `npm run mocap:set` picks them into a small set (as the hero's), and the game inlines that set. The picked clips keep their `src` and `orig`, and the set keeps their libraries' records.
 
@@ -202,7 +202,7 @@ It downloads the takes it needs (to `.cache/cmu`, not committed), reads each sub
 - **finds the floor** (the height the lowest foot point keeps most often over the subject's picked takes), so standing hips read as 100. So a new take for a subject the set already has moves that subject's floor, and re-cuts its clips: the 25 takes the ledger still marks `pick` would re-cut 32 of the first 60 clips (some by hundreds in a leg's angles), so they wait (v0.108.10 took 4 of the 5 whose subjects were new; the backstroke fits too loosely). Pick a subject's takes together, or have the importer keep a subject's floor once measured;
 - **cuts loops**: for a clip tagged `loop` it searches the stretch for the cycle whose end best matches its start, in pose and in speed, among spans that keep moving (a pause matches itself perfectly). It prints the cycle and how far its seam is off, spreads that remainder over the cycle so the loop closes exactly, and plays it in place, facing the way it travels, with the hips' sway kept.
 
-**5. Check.** `npm run mocap:sheet -- src/mocap/sets/cmu.js` for the contact sheets, the lab (`?set=cmu`) to play each clip on both figures, and `npm test`. The lab names each clip's take ("From CMU motion capture, subject 49 (modern dance, gymnastics) (free for all uses ...), take 49_06 at 1.00 to 3.60 s").
+**5. Check.** `npm run mocap:sheet -- src/mocap/sets/cmu.js` for the contact sheets, the lab (`?set=cmu`) to play each clip on both figures, and `npm run test:mocap`. The lab names each clip's take ("From CMU motion capture, subject 49 (modern dance, gymnastics) (free for all uses ...), take 49_06 at 1.00 to 3.60 s").
 
 What the first nine showed (and the rest bore out):
 - **Accuracy:** 10 to 24 mm from the capture on average (Quaternius: 14); 18 mm across the set, and 17 mm across all 2,548 takes. 56 takes fit looser than 30 mm (fast acrobatics, hard-bent wrists).

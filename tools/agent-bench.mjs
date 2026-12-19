@@ -39,9 +39,8 @@ const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--
 const ENGINE = 'my-3d2dge.js', INDEX = 'API-INDEX.md';
 // the manuals whose reads are recorded (by name: the repository's README, not a game's)
 const MANUALS = ['API-INDEX.md', 'API.md', 'AI_GUIDE.md', 'ASSETS.md', 'README.md'];
-// tokens of a tool's result: cl100k where gpt-tokenizer is installed (the repository's dev dependency), else estimated
-let tokens = s => Math.ceil(s.length / 3.3);
-try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tokens = s => encode(s).length; } catch (e) { /* estimated */ }
+// about how many cl100k tokens a tool's result is
+const tokens = s => Math.ceil(s.length / 3.3);
 
 /** the line where the engine's header ends (the IIFE that opens its code): reading past it is reading the source */
 export const headerEnd = src => { const i = src.split('\n').findIndex(l => /^\(function \(root\) \{/.test(l)); return i < 0 ? 80 : i; };
