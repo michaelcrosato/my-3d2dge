@@ -248,7 +248,7 @@ console.log('11. random input');
     st.crashes = R.crashes.length;
     return { R, st, end: [R.hero.x, R.hero.y, R.hero.z, ...R.things.map(t => t.x + t.y + t.z), st.takes, st.tosses].join(',') };
   };
-  const runs = [11, 23, 37].map(s => go(s, {})), again = go(11, {}), more = [go(47, {}), go(53, {}), go(5, { acrobatics: true }), go(9, { climbAny: true, glide: true, staminaMax: 100 }), go(41, { acrobatics: true, grab: { down: false } })];
+  const runs = [11, 23, 37].map(s => go(s, {})), again = go(11, {}), more = [...[47, 53, 59, 61, 67, 71].map(s => go(s, {})), go(5, { acrobatics: true }), go(9, { climbAny: true, glide: true, staminaMax: 100 }), go(41, { acrobatics: true, grab: { down: false } })];
   const all = [...runs, ...more], sum = k => all.reduce((a, q) => a + q.st[k], 0);
   check('no number that is not one', all.every(q => !q.R.bad && !q.R.nan), all.map(q => q.R.bad + q.R.nan).join(' '));
   check('the thing and its carrier always agree, and a carried thing is over the head', !sum('odd') && !sum('loose'), `${sum('odd')} / ${sum('loose')}`);
