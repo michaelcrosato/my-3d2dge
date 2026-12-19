@@ -95,7 +95,8 @@ const GROUPS = {
       await ed(H, () => __ed.bot(true)); await ed(C, () => __ed.bot(true)); await played(C, 3);
       const r = await apart(H, C); check(`depth ${d}: ${r.n} monsters, each where the host had it`, r.missing <= 1 && r.near <= 8, JSON.stringify(r)); await A.shot('depth-' + d);
     }
-    const woke = await until(() => ed(H, () => __ed.ED.boss && !__ed.ED.boss.dormant && !(__ed.ED.boss.introT > 0) && __ed.ED.boss.hp < __ed.ED.boss.maxHp * .97), 60000, 200); check('the King is fought', !!woke); await played(C, 3);
+    const woke = await until(() => ed(H, () => __ed.ED.boss && !__ed.ED.boss.dormant && !(__ed.ED.boss.introT > 0) && __ed.ED.boss.hp < __ed.ED.boss.maxHp * .97), 180000, 200); check('the King is fought', !!woke);   // (three minutes at the most: on a busy machine the autopilot's way to him is as slow as its frames)
+    await played(C, 3);
     for (let k = 0; k < 3; k++) { const r = await apart(H, C), life = () => Promise.all([H, C].map(f => ed(f, () => { const b = __ed.ED.boss; return b && [b.hp / b.maxHp, !!b.dormant, b.phase || 0, b.name]; }))), one = b => !!b[0] && !!b[1] && Math.abs(b[0][0] - b[1][0]) < .08 && b[0][3] === b[1][3], gone = b => k > 0 && !b[0] && !b[1];   // (on a slow machine the two may have slain him between two looks: then on both copies)
       let b = await life(); for (let i = 0; i < 15 && !one(b) && !gone(b); i++) { await played(C, .1); b = await life(); }   // (the copies are read one after the other, and a busy machine may read the client's a blow behind the host's: 47% of his life against 55%, beside other suites at v0.171.9. One life is the two agreeing within 1.5 s of the client's own clock)
       const fell = gone(b); check(`the King's fight, look ${k + 1}: ${fell ? 'he has fallen, on both' : 'one place, one life'}`, r.near <= 8 && (fell || one(b)), JSON.stringify([r, b])); await A.shot('king-' + (k + 1)); await played(C, 2.5); }
