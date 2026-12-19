@@ -1,6 +1,9 @@
 # Adding a playable character to Emberdeep
 
-A playable character is one file. It registers with `def('characters', id, spec)` (`src/emberdeep/18-characters.js`), and every place the game treats heroes differently asks that entry: its body, starting skills and gear, save slot, stats, arrival, title pose, paper doll, captured clips. No shared file changes. This page is the recipe, from a brief to a checked hero; the header of `18-characters.js` is the reference for every field.
+A playable character is one file.
+It registers with `def('characters', id, spec)` (`src/emberdeep/18-characters.js`), and every place the game treats heroes differently asks that entry:
+its body, starting skills and gear, save slot, stats, arrival, title pose, paper doll, captured clips.
+No shared file changes. This page is the recipe, from a brief to a checked hero; the header of `18-characters.js` is the reference for every field.
 
 ## The loop
 
@@ -11,8 +14,11 @@ npm run test:changed                          # optional: the suites GitHub will
 ```
 
 1. `new:character` writes `src/emberdeep/22-char-<id>.js`, a hero that already passes every check: an entry, a body (a dressed Humanoid, or a custom body that keeps the contract) and two skills of its own.
-2. Change one thing (the brief, the look, a skill), then run `character:check` (`--quick` skips every shared skill and the phone while you iterate). Read its summary and the sheet image (`check-output/sheet-<id>.png`); open the test's screenshots (`check-output/character-<id>/`) only when something failed.
-3. Play it: `examples/emberdeep.html?character=<id>#town`, or one gallery entry: `#gallery/poses/fall`, `#gallery/skills/<skill id>` (add `?view=topdown` to change the view). The playground puts him beside the others, as the game plays him and with the new moves: `#playground/yard/<id>/game` (G switches, N takes the next hero). For an animation, record a filmstrip: `node tools/filmstrip.mjs "examples/emberdeep.html?character=<id>#gallery/skills/<skill>" --seed 1 --steps "wait:200 rec:16:20"`.
+2. Change one thing (the brief, the look, a skill), then run `character:check` (`--quick` skips every shared skill and the phone while you iterate).
+   Read its summary and the sheet image (`check-output/sheet-<id>.png`); open the test's screenshots (`check-output/character-<id>/`) only when something failed.
+3. Play it: `examples/emberdeep.html?character=<id>#town`, or one gallery entry: `#gallery/poses/fall`, `#gallery/skills/<skill id>` (add `?view=topdown` to change the view).
+   The playground puts him beside the others, as the game plays him and with the new moves: `#playground/yard/<id>/game` (G switches, N takes the next hero).
+   For an animation, record a filmstrip: `node tools/filmstrip.mjs "examples/emberdeep.html?character=<id>#gallery/skills/<skill>" --seed 1 --steps "wait:200 rec:16:20"`.
 
 ## 1. The brief, first
 
@@ -36,7 +42,10 @@ Write it before any code, in the entry's `desc` and `style` and the file's heade
 
 ## 3. The entry
 
-`def('characters', id, spec)` in your file. The required fields are `name`, `title`, `color`, `desc`, `style`, `skills` (1 to 6 starting skill ids, slotted LMB, RMB, then 1-4) and the movement numbers `speed`, `acceleration`, `dodgeTime`, `dodgeSpeed` (the Wanderer: 84, 1000, .27, 255). Every hook is optional and falls back to the Wanderer's behavior:
+`def('characters', id, spec)` in your file.
+The required fields are `name`, `title`, `color`, `desc`, `style`, `skills` (1 to 6 starting skill ids, slotted LMB, RMB, then 1-4) and the movement numbers `speed`, `acceleration`, `dodgeTime`,
+`dodgeSpeed` (the Wanderer: 84, 1000, .27, 255).
+Every hook is optional and falls back to the Wanderer's behavior:
 
 | Field | What it changes |
 |---|---|
@@ -61,21 +70,31 @@ Its own rules (a resource, a passive) go in its file as `BUS.on(...)` listeners 
 
 ## 4. A custom body
 
-The body contract is the comment block at the top of `18-characters.js`: `update(dt, s)`, `draw(g, ox, oy, view)`, `drawSmear(r)`, `drawPortrait(g, x, y, size)`, `kick(v)`, `hand(side)`, `head()`, `tip()`, `worldOffset(p)`, joints `J` (at least `hipC`, `shC`, `head`, `handL`, `handR`, `bladeDir`), options `o` (at least `size`), colors `C`, `x, y, z, facing, t, phase`, and `headYaw` (the hero's moves, below). `__ed.checkRig('<id>')` drives it through every state and view and names what is missing; the character test runs it first.
+The body contract is the comment block at the top of `18-characters.js`: `update(dt, s)`, `draw(g, ox, oy, view)`, `drawSmear(r)`, `drawPortrait(g, x, y, size)`, `kick(v)`, `hand(side)`, `head()`, `tip()`,
+`worldOffset(p)`, joints `J` (at least `hipC`, `shC`, `head`, `handL`, `handR`, `bladeDir`), options `o` (at least `size`), colors `C`, `x, y, z, facing, t, phase`, and `headYaw` (the hero's moves, below).
+`__ed.checkRig('<id>')` drives it through every state and view and names what is missing; the character test runs it first.
 
 What makes a custom body look like it belongs:
 
-- **Ease every weight.** Each state (`dash`, `down`, `pose`, `attack`) moves a number toward its target with `approach(w, target, dt * rate)`, and the joints are built from those numbers. A pose that sets a joint directly snaps, and the sheet flags it as a pop.
-- **Project through the view.** Points in its own frame go through `worldOffset`, then `view.p(...)`; use `E.charView(view)` so faces stay readable in steep views, and keep it in `this.lastView` (held items and effects use it).
+- **Ease every weight.** Each state (`dash`, `down`, `pose`, `attack`) moves a number toward its target with `approach(w, target, dt * rate)`, and the joints are built from those numbers.
+  A pose that sets a joint directly snaps, and the sheet flags it as a pop.
+- **Project through the view.**
+  Points in its own frame go through `worldOffset`, then `view.p(...)`; use `E.charView(view)` so faces stay readable in steep views, and keep it in `this.lastView` (held items and effects use it).
 - **Sort its parts** by `view.depth(...)` and draw far to near, so an arm passes behind the body when it turns away.
 - **Pixel rules**: only `px.*` and the engine's primitives, whole pixels, `E.tones` for every material. No `ctx.arc`, no gradients.
-- **Stand each part off the next.** A body painted part over part in neighboring tones reads as one mass at 45 pixels. Put each part down first a pixel wider in its own deepest tone (`E.tones(c).deep`), then in its color: where an arm crosses the chest, that pixel is the line between them. Shade the underside and light the top of every limb (`DanRig.draw`'s `cap`; `docs/DAN.md`, "Reading at game scale").
-- **Keep bones rigid.** Solve a limb with `E.ik3` (a hip to a hock, a shoulder to a wrist) and build a spine as one length at an angle, then list those pairs in `rig.bones` (`[['hipL', 'kneeL'], ...]`): the sheet measures exactly those for stretching. A Humanoid's limbs are measured without it; a custom body that lists none has nothing measured.
+- **Stand each part off the next.**
+  A body painted part over part in neighboring tones reads as one mass at 45 pixels.
+  Put each part down first a pixel wider in its own deepest tone (`E.tones(c).deep`), then in its color: where an arm crosses the chest, that pixel is the line between them.
+  Shade the underside and light the top of every limb (`DanRig.draw`'s `cap`; `docs/DAN.md`, "Reading at game scale").
+- **Keep bones rigid.** Solve a limb with `E.ik3` (a hip to a hock, a shoulder to a wrist) and build a spine as one length at an angle, then list those pairs in `rig.bones` (`[['hipL', 'kneeL'], ...]`):
+  the sheet measures exactly those for stretching.
+  A Humanoid's limbs are measured without it; a custom body that lists none has nothing measured.
 - **Blend directions as angles.** A blade's direction blended as a vector passes through zero when two poses point opposite ways and flips; blend its pitch and yaw instead (`DanRig` does).
 - **Swing on a spring.** A strike's wind-up, sweep and recovery driven through a critically damped spring gathers speed and settles instead of jumping a frame where one phase hands over to the next.
 - Start from the template (`--body custom`), from `CodexRig` in `21-codex.js` (a floating body) or from `DanRig` in `22-char-dan.js` (a beast on reverse-kneed legs with a tail).
 
-**The hero's moves** (`24-moves.js`, Part G of `git show c90d6af:docs/HANDOFF-52IN1.md`) reach every body as keys of the rig state, and a custom body answers each one in a pose of its own, eased in and out like any other (a Humanoid has the engine's, section 17g):
+**The hero's moves** (`24-moves.js`, Part G of `git show c90d6af:docs/HANDOFF-52IN1.md`) reach every body as keys of the rig state, and a custom body answers each one in a pose of its own,
+eased in and out like any other (a Humanoid has the engine's, section 17g):
 
 | Key | When | What it must show |
 |---|---|---|
@@ -95,11 +114,25 @@ What makes a custom body look like it belongs:
 | `reach` | about to take one (G-4) | the hands thrown up for it |
 | `air` with `flail` | letting go of a lip, falling into the dark (G-4) | falling: the pose it has in the air does |
 
-`checkRig` holds a body to each: a move that leaves `hipC`, `shC`, `head`, `handL` and `handR` (and the feet, where it has them) all within a unit of where the body stands without it is reported (`tap: the body stands as it does without the move: a move it ignores`; the tap is measured against hands on hips, a doze against sitting, a balance against walking), so is a swim whose hips are not 3 under idle's (its joints alone may go under the floor: the row's `below`), and so are hands more than 3 off the lip or the rope they hold, or hips not 8 under them (`rope swing: its hands are 12.9 off the rope`), and so is a head that does not turn for a `lookAt` (`look about: the head does not turn (headYaw ...)`) or a hand or the tip that turns with it (`look about: hand('R') moves with the head`). Let an action, a roll or a blow empty the moves' weights at once (the template's and Codex's and Dan's ease out at 30 a second then; a keg's `hold` and `toss` too, once it is gone from the state): a skill leaves from the hand, and a pose still easing out would move the shot (D174; a skill pressed during the heave goes off as the throw ends, D175). When the side of a `teeter` changes, turn it over smoothly rather than setting it. The sheet draws every move's row, and the gallery's POSES reel shows them. The template answers each one minimally; make the answer its own (`docs/CODEX.md`, `docs/DAN.md`).
+`checkRig` holds a body to each: a move that leaves `hipC`, `shC`, `head`, `handL` and `handR` (and the feet, where it has them)
+all within a unit of where the body stands without it is reported (`tap: the body stands as it does without the move: a move it ignores`;
+the tap is measured against hands on hips, a doze against sitting, a balance against walking), so is a swim whose hips are not 3 under idle's (its joints alone may go under the floor:
+the row's `below`), and so are hands more than 3 off the lip or the rope they hold, or hips not 8 under them (`rope swing: its hands are 12.9 off the rope`),
+and so is a head that does not turn for a `lookAt` (`look about: the head does not turn (headYaw ...)`) or a hand or the tip that turns with it (`look about: hand('R') moves with the head`).
+Let an action, a roll or a blow empty the moves' weights at once (the template's and Codex's and Dan's ease out at 30 a second then; a keg's `hold` and `toss` too, once it is gone from the state):
+a skill leaves from the hand, and a pose still easing out would move the shot (D174; a skill pressed during the heave goes off as the throw ends, D175).
+When the side of a `teeter` changes, turn it over smoothly rather than setting it.
+The sheet draws every move's row, and the gallery's POSES reel shows them.
+The template answers each one minimally; make the answer its own (`docs/CODEX.md`, `docs/DAN.md`).
 
 ## 5. Skills
 
-A skill is `def('skills', id, spec)`; the spec is documented at the top of `25-skills-core.js`. Add `character: '<id>'` to keep it the hero's own. The templates show the two common shapes: a melee swing (`swingAction` with an `E.Attack`, any move of `E.MOVES`) and a projectile (`FX.bolt` from `h.rig.hand('L')`). `26-skills-melee.js` and `27-skills-spells.js` hold many more patterns (leaps, channels, novas, summons). Give the autopilot what it needs: `tags` (melee, proj, aoe, channel, movement), `kind` (basic, core, mobility, ultimate) and, for a heal, `bot: { heal: .65 }`; a skill that spends a resource of the hero's own says when it is worth casting with `bot: { ready: h => h.brood > 1 }`.
+A skill is `def('skills', id, spec)`; the spec is documented at the top of `25-skills-core.js`.
+Add `character: '<id>'` to keep it the hero's own.
+The templates show the two common shapes: a melee swing (`swingAction` with an `E.Attack`, any move of `E.MOVES`) and a projectile (`FX.bolt` from `h.rig.hand('L')`).
+`26-skills-melee.js` and `27-skills-spells.js` hold many more patterns (leaps, channels, novas, summons).
+Give the autopilot what it needs: `tags` (melee, proj, aoe, channel, movement), `kind` (basic, core, mobility, ultimate) and, for a heal, `bot: { heal: .65 }`;
+a skill that spends a resource of the hero's own says when it is worth casting with `bot: { ready: h => h.brood > 1 }`.
 
 ## 6. Reading the checks
 
@@ -127,7 +160,8 @@ A skill is `def('skills', id, spec)`; the spec is documented at the top of `25-s
 | few colors | Shade each material with `E.tones` (3 to 5 tones) |
 | only n% of it stands out on a floor | Lighten or darken a big area, or add a light trim or glow; the renderer's dark outline does not help on dark floors |
 
-**Balance is the players'** (D254): give the hero numbers that feel right in the gallery and a depth, and leave it there. Nobody measures him against the others or tunes him to them unless the owner asks; players set the game to themselves in Settings (Difficulty, Tuning), and people who played him say what should change.
+**Balance is the players'** (D254): give the hero numbers that feel right in the gallery and a depth, and leave it there.
+Nobody measures him against the others or tunes him to them unless the owner asks; players set the game to themselves in Settings (Difficulty, Tuning), and people who played him say what should change.
 
 ## 7. Done
 
