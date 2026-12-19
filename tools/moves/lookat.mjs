@@ -13,7 +13,7 @@
 // Usage: node tools/moves/lookat.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const f2 = v => (+v).toFixed(2), f3 = v => (+v).toFixed(3), near = (a, b, e = .02) => Math.abs(a - b) <= e, deg = r => Math.round(r * 180 / Math.PI) + ' deg';
 const YAW = 1.25, UP = .7, DOWN = .6;   // the neck's limits (section 11b)

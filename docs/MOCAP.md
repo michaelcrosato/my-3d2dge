@@ -479,7 +479,7 @@ Prices and contents as of October 2026.
 - a broken edit accepted, or rejected without a clear message;
 - an edit applied in the panel that does not play, or that Reset does not undo.
 
-`npm run test:clips` (`tools/clips-test.mjs`, no browser: both editions of the engine in Node) checks the player, `rig.clips`:
+`npm run test:clips` (`tools/clips-test.mjs`, no browser: the engine in Node) checks the player, `rig.clips`:
 a clip plays to its end and lets go, crossfades in and out, loops, holds, the upper body alone over the rig's own legs, cues, travel in world units, a clip named in the rig's state, a one-shot over the state's loop,
 every error's wording, the warning for `play` called every step, and the search, strip and cut tools.
 

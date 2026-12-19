@@ -28,7 +28,7 @@ const unknown = args.filter(a => a.startsWith('--') && !VALUED.includes(a.slice(
 if (unknown.length) stop('anim-strip: no option ' + unknown.join(', ') + '. Options: ' + [...VALUED, ...FLAGS].map(o => '--' + o).join(', ') + '\n' + USAGE, 2);
 if (!files.length) stop(USAGE + '\nThe sets: ' + ['hero', 'quaternius', 'mesh2motion', 'cmu'].map(s => 'src/mocap/sets/' + s + '.js').join(', ') + ' (node tools/anim-find.mjs "words" searches them)', 2);
 
-/* the engine, the clip code and the sets, as a page's scripts would load them (the full engine: the repository's source) */
+/* the engine, the clip code and the sets, as a page's scripts would load them (the repository's sources) */
 const engineFile = join(root, 'engine/my-3d2dge.js');
 if (!existsSync(engineFile)) stop('anim-strip: no engine beside the tools (engine/my-3d2dge.js)');
 const warns = [], ctx = { console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } };

@@ -1,6 +1,6 @@
-// Contract tests: one test for each documented behavior an agent relies on, on both editions (the full engine and the
-// agent edition). A promise in API.md, AI_GUIDE.md or a header that no test holds drifts: the old header promised the
-// same motion at 60, 120 and 144 Hz for months while the step size followed the refresh rate.
+// Contract tests: one test for each documented behavior an agent relies on. A promise in API.md, AI_GUIDE.md or a header
+// that no test holds drifts: the old header promised the same motion at 60, 120 and 144 Hz for months while the step size
+// followed the refresh rate.
 //   the clock      the same inputs at 60, 90, 120 and 144 Hz give the same state after the same time; steps are 1/120 s
 //                  of real time, slow motion shortens them, pause and timeScale 0 still tick input, fps reads real time,
 //                  the first frame updates before it draws; a key pressed and let go during a 0.4 s hit-stop is
@@ -10,11 +10,11 @@
 //   flow fields    a FlowField follows map.block() and map.set() at its next update
 //   heights        E.HEIGHTS, map.ray/sight/standable/ledge/landing/drop/arcClear, E.inArc's dz, E.targets
 //                  and FlowField over heights, on small maps (a roof edge, a kerb, a gap, a planter, a guard above)
-//   the pointer    the full engine's: its gestures (a finger's drag and a middle button's a pan, a left drag none, a
+//   the pointer    its gestures (a finger's drag and a middle button's a pan, a left drag none, a
 //                  zoom's point); a tap on a dialog's choice picks it (these lived in the strategy, physics and story
 //                  modules' tests until those modules went, D274)
 //   the matrix     what 96 builders patched into the engine (cc-matrix, v0.85.2; git show 9392d09f:docs/HANDOFF-MATRIX.md): the font draws
-//                  every symbol input.label() returns and the accented letters, from the agent edition's table of digit
+//                  every symbol input.label() returns and the accented letters, from a table of digit
 //                  rows, every glyph of both fonts as at v0.86.0; a rig moved with vx alone keeps finite
 //                  joints; a standard setting's default from the game (glyphs: playstation), reaching a player who joins;
 //                  E.Dialog's voice per letter, say's voice, its width; audio.bus headless; a script's tap and hold are no
@@ -25,7 +25,7 @@
 //                  Its headless tests (Part 2): a menu clicked with no draw, draw: true's stand-in and its errors, a
 //                  timer before the first scene, a boot step's go, the visit's store, a scene's fields of the wrong
 //                  type, timeScale across a scene change
-//   the cape       E.Humanoid's cloth on both editions: a walk's start lifts it no higher than 40 degrees and a run's no
+//   the cape       E.Humanoid's cloth: a walk's start lifts it no higher than 40 degrees and a run's no
 //                  higher than 80, though a run still trails it; half a turn on the spot leaves it out at his side no
 //                  longer than a twentieth of a second (it would show edge-on, a stick at his hip)
 //   the traps      what the card once had to warn of: boot: false starts a game whose go() changes the scene, settings.reset
@@ -33,24 +33,24 @@
 //                  bare <canvas> fills the window
 //   advice         a mistake that would pass in silence gets a word in the console, once: an option misspelled or none, a
 //                  value no list has, a wrong intent, scene key or drawing option; and a game's own fields on a body, a
-//                  scene or a state get none (the full edition's, section 1c)
+//                  scene or a state get none (section 1c)
 //   for a test     place() puts each body somewhere with nothing left of what it did; hold('move', [x, y]) is the stick, and
 //                  view.groundDirToScreen the push that walks a hero east in any ground view; a wall type with no colors has
-//                  its materials' own (the full edition's)
+//                  its materials' own
 //   audio          audio.duck(on) is public
-//   third person   E.sees, E.hears, maps built in code (fill, setFloor) and r.marker's edge arrow on both editions; on the
-//                  full one E.Mover climbs, vaults, leaps a gap, hops down, rolls, takes fall damage and jumps once a press,
+//   third person   E.sees, E.hears, maps built in code (fill, setFloor) and r.marker's edge arrow; E.Mover climbs, vaults,
+//                  leaps a gap, hops down, rolls, takes fall damage and jumps once a press,
 //                  E.ACTIONS and E.Action (your own, paired, invulnerable, cancellable), E.Suspicion, FlowField jump links
 //                  and next(), and in Chromium footprint sorting, the decorate hook and r.sightCone cut by a wall
 //   shell          E.Shell: its HUD shows the state it is given, its pause screen follows game.paused (with the standard
 //                  menu's Settings, Controls and Full screen), the game's input moves the focus and is held back while a
 //                  screen is open, a button's act reaches the game, settings apply, toasts time out, dispose() takes it
 //                  away; headless it keeps its screens' names (the standard features in depth: tools/standard-test.mjs)
-//   dialogs        E.Dialog's markup on both editions: the letters alone are wrapped and typed, a run's speed and a pause
+//   dialogs        E.Dialog's markup: the letters alone are wrapped and typed, a run's speed and a pause
 //                  take their time, a value comes from say's vars over the box's, braces that aren't markup stay, confirm
 //                  finishes the page past its pauses; a map of more than 128 x 128 cells bakes its floor in chunks
-//   modules        every module's manual (engine/modules/): its fenced examples run on each edition it loads after
-//   52in1 sessions the hub module (E.Hub) on both editions over 52in1's own client (vendor/hub/session.js, run first in a
+//   modules        every module's manual (engine/modules/): its fenced examples run
+//   52in1 sessions the hub module (E.Hub) over 52in1's own client (vendor/hub/session.js, run first in a
 //                  context of its own as a page pastes it) and a hub scripted on a virtual clock: inert with no client or
 //                  an inactive one, rng bit for bit the client's, the hello from the head (as round.js modesOf deals
 //                  it), ready once and only after the welcome, the clock and phases, the input lock (before play, after
@@ -58,13 +58,13 @@
 //                  Hz (0 with no score()), result and finish guarded, time-up answered in the same task, the end, 30
 //                  frames a second at 24 to 144 Hz and through a stall (a lower rate raised), sizes and one-offs (a
 //                  ghost's riding within 16 KB), Track, events kept in order, the card's keys, leaves, a newer hub's
-//                  events, the agent edition's fallback timer, a local round; any [AIHub] line the client prints fails
+//                  events, a local round; any [AIHub] line the client prints fails
 //                  (52in1's hub-check fails on one)
 //   paths          every path the cards name (API.md, AI_GUIDE.md, the asset and clip cards) is in the repository
 //   the recipe     the card's test.mjs, saved beside its first example and the engine as it tells an agent to, plays the game
-//   the asset card docs/ASSETS.md's examples: on the full engine the shapes draw, the solid is placed, the sprite made, the
-//                  surfaces take their materials and every worked entry draws; on the agent edition they run, the
-//                  registries keep what a game adds and the calls warn (the suite in depth: tools/assets-test.mjs)
+//   the asset card docs/ASSETS.md's examples: the shapes draw, the solid is placed, the sprite made, the surfaces take their
+//                  materials, every worked entry draws, and the registries keep what a game adds (the suite in depth:
+//                  tools/assets-test.mjs)
 // Usage: node tools/contract-test.mjs [--node]   (exit code 1 on a failure; --node runs only the part without a browser). What runs without a screen runs in Node; the game loop
 // runs in headless Chromium on a virtual clock (CHROMIUM_PATH picks a browser).
 import { chromium } from './browser.mjs';
@@ -75,98 +75,92 @@ import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load as loadEngine, engineSource, modules, forEdition, examplesOf } from './engine-lib.mjs';
+import { CORE, load, engineSource, modules, examplesOf } from './engine-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const EDITIONS = [['full', 'engine/my-3d2dge.js'], ['agent', 'engine/my-3d2dge-agent.js']];
 const failures = [];
 let passed = 0;
 const check = (name, ok, detail = '') => { if (ok) passed++; else { failures.push(name + (detail ? ': ' + detail : '')); console.log('  FAIL ' + name + (detail ? ': ' + detail : '')); } };
-/** the engine loaded in Node with its modules, as a game's scripts would load it (a context of its own per call) */
-const load = (file, o) => loadEngine(EDITIONS.find(e => e[1] === file)[0], o);
 
-// the fenced examples of the cards and the index (```js name ... ```; a name starting full- is the full engine's only), and
-// of each module's manual on the editions it loads after (x.editions)
-const FENCED = file => examplesOf(readFileSync(join(root, file), 'utf8')).map(x => Object.assign(x, { file }, /^full-/.test(x.name) ? { editions: ['full'], card: true } : null));
-const MODS = modules();
-const EXAMPLES = [...FENCED('API.md'), ...FENCED('API-INDEX.md'),
-  ...[...MODS.values()].flatMap(m => examplesOf(m.manual).map(x => Object.assign(x, { file: m.file, editions: EDITIONS.map(e => e[0]).filter(ed => forEdition(ed, [m.name], MODS).some(f => f.name === m.name)) })))];
+// the fenced examples of the cards and the index (```js name ... ```), and of each module's manual (x.module)
+const FENCED = file => examplesOf(readFileSync(join(root, file), 'utf8')).map(x => Object.assign(x, { file }));
+const EXAMPLES = [...FENCED('API.md'), ...FENCED('API-INDEX.md'), ...[...modules().values()].flatMap(m => examplesOf(m.manual).map(x => Object.assign(x, { file: m.file, module: true })))];
 
 // ---- in Node: what needs no screen
-for (const [ed, file] of EDITIONS) {
-  const E = load(file);
-  console.log(`\n${ed} edition (Node)`);
+{
+  const E = load();
+  console.log('\nin Node');
   // flow fields follow the map: a corridor along the top, a way round along the bottom
   const map = new E.TileMap({ rows: ['#########', '#.......#', '#.#####.#', '#.......#', '#########'], legend: { '#': 1 }, types: { 1: { h: 24 } } });
   const flow = new E.FlowField(map), T = map.T, d = (cx, cy) => flow.d[cy * map.w + cx];
   const at = () => { flow.update(1.5 * T, 1.5 * T); return d(7, 1); };
-  check(`${ed}: flow field, open corridor`, at() === 6, 'distance ' + d(7, 1));
+  check('flow field, open corridor', at() === 6, 'distance ' + d(7, 1));
   const v0 = map.version; map.block(4, 1);
-  check(`${ed}: block() bumps map.version`, map.version === v0 + 1);
-  map.block(4, 1); check(`${ed}: block() with the same value leaves map.version`, map.version === v0 + 1);
-  check(`${ed}: flow field follows block()`, at() === 10, 'distance ' + d(7, 1) + ', want 10 (round the bottom)');
-  map.block(4, 1, false); check(`${ed}: flow field follows unblocking`, at() === 6, 'distance ' + d(7, 1));
-  map.set(4, 1, 1); check(`${ed}: flow field follows set() closing a door`, at() === 10, 'distance ' + d(7, 1));
-  map.set(4, 1, 0); check(`${ed}: flow field follows set() opening a door`, at() === 6, 'distance ' + d(7, 1));
-  heights(E, ed);
-  examples(E, ed);
-  lifecycle(E, ed);
-  seesAndMaps(E, ed);
-  traps(E, ed);
-  if (ed === 'full') { advice(ed, file); forTests(E, ed); }
-  if (ed === 'full') thirdPerson(E, ed);   // (the rest of the kit is the full engine's)
-  if (ed === 'full') motion(E, ed);   // (M1's sections are the full engine's)
-  if (ed === 'full') traversal(E, ed);   // (and M5's moves)
-  arcades(E, ed);   // (the arcade module loads after either edition)
-  dialogs(E, ed);
-  if (ed === 'full') pointer(E, ed);   // (the gestures and a dialog's tap are the full engine's)
-  shellHeadless(E, ed);
-  matrixFixes(E, ed);
-  matrixInput(E, ed);
-  matrixHeadless(E, ed);
-  hitStops(E, ed);
-  if (ed === 'full') matrixInput2(E, ed);   // (additions of the full engine's)
-  matrixRig(E, ed);
-  capeCloth(E, ed);
+  check('block() bumps map.version', map.version === v0 + 1);
+  map.block(4, 1); check('block() with the same value leaves map.version', map.version === v0 + 1);
+  check('flow field follows block()', at() === 10, 'distance ' + d(7, 1) + ', want 10 (round the bottom)');
+  map.block(4, 1, false); check('flow field follows unblocking', at() === 6, 'distance ' + d(7, 1));
+  map.set(4, 1, 1); check('flow field follows set() closing a door', at() === 10, 'distance ' + d(7, 1));
+  map.set(4, 1, 0); check('flow field follows set() opening a door', at() === 6, 'distance ' + d(7, 1));
+  heights(E);
+  examples(E);
+  lifecycle(E);
+  seesAndMaps(E);
+  traps(E);
+  advice(); forTests(E);
+  thirdPerson(E);
+  motion(E);
+  traversal(E);
+  arcades(E);
+  dialogs(E);
+  pointer(E);
+  shellHeadless(E);
+  matrixFixes(E);
+  matrixInput(E);
+  matrixHeadless(E);
+  hitStops(E);
+  matrixInput2(E);
+  matrixRig(E);
+  capeCloth(E);
 }
 
 // what used to be a trap an agent had to be told of
-function traps(E, ed) {
+function traps(E) {
   const g = new E.Game({ headless: true }); let steps = 0;
   g.start({ boot: false, scene: 'a', scenes: { a: { update() {} }, b: { update() { steps++; } } } }); g.advance(.1); g.go('b', null, { fade: 0 }); g.advance(.5);
-  check(`${ed}: start({ boot: false }) is no boot: go() changes the scene`, g.sceneName === 'b' && steps > 50, g.sceneName + ' ' + steps);
+  check('start({ boot: false }) is no boot: go() changes the scene', g.sceneName === 'b' && steps > 50, g.sceneName + ' ' + steps);
   const was = g.settings.volume; g.settings.set('volume', .2); g.settings.set('music', .3); g.settings.reset('volume');
-  check(`${ed}: settings.reset('volume') is that one, reset('Sound') the group`, g.settings.volume === was && g.settings.music === .3 && (g.settings.reset('Sound'), g.settings.music !== .3), g.settings.volume + ' ' + g.settings.music);
+  check('settings.reset(\'volume\') is that one, reset(\'Sound\') the group', g.settings.volume === was && g.settings.music === .3 && (g.settings.reset('Sound'), g.settings.music !== .3), g.settings.volume + ' ' + g.settings.music);
   E.lang.load({ lines: { 'hud.lives': { one: '{count} life', other: '{count} lives' } } }); const plain = E.t('hud.lives', { count: 2 }); E.lang.load({ lines: { language: 'en', lines: { 'hud.lives': 'Lives: {count}' } } });
-  check(`${ed}: E.lang.load takes a map of lines, or the page's whole block`, plain === '2 lives' && E.t('hud.lives', { count: 2 }) === 'Lives: 2', plain); E.lang.load({ lines: {} });
+  check('E.lang.load takes a map of lines, or the page\'s whole block', plain === '2 lives' && E.t('hud.lives', { count: 2 }) === 'Lives: 2', plain); E.lang.load({ lines: {} });
   const got = [], ctx = { set fillStyle(v) { got.push(v); }, get fillStyle() { return ''; }, fillRect() {}, globalAlpha: 1 };
-  E.px.rect(ctx, 0, 0, 2, 2, [90, 80, 70, .2]); check(`${ed}: a floor's color with its glow paints as the color`, got[0] === '#5a5046', got.join());
+  E.px.rect(ctx, 0, 0, 2, 2, [90, 80, 70, .2]); check('a floor\'s color with its glow paints as the color', got[0] === '#5a5046', got.join());
 }
 
 // what a test of a game needs: a body put at a check's start, the stick pushed a way over the ground
-function forTests(E, ed) {
+function forTests(E) {
   const rows = ['############', '#..........#', '#..BB......#', '#..BB......#', '#..........#', '############'], map = new E.TileMap({ rows, legend: { '#': 1, B: 2 }, types: { 1: { h: 90, face: 'brick', roof: 'grass' }, 2: { h: 60 } } });
   const m = new E.Mover({ x: 24, y: 24, climbAny: true, climbMax: 30, acrobatics: true, grab: true, swim: true }), pot = new E.Body({ x: 30, y: 24, r: 4, h: 8 });
   const quiet = b => b.vx === 0 && b.vy === 0 && b.vz === 0 && b.onGround && !b.wall && !b.trick && !b.action && !b.holding && !b.downed && !(b.stun > 0) && !(b.mercy > 0);
   const doing = [() => m.knock(0, { down: true }), () => m.play('roll', { dir: 0, dist: 30 }), () => { m.take(pot, 40); for (let i = 0; i < 50; i++) m.update(1 / 60, map, {}); }, () => { m.update(1 / 60, map, { jumpPressed: true }); m.update(1 / 60, map, {}); m.dive(0); }, () => { m.place(42, 40, 0); for (let i = 0; i < 40; i++) m.update(1 / 60, map, { move: [1, 0], jumpPressed: i === 2 }); }];
   const left = doing.map((d, i) => { m.place(24, 24, 0); pot.place(30, 24); d(); m.place(64, 40, 60); const ok = quiet(m) && m.z === 60; m.update(1 / 60, map, {}); return ok && m.z === 60 && !m.fell && m.onGround ? null : i; }).filter(x => x !== null);
-  check(`${ed}: Mover.place puts it on a roof, whatever it was doing`, !left.length, 'after ' + left.join());
+  check('Mover.place puts it on a roof, whatever it was doing', !left.length, 'after ' + left.join());
   const L = new E.PlatformMap({ rows: ['      ', '      ', '      ', '######'], legend: { '#': 1 }, types: { 1: {} } }), p = new E.Platformer({ x: 20, z: 16, acrobatics: true });
   p.swingFrom(30, 60); p.update(1 / 60, L, {}); p.knock(1, { down: true }); p.place(60, 16); p.update(1 / 60, L, {});
-  check(`${ed}: Platformer.place, the same`, Math.abs(p.x - 60) < .01 && p.z === 16 && p.onGround && !p.swinging && !p.downed && p.vx === 0, JSON.stringify([p.x, p.z, p.onGround, !!p.swinging, p.downed, p.vx]));
+  check('Platformer.place, the same', Math.abs(p.x - 60) < .01 && p.z === 16 && p.onGround && !p.swinging && !p.downed && p.vx === 0, JSON.stringify([p.x, p.z, p.onGround, !!p.swinging, p.downed, p.vx]));
   const open = new E.TileMap({ w: 30, h: 30, types: {} }), off = [];
   for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) for (const [dx, dy] of [[1, 0], [0, 1], [-.6, .8]]) {
     const g = new E.Game({ headless: true, view, input: 'THIRDPERSON' }), h = new E.Mover({ x: 240, y: 240 }); g.start({ update(dt) { h.update(dt, open, g.input); }, draw() {} });
     g.input.hold('move', g.view.groundDirToScreen(dx, dy)); g.advance(1); const a = Math.atan2(h.y - 240, h.x - 240), far = Math.hypot(h.x - 240, h.y - 240); g.input.hold('move', false); g.advance(.5); const x = h.x; g.advance(.2);
     if (Math.abs(E.angDiff(a, Math.atan2(dy, dx))) > .01 || far < 40 || h.x !== x) off.push([view, dx, dy, a.toFixed(2), far | 0].join(' '));
   }
-  check(`${ed}: hold('move', view.groundDirToScreen(dx, dy)) walks that way over the ground in every ground view, and lets go`, !off.length, off.join('; '));
-  check(`${ed}: a wall type with no colors has its materials' own, or the plain wall's`, map.types[1].side === E.MATERIALS.brick.color && map.types[1].top === E.MATERIALS.grass.color && /^#/.test(map.types[2].side) && /^#/.test(map.types[2].top), JSON.stringify(map.types));
+  check('hold(\'move\', view.groundDirToScreen(dx, dy)) walks that way over the ground in every ground view, and lets go', !off.length, off.join('; '));
+  check('a wall type with no colors has its materials\' own, or the plain wall\'s', map.types[1].side === E.MATERIALS.brick.color && map.types[1].top === E.MATERIALS.grass.color && /^#/.test(map.types[2].side) && /^#/.test(map.types[2].top), JSON.stringify(map.types));
 }
 
 // a word for what would pass in silence (section 1c): each mistake on an engine of its own, as each is said once
-function advice(ed, file) {
-  const heard = fn => { const said = [], E = load(file, { console: { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) } }); try { fn(E); } catch (e) { said.push('threw ' + e.message); } return said; };
+function advice() {
+  const heard = fn => { const said = [], E = load({ console: { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) } }); try { fn(E); } catch (e) { said.push('threw ' + e.message); } return said; };
   const drawn = (E, draw) => { const g = new E.Game({ headless: true, draw: true }); g.start({ update() {}, draw }); g.advance(.05, { draw: true }); return g; };
   const map = (E, t) => new E.TileMap({ rows: ['###', '#.#', '###'], legend: { '#': 1 }, types: { 1: t } });
   const WRONG = [
@@ -179,7 +173,7 @@ function advice(ed, file) {
     ['an AI\'s intent', E => new E.Mover({ x: 20, y: 20 }).update(.01, null, { moove: [1, 0] }), 'did you mean move'], ['a scene\'s key', E => new E.Game().start({ scene: 'a', scenes: { a: { pauseable: true, update() {}, draw() {} } } }), 'did you mean pausable'],
     ['an input preset', E => new E.Game().input.use('THIRD'), 'THIRDPERSON'], ['a sound, with no sound to play it', E => new E.Game().audio.sfx('laserr'), 'unknown sound'], ['a drawing option', E => drawn(E, r => r.actor(0, 0, 0, () => {}, { outlines: true })), 'did you mean outline'],
     ['a prop\'s size', E => drawn(E, r => r.prop('crate', 0, 0, 0, { scale: 2 })), 'did you mean size'], ['a drawing call without its canvas', E => drawn(E, r => r.overlay(() => E.px.rect(4, 4, 9, 9, '#fff'))), 'without its canvas']];
-  for (const [what, fn, want] of WRONG) { const said = heard(fn); check(`${ed}: advice for ${what} that is none`, said.length === 1 && said[0].includes(want), JSON.stringify(said)); }
+  for (const [what, fn, want] of WRONG) { const said = heard(fn); check(`advice for ${what} that is none`, said.length === 1 && said[0].includes(want), JSON.stringify(said)); }
   const own = heard(E => {
     for (const C of [E.Body, E.Mover, E.Platformer]) new C({ x: 1, y: 1, hp: 3, kind: 'slime', speed: 40, name: 'Pip', ai: {}, home: [0, 0], state: 'idle', timer: 1, dead: false, rig: null, hurtT: 0, lastTime: 0, target: null });
     new E.Game().start({ scene: 'a', scenes: { a: { pausable: true, level: 1, foes: [], timer: 0, spawn() {}, state: 'x', update() {}, draw() {} } } });
@@ -187,12 +181,12 @@ function advice(ed, file) {
     for (let i = 0; i < 30; i++) { m.update(1 / 60, null, { move: [1, 0], sprint: true, jumpPressed: i === 9, jump: i > 8 }); rig.update(1 / 60, m.rigState({ pose: 'cheer', mood: 3 })); }
     map(E, { h: 30, face: 'stone', roof: 'tiles', windows: true, side: '#554', top: '#776', cut: true, slope: 'e' }); drawn(E, r => r.prop('torch', 0, 0, 0, { light: true, color2: '#fff', size: 1.2 }));
   });
-  check(`${ed}: a game's own fields, and everything that is right, get no advice`, !own.length, own.join(' | '));
+  check('a game\'s own fields, and everything that is right, get no advice', !own.length, own.join(' | '));
 }
 
 // the matrix run's input (HANDOFF-MATRIX, Part 1): the host's Create + Options, a world that steps under the
 // menu, a layout change that keeps the keys held, a half keyboard's own layout, the attract mode woken by any player
-function matrixInput(E, ed) {
+function matrixInput(E) {
   const scene = (o = {}) => Object.assign({ pausable: true, update() {} }, o);
   // Create + Options is the host's (the AI Hub opens its bar on it): Options while Create is held is no press
   const hg = new E.Game({ headless: true }), HI = hg.input; hg.start({ scenes: { play: scene() }, scene: 'play' }); hg.advance(.05);
@@ -200,193 +194,189 @@ function matrixInput(E, ed) {
   const chord = { paused: hg.paused, start: HI.down('start') || HI.down('pause') };
   HI.release('Pad8'); hg.advance(.05); const after = hg.paused;   // (Create let go first, Options still held: still nothing)
   HI.release('Pad9'); hg.advance(.05); HI.press('Pad9'); hg.advance(.05); const alone = hg.paused; HI.release('Pad9');
-  check(`${ed}: Options while Create is held (the host's chord) is no pause and no Start; alone it pauses`, !chord.paused && !chord.start && !after && alone, JSON.stringify({ chord, after, alone }));
-  if (ed === 'full') {   // a pad no player holds: Create + Options joins no one
+  check('Options while Create is held (the host\'s chord) is no pause and no Start; alone it pauses', !chord.paused && !chord.start && !after && alone, JSON.stringify({ chord, after, alone }));
+  {   // a pad no player holds: Create + Options joins no one
     const btn = () => ({ pressed: false, value: 0 }), pad = i => ({ index: i, id: 'pad ' + i, connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) }), pads = [pad(0), pad(1)];
-    const EP = load('engine/my-3d2dge.js', { globals: { navigator: { getGamepads: () => pads } } }), jg = new EP.Game({ headless: true });
+    const EP = load({ globals: { navigator: { getGamepads: () => pads } } }), jg = new EP.Game({ headless: true });
     jg.start({ scenes: { play: scene() }, scene: 'play' }); jg.allowJoin({ max: 2 }); pads[0].buttons[0].pressed = true; jg.advance(.05); pads[0].buttons[0].pressed = false; jg.advance(.05);
     pads[1].buttons[8].pressed = pads[1].buttons[9].pressed = true; jg.advance(.05); const n1 = jg.players.length;
     pads[1].buttons[8].pressed = false; jg.advance(.05); const n2 = jg.players.length;
     pads[1].buttons[9].pressed = false; jg.advance(.05); pads[1].buttons[9].pressed = true; jg.advance(.05);
-    check(`${ed}: Create + Options on a free pad joins no one; Options alone joins`, n1 === 1 && n2 === 1 && jg.players.length === 2 && !jg.paused, [n1, n2, jg.players.length, jg.paused].join());
+    check('Create + Options on a free pad joins no one; Options alone joins', n1 === 1 && n2 === 1 && jg.players.length === 2 && !jg.paused, [n1, n2, jg.players.length, jg.paused].join());
   }
   // a shared world under the menu: game.live, or menu(name, { pause: false }), opens the menus over a world that steps on
-  if (ed === 'full') {
-    let ups = 0; const lg = new E.Game({ headless: true, live: true }); lg.start({ scenes: { play: scene({ update() { ups++; } }) }, scene: 'play' }); lg.advance(.05);
-    lg.input.tap('pause'); lg.advance(.05); const u0 = ups; lg.advance(.1);
-    check(`${ed}: new E.Game({ live: true }): a pause opens over a world that keeps stepping (game.paused says so)`, lg.paused && ups >= u0 + 11, `paused ${lg.paused}, ${ups - u0} steps`);
-    let mu = 0; const mg = new E.Game({ headless: true }); mg.start({ scenes: { play: scene({ update() { mu++; } }) }, scene: 'play' }); mg.advance(.05);
-    mg.menu(null, { pause: false }); const m0 = mu; mg.advance(.1); const live = [mg.paused, mu - m0];
-    mg.resume(); mg.menu(); const m1 = mu; mg.advance(.1);
-    check(`${ed}: game.menu(name, { pause: false }) opens over a running world; a plain menu() still stops it`, live[0] && live[1] >= 11 && mg.paused && mu === m1, JSON.stringify({ live, plain: mu - m1 }));
-  }
+  let ups = 0; const lg = new E.Game({ headless: true, live: true }); lg.start({ scenes: { play: scene({ update() { ups++; } }) }, scene: 'play' }); lg.advance(.05);
+  lg.input.tap('pause'); lg.advance(.05); const u0 = ups; lg.advance(.1);
+  check('new E.Game({ live: true }): a pause opens over a world that keeps stepping (game.paused says so)', lg.paused && ups >= u0 + 11, `paused ${lg.paused}, ${ups - u0} steps`);
+  let mu = 0; const mg = new E.Game({ headless: true }); mg.start({ scenes: { play: scene({ update() { mu++; } }) }, scene: 'play' }); mg.advance(.05);
+  mg.menu(null, { pause: false }); const m0 = mu; mg.advance(.1); const live = [mg.paused, mu - m0];
+  mg.resume(); mg.menu(); const m1 = mu; mg.advance(.1);
+  check('game.menu(name, { pause: false }) opens over a running world; a plain menu() still stops it', live[0] && live[1] >= 11 && mg.paused && mu === m1, JSON.stringify({ live, plain: mu - m1 }));
   // input.use() keeps the keys held: down in the new layout with no second press, and a press not yet seen counts there
   let edges = 0; const ug = new E.Game({ headless: true }), UI = ug.input; ug.start({ update() { if (UI.pressed('right')) edges++; }, draw() {} }); ug.advance(.05);
   UI.press('KeyD'); ug.advance(.05); UI.use('PLATFORMER'); ug.advance(.05);
   const across = [UI.down('right'), edges]; UI.press('Space'); UI.use('DEFAULT'); UI.use('PLATFORMER'); ug.advance(1 / 120);
-  check(`${ed}: input.use() keeps a held key held (down, not pressed again) and a press not yet seen`, across[0] && across[1] === 1 && UI.pressed('jump'), JSON.stringify({ across, jump: UI.pressed('jump') }));
+  check('input.use() keeps a held key held (down, not pressed again) and a press not yet seen', across[0] && across[1] === 1 && UI.pressed('jump'), JSON.stringify({ across, jump: UI.pressed('jump') }));
   UI.release('KeyD'); UI.release('Space');
   // a half keyboard: DEFAULT's halves as documented, and a preset's own (preset.halves) for actions a menu reads too
-  if (ed === 'full') {
-    const keys = h => Object.entries(h).map(([a, c]) => a + ':' + c.filter(x => !/^Pad/.test(x)).join('/')).join(' ');
-    const L = keys(E.Input.halfKeys('DEFAULT', 'left')), R = keys(E.Input.halfKeys('DEFAULT', 'right'));
-    check(`${ed}: DEFAULT's halves are as documented (WASD with F G H R; the arrows with . / , L)`, L === 'up:KeyW down:KeyS left:KeyA right:KeyD attack:KeyF dash:KeyG skill:KeyH jump:KeyR start:Digit1 pause:Escape/Digit1 confirm:KeyF cancel:KeyG'
-      && R === 'up:ArrowUp down:ArrowDown left:ArrowLeft right:ArrowRight attack:Period/Numpad1 dash:Slash/Numpad2 skill:Comma/Numpad3 jump:KeyL/Numpad4 start:Digit2/Enter/NumpadEnter pause:Digit2/Backspace confirm:Period/Enter/NumpadEnter cancel:Slash/Backspace', L + ' | ' + R);
-    const M = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], alt: ['KeyQ', 'Pad2'], info: ['KeyE', 'Pad3'], start: ['Enter'], pause: ['Escape'], confirm: ['Enter', 'Pad0'], cancel: ['Escape', 'Pad1'],
-      halves: { left: { alt: ['KeyR'], info: ['KeyT'] }, right: { alt: ['KeyL'], info: ['Semicolon'] } } };
-    let threw = '', hl = {}, hr = {}; try { new E.Game({ headless: true }).input.use(M); hl = E.Input.halfKeys(M, 'left'); hr = E.Input.halfKeys(M, 'right'); } catch (e) { threw = e.message; }
-    check(`${ed}: a preset's halves give its actions their keys on each half (its pads kept), and use() takes such a preset`, !threw && String(hl.alt) === 'KeyR,Pad2' && String(hl.info) === 'KeyT,Pad3' && String(hl.confirm) === 'KeyF,Pad0' && String(hr.alt) === 'KeyL,Pad2' && !('halves' in hl), threw || keys(hl) + ' | ' + keys(hr));
-    // the arcade's attract mode wakes on any player's input
-    const ag = new E.Game({ headless: true }); ag.start({ update() {}, draw() {} }); ag.advance(.05);
-    const cab = new E.Arcade(ag, { id: 'ct-attract-' + ed, idle: .5, demo: 9 }), p2 = ag.addPlayer({ pad: 1 });
-    for (let i = 0; i < 60; i++) { ag.advance(1 / 60); cab.attract(1 / 60); }
-    const was = cab.phase; p2.tap('start'); ag.advance(1 / 120);
-    check(`${ed}: the arcade's attract mode wakes on any player's input (player 2's Start)`, was === 'demo' && cab.attract(1 / 60) === 'title', was + ' -> ' + cab.phase);
-  }
+  const keys = h => Object.entries(h).map(([a, c]) => a + ':' + c.filter(x => !/^Pad/.test(x)).join('/')).join(' ');
+  const L = keys(E.Input.halfKeys('DEFAULT', 'left')), R = keys(E.Input.halfKeys('DEFAULT', 'right'));
+  check('DEFAULT\'s halves are as documented (WASD with F G H R; the arrows with . / , L)', L === 'up:KeyW down:KeyS left:KeyA right:KeyD attack:KeyF dash:KeyG skill:KeyH jump:KeyR start:Digit1 pause:Escape/Digit1 confirm:KeyF cancel:KeyG'
+    && R === 'up:ArrowUp down:ArrowDown left:ArrowLeft right:ArrowRight attack:Period/Numpad1 dash:Slash/Numpad2 skill:Comma/Numpad3 jump:KeyL/Numpad4 start:Digit2/Enter/NumpadEnter pause:Digit2/Backspace confirm:Period/Enter/NumpadEnter cancel:Slash/Backspace', L + ' | ' + R);
+  const M = { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], alt: ['KeyQ', 'Pad2'], info: ['KeyE', 'Pad3'], start: ['Enter'], pause: ['Escape'], confirm: ['Enter', 'Pad0'], cancel: ['Escape', 'Pad1'],
+    halves: { left: { alt: ['KeyR'], info: ['KeyT'] }, right: { alt: ['KeyL'], info: ['Semicolon'] } } };
+  let threw = '', hl = {}, hr = {}; try { new E.Game({ headless: true }).input.use(M); hl = E.Input.halfKeys(M, 'left'); hr = E.Input.halfKeys(M, 'right'); } catch (e) { threw = e.message; }
+  check('a preset\'s halves give its actions their keys on each half (its pads kept), and use() takes such a preset', !threw && String(hl.alt) === 'KeyR,Pad2' && String(hl.info) === 'KeyT,Pad3' && String(hl.confirm) === 'KeyF,Pad0' && String(hr.alt) === 'KeyL,Pad2' && !('halves' in hl), threw || keys(hl) + ' | ' + keys(hr));
+  // the arcade's attract mode wakes on any player's input
+  const ag = new E.Game({ headless: true }); ag.start({ update() {}, draw() {} }); ag.advance(.05);
+  const cab = new E.Arcade(ag, { id: 'ct-attract', idle: .5, demo: 9 }), p2 = ag.addPlayer({ pad: 1 });
+  for (let i = 0; i < 60; i++) { ag.advance(1 / 60); cab.attract(1 / 60); }
+  const was = cab.phase; p2.tap('start'); ag.advance(1 / 120);
+  check('the arcade\'s attract mode wakes on any player\'s input (player 2\'s Start)', was === 'demo' && cab.attract(1 / 60) === 'title', was + ' -> ' + cab.phase);
 }
 
 // the matrix run's headless tests (HANDOFF-MATRIX, Part 2): a menu's rows without a draw, draw run headless on a
 // stand-in renderer, timers and a go() before the first scene, a store for the visit, a scene's fields of the wrong type
-function matrixHeadless(E, ed) {
-  if (ed === 'full') {
+function matrixHeadless(E) {
+  {
     // E.Menu's rows come from update (a scripted click picks an entry with no draw); menu.rowAt(i) is where entry i is
     let picked = -1; const mg = new E.Game({ headless: true }), MI = mg.input, menu = new E.Menu(mg, ['ONE', 'TWO', 'THREE'], { onPick: i => { picked = i; } });
     mg.start({ update() { menu.update(); }, draw(r) { menu.draw(r); } }); mg.advance(.05);
-    const box = menu.rowAt ? menu.rowAt(2) : null;
+    const box = menu.rowAt(2);
     if (box) { MI.feed('down', box[0] + box[2] / 2, box[1] + box[3] / 2); MI.feed('up', box[0] + box[2] / 2, box[1] + box[3] / 2); mg.advance(1 / 120); mg.advance(1 / 120); }
-    check(`${ed}: E.Menu's rows come from update: a scripted click on its third entry picks it, with no draw`, picked === 2, 'box ' + JSON.stringify(box) + ', picked ' + picked);
+    check('E.Menu\'s rows come from update: a scripted click on its third entry picks it, with no draw', picked === 2, 'box ' + JSON.stringify(box) + ', picked ' + picked);
     // E.Menu at a scale (for a TV) with rows: the list scrolls under its cursor; a click on a shown entry picks it (HANDOFF-MATRIX 6.1)
     let got = -1; const sg = new E.Game({ headless: true }), SI = sg.input, items = Array.from({ length: 12 }, (_, k) => 'ENTRY ' + k), big = new E.Menu(sg, items, { scale: 2, rows: 4, onPick: i => { got = i; } });
     sg.start({ update() { big.update(); }, draw(r) { big.draw(r); } }); sg.advance(.05);
     const h1 = big.rowAt(1) ? big.rowAt(1)[3] : 0; for (let k = 0; k < 6; k++) { SI.tap('down'); sg.advance(1 / 60); }
     const shown = [0, 6, 3].map(i => !!big.rowAt(i)), b6 = big.rowAt(6) || [0, 0, 0, 0];
     SI.feed('down', b6[0] + 4, b6[1] + b6[3] / 2); SI.feed('up', b6[0] + 4, b6[1] + b6[3] / 2); sg.advance(1 / 120); sg.advance(1 / 120);
-    check(`${ed}: E.Menu({ scale: 2, rows: 4 }): rows twice as tall, the list scrolled to its cursor, a click on a shown entry picks it`, h1 === 2 * (E.font.lineHeight() + 2) && big.i === 6 && shown.join() === 'false,true,true' && got === 6, JSON.stringify({ h1, i: big.i, shown, got }));
+    check('E.Menu({ scale: 2, rows: 4 }): rows twice as tall, the list scrolled to its cursor, a click on a shown entry picks it', h1 === 2 * (E.font.lineHeight() + 2) && big.i === 6 && shown.join() === 'false,true,true' && got === 6, JSON.stringify({ h1, i: big.i, shown, got }));
     // new E.Game({ headless: true, draw: true }): draw runs on a stand-in renderer each advance, its error in game.errors
     let draws = 0; const dg = new E.Game({ headless: true, draw: true }), rig = new E.Humanoid({});
     dg.start({ update(dt) { rig.update(dt, { x: 40, y: 40, vx: 30, vy: 0 }); }, draw(r) { draws++; E.px.rect(r.ctx, 0, 0, 4, 4, '#ffffff'); r.actor(40, 40, 0, (g, ox, oy) => rig.draw(g, ox, oy, r.view)); E.font.text(r.ctx, 'HI', 2, 2); if (draws === 3) throw new Error('drawn wrong'); } });
     dg.advance(.05); dg.advance(.05); dg.advance(.05); dg.advance(.05);
-    check(`${ed}: new E.Game({ headless: true, draw: true }) draws each advance on a stand-in renderer, a draw error in game.errors`, draws === 4 && !!dg.r && dg.errors.some(e => e.where === 'draw' && /drawn wrong/.test(e.message)), `draws ${draws}, errors ${JSON.stringify(dg.errors.map(e => e.where + ': ' + e.message))}`);
+    check('new E.Game({ headless: true, draw: true }) draws each advance on a stand-in renderer, a draw error in game.errors', draws === 4 && !!dg.r && dg.errors.some(e => e.where === 'draw' && /drawn wrong/.test(e.message)), `draws ${draws}, errors ${JSON.stringify(dg.errors.map(e => e.where + ': ' + e.message))}`);
   }
   // timers made before the first scene live into it
   const tg = new E.Game({ headless: true }), fired = []; tg.after(.1, () => fired.push('before'));
   tg.start({ scenes: { a: { update() {} } }, scene: 'a' }); tg.advance(.2);
-  check(`${ed}: a timer made before the first scene fires in it`, fired.includes('before'), JSON.stringify(fired));
+  check('a timer made before the first scene fires in it', fired.includes('before'), JSON.stringify(fired));
   // game.go during the boot: that scene, when the boot ends (not the first)
-  const warned = [], EW = load(ed === 'full' ? 'engine/my-3d2dge.js' : 'engine/my-3d2dge-agent.js', { console: { log() {}, info() {}, error() {}, warn: m => warned.push(String(m)) } });
+  const warned = [], EW = load({ console: { log() {}, info() {}, error() {}, warn: m => warned.push(String(m)) } });
   const bg = new EW.Game({ headless: true });
   bg.start({ scenes: { title: { update() {} }, battle: { update() {} } }, scene: 'title', boot: { steps: [['Reading the link', g => g.go('battle', { from: 'link' })]] } }); bg.advance(.05);
-  check(`${ed}: game.go in a boot step enters that scene when the boot ends`, bg.sceneName === 'battle' && !warned.some(w => /needs game.start/.test(w)), bg.sceneName + ' ' + warned.join(' | '));
+  check('game.go in a boot step enters that scene when the boot ends', bg.sceneName === 'battle' && !warned.some(w => /needs game.start/.test(w)), bg.sceneName + ' ' + warned.join(' | '));
   // E.store with no storage (Node, a sandboxed frame): a memory store for the visit; E.store.clear() forgets it
-  E.store.set('ct-visit', { n: 3 }); const kept = E.store.get('ct-visit', null); if (E.store.clear) E.store.clear();
-  check(`${ed}: E.store with no storage keeps a value for the visit; clear() forgets it`, kept && kept.n === 3 && E.store.get('ct-visit', 'gone') === 'gone', JSON.stringify(kept));
+  E.store.set('ct-visit', { n: 3 }); const kept = E.store.get('ct-visit', null); E.store.clear();
+  check('E.store with no storage keeps a value for the visit; clear() forgets it', kept && kept.n === 3 && E.store.get('ct-visit', 'gone') === 'gone', JSON.stringify(kept));
   // a scene's fields the engine reads, of the wrong type, warn by name (a method named camera() is no camera)
   const sg = new EW.Game({ headless: true }); warned.length = 0;
   sg.start({ scenes: { a: { update() {}, camera() { return 1; }, views: 'side', touch: 'jump' } }, scene: 'a' }); sg.advance(.05);
-  check(`${ed}: a scene field of the wrong type warns, naming it (${ed === 'full' ? 'camera a function, views and touch not lists' : 'views not a list'})`, (ed === 'full' ? ['camera', 'views', 'touch'] : ['views']).every(k => warned.some(w => w.includes('"a"') && w.includes('its ' + k))), warned.join(' | ').slice(0, 300));
+  check('a scene field of the wrong type warns, naming it (camera a function, views and touch not lists)', ['camera', 'views', 'touch'].every(k => warned.some(w => w.includes('"a"') && w.includes('its ' + k))), warned.join(' | ').slice(0, 300));
   // slow motion: game.timeScale outlives a scene change (a game's speed, as Emberdeep's), hitstop doesn't
   const sl = new E.Game({ headless: true }); sl.start({ scenes: { a: { update() {} }, b: { update() {} } }, scene: 'a' }); sl.advance(.05);
   sl.timeScale = .5; sl.hitstop = 1; sl.go('b', null, { fade: 0 }); sl.advance(1 / 120);
-  check(`${ed}: game.timeScale outlives a scene change, hitstop ends with it`, sl.sceneName === 'b' && sl.timeScale === .5 && sl.hitstop === 0, [sl.sceneName, sl.timeScale, sl.hitstop].join());
+  check('game.timeScale outlives a scene change, hitstop ends with it', sl.sceneName === 'b' && sl.timeScale === .5 && sl.hitstop === 0, [sl.sceneName, sl.timeScale, sl.hitstop].join());
 }
 
 // a hit-stop holds the scene's update back, never the player: what becomes fresh in its steps (input ticks, the scene
 // doesn't) is the first step after it's, once: pressed(), released(), clicked() and another player's; the engine's own
 // readers and the 'input' hooks saw it in its step and don't see it again; a scene change in between drops it
-function hitStops(E, ed) {
-  const full = ed === 'full', g = new E.Game({ headless: true }), I = g.input, seen = [];
-  let first = null, from = Infinity, hooked = 0, p2 = null;
-  if (full) { p2 = g.addPlayer({ pad: 1 }); g.hook('input', () => { if (I.pressed('attack')) hooked++; }); }
+function hitStops(E) {
+  const g = new E.Game({ headless: true }), I = g.input, seen = [];
+  const p2 = g.addPlayer({ pad: 1 }); let first = null, from = Infinity, hooked = 0;
+  g.hook('input', () => { if (I.pressed('attack')) hooked++; });
   g.start({ scenes: { a: { update() {
     if (first === null && g.real > from) first = g.real;
-    const k = (I.pressed('attack') ? 'P' : '') + (I.released('attack') ? 'U' : '') + (full && I.clicked() ? 'C' : '') + (p2 && p2.pressed('attack') ? '2' : '');
+    const k = (I.pressed('attack') ? 'P' : '') + (I.released('attack') ? 'U' : '') + (I.clicked() ? 'C' : '') + (p2.pressed('attack') ? '2' : '');
     if (k) seen.push([k, g.real]);
   } }, b: { update() { if (I.pressed('attack') || I.released('attack')) seen.push(['b', g.real]); } } }, scene: 'a' });
   g.advance(.05);
   I.press('KeyJ'); g.advance(1 / 120); I.release('KeyJ'); g.advance(1 / 120); g.advance(.05);   // (no hit-stop: seen at once)
   const at = seen.map(e => e[0]).join(' ');
   g.freeze(.4); from = g.real; g.advance(.1);
-  I.press('KeyJ'); if (full) { I.feed('down', 40, 40); p2.tap('attack'); } g.advance(.05);
-  I.release('KeyJ'); if (full) I.feed('up', 40, 40); g.advance(.05);
+  I.press('KeyJ'); I.feed('down', 40, 40); p2.tap('attack'); g.advance(.05);
+  I.release('KeyJ'); I.feed('up', 40, 40); g.advance(.05);
   const during = seen.length - 2, held = g.hitstop > 0;
   g.advance(.5); const after = seen.slice(2), hk = hooked;
-  check(`${ed}: a key pressed and let go during a 0.4 s hit-stop is pressed() and released() once, on the first step after it${full ? ' (a click and player 2\'s press too; the input hook saw it once)' : ''}`,
-    at === 'P U' && held && during === 0 && after.length === 1 && after[0][0] === (full ? 'PUC2' : 'PU') && after[0][1] === first && (!full || hk === 2),
+  check('a key pressed and let go during a 0.4 s hit-stop is pressed() and released() once, on the first step after it (a click and player 2\'s press too; the input hook saw it once)',
+    at === 'P U' && held && during === 0 && after.length === 1 && after[0][0] === 'PUC2' && after[0][1] === first && hk === 2,
     JSON.stringify({ at, held, during, after, first, hooked: hk }));
   // a scene change in a hit-stop drops what it held: the new scene starts clean
   g.freeze(.4); g.advance(.1); I.press('KeyJ'); g.advance(.05); I.release('KeyJ'); g.advance(.05); g.go('b', null, { fade: 0 }); g.advance(.2);
-  check(`${ed}: a scene change during a hit-stop drops the presses it held (the new scene sees none)`, g.sceneName === 'b' && !seen.some(e => e[0] === 'b'), JSON.stringify(seen));
+  check('a scene change during a hit-stop drops the presses it held (the new scene sees none)', g.sceneName === 'b' && !seen.some(e => e[0] === 'b'), JSON.stringify(seen));
 }
 
 // the matrix run's further input (HANDOFF-MATRIX 1.5 to 1.9): analog values, the right stick and the wheel as
 // codes, touch off for good, a game's own hooks, the move stick inverted
-function matrixInput2(E, ed) {
+function matrixInput2(E) {
   const btn = () => ({ pressed: false, value: 0 }), pads = [{ index: 0, id: 'pad', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) }];
-  const EP = load('engine/my-3d2dge.js', { globals: { navigator: { getGamepads: () => pads } } }), g = new EP.Game({ headless: true }), I = g.input;
+  const EP = load({ globals: { navigator: { getGamepads: () => pads } } }), g = new EP.Game({ headless: true }), I = g.input;
   g.start({ update() {}, draw() {} }); g.advance(.05);
   // 1.5 input.value(a): a trigger's travel, a stick's push, a key 1, nothing 0
   const v = {}; pads[0].buttons[7] = { pressed: false, value: .35 }; g.advance(1 / 120);
   try { v.light = I.value('jump'); } catch (e) { v.light = e.message; }   // (DEFAULT's jump: no trigger; then a trigger of our own)
   I.use({ ...EP.Input.DEFAULT, throttle: ['KeyW', 'Pad7'] }); g.advance(1 / 120);
   try { v.trig = I.value('throttle'); pads[0].buttons[7] = { pressed: true, value: .8 }; g.advance(1 / 120); v.trig2 = I.value('throttle'); pads[0].buttons[7] = btn(); g.advance(1 / 120); I.press('KeyW'); g.advance(1 / 120); v.key = I.value('throttle'); I.release('KeyW'); g.advance(1 / 120); v.none = I.value('throttle'); pads[0].axes = [.75, 0, 0, 0]; g.advance(1 / 120); v.stick = I.value('right'); pads[0].axes = [0, 0, 0, 0]; g.advance(1 / 120); } catch (e) { v.err = e.message; }
-  check(`${ed}: input.value(a): a trigger's travel (0 to 1), a key 1, the stick's push, nothing 0`, Math.abs(v.trig - .35) < 1e-9 && Math.abs(v.trig2 - .8) < 1e-9 && v.key === 1 && v.none === 0 && v.stick > .6 && v.stick < .8, JSON.stringify(v));
+  check('input.value(a): a trigger\'s travel (0 to 1), a key 1, the stick\'s push, nothing 0', Math.abs(v.trig - .35) < 1e-9 && Math.abs(v.trig2 - .8) < 1e-9 && v.key === 1 && v.none === 0 && v.stick > .6 && v.stick < .8, JSON.stringify(v));
   // 1.6 the right stick as PadRAxis codes, the wheel as WheelUp / WheelDown: bindable, labelled
   I.use({ ...EP.Input.DEFAULT, look: ['PadRAxisUp'], next: ['WheelDown'] }); g.advance(1 / 120);
   pads[0].axes = [0, 0, 0, -.9]; g.advance(1 / 120); const look = I.down('look'); pads[0].axes = [0, 0, 0, 0]; g.advance(1 / 120);
   I.press('WheelDown'); g.advance(1 / 120); const next = I.pressed('next'); I.release('WheelDown');
   const rb = [I.rebind('next', 'keys', 'WheelUp'), I.rebind('look', 'pad', 'PadRAxisLeft')];
-  check(`${ed}: the right stick (PadRAxisUp ...) and the wheel (WheelUp, WheelDown) are codes: held, bound, rebound and named`, look && !I.down('look') && next && rb[0] === null && rb[1] === null && I.codeLabel('PadRAxisLeft') === 'R stick ←' && I.codeLabel('WheelUp') === 'Wheel up', JSON.stringify({ look, next, rb, l: I.codeLabel('PadRAxisLeft'), w: I.codeLabel('WheelUp') }));
+  check('the right stick (PadRAxisUp ...) and the wheel (WheelUp, WheelDown) are codes: held, bound, rebound and named', look && !I.down('look') && next && rb[0] === null && rb[1] === null && I.codeLabel('PadRAxisLeft') === 'R stick ←' && I.codeLabel('WheelUp') === 'Wheel up', JSON.stringify({ look, next, rb, l: I.codeLabel('PadRAxisLeft'), w: I.codeLabel('WheelUp') }));
   // the 52in1 hub's buttons (docs/CONTROLS.md): Create is held back a quarter of a second, so a tap arrives as a tap and a
   // hold as a hold, while Create with Options (the hub's chord) reaches the game as nothing, no pause; PS never does
   {
     const P2 = [{ index: 0, id: 'pad', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, btn) }], seen = [];
-    const EC = load(ed === 'full' ? 'engine/my-3d2dge.js' : 'engine/my-3d2dge-agent.js', { globals: { navigator: { getGamepads: () => P2 } } }), cg = new EC.Game({ headless: true, input: { ...EC.Input.DEFAULT, map: ['KeyM', 'Pad8'] } });
+    const EC = load({ globals: { navigator: { getGamepads: () => P2 } } }), cg = new EC.Game({ headless: true, input: { ...EC.Input.DEFAULT, map: ['KeyM', 'Pad8'] } });
     cg.start({ update() { for (const a of ['map', 'pause']) if (cg.input.pressed(a)) seen.push(a); }, draw() {} });
     const st = n => { for (let i = 0; i < n; i++) cg.advance(1 / 120); }, set = (i, on) => { P2[0].buttons[i] = { pressed: on, value: on ? 1 : 0 }; };
     st(2); set(8, true); st(5); set(8, false); st(3); const tap = seen.splice(0).join();
     set(8, true); st(40); const hold = seen.splice(0).join() + (cg.input.down('map') ? '+held' : ''); set(8, false); st(3); seen.length = 0;
     set(8, true); st(5); set(9, true); st(130); set(8, false); st(5); set(9, false); st(5); const chord = seen.splice(0).join();
     set(16, true); st(3); const ps = cg.input.held.has('Pad16'); set(16, false); st(2);
-    check(`${ed}: Create: a tap is a tap, a hold a hold; Create with Options (the hub's chord) is nothing, no pause; PS never reaches the game`, tap === 'map' && hold === 'map+held' && chord === '' && !ps, JSON.stringify({ tap, hold, chord, ps }));
+    check('Create: a tap is a tap, a hold a hold; Create with Options (the hub\'s chord) is nothing, no pause; PS never reaches the game', tap === 'map' && hold === 'map+held' && chord === '' && !ps, JSON.stringify({ tap, hold, chord, ps }));
   }
   // 1.7 touch: 'never': no touch controls ever, and no Touch settings to turn them back on
   const tg = new E.Game({ headless: true, touch: 'never' });
-  check(`${ed}: new E.Game({ touch: 'never' }): touch off, no Touch settings`, tg.input.touchEnabled === false && !tg.settings.keys('Touch').length, JSON.stringify({ on: tg.input.touchEnabled, keys: tg.settings.keys('Touch') }));
+  check('new E.Game({ touch: \'never\' }): touch off, no Touch settings', tg.input.touchEnabled === false && !tg.settings.keys('Touch').length, JSON.stringify({ on: tg.input.touchEnabled, keys: tg.settings.keys('Touch') }));
   // 1.8 game.hook('input' | 'step' | 'enter', fn) -> its removal: input runs paused too, step only in play
   const hg = new E.Game({ headless: true }), seen = { input: 0, step: 0, enter: [] };
   let off = null; try { hg.hook('input', () => seen.input++); off = hg.hook('step', () => seen.step++); hg.hook('enter', (name, data) => seen.enter.push(name + ':' + (data && data.n))); } catch (e) { seen.err = e.message; }
   hg.start({ scenes: { a: { pausable: true, update() {} }, b: { update() {} } }, scene: 'a' }); hg.advance(.05); hg.pause(); hg.advance(.05); const paused = { ...seen }; hg.resume();
   if (off) off(); hg.advance(.05); hg.go('b', { n: 2 }, { fade: 0 }); hg.advance(1 / 120);
-  check(`${ed}: game.hook: 'input' every step (paused too), 'step' in play, 'enter' with the scene's name and data; the removal works`, !seen.err && paused.input >= 12 && paused.step === 6 && seen.step === 6 && seen.enter.join() === 'a:undefined,b:2', JSON.stringify({ seen, paused }));
+  check('game.hook: \'input\' every step (paused too), \'step\' in play, \'enter\' with the scene\'s name and data; the removal works', !seen.err && paused.input >= 12 && paused.step === 6 && seen.step === 6 && seen.enter.join() === 'a:undefined,b:2', JSON.stringify({ seen, paused }));
   // 3.2 r.ppu (pixels per world unit: the view's scale times the zoom), and a sprite that scales with the world
   const pg = new E.Game({ headless: true, draw: true, view: 'threequarter' }), spr = E.sprite(['##', '##'], { '#': '#ffffff' }), widths = []; let ppu = null;
   const was = E.px.sprite; E.px.sprite = (g, sp, ...a) => { widths.push(sp.w); return was(g, sp, ...a); };
   try { pg.start({ update() {}, draw(r) { ppu = r.ppu; r.sprite(40, 40, 0, spr); r.sprite(60, 40, 0, spr, { world: true }); } }); pg.advance(.05); } finally { E.px.sprite = was; }
-  check(`${ed}: r.ppu is the view's pixels per unit (threequarter 1.5 at zoom 1); r.sprite(..., { world: true }) grows with it`, ppu === 1.5 && widths.join() === '2,3', JSON.stringify({ ppu, widths }));
+  check('r.ppu is the view\'s pixels per unit (threequarter 1.5 at zoom 1); r.sprite(..., { world: true }) grows with it', ppu === 1.5 && widths.join() === '2,3', JSON.stringify({ ppu, widths }));
   // 3.11 colours: rgb(), rgba(), hsl(), hsla() and the basic names are colours too; px takes [r, g, b]
   const C = c => JSON.stringify(E.hex(c)), g0 = { fillStyle: '', fillRect() {}, _c: null };
   E.px.rect(g0, 0, 0, 1, 1, [255, 128, 0]);
-  check(`${ed}: rgb(), rgba(), hsl(), hsla() and the basic CSS names are colours (not magenta); px.rect takes [r, g, b]`, C('rgb(255, 128, 0)') === '[255,128,0]' && C('rgba(10,20,30,.5)') === '[10,20,30]' && C('hsl(120, 100%, 50%)') === '[0,255,0]' && C('hsla(240deg 100% 50% / .5)') === '[0,0,255]' && C('orange') === '[255,165,0]' && C(' White ') === '[255,255,255]' && E.shade('red', -.2) !== E.shade('#ff00ff', -.2) && g0.fillStyle === '#ff8000',
+  check('rgb(), rgba(), hsl(), hsla() and the basic CSS names are colours (not magenta); px.rect takes [r, g, b]', C('rgb(255, 128, 0)') === '[255,128,0]' && C('rgba(10,20,30,.5)') === '[10,20,30]' && C('hsl(120, 100%, 50%)') === '[0,255,0]' && C('hsla(240deg 100% 50% / .5)') === '[0,0,255]' && C('orange') === '[255,165,0]' && C(' White ') === '[255,255,255]' && E.shade('red', -.2) !== E.shade('#ff00ff', -.2) && g0.fillStyle === '#ff8000',
     [C('rgb(255, 128, 0)'), C('rgba(10,20,30,.5)'), C('hsl(120, 100%, 50%)'), C('hsla(240deg 100% 50% / .5)'), C('orange'), C(' White '), g0.fillStyle].join(' '));
   // 3.10 a flow field reads the solids (map.solid: a crate is no floor to walk through) and takes several targets
   const fmap = new E.TileMap({ rows: ['#########', '#.......#', '#.......#', '#.......#', '#########'], legend: { '#': 1 }, types: { 1: { h: 24 } } }), T = fmap.T;
   const ff = new E.FlowField(fmap), at = (cx, cy) => ff.d[cy * fmap.w + cx]; ff.update(7.5 * T, 2.5 * T); const open = at(1, 2);
   fmap.solid('crate', 4.5 * T, 2.5 * T, 0); fmap.solid('crate', 4.5 * T, 1.5 * T, 0); fmap.solid('crate', 4.5 * T, 3.5 * T, 0); ff.update(7.5 * T, 2.5 * T);
-  check(`${ed}: a flow field goes round map.solid crates (a wall of three across the room: no way through)`, open === 6 && at(1, 2) >= 1e9 && at(6, 2) === 1, [open, at(1, 2), at(6, 2)].join());
+  check('a flow field goes round map.solid crates (a wall of three across the room: no way through)', open === 6 && at(1, 2) >= 1e9 && at(6, 2) === 1, [open, at(1, 2), at(6, 2)].join());
   const fm2 = new E.TileMap({ rows: ['#########', '#.......#', '#########'], legend: { '#': 1 }, types: { 1: { h: 24 } } }), f2 = new E.FlowField(fm2), d2 = cx => f2.d[fm2.w + cx];
   let many = ''; try { f2.update([[1.5 * T, 1.5 * T], [7.5 * T, 1.5 * T]]); } catch (e) { many = e.message; }
-  check(`${ed}: a flow field with several targets leads each cell to the nearest (update([[x, y], ...]))`, !many && d2(1) === 0 && d2(7) === 0 && d2(4) === 3 && d2(3) === 2 && d2(5) === 2, many || [1, 2, 3, 4, 5, 6, 7].map(d2).join());
+  check('a flow field with several targets leads each cell to the nearest (update([[x, y], ...]))', !many && d2(1) === 0 && d2(7) === 0 && d2(4) === 3 && d2(3) === 2 && d2(5) === 2, many || [1, 2, 3, 4, 5, 6, 7].map(d2).join());
   // 1.9 the move stick inverted, a standard Controller setting each way
   const mg = new EP.Game({ headless: true }); mg.start({ update() {}, draw() {} }); mg.settings.set('invertMoveX', true); mg.settings.set('invertMoveY', true);
   pads[0].axes = [.9, -.9, 0, 0]; mg.advance(1 / 120); const mv = mg.input.move(); pads[0].axes = [0, 0, 0, 0];
   const sp = mg.settings.spec('invertMoveX');
-  check(`${ed}: invertMoveX and invertMoveY (Controller settings) turn the move stick round`, !!sp && sp.group === 'Controller' && mv[0] < -.5 && mv[1] > .5 && mg.input.down('left') && mg.input.down('down'), JSON.stringify({ mv, sp: sp && sp.group }));
+  check('invertMoveX and invertMoveY (Controller settings) turn the move stick round', !!sp && sp.group === 'Controller' && mv[0] < -.5 && mv[1] > .5 && mg.input.down('left') && mg.input.down('down'), JSON.stringify({ mv, sp: sp && sp.group }));
 }
 
-// the cape's cloth (E.Humanoid, both editions): its swing about the shoulders that hold it dies away, and it lies on the
+// the cape's cloth (E.Humanoid): its swing about the shoulders that hold it dies away, and it lies on the
 // back, turning with it, so a walk's start does not fling it out flat and a quick turn does not leave it out at the side,
 // edge-on; and a run still trails it, flying (the playground's audit from above, the moves plan's 0.20)
-function capeCloth(E, ed) {
+function capeCloth(E) {
   const DT = 1 / 120, deg = r => r * 180 / Math.PI;
   const measure = rig => {   // (lift: its foot from hanging straight down, 0, to flat out, 90; side: from straight behind him, 0, round to his side, 90)
     const L = rig.capeL, R = rig.capeR, n = L.length - 1, bx = (L[n].x + R[n].x - L[0].x - R[0].x) / 2, by = (L[n].y + R[n].y - L[0].y - R[0].y) / 2, bz = (L[n].z + R[n].z - L[0].z - R[0].z) / 2, h = Math.hypot(bx, by), a = Math.atan2(by, bx) - rig.facing - Math.PI;
@@ -396,23 +386,23 @@ function capeCloth(E, ed) {
   const go = top => { const r = still(); let x = 0, v = 0, peak = 0, last = 0, fin = true; for (let i = 0; i < 240; i++) { v = Math.min(top, v + top / .2 * DT); x += v * DT; r.update(DT, { x, y: 0, vx: v, facing: 0 }); const m = measure(r); peak = Math.max(peak, m.lift); last = m.lift; fin = fin && m.finite; } return { peak, last, fin };   };   // (up to speed in a fifth of a second, as a body comes up to it)
   const turn = secs => { const r = still(); let out = 0; for (let i = 0; i < 120 * (secs + 1); i++) { const k = Math.min(1, i / (secs * 120)); r.update(DT, { x: 0, y: 0, facing: Math.PI * k }); const m = measure(r); if (k >= 1 && m.lift > 35 && m.side > 50 && m.side < 130) out++; } return out / 120; };   // (half round on the spot, then still)
   const W = go(34), Rn = go(85), T3 = turn(.3), T1 = turn(.15);
-  check(`${ed}: a cape: a walk's start lifts it no higher than 40 degrees, and a run's no higher than 80, though a run still trails it (35 or more)`, W.fin && Rn.fin && W.peak <= 40 && Rn.peak <= 80 && Rn.last >= 35, JSON.stringify({ walk: Math.round(W.peak), run: Math.round(Rn.peak), runs: Math.round(Rn.last) }));
-  check(`${ed}: a cape: half a turn on the spot, quick or quicker, leaves it out at his side no longer than a twentieth of a second`, T3 <= .05 && T1 <= .05, JSON.stringify({ turn: T3.toFixed(2), quicker: T1.toFixed(2) }));
+  check('a cape: a walk\'s start lifts it no higher than 40 degrees, and a run\'s no higher than 80, though a run still trails it (35 or more)', W.fin && Rn.fin && W.peak <= 40 && Rn.peak <= 80 && Rn.last >= 35, JSON.stringify({ walk: Math.round(W.peak), run: Math.round(Rn.peak), runs: Math.round(Rn.last) }));
+  check('a cape: half a turn on the spot, quick or quicker, leaves it out at his side no longer than a twentieth of a second', T3 <= .05 && T1 <= .05, JSON.stringify({ turn: T3.toFixed(2), quicker: T1.toFixed(2) }));
 }
 
 // the matrix run's Humanoid (HANDOFF-MATRIX, Part 4): weapons, hats and held poses of a game's own on the rig's
 // registries (the built-in weapons and hats on them too), draw hooks with the projected joints, a whole-body tilt and
 // roll, and its own random stream
-function matrixRig(E, ed) {
-  const H = E.Humanoid, warned = [], EW = load(ed === 'full' ? 'engine/my-3d2dge.js' : 'engine/my-3d2dge-agent.js', { console: { log() {}, info() {}, error() {}, warn: m => warned.push(String(m)) } });
+function matrixRig(E) {
+  const H = E.Humanoid, warned = [], EW = load({ console: { log() {}, info() {}, error() {}, warn: m => warned.push(String(m)) } });
   // 4.2 the rig's own random stream: a blink never draws from Math.random; a seed gives the same rig twice
   let calls = 0, on = false; const M = Object.create(Math); M.random = () => { if (on) calls++; return Math.random(); };
-  const EM = load(ed === 'full' ? 'engine/my-3d2dge.js' : 'engine/my-3d2dge-agent.js', { globals: { Math: M } }), rg = new EM.Humanoid({}); on = true;   // (the engine's own Math, counted)
+  const EM = load({ globals: { Math: M } }), rg = new EM.Humanoid({}); on = true;   // (the engine's own Math, counted)
   for (let i = 0; i < 1200; i++) rg.update(1 / 120, { x: 0, y: 0 }); on = false;
   const a = new H({ seed: 7 }), b = new H({ seed: 7 }); for (let i = 0; i < 900; i++) { a.update(1 / 120, { x: 0, y: 0 }); b.update(1 / 120, { x: 0, y: 0 }); }
-  check(`${ed}: a rig's blinks draw from its own stream, not Math.random; { seed } gives the same rig twice`, calls === 0 && a.t === b.t && a.blink === b.blink, JSON.stringify({ calls, t: [a.t, b.t] }));
+  check('a rig\'s blinks draw from its own stream, not Math.random; { seed } gives the same rig twice', calls === 0 && a.t === b.t && a.blink === b.blink, JSON.stringify({ calls, t: [a.t, b.t] }));
   // what poses a rig, by name (rig.layers()): every name comes on with the state that asks for it, in its layer, and goes
-  if (E.Humanoid.LAYERS.length) {
+  {
     const G = { gait: true, vx: 60 }, sp = (k, v = true, more) => [k, Object.assign({ [k]: v }, more)], asks = {
       base: [['walk', { vx: 70 }], ['gait', G], ['turn', { gait: true }], sp('lean', .7), sp('bank', -.7), ['sprint', { sprint: true }], sp('crouch'), sp('wade', 5, G), sp('limp', 1, G), sp('tired', 1, G), sp('air'), sp('climb'), sp('hang'), ['shimmy', { hang: true, shimmy: 1 }], sp('pole', 6), sp('swing', .4), sp('swim'), sp('crawl'), ['crawl', { crawl: 'knees' }], sp('slide'), sp('skid'), sp('wallslide'), sp('sit'), ['doze', { sit: true, doze: true }], sp('balance'), sp('down', 1)],
       action: [['attack', { attack: E.move('slash', .5) }], sp('point'), sp('dash'), ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block', 'twirl'].map(k => ['pose ' + k, { pose: k }]), ['stance guard', { stance: 'guard' }], ['stance ready', { stance: 'ready' }], sp('sheathe', true, G), sp('flip', .5), ['tuck', { flip: .5, aerial: true }], ...['reach', 'slam', 'leap', 'dive', 'push', 'pull'].map(k => sp(k)), sp('hold', [0, 30, 5, 12]), sp('toss', .5)],
@@ -421,13 +411,12 @@ function matrixRig(E, ed) {
       const rig = new E.Humanoid({ seed: 3 }), is = () => rig.layers().some(l => l.name === name && l.layer === layer && l.w > .5);
       for (let i = 0; i < 90; i++) rig.update(1 / 60, name === 'turn' ? { gait: true, facing: i * .09 } : st); const on = is(); for (let i = 0; i < 180; i++) rig.update(1 / 60, {}); if (!on || is()) off.push(name + (on ? ' stays' : ' never on'));
     }
-    const R = new E.Humanoid({ seed: 3, cape: true, hair: 'long' }); for (let i = 0; i < 9; i++) R.update(1 / 60, { vx: 60, attack: E.move('slash', i / 9), land: 1, hurt: true }); R.mocap = {}; const all = R.layers(), every = R.layers(true), told = Object.keys(asks).flatMap(l => asks[l].map(q => l + ' ' + q[0])).concat('action act', 'action clip', 'reaction land', 'reaction react', 'contact planted', 'secondary cape', 'secondary hair', 'secondary trail', 'secondary carry'), gone = every.filter(l => !told.includes(l.layer + ' ' + l.name) && !E.Humanoid.poses[l.name.slice(5)]).map(l => l.name), bare = new E.Humanoid({ weapon: null }); for (let i = 0; i < 60; i++) bare.update(1 / 60, { gait: true, swim: true }); const order = all.map(l => E.Humanoid.LAYERS.indexOf(l.layer));
-    check(`${ed}: rig.layers() names what poses a rig, in the layers' order, each thing on with its state and gone after it; layers(true) names them all, always the same`, !off.length && !gone.length && every.length > 65 && new Set(every.map(l => l.layer + l.name)).size === every.length && new E.Humanoid({}).layers(true).map(l => l.name).join() === every.map(l => l.name).join() && bare.layers().map(l => l.name).join() === 'gait,swim,lengths' && order.every((v, i) => v >= (order[i - 1] || 0)) && ['walk', 'attack', 'clip', 'hurt', 'land', 'cape', 'hair', 'trail'].every(n => all.some(l => l.name === n)), off.concat(gone).join(', ') || all.map(l => l.name).join(' '));
+    const R = new E.Humanoid({ seed: 3, cape: true, hair: 'long' }); for (let i = 0; i < 9; i++) R.update(1 / 60, { vx: 60, attack: E.move('slash', i / 9), land: 1, hurt: true }); R.mocap = {}; const all = R.layers(), every = R.layers(true), told = Object.keys(asks).flatMap(l => asks[l].map(q => l + ' ' + q[0])).concat('action act', 'action clip', 'reaction land', 'reaction react', 'contact planted', 'contact contacts', 'secondary cape', 'secondary hair', 'secondary trail', 'secondary carry'), gone = every.filter(l => !told.includes(l.layer + ' ' + l.name) && !E.Humanoid.poses[l.name.slice(5)]).map(l => l.name), bare = new E.Humanoid({ weapon: null }); for (let i = 0; i < 60; i++) bare.update(1 / 60, { gait: true, swim: true }); const order = all.map(l => E.Humanoid.LAYERS.indexOf(l.layer));
+    check('rig.layers() names what poses a rig, in the layers\' order, each thing on with its state and gone after it; layers(true) names them all, always the same', !off.length && !gone.length && every.length > 65 && new Set(every.map(l => l.layer + l.name)).size === every.length && new E.Humanoid({}).layers(true).map(l => l.name).join() === every.map(l => l.name).join() && bare.layers().map(l => l.name).join() === 'gait,swim,lengths' && order.every((v, i) => v >= (order[i - 1] || 0)) && ['walk', 'attack', 'clip', 'hurt', 'land', 'cape', 'hair', 'trail'].every(n => all.some(l => l.name === n)), off.concat(gone).join(', ') || all.map(l => l.name).join(' '));
   }
-  if (ed !== 'full') return;   // (the rest is the full engine's: the agent edition's rig is its own)
   // 4.1 the registries: the built-in weapons and hats are on them; a game's own are drawn and known
   const reg = H.weapons && H.hats ? [Object.keys(H.weapons).join(), Object.keys(H.hats).join()] : null;
-  check(`${ed}: E.Humanoid.weapons and hats hold the built-ins (sword, gun, staff; cap, band, crown, helmet, pointed)`, !!reg && ['sword', 'gun', 'staff'].every(w => reg[0].includes(w)) && ['cap', 'band', 'crown', 'helmet', 'pointed'].every(h => reg[1].includes(h)), JSON.stringify(reg));
+  check('E.Humanoid.weapons and hats hold the built-ins (sword, gun, staff; cap, band, crown, helmet, pointed)', !!reg && ['sword', 'gun', 'staff'].every(w => reg[0].includes(w)) && ['cap', 'band', 'crown', 'helmet', 'pointed'].every(h => reg[1].includes(h)), JSON.stringify(reg));
   const drew = [];
   try {
     EW.Humanoid.weapon('axe', { length: 9, rest: [.4, .3, -.8], draw: w => drew.push('axe ' + w.style + ' ' + (typeof w.at === 'function')) });
@@ -438,152 +427,143 @@ function matrixRig(E, ed) {
   const cl = new EW.Humanoid({ weapon: 'axe', style: 'classic' });
   const dg = new EW.Game({ headless: true, draw: true }); dg.start({ update(dt) { rig.update(dt, { x: 40, y: 40, pose: 'salute' }); cl.update(dt, { x: 80, y: 40 }); }, draw(r) { r.actor(40, 40, 0, (g, ox, oy) => rig.draw(g, ox, oy, r.view)); r.actor(80, 40, 0, (g, ox, oy) => cl.draw(g, ox, oy, r.view)); } }); dg.advance(.5);
   const tip = rig.tip(), hand = rig.hand('R'), L = Math.hypot(tip[0] - hand[0], tip[1] - hand[1], tip[2] - hand[2]);
-  check(`${ed}: a game's own weapon, hat and held pose: drawn (HD and classic), its tip at its length, the pose held, no warning`, ['axe hd true', 'axe classic true', 'horns function', 'under true', 'over true'].every(k => drew.includes(k)) && Math.abs(L - 9 * rig.o.size) < 1e-6 && rig.J.handR[2] > 15 && !warned.some(w => /weapon|hat/.test(w)), JSON.stringify({ drew: [...new Set(drew)], L, hz: rig.J.handR[2], warned }));
+  check('a game\'s own weapon, hat and held pose: drawn (HD and classic), its tip at its length, the pose held, no warning', ['axe hd true', 'axe classic true', 'horns function', 'under true', 'over true'].every(k => drew.includes(k)) && Math.abs(L - 9 * rig.o.size) < 1e-6 && rig.J.handR[2] > 15 && !warned.some(w => /weapon|hat/.test(w)), JSON.stringify({ drew: [...new Set(drew)], L, hz: rig.J.handR[2], warned }));
   // a whole-body tilt (a dive) and roll (a cartwheel's lean), about the feet
   const t0 = new H({}), t1 = new H({}); t0.update(1 / 120, { x: 0, y: 0 }); t1.update(1 / 120, { x: 0, y: 0, tilt: Math.PI / 2, roll: 0 });
   const t2 = new H({}); t2.update(1 / 120, { x: 0, y: 0, roll: Math.PI / 2 });
-  check(`${ed}: state.tilt lays the body forward (a dive: the head ahead at the hips' height), roll on its side`, Math.abs(t1.J.head[0] - t0.J.head[2]) < 1 && Math.abs(t1.J.head[2]) < 1.5 && Math.abs(Math.abs(t2.J.head[1]) - t0.J.head[2]) < 1, JSON.stringify({ up: t0.J.head, tilt: t1.J.head, roll: t2.J.head }));
+  check('state.tilt lays the body forward (a dive: the head ahead at the hips\' height), roll on its side', Math.abs(t1.J.head[0] - t0.J.head[2]) < 1 && Math.abs(t1.J.head[2]) < 1.5 && Math.abs(Math.abs(t2.J.head[1]) - t0.J.head[2]) < 1, JSON.stringify({ up: t0.J.head, tilt: t1.J.head, roll: t2.J.head }));
   { const far = [{ tilt: 0 }, { tilt: .8 }, { tilt: 1.4 }, { roll: 1 }].map(t => { const r = new H({ cape: true, hair: { style: 'long' } }); for (let i = 0; i < 60; i++) r.update(1 / 120, { x: 5, y: 3, facing: .4, ...t }); const gap = (a, p) => a && p && a[0] ? Math.hypot(...r._w(p).map((v, i) => v + [r.x, r.y, r.z][i] - [a[0].x, a[0].y, a[0].z][i])) : 0; return [gap(r.capeL, r.J.shL), gap(r._hairPts, r.J.head)]; });
-    check(`${ed}: a body that tilts or rolls takes its cape and its hair with it`, far.every(f => Math.abs(f[0] - far[0][0]) < .2 && Math.abs(f[1] - far[0][1]) < .2), JSON.stringify(far.map(f => f.map(v => +v.toFixed(1))))); }
+    check('a body that tilts or rolls takes its cape and its hair with it', far.every(f => Math.abs(f[0] - far[0][0]) < .2 && Math.abs(f[1] - far[0][1]) < .2), JSON.stringify(far.map(f => f.map(v => +v.toFixed(1))))); }
 }
 
 // the cc-matrix run's patches, in the engine now (HANDOFF-MATRIX): each was made by builders again and again
-function matrixFixes(E, ed) {
+function matrixFixes(E) {
   // the 5x7 font draws every face button label() returns, the marks prompts use and the accented letters (not '?')
   const draw = s => { const calls = []; const g = { fillStyle: '', globalAlpha: 1, fillRect(x, y, w, h) { calls.push(x + ',' + y + ',' + w + ',' + h); }, save() {}, restore() {} }; E.font.text(g, s, 0, 0, '#ffffff', false); return calls.sort().join(';'); };
   const q = draw('?'), I0 = new E.Game({ headless: true }).input, labels = new Set();
   for (const fam of ['xbox', 'playstation', 'nintendo', 'generic']) { I0.glyphs = fam; for (let i = 0; i < 18; i++) labels.add(I0.codeLabel('Pad' + i)); }
   const want = [...labels].join('') + '✓·…–—°€◀▶▲▼éèàçñüöäßÉÜÑ¿¡';
   const miss = [...new Set(want)].filter(c => c.trim() && draw(c) === q && c !== '?');
-  check(`${ed}: the font draws every symbol label() returns, the marks and the accents (not '?')`, !miss.length, 'drawn as ?: ' + miss.join(' '));
-  if (ed === 'full') { const t = E.font._f({ font: 'tiny' }); check(`${ed}: the 3x5 font draws the face buttons`, ['✕', '○', '□', '△'].every(c => t.glyphs[c]));
-    check(`${ed}: its accented capitals keep the letter whole, five rows, the accent over the line and Ç's tail under it`, [...'ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ'].every(c => { const R = t.glyphs[c].runs; return R.some(r => r[1] < 0) && [0, 1, 2, 3, 4].every(y => R.some(r => r[1] === y)); }) && t.glyphs['Ç'].runs.some(r => r[1] === 5) && !t.glyphs['C'].runs.some(r => r[1] > 4)); }
+  check('the font draws every symbol label() returns, the marks and the accents (not \'?\')', !miss.length, 'drawn as ?: ' + miss.join(' '));
+  { const t = E.font._f({ font: 'tiny' }); check('the 3x5 font draws the face buttons', ['✕', '○', '□', '△'].every(c => t.glyphs[c]));
+    check('its accented capitals keep the letter whole, five rows, the accent over the line and Ç\'s tail under it', [...'ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ'].every(c => { const R = t.glyphs[c].runs; return R.some(r => r[1] < 0) && [0, 1, 2, 3, 4].every(y => R.some(r => r[1] === y)); }) && t.glyphs['Ç'].runs.some(r => r[1] === 5) && !t.glyphs['C'].runs.some(r => r[1] > 4)); }
   // outline: true is the dark outline text has by itself, as it is for a figure and a sprite (it was whatever colour the canvas had last)
   { const inks = o => { const set = new Set(), g = { _f: '#ff00ff', get fillStyle() { return this._f; }, set fillStyle(c) { if (typeof c === 'string') this._f = c; }, globalAlpha: 1, fillRect() { set.add(this._f); }, save() {}, restore() {} }; E.font.text(g, 'AB', 0, 0, '#ffffff', o); return [...set].sort().join(); };
-    check(`${ed}: text with outline: true has the outline it has by itself, outline: false has none`, inks({ outline: true }) === inks({}) && inks({}) === '#0b0814,#ffffff' && inks({ outline: false }) === '#ffffff', inks({ outline: true }) + ' | ' + inks({})); }
-  // the fonts as rows of digits (HANDOFF-MATRIX 0.1: a glyph spelled in # and . cost every kit about 25 tokens): the full
-  // engine's 5x7 table is the agent edition's, and every glyph of both fonts draws the pixels it drew at v0.86.0
+    check('text with outline: true has the outline it has by itself, outline: false has none', inks({ outline: true }) === inks({}) && inks({}) === '#0b0814,#ffffff' && inks({ outline: false }) === '#ffffff', inks({ outline: true }) + ' | ' + inks({})); }
+  // the fonts as rows of digits (HANDOFF-MATRIX 0.1: a glyph spelled in # and . cost every kit about 25 tokens): every
+  // glyph of both fonts draws the pixels it drew at v0.86.0
   const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
-  const drawIn = (F, s, font) => { const lit = new Set(); const g = { fillStyle: '', globalAlpha: 1, fillRect(x, y, w, h) { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) lit.add((x + i) + ',' + (y + j)); }, save() {}, restore() {} }; F.font.text(g, s, 0, 0, '#ffffff', { outline: false, font }); return [...lit].sort().join(';'); };   // (the pixels lit, not the calls: a row's runs may merge)
-  const FULL = ed === 'full' ? E : load('engine/my-3d2dge.js'), keysOf = font => Object.keys(FULL.font._f({ font }).glyphs).filter(c => c !== ' ').sort();
+  const drawIn = (s, font) => { const lit = new Set(); const g = { fillStyle: '', globalAlpha: 1, fillRect(x, y, w, h) { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) lit.add((x + i) + ',' + (y + j)); }, save() {}, restore() {} }; E.font.text(g, s, 0, 0, '#ffffff', { outline: false, font }); return [...lit].sort().join(';'); };   // (the pixels lit, not the calls: a row's runs may merge)
+  const keysOf = font => Object.keys(E.font._f({ font }).glyphs).filter(c => c !== ' ').sort();
   // (the 3x5 font's accented capitals came at v0.146.x, so a French or Spanish label in it stays 3 x 5: the glyphs of
   // v0.86.0 are those without them)
   const ACC = [...'ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ'], old = font => keysOf(font).filter(c => font !== 'tiny' || !ACC.includes(c));
-  const print = (F, font, keys = old(font)) => fnv(keys.map(c => c + ':' + F.font.width(c, { font }) + ':' + drawIn(F, c, font)).join('|'));
-  if (ed === 'full') {
-    const table = src => (src.match(/"((?:[^"\\]|\\.){400,})"\.split\(" "\)/) || [])[1];
-    const fullSrc = readFileSync(join(root, 'engine/my-3d2dge.js'), 'utf8'), agentTable = table(readFileSync(join(root, 'engine/my-3d2dge-agent.js'), 'utf8'));
-    check(`${ed}: the 5x7 font is the agent edition's table (a base-32 digit a row), not rows of # and .`, !!agentTable && fullSrc.includes('"' + agentTable + '"') && !/'[.#]{3,5}\|[.#]{3,5}\|/.test(fullSrc), 'the full engine spells its glyphs as rows of # and .');
-    check(`${ed}: every glyph of the 5x7 and 3x5 fonts draws as it did at v0.86.0`, print(E, 'normal') === 'a1fc4152' && print(E, 'tiny') === '72d9f4af' && old('normal').length === 189 && old('tiny').length === 89, print(E, 'normal') + ' ' + print(E, 'tiny'));
-    const acc = ACC.filter(c => keysOf('tiny').includes(c) && E.font.width(c, { font: 'tiny' }) === 3);
-    check(`${ed}: the 3x5 font has the Latin accented capitals, each 3 wide (a French or Spanish label stays 3 x 5)`, acc.length === ACC.length, 'missing or not 3 wide: ' + ACC.filter(c => !acc.includes(c)).join(' '));
-  } else check(`${ed}: every glyph of the 5x7 font draws as the full engine's`, print(E, 'normal') === print(FULL, 'normal'));
+  const print = (font, keys = old(font)) => fnv(keys.map(c => c + ':' + E.font.width(c, { font }) + ':' + drawIn(c, font)).join('|'));
+  check('the fonts are tables of digits, a base-32 one a row, not rows of # and .', !/'[.#]{3,5}\|[.#]{3,5}\|/.test(readFileSync(join(root, CORE), 'utf8')), 'the engine spells its glyphs as rows of # and .');
+  check('every glyph of the 5x7 and 3x5 fonts draws as it did at v0.86.0', print('normal') === 'a1fc4152' && print('tiny') === '72d9f4af' && old('normal').length === 189 && old('tiny').length === 89, print('normal') + ' ' + print('tiny'));
+  const acc = ACC.filter(c => keysOf('tiny').includes(c) && E.font.width(c, { font: 'tiny' }) === 3);
+  check('the 3x5 font has the Latin accented capitals, each 3 wide (a French or Spanish label stays 3 x 5)', acc.length === ACC.length, 'missing or not 3 wide: ' + ACC.filter(c => !acc.includes(c)).join(' '));
   // a rig moved with vx alone (no vy) walks: its joints stay finite, and so after a NaN
   const rig = new E.Humanoid({}); for (let i = 0; i < 30; i++) rig.update(1 / 120, { x: 0, y: 0, vx: 40 }); rig.update(1 / 120, { x: 0, y: 0, vx: NaN, vy: 20 });
-  check(`${ed}: a rig moved with vx alone keeps finite joints`, Object.values(rig.J).every(p => p.every(Number.isFinite)) && rig._mv.every(Number.isFinite), JSON.stringify(rig._mv));
+  check('a rig moved with vx alone keeps finite joints', Object.values(rig.J).every(p => p.every(Number.isFinite)) && rig._mv.every(Number.isFinite), JSON.stringify(rig._mv));
   // a game sets a standard setting's default: Xbox symbols unless the player picks PlayStation (the standard's default is
   // PlayStation, docs/CONTROLS.md); a player who joins shows them
   const sg = new E.Game({ headless: true, menu: { settings: [{ key: 'glyphs', value: 'xbox' }] } }), sp = sg.settings.spec('glyphs');
-  check(`${ed}: menu.settings with a standard key sets that setting's default, its other fields kept`, sg.settings.glyphs === 'xbox' && sg.input.glyphs === 'xbox' && sp.group === 'Controller' && sp.label === 'Button symbols' && sp.options.length === 2 && sg.input.label('jump', 'gamepad') === 'Y', JSON.stringify({ v: sg.settings.glyphs, group: sp.group, label: sg.input.label('jump', 'gamepad') }));
+  check('menu.settings with a standard key sets that setting\'s default, its other fields kept', sg.settings.glyphs === 'xbox' && sg.input.glyphs === 'xbox' && sp.group === 'Controller' && sp.label === 'Button symbols' && sp.options.length === 2 && sg.input.label('jump', 'gamepad') === 'Y', JSON.stringify({ v: sg.settings.glyphs, group: sp.group, label: sg.input.label('jump', 'gamepad') }));
   const plain = new E.Game({ headless: true });
-  check(`${ed}: a game that sets nothing keeps the standard default: PlayStation's buttons, the touchpad's click named, the PS button the host's`, plain.settings.glyphs === 'playstation' && plain.input.label('jump', 'gamepad') === '△' && plain.input.codeLabel('Pad17') === 'Touchpad', plain.settings.glyphs + ' ' + plain.input.codeLabel('Pad17'));
-  if (sg.addPlayer) {
-    const p2 = sg.addPlayer({ pad: 1 }); const joined = p2.glyphs; sg.settings.set('glyphs', 'playstation');
-    check(`${ed}: a player who joins shows the chosen symbols, and a change reaches every player`, joined === 'xbox' && p2.glyphs === 'playstation' && sg.input.glyphs === 'playstation', joined + ' ' + p2.glyphs);
-  }
+  check('a game that sets nothing keeps the standard default: PlayStation\'s buttons, the touchpad\'s click named, the PS button the host\'s', plain.settings.glyphs === 'playstation' && plain.input.label('jump', 'gamepad') === '△' && plain.input.codeLabel('Pad17') === 'Touchpad', plain.settings.glyphs + ' ' + plain.input.codeLabel('Pad17'));
+  const p2 = sg.addPlayer({ pad: 1 }); const joined = p2.glyphs; sg.settings.set('glyphs', 'playstation');
+  check('a player who joins shows the chosen symbols, and a change reaches every player', joined === 'xbox' && p2.glyphs === 'playstation' && sg.input.glyphs === 'playstation', joined + ' ' + p2.glyphs);
   // the touch standard (docs/CONTROLS.md): aim assist and the nearest target; input.assist only on touch, with Touch assists
   // on; a flick swipes away a dialog (a question goes to its last page), a menu (sideways: cancel) and a notice
   {
     const tg = new E.Game({ headless: true }), TI = tg.input; tg.start({ update() {}, draw() {} });
     const aim = E.assist.aim(0, 0, 1, 0, [{ x: 100, y: 10 }, { x: 0, y: 50 }]), wide = E.assist.aim(0, 0, 1, 0, [{ x: -50, y: 0 }]), near = E.assist.nearest(0, 0, [{ x: 5, y: 0, hp: 0 }, { x: 9, y: 0 }, [40, 0]], 20);
-    check(`${ed}: E.assist.aim turns onto the target in its cone (none there: the aim as it was); nearest skips the fallen`, Math.abs(aim[0] - .995) < .01 && aim[1] > .09 && wide.join() === '1,0' && near && near.x === 9, JSON.stringify([aim, wide, near]));
+    check('E.assist.aim turns onto the target in its cone (none there: the aim as it was); nearest skips the fallen', Math.abs(aim[0] - .995) < .01 && aim[1] > .09 && wide.join() === '1,0' && near && near.x === 9, JSON.stringify([aim, wide, near]));
     TI.lastDevice = 'keyboard'; const kb = TI.assist; TI.lastDevice = 'touch'; const tc = TI.assist; let off = false;
     if (tg.settings.spec('assists')) { tg.settings.set('assists', false); off = TI.assist; tg.settings.set('assists', true); }
-    check(`${ed}: input.assist: on touch alone, and not with Touch assists turned off`, !kb && tc && !off, [kb, tc, off].join());
-    if (TI.feed) {
-      const flick = (dir, x = 100, y = 200) => { TI.feed('swipe', x, y, { dir }); tg.advance(1 / 120); };
-      let done = 0, asked = null, cancelled = 0;
-      const talk = new E.Dialog(tg); talk.say(['The first page.', 'The second.'], { onDone: () => done++ }); flick('up'); talk.update(1 / 120);
-      const q = new E.Dialog(tg); q.say(['Ready?', 'Really?'], { choices: ['YES', 'NO'], onChoice: i => { asked = i; } }); flick('left'); q.update(1 / 120);
-      const menu = new E.Menu(tg, ['ONE', 'TWO'], { onCancel: () => cancelled++ }); flick('down'); menu.update(); flick('right'); menu.update();
-      tg.note('Saved', 5); flick('up', 160, 10); const noted = tg.shownNote;
-      check(`${ed}: a swipe closes a dialog (onDone), takes a question to its last page (still asking), cancels a menu sideways, clears a notice`, !talk.open && done === 1 && q.open && q.i === 1 && !q.typing && asked === null && cancelled === 1 && !noted, JSON.stringify({ open: talk.open, done, q: [q.open, q.i], asked, cancelled, noted }));
-    }
+    check('input.assist: on touch alone, and not with Touch assists turned off', !kb && tc && !off, [kb, tc, off].join());
+    const flick = (dir, x = 100, y = 200) => { TI.feed('swipe', x, y, { dir }); tg.advance(1 / 120); };
+    let done = 0, asked = null, cancelled = 0;
+    const talk = new E.Dialog(tg); talk.say(['The first page.', 'The second.'], { onDone: () => done++ }); flick('up'); talk.update(1 / 120);
+    const q = new E.Dialog(tg); q.say(['Ready?', 'Really?'], { choices: ['YES', 'NO'], onChoice: i => { asked = i; } }); flick('left'); q.update(1 / 120);
+    const menu = new E.Menu(tg, ['ONE', 'TWO'], { onCancel: () => cancelled++ }); flick('down'); menu.update(); flick('right'); menu.update();
+    tg.note('Saved', 5); flick('up', 160, 10); const noted = tg.shownNote;
+    check('a swipe closes a dialog (onDone), takes a question to its last page (still asking), cancels a menu sideways, clears a notice', !talk.open && done === 1 && q.open && q.i === 1 && !q.typing && asked === null && cancelled === 1 && !noted, JSON.stringify({ open: talk.open, done, q: [q.open, q.i], asked, cancelled, noted }));
   }
   // E.Dialog: a voice may be a function, once per letter typed; say's voice is that line's; width sizes the box
   const dg = new E.Game({ headless: true }); dg.start({ update() {}, draw() {} }); dg.advance(.05);
   const said = [], d = new E.Dialog(dg, { voice: ch => said.push(ch), width: 200 }); d.say('Hi you.', { name: 'ELDER' }); for (let i = 0; i < 120; i++) d.update(1 / 120);
   const once = []; d.say('Ok', { voice: (ch, i) => once.push(i) }); for (let i = 0; i < 60; i++) d.update(1 / 120);
-  check(`${ed}: E.Dialog's voice function hears each letter once`, said.join('') === 'Hi you.', JSON.stringify(said.join('')));
-  check(`${ed}: say's voice is that line's, and width sizes the box`, once.join(',') === '0,1' && d._dims().w === 200, once.join(',') + ' w ' + d._dims().w);
-  check(`${ed}: audio.bus is null headless, voiceVolume 1`, dg.audio.bus('voice') === null && dg.audio.voiceVolume === 1);
+  check('E.Dialog\'s voice function hears each letter once', said.join('') === 'Hi you.', JSON.stringify(said.join('')));
+  check('say\'s voice is that line\'s, and width sizes the box', once.join(',') === '0,1' && d._dims().w === 200, once.join(',') + ' w ' + d._dims().w);
+  check('audio.bus is null headless, voiceVolume 1', dg.audio.bus('voice') === null && dg.audio.voiceVolume === 1);
   // an effect's handle (pan, a loop, stop, set) and an instrument of the game's own: there headless too, doing nothing (HANDOFF-MATRIX 5.1, 5.2)
   let hs = null; try { hs = dg.audio.sfx('jump', { loop: true, pan: -.5 }); } catch (e) { hs = e.message; }
-  if (ed === 'full') check(`${ed}: audio.sfx(name, { loop, pan }) gives a handle (stop, set) headless; audio.instrument(name, fn) is there`, !!hs && typeof hs.stop === 'function' && typeof hs.set === 'function' && typeof dg.audio.instrument === 'function', typeof hs);
+  check('audio.sfx(name, { loop, pan }) gives a handle (stop, set) headless; audio.instrument(name, fn) is there', !!hs && typeof hs.stop === 'function' && typeof hs.set === 'function' && typeof dg.audio.instrument === 'function', typeof hs);
   // a script's tap and hold are no device (prompts keep the player's), and a tap of a held action leaves it held
   const ig = new E.Game({ headless: true }), I = ig.input; ig.start({ update() {}, draw() {} }); ig.advance(.05);
   I.lastDevice = 'keyboard'; I.tap('jump'); I.hold('right'); ig.advance(.05);
-  check(`${ed}: a script's tap and hold leave lastDevice as it was`, I.lastDevice === 'keyboard', I.lastDevice);
-  I.tap('right'); ig.advance(.05); check(`${ed}: a tap of a held action leaves it held`, I.down('right')); I.hold('right', false); ig.advance(.05);
-  check(`${ed}: let go, it is up`, !I.down('right'));
-  if (I.feed) { const t0 = I.mouse.t; I.feed('move', 40, 40); ig.advance(1 / 60); check(`${ed}: feed('move') is a mouse move (mouse.t, which menus hover by)`, I.mouse.t !== t0); }
-  if (ed === 'full') { I.press('PadAxisUp'); ig.advance(.05); check(`${ed}: with no pad, a script's pad code stays held`, I.held.has('PadAxisUp')); I.release('PadAxisUp'); }
+  check('a script\'s tap and hold leave lastDevice as it was', I.lastDevice === 'keyboard', I.lastDevice);
+  I.tap('right'); ig.advance(.05); check('a tap of a held action leaves it held', I.down('right')); I.hold('right', false); ig.advance(.05);
+  check('let go, it is up', !I.down('right'));
+  const t0 = I.mouse.t; I.feed('move', 40, 40); ig.advance(1 / 60); check('feed(\'move\') is a mouse move (mouse.t, which menus hover by)', I.mouse.t !== t0);
+  I.press('PadAxisUp'); ig.advance(.05); check('with no pad, a script\'s pad code stays held', I.held.has('PadAxisUp')); I.release('PadAxisUp');
   // a timer kept outlives the scene; one not kept ends with it
   const tg = new E.Game({ headless: true }), fired = []; tg.start({ scenes: { a: { update() {} }, b: { update() {} } }, scene: 'a' }); tg.advance(.05);
   tg.after(.3, () => fired.push('kept'), { keep: true }); tg.after(.3, () => fired.push('cleared')); tg.every(.1, () => fired.push('every'), { keep: true });
   tg.go('b', null, { fade: 0 }); tg.advance(.45);
-  check(`${ed}: game.after(s, fn, { keep: true }) outlives a scene change; one not kept is cleared`, fired.includes('kept') && !fired.includes('cleared') && fired.filter(f => f === 'every').length >= 3, JSON.stringify(fired));
+  check('game.after(s, fn, { keep: true }) outlives a scene change; one not kept is cleared', fired.includes('kept') && !fired.includes('cleared') && fired.filter(f => f === 'every').length >= 3, JSON.stringify(fired));
   // the floor's bakes: held to a byte budget (floorBudget), the least recently used let go (not every one)
   const fm = new E.TileMap({ rows: ['....', '....'], legend: {} }), V = n => new E.View('lru' + n, 'v', 20 + n, 45, 1, 1), vs = [0, 1, 2, 3, 4, 5, 6, 7].map(V);
-  const full = ed === 'full', one = (fm._floor(vs[0]), full ? fm.floorBytes() : 0); if (full) fm.floorBudget = one * 7.5;   // (the agent edition keeps seven)
+  const one = (fm._floor(vs[0]), fm.floorBytes()); fm.floorBudget = one * 7.5;
   for (const v of vs.slice(1, 7)) fm._floor(v); fm._floor(vs[0]); fm._floor(vs[7]);
   const keys = Object.keys(fm.floors);
-  check(`${ed}: the floor bakes keep the latest used (${full ? 'within floorBudget bytes, floorBytes()' : 'seven at most'})`, keys.length === 7 && (!full || fm.floorBytes() <= fm.floorBudget) && keys.some(k => k.startsWith('lru0:')) && !keys.some(k => k.startsWith('lru1:')), keys.join(' ') + ' ' + one);
-  if (full) { fm.floorBudget = one * 3.5; fm._floor(vs[1]); check(`${ed}: a smaller floorBudget keeps fewer bakes (three of these)`, Object.keys(fm.floors).length === 3 && Object.keys(fm.floors).pop().startsWith('lru1:'), Object.keys(fm.floors).join(' ')); }
-  if (ed === 'full') {   // a camera that zooms smoothly bakes the floor once, draws it scaled while the zoom moves, and crisp once it holds (HANDOFF-MATRIX 3.1)
-    const zg = new E.Game({ headless: true, draw: true, view: 'iso' }), zm = new E.TileMap({ rows: Array.from({ length: 8 }, () => '........'), legend: {} }); let bakes = 0;
-    const bake = zm._bake.bind(zm); zm._bake = (...a) => { bakes++; return bake(...a); };
-    zg.start({ update() {}, draw(r) { zm.drawFloor(r); } }); zg.advance(.05); const b0 = bakes;
-    for (let i = 1; i <= 30; i++) { zg.setZoom(1 + i * .01); zg.advance(1 / 60); }
-    const moving = bakes - b0; zg.advance(.5); const settled = bakes - b0 - moving;
-    check(`${ed}: the floor follows a smooth zoom without a bake a frame (drawn scaled; crisp once it holds)`, b0 === 1 && moving <= 2 && settled === 1, JSON.stringify({ b0, moving, settled }));
-  }
+  check('the floor bakes keep the latest used (within floorBudget bytes, floorBytes())', keys.length === 7 && fm.floorBytes() <= fm.floorBudget && keys.some(k => k.startsWith('lru0:')) && !keys.some(k => k.startsWith('lru1:')), keys.join(' ') + ' ' + one);
+  fm.floorBudget = one * 3.5; fm._floor(vs[1]); check('a smaller floorBudget keeps fewer bakes (three of these)', Object.keys(fm.floors).length === 3 && Object.keys(fm.floors).pop().startsWith('lru1:'), Object.keys(fm.floors).join(' '));
+  // a camera that zooms smoothly bakes the floor once, draws it scaled while the zoom moves, and crisp once it holds (HANDOFF-MATRIX 3.1)
+  const zg = new E.Game({ headless: true, draw: true, view: 'iso' }), zm = new E.TileMap({ rows: Array.from({ length: 8 }, () => '........'), legend: {} }); let bakes = 0;
+  const bake = zm._bake.bind(zm); zm._bake = (...a) => { bakes++; return bake(...a); };
+  zg.start({ update() {}, draw(r) { zm.drawFloor(r); } }); zg.advance(.05); const b0 = bakes;
+  for (let i = 1; i <= 30; i++) { zg.setZoom(1 + i * .01); zg.advance(1 / 60); }
+  const moving = bakes - b0; zg.advance(.5); const settled = bakes - b0 - moving;
+  check('the floor follows a smooth zoom without a bake a frame (drawn scaled; crisp once it holds)', b0 === 1 && moving <= 2 && settled === 1, JSON.stringify({ b0, moving, settled }));
 }
 
 // every fenced example in API.md and API-INDEX.md runs: a snippet in Node, in a headless game when it uses one it
 // doesn't make; a complete game ((() => { ... })()) in Chromium, below
-function examples(E, ed) {
-  for (const x of EXAMPLES.filter(x => !/^\(\(\) => \{/.test(x.code.trim()) && (!x.editions || x.editions.includes(ed)))) {
+function examples(E) {
+  for (const x of EXAMPLES.filter(x => !/^\(\(\) => \{/.test(x.code.trim()))) {
     const own = /\b(?:const|let|var)\s[^;]*\bgame\s*=/.test(x.code), game = own ? null : new E.Game({ headless: true });
     try {
       new Function('My3D2dge', ...(own ? [] : ['game']), x.code)(E, ...(own ? [] : [game]));
       if (game && game.scene) { game.input.tap('start'); game.advance(.5); }
-      check(`${ed}: ${x.file} example ${x.name} runs`, true);
-      if (x.editions && !x.card) console.log(`  ok   ${ed}: ${x.file} example ${x.name} runs`);   // (a module's: said, so its suite sees it ran)
-    } catch (e) { check(`${ed}: ${x.file} example ${x.name} runs`, false, e.message); }
+      check(`${x.file} example ${x.name} runs`, true);
+      if (x.module) console.log(`  ok   ${x.file} example ${x.name} runs`);   // (a module's: said, so its suite sees it ran)
+    } catch (e) { check(`${x.file} example ${x.name} runs`, false, e.message); }
   }
 }
 
 // the lifecycle and headless runs: advance, stop, start, dispose, tap and hold
-function lifecycle(E, ed) {
+function lifecycle(E) {
   const game = new E.Game({ headless: true, res: 'snes' }), I = game.input;
-  check(`${ed}: a game in Node is headless, sized like a 1280 x 720 window`, game.headless && game.screen.W === 256 && game.screen.H === 224 && game.r === null && new E.Game().screen.W === 427);
+  check('a game in Node is headless, sized like a 1280 x 720 window', game.headless && game.screen.W === 256 && game.screen.H === 224 && game.r === null && new E.Game().screen.W === 427);
   let ups = 0, draws = 0, taps = 0, downs = 0, ups2 = 0;
   game.start({ update() { ups++; if (I.pressed('jump')) taps++; if (I.down('jump')) downs++; if (I.released('jump')) ups2++; }, draw() { draws++; } });
-  check(`${ed}: advance(1) runs 120 fixed steps at once`, game.advance(1) === 120 && ups === 120 && Math.abs(game.time - 1) < 1e-9, ups + ' ' + game.time);
-  check(`${ed}: a headless game never draws`, game.advance(.1, { draw: true }) === 12 && draws === 0);
+  check('advance(1) runs 120 fixed steps at once', game.advance(1) === 120 && ups === 120 && Math.abs(game.time - 1) < 1e-9, ups + ' ' + game.time);
+  check('a headless game never draws', game.advance(.1, { draw: true }) === 12 && draws === 0);
   I.tap('jump'); game.advance(1 / 120); game.advance(1 / 120); game.advance(1 / 120);
-  check(`${ed}: tap() is pressed and down for one step, released the next`, taps === 1 && downs === 1 && ups2 === 1, [taps, downs, ups2].join(','));
+  check('tap() is pressed and down for one step, released the next', taps === 1 && downs === 1 && ups2 === 1, [taps, downs, ups2].join(','));
   I.hold('jump'); game.advance(.05); const held = I.down('jump'); I.hold('jump', false); game.advance(1 / 120);
-  check(`${ed}: hold(a) holds an action until hold(a, false)`, held && !I.down('jump') && taps === 2);
+  check('hold(a) holds an action until hold(a, false)', held && !I.down('jump') && taps === 2);
   game.dispose();
-  check(`${ed}: dispose() ends it`, game.disposed && E.current !== game);
+  check('dispose() ends it', game.disposed && E.current !== game);
   let threw = ''; try { new E.Game({ headless: true }).advance(1); } catch (e) { threw = e.message; }
-  check(`${ed}: advance() before start() says what to do`, /start/.test(threw), threw);
+  check('advance() before start() says what to do', /start/.test(threw), threw);
 }
 
 // the height rules (E.HEIGHTS): collision, standing, sight, reach and navigation read heights the same way
-function heights(E, ed) {
+function heights(E) {
   const T = 16, C = (cx, cy, z = 0, r = 5) => ({ x: (cx + .5) * T, y: (cy + .5) * T, z, r });
   // a street between two roof blocks (40), a planter (12), a kerb (2), deep water, walls of 120 round it all
   const city = new E.TileMap({ rows: [
@@ -596,92 +576,92 @@ function heights(E, ed) {
     '#.....~~...#',
     '############'], legend: { '#': 1, R: 2, p: 3, k: 4, '~': { floor: 'water', block: true } }, types: { 1: { h: 120 }, 2: { h: 40 }, 3: { h: 12 }, 4: { h: 2 } } });
   const H = E.HEIGHTS;
-  check(`${ed}: E.HEIGHTS`, H && H.eye > H.chest && H.level === 8 && H.step === 2, JSON.stringify(H));
+  check('E.HEIGHTS', H && H.eye > H.chest && H.level === 8 && H.step === 2, JSON.stringify(H));
   // sight: over a planter lower than the eyes (los, ground only, says no), blocked by a roof, down from a roof's edge
   const a = C(1, 2), b = C(5, 2);
-  check(`${ed}: sight sees over a planter lower than its eyes`, city.sight(a, b) && !city.los(a.x, a.y, b.x, b.y));
-  check(`${ed}: sight from the street is blocked by a roof`, !city.sight({ x: 72, y: 40, z: 0 }, { x: 40, y: 88, z: 0 }));
-  check(`${ed}: a guard at a roof's edge sees the street below`, city.sight({ x: 60, y: 72, z: 40 }, { x: 90, y: 90, z: 0 }));
-  check(`${ed}: a guard in the middle of a roof can't see the street close under its edge`, !city.sight({ x: 40, y: 56, z: 40 }, { x: 72, y: 88, z: 0 }));
-  check(`${ed}: a crouched body (chest 6) right behind the planter is hidden from eyes at 10`, !city.sight({ x: 1.2 * T, y: 2.5 * T, z: 0, eye: 10 }, { x: 4.2 * T, y: 2.5 * T, z: 0, chest: 6 }));
-  check(`${ed}: sight's o.eye and o.target override the bodies'`, city.sight({ x: 1.2 * T, y: 2.5 * T, z: 0, eye: 10 }, { x: 4.2 * T, y: 2.5 * T, z: 0, chest: 6 }, { eye: 30, target: 22 }));
+  check('sight sees over a planter lower than its eyes', city.sight(a, b) && !city.los(a.x, a.y, b.x, b.y));
+  check('sight from the street is blocked by a roof', !city.sight({ x: 72, y: 40, z: 0 }, { x: 40, y: 88, z: 0 }));
+  check('a guard at a roof\'s edge sees the street below', city.sight({ x: 60, y: 72, z: 40 }, { x: 90, y: 90, z: 0 }));
+  check('a guard in the middle of a roof can\'t see the street close under its edge', !city.sight({ x: 40, y: 56, z: 40 }, { x: 72, y: 88, z: 0 }));
+  check('a crouched body (chest 6) right behind the planter is hidden from eyes at 10', !city.sight({ x: 1.2 * T, y: 2.5 * T, z: 0, eye: 10 }, { x: 4.2 * T, y: 2.5 * T, z: 0, chest: 6 }));
+  check('sight\'s o.eye and o.target override the bodies\'', city.sight({ x: 1.2 * T, y: 2.5 * T, z: 0, eye: 10 }, { x: 4.2 * T, y: 2.5 * T, z: 0, chest: 6 }, { eye: 30, target: 22 }));
   // ray: where it stops
   const open = city.ray({ x: 4.5 * T, y: 1.5 * T, z: 0 }, { x: 4.5 * T, y: 4.5 * T, z: 0 }, { eye: 10, target: 10 });
-  check(`${ed}: ray is clear down an open street`, open.clear && open.t === 1, JSON.stringify(open));
+  check('ray is clear down an open street', open.clear && open.t === 1, JSON.stringify(open));
   const wall = city.ray({ x: 4.5 * T, y: 3.5 * T, z: 0 }, { x: 0.5 * T + 20, y: 3.5 * T, z: 0 }, { eye: 10, target: 10 });
-  check(`${ed}: ray stops at a roof's side`, !wall.clear && Math.abs(wall.x - 4 * T) < 1e-9 && wall.z === 10, JSON.stringify(wall));
+  check('ray stops at a roof\'s side', !wall.clear && Math.abs(wall.x - 4 * T) < 1e-9 && wall.z === 10, JSON.stringify(wall));
   const onto = city.ray({ x: 4.5 * T, y: 3.5 * T, z: 60 }, { x: 1.5 * T, y: 3.5 * T, z: 20 });
-  check(`${ed}: ray comes down onto a roof's top`, !onto.clear && Math.abs(onto.z - 40) < 1e-9 && onto.x < 4 * T, JSON.stringify(onto));
+  check('ray comes down onto a roof\'s top', !onto.clear && Math.abs(onto.z - 40) < 1e-9 && onto.x < 4 * T, JSON.stringify(onto));
   const diag = city.ray({ x: 4.5 * T, y: 1.5 * T, z: 0 }, { x: 9.5 * T, y: 6.5 * T, z: 0 }, { eye: 1, target: 1 });
-  check(`${ed}: ray stops at a roof on a diagonal`, !diag.clear, JSON.stringify(diag));
+  check('ray stops at a roof on a diagonal', !diag.clear, JSON.stringify(diag));
   // standable
-  check(`${ed}: standable on a roof`, city.standable(2 * T, 3.5 * T, 40, 5));
-  check(`${ed}: not standable on the floor inside a roof`, !city.standable(2 * T, 3.5 * T, 0, 5));
-  check(`${ed}: not standable in the air`, !city.standable(4.5 * T, 1.5 * T, 20, 5));
-  check(`${ed}: not standable in deep water`, !city.standable(7 * T, 6.5 * T, 0, 5));
-  check(`${ed}: standable on a kerb (2), from the floor or on it`, city.standable(8.5 * T, 2.5 * T, 0, 5) && city.standable(8.5 * T, 2.5 * T, 2, 5));
+  check('standable on a roof', city.standable(2 * T, 3.5 * T, 40, 5));
+  check('not standable on the floor inside a roof', !city.standable(2 * T, 3.5 * T, 0, 5));
+  check('not standable in the air', !city.standable(4.5 * T, 1.5 * T, 20, 5));
+  check('not standable in deep water', !city.standable(7 * T, 6.5 * T, 0, 5));
+  check('standable on a kerb (2), from the floor or on it', city.standable(8.5 * T, 2.5 * T, 0, 5) && city.standable(8.5 * T, 2.5 * T, 2, 5));
   // ledge: a 40-unit roof ahead of a body in the street; a 120-unit wall is too high; a drop first is a jump
   const climber = { x: 4.5 * T, y: 3.5 * T, z: 0, r: 5 }, L = city.ledge(climber, Math.PI);
-  check(`${ed}: ledge finds the roof's edge and a spot on top`, L && L.z === 40 && L.rise === 40 && Math.abs(L.edge[0] - 4 * T) < .2 && L.x < 4 * T && city.standable(L.x, L.y, L.z, 5), JSON.stringify(L));
-  check(`${ed}: ledge takes a vector as a direction`, JSON.stringify(city.ledge(climber, [-3, 0])) === JSON.stringify(L));
-  check(`${ed}: no ledge on a wall higher than rise`, city.ledge({ x: 1.5 * T, y: 1.5 * T, z: 0, r: 5 }, -Math.PI / 2) === null);
-  check(`${ed}: no ledge where a drop comes first`, city.ledge({ x: 3.6 * T, y: 3.5 * T, z: 40, r: 5 }, 0) === null);
-  check(`${ed}: a kerb (rise 2) is no ledge`, city.ledge({ x: 8.5 * T, y: 1.5 * T, z: 0, r: 5 }, Math.PI / 2) === null);
+  check('ledge finds the roof\'s edge and a spot on top', L && L.z === 40 && L.rise === 40 && Math.abs(L.edge[0] - 4 * T) < .2 && L.x < 4 * T && city.standable(L.x, L.y, L.z, 5), JSON.stringify(L));
+  check('ledge takes a vector as a direction', JSON.stringify(city.ledge(climber, [-3, 0])) === JSON.stringify(L));
+  check('no ledge on a wall higher than rise', city.ledge({ x: 1.5 * T, y: 1.5 * T, z: 0, r: 5 }, -Math.PI / 2) === null);
+  check('no ledge where a drop comes first', city.ledge({ x: 3.6 * T, y: 3.5 * T, z: 40, r: 5 }, 0) === null);
+  check('a kerb (rise 2) is no ledge', city.ledge({ x: 8.5 * T, y: 1.5 * T, z: 0, r: 5 }, Math.PI / 2) === null);
   // landing: across the street from one roof to the other; a pole in the gap needs a higher arc; a roof too high to reach
   const jumper = { x: 3.5 * T, y: 3.5 * T, z: 40, r: 5 }, J = city.landing(jumper, 0, { min: 20 });
-  check(`${ed}: landing across a gap onto the next roof`, J && J.z === 40 && J.x >= 6 * T + 5 && city.standable(J.x, J.y, J.z, 5), JSON.stringify(J));
-  check(`${ed}: no landing past max`, city.landing(jumper, 0, { min: 20, max: 30 }) === null);
-  check(`${ed}: no landing with a wall before the gap`, city.landing({ x: 4.5 * T, y: 1.5 * T, z: 0, r: 5 }, -Math.PI / 2) === null);
+  check('landing across a gap onto the next roof', J && J.z === 40 && J.x >= 6 * T + 5 && city.standable(J.x, J.y, J.z, 5), JSON.stringify(J));
+  check('no landing past max', city.landing(jumper, 0, { min: 20, max: 30 }) === null);
+  check('no landing with a wall before the gap', city.landing({ x: 4.5 * T, y: 1.5 * T, z: 0, r: 5 }, -Math.PI / 2) === null);
   const gaps = h => new E.TileMap({ rows: ['#########', '#AA.P.BB#', '#########'], legend: { '#': 1, A: 2, P: 3, B: 4 }, types: { 1: { h: 120 }, 2: { h: 40 }, 3: { h: 70 }, 4: { h } } });
   const runner = { x: 2.5 * T, y: 1.5 * T, z: 40, r: 5 };
-  check(`${ed}: no landing when a pole in the gap rises above the arc`, gaps(40).landing(runner, 0, { min: 20 }) === null);
+  check('no landing when a pole in the gap rises above the arc', gaps(40).landing(runner, 0, { min: 20 }) === null);
   const P = gaps(40).landing(runner, 0, { min: 20, apex: 40 });
-  check(`${ed}: a higher arc clears the pole`, P && P.z === 40 && P.x > 6 * T, JSON.stringify(P));
-  check(`${ed}: no landing on a roof higher than rise`, gaps(60).landing(runner, 0, { min: 20, apex: 45 }) === null && !!gaps(60).landing(runner, 0, { min: 20, apex: 45, rise: 25 }));
+  check('a higher arc clears the pole', P && P.z === 40 && P.x > 6 * T, JSON.stringify(P));
+  check('no landing on a roof higher than rise', gaps(60).landing(runner, 0, { min: 20, apex: 45 }) === null && !!gaps(60).landing(runner, 0, { min: 20, apex: 45, rise: 25 }));
   // drop: off a roof's edge, and none facing inward
   const D = city.drop({ x: 3.6 * T, y: 3.5 * T, z: 40, r: 5 }, 0);
-  check(`${ed}: drop off a roof's edge`, D && D.z === 0 && D.fall === 40, JSON.stringify(D));
-  check(`${ed}: no drop facing into the roof`, city.drop({ x: 3.6 * T, y: 3.5 * T, z: 40, r: 5 }, Math.PI) === null);
+  check('drop off a roof\'s edge', D && D.z === 0 && D.fall === 40, JSON.stringify(D));
+  check('no drop facing into the roof', city.drop({ x: 3.6 * T, y: 3.5 * T, z: 40, r: 5 }, Math.PI) === null);
   // arcClear: over the planter with a 20 apex, not with 5
-  check(`${ed}: an arc clears a planter`, city.arcClear(C(1, 2), C(5, 2), 20, 5));
-  check(`${ed}: a low arc doesn't`, !city.arcClear(C(1, 2), C(5, 2), 5));
+  check('an arc clears a planter', city.arcClear(C(1, 2), C(5, 2), 20, 5));
+  check('a low arc doesn\'t', !city.arcClear(C(1, 2), C(5, 2), 5));
   // helpers: reach and the same level
   const hero = { x: 4.5 * T, y: 3.5 * T, z: 40, facing: Math.PI }, low = { x: 3.5 * T, y: 3.5 * T, z: 0, r: 4 }, near = { x: 4.0 * T, y: 3.5 * T, z: 38, r: 4 };
-  check(`${ed}: inArc without dz stays flat`, E.inArc(hero, Math.PI, low, 20, 1));
-  check(`${ed}: inArc with dz limits the height difference`, !E.inArc(hero, Math.PI, low, 20, 1, 8) && E.inArc(hero, Math.PI, near, 20, 1, 8));
+  check('inArc without dz stays flat', E.inArc(hero, Math.PI, low, 20, 1));
+  check('inArc with dz limits the height difference', !E.inArc(hero, Math.PI, low, 20, 1, 8) && E.inArc(hero, Math.PI, near, 20, 1, 8));
   const tg = E.targets(hero, [low, near, { x: 9 * T, y: 3.5 * T, z: 40 }], { range: 30 });
-  check(`${ed}: targets keeps the same level, nearest first`, tg.length === 1 && tg[0].target === near && Math.abs(tg[0].dz + 2) < 1e-9 && Math.abs(tg[0].angle - Math.PI) < 1e-9, JSON.stringify(tg.map(t => [t.d, t.dz])));
+  check('targets keeps the same level, nearest first', tg.length === 1 && tg[0].target === near && Math.abs(tg[0].dz + 2) < 1e-9 && Math.abs(tg[0].angle - Math.PI) < 1e-9, JSON.stringify(tg.map(t => [t.d, t.dz])));
   const tg2 = E.targets(hero, [low, near], { range: 30, dz: 50 });
-  check(`${ed}: targets with dz reaches down, nearest first`, tg2.length === 2 && tg2[0].target === near && tg2[1].target === low);
-  check(`${ed}: targets with an arc leaves out what's behind`, E.targets(hero, [near], { range: 30, arc: .5, facing: 0 }).length === 0);
-  check(`${ed}: targets with sight leaves out what a roof hides`, E.targets({ x: 72, y: 40, z: 0 }, [{ x: 40, y: 88, z: 0 }], { range: 100, sight: city }).length === 0 && E.targets({ x: 4.5 * T, y: 5.5 * T, z: 0 }, [{ x: 4.5 * T, y: 1.5 * T, z: 0 }], { range: 100, sight: city }).length === 1);
+  check('targets with dz reaches down, nearest first', tg2.length === 2 && tg2[0].target === near && tg2[1].target === low);
+  check('targets with an arc leaves out what\'s behind', E.targets(hero, [near], { range: 30, arc: .5, facing: 0 }).length === 0);
+  check('targets with sight leaves out what a roof hides', E.targets({ x: 72, y: 40, z: 0 }, [{ x: 40, y: 88, z: 0 }], { range: 100, sight: city }).length === 0 && E.targets({ x: 4.5 * T, y: 5.5 * T, z: 0 }, [{ x: 4.5 * T, y: 1.5 * T, z: 0 }], { range: 100, sight: city }).length === 1);
   // Body.step: a body walks onto a kerb of 2 (E.HEIGHTS.step) and is stopped by a planter of 12
   const walker = new E.Body({ x: 8.5 * T, y: 1.5 * T, r: 5, vy: 60 });
   for (let i = 0; i < 30; i++) walker.update(1 / 120, city);   // a quarter second: onto the kerb (row 2)
-  check(`${ed}: Body.step: a body walks onto a top within step`, walker.z === 2 && walker.onGround && Math.abs(walker.y - 39) < 1e-9, walker.y + ' ' + walker.z);
+  check('Body.step: a body walks onto a top within step', walker.z === 2 && walker.onGround && Math.abs(walker.y - 39) < 1e-9, walker.y + ' ' + walker.z);
   const blocked = new E.Body({ x: 3.5 * T, y: 1.5 * T, r: 5, vy: 60 });
   for (let i = 0; i < 60; i++) blocked.update(1 / 120, city);
-  check(`${ed}: Body.step: a top higher than step stops it`, Math.abs(blocked.y - (2 * T - 5)) < 1e-6 && blocked.z === 0, blocked.y + ' ' + blocked.z);
+  check('Body.step: a top higher than step stops it', Math.abs(blocked.y - (2 * T - 5)) < 1e-6 && blocked.z === 0, blocked.y + ' ' + blocked.z);
   // navigation over heights
   const f0 = new E.FlowField(city), fd = (f, cx, cy) => f.d[cy * city.w + cx];
   f0.update(4.5 * T, 5.5 * T);
-  check(`${ed}: a default field stays on the floor`, fd(f0, 4, 1) === 4 && fd(f0, 2, 3) >= 1e9, [fd(f0, 4, 1), fd(f0, 2, 3)].join(','));
-  check(`${ed}: a default field walks over a kerb no higher than step`, fd(f0, 8, 2) === 7, String(fd(f0, 8, 2)));
-  check(`${ed}: a default field avoids deep water`, fd(f0, 6, 6) >= 1e9);
+  check('a default field stays on the floor', fd(f0, 4, 1) === 4 && fd(f0, 2, 3) >= 1e9, [fd(f0, 4, 1), fd(f0, 2, 3)].join(','));
+  check('a default field walks over a kerb no higher than step', fd(f0, 8, 2) === 7, String(fd(f0, 8, 2)));
+  check('a default field avoids deep water', fd(f0, 6, 6) >= 1e9);
   const fr = new E.FlowField(city); fr.update(2.5 * T, 4.5 * T);
-  check(`${ed}: a target on a roof gets a field across the roof`, fd(fr, 1, 3) === 2 && fd(fr, 4, 3) >= 1e9, [fd(fr, 1, 3), fd(fr, 4, 3)].join(','));
+  check('a target on a roof gets a field across the roof', fd(fr, 1, 3) === 2 && fd(fr, 4, 3) >= 1e9, [fd(fr, 1, 3), fd(fr, 4, 3)].join(','));
   const fc = new E.FlowField(city, { climb: 40, drop: 40 }); fc.update(2.5 * T, 4.5 * T);
-  check(`${ed}: with climb a field reaches the roof from the street`, fd(fc, 4, 3) === 3 && fd(fc, 4, 1) === 5, [fd(fc, 4, 3), fd(fc, 4, 1)].join(','));
+  check('with climb a field reaches the roof from the street', fd(fc, 4, 3) === 3 && fd(fc, 4, 1) === 5, [fd(fc, 4, 3), fd(fc, 4, 1)].join(','));
   const dir = fc.dir(4.5 * T, 3.5 * T, 2.5 * T, 4.5 * T);
-  check(`${ed}: dir climbs toward a target on a roof`, dir[0] < -.5, JSON.stringify(dir));
+  check('dir climbs toward a target on a roof', dir[0] < -.5, JSON.stringify(dir));
   const fdn = new E.FlowField(city, { drop: 40 }); fdn.update(4.5 * T, 5.5 * T);
-  check(`${ed}: with drop, a roof agent hops down; the street can't climb up`, fd(fdn, 2, 3) < 1e9 && fd(f0, 2, 3) >= 1e9);
+  check('with drop, a roof agent hops down; the street can\'t climb up', fd(fdn, 2, 3) < 1e9 && fd(f0, 2, 3) >= 1e9);
   const fup = new E.FlowField(city, { drop: 40 }); fup.update(2.5 * T, 4.5 * T);
-  check(`${ed}: with drop only, no field from the street up to a roof`, fd(fup, 4, 3) >= 1e9);
+  check('with drop only, no field from the street up to a roof', fd(fup, 4, 3) >= 1e9);
 }
 
 // the third-person kit: the ground controller, actions, perception, jump links, maps built in code
-function thirdPerson(E, ed) {
+function thirdPerson(E) {
   const T = 16, still = { move: [0, 0] };
   // two roofs (40 and 44) three cells apart, a low wall (10) to vault, open street round them, walls of 120
   const map = new E.TileMap({ rows: [
@@ -700,40 +680,40 @@ function thirdPerson(E, ed) {
   c.update(1 / 120, map, { move: [0, 0], jumpPressed: true });
   const climbing = c.action && c.action.name, hang = c.rigState();
   run(c, 1.5);
-  check(`${ed}: Mover climbs a ledge with a jump press`, climbing === 'climbUp' && c.z === 40 && c.onGround && !c.action && c.y < 5 * T, [climbing, c.x, c.y, c.z].join(' '));
-  check(`${ed}: Mover.rigState() is the action's while it plays`, hang.x !== undefined && hang.facing === -Math.PI / 2, JSON.stringify(hang));
+  check('Mover climbs a ledge with a jump press', climbing === 'climbUp' && c.z === 40 && c.onGround && !c.action && c.y < 5 * T, [climbing, c.x, c.y, c.z].join(' '));
+  check('Mover.rigState() is the action\'s while it plays', hang.x !== undefined && hang.facing === -Math.PI / 2, JSON.stringify(hang));
   // a gap: running east off A toward B with a jump at the edge lands on B (the gap assist)
   const l = new E.Mover({ x: 3 * T, y: 3.5 * T, z: 40 }); l.facing = 0;
   let pressed = false;
   for (let i = 0; i < 240; i++) { const at = !pressed && l.onGround && map.drop(l, 0, { reach: 10 }); if (at) pressed = true; l.update(1 / 120, map, { move: [1, 0], jumpPressed: !!at }); if (pressed && l.onGround && l.x > 8 * T) break; }
-  check(`${ed}: Mover leaps a gap onto the far roof`, pressed && l.z === 44 && l.x > 8 * T && l.x < 11 * T, [l.x, l.z].join(' '));
+  check('Mover leaps a gap onto the far roof', pressed && l.z === 44 && l.x > 8 * T && l.x < 11 * T, [l.x, l.z].join(' '));
   // one jump a press: pressing again in the next steps (coyote time) doesn't jump again, after a leap or a plain jump
   const peak = (x, z, again) => { const m = new E.Mover({ x, y: 3.5 * T, z, vx: 85 }); let p = 0, t0 = -1;
     for (let i = 0; i < 120; i++) { if (t0 < 0 && (map.drop(m, 0, { reach: 10 }) || !z)) t0 = i; m.update(1 / 120, map, { move: [1, 0], jumpPressed: i === t0 || (again && i === t0 + 6) }); p = Math.max(p, m.z); } return p; };
-  check(`${ed}: Mover jumps once a press, even pressed again in the air at once`, peak(4.6 * T, 40) > 60 && peak(4.6 * T, 40, true) === peak(4.6 * T, 40) && peak(6 * T, 0, true) === peak(6 * T, 0),
+  check('Mover jumps once a press, even pressed again in the air at once', peak(4.6 * T, 40) > 60 && peak(4.6 * T, 40, true) === peak(4.6 * T, 40) && peak(6 * T, 0, true) === peak(6 * T, 0),
     [peak(4.6 * T, 40), peak(4.6 * T, 40, true), peak(6 * T, 0), peak(6 * T, 0, true)].join(' '));
   // vault: running at the low wall with a jump goes over it
   const v = new E.Mover({ x: 3.5 * T, y: 7.6 * T }); v.facing = -Math.PI / 2;
   let vaulted = null;
   for (let i = 0; i < 240; i++) { v.update(1 / 120, map, { move: [0, -1], jumpPressed: i === 6 }); if (v.action) vaulted = v.action.name; if (vaulted && !v.action && v.onGround) break; }
-  check(`${ed}: Mover vaults a low wall at a run`, vaulted === 'vault' && v.y < 6 * T && v.z === 0, [vaulted, v.y, v.z].join(' '));
+  check('Mover vaults a low wall at a run', vaulted === 'vault' && v.y < 6 * T && v.z === 0, [vaulted, v.y, v.z].join(' '));
   // hop down: off B's south edge, where no roof is near to leap to
   const h = new E.Mover({ x: 9.5 * T, y: 4.6 * T, z: 44 }); h.facing = Math.PI / 2;
   let hop = null;
   for (let i = 0; i < 240; i++) { const at = !hop && map.drop(h, Math.PI / 2, { reach: 10 }); h.update(1 / 120, map, { move: [0, 1], jumpPressed: !!at }); if (h.action) hop = hop || h.action.name; if (hop && !h.action && h.onGround) break; }
-  check(`${ed}: Mover hops down a ledge`, hop === 'hopDown' && h.z === 0 && h.onGround, [hop, h.y, h.z].join(' '));
+  check('Mover hops down a ledge', hop === 'hopDown' && h.z === 0 && h.onGround, [hop, h.y, h.z].join(' '));
   // falls: a long one hurts, a mid one at speed rolls
   const f = new E.Mover({ x: 11.5 * T, y: 6.5 * T, z: 90 }); f.onGround = false;
   let hurt = false; for (let i = 0; i < 240 && !hurt; i++) { f.update(1 / 120, map, still); hurt = f.hurt; }
-  check(`${ed}: Mover: a fall from higher than hurtAt hurts`, hurt && f.fell >= 72, String(f.fell));
+  check('Mover: a fall from higher than hurtAt hurts', hurt && f.fell >= 72, String(f.fell));
   const rl = new E.Mover({ x: 5 * T, y: 6.5 * T, z: 34, vx: 60 }); rl.onGround = false;
   let rolled = null; for (let i = 0; i < 240 && !rolled; i++) { rl.update(1 / 120, map, { move: [1, 0] }); if (rl.action) rolled = rl.action.name; }
-  check(`${ed}: Mover: a fall past rollAt at speed rolls`, rolled === 'roll', String(rolled));
+  check('Mover: a fall past rollAt at speed rolls', rolled === 'roll', String(rolled));
   const sf = new E.Mover({ x: 6.5 * T, y: 7.5 * T }); run(sf, .1); const safe = sf.lastSafe && sf.lastSafe.x;
   Object.assign(sf, { x: 1, y: 1 }); sf.respawn();
-  check(`${ed}: Mover.respawn() goes back to the last safe spot`, safe === 6.5 * T && sf.x === 6.5 * T && sf.onGround, JSON.stringify(sf.lastSafe));
+  check('Mover.respawn() goes back to the last safe spot', safe === 6.5 * T && sf.x === 6.5 * T && sf.onGround, JSON.stringify(sf.lastSafe));
   // actions: the built-in names, your own, a paired takedown, invulnerable frames, a cancellable beat
-  check(`${ed}: E.ACTIONS has climbUp, climbJump, vault, hopDown, roll, getUp, takedown`, ['climbUp', 'climbJump', 'vault', 'hopDown', 'roll', 'getUp', 'takedown'].every(n => E.ACTIONS[n]));
+  check('E.ACTIONS has climbUp, climbJump, vault, hopDown, roll, getUp, takedown', ['climbUp', 'climbJump', 'vault', 'hopDown', 'roll', 'getUp', 'takedown'].every(n => E.ACTIONS[n]));
   // climbing any wall (climbAny): a tower of 90 in the open, 3 x 3 cells; an AI's intent climbs it ([along, -up])
   {
     const tower = new E.TileMap({ rows: ['.........', '.........', '...TTT...', '...TTT...', '...TTT...', '.........', '.........'], legend: { T: 1 }, types: { 1: { h: 90 } } });
@@ -741,151 +721,151 @@ function thirdPerson(E, ed) {
     const w = new E.Mover({ x: 4.5 * T, y: 5.6 * T, climbAny: true }); w.facing = -Math.PI / 2;
     const plain = new E.Mover({ x: 4.5 * T, y: 5.6 * T }); plain.facing = -Math.PI / 2; go(plain, .1, { jumpPressed: true });
     go(w, 1 / 120, { jumpPressed: true }); go(w, .1); const held = !!w.wall && w.wall.ny === 1 && w.y === 5 * T + 6, rs = w.rigState();
-    check(`${ed}: Mover (climbAny) takes hold of a wall too tall for a ledge with a jump press; without climbAny it jumps`, held && !plain.wall && plain.z > 2 && rs.climb === true, JSON.stringify([w.wall, w.y, plain.z, rs.climb]));
+    check('Mover (climbAny) takes hold of a wall too tall for a ledge with a jump press; without climbAny it jumps', held && !plain.wall && plain.z > 2 && rs.climb === true, JSON.stringify([w.wall, w.y, plain.z, rs.climb]));
     go(w, 1, { move: [0, -1] }); const z1 = w.z; go(w, .5, { move: [1, 0] }); const x1 = w.x;
-    check(`${ed}: the stick climbs up and along the face`, z1 > 30 && x1 > 4.5 * T + 8 && !!w.wall, [z1, x1].join(' '));
+    check('the stick climbs up and along the face', z1 > 30 && x1 > 4.5 * T + 8 && !!w.wall, [z1, x1].join(' '));
     go(w, 2, { move: [1, 0] });
-    check(`${ed}: it rounds the corner onto the side face`, !!w.wall && w.wall.nx === 1 && w.x === 6 * T + 6, JSON.stringify([w.wall, w.x, w.y]));
+    check('it rounds the corner onto the side face', !!w.wall && w.wall.nx === 1 && w.x === 6 * T + 6, JSON.stringify([w.wall, w.x, w.y]));
     const zj = w.z; go(w, 1 / 120, { jumpPressed: true }); const leap = w.action && w.action.name; go(w, .5);
-    check(`${ed}: a jump press leaps up the wall (climbJump) and it holds on after`, leap === 'climbJump' && w.z > zj + 15 && !!w.wall && !w.onGround, [leap, zj, w.z].join(' '));
+    check('a jump press leaps up the wall (climbJump) and it holds on after', leap === 'climbJump' && w.z > zj + 15 && !!w.wall && !w.onGround, [leap, zj, w.z].join(' '));
     go(w, .5, { move: [0, -1] }); const pull = w.action && w.action.name; go(w, 1.2);
-    check(`${ed}: near the top it pulls up (climbUp) and stands on it`, pull === 'climbUp' && w.z === 90 && w.onGround && !w.wall, [pull, w.z, w.onGround].join(' '));
+    check('near the top it pulls up (climbUp) and stands on it', pull === 'climbUp' && w.z === 90 && w.onGround && !w.wall, [pull, w.z, w.onGround].join(' '));
     const d = new E.Mover({ x: 4.5 * T, y: 5.6 * T, climbAny: true }); d.facing = -Math.PI / 2; go(d, 1 / 120, { jumpPressed: true }); go(d, 1, { move: [0, -1] });
     go(d, 1 / 120, { crouch: true }); go(d, 1.5);
-    check(`${ed}: crouch lets go, and it falls to the floor`, !d.wall && d.onGround && d.z === 0, [d.wall, d.z].join(' '));
+    check('crouch lets go, and it falls to the floor', !d.wall && d.onGround && d.z === 0, [d.wall, d.z].join(' '));
     // gliding (glide) off the tower's top: a press in the air opens it, it sinks slowly, lands unhurt; a plain fall hurts
     const off = m => { m.facing = 0; go(m, .2); go(m, .55, { move: [1, 0] }); return m; };
     const gl = off(new E.Mover({ x: 4.5 * T, y: 3.5 * T, z: 90, glide: true }));
     go(gl, 1 / 120, { jumpPressed: true, move: [1, 0] }); go(gl, .3, { move: [1, 0] }); const open = gl.gliding, sink = gl.vz;
     let hurt = false; for (let i = 0; i < 1200 && !gl.onGround; i++) { gl.update(1 / 120, tower, { move: [1, 0] }); hurt = hurt || gl.hurt; } go(gl, .05);
     const fall = off(new E.Mover({ x: 4.5 * T, y: 3.5 * T, z: 90 })); let fh = false; for (let i = 0; i < 600; i++) { fall.update(1 / 120, tower, { move: [1, 0] }); fh = fh || fall.hurt; }
-    check(`${ed}: Mover (glide): a jump press in the air opens a glide that sinks at glideSink and lands unhurt, where a plain fall hurts`, open && Math.abs(sink + gl.glideSink) < 1 && !hurt && gl.onGround && !gl.gliding && fh, JSON.stringify([open, sink, hurt, gl.onGround, gl.gliding, fh]));
+    check('Mover (glide): a jump press in the air opens a glide that sinks at glideSink and lands unhurt, where a plain fall hurts', open && Math.abs(sink + gl.glideSink) < 1 && !hurt && gl.onGround && !gl.gliding && fh, JSON.stringify([open, sink, hurt, gl.onGround, gl.gliding, fh]));
     const g2 = off(new E.Mover({ x: 4.5 * T, y: 3.5 * T, z: 90, glide: true })); go(g2, 1 / 120, { jumpPressed: true }); go(g2, .2); go(g2, 1 / 120, { jumpPressed: true }); go(g2, .05);
     const up = off(new E.Mover({ x: 4.5 * T, y: 3.5 * T, z: 90, glide: true, lift: 30 })); go(up, 1 / 120, { jumpPressed: true }); go(up, .2); const z0 = up.z; go(up, .5);
-    check(`${ed}: a second press closes the glide; an updraft (lift) raises it`, !g2.gliding && g2.vz < -g2.glideSink && up.gliding && up.z > z0 + 5, JSON.stringify([g2.gliding, g2.vz, up.z - z0]));
+    check('a second press closes the glide; an updraft (lift) raises it', !g2.gliding && g2.vz < -g2.glideSink && up.gliding && up.z > z0 + 5, JSON.stringify([g2.gliding, g2.vz, up.z - z0]));
     // stamina: climbing spends it; at 0 it lets go and is exhausted, standing refills it
     const st = new E.Mover({ x: 4.5 * T, y: 5.6 * T, climbAny: true, staminaMax: 12 }); st.facing = -Math.PI / 2; go(st, 1 / 120, { jumpPressed: true });
     let out = null; for (let i = 0; i < 600 && !out; i++) { st.update(1 / 120, tower, { move: [0, -1] }); if (!st.wall) out = { z: st.z, stamina: st.stamina, exhausted: st.exhausted }; }
     go(st, 3);
-    check(`${ed}: stamina: climbing spends it, at 0 it lets go (exhausted), and standing refills it`, out && out.stamina === 0 && out.exhausted && out.z > 20 && st.onGround && st.stamina === 12 && !st.exhausted, JSON.stringify([out, st.stamina, st.exhausted]));
+    check('stamina: climbing spends it, at 0 it lets go (exhausted), and standing refills it', out && out.stamina === 0 && out.exhausted && out.z > 20 && st.onGround && st.stamina === 12 && !st.exhausted, JSON.stringify([out, st.stamina, st.exhausted]));
     const W = tower.wall({ x: 4.5 * T, y: 5.6 * T, z: 0, r: 5 }, -Math.PI / 2, { reach: 12 });
-    check(`${ed}: map.wall gives the face ahead: its point, normal, top and facing`, W && W.y === 5 * T && W.nx === 0 && W.ny === 1 && W.top === 90 && Math.abs(W.facing + Math.PI / 2) < 1e-9, JSON.stringify(W));
+    check('map.wall gives the face ahead: its point, normal, top and facing', W && W.y === 5 * T && W.nx === 0 && W.ny === 1 && W.top === 90 && Math.abs(W.facing + Math.PI / 2) < 1e-9, JSON.stringify(W));
   }
   E.ACTIONS.slide = { beats: [['go', .5]], setup() {}, at: (A, b, u) => ({ x: A.start.x + 20 * u, y: A.start.y, z: 0, state: { pose: 'crouch' } }) };
   const body = { x: 10, y: 10, z: 0 }, s = new E.Action('slide', { body }); let n = 0; while (s.update(1 / 120)) n++;
   delete E.ACTIONS.slide;
-  check(`${ed}: your own E.ACTIONS entry plays on any { x, y, z }`, Math.abs(s.duration - .5) < 1e-12 && body.x === 30 && s.done && n > 50 && n < 62, [s.duration, body.x, s.done, n].join(' '));
+  check('your own E.ACTIONS entry plays on any { x, y, z }', Math.abs(s.duration - .5) < 1e-12 && body.x === 30 && s.done && n > 50 && n < 62, [s.duration, body.x, s.done, n].join(' '));
   // a hop down lasts longer the deeper it goes, as a fall does (the square root): .34 s on the level, twice that from 90
   const hopT = (drop, o = {}) => { const b = { x: 0, y: 0, z: drop }, A = new E.Action('hopDown', Object.assign({ body: b, to: { x: 20, y: 0, z: 0 } }, o)); let k = 1; while (A.update(1 / 240)) k++; return Math.hypot(b.x - 20, b.z) < 1e-9 ? k / 240 : NaN; };
   const hops = [hopT(0), hopT(30), hopT(90), hopT(90, { speed: 2 })];
-  check(`${ed}: a hop down lasts longer the deeper it goes`, [.34, .34 * Math.SQRT2, .68, .34].every((t, i) => Math.abs(hops[i] - t) < .005) && E.ACTIONS.hopDown.beats[0][1] === .34, hops.map(t => t.toFixed(3)).join(' '));
+  check('a hop down lasts longer the deeper it goes', [.34, .34 * Math.SQRT2, .68, .34].every((t, i) => Math.abs(hops[i] - t) < .005) && E.ACTIONS.hopDown.beats[0][1] === .34, hops.map(t => t.toFixed(3)).join(' '));
   const hero = new E.Mover({ x: 50, y: 50 }), guard = new E.Mover({ x: 62, y: 50 }); hero.facing = guard.facing = 0;
   const td = hero.play('takedown', { other: guard }); while (td.update(1 / 120));
-  check(`${ed}: a takedown moves two bodies and leaves the other down`, td.other === guard && td.otherState().down === 1 && Math.hypot(guard.x - hero.x, guard.y - hero.y) < 14, JSON.stringify(td.otherState()));
+  check('a takedown moves two bodies and leaves the other down', td.other === guard && td.otherState().down === 1 && Math.hypot(guard.x - hero.x, guard.y - hero.y) < 14, JSON.stringify(td.otherState()));
   const roll = new E.Action('roll', { body: { x: 0, y: 0, z: 0 }, dir: 0, dist: 30 }), inv = [];
   while (roll.update(1 / 120)) inv.push(roll.invulnerable);
-  check(`${ed}: a roll is invulnerable in its middle only`, !inv[0] && inv.includes(true) && !inv[inv.length - 1], inv.map(Number).join('').replace(/(.)\1+/g, '$1*'));
+  check('a roll is invulnerable in its middle only', !inv[0] && inv.includes(true) && !inv[inv.length - 1], inv.map(Number).join('').replace(/(.)\1+/g, '$1*'));
   const cu = new E.Mover({ x: 3.5 * T, y: 5.5 * T }); cu.facing = -Math.PI / 2; cu.update(1 / 120, map, { move: [0, 0], jumpPressed: true });
-  check(`${ed}: a climb can be let go of while hanging (canCancel)`, cu.action && cu.action.canCancel && cu.action.beat === 'hang');
+  check('a climb can be let go of while hanging (canCancel)', cu.action && cu.action.canCancel && cu.action.beat === 'hang');
   const g = { x: 1.5 * T, y: 1.5 * T, z: 0, facing: 0 }, tgt = (x, y, o) => Object.assign({ x, y, z: 0, r: 5 }, o), noise = { x: 5.5 * T, y: 1.5 * T, z: 0, loud: 80 };
   const mind = new E.Suspicion(), states = new Set(), who = tgt(4 * T, 1.5 * T);
   for (let i = 0; i < 240; i++) states.add(mind.update(1 / 120, E.sees(g, who, { map }), who));
-  check(`${ed}: E.Suspicion rises calm, notice, search, alert while it sees, and keeps where`, ['notice', 'search', 'alert'].every(x => states.has(x)) && mind.state === 'alert' && mind.last.x === who.x, [...states].join(','));
+  check('E.Suspicion rises calm, notice, search, alert while it sees, and keeps where', ['notice', 'search', 'alert'].every(x => states.has(x)) && mind.state === 'alert' && mind.last.x === who.x, [...states].join(','));
   for (let i = 0; i < 120 * 3; i++) mind.update(1 / 120, false);
   const searching = mind.state;
   for (let i = 0; i < 120 * 8; i++) mind.update(1 / 120, false);
-  check(`${ed}: E.Suspicion: an alert guard that loses the target searches, then calms down`, searching === 'search' && mind.state === 'calm', searching + ' ' + mind.state);
+  check('E.Suspicion: an alert guard that loses the target searches, then calms down', searching === 'search' && mind.state === 'calm', searching + ' ' + mind.state);
   mind.reset(); mind.hear(1, noise);
-  check(`${ed}: E.Suspicion.hear: noticed at least, never more than searching`, mind.level >= mind.notice && mind.level <= mind.search && mind.last.x === noise.x, String(mind.level));
+  check('E.Suspicion.hear: noticed at least, never more than searching', mind.level >= mind.notice && mind.level <= mind.search && mind.last.x === noise.x, String(mind.level));
   // jump links: from A to B the field leaps (a climb costs more than the jump); without jump it drops and climbs
   const leapField = new E.FlowField(map, { climb: 56, drop: 56, jump: 60 }), walkField = new E.FlowField(map, { climb: 56, drop: 56 });
   leapField.update(9.5 * T, 3.5 * T); walkField.update(9.5 * T, 3.5 * T);
   const nl = leapField.next(4.5 * T, 3.5 * T), nw = walkField.next(4.5 * T, 3.5 * T);
-  check(`${ed}: FlowField with jump: next() leaps the gap, with edge`, nl && nl.kind === 'jump' && nl.z === 44 && nl.x === 8.5 * T && nl.edge === 8, JSON.stringify(nl));
-  check(`${ed}: FlowField without jump: next() drops into the street`, nw && nw.kind === 'drop' && nw.z === 0, JSON.stringify(nw));
-  check(`${ed}: FlowField with jump: a jump of k cells costs k`, leapField.d[3 * map.w + 4] === 5, String(leapField.d[3 * map.w + 4]));
+  check('FlowField with jump: next() leaps the gap, with edge', nl && nl.kind === 'jump' && nl.z === 44 && nl.x === 8.5 * T && nl.edge === 8, JSON.stringify(nl));
+  check('FlowField without jump: next() drops into the street', nw && nw.kind === 'drop' && nw.z === 0, JSON.stringify(nw));
+  check('FlowField with jump: a jump of k cells costs k', leapField.d[3 * map.w + 4] === 5, String(leapField.d[3 * map.w + 4]));
 }
 
-// sight, hearing and maps built in code (both editions)
-function seesAndMaps(E, ed) {
+// sight, hearing and maps built in code
+function seesAndMaps(E) {
   const T = 16, map = new E.TileMap({ rows: ['##############', '#............#', '#.AAA...BBB..#', '#.AAA...BBB..#', '#.AAA...BBB..#', '#............#', '##############'],
     legend: { '#': 1, A: 2, B: 3 }, types: { 1: { h: 120 }, 2: { h: 40 }, 3: { h: 44 } } });
   // perception: in front and in range, behind, too far, behind a roof, crouched, hidden by exposure
   const g = { x: 1.5 * T, y: 1.5 * T, z: 0, facing: 0 }, tgt = (x, y, o) => Object.assign({ x, y, z: 0, r: 5 }, o);
   const seen = E.sees(g, tgt(5.5 * T, 1.5 * T), { map });
-  check(`${ed}: E.sees: in front, in range: seen, exposure 1`, seen.seen && seen.exposure === 1 && seen.d === 64, JSON.stringify(seen));
-  check(`${ed}: E.sees: behind or out of range: not seen`, !E.sees(Object.assign({}, g, { facing: Math.PI }), tgt(5.5 * T, 1.5 * T)).seen && !E.sees(g, tgt(12.5 * T, 1.5 * T), { range: 100 }).seen);
+  check('E.sees: in front, in range: seen, exposure 1', seen.seen && seen.exposure === 1 && seen.d === 64, JSON.stringify(seen));
+  check('E.sees: behind or out of range: not seen', !E.sees(Object.assign({}, g, { facing: Math.PI }), tgt(5.5 * T, 1.5 * T)).seen && !E.sees(g, tgt(12.5 * T, 1.5 * T), { range: 100 }).seen);
   const wall = { x: 1.5 * T, y: 3.5 * T, z: 0, facing: 0 };
-  check(`${ed}: E.sees: not through a roof (with map), seen without it`, !E.sees(wall, tgt(5.5 * T, 3.5 * T), { map, range: 200 }).seen && E.sees(wall, tgt(5.5 * T, 3.5 * T), { range: 200 }).seen);
+  check('E.sees: not through a roof (with map), seen without it', !E.sees(wall, tgt(5.5 * T, 3.5 * T), { map, range: 200 }).seen && E.sees(wall, tgt(5.5 * T, 3.5 * T), { range: 200 }).seen);
   const low = E.sees(g, tgt(5.5 * T, 1.5 * T, { crouch: true }), { map });
-  check(`${ed}: E.sees: a crouched target shows less, a hidden one not at all`, low.seen && low.exposure < 1 && !E.sees(g, tgt(5.5 * T, 1.5 * T, { exposure: 0 }), { map }).seen, JSON.stringify(low));
+  check('E.sees: a crouched target shows less, a hidden one not at all', low.seen && low.exposure < 1 && !E.sees(g, tgt(5.5 * T, 1.5 * T, { exposure: 0 }), { map }).seen, JSON.stringify(low));
   const noise = { x: 5.5 * T, y: 1.5 * T, z: 0, loud: 80 };
-  check(`${ed}: E.hears: 1 at the noise, 0 beyond its radius`, E.hears(noise, noise) === 1 && E.hears(g, Object.assign({}, noise, { loud: 30 })) === 0);
+  check('E.hears: 1 at the noise, 0 beyond its radius', E.hears(noise, noise) === 1 && E.hears(g, Object.assign({}, noise, { loud: 30 })) === 0);
   const muffled = E.hears(wall, { x: 5.5 * T, y: 3.5 * T, z: 0, loud: 100 }, map), open = E.hears(wall, { x: 5.5 * T, y: 3.5 * T, z: 0, loud: 100 });
-  check(`${ed}: E.hears: a wall between halves it`, Math.abs(muffled - open / 2) < 1e-12 && open > 0, muffled + ' ' + open);
+  check('E.hears: a wall between halves it', Math.abs(muffled - open / 2) < 1e-12 && open > 0, muffled + ' ' + open);
   // a map built in code
   const built = new E.TileMap({ w: 6, h: 5, types: { 2: { h: 30 } } }), v0 = built.version;
   built.fill(1, 1, 2, 2, 2);
-  check(`${ed}: new E.TileMap({ w, h }) starts open; fill() puts a block in`, built.cell(0, 0) === 0 && built.cell(2, 2) === 2 && built.cell(3, 3) === 0 && built.height(1, 1) === 30 && built.version > v0);
+  check('new E.TileMap({ w, h }) starts open; fill() puts a block in', built.cell(0, 0) === 0 && built.cell(2, 2) === 2 && built.cell(3, 3) === 0 && built.height(1, 1) === 30 && built.version > v0);
   built.setFloor(4, 3, 'water', true); const bf = new E.FlowField(built); bf.update(4.5 * T, .5 * T);
-  check(`${ed}: setFloor() tags and blocks a cell; fields go round it`, built.floorAt(4.5 * T, 3.5 * T) === 'water' && built.blocked[3 * 6 + 4] === 1 && bf.d[3 * 6 + 4] >= 1e9);
-  built.fill(1, 1, 2, 2, 0); check(`${ed}: fill() with 0 clears`, built.cell(1, 1) === 0 && built.cell(2, 2) === 0);
+  check('setFloor() tags and blocks a cell; fields go round it', built.floorAt(4.5 * T, 3.5 * T) === 'water' && built.blocked[3 * 6 + 4] === 1 && bf.d[3 * 6 + 4] >= 1e9);
+  built.fill(1, 1, 2, 2, 0); check('fill() with 0 clears', built.cell(1, 1) === 0 && built.cell(2, 2) === 0);
 }
 
 // motion and presentation (the genre plan's M1, v0.62.0): paths, frames, turns, swaps, wrap-around, the easings, the camera's
 // window and framing, headless
-function motion(E, ed) {
+function motion(E) {
   // paths
   const sq = new E.Path([[0, 0], [10, 0], [10, 10], [0, 10]], { closed: true }), p15 = sq.at(15), p45 = sq.at(45);
-  check(`${ed}: E.Path: a closed square's length, its points by distance (wrapping round), headings, nearest`, sq.length === 40 && p15.x === 10 && p15.y === 5 && Math.abs(p15.angle - Math.PI / 2) < 1e-9 && p45.x === 5 && p45.y === 0 && sq.nearest(10, 4) === 14 && sq.nearest(3, -2) === 3, JSON.stringify([p15, p45]));
+  check('E.Path: a closed square\'s length, its points by distance (wrapping round), headings, nearest', sq.length === 40 && p15.x === 10 && p15.y === 5 && Math.abs(p15.angle - Math.PI / 2) < 1e-9 && p45.x === 5 && p45.y === 0 && sq.nearest(10, 4) === 14 && sq.nearest(3, -2) === 3, JSON.stringify([p15, p45]));
   const cm = new E.Path([[0, 0], [10, 0], [10, 10]], { smooth: 'catmull' }), e0 = cm.at(0), e1 = cm.at(cm.length), mid = cm.at(cm.nearest(10, 0));
-  check(`${ed}: E.Path smooth: 'catmull' passes through its points, a little longer than the corner`, e0.x === 0 && e1.x === 10 && e1.y === 10 && Math.hypot(mid.x - 10, mid.y) < .5 && cm.length > 20 && cm.length < 22, cm.length);
+  check('E.Path smooth: \'catmull\' passes through its points, a little longer than the corner', e0.x === 0 && e1.x === 10 && e1.y === 10 && Math.hypot(mid.x - 10, mid.y) < .5 && cm.length > 20 && cm.length < 22, cm.length);
   // frames, turns, swaps
   const c = { a: '#ff0000', b: '#00ff00' }, f1 = E.sprite(['ab'], c), f2 = E.sprite(['ba'], c), f3 = E.sprite(['aa'], c);
   const A = E.anim([f1, f2, f3], 10), P = E.anim([f1, f2, f3], 10, { pingpong: true }), O = E.anim([f1, f2, f3], 10, { loop: false });
-  check(`${ed}: E.anim: frames by time, looping, ping-pong and once`, [0, .1, .2, .3].map(A.index).join() === '0,1,2,0' && [0, .1, .2, .3, .4].map(P.index).join() === '0,1,2,1,0' && O.index(5) === 2 && A.frame(.15) === f2 && A.duration === .3);
+  check('E.anim: frames by time, looping, ping-pong and once', [0, .1, .2, .3].map(A.index).join() === '0,1,2,0' && [0, .1, .2, .3, .4].map(P.index).join() === '0,1,2,1,0' && O.index(5) === 2 && A.frame(.15) === f2 && A.duration === .3);
   const sheet = E.anim(E.sprite(['aabbab'], c), 8, { frames: 3 });
-  check(`${ed}: E.anim cuts a sheet of frames side by side`, sheet.frames.length === 3 && sheet.frames[0].w === 2 && sheet.frames[2]._src[0][0].length === 2);
+  check('E.anim cuts a sheet of frames side by side', sheet.frames.length === 3 && sheet.frames[0].w === 2 && sheet.frames[2]._src[0][0].length === 2);
   const px = (s, x, y) => { const S = s._src, ch = S[0][y][x]; return ch === '.' ? null : S[1][ch]; };
   const sw = E.recolor(f1, { '#ff0000': '#123456', b: '#abcdef' });
-  check(`${ed}: E.recolor swaps colors by color or by character`, px(sw, 0, 0) === '#123456' && px(sw, 1, 0) === '#abcdef' && px(f1, 0, 0) === '#ff0000');
-  check(`${ed}: E.wrap: across the seam`, E.wrap(-1, 0, 10) === 9 && E.wrap(330, 0, 320) === 10 && E.wrap(5, 0, 10) === 5);
-  check(`${ed}: E.ease has Penner's set, each from 0 to 1`, ['linear', 'inSine', 'outSine', 'inOutSine', 'inQuad', 'outQuad', 'inOutQuad', 'inCubic', 'outCubic', 'inOutCubic', 'inBack', 'outBack', 'inOutBack', 'inElastic', 'outElastic', 'inOutElastic', 'inBounce', 'outBounce', 'inOutBounce'].every(n => E.ease[n] && Math.abs(E.ease[n](0)) < 1e-9 && Math.abs(E.ease[n](1) - 1) < 1e-9));
+  check('E.recolor swaps colors by color or by character', px(sw, 0, 0) === '#123456' && px(sw, 1, 0) === '#abcdef' && px(f1, 0, 0) === '#ff0000');
+  check('E.wrap: across the seam', E.wrap(-1, 0, 10) === 9 && E.wrap(330, 0, 320) === 10 && E.wrap(5, 0, 10) === 5);
+  check('E.ease has Penner\'s set, each from 0 to 1', ['linear', 'inSine', 'outSine', 'inOutSine', 'inQuad', 'outQuad', 'inOutQuad', 'inCubic', 'outCubic', 'inOutCubic', 'inBack', 'outBack', 'inOutBack', 'inElastic', 'outElastic', 'inOutElastic', 'inBounce', 'outBounce', 'inOutBounce'].every(n => E.ease[n] && Math.abs(E.ease[n](0)) < 1e-9 && Math.abs(E.ease[n](1) - 1) < 1e-9));
   // the camera: a window, a height followed on landing, framing two things
   const g3 = new E.Game({ headless: true, view: 'side' }), hero = { x: 100, y: 0, z: 0, onGround: true }; g3.start({ update() {}, draw() {} });
   g3.follow(hero, { z: 0 }); g3.cam.smooth = 0; g3.cam.window = [60, 0]; g3.advance(2 / 120);
   const ax = g3.view.ax, x0 = g3.cam.x; hero.x += 10; g3.advance(2 / 120); const x1 = g3.cam.x; hero.x += 30; g3.advance(2 / 120); const x2 = g3.cam.x;   // (ax: screen pixels a world unit)
   g3.cam.window = null; g3.cam.snapY = true; g3.advance(1 / 120); const y0 = g3.cam.y; hero.onGround = false; hero.z = 30; g3.advance(1 / 120); const y1 = g3.cam.y; hero.onGround = true; g3.advance(1 / 120); const y2 = g3.cam.y;
-  check(`${ed}: cam.window holds the camera while the focus moves inside it, then follows from its edge`, x1 === x0 && Math.abs(x2 - x0 - (40 * ax - 30)) < 1e-6, [x0, x1, x2, ax].join(' '));
-  check(`${ed}: cam.snapY follows a jump's height only once it lands`, y1 === y0 && y2 < y0, [y0, y1, y2].join(' '));
+  check('cam.window holds the camera while the focus moves inside it, then follows from its edge', x1 === x0 && Math.abs(x2 - x0 - (40 * ax - 30)) < 1e-6, [x0, x1, x2, ax].join(' '));
+  check('cam.snapY follows a jump\'s height only once it lands', y1 === y0 && y2 < y0, [y0, y1, y2].join(' '));
   const g4 = new E.Game({ headless: true, view: 'side' }), a = { x: 0, y: 0, z: 0 }, b = { x: 200, y: 0, z: 0 }; g4.start({ update() {}, draw() {} });
   g4.cam.smooth = 0; g4.cam.frame([a, b]); g4.advance(2 / 120); const mid4 = g4.cam.x + g4.W / 2, want = g4.view.p(100, 0, 0)[0], z1 = g4.zoom; b.x = 1200; g4.advance(.1);
-  check(`${ed}: cam.frame keeps two things in view: centred between them, zoomed out (no further than its least) as they part`, mid4 === want && z1 === 1 && g4.zoom === .5, [mid4, z1, g4.zoom].join(' '));
+  check('cam.frame keeps two things in view: centred between them, zoomed out (no further than its least) as they part', mid4 === want && z1 === 1 && g4.zoom === .5, [mid4, z1, g4.zoom].join(' '));
 }
 
 // E.Dialog's markup (M7a): what types, how long it takes, the values it reads; and which maps bake their floor in chunks
-function dialogs(E, ed) {
+function dialogs(E) {
   const game = new E.Game({ headless: true }), talk = new E.Dialog(game, { voice: null, vars: { name: 'ROWAN', town: 'Brightwater' } });
   const time = () => { let t = 0; while (talk.typing && t < 30) { talk.update(1 / 120); t += 1 / 120; } return t; };
   talk.say('Plain words, {as} they were.'); const plain = talk.pages[0][0], tp = time();
-  check(`${ed}: dialogs: text without markup types as before (braces that aren't markup stay)`, plain === 'Plain words, {as} they were.' && Math.abs(tp - talk.pageLen / 50) < .02, plain + ' ' + tp.toFixed(3));
+  check('dialogs: text without markup types as before (braces that aren\'t markup stay)', plain === 'Plain words, {as} they were.' && Math.abs(tp - talk.pageLen / 50) < .02, plain + ' ' + tp.toFixed(3));
   talk.say('Take the {c=#ffd36a}gold{/c}, {$name}.'); const p1 = talk.pages[0][0], t1 = time();
-  check(`${ed}: dialogs: markup and values come out of the letters typed; a color takes no time`, p1 === 'Take the gold, ROWAN.' && talk.pageLen === 21 && Math.abs(t1 - 21 / 50) < .02, p1 + ' ' + t1.toFixed(3));
+  check('dialogs: markup and values come out of the letters typed; a color takes no time', p1 === 'Take the gold, ROWAN.' && talk.pageLen === 21 && Math.abs(t1 - 21 / 50) < .02, p1 + ' ' + t1.toFixed(3));
   talk.say('{s=10}Slowly{/s} now.{w=.5} Then on.'); const t2 = time();
-  check(`${ed}: dialogs: a run's speed and a pause take their time`, Math.abs(t2 - (6 / 10 + 13 / 50 + .5)) < .03, t2.toFixed(3));
+  check('dialogs: a run\'s speed and a pause take their time', Math.abs(t2 - (6 / 10 + 13 / 50 + .5)) < .03, t2.toFixed(3));
   talk.say('Welcome to {$town}, {$name}.', { vars: { name: 'LYRA' } });
-  check(`${ed}: dialogs: say's vars over the box's`, talk.pages[0][0] === 'Welcome to Brightwater, LYRA.', talk.pages[0][0]);
+  check('dialogs: say\'s vars over the box\'s', talk.pages[0][0] === 'Welcome to Brightwater, LYRA.', talk.pages[0][0]);
   game.start({ update(dt) { talk.update(dt); }, draw() {} });
   talk.say('{shake}Run!{/shake}{w=2} {wave}Now{/wave}.'); game.advance(.05); game.input.tap('confirm'); game.advance(1 / 120);
-  check(`${ed}: dialogs: confirm finishes the page past its pauses; shake and wave take no letters`, !talk.typing && talk.pages[0][0] === 'Run! Now.', talk.pages[0][0] + ' ' + talk.shown);
+  check('dialogs: confirm finishes the page past its pauses; shake and wave take no letters', !talk.typing && talk.pages[0][0] === 'Run! Now.', talk.pages[0][0] + ' ' + talk.shown);
   talk.say('A {c=#f00}long red sentence that wraps{/c} onto a second line of the box and a third one, then on to a page more of it here.');
   const all = talk.pages.map(p => p.join(' ')).join(' ');
-  check(`${ed}: dialogs: marked text wraps by its letters alone`, !/[{}]/.test(all) && all.includes('long red sentence that wraps onto'), all);
-  check(`${ed}: dialogs: a map of more than 128 x 128 cells bakes its floor in chunks, a smaller one whole, either on request`, ed !== 'full' || (new E.TileMap({ w: 129, h: 128 }).chunks && !new E.TileMap({ w: 128, h: 128 }).chunks && new E.TileMap({ w: 8, h: 8, chunks: true }).chunks && typeof new E.TileMap({ w: 8, h: 8 }).floorBytes === 'function'));
+  check('dialogs: marked text wraps by its letters alone', !/[{}]/.test(all) && all.includes('long red sentence that wraps onto'), all);
+  check('dialogs: a map of more than 128 x 128 cells bakes its floor in chunks, a smaller one whole, either on request', new E.TileMap({ w: 129, h: 128 }).chunks && !new E.TileMap({ w: 128, h: 128 }).chunks && new E.TileMap({ w: 8, h: 8, chunks: true }).chunks && typeof new E.TileMap({ w: 8, h: 8 }).floorBytes === 'function');
 }
 
 // the Platformer's further moves (section 16c), each on a small map of its own, driven by intents step by step
-function traversal(E, ed) {
+function traversal(E) {
   const T = 16, map = (rows, types = {}) => new E.PlatformMap({ rows, legend: { '#': 1, w: 2, r: 3, b: 4, i: 5, c: 6, s: 7, x: 8, '/': 9 }, types: Object.assign({ 1: {}, 2: { kind: 'water' }, 3: { kind: 'rope' }, 4: { kind: 'bars' }, 5: { friction: .15 }, 6: { carry: 40 }, 7: { bounce: 520 }, 8: { crumble: .3, respawn: 1 }, 9: { kind: 'slope', dir: -1 } }, types) });
   const hero = (lv, cx, cz, o) => { const h = new E.Platformer(Object.assign({ x: (cx + .5) * T, z: cz * T, w: 10, h: 28 }, o)); for (let i = 0; i < 20; i++) h.update(1 / 120, lv, {}); return h; };
   const run = (lv, h, secs, fn) => { for (let i = 0; i < Math.round(secs * 120); i++) { h.update(1 / 120, lv, fn ? fn(i) : {}); if (lv.update) lv.update(1 / 120); } return h; };
@@ -893,68 +873,68 @@ function traversal(E, ed) {
   // defaults: none of it happens without its option
   { const lv = map(['#..........#', '#..........#', '#..........#', '#....#.....#', floor(12)]), h = hero(lv, 3, 1);
     run(lv, h, .5, () => ({ down: true, x: 1 }));
-    check(`${ed}: traversal: without its options a hero neither crouches nor clings nor hangs`, !h.crouching && !h.clinging && !h.hanging && h.h === 28, [h.crouching, h.h].join()); }
+    check('traversal: without its options a hero neither crouches nor clings nor hangs', !h.crouching && !h.clinging && !h.hanging && h.h === 28, [h.crouching, h.h].join()); }
   // crouch: half as tall, it crawls under a one-tile gap a standing hero can't enter
   { const rows = ['#..............#', '#..............#', '#..............#', '#.....######...#', '#..............#', floor(16)];
     const a = hero(map(rows), 2, 1, { crouch: true }), b = hero(map(rows), 2, 1);
     run(map(rows), a, 2.5, () => ({ down: true, x: 1 })); const la = map(rows); const a2 = hero(la, 2, 1, { crouch: true }); run(la, a2, 2.5, () => ({ down: true, x: 1 }));
     const lb = map(rows); const b2 = hero(lb, 2, 1); run(lb, b2, 2.5, () => ({ x: 1 }));
-    check(`${ed}: traversal: crouch halves the box and crawls under a one-tile gap; standing it can't get in`, a2.crouching && a2.h === 14 && a2.x > 8 * T && b2.x < 6 * T, [a2.h, Math.round(a2.x), Math.round(b2.x)].join()); }
+    check('traversal: crouch halves the box and crawls under a one-tile gap; standing it can\'t get in', a2.crouching && a2.h === 14 && a2.x > 8 * T && b2.x < 6 * T, [a2.h, Math.round(a2.x), Math.round(b2.x)].join()); }
   // ledge: falling past a ledge it catches it, up climbs onto it
   { const lv = map(['#.........#', '#.........#', '#.........#', '#.....####.', '#.....####.', '#.....####.', floor(11)]), h = hero(lv, 1, 1, { ledge: true });
     h.x = 6 * T - 6; h.z = 4 * T - 18; h.vz = 0; h.onGround = false; let hung = false;
     run(lv, h, .8, () => { hung = hung || !!h.hanging; return { x: 1 }; });
     const hang = !!h.hanging; run(lv, h, .7, () => ({ up: true }));
-    check(`${ed}: traversal: a ledge caught falling past it, then up climbs onto it`, hung && hang && !h.hanging && h.onGround && Math.abs(h.z - 4 * T) < .5 && h.x > 6 * T, [hung, hang, Math.round(h.z), Math.round(h.x)].join()); }
+    check('traversal: a ledge caught falling past it, then up climbs onto it', hung && hang && !h.hanging && h.onGround && Math.abs(h.z - 4 * T) < .5 && h.x > 6 * T, [hung, hang, Math.round(h.z), Math.round(h.x)].join()); }
   // wallCling: pressed against a wall in the air it holds; jump leaps off it
   { const lv = map(['#........#', '#........#', '#........#', '#........#', '#........#', '#........#', floor(10)]), h = hero(lv, 7, 1, { wallCling: true });
     run(lv, h, .05, () => ({ x: 1, jump: true, jumpPressed: true })); run(lv, h, .3, () => ({ x: 1, jump: true }));
     const z0 = h.z, held = h.clinging; run(lv, h, .5, () => ({ x: 1 })); const z1 = h.z;
     run(lv, h, .1, i => ({ x: 1, jump: true, jumpPressed: i === 0 }));
-    check(`${ed}: traversal: wallCling holds on a wall without sliding; jump leaps away`, held === 1 && Math.abs(z1 - z0) < .01 && !h.clinging && h.vx < 0, [held, Math.round(z0), Math.round(z1), Math.round(h.vx)].join()); }
+    check('traversal: wallCling holds on a wall without sliding; jump leaps away', held === 1 && Math.abs(z1 - z0) < .01 && !h.clinging && h.vx < 0, [held, Math.round(z0), Math.round(z1), Math.round(h.vx)].join()); }
   // water: it swims (slow sinking), a jump at the surface leaps out
   { const lv = map(['#........#', '#........#', '#........#', '#wwwwwwww#', '#wwwwwwww#', '#wwwwwwww#', floor(10)]), h = hero(lv, 4, 6);
     run(lv, h, 1); const swim = h.swimming, sinkV = h.vz; run(lv, h, 1.5, () => ({ up: true })); const atTop = h.z;
     let peak = 0; run(lv, h, .8, i => { peak = Math.max(peak, h.z); return { jump: true, jumpPressed: i === 0 }; });
-    check(`${ed}: traversal: in water it swims (sinking slowly), rises, and a jump at the surface leaps out`, swim && sinkV > -40 && peak > 4 * T + 8, [swim, Math.round(sinkV), Math.round(atTop), Math.round(peak)].join()); }
+    check('traversal: in water it swims (sinking slowly), rises, and a jump at the surface leaps out', swim && sinkV > -40 && peak > 4 * T + 8, [swim, Math.round(sinkV), Math.round(atTop), Math.round(peak)].join()); }
   // the ground's grip: ice slides farther, a conveyor carries, a spring throws it up, a crumbling block falls away and returns
   { const slide = row => { const lv = map(['#..................#', '#..................#', row]), h = hero(lv, 2, 1); run(lv, h, .6, () => ({ x: 1 })); const x0 = h.x; run(lv, h, 1.5); return h.x - x0; };
     const ice = slide('#iiiiiiiiiiiiiiiiii#'), rock = slide(floor(20));
     const lc = map(['#........#', '#........#', '#cccccccc#']), hc = hero(lc, 2, 1), x0 = hc.x; run(lc, hc, 1);
     const ls = map(['#........#', '#........#', '#........#', '#........#', '#ssssssss#']), hs = hero(ls, 4, 3); let peak = 0, sprung = false; run(ls, hs, 1.2, () => { peak = Math.max(peak, hs.z); sprung = sprung || hs.sprung; return {}; });
     const lx = map(['#........#', '#........#', '#...x....#', '#........#', floor(10)]), hx = hero(lx, 4, 3); run(lx, hx, .5); const fell = lx.cell(4, 2) === 0 && hx.z < 2 * T; run(lx, hx, 1.2); const back = lx.cell(4, 2) === 8;
-    check(`${ed}: traversal: ice slides farther, a conveyor carries, a spring throws it high, a crumbling block falls away and comes back`, ice > rock * 3 && Math.abs(hc.x - x0 - 40) < 6 && sprung && peak > T * 4 + 100 && fell && back, [Math.round(ice), Math.round(rock), Math.round(hc.x - x0), sprung, Math.round(peak), fell, back].join()); }
+    check('traversal: ice slides farther, a conveyor carries, a spring throws it high, a crumbling block falls away and comes back', ice > rock * 3 && Math.abs(hc.x - x0 - 40) < 6 && sprung && peak > T * 4 + 100 && fell && back, [Math.round(ice), Math.round(rock), Math.round(hc.x - x0), sprung, Math.round(peak), fell, back].join()); }
   // a rope: up grabs and climbs it; jump leaves it
   { const lv = map(['#....r....#', '#....r....#', '#....r....#', '#....r....#', '#....r....#', floor(11)]), h = hero(lv, 5, 1);
     run(lv, h, .8, () => ({ up: true })); const on = h.onRope, z = h.z; run(lv, h, .1, i => ({ x: 1, jump: true, jumpPressed: i === 0 }));
-    check(`${ed}: traversal: up grabs a rope and climbs it hand over hand; jump leaves it sideways`, on && z > T * 2 && !h.onRope && h.vx > 0, [on, Math.round(z), Math.round(h.vx)].join()); }
+    check('traversal: up grabs a rope and climbs it hand over hand; jump leaves it sideways', on && z > T * 2 && !h.onRope && h.vx > 0, [on, Math.round(z), Math.round(h.vx)].join()); }
   // bars: rising into them it hangs and travels under them; down lets go
   { const lv = map(['##########', '#bbbbbbbb#', '#........#', '#........#', '#........#', floor(10)]), h = hero(lv, 2, 1);
     run(lv, h, .5, i => ({ jump: true, jumpPressed: i === 0 })); const on = !!h.onBars, z0 = h.z, x0 = h.x; run(lv, h, .6, () => ({ x: 1, jump: true }));
     const moved = h.x - x0, z1 = h.z; run(lv, h, .3, () => ({ down: true }));
-    check(`${ed}: traversal: a jump into bars hangs from them, travels along them at one height, down lets go`, on && moved > 15 && Math.abs(z1 - z0) < .01 && !h.onBars, [on, Math.round(moved), Math.round(z0), Math.round(z1)].join()); }
+    check('traversal: a jump into bars hangs from them, travels along them at one height, down lets go', on && moved > 15 && Math.abs(z1 - z0) < .01 && !h.onBars, [on, Math.round(moved), Math.round(z0), Math.round(z1)].join()); }
   // swingFrom: a pendulum that pumping grows; jump lets go at its speed
   { const lv = map(['#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', floor(20)]), h = hero(lv, 8, 1);
     h.z = 3 * T; h.onGround = false; h.swingFrom(10 * T, 7 * T); let lo = 1e9, hi = -1e9;
     run(lv, h, 3, i => { lo = Math.min(lo, h.x); hi = Math.max(hi, h.x); return { x: Math.cos(i / 120 * 3.6) > 0 ? 1 : -1 }; });
     const span = hi - lo; for (let i = 0; i < 240 && Math.abs(h.x - 10 * T) > 3; i++) run(lv, h, 1 / 120);   // let go passing under the point
     let fly = 0; run(lv, h, .1, i => { if (i === 2) fly = h.vx; return { jump: true, jumpPressed: i === 0 }; });
-    check(`${ed}: traversal: swingFrom swings across under its point, pumping widens it, jump lets go with its speed`, lo < 10 * T && hi > 10 * T && span > 40 && !h.swinging && Math.abs(fly) > 20 && Math.abs(h.vx - fly) < 1, [Math.round(lo), Math.round(hi), Math.round(fly), Math.round(h.vx)].join()); }
+    check('traversal: swingFrom swings across under its point, pumping widens it, jump lets go with its speed', lo < 10 * T && hi > 10 * T && span > 40 && !h.swinging && Math.abs(fly) > 20 && Math.abs(h.vx - fly) < 1, [Math.round(lo), Math.round(hi), Math.round(fly), Math.round(h.vx)].join()); }
   // momentum: downhill it gains past its run speed; down while still and jump charge a dash
   { const rows = ['#.....................#', '#.....................#', '#/....................#', '##/...................#', '###/..................#', '####/.................#', '#####/................#', floor(23)];
     const lv = map(rows), h = hero(lv, 1, 6, { momentum: true }); let top = 0; run(lv, h, 1.4, () => { top = Math.max(top, Math.abs(h.vx)); return { x: 1 }; });
     const lf = map(['#..................#', floor(20)]), f = hero(lf, 2, 1, { momentum: true }); let ftop = 0; run(lf, f, 1.4, () => { ftop = Math.max(ftop, Math.abs(f.vx)); return { x: 1 }; });
     const ld = map(['#..................#', floor(20)]), d = hero(ld, 2, 1, { momentum: true }); run(ld, d, .4, i => ({ down: true, jump: true, jumpPressed: i % 12 === 0 })); const charged = d.charge; run(ld, d, .05);
-    check(`${ed}: traversal: with momentum a slope downhill takes it past its run speed; a charged dash goes faster still`, top > h.run * 1.15 && ftop <= f.run + .5 && charged > .5 && d.rolling && Math.abs(d.vx) > d.run * 1.4, [Math.round(top), Math.round(ftop), charged.toFixed(2), Math.round(d.vx)].join()); }
+    check('traversal: with momentum a slope downhill takes it past its run speed; a charged dash goes faster still', top > h.run * 1.15 && ftop <= f.run + .5 && charged > .5 && d.rolling && Math.abs(d.vx) > d.run * 1.4, [Math.round(top), Math.round(ftop), charged.toFixed(2), Math.round(d.vx)].join()); }
   // the rig's poses: prone, level, and hung at an angle
   { const r = new E.Humanoid({ size: 1, build: 'heroic' }), at = st => { for (let i = 0; i < 60; i++) r.update(1 / 60, Object.assign({ x: 0, y: 0, z: 0 }, st)); return { head: r.J.head.slice(), hip: r.J.hipC.slice(), hand: r.J.handR.slice(), foot: r.J.footR.slice() }; };
     const stand = at({}), crawl = at({ crawl: true, vx: 20, vy: 0 }), swim = at({ swim: true }), swing = at({ swing: .8 });
-    check(`${ed}: traversal: the rig crawls prone, swims level and hangs at a swing's angle`, crawl.head[2] < stand.head[2] * .45 && Math.abs(swim.head[2] - swim.hip[2]) < 6 && swim.head[0] > 6 && swing.hand[2] > swing.head[2] && Math.abs(swing.foot[0] - swing.hand[0]) > 6, [crawl.head[2].toFixed(1), stand.head[2].toFixed(1), (swim.head[2] - swim.hip[2]).toFixed(1), swim.head[0].toFixed(1), (swing.foot[0] - swing.hand[0]).toFixed(1)].join()); }
+    check('traversal: the rig crawls prone, swims level and hangs at a swing\'s angle', crawl.head[2] < stand.head[2] * .45 && Math.abs(swim.head[2] - swim.hip[2]) < 6 && swim.head[0] > 6 && swing.hand[2] > swing.head[2] && Math.abs(swing.foot[0] - swing.hand[0]) > 6, [crawl.head[2].toFixed(1), stand.head[2].toFixed(1), (swim.head[2] - swim.hip[2]).toFixed(1), swim.head[0].toFixed(1), (swing.foot[0] - swing.hand[0]).toFixed(1)].join()); }
 }
 
-// the pointer (the full engine's input): its gestures, a tap on a dialog's choice. They lived in the strategy, physics
+// the pointer: its gestures, a tap on a dialog's choice. They lived in the strategy, physics
 // and story modules' tests until those modules went (D274)
-function pointer(E, ed) {
+function pointer(E) {
   // gestures, fed as a browser would give them
   { const g = new E.Game({ headless: true, view: 'topdown' }), I = g.input, seen = []; g.start({ update() { const p = I.pan(); if (p) seen.push('pan' + p.join()); if (I.clicked()) seen.push('click'); }, draw() {} });
     const step = () => g.advance(1 / 120);
@@ -962,103 +942,99 @@ function pointer(E, ed) {
     I.feed('down', 60, 60); I.feed('up', 60, 60); step();
     I.feed('down', 90, 90, { touch: true }); step(); I.feed('move', 105, 92, { touch: true }); step(); I.feed('up', 105, 92, { touch: true }); step();
     I.feed('down', 50, 50, { button: 1 }); step(); I.feed('move', 56, 58, { button: 1 }); step(); I.feed('up', 56, 58, { button: 1 }); step(); I.feed('zoom', 33, 44);
-    check(`${ed}: input gestures: a mouse's left drag is none, a click a click, a finger's drag and a middle button's a pan by how far it went; a zoom's point`, seen.join(' ') === 'click pan15,2 pan6,8' && I.zoomPoint().join() === '33,44', seen.join(' '));
+    check('input gestures: a mouse\'s left drag is none, a click a click, a finger\'s drag and a middle button\'s a pan by how far it went; a zoom\'s point', seen.join(' ') === 'click pan15,2 pan6,8' && I.zoomPoint().join() === '33,44', seen.join(' '));
     g.dispose(); }
   // a tap on a dialog's choice picks it (choiceAt gives where)
   { const g = new E.Game({ headless: true }), D = new E.Dialog(g); let picked = -1; D.say('Which?', { choices: ['ONE', 'TWO', 'THREE'], onChoice: i => { picked = i; } }); g.start({ update(dt) { D.update(dt); }, draw() {} });
     for (let i = 0; i < 60 && D.typing; i++) g.advance(1 / 60); const q = D.choiceAt(2); g.input.feed('down', ...q, { touch: true }); g.advance(1 / 60); g.input.feed('up', ...q, { touch: true }); g.advance(1 / 60);
-    check(`${ed}: E.Dialog: a tap on a choice picks it (choiceAt gives where)`, picked === 2 && !D.open, `picked ${picked} at ${q}`); g.dispose(); }
+    check('E.Dialog: a tap on a choice picks it (choiceAt gives where)', picked === 2 && !D.open, `picked ${picked} at ${q}`); g.dispose(); }
 }
 
 // the arcade module: extra lives, two players taking turns, the continue, initials into a table, the attract mode's phases
-function arcades(E, ed) {
+function arcades(E) {
   const game = new E.Game({ headless: true }), I = game.input, step = (n = 1) => { for (let i = 0; i < n; i++) game.advance(1 / 60); };
-  const a = new E.Arcade(game, { id: 'ct-every-' + ed, lives: 2, every: 1000 }); a.start(1); a.add(2500);
-  const b = new E.Arcade(game, { id: 'ct-extra-' + ed, lives: 2, extra: [500, 2000] }); b.start(1); b.add(600); const one = b.p.lives; b.add(1500);
-  check(`${ed}: E.Arcade: a life every 1,000 (two by 2,500), and one at each listed score (500, then 2,000)`, a.p.lives === 4 && a.p.next === 3000 && one === 3 && b.p.lives === 4 && b.p.next === Infinity, [a.p.lives, a.p.next, one, b.p.lives, b.p.next].join());
-  const t = new E.Arcade(game, { id: 'ct-turns-' + ed, lives: 1 }); t.start(2);
+  const a = new E.Arcade(game, { id: 'ct-every', lives: 2, every: 1000 }); a.start(1); a.add(2500);
+  const b = new E.Arcade(game, { id: 'ct-extra', lives: 2, extra: [500, 2000] }); b.start(1); b.add(600); const one = b.p.lives; b.add(1500);
+  check('E.Arcade: a life every 1,000 (two by 2,500), and one at each listed score (500, then 2,000)', a.p.lives === 4 && a.p.next === 3000 && one === 3 && b.p.lives === 4 && b.p.next === Infinity, [a.p.lives, a.p.next, one, b.p.lives, b.p.next].join());
+  const t = new E.Arcade(game, { id: 'ct-turns', lives: 1 }); t.start(2);
   const r1 = t.die(), n1 = t.p.n, carded = t.carding, r2 = t.die();
-  check(`${ed}: E.Arcade: two players take turns ("PLAYER 2, READY!"), and it is over when neither has a life`, r1 === 'next' && n1 === 2 && carded && r2 === 'over' && t.mode === 'over', [r1, n1, carded, r2].join());
+  check('E.Arcade: two players take turns ("PLAYER 2, READY!"), and it is over when neither has a life', r1 === 'next' && n1 === 2 && carded && r2 === 'over' && t.mode === 'over', [r1, n1, carded, r2].join());
   let got = null, cont = null, late = null;
-  const c = new E.Arcade(game, { id: 'ct-table-' + ed, lives: 1 }); game.start({ update(dt) { c.update(dt); }, draw() {} });
+  const c = new E.Arcade(game, { id: 'ct-table', lives: 1 }); game.start({ update(dt) { c.update(dt); }, draw() {} });
   c.start(1); c.die(); c.continue(5, yes => { cont = yes; }); I.tap('start'); step();
   const back = c.p.lives; c.die(); c.continue(1, yes => { late = yes; }); step(70);
   c.enter(1234, '', name => { got = name; }); I.tap('up'); step(); for (let i = 0; i < 3; i++) { I.tap('confirm'); step(); }
   const tb = c.table();
-  check(`${ed}: E.Arcade: a continue taken (lives back) or let run out; initials on the wheel (up turns A to B) into the table`, cont === true && back === 1 && late === false && got === 'BAA' && tb.length === 1 && tb[0].score === 1234 && c.qualifies(1) && !c.qualifies(0), JSON.stringify({ cont, back, late, got, tb }));
-  const f = new E.Arcade(game, { id: 'ct-attract-' + ed, idle: 1, demo: 2, scores: 1 }), ph = [f.attract(.6), f.attract(.6), f.attract(2.1), f.attract(1.1)];
+  check('E.Arcade: a continue taken (lives back) or let run out; initials on the wheel (up turns A to B) into the table', cont === true && back === 1 && late === false && got === 'BAA' && tb.length === 1 && tb[0].score === 1234 && c.qualifies(1) && !c.qualifies(0), JSON.stringify({ cont, back, late, got, tb }));
+  const f = new E.Arcade(game, { id: 'ct-attract', idle: 1, demo: 2, scores: 1 }), ph = [f.attract(.6), f.attract(.6), f.attract(2.1), f.attract(1.1)];
   f.attract(1.2); f.endDemo(); const ended = f.phase; f.wake();
-  check(`${ed}: E.Arcade.attract: the title, a demo after the idle time, the scores, the title again; endDemo shows the scores`, ph.join() === 'title,demo,scores,title' && ended === 'scores' && f.phase === 'title', ph.join() + ' ' + ended);
+  check('E.Arcade.attract: the title, a demo after the idle time, the scores, the title again; endDemo shows the scores', ph.join() === 'title,demo,scores,title' && ended === 'scores' && f.phase === 'title', ph.join() + ' ' + ended);
 }
 
-// E.Shell in a headless game: no DOM, but its screens' names, the pause it follows and back() still work; the agent
-// edition's stand-in does nothing and doesn't throw
-function shellHeadless(E, ed) {
+// E.Shell in a headless game: no DOM, but its screens' names, the pause it follows and back() still work
+function shellHeadless(E) {
   const game = new E.Game({ headless: true }), ui = new E.Shell(game, { screens: { pause: { text: 'x' } } });
   game.start({ scenes: { play: { pausable: true, update() { ui.hud({ objective: { title: 'x' } }); }, draw() {} } }, scene: 'play' });
-  if (ed === 'agent') { ui.show('pause'); check(`${ed}: E.Shell is a stand-in that does nothing`, ui.screen === null && ui.root === null); return; }
   game.input.tap('pause'); game.advance(2 / 120);
   const opened = ui.screen; ui.back();
-  check(`${ed}: E.Shell headless: the pause screen follows game.paused, back() resumes`, opened === 'pause' && ui.screen === null && !game.paused && ui.root === null, opened + ' ' + ui.screen + ' ' + game.paused);
+  check('E.Shell headless: the pause screen follows game.paused, back() resumes', opened === 'pause' && ui.screen === null && !game.paused && ui.root === null, opened + ' ' + ui.screen + ' ' + game.paused);
   // a screen's own back() takes cancel; a shell.back() inside it closes the screen (it had called the screen's back()
   // again until the stack overflowed: a builder's co-op setup screen, and the engine's own audio-offset calibration)
   const cancel = () => { try { ui.back(); return 'ok'; } catch (e) { return e.message; } };
   let tidy = 0; ui.show('together'); ui.show('setup', { back: () => { tidy++; ui.back(); } }); const r = cancel();
   ui.show('setup', { back: () => { tidy++; ui.show('setup', { text: 'bye' }); ui.back(); } }); const r2 = cancel();   // (updated in place first)
-  check(`${ed}: E.Shell: a screen's own back() that calls shell.back() closes the screen, once (updated first too)`, r === 'ok' && r2 === 'ok' && ui.screen === 'together' && tidy === 2, r + ' ' + r2 + ' ' + ui.screen + ' ' + tidy);
+  check('E.Shell: a screen\'s own back() that calls shell.back() closes the screen, once (updated first too)', r === 'ok' && r2 === 'ok' && ui.screen === 'together' && tidy === 2, r + ' ' + r2 + ' ' + ui.screen + ' ' + tidy);
   ui.hide(); ui.show('settings'); ui._calibrate('audioOffset'); const c = cancel();
-  check(`${ed}: E.Shell: cancelling the audio offset's calibration goes back to the settings`, c === 'ok' && ui.screen === 'settings', c + ' ' + ui.screen);
+  check('E.Shell: cancelling the audio offset\'s calibration goes back to the settings', c === 'ok' && ui.screen === 'settings', c + ' ' + ui.screen);
   let under = 0; ui.hide(); ui.show('a', { back: () => { under++; ui.back(); } }); ui.show('b', { back: () => { ui.back(); ui.back(); } }); cancel();
   ui.show('edit', { back: () => ui.show('confirm') }); cancel();
-  check(`${ed}: E.Shell: closing two from an own back() runs the one under's own back(); one that asks first keeps its screen`, under === 1 && ui._stack.map(t => t.name).join() === 'edit,confirm', under + ' ' + ui._stack.map(t => t.name));
+  check('E.Shell: closing two from an own back() runs the one under\'s own back(); one that asks first keeps its screen', under === 1 && ui._stack.map(t => t.name).join() === 'edit,confirm', under + ' ' + ui._stack.map(t => t.name));
   ui.hide();
 }
 
 // LANGUAGES (AI Hub Languages v1, section 6b): E.t's blanks, plural forms, numbers, control tags and the Critical
 // fallback; the language chosen as the spec orders it; the three test languages; whole letters; the fonts' widths and
-// wraps with the device's font; the Dialog's pace; the engine's own lines; and the shared text the same in both editions
+// wraps with the device's font; the Dialog's pace; the engine's own lines
 {
   const SRC = { version: 1, language: 'en', lines: { 'menu.start': 'Start', 'hud.lives': { zero: 'No lives left', one: '{count} life left', other: '{count} lives left' }, score: 'Score {points}', jump: 'Press {key:jump} to jump', relay: '{c=#ffd36a}{player}{/c}, the relay is dark.', hp: 'HP', hi: 'Hello there, traveler.', bonus: '+{n} power', pair: '{a}{b} together', left: '{now} / {max} left', rank: 'Rank {rank} / 5' }, max: { hp: 4 } };
   const TR = { 'es-419': { by: 't', lines: { 'menu.start': 'Empezar', 'hud.lives': { zero: 'Sin vidas', one: 'Te queda {count} vida', other: 'Te quedan {count} vidas' }, score: '', hi: 'Hola, viajero que llegas de muy lejos.' } },
     ru: { by: 't', lines: { 'hud.lives': { one: 'Осталась {count} жизнь', few: 'Осталось {count} жизни', many: 'Осталось {count} жизней', other: '{count}' } } }, ar: { by: 't', lines: { score: 'النقاط {points}', bonus: '+{n} قوة', pair: '{a}{b} معا', left: '{now} / {max} باقية', rank: 'رتبة {rank} / 5' } },
     'zh-Hans': { lines: { 'menu.start': '开始' } }, 'zh-Hant': { lines: { 'menu.start': '開始' } }, 'pt-BR': { lines: { 'menu.start': 'Começar' } } };
-  for (const [ed, file] of EDITIONS) {
-    const E = load(file), L = E.lang, at = lang => { L.load({ lines: SRC, translations: TR, lang }); return L; };
+  {
+    const E = load(), L = E.lang, at = lang => { L.load({ lines: SRC, translations: TR, lang }); return L; };
     at();
-    check(`${ed}: E.t: a line, plural forms by {count} (zero its own), a number in the language's format, the id itself when there is no line`,
+    check('E.t: a line, plural forms by {count} (zero its own), a number in the language\'s format, the id itself when there is no line',
       E.t('menu.start') === 'Start' && E.t('hud.lives', { count: 0 }) === 'No lives left' && E.t('hud.lives', { count: 1 }) === '1 life left' && E.t('hud.lives', { count: 12500 }) === '12,500 lives left' && E.t('score', { points: 1234.5 }) === 'Score 1,234.5' && E.t('nope') === 'nope' && E.t('nope', null, 'Fallback') === 'Fallback',
       [E.t('hud.lives', { count: 12500 }), E.t('score', { points: 1234.5 })].join(' | '));
     at('es-MX');
-    check(`${ed}: E.t (Critical): a translation empty, missing or broken shows the original line; es-MX gets es-419`, L.code === 'es-419' && E.t('menu.start') === 'Empezar' && E.t('hud.lives', { count: 3 }) === 'Te quedan 3 vidas' && E.t('score', { points: 7 }) === 'Score 7' && E.t('hp') === 'HP', L.code + ' ' + E.t('score', { points: 7 }));
+    check('E.t (Critical): a translation empty, missing or broken shows the original line; es-MX gets es-419', L.code === 'es-419' && E.t('menu.start') === 'Empezar' && E.t('hud.lives', { count: 3 }) === 'Te quedan 3 vidas' && E.t('score', { points: 7 }) === 'Score 7' && E.t('hp') === 'HP', L.code + ' ' + E.t('score', { points: 7 }));
     L.load({ lines: SRC, translations: '{"es-419": broken', lang: 'es-419' });
     const broken = E.t('menu.start');
     at('ru'); const ru = [1, 3, 5, 21].map(n => E.t('hud.lives', { count: n }));
-    check(`${ed}: E.t: Russian's plural forms (one also covers 21), a broken block shows the original`, broken === 'Start' && ru.join('|') === 'Осталась 1 жизнь|Осталось 3 жизни|Осталось 5 жизней|Осталась 21 жизнь', broken + ' ' + ru.join('|'));
+    check('E.t: Russian\'s plural forms (one also covers 21), a broken block shows the original', broken === 'Start' && ru.join('|') === 'Осталась 1 жизнь|Осталось 3 жизни|Осталось 5 жизней|Осталась 21 жизнь', broken + ' ' + ru.join('|'));
     at('ar');
-    check(`${ed}: E.t right to left: values isolated (U+2068, U+2069), the game's own line isolated where no translation, dir 'rtl', the device's font needed (big)`, L.dir === 'rtl' && E.t('score', { points: 7 }) === 'النقاط ⁨7⁩' && E.t('hp') === '⁨HP⁩' && L.big === true, JSON.stringify(E.t('score', { points: 7 })));
+    check('E.t right to left: values isolated (U+2068, U+2069), the game\'s own line isolated where no translation, dir \'rtl\', the device\'s font needed (big)', L.dir === 'rtl' && E.t('score', { points: 7 }) === 'النقاط ⁨7⁩' && E.t('hp') === '⁨HP⁩' && L.big === true, JSON.stringify(E.t('score', { points: 7 })));
     const runs = [E.t('bonus', { n: 5 }), E.t('pair', { a: 'W', b: 'A' }), E.t('left', { now: 3, max: 10 }), E.t('rank', { rank: 1 })];
-    check(`${ed}: E.t right to left keeps one run what reads as one: a sign with its value, values side by side, a count over a count (LANG_RUNS)`, runs.join('|') === '⁨+5⁩ قوة|⁨WA⁩ معا|⁨3 / 10⁩ باقية|رتبة ⁨1 / 5⁩', JSON.stringify(runs));
+    check('E.t right to left keeps one run what reads as one: a sign with its value, values side by side, a count over a count (LANG_RUNS)', runs.join('|') === '⁨+5⁩ قوة|⁨WA⁩ معا|⁨3 / 10⁩ باقية|رتبة ⁨1 / 5⁩', JSON.stringify(runs));
     const picked = ['zh-TW', 'zh-CN', 'pt-PT', 'fr'].map(c => at(c).code).join(' ');
-    check(`${ed}: the language: in full, then the same language and writing (zh-TW gets zh-Hant), then the same language (pt-PT gets pt-BR), else the game's own`, picked === 'zh-Hant zh-Hans pt-BR en', picked);
+    check('the language: in full, then the same language and writing (zh-TW gets zh-Hant), then the same language (pt-PT gets pt-BR), else the game\'s own', picked === 'zh-Hant zh-Hans pt-BR en', picked);
     at('en-XA'); const xa = [E.t('menu.start'), E.t('hp'), E.t('relay', { player: 'ROWAN' })];
     at('zh-XC'); const xc = [E.t('menu.start'), E.t('relay', { player: 'ROWAN' })], xcBig = L.big;
     at('ar-XB'); const xb = E.t('relay', { player: 'ROWAN' });
-    check(`${ed}: the test languages: en-XA accented, bracketed and longer (exactly max wide with one), zh-XC Chinese characters without spaces, ar-XB right to left; tags kept, values filled after`,
+    check('the test languages: en-XA accented, bracketed and longer (exactly max wide with one), zh-XC Chinese characters without spaces, ar-XB right to left; tags kept, values filled after',
       xa[0] === '[Stárt ··]' && xa[1] === '[HP]' && xa[2] === '[{c=#ffd36a}ROWAN{/c}, thé réláy ís dárk. ········]' && /^[一-鿿]+$/.test(xc[0]) && xc[1].startsWith('{c=#ffd36a}ROWAN{/c}，') && !/ /.test(xc[1]) && xcBig && L.dir === 'rtl' && /^\{c=#ffd36a\}⁨ROWAN⁩\{\/c\}, [؀-ۿ ]+\.$/.test(xb),
       JSON.stringify([xa, xc, xb]));
     at();
-    check(`${ed}: whole letters: pieces() keeps a Hindi letter whole and a tag one piece; width() counts a Chinese character two`, JSON.stringify(L.pieces('नमस्ते {w=.5}hi')) === JSON.stringify(['न', 'म', 'स्ते', ' ', '{w=.5}', 'h', 'i']) && L.width('你好{x}ab') === 6, JSON.stringify(L.pieces('नमस्ते {w=.5}hi')));
-    check(`${ed}: the fonts: covers() says what they draw; letters they lack are measured (the device's font), Chinese wraps between words, English still at spaces`,
+    check('whole letters: pieces() keeps a Hindi letter whole and a tag one piece; width() counts a Chinese character two', JSON.stringify(L.pieces('नमस्ते {w=.5}hi')) === JSON.stringify(['न', 'म', 'स्ते', ' ', '{w=.5}', 'h', 'i']) && L.width('你好{x}ab') === 6, JSON.stringify(L.pieces('नमस्ते {w=.5}hi')));
+    check('the fonts: covers() says what they draw; letters they lack are measured (the device\'s font), Chinese wraps between words, English still at spaces',
       E.font.covers('Héllo ñ ¿?') && !E.font.covers('Привет') && E.font.width('你好世界') > 30 && E.font.wrap('这是一个很长的句子，没有空格可以断行。', 60).length > 2 && JSON.stringify(E.font.wrap('a short line that wraps at spaces as before', 60)) === JSON.stringify(['a short line', 'that wraps', 'at spaces', 'as before']),
       JSON.stringify(E.font.wrap('这是一个很长的句子，没有空格可以断行。', 60)));
     const typed = lang => { at(lang); const g = new E.Game({ headless: true }); g.start({ update() {}, draw() {} }); const d = new E.Dialog(g, { speed: 20 }), got = []; d.say(E.t('hi'), { voice: p => got.push(p) }); let t = 0; while (d.typing && t < 10) { d.update(1 / 120); t += 1 / 120; } g.destroy && g.destroy(); return [Math.round(t * 100) / 100, got.length]; };
     const [en, es] = [typed(), typed('es-419')];
-    check(`${ed}: E.Dialog types a translated line over the original's time (22 letters at 20 a second: 1.1 s for its 38)`, en[0] === 1.1 && es[0] === 1.1 && es[1] === 38, JSON.stringify([en, es]));
+    check('E.Dialog types a translated line over the original\'s time (22 letters at 20 a second: 1.1 s for its 38)', en[0] === 1.1 && es[0] === 1.1 && es[1] === 38, JSON.stringify([en, es]));
     const eng = L.engineLines(), ids = Object.keys(eng);
-    check(`${ed}: the engine's own lines: ids of the spec's form, English text (a count's line its plural forms)`, ids.every(k => /^engine\.[a-z0-9_]+(\.[a-z0-9_]+)*$/.test(k)) && Object.values(eng).every(v => typeof v === 'string' ? !!v : !!v && typeof v.other === 'string' && Object.entries(v).every(([f, x]) => /^(zero|one|two|few|many|other)$/.test(f) && typeof x === 'string' && x)) && (ed === 'agent' || (ids.length > 150 && eng['engine.shell.resume'] === 'Resume' && eng['engine.setting.volume'] === 'Volume')), ids.length + ' lines');
+    check('the engine\'s own lines: ids of the spec\'s form, English text (a count\'s line its plural forms)', ids.every(k => /^engine\.[a-z0-9_]+(\.[a-z0-9_]+)*$/.test(k)) && Object.values(eng).every(v => typeof v === 'string' ? !!v : !!v && typeof v.other === 'string' && Object.entries(v).every(([f, x]) => /^(zero|one|two|few|many|other)$/.test(f) && typeof x === 'string' && x)) && (ids.length > 150 && eng['engine.shell.resume'] === 'Resume' && eng['engine.setting.volume'] === 'Volume'), ids.length + ' lines');
   }
-  const shared = f => { const s = readFileSync(join(root, f), 'utf8'), a = s.indexOf('// @lang-shared-start'), b = s.indexOf('// @lang-shared-end'); return a < 0 || b < 0 ? null : s.slice(a, b); };
-  check('both editions: section 6b\'s shared text is the same to the letter (between @lang-shared-start and @lang-shared-end)', shared(EDITIONS[0][1]) !== null && shared(EDITIONS[0][1]) === shared(EDITIONS[1][1]));
   const LT = await import('./lines.mjs'), page = b => '<html><head>' + b + '</head><body></body></html>';
   const good = page(LT.blockHTML({ version: 1, language: 'en', lines: { a: 'Hi {name}', n: { one: '{count} x', other: '{count} xs' } } }) + LT.blockHTML({ ru: { by: 't', lines: { a: 'Привет {name}', n: { one: '{count} x', few: '{count} y', many: '{count} z', other: '{count} w' } } } }, 'game-translations'));
   const bad = page(LT.blockHTML({ version: 1, language: 'en', lines: { a: 'Hi {name}', n: { one: '{count} x', other: '{count} xs' } } }) + LT.blockHTML({ ru: { by: 't', lines: { a: 'Привет', n: { one: '{count} x', other: '{count} w' }, zz: 'x' } } }, 'game-translations'));
@@ -1149,16 +1125,16 @@ const RULES = () => {
   }
 }
 
-// a page that names no character set reads the file a byte a letter: each edition says so, where it once died on a regular expression
-for (const [ed, file] of EDITIONS) {
-  let said = ''; try { const c = { console }; vm.createContext(c); vm.runInContext(new TextDecoder('windows-1252').decode(readFileSync(join(root, file))), c, { filename: file }); } catch (e) { said = e.message; }
-  check(`${ed}: read with no charset, it asks for <meta charset="utf-8">`, /meta charset/.test(said), said.slice(0, 200));
+// a page that names no character set reads the file a byte a letter: the engine says so, where it once died on a regular expression
+{
+  let said = ''; try { const c = { console }; vm.createContext(c); vm.runInContext(new TextDecoder('windows-1252').decode(readFileSync(join(root, CORE))), c, { filename: CORE }); } catch (e) { said = e.message; }
+  check('read with no charset, it asks for <meta charset="utf-8">', /meta charset/.test(said), said.slice(0, 200));
 }
 // the card's way to test a game in Node: its test.mjs, copied as written, plays its first example
 {
   const dir = mkdtempSync(join(tmpdir(), 'card-')), recipe = /^\/\/ test\.mjs,[\s\S]*?(?=\n```)/m.exec(readFileSync(join(root, 'API.md'), 'utf8')); let said = '';
   try {
-    writeFileSync(join(dir, 'my-3d2dge.js'), engineSource()); writeFileSync(join(dir, 'game.js'), EXAMPLES.find(x => x.name === 'full-quickstart').code); writeFileSync(join(dir, 'test.mjs'), recipe[0]);
+    writeFileSync(join(dir, 'my-3d2dge.js'), engineSource()); writeFileSync(join(dir, 'game.js'), EXAMPLES.find(x => x.name === 'quickstart').code); writeFileSync(join(dir, 'test.mjs'), recipe[0]);
     said = execFileSync(process.execPath, [join(dir, 'test.mjs')], { encoding: 'utf8' });
   } catch (e) { said = String(e.message); }
   rmSync(dir, { recursive: true, force: true });
@@ -1172,7 +1148,7 @@ const HUB_CLIENT = readFileSync(join(root, 'vendor/hub/session.js'), 'utf8');
 const HUB_NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'], HUB_COLORS = ['#e8443a', '#3b82f6', '#22c55e', '#f5b700'];
 /** a page: o.search (the address: in a session by default), o.metas (the head's), o.noClient (no client at all), o.modules
  *  (the engine's: hub alone by default) */
-function hubPage(ed, o = {}) {
+function hubPage(o = {}) {
   let T = 0, id = 0; const timers = [], posts = [], lines = [], listeners = [];
   const later = (fn, ms = 0) => { timers.push({ id: ++id, at: T + Math.max(0, +ms || 0), fn }); return id; };
   const cancel = h => { const i = timers.findIndex(t => t.id === h); if (i >= 0) timers.splice(i, 1); };
@@ -1183,7 +1159,7 @@ function hubPage(ed, o = {}) {
   if (o.metas) sb.document = { querySelector: q => { const m = /name="([^"]+)"/.exec(q), v = m && o.metas[m[1]]; return v == null ? null : { getAttribute: () => v }; } };
   sb.window = sb; vm.createContext(sb);
   if (!o.noClient) vm.runInContext(HUB_CLIENT, sb, { filename: 'vendor/hub/session.js' });
-  vm.runInContext(engineSource(ed, o.modules || ['hub']), sb, { filename: 'engine and hub' });
+  vm.runInContext(engineSource(o.modules || ['hub']), sb, { filename: 'engine and hub' });
   const flush = () => new Promise(r => setImmediate(r));
   const P = {
     E: sb.My3D2dge, sb, posts, lines, listeners, timers,
@@ -1204,20 +1180,19 @@ function hubPage(ed, o = {}) {
   };
   return P;
 }
-/** a headless game for a page: its update ticks S first when o.tick (the agent edition's way, without game.hook) and keeps
- *  what it saw of the jump key */
+/** a headless game for a page: it keeps what its update saw of the jump key */
 function hubGame(P, o = {}) {
   const game = new P.E.Game({ headless: true }), seen = [];
-  game.start({ update(dt) { if (o.tick && game.S) game.S.tick(); seen.push({ pressed: game.input.pressed('jump'), down: game.input.down('jump') }); if (o.update) o.update(dt); }, draw() {} });
+  game.start({ update(dt) { seen.push({ pressed: game.input.pressed('jump'), down: game.input.down('jump') }); if (o.update) o.update(dt); }, draw() {} });
   game.seen = seen; return game;
 }
-async function hubs(ed) {
-  console.log(`\n${ed} edition: E.Hub over 52in1's client (Node)`);
-  const name = s => `${ed}: E.Hub: ${s}`, AIH = [];
+async function hubs() {
+  console.log('\nE.Hub over 52in1\'s client (Node)');
+  const name = s => `E.Hub: ${s}`, AIH = [];
   const done = P => AIH.push(...P.warned());
   // 1, 2. no client, and the client present but inactive (no ?aihub): inert, no hello, no listener, no timer
   for (const [what, o] of [['with no client', { noClient: true }], ['with the client inactive', { search: '' }]]) {
-    const P = hubPage(ed, o), game = hubGame(P); let connects = 0;
+    const P = hubPage(o), game = hubGame(P); let connects = 0;
     if (P.sb.AIHub) { const c = P.sb.AIHub.connect; P.sb.AIHub.connect = (...a) => (connects++, c(...a)); }
     const S = P.E.Hub.join({ game, score: () => 1, state: () => ({ x: 1 }) }), off = S.on('end', () => {}); let joined = 'pending';
     S.joined.then(v => { joined = v; });
@@ -1230,7 +1205,7 @@ async function hubs(ed) {
   {
     let same = true, firstDiffers = false; const why = [];
     for (const seed of [0, 42, 0xdeadbeef]) {
-      const P = hubPage(ed), S = P.E.Hub.join({ modes: 'parallel' }); P.welcome({ seed }); await P.wait(1);
+      const P = hubPage(), S = P.E.Hub.join({ modes: 'parallel' }); P.welcome({ seed }); await P.wait(1);
       for (const label of ['', 'depths', 'build:hero', 'ünïcode →']) {
         const a = P.E.Hub.rng(label, seed), b = S.rng(label), c = P.sb.AIHub.rng(label), d = P.E.rng(P.E.Hub.seedOf(label, seed));
         for (let i = 0; i < 1000; i++) { const x = a(), y = b(), z = c(), w = d(); if (x !== y || x !== z || x !== w) { same = false; why.push(`${label}@${seed}#${i}`); break; } }
@@ -1242,9 +1217,9 @@ async function hubs(ed) {
   }
   // 4. the hello: the head's modes and seats
   {
-    const A = hubPage(ed, { metas: { 'hub:multiplayer': 'parallel 1-4, ghost 2-4, same-screen co-op 2', 'hub:session-players': '1-4', 'hub:session-mode': 'parallel' } }); A.E.Hub.join({});
-    const B = hubPage(ed, { metas: { 'hub:session-mode': 'race', 'hub:session-players': '2-3' } }); B.E.Hub.join({});
-    const C = hubPage(ed); C.E.Hub.join({ modes: ['moments', 'co-op'], seats: [1, 2], card: true });
+    const A = hubPage({ metas: { 'hub:multiplayer': 'parallel 1-4, ghost 2-4, same-screen co-op 2', 'hub:session-players': '1-4', 'hub:session-mode': 'parallel' } }); A.E.Hub.join({});
+    const B = hubPage({ metas: { 'hub:session-mode': 'race', 'hub:session-players': '2-3' } }); B.E.Hub.join({});
+    const C = hubPage(); C.E.Hub.join({ modes: ['moments', 'co-op'], seats: [1, 2], card: true });
     const [a, b, c] = [A, B, C].map(P => P.sent('hello')[0] || {});
     check(name('the hello leaves at join with the head\'s modes and seats (hub:multiplayer\'s online modes, else hub:session-mode\'s, older tags read as round.js reads them)'),
       JSON.stringify(a.mode) === '["parallel","ghost"]' && JSON.stringify(a.seats) === '[1,4]' && a.v === 1 && b.mode === 'ghost' && JSON.stringify(b.seats) === '[2,3]' && JSON.stringify(c.mode) === '["moments","shared-world"]' && c.card === true && a.card === false,
@@ -1258,7 +1233,7 @@ async function hubs(ed) {
     const wrong = [];
     for (const [tag, mp, moments] of heads) {
       const dealt = modesOf({ session: '1', sessionMode: tag, sessionPlayers: '1-4', multiplayer: mp || undefined, moments, tags: [] }).filter(m => ['parallel', 'ghost', 'moments', 'shared-world'].includes(m.where)).map(m => m.where);
-      const H = hubPage(ed, { metas: { 'hub:session-mode': tag, 'hub:multiplayer': mp || null, 'hub:session-players': '1-4' } }); H.E.Hub.join({});
+      const H = hubPage({ metas: { 'hub:session-mode': tag, 'hub:multiplayer': mp || null, 'hub:session-players': '1-4' } }); H.E.Hub.join({});
       const said = [].concat(H.sent('hello')[0].mode); done(H);
       if (!dealt.every(m => said.includes(m)) || said[0] !== dealt[0]) wrong.push(`${tag} | ${mp}: dealt ${dealt}, hello ${said}`);
     }
@@ -1266,7 +1241,7 @@ async function hubs(ed) {
   }
   // 5, 6. ready once and only after the welcome; the phases and the clock
   {
-    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game }); let plays = 0; S.on('play', () => plays++);
+    const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game }); let plays = 0; S.on('play', () => plays++);
     const early = S.ready(); await P.play(game, 60, .5); const before = P.sent('ready').length, ph0 = S.phase, now0 = S.now;
     P.welcome(); await P.play(game, 60, .2); const after = P.sent('ready').length, ph1 = S.phase; S.ready(); await P.play(game, 60, .2);
     P.hub('start', { in: 3000 }); await P.play(game, 60, .05); const cd = S.now, ph2 = S.phase;
@@ -1276,10 +1251,10 @@ async function hubs(ed) {
     done(P);
   }
   // 7. the lock: a press in the 3-2-1 is dropped, a key held through it is down at GO, presses after a result
-  // (lockAfterResult) and after the end are dropped; on the full engine ahead of a game's 'input' hook made after the join
+  // (lockAfterResult) and after the end are dropped, ahead of a game's 'input' hook made after the join
   {
-    const P = hubPage(ed), game = hubGame(P, { tick: ed === 'agent' }), I = game.input, S = game.S = P.E.Hub.join({ game, lockAfterResult: true, score: () => 1 }), hooked = [];
-    if (game.hook) game.hook('input', () => hooked.push(I.pressed('jump')));
+    const P = hubPage(), game = hubGame(P), I = game.input, S = P.E.Hub.join({ game, lockAfterResult: true, score: () => 1 }), hooked = [];
+    game.hook('input', () => hooked.push(I.pressed('jump')));
     P.welcome(); await P.play(game, 60, .2); S.ready(); await P.play(game, 60, .1);
     P.hub('start', { in: 3000 }); await P.play(game, 60, 1);
     const k0 = game.seen.length; I.press('KeyZ'); await P.play(game, 60, .2); const inCount = game.seen.slice(k0), hookIn = hooked.slice(-12);
@@ -1290,13 +1265,13 @@ async function hubs(ed) {
     check(name('the input lock: a press in the 3-2-1 dropped, held through it down at GO; one in play counts; after a result (lockAfterResult) and after the end dropped'),
       inCount.every(s => !s.pressed) && inCount.some(s => s.down) && atGo.every(s => s.down && !s.pressed) && inPlay.some(s => s.pressed) && afterResult.every(s => !s.pressed) && afterEnd.every(s => !s.pressed),
       JSON.stringify({ inCount: inCount.some(s => s.pressed), atGo, inPlay: inPlay.some(s => s.pressed), afterResult: afterResult.some(s => s.pressed), afterEnd: afterEnd.some(s => s.pressed) }));
-    if (game.hook) check(name('the lock runs ahead of a game\'s own \'input\' hook made after the join'), hookIn.length && hookIn.every(x => !x), JSON.stringify(hookIn));
+    check(name('the lock runs ahead of a game\'s own \'input\' hook made after the join'), hookIn.length && hookIn.every(x => !x), JSON.stringify(hookIn));
     done(P);
   }
   // 8. progress: once a second of play at 30, 60 and 144 Hz, labels cut to 24; none before play, after a result or
   // after time-up; none in moments or a shared world
   for (const hz of [30, 60, 144]) {
-    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, score: () => ({ score: Math.max(0, Math.round(S.now * 10)), label: 'Depth 3 · 41 kills and a long tail' }) });
+    const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game, score: () => ({ score: Math.max(0, Math.round(S.now * 10)), label: 'Depth 3 · 41 kills and a long tail' }) });
     P.welcome(); await P.play(game, hz, .2); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, hz, 2.9);
     const before = P.sent('progress').length; await P.play(game, hz, .1 + 10); const ten = P.sent('progress').length;
     S.result({ score: 7 }); await P.play(game, hz, 2.5); const res = P.sent('progress').length;
@@ -1304,7 +1279,7 @@ async function hubs(ed) {
     done(P);
   }
   for (const mode of ['moments', 'shared-world', 'ghost']) {
-    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 3 });
+    const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 3 });
     P.welcome({ mode, moment: mode === 'moments' ? 'reach-edge' : undefined }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 5);
     const n = P.sent('progress').length; P.hub('time-up', { graceMs: 5000 }); await P.play(game, 60, 3);
     check(name(`progress in ${mode}: ${mode === 'ghost' ? 'some in play, none after time-up' : 'none'}`), mode === 'ghost' ? n > 0 && P.sent('progress').length === n : n === 0 && P.sent('progress').length === 0, `${n} ${P.sent('progress').length}`);
@@ -1313,24 +1288,24 @@ async function hubs(ed) {
   // 9. result: once; refused before start; a time of 0 is no time; nothing finite, nothing posted; moments' won and time;
   // what is not JSON left out with no warning from the client
   {
-    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game });
+    const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game });
     const pre = S.result({ score: 1 }); P.welcome(); await P.play(game, 60, .1); const card = S.result({ score: 1 });
     S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 3.2);
     const none = S.result({ time: -1 }), zero = S.result({ time: 0, score: 5 }), again = S.result({ score: 6 });
     const r = P.sent('result');
     check(name('result: refused before the welcome and before start; { time: -1 } posts nothing; { time: 0, score: 5 } the score alone; once'), !pre && !card && !none && zero && !again && r.length === 1 && r[0].score === 5 && !('time' in r[0]) && S.reported && S.outcome.score === 5, JSON.stringify(r));
     done(P);
-    const M = hubPage(ed), mg = hubGame(M), SM = M.E.Hub.join({ game: mg }); M.welcome({ mode: 'moments', moment: 'reach-edge' }); SM.ready(); M.hub('start', { in: 3000 }); await M.play(mg, 60, 4.5);
+    const M = hubPage(), mg = hubGame(M), SM = M.E.Hub.join({ game: mg }); M.welcome({ mode: 'moments', moment: 'reach-edge' }); SM.ready(); M.hub('start', { in: 3000 }); await M.play(mg, 60, 4.5);
     const cyc = {}; cyc.self = cyc; SM.result({ won: 1, stats: cyc, awards: [{ title: 'Quick', detail: 'under 2 s' }] }); const mr = M.sent('result')[0] || {};
     check(name('a moment\'s result: won made true, the time filled in (ms of play), a field that is not JSON left out, no client warning'), mr.won === true && Number.isFinite(mr.time) && Math.abs(mr.time - 1500) < 60 && !('stats' in mr) && mr.awards.length === 1 && !M.warned().length, JSON.stringify(mr));
     done(M);
   }
   // 10. finish: a non-host refused with no post and no warning; the host refused in the 3-2-1; standings made whole
   {
-    const H = hubPage(ed), hg = hubGame(H), SH = H.E.Hub.join({ game: hg }); H.welcome({ mode: 'shared-world', n: 3 }); SH.ready(); H.hub('start', { in: 3000 }); await H.play(hg, 60, 1);
+    const H = hubPage(), hg = hubGame(H), SH = H.E.Hub.join({ game: hg }); H.welcome({ mode: 'shared-world', n: 3 }); SH.ready(); H.hub('start', { in: 3000 }); await H.play(hg, 60, 1);
     const early = SH.finish({ standings: [[0, 1, 2]] }); await H.play(hg, 60, 2.1);
     const ok = SH.finish({ standings: [[2, 9], [2, 0]], scores: { 0: 3, 2: 5 }, won: true }), f = H.sent('finish');
-    const N = hubPage(ed), ng = hubGame(N), SN = N.E.Hub.join({ game: ng }); N.welcome({ mode: 'shared-world', n: 3, me: 1 }); SN.ready(); N.hub('start', { in: 3000 }); await N.play(ng, 60, 3.2);
+    const N = hubPage(), ng = hubGame(N), SN = N.E.Hub.join({ game: ng }); N.welcome({ mode: 'shared-world', n: 3, me: 1 }); SN.ready(); N.hub('start', { in: 3000 }); await N.play(ng, 60, 3.2);
     const lines0 = N.lines.length, non = SN.finish({ standings: [[0, 1, 2]] });
     check(name('finish: the host\'s once play has begun (refused in the 3-2-1), standings made whole ([[2, 9], [2, 0]] of three is [[2], [0], [1]]); a non-host refused with no post and no warning'),
       !early && ok && f.length === 1 && JSON.stringify(f[0].standings) === '[[2],[0],[1]]' && f[0].won === true && f[0].scores[2] === 5 && !non && !N.sent('finish').length && N.lines.length === lines0,
@@ -1343,7 +1318,7 @@ async function hubs(ed) {
     const cases = [];
     for (const [what, o, mode] of [['the default (the last score)', {}, 'parallel'], ['a handler that reports', { handler: true }, 'parallel'], ['a final that throws', { final: () => { throw new Error('test'); } }, 'ghost'],
       ['a moment\'s final', { final: () => ({ won: true }) }, 'moments'], ['a shared world\'s host', {}, 'shared-world']]) {
-      const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 42, final: o.final }); let order = [];
+      const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 42, final: o.final }); let order = [];
       if (o.handler) S.on('time-up', () => { order.push('handler'); S.result({ score: 99 }); });
       P.welcome({ mode, moment: mode === 'moments' ? 'survive-it' : undefined }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 4.5);
       const n0 = P.posts.length; P.hub('time-up', { graceMs: 5000 }); const now = P.posts.slice(n0).filter(m => m.type === 'result' || m.type === 'finish');
@@ -1357,8 +1332,8 @@ async function hubs(ed) {
   // 12. the end: the game's handlers once, then the music stops, the sound mutes, input clears, game.stop(); nothing
   // posted after it, send refused
   {
-    const P = hubPage(ed), game = hubGame(P), A = game.audio; let stops = 0, musics = 0, ends = 0; const stop = game.stop.bind(game); game.stop = () => (stops++, stop());
-    if (A.stopMusic) { const sm = A.stopMusic.bind(A); A.stopMusic = (...a) => (musics++, sm(...a)); }
+    const P = hubPage(), game = hubGame(P), A = game.audio; let stops = 0, musics = 0, ends = 0; const stop = game.stop.bind(game); game.stop = () => (stops++, stop());
+    const sm = A.stopMusic.bind(A); A.stopMusic = (...a) => (musics++, sm(...a));
     const S = P.E.Hub.join({ game, state: () => ({ x: 1 }) }); S.on('end', () => ends++);
     P.welcome({ mode: 'ghost' }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 4); game.input.press('KeyZ'); await P.play(game, 60, .1);
     P.hub('end', { reason: 'finished', standings: [[0], [1]] }); const n = P.posts.length; P.hub('end', { reason: 'void' });
@@ -1369,7 +1344,7 @@ async function hubs(ed) {
   }
   // 12b. an end that comes while the game's boot still runs: the boot starts the loop as it ends, so game.stop() again then
   {
-    const P = hubPage(ed), game = new P.E.Game({ headless: true }); let stops = 0, rel = null; const stop = game.stop.bind(game); game.stop = () => (stops++, stop());
+    const P = hubPage(), game = new P.E.Game({ headless: true }); let stops = 0, rel = null; const stop = game.stop.bind(game); game.stop = () => (stops++, stop());
     game.start({ scenes: { a: { update() {}, draw() {} } }, scene: 'a', boot: { steps: [['wait', () => new Promise(r => { rel = r; })]] } });
     P.E.Hub.join({ game }); P.welcome(); await P.wait(10);
     P.hub('end', { reason: 'void' }); const before = { stops, scene: game.sceneName }; rel(); await P.wait(10);
@@ -1378,11 +1353,11 @@ async function hubs(ed) {
     done(P);
   }
   // 13. the stream: 30 frames a second in ghost at 24, 30, 60, 120 and 144 Hz, and across a 300 ms stall; none in
-  // parallel or moments; nothing refused, no client warning (the agent edition on its fallback timer)
+  // parallel or moments; nothing refused, no client warning
   {
     const out = [];
     for (const hz of [24, 30, 60, 120, 144]) {
-      const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, state: b => ({ x: Math.round(S.now * 100) / 100, n: b.n }) });
+      const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game, state: b => ({ x: Math.round(S.now * 100) / 100, n: b.n }) });
       P.welcome({ mode: 'ghost' }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, hz, 3.5);
       const a = P.sent('send').length; await P.play(game, hz, 3); const b = P.sent('send').length;
       await P.play(game, hz, 1); P.stall(300); await P.play(game, hz, 2 - .3 + (1 / hz) * 0); const c = P.sent('send').length;
@@ -1391,7 +1366,7 @@ async function hubs(ed) {
     }
     check(name('ghost frames: 30 ± 1 a second at 24, 30, 60, 120 and 144 Hz, and over 3 s with a 300 ms stall; unreliable; nothing refused'), out.every(r => Math.abs(r.steady - 30) <= 1 && Math.abs(r.stalled - 30) <= 1 && !r.refused && !r.reliable), JSON.stringify(out));
     for (const mode of ['parallel', 'moments']) {
-      const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, state: () => ({ x: 1 }) }); P.welcome({ mode }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 5);
+      const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game, state: () => ({ x: 1 }) }); P.welcome({ mode }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 5);
       check(name(`${mode}: no frames, and send refused`), !P.sent('send').length && !S.send({ a: 1 }), String(P.sent('send').length));
       done(P);
     }
@@ -1400,12 +1375,12 @@ async function hubs(ed) {
   // a ghost's one-off rides in a frame (the rate unchanged) and arrives as its data alone; a shared world's goes at once
   // within its reserve, then waits in order
   {
-    const P = hubPage(ed), game = hubGame(P), big = 'x'.repeat(1500), S = P.E.Hub.join({ game, state: () => ({ x: 1, pad: S.now > 1 && S.now < 2 ? big : '' }) });
+    const P = hubPage(), game = hubGame(P), big = 'x'.repeat(1500), S = P.E.Hub.join({ game, state: () => ({ x: 1, pad: S.now > 1 && S.now < 2 ? big : '' }) });
     P.welcome({ mode: 'ghost', n: 3 }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 3.5);
     const huge = S.send({ s: 'x'.repeat(16385) }), a = P.sent('send').length, one = S.send({ hi: 'there' }, { to: 2 }), all = S.send([1, 2, 3]);
     await P.play(game, 60, 1); const b = P.sent('send').length, rode = P.sent('send').filter(m => m.data.e), packets = P.lines.filter(l => /several packets/.test(l)).length;
     await P.play(game, 60, 1.5);
-    const R = hubPage(ed), rg = hubGame(R), SR = R.E.Hub.join({ game: rg }), got = [];
+    const R = hubPage(), rg = hubGame(R), SR = R.E.Hub.join({ game: rg }), got = [];
     SR.on('message', (d, from) => got.push([d, from])); R.welcome({ mode: 'ghost', n: 3, me: 2 }); SR.ready(); R.hub('start', { in: 3000 }); await R.play(rg, 60, .5);
     for (const m of rode) R.hub('message', { from: 0, data: m.data });
     await R.play(rg, 60, .1);
@@ -1417,11 +1392,11 @@ async function hubs(ed) {
     // a 9 KB one-off through in a beat; everything arrives, in order, and the client never speaks
     const rides = [];
     for (const [what, sizes, fat] of [['two of 9 KB', [9000, 9000], false], ['eight of 2.1 KB', Array(8).fill(2100), false], ['one of 9 KB beside an 8 KB state (over 16 KB together)', [9000], true]]) {
-      const G = hubPage(ed), gg = hubGame(G), SG = G.E.Hub.join({ game: gg, score: () => 1, state: () => ({ a: 1, x: Math.round(SG.now * 100), pad: fat ? 'p'.repeat(8000) : '' }) });
+      const G = hubPage(), gg = hubGame(G), SG = G.E.Hub.join({ game: gg, score: () => 1, state: () => ({ a: 1, x: Math.round(SG.now * 100), pad: fat ? 'p'.repeat(8000) : '' }) });
       G.welcome({ mode: 'ghost', n: 2 }); SG.ready(); G.hub('start', { in: 3000 }); await G.play(gg, 60, 3.5);
       const g0 = G.sent('send').length, ok = sizes.map((n, i) => SG.send({ i, pad: 'z'.repeat(n) }));
       await G.play(gg, 60, 2); const fr = G.sent('send').slice(g0), withE = fr.map((m, j) => m.data.e ? j : -1).filter(j => j >= 0);
-      const longest = Math.max(...fr.map(m => JSON.stringify(m.data).length)), Rv = hubPage(ed), rg2 = hubGame(Rv), SRv = Rv.E.Hub.join({ game: rg2 }), got = [];
+      const longest = Math.max(...fr.map(m => JSON.stringify(m.data).length)), Rv = hubPage(), rg2 = hubGame(Rv), SRv = Rv.E.Hub.join({ game: rg2 }), got = [];
       SRv.on('message', d => got.push(d.i)); Rv.welcome({ mode: 'ghost', n: 2, me: 1 }); SRv.ready(); Rv.hub('start', { in: 3000 }); await Rv.play(rg2, 60, .5);
       for (const m of fr) Rv.hub('message', { from: 0, data: m.data });
       await Rv.play(rg2, 60, .1);
@@ -1433,7 +1408,7 @@ async function hubs(ed) {
       rides.every(r => r.ok && Math.abs(r.frames - 30) <= 1 && r.longest <= 16384 && !r.refused && !r.lines && r.got.join() === [0, 1, 2, 3, 4, 5, 6, 7].slice(0, r === r2 ? 8 : r === r9 ? 2 : 1).join())
         && r9.withE.length === 2 && r9.withE[1] === r9.withE[0] + 1 && r9.states === 2 && r2.per.join() === '7,1' && r2.withE[1] === r2.withE[0] + 1 && r2.states === 2 && rf.withE.length === 1 && rf.states === 0,
       JSON.stringify(rides));
-    const W = hubPage(ed), wg = hubGame(W), SW = W.E.Hub.join({ game: wg, state: () => ({ i: 1 }) }); W.welcome({ mode: 'shared-world', n: 2, me: 1 }); SW.ready(); W.hub('start', { in: 3000 }); await W.play(wg, 60, 3.5);
+    const W = hubPage(), wg = hubGame(W), SW = W.E.Hub.join({ game: wg, state: () => ({ i: 1 }) }); W.welcome({ mode: 'shared-world', n: 2, me: 1 }); SW.ready(); W.hub('start', { in: 3000 }); await W.play(wg, 60, 3.5);
     const w0 = W.sent('send').filter(m => m.data.h === 'm').length; let yes = 0, no = 0;
     for (let i = 0; i < 160; i++) (SW.send({ i }, { to: 0 }) ? yes++ : no++);
     const at = W.sent('send').filter(m => m.data.h === 'm').length - w0; await W.play(wg, 60, 3); const all2 = W.sent('send').filter(m => m.data.h === 'm');
@@ -1446,7 +1421,7 @@ async function hubs(ed) {
   // of order slot in and a repeat is dropped, carried on for ahead then held, lag the 90th percentile; view eases a late
   // frame's correction in over .1 s and snaps past snap
   {
-    const Tr = P => new P.E.Hub.Track({ angles: ['f'], area: 'a', keep: 5 }), P = hubPage(ed), E2 = P.E;
+    const Tr = P => new P.E.Hub.Track({ angles: ['f'], area: 'a', keep: 5 }), P = hubPage(), E2 = P.E;
     const t = Tr(P); t.push(0, { a: 1, x: 0, f: 3 }); t.push(1, { a: 1, x: 10, f: -3 }); t.push(2, { a: 2, x: 50, f: 0 });
     const ok1 = t.at(0).x === 0 && t.at(1).x === 10 && t.at(.5).x === 5 && Math.abs(Math.abs(t.at(.5).f) - Math.PI) < .01 && t.at(1.5).x === 10 && t.at(1.5).a === 1 && t.at(2).a === 2;
     const o = Tr(P); o.push(0, { x: 0 }); o.push(1, { x: 10 }); const slot = o.push(.5, { x: 99 }), dup = o.push(.5, { x: 1 });
@@ -1471,8 +1446,8 @@ async function hubs(ed) {
   // 16. the card: answer() only with join's card, from the first card event until start; Enter held across ticks
   // answers once
   {
-    const P = hubPage(ed), game = hubGame(P, { tick: ed === 'agent' }), S = game.S = P.E.Hub.join({ game, card: true });
-    const N = hubPage(ed), S2 = N.E.Hub.join({});
+    const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game, card: true });
+    const N = hubPage(), S2 = N.E.Hub.join({});
     P.welcome(); N.welcome(); await P.wait(10); S.ready(); S2.ready(); await P.play(game, 60, .2);
     const none = S2.answer('ready'), first = S.answer('ready');
     P.hub('card', { left: 9000, paused: false, starting: false, ready: [], asking: 0, asked: false }); await P.play(game, 60, .1);
@@ -1485,7 +1460,7 @@ async function hubs(ed) {
   // 17, 18. a leave: the seat's left set, its Track dropped, others() without it; a host leaving parallel changes nothing;
   // an event this module doesn't know passes to AIHub.on
   {
-    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, state: () => ({ a: 1, x: 0 }) }), left = [], foo = [];
+    const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game, state: () => ({ a: 1, x: 0 }) }), left = [], foo = [];
     S.on('leave', e => left.push(e)); S.on('foo', d => foo.push(d));
     P.welcome({ mode: 'ghost', n: 3 }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 3.2);
     for (let i = 0; i < 20; i++) { for (const from of [1, 2]) P.hub('message', { from, data: { h: 's', t: Math.round(S.now * 1000), n: i, d: { a: from === 2 ? 2 : 1, x: i } } }); await P.play(game, 60, 1 / 30); }
@@ -1495,7 +1470,7 @@ async function hubs(ed) {
     check(name('a leave: the seat\'s left set, its Track dropped, others() without it (others(area) by the frames\' area); an unknown event passes to AIHub.on'),
       before === '1' && anyArea === 2 && after === '1' && S.players[2].left === 'left' && S.track(2) === null && left.length === 1 && left[0].id === 2 && foo.length === 1 && foo[0].bar === 1, JSON.stringify({ before, anyArea, after, left, foo }));
     done(P);
-    const H = hubPage(ed), hg = hubGame(H), SH = H.E.Hub.join({ game: hg, score: () => 5 }); H.welcome({ me: 1, host: 0 }); SH.ready(); H.hub('start', { in: 3000 }); await H.play(hg, 60, 4);
+    const H = hubPage(), hg = hubGame(H), SH = H.E.Hub.join({ game: hg, score: () => 5 }); H.welcome({ me: 1, host: 0 }); SH.ready(); H.hub('start', { in: 3000 }); await H.play(hg, 60, 4);
     H.hub('leave', { id: 0, reason: 'left' }); await H.play(hg, 60, 1.5); const res = SH.result({ score: 3 });
     check(name('the host leaving a parallel round changes nothing (progress goes on, the result is taken)'), res && SH.phase === 'play' && H.sent('progress').length >= 2 && H.sent('result').length === 1, JSON.stringify({ res, phase: SH.phase }));
     done(H);
@@ -1503,7 +1478,7 @@ async function hubs(ed) {
   // 20. a local round: the welcome at once, start .5 s after ready(), time-up at the limit, the end after the grace;
   // S.rng is E.Hub.rng's; nothing posted
   {
-    const P = hubPage(ed, { search: '' }), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 1, local: { seed: 7, limit: 10 } }), ev = [];
+    const P = hubPage({ search: '' }), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 1, local: { seed: 7, limit: 10 } }), ev = [];
     for (const e of ['start', 'play', 'time-up', 'end']) S.on(e, () => ev.push(e + '@' + Math.round(P.T / 100) / 10));
     await P.play(game, 60, .2); const ph0 = S.phase; S.ready(); await P.play(game, 60, 20);
     const same = S.rng('x')() === P.E.Hub.rng('x', 7)();
@@ -1516,14 +1491,14 @@ async function hubs(ed) {
   // drained; then the loop left running after the end (stopOnEnd false) takes no key; a game with no score() in ghost
   // still reports progress (0, and a warning); a rate under 30 is raised to the hub's 30 (and a warning)
   {
-    const Q = hubPage(ed), qg = hubGame(Q), SQ = Q.E.Hub.join({ game: qg }), got = [];
+    const Q = hubPage(), qg = hubGame(Q), SQ = Q.E.Hub.join({ game: qg }), got = [];
     Q.welcome({ mode: 'shared-world', me: 1, host: 0 }); await Q.play(qg, 60, .2);
     Q.hub('message', { from: 0, data: { h: 'm', d: 1 } }); Q.hub('message', { from: 0, data: { h: 'm', d: 2 } });
     SQ.on('message', d => got.push(d)); Q.hub('message', { from: 0, data: { h: 'm', d: 3 } }); const sync = got.length;
     await Q.wait(10); Q.hub('message', { from: 0, data: { h: 'm', d: 4 } });
     check(name('events kept before a handler attached are delivered first, in order, then what came meanwhile (as the client does)'), sync === 0 && got.join() === '1,2,3,4', JSON.stringify({ sync, got }));
     done(Q);
-    const P = hubPage(ed), game = hubGame(P, { tick: ed === 'agent' }), S = game.S = P.E.Hub.join({ game, stopOnEnd: false, state: () => ({ x: 1 }), rate: 20 });
+    const P = hubPage(), game = hubGame(P), S = P.E.Hub.join({ game, stopOnEnd: false, state: () => ({ x: 1 }), rate: 20 });
     P.welcome({ mode: 'ghost' }); await P.play(game, 60, .2); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 3.5);
     const a = P.sent('send').length; await P.play(game, 60, 3); const perS = (P.sent('send').length - a) / 3, prog = P.sent('progress');
     P.hub('end', { reason: 'finished', standings: [[0], [1]] }); await P.play(game, 60, .1);
@@ -1542,7 +1517,7 @@ async function hubs(ed) {
   // ready(). A server's copy answers nothing (Enter posts none). Nothing posted by a local round
   {
     const at = (P, t0) => +((P.T - t0) / 1000).toFixed(2), tap = async (P, game, code) => { game.input.press(code); await P.play(game, 60, .1); game.input.release(code); await P.play(game, 60, .05); };
-    const P = hubPage(ed, { search: '' }), game = hubGame(P, { tick: ed === 'agent' }), S = game.S = P.E.Hub.join({ game, card: true, moreKeys: ['KeyT'], score: () => 1, local: { seed: 7, players: 3, card: 6 } });
+    const P = hubPage({ search: '' }), game = hubGame(P), S = P.E.Hub.join({ game, card: true, moreKeys: ['KeyT'], score: () => 1, local: { seed: 7, players: 3, card: 6 } });
     const cards = [], ev = [], said = { ready: 0, more: 0 }; let t0 = 0;
     S.on('card', e => cards.push(Object.assign({ at: at(P, t0) }, JSON.parse(JSON.stringify(e)))));
     for (const e of ['start', 'play']) S.on(e, () => ev.push(e + '@' + at(P, t0)));
@@ -1563,7 +1538,7 @@ async function hubs(ed) {
       JSON.stringify(got));
     done(P);
     // a round of one: T pauses it, again and it runs on; Triangle asks, Cross readies (and so it starts)
-    const O = hubPage(ed, { search: '' }), og = hubGame(O, { tick: ed === 'agent' }), SO = og.S = O.E.Hub.join({ game: og, card: true, moreKeys: ['KeyT'], local: { seed: 3, card: 6 } }), oc = [];
+    const O = hubPage({ search: '' }), og = hubGame(O), SO = O.E.Hub.join({ game: og, card: true, moreKeys: ['KeyT'], local: { seed: 3, card: 6 } }), oc = [];
     SO.on('card', e => oc.push(JSON.parse(JSON.stringify(e))));
     await O.play(og, 60, .2); const o0 = O.T; SO.ready();
     await O.play(og, 60, .5); await tap(O, og, 'KeyT'); const held = oc.at(-1);
@@ -1577,13 +1552,13 @@ async function hubs(ed) {
       JSON.stringify(so));
     done(O);
     // without join's card: the same local round has no card, and starts .5 s after ready()
-    const N = hubPage(ed, { search: '' }), ng = hubGame(N, { tick: ed === 'agent' }), SN = ng.S = N.E.Hub.join({ game: ng, score: () => 1, local: { seed: 7, players: 3, card: 6 } }), nc = [], ns = [];
+    const N = hubPage({ search: '' }), ng = hubGame(N), SN = N.E.Hub.join({ game: ng, score: () => 1, local: { seed: 7, players: 3, card: 6 } }), nc = [], ns = [];
     SN.on('card', e => nc.push(e)); SN.on('start', () => ns.push(+((N.T - n0) / 1000).toFixed(2)));
     await N.play(ng, 60, .2); const n0 = N.T; SN.ready(); await N.play(ng, 60, 1);
     check(name('a local round without join\'s card: no card event, the start .5 s after ready()'), !nc.length && ns.length === 1 && Math.abs(ns[0] - .5) <= .04 && !SN.answer('ready') && !N.posts.length, JSON.stringify({ cards: nc.length, start: ns }));
     done(N);
     // a server's copy (a shared world hosted by one more copy, no player): a card event comes, and it answers nothing
-    const V = hubPage(ed), vg = hubGame(V, { tick: ed === 'agent' }), SV = vg.S = V.E.Hub.join({ game: vg, card: true, moreKeys: ['KeyT'] });
+    const V = hubPage(), vg = hubGame(V), SV = V.E.Hub.join({ game: vg, card: true, moreKeys: ['KeyT'] });
     V.welcome({ mode: 'shared-world', server: true, n: 2 }); await V.play(vg, 60, .1); SV.ready(); await V.play(vg, 60, .2);
     V.hub('card', { left: 9000, paused: false, starting: false, ready: [], asking: 0, asked: false }); await V.play(vg, 60, .1);
     await tap(V, vg, 'Enter'); await tap(V, vg, 'KeyT'); const sv = SV.answer('ready');
@@ -1623,8 +1598,8 @@ function worldOf(E, o = {}) {
   N.step = (times = 1, each) => { for (let i = 0; i < times; i++) { N.k++; N.t = N.k / 60; N.deliver(); for (const c of N.copies) { if (N.k % 2 && !c.mute) N.stream(c); c.W.tick(1 / 60); c.taps.clear(); if (each) each(c, 1 / 60); c.update(1 / 60); } } return N; };
   return N;
 }
-function hubWorlds(E, ed) {
-  const name = s => `${ed}: E.HubWorld: ${s}`, J = JSON.stringify, near = (a, b, e = 1e-6) => Math.abs(a - b) <= e, frames = (N, f) => N.sent.filter(m => m.kind === 'frame' && m.from === N.host.S.me).map(m => m.d).filter(f || (() => true)), items = N => N.sent.filter(m => m.kind === 'message' && m.from === N.host.S.me && m.d.e).flatMap(m => m.d.e);
+function hubWorlds(E) {
+  const name = s => `E.HubWorld: ${s}`, J = JSON.stringify, near = (a, b, e = 1e-6) => Math.abs(a - b) <= e, frames = (N, f) => N.sent.filter(m => m.kind === 'frame' && m.from === N.host.S.me).map(m => m.d).filter(f || (() => true)), items = N => N.sent.filter(m => m.kind === 'message' && m.from === N.host.S.me && m.d.e).flatMap(m => m.d.e);
   /** a kind of things on a copy: { list, born, make, pack, apply, gone } over c[key], a thing { x, y }; what went is in c.went */
   const things = (c, key = 'list', more = {}) => { c[key] = []; c.went = c.went || []; return Object.assign({ list: () => c[key], born: o => ({ x: o.x }), make: (id, d) => ({ id, x: d.x, y: 0, made: true }), pack: o => [o.x, o.y || 0], lerp: [0, 1], apply: (o, r) => { o.x = r[0]; o.y = r[1]; }, why: o => o.why, gone: (o, why) => c.went.push([o.id, why]) }, more); };
   // 1. outside a shared world: every call is safe and does nothing
@@ -1807,12 +1782,12 @@ function hubWorlds(E, ed) {
   }
 }
 /** E.HubWorld on E.Hub over 52in1's own client, a copy a page (hubPage), the hub played by the test */
-async function hubWorldPages(ed) {
-  const name = s => `${ed}: E.HubWorld on E.Hub: ${s}`, J = JSON.stringify;
+async function hubWorldPages() {
+  const name = s => `E.HubWorld on E.Hub: ${s}`, J = JSON.stringify;
   const page = (welcome, o = {}) => {
-    const P = hubPage(ed, { modules: ['hub-world'], ...o.page }), c = { P, list: [], states: 0, steps: 0 };
-    const game = c.game = hubGame(P, { tick: ed === 'agent', update: dt => { if (c.W && ed === 'agent') c.W.tick(dt); c.steps++; for (const t of c.list) if (c.W.host) t.x += 60 * dt; if (o.update) o.update(c); c.W.apply(dt); c.W.sweep(); } });
-    const S = c.S = game.S = P.E.Hub.join({ game, modes: 'shared-world', world: b => c.W.world(b), state: b => (c.states++, c.W.state(b)), local: o.local });
+    const P = hubPage({ modules: ['hub-world'], ...o.page }), c = { P, list: [], states: 0, steps: 0 };
+    const game = c.game = hubGame(P, { update: dt => { c.steps++; for (const t of c.list) if (c.W.host) t.x += 60 * dt; if (o.update) o.update(c); c.W.apply(dt); c.W.sweep(); } });
+    const S = c.S = P.E.Hub.join({ game, modes: 'shared-world', world: b => c.W.world(b), state: b => (c.states++, c.W.state(b)), local: o.local });
     c.W = P.E.HubWorld.join(S, { game, kinds: { a: { list: () => c.list, born: t => t.x, make: (id, x) => ({ x }), pack: t => [Math.round(t.x * 10) / 10], lerp: [0], apply: (t, r) => { t.x = r[0]; } } }, input: { actions: ['jump', 'right'], of: () => game.input } });
     if (welcome) { P.welcome({ mode: 'shared-world', play: 'versus', ...welcome }); S.ready(); P.hub('start', { in: 3000 }); }
     return c;
@@ -1852,7 +1827,7 @@ async function hubWorldPages(ed) {
   }
   check(name('no line from the client ([AIHub]) in any of these'), !lines.length, lines.slice(0, 3).join(' | '));
 }
-for (const [ed, file] of EDITIONS) { await hubs(ed); console.log(`\n${ed} edition: E.HubWorld, its copies on one wire (Node)`); hubWorlds(load(file, { console: { log() {}, warn() {}, error() {}, info() {} } }), ed); await hubWorldPages(ed); }
+await hubs(); console.log('\nE.HubWorld, its copies on one wire (Node)'); hubWorlds(load({ console: { log() {}, warn() {}, error() {}, info() {} } })); await hubWorldPages();
 
 if (process.argv.includes('--node')) { console.log(failures.length ? `\nFAILED ${failures.length} of ${passed + failures.length}:\n  ${failures.join('\n  ')}` : `\nall ${passed} checks without a browser passed`); process.exit(failures.length ? 1 : 0); }
 // the lifecycle in a page: dispose() takes the engine's listeners away; loop: false runs only by advance()
@@ -1871,7 +1846,7 @@ const LIFE = () => {
   h.stop(); h.dispose();
   return out;
 };
-// the third-person kit's drawing (full edition): a footprint lifts a canopy over the tower under it, the decorate hook
+// the third-person kit's drawing: a footprint lifts a canopy over the tower under it, the decorate hook
 // paints wall faces as they bake, r.marker turns into an arrow at the edge, r.sightCone stops at a wall
 const DRAW3P = () => {
   const E = My3D2dge, out = { faces: [] }, mode = {};
@@ -1885,7 +1860,7 @@ const DRAW3P = () => {
     if (mode.canopy) r.queue(C, C - 16, 60, g => { const c = [r.w(C - w, C - 16 - w, 60), r.w(C + w, C - 16 - w, 60), r.w(C + w, C - 16 + w, 60), r.w(C - w, C - 16 + w, 60)], tip = r.w(C, C - 16, 76);
       for (let i = 0; i < 4; i++) E.px.poly(g, [c[i], c[(i + 1) % 4], tip], '#ff00ff'); }, mode.canopy === 'footprint' ? { footprint: [C - w, C - 16 - w, C + w, C - 16 + w] } : {});
     if (mode.marker) r.marker(mode.marker[0], mode.marker[1], 0, { color: '#ff00ff' });
-    if (mode.cone && r.sightCone) r.sightCone({ x: 120, y: C - 16, z: 0, facing: Math.PI }, { range: 150, fov: .5, color: '#00ffff', alpha: 1, map: mode.cone === 'map' ? map : undefined });
+    if (mode.cone) r.sightCone({ x: 120, y: C - 16, z: 0, facing: Math.PI }, { range: 150, fov: .5, color: '#00ffff', alpha: 1, map: mode.cone === 'map' ? map : undefined });
   } });
   game.follow({ x: C, y: C - 16, z: 0 }, { z: 20 });
   const frame = m => { for (const k in mode) delete mode[k]; Object.assign(mode, m); game.advance(1 / 120, { draw: true }); };
@@ -1898,7 +1873,7 @@ const DRAW3P = () => {
   frame({ cone: 'map' }); out.coneMap = count('#00ffff');
   return out;
 };
-// the x-ray (full edition): a hero behind a tall wall or a tall prop shows through it (a checker of its color in the
+// the x-ray: a hero behind a tall wall or a tall prop shows through it (a checker of its color in the
 // 'dither' style, so it can be counted), not behind a cut-down wall or low grass; hides: true makes a low prop hide; the
 // outline is on by default and outline: false leaves it out
 const XRAY = () => {
@@ -1969,27 +1944,27 @@ const CARD = ([use, surf, entry, worked]) => {
   mode.use = true; game.advance(1 / 120, { draw: true }); out.withUse = lit();
   out.solids = (map.solids || []).length; out.icon = !!(out.icon && out.icon.w);
   out.stool = !!E.SHAPES.stool; out.cards = Object.keys(cards);
-  if (E.shapeInfo && E.SHAPES.barrel) { out.drawn = ['stool', ...out.cards.map(k => 'card-' + k)].filter(id => (E.shapeInfo(id, { view: E.VIEWS.iso }) || {}).pixels > 20); }
+  out.drawn = ['stool', ...out.cards.map(k => 'card-' + k)].filter(id => (E.shapeInfo(id, { view: E.VIEWS.iso }) || {}).pixels > 20);
   out.level = !!(level && level.w); out.mossy = !!E.MATERIALS.mossy;
   console.warn = warn; return out;
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-for (const [ed, file] of EDITIONS) {
-  console.log(`\n${ed} edition (Chromium, virtual clock)`);
-  const html = '<!doctype html><html><body style="margin:0"><canvas id="screen"></canvas><script>(' + CLOCK + ')()</script><script>' + engineSource(ed).replace(/<\/script/gi, '<\\/script') + '</script></body></html>';
+{
+  console.log('\nin Chromium, on a virtual clock');
+  const html = '<!doctype html><html><body style="margin:0"><canvas id="screen"></canvas><script>(' + CLOCK + ')()</script><script>' + engineSource().replace(/<\/script/gi, '<\\/script') + '</script></body></html>';
   const run = async (fn, arg) => {
     const page = await browser.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await page.setContent(html);
     let r; try { r = await page.evaluate(fn, arg); } catch (e) { await page.close(); throw new Error(e.message + (errors.length ? '\n  page errors: ' + errors.join(' | ') : '')); }
     await page.close();
-    if (errors.length) check(`${ed}: no errors`, false, errors.join(' | '));
+    if (errors.length) check('no errors', false, errors.join(' | '));
     return r;
   };
   const rates = {};
   for (const hz of [60, 90, 120, 144]) rates[hz] = await run(PLAY, hz);
   for (const hz of [60, 90, 120, 144]) console.log(`  ${String(hz).padStart(3)} Hz: steps per frame ${rates[hz].steps.join(',')}..., ${rates[hz].total} in 2.5 s, jump peak ${rates[hz].peak.toFixed(4)}, state ${rates[hz].state}`);
-  for (const hz of [90, 120, 144]) check(`${ed}: the same state at ${hz} Hz as at 60 Hz`, rates[hz].state === rates[60].state, rates[hz].state + ' vs ' + rates[60].state);
+  for (const hz of [90, 120, 144]) check(`the same state at ${hz} Hz as at 60 Hz`, rates[hz].state === rates[60].state, rates[hz].state + ' vs ' + rates[60].state);
   { // the mouse's chorded buttons, as Chromium sends them (a second button's press and release come as pointermoves):
     // right held to aim, a left click fires; either let go first, the other stays held
     const page = await browser.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); await page.setContent(html);
@@ -1998,7 +1973,7 @@ for (const [ed, file] of EDITIONS) {
     await page.mouse.move(at[0], at[1]); const seen = [];
     for (const [f, b] of [['down', 'right'], ['down', 'left'], ['up', 'left'], ['down', 'left'], ['up', 'right'], ['up', 'left']]) { await page.mouse[f]({ button: b }); seen.push(await page.evaluate(() => ['fire', 'aim'].filter(a => __g.input.down(a)).join('+') || '-')); }
     await page.close();
-    check(`${ed}: the mouse's chorded buttons: right held, a left click fires and lets go; right let go first, left stays held`, seen.join(' ') === 'aim fire+aim aim fire+aim fire -' && !errors.length, seen.join(' ') + ' ' + errors.join(' | '));
+    check('the mouse\'s chorded buttons: right held, a left click fires and lets go; right let go first, left stays held', seen.join(' ') === 'aim fire+aim aim fire+aim fire -' && !errors.length, seen.join(' ') + ' ' + errors.join(' | '));
   }
   { // the device's font draws what the pixel font lacks: Chinese lights far more pixels than '??' would; an Arabic line in a
     // box (wrap) ends at the box's right edge; a mixed line puts the pixel letters and the device's on one baseline
@@ -2009,75 +1984,67 @@ for (const [ed, file] of EDITIONS) {
       return { han: lit(() => E.font.text(g, '你好', 4, 4, '#fff', false)), qq: lit(() => E.font.text(g, '??', 4, 4, '#fff', false)), ar: lit(() => E.font.text(g, 'مرحبا بالعالم', 10, 4, '#fff', { outline: false, wrap: 150 })), w: E.font.width('你好') };
     });
     await page.close();
-    check(`${ed}: the fonts draw letters they lack with the device's font (你好 lights ${r.han.n} pixels, ?? ${r.qq.n}); an Arabic line in a box ends at its right edge (x ${r.ar.x1} of 160)`, r.han.n > 2 * r.qq.n && r.w >= 20 && r.ar.n > 20 && r.ar.x1 >= 150 && r.ar.x1 <= 161 && r.ar.x0 > 20 && !errors.length, JSON.stringify(r) + ' ' + errors.join(' | '));
+    check(`the fonts draw letters they lack with the device's font (你好 lights ${r.han.n} pixels, ?? ${r.qq.n}); an Arabic line in a box ends at its right edge (x ${r.ar.x1} of 160)`, r.han.n > 2 * r.qq.n && r.w >= 20 && r.ar.n > 20 && r.ar.x1 >= 150 && r.ar.x1 <= 161 && r.ar.x0 > 20 && !errors.length, JSON.stringify(r) + ' ' + errors.join(' | '));
   }
-  if (ed === 'full') {
-    const B = {}, node = new Function('My3D2dge', 'return (' + BEATS + ')')(load('engine/my-3d2dge.js'))(60, true); for (const hz of [60, 90, 120, 144]) B[hz] = await run(BEATS, hz);
-    check(`${ed}: the music clock: its beats, an at(), a synced song's pause, a tempo change and a layer on the same steps headless (Node) and in the browser at 60, 90, 120 and 144 Hz`, node.split(' ').length > 8 && [60, 90, 120, 144].every(hz => B[hz] === node), 'Node: ' + node + (B[60] !== node ? ' | 60 Hz: ' + B[60] : ''));
-  }
-  check(`${ed}: 60 Hz runs two steps a frame`, rates[60].steps.every(s => s === 2), rates[60].steps.join(','));
-  check(`${ed}: 120 Hz runs one step a frame`, rates[120].steps.every(s => s === 1), rates[120].steps.join(','));
-  check(`${ed}: every step is 1/120 s of real time, slow motion half that`, rates[60].dts.length === 2 && rates[60].dts.includes(1 / 120) && rates[60].dts.includes(1 / 240), rates[60].dts.join(', '));
-  check(`${ed}: 2.5 s of real time at half speed for 0.5 s is 2.25 s of game time`, Math.abs(rates[60].time - 2.25) < 1e-9, String(rates[60].time));
-  check(`${ed}: game.alpha is the part of a step left over`, rates[144].alpha >= 0 && rates[144].alpha < 1, String(rates[144].alpha));
+  const B = {}, node = new Function('My3D2dge', 'return (' + BEATS + ')')(load())(60, true); for (const hz of [60, 90, 120, 144]) B[hz] = await run(BEATS, hz);
+  check('the music clock: its beats, an at(), a synced song\'s pause, a tempo change and a layer on the same steps headless (Node) and in the browser at 60, 90, 120 and 144 Hz', node.split(' ').length > 8 && [60, 90, 120, 144].every(hz => B[hz] === node), 'Node: ' + node + (B[60] !== node ? ' | 60 Hz: ' + B[60] : ''));
+  check('60 Hz runs two steps a frame', rates[60].steps.every(s => s === 2), rates[60].steps.join(','));
+  check('120 Hz runs one step a frame', rates[120].steps.every(s => s === 1), rates[120].steps.join(','));
+  check('every step is 1/120 s of real time, slow motion half that', rates[60].dts.length === 2 && rates[60].dts.includes(1 / 120) && rates[60].dts.includes(1 / 240), rates[60].dts.join(', '));
+  check('2.5 s of real time at half speed for 0.5 s is 2.25 s of game time', Math.abs(rates[60].time - 2.25) < 1e-9, String(rates[60].time));
+  check('game.alpha is the part of a step left over', rates[144].alpha >= 0 && rates[144].alpha < 1, String(rates[144].alpha));
   const R = await run(RULES);
-  check(`${ed}: slow motion makes steps shorter, not fewer`, R.slow.steps === 20 && Math.abs(R.slow.dt - .3 / 120) < 1e-15, JSON.stringify(R.slow));
-  check(`${ed}: above timeScale 1 a step is split so none is longer than 1/120 s`, R.fast.steps === 40 && R.fast.dt === 1 / 120, JSON.stringify(R.fast));
-  check(`${ed}: at timeScale 0 input still ticks and game time stands still`, R.pressedAtZero && R.stillAtZero, JSON.stringify(R));
-  check(`${ed}: paused, input still ticks (pause toggles back)`, R.unpaused);
-  check(`${ed}: fps reads real time (10 frames a second reads 10)`, R.fps === 10 && Math.round(R.frameMs) === 100, 'fps ' + R.fps + ', frameMs ' + R.frameMs);
-  check(`${ed}: audio.duck(on) is public`, R.duck);
-  check(`${ed}: the first frame updates before it draws, even when it comes at once`, R.firstUpdates);
+  check('slow motion makes steps shorter, not fewer', R.slow.steps === 20 && Math.abs(R.slow.dt - .3 / 120) < 1e-15, JSON.stringify(R.slow));
+  check('above timeScale 1 a step is split so none is longer than 1/120 s', R.fast.steps === 40 && R.fast.dt === 1 / 120, JSON.stringify(R.fast));
+  check('at timeScale 0 input still ticks and game time stands still', R.pressedAtZero && R.stillAtZero, JSON.stringify(R));
+  check('paused, input still ticks (pause toggles back)', R.unpaused);
+  check('fps reads real time (10 frames a second reads 10)', R.fps === 10 && Math.round(R.frameMs) === 100, 'fps ' + R.fps + ', frameMs ' + R.frameMs);
+  check('audio.duck(on) is public', R.duck);
+  check('the first frame updates before it draws, even when it comes at once', R.firstUpdates);
   const LF = await run(LIFE);
-  check(`${ed}: dispose() removes the engine's listeners`, LF.before && !LF.after && LF.current, JSON.stringify(LF));
-  check(`${ed}: loop: false waits for advance(), which runs fixed steps and draws when asked`, LF.idle && LF.steps === 120 && LF.ups === 120 && LF.draws === 1, JSON.stringify(LF));
-  if (ed === 'full') {
-    const S = await run(SHELL);
-    console.log('  shell:', JSON.stringify(S));
-    check(`${ed}: E.Shell's HUD shows the state it is given (the objective's distance and height, the prompt, the pips)`, /Steal it/.test(S.obj) && /20 m/.test(S.obj) && /ABOVE/.test(S.obj) && /Take/.test(S.prompt) && S.pips.join() === '3,1', JSON.stringify([S.obj, S.prompt, S.pips]));
-    check(`${ed}: E.Shell's pause screen follows game.paused, with Resume, Settings, Controls, Full screen and Help, the HUD hidden`, S.pause === 'pause' && S.paused && S.buttons.join() === 'Resume,Settings,Controls,Full screen,Help' && S.focus === 'Resume' && S.hudHidden, JSON.stringify(S));
-    check(`${ed}: E.Shell: the game's input moves the focus, confirm opens, cancel goes back, then resumes`, S.f1 === 'Settings' && S.f2 === 'Controls' && S.s1 === 'controls' && S.s2 === 'pause' && S.s3 === null && S.resumed, JSON.stringify(S));
-    check(`${ed}: E.Shell holds the game's input back while a screen is open; a button's act reaches it`, S.heldBack === 0 && S.actPassed === 1 && /A/.test(S.results), JSON.stringify(S));
-    check(`${ed}: E.Shell settings apply (reduce motion) and tell the game`, S.motion === true && S.still && S.saved === true && S.changed === 'motion', JSON.stringify(S));
-    check(`${ed}: E.Shell toasts time out; dispose() takes it away`, S.toastOn && S.toastOff && S.gone, JSON.stringify(S));
-  }
+  check('dispose() removes the engine\'s listeners', LF.before && !LF.after && LF.current, JSON.stringify(LF));
+  check('loop: false waits for advance(), which runs fixed steps and draws when asked', LF.idle && LF.steps === 120 && LF.ups === 120 && LF.draws === 1, JSON.stringify(LF));
+  const S = await run(SHELL);
+  console.log('  shell:', JSON.stringify(S));
+  check('E.Shell\'s HUD shows the state it is given (the objective\'s distance and height, the prompt, the pips)', /Steal it/.test(S.obj) && /20 m/.test(S.obj) && /ABOVE/.test(S.obj) && /Take/.test(S.prompt) && S.pips.join() === '3,1', JSON.stringify([S.obj, S.prompt, S.pips]));
+  check('E.Shell\'s pause screen follows game.paused, with Resume, Settings, Controls, Full screen and Help, the HUD hidden', S.pause === 'pause' && S.paused && S.buttons.join() === 'Resume,Settings,Controls,Full screen,Help' && S.focus === 'Resume' && S.hudHidden, JSON.stringify(S));
+  check('E.Shell: the game\'s input moves the focus, confirm opens, cancel goes back, then resumes', S.f1 === 'Settings' && S.f2 === 'Controls' && S.s1 === 'controls' && S.s2 === 'pause' && S.s3 === null && S.resumed, JSON.stringify(S));
+  check('E.Shell holds the game\'s input back while a screen is open; a button\'s act reaches it', S.heldBack === 0 && S.actPassed === 1 && /A/.test(S.results), JSON.stringify(S));
+  check('E.Shell settings apply (reduce motion) and tell the game', S.motion === true && S.still && S.saved === true && S.changed === 'motion', JSON.stringify(S));
+  check('E.Shell toasts time out; dispose() takes it away', S.toastOn && S.toastOff && S.gone, JSON.stringify(S));
   const D = await run(DRAW3P);
   console.log('  third person:', JSON.stringify(Object.assign({}, D, { faces: D.faces.length })));
-  check(`${ed}: r.marker: a diamond on screen, an arrow at the edge off it`, D.onScreen.inner > 10 && D.offScreen.n > 10 && D.offScreen.inner === 0, JSON.stringify([D.onScreen, D.offScreen]));
-  if (ed === 'full') {
-    check(`${ed}: types[id].decorate(face) is called for each face with its side, u0..u1, z1, at and quad, and paints it`, D.faces.length >= 4 && new Set(D.faces.map(f => f.side)).size >= 2 && D.faces.every(f => f.du === 16 && f.z1 === 60 && f.fns === 'functionfunction') && D.green > 20, JSON.stringify(D.faces.slice(0, 2)) + ' green ' + D.green);
-    check(`${ed}: a footprint sorts a canopy over every block under it`, D.footprint > D.plain + 20, D.plain + ' -> ' + D.footprint);
-    check(`${ed}: r.sightCone stops at a wall (with map)`, D.coneMap > 0 && D.coneMap < D.coneOpen / 4, D.coneOpen + ' -> ' + D.coneMap);
-  }
-  if (ed === 'full') {
-    const X = await run(XRAY);
-    console.log('  x-ray:', JSON.stringify(X));
-    check(`${ed}: x-ray: a tall wall or a tall prop in front shows the hero through it; a cut-down wall or low grass doesn't`, X.tall > 20 && X.pillar > 20 && X.low === 0 && X.grass === 0, JSON.stringify(X));
-    check(`${ed}: x-ray: hides: true makes a low prop hide; the outline is on by default, outline: false leaves it out`, X.grassHides > 0 && X.outline > 10 && X.noOutline === 0, JSON.stringify(X));
-  }
+  check('r.marker: a diamond on screen, an arrow at the edge off it', D.onScreen.inner > 10 && D.offScreen.n > 10 && D.offScreen.inner === 0, JSON.stringify([D.onScreen, D.offScreen]));
+  check('types[id].decorate(face) is called for each face with its side, u0..u1, z1, at and quad, and paints it', D.faces.length >= 4 && new Set(D.faces.map(f => f.side)).size >= 2 && D.faces.every(f => f.du === 16 && f.z1 === 60 && f.fns === 'functionfunction') && D.green > 20, JSON.stringify(D.faces.slice(0, 2)) + ' green ' + D.green);
+  check('a footprint sorts a canopy over every block under it', D.footprint > D.plain + 20, D.plain + ' -> ' + D.footprint);
+  check('r.sightCone stops at a wall (with map)', D.coneMap > 0 && D.coneMap < D.coneOpen / 4, D.coneOpen + ' -> ' + D.coneMap);
+  const X = await run(XRAY);
+  console.log('  x-ray:', JSON.stringify(X));
+  check('x-ray: a tall wall or a tall prop in front shows the hero through it; a cut-down wall or low grass doesn\'t', X.tall > 20 && X.pillar > 20 && X.low === 0 && X.grass === 0, JSON.stringify(X));
+  check('x-ray: hides: true makes a low prop hide; the outline is on by default, outline: false leaves it out', X.grassHides > 0 && X.outline > 10 && X.noOutline === 0, JSON.stringify(X));
   const CODE = FENCED('docs/ASSETS.md').map(x => x.code), K = await run(CARD, CODE);
   console.log('  the asset card:', JSON.stringify(Object.assign({}, K, { warns: K.warns.length })));
-  check(`${ed}: docs/ASSETS.md has its four examples (use, surfaces, an entry, worked entries)`, CODE.length === 4 && K.cards.length >= 6, CODE.length + ' blocks, ' + K.cards.length + ' worked entries');
-  check(`${ed}: docs/ASSETS.md's examples keep what they add (E.SHAPES, E.MATERIALS) and build their maps`, K.stool && K.mossy && K.level, JSON.stringify(K));
-  if (ed === 'full') {
-    check(`${ed}: docs/ASSETS.md's examples draw without a warning: the shape, the solid, the sprite, the stool and every worked entry`, !K.warns.length && !K.still && K.withUse > 120 && K.solids >= 1 && K.icon && K.drawn.length === K.cards.length + 1, K.warns.join(' | ') + ' ' + JSON.stringify(K));
-  } else check(`${ed}: docs/ASSETS.md's examples draw nothing and say so (r.shape, map.solid, E.shapeSprite are the full engine's)`, !K.still && !K.withUse && !K.solids && !K.icon && ['r.shape', 'map.solid', 'E.shapeSprite'].every(n => K.warns.some(w => w.includes(n))), K.warns.join(' | ') + ' ' + JSON.stringify(K));
+  check('docs/ASSETS.md has its four examples (use, surfaces, an entry, worked entries)', CODE.length === 4 && K.cards.length >= 6, CODE.length + ' blocks, ' + K.cards.length + ' worked entries');
+  check('docs/ASSETS.md\'s examples keep what they add (E.SHAPES, E.MATERIALS) and build their maps', K.stool && K.mossy && K.level, JSON.stringify(K));
+  check('docs/ASSETS.md\'s examples draw without a warning: the shape, the solid, the sprite, the stool and every worked entry', !K.warns.length && !K.still && K.withUse > 120 && K.solids >= 1 && K.icon && K.drawn.length === K.cards.length + 1, K.warns.join(' | ') + ' ' + JSON.stringify(K));
   // a page's bare <canvas id="screen">, with no CSS of its own, fills the window; one the page gave a size keeps it
   for (const [tag, want] of [['<canvas id="screen"></canvas>', '900x500'], ['<canvas id="screen" width="300" height="150"></canvas>', '300x150'], ['<canvas id="screen" style="width:400px;height:200px"></canvas>', '400x200']]) {
-    const page = await browser.newPage({ viewport: { width: 900, height: 500 } }); await page.setContent('<!doctype html><body>' + tag + '</body>'); await page.addScriptTag({ content: readFileSync(join(root, file), 'utf8') });
+    const page = await browser.newPage({ viewport: { width: 900, height: 500 } }); await page.setContent('<!doctype html><body>' + tag + '</body>'); await page.addScriptTag({ content: readFileSync(join(root, CORE), 'utf8') });
     const got = await page.evaluate(() => { new My3D2dge.Game({ res: 'ps1', loop: false }).start({ update() {}, draw() {} }); const b = document.getElementById('screen').getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
-    await page.close(); check(`${ed}: ${tag.length < 35 ? 'a bare canvas fills the window' : 'a canvas with a size keeps it'}`, got === want, got + ', want ' + want);
+    await page.close(); check(`${tag.length < 35 ? 'a bare canvas fills the window' : 'a canvas with a size keeps it'}`, got === want, got + ', want ' + want);
   }
   // the complete games among the examples (API.md's quick start): they start, take a start press and play, without errors
-  for (const x of EXAMPLES.filter(x => /^\(\(\) => \{/.test(x.code.trim()) && (!x.editions || x.editions.includes(ed)))) {
+  for (const x of EXAMPLES.filter(x => /^\(\(\) => \{/.test(x.code.trim()))) {
     const page = await browser.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    const at = html.lastIndexOf('</body>');   // (the agent edition's header has a </body> of its own)
+    const at = html.lastIndexOf('</body>');   // (the last: a manual may hold one of its own)
     await page.setContent(html.slice(0, at) + '<script>' + x.code.replace(/<\/script/gi, '<\\/script') + '</script>' + html.slice(at));
     const r = await page.evaluate(() => { let f = 0; const run = n => { for (let i = 0; i < n; i++) window.__frame(++f * 1000 / 60); };
-      run(60); const g = My3D2dge.current; g.input.tap('start'); g.input.tap('confirm'); run(60); g.input.hold('right'); run(120); return { scene: g.sceneName, errors: g.errors.length }; });
+      run(60); const g = My3D2dge.current; g.input.tap('start'); g.input.tap('confirm'); run(60); g.input.hold('right'); run(120);
+      const d = g.screen.ctx.getImageData(0, 0, g.screen.W, g.screen.H).data, n = new Map(); let top = 0; for (let i = 0; i < d.length; i += 4) { const k = d[i] << 16 | d[i + 1] << 8 | d[i + 2], v = (n.get(k) || 0) + 1; n.set(k, v); top = Math.max(top, v); }
+      return { scene: g.sceneName, errors: g.errors.length, filled: +(1 - top * 4 / d.length).toFixed(2) }; });   // (filled: the share of the screen that is not its commonest color)
     await page.close();
-    check(`${ed}: ${x.file} example ${x.name} plays`, !errors.length && !r.errors, errors.join(' | ') + JSON.stringify(r));
+    check(`${x.file} example ${x.name} plays, and draws`, !errors.length && !r.errors && r.filled > .1, errors.join(' | ') + JSON.stringify(r));
   }
 }
 await browser.close();

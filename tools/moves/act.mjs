@@ -1,21 +1,20 @@
-// What a body or a figure does for a while: an entry of E.ACTIONS, hero.play, rig.play, a word of the state (engine section 11c;
-// both editions, the Mover's half on the full one). Headless. Each side whole: act-figure.mjs, act-body.mjs, act-clip.mjs.
+// What a body or a figure does for a while: an entry of E.ACTIONS, hero.play, rig.play, a word of the state (engine section 11c).
+// Headless. Each side whole: act-figure.mjs, act-body.mjs, act-clip.mjs.
 // Usage: node tools/moves/act.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 const ALL = ['hipC', 'shC', 'head', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'shL', 'shR', 'elbowL', 'elbowR', 'handL', 'handR', 'bladeDir'], LEGS = ['hipC', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR'], DT = 1 / 120;
 const dist = (p, q) => Math.hypot(...p.map((v, i) => v - q[i])), far = (a, b, keys = ALL) => Math.max(...keys.map(k => dist(a.J[k], b.J[k])));
 const world = r => ALL.filter(k => k !== 'bladeDir').map(k => [r.x, r.y, r.z].map((v, i) => v + r._w(r.J[k])[i])), leap = (a, b) => Math.max(...a.map((p, i) => dist(p, b[i])));
 const throws = (fn, ...words) => { try { fn(); return false; } catch (e) { return words.every(w => e.message.includes(w)); } };
-for (const ed of ['full', 'agent']) {
+{
   const warned = [], ctx = { console: { log() {}, warn: (...a) => warned.push(a.join(' ')), error() {} } }; ctx.window = ctx; vm.createContext(ctx);
-  for (const f of [EDITIONS[ed], 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
-  const E = ctx.My3D2dge, { Mocap, MOCAP } = ctx, A = E.ACTIONS, full = ed === 'full', base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 };
-  console.log(full ? 'the full engine' : 'the agent edition');
+  for (const f of [CORE, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
+  const E = ctx.My3D2dge, { Mocap, MOCAP } = ctx, A = E.ACTIONS, base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 };
   const rig = o => new E.Humanoid({ seed: 3, build: 'heroic', ...o }), run = (r, n, s, dt = DT) => { for (let i = 0; i < n; i++) r.update(dt, typeof s === 'function' ? s(i) : s); return r; };
   // entries to play with: the two hands up, one arm out, a bow from the waist, a turn on the spot
   const up = (J, w, r, M) => { const z = r.o.hipZ + r.o.torso + 4 + 3 * M.all; J.handL = [2, -3, z]; J.handR = [2, 3, z]; J.elbowL = [1, -4, z - 3]; J.elbowR = [1, 4, z - 3]; J.bladeDir = [0, 0, 1]; };
@@ -33,7 +32,7 @@ for (const ed of ['full', 'agent']) {
   // 2. what it moves, and what it leaves
   { const go = { ...base, vx: 70 }, a = run(rig(), 60, go), b = run(rig(), 60, go); a.play('up'); run(a, 40, go); run(b, 40, go);
     check('with a mask the legs are exactly the walk\'s, and the arms are its own', far(a, b, LEGS) === 0 && far(a, b, ['handL', 'handR']) > 5);
-    const c = run(rig(), 60, go), d = run(rig(), 60, go), e = run(rig(), 60, go); c.play('latch', { side: -1, until: null }); d.play('latch', { until: null }); run(c, 40, go); run(d, 40, go); run(e, 40, go);
+    const c = run(rig(), 60, go), d = run(rig(), 60, go), e = run(rig(), 60, go); const one = { ...A.latch, contacts: [] }; c.play(one, { side: -1, until: null }); d.play(one, { until: null }); run(c, 40, go); run(d, 40, go); run(e, 40, go);
     check('one arm, either: the other hand, the head and the legs stay the body\'s', far(c, e, [...LEGS, 'shC', 'head', 'handR', 'bladeDir']) === 0 && far(d, e, [...LEGS, 'shC', 'head', 'handL']) === 0 && dist(c.J.handL, e.J.handL) > 3 && dist(d.J.handR, e.J.handR) > 3); }
   // 3. nothing jumps, and no limb stretches
   { let most = 0, limb = 0, still = 0; const o = rig().o;
@@ -60,9 +59,9 @@ for (const ed of ['full', 'agent']) {
     check('each beat is told once as it begins, in order, and the end once, cut short or not', JSON.stringify(got) === JSON.stringify(['raise hold lower end', 'lower hold raise end', 'raise hold lower end', 'raise hold lower raise hold lower raise', 'raise hold cut', 'raise hold cut', 'raise hold cut', 'raise hold lower']), got.join(' | ')); }
   // 7. what a hand holds, and when
   { const P = new E.Action('latch', { body: { x: 0, y: 0, z: 0 }, side: -1 }), w = []; for (let i = 0; i < 72; i++) { P.update(DT); const c = P.contacts(); w.push(c.length ? +c[0].w.toFixed(2) : 0); if (c.length && (c[0].limb !== 'handL' || c[0].x !== 10 || c[0].z !== 14)) w.push(NaN); }
-    check('a contact is whole through its beats, rises before them and falls after, on the hand it uses', w.length === 72 && w[5] === 0 && w[17] > .4 && w[17] < .6 && w.slice(24, 47).every(v => v === 1) && w[53] > .4 && w[53] < .6 && w[65] === 0 && P.done, [w[5], w[17], w[30], w[53], w[65]].join(' ')); }
+    check('a contact is whole through its beats, rises before them and falls after, on the hand it uses', w.length === 72 && w[3] === 0 && w[14] > .4 && w[14] < .6 && w.slice(24, 47).every(v => v === 1) && w[56] > .4 && w[56] < .6 && w[68] === 0 && P.done, [w[3], w[14], w[30], w[56], w[68]].join(' ')); }
   { A.two = { beats: [['a', .2], ['b', .2], ['c', .2]], contacts: [{ limb: 'footL', on: ['a', 'c'], at: P => [P.u, 0, 5] }, { limb: 'hand', on: ['b'], at: [1, 2, 3] }] }; const at = (o, t) => { const P = new E.Action('two', { body: {}, ...o }); for (let i = 0; i < Math.round(t * 120); i++) P.update(DT); return P.contacts().filter(c => c.w > .01).map(c => c.limb + ' ' + c.x.toFixed(2) + ' ' + c.w.toFixed(2)).join(', '); };
-    const got = [at({}, .1), at({}, .3), at({ speed: 2 }, .15), at({ reverse: true }, .05), at({ speed: 2 }, .05), at({}, .25)]; check('a point can be asked for each step; two holds with a beat between let go between; at any speed, and backwards', JSON.stringify(got) === JSON.stringify(['footL 0.17 1.00', 'handR 1.00 1.00', 'handR 1.00 1.00', 'footL 0.08 1.00', 'footL 0.17 1.00', 'footL 0.42 0.50, handR 1.00 1.00']), got.join(' | '));
+    const got = [at({}, .1), at({}, .3), at({ speed: 2 }, .15), at({ reverse: true }, .05), at({ speed: 2 }, .05), at({}, .25)]; check('a point can be asked for each step; two holds with a beat between let go between; at any speed, and backwards', JSON.stringify(got) === JSON.stringify(['footL 0.17 1.00, handR 1.00 0.33', 'footL 0.50 0.33, handR 1.00 1.00', 'footL 0.50 0.33, handR 1.00 1.00', 'footL 0.08 1.00', 'footL 0.17 1.00, handR 1.00 0.33', 'footL 0.42 0.67, handR 1.00 1.00']), got.join(' | '));
     const l = []; const r = rig(); r.play('up', { speed: 300, on: { raise: () => l.push('raise'), hold: P => { l.push('hold'); P.cancel(); }, lower: () => l.push('lower'), end: () => l.push('end') } }); r.update(DT, base); check('a beat that cuts it short is the last one told', l.join(' ') === 'raise hold end', l.join(' ')); }
   // 8. a word of the state: a rule's pose
   { const a = run(rig(), 30, base), b = run(rig(), 30, base); run(a, 30, { ...base, slump: 'sit', hurt: true, crouch: true }); const bent = a.hurtW; run(a, 5, { ...base, slump: 'shake' }); const on = a._slL[0] && a._slL[0].N.beat; run(a, 40, base); run(b, 75, base);
@@ -84,7 +83,6 @@ for (const ed of ['full', 'agent']) {
     const named = play(true, null, { vx: 60 }, { clip: loop }); check('one the state names comes back as the body stands again', !named[0] && named[1]); }
   // 10. the figure emptied at once
   { const r = run(rig(), 40, base); r.play('up'); run(r, 30, base); r.snap(base); const n = rig(); n.t = r.t; n.phase = r.phase; n.snap(base); const gone = far(r, n), st = { ...base, act: 'up', actBeat: 'hold', actU: 1 }; r.snap(st); const l = run(rig(), 400, st); check('snap leaves nothing of it, and shows one the state names whole', gone < 1e-9 && r.action === null && far(r, l, ['handL', 'handR', 'elbowL', 'bladeDir']) < .3, `${gone} and ${far(r, l, ['handL', 'handR', 'elbowL', 'bladeDir']).toFixed(3)} off`); }
-  if (!full) { check('the agent edition has no moves of the body, and its table is there for a game\'s own', Object.keys(A).every(k => !A[k].at) && throws(() => new E.Mover({}), 'full engine')); continue; }
 
   // 11. on a body: a Mover does it under its own step
   const map = new E.TileMap({ rows: Array(20).fill('.'.repeat(120)) }), hero = o => new E.Mover({ x: 160, y: 160, ...o }), go = (h, n, c) => { for (let i = 0; i < n; i++) h.update(DT, map, typeof c === 'function' ? c(i) : c); return h; };

@@ -19,8 +19,6 @@ Give it one of these. Each opens with its own manual, then says which line each 
 | [`dist/my-3d2dge-3d.js`](dist/my-3d2dge-3d.js), with the file above and [`vendor/`](vendor)'s `three-0.182.0` and `rapier3d-simd-compat-0.19.3` | **a game in real 3D**: a three.js and Rapier world under the same engine. Served, not opened from a disk | its manual, about 6,300 tokens |
 | the core 2D game, by the address you give | **work on Emberdeep**, or a game that starts from it | [`src/emberdeep/DESIGN.md`](src/emberdeep/DESIGN.md), searched, not read whole |
 
-There is also [`dist/my-3d2dge-agent.js`](dist/my-3d2dge-agent.js), the agent edition: the essential engine alone, cut down by hand to a quarter of the size, for a model that has to hold all of it at once (no touch buttons, lights, props, backdrops or `E.Mover`). A game written on it runs unchanged on the whole engine.
-
 ## What is in it
 
 - **Characters that move well.** Procedural skeletons with a gait, weapons, capes and hair that swing, 24 attacks that wind up and follow through, faces, and a head that looks at things; 329 captured clips for what code can't do.
@@ -41,7 +39,7 @@ There is also [`dist/my-3d2dge-agent.js`](dist/my-3d2dge-agent.js), the agent ed
 
 | Where | What |
 |---|---|
-| `engine/` | the 2D engine, the 3D engine, the agent edition, and `modules/` (arcade, DualSense, online play) |
+| `engine/` | the 2D engine, the 3D engine, and `modules/` (arcade, DualSense, online play) |
 | `src/emberdeep/` | Emberdeep; `DESIGN.md` is its contract |
 | `src/starter/`, `src/starter3d/` | the three kits: small complete games to read (a shoot-'em-up; in 3D, action and a shooter) |
 | `src/assets/`, `src/mocap/` | the store: objects, materials and motion clips as readable data ([`docs/ASSETS.md`](docs/ASSETS.md), [`docs/CLIPS.md`](docs/CLIPS.md)) |

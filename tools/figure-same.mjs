@@ -9,9 +9,8 @@
 //              a Mover at random play, every clip of the hero's set over the figure (Mocap.drive), masked and faded
 // A difference names the figure, the state, the step and the first number that is not the same. What it cannot see: what
 // only a browser draws, and a state key that list has not (add it there with the item that brings it).
-// Usage: node tools/figure-same.mjs [--with <commit | file>] [--agent] [--part rows,pairs,mixed,whole] [--list]
+// Usage: node tools/figure-same.mjs [--with <commit | file>] [--part rows,pairs,mixed,whole] [--list]
 //   --with    the older engine: a commit (its engine/my-3d2dge.js), or a file. Without it, where this branch left main
-//   --agent   the agent edition instead, against its own older self
 // No browser, no build. Exit code 1 on a difference.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +18,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import vm from 'node:vm';
-import { root, EDITIONS } from './engine-lib.mjs';
+import { root, CORE } from './engine-lib.mjs';
 import { SoftCanvas } from './soft-canvas.mjs';
 import { STATES, FIGURES } from './figure-states.mjs';
 
@@ -71,21 +70,21 @@ const sameNames = (a, b) => diff(a.J, b.J, 'J') || diff(a, b);
 
 if (isMainThread) {
   const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
-  const ed = args.includes('--agent') ? 'agent' : 'full', file = EDITIONS[ed], parts = (opt('--part') || PARTS.join()).split(','), here = readFileSync(join(root, file), 'utf8');
+  const parts = (opt('--part') || PARTS.join()).split(','), here = readFileSync(join(root, CORE), 'utf8');
   for (const p of parts) if (!PARTS.includes(p)) { console.error(`no part "${p}" (there are: ${PARTS.join(', ')})`); process.exit(2); }
-  if (args.includes('--list')) { const { E } = engine(here, file); console.log(STATES(E, ed === 'full').map(s => s[0]).join(', ')); process.exit(0); }
+  if (args.includes('--list')) { const { E } = engine(here, CORE); console.log(STATES(E).map(s => s[0]).join(', ')); process.exit(0); }
   let name = opt('--with'), before, mocap = null;   // (mocap: the clip player of that commit; a file's is this checkout's)
   if (name && existsSync(name)) before = readFileSync(resolve(name), 'utf8');
-  else { name = name || git('merge-base', 'HEAD', 'origin/main').trim(); before = git('show', `${name}:${file}`); mocap = git('show', `${name}:src/mocap/mocap.js`); name = name.slice(0, 12); }
+  else { name = name || git('merge-base', 'HEAD', 'origin/main').trim(); before = git('show', `${name}:${CORE}`); mocap = git('show', `${name}:src/mocap/mocap.js`); name = name.slice(0, 12); }
   const t0 = performance.now(), jobs = parts.flatMap(p => p === 'pairs' ? [0, 1, 2, 3, 4, 5].map(k => [p, k, 6]) : p === 'mixed' ? [0, 1].map(k => [p, k, 2]) : [[p, 0, 1]]);
-  console.log(`${file} against ${name}${here === before ? ' (the same file: this proves only that the check runs)' : ''}`);
-  const res = await Promise.all(jobs.map(job => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { job, ed, here, before, mocap } }); w.on('message', ok); w.on('error', no); })));
+  console.log(`${CORE} against ${name}${here === before ? ' (the same file: this proves only that the check runs)' : ''}`);
+  const res = await Promise.all(jobs.map(job => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { job, here, before, mocap } }); w.on('message', ok); w.on('error', no); })));
   let bad = 0;
   for (const p of parts) { const R = res.filter(r => r.part === p), n = R.reduce((a, r) => a + r.steps, 0), pics = R.reduce((a, r) => a + r.pics, 0), B = R.flatMap(r => r.bad); bad += B.length; console.log(`  ${B.length ? 'FAIL' : 'ok  '} ${p.padEnd(6)} ${n} steps${pics ? `, ${pics} pictures` : ''}${B.length ? `: ${B.length} difference${B.length > 1 ? 's' : ''}` : ': the same, bit for bit'}`); for (const b of B.slice(0, 6)) console.log('         ' + b); }
   console.log(`${bad ? 'NOT the same' : 'the same figure'}, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   process.exit(bad ? 1 : 0);
 } else {
-  const { job: [part, share, of], ed, here, before, mocap } = workerData, full = ed === 'full', N = engine(here, 'now'), O = engine(before, 'before', mocap), SN = STATES(N.E, full), SO = STATES(O.E, full), figs = FIGURES(full);
+  const { job: [part, share, of], here, before, mocap } = workerData, N = engine(here, 'now'), O = engine(before, 'before', mocap), SN = STATES(N.E), SO = STATES(O.E), figs = FIGURES;
   const bad = []; let steps = 0, pics = 0, gone = false;
   const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
   const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };
@@ -113,14 +112,14 @@ if (isMainThread) {
   }
   if (part === 'mixed') for (let f = 0; f < figs.length; f++) for (let run = 0; run < 4; run++) {
     if ((f * 4 + run) % of !== share) continue;
-    const r = random(f * 100 + run), [fn, o] = figs[f], style = full && run === 3, P = pair(Object.assign({}, o, style ? { gait: undefined } : {}), run === 2 ? undefined : f + 9); gone = false;
+    const r = random(f * 100 + run), [fn, o] = figs[f], style = run === 3, P = pair(Object.assign({}, o, style ? { gait: undefined } : {}), run === 2 ? undefined : f + 9); gone = false;
     if (style) N.E.style.gait = O.E.style.gait = true;
     let on = [0], x = 0, y = 0, z = 0, fa = 0, big = 0;
     for (let i = 0; i < 1400 && !gone; i++) {
       if (r() < .06) on = Array.from({ length: 1 + (r() * 3 | 0) }, () => r() * SN.length | 0);
       const dt = r() < .9 ? (r() < .5 ? 1 / 120 : 1 / 60) : [0, 1 / 240, 1 / 10, 1 / 480, 1 / 144, big++ < 6 ? .25 : 1 / 60, big < 6 ? 1 : 1 / 90][r() * 7 | 0];
       if (r() < .004) { x += 400; } else { x += r() - .3; y += r() - .5; } if (r() < .01) z = r() < .5 ? 0 : r() * 12; fa += (r() - .5) * .3;
-      if (r() < .01) { const v = r() * 3 - 1.5; P.forEach(q => q.kick(v)); } if (r() < .01 && full) { const v = r() * 1.6; P.forEach(q => q.land(v)); }
+      if (r() < .01) { const v = r() * 3 - 1.5; P.forEach(q => q.kick(v)); } if (r() < .01) { const v = r() * 1.6; P.forEach(q => q.land(v)); }
       const mix = L => j => Object.assign({}, ...on.map(q => L[q][1](j))), where = `${fn}, run ${run}, step ${i} (${on.map(q => SN[q][0]).join(' + ')})`;
       step(P, dt, i, mix(SN), mix(SO), { x, y, z, facing: fa }, where);
       if (!gone && r() < .03) draw(P, VIEWS[r() * 5 | 0], where); if (!gone && r() < .01) portrait(P, where);
@@ -135,31 +134,28 @@ if (isMainThread) {
       let P = pair(o, 21); gone = false;   // every blow whole, and cut into the next one's wind-up
       for (const m of moves) for (const [ph, n, cut] of [['wind', 8], ['active', 7], ['recover', 12, m.length % 3]]) for (let i = 0; i < n - (cut || 0) * 3 && !gone; i++) step(P, 1 / 60, i, () => ({ attack: N.E.move(m, i / (n - 1), ph) }), () => ({ attack: O.E.move(m, i / (n - 1), ph) }), { facing: 1 }, `${fn}, ${m}, ${ph} ${i}`);
       if (!gone) draw(P, 'iso', fn + ', after its blows');
-      if (full) {   // braking to a stand, at four paces, at once, and told of it only once it stands (dec -1); up and down uneven ground, through the air and back
-        for (const dec of [90, 245, 300, 2000, 1e9, -1]) { P = pair(Object.assign({}, o, { gait: true }), 22); gone = false; let v = 85, x = 0; for (let i = 0; i < 260 && !gone; i++) { if (i > 90) v = dec < 0 ? 0 : Math.max(0, v - dec / 120); x += v / 120; const s = () => ({ vx: v, halt: i > (dec < 0 ? 95 + figs.findIndex(q => q[0] === fn) * 3 : 90), air: i > 200 && i < 215, vz: 60 }); step(P, 1 / 120, i, s, s, { x }, `${fn}, braking at ${dec}, step ${i}`); } }
-        P = pair(o, 23); gone = false; let x = 0; const g = (a, b) => 3 * Math.floor(a / 14) % 12 + (b > 6 ? 40 : 0);
-        for (let i = 0; i < 500 && !gone; i++) { const v = i % 160 < 110 ? 50 : 0; x += v / 60; const air = i % 90 > 80, low = i % 125 > 100, s = () => ({ vx: v, air, vz: 20, ground: g, gait: i > 250, crawl: low ? 'knees' : undefined }); step(P, i % 11 ? 1 / 60 : 0, i, s, s, { x, y: i % 70 / 10, z: g(x, 0) + (air ? 4 : 0) }, `${fn}, uneven ground, step ${i}`); }
-      }
+      // braking to a stand, at four paces, at once, and told of it only once it stands (dec -1); up and down uneven ground, through the air and back
+      for (const dec of [90, 245, 300, 2000, 1e9, -1]) { P = pair(Object.assign({}, o, { gait: true }), 22); gone = false; let v = 85, x = 0; for (let i = 0; i < 260 && !gone; i++) { if (i > 90) v = dec < 0 ? 0 : Math.max(0, v - dec / 120); x += v / 120; const s = () => ({ vx: v, halt: i > (dec < 0 ? 95 + figs.findIndex(q => q[0] === fn) * 3 : 90), air: i > 200 && i < 215, vz: 60 }); step(P, 1 / 120, i, s, s, { x }, `${fn}, braking at ${dec}, step ${i}`); } }
+      P = pair(o, 23); gone = false; let x = 0; const g = (a, b) => 3 * Math.floor(a / 14) % 12 + (b > 6 ? 40 : 0);
+      for (let i = 0; i < 500 && !gone; i++) { const v = i % 160 < 110 ? 50 : 0; x += v / 60; const air = i % 90 > 80, low = i % 125 > 100, s = () => ({ vx: v, air, vz: 20, ground: g, gait: i > 250, crawl: low ? 'knees' : undefined }); step(P, i % 11 ? 1 / 60 : 0, i, s, s, { x, y: i % 70 / 10, z: g(x, 0) + (air ? 4 : 0) }, `${fn}, uneven ground, step ${i}`); }
       if (N.Mocap && N.MOCAP) {   // every clip over the figure, whole and masked, part faded, over a walk, a hit and a fall
         const set = N.MOCAP.HERO || Object.values(N.MOCAP)[0], setO = O.MOCAP.HERO || Object.values(O.MOCAP)[0]; P = pair(o, 24); gone = false; N.Mocap.drive(P[0], set); O.Mocap.drive(P[1], setO);
         let c = 0; for (const name of Object.keys(set.clips || {})) { if (gone) break; c++; const op = () => Object.assign({ fade: .1, out: .15 }, c % 3 ? {} : { mask: 'upper' }); P.forEach(q => q.clips.play(name, op()));
-          for (let i = 0; i < 36 && !gone; i++) { const s = () => i < 12 ? { vx: 50, lookAt: [20, 9, 30] } : i < 20 ? { hurt: true } : i < 26 ? { down: 1 } : c % 2 ? { pose: 'kneel' } : {}; if (i === 30) P.forEach(q => q.clips.stop(.1)); step(P, 1 / 60, i, s, s, { facing: .7 }, `${fn}, clip ${name}, step ${i}`); if (i === 15 && !gone && full && !(c % 5)) portrait(P, `${fn}, clip ${name}`); } }
+          for (let i = 0; i < 36 && !gone; i++) { const s = () => i < 12 ? { vx: 50, lookAt: [20, 9, 30] } : i < 20 ? { hurt: true } : i < 26 ? { down: 1 } : c % 2 ? { pose: 'kneel' } : {}; if (i === 30) P.forEach(q => q.clips.stop(.1)); step(P, 1 / 60, i, s, s, { facing: .7 }, `${fn}, clip ${name}, step ${i}`); if (i === 15 && !gone && !(c % 5)) portrait(P, `${fn}, clip ${name}`); } }
         if (!c && !bad.length) say(fn, 'no clips to play: the set has changed its shape');
       }
     }
-    if (full) {
-      for (const name of Object.keys(N.E.ACTIONS).filter(n => O.E.ACTIONS[n])) for (const [fn, o] of figs.slice(0, 3)) {   // the engine's own actions, in the states they give (one engine's, to both)
-        const P = pair(o, 31), V = pair(o, 32), b = { x: 0, y: 0, z: name === 'hopDown' ? 40 : 0, r: 5, facing: 0 }, v = { x: 12, y: 0, z: 0, r: 5, facing: 0 }, A1 = new N.E.Action(name, { body: b, other: v, to: name === 'climbUp' ? { x: 14, y: 0, z: 40, facing: 0, edge: [8, 0] } : { x: 30, y: 0, z: 0 } }); gone = false;
-        for (let i = 0; i < 200 && !gone; i++) { const on = A1.update(1 / 60), st = A1.rigState(), vs = A1.otherState(); step(P, 1 / 60, i, () => st, () => st, {}, `${fn}, E.ACTIONS.${name}, step ${i}`); if (!gone && name === 'takedown') step(V, 1 / 60, i, () => vs, () => vs, {}, `${fn}, taken down, step ${i}`); if (!on && i > 90) break; }
-      }
-      const rows = ['..........................', '....aa......T....~~~~.....', '....aa......T....~~~~.....', '.....................T....', '..bb........cccc..........', '..bb........cccc......a...', '..........................'];
-      const map = new N.E.TileMap({ rows, legend: { '.': 0, a: { h: 14 }, b: { h: 30 }, c: { h: 48 }, T: { h: 70 }, '~': { floor: 'water', blocked: true } } });
-      for (let seed = 1; seed <= 4; seed++) {   // a body at random play: what it sends, to both figures
-        const r = random(seed * 77), m = new N.E.Mover({ x: 40, y: 56, analog: seed % 2 === 0, lively: true, acrobatics: true, ledge: true, grab: true, swim: true, crawl: seed > 2, glide: seed === 3, climbAny: seed === 4, staminaMax: 60, wade: true, fidgetWait: .3 }), [fn, o] = figs[seed], P = pair(o, 40 + seed); gone = false; let c = { move: [0, 0] };
-        const box = { x: 60, y: 60, z: 0, r: 5, h: 10 };
-        for (let i = 0; i < 3600 && !gone; i++) { if (i % 24 === 0) { const a = r() * TAU, k = r(); c = { move: k < .3 ? [0, 0] : [Math.cos(a) * k, Math.sin(a) * k], sprint: r() < .3, crouch: r() < .12 }; } c.jumpPressed = r() < .02; c.divePressed = r() < .006; c.twirlPressed = r() < .004;
-          if (r() < .004) m.knock(r() * TAU, { down: r() < .4 }); if (r() < .004) m.dodge(r() * TAU); if (r() < .01) m.holding ? m.toss() : m.take(box, 60); if (m.inHazard) m.respawn(); m.update(1 / 120, map, c); const st = m.rigState(); step(P, 1 / 120, i, () => st, () => st, {}, `${fn}, a Mover at play (${seed}), step ${i} (${m.action ? m.action.name : m.trick || m.fidget || 'free'})`); if (i % 400 === 399 && !gone) draw(P, VIEWS[i % 5], `a Mover at play (${seed})`); }
-      }
+    for (const name of Object.keys(N.E.ACTIONS).filter(n => O.E.ACTIONS[n])) for (const [fn, o] of figs.slice(0, 3)) {   // the engine's own actions, in the states they give (one engine's, to both)
+      const P = pair(o, 31), V = pair(o, 32), b = { x: 0, y: 0, z: name === 'hopDown' ? 40 : 0, r: 5, facing: 0 }, v = { x: 12, y: 0, z: 0, r: 5, facing: 0 }, A1 = new N.E.Action(name, { body: b, other: v, to: name === 'climbUp' ? { x: 14, y: 0, z: 40, facing: 0, edge: [8, 0] } : { x: 30, y: 0, z: 0 } }); gone = false;
+      for (let i = 0; i < 200 && !gone; i++) { const on = A1.update(1 / 60), st = A1.rigState(), vs = A1.otherState(); step(P, 1 / 60, i, () => st, () => st, {}, `${fn}, E.ACTIONS.${name}, step ${i}`); if (!gone && name === 'takedown') step(V, 1 / 60, i, () => vs, () => vs, {}, `${fn}, taken down, step ${i}`); if (!on && i > 90) break; }
+    }
+    const rows = ['..........................', '....aa......T....~~~~.....', '....aa......T....~~~~.....', '.....................T....', '..bb........cccc..........', '..bb........cccc......a...', '..........................'];
+    const map = new N.E.TileMap({ rows, legend: { '.': 0, a: { h: 14 }, b: { h: 30 }, c: { h: 48 }, T: { h: 70 }, '~': { floor: 'water', blocked: true } } });
+    for (let seed = 1; seed <= 4; seed++) {   // a body at random play: what it sends, to both figures
+      const r = random(seed * 77), m = new N.E.Mover({ x: 40, y: 56, analog: seed % 2 === 0, lively: true, acrobatics: true, ledge: true, grab: true, swim: true, crawl: seed > 2, glide: seed === 3, climbAny: seed === 4, staminaMax: 60, wade: true, fidgetWait: .3 }), [fn, o] = figs[seed], P = pair(o, 40 + seed); gone = false; let c = { move: [0, 0] };
+      const box = { x: 60, y: 60, z: 0, r: 5, h: 10 };
+      for (let i = 0; i < 3600 && !gone; i++) { if (i % 24 === 0) { const a = r() * TAU, k = r(); c = { move: k < .3 ? [0, 0] : [Math.cos(a) * k, Math.sin(a) * k], sprint: r() < .3, crouch: r() < .12 }; } c.jumpPressed = r() < .02; c.divePressed = r() < .006; c.twirlPressed = r() < .004;
+        if (r() < .004) m.knock(r() * TAU, { down: r() < .4 }); if (r() < .004) m.dodge(r() * TAU); if (r() < .01) m.holding ? m.toss() : m.take(box, 60); if (m.inHazard) m.respawn(); m.update(1 / 120, map, c); const st = m.rigState(); step(P, 1 / 120, i, () => st, () => st, {}, `${fn}, a Mover at play (${seed}), step ${i} (${m.action ? m.action.name : m.trick || m.fidget || 'free'})`); if (i % 400 === 399 && !gone) draw(P, VIEWS[i % 5], `a Mover at play (${seed})`); }
     }
   }
   parentPort.postMessage({ part, steps, pics, bad });

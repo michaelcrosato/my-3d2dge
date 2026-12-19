@@ -21,11 +21,11 @@
 // Enter, Cross, T and Triangle) plays parallel at 2, ghost at 4, moments at 2 and co-op hosted by a server, where the
 // harness checks "its own card: Enter answers Ready" (--quick: parallel at 2).
 //   node tools/hub-test.mjs [page ...] [--quick] [--players 2,3] [--mode ghost] [--no-fixture] [--finish] [--long] [-v]
-// First the fixture (tools/fixtures/hub.html, a dot in every mode) on the full engine and on the agent edition, and with
+// First the fixture (tools/fixtures/hub.html, a dot in every mode), as it is and with
 // its own card, then the pages named (a path from the repository's root, its query kept); when none is, the play file
 // (index.html, whose home is Emberdeep: the game 52in1 has, D250), and the short plan of --quick on Emberdeep's own page
 // (examples/emberdeep.html), which is the same game in a page of its own.
-// --quick: the fixture's parallel at 1, ghost at 2 and co-op at 2 (the agent edition's ghost and versus at 2), another
+// --quick: the fixture's parallel at 1, ghost at 2 and co-op and versus at 2, another
 // page's parallel at 1 and 2, ghost at 2 and moments at 1 (the harness's draw): about six minutes with both pages; with
 // no flag the whole plan, and Emberdeep's finish: about twenty-five minutes. CHROMIUM_PATH picks a browser.
 // The play file once more, in the scripted hub: a home that cannot start tells the hub, which skips the copy, and never
@@ -49,7 +49,7 @@ import { root } from './engine-lib.mjs';
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
 const QUICK = args.includes('--quick'), VERBOSE = args.includes('-v'), ASKED = opt('players'), ONLY = opt('mode'), LONG = args.includes('--long');
 const FIXTURE = '/tools/fixtures/hub.html', PLAY = '/index.html', EMBERDEEP = '/examples/emberdeep.html', NAMED = args.filter((a, i) => !a.startsWith('-') && !['--players', '--mode'].includes(args[i - 1])).map(p => p.startsWith('/') ? p : '/' + p);
-const PAGES = LONG ? [] : [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent', FIXTURE + '?card=1']), ...(NAMED.length ? NAMED : [PLAY, EMBERDEEP])];   // (the module's own proof first, then the pages named, else the play file and Emberdeep's page)
+const PAGES = LONG ? [] : [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?card=1']), ...(NAMED.length ? NAMED : [PLAY, EMBERDEEP])];   // (the module's own proof first, then the pages named, else the play file and Emberdeep's page)
 // the Emberdeep the finish plays: the one named (the repository's pages, or a package's copy), else the play file
 const isPlay = page => /^\/(?:index|.+\/games\/my-3d2dge-v[\d.]+)\.html$/.test(page.split(/[?#]/)[0]), isEmberdeep = page => isPlay(page) || page.split(/[?#]/)[0] === EMBERDEEP, ED_PAGE = NAMED.find(isEmberdeep) || PLAY;
 const short = page => QUICK || (!NAMED.length && page === EMBERDEEP);   // (the play file has the whole plan of the two)
@@ -104,7 +104,7 @@ function planOf(page) {
     const ids = m.where === 'moments' && !page.startsWith(FIXTURE) ? parseMoments(headOf(page).moments).moments.map(x => x.id) : [];
     for (let i = 0; i < ids.length && !ASKED; i += 3) plan.push({ mode: m, n: 1, scenario: 'standard', moment: [0, 1, 2].map(k => ids[(i + k) % ids.length]).join(',') });
   }
-  const quick = r => r.scenario === 'standard' && (page.startsWith(FIXTURE) ? (r.mode.where === 'parallel' && r.n === 1 && !/edition=agent/.test(page)) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'shared-world' && r.n === 2 && r.mode.play === (/edition=agent/.test(page) ? 'versus' : 'co-op'))
+  const quick = r => r.scenario === 'standard' && (page.startsWith(FIXTURE) ? (r.mode.where === 'parallel' && r.n === 1) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'shared-world' && r.n === 2)
     : (r.mode.where === 'parallel' && r.n <= 2) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'moments' && r.n === 1 && !r.moment));
   // the fixture with its own card: the card in each kind of round (a shared world's server shows none), not every count again
   const card = r => (r.scenario === 'standard' && ((r.mode.where === 'parallel' && r.n === 2) || (!QUICK && ((r.mode.where === 'ghost' && r.n === 4) || (r.mode.where === 'moments' && r.n === 2))))) || (!QUICK && r.scenario === 'server' && r.mode.play === 'co-op');

@@ -1,11 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <script src="../../vendor/hub/session.js"></script>
-<script>
-// the edition: ?edition=agent plays on the agent edition with the modules after it, else on the full engine, which carries
-// every module (the session client above stays the page's first script, as the protocol asks)
-document.write(/[?&]edition=agent\b/.test(location.search) ? '<script src="../../dist/my-3d2dge-agent.js"><\/script><script src="../../engine/modules/hub.js"><\/script><script src="../../engine/modules/hub-world.js"><\/script>' : '<script src="../../dist/my-3d2dge.js"><\/script>');
-</script>
+<script src="../../dist/my-3d2dge.js"></script>
 <title>E.Hub fixture: a dot in every 52in1 mode</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="hub:session" content="1">
@@ -109,8 +105,6 @@ function together(dt) {
 }
 game.start({
   update(dt) {
-    S.tick();   // (the agent edition has no game.hook: the session ticks here, before the input is read)
-    W.tick(dt);
     if (S.active && !S.playing) return;   // the world waits for play
     const t = tau(), m = input(), phase = (S.me || 0) * 1.3;
     me.ox = E.clamp(me.ox + m[0] * PUSH * dt, -60, 60); me.oy = E.clamp(me.oy + m[1] * PUSH * dt, -50, 50);

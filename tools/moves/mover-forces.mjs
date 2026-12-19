@@ -3,8 +3,7 @@
 // the engine's own 120 steps a second.
 //   1. asked for nothing, it is what it was: without forces a belt and a gale move nothing; with it, on a map with
 //      neither, the same run number for number and no word of it
-//   2. the map: what a floor carries at by floor tag, by the cell in the legend, one cell's own, a wall's none; the wind as given; the
-//      same in the agent edition
+//   2. the map: what a floor carries at by floor tag, by the cell in the legend, one cell's own, a wall's none; the wind as given
 //   3. a belt: carried at its speed, standing or walking; the belt's speed goes with it through the air, so a jump
 //      on the spot comes down where it stood on the belt and a jump along it is longer; it lands with what it has
 //      over the floor it lands on; stepping on and off is a jolt, and a steady belt is no push
@@ -21,7 +20,7 @@
 // Usage: node tools/moves/mover-forces.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, PI = Math.PI, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 const rng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -79,9 +78,6 @@ console.log('\n2. the map');
   check('by the cell in the legend, over its floor tag\'s', same(L.carryAt(40, 8), [50, 0]) && same(L.carryAt(40, 24), [0, 25]) && same(L.carryAt(8, 8), [0, 0]));
   const W = new E.TileMap({ rows: ['....'], wind: [-120, 0] });
   check('the wind is the map\'s, as given, and the game\'s to set; a map that names none has none', W.wind[0] === -120 && W.wind[1] === 0 && m.wind === null && m.carry.belt[0] === BELT);
-  const A = load('agent', { modules: [], console: { log() {}, warn() {}, error() {} } }), a = new A.TileMap({ rows: ['..>>..'], legend: { '>': { floor: 'belt', carry: [50, 0] } }, carry: { belt: [9, 9] }, wind: [1, 2] });
-  a.setCarry(0, 0, [3, 4]);
-  check('the agent edition\'s map says the same', same(a.carryAt(40, 8), [50, 0]) && same(a.carryAt(8, 8), [3, 4]) && same(a.carryAt(88, 8), [0, 0]) && a.wind[1] === 2 && a.carry.belt[0] === 9);
 }
 
 console.log('\n3. a belt');

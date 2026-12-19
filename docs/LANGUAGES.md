@@ -5,7 +5,7 @@ my-3D2dge follows **AI Hub Languages v1**
 a translation step adds others later, without touching its code. The engine does the work the spec gives an engine:
 reading the two blocks, `E.t`, choosing the language and the Language menu, drawing what the pixel fonts lack with the
 device's font, a typewriter that reveals whole letters at the original's pace, and the three test languages. This page
-is how a game uses it. The engine's side is section 6b of `engine/my-3d2dge.js` (the agent edition's 6b is the same).
+is how a game uses it. The engine's side is section 6b of `engine/my-3d2dge.js`.
 
 ## In a game
 
