@@ -845,7 +845,7 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   the run when the stick is held, on the right foot (B6); let go, it settles. Half is there on an analog body: a
   roll's last beat comes up running at the speed the stick asks for, and with the natural gait a light landing at a
   run is run through. The slide, the crouch and the climb up (.9 s, let go of in its first beat alone) are the work.
-  *Built (Progress):* section 19i, `riseRunning: true` on the Mover and, for its slide, its climb up and its get-up, on the Platformer. With the
+  *Built (Progress):* section 19k, `riseRunning: true` on the Mover and, for its slide, its climb up and its get-up, on the Platformer. With the
   stick held, from the move's start until it runs: the climb up .9 s to .7, the slide .41 to .17 (it ends as it has slowed to a run; with
   crouch held it slides on), the get-up 1.72 to 1.5 and hits miss as long as ever; a vault and a hop down keep the speed brought to them, where
   they ended at rest. A landing and a crouch let go of had nothing to end: the body ran already, and now the figure does (B6). An entry of

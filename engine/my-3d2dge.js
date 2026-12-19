@@ -8382,7 +8382,7 @@ class Platformer {
      *  (stomp: section 16e), else false; stompN: how many it has stomped since it last stood on the ground; twirled:
      *  'twirl' on the step a twirl starts, 'lift' when it lifted it in the air, or 'jump' when a jump became a spin
      *  jump (twirl: section 16f), else false; riseRunning: with the stick held, the end of a slide, a climb up or a get-up is already the
-     *  run (true; section 19i) */
+     *  run (true; section 19k) */
     Object.assign(this, {
       x: 0, y: 0, z: 0, vx: 0, vz: 0, w: 8, h: 22,
       run: 95, accel: 900, decel: 1100, airAccel: 650, jump: 285, gravity: 800, fallGravity: 1150, maxFall: 330,
@@ -8681,7 +8681,7 @@ Object.assign(Platformer.prototype, {
     if (this.climbUp) {
       const C = this.climbUp, u = clamp((C.t += dt) / C.dur, 0, 1), k = clamp(u / .6, 0, 1);
       this.z = lerp(C.z0, C.z1, k * k * (3 - 2 * k)); this.x = lerp(C.x0, C.x1, clamp((u - .6) / .4, 0, 1)); this.vx = this.vz = 0;
-      if (this.riseRunning) { const top = this.run * Math.abs(c.ix); C.out = u >= .6 && c.ix * (C.x1 - C.x0) > 0 && !c.down; if (C.out) this.vx = clamp((C.x1 - C.x0) / (.4 * C.dur), -top, top); }   // (the stick held: its step onto the top is the run's first, and it keeps that speed: section 19i)
+      if (this.riseRunning) { const top = this.run * Math.abs(c.ix); C.out = u >= .6 && c.ix * (C.x1 - C.x0) > 0 && !c.down; if (C.out) this.vx = clamp((C.x1 - C.x0) / (.4 * C.dur), -top, top); }   // (the stick held: its step onto the top is the run's first, and it keeps that speed: section 19k)
       if (u >= 1) { this.climbUp = null; this.onGround = true; this.z = C.z1; }
       return true;
     }
@@ -9019,7 +9019,7 @@ Object.assign(Platformer.prototype, {
     }
     if (this.trick === 'slide') {
       if (c.jumpPressed && g && room()) { this.h = h0; return leap(J * .62, this.vx, 'rollout', { dir: 1, tuck: 1, dur: .34 }); }   // a jump rolls it out onto its feet
-      if (this.riseRunning && g && dir && dir === Math.sign(this.vx) && !c.down && Math.abs(this.vx) <= run * Math.min(1, Math.abs(c.ix)) && room()) { this.trick = null; this.h = h0; return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19i)
+      if (this.riseRunning && g && dir && dir === Math.sign(this.vx) && !c.down && Math.abs(this.vx) <= run * Math.min(1, Math.abs(c.ix)) && room()) { this.trick = null; this.h = h0; return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19k)
       const u = g ? _underfoot(this, level) : null;
       this.vx = approach(this.vx, 0, (this.slideGrip || 300) * ((u && u.t.friction) || 1) * dt); fall(); step();
       if (!this.onGround) { if (room()) { this.h = h0; this.trick = 'dive'; } }   // off an edge: it flies on
@@ -9388,7 +9388,7 @@ Object.assign(Platformer.prototype, {
     if (this._knU > 0) {   // getting up: E.ACTIONS.getUp's beats (lying .22, sitting up .3, onto a knee .28, standing .22)
       this.vx = approach(this.vx, 0, 900 * fr * dt);
       const q = this._knQ ? 1.6 : 1; this._knU += dt * q;
-      if (this.riseRunning && c.ix && !c.down && this._knU >= .8 && this._knU < 1.02) { this.mercy += (1.02 - this._knU) / q; if (c.ix * this.facing > 0) this.vx = c.ix * this.run * .65 * Math.min(1, fr); this._knU = 1.02; }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19i)
+      if (this.riseRunning && c.ix && !c.down && this._knU >= .8 && this._knU < 1.02) { this.mercy += (1.02 - this._knU) / q; if (c.ix * this.facing > 0) this.vx = c.ix * this.run * .65 * Math.min(1, fr); this._knU = 1.02; }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19k)
       if (this._knU >= 1.02) { this.downed = false; this._knU = 0; }
     } else if (g) {
       this.vx = approach(this.vx, 0, 500 * fr * dt);
@@ -9799,7 +9799,7 @@ E.Body = Body;
  *    (Prince of Persia's 14 frames to hang and 17 to climb up, KOF's 39-frame dodge) and quickened for modern pacing.
  *    Your own: E.ACTIONS.myMove = { beats: [['name', seconds], ...], cancel: ['name'], hold, setup(A) {...}, at(A, beat, u) {...} },
  *    where at() returns { x, y, z, state: {...rig state...}, other: { x, y, z, state } }; hold: true ends it where it holds
- *    on (a wall) instead of standing; rise: 'name', the beat it comes up in, where a body with riseRunning runs out of it (section 19i). What else
+ *    on (a wall) instead of standing; rise: 'name', the beat it comes up in, where a body with riseRunning runs out of it (section 19k). What else
  *    an entry may say (its pose, its mask, what ends it, ...), and the class E.Action: section 11c
  * ============================================================================= */
 const _dir = d => typeof d === 'number' ? d : Math.atan2(d[1], d[0]);
@@ -10098,7 +10098,7 @@ class Mover extends Body {
      *  hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth
      *  under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the
      *  roll (64); walkOff: it says when it has gone off an edge with no jump (true; section 17v: offEdge); riseRunning: with
-     *  the stick held, the end of a move is already the run (true; section 19i) */
+     *  the stick held, the end of a move is already the run (true; section 19k) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, doing: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -10273,7 +10273,7 @@ class Mover extends Body {
   // the step itself (update's)
   _step(dt, map, ctl, view) {
     this._m = map; if (this.crashed) this.crashed = null;   // (the map its rolls stop on; crashed lasts one step)
-    if (this.riseRunning && !this.action) this._rrV = Math.hypot(this.vx, this.vy);   // (the speed it brings to an action, read before anything can take the step: section 19i)
+    if (this.riseRunning && !this.action) this._rrV = Math.hypot(this.vx, this.vy);   // (the speed it brings to an action, read before anything can take the step: section 19k)
     this._lvX = this._lvY = 0; this._lvB = this._lvJ = false;   // (what was asked of it this step, for the reactions)
     // the crouch button now and on the step before, kept here, before anything can take the step: the acrobatics read a
     // press against the step before whatever took it (a rail, a rope, a pole, a lip, an action), so the crouch that lets go
@@ -10313,7 +10313,7 @@ class Mover extends Body {
       if (map && this.action.name === 'roll' && this.action.o.map === undefined) this.action.o.map = map;   // (a roll played with no map, or a dodge called before its first step, stops at this map's walls; { map: null } rolls through them)
       if (this.action.canCancel && this.action.name === 'climbUp' && this.crouch) { this.action.cancel(); this.crouch = false; this.onGround = false; if (this.ledge) this._lgCD = .35; }   // let go of the ledge (and it is not caught again at once: section 17j)
       else if (this.analog && this._anOut && this._anOut(mx, my)) this.action.cancel();   // (an analog body comes up out of a roll running: section 17q)
-      else if (this.riseRunning && this._rrOut && this._rrOut(mx, my)) { const A = this.action; if (A.invulnerable) this.mercy = Math.max(this.mercy, A.duration * (A.spec.safe[1] - A.u)); A.cancel(); }   // (the stick held, the beat it comes up in is already the run: section 19i)
+      else if (this.riseRunning && this._rrOut && this._rrOut(mx, my)) { const A = this.action; if (A.invulnerable) this.mercy = Math.max(this.mercy, A.duration * (A.spec.safe[1] - A.u)); A.cancel(); }   // (the stick held, the beat it comes up in is already the run: section 19k)
       else if (this.action.update(dt)) return this;
       else if (this.riseRunning && this._rrOut) this._rrOut(mx, my);   // (and so is what comes after one that ran to its end)
       if (this.action && !this.action.done) return this;   // (its end played the next)
@@ -10648,7 +10648,7 @@ Object.assign(Mover.prototype, {
       if (t === 'slide') {
         if (!g) this.trick = 'dive';   // off an edge: it flies on
         else if (this._jb > 0) { this._acLeap(J * .62, this.vx, this.vy, 'rollout', { dir: 1, tuck: 1, dur: .34 }); this._fall(dt, map); return true; }   // a jump rolls it out onto its feet
-        else if (this.riseRunning && this._rrTop && !held && !this._clF && sp <= Math.min(this._rrTop(mx, my, this._acA), this.run)) { this._acEnd(); return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19i)
+        else if (this.riseRunning && this._rrTop && !held && !this._clF && sp <= Math.min(this._rrTop(mx, my, this._acA), this.run)) { this._acEnd(); return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19k)
         else {
           const k = Math.max(0, sp - (this.slideGrip || 300) * dt) / (sp || 1); this.vx *= k; this.vy *= k; this._fall(dt, map);
           if (this.trick === 'slide' && (this.hitWall || Math.hypot(this.vx, this.vy) < 14)) this._acEnd();
@@ -10969,7 +10969,7 @@ Object.assign(Mover.prototype, {
   // and from a hard hit lies and gets up. jump: a jump press this step
   _knStep(dt, map, jump) {
     if (this._knUp) {   // getting up
-      if (this.riseRunning && this._rrOut && this.action === this._knUp && this._rrOut(this._lvX, this._lvY, true)) { this.mercy += this.action.duration * (1 - this.action.u); this.action.cancel(); }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19i)
+      if (this.riseRunning && this._rrOut && this.action === this._knUp && this._rrOut(this._lvX, this._lvY, true)) { this.mercy += this.action.duration * (1 - this.action.u); this.action.cancel(); }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19k)
       if (this.action === this._knUp && this.action.update(dt)) { this.crouch = false; return true; }
       if (this.action === this._knUp) { this.action = null; this._peak = this.z; }
       this._knUp = null; this.downed = false;   // (on its feet; or the game played something else over it)
@@ -13054,43 +13054,6 @@ Object.assign(Mover.prototype, {
 });
 
 /* =============================================================================
-<<<<<<< HEAD
- * 19i. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
- *    without it a move runs to its end and leaves the body standing (but an analog body's roll: section 17q). Held: pushed a third of the
- *    way or more, within some 60 degrees of the way the body faces.
- *      a roll      a dodge's, a landing's: it is up and running as its rise begins (.48 s, not .6)
- *      a climb up  the same as it stands on the top (.7 s, not .9)
- *      getting up  the same off its knee (.8 s, not 1.02), whichever way the stick points: where that is not ahead, from a stand. Hits miss
- *                  for as long as they would have (mercy has the rest)
- *      a slide     a dive's: slowed to the speed the stick asks for, its run at the most, it is up and goes on at that speed, where it slid to
- *                  a stop. With crouch held it slides on, and so it does under a ceiling that would have it on hands and knees (section 19h)
- *      the others  a vault, a hop down, any action of your own that moves the body: they run to their end, and it goes on at the speed it
- *                  brought to them, no faster than the stick asks for
- *    Out of an action it goes at no less than two thirds of what the stick asks for (of its run, where the stick asks for more), as an analog body leaves
- *    a roll, and gathers the rest as ever; from a stand on slippery ground (section 17y) at what its feet can give it. A speed the game gave the body in
- *    the action's end stays the game's. The beat an entry is left in is its rise (section 17b), and it is cancelled there (finished is false, its end told).
- *    Let go or crouched, every move ends as without it; pushed another way too, but for getting up. What is paid in full: the landing of a slam, a wall's bonk, a
- *    hit's flinch. A landing and a crouch let go of have nothing to end: the body runs from that step, and the figure with it (section 11f).
- *    The side views' body has it by the same name for its slide, its climb up and its getting up (sections 16c, 16d).
- *    In a section of its own: a copy whose game never writes riseRunning can drop it.
- * ============================================================================= */
-Object.assign(Mover.prototype, {
-  // the speed the stick asks for, where it is held the way a goes; else 0
-  _rrTop(mx, my, a) {
-    const len = Math.min(1, Math.hypot(mx, my)); if (len < .3 || this.crouch || this.inHazard || Math.abs(angDiff(a, Math.atan2(my, mx))) > 1.1) return 0;
-    return this.analog && this._anTop ? this._anTop(len) : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run;
-  },
-  // is the action that has the body in the beat it comes up in, or over, and the stick held? Then the body has its speed and true is the answer.
-  // any: the stick may point any way (with no speed where that is not ahead)
-  _rrOut(mx, my, any) {
-    const A = this.action; if (!A || A.o.reverse || (A.done ? !A.finished || !this.onGround || this.vx || this.vy || this._busy() : A.beat !== A.spec.rise)) return false;
-    const top = this._rrTop(mx, my, this.facing), up = Math.min(top, this.run) * .65, v = clamp(this._rrV || 0, up * (this.traction && this._trF ? this._trF(this._m) : 1), A.done ? top : up); if (!(v > 0) && !(any && !this.crouch && Math.hypot(mx, my) >= .3)) return false;
-    this.vx = Math.cos(this.facing) * v; this.vy = Math.sin(this.facing) * v; this.vz = 0; this.onGround = true; this.groundZ = this.z; return true;
-  }
-});
-
-/* =============================================================================
-=======
  * 19i. MOVER UNDER THE WATER  the ground views' body swims under the surface, where the map's water has a depth
  *    (section 13e). new E.Mover({ swim: true, swimUnder: true }) has it; without it, or in water with no depth, it
  *    swims at the surface as it did.
@@ -13247,7 +13210,41 @@ ACTIONS.carryArms = { beats: [['hold', 1]], mask: 'upper', fade: .15, out: .18, 
   } };
 
 /* =============================================================================
->>>>>>> origin/main
+ * 19k. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
+ *    without it a move runs to its end and leaves the body standing (but an analog body's roll: section 17q). Held: pushed a third of the
+ *    way or more, within some 60 degrees of the way the body faces.
+ *      a roll      a dodge's, a landing's: it is up and running as its rise begins (.48 s, not .6)
+ *      a climb up  the same as it stands on the top (.7 s, not .9)
+ *      getting up  the same off its knee (.8 s, not 1.02), whichever way the stick points: where that is not ahead, from a stand. Hits miss
+ *                  for as long as they would have (mercy has the rest)
+ *      a slide     a dive's: slowed to the speed the stick asks for, its run at the most, it is up and goes on at that speed, where it slid to
+ *                  a stop. With crouch held it slides on, and so it does under a ceiling that would have it on hands and knees (section 19h)
+ *      the others  a vault, a hop down, any action of your own that moves the body: they run to their end, and it goes on at the speed it
+ *                  brought to them, no faster than the stick asks for
+ *    Out of an action it goes at no less than two thirds of what the stick asks for (of its run, where the stick asks for more), as an analog body leaves
+ *    a roll, and gathers the rest as ever; from a stand on slippery ground (section 17y) at what its feet can give it. A speed the game gave the body in
+ *    the action's end stays the game's. The beat an entry is left in is its rise (section 17b), and it is cancelled there (finished is false, its end told).
+ *    Let go or crouched, every move ends as without it; pushed another way too, but for getting up. What is paid in full: the landing of a slam, a wall's bonk, a
+ *    hit's flinch. A landing and a crouch let go of have nothing to end: the body runs from that step, and the figure with it (section 11f).
+ *    The side views' body has it by the same name for its slide, its climb up and its getting up (sections 16c, 16d).
+ *    In a section of its own: a copy whose game never writes riseRunning can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // the speed the stick asks for, where it is held the way a goes; else 0
+  _rrTop(mx, my, a) {
+    const len = Math.min(1, Math.hypot(mx, my)); if (len < .3 || this.crouch || this.inHazard || Math.abs(angDiff(a, Math.atan2(my, mx))) > 1.1) return 0;
+    return this.analog && this._anTop ? this._anTop(len) : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run;
+  },
+  // is the action that has the body in the beat it comes up in, or over, and the stick held? Then the body has its speed and true is the answer.
+  // any: the stick may point any way (with no speed where that is not ahead)
+  _rrOut(mx, my, any) {
+    const A = this.action; if (!A || A.o.reverse || (A.done ? !A.finished || !this.onGround || this.vx || this.vy || this._busy() : A.beat !== A.spec.rise)) return false;
+    const top = this._rrTop(mx, my, this.facing), up = Math.min(top, this.run) * .65, v = clamp(this._rrV || 0, up * (this.traction && this._trF ? this._trF(this._m) : 1), A.done ? top : up); if (!(v > 0) && !(any && !this.crouch && Math.hypot(mx, my) >= .3)) return false;
+    this.vx = Math.cos(this.facing) * v; this.vy = Math.sin(this.facing) * v; this.vz = 0; this.onGround = true; this.groundZ = this.z; return true;
+  }
+});
+
+/* =============================================================================
  * 17d. PERCEPTION  sight, hearing and suspicion, read through the height rules (E.HEIGHTS, map.ray).
  *      const seen = E.sees(guard, hero, { map, range: 120, fov: 1.6 });   // { seen, d, angle, exposure }
  *      guard.mind.update(dt, seen, hero);   // a new E.Suspicion(): 'calm' -> 'notice' -> 'search' -> 'alert', with .last
