@@ -36,7 +36,7 @@ To get there, the engine ships enough perspectives, genre frameworks, vertical-s
 | **`dist/kits/my-3d2dge-3d-<genre>.html`** | A [3D kit](#real-3d-the-3d-engine): the same, with the 3D engine and its manual and one 3D slice (`action`, `shooter`). Served, not opened from a disk: it loads three.js and Rapier from `vendor/`. | ~367k-441k tokens (the shooter's open world is the largest) |
 | **`dist/my-3d2dge.js`** (and `dist/my-3d2dge-3d.js`) | **The all-encompassing engine**: the core and every module, readable, in one file, with the 3D engine beside it (an ES module). For a game of several genres, or of a genre with no kit. | `npm run doctrine:check` says the sizes |
 
-Token counts are cl100k (`gpt-tokenizer`; `npm run doctrine:check` says the kits' and the manuals' after a build); other tokenizers differ.
+Token counts are cl100k; other tokenizers differ.
 
 Attach a file and ask for a game ("remake Mega Man 2's first stage", "a Zelda-like with three dungeons", "a spiritual successor to Gradius"). Each file contains:
 
@@ -293,9 +293,9 @@ The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIG
 ## Build and check
 
 ```
-npm ci                            # once: Playwright, terser, acorn, gpt-tokenizer
+npm ci                            # once: Playwright, terser, acorn
 node tools/build.mjs              # writes examples/, dist/ (the kits, the engine files) and index.html, the play file
-npm run test:changed              # the suites a change can break (npm run test:which lists them; npm test runs them all)
+npm run test:changed              # the suites a change can break, as GitHub runs them (npm run test:which lists them; npm test runs them all)
 node tools/check.mjs dist/kits/my-3d2dge-shooter.html#shooter   # plays a page headless: errors, frame times, cheap-looking frames
 node tools/filmstrip.mjs "examples/emberdeep.html#gallery/skills/whirlwind" --seed 1   # a repeatable contact sheet of a motion
 node tools/replay.mjs session.json --shots 600                  # replays a recorded session (a bug report) headless

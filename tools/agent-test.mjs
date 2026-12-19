@@ -7,7 +7,7 @@
 //      named exists, and its recipe works: the ledger search, the cut of a curated clip and a motion-capture take into a
 //      set of its own, and both clips playing on the agent edition's Humanoid
 //   5. the modules (engine/modules/) that load after it: each, after the agent edition, runs its manual's examples there
-//   6. its size, in bytes and tokens (cl100k when the optional gpt-tokenizer package is installed, otherwise an estimate)
+//   6. its size, and its header's
 // Usage: node tools/agent-test.mjs [--out check-output/agent] [--only quickstart | --only modules]    (exit code 1 on any failure)
 // Setup: npm install (Playwright). Set CHROMIUM_PATH to use an already installed Chromium.
 import { chromium } from './browser.mjs';
@@ -251,10 +251,7 @@ if ((!only || only === 'modules') && AFTER.length) {
 await browser.close();
 
 console.log((AFTER.length ? '6' : '5') + '. size');
-let tok = null;
-try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tok = s => encode(s).length; } catch (e) { /* optional */ }
-const count = s => tok ? tok(s) + ' tokens' : '~' + Math.round(s.length / 2.6) + ' tokens (estimate; npm i gpt-tokenizer for exact cl100k counts)';
-console.log('  file ' + (src.length / 1024).toFixed(1) + ' KB, ' + count(src) + '; the header (the manual) ' + count(src.slice(0, src.indexOf('*/') + 2)));
+console.log('  file ' + (src.length / 1024).toFixed(1) + ' KB; the header (the manual) ' + ((src.indexOf('*/') + 2) / 1024).toFixed(1) + ' KB');
 
 console.log(failures.length ? failures.length + ' failure(s)' : 'all passed; screenshots in ' + out);
 process.exit(failures.length ? 1 : 0);

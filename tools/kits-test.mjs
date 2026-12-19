@@ -5,7 +5,7 @@
 //   3. its bot, where its slice has one (bot(): it plays to the end through the game's own rules, as a player would, from
 //      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the shooter's horizontal stage to its battleship; BOTS3D,
 //      the 3D slices' own, none yet), with no errors
-//   4. its size in cl100k tokens, said and never held to anything (D252; tools/doctrine-check.mjs says them too)
+//   4. its size, said and never held to anything (D252)
 //   4b. its words (AI Hub Languages v1, docs/LANGUAGES.md): its game-lines block passes the hub's checks (tools/lines.mjs),
 //      and it starts in each test language (en-XA, zh-XC, ar-XB) with no error; in en-XA, where every line is bracketed,
 //      every word its title and its slice draw is a line
@@ -28,7 +28,6 @@ const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n
 const compare = opt('compare'), only = args.filter((a, i) => !a.startsWith('--') && !(i && args[i - 1] === '--compare'));
 const problems = [], t0 = Date.now();
 const check = (name, ok, detail = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
-let tok = s => Math.ceil(s.length / 3.1); try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tok = s => encode(s).length; } catch (e) { /* estimated */ }
 
 // the kits: my-3d2dge-<id>.html (2D) and my-3d2dge-3d-<id>.html (3D), the slice's id from the name
 const kits = readdirSync(K).filter(f => /^my-3d2dge-.+\.html$/.test(f)).sort().map(f => { const is3d = f.startsWith('my-3d2dge-3d-'); return { file: f, is3d, id: f.replace(/^my-3d2dge-(3d-)?|\.html$/g, '') }; })
@@ -48,8 +47,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 
 let plain = null;   // (the 2D kits' test languages: a browser of their own, without WebGPU)
 for (const k of kits) {
-  const html = readFileSync(join(K, k.file), 'utf8'), n = tok(html);
-  console.log(`\n${k.file} (${n.toLocaleString('en')} tokens)`);
+  const html = readFileSync(join(K, k.file), 'utf8');
+  console.log(`\n${k.file} (${Math.round(html.length / 1024)} KB)`);
   const page = await browser.newPage({ viewport: { width: 960, height: 640 } }), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });

@@ -8,7 +8,7 @@
 //   node tools/api-index.mjs --check    exit 1 when API-INDEX.md is not what the engine gives, a public name has no
 //                                      description (document the name, or make it private: _), or a lookup of
 //                                      tools/api-index-lookups.json stops answering (doctrine-check runs all three)
-//   node tools/api-index.mjs --lookups  each lookup: its searches, the lines and tokens its hits hold, the facts missing
+//   node tools/api-index.mjs --lookups  each lookup: its searches, the lines its hits hold, the facts missing
 //   node tools/api-index.mjs --missing  list the public names without a description, by section
 // A doc comment above a line that defines several fields describes each one in a clause of its own: "name: what it is;"
 // or "name = what it is;" (the camera's fields are written this way).
@@ -391,10 +391,8 @@ if (isMain) {
     process.exit(0);
   }
   if (has('lookups')) {
-    let tok = s => Math.ceil(s.length / 3.29); try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tok = s => encode(s).length; } catch (e) { /* estimated */ }
-    let sum = 0;
-    for (const q of lookups(text)) { const t = q.hits.map(h => tok(h.join('\n') + '\n')); sum += t.reduce((a, b) => a + b, 0); console.log(`${String(q.n).padStart(2)} ${q.need}: ${q.grep.map((g, i) => `"${g}" ${q.hits[i].length} lines, ${t[i]} tokens`).join('; then ')}${q.missing.length ? '; MISSING ' + q.missing.join(', ') : ''}`); }
-    console.log(lookupReport(text).line + `; their hits hold ${sum} tokens`);
+    for (const q of lookups(text)) console.log(`${String(q.n).padStart(2)} ${q.need}: ${q.grep.map((g, i) => `"${g}" ${q.hits[i].length} lines`).join('; then ')}${q.missing.length ? '; MISSING ' + q.missing.join(', ') : ''}`);
+    console.log(lookupReport(text).line);
     process.exit(0);
   }
   if (has('check')) {

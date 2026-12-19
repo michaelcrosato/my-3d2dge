@@ -15,9 +15,8 @@ export const LICENSES = ['CC0 1.0', 'Public Domain Mark 1.0'];
 export const cacheDir = lib => join(root, '.cache/assets', lib);
 export const catalogFile = lib => join(root, 'src/assets/catalogs', lib + '.json');
 export const ledgerFile = lib => join(root, 'src/assets/catalogs', lib + '.tsv');
-let tokens = s => Math.ceil(s.length / 3.2); try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tokens = s => encode(s).length; } catch (e) { /* estimated */ }
-/** cl100k tokens of a text (estimated without gpt-tokenizer) */
-export const tok = s => tokens(s);
+/** about how many cl100k tokens a text is (dense entries run about 3.2 characters a token) */
+export const tok = s => Math.ceil(s.length / 3.2);
 
 /** the full engine, run in this process (a vm context's globals are slow for the rasterizer): My3D2dge */
 let _E = null;

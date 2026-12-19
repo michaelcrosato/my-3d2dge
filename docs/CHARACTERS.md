@@ -7,7 +7,7 @@ A playable character is one file. It registers with `def('characters', id, spec)
 ```
 npm run new:character -- <id> [--body humanoid|custom] [--name "Ranger"] [--title "The Far-Sighted"]
 npm run character:check -- <id> [--quick]     # after every change: syntax, build, the character test, the sheet
-npm run test:changed                          # before you push: the suites a change can break (CLAUDE.md)
+npm run test:changed                          # optional: the suites GitHub will run on your pull request (CLAUDE.md)
 ```
 
 1. `new:character` writes `src/emberdeep/22-char-<id>.js`, a hero that already passes every check: an entry, a body (a dressed Humanoid, or a custom body that keeps the contract) and two skills of its own.
@@ -134,4 +134,4 @@ A skill is `def('skills', id, spec)`; the spec is documented at the top of `25-s
 - [ ] The brief is in the file and in `desc` and `style`.
 - [ ] `npm run character:check -- <id>` passes and the sheet has nothing left to look at that you did not choose.
 - [ ] It looks right in all four views and plays well in the gallery and a depth.
-- [ ] `npm run test:changed` passes.
+- [ ] The pull request's `tests` job is green.

@@ -9,8 +9,7 @@
 // in a block to its block alone in strict code, as the game is: 00-core.js's 'use strict'; to both in sloppy code), let,
 // const and class to their block, parameters (defaults, destructuring, rest), a catch's, a named function or class
 // expression's own name, a function's `arguments`; or it is a global (GLOBALS). Property keys, members and labels are not
-// names; `{ a }` reads a; `typeof x` is a guard, not a read; a name assigned is reported too. Without acorn (npm install)
-// only the syntax is checked.
+// names; `{ a }` reads a; `typeof x` is a guard, not a read; a name assigned is reported too.
 // Exit code 1 on a syntax error or an undeclared name (each one's file and line).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -23,7 +22,7 @@ const starts = []; { let n = 1; for (const t of texts) { starts.push(n); n += t.
 const where = n => { let i = starts.length - 1; while (i > 0 && starts[i] > n) i--; return files[i] + ':' + (n - starts[i] + 1); };
 try { new Script(src, { filename: 'joined.js' }); }
 catch (e) { const msg = String(e.stack || e.message); const m = /joined\.js:(\d+)/.exec(msg); console.log('SYNTAX ERROR at ' + (m ? where(+m[1]) : '') + '\n' + msg.split('\n').slice(0, 6).join('\n')); process.exit(1); }
-let parse; try { ({ parse } = await import('acorn')); } catch (e) { console.log('syntax ok:', files.length, 'files (names not checked: acorn is not installed; npm install)'); process.exit(0); }
+let parse; try { ({ parse } = await import('acorn')); } catch (e) { console.error('ed-syntax: acorn is not installed: run npm ci'); process.exit(2); }
 
 // The globals the game may read without declaring them: everything on Node's globalThis (the language's own and the web
 // platform's Node shares: Math, JSON, Map, console, setTimeout, URL, fetch, performance, navigator...) but Node's own

@@ -1,6 +1,6 @@
 // Look: pictures from a real browser for a session whose machine has none. GitHub's machines take them
 // (.github/workflows/look.yml: Actions, Look, Run workflow, or the API, on any branch) and print them into the job's
-// log; this same tool reads them back out of a saved log. So a change can be seen before it merges (CLAUDE.md, Before pushing:
+// log; this same tool reads them back out of a saved log. So a change can be seen before it merges (CLAUDE.md, Before merging:
 // a change that draws is done when its pictures are looked at) where nothing can open a page.
 //   on GitHub:  LOOK_COMMANDS=<one command a line> node tools/look.mjs
 //               runs each line after the build, with no shell: only `node tools/<tool>.mjs <arguments>` (check.mjs,

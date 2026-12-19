@@ -90391,7 +90391,7 @@ sprites: {
 const E = My3D2dge, $ = id => document.getElementById(id);
 const SETS = Object.values(window.ASSETS || {}).sort((a, b) => a.set.localeCompare(b.set));
 for (const S of SETS) E.addAssets(S);
-const tok = s => Math.round(s.length / 3.1);   // (cl100k on dense entries: about 3.1 characters a token; the tools count exactly)
+const tok = s => Math.round(s.length / 3.1);   // (cl100k on dense entries: about 3.1 characters a token)
 // the same dense text the store's tools write: bare keys, single quotes
 const js = v => Array.isArray(v) ? '[' + v.map(js).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => (/^([A-Za-z_$][\w$]*|[1-9]\d*|0)$/.test(k) ? k : "'" + k + "'") + ':' + js(x)).join(',') + '}' : typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'" : typeof v === 'function' ? v.toString() : String(v);
 

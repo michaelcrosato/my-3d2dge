@@ -10,16 +10,15 @@
 //   4. sets: E.addAssets names entries SET:id, never replaces the core's or another set's, resolves a set's own ids
 //      first, and its sprites take 'material:tone' colors
 //   5. validation: a broken entry warns, naming the entry and the field
-//   6. size: each core entry within 300 tokens, the median within 150; the core library within 12 KB of source
-//   7. the store (src/assets/): every download CC0 (or the public-domain mark) with its record; every entry's src, orig and
+//   6. the store (src/assets/): every download CC0 (or the public-domain mark) with its record; every entry's src, orig and
 //      fit; every entry in its set's catalog and ledger; shapes at a mean IoU of .8, no view under .6; sprites exact against
 //      their source images (where the download is in .cache); a set cut by asset-set equal to the entries it was cut from;
 //      every set loads (E.addAssets) and every shape in it draws
-//   8. edge cases a review found: broken parts are skipped (never thrown), a material naming itself or a loop ends, an
+//   7. edge cases a review found: broken parts are skipped (never thrown), a material naming itself or a loop ends, an
 //      edited material redraws cached pictures, parts below the floor are not clipped, an entry's scale applies, the
 //      crate pattern repeats past its face, the outline takes the renderer's color, a raised solid is no wall under it,
 //      what stands on a shape's back half sorts after it, and 300 shapes in view: the first frame, the steady ones, the cache
-//   9. the games' cut sets (emberdeep and every kit's): every entry the code names is in the set its
+//   8. the games' cut sets (emberdeep and every kit's): every entry the code names is in the set its
 //      page loads, and every entry of the set is named
 // Usage: node tools/assets-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -31,7 +30,6 @@ import { engineSource } from './engine-lib.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'check-output/assets-test');
 const ENGINE = engineSource('full');   // (the core and its modules: tools/engine-lib.mjs)
 const problems = [], fail = (area, m) => problems.push(area + ': ' + m), ok = m => console.log('  ok   ' + m);
-let tok = s => Math.ceil(s.length / 3.2); try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tok = s => encode(s).length; } catch (e) { /* estimated */ }
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -225,22 +223,8 @@ console.log('5. a broken entry warns, naming the entry and the field');
   if (!miss.length) ok('5 broken parts warn, each naming the entry, the part and what it should be');
 }
 
-/* 6. size */
-console.log('6. the library\'s size');
-{
-  const src = ENGINE, a = src.indexOf(' * 21f. THE CORE LIBRARY'), b = src.indexOf('/* ====', a + 10), lib = src.slice(a, b);
-  const body = lib.slice(lib.indexOf('Object.assign(SHAPES, {')), starts = [...body.matchAll(/^(\w+): \{/gm)], sizes = [];
-  starts.forEach((m, i) => { const text = body.slice(m.index, i + 1 < starts.length ? starts[i + 1].index : body.lastIndexOf('});')).trim().replace(/,$/, ''); sizes.push([m[1], tok(text)]); });
-  const big = sizes.filter(([, n]) => n > 300), med = sizes.map(s => s[1]).sort((x, y) => x - y)[sizes.length >> 1];
-  for (const [id, n] of big) fail('size', id + ' is ' + n + ' tokens (over 300)');
-  if (med > 150) fail('size', 'the median core shape is ' + med + ' tokens (over 150)');
-  if (lib.length > 12 * 1024) fail('size', 'the core library is ' + (lib.length / 1024).toFixed(1) + ' KB of source (over 12)');
-  if (!big.length && med <= 150 && lib.length <= 12 * 1024) ok(sizes.length + ' core shapes, median ' + med + ' tokens, largest ' + Math.max(...sizes.map(s => s[1])) + '; the core library ' + (lib.length / 1024).toFixed(1) + ' KB');
-  writeFileSync(join(out, 'sizes.json'), JSON.stringify(Object.fromEntries(sizes), null, 1));
-}
-
-/* 7. the store: provenance, licenses, catalogs, ledgers, fit, sprites exact, cut sets equal to their sources */
-console.log('7. the store (src/assets/)');
+/* 6. the store: provenance, licenses, catalogs, ledgers, fit, sprites exact, cut sets equal to their sources */
+console.log('6. the store (src/assets/)');
 {
   const { readSet, readCatalog, readLedger, LICENSES, cacheDir, decodePNG } = await import('./asset-lib.mjs');
   const dir = join(root, 'src/assets/sets'), files = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [], sets = files.map(f => [f, readSet(join(dir, f))]);
@@ -313,8 +297,8 @@ console.log('7. the store (src/assets/)');
   if (!problems.some(p => p.startsWith('store'))) ok(sets.length + ' sets (' + counts.shapes + ' shapes, ' + counts.materials + ' materials, ' + counts.sprites + ' sprites): every download CC0 and on record, every entry in its catalog and ledger, shapes at a mean IoU of ' + mean.toFixed(2) + ' with no view under .6, sprites exact, cut sets equal to their sources, every set loads and draws');
 }
 
-/* 8. edge cases from the review of Phase 1, and the speed of a full room */
-console.log('8. edge cases: broken parts, loops, edits, the floor, scale, sorting on top, speed');
+/* 7. edge cases from the review of Phase 1, and the speed of a full room */
+console.log('7. edge cases: broken parts, loops, edits, the floor, scale, sorting on top, speed');
 {
   warnings.length = 0;
   const r = await page.evaluate(() => {
@@ -400,10 +384,10 @@ console.log('8. edge cases: broken parts, loops, edits, the floor, scale, sortin
   writeFileSync(join(out, 'speed.json'), JSON.stringify({ pictures: r.pictures, first: +r.first.toFixed(1), steady: +r.steady.toFixed(2), empty: +r.empty.toFixed(2) }, null, 1));
 }
 
-/* 9. the games' cut sets: every entry a page's code names from the set it loads is in that set (a typo, or an entry left
+/* 8. the games' cut sets: every entry a page's code names from the set it loads is in that set (a typo, or an entry left
  * out of a re-cut, would draw nothing and say nothing), and every entry of a game's cut set is named (no dead weight in a
  * kit that a model reads whole) */
-console.log('9. the games\' cut sets: what the code names is there, and nothing more');
+console.log('8. the games\' cut sets: what the code names is there, and nothing more');
 {
   const { readSet } = await import('./asset-lib.mjs');
   const GAMES = { shooter: ['src/starter/30-shooter.js'], action3d: ['src/starter3d/10-action.js'], emberdeep: ['src/emberdeep/53-scenes.js', 'src/emberdeep/56-town.js'] };

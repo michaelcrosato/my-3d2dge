@@ -119,8 +119,8 @@ tests use): the title draws, each slice starts, its proof gives the same hash tw
 of scripted play move the hero and build no GPU pipeline mid-game; the camera's lock-on and `world.reach` at four
 refresh rates' steps; every core shape built and drawn on both backends,
 solid where it stands (a hero stops at a crate, lands on a table), and a sheet of each beside its 2D picture; every kit on an upright phone (the 3D picture lies exactly under
-the game's, the touch buttons are there). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
-`tools/version.mjs` keeps its version line with the rest.
+the game's, the touch buttons are there). Pictures in `check-output/kit3d/`.
+`tools/version.mjs` keeps the manual's version line with the rest.
 
 ## Things to know
 

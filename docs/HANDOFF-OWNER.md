@@ -20,7 +20,22 @@
   tried marks, the hub's back (`git show c90d6af:docs/HANDOFF-FRONT.md`, 8: questions 2, 3, 5, 6 and 10).
 - **The plan that replaces co-op** (`git show c90d6af:docs/HANDOFF-FINISH.md`, B3), and the agent's Part C after your answers.
 
+- **Built files in git:** stop committing what the build writes (`dist/`, `examples/`, `index.html`), and let GitHub build
+  and publish it? Until then every change commits its rebuild.
+- **The agent edition:** keep it or retire it? It is a copy of the engine cut down by hand, and every fix is ported to it
+  by hand. Until then it is kept in step.
+- **A docs pass:** `README.md`'s long tour, `API.md` and `AI_GUIDE.md`, the controls notes, `docs/STANDARD-FEATURES.md` and
+  `docs/ENGINE-3D.md` could all be cut down; and `tools/doctrine-check.mjs` still has the retired doctrine's name.
+- **Outside models for audits:** which to keep? In three rounds on 2026-12-18 GPT's and Gemini's claims held up best; most
+  that failed the check were Grok's and Muse's.
+
+## GitHub
+
+- **Let GitHub hold the gate:** a green `tests` job is what a pull request needs to merge (`CLAUDE.md`), by rule only.
+  Settings, Branches, main, "Require status checks", `tests` makes GitHub refuse a merge without it.
+
 ## 52in1
 
+- **Who puts a build there:** agents after every merged playable change, or only you? Until you say, they ask first.
 - **The hand-in:** a package after a change to the games (`node tools/package.mjs --check` on a clean main), handed in by
   you (`git show c90d6af:docs/HANDOFF-52IN1.md`, Part M). `drive-emberdeep-foundry` stays on 52in1 until you remove it.
