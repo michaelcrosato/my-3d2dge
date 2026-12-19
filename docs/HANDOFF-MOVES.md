@@ -1611,13 +1611,13 @@ on. The table under the lists is what was there before the work was shared out.
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **B12, the skeleton, the layers and three measures**: #407. No switch of the engine's: the tool reads `rig.J` and
   `rig.layers()`. In the playground: X, the touch bar's BONES, a row of the menu.
-- **B5, in the playground** (what #402 asks of it): #412. The switch: `frame: true` in the figure's state, the
+- **B5, in the playground** (what #402 asks of it): #412, its account; it went in with #414. The switch: `frame: true` in the figure's state, the
   yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
   move there, and the bench (`;`, `'`) to cut one short by hand.
 - **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
   (`PG.inYard.mover.ladders`), and `rungs: 8` on the side course's. Its station is the two towers and their ladders
   (`#playground/yard/wanderer/new/ladders`).
-- **E3, station** (what #392 asks of the playground): #410. The switches: `gripSlip: true` and `kickOff: true` on the
+- **E3, station** (what #392 asks of the playground): #410, its account; it went in with #414. The switches: `gripSlip: true` and `kickOff: true` on the
   yard's new body and the side course's. Its station is the hang wall and its swinging weight
   (`#playground/yard/wanderer/new/grip`), with the cliff for the breath.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
@@ -1639,6 +1639,8 @@ on. The table under the lists is what was there before the work was shared out.
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
+Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
+one before while the tools under them waited their turn.
 
 ### Before the work was shared out
 
