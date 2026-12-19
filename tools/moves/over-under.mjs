@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load, root } from '../engine-lib.mjs';
-const E = load('full', { modules: [], console: { log() {}, warn() {}, error() {} } }), DT = 1 / 120, bad = [], f = (v, n = 1) => (+v).toFixed(n), hyp = Math.hypot;
+const E = load({ modules: [], console: { log() {}, warn() {}, error() {} } }), DT = 1 / 120, bad = [], f = (v, n = 1) => (+v).toFixed(n), hyp = Math.hypot;
 const check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 const BUILDS = ['heroic', 'chibi', 'bulky'], ENDS = ['hipC', 'shC', 'head', 'handL', 'handR', 'footL', 'footR'], BONES = [['shL', 'elbowL', 'armUpper'], ['elbowL', 'handL', 'armLower'], ['shR', 'elbowR', 'armUpper'], ['elbowR', 'handR', 'armLower'], ['hipL', 'kneeL', 'legUpper'], ['kneeL', 'footL', 'legLower'], ['hipR', 'kneeR', 'legUpper'], ['kneeR', 'footR', 'legLower']];
 const rng = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
