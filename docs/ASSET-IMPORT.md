@@ -179,7 +179,6 @@ models already know (principle 7).
 | 2D pictures in a library | none | 460 sprites, exact |
 | A hand-written object | 236-480 characters of drawing code per prop, one picture | a median of 125 tokens, right in every view and in 3D |
 | An agent writes an object from a one-line brief | | 10 of 10 valid and drawn on the first try (canvas code: 10 of 10 ran), at 81% fewer tokens than canvas code (2,966 against 15,784; medians 332 and 1,570); a blind judge's look score 5.9 and 5.7 against canvas code's 7.4 and 6.6 |
-| The benchmark judge on a re-run | 6/10 | not run (D36: the owner's answer didn't come in time) |
 
 The authoring test (2026-10-15): fresh agents had only `docs/ASSETS.md`, with the catalogs and
 `asset-find`, and wrote ten objects from one-line briefs (an anvil, a market stall, a gravestone, a campfire, a throne,

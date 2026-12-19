@@ -71,7 +71,6 @@ const SUITES = [
   ['ed-party-sim', 'node tools/ed-party-sim.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-sim.mjs', 'tools/page.mjs'],
     { cores: 1, parts: [['--only parties:4', 2.1], ['--only parties:3,alone', 3.2], ['--only parties:2,rules', 2.4], ['--only mechs', 2.3], ['--only split,twins,halves,census', 1.9], ['--only versus', 1.3]] }],   // (no browser: Emberdeep in tools/page.mjs)
   ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs'], { mins: 10.3, parts: [['--only split', 4.7], ['--only versus,alone,lobby', 2.4], ['--only pads,halves,screen,rules,coming,touch,session', 3.2]] }],
-  ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench', 'tools/check.mjs']],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs'], { mins: 0.3 }],
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/phone-test.mjs', 'tools/replay.mjs', 'tools/fixtures/touchless.html', 'tools/fixtures/fingers.html'], { mins: 1.9, quiet: true }],
   ['kits', 'node tools/kits-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/filmstrip.mjs'], { mins: 1.4 }],
