@@ -69,31 +69,31 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 649 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
 - 740 11c. Actions; E.Action: action
 - 768 11e. Reactions
-- 777 11f. Gestures
-- 782 11h. Hand to hand
-- 786 Blob rig; E.Blob: blob
-- 806 Tile map; E.TileMap: map
-- 885 Materials
-- 906 Flow field; E.FlowField: flow
-- 924 Texture helpers for floortex functions
-- 935 Platform map; E.PlatformMap: level
-- 969 Platformer; E.Platformer: hero
-- 1081 Body; E.Body: body
-- 1105 17c. Mover; E.Mover: mover
-- 1363 17d. Perception; E.Suspicion: suspicion
-- 1380 Bullets; E.Bullets: shots
-- 1400 Audio; game.audio
-- 1434 Backdrops; E.Backdrop: backdrop
-- 1442 21c. Props
-- 1447 21e. Shapes
-- 1459 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1565 21d. Shell; E.Shell: shell
-- 1594 Gpu lighting (webgpu); game.gpu
-- 1615 Sessions
-- 1625 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1660 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1666 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1675 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 778 11f. Gestures
+- 783 11h. Hand to hand
+- 787 Blob rig; E.Blob: blob
+- 807 Tile map; E.TileMap: map
+- 886 Materials
+- 907 Flow field; E.FlowField: flow
+- 925 Texture helpers for floortex functions
+- 936 Platform map; E.PlatformMap: level
+- 970 Platformer; E.Platformer: hero
+- 1082 Body; E.Body: body
+- 1106 17c. Mover; E.Mover: mover
+- 1371 17d. Perception; E.Suspicion: suspicion
+- 1388 Bullets; E.Bullets: shots
+- 1408 Audio; game.audio
+- 1442 Backdrops; E.Backdrop: backdrop
+- 1450 21c. Props
+- 1455 21e. Shapes
+- 1467 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1573 21d. Shell; E.Shell: shell
+- 1602 Gpu lighting (webgpu); game.gpu
+- 1623 Sessions
+- 1633 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1668 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1674 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1683 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -739,7 +739,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (44)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (45)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -773,6 +773,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.REACTIONS.hurt(s)` †: a blow: thrown away from hitFrom, by hitK (a flinch at .3, a stagger at .6, off its feet at 1)
 - `E.REACTIONS.jolt` †: shoved, startled, shaken: what has no entry of its own
 - `E.REACTIONS.land(s, rig)` †: how far the trunk goes down over the knees (the hand is 11e's own, HOOKS.react). A clip of the whole body that lands it is left alone
+- `E.REACTIONS.startle` †: the figure's start, a reaction of its own (section 11e): the shoulders up round the head, the trunk thrown back from what it was and turned to its side, the knees given a little; it plays once and settles through the reactions' spring
 
 ## 11f. Gestures
 
@@ -1114,6 +1115,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.knock(from, o)` †: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
 - `mover.leaveCover()` †: out of cover on its next step (section 19s). Returns the body
+- `mover.lookBack(thing)` †: what it runs from (section 19u): while it moves away from the thing it glances back at it over a shoulder, its legs running on: looksBack is 1 or -1 during a glance, the shoulder it looks over. thing: { x, y } (with z and h) or [x, y]; null lets it be. lookingBack is the thing. Returns the thing
 - `mover.perched` †: true while it is on the top of the pole it is on (onPole: section 17o)
 - `mover.place(x, y, z = 0)` †: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
 - `mover.play(name, o = {})` †: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, or, for one that goes on over the step, when something has the body or what it is doing does not give way
@@ -1122,6 +1124,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.respawn()` †: back to the last safe spot (after water, a pit, a fall it shouldn't survive)
 - `mover.rigState(extra)` †: the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing action's pose; extra is merged over it
 - `mover.sheathe()` †: put its blade away on the move: its right hand takes it to the hip, or over the shoulder to its back (the figure's stow), while the legs go on, and sheathed is true the moment it is home (section 19k). Returns the action; null when the blade is away already, something has the body, or its right hand is full
+- `mover.startle(from, o)` †: start at a near miss or a sudden noise (section 19u): its shoulders rise, its head snaps round to it, its weight rocks back and settles, and its legs go on. from: what it starts at ({ x, y }, with z and h; [x, y] or [x, y, z]), the way to it (a world angle), or nothing: a bang from nowhere. o: { k: how much, 0 to 1 (.8); time: seconds (startleTime, .5) }. startled is the seconds of it left and startledBy what it was. Returns true when it took: not in an action, knocked, afloat or on a hold, and while one lasts only a stronger one
 - `mover.stomp(thing, o)` †: come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing: anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false
 - `mover.swingFrom(x, y, z, len)` †: hang from a point (a grapple's hook, a ring, a branch, a vine: section 17n): a rope from (x, y, z) to its hands, len long (the distance now by default; a shorter one reels it in, off the ground if need be). In the air it swings as a weight on a rope: the stick pumps it, a jump press lets go with its speed and a hop, a crouch press just lets go, and so do its feet coming down (swinging.keep = true keeps it tied). On the ground it walks and jumps as ever, as far as the rope lets it. swinging is then the point. Returns true when it took hold: not carried, knocked, in an action, afloat or in a hazard; false in a copy without that section
 - `mover.take(thing, reach = 8)` †: pick up a thing in reach (grab: section 17f; reach: 8 past the two radii): any { x, y, z, r, h } with z its foot, as an E.Body has them (a crate, a pot, a bomb, a stunned guard), on the ground or in the air beside it (a catch). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the mover
@@ -1271,6 +1274,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.force` †: { force: true } lands all the same (never on a carried body) (section 17h)
 - `mover.forceBy`, `mover.forceDir` †: forceBy is 'wind', 'water' or 'belt', the hardest of them (null: none), and forceDir the way it pushes, an angle on the ground (section 19n)
 - `mover.forces` †: the ground views' body is moved by what moves round it, and braces against it: the wind, a current, a floor that carries what stands on it (section 19n)
+- `mover.glanceEvery`, `mover.glanceTime`, `mover.lookBackNear` †: While it is on its feet, moving away from the thing faster than 20, the thing behind it and within lookBackNear (300), it glances back: the first glance at once, each glanceTime (.7 s) long, glanceEvery (1.3 s) between them (section 19u)
 - `mover.grip`, `mover.traction` †: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest` †: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
 - `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
@@ -1292,6 +1296,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.landBySpeed` †: it lands as hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the roll (64) (section 17u)
 - `mover.landFrom`, `mover.landHand` †: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
 - `mover.lee` †: the lee behind something as tall as its chest, within 20 upwind of it, it is out of the wind: lee goes to 1 there, and the wind is nothing to it (section 19n)
+- `mover.lookingBack` †: lookingBack is the thing (section 19u)
+- `mover.looksBack` †: looksBack is 1 or -1 during a glance, the shoulder it looks over (1: its right (section 19u)
 - `mover.offEdge` †: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
 - `mover.peekAt` †: peekAt is where its eyes are while it peeks, [x, y, z], for a game's sight and camera (section 19s)
 - `mover.peekReach`, `mover.peeking` †: The stick held on past the end leans its head and a shoulder out past the corner, peekReach (9) from where it stands: peeking is 'left' or 'right' (its own, facing out from the wall) (section 19s)
@@ -1333,6 +1339,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.squeezeGap` †: ... two walls that face each other (a corner's two are no gap), narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder first (squeezing is 1, its right shoulder, or -1), is as thin as the gap lets it be .. (section 19q)
 - `mover.squeezeSpeed` †: ... until it is out: a body's r is read back as it was made once there is room for it), and goes along the gap at squeezeSpeed (24), either way (section 19q)
 - `mover.squeezing` †: squeezing the stick held into a gap between two walls that face each other (a corner's two are no gap), narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder first (squeezing is 1, its right shoulder, .. (section 19q)
+- `mover.startleTime` †: time: how long (startleTime, .5 s) } (section 19u)
+- `mover.startled`, `mover.startledBy` †: startled is the seconds of it left (0 when none) and startledBy what it was (section 19u)
 - `mover.steep` †: steep the steepest grade it walks, rise over run (.8: about 39 degrees) (section 17x)
 - `mover.stompBounce` †: hero.stompBounce sets it for good (section 17k)
 - `mover.stumble` †: true has it stumble and catch itself (a curb met at a sprint, a hard landing on the move, the game's trip(): stumbling, stumbled; stumbleTime, stumbleAt, curb, stumbleLand, stumbleTurn: section 19d) (section 19d)
