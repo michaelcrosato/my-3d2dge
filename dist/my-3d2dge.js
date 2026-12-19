@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 2.0 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 560. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 562 to 941 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 943.
+1. Read the manual, the API card, whole: lines 13 to 561. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 563 to 942 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 944.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -417,6 +417,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `bump(thing)` | it does not walk through someone in its way: called for each person near, each step after `update`, it is moved out of them, turns a shoulder in, slips round their side (the open one where a wall shuts the other) and walks on; true on the step it first touches them, the game's cue for what they do | `bumping`, `bumped`, `bumpKeep`, `bumpTime` | 19t |
 | `startle(from)` | it starts at a near miss or a sudden noise: its shoulders rise, its head snaps round to what it was, its weight rocks back from it and settles. Its legs go on and its speed is its own; true when it took | `startled`, `startledBy`, `startleTime` | 19u |
 | `lookBack(thing)` | what it runs from: while it moves away from the thing it glances back at it over a shoulder, the first glance at once, the legs running on; `lookBack(null)` lets it be | `lookingBack`, `looksBack`, `glanceTime`, `glanceEvery`, `lookBackNear` | 19u |
+| `kneelAt(thing)` | it stops, turns to the thing and goes down on a knee, and its hands work: at a lock, a fire, someone hurt. With `{ time }`, `workDone` is true for a step when the work is done and it gets up; the stick or a jump gets it up sooner (not with `hold`), and `kneelAt(null)` at any time | `kneeling`, `worked`, `workDone`, `kneelDown`, `workTurn` | 19v |
 | `sheathe()`, `unsheathe()` | puts its blade away and draws it on the move, with one arm while the legs go on; the figure keeps it at its left hip, or across its back with `new E.Humanoid({ stow: 'back' })` | `sheathed` | 19k |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
@@ -942,116 +943,117 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1081 1. MATH
-  1312 1b. MORE EASINGS
-  1333 1c. ADVICE
-  1394 2. PIXEL PRIMITIVES
-  1543 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1596 3. VIEWS (projections)
-  1692 4. SCREEN
-  1804 5. INPUT
-  2649 6. PIXEL FONTS
-  2828 6b. LANGUAGES
-  3117 7. LIGHTING
-  3226 8. PARTICLES
-  3342 9. RENDERER
-  3921 10. GAME
-  4701 10b. STANDARD FEATURES
-  4916 10c. BOOT
-  5068 10e. PATHS
-  5122 10i. CAMERA WINDOW AND FRAMING
-  5149 10j. PLAYERS AND SPLIT SCREEN
-  5317 10l. MORE INPUT
-  5379 11. HUMANOID RIG
-  6829 11b. HEAD TURN
-  6919 11c. ACTIONS
-  7275 11d. CARRY
-  7364 11e. REACTIONS
-  7476 11p. THE MOVES' POSES
-  7763 11f. GESTURES
-  7866 11g. THE FIRST STEP
-  7911 11h. HAND TO HAND
-  7951 11i. FEET THAT STAY PUT
-  8055 12. BLOB RIG
-  8155 13. TILE MAP
-  8875 13c. SLOPES
-  9002 13d. GRIP
-  9019 13e. WATER WITH DEPTH
-  9050 13f. CARRY AND WIND
-  9085 13b. MATERIALS
-  9351 14. FLOW FIELD
-  9496 15. TEXTURE HELPERS for floorTex functions
-  9559 16. PLATFORM MAP
-  9986 16b. PLATFORMER
- 10192 16c. TRAVERSAL
- 10973 16d. PLATFORMER HITS
- 11052 16e. PLATFORMER STOMPS
- 11107 16f. PLATFORMER TWIRL
- 11243 16g. PLATFORMER SLIPPING GRIP
- 11282 16h. PLATFORMER BREAKFALL
- 11331 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11359 17. BODY
- 11427 17b. ACTIONS
- 11577 17c. MOVER
- 12225 17e. MOVER ACROBATICS
- 12391 17f. MOVER HANDS
- 12504 17g. MOVER REACTIONS
- 12621 17h. MOVER HITS
- 12693 17i. MOVER SWIMMING
- 12799 17j. MOVER LEDGES
- 12929 17k. MOVER STOMPS
- 12993 17l. MOVER TWIRL
- 13050 17m. MOVER SHOVES
- 13162 17n. MOVER SWING
- 13305 17o. MOVER POLES
- 13483 17p. MOVER RAILS
- 13638 17q. MOVER ANALOG
- 13774 17r. MOVER JUMP BY THE BUTTON
- 13804 17s. MOVER BONK
- 13873 17t. MOVER AIR STEERING
- 13927 17u. MOVER LANDING BY SPEED
- 13962 17v. MOVER OFF AN EDGE
- 13985 17w. MOVER ON A SLOPE
- 14001 17x. MOVER DOWNHILL SLIDE
- 14085 17y. MOVER TRACTION
- 14139 17z. MOVER BRACING
- 14179 19. MOVER SLIPPING GRIP
- 14224 19b. MOVER LADDERS
- 14416 19c. PLUNGE
- 14485 19d. MOVER STUMBLE
- 14565 19e. MOVER HOT GROUND
- 14631 19f. MOVER BREAKFALL
- 14665 19g. MOVER HITS BY SIDE AND WEIGHT
- 14718 19h. MOVER CLEARANCE
- 14799 19i. MOVER UNDER THE WATER
- 14902 19j. MOVER CARRYING BY WEIGHT
- 14971 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15044 19l. MOVER CROUCH SLIDE
- 15137 19m. MOVER TURNING TO FACE
- 15202 19n. MOVER FORCES
- 15305 17d. PERCEPTION
- 15370 19o. MOVER ROLLING ON
- 15421 19p. MOVER SWING DIVE
- 15454 19q. MOVER SIDLING AND SQUEEZING
- 15604 19s. MOVER COVER
- 15774 19t. MOVER BUMPING INTO PEOPLE
- 15846 19u. MOVER STARTLED, AND LOOKING BACK
- 15938 19r. RISE INTO STRIDE
- 15973 18. BULLETS
- 16053 20. AUDIO
- 16453 21b. BACKDROPS
- 16611 21c. PROPS
- 16748 21e. SHAPES
- 17293 21g. SOLID SHAPES
- 17451 21f. THE CORE LIBRARY
- 17519 21. UI
- 18087 21d. SHELL
- 18827 22. GPU LIGHTING (WebGPU)
- 19169 23. SESSIONS
- 19617 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 19858 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 20172 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 20786 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1083 1. MATH
+  1314 1b. MORE EASINGS
+  1335 1c. ADVICE
+  1396 2. PIXEL PRIMITIVES
+  1545 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1598 3. VIEWS (projections)
+  1694 4. SCREEN
+  1806 5. INPUT
+  2651 6. PIXEL FONTS
+  2830 6b. LANGUAGES
+  3119 7. LIGHTING
+  3228 8. PARTICLES
+  3344 9. RENDERER
+  3923 10. GAME
+  4703 10b. STANDARD FEATURES
+  4918 10c. BOOT
+  5070 10e. PATHS
+  5124 10i. CAMERA WINDOW AND FRAMING
+  5151 10j. PLAYERS AND SPLIT SCREEN
+  5319 10l. MORE INPUT
+  5381 11. HUMANOID RIG
+  6831 11b. HEAD TURN
+  6921 11c. ACTIONS
+  7277 11d. CARRY
+  7366 11e. REACTIONS
+  7478 11p. THE MOVES' POSES
+  7765 11f. GESTURES
+  7868 11g. THE FIRST STEP
+  7913 11h. HAND TO HAND
+  7953 11i. FEET THAT STAY PUT
+  8057 12. BLOB RIG
+  8157 13. TILE MAP
+  8877 13c. SLOPES
+  9004 13d. GRIP
+  9021 13e. WATER WITH DEPTH
+  9052 13f. CARRY AND WIND
+  9087 13b. MATERIALS
+  9353 14. FLOW FIELD
+  9498 15. TEXTURE HELPERS for floorTex functions
+  9561 16. PLATFORM MAP
+  9988 16b. PLATFORMER
+ 10194 16c. TRAVERSAL
+ 10975 16d. PLATFORMER HITS
+ 11054 16e. PLATFORMER STOMPS
+ 11109 16f. PLATFORMER TWIRL
+ 11245 16g. PLATFORMER SLIPPING GRIP
+ 11284 16h. PLATFORMER BREAKFALL
+ 11333 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11361 17. BODY
+ 11429 17b. ACTIONS
+ 11579 17c. MOVER
+ 12237 17e. MOVER ACROBATICS
+ 12403 17f. MOVER HANDS
+ 12516 17g. MOVER REACTIONS
+ 12633 17h. MOVER HITS
+ 12705 17i. MOVER SWIMMING
+ 12811 17j. MOVER LEDGES
+ 12941 17k. MOVER STOMPS
+ 13005 17l. MOVER TWIRL
+ 13062 17m. MOVER SHOVES
+ 13174 17n. MOVER SWING
+ 13317 17o. MOVER POLES
+ 13495 17p. MOVER RAILS
+ 13650 17q. MOVER ANALOG
+ 13786 17r. MOVER JUMP BY THE BUTTON
+ 13816 17s. MOVER BONK
+ 13885 17t. MOVER AIR STEERING
+ 13939 17u. MOVER LANDING BY SPEED
+ 13974 17v. MOVER OFF AN EDGE
+ 13997 17w. MOVER ON A SLOPE
+ 14013 17x. MOVER DOWNHILL SLIDE
+ 14097 17y. MOVER TRACTION
+ 14151 17z. MOVER BRACING
+ 14191 19. MOVER SLIPPING GRIP
+ 14236 19b. MOVER LADDERS
+ 14428 19c. PLUNGE
+ 14497 19d. MOVER STUMBLE
+ 14577 19e. MOVER HOT GROUND
+ 14643 19f. MOVER BREAKFALL
+ 14677 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14730 19h. MOVER CLEARANCE
+ 14811 19i. MOVER UNDER THE WATER
+ 14914 19j. MOVER CARRYING BY WEIGHT
+ 14983 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15056 19l. MOVER CROUCH SLIDE
+ 15149 19m. MOVER TURNING TO FACE
+ 15214 19n. MOVER FORCES
+ 15317 17d. PERCEPTION
+ 15382 19o. MOVER ROLLING ON
+ 15433 19p. MOVER SWING DIVE
+ 15466 19q. MOVER SIDLING AND SQUEEZING
+ 15616 19s. MOVER COVER
+ 15786 19t. MOVER BUMPING INTO PEOPLE
+ 15858 19u. MOVER STARTLED, AND LOOKING BACK
+ 15950 19v. MOVER KNEELING TO WORK
+ 16033 19r. RISE INTO STRIDE
+ 16068 18. BULLETS
+ 16148 20. AUDIO
+ 16548 21b. BACKDROPS
+ 16706 21c. PROPS
+ 16843 21e. SHAPES
+ 17388 21g. SOLID SHAPES
+ 17546 21f. THE CORE LIBRARY
+ 17614 21. UI
+ 18182 21d. SHELL
+ 18922 22. GPU LIGHTING (WebGPU)
+ 19264 23. SESSIONS
+ 19712 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 19953 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 20267 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 20881 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -11876,6 +11878,12 @@ class Mover extends Body {
    *  running on: looksBack is 1 or -1 during a glance, the shoulder it looks over. thing: { x, y } (with z and h) or
    *  [x, y]; null lets it be. lookingBack is the thing. Returns the thing */
   lookBack(thing) { return this._lbGo ? this._lbGo(thing) : null; }
+  /** go down on a knee and work with its hands (section 19v): picking a lock, searching, tending, lighting a fire. thing: what it
+   *  works at ({ x, y } or [x, y]: it turns to it), true: where it stands, as it faces; null: it gets up. o: { time: seconds
+   *  of work, after which workDone is true for a step and it gets up (none: until it is let go); hold: true, the stick
+   *  and a jump do not get it up }. kneeling is the thing, worked the seconds of work done. Returns true when it went
+   *  down, or got up: on its feet and free, its hands empty */
+  kneelAt(thing, o) { return this._kwGo ? this._kwGo(thing, o || {}) : false; }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
   get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable) || (this.rolling > .075 && this.rolling < .5); }
@@ -11901,6 +11909,7 @@ class Mover extends Body {
     if (this.hipSliding) this._csOk = false;   // (and a slide on a hip: section 19l)
     if (this.sidling || this.squeezing) this._sqOk = false;   // (and a sidle or a squeeze: section 19q)
     if (this.inCover) this._cvOk = false;   // (and cover: section 19s)
+    if (this.kneeling || this.workDone) { this._kwOk = false; this.workDone = false; }   // (and a knee it works on; workDone lasted until this step: section 19v)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
@@ -11921,6 +11930,7 @@ class Mover extends Body {
     if (this.rolling > 0 && this._roEnd) this._roEnd();   // (a roll out of a landing that something else took the step from is over: section 19o)
     if ((this.sidling || this.squeezing || this._sqR0) && this._sqEnd) this._sqEnd(map);   // (a sidle or a squeeze its own step did not keep is over, and it is as wide as it was once there is room: section 19q)
     if (this.inCover && !this._cvOk && this._cvOut) this._cvOut(0);   // (cover its own step did not keep is over: section 19s)
+    if (this.kneeling && !this._kwOk && this._kwOut) this._kwOut();   // (and so is kneeling to work: section 19v)
     if (this.hotGround && this._htPost) this._htPost(map);   // (a hop off hot ground lasts until it is down on ground that is not: section 19e)
     if (hs0) this._hsPost();
     if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
@@ -12011,6 +12021,7 @@ class Mover extends Body {
     if (this.rolling > 0 && this._roStep && this._roStep(dt, map, mx, my)) return this;   // (rolling on out of a landing: section 19o)
     if (this.sidle && this._sqStep && map && this._sqStep(dt, map, mx, my, jumpPressed)) return this;   // (sidling along a narrow shelf, squeezing through a gap: section 19q)
     if (this.cover && this._cvStep && map && this._cvStep(dt, map, mx, my, jumpPressed, sprint)) return this;   // (its back to a wall in cover, peeking past it: section 19s)
+    if (this.kneeling && this._kwStep && this._kwStep(dt, map, mx, my, jumpPressed)) return this;   // (on a knee, its hands at work: section 19v)
     if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
@@ -12200,6 +12211,7 @@ class Mover extends Body {
     if (this.facingTo && this._ftRig) extra = Object.assign(this._ftRig(), extra);   // (its head and its shoulders to the thing it turns to: section 19m)
     if (this._bpT > 0 && this._bpRig) extra = Object.assign(this._bpRig(), extra);   // (a shoulder turned in past someone it bumped: section 19t)
     if ((this.startled > 0 || this.looksBack) && this._slRig) extra = Object.assign(this._slRig(), extra);   // (startled, or glancing back over a shoulder: section 19u)
+    if (this.kneeling && this._kwRig) extra = Object.assign(this._kwRig(), extra);   // (on a knee, its hands at work: section 19v)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -15784,7 +15796,7 @@ ACTIONS.peekUp = { beats: [['up', 1]], stay: true, fade: .12, out: .18, word: v 
  *    touches that thing, and bumped is the thing until the body's next step: the game's cue for what the other
  *    does (a word, a stagger, a turn of the head). A thing over its head or under its feet is not bumped, nor is
  *    what it carries or what carries it; in the air, in an action, knocked, afloat, on a hold, sidling, squeezed in a
- *    gap or in cover it bumps nothing. It is never moved into a wall of the map it stands on.
+ *    gap, in cover or on a knee at work (section 19v) it bumps nothing. It is never moved into a wall of the map it stands on.
  *    Two bodies that each call bump on the other both give way. The rig's state says bump, 1 or -1, and
  *    E.ACTIONS.bump is the pose (section 11c): the near shoulder turned in, both hands up before its chest, its
  *    head to the one it bumped, while its legs walk on. In a section of its own: a copy whose game never calls
@@ -15793,7 +15805,7 @@ ACTIONS.peekUp = { beats: [['up', 1]], stay: true, fade: .12, out: .18, word: v 
 Object.assign(Mover.prototype, {
   // bump's own (the class's bump calls it): true on the step it first touches the thing
   _bpGo(T, o) {
-    if (!T || T === this || T.heldBy === this || this.holding === T || this.heldBy === T || !this.onGround || this.action || this.stun > 0 || this.downed || this.swimming || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging || this.heldBy || this.inHazard || this.bonking || this.sidling || this.squeezing || this.inCover) return false;
+    if (!T || T === this || T.heldBy === this || this.holding === T || this.heldBy === T || !this.onGround || this.action || this.stun > 0 || this.downed || this.swimming || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging || this.heldBy || this.inHazard || this.bonking || this.sidling || this.squeezing || this.inCover || this.kneeling) return false;
     const tz = +T.z || 0, th = T.h === undefined ? 28 : +T.h; if (tz >= this.z + this.h || tz + th <= this.z) return false;   // (over its head, or under its feet)
     const r = (this.r || 5) + (T.r === undefined ? 5 : +T.r), dx = this.x - T.x, dy = this.y - T.y, d = Math.hypot(dx, dy); if (!(d < r)) return false;
     let nx, ny; if (d > 1e-6) { nx = dx / d; ny = dy / d; } else { nx = -Math.cos(this.facing); ny = -Math.sin(this.facing); }   // (the way out of the thing; right on top of it, back the way it faces from)
@@ -15931,6 +15943,89 @@ ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08,
     for (const k of MASKS.upper) {
       const p = J[k]; if (!p) continue;
       J[k] = k === 'bladeDir' ? [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c, p[2]] : [ox + (p[0] - ox) * c - (p[1] - oy) * sn, oy + (p[0] - ox) * sn + (p[1] - oy) * c, p[2]];
+    }
+  } };
+
+/* =============================================================================
+ * 19v. MOVER KNEELING TO WORK  the ground views' body goes down on a knee and works with its hands: picking a lock,
+ *    searching, tending, reviving, lighting a fire. There is no switch: the game says when, and at what.
+ *      hero.kneelAt(chest, { time: 2 });   ...   if (hero.workDone) chest.open();
+ *      hero.kneelAt(fire);   ...   hero.kneelAt(null);              // until the game says so, or the stick does
+ *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a knee;
+ *    true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is done;
+ *    hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with none), null
+ *    when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands work: worked is
+ *    the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the work comes to it
+ *    workDone is true, until its next step, and it gets up; without one it works until kneelAt(null). The stick held
+ *    (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it was: the game
+ *    sees kneeling gone and no workDone. A hit, an action, a fall and the ground going from under it end it the same
+ *    way. Returns true when it went down, or got up: it goes down on its feet and free (not in an action, knocked,
+ *    afloat, on a hold, sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes
+ *    down). Called again while it kneels, it turns to the new thing and takes the new time, and the work goes on.
+ *    On a knee its crouch is on, so it is as low as a crouch to sight (E.sees) and to what is over its head, and its
+ *    own again when it is up. It bumps no one (section 19t), and no twirl begins.
+ *    The rig's state says pose: 'kneel', the figure's own (section 11), and, once it is down, work (how far through
+ *    one turn of its hands, 0 to 1, never 0; a turn is workTurn, .9 s) and lookAt: down at its hands (a game's own
+ *    lookAt wins). E.ACTIONS.work is the pose (section 11c), of the upper body: the trunk bent over the work, both
+ *    hands low before it by its forward knee, going round one after the other.
+ *    In a section of its own: a copy whose game never calls kneelAt can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // free to kneel: on its feet, nothing else has it, and its hands are empty
+  _kwFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.burning; },
+  // kneelAt's own (the class's kneelAt calls it): true when it went down, or got up
+  _kwGo(thing, o) {
+    if (!thing) { if (!this.kneeling) return false; this._kwOut(); return true; }
+    if (!this.kneeling) {
+      if (!this._kwFree()) return false;
+      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch;
+      /** worked: with kneeling (section 19v), the seconds of work its hands have done since it went down (it stays when it is up again); not set on a body that has never knelt */
+      this.worked = 0;
+      /** workDone: with kneelAt's time (section 19v), true from the step its work comes to that time until its next step: the game's cue; else false */
+      this.workDone = false;
+    }
+    /** kneeling: the thing it works at on a knee (kneelAt's, section 19v), true where it was given none; null when it is not on a knee */
+    this.kneeling = thing; this._kwW = o.time > 0 ? +o.time : 0; this._kwH = !!o.hold; this._kwOk = true;
+    return true;
+  },
+  // up again: its crouch is its own
+  _kwOut() { if (this._kwCr) this.crouch = !!this._kwC0; this.kneeling = null; this._kwCr = false; this._kwT = 0; },
+  // the step (_step's, once its buttons are read): true when the knee took it
+  _kwStep(dt, map, mx, my, jump) {
+    const K = this.kneeling;
+    if (!this._kwFree()) return false;   // (something else has it: update ends what this step did not keep)
+    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, or a jump: up at once, and the step is the body's own)
+    this._kwOk = true; this.sprinting = false; this.sprintK = 0; this.crawling = false; this._coy = this.coyote; this.crouch = true;
+    const sp = Math.hypot(this.vx, this.vy); if (sp > 0) { const to = approach(sp, 0, this.accel * dt) / sp; this.vx *= to; this.vy *= to; }   // (it stops)
+    if (K !== true) { const dx = (K.x !== undefined ? +K.x : +K[0]) - this.x, dy = (K.y !== undefined ? +K.y : +K[1]) - this.y; if (dx * dx + dy * dy > 1) this.facing = approachAng(this.facing, Math.atan2(dy, dx), this.turn * dt); }   // (and turns to what it works at)
+    this._kwT += dt;
+    if (this._kwT >= (this.kneelDown === undefined ? .3 : +this.kneelDown) - 1e-9 && sp < 4) {   // (down and still: its hands work)
+      this.worked += dt;
+      if (this._kwW > 0 && this.worked >= this._kwW - 1e-9) { this.workDone = true; this._kwOut(); }   // (done: the cue, and it gets up)
+    }
+    this._fall(dt, map);
+    return true;
+  },
+  // the rig's words on a knee (rigState's): the figure's own kneel, and its hands at work once it is down
+  _kwRig() {
+    const s = { pose: 'kneel', crouch: false, sprint: false }, T = this.workTurn === undefined ? .9 : +this.workTurn;
+    if (this.worked > 0) { s.work = T > 0 ? (this.worked / T) % 1 || .0001 : .0001; s.lookAt = { yaw: 0, pitch: -.6 }; }
+    return s;
+  }
+});
+// the figure's hands at work on a knee, through the actions' frame (section 11c): the trunk bent over the work about
+// the hips, both hands low before it by the forward knee, each going round as the other comes back; the legs are the kneel's
+ACTIONS.work = { beats: [['turn', 1]], stay: true, mask: 'upper', fade: .2, out: .25, word: v => (+v > 0 ? { all: Math.min(.9999, +v) } : null),
+  pose(J, w, rig, A) {
+    if (!J.hipC || !J.shL || !J.shR) return;
+    const o = rig.o, u = A.all * TAU, a = .72 + .05 * Math.sin(u * 2), c = Math.cos(a), sn = Math.sin(a), ox = J.hipC[0], oz = J.hipC[2];   // (and it nods a little with each hand)
+    for (const k of ['shC', 'shL', 'shR', 'head']) { const p = J[k]; if (p) J[k] = [ox + (p[0] - ox) * c + (p[2] - oz) * sn, p[1], oz - (p[0] - ox) * sn + (p[2] - oz) * c]; }   // (bent forward over it)
+    const reach = (o.armUpper + o.armLower) * .96, mid = J.hipC[1];
+    for (const d of [-1, 1]) {
+      const sh = d > 0 ? J.shR : J.shL, ph = u + (d > 0 ? 0 : Math.PI), t = [ox + o.legUpper * 1.1 + Math.cos(ph) * 1.6, mid + d * 1.5, oz - o.legUpper * .18 + Math.sin(ph) * 1.4];
+      const dx = t[0] - sh[0], dy = t[1] - sh[1], dz = t[2] - sh[2], L = Math.hypot(dx, dy, dz), q = L > reach ? reach / L : 1;   // (no further than the arm goes)
+      const r = ik3(sh, [sh[0] + dx * q, sh[1] + dy * q, sh[2] + dz * q], o.armUpper, o.armLower, [-.3, d * .8, .4]);
+      if (d > 0) { J.elbowR = r[0]; J.handR = r[1]; } else { J.elbowL = r[0]; J.handL = r[1]; }
     }
   } };
 
