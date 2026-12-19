@@ -694,7 +694,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   `Mocap.action(set, clip, o)` makes an entry of a clip. The figure shows one action at a time, laid after every pose of the body's own and before the limbs' lengths; `hand()`
   and `tip()` answer without it during a blow, an aim or a cast, and a blow's wind-up starts from the joints without it. What lets go
   stands still and fades over `out`: `_handOver` is the one place where B5 puts a carried offset instead (a hit that cuts a roll
-  upside down still jumps, up to 24 units in a step, until then). New calls, so no switch; `frame` turns on what changes for
+  upside down is B5's, below). New calls, so no switch; `frame` turns on what changes for
   the clips a game plays today (`docs/CLIPS.md`): the day it is on, the playground's hard landing needs `until: null`
   (`93-playground.js`, `Land_Three_Point`). **Left to C1:** the ways out of the moves of the body (a roll, a vault, a hop
   down, the get-up) keep today's rule, `until` and `may` on them included. **Left to B9:** an elbow that is nearly straight in the
@@ -720,6 +720,10 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   and speed is carried and eased out over .03 to .08 s (inertialization), so only the new move runs and an
   interrupt in the middle of a change is clean. No graph of every pair of moves: the controller stays the only graph of
   states (all four).
+  *Built (Progress):* section 11d, behind `frame`, the full engine; its header says how. It needs no list of pairs: a joint that goes
+  faster than any pose eases has leapt. Over every state of `tools/figure-states.mjs` into every other, the changes that move a
+  joint over 20 units in a step go from 1,279 to 4, all four a blow begun half way, which play never does. B9's limbs are in it;
+  its blends inside the slot (an action's fade) are still straight lines. `tools/moves/carry.mjs` (`--matrix`: every pair).
 - **B6. The gait's clock** (all four): one phase from the distance walked (as today), kept through everything that is not
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
   so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
@@ -1430,6 +1434,8 @@ has to say, the game does), P reads them.
 | `slipHand` | -1 or 1 | the hand that has lost its hold (1: the right) | E3 |
 | `rungs` | world units | with `climb`, on a ladder: how far apart its rungs are | E4 |
 | `climbSlide` | `true` | with `climb`: sliding down, holding on | E4 |
+| `rungZ` | world units | with `rungs`: how far its feet are above the rung under them (0 to `rungs`) | E4 |
+| `overTop` | 0 to 1 | going over a ladder's top, or coming down from it: 0 on the rungs, 1 standing on the top | E4 |
 | `plunge` | `'feet'`, `'dive'`, `'flop'` | how it goes into the water, until it swims | E5 |
 | `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points | E8 |
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |
@@ -1513,6 +1519,8 @@ on. The table under the lists is what was there before the work was shared out.
 - B2, its first part, `rig.snap(state)`: #383. No switch: a call nobody makes until a game does.
 - B2, the frame: actions (`hero.play`, `rig.play`, a word of the state, `Mocap.action`): #390. Switch: none for what is new (it is off until
   something is played); `frame` for a whole-body clip letting go by itself.
+- B5, a change of move keeps its motion, with what B9 asks of the limbs in it: #402. The switch: `frame` (the rig's option, the
+  state's word, or `E.style.frame = true` for a game).
 
 ### TM
 
@@ -1527,6 +1535,7 @@ on. The table under the lists is what was there before the work was shared out.
 - D4, the rule (slippery ground: the map's grip, and a body that minds it): #387. The map: `friction` by floor tag and by wall type, `map.frictionAt`. The switch: `traction` (`new E.Mover({ traction: true })`); `slipGain`, `slipEase`, `slipDown`. The rig's state says `slip`, and down `slip: 1` beside today's `sit`; the pose is P's.
 - D5, the rule (it says what it feels of the floor it rides): #389. The switch: `brace` (`new E.Mover({ brace: true })`); `braceFull`, and `tremor` for the game to set. The rig's state says `brace`, `braceBy: 'floor'` and `braceDir`; a belt, wind and water are G4's; the pose is P's.
 - E3, the rule (a grip that slips before it fails), with E2's `kickOff`: #392. The switches: `gripSlip` and `kickOff` (`new E.Mover({ gripSlip: true, kickOff: true })`, and the Platformer's the same); `slipTime`, `slipDrop`, `gripRest`. The rig's state says `slipHand` (-1 or 1) on the steps a hand is off, and `kickOff` (1 dying away in .25 s) after a kick off a hang, in both bodies; the poses are P's. The Mover's section is 19: section 17 has no letter left, and the index reads a section's number as digits and one letter at most, so the ground views' body goes on at 19, 19b and so on.
+- E4, the rule (ladders in the ground views): #394. The switch: a list of ladders (`new E.Mover({ ladders: [{ x, y, h, face }] })`); `ladderSpeed`, `ladderSlide`, `ladderMount`; `new E.Platformer({ rungs: 8 })` for the side views' word. The rig's state says `climb` with `rungs`, `rungZ` and `climbSlide`, and `overTop` over the top (`rungZ` and `overTop` are new to the table); the poses are P's.
 
 ### IY
 
