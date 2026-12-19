@@ -741,6 +741,9 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   Mover's: an AI's intent and every scripted `jumpPressed` in the suites hold nothing down, and they keep the full
   jump. To check with it: an analog body on the move chooses to jump a step it would else have climbed by the full
   jump's height (`_parkour`), and a tapped hop must still clear the step it chose.
+  *In the playground (#371):* the yard's new body has `cut: .45`. From a stand a tap rises 8 units and a hold 34, with
+  everything between; the page's own intents for him (while he aims, while his hands are busy) say whether jump is
+  held.
 - **C6. The bonk, everywhere it belongs** (the owner's question: Mario's wall): a long jump, a dive or a full sprint into
   a wall bounces off it and sits down hard, then shakes it off; walking into one pushes at it, as now. Today a run, a
   sprint, a jump and a long jump all stop dead at the wall and show the push .12 s on; the dive in its flight alone
@@ -1355,6 +1358,8 @@ Nothing yet.
   playground: the yard's new version, for a person's body.
 - **0.21 to 0.25, station** (what #366 asks of the playground): #369. No switch: the side course without its five
   ways round (the ladder's top, a stand on a slope, the belt at 60, the dash's gap level, the hill one cell to a row).
+- **C5, station** (what #368 asks of the playground): #371. The switch: `cut: .45` on the yard's new body
+  (`PG.inYard.mover.cut`).
 
 ### Before the work was shared out
 
