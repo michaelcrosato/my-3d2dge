@@ -44,6 +44,9 @@
 //      entry lit under it by its key while he walks on, readied as the button is let go; 3 held the wheel of his
 //      gestures; a hero with no person's body has no slots, and J is his strike; by touch one button of the bar takes
 //      the next thing
+//   13. the use button (Part F's F3; the engine's E.Use): it has the one thing in front of him, by a set order and then
+//      the nearest: beside the villager with a pot at his feet the prompt is the villager's (a person before a pickup,
+//      though the pot is nearer); his back to the villager, it is the pot's, from any side, and E picks it up
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -728,6 +731,21 @@ await page.waitForTimeout(300); await page.keyboard.press('Digit2'); await page.
 y = await yard(); await page.keyboard.press('KeyJ');
 check(y.ready === null && await until(() => !!__ed.PG.inYard.blade.state, null, 'his strike'), `a hero with no person's body has no slots, and J is his strike (${y.hero})`);
 await shot('12-codex');
+
+// ---- 13. the use button: one thing, by a set order ----
+console.log('\n13. the use button takes one thing, by a set order (Part F: F3)');
+await open('playground');
+const useNow = () => ev(() => { const U = __ed.PG.inYard.use; return { prompt: __ed.PG.prompt, kind: U.kind, n: U.all.length }; });
+const beside = f => ev(f => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: Y.vill.x - 16, y: Y.vill.y, z: 0, vx: 0, vy: 0, facing: f }); Object.assign(Y.pots[0], { x: Y.mover.x + 4, y: Y.mover.y + 6, z: 0, vx: 0, vy: 0 }); }, f);
+await ev(() => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: Y.vill.x - 16, y: Y.vill.y, z: 0, vx: 0, vy: 0, facing: 0 }); }); await page.waitForTimeout(250);
+let u = await useNow();
+check(u.prompt === 'talk' && u.kind === 'person' && u.n === 1, `beside the villager the button is his: one prompt (${u.prompt}, a ${u.kind})`);
+await beside(0); await page.waitForTimeout(250); u = await useNow();
+check(u.prompt === 'talk' && u.n === 2, `with a pot at his feet too it is the villager's still: a person before a pickup, though the pot is nearer (${u.prompt}; ${u.n} things in reach)`);
+await beside(Math.PI); await page.waitForTimeout(250); u = await useNow();
+check(u.prompt === 'pick_up' && u.kind === 'pickup', `his back to the villager, it is the pot's, which is picked up from any side (${u.prompt})`);
+await page.keyboard.press('KeyE');
+check(await until(() => !!__ed.PG.inYard.mover.holding, null, 'the pot picked up') && await until(() => __ed.PG.prompt === 'throw', null, 'the prompt for what he holds'), 'E takes the thing the prompt names, and the prompt is then the throw\'s');
 
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');

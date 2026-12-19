@@ -373,7 +373,7 @@ function setVersion(v) {
   for (const t of [...pots, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }   // (what he held is let go where it is)
   const at = v === 'game' ? groundNear(mover.x, mover.y) : [PGH.x, PGH.y], f = v === 'game' ? mover.facing : PGH.facing;
   PS.version = v; PGH.x = at[0]; PGH.y = at[1]; PGH.z = 0; PGH.facing = f;
-  find = null; lockOn = false; guard = false; Object.assign(bow, { st: null, up: 0, out: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; coil.on = coil.armed = false; hardT = 0;
+  find = null; lockOn = false; guard = false; Object.assign(bow, { st: null, up: 0, out: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; coil.on = coil.armed = false; hardT = 0; if (useBtn) useBtn.update(0, mover, null);   // (the use button lets go of what it had: the other version has its own)
   setHero(PS.id);
   mover = makeMover(at[0], at[1], f);
   ED.foes.length = 0; ED.corpses.length = 0; if (v === 'game') dummies();
@@ -519,8 +519,7 @@ function usePrompt() {
   if (PS.place === 'side') return hero.holding ? 'side.throw' : crates.some(c => !c.heldBy && Math.abs(c.x - hero.x) < 20 && Math.abs(c.z - hero.z) < 12) ? 'side.crate' : null;
   if (mover.holding) return 'throw';
   if (find) return find.what === ROD && find.ph === 1 ? (find.s === 'out' ? 'reel' : 'cast') : find.what === bench && find.ph === 1 ? 'stand' : null;
-  const T = inReach(); if (T) return T === chest ? 'open' : T === herb ? 'herb' : T === lever ? 'lever' : T === vill ? 'talk' : T === bench ? 'sit' : T === tree ? 'chop' : T === ROD ? 'rod' : null;
-  return loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < 16) ? 'pick_up' : null;
+  const T = useBtn && useBtn.thing; return T ? (useHow.get(T) || LOOSE).id : null;   // (the one thing the button has: E.Use)
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
 const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 4, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 2, grass: 1 },
@@ -967,13 +966,37 @@ const ease = u => u * u * (3 - 2 * u), liftZ = t => { const p = t % 8; return 94
 // the sword is free when its hands are: not carrying, gliding, hanging, climbing, swimming, crawling, knocked or mid-action
 const bladeFree = () => !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.swinging || mover.swimming || mover.crawling || mover.crouch || mover.action || mover.wall || mover.stun > 0 || mover.downed || mover.trick);
 // what the use button would use from where he stands, in front of him and within his reach (null: nothing, and it is his hands or the sword)
-const inReach = () => {
-  const use = (T, R = 15) => { const hx = T.hx || 0, hy = T.hy || 0, d = Math.hypot(E.clamp(mover.x, T.x - hx, T.x + hx) - mover.x, E.clamp(mover.y, T.y - hy, T.y + hy) - mover.y);
-    return d < R + .16 * Math.hypot(mover.vx, mover.vy) && Math.abs(E.angDiff(mover.facing, Math.atan2(T.y - mover.y, T.x - mover.x))) < 1.4; };
-  return mover.holding || !mover.onGround || !bladeFree() || blade.busy || !person(yrig) ? null : chest.shape === 'chest' && use(chest) ? chest : herb.gone <= 0 && use(herb) ? herb : use(lever) ? lever : use(vill, 26) ? vill : mover.y > bench.seatY + 1 && use(bench, 17) ? bench : tree.up && tree.grow >= 1 && use(tree, 24) ? tree : use(ROD, 17) ? ROD : null;
-};
 // what his hands can pick up: the pots and the slimes knocked dizzy
 const loose = () => [...pots.filter(p => !p.gone), ...slimes.filter(s => s.dead <= 0 && s.dizzy > 0)];
+// THE USE BUTTON (the engine's E.Use, made as the yard opens; the plan's F3): the one thing in front of him, by a set
+// order (a seat, a person, a fixture, a pickup) and then the nearest, and kept to while he shifts, so the prompt
+// never flickers between two things. useHow: how each of the yard's own things is used (its kind, its reach where it
+// has its own, its prompt's line prompt.<id>); the pots and the dizzy slimes are LOOSE, picked up from any side. The
+// map's solids and bodies are not the page's to write a kind on, so the button asks here (E.Use's how)
+let useBtn = null, useHow = new Map();
+const LOOSE = { kind: 'pickup', range: 11, arc: Math.PI, id: 'pick_up' };
+function makeUse() {
+  useHow = new Map([[chest, { kind: 'fixture', id: 'open' }], [herb, { kind: 'pickup', id: 'herb' }], [lever, { kind: 'fixture', id: 'lever' }], [vill, { kind: 'person', range: 26, id: 'talk' }],
+    [bench, { kind: 'seat', range: 17, id: 'sit' }], [tree, { kind: 'fixture', range: 24, id: 'chop' }], [ROD, { kind: 'fixture', range: 17, id: 'rod' }]]);
+  return new E.Use(game, { dz: Infinity, how: t => useHow.get(t) || LOOSE });   // (dz: the yard's things are used from the ground they stand on, as before)
+}
+/** what the use button could take where he stands: the yard's things that have a use now (a person's free hands: all
+ *  of them; another body: what lies loose). null with his hands full, in the air, or busy with a thing */
+function usable() {
+  if (find || mover.holding || !mover.onGround) return null;
+  const out = [];
+  if (bladeFree() && !blade.busy && person(yrig)) {
+    if (chest.shape === 'chest') out.push(chest);
+    if (herb.gone <= 0) out.push(herb);
+    out.push(lever, vill);
+    if (mover.y > bench.seatY + 1) out.push(bench);
+    if (tree.up && tree.grow >= 1) out.push(tree);
+    out.push(ROD);
+  }
+  return out.concat(loose());
+}
+/** the thing of the yard's own the use button would work now (the chest, the lever, the villager...), or null */
+const inReach = () => { const t = useBtn && useBtn.thing; return t && useHow.has(t) ? t : null; };
 // by touch a button says what it does where he stands (the new version's: touchWord)
 const byTouch = () => /touch/.test(game.input.lastDevice || '');
 const touchWords = () => {
@@ -981,7 +1004,7 @@ const touchWords = () => {
   const fishing = find && find.what === ROD && find.ph === 1, pick = !mover.holding && loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < t.r + mover.r + 8);
   touchWord('attack', mover.holding ? 'throw' : thing());
   if (person(yrig)) touchWord('pgReady', readied());
-  touchWord('interact', mover.holding ? 'throw' : fishing ? 'pull' : inReach() ? 'use' : pick ? 'grab' : 'use');
+  touchWord('interact', mover.holding ? 'throw' : fishing ? 'pull' : inReach() ? 'use' : pick || (useBtn && useBtn.thing) ? 'grab' : 'use');
   touchWord('sprint', fishing ? (find.s === 'out' ? 'reel' : 'cast') : 'sprint');
   touchWord('lock', lockOn ? 'unlock' : 'lock');
   touchWord('pull', mover.shoving || mover.pulling || boxes.some(b => Math.abs(b.px - mover.x) < b.hx + mover.r + 4 && Math.abs(b.py - mover.y) < b.hy + mover.r + 4) ? 'pull' : 'block');
@@ -1094,7 +1117,7 @@ const yard = {
       { h: 12, home: [C(cx), C(cy)], hop: Math.random(), dead: 0, dizzy: 0, blob: new E.Blob(SLIME) }));
     yt = 0; guard = false; guardT = 0; lockOn = false; hardT = 0; wasDown = false; beaten = 0; cheerT = cheerP = 0;
     bow = { st: null, up: 0, out: 0, k: 0, pk: 0, p: 0, fp: 0, a: -.45, t: 0, cool: 0, nock: false, rf: 0, rel: false }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw', 'loose' or 'down'; p: hands up and an arrow nocked, 0...3; k: the draw; pk: the draw he had as his fingers opened; rel: the button is let go, and the arrow flies as soon as it can; out: in his hand at all)
-    PS.ready = 'sword'; PS.away = false; gest = null; wheels = makeWheels();   // (each visit begins with the sword in his hand)
+    PS.ready = 'sword'; PS.away = false; gest = null; wheels = makeWheels(); useBtn = makeUse();   // (each visit begins with the sword in his hand)
     enterWorld(yardStage(at));   // the yard as Emberdeep's world: the game's hero code and the new version's E.Mover on one map
     playEnter('yard', data);   // (his body: yrig, the hero's own; the version, the keys, the touch bar)
     if (PS.version === 'game') { const g = groundNear(at.x, at.y); PGH.x = g[0]; PGH.y = g[1]; dummies(); } else { PGH.x = at.x; PGH.y = at.y; }
@@ -1112,6 +1135,7 @@ const yard = {
     if (PS.version === 'game') { gameStep(dt); return; }   // the game's own hero code: the rest is the new version's
     const spun = stickSpun(I, dt);                                      // (a quick full turn of the stick: a twirl, below)
     readyStep(I);                                                       // the quick slots and their wheels: what his hands have ready
+    useBtn.update(dt, mover, usable());                                 // the use button: the one thing in front of him (read below, and by the prompt)
     for (const s of slimes) {                                           // the slimes hop about their pen
       if (s.dead > 0) { s.dead -= dt; if (s.dead <= 0) Object.assign(s, { x: s.home[0], y: s.home[1], z: 0, vx: 0, vy: 0, vz: 0, dizzy: 0 }); continue; }
       if (s.heldBy) { s.blob.update(dt, { squash: .2, squint: true }); continue; }
@@ -1300,7 +1324,7 @@ const yard = {
       if (what) find = { t: 0, what, sp: E.clamp(Math.hypot(mover.vx, mover.vy), 50, 95), ph: 0, sx: E.clamp(mover.x, bench.x - 8, bench.x + 8) };   // (ph, sx: the bench's, how far into sitting he is and his place on it)
       else if (mover.holding) { mover.toss(); sfx('whoosh'); }
       else {
-        const near = loose().sort((a, b) => Math.hypot(a.x - mover.x, a.y - mover.y) - Math.hypot(b.x - mover.x, b.y - mover.y));
+        const near = loose().sort((a, b) => (b === useBtn.thing) - (a === useBtn.thing) || Math.hypot(a.x - mover.x, a.y - mover.y) - Math.hypot(b.x - mover.x, b.y - mover.y));   // (the one the prompt names first, then the nearest)
         for (const t of near) if (mover.take(t)) { sfx('pickup'); break; }
       }
     }
@@ -1641,7 +1665,7 @@ return {
   get platesOverHim() { return (PS.over || []).slice(); },
   /** a station's how-to lines in this place as the prompt shows them, on the device in use: for a test */
   howto: id => ED.mode === 'playground' ? howtoOf(id).map(keysIn) : [],
-  get inYard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN, ready: readied(), gesture: gest ? gest.id : null, wheels }; },
+  get inYard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, use: useBtn, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN, ready: readied(), gesture: gest ? gest.id : null, wheels }; },
   /** what a person's hands have ready put by hand ('sword', 'bow', 'away'), as a slot's press would: for a test */
   ready: what => { if (ED.mode === 'playground' && PS.place === 'yard' && PS.version === 'new' && ['sword', 'bow', 'away'].includes(what)) setReady(what); },
   get onSide() { return { hero, rig, level, crates, goons, hook }; }

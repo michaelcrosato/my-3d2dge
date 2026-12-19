@@ -928,6 +928,17 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   `promptUse`, `townUse`: the waystone first, then the nearest, its touch button named by the verb), and the engine
   has `E.targets` and the Shell's HUD prompt. The engine's use button is made of those, and the playground's
   `inReach()` gives way to it.
+  **Built** (#372). In the engine, both editions: `E.Use`. Each step the game gives it the things that can be used
+  now; it has the earliest kind of its order (a seat, a person, a fixture, a pickup, or the game's own), of one kind
+  the nearest, in front of the body (a range from the thing's rim, an arc, a height, a little further at a run), and
+  keeps to it: another of its kind takes its place only when nearer by 4 units, and it is kept a quarter past the reach
+  it was taken at. `update()` answers the thing on the press; `use.prompt` and `use.label()` are the prompt's, which
+  the game shows (the playground's own line over the foot, as since v0.171.0). In the playground: the yard's things
+  go to it each step (`usable()`), each with how it is used (`useHow`: the bench a seat, the villager a person, the
+  chest, the lever, the tree and the rod fixtures, the herb, the pots and a dizzy slime pickups), and the old chain of
+  tests is gone. Kept as built, for the reasons above: the throw on the press, the set-down on crouch. Not built, and
+  the owner's to want: the right stick choosing between two things (`use.choose(thing)` and `use.all` are there for
+  it; F4 has the order of the stick's jobs). Its suite: `tools/moves/use.mjs`.
 - **F4. The right stick**: it turns the camera (the views' turn, on keys today), and aims while the bow is drawn (Grok,
   Astra, Carbon). One order, since this part gives it four jobs: with a wheel open it picks; with an aim held it
   aims; else it turns the camera; and it chooses between two things in reach only if the owner wants that over the
@@ -1360,6 +1371,8 @@ Nothing yet.
   ways round (the ladder's top, a stand on a slope, the belt at 60, the dash's gap level, the hill one cell to a row).
 - **C5, station** (what #368 asks of the playground): #371. The switch: `cut: .45` on the yard's new body
   (`PG.inYard.mover.cut`).
+- **F3** (the use button, one prompt): #372. The switch: a game makes an `E.Use` and gives it its things; nothing
+  changes for one that does not. In the playground: the yard's new version.
 
 ### Before the work was shared out
 
