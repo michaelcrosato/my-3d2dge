@@ -452,7 +452,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.actor({ xray })`: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with hides is drawn in front of it (not one rising less than E.HEIGHTS.level, 8, above its feet: the roof it stands on, a cut-down wall); xray: { color, outline (false: none), actors } picks the colors, and with actors: true other bodies drawn in front hide it too (a hero lost in a crowd keeps his shape)
 - `r.actor({ hides })`: true: this actor counts as an x-ray occluder even when no x-ray actor asked for actors
 - `r.actor({ ghost })`: ghost.owner (any {x, y, z}, usually the actor itself) keeps its afterimages sorted behind the live body
-- `r.actor({ every, key })`: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic games' townsfolk do: a phone's frame keeps the time for the ones that matter); not while it flashes, with a ghost, x-ray or GPU lighting
+- `r.actor({ every, key })`: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it flashes, with a ghost, x-ray or GPU lighting
 - `r.actor({ wrap })`: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
 - `r.actorNow(x, y, z, drawFn, o = {})`: draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into a void painted over the level), with r.actor's options (outline, flash, alpha, ...)
 - `r.bh`: the buffer's height (H + 2)
@@ -480,7 +480,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.textAt(x, y, z, str, color = '#ffffff', o = {})`: text floating at a world point (names, prompts): r.textAt(x, y, z, 'OPEN', '#ffe08a')
 - `r.tgt`: current draw target for ground helpers (switches during GPU info and overlay passes)
 - `r.view`: the view this frame is drawn in (the game's, with zoom and turn)
-- `r.visible(x, y, z = 0, mx = 60, up = 30, down = 90)`: is a world point near the visible area? margins in pixels (characters extend upward from their feet)
+- `r.visible(x, y, z = 0, mx = 60, up = 30, down = 90)`: is a world point near the visible area (on a split screen: near the viewport being drawn)? margins in pixels (characters extend upward from their feet)
 - `r.w(x, y, z = 0)`: world -> buffer pixel coords
 - `r.game`: its game; items: this frame's queue (sorted by depth when the frame ends)
 - `r.glowMask = true`: false lets emissive glows show over everything under canvas lighting (cheaper: the default keeps walls and bodies in front of a glow dark)

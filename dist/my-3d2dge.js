@@ -283,7 +283,7 @@ split screen   game.splitScreen(2, { follow: [h1, h2], layout: 'auto', views: ['
 ```
 r.sky(['#top', '#mid', '#bottom']); r.starfield({ count, speed, dir: 'down' | 'left' }); const bg = new E.Backdrop('castle-night'); bg.draw(r) (21b)
 r.actor(x, y, z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { flash: '#ffffff', flashMix: .5, alpha, outline: true, xray: true, ghost: { color, life }, emissive, every: 2, key })
-    (ox, oy) is the pixel where (x, y, z) lands. xray: seen through what hides it. every: 2 with key: a background figure redrawn every other frame
+    (ox, oy) is the pixel where (x, y, z) lands. xray: seen through what hides it. every: 2 with key: a background figure redrawn every other frame (a crowd: 3)
 r.sprite(x, y, z, sprite, { flip, anchor: 'bottom' | 'center', rot, scale, flash, outline, alpha, world: true, t, wrap: [W, H] })
 r.queue(x, y, z, g => {...}, { bias, emissive, solid, footprint: [x0, y0, x1, y1] })   any drawing, sorted at that point; emissive: darkness never dims it
 r.prop(name, x, y, z, { size, color, light: true }) (21c); r.shape(id, x, y, z, { facing, scale }) (21e); r.box(g, x0, y0, z0, x1, y1, z1, top, side) inside a queue
@@ -963,111 +963,111 @@ The line each starts on; the comment there is its manual.
   3131 7. LIGHTING
   3240 8. PARTICLES
   3356 9. RENDERER
-  3935 10. GAME
-  4715 10b. STANDARD FEATURES
-  4930 10c. BOOT
-  5082 10e. PATHS
-  5136 10i. CAMERA WINDOW AND FRAMING
-  5163 10j. PLAYERS AND SPLIT SCREEN
-  5331 10l. MORE INPUT
-  5393 11. HUMANOID RIG
-  6854 11b. HEAD TURN
-  6944 11c. ACTIONS
-  7306 11d. CARRY
-  7395 11e. REACTIONS
-  7512 11p. THE MOVES' POSES
-  7799 11f. GESTURES
-  7902 11g. THE FIRST STEP
-  7947 11h. HAND TO HAND
-  7992 11i. FEET THAT STAY PUT
-  8096 11j. CONTACTS
-  8225 12. BLOB RIG
-  8325 13. TILE MAP
-  9045 13c. SLOPES
-  9172 13d. GRIP
-  9189 13e. WATER WITH DEPTH
-  9220 13f. CARRY AND WIND
-  9255 13b. MATERIALS
-  9521 14. FLOW FIELD
-  9666 15. TEXTURE HELPERS for floorTex functions
-  9729 16. PLATFORM MAP
- 10156 16b. PLATFORMER
- 10362 16c. TRAVERSAL
- 11144 16d. PLATFORMER HITS
- 11223 16e. PLATFORMER STOMPS
- 11278 16f. PLATFORMER TWIRL
- 11414 16g. PLATFORMER SLIPPING GRIP
- 11453 16h. PLATFORMER BREAKFALL
- 11502 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11530 17. BODY
- 11598 17b. ACTIONS
- 11749 17c. MOVER
- 12431 17e. MOVER ACROBATICS
- 12597 17f. MOVER HANDS
- 12711 17g. MOVER REACTIONS
- 12828 17h. MOVER HITS
- 12902 17i. MOVER SWIMMING
- 13008 17j. MOVER LEDGES
- 13147 17k. MOVER STOMPS
- 13211 17l. MOVER TWIRL
- 13268 17m. MOVER SHOVES
- 13383 17n. MOVER SWING
- 13526 17o. MOVER POLES
- 13704 17p. MOVER RAILS
- 13858 17q. MOVER ANALOG
- 13995 17r. MOVER JUMP BY THE BUTTON
- 14025 17s. MOVER BONK
- 14094 17t. MOVER AIR STEERING
- 14148 17u. MOVER LANDING BY SPEED
- 14183 17v. MOVER OFF AN EDGE
- 14206 17w. MOVER ON A SLOPE
- 14222 17x. MOVER DOWNHILL SLIDE
- 14306 17y. MOVER TRACTION
- 14360 17z. MOVER BRACING
- 14400 19. MOVER SLIPPING GRIP
- 14445 19b. MOVER LADDERS
- 14636 19c. PLUNGE
- 14705 19d. MOVER STUMBLE
- 14785 19e. MOVER HOT GROUND
- 14851 19f. MOVER BREAKFALL
- 14885 19g. MOVER HITS BY SIDE AND WEIGHT
- 14938 19h. MOVER CLEARANCE
- 15019 19i. MOVER UNDER THE WATER
- 15122 19j. MOVER CARRYING BY WEIGHT
- 15191 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15264 19l. MOVER CROUCH SLIDE
- 15357 19m. MOVER TURNING TO FACE
- 15422 19n. MOVER FORCES
- 15525 17d. PERCEPTION
- 15590 19o. MOVER ROLLING ON
- 15641 19p. MOVER SWING DIVE
- 15674 19q. MOVER SIDLING AND SQUEEZING
- 15824 19s. MOVER COVER
- 15994 19t. MOVER BUMPING INTO PEOPLE
- 16066 19u. MOVER STARTLED, AND LOOKING BACK
- 16158 19v. MOVER KNEELING TO WORK
- 16241 19w. READING AND EXAMINING
- 16267 19x. MOVER GUARD
- 16374 19y. MOVER SETTING DOWN
- 16407 19z. MOVER A SEAT TO RIDE
- 16589 19a. MOVER AIMING
- 16722 19r. RISE INTO STRIDE
- 16757 18. BULLETS
- 16837 20. AUDIO
- 17237 21b. BACKDROPS
- 17395 21c. PROPS
- 17532 21e. SHAPES
- 18077 21g. SOLID SHAPES
- 18238 21f. THE CORE LIBRARY
- 18306 24. THINGS WORKED BY HAND
- 18580 21. UI
- 19148 21d. SHELL
- 19888 22. GPU LIGHTING (WebGPU)
- 20230 23. SESSIONS
- 20678 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 20918 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 21232 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 21844 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  3939 10. GAME
+  4719 10b. STANDARD FEATURES
+  4934 10c. BOOT
+  5086 10e. PATHS
+  5140 10i. CAMERA WINDOW AND FRAMING
+  5167 10j. PLAYERS AND SPLIT SCREEN
+  5335 10l. MORE INPUT
+  5397 11. HUMANOID RIG
+  6858 11b. HEAD TURN
+  6948 11c. ACTIONS
+  7310 11d. CARRY
+  7399 11e. REACTIONS
+  7516 11p. THE MOVES' POSES
+  7803 11f. GESTURES
+  7906 11g. THE FIRST STEP
+  7951 11h. HAND TO HAND
+  7996 11i. FEET THAT STAY PUT
+  8100 11j. CONTACTS
+  8229 12. BLOB RIG
+  8329 13. TILE MAP
+  9049 13c. SLOPES
+  9176 13d. GRIP
+  9193 13e. WATER WITH DEPTH
+  9224 13f. CARRY AND WIND
+  9259 13b. MATERIALS
+  9525 14. FLOW FIELD
+  9670 15. TEXTURE HELPERS for floorTex functions
+  9733 16. PLATFORM MAP
+ 10160 16b. PLATFORMER
+ 10366 16c. TRAVERSAL
+ 11148 16d. PLATFORMER HITS
+ 11227 16e. PLATFORMER STOMPS
+ 11282 16f. PLATFORMER TWIRL
+ 11418 16g. PLATFORMER SLIPPING GRIP
+ 11457 16h. PLATFORMER BREAKFALL
+ 11506 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11534 17. BODY
+ 11602 17b. ACTIONS
+ 11753 17c. MOVER
+ 12435 17e. MOVER ACROBATICS
+ 12601 17f. MOVER HANDS
+ 12715 17g. MOVER REACTIONS
+ 12832 17h. MOVER HITS
+ 12906 17i. MOVER SWIMMING
+ 13012 17j. MOVER LEDGES
+ 13151 17k. MOVER STOMPS
+ 13215 17l. MOVER TWIRL
+ 13272 17m. MOVER SHOVES
+ 13387 17n. MOVER SWING
+ 13530 17o. MOVER POLES
+ 13708 17p. MOVER RAILS
+ 13862 17q. MOVER ANALOG
+ 13999 17r. MOVER JUMP BY THE BUTTON
+ 14029 17s. MOVER BONK
+ 14098 17t. MOVER AIR STEERING
+ 14152 17u. MOVER LANDING BY SPEED
+ 14187 17v. MOVER OFF AN EDGE
+ 14210 17w. MOVER ON A SLOPE
+ 14226 17x. MOVER DOWNHILL SLIDE
+ 14310 17y. MOVER TRACTION
+ 14364 17z. MOVER BRACING
+ 14404 19. MOVER SLIPPING GRIP
+ 14449 19b. MOVER LADDERS
+ 14640 19c. PLUNGE
+ 14709 19d. MOVER STUMBLE
+ 14789 19e. MOVER HOT GROUND
+ 14855 19f. MOVER BREAKFALL
+ 14889 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14942 19h. MOVER CLEARANCE
+ 15023 19i. MOVER UNDER THE WATER
+ 15126 19j. MOVER CARRYING BY WEIGHT
+ 15195 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15268 19l. MOVER CROUCH SLIDE
+ 15361 19m. MOVER TURNING TO FACE
+ 15426 19n. MOVER FORCES
+ 15529 17d. PERCEPTION
+ 15594 19o. MOVER ROLLING ON
+ 15645 19p. MOVER SWING DIVE
+ 15678 19q. MOVER SIDLING AND SQUEEZING
+ 15828 19s. MOVER COVER
+ 15998 19t. MOVER BUMPING INTO PEOPLE
+ 16070 19u. MOVER STARTLED, AND LOOKING BACK
+ 16162 19v. MOVER KNEELING TO WORK
+ 16245 19w. READING AND EXAMINING
+ 16271 19x. MOVER GUARD
+ 16378 19y. MOVER SETTING DOWN
+ 16411 19z. MOVER A SEAT TO RIDE
+ 16593 19a. MOVER AIMING
+ 16726 19r. RISE INTO STRIDE
+ 16761 18. BULLETS
+ 16841 20. AUDIO
+ 17241 21b. BACKDROPS
+ 17399 21c. PROPS
+ 17536 21e. SHAPES
+ 18081 21g. SOLID SHAPES
+ 18242 21f. THE CORE LIBRARY
+ 18310 24. THINGS WORKED BY HAND
+ 18584 21. UI
+ 19152 21d. SHELL
+ 19892 22. GPU LIGHTING (WebGPU)
+ 20234 23. SESSIONS
+ 20682 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 20922 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 21236 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 21848 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -3363,6 +3363,10 @@ E.Particles = Particles;
  *                    under it (r.prop and r.sprite take it too)
  *      3. lighting   darkens the picture; what is emissive is drawn again over it, behind what stands in front of it
  *      4. overlays   unlit, in screen pixels: r.overlay, r.text, r.textAt, dialogs, menus, damage numbers
+ *    A CROWD  Pose every figure every step, seen or not, and queue every one every frame: r.actor leaves out what is off the screen (on a
+ *    split screen, off the viewport being drawn), and a figure that is drawn costs ten times what posing it does, or more. Where dozens are on the
+ *    screen at once, have those that matter least drawn anew every third frame only; they move every frame all the same, and take turns:
+ *      for (const t of townsfolk) r.actor(t.x, t.y, t.z, (g, ox, oy) => t.rig.draw(g, ox, oy, r.view), { every: 3, key: t });
  * ============================================================================= */
 const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
 /** a prop's options: r.prop's, then those some props take (section 21c) */
@@ -3381,7 +3385,6 @@ class Renderer {
     for (const m of ['fill', 'stroke', 'fillText', 'strokeText', 'putImageData']) { const f = aG[m].bind(aG); aG[m] = (...a) => { grow(0, 0, AS, AS); return f(...a); }; }
     this._R = [0, 0, AS, AS];
     this._mCv = mkCanvas(AS, AS); this._mG = ctx2d(this._mCv);
-    this._rCv = mkCanvas(AS, AS); this._rG = ctx2d(this._rCv);
     this._xCv = mkCanvas(8, 8); this._xG = ctx2d(this._xCv); this._xoCv = mkCanvas(8, 8); this._xoG = ctx2d(this._xoCv);   // x-ray silhouettes (checkered fill) and their solid outlines
     this._oCv = mkCanvas(8, 8); this._oG = ctx2d(this._oCv);
     this._eCv = mkCanvas(8, 8); this._eG = ctx2d(this._eCv); this._sCv = mkCanvas(8, 8); this._sG = ctx2d(this._sCv);   // canvas lighting: the glow mask, a scratch layer
@@ -3421,7 +3424,7 @@ class Renderer {
   get bh() { return this.game.screen.buf.height; }
   /** start a frame with the camera at (cx, cy) projected pixels (the game calls it before your draw) */
   _begin(cx, cy, vp) {
-    const sc = this.game.screen; this._frameNo = (this._frameNo || 0) + 1;   // (kept actor images count frames drawn)
+    const sc = this.game.screen; if (!vp || !vp.i) this._frameNo = (this._frameNo || 0) + 1;   // (kept actor images count frames drawn, a split screen's once)
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
     if (vp) { const g = this.ctx; g.save(); g.beginPath(); g.rect(vp.x, vp.y, vp.w, vp.h); g.clip(); }   // (a viewport: the scene drawn inside it, the floor too)
     /** ix, iy: the camera's whole-pixel offset this frame (a world point is at r.w(x, y, z) on the buffer) */
@@ -3684,8 +3687,8 @@ class Renderer {
     this._tint(this._mG, this._aCv, this._infoVert(this._mG, 0, 0, z, 10, o.emissive || 0, AOY), R);
     gI.drawImage(this._mCv, R[0], R[1], R[2], R[3], bx + R[0], by + R[1], R[2], R[3]);
   }
-  /** is a world point near the visible area? margins in pixels (characters extend upward from their feet) */
-  visible(x, y, z = 0, mx = 60, up = 30, down = 90) { const [sx, sy] = this.w(x, y, z); return sx > -mx && sx < this.bw + mx && sy > -up && sy < this.bh + down; }
+  /** is a world point near the visible area (on a split screen: near the viewport being drawn)? margins in pixels (characters extend upward from their feet) */
+  visible(x, y, z = 0, mx = 60, up = 30, down = 90) { const [sx, sy] = this.w(x, y, z), v = this.viewport; return v ? sx > v.x - mx && sx < v.x + v.w + mx && sy > v.y - up && sy < v.y + v.h + down : sx > -mx && sx < this.bw + mx && sy > -up && sy < this.bh + down; }
   /**
    * Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected
    * position of world point (x, y, z). The engine adds outline, rim light, hit flash,
@@ -3702,8 +3705,8 @@ class Renderer {
    * - ghost: ghost.owner (any {x, y, z}, usually the actor itself) keeps its afterimages sorted behind the live body
    * - every, key: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames
    *     before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic
-   *     games' townsfolk do: a phone's frame keeps the time for the ones that matter); not while it flashes, with a
-   *     ghost, x-ray or GPU lighting
+   *     games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it
+   *     flashes, with a ghost, x-ray or GPU lighting
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    */
   actor(x, y, z, drawFn, o = {}) {
@@ -3729,10 +3732,12 @@ class Renderer {
     dst.globalCompositeOperation = 'source-in'; dst.fillStyle = color; dst._c = null; dst.fillRect(x0, y0, w, h);
     dst.globalCompositeOperation = 'source-over';
   }
+  // the images kept for a view (with its zoom and turn): another viewport's, or the last zoom's, is another picture
+  _keptIn(view) { const M = this._kept || (this._kept = new WeakMap()); let m = M.get(view); if (!m) M.set(view, m = new WeakMap()); return m; }
   _composite(g, x, y, z, drawFn, o) {
-    const keep = o.every > 1 && o.key && g === this.ctx && !this.gpu && !o.flash && !o.ghost && !o.xray ? this._kept || (this._kept = new WeakMap()) : null;
+    const keep = o.every > 1 && o.key && g === this.ctx && !this.gpu && !o.flash && !o.ghost && !o.xray ? this._keptIn(this.view) : null;
     let K = keep && keep.get(o.key);
-    if (K && this._frameNo - K.n < o.every) {   // its kept image, where it stands now
+    if (K && (this._frameNo === K.n || (this._frameNo - K.n < o.every && (this._frameNo + K.turn) % o.every))) {   // its kept image, where it stands now (turn: not all of a crowd's on the same frame)
       const [sx, sy] = this.w(x, y, z); g.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
       const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(K.cv, 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; return;
     }
@@ -3747,27 +3752,26 @@ class Renderer {
     if (g === this.ctx) this._comp = { x0, y0, w, h, bx, by, ol: o.outline !== false };
     let T = g, tx = bx, ty = by, ta = al;   // where the layers go: the frame, or the kept image (a pixel of margin for the outline), drawn into it after
     if (keep) {
-      if (!K) keep.set(o.key, K = { cv: mkCanvas(8, 8) });
+      if (!K) keep.set(o.key, K = { cv: mkCanvas(8, 8), turn: this._turn = (this._turn || 0) + 1 });
       if (!K.g || K.cv.width < w + 2 || K.cv.height < h + 2) { K.cv.width = Math.max(K.cv.width, w + 2); K.cv.height = Math.max(K.cv.height, h + 2); K.g = ctx2d(K.cv); }
       Object.assign(K, { n: this._frameNo, w: w + 2, h: h + 2, x0: x0 - 1, y0: y0 - 1 }); K.g.clearRect(0, 0, K.w, K.h);
       T = K.g; tx = 1 - x0; ty = 1 - y0; ta = 1;
     }
-    const put = (cv, dx, dy) => T.drawImage(cv, x0, y0, w, h, tx + x0 + dx, ty + y0 + dy, w, h);
-    T.globalAlpha = ta;
-    if (o.outline !== false) { this._tint(this._mG, this._aCv, o.outlineColor || this.outline, R); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(this._mCv, dx, dy); }
-    if (o.flash) {   // palette flash: the tint over the sprite, so its shading still shows (flashMix: 1 = solid)
-      const fm = o.flashMix === undefined ? .5 : o.flashMix;
-      if (fm < 1) put(this._aCv, 0, 0);
-      this._tint(this._mG, this._aCv, typeof o.flash === 'string' ? o.flash : '#fff6ea', R); g.globalAlpha = al * fm; put(this._mCv, 0, 0);
-    } else {
-      put(this._aCv, 0, 0);
-      if (o.rim !== false && !this.gpu) {
-        const rG = this._rG; rG.globalCompositeOperation = 'source-over'; rG.clearRect(x0, y0, w, h); rG.drawImage(this._aCv, x0, y0, w, h, x0, y0, w, h);
-        rG.globalCompositeOperation = 'destination-out'; rG.drawImage(this._aCv, x0, y0, w, h, x0 - 1, y0, w, h);
-        rG.globalCompositeOperation = 'source-in'; rG.fillStyle = o.rimColor || this.rim; rG._c = null; rG.fillRect(x0, y0, w, h); rG.globalCompositeOperation = 'source-over';
-        T.globalAlpha = ta * this.rimAlpha; put(this._rCv, 0, 0);
-      }
-    }
+    if (g === this.ctx && !keep && !o.ghost && !o.xray) { const v = this.viewport, X = bx + x0, Y = by + y0; if (X + w < (v ? v.x : 0) || Y + h < (v ? v.y : 0) || X > (v ? v.x + v.w : this.bw) || Y > (v ? v.y + v.h : this.bh)) return; }   // (near the frame, and none of it inside)
+    // the pictures it is made of, side by side on a sheet no larger than they need (q: one's side): its outline's color, itself, its lit edge or its flash. A
+    // browser keeps each picture drawn into the frame until the frame is painted, so three of AS x AS a body cost more than all the rest of it. (They begin a
+    // pixel in: Chromium rounds one taken from a canvas's very corner another way, which shows where alpha is under 1)
+    const q = w > 128 || h > 128 ? AS : w > 64 || h > 64 ? 128 : 64, N = this._sheets || (this._sheets = {}), S = N[q] || (N[q] = ctx2d(mkCanvas(q * 3 + 1, q)));
+    const cell = (i, color, lit) => {
+      const X = i * q + 1; S.drawImage(this._aCv, x0, y0, w, h, X, 0, w, h); if (i === 1) return;
+      S.save(); S.beginPath(); S.rect(X, 0, w, h); S.clip();
+      if (lit) { S.globalCompositeOperation = 'destination-out'; S.drawImage(this._aCv, x0, y0, w, h, X - 1, 0, w, h); }   // (the edge: itself, less itself a pixel to the left)
+      S.globalCompositeOperation = 'source-in'; S.fillStyle = color; S.fillRect(X, 0, w, h); S.restore();
+    }, put = (i, dx = 0, dy = 0) => T.drawImage(S.canvas, i * q + 1, 0, w, h, tx + x0 + dx, ty + y0 + dy, w, h), line = o.outline !== false, rim = !o.flash && o.rim !== false && !this.gpu;
+    S.clearRect(0, 0, q * 3 + 1, q); if (line) cell(0, o.outlineColor || this.outline); cell(1); if (o.flash) cell(2, typeof o.flash === 'string' ? o.flash : '#fff6ea'); else if (rim) cell(2, o.rimColor || this.rim, true);
+    T.globalAlpha = ta; if (line) { put(0, -1, 0); put(0, 1, 0); put(0, 0, -1); put(0, 0, 1); }
+    if (o.flash) { const fm = o.flashMix === undefined ? .5 : o.flashMix; if (fm < 1) put(1); T.globalAlpha = al * fm; put(2); }   // palette flash: the tint over the sprite, so its shading still shows (flashMix: 1 = solid)
+    else { put(1); if (rim) { T.globalAlpha = ta * this.rimAlpha; put(2); } }
     T.globalAlpha = 1;
     if (keep) { g.globalAlpha = al; g.drawImage(K.cv, 0, 0, K.w, K.h, bx + K.x0, by + K.y0, K.w, K.h); g.globalAlpha = 1; }
     if (o.ghost) {

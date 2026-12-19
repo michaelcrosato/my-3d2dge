@@ -10845,6 +10845,10 @@ E.Particles = Particles;
  *                    under it (r.prop and r.sprite take it too)
  *      3. lighting   darkens the picture; what is emissive is drawn again over it, behind what stands in front of it
  *      4. overlays   unlit, in screen pixels: r.overlay, r.text, r.textAt, dialogs, menus, damage numbers
+ *    A CROWD  Pose every figure every step, seen or not, and queue every one every frame: r.actor leaves out what is off the screen (on a
+ *    split screen, off the viewport being drawn), and a figure that is drawn costs ten times what posing it does, or more. Where dozens are on the
+ *    screen at once, have those that matter least drawn anew every third frame only; they move every frame all the same, and take turns:
+ *      for (const t of townsfolk) r.actor(t.x, t.y, t.z, (g, ox, oy) => t.rig.draw(g, ox, oy, r.view), { every: 3, key: t });
  * ============================================================================= */
 const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
 /** a prop's options: r.prop's, then those some props take (section 21c) */
@@ -10863,7 +10867,6 @@ class Renderer {
     for (const m of ['fill', 'stroke', 'fillText', 'strokeText', 'putImageData']) { const f = aG[m].bind(aG); aG[m] = (...a) => { grow(0, 0, AS, AS); return f(...a); }; }
     this._R = [0, 0, AS, AS];
     this._mCv = mkCanvas(AS, AS); this._mG = ctx2d(this._mCv);
-    this._rCv = mkCanvas(AS, AS); this._rG = ctx2d(this._rCv);
     this._xCv = mkCanvas(8, 8); this._xG = ctx2d(this._xCv); this._xoCv = mkCanvas(8, 8); this._xoG = ctx2d(this._xoCv);   // x-ray silhouettes (checkered fill) and their solid outlines
     this._oCv = mkCanvas(8, 8); this._oG = ctx2d(this._oCv);
     this._eCv = mkCanvas(8, 8); this._eG = ctx2d(this._eCv); this._sCv = mkCanvas(8, 8); this._sG = ctx2d(this._sCv);   // canvas lighting: the glow mask, a scratch layer
@@ -10903,7 +10906,7 @@ class Renderer {
   get bh() { return this.game.screen.buf.height; }
   /** start a frame with the camera at (cx, cy) projected pixels (the game calls it before your draw) */
   _begin(cx, cy, vp) {
-    const sc = this.game.screen; this._frameNo = (this._frameNo || 0) + 1;   // (kept actor images count frames drawn)
+    const sc = this.game.screen; if (!vp || !vp.i) this._frameNo = (this._frameNo || 0) + 1;   // (kept actor images count frames drawn, a split screen's once)
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
     if (vp) { const g = this.ctx; g.save(); g.beginPath(); g.rect(vp.x, vp.y, vp.w, vp.h); g.clip(); }   // (a viewport: the scene drawn inside it, the floor too)
     /** ix, iy: the camera's whole-pixel offset this frame (a world point is at r.w(x, y, z) on the buffer) */
@@ -11166,8 +11169,8 @@ class Renderer {
     this._tint(this._mG, this._aCv, this._infoVert(this._mG, 0, 0, z, 10, o.emissive || 0, AOY), R);
     gI.drawImage(this._mCv, R[0], R[1], R[2], R[3], bx + R[0], by + R[1], R[2], R[3]);
   }
-  /** is a world point near the visible area? margins in pixels (characters extend upward from their feet) */
-  visible(x, y, z = 0, mx = 60, up = 30, down = 90) { const [sx, sy] = this.w(x, y, z); return sx > -mx && sx < this.bw + mx && sy > -up && sy < this.bh + down; }
+  /** is a world point near the visible area (on a split screen: near the viewport being drawn)? margins in pixels (characters extend upward from their feet) */
+  visible(x, y, z = 0, mx = 60, up = 30, down = 90) { const [sx, sy] = this.w(x, y, z), v = this.viewport; return v ? sx > v.x - mx && sx < v.x + v.w + mx && sy > v.y - up && sy < v.y + v.h + down : sx > -mx && sx < this.bw + mx && sy > -up && sy < this.bh + down; }
   /**
    * Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected
    * position of world point (x, y, z). The engine adds outline, rim light, hit flash,
@@ -11184,8 +11187,8 @@ class Renderer {
    * - ghost: ghost.owner (any {x, y, z}, usually the actor itself) keeps its afterimages sorted behind the live body
    * - every, key: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames
    *     before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic
-   *     games' townsfolk do: a phone's frame keeps the time for the ones that matter); not while it flashes, with a
-   *     ghost, x-ray or GPU lighting
+   *     games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it
+   *     flashes, with a ghost, x-ray or GPU lighting
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    */
   actor(x, y, z, drawFn, o = {}) {
@@ -11211,10 +11214,12 @@ class Renderer {
     dst.globalCompositeOperation = 'source-in'; dst.fillStyle = color; dst._c = null; dst.fillRect(x0, y0, w, h);
     dst.globalCompositeOperation = 'source-over';
   }
+  // the images kept for a view (with its zoom and turn): another viewport's, or the last zoom's, is another picture
+  _keptIn(view) { const M = this._kept || (this._kept = new WeakMap()); let m = M.get(view); if (!m) M.set(view, m = new WeakMap()); return m; }
   _composite(g, x, y, z, drawFn, o) {
-    const keep = o.every > 1 && o.key && g === this.ctx && !this.gpu && !o.flash && !o.ghost && !o.xray ? this._kept || (this._kept = new WeakMap()) : null;
+    const keep = o.every > 1 && o.key && g === this.ctx && !this.gpu && !o.flash && !o.ghost && !o.xray ? this._keptIn(this.view) : null;
     let K = keep && keep.get(o.key);
-    if (K && this._frameNo - K.n < o.every) {   // its kept image, where it stands now
+    if (K && (this._frameNo === K.n || (this._frameNo - K.n < o.every && (this._frameNo + K.turn) % o.every))) {   // its kept image, where it stands now (turn: not all of a crowd's on the same frame)
       const [sx, sy] = this.w(x, y, z); g.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
       const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(K.cv, 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; return;
     }
@@ -11229,27 +11234,26 @@ class Renderer {
     if (g === this.ctx) this._comp = { x0, y0, w, h, bx, by, ol: o.outline !== false };
     let T = g, tx = bx, ty = by, ta = al;   // where the layers go: the frame, or the kept image (a pixel of margin for the outline), drawn into it after
     if (keep) {
-      if (!K) keep.set(o.key, K = { cv: mkCanvas(8, 8) });
+      if (!K) keep.set(o.key, K = { cv: mkCanvas(8, 8), turn: this._turn = (this._turn || 0) + 1 });
       if (!K.g || K.cv.width < w + 2 || K.cv.height < h + 2) { K.cv.width = Math.max(K.cv.width, w + 2); K.cv.height = Math.max(K.cv.height, h + 2); K.g = ctx2d(K.cv); }
       Object.assign(K, { n: this._frameNo, w: w + 2, h: h + 2, x0: x0 - 1, y0: y0 - 1 }); K.g.clearRect(0, 0, K.w, K.h);
       T = K.g; tx = 1 - x0; ty = 1 - y0; ta = 1;
     }
-    const put = (cv, dx, dy) => T.drawImage(cv, x0, y0, w, h, tx + x0 + dx, ty + y0 + dy, w, h);
-    T.globalAlpha = ta;
-    if (o.outline !== false) { this._tint(this._mG, this._aCv, o.outlineColor || this.outline, R); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(this._mCv, dx, dy); }
-    if (o.flash) {   // palette flash: the tint over the sprite, so its shading still shows (flashMix: 1 = solid)
-      const fm = o.flashMix === undefined ? .5 : o.flashMix;
-      if (fm < 1) put(this._aCv, 0, 0);
-      this._tint(this._mG, this._aCv, typeof o.flash === 'string' ? o.flash : '#fff6ea', R); g.globalAlpha = al * fm; put(this._mCv, 0, 0);
-    } else {
-      put(this._aCv, 0, 0);
-      if (o.rim !== false && !this.gpu) {
-        const rG = this._rG; rG.globalCompositeOperation = 'source-over'; rG.clearRect(x0, y0, w, h); rG.drawImage(this._aCv, x0, y0, w, h, x0, y0, w, h);
-        rG.globalCompositeOperation = 'destination-out'; rG.drawImage(this._aCv, x0, y0, w, h, x0 - 1, y0, w, h);
-        rG.globalCompositeOperation = 'source-in'; rG.fillStyle = o.rimColor || this.rim; rG._c = null; rG.fillRect(x0, y0, w, h); rG.globalCompositeOperation = 'source-over';
-        T.globalAlpha = ta * this.rimAlpha; put(this._rCv, 0, 0);
-      }
-    }
+    if (g === this.ctx && !keep && !o.ghost && !o.xray) { const v = this.viewport, X = bx + x0, Y = by + y0; if (X + w < (v ? v.x : 0) || Y + h < (v ? v.y : 0) || X > (v ? v.x + v.w : this.bw) || Y > (v ? v.y + v.h : this.bh)) return; }   // (near the frame, and none of it inside)
+    // the pictures it is made of, side by side on a sheet no larger than they need (q: one's side): its outline's color, itself, its lit edge or its flash. A
+    // browser keeps each picture drawn into the frame until the frame is painted, so three of AS x AS a body cost more than all the rest of it. (They begin a
+    // pixel in: Chromium rounds one taken from a canvas's very corner another way, which shows where alpha is under 1)
+    const q = w > 128 || h > 128 ? AS : w > 64 || h > 64 ? 128 : 64, N = this._sheets || (this._sheets = {}), S = N[q] || (N[q] = ctx2d(mkCanvas(q * 3 + 1, q)));
+    const cell = (i, color, lit) => {
+      const X = i * q + 1; S.drawImage(this._aCv, x0, y0, w, h, X, 0, w, h); if (i === 1) return;
+      S.save(); S.beginPath(); S.rect(X, 0, w, h); S.clip();
+      if (lit) { S.globalCompositeOperation = 'destination-out'; S.drawImage(this._aCv, x0, y0, w, h, X - 1, 0, w, h); }   // (the edge: itself, less itself a pixel to the left)
+      S.globalCompositeOperation = 'source-in'; S.fillStyle = color; S.fillRect(X, 0, w, h); S.restore();
+    }, put = (i, dx = 0, dy = 0) => T.drawImage(S.canvas, i * q + 1, 0, w, h, tx + x0 + dx, ty + y0 + dy, w, h), line = o.outline !== false, rim = !o.flash && o.rim !== false && !this.gpu;
+    S.clearRect(0, 0, q * 3 + 1, q); if (line) cell(0, o.outlineColor || this.outline); cell(1); if (o.flash) cell(2, typeof o.flash === 'string' ? o.flash : '#fff6ea'); else if (rim) cell(2, o.rimColor || this.rim, true);
+    T.globalAlpha = ta; if (line) { put(0, -1, 0); put(0, 1, 0); put(0, 0, -1); put(0, 0, 1); }
+    if (o.flash) { const fm = o.flashMix === undefined ? .5 : o.flashMix; if (fm < 1) put(1); T.globalAlpha = al * fm; put(2); }   // palette flash: the tint over the sprite, so its shading still shows (flashMix: 1 = solid)
+    else { put(1); if (rim) { T.globalAlpha = ta * this.rimAlpha; put(2); } }
     T.globalAlpha = 1;
     if (keep) { g.globalAlpha = al; g.drawImage(K.cv, 0, 0, K.w, K.h, bx + K.x0, by + K.y0, K.w, K.h); g.globalAlpha = 1; }
     if (o.ghost) {
@@ -55475,11 +55479,7 @@ return[q[0]-v.x,q[1]-v.y]}},overlay:{value:fn=>r.overlay(g=>{g.save()
 g.translate(v.x,v.y)
 try{fn(g)}finally{g.restore()
 px.reset(g)}})}})}function SPL_late(r,fn){if(r.viewport)SPL.late.push(fn)
-else r.overlay(fn)}{const all=game.r.visible,queue=game.r.queue
-game.r.visible=function(x,y,z=0,mx=60,up=30,down=90){const v=this.viewport
-if(!v)return all.call(this,x,y,z,mx,up,down)
-const q=this.w(x,y,z)
-return q[0]>v.x-mx&&q[0]<v.x+v.w+mx&&q[1]>v.y-up&&q[1]<v.y+v.h+down}
+else r.overlay(fn)}{const queue=game.r.queue
 game.r.queue=function(x,y,z,fn,o){if(this.viewport&&o&&o.occluder&&o.top!==undefined&&!o.box&&!o.bias&&!this.visible(x,y,z,50,40,110))return
 queue.call(this,x,y,z,fn,o)}}{const all=L.render
 L.render=function(r){const v=r.viewport
