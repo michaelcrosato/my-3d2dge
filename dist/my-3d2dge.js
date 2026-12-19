@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 2.0 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 564. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 566 to 945 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 947.
+1. Read the manual, the API card, whole: lines 13 to 565. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 567 to 946 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 948.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -406,6 +406,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `sidle: true` | on a shelf too narrow to walk, beside a wall and over a drop, it turns its back to the wall and shuffles along it, and does not step off; into a gap narrower than its shoulders it turns sideways and goes through, as thin as the gap | `sidling`, `squeezing`, `sidleShelf`, `sidleDrop`, `sidleSpeed`, `sidleOff`, `squeezeGap`, `squeezeSpeed` | 19q |
 | `cover: true` | the stick held square into a wall puts its back to it: down on its heels behind a low one, shuffling along it, leaning out past its end to peek, looking over low cover and vaulting it with a jump; `takeCover()` and `leaveCover()` for a button | `inCover`, `peeking`, `peekAt`, `coverAfter`, `coverLow`, `coverTall`, `coverSpeed`, `coverVault`, `coverReach`, `peekReach` | 19s |
 | `guard: true` | the block button held (an intent's `block`) is a guard: it keeps the way it faces and steps at half its speeds, and `knock()` from in front does not land: it slides back on its feet by the blow's weight; a blow met within `parryTime` of the press is a parry | `guarding`, `guardFor`, `blocked`, `parried`, `guardButton`, `guardPace`, `guardPose`, `guardArc`, `guardSlide`, `guardGrip`, `guardShow`, `parryTime` | 19x |
+| `setDown: true` | with `grab`: `putDown()`, and crouch with its hands full, set the thing on a table or a shelf ahead, at its height, where one is in reach; and the load is lowered to where it goes, not dropped, in .2 to .6 s by how far that is | `setDownTop`, `setDownTime` | 19y |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -946,120 +947,121 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1089 1. MATH
-  1320 1b. MORE EASINGS
-  1341 1c. ADVICE
-  1402 2. PIXEL PRIMITIVES
-  1551 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1604 3. VIEWS (projections)
-  1700 4. SCREEN
-  1812 5. INPUT
-  2657 6. PIXEL FONTS
-  2836 6b. LANGUAGES
-  3123 7. LIGHTING
-  3232 8. PARTICLES
-  3348 9. RENDERER
-  3927 10. GAME
-  4707 10b. STANDARD FEATURES
-  4922 10c. BOOT
-  5074 10e. PATHS
-  5128 10i. CAMERA WINDOW AND FRAMING
-  5155 10j. PLAYERS AND SPLIT SCREEN
-  5323 10l. MORE INPUT
-  5385 11. HUMANOID RIG
-  6846 11b. HEAD TURN
-  6936 11c. ACTIONS
-  7298 11d. CARRY
-  7387 11e. REACTIONS
-  7504 11p. THE MOVES' POSES
-  7791 11f. GESTURES
-  7894 11g. THE FIRST STEP
-  7939 11h. HAND TO HAND
-  7984 11i. FEET THAT STAY PUT
-  8088 11j. CONTACTS
-  8217 12. BLOB RIG
-  8317 13. TILE MAP
-  9037 13c. SLOPES
-  9164 13d. GRIP
-  9181 13e. WATER WITH DEPTH
-  9212 13f. CARRY AND WIND
-  9247 13b. MATERIALS
-  9513 14. FLOW FIELD
-  9658 15. TEXTURE HELPERS for floorTex functions
-  9721 16. PLATFORM MAP
- 10148 16b. PLATFORMER
- 10354 16c. TRAVERSAL
- 11136 16d. PLATFORMER HITS
- 11215 16e. PLATFORMER STOMPS
- 11270 16f. PLATFORMER TWIRL
- 11406 16g. PLATFORMER SLIPPING GRIP
- 11445 16h. PLATFORMER BREAKFALL
- 11494 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11522 17. BODY
- 11590 17b. ACTIONS
- 11741 17c. MOVER
- 12402 17e. MOVER ACROBATICS
- 12568 17f. MOVER HANDS
- 12681 17g. MOVER REACTIONS
- 12798 17h. MOVER HITS
- 12871 17i. MOVER SWIMMING
- 12977 17j. MOVER LEDGES
- 13116 17k. MOVER STOMPS
- 13180 17l. MOVER TWIRL
- 13237 17m. MOVER SHOVES
- 13352 17n. MOVER SWING
- 13495 17o. MOVER POLES
- 13673 17p. MOVER RAILS
- 13827 17q. MOVER ANALOG
- 13964 17r. MOVER JUMP BY THE BUTTON
- 13994 17s. MOVER BONK
- 14063 17t. MOVER AIR STEERING
- 14117 17u. MOVER LANDING BY SPEED
- 14152 17v. MOVER OFF AN EDGE
- 14175 17w. MOVER ON A SLOPE
- 14191 17x. MOVER DOWNHILL SLIDE
- 14275 17y. MOVER TRACTION
- 14329 17z. MOVER BRACING
- 14369 19. MOVER SLIPPING GRIP
- 14414 19b. MOVER LADDERS
- 14605 19c. PLUNGE
- 14674 19d. MOVER STUMBLE
- 14754 19e. MOVER HOT GROUND
- 14820 19f. MOVER BREAKFALL
- 14854 19g. MOVER HITS BY SIDE AND WEIGHT
- 14907 19h. MOVER CLEARANCE
- 14988 19i. MOVER UNDER THE WATER
- 15091 19j. MOVER CARRYING BY WEIGHT
- 15160 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15233 19l. MOVER CROUCH SLIDE
- 15326 19m. MOVER TURNING TO FACE
- 15391 19n. MOVER FORCES
- 15494 17d. PERCEPTION
- 15559 19o. MOVER ROLLING ON
- 15610 19p. MOVER SWING DIVE
- 15643 19q. MOVER SIDLING AND SQUEEZING
- 15793 19s. MOVER COVER
- 15963 19t. MOVER BUMPING INTO PEOPLE
- 16035 19u. MOVER STARTLED, AND LOOKING BACK
- 16127 19v. MOVER KNEELING TO WORK
- 16210 19w. READING AND EXAMINING
- 16236 19x. MOVER GUARD
- 16343 19r. RISE INTO STRIDE
- 16378 18. BULLETS
- 16458 20. AUDIO
- 16858 21b. BACKDROPS
- 17016 21c. PROPS
- 17153 21e. SHAPES
- 17698 21g. SOLID SHAPES
- 17859 21f. THE CORE LIBRARY
- 17927 21. UI
- 18495 21d. SHELL
- 19235 22. GPU LIGHTING (WebGPU)
- 19577 23. SESSIONS
- 20025 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 20265 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 20579 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 21191 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1091 1. MATH
+  1322 1b. MORE EASINGS
+  1343 1c. ADVICE
+  1404 2. PIXEL PRIMITIVES
+  1553 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1606 3. VIEWS (projections)
+  1702 4. SCREEN
+  1814 5. INPUT
+  2659 6. PIXEL FONTS
+  2838 6b. LANGUAGES
+  3125 7. LIGHTING
+  3234 8. PARTICLES
+  3350 9. RENDERER
+  3929 10. GAME
+  4709 10b. STANDARD FEATURES
+  4924 10c. BOOT
+  5076 10e. PATHS
+  5130 10i. CAMERA WINDOW AND FRAMING
+  5157 10j. PLAYERS AND SPLIT SCREEN
+  5325 10l. MORE INPUT
+  5387 11. HUMANOID RIG
+  6848 11b. HEAD TURN
+  6938 11c. ACTIONS
+  7300 11d. CARRY
+  7389 11e. REACTIONS
+  7506 11p. THE MOVES' POSES
+  7793 11f. GESTURES
+  7896 11g. THE FIRST STEP
+  7941 11h. HAND TO HAND
+  7986 11i. FEET THAT STAY PUT
+  8090 11j. CONTACTS
+  8219 12. BLOB RIG
+  8319 13. TILE MAP
+  9039 13c. SLOPES
+  9166 13d. GRIP
+  9183 13e. WATER WITH DEPTH
+  9214 13f. CARRY AND WIND
+  9249 13b. MATERIALS
+  9515 14. FLOW FIELD
+  9660 15. TEXTURE HELPERS for floorTex functions
+  9723 16. PLATFORM MAP
+ 10150 16b. PLATFORMER
+ 10356 16c. TRAVERSAL
+ 11138 16d. PLATFORMER HITS
+ 11217 16e. PLATFORMER STOMPS
+ 11272 16f. PLATFORMER TWIRL
+ 11408 16g. PLATFORMER SLIPPING GRIP
+ 11447 16h. PLATFORMER BREAKFALL
+ 11496 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11524 17. BODY
+ 11592 17b. ACTIONS
+ 11743 17c. MOVER
+ 12405 17e. MOVER ACROBATICS
+ 12571 17f. MOVER HANDS
+ 12685 17g. MOVER REACTIONS
+ 12802 17h. MOVER HITS
+ 12875 17i. MOVER SWIMMING
+ 12981 17j. MOVER LEDGES
+ 13120 17k. MOVER STOMPS
+ 13184 17l. MOVER TWIRL
+ 13241 17m. MOVER SHOVES
+ 13356 17n. MOVER SWING
+ 13499 17o. MOVER POLES
+ 13677 17p. MOVER RAILS
+ 13831 17q. MOVER ANALOG
+ 13968 17r. MOVER JUMP BY THE BUTTON
+ 13998 17s. MOVER BONK
+ 14067 17t. MOVER AIR STEERING
+ 14121 17u. MOVER LANDING BY SPEED
+ 14156 17v. MOVER OFF AN EDGE
+ 14179 17w. MOVER ON A SLOPE
+ 14195 17x. MOVER DOWNHILL SLIDE
+ 14279 17y. MOVER TRACTION
+ 14333 17z. MOVER BRACING
+ 14373 19. MOVER SLIPPING GRIP
+ 14418 19b. MOVER LADDERS
+ 14609 19c. PLUNGE
+ 14678 19d. MOVER STUMBLE
+ 14758 19e. MOVER HOT GROUND
+ 14824 19f. MOVER BREAKFALL
+ 14858 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14911 19h. MOVER CLEARANCE
+ 14992 19i. MOVER UNDER THE WATER
+ 15095 19j. MOVER CARRYING BY WEIGHT
+ 15164 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15237 19l. MOVER CROUCH SLIDE
+ 15330 19m. MOVER TURNING TO FACE
+ 15395 19n. MOVER FORCES
+ 15498 17d. PERCEPTION
+ 15563 19o. MOVER ROLLING ON
+ 15614 19p. MOVER SWING DIVE
+ 15647 19q. MOVER SIDLING AND SQUEEZING
+ 15797 19s. MOVER COVER
+ 15967 19t. MOVER BUMPING INTO PEOPLE
+ 16039 19u. MOVER STARTLED, AND LOOKING BACK
+ 16131 19v. MOVER KNEELING TO WORK
+ 16214 19w. READING AND EXAMINING
+ 16240 19x. MOVER GUARD
+ 16347 19y. MOVER SETTING DOWN
+ 16380 19r. RISE INTO STRIDE
+ 16415 18. BULLETS
+ 16495 20. AUDIO
+ 16895 21b. BACKDROPS
+ 17053 21c. PROPS
+ 17190 21e. SHAPES
+ 17735 21g. SOLID SHAPES
+ 17896 21f. THE CORE LIBRARY
+ 17964 21. UI
+ 18532 21d. SHELL
+ 19272 22. GPU LIGHTING (WebGPU)
+ 19614 23. SESSIONS
+ 20062 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 20302 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 20616 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 21228 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -11965,8 +11967,9 @@ class Mover extends Body {
    *  speed and thing.thrown is the mover; an E.Body flies on with its own update, and thing.crashed is the mover the
    *  step it lands or meets a wall. Returns the thing, or null when it holds nothing or is still lifting it */
   toss(o) { return this.grab && this._gbToss ? this._gbToss(o || {}) : null; }
-  /** set what it holds down on the floor just ahead (behind, when there is no room ahead). Returns the thing, or null
-   *  when it holds nothing, is in the air or has no free floor for it */
+  /** set what it holds down on the floor just ahead (behind, when there is no room ahead); with setDown, on a table or
+   *  a shelf ahead where there is one in its reach (section 19y). Returns the thing, or null when it holds nothing, is
+   *  in the air or has no free floor for it */
   putDown() { return this.grab && this._gbDown ? this._gbDown() : null; }
   /** come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing:
    *  anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its
@@ -12626,10 +12629,11 @@ Object.assign(Mover.prototype, {
   _gbDown() {
     const H = this.holding, map = this._gbM; if (!H || this.lifting || !this.onGround) return null;
     const tr = H.r === undefined ? 5 : H.r, d = this.r + tr + 1.5;
+    if (this.setDown && this._sdSpot && map) { const P = this._sdSpot(H, map, tr, d); if (P) { this.lifting = true; this._gbD = this._gbDT = P[3]; this._gbP = P; this.vx = this.vy = 0; return H; } }   // (onto a table or a shelf ahead, lowered at its height: section 19y)
     for (const a of [this.facing, this.facing + Math.PI]) {
       const x = this.x + Math.cos(a) * d, y = this.y + Math.sin(a) * d, g = map ? map.groundAt(x, y, tr, this.z + HEIGHTS.step) : this.z;
       if (map && (Math.abs(g - this.z) > HEIGHTS.step || !map.standable(x, y, g, tr))) continue;   // (a wall there, a drop, deep water)
-      this.lifting = true; this._gbD = .24; this._gbP = [x, y, g]; this.facing = a; this.vx = this.vy = 0;   // (it stops to set it down)
+      this.lifting = true; this._gbD = this._gbDT = this.setDown && this._sdTime ? this._sdTime(H, x, y, g) : .24; this._gbP = [x, y, g]; this.facing = a; this.vx = this.vy = 0;   // (it stops to set it down; with setDown the load is lowered, by how far it goes: section 19y)
       return H;
     }
     return null;
@@ -12663,7 +12667,7 @@ Object.assign(Mover.prototype, {
     else if (T) {   // it rides over the head; on its way up or down, along an arc between there and the floor
       const a = this.facing, P = this._gbP; let x = this.x + Math.cos(a) * .5, y = this.y + Math.sin(a) * .5, z = this.z + (this.holdZ === undefined ? this.h + 1 : this.holdZ);
       if (cw && T === H) { const q = this._cwAt(cw, T); x = q[0]; y = q[1]; z = q[2]; }   // (in its hand, or against its belly: section 19j)
-      if (this.lifting) { const u = this._gbD > 0 ? this._gbD / .24 : 1 - this._gbL / .3, e = u * u * (3 - 2 * u); x = lerp(P[0], x, e); y = lerp(P[1], y, e); z = lerp(P[2], z, e) + Math.sin(e * Math.PI) * 1.5; }
+      if (this.lifting) { const u = this._gbD > 0 ? this._gbD / (this._gbDT || .24) : 1 - this._gbL / .3, e = u * u * (3 - 2 * u); x = lerp(P[0], x, e); y = lerp(P[1], y, e); z = lerp(P[2], z, e) + Math.sin(e * Math.PI) * 1.5; }
       T.x = x; T.y = y; T.z = z; T.vx = this.vx; T.vy = this.vy; T.vz = this.vz; if (typeof T.facing === 'number') T.facing = a;
     }
     return true;
@@ -16338,6 +16342,39 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
     const Lh = J.shL, l = ik3(Lh, to(Lh, V3.lerp(J.handL || Lh, [Lh[0] - arm * .22, Lh[1] - arm * .38, Lh[2] - arm * .62], k)), o.armUpper, o.armLower, [-.5, -.4, -.7]);
     J.elbowL = l[0]; J.handL = l[1];
   } };
+
+/* =============================================================================
+ * 19y. MOVER SETTING DOWN  the ground views' body sets what it carries down where it belongs: on the floor, lowered
+ *    and not dropped, or on a table or a shelf ahead, at its height (its hands: section 17f, with grab). new E.Mover({
+ *    grab: true, setDown: true }) has it; without it putDown() sets a thing on the floor in a quarter of a second, as
+ *    it did.
+ *      a surface   putDown(), or crouch with its hands full, looks ahead first: a top more than a step over its feet
+ *                  and no more than setDownTop (26) over them, with the thing's middle on it and room for it there (a
+ *                  wall type's top, or a solid's: section 21g). It is set down there, a little further in where the
+ *                  edge is in the way. A heavy thing in both arms (section 19j) goes no higher than 8 over its belly.
+ *                  With none, the floor ahead, or behind, as ever.
+ *      lowered     the load takes setDownTime (.16 s) and its way at 120 a second, between .2 and .6 s: .45 s from
+ *                  over its head to the floor, .3 to a table, less to a shelf. The body stands still for it, lifting
+ *                  is true, and the rig's state says hold with where the thing is all the way down, so the figure
+ *                  bends and crouches to the floor and stays upright at a table (the hold's own pose).
+ *    The thing is then the game's again, standing on that top (an E.Body rests there by its own update).
+ *    In a section of its own: a copy whose game never writes setDown can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // how far over its feet it may set this thing down
+  _sdUp(H) { const top = this.setDownTop === undefined ? 26 : +this.setDownTop; return H.carry && this._cwKind && this._cwKind(H) === 'arms' ? Math.min(top, (this.bellyZ === undefined ? 12 : +this.bellyZ) + 8) : top; },
+  // the seconds its load takes down to a spot: by how far it goes
+  _sdTime(H, x, y, g) { return clamp((this.setDownTime === undefined ? .16 : +this.setDownTime) + Math.hypot(x - H.x, y - H.y, g - (H.z || 0)) / 120, .2, .6); },
+  // a top ahead to set the thing on (putDown's; tr: the thing's radius, d: how far ahead it sets a thing down): [x, y, z, seconds], or null
+  _sdSpot(H, map, tr, d) {
+    const top = this._sdUp(H), c = Math.cos(this.facing), sn = Math.sin(this.facing), z = this.z;
+    for (const k of [0, .5, 1]) {   // (where the edge is in the way, a little further in)
+      const x = this.x + c * (d + tr * k), y = this.y + sn * (d + tr * k), g = map.groundAt(x, y, tr, z + top, 0);
+      if (g - z > HEIGHTS.step && g - z <= top && map.groundAt(x, y, 0, z + top, 0) === g && map.standable(x, y, g, tr)) return [x, y, g, this._sdTime(H, x, y, g)];
+    }
+    return null;
+  }
+});
 
 /* =============================================================================
  * 19r. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;

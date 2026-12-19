@@ -81,21 +81,21 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 980 Platformer; E.Platformer: hero
 - 1092 Body; E.Body: body
 - 1116 17c. Mover; E.Mover: mover
-- 1396 17d. Perception; E.Suspicion: suspicion
-- 1413 Bullets; E.Bullets: shots
-- 1433 Audio; game.audio
-- 1467 Backdrops; E.Backdrop: backdrop
-- 1475 21c. Props
-- 1480 21e. Shapes
-- 1492 21g. Solid shapes
-- 1496 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1602 21d. Shell; E.Shell: shell
-- 1631 Gpu lighting (webgpu); game.gpu
-- 1652 Sessions
-- 1662 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1697 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1703 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1712 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1399 17d. Perception; E.Suspicion: suspicion
+- 1416 Bullets; E.Bullets: shots
+- 1436 Audio; game.audio
+- 1470 Backdrops; E.Backdrop: backdrop
+- 1478 21c. Props
+- 1483 21e. Shapes
+- 1495 21g. Solid shapes
+- 1499 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1605 21d. Shell; E.Shell: shell
+- 1634 Gpu lighting (webgpu); game.gpu
+- 1655 Sessions
+- 1665 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1700 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1706 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1715 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1130,7 +1130,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.perched`: true while it is on the top of the pole it is on (onPole: section 17o)
 - `mover.place(x, y, z = 0)`: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
 - `mover.play(name, o = {})`: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, or, for one that goes on over the step, when something has the body or what it is doing does not give way
-- `mover.putDown()`: set what it holds down on the floor just ahead (behind, when there is no room ahead). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
+- `mover.putDown()`: set what it holds down on the floor just ahead (behind, when there is no room ahead); with setDown, on a table or a shelf ahead where there is one in its reach (section 19y). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
 - `mover.release(up)`: let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one
 - `mover.respawn()`: back to the last safe spot (after water, a pit, a fall it shouldn't survive)
 - `mover.rigState(extra)`: the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing action's pose; extra is merged over it
@@ -1342,6 +1342,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.seatBrake`, `mover.seatTurn`: the stick turns it (seatTurn: 2 radians a second) and, held against the way it goes, brakes it (seatBrake: 160 (section 17x)
 - `mover.seatGrip`: On ground it can walk it slides on, slowing (seatGrip: 150): once slower than its run, the stick held brings it up running at the speed it has (section 17x)
 - `mover.seatPull`, `mover.seatTop`: The slope speeds it up down its fall line (seatPull: its gravity, times the slope's own share of it: what a slope with no grip gives) to seatTop (260) at the most (section 17x)
+- `mover.setDown`: new E.Mover({ grab: true, setDown: true }) has it (section 19y)
+- `mover.setDownTime`: lowered the load takes setDownTime (.16 s) and its way at 120 a second, between .2 and .6 s: .45 s from over its head to the floor, .3 to a table, less to a shelf (section 19y)
+- `mover.setDownTop`: a surface putDown(), or crouch with its hands full, looks ahead first: a top more than a step over its feet and no more than setDownTop (26) over them, with the thing's middle on it and room for it there (a wall type's top, or a solid's: section 21g) (section 19y)
 - `mover.sheathed`: The moment the blade is home hero.sheathed is true, and the rig's state says sheathe from then on (section 19k)
 - `mover.shoveDelay`, `mover.shoveSpeed`: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
 - `mover.sidle`: the ground views' body gets along a shelf too narrow to walk with its back to the wall, and through a gap too narrow for its shoulders turned sideways (section 19q)
