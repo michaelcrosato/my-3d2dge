@@ -1010,7 +1010,7 @@ room, a ceiling that stops a jump.
   it shows: water there is a floor's tag on a blocked cell, with no depth, and a swimmer out of breath "goes under" as
   a hazard does. The tile map learns a depth of water, in both editions: the third large piece of engine work, and
   last in the part.
-  *In the playground (#NNN):* `swimUnder: true` on the yard's new body, and the yard's map says how deep its deep
+  *In the playground (#438):* `swimUnder: true` on the yard's new body, and the yard's map says how deep its deep
   water is (`depth: { deep: 40 }`: the pond, the channel south of it and the coals' pool). Toward the pond's east
   shore the bed comes up in two shelves, 26 and 14 (`POND`, set by the cell with `map.setDepth`). Its station is
   `dive`, on the pond's west shore. Crouch held takes him down to the bed in a second and a quarter; let go, he is
@@ -1740,7 +1740,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
-- **E8, station** (what #419 asks of the playground): #NNN. The switch: `swimUnder: true` on the yard's new body
+- **E8, station** (what #419 asks of the playground): #438. The switch: `swimUnder: true` on the yard's new body
   (`PG.inYard.mover.swimUnder`), and `depth` in the yard's map. Its station is the pond's west shore
   (`#playground/yard/wanderer/new/dive`).
 - **D6, station** (what #415 asks of the playground): #437. The switch: `clearance: true` on the yard's new body
