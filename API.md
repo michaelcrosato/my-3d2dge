@@ -380,6 +380,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `stumble: true` | a curb met at a sprint, a hard landing on the move or the game's `trip()` pitches it forward, and the run goes on | `stumbling`, `stumbled`, `trip(from)` | 19d |
 | `hotGround: true` (or its floor tags) | on a floor that hurts its feet it hops from foot to foot; on fire (`burning`, the game's to set) it cannot stand still | `hotFoot`, `stung`, `burning` | 19e |
 | `breakfall: true` | thrown down by a hard hit, a jump or roll press as it comes down turns the landing into a roll back onto its feet | `breakfell`, `breakfallTime` | 19f |
+| `hitSides: true` | a hit is a flinch, a stagger or a knockdown by its `weight` (`knock(from, { weight: .3 })`); it keeps its facing, thrown away from the side it was hit on, and the figure is told the side and the weight | | 19g |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -404,6 +405,7 @@ Built in: coyote time, jump buffering, a jump as high as the button is held, slo
 | `gripSlip: true`, `kickOff: true` | as the Mover's: a hand slips before the hold fails, and a kick off a hang is named | `slipHand` | 16g |
 | `plunge: true` | as the Mover's, in its map's water | `plunging`, `flopped` | 19c |
 | `breakfall: true` | as the Mover's: a jump or dash press as a knockdown lands is a roll back onto its feet | `breakfell`, `breakfallTime` | 16h |
+| `hitSides: true` | as the Mover's: a hit by its weight, and no turn to the blow | | 16i |
 
 Calls on every Platformer: `knock(from, o)`, `stomp(thing)`, `twirl()` and `twirlHit(thing)` as the Mover's (16d, 16e, 16f); `swingFrom(x, z)` swings it from a point (16c).
 
