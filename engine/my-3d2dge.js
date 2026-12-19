@@ -13060,8 +13060,11 @@ Object.assign(Mover.prototype, {
  *    up end it (with gripSlip a first hit is a slip: section 19). A ladder costs no stamina: it is a rest. On a
  *    ladder it does not twirl, dive, stomp, glide, pick up or catch ledges; a wall met flat out with a ladder on it
  *    is no bonk (section 17s); and its fall is counted from where it leaves the ladder.
- *    The side views' body climbs its map's ladders already; rungs: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is
- *    how far apart their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back.
+ *    The side views' body climbs its map's ladders already; rungs on it (new E.Platformer({ x, z, rungs: true })) says
+ *    where their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back.
+ *    rungs: true is the rungs the map's own ladder tile draws: four to a cell, the lowest an eighth of a cell up (4
+ *    apart from 2 up, in cells of 16). A game that draws its own gives a number, how far apart they are (8, say), and
+ *    rungAt, the height of any one of them (0).
  *    The figure: rigState's climb, with rungs (how far apart they are), rungZ (how far its feet are above the rung
  *    under them, 0 to rungs), hangZ (the ladder's top over its feet), ladder (how far ahead of its middle the ladder stands)
  *    and climbSlide while it slides; over the top overTop, 0 on the rungs to 1 on the top, with ladder,
@@ -13212,11 +13215,12 @@ Object.assign(Mover.prototype, {
     return Object.assign(st, extra);
   }
 });
-// the side views' body says the rungs of the ladder it is on (rigState's; new E.Platformer({ rungs: 8 })): how far
+// the side views' body says the rungs of the ladder it is on (rigState's; new E.Platformer({ rungs: true })): how far
 // apart they are, and how far its feet are above the one under them
 Object.assign(Platformer.prototype, {
   _ldRig(extra) {   // (it turns its back, its ladder's rungs lying across the screen, a little toward the side it faces, but for a blow, an aim or a pose of extra's, which goes by the way it faces; hangZ: the ladder's top over its feet)
-    const n = +this.rungs, m = this._gbLv, o = { rungs: n, rungZ: ((this.z % n) + n) % n, ladder: 2.5 }; if (!(extra && (extra.attack || extra.point || extra.pose))) o.facing = .01 * this.facing - Math.PI / 2; if (!m || !m.kind) return o;
+    const m = this._gbLv, own = this.rungs === true, T = m && m.T > 0 ? m.T : 16, n = own ? T / 4 : +this.rungs, at = own ? T / 8 : +this.rungAt || 0;   // (rungs: true: the rungs its map's own ladder tile draws, four to a cell, the lowest an eighth of a cell up)
+    const o = { rungs: n, rungZ: (((this.z - at) % n) + n) % n, ladder: 2.5 }; if (!(extra && (extra.attack || extra.point || extra.pose))) o.facing = .01 * this.facing - Math.PI / 2; if (!m || !m.kind) return o;
     const x = Math.floor(this.x / m.T), on = c => m.kind(x, c) === 'ladder'; let c = Math.floor(this.z / m.T); while (!on(c) && c * m.T < this.z + this.h) c++;
     if (on(c)) { while (on(c)) c++; o.hangZ = Math.max(.01, c * m.T - this.z); } return o;
   }

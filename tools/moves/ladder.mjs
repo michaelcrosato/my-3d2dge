@@ -280,6 +280,14 @@ console.log('10. the Platformer says its ladder\'s rungs');
   const C = run({ rungs: 8, ropes: true }, 7);
   check('nor on a rope, nor off the ladder', C.every(l => !(l.rope && l.rs.rungs !== undefined)) && A.filter(l => !l.cl).every(l => l.rs.rungs === undefined));
   check('both run the same: the word changes no step', A.every((l, i) => l.z === B[i].z && l.cl === B[i].cl));
+  // where the rungs are: the map's own tile draws four to a cell, the lowest an eighth of a cell up (2, 6, 10 and 14 in a cell of 16)
+  const D = run({ rungs: true }, 4), onD = D.filter(l => l.cl), T = lvl().T;
+  check('rungs: true is the rungs its map\'s own ladder tile draws: a quarter of a cell apart, counted from an eighth of a cell up', onD.length > 30 && onD.every(l => l.rs.rungs === T / 4 && near(l.rs.rungZ, (((l.z - T / 8) % (T / 4)) + T / 4) % (T / 4), 1e-9)) && onD.some(l => l.rs.rungZ < .3) && onD.every(l => l.rs.rungZ >= 0 && l.rs.rungZ < T / 4), `rungs ${onD[0] && onD[0].rs.rungs} in cells of ${T}`);
+  const at = z => { const h = new E.Platformer({ x: 4.5 * T, z, w: 9, h: 28, rungs: true }); h.update(DT, lvl(), { x: 0, up: true }); h.z = z; h.climbing = true; return h.rigState().rungZ; };
+  check('its feet on a drawn rung say 0: at 2, 6, 10 and 14 of a cell', [2, 6, 10, 14].every(k => near(at(T + k * T / 16), 0, 1e-9) || near(at(T + k * T / 16), T / 4, 1e-9)) && near(at(T + T / 4), T / 8, 1e-9), `at 2 up: ${at(T + T / 8)}; at 4 up: ${at(T + T / 4)}`);
+  const F = run({ rungs: 8, rungAt: 2 }, 4), onF = F.filter(l => l.cl);
+  check('a game\'s own ladder: rungs a number, and rungAt the height of any one of them', onF.length > 30 && onF.every(l => l.rs.rungs === 8 && near(l.rs.rungZ, (((l.z - 2) % 8) + 8) % 8, 1e-9)));
+  check('and these change no step either', D.every((l, i) => l.z === B[i].z && l.cl === B[i].cl) && F.every((l, i) => l.z === B[i].z && l.cl === B[i].cl));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
