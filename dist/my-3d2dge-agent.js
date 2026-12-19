@@ -387,6 +387,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 */
 (function (root) {
 'use strict';
+if ('é'.length !== 1) throw new Error('my-3D2dge: the page reads this file in another character set than its own: put <meta charset="utf-8"> first in its <head>');
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const E = { version: '0.181.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
@@ -440,7 +441,7 @@ const hex = h => {
   if (s.length < 6 || isNaN(n)) { warn('hex:' + h, 'color "' + h + '" is not a "#rrggbb" hex color (drawn magenta)'); return [255, 0, 255]; }
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 };
-const toHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+const toHex = c => '#' + [c[0], c[1], c[2]].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 function toHsl(h) {
   const [r, g, b] = hex(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
   if (!d) return [0, 0, l];
@@ -1089,10 +1090,10 @@ const LANG_RTL = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i, LANG_JOINED = /^(ar|fa|
 // a right-to-left line's filled values kept the way they read (each is isolated, U+2068 ... U+2069): a sign before a value
 // goes into its run ('+⁨5⁩' read '5+'), a '%' after one too, values side by side are one run ('⁨W⁩⁨A⁩⁨S⁩⁨D⁩' read DSAW),
 // and a count over a count is one ('⁨3⁩ / ⁨10⁩', '⁨3⁩ / 10' read '10 / 3')
-const LANG_RUNS = s => s.replace(/(^|[\s(:：،])([+−±-])⁨/g, '$1⁨$2').replace(/⁩([%٪])/g, '$1⁩').replace(/⁩⁨/g, '').replace(/⁩(\s*\/\s*)⁨/g, '$1').replace(/⁩(\s*\/\s*)(\d+)/g, '$1$2⁩');
+const LANG_RUNS = s => s.replace(/(^|[\s(:\uff1a\u060c])([+\u2212\u00b1-])\u2068/g, '$1\u2068$2').replace(/\u2069([%\u066a])/g, '$1\u2069').replace(/\u2069\u2068/g, '').replace(/\u2069(\s*\/\s*)\u2068/g, '$1').replace(/\u2069(\s*\/\s*)(\d+)/g, '$1$2\u2069');
 const LANG_OWN = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
-const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
+const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
 const LANG_INTL = (k, lang, o) => { const c = LANG_INTL.c || (LANG_INTL.c = new Map()), key = k + '|' + lang + '|' + JSON.stringify(o || ''); if (!c.has(key)) { let v = null; try { v = typeof Intl !== 'undefined' && Intl[k] ? new Intl[k](lang, o) : null; } catch (e) { try { v = new Intl[k]('en', o); } catch (e2) { v = null; } } c.set(key, v); } return c.get(key); };
 /** the engine's own words by id, in English: each part that shows words adds its own where it is written (the menus, the
  *  notes, the key names); E.lang.engineLines() lists them */
@@ -1118,7 +1119,7 @@ E.lang = {
    *  o, in place of the page and the address (Node, tests): { lines: a game-lines object, translations, lang } */
   load(o) {
     const dom = typeof document !== 'undefined' && !!document.getElementById, block = id => { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; } };
-    const src = o && o.lines ? o.lines : dom ? block('game-lines') : null, tr = o && o.translations ? o.translations : o && o.lines ? null : dom ? block('game-translations') : null;
+    const src = o && o.lines ? (o.lines.lines ? o.lines : { language: 'en', lines: o.lines }) : dom ? block('game-lines') : null, tr = o && o.translations ? o.translations : o && o.lines ? null : dom ? block('game-translations') : null;
     this._src = src && typeof src === 'object' && src.lines && typeof src.lines === 'object' ? src : { language: 'en', lines: {} };
     this._tr = tr && typeof tr === 'object' && !Array.isArray(tr) ? tr : {};
     this.source = typeof this._src.language === 'string' && this._src.language ? this._src.language : 'en';
@@ -1258,7 +1259,7 @@ E.lang = {
    marks (isolates, joiners) go with the run before them */
 const LANG_DEV = {
   family: 'sans-serif',
-  ZW: /[​-‏‪-‮⁦-⁩؜﻿]/, RTL: /[֐-ࣿיִ-﷿ﹰ-ﻼ]/,
+  ZW: /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u061c\ufeff]/, RTL: /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/,
   NOSPACE: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u,
   _runs: new Map(), _w: new Map(), _mctx: null,
   /** the device font's size for a pixel font of rows (its height and descent) at scale sc: never under 12 px, the least a
@@ -1309,7 +1310,7 @@ const LANG_DEV = {
     const seg = LANG_INTL('Segmenter', E.lang._ensure().code, { granularity: 'word' }), toks = [];
     for (const s of seg && seg.segment ? Array.from(seg.segment(para)) : Array.from(para, c => ({ segment: c, isWordLike: true }))) {
       const sp = /^\s+$/.test(s.segment), last = toks[toks.length - 1];
-      if (!sp && !s.isWordLike && last && !last.sp && !/^[(\[{“‘「『（《]/.test(s.segment)) last.t += s.segment; else toks.push({ t: s.segment, sp });
+      if (!sp && !s.isWordLike && last && !last.sp && !/^[(\[{\u201c\u2018\u300c\u300e\uff08\u300a]/.test(s.segment)) last.t += s.segment; else toks.push({ t: s.segment, sp });
     }
     const out = []; let line = '', gap = '';
     for (const k of toks) {
@@ -1634,6 +1635,7 @@ class Game {
     else {
       if (typeof o.canvas === 'string') o.canvas = document.getElementById(o.canvas.replace(/^#/, '')) || document.querySelector(o.canvas);
       if (!o.canvas) o.canvas = document.getElementById('screen') || document.querySelector('canvas') || Game._makeCanvas();
+      Game._fillPage(o.canvas);
     }
     if (typeof o.input === 'string') o.input = Input[o.input.toUpperCase()] || (warn('input:' + o.input, 'unknown input preset "' + o.input + '" (use DEFAULT, PLATFORMER or SHMUP)'), Input.DEFAULT);
     this.o = Object.assign({ view: 'iso', minH: 190, minW: 300, maxW: 560, maxH: 330, bg: '#07060d', step: 1 / 120, input: Input.DEFAULT, loop: !this.headless }, o);
@@ -1660,10 +1662,13 @@ class Game {
     if (!this.headless) this._standard(signal);
     E.current = this;
   }
-  static _makeCanvas() {
-    const c = document.createElement('canvas'); c.id = 'screen';
-    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000;touch-action:none';
-    document.body.style.margin = '0'; document.body.appendChild(c); return c;
+  static _makeCanvas() { const c = document.createElement('canvas'); c.id = 'screen'; document.body.appendChild(c); Game._fillPage(c); return c; }
+  // a canvas no one gave a size (no CSS, no width or height: the browser's 300 x 150) fills the window. fixed and inset 0
+  // follow a phone's browser bars (100vh does not)
+  static _fillPage(c) {
+    const at = c.getBoundingClientRect ? c.getBoundingClientRect() : {};
+    if (at.width !== 300 || at.height !== 150 || c.hasAttribute('width') || c.hasAttribute('height') || c.style.width || c.style.height) return;
+    c.style.cssText += ';position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000;touch-action:none'; document.body.style.margin = '0';
   }
   get W() { return this.screen.W; }
   get H() { return this.screen.H; }
@@ -1821,7 +1826,7 @@ class Game {
     this._booting = true; this._bootOpt = o;
     const live = !this.headless && this.o.loop !== false && hooks.boot !== false && typeof document !== 'undefined';
     const steps = (Array.isArray(o.steps) ? o.steps : []).filter(Boolean).map(x => Array.isArray(x) ? x : [x.label || 'Getting ready', x.run]);
-    if (hooks.boot === false) { BOOT.played = true; const el = typeof document !== 'undefined' && document.getElementById('e3-boot'); if (el) { el.hidden = true; el.style.display = 'none'; } BOOT.el = null; return this.start(h); }
+    if (hooks.boot === false) { BOOT.played = true; const el = typeof document !== 'undefined' && document.getElementById('e3-boot'); if (el) { el.hidden = true; el.style.display = 'none'; } BOOT.el = null; this._booting = false; return this.start(h); }
     let res; this.booted = new Promise(r => { res = r; });
     if (live) { BOOT._open(this, o); BOOT._checks(this); }
     const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now(), n = steps.length;   // (no clock in a bare Node context)
@@ -2024,7 +2029,7 @@ class Settings {
     if (this.onChange) this.onChange(key, ok);
     return ok;
   }
-  reset(group) { for (const k of this.keys(group)) { if (k === 'fullscreen') continue; delete this._saved[k]; delete this._raw[k]; this[k] = this.default(k); this._apply(k); } this._save(); }
+  reset(group) { for (const k of this._specs[group] ? [group] : this.keys(group)) { if (k === 'fullscreen') continue; delete this._saved[k]; delete this._raw[k]; this[k] = this.default(k); this._apply(k); } this._save(); }
   _apply(key) { const s = this._specs[key]; if (s && s.apply) try { s.apply(this._g, this[key]); } catch (e) { this._g.fail('setting "' + key + '"', e); } }
   _save() { if (this._g.headless) return; this.saved = store.set(this._key, { v: SETTINGS_VERSION, values: this._saved }); if (!this.saved) warn('settings:save', 'the settings could not be saved (storage is blocked or full): they last for this visit'); }
 }

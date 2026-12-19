@@ -699,6 +699,15 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   down, the get-up) keep today's rule, `until` and `may` on them included. **Left to B9:** an elbow that is nearly straight in the
   middle of a slow fade can bend over to its other side in a step (9 units, with a fade of .25 s; not seen at .06). The tests:
   `tools/moves/act.mjs` (the contract), `act-figure.mjs`, `act-body.mjs`, `act-clip.mjs`.
+  *In the playground (#405):* a bench, in the yard's new version. The semicolon chooses one of `E.ACTIONS` (by the
+  engine's name), the apostrophe plays it on the hero (`mover.play`), the backslash holds one moment of it on his
+  figure through the state's `act`, `actBeat` and `actU` while he walks. A move of the body plays where the yard gives
+  it what it needs (a ledge, an edge, a low wall, the cliff, the sentry) and says what it needs where it does not; a
+  line under the place's label names whatever action is on him, its beat and how far through it is, so with time
+  stopped a move is read a step at a time. The touch bar has ACT, the menu three rows. `PG.acts` and `PG.act(...)` are
+  the same by hand, for a test. Any entry added to `E.ACTIONS` is on the bench with no word here. Two entries are the
+  page's own until the engine has poses for it: `pgDrink` (one arm, walks on, `until: 'crouch'`, `on.swig` mends a
+  heart) and `pgKneel` (the whole body, `until: 'move jump'`): take them out, or over, when there are better.
 - **B3. Masks, few** (all four): the whole body, the upper body, one arm (either: a light carry leaves the other free to
   press or open; Carbon), the head. Carrying, aiming, gesturing and reacting compose instead of each needing a
   combination of its own. (A clip has the one mask today, the upper body.)
@@ -1532,6 +1541,7 @@ on. The table under the lists is what was there before the work was shared out.
 - D5, the rule (it says what it feels of the floor it rides): #389. The switch: `brace` (`new E.Mover({ brace: true })`); `braceFull`, and `tremor` for the game to set. The rig's state says `brace`, `braceBy: 'floor'` and `braceDir`; a belt, wind and water are G4's; the pose is P's.
 - E3, the rule (a grip that slips before it fails), with E2's `kickOff`: #392. The switches: `gripSlip` and `kickOff` (`new E.Mover({ gripSlip: true, kickOff: true })`, and the Platformer's the same); `slipTime`, `slipDrop`, `gripRest`. The rig's state says `slipHand` (-1 or 1) on the steps a hand is off, and `kickOff` (1 dying away in .25 s) after a kick off a hang, in both bodies; the poses are P's. The Mover's section is 19: section 17 has no letter left, and the index reads a section's number as digits and one letter at most, so the ground views' body goes on at 19, 19b and so on.
 - E4, the rule (ladders in the ground views): #394. The switch: a list of ladders (`new E.Mover({ ladders: [{ x, y, h, face }] })`); `ladderSpeed`, `ladderSlide`, `ladderMount`; `new E.Platformer({ rungs: 8 })` for the side views' word. The rig's state says `climb` with `rungs`, `rungZ` and `climbSlide`, and `overTop` over the top (`rungZ` and `overTop` are new to the table); the poses are P's.
+- E5, the rule (going into water: feet first, in a dive, flat on its belly): #397. The switch: `plunge` (`new E.Mover({ swim: true, plunge: true })`, and the Platformer's the same); `plungeMin`, `plungeSteep`, `plungeTime`. `plunging` and `flopped` to read. The rig's state says `plunge` (`'feet'`, `'dive'`, `'flop'`) beside the swim's words; the pose is P's.
 
 ### IY
 
@@ -1568,6 +1578,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **B12, its first three tools** (slow motion, a step at a time, one move in every view): #391. The switch, in the
   engine: `views` of `game.splitScreen` (a split without it is what it was). In the playground: the comma, the full
   stop and the slash, the touch bar's SLOW, STOP and 4 VIEWS, and two rows of the menu.
+- **B2, in the playground** (what #390 asks of it: play anything of `E.ACTIONS` on the hero, and one moment of one):
+  #405. No switch of the engine's: the bench calls `mover.play` and passes the state `act`, `actBeat`, `actU`. In the
+  playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
   for its lip), in new ground east of the strip: the yard is 84 x 28.

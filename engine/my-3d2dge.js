@@ -12,6 +12,7 @@
  */
 (function (root) {
 'use strict';
+if ('é'.length !== 1) throw new Error('my-3D2dge: the page reads this file in another character set than its own: put <meta charset="utf-8"> first in its <head>');
 
 /** TAU: 2π, a full turn in radians; DEG: π/180, one degree in radians (angle * DEG) */
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -97,7 +98,7 @@ const hex = h => {
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 };
 /** [r, g, b] -> '#rrggbb' */
-const toHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+const toHex = c => '#' + [c[0], c[1], c[2]].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 const _shades = new Map();
 /** shade('#336699', -0.3) darker, (+0.3) lighter. Hue-shifted like painted pixel art: darker drifts cool, lighter drifts warm */
 const shade = (h, a) => {
@@ -336,6 +337,7 @@ const advise = (name, o, C, { whole = false, from = 'o' } = {}) => {
   if (!BUILDING || !o) return;
   for (const k in o) {
     const id = name + '.' + k; if (_judged.has(id)) continue; _judged.add(id);
+    if (from === 'this' && typeof C.prototype[k] === 'function' && typeof o[k] !== 'function') { warn(id, name + ' has ' + k + '() already, a call and no option: ' + k + ': ' + String(o[k]) + ' takes its place, and the call is gone'); continue; }
     const K = knows(C), mine = K.off[from] || new Set(); if (K.all.has(k) || (!whole && /[A-Z\d]$/.test(k))) continue;   // (hurtT, wave2: a game's own)
     const other = K.all.has(OTHERWISE[k]) ? OTHERWISE[k] : near(k, mine, whole ? 2 : 1);
     if (other) warn(id, name + ' has no "' + k + '": did you mean ' + other + '?');
@@ -602,6 +604,12 @@ class View {
     let g = this.inv ? [this.inv[0] * dx + this.inv[1] * dy, this.inv[2] * dx + this.inv[3] * dy] : [dx, dy];
     const l = Math.hypot(g[0], g[1]) || 1, m = Math.min(1, Math.hypot(dx, dy));
     return [g[0] / l * m, g[1] / l * m];
+  }
+  /** the other way: the push of the stick on screen that sends a body that way over the ground: input.hold('move',
+   *  view.groundDirToScreen(1, 0)) walks a test's hero east in any view */
+  groundDirToScreen(dx, dy) {
+    const x = this.ax * dx + this.ay * dy, y = this.bx * dx + this.by * dy, l = Math.hypot(x, y) || 1, m = Math.min(1, Math.hypot(dx, dy));
+    return [x / l * m, y / l * m];
   }
 }
 E.View = View;
@@ -1113,8 +1121,10 @@ class Input {
    *  are true in the next step, released() in the one after */
   tap(a) { if (!this.map[a]) { this._check(a); return; } const d = this.lastDevice; this._tapCode('Act:' + a); this.lastDevice = d; }   // (a script's tap is no device: prompts keep the player's)
   _tapCode(c) { this.press(c); this._taps.add(c); }
-  /** hold an action down (on) or let it go (false), as its key would */
+  /** hold an action down (on) or let it go (false), as its key would; hold('move', [x, y]) pushes the stick that way on screen
+   *  (view.groundDirToScreen gives the push for a way over the ground), hold('move', false) lets it go */
   hold(a, on = true) {
+    if (a === 'move') { this._push = Array.isArray(on) ? on : null; return; }
     if (!this.map[a]) { this._check(a); return; }
     const c = 'Act:' + a, d = this.lastDevice; if (on) { this._holds.add(c); this.press(c); } else { this._holds.delete(c); this.release(c); }
     this.lastDevice = d;   // (no device either; and a tap of a held action leaves it held)
@@ -1177,7 +1187,7 @@ class Input {
     if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 12) { this._downs.delete(e.pointerId); if (this._press && this._press.id === e.pointerId) this._press = null; }
   }
   /** Release all devices and discard buffered input on focus loss or a modal transition. */
-  clear() {
+  clear() { this._push = null;
     this.held.clear(); this._holds.clear(); this.consumeAll(); this._nowUp.clear(); this._freshUp.clear(); this._lateUp.clear(); this._pt = {}; this._rk = {}; this._press = null; this._downs.clear();
     this.padMove = [0, 0]; this.padAim = null; this._fingers.clear(); this._pinching = false; this._zoomAcc = 1;
     this._stickEnd({ pointerId: this.stickId });
@@ -1194,6 +1204,7 @@ class Input {
     let x = (this.down('right') ? 1 : 0) - (this.down('left') ? 1 : 0), y = (this.down('down') ? 1 : 0) - (this.down('up') ? 1 : 0);
     if (this.stickOn) { x = this.stick[0]; y = this.stick[1]; }
     if (Math.hypot(this.padMove[0], this.padMove[1]) > 0) { x = this.padMove[0]; y = this.padMove[1]; }
+    if (this._push) { x = this._push[0]; y = this._push[1]; }   // (a script's: hold('move', [x, y]))
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     return [x, y];
   }
@@ -1786,10 +1797,10 @@ const LANG_RTL = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i, LANG_JOINED = /^(ar|fa|
 // a right-to-left line's filled values kept the way they read (each is isolated, U+2068 ... U+2069): a sign before a value
 // goes into its run ('+⁨5⁩' read '5+'), a '%' after one too, values side by side are one run ('⁨W⁩⁨A⁩⁨S⁩⁨D⁩' read DSAW),
 // and a count over a count is one ('⁨3⁩ / ⁨10⁩', '⁨3⁩ / 10' read '10 / 3')
-const LANG_RUNS = s => s.replace(/(^|[\s(:：،])([+−±-])⁨/g, '$1⁨$2').replace(/⁩([%٪])/g, '$1⁩').replace(/⁩⁨/g, '').replace(/⁩(\s*\/\s*)⁨/g, '$1').replace(/⁩(\s*\/\s*)(\d+)/g, '$1$2⁩');
+const LANG_RUNS = s => s.replace(/(^|[\s(:\uff1a\u060c])([+\u2212\u00b1-])\u2068/g, '$1\u2068$2').replace(/\u2069([%\u066a])/g, '$1\u2069').replace(/\u2069\u2068/g, '').replace(/\u2069(\s*\/\s*)\u2068/g, '$1').replace(/\u2069(\s*\/\s*)(\d+)/g, '$1$2\u2069');
 const LANG_OWN = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
-const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
+const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
 const LANG_INTL = (k, lang, o) => { const c = LANG_INTL.c || (LANG_INTL.c = new Map()), key = k + '|' + lang + '|' + JSON.stringify(o || ''); if (!c.has(key)) { let v = null; try { v = typeof Intl !== 'undefined' && Intl[k] ? new Intl[k](lang, o) : null; } catch (e) { try { v = new Intl[k]('en', o); } catch (e2) { v = null; } } c.set(key, v); } return c.get(key); };
 /** the engine's own words by id, in English: each part that shows words adds its own where it is written (the menus, the
  *  notes, the key names); E.lang.engineLines() lists them */
@@ -1815,7 +1826,7 @@ E.lang = {
    *  o, in place of the page and the address (Node, tests): { lines: a game-lines object, translations, lang } */
   load(o) {
     const dom = typeof document !== 'undefined' && !!document.getElementById, block = id => { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; } };
-    const src = o && o.lines ? o.lines : dom ? block('game-lines') : null, tr = o && o.translations ? o.translations : o && o.lines ? null : dom ? block('game-translations') : null;
+    const src = o && o.lines ? (o.lines.lines ? o.lines : { language: 'en', lines: o.lines }) : dom ? block('game-lines') : null, tr = o && o.translations ? o.translations : o && o.lines ? null : dom ? block('game-translations') : null;
     this._src = src && typeof src === 'object' && src.lines && typeof src.lines === 'object' ? src : { language: 'en', lines: {} };
     this._tr = tr && typeof tr === 'object' && !Array.isArray(tr) ? tr : {};
     this.source = typeof this._src.language === 'string' && this._src.language ? this._src.language : 'en';
@@ -1955,7 +1966,7 @@ E.lang = {
    marks (isolates, joiners) go with the run before them */
 const LANG_DEV = {
   family: 'sans-serif',
-  ZW: /[​-‏‪-‮⁦-⁩؜﻿]/, RTL: /[֐-ࣿיִ-﷿ﹰ-ﻼ]/,
+  ZW: /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u061c\ufeff]/, RTL: /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/,
   NOSPACE: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u,
   _runs: new Map(), _w: new Map(), _mctx: null,
   /** the device font's size for a pixel font of rows (its height and descent) at scale sc: never under 12 px, the least a
@@ -2006,7 +2017,7 @@ const LANG_DEV = {
     const seg = LANG_INTL('Segmenter', E.lang._ensure().code, { granularity: 'word' }), toks = [];
     for (const s of seg && seg.segment ? Array.from(seg.segment(para)) : Array.from(para, c => ({ segment: c, isWordLike: true }))) {
       const sp = /^\s+$/.test(s.segment), last = toks[toks.length - 1];
-      if (!sp && !s.isWordLike && last && !last.sp && !/^[(\[{“‘「『（《]/.test(s.segment)) last.t += s.segment; else toks.push({ t: s.segment, sp });
+      if (!sp && !s.isWordLike && last && !last.sp && !/^[(\[{\u201c\u2018\u300c\u300e\uff08\u300a]/.test(s.segment)) last.t += s.segment; else toks.push({ t: s.segment, sp });
     }
     const out = []; let line = '', gap = '';
     for (const k of toks) {
@@ -2948,6 +2959,7 @@ class Game {
     else {
       if (typeof o.canvas === 'string') o.canvas = document.getElementById(o.canvas.replace(/^#/, '')) || document.querySelector(o.canvas);
       if (!o.canvas) o.canvas = document.getElementById('screen') || document.querySelector('canvas') || Game._makeCanvas();
+      Game._fillPage(o.canvas);
     }
     if (typeof o.input === 'string') o.input = Input[o.input.toUpperCase()] || (warn('input:' + o.input, 'unknown input preset "' + o.input + '" (use DEFAULT, THIRDPERSON, PLATFORMER or SHMUP)'), Input.DEFAULT);
     /** o: the options the game was made with, the defaults filled in (view, res, expand, minW, minH, maxW, maxH, bg,
@@ -3038,10 +3050,13 @@ class Game {
     E.current = this;   // handy for tools and tests: My3D2dge.current is the latest game
     advise('E.Game', this.o, GAME, { whole: true });
   }
-  static _makeCanvas() {
-    const c = document.createElement('canvas'); c.id = 'screen';
-    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000;touch-action:none';   // fixed + inset 0 follows a phone's browser bars (100vh does not)
-    document.body.style.margin = '0'; document.body.appendChild(c); return c;
+  static _makeCanvas() { const c = document.createElement('canvas'); c.id = 'screen'; document.body.appendChild(c); Game._fillPage(c); return c; }
+  // a canvas no one gave a size (no CSS, no width or height: the browser's 300 x 150) fills the window. fixed and inset 0
+  // follow a phone's browser bars (100vh does not)
+  static _fillPage(c) {
+    const at = c.getBoundingClientRect ? c.getBoundingClientRect() : {};
+    if (at.width !== 300 || at.height !== 150 || c.hasAttribute('width') || c.hasAttribute('height') || c.style.width || c.style.height) return;
+    c.style.cssText += ';position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000;touch-action:none'; document.body.style.margin = '0';
   }
   /** internal buffer size in pixels (HUD layout) */
   get W() { return this.screen.W; }
@@ -3424,7 +3439,7 @@ class Game {
     this._booting = true; this._bootOpt = o;
     const live = !this.headless && this.o.loop !== false && hooks.boot !== false && typeof document !== 'undefined';
     const steps = (Array.isArray(o.steps) ? o.steps : []).filter(Boolean).map(x => Array.isArray(x) ? x : [x.label || 'Getting ready', x.run]);
-    if (hooks.boot === false) { BOOT.played = true; const el = typeof document !== 'undefined' && document.getElementById('e3-boot'); if (el) { el.hidden = true; el.style.display = 'none'; } BOOT.el = null; return this.start(h); }
+    if (hooks.boot === false) { BOOT.played = true; const el = typeof document !== 'undefined' && document.getElementById('e3-boot'); if (el) { el.hidden = true; el.style.display = 'none'; } BOOT.el = null; this._booting = false; return this.start(h); }
     let res; this.booted = new Promise(r => { res = r; });
     if (live) { BOOT._open(this, o); BOOT._checks(this); }
     const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now(), n = steps.length;   // (no clock in a bare Node context)
@@ -3776,9 +3791,11 @@ class Settings {
     if (this.onChange) try { this.onChange(key, ok); } catch (e) { this._g.fail('settings.onChange', e); }
     return ok;
   }
-  /** put a group's settings (or all of them) back to their defaults; a game's saves are not touched */
+  /** put a group's settings ('Sound'), one setting ('volume') or, with no name, all of them back to their defaults; a game's
+   *  saves are not touched */
   reset(group) {
-    for (const k of this.keys(group)) { if (k === 'fullscreen') continue; delete this._saved[k]; delete this._raw[k]; this[k] = this.default(k); this._apply(k); if (this.onChange) this.onChange(k, this[k]); }
+    if (!this._specs[group] && !this.keys(group).length) oneOf('a setting, or a group of them,', group, [...new Set(Object.values(this._specs).map(x => x.group))].concat(Object.keys(this._specs)));
+    for (const k of this._specs[group] ? [group] : this.keys(group)) { if (k === 'fullscreen') continue; delete this._saved[k]; delete this._raw[k]; this[k] = this.default(k); this._apply(k); if (this.onChange) this.onChange(k, this[k]); }
     this._save();
   }
   _apply(key) { const s = this._specs[key]; if (s && s.apply) try { s.apply(this._g, this[key]); } catch (e) { this._g.fail('setting "' + key + '"', e); } }
@@ -6484,6 +6501,9 @@ class TileMap {
     if (o.block && this.floorTags) { const tags = [].concat(o.block); this.floorTags.forEach((f, i) => { if (f && tags.includes(f)) this.blocked[i] = 1; }); }
     /** spawn points from the ASCII rows: { tag, ch, cx, cy, x, y, z } (x, y = cell center) */
     this.spawns = L ? L.spawns.map(sp => Object.assign(sp, { x: (sp.cx + .5) * this.T, y: (sp.cy + .5) * this.T, z: 0 })) : [];
+    // a wall type that names no colors has its materials' own (a brick face is brick red, a grass roof green), else the plain wall's
+    const own = (m, d) => typeof m !== 'string' ? d : m[0] === '#' ? m.split(' ')[0] : (MATERIALS[m] && MATERIALS[m].color) || d;
+    for (const id in this.types) { const t = this.types[id]; if (t) { if (!t.side) t.side = own(t.face, DEFAULT_WALL.side); if (!t.top) t.top = own(t.roof, DEFAULT_WALL.top); } }
     for (const id of new Set(this.cells)) if (id > 0 && !this.types[id]) { warn('walltype:' + id, 'TileMap: wall type ' + id + ' is used in the map but missing from types (using a plain grey wall)'); this.types[id] = DEFAULT_WALL; }
     /** floorTex: floorTex(x, y, tag, view) -> [r, g, b], the floor's color per pixel; cutaway: walls between the
      *  camera and the floor drop low (types with cut: true; false turns it off); floors: the baked floor images by
@@ -8153,6 +8173,11 @@ class Platformer {
   twirlHit(thing, reach) { return !!this._twHit && this._twHit(thing, reach); }
   /** true while it twirls, 'jump' in a spin jump (section 16f) */
   get twirling() { return this._twT > 0 && !this._twNo() && (this._twS ? 'jump' : true); }
+  /** put it somewhere, standing, with nothing left of what it was doing: no hold, swing, dash, trick, hit or thing in its hands */
+  place(x, z) {
+    if (this._travLoose) this._travLoose(); if (this.holding && this._gbLet) this._gbLet(this.holding, 0, 0);
+    return Object.assign(this, { x, z, vx: 0, vz: 0, onGround: true, air: false, landed: false, climbing: false, swimming: false, stun: 0, downed: false, mercy: 0, dashing: 0, drop: 0 });
+  }
   /** a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for
    *  stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same
    *  names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or
@@ -8233,7 +8258,7 @@ class Platformer {
     return null;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; a hand off its hold, a kick off a hang: 16g)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(), this.plunging && this.swimming && this._pgRig && this._pgRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; going into the water: 19c; a hand off its hold, a kick off a hang: 16g)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -8434,10 +8459,11 @@ Object.assign(Platformer.prototype, {
     }
     // water: it swims while its middle is in a water tile
     if (level.kindAt(this.x, this.z + this.h * (this.swimming ? .3 : .5)) === 'water') {
-      if (!this.swimming) { this.splash = Math.min(1, Math.abs(this.vz) / 300 + .3); this.vz *= .3; this.vx *= .6; }
+      if (!this.swimming) { const pg = this.plunge && this._pgIn ? [this.vx, this.vz, this.trick] : null; this.splash = Math.min(1, Math.abs(this.vz) / 300 + .3); this.vz *= .3; this.vx *= .6; if (pg) this._pgIn(pg); }   // (with plunge, its own way in by how it met the water: section 19c)
       this.swimming = true; this.climbing = false; this.dashing = 0; this.crouching = false; this.h = h0; this.onRope = this.onBars = null;
       if (!ok && this._knS) c = Object.assign({}, c, { ix: 0, up: false, down: false, jumpPressed: false });   // (hit: it drifts until the flinch is over)
       const sw = this.swimSpeed || this.run * .7, head = level.kindAt(this.x, this.z + this.h + 1) === 'water';
+      if (this.plunging && this._pgStep) c = this._pgStep(dt, c, sw);   // (going into the water it does not swim yet: section 19c)
       this.vx = approach(this.vx, c.ix * sw, 420 * dt);
       const surf = level.kindAt(this.x, this.z + this.h * .62) !== 'water';   // (its head and shoulders out: floating)
       this.vz = approach(this.vz, c.down ? -sw * .8 : surf ? (c.up ? 0 : -6) : c.up ? sw * .8 : -18, 320 * dt);   // it sinks slowly; at the surface it floats
@@ -8446,7 +8472,7 @@ Object.assign(Platformer.prototype, {
       if (c.ix) this.facing = c.ix > 0 ? 1 : -1;
       return step();
     }
-    if (this.swimming) { this.swimming = false; this.splash = .5; }
+    if (this.swimming) { this.swimming = false; this.splash = .5; if (this.plunging) this.plunging = null; }
     // a rope: up grabs it; climb hand over hand; jump leaves it sideways
     const ropeBox = { x: this.x, z: this.z, w: 2, h: this.h }, onRope = level.touching(ropeBox, 'rope');
     if (!onRope) this.onRope = false;
@@ -9395,6 +9421,8 @@ class Body {
    *  mover, the one step its flight ends on the ground or at a wall; riding: the solid shape under its feet (map.solid's),
    *  or null: one that map.moveSolid moves takes it along (section 21g) */
   constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false, riding: null }, o); advise(E.Mover && this instanceof E.Mover ? 'E.Mover' : 'E.Body', o, this.constructor, { from: 'this' }); }
+  /** put it somewhere, standing still (a teleport, a checkpoint, a test's start): place(x, y, z), z the top it stands on */
+  place(x, y, z = 0) { return Object.assign(this, { x, y, z, vx: 0, vy: 0, vz: 0, onGround: true, groundZ: z, landed: false, hitWall: false }); }
   /** add an impulse (knockback, explosion): push(vx, vy, vz) */
   push(ix, iy, iz = 0) { this.vx += ix; this.vy += iy; if (iz) { this.vz += iz; this.onGround = false; } return this; }
   /** leave the ground with upward speed v (only when standing). Returns true if it jumped */
@@ -9690,7 +9718,9 @@ class Mover extends Body {
      *  is back on its feet; mercy: seconds hits still miss once it has control again; swim: it swims in deep water
      *  (true: floors tagged 'water'; ['water', 'swamp']: these tags; section 17i); swimming: afloat now; splash: 0..1 on
      *  the step it goes into the water or comes out of it, harder from a fall; swimSpeed, swimFast: its speed afloat and
-     *  with sprint held (walk * .85, and half as much again); swimReach: the highest bank a jump press climbs out onto
+     *  with sprint held (walk * .85, and half as much again); plunge: true has it go into the water its own way by
+     *  how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops;
+     *  plungeMin, plungeSteep, plungeTime: section 19c); swimReach: the highest bank a jump press climbs out onto
      *  (26); tire.swim: stamina a second afloat costs (0: none); ledge: it catches ledges (true; { lower: false } or
      *  { mantle: false } leaves a part out: section 17j); hanging: the face whose lip it hangs from (map.wall's), or
      *  null; caught: true on the step it takes hold of a lip; shimmySpeed: its speed along a lip, hand over hand (22);
@@ -9794,6 +9824,8 @@ class Mover extends Body {
   /** a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist
    *  far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null */
   dodge(dir, dist = 34) { if (this.action || !this.onGround || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging) return null; return this.play('roll', { dir: dir === undefined ? this.facing : dir, dist, map: this._m }); }
+  /** put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands */
+  place(x, y, z = 0) { this.lastSafe = { x, y, z }; this.respawn(); this.groundZ = z; return this; }
   /** back to the last safe spot (after water, a pit, a fall it shouldn't survive) */
   respawn() { this._letGo(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, onLadder: null, bonking: null }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
   /** throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in
@@ -9870,6 +9902,7 @@ class Mover extends Body {
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
+    const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
     // (what it is doing leaves it a share of its speed, or none: section 11c)
     const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), 1), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
@@ -9881,6 +9914,7 @@ class Mover extends Body {
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
+    if (pg0 !== null) this._pgPost(pg0, dt);   // (into the water feet first, in a dive or flat on its belly: section 19c)
     if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
     if (this.shove && this._shPost) this._shPost(dt, map);   // (a block it shoves: section 17m)
     if (this.swinging && this._sgPost) this._sgPost(dt, map);   // (on its feet at a rope's end: section 17n)
@@ -9944,6 +9978,7 @@ class Mover extends Body {
     }
     if (this.wall) { this._climbStep(dt, map, raw, v, jumpPressed, crouchPressed); return this; }
     if (this.hanging && this._lgStep) { this._lgStep(dt, map, mx, my, jumpPressed, crouchPressed); return this; }   // (hanging from a ledge: section 17j)
+    if (this.plunging && this._pgStep && this._pgStep(dt, map)) return this;   // (going into the water: section 19c)
     if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint, spK)) return this;   // (afloat: section 17i)
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
@@ -10111,6 +10146,7 @@ class Mover extends Body {
    *  action's pose; extra is merged over it */
   rigState(extra) {
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
+    if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
@@ -10313,7 +10349,8 @@ Object.assign(Mover.prototype, {
  *    putDown(), or crouch on the ground, sets it down ahead (grab: { down: false } leaves crouch out of it). A fall
  *    that hurts, deep water, an action played (a dodge, a takedown), a dive and respawn() let go of it; so does the game,
  *    with thing.heldBy = null. The thing has heldBy while it is carried (an E.Body, or an E.Mover, then stands still in
- *    the hands), thrown while it flies and crashed the step that ends (E.Body). Its numbers: holdSpeed, holdZ,
+ *    the hands), thrown while it flies and crashed the step that ends, at a wall or on the ground (E.Body); whom it hits on
+ *    its way is the game's to see: if (c.thrown && E.overlap(c, foe) && Math.abs(c.z - foe.z) < 30) { hurt(foe); c.thrown = null; }. Its numbers: holdSpeed, holdZ,
  *    tossSpeed, tossUp (the Mover's fields).
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hold and the throw are its poses: a copy without the Platformer keeps them for these)
@@ -11403,7 +11440,7 @@ HOOKS.pole = function (dt, s) {
  *    Not in the agent edition.
  *    Building for it (a rig of size 1): it hangs with its feet 33 under the rail, so a plain jump reaches one up to 66 over
  *    the floor, one under 39 is too low to hang from, and it swings off across some 36 to the next. A line whose lower end is
- *    36 or less over the floor sets it down running.
+ *    36 or less over the floor sets it down running; one that leaves a roof begins past its edge, or sets it down on that roof.
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hang is its pose: a copy without the Platformer keeps it for this)
 Object.assign(Mover.prototype, {
@@ -12288,6 +12325,75 @@ Object.assign(Mover.prototype, {
 // apart they are, and how far its feet are above the one under them
 Object.assign(Platformer.prototype, {
   _ldRig() { const n = +this.rungs; return { rungs: n, rungZ: ((this.z % n) + n) % n }; }
+});
+
+/* =============================================================================
+ * 19c. PLUNGE  how a body goes into the water, in both bodies by the same names. new E.Mover({ swim: true,
+ *    plunge: true }), new E.Platformer({ plunge: true }) have it; without it every way in is the swim at once, as it
+ *    was. By how it met the water, plunging says which until it swims:
+ *      'feet'   feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster. It goes
+ *               in straight, stops, and comes up swimming.
+ *      'dive'   in a dive, steeply (plungeSteep: .75 radians from level, or more): it goes in straight and keeps its
+ *               way, gliding on under the surface, and comes up swimming further on. Its splash is the smaller.
+ *      'flop'   in a dive, flat: a belly flop. It stops nearly dead with the biggest splash, and flopped is true that
+ *               step (a slap, a laugh, a sting: the game's). The rig is told a wince beside it.
+ *    A walk, a wade, a roll or a small hop in is no plunge, and neither is a body knocked in. A plunge lasts
+ *    plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change); until then it does not stroke,
+ *    steer or jump. The rig's state says plunge beside swim. A fall into water still never hurts.
+ *    In a section of its own: a copy whose game never writes plunge can drop it.
+ * ============================================================================= */
+const PLUNGE_T = { feet: .35, dive: .5, flop: .6 };
+// which plunge it is (v: how fast it came down; h: how fast it went along; dove: in a dive): 'feet', 'dive', 'flop' or null
+const _plunge = (b, v, h, dove) => { const def = (q, d) => q === undefined ? d : q; return dove ? (Math.atan2(v, h) >= def(b.plungeSteep, .75) ? 'dive' : 'flop') : v >= def(b.plungeMin, 150) ? 'feet' : null; };
+const _plungeT = (b, k) => { const T = b.plungeTime; return T && T[k] !== undefined ? +T[k] : PLUNGE_T[k]; };
+Object.assign(Mover.prototype, {
+  // the step's end (update's; p: 0 where it swam before the step, else [on the ground, its trick, vx, vy, vz] before
+  // it): into the water from the air, it plunges; and a plunge's time runs out
+  _pgPost(p, dt) {
+    /** flopped: with plunge (section 19c), true on the step it goes into the water in a belly flop */
+    this.flopped = false;
+    if (!this.swimming) { if (this.plunging) this.plunging = null; return; }
+    if (this.plunging && !((this._pgT -= dt) > 0)) this.plunging = null;   // (its time runs whatever has the step: a hit, too)
+    if (!p || p[0] || this.stun > 0 || this.downed) return;   // (it swam already, walked or rolled in, or was knocked in)
+    const k = _plunge(this, -p[4], Math.hypot(p[2], p[3]), p[1] === 'dive'); if (!k) return;
+    /** plunging: with plunge (section 19c), how it is going into the water until it swims: 'feet', 'dive', 'flop', or null */
+    this.plunging = k; this._pgT = _plungeT(this, k);
+    if (k === 'dive') { this.vx = p[2]; this.vy = p[3]; this.splash = Math.max(.3, this.splash * .6); }   // (a clean way in: it keeps its way)
+    else if (k === 'flop') { this.vx = p[2] * .25; this.vy = p[3] * .25; this.splash = 1; this.flopped = true; }
+  },
+  // one step of a plunge (step's): true while it lasts. It neither strokes nor steers: a dive glides on, slowing to a
+  // quick swim; feet first, or flat on its belly, it comes to a stop
+  _pgStep(dt, map) {
+    if (!this.swimming) { this.plunging = null; return false; }
+    const k = this.plunging, sp = Math.hypot(this.vx, this.vy), slow = this.swimSpeed === undefined ? this.walk * .85 : this.swimSpeed, to = k === 'dive' ? (this.swimFast === undefined ? slow * 1.5 : this.swimFast) : 0;
+    if (sp > to) { const n = Math.max(to, sp - (k === 'flop' ? 500 : k === 'dive' ? 160 : 260) * dt) / sp; this.vx *= n; this.vy *= n; }
+    if (k === 'dive' && sp > 1) this.facing = Math.atan2(this.vy, this.vx);
+    this.crouch = this.gliding = this._leap = this.sprinting = false; this._coy = this._jb = this._swS = 0;
+    this._fall(dt, map);
+    return true;
+  },
+  // the rig's word of it (rigState's), beside the swim's own; a belly flop is a wince too
+  _pgRig() { return this.plunging === 'flop' ? { plunge: 'flop', hurt: true, expr: 'wince' } : { plunge: this.plunging }; }
+});
+Object.assign(Platformer.prototype, {
+  // the step it goes into the water (the water's; p: [vx, vz, its trick] as it met it): by those, it plunges
+  _pgIn(p) {
+    this.plunging = null; this.flopped = false;
+    if (this.stun > 0 || this.downed) return;   // (knocked in)
+    const k = _plunge(this, -p[1], Math.abs(p[0]), p[2] === 'dive'); if (!k) return;
+    this.plunging = k; this._pgT = _plungeT(this, k); this._pgN = 0;
+    if (k === 'dive') { this.vx = p[0]; this.vz = p[1] * .6; this.splash = Math.max(.3, this.splash * .6); }   // (a clean way in: it keeps its way, and goes deep)
+    else if (k === 'flop') { this.vx = p[0] * .25; this.vz = p[1] * .1; this.splash = 1; this.flopped = true; }
+    else this.vz = p[1] * .5;   // (feet first it goes deeper than a body that only swims)
+  },
+  // one step of a plunge (the water's; c: what is asked of it; sw: its swimming speed): what the water is to take as
+  // asked instead. A dive goes on the way it went, and down; the others drift
+  _pgStep(dt, c, sw) {
+    if (this._pgN++) this.flopped = false;
+    if (!((this._pgT -= dt) > 0)) { this.plunging = null; return c; }
+    return Object.assign({}, c, this.plunging === 'dive' ? { ix: this.vx / sw * Math.max(0, 1 - 1.2 * dt), up: false, down: true, jumpPressed: false } : { ix: 0, up: false, down: false, jumpPressed: false });
+  },
+  _pgRig() { return this.plunging === 'flop' ? { plunge: 'flop', hurt: true, expr: 'wince' } : { plunge: this.plunging }; }
 });
 
 /* =============================================================================

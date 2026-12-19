@@ -61,6 +61,14 @@
 //      step at once and, held, on; with a wheel open it lights the wheel's entry and the view stays, also once the wheel
 //      is let go with the stick still pushed; with the bow drawn it aims (he turns to the way it points, the view
 //      stays, the arrow flies there); and the mouse aims the drawn bow once it moves, but not lying where it lay
+//   15. the tools to judge motion by (Part B's B12, its first three): slow motion, time stopped and stepped through,
+//      the yard's four views side by side; their rows of the menu, what they keep, and where each is offered
+//   16. the bench (what Part B's B2 asks of the playground): any action of the engine's on the yard's body. The
+//      semicolon chooses, the apostrophe plays: a roll where he stands; a climb where there is a ledge before him and a
+//      word of what it needs where there is none; a drink of the page's own that he walks on under, a crouch ends and
+//      whose swig mends a heart; a kneel he stands to, which a push of the stick ends. The backslash holds a moment of
+//      one on his figure while he walks, each beat's start, middle and end in turn; the menu's three rows; and none of
+//      it in the game version (by touch: 8, the bar's ACT)
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -212,6 +220,7 @@ let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
 check(rows.length >= 8 && /HERO/.test(rows[1]) && rows[2] === await ev(() => window.My3D2dge.t('playground.version.game').toUpperCase()) && /GALLERY/.test(rows[rows.length - 1]), `the menu's rows are the playground's, its version row the other version (${rows.join(' | ')})`);
 const mx0 = await ev(() => __ed.PG.inYard.mover.x); await hold('KeyD', 400);
 check(await ev(x => __ed.PG.inYard.mover.x === x, mx0), 'the world stops while it is open');
+await ev(() => { __ed.UI.focus = 0; });   // (the yard's menu is in two columns now, and D crosses to the other: back on its first row for the keys that follow)
 await shot('4-menu');
 await page.keyboard.press('ArrowDown'); await page.waitForTimeout(80); await page.keyboard.press('Enter');
 check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero from the menu') && await ev(() => __ed.UI.isOpen('pause')), 'its HERO row takes the next hero, the menu staying open');
@@ -1231,7 +1240,7 @@ await page.keyboard.press('Comma'); await page.keyboard.down('KeyD'); await page
 // the menu's rows, and what the tools keep
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, with the sheet on');
 let trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 11, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
+check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 14, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
 await shot('15-menu');
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'SLOW MOTION')[1](); }); await page.waitForTimeout(100);
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'START OVER')[1](); });
@@ -1265,6 +1274,80 @@ await ev(() => { const R = __ed.PG.pauseRows(); R[R.length - 1][1](); });
 const leftIt = await until(() => __ed.ED.mode === 'gallery', null, 'the Gallery, left with time stopped');
 check(leftIt && await ev(() => __ed.game.timeScale === 1 && __ed.game.viewports.length === 0 && !__ed.PG.tools.slow && !__ed.PG.tools.held), 'left for the Gallery with time stopped: the way out runs, and the game has its own speed and one screen again');
 }
+// ---- 16. the bench: any action of the engine's on the yard's body (what B2 asks of the playground) ----
+console.log('\n16. the bench: any action of the engine\'s on the yard\'s body (Part B: B2)');
+await open('playground/yard/wanderer/new');
+{
+const acts = () => ev(() => { const Y = __ed.PG.inYard, m = Y.mover; return Object.assign({ x: m.x, y: m.y, z: m.z, hp: Y.hp.n, ground: m.onGround }, __ed.PG.acts); });
+const put = (x, y, z, f) => ev(([x, y, z, f]) => { Object.assign(__ed.PG.inYard.mover, { x, y, z, vx: 0, vy: 0, vz: 0, facing: f }); __ed.game.setView('topdown'); }, [x, y, z, f]);
+// what a play did: the beats it went through, how long it was on (ms of the page's clock), where he ended, and the highest his left hand went
+const played = (name, ms = 4000) => ev(([name, ms]) => new Promise(done => { const t0 = performance.now(), beats = []; let on = 0, t1 = 0, hand = 0;
+  (function look() { const Y = __ed.PG.inYard, a = __ed.PG.acts.on, now = performance.now(), J = Y.rig.J;
+    if (a && a.name === name) { on = on || now; t1 = now; if (!beats.includes(a.beat)) beats.push(a.beat); if (J && J.handL && J.handL[2] > hand) hand = J.handL[2]; }
+    else if (on) return done({ beats, ms: t1 - on, x: Y.mover.x, y: Y.mover.y, z: Y.mover.z, hand, hp: Y.hp.n });
+    if (now - t0 > ms) return done({ beats, ms: on ? t1 - on : 0, x: Y.mover.x, y: Y.mover.y, z: Y.mover.z, hand, hp: Y.hp.n, late: true }); requestAnimationFrame(look); })(); }), [name, ms]);
+await put(264, 296, 0, 0); await page.waitForTimeout(400);
+let a = await acts();
+check(['climbUp', 'climbJump', 'vault', 'hopDown', 'roll', 'getUp', 'takedown', 'pgDrink', 'pgKneel'].every(n => a.names.includes(n)) && a.name === a.names[0] && !a.on && !a.hold, `the bench has every action of the engine's, and the page's own two (${a.names.join(' ')}; chosen: ${a.name})`);
+// the semicolon chooses the next, the apostrophe plays it: a roll, where he stands
+for (let i = 0; i < 12 && (await acts()).name !== 'roll'; i++) { await page.keyboard.press('Semicolon'); await page.waitForTimeout(60); }
+a = await acts(); let w = played('roll'); await page.keyboard.press('Quote'); let r = await w;
+check(a.name === 'roll' && r.beats.join() === 'roll,rise' && Math.abs(Math.hypot(r.x - a.x, r.y - a.y) - 34) < 3 && r.ms > 350 && r.ms < 1200, `the semicolon goes on to the next action and the apostrophe plays the one chosen: a roll, its two beats, 34 units the way he faces (${r.beats.join(' ')}; ${Math.hypot(r.x - a.x, r.y - a.y).toFixed(1)} units in ${(r.ms / 1000).toFixed(2)} s)`);
+await standing();
+// a move of the body plays where the place gives it what it needs, and says what it needs where it does not
+await ev(() => { __ed.PG.act('climbUp'); }); await page.keyboard.press('Quote'); await page.waitForTimeout(250); a = await acts();
+check(!a.on && a.no === 'tool.act_needs.ledge' && Math.abs(a.x - r.x) < .5, `on open ground a climb is not played, and the notice says it wants a ledge before him (${a.no})`);
+await shot('16-needs');
+await put(848, 356, 0, Math.PI / 2); await page.waitForTimeout(300); const c0 = await acts(); w = played('climbUp'); await page.keyboard.press('Quote'); r = await w;
+check(r.beats.join() === 'hang,pull,stand' && Math.abs(r.z - 32) < 1 && r.y > c0.y + 8 && (await acts()).no === null, `before the gap's island, facing it, the same press climbs it: hang, pull, stand, onto its top (${r.beats.join(' ')}; ${r.z.toFixed(0)} high, ${(r.y - c0.y).toFixed(0)} units on)`);
+await standing(); await ev(() => { __ed.PG.inYard.mover.facing = -Math.PI / 2; __ed.PG.act('hopDown'); }); await ev(() => { const m = __ed.PG.inYard.mover; m.y = 23 * 16 + 4; }); await page.waitForTimeout(250);
+w = played('hopDown'); await ev(() => { __ed.PG.inYard.mover.facing = -Math.PI / 2; __ed.PG.act('play'); }); r = await w;
+check(r.beats.join() === 'hop' && r.z < 1, `and from its top, at the edge, a hop down (${r.beats.join(' ')}; ${r.z.toFixed(0)} high after it)`);
+await standing();
+// an action that leaves the way to the body's own step: a drink (one arm's). He walks on under it, its swig mends a heart, a crouch ends it
+await put(264, 296, 0, 0); await page.waitForTimeout(300);
+await ev(() => { __ed.PG.inYard.hp.n = 2; __ed.PG.act('pgDrink'); }); a = await acts();
+await keys(['KeyD']); await page.waitForTimeout(250); w = played('pgDrink'); await page.keyboard.press('Quote'); r = await w; await keys([]);
+check(r.beats.join() === 'lift,swig,lower' && r.x - a.x > 50 && r.hand > 19 && a.hp === 2 && r.hp === 3 && r.ms > 800 && r.ms < 2200, `a drink, one arm's: he walks on under it, the hand goes to his mouth, and its swig mends a heart (${r.beats.join(' ')}; ${(r.x - a.x).toFixed(0)} units east meanwhile; his left hand ${r.hand.toFixed(1)} high; hearts ${a.hp} then ${r.hp})`);
+await standing(); await page.keyboard.press('Quote'); await until(() => { const q = __ed.PG.acts.on; return !!q && q.name === 'pgDrink' && q.beat === 'swig'; }, null, 'the swig');
+await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('16-drink');
+await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); await page.waitForTimeout(150); await keys(['KeyC']); await page.waitForTimeout(250); a = await acts(); await keys([]);
+check(!a.on, 'and a crouch ends it');
+await page.keyboard.press('KeyC'); await until(() => !__ed.PG.inYard.mover.crawling, null, 'on his feet again after the crouch');   // (the yard's crouch stays down until it is pressed again)
+await standing(); await page.waitForTimeout(400);
+// one of the whole body: a kneel. He stands to it; a push of the stick ends it
+await ev(() => { __ed.PG.act('pgKneel'); }); const k0 = await acts(), hipUp = await ev(() => __ed.PG.inYard.rig.J.hipC[2]); w = played('pgKneel'); await page.keyboard.press('Quote'); r = await w;
+check(r.beats.join() === 'down,rest,up' && Math.hypot(r.x - k0.x, r.y - k0.y) < .5 && r.ms > 1300 && r.ms < 2600, `a kneel, the whole body's: down, a breath, up, and he stands to it (${r.beats.join(' ')}; ${(r.ms / 1000).toFixed(2)} s; he moved ${Math.hypot(r.x - k0.x, r.y - k0.y).toFixed(2)})`);
+await page.keyboard.press('Quote'); await until(() => { const q = __ed.PG.acts.on; return !!q && q.name === 'pgKneel' && q.beat === 'rest'; }, null, 'the kneel at rest');
+const hipDown = await ev(() => __ed.PG.inYard.rig.J.hipC[2]);
+await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('16-kneel');
+await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); await page.waitForTimeout(100); await keys(['KeyD']); await page.waitForTimeout(300); a = await acts(); await keys([]);
+check(hipDown < hipUp - 3 && !a.on, `his hips come down for it (${hipUp.toFixed(1)} standing, ${hipDown.toFixed(1)} kneeling), and a push of the stick ends it`);
+await standing(); await page.waitForTimeout(300);
+// the backslash: a moment of the chosen action held on his figure, each beat's start, middle and end in turn, while he walks
+const held = []; for (let i = 0; i < 10; i++) { await page.keyboard.press('Backslash'); await page.waitForTimeout(220); const q = await ev(() => { const h = __ed.PG.acts.hold; return h ? h.beat + ' ' + h.u + ' ' + __ed.PG.inYard.rig.J.hipC[2].toFixed(1) : 'none'; }); held.push(q); if (i === 4) await shot('16-moment'); }
+const hips = held.slice(0, 9).map(q => +q.split(' ')[2]);
+check(held.slice(0, 9).map(q => q.split(' ').slice(0, 2).join(' ')).join() === 'down 0,down 0.5,down 1,rest 0,rest 0.5,rest 1,up 0,up 0.5,up 1' && held[9] === 'none' && hips[0] > hips[1] + 1 && hips[1] > hips[2] + 1 && Math.abs(hips[4] - hips[2]) < .6 && hips[7] > hips[6] + 1, `the backslash holds a moment of it on his figure, each beat's start, middle and end in turn, then none (${held.join(' | ')})`);
+await ev(() => { __ed.PG.act('pgDrink'); }); for (let i = 0; i < 5; i++) { await page.keyboard.press('Backslash'); await page.waitForTimeout(80); }
+a = await acts(); await hold('KeyD', 500); const a2 = await acts(), handHeld = await ev(() => __ed.PG.inYard.rig.J.handL[2]);
+check(!!a.hold && a.hold.name === 'pgDrink' && a.hold.beat === 'swig' && a.hold.u === .5 && a2.x - a.x > 12 && !!a2.hold && handHeld > 19 && !a2.on, `a moment held stays on him as he walks: the drink's swig, his hand at his mouth (${(a2.x - a.x).toFixed(0)} units walked, the hand ${handHeld.toFixed(1)} high)`);
+await page.keyboard.press('Slash'); await page.waitForTimeout(600); await shot('16-moment-sheet'); await page.keyboard.press('Slash'); await page.waitForTimeout(200);
+await ev(() => { __ed.PG.act('roll'); }); await page.keyboard.press('Backslash'); await page.waitForTimeout(120); a = await acts();
+check(!a.hold && a.no === 'tool.act_no_pose', `a move of the body has no moment to hold: the notice says to stop time and step through it (${a.no})`);
+// the menu's rows, and the game version
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the bench');
+let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(rows.includes('ACTION: ROLL') && rows.includes('PLAY IT') && rows.includes('HOLD A MOMENT OF IT'), `the menu has the bench's three rows (${rows.join(' | ')})`);
+await shot('16-menu');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /^ACTION/.test(r[0]))[1](); }); a = await acts(); const open1 = await ev(() => __ed.UI.isOpen('pause'));
+w = played('getUp'); await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'PLAY IT')[1](); }); r = await w;
+check(a.name === 'getUp' && open1 && r.beats.join() === 'lie,sit,kneel,stand' && await ev(() => !__ed.UI.isOpen('pause')), `its first row goes on to the next action, the menu staying open, and PLAY IT shuts the menu and plays it (${a.name}: ${r.beats.join(' ')})`);
+await standing();
+await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'game', null, 'the game version, from the bench'); await page.waitForTimeout(300);
+await page.keyboard.press('Quote'); await page.waitForTimeout(150); a = await ev(() => ({ no: __ed.PG.acts.no, rows: __ed.PG.pauseRows().map(r => r[0]) }));
+check(a.no === 'tool.act_note' && !a.rows.some(q => /^ACTION/.test(q)), `the game version has no bench: the apostrophe says so, and the menu has no row of it (${a.no})`);
+await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'new', null, 'the new version again, from the bench');
+}
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
 await fresh({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -1272,7 +1355,7 @@ await open('playground');
 await page.touchscreen.tap(422, 200); await page.waitForTimeout(300);
 const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act));
 let b = await buttons();
-check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView', 'pgSlow', 'pgStep', 'pgViews'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar, the three tools to judge by on it (${b.join(' ')})`);
+check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView', 'pgSlow', 'pgStep', 'pgViews', 'pgAct'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar, the three tools to judge by and the bench's ACT on it (${b.join(' ')})`);
 const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
 // F6, the touch set: a ninth button in the corner of the eight opens the wheel of his things beside them (never under
 // them), a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a tap beside a wheel
@@ -1333,6 +1416,11 @@ await shot('8-phone-step');
 await tapAct('pgSlow'); await page.waitForTimeout(200); await tapAct('pgViews'); await page.waitForTimeout(300);
 check(await ev(() => !__ed.PG.tools.held && __ed.game.timeScale === 1 && __ed.game.viewports.length === 0) && await barWord('pgSlow') === 'slow' && await barWord('pgStep') === 'stop' && await barWord('pgViews') === '4 views', 'RUN lets time run and 1 VIEW is one screen again, the buttons as they were');
 await shot('8-phone-bow');
+// the bench's button on the bar: ACT plays the action chosen (the menu's row chooses; here, by hand, the page's kneel)
+await ev(() => { __ed.PG.act('pgKneel'); }); await page.waitForTimeout(200); await tapAct('pgAct');
+check(await until(() => { const q = __ed.PG.acts.on; return !!q && q.name === 'pgKneel' && q.beat === 'rest'; }, null, 'a kneel by a tap of ACT') && await ev(() => __ed.PG.pauseRows().some(r => /^ACTION/.test(r[0]))), 'ACT plays the action chosen (a kneel), and the menu has the row that chooses');
+await shot('8-phone-act'); await until(() => !__ed.PG.acts.on, null, 'the kneel over, by touch');
+await ev(() => { __ed.UI.open('pause'); }); await page.waitForTimeout(400); await shot('8-phone-menu'); await ev(() => { __ed.UI.closeAll(); }); await page.waitForTimeout(200);
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
 await page.waitForTimeout(300); check(!(await buttons()).includes('pgReady'), 'a hero with no person\'s body has no such button');
 await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === 'game', null, 'the game version by a tap'), 'GAME turns to the game version');

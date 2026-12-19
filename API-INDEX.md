@@ -55,42 +55,42 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 178 Pixel primitives
 - 197 Sprite frames, turns and swaps
 - 202 Views (projections); E.View: view
-- 229 Screen; game.screen
-- 251 Input; E.Input: input
-- 353 Pixel fonts
-- 365 Languages
-- 399 Lighting; game.lights
-- 418 Particles; E.Particles: game.particles
-- 439 Renderer; r
-- 487 Game; E.Game: game
-- 613 Standard features; settings, fullscreen
-- 630 10c. Boot
-- 635 10e. Paths; E.Path: path
-- 645 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 733 11c. Actions; E.Action: action
-- 761 Blob rig; E.Blob: blob
-- 781 Tile map; E.TileMap: map
-- 853 Materials
-- 874 Flow field; E.FlowField: flow
-- 892 Texture helpers for floortex functions
-- 903 Platform map; E.PlatformMap: level
-- 937 Platformer; E.Platformer: hero
-- 1036 Body; E.Body: body
-- 1059 17c. Mover; E.Mover: mover
-- 1231 17d. Perception; E.Suspicion: suspicion
-- 1248 Bullets; E.Bullets: shots
-- 1268 Audio; game.audio
-- 1302 Backdrops; E.Backdrop: backdrop
-- 1310 21c. Props
-- 1315 21e. Shapes
-- 1327 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1433 21d. Shell; E.Shell: shell
-- 1462 Gpu lighting (webgpu); game.gpu
-- 1483 Sessions
-- 1493 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1528 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1534 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1543 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 230 Screen; game.screen
+- 252 Input; E.Input: input
+- 354 Pixel fonts
+- 366 Languages
+- 400 Lighting; game.lights
+- 419 Particles; E.Particles: game.particles
+- 440 Renderer; r
+- 488 Game; E.Game: game
+- 614 Standard features; settings, fullscreen
+- 631 10c. Boot
+- 636 10e. Paths; E.Path: path
+- 646 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 734 11c. Actions; E.Action: action
+- 762 Blob rig; E.Blob: blob
+- 782 Tile map; E.TileMap: map
+- 854 Materials
+- 875 Flow field; E.FlowField: flow
+- 893 Texture helpers for floortex functions
+- 904 Platform map; E.PlatformMap: level
+- 938 Platformer; E.Platformer: hero
+- 1044 Body; E.Body: body
+- 1068 17c. Mover; E.Mover: mover
+- 1246 17d. Perception; E.Suspicion: suspicion
+- 1263 Bullets; E.Bullets: shots
+- 1283 Audio; game.audio
+- 1317 Backdrops; E.Backdrop: backdrop
+- 1325 21c. Props
+- 1330 21e. Shapes
+- 1342 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1448 21d. Shell; E.Shell: shell
+- 1477 Gpu lighting (webgpu); game.gpu
+- 1498 Sessions
+- 1508 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1543 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1549 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1558 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -205,6 +205,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.VIEW_ORDER: iso, threequarter, topdown, brawler, side`: the order game.nextView() cycles through when a game doesn't set game.views ('overhead' is left out)
 - `new E.View(id, label, yaw, pitch, scale = 1, zBoost = 1) → view`: new E.View(id, label, yaw, pitch, scale, zBoost): an orthographic camera (degrees; scale = screen pixels per world unit; zBoost stretches heights)
 - `view.depth(x, y, z = 0)`: true camera depth: use it to sort parts inside one object
+- `view.groundDirToScreen(dx, dy)` †: the other way: the push of the stick on screen that sends a body that way over the ground: input.hold('move', view.groundDirToScreen(1, 0)) walks a test's hero east in any view
 - `view.label` †: its name for people, in the player's language where the engine has a line for it (engine.view.<id>: the standard views'); a label of a view's own stays as given
 - `view.order(x, y, z = 0)`: painter's order for whole objects standing on the ground
 - `view.p(x, y, z = 0)`: world -> projected screen pixels (not yet camera-relative)
@@ -275,7 +276,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `input.drag()` †: how far the touch stick's finger moved since the last step, in screen pixels [dx, dy] (the HUD's space), or null while no finger holds it: to steer one to one (a shooter's ship follows the thumb) instead of by the stick's direction
 - `input.feed(type, x, y, o = {})` †: a pointer event in screen pixels, as the browser's would give: feed('down' | 'move' | 'up', x, y, { touch: false, button: 0 }) (a test's or a bot's mouse and fingers: clicks and pans follow), or feed('zoom', x, y, { k: 1.1 }): a wheel's notch or a pinch about that point, or feed('swipe', x, y, { dir: 'left' }): a flick that began there (swipe() reads it next step)
 - `input.hit(boxes, p = this.pointer())` †: which of a HUD's boxes ([x, y, w, h] or { x, y, w, h }, screen pixels) a point is over: its index, or -1. p: the pointer (the mouse, or the pad's cursor) by default; hit(boxes, input.clicked()) the one clicked or tapped
-- `input.hold(a, on = true)`: hold an action down (on) or let it go (false), as its key would
+- `input.hold(a, on = true)`: hold an action down (on) or let it go (false), as its key would; hold('move', [x, y]) pushes the stick that way on screen (view.groundDirToScreen gives the push for a way over the ground), hold('move', false) lets it go
 - `input.label(a, device = this.lastDevice, o)`: the key or button to show in a prompt for action a, on the device the player used last (or the one named: 'keyboard' | 'mouse' | 'gamepad' | 'touch'), with their bindings: input.label('jump') -> 'Space', '✕' (or 'A' with Xbox symbols). o: { short: true } the form for a small badge ('LMB', 'Spc'), all: true every one it has there
 - `input.layoutDevice`: the device the screen is laid out for: lastDevice, except while a press on the canvas can still be a tap and for the step that reads its tap, when it stays the one it was as the press landed (on the screen it landed on: a new scene or Shell screen is laid out for the device in use). A finger moved past a tap's reach (12 CSS px: a thumb steering, no tap though it comes back), or one a newer press landed after (the latest that can still be a tap holds it) holds nothing; a mouse's press holds until it lifts (its click may come back). A layout sized by the device (a thumb's rows by touch: E.Menu's, E.Dialog's choices, a menu of the game's own) reads it, so a tap answers what was under the finger as drawn when it pressed and the rows grow after it; prompts read lastDevice
 - `input.look()` †: how far a finger that is not the stick's dragged this step, in screen pixels [dx, dy], or null: a camera's look on a touch screen (the left thumb on the stick, the right one turning the view)
@@ -615,7 +616,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `settings.default(key)`: a setting's default value
 - `settings.define(sp)`: add a setting: { key, label, type: 'toggle' | 'slider' | 'select', value, min, max, step, options: [[value, label]] or [value], help, group: 'Game', apply(game, value) }. Its saved value is loaded (when it is a valid one) and applied; it shows on the settings screen. Returns its value
 - `settings.keys(group)`: the keys of a group's settings, in order ('Display', 'Sound', 'Comfort', 'Controller', 'Touch', 'Game'), or every key
-- `settings.reset(group)`: put a group's settings (or all of them) back to their defaults; a game's saves are not touched
+- `settings.reset(group)`: put a group's settings ('Sound'), one setting ('volume') or, with no name, all of them back to their defaults; a game's saves are not touched
 - `settings.set(key, v)`: change a setting: checked (a slider kept in range, a choice among its options), saved, applied, onChange told. Returns the value kept (the old one when v is not a valid value)
 - `settings.spec(key)`: the spec a setting was defined with (its label, type, range, options), or undefined
 - `settings.saved`: false when the last save failed (storage blocked or full: the choices last for this visit)
@@ -939,6 +940,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `new E.Platformer(o = {}) → hero`: a side-scroller character body with modern, forgiving controls (coyote time, jump buffering, variable jump height, optional double jump, wall jump, dash, ladders, knockback). const hero = new E.Platformer({ x, z, w: 8, h: 22 }); update: hero.update(dt, level, game.input) (or an intent object for enemies: { x: -1..1, jump, jumpPressed, up, down, dash }) then read hero.onGround, hero.jumped, hero.landed, hero.facing (1 or -1), hero.climbing, hero.air draw a Humanoid with rig.update(dt, hero.rigState()) Units: world units per second. One tile = 16. A 285 jump with gravity 800 clears about 3 tiles.
 - `hero.invulnerable` †: true while hits should miss: flinching from a hit, thrown down (downed), or in the mercy time after: if (!hero.invulnerable && level.touching(hero, 'hazard')) { hp--; hero.knock(-hero.facing, {}); }
 - `hero.knock(dir, speed = 130, up = 170, stun = .3)`: a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or 1); o: { speed, up, stun, down: true (a hard hit: it is thrown down, lies there and gets up by itself), lie: the seconds it lies (.35), mercy: the seconds hits miss after it (.6), turn: false (it keeps its facing), force: true (it lands even while hits miss) }. Either way it lets go of a ledge, a rope, bars, a wall and a swing, and a roll, a charge and a trick end. Returns true when the hit landed
+- `hero.place(x, z)` †: put it somewhere, standing, with nothing left of what it was doing: no hold, swing, dash, trick, hit or thing in its hands
 - `hero.putDown()` †: set what it holds down on the ground just ahead (behind, when a wall is in the way). Returns the thing, or null when it holds nothing, stands on nothing or has no room for it
 - `hero.release(up = 0)` †: let go of a swing, keeping its speed (up: an extra upward speed)
 - `hero.rigState(extra)`: state for Humanoid.update: rig.update(dt, hero.rigState({ attack }))
@@ -993,13 +995,14 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.bonked`, `hero.jumpN`, `hero.skidding`, `hero.trick` †: a wall met at speed knocks it back (bonked) trick names the move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed (section 16c)
 - `hero.chainBoost`, `hero.diveSpeed`, `hero.longSpeed`, `hero.slamSpeed`, `hero.slideGrip` †: Its numbers: chainBoost ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300) (section 16c)
 - `hero.charge` †: With momentum, down is the roll and the charge: the long jump and the backflip are the other bodies' (section 16c)
-- `hero.climbUp`, `hero.clinging`, `hero.crouching`, `hero.rolling`, `hero.splash`, `hero.sprung`, `hero.swimming` †: State for the rig and the game: crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash (section 16c)
+- `hero.climbUp`, `hero.clinging`, `hero.crouching`, `hero.rolling`, `hero.sprung`, `hero.swimming` †: State for the rig and the game: crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash (section 16c)
 - `hero.crashed` †: A thrown E.Platformer flies on that speed until it lands or meets a wall: crashed is its thrower, that one step (section 16c)
 - `hero.crawlSpeed`, `hero.pump`, `hero.swimSpeed` †: Numbers: crawlSpeed (a share of its run: .45), swimSpeed (run * .7), pump (how hard the stick drives a swing: 4) (section 16c)
 - `hero.crouch`, `hero.ledge`, `hero.wallCling` †: Options: crouch (down crouches into a box half as tall: crawl under a gap), ledge (catch a ledge falling past it: hang, climb up with up or jump, drop with down), wallCling (hold onto a wall pressed in the air (section 16c)
 - `hero.falling`, `hero.landedHard` †: after a long fall it flails (falling: seconds) and lands in a crouch (landedHard: true that step (section 16c)
 - `hero.fidget` †: { fidget: false } leaves one out) has the body show what it is doing besides moving (section 16c)
 - `hero.fidgetWait` †: seconds before the first, 4) (section 16c)
+- `hero.flopped` †: It stops nearly dead with the biggest splash, and flopped is true that step (a slap, a laugh, a sting: the game's) (section 19c)
 - `hero.grab` †: A lookAt of the game's wins: hero.rigState({ lookAt: coin }) grab (true (section 16c)
 - `hero.gripRest` †: a second while a hand is off, or within gripRest seconds (3) of the last slip, knocks it off (section 16g)
 - `hero.gripSlip` †: the side views' body, holding on by its hands (a lip, a wall it clings to, a ladder, a rope, bars), does not let go at the first hit, as the ground views' does not (section 19, by the same names) (section 16g)
@@ -1013,11 +1016,16 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.lively` †: lively (true: all of them (section 16c)
 - `hero.looking` †: ... wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget left alone it glances round, stretches and taps a foot (section 16c)
 - `hero.momentum` †: jump leaps off), momentum (slopes speed it up downhill and slow it uphill, past its run speed up to top (section 16c)
+- `hero.plunge` †: how a body goes into the water, in both bodies by the same names (section 19c)
+- `hero.plungeMin`, `hero.plunging` †: By how it met the water, plunging says which until it swims: 'feet' feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster (section 19c)
+- `hero.plungeSteep` †: 'dive' in a dive, steeply (plungeSteep: .75 radians from level, or more): it goes in straight and keeps its way, gliding on under the surface, and comes up swimming further on (section 19c)
+- `hero.plungeTime` †: A plunge lasts plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change) (section 19c)
 - `hero.pushing` †: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
 - `hero.rungs` †: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is how far apart their rungs are, and with it its rig state says rungs and rungZ too (section 19b)
 - `hero.slammed` †: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
 - `hero.slipHand` †: slipHand says which (1: the right, -1: the left (section 16g)
 - `hero.slipTime` †: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
+- `hero.splash` †: Its splash is the smaller (section 19c)
 - `hero.stompBounce` †: hero.stompBounce sets it for good (section 16e)
 - `hero.stroke` †: Tiles: 'water' (it swims: less gravity, drag, a stroke on each jump, a leap out at the surface), 'rope' (up grabs it: climb hand over hand, jump off sideways), 'bars' (rising into them it hangs and travels under them (section 16c)
 - `hero.teetering` †: ... shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget .. (section 16c)
@@ -1037,6 +1045,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `new E.Body(o = {}) → body`: new E.Body({ x, y, r: 5, ... }); stepDown: the drop it walks down without falling (unset: any drop is a fall; give it step's height for stairs); heldBy: the mover carrying it (an E.Mover with grab: it rides in those hands and its own update leaves it there)
 - `body.jump(v = 220)`: leave the ground with upward speed v (only when standing). Returns true if it jumped
+- `body.place(x, y, z = 0)` †: put it somewhere, standing still (a teleport, a checkpoint, a test's start): place(x, y, z), z the top it stands on
 - `body.push(ix, iy, iz = 0)`: add an impulse (knockback, explosion): push(vx, vy, vz)
 - `body.update(dt, map)`: move it one step: speed, friction, walls (map.collide: lower walls are walked onto), gravity and the ground under it (map.groundAt)
 - `body.bounce = 0`: 0..1, how much speed it keeps off walls and the floor
@@ -1065,6 +1074,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.knock(from, o)` †: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
 - `mover.perched` †: true while it is on the top of the pole it is on (onPole: section 17o)
+- `mover.place(x, y, z = 0)` †: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
 - `mover.play(name, o = {})` †: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, or, for one that goes on over the step, when something has the body or what it is doing does not give way
 - `mover.putDown()` †: set what it holds down on the floor just ahead (behind, when there is no room ahead). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
 - `mover.release(up)` †: let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one
@@ -1183,6 +1193,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed` †: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
 - `mover.dropMin` †: how deep a drop is an edge to it (8) (section 17g)
 - `mover.fidgetWait` †: seconds left alone before the first fidget (4) (section 17g)
+- `mover.flopped` †: It stops nearly dead with the biggest splash, and flopped is true that step (a slap, a laugh, a sting: the game's) (section 19c)
 - `mover.grip`, `mover.traction` †: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest` †: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
 - `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
@@ -1196,6 +1207,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.landBySpeed` †: it lands as hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the roll (64) (section 17u)
 - `mover.landFrom`, `mover.landHand` †: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
 - `mover.offEdge` †: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
+- `mover.plunge` †: true has it go into the water its own way by how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops; plungeMin, plungeSteep, plungeTime: section 19c) (section 19c)
+- `mover.plungeMin`, `mover.plunging` †: By how it met the water, plunging says which until it swims: 'feet' feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster (section 19c)
+- `mover.plungeSteep` †: 'dive' in a dive, steeply (plungeSteep: .75 radians from level, or more): it goes in straight and keeps its way, gliding on under the surface, and comes up swimming further on (section 19c)
+- `mover.plungeTime` †: A plunge lasts plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change) (section 19c)
 - `mover.poleLeap` †: its leap off a pole's top, as a share of jumpSpeed (1.2) (section 17o)
 - `mover.poleSlide`, `mover.poleTurn` †: its speed down a pole and round it (80; 3 radians a second) (section 17o)
 - `mover.railSlide` †: its top speed down a line (150) (section 17p)

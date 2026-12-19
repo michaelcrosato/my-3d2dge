@@ -5,8 +5,8 @@
 //   dist/kits/my-3d2dge-<genre>.html  minified engine + API card + ONE slice: the smallest file to
 //                                hand a model that is making a game in that genre (the whole core minified: the kit
 //                                diet, which left out the sections a kit's game never called, retired with D274)
-//   dist/my-3d2dge.js            the engine alone, the copy an agent is handed (D268): its manual (the card, API.md), the line each
-//                                section starts on, the core and every module (engine/modules/), readable, in one file
+//   dist/my-3d2dge.js            the engine alone, the copy an agent is handed (D268): its manual (the card, API.md), the guide
+//                                (AI_GUIDE.md), the line each section starts on, the core and every module (engine/modules/), readable, in one file
 //   dist/kits/my-3d2dge-3d-<genre>.html  a 3D genre kit: the engine and the 3D engine (engine/my-3d2dge-3d.js: three.js
 //                                r182 and Rapier 0.19.3 from vendor/, through the page's import map: served, not
 //                                double-clicked), the API card and ONE 3D slice (src/starter3d/)
@@ -294,23 +294,24 @@ const withSections = (open, rest, close = '*/') => {
 // starts with its own manual)
 const EVERY = resolveModules('all', MODS);
 {
-  const text = f => readFileSync(join(root, f), 'utf8'), core = text(ENGINE), card = text('API.md').trimEnd(), rest = [core.slice(core.indexOf('*/') + 2).trimStart(), ...EVERY.map(m => m.src)].join('\n');
-  if (card.includes('*/')) throw new Error('API.md holds the end of a comment (an asterisk and a slash), and dist/my-3d2dge.js carries it in one: write it another way');
-  const open = (from, to) => `/*!
+  const text = f => readFileSync(join(root, f), 'utf8'), core = text(ENGINE), card = text('API.md').trimEnd(), guide = text('AI_GUIDE.md').trimEnd(), rest = [core.slice(core.indexOf('*/') + 2).trimStart(), ...EVERY.map(m => m.src)].join('\n');
+  if ((card + guide).includes('*/')) throw new Error('API.md or AI_GUIDE.md holds the end of a comment (an asterisk and a slash), and dist/my-3d2dge.js carries it in one: write it another way');
+  const open = (from, to, end) => `/*!
 my-3D2dge v${GLOBAL.VERSION} (${GLOBAL.BUILD}): the whole 2D engine, its modules and its manual in one file
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
-HOW TO READ IT. It is ${((rest.length + card.length) / 1e6).toFixed(1)} MB: never read it whole.
+HOW TO READ IT. It is ${((rest.length + card.length + guide.length) / 1e6).toFixed(1)} MB: never read it whole.
 1. Read the manual, the API card, whole: lines ${from} to ${to}. It is enough to build a game from.
-2. For more on one thing, go to its section: the list of them, each with its line, starts at line ${to + 2}.
-3. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
+2. To build a genre, or make a game look good, search the guide: lines ${to + 2} to ${end} (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line ${end + 2}.
+4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
 
 `;
-  const from = open(0, 0).split('\n').length;
-  writeFileSync(join(root, 'dist/my-3d2dge.js'), withSections(open(from, from + card.split('\n').length - 1) + card, rest));
-  console.log('built dist/my-3d2dge.js (the card, the core and ' + EVERY.length + ' modules)');
+  const from = open(0, 0, 0).split('\n').length, to = from + card.split('\n').length - 1, end = to + 1 + guide.split('\n').length;
+  writeFileSync(join(root, 'dist/my-3d2dge.js'), withSections(open(from, to, end) + card + '\n\n' + guide, rest));
+  console.log('built dist/my-3d2dge.js (the card, the guide, the core and ' + EVERY.length + ' modules)');
 }
 writeFileSync(join(root, 'dist/my-3d2dge-agent.js'), readFileSync(join(root, 'engine/my-3d2dge-agent.js'), 'utf8'));
 console.log('built dist/my-3d2dge-agent.js');
