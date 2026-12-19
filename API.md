@@ -326,6 +326,7 @@ change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, 
 - **Slopes** (13c): `{ h: 24, slope: 'e' }` rises from 0 to 24 toward the east; `{ h: 48, h0: 24, slope: 'e' }` is the next cell of the hill. `map.slopeAt(x, y)`, `topAt(cx, cy, x, y)`.
 - **Slippery ground** (13d): `friction: { ice: .15, mud: .6 }` by floor tag, or on a wall type; a Mover minds it with `traction: true`. `map.frictionAt(x, y, z)`.
 - **Water with depth** (13e): `depth: { water: 48 }` by floor tag, `depth: 14` in a legend entry for its cells, or `map.setDepth(cx, cy, d)`: how far the bed lies under the surface. A Mover swims under it with `swimUnder: true`. `map.depthAt(x, y)`.
+- **Carry and wind** (13f): `carry: { belt: [60, 0], river: [0, 40] }` by floor tag, `carry: [60, 0]` in a legend entry, or `map.setCarry(cx, cy, v)`: how fast a floor or its water carries what is on it. `map.wind = [wx, wy]` is the air's speed, the game's to set. A Mover minds them with `forces: true`. `map.carryAt(x, y)`.
 - **Solid shapes, rafts and lifts** (21g): `const raft = map.solid('crate', x, y, 0, { scale: 2 })`; each step, before the bodies, `map.moveSolid(raft, x, y, z)` carries whoever stands on it; draw it with
   `r.shape(raft.shape, raft.px, raft.py, raft.z, raft.o)`. `raft.pushable = true` lets a Mover with `shove` push it.
 - **Paths** (14): `const flow = new E.FlowField(map, { climb, drop, jump })`; each step `flow.update(tx, ty)` (or a list of targets), then `flow.dir(x, y, tx, ty)` -> `[dx, dy]` round the walls for every enemy.
@@ -387,6 +388,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `clearance: true` | it is as tall as its stance (`crouchH`, `crawlH`): under a low ceiling it ducks as it passes, crawls under a lower one where it has `crawl`, stands up only where there is room, and a jump stops at a ceiling | `ducking`, `headHit` | 19h |
 | `crouchSlide: true` | crouch pressed at a sprint drops it onto a hip: it slides feet first, slowing, under what it would crawl under (with `clearance`), and comes up running; a jump early in it is still the long jump | `hipSliding`, `slideFrom`, `slideDrag`, `slideTurn`, `slideMin`, `slideEnd`, `slideH` | 19l |
 | `swimUnder: true` (with `swim`) | where the map's water has a depth it swims under the surface: crouch held down, jump held up, a jump press a stroke; the bed and the shallows hold it, it meets the map's solids at its depth (under a raft, lying `swimH` high), and `breathMax` is the seconds it can stay | `underwater`, `breathLeft` | 19i |
+| `forces: true` | the map moves it and it braces: a floor that carries (the map's `carry`), a current that takes a swimmer, and the wind (`map.wind`), which a crouch or the lee of a wall holds against | `force`, `forceBy`, `forceDir`, `carried`, `lee` | 19n |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|

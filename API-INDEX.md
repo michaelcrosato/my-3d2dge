@@ -72,27 +72,27 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 774 11f. Gestures
 - 779 Blob rig; E.Blob: blob
 - 799 Tile map; E.TileMap: map
-- 874 Materials
-- 895 Flow field; E.FlowField: flow
-- 913 Texture helpers for floortex functions
-- 924 Platform map; E.PlatformMap: level
-- 958 Platformer; E.Platformer: hero
-- 1069 Body; E.Body: body
-- 1093 17c. Mover; E.Mover: mover
-- 1314 17d. Perception; E.Suspicion: suspicion
-- 1331 Bullets; E.Bullets: shots
-- 1351 Audio; game.audio
-- 1385 Backdrops; E.Backdrop: backdrop
-- 1393 21c. Props
-- 1398 21e. Shapes
-- 1410 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1516 21d. Shell; E.Shell: shell
-- 1545 Gpu lighting (webgpu); game.gpu
-- 1566 Sessions
-- 1576 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1611 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1617 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1626 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 878 Materials
+- 899 Flow field; E.FlowField: flow
+- 917 Texture helpers for floortex functions
+- 928 Platform map; E.PlatformMap: level
+- 962 Platformer; E.Platformer: hero
+- 1073 Body; E.Body: body
+- 1097 17c. Mover; E.Mover: mover
+- 1327 17d. Perception; E.Suspicion: suspicion
+- 1344 Bullets; E.Bullets: shots
+- 1364 Audio; game.audio
+- 1398 Backdrops; E.Backdrop: backdrop
+- 1406 21c. Props
+- 1411 21e. Shapes
+- 1423 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1529 21d. Shell; E.Shell: shell
+- 1558 Gpu lighting (webgpu); game.gpu
+- 1579 Sessions
+- 1589 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1624 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1630 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1639 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -737,7 +737,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: point, shrug, no, handsUp, climbUp, climbJump, vault, hopDown, roll, getUp, takedown, carryHand, carryArms, sheathe, ... (17)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: point, shrug, no, handsUp, climbUp, climbJump, vault, hopDown, roll, getUp, takedown, carryHand, carryArms, sheathe, ... (18)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -811,6 +811,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.arcClear(a, b, apex = 20, r = 0)`: does a jump arc from a to b (feet, { x, y, z }) clear every top on the way? The arc is a parabola peaking apex above the higher end; r > 0 also checks a track on each side of it. Jumps, throws, aerial takedowns
 - `map.block(cx, cy, on = true)`: mark a cell blocked or free at runtime (a bridge appears, lava cools)
 - `map.bounds(view)`: projected pixel bounds of the whole map for this view, { x0, y0, x1, y1 } with an 8-pixel margin (camera clamping: game.cam.bounds = v => map.bounds(v))
+- `map.carryAt(x, y)`: how fast the floor or the water carries what is on it at the world point (x, y), [vx, vy] in world units a second: the cell's own (its legend entry's carry, or map.setCarry's), else its floor tag's (the map's carry table, { tag: [vx, vy] }), else [0, 0]. A wall has none
 - `map.cell(cx, cy)`: the wall type id at a cell (0 = floor, -1 outside the map)
 - `map.center(cx, cy)`: the world point at a cell's center
 - `map.collide(b)`: push a circle { x, y, r } out of walls. If the body has a number z, walls lower than z + step (default 2) do not block it (it is standing or jumping above them), and blocked floor stops it only at floor level. A body whose centre is in a wall leaves by the nearest side open to it. Returns true when it touched a wall.
@@ -834,6 +835,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.queueWalls(r)`: queue every visible wall box. Call once per frame after drawFloor.
 - `map.ray(a, b, o = {})`: the first cell top that rises above the straight segment from a to b ({ x, y, z } world points; o.eye and o.target lift each end): { clear, t (0..1 along it), x, y, z } where it stops (b's point when clear). It walks every cell the segment crosses, not samples; a top level with the segment doesn't block it, and outside the map is solid
 - `map.set(cx, cy, v)`: put wall type v at a cell (0 opens it: a door, a broken wall); bumps version, so caches and flow fields rebuild
+- `map.setCarry(cx, cy, v)`: have one cell carry at a speed of its own: [vx, vy] ([0, 0]: not at all; null: its floor tag's again)
 - `map.setDepth(cx, cy, d)`: give one cell a depth of water of its own (0: none there; null: its floor tag's again)
 - `map.setFloor(cx, cy, tag, block)`: give a cell a floor tag ('water', 'grass', what floorTex and floorAt read), and block it (deep water, lava) or not
 - `map.sight(a, b, o = {})`: can a's eyes (z + eye) see b's chest (z + chest)? E.HEIGHTS gives both unless o ({ eye, target }) or the bodies' own eye and chest say otherwise. A guard sees over a planter lower than its eyes, and down from a roof
@@ -851,6 +853,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.T`: the tile size in world units (16)
 - `map.ao`: contact shadow width (world units) along the foot of walls; 0 turns it off
 - `map.blocked`: cells nobody can walk on (deep water, lava, pits): legend { floor: 'water', block: true } or TileMap { block: ['water'] }
+- `map.carry`: { tag: [vx, vy] } for the cells with that floor tag: how fast the floor or the water there carries what is on it, world units a second (no entry: it does not), for the bodies that mind it (section 13f). A legend entry says its cells' own ({ floor: 'belt', carry: [60, 0] }), and map.setCarry one cell's
 - `map.cells`: the wall type id of every cell, row by row (index cy * w + cx; change one with set)
 - `map.chunks` †: the floor baked in squares of 128 screen pixels as the camera comes to them (its colors and the GPU lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows; a change to cells re-bakes only the squares over them. True, false, or by default when the map has more than 128 x 128 cells
 - `map.cutaway`: walls between the camera and the floor drop low (types with cut: true; false turns it off)
@@ -869,6 +872,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.spawns`: spawn points from the ASCII rows: { tag, ch, cx, cy, x, y, z } (x, y = cell center)
 - `map.types`: the wall types by id ({ h, top, side, face, roof, cut, ... })
 - `map.version = 0`: counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild
+- `map.wind`: [wx, wy], the air's own speed over the whole map, world units a second, the game's to set a gust at a time (null: still air), for the bodies that mind it (section 13f)
 - `map.solids` †: ... body will stand paths a flow field links a slope to the cells at its foot and its head, and to a slope beside it solids a solid shape finds no footing on a slope (solidFits) drawing its block is a wedge in every view: its top by t.top and t.roof, .. (section 13c)
 
 ## 13b. Materials
@@ -1224,6 +1228,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.breathLeft` †: breathLeft is what is left of them, and at the surface it has them all again (section 19i)
 - `mover.breathMax` †: its breath breathMax: 10 is how many seconds it can stay under (section 19i)
 - `mover.burning` †: on fire hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds (section 19e)
+- `mover.carried` †: The thing has heldBy while it is carried (an E.Body, or an E.Mover, then stands still in the hands), thrown while it flies and crashed the step that ends, at a wall or on the ground (E.Body) (section 17f)
+- `mover.carryFull`, `mover.windFull` †: force is how hard it is pushed, 0 to 1: the wind against windFull (200), a current against carryFull (80), a belt's change of speed as the floor it rides (braceFull: 300 a second squared, section 17z) (section 19n)
 - `mover.carrySide` †: It is picked up on the move and rides at the body's side, in its right hand (carrySide: -1 is the left) (section 19j)
 - `mover.chainBoost` †: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
 - `mover.chainTime` †: seconds after landing a jump still chains (.22) (section 17e)
@@ -1242,6 +1248,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.facingTo` †: hero.facingTo the thing, while it lasts (section 19m)
 - `mover.fidgetWait` †: seconds left alone before the first fidget (4) (section 17g)
 - `mover.flopped` †: It stops nearly dead with the biggest splash, and flopped is true that step (a slap, a laugh, a sting: the game's) (section 19c)
+- `mover.force` †: { force: true } lands all the same (never on a carried body) (section 17h)
+- `mover.forceBy`, `mover.forceDir` †: forceBy is 'wind', 'water' or 'belt', the hardest of them (null: none), and forceDir the way it pushes, an angle on the ground (section 19n)
+- `mover.forces` †: the ground views' body is moved by what moves round it, and braces against it: the wind, a current, a floor that carries what stands on it (section 19n)
 - `mover.grip`, `mover.traction` †: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest` †: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
 - `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
@@ -1261,6 +1270,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.ladderSlide`, `mover.ladderSpeed` †: its speed up and down a ladder, and sliding down one with sprint held (60; 150) (section 19b)
 - `mover.landBySpeed` †: it lands as hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the roll (64) (section 17u)
 - `mover.landFrom`, `mover.landHand` †: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
+- `mover.lee` †: the lee behind something as tall as its chest, within 20 upwind of it, it is out of the wind: lee goes to 1 there, and the wind is nothing to it (section 19n)
 - `mover.offEdge` †: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
 - `mover.plunge` †: true has it go into the water its own way by how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops; plungeMin, plungeSteep, plungeTime: section 19c) (section 19c)
 - `mover.plungeMin`, `mover.plunging` †: By how it met the water, plunging says which until it swims: 'feet' feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster (section 19c)
@@ -1310,6 +1320,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.twirlReach` †: z: its feet) whose edge is within reach of its own (twirlReach: 8, the arms' length) and level with it: the game says what a hit costs the thing (section 17l)
 - `mover.underwater` †: underwater is how far under the surface it is (0: at it), and hero.z is that far below the water's level (section 19i)
 - `mover.walkOff` †: it says when it has gone off an edge with no jump (true; section 17v: offEdge) (section 17v)
+- `mover.windAir` †: In the air it is carried at windAir (.5) of the wind, and gliding at all of it (section 19n)
+- `mover.windGive` †: a faster one carries it at windGive (.3) of what is over (section 19n)
+- `mover.windHold` †: On its feet a wind slower than windHold (60) does not move it (section 19n)
 
 ## 17d. Perception
 
