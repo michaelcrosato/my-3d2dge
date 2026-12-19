@@ -27,6 +27,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { cpus, freemem, loadavg } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
 
 // [name, command, paths it covers (a prefix, or a whole path), { mins: about how long it takes on GitHub's machines (.1
@@ -152,6 +153,13 @@ const DOC = /^(src|engine)\/.+\.md$/;
 const IGNORE = ['examples/', 'dist/', 'index.html', 'check-output/', 'CHANGELOG.md'];
 
 const args = process.argv.slice(2), opt = k => args.includes('--' + k);
+// --help, or an option it doesn't know: the usage above and nothing run (a stray word once started the suites)
+const odd = args.filter(a => a.startsWith('-') && !['--changed', '--base', '--all', '--list', '--files', '--jobs', '--whole', '--shard'].includes(a));
+if (odd.length) {
+  const asked = /^--?h(elp)?$/.test(odd[0]);
+  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\nimport ')[0].replace(/^\/\/ ?/gm, '') + (asked ? '' : '\nno such option: ' + odd.join(' ')));
+  process.exit(asked ? 0 : 2);
+}
 const baseArg = args.includes('--base') ? args[args.indexOf('--base') + 1] : null;
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 
