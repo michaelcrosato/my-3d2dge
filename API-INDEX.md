@@ -80,20 +80,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 968 Platformer; E.Platformer: hero
 - 1080 Body; E.Body: body
 - 1104 17c. Mover; E.Mover: mover
-- 1358 17d. Perception; E.Suspicion: suspicion
-- 1375 Bullets; E.Bullets: shots
-- 1395 Audio; game.audio
-- 1429 Backdrops; E.Backdrop: backdrop
-- 1437 21c. Props
-- 1442 21e. Shapes
-- 1454 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1560 21d. Shell; E.Shell: shell
-- 1589 Gpu lighting (webgpu); game.gpu
-- 1610 Sessions
-- 1620 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1655 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1661 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1670 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1362 17d. Perception; E.Suspicion: suspicion
+- 1379 Bullets; E.Bullets: shots
+- 1399 Audio; game.audio
+- 1433 Backdrops; E.Backdrop: backdrop
+- 1441 21c. Props
+- 1446 21e. Shapes
+- 1458 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1564 21d. Shell; E.Shell: shell
+- 1593 Gpu lighting (webgpu); game.gpu
+- 1614 Sessions
+- 1624 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1659 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1665 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1674 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -738,7 +738,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (43)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (44)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1105,6 +1105,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `new E.Mover(o = {}) → mover`: new E.Mover({ x, y, z, r: 5, ... }): any of its fields, below, as options. An E.Body: it has body.jump, push and the body's fields too
 - `E.Mover.STEER` †: E.Mover.STEER: with airSteer (section 17t), the share of its air control each acrobatic move leaves a body, by the move's name (mover.trick): { triple, turnflip, rollout, backflip, wallkick, long, dive, slam }. A move it does not name leaves all of it (1)
+- `mover.bump(thing, o)` †: bump into someone on its way, and past them (section 19t). Call it for each person near, each step, after the body's update: thing is anything with x, y and r (z, its feet, 0; h, its height, 28). Where they touch, it is moved out of them, its speed is turned along their side so its walk goes on, and it turns a shoulder in: bumping is 1 (they are to its right) or -1 until bumpTime (.2 s) after the last touch. Returns true on the step it first touches them, the game's cue for what they do, and bumped is them until its next step. o: { keep: the share of its speed it keeps (bumpKeep, .85) }
 - `mover.dive(dir)` †: throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet. Returns true when it dived
 - `mover.dodge(dir, dist = 34)` †: a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null
 - `mover.does(name)` †: what it is doing by that name, or null: hero.does('lantern') (several at once, where their masks share no joint: section 11c)
@@ -1236,6 +1237,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.breakfallTime` †: in time no more than breakfallTime seconds (.2) before it lands: the landing is a roll (the roll action: hits miss in its middle) and it is on its feet at its end, with the mercy time still to come (section 19f)
 - `mover.breathLeft` †: breathLeft is what is left of them, and at the surface it has them all again (section 19i)
 - `mover.breathMax` †: its breath breathMax: 10 is how many seconds it can stay under (section 19i)
+- `mover.bumpKeep` †: with none on either it stands), and it keeps bumpKeep (.85) of its speed, and round them never less than .6 of that: half a step aside and the walk goes on (section 19t)
+- `mover.bumpTime`, `mover.bumping` †: It turns a shoulder in: bumping is 1 where the thing is to its right and -1 to its left, from the first touch until bumpTime (.2 s) after the last (section 19t)
+- `mover.bumped` †: bump() returns true on the step it first touches that thing, and bumped is the thing until the body's next step: the game's cue for what the other does (a word, a stagger, a turn of the head) (section 19t)
 - `mover.burning` †: on fire hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds (section 19e)
 - `mover.carried` †: The thing has heldBy while it is carried (an E.Body, or an E.Mover, then stands still in the hands), thrown while it flies and crashed the step that ends, at a wall or on the ground (E.Body) (section 17f)
 - `mover.carryFull`, `mover.windFull` †: force is how hard it is pushed, 0 to 1: the wind against windFull (200), a current against carryFull (80), a belt's change of speed as the floor it rides (braceFull: 300 a second squared, section 17z) (section 19n)

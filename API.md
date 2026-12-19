@@ -402,6 +402,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `swingFrom(x, y, z, len)` | swings on a rope from a point: the stick pumps, jump lets go with its speed, a shorter `len` reels in | `swinging`, `release()` | 17n |
 | `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS`; several at once where their masks share no joint | `doing`, `does(name)`, `action` | 11c, 17b |
 | `faceTo(thing)` | turns to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then two steps of its feet; any input takes over at once | `facingTo`, `faced`, `faceNear` | 19m |
+| `bump(thing)` | it does not walk through someone in its way: called for each person near, each step after `update`, it is moved out of them, turns a shoulder in, slips round their side (the open one where a wall shuts the other) and walks on; true on the step it first touches them, the game's cue for what they do | `bumping`, `bumped`, `bumpKeep`, `bumpTime` | 19t |
 | `sheathe()`, `unsheathe()` | puts its blade away and draws it on the move, with one arm while the legs go on; the figure keeps it at its left hip, or across its back with `new E.Humanoid({ stow: 'back' })` | `sheathed` | 19k |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.

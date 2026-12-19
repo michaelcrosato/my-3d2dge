@@ -10817,6 +10817,12 @@ class Mover extends Body {
   /** draw its blade on the move: sheathed is false the moment its hand has the hilt (section 19k). Returns the action;
    *  null when the blade is in its hand already, something has the body, or its right hand is full */
   unsheathe() { return this._bdPlay ? this._bdPlay('unsheathe', 'grip', false) : null; }
+  /** bump into someone on its way, and past them (section 19t). Call it for each person near, each step, after the body's
+   *  update: thing is anything with x, y and r (z, its feet, 0; h, its height, 28). Where they touch, it is moved out of them, its
+   *  speed is turned along their side so its walk goes on, and it turns a shoulder in: bumping is 1 (they are to its right) or -1
+   *  until bumpTime (.2 s) after the last touch. Returns true on the step it first touches them, the game's cue for what they
+   *  do, and bumped is them until its next step. o: { keep: the share of its speed it keeps (bumpKeep, .85) } */
+  bump(thing, o) { return this._bpGo ? this._bpGo(thing, o || {}) : false; }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
   get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable) || (this.rolling > .075 && this.rolling < .5); }
@@ -10881,6 +10887,7 @@ class Mover extends Body {
     if (this._twStep && !this._gbIn) this._twStep(dt, ctl, v0);   // (a twirl: section 17l; v0: a jump is told by its rise)
     if (wo0 !== null) this._woPost(wo0);
     if ((this.gripSlip || this._koT > 0) && this._gsEnd) this._gsEnd(dt, map);   // (a hand off its hold comes back: section 19)
+    if ((this._bpT > 0 || this.bumped) && this._bpEnd) this._bpEnd(dt);   // (a bump's moment passes: section 19t)
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
   }
@@ -11137,6 +11144,7 @@ class Mover extends Body {
     if (this.sheathed) extra = Object.assign({ sheathe: true }, extra);   // (its blade put away: section 19k)
     if (this.hipSliding && this.onGround && !(this.stun > 0) && this._csRig) extra = Object.assign(this._csRig(), extra);   // (down on a hip out of a sprint: section 19l)
     if (this.facingTo && this._ftRig) extra = Object.assign(this._ftRig(), extra);   // (its head and its shoulders to the thing it turns to: section 19m)
+    if (this._bpT > 0 && this._bpRig) extra = Object.assign(this._bpRig(), extra);   // (a shoulder turned in past someone it bumped: section 19t)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -14705,6 +14713,78 @@ ACTIONS.peekUp = { beats: [['up', 1]], stay: true, fade: .12, out: .18, word: v 
     const c = ik3(T.shL, [sh[0] + 2.4, -o.shoulderHalf + 1.1, sh[2] - 1.4], o.armUpper, o.armLower, [-.2, -.4, -1]); T.elbowL = c[0]; T.handL = c[1];   // (its elbows down)
     const d = ik3(T.shR, [sh[0] + 2.4, o.shoulderHalf - 1.1, sh[2] - 1.4], o.armUpper, o.armLower, [-.2, .4, -1]); T.elbowR = d[0]; T.handR = d[1];
     _cvLay(J, T, 1);
+  } };
+
+/* =============================================================================
+ * 19t. MOVER BUMPING INTO PEOPLE  the ground views' body does not walk through the people in its way: it bumps a
+ *    shoulder, slips past and walks on. There is no switch: the game says who is there.
+ *      for (const p of townsfolk) if (hero.bump(p)) p.say('Mind yourself!');   // each step, after hero.update()
+ *    bump(thing, o) is for anything with x, y and r (z: its feet, 0; h: its height, 28): an E.Body, an E.Mover, a
+ *    figure of the game's own. Where the two touch on the ground, the body is moved out of the thing (it is the one
+ *    that gives way: the thing is not moved), the part of its speed that goes into the thing is turned along the
+ *    thing's side, to the side it was already passing on (met dead on, its own right; with no room beside them on
+ *    that side, a wall there, the other; with none on either it stands), and it keeps bumpKeep (.85) of its speed,
+ *    and round them never less than .6 of that: half a step aside and the walk goes on. It turns a shoulder in: bumping is 1 where the thing is to its right and -1 to its
+ *    left, from the first touch until bumpTime (.2 s) after the last. bump() returns true on the step it first
+ *    touches that thing, and bumped is the thing until the body's next step: the game's cue for what the other
+ *    does (a word, a stagger, a turn of the head). A thing over its head or under its feet is not bumped, nor is
+ *    what it carries or what carries it; in the air, in an action, knocked, afloat, on a hold, sidling, squeezed in a
+ *    gap or in cover it bumps nothing. It is never moved into a wall of the map it stands on.
+ *    Two bodies that each call bump on the other both give way. The rig's state says bump, 1 or -1, and
+ *    E.ACTIONS.bump is the pose (section 11c): the near shoulder turned in, both hands up before its chest, its
+ *    head to the one it bumped, while its legs walk on. In a section of its own: a copy whose game never calls
+ *    bump can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // bump's own (the class's bump calls it): true on the step it first touches the thing
+  _bpGo(T, o) {
+    if (!T || T === this || T.heldBy === this || this.holding === T || this.heldBy === T || !this.onGround || this.action || this.stun > 0 || this.downed || this.swimming || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging || this.heldBy || this.inHazard || this.bonking || this.sidling || this.squeezing || this.inCover) return false;
+    const tz = +T.z || 0, th = T.h === undefined ? 28 : +T.h; if (tz >= this.z + this.h || tz + th <= this.z) return false;   // (over its head, or under its feet)
+    const r = (this.r || 5) + (T.r === undefined ? 5 : +T.r), dx = this.x - T.x, dy = this.y - T.y, d = Math.hypot(dx, dy); if (!(d < r)) return false;
+    let nx, ny; if (d > 1e-6) { nx = dx / d; ny = dy / d; } else { nx = -Math.cos(this.facing); ny = -Math.sin(this.facing); }   // (the way out of the thing; right on top of it, back the way it faces from)
+    const push = Math.min(r - d, 1.5), M = this._m; this.x += nx * push; this.y += ny * push; if (M && M.collide) M.collide(this);   // (out of it, a step at a time, and never into a wall of the map it stands on)
+    const first = !(this._bpT > 0) || this._bpW !== T, vn = this.vx * nx + this.vy * ny; let side = Math.sin(Math.atan2(-ny, -nx) - this.facing) >= 0 ? 1 : -1;
+    if (vn < 0) {   // (going into it: along its side instead, the side it was passing on, and its right when it met it dead on)
+      const sp = Math.hypot(this.vx, this.vy), tx = -ny, ty = nx, vt = this.vx * tx + this.vy * ty; let k = vt > .5 ? 1 : vt < -.5 ? -1 : (!first && this._bpS) || (Math.sin(Math.atan2(ty, tx) - this.facing) >= 0 ? 1 : -1);
+      let go = true;
+      if (M && M.collide) {   // (no room for it beside them on that side, a wall there: round the other side, and with none on either it stands)
+        const shut = q => { for (const [c, w] of [[.866, .5], [.5, .866], [0, 1]]) { const x0 = T.x + (nx * c + tx * q * w) * r, y0 = T.y + (ny * c + ty * q * w) * r, b = { x: x0, y: y0, r: this.r, z: this.z, step: this.step }; if (M.collide(b) && Math.hypot(b.x - x0, b.y - y0) > 1.2) return true; } return false; };   // (the way round them on that side, a third of it at a time)
+        if (shut(k)) { if (shut(-k)) go = false; else k = -k; }
+      }
+      const keep = !first ? 1 : o.keep !== undefined ? +o.keep : this.bumpKeep === undefined ? .85 : +this.bumpKeep;   // (the first touch costs it a little, the rest of the way round nothing)
+      if (first) this._bpV = sp * keep * .6;   // (and round them it goes no slower than this: the stick still pulls it into them)
+      const v = go ? Math.max(sp * keep, first ? 0 : this._bpV || 0) : 0;
+      this.vx = tx * k * v; this.vy = ty * k * v; this._bpS = k;
+      side = Math.sin(Math.atan2(ty * k, tx * k) - this.facing) >= 0 ? -1 : 1;   // (it passes on one side: they are on the other)
+    }
+    /** bumping: with bump() (section 19t), 1 or -1 while it turns a shoulder in past someone it bumped: the side they are on (1: its right); else 0 (not set on a body that has bumped nothing yet) */
+    if (first || !this.bumping) this.bumping = side;
+    this._bpT = this.bumpTime === undefined ? .2 : +this.bumpTime; this._bpW = T;
+    /** bumped: with bump() (section 19t), the thing it has just bumped into, from the step it first touches it until its own next step; else null (not set on a body that has bumped nothing yet) */
+    if (first) this.bumped = T;
+    return first;
+  },
+  // the step's end (update's): bumped lasted until it, and a bump's moment runs out
+  _bpEnd(dt) {
+    if (this.bumped) this.bumped = null;
+    if (this._bpT > 0 && !((this._bpT -= dt) > 0)) { this._bpT = 0; this.bumping = 0; this._bpW = null; this._bpS = 0; }
+  },
+  // the rig's word of it (rigState's): the side the one it bumped is on
+  _bpRig() { return { bump: this.bumping < 0 ? -1 : 1 }; }
+});
+// the figure's pose for it, through the actions' frame (section 11c): the near shoulder turned in and forward, the far
+// one back, both hands up before its chest and its head to the one it bumped; the legs are its own
+ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out: .2, word: v => (+v ? { side: v < 0 ? -1 : 1 } : null),
+  pose(J, w, rig, A) {
+    const o = rig.o, d = A.side < 0 ? -1 : 1, e = A.beat === 'in' ? A.u * A.u * (3 - 2 * A.u) : 1; if (!J.shC || !J.shL || !J.shR || !J.handL || !J.handR) return;
+    const a = .7, sn = Math.sin(a), cs = Math.cos(a), half = o.shoulderHalf * .9, T = {}, sh = T.shC = [J.shC[0] - .3, J.shC[1] - d * .9, J.shC[2] - .3];   // (it leans away a little)
+    T.shR = [sh[0] + d * half * sn, sh[1] + half * cs, sh[2]]; T.shL = [sh[0] - d * half * sn, sh[1] - half * cs, sh[2]];
+    T.head = [sh[0] + .5, sh[1] + d * 1.5, sh[2] + o.neck + o.headR * .85];   // (ducked a little, and inclined to them)
+    const near = d > 0 ? T.shR : T.shL, far = d > 0 ? T.shL : T.shR;
+    const n = ik3(near, [sh[0] + 2.8, sh[1] + d * 2.4, sh[2] - 1], o.armUpper, o.armLower, [-.2, d * .3, -1]);   // (the near hand up between them, its palm out)
+    const f = ik3(far, [sh[0] + 3.2, sh[1] + d * .3, sh[2] - 2], o.armUpper, o.armLower, [-.2, -d * .3, -1]);   // (the far one up before its chest)
+    if (d > 0) { T.elbowR = n[0]; T.handR = n[1]; T.elbowL = f[0]; T.handL = f[1]; } else { T.elbowL = n[0]; T.handL = n[1]; T.elbowR = f[0]; T.handR = f[1]; }
+    for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
   } };
 
 /* =============================================================================
