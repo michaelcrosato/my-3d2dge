@@ -767,8 +767,13 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   in the new version. Each is a button of the touch bar (SLOW, STOP then STEP, 4 VIEWS) and, the first and the last,
   a row of the menu, for a pad. For the sheet the engine's split screen takes a view for each viewport
   (`game.splitScreen(4, { views: [...] })`, section 10j; `tools/moves/views.mjs`): one scene in several views at
-  once, for any game. Left of B12: the skeleton, the layers and the contacts drawn, the checks that need no pixels,
-  the matrix.
+  once, for any game.
+  **Built, the skeleton and the layers** (#NNN): X draws the figure's skeleton over it and, under the place's label,
+  his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, B1's names), in
+  the yard's both versions and on the side course, over him in every view of the sheet; the touch bar's BONES, a row
+  of the menu. It draws what the engine publishes: P, when B7 and B8 publish the locked feet and the contacts, a
+  public name for each is all it needs (`bonesDraw` and `bonesLines` in `93-playground.js`). Left of B12: the
+  contacts and the locked feet drawn (with B7, B8), the checks that need no pixels, the matrix.
 - **B13. Crowds**: fifteen joints are cheap, so every figure is posed every step and a replay never depends on the
   camera (Grok); what is far or off screen draws less, fewer capes and hair simulated and its contacts not refined
   (Astra, Carbon, Muse), as drawing only, never in the simulation. Off screen means off every view of a split
@@ -1565,6 +1570,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **B2, in the playground** (what #390 asks of it: play anything of `E.ACTIONS` on the hero, and one moment of one):
   #405. No switch of the engine's: the bench calls `mover.play` and passes the state `act`, `actBeat`, `actU`. In the
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
+- **B12, the skeleton and the layers**: #NNN. No switch of the engine's: the tool reads `rig.J` and `rig.layers()`. In
+  the playground: X, the touch bar's BONES, a row of the menu.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
   for its lip), in new ground east of the strip: the yard is 84 x 28.
