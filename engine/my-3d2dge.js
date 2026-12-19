@@ -6312,8 +6312,8 @@ HOOKS.carry = function (dt, s) {
 /** E.REACTIONS: the small answers of a figure's body, by name: { lean, turn, drop, tuck, arms, from, k, hold, keep, thrown, hit }, or s => one, made from
  *  its state (section 11e). A state that says the name shows it; rig.react(name, { k, from }) plays one. Add your own */
 const REACTIONS = {
-  hurt: s => ({ k: s.hitK === undefined ? .5 : s.hitK, lean: -.6, turn: .4, drop: .15, tuck: .3, from: s.hitFrom, hold: .05, keep: .6, hit: true }),
-  headHit: { drop: .2, tuck: 1, arms: .25, hold: .05, hit: true },
+  hurt: s => ({ k: s.hitK === undefined ? .5 : s.hitK, lean: -.6, turn: .4, drop: .15, tuck: .3, from: s.hitFrom, hold: .05, keep: .6, hit: true }),   // a blow: thrown away from hitFrom, by hitK (a flinch at .3, a stagger at .6, off its feet at 1)
+  headHit: { drop: .2, tuck: 1, arms: .25, hold: .05, hit: true },   // its head meets a ceiling: down between the shoulders
   brace: s => { const a = s.braceDir === undefined && s.braceBy && s.braceBy !== 'floor' ? 0 : s.braceDir, way = a !== undefined; return { lean: way ? .34 : 0, from: way ? a + Math.PI : 0, drop: way ? .12 : .2, arms: .3, thrown: true }; },   // (braceDir: the way it is pushed; a floor that only rises or shakes pushes no way: its knees and arms alone)
   jolt: { lean: -.36, turn: .3, drop: .08, tuck: .3, arms: .3, hold: .05 }   // (shoved, startled, shaken: what has no entry of its own)
 };
