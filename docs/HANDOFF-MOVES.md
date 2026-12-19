@@ -1666,7 +1666,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
   (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
   (`#playground/yard/wanderer/new/coals`).
-- **G1, stations** (what #401 asks of the playground): #421. The switch: `stumble: true` on the yard's new body
+- **G1, stations** (what #401 asks of the playground): #421, its account; it went in with #423. The switch: `stumble: true` on the yard's new body
   (`PG.inYard.mover.stumble`). Its stations are the kerb and the wire (`#playground/yard/wanderer/new/kerb`, `wire`),
   with the drop garden's third top for the landing.
 - **The bigger playground, the camera ring** (the second of its three tools): #420. No switch. In the playground: O
@@ -1700,7 +1700,7 @@ is in conflict again by the time its tests are through, and four in a row would 
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
 Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
-playground and E5's station.
+playground and E5's station. And two with #423: G1's stations and G5's.
 
 ### Before the work was shared out
 
