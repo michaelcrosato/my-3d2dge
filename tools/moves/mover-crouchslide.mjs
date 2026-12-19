@@ -7,7 +7,8 @@
 //   4. out: while crouch is held, slideMin at the least, until it is slower than its walk; up running, or in a crouch
 //   5. a jump: early, the long jump, as crouch at a run then jump always was; later, a jump with the speed it has
 //   6. a bar: with clearance it is as low as on hands and knees, and passes under at speed; under a long roof it
-//      slides on until it is out or has stopped; without clearance a bar is a wall
+//      slides on until it is out or has stopped; without clearance a bar is a wall; a tap well before a bar slides
+//      on to it and under, the button let go, where the bar is no farther off than its speed still carries it
 //   7. what ends it: a hit, an edge, deep water
 //   8. what the rig is told, and the figure's pose
 //   9. with every option on, random play: no error, no number that is none, never inside a solid
@@ -131,6 +132,17 @@ console.log('\n6. a bar');
   check('slideH is the game\'s to set: 20 high, the bar 16 up is a wall to the slide', fine(H) && !H.inside && slid(H).every(l => l.h === 20) && slid(H).every(l => l.x < 260 - 7), why(H) || H.inside);
   const X = play({ o: ON, go: (i, h) => ({ crouch: h.x >= 225 && h.x < 300 }), beams: bar });
   check('without clearance it is as tall as it was, and the bar is a wall', fine(X) && slid(X).length > 5 && slid(X).every(l => l.h === 32) && X.log.every(l => l.x < 260 - 7 || Math.abs(l.y - Y) > 40), why(X));
+  // a tap: crouch down for four steps, from `far` before the bar's near edge (x 252)
+  const tap = (far, o = CL, beams = bar) => { let t = -1; const R = play({ o, beams, go: (i, h) => { if (t < 0 && h.x >= 252 - far) t = i; return { crouch: t >= 0 && i < t + 4 }; } }), un = R.log.filter(l => Math.abs(l.x - 260) < 8); return { R, un, slidUnder: un.length > 3 && un.every(l => l.slide), least: un.length ? Math.min(...un.map(l => l.sp)) : 0, len: slid(R).length, past: R.log.findIndex(l => l.x > 300) }; };
+  const near = tap(30), far = tap(50), none = tap(50, CL, []), off = tap(100);
+  check('a tap 30 before the bar goes under it sliding, as it did', fine(near.R) && !near.R.inside && near.slidUnder && near.least > 80, why(near.R) || near.R.inside || `under it at ${f1(near.least)} a second`);
+  check('a tap 50 before it does too: the slide\'s .3 of a second is over short of the bar, and it slides on to it', fine(far.R) && !far.R.inside && far.slidUnder && far.least > 55 && far.len > none.len + 10 && far.past > 0 && (off.past < 0 || far.past < off.past - 60), why(far.R) || far.R.inside || `under it at ${f1(far.least)} a second, sliding ${far.len} steps where the same tap in the open slides ${none.len}; past the bar on step ${far.past}, where a tap too far off ${off.past < 0 ? 'is still crawling under it at the run\'s end' : 'is on step ' + off.past}`);
+  check('in the open the tap is the slide it was: .3 of a second, and up', none.len >= 34 && none.len <= 37 && !none.R.end.crouch && none.R.end.h === 32, `${none.len} steps`);
+  check('a tap farther off than its speed carries it ends as it did, on its feet short of the bar', fine(off.R) && !off.R.inside && off.len === none.len && !off.slidUnder, `${off.len} steps of slide`);
+  const low = tap(50, CL, [[260, 8]]), high = tap(50, CL, [[260, 40]]);
+  check('a bar too low to slide under does not keep it down, nor one it can stand under', fine(low.R) && !low.R.inside && low.len === none.len && fine(high.R) && high.len === none.len, `${low.len} and ${high.len} steps of slide`);
+  const noCl = tap(50, ON);
+  check('and without clearance a bar ahead is nothing to the slide', noCl.len === none.len);
 }
 
 console.log('\n7. what ends it');
