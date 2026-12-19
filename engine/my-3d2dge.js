@@ -5975,6 +5975,7 @@ class TileMap {
    * - floorTex: floorTex(x, y, floorTag, view) -> [r, g, b] or [r, g, b, glow]
    * - floorMat, floorMats: a material for the floor, floorMats: { tag: material } for tagged cells (in place of floorTex)
    * - block: ['water', 'lava'] floor tags nobody can walk on (or put block: true in a legend entry)
+   * - friction: { ice: .15, mud: .6 } how well the floor of a tag holds a foot (types[id].friction: a top's; section 13d)
    * - chunks: bake the floor in squares near the camera (true, false; by default a map of more than 128 x 128 cells)
    */
   constructor(o = {}) {
@@ -6006,6 +6007,9 @@ class TileMap {
     /** floorMat: a material (E.MATERIALS id or '#hex pattern') for every floor cell; floorMats: { tag: material } for
      *  the cells with that floor tag, over floorMat (untagged cells have the tag null). Either stands in for floorTex */
     this.floorMat = o.floorMat || null; this.floorMats = o.floorMats || null;
+    /** friction: { tag: grip } for the cells with that floor tag: how well the floor holds a foot there (1, or no entry:
+     *  as ground does; ice .15), for the bodies that mind it (section 13d). A wall type says its top's: types[id].friction */
+    this.friction = o.friction || null;
     /** contact shadow width (world units) along the foot of walls; 0 turns it off */
     this.ao = o.ao === undefined ? 5 : o.ao;
     /** animated sparkle on floor cells tagged 'water' or 'lava' */
@@ -6689,6 +6693,23 @@ Object.defineProperty(TileMap.prototype, 'slopes', { configurable: true, get() {
   if (this._slV !== this.version || this._sl === undefined) { this._slV = this.version; this._sl = false; const ty = this.types || {}; for (const k in ty) if (ty[k] && ty[k].slope) { this._sl = true; break; } }
   return this._sl;
 } });
+/* =============================================================================
+ * 13d. GRIP  how well a tile map's ground holds a foot, for the bodies that mind it (E.Mover's traction: section 17y).
+ *      new E.TileMap({ rows, legend: { '~': { floor: 'ice' } }, friction: { ice: .15, mud: .6 } })   // a floor, by its tag
+ *      types: { 3: { h: 24, friction: .15 } }                                                         // a block's top, a slope
+ *    1 holds as ground does, 0 not at all (the side views' tile types say it by the same name: section 16c).
+ *    map.frictionAt(x, y, z) is the grip under a point; a map that names none answers 1 everywhere.
+ * ============================================================================= */
+/** the grip of the ground under the world point (x, y) for feet at z (0 to 1; 1: as ground does): the friction of the
+ *  wall type whose top they stand on (types[id].friction), else of the floor's tag there (the map's friction table,
+ *  { tag: grip }), else 1 */
+TileMap.prototype.frictionAt = function (x, y, z = 0) {
+  const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), c = this.cell(cx, cy), near = HEIGHTS.step + .5;
+  if (c > 0) { const t = this.types[c], top = t.slope && this.topAt ? this.topAt(cx, cy, x, y) : t.h; if (Math.abs(top - z) <= near) return t.friction === undefined ? 1 : t.friction; }
+  if (z > near || !this.friction || !this.floorTags) return 1;   // (over the floor, on a rim or a solid: as ground does)
+  const f = this.friction[this.floorAt(x, y)];
+  return f === undefined ? 1 : f;
+};
 /* =============================================================================
  * 13b. MATERIALS  one open registry for every surface: wall faces, wall tops, floors, platform tiles and the faces of
  *    shapes (21e). A material is data: { color, pattern, ...the pattern's numbers, ramp, glow } or the shorthand
@@ -9327,6 +9348,7 @@ class Mover extends Body {
     this._step(dt, map, ctl, view);
     if (bk0) this._bkMeet(map, bk0);
     if (hs0) this._hsPost();
+    if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
@@ -9375,6 +9397,7 @@ class Mover extends Body {
     if (this.swinging && this._sgStep && this._sgStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (hung from a point: section 17n)
     if ((this.stun > 0 || this.downed || this.mercy > 0) && this._knStep && this._knStep(dt, map, jumpPressed)) return this;   // (knocked: section 17h)
     if (this.bonking && this._bkStep && this._bkStep(dt, map, jumpPressed)) return this;   // (thrown back off a wall: section 17s)
+    if (this.slipped > 0 && this._trDown && this._trDown(dt, map)) return this;   // (its feet gone from under it: section 17y)
     const ac = !!this.acrobatics && !!this._acro;   // (the acrobatic moves: section 17e)
     if (ac && (this.action || this.wall)) this._acEnd();
     if (this.action) {
@@ -9411,6 +9434,7 @@ class Mover extends Body {
       if (ac) this._acJump(mx, my, moving);   // (which jump of the family it is: a chain's, a long jump, a flip)
       if (this.cut < 1 && this._jcGo) this._jcGo();   // (as high as the button is held: section 17r)
     }
+    const tr = this.traction && this._trPre && this.onGround && map && !this.gliding ? this._trPre(map) : null;   // (slippery ground: section 17y)
     if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole or swung off a rail, it keeps its speed: sections 17n, 17o, 17p)
       if (an && this.onGround && !this.gliding) this._anRun(dt, mx, my, len, moving);   // (on the ground an analog body runs its own way: section 17q)
       else if (this.airSteer && this._asAir && !this.onGround && !this.gliding) this._asAir(dt, mx, my, len, moving, an);   // (in the air, by what it committed to: section 17t)
@@ -9420,6 +9444,7 @@ class Mover extends Body {
         if (dl <= a) { this.vx = tx; this.vy = ty; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
       }
     }
+    if (tr) this._trPost(dt, tr);
     return this._fall(dt, map);
   }
   /** the step's end: its speed moves it (the Body's step), gliding or falling, and a landing is read (fell, hurt, a roll) */
@@ -9551,6 +9576,7 @@ class Mover extends Body {
   /** the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing
    *  action's pose; extra is merged over it */
   rigState(extra) {
+    if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
     if (this._twF > 0 && !this._twNo()) extra = Object.assign({ spin: this._twO }, extra);   // (a twirl's last turn: section 17l)
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
@@ -9558,6 +9584,7 @@ class Mover extends Body {
     if (this.swimming && this._swRig) return this._swRig(extra);   // (afloat: section 17i)
     if ((this.stun > 0 || this.downed) && this._knRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._knRig(), extra);   // (knocked: section 17h)
     if (this.bonking && this._bkRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._bkRig(), extra);   // (off a wall: section 17s)
+    if (this.slipped > 0 && this._trRig) return this._trRig(extra);   // (down on slippery ground: section 17y)
     if (this.hanging && this._lgRig) return this._lgRig(extra);   // (from a ledge: section 17j)
     if (this.onPole && this._plRig) return this._plRig(extra);   // (on a pole: section 17o)
     if (this.onRail && this._rlRig) return this._rlRig(extra);   // (under a rail: section 17p)
@@ -11338,7 +11365,7 @@ Object.assign(Mover.prototype, {
     if (!map.slopes) return null;
     const g = map.slopeAt(this.x, this.y), k = Math.hypot(g[0], g[1]); if (k < 1e-6) return null;
     const t = map._slope(Math.floor(this.x / map.T), Math.floor(this.y / map.T)), s = t ? t.slide : undefined;
-    return s === false || (s !== true && k <= (this.steep === undefined ? .8 : this.steep)) ? null : [-g[0] / k, -g[1] / k, k];
+    return s === false || (s !== true && k <= (this.steep === undefined ? .8 : this.steep) * (this.traction && this._trF ? this._trF(map) : 1)) ? null : [-g[0] / k, -g[1] / k, k];   // (slippery ground is steeper than it looks: section 17y)
   },
   // the step (_step's; mx, my: the stick on the ground): true when the slide, or the scrabble before it, took it
   _hsStep(dt, map, mx, my) {
@@ -11364,7 +11391,7 @@ Object.assign(Mover.prototype, {
     let vx = this.vx, vy = this.vy; const sp = Math.hypot(vx, vy), g = map.slopeAt(this.x, this.y), k = Math.hypot(g[0], g[1]);
     if (!on) {   // ground it can walk: it gets up, or slides on, slowing
       if (sp < 14 || (moving && sp < this.run)) { this.sliding = false; this._hsOk = false; return false; }
-      const d = Math.max(0, sp - def(this.seatGrip, 150) * dt) / sp; vx *= d; vy *= d;
+      const d = Math.max(0, sp - def(this.seatGrip, 150) * (this.traction && this._trF ? this._trF(map) : 1) * dt) / sp; vx *= d; vy *= d;   // (by the ground's grip: section 17y)
     }
     const pull = k > 1e-6 ? def(this.seatPull, this.gravity) * k / (1 + k * k) : 0;   // (down its fall line: the slope's share of the pull, along the ground)
     if (pull) { vx -= g[0] / k * pull * dt; vy -= g[1] / k * pull * dt; }
@@ -11392,6 +11419,60 @@ Object.assign(Mover.prototype, {
     const s = this._hsScr, base = { x: this.x, y: this.y, z: this.z, vz: 0, facing: this.facing, air: false };
     return s && !this.sliding ? Object.assign(base, { vx: s[0], vy: s[1], crouch: false, sprint: false, land: 0 }, extra) : Object.assign(base, { vx: 0, vy: 0, slideOn: 'seat', sit: true }, extra);
   }
+});
+
+/* =============================================================================
+ * 17y. MOVER TRACTION  slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip:
+ *    section 13d). new E.Mover({ traction: true }) has it; without it every ground holds alike.
+ *      the grip   what its feet do to its speed along the ground in a step (a start, a stop, a turn) they do by the
+ *                 grip under them: on ice (.15) it is six times as long getting going, stopping and coming round,
+ *                 so at speed its turns and its stops slide. grip is the ground's under it (1 in the air)
+ *      slip       0 to 1: how far its feet have gone from under it. It grows while it asks the ground for more than
+ *                 the ground gives: the faster it goes and the harder it turns or brakes, the faster (slipGain:
+ *                 2.2 a second at the most on ground with no grip; hardly at all while it only speeds up the way it
+ *                 goes), and eases off (slipEase: 1.1 a second) as soon as it asks less: the stride saves it. The
+ *                 rig's state says slip meanwhile
+ *      down       at 1 it goes down: slipped is the seconds left of it (slipDown: .8), sat on the ground with no
+ *                 say, sliding on as far as the ground's grip lets it (slideGrip times it); then it is up, its slip
+ *                 gone. The rig's state says slip: 1 beside today's sit
+ *    With the downhill slide (section 17x) slippery ground is steeper than it looks: the steepest grade it walks is
+ *    steep times the grip, and its seat slides on further.
+ *    In a section of its own: a copy whose game never writes traction can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // the grip under it (the map's, section 13d): 1 in the air, with no map, or on a map that names none
+  _trF(map) { return this.onGround && map && map.frictionAt ? clamp(map.frictionAt(this.x, this.y, this.z), 0, 1) : 1; },
+  // before its feet change its speed (_step's): the speed it has and the ground's grip, where that is less than whole
+  _trPre(map) { const f = this._trF(map); return f < 1 ? [this.vx, this.vy, f] : null; },
+  // after (_step's; tr: _trPre's): the change is the grip's share of what its feet would have made, and what it asked
+  // of the ground beyond its grip is kept for its slip (_trEnd's)
+  _trPost(dt, tr) {
+    const x0 = tr[0], y0 = tr[1], f = tr[2], dx = this.vx - x0, dy = this.vy - y0, d = Math.hypot(dx, dy), sp = Math.hypot(x0, y0);
+    this.vx = x0 + dx * f; this.vy = y0 + dy * f;
+    const fwd = d > 1e-9 && sp > 1e-9 ? Math.max(0, (dx * x0 + dy * y0) / (d * sp)) : 0;   // (1 where it only speeds up the way it goes)
+    this._trAsk = (1 - f) * Math.min(1.5, d / dt / this.accel) * Math.min(1.5, sp / this.run) * lerp(1, .3, fwd);
+  },
+  // the step's end (update's): its slip, by what its feet asked of the ground this step; at 1 it goes down
+  _trEnd(dt, map) {
+    const def = (v, d) => v === undefined ? d : v, ask = this._trAsk || 0; this._trAsk = 0;
+    /** grip: with traction (section 17y), the grip of the ground under it, 0 to 1 (1 in the air and on plain ground) */
+    this.grip = this._trF(map);
+    if (this.slipped > 0) return;
+    /** slip: with traction (section 17y), how far its feet have gone from under it, 0 to 1 */
+    this.slip = clamp((this.slip || 0) + (ask * def(this.slipGain, 2.2) - def(this.slipEase, 1.1)) * dt, 0, 1);
+    if (this.slip >= 1 && this.onGround && !this.action && !this.heldBy && !this.sliding && !this.wall && !this.hanging && !this.swimming && !(this.stun > 0) && !this.downed && !this.bonking) {
+      /** slipped: with traction (section 17y), seconds left of being down after its feet went from under it (0: up) */
+      this.slipped = def(this.slipDown, .8); this.sprinting = this.crawling = false; if (this.trick && this._acEnd) this._acEnd();
+    }
+  },
+  // down (_step's): no say, sliding on by the ground's grip; true while it lasts
+  _trDown(dt, map) {
+    this.slipped -= dt; if (!(this.slipped > 0)) { this.slipped = 0; this.slip = 0; return false; }
+    const sp = Math.hypot(this.vx, this.vy), k = sp > 0 ? Math.max(0, sp - (this.slideGrip || 300) * this._trF(map) * dt) / sp : 0;
+    this.vx *= k; this.vy *= k; this.sprinting = false; this._jb = 0; this._fall(dt, map); return true;
+  },
+  // the rig's state down on slippery ground: beside today's sit
+  _trRig(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: this.vz, facing: this.facing, air: !this.onGround, slip: 1, sit: true }, extra); }
 });
 
 /* =============================================================================
