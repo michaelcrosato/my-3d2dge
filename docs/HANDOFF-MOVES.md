@@ -1435,6 +1435,17 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   to it, is as thin as the gap until he is out, and goes through at 24 a second, either way, with no jump in it. A
   map's cells are wider than either: the shelf and the gap are `map.solid` shapes (two slabs 7 apart; a shape 8 deep
   on a wall's face), and `sidleShelf: 18` sidles along a shelf one cell wide.
+  *In the playground (#NNN):* `sidle: true` on the yard's new body, and two stations in the south field, between the
+  ring's eight and the gestures' ground (`NARROW`, `PG.narrow`). **The shelf** (`sidle`): a wall 68 high with a top 40
+  high at either end of its south face, and between the tops a stone shelf 80 long and 8 deep at their height. Walking
+  east off the west top he is sidling after 28 steps, his back to the wall, and shuffles along it at 28 a second, with
+  or without the sprint button; at the east top he turns and walks on. With the stick let go he stands there sidling.
+  The stick straight out for a tenth of a second leaves him there; held, he steps off after .26 of a second and drops
+  the 40, unhurt. **The gap** (`squeeze`): two stones 40 long and 30 high, 7 apart. Walked into from the west he is
+  squeezing after 27 steps, a quarter turn to the gap and 3 wide for his 5, and goes through at 24 a second; a jump
+  there is not taken, and the stick west backs him out, the same shoulder leading. The band says SIDLING and SQUEEZING
+  THROUGH. Each sign stands by its reset point: the ring's sign and the gestures' reach that ground too, and a station
+  is read by the nearest sign.
 - **H8. Cover and peeking** (all four: Metal Gear Solid): against a low or a tall wall, the head and a shoulder lean out
   past the edge, a long way, so it reads at thirty pixels; forward vaults low cover.
 
@@ -1886,6 +1897,9 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
+- **H7, stations** (what #450 asks of the playground): #NNN. The switch: `sidle: true` on the yard's new body
+  (`PG.inYard.mover.sidle`). Its stations are the shelf and the gap (`#playground/yard/wanderer/new/sidle`,
+  `squeeze`).
 - **H6, the tip after #448** (what #448 asks of the playground: the beams' fifth line of how-to could say tap again):
   #452. No switch. In the playground: that line, and a check of the tap by the yard's own button.
 - **C9 with A3, stations** (what #446 asks of the playground): #451, its account; it went in with #452. The switches: `rollOn: true` and `swingDive:
