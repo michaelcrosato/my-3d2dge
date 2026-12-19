@@ -2948,6 +2948,7 @@ class Game {
     else {
       if (typeof o.canvas === 'string') o.canvas = document.getElementById(o.canvas.replace(/^#/, '')) || document.querySelector(o.canvas);
       if (!o.canvas) o.canvas = document.getElementById('screen') || document.querySelector('canvas') || Game._makeCanvas();
+      Game._fillPage(o.canvas);
     }
     if (typeof o.input === 'string') o.input = Input[o.input.toUpperCase()] || (warn('input:' + o.input, 'unknown input preset "' + o.input + '" (use DEFAULT, THIRDPERSON, PLATFORMER or SHMUP)'), Input.DEFAULT);
     /** o: the options the game was made with, the defaults filled in (view, res, expand, minW, minH, maxW, maxH, bg,
@@ -3038,10 +3039,13 @@ class Game {
     E.current = this;   // handy for tools and tests: My3D2dge.current is the latest game
     advise('E.Game', this.o, GAME, { whole: true });
   }
-  static _makeCanvas() {
-    const c = document.createElement('canvas'); c.id = 'screen';
-    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000;touch-action:none';   // fixed + inset 0 follows a phone's browser bars (100vh does not)
-    document.body.style.margin = '0'; document.body.appendChild(c); return c;
+  static _makeCanvas() { const c = document.createElement('canvas'); c.id = 'screen'; document.body.appendChild(c); Game._fillPage(c); return c; }
+  // a canvas no one gave a size (no CSS, no width or height: the browser's 300 x 150) fills the window. fixed and inset 0
+  // follow a phone's browser bars (100vh does not)
+  static _fillPage(c) {
+    const at = c.getBoundingClientRect ? c.getBoundingClientRect() : {};
+    if (at.width !== 300 || at.height !== 150 || c.hasAttribute('width') || c.hasAttribute('height') || c.style.width || c.style.height) return;
+    c.style.cssText += ';position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000;touch-action:none'; document.body.style.margin = '0';
   }
   /** internal buffer size in pixels (HUD layout) */
   get W() { return this.screen.W; }

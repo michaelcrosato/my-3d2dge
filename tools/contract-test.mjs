@@ -29,7 +29,8 @@
 //                  higher than 80, though a run still trails it; half a turn on the spot leaves it out at his side no
 //                  longer than a twentieth of a second (it would show edge-on, a stick at his hip)
 //   the traps      what the card once had to warn of: boot: false starts a game whose go() changes the scene, settings.reset
-//                  takes a setting's name too, a floor's color with its glow ([r, g, b, glow]) paints, not clear
+//                  takes a setting's name too, a floor's color with its glow ([r, g, b, glow]) paints, not clear; a page's
+//                  bare <canvas> fills the window
 //   advice         a mistake that would pass in silence gets a word in the console, once: an option misspelled or none, a
 //                  value no list has, a wrong intent, scene key or drawing option; and a game's own fields on a body, a
 //                  scene or a state get none (the full edition's, section 1c)
@@ -2028,6 +2029,12 @@ for (const [ed, file] of EDITIONS) {
   if (ed === 'full') {
     check(`${ed}: docs/ASSETS.md's examples draw without a warning: the shape, the solid, the sprite, the stool and every worked entry`, !K.warns.length && !K.still && K.withUse > 120 && K.solids >= 1 && K.icon && K.drawn.length === K.cards.length + 1, K.warns.join(' | ') + ' ' + JSON.stringify(K));
   } else check(`${ed}: docs/ASSETS.md's examples draw nothing and say so (r.shape, map.solid, E.shapeSprite are the full engine's)`, !K.still && !K.withUse && !K.solids && !K.icon && ['r.shape', 'map.solid', 'E.shapeSprite'].every(n => K.warns.some(w => w.includes(n))), K.warns.join(' | ') + ' ' + JSON.stringify(K));
+  // a page's bare <canvas id="screen">, with no CSS of its own, fills the window; one the page gave a size keeps it
+  for (const [tag, want] of [['<canvas id="screen"></canvas>', '900x500'], ['<canvas id="screen" width="300" height="150"></canvas>', '300x150'], ['<canvas id="screen" style="width:400px;height:200px"></canvas>', '400x200']]) {
+    const page = await browser.newPage({ viewport: { width: 900, height: 500 } }); await page.setContent('<!doctype html><body>' + tag + '</body>'); await page.addScriptTag({ content: readFileSync(join(root, file), 'utf8') });
+    const got = await page.evaluate(() => { new My3D2dge.Game({ res: 'ps1', loop: false }).start({ update() {}, draw() {} }); const b = document.getElementById('screen').getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
+    await page.close(); check(`${ed}: ${tag.length < 35 ? 'a bare canvas fills the window' : 'a canvas with a size keeps it'}`, got === want, got + ', want ' + want);
+  }
   // the complete games among the examples (API.md's quick start): they start, take a start press and play, without errors
   for (const x of EXAMPLES.filter(x => /^\(\(\) => \{/.test(x.code.trim()) && (!x.editions || x.editions.includes(ed)))) {
     const page = await browser.newPage(), errors = [];
