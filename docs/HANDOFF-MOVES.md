@@ -405,7 +405,7 @@ Codex's body or Dan's is fine, the owner has said (2026-12-17).
 
 ## Part A. What the engine has and the playground doesn't show
 
-**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are built too (#NNN); A3 is TM's, with C9. ([Working on it side by side](#working-on-it-side-by-side))
+**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are built too (#400); A3 is TM's, with C9. ([Working on it side by side](#working-on-it-side-by-side))
 
 No new engine code, but for A3: the playground's yard turns on what the Mover already does, and each gets its station
 and sign. (Under each item, what its station needs, from the code and from headless runs of the yard's own numbers on
@@ -608,7 +608,7 @@ and sign. (Under each item, what its station needs, from the code and from headl
   figure as he jumped by it; it is given his own feet now (`PG.platesOverHim`, for the case). One more is F2's, not mended here: on a pad the d-pad's right and down
   both move him and are the playground's hero and version buttons, and these stations use down for the roll, the
   charge and the drop through a plank; by the stick they are as written.
-  *Built, the yard's (#NNN):* five stations, each with a sign, its how-to, its words and an address
+  *Built, the yard's (#400):* five stations, each with a sign, its how-to, its words and an address
   (`#playground/yard/<hero>/new/<station>`). **The gap** (`gap`): an island of the hills' height three cells south of
   the ramps' top. `gapAssist` was on all along and nothing showed it: a jump at the edge at a walk is aimed for the
   far side and lands on it, and with the help off the same jump comes down in the gap, as his run's does (a sprint's
@@ -1534,7 +1534,7 @@ on. The table under the lists is what was there before the work was shared out.
   (`PG.inYard.mover.traction`) and the map's `friction` table. Its stations are the rink, the icy slope, the mud and
   the oil (`#playground/yard/wanderer/new/rink`, `icehill`, `mud`, `oil`), east of the slide: the yard is 86 x 28.
 - **A9's yard stations** (the helped gap, the climb down, the takedown, the block in whole steps, the rope reeled in
-  and paid out): #NNN. No switch of the engine's is new: `gapAssist` was on, the actions and `shove: { grid }` and
+  and paid out): #400. No switch of the engine's is new: `gapAssist` was on, the actions and `shove: { grid }` and
   `swinging.len` are the engine's as they stood. In the playground: `#playground/yard/wanderer/new/gap`,
   `climbdown`, `takedown`, `blocks`, `rope_swing`.
 - **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
@@ -1550,7 +1550,7 @@ stand on one another (the same three files), were tested together, and each keep
 | Part | What | Where it went | Left |
 |---|---|---|---|
 | 0 | mend first: the faults that stood under this plan (0.1 to 0.7 from reviews of the code, 0.8 to 0.20 from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7), v0.171.9 (0.20) | 0.21 to 0.26, found since |
-| A | what the engine has, in the playground | v0.173.0 (A1, A2, A4 to A8: seven stations of the yard; A9's side-course items: eight of the side course; an address for each); A9's yard stations (#NNN) | A3 |
+| A | what the engine has, in the playground | v0.173.0 (A1, A2, A4 to A8: seven stations of the yard; A9's side-course items: eight of the side course; an address for each); A9's yard stations (#400) | A3 |
 | B | the animation system's foundations | | all |
 | C | the feel: the courtyard test | | all |
 | D | ground that is not flat | | all |
