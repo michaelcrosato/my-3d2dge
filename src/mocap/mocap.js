@@ -243,6 +243,13 @@ function frameMix(m, a, w) {
 const OPTS = ['speed', 'fade', 'out', 'loop', 'hold', 'mask', 'at', 'blade', 'until', 'then', 'cues'];
 const UNTIL = { move: s => Math.hypot(s.vx || 0, s.vy || 0) > 12 };   // (walking: an enemy's slowest walk is about 25 units a second)
 const smooth = w => w * w * (3 - 2 * w);
+// the frame's switch (state frame, else the rig's option, else E.style.frame): with it a clip of the whole body, played with no
+// until, lets go by itself when the body walks, strikes, aims or casts. (Not one that holds its last pose, or that travels)
+const framed = (rig, s) => !!(s && s.frame !== undefined ? s.frame : rig.o.frame !== undefined ? rig.o.frame : (E.style || {}).frame);
+const busy = s => !!s && (UNTIL.move(s) || !!s.attack || !!s.point || s.pose === 'cast');
+// does it carry the body somewhere? (by the tools' measure: a fifth of the hip height and more. Less is a sway on the spot)
+const goes = c => !!c.keys[0].root && c.keys.some(k => Math.hypot(k.root[0] - c.keys[0].root[0], k.root[1] - c.keys[0].root[1]) >= 20);
+const yields = (c, o) => o.until === undefined && !o.mask && !o.hold && !goes(c);
 /**
  * A driven rig's clip player (rig.clips; Mocap.drive makes it). rig.update(dt, state) steps it: it keeps the clip's
  * clock, fades it in over the rig's own animation and out again, crosses from one clip into the next, and hands the
@@ -270,7 +277,9 @@ class Player {
    *   mask           'upper': only the chest, head and arms, over the rig's own legs (a reach while walking)
    *   at 0           seconds into the clip to start from
    *   blade false    a held sword follows the clip's fist (a sword clip); otherwise it keeps the rig's own angle
-   *   until          lets go by itself: 'move' when the state's vx, vy say the body walks, or a function (state, rig) => true
+   *   until          lets go by itself: 'move' when the state's vx, vy say the body walks, or a function (state, rig) => true.
+   *                  Left out, the clip has the body until it ends; with the frame on (state frame, the rig's option frame, or
+   *                  E.style.frame) one of the whole body lets go as the body walks, strikes, aims or casts (null: never)
    *   then           what follows a one-shot: a clip's name, [name, options], or a function (player) (it may play, or start
    *                  anything of the game's); with hold it runs once when the clip reaches its end
    *   cues           [[seconds, fn], ...]: fn(player) as the clip passes that moment (each time round a loop)
@@ -289,7 +298,7 @@ class Player {
     if (this._again >= 3) E.warn('clips-every-step', 'rig.clips.play("' + c.name + '") is called every step, so the clip starts over each time and stays on its first pose. Call it once, when it should start (if (!rig.clips.is("' + c.name + '")) rig.clips.play("' + c.name + '")), or name it in the state and it plays while it is named: rig.update(dt, { ...state, clip: "' + c.name + '" })');
     const fade = o.fade === undefined ? .12 : Math.max(0, o.fade), from = was && this.w > 0 && fade > 0 ? Float32Array.from(this._pose) : null;
     this._k = { c, n: 0, t: o.at || 0, fade, out: false, outT: o.out === undefined ? .2 : Math.max(0, o.out), loop: o.loop === undefined ? !!c.loop : !!o.loop, hold: !!o.hold, mask: o.mask || null, blade: !!o.blade,
-      until, then: o.then, cues: o.cues || null, from, mix: from ? fade : 0, ended: false };
+      until, yields: yields(c, o), then: o.then, cues: o.cues || null, from, mix: from ? fade : 0, ended: false };
     this.name = c.name; this.dur = c.dur; this.time = this._k.t; this.speed = o.speed === undefined ? 1 : o.speed; this.done = false;
     if (!was || fade <= 0) this.w = fade <= 0 ? 1 : 0;   // (crossing from a clip keeps its weight)
     return this;
@@ -304,10 +313,11 @@ class Player {
     return this;
   }
   /** let go at once and forget the clip the state named (rig.snap's); named: the state's clip, on at once at its full weight */
-  snap(named) {
+  snap(named, s) {
     this._k = null; this._key = null; this._keyO = {}; this._named = null; this._again = 0; this.moved[0] = this.moved[1] = 0; this.done = false; this.speed = 1; this._free();
     if (typeof named !== 'string' && !Array.isArray(named)) return this;
     const name = Array.isArray(named) ? named[0] : named, o = (Array.isArray(named) && named[1]) || {};
+    if (framed(this.rig, s) && busy(s) && yields(this.lib.need(name, 'state clip'), o)) return this;   // (the frame's rule)
     this.play(name, Object.assign({}, o, { fade: 0 })); this._key = name; this._keyO = o; return this;
   }
   _free() {
@@ -321,12 +331,24 @@ class Player {
     this._key = name; this._keyO = (Array.isArray(v) && v[1]) || {};
     if (name) this.play(name, this._keyO); else this.stop();
   }
+  // the state's clip of this step, by the frame's rule: it too lets go as the body walks or strikes, and comes back as it stands (one that had run
+  // to its end stays over). It never takes with it a clip that plays over it. Returns the clip the state still has on
+  _stateClip(want, s) {
+    const name = want ? Array.isArray(want) ? want[0] : want : null, o = (Array.isArray(want) && want[1]) || {}, over = this.playing && this.name !== name;
+    if (name && framed(this.rig, s) && busy(s) && !(this._key === name && this.done) && yields(this.lib.need(name, 'state clip'), o)) {
+      if (over) this._key = ''; else this._want(null);   // ('': let go of under a clip that plays over it)
+      return null;
+    }
+    if (name && over && this._key === '') { this._key = name; this._keyO = o; }   // (back under it: that one goes on into it at its end, as ever)
+    else this._want(want);
+    return want;
+  }
   /** one step of the clip, before the rig poses itself: its clock, its cues, its end, its weight, and the pose for the rig */
   _advance(dt, s) {
     let k = this._k; const rig = this.rig, L = this.lib, mv = this.moved; mv[0] = mv[1] = 0;
     if (!k) return;
     k.n++;   // (steps since it was played)
-    if (!k.out && k.until && k.until(s || {}, rig)) { this.stop(); if (!(k = this._k)) return; }
+    if (!k.out && (k.until ? k.until(s || {}, rig) : k.yields && framed(rig, s) && busy(s))) { this.stop(); if (!(k = this._k)) return; }
     const c = k.c, dur = c.dur, t0 = k.t, t1 = k.t = t0 + dt * this.speed, last = c.loop ? dur - 1e-6 : dur;   // (a loop's own last moment: at dur itself it reads as its start)
     const at = t => k.loop && dur > 0 ? ((t % dur) + dur) % dur : Math.min(Math.max(0, t), last);
     // how far a travelling clip carried the body this step (its root, in the rig's own size), round a loop's seam too
@@ -361,6 +383,106 @@ class Player {
   }
 }
 
+// a set's library, made once; a library as it is
+function libOf(lib, who) {
+  if (lib && lib.sample) return lib;
+  if (!(lib && lib.clips && LIBS.has(lib))) { const set = lib; lib = load(set, who); LIBS.set(set, lib); return lib; }
+  return LIBS.get(lib);
+}
+/**
+ * Mocap.action(set, name, o): a clip as an entry of E.ACTIONS, under the same contract as a pose written by hand (the
+ * engine's section 11c): E.ACTIONS.drink = Mocap.action(MOCAP.HERO, 'Drink', { mask: 'arm', until: 'jump', on: { clip: ... } }),
+ * then hero.play('drink') or rig.play('drink'). o: any field of an entry. beats: names for its moments, [[name, seconds], ...],
+ * which stretch the clip to their sum; left out it has one, 'clip', as long as the clip is. loop: the clip's own. blade: true
+ * lets a held sword follow the clip's fist. side: the hand the clip itself uses, -1 for a left-handed one; played for the other hand
+ * it is the clip in a mirror. The figure needs no Mocap.drive for it. A travelling clip stays on the spot.
+ */
+function action(set, name, o = {}) {
+  const lib = libOf(set, 'Mocap.action(set, name)'), c = lib.need(name, 'Mocap.action(set, name)'), buf = new Float32Array(lib.P * 3), last = c.loop ? c.dur - 1e-6 : c.dur;
+  const { blade, ...e } = o, part = !e.mask || e.mask === 'all' ? false : e.mask === 'upper' ? true : 'limb', own = o.side < 0 ? -1 : 1; let other = null;
+  return Object.assign({ beats: [['clip', c.dur]], loop: !!c.loop, pose: (J, w, rig, A) => lay(rig, lib, lib.sample(A.side === own ? c : other || (other = MR.mirror(c)), Math.min(last, A.all * c.dur), buf), w, part, !!blade, rig.spin || 0) }, e);
+}
+// a sampled pose laid over a rig's joints by w (0..1): the chest, head and arms alone (upper), or the whole body; upper 'limb': the arms and the
+// head as they hang from the rig's own shoulders, for a mask that leaves those alone. blade: a held sword
+// follows the fist. own: the rig's own turn this step, which the clip's heading takes over from as it fades in
+function lay(rig, lib, pose, w, upper, blade, own) {
+  const R = lib.rest, hipH = R.hipZ, ankleH = R.ankleZ, legSrc = R.thigh + R.shin, armSrc = R.up + R.fore + R.fist * .6, o = rig.o, J = rig.J, k = o.hipZ / hipH;
+  // the body's heading: where the chest faces, flat on the floor. The rig turns to it, so the clip is read in a frame
+  // turned with the body. A chest that faces up or down (lying, bent double) has no heading to trust: the rig faces ahead
+  let yaw = 0;
+  if (!upper) {
+    const c = lib.pt(pose, 'chest'), cf = lib.pt(pose, 'chestF'), fx = cf[0] - c[0], fy = cf[1] - c[1], fl = Math.hypot(fx, fy);
+    const trust = Math.max(0, Math.min(1, (fl / (Math.hypot(fx, fy, cf[2] - c[2]) || 1) - .3) / .3));
+    if (trust > 0) yaw = Math.atan2(fy, fx) * trust;
+  }
+  const pt = yaw ? n => turn(lib.pt(pose, n), -yaw) : n => lib.pt(pose, n);
+  const keep = w < 1 ? {} : null; if (keep) for (const key of DRIVEN) keep[key] = J[key] && J[key].slice();
+  const mid = (a, b) => V.lerp(pt(a), pt(b), .5), hipsS = mid('hipL', 'hipR'), shS = mid('shL', 'shR');
+  if (!upper) {
+    // a clip that dips below the ground (an in-place jump's pointed toes, a zombie climbing out of a grave) is lifted
+    // until its lowest point stands on it: the floor here hides nothing beneath it
+    let lo = 0; for (let i = 2; i < pose.length; i += 3) if (pose[i] < lo) lo = pose[i];
+    const hipC = V.add(V.mul(hipsS, k), [0, 0, -lo * k]), across = V.norm(V.sub(pt('hipR'), pt('hipL')));
+    J.hipC = hipC; J.hipL = V.add(hipC, V.mul(across, -o.hipHalf)); J.hipR = V.add(hipC, V.mul(across, o.hipHalf));
+    const legK = (o.legUpper + o.legLower) / legSrc;
+    for (const s of ['L', 'R']) {
+      const hip = J['hip' + s], hipSrc = pt('hip' + s), ank = pt('ankle' + s), knee = pt('knee' + s);
+      const footSrc = V.sub(ank, [0, 0, ankleH * Math.min(1, Math.max(0, 1 - (ank[2] - ankleH) / 300))]);   // the sole, not the ankle, touches the ground
+      let foot = V.add(hip, V.mul(V.sub(footSrc, hipSrc), legK)); if (foot[2] < 0) foot = [foot[0], foot[1], 0];
+      const hint = V.norm(V.sub(knee, V.lerp(hipSrc, ank, .5)));
+      const [kn, ft] = E.ik3(hip, foot, o.legUpper, o.legLower, hint); J['knee' + s] = kn; J['foot' + s] = ft;
+    }
+  }
+  if (upper !== 'limb') J.shC = V.add(J.hipC, V.mul(V.norm(V.sub(shS, hipsS)), o.torso));
+  const sAcross = V.norm(V.sub(pt('shR'), pt('shL')));
+  if (upper !== 'limb') { J.shL = V.add(J.shC, V.mul(sAcross, -o.shoulderHalf)); J.shR = V.add(J.shC, V.mul(sAcross, o.shoulderHalf)); }
+  const headC = V.lerp(pt('head'), pt('headTop'), .45);
+  J.head = V.add(J.shC, V.mul(V.norm(V.sub(headC, shS)), o.neck + o.headR));
+  const armK = (o.armUpper + o.armLower) / armSrc;
+  for (const s of ['L', 'R']) {
+    const sh = J['sh' + s], shSrc = pt('sh' + s), fist = pt('fist' + s), el = pt('elbow' + s);
+    const hand = V.add(sh, V.mul(V.sub(fist, shSrc), armK));
+    const hint = V.norm(V.sub(el, V.lerp(shSrc, fist, .5)));
+    const [e, h] = E.ik3(sh, hand, o.armUpper, o.armLower, hint); J['elbow' + s] = e; J['hand' + s] = h;
+  }
+  // a sword in a fist runs along the knuckles, out past the index finger (otherwise the blade keeps its resting angle)
+  if (blade) J.bladeDir = V.norm(V.sub(pt('indexR'), pt('pinkyR')));
+  // the frames the rig draws its details in (Humanoid._offsets): the chest's and the head's, as turned from how they sit
+  // at rest. Only a whole-body clip sets them; an upper-body one keeps the rig's own
+  const src = lib.set.sources[pose.src] || lib.set.sources[Object.keys(lib.set.sources)[0]], rest = src && src.rest;
+  const body = upper ? null : tiltFrom(V.sub(pt('neck'), pt('chest')), V.sub(pt('chestF'), pt('chest')), rest && rest.Cr);
+  const head = upper ? null : tiltFrom(V.sub(pt('headTop'), pt('head')), V.sub(pt('faceF'), pt('head')), rest && rest.Hr);
+  // the turn the rig is drawn with: the clip's heading, faded in with the clip over the rig's own (an attack's spin)
+  const spin = upper ? own : own * (1 - w) + yaw * w;
+  if (keep) {
+    const toM = yaw - spin, toK = own - spin;   // both poses into the frame the rig is drawn with, then blended
+    for (const key of upper ? UPPER : DRIVEN) if (keep[key]) {
+      const m = upper ? J[key] : turn(J[key], toM), kp = upper ? keep[key] : turn(keep[key], toK);
+      J[key] = key === 'bladeDir' ? V.norm(V.lerp(kp, m, w)) : V.lerp(kp, m, w);
+    }
+  }
+  rig.spin = spin;
+  rig.mocapTilt = body ? { body: frameMix(body, yaw - spin, w), head: frameMix(head, yaw - spin, w) } : null;
+  // lying on the back: the rig's knocked-down measure follows the torso (the game reads it: shadows, what a body on
+  // the floor can do); the face, hair and toes it draws around the joints lie with the body through mocapTilt
+  if (!upper) {
+    const d = V.sub(shS, hipsS), back = Math.max(0, -d[0]), side = Math.hypot(d[0], d[1]), tilt = Math.atan2(side, d[2]);
+    const down = side > 1e-6 ? Math.max(0, Math.min(1, tilt / (Math.PI / 2 * .96))) * back / side : 0;
+    rig.downW = (rig.downW || 0) * (1 - w) + down * w;
+    // and a weapon he is not holding up (no mocapBlade) drops flat on the floor beside the hand as he goes down
+    const kn = V.sub(pt('indexR'), pt('pinkyR')), kl = Math.hypot(kn[0], kn[1]);
+    if (!blade && down > 0 && kl > 1e-6 && J.bladeDir) J.bladeDir = V.norm(V.lerp(J.bladeDir, [kn[0] / kl, kn[1] / kl, -.08], Math.min(1, down * 1.5) * w));
+  }
+  // a sword never goes through the floor (hands planted in a cartwheel, a roll): the blade lowers no further than
+  // to lie along it
+  if (o.weapon === 'sword' && J.handR && J.bladeDir) {
+    const h = J.handR[2], b = J.bladeDir, L = o.bladeLen, floor = .3;
+    if (h + b[2] * L < floor && h > floor - L) {
+      const bz = (floor - h) / L, hl = Math.hypot(b[0], b[1]), r = Math.sqrt(Math.max(0, 1 - bz * bz));
+      J.bladeDir = hl > 1e-6 ? [b[0] / hl * r, b[1] / hl * r, bz] : [r, 0, bz];
+    }
+  }
+}
 /**
  * Mocap.drive(rig, lib): the rig can play clips. lib is a set (MOCAP.HERO) or a library (Mocap.load of one). It gives
  * the rig its clip player, rig.clips (play, stop: the Player above), which rig.update(dt, state) steps; a clip named in
@@ -375,17 +497,16 @@ class Player {
  */
 function drive(rig, lib) {
   if (!(rig instanceof E.Humanoid)) throw new Error('Mocap.drive(rig, set) needs a Humanoid (new E.Humanoid({...})), got ' + (rig === null ? 'null' : typeof rig) + ': a body (E.Mover, E.Platformer) is not its rig');
-  if (!lib || !lib.sample) { if (lib && lib.clips && LIBS.has(lib)) lib = LIBS.get(lib); else { const set = lib; lib = load(set, 'Mocap.drive(rig, set)'); LIBS.set(set, lib); } }   // a set: its library, made once
-  const base = E.Humanoid.prototype.solvePose, update = E.Humanoid.prototype.update, R = lib.rest, hipH = R.hipZ, ankleH = R.ankleZ;
-  const legSrc = R.thigh + R.shin, armSrc = R.up + R.fore + R.fist * .6;
+  lib = libOf(lib, 'Mocap.drive(rig, set)');
+  const base = E.Humanoid.prototype.solvePose, update = E.Humanoid.prototype.update;
   const player = rig.clips = rig.clips && rig.clips.lib === lib ? rig.clips : new Player(rig, lib);
   // the clip named in the state, then the player's step (the clip's clock, and this step's pose in rig.mocap), then the
   // rig's own update. Its own turn this step (an attack's spin) is read before the clip turns it: solvePose can run
   // more than once a step
   rig.update = function (dt, s) {
-    const want = s ? s.clip : undefined;   // (a name, [name, options] or null; a state's clip of another kind, a gun's rounds, is the game's own)
+    let want = s ? s.clip : undefined;   // (a name, [name, options] or null; a state's clip of another kind, a gun's rounds, is the game's own)
     const named = want === null || typeof want === 'string' || Array.isArray(want);
-    if (named) player._want(want);
+    if (named) want = player._stateClip(want, s);
     player._named = named && want ? (Array.isArray(want) ? want[0] : want) : null;   // (the clip the state names this step: a one-shot played over that loop goes back into it)
     player._advance(dt, s);
     this._ownSpin = null; return update.call(this, dt, s);
@@ -395,87 +516,12 @@ function drive(rig, lib) {
     const pose = this.mocap, w = this.mocapW === undefined ? 1 : Math.max(0, Math.min(1, this.mocapW));
     if (this._ownSpin == null) this._ownSpin = this.spin || 0;
     if (!pose || w <= 0) { this.mocapTilt = null; this.spin = this._ownSpin; return; }
-    const o = this.o, J = this.J, k = o.hipZ / hipH, upper = this.mocapMask === 'upper';
-    // the body's heading: where the chest faces, flat on the floor. The rig turns to it, so the clip is read in a frame
-    // turned with the body. A chest that faces up or down (lying, bent double) has no heading to trust: the rig faces ahead
-    let yaw = 0;
-    if (!upper) {
-      const c = lib.pt(pose, 'chest'), cf = lib.pt(pose, 'chestF'), fx = cf[0] - c[0], fy = cf[1] - c[1], fl = Math.hypot(fx, fy);
-      const trust = Math.max(0, Math.min(1, (fl / (Math.hypot(fx, fy, cf[2] - c[2]) || 1) - .3) / .3));
-      if (trust > 0) yaw = Math.atan2(fy, fx) * trust;
-    }
-    const pt = yaw ? n => turn(lib.pt(pose, n), -yaw) : n => lib.pt(pose, n);
-    const keep = w < 1 ? {} : null; if (keep) for (const key of DRIVEN) keep[key] = J[key] && J[key].slice();
-    const mid = (a, b) => V.lerp(pt(a), pt(b), .5), hipsS = mid('hipL', 'hipR'), shS = mid('shL', 'shR');
-    if (!upper) {
-      // a clip that dips below the ground (an in-place jump's pointed toes, a zombie climbing out of a grave) is lifted
-      // until its lowest point stands on it: the floor here hides nothing beneath it
-      let lo = 0; for (let i = 2; i < pose.length; i += 3) if (pose[i] < lo) lo = pose[i];
-      const hipC = V.add(V.mul(hipsS, k), [0, 0, -lo * k]), across = V.norm(V.sub(pt('hipR'), pt('hipL')));
-      J.hipC = hipC; J.hipL = V.add(hipC, V.mul(across, -o.hipHalf)); J.hipR = V.add(hipC, V.mul(across, o.hipHalf));
-      const legK = (o.legUpper + o.legLower) / legSrc;
-      for (const s of ['L', 'R']) {
-        const hip = J['hip' + s], hipSrc = pt('hip' + s), ank = pt('ankle' + s), knee = pt('knee' + s);
-        const footSrc = V.sub(ank, [0, 0, ankleH * Math.min(1, Math.max(0, 1 - (ank[2] - ankleH) / 300))]);   // the sole, not the ankle, touches the ground
-        let foot = V.add(hip, V.mul(V.sub(footSrc, hipSrc), legK)); if (foot[2] < 0) foot = [foot[0], foot[1], 0];
-        const hint = V.norm(V.sub(knee, V.lerp(hipSrc, ank, .5)));
-        const [kn, ft] = E.ik3(hip, foot, o.legUpper, o.legLower, hint); J['knee' + s] = kn; J['foot' + s] = ft;
-      }
-    }
-    J.shC = V.add(J.hipC, V.mul(V.norm(V.sub(shS, hipsS)), o.torso));
-    const sAcross = V.norm(V.sub(pt('shR'), pt('shL')));
-    J.shL = V.add(J.shC, V.mul(sAcross, -o.shoulderHalf)); J.shR = V.add(J.shC, V.mul(sAcross, o.shoulderHalf));
-    const headC = V.lerp(pt('head'), pt('headTop'), .45);
-    J.head = V.add(J.shC, V.mul(V.norm(V.sub(headC, shS)), o.neck + o.headR));
-    const armK = (o.armUpper + o.armLower) / armSrc;
-    for (const s of ['L', 'R']) {
-      const sh = J['sh' + s], shSrc = pt('sh' + s), fist = pt('fist' + s), el = pt('elbow' + s);
-      const hand = V.add(sh, V.mul(V.sub(fist, shSrc), armK));
-      const hint = V.norm(V.sub(el, V.lerp(shSrc, fist, .5)));
-      const [e, h] = E.ik3(sh, hand, o.armUpper, o.armLower, hint); J['elbow' + s] = e; J['hand' + s] = h;
-    }
-    // a sword in a fist runs along the knuckles, out past the index finger (otherwise the blade keeps its resting angle)
-    if (this.mocapBlade) J.bladeDir = V.norm(V.sub(pt('indexR'), pt('pinkyR')));
-    // the frames the rig draws its details in (Humanoid._offsets): the chest's and the head's, as turned from how they sit
-    // at rest. Only a whole-body clip sets them; an upper-body one keeps the rig's own
-    const src = lib.set.sources[pose.src] || lib.set.sources[Object.keys(lib.set.sources)[0]], rest = src && src.rest;
-    const body = upper ? null : tiltFrom(V.sub(pt('neck'), pt('chest')), V.sub(pt('chestF'), pt('chest')), rest && rest.Cr);
-    const head = upper ? null : tiltFrom(V.sub(pt('headTop'), pt('head')), V.sub(pt('faceF'), pt('head')), rest && rest.Hr);
-    // the turn the rig is drawn with: the clip's heading, faded in with the clip over the rig's own (an attack's spin)
-    const own = this._ownSpin, spin = upper ? own : own * (1 - w) + yaw * w;
-    if (keep) {
-      const toM = yaw - spin, toK = own - spin;   // both poses into the frame the rig is drawn with, then blended
-      for (const key of upper ? UPPER : DRIVEN) if (keep[key]) {
-        const m = upper ? J[key] : turn(J[key], toM), kp = upper ? keep[key] : turn(keep[key], toK);
-        J[key] = key === 'bladeDir' ? V.norm(V.lerp(kp, m, w)) : V.lerp(kp, m, w);
-      }
-    }
-    this.spin = spin;
-    this.mocapTilt = body ? { body: frameMix(body, yaw - spin, w), head: frameMix(head, yaw - spin, w) } : null;
-    // lying on the back: the rig's knocked-down measure follows the torso (the game reads it: shadows, what a body on
-    // the floor can do); the face, hair and toes it draws around the joints lie with the body through mocapTilt
-    if (!upper) {
-      const d = V.sub(shS, hipsS), back = Math.max(0, -d[0]), side = Math.hypot(d[0], d[1]), tilt = Math.atan2(side, d[2]);
-      const down = side > 1e-6 ? Math.max(0, Math.min(1, tilt / (Math.PI / 2 * .96))) * back / side : 0;
-      this.downW = (this.downW || 0) * (1 - w) + down * w;
-      // and a weapon he is not holding up (no mocapBlade) drops flat on the floor beside the hand as he goes down
-      const kn = V.sub(pt('indexR'), pt('pinkyR')), kl = Math.hypot(kn[0], kn[1]);
-      if (!this.mocapBlade && down > 0 && kl > 1e-6 && J.bladeDir) J.bladeDir = V.norm(V.lerp(J.bladeDir, [kn[0] / kl, kn[1] / kl, -.08], Math.min(1, down * 1.5) * w));
-    }
-    // a sword never goes through the floor (hands planted in a cartwheel, a roll): the blade lowers no further than
-    // to lie along it
-    if (o.weapon === 'sword' && J.handR && J.bladeDir) {
-      const h = J.handR[2], b = J.bladeDir, L = o.bladeLen, floor = .3;
-      if (h + b[2] * L < floor && h > floor - L) {
-        const bz = (floor - h) / L, hl = Math.hypot(b[0], b[1]), r = Math.sqrt(Math.max(0, 1 - bz * bz));
-        J.bladeDir = hl > 1e-6 ? [b[0] / hl * r, b[1] / hl * r, bz] : [r, 0, bz];
-      }
-    }
+    lay(this, lib, pose, w, this.mocapMask === 'upper', this.mocapBlade, this._ownSpin);
   };
   return rig;
 }
 
-return { load, Mannequin, drive, Player, LEGEND: MR.LEGEND };
+return { load, Mannequin, drive, action, Player, LEGEND: MR.LEGEND };
 })();
 // also window.Mocap (a top-level const is no property of window: a game that looked for window.Mocap found nothing, and its clips silently never played)
 if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;

@@ -667,6 +667,21 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   starts at something other than nothing gets its line in `_rest()`. Give it all of what the body is doing (`vx`, `vy`, `gait`),
   or a run starts again from a stand. `tools/moves/snap.mjs` drives a figure through every state of `tools/figure-states.mjs`,
   snaps it, and names any field that is not a new figure's: add your new state keys there.
+  *Built, the rest of it (Progress):* section 11c, one text in both editions. An entry of `E.ACTIONS` says all of an action
+  (`pose`, `mask`, `side`, `fade`, `out`, `loop`, `stay`, `rank`, `cancel`, `until`, `may`, `walk`, `contacts`, `on`, `word`, `instead`;
+  the section's header is the manual). Three ways to play it, by who has to know: `hero.play('drink')` for anything the game
+  must know about (a door, a drink, a pick-up: it runs on the body's clock, so Codex and Dan have it too, its beats and events; its picture is a line in a rig of their own); `rig.play('wave')` for what
+  is only to be seen; and **a word of the state** for the pose of a rule TM wrote: an entry named `bonk` with `word: true` shows
+  while the state says `bonk`, at the beat it names, and passes over the words in `instead` (`word: v => ...` says how a word that counts or names a side is read).
+  `Mocap.action(set, clip, o)` makes an entry of a clip. The figure shows one action at a time, laid after every pose of the body's own and before the limbs' lengths; `hand()`
+  and `tip()` answer without it during a blow, an aim or a cast, and a blow's wind-up starts from the joints without it. What lets go
+  stands still and fades over `out`: `_handOver` is the one place where B5 puts a carried offset instead (a hit that cuts a roll
+  upside down still jumps, up to 24 units in a step, until then). New calls, so no switch; `frame` turns on what changes for
+  the clips a game plays today (`docs/CLIPS.md`): the day it is on, the playground's hard landing needs `until: null`
+  (`93-playground.js`, `Land_Three_Point`). **Left to C1:** the ways out of the moves of the body (a roll, a vault, a hop
+  down, the get-up) keep today's rule, `until` and `may` on them included. **Left to B9:** an elbow that is nearly straight in the
+  middle of a slow fade can bend over to its other side in a step (9 units, with a fade of .25 s; not seen at .06). The tests:
+  `tools/moves/act.mjs` (the contract), `act-figure.mjs`, `act-body.mjs`, `act-clip.mjs`.
 - **B3. Masks, few** (all four): the whole body, the upper body, one arm (either: a light carry leaves the other free to
   press or open; Carbon), the head. Carrying, aiming, gesturing and reacting compose instead of each needing a
   combination of its own. (A clip has the one mask today, the upper body.)
@@ -1389,6 +1404,9 @@ has to say, the game does), P reads them.
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |
 | `hotFoot` | -1 or 1 | the foot it snatches up off something that hurts (1: the right) | G5 |
 | `burning` | `true` | it is on fire (the game says so, as it does `limp`) | G5 |
+| `act`, `actN`, `actSide` | an entry of `E.ACTIONS`; one number, never falling, that says which play it is and how far on; -1 (the left hand) | what the body is doing for a while (`hero.play`, `hero.doing`): the engine sends them by itself | B2 |
+| `act` with `actBeat`, `actU` | a beat's name; 0 to 1 through it | the same by hand, for a station or a picture that shows one moment | B2 |
+| `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1) | G8 |
 
 How to use them:
@@ -1462,6 +1480,8 @@ on. The table under the lists is what was there before the work was shared out.
 - B1, the poser in its layers: #367. No switch: the figure is the same, bit for bit. (A game's own pose that moved more than
   the joints, the rig's spin or its cape, would differ: the cape follows it now. None here does.) `rig.layers()` for a tool.
 - B2, its first part, `rig.snap(state)`: #383. No switch: a call nobody makes until a game does.
+- B2, the frame: actions (`hero.play`, `rig.play`, a word of the state, `Mocap.action`): #390. Switch: none for what is new (it is off until
+  something is played); `frame` for a whole-body clip letting go by itself.
 
 ### TM
 
@@ -1474,6 +1494,7 @@ on. The table under the lists is what was there before the work was shared out.
 - D1, slopes in the ground views, in both editions: #382. The switch: a wall type with `slope` (`types: { 5: { h: 24, slope: 'e' } }`; `h0` for the next cell of a hill); a map with none is what it was. New: `map.topAt`, `map.slopeAt`, `map.slopes`. The rig's state says `grade` and `camber` on one; the gait is P's (D2).
 - D3, the rule (past the steepest grade it walks, it sits down and slides): #385. The switch: `hillSlide` (`new E.Mover({ hillSlide: true })`); `steep`, `scrabble`, `seatPull`, `seatTop`, `seatTurn`, `seatBrake`, `seatGrip`; a slope's type may say `slide: true` or `slide: false`. The rig's state says `slideOn: 'seat'` beside today's `sit`; the pose is P's.
 - D4, the rule (slippery ground: the map's grip, and a body that minds it): #387. The map: `friction` by floor tag and by wall type, `map.frictionAt`. The switch: `traction` (`new E.Mover({ traction: true })`); `slipGain`, `slipEase`, `slipDown`. The rig's state says `slip`, and down `slip: 1` beside today's `sit`; the pose is P's.
+- D5, the rule (it says what it feels of the floor it rides): #389. The switch: `brace` (`new E.Mover({ brace: true })`); `braceFull`, and `tremor` for the game to set. The rig's state says `brace`, `braceBy: 'floor'` and `braceDir`; a belt, wind and water are G4's; the pose is P's.
 
 ### IY
 
