@@ -686,6 +686,10 @@ function thirdPerson(E, ed) {
   const body = { x: 10, y: 10, z: 0 }, s = new E.Action('slide', { body }); let n = 0; while (s.update(1 / 120)) n++;
   delete E.ACTIONS.slide;
   check(`${ed}: your own E.ACTIONS entry plays on any { x, y, z }`, Math.abs(s.duration - .5) < 1e-12 && body.x === 30 && s.done && n > 50 && n < 62, [s.duration, body.x, s.done, n].join(' '));
+  // a hop down lasts longer the deeper it goes, as a fall does (the square root): .34 s on the level, twice that from 90
+  const hopT = (drop, o = {}) => { const b = { x: 0, y: 0, z: drop }, A = new E.Action('hopDown', Object.assign({ body: b, to: { x: 20, y: 0, z: 0 } }, o)); let k = 1; while (A.update(1 / 240)) k++; return Math.hypot(b.x - 20, b.z) < 1e-9 ? k / 240 : NaN; };
+  const hops = [hopT(0), hopT(30), hopT(90), hopT(90, { speed: 2 })];
+  check(`${ed}: a hop down lasts longer the deeper it goes`, [.34, .34 * Math.SQRT2, .68, .34].every((t, i) => Math.abs(hops[i] - t) < .005) && E.ACTIONS.hopDown.beats[0][1] === .34, hops.map(t => t.toFixed(3)).join(' '));
   const hero = new E.Mover({ x: 50, y: 50 }), guard = new E.Mover({ x: 62, y: 50 }); hero.facing = guard.facing = 0;
   const td = hero.play('takedown', { other: guard }); while (td.update(1 / 120));
   check(`${ed}: a takedown moves two bodies and leaves the other down`, td.other === guard && td.otherState().down === 1 && Math.hypot(guard.x - hero.x, guard.y - hero.y) < 14, JSON.stringify(td.otherState()));

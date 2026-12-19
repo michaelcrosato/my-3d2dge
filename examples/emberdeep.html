@@ -16387,7 +16387,7 @@ const ACTIONS = {
     setup(A) {
       if (!A.o.to) throw new Error('E.Action("hopDown") needs { to }: the spot below, as map.drop(body, dir) gives it');
       const f = A.start, t = A.o.to; A.from = f; A.end = t; A.facing = Math.atan2(t.y - f.y, t.x - f.x) || A.body.facing || 0;
-      A.scale = Math.sqrt(1 + Math.max(0, (f.z || 0) - (t.z || 0)) / 30);   // deeper drops take longer (falls go as the square root)
+      A.beats = [['hop', .34 * Math.sqrt(1 + Math.max(0, (f.z || 0) - (t.z || 0)) / 30)]];   // deeper drops take longer (falls go as the square root)
     },
     at(A, b, u) {
       const p = _p(A.from, A.end, u); p.z = lerp(A.from.z || 0, A.end.z || 0, u * u) + Math.sin(u * Math.PI) * 6;   // the Pokémon ledge hop: up a little, then down

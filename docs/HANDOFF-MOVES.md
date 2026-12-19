@@ -269,7 +269,8 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
   cell's block 4.5 under its top, more by what it moved that step, and a step up is 5 (`stepUp`, section 16). One of two
   cells to a row does not. In both editions.
 - **0.26. Every hop down takes .34 s, whatever the drop**: `E.ACTIONS.hopDown` (section 17b) works out how much longer a
-  deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it.
+  deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it. *Mended:* it sets the
+  beat's length now, .34 s on the level, .39 from 10, .55 from 48.
 
 The side course has its ways round the first five (A9, at its end). Each can go once its fault is mended: IY's.
 
@@ -1306,7 +1307,7 @@ on. The table under the lists is what was there before the work was shared out.
 
 ### P
 
-Nothing yet.
+- 0.26, the hop down's time: pull request PRNUM. No switch (a fault).
 
 ### TM
 
