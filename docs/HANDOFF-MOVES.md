@@ -1441,11 +1441,12 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   east off the west top he is sidling after 28 steps, his back to the wall, and shuffles along it at 28 a second, with
   or without the sprint button; at the east top he turns and walks on. With the stick let go he stands there sidling.
   The stick straight out for a tenth of a second leaves him there; held, he steps off after .26 of a second and drops
-  the 40, unhurt. **The gap** (`squeeze`): two stones 40 long and 30 high, 7 apart. Walked into from the west he is
-  squeezing after 27 steps, a quarter turn to the gap and 3 wide for his 5, and goes through at 24 a second; a jump
-  there is not taken, and the stick west backs him out, the same shoulder leading. The band says SIDLING and SQUEEZING
-  THROUGH. Each sign stands by its reset point: the ring's sign and the gestures' reach that ground too, and a station
-  is read by the nearest sign.
+  the 40, unhurt. **The gap** (`squeeze`): two stones 40 long and 30 high, 7 apart, the gap running north and south so
+  that the views that look from the south see him in it from its mouth (run east and west, the near stone hid all of
+  him but his outline). Walked into from the south he is squeezing after 27 steps, a quarter turn to the gap and 3
+  wide for his 5, and goes through at 24 a second; a jump there is not taken, and the stick south backs him out, the
+  same shoulder leading. The band says SIDLING and SQUEEZING THROUGH. Each sign stands by its own thing, clear of the
+  ring's sign and the gestures', which reach that field too: a station is read by the nearest sign.
 - **H8. Cover and peeking** (all four: Metal Gear Solid): against a low or a tall wall, the head and a shoulder lean out
   past the edge, a long way, so it reads at thirty pixels; forward vaults low cover.
 

@@ -1458,26 +1458,26 @@ check(nw.out.stays && nw.out.n >= 24 && nw.out.n <= 40 && nw.out.fell && !nw.out
 check(nw.shot && await ev(() => __ed.PG.tools.held), 'on the shelf\'s middle and time stopped: the picture is of him with his back to the wall');
 await page.waitForTimeout(400); await shot('10-sidle'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the shelf\'s picture');
 await ev(() => { __ed.PG.spot('squeeze'); __ed.game.setView('topdown'); }); await standing(); await station('squeeze');
-const sq = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, G = PG.narrow.gap, R = { said: [], r0: M().r, x0: G.x - G.len / 2, x1: G.x + G.len / 2 };
+const sq = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, G = PG.narrow.gap, R = { said: [], r0: M().r, gx: G.x, y0: G.y + G.len / 2, y1: G.y - G.len / 2 };
   const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
   g.setView('topdown');
-  // into the gap's west mouth with the stick held east, and through
-  I.hold('right', true); const T = R.thru = { n: until(() => !!M().squeezing, 200), x: M().x }; run(60); const st = M().rigState(), xa = M().x; run(60);
-  Object.assign(T, { v: (M().x - xa) * 2, r: M().r, lead: M().squeezing, rig: st.squeeze, facing: M().facing, y: M().y });
+  // into the gap's south mouth with the stick held north, and through: it runs north and south, so that the views that look from the south see him in it
+  I.hold('up', true); const T = R.thru = { n: until(() => !!M().squeezing, 200), y: M().y }; run(60); const st = M().rigState(), ya = M().y; run(60);
+  Object.assign(T, { v: (ya - M().y) * 2, r: M().r, lead: M().squeezing, rig: st.squeeze, facing: M().facing, x: M().x });
   I.tap('jump'); run(20); T.jump = M().onGround && M().z < .5 && !!M().squeezing;
-  T.out = until(() => !M().squeezing, 600); T.outX = M().x; T.rOut = M().r; run(20); T.walks = sp(); I.hold('right', false); run(30);
+  T.out = until(() => !M().squeezing, 600); T.outY = M().y; T.rOut = M().r; run(20); T.walks = sp(); I.hold('up', false); run(30);
   // in again, and back out the way he came
-  PG.spot('squeeze'); run(10); I.hold('right', true); until(() => !!M().squeezing && M().x > G.x + 8, 400); I.hold('right', false); const B = R.back = { in: !!M().squeezing, x: M().x, lead: M().squeezing }; run(30); B.stands = !!M().squeezing && sp() < 1;
-  I.hold('left', true); run(30); const xb = M().x; run(60); B.v = (M().x - xb) * 2; B.same = M().squeezing === B.lead; B.out = until(() => !M().squeezing, 600); I.hold('left', false); run(20); B.outX = M().x; B.r = M().r;
+  PG.spot('squeeze'); run(10); I.hold('up', true); until(() => !!M().squeezing && M().y < G.y - 8, 400); I.hold('up', false); const B = R.back = { in: !!M().squeezing, y: M().y, lead: M().squeezing }; run(30); B.stands = !!M().squeezing && sp() < 1;
+  I.hold('down', true); run(30); const yb = M().y; run(60); B.v = (M().y - yb) * 2; B.same = M().squeezing === B.lead; B.out = until(() => !M().squeezing, 600); I.hold('down', false); run(20); B.outY = M().y; B.r = M().r;
   // for the picture: in the gap's middle, time stopped
-  PG.spot('squeeze'); run(10); I.hold('right', true); until(() => !!M().squeezing && M().x > G.x, 400); I.hold('right', false); run(4); R.shot = !!M().squeezing; g.setView('threequarter'); PG.tool('step');
+  PG.spot('squeeze'); run(10); I.hold('up', true); until(() => !!M().squeezing && M().y < G.y, 400); I.hold('up', false); run(4); R.shot = !!M().squeezing; g.setView('threequarter'); PG.tool('step');
   return R; });
-check(sq.thru.n >= 0 && sq.thru.n < 80 && Math.abs(sq.thru.x - sq.x0) < 8 && Math.abs(sq.thru.lead) === 1 && sq.thru.rig === sq.thru.lead && sq.thru.r < 3.6 && sq.thru.r >= 2.9 && Math.abs(Math.abs(sq.thru.facing) - Math.PI / 2) < .25 && sq.said.includes(FNQ),
+check(sq.thru.n >= 0 && sq.thru.n < 80 && Math.abs(sq.thru.y - sq.y0) < 8 && Math.abs(sq.thru.lead) === 1 && sq.thru.rig === sq.thru.lead && sq.thru.r < 3.6 && sq.thru.r >= 2.9 && Math.abs(Math.sin(sq.thru.facing)) < .25 && sq.said.includes(FNQ),
   `walked into the gap between the stones he is squeezing after ${sq.thru.n} steps (the yard says ${FNQ}): a quarter turn to the gap, a shoulder first, and as thin as it (${nf2(sq.thru.r)} for his ${sq.r0})`);
-check(Math.abs(sq.thru.v - 24) < 2 && Math.abs(sq.thru.y - 496) < 1 && sq.thru.jump, `he goes through at ${nf(sq.thru.v)} a second, and a jump pressed in the gap is not taken`);
-check(sq.thru.out > 0 && sq.thru.outX > sq.x1 - 4 && sq.thru.outX < sq.x1 + 12 && sq.thru.rOut === sq.r0 && sq.thru.walks > 40, `out of its east mouth (x ${nf(sq.thru.outX)}) he is his own width again and walks on`);
-check(sq.back.in && sq.back.stands && sq.back.v < -20 && sq.back.v > -28 && sq.back.same && sq.back.out > 0 && sq.back.outX < sq.x0 + 2 && sq.back.r === sq.r0, `in the gap with the stick let go he stands there, side on; the stick west backs him out the way he came at ${nf(-sq.back.v)}, the same shoulder to the stones`);
-check(sq.shot && await ev(() => __ed.PG.tools.held), 'in the gap\'s middle and time stopped: the picture is of him side on between the stones');
+check(Math.abs(sq.thru.v - 24) < 2 && Math.abs(sq.thru.x - sq.gx) < 1 && sq.thru.jump, `he goes through at ${nf(sq.thru.v)} a second, and a jump pressed in the gap is not taken`);
+check(sq.thru.out > 0 && sq.thru.outY < sq.y1 + 4 && sq.thru.outY > sq.y1 - 12 && sq.thru.rOut === sq.r0 && sq.thru.walks > 40, `out of its north mouth (y ${nf(sq.thru.outY)}) he is his own width again and walks on`);
+check(sq.back.in && sq.back.stands && sq.back.v > 20 && sq.back.v < 28 && sq.back.same && sq.back.out > 0 && sq.back.outY > sq.y0 - 2 && sq.back.r === sq.r0, `in the gap with the stick let go he stands there, side on; the stick south backs him out the way he came at ${nf(sq.back.v)}, the same shoulder to the stones`);
+check(sq.shot && await ev(() => __ed.PG.tools.held), 'in the gap\'s middle and time stopped: the picture is of him side on between the stones, seen from its mouth');
 await page.waitForTimeout(400); await shot('10-squeeze'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the gap\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
