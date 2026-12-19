@@ -11,7 +11,7 @@ plays in every classic view.
 2. **A name.** `API-INDEX.md` in the repository (github.com/michaelcrosato/my-3d2dge) has every public name on a line of its
    own: search it, never read it whole. Members go by their instance's name: `rig.`, `mover.`, `map.`, `talk.`. With the engine
    file alone, search that: the doc comment by a name says the same.
-3. **How to make a genre, a look, an animation good:** the recipes in `AI_GUIDE.md`, in the repository.
+3. **How to make a genre, a look, an animation good:** the guide, `AI_GUIDE.md`: a recipe for each genre. `dist/my-3d2dge.js` has it right after this card: search it.
 4. **Real 3D** (`E.World3D`) is a second file, `dist/my-3d2dge-3d.js`; its header is its manual.
 
 **The engine is yours to change:** fix, extend or rewrite any of it.
@@ -316,8 +316,8 @@ clock   pos -> { t, step, beat, bar }, onBeat(fn), at(step, fn), tempo(bpm), lay
 ```
 legend    a number: a wall type; a string: a spawn tag; { tile, floor: 'water', spawn, block: true }: any of them together (block: walkers stop there, jumpers pass over)
 types     { h: height, face: 'brick' | 'stone' | 'rock' | 'plank' | 'timber' | 'plaster' | 'hedge' | 'none', roof: 'speckle' | 'plain' | 'tiles' | 'slab' | 'leaves' | 'grass',
-            side: '#hex', top: '#hex', cut: true (drops low in front of the floor), slope, friction, windows, door, shutters, balcony, arch, decorate(face) } (13b)
-floorTex  (x, y, floorTag) => [r, g, b]: E.tex.flagstone, grass, dirt, water, planks, checker, plain, each (x, y, { base, dark, light }); or floorMat: a material's name
+            side: '#hex', top: '#hex' (left out: the materials' own colors), cut: true (drops low in front of the floor), slope, friction, windows, door, shutters, balcony, arch, decorate(face) } (13b)
+floorTex  (x, y, floorTag) => [r, g, b]: E.tex.flagstone, grass, dirt, water, planks, checker, plain, each (x, y) or with colors of yours (x, y, { base, dark, light }); or floorMat: a material's name
 read      find(tag), findAll(tag) -> { x, y, cx, cy }; cell(cx, cy), toCell(x, y), center(cx, cy), height(cx, cy), heightAt(x, y), floorAt(x, y), bounds(view), walkable(cx, cy)
 change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, block); fill(cx, cy, w, h, id). Walls, sight and paths follow
 ```
@@ -341,31 +341,28 @@ draw      draw(r) right after the sky; drawWater(r) after the actors
 
 ## Bodies
 All are driven alike: options in the constructor (or set later as fields), `update` once a step, then `rig.update(dt, body.rigState())` poses the figure for whatever the body does.
-**An option you don't name is off.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
+**An option you don't name is off; a call is always there.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
 
 **Body** (17; enemies, bombs, balls, crates): `new E.Body({ x, y, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2 })`. Set `vx`, `vy`, then `update(dt, map)`; `push(vx, vy, vz)` knocks it back,
-`jump(v)`; read `z`, `onGround`, `landed`, `hitWall`, `bounced`, `riding`. It walks over tops lower than its feet plus `step`; `stepDown` is how deep a step it walks down with no fall.
+`jump(v)`, `place(x, y, z)` puts it somewhere standing still; read `z`, `onGround`, `landed`, `hitWall`, `bounced`, `riding`. It walks over tops lower than its feet plus `step`; `stepDown` is how deep a step it walks down with no fall.
 
 **Mover** (17c; a hero or a guard in a ground view): `hero = new E.Mover({ x, y, climbAny: true, ... })`, then each step `hero.update(dt, map, game.input)`, or for an AI `{ move: [dx, dy], sprint, crouch, jump, jumpPressed }`.
 Every Mover walks 50, runs 85, sprints 125 and sneaks 32 (`walk`, `run`, `sprintSpeed`, `sneak`). A jump press does what the place asks: climbs a ledge up to `climbMax` 82, vaults a wall up to `vault` 14, leaps a gap, hops down a drop
-up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 it sets `hurt`. In deep water or a pit `inHazard` is true: `respawn()` goes back to `lastSafe`. `dodge(dir)` rolls; `play('takedown', { other: guard })` (17b).
+up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 it sets `hurt`. In deep water or a pit `inHazard` is true: `respawn()` goes back to `lastSafe`. `dodge(dir)` rolls; `play('takedown', { other: guard })` (17b);
+`place(x, y, z)` puts it somewhere with nothing left of what it was doing (a checkpoint, a test). An option and a call never share a name: `{ knock: true }` would take the call's place.
 
-| Option or call | What the body does | Read, set | Section |
+| Option, off until you give it | What the body does | Read, set | Section |
 |---|---|---|---|
-| `climbAny: true` | climbs any wall: jump at it, the stick moves it over the face, jump leaps up, crouch lets go (`climbMax: 30`: low roofs too) | `wall` | 17c |
+| `climbAny: true` | climbs any wall: jump at it, up the screen is up the wall, jump leaps up, crouch (or down at its foot) lets go (`climbMax: 30`: low roofs too) | `wall` | 17c |
 | `glide: true` | a jump press in the air opens a glide; a press, the ground or a wall ends it | `gliding`, `lift` (an updraft) | 17c |
 | `staminaMax: 100` | climbing, gliding and sprinting spend it, standing refills it | `stamina`, `exhausted`, `tire` | 17c |
 | `crawl: true` | crouched, it goes on hands and knees | `crawling` | 17c |
 | `acrobatics: true` | double and triple jump, long jump, backflip, side flip, ground pound, dive, wall kick (`{ dive: false }` leaves one out) | `dive()`, `trick`, `jumpN`, `slammed` | 17e |
 | `grab: true` | picks up, carries and throws an `E.Body` or a stunned `E.Mover` | `take(thing)`, `toss({ at })`, `putDown()`, `holding`; on the thing `thrown`, `crashed` | 17f |
 | `lively: true` | leans on walls, teeters at a drop, balances on a beam, pants, fidgets left alone; its head looks where it goes | `pushing`, `teetering`, `idle`, `notice` | 17g |
-| `knock(from, o)` | takes a hit: shoved and flinching, or `{ down: true }` thrown flat; false while nothing can hurt it | `invulnerable`, `mercy`, `downed` | 17h |
 | `swim: true` | deep water is open to it: it swims, and a jump climbs out onto a low bank | `swimming`, `splash` | 17i |
 | `ledge: true` | catches a lip it falls just short of: hangs, shimmies, pulls up or lets go | `hanging`, `caught` | 17j |
-| `stomp(thing)` | true on the step it lands on the thing's top, and it springs off | `stompN`, `stompBounce` | 17k |
-| `twirl()`, `twirlHit(thing)` | whirls round: a hit all about it, a small lift in the air, a spin jump | `twirling`, `twirlSpin` | 17l |
 | `shove: true` | pushes (with an action named `pull`, pulls) the solids marked `pushable`; `{ grid: 16 }` by whole steps | `shoving`, `shoveStep` | 17m |
-| `swingFrom(x, y, z, len)` | swings on a rope from a point: the stick pumps, jump lets go with its speed, a shorter `len` reels in | `swinging`, `release()` | 17n |
 | `poles: [{ x, y, z, h, r }]` | climbs a pole it jumps at; jump kicks off it, or leaps from its top | `onPole`, `perched` | 17o |
 | `rails: [{ x, y, z, x2, y2, z2 }]` | goes hand over hand under a rail; `slide: true` on one makes it a zip line | `onRail` | 17p |
 | `analog: true` | runs by the stick's push and the trigger's travel, with weight, skids and a natural gait | `lock = thing`, `limp`, `wade`, `skidding` | 17q |
@@ -380,32 +377,40 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `gripSlip: true` | holding on, a first hit or a spent breath takes one hand off and a second lets go; `kickOff: true` names a kick off a hang | `slipHand` | 19 |
 | `ladders: [{ x, y, h, face }]` | climbs a ladder it walks or jumps into: the stick climbs, sprint slides down, jump leaps off, and it goes over the top | `onLadder` | 19b |
 | `plunge: true` (with `swim`) | says how it met the water until it swims: feet first, in a dive, or flat on its belly | `plunging`, `flopped` | 19c |
-| `stumble: true`, `trip(from)` | a curb met at a sprint, a hard landing on the move or a trip pitches it forward, and the run goes on | `stumbling`, `stumbled` | 19d |
+| `stumble: true` | a curb met at a sprint, a hard landing on the move or the game's `trip()` pitches it forward, and the run goes on | `stumbling`, `stumbled`, `trip(from)` | 19d |
 | `hotGround: true` (or its floor tags) | on a floor that hurts its feet it hops from foot to foot; on fire (`burning`, the game's to set) it cannot stand still | `hotFoot`, `stung`, `burning` | 19e |
 | `breakfall: true` | thrown down by a hard hit, a jump or roll press as it comes down turns the landing into a roll back onto its feet | `breakfell`, `breakfallTime` | 19f |
-| `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS` | `doing`, `action` | 11c, 17b |
+
+| Call, on every Mover | What the body does | Read, set | Section |
+|---|---|---|---|
+| `knock(from, o)` | takes a hit: shoved and flinching, or `{ down: true }` thrown flat; false while nothing can hurt it | `invulnerable`, `mercy`, `downed` | 17h |
+| `stomp(thing)` | true on the step it lands on the thing's top, and it springs off | `stompN`, `stompBounce` | 17k |
+| `twirl()`, `twirlHit(thing)` | whirls round: a hit all about it, a small lift in the air, a spin jump | `twirling`, `twirlSpin` | 17l |
+| `swingFrom(x, y, z, len)` | swings on a rope from a point: the stick pumps, jump lets go with its speed, a shorter `len` reels in | `swinging`, `release()` | 17n |
+| `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS`; several at once where their masks share no joint | `doing`, `does(name)`, `action` | 11c, 17b |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
 Built in: coyote time, jump buffering, a jump as high as the button is held, slopes, ladders, dropping through one-ways (down + jump). Read `onGround`, `jumped`, `landed`, `facing` (1 | -1), `air`, `climbing`, `hitWall`, `bumped`.
 `solids` are moving platforms you move yourself, `{ x, z, w, h, vx, vz }`; riders are carried.
 
-| Option or call | What the body does | Read, set | Section |
+| Option, off until you give it | What the body does | Read, set | Section |
 |---|---|---|---|
 | `airJumps: 1`, `wallJump: true`, `dash: 240` | jumps again in the air, off walls; dashes | | 16b |
 | `crouch: true` | down: half as tall, it crawls | `crouching` | 16c |
 | `ledge: true`, `wallCling: true` | catches a ledge; holds on to a wall | `hanging`, `clinging` | 16c |
 | `momentum: true` | slopes speed it up, down rolls, down + jump charges a dash | `rolling` | 16c |
 | `acrobatics: true`, `lively: true`, `grab: true` | the Mover's, by the same names; down is its crouch, the dash button its dive, `take()` a box `{ x, z, w, h }` | `trick`, `looking`, `holding` | 16c |
-| tiles `'water'`, `'rope'`, `'bars'`; `swingFrom(x, z)` | swims; climbs; hangs and travels; swings from a point | `swimming`, `onRope`, `onBars`, `swinging` | 16c |
-| `knock(from, o)`, `stomp(thing)`, `twirl()`, `twirlHit(thing)` | as the Mover's | `invulnerable`, `stompN`, `twirling` | 16d, 16e, 16f |
+| tiles `'water'`, `'rope'`, `'bars'` | swims; climbs; hangs and travels | `swimming`, `onRope`, `onBars` | 16c |
 | `gripSlip: true`, `kickOff: true` | as the Mover's: a hand slips before the hold fails, and a kick off a hang is named | `slipHand` | 16g |
 | `plunge: true` | as the Mover's, in its map's water | `plunging`, `flopped` | 19c |
 | `breakfall: true` | as the Mover's: a jump or dash press as a knockdown lands is a roll back onto its feet | `breakfell`, `breakfallTime` | 16h |
 
+Calls on every Platformer: `knock(from, o)`, `stomp(thing)`, `twirl()` and `twirlHit(thing)` as the Mover's (16d, 16e, 16f); `swingFrom(x, z)` swings it from a point (16c).
+
 ## Fighting (11, 18)
 ```
 const slash = new E.Attack('slash' | spec, overrides);  if (input.buffered('attack') && slash.start()) input.consume('attack');
-slash.update(dt) -> the phase that began ('active': play the swing);  slash.hits(targets, t => E.inArc(hero, facing, t, 22, 1.4), t => {...}) each target once a swing;  slash.state for the rig
+slash.update(dt) -> the phase that began ('active': play the swing);  slash.hits(targets, t => E.inArc(hero, facing, t, 22, 1.4), t => {...}) each target once a swing;  slash.state for the rig;  slash.busy, slash.active, slash.cancel()
 new E.Combo(['jab', 'cross', 'uppercut'], { window: .3 })   press() starts or chains; update, hits, state as an Attack's
 E.MOVES   slash backslash overhead rising thrust spin plunge twohand | jab cross hook uppercut haymaker elbow | kick roundhouse sweep flyingkick knee axekick | cast throw bash claw
           a spec: { a0, a1, z0, z1, reach, wind, active, recover, hand, spin, kick, lunge, hop, crouch, lean, twist }; give every character its own moves
@@ -428,6 +433,7 @@ rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover o
   pose      'cheer' | 'cast' | 'guard' | 'block' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die';  expr: 'smile' | 'shout' | 'angry' | 'wince';  stance: 'guard' (fists up) | 'ready'
   point     true: a gun held out, aim tilts it (radians, + up);  run: 0..1 in place;  down: 0..1 lying;  climb: true with vz
   lookAt    a thing, [x, y, z], [dx, dy], { yaw, pitch } or 'camera': the head alone turns there and eases back (11b)
+  frame     true (or E.style.frame): a change of move keeps its motion, so a hit that cuts a roll turns the figure back onto its feet (11d)
   gait      true (or E.style.gait): the natural walk and run;  with it limp, tired, wade, halt, sheathe;  with any walk lean, bank, ground: (x, y) => height (each foot on its own step)
 rig.draw(g, ox, oy, r.view) inside r.actor;  rig.drawSmear(r) the blade's trail;  rig.hand(), rig.tip() -> world points;  rig.snap(state) that pose at once, nothing left of the last;  rig.kick(v)
 rig.play(name): an action on the figure alone, only to be seen (11c): E.ACTIONS.wave = { beats: [['up', .2], ['shake', .6]], mask: 'arm', pose(J, w, rig, A) {} }
@@ -494,6 +500,7 @@ I.tap('start'); game.advance(.5);                            // an action presse
 I.hold('right'); game.advance(1); I.hold('right', false);
 console.log(game.debug.snapshot(), game.errors);             // game.debug = { snapshot() { return {...} } }: the handle your game gives
 ```
+`I.hold('move', game.view.groundDirToScreen(1, 0))` walks the hero east over the ground in any view (in `'iso'` no key does), until `I.hold('move', false)`; `hero.place(x, y, z)` puts him at a check's start.
 `new E.Game({ draw: true })` runs `draw` there too, on a stand-in: its errors land in `game.errors`. What is true for one step (`splash`, `landed`, `caught`) has to be read in `update`, or with `advance(1 / 120)`.
 
 - **In a browser, with the repository's tools**: `node tools/check.mjs page.html` plays it, screenshots it and reports errors and a thin look; `node tools/filmstrip.mjs page.html --steps "wait:800 press:KeyJ rec:16:2"` films a move
