@@ -45,7 +45,7 @@ for (const build of BUILDS) for (const size of [1, 1.6]) {
   { const { r, b } = at('point', 60, o), L = r.o.armUpper + r.o.armLower, d = sub(r.J.handR, r.J.shR);
     check(`${tag}: the point is the right arm straight out ahead at the shoulder's height, the left arm and the legs left alone`, d[0] > .95 * L && Math.abs(d[1]) < .08 * L && Math.abs(d[2]) < .08 * L && far(r, b, ['elbowL', 'handL', ...LEGS, 'head', 'shL', 'shR']) < 1e-9 && whole(r) < .02, `the hand ${f2(d[0] / L)} of an arm ahead of its shoulder`); }
   { const { r, b } = at('shrug', 50, o), up = r.J.shR[2] - b.J.shR[2], out = r.J.handR[1] - r.J.shR[1], outL = r.J.shL[1] - r.J.handL[1];
-    check(`${tag}: the shrug lifts both shoulders by a neck and a tenth, the hands out past them at the waist, the chin up, the legs left alone`, Math.abs(up - 1.1 * r.o.neck) < .02 && Math.abs(r.J.shL[2] - b.J.shL[2] - up) < 1e-9 && out > .4 * (r.o.armUpper + r.o.armLower) && Math.abs(out - outL) < .02 && r.J.handR[2] < r.J.shR[2] && r.J.handR[2] > r.J.hipC[2] && r.headPitch > .1 && far(r, b, LEGS) < 1e-9 && whole(r) < .02, `shoulders ${f2(up)} up, hands ${f2(out)} out, the chin ${f2(r.headPitch)}`); }
+    check(`${tag}: the shrug lifts both shoulders by nearly two necks, the hands out to either side at the shoulders' height with the elbows under them, the chin up, the legs left alone`, Math.abs(up - 1.8 * r.o.neck) < .02 && Math.abs(r.J.shL[2] - b.J.shL[2] - up) < 1e-9 && out > .55 * (r.o.armUpper + r.o.armLower) && Math.abs(out - outL) < .02 && Math.abs(r.J.handR[2] - r.J.shR[2]) < .1 * (r.o.armUpper + r.o.armLower) && r.J.elbowR[2] < r.J.handR[2] && r.J.elbowR[2] < r.J.shR[2] && r.headPitch > .15 && far(r, b, LEGS) < 1e-9 && whole(r) < .02, `shoulders ${f2(up)} up, hands ${f2(out)} out and ${f2(r.J.handR[2] - r.J.shR[2])} over the shoulder, elbows ${f2(r.J.shR[2] - r.J.elbowR[2])} under it, the chin ${f2(r.headPitch)}`); }
   { const { r, b } = at('no', 30, o), y1 = r.headYaw; run(r, 30); run(b, 30); const y2 = r.headYaw;
     check(`${tag}: the no turns the head to one side and then the other, and moves no joint`, y1 > .4 && y2 < -.4 && far(r, b) < 1e-9, `${f2(y1)} then ${f2(y2)}`); }
   { const { r, b } = at('handsUp', 90, o), top = r.J.head[2];
@@ -75,7 +75,7 @@ console.log('4. the head');
     check('it wins over the state\'s lookAt while it shows, and the head is back on it after', Math.abs(y0 - .8) < .02 && lo < -.3 && Math.abs(r.headYaw - .8) < .02 && Math.abs(r.headPitch + .3) < .02, `from ${f2(y0)} down to ${f2(lo)}, back to ${f2(r.headYaw)}`); }
   { const s = { lookAt: { yaw: .8 } }, r = run(mk(), 80, s); r.play('point'); run(r, 60, s); check('a gesture with no head of its own leaves the look alone', Math.abs(r.headYaw - .8) < .02); }
   { const r = run(mk(), 60, { down: 1 }); r.play('no'); let m = 0; for (let i = 0; i < 90; i++) { run(r, 1, { down: 1 }); m = Math.max(m, Math.abs(r.headYaw)); } check('lying down the head turn lets go, a gesture\'s as any (and a hit ends one under its rank)', m === 0, f2(m)); }
-  { const r = run(mk(), 60); r.play('shrug'); let m = 0; for (let i = 0; i < 400; i++) { run(r, 1); m = Math.max(m, r.headPitch); } check('the shrug\'s chin comes up and goes back', m > .1 && m < .16 && r.headPitch === 0, f2(m)); }
+  { const r = run(mk(), 60); r.play('shrug'); let m = 0; for (let i = 0; i < 400; i++) { run(r, 1); m = Math.max(m, r.headPitch); } check('the shrug\'s chin comes up and goes back', m > .15 && m < .22 && r.headPitch === 0, f2(m)); }
 }
 
 console.log('5. how long, how soon, the one that stays');

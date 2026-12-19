@@ -6401,7 +6401,8 @@ HOOKS.react = function (dt, s, hung) {
  *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
  *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
  *                holds both ahead
- *      shrug     both shoulders up, the hands out and open at the waist, the chin up a little
+ *      shrug     both shoulders up, the elbows in and the hands out to either side at the shoulders' height, the chin up a
+ *                little: at thirty pixels the hands tell it, so they go high and wide
  *      no        the head to one side and the other, twice. The arms are not its own, so a lantern stays held
  *      handsUp   both hands up beside the head, the chest back a little. It stays, and the body keeps half its speed under
  *                it: backing off at a weapon's point is the game's own walk
@@ -6487,7 +6488,7 @@ E.gesture = (name, T) => {
   GESTURES[name] = T; return ACTIONS[name] = e;
 };
 E.gesture('point', { beats: [['raise', .16], ['hold', .7], ['lower', .24]], mask: 'arm', poses: { raise: { hand: [.98, .04, .03], aim: true }, hold: 'raise' } });
-E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: 'upper', poses: { up: { shrug: 1.1, hands: [.36, .5, -.4], elbows: [-.5, .35, -1], head: [0, .14] }, hold: 'up' } });
+E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: 'upper', poses: { up: { shrug: 1.8, hands: [.2, .62, .02], elbows: [-.2, .3, -1], head: [0, .2] }, hold: 'up' } });
 E.gesture('no', { beats: [['shake', 1]], mask: 'head', sway: { shake: { head: [1.1, 0], times: 2 } } });
 E.gesture('handsUp', { beats: [['raise', .2], ['held', .4]], mask: 'upper', stay: true, walk: .5, out: .25, poses: { raise: { hands: [.12, .42, .62], elbows: [0, 1, -.3], lean: [-.25, 0, 0], head: [0, .1] }, held: 'raise' } });
 /* ---- 11f ends ---- */
