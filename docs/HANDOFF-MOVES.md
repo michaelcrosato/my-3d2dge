@@ -1317,7 +1317,7 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
 
 - **A measured wall**: an ankle step, a vault, a climb, a jump-and-grab and a lip out of reach side by side, marked every
   four units: reach and size problems show at once, on every hero.
-  *Built (#NNN):* in ten new rows south of the yard, the south field (the yard is 86 x 38), a wall five parts long,
+  *Built (#416):* in ten new rows south of the yard, the south field (the yard is 86 x 38), a wall five parts long,
   each two cells by one: 3, 16, 40, 68 and 84 high (`MEASURES` in `93-playground.js`), with a rule up each south face,
   a mark every 4 and a longer one every 16 (`pgRule<h>`). The heights are what the yard's body does, measured a height
   at a time against one wall: up to 3 he walks up; 4 to 32 a jump at a run lands on; 36 to 44 the jump catches the top
@@ -1621,7 +1621,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **B5, in the playground** (what #402 asks of it): #412, its account; it went in with #414. The switch: `frame: true` in the figure's state, the
   yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
   move there, and the bench (`;`, `'`) to cut one short by hand.
-- **The bigger playground, the measured wall** (the first of its three tools): #NNN. No switch. In the playground:
+- **The bigger playground, the measured wall** (the first of its three tools): #416. No switch. In the playground:
   `#playground/yard/wanderer/new/measure`, in ten new rows south of the yard.
 - **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
   (`PG.inYard.mover.ladders`), and `rungs: 8` on the side course's. Its station is the two towers and their ladders
