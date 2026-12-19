@@ -1386,7 +1386,7 @@ on. The table under the lists is what was there before the work was shared out.
 - 0.26, the hop down's time: #367. No switch (a fault).
 - B1, the poser in its layers: #367. No switch: the figure is the same, bit for bit. (A game's own pose that moved more than
   the joints, the rig's spin or its cape, would differ: the cape follows it now. None here does.) `rig.layers()` for a tool.
-- B2, its first part, `rig.snap(state)`: #PR. No switch: a call nobody makes until a game does.
+- B2, its first part, `rig.snap(state)`: #383. No switch: a call nobody makes until a game does.
 
 ### TM
 
