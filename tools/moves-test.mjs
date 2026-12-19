@@ -8,7 +8,8 @@
 //     mover-under, pole, rail, shove, swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
 //   both bodies: breakfall, grip, hit-sides, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
-//     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover
+//     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover;
+//     a thing read, and one held up and turned (19w): read-examine
 //   the ground they walk (13c, 13e, in both editions): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
