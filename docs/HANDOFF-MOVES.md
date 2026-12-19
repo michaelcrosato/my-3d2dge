@@ -1241,7 +1241,7 @@ knockdown and the get-up, and a moment after in which hits miss.
 - **G7. The breakfall** (Carbon, Grok: Super Smash Bros.): jump or roll pressed as a knockback lands turns it into a roll
   back onto the feet; otherwise the knockdown as now. (Today a jump pressed while it lies there gets it up at once
   and quicker, and a roll is refused while it is knocked.)
-  *In the playground (#NNN):* `breakfall: true` on the yard's new body and the side course's. In the south field,
+  *In the playground (#427):* `breakfall: true` on the yard's new body and the side course's. In the south field,
   between the measured wall and the eight (its station `log`): a log hung by two ropes from a beam on two posts,
   swinging east and west (`LOG`, `logStep`), which throws a body it meets down the way it goes, once a pass
   (`mover.knock(way, { down: true })`). The yard's roll button is `dodge(way)` while he is thrown down in the air,
@@ -1678,7 +1678,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
   `pgWave`.
-- **G7, station** (what #408 asks of the playground): #NNN. The switch: `breakfall: true` on the yard's new body
+- **G7, station** (what #408 asks of the playground): #427. The switch: `breakfall: true` on the yard's new body
   (`PG.inYard.mover.breakfall`) and the side course's. Its station is the swinging log
   (`#playground/yard/wanderer/new/log`).
 - **The bigger playground, starting again at once** (the third of its three tools): #425. No switch. In the
