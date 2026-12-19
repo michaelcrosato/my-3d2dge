@@ -69,28 +69,28 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 633 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
 - 717 Blob rig; E.Blob: blob
 - 737 Tile map; E.TileMap: map
-- 805 Materials
-- 826 Flow field; E.FlowField: flow
-- 844 Texture helpers for floortex functions
-- 855 Platform map; E.PlatformMap: level
-- 889 Platformer; E.Platformer: hero
-- 945 Body; E.Body: body
-- 968 Actions; E.Action: action
-- 990 17c. Mover; E.Mover: mover
-- 1097 17d. Perception; E.Suspicion: suspicion
-- 1114 Bullets; E.Bullets: shots
-- 1134 Audio; game.audio
-- 1168 Backdrops; E.Backdrop: backdrop
-- 1176 21c. Props
-- 1181 21e. Shapes
-- 1193 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1299 21d. Shell; E.Shell: shell
-- 1328 Gpu lighting (webgpu); game.gpu
-- 1349 Sessions
-- 1359 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1394 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1400 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1409 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 808 Materials
+- 829 Flow field; E.FlowField: flow
+- 847 Texture helpers for floortex functions
+- 858 Platform map; E.PlatformMap: level
+- 892 Platformer; E.Platformer: hero
+- 948 Body; E.Body: body
+- 971 Actions; E.Action: action
+- 993 17c. Mover; E.Mover: mover
+- 1100 17d. Perception; E.Suspicion: suspicion
+- 1117 Bullets; E.Bullets: shots
+- 1137 Audio; game.audio
+- 1171 Backdrops; E.Backdrop: backdrop
+- 1179 21c. Props
+- 1184 21e. Shapes
+- 1196 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1302 21d. Shell; E.Shell: shell
+- 1331 Gpu lighting (webgpu); game.gpu
+- 1352 Sessions
+- 1362 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1397 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1403 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1412 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -523,7 +523,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.hook(kind, fn)` †: a function of the game's own on the engine's clock: kind 'input' fn(dt) every step, paused or not, after the input is read (a host's guard, an idle timer); 'step' fn(dt) every update step in play, before the scene's update (an attract mode's watcher); 'enter' fn(name, data) as a scene starts. Returns a function that removes it
 - `game.joinPrompt()` †: how a player joins, in the player's own words and symbols: 'Press Options on a controller, or 2 on the keyboard' (Menu with Xbox symbols; only the controller where allowJoin's keys are off). A join screen's line, with no START or 2 written into it
 - `game.menu(name, o)`: open the menu (the corner's menu button and the touch START do it): a pausable scene (or a game started without scenes) pauses on its pause screen; any other scene, a title, waits under the settings. menu('settings') or menu('controls') opens that screen. Without a menu (menu: false, or the agent edition) it pauses a scene in play. o: { pause: false } opens it over a world that keeps stepping, as game.live does for every pause. Returns true when a menu opened
-- `game.mouseGround()`: the mouse's point on the ground: [x, y] in world units (an array, not { x, y }), or null with no mouse over the canvas
+- `game.mouseGround()`: the mouse's point on the ground: [x, y] in world units (an array, not { x, y }), or null with no mouse over the canvas. On a split screen whose viewports have views of their own (splitScreen's views): through the viewport the pointer is over, by its camera and its view; null between two
 - `game.nextView(dir = 1)`: cycle through game.views (or every view): bind it to a key for players who like to switch
 - `game.note(text, seconds = 1.2)`, `game.shownNote`: a short notice at the top of the screen (zoom level, saved, ...): game.note('ZOOM 1.5x', 1). game.shownNote is the one showing, { text, end } (end in game.real seconds), or null: a game that draws it its own way takes it and sets shownNote to null
 - `game.onView(f)` †: call f(view) whenever the view changes (re-bake caches, move HUD)
@@ -537,7 +537,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.setZoom(z)` †: camera zoom on top of the view: game.setZoom(1.5) (.5 .. 3), the game's own; where the scene lets the player zoom (camera.zoom), theirs multiplies it (game.zoom is the two together). Characters, maps, props, particles and lights are drawn by code, so they re-rasterize crisply at the new size; HUD text and overlays stay the same.
 - `game.shake(a)`: shake the screen by a (pixels, decaying; at most 10 in all); none when reduceMotion, scaled by the player's settings.shake
 - `game.shaking` †: how hard the screen shakes now (0 still, up to 10): shake() adds to it and it dies away. A camera of the game's own (a 3D world's) shakes by it
-- `game.splitScreen(n, o = {})` †: split the screen into n viewports (2 to 4; 0 or 1: one screen again), o: { layout: 'auto' (side by side on a wide screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1 }
+- `game.splitScreen(n, o = {})` †: split the screen into n viewports (2 to 4; 0 or 1: one screen again), o: { layout: 'auto' (side by side on a wide screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1, views: [a view for each viewport: an id of E.VIEWS or a View; a hole, or no list: the game's own] }. With views the one scene is seen in two to four views at once, each with the camera's zoom and turn on it: viewport.view is the chosen one (null: the game's), and game.view is the viewport's own while its camera is worked out and while it is drawn, so a scene draws by r.view as ever. The moves still go by the game's own view (setView)
 - `game.start(hooks)`: Start the loop. Either one scene: game.start({ update(dt), draw(r) }) or several: game.start({ scenes: { title: {...}, play: {...} }, scene: 'title' }) A scene is { enter(data), exit(), update(dt), draw(r), back(), pausable, view, views, input, res, expand, touch, camera } (all optional). start() with nothing resumes a stopped loop. A headless game, or one made with loop: false, runs only by advance().
 - `game.start({ view, views, input, res, expand, touch, cursor })`: a scene's, applied when it starts: input ('PLATFORMER'), res ('snes'), expand (true), touch (['jump', 'attack'], or { buttons, layout: 'diamond', slide: true }: touchButtons' options), cursor (true: the pad's cursor, input.padCursor); res and expand stay until another scene sets them
 - `game.start({ back })`: a scene's back() takes a phone's back gesture (game.back()) first: return true when it went back somewhere (a sub-menu closed); escape: 'back' lets Escape ask it first too, before the pause (a PC's Esc closes the open window)
@@ -545,7 +545,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.start({ boot })`: { title, version, steps: [[label, fn]], messages, min, checks, accent } runs the boot first (section 10c): the steps one a frame behind the boot screen (all at once when headless or loop: false); boot: false hides a splash
 - `game.stop()`: stop the loop; the game keeps its state, and start() resumes it
 - `game.upright`: true while the game's screen (r.W x r.H) is upright, taller than 1.3 times its width: a phone held upright, with expand: true (a fixed res keeps its own shape on any phone, so it is never upright there). A scene's camera.tall zoom applies then: it zooms a tall picture in to fill it
-- `game.viewports` †: a split screen's viewports ({ i, x, y, w, h, cam, focus(x, y, z), follow(target, { z }): game.splitScreen), or [] on one screen
+- `game.viewports` †: a split screen's viewports ({ i, x, y, w, h, cam, view, focus(x, y, z), follow(target, { z }): game.splitScreen; view: its own, where the split gave it one, or null), or [] on one screen
 - `game.zoomBy(k, at = null)` †: the player zooms the camera by a factor (1.1: 10% closer, .9: farther), as the wheel, - and = and a pinch do (a zoom button of the game's own can): within the scene's camera.zoom range, kept as their setting (settings.zoom, on top of the game's zoom), and noted at the top of the screen ('ZOOM 1.65x': the number a scene's camera.start takes). Does nothing where the scene doesn't let the player zoom. at: where on the screen it was asked for, [x, y] (the wheel's pointer, a pinch's middle: input.zoomPoint() says it), or null (a pad's trigger, a button). Returns the zoom
 - `game.zoomRange()` †: the zooms the player may take the camera to here, [min, max] (the scene's camera.zoom, or the game's; a function of the game gives one per screen shape or level), or null where they can't (camera.zoom false or none)
 - `game.alpha = .5`: the fraction of a fixed step (0..1) of real time not yet run: interpolate drawing with it if motion must be smooth at any refresh rate. The accumulator starts half a step in, so frame times that wobble keep a steady step count
@@ -744,6 +744,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `new E.TileMap({ floorTex })`: floorTex(x, y, floorTag, view) -> [r, g, b] or [r, g, b, glow]
 - `new E.TileMap({ floorMat, floorMats })`: a material for the floor, floorMats: { tag: material } for tagged cells (in place of floorTex)
 - `new E.TileMap({ block })`: ['water', 'lava'] floor tags nobody can walk on (or put block: true in a legend entry)
+- `new E.TileMap({ friction })`: { ice: .15, mud: .6 } how well the floor of a tag holds a foot (types[id].friction: a top's; section 13d)
 - `new E.TileMap({ chunks })`: bake the floor in squares near the camera (true, false; by default a map of more than 128 x 128 cells)
 - `map.arcClear(a, b, apex = 20, r = 0)`: does a jump arc from a to b (feet, { x, y, z }) clear every top on the way? The arc is a parabola peaking apex above the higher end; r > 0 also checks a track on each side of it. Jumps, throws, aerial takedowns
 - `map.block(cx, cy, on = true)`: mark a cell blocked or free at runtime (a bridge appears, lava cools)
@@ -758,6 +759,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.findAll(tag)`: every spawn with this tag
 - `map.floorAt(x, y)`: floor tag from the legend ({ floor: 'water' }) at a world point, or null
 - `map.floorBytes()` †: the bytes the baked floors hold now (each view's, chunks and the lighting's canvases counted): what a big map's floor costs in memory
+- `map.frictionAt(x, y, z = 0)` †: the grip of the ground under the world point (x, y) for feet at z (0 to 1; 1: as ground does): the friction of the wall type whose top they stand on (types[id].friction), else of the floor's tag there (the map's friction table, { tag: grip }), else 1
 - `map.groundAt(x, y, r = 0, z = 1e9, step = 2)`: highest surface under a circle footprint that a body at height z can stand on (floor = 0)
 - `map.height(cx, cy)`: a cell's top: its wall's h, 0 on the floor, 1e9 outside the map (the height rules: E.HEIGHTS)
 - `map.heightAt(x, y)`: wall height at a world point (0 on the floor; on a slope, section 13c, its top under that point)
@@ -794,6 +796,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.floorTags`: each cell's floor tag from the legend ('water', 'lava', ...), row by row, or null for a map built from cells
 - `map.floorTex`: floorTex(x, y, tag, view) -> [r, g, b], the floor's color per pixel
 - `map.floors`: the baked floor images by view (floors = {} re-bakes them after floorTex changes)
+- `map.friction` †: { tag: grip } for the cells with that floor tag: how well the floor holds a foot there (1, or no entry: as ground does; ice .15), for the bodies that mind it (section 13d). A wall type says its top's: types[id].friction
 - `map.h`, `map.w`: the map's size in cells
 - `map.light`: null shades wall faces with the shapes' light (from the viewer's upper left: a face toward it lit, the other face of a corner a shade darker, in every view), or a direction [x, y, 0] the light comes from
 - `map.outside`: the ground beyond the map (ground views): undefined continues the map's floor past its edge, darkening into one color that fills the rest of the screen, a color ('#2a2630') fades into that, false leaves it empty
