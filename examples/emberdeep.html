@@ -16681,9 +16681,9 @@ class Mover extends Body {
   play(name, o = {}) { this.action = new Action(name, Object.assign({ body: this }, o)); return this.action; }
   /** a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist
    *  far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null */
-  dodge(dir, dist = 34) { if (this.action || !this.onGround || this.inHazard || this.stun > 0 || this.downed || this.swimming || this.hanging) return null; return this.play('roll', { dir: dir === undefined ? this.facing : dir, dist, map: this._m }); }
+  dodge(dir, dist = 34) { if (this.action || !this.onGround || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging) return null; return this.play('roll', { dir: dir === undefined ? this.facing : dir, dist, map: this._m }); }
   /** back to the last safe spot (after water, a pit, a fall it shouldn't survive) */
-  respawn() { if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
+  respawn() { if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, bonking: null }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
   /** throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in
    *  the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet.
    *  Returns true when it dived */
@@ -16751,7 +16751,10 @@ class Mover extends Body {
     if (sw) map = sw;
     if ((this.riding || this._rdV) && map && map._carry && !this._gbIn) { map._carry(this, dt); this._rdS = 1; }   // (the solid it stands on has moved: section 21g)
     const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
+    const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
+    if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     this._step(dt, map, ctl, view);
+    if (bk0) this._bkMeet(map, bk0);
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
@@ -16797,6 +16800,7 @@ class Mover extends Body {
     if (this.onRail && this._rlStep && this._rlStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (under a rail: section 17p)
     if (this.swinging && this._sgStep && this._sgStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (hung from a point: section 17n)
     if ((this.stun > 0 || this.downed || this.mercy > 0) && this._knStep && this._knStep(dt, map, jumpPressed)) return this;   // (knocked: section 17h)
+    if (this.bonking && this._bkStep && this._bkStep(dt, map, jumpPressed)) return this;   // (thrown back off a wall: section 17s)
     const ac = !!this.acrobatics && !!this._acro;   // (the acrobatic moves: section 17e)
     if (ac && (this.action || this.wall)) this._acEnd();
     if (this.action) {
@@ -16856,7 +16860,7 @@ class Mover extends Body {
     if (up ? this.z <= HEIGHTS.step && (wasOver || over()) : wasOver) this.inHazard = true;   // (over it before the step, or come down onto it in this one; already in it, off a wall it climbed down: the step puts it ashore)
     if (!this.onGround) this._peak = Math.max(this._peak, this.z);
     else if (!before || this.landed) {
-      const fall = this._peak - this.z, soft = (!!this.acrobatics && !!this._acLand && this._acLand(fall)) || !!this.holding || this.stun > 0 || !!this.downed; this.fell = fall > 1 ? fall : 0;   // (soft: a trick's own landing, or a jump no lower than it took off: section 17e; no roll with its hands full, or knocked)
+      const fall = this._peak - this.z, soft = (!!this.acrobatics && !!this._acLand && this._acLand(fall)) || !!this.holding || this.stun > 0 || !!this.downed || !!this.bonking; this.fell = fall > 1 ? fall : 0;   // (soft: a trick's own landing, or a jump no lower than it took off: section 17e; no roll with its hands full, or knocked)
       this._leap = false;
       if (fall >= this.hurtAt) { this.hurt = true; this._land = 1.2; }
       else if (!soft && !this.inHazard && fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35), map });
@@ -16972,6 +16976,7 @@ class Mover extends Body {
     if (this.action) return this.action.rigState(extra);
     if (this.swimming && this._swRig) return this._swRig(extra);   // (afloat: section 17i)
     if ((this.stun > 0 || this.downed) && this._knRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._knRig(), extra);   // (knocked: section 17h)
+    if (this.bonking && this._bkRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._bkRig(), extra);   // (off a wall: section 17s)
     if (this.hanging && this._lgRig) return this._lgRig(extra);   // (from a ledge: section 17j)
     if (this.onPole && this._plRig) return this._plRig(extra);   // (on a pole: section 17o)
     if (this.onRail && this._rlRig) return this._rlRig(extra);   // (under a rail: section 17p)
@@ -17041,7 +17046,7 @@ Object.assign(Mover.prototype, {
   // the dive: thrown forward, flat out (a: the way, its facing by default)
   _acDive(a) {
     const t = this.trick, g = this.onGround, J = this.jumpSpeed;
-    if (!this._ac('dive') || this.action || this.wall || this._acDv || t === 'dive' || t === 'slide' || t === 'slam' || this.stun > 0 || this.downed || this.swimming || this.hanging || this.swinging || this.onPole || this.onRail) return false;
+    if (!this._ac('dive') || this.action || this.wall || this._acDv || t === 'dive' || t === 'slide' || t === 'slam' || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging || this.onPole || this.onRail) return false;
     if (a === undefined) a = this.facing;
     const v = Math.max(Math.hypot(this.vx, this.vy), this.diveSpeed || this.run * 1.6);
     this.vx = Math.cos(a) * v; this.vy = Math.sin(a) * v; this.vz = g ? J * .42 : Math.max(this.vz, 0) * .35 + J * .3; this.facing = a;
@@ -17174,7 +17179,7 @@ Object.assign(Mover.prototype, {
   },
   // take: see mover.take
   _gbTake(thing, reach) {
-    if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.swimming || this.hanging || this.swinging) return false;
+    if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging) return false;
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 10 : thing.h, tz = thing.z || 0, d = Math.hypot(thing.x - this.x, thing.y - this.y);
     if (d - this.r - tr > reach || tz > this.z + this.h + 4 || tz + th < this.z - HEIGHTS.step) return false;
     this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false;
@@ -17403,7 +17408,7 @@ Object.assign(Mover.prototype, {
     if (this._acEnd) { this._acEnd(); this._acC = this._acSk = this._acBk = 0; this.jumpN = 0; this.slammed = this.bonked = false; }
     if (this.holding && this._gbLet) this._gbLet(this.holding, dx * sp * .3, dy * sp * .3, 60);   // (what it carried drops the way it was hit)
     if (this.wall) this.onGround = false;
-    this.wall = this.hanging = this.onPole = this.onRail = null; this.gliding = this.crouch = this.sprinting = this._leap = false; this._jb = this._coy = 0;
+    this.wall = this.hanging = this.onPole = this.onRail = this.bonking = null; this.gliding = this.crouch = this.sprinting = this._leap = false; this._jb = this._coy = 0;
     this.vx = dx * sp; this.vy = dy * sp; this.vz = up; if (up > 0) this.onGround = false; this._peak = pk;
     if (o.turn !== false) this.facing = Math.atan2(-dy, -dx);
     this.stun = hard ? 0 : o.stun !== undefined ? o.stun : .3; this.downed = hard; this.mercy = o.mercy !== undefined ? o.mercy : .6;
@@ -17590,7 +17595,7 @@ Object.assign(Mover.prototype, {
     const r = this.r || 5, st = HEIGHTS.step, sp = Math.hypot(was[1], was[2]), ml = Math.hypot(mx, my), t = this.trick, dirs = [];
     const add = (x, y, k) => { const l = Math.hypot(x, y) || 1; dirs.push([x / l, y / l]); if (Math.abs(x) >= k * l && Math.abs(y) >= k * l) dirs.push([Math.sign(x), 0], [0, Math.sign(y)]); };   // (on a slant: also square at each wall it leans toward)
     if (this.hitWall && sp > 8) { this._lgH = .25; this._lgHd = [was[1] / sp, was[2] / sp]; } else if (this._lgH > 0) this._lgH -= dt;   // (a wall it has just met: it was going at it)
-    if (this._lgCD > 0 || this.holding || this.heldBy || this.inHazard || this.swimming || this.swinging || this.wall || this.thrown || this.stun > 0 || this.downed || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout' || (this.tire.hang > 0 && this.exhausted)) return;
+    if (this._lgCD > 0 || this.holding || this.heldBy || this.inHazard || this.swimming || this.swinging || this.wall || this.thrown || this.stun > 0 || this.downed || this.bonking || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout' || (this.tire.hang > 0 && this.exhausted)) return;
     if (was[0]) {   // off an edge without a jump: at a walk or slower it turns and lowers itself
       if (this.vz <= 0 && sp > 1 && sp <= this.walk * 1.15 && this._lgOn('lower')) {
         add(-was[1], -was[2], .2);
@@ -17759,7 +17764,7 @@ Object.assign(Mover.prototype, {
   _twNo() {
     if (this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail) return 2;
     const t = this.trick;
-    return this.action || this.gliding || this.stun > 0 || this.downed || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
+    return this.action || this.gliding || this.stun > 0 || this.downed || this.bonking || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
   },
   // the twirl's step (update's, as the step ends)
   _twStep(dt, ctl, v0) { _twirlStep(this, dt, ctl, this.jumpSpeed, !this.onGround && !this._leap && this.vz > 0 && this.vz > v0 + this.jumpSpeed * .3 ? 1 : 0, 1, false); },   // (a jump of its own: its step threw it up; not a leap aimed over a gap)
@@ -18489,6 +18494,74 @@ Object.assign(Mover.prototype, {
     if (this.lock && this.lockStance && this.onGround && !this.crouch) st.stance = this.lockStance;
     return st;
   }
+});
+
+/* =============================================================================
+ * 17s. MOVER BONK  the ground views' body, met with a wall flat out, bounces off it, sits down hard and shakes it off.
+ *    new E.Mover({ bonk: true }) has it; without it a body stops dead at a wall, as ever (a dive alone bounces off one,
+ *    back onto its feet: section 17e).
+ *      when      it meets a wall head-on at bonkAt or faster (sprintSpeed * .9: a full sprint, a long jump and a dive
+ *                are; a walk, a run and a jump at a run are not, and stop or push at the wall as ever; a jump out of a
+ *                sprint slows in the air, and bonks only right at the wall). The wall is chest high or more over its
+ *                feet (18), a tile's or a solid's; at a slant it slides along, as ever
+ *      what      thrown back off it (bonkBack: 60 a second, and bonkUp: 90), it lands sitting, sits for bonkSit (.45 s),
+ *                gets up shaking it off for bonkShake (.35 s), and has no control until then. bonking is 'back', 'sit'
+ *                or 'shake' meanwhile, and bonked is true on the step it meets the wall (dust, a thud, a star). A jump
+ *                press as it sits gets it up as soon as its slide has stopped. It is no hit: nothing misses it meanwhile,
+ *                and a hit takes it
+ *      which     the same touch of a wall can be something else's, and each of these wins: a lip its hands will reach
+ *                on this jump is caught (ledge, section 17j); a jump pressed just before the wall is the wall kick, or takes hold of
+ *                the wall (acrobatics, climbAny); a block it can push is pushed (shove, section 17m). A press after
+ *                the touch comes too late. What it carried drops at the wall's foot
+ *    The rig's state says bonk: 'back', 'sit', 'shake', and beside it what the figure has today: the flinch (hurt),
+ *    then sitting (sit). In a section of its own: a copy whose game never writes bonk can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // the end of a step (update's; b0: its speed before it): has it met a wall flat out? A dive's own bonk counts
+  _bkMeet(map, b0) {
+    if (this.bonking || this.action || this.heldBy || this.thrown || this.hanging || this.wall || this.swimming || this.swinging || this.onPole || this.onRail || this.shoving || this.gliding || this.inHazard || this.stun > 0 || this.downed) return;
+    const dove = this.bonked && this._acBk > 0, s0 = Math.hypot(b0[0], b0[1]), at = this.bonkAt === undefined ? this.sprintSpeed * .9 : this.bonkAt, r = this.r || 5;
+    let hx, hy;
+    if (dove) { hx = b0[0] / (s0 || 1); hy = b0[1] / (s0 || 1); }   // (the acrobatics' own test has passed: section 17e)
+    else {
+      if (!this.hitWall || s0 < at) return;
+      const lx = b0[0] - this.vx, ly = b0[1] - this.vy, vn = Math.hypot(lx, ly);   // (what the wall took of its speed: the part straight into it)
+      if (vn < at * .85) return;   // (at a slant: it slides along)
+      if (this._jb > 0 && ((this.acrobatics && this._ac && this._ac('wallkick') && !this.onGround) || this.climbAny)) return;   // (a jump pressed just before the wall: the kick's, or the hold's)
+      hx = lx / vn; hy = ly / vn;
+      const W = map.wall ? map.wall(this, [hx, hy], { reach: r + 3 }) : null;
+      if (!W || W.top - this.z < 18) return;   // (a kerb, a low wall: no bonk)
+      if (this.ledge && this._lgAir && !this.onGround && W.top < 1e8 && this.z + (this.vz > 0 ? this.vz * this.vz / (2 * this.gravity) : 0) >= W.top - 36 && !(this.tire.hang > 0 && this.exhausted)) return;   // (its hands will reach the lip on this jump: the catch's, section 17j)
+    }
+    this._bkGo(hx, hy);
+  },
+  // thrown back off a wall it met going (hx, hy)
+  _bkGo(hx, hy) {
+    const back = this.bonkBack === undefined ? 60 : this.bonkBack, up = this.bonkUp === undefined ? 90 : this.bonkUp, pk = this.onGround ? this.z : Math.max(this._peak, this.z);
+    if (this._acEnd) { this._acEnd(); this._acC = this._acSk = this._acBk = 0; this.jumpN = 0; }
+    if (this.holding && this._gbLet) this._gbLet(this.holding, -hx * 20, -hy * 20, 40);   // (what it carried drops at the wall's foot)
+    this.vx = -hx * back; this.vy = -hy * back; this.vz = Math.max(this.onGround ? 0 : this.vz, up); this.onGround = false; this._peak = pk;
+    this.facing = Math.atan2(hy, hx); this.crouch = this.sprinting = this.gliding = this._leap = false; this._jb = this._coy = 0;
+    /** bonking: 'back' while it is thrown back off a wall it met flat out, 'sit' while it sits where it landed, 'shake'
+     *  while it gets up shaking it off; null otherwise (bonk: section 17s). It has no control meanwhile */
+    this.bonking = 'back'; this.bonked = true; this._bkT = 0;
+  },
+  // a step of it (true: it took the step): no steering; it flies back, lands sitting, sits, and gets up. jump: a jump press
+  _bkStep(dt, map, jump) {
+    if (this.action || this.swimming || this.inHazard || this.heldBy) { this.bonking = null; return false; }   // (the game played something over it, or the water has it)
+    this.crouch = this.sprinting = this.gliding = false; this._jb = this._coy = 0;
+    if (this.onGround) { const sp = Math.hypot(this.vx, this.vy), k = Math.max(0, sp - 500 * dt) / (sp || 1); this.vx *= k; this.vy *= k; }
+    this._fall(dt, map);
+    if (this.action || this.inHazard) { this.bonking = null; return true; }
+    const B = this.bonking;
+    if (!this.onGround) this.bonking = 'back';   // (still in the air, or the ground has gone from under it)
+    else if (B === 'back') { this.bonking = 'sit'; this._bkT = this.bonkSit === undefined ? .45 : this.bonkSit; }
+    else if (B === 'sit') { if (jump) this._bkT = 0; if ((this._bkT -= dt) <= 0 && Math.hypot(this.vx, this.vy) < 12) { this.bonking = 'shake'; this._bkT = this.bonkShake === undefined ? .35 : this.bonkShake; } }
+    else if ((this._bkT -= dt) <= 0) this.bonking = null;
+    return true;
+  },
+  // the rig's state meanwhile (rigState's): the new word, and beside it what the figure has today
+  _bkRig() { const B = this.bonking; return B === 'back' ? { bonk: B, hurt: true, expr: 'wince' } : B === 'sit' ? { bonk: B, sit: true, air: false, vx: 0, vy: 0, expr: 'wince' } : { bonk: B, air: false, vx: 0, vy: 0 }; }
 });
 
 /* =============================================================================
