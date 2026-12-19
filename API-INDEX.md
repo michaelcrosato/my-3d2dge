@@ -83,14 +83,14 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 1160 Backdrops; E.Backdrop: backdrop
 - 1168 21c. Props
 - 1173 21e. Shapes
-- 1185 Ui; E.Dialog: talk, E.Menu: menu, E.Wheel: wheel
-- 1271 21d. Shell; E.Shell: shell
-- 1300 Gpu lighting (webgpu); game.gpu
-- 1321 Sessions
-- 1331 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1366 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1372 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1381 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1185 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1291 21d. Shell; E.Shell: shell
+- 1320 Gpu lighting (webgpu); game.gpu
+- 1341 Sessions
+- 1351 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1386 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1392 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1401 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1238,6 +1238,26 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `menu.sound = true`: false silences it
 - `menu.title = null`: a heading, or null
 - `menu.x = 'center'`, `menu.y = 'center'`: where it sits, 'center' or pixels
+- `new E.Use(game, o = {}) → use`: THE USE BUTTON: one button does the one thing in front of a body, and one prompt says what (docs/CONTROLS.md, The use button). Each step the game gives it the things that can be used now; it takes the one of the earliest kind in its order, of those the nearest, keeps to it while the body shifts (no flicker between two things), and says when its button is pressed. It moves nothing and draws nothing: the game does the thing, and shows use.prompt where it shows a prompt (the Shell's ui.hud({ prompt }), a line of its own). const use = new E.Use(game, { order: ['seat', 'person', 'fixture', 'pickup'] }); const hit = use.update(dt, hero, things); // each step: the thing its button was pressed on, else null if (hit) open(hit); // and use.thing is what the button would use now, use.prompt its words A thing is any object with x and y (z; r, its radius, or hx and hy, a box's half sizes) and, on it or from o.how: kind (a word of the order; any other comes after them all), range (its own reach), arc (its own half angle), prompt (its words, or thing => words). o: action ('interact'), order, range (15: how far from the thing's rim the body's middle may be), arc (1.4: the half angle round the way the body faces; Math.PI: all round), lead (.16: seconds of the body's speed added to the reach, so a press at a run still takes what he is running at), dz (E.HEIGHTS.level: the most height between them), keep (.25: the share further out, and wider, at which it still keeps the thing it has), nearer (4: how much nearer another of the same kind has to be to take its place), how (thing => { kind, range, arc, prompt } for things that are not the game's own to write on; null from it leaves the thing out), input (default game.input).
+- `use.choose(thing)`: take this thing, of those in reach, over the order (the player's own choice between two): it stays the button's until it is out of reach
+- `use.label()`: the button's name on the device in use ('E', '△'): for a prompt
+- `use.update(dt, body, things)`: one step: body ({ x, y, z, facing, vx, vy }) and the things that can be used now (null or none: nothing). -> the thing its button was pressed on this step, or null
+- `use.action = 'interact'`: its button's action
+- `use.all = []`: every thing in reach, in the order it would take them
+- `use.arc = 1.4`: the half angle round the way the body faces
+- `use.dz`: the most height between them
+- `use.how = null`: thing => how it is used ({ kind, range, arc, prompt }), or null to leave it out
+- `use.input = null`: the input it reads (default game.input)
+- `use.keep = .25`: the share further out at which a thing it has is kept
+- `use.kind = null`: its kind
+- `use.lead = .16`: seconds of the body's speed added to the reach
+- `use.nearer = 4`: how much nearer another of its kind has to be to take its place
+- `use.order`: the kinds, the one taken first first
+- `use.pressed = false`: true on the step its button took thing
+- `use.prompt = ''`: its words ('' with none)
+- `use.range = 15`: how far from a thing's rim the body's middle may be
+- `use.t = 0`: seconds (game time) it has had this thing
+- `use.thing = null`: what the button would use now, or null
 - `new E.Wheel(game, items, o = {}) → wheel`: A selection wheel: what a player carries, picked while the game goes on (docs/CONTROLS.md, Quick slots and the wheel). For the things and gestures a game has more of than slots; never for moves (a move is the stick, a tap or a hold). const wheel = new E.Wheel(game, [{ id: 'sword', label: 'SWORD', icon(g, x, y, lit) { ... } }, 'BOW', { label: 'ROPE', disabled: true }], { hold: 'slot1', keys: ['slot1', 'slot2', 'slot3', 'slot4'], current: () => readied, onPick(i, item) { readied = i; } }); each step of play: wheel.update(dt) draw: wheel.draw(r) Its action held past `after` seconds (game time) opens it (wheel.open); letting go picks the entry lit and closes it: onPick(i, item) once, and update returns that entry (else null). It never pauses or slows the game and reads no move: the left stick, the move keys and every other button go on doing what they do, so the body moves on under it. What lights an entry: the right stick pushed its way (input.padAim: it stays lit when the stick comes back), the mouse moved its way from the wheel's middle, an action of opts.keys (one an entry, in their order: the slots' own, which the game does not see while the wheel is open), and opts.prev and opts.next (actions that step round it: the mouse's wheel, bound to them as 'WheelUp' and 'WheelDown'). A tap or a click on an entry picks it. show(i) and hide() open and close it from code (a touch button of the game's own; a pause). A pick readies a thing and never uses it: its use is the game's own button's. By touch each entry is a thumb's size.
 - `wheel.draw(r)` †: draw it to the overlay (nothing while it is closed)
 - `wheel.entryAt(i)` †: entry i's middle on the screen, [x, y] in screen pixels (where a tap picks it: a test's feed('down') and feed('up') there)
