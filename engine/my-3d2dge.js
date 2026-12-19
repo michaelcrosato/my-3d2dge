@@ -3270,6 +3270,19 @@ class Game {
   /** the mouse's point on the ground: [x, y] in world units (an array, not { x, y }), or null with no mouse over the
    *  canvas */
   mouseGround() { const m = this.input.mouseScreen(); return m ? this.view.toGround(m[0], m[1]) : null; }
+  /** where the player aims from a body on the ground ({ x, y }): an angle in radians, or null while nothing aims. The
+   *  right stick while it is pushed (through the view: up on the stick is up the screen), else the mouse where it was
+   *  the last to aim (from the body to the point under it). o: dead (3: a pointer nearer the body than this many world
+   *  units is no aim), since (a time of input.clock, when the aim began, say: a mouse that has neither moved since
+   *  then nor has a button down is no aim, so a pointer left lying over the game does not aim for a player on the
+   *  keys), input (a player's own; default game.input). The stick aims in a ground view, as the standard has it
+   *  (docs/CONTROLS.md); a game that turns its camera by the stick reads it for that instead */
+  aimAngle(from, o = {}) {
+    const I = o.input || this.input;
+    if (I.aimSource === 'pad' && I.padAim) { const d = this.view.screenDirToGround(I.padAim[0], I.padAim[1]); return Math.atan2(d[1], d[0]); }
+    if (I.aimSource !== 'mouse' || (o.since !== undefined && I.mouse.t < o.since && !['Mouse0', 'Mouse1', 'Mouse2'].some(c => I.held.has(c)))) return null;
+    const m = this.mouseGround(); return m && Math.hypot(m[0] - from.x, m[1] - from.y) > (o.dead === undefined ? 3 : o.dead) ? Math.atan2(m[1] - from.y, m[0] - from.x) : null;
+  }
   /** run fn once after `seconds` of game time. Cleared on scene change, unless { keep: true } (a site's clock, a
    *  watcher of the whole game: it outlives scenes). Returns { cancel() } */
   after(seconds, fn, o = {}) { const t = { at: this.time + seconds, fn, every: 0, dead: false, keep: !!o.keep }; this._timers.push(t); return { cancel() { t.dead = true; } }; }

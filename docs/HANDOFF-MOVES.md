@@ -747,6 +747,12 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   its speed already. One curve of the speed met takes the three's place, behind its switch.
 - **C3. Steering in the air** (Grok, Astra, Carbon): chest, hips and knees turn toward the stick in flight, so the
   landing already faces the way out; the air control itself by commitment (rule 5).
+  *In the playground (station):* the yard's new body is made with `airSteer: true`. It has no station of its own: it is
+  every jump in the yard, and the long run to the bonk's wall shows it best (`#playground/yard/<hero>/new/bonk`, from
+  further south). Measured there: a jump out of a full sprint flies 78 units and lands at the sprint's 125 a second
+  (56, landing at 85, without the switch); the stick let go in the air, he sails 71 and lands at 95 (31, and stopped);
+  thrown across, the flight bends and keeps its speed; pulled back, he brakes to a stop at 49. Every station's own
+  move is as it was: the playground's browser checks pass unchanged with the switch on.
 - **C4. Walking off an edge** (Astra): a step that finds no ground becomes a fall without a jump: the foot searches, the
   hips drop, the arms open. With `ledge` on, a walk off an edge already turns and lowers itself to a hang (A4): this
   is the edge left at a run, or one with nothing to hold.
@@ -967,6 +973,16 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   before it is promised. In the standard the right stick aims in a 2D game and turns the camera in a 3D one, and in
   Emberdeep's own game it aims: the engine offers both, a game chooses. On a keyboard the mouse aims the bow (the
   standard, 3).
+  **Built** (#375). In the engine: `game.aimAngle(body)`, the way the player aims or null: the right stick through
+  the view while it is pushed, else from the body to the mouse's point where the mouse aimed last; with `since`, a
+  mouse left lying since the aim began aims nothing. The turn needed nothing new: the stick's sides are codes a game
+  binds (`PadRAxisLeft`, `PadRAxisRight`), `input.repeat` turns on while one is held, and each step is the keys' own
+  `game.rotateView(45)`. The order is the game's to keep, and the playground keeps it (`stickStep`, the yard's new
+  version): an open wheel, else the drawn bow's aim, else the view's turn, a step at once, another after .45 s and
+  then every .3 s; a push begun for a wheel or an aim turns nothing until the stick is back in the middle. He turns
+  to the aim (the Mover's lock, with a point 200 units that way) and the arrow flies there. Not built, and the
+  owner's to want: the stick choosing between two things in reach, and a turn that follows the stick freely (the
+  cost above is not measured). Its suite: `tools/moves/aim.mjs`.
 - **F5. The twirl's turn of the stick** (the owner: the twirl should not take a whole button; first in the
   playground, where △ becomes the use button): a quick full turn of the stick at its rim, Super Mario Odyssey's spin;
   a turn back, or one that passes near the middle, is not one, so turning round never twirls (Grok); its key stays
@@ -1402,6 +1418,11 @@ on. The table under the lists is what was there before the work was shared out.
 - **C6, station** (what #370 asks of the playground): #374. The switch: `bonk: true` on the yard's new body
   (`PG.inYard.mover.bonk`). Its station is the yard's bonk station (`#playground/yard/wanderer/new/bonk`): the tall
   wall for the bonk, the lower one beside it for the catch that wins over it.
+- **F4** (the right stick, one order): #375, its account; it went in with #377. The switch: nothing changes for a game that does not ask;
+  `game.aimAngle(body)` is the aim, and the stick's sides are codes to bind for a turn by steps. In the playground: the
+  yard's new version (a wheel's, else the drawn bow's aim, else the view's turn; the mouse aims the drawn bow too).
+- **C3, station** (what #373 asks of the playground): #377. The switch: `airSteer: true` on the yard's new body
+  (`PG.inYard.mover.airSteer`). No station of its own: every jump in the yard.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They

@@ -63,34 +63,34 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 418 Particles; E.Particles: game.particles
 - 439 Renderer; r
 - 487 Game; E.Game: game
-- 600 Standard features; settings, fullscreen
-- 617 10c. Boot
-- 622 10e. Paths; E.Path: path
-- 632 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 713 Blob rig; E.Blob: blob
-- 733 Tile map; E.TileMap: map
-- 798 Materials
-- 819 Flow field; E.FlowField: flow
-- 837 Texture helpers for floortex functions
-- 848 Platform map; E.PlatformMap: level
-- 882 Platformer; E.Platformer: hero
-- 938 Body; E.Body: body
-- 961 Actions; E.Action: action
-- 983 17c. Mover; E.Mover: mover
-- 1090 17d. Perception; E.Suspicion: suspicion
-- 1107 Bullets; E.Bullets: shots
-- 1127 Audio; game.audio
-- 1161 Backdrops; E.Backdrop: backdrop
-- 1169 21c. Props
-- 1174 21e. Shapes
-- 1186 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1292 21d. Shell; E.Shell: shell
-- 1321 Gpu lighting (webgpu); game.gpu
-- 1342 Sessions
-- 1352 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1387 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1393 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1402 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 601 Standard features; settings, fullscreen
+- 618 10c. Boot
+- 623 10e. Paths; E.Path: path
+- 633 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 714 Blob rig; E.Blob: blob
+- 734 Tile map; E.TileMap: map
+- 799 Materials
+- 820 Flow field; E.FlowField: flow
+- 838 Texture helpers for floortex functions
+- 849 Platform map; E.PlatformMap: level
+- 883 Platformer; E.Platformer: hero
+- 939 Body; E.Body: body
+- 962 Actions; E.Action: action
+- 984 17c. Mover; E.Mover: mover
+- 1091 17d. Perception; E.Suspicion: suspicion
+- 1108 Bullets; E.Bullets: shots
+- 1128 Audio; game.audio
+- 1162 Backdrops; E.Backdrop: backdrop
+- 1170 21c. Props
+- 1175 21e. Shapes
+- 1187 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1293 21d. Shell; E.Shell: shell
+- 1322 Gpu lighting (webgpu); game.gpu
+- 1343 Sessions
+- 1353 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1388 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1394 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1403 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -506,6 +506,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.addPlayer(o = {})` †: a player in now: { pad: index } (a gamepad) or { keys: 'right' } (the keyboard's right half; player 1 takes the left). Returns its input (null when four play already)
 - `game.advance(seconds = this.o.step, o = {})`: run the game for `seconds` of real time in exact fixed steps, at once, without requestAnimationFrame: tests, tools and headless runs (advance(1) is 120 updates). o.draw: then draw one frame (not in a headless game). A headless game made with draw: true draws one frame each advance, on a stand-in renderer, so a draw error lands in game.errors (a test that catches what a player would see break). Returns the updates run
 - `game.after(seconds, fn, o = {})`: run fn once after `seconds` of game time. Cleared on scene change, unless { keep: true } (a site's clock, a watcher of the whole game: it outlives scenes). Returns { cancel() }
+- `game.aimAngle(from, o = {})` †: where the player aims from a body on the ground ({ x, y }): an angle in radians, or null while nothing aims. The right stick while it is pushed (through the view: up on the stick is up the screen), else the mouse where it was the last to aim (from the body to the point under it). o: dead (3: a pointer nearer the body than this many world units is no aim), since (a time of input.clock, when the aim began, say: a mouse that has neither moved since then nor has a button down is no aim, so a pointer left lying over the game does not aim for a player on the keys), input (a player's own; default game.input). The stick aims in a ground view, as the standard has it (docs/CONTROLS.md); a game that turns its camera by the stick reads it for that instead
 - `game.allowJoin(o = {})` †: let players join, up to max (2..4): Start on a gamepad no one holds, or 2 on the keyboard (o.keys: false not); onJoin (input, number) as each does. allowJoin(false) closes it (the names split and join are String's and Array's)
 - `game.back()`: a step back, as a phone's back gesture asks for (the engine calls it for one; a back button of the game's own can): the open menu screen goes back one; else the scene's own back() takes it (it returns true when it did); else a scene in play pauses into the menu, and a paused one goes on. Returns false where there is nowhere to go (a title)
 - `game.cornerArea(o)` †: where the corner's buttons (menu and full screen, top right; the touch START) cover the screen, in screen pixels { x0, y0, x1, y1 } (r.W and r.H's space), or null while none show: keep a HUD clear of it. o: { pinned: true } only where the menu button stays in play (a touch screen), so a HUD doesn't jump as the mouse nears the top
