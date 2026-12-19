@@ -277,6 +277,17 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
 - **0.26. Every hop down takes .34 s, whatever the drop**: `E.ACTIONS.hopDown` (section 17b) works out how much longer a
   deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it. *Mended:* it sets the
   beat's length now, .34 s on the level, .39 from 10, .55 from 48.
+- **0.27. Up a stair of slopes the side views' body goes in jumps, and down in jumps** (TM's; seen with D2, #470).
+  Since 0.25's mend its edge, meeting the block a slope runs up to, was put on that block's top there and then: up by
+  half its own width in a step (4 for a body 8 wide, 6 for one 12 wide, half that on a slope of two cells to a row),
+  level to the corner, and on. Down, that block held its trailing edge as long, and it dropped as far in a step. And
+  at a walk down any slope it went in a sawtooth of a third of a unit. The figure's hips ride over the jumps since D2;
+  the body, its shadow and the camera did not. *Mended* (#475): the body stays on the slope under its middle. The
+  block a slope runs up to is no wall and no floor to its edge (`_rampEnd`, in `_mx`, `_mz`, `_probe` and
+  `_surfaceBelow`, section 16), which goes in under the block's corner, in the air over the slope too; and a body on
+  a slope is on it, not within half a unit of it. It is on the line at every step, up and down, at a walk and a run.
+  A wall on that block and a block the slope does not reach stop it as before, and a level with no slope is as it
+  was, number for number.
 
 The side course had its ways round the first five (A9, at its end). They are gone (#369).
 
@@ -1958,6 +1969,7 @@ on. The table under the lists is what was there before the work was shared out.
 ### TM
 
 - 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
+- 0.27, the side views' body on a ramp's own line: #475. No switch (a fault, seen with D2: #470's note for TM); its cases in `tools/moves/footing.mjs`.
 - C5, the rule (a jump as high as the button is held): #368. The switch: `cut` (`new E.Mover({ cut: .45 })`), the Platformer's name; an intent holds the button with `jump: true`. No pose.
 - C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's. Since #439 `steer` is never exactly 0: straight ahead is .0001.
