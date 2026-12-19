@@ -1028,22 +1028,22 @@ The line each starts on; the comment there is its manual.
  15214 19o. MOVER ROLLING ON
  15265 19p. MOVER SWING DIVE
  15298 19q. MOVER SIDLING AND SQUEEZING
- 15447 19r. RISE INTO STRIDE
- 15482 18. BULLETS
- 15562 20. AUDIO
- 15962 21b. BACKDROPS
- 16120 21c. PROPS
- 16257 21e. SHAPES
- 16802 21g. SOLID SHAPES
- 16960 21f. THE CORE LIBRARY
- 17028 21. UI
- 17596 21d. SHELL
- 18336 22. GPU LIGHTING (WebGPU)
- 18678 23. SESSIONS
- 19126 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 19367 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 19681 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 20295 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 15448 19r. RISE INTO STRIDE
+ 15483 18. BULLETS
+ 15563 20. AUDIO
+ 15963 21b. BACKDROPS
+ 16121 21c. PROPS
+ 16258 21e. SHAPES
+ 16803 21g. SOLID SHAPES
+ 16961 21f. THE CORE LIBRARY
+ 17029 21. UI
+ 17597 21d. SHELL
+ 18337 22. GPU LIGHTING (WebGPU)
+ 18679 23. SESSIONS
+ 19127 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 19368 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 19682 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 20296 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -15302,7 +15302,8 @@ Object.assign(Mover.prototype, {
  *                 of sidleDrop (16) or more: it turns its back to the wall (sidling is true) and the stick shuffles it
  *                 along the wall, at sidleSpeed (28). It does not step off: not over the edge, and not off the shelf's
  *                 end. The stick held out from the wall for sidleOff seconds (.25) steps off all the same, and it
- *                 falls; a jump is a jump. Where the shelf widens or the wall ends it walks on.
+ *                 falls: out more than along, so a keyboard's diagonal, along and out together, shuffles on. A
+ *                 jump is a jump. Where the shelf widens or the wall ends it walks on.
  *      squeezing  the stick held into a gap between two walls that face each other (a corner's two are no gap),
  *                 narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder
  *                 first (squeezing is 1, its right shoulder, or -1), is as thin as the gap lets it be (its r, until
@@ -15390,7 +15391,7 @@ Object.assign(Mover.prototype, {
     if (!S) { if (this.sidling) { this.sidling = false; this._sqN = null; } return false; }
     if (jump || this._jb > 0) { this.sidling = false; this._sqN = null; return false; }   // (a jump is a jump: the body's own step takes it)
     const nx = S[0], ny = S[1], out = ml > .3 ? (mx * nx + my * ny) / Math.hypot(mx, my) : 0;
-    this._sqT = out > .7 ? (this._sqT || 0) + dt : 0;
+    this._sqT = out > .8 ? (this._sqT || 0) + dt : 0;   // (more out than along: a keyboard's diagonal, .707 out, shuffles on)
     if (this._sqT >= def(this.sidleOff, .25)) { this.sidling = false; this._sqN = null; this._sqT = 0; this._sqCD = .5; return false; }   // (held out from the wall: it steps off)
     /** sidling: with sidle (section 19q), true while its back is to a wall on a narrow shelf */
     this.sidling = true; this._sqN = [nx, ny]; this._sqOk = true; this.sprinting = false; this.sprintK = 0;
