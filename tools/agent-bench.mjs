@@ -1,5 +1,5 @@
 // The North Star's open measures: how well a fresh coding agent builds a game from a handoff alone: the 2D
-// engine file (dist/my-3d2dge.js: the core and every module, its header an overview that says where its manuals are). It copies that file into an empty directory outside the repository (so no
+// engine file (dist/my-3d2dge.js: its manual, the card, on top; then the core and every module). It copies that file into an empty directory outside the repository (so no
 // CLAUDE.md, AGENTS.md or repo is in sight), gives a coding agent a brief there (claude with --safe-mode: no instructions,
 // skills, plugins, hooks or MCP servers of this machine; or codex), and records:
 //   - its output tokens, cost, turns and wall time (from the agent's own JSON stream);

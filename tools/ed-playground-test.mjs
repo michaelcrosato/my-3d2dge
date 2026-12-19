@@ -632,6 +632,137 @@ const far = Math.max(...Object.keys(rest).map(k => snapped[k] ? Math.hypot(...re
 check(wasFast > 60 && far < 1.5, `B2: put back at a station out of a sprint, his figure stands there at once, nothing left of the sprint (at ${Math.round(wasFast)} a second as he was put back; its joints within ${far.toFixed(2)} of the resting pose a frame later)`);
 await ev(() => { __ed.PG.spot('hills'); }); await page.waitForTimeout(300); await shot('10-hills-top');
 await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-hills');
+// D3, the slide (#385: past the steepest grade he stands on, the yard's body sits down and slides): in the field east of
+// the strip a top of 96 against the north wall and a hill down from it southward, three cells each falling 32, nine
+// cells wide; the west five have flat ground to slide out on, the east four a lip three cells from the foot. Walked
+// onto, he sits and slides, ever faster, and on the flat slides on to a stop and stands; the stick held, he is up
+// running; the stick steers him and, pulled back, slows him but never stops him on the hill; a jump leaves the slide
+// with its speed; run at from below, the hill sends him back; off the lip he is thrown up and out; the stone step
+// west of the top is the way up, in two climbs. (D1's hills are walked as they were: the checks above ran with the
+// slide switched on)
+await station('slide');
+// slid(o): put at the slide's reset point (or o.at) he goes o.keys' way until he slides, then holds o.then (a list of
+// keys, none by default); o.jump: a jump pressed that many looks into the slide. Looked at frame by frame until he
+// stands still, lands from a jump or lip, or o.ms have passed
+const slid = o => ev(o => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, t0 = performance.now(); let n = 0, since = -1;
+  const R = { first: null, top: 0, foot: null, slow: 1e9, air: 0, peak: 0, peakY: 0, seat: false, sit: false, x0: null, xs: null, up: null, high: 0, hill: 0, before: 0, after: null, land: null, end: null };
+  if (o.at) Object.assign(PG.inYard.mover, { x: o.at[0], y: o.at[1], z: 0, vx: 0, vy: 0, vz: 0, facing: o.at[2] }); else PG.spot(o.spot || 'slide');
+  const held = new Set(), set = want => { for (const k of held) if (!want.includes(k)) { I.hold(k, false); held.delete(k); } for (const k of want) if (!held.has(k)) { I.hold(k, true); held.add(k); } };
+  const end = () => { set([]); I.hold('jump', false); const m = PG.inYard.mover; R.end = { x: m.x, y: m.y, z: m.z, sp: Math.hypot(m.vx, m.vy), sliding: !!m.sliding, ground: !!m.onGround, sit: !!m.rigState().sit, hp: PG.inYard.hp.n }; done(R); };
+  setTimeout(() => { set(o.keys);
+    (function look() { const m = PG.inYard.mover, sp = Math.hypot(m.vx, m.vy), st = m.rigState(); n++; R.high = Math.max(R.high, m.z);
+      if (m.sliding) { if (since < 0) { since = n; R.first = { y: m.y, z: m.z }; R.x0 = m.x; if (o.then) set(o.then); else if (!o.keep) set([]); }
+        R.top = Math.max(R.top, sp); R.seat = R.seat || st.slideOn === 'seat'; R.sit = R.sit || !!st.sit;
+        if (m.z > 1) { if (R.foot === null) { R.hill++; R.slow = Math.min(R.slow, sp); } } else if (R.foot === null) R.foot = sp;   // (hill, slow: of his first way down; pulled back, he is up on the flat and at the hill again)
+        if (o.jump && n - since === o.jump) { R.before = sp; I.hold('jump', true); setTimeout(() => I.hold('jump', false), 60); }
+        if (o.steer && n - since === o.steer) R.xs = m.x - R.x0; }
+      else if (since >= 0) { if (!m.onGround) { R.air++; if (m.z > R.peak) { R.peak = m.z; R.peakY = m.y; } if (o.jump && R.after === null && m.vz > 0) R.after = sp; }
+        else if (R.air > 2 && !R.land) { R.land = { y: m.y, z: m.z }; if (o.jump || o.lip) return setTimeout(end, 500); }
+        if (m.onGround && R.up === null && m.z < 1) R.up = sp; }
+      if (since >= 0 && !m.sliding && m.onGround && sp < 2 && !(o.then && o.then.length) && !o.keep) return setTimeout(end, 200);
+      if (performance.now() - t0 > (o.ms || 9000)) return end(); requestAnimationFrame(look); })(); }, 350); }), o);
+const s1 = await slid({ keys: ['down', 'walk'] }); await standing();
+check(!!s1.first && s1.first.y > 44 && s1.first.y < 62 && s1.seat && s1.sit && s1.top > 120 && s1.foot > 100, `D3: walked onto the hill he sits down and slides, faster all the way down (it began at y ${s1.first ? s1.first.y.toFixed(0) : 'never'}, the hill's head is at 48; ${Math.round(s1.top)} a second at its fastest, ${Math.round(s1.foot || 0)} at the foot; the rig's state says the seat: ${s1.seat})`);
+check(s1.end.y > 130 && s1.end.y < 256 && !s1.end.sliding && s1.end.ground && !s1.end.sit && s1.end.sp < 2, `on the flat he slides on, slows to a stop and stands, within its ten cells (stopped at y ${s1.end.y.toFixed(0)}, the foot is at 96; standing: ${!s1.end.sit})`);
+const s2 = await slid({ keys: ['down'], keep: true, ms: 4000 }); await keys([]); await standing();
+check(s2.up !== null && s2.up > 50, `the stick held, he comes up out of the slide running, at the speed he has (${s2.up === null ? 'never up' : Math.round(s2.up) + ' a second as he got up'})`);
+const s3 = await slid({ keys: ['down'], then: ['right'], steer: 30, ms: 2500 }); await keys([]); await standing();
+check(s3.xs !== null && s3.xs > 6, `the stick steers the slide (${s3.xs === null ? 'no slide' : s3.xs.toFixed(1) + ' to the east thirty looks after he sat'})`);
+const s4 = await slid({ keys: ['down'], then: ['up'], ms: 4000 }); await keys([]); await standing();
+check(s4.hill > 10 && s4.slow > 15 && s4.foot !== null && s4.foot < s2.foot - 8, `pulled back, he is slower down the hill and never stops on it (${Math.round(s4.foot || 0)} a second at the foot against ${Math.round(s2.foot || 0)} with the stick left alone; never slower than ${Math.round(s4.slow)} on the hill, ${s4.hill} looks of it)`);
+const s5 = await slid({ keys: ['down'], jump: 14, ms: 6000 }); await standing();
+check(s5.air > 4 && s5.after !== null && s5.after > s5.before * .85 && s5.before > 40 && s5.end.hp === 3, `a jump leaves the slide with the speed it had (${Math.round(s5.before)} a second on his seat, ${s5.after === null ? 'no jump' : Math.round(s5.after)} in the air; ${s5.air} looks in the air; unhurt: ${s5.end.hp === 3})`);
+const s6 = await ev(([x, y]) => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, t0 = performance.now(); let high = 0, sl = 0;
+  Object.assign(PG.inYard.mover, { x, y, z: 0, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2 });
+  setTimeout(() => { I.hold('up', true); (function look() { const m = PG.inYard.mover; high = Math.max(high, m.z); if (m.sliding) sl++;
+    if (performance.now() - t0 > 3000) { I.hold('up', false); return done({ high, sl, z: m.z, y: m.y }); } requestAnimationFrame(look); })(); }, 300); }), [cm(62), cm(8)]);
+await page.waitForTimeout(600); await standing();
+check(s6.high > 1 && s6.high < 30 && s6.sl > 3 && s6.z < 30, `run at the hill from below, he gets a little way up it and slides back: he never climbs it (${s6.high.toFixed(1)} at his highest of its 96; ${s6.sl} looks sliding)`);
+// the way up: a jump at the stone step west of the top climbs onto it (48), and a jump from it at the top climbs that
+const climbed = await ev(([x, y]) => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, t0 = performance.now(); let ph = 0, t1 = 0, z1 = -1, again = false;
+  Object.assign(PG.inYard.mover, { x, y, z: 0, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2 });
+  const tap = () => { I.hold('jump', true); setTimeout(() => I.hold('jump', false), 60); }, end = r => { I.hold('up', false); I.hold('right', false); done(r); };
+  setTimeout(() => { I.hold('up', true); setTimeout(tap, 300);
+    (function look() { const m = PG.inYard.mover, now = performance.now();
+      if (ph === 0 && m.onGround && !m.action && Math.abs(m.z - 48) < 1) { ph = 1; z1 = m.z; t1 = now; I.hold('up', false); I.hold('right', true); setTimeout(tap, 280); }
+      else if (ph === 1 && m.onGround && !m.action && Math.abs(m.z - 96) < 1) return end({ z1, z2: m.z, x: m.x });
+      else if (ph === 1 && !again && now - t1 > 1500 && m.onGround && !m.action) { again = true; tap(); }   // (a second press, had the first come before the wall)
+      if (now - t0 > 9000) return end({ z1, z2: m.z, x: m.x }); requestAnimationFrame(look); })(); }, 300); }), [cm(58.5), cm(4)]);
+await standing();
+check(Math.abs(climbed.z1 - 48) < 1 && Math.abs(climbed.z2 - 96) < 1 && climbed.x > 60 * 16, `the way up: a jump at the stone step west of the top climbs onto it, and a jump from it at the top climbs that (onto ${climbed.z1.toFixed(0)}, then ${climbed.z2.toFixed(0)})`);
+await ev(() => { __ed.PG.spot('slide'); }); await page.waitForTimeout(300); await shot('10-slide-top');
+await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-slide');
+// a picture of the slide itself, time stopped on it (the playground's own stop), in the views side by side
+await ev(() => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, t0 = performance.now(); __ed.game.setView('topdown'); PG.spot('slide'); PG.tool('views'); I.hold('down', true);
+  (function look() { const m = PG.inYard.mover; if ((m.sliding && m.z < 70) || performance.now() - t0 > 5000) { I.hold('down', false); if (!PG.tools.held) PG.tool('step'); return done(); } requestAnimationFrame(look); })(); }));
+await page.waitForTimeout(250); await shot('10-slide-sheet');
+await ev(() => { __ed.PG.tool('slow'); __ed.PG.tool('views'); }); await page.waitForTimeout(1800); await standing();
+// the lip
+await station('lip');
+const s7 = await slid({ spot: 'lip', keys: ['down'], lip: true, ms: 7000 }); await standing();
+check(!!s7.first && s7.air > 8 && s7.peak > 17 && s7.peakY > 160 && !!s7.land && s7.land.y > 168 && s7.land.z < 1 && s7.end.hp === 3, `the lip: sliding off its end he is thrown up and out, and lands past it unhurt (${s7.air} looks in the air, ${s7.peak.toFixed(1)} at his highest, over its 16, at y ${s7.peakY.toFixed(0)}; its end is at y 160; down at y ${s7.land ? s7.land.y.toFixed(0) : 'never'})`);
+await ev(() => { __ed.PG.spot('lip'); __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-lip');
+// D4, slippery ground (#387: the yard's map says its ground's grip and the yard's body minds it): east of the slide a
+// rink of ice twelve cells by twelve (grip .15) with a post in its middle, a strip of mud along its south side (.6), a
+// patch of oil in the open (.05), and an icy slope down onto the rink, gentle (a half) and still a slide. On the ice
+// he is slow to get going and long in stopping; at a walk a hard turn keeps his feet, at a run it slips and he
+// recovers, at a sprint it puts him down and he gets up; mud is slower to start in and no turn puts him down; on
+// the oil a turn at a run does; on the icy slope he sits and slides, across the rink and off it
+await station('rink');
+const RX = 77 * 16, RY = 13 * 16;
+// going(x, y): from a stand at (x, y) he runs east; the game's seconds to 60 a second, then, let go, how far he goes
+const going = (x, y) => ev(([x, y]) => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, G = __ed.game, t0 = performance.now(); let g0 = 0, t60 = null, x1 = null;
+  Object.assign(PG.inYard.mover, { x, y, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, slip: 0 });
+  setTimeout(() => { I.hold('right', true); g0 = G.time;
+    (function look() { const m = PG.inYard.mover, sp = Math.hypot(m.vx, m.vy);
+      if (t60 === null) { if (sp > 60) { t60 = G.time - g0; x1 = m.x; I.hold('right', false); } }
+      else if (sp < 2) return done({ t60, stop: m.x - x1 });
+      if (performance.now() - t0 > 9000) { I.hold('right', false); return done({ t60: t60 === null ? 99 : t60, stop: x1 === null ? -1 : m.x - x1 }); } requestAnimationFrame(look); })(); }, 300); }), [x, y]);
+const onGrass = await going(cm(58), cm(18)), onIce = await going(cm(71.5), cm(15)), onMud = await going(cm(72), cm(21));
+check(onIce.t60 > onGrass.t60 * 3 && onIce.stop > onGrass.stop * 3 && onGrass.stop >= 0, `D4: on the ice he is slow to get going and slides to a stop (${onIce.t60.toFixed(2)} s to 60 a second against ${onGrass.t60.toFixed(2)} on grass; let go, ${onIce.stop.toFixed(0)} on to a stand against ${onGrass.stop.toFixed(0)})`);
+check(onMud.t60 > onGrass.t60 * 1.3 && onMud.t60 < onIce.t60 * .6, `mud is slower to get going in, and nothing like ice (${onMud.t60.toFixed(2)} s to 60 a second)`);
+// turned(spot, keys, x): from a station's reset point he goes east with keys held, and at x turns hard north; looked at
+// for two and a half of the game's seconds, the keys let go once he is down
+const turned = (spot, held, x) => ev(([spot, held, x]) => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, G = __ed.game, t0 = performance.now(); let ph = 0, g1 = 0;
+  const R = { at: 0, slip: 0, down: 0, sat: false, up: false, wide: 0, x1: 0 };
+  PG.spot(spot); const off = () => { for (const k of held) I.hold(k, false); I.hold('right', false); I.hold('up', false); };
+  setTimeout(() => { for (const k of held) I.hold(k, true); I.hold('right', true);
+    (function look() { const m = PG.inYard.mover, sp = Math.hypot(m.vx, m.vy), st = m.rigState();
+      if (ph === 0 && m.x >= x) { ph = 1; g1 = G.time; R.at = sp; R.x1 = m.x; I.hold('right', false); I.hold('up', true); }
+      else if (ph === 1) { R.slip = Math.max(R.slip, m.slip || 0); R.wide = Math.max(R.wide, m.x - R.x1);
+        if (m.slipped > 0) { R.down++; R.sat = R.sat || (!!st.sit && st.slip === 1); off(); } else if (R.down && m.onGround && !st.sit) R.up = true;
+        if (G.time - g1 > 2.5 || (R.down && R.up)) { off(); return done(R); } }
+      if (performance.now() - t0 > 12000) { off(); return done(R); } requestAnimationFrame(look); })(); }, 350); }), [spot, held, x]);
+const tw = await turned('rink', ['walk'], RX - 16); await standing(); const tr = await turned('rink', [], RX - 16); await standing(); const ts = await turned('rink', ['sprint'], RX - 16); await standing();
+check(tw.slip < .1 && tw.down === 0, `at a walk a hard turn on the ice keeps his feet (his slip never over ${tw.slip.toFixed(2)})`);
+check(tr.slip > .3 && tr.down === 0 && tr.wide > tw.wide + 8, `at a run the same turn swings wide and he recovers (at ${Math.round(tr.at)} a second; his slip up to ${tr.slip.toFixed(2)} of 1, never down; ${tr.wide.toFixed(0)} on past the turn against ${tw.wide.toFixed(0)} at a walk)`);
+check(ts.at > 100 && ts.down > 3 && ts.sat && ts.up, `at a sprint it puts him down: he slides on sitting and gets up after a moment (at ${Math.round(ts.at)} a second; down for ${ts.down} looks, the rig's state saying sit and slip 1: ${ts.sat}; up again: ${ts.up})`);
+await ev(() => { __ed.PG.spot('rink'); }); await page.waitForTimeout(300); await shot('10-ice-top');
+await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-ice');
+await station('mud');
+const tm = await ev(([x0, y, x]) => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, G = __ed.game, t0 = performance.now(); let ph = 0, g1 = 0; const R = { at: 0, slip: 0, down: 0 };
+  Object.assign(PG.inYard.mover, { x: x0, y, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, slip: 0 }); const off = () => { for (const k of ['sprint', 'right', 'up']) I.hold(k, false); };
+  setTimeout(() => { I.hold('sprint', true); I.hold('right', true);
+    (function look() { const m = PG.inYard.mover;
+      if (ph === 0 && m.x >= x) { ph = 1; g1 = G.time; R.at = Math.hypot(m.vx, m.vy); I.hold('right', false); I.hold('up', true); }
+      else if (ph === 1) { R.slip = Math.max(R.slip, m.slip || 0); if (m.slipped > 0) R.down++; if (G.time - g1 > .8) { off(); return done(R); } }
+      if (performance.now() - t0 > 9000) { off(); return done(R); } requestAnimationFrame(look); })(); }, 300); }), [cm(71.5), cm(21), cm(79)]);   // (along the strip, from its west end: a run at it from the west would cross the oil)
+await standing();
+check(tm.at > 80 && tm.down === 0 && tm.slip < .5, `in the mud a hard turn at a sprint does not put him down (at ${Math.round(tm.at)} a second; his slip up to ${tm.slip.toFixed(2)})`);
+await station('oil');
+const ow = await turned('oil', ['walk'], cm(65.5)); await standing(); const orun = await turned('oil', [], cm(65.5)); await standing();
+check(ow.down === 0 && orun.down > 3 && orun.up, `on the oil a walk keeps his feet and a turn at a run is enough to put him down (at ${Math.round(orun.at)} a second: down for ${orun.down} looks, up again: ${orun.up}; at a walk never)`);
+await ev(() => { __ed.PG.spot('oil'); __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-oil');
+await station('icehill');
+const ih = await slid({ spot: 'icehill', keys: ['down', 'walk'], ms: 11000 }); await standing();
+check(!!ih.first && ih.first.y > 44 && ih.first.y < 62 && ih.seat && ih.top > 100 && ih.end.y > 304 && !ih.end.sliding && !ih.end.sit && ih.end.sp < 2, `the icy slope is gentle (a half) and still he sits and slides: down it, across the rink and off its far side, to a stand (it began at y ${ih.first ? ih.first.y.toFixed(0) : 'never'}; ${Math.round(ih.top)} a second at its fastest; at rest at y ${ih.end.y.toFixed(0)}, the rink ends at 304)`);
+const iu = await ev(([x, y]) => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, t0 = performance.now(); let high = 0;
+  Object.assign(PG.inYard.mover, { x, y, z: 0, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2, slip: 0 });
+  setTimeout(() => { I.hold('up', true); (function look() { const m = PG.inYard.mover; high = Math.max(high, m.z);
+    if (performance.now() - t0 > 3000) { I.hold('up', false); return done({ high }); } requestAnimationFrame(look); })(); }, 300); }), [cm(73), cm(8)]);
+await page.waitForTimeout(800); await standing();
+check(iu.high < 12, `and from the rink he does not walk up it (${iu.high.toFixed(1)} at his highest of its 32)`);
+await ev(() => { __ed.PG.spot('icehill'); __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-icehill');
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
