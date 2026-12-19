@@ -314,3 +314,4 @@ console.log('built dist/my-3d2dge-3d.js');
 const { build: indexOf, render: renderIndex } = await import('./api-index.mjs');
 writeFileSync(join(root, 'API-INDEX.md'), renderIndex(indexOf()));
 console.log('built API-INDEX.md');
+if (!process.env.GITHUB_ACTIONS) console.log('(GitHub commits these on main, a pull request carries none: git checkout HEAD -- dist examples index.html API-INDEX.md puts them back)');

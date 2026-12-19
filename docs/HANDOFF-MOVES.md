@@ -1237,8 +1237,8 @@ item first, and comes back.
   not name is whirled out of), and to `_twRig` a name that has to show in one. And IY adds F5's guard where the
   Platformer reads up and down (16b, 16c).
 - **The playground**: every move has its switch turned on there and a station, and only IY edits its files (rules 3 to 5).
-- **The engine's one file**: changes in different sections merge as text. What the build writes does not: whoever merges
-  second merges main in, rebuilds, and lets the suites run again (`CLAUDE.md`, A conflict with main).
+- **The engine's one file**: changes in different sections merge as text, so a green pull request stays green while the
+  others merge. Never commit what the build writes: GitHub does, on main (`CLAUDE.md`, Rules).
 
 ### What opens when
 
