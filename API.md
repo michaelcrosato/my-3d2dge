@@ -376,6 +376,8 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `walkOff: true` | says when it went off an edge with no jump | `offEdge` | 17v |
 | `hillSlide: true` | sits down and slides where a slope is too steep to stand on | `sliding`, `steep` | 17x |
 | `traction: true` | minds slippery ground: slower to start, stop and turn, and it can go down | `slip`, `slipped` | 17y |
+| `brace: true` | feels the floor it rides speed up, turn or drop, and a quake you set | `bracing`, `braceDir`, `tremor` | 17z |
+| `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS` | `doing`, `action` | 11c, 17b |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
 Built in: coyote time, jump buffering, a jump as high as the button is held, slopes, ladders, dropping through one-ways (down + jump). Read `onGround`, `jumped`, `landed`, `facing` (1 | -1), `air`, `climbing`, `hitWall`, `bumped`.
@@ -419,6 +421,7 @@ rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover o
   lookAt    a thing, [x, y, z], [dx, dy], { yaw, pitch } or 'camera': the head alone turns there and eases back (11b)
   gait      true (or E.style.gait): the natural walk and run;  with it limp, tired, wade, halt, sheathe;  with any walk lean, bank, ground: (x, y) => height (each foot on its own step)
 rig.draw(g, ox, oy, r.view) inside r.actor;  rig.drawSmear(r) the blade's trail;  rig.hand(), rig.tip() -> world points;  rig.snap(state) that pose at once, nothing left of the last;  rig.kick(v)
+rig.play(name): an action on the figure alone, only to be seen (11c): E.ACTIONS.wave = { beats: [['up', .2], ['shake', .6]], mask: 'arm', pose(J, w, rig, A) {} }
 rig.J (joints), rig.worldOffset(p), rig.clips.play(name) (captured motion: docs/CLIPS.md);  your own: E.Humanoid.pose(id, (J, w) => {}), .weapon(id, { length, draw(w) }), .hat(id, draw)
 ```
 **Blob** (12; slimes, bats, imps): `new E.Blob({ R: 6, colors: { dk, base, lt }, ears: 'rabbit' | 'cat', horns, wings, feet, tail, mouth: true | 'fangs' })`, `update(dt, { look: [dx, dy], squash: -.4..0.4, walk: 0..1, flap: 0..1, hang })`,

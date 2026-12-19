@@ -92,7 +92,7 @@ function scan(src) {
       const mine = part.some(l => l.startsWith(`Object.assign(${name}.prototype, {`)); if (!mine && !(x.at <= c.at && c.at < x.at + part.length)) continue;
       ext.push([x.n, head.replace(/={10,}/g, '').replace(/\n \* ?/g, '\n').replace(/\s+/g, ' ').replace(/^.*?\d+[a-z]?\. [A-Z][A-Z ]+ /, '')]);
       if (!mine) continue;
-      own(text.slice(head.length));
+      for (let i = 0; i < part.length; i++) if (part[i].startsWith(`Object.assign(${name}.prototype, {`)) { let j = i; while (j < part.length - 1 && !/^\}\);/.test(part[j])) j++; own(part.slice(i, j + 1).join('\n')); i = j; }   // (what it gives this class; another class of the section has a \`this\` of its own)
       // (a helper the two bodies share calls the body b: what it reads there, where the header has words for it)
       for (const m of text.slice(head.length).replace(/(^|\s)\/\/.*/g, '').matchAll(/\bb\.([a-z]\w{3,})\b(?!\s*\()/g)) if (sentence(ext[ext.length - 1][1], m[1])[0]) used.add(m[1]);
     }

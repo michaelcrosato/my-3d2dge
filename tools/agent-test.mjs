@@ -184,6 +184,10 @@ if (!only) {
   if (missing.length) fail('api', missing.length + ' name(s) are not in the full engine: ' + missing.join(', '));
   else console.log('  ok   ' + a.size + ' names, all in the full engine (which has ' + f.size + ')');
 
+  // the section that is one text in both editions: what a body or a figure does for a while
+  const slot = f => { const s = readFileSync(f, 'utf8'), i = s.indexOf(' * 11c. ACTIONS'), j = s.indexOf('/* ---- 11c ends ---- */'); return i > 0 && j > i ? s.slice(i, j) : f; };
+  if (slot(AGENT) !== slot(FULL)) fail('11c', 'section 11c (ACTIONS) differs between the editions: it is one text, change both'); else console.log('  ok   section 11c (ACTIONS) is the same text in both editions');
+
   console.log('4. the store it points to: every path named exists, and the clip recipe works');
   // the sections that point outside the engine files, from each place an agent reads
   const cut = (text, from, to) => { const i = text.indexOf(from); if (i < 0) return null; const j = text.indexOf(to, i + from.length); return text.slice(i, j < 0 ? undefined : j); };
