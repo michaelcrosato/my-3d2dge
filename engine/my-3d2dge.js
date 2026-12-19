@@ -11343,7 +11343,8 @@ Object.assign(Mover.prototype, {
   }
 });
 
-/* ====================================================================== * 17d. PERCEPTION  sight, hearing and suspicion, read through the height rules (E.HEIGHTS, map.ray).
+/* =============================================================================
+ * 17d. PERCEPTION  sight, hearing and suspicion, read through the height rules (E.HEIGHTS, map.ray).
  *      const seen = E.sees(guard, hero, { map, range: 120, fov: 1.6 });   // { seen, d, angle, exposure }
  *      guard.mind.update(dt, seen, hero);   // a new E.Suspicion(): 'calm' -> 'notice' -> 'search' -> 'alert', with .last
  *      if (E.hears(guard, { x, y, z, loud: 90 }, map)) guard.mind.hear(...);   r.sightCone(guard, { map }) draws its view
