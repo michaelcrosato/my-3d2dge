@@ -3755,6 +3755,7 @@
     "playground.button.cast": "Cast",
     "playground.button.reel": "Reel",
     "playground.button.bow": "Bow",
+    "playground.button.away": "Hands",
     "playground.button.dive": "Dive",
     "playground.button.dash": "Dash",
     "playground.button.hero": "Hero",
@@ -3806,6 +3807,19 @@
     "playground.say.gem": "Found a gem",
     "playground.say.talking": "Talking",
     "playground.say.full_draw": "Full draw",
+    "playground.say.ready.sword": "Sword ready",
+    "playground.say.ready.bow": "Bow ready",
+    "playground.say.ready.away": "Put away",
+    "playground.say.slot_empty": "Empty slot",
+    "playground.thing.sword": "Sword",
+    "playground.thing.bow": "Bow",
+    "playground.thing.away": "Put away",
+    "playground.wheel.things": "Ready",
+    "playground.wheel.gestures": "Gesture",
+    "playground.gesture.wave": "Wave",
+    "playground.gesture.cheer": "Cheer",
+    "playground.gesture.hips": "Stand easy",
+    "playground.gesture.kneel": "Kneel",
     "playground.say.arrow": "Arrow",
     "playground.say.three": "Three in a row",
     "playground.say.great_spin": "Great spin",
@@ -3931,6 +3945,7 @@
     "playground.hint.reel": "Reel",
     "playground.hint.cast": "Cast",
     "playground.hint.dash": "Dash",
+    "playground.hint.bow": "Bow",
     "playground.touch.up": "Stick up",
     "playground.touch.down": "Stick down",
     "playground.label.line": "{hero}  •  {version}",
@@ -3960,6 +3975,8 @@
     "playground.howto.yard.crates": "Crates: walk into one to push it; hold {key:pull} to pull it",
     "playground.howto.yard.slimes.1": "Slimes: stomp one, then pick it up while it is dizzy",
     "playground.howto.yard.slimes.2": "Pots: {key:interact} picks one up, and throws it",
+    "playground.howto.yard.slimes.3": "{key:slot2} takes the bow in hand: {key:attack} shoots, and held it draws",
+    "playground.howto.yard.slimes.4": "Hold {key:slot1} for the wheel of his things, {key:slot3} for his gestures",
     "playground.howto.yard.shallows": "Shallow water: wade through it; in deep water, swim",
     "playground.howto.yard.steps": "Steps: walk up and down them",
     "playground.howto.yard.vault": "Knee-high blocks: run at the long side and {key:jump} vaults over",
@@ -3997,7 +4014,7 @@
     "playground.howto.side.ice": "Ice: little grip, so a run is slow to start, to stop and to turn",
     "playground.howto.side.belt": "The belt carries what stands on it; a run against it is slow, with it fast",
     "playground.howto.side.airjump": "Air jump: {key:jump}, then {key:jump} again in the air, at the top of the jump",
-    "playground.howto.side.dash.1": "Dash: {key:dash} at a run flies level over the gap; a jump here meets the roof",
+    "playground.howto.side.dash.1": "Dash: {key:dash} at its edge flies level over the gap; a jump meets the roof",
     "playground.howto.side.dash.2": "At this gap the dive is {key:down} with {key:dash}, in the air",
     "playground.howto.side.cling": "Wall cling: jump at the wall with the stick held to it; {key:jump} leaps off",
     "playground.row.hero": "Hero: {name}",
@@ -4007,6 +4024,7 @@
     "playground.help.group.move": "Move",
     "playground.help.group.jumps": "Jumps",
     "playground.help.group.fight": "Fight",
+    "playground.help.group.hands": "In his hands",
     "playground.help.group.things": "Things",
     "playground.help.group.playground": "Playground",
     "playground.help.move": "Move",
@@ -4014,7 +4032,7 @@
     "playground.help.sprint": "Sprint (a trigger: as hard as it is pressed)",
     "playground.help.crouch": "Crouch; moving, crawl",
     "playground.help.roll": "Roll",
-    "playground.help.jump": "Jump",
+    "playground.help.jump": "Jump: a tap hops, a hold jumps higher",
     "playground.help.double": "Double jump: jump again just as you land",
     "playground.help.triple": "Triple jump: a third, at a run",
     "playground.help.long": "Long jump: at a run, crouch, then jump",
@@ -4023,12 +4041,17 @@
     "playground.help.wallkick": "Wall kick: jump in the air against a wall",
     "playground.help.pound": "Ground pound: crouch in the air",
     "playground.help.dive": "Dive: roll at a run, or in the air",
-    "playground.help.sword": "Sword: up to three cuts",
+    "playground.help.sword": "Sword, in hand: up to three cuts",
     "playground.help.spin": "Spin cut: hold after a cut, then let go",
     "playground.help.block": "Block (hold)",
     "playground.help.lock": "Face a slime (hold)",
-    "playground.help.bow": "Bow: hold both to draw, let go to shoot",
+    "playground.help.bow": "Bow, in hand: tap to shoot, hold to draw",
     "playground.help.twirl": "Twirl, or a quick full turn of the stick",
+    "playground.help.ready_sword": "The sword in hand",
+    "playground.help.ready_bow": "The bow in hand",
+    "playground.help.put_away": "Put it away",
+    "playground.help.wheel_things": "The wheel of his things (hold)",
+    "playground.help.wheel_gestures": "The wheel of gestures (hold)",
     "playground.help.use": "Use: talk, open, pick up, throw",
     "playground.help.pull": "Pull a crate (hold, at the crate)",
     "playground.help.fish": "Fishing: the trigger casts, use reels in",
@@ -4396,6 +4419,10 @@
     "engine.boot.14": "Folding the pixels into 3D",
     "engine.boot.starting": "Starting",
     "engine.boot.warming": "Warming up",
+    "engine.action.slot1": "Slot 1",
+    "engine.action.slot2": "Slot 2",
+    "engine.action.slot3": "Slot 3",
+    "engine.action.slot4": "Slot 4",
     "engine.setting.pad_light": "Light bar",
     "engine.setting.pad_light.help": "The DualSense's light shows what the game says: your health, danger, your team",
     "engine.setting.pad_triggers": "Adaptive triggers",
@@ -6975,6 +7002,7 @@
     "playground.button.cast": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: cast the fishing line (hold to draw the rod back, let go to cast). One short word.",
     "playground.button.reel": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: wind the fishing line back in. One short word.",
     "playground.button.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: draw the bow (hold), and let go to shoot. One short word.",
+    "playground.button.away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: what the hero has ready in his hands, here nothing (his sword and bow put away, his hands free); a tap takes the next thing to hand. One short word.",
     "playground.button.dive": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: dive forward through the air. One short word.",
     "playground.button.dash": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: shoot forward in a short burst, level even in the air (where the hero has a dash: the same button as Dive). One short word.",
     "playground.button.hero": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: change to the next hero (character). One short word.",
@@ -7026,6 +7054,19 @@
     "playground.say.gem": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He opened the chest and held up the gem inside.",
     "playground.say.talking": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He is talking to the villager.",
     "playground.say.full_draw": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He shot an arrow from a bow drawn all the way.",
+    "playground.say.ready.sword": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He took his sword in hand (one of the things he can have ready).",
+    "playground.say.ready.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He took his bow in hand (one of the things he can have ready).",
+    "playground.say.ready.away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He put his sword or his bow away: his hands are free.",
+    "playground.say.slot_empty": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a small grey word that rises over the hero for a moment, in capitals. He pressed the button of a quick slot that holds nothing.",
+    "playground.thing.sword": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a thing the hero can have ready in his hands, in the middle of a selection wheel, in capitals: his sword.",
+    "playground.thing.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a thing the hero can have ready in his hands, in the middle of a selection wheel, in capitals: his bow.",
+    "playground.thing.away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, an entry of a selection wheel of the things the hero can have ready, in its middle, in capitals: put the sword or the bow away, hands free.",
+    "playground.wheel.things": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, in the middle of a selection wheel held open, in capitals, while no entry is picked yet: this wheel chooses what the hero has ready in his hands. One short word.",
+    "playground.wheel.gestures": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, in the middle of a selection wheel held open, in capitals, while no entry is picked yet: this wheel chooses a gesture for the hero to make. One short word.",
+    "playground.gesture.wave": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he waves a hand.",
+    "playground.gesture.cheer": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he cheers, both arms up.",
+    "playground.gesture.hips": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he stands at ease, his hands on his hips.",
+    "playground.gesture.kneel": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he goes down on one knee.",
     "playground.say.arrow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He shot an arrow.",
     "playground.say.three": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He beat three slimes without taking a hit.",
     "playground.say.great_spin": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. A spin attack, fully wound up.",
@@ -7151,6 +7192,7 @@
     "playground.hint.reel": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
     "playground.hint.cast": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
     "playground.hint.dash": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
+    "playground.hint.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
     "playground.touch.up": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a how-to line on a touch screen, in brackets in capitals: the on-screen joystick pushed this way.",
     "playground.touch.down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a how-to line on a touch screen, in brackets in capitals: the on-screen joystick pushed this way.",
     "playground.label.line": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the place label at the top left, in grey capitals: the hero in use ({hero}) and the version of him ({version}); where it has keys, each the key that switches it, filled in.",
@@ -7180,6 +7222,8 @@
     "playground.howto.yard.crates": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.slimes.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.slimes.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.slimes.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.slimes.4": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.shallows": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.steps": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.vault": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
@@ -7227,6 +7271,7 @@
     "playground.help.group.move": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a heading over a group of the playground's controls.",
     "playground.help.group.jumps": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a heading over a group of the playground's controls.",
     "playground.help.group.fight": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a heading over a group of the playground's controls.",
+    "playground.help.group.hands": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a heading over a group of the playground's controls.",
     "playground.help.group.things": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a heading over a group of the playground's controls.",
     "playground.help.group.playground": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a heading over a group of the playground's controls.",
     "playground.help.move": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
@@ -7249,6 +7294,11 @@
     "playground.help.lock": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.twirl": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
+    "playground.help.ready_sword": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
+    "playground.help.ready_bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
+    "playground.help.put_away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
+    "playground.help.wheel_things": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
+    "playground.help.wheel_gestures": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.use": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.pull": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.fish": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
@@ -7649,6 +7699,7 @@
     "playground.button.cast": 8,
     "playground.button.reel": 8,
     "playground.button.bow": 8,
+    "playground.button.away": 8,
     "playground.button.dive": 8,
     "playground.button.dash": 8,
     "playground.button.hero": 8,
@@ -7718,6 +7769,16 @@
     "playground.hint.reel": 8,
     "playground.hint.cast": 8,
     "playground.hint.dash": 8,
+    "playground.hint.bow": 8,
+    "playground.thing.sword": 12,
+    "playground.thing.bow": 12,
+    "playground.thing.away": 12,
+    "playground.wheel.things": 12,
+    "playground.wheel.gestures": 12,
+    "playground.gesture.wave": 12,
+    "playground.gesture.cheer": 12,
+    "playground.gesture.hips": 12,
+    "playground.gesture.kneel": 12,
     "lineup.mode.parallel": 16,
     "lineup.mode.ghost": 16,
     "lineup.mode.moments": 16,
@@ -8781,8 +8842,9 @@ class Input {
       this.map[a] = [...new Set(codes), 'Act:' + a];
     }
     this._codes = {}; for (const a in this.map) for (const c of this.map[a]) (this._codes[c] = this._codes[c] || []).push(a);
-    /** preset: the layout last given to use() (E.Input.DEFAULT, PLATFORMER, SHMUP or your own) */
-    this.preset = map;
+    /** preset: the layout last given to use() (E.Input.DEFAULT, PLATFORMER, SHMUP or your own); dpadSlots: true where that
+     *  layout gave the d-pad's four to quick slots (E.Input.slots: its dpad is 'slots'), so they are no moves in play */
+    this.preset = map; this.dpadSlots = !!map && map.dpad === 'slots';
     if (this.held) {   // in play: a key held stays held (down in the new layout, not pressed again); a press no step has seen yet counts in it
       for (const a in this.map) this._used[a] = true;
       this._now.clear(); this._fresh.clear(); this._nowUp.clear(); this._freshUp.clear(); this._pt = {}; this._rk = {};
@@ -9005,6 +9067,24 @@ class Input {
     if (!this.down(a) || this._pt[a] === undefined) return false;
     const t = this.clock - this._pt[a]; if (t < delay) return false;
     const k = Math.floor((t - delay) / rate); if (k !== this._rk[a]) { this._rk[a] = k; return true; }
+    return false;
+  }
+  /** the d-pad's own button for a direction ('up' | 'down' | 'left' | 'right') where the layout gave the d-pad to quick
+   *  slots (dpadSlots; in any other layout the moves have it, and this is false): pressed this step, or with how 'down'
+   *  held. The engine's menus, dialogs and Shell screens read it beside the moves, so the d-pad drives them whatever it
+   *  readies in play, and nothing a menu suppresses hides it */
+  dpad(a, how = 'pressed') { const c = this.dpadSlots && DPAD_CODES[a]; return !!c && (how === 'down' ? this.held.has(c) : this._nowCodes.has(c)); }
+  /** a menu's direction: repeat(a) for 'up' | 'down' | 'left' | 'right' (pressed, then repeating while held), and the
+   *  d-pad's own button that way where the layout gave the d-pad to quick slots (dpad). E.Menu and E.Dialog read their
+   *  cursor by it; a menu of the game's own does too: if (input.nav('down')) row++ */
+  nav(a, delay = .3, rate = .08) {
+    if (this.repeat(a, delay, rate)) return true;
+    const c = this.dpadSlots && DPAD_CODES[a]; if (!c) return false;
+    const N = this._navT || (this._navT = {});
+    if (this._nowCodes.has(c)) { N[c] = [this.clock, -1]; return true; }
+    const q = N[c]; if (!q || !this.held.has(c)) return false;
+    const t = this.clock - q[0]; if (t < delay) return false;
+    const k = Math.floor((t - delay) / rate); if (k !== q[1]) { q[1] = k; return true; }
     return false;
   }
   /** was it pressed within the last `win` seconds and not yet consumed? (input buffering) */
@@ -9362,6 +9442,8 @@ const BINDABLE = /^(Key[A-Z]|Digit\d|Numpad\d|Arrow(Up|Down|Left|Right)|Space|Sh
 const FIXED_CODES = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Pad12', 'Pad13', 'Pad14', 'Pad15', 'PadAxisUp', 'PadAxisDown', 'PadAxisLeft', 'PadAxisRight']);
 /* the left stick past halfway presses the direction actions, as the d-pad does (menus, dialog choices, ladders) */
 const STICK_CODES = { up: 'PadAxisUp', down: 'PadAxisDown', left: 'PadAxisLeft', right: 'PadAxisRight' };
+/* the d-pad's four by the way they point (input.dpad, input.nav: a layout with quick slots takes them off the moves) */
+const DPAD_CODES = { up: 'Pad12', down: 'Pad13', left: 'Pad14', right: 'Pad15' };
 const padCode = c => c.startsWith('Pad'), RSTICK = ['PadRAxisUp', 'PadRAxisDown', 'PadRAxisLeft', 'PadRAxisRight'];   // (the right stick's codes, past halfway)
 /* a standard gamepad's buttons by position (0 bottom, 1 right, 2 left, 3 top, 4-7 shoulders and triggers, 8 back, 9 start,
    10-11 stick clicks, 12-15 d-pad, 16 home, 17 a DualSense's touchpad click (Chrome reports it; Pad17), as each family
@@ -11912,6 +11994,7 @@ Input.halfKeys = (preset, side) => {
   const P = typeof preset === 'string' ? Input[preset.toUpperCase()] || Input.DEFAULT : preset || Input.DEFAULT, H = KEY_HALVES[side] || KEY_HALVES.left, own = (P.halves && P.halves[side]) || {}, out = {};
   let k = 0;
   for (const a in P) if (Array.isArray(P[a])) out[a] = (own[a] || H[a] || H.buttons[k++] || []).concat(P[a].filter(c => padCode(c)));
+  if (P.dpad) out.dpad = P.dpad;   // (a layout with quick slots keeps its d-pad for them on a pad: Input.slots, 10l)
   return out;
 };
 const _pStub = game => Object.create(game.screen, { canvas: { value: null }, pads: { value: !!game.screen.canvas } });   // (another player's input: the screen's sizes, no listeners of its own; a pad of his rumbles where there is a screen at all)
@@ -12040,9 +12123,28 @@ HOOKS.frame = (game, shx, shy) => {
 
 /* =============================================================================
  * 10l. MORE INPUT  input.value(a) (how far an action is pressed: a trigger's travel, a stick's push), game.hook (a
- *    game's own function on the engine's clock), and the notice a game made with touch: 'never' shows on a phone. In a
- *    section of its own: a copy whose game calls none of them can drop it
+ *    game's own function on the engine's clock), the notice a game made with touch: 'never' shows on a phone, and
+ *    E.Input.slots(preset): a layout with quick slots on the d-pad and the number keys (what a slot readies is the
+ *    game's; E.Wheel, section 21, is the wheel for a game with more things than slots). In a section of its own: a copy
+ *    whose game calls none of them can drop it
  * ============================================================================= */
+/** a layout with quick slots (docs/CONTROLS.md, Quick slots and the wheel): a copy of a preset in which the d-pad's four
+ *  leave the moves for slot1 to slot4 (up, right, down, left: clockwise from the top), which the number keys 1 to 4
+ *  press too (a digit the preset already uses stays its own; o.keys false: no digits). The left stick and the keys
+ *  move as before, and the engine's menus, dialogs and Shell screens go on answering to the d-pad (input.nav,
+ *  input.dpad). What a slot readies is the game's, and readying a thing never uses it:
+ *    const game = new E.Game({ input: E.Input.slots(E.Input.THIRDPERSON) });
+ *    if (game.input.pressed('slot2')) ready = 'bow';
+ *  Two at one keyboard go without the keys (the number keys are a half's start and join: Input.halfKeys gives a half no
+ *  slot key); a pad keeps its d-pad's four */
+Input.slots = (preset, o = {}) => {
+  const P = typeof preset === 'string' ? Input[preset.toUpperCase()] || Input.DEFAULT : preset || Input.DEFAULT, pads = ['Pad12', 'Pad15', 'Pad13', 'Pad14'], out = {}, used = new Set(), none = {};
+  for (const a in P) { out[a] = Array.isArray(P[a]) ? P[a].filter(c => !pads.includes(c)) : P[a]; if (Array.isArray(P[a])) for (const c of P[a]) used.add(c); }
+  pads.forEach((c, i) => { const k = 'Digit' + (i + 1); out['slot' + (i + 1)] = (o.keys === false || used.has(k) ? [] : [k]).concat(c); none['slot' + (i + 1)] = []; });
+  out.dpad = 'slots'; out.halves = { left: Object.assign({}, P.halves && P.halves.left, none), right: Object.assign({}, P.halves && P.halves.right, none) };
+  return out;
+};
+for (let i = 1; i <= 4; i++) ENGINE_LINES['engine.action.slot' + i] = 'Slot ' + i;   // (their names on the Controls screen)
 /** how far action a is pressed, 0 to 1: a gamepad button by its travel (the triggers, even short of a press), a stick's
  *  direction (PadAxisUp ..., or up / down / left / right on the touch stick) by its push, any other code held 1 */
 Input.prototype.value = function (a) {
@@ -20574,8 +20676,8 @@ class Dialog {
     const c = inp.clicked(), d = (c || asking) && this._drawn(), tapped = !!c && c[0] >= d.x && c[0] < d.x + d.w && c[1] >= d.y && c[1] < d.y + d.h;   // a tap on the box, as confirm
     let chose = false;
     if (asking) {
-      if (inp.repeat('up') || inp.repeat('left')) { this.choice = (this.choice + this.choices.length - 1) % this.choices.length; this.game.audio.sfx('select'); }
-      if (inp.repeat('down') || inp.repeat('right')) { this.choice = (this.choice + 1) % this.choices.length; this.game.audio.sfx('select'); }
+      if (inp.nav('up') || inp.nav('left')) { this.choice = (this.choice + this.choices.length - 1) % this.choices.length; this.game.audio.sfx('select'); }
+      if (inp.nav('down') || inp.nav('right')) { this.choice = (this.choice + 1) % this.choices.length; this.game.audio.sfx('select'); }
       // a tap or click on a choice picks it; the mouse moved over one moves the cursor there
       const b = this._cbox(d), row = q => q && q[0] >= b.x && q[0] < b.x + b.w && q[1] >= b.y && q[1] < b.y + b.h ? clamp(Math.floor((q[1] - b.y - 3) / b.rh), 0, this.choices.length - 1) : -1;
       const hv = moved ? row(inp.pointer()) : -1;   // (the mouse moved over a choice, or the pad's cursor: the cursor goes there)
@@ -20689,8 +20791,8 @@ class Menu {
       this._dy = (this._dy || 0) + fg[1]; const s = Math.trunc(this._dy / b.rowH);
       if (s) { const f = clamp(b.first - s, 0, n - b.vis), was = this.i; this._dy = f === b.first - s ? this._dy - s * b.rowH : 0; this._first = b.first = f; this.i = clamp(this.i, f, f + b.vis - 1); if (this.i !== was) this._skip(this.i > was ? 1 : -1); }
     } else {
-      if (any(I => I.repeat('up'))) { this.i = (this.i + n - 1) % n; this._skip(-1); }
-      if (any(I => I.repeat('down'))) { this.i = (this.i + 1) % n; this._skip(1); }
+      if (any(I => I.nav('up'))) { this.i = (this.i + n - 1) % n; this._skip(-1); }
+      if (any(I => I.nav('down'))) { this.i = (this.i + 1) % n; this._skip(1); }
     }
     if (this.pointer !== false && inp.mouse.t !== this._mt) { this._mt = inp.mouse.t; const k = row(inp.pointer()); if (k >= 0) this.i = k; }   // the mouse moved over an entry
     const tap = this.pointer === false ? -1 : row(inp.clicked());   // a click or tap on an entry picks it (pointer: false, a menu the game draws elsewhere: neither)
@@ -20721,6 +20823,183 @@ class Menu {
   }
 }
 E.Menu = Menu;
+
+/**
+ * A selection wheel: what a player carries, picked while the game goes on (docs/CONTROLS.md, Quick slots and the wheel).
+ * For the things and gestures a game has more of than slots; never for moves (a move is the stick, a tap or a hold).
+ *   const wheel = new E.Wheel(game, [{ id: 'sword', label: 'SWORD', icon(g, x, y, lit) { ... } }, 'BOW', { label: 'ROPE', disabled: true }],
+ *     { hold: 'slot1', keys: ['slot1', 'slot2', 'slot3', 'slot4'], current: () => readied, onPick(i, item) { readied = i; } });
+ *   each step of play: wheel.update(dt)      draw: wheel.draw(r)
+ * Its action held past `after` seconds (game time) opens it (wheel.open); letting go picks the entry lit and closes it:
+ * onPick(i, item) once, and update returns that entry (else null). It never pauses or slows the game and reads no move:
+ * the left stick, the move keys and every other button go on doing what they do, so the body moves on under it. What
+ * lights an entry: the right stick pushed its way (input.padAim: it stays lit when the stick comes back), the mouse moved
+ * its way from the wheel's middle, an action of opts.keys (one an entry, in their order: the slots' own, which the game
+ * does not see while the wheel is open), and opts.prev and opts.next (actions that step round it: the mouse's wheel, bound
+ * to them as 'WheelUp' and 'WheelDown'). A tap or a click on an entry picks it. show(i) and hide() open and close it from
+ * code (a touch button of the game's own; a pause). A pick readies a thing and never uses it: its use is the game's own
+ * button's. By touch each entry is a thumb's size.
+ */
+class Wheel {
+  constructor(game, items, o = {}) {
+    /** game: its game; items: the entries (strings, or { label, id, icon(g, x, y, lit): its picture, drawn about that
+     *  point, disabled }); i: the one lit (-1: none); open: true while it shows */
+    this.game = game; this.items = items || []; this.i = -1; this.open = false;
+    /** hold: the action that opens it while held (null: show() alone); after: how long it is held first, in seconds of
+     *  game time (0: at once; a tap shorter than that is the game's: a slot readied on the press); keys: an action for each
+     *  entry, in order; prev, next: actions that step round it; current: () => the entry to light as it opens (an index;
+     *  -1 or left out: none); x, y: its middle on the screen, 'center' or pixels; radius: of its ring (0: by the
+     *  entries); scale: its entries and text that many times; title: what its middle says with no entry lit; color,
+     *  pick, dim, bg, border: its colors; onPick: called (i, item) on a pick; onMove: called (i, item) as another entry
+     *  is lit; sound: false silences it; input: the input it reads (default: player 1's) */
+    Object.assign(this, { hold: null, after: .25, keys: null, prev: null, next: null, current: null, x: 'center', y: 'center', radius: 0, scale: 1, title: '', color: '#ffffff', pick: '#ffd36a', dim: '#6a6488', bg: '#141a3a', border: '#e8e4ff', onPick: null, onMove: null, sound: true, input: null }, o);
+    this._down = false; this._spent = false; this._t0 = 0; this._byHold = false; this._mt = 0; this._at = 0;   // (_spent: this hold of its action has opened it once, or was closed from code: it opens again on the next)
+  }
+  _label(it) { return typeof it === 'string' ? it : (it && it.label) || ''; }
+  _off(it) { return !!it && typeof it === 'object' && !!it.disabled; }
+  // where it stands: its middle, its ring and each entry's place and size, from the entries and the screen (update and
+  // draw both: a tap picks an entry before any draw)
+  _layout() {
+    const S = this.game.screen, k = Math.max(1, Math.round(this.scale || 1)), n = this.items.length, th = thumbPx(this.game, this.input || this.game.input);
+    const rd = Math.max(9 * k, Math.ceil(th / 2)), R = Math.max(this.radius || 0, 24 * k + rd, n > 1 ? Math.ceil((rd + 2 * k) / Math.sin(Math.PI / n)) : 0), m = R + rd + 3 * k;
+    const W = S.W || 320, H = S.H || 240, cx = clamp(this.x === 'center' ? W / 2 : this.x, Math.min(m, W / 2), Math.max(W - m, W / 2)), cy = clamp(this.y === 'center' ? H / 2 : this.y, Math.min(m, H / 2), Math.max(H - m, H / 2));
+    return { cx: Math.round(cx), cy: Math.round(cy), R, rd, k, n, at: i => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R)]; } };
+  }
+  /** entry i's middle on the screen, [x, y] in screen pixels (where a tap picks it: a test's feed('down') and feed('up') there) */
+  entryAt(i) { return this._layout().at(i); }
+  /** open it from code, with entry i lit (left out: opts.current's); it stays open until a pick or hide() */
+  show(i) {
+    const inp = this.input || this.game.input, c = i === undefined && this.current ? this.current() : i;
+    this.open = true; this._byHold = false; this._at = inp.clock; this._mt = inp.mouse ? inp.mouse.t : 0;
+    this.i = c >= 0 && c < this.items.length && !this._off(this.items[c]) ? c : -1;
+    return this;
+  }
+  /** close it now, with no pick (its action still held does not open it again: the next press does) */
+  hide() { this.open = false; this._spent = true; return this; }
+  _lit(i) {
+    if (i < 0 || i >= this.items.length || i === this.i || this._off(this.items[i])) return;
+    this.i = i; if (this.sound) this.game.audio.sfx('select'); if (this.onMove) this.onMove(i, this.items[i]);
+  }
+  _pick(i) {
+    this.open = false; const it = this.items[i]; if (i < 0 || !it || this._off(it)) return null;
+    if (this.sound) this.game.audio.sfx('confirm'); if (this.onPick) this.onPick(i, it);
+    return it;
+  }
+  /** read it for a step of play: open it while its action is held, light an entry, pick on the let-go. Returns the entry
+   *  picked on the step it is, else null */
+  update() {
+    const inp = this.input || this.game.input, n = this.items.length; if (!n) return null;
+    const held = !!this.hold && !!inp.map[this.hold] && inp.down(this.hold);
+    if (!this.open) {
+      if (!held) { this._down = false; return null; }
+      if (!this._down) { this._down = true; this._spent = false; this._t0 = inp.clock; }
+      if (this._spent || inp.clock - this._t0 < this.after) return null;
+      this.show(); this._byHold = true; this._spent = true;
+    }
+    const L = this._layout(), way = a => ((Math.round((a + Math.PI / 2) / (2 * Math.PI / n)) % n) + n) % n;
+    const aim = inp.padAim; if (aim && Math.hypot(aim[0], aim[1]) > .5) this._lit(way(Math.atan2(aim[1], aim[0])));   // the right stick: the entry it points at
+    if (inp.mouse && inp.mouse.t !== this._mt) { this._mt = inp.mouse.t; const p = inp.pointer(); if (p && Math.hypot(p[0] - L.cx, p[1] - L.cy) > L.R * .4) this._lit(way(Math.atan2(p[1] - L.cy, p[0] - L.cx))); }   // the mouse: the way it lies from the middle
+    (this.keys || []).forEach((a, k) => { if (a && inp.map[a] && a !== this.hold && inp.pressed(a)) this._lit(k); });   // an entry's own key
+    for (const [a, d] of [[this.prev, -1], [this.next, 1]]) if (a && inp.map[a] && inp.pressed(a)) { let k = this.i; for (let q = 0; q < n; q++) { k = (k + d + n) % n; if (!this._off(this.items[k])) break; } this._lit(k); }
+    for (const a of [...(this.keys || []), this.prev, this.next]) if (a && inp.map[a]) inp.suppress(a);   // (the game sees none of them while it is open: a slot's press readies nothing under the wheel)
+    const tap = inp.clicked(), hit = tap ? this.items.findIndex((it, i) => { const q = L.at(i); return Math.hypot(tap[0] - q[0], tap[1] - q[1]) <= L.rd + 1 && !this._off(it); }) : -1;
+    if (hit >= 0) { this.i = hit; return this._pick(hit); }   // a tap or a click on an entry
+    if (this._byHold) return held ? null : this._pick(this.i);   // let go: the one lit
+    if (tap) this.hide();   // (shown from code: a tap beside the entries closes it)
+    return null;
+  }
+  /** draw it to the overlay (nothing while it is closed) */
+  draw(r) {
+    if (!this.open) return;
+    r.overlay(g => {
+      const { cx, cy, R, rd, k, n, at } = this._layout(), inp = this.input || this.game.input, bg = Array.isArray(this.bg) ? this.bg[0] : this.bg;
+      const u = this.game.reduceMotion ? 1 : clamp((inp.clock - this._at) / .08, .4, 1), T = { align: 'center', outline: false, shadow: '#05040a', scale: k };
+      px.blend(g, .55, 'normal', () => px.disc(g, cx, cy, Math.round((R + rd + 3 * k) * u), '#05040a'));   // a dark plate under it: the game goes on round it
+      this.items.forEach((it, i) => {
+        const q = at(i), x = Math.round(cx + (q[0] - cx) * u), y = Math.round(cy + (q[1] - cy) * u), lit = i === this.i, off = this._off(it);
+        px.disc(g, x, y, rd + (lit ? 1 : 0), lit ? this.pick : off ? this.dim : this.border); px.disc(g, x, y, rd - 1, lit ? shade(bg, .3) : bg);
+        if (it && typeof it.icon === 'function') it.icon(g, x, y, lit);
+        else { const t = this._label(it), f = { align: 'center', outline: false, font: 'tiny', scale: k }; E.font.text(g, E.font.width(t, f) <= 2 * rd - 2 ? t : t.slice(0, 3), x, y - 2 * k, off ? this.dim : lit ? this.pick : this.color, f); }
+      });
+      const name = this.i >= 0 ? this._label(this.items[this.i]) : this.title || '';
+      if (name) { const f = E.font.width(name, T) <= 2 * (R - rd) - 2 ? T : Object.assign({}, T, { font: 'tiny' }); E.font.text(g, name, cx, cy - Math.round(E.font.lineHeight(f) / 2) + k, this.i >= 0 ? this.pick : this.color, f); }
+    });
+  }
+}
+E.Wheel = Wheel;
+
+/**
+ * THE USE BUTTON: one button does the one thing in front of a body, and one prompt says what (docs/CONTROLS.md, The use
+ * button). Each step the game gives it the things that can be used now; it takes the one of the earliest kind in its
+ * order, of those the nearest, keeps to it while the body shifts (no flicker between two things), and says when its
+ * button is pressed. It moves nothing and draws nothing: the game does the thing, and shows use.prompt where it shows
+ * a prompt (the Shell's ui.hud({ prompt }), a line of its own).
+ *   const use = new E.Use(game, { order: ['seat', 'person', 'fixture', 'pickup'] });
+ *   const hit = use.update(dt, hero, things);    // each step: the thing its button was pressed on, else null
+ *   if (hit) open(hit);                          // and use.thing is what the button would use now, use.prompt its words
+ * A thing is any object with x and y (z; r, its radius, or hx and hy, a box's half sizes) and, on it or from o.how:
+ * kind (a word of the order; any other comes after them all), range (its own reach), arc (its own half angle),
+ * prompt (its words, or thing => words).
+ * o: action ('interact'), order, range (15: how far from the thing's rim the body's middle may be), arc (1.4: the half
+ * angle round the way the body faces; Math.PI: all round), lead (.16: seconds of the body's speed added to the reach,
+ * so a press at a run still takes what he is running at), dz (E.HEIGHTS.level: the most height between them), keep
+ * (.25: the share further out, and wider, at which it still keeps the thing it has), nearer (4: how much nearer another
+ * of the same kind has to be to take its place), how (thing => { kind, range, arc, prompt } for things that are not
+ * the game's own to write on; null from it leaves the thing out), input (default game.input).
+ */
+class Use {
+  constructor(game, o = {}) {
+    /** game: its game; action: its button's action; order: the kinds, the one taken first first; range: how far from a
+     *  thing's rim the body's middle may be; arc: the half angle round the way the body faces; lead: seconds of the
+     *  body's speed added to the reach; dz: the most height between them; keep: the share further out at which a thing
+     *  it has is kept; nearer: how much nearer another of its kind has to be to take its place; how: thing => how it is
+     *  used ({ kind, range, arc, prompt }), or null to leave it out; input: the input it reads (default game.input) */
+    Object.assign(this, { game, action: 'interact', order: ['seat', 'person', 'fixture', 'pickup'], range: 15, arc: 1.4, lead: .16, dz: HEIGHTS.level, keep: .25, nearer: 4, how: null, input: null }, o);
+    /** thing: what the button would use now, or null; kind: its kind; prompt: its words ('' with none); all: every
+     *  thing in reach, in the order it would take them; pressed: true on the step its button took thing; t: seconds
+     *  (game time) it has had this thing */
+    this.thing = null; this.kind = null; this.prompt = ''; this.all = []; this.pressed = false; this.t = 0; this._pin = null;
+  }
+  /** how a thing is used: its own fields, or what o.how says of it (null: not at all) */
+  _how(t) { return this.how ? this.how(t) : t; }
+  /** how far the body's middle is from a thing's rim if it is in reach (slack: 1, or more to keep one it has), else -1 */
+  _reach(B, t, h, slack) {
+    const box = t.hx !== undefined || t.hy !== undefined, hx = t.hx || 0, hy = t.hy || 0;
+    const d = box ? Math.hypot(clamp(B.x, t.x - hx, t.x + hx) - B.x, clamp(B.y, t.y - hy, t.y + hy) - B.y) : Math.max(0, Math.hypot(t.x - B.x, t.y - B.y) - (t.r || 0));
+    const R = (h.range === undefined ? this.range : h.range) + this.lead * Math.hypot(B.vx || 0, B.vy || 0), arc = (h.arc === undefined ? this.arc : h.arc) * slack;
+    if (d > R * slack || Math.abs((t.z || 0) - (B.z || 0)) > this.dz) return -1;
+    if (arc < Math.PI && Math.hypot(t.x - B.x, t.y - B.y) > .01 && Math.abs(angDiff(B.facing || 0, Math.atan2(t.y - B.y, t.x - B.x))) > arc) return -1;
+    return d;
+  }
+  /** one step: body ({ x, y, z, facing, vx, vy }) and the things that can be used now (null or none: nothing). -> the
+   *  thing its button was pressed on this step, or null */
+  update(dt, body, things) {
+    const rank = h => { const k = this.order.indexOf(h.kind); return k < 0 ? this.order.length : k; }, inp = this.input || this.game.input, was = this.thing, found = [];
+    let cur = null;
+    for (const t of things || []) {
+      const h = t && this._how(t); if (!h) continue;
+      const d = this._reach(body, t, h, 1); if (d >= 0) found.push({ t, h, d, r: rank(h) });
+      if (t === was || t === this._pin) { const dk = d >= 0 ? d : this._reach(body, t, h, 1 + this.keep); if (dk >= 0 && (t === this._pin || !cur)) cur = { t, h, d: dk, r: rank(h) }; }
+    }
+    found.sort((p, q) => p.r - q.r || p.d - q.d);
+    let best = found[0] || null;
+    // no flicker: the one it has stays while it is in reach (a little further out than it was taken at), until a thing
+    // of an earlier kind is in reach or one of its own kind is nearer by more than `nearer`. One chosen stays over all
+    if (cur && (!best || best.t !== cur.t) && (cur.t === this._pin || !best || best.r > cur.r || (best.r === cur.r && best.d > cur.d - this.nearer))) best = cur;
+    if (this._pin && (!cur || cur.t !== this._pin)) this._pin = null;
+    this.all = found.map(f => f.t); this.thing = best ? best.t : null; this.kind = best ? best.h.kind || null : null;
+    const p = best ? best.h.prompt : ''; this.prompt = typeof p === 'function' ? p(best.t) : p || '';
+    this.t = this.thing && this.thing === was ? this.t + dt : 0;
+    this.pressed = !!this.thing && inp.pressed(this.action);
+    return this.pressed ? this.thing : null;
+  }
+  /** take this thing, of those in reach, over the order (the player's own choice between two): it stays the button's
+   *  until it is out of reach */
+  choose(thing) { this._pin = thing; return this; }
+  /** the button's name on the device in use ('E', '△'): for a prompt */
+  label() { return (this.input || this.game.input).label(this.action); }
+}
+E.Use = Use;
 
 /* =============================================================================
  * 21d. SHELL  an HTML interface over the game, built from data: the screens (title, pause, settings, help, results, map)
@@ -21429,7 +21708,7 @@ class Shell {
     if (!this._ptr) this._drawnFor = dev;
     const keep = this._held; this._held = new Set();
     const has = a => !!I.map[a], confirm = has('confirm') && I.pressed('confirm'), cancel = has('cancel') && I.pressed('cancel'), closeAll = has('pause') && I.pressed('pause'), mv = I._mv();
-    const hit = ['up', 'down', 'left', 'right'].find(a => has(a) && I.pressed(a)), dir = Math.abs(mv[1]) > .5 ? (mv[1] < 0 ? 'up' : 'down') : Math.abs(mv[0]) > .5 ? (mv[0] < 0 ? 'left' : 'right') : null;
+    const DIR4 = ['up', 'down', 'left', 'right'], hit = DIR4.find(a => (has(a) && I.pressed(a)) || I.dpad(a)), dir = Math.abs(mv[1]) > .5 ? (mv[1] < 0 ? 'up' : 'down') : Math.abs(mv[0]) > .5 ? (mv[0] < 0 ? 'left' : 'right') : DIR4.find(a => I.dpad(a, 'down')) || null;   // (the d-pad's own buttons too, where the layout gave them to quick slots: input.dpad)
     for (const a in I.map) if (!keep.has(a)) I.suppress(a);   // the game doesn't see what the menu used
     if (this._cap) { this._capPad(); return; }   // binding: the next button is the answer, not a move in the menu
     if (this._tabGo && this.root && (l1 || r1)) { this._tabGo(r1 ? 1 : -1); return; }   // L1 and R1 turn a screen's tabs
@@ -51706,9 +51985,9 @@ const end=R.end||[tip[0],tip[1],tip[2]-6]
 w.push(mid[2]+.04,()=>{drawRod(w.g,w.Sp,pts,w.u)
 drawLine(w.g,w.Sp,tip,end,R.end&&!R.own?R.sag||0:0)
 if(!R.end||R.own){const e=w.Sp(end)
-drawFloat(w.g,e[0],e[1],R.fish)}})}const B=w.rig.bow
-if(!B||B.up<=.03||!G||!H)return
-const V=E.V3,g=w.g,a=[Math.cos(B.a),Math.sin(B.a),0],s=B.up*B.up*(3-2*B.up),th=(7.2-.8*B.k)*s,tb=(1.5+1.7*B.k)*s
+drawFloat(w.g,e[0],e[1],R.fish)}})}const B=w.rig.bow,up=B?Math.max(B.up,B.out||0):0
+if(!B||up<=.03||!G||!H)return
+const V=E.V3,g=w.g,a=[Math.cos(B.a),Math.sin(B.a),0],s=up*up*(3-2*up),th=(7.2-.8*B.k)*s,tb=(1.5+1.7*B.k)*s
 const at=(f,z)=>[G[0]+a[0]*f,G[1]+a[1]*f,G[2]+z],T1=at(-tb,th),T2=at(-tb,-th),M1=at(.55*s,th*.55),M2=at(.55*s,-th*.55),S0=at(-tb,0)
 const far=Math.hypot(H[0]-G[0],H[1]-G[1],H[2]-G[2]),hk=B.nock?E.clamp((far-1.5)/2,0,1):0,N=V.lerp(S0,H,hk)
 const d=V.sub(G,N),dl=Math.hypot(d[0],d[1],d[2]),dir=dl>1.2?V.mul(d,1/dl):a,tip=V.add(N,V.mul(dir,13.5*s))
@@ -51802,7 +52081,7 @@ flag(knocked,"hurt",W("now.knocked_back"))
 const fw=FIDGETS.includes(h.fidget)?W("fidget."+h.fidget):null
 if(fw&&h.fidget!==feed.last.fidget)say(fw,true)
 feed.last.fidget=h.fidget
-if(fw)feed.now.push(fw)}const PS={id:null,version:"new",place:"yard",real:null,view:null,station:null,hud:[],lip:null,flown:false,over:[]}
+if(fw)feed.now.push(fw)}const PS={id:null,version:"new",place:"yard",real:null,view:null,station:null,hud:[],lip:null,flown:false,over:[],ready:"sword",away:false}
 const SPIN={a:null,turns:[]}
 function stickSpun(I,dt){const m=I.move(),r=Math.hypot(m[0],m[1])
 for(const q of SPIN.turns)q[0]+=dt
@@ -51816,7 +52095,37 @@ if(Math.abs(SPIN.turns.reduce((n,q)=>n+q[1],0))<Math.PI*1.75)return false
 SPIN.turns.length=0
 return true}let PGH=null
 const person=b=>b instanceof E.Humanoid
-function heroFor(id){const h=loadHeroOrNew(id),b=h.rig
+const SLOT_THINGS=["sword","bow","away",null]
+const GESTURES=[["wave",1.7],["cheer",1.3],["hips",0],["kneel",0]]
+const THING_ART=(()=>{const S=(rows,c)=>E.sprite(rows,c),wood={b:"#a8743a",s:"#efe6c8"},man={o:"#e8b890",c:"#e8e0f8"}
+return{sword:S([".......ww","......wW.",".....wW..","....wW...",".h.wW....","..hW.....","..bh.....",".b..h....","b........"],{w:"#f2f6fa",W:"#8a94a4",h:"#c9a66b",b:"#5a3620"}),bow:S(["...bbs...","..b..s...",".b...s...",".b...s...",".b...s...",".b...s...",".b...s...","..b..s...","...bbs..."],wood),away:S(["..o.o.o..","..o.o.o..","o.o.o.o..","o.ooooo.o","o.ooooooo",".ooooooo.",".ooooooo.","..ooooo..","..ooooo.."],man),wave:S(["....o..c.","....o.c..","...ccc...","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),cheer:S([".c..o..c.",".c..o..c.","..ccccc..","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),hips:S(["....o....","....o....","..ccccc..",".c..c..c.","..c.c.c..","....c....","...c.c...","...c.c...","..cc.cc.."],man),kneel:S(["....o....","....o....","...ccc...","..c.c.c..","....c....","....cc...","...c..c..","...c..cc.","..cc....."],man)}})()
+const thing=()=>person(yrig)?PS.ready:"sword"
+const readied=()=>!person(yrig)?null:PS.away?"away":PS.ready
+function setReady(what){if(!person(yrig)||what===readied())return
+if(what==="away")PS.away=true
+else{PS.ready=what
+PS.away=false}coil.on=coil.armed=false
+if(blade.busy&&what!=="sword")blade.cancel()
+say(W("say.ready."+what))
+sfx("select")}let wheels=null,gest=null
+function makeWheels(){const art=id=>(g,x,y)=>px.sprite(g,THING_ART[id],x-4,y-4),keys=["slot1","slot2","slot3","slot4"],look={pick:GOLD,bg:"#1c1830",border:"#8a7aa8",sound:false}
+return{things:new E.Wheel(game,["sword","bow","away"].map(id=>({id:id,label:W("thing."+id),icon:art(id)})),Object.assign({hold:"slot1",keys:keys,title:W("wheel.things"),current:()=>["sword","bow","away"].indexOf(readied())},look)),gestures:new E.Wheel(game,GESTURES.map(([id])=>({id:id,label:W("gesture."+id),icon:art(id)})),Object.assign({hold:"slot3",keys:keys,title:W("wheel.gestures")},look))}}const hideWheels=()=>{if(wheels){wheels.things.hide()
+wheels.gestures.hide()}}
+function startGesture(id){if(!mover.onGround||find||hardT>0||blade.busy||guard||bow.st||!bladeFree())return
+gest={id:id,t:0,dur:(GESTURES.find(q=>q[0]===id)||[0,1.5])[1]}
+say(W("gesture."+id))
+sfx("select")}function readyStep(I){if(!wheels||!person(yrig))return
+const A=wheels.things,B=wheels.gestures
+let got=null,made=null
+if(B.open)made=B.update()
+else{got=A.update()
+if(!A.open)made=B.update()}if(got)setReady(got.id)
+if(made)startGesture(made.id)
+SLOT_THINGS.forEach((t,i)=>{if(!I.pressed("slot"+(i+1)))return
+if(t)setReady(t)
+else{say(W("say.slot_empty"),true)
+sfx("bump")}})
+if(I.pressed("pgReady"))setReady(PS.away?"sword":PS.ready==="sword"?"bow":"away")}function heroFor(id){const h=loadHeroOrNew(id),b=h.rig
 if((PS.version==="new"||PS.place==="side")&&person(b)){if(b.o.weapon==="sword")b.o.weapon="swordbow"
 if(CLIPS&&characterOf(h).clips!==false)Mocap.drive(b,CLIPS)}return h}function setHero(id){const was=PGH,h=heroFor(CHARACTERS[id]?id:CHAR.selected)
 if(was){h.x=was.x
@@ -51831,7 +52140,9 @@ yrig.bow=bow
 yrig.coilK=0
 find=null
 PS.lip=null
-PS.flown=false}}function nextHero(){const ids=Object.keys(CHARACTERS),i=ids.indexOf(PS.id)
+PS.flown=false
+gest=null
+hideWheels()}}function nextHero(){const ids=Object.keys(CHARACTERS),i=ids.indexOf(PS.id)
 setHero(ids[(i+1)%ids.length])
 sfx("select")
 pgNote()}function setVersion(v){if(PS.place!=="yard"){notify(W("version.side_note"),"#bfe2ff",2.5)
@@ -51846,10 +52157,11 @@ PGH.facing=f
 find=null
 lockOn=false
 guard=false
-Object.assign(bow,{st:null,up:0,k:0,pk:0,p:0,fp:0,nock:false})
+Object.assign(bow,{st:null,up:0,out:0,k:0,pk:0,p:0,fp:0,nock:false})
 arrows=[]
 coil.on=coil.armed=false
 hardT=0
+if(useBtn)useBtn.update(0,mover,null)
 setHero(PS.id)
 mover=makeMover(at[0],at[1],f)
 ED.foes.length=0
@@ -51876,25 +52188,28 @@ PS.real=null
 PGH=null
 RC=null
 applyControls(false)}function playKeys(){const I=game.input
-if(I.pressed("pause")){UI.open("pause")
+if(I.pressed("pause")){hideWheels()
+UI.open("pause")
 return true}if(I.pressed("pgHero"))nextHero()
 if(I.pressed("pgVersion"))setVersion(PS.version==="new"?"game":"new")
-return false}const PG_KEYS={pgHero:["KeyN","Pad15"],pgVersion:["KeyG","Pad13"]}
+return false}const PG_KEYS={pgHero:["KeyN","Pad11"],pgVersion:["KeyG","Pad17"],pgReady:[]}
 const keep=ids=>Object.fromEntries(ids.map(a=>[a,INPUT[a]]))
 const MENU_KEYS=["menuUp","menuDown","menuLeft","menuRight","click","rclick","alt","pagePrev","pageNext","panelPrev","panelNext","camIn","camOut","camReset","mute","hud"]
 const gameInput=()=>{const m=Object.assign({},INPUT,PG_KEYS)
 for(const[a]of CONTROL_ACTIONS)m[a]=actionCodes(a)
 return m}
-const NEW_INPUT=(({interact:interact,use:use,map:m,block:block,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.jump,crouch:k.crouch,attack:k.attack,dodge:k.dodge,sprint:k.sprint,interact:["KeyE","Pad3"],twirl:["KeyT","Mouse2"],pull:["KeyF","KeyK","Pad4"],walk:["AltLeft","KeyQ"],lock:["KeyR","Pad6"],camView:["KeyV","Pad8"],camLeft:INPUT.camLeft,camRight:INPUT.camRight,pause:["Escape","Pad9"],cancel:["Escape"]},PG_KEYS))(E.Input.THIRDPERSON)
+const NEW_INPUT=(({interact:interact,use:use,map:m,block:block,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.jump,crouch:k.crouch,attack:k.attack,dodge:k.dodge,sprint:k.sprint,slot1:k.slot1,slot2:k.slot2,slot3:k.slot3,slot4:k.slot4,interact:["KeyE","Pad3"],twirl:["KeyT","Mouse2"],pull:["KeyF","KeyK","Pad4"],walk:["AltLeft","KeyQ"],lock:["KeyR","Pad6"],camView:["KeyV","Pad8"],camLeft:INPUT.camLeft,camRight:INPUT.camRight,pause:["Escape","Pad9"],cancel:["Escape"]},PG_KEYS))(E.Input.slots(E.Input.THIRDPERSON))
 const SIDE_INPUT=(({skill:skill,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.jump,attack:[...k.attack,"KeyE","Pad3"],dash:k.dash,camView:[],camLeft:[],camRight:[],twirl:["KeyT","KeyV","Mouse2"],pause:["Escape","Pad9"],cancel:["Escape"]},PG_KEYS))(E.Input.PLATFORMER)
 function touchSet(){const bar=[["pause",TX("controls.button.menu")],["pgHero",TX("playground.button.hero")]]
 if(PS.place==="yard")bar.push(["pgVersion",TX("playground.button."+(PS.version==="new"?"game":"new"))],["camView",TX("playground.button.view")])
+const slots=PS.place==="yard"&&PS.version==="new"&&!!PGH&&person(PGH.rig)
+if(slots)bar.push(["pgReady",TX("playground.button."+(PS.away?"away":PS.ready))])
 const acts=PS.place==="side"?[["jump","jump"],["attack","grab"],["dash",hero&&hero.dash>0?"dash":"dive"],["twirl","twirl"]]:PS.version==="game"?null:[["pull","block"],["lock","lock"],["interact","use"],["crouch","crouch"],["dodge","roll"],["sprint","sprint"],["attack","sword"],["jump","jump"]]
-return{acts:acts&&acts.map(([a,id])=>[a,TX("playground.button."+id)]),bar:bar,key:PS.place+":"+PS.version}}function touchWord(a,id){const b=TOUCH.el&&TOUCH.el.querySelector('[data-act="'+a+'"]')
+return{acts:acts&&acts.map(([a,id])=>[a,TX("playground.button."+id)]),bar:bar,key:PS.place+":"+PS.version+(slots?":slots":"")}}function touchWord(a,id){const b=TOUCH.el&&TOUCH.el.querySelector('[data-act="'+a+'"]')
 if(b&&b.dataset.pgw!==id){b.dataset.pgw=id
 b.textContent=TX("playground.button."+id)
 touchFit(b)}}const HINTS={yard:[[["move"],["jump","jump"],["interact","use"],["attack","sword"],["dodge","roll"],["crouch","crouch"],["sprint","sprint"]],[["pgHero","hero"],["pgVersion","version"],["camView","view"],["pause","menu"]]],side:[[["move"],["jump","jump"],["attack","grab"],["dash","dive"],["down","crouch"]],[["pgHero","hero"],["pause","menu"]]]}
-const HINT_WORDS={jump:["jump","climb","let_go"],crouch:["crouch","drop","roll"],use:["use","throw","reel"],sword:["sword","throw"],grab:["grab","throw"],sprint:["sprint","cast"],dive:["dive","dash"]}
+const HINT_WORDS={jump:["jump","climb","let_go"],crouch:["crouch","drop","roll"],use:["use","throw","reel"],sword:["sword","throw","bow"],grab:["grab","throw"],sprint:["sprint","cast"],dive:["dive","dash"]}
 function hintWord(a,id){const B=PS.place==="side"?hero:mover
 if(!B)return id
 if((B.hanging||B.wall)&&a==="jump")return"climb"
@@ -51904,7 +52219,8 @@ if(PS.place==="side"){if(B.climbing&&a==="jump")return"let_go"
 if(B.dash>0&&a==="dash")return"dash"
 if(sideWas.rolls&&a==="down")return"roll"}if(B.holding&&(a==="interact"||a==="attack"))return"throw"
 if(PS.place==="yard"&&find&&find.what===ROD&&find.ph===1){if(a==="interact")return"reel"
-if(a==="sprint")return"cast"}return id}const hintKey=(a,dev)=>{const l=keyLabel(a,false,dev)
+if(a==="sprint")return"cast"}if(PS.place==="yard"&&a==="attack"&&thing()==="bow")return"bow"
+return id}const hintKey=(a,dev)=>{const l=keyLabel(a,false,dev)
 return l.length>6?keyLabel(a,true,dev):l}
 function touchWordOf(a){if(a==="up"||a==="down")return W("touch."+a)
 const s=touchSet(),hit=s.acts&&s.acts.find(q=>q[0]===a)
@@ -51930,9 +52246,8 @@ x+=u.w+gap}})
 return top}function usePrompt(){if(PS.place==="side")return hero.holding?"side.throw":crates.some(c=>!c.heldBy&&Math.abs(c.x-hero.x)<20&&Math.abs(c.z-hero.z)<12)?"side.crate":null
 if(mover.holding)return"throw"
 if(find)return find.what===ROD&&find.ph===1?find.s==="out"?"reel":"cast":find.what===bench&&find.ph===1?"stand":null
-const T=inReach()
-if(T)return T===chest?"open":T===herb?"herb":T===lever?"lever":T===vill?"talk":T===bench?"sit":T===tree?"chop":T===ROD?"rod":null
-return loose().some(t=>Math.hypot(t.x-mover.x,t.y-mover.y)<16)?"pick_up":null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:1,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:2,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:1,cliff:2,glide:2,fan:1,bonk:2,grass:1},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
+const T=useBtn&&useBtn.thing
+return T?(useHow.get(T)||LOOSE).id:null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:1,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:4,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:1,cliff:2,glide:2,fan:1,bonk:2,grass:1},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
 function stationAt(list,x,y){let best=null,bd=1e9
 for(const s of list){const d=Math.hypot(s[0]-x,s[1]-y)
 if(d<bd){bd=d
@@ -51954,7 +52269,16 @@ const wide=t=>Math.min(E.font.width(t),E.font.width(t,{font:"tiny"})),bar=TOUCH.
 const room=(bar&&!under?F.barL-10:W0-46)-5,y0=under?HUD_under()+1:0,fit=t=>Object.assign({shadow:"#05040a",outline:false},E.font.width(t)<=room?{}:{font:"tiny"})
 UI_say(g,gold,5,4+y0,GOLD,fit(gold))
 UI_say(g,grey,5,13+UI_up()+y0,"#c8c0d8",fit(grey))
-return[0,0,5+Math.max(E.font.width(gold,fit(gold)),E.font.width(grey,fit(grey)))+3,22+UI_up()+y0]}const pgNote=()=>notify(CAPS(TX("playground.label.line",{hero:CAPS(PGH&&PGH.name||CHARACTERS[PS.id].name),version:W("version."+(PS.place==="side"?"new":PS.version))})),"#e8e0f8",2)
+return[0,0,5+Math.max(E.font.width(gold,fit(gold)),E.font.width(grey,fit(grey)))+3,22+UI_up()+y0]}function pgSlots(g,W0,y0){const dev=ctlDevice(),now=readied()
+if(!now||dev==="touch")return null
+const pad=dev==="gamepad",C=11,at=pad?[[12,0],[24,12],[12,24],[0,12]]:[[0,0],[12,0],[24,0],[36,0]],w=pad?35:47,h=pad?35:17,x0=W0-5-w
+SLOT_THINGS.forEach((t,i)=>{const x=x0+at[i][0],y=y0+at[i][1],lit=t===now
+px.blend(g,.7,"normal",()=>px.rect(g,x,y,C,C,"#05040a"))
+for(const[dx,dy,dw,dh]of[[0,0,C,1],[0,C-1,C,1],[0,0,1,C],[C-1,0,1,C]])px.rect(g,x+dx,y+dy,dw,dh,lit?GOLD:"#5a5270")
+if(t)px.sprite(g,THING_ART[t],x+1,y+1)
+else px.rect(g,x+5,y+5,1,1,"#5a5270")
+if(!pad)E.font.text(g,keyLabel("slot"+(i+1),true,dev),x+6,y+C+1,lit?GOLD:"#b8b0d0",{font:"tiny",align:"center",outline:false})})
+return[x0-1,y0-1,W0,y0+h+1]}const pgNote=()=>notify(CAPS(TX("playground.label.line",{hero:CAPS(PGH&&PGH.name||CHARACTERS[PS.id].name),version:W("version."+(PS.place==="side"?"new":PS.version))})),"#e8e0f8",2)
 function pgHud(r,hp0){r.overlay(g=>{const f=HUD_in(g,r)
 try{if(UI.hideHud){PS.hud=[]
 return}const W0=f.W,H=f.H,own=PS.place==="side"||PS.version==="new"
@@ -51965,7 +52289,9 @@ px.rect(g,x,y0,2,2,c)
 px.rect(g,x+3,y0,2,2,c)
 px.rect(g,x,y0+1,5,2,c)
 px.rect(g,x+1,y0+3,3,1,c)
-px.rect(g,x+2,y0+4,1,1,c)}if(mover&&mover.stamina<mover.staminaMax)E.ui.bar(g,x0,y0+7,26,3,mover.stamina/mover.staminaMax,mover.panting?"#e05a4a":"#7ad870")}if(feed.t>0){const big=!feed.quiet&&E.font.width(feed.word)*2<=W0-16
+px.rect(g,x+2,y0+4,1,1,c)}if(mover&&mover.stamina<mover.staminaMax)E.ui.bar(g,x0,y0+7,26,3,mover.stamina/mover.staminaMax,mover.panting?"#e05a4a":"#7ad870")
+const sb=pgSlots(g,W0,y0+14)
+if(sb)PS.hud.push(sb)}if(feed.t>0){const big=!feed.quiet&&E.font.width(feed.word)*2<=W0-16
 E.font.text(g,feed.word,W0/2,30+UI_up()+(TOUCH.el?HUD_under():0)-Math.round((1.3-feed.t)*8),feed.quiet?"#b8b0d0":"#ffffff",{align:"center",scale:big?2:1,outline:"#0c0818"})}if(!own)return
 UI.overBar=pgPrompt(g,W0,H,pgLegend(g,W0,H))-2
 if(UI.card&&UI.cardT>0&&!UI.modal)drawLevelCard(g,W0,H,Math.round(W0/2),UI.card)}finally{HUD_out(g)}})}function signs(r,list,at){const F=UI.frame,under=(cx,top,hw)=>PS.hud.some(b=>cx+hw>b[0]+F.l&&cx-hw<b[2]+F.l&&top+9>b[1]+F.t&&top-1<b[3]+F.t)
@@ -51978,11 +52304,11 @@ if(onHim(q[0],q[1]-3,hw))PS.over.push(id)
 else if(!under(q[0],q[1]-3,hw))px.blend(g,a,"normal",()=>QTR_plate(r,g,x,y+.4,z+2.6,t))},{bias:.003})}}function pauseRows(){const other=PS.place==="yard"?"side":"yard",go=place=>{UI.closeAll()
 game.go(place==="side"?"playside":"playground",{place:place,hero:PS.id,version:PS.version})}
 return[[CAPS(TX("pause.resume")),()=>UI.close("pause")],[W("row.hero",{name:CAPS(PGH&&PGH.name||CHARACTERS[PS.id].name)}),()=>nextHero()],PS.place==="yard"?[W("version."+(PS.version==="new"?"game":"new")),()=>setVersion(PS.version==="new"?"game":"new")]:null,[W("place."+other),()=>go(other)],[W("row.start_over"),()=>go(PS.place)],[W("row.controls"),()=>UI.open("settings",{tab:"help"})],[CAPS(TX("pause.settings")),()=>UI.open("settings")],FS.can()?[CAPS(FS.on()?TX("pause.fullscreen_off"):TX("pause.fullscreen")),()=>FS.toggle()]:null,[W("row.gallery"),()=>{UI.closeAll()
-game.go("gallery",{reel:"playground",item:PS.place})}]].filter(Boolean)}const HELP={yard:[["move",[["move",["up","left","down","right"]],["walk",["walk"]],["sprint",["sprint"]],["crouch",["crouch"]],["roll",["dodge"]]]],["jumps",[["jump",["jump"]],["double",["jump"]],["triple",["jump"]],["long",["crouch","jump"]],["backflip",["crouch","jump"]],["sideflip",["jump"]],["wallkick",["jump"]],["pound",["crouch"]],["dive",["dodge"]]]],["fight",[["sword",["attack"]],["spin",["attack"]],["block",["pull"]],["lock",["lock"]],["bow",["lock","sprint"]],["twirl",["twirl"]]]],["things",[["use",["interact"]],["pull",["pull"]],["fish",["sprint","interact"]]]],["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["view",["camView"]],["menu",["pause"]]]]],side:[["move",[["move",["left","right"]],["side.crouch",["down"]],["side.ladder",["up"]],["side.roll",["down"]],["side.charge",["down","jump"]]]],["jumps",[["jump",["jump"]],["side.double",["jump"]],["side.walljump",["jump"]],["side.pound",["down"]],["side.dive",["dash"]],["side.drop",["down","jump"]],["side.airjump",["jump"]],["side.dash",["dash"]],["side.cling",["jump"]]]],["things",[["side.grab",["attack"]],["side.swing",["up"]],["twirl",["twirl"]]]],["playground",[["hero",["pgHero"]],["menu",["pause"]]]]],game:[["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["menu",["pause"]]]]]}
+game.go("gallery",{reel:"playground",item:PS.place})}]].filter(Boolean)}const HELP={yard:[["move",[["move",["up","left","down","right"]],["walk",["walk"]],["sprint",["sprint"]],["crouch",["crouch"]],["roll",["dodge"]]]],["jumps",[["jump",["jump"]],["double",["jump"]],["triple",["jump"]],["long",["crouch","jump"]],["backflip",["crouch","jump"]],["sideflip",["jump"]],["wallkick",["jump"]],["pound",["crouch"]],["dive",["dodge"]]]],["fight",[["sword",["attack"]],["spin",["attack"]],["block",["pull"]],["lock",["lock"]],["bow",["attack"]],["twirl",["twirl"]]]],["hands",[["ready_sword",["slot1"]],["ready_bow",["slot2"]],["put_away",["slot3"]],["wheel_things",["slot1"]],["wheel_gestures",["slot3"]]]],["things",[["use",["interact"]],["pull",["pull"]],["fish",["sprint","interact"]]]],["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["view",["camView"]],["menu",["pause"]]]]],side:[["move",[["move",["left","right"]],["side.crouch",["down"]],["side.ladder",["up"]],["side.roll",["down"]],["side.charge",["down","jump"]]]],["jumps",[["jump",["jump"]],["side.double",["jump"]],["side.walljump",["jump"]],["side.pound",["down"]],["side.dive",["dash"]],["side.drop",["down","jump"]],["side.airjump",["jump"]],["side.dash",["dash"]],["side.cling",["jump"]]]],["things",[["side.grab",["attack"]],["side.swing",["up"]],["twirl",["twirl"]]]],["playground",[["hero",["pgHero"]],["menu",["pause"]]]]],game:[["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["menu",["pause"]]]]]}
 function helpGroups(){const pad=ctlDevice()==="gamepad",set=PS.place==="side"?HELP.side:PS.version==="game"?HELP.game:HELP.yard
 return set.map(([gid,rows])=>[TX("playground.help.group."+gid),rows.map(([id,acts])=>[TX("playground.help."+id),pad&&id==="move"?TX("playground.help.stick"):pad&&id==="walk"?TX("playground.help.stick_little"):acts.map(a=>keyLabel(a)).filter(Boolean).join(id==="move"?" ":" + ")])])}const SW=221,SH=22,GROUND=4,GZ=GROUND*T,PLAT=GZ+3*T
-const BELT={c0:185,c1:192,carry:64}
-const SIDE_TYPES={1:{style:"ground",side:"#6a5034"},2:{style:"stone",side:"#6a6488"},3:{kind:"water",side:"#3a7ad8"},4:{kind:"rope",side:"#c8a060"},5:{kind:"bars",side:"#a8a8c0"},6:{crumble:.35,respawn:2,style:"brick",side:"#b07a4a"},7:{bounce:470,style:"bonus",side:"#e05a5a"},8:{style:"wood",side:"#8a6a4a"},9:{kind:"ladder",side:"#c8a060"},10:{kind:"oneway",side:"#8a6a4a"},11:{kind:"slope",from:0,to:.5,side:"#6a5034"},12:{kind:"slope",from:.5,to:1,side:"#6a5034"},13:{kind:"slope",from:1,to:.5,side:"#6a5034"},14:{kind:"slope",from:.5,to:0,side:"#6a5034"},15:{friction:.15,style:"metal",side:"#9fd4ee"},16:{carry:BELT.carry,style:"metal",side:"#5a5e6c"}}
+const BELT={c0:185,c1:192,carry:60}
+const SIDE_TYPES={1:{style:"ground",side:"#6a5034"},2:{style:"stone",side:"#6a6488"},3:{kind:"water",side:"#3a7ad8"},4:{kind:"rope",side:"#c8a060"},5:{kind:"bars",side:"#a8a8c0"},6:{crumble:.35,respawn:2,style:"brick",side:"#b07a4a"},7:{bounce:470,style:"bonus",side:"#e05a5a"},8:{style:"wood",side:"#8a6a4a"},9:{kind:"ladder",side:"#c8a060"},10:{kind:"oneway",side:"#8a6a4a"},11:{kind:"slope",from:0,to:.5,side:"#6a5034"},12:{kind:"slope",from:.5,to:1,side:"#6a5034"},13:{kind:"slope",from:0,to:1,side:"#6a5034"},14:{kind:"slope",from:1,to:0,side:"#6a5034"},15:{friction:.15,style:"metal",side:"#9fd4ee"},16:{carry:BELT.carry,style:"metal",side:"#5a5e6c"}}
 const SIDE_LEGEND={"#":1,S:2,w:3,r:4,b:5,x:6,s:7,"=":8,H:9,o:10,1:11,2:12,3:13,4:14,i:15,">":16}
 function sideRows(){const g=Array.from({length:SH},()=>Array(SW).fill("."))
 const fill=(c0,c1,r0,r1,ch)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)if(r>=0&&r<SH&&c>=0&&c<SW)g[r][c]=ch}
@@ -52004,39 +52330,31 @@ fill(129,130,4,19,"S")
 fill(126,126,3,3,"s")
 fill(131,131,4,19,"H")
 for(const r of[6,9,12,15,18])fill(132,135,r,r,"o")
-for(let k=0;k<4;k++){const a=140+2*k,d=158-2*k
-fill(a,a,4+k,4+k,"1")
-fill(a+1,a+1,4+k,4+k,"2")
-fill(a+2,d-1,4+k,4+k,"#")
-fill(d,d,4+k,4+k,"3")
-fill(d+1,d+1,4+k,4+k,"4")}for(let k=0;k<3;k++){const a=166+2*k
+for(let k=0;k<4;k++){const a=140+k,d=159-k
+fill(a,a,4+k,4+k,"3")
+fill(a+1,d-1,4+k,4+k,"#")
+fill(d,d,4+k,4+k,"4")}for(let k=0;k<3;k++){const a=166+2*k
 fill(a,a,4+k,4+k,"1")
 fill(a+1,a+1,4+k,4+k,"2")
 fill(a+2,SW-2,4+k,4+k,"#")}fill(175,182,6,6,"i")
 fill(BELT.c0,BELT.c1,6,6,">")
 fill(197,202,4,6,".")
 fill(209,211,4,6,".")
-fill(212,SW-2,6,6,".")
 fill(208,212,9,9,"S")
-return g.reverse().map(row=>row.join(""))}const SIDE_SIGNS=[[12*T,0,112,"jumps"],[30*T,0,112,"ledge"],[46*T,0,160,"pound_it"],[64*T,0,112,"carry"],[81*T,0,104,"swim"],[96*T,0,112,"rope_bars"],[112*T,0,112,"swing_up"],[126*T+8,0,112,"wall_jump"],[134*T,0,124,"ladder"],[150*T,0,176,"hill"],[163*T,0,112,"dip"],[177*T+8,0,160,"ice"],[187*T+8,0,160,"belt"],[199*T,0,160,"airjump"],[209*T+8,0,172,"dash"],[218*T,0,144,"cling"]]
-const SIDE_SPOTS={ladder:[133*T+8,0,GZ,-1],hill:[150*T,0,GZ+4*T,1],dip:[163*T,0,GZ,1],ice:[174*T+8,0,PLAT,1],belt:[184*T+8,0,PLAT,1],airjump:[196*T,0,PLAT,1],dash:[206*T+8,0,PLAT,1],cling:[216*T+8,0,PLAT-T,1]}
+return g.reverse().map(row=>row.join(""))}const SIDE_SIGNS=[[12*T,0,112,"jumps"],[30*T,0,112,"ledge"],[46*T,0,160,"pound_it"],[64*T,0,112,"carry"],[81*T,0,104,"swim"],[96*T,0,112,"rope_bars"],[112*T,0,112,"swing_up"],[126*T+8,0,112,"wall_jump"],[134*T,0,124,"ladder"],[150*T,0,176,"hill"],[163*T,0,112,"dip"],[177*T+8,0,160,"ice"],[187*T+8,0,160,"belt"],[199*T,0,160,"airjump"],[209*T+8,0,172,"dash"],[218*T,0,160,"cling"]]
+const SIDE_SPOTS={ladder:[133*T+8,0,GZ,-1],hill:[150*T,0,GZ+4*T,1],dip:[163*T,0,GZ,1],ice:[174*T+8,0,PLAT,1],belt:[184*T+8,0,PLAT,1],airjump:[196*T,0,PLAT,1],dash:[206*T+8,0,PLAT,1],cling:[216*T+8,0,PLAT,1]}
 const SIDE_ON={momentum:[140*T-8,172*T+8],airJumps:[194*T,206*T],dash:[206*T,215*T],wallCling:[215*T,SW*T]}
 const DASH=260
 let level,hero,rig,crates,goons,hook,swingCool=0,sideT=0,sideWas=null
 function sideBody(at){const b=new E.Platformer({x:at[0],z:at[2],w:9,h:28,run:100,jump:300,crouch:true,ledge:true,wallJump:true,acrobatics:true,lively:true,grab:true})
 b.facing=at[3]
 sideWas={coy:0,through:0,rolls:false}
-return b}function sideRise(){if(!hero.onGround)return 0
-for(const z of[hero.z-.5,hero.z+.5]){const[cx,cz]=level.toCell(hero.x,z)
-if(level.kind(cx,cz)==="slope"){const t=level.types[level.cell(cx,cz)]
-return Math.sign(t.to-t.from)}}return 0}function sideSwitches(I){const x=hero.x,on=z=>x>z[0]&&x<z[1],rise=sideRise()
-const stalled=rise&&I.move()[0]*rise>.25&&hero.vx*rise<8&&!hero.rolling&&!(hero.charge>0)
+return b}function sideSwitches(){const x=hero.x,on=z=>x>z[0]&&x<z[1]
 sideWas.rolls=on(SIDE_ON.momentum)||!!hero.rolling||hero.charge>0
-hero.momentum=sideWas.rolls&&!stalled
+hero.momentum=sideWas.rolls
 hero.airJumps=on(SIDE_ON.airJumps)?1:0
 hero.dash=on(SIDE_ON.dash)||hero.dashing>0?DASH:0
-hero.wallCling=on(SIDE_ON.wallCling)||!!hero.clinging
-hero.crouch=!(hero.onGround&&level.kindAt(x,hero.z-1)==="ladder")}function sideUnder(){const u=hero.onGround?level.types[level.cell(...level.toCell(hero.x,hero.z-.5))]:null
+hero.wallCling=on(SIDE_ON.wallCling)||!!hero.clinging}function sideUnder(){const u=hero.onGround?level.types[level.cell(...level.toCell(hero.x,hero.z-.5))]:null
 flag(!!u&&u.friction<1,"ice",W("now.on_ice"))
 flag(!!u&&!!u.carry,"belt",W("now.on_belt"))}function sideWords(dt,was){flag(hero.climbing&&!hero.onRope,"onLadder",W("now.on_ladder"))
 flag(hero.drop>0,"dropping",W("say.drop_through"))
@@ -52085,7 +52403,7 @@ break}}swingCool=Math.max(0,swingCool-dt)
 if(!hero.swinging&&!hero.onGround&&swingCool<=0&&I.down("up")&&Math.hypot(hero.x-hook.x,hero.z+hero.h-hook.z)<110)hero.swingFrom(hook.x,hook.z)
 if(hero.swinging)swingCool=.35
 if(stickSpun(I,dt))hero.twirl()
-sideSwitches(I)
+sideSwitches()
 const was={air:!hero.onGround,held:!!(hero.hanging||hero.climbUp||hero.clinging||hero.onRope||hero.onBars||hero.swinging||hero.swimming||hero.climbing),wall:hero.hitWall,rolling:!!hero.rolling,charge:hero.charge||0,clinging:!!hero.clinging}
 sideWas.coy=hero.onGround?hero.coyote:sideWas.coy-dt
 hero.update(dt,level,I,crates)
@@ -52203,16 +52521,26 @@ return Math.atan2(g[1],g[0])}
 const ease=u=>u*u*(3-2*u),liftZ=t=>{const p=t%8
 return 94*(p<2?0:p<4?ease((p-2)/2):p<6?1:1-ease((p-6)/2))}
 const bladeFree=()=>!(mover.holding||mover.lifting||mover.gliding||mover.hanging||mover.onPole||mover.onRail||mover.swinging||mover.swimming||mover.crawling||mover.crouch||mover.action||mover.wall||mover.stun>0||mover.downed||mover.trick)
-const inReach=()=>{const use=(T,R=15)=>{const hx=T.hx||0,hy=T.hy||0,d=Math.hypot(E.clamp(mover.x,T.x-hx,T.x+hx)-mover.x,E.clamp(mover.y,T.y-hy,T.y+hy)-mover.y)
-return d<R+.16*Math.hypot(mover.vx,mover.vy)&&Math.abs(E.angDiff(mover.facing,Math.atan2(T.y-mover.y,T.x-mover.x)))<1.4}
-return mover.holding||!mover.onGround||!bladeFree()||blade.busy||!person(yrig)?null:chest.shape==="chest"&&use(chest)?chest:herb.gone<=0&&use(herb)?herb:use(lever)?lever:use(vill,26)?vill:mover.y>bench.seatY+1&&use(bench,17)?bench:tree.up&&tree.grow>=1&&use(tree,24)?tree:use(ROD,17)?ROD:null}
 const loose=()=>[...pots.filter(p=>!p.gone),...slimes.filter(s=>s.dead<=0&&s.dizzy>0)]
+let useBtn=null,useHow=new Map
+const LOOSE={kind:"pickup",range:11,arc:Math.PI,id:"pick_up"}
+function makeUse(){useHow=new Map([[chest,{kind:"fixture",id:"open"}],[herb,{kind:"pickup",id:"herb"}],[lever,{kind:"fixture",id:"lever"}],[vill,{kind:"person",range:26,id:"talk"}],[bench,{kind:"seat",range:17,id:"sit"}],[tree,{kind:"fixture",range:24,id:"chop"}],[ROD,{kind:"fixture",range:17,id:"rod"}]])
+return new E.Use(game,{dz:Infinity,how:t=>useHow.get(t)||LOOSE})}function usable(){if(find||mover.holding||!mover.onGround)return null
+const out=[]
+if(bladeFree()&&!blade.busy&&person(yrig)){if(chest.shape==="chest")out.push(chest)
+if(herb.gone<=0)out.push(herb)
+out.push(lever,vill)
+if(mover.y>bench.seatY+1)out.push(bench)
+if(tree.up&&tree.grow>=1)out.push(tree)
+out.push(ROD)}return out.concat(loose())}const inReach=()=>{const t=useBtn&&useBtn.thing
+return t&&useHow.has(t)?t:null}
 const byTouch=()=>/touch/.test(game.input.lastDevice||"")
 const touchWords=()=>{if(!byTouch()||!TOUCH.el)return
 const fishing=find&&find.what===ROD&&find.ph===1,pick=!mover.holding&&loose().some(t=>Math.hypot(t.x-mover.x,t.y-mover.y)<t.r+mover.r+8)
-touchWord("attack",mover.holding?"throw":"sword")
-touchWord("interact",mover.holding?"throw":fishing?"pull":inReach()?"use":pick?"grab":"use")
-touchWord("sprint",fishing?find.s==="out"?"reel":"cast":lockOn&&person(yrig)?"bow":"sprint")
+touchWord("attack",mover.holding?"throw":thing())
+if(person(yrig))touchWord("pgReady",readied())
+touchWord("interact",mover.holding?"throw":fishing?"pull":inReach()?"use":pick||useBtn&&useBtn.thing?"grab":"use")
+touchWord("sprint",fishing?find.s==="out"?"reel":"cast":"sprint")
 touchWord("lock",lockOn?"unlock":"lock")
 touchWord("pull",mover.shoving||mover.pulling||boxes.some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+4&&Math.abs(b.py-mover.y)<b.hy+mover.r+4)?"pull":"block")}
 function villStep(dt){const dv=Math.hypot(mover.x-vill.x,mover.y-vill.y),talking=!!find&&find.what===vill
@@ -52225,7 +52553,7 @@ if(!vill.met&&dv<40&&mover.onGround){vill.met=true
 vill.waveT=1.5
 if(CLIPS)vill.rig.clips.play("Wave_Hello",{speed:1.5,fade:.2,out:.3})}vill.waveT=Math.max(0,vill.waveT-dt)
 vill.facing=E.approachAng(vill.facing,dv<60||talking?Math.atan2(mover.y-vill.y,mover.x-vill.x):vill.home,dt*(talking?8:4))
-vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"]})
+vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"],cut:.45})
 m.facing=f||0
 m.step=m.stepDown=3
 m.tire.climb=36
@@ -52258,6 +52586,8 @@ hp={n:3,t:0}
 if(RC&&RC.playing)RC.stop(0)
 Object.assign(bow,{st:null,up:0,k:0,pk:0,p:0,fp:0,nock:false})
 arrows=[]
+gest=null
+hideWheels()
 mover=makeMover(s[0],s[1],s[3],s[2])
 return true}function groundNear(x,y){const free=(px,py)=>{const cx=Math.floor(px/T),cy=Math.floor(py/T)
 if(cx<1||cy<1||cx>=map.w-1||cy>=map.h-1)return false
@@ -52321,9 +52651,14 @@ hardT=0
 wasDown=false
 beaten=0
 cheerT=cheerP=0
-bow={st:null,up:0,k:0,pk:0,p:0,fp:0,a:-.45,t:0,cool:0,nock:false,rf:0}
+bow={st:null,up:0,out:0,k:0,pk:0,p:0,fp:0,a:-.45,t:0,cool:0,nock:false,rf:0,rel:false}
 arrows=[]
 coil={on:false,armed:false,t:0,k:0,pw:0,ring:0,rx:0,ry:0,rr:0}
+PS.ready="sword"
+PS.away=false
+gest=null
+wheels=makeWheels()
+useBtn=makeUse()
 enterWorld(yardStage(at))
 playEnter("yard",data)
 if(PS.version==="game"){const g=groundNear(at.x,at.y)
@@ -52345,6 +52680,8 @@ map.moveSolid(raft,C(7)+56*Math.sin(raftT*.45),raft.py,0)
 map.moveSolid(lift,lift.px,lift.py,liftZ(yt))
 if(PS.version==="game"){gameStep(dt)
 return}const spun=stickSpun(I,dt)
+readyStep(I)
+useBtn.update(dt,mover,usable())
 for(const s of slimes){if(s.dead>0){s.dead-=dt
 if(s.dead<=0)Object.assign(s,{x:s.home[0],y:s.home[1],z:0,vx:0,vy:0,vz:0,dizzy:0})
 continue}if(s.heldBy){s.blob.update(dt,{squash:.2,squint:true})
@@ -52606,11 +52943,13 @@ say(W("say.talking"))
 if(RC)RC.play("Idle Listening",{fade:.3,out:.3})}if(what===lever&&RC)RC.play("Interact",{speed:1.5,fade:.1,out:.22})
 if(what)find={t:0,what:what,sp:E.clamp(Math.hypot(mover.vx,mover.vy),50,95),ph:0,sx:E.clamp(mover.x,bench.x-8,bench.x+8)}
 else if(mover.holding){mover.toss()
-sfx("whoosh")}else{const near=loose().sort((a,b)=>Math.hypot(a.x-mover.x,a.y-mover.y)-Math.hypot(b.x-mover.x,b.y-mover.y))
+sfx("whoosh")}else{const near=loose().sort((a,b)=>(b===useBtn.thing)-(a===useBtn.thing)||Math.hypot(a.x-mover.x,a.y-mover.y)-Math.hypot(b.x-mover.x,b.y-mover.y))
 for(const t of near)if(mover.take(t)){sfx("pickup")
 break}}}else if(I.pressed("attack")){if(mover.holding){mover.toss()
-sfx("whoosh")}else if(bladeFree()){if(blade.step>=2&&(!blade.busy||blade.current.phase==="recover"))blade.cancel()
-if(blade.press())coil.armed=true}}if(!find&&spun)mover.twirl()
+sfx("whoosh")}else{PS.away=false
+gest=null
+if(thing()==="sword"&&bladeFree()){if(blade.step>=2&&(!blade.busy||blade.current.phase==="recover"))blade.cancel()
+if(blade.press())coil.armed=true}}}if(!find&&spun)mover.twirl()
 if(!find&&I.pressed("dodge")){const m=I.move(),g=Math.hypot(m[0],m[1])>.3?game.view.screenDirToGround(m[0],m[1]):null,way=g?Math.atan2(g[1],g[0]):undefined,sp=Math.hypot(mover.vx,mover.vy)
 if(!mover.onGround)mover.dive()
 else if(!(sp>mover.run*.8&&!mover.lock&&!mover.holding&&mover.dive(way)))mover.dodge(way,34+Math.max(0,sp-50)*.4)}yswingCool=Math.max(0,yswingCool-dt)
@@ -52620,28 +52959,31 @@ if(d<24&&hz>PIV.z-110&&hz<PIV.z-20)mover.swingFrom(PIV.x,PIV.y,PIV.z)}if(mover.s
 yswingOff=true}{lockOn=byTouch()?lockOn!==I.pressed("lock"):I.down("lock")
 const ok=s=>s&&s.dead<=0&&!s.heldBy&&Math.hypot(s.x-mover.x,s.y-mover.y)<190,T=lockOn&&!mover.holding&&E.targets(mover,slimes.filter(ok),{range:150,dz:80})[0]
 mover.lock=lockOn&&!mover.holding?ok(mover.lock)?mover.lock:T?T.target:null:null
-if(byTouch()&&!mover.lock)lockOn=false}{const B=bow,K=RC,can=lockOn&&person(yrig)&&!find&&hardT<=0&&mover.onGround&&bladeFree()&&!blade.busy&&!guard&&!mover.shoving&&!mover.pulling&&!mover.hurt&&!(cheerP>0)&&!coil.on
-const v=can?I.value("sprint"):0
+if(byTouch()&&!mover.lock)lockOn=false}{const B=bow,K=RC,has=person(yrig)&&PS.ready==="bow"&&!PS.away,free=!(mover.holding||mover.lifting||mover.gliding||mover.hanging||mover.onPole||mover.onRail||mover.swinging||mover.swimming||mover.crawling||mover.wall||mover.downed||find)
+const can=has&&!find&&hardT<=0&&mover.onGround&&bladeFree()&&!blade.busy&&!guard&&!mover.shoving&&!mover.pulling&&!mover.hurt&&!(cheerP>0)&&!gest
+B.out=E.approach(B.out,has&&free?1:0,dt*6)
 if(B.st&&K&&!K.is("Bow Pull Back")&&!K.is("Bow Release")){B.st=null
 B.k=B.p=0}if(B.st==="draw"&&!can)B.st="down"
-else if(B.st==="draw"&&v<.08){if(B.pk<.25)B.st="down"
-else{const pw=B.pk,G=yrig.J.handL||[8,0,18],c=Math.cos(B.rf),n=Math.sin(B.rf),x=mover.x+G[0]*c-G[1]*n,y=mover.y+G[0]*n+G[1]*c,z=mover.z+G[2]
+if((!B.st||B.st==="down")&&can&&I.pressed("attack")&&B.cool<=0){if(!B.st){B.k=B.pk=0
+B.p=B.t<.8&&B.up>.5?.12:0
+if(K)K.play("Bow Pull Back",{speed:0,hold:true,mask:"upper",fade:.12,out:.18})}B.st="draw"
+B.nock=true
+B.rel=false}if(B.st==="draw"){if(!I.down("attack"))B.rel=true
+B.p=E.approach(B.p,.3,dt*(B.rel?3.2:1.6))
+const want=B.rel?Math.max(B.pk,.3):1
+B.k=B.p<.3?0:E.approach(B.k,want,dt*(B.rel?3.4:1.15))
+B.pk=Math.max(B.k,B.pk)
+if(B.rel&&B.p>=.3&&B.k>=want-.001){const pw=B.pk,G=yrig.J.handL||[8,0,18],c=Math.cos(B.rf),n=Math.sin(B.rf),x=mover.x+G[0]*c-G[1]*n,y=mover.y+G[0]*n+G[1]*c,z=mover.z+G[2]
 const T=mover.lock,sp=170+230*pw,th=T?Math.atan2(T.y-y,T.x-x):mover.facing,far=T?Math.max(1,Math.hypot(T.x-x,T.y-y)):0,tt=far/sp
 arrows.push({x:x,y:y,z:z,vx:Math.cos(th)*sp,vy:Math.sin(th)*sp,vz:T?((T.z||0)+5-z)/tt+80*tt:14-20*(1-pw),pw:pw,life:1.5,stuck:0,d:[Math.cos(th),Math.sin(th),0]})
 B.st="loose"
 B.t=0
 B.nock=false
-B.cool=.3
+B.cool=.22
 B.k=0
 if(K)K.play("Bow Release",{mask:"upper",speed:1.3,fade:.04,out:.25})
 sfx("whoosh")
-say(pw>.9?W("say.full_draw"):W("say.arrow"))}}if((!B.st||B.st==="down")&&can&&v>.1&&B.cool<=0){if(!B.st){B.k=B.pk=0
-B.p=B.t<.8&&B.up>.5?.12:0
-if(K)K.play("Bow Pull Back",{speed:0,hold:true,mask:"upper",fade:.12,out:.18})}B.st="draw"
-B.nock=true}if(B.st==="draw"){B.p=E.approach(B.p,.3,dt*1.6)
-const want=E.clamp((v-.1)/.85,0,1)
-B.k=B.p<.3?0:E.approach(B.k,want,dt*(want>B.k?1.7:3))
-B.pk=Math.max(B.k,B.pk-dt*1.5)}else if(B.st==="down"){B.k=E.approach(B.k,0,dt*4)
+say(pw>.9?W("say.full_draw"):W("say.arrow"))}}else if(B.st==="down"){B.k=E.approach(B.k,0,dt*4)
 if(B.k<=0)B.p=E.approach(B.p,0,dt*2.2)
 if(B.p<=.02){B.st=null
 B.nock=false
@@ -52678,7 +53020,7 @@ mover.climbAny=!!mover.wall||mover.x>CLIFF.x0&&mover.x<CLIFF.x1&&mover.y>CLIFF.y
 mover.glide=mover.x>=GLIDE_X
 mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
 {const aim=bow.st==="draw"||bow.st==="loose",m=aim&&I.move(),gd=aim&&game.view.screenDirToGround(m[0],m[1]),f=1-.45*bow.k
-mover.update(dt,map,find||hardT>0?{move:find&&find.walk||[0,0],jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:aim?{move:[gd[0]*f,gd[1]*f],sprint:0,jumpPressed:I.pressed("jump")}:I)}if(RC){const K=RC
+mover.update(dt,map,find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:aim?{move:[gd[0]*f,gd[1]*f],sprint:0,jump:I.down("jump"),jumpPressed:I.pressed("jump")}:I)}if(RC){const K=RC
 if(mover.hurt&&!mover.downed&&!mover.swimming&&!mover.action&&!mover.trick&&!mover.holding&&!(mover.stun>0)){K.play("Land_Three_Point",{at:.55,fade:.05,out:.3})
 hardT=.38
 mover.vx*=.3
@@ -52706,8 +53048,12 @@ if(RC)RC.play("Victory",{until:"move",blade:true,cues:[[.53,()=>sfx("jump")],[1.
 else cheerP=1.1}cheerP=Math.hypot(mover.vx,mover.vy)>14||!mover.onGround||mover.stun>0||blade.busy||find?0:Math.max(0,cheerP-dt)
 if(mover.inHazard)mover.respawn()
 if(blade.busy&&!bladeFree())blade.cancel()
-guard=!find&&I.down("pull")&&mover.onGround&&!mover.shoving&&!mover.pulling&&!blade.busy&&bladeFree()
-{const Cc=coil,ok=mover.onGround&&bladeFree()&&!guard&&!find&&!bow.st&&hardT<=0&&!mover.holding&&!mover.shoving&&!mover.pulling
+guard=!find&&I.down("pull")&&mover.onGround&&!mover.shoving&&!mover.pulling&&!blade.busy&&bladeFree()&&thing()==="sword"
+if(guard){PS.away=false
+gest=null}if(gest){gest.t+=dt
+mover.idle=0
+mover.fidget=null
+if(Math.hypot(mover.vx,mover.vy)>14||!mover.onGround||mover.stun>0||mover.downed||mover.action||mover.holding||blade.busy||find||bow.st||gest.dur>0&&gest.t>=gest.dur)gest=null}{const Cc=coil,ok=mover.onGround&&bladeFree()&&!guard&&!find&&!bow.st&&hardT<=0&&!mover.holding&&!mover.shoving&&!mover.pulling
 if(!I.down("attack")||!ok){if(Cc.on&&ok&&Cc.k>=.3&&!blade.busy){Cc.pw=Cc.k
 blade.step=3
 blade.idle=0
@@ -52773,7 +53119,7 @@ beaten=0
 hp.n=Math.max(1,hp.n-1)
 hp.t=.8
 sfx("hurt")}}}touchWords()
-const st=mover.rigState(Object.assign(mover.riding?{}:{ground:yardGround},find&&find.what===vill?{lookAt:vill}:mover.lock?{lookAt:mover.lock}:{},blade.state?{attack:blade.state}:null,guard?{pose:"block"}:null,coil.on&&!blade.state?{pose:"coil"}:null,find?find.what===vill||find.what===FALLEN?null:find.what===tree?RC||!find.ph?null:{pose:"chop"}:find.what===ROD?RC||!find.ph?null:{pose:"fish"}:find.what===bench?RC||!find.ph?null:{pose:"seat"}:find.what===lever?RC?null:{pose:"touch"}:{pose:find.what===herb||find.t<.62?"reach":"aloft"}:null,cheerP>0?{pose:"cheer"}:null,bow.up>0?RC?{facing:bow.rf}:{pose:"bow",facing:bow.rf}:null,vill.near&&!blade.state&&!guard||find&&(find.what===bench||find.what===tree||find.what===ROD)&&find.ph||axe.k>.02||rod.k>.02||bow.up>.05?{sheathe:true}:null,mover.wading>.02&&yrig.downW>0?{wade:mover.wading*mover.wadeDepth*(1-.7*Math.min(1,yrig.downW))}:null,sitO[1]?{x:mover.x+sitO[0],y:mover.y+sitO[1]}:null))
+const st=mover.rigState(Object.assign(mover.riding?{}:{ground:yardGround},find&&find.what===vill?{lookAt:vill}:mover.lock?{lookAt:mover.lock}:{},blade.state?{attack:blade.state}:null,guard?{pose:"block"}:null,coil.on&&!blade.state?{pose:"coil"}:null,gest?{pose:gest.id}:null,find?find.what===vill||find.what===FALLEN?null:find.what===tree?RC||!find.ph?null:{pose:"chop"}:find.what===ROD?RC||!find.ph?null:{pose:"fish"}:find.what===bench?RC||!find.ph?null:{pose:"seat"}:find.what===lever?RC?null:{pose:"touch"}:{pose:find.what===herb||find.t<.62?"reach":"aloft"}:null,cheerP>0?{pose:"cheer"}:null,bow.up>0?RC?{facing:bow.rf}:{pose:"bow",facing:bow.rf}:null,vill.near&&!blade.state&&!guard||find&&(find.what===bench||find.what===tree||find.what===ROD)&&find.ph||axe.k>.02||rod.k>.02||bow.up>.05||person(yrig)&&(PS.away||PS.ready==="bow")&&!blade.state||gest?{sheathe:true}:null,mover.wading>.02&&yrig.downW>0?{wade:mover.wading*mover.wadeDepth*(1-.7*Math.min(1,yrig.downW))}:null,sitO[1]?{x:mover.x+sitO[0],y:mover.y+sitO[1]}:null))
 yrig.update(dt,st)
 if(rod.k>0&&yrig.J&&yrig.J.handL){const G=yrig.J.handL,a=rodAngle(G)+(yrig.rodSway||0)
 rod.lag=rod.lag===null?a:rod.lag+(a-rod.lag)*Math.min(1,dt*12)
@@ -52843,7 +53189,8 @@ flag(bow.st==="draw"&&bow.p>=.3,"aiming",W("now.bow"))
 flag(coil.on&&coil.k>.15,"coiling",W("now.winding_up"))},draw(r){ED.L.noHud=PS.version==="new"
 if(PS.version==="new")PGH.drawBias=benchBias(r)
 pgHud(r,PS.version==="new"?hp:null)
-worldDraw(r)}}
+if(PS.version==="new"&&wheels&&!UI.hideHud){wheels.things.draw(r)
+wheels.gestures.draw(r)}worldDraw(r)}}
 function yardDraw(r){const tall=MOV_tall(r.view),cv=E.charView(r.view),sv=r.view.pitchDeg>=70?cv:r.view
 const bodyPt=(p,dz=0)=>{const o=r.w(PGH.x,PGH.y,MOV_drawZ(PGH,r.view)),q=(yrig.o.charView!==false?cv:r.view).p(p[0]-yrig.x,p[1]-yrig.y,p[2]+dz-yrig.z)
 return[Math.round(o[0])+q[0],Math.round(o[1])+q[1]]}
@@ -52955,7 +53302,7 @@ r.queue(PIV.x,y,z,g=>{const a=r.w(xa,y,(z+2)*up),b=r.w(xb,y,(z+2)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#8a7a68")})
 if(!mover.swinging)r.queue(PIV.x,y,z-60,g=>{const a=r.w(PIV.x,y,z*up),b=r.w(PIV.x,y,(z-70)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#e8d8a0")
-E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,blade:blade,guard:guard,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN}},get onSide(){return{hero:hero,rig:rig,level:level,crates:crates,goons:goons,hook:hook}}}})()
+E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:null,wheels:wheels}},ready:what=>{if(ED.mode==="playground"&&PS.place==="yard"&&PS.version==="new"&&["sword","bow","away"].includes(what))setReady(what)},get onSide(){return{hero:hero,rig:rig,level:level,crates:crates,goons:goons,hook:hook}}}})()
 let TIP_hold=0
 function tip(id,text,color="#bff6ff",dur=5){const h=ED.hero
 if(!h||ED.demo||HUB.active||PTY.vs||h.bot&&!ED.demo&&BOT_RUN.on||!h.alive||h.dead)return

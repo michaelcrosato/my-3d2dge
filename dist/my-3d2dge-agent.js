@@ -807,6 +807,7 @@ class Input {
     const stick = { up: 'PadAxisUp', down: 'PadAxisDown', left: 'PadAxisLeft', right: 'PadAxisRight' };   // the left stick past halfway, as the d-pad
     this.map = {}; for (const a in map) if (Array.isArray(map[a])) this.map[a] = [...new Set([...map[a], ...(a === 'start' || a === 'pause' ? ['Act:menu'] : []), ...(stick[a] ? [stick[a]] : []), 'Act:' + a])];   // (Act:menu: a touch START)
     this._codes = {}; for (const a in this.map) for (const c of this.map[a]) (this._codes[c] = this._codes[c] || []).push(a);
+    this.dpadSlots = !!map && map.dpad === 'slots';   // (the layout gave the d-pad's four to quick slots: Input.slots)
     if (this.held) {   // in play: a key held stays held (down in the new layout, not pressed again); a press no step has seen yet counts in it
       for (const a in this.map) this._used[a] = true;
       this._now.clear(); this._fresh.clear(); this._nowUp.clear(); this._freshUp.clear(); this._pt = {}; this._rk = {};
@@ -836,6 +837,21 @@ class Input {
     if (!this.down(a) || this._pt[a] === undefined) return false;
     const t = this.clock - this._pt[a]; if (t < delay) return false;
     const k = Math.floor((t - delay) / rate); if (k !== this._rk[a]) { this._rk[a] = k; return true; }
+    return false;
+  }
+  // the d-pad's own button for a direction ('up' | 'down' | 'left' | 'right') where the layout gave the d-pad to quick slots
+  // (Input.slots; else false: the moves have it): pressed this step, or with how 'down' held
+  dpad(a, how = 'pressed') { const c = this.dpadSlots && DPAD_CODES[a]; return !!c && (how === 'down' ? this.held.has(c) : !!this._nowCodes && this._nowCodes.has(c)); }
+  // a menu's direction: repeat(a), and the d-pad's own button that way where the layout gave the d-pad to quick slots.
+  // E.Menu and E.Dialog read their cursor by it; a menu of your own does too: if (input.nav('down')) row++
+  nav(a, delay = .3, rate = .08) {
+    if (this.repeat(a, delay, rate)) return true;
+    const c = this.dpadSlots && DPAD_CODES[a]; if (!c) return false;
+    const N = this._navT || (this._navT = {});
+    if (this._nowCodes && this._nowCodes.has(c)) { N[c] = [this.clock, -1]; return true; }
+    const q = N[c]; if (!q || !this.held.has(c)) return false;
+    const t = this.clock - q[0]; if (t < delay) return false;
+    const k = Math.floor((t - delay) / rate); if (k !== q[1]) { q[1] = k; return true; }
     return false;
   }
   buffered(a, win = .15) { if (!this.map[a]) this._check(a); const t = this._pt[a]; return t !== undefined && !this._used[a] && this.clock - t <= win; }
@@ -908,6 +924,7 @@ class Input {
     for (const c of this._tapsDue) if (!this._holds.has(c)) this.release(c);   // a tap is held for the one step after it (a hold() of the same action stays)
     const due = this._tapsDue; due.clear(); this._tapsDue = this._taps; this._taps = due;
     // presses since the last step become this step's pressed() / released()
+    const nc = this._nowCodes || (this._nowCodes = new Set()); nc.clear(); for (const c of this._freshCodes) nc.add(c);   // (the codes pressed this step: dpad, nav)
     const n = this._now; n.clear(); this._now = this._fresh; this._fresh = n; this._freshCodes.clear();
     const u = this._nowUp; u.clear(); this._nowUp = this._freshUp; this._freshUp = u;
     this._swipeAt = this._gSwipe; this._gSwipe = null;
@@ -929,6 +946,18 @@ const DIRS = { up: ['KeyW', 'ArrowUp', 'Pad12'], down: ['KeyS', 'ArrowDown', 'Pa
 Input.DEFAULT = { ...DIRS, attack: ['KeyJ', 'KeyX', 'Mouse0', 'Pad0', 'Pad7'], dash: ['Space', 'ShiftLeft', 'ShiftRight', 'KeyK', 'Pad1', 'Pad6'], skill: ['KeyL', 'KeyE', 'Mouse2', 'Pad2', 'Pad5'], jump: ['KeyZ', 'Pad3'], ...MENU_KEYS };
 Input.PLATFORMER = { ...DIRS, jump: ['Space', 'KeyZ', 'KeyK', 'Pad0'], attack: ['KeyX', 'KeyJ', 'Mouse0', 'Pad2'], dash: ['ShiftLeft', 'ShiftRight', 'KeyC', 'KeyL', 'Pad1', 'Pad5'], skill: ['KeyE', 'KeyV', 'Mouse2', 'Pad3'], ...MENU_KEYS };
 Input.SHMUP = { ...DIRS, fire: ['Space', 'KeyZ', 'KeyJ', 'Mouse0', 'Pad0', 'Pad7'], bomb: ['KeyX', 'KeyK', 'Mouse2', 'Pad1', 'Pad6'], ...MENU_KEYS };
+// a layout with quick slots: a copy of a preset in which the d-pad's four leave the moves for slot1 to slot4 (up, right,
+// down, left: clockwise from the top), which the number keys 1 to 4 press too (a digit the preset uses stays its own;
+// o.keys false: no digits). The left stick and the keys move as before, and E.Menu and E.Dialog go on answering to the
+// d-pad (input.nav, input.dpad). What a slot readies is the game's: if (input.pressed('slot2')) ready = 'bow'
+const DPAD_CODES = { up: 'Pad12', down: 'Pad13', left: 'Pad14', right: 'Pad15' };
+Input.slots = (preset, o = {}) => {
+  const P = typeof preset === 'string' ? Input[preset.toUpperCase()] || Input.DEFAULT : preset || Input.DEFAULT, pads = ['Pad12', 'Pad15', 'Pad13', 'Pad14'], out = {}, used = new Set();
+  for (const a in P) { out[a] = Array.isArray(P[a]) ? P[a].filter(c => !pads.includes(c)) : P[a]; if (Array.isArray(P[a])) for (const c of P[a]) used.add(c); }
+  pads.forEach((c, i) => { const k = 'Digit' + (i + 1); out['slot' + (i + 1)] = (o.keys === false || used.has(k) ? [] : [k]).concat(c); });
+  out.dpad = 'slots';
+  return out;
+};
 E.Input = Input;
 // the touch standard's assists (gate each on input.assist): the target nearest a point within range, and aim turned onto
 // the target nearest the direction within cone radians (default .35) and range, as a unit [dx, dy]
@@ -3955,8 +3984,8 @@ class Dialog {
     }
     if (!this.modal) return false;
     if (asking) {
-      if (inp.repeat('up') || inp.repeat('left')) { this.choice = (this.choice + this.choices.length - 1) % this.choices.length; this.game.audio.sfx('select'); }
-      if (inp.repeat('down') || inp.repeat('right')) { this.choice = (this.choice + 1) % this.choices.length; this.game.audio.sfx('select'); }
+      if (inp.nav('up') || inp.nav('left')) { this.choice = (this.choice + this.choices.length - 1) % this.choices.length; this.game.audio.sfx('select'); }
+      if (inp.nav('down') || inp.nav('right')) { this.choice = (this.choice + 1) % this.choices.length; this.game.audio.sfx('select'); }
     }
     if (inp.pressed('confirm')) {
       if (this.typing) { this.shown = len; this._hold = 0; }
@@ -4015,8 +4044,8 @@ class Menu {
   update() {
     if (!this.active || !this.items.length) return false;
     const inp = this.game.input, n = this.items.length, old = this.i;
-    if (inp.repeat('up')) { this.i = (this.i + n - 1) % n; this._skip(-1); }
-    if (inp.repeat('down')) { this.i = (this.i + 1) % n; this._skip(1); }
+    if (inp.nav('up')) { this.i = (this.i + n - 1) % n; this._skip(-1); }
+    if (inp.nav('down')) { this.i = (this.i + 1) % n; this._skip(1); }
     if (this.i !== old) { if (this.sound) this.game.audio.sfx('select'); if (this.onMove) this.onMove(this.i, this.items[this.i]); }
     if (inp.pressed('confirm') && !this._off(this.items[this.i])) { if (this.sound) this.game.audio.sfx('confirm'); inp.consumeAll(); if (this.onPick) this.onPick(this.i, this.items[this.i]); return true; }
     const sw = this.onCancel && inp.swipe && inp.swipe(), away = sw && (sw.dir === 'left' || sw.dir === 'right');   // (a sideways swipe goes back)
@@ -4055,6 +4084,80 @@ Renderer.prototype.shape = fullOnly('r.shape');
 TileMap.prototype.solid = fullOnly('map.solid');
 Renderer.prototype.sightCone = fullOnly('r.sightCone');
 for (const k of ['Mover', 'Action', 'Suspicion']) E[k] = class { constructor() { throw new Error('E.' + k + ' is only in the full engine (dist/my-3d2dge.js), with the rest of the third-person kit'); } };
+E.Wheel = class { constructor() { throw new Error('E.Wheel is only in the full engine (dist/my-3d2dge.js): a game with more things than slots picks from it') } };
+
+/**
+ * THE USE BUTTON: one button does the one thing in front of a body, and one prompt says what (docs/CONTROLS.md, The use
+ * button). Each step the game gives it the things that can be used now; it takes the one of the earliest kind in its
+ * order, of those the nearest, keeps to it while the body shifts (no flicker between two things), and says when its
+ * button is pressed. It moves nothing and draws nothing: the game does the thing, and shows use.prompt where it shows
+ * a prompt (the Shell's ui.hud({ prompt }), a line of its own).
+ *   const use = new E.Use(game, { order: ['seat', 'person', 'fixture', 'pickup'] });
+ *   const hit = use.update(dt, hero, things);    // each step: the thing its button was pressed on, else null
+ *   if (hit) open(hit);                          // and use.thing is what the button would use now, use.prompt its words
+ * A thing is any object with x and y (z; r, its radius, or hx and hy, a box's half sizes) and, on it or from o.how:
+ * kind (a word of the order; any other comes after them all), range (its own reach), arc (its own half angle),
+ * prompt (its words, or thing => words).
+ * o: action ('interact'), order, range (15: how far from the thing's rim the body's middle may be), arc (1.4: the half
+ * angle round the way the body faces; Math.PI: all round), lead (.16: seconds of the body's speed added to the reach,
+ * so a press at a run still takes what he is running at), dz (E.HEIGHTS.level: the most height between them), keep
+ * (.25: the share further out, and wider, at which it still keeps the thing it has), nearer (4: how much nearer another
+ * of the same kind has to be to take its place), how (thing => { kind, range, arc, prompt } for things that are not
+ * the game's own to write on; null from it leaves the thing out), input (default game.input).
+ */
+class Use {
+  constructor(game, o = {}) {
+    /** game: its game; action: its button's action; order: the kinds, the one taken first first; range: how far from a
+     *  thing's rim the body's middle may be; arc: the half angle round the way the body faces; lead: seconds of the
+     *  body's speed added to the reach; dz: the most height between them; keep: the share further out at which a thing
+     *  it has is kept; nearer: how much nearer another of its kind has to be to take its place; how: thing => how it is
+     *  used ({ kind, range, arc, prompt }), or null to leave it out; input: the input it reads (default game.input) */
+    Object.assign(this, { game, action: 'interact', order: ['seat', 'person', 'fixture', 'pickup'], range: 15, arc: 1.4, lead: .16, dz: HEIGHTS.level, keep: .25, nearer: 4, how: null, input: null }, o);
+    /** thing: what the button would use now, or null; kind: its kind; prompt: its words ('' with none); all: every
+     *  thing in reach, in the order it would take them; pressed: true on the step its button took thing; t: seconds
+     *  (game time) it has had this thing */
+    this.thing = null; this.kind = null; this.prompt = ''; this.all = []; this.pressed = false; this.t = 0; this._pin = null;
+  }
+  /** how a thing is used: its own fields, or what o.how says of it (null: not at all) */
+  _how(t) { return this.how ? this.how(t) : t; }
+  /** how far the body's middle is from a thing's rim if it is in reach (slack: 1, or more to keep one it has), else -1 */
+  _reach(B, t, h, slack) {
+    const box = t.hx !== undefined || t.hy !== undefined, hx = t.hx || 0, hy = t.hy || 0;
+    const d = box ? Math.hypot(clamp(B.x, t.x - hx, t.x + hx) - B.x, clamp(B.y, t.y - hy, t.y + hy) - B.y) : Math.max(0, Math.hypot(t.x - B.x, t.y - B.y) - (t.r || 0));
+    const R = (h.range === undefined ? this.range : h.range) + this.lead * Math.hypot(B.vx || 0, B.vy || 0), arc = (h.arc === undefined ? this.arc : h.arc) * slack;
+    if (d > R * slack || Math.abs((t.z || 0) - (B.z || 0)) > this.dz) return -1;
+    if (arc < Math.PI && Math.hypot(t.x - B.x, t.y - B.y) > .01 && Math.abs(angDiff(B.facing || 0, Math.atan2(t.y - B.y, t.x - B.x))) > arc) return -1;
+    return d;
+  }
+  /** one step: body ({ x, y, z, facing, vx, vy }) and the things that can be used now (null or none: nothing). -> the
+   *  thing its button was pressed on this step, or null */
+  update(dt, body, things) {
+    const rank = h => { const k = this.order.indexOf(h.kind); return k < 0 ? this.order.length : k; }, inp = this.input || this.game.input, was = this.thing, found = [];
+    let cur = null;
+    for (const t of things || []) {
+      const h = t && this._how(t); if (!h) continue;
+      const d = this._reach(body, t, h, 1); if (d >= 0) found.push({ t, h, d, r: rank(h) });
+      if (t === was || t === this._pin) { const dk = d >= 0 ? d : this._reach(body, t, h, 1 + this.keep); if (dk >= 0 && (t === this._pin || !cur)) cur = { t, h, d: dk, r: rank(h) }; }
+    }
+    found.sort((p, q) => p.r - q.r || p.d - q.d);
+    let best = found[0] || null;
+    // no flicker: the one it has stays while it is in reach (a little further out than it was taken at), until a thing
+    // of an earlier kind is in reach or one of its own kind is nearer by more than `nearer`. One chosen stays over all
+    if (cur && (!best || best.t !== cur.t) && (cur.t === this._pin || !best || best.r > cur.r || (best.r === cur.r && best.d > cur.d - this.nearer))) best = cur;
+    if (this._pin && (!cur || cur.t !== this._pin)) this._pin = null;
+    this.all = found.map(f => f.t); this.thing = best ? best.t : null; this.kind = best ? best.h.kind || null : null;
+    const p = best ? best.h.prompt : ''; this.prompt = typeof p === 'function' ? p(best.t) : p || '';
+    this.t = this.thing && this.thing === was ? this.t + dt : 0;
+    this.pressed = !!this.thing && inp.pressed(this.action);
+    return this.pressed ? this.thing : null;
+  }
+  /** take this thing, of those in reach, over the order (the player's own choice between two): it stays the button's
+   *  until it is out of reach */
+  choose(thing) { this._pin = thing; return this; }
+  /** the button's name on the device in use ('E', '△'): for a prompt */
+  label() { return (this.input || this.game.input).label(this.action); }
+}
+E.Use = Use;
 E.Shell = class { constructor(game) { fullOnly('E.Shell')(); this.game = game; this.root = null; } get settings() { return this.game.settings; } get screen() { return null; } show() { return this; } back() { return this; } hide() { return this; } toast() { return this; } tutorial() { return this; } hud() { return this; } dispose() {} };
 E.Backdrop = class { constructor() { fullOnly('E.Backdrop')(); } draw() {} };
 for (const m of ['enableGPU', 'setZoom', 'rotateView', 'resetCamera', 'zoomBy', 'zoomRange']) Game.prototype[m] = fullOnly('game.' + m);
