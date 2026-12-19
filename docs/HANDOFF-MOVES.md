@@ -955,7 +955,7 @@ room, a ceiling that stops a jump.
   rungs (contacts, and the gait's clock: Carbon), swing over the top, slide down held, leap off. The Platformer has
   ladders; the Mover none. The rig has the pose (the state `climb`: hand over hand on a ladder); the side course has
   no ladder to show the Platformer's (A9). The beast climbs its own way or not at all.
-  *In the playground (#414):* two stone towers 64 high in the open south of the yard's tree, four cells between them,
+  *In the playground (#414):* two stone towers 64 high in the open south-east of the yard's tree, four cells between them,
   a ladder up the inner face of each (`LADDERS`, the yard's body's `ladders`; `pgLadder` draws them). Each ladder stands
   4 out from its wall on stand-offs, so the two are 56 apart, the leap's distance, where the towers' faces are whole
   cells. The west tower's top is two cells by three, to walk on. The band says ON THE LADDER and SLIDING DOWN; the leap

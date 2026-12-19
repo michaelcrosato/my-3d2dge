@@ -870,26 +870,26 @@ await standing();
 await station('ladders');
 const ladder = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = PG.inYard, M = () => PG.inYard.mover, L = M().ladders, R = { said: [] }, rel = () => { for (const k of ['left', 'right', 'sprint', 'jump', 'crouch']) I.hold(k, false); };   // (M(): a station's reset makes his body anew)
   const run = (n, stop) => { for (let i = 0; i < n; i++) { g.advance(1 / 120); const w = PG.said; if (w && !R.said.includes(w)) R.said.push(w); if (stop && stop(M(), i)) return i; } return stop ? -1 : n; };
-  g.setView('topdown'); R.gap = Math.hypot(L[1].x - L[0].x, L[1].y - L[0].y); R.n = L.length;
+  g.setView('topdown'); R.gap = Math.hypot(L[1].x - L[0].x, L[1].y - L[0].y); R.n = L.length; R.x1 = L[1].x;
   I.hold('left', true); R.on = run(200, m => !!m.onLadder); R.faces = Math.abs(Math.cos(M().facing) + 1) < .1; R.top = run(400, m => !m.onLadder && m.onGround && m.z > 60); const x0 = M().x; run(40); R.walked = x0 - M().x; rel(); run(30);
   I.hold('right', true); R.back = run(300, m => !!m.onLadder); R.backZ = M().z; R.foot = run(400, m => !m.onLadder && m.onGround && m.z < 1); rel(); run(30); R.hp = Y.hp.n;
   I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); R.down = run(400, m => !m.onLadder); rel(); run(30);
   I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); I.hold('sprint', true); R.slide = run(400, m => !m.onLadder); rel(); run(40);
   PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 36); rel(); run(4); R.from = M().z; I.hold('jump', true); run(3); I.hold('jump', false); R.peak = 0; R.caught = run(240, m => { R.peak = Math.max(R.peak, m.z); return m.onLadder === L[1]; }); R.caughtZ = M().z;
   I.hold('right', true); R.top2 = run(400, m => !m.onLadder && m.onGround && m.z > 60); rel(); run(30); R.top2x = M().x;
-  Object.assign(M(), { x: 36 * 16 + 8, y: L[1].y, vx: 0, vy: 0 }); run(20); I.hold('left', true); I.hold('sprint', true); R.took = false; R.off = run(300, m => { if (m.onLadder) R.took = true; return m.onGround && m.z < 1; }); rel(); run(120);
+  Object.assign(M(), { x: L[1].x + 20, y: L[1].y, vx: 0, vy: 0 }); run(20); I.hold('left', true); I.hold('sprint', true); R.took = false; R.off = run(300, m => { if (m.onLadder) R.took = true; return m.onGround && m.z < 1; }); rel(); run(120);
   PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 30); rel(); I.hold('crouch', true); run(3); I.hold('crouch', false); run(2); R.let = !M().onLadder; run(120); rel(); PG.spot('ladders'); run(10); return R; });
 const WL = { on: await word('now.on_ladder'), slide: await word('now.ladder_slide'), kick: await word('say.kick_off') };
 check(ladder.n === 2 && Math.abs(ladder.gap - 56) < .01 && ladder.on >= 0 && ladder.faces && ladder.top > 0 && ladder.walked > 8 && ladder.said.includes(WL.on), `E4, the ladders: walking into one he takes hold of it, facing it (${ladder.on} steps from the station's reset point), climbs, goes over its top and walks on (${ladder.top} steps more to the top, ${ladder.walked.toFixed(0)} units on), and its word rises (${ladder.said.join(', ')})`);
 check(ladder.back >= 0 && ladder.backZ > 30 && ladder.foot > 0 && ladder.hp === 3, `back out over its head he turns and steps down onto it (from the top, ${ladder.backZ.toFixed(0)} up), and climbs down to its foot, unhurt (${ladder.foot} steps)`);
 check(ladder.slide > 0 && ladder.slide < ladder.down * .6 && ladder.said.includes(WL.slide), `with sprint held on the way down he slides, his word with it: from 40 up, ${ladder.slide} steps where the climb down took ${ladder.down}`);
 check(ladder.caught > 0 && ladder.caughtZ > 20 && ladder.said.includes(WL.kick), `a jump on the ladder leaps off backwards and he catches the ladder across the way (from ${ladder.from.toFixed(0)} up: its top at ${ladder.peak.toFixed(0)}, caught at ${ladder.caughtZ.toFixed(0)} after ${ladder.caught} steps), the body saying KICK OFF`);
-check(ladder.top2 > 0 && ladder.top2x > 560 && ladder.off > 0 && !ladder.took && ladder.let, `he climbs that one over its top too; a sprint off a top runs off it and takes no ladder; and a crouch on a ladder lets go`);
+check(ladder.top2 > 0 && ladder.top2x > ladder.x1 && ladder.off > 0 && !ladder.took && ladder.let, `he climbs that one over its top too; a sprint off a top runs off it and takes no ladder; and a crouch on a ladder lets go`);
 await ev(() => { const g = __ed.game, I = g.input, M = () => __ed.PG.inYard.mover; __ed.PG.spot('ladders'); g.setView('topdown'); I.hold('left', true); for (let i = 0; i < 400 && !(M().onLadder && M().z > 28); i++) g.advance(1 / 120); I.hold('left', false); __ed.PG.tool('step'); g.setView('iso'); });
 await page.waitForTimeout(700); await shot('10-ladders');
 await ev(() => { const g = __ed.game, I = g.input; __ed.PG.tool('slow'); for (let i = 0; i < 4; i++) g.advance(1 / 120); I.hold('jump', true); for (let i = 0; i < 3; i++) g.advance(1 / 120); I.hold('jump', false); for (let i = 0; i < 24; i++) g.advance(1 / 120); __ed.PG.tool('step'); });
 await page.waitForTimeout(700); await shot('10-ladders-leap');
-await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); await page.waitForTimeout(1500); await standing();
+await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); __ed.PG.spot('ladders'); }); await page.waitForTimeout(600); await standing();   // (time runs again; back at the foot: the leap would leave him on the ladder across)
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
