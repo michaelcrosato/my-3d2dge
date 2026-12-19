@@ -16975,6 +16975,7 @@ class Platformer {
     if (this.breakfall && this.breakfell) this.breakfell = false;   // (with breakfall, true on the step a knockdown's landing is turned into a roll back onto its feet, the game's cue; it lasts that step: section 16h)
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt, wasGround);   // (after a stomp: section 16e)
     this.stun -= dt; this.drop -= dt; this._dashCD -= dt; if (this.stun <= 0) this._knS = false;   // (_knS: the stun is a hit's)
+    if (this.hitSides && this._hwTick) this._hwTick(dt);   // (a hit's weight dies away: section 16i)
     const ok = this.stun <= 0;
     // the further moves (section 16c: crouch, ledges, clinging, water, ropes, bars, swinging, momentum) may take the step
     if (this._trav && this._trav(dt, level, { ix, jumpHeld, jumpPressed, up, down, dashPressed, consume }, solids, ok)) { if (this.onGround && !wasGround) this.landed = true; this.air = !this.onGround && !this.climbing; if (this._twStep) this._twStep(dt, ctl); return this; }
@@ -17155,7 +17156,7 @@ Object.assign(Platformer.prototype, {
     // hanging from a ledge
     if (this.hanging) {
       const H = this.hanging; this.vx = this.vz = 0; this.facing = H.dir;
-      if (c.jumpPressed && c.ix === -H.dir) { consume('jump'); this.hanging = null; this._ledgeCD = .3; this.vz = this.jump * .85; this.vx = -H.dir * this.run; this.facing = -H.dir; this.jumped = true; this._cut = false; if (this.kickOff) this._koT = .25; return step(); }   // (with kickOff the rig is told: section 16g)
+      if (c.jumpPressed && c.ix * H.dir < 0) { consume('jump'); this.hanging = null; this._ledgeCD = .3; this.vz = this.jump * .85; this.vx = -H.dir * this.run; this.facing = -H.dir; this.jumped = true; this._cut = false; if (this.kickOff) this._koT = .25; return step(); }   // (with kickOff the rig is told: section 16g)
       if (c.up || c.jumpPressed) { if (c.jumpPressed) consume('jump'); this.hanging = null; this.climbUp = { t: 0, dur: .4, x0: this.x, z0: this.z, x1: H.dir > 0 ? H.cx * T + this.w / 2 + 2 : (H.cx + 1) * T - this.w / 2 - 2, z1: H.top }; return true; }
       if (c.down) { this.hanging = null; this._ledgeCD = .35; this.vz = -40; }
       return true;
@@ -17199,16 +17200,16 @@ Object.assign(Platformer.prototype, {
       return true;
     }
     // a wall it is pressed against in the air: it clings (no sliding) until it jumps off, lets go or presses down
-    if (this.wallCling && !this.onGround && this.hitWall && c.ix === this.hitWall && this._clingCD <= 0 && ok && this.vz <= 60) this.clinging = this.hitWall;
+    if (this.wallCling && !this.onGround && this.hitWall * c.ix > 0 && this._clingCD <= 0 && ok && this.vz <= 60) this.clinging = this.hitWall;
     if (this.clinging) {
       const d = this.clinging; this.vx = this.vz = 0; this.facing = -d;
       if (c.jumpPressed) { consume('jump'); this.clinging = 0; this._clingCD = .2; this.vz = this.jump * .95; this.vx = -d * this.run * 1.1; this.jumped = true; this._cut = false; this.stun = .12; return step(); }
-      if (c.down || c.ix === -d || !_solidIn(level, { x: this.x + d * (this.w / 2 + 1.5), z: this.z + 2, w: 1, h: this.h - 4 })) { this.clinging = 0; this._clingCD = .25; return false; }
+      if (c.down || c.ix * d < 0 || !_solidIn(level, { x: this.x + d * (this.w / 2 + 1.5), z: this.z + 2, w: 1, h: this.h - 4 })) { this.clinging = 0; this._clingCD = .25; return false; }
       step(); this.hitWall = d; return true;
     }
     // a ledge falling past it: the hands catch its top
     if (this.ledge && !this.onGround && this.vz <= 0 && this._ledgeCD <= 0 && ok && !this.climbing) {
-      const d = c.ix || this.facing, cx = Math.floor((this.x + d * (this.w / 2 + 2)) / T), hz = this.z + this.h, cz = Math.floor((hz - 1) / T), top = (cz + 1) * T;
+      const d = Math.sign(c.ix) || this.facing, cx = Math.floor((this.x + d * (this.w / 2 + 2)) / T), hz = this.z + this.h, cz = Math.floor((hz - 1) / T), top = (cz + 1) * T;
       if (level.kind(cx, cz) === 'solid' && level.kind(cx, cz + 1) !== 'solid' && level.kind(cx, cz + 2) !== 'solid' && hz >= top - 7 && hz <= top + 3 && !_solidIn(level, { x: this.x, z: top, w: this.w - 1, h: 4 })) {
         this.hanging = { dir: d, top, cx }; this.x = d > 0 ? cx * T - this.w / 2 - .01 : (cx + 1) * T + this.w / 2 + .01; this.z = top - this.h; this.vx = this.vz = 0; this.facing = d; this.dashing = 0;
         return true;
@@ -18172,16 +18173,20 @@ Object.assign(Platformer.prototype, {
  *      the side     it keeps the way it faces ({ turn: true }: to the blow, as it did), thrown away from the side it
  *                   was hit on.
  *    While it is hurt or down the rig's state says hitFrom, where the blow came from, from the way it faces (0: from
- *    in front; pi: from behind), and hitK, its weight.
+ *    in front; pi: from behind), and hitK, its weight: all of it for the first .05 of a second, then dying away to a
+ *    tenth of it as the stun ends (a knockdown's in half a second). It is never 0 (a shared world leaves a 0 out),
+ *    and a second blow shows as it rises again.
  *    In a section of its own: a copy whose game never writes hitSides can drop it.
  * ============================================================================= */
 Object.assign(Platformer.prototype, {
   // a hit's options by its weight (knock's): what it was not given itself
   _hwOf(o) { return _hitBy(o, 130, 170, 150, 200); },
   // the hit has landed (knock's; from: where it came from, an angle on the ground)
-  _hwSet(from, o) { this._hwF = from; this._hwK = o._w; },
-  // the rig's words while it is hurt or down: the side from the way it faces, the weight
-  _hwRig() { return this._hwK > 0 ? { hitFrom: (this._hwF === 0) === (this.facing > 0) ? 0 : Math.PI, hitK: this._hwK } : null; }
+  _hwSet(from, o) { this._hwF = from; this._hwK = o._w; this._hwT = 0; this._hwD = o.down ? .5 : o.stun !== undefined ? o.stun : .3; },   // (_hwT: the seconds since; _hwD: the seconds its weight takes to die away)
+  // the seconds since the blow (update's)
+  _hwTick(dt) { if (this._hwT < 60) this._hwT += dt; },
+  // the rig's words while it is hurt or down: the side from the way it faces, the weight as it dies away
+  _hwRig() { return this._hwK > 0 ? { hitFrom: (this._hwF === 0) === (this.facing > 0) ? 0 : Math.PI, hitK: _hitNow(this._hwK, this._hwT, this._hwD) } : null; }
 });
 
 /* =============================================================================
@@ -18705,6 +18710,7 @@ class Mover extends Body {
     const st0 = this.stumble && this._stPost ? [this.vx, this.vy] : null;   // (its speed before the step: a curb met at a sprint, section 19d)
     if (this.hotGround && this.stung) this.stung = false;   // (with hotGround, true on the step a foot snaps up off ground that hurts, the game's cue; it lasts that step: section 19e)
     if (this.breakfall && this.breakfell) this.breakfell = false;   // (with breakfall, true on the step a knockdown's landing is turned into a roll back onto its feet, the game's cue; it lasts that step: section 19f)
+    if (this.hitSides && this._hwTick) this._hwTick(dt);   // (a hit's weight dies away: section 19g)
     // (what it is doing leaves it a share of its speed, or none: section 11c)
     const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), 1), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
@@ -20642,7 +20648,8 @@ Object.assign(Mover.prototype, {
  *      let go      it flies on, slowed a little (airDrag: 65 a second; 0: not at all)
  *      its facing  comes round to the stick at airTurn (6 radians a second), not at once: a half turn takes most of a
  *                  jump. The rig's state says steer meanwhile: where the stick points from the way it faces, in
- *                  radians, + toward its right hand, so its chest can go there first
+ *                  radians, + toward its right hand, so its chest can go there first (never exactly 0, which a
+ *                  shared world leaves out: straight ahead is said as .0001)
  *      its share   each move leaves it a share of all three (E.Mover.STEER): a jump, a fall and the chain's second
  *                  jump all of it; the third jump and the flips out of a turn and a slide .6; a backflip and a wall
  *                  kick .5; a long jump .3 (those three as without airSteer, and each leaves at its whole speed); a
@@ -20681,7 +20688,7 @@ Object.assign(Mover.prototype, {
   // the rig's state in the air (rigState's): where the stick points, from the way it faces
   _asRig() {
     const mx = this._lvX || 0, my = this._lvY || 0;
-    return !this.onGround && !this._leap && Math.hypot(mx, my) > .08 && this._asK() > 0 ? { steer: angDiff(this.facing, Math.atan2(my, mx)) } : null;
+    return !this.onGround && !this._leap && Math.hypot(mx, my) > .08 && this._asK() > 0 ? { steer: angDiff(this.facing, Math.atan2(my, mx)) || 1e-4 } : null;   // (never 0: a 0 is not sent)
   }
 });
 
@@ -20912,7 +20919,9 @@ Object.assign(Mover.prototype, {
  *      tremor     the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the
  *                 least, with no way to it)
  *    The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces,
- *    + toward its right hand. In a section of its own: a copy whose game never writes brace can drop it.
+ *    + toward its right hand, and never exactly 0 (a shared world leaves a 0 out, and no way is a floor that only
+ *    shakes: straight ahead is said as .0001). In a section of its own: a copy whose game never writes brace can
+ *    drop it.
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // after the floor it rides has carried it (update's): the floor's speed under its feet now, against the step before
@@ -20932,7 +20941,7 @@ Object.assign(Mover.prototype, {
     this.braceDir = push > .02 && flat > Math.abs(a[2]) * .3 && push >= shake ? Math.atan2(-a[1], -a[0]) : null;
   },
   // the rig's state braced against the floor (rigState's)
-  _brRig() { return this.braceDir === null || this.braceDir === undefined ? { brace: this.bracing, braceBy: 'floor' } : { brace: this.bracing, braceBy: 'floor', braceDir: angDiff(this.facing, this.braceDir) }; }
+  _brRig() { return this.braceDir === null || this.braceDir === undefined ? { brace: this.bracing, braceBy: 'floor' } : { brace: this.bracing, braceBy: 'floor', braceDir: angDiff(this.facing, this.braceDir) || 1e-4 }; }   // (never 0: a 0 is not sent)
 });
 
 /* =============================================================================
@@ -21426,13 +21435,19 @@ Object.assign(Mover.prototype, {
  *      a stumble    with stumble (section 19d), a flinch that meets it running on the ground is a stumble the way of
  *                   the blow: knock answers true, the mercy time runs, and there is no stun.
  *    While it is hurt or down, the get-up included, the rig's state says hitFrom, where the blow came from, from the
- *    way it faces (0: from in front; + toward its right hand; pi: from behind), and hitK, its weight. They are the
+ *    way it faces (0: from in front; + toward its right hand; pi: from behind), and hitK, its weight: all of it for
+ *    the first .05 of a second, then dying away to a tenth of it as the stun ends (a knockdown's in half a second).
+ *    It is never 0 (a shared world leaves a 0 out), and a second blow shows as it rises again. They are the
  *    figure's: the game threw the hit and knows both.
  *    In a section of its own: a copy whose game never writes hitSides can drop it.
  * ============================================================================= */
 // a hit's options by its weight (o.weight: 0 to 1, or a name; none: a stagger, or with down: true off its feet), for
 // either body: what the hit was not given itself. k, u: a stagger's shove and hop (a weight of .6); K, U: a
 // knockdown's (a weight of 1). _w is the weight
+// a hit's weight as the figure is told it t seconds after the blow, dying away in T: all of it for the first .05 of a
+// second (the frames the figure holds its snap, and long enough for a copy that sees one step in four), then down to
+// a tenth of it, and never 0
+const _hitNow = (w, t, T) => { T = Math.max(.02, T); const h = Math.min(.05, T / 2); return w * clamp((T - t) / (T - h), .1, 1); };
 const _hitBy = (o, k, u, K, U) => {
   const W = o.weight, w = clamp(typeof W === 'number' ? W : W === 'flinch' ? .3 : W === 'down' ? 1 : W === 'stagger' ? .6 : o.down ? 1 : .6, .05, 1), hard = o.down !== undefined ? !!o.down : w >= .85;
   const n = Object.assign({}, o, { down: hard, turn: o.turn === true, _w: hard ? Math.max(w, .85) : Math.min(w, .84) });
@@ -21452,9 +21467,11 @@ Object.assign(Mover.prototype, {
     return true;
   },
   // the hit has landed (knock's; from: where it came from, an angle on the ground)
-  _hwSet(from, o) { this._hwF = from; this._hwK = o._w < .85 || !this.swimming ? o._w : .84; },   // (afloat nothing throws it down: a stagger)
-  // the rig's words while it is hurt or down (rigState's): the side from the way it faces, the weight
-  _hwRig() { return this._hwK > 0 ? { hitFrom: angDiff(this.facing, this._hwF), hitK: this._hwK } : {}; }
+  _hwSet(from, o) { const wet = !!this.swimming; this._hwF = from; this._hwK = o._w < .85 || !wet ? o._w : .84; this._hwT = 0; this._hwD = o.down && !wet ? .5 : o.stun !== undefined ? o.stun : .3; },   // (afloat nothing throws it down: a stagger. _hwT: the seconds since; _hwD: the seconds its weight takes to die away)
+  // the seconds since the blow (update's)
+  _hwTick(dt) { if (this._hwT < 60) this._hwT += dt; },
+  // the rig's words while it is hurt or down (rigState's): the side from the way it faces, the weight as it dies away
+  _hwRig() { return this._hwK > 0 ? { hitFrom: angDiff(this.facing, this._hwF), hitK: _hitNow(this._hwK, this._hwT, this._hwD) } : {}; }
 });
 
 /* =============================================================================
