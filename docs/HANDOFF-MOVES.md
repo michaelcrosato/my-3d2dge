@@ -954,6 +954,15 @@ room, a ceiling that stops a jump.
   stance (a crawling body is stopped by a beam it should pass under) and nothing stops a rise from below: a height by
   stance (standing, crouched, crawling), a ceiling that stops a jump, and a look for room before standing up, as the
   Platformer's crouch has. Rule 11 and C7 stand on it.
+  *In the playground (#NNN):* `clearance: true` on the yard's new body (`crawl` was on). Along the south wall east
+  of the wire (its station `beams`): four beams across a lane, each a solid of the map's above the ground on two
+  posts, their undersides at 40, 26, 16 and 8 (`BEAMS`, `PG.beams`). Walking east from the station's reset point he
+  passes under the first at his full height, ducks under the second by half at his own pace (85 a second), goes
+  down on hands and knees for the third and is up again 11 units past it, and stops 7 short of the fourth's middle.
+  A jump under the first stops 8 up, where the open gives him 44, and he drops straight down; a crouch let go under
+  the second stays 26 high until he is out. The yard says HEAD BUMP on `headHit` and DUCKING while `ducking` is
+  over .2. The lift is the yard's one other solid above the ground: a body under it as it comes down is pressed
+  into a duck and a crawl before it is pushed aside.
 
 ## Part E. Climbing and water
 
@@ -1722,6 +1731,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
+- **D6, station** (what #415 asks of the playground): #NNN. The switch: `clearance: true` on the yard's new body
+  (`PG.inYard.mover.clearance`). Its station is the four beams (`#playground/yard/wanderer/new/beams`).
 - **G8, station** (what #413 asks of the playground): #433. The switch: `hitSides: true` on the yard's new body
   (`PG.inYard.mover.hitSides`) and the side course's. Its station is the drill ground
   (`#playground/yard/wanderer/new/drill`).

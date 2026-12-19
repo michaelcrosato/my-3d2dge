@@ -1082,6 +1082,42 @@ check(dr.run && dr.run.w === 'flinch' && dr.run.v > 60 && dr.run.st > 10 && dr.r
 check(dr.home.on === false && dr.home.d < 2, 'two and a half cells past the marks the sentry lets him go and walks back to his post');
 check(dr.shot && await ev(() => __ed.PG.tools.held), 'a blow landed and time stopped: the picture is of the sentry\'s staff on him');
 await page.waitForTimeout(400); await shot('10-drill'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the drill\'s picture');
+// the beams (what D6 asks of the playground; the engine's 19h: low ceilings). Four across a lane, each lower than the last. Under the first, 40
+// up, a jump meets it and he drops straight down; the second, 26, he ducks under at the pace he had; the third, 16, puts him on hands and knees
+// and he is up again on its far side by himself; the fourth, 8, stops him. A crouch let go under the second stays as low as the beam until he is
+// out. (By the game's own steps)
+await station('beams');
+const bm = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, B = PG.beams, L = B.list, R = { on: M().clearance === true, list: L.map(b => b[1]).join() };
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy), put = x => { Object.assign(M(), { x, y: B.at.y, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, crouch: false }); run(12); };
+  g.setView('topdown');
+  // a walk east down the lane from the reset point: what he is under each beam, his pace, and where it ends
+  const W = R.walk = { duck: 0, vDuck: 1e9, h: [99, 99, 99], crouched: false, crawl: false, up: null }; I.hold('right', true);
+  for (let i = 0; i < 1300; i++) { g.advance(1 / 120); const m = M();
+    if (Math.abs(m.x - L[0][0]) < 2) W.h[0] = Math.min(W.h[0], m.h);
+    if (Math.abs(m.x - L[1][0]) < 8) { W.duck = Math.max(W.duck, m.ducking); W.vDuck = Math.min(W.vDuck, sp()); W.h[1] = Math.min(W.h[1], m.h); W.crouched = W.crouched || !!m.crouch; }
+    if (Math.abs(m.x - L[2][0]) < 2) { W.h[2] = Math.min(W.h[2], m.h); W.crawl = W.crawl || (!!m.crawling && !!m.crouch); }
+    if (m.x > L[2][0] + 6 && W.up === null && m.h === 32 && !m.crouch) W.up = m.x - L[2][0]; }
+  I.hold('right', false); W.end = M().x - L[3][0]; W.v = sp(); run(30);
+  // a jump under the first: how high, what his head is told, whether it moves him; and the same jump in the open
+  put(L[0][0]); const b0 = PG.beams.bumps, x0 = M().x, J = R.jump = { top: 0, hit: 0, dx: 0, n: 0, said: '', rig: 0 }; I.tap('jump');
+  for (let i = 0; i < 200; i++) { I.hold('jump', i < 40); g.advance(1 / 120); const m = M(); J.top = Math.max(J.top, m.z); J.hit = Math.max(J.hit, m.headHit || 0); J.rig = Math.max(J.rig, m.rigState().headHit || 0); J.dx = Math.max(J.dx, Math.abs(m.x - x0), Math.abs(m.y - B.at.y)); if (PG.said) J.said = PG.said; if (m.onGround && i > 10) { J.n = i; break; } }
+  I.hold('jump', false); J.bumps = PG.beams.bumps - b0;
+  put(L[0][0] - 60); R.open = 0; I.tap('jump'); for (let i = 0; i < 200; i++) { I.hold('jump', i < 40); g.advance(1 / 120); R.open = Math.max(R.open, M().z); if (M().onGround && i > 10) break; } I.hold('jump', false);
+  // a crouch (a toggle) taken to under the second and let go there: as low as the beam until he is out
+  run(60); put(L[1][0] - 30); I.tap('crouch'); run(20); const Q = R.low = { h0: M().h }; I.hold('right', true); for (let i = 0; i < 900 && M().x < L[1][0]; i++) g.advance(1 / 120); I.hold('right', false); run(20);
+  const b1 = PG.beams.bumps; I.tap('crouch'); run(3); Object.assign(Q, { h1: M().h, crouch: !!M().crouch, bumps: PG.beams.bumps - b1 }); run(120); Q.h2 = M().h; I.hold('right', true); run(200); I.hold('right', false); Q.h3 = M().h; Q.c3 = !!M().crouch;
+  // for the picture: on hands and knees under the third, time stopped
+  put(L[2][0] - 40); I.hold('right', true); for (let i = 0; i < 900 && M().x < L[2][0] - 1; i++) g.advance(1 / 120); I.hold('right', false); R.shot = !!M().crawling && M().h < 20; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const HB = await word('say.head_bump'), b2 = v => (+v).toFixed(2);
+check(bm.on && bm.list === '40,26,16,8' && bm.walk.h[0] === 32, `D6: the yard's body minds what is over its head; under the first beam, 40 up, he walks at his full height (beams at ${bm.list}; ${bm.walk.h[0]} high under it)`);
+check(bm.walk.h[1] === 26 && Math.abs(bm.walk.duck - .5) < .05 && !bm.walk.crouched && bm.walk.vDuck > 80, `the second, 26 up, he ducks under by half without crouching or slowing (${bm.walk.h[1]} high, ${Math.round(bm.walk.vDuck)} a second at his slowest)`);
+check(bm.walk.crawl && bm.walk.h[2] === 12 && bm.walk.up !== null && bm.walk.up < 24, `the third, 16 up, puts him on hands and knees, and he is up again by himself ${bm.walk.up === null ? 'never' : Math.round(bm.walk.up) + ' units'} past it`);
+check(Math.abs(bm.walk.end + 7) < 1.5 && bm.walk.v < 1, `the fourth, 8 up, is a wall to him: he stops ${b2(-bm.walk.end)} short of its middle`);
+check(Math.abs(bm.jump.top - 8) < .05 && bm.jump.hit === 1 && bm.jump.rig > .5 && bm.jump.dx < .01 && bm.jump.bumps === 1 && bm.jump.said === HB && bm.open > 25, `a jump under the first stops with his head at it, ${b2(bm.jump.top)} up where the open gives him ${b2(bm.open)}; he drops straight down, his figure is told, and the yard says ${HB}`);
+check(bm.low.h0 === 12 && bm.low.h1 === 26 && !bm.low.crouch && bm.low.bumps === 1 && bm.low.h2 === 26 && bm.low.h3 === 32 && !bm.low.c3, `a crouch let go under the second stays as low as the beam, with a bump, and he stands once he is out (${bm.low.h0}, ${bm.low.h1}, a second on ${bm.low.h2}, out ${bm.low.h3})`);
+check(bm.shot && await ev(() => __ed.PG.tools.held), 'under the third on hands and knees and time stopped: the picture is of the four beams, him under the third');
+await page.waitForTimeout(400); await shot('10-beams'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the beams\' picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
