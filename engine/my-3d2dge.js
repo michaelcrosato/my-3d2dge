@@ -12,6 +12,7 @@
  */
 (function (root) {
 'use strict';
+if ('é'.length !== 1) throw new Error('my-3D2dge: the page reads this file in another character set than its own: put <meta charset="utf-8"> first in its <head>');
 
 /** TAU: 2π, a full turn in radians; DEG: π/180, one degree in radians (angle * DEG) */
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -1796,10 +1797,10 @@ const LANG_RTL = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i, LANG_JOINED = /^(ar|fa|
 // a right-to-left line's filled values kept the way they read (each is isolated, U+2068 ... U+2069): a sign before a value
 // goes into its run ('+⁨5⁩' read '5+'), a '%' after one too, values side by side are one run ('⁨W⁩⁨A⁩⁨S⁩⁨D⁩' read DSAW),
 // and a count over a count is one ('⁨3⁩ / ⁨10⁩', '⁨3⁩ / 10' read '10 / 3')
-const LANG_RUNS = s => s.replace(/(^|[\s(:：،])([+−±-])⁨/g, '$1⁨$2').replace(/⁩([%٪])/g, '$1⁩').replace(/⁩⁨/g, '').replace(/⁩(\s*\/\s*)⁨/g, '$1').replace(/⁩(\s*\/\s*)(\d+)/g, '$1$2⁩');
+const LANG_RUNS = s => s.replace(/(^|[\s(:\uff1a\u060c])([+\u2212\u00b1-])\u2068/g, '$1\u2068$2').replace(/\u2069([%\u066a])/g, '$1\u2069').replace(/\u2069\u2068/g, '').replace(/\u2069(\s*\/\s*)\u2068/g, '$1').replace(/\u2069(\s*\/\s*)(\d+)/g, '$1$2\u2069');
 const LANG_OWN = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
-const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
+const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
 const LANG_INTL = (k, lang, o) => { const c = LANG_INTL.c || (LANG_INTL.c = new Map()), key = k + '|' + lang + '|' + JSON.stringify(o || ''); if (!c.has(key)) { let v = null; try { v = typeof Intl !== 'undefined' && Intl[k] ? new Intl[k](lang, o) : null; } catch (e) { try { v = new Intl[k]('en', o); } catch (e2) { v = null; } } c.set(key, v); } return c.get(key); };
 /** the engine's own words by id, in English: each part that shows words adds its own where it is written (the menus, the
  *  notes, the key names); E.lang.engineLines() lists them */
@@ -1965,7 +1966,7 @@ E.lang = {
    marks (isolates, joiners) go with the run before them */
 const LANG_DEV = {
   family: 'sans-serif',
-  ZW: /[​-‏‪-‮⁦-⁩؜﻿]/, RTL: /[֐-ࣿיִ-﷿ﹰ-ﻼ]/,
+  ZW: /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u061c\ufeff]/, RTL: /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/,
   NOSPACE: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u,
   _runs: new Map(), _w: new Map(), _mctx: null,
   /** the device font's size for a pixel font of rows (its height and descent) at scale sc: never under 12 px, the least a
@@ -2016,7 +2017,7 @@ const LANG_DEV = {
     const seg = LANG_INTL('Segmenter', E.lang._ensure().code, { granularity: 'word' }), toks = [];
     for (const s of seg && seg.segment ? Array.from(seg.segment(para)) : Array.from(para, c => ({ segment: c, isWordLike: true }))) {
       const sp = /^\s+$/.test(s.segment), last = toks[toks.length - 1];
-      if (!sp && !s.isWordLike && last && !last.sp && !/^[(\[{“‘「『（《]/.test(s.segment)) last.t += s.segment; else toks.push({ t: s.segment, sp });
+      if (!sp && !s.isWordLike && last && !last.sp && !/^[(\[{\u201c\u2018\u300c\u300e\uff08\u300a]/.test(s.segment)) last.t += s.segment; else toks.push({ t: s.segment, sp });
     }
     const out = []; let line = '', gap = '';
     for (const k of toks) {

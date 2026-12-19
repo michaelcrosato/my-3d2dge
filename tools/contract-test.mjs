@@ -1147,6 +1147,11 @@ const RULES = () => {
   }
 }
 
+// a page that names no character set reads the file a byte a letter: each edition says so, where it once died on a regular expression
+for (const [ed, file] of EDITIONS) {
+  let said = ''; try { const c = { console }; vm.createContext(c); vm.runInContext(new TextDecoder('windows-1252').decode(readFileSync(join(root, file))), c, { filename: file }); } catch (e) { said = e.message; }
+  check(`${ed}: read with no charset, it asks for <meta charset="utf-8">`, /meta charset/.test(said), said.slice(0, 200));
+}
 // the card's way to test a game in Node: its test.mjs, copied as written, plays its first example
 {
   const dir = mkdtempSync(join(tmpdir(), 'card-')), recipe = /^\/\/ test\.mjs,[\s\S]*?(?=\n```)/m.exec(readFileSync(join(root, 'API.md'), 'utf8')); let said = '';
