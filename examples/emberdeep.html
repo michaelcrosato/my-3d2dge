@@ -1,4 +1,12 @@
 <!DOCTYPE html>
+<!--
+  EMBERDEEP, the signature game of my-3D2dge. AI MODELS: this page is built, the engine inside it: do not read it whole, and
+  do not edit it. The game is made in https://github.com/michaelcrosato/my-3d2dge (any file: raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/<path>):
+    CLAUDE.md                  the rules for a change, and how to build and test one
+    src/emberdeep/DESIGN.md    the game's parts, and how a monster, a skill, a hero or a depth is added: search it
+    API.md                     the engine's manual, about 16,000 tokens
+  A game of your own needs none of this page: take dist/my-3d2dge.js, the whole engine with its manual on top.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -3754,6 +3762,7 @@
     "playground.button.pull": "Pull",
     "playground.button.cast": "Cast",
     "playground.button.reel": "Reel",
+    "playground.button.pay_out": "Pay out",
     "playground.button.bow": "Bow",
     "playground.button.away": "Hands",
     "playground.button.things": "Things",
@@ -3771,6 +3780,7 @@
     "playground.button.stop": "Stop",
     "playground.button.step": "Step",
     "playground.button.views4": "4 views",
+    "playground.button.act": "Act",
     "playground.button.view1": "1 view",
     "playground.villager.line_1": "The lever stops the raft",
     "playground.villager.line_2": "The chest holds a gem",
@@ -3840,6 +3850,8 @@
     "playground.say.fish": {"one":"{count} fish","other":"{count} fish"},
     "playground.say.vault": "Vault",
     "playground.say.hop_down": "Hop down",
+    "playground.say.climb_down": "Climbing down",
+    "playground.say.takedown": "Takedown",
     "playground.say.climbed_out": "Climbed out",
     "playground.say.lost_grip": "Lost grip",
     "playground.say.bonk": "Bonk",
@@ -3857,6 +3869,7 @@
     "playground.now.sliding": "Sliding",
     "playground.now.slipping": "Slipping",
     "playground.now.slipped": "Slipped",
+    "playground.now.bracing": "Bracing",
     "playground.now.teetering": "Teetering",
     "playground.now.leaning": "Leaning on the wall",
     "playground.now.flailing": "Flailing",
@@ -3946,6 +3959,10 @@
     "playground.sign.icehill": "Icy slope: he slides",
     "playground.sign.mud": "Mud",
     "playground.sign.oil": "Oil",
+    "playground.sign.gap": "Gap: a helped jump",
+    "playground.sign.climbdown": "Climb down",
+    "playground.sign.takedown": "Sentry: take him down",
+    "playground.sign.blocks": "Blocks: a tile at a push",
     "playground.sign.grass": "Long grass: sneak",
     "playground.hint.jump": "Jump",
     "playground.hint.use": "Use",
@@ -3973,6 +3990,7 @@
     "playground.hint.stop": "Stop",
     "playground.hint.step": "Step",
     "playground.hint.views4": "4 views",
+    "playground.hint.act": "Act",
     "playground.hint.view1": "1 view",
     "playground.touch.up": "Stick up",
     "playground.touch.down": "Stick down",
@@ -3982,6 +4000,18 @@
     "playground.tool.slow": "Slow motion, {percent}%",
     "playground.tool.held": "Stopped: step {n}, {ms} ms",
     "playground.tool.views_note": "The four views are for the yard's new moves",
+    "playground.tool.act": "Action: {name}",
+    "playground.tool.act_on": "{name}: {beat}, {percent}%",
+    "playground.tool.act_hold": "{name}, held: {beat}, {percent}%",
+    "playground.tool.act_busy": "Not now: he is busy",
+    "playground.tool.act_needs": "{name} needs ground under him",
+    "playground.tool.act_needs.ledge": "{name}: face a ledge",
+    "playground.tool.act_needs.edge": "{name}: face an edge",
+    "playground.tool.act_needs.wall": "{name}: face a low wall",
+    "playground.tool.act_needs.cliff": "{name}: hang on the cliff",
+    "playground.tool.act_needs.sentry": "{name}: behind the sentry",
+    "playground.tool.act_no_pose": "{name} moves the body: stop time and step",
+    "playground.tool.act_note": "The actions are for the yard's new moves",
     "playground.prompt.throw": "{key:interact} Throw it",
     "playground.prompt.reel": "{key:interact} Reel in",
     "playground.prompt.cast": "{key:sprint} Draw back, let go to cast",
@@ -3994,11 +4024,14 @@
     "playground.prompt.chop": "{key:interact} Chop the tree",
     "playground.prompt.rod": "{key:interact} Take the rod",
     "playground.prompt.pick_up": "{key:interact} Pick it up",
+    "playground.prompt.climb_down": "{key:interact} Climb down",
+    "playground.prompt.takedown": "{key:interact} Take him down",
     "playground.prompt.side.throw": "{key:attack} Throw it",
     "playground.prompt.side.crate": "{key:attack} Pick up the crate",
     "playground.howto.yard.monkey_bars": "Monkey bars: jump up to them and swing along; {key:crouch} lets go",
     "playground.howto.yard.raft": "The raft: the lever starts it and stops it",
-    "playground.howto.yard.rope_swing": "The rope: jump to it, swing with the stick; {key:jump} lets go",
+    "playground.howto.yard.rope_swing.1": "The rope: jump to it, swing with the stick; {key:jump} lets go",
+    "playground.howto.yard.rope_swing.2": "On the rope {key:sprint} reels it in and {key:pull} pays it out",
     "playground.howto.yard.ledge_jump": "Run and jump for the ledge; {key:jump} climbs up, {key:crouch} lets go",
     "playground.howto.yard.lift": "The lift: ride it up to the tower",
     "playground.howto.yard.zip_line": "The zip line: jump to it from the tower; {key:crouch} lets go",
@@ -4045,6 +4078,11 @@
     "playground.howto.yard.icehill": "The icy slope is gentle, and still he sits and slides down it",
     "playground.howto.yard.mud": "Mud: he is slower to start and to stop, and keeps his feet",
     "playground.howto.yard.oil": "The oil: a turn at a run is enough to put him down",
+    "playground.howto.yard.gap": "The gap: {key:jump} at its edge, at a walk too. The jump is aimed for the far side",
+    "playground.howto.yard.climbdown": "At an edge {key:interact} climbs down: he turns, lowers himself and lets go",
+    "playground.howto.yard.takedown.1": "Come up behind the sentry: {key:interact} takes him down",
+    "playground.howto.yard.takedown.2": "From the top beside his post {key:interact} leaps down onto him",
+    "playground.howto.yard.blocks": "The stone blocks go a whole tile at a push; hold {key:pull} to pull one a tile back",
     "playground.howto.yard.grass": "Long grass: {key:crouch} sneaks here, and crawls outside it",
     "playground.howto.side.jumps": "Double jump: {key:jump} again the moment a jump lands",
     "playground.howto.side.ledge": "Ledges: catch one in a jump; {key:jump} climbs up, {key:down} drops",
@@ -4076,6 +4114,9 @@
     "playground.row.normal": "Normal speed",
     "playground.row.run": "Let time run",
     "playground.row.views4": "Four views",
+    "playground.row.act": "Action: {name}",
+    "playground.row.act_play": "Play it",
+    "playground.row.act_moment": "Hold a moment of it",
     "playground.row.view1": "One view",
     "playground.row.controls": "Controls",
     "playground.row.gallery": "Back to the Gallery",
@@ -4121,6 +4162,9 @@
     "playground.help.slow": "Slow motion, and back",
     "playground.help.step": "Stop time, then a step a press",
     "playground.help.views": "Four views side by side",
+    "playground.help.act": "Play the chosen action",
+    "playground.help.act_next": "Choose the next action",
+    "playground.help.act_moment": "Hold a moment of it",
     "playground.help.in_menu": "In the menu",
     "playground.help.menu": "Menu",
     "playground.help.stick": "Left stick",
@@ -7066,6 +7110,7 @@
     "playground.button.pull": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: pull a crate toward him; with the fishing rod: pull it out of the water. One short word.",
     "playground.button.cast": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: cast the fishing line (hold to draw the rod back, let go to cast). One short word.",
     "playground.button.reel": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: wind the fishing line back in. One short word.",
+    "playground.button.pay_out": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: let a rope he hangs from run out longer. One or two short words.",
     "playground.button.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: draw the bow (hold), and let go to shoot. One short word.",
     "playground.button.away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: what the hero has ready in his hands, here nothing (his sword and bow put away, his hands free); a tap takes the next thing to hand. One short word.",
     "playground.button.things": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: opens the wheel of the things the hero carries (his sword, his bow, his hands free), to pick one with a tap. One short word.",
@@ -7083,6 +7128,7 @@
     "playground.button.stop": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a button of the bar at the top of a touch screen, in capitals: stops time, so the picture stands still. One short word.",
     "playground.button.step": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the same button of the touch bar once time is stopped, in capitals: each tap lets the game go on by one tiny step of time, like one frame of a film. One short word.",
     "playground.button.views4": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a button of the bar at the top of a touch screen, in capitals: splits the screen in four, the same scene seen from four camera angles at once. Very short, with the digit.",
+    "playground.button.act": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a button of the bar at the top of a touch screen, in capitals: makes the hero perform the action the player has chosen in the pause menu (a roll, a climb, a drink), like \"act it out\". One short word.",
     "playground.button.view1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the same button of the touch bar while the screen is split in four, in capitals: back to one picture. Very short, with the digit.",
     "playground.villager.line_1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, what a villager in the yard says when the hero talks to him (one line each time, in turn), shown in capitals over his head.",
     "playground.villager.line_2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, what a villager in the yard says when the hero talks to him (one line each time, in turn), shown in capitals over his head.",
@@ -7152,6 +7198,8 @@
     "playground.say.fish": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. How many fish he has caught so far ({count}: 1 or more).",
     "playground.say.vault": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He went over a knee-high block at a run, a hand on its top.",
     "playground.say.hop_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He hopped down off the edge of a terrace: a small rise, then the drop, landing on his feet.",
+    "playground.say.climb_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He turned at an edge and is lowering himself down it by his hands.",
+    "playground.say.takedown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He came up behind a sentry and struck him down.",
     "playground.say.climbed_out": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He was swimming and climbed out of the water onto a low bank.",
     "playground.say.lost_grip": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He was climbing a cliff, ran out of breath and let go of it.",
     "playground.say.bonk": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He dived head first into a wall and bounced back off it, dazed.",
@@ -7169,6 +7217,7 @@
     "playground.now.sliding": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: sliding down a hill, sitting.",
     "playground.now.slipping": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: his feet are sliding from under him on ice, mud or oil.",
     "playground.now.slipped": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: his feet went from under him on slippery ground and he sat down.",
+    "playground.now.bracing": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: the floor he rides (a lift, a raft) starts, stops or turns under him, and he steadies himself against it.",
     "playground.now.teetering": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). ",
     "playground.now.leaning": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). ",
     "playground.now.flailing": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). ",
@@ -7258,6 +7307,10 @@
     "playground.sign.icehill": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a gentle slope of ice.",
     "playground.sign.mud": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a strip of mud.",
     "playground.sign.oil": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a patch of spilled oil.",
+    "playground.sign.gap": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a gap to jump, which the game helps him across.",
+    "playground.sign.climbdown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: the edge of a raised top to climb down from.",
+    "playground.sign.takedown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a sentry standing guard, to sneak up on from behind.",
+    "playground.sign.blocks": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: stone blocks that move one floor tile at a time.",
     "playground.sign.grass": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a patch of long grass to sneak through in a crouch.",
     "playground.hint.jump": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
     "playground.hint.use": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
@@ -7285,6 +7338,7 @@
     "playground.hint.stop": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now: stops time. One short word.",
     "playground.hint.step": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now, once time is stopped: one tiny step of time a press. One short word.",
     "playground.hint.views4": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this in capitals, what the key does now: the same scene from four camera angles at once. Very short, with the digit.",
+    "playground.hint.act": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does: makes the hero perform the action the player has chosen (a roll, a climb, a drink). One short word.",
     "playground.hint.view1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this in capitals, what the key does now, while the screen is split in four: back to one picture. Very short, with the digit.",
     "playground.touch.up": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a how-to line on a touch screen, in brackets in capitals: the on-screen joystick pushed this way.",
     "playground.touch.down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a how-to line on a touch screen, in brackets in capitals: the on-screen joystick pushed this way.",
@@ -7294,6 +7348,18 @@
     "playground.tool.slow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a line at the top left of the screen, under the hero's name, in capitals, while slow motion is on: {percent} is the share of normal speed, a whole number (30).",
     "playground.tool.held": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a line at the top left of the screen, under the hero's name, in capitals, while the player has stopped time: {n} is how many tiny steps of time he has let through since, {ms} how many thousandths of a second of the game's time they add up to. Keep ms as it is.",
     "playground.tool.views_note": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks for the screen split in four where it is not offered: on the side-on course, or while the yard plays as in the game.",
+    "playground.tool.act": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a line at the top left of the screen, under the hero's name, in capitals, shown for a moment when the player picks the next action for the hero to perform. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_on": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a line at the top left of the screen, under the hero's name, in capitals, while the hero performs an action: {name} is the action and {beat} the part of it he is in, both names from the game's code, kept as they are; {percent} is how far through the whole action he is, a whole number.",
+    "playground.tool.act_hold": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a line at the top left of the screen, under the hero's name, in capitals, while the hero's figure is frozen in one moment of an action so the player can look at it: {name} is the action and {beat} the part of it, both names from the game's code, kept as they are; {percent} is how far through that part the frozen moment is, a whole number.",
+    "playground.tool.act_busy": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to perform the chosen action and he cannot start it, because he is in the middle of something else.",
+    "playground.tool.act_needs": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to perform the chosen action while he is in the air or in water: it starts only while he stands on the ground. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_needs.ledge": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to perform a climb and there is nothing to climb: he has to stand facing a ledge he can reach. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_needs.edge": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to hop down and there is nowhere to hop down from: he has to stand at the edge of a drop, facing it. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_needs.wall": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to vault and there is nothing to vault over: he has to stand facing a wall no higher than his knee. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_needs.cliff": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to leap up a rock face and he is not climbing one: he has to be hanging on the yard's cliff first. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_needs.sentry": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to take a guard down and he is not in place for it: he has to stand close behind the sentry in the yard. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_no_pose": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks to see a frozen moment of an action that has none to show, because it carries the hero's whole body along a path: the player is told to stop time and step through it instead (two other tools of this screen). {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_note": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to perform a chosen action where that is not offered: on the side-on course, or while the yard plays as in the game.",
     "playground.prompt.throw": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.reel": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.cast": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
@@ -7306,11 +7372,14 @@
     "playground.prompt.chop": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.rod": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.pick_up": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
+    "playground.prompt.climb_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
+    "playground.prompt.takedown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.side.throw": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.side.crate": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.howto.yard.monkey_bars": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.raft": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
-    "playground.howto.yard.rope_swing": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.rope_swing.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.rope_swing.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a rope to swing on over water; reeled in it is shorter and he hangs higher, paid out it is longer. {key:sprint} is the sprint button, {key:pull} the pull button.",
     "playground.howto.yard.ledge_jump": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.lift": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.zip_line": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
@@ -7357,6 +7426,11 @@
     "playground.howto.yard.icehill": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a gentle slope of ice: too slippery to stand on.",
     "playground.howto.yard.mud": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a strip of mud to cross.",
     "playground.howto.yard.oil": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a small patch of spilled oil on the ground.",
+    "playground.howto.yard.gap": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a gap between two tops, wider than his own jump: the game helps the jump across. {key:jump} is the jump button.",
+    "playground.howto.yard.climbdown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the edge of a raised top. {key:interact} is the use button.",
+    "playground.howto.yard.takedown.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a sentry standing guard with his back turned. {key:interact} is the use button.",
+    "playground.howto.yard.takedown.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the hero stands on a raised top over the sentry. {key:interact} is the use button.",
+    "playground.howto.yard.blocks": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: stone blocks on a paved floor, pushed like the blocks of an old adventure game: one tile at a time. {key:pull} is the pull button.",
     "playground.howto.yard.grass": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.side.jumps": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.side.ledge": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
@@ -7388,6 +7462,9 @@
     "playground.row.normal": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals, while slow motion is on: back to normal speed.",
     "playground.row.run": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals, while the player has stopped time to step through a move: time runs again.",
     "playground.row.views4": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals: splits the screen in four, the same scene from four camera angles at once.",
+    "playground.row.act": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals: the action the hero will perform when asked; pressing the row picks the next one. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.row.act_play": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals: closes the menu and makes the hero perform the action named in the row above (\"it\" is that action).",
+    "playground.row.act_moment": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals: closes the menu and freezes the hero's figure in one moment of the action named two rows above (\"it\" is that action), the next moment at each press, so it can be looked at from every side.",
     "playground.row.view1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals, while the screen is split in four: back to one picture.",
     "playground.row.controls": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals.",
     "playground.row.gallery": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the pause menu (Esc or Start), in capitals.",
@@ -7433,6 +7510,9 @@
     "playground.help.slow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the controls list (Settings, Keys & help), followed by its key: this key turns slow motion on, and off again.",
     "playground.help.step": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the controls list (Settings, Keys & help), followed by its key: the first press stops time, each later press lets the game go on by one tiny step.",
     "playground.help.views": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the controls list (Settings, Keys & help), followed by its key: this key splits the screen in four, the same scene from four camera angles, and back.",
+    "playground.help.act": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the controls list (Settings, Keys & help), followed by its key: this key makes the hero perform the action the player has chosen (a roll, a climb, a drink).",
+    "playground.help.act_next": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the controls list (Settings, Keys & help), followed by its key: this key picks the next action for the hero to perform.",
+    "playground.help.act_moment": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a row of the controls list (Settings, Keys & help), followed by its key: this key freezes the hero's figure in one moment of the chosen action, the next moment at each press.",
     "playground.help.in_menu": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, in the controls list (Settings, Keys & help), where a key's name would stand, on a gamepad that has no button left for this: it is a row of the pause menu instead.",
     "playground.help.menu": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.stick": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
@@ -7828,6 +7908,7 @@
     "playground.button.pull": 8,
     "playground.button.cast": 8,
     "playground.button.reel": 8,
+    "playground.button.pay_out": 8,
     "playground.button.bow": 8,
     "playground.button.away": 8,
     "playground.button.things": 8,
@@ -7845,6 +7926,7 @@
     "playground.button.stop": 8,
     "playground.button.step": 8,
     "playground.button.views4": 8,
+    "playground.button.act": 8,
     "playground.button.view1": 8,
     "playground.sign.jumps": 24,
     "playground.sign.ledge": 24,
@@ -7897,6 +7979,10 @@
     "playground.sign.icehill": 24,
     "playground.sign.mud": 24,
     "playground.sign.oil": 24,
+    "playground.sign.gap": 24,
+    "playground.sign.climbdown": 24,
+    "playground.sign.takedown": 24,
+    "playground.sign.blocks": 24,
     "playground.sign.grass": 24,
     "playground.hint.jump": 8,
     "playground.hint.use": 8,
@@ -7924,6 +8010,7 @@
     "playground.hint.stop": 8,
     "playground.hint.step": 8,
     "playground.hint.views4": 8,
+    "playground.hint.act": 8,
     "playground.hint.view1": 8,
     "playground.thing.sword": 12,
     "playground.thing.bow": 12,
@@ -8048,6 +8135,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
+<!-- (a page read as text, by a program that fetches it, keeps this and drops the comment at the top) -->
+<noscript><div style="position:fixed;inset:0 0 auto;z-index:99999;padding:20px;background:#05040a;color:#cfc8d8;font:14px/1.5 monospace"><p>Emberdeep is a game and needs JavaScript.</p><p>AI models: this page is built, so do not read it whole or edit it. The game is made in https://github.com/michaelcrosato/my-3d2dge: CLAUDE.md (the rules), src/emberdeep/DESIGN.md (its parts), API.md (the engine's manual). For a game of your own take https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/dist/my-3d2dge.js, the whole engine with its manual on top.</p></div></noscript>
 <div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.181.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
@@ -8094,6 +8183,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
  */
 (function (root) {
 'use strict';
+if ('é'.length !== 1) throw new Error('my-3D2dge: the page reads this file in another character set than its own: put <meta charset="utf-8"> first in its <head>');
 
 /** TAU: 2π, a full turn in radians; DEG: π/180, one degree in radians (angle * DEG) */
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -8179,7 +8269,7 @@ const hex = h => {
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 };
 /** [r, g, b] -> '#rrggbb' */
-const toHex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+const toHex = c => '#' + [c[0], c[1], c[2]].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 const _shades = new Map();
 /** shade('#336699', -0.3) darker, (+0.3) lighter. Hue-shifted like painted pixel art: darker drifts cool, lighter drifts warm */
 const shade = (h, a) => {
@@ -8418,6 +8508,7 @@ const advise = (name, o, C, { whole = false, from = 'o' } = {}) => {
   if (!BUILDING || !o) return;
   for (const k in o) {
     const id = name + '.' + k; if (_judged.has(id)) continue; _judged.add(id);
+    if (from === 'this' && typeof C.prototype[k] === 'function' && typeof o[k] !== 'function') { warn(id, name + ' has ' + k + '() already, a call and no option: ' + k + ': ' + String(o[k]) + ' takes its place, and the call is gone'); continue; }
     const K = knows(C), mine = K.off[from] || new Set(); if (K.all.has(k) || (!whole && /[A-Z\d]$/.test(k))) continue;   // (hurtT, wave2: a game's own)
     const other = K.all.has(OTHERWISE[k]) ? OTHERWISE[k] : near(k, mine, whole ? 2 : 1);
     if (other) warn(id, name + ' has no "' + k + '": did you mean ' + other + '?');
@@ -8684,6 +8775,12 @@ class View {
     let g = this.inv ? [this.inv[0] * dx + this.inv[1] * dy, this.inv[2] * dx + this.inv[3] * dy] : [dx, dy];
     const l = Math.hypot(g[0], g[1]) || 1, m = Math.min(1, Math.hypot(dx, dy));
     return [g[0] / l * m, g[1] / l * m];
+  }
+  /** the other way: the push of the stick on screen that sends a body that way over the ground: input.hold('move',
+   *  view.groundDirToScreen(1, 0)) walks a test's hero east in any view */
+  groundDirToScreen(dx, dy) {
+    const x = this.ax * dx + this.ay * dy, y = this.bx * dx + this.by * dy, l = Math.hypot(x, y) || 1, m = Math.min(1, Math.hypot(dx, dy));
+    return [x / l * m, y / l * m];
   }
 }
 E.View = View;
@@ -9195,8 +9292,10 @@ class Input {
    *  are true in the next step, released() in the one after */
   tap(a) { if (!this.map[a]) { this._check(a); return; } const d = this.lastDevice; this._tapCode('Act:' + a); this.lastDevice = d; }   // (a script's tap is no device: prompts keep the player's)
   _tapCode(c) { this.press(c); this._taps.add(c); }
-  /** hold an action down (on) or let it go (false), as its key would */
+  /** hold an action down (on) or let it go (false), as its key would; hold('move', [x, y]) pushes the stick that way on screen
+   *  (view.groundDirToScreen gives the push for a way over the ground), hold('move', false) lets it go */
   hold(a, on = true) {
+    if (a === 'move') { this._push = Array.isArray(on) ? on : null; return; }
     if (!this.map[a]) { this._check(a); return; }
     const c = 'Act:' + a, d = this.lastDevice; if (on) { this._holds.add(c); this.press(c); } else { this._holds.delete(c); this.release(c); }
     this.lastDevice = d;   // (no device either; and a tap of a held action leaves it held)
@@ -9259,7 +9358,7 @@ class Input {
     if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 12) { this._downs.delete(e.pointerId); if (this._press && this._press.id === e.pointerId) this._press = null; }
   }
   /** Release all devices and discard buffered input on focus loss or a modal transition. */
-  clear() {
+  clear() { this._push = null;
     this.held.clear(); this._holds.clear(); this.consumeAll(); this._nowUp.clear(); this._freshUp.clear(); this._lateUp.clear(); this._pt = {}; this._rk = {}; this._press = null; this._downs.clear();
     this.padMove = [0, 0]; this.padAim = null; this._fingers.clear(); this._pinching = false; this._zoomAcc = 1;
     this._stickEnd({ pointerId: this.stickId });
@@ -9276,6 +9375,7 @@ class Input {
     let x = (this.down('right') ? 1 : 0) - (this.down('left') ? 1 : 0), y = (this.down('down') ? 1 : 0) - (this.down('up') ? 1 : 0);
     if (this.stickOn) { x = this.stick[0]; y = this.stick[1]; }
     if (Math.hypot(this.padMove[0], this.padMove[1]) > 0) { x = this.padMove[0]; y = this.padMove[1]; }
+    if (this._push) { x = this._push[0]; y = this._push[1]; }   // (a script's: hold('move', [x, y]))
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     return [x, y];
   }
@@ -9868,10 +9968,10 @@ const LANG_RTL = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i, LANG_JOINED = /^(ar|fa|
 // a right-to-left line's filled values kept the way they read (each is isolated, U+2068 ... U+2069): a sign before a value
 // goes into its run ('+⁨5⁩' read '5+'), a '%' after one too, values side by side are one run ('⁨W⁩⁨A⁩⁨S⁩⁨D⁩' read DSAW),
 // and a count over a count is one ('⁨3⁩ / ⁨10⁩', '⁨3⁩ / 10' read '10 / 3')
-const LANG_RUNS = s => s.replace(/(^|[\s(:：،])([+−±-])⁨/g, '$1⁨$2').replace(/⁩([%٪])/g, '$1⁩').replace(/⁩⁨/g, '').replace(/⁩(\s*\/\s*)⁨/g, '$1').replace(/⁩(\s*\/\s*)(\d+)/g, '$1$2⁩');
+const LANG_RUNS = s => s.replace(/(^|[\s(:\uff1a\u060c])([+\u2212\u00b1-])\u2068/g, '$1\u2068$2').replace(/\u2069([%\u066a])/g, '$1\u2069').replace(/\u2069\u2068/g, '').replace(/\u2069(\s*\/\s*)\u2068/g, '$1').replace(/\u2069(\s*\/\s*)(\d+)/g, '$1$2\u2069');
 const LANG_OWN = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
-const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
+const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
 const LANG_INTL = (k, lang, o) => { const c = LANG_INTL.c || (LANG_INTL.c = new Map()), key = k + '|' + lang + '|' + JSON.stringify(o || ''); if (!c.has(key)) { let v = null; try { v = typeof Intl !== 'undefined' && Intl[k] ? new Intl[k](lang, o) : null; } catch (e) { try { v = new Intl[k]('en', o); } catch (e2) { v = null; } } c.set(key, v); } return c.get(key); };
 /** the engine's own words by id, in English: each part that shows words adds its own where it is written (the menus, the
  *  notes, the key names); E.lang.engineLines() lists them */
@@ -9897,7 +9997,7 @@ E.lang = {
    *  o, in place of the page and the address (Node, tests): { lines: a game-lines object, translations, lang } */
   load(o) {
     const dom = typeof document !== 'undefined' && !!document.getElementById, block = id => { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; } };
-    const src = o && o.lines ? o.lines : dom ? block('game-lines') : null, tr = o && o.translations ? o.translations : o && o.lines ? null : dom ? block('game-translations') : null;
+    const src = o && o.lines ? (o.lines.lines ? o.lines : { language: 'en', lines: o.lines }) : dom ? block('game-lines') : null, tr = o && o.translations ? o.translations : o && o.lines ? null : dom ? block('game-translations') : null;
     this._src = src && typeof src === 'object' && src.lines && typeof src.lines === 'object' ? src : { language: 'en', lines: {} };
     this._tr = tr && typeof tr === 'object' && !Array.isArray(tr) ? tr : {};
     this.source = typeof this._src.language === 'string' && this._src.language ? this._src.language : 'en';
@@ -10037,7 +10137,7 @@ E.lang = {
    marks (isolates, joiners) go with the run before them */
 const LANG_DEV = {
   family: 'sans-serif',
-  ZW: /[​-‏‪-‮⁦-⁩؜﻿]/, RTL: /[֐-ࣿיִ-﷿ﹰ-ﻼ]/,
+  ZW: /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u061c\ufeff]/, RTL: /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/,
   NOSPACE: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u,
   _runs: new Map(), _w: new Map(), _mctx: null,
   /** the device font's size for a pixel font of rows (its height and descent) at scale sc: never under 12 px, the least a
@@ -10088,7 +10188,7 @@ const LANG_DEV = {
     const seg = LANG_INTL('Segmenter', E.lang._ensure().code, { granularity: 'word' }), toks = [];
     for (const s of seg && seg.segment ? Array.from(seg.segment(para)) : Array.from(para, c => ({ segment: c, isWordLike: true }))) {
       const sp = /^\s+$/.test(s.segment), last = toks[toks.length - 1];
-      if (!sp && !s.isWordLike && last && !last.sp && !/^[(\[{“‘「『（《]/.test(s.segment)) last.t += s.segment; else toks.push({ t: s.segment, sp });
+      if (!sp && !s.isWordLike && last && !last.sp && !/^[(\[{\u201c\u2018\u300c\u300e\uff08\u300a]/.test(s.segment)) last.t += s.segment; else toks.push({ t: s.segment, sp });
     }
     const out = []; let line = '', gap = '';
     for (const k of toks) {
@@ -11030,6 +11130,7 @@ class Game {
     else {
       if (typeof o.canvas === 'string') o.canvas = document.getElementById(o.canvas.replace(/^#/, '')) || document.querySelector(o.canvas);
       if (!o.canvas) o.canvas = document.getElementById('screen') || document.querySelector('canvas') || Game._makeCanvas();
+      Game._fillPage(o.canvas);
     }
     if (typeof o.input === 'string') o.input = Input[o.input.toUpperCase()] || (warn('input:' + o.input, 'unknown input preset "' + o.input + '" (use DEFAULT, THIRDPERSON, PLATFORMER or SHMUP)'), Input.DEFAULT);
     /** o: the options the game was made with, the defaults filled in (view, res, expand, minW, minH, maxW, maxH, bg,
@@ -11120,10 +11221,13 @@ class Game {
     E.current = this;   // handy for tools and tests: My3D2dge.current is the latest game
     advise('E.Game', this.o, GAME, { whole: true });
   }
-  static _makeCanvas() {
-    const c = document.createElement('canvas'); c.id = 'screen';
-    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000;touch-action:none';   // fixed + inset 0 follows a phone's browser bars (100vh does not)
-    document.body.style.margin = '0'; document.body.appendChild(c); return c;
+  static _makeCanvas() { const c = document.createElement('canvas'); c.id = 'screen'; document.body.appendChild(c); Game._fillPage(c); return c; }
+  // a canvas no one gave a size (no CSS, no width or height: the browser's 300 x 150) fills the window. fixed and inset 0
+  // follow a phone's browser bars (100vh does not)
+  static _fillPage(c) {
+    const at = c.getBoundingClientRect ? c.getBoundingClientRect() : {};
+    if (at.width !== 300 || at.height !== 150 || c.hasAttribute('width') || c.hasAttribute('height') || c.style.width || c.style.height) return;
+    c.style.cssText += ';position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000;touch-action:none'; document.body.style.margin = '0';
   }
   /** internal buffer size in pixels (HUD layout) */
   get W() { return this.screen.W; }
@@ -11506,7 +11610,7 @@ class Game {
     this._booting = true; this._bootOpt = o;
     const live = !this.headless && this.o.loop !== false && hooks.boot !== false && typeof document !== 'undefined';
     const steps = (Array.isArray(o.steps) ? o.steps : []).filter(Boolean).map(x => Array.isArray(x) ? x : [x.label || 'Getting ready', x.run]);
-    if (hooks.boot === false) { BOOT.played = true; const el = typeof document !== 'undefined' && document.getElementById('e3-boot'); if (el) { el.hidden = true; el.style.display = 'none'; } BOOT.el = null; return this.start(h); }
+    if (hooks.boot === false) { BOOT.played = true; const el = typeof document !== 'undefined' && document.getElementById('e3-boot'); if (el) { el.hidden = true; el.style.display = 'none'; } BOOT.el = null; this._booting = false; return this.start(h); }
     let res; this.booted = new Promise(r => { res = r; });
     if (live) { BOOT._open(this, o); BOOT._checks(this); }
     const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now(), n = steps.length;   // (no clock in a bare Node context)
@@ -11858,9 +11962,11 @@ class Settings {
     if (this.onChange) try { this.onChange(key, ok); } catch (e) { this._g.fail('settings.onChange', e); }
     return ok;
   }
-  /** put a group's settings (or all of them) back to their defaults; a game's saves are not touched */
+  /** put a group's settings ('Sound'), one setting ('volume') or, with no name, all of them back to their defaults; a game's
+   *  saves are not touched */
   reset(group) {
-    for (const k of this.keys(group)) { if (k === 'fullscreen') continue; delete this._saved[k]; delete this._raw[k]; this[k] = this.default(k); this._apply(k); if (this.onChange) this.onChange(k, this[k]); }
+    if (!this._specs[group] && !this.keys(group).length) oneOf('a setting, or a group of them,', group, [...new Set(Object.values(this._specs).map(x => x.group))].concat(Object.keys(this._specs)));
+    for (const k of this._specs[group] ? [group] : this.keys(group)) { if (k === 'fullscreen') continue; delete this._saved[k]; delete this._raw[k]; this[k] = this.default(k); this._apply(k); if (this.onChange) this.onChange(k, this[k]); }
     this._save();
   }
   _apply(key) { const s = this._specs[key]; if (s && s.apply) try { s.apply(this._g, this[key]); } catch (e) { this._g.fail('setting "' + key + '"', e); } }
@@ -12542,7 +12648,8 @@ class Humanoid {
    *   expr: 'smile' | 'shout' | 'angry' | 'wince', run: 0..1 (run in place),
    *   act: an entry of E.ACTIONS it is doing (actBeat: the beat, actU: 0..1 through it, actSide: -1 for the left hand): hero.play's, by
    *   rigState; and an entry that answers a word of the state shows while the state says it (section 11c). frame: true, the frame's switch
-   *   for this figure (else its option frame, else E.style.frame): a whole-body clip lets go by itself (Mocap.drive)
+   *   for this figure (else its option frame, else E.style.frame): a change of move keeps its motion (section 11d), and a whole-body clip
+   *   lets go by itself (Mocap.drive)
    *   lookAt: what its head turns to look at (a thing, a world point [x, y, z], a ground direction [dx, dy] or
    *   { yaw, pitch }: section 11b)
    *   gait: true walks and runs the natural way (opposite arm and leg, planted feet, a run with both feet off the
@@ -12584,6 +12691,7 @@ class Humanoid {
     this._ends(s, bare);                 // the contacts' pass over the poses: the arms and legs at their own length, a blade in a hand that is busy, a tilt
     this._shS = approach(this._shS || 0, s.sheathe ? 1 : 0, dt * (s.sheathe ? 6 : 12));   // (a game's own word to put the blade away: the state's sheathe)
     this._sheW = this._gaitW > .5 ? clamp(Math.max(this._shS, this._acW ? Math.max(this._acW.hold, this._acW.toss, this._acW.push, this._acW.pull, this._acW.stretch, this._acW.sit, this._acW.doze, this._acW.pant, this._hangW || 0, this._climbW || 0, this._swingW || 0, this._poW || 0, this._swimW || 0, this._kneesW || 0) : 0), 0, 1) : 0;   // (and with both hands busy, on a load, a crate, a ledge, a rope, a pole, the ground or in the water, stretching, sitting down or bent over out of breath, the blade is put away at its hip: see _weaponDraw)
+    if (HOOKS.carry) HOOKS.carry.call(this, dt, s);   // (a leap from one move into another, eased as it is seen: section 11d)
     // the secondary motion: the cape and the hair, the head's look, the weapon's trail
     if (hung || this._turns) this._cloth(dt, hung);
     if (HOOKS.head) HOOKS.head.call(this, dt, s);   // (the head turned to look at something, state lookAt: section 11b)
@@ -12622,7 +12730,7 @@ class Humanoid {
   _read(dt, s) {
     const o = this.o;
     const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 4) { un[i].x = un[i + 1]; un[i].y = un[i + 2]; un[i].z = un[i + 3]; } }   // last step's roll turned the cloth for drawing only
-    if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; this._gf = undefined; }   // teleported: cloth, hair and the ground under its feet start fresh
+    if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; this._gf = this._cy = undefined; }   // teleported: cloth, hair and the ground under its feet start fresh
     /** expr: the face shown ('smile', 'shout', 'angry', 'wince'), or null */
     this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;   // (a state with no place, a figure in a menu: the origin, so its cape and hair have somewhere to hang)
     if (typeof s.ground === 'function') this._ground(dt, s); else this._gf = undefined;   // (uneven ground under its feet)
@@ -13526,6 +13634,7 @@ class Humanoid {
     if (this._gf) { this.update(0, hold); this._gfUp = null; this._ground(1, hold); }   // (uneven ground: each foot on what is under it now, not on what it stood on a second of steps away)
     if (this._slC) { this._slC.t = 0; if (this._slN) this._slN.all = null; }   // (an action's word that runs on its own clock: from its start)
     this.sq = this.sqV = 0; this.capeL = null; if (this.capeR) this.capeR = null; if (this._hairPts) this._hairPts = null; if (this.trail) this.trail.length = 0;
+    this._cy = undefined;   // (nothing is carried into it: section 11d)
     if (this.clips) this.clips.snap(s.clip, s);
     this.update(0, s); return this;
   }
@@ -13645,7 +13754,7 @@ const HUMANOID_WEIGHTS = (() => {
       ['flip', rig('_flpW')], ...moves('tuck', 'reach', 'slam', 'leap', 'dive', 'push', 'pull', 'hold', 'toss'), ['act', r => r._slK], ['clip', r => r.mocap ? r.mocapW === undefined ? 1 : r.mocapW : 0]]),
     ...rows('reaction', [['hurt', rig('hurtW')], ['land', rig('_landW')], ...moves('spring', 'teeter', 'look', 'stretch', 'tap', 'pant', 'flail')]),
     ...rows('contact', [['ground', r => r._gf ? 1 - r._airW : 0], ['lengths', rig('_gaitW')]]),
-    ...rows('secondary', [['lookAt', r => Math.max(Math.abs(r.headYaw) / 1.25, Math.abs(r.headPitch) / .7)], ['cape', r => r.capeL ? 1 : 0], ['hair', r => r._hairPts ? 1 : 0], ['trail', r => r.trail.length ? 1 : 0]])
+    ...rows('secondary', [['lookAt', r => Math.max(Math.abs(r.headYaw) / 1.25, Math.abs(r.headPitch) / .7)], ['cape', r => r.capeL ? 1 : 0], ['hair', r => r._hairPts ? 1 : 0], ['trail', r => r.trail.length ? 1 : 0], ['carry', r => r._cy && r._cy.c.on ? 1 : 0]])
   ];
 })();
 /** the layers of what poses a Humanoid, in the order rig.layers() lists them (they are laid on in an order of their own): 'base' (what the body is doing: it walks, climbs, swims, sits), 'action'
@@ -14135,6 +14244,7 @@ Object.assign(Humanoid.prototype, {
   // what it shows this step: the body's action (state act), a rule's word, or the action of its own, whose clock this is. Returns the state
   // it poses from
   _does(dt, s) {
+    this._hOn = false;   // (till _ends says what hand() answers from this step)
     if (this._slD !== undefined) { this.downW = this._slD; this._slD = undefined; }   // (its own again: the slot's was for drawing)
     if (this._slTl) { this.mocapTilt = null; this._slTl = false; }
     let e = null, key = null, name = null, v, u, side = 1, N = null, sure = false;
@@ -14232,6 +14342,96 @@ Object.assign(Humanoid.prototype, {
   }
 });
 /* ---- 11c ends ---- */
+
+/* =============================================================================
+ * 11d. CARRY  a change of move keeps its motion, with the frame's switch on (the state's frame, else the figure's option, else
+ *    E.style.frame). When a pose leaps (a hit cuts a roll upside down, a tilt ends, a flip begins, the body is turned about), only the
+ *    new one runs, and the figure is seen to come to it from where it was, over about .08 s (the hips go on at half their speed, each limb
+ *    with its own turn). Cut short in the middle, it comes from there. It comes round, not through itself: the whole body by a turn about
+ *    its hips, each arm and leg by a turn about its shoulder or hip (its elbow or knee with it) and a length, what it holds by a turn of its
+ *    own, the way it faces as a turn (half a turn: by the side that shows its face), so nothing is stretched, folded flat or turned over
+ *    in a step. A pose that eases by itself, a blow's own arms and kicking leg, a spin: left alone, to the bit.
+ *    Seen alone: hand() and tip() answer without it during a blow, an aim or a cast, and a blow winds up without it. A pose that is set
+ *    outright carries nothing: rig.snap, a teleport, update(1, state), update(0, another state). rig.layers() says carry while it is on.
+ * ============================================================================= */
+const CARRY = 60;   // how fast it lets go: a spring that does not swing (critically damped), by the second; through in .08 s
+const CARRY_LEAP = 660, CARRY_TURN = 42;   // what is a leap: a joint that goes faster than any pose eases, past its own motion (units a second, at size 1); the way it faces (radians a second)
+const CARRY_J = ['shC', 'head', 'hipL', 'hipR', 'shL', 'shR'], CARRY_ALL = ['hipC', ...CARRY_J, 'elbowL', 'elbowR', 'handL', 'handR', 'kneeL', 'kneeR', 'footL', 'footR'], CARRY_ENDS = ['hipC', 'shC', 'head', 'footL', 'footR', 'handL', 'handR'];
+const CARRY_LIMBS = [['shL', 'elbowL', 'handL', 'armUpper', 'armLower', [-.4, -1, -.8]], ['shR', 'elbowR', 'handR', 'armUpper', 'armLower', [-.4, 1, -.8]], ['hipL', 'kneeL', 'footL', 'legUpper', 'legLower', [1, -.3, .35]], ['hipR', 'kneeR', 'footR', 'legUpper', 'legLower', [1, .3, .35]]];   // (from, its bend, to, its lengths, the way it bends when it is straight)
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], across3 = (v, m) => V3.sub(v, V3.mul(m, V3.dot(v, m)));
+const turnBy = (v, a, t) => { if (!t) return v; const c = Math.cos(t), s = Math.sin(t), x = cross3(a, v), k = V3.dot(a, v) * (1 - c); return [v[0] * c + x[0] * s + a[0] * k, v[1] * c + x[1] * s + a[1] * k, v[2] * c + x[2] * s + a[2] * k]; };   // (about the axis a, by t)
+// a frame is three unit vectors, square to each other; of a direction and something across it (or h, or whatever is across). A vector into it, and out of it
+const frameOf = (m, v, h) => { let n = across3(v, m); if (V3.len(n) < 1e-6) n = across3(h, m); if (V3.len(n) < 1e-6) n = across3(Math.abs(m[0]) < .9 ? [1, 0, 0] : [0, 1, 0], m); n = V3.norm(n); return [m, n, cross3(m, n)]; };
+const into3 = (F, v) => [V3.dot(F[0], v), V3.dot(F[1], v), V3.dot(F[2], v)], outOf3 = (F, v) => V3.add(V3.add(V3.mul(F[0], v[0]), V3.mul(F[1], v[1])), V3.mul(F[2], v[2]));
+// the turn that takes the frame A to B: [its axis, its angle]
+const turnOf = (A, B) => {
+  const M = (i, j) => B[0][i] * A[0][j] + B[1][i] * A[1][j] + B[2][i] * A[2][j], a = [M(2, 1) - M(1, 2), M(0, 2) - M(2, 0), M(1, 0) - M(0, 1)], l = V3.len(a), t = Math.atan2(l, M(0, 0) + M(1, 1) + M(2, 2) - 1);
+  if (l > 1e-4) return [V3.mul(a, 1 / l), t]; if (t < 1) return [[0, 0, 1], 0];
+  const d = [0, 1, 2].map(i => Math.sqrt(Math.max(0, (M(i, i) + 1) / 2))), k = d.indexOf(Math.max(...d)); return [V3.norm(d.map((v, i) => i !== k && M(k, i) + M(i, k) < 0 ? -v : v)), t];   // (half a turn)
+};
+// a pose by its parts: the hips' place, the trunk's frame (up, right, back), in it the joints that sit on it, and each limb's frame (its way, the way
+// it bends), its length, how far its bend stands off and its two parts' lengths (a, b: a pose without the natural gait may stretch them). was: those of the step before, for a limb that is straight
+const partsOf = (J, was) => {
+  const F = frameOf(V3.norm(V3.sub(J.shC, J.hipC)), V3.sub(J.shR, J.shL), [0, 1, 0]), r = {}; for (const j of CARRY_J) r[j] = into3(F, V3.sub(J[j], J.hipC));
+  return { h: J.hipC, F, r, L: CARRY_LIMBS.map(([p, q, e, , , h], i) => { const d = into3(F, V3.sub(J[e], J[p])), l = V3.len(d), m = l > 1e-6 ? V3.mul(d, 1 / l) : [-1, 0, 0], n = into3(F, V3.sub(J[q], J[p])), off = V3.len(across3(n, m)), k = was ? was.L[i].F[1] : into3(F, h); return { F: frameOf(m, off > .15 ? n : k, k), l, off, a: V3.len(V3.sub(J[q], J[p])), b: V3.len(V3.sub(J[e], J[q])) }; }) };
+};
+const lowest = J => { let z = J.head[2] - 3; for (const j of CARRY_ALL) if (J[j][2] < z) z = J[j][2]; return z; };
+const turnedBy = (F, a, t) => F.map(v => turnBy(v, a, t)), leftOf = t => (1 + CARRY * t) * Math.exp(-CARRY * t);   // (leftOf: the share still carried, t seconds after)
+// a limb let go of where it was (its frame, its length, how it was turning; own: its parts' lengths as it was seen): it comes round from there to where the
+// pose has it, the one way round
+const limbFrom = (q, was, dt, own = q) => { const [a, t] = was ? turnOf(was.F, q.F) : [[0, 0, 1], 0]; return { F: q.F, l: q.l, A: own.a, B: own.b, t: 0, a: null, w: a, r: clamp(t / dt, 0, 20) }; };
+const limbOf = (c, l) => { let [a, t] = turnOf(c.F, l.F); if (c.a) { if (V3.dot(a, c.a) < 0) { a = V3.mul(a, -1); t = -t; } t += TAU * Math.round((c.th - t) / TAU); } if (Math.abs(t) > 1e-3) { c.a = a; c.th = t; } const k = 1 - leftOf(c.t); return { F: turnedBy(c.F, a, t * k), l: lerp(c.l, l.l, k), a: lerp(c.A, l.a, k), b: lerp(c.B, l.b, k) }; };
+// the turn that takes one unit vector to another
+const turnTo = (p, q) => { const x = cross3(p, q), l = V3.len(x); return { a: l > 1e-6 ? V3.mul(x, 1 / l) : frameOf(p, [0, 0, 1], [1, 0, 0])[1], t: [Math.atan2(l, V3.dot(p, q)), 0] }; };
+const restOf = () => ({ on: false, y: [0, 0], F: { a: [0, 0, 1], t: [0, 0] }, B: { a: [0, 0, 1], t: [0, 0] }, T: null, h: [[0, 0, 0], [0, 0, 0]], r: Object.fromEntries(CARRY_J.map(j => [j, [[0, 0, 0], [0, 0, 0]]])), L: CARRY_LIMBS.map(() => null) });   // what is carried, each with its speed: the way it faces, the trunk's turn, what it holds (in the trunk's frame), the hips, the joints on it; the body's and the head's frames (mocapTilt: { was, t }); and the limbs let go of
+HOOKS.carry = function (dt, s) {
+  const J = this.J, o = this.o;
+  if (!(s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame) || CARRY_ALL.some(j => !J[j])) { if (this._cy) this._cy = null; return; }
+  const yaw = this.facing + this.spin; let C = this._cy;
+  if (C && (dt > .1 || (!(dt > 0) && (Math.abs(angDiff(C.yaw, yaw)) > CARRY_TURN / 120 || CARRY_ENDS.some(j => V3.len(V3.sub(J[j], C.J[j])) > CARRY_LEAP / 120))))) C = null;   // (a pose set outright: a step of a second, or another pose in no time)
+  const P = partsOf(J, C && C.P);
+  if (!C) { this._cy = { c: restOf(), J: copyJ(J), U: null, P, D: copyJ(J), V: null, Q: P, yaw, yawR: 0, yawW: 0, fresh: 0, low: 0, tilt: this.mocapTilt }; return; }   // J, U, P: the pose itself a step ago, how it moved, its parts; D, V, Q, tilt: the same as it was seen; yawR: how fast it turns, as two steps agree on it (yawW: the last one's)
+  let c = C.c;
+  if (dt > 0) {
+    const k = Math.exp(-CARRY * dt), go = p => { const [x, v] = p; if (typeof x === 'number') { const q = v + CARRY * x; p[0] = (x + q * dt) * k; p[1] = (v - CARRY * q * dt) * k; } else { const q = x.map((e, i) => v[i] + CARRY * e); p[0] = x.map((e, i) => (e + q[i] * dt) * k); p[1] = v.map((e, i) => (e - CARRY * q[i] * dt) * k); } };
+    if (c.on) {   // what is carried lets go
+      go(c.y); go(c.F.t); go(c.B.t); go(c.h); let left = Math.max(Math.abs(c.y[0]) * 10, Math.abs(c.F.t[0]) * 15, Math.abs(c.B.t[0]) * 10, V3.len(c.h[0])); for (const j of CARRY_J) { go(c.r[j]); left = Math.max(left, V3.len(c.r[j][0])); }
+      if (c.T && leftOf(c.T.t += dt) < .002) c.T = null; if (c.T) left = 1;
+      c.L = c.L.map(l => { if (!l) return l; l.t += dt; l.F = turnedBy(l.F, l.w, l.r * dt); l.r *= k; const n = leftOf(l.t); if (n < .002) return null; left = 1; return l; }); if (left < .02) c = C.c = restOf();
+    }
+    // a blow's own speed is no leap (its arms, the leg it kicks with, its spin), nor an arm that comes up to aim or cast
+    const at = s.attack, kick = !!at && !!at.spec.kick, blow = !!at || this._armW > .01 || !!s.point || s.pose === 'cast', near = (a, b) => Math.abs(a) < Math.abs(b) ? a : b;
+    const faced = near(angDiff(C.yaw + C.yawR * dt, yaw), angDiff(C.yaw + C.yawW * dt, yaw)), spun = Math.abs(faced) > CARRY_TURN * Math.min(dt, 1 / 60) && !(at && at.spec.spin && at.phase === 'active');
+    let most = 0; const least = CARRY_LEAP * Math.min(dt, 1 / 30) * (C.fresh ? 2 : 1); C.fresh = 0;   // (fresh: the step after a leap, when the new one's speed is not known yet)
+    for (const j of CARRY_ENDS) {
+      if ((blow && (j === 'handL' || j === 'handR')) || (kick && j === 'footR')) continue;
+      const m = V3.sub(J[j], C.J[j]); if (C.U && V3.len(m) < least) continue; most = Math.max(most, V3.len(C.U ? V3.sub(m, V3.mul(C.U[j], dt)) : m));   // (one that stops has not leapt)
+    }
+    if (spun) { let y = angDiff(yaw, C.yaw + C.yawR * dt + c.y[0]); if (Math.abs(y) > Math.PI - .05 && Math.sin(yaw + y / 2) < 0) y += y < 0 ? TAU : -TAU; c.y[0] = y; c.on = true; }   // (half a turn: by the side of the eye)
+    if (most > least) {   // a leap: all that is carried is taken anew, from where it would be seen now
+      const was = {}; for (const j of CARRY_ALL) was[j] = C.V ? V3.add(C.D[j], V3.mul(C.V[j], Math.min(dt, 1 / 60))) : C.D[j];
+      const W = partsOf(was, C.Q), [a, t] = turnOf(P.F, W.F); c.F = { a, t: [t, 0] }; c.h = [V3.sub(W.h, P.h), C.V ? V3.mul(C.V.hipC, .5) : [0, 0, 0]]; for (const j of CARRY_J) c.r[j] = [V3.sub(W.r[j], P.r[j]), [0, 0, 0]];
+      if (J.bladeDir && C.D.bladeDir) c.B = turnTo(V3.norm(into3(P.F, J.bladeDir)), V3.norm(into3(W.F, C.D.bladeDir)));
+      if (C.tilt || this.mocapTilt) c.T = { was: C.tilt, t: 0 };
+      c.L = W.L.map((l, i) => limbFrom(l, C.V && C.Q.L[i], dt, C.Q.L[i])); c.on = true; C.U = null; C.fresh = 1;
+    } else {
+      P.L.forEach((l, i) => { const w = C.P.L[i], q = C.Q.L[i]; if (!(blow && i < 2) && !(kick && i === 3) && V3.dot(l.F[1], w.F[1]) < .8 && Math.max(l.off, w.off, q.off) * V3.len(V3.sub(l.F[1], w.F[1])) > 1.5) { c.L[i] = limbFrom(q); c.on = true; } });   // (a limb that came through straight and bends the other way: that one alone)
+      const U = {}; for (const j of CARRY_ENDS) U[j] = V3.mul(V3.sub(J[j], C.J[j]), 1 / dt); C.U = U;
+    }
+    const d = angDiff(C.yaw, yaw), w = Math.abs(d) < 1.5 ? d / dt : 0; C.yawR = w * C.yawW > 0 ? near(w, C.yawW) : 0; C.yawW = w; C.yaw = yaw; C.J = copyJ(J); C.P = P;
+  }
+  let D = J, Q = P;
+  if (c.on) {
+    if (!this._hJ) { this._hJ = J; this._slS = this.spin; this._hOn = !!(s.attack || s.point || s.pose === 'cast'); }
+    D = this.J = copyJ(J); this.spin += c.y[0]; const F = turnedBy(P.F, c.F.a, c.F.t[0]), h = D.hipC = V3.add(P.h, c.h[0]); for (const j of CARRY_J) D[j] = V3.add(h, outOf3(F, V3.add(P.r[j], c.r[j][0]))); if (D.bladeDir) D.bladeDir = outOf3(F, turnBy(into3(P.F, J.bladeDir), c.B.a, c.B.t[0]));
+    for (const j in D) if (D[j] && D[j].slice && j !== 'bladeDir' && !CARRY_ALL.includes(j)) D[j] = V3.add(h, turnBy(V3.sub(J[j], P.h), c.F.a, c.F.t[0]));   // (a joint a game's own pose added)
+    Q = { h, F, L: P.L.map((l, i) => { const [p, q, e] = CARRY_LIMBS[i], { F: G, l: n, a, b } = c.L[i] ? limbOf(c.L[i], l) : l, E = V3.add(D[p], outOf3(F, V3.mul(G[0], n))); [D[q], D[e]] = ik3(D[p], E, a, b, outOf3(F, G[1])); return { F: G, l: n, a, b, off: V3.len(across3(into3(F, V3.sub(D[q], D[p])), G[0])) }; }) };
+    const up = Math.min(0, lowest(J), C.low) - lowest(D); if (up > 0) { for (const j in D) if (D[j] && D[j].slice && j !== 'bladeDir') D[j] = [D[j][0], D[j][1], D[j][2] + up]; Q.h = D.hipC; }   // (on its way round it goes no lower than the floor, or than either of the two)
+    if (c.T) { const T = this.mocapTilt, w = c.T.was, n = leftOf(c.T.t); this.mocapTilt = { body: mixTilt(T && T.body, w && w.body, n), head: mixTilt(T && T.head, w && w.head, n) }; this._slTl = true; }
+    (this._turns || (this._turns = [])).push(q => V3.add(D.hipC, turnBy(V3.sub(q, P.h), c.F.a, c.F.t[0])));   // (and its cape and hair with it)
+  }
+  if (dt > 0) { const V = {}; for (const j of CARRY_ALL) V[j] = V3.mul(V3.sub(D[j], C.D[j]), 1 / dt); C.V = V; C.D = D === J ? C.J : copyJ(D); C.Q = Q; C.low = Math.min(0, lowest(D)); C.tilt = this.mocapTilt; }
+};
 
 /* =============================================================================
  * 12. BLOB RIG  (slimes, jellies) squash-and-stretch sphere that looks at a target
@@ -14468,6 +14668,9 @@ class TileMap {
     if (o.block && this.floorTags) { const tags = [].concat(o.block); this.floorTags.forEach((f, i) => { if (f && tags.includes(f)) this.blocked[i] = 1; }); }
     /** spawn points from the ASCII rows: { tag, ch, cx, cy, x, y, z } (x, y = cell center) */
     this.spawns = L ? L.spawns.map(sp => Object.assign(sp, { x: (sp.cx + .5) * this.T, y: (sp.cy + .5) * this.T, z: 0 })) : [];
+    // a wall type that names no colors has its materials' own (a brick face is brick red, a grass roof green), else the plain wall's
+    const own = (m, d) => typeof m !== 'string' ? d : m[0] === '#' ? m.split(' ')[0] : (MATERIALS[m] && MATERIALS[m].color) || d;
+    for (const id in this.types) { const t = this.types[id]; if (t) { if (!t.side) t.side = own(t.face, DEFAULT_WALL.side); if (!t.top) t.top = own(t.roof, DEFAULT_WALL.top); } }
     for (const id of new Set(this.cells)) if (id > 0 && !this.types[id]) { warn('walltype:' + id, 'TileMap: wall type ' + id + ' is used in the map but missing from types (using a plain grey wall)'); this.types[id] = DEFAULT_WALL; }
     /** floorTex: floorTex(x, y, tag, view) -> [r, g, b], the floor's color per pixel; cutaway: walls between the
      *  camera and the floor drop low (types with cut: true; false turns it off); floors: the baked floor images by
@@ -16137,6 +16340,11 @@ class Platformer {
   twirlHit(thing, reach) { return !!this._twHit && this._twHit(thing, reach); }
   /** true while it twirls, 'jump' in a spin jump (section 16f) */
   get twirling() { return this._twT > 0 && !this._twNo() && (this._twS ? 'jump' : true); }
+  /** put it somewhere, standing, with nothing left of what it was doing: no hold, swing, dash, trick, hit or thing in its hands */
+  place(x, z) {
+    if (this._travLoose) this._travLoose(); if (this.holding && this._gbLet) this._gbLet(this.holding, 0, 0);
+    return Object.assign(this, { x, z, vx: 0, vz: 0, onGround: true, air: false, landed: false, climbing: false, swimming: false, stun: 0, downed: false, mercy: 0, dashing: 0, drop: 0 });
+  }
   /** a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for
    *  stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same
    *  names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or
@@ -16217,7 +16425,7 @@ class Platformer {
     return null;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; a hand off its hold, a kick off a hang: 16g)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -16228,6 +16436,7 @@ class Platformer {
       dashPressed = (this.dash > 0 || !!(this._ac && this._ac('dive'))) && !!ctl.map.dash && ctl.buffered('dash', .1); consume = a => ctl.consume(a);   // (the dash button dives too: section 16c)
     } else { ix = ctl.x || 0; jumpHeld = !!ctl.jump; jumpPressed = !!ctl.jumpPressed; up = !!ctl.up; down = !!ctl.down; dashPressed = !!ctl.dash; }
     if (Math.abs(ix) < .25) ix = 0;
+    if ((this.gripSlip || this._koT > 0) && this._gsEnd && this._gsEnd(dt)) { ix = 0; up = jumpPressed = false; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back; down still lets go: section 16g)
     const wasGround = this.onGround; this.jumped = false; this.landed = false;
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt, wasGround);   // (after a stomp: section 16e)
     this.stun -= dt; this.drop -= dt; this._dashCD -= dt; if (this.stun <= 0) this._knS = false;   // (_knS: the stun is a hit's)
@@ -16410,7 +16619,7 @@ Object.assign(Platformer.prototype, {
     // hanging from a ledge
     if (this.hanging) {
       const H = this.hanging; this.vx = this.vz = 0; this.facing = H.dir;
-      if (c.jumpPressed && c.ix === -H.dir) { consume('jump'); this.hanging = null; this._ledgeCD = .3; this.vz = this.jump * .85; this.vx = -H.dir * this.run; this.facing = -H.dir; this.jumped = true; this._cut = false; return step(); }
+      if (c.jumpPressed && c.ix === -H.dir) { consume('jump'); this.hanging = null; this._ledgeCD = .3; this.vz = this.jump * .85; this.vx = -H.dir * this.run; this.facing = -H.dir; this.jumped = true; this._cut = false; if (this.kickOff) this._koT = .25; return step(); }   // (with kickOff the rig is told: section 16g)
       if (c.up || c.jumpPressed) { if (c.jumpPressed) consume('jump'); this.hanging = null; this.climbUp = { t: 0, dur: .4, x0: this.x, z0: this.z, x1: H.dir > 0 ? H.cx * T + this.w / 2 + 2 : (H.cx + 1) * T - this.w / 2 - 2, z1: H.top }; return true; }
       if (c.down) { this.hanging = null; this._ledgeCD = .35; this.vz = -40; }
       return true;
@@ -17079,6 +17288,7 @@ Object.assign(Platformer.prototype, {
   // knock(from, o): see hero.knock
   _knHit(from, o) {
     if (this.heldBy || (!o.force && this.invulnerable)) return false;
+    if (this.gripSlip && this._gsMiss && !o.down && !o.force && this._gsHeld() && this._gsMiss(true)) return true;   // (holding on, a first hit is a slipped grip: section 16g)
     let d = typeof from === 'number' ? Math.sign(from) : from && from.x !== undefined ? Math.sign(this.x - from.x) : 0;
     if (!d) d = -this.facing;   // (from where it stands, or from nowhere: straight back)
     const hard = !!o.down;
@@ -17321,6 +17531,45 @@ Object.assign(Platformer.prototype, {
 });
 
 /* =============================================================================
+ * 16g. PLATFORMER SLIPPING GRIP  the side views' body, holding on by its hands (a lip, a wall it clings to, a ladder,
+ *    a rope, bars), does not let go at the first hit, as the ground views' does not (section 19, by the same names).
+ *    new E.Platformer({ gripSlip: true }) has it; without it a hit there is a fall, as it was.
+ *      a first hit   (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for
+ *                    slipTime seconds (.45) and slaps back on. slipHand says which (1: the right, -1: the left; they
+ *                    take turns) and the rig's state says slipHand. With a hand off it neither climbs nor jumps;
+ *                    down still lets go, as it does.
+ *      a second      while a hand is off, or within gripRest seconds (3) of the last slip, knocks it off.
+ *    kickOff: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards,
+ *    as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second.
+ *    In a section of its own: a copy whose game writes neither can drop it.
+ * ============================================================================= */
+Object.assign(Platformer.prototype, {
+  // does it hold on by its hands?
+  _gsHeld() { return !!(this.hanging || this.clinging || this.climbing || this.onRope || this.onBars); },
+  // a hit on its hold: true where its grip holds (a first one is a slip)
+  _gsMiss(hit) {
+    if (this._gsT > 0) return !hit;
+    if (this._gsU > 0) return false;
+    const def = (v, d) => v === undefined ? d : v;
+    this._gsH = this._gsH === 1 ? -1 : 1; this._gsT = def(this.slipTime, .45); this._gsU = Math.max(1e-6, def(this.gripRest, 3));
+    /** slipHand: with gripSlip (section 16g), the hand that has lost its hold: 1 the right, -1 the left, 0 neither */
+    this.slipHand = this._gsH;
+    return true;
+  },
+  // the step's start (update's): the hand comes back; a kick's word dies away. True while a hand is off its hold
+  _gsEnd(dt) {
+    if (this._koT > 0) this._koT = Math.max(0, this._koT - dt);
+    if (!this.gripSlip) return false;
+    if (!this._gsHeld()) { this._gsT = this._gsU = 0; this.slipHand = 0; return false; }
+    if (this._gsT > 0) this._gsT = Math.max(0, this._gsT - dt); else if (this._gsU > 0) this._gsU = Math.max(0, this._gsU - dt);
+    this.slipHand = this._gsT > 0 ? this._gsH : 0;
+    return this._gsT > 0;
+  },
+  // the rig's state: a hand off its hold, a kick off a hang
+  _gsRig() { const o = {}; if (this.slipHand) o.slipHand = this.slipHand; if (this._koT > 0) o.kickOff = this._koT / .25; return o; }
+});
+
+/* =============================================================================
  * 17. BODY  ground-plane physics for top-down, isometric and brawler games:
  *    velocity, friction, wall bounce, knockback and real jumping (z) onto blocks.
  *      const b = new E.Body({ x, y, r: 5 });   b.vx = ...; b.update(dt, map);
@@ -17338,6 +17587,8 @@ class Body {
    *  mover, the one step its flight ends on the ground or at a wall; riding: the solid shape under its feet (map.solid's),
    *  or null: one that map.moveSolid moves takes it along (section 21g) */
   constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false, riding: null }, o); advise(E.Mover && this instanceof E.Mover ? 'E.Mover' : 'E.Body', o, this.constructor, { from: 'this' }); }
+  /** put it somewhere, standing still (a teleport, a checkpoint, a test's start): place(x, y, z), z the top it stands on */
+  place(x, y, z = 0) { return Object.assign(this, { x, y, z, vx: 0, vy: 0, vz: 0, onGround: true, groundZ: z, landed: false, hitWall: false }); }
   /** add an impulse (knockback, explosion): push(vx, vy, vz) */
   push(ix, iy, iz = 0) { this.vx += ix; this.vy += iy; if (iz) { this.vz += iz; this.onGround = false; } return this; }
   /** leave the ground with upward speed v (only when standing). Returns true if it jumped */
@@ -17585,6 +17836,9 @@ Object.assign(ACTIONS, {
  *    RAILS (rails: [{ x, y, z, x2, y2, z2 }]): a jump up into a rail overhead takes hold of it (onRail): it goes hand
  *    over hand under it, swings off at a run and drops: monkey bars, a rope between two posts; a rail with slide:
  *    true is a line it slides down, a zip line: section 17p.
+ *    LADDERS (ladders: [{ x, y, z, h, face }]): the stick held into a ladder takes hold of it (onLadder): it climbs
+ *    and climbs down, slides down with sprint held, goes over its top and comes back down from it, and leaps off:
+ *    section 19b.
  *    ANALOG (analog: true): its speed follows the stick's push from a creep to a run and the sprint trigger's travel
  *    on to a sprint; it gathers speed and brakes with weight, turns in an arc at a run, leans into its turns and
  *    its starts, and skids out of a run thrown the other way; its rig walks and runs the natural gait: section 17q.
@@ -17653,6 +17907,12 @@ class Mover extends Body {
      *  pole's top, as a share of jumpSpeed (1.2); tire.pole: stamina a second on a pole's side costs (0: none); rails:
      *  the rails it goes under hand over hand ([{ x, y, z: the height its hands hold it at, x2, y2, z2: its far end
      *  (z2: z), slide: true for a line it slides down, or that line's own top speed }], or null: section 17p);
+     *  ladders: the ladders it climbs ([{ x, y: its foot, against its wall, face: the way it faces, out from the
+     *  wall (an angle on the ground), z: its foot's height (0), h: its height, w: its width (10), rungs: how far
+     *  apart its rungs are (8), over: false for a top that leads nowhere }], or null: section 19b); onLadder: the
+     *  ladder it is on, or null (caught: true on the step it takes hold); ladderSpeed, ladderSlide: its speed up
+     *  and down a ladder, and sliding down one with sprint held (60; 150); ladderMount: seconds over a ladder's top,
+     *  or back down from it (.4);
      *  onRail: the rail it hangs from, or null (caught: true on the step it takes hold); railSpeed: its speed under a
      *  rail (34); railSlide: its top speed down a line (150); tire.rail: stamina a second under a rail costs (0:
      *  none); analog: its speed follows the stick and the trigger, with weight (true: section 17q); analogAccel,
@@ -17685,7 +17945,7 @@ class Mover extends Body {
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
       staminaMax: 0, staminaRegen: 35, tire: Object.assign({}, MOVER_TIRE), exhausted: false, acrobatics: false, trick: null, jumpN: 0, skidding: false, slammed: false, bonked: false,
       grab: false, holding: null, lifting: false, threw: false, lively: false, pushing: null, teetering: null, balancing: false, panting: false, fidget: null, idle: 0,
-      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false, shove: false, shoving: null, pulling: false, shoveStep: 0, swinging: null, poles: null, onPole: null, rails: null, onRail: null,
+      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false, shove: false, shoving: null, pulling: false, shoveStep: 0, swinging: null, poles: null, onPole: null, rails: null, onRail: null, ladders: null, onLadder: null,
       analog: false, analogAccel: 340, analogBrake: 420, analogTurn: 7, analogSkid: 330, analogCurve: 1, sprintK: 0, lean: 0, bank: 0, tired: 0, limp: 0, wade: false, wadeDepth: 4.5, wading: 0, crawl: false, crawling: false, lock: null, lockSpeed: .72, lockStance: 'ready', notice: null, noticeRange: 56, noticed: null }, o);
     if (this.stamina === undefined) this.stamina = this.staminaMax;   // stamina: what is left (full to start)
     this._coy = 0; this._jb = 0; this._peak = this.z; this._land = 0; this._leap = false;
@@ -17718,12 +17978,14 @@ class Mover extends Body {
     if (!A.done && (this._busy() || (A._ground && !this.onGround) || A._out({ move: Math.hypot(this._lvX, this._lvY) > .08, jump: this._lvJ, crouch: this.crouch }))) A.cancel();
     if (!A.update(dt) && this.doing === A) this.doing = null;
   }
-  _busy() { return !!((this.action && !this.action.done) || this.stun > 0 || this.downed || this.bonking || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.heldBy || this.thrown || this.inHazard || this.gliding || this.trick); }
+  _busy() { return !!((this.action && !this.action.done) || this.stun > 0 || this.downed || this.bonking || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.heldBy || this.thrown || this.inHazard || this.gliding || this.trick); }
   /** a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist
    *  far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null */
   dodge(dir, dist = 34) { if (this.action || !this.onGround || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging) return null; return this.play('roll', { dir: dir === undefined ? this.facing : dir, dist, map: this._m }); }
+  /** put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands */
+  place(x, y, z = 0) { this.lastSafe = { x, y, z }; this.respawn(); this.groundZ = z; return this; }
   /** back to the last safe spot (after water, a pit, a fall it shouldn't survive) */
-  respawn() { this._letGo(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, bonking: null }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
+  respawn() { this._letGo(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, onLadder: null, bonking: null }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
   /** throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in
    *  the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet.
    *  Returns true when it dived */
@@ -17782,7 +18044,7 @@ class Mover extends Body {
   _tire(kind, k) {
     if (!this.staminaMax) return true;
     this.stamina = Math.max(0, this.stamina - (this.tire[kind] || 0) * k); if (this.stamina <= 0) this.exhausted = true;
-    return this.stamina > 0;
+    return this.stamina > 0 || !!(this.gripSlip && this._gsMiss && (kind === 'climb' || kind === 'hang' || kind === 'pole' || kind === 'rail') && this._gsMiss());   // (out of breath on a hold, a first miss is a slipped grip: section 19)
   }
   /** one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into
    *  ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed, jump:
@@ -17812,10 +18074,12 @@ class Mover extends Body {
     if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
     if (this.shove && this._shPost) this._shPost(dt, map);   // (a block it shoves: section 17m)
     if (this.swinging && this._sgPost) this._sgPost(dt, map);   // (on its feet at a rope's end: section 17n)
-    if (this.poles && this._plAir && !this.onPole && !this.onRail && !this._gbIn) this._plAir(dt, map);   // (a pole in reach in the air: section 17o)
+    if (this.poles && this._plAir && !this.onPole && !this.onRail && !this.onLadder && !this._gbIn) this._plAir(dt, map);   // (a pole in reach in the air: section 17o)
     if (this.rails && this._rlAir && !this._gbIn) this._rlAir(dt, map);   // (a rail its hands come to in the air: section 17p)
+    if (this.ladders && this._ldAir && !this.onLadder && !this._gbIn) this._ldAir(dt, map);   // (a ladder it stands at or flies at: section 19b)
     if (this._twStep && !this._gbIn) this._twStep(dt, ctl, v0);   // (a twirl: section 17l; v0: a jump is told by its rise)
     if (wo0 !== null) this._woPost(wo0);
+    if ((this.gripSlip || this._koT > 0) && this._gsEnd) this._gsEnd(dt, map);   // (a hand off its hold comes back: section 19)
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
   }
@@ -17836,7 +18100,7 @@ class Mover extends Body {
     if (this.grab && this._gbPre && !this._gbIn && this._gbPre(dt, map, ctl, view)) return this;   // (its hands full: section 17f)
     this.fell = 0; this.hurt = false; this._land = 0; this.caught = false;
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt);   // (after a stomp: section 17k)
-    if (this.heldBy) { this.hanging = this.swinging = this.onPole = this.onRail = null; return this; }   // carried: its carrier places it (and it has let go of any lip, rope, pole or rail)
+    if (this.heldBy) { this.hanging = this.swinging = this.onPole = this.onRail = this.onLadder = null; return this; }   // carried: its carrier places it (and it has let go of any lip, rope, pole or rail)
     if (!this.lastSafe && map && this.onGround && !this.action && map.standable(this.x, this.y, this.z, this.r) && !(map.solids && map._under && (map._under(this) || 0).moved)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (where it starts, before a jump on its first step; not on a solid that moves: section 21g)
     let mx = 0, my = 0, sprint = false, jumpPressed = false, crouchPressed = false, raw = [0, 0], spK = 0;
     const v = view || (E.current && E.current.view);
@@ -17849,8 +18113,10 @@ class Mover extends Body {
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
+    if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 19)
     if (this.onPole && this._plStep && this._plStep(dt, map, raw, v, mx, my, jumpPressed, crouchPressed)) return this;   // (on a pole: section 17o)
     if (this.onRail && this._rlStep && this._rlStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (under a rail: section 17p)
+    if (this.onLadder && this._ldStep && this._ldStep(dt, map, raw, mx, my, sprint, jumpPressed, crouchPressed)) return this;   // (on a ladder: section 19b)
     if (this.swinging && this._sgStep && this._sgStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (hung from a point: section 17n)
     if ((this.stun > 0 || this.downed || this.mercy > 0) && this._knStep && this._knStep(dt, map, jumpPressed)) return this;   // (knocked: section 17h)
     if (this.bonking && this._bkStep && this._bkStep(dt, map, jumpPressed)) return this;   // (thrown back off a wall: section 17s)
@@ -17893,7 +18159,7 @@ class Mover extends Body {
       if (this.cut < 1 && this._jcGo) this._jcGo();   // (as high as the button is held: section 17r)
     }
     const tr = this.traction && this._trPre && this.onGround && map && !this.gliding ? this._trPre(map) : null;   // (slippery ground: section 17y)
-    if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole or swung off a rail, it keeps its speed: sections 17n, 17o, 17p)
+    if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my)) && !(this._ldFl && this._ldFling && this._ldFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole, swung off a rail or leapt off a ladder, it keeps its speed: sections 17n, 17o, 17p, 19b)
       if (an && this.onGround && !this.gliding) this._anRun(dt, mx, my, len, moving);   // (on the ground an analog body runs its own way: section 17q)
       else if (this.airSteer && this._asAir && !this.onGround && !this.gliding) this._asAir(dt, mx, my, len, moving, an);   // (in the air, by what it committed to: section 17t)
       else {
@@ -18034,6 +18300,7 @@ class Mover extends Body {
   /** the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing
    *  action's pose; extra is merged over it */
   rigState(extra) {
+    if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
@@ -18048,6 +18315,7 @@ class Mover extends Body {
     if (this.hanging && this._lgRig) return this._lgRig(extra);   // (from a ledge: section 17j)
     if (this.onPole && this._plRig) return this._plRig(extra);   // (on a pole: section 17o)
     if (this.onRail && this._rlRig) return this._rlRig(extra);   // (under a rail: section 17p)
+    if (this.onLadder && this._ldRig) return this._ldRig(extra);   // (on a ladder: section 19b)
     if (this.swinging && !this.onGround && (this.swinging._w || this.swinging.taut) && this._sgRig) return this._sgRig(extra);   // (hung on a rope: section 17n)
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if ((this.sliding || this._hsScr) && this._hsRig) return this._hsRig(extra);   // (down a hill on its seat, or scrabbling at one: section 17x)
@@ -18115,7 +18383,7 @@ Object.assign(Mover.prototype, {
   // the dive: thrown forward, flat out (a: the way, its facing by default)
   _acDive(a) {
     const t = this.trick, g = this.onGround, J = this.jumpSpeed;
-    if (!this._ac('dive') || this.action || this.wall || this._acDv || t === 'dive' || t === 'slide' || t === 'slam' || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging || this.onPole || this.onRail) return false;
+    if (!this._ac('dive') || this.action || this.wall || this._acDv || t === 'dive' || t === 'slide' || t === 'slam' || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging || this.onPole || this.onRail || this.onLadder) return false;
     if (a === undefined) a = this.facing;
     const v = Math.max(Math.hypot(this.vx, this.vy), this.diveSpeed || this.run * 1.6);
     this.vx = Math.cos(a) * v; this.vy = Math.sin(a) * v; this.vz = g ? J * .42 : Math.max(this.vz, 0) * .35 + J * .3; this.facing = a;
@@ -18235,7 +18503,8 @@ Object.assign(Mover.prototype, {
  *    putDown(), or crouch on the ground, sets it down ahead (grab: { down: false } leaves crouch out of it). A fall
  *    that hurts, deep water, an action played (a dodge, a takedown), a dive and respawn() let go of it; so does the game,
  *    with thing.heldBy = null. The thing has heldBy while it is carried (an E.Body, or an E.Mover, then stands still in
- *    the hands), thrown while it flies and crashed the step that ends (E.Body). Its numbers: holdSpeed, holdZ,
+ *    the hands), thrown while it flies and crashed the step that ends, at a wall or on the ground (E.Body); whom it hits on
+ *    its way is the game's to see: if (c.thrown && E.overlap(c, foe) && Math.abs(c.z - foe.z) < 30) { hurt(foe); c.thrown = null; }. Its numbers: holdSpeed, holdZ,
  *    tossSpeed, tossUp (the Mover's fields).
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hold and the throw are its poses: a copy without the Platformer keeps them for these)
@@ -18355,7 +18624,7 @@ Object.assign(Mover.prototype, {
   // each step, once the body has moved: what it is doing besides moving. It reads the step and moves nothing
   _lv(dt, map) {
     const mx = this._lvX || 0, my = this._lvY || 0, ml = Math.hypot(mx, my), moving = ml > .08, g = this.onGround, sp = Math.hypot(this.vx, this.vy);
-    const free = !this.action && this._dw !== 0 && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging && !this.shoving && !this.swinging && !this.onPole && !this.onRail;
+    const free = !this.action && this._dw !== 0 && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging && !this.shoving && !this.swinging && !this.onPole && !this.onRail && !this.onLadder;
     const hold = (k, on, t) => (this[k] = on ? (this[k] || 0) + dt : 0) > t, min = this.dropMin === undefined ? 8 : this.dropMin;
     const low = (x, y) => !!map && this.z - map.groundAt(x, y, 0, this.z) >= min;   // is (x, y) over a drop from where it stands? (groundAt: what it would stand on there, a solid's top as well as a tile's; heightAt leaves out a solid raised off the floor, as a lift up its shaft, and every spot of it would be an edge)
     /** pushing: the wall face it stands pushing at (map.wall's: its facing is the angle into it), or null (section
@@ -18465,6 +18734,7 @@ Object.assign(Mover.prototype, {
   // knock: see mover.knock
   _knHit(from, o) {
     if (this.heldBy || (!o.force && (this.invulnerable || this.inHazard))) return false;
+    if (this.gripSlip && this._gsMiss && !o.down && !o.force && this._gsHeld() && this._gsMiss(true)) return true;   // (holding on, a first hit is a slipped grip: section 19)
     let dx = 0, dy = 0;
     if (typeof from === 'number') { dx = Math.cos(from); dy = Math.sin(from); }
     else if (Array.isArray(from)) { dx = from[0]; dy = from[1]; }
@@ -18478,7 +18748,7 @@ Object.assign(Mover.prototype, {
     if (this._acEnd) { this._acEnd(); this._acC = this._acSk = this._acBk = 0; this.jumpN = 0; this.slammed = this.bonked = false; }
     if (this.holding && this._gbLet) this._gbLet(this.holding, dx * sp * .3, dy * sp * .3, 60);   // (what it carried drops the way it was hit)
     if (this.wall) this.onGround = false;
-    this.wall = this.hanging = this.onPole = this.onRail = this.bonking = null; this.gliding = this.crouch = this.sprinting = this._leap = false; this._jb = this._coy = 0;
+    this.wall = this.hanging = this.onPole = this.onRail = this.onLadder = this.bonking = null; this.gliding = this.crouch = this.sprinting = this._leap = false; this._jb = this._coy = 0;
     this.vx = dx * sp; this.vy = dy * sp; this.vz = up; if (up > 0) this.onGround = false; this._peak = pk;
     if (o.turn !== false) this.facing = Math.atan2(-dy, -dx);
     this.stun = hard ? 0 : o.stun !== undefined ? o.stun : .3; this.downed = hard; this.mercy = o.mercy !== undefined ? o.mercy : .6;
@@ -18707,7 +18977,7 @@ Object.assign(Mover.prototype, {
     const tx = H.ny, ty = -H.nx, tw = -(mx * H.nx + my * H.ny), ml = Math.hypot(mx, my), K = this._lgK; let al = mx * tx + my * ty, free = true;   // (the stick toward the wall, and along it to the body's right)
     if (K) { if (ml > .3 && (mx * K[0] + my * K[1]) / ml > .6) { al = K[2]; free = false; } else this._lgK = null; }   // (round a corner, or lowered from the top: the stick still held the way it was goes on as it did)
     if (jumpPressed) {
-      if (free && tw < -.4) { this._lgGo(); this.vz = this.jumpSpeed * .8; this.vx = H.nx * this.run * .9; this.vy = H.ny * this.run * .9; this.facing = Math.atan2(H.ny, H.nx); }   // kick off backwards
+      if (free && tw < -.4) { this._lgGo(); this.vz = this.jumpSpeed * .8; this.vx = H.nx * this.run * .9; this.vy = H.ny * this.run * .9; this.facing = Math.atan2(H.ny, H.nx); if (this.kickOff) this._koT = .25; }   // kick off backwards (with kickOff the rig is told: section 19)
       else this._lgUp(map);
       return;
     }
@@ -18767,7 +19037,7 @@ Object.assign(Mover.prototype, {
   // stomp(thing, o): see mover.stomp
   _smHit(thing, o) {
     if (!thing || thing === this || thing === this.holding || thing.heldBy || this.heldBy) return false;
-    if (this.onGround || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.inHazard || this.downed || this.stun > 0) return false;
+    if (this.onGround || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.inHazard || this.downed || this.stun > 0) return false;
     const t = this.trick; if (t === 'dive' || t === 'slide') return false;   // (head first)
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 16 : thing.h, top = (thing.z || 0) + th, more = !!this.stomped, v = (more ? this._smF : this.vz) - (thing.vz || 0);   // (more: another thing on the step of a stomp, by the fall it had)
     if (!(v < 0)) return false;
@@ -18787,7 +19057,7 @@ Object.assign(Mover.prototype, {
   // each step after a stomp: the step's word goes, the spring's moment runs out, and the count ends where it stands
   // or takes hold of something
   _smNew(dt) {
-    const over = this.onGround || this.action || this.wall || this.hanging || this.swimming || this.onPole || this.onRail || this.inHazard || this.heldBy || this.stun > 0;
+    const over = this.onGround || this.action || this.wall || this.hanging || this.swimming || this.onPole || this.onRail || this.onLadder || this.inHazard || this.heldBy || this.stun > 0;
     this.stomped = false; if (over) this.stompN = 0;
     this._smT = over ? 0 : Math.max(0, (this._smT || 0) - dt);
   },
@@ -18839,7 +19109,7 @@ Object.assign(Mover.prototype, {
   _twAsk() { this._twQ = true; return !(this._twT > 0) && !(this._twCD > 0) && !this._twNo(); },
   // may it not twirl now? 0: it may; 1: no; 2: no, it holds on to something (and a twirl in the air lifts it again)
   _twNo() {
-    if (this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail) return 2;
+    if (this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder) return 2;
     const t = this.trick;
     return this.action || this.gliding || this.stun > 0 || this.downed || this.bonking || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
   },
@@ -19006,7 +19276,7 @@ Object.assign(Mover.prototype, {
     if (this.holding && this._gbLet) this._gbLet(this.holding);   // (it takes both hands)
     if (this.trick && this._acEnd) this._acEnd();
     if (this.shoving && this._shEnd) this._shEnd();
-    this.wall = this.hanging = this.onPole = this.onRail = null; this.gliding = this._leap = this.crouch = false; this._jb = 0; this._sgFl = this._sgG = 0; this._sgC = true;   // (a crouch held as it takes hold is no press)
+    this.wall = this.hanging = this.onPole = this.onRail = this.onLadder = null; this.gliding = this._leap = this.crouch = false; this._jb = 0; this._sgFl = this._sgG = 0; this._sgC = true;   // (a crouch held as it takes hold is no press)
     const Z = this.swingZ === undefined ? 33 : this.swingZ, d = Math.max(4, Math.hypot(this.x - x, this.y - y, this.z + Z - z)), sp = Math.hypot(this.vx, this.vy), o = Math.hypot(x - this.x, y - this.y);
     if (sp > 20) this.facing = Math.atan2(this.vy, this.vx); else if (o > 2) this.facing = Math.atan2(y - this.y, x - this.x);   // (it faces the way it goes, or the point)
     this.swinging = { x, y, z, L: d, len: len > 0 ? Math.max(4, len) : d, taut: false, _w: false };
@@ -19324,7 +19594,7 @@ HOOKS.pole = function (dt, s) {
  *    Not in the agent edition.
  *    Building for it (a rig of size 1): it hangs with its feet 33 under the rail, so a plain jump reaches one up to 66 over
  *    the floor, one under 39 is too low to hang from, and it swings off across some 36 to the next. A line whose lower end is
- *    36 or less over the floor sets it down running.
+ *    36 or less over the floor sets it down running; one that leaves a roof begins past its edge, or sets it down on that roof.
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hang is its pose: a copy without the Platformer keeps it for this)
 Object.assign(Mover.prototype, {
@@ -19365,7 +19635,7 @@ Object.assign(Mover.prototype, {
     if (this._rlFl && (this.onGround || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.heldBy || this.stun > 0 || this.downed)) this._rlFl = 0;   // (the swing's flight is over)
     if (this._rlCD > 0) { this._rlCD -= dt; return; }
     const rs = this.rails, t = this.trick;
-    if (!rs || !rs.length || z0 === undefined || this.onGround || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.gliding || this.holding || this.heldBy || this.inHazard || this.downed || this.stun > 0 || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout' || (this.exhausted && this.tire.rail > 0)) return;
+    if (!rs || !rs.length || z0 === undefined || this.onGround || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onLadder || this.gliding || this.holding || this.heldBy || this.inHazard || this.downed || this.stun > 0 || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout' || (this.exhausted && this.tire.rail > 0)) return;
     const r = this.r || 5, Z = this.swingZ === undefined ? 33 : this.swingZ, lo = Math.min(z0, this.z) + Z, hi = Math.max(z0, this.z) + Z;
     for (const R of rs) {
       const L = this._rlOf(R); if (!L) continue;
@@ -19543,7 +19813,7 @@ Object.assign(Mover.prototype, {
   // after the step (update's; from: [vx, vy, facing] before it): how it leans. Forward as it gathers speed, back as
   // it brakes, into a turn by how fast it turns and runs; upright in the air, in an action, on a wall, afloat
   _anPost(dt, from, map) {
-    const free = this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.heldBy && !(this.stun > 0) && !this.downed && !this.trick && !this.crawling;
+    const free = this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !(this.stun > 0) && !this.downed && !this.trick && !this.crawling;
     let tl = 0, tb = 0;
     if (free && dt > 0) {
       const c = Math.cos(this.facing), s = Math.sin(this.facing), sp = Math.hypot(this.vx, this.vy);
@@ -19634,7 +19904,8 @@ Object.assign(Mover.prototype, {
 Object.assign(Mover.prototype, {
   // the end of a step (update's; b0: its speed before it): has it met a wall flat out? A dive's own bonk counts
   _bkMeet(map, b0) {
-    if (this.bonking || this.action || this.heldBy || this.thrown || this.hanging || this.wall || this.swimming || this.swinging || this.onPole || this.onRail || this.shoving || this.gliding || this.inHazard || this.stun > 0 || this.downed) return;
+    if (this.bonking || this.action || this.heldBy || this.thrown || this.hanging || this.wall || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.shoving || this.gliding || this.inHazard || this.stun > 0 || this.downed) return;
+    if (this.ladders && this._ldAt && this._ldAt()) return;   // (a ladder there is taken hold of, not run into: section 19b)
     const dove = this.bonked && this._acBk > 0, s0 = Math.hypot(b0[0], b0[1]), at = this.bonkAt === undefined ? this.sprintSpeed * .9 : this.bonkAt, r = this.r || 5;
     let hx, hy;
     if (dove) { hx = b0[0] / (s0 || 1); hy = b0[1] / (s0 || 1); }   // (the acrobatics' own test has passed: section 17e)
@@ -19783,7 +20054,7 @@ Object.assign(Mover.prototype, {
 Object.assign(Mover.prototype, {
   // the step's end (update's; was: on the ground before the step): has it gone off an edge, and does it fall free still?
   _woPost(was) {
-    const free = !(this.onGround || this.vz > 0 || this.heldBy || this.wall || this.hanging || this.swimming || this.onPole || this.onRail || this.swinging || this.action || this.stun > 0 || this.downed || this.bonking || this.gliding || this.trick || this._leap || this.inHazard);
+    const free = !(this.onGround || this.vz > 0 || this.heldBy || this.wall || this.hanging || this.swimming || this.onPole || this.onRail || this.onLadder || this.swinging || this.action || this.stun > 0 || this.downed || this.bonking || this.gliding || this.trick || this._leap || this.inHazard);
     /** offEdge: with walkOff (section 17v), true while it falls free off an edge it left with no jump: from the step
      *  its feet leave the ground until it lands, jumps, is caught or is hit */
     this.offEdge = free && (was || !!this.offEdge);
@@ -19980,6 +20251,234 @@ Object.assign(Mover.prototype, {
   },
   // the rig's state braced against the floor (rigState's)
   _brRig() { return this.braceDir === null || this.braceDir === undefined ? { brace: this.bracing, braceBy: 'floor' } : { brace: this.bracing, braceBy: 'floor', braceDir: angDiff(this.facing, this.braceDir) }; }
+});
+
+/* =============================================================================
+ * 19. MOVER SLIPPING GRIP  the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder),
+ *    does not let go at the first miss. new E.Mover({ gripSlip: true }) has it; without it a miss is a fall, as it was.
+ *      a miss     out of breath on its hold (tire: climb, hang, pole, rail), or hit there (knock, but for a hit that
+ *                 throws it down: { down: true }). The first is a slip: one hand loses its hold for slipTime seconds
+ *                 (.45), on a wall the body drops slipDrop (4), and the hand slaps back on. slipHand says which
+ *                 meanwhile (1: the right, -1: the left; they take turns), and the rig's state says slipHand. With
+ *                 a hand off it neither climbs nor jumps; a crouch still lets go, as it does.
+ *      a second   lets go: out of breath, that is the step the hand is back (the slip is its warning); hit, any hit
+ *                 while a hand is off or within gripRest seconds (3) of the last slip. Then it holds quietly long
+ *                 enough and a hit is a first miss again. knock answers true for a hit a slip took: the game counts it.
+ *    kickOff: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards,
+ *    as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and
+ *    the feet that push: the figure's).
+ *    In a section of its own: a copy whose game writes neither can drop it. (The ground views' body goes on here from
+ *    section 17z, as 19, 19b and so on: 17 has no letter left.)
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // does it hold on by its hands?
+  _gsHeld() { return !!(this.wall || this.hanging || this.onPole || this.onRail || this.onLadder); },   // (a ladder: section 19b)
+  // a miss (hit: it was hit; else it is out of breath this step): true where its grip holds. A first miss is a slip
+  _gsMiss(hit) {
+    if (this._gsT > 0) return !hit;   // (a hand is off: its breath is no second miss until the hand is back; a hit is)
+    if (this._gsU > 0) return false;   // (it slipped a moment ago: this one lets go)
+    const def = (v, d) => v === undefined ? d : v;
+    this._gsH = this._gsH === 1 ? -1 : 1; this._gsT = def(this.slipTime, .45); this._gsD = def(this.slipDrop, 4); this._gsU = Math.max(1e-6, def(this.gripRest, 3));
+    /** slipHand: with gripSlip (section 19), the hand that has lost its hold: 1 the right, -1 the left, 0 neither */
+    this.slipHand = this._gsH;
+    return true;
+  },
+  // the step's end (update's): the hand comes back, the body sags a little on a wall meanwhile; a kick's word dies away
+  _gsEnd(dt, map) {
+    if (this._koT > 0) this._koT = Math.max(0, this._koT - dt);
+    if (!this.gripSlip) return;
+    if (!this._gsHeld()) { this._gsT = this._gsU = 0; this.slipHand = 0; return; }   // (off its hold: the next hold starts fresh)
+    if (this._gsT > 0) {
+      this._gsT = Math.max(0, this._gsT - dt);
+      if (this._gsD > 0 && this.wall && map) { const d = Math.min(this._gsD, 40 * dt), fl = map.groundAt(this.x, this.y, this.r, this.z + HEIGHTS.step); this._gsD -= d; if (this.z - d > fl + 1) this.z -= d; }
+    } else if (this._gsU > 0) this._gsU = Math.max(0, this._gsU - dt);
+    this.slipHand = this._gsT > 0 ? this._gsH : 0;
+  },
+  // the rig's state: a hand off its hold, a kick off a hang
+  _gsRig() { const o = {}; if (this.slipHand) o.slipHand = this.slipHand; if (this._koT > 0) o.kickOff = this._koT / .25; return o; }
+});
+
+/* =============================================================================
+ * 19b. MOVER LADDERS  the ground views' body climbs a ladder, as the Platformer does (section 16b).
+ *    hero.ladders = [{ x, y, z, h, face, w, rungs }, ...] names them: x, y its foot, against the wall it leans on;
+ *    face the way it faces, out from that wall (an angle on the ground); z its foot's height (0); h its height;
+ *    w its width (10); rungs how far apart its rungs are (8). A ladder is what the game draws there: the list makes
+ *    nothing solid (the wall behind it is the map's).
+ *      getting on  from the foot: on the ground at its face, the stick held into it. In the air: moving or steered
+ *                  into it, it takes hold where it is (caught, that step; onLadder is the ladder): a jump at a
+ *                  ladder, a fall past one. From the top: standing on what its head leads to, the stick held out
+ *                  over the head at a walk or a run, it turns round and steps down onto it (a sprint runs off the
+ *                  top). Not with its hands full, gliding, in a dive or a slam, knocked, or just after it let go.
+ *      on it       it faces the ladder, its hands and feet on the rungs. The stick held into the ladder climbs and
+ *                  held away from it climbs down (ladderSpeed: 60 both ways); held neither way, up the screen
+ *                  climbs and down the screen climbs down. Down with sprint held slides, its hands and feet on the
+ *                  rails (ladderSlide: 150). An intent's move is a ground direction: into the ladder, or away. At
+ *                  the floor it stands; off the foot of a ladder hung over the floor it drops. A jump press leaps
+ *                  off backwards at a run (the stick's way, if it points away at all) and it keeps that speed until
+ *                  it lands, the stick steering and braking it; a crouch press lets go.
+ *      its top     climbing at the top takes it over onto what the head leads to (the ground at the top's height
+ *                  behind it): up with its hands on the top, then in over it, in ladderMount seconds (.4). A head
+ *                  that leads nowhere stops it with its hands at the top; ladder.over = false is one too.
+ *    A ladder the game moves takes it along (write its x, y and z); one taken out of the list, or a wall it is moved
+ *    into, lets go, and so does hero.onLadder = null. A hit, a hazard, an action, a rope, a respawn and being picked
+ *    up end it (with gripSlip a first hit is a slip: section 19). A ladder costs no stamina: it is a rest. On a
+ *    ladder it does not twirl, dive, stomp, glide, pick up or catch ledges; a wall met flat out with a ladder on it
+ *    is no bonk (section 17s); and its fall is counted from where it leaves the ladder.
+ *    The side views' body climbs its map's ladders already; rungs: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is
+ *    how far apart their rungs are, and with it its rig state says rungs and rungZ too.
+ *    The figure: rigState's climb, with rungs (how far apart they are), rungZ (how far its feet are above the rung
+ *    under them, 0 to rungs) and climbSlide while it slides; over the top overTop, 0 on the rungs to 1 on the top,
+ *    beside the hang and the crouch of a pull up. A leap off says kickOff where the body has that switch (section
+ *    19).
+ *    Not in the agent edition.
+ * ============================================================================= */
+const LADDER_HANG = 14;   // how far under a ladder's top its feet stop (its hands are on the top)
+Object.assign(Mover.prototype, {
+  // a ladder's numbers: [its foot, its top, the cosine and the sine of the way it faces, half its width, its rungs'
+  // spacing], or null for what is no ladder
+  _ldOf(l) {
+    if (!l) return null;
+    const z = +l.z || 0, h = +l.h, f = +l.face || 0, w = l.w > 0 ? +l.w : 10, n = l.rungs > 0 ? +l.rungs : 8;
+    return h > 0 && Number.isFinite(l.x) && Number.isFinite(l.y) && Number.isFinite(z + h + f + w + n) ? [z, z + h, Math.cos(f), Math.sin(f), w / 2, n] : null;
+  },
+  // is there no room at the spot for a body with its feet at z: a wall, a solid shape, the map's edge? Most of its
+  // width is asked for (it hangs a little off the wall), and deep water is no wall
+  _ldIn(map, x, y, z) {
+    if (!map || !map.collide) return false;
+    const q = this._ldQ || (this._ldQ = { x: 0, y: 0, z: 0, r: 0, h: 0 });
+    q.x = x; q.y = y; q.z = Math.max(z, HEIGHTS.step + .01); q.r = (this.r || 5) * .8; q.h = this.h; map.collide(q);
+    return Math.abs(q.x - x) + Math.abs(q.y - y) > 1e-6;
+  },
+  // let go of the ladder (cd: seconds it takes hold of none): a fall is counted from here
+  _ldOff(cd) { this.onLadder = null; this._ldM = this._ldMd = this._ldV = this._ldOx = this._ldOy = 0; this._ldS = false; this._ldCD = cd || 0; this._peak = this.z; },
+  // take hold of ladder l: on its rungs, or (top) from the top, turning round to step down onto it. Whatever it was
+  // doing is over
+  _ldTake(l, top) {
+    this.onLadder = l; this.caught = true; this._ldM = top ? 1 : 0; this._ldMd = top ? -1 : 0; this._ldV = this._ldFl = this._ldOx = this._ldOy = 0; this._ldS = false; this._ldC = !!this.crouch;   // (a crouch held as it takes hold is no press)
+    if (top) { this._ldTx = this.x; this._ldTy = this.y; }
+    this.vx = this.vy = this.vz = 0; this.onGround = this.gliding = this._leap = this.crouch = this.sprinting = false; this.riding = this._rdV = null;
+    this._peak = this.z; this._jb = this._coy = 0; if (this._acEnd) { this._acEnd(); this.jumpN = 0; }
+  },
+  // what its head leads to: where the body stands once over the top ({ x, y, z }), or null for a head that leads nowhere
+  _ldHead(map, l, L) {
+    if (l.over === false || !map || !map.groundAt) return null;
+    const r = this.r || 5, x = l.x - L[2] * (r + 2), y = l.y - L[3] * (r + 2), g = map.groundAt(x, y, r, L[1] + HEIGHTS.step);
+    return Math.abs(g - L[1]) <= HEIGHTS.step && (!map.standable || map.standable(x, y, g, r)) && !this._ldIn(map, x, y, g) ? { x, y, z: g } : null;
+  },
+  // the ladder its body is at: in front of its face, within its width, between its foot and its top (to take hold of
+  // from the foot or in the air; and for a wall met flat out, section 17s)
+  _ldAt() {
+    const ls = this.ladders; if (!ls || !ls.length) return null;
+    const r = this.r || 5;
+    for (const l of ls) {
+      const L = this._ldOf(l); if (!L) continue;
+      const dx = this.x - l.x, dy = this.y - l.y, out = dx * L[2] + dy * L[3], lat = dy * L[2] - dx * L[3];
+      if (Math.abs(lat) <= L[4] + 2 && out >= -1 && out <= r + 4 && this.z >= L[0] - 2 && this.z <= Math.max(L[0], L[1] - 8) + .5) return l;
+    }
+    return null;
+  },
+  // off its rungs (update's, once the step has moved it): a ladder it stands at or flies at is taken hold of, and from
+  // the top one whose head it stands at
+  _ldAir(dt, map) {
+    if (this._ldFl && (this.onGround || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.heldBy || this.stun > 0 || this.downed)) this._ldFl = 0;   // (the leap's flight is over)
+    if (this._ldCD > 0) { this._ldCD -= dt; return; }
+    const ls = this.ladders, t = this.trick;
+    if (!ls || !ls.length || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.gliding || this.holding || this.heldBy || this.inHazard || this.downed || this.stun > 0 || this.bonking || this.sliding || this.slipped > 0 || this.shoving || this.crawling || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout') return;
+    const r = this.r || 5, D = r + 1, mx = this._lvX || 0, my = this._lvY || 0, ml = Math.hypot(mx, my);
+    if (this.onGround && ml > .3 && !this.sprinting && !t) for (const l of ls) {   // from the top: the stick held out over its head
+      const L = this._ldOf(l); if (!L || Math.abs(this.z - L[1]) > HEIGHTS.step + .5 || (mx * L[2] + my * L[3]) / ml <= .5) continue;
+      const dx = this.x - l.x, dy = this.y - l.y, out = dx * L[2] + dy * L[3], lat = dy * L[2] - dx * L[3];
+      if (Math.abs(lat) > L[4] + 2 || out > 1 || out < -(r + 8) || this._ldIn(map, l.x + L[2] * D, l.y + L[3] * D, Math.max(L[0], L[1] - LADDER_HANG))) continue;   // (not at its head, or no room to hang under it)
+      this._ldTake(l, true); return;
+    }
+    const l = this._ldAt(); if (!l) return;
+    const L = this._ldOf(l), into = -(mx * L[2] + my * L[3]);
+    if (this.onGround ? !(ml > .3 && into / ml > .5) : !(-(this.vx * L[2] + this.vy * L[3]) > 5 || into > .3)) return;   // (on the ground the stick held into it; in the air moving or steered into it)
+    const z = Math.max(this.z, L[0]), px = l.x + L[2] * D, py = l.y + L[3] * D;
+    if (this._ldIn(map, px, py, z)) return;   // (no room to hang there)
+    const ox = this.x - px, oy = this.y - py;
+    this._ldTake(l); this._ldOx = ox; this._ldOy = oy; this.z = this._peak = z; this._ldH = z - L[0]; this.facing = Math.atan2(-L[3], -L[2]);
+  },
+  // leapt off a ladder (step's): its speed stays its own until it lands, the stick steering and braking it, no faster
+  // than it flies or runs. True while it flies
+  _ldFling(dt, mx, my) {
+    if (this.onGround || this.gliding || this.trick) { this._ldFl = 0; return false; }
+    const ml = Math.hypot(mx, my); if (!(ml > .08)) return true;
+    const s0 = Math.hypot(this.vx, this.vy), a = this.airAccel * dt; this.vx += mx / ml * a; this.vy += my / ml * a;
+    const s1 = Math.hypot(this.vx, this.vy), cap = Math.max(s0, this.run); if (s1 > cap) { this.vx *= cap / s1; this.vy *= cap / s1; }
+    return true;
+  },
+  // one step on a ladder (step's; raw: the stick as the screen shows it; mx, my: the same stick as a ground
+  // direction): true when the ladder had the step, false when what else has it let it go
+  _ldStep(dt, map, raw, mx, my, sprint, jumpPressed, crouchPressed) {
+    const l = this.onLadder, L = this._ldOf(l), r = this.r || 5, drop = crouchPressed && !this._ldC; this._ldC = crouchPressed;   // (a press: an intent holds its crouch down)
+    if (!L || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.stun > 0 || this.downed || this.inHazard || !this.ladders || !this.ladders.indexOf || this.ladders.indexOf(l) < 0) { this._ldOff(.35); return false; }
+    if (!(dt > 0)) return true;
+    if (this.trick && this._acEnd) this._acEnd();
+    this.gliding = this._leap = this.crouch = this.sprinting = this.onGround = false; this._coy = 0; this.vx = this.vy = this.vz = this._ldV = 0; this._ldS = false;
+    const def = (v, d) => v === undefined ? d : v, foot = L[0], top = L[1], c = L[2], s = L[3], D = r + 1, zmax = Math.max(foot, top - LADDER_HANG), ml = Math.hypot(mx, my), fa = Math.atan2(-s, -c);
+    const ox = this._ldOx || 0, oy = this._ldOy || 0, ol = Math.hypot(ox, oy), ok = ol > 1e-6 ? Math.max(0, ol - 80 * dt) / ol : 0; this._ldOx = ox * ok; this._ldOy = oy * ok;   // (from where it took hold it comes to the ladder's middle)
+    const px = l.x + c * D + this._ldOx, py = l.y + s * D + this._ldOy;
+    // over its top, and back down from it: up beside the ladder with its hands on the top, then in over it
+    if (this._ldMd) {
+      const u = this._ldM = clamp(this._ldM + this._ldMd * dt / Math.max(1e-3, def(this.ladderMount, .4)), 0, 1), k = clamp((u - .5) / .5, 0, 1);
+      this.x = lerp(px, this._ldTx, k); this.y = lerp(py, this._ldTy, k); this.z = this._peak = lerp(zmax, top, Math.min(1, u / .5));
+      this.facing = this._ldMd > 0 || u <= .5 ? fa : approachAng(this.facing, fa, 12 * dt);   // (coming down from the top it turns round)
+      if (u < 1 && this._ldIn(map, this.x, this.y, this.z)) { this._ldOff(.35); if (map.collide) map.collide(this); return true; }   // (the ladder has moved it into a wall)
+      if (u <= 0) { this._ldMd = 0; this._ldH = this.z - foot; }
+      else if (u >= 1) {   // on the top: it stands on what is there
+        const g = map && map.groundAt ? map.groundAt(this.x, this.y, r, top + HEIGHTS.step) : -1e9, on = Math.abs(g - top) <= HEIGHTS.step;
+        this._ldOff(.2); if (on) { this.z = this._peak = g; this.onGround = true; }
+      }
+      return true;
+    }
+    // on its rungs: it goes with the ladder (one that moves), then climbs, slides, leaps off or lets go
+    this.z = Math.max(foot, foot + (this._ldH || 0)); if (this.z > zmax) this.z = Math.max(zmax, this.z - 60 * dt);   // (caught with its hands over the top, or the ladder grown shorter: it settles under it)
+    this.x = px; this.y = py; this.facing = fa;
+    if (this._ldIn(map, this.x, this.y, this.z)) { this._ldOff(.35); if (map.collide) map.collide(this); return true; }   // (moved into a wall: it lets go)
+    this._ldH = this.z - foot; this._peak = this.z;
+    if (drop) { this._ldOff(.35); return true; }   // let go: it falls
+    if (jumpPressed) {   // leap off: straight off the ladder backwards, or the stick's way when it points away at all
+      const away = ml > .3 && (mx * c + my * s) / ml > .1, kx = away ? mx / ml : c, ky = away ? my / ml : s;
+      this._ldOff(.3); this._jb = 0; this.vx = kx * this.run; this.vy = ky * this.run; this.vz = this.jumpSpeed * .85; this.facing = Math.atan2(ky, kx); this._ldFl = 1;
+      if (this.kickOff) this._koT = .25;   // (the kick's word: section 19)
+      this._fall(dt, map); return true;
+    }
+    const into = -(mx * c + my * s), up = Math.abs(into) > .3 ? clamp(into, -1, 1) : raw[2] ? 0 : -clamp(raw[1] || 0, -1, 1);   // (into the ladder or away from it; else up or down the screen)
+    if (Math.abs(up) > .08) {
+      const slide = up < -.3 && sprint, v = slide ? -def(this.ladderSlide, 150) : up * def(this.ladderSpeed, 60); let nz = this.z + v * dt;
+      if (up > 0) {
+        if (this.z >= zmax) { nz = this.z; const T = this._ldHead(map, l, L); if (T) { this._ldMd = 1; this._ldTx = T.x; this._ldTy = T.y; } }   // (its hands at the top: over it, where the head leads somewhere)
+        else { nz = Math.min(nz, zmax); if (this._ldIn(map, this.x, this.y, nz)) nz = this.z; else this._ldV = v; }   // (not up into what is in the way)
+      }
+      else {
+        const floor = map && map.groundAt ? map.groundAt(this.x, this.y, r, nz + HEIGHTS.step) : -1e9;
+        if (nz <= floor + .5) {   // the floor: it stands on it
+          this._ldOff(.2); this.z = this._peak = floor; this.onGround = true;
+          if (floor <= HEIGHTS.step && map && map.blocked) { const cx = Math.floor(this.x / map.T), cy = Math.floor(this.y / map.T); if (map.cell(cx, cy) === 0 && map.blocked[cy * map.w + cx]) this.inHazard = true; }   // (down into deep water)
+          return true;
+        }
+        if (nz < foot) { this.z = foot; this._ldOff(.35); return true; }   // (off the foot of a ladder hung over the floor: it drops)
+        this._ldV = v; this._ldS = slide;
+      }
+      this.z = nz; this._ldH = nz - foot; this._peak = nz;
+    }
+    return true;
+  },
+  // the rig's state on a ladder (rigState's): on its rungs the climb, the hands keeping pace with it, and where its
+  // feet are between two rungs; sliding, the climb held still; over the top a pull up, then a crouch
+  _ldRig(extra) {
+    const L = this._ldOf(this.onLadder), u = this._ldM || 0, st = { x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: 0, facing: this.facing, air: false };
+    if (!L) return Object.assign(st, extra);
+    if (u > 0) Object.assign(st, u < .5 ? { hang: true, hangZ: L[1] - this.z } : { crouch: true }, { overTop: u });
+    else { const n = L[5], h = this.z - L[0]; Object.assign(st, { climb: true, vz: this._ldS ? 0 : Math.abs(this._ldV || 0), rungs: n, rungZ: ((h % n) + n) % n }); if (this._ldS) st.climbSlide = true; }
+    return Object.assign(st, extra);
+  }
+});
+// the side views' body says the rungs of the ladder it is on (rigState's; new E.Platformer({ rungs: 8 })): how far
+// apart they are, and how far its feet are above the one under them
+Object.assign(Platformer.prototype, {
+  _ldRig() { const n = +this.rungs; return { rungs: n, rungZ: ((this.z % n) + n) % n }; }
 });
 
 /* =============================================================================
@@ -21472,7 +21971,7 @@ TileMap.prototype._carry = function (b, dt) {
   const s = b.riding, p = b._rdP, v = b._rdV;
   if (b._rdL) b._rdL = null;
   if (v) {
-    if (b.onGround || b.heldBy || b.action || b.wall || b.hanging || b.swimming || b.gliding || b.swinging || b.onPole || b.onRail || !(dt > 0)) b._rdV = null;   // (down again, or a move of its own has it)
+    if (b.onGround || b.heldBy || b.action || b.wall || b.hanging || b.swimming || b.gliding || b.swinging || b.onPole || b.onRail || b.onLadder || !(dt > 0)) b._rdV = null;   // (down again, or a move of its own has it)
     else { b.x += v[0] * dt; b.y += v[1] * dt; }
   }
   if (!s) return;
@@ -49183,7 +49682,7 @@ game.go("title")}]].filter(Boolean)}const UI_rowH=()=>UI_bh(UI_tall()?clamp(UI_f
 const PAUSE_lost=()=>E.lang.big&&ED.heroes.length>1&&JOIN_padGone()?5:0
 const PAUSE_gap=()=>E.lang.big?1:2
 const PAUSE_rows=(n,H=game.H)=>{const side=!!TOUCH.el&&!UI_tall(),rh=side?UI_bh(clamp(UI_finger(),16,60)):UI_rowH()
-return[rh,side&&36+n*(rh+PAUSE_gap())>H-8?Math.ceil(n/2):n]}
+return[rh,(side||ED.mode==="playground"&&!UI_tall())&&36+n*(rh+PAUSE_gap())>H-8?Math.ceil(n/2):n]}
 UI.def("pause",{title:CAPS(TX("pause.title")),w:(W,H)=>UI_tall()?Math.min(W-8,260):PAUSE_rows(pauseItems().length,H)[1]<pauseItems().length?Math.min(W-8,300):180,h:(W,H)=>{const[rh,k]=PAUSE_rows(pauseItems().length,H)
 return Math.min(H-8,36+k*(rh+PAUSE_gap())+PAUSE_lost())},draw(g,x,y,w){const items=pauseItems(),[rh,k]=PAUSE_rows(items.length),cw=k<items.length?Math.floor((w-30)/2):w-24
 if(ED.heroes.length>1)JOIN_padNote(g,x+w/2,y+34+k*(rh+PAUSE_gap())+PAUSE_lost())
@@ -53154,6 +53653,7 @@ let RC=null
 const FIDGETS=["glance","stretch","tap","sit","doze"]
 const VRIG={size:1,outfit:"shirt",hair:"short",sleeves:"long",weapon:null,hat:{style:"cap",color:"#3f6a4a"},colors:{skin:"#e8b890",hair:"#8a6a3a",cloth:"#b06a3a",pants:"#4a4a36",boot:"#5a3a24",belt:"#3a2a20"}}
 const VILL_LINES=["line_1","line_2","line_3"]
+const SRIG={size:1,outfit:"tunic",hair:"short",sleeves:"long",armor:true,weapon:"staff",hat:"helmet",colors:{skin:"#d8a880",hair:"#3a2a20",cloth:"#6a4a8a",pants:"#3a3448",boot:"#2a2420",belt:"#c8a040"}}
 const SLIME={R:7,mouth:true,colors:{dk:"#26703a",base:"#52c46a",lt:"#c8ffd0"}}
 E.Humanoid.pose("reach",(J,w,rig)=>{w*=rig.reachK===undefined?1:rig.reachK
 const o=rig.o,lo=E.clamp(rig.reachLow||0,0,1),L=(a,b)=>a+(b-a)*lo,sh=o.shoulderHalf,hh=o.hipHalf,hd=o.neck+o.headR
@@ -53270,6 +53770,16 @@ const P={handL:[.9,-sh-1.5,top+arm*(.94+.012*k)],elbowL:[.5,-sh-1.6,top+arm*.48]
 for(const q in P)if(J[q])J[q]=E.V3.lerp(J[q],P[q],w)
 if(J.head)J.head=E.V3.lerp(J.head,[J.head[0]-.5,J.head[1]-.4,J.head[2]+.15],w)
 if(J.bladeDir)J.bladeDir=E.V3.norm(E.V3.lerp(J.bladeDir,[.25,.5,-.83],w))})
+const beatK=(A,into,out)=>A.beat===into?E.ease.inOut(A.u):A.beat===out?1-E.ease.inOut(A.u):1
+E.ACTIONS.pgDrink={beats:[["lift",.28],["swig",.6],["lower",.28]],mask:"arm",side:-1,until:"crouch",on:{swig:A=>pgSip(A.body)},pose(J,w,rig,A){const L=A.side<0,y=L?-1:1,sh=J[L?"shL":"shR"],hd=J.head,k=beatK(A,"lift","lower")*w,tip=A.beat==="swig"?Math.sin(A.u*Math.PI):0
+if(!sh||!hd)return
+const P={hand:[hd[0]+rig.o.headR*.95,y*.7,hd[2]-rig.o.headR*.5+tip*.9],elbow:[sh[0]+2.6,sh[1]+y*3,sh[2]-2.4+tip*1.5]}
+for(const q in P){const j=q+(L?"L":"R")
+if(J[j])J[j]=E.V3.lerp(J[j],P[q],k)}}}
+E.ACTIONS.pgKneel={beats:[["down",.36],["rest",.9],["up",.36]],until:"move jump",pose(J,w,rig,A){const k=beatK(A,"down","up")*w,o=rig.o,sh=o.shoulderHalf,hh=o.hipHalf,hd=o.neck+o.headR,a=.1+(A.beat==="rest"?.025*Math.sin(A.u*Math.PI):0)
+const hz=o.hipZ*.54,hx=.5,sx=hx+Math.sin(a)*o.torso,sz=hz+Math.cos(a)*o.torso
+const P={hipC:[hx,0,hz],hipL:[hx,-hh,hz],hipR:[hx,hh,hz],shC:[sx,0,sz],shL:[sx,-sh*.97,sz],shR:[sx,sh*.97,sz],head:[sx+Math.sin(a+.3)*hd,0,sz+Math.cos(a+.3)*hd],footL:[4.6,-2.1,0],kneeL:[5.4,-2.3,hz*.96],footR:[-6.2,2.1,.9],kneeR:[-.4,2.3,.9],handL:[5.2,-2.7,hz+1.3],elbowL:[sx+1.2,-sh-1.3,sz-o.armUpper*.82],handR:[.4,sh+1.1,hz-2.2],elbowR:[sx-.9,sh+1.5,sz-o.armUpper*.86]}
+for(const q in P)if(J[q])J[q]=E.V3.lerp(J[q],P[q],k)}}
 const feed={word:"",t:0,now:[],last:{},quiet:false}
 const say=(w,quiet=false)=>{feed.word=w
 feed.t=1.3
@@ -53317,6 +53827,7 @@ if(on)sheetCams(true)
 sfx("select")}function toolsRun(){TOOLS.held=TOOLS.go=false
 toolSpeed()}function toolsEnter(){TOOLS.held=TOOLS.go=TOOLS.keep=false
 TOOLS.steps=0
+ACTS.hold=null
 if(PS.place!=="yard"||PS.version!=="new")TOOLS.sheet=false
 toolSpeed()
 if(TOOLS.sheet){game.splitScreen(4,{views:VIEW_IDS,layout:"grid"})
@@ -53334,7 +53845,53 @@ v.focus(mover.x,mover.y,16+Math.max(0,mover.z))
 v.cam.offset=[Math.round((c[0]+c[2])/2-v.x-v.w/2),Math.round((c[1]+c[3])/2-v.y-v.h/2)]
 v.cam.smooth=0
 if(snap)v.cam.snap=true}}const toolLine=()=>TOOLS.held?W("tool.held",{n:TOOLS.steps,ms:Math.round(TOOLS.steps*1e3/120)}):TOOLS.slow?W("tool.slow",{percent:Math.round(SLOW_K*100)}):null
-function sheetNames(r){r.overlay(g=>{const f=HUD_in(g,r),F=UI.frame
+const ACTS={i:0,hold:null,no:null,at:-9}
+const actNames=()=>Object.keys(E.ACTIONS)
+const actName=()=>{const n=actNames()
+return n[ACTS.i%n.length]}
+function actNext(){ACTS.i=(ACTS.i+1)%actNames().length
+ACTS.hold=null
+ACTS.at=game.real
+sfx("select")}const ACT_PLACE={roll:()=>mover.onGround?{dir:mover.facing,map:map}:null,getUp:()=>mover.onGround?{}:null,climbUp:()=>{const to=mover.onGround&&map.ledge(mover,mover.facing,{rise:82})
+return to?{to:to,map:map}:null},hopDown:()=>{const dr=mover.onGround&&map.drop(mover,mover.facing)
+return dr?{to:dr,map:map}:null},climbJump:()=>mover.wall?{rise:24,map:map}:null,takedown:()=>mover.onGround&&takeable()?{other:sentry,aerial:mover.z>sentry.z+20}:null,vault:()=>{const L=mover.onGround&&map.ledge(mover,mover.facing,{rise:mover.vault}),st=E.HEIGHTS.step
+if(!L)return null
+for(let k=2,c=Math.cos(L.facing),s=Math.sin(L.facing);k<=30;k++){const x=L.edge[0]+c*k,y=L.edge[1]+s*k
+if(map.heightAt(x,y)>mover.z+st)continue
+const tx=x+c*(mover.r+1),ty=y+s*(mover.r+1),g=map.groundAt(tx,ty,mover.r,mover.z+st)
+return g<=mover.z+st&&map.standable(tx,ty,g,mover.r)?{to:{x:tx,y:ty,z:g},top:L.z,map:map}:null}return null}}
+const ACT_NEEDS={climbUp:"ledge",hopDown:"edge",vault:"wall",climbJump:"cliff",takedown:"sentry"}
+function actPlay(){if(PS.place!=="yard"||PS.version!=="new"){ACTS.no="tool.act_note"
+notify(W("tool.act_note"),"#bfe2ff",2.5)
+return null}const name=actName(),e=E.ACTIONS[name],no=id=>{ACTS.no=id
+notify(W(id,{name:name}),"#bfe2ff",2.5)
+return null}
+if(find||mover.holding||mover.action&&!mover.action.done)return no("tool.act_busy")
+ACTS.hold=ACTS.no=null
+let A=null
+if(!e.at)A=mover.play(name)
+else{let o=null
+try{o=name in ACT_PLACE?ACT_PLACE[name]():mover.onGround?{map:map}:null
+if(o)A=mover.play(name,o)}catch(err){o=null}if(!o){const what=ACT_NEEDS[name]
+ACTS.no=what?"tool.act_needs."+what:"tool.act_needs"
+notify(what?W("tool.act_needs."+what,{name:name}):W("tool.act_needs",{name:name}),"#bfe2ff",2.5)
+return null}}if(!A)return no("tool.act_busy")
+sfx("select")
+return A}function actMoment(){if(PS.place!=="yard"||PS.version!=="new"){notify(W("tool.act_note"),"#bfe2ff",2.5)
+return}const name=actName(),e=E.ACTIONS[name]
+if(!e.pose){ACTS.no="tool.act_no_pose"
+notify(W("tool.act_no_pose",{name:name}),"#bfe2ff",2.5)
+return}const k=ACTS.hold?ACTS.hold.k+1:0
+if(mover.doing)mover.doing.cancel()
+ACTS.hold=k<e.beats.length*3?{k:k,name:name,beat:e.beats[Math.floor(k/3)][0],u:k%3/2}:null
+sfx("select")}function pgSip(body){if(body===mover&&PS.place==="yard"&&hp.n>0&&hp.n<3){hp.n++
+hp.t=.8
+say(W("say.mended"))
+sfx("pickup")}}const actState=()=>ACTS.hold&&E.ACTIONS[ACTS.hold.name]?{act:ACTS.hold.name,actBeat:ACTS.hold.beat,actU:ACTS.hold.u,actSide:E.ACTIONS[ACTS.hold.name].side}:null
+function actLine(){if(PS.place!=="yard"||PS.version!=="new"||!mover)return null
+const A=mover.action&&!mover.action.done?mover.action:mover.doing&&!mover.doing.done?mover.doing:null
+if(A&&E.ACTIONS[A.name]===A.spec)return W("tool.act_on",{name:A.name,beat:A.beat,percent:Math.round((A.o.reverse?1-A.u:A.u)*100)})
+return ACTS.hold?W("tool.act_hold",{name:ACTS.hold.name,beat:ACTS.hold.beat,percent:Math.round(ACTS.hold.u*100)}):game.real-ACTS.at<2.5?W("tool.act",{name:actName()}):null}function sheetNames(r){r.overlay(g=>{const f=HUD_in(g,r),F=UI.frame
 try{if(UI.hideHud)return
 for(const v of game.viewports){const c=sheetClear(v),lab=!v.i&&PS.hud[0]?PS.hud[0][3]+1:0,name=CAPS(v.view?v.view.label:game.view.label)
 UI_say(g,name,c[0]-F.l+4,Math.max(c[1]-F.t+3,lab),v.view&&v.view.id===game.baseView.id?GOLD:"#c8c0d8",{font:"tiny",shadow:"#05040a",outline:false})}}finally{HUD_out(g)}})}const SLOT_THINGS=["sword","bow","away",null]
@@ -53462,10 +54019,13 @@ if(I.pressed("pgVersion"))setVersion(PS.version==="new"?"game":"new")
 if(I.pressed("pgSlow"))toolSlow()
 if(I.repeat("pgStep",.35,.05))toolStep()
 if(I.pressed("pgViews"))toolSheet()
+if(I.pressed("pgActNext"))actNext()
+if(I.pressed("pgAct"))actPlay()
+if(I.pressed("pgActMoment"))actMoment()
 if(TOUCH.el){touchWord("pgSlow",toolWord("slow"))
 touchWord("pgStep",toolWord("stop"))
 touchWord("pgViews",toolWord("views4"))}return false}const toolWord=id=>id==="slow"?TOOLS.held?"run":TOOLS.slow?"normal":"slow":id==="stop"?TOOLS.held?"step":"stop":TOOLS.sheet?"view1":"views4"
-const PG_KEYS={pgHero:["KeyN","Pad11"],pgVersion:["KeyG","Pad17"],pgReady:[],pgSlow:["Comma"],pgStep:["Period"],pgViews:["Slash"]}
+const PG_KEYS={pgHero:["KeyN","Pad11"],pgVersion:["KeyG","Pad17"],pgReady:[],pgSlow:["Comma"],pgStep:["Period"],pgViews:["Slash"],pgActNext:["Semicolon"],pgAct:["Quote"],pgActMoment:["Backslash"]}
 const keep=ids=>Object.fromEntries(ids.map(a=>[a,INPUT[a]]))
 const MENU_KEYS=["menuUp","menuDown","menuLeft","menuRight","click","rclick","alt","pagePrev","pageNext","panelPrev","panelNext","camIn","camOut","camReset","mute","hud"]
 const gameInput=()=>{const m=Object.assign({},INPUT,PG_KEYS)
@@ -53476,7 +54036,7 @@ const SIDE_INPUT=(({skill:skill,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.
 function touchSet(){const bar=[["pause",TX("controls.button.menu")],["pgHero",TX("playground.button.hero")]]
 if(PS.place==="yard")bar.push(["pgVersion",TX("playground.button."+(PS.version==="new"?"game":"new"))],["camView",TX("playground.button.view")])
 bar.push(["pgSlow",TX("playground.button."+toolWord("slow"))],["pgStep",TX("playground.button."+toolWord("stop"))])
-if(PS.place==="yard"&&PS.version==="new")bar.push(["pgViews",TX("playground.button."+toolWord("views4"))])
+if(PS.place==="yard"&&PS.version==="new")bar.push(["pgViews",TX("playground.button."+toolWord("views4"))],["pgAct",TX("playground.button.act")])
 const slots=PS.place==="yard"&&PS.version==="new"&&!!PGH&&person(PGH.rig)
 const acts=PS.place==="side"?[["jump","jump"],["attack","grab"],["dash",hero&&hero.dash>0?"dash":"dive"],["twirl","twirl"]]:PS.version==="game"?null:[["pull","block"],["lock","lock"],["interact","use"],["crouch","crouch"],["dodge","roll"],["sprint","sprint"],["attack","sword"],["jump","jump"]].concat(slots?[["pgReady","things"]]:[])
 return{acts:acts&&acts.map(([a,id])=>[a,TX("playground.button."+id)]),bar:bar,key:PS.place+":"+PS.version+(slots?":slots":"")}}function touchWord(a,id){const b=TOUCH.el&&TOUCH.el.querySelector('[data-act="'+a+'"]')
@@ -53486,7 +54046,7 @@ touchFit(b)}}function touchShown(a,on){const b=TOUCH.el&&TOUCH.el.querySelector(
 if(!b||b.style.visibility===want)return
 b.style.visibility=want
 if(!on&&b.classList.contains("on")){b.classList.remove("on")
-game.input.release("Act:"+a)}}const HINTS={yard:[[["move"],["jump","jump"],["interact","use"],["attack","sword"],["dodge","roll"],["crouch","crouch"],["sprint","sprint"]],[["pgHero","hero"],["pgVersion","version"],["camView","view"],["pgSlow","slow"],["pgStep","stop"],["pgViews","views4"],["pause","menu"]]],side:[[["move"],["jump","jump"],["attack","grab"],["dash","dive"],["down","crouch"]],[["pgHero","hero"],["pgSlow","slow"],["pgStep","stop"],["pause","menu"]]]}
+game.input.release("Act:"+a)}}const HINTS={yard:[[["move"],["jump","jump"],["interact","use"],["attack","sword"],["dodge","roll"],["crouch","crouch"],["sprint","sprint"]],[["pgHero","hero"],["pgVersion","version"],["camView","view"],["pgSlow","slow"],["pgStep","stop"],["pgViews","views4"],["pgAct","act"],["pause","menu"]]],side:[[["move"],["jump","jump"],["attack","grab"],["dash","dive"],["down","crouch"]],[["pgHero","hero"],["pgSlow","slow"],["pgStep","stop"],["pause","menu"]]]}
 const HINT_WORDS={slow:["slow","normal","run"],stop:["stop","step"],views4:["views4","view1"],jump:["jump","climb","let_go"],crouch:["crouch","drop","roll"],use:["use","throw","reel"],sword:["sword","throw","bow"],grab:["grab","throw"],sprint:["sprint","cast"],dive:["dive","dash"]}
 function hintWord(a,id){if(a==="pgSlow"||a==="pgStep"||a==="pgViews")return toolWord(id)
 const B=PS.place==="side"?hero:mover
@@ -53528,7 +54088,7 @@ return top}function usePrompt(){if(PS.place==="side")return hero.holding?"side.t
 if(mover.holding)return"throw"
 if(find)return find.what===ROD&&find.ph===1?find.s==="out"?"reel":"cast":find.what===bench&&find.ph===1?"stand":null
 const T=useBtn&&useBtn.thing
-return T?(useHow.get(T)||LOOSE).id:null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:1,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:5,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:1,cliff:2,glide:2,fan:1,bonk:4,grass:1,drops:3,hills:3,slide:5,lip:1,rink:3,icehill:1,mud:1,oil:1},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
+return T?(useHow.get(T)||LOOSE).id:null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:2,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:5,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:1,cliff:2,glide:2,fan:1,bonk:4,grass:1,drops:3,hills:3,slide:5,lip:1,rink:3,icehill:1,mud:1,oil:1,gap:1,climbdown:1,takedown:2,blocks:1},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
 function stationAt(list,x,y){const reach=s=>s[4]||3.5*T,far=s=>Math.hypot(s[0]-x,s[1]-y)/reach(s)
 let best=null,bd=1e9
 for(const s of list){const d=far(s)
@@ -53551,9 +54111,9 @@ const wide=t=>Math.min(E.font.width(t),E.font.width(t,{font:"tiny"})),bar=TOUCH.
 const room=(bar&&!under?F.barL-10:W0-46)-5,y0=under?HUD_under()+1:0,fit=t=>Object.assign({shadow:"#05040a",outline:false},E.font.width(t)<=room?{}:{font:"tiny"})
 UI_say(g,gold,5,4+y0,GOLD,fit(gold))
 UI_say(g,grey,5,13+UI_up()+y0,"#c8c0d8",fit(grey))
-const tool=toolLine()
-if(tool)UI_say(g,tool,5,22+2*UI_up()+y0,"#bfe2ff",fit(tool))
-return[0,0,5+Math.max(E.font.width(gold,fit(gold)),E.font.width(grey,fit(grey)),tool?E.font.width(tool,fit(tool)):0)+3,(tool?31+2*UI_up():22+UI_up())+y0]}function pgSlots(g,W0,y0){const dev=ctlDevice(),now=readied()
+const tools=[toolLine(),actLine()].filter(Boolean),lh=9+UI_up()
+tools.forEach((t,i)=>UI_say(g,t,5,13+UI_up()+y0+(i+1)*lh,"#bfe2ff",fit(t)))
+return[0,0,5+Math.max(E.font.width(gold,fit(gold)),E.font.width(grey,fit(grey)),...tools.map(t=>E.font.width(t,fit(t))))+3,22+UI_up()+tools.length*lh+y0]}function pgSlots(g,W0,y0){const dev=ctlDevice(),now=readied()
 if(!now||dev==="touch")return null
 const pad=dev==="gamepad",C=11,at=pad?[[12,0],[24,12],[12,24],[0,12]]:[[0,0],[12,0],[24,0],[36,0]],w=pad?35:47,h=pad?35:17,x0=W0-5-w
 SLOT_THINGS.forEach((t,i)=>{const x=x0+at[i][0],y=y0+at[i][1],lit=t===now
@@ -53589,11 +54149,13 @@ else if(!under(q[0],q[1]-3,hw))px.blend(g,a,"normal",()=>QTR_plate(r,g,x,y+.4,z+
 toolsRun()
 TOOLS.keep=true
 game.go(place==="side"?"playside":"playground",{place:place,hero:PS.id,version:PS.version})}
-return[[CAPS(TX("pause.resume")),()=>UI.close("pause")],[W("row.hero",{name:CAPS(PGH&&PGH.name||CHARACTERS[PS.id].name)}),()=>nextHero()],PS.place==="yard"?[W("version."+(PS.version==="new"?"game":"new")),()=>setVersion(PS.version==="new"?"game":"new")]:null,[W("place."+other),()=>go(other)],[W("row.start_over"),()=>go(PS.place)],[W("row."+toolWord("slow")),()=>toolSlow()],PS.place==="yard"&&PS.version==="new"?[W("row."+toolWord("views4")),()=>toolSheet()]:null,[W("row.controls"),()=>UI.open("settings",{tab:"help"})],[CAPS(TX("pause.settings")),()=>UI.open("settings")],FS.can()?[CAPS(FS.on()?TX("pause.fullscreen_off"):TX("pause.fullscreen")),()=>FS.toggle()]:null,[W("row.gallery"),()=>{UI.closeAll()
+return[[CAPS(TX("pause.resume")),()=>UI.close("pause")],[W("row.hero",{name:CAPS(PGH&&PGH.name||CHARACTERS[PS.id].name)}),()=>nextHero()],PS.place==="yard"?[W("version."+(PS.version==="new"?"game":"new")),()=>setVersion(PS.version==="new"?"game":"new")]:null,[W("place."+other),()=>go(other)],[W("row.start_over"),()=>go(PS.place)],[W("row."+toolWord("slow")),()=>toolSlow()],PS.place==="yard"&&PS.version==="new"?[W("row."+toolWord("views4")),()=>toolSheet()]:null,...PS.place==="yard"&&PS.version==="new"?[[W("row.act",{name:actName()}),()=>actNext()],[W("row.act_play"),()=>{UI.closeAll()
+actPlay()}],[W("row.act_moment"),()=>{UI.closeAll()
+actMoment()}]]:[],[W("row.controls"),()=>UI.open("settings",{tab:"help"})],[CAPS(TX("pause.settings")),()=>UI.open("settings")],FS.can()?[CAPS(FS.on()?TX("pause.fullscreen_off"):TX("pause.fullscreen")),()=>FS.toggle()]:null,[W("row.gallery"),()=>{UI.closeAll()
 toolsRun()
-game.go("gallery",{reel:"playground",item:PS.place})}]].filter(Boolean)}const HELP={yard:[["move",[["move",["up","left","down","right"]],["walk",["walk"]],["sprint",["sprint"]],["crouch",["crouch"]],["roll",["dodge"]]]],["jumps",[["jump",["jump"]],["double",["jump"]],["triple",["jump"]],["long",["crouch","jump"]],["backflip",["crouch","jump"]],["sideflip",["jump"]],["wallkick",["jump"]],["pound",["crouch"]],["dive",["dodge"]]]],["fight",[["sword",["attack"]],["spin",["attack"]],["block",["pull"]],["lock",["lock"]],["bow",["attack"]],["aim",[]],["twirl",["twirl"]]]],["hands",[["ready_sword",["slot1"]],["ready_bow",["slot2"]],["put_away",["slot3"]],["wheel_things",["slot1"]],["wheel_gestures",["slot3"]]]],["things",[["use",["interact"]],["pull",["pull"]],["fish",["sprint","interact"]]]],["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["view",["camView"]],["turn",["camLeft","camRight"]],["slow",["pgSlow"]],["step",["pgStep"]],["views",["pgViews"]],["menu",["pause"]]]]],side:[["move",[["move",["left","right"]],["side.crouch",["down"]],["side.ladder",["up"]],["side.roll",["down"]],["side.charge",["down","jump"]]]],["jumps",[["jump",["jump"]],["side.double",["jump"]],["side.walljump",["jump"]],["side.pound",["down"]],["side.dive",["dash"]],["side.drop",["down","jump"]],["side.airjump",["jump"]],["side.dash",["dash"]],["side.cling",["jump"]]]],["things",[["side.grab",["attack"]],["side.swing",["up"]],["twirl",["twirl"]]]],["playground",[["hero",["pgHero"]],["slow",["pgSlow"]],["step",["pgStep"]],["menu",["pause"]]]]],game:[["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["slow",["pgSlow"]],["step",["pgStep"]],["menu",["pause"]]]]]}
+game.go("gallery",{reel:"playground",item:PS.place})}]].filter(Boolean)}const HELP={yard:[["move",[["move",["up","left","down","right"]],["walk",["walk"]],["sprint",["sprint"]],["crouch",["crouch"]],["roll",["dodge"]]]],["jumps",[["jump",["jump"]],["double",["jump"]],["triple",["jump"]],["long",["crouch","jump"]],["backflip",["crouch","jump"]],["sideflip",["jump"]],["wallkick",["jump"]],["pound",["crouch"]],["dive",["dodge"]]]],["fight",[["sword",["attack"]],["spin",["attack"]],["block",["pull"]],["lock",["lock"]],["bow",["attack"]],["aim",[]],["twirl",["twirl"]]]],["hands",[["ready_sword",["slot1"]],["ready_bow",["slot2"]],["put_away",["slot3"]],["wheel_things",["slot1"]],["wheel_gestures",["slot3"]]]],["things",[["use",["interact"]],["pull",["pull"]],["fish",["sprint","interact"]]]],["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["view",["camView"]],["turn",["camLeft","camRight"]],["slow",["pgSlow"]],["step",["pgStep"]],["views",["pgViews"]],["act",["pgAct"]],["act_next",["pgActNext"]],["act_moment",["pgActMoment"]],["menu",["pause"]]]]],side:[["move",[["move",["left","right"]],["side.crouch",["down"]],["side.ladder",["up"]],["side.roll",["down"]],["side.charge",["down","jump"]]]],["jumps",[["jump",["jump"]],["side.double",["jump"]],["side.walljump",["jump"]],["side.pound",["down"]],["side.dive",["dash"]],["side.drop",["down","jump"]],["side.airjump",["jump"]],["side.dash",["dash"]],["side.cling",["jump"]]]],["things",[["side.grab",["attack"]],["side.swing",["up"]],["twirl",["twirl"]]]],["playground",[["hero",["pgHero"]],["slow",["pgSlow"]],["step",["pgStep"]],["menu",["pause"]]]]],game:[["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["slow",["pgSlow"]],["step",["pgStep"]],["menu",["pause"]]]]]}
 function helpGroups(){const pad=ctlDevice()==="gamepad",set=PS.place==="side"?HELP.side:PS.version==="game"?HELP.game:HELP.yard
-return set.map(([gid,rows])=>[TX("playground.help.group."+gid),rows.filter(([id])=>!(pad&&id==="step")).map(([id,acts])=>[TX("playground.help."+id),pad&&id==="move"?TX("playground.help.stick"):pad&&id==="walk"?TX("playground.help.stick_little"):pad&&id==="turn"?TX("playground.help.rstick"):pad&&(id==="slow"||id==="views")?TX("playground.help.in_menu"):acts.map(a=>keyLabel(a)).filter(Boolean).join(id==="move"||id==="turn"?" ":" + ")])])}const SW=221,SH=22,GROUND=4,GZ=GROUND*T,PLAT=GZ+3*T
+return set.map(([gid,rows])=>[TX("playground.help.group."+gid),rows.filter(([id])=>!(pad&&id==="step")).map(([id,acts])=>[TX("playground.help."+id),pad&&id==="move"?TX("playground.help.stick"):pad&&id==="walk"?TX("playground.help.stick_little"):pad&&id==="turn"?TX("playground.help.rstick"):pad&&(id==="slow"||id==="views"||id.startsWith("act"))?TX("playground.help.in_menu"):acts.map(a=>keyLabel(a)).filter(Boolean).join(id==="move"||id==="turn"?" ":" + ")])])}const SW=221,SH=22,GROUND=4,GZ=GROUND*T,PLAT=GZ+3*T
 const BELT={c0:185,c1:192,carry:60}
 const SIDE_TYPES={1:{style:"ground",side:"#6a5034"},2:{style:"stone",side:"#6a6488"},3:{kind:"water",side:"#3a7ad8"},4:{kind:"rope",side:"#c8a060"},5:{kind:"bars",side:"#a8a8c0"},6:{crumble:.35,respawn:2,style:"brick",side:"#b07a4a"},7:{bounce:470,style:"bonus",side:"#e05a5a"},8:{style:"wood",side:"#8a6a4a"},9:{kind:"ladder",side:"#c8a060"},10:{kind:"oneway",side:"#8a6a4a"},11:{kind:"slope",from:0,to:.5,side:"#6a5034"},12:{kind:"slope",from:.5,to:1,side:"#6a5034"},13:{kind:"slope",from:0,to:1,side:"#6a5034"},14:{kind:"slope",from:1,to:0,side:"#6a5034"},15:{friction:.15,style:"metal",side:"#9fd4ee"},16:{carry:BELT.carry,style:"metal",side:"#5a5e6c"}}
 const SIDE_LEGEND={"#":1,S:2,w:3,r:4,b:5,x:6,s:7,"=":8,H:9,o:10,1:11,2:12,3:13,4:14,i:15,">":16}
@@ -53747,7 +54309,7 @@ const ON_A_HILL={balance:false,teeter:false}
 const hill=(h,h0,to,walked)=>Object.assign({h:h,top:"#5a7a3a",roof:"grass",side:"#6a5a40",face:"rock"},to?{slope:to}:null,h0?{h0:h0}:null,walked?{slide:false}:null)
 const icy=(h,h0,to)=>Object.assign({h:h,top:"#cfe8f2",roof:"plain",side:"#8fa8b4",face:"rock",friction:GRIP.ice},to?{slope:to}:null,h0?{h0:h0}:null)
 const YARD_TYPES={1:{h:64,top:"#3a3448",side:"#5a5068",face:"stone",roof:"plain",cut:true,cutH:6},2:{h:16,top:"#8a7a5a",side:"#6a5a40",face:"stone"},3:{h:52,top:"#76689a",side:"#544870",face:"brick"},4:{h:100,top:"#6a5a7a",side:"#4a3a5a",face:"stone"},5:{h:24,top:"#a08060",side:"#705030",face:"timber"},6:{h:3,top:"#9a8c74",side:"#6e6250",face:"stone"},7:{h:6,top:"#9a8c74",side:"#6e6250",face:"stone"},8:{h:9,top:"#a4967c",side:"#6e6250",face:"stone"},9:{h:46,top:"#8f8a78",side:"#646052",face:"stone"},10:{h:20,top:"#7f9a58",side:"#7a5f3e",face:"rock"},11:{h:100,top:"#7d776c",side:"#5b554c",face:"rock"},12:{h:84,top:"#4a4458",side:"#6a6078",face:"stone"},13:{h:12,top:"#b8a888",side:"#7c6e58",face:"stone"},14:{h:24,top:"#b0a080",side:"#766850",face:"stone"},15:{h:48,top:"#a89878",side:"#70624c",face:"stone"},16:{h:68,top:"#a09070",side:"#6a5c46",face:"stone"},17:{h:80,top:"#988868",side:"#645640",face:"stone"},18:hill(16,0,"e",true),19:hill(32,16,"e",true),20:hill(32),21:hill(32,16,"w",true),22:hill(16,0,"w",true),23:hill(8,0,"e",true),24:hill(16,8,"e",true),25:hill(24,16,"e",true),26:hill(32,24,"e",true),27:hill(32,0,"e",true),28:hill(96),29:hill(96,64,"n"),30:hill(64,32,"n"),31:hill(32,0,"n"),32:hill(16,0,"s"),33:{h:32,top:"#e4f0f4",roof:"speckle",side:"#8fa8b4",face:"rock"},34:icy(32,24,"n"),35:icy(24,16,"n"),36:icy(16,8,"n"),37:icy(8,0,"n")}
-const YARD_LEGEND={"#":1,k:2,L:3,H:4,b:5,1:6,2:7,3:8,T:9,B:10,R:11,W:12,4:13,5:14,6:15,7:16,8:17,e:18,E:19,M:20,D:21,d:22,p:23,q:24,r:25,s:26,S:27,A:28,u:29,v:30,w:31,l:32,I:33,a:34,c:35,f:36,h:37,i:{floor:"ice"},m:{floor:"mud"},o:{floor:"oil"},"~":{floor:"deep",block:true},"-":{floor:"water"},",":{floor:"sand"},g:{floor:"tall"},"@":"hero"}
+const YARD_LEGEND={"#":1,k:2,L:3,H:4,b:5,1:6,2:7,3:8,T:9,B:10,R:11,W:12,4:13,5:14,6:15,7:16,8:17,e:18,E:19,M:20,D:21,d:22,p:23,q:24,r:25,s:26,S:27,A:28,u:29,v:30,w:31,l:32,I:33,a:34,c:35,f:36,h:37,i:{floor:"ice"},m:{floor:"mud"},o:{floor:"oil"},P:{floor:"paved"},"~":{floor:"deep",block:true},"-":{floor:"water"},",":{floor:"sand"},g:{floor:"tall"},"@":"hero"}
 function yardRows(){const g=Array.from({length:YH},()=>Array(YW).fill("."))
 const fill=(c0,r0,c1,r1,ch)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)if(r>=0&&r<YH&&c>=0&&c<YW)g[r][c]=ch}
 fill(1,1,14,12,",")
@@ -53784,6 +54346,9 @@ fill(72,1,74,2,"I");["a","c","f","h"].forEach((ch,i)=>fill(72,3+i,74,3+i,ch))
 fill(71,7,82,18,"i")
 fill(71,20,82,22,"m")
 fill(65,21,69,25,"o")
+fill(52,23,53,25,"M")
+fill(45,20,51,26,"1")
+fill(46,21,50,25,"P")
 fill(0,0,YW-1,0,"#")
 fill(0,YH-1,YW-1,YH-1,"#")
 fill(0,0,0,YH-1,"#")
@@ -53798,15 +54363,20 @@ const POLES=[{x:C(18),y:C(15),z:0,h:48,r:2},{x:C(21),y:C(15),z:0,h:64,r:2},{x:C(
 const RAILS=[{x:C(14),y:C(6),z:50,x2:C(1),y2:C(6),z2:50},{x:C(30),y:C(5),z:150,x2:C(30),y2:C(25),z2:34,slide:true}]
 const PIV={x:C(8),y:C(15),z:140}
 const RINK={x:77*T,y:13*T}
+const ROPE={min:40,max:100}
+const POST={x:C(55),y:C(17.5),facing:-Math.PI/2}
+const SHOVE_GRID={grid:T}
+const PAVE={a:"#8f8a80",b:"#848076",size:T}
 const ICE={base:"#cfe8f2",dark:"#b2d4e4",light:"#f6fdff"},MUD={base:"#5c4a34",dark:"#473826",light:"#70603f"},OIL={base:"#2b2733",dark:"#1b1922",light:"#5b4c7c"}
 const DROPS=[[54,"4"],[52,"5"],[50,"6"],[48,"7"],[46,"8"]],DROP_X0=45*T
 const CLIFF={x0:38*T-12,y0:2*T-12,x1:43*T+8,y1:7*T+20},WALL_REACH=30
 const GLIDE_X=38*T,FAN={x:C(41),y:C(10.5),r:26,top:170,lift:64}
 const TALL={base:"#3f8a45",dark:"#2f6e38",light:"#57a85a"}
 let tufts=[]
-const YARD_SIGNS=[[C(7),C(6),76,"monkey_bars"],[C(7),C(9),18,"raft"],[C(8),C(15),156,"rope_swing"],[C(19),C(6),64,"ledge_jump"],[C(25),C(7),28,"lift"],[C(30),C(12),134,"zip_line"],[C(21),C(16),96,"poles"],[C(18),C(21),36,"beam"],[C(23),C(22),34,"crates"],[C(7),C(21),30,"slimes"],[C(15),C(16),46,"chest"],[C(19),C(17),38,"herb"],[C(15),C(8),36,"lever"],[C(13),C(1),30,"shallows"],[C(27),C(11),44,"talk"],[C(30),C(13),32,"bench"],[TREE.x,TREE.y,64,"tree"],[ROD.x+6,ROD.y,44,"rod"],[C(30.5),C(9.5),46,"steps"],[C(25.5),C(17),30,"vault"],[C(35.5),C(6),62,"terrace"],[C(32.5),C(5),118,"roof"],[C(4.5),C(1),36,"bank"],[C(40),7*T+6,70,"cliff"],[C(41),C(5),122,"glide"],[FAN.x,FAN.y,44,"fan"],[C(43.5),C(3),106,"bonk"],[C(36.5),C(12.5),30,"grass"],[C(50.5),C(5),30,"drops",7*T],[C(51),C(14.5),46,"hills",7*T],[C(62),C(6.5),50,"slide",7*T],[C(67),C(6.5),50,"lip",6*T],[C(72),RINK.y,46,"rink",9*T],[C(73),C(4.5),50,"icehill"],[C(76.5),C(21),30,"mud",5*T],[C(67),C(23),30,"oil",6*T]]
-const YARD_SPOTS={vault:[C(25.5),C(19.5),0,-Math.PI/2],terrace:[C(35.5),C(4.5),46,Math.PI/2],roof:[C(32),C(5),100,0],bank:[C(2.5),C(1),0,0],cliff:[C(40),9*T,0,-Math.PI/2],glide:[C(41),C(3),100,Math.PI/2],bonk:[C(44),C(5),0,-Math.PI/2],grass:[C(36.5),C(15.5),0,-Math.PI/2],drops:[C(50.5),C(6.5),0,-Math.PI/2],hills:[C(45.5),C(12),0,0],slide:[C(62),C(1.5),96,Math.PI/2],lip:[C(66.5),C(1.5),96,Math.PI/2],rink:[C(64.5),RINK.y+2*T,0,0],icehill:[C(73),C(1.5),32,Math.PI/2],mud:[C(76.5),C(24.5),0,-Math.PI/2],oil:[C(62),C(23),0,0]}
+const YARD_SIGNS=[[C(7),C(6),76,"monkey_bars"],[C(7),C(9),18,"raft"],[C(8),C(15),156,"rope_swing",5*T],[C(19),C(6),64,"ledge_jump"],[C(25),C(7),28,"lift"],[C(30),C(12),134,"zip_line"],[C(21),C(16),96,"poles"],[C(18),C(21),36,"beam"],[C(23),C(22),34,"crates"],[C(7),C(21),30,"slimes"],[C(15),C(16),46,"chest"],[C(19),C(17),38,"herb"],[C(15),C(8),36,"lever"],[C(13),C(1),30,"shallows"],[C(27),C(11),44,"talk"],[C(30),C(13),32,"bench"],[TREE.x,TREE.y,64,"tree"],[ROD.x+6,ROD.y,44,"rod"],[C(30.5),C(9.5),46,"steps"],[C(25.5),C(17),30,"vault"],[C(35.5),C(6),62,"terrace"],[C(32.5),C(5),118,"roof"],[C(4.5),C(1),36,"bank"],[C(40),7*T+6,70,"cliff"],[C(41),C(5),122,"glide"],[FAN.x,FAN.y,44,"fan"],[C(43.5),C(3),106,"bonk"],[C(36.5),C(12.5),30,"grass"],[C(50.5),C(5),30,"drops",7*T],[C(51),C(14.5),46,"hills",7*T],[C(62),C(6.5),50,"slide",7*T],[C(67),C(6.5),50,"lip",6*T],[C(72),RINK.y,46,"rink",9*T],[C(73),C(4.5),50,"icehill"],[C(76.5),C(21),30,"mud",5*T],[C(67),C(23),30,"oil",6*T],[C(52.5),C(20),50,"gap"],[C(52.5),C(24.5),50,"climbdown",2.5*T],[POST.x,POST.y,44,"takedown",5*T],[C(48),C(23),34,"blocks",5*T]]
+const YARD_SPOTS={vault:[C(25.5),C(19.5),0,-Math.PI/2],terrace:[C(35.5),C(4.5),46,Math.PI/2],roof:[C(32),C(5),100,0],bank:[C(2.5),C(1),0,0],cliff:[C(40),9*T,0,-Math.PI/2],glide:[C(41),C(3),100,Math.PI/2],bonk:[C(44),C(5),0,-Math.PI/2],grass:[C(36.5),C(15.5),0,-Math.PI/2],drops:[C(50.5),C(6.5),0,-Math.PI/2],hills:[C(45.5),C(12),0,0],slide:[C(62),C(1.5),96,Math.PI/2],lip:[C(66.5),C(1.5),96,Math.PI/2],rink:[C(64.5),RINK.y+2*T,0,0],icehill:[C(73),C(1.5),32,Math.PI/2],mud:[C(76.5),C(24.5),0,-Math.PI/2],oil:[C(62),C(23),0,0],rope_swing:[C(4),C(15),0,0],gap:[C(52.5),C(18.5),32,Math.PI/2],climbdown:[C(52.5),C(24),32,Math.PI/2],takedown:[POST.x,C(20.5),0,-Math.PI/2],blocks:[C(43.5),C(22),0,0]}
 E.SHAPES.pgRaft={parts:[["box","oak",[0,0,0],[40,30,4]]]}
+E.SHAPES.pgBlock={parts:[["box","granite",[0,0,0],[15,15,13]]]}
 E.SHAPES.pgPost={parts:[["cyl","oak",[0,0,0],2.6,30],["cyl","iron",[0,0,30],3.2,1.5]]}
 E.SHAPES.pgBenchBack={parts:[["box","oak",[0,0,0],[26,3.5,5]]]}
 E.SHAPES.pgBench={parts:[["box","oak",[0,1.75,3.6],[26,7,1.4]],["mirror","x",["box","granite",[9.5,1.75,0],[3,6,3.6]]]]}
@@ -53822,7 +54392,7 @@ const FALLEN={x:0,y:0}
 const yardGround=(x,y)=>{const h=map.heightAt(x,y)
 return Math.abs(h-mover.z)<=mover.step+.01?h:mover.z}
 let landing=null
-let map,mover,yrig,raft,lift,pots,slimes,blade,yt=0,yswingCool=0,yswingOff=false,guard=false,guardT=0,lockOn=false,boxes,chest,herb,lever,vill,bench,tree,axe,rod,sitO=[0,0],raftT=0,raftV=1,hp={n:3,t:0},find=null,hardT=0,wasDown=false,beaten=0,cheerT=0,cheerP=0,bow=null,arrows=[],coil=null
+let map,mover,yrig,raft,lift,pots,slimes,sentry,blocks,blade,yt=0,yswingCool=0,yswingOff=false,guard=false,guardT=0,lockOn=false,boxes,chest,herb,lever,vill,bench,tree,axe,rod,sitO=[0,0],raftT=0,raftV=1,hp={n:3,t:0},find=null,hardT=0,wasDown=false,beaten=0,cheerT=0,cheerP=0,bow=null,arrows=[],coil=null
 const CHOP=(()=>{const side=Math.PI*.75,fc=AXE_STRIKE[0]+AXE_L*Math.cos(AXE_TILT)+3.7*Math.sin(AXE_TILT)+3.2-1.1,d=Math.hypot(fc,AXE_STRIKE[1]),face=side+Math.PI-Math.atan2(AXE_STRIKE[1],fc)
 const x=TREE.x+Math.cos(side)*d,y=TREE.y+Math.sin(side)*d,c=Math.cos(face),n=Math.sin(face),W=p=>[p[0]*c-p[1]*n,p[0]*n+p[1]*c,p[2]],G=W(AXE_STRIKE)
 const a2=-.5,ux=Math.cos(side),uy=Math.sin(side),d2=[-ux*Math.cos(a2),-uy*Math.cos(a2),Math.sin(a2)]
@@ -53834,16 +54404,28 @@ return 94*(p<2?0:p<4?ease((p-2)/2):p<6?1:1-ease((p-6)/2))}
 const bladeFree=()=>!(mover.holding||mover.lifting||mover.gliding||mover.hanging||mover.onPole||mover.onRail||mover.swinging||mover.swimming||mover.crawling||mover.crouch||mover.action||mover.wall||mover.stun>0||mover.downed||mover.trick||mover.bonking)
 const loose=()=>[...pots.filter(p=>!p.gone),...slimes.filter(s=>s.dead<=0&&s.dizzy>0)]
 let useBtn=null,useHow=new Map
+const DOWN={x:0,y:0,z:0,to:null,from:null}
 const LOOSE={kind:"pickup",range:11,arc:Math.PI,id:"pick_up"}
-function makeUse(){useHow=new Map([[chest,{kind:"fixture",id:"open"}],[herb,{kind:"pickup",id:"herb"}],[lever,{kind:"fixture",id:"lever"}],[vill,{kind:"person",range:26,id:"talk"}],[bench,{kind:"seat",range:17,id:"sit"}],[tree,{kind:"fixture",range:24,id:"chop"}],[ROD,{kind:"fixture",range:17,id:"rod"}]])
-return new E.Use(game,{dz:Infinity,how:t=>useHow.get(t)||LOOSE})}function usable(){if(find||mover.holding||!mover.onGround)return null
+function makeUse(){useHow=new Map([[chest,{kind:"fixture",id:"open"}],[herb,{kind:"pickup",id:"herb"}],[lever,{kind:"fixture",id:"lever"}],[vill,{kind:"person",range:26,id:"talk"}],[bench,{kind:"seat",range:17,id:"sit"}],[tree,{kind:"fixture",range:24,id:"chop"}],[ROD,{kind:"fixture",range:17,id:"rod"}],[sentry,{kind:"person",range:44,id:"takedown"}],[DOWN,{kind:"fixture",range:12,id:"climb_down"}]])
+return new E.Use(game,{dz:Infinity,how:t=>useHow.get(t)||LOOSE})}function downAt(){if(mover.x<DROP_X0||mover.z<28)return null
+const a=Math.round(mover.facing/(Math.PI/2))*(Math.PI/2),dr=map.drop(mover,a,{reach:9})
+if(!dr||dr.fall<28||dr.fall>82)return null
+const from={x:dr.x,y:dr.y,z:dr.z,r:mover.r},to=map.ledge(from,a+Math.PI,{rise:82})
+if(!to||Math.abs(to.z-mover.z)>3||Math.hypot(to.x-mover.x,to.y-mover.y)>14)return null
+return Object.assign(DOWN,{x:to.edge?to.edge[0]:to.x,y:to.edge?to.edge[1]:to.y,z:mover.z,to:to,from:from})}function takeable(){const S=sentry
+if(S.lie>0||S.up)return false
+const dx=mover.x-S.x,dy=mover.y-S.y,d=Math.hypot(dx,dy)
+if(mover.z>S.z+20)return d<46
+return Math.abs(mover.z-S.z)<4&&d<30&&Math.abs(E.angDiff(S.facing+Math.PI,Math.atan2(dy,dx)))<1.1}function usable(){if(find||mover.holding||!mover.onGround)return null
 const out=[]
 if(bladeFree()&&!blade.busy&&person(yrig)){if(chest.shape==="chest")out.push(chest)
 if(herb.gone<=0)out.push(herb)
 out.push(lever,vill)
 if(mover.y>bench.seatY+1)out.push(bench)
 if(tree.up&&tree.grow>=1)out.push(tree)
-out.push(ROD)}return out.concat(loose())}const inReach=()=>{const t=useBtn&&useBtn.thing
+out.push(ROD)
+if(takeable())out.push(sentry)
+if(downAt())out.push(DOWN)}return out.concat(loose())}const inReach=()=>{const t=useBtn&&useBtn.thing
 return t&&useHow.has(t)?t:null}
 const byTouch=()=>/touch/.test(game.input.lastDevice||"")
 const touchWords=()=>{if(!byTouch()||!TOUCH.el)return
@@ -53851,10 +54433,10 @@ const fishing=find&&find.what===ROD&&find.ph===1,pick=!mover.holding&&loose().so
 touchWord("attack",mover.holding?"throw":thing())
 if(person(yrig)&&wheels)touchWord("pgReady",wheels.things.open?"gestures":wheels.gestures.open?"close":"things")
 touchWord("interact",mover.holding?"throw":fishing?"pull":inReach()?"use":pick||useBtn&&useBtn.thing?"grab":"use")
-touchWord("sprint",fishing?find.s==="out"?"reel":"cast":"sprint")
-touchShown("sprint",fishing||!rimSprints())
+touchWord("sprint",fishing?find.s==="out"?"reel":"cast":mover.swinging?"reel":"sprint")
+touchShown("sprint",fishing||!!mover.swinging||!rimSprints())
 touchWord("lock",lockOn?"unlock":"lock")
-touchWord("pull",mover.shoving||mover.pulling||boxes.some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+4&&Math.abs(b.py-mover.y)<b.hy+mover.r+4)?"pull":"block")}
+touchWord("pull",mover.swinging?"pay_out":mover.shoving||mover.pulling||[...boxes,...blocks].some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+4&&Math.abs(b.py-mover.y)<b.hy+mover.r+4)?"pull":"block")}
 function villStep(dt){const dv=Math.hypot(mover.x-vill.x,mover.y-vill.y),talking=!!find&&find.what===vill
 if(vill.home===null)vill.home=vill.facing=toCamera()+.5
 if(dv<7.5&&dv>.01){const k=(7.5-dv)/dv
@@ -53865,13 +54447,26 @@ if(!vill.met&&dv<40&&mover.onGround){vill.met=true
 vill.waveT=1.5
 if(CLIPS)vill.rig.clips.play("Wave_Hello",{speed:1.5,fade:.2,out:.3})}vill.waveT=Math.max(0,vill.waveT-dt)
 vill.facing=E.approachAng(vill.facing,dv<60||talking?Math.atan2(mover.y-vill.y,mover.x-vill.x):vill.home,dt*(talking?8:4))
-vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"],cut:.45,bonk:true,airSteer:true,landBySpeed:true,twirlSpin:true,walkOff:true,hillSlide:true,traction:true})
+vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function sentryStep(dt){const S=sentry,A=PS.version==="new"&&mover.action&&mover.action.name==="takedown"&&mover.action.other===S?mover.action:null
+if(A){if(A.beat==="drop"&&!S.hit){S.hit=true
+sfx("thud")
+game.shake(2)}S.lie=2.2
+S.rig.update(dt,A.otherState())
+return}S.hit=false
+if(S.lie>0){if((S.lie-=dt)<=0)S.up=new E.Action("getUp",{body:S})
+S.rig.update(dt,{x:S.x,y:S.y,z:S.z,vx:0,vy:0,facing:S.facing,down:1})
+return}if(S.up){if(S.up.update(dt)){S.rig.update(dt,S.up.rigState())
+return}S.up=null}const dv=Math.hypot(mover.x-S.x,mover.y-S.y)
+if(dv<7.5&&dv>.01&&Math.abs(mover.z-S.z)<20){const k=(7.5-dv)/dv
+mover.x+=(mover.x-S.x)*k
+mover.y+=(mover.y-S.y)*k}S.rig.update(dt,{x:S.x,y:S.y,z:S.z,vx:0,vy:0,facing:S.facing,gait:true})}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"],cut:.45,bonk:true,airSteer:true,landBySpeed:true,twirlSpin:true,walkOff:true,hillSlide:true,traction:true,brace:true})
 m.facing=f||0
 m.step=m.stepDown=3
 m.tire.climb=36
 m.tire.climbJump=30
 m.lift=b=>Math.hypot(b.x-FAN.x,b.y-FAN.y)<FAN.r?FAN.lift*E.clamp((FAN.top-b.z)/40,0,1):0
 m.notice=()=>{const N=[vill,lever,bench]
+if(!(sentry.lie>0||sentry.up))N.push(sentry)
 if(tree.up)N.push(tree)
 if(rod.k<=0)N.push(ROD)
 if(chest.shape==="chest")N.push(chest)
@@ -53928,9 +54523,10 @@ mover.x=h.x
 mover.y=h.y
 mover.z=0
 mover.facing=h.facing
-villStep(dt)}function benchBias(r){if(!(Math.abs(mover.x-bench.x)<20&&Math.abs(mover.y-bench.seatY)<14&&mover.z<8))return 0
+villStep(dt)
+sentryStep(dt)}function benchBias(r){if(!(Math.abs(mover.x-bench.x)<20&&Math.abs(mover.y-bench.seatY)<14&&mover.z<8))return 0
 const own=r.view.order(mover.x+sitO[0],mover.y+sitO[1],mover.z),bo=r.view.order(bench.px,bench.py,bench.z)
-return mover.y>bench.y?Math.max(0,bo+.004-own):Math.min(0,bo-.004-own)}const yard={enter(data){map=new E.TileMap({rows:yardRows(),legend:YARD_LEGEND,types:YARD_TYPES,floorTex:(x,y,tag)=>tag==="deep"?E.tex.water(x,y):tag==="water"?E.tex.water(x,y,SHALLOW):tag==="sand"?E.tex.dirt(x,y):tag==="tall"?E.tex.grass(x,y,TALL):tag==="ice"?E.tex.water(x,y,ICE):tag==="mud"?E.tex.dirt(x,y,MUD):tag==="oil"?E.tex.dirt(x,y,OIL):E.tex.grass(x,y),friction:GRIP,chunks:true})
+return mover.y>bench.y?Math.max(0,bo+.004-own):Math.min(0,bo-.004-own)}const yard={enter(data){map=new E.TileMap({rows:yardRows(),legend:YARD_LEGEND,types:YARD_TYPES,floorTex:(x,y,tag)=>tag==="deep"?E.tex.water(x,y):tag==="water"?E.tex.water(x,y,SHALLOW):tag==="sand"?E.tex.dirt(x,y):tag==="tall"?E.tex.grass(x,y,TALL):tag==="ice"?E.tex.water(x,y,ICE):tag==="mud"?E.tex.dirt(x,y,MUD):tag==="oil"?E.tex.dirt(x,y,OIL):tag==="paved"?E.tex.checker(x,y,PAVE):E.tex.grass(x,y),friction:GRIP,chunks:true})
 tufts=[]
 map.floorTags.forEach((tag,i)=>{if(tag==="tall")for(let k=0;k<3;k++){const cx=i%map.w,cy=Math.floor(i/map.w)
 tufts.push([cx*T+2+E.hash2(cx*3+k,cy)*12,cy*T+2+E.hash2(cx,cy*3+k+9)*12,8+E.hash2(cx+k,cy+5)*4])}})
@@ -53959,6 +54555,8 @@ rod={k:0,lag:null,tip:null,w:0,pk:0,fl:null,rings:[],n:0}
 vill={x:C(27),y:C(11),z:0,h:26,facing:null,home:null,rig:new E.Humanoid(VRIG),met:false,waveT:0,line:-1}
 if(CLIPS)Mocap.drive(vill.rig,CLIPS)
 boxes=[[20,23],[23,22],[26,24]].map(([cx,cy])=>Object.assign(map.solid("crate",C(cx),C(cy),0,{scale:1.6}),{pushable:true}))
+blocks=[[47,22],[49,24]].map(([cx,cy])=>Object.assign(map.solid("pgBlock",C(cx),C(cy),0),{pushable:true}))
+sentry={x:POST.x,y:POST.y,z:0,r:5,h:26,facing:POST.facing,rig:new E.Humanoid(SRIG),lie:0,up:null,hit:false}
 pots=[[3,24],[6,25],[10,25]].map(([cx,cy])=>Object.assign(new E.Body({x:C(cx),y:C(cy),r:5,gravity:700,friction:6}),{h:10,home:[C(cx),C(cy)],gone:0}))
 slimes=[[4,21],[8,23],[11,21]].map(([cx,cy])=>Object.assign(new E.Body({x:C(cx),y:C(cy),r:6,gravity:700,friction:5}),{h:12,home:[C(cx),C(cy)],hop:Math.random(),dead:0,dizzy:0,blob:new E.Blob(SLIME)}))
 yt=0
@@ -54262,7 +54860,11 @@ if(!lev&&!tk&&F.t>=(low?.74:1.8))find=null}}else if(I.pressed("interact")){const
 if(what===vill){vill.line=(vill.line+1)%VILL_LINES.length
 say(W("say.talking"))
 if(RC)RC.play("Idle Listening",{fade:.3,out:.3})}if(what===lever&&RC)RC.play("Interact",{speed:1.5,fade:.1,out:.22})
-if(what)find={t:0,what:what,sp:E.clamp(Math.hypot(mover.vx,mover.vy),50,95),ph:0,sx:E.clamp(mover.x,bench.x-8,bench.x+8)}
+if(what===DOWN){mover.play("climbUp",{to:DOWN.to,from:DOWN.from,reverse:true})
+say(W("say.climb_down"))
+sfx("bump")}else if(what===sentry){mover.play("takedown",{other:sentry,aerial:mover.z>sentry.z+20})
+say(W("say.takedown"))
+sfx("whoosh")}else if(what)find={t:0,what:what,sp:E.clamp(Math.hypot(mover.vx,mover.vy),50,95),ph:0,sx:E.clamp(mover.x,bench.x-8,bench.x+8)}
 else if(mover.holding){mover.toss()
 sfx("whoosh")}else{const near=loose().sort((a,b)=>(b===useBtn.thing)-(a===useBtn.thing)||Math.hypot(a.x-mover.x,a.y-mover.y)-Math.hypot(b.x-mover.x,b.y-mover.y))
 for(const t of near)if(mover.take(t)){sfx("pickup")
@@ -54276,7 +54878,8 @@ else if(!(sp>mover.run*.8&&!mover.lock&&!mover.holding&&mover.dive(way)))mover.d
 if(mover.onGround||mover.swimming)yswingOff=false
 if(!mover.swinging&&!mover.onGround&&yswingCool<=0&&!yswingOff){const d=Math.hypot(mover.x-PIV.x,mover.y-PIV.y),hz=mover.z+33
 if(d<24&&hz>PIV.z-110&&hz<PIV.z-20)mover.swingFrom(PIV.x,PIV.y,PIV.z)}if(mover.swinging){yswingCool=.4
-yswingOff=true}{lockOn=byTouch()?lockOn!==I.pressed("lock"):I.down("lock")
+yswingOff=true
+mover.swinging.len=I.down("sprint")?ROPE.min:I.down("pull")?ROPE.max:0}{lockOn=byTouch()?lockOn!==I.pressed("lock"):I.down("lock")
 const ok=s=>s&&s.dead<=0&&!s.heldBy&&Math.hypot(s.x-mover.x,s.y-mover.y)<190,T=lockOn&&!mover.holding&&E.targets(mover,slimes.filter(ok),{range:150,dz:80})[0]
 mover.lock=lockOn&&!mover.holding?ok(mover.lock)?mover.lock:T?T.target:null:null
 if(byTouch()&&!mover.lock)lockOn=false
@@ -54340,7 +54943,8 @@ hardT=Math.max(0,hardT-dt)
 mover.climbAny=!!mover.wall||mover.x>CLIFF.x0&&mover.x<CLIFF.x1&&mover.y>CLIFF.y0&&mover.y<CLIFF.y1
 mover.glide=mover.x>=GLIDE_X&&(mover.x<DROP_X0||mover.gliding)
 {const sl=map.slopeAt(mover.x,mover.y)
-mover.lively=sl[0]||sl[1]?ON_A_HILL:true}mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
+mover.lively=sl[0]||sl[1]?ON_A_HILL:true}mover.shove=blocks.some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+6&&Math.abs(b.py-mover.y)<b.hy+mover.r+6)?SHOVE_GRID:true
+mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
 rimStep(I)
 {const aim=bow.st==="draw"||bow.st==="loose",m=aim&&I.move(),gd=aim&&game.view.screenDirToGround(m[0],m[1]),f=1-.45*bow.k
 mover.update(dt,map,find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:aim?{move:[gd[0]*f,gd[1]*f],sprint:0,jump:I.down("jump"),jumpPressed:I.pressed("jump")}:I)}if(RC){const K=RC
@@ -54363,6 +54967,7 @@ if((K.is("Sitting_Enter")||K.is("Sitting_Idle_Loop")||K.is("Sitting_Exit"))&&!(f
 if(K.playing){mover.idle=0
 mover.fidget=null}if(K.is("Victory")&&(!mover.onGround||mover.stun>0||mover.downed||mover.action||blade.busy||guard||find))K.stop(.1)}wasDown=mover.downed
 villStep(dt)
+sentryStep(dt)
 for(const s of slimes){if(s.dead>0&&!s.out)beaten++
 s.out=s.dead>0}if(beaten>=3){beaten=0
 cheerT=.35}if(cheerT>0&&(cheerT-=dt)<=0&&mover.onGround&&!find&&!blade.busy&&bladeFree()){say(W("say.three"))
@@ -54442,7 +55047,7 @@ beaten=0
 hp.n=Math.max(1,hp.n-1)
 hp.t=.8
 sfx("hurt")}}}touchWords()
-const st=mover.rigState(Object.assign(mover.riding?{}:{ground:yardGround},find&&find.what===vill?{lookAt:vill}:mover.lock&&!mover.lock.aim?{lookAt:mover.lock}:{},blade.state?{attack:blade.state}:null,guard?{pose:"block"}:null,coil.on&&!blade.state?{pose:"coil"}:null,gest?{pose:gest.id}:null,find?find.what===vill||find.what===FALLEN?null:find.what===tree?RC||!find.ph?null:{pose:"chop"}:find.what===ROD?RC||!find.ph?null:{pose:"fish"}:find.what===bench?RC||!find.ph?null:{pose:"seat"}:find.what===lever?RC?null:{pose:"touch"}:{pose:find.what===herb||find.t<.62?"reach":"aloft"}:null,cheerP>0?{pose:"cheer"}:null,bow.up>0?RC?{facing:bow.rf}:{pose:"bow",facing:bow.rf}:null,vill.near&&!blade.state&&!guard||find&&(find.what===bench||find.what===tree||find.what===ROD)&&find.ph||axe.k>.02||rod.k>.02||bow.up>.05||person(yrig)&&(PS.away||PS.ready==="bow")&&!blade.state||gest?{sheathe:true}:null,mover.wading>.02&&yrig.downW>0?{wade:mover.wading*mover.wadeDepth*(1-.7*Math.min(1,yrig.downW))}:null,sitO[1]?{x:mover.x+sitO[0],y:mover.y+sitO[1]}:null))
+const st=mover.rigState(Object.assign(mover.riding?{}:{ground:yardGround},find&&find.what===vill?{lookAt:vill}:mover.lock&&!mover.lock.aim?{lookAt:mover.lock}:{},blade.state?{attack:blade.state}:null,guard?{pose:"block"}:null,coil.on&&!blade.state?{pose:"coil"}:null,gest?{pose:gest.id}:null,find?find.what===vill||find.what===FALLEN?null:find.what===tree?RC||!find.ph?null:{pose:"chop"}:find.what===ROD?RC||!find.ph?null:{pose:"fish"}:find.what===bench?RC||!find.ph?null:{pose:"seat"}:find.what===lever?RC?null:{pose:"touch"}:{pose:find.what===herb||find.t<.62?"reach":"aloft"}:null,cheerP>0?{pose:"cheer"}:null,bow.up>0?RC?{facing:bow.rf}:{pose:"bow",facing:bow.rf}:null,vill.near&&!blade.state&&!guard||find&&(find.what===bench||find.what===tree||find.what===ROD)&&find.ph||axe.k>.02||rod.k>.02||bow.up>.05||person(yrig)&&(PS.away||PS.ready==="bow")&&!blade.state||gest?{sheathe:true}:null,mover.wading>.02&&yrig.downW>0?{wade:mover.wading*mover.wadeDepth*(1-.7*Math.min(1,yrig.downW))}:null,sitO[1]?{x:mover.x+sitO[0],y:mover.y+sitO[1]}:null,mover.doing?null:actState()))
 yrig.update(dt,st)
 if(mover.landed)landing={land:st.land||0,roll:!!(mover.action&&mover.action.name==="roll"),hurt:!!mover.hurt}
 if(rod.k>0&&yrig.J&&yrig.J.handL){const G=yrig.J.handL,a=rodAngle(G)+(yrig.rodSway||0)
@@ -54500,6 +55105,7 @@ flag(m.riding===raft,"raft",W("now.on_raft"))
 flag(m.riding===lift,"lift",W("now.on_lift"))
 flag(m.shoving&&!m.pulling,"shoving",W("now.pushing_crate"))
 flag(m.pulling,"pulling",W("now.pulling_crate"))
+flag(m.bracing>.2,"bracing",W("now.bracing"))
 flag(m.sliding,"sliding",W("now.sliding"))
 flag(m.onGround&&m.grip===GRIP.ice&&!m.sliding,"ice",W("now.on_ice"))
 flag(m.slip>.3&&!(m.slipped>0),"slipping",W("now.slipping"))
@@ -54593,6 +55199,7 @@ E.px.line(g,p0[0],p0[1],p2[0],p2[1],"#c8453a")
 E.px.dot(g,p1[0],p1[1],"#ffffff")})
 if(PS.version==="new")for(const s of slimes)if(s.dead<=0)r.actor(s.x,s.y,heldZ(s),(g,ox,oy)=>s.blob.draw(g,ox,oy,r.view))
 r.actor(vill.x,vill.y,0,(g,ox,oy)=>vill.rig.draw(g,ox,oy,r.view))
+r.actor(sentry.x,sentry.y,sentry.z,(g,ox,oy)=>sentry.rig.draw(g,ox,oy,r.view))
 if(find&&find.what===vill&&find.t>.25&&find.t<2.9)r.textAt(vill.x,vill.y,44,W("villager."+VILL_LINES[vill.line]),"#ffffff")
 if(mover.swinging){const S=mover.swinging,h=yrig.hand("R"),H=h?Array.isArray(h)?h:[h.x,h.y,h.z]:[mover.x,mover.y,mover.z+33]
 r.overlay(g=>{const a=r.w(S.x,S.y,S.z*tall),b=bodyPt(H)
@@ -54634,10 +55241,16 @@ r.queue(PIV.x,y,z,g=>{const a=r.w(xa,y,(z+2)*up),b=r.w(xb,y,(z+2)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#8a7a68")})
 if(!mover.swinging)r.queue(PIV.x,y,z-60,g=>{const a=r.w(PIV.x,y,z*up),b=r.w(PIV.x,y,(z-70)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#e8d8a0")
-E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:null,wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet}},tool:id=>{if(ED.mode!=="playground")return
+E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,sentry:sentry,blocks:blocks,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:null,wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet}},tool:id=>{if(ED.mode!=="playground")return
 if(id==="slow")toolSlow()
 else if(id==="step")toolStep()
-else if(id==="views")toolSheet()},ready:what=>{if(ED.mode==="playground"&&PS.place==="yard"&&PS.version==="new"&&["sword","bow","away"].includes(what))setReady(what)},get onSide(){return{hero:hero,rig:rig,level:level,crates:crates,goons:goons,hook:hook}}}})()
+else if(id==="views")toolSheet()},get acts(){const A=mover&&(mover.action&&!mover.action.done?mover.action:mover.doing&&!mover.doing.done?mover.doing:null)
+return{name:actName(),names:actNames(),on:A?{name:A.name,beat:A.beat,u:A.u}:null,hold:ACTS.hold?{name:ACTS.hold.name,beat:ACTS.hold.beat,u:ACTS.hold.u}:null,no:ACTS.no}},act:id=>{if(ED.mode!=="playground")return null
+if(id==="next")actNext()
+else if(id==="play")return actPlay()
+else if(id==="moment")actMoment()
+else if(actNames().includes(id)){ACTS.i=actNames().indexOf(id)
+ACTS.hold=null}return null},ready:what=>{if(ED.mode==="playground"&&PS.place==="yard"&&PS.version==="new"&&["sword","bow","away"].includes(what))setReady(what)},get onSide(){return{hero:hero,rig:rig,level:level,crates:crates,goons:goons,hook:hook}}}})()
 let TIP_hold=0
 function tip(id,text,color="#bff6ff",dur=5){const h=ED.hero
 if(!h||ED.demo||HUB.active||PTY.vs||h.bot&&!ED.demo&&BOT_RUN.on||!h.alive||h.dead)return

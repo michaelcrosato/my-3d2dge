@@ -6,7 +6,8 @@
 // AGENTS.md is a link to CLAUDE.md, so the agents that load AGENTS.md by themselves read the same words: this
 // check fails when it is anything else (a Windows checkout without links leaves the text "CLAUDE.md", which passes),
 // and says CLAUDE.md's size beside what those agents read of it (Antigravity the first 24,000 bytes, Codex 32 KiB).
-//   node tools/map-check.mjs              CLAUDE.md and README.md, and AGENTS.md's link; exit code 1 when a name leads nowhere
+//   node tools/map-check.mjs              CLAUDE.md and README.md, AGENTS.md's link, and the signposts for AI models in the
+//                                         pages they land on by address; exit code 1 when a name leads nowhere
 //   node tools/map-check.mjs docs/CONTROLS.md other Markdown files, by the same rules
 // What it reads, in `code` and in fenced blocks, and as the target of a [link](target):
 //   a path    a name under engine/, src/, tools/, docs/, dist/, examples/, vendor/ or .claude/ must be a file or a folder.
@@ -83,6 +84,14 @@ if (!given.length) {
   let link = null; try { link = lstatSync(A).isSymbolicLink() ? readlinkSync(A) : readFileSync(A, 'utf8').trim(); } catch (e) { /* missing */ }
   if (link !== 'CLAUDE.md') problems.push(`AGENTS.md: must be a link to CLAUDE.md (ln -s CLAUDE.md AGENTS.md), so every agent reads one file; it is ${link === null ? 'missing' : 'something else'}`);
   const n = statSync(join(root, 'CLAUDE.md')).size;
+  // the signposts of the pages an agent lands on by their address: the comment at the top, and the line a page read as text keeps
+  for (const file of ['src/emberdeep.template.html', 'src/labs.template.html']) {
+    const t = readFileSync(join(root, file), 'utf8'), line = t.match(/<noscript>[^]*?<\/noscript>/);
+    if (!line) problems.push(`${file}: no <noscript> line for an agent that reads the page as text`);
+    for (const m of (t.slice(0, t.indexOf('-->')) + (line || '')).replace(/\S*\/main\//g, ' ').matchAll(new RegExp('(?<![\\w/.-])(?:(?:' + TOPS + ')/[\\w./-]*\\w|[A-Z]{3,}\\.md)', 'g'))) {
+      paths++; if (!existsSync(join(root, m[0]))) problems.push(`${file}: its signpost names ${m[0]}, which does not exist`);
+    }
+  }
   size = `; CLAUDE.md is ${n} bytes${n > 24000 ? ' (Antigravity reads only the first 24,000 of AGENTS.md, its link: put what every agent needs above that)' : ''}`;
 }
 

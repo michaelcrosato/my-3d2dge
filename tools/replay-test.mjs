@@ -8,6 +8,7 @@
 //   5. a session recorded in a browser whose own Math differs from Chromium's in the last bit (as an iPhone's Safari
 //      may: every native sin, cos, pow... is nudged by one unit in the last place before the page loads) replays in
 //      Chromium to the same state: while recording and replaying, the engine's portable math is used, not the browser's
+//      (that math gives the same bits in Safari's engine: node tools/cross-engine-math.cjs, by hand; it needs Bun)
 //   6. two players on one keyboard (the players suite's page, tools/fixtures/players.html?join=1: player 2 drops in on the
 //      right half with 2): both heroes, replayed on that page (--page: it is no page of the site's)
 //   7. a session recorded in the play file (index.html?play=emberdeep, tools/play.mjs) replays on Emberdeep's own page,
