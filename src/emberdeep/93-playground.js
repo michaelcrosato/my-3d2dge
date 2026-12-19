@@ -1301,7 +1301,7 @@ const side = {
       else if (hero.twirlHit(g)) { g.spin = 1.2; g.kick = Math.sign(g.x - hero.x || 1) * 140; sfx('swing'); }
       else if (g.spin <= 0 && !hero.invulnerable && !hero.twirling && E.overlapBox(hero, g)) { hero.knock(g); sfx('hurt'); }
     }
-    rig.update(dt, hero.rigState({ gait: true, frame: true }));          // (the natural walk and run here too, as in the yard; and a change of move keeps its motion, the engine's section 11d: a turn about comes round)
+    rig.update(dt, hero.rigState({ gait: true, frame: true, ...(hero.ground ? null : { ground: x => { const h = level.groundBelow(x, hero.z + 12); return h === null ? hero.z : h; } }) }));          // (the natural walk and run here too, as in the yard; and a change of move keeps its motion, the engine's section 11d: a turn about comes round)
     sideUnder(); watchCommon(hero, !!hero.downed || (hero.stun > 0 && hero.invulnerable));   // (a knock is a hit's stun: the body's invulnerable says so, and is not true of the moment after a wall jump)
     flag(hero.onRope, 'onRope', W('now.on_rope')); flag(hero.onBars, 'onBars', W('now.monkey_bars')); flag(hero.wallSliding, 'wallSliding', W('now.wall_slide'));
     flag(hero.crouching, 'crouching', W('now.crouching')); flag(hero.looking, 'looking', W('now.looking_up'));
@@ -1690,7 +1690,7 @@ E.SHAPES.pgLift = { parts: [['box', 'iron', [0, 0, 0], [30, 30, 6]]] };
 E.SHAPES.pgChestOpen = { parts: [['box', 'oak', [0, 0, 0], [16, 10, 8]], ['mirror', 'x', ['box', 'iron', [5.5, 0, 0], [1.5, 11, 8.5]]], ['box', 'gold', [0, .5, 7.4], [11, 7, 1.2]],   // the engine's chest with its lid thrown back
   ['box', 'oak', [0, -6, 7], [16, 2.5, 9]], ['mirror', 'x', ['box', 'iron', [5.5, -6, 7], [1.5, 3.2, 9.4]]]] };
 const FALLEN = { x: 0, y: 0 };   // (what he is 'using' while he is out of hearts: the fall, the lying there and the getting up)
-const yardGround = (x, y) => { const h = map.heightAt(x, y); return Math.abs(h - mover.z) <= mover.step + .01 ? h : mover.z; };   // (what his feet stand on: he steps up and down the yard's steps a foot at a time; a foot never reaches for ground the body itself would not step onto, like the bench's back beside him)
+const yardGround = (x, y) => { const h = map.heightAt(x, y), a = map.slopeAt(mover.x, mover.y), b = map.slopeAt(x, y); return Math.abs(h - mover.z) <= (a[0] || a[1] || b[0] || b[1] ? 12 : mover.step + .01) ? h : mover.z; };   // (what his feet stand on: he steps up and down the yard's steps a foot at a time; a foot never reaches for ground the body itself would not step onto, like the bench's back beside him; but on a hill the slope goes on under him, and a foot with it)
 let landing = null;   // (the yard's last landing: { land, roll, hurt })
 let map, mover, yrig, raft, lift, pots, carries, reachFor = null, slimes, sentry, drill, blocks, weight, log, blade, yt = 0, yswingCool = 0, yswingOff = false, guard = false, guardT = 0, lockOn = false, boxes, chest, herb, lever, vill, bench, tree, axe, rod, sitO = [0, 0], raftT = 0, raftV = 1, hp = { n: 3, t: 0 }, find = null, hardT = 0, wasDown = false, beaten = 0, cheerT = 0, cheerP = 0, bow = null, arrows = [], coil = null;
 // the way to the camera on the ground (where he turns to show what he found)
