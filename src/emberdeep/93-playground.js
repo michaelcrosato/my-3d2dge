@@ -484,8 +484,9 @@ const actNames = () => [...Object.keys(E.ACTIONS), ...reactNames()];
 /** play the reaction chosen on his figure, from the side chosen, the next harder each time. -> { name, from, hard }, or null with a
  *  notice: his figure has none (a body that is no person's) */
 function reactPlay(id) {
-  const no = () => { REACT.hard = -1; ACTS.no = 'tool.react_note'; notify(W('tool.react_note'), '#bfe2ff', 2.5); return null; }, hard = (REACT.hard + 1) % REACT_HARD.length;
-  if (!yrig || typeof yrig.react !== 'function' || !yrig.react(reactOf(id), { k: REACT_HARD[hard], from: REACT_FROM[REACT.from] })) return no();
+  const no = () => { REACT.hard = -1; ACTS.no = 'tool.react_note'; notify(W('tool.react_note'), '#bfe2ff', 2.5); return null; };
+  const hard = yrig && typeof yrig.react === 'function' ? REACT_HARD.map((k, i) => (REACT.hard + 1 + i) % REACT_HARD.length).find(i => yrig.react(reactOf(id), { k: REACT_HARD[i], from: REACT_FROM[REACT.from] })) : undefined;   // (one that answers no light touch, as a landing, goes on to the next harder)
+  if (hard === undefined) return no();
   REACT.hard = hard; ACTS.hold = ACTS.no = null; if (mover) { mover.idle = 0; mover.fidget = null; }   // (it wakes him: a body left alone sits down and dozes, and lying it shows none)
   notify(W('tool.react', { name: id, from: W('reacts.from.' + REACT.from), hard: W('reacts.hard.' + hard) }), '#bfe2ff', 2); sfx('select');
   return { name: id, from: REACT.from, hard };
@@ -524,7 +525,7 @@ function actPlay() {
   const name = actName(), e = E.ACTIONS[name], no = id => { ACTS.no = id; notify(W(id, { name }), '#bfe2ff', 2.5); return null; };
   if (find || mover.holding || (mover.action && !mover.action.done)) return no('tool.act_busy');
   ACTS.hold = ACTS.no = null; let A = null;
-  { const on = !e.at && e.stay && mover.does(name); if (on) { on.cancel(); sfx('select'); return on; } }   // (one that stays, played again: put away)
+  { const on = !e.at && (e.stay || e.loop) && mover.does(name); if (on) { on.cancel(); sfx('select'); return on; } }   // (one that stays or goes round, played again: put away)
   if (!e.at) A = mover.play(name);
   else {
     let o = null; try { o = name in ACT_PLACE ? ACT_PLACE[name]() : mover.onGround ? { map } : null; if (o) A = mover.play(name, o); } catch (err) { o = null; }   // (a move this page has no place for, played bare: the engine says what it lacks by throwing)

@@ -5300,7 +5300,7 @@ class Humanoid {
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('hd', g, Q, Sp, u, ops, cap)); }
     if (o.draw) this._drawHooks(g, Q, ops);
     ops.sort((a, b) => a.d - b.d);
-    if (this._afl && (this._swimW > .5 || this._deep === this.t) && HOOKS.afloat) HOOKS.afloat(this, g, ops, S);   // (afloat, or on its way in: drawn in the water, section 17i)
+    if (this._afl && (this._swimW > .5 || this._deep === this.t) && HOOKS.afloat) HOOKS.afloat(this, g, ops, S, view);   // (afloat, or on its way in: drawn in the water, section 17i)
     else if (wd > 0) this._drawWade(g, ops, wet, view);
     else for (const op of ops) op.f();
   }
@@ -5453,7 +5453,7 @@ class Humanoid {
    *  own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the
    *  whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it
    *  uses; a hit, a fall or death ends any under rank 'hit' (a flinch or a death of its own needs that rank); and an action of the
-   *  state's of its rank or more ends it, while it shows over a lower one. Returns the E.Action (rig.action while it plays), or null
+   *  state's of its rank or more ends it, while it shows over a lower one (and over a word that is itself a gesture). Returns the E.Action (rig.action while it plays), or null
    *  when its may says no or what plays does not give way */
   play(name, o = {}) { return this._play(name, o); }
   /** the action it plays itself by that name, or null: rig.does('wave') (several at once, where their masks share no joint: section 11c) */
@@ -6155,13 +6155,14 @@ Object.assign(Humanoid.prototype, {
       if (typeof w.word === 'function') { const r = w.word(v, s); if (r === null) continue; const q = typeof r === 'object' ? r : { all: r }; if (q.side) side = q.side < 0 ? -1 : 1; u = q.u; v = q.beat || (q.all === undefined ? true : +q.all || 0); } else if (typeof v !== 'string') v = true;
       name('word ' + k, w, k, v, u, side, false);
     } }
+    for (const N of S.slice()) if (N.e.instead && S.includes(N)) for (const k of N.e.instead) { const i = S.findIndex(M => M !== N && M.name === k && M.key.startsWith('word ')); if (i >= 0) S.splice(i, 1); }   // (a word another stands in for has no pose of its own to show)
     // by rank, the body's before a word's, each where no higher one moves a joint of its own
     const X = []; for (let r = 3; r >= 0; r--) for (const N of S) if (N.rank === r && !X.some(x => meets(x.keys, N.keys))) X.push(N);
     for (const N of X.slice()) if (N.e.instead) { if (!S.copy) { s = Object.assign({}, s); S.copy = true; } for (const k of N.e.instead) delete s[k]; }
     // its own, by rank: each ends for what outranks it or is its equal, for a blow that wants its hand, for a hit, by its until
     for (const A of (this._acts || []).slice().sort((a, b) => rankOf(b.spec, b.o) - rankOf(a.spec, a.o))) {
       const M = maskOf(A.spec, A.side), r = rankOf(A.spec, A.o); if (!this._acts.includes(A)) continue;
-      if (X.some(N => N.rank >= r && meets(N.keys, M)) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
+      if (X.some(N => N.rank >= r && (N.rank > 0 || !N.e.word) && meets(N.keys, M)) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
       else if (dt > 0) A.update(dt);
       if (A.done) { const i = this._acts.indexOf(A); if (i >= 0) this._acts.splice(i, 1); this.action = this._acts[this._acts.length - 1] || null; continue; }
       for (let i = X.length; i-- > 0;) if (meets(X[i].keys, M)) X.splice(i, 1);   // (it outranks those: they go on beneath, unseen)
@@ -6573,14 +6574,14 @@ HOOKS.clock = function (dt, s, speed) {
  * 11h. THE MOVES' POSES  what the words of the moves' rules look like: entries of E.ACTIONS that answer a word of the state (section 11c), and one of
  *    E.REACTIONS (11e), whose sections this one needs. A rule sends its word beside the nearest of the older poses; with this section the word's own is seen,
  *    without it the older one. They move no rule, and hand() and tip() in a blow, an aim or a cast are the solve's. Each snaps in within a tenth of a second,
- *    holds an extreme and lets go as fast into whatever comes next; it shows the value its word has, at any step, also where a screen sees one step in four.
+ *    holds an extreme and lets go within a fifth of a second into whatever comes next; it shows the value its word has, at any step, also where a screen sees one step in four.
  *    HIT, TRIPPED, BURNT (none of these but bonk where a blow, an aim, a load, a hold, a climb, the water or a pose by name has the body)
  *      bonk       'back': flat on the wall for a moment, then thrown off it, its arms and legs trailing; 'sit': down hard on its seat, then back on its hands,
  *                 its head going round; 'shake': up from a crouch, shaking its head. Passes over hurt and sit (section 17s)
  *      stumble    0 to 1 through it: the chest thrown ahead, then low, the left hand brushing the ground and the right flung up behind, the arms wheeling as it
  *                 rises into the run. The feet stay the run's, so none slides (19d)
  *      slip       0 to 1: a foot out ahead, the weight back over the other, the arms wheeling; from .85 both feet go; at 1 down on its seat and back on its
- *                 hands. Passes over sit. In the air the fall at 1 alone (17y)
+ *                 hands. Passes over sit. In the air the fall at 1 alone; under .3 a stumble, a hot foot, a fire or what it is doing shows instead (17y)
  *      hotFoot    -1 or 1: that foot snatched up, the body curled over it, the arms up, the other leg reaching down for the next hop (19e)
  *      burning    the upper body, round and round: the arms waving over the head, one hand and then the other beating at the chest (the empty one, where it
  *                 holds a weapon) (19e)
@@ -6681,7 +6682,7 @@ const FALLING = both([-.3, .8, .35], { h: [-.12, 0, .42], t: [-.6, 0, 0], g: [0]
 const THUMP = both([-.3, .5, -.85], { h: [-.16, 0, .16], t: [-.2, 0, 0], g: [0], n: [.6, 0], r: [.6, .28, .34], l: [.56, .3, .24], b: [0, .98, .1], y: [0, -.3] });
 const DOWN = { ...PROPPED, h: [-.16, 0, .16], n: [0, 0], r: [.66, .28, .12], l: [.62, .32, .02], y: [0, 0] };
 /** slip (0 to 1): a foot gone out ahead, the arms wheeling; at 1 down on its seat */
-ACTIONS.slip = { word: (v, s) => taken(s) || (s.air && v < 1) ? null : v >= 1 ? { beat: 'down' } : { beat: 'go', u: v }, instead: ['sit'], rank: 'move', out: .2, beats: [['go', 1], ['down', .35]],
+ACTIONS.slip = { word: (v, s) => taken(s) || (s.air && v < 1) || (v < .3 && (s.stumble || s.burning || s.hotFoot || s.act || s.act2 || s.act3)) ? null : v >= 1 ? { beat: 'down' } : { beat: 'go', u: v }, instead: ['sit'], rank: 'move', out: .2, beats: [['go', 1], ['down', .35]],
   pose(J, w, rig, A) {
     const B = numbersOf(J, rig.o), u = A.u, go = A.beat === 'go'; let P = along(B, go ? [[0, B], [.3, SKATING], [.75, GOING], [.82, GOING], [1, FALLING]] : [[0, FALLING], [.25, THUMP, ease.outQuad], [.4, THUMP], [1, DOWN]], u);
     if (go) {   // (the arms go round and the trunk sways by the figure's clock, for a slip that stays half way; what is left of the run's steps scrabbles under it, one foot always down)
@@ -6710,12 +6711,19 @@ const STRUCK = [
   [[[.42, -.14, -.3], [.1, .55, -.55]], [[.46, -.24, -.24], [.08, .88, .36]], [[.2, .3, .7], [0, .85, .5]]],
   [[[-.35, .5, -.5], [-.35, .5, -.5]], [[-.72, .62, .05], [-.66, .66, -.12]], [[-.6, .7, .35], [-.55, .75, .3]]]];
 /** hurt, with hitK and hitFrom: the arms of a blow, by its side and its weight */
-ACTIONS.hurt = { word: (v, s) => s.hitK > 0 && !taken(s) ? { all: s.hitK, side: angDiff(0, s.hitFrom || 0) } : null, mask: 'arms', rank: 'hit', fade: .04, out: .2, beats: [['struck', .2]],
+ACTIONS.hurt = { word: (v, s) => s.hitK > 0 && !taken(s) ? { all: s.hitK, side: angDiff(0, s.hitFrom || 0) } : null, mask: 'arms', rank: 'move', fade: .04, out: .2, beats: [['struck', .2]],
   pose(J, w, rig, A) {
     const a = Math.abs(angDiff(0, A.s.hitFrom || 0)) / (Math.PI / 2), m = Math.min(1, Math.floor(a)), i = clamp((A.all - .3) / .3, 0, 1) + Math.max(0, A.all - .6) / .4, n = Math.min(1, Math.floor(i)), [u, f, r] = trunkOf(J);
     for (const h of [0, 1]) { const k = h ? 1 : -1, j = k === A.side ? 0 : 1, at = q => V3.lerp(STRUCK[q][n][j], STRUCK[q][n + 1][j], i - n), by = p => [0, 1, 2].map(x => f[x] * p[0] + r[x] * p[1] * k + u[x] * p[2]); reach(J, rig.o, h, V3.add(J[LIMBS[h][0]], V3.mul(by(V3.lerp(at(m), at(m + 1), a - m)), armOf(rig.o))), by([-.4, 1, -.8])); }
     J.bladeDir = V3.norm(V3.add(J.bladeDir, V3.norm(V3.sub(J.handR, J.elbowR))));   // (what it holds goes the way its arm is flung)
   } };
+
+// an arm the state's blow, aim or cast wants goes to it from where the pose has its shoulder, as far as that has come in. f returns what is to be put right after it, if anything
+const struck = f => (J, w, rig, A) => {
+  const B = aiming(A.s) ? copyJ(J) : null, after = f(J, rig, A, A.s, rig.o, rig.o.size || 1); if (!B) return; const k = clamp(Math.max(rig._armW || 0, A.s.climb || A.s.hang ? 0 : Math.max(rig._pointW || 0, (rig.poseW && rig.poseW.cast) || 0)), 0, 1);   // (a body that climbs or hangs does not aim: its hands are the hold's)
+  for (const i of [0, 1]) if (rig._wants(A.s, MASKS[i ? 'armR' : 'armL'])) { const [p, q, e] = LIMBS[i], d = V3.sub(J[p], B[p]), el = V3.lerp(J[q], V3.add(B[q], d), k); limb(J, rig.o, i, V3.lerp(J[e], V3.add(B[e], d), k), V3.sub(el, J[p])); if (i) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, B.bladeDir, k)); }
+  if (after) after();
+};
 
 /* ---- in the air, and into the water ---- */
 const EDGE = [   // (the right foot ahead)
@@ -6724,7 +6732,7 @@ const EDGE = [   // (the right foot ahead)
   [.52, { h: [-.03, 0, .89], t: [-.18, 0, 0], g: [0], n: [.25, 0], R: [.01, .72, .63], L: [.06, .72, .62], r: [.43, .22, .28], l: [-.19, .24, .26], b: [-.2, .8, .5] }],
   [1, { h: [0, 0, .96], t: [-.04, 0, 0], g: [0], n: [.23, 0], R: [-.08, .76, .56], L: [-.03, .76, .56], r: [.24, .24, .09], l: [-.28, .24, .17], b: [-.2, .8, .5] }]];
 /** offEdge: a foot reaching for ground that is not there, then the arms thrown up */
-ACTIONS.offEdge = { word: (v, s) => s.flail ? null : {}, fade: .05, beats: [['search', .1], ['drop', .12], ['fall', .2]],
+ACTIONS.offEdge = { word: (v, s) => s.flail ? null : {}, rank: 'move', fade: .05, beats: [['search', .1], ['drop', .12], ['fall', .2]],
   pose(J, w, rig, A) {
     if (!(A.all > 0)) rig._slEdge = J.footL[0] > J.footR[0] ? -1 : 1;   // (the foot that was ahead)
     const D = copyJ(J), P = along(numbersOf(J, rig.o), EDGE, A.all), f = Math.sin(rig.t * 19) * .09 * clamp(A.all * 2.1 - .5, 0, 1), w1 = 1 - Math.min(1, Math.max(rig._armW || 0, rig._pointW || 0, rig._acW ? Math.max(rig._acW.hold, rig._acW.toss) : 0, ...Object.values(rig.poseW || {}), ...Object.values(rig._ownW || {})));   // (w1: a blow, an aim, a held pose or a load keeps the body it goes by)
@@ -6754,7 +6762,8 @@ const KICK = [
   [1, { h: [0, 0, 1], t: [.12, 0, 0], g: [0], n: [.07, 0], R: [-.09, .6, -.11], L: [.26, .5, .33], r: [.34, .2, .37], l: [-.3, .2, .17], b: [.3, .6, -.4] }]];
 /** kickOff (1, dying away): the knees coiled to the wall, the push, and round in the air */
 ACTIONS.kickOff = { word: (v, s) => flies(s) ? 1 - v : null, rank: 'move', fade: 0, out: .12, beats: [['coil', .05], ['push', .05], ['turn', .15]],
-  pose(J, w, rig, A) { draw(J, rig, along(numbersOf(J, rig.o), KICK, A.all)); rig.spin = (Math.cos(rig.facing) < -1e-6 ? -1 : 1) * Math.PI * (1 - easeW(clamp((A.all - .38) / .62, 0, 1))); } };   // (round by the side that shows its face)
+  pose(J, w, rig, A) { const M = rig._slKo || (rig._slKo = [-1, false]); if (!(rig.t - M[0] < .1)) M[1] = A.all > .15; M[0] = rig.t; if (M[1]) return;   // (first shown late, where a blow ends in the leap: it has turned already)
+    draw(J, rig, along(numbersOf(J, rig.o), KICK, A.all)); rig.spin = (Math.cos(rig.facing) < -1e-6 ? -1 : 1) * Math.PI * (1 - easeW(clamp((A.all - .38) / .62, 0, 1))); } };   // (round by the side that shows its face)
 
 const LEVEL = [1, both([.1, .3, .8], { h: [0, 0, 1], t: [1.32, 0, 0], g: [0], n: [1.32, 0], b: [1, .3, .1], s: [-3] }, [-.92, .17, .73])], PLUNGE = {
   feet: [
@@ -6774,9 +6783,9 @@ const LEVEL = [1, both([.1, .3, .8], { h: [0, 0, 1], t: [1.32, 0, 0], g: [0], n:
     [.65, both([.3, .75, .4], { h: [0, 0, 1], t: [1.46, 0, 0], g: [0], n: [1.66, 0], b: [.8, .6, 0], s: [-1.6] }, [-.87, .42, .67])], LEVEL] };
 /** plunge ('feet', 'dive', 'flop'): into the water, till it swims */
 ACTIONS.plunge = { word: true, rank: 'move', out: .12, beats: [['feet', .35], ['dive', .5], ['flop', .6]],
-  pose(J, w, rig, A) {   // (_deep: this step it is drawn in the water, its trunk too: HOOKS.afloat. Its knees bend toward its belly)
+  pose: struck((J, rig, A) => {   // (_deep: this step it is drawn in the water, its trunk too: HOOKS.afloat. Its knees bend toward its belly)
     rig._deep = rig.t; const P = along(numbersOf(J, rig.o), PLUNGE[A.beat], A.u), d = P.s[0] - rig.o.hipZ, t = P.t[0]; draw(J, rig, P, [Math.cos(t), .25, -Math.sin(t)]); if (rig._afl) for (const k in J) if (k !== 'bladeDir') J[k] = V3.add(J[k], [0, 0, d]);
-  } };
+  }) };
 
 /** headHit (1, dying away): the hands over the crown, the elbows out */
 ACTIONS.headHit = { word: (v, s) => taken(s) ? null : 1 - v, mask: 'arms', rank: 'move', fade: .03, out: .12, beats: [['cover', .2]],
@@ -6787,12 +6796,6 @@ REACTIONS.land = (s, rig) => s.land > .4 && !s.swim && !(rig && rig.mocap && rig
 
 /* ---- holding on, and sliding ---- */
 const turnOver = (a, n) => ((a % n) + n) % n, nearest = (d, n) => turnOver(d + n / 2, n) - n / 2;   // (nearest: the short way round a ring n long)
-// an arm the state's blow, aim or cast wants goes to it from where the pose has its shoulder, as far as that has come in. f returns what is to be put right after it, if anything
-const struck = f => (J, w, rig, A) => {
-  const B = aiming(A.s) ? copyJ(J) : null, after = f(J, rig, A, A.s, rig.o, rig.o.size || 1); if (!B) return; const k = clamp(Math.max(rig._armW || 0, A.s.climb || A.s.hang ? 0 : Math.max(rig._pointW || 0, (rig.poseW && rig.poseW.cast) || 0)), 0, 1);   // (a body that climbs or hangs does not aim: its hands are the hold's)
-  for (const i of [0, 1]) if (rig._wants(A.s, MASKS[i ? 'armR' : 'armL'])) { const [p, q, e] = LIMBS[i], d = V3.sub(J[p], B[p]), el = V3.lerp(J[q], V3.add(B[q], d), k); limb(J, rig.o, i, V3.lerp(J[e], V3.add(B[e], d), k), V3.sub(el, J[p])); if (i) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, B.bladeDir, k)); }
-  if (after) after();
-};
 // a ladder: 6 ahead of the middle of the body (its own units), and then moved to where the state says it is (ladder)
 const LADDER = 6, SIDEARM = V3.norm([-.2, .95, .25]), ladderAt = s => s.ladder > 0 ? +s.ladder : LADDER, ladderTo = (J, d) => { if (d) for (const k in J) if (k !== 'bladeDir') J[k] = [J[k][0] + d, J[k][1], J[k][2]]; };
 // up over its top: high, the top over its feet (14, its hands on it .. 0); then k, how far in over it it is (0 .. 1: it stands), way long
@@ -6827,9 +6830,10 @@ ACTIONS.climbSlide = { word: true, fade: .08, beats: [['slide', .2]], pose: stru
 }) };
 /** overTop (0 to 1): pressed up over a ladder's top, or back down onto it */
 ACTIONS.overTop = { word: v => v, fade: .06, out: .14, beats: [['over', .4]], pose: struck((J, rig, A, s, o, sz) => { const k = Math.max(0, A.u * 2 - 1), at = ladderAt(s); overTop(J, o, k > 0 ? 0 : Math.min(14, s.hangZ > 0 ? s.hangZ / sz : 14 * (1 - 2 * A.u)), k, (2 * at + 1) / sz); ladderTo(J, (at / sz - LADDER) * (1 - k)); }) };
+const OWN = { rungs: ACTIONS.rungs.pose, climbSlide: ACTIONS.climbSlide.pose };
 /** slipHand (-1, 1): that hand gone from its hold, whatever it hangs or climbs on. What its feet stand on keeps the one under the hand that holds */
 ACTIONS.slipHand = { word: v => ({ side: v }), rank: 'hit', fade: .04, out: .07, beats: [['off', .65]], pose: struck((J, rig, A, s, o) => {
-  if (s.rungs > 0) (s.climbSlide ? ACTIONS.climbSlide : ACTIONS.rungs).pose(J, 1, rig, A);
+  const on = s.climbSlide ? 'climbSlide' : 'rungs'; if (s.rungs > 0 && ACTIONS[on] && ACTIONS[on].pose === OWN[on]) OWN[on](J, 1, rig, A);   // (a game that has taken that entry out, or put its own there: from the older climb)
   const d = A.side, i = d > 0 ? 1 : 0, j = 1 - i, t = A.all * .65, arm = armOf(o), e = 1 - Math.exp(-9 * t) * Math.cos(13 * t), f = Math.exp(-7 * t), S = J[LIMBS[j][0]], P = ik3(S, J[LIMBS[j][2]], o.armUpper, o.armLower, [0, 0, -1])[1], foot = s.climb || s.pole ? J[LIMBS[j + 2][2]] : null, out = Math.hypot(S[0] - P[0], S[1] - P[1]);   // (e: out, a little too far, and back; f: the fling, dying away)
   const sag = clamp(S[2] - P[2] + Math.sqrt(Math.max(0, arm * arm * .94 - out * out)), 0, 3) * Math.min(1, e), a = (foot ? .75 : .95) * d * e, c = Math.cos(.2 * d * e), n = Math.sin(.2 * d * e), way = v => V3.rz(v, a), from = (p, v, l) => V3.add(p, V3.mul(V3.norm(way(v)), l));
   for (const k in J) if (k !== 'bladeDir') { const q = V3.sub(J[k], P), z = q[2] - sag; J[k] = V3.add(P, way([q[0], q[1] * c - z * n, q[1] * n + z * c])); }
@@ -6838,8 +6842,9 @@ ACTIONS.slipHand = { word: v => ({ side: v }), rank: 'hit', fade: .04, out: .07,
   J.head = V3.add(J.head, way([-.3, d * .5, 0])); if (i) J.bladeDir = V3.norm(way([-.2, .9, .3 + .5 * f])); if (t < .3) face(rig, 'shout');
 }) };
 /** slideOn 'seat': down a hill, the knees come up as the ground steepens and the right arm is thrown up behind the head (on a hip it is hipSlide's: section 19l) */
-ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], fade: .07, out: .16, beats: [['seat', .3]], pose: struck((J, rig, A, s, o, sz) => {
-  const g = clamp(s.grade || 0, -2.5, 2.5), c = clamp(s.camber || 0, -2.5, 2.5), st = clamp(-Math.atan(g) / 1.1, 0, 1), leg = legOf(o), arm = armOf(o);
+ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 'move', fade: .07, out: .16, beats: [['seat', .3]], pose: struck((J, rig, A, s, o, sz) => {
+  const M = rig._slGr || (rig._slGr = [0, 0, -1]), on = rig.t - M[2], e = on >= 0 && on < .1 ? 12 * on : 9, g = M[0] = approach(M[0], clamp(s.grade || 0, -2.5, 2.5), e), c = M[1] = approach(M[1], clamp(s.camber || 0, -2.5, 2.5), e); M[2] = rig.t;   // (at a hill's foot the ground turns in one step: he comes round with it in under a tenth of a second)
+  const st = clamp(-Math.atan(g) / 1.1, 0, 1), leg = legOf(o), arm = armOf(o);
   const T = V3.norm([1, 0, g]), U = V3.norm([-g, -c, 1]), R = crossOf(U, T), at = (f, r, z) => V3.add(V3.add(V3.mul(T, f), V3.mul(R, r)), V3.mul(U, z));   // (along the ground, across it to the right, off it)
   const kick = Math.sin(Math.PI * Math.min(1, A.u * 1.3)) * (1 - A.u), back = .55 + .72 * st + .3 * kick * (1 - st), up = at(-Math.sin(back), 0, Math.cos(back));   // (kick: thrown back as it lands, and settling)
   trunk(J, o, at(-2.2, 0, 1.9 + Math.sin(rig.t * 47) * .16), up, R, at(-.25, 1, .1), V3.add(up, at(.55, 0, .33)));
@@ -8880,7 +8885,7 @@ class Platformer {
     return null;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(), this.plunging && this.swimming && this._pgRig && this._pgRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), this._bfU > 0 && this._bfRig && this._bfRig(), this.hitSides && (this.downed || (this.stun > 0 && this._knS)) && this._hwRig && this._hwRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; going into the water: 19c; a hand off its hold, a kick off a hang: 16g; a breakfall's roll: 16h; a hit's side and weight: 16i)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(extra), this.plunging && this.swimming && this._pgRig && this._pgRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), this._bfU > 0 && this._bfRig && this._bfRig(), this.hitSides && (this.downed || (this.stun > 0 && this._knS)) && this._hwRig && this._hwRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; going into the water: 19c; a hand off its hold, a kick off a hang: 16g; a breakfall's roll: 16h; a hit's side and weight: 16i)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -11418,8 +11423,13 @@ if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the swim is its pose: a copy with
 // a rig afloat, drawn (the Humanoid's draw: ops are its parts, far to near; S its projection): what is under the surface
 // shows faintly through the water, and rings spread over the surface from its chest, behind it and in front
 const _UW = { fillStyle: '', m: new Map(), fillRect(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.m.set((y + j + 8192) * 16384 + x + i + 8192, this.fillStyle); } };   // (what lies under the surface is drawn here first: each pixel once, however many parts cross it)
-HOOKS.afloat = (rig, g, ops, S) => {
-  if (g === _UW) { for (const op of ops) op.f(); return; }   // (all of it, asked for below)
+// (g, a real canvas, behind it: a hat, a weapon or a draw hook of a game's own may ask for more than the px calls' rectangles, and those go straight to it)
+const _UWon = g => new Proxy(_UW, {
+  get: (u, k) => k === 'fillRect' ? (...a) => (u._c === u.fillStyle ? u : g).fillRect(...a) : k in u ? u[k] : typeof g[k] === 'function' ? (...a) => g[k](...a) : g[k],   // (_c: the colour px set last. A fillStyle of the game's own is not it)
+  set: (u, k, v) => { if (k in u) u[k] = v; if (k !== '_c') g[k] = v; return true; }
+});
+HOOKS.afloat = (rig, g, ops, S, view) => {
+  if (g.m === _UW.m) { for (const op of ops) op.f(); return; }   // (all of it, asked for below)
   const a0 = g.globalAlpha, plain = !g._info && !g._cover, dith = E.style.trans === 'dither', ph = (rig._travPh || 0) / TAU, c = S(7, 0, 0), m = _UW.m;
   // going into the water (a plunge) it is deeper than a swimmer floats, and its trunk and head are under too: all of it, or what is on the wet side of where the surface cuts it. wet: [that cut, the way out of the water], on screen
   const { hipC: H, head: N, footL, footR } = rig.J, F = V3.lerp(footL, footR, .5), deep = plain && rig._deep === rig.t && Math.min(H[2], rig.J.shC[2], N[2], H[2] > 0 ? F[2] : 0) < -3.5, M = H[2] > 0 !== N[2] > 0 ? N : H[2] > 0 !== F[2] > 0 ? F : null; let wet = null;
@@ -11432,7 +11442,7 @@ HOOKS.afloat = (rig, g, ops, S) => {
     g.globalAlpha = a0;
   };
   if (plain) {   // the limbs under the surface, one layer seen through the water (in the 'dither' style: every other pixel), under all that is above it
-    px.reset(_UW); if (deep) { const q = S(0, 0, 0); rig._drawHD(_UW, q[0], q[1], rig.lastView); ops = []; } else for (const op of ops) if (op.u) op.f(_UW);
+    px.reset(_UW); if (deep) { const q = S(0, 0, 0); g.globalAlpha = a0 * (N[2] > 0 ? 1 : .3); rig._drawHD(_UWon(g), q[0], q[1], view); px.reset(g); ops = []; } else for (const op of ops) if (op.u) op.f(_UW);
     for (const [k, col] of m) { const x = k % 16384 - 8192, y = (k - x - 8192) / 16384 - 8192, dry = wet && (x - wet[0][0]) * wet[1][0] + (y - wet[0][1]) * wet[1][1] > 0; g.globalAlpha = a0 * (dith || dry ? 1 : .3); if (!dith || dry || !((x + y) & 1)) px.dot(g, x, y, col); }
     m.clear(); g.globalAlpha = a0;
   }
@@ -13105,8 +13115,8 @@ Object.assign(Mover.prototype, {
 // the side views' body says the rungs of the ladder it is on (rigState's; new E.Platformer({ rungs: 8 })): how far
 // apart they are, and how far its feet are above the one under them
 Object.assign(Platformer.prototype, {
-  _ldRig() {   // (it turns its back, its ladder's rungs lying across the screen, a little toward the side it faces; hangZ: the ladder's top over its feet)
-    const n = +this.rungs, m = this._gbLv, o = { rungs: n, rungZ: ((this.z % n) + n) % n, ladder: 2.5, facing: .01 * this.facing - Math.PI / 2 }; if (!m || !m.kind) return o;
+  _ldRig(extra) {   // (it turns its back, its ladder's rungs lying across the screen, a little toward the side it faces, but for a blow, an aim or a pose of extra's, which goes by the way it faces; hangZ: the ladder's top over its feet)
+    const n = +this.rungs, m = this._gbLv, o = { rungs: n, rungZ: ((this.z % n) + n) % n, ladder: 2.5 }; if (!(extra && (extra.attack || extra.point || extra.pose))) o.facing = .01 * this.facing - Math.PI / 2; if (!m || !m.kind) return o;
     const x = Math.floor(this.x / m.T), on = c => m.kind(x, c) === 'ladder'; let c = Math.floor(this.z / m.T); while (!on(c) && c * m.T < this.z + this.h) c++;
     if (on(c)) { while (on(c)) c++; o.hangZ = Math.max(.01, c * m.T - this.z); } return o;
   }

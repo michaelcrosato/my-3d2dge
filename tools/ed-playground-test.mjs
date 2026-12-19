@@ -99,7 +99,7 @@
 //      it is let go; a held pose and one of these take each other's place, a cut ends one; a hero with no person's
 //      body makes none
 //   22. the body's reactions on the bench (what Part B's B4 asks of the playground; the engine's section 11e): after
-//      the actions the bench has the engine's four (hurt, a bumped head, a brace, a jolt); played, one is a call on his
+//      the actions the bench has the engine's five (hurt, a bumped head, a brace, a jolt, a landing); played, one is a call on his
 //      figure from the side chosen, harder at each play, and the bench's third control takes the next side; the hurt
 //      throws him away from where it comes from; a hero with no person's body has none, and is told
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
@@ -1886,9 +1886,10 @@ const B = await ev(() => { const g = __ed.game, PG = __ed.PG, rig = () => PG.inY
   // the hurt from each of the four sides, three plays a side, the third control on to the next side
   R.hurt = []; for (let side = 0; side < 4; side++) { const three = [play(), play(), play()]; R.hurt.push({ from: PG.acts.from, hard: three.map(q => q.r ? q.r.hard : -1).join(''), top: three.map(q => q.top), way: three[1].m }); PG.act('moment'); run(2); }
   R.round = PG.acts.from; R.row = PG.pauseRows().map(r => r[0]).find(r => /^IT COMES/.test(r)); R.first = play().r.hard;
-  // the other three
+  // the others
   PG.act('reactJolt'); R.jolt = play().m; PG.act('reactBrace'); R.brace = play().m;
   PG.act('reactHeadHit'); run(150); const h0 = rig().J.head[2]; PG.act('play'); PG.act('play'); R.head = 0; for (let i = 0; i < 40; i++) { run(1); R.head = Math.max(R.head, h0 - rig().J.head[2]); }
+  PG.act('reactLand'); R.land = [play(), play(), play()].map(q => q.r ? q.r.hard : -1).join(''); PG.act('rungs'); R.loop = [!!PG.act('play')]; run(300); R.loop.push(!!PG.inYard.mover.does('rungs'), !!PG.act('play')); run(5); R.loop.push(!!PG.inYard.mover.does('rungs'));
   run(200); R.still = Math.hypot(PG.inYard.mover.vx, PG.inYard.mover.vy); PG.act('roll'); R.back = PG.pauseRows().map(r => r[0]).includes('HOLD A MOMENT OF IT'); return R; });
 const f2 = v => (+v).toFixed(2);
 check(B.names.join() === 'reactHurt,reactHeadHit,reactBrace,reactJolt,reactLand' && B.chosen === 'reactHurt,hurt' && B.rows.includes('ACTION: REACTHURT') && B.rows.includes('IT COMES FROM AHEAD') && !B.rows.includes('HOLD A MOMENT OF IT') && B.back, `the bench has the engine's five reactions after its actions, and with one chosen the menu's third row is the side it comes from (${B.names.join(' ')}; ${B.all} in all)`);
@@ -1896,6 +1897,7 @@ check(B.hurt.every((h, i) => h.from === i && h.hard === '012' && h.top[0] > .8 &
 check(B.hurt[0].way[0] < -2 && B.hurt[1].way[1] < -2 && B.hurt[2].way[0] > 2 && B.hurt[3].way[1] > 2 && Math.abs(B.hurt[0].way[1]) < .5 && Math.abs(B.hurt[1].way[0]) < .5, `and away from the side it comes from: back from ahead, to his left from his right, forward from behind, to his right from his left (${B.hurt.map(h => f2(h.way[0]) + ', ' + f2(h.way[1])).join('; ')})`);
 check(B.round === 0 && B.row === 'IT COMES FROM AHEAD' && B.first === 0, 'the fourth turn of the side is ahead again, and the next play light again');
 check(B.jolt[0] < -.4 && B.brace[0] > .4 && B.head > .8 && B.still < 1, `a jolt from ahead rocks him back, a brace leans him into it, a bumped head goes down between his shoulders, and none of them moves him (${f2(B.jolt[0])}, ${f2(B.brace[0])}, ${f2(B.head)} down)`);
+check(/^[12]{3}$/.test(B.land) && B.loop.join() === 'true,true,true,false', `a landing, which answers no light touch, plays middling and full alone; an action that goes round is put away as it is played again (${B.land}; ${B.loop.join(' ')})`);
 // what it looks like: the whole of a hurt from his right, in slow motion
 await ev(() => { const PG = __ed.PG; PG.spot('gestures'); __ed.game.setView('iso'); PG.act('reactHurt'); PG.act('moment'); }); await page.waitForTimeout(500);
 await ev(() => { const PG = __ed.PG; PG.tool('slow'); PG.act('play'); PG.act('play'); PG.act('play'); }); await page.waitForTimeout(260); await shot('22-hurt'); await ev(() => { __ed.PG.tool('slow'); __ed.game.setView('topdown'); __ed.PG.act('roll'); }); await page.waitForTimeout(400);
