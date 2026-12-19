@@ -992,83 +992,83 @@ The line each starts on; the comment there is its manual.
   9526 14. FLOW FIELD
   9671 15. TEXTURE HELPERS for floorTex functions
   9734 16. PLATFORM MAP
- 10161 16b. PLATFORMER
- 10367 16c. TRAVERSAL
- 11149 16d. PLATFORMER HITS
- 11228 16e. PLATFORMER STOMPS
- 11283 16f. PLATFORMER TWIRL
- 11419 16g. PLATFORMER SLIPPING GRIP
- 11458 16h. PLATFORMER BREAKFALL
- 11507 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11535 17. BODY
- 11603 17b. ACTIONS
- 11754 17c. MOVER
- 12436 17e. MOVER ACROBATICS
- 12602 17f. MOVER HANDS
- 12716 17g. MOVER REACTIONS
- 12833 17h. MOVER HITS
- 12907 17i. MOVER SWIMMING
- 13013 17j. MOVER LEDGES
- 13152 17k. MOVER STOMPS
- 13216 17l. MOVER TWIRL
- 13273 17m. MOVER SHOVES
- 13388 17n. MOVER SWING
- 13531 17o. MOVER POLES
- 13709 17p. MOVER RAILS
- 13863 17q. MOVER ANALOG
- 14000 17r. MOVER JUMP BY THE BUTTON
- 14030 17s. MOVER BONK
- 14099 17t. MOVER AIR STEERING
- 14153 17u. MOVER LANDING BY SPEED
- 14188 17v. MOVER OFF AN EDGE
- 14211 17w. MOVER ON A SLOPE
- 14227 17x. MOVER DOWNHILL SLIDE
- 14311 17y. MOVER TRACTION
- 14365 17z. MOVER BRACING
- 14405 19. MOVER SLIPPING GRIP
- 14450 19b. MOVER LADDERS
- 14641 19c. PLUNGE
- 14710 19d. MOVER STUMBLE
- 14790 19e. MOVER HOT GROUND
- 14856 19f. MOVER BREAKFALL
- 14890 19g. MOVER HITS BY SIDE AND WEIGHT
- 14943 19h. MOVER CLEARANCE
- 15024 19i. MOVER UNDER THE WATER
- 15127 19j. MOVER CARRYING BY WEIGHT
- 15196 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15269 19l. MOVER CROUCH SLIDE
- 15362 19m. MOVER TURNING TO FACE
- 15427 19n. MOVER FORCES
- 15530 17d. PERCEPTION
- 15595 19o. MOVER ROLLING ON
- 15646 19p. MOVER SWING DIVE
- 15679 19q. MOVER SIDLING AND SQUEEZING
- 15829 19s. MOVER COVER
- 15999 19t. MOVER BUMPING INTO PEOPLE
- 16071 19u. MOVER STARTLED, AND LOOKING BACK
- 16163 19v. MOVER KNEELING TO WORK
- 16246 19w. READING AND EXAMINING
- 16272 19x. MOVER GUARD
- 16379 19y. MOVER SETTING DOWN
- 16412 19z. MOVER A SEAT TO RIDE
- 16594 19a. MOVER AIMING
- 16727 19r. RISE INTO STRIDE
- 16762 18. BULLETS
- 16842 20. AUDIO
- 17242 21b. BACKDROPS
- 17400 21c. PROPS
- 17537 21e. SHAPES
- 18082 21g. SOLID SHAPES
- 18243 21f. THE CORE LIBRARY
- 18311 24. THINGS WORKED BY HAND
- 18685 21. UI
- 19253 21d. SHELL
- 19993 22. GPU LIGHTING (WebGPU)
- 20335 23. SESSIONS
- 20783 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 21023 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 21337 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 21949 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 10171 16b. PLATFORMER
+ 10377 16c. TRAVERSAL
+ 11159 16d. PLATFORMER HITS
+ 11238 16e. PLATFORMER STOMPS
+ 11293 16f. PLATFORMER TWIRL
+ 11429 16g. PLATFORMER SLIPPING GRIP
+ 11468 16h. PLATFORMER BREAKFALL
+ 11517 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11545 17. BODY
+ 11613 17b. ACTIONS
+ 11764 17c. MOVER
+ 12446 17e. MOVER ACROBATICS
+ 12612 17f. MOVER HANDS
+ 12726 17g. MOVER REACTIONS
+ 12843 17h. MOVER HITS
+ 12917 17i. MOVER SWIMMING
+ 13023 17j. MOVER LEDGES
+ 13162 17k. MOVER STOMPS
+ 13226 17l. MOVER TWIRL
+ 13283 17m. MOVER SHOVES
+ 13398 17n. MOVER SWING
+ 13541 17o. MOVER POLES
+ 13719 17p. MOVER RAILS
+ 13873 17q. MOVER ANALOG
+ 14010 17r. MOVER JUMP BY THE BUTTON
+ 14040 17s. MOVER BONK
+ 14109 17t. MOVER AIR STEERING
+ 14163 17u. MOVER LANDING BY SPEED
+ 14198 17v. MOVER OFF AN EDGE
+ 14221 17w. MOVER ON A SLOPE
+ 14237 17x. MOVER DOWNHILL SLIDE
+ 14321 17y. MOVER TRACTION
+ 14375 17z. MOVER BRACING
+ 14415 19. MOVER SLIPPING GRIP
+ 14460 19b. MOVER LADDERS
+ 14651 19c. PLUNGE
+ 14720 19d. MOVER STUMBLE
+ 14800 19e. MOVER HOT GROUND
+ 14866 19f. MOVER BREAKFALL
+ 14900 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14953 19h. MOVER CLEARANCE
+ 15034 19i. MOVER UNDER THE WATER
+ 15137 19j. MOVER CARRYING BY WEIGHT
+ 15206 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15279 19l. MOVER CROUCH SLIDE
+ 15372 19m. MOVER TURNING TO FACE
+ 15437 19n. MOVER FORCES
+ 15540 17d. PERCEPTION
+ 15605 19o. MOVER ROLLING ON
+ 15656 19p. MOVER SWING DIVE
+ 15689 19q. MOVER SIDLING AND SQUEEZING
+ 15839 19s. MOVER COVER
+ 16009 19t. MOVER BUMPING INTO PEOPLE
+ 16081 19u. MOVER STARTLED, AND LOOKING BACK
+ 16173 19v. MOVER KNEELING TO WORK
+ 16256 19w. READING AND EXAMINING
+ 16282 19x. MOVER GUARD
+ 16389 19y. MOVER SETTING DOWN
+ 16422 19z. MOVER A SEAT TO RIDE
+ 16604 19a. MOVER AIMING
+ 16737 19r. RISE INTO STRIDE
+ 16772 18. BULLETS
+ 16852 20. AUDIO
+ 17252 21b. BACKDROPS
+ 17410 21c. PROPS
+ 17547 21e. SHAPES
+ 18092 21g. SOLID SHAPES
+ 18253 21f. THE CORE LIBRARY
+ 18321 24. THINGS WORKED BY HAND
+ 18695 21. UI
+ 19263 21d. SHELL
+ 20003 22. GPU LIGHTING (WebGPU)
+ 20345 23. SESSIONS
+ 20793 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 21033 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 21347 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 21959 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -9737,7 +9737,9 @@ MATERIALS.grass.floor = (x, y) => E.tex.grass(x, y); MATERIALS.plain.floor = (x,
  *    View with yaw 0) looks like a 2.5D N64/PS1 remake. The play plane is y = 0.
  *    types[id] = { kind, style, side, top, line, mat }
  *      kind:  'solid' (default) | 'oneway' (jump up through, stand on top) | 'ladder'
- *             | 'slope' (dir: 1 rises to the right, -1 to the left; or from/to heights 0..1 for gentle slopes)
+ *             | 'slope' (dir: 1 rises to the right, -1 to the left; or from/to heights 0..1 for gentle slopes;
+ *               a body stands on it under its middle. Slopes that go on a row higher, each on a block, are one
+ *               ramp: it goes up and down on the ramp's own line, its edge in under each block's corner)
  *             | 'hazard' (spikes, lava: not solid, test with level.touching(body, 'hazard'))
  *             | 'deco' (drawn in the play plane, not solid) | 'back' (background wall, not solid)
  *             | 'water', 'rope', 'bars' (with the Platformer's further moves: section 16c)
@@ -9818,6 +9820,10 @@ class PlatformMap {
     const a = t.from !== undefined ? t.from : (t.dir < 0 ? 1 : 0), b = t.to !== undefined ? t.to : (t.dir < 0 ? 0 : 1);
     return cz * T + lerp(a, b, u) * T;
   }
+  // is the solid block at (cx, cz) the slope going on, for a body whose middle is over the column sc beside it: the slope cell in its row there runs up to the
+  // block's top at their seam (a stair of slopes, each on a block; the block at a slope's top). Such a block is no wall and no floor to that body's edge: it
+  // stands on the slope under its middle, its edge in under the block's corner, and is at the block's top as its middle comes there
+  _rampEnd(sc, cx, cz) { return Math.abs(cx - sc) === 1 && this.kind(sc, cz) === 'slope' && this.slopeZ(sc, cz, Math.max(cx, sc) * this.T) >= (cz + 1) * this.T - .01; }
   /** highest surface (tile top or slope) under the body within maxDrop below its feet, or null */
   _surfaceBelow(b, maxDrop) {
     const T = this.T, hw = b.w / 2 - .01, sc = Math.floor(b.x / T); let best = null;
@@ -9826,7 +9832,7 @@ class PlatformMap {
         const k = this.kind(cx, cz), top = (cz + 1) * T;
         let sz = null;
         if (k === 'slope') { if (cx === sc) sz = this.slopeZ(cx, cz, b.x); }
-        else if (k === 'solid' || ((k === 'oneway') && !(b.drop > 0))) sz = top;
+        else if ((k === 'solid' && !this._rampEnd(sc, cx, cz)) || ((k === 'oneway') && !(b.drop > 0))) sz = top;
         if (sz !== null && sz <= b.z + .01 && sz >= b.z - maxDrop && (best === null || sz > best)) best = sz;
       }
     }
@@ -9875,11 +9881,15 @@ class PlatformMap {
     const cx = Math.floor((dx > 0 ? b.x + hw : b.x - hw) / T);
     const blocked = () => { for (let cz = Math.floor((b.z + .01) / T); cz <= Math.floor((b.z + b.h - .01) / T); cz++) if (this.kind(cx, cz) === 'solid') return cz; return null; };
     let hit = blocked();
-    if (hit !== null && b._grounded) {   // step up onto a low ledge (the top of a slope, a small step)
+    if (hit !== null) {
       const top = (hit + 1) * T, up = top - b.z, sc = cx - Math.sign(dx);
-      // (the block a slope runs up to is the slope going on, whatever stepUp is: the body's edge meets it by half its own width under its top, and by what it moved this step more)
-      const ramp = up > 0 && Math.floor(b.x / T) === sc && this.kind(sc, hit) === 'slope' && this.slopeZ(sc, hit, (dx > 0 ? cx : cx + 1) * T) >= top - .01;
-      if (up > 0 && (ramp || up <= (b.stepUp === undefined ? 5 : b.stepUp))) { const oz = b.z; b.z = top; if (blocked() === null) hit = null; else b.z = oz; }
+      // (the block a slope runs up to is the slope going on, whatever stepUp is: the body's edge meets it by half its own width under its top. A body on that slope,
+      // or in the air over it, is not stopped by the block's corner and is not put on its top: it stays on the slope under its middle, and is at the block's top
+      // as its middle comes there, which is where the slope ends)
+      if (up > 0 && Math.floor((b.x - dx) / T) === sc && this._rampEnd(sc, cx, hit) && b.z >= this.slopeZ(sc, hit, b.x - dx) - .5) {
+        const oz = b.z; b.z = top;   // (is there room for it on the block)
+        if (blocked() === null) { hit = null; if (Math.floor(b.x / T) === sc) b.z = oz; } else b.z = oz;   // (its middle still over the slope: it stays on it)
+      } else if (b._grounded && up > 0 && up <= (b.stepUp === undefined ? 5 : b.stepUp)) { const oz = b.z; b.z = top; if (blocked() === null) hit = null; else b.z = oz; }   // step up onto a low ledge (a small step)
     }
     if (hit !== null) { b.x = dx > 0 ? cx * T - hw - .001 : (cx + 1) * T + hw + .001; b.vx = 0; b.hitWall = dx > 0 ? 1 : -1; return true; }
     if (solids) for (const s of solids) {
@@ -9899,7 +9909,7 @@ class PlatformMap {
         if (b.z <= sz && prev >= sz - T * .5) { b.z = sz; if (b.vz < 0) b.vz = 0; b.onGround = true; b.onOneWay = false; return true; }
       }
       let land = false, one = true;
-      for (let cx = c0; cx <= c1; cx++) { const k = this.kind(cx, cz); if (k && this._stands(k, cx, cz, prev, top, b)) { land = true; if (k === 'solid') one = false; } }
+      for (let cx = c0; cx <= c1; cx++) { const k = this.kind(cx, cz); if (k === 'solid' && this._rampEnd(sc, cx, cz)) continue; if (k && this._stands(k, cx, cz, prev, top, b)) { land = true; if (k === 'solid') one = false; } }   // (not the block its slope runs up to)
       if (land) { b.z = top; if (b.vz < 0) b.vz = 0; b.onGround = true; b.onOneWay = one; return true; }
       if (solids) for (const s of solids) {
         if (s.solid === false || s === b) continue; const st = s.z + s.h;
@@ -9921,8 +9931,8 @@ class PlatformMap {
   _probe(b, solids) {
     const T = this.T, hw = b.w / 2 - .01, cz = Math.floor((b.z - .25) / T), top = (cz + 1) * T;
     const sc = Math.floor(b.x / T), zc = Math.floor((b.z - .01) / T);
-    if (this.kind(sc, zc) === 'slope' && Math.abs(b.z - this.slopeZ(sc, zc, b.x)) < .5) { b.onGround = true; b.onOneWay = false; return; }
-    if (Math.abs(b.z - top) < .3) for (let cx = Math.floor((b.x - hw) / T); cx <= Math.floor((b.x + hw) / T); cx++) { const k = this.kind(cx, cz); if (k && this._stands(k, cx, cz, b.z, top, b)) { b.onGround = true; b.onOneWay = k !== 'solid'; return; } }
+    if (this.kind(sc, zc) === 'slope' && Math.abs(b.z - this.slopeZ(sc, zc, b.x)) < .5) { b.z = this.slopeZ(sc, zc, b.x); b.onGround = true; b.onOneWay = false; return; }   // (and on it, not within half a unit of it: walking down it went in a sawtooth)
+    if (Math.abs(b.z - top) < .3) for (let cx = Math.floor((b.x - hw) / T); cx <= Math.floor((b.x + hw) / T); cx++) { const k = this.kind(cx, cz); if (k === 'solid' && this._rampEnd(sc, cx, cz)) continue; if (k && this._stands(k, cx, cz, b.z, top, b)) { b.onGround = true; b.onOneWay = k !== 'solid'; return; } }
     if (solids) for (const s of solids) if (s.solid !== false && s !== b && Math.abs(b.x - s.x) * 2 < b.w + s.w && Math.abs(b.z - (s.z + s.h)) < .3) { b.onGround = true; b.ground = s; b.onOneWay = !!s.oneway; return; }
   }
   /** projected pixel bounds of the level for this view (use for game.cam.bounds) */
