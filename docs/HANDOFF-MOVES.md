@@ -660,6 +660,12 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   `src/mocap/mocap.js`, `docs/CLIPS.md`), so this item changes what builders were told, behind the frame's switch, on
   both editions, with `clips` green. With it comes the one call that empties every weight, spring and carried offset
   at once, so `rig.update(0, ...)` still snaps: the fix D174 has waited for.
+  *Built first, on its own (Progress):* that call, `rig.snap(state)`, on both editions, and in `E.Humanoid` the method `_rest()`,
+  what a pose starts from. It empties every field of the figure's that starts with `_` but a short list of what it keeps
+  (`SNAP_KEEPS`), so a weight or a spring you add is emptied with no word of yours, as long as its name starts with `_`; one that
+  starts at something other than nothing gets its line in `_rest()`. Give it all of what the body is doing (`vx`, `vy`, `gait`),
+  or a run starts again from a stand. `tools/moves/snap.mjs` drives a figure through every state of `tools/figure-states.mjs`,
+  snaps it, and names any field that is not a new figure's: add your new state keys there.
 - **B3. Masks, few** (all four): the whole body, the upper body, one arm (either: a light carry leaves the other free to
   press or open; Carbon), the head. Carrying, aiming, gesturing and reacting compose instead of each needing a
   combination of its own. (A clip has the one mask today, the upper body.)
@@ -1258,7 +1264,9 @@ the owner says otherwise (D260):
 8. **Touch**: one button for the slots, or four. The plan goes by one.
 9. **Sneaking** in the yard: a place where the crouch sneaks, or the crawl in its place (A6). The plan goes by a
    place.
-10. **D174**, open since 2026-12-14: B2's call that empties every weight at once is its fix.
+10. **D174**, open since 2026-12-14: `rig.snap(state)` at the press is its fix (the hand then leaves exactly as from a stand, at a
+    stand, a walk and a run; `tools/moves/snap.mjs`). The picture jumps with it, 9 units out of the panting pose and 20 out of the
+    stretch, in the step the skill starts. Whether Emberdeep's skills call it is the owner's.
 
 ## Working on it side by side
 
@@ -1423,6 +1431,7 @@ on. The table under the lists is what was there before the work was shared out.
 - 0.26, the hop down's time: #367. No switch (a fault).
 - B1, the poser in its layers: #367. No switch: the figure is the same, bit for bit. (A game's own pose that moved more than
   the joints, the rig's spin or its cape, would differ: the cape follows it now. None here does.) `rig.layers()` for a tool.
+- B2, its first part, `rig.snap(state)`: #383. No switch: a call nobody makes until a game does.
 
 ### TM
 
@@ -1432,6 +1441,7 @@ on. The table under the lists is what was there before the work was shared out.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's.
 - C2, the rule (a landing as hard as the speed it met the ground with, on one curve): #376. The switch: `landBySpeed` (`new E.Mover({ landBySpeed: true })`); `landFrom`, `landHand`. The rig's `land` takes every value from 0 to 1.5; the pose is P's.
 - C4, the rule (it says when it has gone off an edge with no jump): #380. The switch: `walkOff` (`new E.Mover({ walkOff: true })`). The rig's state says `offEdge: true` while it falls free; nothing beside it; the pose is P's.
+- D1, slopes in the ground views, in both editions: #382. The switch: a wall type with `slope` (`types: { 5: { h: 24, slope: 'e' } }`; `h0` for the next cell of a hill); a map with none is what it was. New: `map.topAt`, `map.slopeAt`, `map.slopes`. The rig's state says `grade` and `camber` on one; the gait is P's (D2).
 
 ### IY
 
