@@ -61,11 +61,12 @@ function diff(a, b, path = '', depth = 0, seen = new Set()) {
   if (Object.is(a, b) || typeof a === 'function' || typeof b === 'function') return null;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return `${path}: ${String(a)} here, ${String(b)} before`;
   if (depth > 5 || seen.has(a)) return null; seen.add(a);
-  for (const k of Object.keys(b)) if (!(k in a) && !SKIP.has(k) && b[k] !== undefined) return `${path ? path + '.' : ''}${k}: gone here`;
-  for (const k of Object.keys(a)) { if (!(k in b) || SKIP.has(k)) continue; const d = diff(a[k], b[k], path ? path + '.' + k : k, depth + 1, seen); if (d) return d; }
+  for (const k of Object.keys(b)) if (!(k in a) && !skip(k) && b[k] !== undefined) return `${path ? path + '.' : ''}${k}: gone here`;
+  for (const k of Object.keys(a)) { if (!(k in b) || skip(k)) continue; const d = diff(a[k], b[k], path ? path + '.' + k : k, depth + 1, seen); if (d) return d; }
   return null;
 }
 const SKIP = new Set(['o', 'C', 'clips', 'mocap', 'lastView', '_ops', '_wetP', '_pv', '_pcs', '_unroll']);   // (options, drawing buffers, the clip's own data; the cloth's put-back list holds nodes, compared as cape and hair)
+const skip = k => SKIP.has(k) || k.startsWith('_sl');   // (_sl...: the action slot's own lists, section 11c; what it lays is in the joints)
 const sameNames = (a, b) => diff(a.J, b.J, 'J') || diff(a, b);
 
 if (isMainThread) {

@@ -33,7 +33,6 @@ const STEP = [blank, row('..eeeee'), row('..eeeee'), row('..eeeee'), blank];    
 const BEAM = [blank, blank, row('..ccccccccccc'), blank, blank];                                // a top 36 high and one cell wide
 const BEAMY = [row('...c'), row('...c'), row('...c'), row('...c'), row('...c'), row('...c')];  // the same, the other way
 const TOWER = [blank, row('..ddd'), row('..ddd'), row('..ddd'), blank];                          // a top 220 high: a long fall
-const LEDGE = [blank, row('.......TTT'), row('..@....TTT'), row('.......TTT'), blank];
 const KEYS = ['push', 'teeter', 'pant', 'balance', 'stretch', 'sit', 'doze', 'tap', 'flail', 'spin'];
 
 /** run a script: go(i, hero, R) gives step i's intent; each(i, hero, rs, R) reads the step. R gathers what it showed */
