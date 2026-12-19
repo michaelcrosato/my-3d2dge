@@ -10666,6 +10666,9 @@ Object.assign(Mover.prototype, {
     const need = this._jcTo == null ? 0 : Math.sqrt(Math.max(0, 2 * this.gravity * (this._jcTo + 2 - this.z)));   // (the speed that still clears the step it jumped for)
     this.vz = Math.min(this.vz, Math.max(this.vz * this.cut, need)); this._jcOn = false;
   }
+});
+
+/* =============================================================================
  * 17s. MOVER BONK  the ground views' body, met with a wall flat out, bounces off it, sits down hard and shakes it off.
  *    new E.Mover({ bonk: true }) has it; without it a body stops dead at a wall, as ever (a dive alone bounces off one,
  *    back onto its feet: section 17e).

@@ -18505,7 +18505,36 @@ Object.assign(Mover.prototype, {
 });
 
 /* =============================================================================
-<<<<<<< HEAD
+ * 17r. MOVER JUMP BY THE BUTTON  the ground views' body jumps as high as its jump button is held, as the Platformer does
+ *    (section 16b), by the same name. new E.Mover({ cut: .45 }) has it; without it a press is the whole jump, as ever.
+ *      a tap     a hop. The body leaves the ground on the press at its whole speed, and on the step the button is up
+ *                keeps cut of the rise it has left (at .45 a tap is a quarter of the jump's height)
+ *      a hold    the whole jump: held to its top, it is the jump without cut, to the step
+ *      which     the jump off the ground (in coyote time and off a buffered press too), the chain's second jump and a
+ *                jump pressed on a head (sections 17e, 17k). What a body commits to is whole however it is pressed:
+ *                the chain's third jump, the long jump, the flips, a spin jump, a leap over a gap, and every kick and
+ *                leap off a wall, a lip, a pole, a rail, a rope and the water
+ *      a step    an analog body on the move jumps a low step it would else have climbed (section 17q): a hop cut
+ *                short there keeps the rise that clears the step
+ *    The button is an E.Input's jump action held (input.down('jump')), or an intent's jump: true while it holds the
+ *    button. An intent that says nothing of jump holds it, so a bot or a script that only sends jumpPressed jumps whole.
+ *    Nothing new in the rig's state: the jump is drawn as ever, by its speed.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // a jump the button governs has left the ground (the Mover's step, a stomp's jump): not a trick's but the chain's second
+  _jcGo() { this._jcOn = !this.trick || this.trick === 'double'; this._jcV = this.vz; },
+  // a step of such a jump's rise: ctl is what update was given. On the step the button is up, the rise is cut
+  _jcStep(ctl) {
+    // its rise only: not once over its top, thrown up again, in a trick, a spin jump or a glide, knocked, bonked, or taken by an action
+    if (!(this.vz > 0 && this.vz <= this._jcV + 1e-6) || (this.trick && this.trick !== 'double') || this.twirling === 'jump' || this.gliding || this._leap || this.action || this.stun > 0 || this.downed || this.bonking || !(this.cut < 1)) { this._jcOn = false; return; }
+    this._jcV = this.vz;
+    if (ctl && typeof ctl.move === 'function' ? !!ctl.map.jump && ctl.down('jump') : !ctl || ctl.jump === undefined || !!ctl.jump) return;   // (held)
+    const need = this._jcTo == null ? 0 : Math.sqrt(Math.max(0, 2 * this.gravity * (this._jcTo + 2 - this.z)));   // (the speed that still clears the step it jumped for)
+    this.vz = Math.min(this.vz, Math.max(this.vz * this.cut, need)); this._jcOn = false;
+  }
+});
+
+/* =============================================================================
  * 17s. MOVER BONK  the ground views' body, met with a wall flat out, bounces off it, sits down hard and shakes it off.
  *    new E.Mover({ bonk: true }) has it; without it a body stops dead at a wall, as ever (a dive alone bounces off one,
  *    back onto its feet: section 17e).
@@ -18571,35 +18600,6 @@ Object.assign(Mover.prototype, {
   },
   // the rig's state meanwhile (rigState's): the new word, and beside it what the figure has today
   _bkRig() { const B = this.bonking; return B === 'back' ? { bonk: B, hurt: true, expr: 'wince' } : B === 'sit' ? { bonk: B, sit: true, air: false, vx: 0, vy: 0, expr: 'wince' } : { bonk: B, air: false, vx: 0, vy: 0 }; }
-=======
- * 17r. MOVER JUMP BY THE BUTTON  the ground views' body jumps as high as its jump button is held, as the Platformer does
- *    (section 16b), by the same name. new E.Mover({ cut: .45 }) has it; without it a press is the whole jump, as ever.
- *      a tap     a hop. The body leaves the ground on the press at its whole speed, and on the step the button is up
- *                keeps cut of the rise it has left (at .45 a tap is a quarter of the jump's height)
- *      a hold    the whole jump: held to its top, it is the jump without cut, to the step
- *      which     the jump off the ground (in coyote time and off a buffered press too), the chain's second jump and a
- *                jump pressed on a head (sections 17e, 17k). What a body commits to is whole however it is pressed:
- *                the chain's third jump, the long jump, the flips, a spin jump, a leap over a gap, and every kick and
- *                leap off a wall, a lip, a pole, a rail, a rope and the water
- *      a step    an analog body on the move jumps a low step it would else have climbed (section 17q): a hop cut
- *                short there keeps the rise that clears the step
- *    The button is an E.Input's jump action held (input.down('jump')), or an intent's jump: true while it holds the
- *    button. An intent that says nothing of jump holds it, so a bot or a script that only sends jumpPressed jumps whole.
- *    Nothing new in the rig's state: the jump is drawn as ever, by its speed.
- * ============================================================================= */
-Object.assign(Mover.prototype, {
-  // a jump the button governs has left the ground (the Mover's step, a stomp's jump): not a trick's but the chain's second
-  _jcGo() { this._jcOn = !this.trick || this.trick === 'double'; this._jcV = this.vz; },
-  // a step of such a jump's rise: ctl is what update was given. On the step the button is up, the rise is cut
-  _jcStep(ctl) {
-    // its rise only: not once over its top, thrown up again, in a trick, a spin jump or a glide, knocked, or taken by an action
-    if (!(this.vz > 0 && this.vz <= this._jcV + 1e-6) || (this.trick && this.trick !== 'double') || this.twirling === 'jump' || this.gliding || this._leap || this.action || this.stun > 0 || this.downed || !(this.cut < 1)) { this._jcOn = false; return; }
-    this._jcV = this.vz;
-    if (ctl && typeof ctl.move === 'function' ? !!ctl.map.jump && ctl.down('jump') : !ctl || ctl.jump === undefined || !!ctl.jump) return;   // (held)
-    const need = this._jcTo == null ? 0 : Math.sqrt(Math.max(0, 2 * this.gravity * (this._jcTo + 2 - this.z)));   // (the speed that still clears the step it jumped for)
-    this.vz = Math.min(this.vz, Math.max(this.vz * this.cut, need)); this._jcOn = false;
-  }
->>>>>>> origin/main
 });
 
 /* =============================================================================
