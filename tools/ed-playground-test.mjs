@@ -368,7 +368,12 @@ await hold('KeyA', 1200);   // (hand over hand, out over the pond)
 await hold('KeyC', 150);
 check(await until(() => __ed.PG.inYard.mover.swimming, null, 'into the pond') && !(await ev(() => window.__w.slam)), 'a crouch lets go of the bars: he drops into the pond, and no slam');
 await again(); await put(312, 104, 30, -Math.PI / 2, true); await hold('KeyW', 150);   // (falling just short of the ledge, steered at it)
-check(await until(() => __ed.PG.inYard.mover.hanging && __ed.ED.hero.holdK > .99 && __ed.ED.hero.holdZ === 52, null, 'the ledge from its lip'), 'hanging from a ledge his figure is drawn down from its lip (52)');
+// (the farther of his hands from its point of the lip, up and down the screen, as the page draws him: his place in the world's picture, the shift of it and the joints his figure is drawn with)
+await ev(() => { const R = __ed.game.r, r = __ed.PG.inYard.rig, m = __ed.PG.inYard.mover, hud = r._drawHD, actor = R.actor, shadow = R.shadow; let at = null; R.shadow = function (x, y, ...l) { if (Math.hypot(x - m.x, y - m.y) < .5) window.__shade = true; return shadow.call(this, x, y, ...l); }; R.actor = function (x, y, z, f, o) { const q = this.w(x, y, z); return actor.call(this, x, y, z, (g, ox, oy, ...l) => { at = [q[1], oy]; try { return f(g, ox, oy, ...l); } finally { at = null; } }, o); };
+  r._drawHD = function (g, ox, oy, v) { if (at && v.id === __ed.game.view.id) { const C = this.contacts; window.__hands = C.length ? Math.max(...C.map(c => Math.abs(at[0] + oy - at[1] + v.p(...this._w(this.J[c.limb]))[1] - R.w(c.x, c.y, c.z)[1]))) : undefined; } return hud.apply(this, arguments); }; window.__unhook = () => { R.actor = actor; R.shadow = shadow; delete r._drawHD; }; });
+check(await until(() => __ed.PG.inYard.mover.hanging && __ed.PG.inYard.rig.contacts.length === 2 && __ed.PG.inYard.rig.contacts.every(c => c.z === 52 && c.w === 1), null, 'the ledge from its lip'), 'hanging from a ledge his hands are on its lip (52)');
+await page.waitForTimeout(400); await ev(() => { window.__shade = false; }); await page.waitForTimeout(100); const off52 = await ev(() => { window.__unhook(); return [window.__hands, window.__shade]; });
+check(off52[0] < 1.5 && !off52[1], `and from above they are drawn on it, with no shadow under him as if he stood (${off52[0] === undefined ? '-' : off52[0].toFixed(1)} px off${off52[1] ? ', a shadow' : ''})`);
 await again(); await put(440, 250, 0, -Math.PI / 2);
 await page.keyboard.down('KeyW'); await until(() => { const Y = __ed.PG.inYard; return Math.hypot(Y.mover.x - Y.vill.x, Y.mover.y - Y.vill.y) < 23; }, null, 'up to the villager'); await page.keyboard.up('KeyW');
 await page.waitForTimeout(150); await hold('KeyE', 60); await page.waitForTimeout(700);
@@ -473,7 +478,7 @@ check(await until(() => !!__ed.PG.inYard.mover.wall, null, 'a hold on the cliff'
 check(await until(() => { const m = __ed.PG.inYard.mover, h = __ed.ED.hero; if (!(m.wall && m.z > 20 && m.stamina < 70)) return false; window.__hold = [h.holdK, h.holdZ, m.z, m.wall.top]; return true; }, null, 'climbing on his breath'), 'the stick climbs it, and the climb spends his breath');
 const hd = await ev(() => window.__hold || null);
 check(hd && hd[0] > .9 && Math.abs(hd[1] - Math.min(hd[2] + 30, hd[3])) < 1.5, `from above his figure is drawn down from his hands on the rock (a hold ${hd && Math.round(hd[1])} up, his feet at ${hd && Math.round(hd[2])})`);
-check(await until(() => { const m = __ed.PG.inYard.mover, h = __ed.ED.hero; if (m.action && m.action.name === 'climbUp' && h.holdZ === 100 && h.holdK > .9) window.__lip = true; return m.onGround && !m.action && Math.abs(m.z - 100) < 1; }, null, 'the top of the cliff'), 'and at the top he pulls himself up and stands on it');
+check(await until(() => { const m = __ed.PG.inYard.mover, h = __ed.ED.hero; if (m.action && m.action.name === 'climbUp' && __ed.PG.inYard.rig.contacts.some(c => c.z === 100 && c.w === 1)) window.__lip = true; return m.onGround && !m.action && Math.abs(m.z - 100) < 1; }, null, 'the top of the cliff'), 'and at the top he pulls himself up and stands on it');
 check(await ev(() => window.__lip === true), 'pulled up from the cliff\'s lip, as from a ledge\'s');
 await keys([]);
 // out of breath on the rock he lets go of it (his breath is taken here, to spare the wait: a climb spends 36 a second)
