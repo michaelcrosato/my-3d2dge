@@ -14,6 +14,8 @@
 //   9. what ends it: respawn(), the switch turned off, the water gone
 //  10. with every option on, random play in the pool: no error, no number that is none, never under a bank or in the
 //      bed; the same seed, the same run
+//  11. the map's solids, at its depth: under a raft that is its height over it; a wall at its depth and at the
+//      surface; under it, no further up than its underside; a sunken thing is a wall, and its top a bed; swimH
 // Usage: node tools/moves/mover-under.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -226,6 +228,30 @@ console.log('\n10. with every option on, random play in the pool');
   for (const seed of [1, 2, 3, 4, 5, 6, 9, 10]) { const A = run(seed); A.n.forEach((v, k) => { tot[k] += v; }); if (!fine(A.R) || A.bad) { ok = false; detail = detail || `seed ${seed}: ${why(A.R) || A.bad}`; } }
   check('eight runs of 9000 steps: no error, no number that is none, never under a bank, in the bed or over the water; its words in bounds', ok && tot[0] > 2000 && tot[2] > 2000, detail || `${tot[0]} steps under water, ${tot[2]} afloat, ${tot[1]} in a plunge, ${tot[3]} times out of breath or stamina`);
   check('the same seed gives the same run', run(7).sig === run(7).sig);
+}
+
+console.log('\n11. the map\'s solids, at its depth');
+{
+  // a raft, 32 square and 4 thick, afloat in the deep end (x 248 to 280); a chest of the same size, 16 high, on the bed
+  E.SHAPES.uwRaft = { parts: [['box', 'oak', [0, 0, 0], [32, 32, 4]]] }; E.SHAPES.uwChest = { parts: [['box', 'oak', [0, 0, 0], [32, 32, 16]]] };
+  const raft = () => { const m = pool(); m.solid('uwRaft', 264, Y, 0); return m; }, chest = () => { const m = pool(); m.solid('uwChest', 264, Y, -DEEP); return m; };
+  const at = d => (i, h) => ({ move: [1, 0], crouch: (h.underwater || 0) < d }), edge = 264 - 16 - 5;   // (at: east, as deep as d; edge: where a wall of either stops its middle)
+  const span = (R, a, b) => R.log.filter(l => l.x > a && l.x < b);
+  const A = play({ map: raft(), at: [150, Y], go: at(40), steps: 500 }), under = span(A, 248, 280);
+  check('40 under, it swims under a raft afloat', !A.err && !A.nan && !A.bad && A.end.x > 290 && under.length > 30 && under.every(l => l.sw && l.under > 30), A.bad || `at x ${f1(A.end.x)} after ${A.log.length} steps, ${f1(Math.min(...under.map(l => l.under)))} under at the least beneath it`);
+  const B = play({ map: raft(), at: [150, Y], go: () => ({ move: [1, 0] }), steps: 500 }), C = play({ map: raft(), at: [150, Y], go: at(6), steps: 500 });
+  check('afloat the raft is the wall it was, and 6 under, less than its own height, it is a wall too', near(B.end.x, edge, .6) && B.log.every(l => l.under === 0) && near(C.end.x, edge, .6) && C.log.slice(200).every(l => l.under > 2 && l.under < 11), `stopped at x ${f1(B.end.x)} afloat and ${f1(C.end.x)} at ${f1(C.end.under)} under`);
+  const D = play({ map: raft(), at: [150, Y], go: (i, h) => (h.x < 262 ? at(30)(i, h) : i < 520 ? { jump: true } : { move: [1, 0], jump: true }), steps: 800 }), held = D.log.filter(l => l.i >= 400 && l.i < 520), out = D.log.find(l => l.i > 520 && l.under === 0);
+  check('under the raft with jump held it comes up no further than its underside, 12 under, and breaks the surface once it is out', !D.err && !D.bad && held.length === 120 && held.every(l => near(l.under, 12, .01) && Math.abs(l.x - 264) < 16) && !!out && out.x > 280, D.bad || `held ${f1(held[0].under)} under at x ${f1(held[0].x)}; up at x ${out ? f1(out.x) : 'never'}`);
+  const F = play({ map: chest(), at: [150, Y], go: at(40), steps: 500 }), G = play({ map: chest(), at: [150, Y], go: at(20), steps: 500 });
+  check('a chest on the bed, 16 high: 40 under it is a wall, and 20 under it swims over it', near(F.end.x, edge, .6) && F.end.under > 34 && G.end.x > 290, `stopped at x ${f1(F.end.x)}; over it to x ${f1(G.end.x)}`);
+  const H = play({ map: chest(), at: [264, Y], go: () => ({ crouch: true }), steps: 400 }), I = play({ at: [264, Y], go: () => ({ crouch: true }), steps: 400 });
+  check('and going down over it, its top is the bed: 32 under, where the pool\'s own bed is 48', near(H.end.under, DEEP - 16, .01) && near(I.end.under, DEEP, .01), `${f1(H.end.under)} and ${f1(I.end.under)}`);
+  const J = play({ map: raft(), o: Object.assign({ swimH: 4 }, UNDER), at: [150, Y], go: at(6), steps: 500 });
+  check('swimH is how tall it lies: at 4, it passes under the raft 6 under', !J.bad && J.end.x > 290, `at x ${f1(J.end.x)}`);
+  const K = play({ map: raft(), at: [150, Y], go: at(40), steps: 500 }), L = play({ at: [150, Y], go: at(40), steps: 500 });
+  check('and under it the swim is the swim it is in open water, step for step', K.log.every((l, i) => l.x === L.log[i].x && l.z === L.log[i].z && l.sp === L.log[i].sp));
+  check('the map has its solids again after each step', A.map.solids.length === 1 && Object.prototype.hasOwnProperty.call(A.map, 'solids') && A.hero._sw && !Object.prototype.hasOwnProperty.call(A.hero._sw.m, 'solids'));
 }
 
 check('nothing was warned of along the way', warns.length === 0, warns[0]);

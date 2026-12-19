@@ -751,6 +751,14 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
   so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
   footstep each time it passes a half turn: a phase that is set skips no footfall's sound and fires none twice.
+  *Built, with C1 (Progress):* section 11g, behind `frame`, the full engine; its header says how. What measuring did not bear out: the phase
+  is not set from a foot at the let-go. Of 24 phases tried at the end of each of 20 moves the best is nearly always one place: one foot under
+  the body with its weight on it, the other passing it. So while a move has the feet the clock goes there by itself and waits, and whenever the
+  move lets go the first step is a whole one. Out of the air the left foot stands (the jump's pose leads with the right knee), not the one that
+  is forward. It crosses no half turn on the ground, so a roll has no footstep, where a quarter were heard inside moves and the next one double.
+  A new word of the state whose move has the feet goes into `FEET_OFF` there. Left to B7: a foot still slides while a pose lets go of it (8 to
+  20 units off a knee, off hands and knees, out of a crouch). Left to C2's pose: a hard landing at a run, whose three-point
+  landing slides 40 units while the body never slows. `tools/moves/stride.mjs`.
 - **B7. Feet that stay put** (all four): a foot that has planted is held where it stands, in the frame of what it stands
   on (a raft carries it), until it lifts; a big turn or a long stretch lets it go; on ice it slides. A pixel of skate
   shows from above (Carbon). Some of it is there: the natural gait plants its feet and times its last footfall to a
@@ -840,6 +848,11 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   the run when the stick is held, on the right foot (B6); let go, it settles. Half is there on an analog body: a
   roll's last beat comes up running at the speed the stick asks for, and with the natural gait a light landing at a
   run is run through. The slide, the crouch and the climb up (.9 s, let go of in its first beat alone) are the work.
+  *Built (Progress):* section 19r, `riseRunning: true` on the Mover and, for its slide, its climb up and its get-up, on the Platformer. With the
+  stick held, from the move's start until it runs: the climb up .9 s to .7, the slide .41 to .17 (it ends as it has slowed to a run; with
+  crouch held it slides on), the get-up 1.72 to 1.5 and hits miss as long as ever; a vault and a hop down keep the speed brought to them, where
+  they ended at rest. A landing and a crouch let go of had nothing to end: the body ran already, and now the figure does (B6). An entry of
+  `E.ACTIONS` names the beat it comes up in by `rise`. Rule 2's heavy moves, paid in full: the landing of a slam, a bonk, a hit's flinch.
 - **C2. A weighted landing, as one curve** (all four): hips and knees absorb by the speed met, from a step down to a deep
   crouch and on to the three-point landing (`rig.land(strength)` today, in a few steps); after a long fall at speed, a
   roll or a stumble on (with G1). Today the Mover sends three strengths, by how far it fell and not how fast: .4 for
@@ -1584,6 +1597,7 @@ has to say, the game does), P reads them.
 |---|---|---|---|
 | `land` (there today) | 0 to 1.5, on the step it lands | how hard, by the speed met, on one curve: under 1 the knees alone, from 1 a hand to the ground (`rig.land`) | C2 |
 | `steer` | radians | in the air: where the stick points, from the way it faces. Never exactly 0 (0 is not sent): straight ahead is .0001 | C3 |
+| `faceTo` | radians, + to its right | turning to a thing from where it stands (with `lookAt`, the thing): where the thing is from the way its feet point, as far as its shoulders have followed | F12 |
 | `offEdge` | `true` | in the air off an edge, with no jump | C4 |
 | `bonk` | `'back'`, `'sit'`, `'shake'` | thrown back off a wall; sat down hard; shaking it off | C6 |
 | `headHit` | 1, dying away in .2 s | its head has met a ceiling | C7 |
@@ -1691,6 +1705,8 @@ on. The table under the lists is what was there before the work was shared out.
 - B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
 - B4, small answers of the body: #422. The switch: `frame`. For TM: a floor's push whose way is exactly 0 is not sent to other screens; send a small number.
 - B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
+- B6 with C1, the first step out of a move and the rise into stride: #435. The switches: `frame` for the figure, `riseRunning: true` for the
+  body (the yard's Mover, the side course's Platformer). For TM: lines of it stand in 17c (the step), 17e (the slide), 17h (the get-up), 16c, 16d.
 
 ### TM
 
@@ -1711,11 +1727,12 @@ on. The table under the lists is what was there before the work was shared out.
 - G5, the rule (it pulls back from ground that hurts its feet, and runs when it is on fire): #403. The switch: `hotGround` (`new E.Mover({ hotGround: true })` for floors tagged `'hot'`, or `hotGround: ['coals', 'spikes']`); `hotHop`; `hero.burning` for the game to set, true or seconds. `stung` and `hotFoot` to read. The rig's state says `hotFoot` (-1 or 1) in a hop and `burning` while it lasts; the poses are P's. The Mover only.
 - G7, the rule (the breakfall: jump or roll pressed as a knockdown lands is a roll back onto its feet): #408. The switch: `breakfall` (`new E.Mover({ breakfall: true })`, and the Platformer's the same); `breakfallTime`. `breakfell` to read. The figure is the roll's (the roll action in the ground views, `flip` in the side views): no new name. Both bodies.
 - G8, the rule (hits by side and weight: a flinch, a stagger, a knockdown, and the body keeps its facing): #413. The switch: `hitSides` (`new E.Mover({ hitSides: true })`, and the Platformer's the same); `knock(from, { weight })`, 0 to 1 or `'flinch'`, `'stagger'`, `'down'`. The rig's state says `hitFrom` (from the way it faces: 0 in front, + toward its right hand, pi behind) and `hitK` while it is hurt or down; the upper body's answer is P's. With `stumble`, a flinch that meets a Mover running is a stumble. Both bodies. Since #439 `hitK` is the whole weight for .05 s and then dies away to a tenth of it as the stun ends, never 0, so a second blow shows as it rises (what B4 asked of TM).
-- D6, the rule (low ceilings: a body as tall as its stance, a duck, a forced crawl, room to stand up, a head bump): #415. The switch: `clearance` (`new E.Mover({ clearance: true })`); its heights are its own `h`, `crouchH` (20) and `crawlH` (12). `hero.ducking` is how far a ceiling presses it down, `hero.headHit` 1 on the step its head meets one. The rig's state says `duck` and `headHit`: the ducked walk is P's, and C7 can stand on `headHit`. A roll and the other actions keep their height: see the pull request. The ground views only.
-- E8, the rule (under the water: the tile map's water has a depth, and the ground views' body swims under it): #419. The map, in both editions: `depth: { water: 48 }` by floor tag, `depth` in a legend entry, `map.setDepth(cx, cy, d)`, `map.depthAt(x, y)`. The switch: `swimUnder` (`new E.Mover({ swim: true, swimUnder: true })`): crouch held swims down, jump held up, a jump press is a stroke; `hero.underwater` is how far under it is, and `breathMax` the seconds it can stay. The rig's state says `swim` with no `afloat`, and `swimPitch`: the pose and the drawing of a body under the surface are P's. The ground views only.
+- D6, the rule (low ceilings: a body as tall as its stance, a duck, a forced crawl, room to stand up, a head bump): #415. The switch: `clearance` (`new E.Mover({ clearance: true })`); its heights are its own `h`, `crouchH` (20) and `crawlH` (12). `hero.ducking` is how far a ceiling presses it down, `hero.headHit` 1 on the step its head meets one. The rig's state says `duck` and `headHit`: the ducked walk is P's, and C7 can stand on `headHit`. A roll and the other actions keep their height: see the pull request. The ground views only. Since #442 it minds the way it goes, not all round: down once and up once under a beam, and a lift it stands beside is not over it (what #437 met).
+- E8, the rule (under the water: the tile map's water has a depth, and the ground views' body swims under it): #419. The map, in both editions: `depth: { water: 48 }` by floor tag, `depth` in a legend entry, `map.setDepth(cx, cy, d)`, `map.depthAt(x, y)`. The switch: `swimUnder` (`new E.Mover({ swim: true, swimUnder: true })`): crouch held swims down, jump held up, a jump press is a stroke; `hero.underwater` is how far under it is, and `breathMax` the seconds it can stay. The rig's state says `swim` with no `afloat`, and `swimPitch`: the pose and the drawing of a body under the surface are P's. The ground views only. Since #442 it meets the map's solids at its own depth, lying `swimH` (12) high: it swims under a raft, a sunken thing is a wall and its top a bed, and under a solid it comes up no further than its underside (what #438 met).
 - F10, whole (carrying by weight: a light thing in one hand, a heavy one in both arms): #426. No switch on the body: a thing says how it is carried (`new E.Body({ carry: 'hand' })`, or `'arms'`), and one that says nothing goes over the head as it did. In one hand every gait and the jump are free; in both arms it goes at `heavySpeed` with no run and no jump. The rig's state says `carryHand` or `carryArms` beside `hold`, and `E.ACTIONS.carryHand` and `E.ACTIONS.carryArms` are their poses (one arm; the upper body). The heavy carry's wider stance and shorter step, and its two contacts, are left for B8 and the gait. The ground views only.
 - F11, whole (drawing and putting away on the move): #430. `hero.sheathe()` and `hero.unsheathe()` are actions of the right arm (`E.ACTIONS.sheathe`, `E.ACTIONS.unsheathe`), so the legs and the other hand go on; `hero.sheathed` says where the blade is, and the rig's state says `sheathe` from the moment it is home. Where it is kept is the figure's: `new E.Humanoid({ stow: 'back' })` wears it across the back, the hilt over the right shoulder; left out, at the left hip as it was. With the natural gait, as the state's `sheathe` is. One line in the weapon's drawing (section 11) is the only change to the figure outside the section. The ground views only.
 - H6, whole (the crouch slide): #432. The switch: `crouchSlide` (`new E.Mover({ crouchSlide: true })`); `hipSliding`; `slideFrom`, `slideDrag`, `slideTurn`, `slideMin`, `slideEnd`, `slideH`. Crouch pressed at a sprint is the slide, and a jump in its first .3 of a second is still the long jump: the slide is that press with no jump after it. With `clearance` it is as low as on hands and knees while it slides. The rig's state says `slideOn: 'hip'` and `hipSlide`, and `E.ACTIONS.hipSlide` is the pose. The ground views only.
+- F12, whole (turning to face): #434. `hero.faceTo(thing)` turns it to a thing from where it stands: its head at once, its shoulders .12 of a second on, its feet from .3 in two steps; `hero.facingTo`, `hero.faced` (the game's cue), `faceNear`. Any input takes over at once, and so does anything that takes the body. The rig's state says `lookAt`, the thing, and `faceTo`, and `E.ACTIONS.faceTo` is the pose: the upper body turned about the hips. The ground views only.
 
 ### IY
 
