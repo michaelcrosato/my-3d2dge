@@ -2239,6 +2239,12 @@ class Humanoid {
     this.t = this._rnd() * 10; this.phase = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
     this._rest(); this.solvePose();
   }
+  /** play an action on the figure alone (section 11c): rig.play('wave'), over whatever its body does; only to be seen, on the figure's
+   *  own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the
+   *  whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it
+   *  uses, and so does an action of the state's of its rank or more. Returns the E.Action (rig.action while it plays), or null when its
+   *  may says no or what plays does not give way */
+  play(name, o = {}) { return this._play(name, o); }
   /** the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip
    *  it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run
    *  starts again from a stand); what it leaves out of where it stands and faces stays as it is. Its clock, its blinks and its random stream go on, the walk's phase
@@ -2780,7 +2786,7 @@ E.knockback = (from, target, speed = 160, up = 0) => {
 /** E.ACTIONS: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the
  *  body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = {
  *  beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may
- *  change A.beats. Play one: hero.play('takedown', { other }) */
+ *  change A.beats. Play one: mover.play('takedown', { other }) */
 const ACTIONS = {};
 E.ACTIONS = ACTIONS;
 /** the joints each mask of an action moves, by its name: 'upper', 'armL', 'armR', 'head' ('all' is every joint, 'arm' the arm of its side) */
@@ -2925,12 +2931,8 @@ E.Action = Action;
 // the figure's side: one action shown at a time, over whatever its body does, and the last picture of the one before it letting go.
 // Its fields begin with _sl, so rig.snap empties them
 Object.assign(Humanoid.prototype, {
-  /** play an action on the figure alone (section 11c): rig.play('wave'), over whatever its body does; only to be seen, on the figure's
-   *  own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the
-   *  whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it
-   *  uses, and so does an action of the state's of its rank or more. Returns the E.Action (rig.action while it plays), or null when its
-   *  may says no or what plays does not give way */
-  play(name, o = {}) {
+  // rig.play (its description is in the class)
+  _play(name, o) {
     const e = typeof name === 'string' ? ACTIONS[name] : name, was = this.action;
     if (e && e.at) throw new Error('rig.play("' + name + '"): this entry moves a body (at): play it on the body, hero.play("' + name + '")');
     if (e && ((e.may && !e.may(this, o)) || (was && !was.gives(o.rank || e.rank)))) return null;
