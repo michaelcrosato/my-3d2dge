@@ -4056,6 +4056,7 @@ E.Shell = class { constructor(game) { fullOnly('E.Shell')(); this.game = game; t
 E.Backdrop = class { constructor() { fullOnly('E.Backdrop')(); } draw() {} };
 for (const m of ['enableGPU', 'setZoom', 'rotateView', 'resetCamera', 'zoomBy', 'zoomRange']) Game.prototype[m] = fullOnly('game.' + m);
 for (const m of ['drawPortrait', 'drawSmear', 'debug']) Humanoid.prototype[m] = fullOnly('rig.' + m);
+Humanoid.prototype.layers = () => { fullOnly('rig.layers')(); return []; }; Humanoid.LAYERS = [];
 Input.prototype.touchButtons = fullOnly('input.touchButtons');
 Object.defineProperty(Game.prototype, 'lights', { get() { return this._lights || (this._lights = { enabled: false, ambient: 1, add: fullOnly('game.lights'), caster() {}, heat() {} }); } });
 

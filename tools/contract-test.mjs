@@ -337,6 +337,19 @@ function matrixRig(E, ed) {
   for (let i = 0; i < 1200; i++) rg.update(1 / 120, { x: 0, y: 0 }); on = false;
   const a = new H({ seed: 7 }), b = new H({ seed: 7 }); for (let i = 0; i < 900; i++) { a.update(1 / 120, { x: 0, y: 0 }); b.update(1 / 120, { x: 0, y: 0 }); }
   check(`${ed}: a rig's blinks draw from its own stream, not Math.random; { seed } gives the same rig twice`, calls === 0 && a.t === b.t && a.blink === b.blink, JSON.stringify({ calls, t: [a.t, b.t] }));
+  // what poses a rig, by name (rig.layers()): every name comes on with the state that asks for it, in its layer, and goes
+  if (E.Humanoid.LAYERS.length) {
+    const G = { gait: true, vx: 60 }, sp = (k, v = true, more) => [k, Object.assign({ [k]: v }, more)], asks = {
+      base: [['walk', { vx: 70 }], ['gait', G], ['sprint', { sprint: true }], sp('crouch'), sp('wade', 5, G), sp('limp', 1, G), sp('tired', 1, G), sp('air'), sp('climb'), sp('hang'), ['shimmy', { hang: true, shimmy: 1 }], sp('pole', 6), sp('swing', .4), sp('swim'), sp('crawl'), ['crawl', { crawl: 'knees' }], sp('slide'), sp('skid'), sp('wallslide'), sp('sit'), ['doze', { sit: true, doze: true }], sp('balance'), sp('down', 1)],
+      action: [['attack', { attack: E.move('slash', .5) }], sp('point'), sp('dash'), ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block', 'twirl'].map(k => ['pose ' + k, { pose: k }]), ['stance guard', { stance: 'guard' }], ['stance ready', { stance: 'ready' }], sp('sheathe', true, G), sp('flip', .5), ['tuck', { flip: .5, aerial: true }], ...['reach', 'slam', 'leap', 'dive', 'push', 'pull'].map(k => sp(k)), sp('hold', [0, 30, 5, 12]), sp('toss', .5)],
+      reaction: [sp('hurt'), ['spring', { spring: 1 }], sp('teeter', 1), ...['look', 'tap', 'pant'].map(k => sp(k)), sp('stretch', 1), ['flail', { flail: 1, air: true }]], contact: [['ground', { ground: () => 0 }], ['lengths', G]], secondary: [['lookAt', { lookAt: [0, 9] }]] }, off = [];
+    for (const layer in asks) for (const [name, st] of asks[layer]) {
+      const rig = new E.Humanoid({ seed: 3 }), is = () => rig.layers().some(l => l.name === name && l.layer === layer && l.w > .5);
+      for (let i = 0; i < 90; i++) rig.update(1 / 60, st); const on = is(); for (let i = 0; i < 180; i++) rig.update(1 / 60, {}); if (!on || is()) off.push(name + (on ? ' stays' : ' never on'));
+    }
+    const R = new E.Humanoid({ seed: 3, cape: true, hair: 'long' }); for (let i = 0; i < 9; i++) R.update(1 / 60, { vx: 60, attack: E.move('slash', i / 9), land: 1, hurt: true }); R.mocap = {}; const all = R.layers(), order = all.map(l => E.Humanoid.LAYERS.indexOf(l.layer));
+    check(`${ed}: rig.layers() names what poses a rig, in the layers' order, each thing on with its state and gone after it`, !off.length && order.every((v, i) => v >= (order[i - 1] || 0)) && ['walk', 'attack', 'clip', 'hurt', 'land', 'cape', 'hair', 'trail'].every(n => all.some(l => l.name === n)), off.join(', ') || all.map(l => l.name).join(' '));
+  }
   if (ed !== 'full') return;   // (the rest is the full engine's: the agent edition's rig is its own)
   // 4.1 the registries: the built-in weapons and hats are on them; a game's own are drawn and known
   const reg = H.weapons && H.hats ? [Object.keys(H.weapons).join(), Object.keys(H.hats).join()] : null;

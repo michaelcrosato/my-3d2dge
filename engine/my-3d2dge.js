@@ -4223,6 +4223,11 @@ Game.prototype._needSync = function () {
  *      { a0, a1, z0, z1, reach, blade, spin }   e.g. horizontal slash a0: 1.7 -> a1: -1.9
  *    Drive with rig.update(dt, { x, y, z, vx, vy, facing, dash, hurt, attack:{ spec, phase, u } })
  *    where phase is 'wind' | 'active' | 'recover' and u is 0..1 progress in that phase.
+ *    A step's order (update): the body's word (_read), every weight a step on (_weigh, _clock, _strike), the solve
+ *    (solvePose: the trunk, where the feet and the hands go, the ground under the feet, the arms and legs, the blade, lying
+ *    down), the moves laid over it (sections 16c, 17o, 16f, a roll, a game's own poses), the limbs at their lengths, the
+ *    body tilted, and last the cloth, the head's look and the weapon's trail. What each weight is for is in five layers
+ *    (E.Humanoid.LAYERS; rig.layers() says what is on). tools/figure-same.mjs holds the figure to an older one, bit for bit.
  * ============================================================================= */
 const HUMAN_COLORS = {
   skin: '#f1c7a0', hair: '#3b2a2f', cloth: '#2f8f86', pants: '#3b3552', boot: '#6a4128', belt: '#e0a84a',
@@ -5389,15 +5394,15 @@ HUMANOID_HATS.pointed = h => {
 // whose each weight is: [its name, its layer, the weight now]. A name is the state key that asks for it, where there is one.
 // In the order of the layers; inside the solve and after it they are laid in an older order of their own (update says why)
 const HUMANOID_WEIGHTS = (() => {
-  const f = k => r => r[k], a = k => r => r._acW && r._acW[k], p = k => r => r.poseW && r.poseW[k], own = (n, w) => [n, w];
+  const rig = k => r => r[k], move = k => r => r._acW && r._acW[k], held = k => r => r.poseW && r.poseW[k], rows = (layer, list) => list.map(([n, w]) => [n, layer, w]), moves = (...ks) => ks.map(k => [k, move(k)]);
   return [
-    ...[own('walk', r => Math.min(1, r._spW)), own('gait', f('_gaitW')), own('sprint', f('_sprintW')), own('crouch', f('_sneakW')), own('air', f('_airW')), own('climb', f('_climbW')), own('hang', f('_hangW')), own('shimmy', a('shimmy')), own('pole', f('_poW')), own('swing', f('_swingW')),
-      own('swim', f('_swimW')), own('crawl', r => Math.max(r._crawlW || 0, r._kneesW || 0)), own('slide', a('slide')), own('skid', a('skid')), own('wallslide', a('wall')), own('sit', a('sit')), own('doze', a('doze')), own('balance', a('balance')), own('wade', f('_wadeG')), own('limp', f('_limpW')), own('tired', f('_tirW')), own('down', f('downW'))].map(([n, w]) => [n, 'base', w]),
-    ...[own('attack', f('_armW')), own('point', f('_pointW')), own('dash', f('_dashW')), ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block'].map(k => own('pose ' + k, p(k))), own('stance guard', f('_stW')), own('stance ready', f('_rdW')), own('sheathe', f('_sheW')),
-      own('flip', f('_flpW')), own('tuck', a('tuck')), own('reach', a('reach')), own('slam', a('slam')), own('leap', a('leap')), own('dive', a('dive')), own('push', a('push')), own('pull', a('pull')), own('hold', a('hold')), own('toss', a('toss')), own('clip', r => r.mocap ? r.mocapW === undefined ? 1 : r.mocapW : 0)].map(([n, w]) => [n, 'action', w]),
-    ...[own('hurt', f('hurtW')), own('land', f('_landW')), ...['spring', 'teeter', 'look', 'stretch', 'tap', 'pant', 'flail'].map(k => own(k, a(k)))].map(([n, w]) => [n, 'reaction', w]),
-    ['ground', 'contact', r => r._gf ? 1 - r._airW : 0], ['lengths', 'contact', f('_gaitW')],
-    ['lookAt', 'secondary', r => Math.max(Math.abs(r.headYaw) / 1.25, Math.abs(r.headPitch) / .7)], ['cape', 'secondary', r => r.capeL ? 1 : 0], ['hair', 'secondary', r => r._hairPts ? 1 : 0], ['trail', 'secondary', r => r.trail.length ? 1 : 0]
+    ...rows('base', [['walk', r => Math.min(1, r._spW)], ['gait', rig('_gaitW')], ['sprint', rig('_sprintW')], ['crouch', rig('_sneakW')], ['wade', rig('_wadeG')], ['limp', rig('_limpW')], ['tired', rig('_tirW')], ['air', rig('_airW')], ['climb', rig('_climbW')],
+      ['hang', rig('_hangW')], ['shimmy', move('shimmy')], ['pole', rig('_poW')], ['swing', rig('_swingW')], ['swim', rig('_swimW')], ['crawl', r => Math.max(r._crawlW || 0, r._kneesW || 0)], ...moves('slide', 'skid'), ['wallslide', move('wall')], ...moves('sit', 'doze', 'balance'), ['down', rig('downW')]]),
+    ...rows('action', [['attack', rig('_armW')], ['point', rig('_pointW')], ['dash', rig('_dashW')], ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block'].map(k => ['pose ' + k, held(k)]), ['stance guard', rig('_stW')], ['stance ready', rig('_rdW')], ['sheathe', rig('_sheW')],
+      ['flip', rig('_flpW')], ...moves('tuck', 'reach', 'slam', 'leap', 'dive', 'push', 'pull', 'hold', 'toss'), ['clip', r => r.mocap ? r.mocapW === undefined ? 1 : r.mocapW : 0]]),
+    ...rows('reaction', [['hurt', rig('hurtW')], ['land', rig('_landW')], ...moves('spring', 'teeter', 'look', 'stretch', 'tap', 'pant', 'flail')]),
+    ...rows('contact', [['ground', r => r._gf ? 1 - r._airW : 0], ['lengths', rig('_gaitW')]]),
+    ...rows('secondary', [['lookAt', r => Math.max(Math.abs(r.headYaw) / 1.25, Math.abs(r.headPitch) / .7)], ['cape', r => r.capeL ? 1 : 0], ['hair', r => r._hairPts ? 1 : 0], ['trail', r => r.trail.length ? 1 : 0]])
   ];
 })();
 /** the layers a Humanoid is posed in, in their order: 'base' (what the body is doing: it walks, climbs, swims, sits), 'action'
