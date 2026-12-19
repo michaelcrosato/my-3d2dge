@@ -1251,6 +1251,14 @@ knockdown and the get-up, and a moment after in which hits miss.
 - **G7. The breakfall** (Carbon, Grok: Super Smash Bros.): jump or roll pressed as a knockback lands turns it into a roll
   back onto the feet; otherwise the knockdown as now. (Today a jump pressed while it lies there gets it up at once
   and quicker, and a roll is refused while it is knocked.)
+  *In the playground (#427):* `breakfall: true` on the yard's new body and the side course's. In the south field,
+  between the measured wall and the eight (its station `log`): a log hung by two ropes from a beam on two posts,
+  swinging east and west (`LOG`, `logStep`), which throws a body it meets down the way it goes, once a pass
+  (`mover.knock(way, { down: true })`). The yard's roll button is `dodge(way)` while he is thrown down in the air,
+  the way the stick is pushed, and a dive in the air otherwise, as it was. On `breakfell` the yard says ROLLED OUT OF
+  IT, with a thump and dust. Thrown from a stand he is 44 steps in the air: nothing pressed he has his feet again
+  208 steps after the hit, a press in time 116, a jump once he lies there 147. Nothing on the side course throws
+  him down yet: its switch is on for when something does.
 - **G8. Hits by side and weight** (Muse; Astra's scale, rule 6): from a flinch to a stagger to a knockdown, the body
   thrown away from the side it was hit on (the shove is already from the hitter: the upper body's answer is the work).
 
@@ -1373,6 +1381,13 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
   address is `#playground/yard/<hero>/new/ring`.
 - **Starting again at once**: a reset point by each station, and stamina, injury, a carried weight and the speed of
   approach set without playing for them.
+  *Built (#425):* the reset points were there (each station's address, `YARD_SPOTS`). Y is the start: back at the
+  reset point of the station he is at, or was last at (`startAgain`). The menu's START AS row opens four more, each its
+  next choice at a press: his breath (full, half, spent), his hearts (3, 2, or 1 and limping), his hands (empty, or a
+  pot lifted: the tool's own, a fourth beside the yard's three) and how he arrives (standing, or at a walk, a run or a
+  sprint on the step he is put there, the way the station faces, until the stick is touched: `startRun`). The label
+  says what he starts with. The side course has Y and the reset point alone. A pot thrown now breaks where it lands,
+  as the yard meant: the engine takes `thrown` off a body on the step its flight ends, and the yard read `thrown`.
 
 ## The best-loved moves, and what this hero takes from each
 
@@ -1677,6 +1692,12 @@ on. The table under the lists is what was there before the work was shared out.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
   `pgWave`.
+- **G7, station** (what #408 asks of the playground): #427. The switch: `breakfall: true` on the yard's new body
+  (`PG.inYard.mover.breakfall`) and the side course's. Its station is the swinging log
+  (`#playground/yard/wanderer/new/log`).
+- **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
+  with #427. No switch. In the
+  playground: Y, the menu's START AS row and its six.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
   (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
   (`#playground/yard/wanderer/new/coals`).
@@ -1714,7 +1735,8 @@ is in conflict again by the time its tests are through, and four in a row would 
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
 Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
-playground and E5's station. And two with #423: G1's stations and G5's.
+playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
+bigger playground's third tool and G7's station.
 
 ### Before the work was shared out
 
