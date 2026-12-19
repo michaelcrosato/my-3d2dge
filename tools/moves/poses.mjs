@@ -57,7 +57,7 @@ for (const n in LOG) {
   check(`${n}: ${w}`, before && most > 3 && (after < .05 || WORDS.some(k => L[L.length - 1][k])), `steps ${a} to ${b}, ${f1(most)} from the twin at the most, ${f2(after)} in the end`);
 }
 {
-  const off = []; let c = 0; for (const [n, f] of STATES(E, true)) { if ([0, 9, 21].some(i => { const s = f(i); return s.land || s.brace || s.hitK || WORDS.some(w => w !== 'hurt' && s[w]); })) continue; c++; const o = { ...HERO, weapon: 'sword' }, a = fig(E, o), b = fig(N, o); for (let i = 0; i < 40; i++) { a.update(DT, f(i)); b.update(DT, f(i)); } if (far(a.J, b.J) !== 0 || dist(a.J.bladeDir, b.J.bladeDir) !== 0) off.push(n); }
+  const off = []; let c = 0; for (const [n, f] of STATES(E)) { if ([0, 9, 21].some(i => { const s = f(i); return s.land || s.brace || s.hitK || WORDS.some(w => w !== 'hurt' && s[w]); })) continue; c++; const o = { ...HERO, weapon: 'sword' }, a = fig(E, o), b = fig(N, o); for (let i = 0; i < 40; i++) { a.update(DT, f(i)); b.update(DT, f(i)); } if (far(a.J, b.J) !== 0 || dist(a.J.bladeDir, b.J.bladeDir) !== 0) off.push(n); }
   check('told none of them, a figure is the twin to the bit', c > 60 && !off.length, off.slice(0, 5).join(', ') || `${c} states`); said.length = 0; for (const w of WORDS) fig().update(DT, { [w]: w === 'bonk' ? 'sit' : w === 'plunge' ? 'feet' : w === 'slideOn' ? 'seat' : 1 }); check('no word is taken for a slip of another', !said.length, said[0] || ''); said.length = 0;
 }
 
