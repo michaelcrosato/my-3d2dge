@@ -1339,7 +1339,7 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
   brawler's (the yard's four: `iso`, `threequarter`, `topdown`, `brawler`; side-on is the side course's) and turns;
   slow motion; the body at its real size, and as a black silhouette. A move that reads in one view only is not done
   (Grok).
-  *Built (#NNN):* O is the ring: the yard's view goes to the next of its four every two and a half seconds of the
+  *Built (#420):* O is the ring: the yard's view goes to the next of its four every two and a half seconds of the
   game's time and turns an eighth each time round (`toolRing`, `ringStep`), a line under the place's name saying where
   it is; off, the view and its turn are as they were. In the south field a figure eight is drawn on the ground
   (`EIGHT`: two rings of 44, 553 round): with the ring on and the stick let go he runs it by himself (`ringRun`), a
@@ -1647,7 +1647,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
   `pgWave`.
-- **The bigger playground, the camera ring** (the second of its three tools): #NNN. No switch. In the playground: O
+- **The bigger playground, the camera ring** (the second of its three tools): #420. No switch. In the playground: O
   and B, two rows of the menu, `#playground/yard/wanderer/new/ring`.
 - **The bigger playground, the measured wall** (the first of its three tools): #416, its account; it went in with
   #418. No switch. In the playground: `#playground/yard/wanderer/new/measure`, in ten new rows south of the yard.
