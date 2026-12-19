@@ -993,83 +993,83 @@ The line each starts on; the comment there is its manual.
   9653 14. FLOW FIELD
   9798 15. TEXTURE HELPERS for floorTex functions
   9861 16. PLATFORM MAP
- 10298 16b. PLATFORMER
- 10504 16c. TRAVERSAL
- 11308 16d. PLATFORMER HITS
- 11387 16e. PLATFORMER STOMPS
- 11442 16f. PLATFORMER TWIRL
- 11578 16g. PLATFORMER SLIPPING GRIP
- 11617 16h. PLATFORMER BREAKFALL
- 11666 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11694 17. BODY
- 11762 17b. ACTIONS
- 11914 17c. MOVER
- 12599 17e. MOVER ACROBATICS
- 12765 17f. MOVER HANDS
- 12879 17g. MOVER REACTIONS
- 12996 17h. MOVER HITS
- 13070 17i. MOVER SWIMMING
- 13177 17j. MOVER LEDGES
- 13342 17k. MOVER STOMPS
- 13406 17l. MOVER TWIRL
- 13463 17m. MOVER SHOVES
- 13578 17n. MOVER SWING
- 13721 17o. MOVER POLES
- 13899 17p. MOVER RAILS
- 14053 17q. MOVER ANALOG
- 14190 17r. MOVER JUMP BY THE BUTTON
- 14220 17s. MOVER BONK
- 14289 17t. MOVER AIR STEERING
- 14343 17u. MOVER LANDING BY SPEED
- 14378 17v. MOVER OFF AN EDGE
- 14401 17w. MOVER ON A SLOPE
- 14417 17x. MOVER DOWNHILL SLIDE
- 14501 17y. MOVER TRACTION
- 14555 17z. MOVER BRACING
- 14595 19. MOVER SLIPPING GRIP
- 14640 19b. MOVER LADDERS
- 14831 19c. PLUNGE
- 14900 19d. MOVER STUMBLE
- 14980 19e. MOVER HOT GROUND
- 15046 19f. MOVER BREAKFALL
- 15080 19g. MOVER HITS BY SIDE AND WEIGHT
- 15133 19h. MOVER CLEARANCE
- 15214 19i. MOVER UNDER THE WATER
- 15319 19j. MOVER CARRYING BY WEIGHT
- 15388 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15461 19l. MOVER CROUCH SLIDE
- 15554 19m. MOVER TURNING TO FACE
- 15619 19n. MOVER FORCES
- 15722 17d. PERCEPTION
- 15787 19o. MOVER ROLLING ON
- 15838 19p. MOVER SWING DIVE
- 15871 19q. MOVER SIDLING AND SQUEEZING
- 16021 19s. MOVER COVER
- 16191 19t. MOVER BUMPING INTO PEOPLE
- 16263 19u. MOVER STARTLED, AND LOOKING BACK
- 16355 19v. MOVER KNEELING TO WORK
- 16438 19w. READING AND EXAMINING
- 16464 19x. MOVER GUARD
- 16571 19y. MOVER SETTING DOWN
- 16604 19z. MOVER A SEAT TO RIDE
- 16786 19a. MOVER AIMING
- 16919 19r. RISE INTO STRIDE
- 16954 18. BULLETS
- 17034 20. AUDIO
- 17434 21b. BACKDROPS
- 17592 21c. PROPS
- 17729 21e. SHAPES
- 18274 21g. SOLID SHAPES
- 18435 21f. THE CORE LIBRARY
- 18503 24. THINGS WORKED BY HAND
- 18877 21. UI
- 19445 21d. SHELL
- 20185 22. GPU LIGHTING (WebGPU)
- 20527 23. SESSIONS
- 20975 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 21215 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 21529 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 22141 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 10301 16b. PLATFORMER
+ 10507 16c. TRAVERSAL
+ 11311 16d. PLATFORMER HITS
+ 11390 16e. PLATFORMER STOMPS
+ 11445 16f. PLATFORMER TWIRL
+ 11581 16g. PLATFORMER SLIPPING GRIP
+ 11620 16h. PLATFORMER BREAKFALL
+ 11669 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11697 17. BODY
+ 11765 17b. ACTIONS
+ 11917 17c. MOVER
+ 12602 17e. MOVER ACROBATICS
+ 12768 17f. MOVER HANDS
+ 12882 17g. MOVER REACTIONS
+ 12999 17h. MOVER HITS
+ 13073 17i. MOVER SWIMMING
+ 13180 17j. MOVER LEDGES
+ 13345 17k. MOVER STOMPS
+ 13409 17l. MOVER TWIRL
+ 13466 17m. MOVER SHOVES
+ 13581 17n. MOVER SWING
+ 13724 17o. MOVER POLES
+ 13902 17p. MOVER RAILS
+ 14056 17q. MOVER ANALOG
+ 14193 17r. MOVER JUMP BY THE BUTTON
+ 14223 17s. MOVER BONK
+ 14292 17t. MOVER AIR STEERING
+ 14346 17u. MOVER LANDING BY SPEED
+ 14381 17v. MOVER OFF AN EDGE
+ 14404 17w. MOVER ON A SLOPE
+ 14420 17x. MOVER DOWNHILL SLIDE
+ 14504 17y. MOVER TRACTION
+ 14558 17z. MOVER BRACING
+ 14598 19. MOVER SLIPPING GRIP
+ 14643 19b. MOVER LADDERS
+ 14834 19c. PLUNGE
+ 14903 19d. MOVER STUMBLE
+ 14983 19e. MOVER HOT GROUND
+ 15049 19f. MOVER BREAKFALL
+ 15083 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15136 19h. MOVER CLEARANCE
+ 15217 19i. MOVER UNDER THE WATER
+ 15322 19j. MOVER CARRYING BY WEIGHT
+ 15391 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15464 19l. MOVER CROUCH SLIDE
+ 15557 19m. MOVER TURNING TO FACE
+ 15622 19n. MOVER FORCES
+ 15725 17d. PERCEPTION
+ 15790 19o. MOVER ROLLING ON
+ 15841 19p. MOVER SWING DIVE
+ 15874 19q. MOVER SIDLING AND SQUEEZING
+ 16024 19s. MOVER COVER
+ 16194 19t. MOVER BUMPING INTO PEOPLE
+ 16266 19u. MOVER STARTLED, AND LOOKING BACK
+ 16358 19v. MOVER KNEELING TO WORK
+ 16441 19w. READING AND EXAMINING
+ 16467 19x. MOVER GUARD
+ 16574 19y. MOVER SETTING DOWN
+ 16607 19z. MOVER A SEAT TO RIDE
+ 16789 19a. MOVER AIMING
+ 16922 19r. RISE INTO STRIDE
+ 16957 18. BULLETS
+ 17037 20. AUDIO
+ 17437 21b. BACKDROPS
+ 17595 21c. PROPS
+ 17732 21e. SHAPES
+ 18277 21g. SOLID SHAPES
+ 18438 21f. THE CORE LIBRARY
+ 18506 24. THINGS WORKED BY HAND
+ 18880 21. UI
+ 19448 21d. SHELL
+ 20188 22. GPU LIGHTING (WebGPU)
+ 20530 23. SESSIONS
+ 20978 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 21218 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 21532 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 22144 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -10043,9 +10043,12 @@ class PlatformMap {
         if (Math.abs(b.x - s.x) * 2 < b.w + s.w && b.z <= st && prev >= st - .01 - Math.max(0, -(s.vz || 0)) * .05 && !(s.oneway && b.drop > 0)) { b.z = st; if (b.vz < 0) b.vz = 0; b.onGround = true; b.onOneWay = !!s.oneway; b.ground = s; return true; }
       }
     } else {
-      const head = b.z + b.h, cz = Math.floor(head / T);
+      const head = b.z + b.h, cz = Math.floor(head / T), sc = Math.floor(b.x / T);
       let best = null;
-      for (let cx = c0; cx <= c1; cx++) if (this.kind(cx, cz) === 'solid') { const d = Math.abs((cx + .5) * T - b.x); if (!best || d < best.d) best = { cx, cz, id: this.cell(cx, cz), d }; }
+      // (not the block its slope runs up to, to a body on that slope or in the air over it: one lower than half its width has its head in under that block's
+      // corner there, as its edge is, and the corner is no more a ceiling to it than a wall: a jump there put it under the slope. A body under the slope,
+      // in a gap below the block, is still stopped by it)
+      for (let cx = c0; cx <= c1; cx++) if (this.kind(cx, cz) === 'solid' && !(this._rampEnd(sc, cx, cz) && prev >= this.slopeZ(sc, cz, b.x) - .5)) { const d = Math.abs((cx + .5) * T - b.x); if (!best || d < best.d) best = { cx, cz, id: this.cell(cx, cz), d }; }
       if (best) { b.z = cz * T - b.h - .001; b.vz = 0; b.hitCeiling = true; b.bumped = { cx: best.cx, cz: best.cz, id: best.id }; return true; }
       if (solids) for (const s of solids) {
         if (s.oneway || s.solid === false || s === b) continue;
