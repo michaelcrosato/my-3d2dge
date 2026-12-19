@@ -70,6 +70,7 @@
  *   J                      joints in its own frame: at least hipC, shC, head, handL, handR, and bladeDir (a direction)
  *   o                      options: at least size; the hero writes o.hunch and o.lean (wounded), skills read o.weapon
  *   C                      its colors (skills borrow C.metal and C.hilt); x, y, z, facing, t, phase (the gait clock)
+ *   events                 what it did in its last step (engine section 11l): this.events = E.eventsOf(this, dt, s), the last line of update
  *   headYaw                where its head is turned now, radians from its facing (+ toward its right hand): the turn
  *                          a lookAt asks for, eased (the Humanoid's, section 11b)
  *   gripZ (optional)       how high over its feet its hands hold a rope (swing): 1.25 of the hero's head without it (a
@@ -165,6 +166,7 @@ function checkRig(make, o = {}) {
     const ref = mv && (mv.move || mv.look) ? tryIt('building the body', make) : null, rs = ref && Object.assign({ facing }, base, mv.move ? mv.vs || {} : Object.assign({}, st, { lookAt: null }));   // (not words: checkRig's report, for a character's maker)
     if (ref && typeof rig.t === 'number' && typeof ref.t === 'number') ref.t = rig.t;
     for (let i = 0; i < steps; i++) { tryIt('update(' + label + ')', () => rig.update(1 / 60, s)); if (ref) tryIt('update(' + label + ')', () => ref.update(1 / 60, rs)); }
+    if (!Array.isArray(rig.events)) say('events', 'rig.events is not a list: its update ends in this.events = E.eventsOf(this, dt, s) (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     const near = k => E.V3.len(E.V3.sub(rig.J[k], ref.J[k])) < 1;
     if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     if (mv && mv.move && st.swim && ref && fin(rig.J && rig.J.hipC) && fin(ref.J && ref.J.hipC)) {   // (afloat it is down in the water, not walking on it)

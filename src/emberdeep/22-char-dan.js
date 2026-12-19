@@ -130,6 +130,7 @@ class DanRig {
     this.ripe = approach(this.ripe, h ? (h.brood || 0) : 0, dt * 4);
     this.phase += dt * (1.2 + sp / 6.5) * (W.run > .05 ? 1 : .35);   // the gait clock (the hero's footsteps read it)
     this._pose();
+    this.events = E.eventsOf(this, dt, s);   // (what it did in this step: engine section 11l)
   }
   /** build every joint from the weights */
   _pose() {

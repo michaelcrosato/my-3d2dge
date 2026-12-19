@@ -165,6 +165,7 @@ class ${Rig} {
     if (mv.sit > 0) for (const k in J) if (k !== 'bladeDir') J[k][2] = Math.max(1, J[k][2] - 5 * mv.sit);
     if (f > 0) { const a = f * 1.45, c = Math.cos(a), sn = Math.sin(a); for (const k in J) if (k !== 'bladeDir') { const p = J[k]; J[k] = [p[0] * c - p[2] * sn, p[1], Math.max(1, p[0] * sn + p[2] * c)]; } }
     this.J = J;
+    this.events = E.eventsOf(this, dt, s);   // (its landings, splashes, holds and beats; its footsteps too once J has footL and footR: engine section 11l)
   }
   draw(g, ox, oy, sourceView) {
     const view = E.charView ? E.charView(sourceView) : sourceView, J = this.J, z = view.zoom || 1, k = this.o.size * (view.scale || 1);
