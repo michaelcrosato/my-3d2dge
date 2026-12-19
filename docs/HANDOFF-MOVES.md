@@ -1302,7 +1302,7 @@ knockdown and the get-up, and a moment after in which hits miss.
   town with people in it.
 - **G4. Bracing against a force** (all four): wind, a current, a conveyor: the body leans into it, the stance widens, a
   forearm shields the face; the cape, hair and paper stream back.
-  *In the playground (#NNN):* `forces: true` on the yard's new body, and three stations. **The wind** (`wind`), in the
+  *In the playground (#449):* `forces: true` on the yard's new body, and three stations. **The wind** (`wind`), in the
   north-east corner, east of the icy slope: a strip ten cells by three where, while he is on it, a gust blows from the
   east (`map.wind = [-180, 0]`) for 2.2 seconds in every five, with a rock across two of its three rows (`GALE`,
   `PG.forces`). Standing in it he is blown back at 36 a second, braced at .9 with a forearm before his face; crouched
@@ -1854,7 +1854,7 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
-- **G4, stations** (what #444 asks of the playground): #NNN. The switch: `forces: true` on the yard's new body
+- **G4, stations** (what #444 asks of the playground): #449. The switch: `forces: true` on the yard's new body
   (`PG.inYard.mover.forces`). Its stations are the windy strip, the belt and the channel's current
   (`#playground/yard/wanderer/new/wind`, `belt`, `current`).
 - **H2** (open to anyone: whole, its rule and its poses): #445. No switch: a pair shows when a game plays it
