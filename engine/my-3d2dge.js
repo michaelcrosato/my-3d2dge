@@ -7427,7 +7427,7 @@ E.eventsOf = (rig, dt, s) => {
  *      const ogre = new E.Mover({ x, y, analog: true, mass: 4, size: 1.6, moves: { roll: false, swim: false } });
  *      hero.update(dt, map, ctl); rig.update(dt, hero.rigState());              // as ever: the state says the mass and the size
  *      hero.mass = 3;                                                           // armour put on: from the next step
- *      if (hero.can('ladders') && nearLadder) prompt('climb');
+ *      if (hero.can('ladders') && nearLadder) sign('climb');
  *      new E.Humanoid({ mass: .5 })                                             // a figure with no such body: somebody who only walks about
  *    MASS  1 is the body as it was. .5 is light (an imp, a thief), 2 heavy (a knight in plate), 4 a golem; past those it works (.1 to 16) and reads no better. Three laws, and no other:
  *      ITS OWN LEGS  are a spring, the same one under any body, and a spring with m on it takes sqrt(m) times as long and gives sqrt(m) times as far. So whatever its legs do by themselves
