@@ -1,5 +1,5 @@
 // The end of a move is already the run. The walk's clock waits while a move has the feet, so out of it the first step is a whole one on the right foot, and no footfall is lost
-// or heard twice (engine section 11f, the frame's switch); and with riseRunning and the stick held a body leaves a move running (section 19k). Both bodies, on real play. Headless, the full engine.
+// or heard twice (engine section 11f, the frame's switch); and with riseRunning and the stick held a body leaves a move running (section 19l). Both bodies, on real play. Headless, the full engine.
 // Usage: node tools/moves/stride.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -28,7 +28,7 @@ const MOVES = {
 };
 const run = (name, on, after = R, dt = DT, o2 = {}) => { const [o, map, [at, f], what] = MOVES[name]; const r = play({ ...o, ...o2, riseRunning: on }, (t, m, st) => f ? st.on ? after : R : st.pressed ? after : press(t, st, at, R), { map, dt, secs: 3, start: f ? (t, m, st) => once(t, st, at, () => f(m)) : null }), a = r.L.findIndex(s => s.act === what), b = a + r.L.slice(a).findIndex(s => s.act !== what); return { ...r, a, b, T: (b - a) * dt, v: r.L[b] ? r.L[b].v : 0 }; };
 
-console.log('\nThe end of a move is already the run (engine sections 11f and 19k)\n');
+console.log('\nThe end of a move is already the run (engine sections 11f and 19l)\n');
 
 // --- the clock: it stands, goes to just before a foot is under him, and waits ---
 { const words = [{ air: true, vz: 60 }, { flip: .5 }, { slide: true }, { skid: true }, { crawl: 'knees' }, { down: .5 }, { sit: 1 }, { slideOn: 'seat' }, { hang: true, hangZ: 30 }, { climb: true }, { pole: 4 }, { swim: true }, { wallslide: 4 }, { dash: true }, { slam: true }, { leap: true }, { dive: 0 }, { swing: 0 }, { pose: 'kneel', vx: 0 }, { pose: 'crouch', vx: 0 }, { pose: 'down' }, { pose: 'die' }, { pose: 'twirl' }], off = [];

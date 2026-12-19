@@ -5398,7 +5398,8 @@ class Humanoid {
   // (the HD style's capsule), and the raw hd (J.handR), bd (its direction), ops
   _weaponDraw(style, g, Q, Sp, u, ops, cap) {
     let J = this.J; const sw = this._sheW || 0;
-    if (sw > 0 && J.hipL && J.hipC) {   // (the natural gait's: a weapon put away while both hands carry a load hangs at the left hip, pointing back and down; it goes there and comes back over a few frames)
+    if (sw > 0 && this.o.stow === 'back' && this._stowAt && J.hipL && J.hipC) { const e = sw * sw * (3 - 2 * sw), q = this._stowAt(J), at = V3.lerp(J.handR, q[0], e); J = Object.assign({}, J, { handR: at, bladeDir: V3.norm(V3.lerp(J.bladeDir, q[1], e)) }); Q = Object.assign({}, Q, { handR: Sp(at) }); }   // (kept across its back: section 19k)
+    else if (sw > 0 && J.hipL && J.hipC) {   // (the natural gait's: a weapon put away while both hands carry a load hangs at the left hip, pointing back and down; it goes there and comes back over a few frames)
       const e = sw * sw * (3 - 2 * sw), up = V3.norm(V3.sub(J.shC, J.hipC)), hp = [J.hipL[0] + up[2] * 1.2 + up[0] * .8, J.hipL[1] - 1.3, J.hipL[2] - up[0] * 1.2 + up[2] * .8], at = V3.lerp(J.handR, hp, e);   // (it hangs along the body, however the body lies: down its leg and a little behind)
       const bk = .15 + .4 * Math.abs(up[2]);   // (how far it stands off behind: more upright, less when the body lies level, crawling or swimming, where it lies along the leg)
       const sd = V3.norm([-up[0] * .8 - up[2] * bk, -.12, -up[2] * .8 + up[0] * bk]), W = HUMANOID_WEAPONS[this.o.weapon], wl = W ? W.length : this.o.bladeLen, Lw = (typeof wl === 'function' ? wl(this) : wl) || 10;
@@ -8382,7 +8383,7 @@ class Platformer {
      *  (stomp: section 16e), else false; stompN: how many it has stomped since it last stood on the ground; twirled:
      *  'twirl' on the step a twirl starts, 'lift' when it lifted it in the air, or 'jump' when a jump became a spin
      *  jump (twirl: section 16f), else false; riseRunning: with the stick held, the end of a slide, a climb up or a get-up is already the
-     *  run (true; section 19k) */
+     *  run (true; section 19l) */
     Object.assign(this, {
       x: 0, y: 0, z: 0, vx: 0, vz: 0, w: 8, h: 22,
       run: 95, accel: 900, decel: 1100, airAccel: 650, jump: 285, gravity: 800, fallGravity: 1150, maxFall: 330,
@@ -8681,7 +8682,7 @@ Object.assign(Platformer.prototype, {
     if (this.climbUp) {
       const C = this.climbUp, u = clamp((C.t += dt) / C.dur, 0, 1), k = clamp(u / .6, 0, 1);
       this.z = lerp(C.z0, C.z1, k * k * (3 - 2 * k)); this.x = lerp(C.x0, C.x1, clamp((u - .6) / .4, 0, 1)); this.vx = this.vz = 0;
-      if (this.riseRunning) { const top = this.run * Math.abs(c.ix); C.out = u >= .6 && c.ix * (C.x1 - C.x0) > 0 && !c.down; if (C.out) this.vx = clamp((C.x1 - C.x0) / (.4 * C.dur), -top, top); }   // (the stick held: its step onto the top is the run's first, and it keeps that speed: section 19k)
+      if (this.riseRunning) { const top = this.run * Math.abs(c.ix); C.out = u >= .6 && c.ix * (C.x1 - C.x0) > 0 && !c.down; if (C.out) this.vx = clamp((C.x1 - C.x0) / (.4 * C.dur), -top, top); }   // (the stick held: its step onto the top is the run's first, and it keeps that speed: section 19l)
       if (u >= 1) { this.climbUp = null; this.onGround = true; this.z = C.z1; }
       return true;
     }
@@ -9019,7 +9020,7 @@ Object.assign(Platformer.prototype, {
     }
     if (this.trick === 'slide') {
       if (c.jumpPressed && g && room()) { this.h = h0; return leap(J * .62, this.vx, 'rollout', { dir: 1, tuck: 1, dur: .34 }); }   // a jump rolls it out onto its feet
-      if (this.riseRunning && g && dir && dir === Math.sign(this.vx) && !c.down && Math.abs(this.vx) <= run * Math.min(1, Math.abs(c.ix)) && room()) { this.trick = null; this.h = h0; return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19k)
+      if (this.riseRunning && g && dir && dir === Math.sign(this.vx) && !c.down && Math.abs(this.vx) <= run * Math.min(1, Math.abs(c.ix)) && room()) { this.trick = null; this.h = h0; return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19l)
       const u = g ? _underfoot(this, level) : null;
       this.vx = approach(this.vx, 0, (this.slideGrip || 300) * ((u && u.t.friction) || 1) * dt); fall(); step();
       if (!this.onGround) { if (room()) { this.h = h0; this.trick = 'dive'; } }   // off an edge: it flies on
@@ -9388,7 +9389,7 @@ Object.assign(Platformer.prototype, {
     if (this._knU > 0) {   // getting up: E.ACTIONS.getUp's beats (lying .22, sitting up .3, onto a knee .28, standing .22)
       this.vx = approach(this.vx, 0, 900 * fr * dt);
       const q = this._knQ ? 1.6 : 1; this._knU += dt * q;
-      if (this.riseRunning && c.ix && !c.down && this._knU >= .8 && this._knU < 1.02) { this.mercy += (1.02 - this._knU) / q; if (c.ix * this.facing > 0) this.vx = c.ix * this.run * .65 * Math.min(1, fr); this._knU = 1.02; }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19k)
+      if (this.riseRunning && c.ix && !c.down && this._knU >= .8 && this._knU < 1.02) { this.mercy += (1.02 - this._knU) / q; if (c.ix * this.facing > 0) this.vx = c.ix * this.run * .65 * Math.min(1, fr); this._knU = 1.02; }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19l)
       if (this._knU >= 1.02) { this.downed = false; this._knU = 0; }
     } else if (g) {
       this.vx = approach(this.vx, 0, 500 * fr * dt);
@@ -9799,7 +9800,7 @@ E.Body = Body;
  *    (Prince of Persia's 14 frames to hang and 17 to climb up, KOF's 39-frame dodge) and quickened for modern pacing.
  *    Your own: E.ACTIONS.myMove = { beats: [['name', seconds], ...], cancel: ['name'], hold, setup(A) {...}, at(A, beat, u) {...} },
  *    where at() returns { x, y, z, state: {...rig state...}, other: { x, y, z, state } }; hold: true ends it where it holds
- *    on (a wall) instead of standing; rise: 'name', the beat it comes up in, where a body with riseRunning runs out of it (section 19k). What else
+ *    on (a wall) instead of standing; rise: 'name', the beat it comes up in, where a body with riseRunning runs out of it (section 19l). What else
  *    an entry may say (its pose, its mask, what ends it, ...), and the class E.Action: section 11c
  * ============================================================================= */
 const _dir = d => typeof d === 'number' ? d : Math.atan2(d[1], d[0]);
@@ -10098,7 +10099,7 @@ class Mover extends Body {
      *  hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth
      *  under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the
      *  roll (64); walkOff: it says when it has gone off an edge with no jump (true; section 17v: offEdge); riseRunning: with
-     *  the stick held, the end of a move is already the run (true; section 19k) */
+     *  the stick held, the end of a move is already the run (true; section 19l) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, doing: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -10208,6 +10209,13 @@ class Mover extends Body {
    *  the shove (40) }. It stumbles and catches itself, the run going on. Returns true when it stumbled: on its feet
    *  and free, and not already stumbling */
   trip(from, o) { return !!this.stumble && !!this._stTrip && this._stTrip(from, o || {}); }
+  /** put its blade away on the move: its right hand takes it to the hip, or over the shoulder to its back (the figure's
+   *  stow), while the legs go on, and sheathed is true the moment it is home (section 19k). Returns the action; null
+   *  when the blade is away already, something has the body, or its right hand is full */
+  sheathe() { return this._bdPlay ? this._bdPlay('sheathe', 'seat', true) : null; }
+  /** draw its blade on the move: sheathed is false the moment its hand has the hilt (section 19k). Returns the action;
+   *  null when the blade is in its hand already, something has the body, or its right hand is full */
+  unsheathe() { return this._bdPlay ? this._bdPlay('unsheathe', 'grip', false) : null; }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
   get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable); }
@@ -10273,7 +10281,7 @@ class Mover extends Body {
   // the step itself (update's)
   _step(dt, map, ctl, view) {
     this._m = map; if (this.crashed) this.crashed = null;   // (the map its rolls stop on; crashed lasts one step)
-    if (this.riseRunning && !this.action) this._rrV = Math.hypot(this.vx, this.vy);   // (the speed it brings to an action, read before anything can take the step: section 19k)
+    if (this.riseRunning && !this.action) this._rrV = Math.hypot(this.vx, this.vy);   // (the speed it brings to an action, read before anything can take the step: section 19l)
     this._lvX = this._lvY = 0; this._lvB = this._lvJ = false;   // (what was asked of it this step, for the reactions)
     // the crouch button now and on the step before, kept here, before anything can take the step: the acrobatics read a
     // press against the step before whatever took it (a rail, a rope, a pole, a lip, an action), so the crouch that lets go
@@ -10313,7 +10321,7 @@ class Mover extends Body {
       if (map && this.action.name === 'roll' && this.action.o.map === undefined) this.action.o.map = map;   // (a roll played with no map, or a dodge called before its first step, stops at this map's walls; { map: null } rolls through them)
       if (this.action.canCancel && this.action.name === 'climbUp' && this.crouch) { this.action.cancel(); this.crouch = false; this.onGround = false; if (this.ledge) this._lgCD = .35; }   // let go of the ledge (and it is not caught again at once: section 17j)
       else if (this.analog && this._anOut && this._anOut(mx, my)) this.action.cancel();   // (an analog body comes up out of a roll running: section 17q)
-      else if (this.riseRunning && this._rrOut && this._rrOut(mx, my)) { const A = this.action; if (A.invulnerable) this.mercy = Math.max(this.mercy, A.duration * (A.spec.safe[1] - A.u)); A.cancel(); }   // (the stick held, the beat it comes up in is already the run: section 19k)
+      else if (this.riseRunning && this._rrOut && this._rrOut(mx, my)) { const A = this.action; if (A.invulnerable) this.mercy = Math.max(this.mercy, A.duration * (A.spec.safe[1] - A.u)); A.cancel(); }   // (the stick held, the beat it comes up in is already the run: section 19l)
       else if (this.action.update(dt)) return this;
       else if (this.riseRunning && this._rrOut) this._rrOut(mx, my);   // (and so is what comes after one that ran to its end)
       if (this.action && !this.action.done) return this;   // (its end played the next)
@@ -10502,6 +10510,7 @@ class Mover extends Body {
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
     if (this._twF > 0 && !this._twNo()) extra = Object.assign({ spin: this._twO }, extra);   // (a twirl's last turn: section 17l)
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
+    if (this.sheathed) extra = Object.assign({ sheathe: true }, extra);   // (its blade put away: section 19k)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -10648,7 +10657,7 @@ Object.assign(Mover.prototype, {
       if (t === 'slide') {
         if (!g) this.trick = 'dive';   // off an edge: it flies on
         else if (this._jb > 0) { this._acLeap(J * .62, this.vx, this.vy, 'rollout', { dir: 1, tuck: 1, dur: .34 }); this._fall(dt, map); return true; }   // a jump rolls it out onto its feet
-        else if (this.riseRunning && this._rrTop && !held && !this._clF && sp <= Math.min(this._rrTop(mx, my, this._acA), this.run)) { this._acEnd(); return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19k)
+        else if (this.riseRunning && this._rrTop && !held && !this._clF && sp <= Math.min(this._rrTop(mx, my, this._acA), this.run)) { this._acEnd(); return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19l)
         else {
           const k = Math.max(0, sp - (this.slideGrip || 300) * dt) / (sp || 1); this.vx *= k; this.vy *= k; this._fall(dt, map);
           if (this.trick === 'slide' && (this.hitWall || Math.hypot(this.vx, this.vy) < 14)) this._acEnd();
@@ -10969,7 +10978,7 @@ Object.assign(Mover.prototype, {
   // and from a hard hit lies and gets up. jump: a jump press this step
   _knStep(dt, map, jump) {
     if (this._knUp) {   // getting up
-      if (this.riseRunning && this._rrOut && this.action === this._knUp && this._rrOut(this._lvX, this._lvY, true)) { this.mercy += this.action.duration * (1 - this.action.u); this.action.cancel(); }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19k)
+      if (this.riseRunning && this._rrOut && this.action === this._knUp && this._rrOut(this._lvX, this._lvY, true)) { this.mercy += this.action.duration * (1 - this.action.u); this.action.cancel(); }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19l)
       if (this.action === this._knUp && this.action.update(dt)) { this.crouch = false; return true; }
       if (this.action === this._knUp) { this.action = null; this._peak = this.z; }
       this._knUp = null; this.downed = false;   // (on its feet; or the game played something else over it)
@@ -13210,7 +13219,80 @@ ACTIONS.carryArms = { beats: [['hold', 1]], mask: 'upper', fade: .15, out: .18, 
   } };
 
 /* =============================================================================
- * 19k. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
+ * 19k. MOVER BLADE DRAWN AND PUT AWAY  the ground views' body puts its blade away and draws it on the move: the hand
+ *    goes to the hip, or over the shoulder to the back, and the legs go on.
+ *      hero.sheathe()     puts it away: an action of its right arm (E.ACTIONS.sheathe, section 11c), a little over half
+ *                         a second, that walks, runs and jumps on under it, with its other hand free for what it does
+ *                         besides. The moment the blade is home hero.sheathed is true, and the rig's state says sheathe
+ *                         from then on. Returns the action; null when the blade is away already, when something has the
+ *                         body, or when its right hand is full (a thing over its head, in both arms or in that hand).
+ *      hero.unsheathe()   draws it (E.ACTIONS.unsheathe): sheathed is false the moment its hand has the hilt.
+ *      hero.sheathed      true while the blade is away. A game may write it, for a hero who starts with it away.
+ *    Cut short by what takes the body (a hit, a ledge, the water, a landing that rolls), either leaves the blade
+ *    where it was at that moment: in the hand before its moment, away after it.
+ *    Where the blade is kept is the figure's: new E.Humanoid({ stow: 'back' }) wears it across its back, the hilt over
+ *    the right shoulder (a staff, a bow, a great sword); left out, at the left hip, as it was. A blade the figure puts
+ *    away by itself, both its hands busy, goes to the same place.
+ *    A figure alone plays the two as any action, and its game's state says where the blade is:
+ *      rig.play('sheathe', { on: { seat: () => { state.sheathe = true; } } })
+ *      rig.play('unsheathe', { on: { grip: () => { state.sheathe = false; } } })
+ *    With the natural gait, as the state's sheathe is.
+ *    In a section of its own: a copy whose game never calls them can drop it, with its line in the weapon's drawing.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // one of the two, sheathe's or unsheathe's (to: what sheathed is from its moment on): not when it is so already, nor
+  // with its right hand full
+  _bdPlay(name, moment, to) {
+    const H = this.holding; if (!!this.sheathed === to || this.does(name) || (H && !(H.carry === 'hand' && this.carrySide < 0))) return null;
+    return this.play(name, { on: { [moment]: () => { this.sheathed = to; } } });
+  }
+});
+Object.assign(Humanoid.prototype, {
+  // where a blade put away is kept, in the figure's own frame: [where its grip is, the way it points]. At the left hip,
+  // pointing back and down (the place the weapon's drawing has, section 11); or with stow: 'back' across the back, the
+  // grip over the right shoulder and the point by the left hip
+  _stowAt(J) {
+    const o = this.o, up = V3.norm(V3.sub(J.shC, J.hipC)), bk = [-up[2], 0, up[0]];   // (up: along its trunk; bk: out of its back)
+    if (o.stow === 'back') {
+      const g = [J.shR[0] + up[0] * 3.2 + bk[0] * 2.8, J.shR[1] + .3, J.shR[2] + up[2] * 3.2 + bk[2] * 2.8], t = [J.hipL[0] + up[0] * 2 + bk[0] * 3.2, J.hipL[1] - .5, J.hipL[2] + up[2] * 2 + bk[2] * 3.2];
+      return [g, V3.norm(V3.sub(t, g))];
+    }
+    const k = .15 + .4 * Math.abs(up[2]);
+    return [[J.hipL[0] - bk[0] * 1.2 + up[0] * .8, J.hipL[1] - 1.3, J.hipL[2] - bk[2] * 1.2 + up[2] * .8], V3.norm([-up[0] * .8 - up[2] * k, -.12, -up[2] * .8 + up[0] * k])];
+  }
+});
+// the right arm to a point, bent the way the place asks (the elbow out ahead for the hip, up and out for the back)
+const stowArm = (J, rig, at) => { const o = rig.o, r = ik3(J.shR, at, o.armUpper, o.armLower, o.stow === 'back' ? [.6, .5, .6] : [.5, .8, -.2]); J.elbowR = r[0]; J.handR = r[1]; };
+const stowEase = u => u * u * (3 - 2 * u);
+// the figure's poses for the two, through the actions' frame (section 11c): one arm, so the legs and the other hand go on
+ACTIONS.sheathe = { beats: [['reach', .22], ['seat', .17], ['free', .18]], mask: 'armR', fade: .05, out: .12,
+  // reach: the hand takes the blade to its place, two units short of home, turning it the way it will lie; seat: it
+  // pushes it home; free: the hand comes away, and the blade stays
+  pose(J, w, rig, A) {
+    if (!(rig._gaitW > .5) || !J.shR || !J.hipL || !J.hipC || !J.shC || !rig._stowAt) return;
+    const q = rig._stowAt(J), nat = J.handR, nb = J.bladeDir || q[1], grip = V3.sub(q[0], V3.mul(q[1], 2)), home = V3.sub(q[0], V3.mul(q[1], .6)), e = stowEase(A.u), lift = Math.sin(e * Math.PI);
+    if (A.beat === 'reach') { stowArm(J, rig, V3.add(V3.lerp(nat, grip, e), [1.6 * lift, 0, .8 * lift])); J.bladeDir = V3.norm(V3.lerp(nb, q[1], e)); }
+    else if (A.beat === 'seat') { stowArm(J, rig, V3.lerp(grip, home, e)); J.bladeDir = q[1]; }
+    else { stowArm(J, rig, V3.add(V3.lerp(home, nat, e), [1.2 * lift, 0, .4 * lift])); J.bladeDir = q[1]; }
+  } };
+ACTIONS.unsheathe = { beats: [['reach', .16], ['grip', .09], ['out', .26]], mask: 'armR', fade: .05, out: .12,
+  // reach: the hand goes to the hilt; grip: it has it; out: it pulls the blade along its own line, then swings it round,
+  // point up and forward, to where the hand carries it
+  pose(J, w, rig, A) {
+    if (!(rig._gaitW > .5) || !J.shR || !J.hipL || !J.hipC || !J.shC || !rig._stowAt) return;
+    const q = rig._stowAt(J), nat = J.handR, nb = J.bladeDir || q[1], home = V3.sub(q[0], V3.mul(q[1], .6)), pulled = V3.sub(home, V3.mul(q[1], 4.5)), e = stowEase(A.u);
+    if (A.beat === 'reach') { const lift = Math.sin(e * Math.PI); stowArm(J, rig, V3.add(V3.lerp(nat, home, e), [1.2 * lift, 0, .4 * lift])); J.bladeDir = q[1]; }
+    else if (A.beat === 'grip') { stowArm(J, rig, home); J.bladeDir = q[1]; }
+    else if (A.u < .45) { stowArm(J, rig, V3.lerp(home, pulled, stowEase(A.u / .45))); J.bladeDir = q[1]; }
+    else {
+      const t = stowEase((A.u - .45) / .55), arc = Math.sin(t * Math.PI), mid = rig.o.stow === 'back' ? [.6, .3, .75] : [.9, .1, .45];   // (the point swings up and forward on its way round)
+      stowArm(J, rig, V3.add(V3.lerp(pulled, nat, t), [1.4 * arc, .6 * arc, .8 * arc]));
+      J.bladeDir = V3.norm([0, 1, 2].map(k => (1 - t) * (1 - t) * q[1][k] + 2 * t * (1 - t) * mid[k] + t * t * nb[k]));
+    }
+  } };
+
+/* =============================================================================
+ * 19l. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
  *    without it a move runs to its end and leaves the body standing (but an analog body's roll: section 17q). Held: pushed a third of the
  *    way or more, within some 60 degrees of the way the body faces.
  *      a roll      a dodge's, a landing's: it is up and running as its rise begins (.48 s, not .6)

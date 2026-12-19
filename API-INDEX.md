@@ -78,20 +78,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 952 Platformer; E.Platformer: hero
 - 1062 Body; E.Body: body
 - 1086 17c. Mover; E.Mover: mover
-- 1292 17d. Perception; E.Suspicion: suspicion
-- 1309 Bullets; E.Bullets: shots
-- 1329 Audio; game.audio
-- 1363 Backdrops; E.Backdrop: backdrop
-- 1371 21c. Props
-- 1376 21e. Shapes
-- 1388 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1494 21d. Shell; E.Shell: shell
-- 1523 Gpu lighting (webgpu); game.gpu
-- 1544 Sessions
-- 1554 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1589 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1595 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1604 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1295 17d. Perception; E.Suspicion: suspicion
+- 1312 Bullets; E.Bullets: shots
+- 1332 Audio; game.audio
+- 1366 Backdrops; E.Backdrop: backdrop
+- 1374 21c. Props
+- 1379 21e. Shapes
+- 1391 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1497 21d. Shell; E.Shell: shell
+- 1526 Gpu lighting (webgpu); game.gpu
+- 1547 Sessions
+- 1557 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1592 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1598 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1607 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -736,7 +736,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: climbUp, climbJump, vault, hopDown, roll, getUp, takedown, carryHand, carryArms`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: climbUp, climbJump, vault, hopDown, roll, getUp, takedown, carryHand, carryArms, sheathe, unsheathe`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1099,6 +1099,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.release(up)` †: let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one
 - `mover.respawn()` †: back to the last safe spot (after water, a pit, a fall it shouldn't survive)
 - `mover.rigState(extra)` †: the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing action's pose; extra is merged over it
+- `mover.sheathe()` †: put its blade away on the move: its right hand takes it to the hip, or over the shoulder to its back (the figure's stow), while the legs go on, and sheathed is true the moment it is home (section 19k). Returns the action; null when the blade is away already, something has the body, or its right hand is full
 - `mover.stomp(thing, o)` †: come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing: anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false
 - `mover.swingFrom(x, y, z, len)` †: hang from a point (a grapple's hook, a ring, a branch, a vine: section 17n): a rope from (x, y, z) to its hands, len long (the distance now by default; a shorter one reels it in, off the ground if need be). In the air it swings as a weight on a rope: the stick pumps it, a jump press lets go with its speed and a hop, a crouch press just lets go, and so do its feet coming down (swinging.keep = true keeps it tied). On the ground it walks and jumps as ever, as far as the rope lets it. swinging is then the point. Returns true when it took hold: not carried, knocked, in an action, afloat or in a hazard; false in a copy without that section
 - `mover.take(thing, reach = 8)` †: pick up a thing in reach (grab: section 17f; reach: 8 past the two radii): any { x, y, z, r, h } with z its foot, as an E.Body has them (a crate, a pot, a bomb, a stunned guard), on the ground or in the air beside it (a catch). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the mover
@@ -1107,6 +1108,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.twirl()` †: ask for a twirl (twirls: section 17l): it whirls round where it runs, jumps or falls, its arms flung out, for twirlTime seconds, and once each time it is in the air a twirl lifts it. A jump made while it whirls is a spin jump: higher, slow to fall, soft to land, whirling until it does. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, crouched, gliding, in an action, a dive, a slam, a long jump or a flip, on a wall, a ledge or the water; false in a copy without that section
 - `mover.twirlHit(thing, reach)` †: true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: anything with x, y, r and h (z: its feet, 0 by default); reach: how far past its own edge the arms reach (twirlReach: 8)
 - `mover.twirling` †: true while it twirls, 'jump' in a spin jump (section 17l)
+- `mover.unsheathe()` †: draw its blade on the move: sheathed is false the moment its hand has the hilt (section 19k). Returns the action; null when the blade is in its hand already, something has the body, or its right hand is full
 - `mover.update(dt, map, ctl = {}, view)` †: one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed, jump: the jump button held, read with cut (section 17r); left out, it is held }
 - `mover.accel = 700`, `mover.airAccel = 260` †: how fast it gets there
 - `mover.acrobatics = false` †: the jumps a run strings together (true: all of them; { dive: false } leaves one out: section 17e)
@@ -1259,6 +1261,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.seatBrake`, `mover.seatTurn` †: the stick turns it (seatTurn: 2 radians a second) and, held against the way it goes, brakes it (seatBrake: 160 (section 17x)
 - `mover.seatGrip` †: On ground it can walk it slides on, slowing (seatGrip: 150): once slower than its run, the stick held brings it up running at the speed it has (section 17x)
 - `mover.seatPull`, `mover.seatTop` †: The slope speeds it up down its fall line (seatPull: its gravity, times the slope's own share of it: what a slope with no grip gives) to seatTop (260) at the most (section 17x)
+- `mover.sheathed` †: The moment the blade is home hero.sheathed is true, and the rig's state says sheathe from then on (section 19k)
 - `mover.shoveDelay`, `mover.shoveSpeed` †: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
 - `mover.slamSpeed` †: a slam's fall (section 17e)
 - `mover.slideGrip` †: how fast a dive's slide slows (300) (section 17e)
