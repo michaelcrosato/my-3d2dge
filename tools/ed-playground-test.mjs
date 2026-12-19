@@ -787,7 +787,7 @@ check(noPrompt === null && did && did.said === await word('say.climb_down') && h
 await station('takedown');
 await keys(['KeyW']); did = await tapWhen(() => __ed.PG.prompt === 'takedown', 'interact', 'takedown'); await keys([]);
 await ev(() => new Promise(done => { const t0 = performance.now(); (function look() { const A = __ed.PG.inYard.mover.action; if ((A && A.beat === 'drop') || performance.now() - t0 > 3000) { __ed.PG.tool('step'); return done(); } requestAnimationFrame(look); })(); }));
-await page.waitForTimeout(200); await shot('10-takedown'); await ev(() => { __ed.PG.tool('slow'); });
+await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('10-takedown'); await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); });   // (the picture from the side: from over their heads one figure hides the other)
 await standing();
 const lying = await ev(() => { const Y = __ed.PG.inYard, S = Y.sentry; return { lie: S.lie, d: Math.hypot(Y.mover.x - S.x, Y.mover.y - S.y), prompt: __ed.PG.prompt }; });
 const upAgain = await until(() => { const S = __ed.PG.inYard.sentry; return !(S.lie > 0) && !S.up; }, null, 'the sentry on his feet again');
