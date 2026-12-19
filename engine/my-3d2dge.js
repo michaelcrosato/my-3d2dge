@@ -6128,8 +6128,11 @@ const partsOf = (J, was) => {
   return { h: J.hipC, F, r, L: CARRY_LIMBS.map(([p, q, e, , , h], i) => { const d = into3(F, V3.sub(J[e], J[p])), l = V3.len(d), m = l > 1e-6 ? V3.mul(d, 1 / l) : [-1, 0, 0], n = into3(F, V3.sub(J[q], J[p])), off = V3.len(across3(n, m)), k = was ? was.L[i].F[1] : into3(F, h); return { F: frameOf(m, off > .15 ? n : k, k), l, off }; }) };
 };
 const lowest = J => { let z = J.head[2] - 3; for (const j of CARRY_ALL) if (J[j][2] < z) z = J[j][2]; return z; };
-const turned = (F, c) => F.map(v => turnBy(v, c.a, c.t[0])), carried = (A, B) => { const [a, t] = turnOf(A, B); return { a, t: [t, 0] }; };
-const restOf = () => ({ on: false, y: [0, 0], F: { a: [0, 0, 1], t: [0, 0] }, h: [[0, 0, 0], [0, 0, 0]], r: Object.fromEntries(CARRY_J.map(j => [j, [[0, 0, 0], [0, 0, 0]]])), L: CARRY_LIMBS.map(() => ({ a: [0, 0, 1], t: [0, 0], l: [0, 0] })) });   // what is carried, each with its speed: the way it faces, the trunk's turn, the hips, the joints on it, the limbs' turns and lengths
+const turnedBy = (F, a, t) => F.map(v => turnBy(v, a, t)), leftOf = t => (1 + CARRY * t) * Math.exp(-CARRY * t);   // (leftOf: the share still carried, t seconds after)
+// a limb let go of where it was (its frame, its length, how it was turning): it comes round from there to where the pose has it, the one way round
+const limbFrom = (q, was, dt) => { const [a, t] = was ? turnOf(was.F, q.F) : [[0, 0, 1], 0]; return { F: q.F, l: q.l, t: 0, a: null, w: a, r: clamp(t / dt, 0, 20) }; };
+const limbOf = (c, l) => { let [a, t] = turnOf(c.F, l.F); if (c.a) { if (V3.dot(a, c.a) < 0) { a = V3.mul(a, -1); t = -t; } t += TAU * Math.round((c.th - t) / TAU); } if (Math.abs(t) > 1e-3) { c.a = a; c.th = t; } const k = 1 - leftOf(c.t); return { F: turnedBy(c.F, a, t * k), l: lerp(c.l, l.l, k) }; };
+const restOf = () => ({ on: false, y: [0, 0], F: { a: [0, 0, 1], t: [0, 0] }, h: [[0, 0, 0], [0, 0, 0]], r: Object.fromEntries(CARRY_J.map(j => [j, [[0, 0, 0], [0, 0, 0]]])), L: CARRY_LIMBS.map(() => null) });   // what is carried, each with its speed: the way it faces, the trunk's turn, the hips, the joints on it; and the limbs let go of
 HOOKS.carry = function (dt, s) {
   const J = this.J, o = this.o;
   if (!(s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame) || CARRY_ALL.some(j => !J[j])) { if (this._cy) this._cy = null; return; }
@@ -6140,17 +6143,17 @@ HOOKS.carry = function (dt, s) {
     const k = Math.exp(-CARRY * dt), go = p => { const [x, v] = p; if (typeof x === 'number') { const q = v + CARRY * x; p[0] = (x + q * dt) * k; p[1] = (v - CARRY * q * dt) * k; } else { const q = x.map((e, i) => v[i] + CARRY * e); p[0] = x.map((e, i) => (e + q[i] * dt) * k); p[1] = v.map((e, i) => (e - CARRY * q[i] * dt) * k); } };
     if (c.on) {   // what is carried lets go
       go(c.y); go(c.F.t); go(c.h); let left = Math.max(Math.abs(c.y[0]) * 10, Math.abs(c.F.t[0]) * 15, V3.len(c.h[0])); for (const j of CARRY_J) { go(c.r[j]); left = Math.max(left, V3.len(c.r[j][0])); }
-      for (const l of c.L) { go(l.t); go(l.l); left = Math.max(left, Math.abs(l.t[0]) * 12, Math.abs(l.l[0])); } if (left < .02) c = C.c = restOf();
+      c.L = c.L.map(l => { if (!l) return l; l.t += dt; l.F = turnedBy(l.F, l.w, l.r * dt); l.r *= k; const n = leftOf(l.t); if (n < .002) return null; left = 1; return l; }); if (left < .02) c = C.c = restOf();
     }
     const blow = !!s.attack || this._armW > .01, faced = angDiff(C.yaw + C.yawR * dt, yaw), spun = Math.abs(faced) > CARRY_TURN * Math.min(dt, 1 / 60) && !(s.attack && s.attack.spec.spin);   // (a blow's own speed is no leap: its arms, its spin)
     let most = 0; const least = CARRY_LEAP * Math.min(dt, 1 / 60) * (C.fresh ? 2 : 1); C.fresh = 0; for (const j of CARRY_ENDS) if (!(blow && (j === 'handL' || j === 'handR'))) { const u = C.U ? C.U[j] : [0, 0, 0]; most = Math.max(most, Math.hypot(J[j][0] - C.J[j][0] - u[0] * dt, J[j][1] - C.J[j][1] - u[1] * dt, J[j][2] - C.J[j][2] - u[2] * dt)); }   // (fresh: the step after a leap, when the new one's speed is not known yet)
     if (spun) { c.y[0] = angDiff(yaw, C.yaw + C.yawR * dt + c.y[0]); c.on = true; }
     if (most > least) {   // a leap: all that is carried is taken anew, from where it would be seen now
       const was = {}; for (const j of CARRY_ALL) was[j] = C.V ? V3.add(C.D[j], V3.mul(C.V[j], Math.min(dt, 1 / 60))) : C.D[j];
-      const W = partsOf(was, C.Q); c.F = carried(P.F, W.F); c.h = [V3.sub(W.h, P.h), C.V ? V3.mul(C.V.hipC, .5) : [0, 0, 0]]; for (const j of CARRY_J) c.r[j] = [V3.sub(W.r[j], P.r[j]), [0, 0, 0]];
-      c.L = P.L.map((l, i) => Object.assign(carried(l.F, W.L[i].F), { l: [W.L[i].l - l.l, 0] })); c.on = true; C.U = null; C.fresh = 1;
+      const W = partsOf(was, C.Q); const [a, t] = turnOf(P.F, W.F); c.F = { a, t: [t, 0] }; c.h = [V3.sub(W.h, P.h), C.V ? V3.mul(C.V.hipC, .5) : [0, 0, 0]]; for (const j of CARRY_J) c.r[j] = [V3.sub(W.r[j], P.r[j]), [0, 0, 0]];
+      c.L = W.L.map((l, i) => limbFrom(l, C.V && C.Q.L[i], dt)); c.on = true; C.U = null; C.fresh = 1;
     } else {
-      P.L.forEach((l, i) => { const w = C.P.L[i], q = C.Q.L[i]; if (!(blow && i < 2) && V3.dot(l.F[1], w.F[1]) < .8 && Math.max(l.off, w.off, q.off) * V3.len(V3.sub(l.F[1], w.F[1])) > 1.5) { Object.assign(c.L[i], carried(l.F, q.F)); c.L[i].l = [q.l - l.l, 0]; c.on = true; } });   // (a limb that came through straight and bends the other way: that one alone)
+      P.L.forEach((l, i) => { const w = C.P.L[i], q = C.Q.L[i]; if (!(blow && i < 2) && V3.dot(l.F[1], w.F[1]) < .8 && Math.max(l.off, w.off, q.off) * V3.len(V3.sub(l.F[1], w.F[1])) > 1.5) { c.L[i] = limbFrom(q); c.on = true; } });   // (a limb that came through straight and bends the other way: that one alone)
       const U = {}; for (const j of CARRY_ENDS) U[j] = V3.mul(V3.sub(J[j], C.J[j]), 1 / dt); C.U = U;
     }
     C.yawR = spun ? 0 : angDiff(C.yaw, yaw) / dt; C.yaw = yaw; C.J = copyJ(J); C.P = P;
@@ -6158,9 +6161,9 @@ HOOKS.carry = function (dt, s) {
   let D = J, Q = P;
   if (c.on) {
     if (!this._hJ) { this._hJ = J; this._slS = this.spin; this._hOn = !!(s.attack || s.point || s.pose === 'cast'); }
-    D = this.J = copyJ(J); this.spin += c.y[0]; const F = turned(P.F, c.F), h = D.hipC = V3.add(P.h, c.h[0]); for (const j of CARRY_J) D[j] = V3.add(h, outOf3(F, V3.add(P.r[j], c.r[j][0]))); if (D.bladeDir) D.bladeDir = turnBy(D.bladeDir, c.F.a, c.F.t[0]);
-    Q = { h, F, L: P.L.map((l, i) => { const [p, q, e, l1, l2] = CARRY_LIMBS[i], G = turned(l.F, c.L[i]), n = Math.max(.5, l.l + c.L[i].l[0]), E = V3.add(D[p], outOf3(F, V3.mul(G[0], n))); [D[q], D[e]] = ik3(D[p], E, o[l1], o[l2], outOf3(F, G[1])); return { F: G, l: n, off: V3.len(across3(into3(F, V3.sub(D[q], D[p])), G[0])) }; }) };
-    if (D.bladeDir) D.bladeDir = outOf3(F, turnBy(into3(F, D.bladeDir), c.L[1].a, c.L[1].t[0]));
+    D = this.J = copyJ(J); this.spin += c.y[0]; const F = turnedBy(P.F, c.F.a, c.F.t[0]), h = D.hipC = V3.add(P.h, c.h[0]); for (const j of CARRY_J) D[j] = V3.add(h, outOf3(F, V3.add(P.r[j], c.r[j][0]))); if (D.bladeDir) D.bladeDir = turnBy(D.bladeDir, c.F.a, c.F.t[0]);
+    Q = { h, F, L: P.L.map((l, i) => { const [p, q, e, l1, l2] = CARRY_LIMBS[i], { F: G, l: n } = c.L[i] ? limbOf(c.L[i], l) : l, E = V3.add(D[p], outOf3(F, V3.mul(G[0], n))); [D[q], D[e]] = ik3(D[p], E, o[l1], o[l2], outOf3(F, G[1])); return { F: G, l: n, off: V3.len(across3(into3(F, V3.sub(D[q], D[p])), G[0])) }; }) };
+    if (D.bladeDir && c.L[1]) { const [a, t] = turnOf(P.L[1].F, Q.L[1].F); D.bladeDir = outOf3(F, turnBy(into3(F, D.bladeDir), a, t)); }   // (a blade turns with the arm that holds it)
     const up = Math.min(0, lowest(J), C.low) - lowest(D); if (up > 0) { for (const j of CARRY_ALL) D[j] = [D[j][0], D[j][1], D[j][2] + up]; Q.h = D.hipC; }   // (on its way round it goes no lower than the floor, or than either of the two)
     (this._turns || (this._turns = [])).push(q => V3.add(D.hipC, turnBy(V3.sub(q, P.h), c.F.a, c.F.t[0])));   // (and its cape and hair with it)
   }
