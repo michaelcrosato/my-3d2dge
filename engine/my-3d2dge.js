@@ -10512,7 +10512,9 @@ Object.assign(Mover.prototype, {
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 10 : thing.h, tz = thing.z || 0, d = Math.hypot(thing.x - this.x, thing.y - this.y);
     if (d - this.r - tr > reach || tz > this.z + this.h + 4 || tz + th < this.z - HEIGHTS.step) return false;
     this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false;
+    const cw = thing.carry && this._cwKind ? [this.crouch, this.sprinting] : null;   // (a thing carried by its weight: section 19j)
     this._gbL = .3; this._gbD = 0; this._gbP = [thing.x, thing.y, tz]; this._gbC = true; this.crouch = false; this.sprinting = false;
+    if (cw) this._cwTake(thing, cw);
     if (d > 1) this.facing = Math.atan2(thing.y - this.y, thing.x - this.x);
     if (this._acEnd) { this._acEnd(); this._acC = this._acSk = 0; this.jumpN = 0; this.slammed = this.bonked = false; }   // (a chain of jumps ends here)
     return true;
@@ -10521,6 +10523,7 @@ Object.assign(Mover.prototype, {
   _gbToss(o) {
     const H = this.holding; if (!H || this.lifting) return null;
     let a = o.dir === undefined ? this.facing : _dir(o.dir), sp = o.speed !== undefined ? o.speed : this.tossSpeed === undefined ? this.run * 2.1 : this.tossSpeed, up = o.up !== undefined ? o.up : this.tossUp === undefined ? this.jumpSpeed * .4 : this.tossUp, own = .5;
+    if (H.carry && this._cwKind && this._cwKind(H) === 'arms') { if (o.speed === undefined) sp *= .35; if (o.up === undefined) up *= .5; }   // (a heavy thing is heaved a short way: section 19j)
     if (o.at) {   // aimed: the arc that comes down on the spot (no faster than half as fast again as a plain throw: a spot too far it falls short of)
       const A = o.at, ax = A.x === undefined ? A[0] : A.x, ay = A.y === undefined ? A[1] : A.y, az = (A.z === undefined ? A[2] : A.z) || 0, g = H.gravity === undefined ? 700 : H.gravity, dz = az - H.z;
       const d = Math.hypot(ax - H.x, ay - H.y), top = sp * 1.5, fly = u => g > 0 ? (u + Math.sqrt(Math.max(0, u * u - 2 * g * dz))) / g : 1;   // (fly: seconds in the air)
@@ -10555,24 +10558,28 @@ Object.assign(Mover.prototype, {
     const H = this.holding, f = this.facing; if (!H) return false;
     if (H.heldBy !== this) { this.holding = null; this.lifting = false; return false; }   // (the game took it away)
     if (this.heldBy || this.action || this.wall || this.gliding || this.trick) { this._gbLet(H, Math.cos(f) * 30, Math.sin(f) * 30, 40); return false; }   // its hands are wanted: the thing drops ahead
+    const cw = H.carry && this._cwKind ? this._cwKind(H) : null;   // (how it carries it, by its weight: section 19j)
     let c, down;
     if (ctl && typeof ctl.move === 'function') { const v = view || (E.current && E.current.view), m = ctl.move(), has = k => !!ctl.map[k]; c = { move: v ? v.screenDirToGround(m[0], m[1]) : m, jumpPressed: has('jump') && ctl.pressed('jump') }; down = has('crouch') && ctl.pressed('crouch'); }
     else { const i = ctl || {}; c = { move: i.move || [0, 0], jumpPressed: !!i.jumpPressed }; down = !!i.crouch && !this._gbC; this._gbC = !!i.crouch; }
-    if (!this.lifting && down && this.onGround && this._gbOn('down')) this._gbDown();
+    if (!this.lifting && down && cw !== 'hand' && this.onGround && this._gbOn('down')) this._gbDown();   // (with a thing in one hand, crouch is the crouch: section 19j)
     if (this.lifting) {
-      c = { move: [0, 0] };
+      if (cw !== 'hand' || this._gbD > 0) c = { move: [0, 0] };   // (a light thing is picked up on the move: section 19j)
       if (this._gbD > 0) { if ((this._gbD -= dt) <= 0) { const P = this._gbP; H.x = P[0]; H.y = P[1]; H.z = P[2]; this._gbLet(H); if (H.onGround !== undefined) H.onGround = true; } }
       else if ((this._gbL -= dt) <= 0) this.lifting = false;
     }
     c.crouch = false;
-    const k = this.holdSpeed === undefined ? .8 : this.holdSpeed, keep = { climb: this.climb, climbAny: this.climbAny, glide: this.glide, gapAssist: this.gapAssist, hopMax: this.hopMax, acrobatics: this.acrobatics, ledge: this.ledge, walk: this.walk, run: this.run };
+    if (cw) c = this._cwCtl(cw, c, ctl);   // (every button with a light thing, no jump with a heavy one: section 19j)
+    const k = cw ? this._cwPace(cw) : this.holdSpeed === undefined ? .8 : this.holdSpeed, keep = { climb: this.climb, climbAny: this.climbAny, glide: this.glide, gapAssist: this.gapAssist, hopMax: this.hopMax, acrobatics: this.acrobatics, ledge: this.ledge, walk: this.walk, run: this.run };
     Object.assign(this, { climb: false, climbAny: false, glide: false, gapAssist: false, hopMax: 0, acrobatics: false, ledge: false, walk: keep.walk * k, run: keep.run * k });
+    if (cw === 'arms') this.run = this.walk;   // (with a heavy thing it does not run: section 19j)
     this._gbIn = true;
     try { this.update(dt, map, c, view); } finally { this._gbIn = false; Object.assign(this, keep); }
     const T = this.holding;
     if (T && (this.hurt || this.inHazard || this.action || this.wall)) this._gbLet(T, Math.cos(f) * 30 + this.vx * .4, Math.sin(f) * 30 + this.vy * .4, 40);   // shaken loose
     else if (T) {   // it rides over the head; on its way up or down, along an arc between there and the floor
       const a = this.facing, P = this._gbP; let x = this.x + Math.cos(a) * .5, y = this.y + Math.sin(a) * .5, z = this.z + (this.holdZ === undefined ? this.h + 1 : this.holdZ);
+      if (cw && T === H) { const q = this._cwAt(cw, T); x = q[0]; y = q[1]; z = q[2]; }   // (in its hand, or against its belly: section 19j)
       if (this.lifting) { const u = this._gbD > 0 ? this._gbD / .24 : 1 - this._gbL / .3, e = u * u * (3 - 2 * u); x = lerp(P[0], x, e); y = lerp(P[1], y, e); z = lerp(P[2], z, e) + Math.sin(e * Math.PI) * 1.5; }
       T.x = x; T.y = y; T.z = z; T.vx = this.vx; T.vy = this.vy; T.vz = this.vz; if (typeof T.facing === 'number') T.facing = a;
     }
@@ -10581,6 +10588,7 @@ Object.assign(Mover.prototype, {
   // the rig's state for a held thing and a throw (merged into rigState)
   _gbRig() {
     const H = this.holding, f = this.facing;
+    if (H && H.carry && this._cwRig && this._cwKind(H)) return this._cwRig(H, f);   // (carried by its weight: section 19j)
     if (H) return { hold: [(H.x - this.x) * Math.cos(f) + (H.y - this.y) * Math.sin(f), H.z - this.z, H.r === undefined ? 5 : H.r, H.h === undefined ? 10 : H.h], crouch: false, sprint: false };
     return this._gbT > 0 ? { toss: clamp(1 - this._gbT / .24, .001, 1) } : null;
   }
@@ -12922,6 +12930,75 @@ Object.assign(Mover.prototype, {
   // the rig's state under the surface (rigState's): the swim's own with no afloat, at its depth, pointing the way it goes
   _uwRig(extra) { const s = this._swRig(extra); delete s.afloat; s.vz = this.vz; s.swimPitch = this._uwP || 0; return s; }
 });
+
+/* =============================================================================
+ * 19j. MOVER CARRYING BY WEIGHT  the ground views' body carries a thing by its weight (its hands: section 17f, with
+ *    grab). The thing says how: new E.Body({ x, y, r: 3, h: 8, carry: 'hand' }), or thing.carry = 'arms' on anything
+ *    take() takes. One that says nothing is lifted over the head, as it was: the carry of what is thrown.
+ *      'hand'   a light thing in one hand: a torch, a lantern, a mug, a key. It is picked up on the move and rides at
+ *               the body's side, in its right hand (carrySide: -1 is the left). Every gait is free, and the jump: it
+ *               walks, runs, sprints, sneaks, crouches and crawls as with empty hands, and crouch does not set it
+ *               down (putDown() does). toss() throws it, as it throws anything.
+ *      'arms'   a heavy thing against the belly in both arms: a boulder, an anvil, a body. It goes at heavySpeed of
+ *               its walk (.55), does not run, sprint or jump, and toss() heaves it a short way ahead.
+ *    With either it does not climb, vault, glide or do a trick, as with its hands full, and whatever lets go of a
+ *    thing lets go of these (section 17f). hero.holding.carry says which it is, as the game wrote it.
+ *    Its numbers, as holdZ is the head's: handZ (16.4: how high over its feet the hand holds a thing) and bellyZ (12:
+ *    how high a heavy thing's foot rides), for a figure taller or shorter than the body.
+ *    The rig's state says carryHand (the side: 1 or -1) or carryArms (how wide the thing is) beside hold, once the
+ *    thing is up; E.ACTIONS.carryHand and E.ACTIONS.carryArms are their poses (section 11c): one arm bent with the
+ *    thing, the other free for whatever the body does besides (hero.does); both arms round it, the chest leant back.
+ *    In a section of its own: a copy whose game never writes carry can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // how a thing is carried, by its own word: 'hand', 'arms', or null (over the head)
+  _cwKind(t) { return t && (t.carry === 'hand' || t.carry === 'arms') ? t.carry : null; },
+  // it has taken hold of one (take's; was: [crouched, sprinting] until then): a light thing is up sooner and leaves the legs as they were
+  _cwTake(thing, was) { if (this._cwKind(thing) === 'hand') { this._gbL = .2; this.crouch = was[0]; this.sprinting = was[1]; } },
+  // the buttons it reads with it (the hands' step's; c: what a body with its hands full reads): a heavy thing takes the
+  // jump away; with a light one it reads them all, but for the moment it sets the thing down
+  _cwCtl(k, c, ctl) { if (k === 'arms') { c.jumpPressed = false; return c; } return this._gbD > 0 ? c : ctl || {}; },
+  // the share of its pace it keeps with it
+  _cwPace(k) { return k === 'hand' ? 1 : this.heavySpeed === undefined ? .55 : this.heavySpeed; },
+  // where the thing rides ([x, y, z], z its foot): in the hand at its side, a quarter of its height below the grip; or
+  // against the belly
+  _cwAt(k, T) {
+    const a = this.facing, ca = Math.cos(a), sa = Math.sin(a), u = (this._clH0 || this.h) / 32, th = T.h === undefined ? 10 : T.h, tr = T.r === undefined ? 5 : T.r;
+    if (k === 'hand') {   // (the hand's place by its stance and its pace, as the figure's arm has it: the chest leans into a run, and comes down in a crouch)
+      const s = this.carrySide < 0 ? -1 : 1, low = !!this.crouch && this.onGround, q = Math.hypot(this.vx, this.vy) / 50, hz = this.handZ === undefined ? 16.4 * u : this.handZ;
+      const f = (this.crawling ? 13.4 : (low ? 7.4 : 4.2) + .65 * q * q * (low ? .6 : 1)) * u, d = 4.6 * u * s, z = this.crawling ? 1 : hz * (low ? .69 : 1) - .18 * q * q * u - th * .25;
+      return [this.x + ca * f - sa * d, this.y + sa * f + ca * d, this.z + Math.max(0, z)];
+    }
+    const f = this.r * .2 + tr * .8; return [this.x + ca * f, this.y + sa * f, this.z + (this.bellyZ === undefined ? 12 * u : this.bellyZ)];
+  },
+  // the rig's state with it (rigState's): on its way up or down the body is bent to it, as to anything it lifts; then
+  // the carry's own word, beside hold
+  _cwRig(H, f) {
+    const k = this._cwKind(H), tr = H.r === undefined ? 5 : H.r, hold = [(H.x - this.x) * Math.cos(f) + (H.y - this.y) * Math.sin(f), H.z - this.z, tr, H.h === undefined ? 10 : H.h];
+    if (k === 'hand') return this.lifting ? { hold } : this.crawling ? {} : { hold, carryHand: this.carrySide < 0 ? -1 : 1 };   // (on hands and knees the crawl has both its arms, and the thing goes along the ground in its hand)
+    return this.lifting ? { hold, crouch: false, sprint: false } : { hold, carryArms: clamp(tr / 16, .01, 1), crouch: false, sprint: false };
+  }
+});
+// the figure's poses for the two, through the actions' frame (section 11c). Each answers its word of the state and is
+// shown in place of hold, the lift's own pose
+ACTIONS.carryHand = { beats: [['hold', 1]], mask: 'arm', fade: .12, out: .15, word: v => ({ side: v }), instead: ['hold'],
+  // the arm bent at the elbow, the forearm out ahead with the thing, at the waist
+  pose(J, w, rig, A) {
+    const o = rig.o, s = A.side < 0 ? -1 : 1, S = s > 0 ? 'R' : 'L', q = J['sh' + S]; if (!q) return;
+    const r = ik3(q, [q[0] + o.armLower * .78, q[1] + s * 1.1, q[2] - o.armUpper * 1.36], o.armUpper, o.armLower, [-.5, s * .4, -.8]);
+    J['elbow' + S] = r[0]; J['hand' + S] = r[1];
+  } };
+ACTIONS.carryArms = { beats: [['hold', 1]], mask: 'upper', fade: .15, out: .18, word: v => v, instead: ['hold'],
+  // both arms round it from under, the chest and the head leant back from the hips to bear it (A.all: half its width, of 16)
+  pose(J, w, rig, A) {
+    const o = rig.o, hw = Math.min(A.all * 16 / (o.size || 1) + .2, o.shoulderHalf + 2.1), hz = J.hipC ? J.hipC[2] : o.hipZ;
+    for (const k of ['shC', 'shL', 'shR', 'head']) if (J[k]) J[k] = [J[k][0] - (k === 'head' ? 1.5 : 1.1), J[k][1], J[k][2] - .25];
+    for (const s of [-1, 1]) {
+      const S = s > 0 ? 'R' : 'L', q = J['sh' + S]; if (!q) continue;
+      const r = ik3(q, [4.2, s * hw, hz + .9], o.armUpper, o.armLower, [-.3, s, -.7]);
+      J['elbow' + S] = r[0]; J['hand' + S] = r[1];
+    }
+  } };
 
 /* =============================================================================
  * 17d. PERCEPTION  sight, hearing and suspicion, read through the height rules (E.HEIGHTS, map.ray).

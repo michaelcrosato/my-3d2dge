@@ -1459,6 +1459,7 @@ has to say, the game does), P reads them.
 | `act` with `actBeat`, `actU` | a beat's name; 0 to 1 through it | the same by hand, for a station or a picture that shows one moment | B2 |
 | `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1) | G8 |
+| `carryHand`, `carryArms` | -1 or 1; 0 to 1 | with `hold`, once the thing is up: carried in one hand (1: the right); borne in both arms against the belly (half its width, over 16) | F10 |
 
 How to use them:
 
@@ -1558,6 +1559,7 @@ on. The table under the lists is what was there before the work was shared out.
 - G8, the rule (hits by side and weight: a flinch, a stagger, a knockdown, and the body keeps its facing): #413. The switch: `hitSides` (`new E.Mover({ hitSides: true })`, and the Platformer's the same); `knock(from, { weight })`, 0 to 1 or `'flinch'`, `'stagger'`, `'down'`. The rig's state says `hitFrom` (from the way it faces: 0 in front, + toward its right hand, pi behind) and `hitK` while it is hurt or down; the upper body's answer is P's. With `stumble`, a flinch that meets a Mover running is a stumble. Both bodies.
 - D6, the rule (low ceilings: a body as tall as its stance, a duck, a forced crawl, room to stand up, a head bump): #415. The switch: `clearance` (`new E.Mover({ clearance: true })`); its heights are its own `h`, `crouchH` (20) and `crawlH` (12). `hero.ducking` is how far a ceiling presses it down, `hero.headHit` 1 on the step its head meets one. The rig's state says `duck` and `headHit`: the ducked walk is P's, and C7 can stand on `headHit`. A roll and the other actions keep their height: see the pull request. The ground views only.
 - E8, the rule (under the water: the tile map's water has a depth, and the ground views' body swims under it): #419. The map, in both editions: `depth: { water: 48 }` by floor tag, `depth` in a legend entry, `map.setDepth(cx, cy, d)`, `map.depthAt(x, y)`. The switch: `swimUnder` (`new E.Mover({ swim: true, swimUnder: true })`): crouch held swims down, jump held up, a jump press is a stroke; `hero.underwater` is how far under it is, and `breathMax` the seconds it can stay. The rig's state says `swim` with no `afloat`, and `swimPitch`: the pose and the drawing of a body under the surface are P's. The ground views only.
+- F10, whole (carrying by weight: a light thing in one hand, a heavy one in both arms): #426. No switch on the body: a thing says how it is carried (`new E.Body({ carry: 'hand' })`, or `'arms'`), and one that says nothing goes over the head as it did. In one hand every gait and the jump are free; in both arms it goes at `heavySpeed` with no run and no jump. The rig's state says `carryHand` or `carryArms` beside `hold`, and `E.ACTIONS.carryHand` and `E.ACTIONS.carryArms` are their poses (one arm; the upper body). The heavy carry's wider stance and shorter step, and its two contacts, are left for B8 and the gait. The ground views only.
 
 ### IY
 
