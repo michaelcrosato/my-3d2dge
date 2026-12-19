@@ -724,6 +724,13 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   with a cap on what they add together, so wind, a bump and a landing at once still read; one at a time over the action,
   a second only if it is a hit (Grok). Idle breathing and the shift of weight are added too, and die within a step or
   two of a move (Grok). None of them moves `hand()` or `tip()` while an attack or a cast is on.
+  *Built (Progress):* section 11e, behind `frame`, the full engine; its header says how. A reaction is an entry of `E.REACTIONS`, one drawn
+  extreme in six bends of the body (the lean ahead and aside, the turn, the drop, the tuck, the arms), all through one spring. A state that
+  says its name shows it, from the side its name and `From` give (`joltFrom`); `rig.react(name, { k, from })` is only to be seen. There are `hurt`
+  (with `hitFrom` and `hitK`; the trunk's flinch, its arms are G8's still), `brace`, `jolt` and `headHit`. C8, G2 to G5 and G8 each add a line there,
+  and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now; a foot's with a mask of
+  its own in `E.MASKS`). A new word that is an angle goes into the `angles` of `E.Hub`'s track too (`engine/modules/hub.js`), as its three are. Nothing here moves a foot: a
+  wider stance, a step or a hop is B7's and the rules'. The landing stays the solve's till C2's curve has its pose. `tools/moves/react.mjs`.
 - **B5. Changes that keep motion** (Carbon, Astra): when one move gives way to another, the jump in each joint's place
   and speed is carried and eased out over .03 to .08 s (inertialization), so only the new move runs and an
   interrupt in the middle of a change is clean. No graph of every pair of moves: the controller stays the only graph of
@@ -1516,7 +1523,8 @@ has to say, the game does), P reads them.
 | `act2`, `act3` (with their `actN2`, `actSide2`, ...) | the same | a second and a third thing it does at once, where their masks share no joint | B3 |
 | `act` with `actBeat`, `actU` | a beat's name; 0 to 1 through it | the same by hand, for a station or a picture that shows one moment | B2 |
 | `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
-| `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1) | G8 |
+| `jolt`, `joltFrom` | 1, dying away in .2 s; radians | shoved or shaken by what has no word of its own; the side it comes from (as `hitFrom`) | B4 |
+| `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). It dies away from that, never to exactly 0 while `hurt` lasts (0 is not sent), so a second blow shows as it rises again | G8 |
 
 How to use them:
 
@@ -1594,6 +1602,7 @@ on. The table under the lists is what was there before the work was shared out.
 - B5, a change of move keeps its motion, with what B9 asks of the limbs in it: #402. The switch: `frame` (the rig's option, the
   state's word, or `E.style.frame = true` for a game).
 - B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
+- B4, small answers of the body: #422. The switch: `frame`. For TM: a floor's push whose way is exactly 0 is not sent to other screens; send a small number.
 
 ### TM
 
