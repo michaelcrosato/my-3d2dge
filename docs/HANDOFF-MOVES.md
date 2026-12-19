@@ -1470,7 +1470,7 @@ on. The table under the lists is what was there before the work was shared out.
 - B2, its first part, `rig.snap(state)`: #383. No switch: a call nobody makes until a game does.
 - B2, the frame: actions (`hero.play`, `rig.play`, a word of the state, `Mocap.action`): #390. Switch: none for what is new (it is off until
   something is played); `frame` for a whole-body clip letting go by itself.
-- B5, a change of move keeps its motion, with what B9 asks of the limbs in it: #PR5. The switch: `frame` (the rig's option, the
+- B5, a change of move keeps its motion, with what B9 asks of the limbs in it: #402. The switch: `frame` (the rig's option, the
   state's word, or `E.style.frame = true` for a game).
 
 ### TM
