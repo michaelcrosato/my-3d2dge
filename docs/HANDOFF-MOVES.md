@@ -767,15 +767,22 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   the body with its weight on it, the other passing it. So while a move has the feet the clock goes there by itself and waits, and whenever the
   move lets go the first step is a whole one. Out of the air the left foot stands (the jump's pose leads with the right knee), not the one that
   is forward. It crosses no half turn on the ground, so a roll has no footstep, where a quarter were heard inside moves and the next one double.
-  A new word of the state whose move has the feet goes into `FEET_OFF` there. Left to B7: a foot still slides while a pose lets go of it (8 to
-  20 units off a knee, off hands and knees, out of a crouch). Left to C2's pose: a hard landing at a run, whose three-point
-  landing slides 40 units while the body never slows. `tools/moves/stride.mjs`.
+  A new word of the state whose move has the feet goes into `FEET_OFF` there. The feet that still slid while a pose let go of them (off a knee, off hands
+  and knees, out of a crouch, a hard landing at a run) are B7's. `tools/moves/stride.mjs`.
 - **B7. Feet that stay put** (all four): a foot that has planted is held where it stands, in the frame of what it stands
   on (a raft carries it), until it lifts; a big turn or a long stretch lets it go; on ice it slides. A pixel of skate
   shows from above (Carbon). Some of it is there: the natural gait plants its feet and times its last footfall to a
   stop (`halt`), with the state `ground` each foot stands on its own height, a raft carries the body
   (`body.riding`), and `mover-analog` measures the slip (under 1.5 units a second at the ninth tenth) and the limbs'
   stretch. The lock itself, in the frame of what the foot stands on, is the work, after 0.5.
+  *Built (Progress):* section 11i, behind `frame`, the full engine; its header says how. What measuring said first: straight ahead at an even pace
+  the gait's feet are nearly still in the world (under half a unit), and were drawn sliding all the same, 2 to 4 pixels a step from the side and in the isometric
+  view, 6 to 9 up and down the screen from above, for a figure is drawn turned a little to the eye and, in a steep view, from a lower one. So there are two halves: a foot that is down
+  is kept where it stands (3 to 12 units of slide in a stop, a turn, a sidestep, a flinch or off a knee, 21 in a hard landing at a run, 90 in a wind: now under 1), and every foot is drawn where
+  the ground under it is (under half a pixel in every view). Where the pose holds a foot down that can't stay it takes a step of its own, so he closes his feet after a stop.
+  New to the state: `rideX`, `rideY`, `rideTurn`. To read: `rig.planted` (B12's locked feet). Left to D2: on a hill the hips trail the ground by the
+  ease meant for stairs, as they did: too high downhill, too low uphill. Left to C2's pose: the hand of a three-point landing goes along with a body that runs on. Left as it is: a body shoved
+  aside by a solid says no speed and glides. `tools/moves/feet.mjs`.
 - **B8. Contacts** (all four): a limb, a point, a weight and a window, published by the controller (a hand on a lip, a
   rung, a handle, a crate; the hips on a seat). Two-bone IK reaches it at the limb's true lengths, knees and elbows
   bending the right way; a reach that falls short bends the body (a crouch, a lean: effort for free; Carbon); the root
@@ -1698,6 +1705,7 @@ has to say, the game does), P reads them.
 | `jolt`, `joltFrom` | 1, dying away in .2 s; radians | shoved or shaken by what has no word of its own; the side it comes from (as `hitFrom`) | B4 |
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). Never exactly 0 while `hurt` lasts (0 is not sent). A body that can be hit again while it is hurt lets it die away, so the next blow shows as it rises: the Mover and the Platformer say all of it for .05 s, then let it die away to a tenth of it as the stun ends (a knockdown's in half a second) | G8 |
 | `faceArm` | 0 to 1 | braced by a wind in its face (`braceBy: 'wind'`): a forearm up before its face, how far (`E.ACTIONS.faceArm`) | G4 |
+| `rideX`, `rideY`; `rideTurn` | world units a second; radians a second | how fast what it stands on (a solid that moves, a belt, a platform) carries it over the ground, and turns it, over and above its own speed; with `frame` on alone | B7 |
 | `carryHand`, `carryArms` | -1 or 1; 0 to 1 | with `hold`, once the thing is up: carried in one hand (1: the right); borne in both arms against the belly (half its width, over 16) | F10 |
 | `sidle` | -1 to 1, never 0 | its back to a wall on a narrow shelf: how fast it shuffles toward its right hand, as a share of `sidleSpeed` (standing there: .0001) (`E.ACTIONS.sidle`) | H7 |
 | `squeeze` | -1 or 1 | turned sideways in a gap too narrow for its shoulders: the shoulder that leads (1: the right) (`E.ACTIONS.squeeze`) | H7 |
@@ -1786,6 +1794,9 @@ on. The table under the lists is what was there before the work was shared out.
 - B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
 - B6 with C1, the first step out of a move and the rise into stride: #435. The switches: `frame` for the figure, `riseRunning: true` for the
   body (the yard's Mover, the side course's Platformer). For TM: lines of it stand in 17c (the step), 17e (the slide), 17h (the get-up), 16c, 16d.
+- B7, feet that stay put: #PRB7. The switch: `frame`. For TM: both bodies say `rideX`, `rideY` and `rideTurn` while something carries them (lines of it stand in 21g, 19n, 16 and 16b); a new way of
+  carrying a body sets `_rdR` ([vx, vy, turn], for the step) too. For IY: `rig.planted` is the skeleton tool's locked feet; and `yardGround` gives back the body's own height where the ground is more than a step from it,
+  which on a hill puts a foot ahead of him in the air or in the ground: let it go to 7 where `mover` is on a slope.
 - The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
