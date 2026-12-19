@@ -504,7 +504,7 @@ function hubEchoStep(dt) {
   hubGhosts(dt);
 }
 function hubEchoList() { const X = HUB_G.echo, s = X.track.view(X.t - .9); return s ? [{ id: 1, name: TX('round.echo'), color: HUB_ECHO_COLOR, s, age: 0 }] : []; }
-if (HUB_ECHO) { HUB_G.echo = { t: 0, n: 0, pace: new E.Hub.Pace(30, 30), track: new E.Hub.Track({ delay: .1, area: 'a', angles: ['f'], snap: 64 }) }; BUS.on('step', e => hubEchoStep(e.dt)); }
+if (HUB_ECHO) { HUB_G.echo = { t: 0, n: 0, pace: new E.Hub.Pace(30, 30), track: new E.Hub.Track({ delay: .1, area: 'a', angles: ['f', 'braceDir', 'hitFrom', 'joltFrom'], snap: 64 }) }; BUS.on('step', e => hubEchoStep(e.dt)); }
 /** the ghosts as tests read them: [{ id, name, character, a, x, y, z, fade, drawn }], and how many were seen at once */
 const hubGhostList = () => [...HUB_G.ghosts.values()].filter(G => G.shown).map(G => ({ id: G.id, name: G.name, character: G.c, body: G.rig && G.rig.constructor.name, a: G.a, x: G.rig.x, y: G.rig.y, z: G.rig.z, at: G.now, fade: G.fade, drawn: G.drawn || null, gh: G.gh, rs: G.rs || null, keg: G.keg || null, cv: G.cv || null }));   // (rs: the state its body wears; keg: where its painting has a keg in its hands, cv that painting: 24-moves.js)
 const hubGhostStats = () => ({ most: HUB_G.most, draws: HUB_G.draws, shown: hubGhostList().length, faults: HUB_G.faults });

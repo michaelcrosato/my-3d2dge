@@ -9,7 +9,10 @@ import { root, EDITIONS } from '../engine-lib.mjs';
 import { STATES } from '../figure-states.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
-const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); for (const f of [EDITIONS.full, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
+const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); for (const f of [EDITIONS.full, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) {
+  const src = readFileSync(join(root, f), 'utf8'), feel = 'if (HOOKS.feel) HOOKS.feel.call(this, dt, s);'; if (f === EDITIONS.full && !src.includes(feel)) throw new Error('carry.mjs leaves the reactions (section 11e) out by the line that calls them, and it is not there');
+  vm.runInContext(src.replace(feel, ''), ctx, { filename: f });   // (the same switch turns on the reactions, whose breathing and flinch are not today's: react.mjs has those, and the two together)
+}
 const E = ctx.My3D2dge, DT = 1 / 120, base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0, gait: true }, K = ['hipC', 'shC', 'head', 'kneeL', 'kneeR', 'footL', 'footR', 'elbowL', 'elbowR', 'handL', 'handR'], dist = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
 const rig = o => new E.Humanoid({ seed: 3, build: 'heroic', ...o }), run = (r, n, s = {}, dt = DT) => { for (let i = 0; i < n; i++) r.update(dt, { ...base, ...(typeof s === 'function' ? s(i) : s) }); return r; }, F = { frame: true };
 const seen = r => K.map(k => { const p = r.J[k], a = r.facing + r.spin, c = Math.cos(a), q = Math.sin(a); return [p[0] * c - p[1] * q, p[0] * q + p[1] * c, p[2]]; }), leap = (a, b) => Math.max(...a.map((p, i) => dist(p, b[i]))), far = (a, b) => leap(seen(a), seen(b));
