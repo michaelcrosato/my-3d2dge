@@ -40,7 +40,8 @@
 //      the highest he lands hard, and the tops are stairs from their east end; C4, there too: off a top at a run he
 //      says he has gone off an edge with no jump, and never on a jump's way down; D1, the hills: a walk, a run and a
 //      sprint over the long hill with his feet on the ground all the way, the gentle ramp and the steep one to one top,
-//      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once)
+//      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once;
+//      E4, the ladders: up one and over its top, back down it, the slide, the leap to the one across, a sprint off the top)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -72,6 +73,10 @@
 //   17. the skeleton (Part B's B12, the next of its tools): X draws the figure's skeleton over it and lists under the
 //      place's label his stride and his layers with their weights; in every view of the sheet; a body that is no
 //      person's has none; the menu's row; in the game version and on the side course too (by touch: 8, the bar's BONES)
+//   18. a change of move keeps its motion (what Part B's B5 asks of the playground; the engine's frame): a roll of the
+//      bench's cut by a hit comes round to a stand, no joint leaping, and the skeleton's lines say CARRY the while; the
+//      captured moves that begin while he is still slowing play all the same (the hard landing, the reach at the lever,
+//      the listening); and a turn about on the side course is carried too
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -841,6 +846,50 @@ const braced = (what, ms) => ev(([what, ms]) => new Promise(done => { const Y = 
 await again(); const bl = await braced('lift', 9600), br = await braced('raft', 7000);
 const b0 = await ev(() => new Promise(done => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); setTimeout(() => done(__ed.PG.inYard.mover.bracing), 900); }));
 check(bl.on > 60 && bl.most > .2 && !!bl.st && bl.st.by === 'floor' && bl.st.dir === null && br.on > 60 && br.most < .15 && b0 < .02, `D5: on the lift he is braced as it starts and stops, by the floor, with no way to the push (up to ${bl.most.toFixed(2)} of 1; the rig's state: ${bl.st ? JSON.stringify(bl.st) : 'none'}); on the raft, which swings gently, next to nothing (${br.most.toFixed(2)}); on the ground none (${b0.toFixed(3)})`);
+// E3, a grip that slips before it fails (#392: the yard's body and the side course's have gripSlip and kickOff on): the
+// hang wall in the field, a weight swinging along the face he hangs from. In the middle of the wall it passes him every
+// 2.2 s: its first hit takes a hand off and he holds, its second, inside the three seconds a grip needs to rest, takes
+// him off. At an end of its swing it comes once in 4.4 s and he holds every time, by one hand and then the other. And
+// from a hang, the stick away from the wall and a jump kick off it, the body saying so
+await station('grip');
+await keys(['KeyS', 'Space']); const upWall = await until(() => { const m = __ed.PG.inYard.mover; return m.onGround && m.z > 40; }, null, 'onto the hang wall'); await keys([]); await page.waitForTimeout(300);
+const hangNow = async () => { await keys(['AltLeft', 'KeyS']); const ok = await until(() => !!__ed.PG.inYard.mover.hanging, null, 'a hang from the wall'); await keys([]); await ev(() => { __ed.PG.inYard.weight.hits = 0; }); return ok; };
+const hitN = (n, ms) => ev(([n, ms]) => new Promise(done => { const Y = __ed.PG.inYard, t0 = performance.now(), hands = []; (function look() { const m = Y.mover, h = Y.weight.hits; if (h > hands.length) hands.push(m.slipHand || 0); if (h >= n || performance.now() - t0 > ms) return done({ hits: h, hands, hanging: !!m.hanging }); requestAnimationFrame(look); })(); }), [n, ms]);
+const hung1 = await hangNow(), h1 = await hitN(1, 6000); await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('10-grip');
+const oneHand = await ev(() => __ed.PG.said) === await word('now.one_hand'); await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); const h2 = await hitN(2, 6000);
+check(upWall && hung1 && h1.hits === 1 && h1.hanging && h1.hands[0] !== 0 && oneHand && h2.hits === 2 && !h2.hanging, `E3, the hang wall: a jump climbs it and a slow step off its far edge hangs him there; in the middle of the wall the weight's first hit takes a hand off and he holds, and its second takes him off (after the first: hanging ${h1.hanging}, hand ${h1.hands[0]}, the word ONE HAND OFF: ${oneHand}; after the second: hanging ${h2.hanging})`);
+await standing(); await put(1002, 280, 48, Math.PI / 2); await page.waitForTimeout(300);
+const hung2 = await hangNow(), h3 = await hitN(3, 13000);
+check(hung2 && h3.hits === 3 && h3.hanging && h3.hands[0] * h3.hands[1] === -1 && h3.hands[1] * h3.hands[2] === -1, `at the end of its swing it comes once a round, and he holds through three hits, by one hand and then the other (hands ${h3.hands.join(', ')}; still hanging: ${h3.hanging})`);
+await page.waitForTimeout(700); await keys(['KeyS', 'Space']); const kicked = await until(w => __ed.PG.said === w && !__ed.PG.inYard.mover.hanging, await word('say.kick_off'), 'a kick off the hang'); await keys([]);
+check(kicked, 'hanging, the stick away from the wall and a jump kick off it, and the body says so');
+await standing();
+// E4 (what #394 asks of the playground): two ladders facing each other, 56 apart, each up the inner face of a tower 64 high. He walks into one and
+// climbs, goes over its top and walks on; walks back out over its head and climbs down; slides with sprint; leaps off backwards and catches the
+// one across; a sprint off a top runs off it; a crouch lets go. (By the game's own steps, run at once and counted: a busy machine's frames change nothing of it)
+await station('ladders');
+const ladder = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = PG.inYard, M = () => PG.inYard.mover, L = M().ladders, R = { said: [] }, rel = () => { for (const k of ['left', 'right', 'sprint', 'jump', 'crouch']) I.hold(k, false); };   // (M(): a station's reset makes his body anew)
+  const run = (n, stop) => { for (let i = 0; i < n; i++) { g.advance(1 / 120); const w = PG.said; if (w && !R.said.includes(w)) R.said.push(w); if (stop && stop(M(), i)) return i; } return stop ? -1 : n; };
+  g.setView('topdown'); R.gap = Math.hypot(L[1].x - L[0].x, L[1].y - L[0].y); R.n = L.length; R.x1 = L[1].x;
+  I.hold('left', true); R.on = run(200, m => !!m.onLadder); R.faces = Math.abs(Math.cos(M().facing) + 1) < .1; R.top = run(400, m => !m.onLadder && m.onGround && m.z > 60); const x0 = M().x; run(40); R.walked = x0 - M().x; rel(); run(30);
+  I.hold('right', true); R.back = run(300, m => !!m.onLadder); R.backZ = M().z; R.foot = run(400, m => !m.onLadder && m.onGround && m.z < 1); rel(); run(30); R.hp = Y.hp.n;
+  I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); R.down = run(400, m => !m.onLadder); rel(); run(30);
+  I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); I.hold('sprint', true); R.slide = run(400, m => !m.onLadder); rel(); run(40);
+  PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 36); rel(); run(4); R.from = M().z; I.hold('jump', true); run(3); I.hold('jump', false); R.peak = 0; R.caught = run(240, m => { R.peak = Math.max(R.peak, m.z); return m.onLadder === L[1]; }); R.caughtZ = M().z;
+  I.hold('right', true); R.top2 = run(400, m => !m.onLadder && m.onGround && m.z > 60); rel(); run(30); R.top2x = M().x;
+  Object.assign(M(), { x: L[1].x + 20, y: L[1].y, vx: 0, vy: 0 }); run(20); I.hold('left', true); I.hold('sprint', true); R.took = false; R.off = run(300, m => { if (m.onLadder) R.took = true; return m.onGround && m.z < 1; }); rel(); run(120);
+  PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 30); rel(); I.hold('crouch', true); run(3); I.hold('crouch', false); run(2); R.let = !M().onLadder; run(120); rel(); PG.spot('ladders'); run(10); return R; });
+const WL = { on: await word('now.on_ladder'), slide: await word('now.ladder_slide'), kick: await word('say.kick_off') };
+check(ladder.n === 2 && Math.abs(ladder.gap - 56) < .01 && ladder.on >= 0 && ladder.faces && ladder.top > 0 && ladder.walked > 8 && ladder.said.includes(WL.on), `E4, the ladders: walking into one he takes hold of it, facing it (${ladder.on} steps from the station's reset point), climbs, goes over its top and walks on (${ladder.top} steps more to the top, ${ladder.walked.toFixed(0)} units on), and its word rises (${ladder.said.join(', ')})`);
+check(ladder.back >= 0 && ladder.backZ > 30 && ladder.foot > 0 && ladder.hp === 3, `back out over its head he turns and steps down onto it (from the top, ${ladder.backZ.toFixed(0)} up), and climbs down to its foot, unhurt (${ladder.foot} steps)`);
+check(ladder.slide > 0 && ladder.slide < ladder.down * .6 && ladder.said.includes(WL.slide), `with sprint held on the way down he slides, his word with it: from 40 up, ${ladder.slide} steps where the climb down took ${ladder.down}`);
+check(ladder.caught > 0 && ladder.caughtZ > 20 && ladder.said.includes(WL.kick), `a jump on the ladder leaps off backwards and he catches the ladder across the way (from ${ladder.from.toFixed(0)} up: its top at ${ladder.peak.toFixed(0)}, caught at ${ladder.caughtZ.toFixed(0)} after ${ladder.caught} steps), the body saying KICK OFF`);
+check(ladder.top2 > 0 && ladder.top2x > ladder.x1 && ladder.off > 0 && !ladder.took && ladder.let, `he climbs that one over its top too; a sprint off a top runs off it and takes no ladder; and a crouch on a ladder lets go`);
+await ev(() => { const g = __ed.game, I = g.input, M = () => __ed.PG.inYard.mover; __ed.PG.spot('ladders'); g.setView('topdown'); I.hold('left', true); for (let i = 0; i < 400 && !(M().onLadder && M().z > 28); i++) g.advance(1 / 120); I.hold('left', false); __ed.PG.tool('step'); g.setView('iso'); });
+await page.waitForTimeout(700); await shot('10-ladders');
+await ev(() => { const g = __ed.game, I = g.input; __ed.PG.tool('slow'); for (let i = 0; i < 4; i++) g.advance(1 / 120); I.hold('jump', true); for (let i = 0; i < 3; i++) g.advance(1 / 120); I.hold('jump', false); for (let i = 0; i < 24; i++) g.advance(1 / 120); __ed.PG.tool('step'); });
+await page.waitForTimeout(700); await shot('10-ladders-leap');
+await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); __ed.PG.spot('ladders'); }); await page.waitForTimeout(600); await standing();   // (time runs again; back at the foot: the leap would leave him on the ladder across)
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
@@ -871,14 +920,15 @@ const W11 = {}; for (const id of ['now.on_ladder', 'say.up_through', 'say.drop_t
 let m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'to'; I.hold('left', true); }
   if (S.st === 'to' && h.x < 2109) { I.hold('left', false); I.hold('up', true); S.st = 'grab'; }
-  if (S.st === 'grab' && h.climbing) { S.st = 'up'; S.x = h.x; }
+  if (S.st === 'grab' && h.climbing) { S.st = 'up'; S.x = h.x; S.rungs = h.rigState().rungs; }
   if (S.st === 'up' && !h.climbing && h.onGround) { I.hold('up', false); S.top = h.z; S.t = S.now; S.st = 'rest'; }
   if (S.st === 'rest' && S.now > S.t + .3) { S.crouch = h.crouch; I.hold('down', true); S.st = 'down'; }
   if (S.st === 'down') { if (h.crouching) S.ducked = true; if (h.climbing && h.z < 262) { I.hold('down', false); I.hold('right', true); I.tap('jump'); S.st = 'off'; } }
-  if (S.st === 'off' && h.onGround && !h.climbing) return { x: S.x, top: S.top, crouch: S.crouch, ducked: !!S.ducked, z: h.z, plank: !!h.onOneWay, at: h.x, words: S.words };
+  if (S.st === 'off' && h.onGround && !h.climbing) return { x: S.x, top: S.top, crouch: S.crouch, ducked: !!S.ducked, z: h.z, plank: !!h.onOneWay, at: h.x, words: S.words, rungs: S.rungs };
 });
 check(m && m.x === 2104 && m.words.includes(W11['now.on_ladder']), `A9, the ladder: up at it takes hold of it, in its middle, and its word rises (${m && m.words.join(', ')})`);
 check(m && m.top === 320, `the stick up climbs it to its top, and he stands on that (${m && m.top}: the wall's top, the way down from the wall jump)`);
+check(m && m.rungs === 8, `and on it his state says how far apart its rungs are, for the figure's hands and feet (E4's word: ${m && m.rungs})`);
 check(m && m.crouch === true && !m.ducked, 'on a ladder\'s top down climbs down it, his crouch on as everywhere (the page once turned it off there: with it on, down crouched and never climbed)');
 check(m && m.z === 256 && m.plank && !m.words.includes(W11['say.up_through']), `a jump off the ladder with the stick lands him on a plank (at ${m && r0(m.at)}, ${m && m.z})`);
 m = await drive((h, I, S) => {
@@ -1406,6 +1456,46 @@ await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.s
 await page.waitForTimeout(600); await keys(['KeyD']); await page.waitForTimeout(400); b = await bones(); const ns = await drawnIn(300); await shot('17-bones-side'); await keys([]);
 check(b.on && ns > 3 && b.lines.some(l => /^BASE: .*WALK 1/.test(l)), `and it goes with him to the side course (${b.lines.join(' / ')})`);
 await page.keyboard.press('KeyX'); await page.waitForTimeout(150); await page.keyboard.press('KeyX'); await page.waitForTimeout(150); check(!(await bones()).on, 'two more presses of X, the skeleton alone and then none, take it away again');
+}
+// ---- 18. a change of move keeps its motion ----
+console.log('\n18. a change of move keeps its motion (Part B: B5)');
+await open('playground/yard/wanderer/new');
+{
+// (each by the game's own steps, run at once and counted: a busy machine's frames change nothing of it)
+// a move of the bench's cut by a hit `at` steps in: the worst step of a joint, in the world about his own place, from the cut on; how many steps the
+// carry's layer was on; and whether the skeleton's lines said so. Time is left stopped `stop` steps after the cut, for a picture
+const cut = (what, at, stop) => ev(([what, at, stop]) => { const g = __ed.game, Y = __ed.PG.inYard, m = Y.mover, r = Y.rig, JN = ['hipC', 'shC', 'head', 'handL', 'handR', 'footL', 'footR']; let was = null, worst = 0, carry = 0, said = false;
+  const step = () => { g.advance(1 / 120); const now = JN.map(j => [...r.worldOffset(r.J[j])]); if (was) now.forEach((p, i) => { worst = Math.max(worst, Math.hypot(p[0] - was[i][0], p[1] - was[i][1], p[2] - was[i][2])); }); was = now; if (r.layers().some(q => q.name === 'carry')) { carry++; said = said || __ed.PG.bones.lines.some(l => /CARRY/.test(l)); } };
+  Object.assign(m, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0, facing: 0 }); g.setView('topdown'); for (let i = 0; i < 60; i++) g.advance(1 / 120);
+  __ed.PG.act(what); __ed.PG.act('play'); for (let i = 0; i < at; i++) step(); const on = __ed.PG.acts.on, hit = m.knock(Math.PI); for (let i = 0; i < (stop || 60); i++) step(); if (stop) __ed.PG.tool('step');
+  return { on: on && on.name, hit, worst, carry, said }; }, [what, at, stop || 0]);
+let c = await cut('roll', 30);
+check(c.on === 'roll' && c.hit && c.carry > 4 && c.worst < 9, `a roll of the bench's cut by a hit, upside down: he comes round to his feet, no joint going more than ${c.worst.toFixed(1)} units in a step (it leapt 18 before), and the carry's layer is on for ${c.carry} steps`);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(150); c = await cut('roll', 30);
+check(c.said, 'and with the skeleton on, its lines say CARRY the while');
+await page.keyboard.press('KeyX'); await page.waitForTimeout(100); await page.keyboard.press('KeyX'); await page.waitForTimeout(100);
+await page.keyboard.press('Slash'); await page.waitForTimeout(250); c = await cut('roll', 30, 4); await page.waitForTimeout(250); await shot('18-cut-roll');
+check((await ev(() => __ed.PG.tools.held)) && c.carry > 0, 'four steps after the cut, time stopped: the picture is of him coming round');
+await page.keyboard.press('Comma'); await page.waitForTimeout(150); await page.keyboard.press('Slash'); await page.waitForTimeout(250);
+// a captured move begun at a run: how fast he went as it began, and for how many steps it was on
+const atARun = (x, y, tx, clip) => ev(([x, y, tx, clip]) => { const g = __ed.game, I = g.input, Y = __ed.PG.inYard, m = Y.mover, K = Y.rig.clips; Object.assign(m, { x, y, z: 0, vx: 0, vy: 0, vz: 0 }); g.setView('topdown'); for (let i = 0; i < 40; i++) g.advance(1 / 120); I.hold('right', true); let sp = -1, n = 0, what = null;
+  for (let i = 0; i < 400; i++) { if (sp < 0 && __ed.PG.prompt && m.x > tx) { I.hold('interact', true); sp = Math.hypot(m.vx, m.vy); what = __ed.PG.prompt; } else if (sp >= 0) { I.hold('interact', false); I.hold('right', false); } g.advance(1 / 120); if (sp >= 0 && K && K.is(clip)) n++; }
+  I.hold('right', false); I.hold('interact', false); return { sp, n, what }; }, [x, y, tx, clip]);
+let r = await atARun(184, 152, 216, 'Interact');
+check(r.what === 'lever' && r.sp > 30 && r.n > 60, `the lever, used at a run (${r.sp.toFixed(0)} units a second): his captured reach plays all the same (${r.n} steps)`);
+await page.waitForTimeout(2600); r = await atARun(360, 194, 408, 'Idle Listening');
+check(r.what === 'talk' && r.sp > 30 && r.n > 60, `the villager, spoken to at a run (${r.sp.toFixed(0)}): he listens all the same (${r.n} steps)`);
+await page.waitForTimeout(5200);
+const hard = await ev(() => { const g = __ed.game, I = g.input, Y = __ed.PG.inYard, m = Y.mover, K = Y.rig.clips; Object.assign(m, { x: 200, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); g.setView('topdown'); for (let i = 0; i < 40; i++) g.advance(1 / 120); I.hold('right', true); for (let i = 0; i < 60; i++) g.advance(1 / 120); m.z = 110; m.onGround = false; let n = 0, land = -1, sp = 0;
+  for (let i = 0; i < 300; i++) { g.advance(1 / 120); if (land < 0 && m.onGround) { land = i; sp = Math.hypot(m.vx, m.vy); I.hold('right', false); } if (K && K.is('Land_Three_Point')) n++; } I.hold('right', false); return { land, sp, n }; });
+check(hard.land > 0 && hard.sp > 12 && hard.n > 30, `a hard landing at a run (he lands at ${hard.sp.toFixed(0)}): the three-point landing plays (${hard.n} steps)`);
+// the side course: a turn about at a run
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the side course\'s turn about');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /SIDE COURSE/.test(r[0]))[1](); });
+await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.state().place === 'side' && __ed.PG.onSide.hero, null, { timeout: WAIT }).catch(() => problems.push('never: the side course, for the turn about'));
+await page.waitForTimeout(600);
+const turn = await ev(() => { const g = __ed.game, I = g.input, S = __ed.PG.onSide, r = S.rig; let carry = 0; I.hold('right', true); for (let i = 0; i < 84; i++) g.advance(1 / 120); I.hold('right', false); I.hold('left', true); for (let i = 0; i < 60; i++) { g.advance(1 / 120); if (r.layers().some(q => q.name === 'carry')) carry++; } I.hold('left', false); return { carry }; });
+check(turn.carry > 4, `on the side course a turn about at a run is carried too (${turn.carry} steps)`);
 }
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
