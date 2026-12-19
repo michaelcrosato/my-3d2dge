@@ -77,20 +77,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 940 Body; E.Body: body
 - 963 Actions; E.Action: action
 - 985 17c. Mover; E.Mover: mover
-- 1091 17d. Perception; E.Suspicion: suspicion
-- 1108 Bullets; E.Bullets: shots
-- 1128 Audio; game.audio
-- 1162 Backdrops; E.Backdrop: backdrop
-- 1170 21c. Props
-- 1175 21e. Shapes
-- 1187 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1293 21d. Shell; E.Shell: shell
-- 1322 Gpu lighting (webgpu); game.gpu
-- 1343 Sessions
-- 1353 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1388 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1394 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1403 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1092 17d. Perception; E.Suspicion: suspicion
+- 1109 Bullets; E.Bullets: shots
+- 1129 Audio; game.audio
+- 1163 Backdrops; E.Backdrop: backdrop
+- 1171 21c. Props
+- 1176 21e. Shapes
+- 1188 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1294 21d. Shell; E.Shell: shell
+- 1323 Gpu lighting (webgpu); game.gpu
+- 1344 Sessions
+- 1354 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1389 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1395 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1404 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -985,6 +985,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## 17c. Mover
 
 - `new E.Mover(o = {}) → mover`: new E.Mover({ x, y, z, r: 5, ... }): any of its fields, below, as options. An E.Body: it has body.jump, push and the body's fields too
+- `E.Mover.STEER` †: E.Mover.STEER: with airSteer (section 17t), the share of its air control each acrobatic move leaves a body, by the move's name (mover.trick): { triple, turnflip, rollout, backflip, wallkick, long, dive, slam }. A move it does not name leaves all of it (1)
 - `mover.dive(dir)` †: throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet. Returns true when it dived
 - `mover.dodge(dir, dist = 34)` †: a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null
 - `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
