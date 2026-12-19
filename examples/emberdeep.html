@@ -16574,6 +16574,8 @@ E.Action = Action;
  *    mercy): section 17h.
  *    SWIMMING (swim: true): deep water is open to it and no hazard: it swims at the surface, walks out at a level
  *    shore and climbs out onto a low bank on a jump press (swimming, splash): section 17i.
+ *    IN THE AIR (airSteer: true) it keeps its speed and steers by what it committed to: a sprint's jump is a sprint
+ *    long, the stick bends its flight, a long jump or a dive steers little: section 17t.
  *    LEDGES (ledge: true): a jump that falls just short of a ledge is caught: it hangs from the lip (hanging), shimmies
  *    along it, pulls up, lets go or kicks away, and lowers itself from an edge it steps off at a walk: section 17j.
  *    POLES (poles: [{ x, y, z, h, r }]): a jump at a pole takes hold of it (onPole): it climbs, slides down, goes
@@ -16669,7 +16671,9 @@ class Mover extends Body {
      *  put for a couple of seconds and then no more until the body has been away, one that moves for as long as it
      *  is near; noticeRange: how near, world units (56); noticed: the thing its head is turned to now, or null; cut:
      *  the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes
-     *  a tap a hop; undefined, or 1: a press is the whole jump) */
+     *  a tap a hop; undefined, or 1: a press is the whole jump); airSteer: in the air it keeps its speed and steers by
+     *  what it committed to (true; section 17t), airDrag: how fast it slows there with the stick let go (65 a second),
+     *  airTurn: how fast its facing comes round to the stick there (6 radians a second) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -16827,7 +16831,7 @@ class Mover extends Body {
     else if (this.glide && !this.gliding && this._jb > 0 && !this.onGround && this._coy <= 0 && map && this.z - map.groundAt(this.x, this.y, this.r, this.z) >= this.glideMin && !this.exhausted) { this.gliding = true; this._jb = 0; if (ac) this._acEnd(); }
     if (this.gliding && this.climbAny && map && this._latch(map, (this.r || 5) + 2)) { this.gliding = false; return this; }   // flown into a wall: take hold
     const len = Math.min(1, Math.hypot(mx, my)), moving = len > .08, an = !!this.analog && !!this._anFace;   // (an: the analog run, section 17q)
-    if (an) this._anFace(dt, mx, my, moving); else if (moving) this.facing = approachAng(this.facing, Math.atan2(my, mx), this.turn * dt);
+    if (an) this._anFace(dt, mx, my, moving); else if (moving) this.facing = approachAng(this.facing, Math.atan2(my, mx), (this.airSteer && this._asTurn && !this.onGround && !this.gliding && !this._leap ? this._asTurn() : this.turn) * dt);   // (in the air, by what it committed to: section 17t)
     this.sprinting = sprint && moving && !this.crouch && !this.exhausted && this.onGround && !(an && (this.limp > .5 || this.wading > .5));
     this.sprintK = this.sprinting ? (an ? spK : 1) : 0; this.crawling = !!this.crawl && this.crouch && this.onGround; this._crT = this.crawling && Math.hypot(this.vx, this.vy) > 4 ? .7 : Math.max(0, (this._crT || 0) - dt);
     if (this.sprinting) this._tire('sprint', an ? dt * spK : dt);
@@ -16843,6 +16847,7 @@ class Mover extends Body {
     }
     if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole or swung off a rail, it keeps its speed: sections 17n, 17o, 17p)
       if (an && this.onGround && !this.gliding) this._anRun(dt, mx, my, len, moving);   // (on the ground an analog body runs its own way: section 17q)
+      else if (this.airSteer && this._asAir && !this.onGround && !this.gliding) this._asAir(dt, mx, my, len, moving, an);   // (in the air, by what it committed to: section 17t)
       else {
         const top = !moving ? 0 : this.gliding ? this.glideSpeed * len : an ? this._anTop(len) : this.crouch ? (this.crawl ? this.crawlSpeed || this.sneak * .6 : this.sneak) : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run, a = (this.onGround ? this.accel : this.airAccel) * dt;
         const tx = moving ? mx / Math.hypot(mx, my) * top : 0, ty = moving ? my / Math.hypot(mx, my) * top : 0, dx = tx - this.vx, dy = ty - this.vy, dl = Math.hypot(dx, dy);
@@ -16991,7 +16996,7 @@ class Mover extends Body {
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
     if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
-    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.crawling ? (this._crT > 0 ? { crawl: 'knees', crouch: false } : { pose: 'crouch', crouch: false }) : null, this.analog && this._anRig ? this._anRig() : null, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k)
+    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.crawling ? (this._crT > 0 ? { crawl: 'knees', crouch: false } : { pose: 'crouch', crouch: false }) : null, this.analog && this._anRig ? this._anRig() : null, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this.airSteer && this._asRig && this._asRig(), extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k; steered in the air: 17t)
   }
 }
 E.Mover = Mover;
@@ -17127,6 +17132,7 @@ Object.assign(Mover.prototype, {
           return true;
         }
       }
+      if (this.airSteer && this._asDive && !g && moving) this._asDive(dt, mx, my);   // (it steers a little: section 17t)
       this._fall(dt, map);
       if (this.trick === 'dive' && this.hitWall && sp > run * .8 && Math.hypot(this.vx, this.vy) < sp * .6) {   // a wall, head on: it bounces off, dazed
         const a = this._acA; this.bonked = true; this.vx = -Math.cos(a) * 45; this.vy = -Math.sin(a) * 45; this.vz = Math.max(this.vz, 80); this.onGround = false; this.trick = null; this._acBk = .3; this._leap = true;
@@ -17137,7 +17143,7 @@ Object.assign(Mover.prototype, {
       if (g) { this.trick = null; return false; }
       if (this._jb > 0 && (this.glide || this.climbAny)) { this._acEnd(); return false; }   // (a glide, a wall to take hold of: the body's own)
       const s0 = Math.hypot(this.vx, this.vy);   // (its speed now: a wall kick has just set it)
-      if (moving) { const k = this.airAccel * (t === 'long' ? .3 : .5) * dt / ml; this.vx += mx * k; this.vy += my * k; const n = Math.hypot(this.vx, this.vy), cap = Math.max(s0, 1); if (n > cap) { this.vx *= cap / n; this.vy *= cap / n; } }
+      if (moving) { const k = this.airAccel * (this.airSteer && this._asK ? this._asK(t) : t === 'long' ? .3 : .5) * dt / ml; this.vx += mx * k; this.vy += my * k; const n = Math.hypot(this.vx, this.vy), cap = Math.max(s0, 1); if (n > cap) { this.vx *= cap / n; this.vy *= cap / n; } }
       this.facing = t === 'long' && s0 > 1 ? Math.atan2(this.vy, this.vx) : this._acA; this.crouch = this.sprinting = false; this._coy = 0;
       this._fall(dt, map); return true;
     }
@@ -18435,7 +18441,7 @@ Object.assign(Mover.prototype, {
     else if (!this._anSk && sp > this.run * .5 && (mx * this.vx + my * this.vy) / (ml * sp) < -.5) this._anSk = true;
     if (!moving) return;
     const k = clamp(sp / this.run, 0, 1), fast = clamp((sp - this.run) / Math.max(1, this.sprintSpeed - this.run), 0, 1);
-    const rate = !g ? this.turn : this._anSk ? this.turn * 1.3 : lerp(this.turn * 1.6, this.analogTurn * (1 - .25 * fast), k * k * (3 - 2 * k));
+    const rate = !g ? (this.airSteer && this._asTurn && !this.gliding && !this._leap ? this._asTurn() : this.turn) : this._anSk ? this.turn * 1.3 : lerp(this.turn * 1.6, this.analogTurn * (1 - .25 * fast), k * k * (3 - 2 * k));
     this.facing = approachAng(this.facing, Math.atan2(my, mx), rate * dt);
     if (g && !this._anSk) this._anLk = angDiff(this.facing, Math.atan2(my, mx));   // (the turn still to come: its head goes there first, _anRig)
   },
@@ -18600,6 +18606,59 @@ Object.assign(Mover.prototype, {
   },
   // the rig's state meanwhile (rigState's): the new word, and beside it what the figure has today
   _bkRig() { const B = this.bonking; return B === 'back' ? { bonk: B, hurt: true, expr: 'wince' } : B === 'sit' ? { bonk: B, sit: true, air: false, vx: 0, vy: 0, expr: 'wince' } : { bonk: B, air: false, vx: 0, vy: 0 }; }
+});
+
+/* =============================================================================
+ * 17t. MOVER AIR STEERING  how the ground views' body steers in the air: it keeps its speed, and steers by what it
+ *    committed to. new E.Mover({ airSteer: true }) has it; without it the air is as ever (it takes the stick's own
+ *    speed at airAccel: a sprint's jump slows to a run's, and with the stick let go it stops in the air).
+ *      the stick   pushes it (airAccel), never past the faster of the speed it has and the stick's own top speed: a
+ *                  sprint's jump keeps a sprint's speed, the stick across its flight bends it and keeps its speed, the
+ *                  stick pulled back brakes it and takes it the other way, and from a stand it gets to a run's speed
+ *      let go      it flies on, slowed a little (airDrag: 65 a second; 0: not at all)
+ *      its facing  comes round to the stick at airTurn (6 radians a second), not at once: a half turn takes most of a
+ *                  jump. The rig's state says steer meanwhile: where the stick points from the way it faces, in
+ *                  radians, + toward its right hand, so its chest can go there first
+ *      its share   each move leaves it a share of all three (E.Mover.STEER): a jump, a fall and the chain's second
+ *                  jump all of it; the third jump and the flips out of a turn and a slide .6; a backflip and a wall
+ *                  kick .5; a long jump .3 (those three as without airSteer, and each leaves at its whole speed); a
+ *                  dive .15 (without airSteer it does not steer); a pound none, as ever
+ *    A leap over a gap flies as it was thrown, a glide steers at its own speed, and a fling off a rope, a pole or a
+ *    rail steers its own way, all as ever. In a section of its own: a copy whose game never writes airSteer can drop it.
+ * ============================================================================= */
+/** E.Mover.STEER: with airSteer (section 17t), the share of its air control each acrobatic move leaves a body, by the
+ *  move's name (mover.trick): { triple, turnflip, rollout, backflip, wallkick, long, dive, slam }. A move it does not
+ *  name leaves all of it (1) */
+Mover.STEER = { triple: .6, turnflip: .6, rollout: .6, backflip: .5, wallkick: .5, long: .3, dive: .15, slam: 0 };
+Object.assign(Mover.prototype, {
+  // the share of its air control the move it is in (or t) leaves it
+  _asK(t) { const k = Mover.STEER[t === undefined ? this.trick : t]; return k === undefined ? 1 : k; },
+  // how fast its facing comes round to the stick in the air
+  _asTurn() { return (this.airTurn === undefined ? 6 : this.airTurn) * this._asK(); },
+  // the stick's push for a step (k: the move's share), and no faster than cap
+  _asPush(dt, mx, my, k, cap) {
+    const a = this.airAccel * k * dt / (Math.hypot(mx, my) || 1); this.vx += mx * a; this.vy += my * a;
+    const n = Math.hypot(this.vx, this.vy); if (n > cap) { this.vx *= cap / n; this.vy *= cap / n; }
+  },
+  // a step's steering in the air (the step's own, in its place): the stick pushes, let go it flies on
+  _asAir(dt, mx, my, len, moving, an) {
+    const t = this.trick; if (t === 'long' || t === 'backflip' || t === 'wallkick') return;   // (a committed leap's first step: it leaves at its own speed, and the acrobatics steer it from the next, section 17e)
+    const k = this._asK(), s0 = Math.hypot(this.vx, this.vy);
+    if (!moving) { const d = (this.airDrag === undefined ? 65 : this.airDrag) * k * dt, f = s0 > d ? (s0 - d) / s0 : 0; this.vx *= f; this.vy *= f; return; }
+    const top = an ? this._anTop(len) : this.crouch ? (this.crawl ? this.crawlSpeed || this.sneak * .6 : this.sneak) : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run;   // (the stick's own top speed, as the step's)
+    this._asPush(dt, mx, my, k, Math.max(s0, top));
+  },
+  // a dive's steering (the acrobatics', section 17e): a little, and its heading follows its flight
+  _asDive(dt, mx, my) {
+    const s0 = Math.hypot(this.vx, this.vy); if (s0 < 1) return;
+    this._asPush(dt, mx, my, this._asK('dive'), s0);
+    if (Math.hypot(this.vx, this.vy) > 1) this._acA = this.facing = Math.atan2(this.vy, this.vx);
+  },
+  // the rig's state in the air (rigState's): where the stick points, from the way it faces
+  _asRig() {
+    const mx = this._lvX || 0, my = this._lvY || 0;
+    return !this.onGround && !this._leap && Math.hypot(mx, my) > .08 && this._asK() > 0 ? { steer: angDiff(this.facing, Math.atan2(my, mx)) } : null;
+  }
 });
 
 /* =============================================================================
