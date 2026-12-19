@@ -1662,7 +1662,7 @@ class Camera3D {
     // half; padLook: false or touchLook: false leaves a kit the stick or the finger (a twin-stick aim)
     const I = g.input, look = ['chase', 'first', 'fly'].includes(this.mode) && !this.capture && !(this.lockOn && this.lockFrom === t) && dt > 0;
     if (look) {
-      const a = this.padLook !== false && I.padAim, f = this.touchLook !== false && I.lastDevice === 'touch' && I.look && I.look();
+      const a = this.padLook !== false && I.padAim, f = this.touchLook !== false && I.lastDevice === 'touch' && I.look();
       const dx = (a ? a[0] * 2.6 * dt : 0) + (f ? f[0] * .012 : 0), dy = (a ? a[1] * 2 * dt : 0) + (f ? f[1] * .012 : 0);
       if (dx || dy) {
         this.yaw += dx; this._held = 1.5;
@@ -2884,7 +2884,7 @@ World3D.SETTINGS = [
   { key: 'filter3d', label: 'Filter', group: 'Display', value: 'clean', options: [['clean', 'None'], ['cel', 'Comic cel'], ['pixel', 'Pixel']], help: 'A look over the whole picture: comic-book ink and flat light, or big dithered pixels.' }
 ];
 // their words are the engine's lines (engine.setting.<key>, .help, .<option>): the menus show them in the player's language
-if (E.lang && E.lang.engine) { const L = {}; for (const sp of World3D.SETTINGS) { const id = 'engine.setting.' + sp.key; L[id] = sp.label; if (sp.help) L[id + '.help'] = sp.help; for (const o of sp.options || []) L[id + '.' + o[0]] = o[1]; } E.lang.engine(L); }
+{ const L = {}; for (const sp of World3D.SETTINGS) { const id = 'engine.setting.' + sp.key; L[id] = sp.label; if (sp.help) L[id + '.help'] = sp.help; for (const o of sp.options || []) L[id + '.' + o[0]] = o[1]; } E.lang.engine(L); }
 Object.defineProperties(World3D, {
   /** 'WebGPU' | 'WebGL 2' | 'none': what draws the 3D picture (after init) */
   backend: { get: () => PAGE.backend },

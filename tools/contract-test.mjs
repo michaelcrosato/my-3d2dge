@@ -148,6 +148,13 @@ function forTests(E) {
   const L = new E.PlatformMap({ rows: ['      ', '      ', '      ', '######'], legend: { '#': 1 }, types: { 1: {} } }), p = new E.Platformer({ x: 20, z: 16, acrobatics: true });
   p.swingFrom(30, 60); p.update(1 / 60, L, {}); p.knock(1, { down: true }); p.place(60, 16); p.update(1 / 60, L, {});
   check('Platformer.place, the same', Math.abs(p.x - 60) < .01 && p.z === 16 && p.onGround && !p.swinging && !p.downed && p.vx === 0, JSON.stringify([p.x, p.z, p.onGround, !!p.swinging, p.downed, p.vx]));
+  {
+    const g = new E.Game({ headless: true, input: { ...E.Input.DEFAULT, move: ['KeyB'] } }), I = g.input, seen = []; g.start({ update() { seen.push(+I.down('move')); }, draw() {} }); seen.length = 0;
+    I.hold('move'); g.advance(2 / 120); I.hold('move', false); g.advance(1 / 120); I.hold('move', [1, 0]); g.advance(1 / 120); const way = I.move(); I.hold('move', false); g.advance(1 / 120);
+    check("hold('move') in a game with an action of that name holds it, as any other; hold('move', [x, y]) is the stick there too", seen.join('') === '11000' && way[0] === 1 && I.move()[0] === 0, JSON.stringify([seen, way]));
+    const FROZEN = Object.freeze({ h: 90, face: 'brick' }), GATE = { h: 60 }, fm = new E.TileMap({ rows: ['#B'], legend: { '#': 1, B: 2 }, types: Object.freeze({ 1: FROZEN, 2: GATE }) }); GATE.h = 20;
+    check("TileMap takes a wall type the game froze, in its material's color; a type the game changes later changes in the map", !!fm.types[1].side && fm.types[1].side !== fm.types[2].side && !FROZEN.side && fm.height(1, 0) === 20, JSON.stringify(fm.types));
+  }
   const open = new E.TileMap({ w: 30, h: 30, types: {} }), off = [];
   for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) for (const [dx, dy] of [[1, 0], [0, 1], [-.6, .8]]) {
     const g = new E.Game({ headless: true, view, input: 'THIRDPERSON' }), h = new E.Mover({ x: 240, y: 240 }); g.start({ update(dt) { h.update(dt, open, g.input); }, draw() {} });
@@ -338,6 +345,18 @@ function matrixInput2(E) {
     set(8, true); st(5); set(9, true); st(130); set(8, false); st(5); set(9, false); st(5); const chord = seen.splice(0).join();
     set(16, true); st(3); const ps = cg.input.held.has('Pad16'); set(16, false); st(2);
     check('Create: a tap is a tap, a hold a hold; Create with Options (the hub\'s chord) is nothing, no pause; PS never reaches the game', tap === 'map' && hold === 'map+held' && chord === '' && !ps, JSON.stringify({ tap, hold, chord, ps }));
+  }
+  // the pad's cursor, for a game the mouse plays: a scene's cursor: true. The left stick moves pointer(), ✕ clicks there, cursorSnap eases it
+  // onto a thing near where it is let go, and it goes with the scene
+  {
+    const P3 = [{ index: 0, id: 'pad', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) }], EC = load({ globals: { navigator: { getGamepads: () => P3 } } }), cg = new EC.Game({ headless: true }), J = cg.input, clicks = [];
+    const st = n => { for (let i = 0; i < n; i++) cg.advance(1 / 120); }, cross = on => { P3[0].buttons[0] = { pressed: on, value: +on }; };
+    cg.start({ scenes: { map: { cursor: true, update() { const c = J.clicked(); if (c) clicks.push(c); }, draw() {} }, play: { update() {}, draw() {} } }, scene: 'map' });
+    P3[0].axes = [1, 0, 0, 0]; st(6); const a = J.pointer(); st(12); P3[0].axes = [0, 0, 0, 0]; st(2); const b = J.pointer(); st(10); const c = J.pointer();
+    const on = [Math.round(b[0]) + 8, Math.round(b[1]) + 5]; J.cursorSnap([on, [5, 5]]); st(150); const d = J.pointer(); cross(true); st(3); cross(false); st(3); const n = clicks.length; J.setPointer(40, 30); st(1); const e = J.pointer();
+    cg.go('play', null, { fade: 0 }); st(3); const left = J.padCursor; cross(true); st(3); cross(false); st(3);
+    check("the pad's cursor (a scene's cursor: true): the stick moves it and it stays where it is let go, eases onto a thing near, ✕ clicks there once, setPointer puts it somewhere, and it goes with the scene",
+      !!a && b[0] > a[0] + 5 && Math.abs(b[1] - a[1]) < .01 && c[0] === b[0] && Math.hypot(d[0] - on[0], d[1] - on[1]) < 1 && n === 1 && Math.hypot(clicks[0][0] - on[0], clicks[0][1] - on[1]) < 1 && Math.hypot(e[0] - 40, e[1] - 30) < .01 && left === false && clicks.length === 1, JSON.stringify({ a, b, c, on, d, e, clicks, left }));
   }
   // 1.7 touch: 'never': no touch controls ever, and no Touch settings to turn them back on
   const tg = new E.Game({ headless: true, touch: 'never' });
