@@ -8982,9 +8982,12 @@ class PlatformMap {
         if (Math.abs(b.x - s.x) * 2 < b.w + s.w && b.z <= st && prev >= st - .01 - Math.max(0, -(s.vz || 0)) * .05 && !(s.oneway && b.drop > 0)) { b.z = st; if (b.vz < 0) b.vz = 0; b.onGround = true; b.onOneWay = !!s.oneway; b.ground = s; return true; }
       }
     } else {
-      const head = b.z + b.h, cz = Math.floor(head / T);
+      const head = b.z + b.h, cz = Math.floor(head / T), sc = Math.floor(b.x / T);
       let best = null;
-      for (let cx = c0; cx <= c1; cx++) if (this.kind(cx, cz) === 'solid') { const d = Math.abs((cx + .5) * T - b.x); if (!best || d < best.d) best = { cx, cz, id: this.cell(cx, cz), d }; }
+      // (not the block its slope runs up to, to a body on that slope or in the air over it: one lower than half its width has its head in under that block's
+      // corner there, as its edge is, and the corner is no more a ceiling to it than a wall: a jump there put it under the slope. A body under the slope,
+      // in a gap below the block, is still stopped by it)
+      for (let cx = c0; cx <= c1; cx++) if (this.kind(cx, cz) === 'solid' && !(this._rampEnd(sc, cx, cz) && prev >= this.slopeZ(sc, cz, b.x) - .5)) { const d = Math.abs((cx + .5) * T - b.x); if (!best || d < best.d) best = { cx, cz, id: this.cell(cx, cz), d }; }
       if (best) { b.z = cz * T - b.h - .001; b.vz = 0; b.hitCeiling = true; b.bumped = { cx: best.cx, cz: best.cz, id: best.id }; return true; }
       if (solids) for (const s of solids) {
         if (s.oneway || s.solid === false || s === b) continue;

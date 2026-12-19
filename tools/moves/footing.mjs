@@ -16,7 +16,9 @@
 //      cells to a row too: at no step is its height off the line, or changed by more than it went along (it went up
 //      in a jump of half its width at each block's corner, and down in one; at a walk down it went in a sawtooth). A
 //      jump at a run with its edge already under a block's corner meets no wall; with stepUp 0 it still comes to the
-//      top; let down from the air beside a corner it lands on the slope; standing there it stands still
+//      top; let down from the air beside a corner it lands on the slope; standing there it stands still. A body lower
+//      than half its width has its head in under that corner too: a jump anywhere on a slope's cell rises and meets no
+//      ceiling (it was put under the slope, in the floor); under a slope, in a gap below the block, it still meets the block
 //   6. a stick pushed part way (a pad's; right and up held is .71 of each): against a wall, at a ledge, clinging, kicking off
 //      a hang it does what a full one does, and faces one side or the other
 //   7. random input over all of it: every number a number, the body never in a wall, the same run from the same seed
@@ -170,6 +172,26 @@ console.log('5. a slope of one cell to a row');
   {
     const S = stage(E, stair(8), { x: 8 * T - 2, z: LINES.right(8 * T - 2) + 30, w: 8 }); run(S, 120); const z = S.hero.z; let moved = 0, off = 0; run(S, 120, null, (i, h) => { if (h.z !== z || !h.onGround) moved++; }); off = Math.abs(z - LINES.right(8 * T - 2));
     check('let down from the air beside a block\'s corner it lands on the slope under its middle, and stands still there', off < .02 && !moved && S.hero.x === 8 * T - 2, `${f2(off)} off the line, ${f1(5 * T - z)} under the block's top; ${moved} steps it moved`);
+  }
+  // a body lower than half its width has its head in under the corner of the block its slope runs up to, as its edge is: that corner is no ceiling to it (a jump
+  // there put it under the slope, in the floor). A body under the slope, in a gap below the block, still meets the block
+  const rise = o => { const S = stage(E, [...Array(7).fill(''), '#'.repeat(12)], Object.assign({ x: 6 * T, z: T }, o)); run(S, 30); const z0 = S.hero.z; let high = 0; run(S, 240, i => ({ jump: true, jumpPressed: i === 0 }), (i, b) => { high = Math.max(high, b.z); }); return high - z0; };
+  for (const [name, rows, x, dir, cell] of [['rising right', stair(8), 2 * T, 1, 6 * T], ['rising left', stair(8, true), 18 * T, -1, 14 * T]]) for (const o of [{ w: 24, h: 8 }, { w: 12, h: 5, jump: 60 }, { w: 8, h: 22 }]) {
+    const flat = rise(o); let n = 0, bad = 0, ceil = 0, said = '';
+    for (let at = .5; at < T; at += .5) {   // (its middle this far up a slope's cell as it jumps)
+      const S = stage(E, rows, Object.assign({ x, z: T }, o)); run(S, 30); let jumped = false, zj = 0, low = 1e9, high = 0, hit = 0;
+      run(S, 520, (i, b) => { const j = !jumped && b.onGround && (b.x - cell) * dir >= at; if (j) { jumped = true; zj = b.z; } return jumped ? { jump: true, jumpPressed: j } : { x: dir * .5 }; },
+        (i, b) => { if (jumped) { low = Math.min(low, b.z); high = Math.max(high, b.z); if (b.hitCeiling) hit++; } });
+      n++; ceil += hit;
+      // (it may rise up to half a unit more than on the flat: its middle may come to the block's top in the step it jumps)
+      if (!jumped || low < zj - .01 || high - zj < flat - .01 || high - zj > flat + .5 || hit) { bad++; if (!said) said = `; ${at} up the cell it went from ${f2(zj)} down to ${f2(low)} and up to ${f2(high)}`; }
+    }
+    check(`${name}, a body ${o.w} wide and ${o.h} high${o.jump ? ', its jump a low one' : ''}: a jump anywhere on a slope's cell rises as on the flat, and meets no ceiling`, n === 31 && flat > 2 && !bad && !ceil, `${bad} of ${n} jumps went wrong, ${ceil} ceilings met; on the flat it rises ${f1(flat)}${said}`);
+  }
+  for (const [w, h, x] of [[24, 8, 6 * T + 6], [8, 22, 7 * T - 2]]) {
+    const S = stage(E, ['', '', '      /###', '', '', '##############'], { x, z: T, w, h }); run(S, 30); let head = 0, hits = 0, at = null;
+    run(S, 120, i => ({ jump: true, jumpPressed: i === 0 }), (i, b) => { head = Math.max(head, b.z + b.h); if (b.hitCeiling) { hits++; at = b.bumped && b.bumped.cx; } });
+    check(`under a slope, in a gap below the block it runs up to, a jump still meets the block (a body ${w} wide and ${h} high)`, hits > 0 && at === 7 && head <= 3 * T, `met a ceiling ${hits} times, at column ${at}; its head came to ${f2(head)} (the block's underside is at ${3 * T})`);
   }
 }
 

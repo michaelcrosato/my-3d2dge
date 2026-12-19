@@ -288,6 +288,11 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
   a slope is on it, not within half a unit of it. It is on the line at every step, up and down, at a walk and a run.
   A wall on that block and a block the slope does not reach stop it as before, and a level with no slope is as it
   was, number for number.
+  One case that mend left, which the repository's automated review saw in #475: a body lower than half its width has
+  its head in under that corner too, and to `_mz` the block was still a ceiling there, so a jump put it under the
+  slope, in the floor (a body 24 wide and 8 high, over a unit and a half of each cell; the hero's own body never).
+  *Mended* (#478): that block is no ceiling to a body on its slope or in the air over it; under the slope, in a gap
+  below the block, a jump meets the block as before.
 
 The side course had its ways round the first five (A9, at its end). They are gone (#369).
 
@@ -1998,7 +2003,7 @@ on. The table under the lists is what was there before the work was shared out.
 ### TM
 
 - 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
-- 0.27, the side views' body on a ramp's own line: #475. No switch (a fault, seen with D2: #470's note for TM); its cases in `tools/moves/footing.mjs`.
+- 0.27, the side views' body on a ramp's own line: #475. No switch (a fault, seen with D2: #470's note for TM); its cases in `tools/moves/footing.mjs`. A low, wide body's jump at a ramp's corner, which the automated review saw in #475: #478.
 - C5, the rule (a jump as high as the button is held): #368. The switch: `cut` (`new E.Mover({ cut: .45 })`), the Platformer's name; an intent holds the button with `jump: true`. No pose.
 - C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's. Since #439 `steer` is never exactly 0: straight ahead is .0001.
