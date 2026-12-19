@@ -275,7 +275,8 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
   whatever `stepUp` is (`_mx`), for a body of any width at any speed. One 12 wide never got up at all, and one 8 wide
   stopped at twice a run.
 - **0.26. Every hop down takes .34 s, whatever the drop**: `E.ACTIONS.hopDown` (section 17b) works out how much longer a
-  deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it.
+  deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it. *Mended:* it sets the
+  beat's length now, .34 s on the level, .39 from 10, .55 from 48.
 
 The side course had its ways round the first five (A9, at its end). They are gone (#369).
 
@@ -635,6 +636,20 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   and locked feet, knees and elbows solved → secondary motion (the head's look, cape, hair, a weapon's sway) → the joints
   and the events published. The poser reads the controller's state; it never asks the world and never moves the root
   (Grok). A weapon's sway is drawn only: `tip()` stays where the solve has it, since shots leave from it.
+  *Built (the pull request is in [Progress](#progress)):* `update` is a list of steps (`_read`, `_weigh`, `_clock`, `_strike`, the
+  solve, the moves, the limbs, the tilt, the cloth, the look, the trail), and the solve another (the trunk, where the feet and
+  the hands go, the ground, the arms and legs, the blade, lying down). What each weight is has a layer and a public name
+  (`E.Humanoid.LAYERS`, `rig.layers()`; tilt, roll and spin are angles of the whole body and are in none). What the code did
+  not bear out: today's poser cannot be put in the order above and keep its numbers. Its layers alternate: in the hands the
+  flinch lies under the aim, the held poses and the ladder; half of the base (swimming, crawling, sitting, swinging) is laid
+  after the blow and the limbs' solve; a landing and a flinch are terms of the trunk's one sum. The flinch alone, laid after
+  the held poses, moved a joint on 1,843 steps of a test of 65,840, by up to 8.9; laid last, on 3,267, by up to 13.7. So each
+  stands where it stood, named. The cloth has moved to its place at the end; in the solve the trunk is finished before the
+  feet, and the ground and the limbs are passes of their own. The order above is for B2's frame, behind its switch.
+  `tools/figure-same.mjs` holds a figure to an older engine's bit for bit (14 s, and 5 for the agent edition with `--agent`):
+  every state and every state into every other, odd steps, clips, bodies at play. The list of states this part first asked to
+  compare sees too little alone: it caught 48 of 120 numbers changed by a billionth. Run the tool for any change to the figure
+  that must not show with its switch off, and add a state to it with each new name.
 - **B2. An action, defined once** (Astra, Grok, Muse): what starts it, its mask, its priority, what may interrupt it and
   when, its blend in and out (a few hundredths of a second read crisp: Grok, Muse), its contact windows, its events,
   and how it moves the body. A pose function and a captured clip obey the same contract. A clip never owns the body:
@@ -1360,7 +1375,9 @@ on. The table under the lists is what was there before the work was shared out.
 
 ### P
 
-Nothing yet.
+- 0.26, the hop down's time: #367. No switch (a fault).
+- B1, the poser in its layers: #367. No switch: the figure is the same, bit for bit. (A game's own pose that moved more than
+  the joints, the rig's spin or its cape, would differ: the cape follows it now. None here does.) `rig.layers()` for a tool.
 
 ### TM
 
