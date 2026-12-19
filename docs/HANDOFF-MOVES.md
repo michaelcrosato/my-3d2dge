@@ -1428,7 +1428,7 @@ Nothing yet.
   (`PG.inYard.mover.airSteer`). No station of its own: every jump in the yard.
 - **F6** (touch): #379. No switch: nothing of the engine's changes. In the playground: the yard's new version by touch (THINGS and the wheels beside the buttons; sprint at the
   stick's rim with the touch assists on).
-- **C2, station** (what #376 asks of the playground): #PRNUM. The switch: `landBySpeed: true` on the yard's new body
+- **C2, station** (what #376 asks of the playground): #381. The switch: `landBySpeed: true` on the yard's new body
   (`PG.inYard.mover.landBySpeed`). Its station is the drop garden (`#playground/yard/wanderer/new/drops`), in a strip
   twelve columns wide added to the yard's east.
 
