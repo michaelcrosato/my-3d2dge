@@ -259,7 +259,7 @@ aim            game.aimAngle(hero) -> radians or null: the right stick's way whi
 touch          scene.touch names the buttons; touchSet('confirm', 'TALK', near) relabels or hides one; clicked() -> [x, y] or null; drag(), steer = 'drag': the
                finger steers; pan(), zoomPoint(); touchArea(): where the buttons are; assist: touch assists are on (gate auto-fire on it)
 players        game.allowJoin({ max: 2, onJoin(input, n) {} }); game.players: each an input of its own with player, name, color; game.addPlayer({ keys: 'right' })
-split screen   game.splitScreen(2, { follow: [h1, h2], layout: 'auto' }): draw runs per viewport (r.viewport), then scene.hud(r) once over the whole
+split screen   game.splitScreen(2, { follow: [h1, h2], layout: 'auto', views: ['iso', 'topdown'] }): draw runs per viewport (r.viewport), then scene.hud(r) once over all
 ```
 - **Quick slots and a wheel** (`docs/CONTROLS.md`): `input.use(E.Input.slots('thirdperson'))` gives `slot1` to `slot4` the d-pad and keys 1 to 4; `new E.Wheel(game, items, { hold: 'slot1', onPick(i, item) {} })`
   with `wheel.update()` and `wheel.draw(r)` is for more things than slots.
