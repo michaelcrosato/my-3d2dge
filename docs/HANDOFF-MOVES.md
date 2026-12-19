@@ -475,7 +475,7 @@ and sign. (Under each item, what its station needs, from the code and from headl
   `dive`, the way its flight goes, and it faces the way it flies, not the stick; .15 of a second before the ground the
   word ends and its feet come under it, and it lands as it did. Its flight is what it was, step for step; `dive()` in
   it is the dive itself, which lands sliding; with `plunge` it meets the water as a dive does.
-  *In the playground (#NNN):* `swingDive: true` on the yard's new body. Its station is the rope over the channel
+  *In the playground (#451):* `swingDive: true` on the yard's new body. Its station is the rope over the channel
   (`rope_swing`), with a third line of how-to. Swung by the stick and let go on the upswing at 230 a second, he flies
   as a dive for a third of a second, facing where he flies though the stick is held back, and the word ends .14 of a
   second before he lands on his feet east of the channel, with his speed. Let go at the top of a swing it is a fall.
@@ -930,7 +930,7 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   body going faster than the stick asks. One join did not hold: the roll a landing is rolled out of began at 165 for
   a sprint's 125, ended at rest, and came up at two thirds of a run. `rollOn: true` (section 19o) is its mend: the body
   rolls on under its own speed, 125 through the roll and out of it with the stick held, slowing to a stand without.
-  *In the playground (#NNN):* `rollOn: true` on the yard's new body. Its station is the drop garden as it stands
+  *In the playground (#451):* `rollOn: true` on the yard's new body. Its station is the drop garden as it stands
   (`drops`), with a fourth line of how-to: a run off the fourth top lands at 85 a second in a roll that is the body's
   own state (`PG.inYard.mover.rolling`), no action, is never under 85 through its .48 of a second, and is running at
   85 after it; with the stick let go as he lands he slows through it and stands. A jump pressed a fifth of the way
@@ -1870,7 +1870,7 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
-- **C9 with A3, stations** (what #446 asks of the playground): #NNN. The switches: `rollOn: true` and `swingDive:
+- **C9 with A3, stations** (what #446 asks of the playground): #451. The switches: `rollOn: true` and `swingDive:
   true` on the yard's new body (`PG.inYard.mover.rollOn`, `swingDive`). Their stations are the drop garden and the
   rope, as they stand (`#playground/yard/wanderer/new/drops`, `rope_swing`).
 - **G4, stations** (what #444 asks of the playground): #449. The switch: `forces: true` on the yard's new body
