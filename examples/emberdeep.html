@@ -3924,7 +3924,7 @@
     "playground.sign.cliff": "Cliff: climb",
     "playground.sign.glide": "Cliff top: glide",
     "playground.sign.fan": "Updraft",
-    "playground.sign.bonk": "Wall: dive, bonk",
+    "playground.sign.bonk": "Wall: sprint, dive",
     "playground.sign.grass": "Long grass: sneak",
     "playground.hint.jump": "Jump",
     "playground.hint.use": "Use",
@@ -3992,6 +3992,8 @@
     "playground.howto.yard.fan": "The updraft: glide over the fan and the air lifts the sail",
     "playground.howto.yard.bonk.1": "The wall: run at it and {key:dodge} dives; a dive met in the air is knocked back",
     "playground.howto.yard.bonk.2": "At a run {key:dodge} dives; slower, it rolls. In the slide, {key:jump} rolls back up",
+    "playground.howto.yard.bonk.3": "{key:sprint} flat out into the wall sits him down; {key:jump} gets him up sooner",
+    "playground.howto.yard.bonk.4": "A long jump at the lower wall beside it catches its lip, and no bonk",
     "playground.howto.yard.grass": "Long grass: {key:crouch} sneaks here, and crawls outside it",
     "playground.howto.side.jumps": "Double jump: {key:jump} again the moment a jump lands",
     "playground.howto.side.ledge": "Ledges: catch one in a jump; {key:jump} climbs up, {key:down} drops",
@@ -7171,7 +7173,7 @@
     "playground.sign.cliff": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a rock face to climb with his hands, anywhere on it.",
     "playground.sign.glide": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a high ledge to leap from and glide under a sail.",
     "playground.sign.fan": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a fan in the ground: the air rising over it lifts a glider.",
-    "playground.sign.bonk": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a wall to dive into head first, and bounce off.",
+    "playground.sign.bonk": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a wall to sprint or dive into head first, and bounce off.",
     "playground.sign.grass": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a patch of long grass to sneak through in a crouch.",
     "playground.hint.jump": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
     "playground.hint.use": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
@@ -7239,6 +7241,8 @@
     "playground.howto.yard.fan": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.bonk.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.bonk.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.bonk.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.bonk.4": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.grass": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.side.jumps": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.side.ledge": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
@@ -52118,7 +52122,7 @@ return top}function usePrompt(){if(PS.place==="side")return hero.holding?"side.t
 if(mover.holding)return"throw"
 if(find)return find.what===ROD&&find.ph===1?find.s==="out"?"reel":"cast":find.what===bench&&find.ph===1?"stand":null
 const T=useBtn&&useBtn.thing
-return T?(useHow.get(T)||LOOSE).id:null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:1,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:4,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:1,cliff:2,glide:2,fan:1,bonk:2,grass:1},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
+return T?(useHow.get(T)||LOOSE).id:null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:1,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:4,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:1,cliff:2,glide:2,fan:1,bonk:4,grass:1},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
 function stationAt(list,x,y){let best=null,bd=1e9
 for(const s of list){const d=Math.hypot(s[0]-x,s[1]-y)
 if(d<bd){bd=d
@@ -52347,7 +52351,8 @@ fill(17,25,19,26,"L");[1,2,3,3,2,1].forEach((ch,i)=>fill(28+i,9,28+i,10,String(c
 fill(34,4,37,7,"T")
 fill(34,2,42,3,"R")
 fill(38,4,42,6,"R")
-fill(43,1,44,1,"W")
+fill(44,1,44,1,"W")
+fill(43,1,43,1,"L")
 fill(35,11,38,14,"g")
 fill(0,0,YW-1,0,"#")
 fill(0,YH-1,YW-1,YH-1,"#")
@@ -52367,7 +52372,7 @@ const GLIDE_X=38*T,FAN={x:C(41),y:C(10.5),r:26,top:170,lift:64}
 const TALL={base:"#3f8a45",dark:"#2f6e38",light:"#57a85a"}
 let tufts=[]
 const YARD_SIGNS=[[C(7),C(6),76,"monkey_bars"],[C(7),C(9),18,"raft"],[C(8),C(15),156,"rope_swing"],[C(19),C(6),64,"ledge_jump"],[C(25),C(7),28,"lift"],[C(30),C(12),134,"zip_line"],[C(21),C(16),96,"poles"],[C(18),C(21),36,"beam"],[C(23),C(22),34,"crates"],[C(7),C(21),30,"slimes"],[C(15),C(16),46,"chest"],[C(19),C(17),38,"herb"],[C(15),C(8),36,"lever"],[C(13),C(1),30,"shallows"],[C(27),C(11),44,"talk"],[C(30),C(13),32,"bench"],[TREE.x,TREE.y,64,"tree"],[ROD.x+6,ROD.y,44,"rod"],[C(30.5),C(9.5),46,"steps"],[C(25.5),C(17),30,"vault"],[C(35.5),C(6),62,"terrace"],[C(32.5),C(5),118,"roof"],[C(4.5),C(1),36,"bank"],[C(40),7*T+6,70,"cliff"],[C(41),C(5),122,"glide"],[FAN.x,FAN.y,44,"fan"],[C(43.5),C(3),106,"bonk"],[C(36.5),C(12.5),30,"grass"]]
-const YARD_SPOTS={vault:[C(25.5),C(19.5),0,-Math.PI/2],terrace:[C(35.5),C(4.5),46,Math.PI/2],roof:[C(32),C(5),100,0],bank:[C(2.5),C(1),0,0],cliff:[C(40),9*T,0,-Math.PI/2],glide:[C(41),C(3),100,Math.PI/2],bonk:[C(43.5),C(5),0,-Math.PI/2],grass:[C(36.5),C(15.5),0,-Math.PI/2]}
+const YARD_SPOTS={vault:[C(25.5),C(19.5),0,-Math.PI/2],terrace:[C(35.5),C(4.5),46,Math.PI/2],roof:[C(32),C(5),100,0],bank:[C(2.5),C(1),0,0],cliff:[C(40),9*T,0,-Math.PI/2],glide:[C(41),C(3),100,Math.PI/2],bonk:[C(44),C(5),0,-Math.PI/2],grass:[C(36.5),C(15.5),0,-Math.PI/2]}
 E.SHAPES.pgRaft={parts:[["box","oak",[0,0,0],[40,30,4]]]}
 E.SHAPES.pgBenchBack={parts:[["box","oak",[0,0,0],[26,3.5,5]]]}
 E.SHAPES.pgBench={parts:[["box","oak",[0,1.75,3.6],[26,7,1.4]],["mirror","x",["box","granite",[9.5,1.75,0],[3,6,3.6]]]]}
@@ -52391,7 +52396,7 @@ const toCamera=()=>{const g=game.view.screenDirToGround(0,1)
 return Math.atan2(g[1],g[0])}
 const ease=u=>u*u*(3-2*u),liftZ=t=>{const p=t%8
 return 94*(p<2?0:p<4?ease((p-2)/2):p<6?1:1-ease((p-6)/2))}
-const bladeFree=()=>!(mover.holding||mover.lifting||mover.gliding||mover.hanging||mover.onPole||mover.onRail||mover.swinging||mover.swimming||mover.crawling||mover.crouch||mover.action||mover.wall||mover.stun>0||mover.downed||mover.trick)
+const bladeFree=()=>!(mover.holding||mover.lifting||mover.gliding||mover.hanging||mover.onPole||mover.onRail||mover.swinging||mover.swimming||mover.crawling||mover.crouch||mover.action||mover.wall||mover.stun>0||mover.downed||mover.trick||mover.bonking)
 const loose=()=>[...pots.filter(p=>!p.gone),...slimes.filter(s=>s.dead<=0&&s.dizzy>0)]
 let useBtn=null,useHow=new Map
 const LOOSE={kind:"pickup",range:11,arc:Math.PI,id:"pick_up"}
@@ -52424,7 +52429,7 @@ if(!vill.met&&dv<40&&mover.onGround){vill.met=true
 vill.waveT=1.5
 if(CLIPS)vill.rig.clips.play("Wave_Hello",{speed:1.5,fade:.2,out:.3})}vill.waveT=Math.max(0,vill.waveT-dt)
 vill.facing=E.approachAng(vill.facing,dv<60||talking?Math.atan2(mover.y-vill.y,mover.x-vill.x):vill.home,dt*(talking?8:4))
-vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"],cut:.45})
+vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"],cut:.45,bonk:true})
 m.facing=f||0
 m.step=m.stepDown=3
 m.tire.climb=36

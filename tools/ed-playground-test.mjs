@@ -28,8 +28,9 @@
 //      the roof's edge lowers him to hang from it, and a swimmer climbs out onto the low bank; A1: a jump at the cliff
 //      takes hold of it and the stick climbs it on his breath, and at the tower's wall it is the wall kick still; A2:
 //      a jump press in the air off the ledge opens the glide, which sinks slowly and rises over the fan; A5: at a run
-//      the roll button dives, and the wall meets the dive in the air: a bonk; A6: a crouch crawls up to the long grass
-//      and sneaks through it)
+//      the roll button dives, and the wall meets the dive in the air: a bonk; C6, at the same wall: thrown back he sits
+//      down and shakes it off, a full sprint into it does the same and a run only leans, and a long jump at the lower
+//      wall beside it catches its lip; A6: a crouch crawls up to the long grass and sneaks through it)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -436,15 +437,41 @@ const noSail = await ev(() => new Promise(done => { const I = __ed.game.input, t
     if (st === 3 || performance.now() - t0 > 8000) done(st === 3 && !sail && m.glide === false); else requestAnimationFrame(look); })(); }));
 check(noSail, 'at the vault\'s blocks a second press in the air opens no sail');
 // A5, the bonk: from its reset point north at the buttress (he meets it at y 37): at a run the roll button dives, off
-// the ground, and the wall meets the dive in the air; from a stand the button is the roll it was
-await station('bonk');
+// the ground, and the wall meets the dive in the air; from a stand the button is the roll it was. And C6, the yard's
+// body made with bonk: thrown back he sits down and shakes it off before he stands (bonkSeen: every state of it he
+// was in, frame by frame, since a state lasts under half a second)
+const bonkSeen = () => ev(() => { const B = window.__bk = { seq: [], on: true }; (function look() { const b = __ed.PG.inYard.mover.bonking; if (b && B.seq[B.seq.length - 1] !== b) B.seq.push(b); if (B.on) requestAnimationFrame(look); })(); });
+const bonkOver = what => until(() => window.__bk.seq.length > 0 && !__ed.PG.inYard.mover.bonking, null, what).then(() => ev(() => { window.__bk.on = false; return window.__bk.seq.join(' > '); }));
+await station('bonk'); await bonkSeen();
 await keys(['KeyW']);
 await tapWhen(() => { const m = __ed.PG.inYard.mover; return m.y < 37 + 22 && Math.hypot(m.vx, m.vy) > 75; }, 'dodge');   // (22 from the wall: the dive flies 36, so the wall meets it near its top, a frame or two late or not)
 check(await until(w => __ed.PG.said === w, await word('say.bonk'), 'a bonk'), 'A5: at a run the roll button dives, and the wall meets the dive in the air: a bonk');
-await keys([]); await standing();
-check(await ev(() => { const m = __ed.PG.inYard.mover; return m.y > 40 && m.z < 1 && !m.hanging; }), 'thrown back from the wall, he lands on his feet');
+await keys([]);
+let bk = await bonkOver('the dive\'s bonk over'); await standing();
+check(bk === 'back > sit > shake' && await ev(() => { const m = __ed.PG.inYard.mover; return m.y > 40 && m.z < 1 && !m.hanging; }), `thrown back from the wall he sits down hard, shakes it off and stands (${bk})`);
 check(!!await tapWhen(() => true, 'dodge', 'roll'), 'and from a stand the roll button rolls, as it did');
 await standing();
+// C6, a wall met flat out: from the same reset point a full sprint north throws him back the same way; a run only leans
+await station('bonk'); await bonkSeen();
+await keys(['KeyW', 'ShiftLeft']);
+bk = await bonkOver('the sprint\'s bonk over'); await keys([]); await standing();
+check(bk === 'back > sit > shake', `C6: a full sprint into the wall throws him back, sits him down and has him shake it off (${bk})`);
+await station('bonk'); await bonkSeen();
+await keys(['KeyW']);
+await until(() => __ed.PG.inYard.mover.y < 38, null, 'at the wall at a run'); await page.waitForTimeout(500);
+check(await ev(() => { window.__bk.on = false; const m = __ed.PG.inYard.mover; return window.__bk.seq.length === 0 && !m.bonking && m.onGround; }), 'a run into it only leans on it, as before');
+await keys([]);
+// and the catch wins over the bonk: a long jump (at a sprint, crouch, then jump) at the lower wall beside it (52 high,
+// west of the buttress) takes its lip
+await station('bonk');
+await ev(() => { const m = __ed.PG.inYard.mover; m.x = 696; m.y = 150; m.vx = m.vy = 0; m.facing = -Math.PI / 2; }); await page.waitForTimeout(250);
+const lj = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), R = { hung: false, bonk: false, trick: null }; let st = 0; I.hold('up', true); I.hold('sprint', true);
+  (function look() { const m = __ed.PG.inYard.mover;
+    if (st === 0 && m.y < 100) { I.tap('crouch'); st = 1; } else if (st === 1 && m.y < 90) { I.tap('jump'); st = 2; }
+    if (m.trick) R.trick = m.trick; if (m.bonking) R.bonk = true; if (m.hanging) R.hung = true;
+    if (R.hung || R.bonk || performance.now() - t0 > 8000) { I.hold('up', false); I.hold('sprint', false); done(R); } else requestAnimationFrame(look); })(); }));
+check(lj.hung && !lj.bonk, `a long jump at the lower wall beside it catches its lip, and no bonk (${lj.trick || 'no trick'}${lj.bonk ? ', a bonk' : ''})`);
+await page.keyboard.press('KeyC'); await standing();
 // A6, the long grass (its patch is y 176 to 240): from its reset point north, crouched: he crawls up to it, sneaks
 // through it on his feet, and crawls on out of its far side
 await station('grass');
