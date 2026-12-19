@@ -271,7 +271,7 @@ how = await howto('gamepad');
 check(how.length === 3 && how.every(l => !/\{key:|\[\s*\]|(,| or| and)\s*$|\s{2,}/.test(l)) && how.some(l => /stick$/.test(l)), `on a pad three, none with a hole where the twirl has no button (${how.join(' | ')})`);
 await shot('5-side'); await page.keyboard.press('Escape'); await menuOpen();
 rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(rows.length === 8 && /YARD/.test(rows[2]), `the side course's menu has no version row, and goes to the yard (${rows.join(' | ')})`);
+check(rows.length === 9 && /YARD/.test(rows[2]) && rows.includes('SLOW MOTION'), `the side course's menu has no version row, goes to the yard, and has the slow motion's row (${rows.join(' | ')})`);
 for (let i = 0; i < rows.length - 1; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); }
 await page.keyboard.press('Enter');
 await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery again');
@@ -985,6 +985,79 @@ const flewM = await got(() => { const q = __ed.PG.inYard.arrows[0]; return q ? M
 check(turned && flewM !== null && off(flewM, mouseWay) < .1, `moved while the bow is drawn, the mouse aims it: he turns to the pointer and the arrow flies there (${flewM !== null ? flewM.toFixed(2) : 'none'}, the pointer's way ${mouseWay !== null ? mouseWay.toFixed(2) : 'none'})`);
 await quiet(); await ev(() => { navigator.getGamepads = () => []; });
 }
+// ---- 15. the tools to judge motion by (B12's first three) ----
+console.log('\n15. the tools to judge motion by: slow motion, a step at a time, the four views side by side (Part B: B12)');
+await open('playground/yard/wanderer/new/hills');
+{
+const tools = () => ev(() => Object.assign({ ts: __ed.game.timeScale, views: __ed.game.viewports.map(v => v.view ? v.view.id : null), time: __ed.game.time, base: __ed.game.baseView.id, x: __ed.PG.inYard ? __ed.PG.inYard.mover.x : 0 }, __ed.PG.tools));
+const paced = async ms => { const a = await tools(); await page.keyboard.down('KeyD'); await page.waitForTimeout(ms); const b = await tools(); await page.keyboard.up('KeyD'); await page.waitForTimeout(150); return { dx: Math.abs(b.x - a.x), dt: b.time - a.time }; };
+await ev(() => { __ed.game.setView('topdown'); });
+// slow motion
+const full = await paced(600);
+await page.keyboard.press('Comma'); await page.waitForTimeout(120); let t = await tools(); const slowed = await paced(600);
+check(t.slow && Math.abs(t.ts - .3) < 1e-9 && slowed.dt > full.dt * .2 && slowed.dt < full.dt * .45, `the comma is slow motion: the game goes at three tenths of its speed (${slowed.dt.toFixed(3)} s of it in the time ${full.dt.toFixed(3)} s took)`);
+await shot('15-slow');
+await page.keyboard.press('Comma'); await page.waitForTimeout(120); t = await tools();
+check(!t.slow && t.ts === 1, 'and again, its own speed');
+// a step at a time
+await page.keyboard.press('Period'); await page.waitForTimeout(200); t = await tools(); const stood = await paced(400);
+check(t.held && t.ts === 0 && t.steps === 0 && stood.dx === 0 && stood.dt === 0, `the full stop stops time: he does not move, whatever is held (${stood.dx.toFixed(2)} units in 0.4 s)`);
+await page.keyboard.down('KeyD'); await page.waitForTimeout(120); const t0 = await tools();
+for (let i = 0; i < 6; i++) { await page.keyboard.press('Period'); await page.waitForTimeout(90); }
+const t6 = await tools(); await page.keyboard.up('KeyD');
+check(t6.held && t6.steps === 6 && Math.abs((t6.time - t0.time) * 120 - 6) < 1e-6 && Math.abs(t6.x - t0.x) > .05 && Math.abs(t6.x - t0.x) < 8, `each press after it lets one step of the game through, 1/120 s whole: six presses, six steps (${((t6.time - t0.time) * 120).toFixed(2)} steps of game time; he went ${Math.abs(t6.x - t0.x).toFixed(2)} units)`);
+await shot('15-step');
+await page.keyboard.down('Period'); await page.waitForTimeout(900); await page.keyboard.up('Period'); await page.waitForTimeout(100); const th = await tools();
+check(th.steps - t6.steps >= 6 && th.steps - t6.steps <= 16 && th.held, `held down, the steps come on, twenty a second after a moment (${th.steps - t6.steps} in 0.9 s)`);
+await page.keyboard.press('Comma'); await page.waitForTimeout(120); t = await tools();
+check(!t.held && !t.slow && t.ts === 1, 'the comma lets time run again');
+// the sheet: the yard's four views side by side
+await ev(() => { window.__seen = []; __ed.BUS.on('draw', e => { if (e.r.viewport) { const m = __ed.PG.inYard.mover, v = e.r.viewport, q = e.r.w(m.x, m.y, m.z + 12); window.__seen[v.i] = { id: e.r.view.id, in: q[0] > v.x + 20 && q[0] < v.x + v.w - 20 && q[1] > v.y + 20 && q[1] < v.y + v.h - 12, box: [v.x, v.y, v.w, v.h], at: q.map(Math.round) }; } }); });
+await page.keyboard.press('Slash'); await page.waitForTimeout(500); t = await tools(); let seenIn = await ev(() => window.__seen);
+check(t.sheet && t.views.join() === 'iso,threequarter,topdown,brawler' && seenIn.length === 4 && seenIn.every((q, i) => q && q.id === t.views[i] && q.in), `the slash is the sheet: the yard in its four views side by side, each drawn in its own and he in each (${seenIn.map(q => q ? q.id + ' at ' + q.at.join(',') : 'none').join(' | ')})`);
+await page.waitForTimeout(300); await shot('15-sheet');
+await hold('KeyD', 700); await page.waitForTimeout(400); seenIn = await ev(() => window.__seen); const tm = await tools();
+check(Math.abs(tm.x - t.x) > 20 && seenIn.every(q => q && q.in) && tm.base === 'topdown', `he moves by the game's own view, and every view goes with him (${Math.abs(tm.x - t.x).toFixed(0)} units east; ${seenIn.map(q => q.at.join(',')).join(' | ')})`);
+await page.keyboard.press('KeyV'); await page.waitForTimeout(250); const tv = await tools();
+check(tv.base !== 'topdown' && tv.views.join() === 'iso,threequarter,topdown,brawler', `V takes the next view for the moves, and the sheet keeps its four (${tv.base})`);
+await ev(() => { __ed.game.setView('topdown'); });
+// a jump in the sheet, in slow motion: a move to judge
+await page.keyboard.press('Comma'); await page.keyboard.down('KeyD'); await page.waitForTimeout(200); await page.keyboard.down('Space'); await page.waitForTimeout(500); await shot('15-sheet-jump'); await page.keyboard.up('Space'); await page.keyboard.up('KeyD'); await page.keyboard.press('Comma'); await standing();
+// the menu's rows, and what the tools keep
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, with the sheet on');
+let trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 11, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
+await shot('15-menu');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'SLOW MOTION')[1](); }); await page.waitForTimeout(100);
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'START OVER')[1](); });
+await page.waitForFunction(() => __ed.ED.mode === 'playground' && !__ed.UI.isOpen('pause') && __ed.PG.inYard && __ed.PG.inYard.mover && __ed.game.viewports.length === 4, null, { timeout: WAIT }).catch(() => problems.push('never: the yard again, with the sheet'));
+await page.waitForTimeout(400); t = await tools();
+check(t.slow && Math.abs(t.ts - .3) < 1e-9 && t.sheet && t.views.length === 4 && !t.held, 'START OVER keeps the slow motion and the sheet');
+// the game version has no sheet; the side course has the slow motion and the step
+await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'game', null, 'the game version, from the sheet'); await page.waitForTimeout(200); t = await tools();
+check(!t.sheet && t.views.length === 0 && t.slow, 'the game version is one screen: the sheet is the new version\'s (the slow motion stays)');
+await page.keyboard.press('Slash'); await page.waitForTimeout(200); t = await tools(); check(!t.sheet && t.views.length === 0, 'and the slash gives none there');
+await page.keyboard.press('Period'); await page.waitForTimeout(200); const g0 = await ev(() => [__ed.ED.hero.x, __ed.ED.hero.y, __ed.game.time]); await hold('KeyD', 300); const g1 = await ev(() => [__ed.ED.hero.x, __ed.ED.hero.y, __ed.game.time]);
+check(g0[0] === g1[0] && g0[1] === g1[1] && g0[2] === g1[2], 'the full stop stops the game version too');
+await page.keyboard.press('Comma'); await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'new', null, 'the new version again');
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu again');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /SIDE COURSE/.test(r[0]))[1](); });
+await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.state().place === 'side' && __ed.PG.onSide.hero, null, { timeout: WAIT }).catch(() => problems.push('never: the side course, from the menu'));
+await page.waitForTimeout(500); t = await tools();
+check(t.slow && Math.abs(t.ts - .3) < 1e-9 && !t.sheet, 'on the side course the slow motion is as he left it');
+await page.keyboard.press('Period'); await page.waitForTimeout(200); const s0 = await ev(() => [__ed.PG.onSide.hero.x, __ed.game.time]); await page.keyboard.down('KeyD'); await page.waitForTimeout(200);
+for (let i = 0; i < 4; i++) { await page.keyboard.press('Period'); await page.waitForTimeout(90); } const s1 = await ev(() => [__ed.PG.onSide.hero.x, __ed.game.time, __ed.PG.tools.steps]); await page.keyboard.up('KeyD');
+check(s1[2] === 4 && Math.abs((s1[1] - s0[1]) * 120 - 4) < 1e-6 && s1[0] > s0[0], `and the full stop steps there too (four presses: ${((s1[1] - s0[1]) * 120).toFixed(2)} steps, ${(s1[0] - s0[0]).toFixed(2)} units)`);
+await shot('15-side-step');
+await page.keyboard.press('Slash'); await page.waitForTimeout(200); check(await ev(() => __ed.game.viewports.length === 0 && !__ed.PG.tools.sheet), 'the slash gives no sheet on the side course');
+// time stopped, the menu still leaves: back to the Gallery, the game's own speed and one screen again
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu on the side course, time stopped');
+trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(trows.includes('LET TIME RUN') && trows.length === 9, `time stopped, the menu's row lets it run (${trows.join(' | ')})`);
+await ev(() => { const R = __ed.PG.pauseRows(); R[R.length - 1][1](); });
+const leftIt = await until(() => __ed.ED.mode === 'gallery', null, 'the Gallery, left with time stopped');
+check(leftIt && await ev(() => __ed.game.timeScale === 1 && __ed.game.viewports.length === 0 && !__ed.PG.tools.slow && !__ed.PG.tools.held), 'left for the Gallery with time stopped: the way out runs, and the game has its own speed and one screen again');
+}
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
 await fresh({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -992,7 +1065,7 @@ await open('playground');
 await page.touchscreen.tap(422, 200); await page.waitForTimeout(300);
 const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act));
 let b = await buttons();
-check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar (${b.join(' ')})`);
+check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView', 'pgSlow', 'pgStep', 'pgViews'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar, the three tools to judge by on it (${b.join(' ')})`);
 const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
 // F6, the touch set: a ninth button in the corner of the eight opens the wheel of his things beside them (never under
 // them), a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a tap beside a wheel
@@ -1035,6 +1108,23 @@ await finger('touchEnd'); await ev(() => __ed.game.settings.set('assists', true)
 await ev(at => { Object.assign(__ed.PG.inYard.mover, { x: at[0], y: at[1], z: 0, vx: 0, vy: 0, vz: 0 }); }, stood);
 await until(() => { const q = document.querySelector('.ed-touch [data-act="sprint"]'); return !!q && getComputedStyle(q).visibility === 'hidden'; }, null, 'the SPRINT button gone again with the assists on'); await standing(); await page.waitForTimeout(350);
 await tapAct('attack'); check(await until(() => __ed.PG.inYard.arrows.length > 0, null, 'an arrow by a tap'), 'and with the bow in hand a tap of the attack button shoots');
+// B12's tools on the bar, each button's word what its next tap does: 4 VIEWS splits the screen in the yard's four views,
+// and in each he stands where no button covers him; STOP stops time and is STEP from then on, a step a tap; the first
+// button (SLOW, then NORMAL; RUN while time is stopped) lets it run again
+const barWord = a => ev(a => { const q = document.querySelector('.ed-touch-bar [data-act="' + a + '"]'); return q ? q.textContent.toLowerCase() : 'none'; }, a);
+check(await barWord('pgSlow') === 'slow' && await barWord('pgStep') === 'stop' && await barWord('pgViews') === '4 views', `the bar's three tools say SLOW, STOP and 4 VIEWS (${[await barWord('pgSlow'), await barWord('pgStep'), await barWord('pgViews')].join(', ')})`);
+await ev(() => { window.__at = []; __ed.BUS.on('draw', e => { if (e.r.viewport) { const m = __ed.PG.inYard.mover; window.__at[e.r.viewport.i] = e.r.w(m.x, m.y, m.z + 12); } }); });
+await tapAct('pgViews'); await until(() => __ed.game.viewports.length === 4 && window.__at.length === 4, null, 'the sheet by a tap'); await page.waitForTimeout(500);
+const clearOf = await ev(() => { const c = document.querySelector('canvas'), rc = c.getBoundingClientRect(), sc = __ed.game.screen; return window.__at.map((q, i) => { const v = __ed.game.viewports[i], x = rc.left + q[0] / sc.W * rc.width, y = rc.top + q[1] / sc.H * rc.height, el = document.elementFromPoint(x, y); return { at: Math.round(x) + ',' + Math.round(y), free: el === c, in: q[0] > v.x + 8 && q[0] < v.x + v.w - 8 && q[1] > v.y + 8 && q[1] < v.y + v.h - 4 }; }); });
+check(clearOf.length === 4 && clearOf.every(q => q.free && q.in) && await barWord('pgViews') === '1 view', `4 VIEWS splits the screen in four, and in each view he stands where no button covers him; the button now says 1 VIEW (${clearOf.map(q => q.at + (q.free ? '' : ' covered') + (q.in ? '' : ' out')).join(' | ')})`);
+await shot('8-phone-sheet');
+await tapAct('pgStep'); await page.waitForTimeout(250);
+check(await ev(() => __ed.PG.tools.held && __ed.game.timeScale === 0) && await barWord('pgStep') === 'step' && await barWord('pgSlow') === 'run', 'STOP stops time, and says STEP; the first button says RUN');
+const ps0 = await ev(() => __ed.game.time); for (let i = 0; i < 3; i++) { await tapAct('pgStep'); await page.waitForTimeout(120); }
+check(await ev(t => __ed.PG.tools.steps === 3 && Math.abs((__ed.game.time - t) * 120 - 3) < 1e-6, ps0), 'each tap of STEP is one step of the game');
+await shot('8-phone-step');
+await tapAct('pgSlow'); await page.waitForTimeout(200); await tapAct('pgViews'); await page.waitForTimeout(300);
+check(await ev(() => !__ed.PG.tools.held && __ed.game.timeScale === 1 && __ed.game.viewports.length === 0) && await barWord('pgSlow') === 'slow' && await barWord('pgStep') === 'stop' && await barWord('pgViews') === '4 views', 'RUN lets time run and 1 VIEW is one screen again, the buttons as they were');
 await shot('8-phone-bow');
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
 await page.waitForTimeout(300); check(!(await buttons()).includes('pgReady'), 'a hero with no person\'s body has no such button');
