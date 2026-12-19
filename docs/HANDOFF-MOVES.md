@@ -952,7 +952,7 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   before it is promised. In the standard the right stick aims in a 2D game and turns the camera in a 3D one, and in
   Emberdeep's own game it aims: the engine offers both, a game chooses. On a keyboard the mouse aims the bow (the
   standard, 3).
-  **Built** (#PRNUM). In the engine: `game.aimAngle(body)`, the way the player aims or null: the right stick through
+  **Built** (#375). In the engine: `game.aimAngle(body)`, the way the player aims or null: the right stick through
   the view while it is pushed, else from the body to the mouse's point where the mouse aimed last; with `since`, a
   mouse left lying since the aim began aims nothing. The turn needed nothing new: the stick's sides are codes a game
   binds (`PadRAxisLeft`, `PadRAxisRight`), `input.repeat` turns on while one is held, and each step is the keys' own
@@ -1377,6 +1377,7 @@ Nothing yet.
 - 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
 - C5, the rule (a jump as high as the button is held): #368. The switch: `cut` (`new E.Mover({ cut: .45 })`), the Platformer's name; an intent holds the button with `jump: true`. No pose.
 - C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
+- C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's.
 
 ### IY
 
@@ -1390,6 +1391,12 @@ Nothing yet.
   on the yard's new body (`PG.inYard.mover.cut`).
 - **F3** (the use button, one prompt): #372, its account; it went in with #365. The switch: a game makes an `E.Use`
   and gives it its things; nothing changes for one that does not. In the playground: the yard's new version.
+- **C6, station** (what #370 asks of the playground): #374. The switch: `bonk: true` on the yard's new body
+  (`PG.inYard.mover.bonk`). Its station is the yard's bonk station (`#playground/yard/wanderer/new/bonk`): the tall
+  wall for the bonk, the lower one beside it for the catch that wins over it.
+- **F4** (the right stick, one order): #375. The switch: nothing changes for a game that does not ask;
+  `game.aimAngle(body)` is the aim, and the stick's sides are codes to bind for a turn by steps. In the playground: the
+  yard's new version (a wheel's, else the drawn bow's aim, else the view's turn; the mouse aims the drawn bow too).
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
