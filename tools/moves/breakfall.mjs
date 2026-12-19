@@ -210,7 +210,7 @@ console.log('\n9. with every option on, random play with hits and presses');
 {
   const mover = seed => {
     const rnd = rng(seed); let c = {}, bad = '', n = 0;
-    const R = fall({ hit: null, steps: 9000, o: { breakfall: true, climbAny: true, glide: true, crawl: true, acrobatics: true, grab: true, lively: true, swim: seed % 2 === 0, ledge: true, analog: seed % 3 === 0, bonk: true, airSteer: true, landBySpeed: true, walkOff: true, traction: true, brace: true, gripSlip: true, kickOff: true, plunge: true, stumble: true, hot: true, cut: .45 },
+    const R = fall({ hit: null, steps: 9000, o: { breakfall: true, climbAny: true, glide: true, crawl: true, acrobatics: true, grab: true, lively: true, swim: seed % 2 === 0, ledge: true, analog: seed % 3 === 0, bonk: true, airSteer: true, landBySpeed: true, walkOff: true, traction: true, brace: true, gripSlip: true, kickOff: true, plunge: true, stumble: true, hotGround: true, cut: .45 },
       go: i => { if (i % 25 === 0) { const a = rnd() * 6.283, m = rnd() < .2 ? 0 : 1; c = { move: [Math.cos(a) * m, Math.sin(a) * m], sprint: rnd() < .4, crouch: rnd() < .1, jump: rnd() < .5, jumpPressed: rnd() < .35 }; } else c = Object.assign({}, c, { jumpPressed: rnd() < .03 }); return c; },
       each: (i, h) => { const r = rnd(); if (r < .006) h.knock(rnd() * 6.283, { down: rnd() < .7, force: rnd() < .2 }); else if (r < .012) h.dodge(rnd() < .5 ? undefined : rnd() * 6.283); if (h.inHazard && rnd() < .05) h.respawn(); } });
     R.log.forEach((l, k) => { if (l.bf === true) { n++; const p = R.log[k - 1]; if (!bad && !(l.g && !l.down && l.act === 'roll' && p && p.down && !p.g)) bad = `step ${l.i}: breakfell with ground ${l.g}, down ${l.down}, action ${l.act}, before it down ${p && p.down}, ground ${p && p.g}`; } });
