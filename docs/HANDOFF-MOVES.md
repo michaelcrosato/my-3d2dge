@@ -1623,7 +1623,7 @@ on. The table under the lists is what was there before the work was shared out.
   state's word, or `E.style.frame = true` for a game).
 - B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
 - B4, small answers of the body: #422. The switch: `frame`. For TM: a floor's push whose way is exactly 0 is not sent to other screens; send a small number.
-- B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #PR9. No switch. Nothing for TM or IY to do.
+- B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
 
 ### TM
 
