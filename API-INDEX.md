@@ -57,40 +57,40 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 202 Views (projections); E.View: view
 - 229 Screen; game.screen
 - 251 Input; E.Input: input
-- 349 Pixel fonts
-- 361 Languages
-- 395 Lighting; game.lights
-- 414 Particles; E.Particles: game.particles
-- 435 Renderer; r
-- 483 Game; E.Game: game
-- 596 Standard features; settings, fullscreen
-- 613 10c. Boot
-- 618 10e. Paths; E.Path: path
-- 628 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 709 Blob rig; E.Blob: blob
-- 729 Tile map; E.TileMap: map
-- 794 Materials
-- 815 Flow field; E.FlowField: flow
-- 833 Texture helpers for floortex functions
-- 844 Platform map; E.PlatformMap: level
-- 878 Platformer; E.Platformer: hero
-- 934 Body; E.Body: body
-- 957 Actions; E.Action: action
-- 979 17c. Mover; E.Mover: mover
-- 1086 17d. Perception; E.Suspicion: suspicion
-- 1103 Bullets; E.Bullets: shots
-- 1123 Audio; game.audio
-- 1157 Backdrops; E.Backdrop: backdrop
-- 1165 21c. Props
-- 1170 21e. Shapes
-- 1182 Ui; E.Dialog: talk, E.Menu: menu
-- 1244 21d. Shell; E.Shell: shell
-- 1273 Gpu lighting (webgpu); game.gpu
-- 1294 Sessions
-- 1304 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1339 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1345 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1354 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 353 Pixel fonts
+- 365 Languages
+- 399 Lighting; game.lights
+- 418 Particles; E.Particles: game.particles
+- 439 Renderer; r
+- 487 Game; E.Game: game
+- 600 Standard features; settings, fullscreen
+- 617 10c. Boot
+- 622 10e. Paths; E.Path: path
+- 632 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 713 Blob rig; E.Blob: blob
+- 733 Tile map; E.TileMap: map
+- 798 Materials
+- 819 Flow field; E.FlowField: flow
+- 837 Texture helpers for floortex functions
+- 848 Platform map; E.PlatformMap: level
+- 882 Platformer; E.Platformer: hero
+- 938 Body; E.Body: body
+- 961 Actions; E.Action: action
+- 983 17c. Mover; E.Mover: mover
+- 1090 17d. Perception; E.Suspicion: suspicion
+- 1107 Bullets; E.Bullets: shots
+- 1127 Audio; game.audio
+- 1161 Backdrops; E.Backdrop: backdrop
+- 1169 21c. Props
+- 1174 21e. Shapes
+- 1186 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1292 21d. Shell; E.Shell: shell
+- 1321 Gpu lighting (webgpu); game.gpu
+- 1342 Sessions
+- 1352 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1387 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1393 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1402 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -257,6 +257,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.Input.SHMUP { fire, bomb }`: shoot-'em-ups (1942, Gradius): Space / Z / J fire (hold for autofire), X / K bomb
 - `E.Input.THIRDPERSON { sprint, jump, crouch, interact, attack, block, dodge, use, map }` †: third-person action and stealth (Assassin's Creed, Metal Gear): WASD / stick move, Shift sprint, Space jump and parkour, C crouch (a toggle; never Ctrl beside WASD, where Ctrl+W closes the tab: D112), E interact, J attack, K block, L dodge, Q use, M map. Pad: A jump, B crouch, X attack, Y interact, LB block, RB dodge, LT use, RT or L3 sprint, Back map
 - `E.Input.halfKeys(preset, side)` †: a preset for half a keyboard ('left' or 'right'): its moves and menu keys, the preset's other actions on its buttons in order, and the preset's gamepad codes (Input.halfKeys(Input.SHMUP, 'right') -> fire on . and Numpad 1, bomb on /). A preset's own halves come first: preset.halves = { left: { pass: ['KeyR'] }, right: { pass: ['KeyL'] } } (an action a menu reads beside confirm would take confirm's F otherwise)
+- `E.Input.slots(preset, o = {})`: a layout with quick slots (docs/CONTROLS.md, Quick slots and the wheel): a copy of a preset in which the d-pad's four leave the moves for slot1 to slot4 (up, right, down, left: clockwise from the top), which the number keys 1 to 4 press too (a digit the preset already uses stays its own; o.keys false: no digits). The left stick and the keys move as before, and the engine's menus, dialogs and Shell screens go on answering to the d-pad (input.nav, input.dpad). What a slot readies is the game's, and readying a thing never uses it: const game = new E.Game({ input: E.Input.slots(E.Input.THIRDPERSON) }); if (game.input.pressed('slot2')) ready = 'bow'; Two at one keyboard go without the keys (the number keys are a half's start and join: Input.halfKeys gives a half no slot key); a pad keeps its d-pad's four
 - `input.anyPressed()`: any action pressed this step (title screens: "press any button")
 - `input.assist`: true while the player plays by touch (lastDevice 'touch') and Settings, Touch assists is on (the default): the time for a game's touch assists (an attack or a shot by itself, the throttle held, aim nudged onto a target). Never true on a gamepad, keyboard or mouse, so an assist gated on it leaves their play as it is
 - `input.bindButtons(root)` †: wire every element with data-act="<action>" inside root to the action
@@ -270,6 +271,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `input.consumeAll()`: forget every pending press (after closing a menu or dialog, so the same press does not also attack; the pad cursor's ✕ too, so its release clicks nothing)
 - `input.cursorSnap(points, radius = 14)` †: points the pad's cursor eases onto when the stick lets go near one ([[x, y]] or { x, y }, screen pixels; null: none), within radius pixels
 - `input.down(a)`: is the action held right now?
+- `input.dpad(a, how = 'pressed')`: the d-pad's own button for a direction ('up' | 'down' | 'left' | 'right') where the layout gave the d-pad to quick slots (dpadSlots; in any other layout the moves have it, and this is false): pressed this step, or with how 'down' held. The engine's menus, dialogs and Shell screens read it beside the moves, so the d-pad drives them whatever it readies in play, and nothing a menu suppresses hides it
 - `input.drag()` †: how far the touch stick's finger moved since the last step, in screen pixels [dx, dy] (the HUD's space), or null while no finger holds it: to steer one to one (a shooter's ship follows the thumb) instead of by the stick's direction
 - `input.feed(type, x, y, o = {})` †: a pointer event in screen pixels, as the browser's would give: feed('down' | 'move' | 'up', x, y, { touch: false, button: 0 }) (a test's or a bot's mouse and fingers: clicks and pans follow), or feed('zoom', x, y, { k: 1.1 }): a wheel's notch or a pinch about that point, or feed('swipe', x, y, { dir: 'left' }): a flick that began there (swipe() reads it next step)
 - `input.hit(boxes, p = this.pointer())` †: which of a HUD's boxes ([x, y, w, h] or { x, y, w, h }, screen pixels) a point is over: its index, or -1. p: the pointer (the mouse, or the pad's cursor) by default; hit(boxes, input.clicked()) the one clicked or tapped
@@ -280,6 +282,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `input.mouseScreen()`: mouse position in projected screen pixels, or null
 - `input.move()`: movement intent in screen directions: x right, y down, length <= 1
 - `input.moveLabel(device = this.lastDevice)`: the move keys or stick as a prompt names them, on the device used last (or the one named): 'WASD', '↑↓←→', 'L stick', the touch screen's 'Stick'
+- `input.nav(a, delay = .3, rate = .08)`: a menu's direction: repeat(a) for 'up' | 'down' | 'left' | 'right' (pressed, then repeating while held), and the d-pad's own button that way where the layout gave the d-pad to quick slots (dpad). E.Menu and E.Dialog read their cursor by it; a menu of the game's own does too: if (input.nav('down')) row++
 - `input.padStyle()`: the controller family whose symbols label() shows: glyphs, or with glyphs 'auto' the one its name says
 - `input.pan()` †: [dx, dy] how far a drag moved this step, in screen pixels (the HUD's space): one finger on open ground, or a mouse's middle or right button; else null. E.Menu scrolls a long list under a finger by it
 - `input.pinching` †: true while two fingers pinch (a game's own one-finger drag waits for it: the pinch is not a pan)
@@ -313,6 +316,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `input.aimSource = 'move'` †: what aims right now: 'move' | 'mouse' | 'pad'
 - `input.clock = 0`: seconds of input time (the steps' dt added up)
 - `input.deadzone = .18`: how far a gamepad stick moves before it counts (0..0.8)
+- `input.dpadSlots`: true where that layout gave the d-pad's four to quick slots (E.Input.slots: its dpad is 'slots'), so they are no moves in play
 - `input.glyphs = 'playstation'`: the gamepad's button symbols for label(): 'playstation' (the default: the standard is a DualSense) | 'xbox' (the Controller setting's other choice) | 'auto' (from the controller's name) | 'nintendo' | 'generic' (positions)
 - `input.held`: the key and button codes down right now ('KeyD', 'Mouse0', 'Pad0', 'Act:jump')
 - `input.invertMoveX`, `input.invertMoveY = false` †: the move stick turned round (the Controller settings)
@@ -1235,6 +1239,50 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `menu.sound = true`: false silences it
 - `menu.title = null`: a heading, or null
 - `menu.x = 'center'`, `menu.y = 'center'`: where it sits, 'center' or pixels
+- `new E.Use(game, o = {}) → use`: THE USE BUTTON: one button does the one thing in front of a body, and one prompt says what (docs/CONTROLS.md, The use button). Each step the game gives it the things that can be used now; it takes the one of the earliest kind in its order, of those the nearest, keeps to it while the body shifts (no flicker between two things), and says when its button is pressed. It moves nothing and draws nothing: the game does the thing, and shows use.prompt where it shows a prompt (the Shell's ui.hud({ prompt }), a line of its own). const use = new E.Use(game, { order: ['seat', 'person', 'fixture', 'pickup'] }); const hit = use.update(dt, hero, things); // each step: the thing its button was pressed on, else null if (hit) open(hit); // and use.thing is what the button would use now, use.prompt its words A thing is any object with x and y (z; r, its radius, or hx and hy, a box's half sizes) and, on it or from o.how: kind (a word of the order; any other comes after them all), range (its own reach), arc (its own half angle), prompt (its words, or thing => words). o: action ('interact'), order, range (15: how far from the thing's rim the body's middle may be), arc (1.4: the half angle round the way the body faces; Math.PI: all round), lead (.16: seconds of the body's speed added to the reach, so a press at a run still takes what he is running at), dz (E.HEIGHTS.level: the most height between them), keep (.25: the share further out, and wider, at which it still keeps the thing it has), nearer (4: how much nearer another of the same kind has to be to take its place), how (thing => { kind, range, arc, prompt } for things that are not the game's own to write on; null from it leaves the thing out), input (default game.input).
+- `use.choose(thing)`: take this thing, of those in reach, over the order (the player's own choice between two): it stays the button's until it is out of reach
+- `use.label()`: the button's name on the device in use ('E', '△'): for a prompt
+- `use.update(dt, body, things)`: one step: body ({ x, y, z, facing, vx, vy }) and the things that can be used now (null or none: nothing). -> the thing its button was pressed on this step, or null
+- `use.action = 'interact'`: its button's action
+- `use.all = []`: every thing in reach, in the order it would take them
+- `use.arc = 1.4`: the half angle round the way the body faces
+- `use.dz`: the most height between them
+- `use.how = null`: thing => how it is used ({ kind, range, arc, prompt }), or null to leave it out
+- `use.input = null`: the input it reads (default game.input)
+- `use.keep = .25`: the share further out at which a thing it has is kept
+- `use.kind = null`: its kind
+- `use.lead = .16`: seconds of the body's speed added to the reach
+- `use.nearer = 4`: how much nearer another of its kind has to be to take its place
+- `use.order`: the kinds, the one taken first first
+- `use.pressed = false`: true on the step its button took thing
+- `use.prompt = ''`: its words ('' with none)
+- `use.range = 15`: how far from a thing's rim the body's middle may be
+- `use.t = 0`: seconds (game time) it has had this thing
+- `use.thing = null`: what the button would use now, or null
+- `new E.Wheel(game, items, o = {}) → wheel`: A selection wheel: what a player carries, picked while the game goes on (docs/CONTROLS.md, Quick slots and the wheel). For the things and gestures a game has more of than slots; never for moves (a move is the stick, a tap or a hold). const wheel = new E.Wheel(game, [{ id: 'sword', label: 'SWORD', icon(g, x, y, lit) { ... } }, 'BOW', { label: 'ROPE', disabled: true }], { hold: 'slot1', keys: ['slot1', 'slot2', 'slot3', 'slot4'], current: () => readied, onPick(i, item) { readied = i; } }); each step of play: wheel.update(dt) draw: wheel.draw(r) Its action held past `after` seconds (game time) opens it (wheel.open); letting go picks the entry lit and closes it: onPick(i, item) once, and update returns that entry (else null). It never pauses or slows the game and reads no move: the left stick, the move keys and every other button go on doing what they do, so the body moves on under it. What lights an entry: the right stick pushed its way (input.padAim: it stays lit when the stick comes back), the mouse moved its way from the wheel's middle, an action of opts.keys (one an entry, in their order: the slots' own, which the game does not see while the wheel is open), and opts.prev and opts.next (actions that step round it: the mouse's wheel, bound to them as 'WheelUp' and 'WheelDown'). A tap or a click on an entry picks it. show(i) and hide() open and close it from code (a touch button of the game's own; a pause). A pick readies a thing and never uses it: its use is the game's own button's. By touch each entry is a thumb's size.
+- `wheel.draw(r)` †: draw it to the overlay (nothing while it is closed)
+- `wheel.entryAt(i)` †: entry i's middle on the screen, [x, y] in screen pixels (where a tap picks it: a test's feed('down') and feed('up') there)
+- `wheel.hide()` †: close it now, with no pick (its action still held does not open it again: the next press does)
+- `wheel.show(i)` †: open it from code, with entry i lit (left out: opts.current's); it stays open until a pick or hide()
+- `wheel.update()` †: read it for a step of play: open it while its action is held, light an entry, pick on the let-go. Returns the entry picked on the step it is, else null
+- `wheel.after = .25` †: how long it is held first, in seconds of game time (0: at once; a tap shorter than that is the game's: a slot readied on the press)
+- `wheel.bg = '#141a3a'`, `wheel.border = '#e8e4ff'`, `wheel.color = '#ffffff'`, `wheel.dim = '#6a6488'`, `wheel.pick = '#ffd36a'` †: its colors
+- `wheel.current = null` †: () => the entry to light as it opens (an index; -1 or left out: none)
+- `wheel.game` †: its game
+- `wheel.hold = null` †: the action that opens it while held (null: show() alone)
+- `wheel.i = -1` †: the one lit (-1: none)
+- `wheel.input = null` †: the input it reads (default: player 1's)
+- `wheel.items` †: the entries (strings, or { label, id, icon(g, x, y, lit): its picture, drawn about that point, disabled })
+- `wheel.keys = null` †: an action for each entry, in order
+- `wheel.next = null`, `wheel.prev = null` †: actions that step round it
+- `wheel.onMove = null` †: called (i, item) as another entry is lit
+- `wheel.onPick = null` †: called (i, item) on a pick
+- `wheel.open = false` †: true while it shows
+- `wheel.radius = 0` †: of its ring (0: by the entries)
+- `wheel.scale = 1` †: its entries and text that many times
+- `wheel.sound = true` †: false silences it
+- `wheel.title = ''` †: what its middle says with no entry lit
+- `wheel.x = 'center'`, `wheel.y = 'center'` †: its middle on the screen, 'center' or pixels
 - `E.ui`: pixel-drawn interface pieces for r.overlay
 - `E.ui.bar(g, x, y, w, h, frac, color = '#e0463c', o = {})`: a bar (a meter: health, magic, stamina, a boss's): ui.bar(g, x, y, w, h, 0..1, '#e0463c')
 - `E.ui.box(g, x, y, w, h, o = {})`: window frame: ui.box(g, x, y, w, h, { bg, border, shadow, gradient }) bg: one color (drawn as a soft top-to-bottom gradient, like Final Fantasy windows) or [top, bottom] colors. gradient: false for a flat fill.

@@ -915,8 +915,9 @@ class Input {
       this.map[a] = [...new Set(codes), 'Act:' + a];
     }
     this._codes = {}; for (const a in this.map) for (const c of this.map[a]) (this._codes[c] = this._codes[c] || []).push(a);
-    /** preset: the layout last given to use() (E.Input.DEFAULT, PLATFORMER, SHMUP or your own) */
-    this.preset = map;
+    /** preset: the layout last given to use() (E.Input.DEFAULT, PLATFORMER, SHMUP or your own); dpadSlots: true where that
+     *  layout gave the d-pad's four to quick slots (E.Input.slots: its dpad is 'slots'), so they are no moves in play */
+    this.preset = map; this.dpadSlots = !!map && map.dpad === 'slots';
     if (this.held) {   // in play: a key held stays held (down in the new layout, not pressed again); a press no step has seen yet counts in it
       for (const a in this.map) this._used[a] = true;
       this._now.clear(); this._fresh.clear(); this._nowUp.clear(); this._freshUp.clear(); this._pt = {}; this._rk = {};
@@ -1139,6 +1140,24 @@ class Input {
     if (!this.down(a) || this._pt[a] === undefined) return false;
     const t = this.clock - this._pt[a]; if (t < delay) return false;
     const k = Math.floor((t - delay) / rate); if (k !== this._rk[a]) { this._rk[a] = k; return true; }
+    return false;
+  }
+  /** the d-pad's own button for a direction ('up' | 'down' | 'left' | 'right') where the layout gave the d-pad to quick
+   *  slots (dpadSlots; in any other layout the moves have it, and this is false): pressed this step, or with how 'down'
+   *  held. The engine's menus, dialogs and Shell screens read it beside the moves, so the d-pad drives them whatever it
+   *  readies in play, and nothing a menu suppresses hides it */
+  dpad(a, how = 'pressed') { const c = this.dpadSlots && DPAD_CODES[a]; return !!c && (how === 'down' ? this.held.has(c) : this._nowCodes.has(c)); }
+  /** a menu's direction: repeat(a) for 'up' | 'down' | 'left' | 'right' (pressed, then repeating while held), and the
+   *  d-pad's own button that way where the layout gave the d-pad to quick slots (dpad). E.Menu and E.Dialog read their
+   *  cursor by it; a menu of the game's own does too: if (input.nav('down')) row++ */
+  nav(a, delay = .3, rate = .08) {
+    if (this.repeat(a, delay, rate)) return true;
+    const c = this.dpadSlots && DPAD_CODES[a]; if (!c) return false;
+    const N = this._navT || (this._navT = {});
+    if (this._nowCodes.has(c)) { N[c] = [this.clock, -1]; return true; }
+    const q = N[c]; if (!q || !this.held.has(c)) return false;
+    const t = this.clock - q[0]; if (t < delay) return false;
+    const k = Math.floor((t - delay) / rate); if (k !== q[1]) { q[1] = k; return true; }
     return false;
   }
   /** was it pressed within the last `win` seconds and not yet consumed? (input buffering) */
@@ -1496,6 +1515,8 @@ const BINDABLE = /^(Key[A-Z]|Digit\d|Numpad\d|Arrow(Up|Down|Left|Right)|Space|Sh
 const FIXED_CODES = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Pad12', 'Pad13', 'Pad14', 'Pad15', 'PadAxisUp', 'PadAxisDown', 'PadAxisLeft', 'PadAxisRight']);
 /* the left stick past halfway presses the direction actions, as the d-pad does (menus, dialog choices, ladders) */
 const STICK_CODES = { up: 'PadAxisUp', down: 'PadAxisDown', left: 'PadAxisLeft', right: 'PadAxisRight' };
+/* the d-pad's four by the way they point (input.dpad, input.nav: a layout with quick slots takes them off the moves) */
+const DPAD_CODES = { up: 'Pad12', down: 'Pad13', left: 'Pad14', right: 'Pad15' };
 const padCode = c => c.startsWith('Pad'), RSTICK = ['PadRAxisUp', 'PadRAxisDown', 'PadRAxisLeft', 'PadRAxisRight'];   // (the right stick's codes, past halfway)
 /* a standard gamepad's buttons by position (0 bottom, 1 right, 2 left, 3 top, 4-7 shoulders and triggers, 8 back, 9 start,
    10-11 stick clicks, 12-15 d-pad, 16 home, 17 a DualSense's touchpad click (Chrome reports it; Pad17), as each family
@@ -4046,6 +4067,7 @@ Input.halfKeys = (preset, side) => {
   const P = typeof preset === 'string' ? Input[preset.toUpperCase()] || Input.DEFAULT : preset || Input.DEFAULT, H = KEY_HALVES[side] || KEY_HALVES.left, own = (P.halves && P.halves[side]) || {}, out = {};
   let k = 0;
   for (const a in P) if (Array.isArray(P[a])) out[a] = (own[a] || H[a] || H.buttons[k++] || []).concat(P[a].filter(c => padCode(c)));
+  if (P.dpad) out.dpad = P.dpad;   // (a layout with quick slots keeps its d-pad for them on a pad: Input.slots, 10l)
   return out;
 };
 const _pStub = game => Object.create(game.screen, { canvas: { value: null }, pads: { value: !!game.screen.canvas } });   // (another player's input: the screen's sizes, no listeners of its own; a pad of his rumbles where there is a screen at all)
@@ -4174,9 +4196,28 @@ HOOKS.frame = (game, shx, shy) => {
 
 /* =============================================================================
  * 10l. MORE INPUT  input.value(a) (how far an action is pressed: a trigger's travel, a stick's push), game.hook (a
- *    game's own function on the engine's clock), and the notice a game made with touch: 'never' shows on a phone. In a
- *    section of its own: a copy whose game calls none of them can drop it
+ *    game's own function on the engine's clock), the notice a game made with touch: 'never' shows on a phone, and
+ *    E.Input.slots(preset): a layout with quick slots on the d-pad and the number keys (what a slot readies is the
+ *    game's; E.Wheel, section 21, is the wheel for a game with more things than slots). In a section of its own: a copy
+ *    whose game calls none of them can drop it
  * ============================================================================= */
+/** a layout with quick slots (docs/CONTROLS.md, Quick slots and the wheel): a copy of a preset in which the d-pad's four
+ *  leave the moves for slot1 to slot4 (up, right, down, left: clockwise from the top), which the number keys 1 to 4
+ *  press too (a digit the preset already uses stays its own; o.keys false: no digits). The left stick and the keys
+ *  move as before, and the engine's menus, dialogs and Shell screens go on answering to the d-pad (input.nav,
+ *  input.dpad). What a slot readies is the game's, and readying a thing never uses it:
+ *    const game = new E.Game({ input: E.Input.slots(E.Input.THIRDPERSON) });
+ *    if (game.input.pressed('slot2')) ready = 'bow';
+ *  Two at one keyboard go without the keys (the number keys are a half's start and join: Input.halfKeys gives a half no
+ *  slot key); a pad keeps its d-pad's four */
+Input.slots = (preset, o = {}) => {
+  const P = typeof preset === 'string' ? Input[preset.toUpperCase()] || Input.DEFAULT : preset || Input.DEFAULT, pads = ['Pad12', 'Pad15', 'Pad13', 'Pad14'], out = {}, used = new Set(), none = {};
+  for (const a in P) { out[a] = Array.isArray(P[a]) ? P[a].filter(c => !pads.includes(c)) : P[a]; if (Array.isArray(P[a])) for (const c of P[a]) used.add(c); }
+  pads.forEach((c, i) => { const k = 'Digit' + (i + 1); out['slot' + (i + 1)] = (o.keys === false || used.has(k) ? [] : [k]).concat(c); none['slot' + (i + 1)] = []; });
+  out.dpad = 'slots'; out.halves = { left: Object.assign({}, P.halves && P.halves.left, none), right: Object.assign({}, P.halves && P.halves.right, none) };
+  return out;
+};
+for (let i = 1; i <= 4; i++) ENGINE_LINES['engine.action.slot' + i] = 'Slot ' + i;   // (their names on the Controls screen)
 /** how far action a is pressed, 0 to 1: a gamepad button by its travel (the triggers, even short of a press), a stick's
  *  direction (PadAxisUp ..., or up / down / left / right on the touch stick) by its push, any other code held 1 */
 Input.prototype.value = function (a) {
@@ -12638,8 +12679,8 @@ class Dialog {
     const c = inp.clicked(), d = (c || asking) && this._drawn(), tapped = !!c && c[0] >= d.x && c[0] < d.x + d.w && c[1] >= d.y && c[1] < d.y + d.h;   // a tap on the box, as confirm
     let chose = false;
     if (asking) {
-      if (inp.repeat('up') || inp.repeat('left')) { this.choice = (this.choice + this.choices.length - 1) % this.choices.length; this.game.audio.sfx('select'); }
-      if (inp.repeat('down') || inp.repeat('right')) { this.choice = (this.choice + 1) % this.choices.length; this.game.audio.sfx('select'); }
+      if (inp.nav('up') || inp.nav('left')) { this.choice = (this.choice + this.choices.length - 1) % this.choices.length; this.game.audio.sfx('select'); }
+      if (inp.nav('down') || inp.nav('right')) { this.choice = (this.choice + 1) % this.choices.length; this.game.audio.sfx('select'); }
       // a tap or click on a choice picks it; the mouse moved over one moves the cursor there
       const b = this._cbox(d), row = q => q && q[0] >= b.x && q[0] < b.x + b.w && q[1] >= b.y && q[1] < b.y + b.h ? clamp(Math.floor((q[1] - b.y - 3) / b.rh), 0, this.choices.length - 1) : -1;
       const hv = moved ? row(inp.pointer()) : -1;   // (the mouse moved over a choice, or the pad's cursor: the cursor goes there)
@@ -12753,8 +12794,8 @@ class Menu {
       this._dy = (this._dy || 0) + fg[1]; const s = Math.trunc(this._dy / b.rowH);
       if (s) { const f = clamp(b.first - s, 0, n - b.vis), was = this.i; this._dy = f === b.first - s ? this._dy - s * b.rowH : 0; this._first = b.first = f; this.i = clamp(this.i, f, f + b.vis - 1); if (this.i !== was) this._skip(this.i > was ? 1 : -1); }
     } else {
-      if (any(I => I.repeat('up'))) { this.i = (this.i + n - 1) % n; this._skip(-1); }
-      if (any(I => I.repeat('down'))) { this.i = (this.i + 1) % n; this._skip(1); }
+      if (any(I => I.nav('up'))) { this.i = (this.i + n - 1) % n; this._skip(-1); }
+      if (any(I => I.nav('down'))) { this.i = (this.i + 1) % n; this._skip(1); }
     }
     if (this.pointer !== false && inp.mouse.t !== this._mt) { this._mt = inp.mouse.t; const k = row(inp.pointer()); if (k >= 0) this.i = k; }   // the mouse moved over an entry
     const tap = this.pointer === false ? -1 : row(inp.clicked());   // a click or tap on an entry picks it (pointer: false, a menu the game draws elsewhere: neither)
@@ -12785,6 +12826,183 @@ class Menu {
   }
 }
 E.Menu = Menu;
+
+/**
+ * A selection wheel: what a player carries, picked while the game goes on (docs/CONTROLS.md, Quick slots and the wheel).
+ * For the things and gestures a game has more of than slots; never for moves (a move is the stick, a tap or a hold).
+ *   const wheel = new E.Wheel(game, [{ id: 'sword', label: 'SWORD', icon(g, x, y, lit) { ... } }, 'BOW', { label: 'ROPE', disabled: true }],
+ *     { hold: 'slot1', keys: ['slot1', 'slot2', 'slot3', 'slot4'], current: () => readied, onPick(i, item) { readied = i; } });
+ *   each step of play: wheel.update(dt)      draw: wheel.draw(r)
+ * Its action held past `after` seconds (game time) opens it (wheel.open); letting go picks the entry lit and closes it:
+ * onPick(i, item) once, and update returns that entry (else null). It never pauses or slows the game and reads no move:
+ * the left stick, the move keys and every other button go on doing what they do, so the body moves on under it. What
+ * lights an entry: the right stick pushed its way (input.padAim: it stays lit when the stick comes back), the mouse moved
+ * its way from the wheel's middle, an action of opts.keys (one an entry, in their order: the slots' own, which the game
+ * does not see while the wheel is open), and opts.prev and opts.next (actions that step round it: the mouse's wheel, bound
+ * to them as 'WheelUp' and 'WheelDown'). A tap or a click on an entry picks it. show(i) and hide() open and close it from
+ * code (a touch button of the game's own; a pause). A pick readies a thing and never uses it: its use is the game's own
+ * button's. By touch each entry is a thumb's size.
+ */
+class Wheel {
+  constructor(game, items, o = {}) {
+    /** game: its game; items: the entries (strings, or { label, id, icon(g, x, y, lit): its picture, drawn about that
+     *  point, disabled }); i: the one lit (-1: none); open: true while it shows */
+    this.game = game; this.items = items || []; this.i = -1; this.open = false;
+    /** hold: the action that opens it while held (null: show() alone); after: how long it is held first, in seconds of
+     *  game time (0: at once; a tap shorter than that is the game's: a slot readied on the press); keys: an action for each
+     *  entry, in order; prev, next: actions that step round it; current: () => the entry to light as it opens (an index;
+     *  -1 or left out: none); x, y: its middle on the screen, 'center' or pixels; radius: of its ring (0: by the
+     *  entries); scale: its entries and text that many times; title: what its middle says with no entry lit; color,
+     *  pick, dim, bg, border: its colors; onPick: called (i, item) on a pick; onMove: called (i, item) as another entry
+     *  is lit; sound: false silences it; input: the input it reads (default: player 1's) */
+    Object.assign(this, { hold: null, after: .25, keys: null, prev: null, next: null, current: null, x: 'center', y: 'center', radius: 0, scale: 1, title: '', color: '#ffffff', pick: '#ffd36a', dim: '#6a6488', bg: '#141a3a', border: '#e8e4ff', onPick: null, onMove: null, sound: true, input: null }, o);
+    this._down = false; this._spent = false; this._t0 = 0; this._byHold = false; this._mt = 0; this._at = 0;   // (_spent: this hold of its action has opened it once, or was closed from code: it opens again on the next)
+  }
+  _label(it) { return typeof it === 'string' ? it : (it && it.label) || ''; }
+  _off(it) { return !!it && typeof it === 'object' && !!it.disabled; }
+  // where it stands: its middle, its ring and each entry's place and size, from the entries and the screen (update and
+  // draw both: a tap picks an entry before any draw)
+  _layout() {
+    const S = this.game.screen, k = Math.max(1, Math.round(this.scale || 1)), n = this.items.length, th = thumbPx(this.game, this.input || this.game.input);
+    const rd = Math.max(9 * k, Math.ceil(th / 2)), R = Math.max(this.radius || 0, 24 * k + rd, n > 1 ? Math.ceil((rd + 2 * k) / Math.sin(Math.PI / n)) : 0), m = R + rd + 3 * k;
+    const W = S.W || 320, H = S.H || 240, cx = clamp(this.x === 'center' ? W / 2 : this.x, Math.min(m, W / 2), Math.max(W - m, W / 2)), cy = clamp(this.y === 'center' ? H / 2 : this.y, Math.min(m, H / 2), Math.max(H - m, H / 2));
+    return { cx: Math.round(cx), cy: Math.round(cy), R, rd, k, n, at: i => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R)]; } };
+  }
+  /** entry i's middle on the screen, [x, y] in screen pixels (where a tap picks it: a test's feed('down') and feed('up') there) */
+  entryAt(i) { return this._layout().at(i); }
+  /** open it from code, with entry i lit (left out: opts.current's); it stays open until a pick or hide() */
+  show(i) {
+    const inp = this.input || this.game.input, c = i === undefined && this.current ? this.current() : i;
+    this.open = true; this._byHold = false; this._at = inp.clock; this._mt = inp.mouse ? inp.mouse.t : 0;
+    this.i = c >= 0 && c < this.items.length && !this._off(this.items[c]) ? c : -1;
+    return this;
+  }
+  /** close it now, with no pick (its action still held does not open it again: the next press does) */
+  hide() { this.open = false; this._spent = true; return this; }
+  _lit(i) {
+    if (i < 0 || i >= this.items.length || i === this.i || this._off(this.items[i])) return;
+    this.i = i; if (this.sound) this.game.audio.sfx('select'); if (this.onMove) this.onMove(i, this.items[i]);
+  }
+  _pick(i) {
+    this.open = false; const it = this.items[i]; if (i < 0 || !it || this._off(it)) return null;
+    if (this.sound) this.game.audio.sfx('confirm'); if (this.onPick) this.onPick(i, it);
+    return it;
+  }
+  /** read it for a step of play: open it while its action is held, light an entry, pick on the let-go. Returns the entry
+   *  picked on the step it is, else null */
+  update() {
+    const inp = this.input || this.game.input, n = this.items.length; if (!n) return null;
+    const held = !!this.hold && !!inp.map[this.hold] && inp.down(this.hold);
+    if (!this.open) {
+      if (!held) { this._down = false; return null; }
+      if (!this._down) { this._down = true; this._spent = false; this._t0 = inp.clock; }
+      if (this._spent || inp.clock - this._t0 < this.after) return null;
+      this.show(); this._byHold = true; this._spent = true;
+    }
+    const L = this._layout(), way = a => ((Math.round((a + Math.PI / 2) / (2 * Math.PI / n)) % n) + n) % n;
+    const aim = inp.padAim; if (aim && Math.hypot(aim[0], aim[1]) > .5) this._lit(way(Math.atan2(aim[1], aim[0])));   // the right stick: the entry it points at
+    if (inp.mouse && inp.mouse.t !== this._mt) { this._mt = inp.mouse.t; const p = inp.pointer(); if (p && Math.hypot(p[0] - L.cx, p[1] - L.cy) > L.R * .4) this._lit(way(Math.atan2(p[1] - L.cy, p[0] - L.cx))); }   // the mouse: the way it lies from the middle
+    (this.keys || []).forEach((a, k) => { if (a && inp.map[a] && a !== this.hold && inp.pressed(a)) this._lit(k); });   // an entry's own key
+    for (const [a, d] of [[this.prev, -1], [this.next, 1]]) if (a && inp.map[a] && inp.pressed(a)) { let k = this.i; for (let q = 0; q < n; q++) { k = (k + d + n) % n; if (!this._off(this.items[k])) break; } this._lit(k); }
+    for (const a of [...(this.keys || []), this.prev, this.next]) if (a && inp.map[a]) inp.suppress(a);   // (the game sees none of them while it is open: a slot's press readies nothing under the wheel)
+    const tap = inp.clicked(), hit = tap ? this.items.findIndex((it, i) => { const q = L.at(i); return Math.hypot(tap[0] - q[0], tap[1] - q[1]) <= L.rd + 1 && !this._off(it); }) : -1;
+    if (hit >= 0) { this.i = hit; return this._pick(hit); }   // a tap or a click on an entry
+    if (this._byHold) return held ? null : this._pick(this.i);   // let go: the one lit
+    if (tap) this.hide();   // (shown from code: a tap beside the entries closes it)
+    return null;
+  }
+  /** draw it to the overlay (nothing while it is closed) */
+  draw(r) {
+    if (!this.open) return;
+    r.overlay(g => {
+      const { cx, cy, R, rd, k, n, at } = this._layout(), inp = this.input || this.game.input, bg = Array.isArray(this.bg) ? this.bg[0] : this.bg;
+      const u = this.game.reduceMotion ? 1 : clamp((inp.clock - this._at) / .08, .4, 1), T = { align: 'center', outline: false, shadow: '#05040a', scale: k };
+      px.blend(g, .55, 'normal', () => px.disc(g, cx, cy, Math.round((R + rd + 3 * k) * u), '#05040a'));   // a dark plate under it: the game goes on round it
+      this.items.forEach((it, i) => {
+        const q = at(i), x = Math.round(cx + (q[0] - cx) * u), y = Math.round(cy + (q[1] - cy) * u), lit = i === this.i, off = this._off(it);
+        px.disc(g, x, y, rd + (lit ? 1 : 0), lit ? this.pick : off ? this.dim : this.border); px.disc(g, x, y, rd - 1, lit ? shade(bg, .3) : bg);
+        if (it && typeof it.icon === 'function') it.icon(g, x, y, lit);
+        else { const t = this._label(it), f = { align: 'center', outline: false, font: 'tiny', scale: k }; E.font.text(g, E.font.width(t, f) <= 2 * rd - 2 ? t : t.slice(0, 3), x, y - 2 * k, off ? this.dim : lit ? this.pick : this.color, f); }
+      });
+      const name = this.i >= 0 ? this._label(this.items[this.i]) : this.title || '';
+      if (name) { const f = E.font.width(name, T) <= 2 * (R - rd) - 2 ? T : Object.assign({}, T, { font: 'tiny' }); E.font.text(g, name, cx, cy - Math.round(E.font.lineHeight(f) / 2) + k, this.i >= 0 ? this.pick : this.color, f); }
+    });
+  }
+}
+E.Wheel = Wheel;
+
+/**
+ * THE USE BUTTON: one button does the one thing in front of a body, and one prompt says what (docs/CONTROLS.md, The use
+ * button). Each step the game gives it the things that can be used now; it takes the one of the earliest kind in its
+ * order, of those the nearest, keeps to it while the body shifts (no flicker between two things), and says when its
+ * button is pressed. It moves nothing and draws nothing: the game does the thing, and shows use.prompt where it shows
+ * a prompt (the Shell's ui.hud({ prompt }), a line of its own).
+ *   const use = new E.Use(game, { order: ['seat', 'person', 'fixture', 'pickup'] });
+ *   const hit = use.update(dt, hero, things);    // each step: the thing its button was pressed on, else null
+ *   if (hit) open(hit);                          // and use.thing is what the button would use now, use.prompt its words
+ * A thing is any object with x and y (z; r, its radius, or hx and hy, a box's half sizes) and, on it or from o.how:
+ * kind (a word of the order; any other comes after them all), range (its own reach), arc (its own half angle),
+ * prompt (its words, or thing => words).
+ * o: action ('interact'), order, range (15: how far from the thing's rim the body's middle may be), arc (1.4: the half
+ * angle round the way the body faces; Math.PI: all round), lead (.16: seconds of the body's speed added to the reach,
+ * so a press at a run still takes what he is running at), dz (E.HEIGHTS.level: the most height between them), keep
+ * (.25: the share further out, and wider, at which it still keeps the thing it has), nearer (4: how much nearer another
+ * of the same kind has to be to take its place), how (thing => { kind, range, arc, prompt } for things that are not
+ * the game's own to write on; null from it leaves the thing out), input (default game.input).
+ */
+class Use {
+  constructor(game, o = {}) {
+    /** game: its game; action: its button's action; order: the kinds, the one taken first first; range: how far from a
+     *  thing's rim the body's middle may be; arc: the half angle round the way the body faces; lead: seconds of the
+     *  body's speed added to the reach; dz: the most height between them; keep: the share further out at which a thing
+     *  it has is kept; nearer: how much nearer another of its kind has to be to take its place; how: thing => how it is
+     *  used ({ kind, range, arc, prompt }), or null to leave it out; input: the input it reads (default game.input) */
+    Object.assign(this, { game, action: 'interact', order: ['seat', 'person', 'fixture', 'pickup'], range: 15, arc: 1.4, lead: .16, dz: HEIGHTS.level, keep: .25, nearer: 4, how: null, input: null }, o);
+    /** thing: what the button would use now, or null; kind: its kind; prompt: its words ('' with none); all: every
+     *  thing in reach, in the order it would take them; pressed: true on the step its button took thing; t: seconds
+     *  (game time) it has had this thing */
+    this.thing = null; this.kind = null; this.prompt = ''; this.all = []; this.pressed = false; this.t = 0; this._pin = null;
+  }
+  /** how a thing is used: its own fields, or what o.how says of it (null: not at all) */
+  _how(t) { return this.how ? this.how(t) : t; }
+  /** how far the body's middle is from a thing's rim if it is in reach (slack: 1, or more to keep one it has), else -1 */
+  _reach(B, t, h, slack) {
+    const box = t.hx !== undefined || t.hy !== undefined, hx = t.hx || 0, hy = t.hy || 0;
+    const d = box ? Math.hypot(clamp(B.x, t.x - hx, t.x + hx) - B.x, clamp(B.y, t.y - hy, t.y + hy) - B.y) : Math.max(0, Math.hypot(t.x - B.x, t.y - B.y) - (t.r || 0));
+    const R = (h.range === undefined ? this.range : h.range) + this.lead * Math.hypot(B.vx || 0, B.vy || 0), arc = (h.arc === undefined ? this.arc : h.arc) * slack;
+    if (d > R * slack || Math.abs((t.z || 0) - (B.z || 0)) > this.dz) return -1;
+    if (arc < Math.PI && Math.hypot(t.x - B.x, t.y - B.y) > .01 && Math.abs(angDiff(B.facing || 0, Math.atan2(t.y - B.y, t.x - B.x))) > arc) return -1;
+    return d;
+  }
+  /** one step: body ({ x, y, z, facing, vx, vy }) and the things that can be used now (null or none: nothing). -> the
+   *  thing its button was pressed on this step, or null */
+  update(dt, body, things) {
+    const rank = h => { const k = this.order.indexOf(h.kind); return k < 0 ? this.order.length : k; }, inp = this.input || this.game.input, was = this.thing, found = [];
+    let cur = null;
+    for (const t of things || []) {
+      const h = t && this._how(t); if (!h) continue;
+      const d = this._reach(body, t, h, 1); if (d >= 0) found.push({ t, h, d, r: rank(h) });
+      if (t === was || t === this._pin) { const dk = d >= 0 ? d : this._reach(body, t, h, 1 + this.keep); if (dk >= 0 && (t === this._pin || !cur)) cur = { t, h, d: dk, r: rank(h) }; }
+    }
+    found.sort((p, q) => p.r - q.r || p.d - q.d);
+    let best = found[0] || null;
+    // no flicker: the one it has stays while it is in reach (a little further out than it was taken at), until a thing
+    // of an earlier kind is in reach or one of its own kind is nearer by more than `nearer`. One chosen stays over all
+    if (cur && (!best || best.t !== cur.t) && (cur.t === this._pin || !best || best.r > cur.r || (best.r === cur.r && best.d > cur.d - this.nearer))) best = cur;
+    if (this._pin && (!cur || cur.t !== this._pin)) this._pin = null;
+    this.all = found.map(f => f.t); this.thing = best ? best.t : null; this.kind = best ? best.h.kind || null : null;
+    const p = best ? best.h.prompt : ''; this.prompt = typeof p === 'function' ? p(best.t) : p || '';
+    this.t = this.thing && this.thing === was ? this.t + dt : 0;
+    this.pressed = !!this.thing && inp.pressed(this.action);
+    return this.pressed ? this.thing : null;
+  }
+  /** take this thing, of those in reach, over the order (the player's own choice between two): it stays the button's
+   *  until it is out of reach */
+  choose(thing) { this._pin = thing; return this; }
+  /** the button's name on the device in use ('E', '△'): for a prompt */
+  label() { return (this.input || this.game.input).label(this.action); }
+}
+E.Use = Use;
 
 /* =============================================================================
  * 21d. SHELL  an HTML interface over the game, built from data: the screens (title, pause, settings, help, results, map)
@@ -13493,7 +13711,7 @@ class Shell {
     if (!this._ptr) this._drawnFor = dev;
     const keep = this._held; this._held = new Set();
     const has = a => !!I.map[a], confirm = has('confirm') && I.pressed('confirm'), cancel = has('cancel') && I.pressed('cancel'), closeAll = has('pause') && I.pressed('pause'), mv = I._mv();
-    const hit = ['up', 'down', 'left', 'right'].find(a => has(a) && I.pressed(a)), dir = Math.abs(mv[1]) > .5 ? (mv[1] < 0 ? 'up' : 'down') : Math.abs(mv[0]) > .5 ? (mv[0] < 0 ? 'left' : 'right') : null;
+    const DIR4 = ['up', 'down', 'left', 'right'], hit = DIR4.find(a => (has(a) && I.pressed(a)) || I.dpad(a)), dir = Math.abs(mv[1]) > .5 ? (mv[1] < 0 ? 'up' : 'down') : Math.abs(mv[0]) > .5 ? (mv[0] < 0 ? 'left' : 'right') : DIR4.find(a => I.dpad(a, 'down')) || null;   // (the d-pad's own buttons too, where the layout gave them to quick slots: input.dpad)
     for (const a in I.map) if (!keep.has(a)) I.suppress(a);   // the game doesn't see what the menu used
     if (this._cap) { this._capPad(); return; }   // binding: the next button is the answer, not a move in the menu
     if (this._tabGo && this.root && (l1 || r1)) { this._tabGo(r1 ? 1 : -1); return; }   // L1 and R1 turn a screen's tabs
