@@ -325,6 +325,7 @@ change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, 
   (`E.HEIGHTS`; a body's own `eye`, `chest`). `map.sight(a, b)`, `ray(a, b)`, `standable(x, y, z, r)`; ahead of a body `ledge(from, dir)`, `landing(from, dir)`, `drop(from, dir)`, `wall(from, dir)`; `arcClear(a, b, apex)`.
 - **Slopes** (13c): `{ h: 24, slope: 'e' }` rises from 0 to 24 toward the east; `{ h: 48, h0: 24, slope: 'e' }` is the next cell of the hill. `map.slopeAt(x, y)`, `topAt(cx, cy, x, y)`.
 - **Slippery ground** (13d): `friction: { ice: .15, mud: .6 }` by floor tag, or on a wall type; a Mover minds it with `traction: true`. `map.frictionAt(x, y, z)`.
+- **Water with depth** (13e): `depth: { water: 48 }` by floor tag, `depth: 14` in a legend entry for its cells, or `map.setDepth(cx, cy, d)`: how far the bed lies under the surface. A Mover swims under it with `swimUnder: true`. `map.depthAt(x, y)`.
 - **Solid shapes, rafts and lifts** (21g): `const raft = map.solid('crate', x, y, 0, { scale: 2 })`; each step, before the bodies, `map.moveSolid(raft, x, y, z)` carries whoever stands on it; draw it with
   `r.shape(raft.shape, raft.px, raft.py, raft.z, raft.o)`. `raft.pushable = true` lets a Mover with `shove` push it.
 - **Paths** (14): `const flow = new E.FlowField(map, { climb, drop, jump })`; each step `flow.update(tx, ty)` (or a list of targets), then `flow.dir(x, y, tx, ty)` -> `[dx, dy]` round the walls for every enemy.
@@ -381,6 +382,8 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `hotGround: true` (or its floor tags) | on a floor that hurts its feet it hops from foot to foot; on fire (`burning`, the game's to set) it cannot stand still | `hotFoot`, `stung`, `burning` | 19e |
 | `breakfall: true` | thrown down by a hard hit, a jump or roll press as it comes down turns the landing into a roll back onto its feet | `breakfell`, `breakfallTime` | 19f |
 | `hitSides: true` | a hit is a flinch, a stagger or a knockdown by its `weight` (`knock(from, { weight: .3 })`); it keeps its facing, thrown away from the side it was hit on, and the figure is told the side and the weight | | 19g |
+| `clearance: true` | it is as tall as its stance (`crouchH`, `crawlH`): under a low ceiling it ducks as it passes, crawls under a lower one where it has `crawl`, stands up only where there is room, and a jump stops at a ceiling | `ducking`, `headHit` | 19h |
+| `swimUnder: true` (with `swim`) | where the map's water has a depth it swims under the surface: crouch held down, jump held up, a jump press a stroke; the bed and the shallows hold it, and `breathMax` is the seconds it can stay | `underwater`, `breathLeft` | 19i |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
