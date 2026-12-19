@@ -42,8 +42,8 @@ async function button(p, label, touch = false) {
 }
 /** CHARACTER on the title, the hero's button, PLAY AS: into town as that hero */
 async function choose(p, C, touch = false) {
-  await button(p, 'CHARACTER', touch);
   const pick = p.getByRole('button', { name: C.name, exact: true }), play = p.getByRole('button', { name: 'PLAY AS ' + C.name.toUpperCase(), exact: true });
+  for (let k = 0; k < 4 && !(await pick.isVisible()); k++) { await button(p, 'CHARACTER', touch); await pick.waitFor({ timeout: 8000 }).catch(() => {}); }   // (a click can fall between two slow frames of a busy machine: again)
   if (touch) { await pick.tap(); await play.tap(); } else { await pick.click(); await play.click(); }
   await p.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT });
   await settle(p, 1);

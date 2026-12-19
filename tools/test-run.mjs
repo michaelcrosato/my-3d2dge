@@ -32,7 +32,8 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 // [name, command, paths it covers (a prefix, or a whole path), { mins: about how long it takes on GitHub's machines (.1
 // without one: seconds; 2026-12-18): the shares are dealt by it, and so is a machine's first run of a suite; --list adds it up;
 // parts: the parts it runs in, side by side: [its arguments, its minutes (an even share of mins without them)]; cores: how many it keeps busy where that is not a browser's
-// one and a half; alone: it times real sound or frames; quick: its shorter form
+// one and a half; alone: it times real sound or frames; quiet: a part of it does, so it runs with those
+// on a machine that runs many at once, and beside others on a small one; quick: its shorter form
 // ({ args added to the command, parts, mins }), what runs unless one of full's paths changed (its own files, where what the
 // quick form leaves out could break) or --whole asks }]
 const SUITES = [
@@ -71,7 +72,7 @@ const SUITES = [
   ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs'], { mins: 10.3, parts: [['--only split', 4.7], ['--only versus,alone,lobby', 2.4], ['--only pads,halves,screen,rules,coming,touch,session', 3.2]] }],
   ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench', 'tools/check.mjs']],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs'], { mins: 0.3 }],
-  ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/phone-test.mjs', 'tools/replay.mjs', 'tools/fixtures/touchless.html'], { mins: 1.9 }],
+  ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/phone-test.mjs', 'tools/replay.mjs', 'tools/fixtures/touchless.html', 'tools/fixtures/fingers.html'], { mins: 1.9, quiet: true }],
   ['kits', 'node tools/kits-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/filmstrip.mjs'], { mins: 1.4 }],
   ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs'], { cores: 1, mins: 0.4 }],   // (no browser: each 2D kit in a stand-in page, its bot to the end; under a minute)
   ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'engine/modules/', 'tools/contract-test.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: 0.3 }],   // (the cards' examples and paths; 52in1's client and its round.js: E.Hub's checks run over the one and against the other)
@@ -213,7 +214,7 @@ else {
   if (skipped.length) console.log(`  skipped: ${skipped.join(', ')}`);
 }
 /** the jobs of the chosen suites: a suite, or each part of one that is run in parts (a quick form's named so) */
-const jobsOf = list => list.flatMap(([name, cmd, , o = {}]) => (o.parts || [['']]).map(([part, mins = (o.mins || .1) / (o.parts || ['']).length], i) => ({ name, id: name + (o.form ? ' ' + o.form : '') + (o.parts ? ' ' + (i + 1) + '/' + o.parts.length : ''), cmd: part ? cmd + ' ' + part : cmd, alone: !!o.alone, cores: o.cores || 1.5, mins })));
+const jobsOf = list => list.flatMap(([name, cmd, , o = {}]) => (o.parts || [['']]).map(([part, mins = (o.mins || .1) / (o.parts || ['']).length], i) => ({ name, id: name + (o.form ? ' ' + o.form : '') + (o.parts ? ' ' + (i + 1) + '/' + o.parts.length : ''), cmd: part ? cmd + ' ' + part : cmd, alone: !!o.alone || (!!o.quiet && cpus().length >= 16), cores: o.cores || 1.5, mins })));
 // --shard i/n: dealt by the table's minutes, the longest job first to the lightest share, so every machine deals alike whatever it
 // remembers of its own runs; every share builds for itself
 let mine = null;
@@ -228,12 +229,12 @@ if (args.includes('--shard')) {
 }
 // How many at a time. A suite in a browser keeps about a core and a half busy and one without a browser about one, and each
 // takes under a GB (measured 2026-12-18). A job starts while its cores and a GB fit in what is free, read again as the run goes:
-// the threads less the load of others (other agents' runs; a quarter of the threads at least, on a busy machine), the memory
-// less 3 GB. --jobs N (TEST_JOBS): N at a time instead
+// three quarters of the threads (the rest is for whoever works on the machine) less the load of others (other agents' runs; a
+// quarter of the threads at least, on a busy machine), the memory less 3 GB. --jobs N (TEST_JOBS): N at a time instead
 const FIXED = Math.max(0, +(args.includes('--jobs') ? args[args.indexOf('--jobs') + 1] : process.env.TEST_JOBS) || 0), THREADS = cpus().length;
 const gbOf = j => Math.max(1, j.cores / 2), sum = (on, f) => [...on].reduce((t, j) => t + f(j), 0);
 /** what is there for this run's jobs, those that are on counted in: { cores, gb } */
-const room = (on = []) => { const own = sum(on, j => j.cores); return { cores: Math.max(THREADS / 4, 1.5, THREADS - Math.max(0, loadavg()[0] - own)), gb: Math.max(1, freemem() / 2 ** 30 - 3 + sum(on, gbOf) * .7) }; };
+const room = (on = []) => { const own = sum(on, j => j.cores); return { cores: Math.max(THREADS / 4, 1.5, (THREADS < 16 ? THREADS : THREADS * .75) - Math.max(0, loadavg()[0] - own)), gb: Math.max(1, freemem() / 2 ** 30 - 3 + sum(on, gbOf) * .7) }; };
 const N = FIXED || Math.max(1, Math.floor(Math.min(room().cores / 1.5, room().gb)));
 if (opt('list')) {
   // about how long, by the table's minutes: the jobs' minutes added up, and the run's own way, the longest first to whichever
