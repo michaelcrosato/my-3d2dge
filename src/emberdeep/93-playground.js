@@ -315,7 +315,7 @@ function watchCommon(h, knocked = h.downed || h.stun > 0) {   // (knocked: the s
   feed.last.fidget = h.fidget; if (fw) feed.now.push(fw);
 }
 /* ---- the hero, the version and the place: the playground's choice (kept while the page is open) ---- */
-const PS = { id: null, version: 'new', place: 'yard', real: null, view: null, station: null, hud: [], lip: null, flown: false, over: [], ready: 'sword', away: false };   // (view: the view the page had when the side course took its own, given back as it leaves; lip: the height of the lip he hangs from, kept while he pulls himself up from it; flown: he has taken the bars or the rope, and not yet landed: the yard's hold, below; station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
+const PS = { id: null, version: 'new', place: 'yard', real: null, view: null, station: null, hud: [], lip: null, flown: false, over: [], ready: 'sword', away: false, stow: 'hip' };   // (view: the view the page had when the side course took its own, given back as it leaves; lip: the height of the lip he hangs from, kept while he pulls himself up from it; flown: he has taken the bars or the rope, and not yet landed: the yard's hold, below; station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
 // (hud: the screen the band and the keys took last frame, [x0, y0, x1, y1]: the signs keep clear of it)   // (real: the hero the page had when it came in, given back as it leaves)
 let PGH = null;   // the hero here, ED.hero while the playground is open: a copy of his save
 /** is a body a person's (E.Humanoid)? The yard's poses, its captured clips and its bow, axe and rod are a person's */
@@ -664,14 +664,32 @@ const readied = () => !person(yrig) ? null : PS.away ? 'away' : PS.ready;
 /** ready a thing ('sword', 'bow') or put it away ('away'): the slots', the things' wheel's and the touch bar's. Its word
  *  rises; nothing is used */
 function setReady(what) {
-  if (!person(yrig) || what === readied()) return;
+  if (!person(yrig)) return;
+  if (what === 'away' && readied() === 'away') { PS.stow = PS.stow === 'back' ? 'hip' : 'back'; say(W('say.stow.' + PS.stow)); sfx('select'); return; }   // (put away again: where it is kept, his hip or his back)
+  if (what === readied()) return;
   if (what === 'away') PS.away = true; else { PS.ready = what; PS.away = false; }
   coil.on = coil.armed = false; if (blade.busy && what !== 'sword') blade.cancel();   // (a cut half made is not finished with a bow)
+  if (bladeAway() !== !!mover.sheathed) (bladeAway() ? mover.sheathe() : mover.unsheathe());   // (by his own hand, where his body can: bladeStep has the rest)
   say(W('say.ready.' + what)); sfx('select');
+}
+/** his blade is away: put away, or the bow is what he has ready */
+const bladeAway = () => person(yrig) && (PS.away || PS.ready === 'bow');
+/** where his blade is, each step (the plan's F11; the engine's section 19k: hero.sheathe and hero.unsheathe, actions of his right arm that
+ *  his legs go on under). setReady plays them; this keeps the body's word (mover.sheathed, which his figure is drawn by) to what the yard
+ *  holds wherever no action could say it: a body just made, a right hand that is full, a draw cut short. now: at once, whatever his hand is
+ *  at, for what needs that hand on the same press: a cut, a block, a gesture. PS.stow, 'hip' or 'back', is where it is kept: the figure's own
+ *  option, written here as it changes */
+function bladeStep(now) {
+  if (!mover || !yrig || !yrig.o) return;
+  const where = person(yrig) && PS.stow === 'back' ? 'back' : undefined; if (yrig.o.stow !== where) yrig.o.stow = where;
+  const want = bladeAway(), A = mover.does('sheathe'), B = mover.does('unsheathe'), wrong = want ? B : A, right = want ? A : B;
+  if (wrong) wrong.cancel();                                            // (the other of the two is playing: it gives way)
+  if (now && right) right.cancel();
+  if (want !== !!mover.sheathed && (now || !right)) mover.sheathed = want;
 }
 // the two wheels (the engine's E.Wheel, made as the yard opens: their words are lines): the things' on the first slot's
 // button held, the gestures' on the third's. gest: the gesture he is making ({ id, t, dur }), or null
-let wheels = null, gest = null;
+let wheels = null, gest = null, stowTap = false;
 const gestWord = id => W('gesture.' + (id === 'handsUp' ? 'hands_up' : id));   // (a gesture's name on the wheel and over him: a line's id has no capitals)
 function makeWheels() {
   const art = id => (g, x, y) => px.sprite(g, THING_ART[id], x - 4, y - 4), keys = ['slot1', 'slot2', 'slot3', 'slot4'], look = { pick: GOLD, bg: '#1c1830', border: '#8a7aa8', sound: false };
@@ -683,6 +701,7 @@ const hideWheels = () => { if (wheels) { wheels.things.hide(); wheels.gestures.h
  *  feet are busy) */
 function startGesture(id) {
   if (!mover.onGround || find || hardT > 0 || blade.busy || guard || bow.st || !bladeFree()) return;
+  bladeStep(true);   // (a hand still putting the blade away, or drawing it, is wanted now: the blade is where it was going)
   if (E.GESTURES[id]) {   // (one of the engine's: an action of his body's. One that stays, picked again, is let go)
     const on = mover.does(id); if (on && E.ACTIONS[id].stay) { on.cancel(); sfx('select'); return; }
     if (!mover.play(id)) return;
@@ -706,7 +725,8 @@ function readyStep(I) {
   if (B.open) made = B.update(); else { got = A.update(); if (!A.open) made = B.update(); }
   if (got) setReady(got.id);
   if (made) startGesture(made.id);
-  SLOT_THINGS.forEach((t, i) => { if (!I.pressed('slot' + (i + 1))) return; if (t) setReady(t); else { say(W('say.slot_empty'), true); sfx('bump'); } });
+  SLOT_THINGS.forEach((t, i) => { if (!I.pressed('slot' + (i + 1))) return; if (t === 'away' && readied() === 'away') stowTap = true; else if (t) setReady(t); else { say(W('say.slot_empty'), true); sfx('bump'); } });
+  if (stowTap) { if (A.open || B.open) stowTap = false; else if (!I.down('slot3')) { stowTap = false; setReady('away'); } }   // (the third slot tapped while the blade is away moves it, hip or back, as the tap ends: held on, it is the gestures' wheel, and the blade stays where it is)
   if (I.pressed('pgReady')) {                                          // the touch button: the wheel of his things, at a second tap the wheel of his gestures, at a third neither
     if (A.open) { A.hide(); wheelBeside(B); B.show(); } else if (B.open) B.hide(); else { wheelBeside(A); A.show(); }
     sfx('select');
@@ -1830,7 +1850,7 @@ const yard = {
       { h: 12, home: [C(cx), C(cy)], hop: Math.random(), dead: 0, dizzy: 0, blob: new E.Blob(SLIME) }));
     yt = 0; guard = false; guardT = 0; lockOn = false; hardT = 0; wasDown = false; beaten = 0; cheerT = cheerP = 0; landing = null;
     bow = { st: null, up: 0, out: 0, k: 0, pk: 0, p: 0, fp: 0, a: -.45, t: 0, cool: 0, nock: false, rf: 0, rel: false }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw', 'loose' or 'down'; p: hands up and an arrow nocked, 0...3; k: the draw; pk: the draw he had as his fingers opened; rel: the button is let go, and the arrow flies as soon as it can; out: in his hand at all)
-    PS.ready = 'sword'; PS.away = false; gest = null; wheels = makeWheels(); useBtn = makeUse();   // (each visit begins with the sword in his hand)
+    PS.ready = 'sword'; PS.away = false; PS.stow = 'hip'; gest = null; wheels = makeWheels(); useBtn = makeUse();   // (each visit begins with the sword in his hand)
     enterWorld(yardStage(at));   // the yard as Emberdeep's world: the game's hero code and the new version's E.Mover on one map
     game.cam.bounds = yardBounds;   // (the world's own bounds, with room above for a body on a high top)
     playEnter('yard', data);   // (his body: yrig, the hero's own; the version, the keys, the touch bar)
@@ -2048,7 +2068,7 @@ const yard = {
     else if (I.pressed('attack')) {                                     // the attack button: what he carries, thrown; else what his hands have ready, drawn again on this press if it was put away
       if (mover.holding) { mover.toss(); sfx('whoosh'); }
       else {
-        PS.away = false; gest = null;
+        PS.away = false; gest = null; bladeStep(true);
         if (thing() === 'sword' && bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin. The bow's press is read with the bow, below)
       }
     }
@@ -2158,6 +2178,7 @@ const yard = {
     if (blade.busy && !bladeFree()) blade.cancel();
     guard = !find && I.down('pull') && mover.onGround && !mover.shoving && !mover.pulling && !blade.busy && bladeFree() && thing() === 'sword';   // the pull button away from a crate: the sword held up across him, a block (the sword's: with the bow ready it is the pull alone)
     if (guard) { PS.away = false; gest = null; }                         // (put away, it is drawn to block)
+    bladeStep(guard);
     if (gestOn() && (guard || blade.busy || find || bow.st || mover.holding)) gestQuit();   // (and one of the engine's gestures gives way to what his hands are asked for)
     if (gestOn()) { mover.idle = 0; mover.fidget = null; }               // (and while he makes one he is not left alone: no fidget begins under it)
     if (gest) { gest.t += dt; mover.idle = 0; mover.fidget = null;      // a gesture lasts its time, or until he moves or something else takes him
@@ -2207,7 +2228,7 @@ const yard = {
       }
     }
     touchWords();
-    const st = mover.rigState(Object.assign({ frame: true }, mover.riding ? null : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : mover.does('point') ? { lookAt: pointAt() } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || (person(yrig) && (PS.away || PS.ready === 'bow') && !blade.state) || gest || gestOn() ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState())); yrig.update(dt, st); if (st.kickOff > .5 && !PS.kicked) say(W('say.kick_off')); PS.kicked = st.kickOff > 0; PS.rails = !!st.climbSlide; if (mover.flopped) { sfx('stomp'); game.shake(1.5); }   // (a belly flop's slap: the engine says the step, the plan's E5)   // (the kick off a hang, as the body says it: the plan's E3)   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
+    const st = mover.rigState(Object.assign({ frame: true }, mover.riding ? null : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : mover.does('point') ? { lookAt: pointAt() } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || gest || gestOn() ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState())); yrig.update(dt, st); if (st.kickOff > .5 && !PS.kicked) say(W('say.kick_off')); PS.kicked = st.kickOff > 0; PS.rails = !!st.climbSlide; if (mover.flopped) { sfx('stomp'); game.shake(1.5); }   // (a belly flop's slap: the engine says the step, the plan's E5)   // (the kick off a hang, as the body says it: the plan's E3)   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
     if (mover.landed) landing = { land: st.land || 0, roll: !!(mover.action && mover.action.name === 'roll'), hurt: !!mover.hurt };   // (how he landed last, for a tool: how hard, 0 to 1.5, and whether he rolled out of it or it hurt)
     if (rod.k > 0 && yrig.J && yrig.J.handL) { const G = yrig.J.handL, a = rodAngle(G) + (yrig.rodSway || 0); rod.lag = rod.lag === null ? a : rod.lag + (a - rod.lag) * Math.min(1, dt * 12);   // the rod's tip trails its butt (it bends in the cast), and the float flies from where the tip is
       const o = yrig.worldOffset(rodPoint(G, a, rod.lag, 1)); rod.tip = [yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]];

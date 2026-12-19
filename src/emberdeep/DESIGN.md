@@ -586,6 +586,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   J (□) uses the one thing his hands have ready: the sword cuts, the bow shoots on a tap and draws while held (no chord).
   The keys 1 to 4 and a pad's d-pad ready a thing and use nothing (the sword, the bow, his hands free, and a slot left empty), shown top right under the hearts;
   put away, the attack press takes out what he had and uses it on that same press.
+  Putting the sword away and drawing it are his body's own (the engine's `sheathe` and `unsheathe`, the plan's F11: his right hand takes it to its place while his legs go on), played by the slots (`setReady`), and the third slot pressed again moves it between his hip and his back (`PS.stow`); the attack's own draw is at once (`bladeStep`).
   The first slot held opens the wheel of his things and the third the wheel of his gestures (`E.Wheel`: the right stick, the mouse or a slot's key lights an entry while he walks on, and letting go picks it).
   The wheel of gestures has the engine's four after its own held poses (`E.GESTURES`, the engine's section 11f, the plan's H1: a point, a shrug, a no, hands up), each played as an action of his body's (`startGesture`), so he walks on under it.
   His point goes to where the sign of the station he is at stands, level (`pointAt`), and straight ahead away from every sign; under hands up his face is kept the way it was, so the stick pulled back backs him off, and picked again it is let go.

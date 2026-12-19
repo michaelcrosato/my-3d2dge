@@ -1229,6 +1229,14 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   or away, the legs going on (the sheathed state is there: the change is the work). It is the rig's state `sheathe`,
   with the natural gait only: the blade at the hip, eased in with no hand going to it, and on by itself when both
   hands are busy. The back is new.
+  *In the playground (#NNN):* no switch, and no new key. The yard's slots play them: the third, which puts the
+  sword away, calls `mover.sheathe()`, and the first, or the second for the bow, `mover.unsheathe()` or `sheathe()`
+  as the blade's place asks (`setReady`). The third pressed again while it is away moves it between his hip and his
+  back (`PS.stow`, written to the figure's `stow`): ON HIS BACK, AT HIS HIP. At a run of 85 the blade is home 26
+  steps after the press and in his hand 19 steps after the draw's, with no step lost; in a jump it goes on through
+  the flight. The attack's and the guard's draw are at once, their blow being on the same press. Where no action
+  can play (his right hand full, a body just made at a reset point) the yard writes `mover.sheathed` itself
+  (`bladeStep`). The figure is told the blade's place by the body now, not by the page.
 - **F12. Turning to face** (Grok, Carbon): talking, trading or using a thing from where it stands, the head first, then
   the shoulders, then two steps of the feet; any input takes over at once. (There: the head's `lookAt`, section 11b,
   the Mover's `notice`, and its `lock`, which keeps its face to a thing.)
@@ -1753,6 +1761,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
+- **F11, in the playground** (what #430 asks of it: a button for the blade, and a toggle for the back): #NNN. No
+  switch. In the playground: the slots (1 and 3 on the keys, up and down on a pad's d-pad, the wheel of his things),
+  and the third again for his back.
 - **F10, station** (what #426 asks of the playground): #440. No switch: the things say how they are carried. Its
   station is the lantern and the boulder (`#playground/yard/wanderer/new/carry`).
 - **E8, station** (what #419 asks of the playground): #438. The switch: `swimUnder: true` on the yard's new body

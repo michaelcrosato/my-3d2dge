@@ -436,7 +436,7 @@
     "playground.help.twirl": "Twirl, or a quick full turn of the stick",
     "playground.help.ready_sword": "The sword in hand",
     "playground.help.ready_bow": "The bow in hand",
-    "playground.help.put_away": "Put it away",
+    "playground.help.put_away": "Put it away; again: his hip or his back",
     "playground.help.wheel_things": "The wheel of his things (hold)",
     "playground.help.wheel_gestures": "The wheel of gestures (hold)",
     "playground.help.use": "Use: talk, open, pick up, throw",
@@ -579,7 +579,9 @@
     "playground.hint.put_down": "Put down",
     "playground.button.put_down": "Put down",
     "playground.now.carry.hand": "Carrying in one hand",
-    "playground.now.carry.arms": "Carrying in both arms"
+    "playground.now.carry.arms": "Carrying in both arms",
+    "playground.say.stow.back": "On his back",
+    "playground.say.stow.hip": "At his hip"
   },
   "notes": {
     "playground.title": "The name of the Playground, on its band at the top of the screen and as the place's name in the game: a walled yard and a side-on course where the player tries every move a hero can make, with each of the game's heroes, as the game plays him and with new moves.",
@@ -1015,7 +1017,7 @@
     "playground.help.twirl": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.ready_sword": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.ready_bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
-    "playground.help.put_away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
+    "playground.help.put_away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys. A second press while it is away moves the sword between his hip and his back.",
     "playground.help.wheel_things": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.wheel_gestures": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.use": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
@@ -1158,7 +1160,9 @@
     "playground.hint.put_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, in the bar of keys at the foot of its screen, the word beside the use key while the hero holds a light thing in one hand: the key sets it on the ground. One or two short words.",
     "playground.button.put_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: set down the light thing he carries in one hand. One or two short words.",
     "playground.now.carry.hand": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: he has a light thing, a lantern, in one hand at his side.",
-    "playground.now.carry.arms": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: he has a heavy thing, a boulder, held against his belly in both arms."
+    "playground.now.carry.arms": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: he has a heavy thing, a boulder, held against his belly in both arms.",
+    "playground.say.stow.back": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what just changed. His sword is put away, and the player has just moved where it is kept: it now lies across his back, the hilt over his shoulder.",
+    "playground.say.stow.hip": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what just changed. His sword is put away, and the player has just moved where it is kept: it now hangs at his hip."
   },
   "max": {
     "playground.title": 14,

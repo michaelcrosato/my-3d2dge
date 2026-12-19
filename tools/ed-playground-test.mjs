@@ -1400,7 +1400,7 @@ console.log('\n12. one readied thing, the quick slots and the two wheels (Part F
 await open('playground');
 const got = (f, a, what) => page.waitForFunction(f, a, { timeout: WAIT, polling: 30 }).then(h => h.jsonValue(), () => { problems.push('never: ' + what); return null; });
 const yard = () => ev(() => { const Y = __ed.PG.inYard, m = Y.mover; return { ready: Y.ready, gesture: Y.gesture, things: Y.wheels.things.open, lit: Y.wheels.things.i, gestures: Y.wheels.gestures.open, x: m.x, y: m.y, blade: !!Y.blade.state, bow: Y.bow.st, arrows: Y.arrows.length, said: __ed.PG.said, hero: __ed.PG.state().hero }; });
-const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.slot_empty', 'gesture.wave']) W12[id] = await word(id);
+const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.slot_empty', 'gesture.wave', 'say.stow.back', 'say.stow.hip']) W12[id] = await word(id);
 const says = (id, what) => until(w => __ed.PG.said === w, W12[id], what);
 const quiet = () => until(() => { const Y = __ed.PG.inYard; return !Y.blade.state && !Y.bow.st && !Y.arrows.length; }, null, 'his hands still');
 let y = await yard();
@@ -1428,9 +1428,24 @@ check(await until(() => !!__ed.PG.inYard.blade.state && !__ed.PG.inYard.arrows.l
 await quiet();
 await page.keyboard.press('Digit3');
 check(await until(() => __ed.PG.inYard.ready === 'away', null, 'his hands free') && await says('say.ready.away', 'the word for put away'), '3 puts it away: his hands are free');
+// F11 (what #430 asks of the playground): putting it away and drawing it are his body's own, by his right hand while his legs go on; put away
+// again, it moves between his hip and his back; and the attack's draw is at once, since its cut is on the same press. (By the game's own steps)
+const bd = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = () => PG.inYard, M = () => Y().mover, R = {}, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy);
+  run(120); R.away = { sheathed: M().sheathed === true, rig: M().rigState().sheathe === true, stow: Y().rig.o.stow || 'hip' };   // (the press above, a second on)
+  I.tap('slot3'); run(4); R.back = { said: PG.said, stow: Y().rig.o.stow, ready: Y().ready, sheathed: M().sheathed === true }; I.tap('slot3'); run(4); R.hip = { said: PG.said, stow: Y().rig.o.stow || 'hip' };
+  // drawn and put away at a run: the action, the step its word changes on, and his pace through it
+  g.setView('topdown'); const x0 = M().x, y0 = M().y; I.hold('right', true); run(70); const v = sp();
+  const play = (slot, name, to) => { I.tap(slot); const Q = { played: false, at: -1, slow: 1e9, beats: [] }; for (let i = 0; i < 100; i++) { g.advance(1 / 120); const A = M().does(name); if (A) { Q.played = true; if (!Q.beats.includes(A.beat)) Q.beats.push(A.beat); } if (Q.at < 0 && !!M().sheathed === to) Q.at = i; Q.slow = Math.min(Q.slow, sp()); } Q.beats = Q.beats.join(); Q.ready = Y().ready; return Q; };
+  R.draw = play('slot1', 'unsheathe', false); R.put = play('slot3', 'sheathe', true); R.v = v;
+  I.hold('right', false); run(30); Object.assign(M(), { x: x0, y: y0, vx: 0, vy: 0 }); run(10); R.end = { ready: Y().ready, sheathed: M().sheathed === true };
+  return R; });
+check(bd.away.sheathed && bd.away.rig && bd.away.stow === 'hip', 'F11: put away, his body says so and his figure is told: the blade is at his hip');
+check(bd.back.said === W12['say.stow.back'] && bd.back.stow === 'back' && bd.back.ready === 'away' && bd.back.sheathed && bd.hip.said === W12['say.stow.hip'] && bd.hip.stow === 'hip', `3 again moves it to his back, and again to his hip (${bd.back.said}, ${bd.hip.said})`);
+check(bd.draw.played && bd.draw.beats === 'reach,grip,out' && bd.draw.at > 5 && bd.draw.at < 60 && bd.draw.ready === 'sword' && bd.put.played && bd.put.beats === 'reach,seat,free' && bd.put.at > 5 && bd.put.at < 60 && bd.put.ready === 'away', `at a run 1 draws it by his hand (${bd.draw.beats}: in his hand ${bd.draw.at} steps on) and 3 puts it away (${bd.put.beats}: home ${bd.put.at} steps on)`);
+check(bd.v > 60 && bd.draw.slow > bd.v - 1 && bd.put.slow > bd.v - 1 && bd.end.ready === 'away' && bd.end.sheathed, `and he never breaks stride (${Math.round(bd.v)} a second, no slower through either)`);
 await page.waitForTimeout(300);
 await page.keyboard.press('KeyJ');
-check(await until(() => !!__ed.PG.inYard.blade.state && __ed.PG.inYard.ready === 'sword', null, 'the sword drawn by the press'), 'and J draws the sword and cuts on the same press');
+check(await until(() => !!__ed.PG.inYard.blade.state && __ed.PG.inYard.ready === 'sword' && !__ed.PG.inYard.mover.sheathed, null, 'the sword drawn by the press'), 'and J draws the sword and cuts on the same press, the blade in his hand at once');
 await quiet();
 await page.keyboard.press('Digit4');
 check(await says('say.slot_empty', 'the empty slot\'s word') && (await yard()).ready === 'sword', '4, an empty slot, says so and changes nothing');
