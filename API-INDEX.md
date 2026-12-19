@@ -75,22 +75,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 892 Texture helpers for floortex functions
 - 903 Platform map; E.PlatformMap: level
 - 937 Platformer; E.Platformer: hero
-- 1035 Body; E.Body: body
-- 1058 17c. Mover; E.Mover: mover
-- 1226 17d. Perception; E.Suspicion: suspicion
-- 1243 Bullets; E.Bullets: shots
-- 1263 Audio; game.audio
-- 1297 Backdrops; E.Backdrop: backdrop
-- 1305 21c. Props
-- 1310 21e. Shapes
-- 1322 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1428 21d. Shell; E.Shell: shell
-- 1457 Gpu lighting (webgpu); game.gpu
-- 1478 Sessions
-- 1488 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1523 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1529 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1538 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1036 Body; E.Body: body
+- 1059 17c. Mover; E.Mover: mover
+- 1231 17d. Perception; E.Suspicion: suspicion
+- 1248 Bullets; E.Bullets: shots
+- 1268 Audio; game.audio
+- 1302 Backdrops; E.Backdrop: backdrop
+- 1310 21c. Props
+- 1315 21e. Shapes
+- 1327 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1433 21d. Shell; E.Shell: shell
+- 1462 Gpu lighting (webgpu); game.gpu
+- 1483 Sessions
+- 1493 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1528 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1534 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1543 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1014,6 +1014,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.looking` †: ... wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget left alone it glances round, stretches and taps a foot (section 16c)
 - `hero.momentum` †: jump leaps off), momentum (slopes speed it up downhill and slow it uphill, past its run speed up to top (section 16c)
 - `hero.pushing` †: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
+- `hero.rungs` †: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is how far apart their rungs are, and with it its rig state says rungs and rungZ too (section 19b)
 - `hero.slammed` †: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
 - `hero.slipHand` †: slipHand says which (1: the right, -1: the left (section 16g)
 - `hero.slipTime` †: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
@@ -1114,6 +1115,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.hurtAt = 72`, `mover.rollAt = 26` †: fall heights that roll and that hurt
 - `mover.jumpN = 0` †: which jump of a chain this is (1 to 3; 0 on the ground once the chain is over)
 - `mover.jumpSpeed = 220` †: a jump's upward speed
+- `mover.ladders = null` †: the ladders it climbs ([{ x, y: its foot, against its wall, face: the way it faces, out from the wall (an angle on the ground), z: its foot's height (0), h: its height, w: its width (10), rungs: how far apart its rungs are (8), over: false for a top that leads nowhere }], or null: section 19b)
 - `mover.lastSafe = null` †: the last spot it stood safely, for respawn()
 - `mover.ledge = false` †: it catches ledges (true; { lower: false } or { mantle: false } leaves a part out: section 17j)
 - `mover.lift = 0` †: an updraft's rising speed (a number, or a function of the mover)
@@ -1127,6 +1129,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.notice = null` †: the things a lively body's head turns to as it comes by them (an array of things { x, y, z, h }, or a function (body) that gives one; null: none): the nearest within reach and in front of it, one that stays put for a couple of seconds and then no more until the body has been away, one that moves for as long as it is near
 - `mover.noticeRange = 56` †: how near, world units (56)
 - `mover.noticed = null` †: the thing its head is turned to now, or null
+- `mover.onLadder = null` †: the ladder it is on, or null (caught: true on the step it takes hold)
 - `mover.onPole = null` †: the pole it is on, or null (caught: true on the step it takes hold)
 - `mover.onRail = null` †: the rail it hangs from, or null (caught: true on the step it takes hold)
 - `mover.poles = null` †: the poles it climbs ([{ x, y, z: its foot (0), h: its height, r: its radius (2), perch: false for a top that is none }], or null: section 17o)
@@ -1182,12 +1185,14 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.fidgetWait` †: seconds left alone before the first fidget (4) (section 17g)
 - `mover.grip`, `mover.traction` †: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest` †: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
-- `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail), does not let go at the first miss (section 19)
+- `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
 - `mover.heldBy` †: so does the game, with thing.heldBy = null (section 17f)
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
 - `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
 - `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 17f)
 - `mover.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and the feet that .. (section 19)
+- `mover.ladderMount` †: seconds over a ladder's top, or back down from it (.4) (section 19b)
+- `mover.ladderSlide`, `mover.ladderSpeed` †: its speed up and down a ladder, and sliding down one with sprint held (60; 150) (section 19b)
 - `mover.landBySpeed` †: it lands as hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the roll (64) (section 17u)
 - `mover.landFrom`, `mover.landHand` †: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
 - `mover.offEdge` †: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
