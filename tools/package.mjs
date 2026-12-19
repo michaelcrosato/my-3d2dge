@@ -30,7 +30,7 @@
 // check-output/package-handin and moves it to examples/PACKAGE only when every check has passed (a failed run leaves no
 // package there, and its own in check-output/package-handin to look at). Nothing else: it starts by deleting the folder.
 // examples/PACKAGE is git-ignored (.gitignore): the repository keeps no binary files, and the covers are JPEGs, so they
-// are written, never committed; the doctrine check reads only what git sees (tracked files and untracked ones not
+// are written, never committed; the quick check reads only what git sees (tracked files and untracked ones not
 // ignored), .ignore keeps examples/ out of searches, tools/stamp.mjs lists examples/ without going into its folders, and
 // the build deletes nothing: it never cleans or rewrites the package. So a rebuild or a new version leaves
 // the package of the build before it in place until this tool runs again (each run says so when it finds one): hand

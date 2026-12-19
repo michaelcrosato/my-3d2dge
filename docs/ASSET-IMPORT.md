@@ -164,7 +164,7 @@ models already know (principle 7).
   `scale` and `factors: 'srgb'` are in its source record.
 - **Anything that glows or moves** stays a prop, or uses an entry's `flames` and `lights`; shapes with states (lids,
   doors) and held items are not in the format.
-- **The doctrine check's boundary scan** skips `src/assets/sets/` (data can hold strings like `._w`).
+- **The quick check's boundary scan** skips `src/assets/sets/` (data can hold strings like `._w`).
 - **`fetch()` doesn't work from `file://`:** sets are `.js` files that assign a global.
 - **Licenses drift.** Quaternius' site-wide license now forbids repackaging while pack pages still say CC0: snapshot
   each license at fetch time (its hash is in the record), and take CC0 only until the owner says otherwise (CC BY
