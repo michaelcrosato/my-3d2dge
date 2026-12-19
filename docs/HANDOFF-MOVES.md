@@ -1582,6 +1582,10 @@ has to say, the game does), P reads them.
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). Never exactly 0 while `hurt` lasts (0 is not sent). A body that can be hit again while it is hurt lets it die away, so the next blow shows as it rises: the Mover and the Platformer say all of it for .05 s, then let it die away to a tenth of it as the stun ends (a knockdown's in half a second) | G8 |
 | `carryHand`, `carryArms` | -1 or 1; 0 to 1 | with `hold`, once the thing is up: carried in one hand (1: the right); borne in both arms against the belly (half its width, over 16) | F10 |
 
+Drawn, in section 11h of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
+`kickOff`, `plunge`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop`, `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
+sent, with no switch of its own. The walk on a slope (`grade`, `camber`: D2), `duck`, `swimPitch` and C8 are still to draw.
+
 How to use them:
 
 - **An angle** is in radians from the way it faces, + toward its right hand (as `bank`), or + up (as `dive`).
@@ -1662,6 +1666,9 @@ on. The table under the lists is what was there before the work was shared out.
 - B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
 - B6 with C1, the first step out of a move and the rise into stride: #435. The switches: `frame` for the figure, `riseRunning: true` for the
   body (the yard's Mover, the side course's Platformer). For TM: lines of it stand in 17c (the step), 17e (the slide), 17h (the get-up), 16c, 16d.
+- The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11h): #PRP. No switch of their own: each answers its rule's word. For TM: both bodies on a
+  ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
+  the bench has sixteen more actions, and the words show at the stations there are.
 
 ### TM
 
