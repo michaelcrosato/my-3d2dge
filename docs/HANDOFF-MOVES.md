@@ -1435,6 +1435,7 @@ on. The table under the lists is what was there before the work was shared out.
 - D1, slopes in the ground views, in both editions: #382. The switch: a wall type with `slope` (`types: { 5: { h: 24, slope: 'e' } }`; `h0` for the next cell of a hill); a map with none is what it was. New: `map.topAt`, `map.slopeAt`, `map.slopes`. The rig's state says `grade` and `camber` on one; the gait is P's (D2).
 - D3, the rule (past the steepest grade it walks, it sits down and slides): #385. The switch: `hillSlide` (`new E.Mover({ hillSlide: true })`); `steep`, `scrabble`, `seatPull`, `seatTop`, `seatTurn`, `seatBrake`, `seatGrip`; a slope's type may say `slide: true` or `slide: false`. The rig's state says `slideOn: 'seat'` beside today's `sit`; the pose is P's.
 - D4, the rule (slippery ground: the map's grip, and a body that minds it): #387. The map: `friction` by floor tag and by wall type, `map.frictionAt`. The switch: `traction` (`new E.Mover({ traction: true })`); `slipGain`, `slipEase`, `slipDown`. The rig's state says `slip`, and down `slip: 1` beside today's `sit`; the pose is P's.
+- D5, the rule (it says what it feels of the floor it rides): #389. The switch: `brace` (`new E.Mover({ brace: true })`); `braceFull`, and `tremor` for the game to set. The rig's state says `brace`, `braceBy: 'floor'` and `braceDir`; a belt, wind and water are G4's; the pose is P's.
 
 ### IY
 
