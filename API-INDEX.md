@@ -79,20 +79,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 958 Platformer; E.Platformer: hero
 - 1068 Body; E.Body: body
 - 1092 17c. Mover; E.Mover: mover
-- 1301 17d. Perception; E.Suspicion: suspicion
-- 1318 Bullets; E.Bullets: shots
-- 1338 Audio; game.audio
-- 1372 Backdrops; E.Backdrop: backdrop
-- 1380 21c. Props
-- 1385 21e. Shapes
-- 1397 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1503 21d. Shell; E.Shell: shell
-- 1532 Gpu lighting (webgpu); game.gpu
-- 1553 Sessions
-- 1563 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1598 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1604 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1613 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1307 17d. Perception; E.Suspicion: suspicion
+- 1324 Bullets; E.Bullets: shots
+- 1344 Audio; game.audio
+- 1378 Backdrops; E.Backdrop: backdrop
+- 1386 21c. Props
+- 1391 21e. Shapes
+- 1403 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1509 21d. Shell; E.Shell: shell
+- 1538 Gpu lighting (webgpu); game.gpu
+- 1559 Sessions
+- 1569 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1604 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1610 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1619 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -737,7 +737,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: point, shrug, no, handsUp, climbUp, climbJump, vault, hopDown, roll, getUp, takedown, carryHand, carryArms, sheathe, ... (15)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: point, shrug, no, handsUp, climbUp, climbJump, vault, hopDown, roll, getUp, takedown, carryHand, carryArms, sheathe, ... (16)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1229,6 +1229,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.crawlH` †: with crawl, crouched is on hands and knees: crawlH (12) (section 19h)
 - `mover.crawlSpeed` †: its speed crawling (sneak * .6) (section 17c)
 - `mover.crouchH` †: crouched, crouchH (20) (section 19h)
+- `mover.crouchSlide` †: the ground views' body, crouch pressed at a sprint, drops onto a hip and slides feet first, under a bar, and comes up running (section 19l)
 - `mover.curb`, `mover.stumbleAt`, `mover.stumbleTime` †: A stumble is a short state of its own (stumbleTime: .5 s), from a real event: a curb met at a sprint (going at stumbleAt or faster: midway between a run and a sprint), a low top no higher than curb (10) above its feet, which stops a body dead .. (section 19d)
 - `mover.cut` †: the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes a tap a hop; undefined, or 1: a press is the whole jump) (section 17r)
 - `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed` †: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
@@ -1243,6 +1244,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.heavySpeed` †: It goes at heavySpeed of its walk (.55), does not run, sprint or jump, and toss() heaves it a short way ahead (section 19j)
 - `mover.heldBy` †: so does the game, with thing.heldBy = null (section 17f)
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
+- `mover.hipSliding`, `mover.slideFrom` †: in crouch pressed on the ground at slideFrom or faster (half way from its run to its sprint): hipSliding is true, and it goes the way it went with the speed it had (section 19l)
 - `mover.hitSides` †: the ground views' body takes a hit by its weight and on the side it came from: from a flinch to a stagger to a knockdown, thrown away from the side it was hit on (section 19g)
 - `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
 - `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 19j)
@@ -1270,7 +1272,11 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.sheathed` †: The moment the blade is home hero.sheathed is true, and the rig's state says sheathe from then on (section 19k)
 - `mover.shoveDelay`, `mover.shoveSpeed` †: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
 - `mover.slamSpeed` †: a slam's fall (section 17e)
+- `mover.slideDrag` †: the slide the ground slows it (slideDrag: 90 a second, each second (section 19l)
+- `mover.slideEnd`, `mover.slideMin` †: out it lasts while crouch is held, slideMin (.3 seconds) at the least, and until it is slower than slideEnd (its walk) (section 19l)
 - `mover.slideGrip` †: how fast a dive's slide slows (300) (section 17e)
+- `mover.slideH` †: a bar with clearance (section 19h) it is slideH high while it slides (its hands and knees' height: 12), so it goes under what it would crawl under, faster than it runs (section 19l)
+- `mover.slideTurn` †: less on slippery ground, section 17y), and the stick turns it a little (slideTurn: 1.2 radians a second) (section 19l)
 - `mover.sliding` †: A wall type says for itself where it should: { slope: 'e', slide: true } is a slide however gentle (a chute), and slide: false is never one (a stair) the slide sliding is true, and the rig's state says slideOn: 'seat' (beside today's sit) (section 17x)
 - `mover.slip` †: The rig's state says slip: 1 beside today's sit With the downhill slide (section 17x) slippery ground is steeper than it looks: the steepest grade it walks is steep times the grip, and its seat slides on further (section 17y)
 - `mover.slipDown`, `mover.slipped` †: The rig's state says slip meanwhile down at 1 it goes down: slipped is the seconds left of it (slipDown: .8), sat on the ground with no say, sliding on as far as the ground's grip lets it (slideGrip times it) (section 17y)
