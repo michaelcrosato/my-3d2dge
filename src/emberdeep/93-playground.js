@@ -562,7 +562,7 @@ function usePrompt() {
   const T = useBtn && useBtn.thing; return T ? (useHow.get(T) || LOOSE).id : null;   // (the one thing the button has: E.Use)
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
-const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 3 },
+const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 3, hills: 3 },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
 /** the station he is at: the nearest sign within three and a half cells, kept until another is a third nearer or he
  *  is five cells off it (so two near ones never flicker); null where none is near */
@@ -907,6 +907,9 @@ function crateSide(r, g, c) {
  * what the engine leaves to a game: the poles, the bars and the zip line with their posts, and the rope's frame.
  * ===================================================================================== */
 const YW = 58, YH = 28;
+/** a cell of a hill (the engine's slopes, section 13c): grass over earth, its top at h, rising from h0 toward the side
+ *  `to` ('e', 'w'); with no side a level top */
+const hill = (h, h0, to) => Object.assign({ h, top: '#5a7a3a', roof: 'grass', side: '#6a5a40', face: 'rock' }, to ? { slope: to } : null, h0 ? { h0 } : null);
 const YARD_TYPES = {
   1: { h: 64, top: '#3a3448', side: '#5a5068', face: 'stone', roof: 'plain', cut: true, cutH: 6 },   // the yard's wall (low on the camera's side)
   2: { h: 16, top: '#8a7a5a', side: '#6a5a40', face: 'stone' },                    // knee-high blocks
@@ -920,8 +923,10 @@ const YARD_TYPES = {
   11: { h: 100, top: '#7d776c', side: '#5b554c', face: 'rock' },                   // the cliff: rock as high as the tower's roof, and so past the highest ledge he climbs (climbMax, 82): from the ground only free climbing goes up it (from the terrace, 46, its top is a ledge within his reach, as the roof's is)
   12: { h: 84, top: '#4a4458', side: '#6a6078', face: 'stone' },                 // a buttress against the yard's north wall, to dive into: too high for its top to be caught after the bonk (a lip is caught within 36 of his feet, and a jump and a dive take them 38 up)
   13: { h: 12, top: '#b8a888', side: '#7c6e58', face: 'stone' }, 14: { h: 24, top: '#b0a080', side: '#766850', face: 'stone' }, 15: { h: 48, top: '#a89878', side: '#70624c', face: 'stone' },
-  16: { h: 68, top: '#a09070', side: '#6a5c46', face: 'stone' }, 17: { h: 80, top: '#988868', side: '#645640', face: 'stone' } };   // (13 to 17: the drop garden's tops, ever higher: 12, 24, 48, 68 and 80. The fourth is 68 and not 64: a landing is 1, a hand to the ground or a roll, from a fall worth 64, and a run off a top of 64 is worth 63.95 by the step he leaves it on: .9999, and neither came. 68 is over it and under the fall that hurts, 72)
-const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, T: 9, B: 10, R: 11, W: 12, 4: 13, 5: 14, 6: 15, 7: 16, 8: 17, '~': { floor: 'deep', block: true }, '-': { floor: 'water' }, ',': { floor: 'sand' }, g: { floor: 'tall' }, '@': 'hero' };
+  16: { h: 68, top: '#a09070', side: '#6a5c46', face: 'stone' }, 17: { h: 80, top: '#988868', side: '#645640', face: 'stone' },   // (13 to 17: the drop garden's tops, ever higher: 12, 24, 48, 68 and 80. The fourth is 68 and not 64: a landing is 1, a hand to the ground or a roll, from a fall worth 64, and a run off a top of 64 is worth 63.95 by the step he leaves it on: .9999, and neither came. 68 is over it and under the fall that hurts, 72)
+  18: hill(16, 0, 'e'), 19: hill(32, 16, 'e'), 20: hill(32), 21: hill(32, 16, 'w'), 22: hill(16, 0, 'w'),   // (18 to 22: a long hill, the plan's D1: up two cells to a level top, 32, and down its far side: 16 a cell, a grade of 1)
+  23: hill(8, 0, 'e'), 24: hill(16, 8, 'e'), 25: hill(24, 16, 'e'), 26: hill(32, 24, 'e'), 27: hill(32, 0, 'e') };   // (23 to 26: a gentle ramp to the same height in four cells, a grade of a half; 27: a steep one beside it, the whole 32 in one cell, a grade of 2)
+const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, T: 9, B: 10, R: 11, W: 12, 4: 13, 5: 14, 6: 15, 7: 16, 8: 17, e: 18, E: 19, M: 20, D: 21, d: 22, p: 23, q: 24, r: 25, s: 26, S: 27, '~': { floor: 'deep', block: true }, '-': { floor: 'water' }, ',': { floor: 'sand' }, g: { floor: 'tall' }, '@': 'hero' };
 function yardRows() {
   const g = Array.from({ length: YH }, () => Array(YW).fill('.'));
   const fill = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (r >= 0 && r < YH && c >= 0 && c < YW) g[r][c] = ch; };
@@ -940,6 +945,8 @@ function yardRows() {
   fill(44, 1, 44, 1, 'W'); fill(43, 1, 43, 1, 'L');                     // a buttress in the north-east corner, at the end of a clear run north: the wall a sprint, a long jump and a dive bonk off (the plan's C6), and west of it a lower one (52) whose lip a jump at it catches: there the catch wins
   fill(35, 11, 38, 14, 'g');                                            // a patch of long grass south of the terrace: a crouch sneaks in it (the floor tag 'tall')
   DROPS.forEach(([c0, ch]) => fill(c0, 1, c0 + 1, 3, ch));                // the drop garden, against the north wall of the east strip: five tops, each two cells by three, rising westward from its east end
+  fill(48, 11, 48, 13, 'e'); fill(49, 11, 49, 13, 'E'); fill(50, 11, 52, 13, 'M'); fill(53, 11, 53, 13, 'D'); fill(54, 11, 54, 13, 'd');   // the hills, in the east strip south of the drop garden (the plan's D1): a long hill three cells wide, up two cells to a level top and down its far side, with a clear run at it from the west
+  ['p', 'q', 'r', 's'].forEach((ch, i) => fill(48 + i, 16, 48 + i, 17, ch)); fill(51, 18, 51, 19, 'S'); fill(52, 16, 53, 19, 'M');   // and south of it a gentle ramp, four cells long, with a steep one beside it, one cell long, to the same top: the gentle one's south flank rises from the floor beside the way to the steep one
   fill(0, 0, YW - 1, 0, '#'); fill(0, YH - 1, YW - 1, YH - 1, '#'); fill(0, 0, 0, YH - 1, '#'); fill(YW - 1, 0, YW - 1, YH - 1, '#');
   g[18][16] = '@';                                                      // the start: in the open, between the poles and the beam
   return g.map(row => row.join(''));
@@ -974,7 +981,7 @@ const TALL = { base: '#3f8a45', dark: '#2f6e38', light: '#57a85a' };
 let tufts = [];
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing'], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
-  [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(15), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T]];
+  [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(15), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T], [C(51), C(14.5), 46, 'hills', 7 * T]];
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
 // letter from above)
 // (a fifth number is a station's own reach, where it is wider than a sign's 3.5 cells: the drop garden is ten cells long)
@@ -983,7 +990,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
 const YARD_SPOTS = { vault: [C(25.5), C(19.5), 0, -Math.PI / 2], terrace: [C(35.5), C(4.5), 46, Math.PI / 2],
   roof: [C(32), C(5), 100, 0], bank: [C(2.5), C(1), 0, 0], cliff: [C(40), 9 * T, 0, -Math.PI / 2],
   glide: [C(41), C(3), 100, Math.PI / 2], bonk: [C(44), C(5), 0, -Math.PI / 2], grass: [C(36.5), C(15.5), 0, -Math.PI / 2],
-  drops: [C(50.5), C(6.5), 0, -Math.PI / 2] };
+  drops: [C(50.5), C(6.5), 0, -Math.PI / 2], hills: [C(45.5), C(12), 0, 0] };
 E.SHAPES.pgRaft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };
 E.SHAPES.pgBenchBack = { parts: [['box', 'oak', [0, 0, 0], [26, 3.5, 5]]] };   // a bench: what is solid of it is its back half (he sits with his legs over the front)
 E.SHAPES.pgBench = { parts: [['box', 'oak', [0, 1.75, 3.6], [26, 7, 1.4]], ['mirror', 'x', ['box', 'granite', [9.5, 1.75, 0], [3, 6, 3.6]]]] };   // (and what is drawn of it: a plank on two stones)
@@ -1098,6 +1105,7 @@ function toSpot(id) {
   if (PS.place === 'side') {
     for (const c of crates) if (c.heldBy) Object.assign(c, { heldBy: null, thrown: null, solid: undefined });   // (a crate he held falls where it is, solid again)
     hero = sideBody(s); swingCool = 0; game.follow(hero, { z: 24, lead: 20 });
+    if (rig && rig.snap) rig.snap(hero.rigState());   // (his figure with it, in the pose of a stand there and nothing left of what it was doing: the plan's B2)
     return true;
   }
   if (PS.version !== 'new') return false;
@@ -1105,6 +1113,7 @@ function toSpot(id) {
   find = null; lockOn = false; guard = false; hardT = 0; coil.on = coil.armed = false; hp = { n: 3, t: 0 }; if (RC && RC.playing) RC.stop(0);   // (out of hearts and lying there too: he is whole again and the fall's clip lets go of him)
   Object.assign(bow, { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; gest = null; hideWheels();   // (what he has ready stays his: a reset point is a place, not a new visit)
   mover = makeMover(s[0], s[1], s[3], s[2]);
+  if (yrig && yrig.snap) yrig.snap(mover.rigState());   // (his figure with it, in the pose of a stand there and nothing left of what it was doing: the plan's B2, rig.snap. A body that is no person's has none)
   return true;
 }
 /** the open floor nearest (x, y) at the ground's level, clear of the yard's things: where the game's hero can stand. He
