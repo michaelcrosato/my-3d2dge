@@ -5285,6 +5285,14 @@ class Humanoid {
       }
     }, { bias: .6 });
   }
+  /** what poses it now, layer by layer (E.Humanoid.LAYERS): [{ name, layer, w }], each thing whose weight w is over 0 (to 1, and
+   *  a landing to 1.5), its name the state key that asks for it ('pose kneel' and 'stance ready' by key and value; a game's
+   *  own pose by its id). For a tool that shows how a pose is made; it changes nothing */
+  layers() {
+    const on = []; for (const [name, layer, f] of HUMANOID_WEIGHTS) { const w = +f(this) || 0; if (w > 0) on.push({ name, layer, w }); }
+    for (const id in this._ownW) if (this._ownW[id] > 0) on.push({ name: 'pose ' + id, layer: 'action', w: this._ownW[id] });
+    return on.sort((a, b) => Humanoid.LAYERS.indexOf(a.layer) - Humanoid.LAYERS.indexOf(b.layer));
+  }
   /** skeleton overlay for debugging, draws straight into the buffer */
   debug(r) {
     const J = this.J, g = r.tgt, [ox, oy] = r.w(this.x, this.y, this.z);
@@ -5378,6 +5386,25 @@ HUMANOID_HATS.pointed = h => {
   const a = Sp(J.head, R * .2, -R * .95, R * .45), b = Sp(J.head, R * .2, R * .95, R * .45), f = Sp(J.head, R * .75, 0, R * .5), k = Sp(J.head, -R * .9, 0, R * .25), tip = Sp(J.head, -R * 2.3, 0, R * 1.6);
   px.poly(g, [f, k, tip], c); px.poly(g, [a, b, tip], c); px.line(g, a[0], a[1], b[0], b[1], dk); px.line(g, f[0], f[1], k[0], k[1], dk);
 };
+// whose each weight is: [its name, its layer, the weight now]. A name is the state key that asks for it, where there is one.
+// In the order of the layers; inside the solve and after it they are laid in an older order of their own (update says why)
+const HUMANOID_WEIGHTS = (() => {
+  const f = k => r => r[k], a = k => r => r._acW && r._acW[k], p = k => r => r.poseW && r.poseW[k], own = (n, w) => [n, w];
+  return [
+    ...[own('walk', r => Math.min(1, r._spW)), own('gait', f('_gaitW')), own('sprint', f('_sprintW')), own('crouch', f('_sneakW')), own('air', f('_airW')), own('climb', f('_climbW')), own('hang', f('_hangW')), own('shimmy', a('shimmy')), own('pole', f('_poW')), own('swing', f('_swingW')),
+      own('swim', f('_swimW')), own('crawl', r => Math.max(r._crawlW || 0, r._kneesW || 0)), own('slide', a('slide')), own('skid', a('skid')), own('wallslide', a('wall')), own('sit', a('sit')), own('doze', a('doze')), own('balance', a('balance')), own('wade', f('_wadeG')), own('limp', f('_limpW')), own('tired', f('_tirW')), own('down', f('downW'))].map(([n, w]) => [n, 'base', w]),
+    ...[own('attack', f('_armW')), own('point', f('_pointW')), own('dash', f('_dashW')), ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block'].map(k => own('pose ' + k, p(k))), own('stance guard', f('_stW')), own('stance ready', f('_rdW')), own('sheathe', f('_sheW')),
+      own('flip', f('_flpW')), own('tuck', a('tuck')), own('reach', a('reach')), own('slam', a('slam')), own('leap', a('leap')), own('dive', a('dive')), own('push', a('push')), own('pull', a('pull')), own('hold', a('hold')), own('toss', a('toss')), own('clip', r => r.mocap ? r.mocapW === undefined ? 1 : r.mocapW : 0)].map(([n, w]) => [n, 'action', w]),
+    ...[own('hurt', f('hurtW')), own('land', f('_landW')), ...['spring', 'teeter', 'look', 'stretch', 'tap', 'pant', 'flail'].map(k => own(k, a(k)))].map(([n, w]) => [n, 'reaction', w]),
+    ['ground', 'contact', r => r._gf ? 1 - r._airW : 0], ['lengths', 'contact', f('_gaitW')],
+    ['lookAt', 'secondary', r => Math.max(Math.abs(r.headYaw) / 1.25, Math.abs(r.headPitch) / .7)], ['cape', 'secondary', r => r.capeL ? 1 : 0], ['hair', 'secondary', r => r._hairPts ? 1 : 0], ['trail', 'secondary', r => r.trail.length ? 1 : 0]
+  ];
+})();
+/** the layers a Humanoid is posed in, in their order: 'base' (what the body is doing: it walks, climbs, swims, sits), 'action'
+ *  (a blow, a held pose, a dive, a clip), 'reaction' (a flinch, a landing, a teeter), 'contact' (feet on their ground, arms
+ *  and legs at their lengths) and 'secondary' (the head's look, the cape, the hair, the weapon's trail). rig.layers() says
+ *  what is on in each now */
+Humanoid.LAYERS = ['base', 'action', 'reaction', 'contact', 'secondary'];
 /** the weapons a Humanoid may hold, by id: the built-ins (sword, gun, staff) and a game's own */
 Humanoid.weapons = HUMANOID_WEAPONS;
 /** the hats a Humanoid may wear, by id: the built-ins (cap, band, crown, helmet, pointed) and a game's own */
@@ -7968,6 +7995,18 @@ Object.assign(Platformer.prototype, {
     return false;
   }
 });
+// their weights a step on (_movePose's): returns the sum of the moves' own (_acW), as it always was summed
+function _moveWeigh(dt, s) {
+  const knees = s.crawl === 'knees', crawl = !!s.crawl && !knees, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
+  if (swim) this._afl = !!s.afloat;
+  this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._kneesW = approach(this._kneesW || 0, knees ? 1 : 0, dt * (knees ? 5 : 6.5)); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
+  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0, spring: 0, pull: 0 }); let aw = 0;
+  if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide || s.pull) { this._lvD = typeof (s.push || s.wallslide || s.pull) === 'number' ? s.push || s.wallslide || s.pull : 4.5; this._lvG = s.gripZ === undefined ? undefined : s.gripZ / (this.o.size || 1); }
+  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
+    ['push', !!s.push, 10], ['pull', !!s.pull, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10], ['spring', s.spring, 22]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+  if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
+  return aw;
+}
 // the rig's poses for the moves (Humanoid.update calls it after the pose is solved): crawl (prone, elbows and knees
 // working; crawl: 'knees': up on its hands and knees, each put down and carried back under it at the speed it goes), swim (level in the water, arms stroking, legs fluttering; afloat: at the surface, sunk into it; room:
 // [ahead, behind], how near a wall is to its middle each way, and it lies clear of it), swing (hands up on the rope or bar, the body
@@ -7983,14 +8022,7 @@ Object.assign(Platformer.prototype, {
 // hands on the knees), shimmy (with hang: along the lip, 1 to its right, -1 to its left: hand over hand), spring (0..1:
 // springing up off what it stomped, the knees snatched up and the arms flung out wide)
 function _movePose(dt, s) {
-  const knees = s.crawl === 'knees', crawl = !!s.crawl && !knees, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
-  if (swim) this._afl = !!s.afloat;
-  this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._kneesW = approach(this._kneesW || 0, knees ? 1 : 0, dt * (knees ? 5 : 6.5)); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
-  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0, spring: 0, pull: 0 }); let aw = 0;
-  if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide || s.pull) { this._lvD = typeof (s.push || s.wallslide || s.pull) === 'number' ? s.push || s.wallslide || s.pull : 4.5; this._lvG = s.gripZ === undefined ? undefined : s.gripZ / (this.o.size || 1); }
-  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
-    ['push', !!s.push, 10], ['pull', !!s.pull, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10], ['spring', s.spring, 22]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
-  if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
+  const aw = _moveWeigh.call(this, dt, s), A = this._acW, crawl = !!s.crawl && s.crawl !== 'knees', swim = !!s.swim, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
   const cw = this._crawlW, sw = this._swimW, gw = this._swingW; if (!(sw > 0)) this._swBk = 0;
   const kw = this._kneesW;
   if (!(cw > 0 || sw > 0 || gw > 0 || aw > 0 || kw > 0)) return;
@@ -7998,7 +8030,7 @@ function _movePose(dt, s) {
   this._travPh = (this._travPh || 0) + dt * (swim ? 3.2 + (s.stroke || 0) * 6 : crawl ? 2 + sp * 5 : 4);
   const ph = this._travPh, mix = (k, p, w) => { J[k] = V3.lerp(J[k], p, w); }, turns = [];   // (turns: what moved the joints, done to the hair and cape too)
   const turn = (a, pz, up = 0, fwd = 0) => { const c = Math.cos(a), sn = Math.sin(a); turns.push(q => { const z = q[2] - pz; return [q[0] * c - z * sn + fwd, q[1], q[0] * sn + z * c + pz + up]; }); for (const k in J) { const q = J[k]; if (q && k !== 'bladeDir') J[k] = turns[turns.length - 1](q); } };
-  // prone (crawl) and level (swim): limbs set in the standing frame, then the body turned forward about the hips
+  // (the base) prone (crawl) and level (swim): limbs set in the standing frame, then the body turned forward about the hips
   for (const [w, tilt, lift, kind] of [[cw, 1.48, .5, 'crawl'], [sw, 1.32, 0, 'swim']]) {
     if (!(w > 0)) continue;
     const hz = J.hipC ? J.hipC[2] : o.hipZ, top = J.shC ? J.shC[2] : hz + o.torso;
@@ -8021,7 +8053,7 @@ function _movePose(dt, s) {
     }
     turn(a, pz, kind === 'crawl' ? (lift - low) * w : (this._afl ? -pz - 3 : o.hipZ * .35 - (pz - low) * .15) * w, fwd);   // (afloat: the surface is at its feet's height, and it lies in it)
   }
-  // on hands and knees (crawl: 'knees'): the body turned level over its knees, then each hand and knee put down on the
+  // (the base) on hands and knees (crawl: 'knees'): the body turned level over its knees, then each hand and knee put down on the
   // ground and carried back under it at the speed it goes, a hand and the other side's knee together
   if (kw > 0) {
     const e = kw * kw * (3 - 2 * kw), hz = J.hipC ? J.hipC[2] : o.hipZ, v = Math.hypot(s.vx || 0, s.vy || 0) / (o.size || 1), A = o.legUpper * .52, duty = .62;
@@ -8050,7 +8082,7 @@ function _movePose(dt, s) {
     }
     if (J.bladeDir) { const d = V3.lerp(J.bladeDir, [.82, .56, .08], e), l = Math.hypot(d[0], d[1], d[2]) || 1; J.bladeDir = [d[0] / l, d[1] / l, d[2] / l]; }   // (a blade in its hand lies along the ground, ahead and out)
   } else if (this._gc) this._gc = null;
-  // a swing: hands up together over the head, the body hanging below them, turned about them by the swing's angle
+  // (the base) a swing: hands up together over the head, the body hanging below them, turned about them by the swing's angle
   if (gw > 0) {
     const top = (J.head ? J.head[2] : o.hipZ + o.torso) + o.headR + armL * .55, move = !!s.swingMove, pace = typeof s.swingMove === 'number', R = armL * .5;
     if (pace) this._hohP = (this._hohP || 0) + dt * Math.abs(s.swingMove) / (o.size || 1) / (4 * R);   // (a hand's turn: the body's way under it, then its reach ahead)
@@ -8070,24 +8102,24 @@ function _movePose(dt, s) {
     const low = a => { const c = Math.cos(a), sn = Math.sin(a); let m = 1e9; for (const k in J) { const q = J[k]; if (q && k !== 'bladeDir') m = Math.min(m, q[0] * sn + (q[2] - hz) * c + hz - (k === 'head' ? o.headR : 0)); } return m; };   // the lowest it would reach, turned by a about the hips
     for (const side of [-1, 1]) {
       const S = side > 0 ? 'R' : 'L';
-      // a flip's tuck: knees to the chest, hands on the shins
+      // (an action) a flip's tuck: knees to the chest, hands on the shins
       if (A.tuck > 0) limb(S, A.tuck, [U * .8 + 1.2, side * (hh + 1.6), hz + U * .25 - 2], [U * .3, side * (sh + 1.6), hz + o.torso * .45], [U * .8, side * (hh + .5), hz + U * .3], [U * .8 - L * .3, side * hh, hz + U * .3 - L * .92]);
-      // a chain's second jump: arms thrown up and wide, the right knee lifted
+      // (an action) a chain's second jump: arms thrown up and wide, the right knee lifted
       if (A.reach > 0) limb(S, A.reach, [1, side * (sh + 4.2), top + armL * .72], [.2, side * (sh + 2.6), top + armL * .25], side > 0 ? [U * .75, hh, hz - U * .5] : [.6, -hh, hz - U * .98], side > 0 ? [U * .75 - 1.2, hh, hz - U * .5 - L * .95] : [-2.2, -hh, hz - U - L * .93]);
-      // springing off a stomp: the knees snatched up under it, the arms flung out wide
+      // (a reaction) springing off a stomp: the knees snatched up under it, the arms flung out wide
       if (A.spring > 0) limb(S, A.spring, [.8, side * (sh + armL * .8), top + armL * .34], [.3, side * (sh + armL * .42), top + armL * .05], [U * .7, side * (hh + 1.3), hz - U * .24], [U * .2, side * (hh + .7), hz - U * .24 - L * .82]);
-      // a slam's drop: seated, legs out ahead and down, arms trailing up
+      // (an action) a slam's drop: seated, legs out ahead and down, arms trailing up
       if (A.slam > 0) limb(S, A.slam, [-1.5, side * (sh + 2), top + armL * .85], [-.6, side * (sh + 1.6), top + armL * .4], [U * .8, side * (hh + .8), hz - U * .15], [U * .8 + L * .55, side * (hh + .5), hz - U * .15 - L * .8]);
     }
     if (A.slam > 0) { const a = .18 * A.slam; turn(a, hz, -low(a) * A.slam); }
-    // a long jump: one arm thrown ahead, the legs split, the body pitched forward; falling, the back leg comes through
+    // (an action) a long jump: one arm thrown ahead, the legs split, the body pitched forward; falling, the back leg comes through
     if (A.leap > 0) {
       const w = A.leap, k = this._leapK = s.leap ? clamp(-(s.vz || 0) / 220, 0, 1) : this._leapK || 0, lp = (a, b) => V3.lerp(a, b, k);   // (k: kept as it lands, so the legs don't swing back)
       limb('R', w, [armL * .78, sh + .8, top + armL * .3], [armL * .36, sh + 1.2, top + .4], lp([-U * .45, hh, hz - U * .85], [U * .7, hh, hz - U * .55]), lp([-U * .45 - L * .9, hh, hz - U * .85 - L * .15], [U * .7 + L * .6, hh, hz - U * .55 - L * .72]));
       limb('L', w, lp([-armL * .6, -sh - .8, top - armL * .5], [armL * .6, -sh - .8, top - 1]), lp([-armL * .3, -sh - 1.4, top - armL * .2], [armL * .25, -sh - 1.4, top - 1.5]), [U * .85, -hh, hz - U * .35], [U * .85 + L * .7, -hh, hz - U * .35 - L * .6]);
       turn(-(.5 - .22 * k) * w, hz);
     }
-    // a dive and its slide: arms stretched past the head, legs straight behind; the body along its flight, or down on its front
+    // (an action, then the base) a dive and its slide: arms stretched past the head, legs straight behind; the body along its flight, or down on its front
     const pw = Math.min(1, A.dive + A.slide);
     if (pw > 0) {
       const th = typeof s.dive === 'number' ? s.dive : this._diveA || 0; this._diveA = dive ? lerp(this._diveA === undefined ? th : this._diveA, th, Math.min(1, dt * 12)) : this._diveA;
@@ -8096,7 +8128,7 @@ function _movePose(dt, s) {
       turn(a, hz, (.7 - low(a)) * sl * pw - o.hipZ * .35 * (1 - sl) * pw);
       if (J.bladeDir && J.handR && J.elbowR && this._gaitW > .5) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, V3.norm(V3.sub(J.handR, J.elbowR)), pw));   // (with the natural gait a blade in its hand points along its arm, not at the ground)
     }
-    // a skid: the body thrown forward against its slide, the feet braking out ahead of it (behind its facing), arms wide
+    // (the base) a skid: the body thrown forward against its slide, the feet braking out ahead of it (behind its facing), arms wide
     if (A.skid > 0 && !(this._gaitW > .5)) {
       const w = A.skid; turn(-.42 * w, 0);
       limb('L', w, [armL * .55, -sh - 2.4, top - 2.5], [armL * .2, -sh - 1.8, top - 3.2], [-1.2, -hh, U * .82], [-5.6, -hh - .2, 0]);
@@ -8124,25 +8156,25 @@ function _movePose(dt, s) {
     // the body bent to it at the hips, the legs left where they were
     const low2 = at => this._lvG === undefined ? 0 : clamp((top - at - this._lvG + 1.5) / 10, 0, 1.2);
     const stoop = a => { const ks = ['kneeL', 'footL', 'kneeR', 'footR'], legs = ks.map(k => J[k]); turn(-a, hz); ks.forEach((k, i) => { if (legs[i]) J[k] = legs[i]; }); };
-    // pushing: leant into the wall d ahead, the hands flat on it, the feet working behind
+    // (an action) pushing: leant into the wall d ahead, the hands flat on it, the feet working behind
     if (A.push > 0) {
       const w = A.push, lo = low2(3.4); if (lo > 0) stoop(.5 * lo * w);
       turn(-.26 * w, 0, 0, -(d + 5.6) * w);
       for (const side of [-1, 1]) { const S = side > 0 ? 'R' : 'L', hand = [d - .3, side * sh * .7, top - 3.4 - lo * 10 + side * .6]; if (lo > 0) arm(S, side, w, hand); else limb(S, w, hand, [d - 5, side * (sh + 1.2), top - 5.6]); }
     }
-    // pulling: leant back from the block d ahead, the arms out straight, the hands holding on to it
+    // (an action) pulling: leant back from the block d ahead, the arms out straight, the hands holding on to it
     if (A.pull > 0) {
       const w = A.pull, lo = low2(4.2); if (lo > 0) stoop(.8 * lo * w);
       turn(.3 * w, 0, 0, (d - .3 - armL * .92 + top * Math.sin(.3)) * w);   // (its feet as far from the block as its arms reach from where its shoulders come to be)
       for (const side of [-1, 1]) arm(side > 0 ? 'R' : 'L', side, w, [d - .3, side * sh * .7, top - 4.2 - lo * 10]);
     }
-    // sliding down the wall d ahead: a hand and a foot on it, the other leg hanging
+    // (the base) sliding down the wall d ahead: a hand and a foot on it, the other leg hanging
     if (A.wall > 0) {
       const w = A.wall; turn(.08 * w, hz, 0, (d - 7) * w);
       limb('R', w, [d - .3, sh * .6, top + 5.5], [d - 3.2, sh + 1.6, top + 1.2], [d - 2.4, hh + 2.6, hz - 1.6], [d - .5, hh, hz - 5.6]);
       limb('L', w, [d - .3, -sh * .6, top - 1], [d - 4, -sh - 1.6, top - 4], [d - 6.4, -hh, Math.max(L, hz - U * .95)], [d - 5.6, -hh, Math.max(.4, hz - U * .95 - L * .93)]);
     }
-    // teetering: swaying out over the drop, the arms wheeling
+    // (a reaction) teetering: swaying out over the drop, the arms wheeling
     if (A.teeter > 0) {
       const w = A.teeter, t = this._lvT || 1; turn(-t * (.14 + .1 * Math.sin(ph * 1.7)) * w, 0);
       for (const side of [-1, 1]) {
@@ -8150,20 +8182,20 @@ function _movePose(dt, s) {
         limb(S, w, [q[0] + Math.cos(p) * r, side * (sh + 1.6), q[2] + Math.sin(p) * r], [q[0] + Math.cos(p - .5) * r * .5, side * (sh + 1.2), q[2] + Math.sin(p - .5) * r * .5]);
       }
     }
-    // looking up: leant back, a hand shading the eyes
+    // (a reaction) looking up: leant back, a hand shading the eyes
     if (A.look > 0 && J.head) {
       const w = A.look, R = o.headR; turn(.07 * w, 0); const hd = J.head;
       mix('head', [hd[0] - .9, hd[1], hd[2] + .3], w); const lh = o.weapon && (this._gaitW || 0) > 0 ? -1 : 1;   // (the natural gait's: with a weapon in its right hand the left one shades its eyes, and the blade stays off its face)
       limb(lh > 0 ? 'R' : 'L', w, [hd[0] + R + .4, lh * 1.2, hd[2] + R * .95], [hd[0] + 1.2, lh * (sh + 3.6), hd[2] + R * .5]);
     }
-    // a stretch: leant back, the arms reaching overhead
+    // (a reaction) a stretch: leant back, the arms reaching overhead
     if (A.stretch > 0) {
       const w = A.stretch; turn(.08 * w, 0);
       for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', w, [-1.2, side * 2.8, top + armL * .97], [-.8, side * (sh + 1.2), top + armL * .5]);
     }
-    // a foot tapping (with pose 'hips')
+    // (a reaction) a foot tapping (with pose 'hips')
     if (A.tap > 0 && J.footR && J.kneeR) { const w = A.tap, f = J.footR, n = J.kneeR, k = Math.max(0, Math.sin(ph * 2.2)); mix('footR', [f[0] + 2.4, f[1] + .8, f[2] + k * 1.7], w); mix('kneeR', [n[0] + 1.6, n[1] + .5, n[2] + k * .6], w); }
-    // sitting on the ground: knees up, hands on them; dozing, slumped forward, the head nodding, the eyes shut
+    // (the base) sitting on the ground: knees up, hands on them; dozing, slumped forward, the head nodding, the eyes shut
     if (A.sit > 0) {
       const w = A.sit, dz = A.doze, z0 = 2.4, x0 = -2.5 * w, nod = Math.sin(ph * .45), legs = ['kneeL', 'footL', 'kneeR', 'footR'].map(k => J[k]);   // (the legs fold where they stand: the feet stay on the ground)
       turn((-.03 - (.26 + .05 * nod) * dz) * w, hz, (z0 - hz) * w, x0);
@@ -8174,12 +8206,12 @@ function _movePose(dt, s) {
       }
       if (dz > 0 && J.head) { mix('head', [J.head[0] + 1.4, J.head[1], J.head[2] - 1.3 + .3 * nod], dz * w); if (dz > .5) this.blink = -.01; }
     }
-    // along a beam: the arms out wide, tipping one way and the other as it finds its balance
+    // (the base) along a beam: the arms out wide, tipping one way and the other as it finds its balance
     if (A.balance > 0) {
       const w = A.balance, k = Math.sin(ph * 1.3) * .2 + Math.sin(ph * 2.9) * .06;
       for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', w, [.6, side * (sh + armL * .93), top - .8 + side * k * armL], [.3, side * (sh + armL * .48), top - .5 + side * k * armL * .5]);
     }
-    // along the lip it hangs from: each hand holds, then reaches on (the leading one first), the legs swinging after
+    // (the base) along the lip it hangs from: each hand holds, then reaches on (the leading one first), the legs swinging after
     if (s.shimmy) { this._shD = Math.sign(s.shimmy); this._shP = (this._shP || 0) + dt * 12 * Math.min(1, Math.abs(s.shimmy)); }
     if (A.shimmy > 0) {
       const w = A.shimmy, d = this._shD || 1, p = this._shP || 0, sway = Math.sin(p);
@@ -8192,7 +8224,7 @@ function _movePose(dt, s) {
         if (f) mix('foot' + S, [f[0], f[1] - d * 1.5 - sway * 1.1, f[2] + (side === d ? .6 : 0)], w);
       }
     }
-    // out of breath: bent over from the hips, the hands on the knees, the back heaving (the feet stay where they stand)
+    // (a reaction) out of breath: bent over from the hips, the hands on the knees, the back heaving (the feet stay where they stand)
     if (A.pant > 0) {
       const w = A.pant, br = Math.sin(ph * 2.4), legs = ['kneeL', 'footL', 'kneeR', 'footR'].map(k => J[k]);
       turn((-.62 - .06 * br) * w, hz, -1.4 * w, -1.6 * w);
@@ -8204,7 +8236,7 @@ function _movePose(dt, s) {
       }
       if (J.head) mix('head', [J.head[0] + .5, J.head[1], J.head[2] - .9 + .3 * br], w);
     }
-    // a long fall: the arms wheeling overhead, the legs pedalling
+    // (a reaction) a long fall: the arms wheeling overhead, the legs pedalling
     if (A.flail > 0) {
       const w = A.flail;
       for (const side of [-1, 1]) {
@@ -8212,7 +8244,7 @@ function _movePose(dt, s) {
         limb(side > 0 ? 'R' : 'L', w, [Math.cos(p) * armL * .55, side * (sh + 3), top + armL * (.5 + .32 * Math.sin(p))], [Math.cos(p) * armL * .22, side * (sh + 2.4), top + armL * .12], [2.4 + Math.sin(p) * 2.6, side * hh, hz - U * .78], [Math.sin(p) * 4.6 - 1.2, side * hh, Math.max(.6, hz - U * .78 - L * .86 + Math.cos(p) * 1.4)]);
       }
     }
-    // holding a thing (hold: [ahead, up, half its width, its height] from the feet, in the world's units): bent to it
+    // (an action) holding a thing (hold: [ahead, up, half its width, its height] from the feet, in the world's units): bent to it
     // while it is low, the hands on its sides; under it, the arms up, once it is over the head. A throw swings them down
     if (s.hold && s.hold.length) this._hold = s.hold; if (s.toss) this._tossP = +s.toss;
     const hd = this._hold, tp = A.toss > 0 ? this._tossP || 0 : 0;
@@ -8226,7 +8258,7 @@ function _movePose(dt, s) {
         if (k > 0 && ft) { J['foot' + S] = ft; mix('knee' + S, [ft[0] + U * .62, side * (hh + .9), (hz - U * .5 * k) * .55], Math.min(1, k * w * 1.5)); }   // (the feet stay where they stand)
       }
     }
-    // a throw: the arms swung from overhead down ahead, the body thrown after them, a step into it
+    // (an action) a throw: the arms swung from overhead down ahead, the body thrown after them, a step into it
     if (A.toss > 0) {
       const w = A.toss, e = 1 - (1 - tp) * (1 - tp), a = lerp(1.75, -.55, e), feet = ['L', 'R'].map(S => J['foot' + S]);
       turn(-.34 * Math.sin(Math.min(1, e * 1.15) * Math.PI * .5) * w, hz);
