@@ -2776,7 +2776,9 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *                 It may set rig.spin, a turn of the whole body. Mocap.action(set, clip, o) makes an entry out of a clip
  *      mask       what of the figure it moves: 'all' (or left out), 'upper', 'arm' (the side's), 'armL', 'armR', 'head'
  *      side       1 or -1: the hand it uses (the play's option wins)
- *      fade .06, out .1   seconds its pose eases in, and lets go over whatever comes next
+ *      fade .06, out .1   seconds its pose eases in, and lets go over whatever comes next. Half way between two poses a hand goes round the
+ *                 chest, not through it (straight, where the body itself turns over or both hands hold one thing), the elbow turns about
+ *                 the arm, and every limb keeps its length
  *      loop       goes round until it is let go;  stay: holds its last moment until it is let go
  *      rank       'gesture', 'work' (or left out), 'move', 'hit': a higher one takes its place at any moment, one of its own rank
  *                 in a cancel beat (any beat, when it names none)
@@ -2791,7 +2793,8 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *                 (A.finished: it ran to its end). The play's own on is called beside it
  *      word       it answers the state's word of its own name: true (the word's value names a beat, or, anything else that is
  *                 true, runs it from its start), or v => how far through the whole it is, 0..1, or { all, beat, u, side }, for
- *                 a word that counts or names a side (stumble: v => v; headHit, dying away from 1: v => 1 - v; slipHand: v => ({ side: v }))
+ *                 a word that counts or names a side (stumble: v => v; headHit, dying away from 1: v => 1 - v; slipHand: v => ({ side: v })).
+ *                 It is given the whole state too, (v, s) =>, and null says not now
  *      instead    [word, ...]: words of the state passed over while a word's entry shows (today's stand-ins for it)
  *      setup, at, safe, hold: for an action that moves the body along a way of its own (section 17b). With a pose, setup may change the
  *                 seconds of its beats, not their names
@@ -2812,6 +2815,26 @@ const meets = (a, b) => !a || !b || a.some(k => b.includes(k));
 const maskOf = (e, side) => !e.mask || e.mask === 'all' ? null : MASKS[e.mask === 'arm' ? side < 0 ? 'armL' : 'armR' : e.mask] || null;
 const wayOf = e => e.beats.reduce((a, b) => a + b[1], 0);
 const easeW = w => w * w * (3 - 2 * w);
+// an arm or a leg half way between two of its poses. A hand goes round the chest, by an angle, a distance from the spine and a height, the way it
+// would with the arm at its side and in front; a foot goes straight. The elbow turns about the line from the shoulder to the hand. Both angles are counted
+// from the way the limb is made for, so a pose is never reached by way of the chest, or of an elbow bent backward, and a limb that is nearly straight, or a
+// hand close to the spine, has little to say about the way. Where the two trunks lie 60 degrees apart and more the hand goes straight: there is no one
+// chest to go round. [from, its bend, to, its lengths, the way it bends, a hand's side]
+const LIMBS = [['shL', 'elbowL', 'handL', 'armUpper', 'armLower', [-.4, -1, -.8], -1], ['shR', 'elbowR', 'handR', 'armUpper', 'armLower', [-.4, 1, -.8], 1], ['hipL', 'kneeL', 'footL', 'legUpper', 'legLower', [1, -.3, .35], 0], ['hipR', 'kneeR', 'footR', 'legUpper', 'legLower', [1, .3, .35], 0]];
+const crossOf = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], part = (a, b, w) => { const x = a * (1 - w), y = b * w; return x + y > 1e-9 ? y / (x + y) : w; };
+// the trunk's own frame: [up the spine, ahead, to the right, the chest]
+const trunkOf = J => { const u = V3.norm(V3.sub(J.shC, J.hipC)), r0 = V3.sub(J.shR, J.shL), r = V3.norm(V3.sub(r0, V3.mul(u, V3.dot(r0, u)))); return [u, crossOf(r, u), r, J.shC]; };
+const roundIt = (T, q, side) => { const d = V3.sub(q, T[3]), f = V3.dot(d, T[1]), r = V3.dot(d, T[2]) * side, a = Math.atan2(r, f) - Math.PI / 4; return [(a < -Math.PI ? a + TAU : a) + Math.PI / 4, Math.hypot(f, r), V3.dot(d, T[0])]; };
+const bendOf = (p, q, e, least) => { const a = V3.sub(q, p), n = V3.norm(V3.sub(e, p)), o = V3.sub(a, V3.mul(n, V3.dot(a, n))); return [n, V3.len(o) > least ? o : [0, 0, 0]]; };   // (a leg as good as straight has no side of its own: _bones's)
+const nearTo = (d, was) => was === undefined ? d : d + TAU * Math.round((was - d) / TAU);   // (a turn once chosen is kept to, whole turns and all)
+const blendLimb = (l, o, A, B, J, w, TA, TB, TJ, round, was) => {   // (A, B: the joints it goes from and to; J: what is shown, its shoulder there already; was: the turns of the step before. Returns this one's)
+  const [p, q, e, up, low, way, side] = l, own = Math.min(1, w * 3), long = (a, b, L) => lerp(V3.len(V3.sub(A[b], A[a])), L, own);   // (its own lengths from a third of the way in, as _bones has them)
+   let dh, end = V3.lerp(A[e], B[e], w);
+  if (side) { const a = roundIt(TA, A[e], side), b = roundIt(TB, B[e], side), t = a[0] + (dh = nearTo(b[0] - a[0], was && was[0])) * part(a[1], b[1], w), r = lerp(a[1], b[1], w), f = r * Math.cos(t), o = r * Math.sin(t) * side, z = lerp(a[2], b[2], w); end = V3.lerp(end, [0, 1, 2].map(i => TJ[3][i] + TJ[0][i] * z + TJ[1][i] * f + TJ[2][i] * o), round * clamp(2 * Math.min(...[0, 1, 2].map(i => V3.dot(TA[i], TB[i]))), 0, 1)); }
+  const a = bendOf(A[p], A[q], A[e], side ? 0 : .15), b = bendOf(B[p], B[q], B[e], side ? 0 : .15), n = V3.norm(V3.sub(end, J[p])), along = (m, v) => { const c = 1 + V3.dot(m, n); return c > 1e-3 ? V3.sub(v, V3.mul(V3.add(m, n), V3.dot(v, n) / c)) : v; };
+  const wy = [0, 1, 2].map(i => TJ[1][i] * way[0] + TJ[2][i] * way[1] + TJ[0][i] * way[2]), x0 = V3.sub(wy, V3.mul(n, V3.dot(wy, n))), x = V3.norm(x0), y = crossOf(n, x), at = v => Math.atan2(V3.dot(v, y), V3.dot(v, x)), va = along(a[0], a[1]), vb = along(b[0], b[1]), k = part(V3.len(va), V3.len(vb), w), ta = at(va), db = nearTo(at(vb) - ta, was && was[1]), c = ta + db * k;
+  [J[q], J[e]] = ik3(J[p], end, long(p, q, o[up]), long(q, e, o[low]), V3.add(V3.mul(x, Math.cos(c)), V3.mul(y, Math.sin(c)))); return [dh, db];
+};
 const copyJ = J => { const out = {}; for (const k in J) out[k] = J[k] && J[k].slice ? J[k].slice() : J[k]; return out; };
 // a figure's body or head frame (mocapTilt's: 3x3, columns forward, right, up) between two; null is upright
 const mixTilt = (A, B, w) => {
@@ -3017,7 +3040,7 @@ Object.assign(Humanoid.prototype, {
     }
     for (const k in s) { const w = s[k] ? ACTIONS[k] : null; if (w && w.word && w.pose && entryOk(k, w)) {
       let v = s[k], u, side = w.side < 0 ? -1 : 1;
-      if (typeof w.word === 'function') { const r = w.word(v), q = r && typeof r === 'object' ? r : { all: r }; if (q.side) side = q.side < 0 ? -1 : 1; u = q.u; v = q.beat || (q.all === undefined ? true : +q.all || 0); } else if (typeof v !== 'string') v = true;
+      if (typeof w.word === 'function') { const r = w.word(v, s); if (r === null) continue; const q = typeof r === 'object' ? r : { all: r }; if (q.side) side = q.side < 0 ? -1 : 1; u = q.u; v = q.beat || (q.all === undefined ? true : +q.all || 0); } else if (typeof v !== 'string') v = true;
       name('word ' + k, w, k, v, u, side, false);
     } }
     // by rank, the body's before a word's, each where no higher one moves a joint of its own
@@ -3037,7 +3060,7 @@ Object.assign(Humanoid.prototype, {
   // lay them over this step's joints (update's, after every pose of the body's own): the pictures of what let go, falling, then what it does now,
   // each rising. hung: what the cape and the hair hang from, taken along. Returns the joints without them, or null when there is nothing on
   _slot(dt, hung) {
-    const X = this._slX, L = this._slL || (this._slL = []), F = this._slF || (this._slF = []), was = this._slP;   // (L: what is on: { key, N: its moment, w: how far in, d: the turn left to it, from: what was letting go where it began, whole under it till it is in, so the body's own never shows between the two }; F: the pictures letting go; was: the last step's)
+    const X = this._slX, L = this._slL || (this._slL = []), F = this._slF || (this._slF = []), was = this._slP;   // (L: what is on: { key, N: its moment, w: how far in, d, t: the turns left to it and to each limb, from: what was letting go where it began, whole under it till it is in, so the body's own never shows between the two }; F: the pictures letting go; was: the last step's)
     for (const a of L.slice()) {   // what was on gives way: its last picture stands still and lets go over its own out
       const N = X.find(n => n.key === a.key); if (N && !N.cut && !(typeof N.key === 'string' && !N.sure && !N.e.loop && a.all !== null && Math.abs(N.all - a.all) > .35)) continue;   // (a leap in a moment given by hand: the same one, begun again)
       L.splice(L.indexOf(a), 1); const n = a.N; if (!was) continue;
@@ -3053,7 +3076,7 @@ Object.assign(Humanoid.prototype, {
       const N = a.N, w = easeW(a.w), J = this.J, sp = this.spin, tl = this.mocapTilt, d = this.downW, fn = typeof N.e.pose === 'string' ? (Humanoid.poses || {})[N.e.pose] : N.e.pose;
       if (fn) {
         this.J = copyJ(bare); this.spin = spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side });
-        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: a.d }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
+        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
       }
       k = Math.max(k, w);
     }
@@ -3065,8 +3088,12 @@ Object.assign(Humanoid.prototype, {
   // a picture ({ J, spin, tilt, down, keys: the joints it moves, null for all }) laid over the joints by w. The joints blend in the body's own
   // frame while it turns to the picture's, the one way round (d: the turn left)
   _lay(P, w) {
-    if (!(w > 0)) return; const J = this.J, all = !P.keys;
-    for (const k of P.keys || Object.keys(P.J)) { const q = P.J[k], j = J[k]; if (q && q.slice) J[k] = !j || w >= 1 ? q.slice() : k === 'bladeDir' ? V3.norm(V3.lerp(j, q, w)) : V3.lerp(j, q, w); }
+    if (!(w > 0)) return; const J = this.J, all = !P.keys, A = w < 1 ? Object.assign({}, J) : null, B = Object.assign({}, J);   // (B: the picture as it will be shown, its mask's joints over what the rest shows)
+    for (const k of P.keys || Object.keys(P.J)) { const q = P.J[k], j = J[k]; if (q && q.slice) { B[k] = q; J[k] = !j || w >= 1 ? q.slice() : k === 'bladeDir' ? V3.norm(V3.lerp(j, q, w)) : V3.lerp(j, q, w); } }
+    if (A) {   // (each limb as it goes, section 11c's blendLimb. round: two hands that are near each other at both ends hold one thing, and go straight)
+      let T = null; const apart = Q => V3.len(V3.sub(Q.handL, Q.handR)), round = (all || (P.keys.includes('handL') && P.keys.includes('handR'))) && A.handL && A.handR && B.handL && B.handR ? clamp(Math.max(apart(A), apart(B)) / 4 - 1, 0, 1) : 1;
+      for (const l of LIMBS) if ((all || (P.keys.includes(l[1]) && P.keys.includes(l[2]))) && l.slice(0, 3).every(k => A[k] && B[k])) { T = T || [trunkOf(A), trunkOf(B), trunkOf(J)]; const t = P.t || (P.t = {}); t[l[2]] = blendLimb(l, this.o, A, B, J, w, ...T, round, l[6] || P.out !== undefined || w > .2 ? t[l[2]] : undefined); }   // (a leg may choose its way round anew while a pose is hardly in; P.out: one that lets go)
+    }
     for (const k of P.keys || Object.keys(P.J)) this._slAll[k] = Math.max(this._slAll[k] || 0, w); if (!all) return;
     let d = P.spin === this.spin ? 0 : angDiff(this.spin, P.spin); if (P.d !== undefined && Math.abs(d - P.d) > Math.PI) d += d < P.d ? TAU : -TAU;
     P.d = d; this.spin += d * w; this.downW = lerp(this.downW || 0, P.down || 0, w);
