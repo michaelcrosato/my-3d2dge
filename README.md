@@ -138,7 +138,7 @@ Codex starts with six signature spells. **Quillshot** charges three manuscript p
 
 **More characters.** Playable characters are a registry like monsters and skills: each one is a file that registers with `def('characters', id, spec)`, and nothing shared changes. `npm run new:character -- <id>` writes a hero that already works (a dressed Humanoid, or a custom body), `npm run character:check -- <id>` tests it and draws its character sheet (every state in every view, with numbers for size, contrast and motion), and `docs/CHARACTERS.md` is the recipe.
 
-The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIGN.md` explains the modular "language" (registries for elements, skills, monsters, affixes, bosses, patterns, items, powers, mechanics, themes and layouts). `tools/ed-play.mjs` (scripted headless playtests) and `tools/ed-smoke.mjs` (every scene and depth) test it.
+The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIGN.md` explains the modular "language" (registries for elements, skills, monsters, affixes, bosses, patterns, items, powers, mechanics, themes and layouts). `tools/ed-play.mjs` plays it headless from a script, and the `ed-*` suites test it.
 
 ## What's in the engine
 

@@ -614,7 +614,7 @@ guard.mind = new E.Suspicion(); guard.flow = new E.FlowField(map, { climb: 56, d
   New creature rigs (IK-legged spiders, a path-following serpent) are posed in 3D and projected with `view.p`.
 - **Test like a player.**
   - An autopilot drives the hero through a virtual input for balance runs and an attract-mode demo.
-  - Scripted headless playtests (`tools/ed-play.mjs`) and a smoke test over every scene and depth (`tools/ed-smoke.mjs`) keep a big game honest.
+  - Scripted headless playtests (`tools/ed-play.mjs`) keep a big game honest.
   - A Gallery scene plays every skill and monster for visual review.
 
 ## Where to find more: animation and examples

@@ -30,15 +30,8 @@
 //      their side, every touch button shown (those that come and go too), its toast (a title and a line), prompt, tip and
 //      tutorial card lie over none of them, nor the corner's, nor one another, on the screen (the tip aside on a phone 320
 //      high on its side); under an objective and a status column the toast and the prompt clear them too (but 320 high)
-// The cases that stood on the kits D274 took went with them: the brawler's street and its tall zoom, the adventure's
-// lighting and the player's zoom there (pinched, kept, from Settings, by the wheel), the RPG's battle and journey, the
-// roguelike's walk, the fighter's motions, the sky's buttons and its long menu, the tactics', RTS's, sim's, pinball's and
-// artillery's taps, the fighter's mode menu, the stick's half's two columns and its steering in play, the RTS's end menu,
-// the platformer's toast over its card and its two thumbs (input.clicked()). The 3D kits hold the columns, GAME OVER's
-// flick and the toast over a card (tools/kit3d-test.mjs, 4). The army's case (17) went with the strategy module and its
-// fixture: 200 units under orders in budget, r.pick over a crowd, a tap that selects and orders, a long press's box, a drag
-// that pans (r.pick, the box and the free camera went from the engine; a drag's pan stays in
-// tools/contract-test.mjs).
+//  28. fingers (tools/fixtures/fingers.html): a pinch zooms the camera and is kept, a drag scrolls a menu too long for the screen
+// (The 3D kits hold the touch buttons' columns, GAME OVER's flick and the toast over a card: tools/kit3d-test.mjs, 4.)
 // Usage: node tools/phone-test.mjs [kit ...]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1
 // on failure. Each check prints what it measured, so a failure says what a player would have seen.
 import { chromium } from './browser.mjs';
@@ -306,8 +299,7 @@ if (want('session')) {
 }
 
 /* 6. zoom: none where a slice has it off (the shooter's playfield is the whole screen: camera: { zoom: false }), a pinch
- * leaving it as it is. (The player's own zoom, pinched, kept, from Settings, by the wheel and tall on an upright phone,
- * stood on two of the kits D274 took) */
+ * leaving it as it is (where the player may: 28) */
 if (want('zoom')) {
   console.log('zoom: none where the slice has it off');
   // the shooter's playfield is the whole screen (camera: { zoom: false }): a pinch leaves it as it is
@@ -358,9 +350,24 @@ if (want('touchless')) {
   await ctx.close();
 }
 
+/* 28. two fingers and a long list, on a page of their own (tools/fixtures/fingers.html): a pinch zooms the camera where the
+ * scene lets the player, the zoom kept through a reload; a finger's drag scrolls an E.Menu longer than the screen, and picks
+ * nothing. (They stood on kits D274 took) */
+if (want('fingers')) {
+  console.log('fingers: a pinch zooms and is kept, a drag scrolls a long menu');
+  const ctx = await browser.newContext({ viewport: UP, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errors = [], cdp = await ctx.newCDPSession(page); page.on('pageerror', e => errors.push(e.message));
+  const up = async () => { await page.waitForFunction(() => window.__fx && __fx.game.scene); await wait(500); }, at = () => ev(page, () => ({ zoom: +__fx.game.zoom.toFixed(2), kept: __fx.game.settings.zoom, top: __fx.list._first || 0, picked: __fx.picked, errors: __fx.game.errors.length }));
+  await page.goto(pathToFileURL(resolve('tools/fixtures/fingers.html')).href); await up(); const z0 = await at();
+  await fingers(cdp, [[175, 400], [215, 400]], [[95, 400], [295, 400]]); await wait(500); const z1 = await at(); await page.reload(); await up(); const z2 = await at();
+  await fingers(cdp, [[95, 400], [295, 400]], [[175, 400], [215, 400]]); await wait(500); const z3 = await at();
+  check('fingers: two apart zoom in, kept through a reload; together, out', z0.zoom === 1 && z1.zoom > 1.5 && z2.zoom === z1.zoom && z3.zoom < z2.zoom && !z3.errors && !errors.length, [z0, z1, z2, z3].map(z => z.zoom).join(', then ') + (errors.length ? ' ' + errors[0] : ''));
+  await ev(page, () => __fx.game.go('list', null, { fade: 0 })); await wait(300); await fingers(cdp, [[195, 600]], [[195, 300]]); await wait(300); const m1 = await at(); await fingers(cdp, [[195, 300]], [[195, 700]]); await wait(300); const m2 = await at();
+  check('fingers: a drag scrolls a menu too long for the screen, and back, and picks nothing', m1.top >= 4 && m2.top < m1.top && m1.picked === null && m2.picked === null && !m2.errors && !errors.length, `its first row ${m1.top + 1}, then ${m2.top + 1}`);
+  await ctx.close();
+}
+
 /* 25. the engine's menus under a finger: every E.Menu row (the shared GAME OVER, the kit's title) and the Shell's
- * Settings and Controls tabs and sliders at least 44 CSS px, held either way.
- * (A menu too long for the screen, scrolled by a finger to its last row, stood on a kit D274 took) */
+ * Settings and Controls tabs and sliders at least 44 CSS px, held either way. (a list too long for the screen: 28) */
 if (want('menus')) {
   console.log('menus: a thumb\'s rows in the engine\'s menus');
   const rowsOf = p => ev(p, () => { const S = window.__game.game.screen, k = S.S / S.dpr; return [...window.__menus].filter(m => m._box).map(m => ({ items: m.items.length, vis: m._box.vis, h: m._box.rowH * k, w: m._box.w * k, top: m._layout().y, bottom: m._layout().y + m._layout().h, H: window.__game.game.H })); });

@@ -25,7 +25,6 @@
     "mocap:set": "node tools/anim-set.mjs",
     "mocap:sheet": "node tools/anim-sheet.mjs",
     "mocap:cmu": "node tools/cmu.mjs",
-    "test:smoke": "node tools/ed-smoke.mjs",
     "character:check": "node tools/character-check.mjs",
     "new:character": "node tools/new-character.mjs"
   },

@@ -7,20 +7,20 @@
 //   node tools/test-run.mjs --list --files a,b              what a change to those files would run (package.json counts as its dependencies)
 //   --jobs N    so many suites at a time, whatever they take; without it as many as fit what the machine has free as it
 //               starts: its threads less the load on them (other agents' runs), its memory less 3 GB (room, below)
-//   --whole     the two suites with a quick form in full (ed-attract, hub: below)
+//   --whole     the suites with a quick form in full (ed-attract, hub, ed-net-sim: below)
 //   --shard i/n one share of the chosen jobs, for machines that run side by side (GitHub's: .github/workflows/tests.yml); with --list it
 //               says the share and runs nothing
 // Beside others, a suite writes to check-output/test-run/<suite>.log and its line comes as it ends; the ones that time
-// real sound or frames (alone, below) run last, beside each other alone; and what failed beside others runs once more alone, on the
-// screen: only that counts, and the summary names it, for its test to be mended.
+// real sound or frames (alone, below) run last, beside each other alone; and what failed beside others runs again, a few at a time and
+// then alone, on the screen: only that counts, and the summary names it, for its test to be mended.
 // What counts as changed: source files, not what the build writes (examples/, dist/, index.html) and not the changelog. A change to
 // the engine, the build, the engine's loader or the dependencies runs everything (package.json's scripts are none: a change to
 // them alone runs the quick checks); a change to a module (engine/modules/) runs contract, agent and modules, and the kits,
 // kits-node and phone tests (kit3d, in 3D) of the kits that carry it; an asset set (src/assets/sets/) the same four
 // of the kits that inline it; a doc in a folder of code (a .md under src/ or engine/: Emberdeep's DESIGN.md and
-// TUNING.md) only a suite that names it whole (DOC, below). Two suites play every clip or every mode of 52in1's harness
-// (ed-attract, hub): they run in their quick form, here and on main, unless their own files changed (quick and full, in the
-// table) or --whole asks; the whole of both runs before every hand-in (tools/package.mjs --check). The quick checks (version,
+// TUNING.md) only a suite that names it whole (DOC, below). Three suites play every clip, every mode of 52in1's harness
+// or every shape of a shared world (ed-attract, hub, ed-net-sim): they run in their quick form, here and on main, unless their own files changed (quick and full, in the
+// table) or --whole asks; the whole of the first two runs before every hand-in (tools/package.mjs --check). The quick checks (version,
 // syntax, doctrine, map) always run.
 // Exit code 1 when a suite fails (all chosen suites run; the failures are listed at the end).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -109,7 +109,8 @@ const SUITES = [
   ['ed-hub', 'node tools/ed-hub-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/ed-hub-test.mjs', 'tools/fixtures/hub-host.html', 'tools/play.mjs'], { mins: 5.5, parts: [['--round'], ['--ghost --moments'], ['--card --corner']] }],
   // Emberdeep's shared world (98-net.js): the built page four times over in 52in1's round, headless, each copy played by its
   // autopilot, against the host's (and everything its world makes filed for the other copies); then in Chromium, in the scripted hub
-  ['ed-net-sim', 'node tools/hub-sim.mjs --page examples/emberdeep.html --quick', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs'], { cores: 1, mins: 1.4 }],   // (no browser: a minute)
+  ['ed-net-sim', 'node tools/hub-sim.mjs --page examples/emberdeep.html', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs'],
+    { cores: 1, mins: 12, parts: [['--play co-op'], ['--play versus']], quick: { args: '--quick', mins: 1.6 }, full: ['src/emberdeep/98-net.js', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs'] }],   // (no browser; whole: 3 and 4 players, a server, 30 and 144 Hz, who leaves)
   ['ed-net-census', 'node tools/hub-sim.mjs --page examples/emberdeep.html --census', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs'], { mins: 4.2, cores: 1, parts: [['--play co-op'], ['--play versus']] }],   // (no browser: three minutes)
   ['ed-net', 'node tools/ed-net-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/ed-net-test.mjs', 'tools/fixtures/hub-host.html'], { mins: 5.6, parts: [['--only 1,2,3,4,5,6'], ['--only 7,8'], ['--only 9,10,11']] }],
   // the package for 52in1 (tools/package.mjs, Part L of git show c90d6af:docs/HANDOFF-52IN1.md): written under check-output/ (stamped
@@ -281,25 +282,28 @@ const run = (j, shown) => new Promise(done => {
 });
 if (N === 1) for (const j of left) await run(j, true);
 else {
-  // the longest first, each as soon as there is room for it beside those that run
-  const queue = left.filter(j => !j.alone).sort((a, b) => b.s - a.s), on = new Set();
-  await new Promise(done => {
-    const fits = j => { if (!on.size) return true; if (FIXED) return on.size < FIXED; const r = room(on); return sum(on, k => k.cores) + j.cores <= r.cores && sum(on, gbOf) + gbOf(j) <= r.gb; };
+  // the longest first, each as soon as there is room for it beside those that run (most: so many at once at the most)
+  const dealt = (list, most = Infinity) => new Promise(done => {
+    const queue = list.slice().sort((a, b) => b.s - a.s), on = new Set();
+    const fits = j => { if (!on.size) return true; if (FIXED || on.size >= most) return on.size < Math.min(FIXED || most, most); const r = room(on); return sum(on, k => k.cores) + j.cores <= r.cores && sum(on, gbOf) + gbOf(j) <= r.gb; };
     const deal = () => {
       for (let i = queue.findIndex(fits); i >= 0; i = queue.findIndex(fits)) { const j = queue.splice(i, 1)[0]; on.add(j); run(j).then(() => { on.delete(j); deal(); }); }
       if (!on.size) { clearInterval(again); done(); }
     }, again = setInterval(() => queue.length && deal(), 20000);   // (others may have finished meanwhile)
     deal();
   });
+  await dealt(left.filter(j => !j.alone));
   // the ones that time real sound or frames: the machine to themselves, together where it has threads to spare
   const quiet = left.filter(j => j.alone);
   if (THREADS >= 16) await Promise.all(quiet.map(j => run(j))); else for (const j of quiet) await run(j);
-  // what failed beside others is run once more with the machine to itself, on the screen: only that counts (a check that
-  // fails only on a busy machine is the test's to mend, never the game's)
-  for (const j of left.filter(j => !j.ok && (!j.alone || quiet.length > 1))) { const log = logOf(j); await run(j, true); if (j.ok) j.beside = log; }
+  // what failed beside others runs again, three at a time at the most, and what fails then once more with the machine to itself,
+  // on the screen: only that counts (a check that fails only on a busy machine is the test's to mend, never the game's)
+  const again = left.filter(j => !j.ok); for (const j of again) { j.beside = logOf(j) + '.busy'; renameSync(logOf(j), j.beside); }
+  if (again.length > 1) await dealt(again, 3);
+  for (const j of again.filter(j => !j.ok)) await run(j, true);
 }
-const failed = left.filter(j => !j.ok), beside = left.filter(j => j.beside);
-console.log('\n' + jobs.map(j => `${j.ok ? 'ok  ' : 'FAIL'} ${j.id.padEnd(17)} ${fmt(j.took)}${j.beside ? ', alone' : ''}`).join('\n'));
-if (beside.length) console.log(`failed beside others, passed alone (the test's to mend): ${beside.map(j => `${j.id} (${j.beside})`).join(', ')}`);
+const failed = left.filter(j => !j.ok), beside = left.filter(j => j.ok && j.beside);
+console.log('\n' + jobs.map(j => `${j.ok ? 'ok  ' : 'FAIL'} ${j.id.padEnd(17)} ${fmt(j.took)}${j.beside ? ', again' : ''}`).join('\n'));
+if (beside.length) console.log(`failed on a busy machine, passed again (the test's to mend): ${beside.map(j => `${j.id} (${j.beside})`).join(', ')}`);
 console.log(`${failed.length ? 'FAILED: ' + failed.map(j => j.id).join(', ') : 'all passed'} in ${fmt((Date.now() - t0) / 1000)}${opt('all') ? '' : ' (' + chosen.length + ' of ' + SUITES.length + ' suites)'}`);
 process.exit(failed.length ? 1 : 0);
