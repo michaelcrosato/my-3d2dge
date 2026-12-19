@@ -12,7 +12,8 @@
 //     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover;
 //     a thing read, and one held up and turned (19w): read-examine
 //   the ground they walk (13c, 13e): depth, slopes
-//   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts
+//   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts; on a slope, a start and
+//     a stop (11k): walk; under the water, up over a lip, a lip reached for and a duck (11p, 11e, 17b, 17j): over-under
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
 //   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport)

@@ -958,6 +958,10 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   sideways, and a jump goes on rising. So this waits for D6's clearance and lands after it, out of this part's order.
 - **C8. Start and stop** (Muse): a lean into the first step, a settle of the chest on the stop (the stop on both feet is
   there, and on the analog body the lean into the start), the cape and hair carrying on past it (rule 9).
+  *Built (Progress):* section 11k, behind `frame`, the full engine, with D2. Nothing has to be said: the figure reads both off its own speed, so every body has them, on any gait. What measuring said first: at a stop
+  he leant back 9 degrees and faded upright, with no settle; and the cape and the hair swung past and back by themselves, so they were left alone. Now the chest is 22 degrees ahead .06 s after the stand (9 out of a walk),
+  the knees and the arms take it, he comes back past upright and is at rest .4 s on, the cape after him; and from the first step of a start it is thrown ahead (17 degrees at .07 s, where it was 8). They are entries of `E.REACTIONS`
+  (`start`, `stop`), through 11e's one spring. A stop played whole as he stands looked snapped: it begins in the last two fifths of the braking. A tap of the stick nods him, 18 degrees where it was 9. `tools/moves/walk.mjs`.
 - **C9. The chains, audited** (Grok, Astra, Carbon): every pair of moves in rule 3's chain hands over its speed and its
   pose; a test runs the chain and measures the speed at each join.
   *Built (Progress):* `tools/moves/chain.mjs` runs the chains on the yard's body and measures the ground it covers on
@@ -999,6 +1003,11 @@ room, a ceiling that stops a jump.
 - **D2. Slope gait and uneven footing** (Grok, Astra, Carbon): short steps uphill, long ones down, the torso leaning to
   the grade (the whole body tips only a little: Grok); each foot on its own height on rocks, curbs and hillsides, the
   pelvis between them, the feet locked to the ground's height and its slope (B7).
+  *Built (Progress):* section 11k, behind `frame`, the full engine; its header says how. What measuring said first: uneven ground was there since B7 (curbs, stairs and cells of 0 to 3; a foot is now down on it as it lands, where it was up to 2.8 over it), and a hill was worse than "the hips trail it": the solve follows the ground at a stair's pace, 60 a second, so a run up a long hill of 1 sank him 39 under it, a sprint 73, and down one he ran with a foot 11 over it.
+  So on a slope the pose is made as on the level and laid on the hill after it: hips 8.4 to 12.1 over it (10.2 to 11.7 on the level) where they were -73 to 18, and no foot that stands more than 1.3 off it. He leans toward the hill, up, down and across. His steps are two thirds as long up a
+  grade of 1; down they are as long as ever to a half and a fifth shorter down 1: long ones there were tried, and a walk became a run. `rig.phase` is the distance's still, so footsteps come oftener uphill, one for each foot that comes down,
+  the same on a replay. A boot turned along the slope was tried and does not show at this size. Lying, crawling on his belly and sliding he lies along the hill. **Left as it is:** `hand()` in a blow, an aim and a cast trails a hill as it did (the owner's calls);
+  without `frame` the figure still sinks; at a hill's end the words alone (another screen, a game with no `ground`) have the foot ahead up to 6 off for a step; past a grade of 2 his knees go into it. `tools/moves/walk.mjs`.
 - **D3. The downhill slide** (all four: Mario 64's hill): past the steepest walkable grade the feet scrabble and the body
   sits into a slide it steers and can jump out of, keeping its speed; a lip at the bottom to launch from.
   *In the playground (#395):* the yard's slide (`#playground/yard/wanderer/new/slide`, and `.../lip`), in the field:
@@ -1032,6 +1041,8 @@ room, a ceiling that stops a jump.
   stance (a crawling body is stopped by a beam it should pass under) and nothing stops a rise from below: a height by
   stance (standing, crouched, crawling), a ceiling that stops a jump, and a look for room before standing up, as the
   Platformer's crouch has. Rule 11 and C7 stand on it.
+  *Built, the pose of `duck` (Progress):* laid on in section 11e, behind `frame`: the back over first, then the knees, until the top of his head is as low as the ceiling makes it (it was 5.8 over the underside of a beam at 26), his face still ahead, with the gait, a load
+  and a blow going on over it. It is no entry of `E.REACTIONS` (their cap leaves the head in the stone) nor of `E.ACTIONS` (`headHit` would take its place just as the head meets the beam). `tools/moves/over-under.mjs`.
   *In the playground (#437):* `clearance: true` on the yard's new body (`crawl` was on). Along the south wall east
   of the wire (its station `beams`): four beams across a lane, each a solid of the map's above the ground on two
   posts, their undersides at 40, 26, 16 and 8 (`BEAMS`, `PG.beams`). Walking east from the station's reset point he
@@ -1051,6 +1062,9 @@ room, a ceiling that stops a jump.
   contact: B8), so the catch reads at thirty pixels and is something to aim for.
   *What B8 leaves to it:* the rule alone. Where a jump will catch a lip, its `rigState` says both hands there as 17j does hanging (`HOOKS.holds(extra, left, right)`): what is not yet in reach the arms are held
   out to, straight, and in the air the body does not bend. They are there .1 s after it is said.
+  *Built (Progress):* in both bodies, with `frame`. `rigState` runs the catch's own tests along the jump as it goes then, .24 s ahead and step by step, and says both hands where it will hang. It keeps nothing and changes nothing of the body. Every catch of 744 jumps in the ground
+  views and of 549 in the side views was said before it came (the hand under 1 from the lip as he takes it, where it was 12); of 1,033 with the stick thrown about in the air 8 said one that did not come. 20 to 50 millionths of a second a step in the air.
+  The state says the lip's height too (`hangZ`, with `shimmy` 0: a climb from the floor says no shimmy, and is lowered by half), so from above he is drawn down to it while he reaches and not at the catch (section 11j). `tools/moves/over-under.mjs`.
 - **E2. Kicking off from a hang** (Muse, Astra, Carbon): from a hang, a jump away from the wall: the knees coil and the
   feet push the body out (dropping and lowering are there). So is the kick itself, in both bodies: a jump with the
   stick held away from the wall leaves backwards at most of a run's speed. Its pose, the coil and the push, is the
@@ -1085,6 +1099,8 @@ room, a ceiling that stops a jump.
   kicking under. (Today it lies level and still.)
 - **E7. Climbing out, in full** (all four: Wind Waker): hands on the bank, the chest over, a knee up, standing or running
   on: the pose of A4's climb, its hands on contacts.
+  *Built (Progress):* it wanted no new pose: the ladder's top (`overTop`) serves, once the rule says where the edge is (`lipX`). A move of the body may say words with the switch on alone (`framed` in what its `at` gives back: section 17b), so every climb up over a ledge has it, in
+  both bodies, out of the water or not: the hands press down, the chest goes over, a foot comes up beside them and stays 1.5 past the edge as he stands up out of it. `tools/moves/over-under.mjs`.
 - **E8. Under the water** (Astra and Carbon should; Grok must): the body pitches with the stick and strokes, and breaks
   the surface with the head thrown back. The Platformer swims under water already (in a water tile it sinks slowly,
   strokes on each jump and leaps out at the surface). The ground views need more than the water drawn so a body under
@@ -1100,6 +1116,8 @@ room, a ceiling that stops a jump.
   the surface where he goes under and comes up (`pondStep`, `PG.pond`). It gives him no breath to run out of
   (`breathMax` is not set): the yard has no meter for one. Down on the bed he swims beneath the raft (since #442's
   rule; it was a wall to him at any depth before), and at the surface it is a wall to him still.
+  *Built, the pose (Progress):* `swimPitch` and `surface` (section 11p), in both bodies. What was there: as he went under he leapt 18 up, and was drawn solid at any depth, swimming the crawl level. Now he lies the way he points and swims by strokes, a jump press being a kick; he is drawn
+  through the water, the fainter the deeper; and he breaks the surface to the chest with his head thrown back. Out onto a level shore his feet step up from under it. For IY: in the yard the page's caption covers him when he is 40 deep. `tools/moves/over-under.mjs`.
 
 ## Part F. The controller, and everyday things
 
@@ -1745,6 +1763,9 @@ the owner says otherwise (D260):
 10. **D174**, open since 2026-12-14: `rig.snap(state)` at the press is its fix (the hand then leaves exactly as from a stand, at a
     stand, a walk and a run; `tools/moves/snap.mjs`). The picture jumps with it, 9 units out of the panting pose and 20 out of the
     stretch, in the step the skill starts. Whether Emberdeep's skills call it is the owner's.
+11. **A shot on a hill** (D2): with `frame` on, `hand()` and `tip()` in a blow, an aim and a cast are what they were to the bit, so they trail a hill as
+    the solve does, and the man who is drawn no longer does: 1 to 4 off his seen hand at a walk on a grade of 1, 6 over it at a run down, 17 under it (30 at the
+    most) at a run up a long one. The plan goes by today's hand. The other way is one condition fewer (`!aiming(s)` in `_ground`): then they are within 2 of it.
 
 ## Working on it side by side
 
@@ -1824,7 +1845,7 @@ has to say, the game does), P reads them.
 | `bonk` | `'back'`, `'sit'`, `'shake'` | thrown back off a wall; sat down hard; shaking it off | C6 |
 | `headHit` | 1, dying away in .2 s | its head has met a ceiling | C7 |
 | `dive` (there today) | radians above level | flung off a rope: the way its flight goes | A3 |
-| `grade`, `camber` | rise over run (1 is 45 degrees) | the slope under it: ahead of it (+ uphill), and toward its right hand (+ rising) | D1, D2 |
+| `grade`, `camber` | rise over run (1 is 45 degrees) | the slope under it: ahead of it (+ uphill), and toward its right hand (+ rising). The side views' body says `grade` with `frame` | D1, D2 |
 | `slideOn` | `'seat'`, `'hip'` | sliding feet first: down a hill; out of a sprint | D3, H6 |
 | `hipSlide` | `true` | with `slideOn: 'hip'`: the word the slide's pose answers (`E.ACTIONS.hipSlide`) | H6 |
 | `slip` | 0 to 1 | how far its feet have gone from under it (1: it goes down) | D4 |
@@ -1838,7 +1859,10 @@ has to say, the game does), P reads them.
 | `overTop` | 0 to 1 | going over a ladder's top, or coming down from it: 0 on the rungs, 1 standing on the top | E4 |
 | `ladder` | world units | with `rungs` or `overTop`: how far ahead of its middle the ladder stands (`hangZ` beside `rungs`: the ladder's top over its feet) | E4 |
 | `plunge` | `'feet'`, `'dive'`, `'flop'` | how it goes into the water, until it swims | E5 |
-| `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points | E8 |
+| `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points. Never exactly 0 (0 is not sent): level is .0001. The side views' body says it with `frame` | E8 |
+| `surface` | 1, dying away in .45 s | it has come up from under the water (the side views' body, with `frame`: or leapt out of it) | E8 |
+| `lipX` | world units, never 0 | with `overTop`, going up over a lip and not a ladder's top: how far ahead of its middle the edge is (behind it: below 0); with `frame` | E7 |
+| `atWall` | true | a wall has stopped it in this step, so no stop throws its chest on into the stone (section 11k); both bodies say it, with `frame` | D2 |
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |
 | `hotFoot` | -1 or 1 | the foot it snatches up off something that hurts (1: the right) | G5 |
 | `burning` | `true` | it is on fire (the game says so, as it does `limp`) | G5 |
@@ -1870,8 +1894,8 @@ has to say, the game does), P reads them.
 | `aimLoose` | 0 to 1, never 0 | it has loosed: how far through the .4 s after the shot (the string hand off the string; the throw gone through) | F13 |
 
 Drawn, in section 11p of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
-`kickOff`, `plunge`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop`, `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
-sent, with no switch of its own. The walk on a slope (`grade`, `camber`: D2), `duck`, `swimPitch` and C8 are still to draw.
+`kickOff`, `plunge`, `swimPitch`, `surface`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop` (with `lipX` the climb up over a lip), `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
+sent, with no switch of its own. With `frame`: `grade` and `camber` (the walk on a slope: section 11k) and `duck` (section 11e). A start and a stop have no word: the figure reads them off `vx` and `vy` (11k).
 
 How to use them:
 
@@ -1963,6 +1987,11 @@ on. The table under the lists is what was there before the work was shared out.
 - The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
+- D2 with C8, the walk's weight (section 11k): #470. The switch: `frame`. Nothing to say but `grade` and `camber`, which the Mover says, and the Platformer now with `frame` (a line of it stands in 16b, one in 16c), and `atWall`, which both say (a body of a game's own may). For TM: the side views' body goes up a ramp of 1 by
+  jumps of 5 at each cell's seam; the hips ride over them, the body, its shadow and the camera do not. For IY: two lines of yours came with it, or a foot went
+  into the yard's hill: `yardGround` lets the ground go to 32 from his height on a slope (the steep ramp's whole height), and the side course's figure is told its `ground`. The bench has three more reactions (`reactSlope`, `reactStart`, `reactStop`).
+- E8's pose, E7, E1 and the pose of D6's `duck`: #470. The switch: none for `swimPitch` and `surface` in the ground views; `frame` for the rest. For TM: lines of it stand in 16b, 16c, 17b, 17c, 17i, 17j (`_lgAir`'s tests are split so that a jump can ask them ahead) and 19i, and the Mover's plain steering is a method now (`_steer`, section 17), so that the look ahead flies by it; a move of the
+  body may give `framed: {...}` beside `state`. For IY: all of it shows at the stations there are (`dive`, `bank`, `grip`, `beams`); the bench has two more actions (`swimPitch`, `surface`).
 - B13, crowds: #468. No switch: the same picture for less, in section 9 (nobody's). Nothing in the figure, and no word to say. Where a game has dozens on the screen at once and some matter little,
   `{ every: 3, key: t }` on `r.actor` is the one word there is (section 9, A CROWD).
 
