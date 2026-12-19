@@ -2247,7 +2247,7 @@ class Humanoid {
    *  when its may says no or what plays does not give way */
   play(name, o = {}) { return this._play(name, o); }
   /** the action it plays itself by that name, or null: rig.does('wave') (several at once, where their masks share no joint: section 11c) */
-  does(name) { return (this._acts || []).find(a => a.name === name) || null; }
+  does(name) { return (this._acts || []).find(a => a.name === name && !a.done) || null; }
   /** the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip
    *  it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run
    *  starts again from a stand); what it leaves out of where it stands and faces stays as it is. Its clock, its blinks and its random stream go on, the walk's phase
@@ -2266,15 +2266,15 @@ class Humanoid {
     if (this.clips) this.clips.snap(s.clip, s);
     this.update(0, s); return this;
   }
-  // the pass a pose ends with: an action's pose, or the blend into it, stretches no limb (k: how far it is laid; keys: the joints it moves, null for all)
-  _passes(s, k, keys) { if (k > 0) this._bones(Math.min(1, k * 3), keys); }
+  // the pass a pose ends with: an action's pose, or the blend into it, stretches no limb (k: how far it is laid; keys: how far each joint is)
+  _passes(s, k, keys) { if (k > 0) this._bones(1, keys); }
   _bones(w, keys) {
     const J = this.J, o = this.o;
     for (const [a, b, c, L1, L2, hint] of [['shL', 'elbowL', 'handL', o.armUpper, o.armLower, [-.4, -1, -.8]], ['shR', 'elbowR', 'handR', o.armUpper, o.armLower, [-.4, 1, -.8]],
       ['hipL', 'kneeL', 'footL', o.legUpper, o.legLower, [1, -.3, .35]], ['hipR', 'kneeR', 'footR', o.legUpper, o.legLower, [1, .3, .35]]]) {
-      const A = J[a], B = J[b], C = J[c]; if (!A || !B || !C || (keys && !keys.includes(c)) || (keys !== undefined && Math.abs(V3.len(V3.sub(B, A)) - L1) < .01 && Math.abs(V3.len(V3.sub(C, B)) - L2) < .01)) continue;   // (keys: an action's pose, section 11c; a limb it left at its length stays as it is)
+      const A = J[a], B = J[b], C = J[c]; if (!A || !B || !C || (keys && !(keys[c] > 0)) || (keys !== undefined && Math.abs(V3.len(V3.sub(B, A)) - L1) < .01 && Math.abs(V3.len(V3.sub(C, B)) - L2) < .01)) continue;   // (keys: an action's pose, section 11c; a limb it left at its length stays as it is)
       const d = V3.sub(C, A), n = V3.norm(d), off = V3.sub(V3.sub(B, A), V3.mul(n, V3.dot(V3.sub(B, A), n))), [mid, end] = ik3(A, C, L1, L2, V3.len(off) > .15 ? off : hint);
-      J[b] = V3.lerp(B, mid, w); J[c] = V3.lerp(C, end, w);
+      const v = keys ? Math.min(1, keys[c] * 3) : w; J[b] = V3.lerp(B, mid, v); J[c] = V3.lerp(C, end, v);
     }
   }
   // what a figure's pose starts from: the constructor's, and snap's
@@ -2850,7 +2850,6 @@ class Action {
      *  was cancelled); finished: it ran to its end; vx, vy, vz: the body's speed this step, for the rig */
     this.start = { x: o.body.x, y: o.body.y, z: o.body.z || 0 }; this.beats = spec.beats; this.t = 0; this.done = this.finished = false; this._vx = this._vy = this._vz = 0;
     this._until = o.until === undefined ? spec.until : o.until; this._said = -1; this._over = false;   // (_said: the last beat whose beginning was told)
-    if (spec.pose) this._n = o.body._actN = (o.body._actN || 0) + 1;   // (which play of its body's it is)
     if (spec.setup) spec.setup(this);
     checkEntry(this);
     /** the action's length in seconds (o.speed shortens it) */
@@ -2889,7 +2888,7 @@ class Action {
     if (this.done) return false;
     const T = this.duration, loop = this._loop, lap = loop ? this._laps(this.t + dt) - this._laps(this.t) : 0;
     this.t = loop ? this.t + dt : Math.min(T, this.t + dt); const over = !loop && this.t >= T;
-    if (lap && this._n && !this.spec.loop) this._n = this.body._actN += lap;   // (an entry that is no loop, played round and round: each time is a play of its own to a figure)
+    if (lap && this._n && !this.spec.loop) this._n = this.body['_actN' + (this._k || '')] += lap;   // (an entry that is no loop, played round and round: each time is a play of its own to a figure)
     this._apply(dt); this._tell(lap, over);
     if (!this.done && over && !this._stay) {
       this.done = this.finished = true; const b = this.body;
@@ -2947,7 +2946,8 @@ class Action {
   // play of its body's it is, the beats it has begun and how far through the last (below 0: backwards), so a screen that sees one step in
   // four and runs evenly from one to the next never shows it going back
   _word() {
-    const i = this._k ? this._k + 1 : '', rev = !!this.o.reverse, n = this.beats.length, u = rev ? 1 - this._bu : this._bu, N = this._n * 1e6 + (this.spec.loop && this._loop ? this._laps(this.t) * n : 0) + (rev ? n - 1 - this._i : this._i) + u * .999;
+    const i = this._k ? this._k + 1 : '', c = '_actN' + (this._k || ''), b = this.body; if (!this._n) this._n = b[c] = (b[c] || 0) + 1;   // (which play of its body's it is, in its place: counted as it is first said)
+    const rev = !!this.o.reverse, n = this.beats.length, u = rev ? 1 - this._bu : this._bu, N = this._n * 1e6 + (this.spec.loop && this._loop ? this._laps(this.t) * n : 0) + (rev ? n - 1 - this._i : this._i) + u * .999;
     const w = { ['act' + i]: this.name, ['actN' + i]: rev ? -N : N }; if (this.side < 0) w['actSide' + i] = -1; return w;   // (_k: 0, 1 or 2, its place among the ones its body does at once: act, act2, act3)
   }
   /** the rig state for the body (merge extra over it): x, y, z, its speed, facing and the beat's pose */
@@ -2960,7 +2960,9 @@ E.Action = Action;
 // a list of actions that run at once, on a body or a figure: do those that move a joint of M give way to this rank? Let go of them, and of any that
 // one's end plays as it is cut short (the cap: an end that always plays again). The first of three places that is free
 const meeting = (L, M) => L.filter(a => meets(M, maskOf(a.spec, a.side))), givesWay = (L, M, rank) => meeting(L, M).every(a => a.gives(rank));
-const letGoOf = (L, M) => { for (let i = 0; i < 9; i++) { const A = meeting(L, M)[0]; if (!A) return; L.splice(L.indexOf(A), 1); if (!A.done) A.cancel(); } for (const A of meeting(L, M)) L.splice(L.indexOf(A), 1); };
+const letGoOf = (L, M, newest) => {   // (newest: told which is the newest of those left, before each end is told)
+  const off = A => { L.splice(L.indexOf(A), 1); newest(L[L.length - 1] || null); }; for (let i = 0; i < 9; i++) { const A = meeting(L, M)[0]; if (!A) return; off(A); if (!A.done) A.cancel(); } meeting(L, M).forEach(off);
+};
 const placeIn = L => [0, 1, 2].find(i => !L.some(a => a._k === i)) || 0;
 
 // the figure's side: the actions it shows, over whatever its body does, and the last pictures of those that let go.
@@ -2976,7 +2978,7 @@ Object.assign(Humanoid.prototype, {
     this._quit(M); this._acts.push(A); return this.action = A;
   },
   // let go of its own actions that move a joint of M (null: all of them), each told its end
-  _quit(M = null) { letGoOf(this._acts || (this._acts = []), M); this.action = this._acts[this._acts.length - 1] || null; },
+  _quit(M = null) { const now = A => { this.action = A; }; letGoOf(this._acts || (this._acts = []), M, now); now(this._acts[this._acts.length - 1] || null); },
   // does the state's blow, aim or cast want a hand that a mask moves? (a kick: the whole body alone)
   _wants(s, M) {
     const L = !M || M.includes('handL'), R = !M || M.includes('handR'), at = s.attack, h = at && (at.spec.hand || 'R');
@@ -3004,8 +3006,8 @@ Object.assign(Humanoid.prototype, {
       if (!e.pose || !entryOk(n, e) || (rankOf(e) < 2 && this._wants(s, maskOf(e, side)))) continue;   // (a blow, an aim or a cast shows in its place where it wants its hand)
       const q = Math.abs(+s['actN' + p] || 0), B = e.beats, l = B.length; if (!(q >= 1 && q < 1e15)) { name('act ' + n, e, n, s['actBeat' + p] || true, s['actU' + p], side, false); continue; }
       // (an action's own number: _word's)
-      const back = s['actN' + p] < 0, c = Math.floor(q / 1e6), r = q - c * 1e6, key = 'act ' + n + ' ' + c + (back ? ' back' : ''); let i = Math.floor(r), k = Math.min(1, (r - i) / .999); const was = i >= 1e5 && shown.find(a => a.key === key + (side < 0 ? ' L' : ''));
-      if (was) { name(key, e, n, was.N.beat, was.N.u, side, true); continue; }   // (between one play and the next, on a screen that runs from one to the other: it waits where it is)
+      const back = s['actN' + p] < 0, c = Math.floor(q / 1e6), r = q - c * 1e6, key = 'act' + p + ' ' + n + ' ' + c + (back ? ' back' : ''); let i = Math.floor(r), k = Math.min(1, (r - i) / .999); const was = (i >= 1e5 || (i >= l && !e.loop)) && shown.find(a => a.N.sure && a.N.name === n && a.N.side === side);
+      if (was) { S.push(was.N); continue; }   // (between one play and the next, on a screen that runs from one number to the other: no such moment ever was, and it waits where it is)
       if (i >= l) { if (e.loop && i < 1e5) i %= l; else { i = l - 1; k = 1; } } if (back) { i = l - 1 - i; k = 1 - k; } name(key, e, n, B[i][0], k, side, true);
     }
     for (const k in s) { const w = s[k] ? ACTIONS[k] : null; if (w && w.word && w.pose && entryOk(k, w)) {
@@ -3016,8 +3018,8 @@ Object.assign(Humanoid.prototype, {
     // by rank, the body's before a word's, each where no higher one moves a joint of its own
     const X = []; for (let r = 3; r >= 0; r--) for (const N of S) if (N.rank === r && !X.some(x => meets(x.keys, N.keys))) X.push(N);
     for (const N of X.slice()) if (N.e.instead) { if (!S.copy) { s = Object.assign({}, s); S.copy = true; } for (const k of N.e.instead) delete s[k]; }
-    // its own: each ends for what outranks it or is its equal, for a blow that wants its hand, for a hit, by its until
-    for (const A of (this._acts || []).slice()) {
+    // its own, by rank: each ends for what outranks it or is its equal, for a blow that wants its hand, for a hit, by its until
+    for (const A of (this._acts || []).slice().sort((a, b) => rankOf(b.spec, b.o) - rankOf(a.spec, a.o))) {
       const M = maskOf(A.spec, A.side), r = rankOf(A.spec, A.o); if (!this._acts.includes(A)) continue;
       if (X.some(N => N.rank >= r && meets(N.keys, M)) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
       else if (dt > 0) A.update(dt);
@@ -3030,14 +3032,16 @@ Object.assign(Humanoid.prototype, {
   // lay them over this step's joints (update's, after every pose of the body's own): the pictures of what let go, falling, then what it does now,
   // each rising. hung: what the cape and the hair hang from, taken along. Returns the joints without them, or null when there is nothing on
   _slot(dt, hung) {
-    const X = this._slX, L = this._slL || (this._slL = []), F = this._slF || (this._slF = []), was = this._slP;   // (L: what is on: { key, N: its moment, w: how far in, d: the turn left to it, from: the picture it began over, whole under it till it is in, so the body's own never shows between the two }; F: the pictures letting go; was: the last step's)
+    const X = this._slX, L = this._slL || (this._slL = []), F = this._slF || (this._slF = []), was = this._slP;   // (L: what is on: { key, N: its moment, w: how far in, d: the turn left to it, from: what was letting go where it began, whole under it till it is in, so the body's own never shows between the two }; F: the pictures letting go; was: the last step's)
     for (const a of L.slice()) {   // what was on gives way: its last picture stands still and lets go over its own out
       const N = X.find(n => n.key === a.key); if (N && !N.cut && !(typeof N.key === 'string' && !N.sure && !N.e.loop && a.all !== null && Math.abs(N.all - a.all) > .35)) continue;   // (a leap in a moment given by hand: the same one, begun again)
-      L.splice(L.indexOf(a), 1); const n = a.N; if (was) F.push(Object.assign({}, was, { keys: n.keys, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out })); if (F.length > 8) F.shift();
+      L.splice(L.indexOf(a), 1); const n = a.N; if (!was) continue;
+      for (const f of F.slice()) if (!n.keys || (f.keys && f.keys.every(k => n.keys.includes(k)))) F.splice(F.indexOf(f), 1);   // (it holds all that was seen of those whose joints it covers)
+      F.push(Object.assign({}, was, { keys: n.keys, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out }));
     }
-    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: N.keys }) : null }); a.N = N; a.all = N.all; }
+    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.keys : F.flatMap(f => f.keys).filter(k => !N.keys || N.keys.includes(k)) }) : null }); a.N = N; a.all = N.all; }
     this._slK = 0; if (!L.length && !F.length) { this._slP = null; return null; }
-    const bare = copyJ(this.J), spin = this.spin; let k = 0; this._slS = spin; this._slD = this.downW || 0; this._slAll = [];
+    const bare = copyJ(this.J), spin = this.spin; let k = 0; this._slS = spin; this._slD = this.downW || 0; this._slAll = {};   // (_slAll: how far each joint is moved, for the limbs' lengths)
     for (const f of F.slice()) { f.w = f.out > 0 ? f.w - dt / f.out : 0; if (!(f.w > 0)) { F.splice(F.indexOf(f), 1); continue; } const w = easeW(f.w); this._lay(f, w); k = Math.max(k, w); }
     for (const a of L) { const f = a.N.fade === undefined ? a.N.e.fade === undefined ? .06 : a.N.e.fade : a.N.fade; a.w = f > 0 ? Math.min(1, a.w + dt / f) : 1; if (a.w >= 1) a.from = null; if (a.from) { this._lay(a.from, 1); k = 1; } }
     for (const a of L) {
@@ -3058,9 +3062,9 @@ Object.assign(Humanoid.prototype, {
   _lay(P, w) {
     if (!(w > 0)) return; const J = this.J, all = !P.keys;
     for (const k of P.keys || Object.keys(P.J)) { const q = P.J[k], j = J[k]; if (q && q.slice) J[k] = !j || w >= 1 ? q.slice() : k === 'bladeDir' ? V3.norm(V3.lerp(j, q, w)) : V3.lerp(j, q, w); }
-    if (!all) { if (this._slAll) for (const k of P.keys) if (!this._slAll.includes(k)) this._slAll.push(k); return; }
+    for (const k of P.keys || Object.keys(P.J)) this._slAll[k] = Math.max(this._slAll[k] || 0, w); if (!all) return;
     let d = P.spin === this.spin ? 0 : angDiff(this.spin, P.spin); if (P.d !== undefined && Math.abs(d - P.d) > Math.PI) d += d < P.d ? TAU : -TAU;
-    P.d = d; this._slAll = null; this.spin += d * w; this.downW = lerp(this.downW || 0, P.down || 0, w);
+    P.d = d; this.spin += d * w; this.downW = lerp(this.downW || 0, P.down || 0, w);
     const T = this.mocapTilt; if (T || P.tilt) { this.mocapTilt = { body: mixTilt(T && T.body, P.tilt && P.tilt.body, w), head: mixTilt(T && T.head, P.tilt && P.tilt.head, w) }; this._slTl = true; }
   },
   // the passes every pose ends with (_passes: the limbs' lengths, a tilt), and once more over the joints without the slot: what a blow
