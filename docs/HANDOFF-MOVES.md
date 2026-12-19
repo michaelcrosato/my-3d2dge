@@ -1212,7 +1212,7 @@ knockdown and the get-up, and a moment after in which hits miss.
 - **G1. Stumbling and catching it** (all four: Uncharted): a shove, a curb at a sprint or a messy landing: the chest
   pitches, a hand brushes the ground (a short contact), two quick steps, and the run goes on. It is a short state of its
   own, not an added layer (Grok).
-  *In the playground (#NNN):* `stumble: true` on the yard's new body. In the south field, east of the eight, a straight
+  *In the playground (#421):* `stumble: true` on the yard's new body. In the south field, east of the eight, a straight
   to sprint along eastward: a kerb across it, a stone flat six cells long and 6 high (`KERB`; its station `kerb`), and
   64 past its far end a wire pegged across the same straight (`WIRE`, `wireStep`; its station `wire`), which trips a
   body crossing it on its feet faster than 50 (`mover.trip()`: a walk is 38) and twangs. No ledge is built: the drop
@@ -1655,7 +1655,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
   `pgWave`.
-- **G1, stations** (what #401 asks of the playground): #NNN. The switch: `stumble: true` on the yard's new body
+- **G1, stations** (what #401 asks of the playground): #421. The switch: `stumble: true` on the yard's new body
   (`PG.inYard.mover.stumble`). Its stations are the kerb and the wire (`#playground/yard/wanderer/new/kerb`, `wire`),
   with the drop garden's third top for the landing.
 - **The bigger playground, the camera ring** (the second of its three tools): #420. No switch. In the playground: O
