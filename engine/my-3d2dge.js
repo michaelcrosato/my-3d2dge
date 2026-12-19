@@ -6162,13 +6162,13 @@ Object.assign(Humanoid.prototype, {
     if (this._slTl) { this.mocapTilt = null; this._slTl = false; }
     const S = [], C0 = this._slC || {}, C1 = this._slC = {}, shown = this._slL || [];   // (S: what the state names, each with its moment; _slC: the clocks of those that run on the figure's)
     const name = (key, e, name, v, u, side, sure) => {   // (a moment: a beat and how far through it; a beat alone, or true, runs on the figure's clock; a number is how far through the whole)
-      if (side < 0) key += ' L'; const B = e.beats, T = wayOf(e), C = C1[key] = C0[key] || { v, t: -dt }, was = shown.find(a => a.key === key); let cut = false, i = typeof v === 'string' ? B.findIndex(b => b[0] === v) : -1, t = 0, acc = 0;
+      if (side < 0) key += ' L'; const B = e.beats, T = wayOf(e), C = C1[key] = C0[key] || { v, t: -dt }, was = shown.find(a => a.key === key); let cut = false, i = typeof v === 'string' ? B.findIndex(b => b[0] === v) : -1, t = 0, acc = 0; const own = i < 0 && typeof v !== 'number';   // (own: from beat to beat on the figure's clock)
       if (typeof v !== 'number' && C.v !== v) { cut = u === undefined && !!was && was.N.u < 1 - 1e-6; C.v = v; C.t = -dt; }   // (cut: on to another beat before this one was through)
       C.t += dt;
       if (typeof v === 'string' && i < 0) warn('beat:' + name + ' ' + v, 'E.ACTIONS.' + name + ' has no beat "' + v + '" (it has ' + B.map(b => b[0]).join(', ') + '): it is shown from its start');
       if (i >= 0) { const d = B[i][1]; if (u === undefined) u = d > 0 ? e.loop ? C.t / d % 1 : Math.min(1, C.t / d) : 1; }
       else { t = typeof v === 'number' ? clamp(v, 0, 1) * T : e.loop && T > 0 ? C.t % T : Math.min(T, C.t); for (i = 0; i < B.length - 1 && t > B[i][1]; i++) t -= B[i][1]; u = B[i][1] > 0 ? Math.min(1, t / B[i][1]) : 1; }
-      u = clamp(+u || 0, 0, 1); for (let k = 0; k < i; k++) acc += B[k][1]; S.push({ key, e, name, beat: B[i][0], u, all: T > 0 ? (acc + u * B[i][1]) / T : u, side, cut, sure, keys: maskOf(e, side), rank: rankOf(e) });
+      u = clamp(+u || 0, 0, 1); for (let k = 0; k < i; k++) acc += B[k][1]; S.push({ key, e, name, beat: B[i][0], u, all: T > 0 ? (acc + u * B[i][1]) / T : u, side, cut, sure, clock: own, keys: maskOf(e, side), rank: rankOf(e) });
     };
     for (const p of ['', 2, 3]) {   // (what its body does: up to three)
       const n = s['act' + p], e = n && ACTIONS[n], side = s['actSide' + p] < 0 ? -1 : 1; if (!n) continue;
@@ -6199,7 +6199,7 @@ Object.assign(Humanoid.prototype, {
       for (let i = X.length; i-- > 0;) if (meets(X[i].keys, M)) X.splice(i, 1);   // (it outranks those: they go on beneath, unseen)
       X.push({ key: A, e: A.spec, name: A.name, beat: A.beat, u: A._bu, all: A.o.reverse ? 1 - A.u : A.u, side: A.side, fade: A.o.fade, out: A.o.out, keys: M });
     }
-    this._slX = X; return s;
+    this._slX = X; this._slN = S; return s;   // (_slN: all that the state names, shown or not: its events, section 11l)
   },
   // lay them over this step's joints (update's, after every pose of the body's own): the pictures of what let go, falling, then what it does now,
   // each rising. hung: what the cape and the hair hang from, taken along. Returns the joints without them, or null when there is nothing on
@@ -7332,7 +7332,7 @@ HOOKS.goes = function (dt, s, R, still) {
  *      beat      name: the blow's move ('slash') or the entry of E.ACTIONS; beat: the one that begins, 'end' once it is over, however it ended; was: the one before, or null. So a blow begins to
  *                count at beat 'active' and has stopped where was is 'active'; a parry's window is a beat of its entry. Actions of the body and of the figure, made of a clip or not, and the words
  *                of the moves' rules: { name: 'bonk', beat: 'back' }, stumble 'trip', headHit 'cover', hotFoot 'snatch', plunge 'flop', bump 'in' (E.ACTIONS says their beats). One a body plays that
- *                has no pose is told to its own on alone, and so is a last beat shorter than a step
+ *                has no pose is told to its own on alone, and so is a last beat shorter than a step. One that goes round (burning, a loop) has its first beat again after its last, and no 'end' till it is over
  *    WHAT IT CAME DOWN ON is the map's to say, at the foot: map.floorAt(e.x, e.y) from above (e.z over 1: on a thing), level.types[level.cell(...level.toCell(e.x, e.z - 1))] from the side.
  *    ANOTHER PLAYER'S figure tells its own, out of the state it is sent, some milliseconds apart from the first screen's: nothing has to be sent for it. What it cannot know is what the state cannot
  *    say: a load in its hands (hold is a list, and lists are not sent); and it may differ in a small step as he stops, in those on a ladder's rungs, and in a jump more where a wall or a hit throws
@@ -7340,7 +7340,7 @@ HOOKS.goes = function (dt, s, R, still) {
  *    A REPLAY tells the same ones, from the same inputs, drawn or not, in any view: count them (told += rig.events.length) and give the count to game.stateHash, and its checksum says so.
  *    For the senses, not for the rules: who is hit goes by blade.active and hits(), what an action does by its on, what a body did by its own flags (landed, stomp(), threw).
  *    A FIGURE CLASS OF YOUR OWN has them too, its update(dt, s) ending in: this.events = E.eventsOf(this, dt, s);   (it goes by its x, y, z, facing, o.size, and footL, footR, handL, handR in J: no foot there,
- *    no steps; the words of the moves' rules and what 'contact' are an E.Humanoid's alone)
+ *    no steps; the words of the moves' rules, what 'contact' and the later beats of an act said without its actN are an E.Humanoid's alone)
  * ============================================================================= */
 const EV_UP = 1, EV_DOWN = .4, EV_SOON = .1, EV_HARD = 400, EV_LEAP = 2000, EV_HAND = 2.5, EV_REACH = .3, EV_LATE = .15;   // in the figure's own units, how high over its ground a foot has been to come down, and how near it is when it has; seconds off the ground that make a landing, after one in which its feet are the landing's, and in which a foot, or the water, comes but once; the speed up or down that is a jump or a landing of 1; a speed up that grows faster than this (units a second, by the second) is a leap; how near a hand has come to the point it is told, and how long it is waited for; and how long after a landing with both feet up they are the landing's, if it is longer than that till the first of them is down
 const EV_BLOW = ['wind', 'active', 'recover'], EV_LIMBS = ['handL', 'handR', 'footL', 'footR'];
@@ -7349,13 +7349,15 @@ const evHeld = s => s.hang ? 'hang' : s.climb ? 'climb' : s.pole ? 'pole' : isSa
 const evAt = (rig, p) => { if (!p) return [rig.x, rig.y, rig.z]; const a = (rig.facing || 0) + (rig.spin || 0), c = Math.cos(a), n = Math.sin(a), q = rig.sq || 0, sz = (rig.o && rig.o.size) || 1, k = (1 - q * .4) * sz; return [rig.x + (p[0] * c - p[1] * n) * k, rig.y + (p[0] * n + p[1] * c) * k, rig.z + p[2] * (1 + q) * sz]; };
 // what it does by beats: the state's blow, its body's actions, the words it shows and its own: [{ id: one play of it, name, B: its beats, i: how many have begun, less one, u: through this one, one: no beat leads to it }]. was: the last step's
 const evDoes = (rig, s, was) => {
-  const L = [], A = s.attack, names = e => e.beats.map(b => b[0]); if (A && A.spec) L.push({ id: 'blow ' + (A.spec.name || ''), name: A.spec.name || 'blow', B: EV_BLOW, i: EV_BLOW.indexOf(A.phase), u: A.u || 0 });   // (by its name: a game may write the spec anew at every step)
+  const L = [], A = s.attack, names = e => e.beats.map(b => b[0]), blow = A && A.spec ? EV_BLOW.indexOf(A.phase) : -1; if (blow >= 0) L.push({ id: 'blow ' + (A.spec.name || ''), name: A.spec.name || 'blow', B: EV_BLOW, i: blow, u: A.u || 0 });   // (by its name: a game may write the spec anew at every step)
+  // one whose moment has no number (N: the figure's, where it has one; i: else its beat's place). A loop that comes round goes on: it has not ended. On the figure's clock every beat is passed (seen again after another move hid it, only the one it is at); given by hand, only the one said
+  const moment = (id, name, e, N, i) => { const w = was.find(d => d.id === id), l = e.beats.length; if (N) i = e.beats.findIndex(b => b[0] === N.beat); else if (i < 0) i = w ? w.i % l : 0; if (w && e.loop) i = w.i + ((i - w.i) % l + l) % l; L.push({ id, name, B: names(e), i, one: !(w && N && N.clock) }); };
   for (const p of ['', 2, 3]) {
-    const n = s['act' + p], e = n && ACTIONS[n]; if (!e) continue; const q = Math.abs(+s['actN' + p] || 0), c = Math.floor(q / 1e6), B = names(e), id = 'act' + p + ' ' + n + ' ' + c, i = Math.floor(q - c * 1e6);
-    if (!(q >= 1)) L.push({ id, name: n, B, i: Math.max(0, B.indexOf(s['actBeat' + p])), one: true });   // (a moment given by hand)
+    const n = s['act' + p], e = n && ACTIONS[n]; if (!e || !(e.pose ? entryOk(n, e) : Array.isArray(e.beats) && e.beats.length && e.beats.every(Array.isArray))) continue; const q = Math.abs(+s['actN' + p] || 0), c = Math.floor(q / 1e6), B = names(e), id = 'act' + p + ' ' + n + ' ' + c, i = Math.floor(q - c * 1e6);   // (one that is none is passed over, as its pose is; so is one whose beats its setup alone knows)
+    if (!(q >= 1)) { const key = 'act ' + n + (s['actSide' + p] < 0 ? ' L' : ''); moment(id, n, e, (rig._slN || []).find(N => N.key === key), B.indexOf(s['actBeat' + p])); }
     else if (i < (e.loop ? 1e5 : B.length)) L.push({ id, name: n, B: s['actN' + p] < 0 ? B.reverse() : B, i }); else for (const w of was) if (w.name === n) L.push(w);   // (a screen that runs from one play's number to the next: no such moment ever was)
   }
-  for (const N of rig._slX || []) if (typeof N.key === 'string' && N.key.startsWith('word ')) L.push({ id: N.key, name: N.name, B: names(N.e), i: N.e.beats.findIndex(b => b[0] === N.beat), one: true });
+  for (const N of rig._slX || []) if (typeof N.key === 'string' && N.key.startsWith('word ')) moment(N.key, N.name, N.e, N);
   for (const a of rig._acts || []) { const l = a.beats.length, rev = a.o.reverse, B = names(a); L.push({ id: a, name: a.name, B: rev ? B.reverse() : B, i: (a._loop ? a._laps(a.t) * l : 0) + (rev ? l - 1 - a._i : a._i) }); }
   return L;
 };
@@ -7398,7 +7400,7 @@ E.eventsOf = (rig, dt, s) => {
   // its beats: what is over, then what has begun (every one passed since the last step, in order)
   if (s.attack || s.act || s.act2 || s.act3 || M.does.length || (rig._slX && rig._slX.length)) {
     const D = evDoes(rig, s, M.does), here = evAt(rig), on = M.does.filter(w => { const n = D.find(d => d.id === w.id), over = !n || n.i < w.i || (n.i === w.i && n.u < w.u); if (over) tell('beat', here, 1, { name: w.name, beat: 'end', was: w.B[w.i % w.B.length] }, true); return !over; });
-    for (const n of D) { const w = on.find(d => d.id === n.id), l = n.B.length; for (let k = n.one ? w && w.i === n.i ? n.i + 1 : n.i : Math.max(w ? w.i + 1 : 0, n.i - l + 1); k <= n.i; k++) tell('beat', here, 1, { name: n.name, beat: n.B[k % l], was: n.one ? w ? w.B[w.i] : null : k ? n.B[(k - 1) % l] : null }, true); }
+    for (const n of D) { const w = on.find(d => d.id === n.id), l = n.B.length; for (let k = n.one ? w && w.i === n.i ? n.i + 1 : n.i : Math.max(w ? w.i + 1 : 0, n.i - l + 1); k <= n.i; k++) tell('beat', here, 1, { name: n.name, beat: n.B[k % l], was: n.one ? w ? w.B[w.i % l] : null : k ? n.B[(k - 1) % l] : null }, true); }
     M.does = D;
   }
   M.x = rig.x; M.y = rig.y; M.z = rig.z; return L;
