@@ -659,7 +659,7 @@ NET_X.resWas = new WeakMap();
 function netRise(h) { const R0 = ED.round; netRises(h); if (h === netOwn()) R0.falls++; h.NET_falls = (h.NET_falls || 0) + 1; NET.event('rise', { p: h.pid, x: netR1(h.x), y: netR1(h.y) }); }
 function netRises(h) { dropIn(h, 90); if (ED.net === 'client') netInto(h, 'dropin', NET_X.lag + .1); h.inv = 2; if (h === netOwn()) { game.cam.snap = true; const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(ED.L.theme.music || 'deep'); } }
 // what the host's world says as it happens (its other copies have no such events of their own)
-BUS.on('dodge', e => { if (ED.net === 'host') { NET.event('dodge', { p: e.h.pid, d: netR2(e.h.dodgeDir) }); if (e.h.NET_lent > 0) { e.h.dodgeRe = e.h.NET_lent + TUNE.dodgeRecharge; e.h.NET_lent = 0; } } if (ED.net === 'client' && e.h === netOwn()) { netDid(6, e.h, e.h.dodgeDir); netSpent({ d: 1 }, NET_X.didN); } });
+BUS.on('dodge', e => { if (ED.net === 'host') { e.h.NET_rollDue = 0; NET.event('dodge', { p: e.h.pid, d: netR2(e.h.dodgeDir) }); if (e.h.NET_lent > 0) { e.h.dodgeRe = e.h.NET_lent + TUNE.dodgeRecharge; e.h.NET_lent = 0; } } if (ED.net === 'client' && e.h === netOwn()) { netDid(6, e.h, e.h.dodgeDir); netSpent({ d: 1 }, NET_X.didN); } });
 BUS.on('skill', e => { if (ED.net === 'client' && e.h === netOwn()) netSpent({ e: skillCost(e.h, e.ctx.S), id: e.id }, NET_X.didN + 1); });   // (netDid numbers it as it has begun)
 BUS.on('potion', e => { if (ED.net === 'client' && e.h === netOwn()) netSpent({ p: 1 }); });
 BUS.on('execute', e => { if (ED.net === 'client') e.m.NET_felled = true; });   // (he has done with it here: netFoeGone)
@@ -674,10 +674,10 @@ BUS.on('hurt', e => {   // (his last hurt, a count in his record: netHurt shows 
 BUS.on('pickup', e => { if (ED.net !== 'host' || !e.h.net) return; const h = e.h, n = h.NET_pn = (h.NET_pn || 0) + 1; (h.NET_picks || (h.NET_picks = [])).push({ n, item: e.item }); NET.event('pick', { n, item: e.item }, { to: h.pid }); });
 
 /** the newest frame of hero h's player that the host has taken up (NET_frame: { n, t: when it was sent, gap: how long after the one taken up before it, p: the rolls he had pressed }), and
- *  when he pressed his newest roll (NET_rollAt) */
+ *  when he pressed his newest roll (NET_rollAt) and, until it begins here, when that was heard (NET_rollDue) */
 function netHears(h) {
   const I = h.net && NET.input(h.pid), n = I ? I.n : null, f = h.NET_frame; if (n === null || (f && f.n === n)) return; const e = (NET_X.frames.get(h.pid) || []).find(q => q[0] === n); if (!e) return;
-  h.NET_frame = { n, t: e[1], gap: f ? Math.max(0, e[1] - f.t) : 0, p: e[2] === null && f ? f.p : e[2] }; if (f && h.NET_frame.p !== f.p) h.NET_rollAt = e[1];
+  h.NET_frame = { n, t: e[1], gap: f ? Math.max(0, e[1] - f.t) : 0, p: e[2] === null && f ? f.p : e[2] }; if (f && h.NET_frame.p !== f.p) { h.NET_rollAt = e[1]; h.NET_rollDue = HUB.now; }
 }
 
 /* ---------- dodge grace ---------- */
@@ -700,6 +700,7 @@ function netSoon(u, hit, deal) {
 function netGraces(dt) {
   const G = NET_X.grace; for (let i = G.length - 1; i >= 0; i--) {
     const g = G[i], f = g.h.NET_frame; g.t += dt; if (g.h.dodgeT > 0 && (g.h.NET_rollAt || 0) <= g.at + .02) { G.splice(i, 1); NET_X.graces++; if (g.h.onDodgedHit) g.h.onDodgedHit(g.hit); continue; }
+    if (g.h.NET_rollDue && g.h.NET_rollAt <= g.at + .02 && HUB.now - g.h.NET_rollDue < .1) continue;   // (heard as the wait ran out: it begins within a step or two, and he did press it in time)
     if (g.rival ? g.t < NET_HEARD && !(f && f.t >= g.at) : g.t < TUNE.netGrace) continue; G.splice(i, 1); if (!g.h.alive || g.h.dead) continue;
     const hit = Object.assign({}, g.hit, { netLanded: g.a, var: 0, crit: false }); if (asHero(heroOf(hit.src), () => dealDamage(g.h, hit)) && hit.src.arch) onFoeHit(hit.src, g.h);
   }
