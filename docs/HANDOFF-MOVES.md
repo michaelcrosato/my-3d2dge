@@ -727,6 +727,12 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   faster than any pose eases has leapt. Over every state of `tools/figure-states.mjs` into every other, the changes that move a
   joint over 20 units in a step go from 1,279 to 4, all four a blow begun half way, which play never does. B9's limbs are in it;
   its blends inside the slot (an action's fade) are still straight lines. `tools/moves/carry.mjs` (`--matrix`: every pair).
+  *In the playground (#412):* `frame: true` in the state of the yard's new figure and the side course's; the game
+  version stays without, for the two to be told apart. With it a clip of the whole body lets go of a body that moves,
+  so three of the yard's captured moves that begin while he is still slowing say `until: null` (the hard landing, the
+  reach at the lever, the listening): the page ends them as it did. What it does there, by the joints' worst step in
+  the world about his own place: the bench's roll cut by a hit 18 units to 4, a backflip cut by one 15 to 5, the rope let
+  go at a run 11 to 3, a turn about in the side view 15 to 9. The skeleton tool's lines say `CARRY` while it is on.
 - **B6. The gait's clock** (all four): one phase from the distance walked (as today), kept through everything that is not
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
   so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
@@ -941,10 +947,22 @@ room, a ceiling that stops a jump.
   work.
 - **E3. A slipping grip** (all four: Shadow of the Colossus): out of breath or hit while hanging or climbing, one hand
   loses its hold, the body drops a little and the hand slaps back on; a second miss lets go.
+  *In the playground (#410):* `gripSlip` and `kickOff` are on in the yard's new body and the side course's. The yard has
+  a wall to hang from in the field (`#playground/yard/wanderer/new/grip`: a jump climbs it, a slow step off its far
+  edge hangs him) and a weight that swings along the face he hangs from, once round in 4.4 seconds. In the middle of
+  the wall it passes him every 2.2 s: the first hit takes a hand off, the second takes him off. At an end of its swing
+  it comes once a round and he holds every time, by one hand and then the other. Out of breath on the cliff a hand
+  comes off, he sags and then drops. The band says ONE HAND OFF while `slipHand` is set, and KICK OFF rises as the
+  rig's state says `kickOff`. P: the poses will show here as they land, with nothing more to do in the yard.
 - **E4. Ladders in the ground views** (all four): get on from the foot or from the top, opposite hand and foot on the
   rungs (contacts, and the gait's clock: Carbon), swing over the top, slide down held, leap off. The Platformer has
   ladders; the Mover none. The rig has the pose (the state `climb`: hand over hand on a ladder); the side course has
   no ladder to show the Platformer's (A9). The beast climbs its own way or not at all.
+  *In the playground (#414):* two stone towers 64 high in the open south-east of the yard's tree, four cells between them,
+  a ladder up the inner face of each (`LADDERS`, the yard's body's `ladders`; `pgLadder` draws them). Each ladder stands
+  4 out from its wall on stand-offs, so the two are 56 apart, the leap's distance, where the towers' faces are whole
+  cells. The west tower's top is two cells by three, to walk on. The band says ON THE LADDER and SLIDING DOWN; the leap
+  says KICK OFF, E3's word. The side course's body says `rungs: 8`. Until P's pose he is drawn as on a wall he climbs.
 - **E5. Going into water** (all four): feet first or a steep dive goes in straight, a flat fast dive belly-flops, and both
   become the swim. (Today every way in is the swim at once, with a splash by how fast it fell.)
 - **E6. Treading water** (all four): still in deep water, upright, the arms sculling wide (it reads from above), the legs
@@ -1596,6 +1614,15 @@ on. The table under the lists is what was there before the work was shared out.
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **B12, the skeleton, the layers and three measures**: #407. No switch of the engine's: the tool reads `rig.J` and
   `rig.layers()`. In the playground: X, the touch bar's BONES, a row of the menu.
+- **B5, in the playground** (what #402 asks of it): #412, its account; it went in with #414. The switch: `frame: true` in the figure's state, the
+  yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
+  move there, and the bench (`;`, `'`) to cut one short by hand.
+- **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
+  (`PG.inYard.mover.ladders`), and `rungs: 8` on the side course's. Its station is the two towers and their ladders
+  (`#playground/yard/wanderer/new/ladders`).
+- **E3, station** (what #392 asks of the playground): #410, its account; it went in with #414. The switches: `gripSlip: true` and `kickOff: true` on the
+  yard's new body and the side course's. Its station is the hang wall and its swinging weight
+  (`#playground/yard/wanderer/new/grip`), with the cliff for the breath.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
   for its lip), in new ground east of the strip: the yard is 84 x 28.
@@ -1615,6 +1642,8 @@ on. The table under the lists is what was there before the work was shared out.
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
+Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
+one before while the tools under them waited their turn.
 
 ### Before the work was shared out
 
