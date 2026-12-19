@@ -77,20 +77,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 939 Platformer; E.Platformer: hero
 - 1045 Body; E.Body: body
 - 1069 17c. Mover; E.Mover: mover
-- 1254 17d. Perception; E.Suspicion: suspicion
-- 1271 Bullets; E.Bullets: shots
-- 1291 Audio; game.audio
-- 1325 Backdrops; E.Backdrop: backdrop
-- 1333 21c. Props
-- 1338 21e. Shapes
-- 1350 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1456 21d. Shell; E.Shell: shell
-- 1485 Gpu lighting (webgpu); game.gpu
-- 1506 Sessions
-- 1516 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1551 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1557 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1566 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1259 17d. Perception; E.Suspicion: suspicion
+- 1276 Bullets; E.Bullets: shots
+- 1296 Audio; game.audio
+- 1330 Backdrops; E.Backdrop: backdrop
+- 1338 21c. Props
+- 1343 21e. Shapes
+- 1355 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1461 21d. Shell; E.Shell: shell
+- 1490 Gpu lighting (webgpu); game.gpu
+- 1511 Sessions
+- 1521 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1556 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1562 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1571 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1164,6 +1164,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.stompN = 0` †: how many it has stomped since it last stood on the ground
 - `mover.stomped = false` †: 'stomp' or 'slam' on the step it came down on a thing's top and sprang off it (stomp: section 17k), else false
 - `mover.stun = 0` †: seconds left of a hit's flinch, without control (knock: section 17h)
+- `mover.stung = false` †: with hotGround, true on the step a foot snaps up off ground that hurts, the game's cue; it lasts that step: section 19e
 - `mover.swim = false` †: it swims in deep water (true: floors tagged 'water'; ['water', 'swamp']: these tags; section 17i)
 - `mover.swimming = false` †: afloat now
 - `mover.swinging = null` †: the point it hangs from on a rope ({ x, y, z, L: the rope's length now, len: the length it reels to, taut: the rope is tight, keep: true keeps it tied when its feet come down }: swingFrom, section 17n), or null
@@ -1189,6 +1190,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.braceDir` †: ... the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces, + toward its right hand (section 17z)
 - `mover.braceFull` †: bracing 0 to 1: how hard the floor under it speeds up, slows, turns, rises or drops (1 at braceFull: 300 world units a second squared (section 17z)
 - `mover.bracing` †: ... or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: .. (section 17z)
+- `mover.burning` †: on fire hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds (section 19e)
 - `mover.chainBoost` †: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
 - `mover.chainTime` †: seconds after landing a jump still chains (.22) (section 17e)
 - `mover.crawlSpeed` †: its speed crawling (sneak * .6) (section 17c)
@@ -1205,6 +1207,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
 - `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
 - `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 17f)
+- `mover.hotFoot` †: hotFoot says the foot, 1 the right and -1 the left, until it is down on ground that does not hurt (section 19e)
+- `mover.hotGround` †: true, or the floor tags that hurt its feet (['coals', 'spikes']), has it snatch a foot up and hop off such ground (hotFoot, stung; hotHop), and run when the game sets burning: section 19e (section 19e)
+- `mover.hotHop` †: a hop the step its feet are on such a floor (walked onto, landed on, set down on), a foot snaps up and it hops: off the ground at hotHop (90: a quarter of a second in the air), steering and keeping its speed as in any jump (section 19e)
 - `mover.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and the feet that .. (section 19)
 - `mover.ladderMount` †: seconds over a ladder's top, or back down from it (.4) (section 19b)
 - `mover.ladderSlide`, `mover.ladderSpeed` †: its speed up and down a ladder, and sliding down one with sprint held (60; 150) (section 19b)
