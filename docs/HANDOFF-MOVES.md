@@ -730,6 +730,16 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   a fall over 6, 1 from `rollAt` (26, less than the body's own height, and 1 already puts a hand down) and 1.2 from
   `hurtAt` (72); a fall of 26 or more landed on the move plays the landing roll. The Platformer's landing squashes by
   its speed already. One curve of the speed met takes the three's place, behind its switch.
+  *In the playground (station):* the yard's new body is made with `landBySpeed: true`, and its station is the drop
+  garden (`#playground/yard/<hero>/new/drops`), the first ground of the bigger playground: the yard is twelve columns
+  wider to the east (58 x 28), and against the new strip's north wall stand five tops, two cells by three, rising
+  westward: 12, 24, 48, 68 and 80. A run south off each lands at .15, .34 and .74 of 1 (his knees alone, ever
+  deeper), off the fourth he rolls out of it, and with the stick pulled back in the air a hand goes down (1.07); off
+  the highest he lands hard (1.26, the fall that hurts). The fourth is 68 where #376 says 64: a run off a top of
+  exactly 64 is a fall of 63.95 by the step he leaves it on, .9999 of 1, and neither the hand nor the roll came. The
+  tops are stairs from their east end (a jump at each face), a walk off one of 48 or more lowers him to hang first
+  (A4), and no sail opens over the garden (a press in the air there is the landing's own). `PG.inYard.landing` keeps
+  the yard's last landing for a tool (`{ land, roll, hurt }`). The page is 2,369 bytes larger for it.
 - **C3. Steering in the air** (Grok, Astra, Carbon): chest, hips and knees turn toward the stick in flight, so the
   landing already faces the way out; the air control itself by commitment (rule 5).
   *In the playground (station):* the yard's new body is made with `airSteer: true`. It has no station of its own: it is
@@ -1113,7 +1123,7 @@ A), never the default.
 
 **Side by side:** IY's, an area as its part lands. ([Working on it side by side](#working-on-it-side-by-side))
 
-The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
@@ -1418,6 +1428,9 @@ Nothing yet.
   (`PG.inYard.mover.airSteer`). No station of its own: every jump in the yard.
 - **F6** (touch): #379. No switch: nothing of the engine's changes. In the playground: the yard's new version by touch (THINGS and the wheels beside the buttons; sprint at the
   stick's rim with the touch assists on).
+- **C2, station** (what #376 asks of the playground): #PRNUM. The switch: `landBySpeed: true` on the yard's new body
+  (`PG.inYard.mover.landBySpeed`). Its station is the drop garden (`#playground/yard/wanderer/new/drops`), in a strip
+  twelve columns wide added to the yard's east.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They

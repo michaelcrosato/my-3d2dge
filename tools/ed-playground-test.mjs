@@ -34,7 +34,9 @@
 //      the roll button dives, and the wall meets the dive in the air: a bonk; C6, at the same wall: thrown back he sits
 //      down and shakes it off, a full sprint into it does the same and a run only leans, and a long jump at the lower
 //      wall beside it catches its lip; C3, on the same run: a jump out of a full sprint keeps the sprint's speed in the
-//      air, and the stick let go he sails on; A6: a crouch crawls up to the long grass and sneaks through it)
+//      air, and the stick let go he sails on; A6: a crouch crawls up to the long grass and sneaks through it; C2, the
+//      drop garden: a run off each of its five tops lands ever harder on one curve, off the fourth he rolls out of it, off
+//      the highest he lands hard, and the tops are stairs from their east end)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -507,6 +509,38 @@ check(await until(w => { const m = __ed.PG.inYard.mover; return m.y < 236 && m.y
   'A6: in the long grass the crouch sneaks, on his feet and faster than a crawl');
 check(await until(() => { const m = __ed.PG.inYard.mover; return m.y < 172 && m.crawling && m.crawl; }, null, 'a crawl again'), 'and out of its far side he crawls again');
 await keys([]); await page.keyboard.press('KeyC');
+
+// C2, the drop garden (the yard's body is made with landBySpeed): tops of 12, 24, 48, 68 and 80 against the north wall of
+// the east strip. A run south off each, and the landing the yard keeps (PG.inYard.landing: how hard, 0 to 1.5, and
+// whether he rolled out of it or it hurt): the three lower ones bend his knees ever deeper, off the fourth he rolls
+// out of it (and with the stick pulled back in the air a hand goes down), off the highest he lands hard; and the tops
+// are stairs, from the east end
+await station('drops');
+const runOff = (c, h, back) => ev(([c, h, back]) => new Promise(done => { const I = __ed.game.input, t0 = performance.now(); let left = false;
+  Object.assign(__ed.PG.inYard.mover, { x: (c + 1) * 16, y: 24, z: h, vx: 0, vy: 0, vz: 0, facing: Math.PI / 2 });
+  const end = r => { I.hold('down', false); I.hold('up', false); done(r); };
+  setTimeout(() => { I.hold('down', true);
+    (function look() { const m = __ed.PG.inYard.mover;
+      if (!m.onGround && !left) { left = true; if (back) { I.hold('down', false); I.hold('up', true); } }
+      if (left && m.onGround && m.z < 1) return end(__ed.PG.inYard.landing);
+      if (performance.now() - t0 > 8000) return end(null); requestAnimationFrame(look); })(); }, 300); }), [c, h, !!back]);
+const landed = async (c, h, back) => { const l = await runOff(c, h, back); await standing(); await page.waitForTimeout(250); return l || { land: -1, roll: false, hurt: false }; };
+const d12 = await landed(54, 12), d24 = await landed(52, 24), d48 = await landed(50, 48);
+check(d12.land > .05 && d12.land < d24.land && d24.land < d48.land && d48.land < 1 && ![d12, d24, d48].some(l => l.roll || l.hurt), `C2: a run off each of the three lower tops bends his knees ever deeper, on one curve, and he runs on (${[d12, d24, d48].map(l => l.land.toFixed(2)).join(', ')} of 1)`);
+const d68 = await landed(48, 68), d68b = await landed(48, 68, true);
+check(d68.roll && !d68.hurt && d68b.land >= 1 && !d68b.roll && !d68b.hurt, `off the fourth, 68, he rolls out of it at a run; with the stick pulled back in the air a hand goes to the ground (${d68b.land.toFixed(2)})`);
+const d80 = await landed(46, 80);
+check(d80.hurt && d80.land > d68b.land && !d80.roll, `and off the highest he lands hard, with no roll (${d80.land.toFixed(2)})`);
+await ev(() => { __ed.PG.spot('drops'); }); await page.waitForTimeout(300);
+const up = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), seen = []; let jt = 0;
+  Object.assign(__ed.PG.inYard.mover, { x: 56 * 16 + 8, y: 40, z: 0, vx: 0, vy: 0, facing: Math.PI }); I.hold('left', true);
+  const end = r => { I.hold('left', false); I.hold('jump', false); done(r); };
+  (function look() { const m = __ed.PG.inYard.mover, now = performance.now();
+    if (m.onGround && !m.action && [12, 24, 48, 68, 80].includes(Math.round(m.z)) && seen[seen.length - 1] !== Math.round(m.z)) seen.push(Math.round(m.z));
+    if (m.onGround && m.hitWall && now > jt) { I.hold('jump', true); jt = now + 600; setTimeout(() => I.hold('jump', false), 450); }
+    if (m.onGround && Math.round(m.z) === 80) return end(seen); if (now - t0 > 15000) return end(seen); requestAnimationFrame(look); })(); }));
+check(up[up.length - 1] === 80 && up.includes(48) && up.includes(68), `and the tops are stairs: from the east end a jump at each face takes him up to the highest (${up.join(' > ')})`);
+await ev(() => { __ed.PG.spot('drops'); }); await page.waitForTimeout(200); await shot('10-drops');
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
