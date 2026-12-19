@@ -1340,6 +1340,15 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   a bar, and pops back up running (the belly slide stays the dive's). Crouch pressed at a run already arms the long
   jump (section 17e: crouch at a run, then jump): the slide is that press with no jump after it, and the item says
   how the two share it. Under a bar it needs D6's clearance.
+  *In the playground (#NNN):* the switch is on in the yard's new body (`crouchSlide: true`). Nothing new is built:
+  D6's beams are its station (`#playground/yard/wanderer/new/beams`), with a fifth line of how-to, and the band says
+  CROUCH SLIDE while he is on his hip. By the yard's own buttons, whose crouch is a toggle: a tap at a sprint slides
+  him 33 units in .3 of a second and he is up at 95 a second with no crouch left on; held, he slides 73 units and
+  ends in a crouch, which stays until a tap; at a run the press is the crouch it was; a jump a tenth of a second
+  after the press is the long jump. Held from 30 units before the third beam (16 up) he is under it at 98 a second,
+  where the crawl goes at 27. A tap takes him under only when it comes 20 to 33 units before the beam: nearer, the
+  beam has slowed him already and the press is a crouch; farther, the slide's .3 of a second is over before the beam
+  and he crawls. So the how-to says to hold.
 - **H7. Sidling and squeezing** (Grok, Astra, Carbon): back or chest to the wall along a narrow shelf, or turned sideways
   through a gap one body wide; the beast skips it.
 - **H8. Cover and peeking** (all four: Metal Gear Solid): against a low or a tall wall, the head and a shoulder lean out
@@ -1763,6 +1772,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
+- **H6, in the playground** (what #432 asks of it): #NNN. The switch: `crouchSlide: true` on the yard's new body
+  (`PG.inYard.mover.crouchSlide`). Its station is D6's beams (`#playground/yard/wanderer/new/beams`).
 - **F11, in the playground** (what #430 asks of it: a button for the blade, and a toggle for the back): #441. No
   switch. In the playground: the slots (1 and 3 on the keys, up and down on a pad's d-pad, the wheel of his things),
   and the third again for his back.

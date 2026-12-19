@@ -1119,6 +1119,43 @@ check(Math.abs(bm.jump.top - 8) < .05 && bm.jump.hit === 1 && bm.jump.rig > .5 &
 check(bm.low.h0 === 12 && bm.low.h1 === 26 && !bm.low.crouch && bm.low.bumps === 1 && bm.low.h2 === 26 && bm.low.h3 === 32 && !bm.low.c3, `a crouch let go under the second stays as low as the beam, with a bump, and he stands once he is out (${bm.low.h0}, ${bm.low.h1}, a second on ${bm.low.h2}, out ${bm.low.h3})`);
 check(bm.shot && await ev(() => __ed.PG.tools.held), 'under the third on hands and knees and time stopped: the picture is of the four beams, him under the third');
 await page.waitForTimeout(400); await shot('10-beams'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the beams\' picture');
+// the crouch slide (what H6 asks of the playground, #432; the engine's 19l). Crouch pressed at a sprint drops him onto a hip and he slides feet
+// first: let go, he is up with most of his speed; held, he slides down to his walk and ends in a crouch. At a run the press is the crouch it was,
+// and a jump soon after the press is still the long jump. Held from a little before the third beam it takes him under it far faster than the
+// crawl does. (By the game's own steps and the yard's own buttons: its crouch is a toggle, which the rule's own suite did not try)
+const sl = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, L = PG.beams.list, R = { on: M().crouchSlide === true };
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy), keys = on => { I.hold('right', on); I.hold('sprint', on); };
+  const open = () => { keys(false); I.hold('crouch', false); run(40); if (M().crouch) { I.tap('crouch'); run(20); } Object.assign(M(), { x: 700, y: 584, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, crouch: false }); run(12); };   // (a point in the open, away from every sign)
+  g.setView('topdown');
+  // a tap at a sprint, the stick let go with it
+  open(); keys(true); run(140); const T = R.tap = { v0: sp(), x0: M().x, said: '', n: 13 }; I.tap('crouch'); run(1); T.at = !!M().hipSliding; keys(false); run(12);
+  T.rig = [M().rigState().slideOn, M().rigState().hipSlide].join(); T.h = M().h; while (M().hipSliding && T.n < 400) { g.advance(1 / 120); T.n++; if (PG.said) T.said = PG.said; }
+  T.d = M().x - T.x0; T.v1 = sp(); T.crouch = !!M().crouch;
+  // held to its end
+  open(); keys(true); run(140); const H = R.held = { x0: M().x, n: 1 }; I.hold('crouch', true); run(1); while (M().hipSliding && H.n < 400) { g.advance(1 / 120); H.n++; }
+  H.d = M().x - H.x0; H.v1 = sp(); H.crouch = !!M().crouch; I.hold('crouch', false); keys(false); run(30); H.stays = !!M().crouch; I.tap('crouch'); run(20); H.up = !M().crouch;
+  // at a run the press is the crouch it was
+  open(); I.hold('right', true); run(140); const N = R.run = { v0: sp() }; I.tap('crouch'); run(3); N.slides = !!M().hipSliding; N.crouch = !!M().crouch; run(60); N.v1 = sp(); I.tap('crouch'); run(20); I.hold('right', false);
+  // a jump a tenth of a second after the press: the long jump, as before
+  open(); keys(true); run(140); const J = R.jump = { x0: M().x, trick: '' }; I.tap('crouch'); run(12); I.tap('jump');
+  for (let i = 0; i < 200; i++) { I.hold('jump', i < 30); g.advance(1 / 120); if (M().trick) J.trick = M().trick; if (i > 5 && M().onGround) break; } I.hold('jump', false); J.d = M().x - J.x0; keys(false);
+  // under the third beam, at a sprint from the reset point: with no crouch (the crawl), and with crouch held from 30 units before it and let go past it
+  const lane = hold => { open(); PG.spot('beams'); run(20); keys(true); const U = { v: 1e9, slid: false, t0: 0, n: 0 };
+    for (let i = 1; i < 1200 && M().x < L[2][0] + 26; i++) { g.advance(1 / 120); const m = M(); if (!U.t0 && m.x > L[2][0] - 30) { U.t0 = i; if (hold) I.hold('crouch', true); }
+      if (Math.abs(m.x - L[2][0]) < 4) { U.v = Math.min(U.v, sp()); U.slid = U.slid || !!m.hipSliding; } if (hold && m.x > L[2][0] + 8) I.hold('crouch', false); if (U.t0) U.n = i - U.t0; }
+    U.after = sp(); U.crouch = !!M().crouch; keys(false); I.hold('crouch', false); run(60); return U; };
+  R.crawl = lane(false); R.under = lane(true);
+  // for the picture: on his hip a little before the beam, seen from the side, time stopped
+  open(); PG.spot('beams'); run(20); keys(true); for (let i = 0; i < 1200 && M().x < L[2][0] - 34; i++) g.advance(1 / 120); I.hold('crouch', true); run(16); keys(false); R.shot = !!M().hipSliding; g.setView('brawler'); PG.tool('step'); I.hold('crouch', false);
+  return R; });
+const CSW = await word('now.crouch_slide'), sl1 = v => (+v).toFixed(1);
+check(sl.on && sl.tap.at && sl.tap.rig === 'hip,true' && sl.tap.h === 12 && sl.tap.said === CSW && sl.tap.d > 25 && sl.tap.d < 45 && !sl.tap.crouch && sl.tap.v1 > 85, `H6: crouch tapped at a sprint (${Math.round(sl.tap.v0)} a second) drops him onto a hip on the next step: he slides ${sl1(sl.tap.d)} units feet first, as low as on hands and knees, and is up at ${Math.round(sl.tap.v1)} a second with no crouch left on; the yard says ${CSW}`);
+check(sl.held.d > 60 && sl.held.d > sl.tap.d + 20 && sl.held.crouch && sl.held.v1 < 60 && sl.held.stays && sl.held.up, `held, he slides ${sl1(sl.held.d)} units, down to his walk, and ends in a crouch; it stays when the button is let go (the yard's crouch is a toggle), and a tap stands him`);
+check(sl.run.v0 > 80 && sl.run.v0 < 90 && !sl.run.slides && sl.run.crouch && sl.run.v1 < 30, `at a run (${Math.round(sl.run.v0)} a second) the press is the crouch it was: no slide, and he sneaks at ${Math.round(sl.run.v1)}`);
+check(sl.jump.trick === 'long' && sl.jump.d > 60, `a jump a tenth of a second after the press is the long jump, as before (${sl1(sl.jump.d)} units)`);
+check(sl.under.slid && sl.under.v > 80 && !sl.crawl.slid && sl.crawl.v < 40 && sl.under.n < sl.crawl.n - 30 && !sl.under.crouch && sl.under.after > 60, `held from a little before the third beam and let go past it, he goes under at ${Math.round(sl.under.v)} a second where the crawl goes at ${Math.round(sl.crawl.v)} (${sl.under.n} steps from 30 before it to 26 past, for ${sl.crawl.n}), and comes up running at ${Math.round(sl.under.after)}`);
+check(sl.shot && await ev(() => __ed.PG.tools.held), 'on his hip before the third beam and time stopped: the picture is of the slide, from the side');
+await page.waitForTimeout(400); await shot('10-slide'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the slide\'s picture');
 // the pond's depth (what E8 asks of the playground; the engine's 13e and 19i: under the water). From the west shore he swims out; crouch held
 // takes him under and down to the bed, 40 down; let go, he rises by himself and is afloat again; a press of jump under water is a kick upward.
 // Toward the east shore the bed comes up in two shelves, and under water each stops him until he has risen over it. (By the game's own steps)
