@@ -587,6 +587,8 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   The keys 1 to 4 and a pad's d-pad ready a thing and use nothing (the sword, the bow, his hands free, and a slot left empty), shown top right under the hearts;
   put away, the attack press takes out what he had and uses it on that same press.
   The first slot held opens the wheel of his things and the third the wheel of his gestures (`E.Wheel`: the right stick, the mouse or a slot's key lights an entry while he walks on, and letting go picks it).
+  The wheel of gestures has the engine's four after its own held poses (`E.GESTURES`, the engine's section 11f, the plan's H1: a point, a shrug, a no, hands up), each played as an action of his body's (`startGesture`), so he walks on under it.
+  His point goes to where the sign of the station he is at stands, level (`pointAt`), and straight ahead away from every sign; under hands up his face is kept the way it was, so the stick pulled back backs him off, and picked again it is let go.
   The d-pad therefore walks nobody here: N and G are a pad's R3 and touchpad click, and by touch a ninth button in the corner of the eight, THINGS, opens the wheel of his things beside them (`wheelBeside`:
   in the thumb's reach, under no button), a second tap the wheel of his gestures; with the touch assists on sprint is the stick at its rim (`rimStep`) and the SPRINT button shows only for the rod,
   with them off it is a button as before (the plan's F6).
@@ -605,6 +607,10 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   Two actions are the page's own, for the bench to have one of each kind before the engine has poses of its own for it: `pgDrink`, one arm's (he walks on under it, a crouch ends it, its swig mends a heart: `on`), and `pgKneel`, the whole body's (he stands to it, the stick or a jump ends it).
   Two more are for several at once (the plan's B3): `pgLamp`, the left arm's, which stays (a lantern held out, drawn in his hand; a crouch or the bench's play on it again puts it away), and `pgWave`, the right arm's.
   The lantern held, he walks, waves and cuts; what moves the left arm, or the whole body, takes its place. The bench's line names every action on him.
+  After the actions the bench has the engine's reactions (`E.REACTIONS`, the plan's B4: `reactHurt`, `reactHeadHit`, `reactBrace`, `reactJolt`), each a call on his figure and only to be seen (`reactPlay`: `rig.react`).
+  A play is from the side chosen and harder at each press (a flinch, a stagger, the whole of it); the bench's third control, which holds a moment of an action, takes a reaction's next side (`reactTurn`), and the menu's third row says the side.
+  What the bench plays is only to be seen; the drill ground hits him in earnest (`DRILL`, `drillStep`; the engine's `hitSides`, the plan's G8): a second sentry walks round him while he is on its marked ground and cuts at him with a flinch, a stagger and a knockdown in turn.
+  A hero who runs there takes the light one and stumbles on, and the yard says which weight it was.
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
   in both places and both versions for a person's figure, over him in every view of the sheet; the touch bar's BONES and a row of the menu.
   A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
@@ -1267,7 +1273,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
    - `window.__ed` gives you ED, REG, spawnMonster, spawnPack, spawnBoss, makeItem, equip, UI, FX, dealDamage, heroHit and more.
    - Deep links: `#depth-7`, `#town`, `#proving`, and one gallery entry: `#gallery/bestiary/<monster id>`, `#gallery/skills/<skill id>`, `#gallery/bosses/<boss id>`, `#gallery/poses/<pose name>`,
      `#gallery/clips/<set>:<clip>`, and the playground: `#playground/yard/<hero>/<game or new>`, with a station of the yard after it to stand at its reset point (`.../new/cliff`:
-     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`, `log`; `YARD_SPOTS`;
+     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`, `log`, `gestures`, `drill`; `YARD_SPOTS`;
      put back at one, his figure is snapped to a stand there, `rig.snap`), `#playground/side`, with a hero and a station of the course after it (`#playground/side/wanderer/hill`:
      `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`).
      A wrong name warns with the list of right ones.
