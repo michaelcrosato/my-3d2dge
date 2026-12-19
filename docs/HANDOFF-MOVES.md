@@ -1443,8 +1443,9 @@ on. The table under the lists is what was there before the work was shared out.
   yard's new version (a wheel's, else the drawn bow's aim, else the view's turn; the mouse aims the drawn bow too).
 - **C3, station** (what #373 asks of the playground): #377. The switch: `airSteer: true` on the yard's new body
   (`PG.inYard.mover.airSteer`). No station of its own: every jump in the yard.
-- **F6** (touch): #379. No switch: nothing of the engine's changes. In the playground: the yard's new version by touch (THINGS and the wheels beside the buttons; sprint at the
-  stick's rim with the touch assists on).
+- **F6** (touch): #379, its account; it went in with #381. No switch: nothing of the engine's changes. In the
+  playground: the yard's new version by touch (THINGS and the wheels beside the buttons; sprint at the stick's rim
+  with the touch assists on).
 - **C2, station** (what #376 asks of the playground): #381. The switch: `landBySpeed: true` on the yard's new body
   (`PG.inYard.mover.landBySpeed`). Its station is the drop garden (`#playground/yard/wanderer/new/drops`), in a strip
   twelve columns wide added to the yard's east.
