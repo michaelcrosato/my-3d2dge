@@ -67,30 +67,30 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 631 10c. Boot
 - 636 10e. Paths; E.Path: path
 - 646 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 734 11c. Actions; E.Action: action
-- 762 Blob rig; E.Blob: blob
-- 782 Tile map; E.TileMap: map
-- 854 Materials
-- 875 Flow field; E.FlowField: flow
-- 893 Texture helpers for floortex functions
-- 904 Platform map; E.PlatformMap: level
-- 938 Platformer; E.Platformer: hero
-- 1044 Body; E.Body: body
-- 1068 17c. Mover; E.Mover: mover
-- 1246 17d. Perception; E.Suspicion: suspicion
-- 1263 Bullets; E.Bullets: shots
-- 1283 Audio; game.audio
-- 1317 Backdrops; E.Backdrop: backdrop
-- 1325 21c. Props
-- 1330 21e. Shapes
-- 1342 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1448 21d. Shell; E.Shell: shell
-- 1477 Gpu lighting (webgpu); game.gpu
-- 1498 Sessions
-- 1508 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1543 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1549 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1558 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 735 11c. Actions; E.Action: action
+- 763 Blob rig; E.Blob: blob
+- 783 Tile map; E.TileMap: map
+- 855 Materials
+- 876 Flow field; E.FlowField: flow
+- 894 Texture helpers for floortex functions
+- 905 Platform map; E.PlatformMap: level
+- 939 Platformer; E.Platformer: hero
+- 1045 Body; E.Body: body
+- 1069 17c. Mover; E.Mover: mover
+- 1248 17d. Perception; E.Suspicion: suspicion
+- 1265 Bullets; E.Bullets: shots
+- 1285 Audio; game.audio
+- 1319 Backdrops; E.Backdrop: backdrop
+- 1327 21c. Props
+- 1332 21e. Shapes
+- 1344 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1450 21d. Shell; E.Shell: shell
+- 1479 Gpu lighting (webgpu); game.gpu
+- 1500 Sessions
+- 1510 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1545 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1551 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1560 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -680,6 +680,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.Humanoid.weapon(id, spec)` †: a weapon of the game's own (or a built-in replaced): { length: the tip's distance from the hand (a number, or rig => one; tip() and the swing's trail), rest: [forward, right, up] the way it points held at rest, blade: true (a swing smears along it), draw(w): its drawing in both styles (w.style, w.at(t), w.push(depth, fn), w.u: rig._weaponDraw) }
 - `E.Humanoid.weapons` †: the weapons a Humanoid may hold, by id: the built-ins (sword, gun, staff) and a game's own
 - `rig.debug(r)` †: skeleton overlay for debugging, draws straight into the buffer
+- `rig.does(name)`: the action it plays itself by that name, or null: rig.does('wave') (several at once, where their masks share no joint: section 11c)
 - `rig.draw(g, ox, oy, view)`: draw into g with (ox, oy) = projected position of the rig's root
 - `rig.drawPortrait(g, x, y, size = 40, o = {})` †: a close-up bust for dialog boxes and menus, drawn live from the rig (blinks, hair and hats included): rig.drawPortrait(g, x, y, 40, { zoom: 3, turn: .6, bg: '#1a2050', frame: true }) // inside r.overlay(g => ...) zoom: pixels per world unit (3 = face fills the frame), turn: 0 = facing you, .6 = three-quarter. The bust stays upright while the rig kneels or lies down (upright: false shows the real pose); cape: false hides the cape; tint: '#808080' greys it out (a KO'd party member).
 - `rig.drawSmear(r, colors = ['#ffffff', '#dff8ff', '#8fe0f2', '#4bb1d4'])` †: motion smear for the current swing, queued in front of the rig
@@ -1071,6 +1072,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.Mover.STEER` †: E.Mover.STEER: with airSteer (section 17t), the share of its air control each acrobatic move leaves a body, by the move's name (mover.trick): { triple, turnflip, rollout, backflip, wallkick, long, dive, slam }. A move it does not name leaves all of it (1)
 - `mover.dive(dir)` †: throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet. Returns true when it dived
 - `mover.dodge(dir, dist = 34)` †: a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null
+- `mover.does(name)` †: what it is doing by that name, or null: hero.does('lantern') (several at once, where their masks share no joint: section 11c)
 - `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.knock(from, o)` †: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
 - `mover.perched` †: true while it is on the top of the pole it is on (onPole: section 17o)
@@ -1109,7 +1111,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.crawl = false` †: crouched, it crawls on hands and knees (true)
 - `mover.crawling = false` †: crawling now
 - `mover.crouch = false` †: sneaking (a toggle)
-- `mover.doing = null` †: the one it does over its own step (play), or null
+- `mover.doing = null` †: what it does over its own step (play), the newest of several, or null
 - `mover.downed = false` †: a hard hit threw it down, until it is back on its feet
 - `mover.exhausted = false` †: out of stamina until a third is back
 - `mover.facing = 0` †: the angle it faces
