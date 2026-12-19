@@ -1878,10 +1878,10 @@ on. The table under the lists is what was there before the work was shared out.
   control.
 - **H6, the tip after #448** (what #448 asks of the playground: the beams' fifth line of how-to could say tap again):
   #452. No switch. In the playground: that line, and a check of the tap by the yard's own button.
-- **C9 with A3, stations** (what #446 asks of the playground): #451. The switches: `rollOn: true` and `swingDive:
+- **C9 with A3, stations** (what #446 asks of the playground): #451, its account; it went in with #452. The switches: `rollOn: true` and `swingDive:
   true` on the yard's new body (`PG.inYard.mover.rollOn`, `swingDive`). Their stations are the drop garden and the
   rope, as they stand (`#playground/yard/wanderer/new/drops`, `rope_swing`).
-- **G4, stations** (what #444 asks of the playground): #449. The switch: `forces: true` on the yard's new body
+- **G4, stations** (what #444 asks of the playground): #449, its account; it went in with #452. The switch: `forces: true` on the yard's new body
   (`PG.inYard.mover.forces`). Its stations are the windy strip, the belt and the channel's current
   (`#playground/yard/wanderer/new/wind`, `belt`, `current`).
 - **H2** (open to anyone: whole, its rule and its poses): #445. No switch: a pair shows when a game plays it
@@ -1929,7 +1929,8 @@ Three more went in the same way, with #414: E3's station, B5 in the playground a
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
 playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
 bigger playground's third tool and G7's station. And three with #433: H1, B4 in the playground and G8's station.
-And five with #443: D6's, E8's and F10's stations, and F11 and H6 in the playground.
+And five with #443: D6's, E8's and F10's stations, and F11 and H6 in the playground. And three with #452: G4's stations, C9's and
+A3's, and H6's tip after #448.
 
 ### Before the work was shared out
 
