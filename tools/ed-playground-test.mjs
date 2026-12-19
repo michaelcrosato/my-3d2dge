@@ -1423,7 +1423,7 @@ const many2 = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y
   I.hold('attack', true); run(4); I.hold('attack', false); run(30); R.cut = !!Y.blade.state; R.cutAll = all(); run(100);
   PG.act('pgDrink'); R.drink = !!PG.act('play'); run(30); R.drinkAll = all(); run(220);
   PG.act('pgLamp'); PG.act('play'); run(90); R.again = all(); R.off = !!PG.act('play'); run(40); R.put = all();
-  PG.act('play'); run(90); I.hold('crouch', true); run(4); I.hold('crouch', false); run(40); R.crouch = all(); I.hold('crouch', true); run(4); I.hold('crouch', false); run(60); return R; });
+  PG.act('play'); run(90); I.hold('crouch', true); run(4); I.hold('crouch', false); run(40); R.crouch = all(); I.hold('crouch', true); run(4); I.hold('crouch', false); run(60); PG.act('roll'); return R; });   // (the roll chosen again, as the menu's checks below found it)
 check(many2.after === 'pgLamp' && many2.cut && many2.cutAll === 'pgLamp', `the wave over, the lantern is still held, and through a cut of the sword too (${many2.cutAll})`);
 check(many2.drink && many2.drinkAll === 'pgDrink', `a drink is the left arm's too: it takes the lantern's place (${many2.drinkAll})`);
 check(many2.again === 'pgLamp' && many2.off && many2.put === '' && many2.crouch === '', `played again on the lantern, the bench puts it away; and so does a crouch`);
