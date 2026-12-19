@@ -693,14 +693,10 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   and speed is carried and eased out over .03 to .08 s (inertialization), so only the new move runs and an
   interrupt in the middle of a change is clean. No graph of every pair of moves: the controller stays the only graph of
   states (all four).
-  *Built (Progress):* section 11d, behind `frame`, the full engine. It needs no list of pairs: a joint that goes faster than any
-  pose eases (660 units a second past its own motion) has leapt, and the figure is then seen to come to the new pose from
-  where it was: the whole body by a turn about its hips (so a hit that cuts a roll upside down turns him back onto his feet),
-  each arm and leg by a turn about its shoulder or hip and a length, its elbow or knee with it, the way it faces as a turn, the
-  cape with them. Over every state of `tools/figure-states.mjs` into every other, the changes that move a joint over 20 units in
-  a step go from 1,279 to 4, all four a blow begun half way, which play never does. A pose that eases by itself is left alone,
-  to the bit. B9's limbs are in it; its blends inside the slot (an action's fade) are still straight lines.
-  `tools/moves/carry.mjs` (`--matrix`: every pair).
+  *Built (Progress):* section 11d, behind `frame`, the full engine; its header says how. It needs no list of pairs: a joint that goes
+  faster than any pose eases has leapt. Over every state of `tools/figure-states.mjs` into every other, the changes that move a
+  joint over 20 units in a step go from 1,279 to 4, all four a blow begun half way, which play never does. B9's limbs are in it;
+  its blends inside the slot (an action's fade) are still straight lines. `tools/moves/carry.mjs` (`--matrix`: every pair).
 - **B6. The gait's clock** (all four): one phase from the distance walked (as today), kept through everything that is not
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
   so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
