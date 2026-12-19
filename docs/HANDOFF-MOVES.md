@@ -406,7 +406,7 @@ Codex's body or Dan's is fine, the owner has said (2026-12-17).
 
 ## Part A. What the engine has and the playground doesn't show
 
-**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are built too (#400); A3 is TM's, with C9. ([Working on it side by side](#working-on-it-side-by-side))
+**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are built too (#400); A3's rule is built with C9 (#446: `swingDive`), and its station is IY's. ([Working on it side by side](#working-on-it-side-by-side))
 
 No new engine code, but for A3: the playground's yard turns on what the Mover already does, and each gets its station
 and sign. (Under each item, what its station needs, from the code and from headless runs of the yard's own numbers on
@@ -471,6 +471,10 @@ and sign. (Under each item, what its station needs, from the code and from headl
   goes (all four: the Spider-Man swing). *Engine code after all:* a flung body is in the plain jump's pose today and
   turns to the stick, and `dive()` cannot stand in for it, since it sets a speed of its own over the one the release
   kept. The flung body's pose in `rigState()` is a small engine change behind its switch, and lands with C9's chain.
+  *Built (Progress):* `swingDive: true` (section 19p). Flung off a rope at 60 a second or faster, the rig's state says
+  `dive`, the way its flight goes, and it faces the way it flies, not the stick; .15 of a second before the ground the
+  word ends and its feet come under it, and it lands as it did. Its flight is what it was, step for step; `dive()` in
+  it is the dive itself, which lands sliding; with `plunge` it meets the water as a dive does.
 - **A4. Lowering into a hang and dropping** from the top of a ledge (section 17j) and the climb out of water onto a low
   bank (`swimReach`): both there; each gets a place where it is the way on (the tower roof, the moat's bank). The
   lowering is on in the yard already (a slow walk off the 52 ledge hangs from it). The bank is new: every shore of
@@ -911,6 +915,14 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   there, and on the analog body the lean into the start), the cape and hair carrying on past it (rule 9).
 - **C9. The chains, audited** (Grok, Astra, Carbon): every pair of moves in rule 3's chain hands over its speed and its
   pose; a test runs the chain and measures the speed at each join.
+  *Built (Progress):* `tools/moves/chain.mjs` runs the chains on the yard's body and measures the ground it covers on
+  the step before each join, on the join's own step and in the .2 of a second after. Run, jump, dive, slide, roll out
+  and run keep their speed at every join, at a sprint, a run and half a stick, in every direction; so do the
+  courtyard's chain, three jumps in a row, the long jump, the hill's slide with a jump off it, and a rope's release.
+  What spends speed is what rule 3 names: the slide's grip, a hard landing's stumble, a wall, and the ground under a
+  body going faster than the stick asks. One join did not hold: the roll a landing is rolled out of began at 165 for
+  a sprint's 125, ended at rest, and came up at two thirds of a run. `rollOn: true` (section 19o) is its mend: the body
+  rolls on under its own speed, 125 through the roll and out of it with the stick held, slowing to a stand without.
 
 ## Part D. Ground that is not flat
 
@@ -1749,6 +1761,7 @@ on. The table under the lists is what was there before the work was shared out.
 - H6, whole (the crouch slide): #432. The switch: `crouchSlide` (`new E.Mover({ crouchSlide: true })`); `hipSliding`; `slideFrom`, `slideDrag`, `slideTurn`, `slideMin`, `slideEnd`, `slideH`. Crouch pressed at a sprint is the slide, and a jump in its first .3 of a second is still the long jump: the slide is that press with no jump after it. With `clearance` it is as low as on hands and knees while it slides. The rig's state says `slideOn: 'hip'` and `hipSlide`, and `E.ACTIONS.hipSlide` is the pose. The ground views only.
 - F12, whole (turning to face): #434. `hero.faceTo(thing)` turns it to a thing from where it stands: its head at once, its shoulders .12 of a second on, its feet from .3 in two steps; `hero.facingTo`, `hero.faced` (the game's cue), `faceNear`. Any input takes over at once, and so does anything that takes the body. The rig's state says `lookAt`, the thing, and `faceTo`, and `E.ACTIONS.faceTo` is the pose: the upper body turned about the hips. The ground views only.
 - G4, whole (bracing against a force: the wind, a current, a belt): #444. The switch: `forces` (`new E.Mover({ forces: true })`). The map, in both editions: `carry: { tag: [vx, vy] }` by floor tag, `carry` in a legend entry, `map.setCarry(cx, cy, v)`, `map.carryAt(x, y)`, and `map.wind`. `hero.force`, `forceBy`, `forceDir`, `carried` and `lee`; `windHold`, `windGive`, `windAir`, `windFull`, `carryFull`. The rig's state says `brace`, `braceBy` (`'wind'`, `'water'`, `'belt'`) and `braceDir`, and `faceArm` with a wind in its face (`E.ACTIONS.faceArm`). Left for P: the wider stance, and the cape and the hair in a wind. The ground views only.
+- C9 with A3, the rule (the chains, audited; the roll that keeps its speed; the dive off a rope): #446. The audit is a suite, `tools/moves/chain.mjs`: every join of rule 3's chain measured, on the yard's body. Two switches came of it. `rollOn` (`new E.Mover({ rollOn: true })`, section 19o): the roll a landing is rolled out of is no longer the action, which began faster than the body landed and ended at rest, but the body's own state: `hero.rolling` (0 to 1), `rollTime` (.48), `rollTurn` (1); the rig's state says the roll's own `flip` and `crouch`, with the speed it has, so the pose is the one there is. A dodge and a breakfall are the action still. `swingDive` (`new E.Mover({ swingDive: true })`, section 19p): flung off a rope the rig's state says `dive` and it faces its flight; `swingDiveAt` (60), `swingDiveUp` (.15). For P, in the pull request: the dodge's roll still ends at rest, and what a pose could do for the roll's last moments and the dive's.
 
 ### IY
 
