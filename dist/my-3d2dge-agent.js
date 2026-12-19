@@ -1434,7 +1434,7 @@ class Renderer {
   w(x, y, z = 0) { const v = this.game.view; return [v.ax * x + v.ay * y - this.ix, v.bx * x + v.by * y + v.bz * z - this.iy]; }
   queue(x, y, z, fn, o) {
     let k = this.game.view.order(x, y, z) + (o && o.bias || 0);
-    if (z > .5 && this._map && !(o && o.occluder)) k = this._map._liftOrder(this.game.view, x, y, z, k);   // standing on a TileMap block: sort after it
+    if (this._map && !(o && o.occluder) && (z > .5 || (this._map.slopes && this._map._slope(Math.floor(x / this._map.T), Math.floor(y / this._map.T))))) k = this._map._liftOrder(this.game.view, x, y, z, k);   // standing on a TileMap block: sort after it
     this._items.push({ k, fn });
   }
   decal(fn) { this._decals.push(fn); }
@@ -2216,6 +2216,8 @@ const BUILDS = {
   heroic: { legUpper: 7.4, legLower: 7.4, hipZ: 14.3, torso: 9.6, shoulderHalf: 3.5, headR: 3.05, neck: 1.5, armUpper: 5.5, armLower: 5.4, hipHalf: 1.8, stride: 7.8, speedRef: 80 },
   bulky: { legUpper: 6.4, legLower: 6.2, hipZ: 12.2, torso: 9.4, shoulderHalf: 4.6, headR: 3.2, neck: .9, armUpper: 5.2, armLower: 5.2, hipHalf: 2.4, limbW: 2.6, torsoW: 4.2, footSpread: 2.4, stride: 6.6, speedRef: 60 }
 };
+// what rig.snap leaves as it is: the random stream, and what only a drawing writes (the view it was last drawn from, buffers)
+const SNAP_KEEPS = new Set(['_rnd', '_cheat', '_pitch', '_camSide']);
 class Humanoid {
   constructor(o = {}) {
     if (o.build && !BUILDS[o.build]) warn('build:' + o.build, 'Humanoid build "' + o.build + '" is unknown (chibi, heroic, bulky)');
@@ -2234,24 +2236,65 @@ class Humanoid {
     const C = this.C;
     C.clothLt = C.clothLt || shade(C.cloth, .25);
     this._rnd = rng(o.seed !== undefined ? o.seed : Math.floor(Math.random() * 2147483647) + 1);   // (its own stream: o.seed, else one draw of Math.random; its blinks never draw from Math.random)
-    this.t = this._rnd() * 10; this.phase = 0; this._spW = 0; this._mv = [1, 0]; this._dashW = 0; this.hurtW = 0; this._atkW = 0;
+    this.t = this._rnd() * 10; this.phase = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
+    this._rest(); this.solvePose();
+  }
+  /** play an action on the figure alone (section 11c): rig.play('wave'), over whatever its body does; only to be seen, on the figure's
+   *  own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the
+   *  whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it
+   *  uses; a hit, a fall or death ends any under rank 'hit' (a flinch or a death of its own needs that rank); and an action of the
+   *  state's of its rank or more ends it, while it shows over a lower one. Returns the E.Action (rig.action while it plays), or null
+   *  when its may says no or what plays does not give way */
+  play(name, o = {}) { return this._play(name, o); }
+  /** the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip
+   *  it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run
+   *  starts again from a stand); what it leaves out of where it stands and faces stays as it is. Its clock, its blinks and its random stream go on, the walk's phase
+   *  stays in its own half turn (no footstep twice, none lost), the cape and the hair hang afresh; a landing (land) is left out, a
+   *  clip the state names is on at once, from its start. For a respawn, a cut, a figure taken from a pool; and before a blow or a
+   *  cast that must leave the hand as from a stand, whatever pose it was in. Returns the figure */
+  snap(state = {}) {
+    const t = this.t, ph = this.phase, blink = this.blink, s = Object.assign({ x: this.x, y: this.y, z: this.z, facing: this.facing }, state, { land: 0 }), hold = Object.assign({}, s, { clip: undefined, halt: false });
+    for (const k of Object.keys(this)) if (k[0] === '_' && !SNAP_KEEPS.has(k)) this[k] = undefined;   // (by what is kept: a weight a later move brings is emptied with no word here)
+    for (const k of ['mocap', 'mocapW', 'mocapMask', 'mocapBlade', 'mocapTilt']) if (k in this) this[k] = undefined;
+    this._rest(); if (this.clips) this.clips.snap(); this.solvePose();
+    this.blink = 99; this.update(1, hold); this.update(1, hold);   // (every ease at its end; twice, since the ground and the gait's clock read the step before)
+    this.t = t; this.blink = blink; this.phase = this._gaitW > 0 && !(this._spW > 0) ? (Math.floor(ph / Math.PI) + .5) * Math.PI : ph;   // (standing, the natural gait has both feet down in the middle of its half turn)
+    if (this._slC) { this._slC.t = 0; if (this._slN) this._slN.all = null; }   // (an action's word that runs on its own clock: from its start)
+    this.sq = this.sqV = 0; this.capeL = null; if (this.capeR) this.capeR = null; if (this._hairPts) this._hairPts = null; if (this.trail) this.trail.length = 0;
+    if (this.clips) this.clips.snap(s.clip, s);
+    this.update(0, s); return this;
+  }
+  // the pass a pose ends with: an action's pose, or the blend into it, stretches no limb (k: how far it is laid; keys: the joints it moves, null for all)
+  _passes(s, k, keys) { if (k > 0) this._bones(Math.min(1, k * 3), keys); }
+  _bones(w, keys) {
+    const J = this.J, o = this.o;
+    for (const [a, b, c, L1, L2, hint] of [['shL', 'elbowL', 'handL', o.armUpper, o.armLower, [-.4, -1, -.8]], ['shR', 'elbowR', 'handR', o.armUpper, o.armLower, [-.4, 1, -.8]],
+      ['hipL', 'kneeL', 'footL', o.legUpper, o.legLower, [1, -.3, .35]], ['hipR', 'kneeR', 'footR', o.legUpper, o.legLower, [1, .3, .35]]]) {
+      const A = J[a], B = J[b], C = J[c]; if (!A || !B || !C || (keys && !keys.includes(c)) || (keys !== undefined && Math.abs(V3.len(V3.sub(B, A)) - L1) < .01 && Math.abs(V3.len(V3.sub(C, B)) - L2) < .01)) continue;   // (keys: an action's pose, section 11c; a limb it left at its length stays as it is)
+      const d = V3.sub(C, A), n = V3.norm(d), off = V3.sub(V3.sub(B, A), V3.mul(n, V3.dot(V3.sub(B, A), n))), [mid, end] = ik3(A, C, L1, L2, V3.len(off) > .15 ? off : hint);
+      J[b] = V3.lerp(B, mid, w); J[c] = V3.lerp(C, end, w);
+    }
+  }
+  // what a figure's pose starts from: the constructor's, and snap's
+  _rest() {
+    this._spW = 0; this._mv = [1, 0]; this._dashW = 0; this.hurtW = 0; this._atkW = 0;
     this._theta = 1.2; this.atkZ = 10; this.reach = 7; this._twist = 0; this.spin = 0; this._atkLean = 0;
-    this.sq = 0; this.sqV = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
-    this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
-    this.solvePose();
+    this.sq = 0; this.sqV = 0; this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
+    for (const k of ['poseW', 'lunge', 'hop', 'downW', 'dieT', 'expr']) if (k in this) this[k] = undefined;   // (made by the first update)
+    this._quit();
   }
   kick(v) { this.sqV += v; }
-  hand(which = 'R') { const w = this._w(this.J['hand' + which] || this.J.handR); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
-  tip() { const J = this.J, L = this.o.weapon === 'gun' ? 5 : this.o.weapon === 'staff' ? 10 : this.o.bladeLen, w = this._w(V3.add(J.handR, V3.mul(J.bladeDir, L))); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
+  hand(which = 'R') { const J = this._hOn ? this._hJ : this.J, w = this._w(J['hand' + which] || J.handR, this._hOn ? this._slS : this.spin); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
+  tip() { const J = this._hOn ? this._hJ : this.J, L = this.o.weapon === 'gun' ? 5 : this.o.weapon === 'staff' ? 10 : this.o.bladeLen, w = this._w(V3.add(J.handR, V3.mul(J.bladeDir, L)), this._hOn ? this._slS : this.spin); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
   /** where a point in the rig's own frame ([forward, right, up]; a joint such as rig.J.head, or one offset from it)
    *  sits, in world units from the rig's feet: add rig.x, y, z for the world point, or project it to draw at a joint */
   worldOffset(p) { return this._w(p); }
-  _w(p) {
-    const a = this.facing + this.spin + this._cheat, c = Math.cos(a), s = Math.sin(a), sz = this.o.size, k = (1 - this.sq * .4) * sz;
+  _w(p, spin = this.spin) {
+    const a = this.facing + spin + this._cheat, c = Math.cos(a), s = Math.sin(a), sz = this.o.size, k = (1 - this.sq * .4) * sz;
     return [(p[0] * c - p[1] * s) * k, (p[0] * s + p[1] * c) * k, p[2] * (1 + this.sq) * sz];
   }
   update(dt, s = {}) {
-    const o = this.o;
+    const o = this.o; s = this._does(dt, s);   // (what it is doing for a while: section 11c)
     if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) this.capeL = null;
     this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0;   // (a state with no place: the origin, so its cape and hair have somewhere to hang)
     const speed = s.run ? s.run * o.speedRef : Math.hypot(s.vx || 0, s.vy || 0);
@@ -2288,7 +2331,7 @@ class Humanoid {
       if (A.phase === 'wind' && (this._aPh !== 'wind' || this._aSp !== sp)) {
         const chain = (this._armW || 0) > .3 && this._theta !== undefined, fists = !o.weapon || sp.hand === 'L' || sp.blade === 0;
         this._th0 = chain ? this._theta : rest; this._z0 = chain && this._atkRel === !!sp.rel && isFinite(this.atkZ) ? this.atkZ : fists ? z0 : zRest; this._r0 = chain ? this.reach : R * .75;
-        const J = this.J; if (J.handR) this._from = { R: J.handR.slice(), L: J.handL.slice(), bd: J.bladeDir.slice() };
+        const J = this._hJ || this.J; if (J.handR) this._from = { R: J.handR.slice(), L: J.handL.slice(), bd: J.bladeDir.slice() };
       }
       this._aPh = A.phase; this._aSp = sp; this._atkHand = sp.hand || 'R'; if (A.phase !== 'wind') this._windK = 1;
       if (A.phase === 'wind') {
@@ -2312,7 +2355,7 @@ class Humanoid {
     this.lunge = lerp(this.lunge || 0, tLunge, Math.min(1, dt * 22)); this.hop = lerp(this.hop || 0, tHop, Math.min(1, dt * 25)); this._crouchA = lerp(this._crouchA || 0, tCrouch, Math.min(1, dt * 20));
     this._atkLean = lerp(this._atkLean, tLean, Math.min(1, dt * 25));
     this._twist = lerp(this._twist, tTwist, Math.min(1, dt * 25));
-    this.solvePose();
+    this.solvePose(); this._ends(s, this._slot(dt, null));
     if (o.cape) this._cape(dt);
   }
   /** set the joints J from the rig's state this step (update calls it); a clip player may wrap it on one rig */
@@ -2706,6 +2749,329 @@ E.knockback = (from, target, speed = 160, up = 0) => {
   return target;
 };
 
+/* =============================================================================
+ * 11c. ACTIONS  what a body or a figure does for a while, defined once as an entry of E.ACTIONS. (The same text in both editions.)
+ *      E.ACTIONS.drink = { beats: [['lift', .2], ['swig', .5], ['lower', .2]], mask: 'arm', side: -1, until: 'crouch',
+ *        pose(J, w, rig, A) { J.handL = ...; }, on: { swig: A => heal(A.body) } };
+ *      hero.play('drink')     on a body (a Mover): what the game must know about (a door, a drink, a pick-up). It runs on the
+ *                             body's clock and its rigState names it, so every hero has it, whatever figure it wears. A hit
+ *                             ends it; a blow the game strikes does not, though it is shown in its place: hero.doing.cancel()
+ *      rig.play('wave')       on the figure alone: only to be seen. Nothing of play may hang on it
+ *      { bonk: 'sit' }        a word of the state: the pose of a rule that has the body already. An entry with word is shown
+ *                             while the state says its name
+ *    One at a time, whatever its mask: what is played next takes its place, or is refused (null).
+ *    AN ENTRY (all but beats may be left out)
+ *      beats      [[name, seconds], ...]: its moments, in order, each name once
+ *      pose       (J, w, rig, A): moves the joints of J to the pose, as E.Humanoid.pose's functions do (or the name of one of
+ *                 those). J is this step's own joints to start from, w is 1 (the easing is not its business), A says the
+ *                 moment: { name, beat, u: 0..1 through that beat, all: 0..1 through the whole, side: 1 right, -1 left }.
+ *                 It may set rig.spin, a turn of the whole body. Mocap.action(set, clip, o) makes an entry out of a clip
+ *      mask       what of the figure it moves: 'all' (or left out), 'upper', 'arm' (the side's), 'armL', 'armR', 'head'
+ *      side       1 or -1: the hand it uses (the play's option wins)
+ *      fade .06, out .1   seconds its pose eases in, and lets go over whatever comes next
+ *      loop       goes round until it is let go;  stay: holds its last moment until it is let go
+ *      rank       'gesture', 'work' (or left out), 'move', 'hit': a higher one takes its place at any moment, one of its own rank
+ *                 in a cancel beat (any beat, when it names none)
+ *      cancel     [beat, ...]: the beats it may be cut short in
+ *      until      what ends it: 'move', 'jump', 'crouch', or several ('move jump'), in its cancel beats if it names any. What was so
+ *                 before it began (crouched, in the air, the stick held) counts once it has been let go of; a held stick also
+ *                 from its second beat on. Or (by, A) => true with by { move, jump, crouch }, asked at every moment (A.canCancel)
+ *      may        (body, o) => false: it can't start now (play answers null). Not for a move of the body (at)
+ *      walk       0..1, on a body: the share of its speed the body keeps under it (1 with a mask; 0, it stands, without)
+ *      contacts   [{ limb: 'hand' (the side's) or a joint, on: [beat, ...], at: [x, y, z] or A => one }]: what a limb holds, and when
+ *      on         { beat: A => ..., end: A => ... }: called once as that beat begins, and once when it is over, however it ended
+ *                 (A.finished: it ran to its end). The play's own on is called beside it
+ *      word       it answers the state's word of its own name: true (the word's value names a beat, or, anything else that is
+ *                 true, runs it from its start), or v => how far through the whole it is, 0..1, or { all, beat, u, side }, for
+ *                 a word that counts or names a side (stumble: v => v; headHit, dying away from 1: v => 1 - v; slipHand: v => ({ side: v }))
+ *      instead    [word, ...]: words of the state passed over while a word's entry shows (today's stand-ins for it)
+ *      setup, at, safe, hold: for an action that moves the body along a way of its own (section 17b). With a pose, setup may change the
+ *                 seconds of its beats, not their names
+ *    The figure goes by the entry's own rank, fade and out for what a body does; the play's options are the body's.
+ * ============================================================================= */
+/** E.ACTIONS: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the
+ *  body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = {
+ *  beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may
+ *  change A.beats. Play one: mover.play('takedown', { other }) */
+const ACTIONS = {};
+E.ACTIONS = ACTIONS;
+/** the joints each mask of an action moves, by its name: 'upper', 'armL', 'armR', 'head' ('all' is every joint, 'arm' the arm of its side) */
+const MASKS = { upper: ['shC', 'shL', 'shR', 'head', 'elbowL', 'elbowR', 'handL', 'handR', 'bladeDir'], armL: ['elbowL', 'handL'], armR: ['elbowR', 'handR', 'bladeDir'], head: ['head'] };
+E.MASKS = MASKS;
+const RANKS = ['gesture', 'work', 'move', 'hit'], rankOf = (e, o) => RANKS.indexOf((o && o.rank) || e.rank || 'work');
+const maskOf = (e, side) => !e.mask || e.mask === 'all' ? null : MASKS[e.mask === 'arm' ? side < 0 ? 'armL' : 'armR' : e.mask] || null;
+const wayOf = e => e.beats.reduce((a, b) => a + b[1], 0);
+const easeW = w => w * w * (3 - 2 * w);
+const copyJ = J => { const out = {}; for (const k in J) out[k] = J[k] && J[k].slice ? J[k].slice() : J[k]; return out; };
+// a figure's body or head frame (mocapTilt's: 3x3, columns forward, right, up) between two; null is upright
+const mixTilt = (A, B, w) => {
+  const col = (T, i) => T ? [T[i], T[i + 3], T[i + 6]] : i ? [0, 0, 1] : [1, 0, 0], u = V3.norm(V3.lerp(col(A, 2), col(B, 2), w));
+  let f = V3.lerp(col(A, 0), col(B, 0), w); f = V3.sub(f, V3.mul(u, V3.dot(f, u))); if (V3.len(f) < 1e-6) f = Math.abs(u[0]) < .9 ? V3.sub([1, 0, 0], V3.mul(u, u[0])) : V3.sub([0, 1, 0], V3.mul(u, u[1]));
+  f = V3.norm(f); const r = [u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]]; return [f[0], r[0], u[0], f[1], r[1], u[1], f[2], r[2], u[2]];
+};
+// a slip in an entry is said in plain words when it is played, not found out by a pose that never shows
+function checkEntry(A) {
+  const s = A.spec, say = why => { throw new Error('E.ACTIONS.' + A.name + ': ' + why); }, bad = (what, got, known) => say(what + ' "' + got + '" is none of: ' + known.join(', '));
+  if (!Array.isArray(A.beats) || !A.beats.length) say('it needs beats, [[name, seconds], ...]');
+  const beats = A.beats.map(b => b[0]), U = A._until, twice = beats.find((b, i) => beats.indexOf(b) < i);
+  if (!s.at) { if (twice !== undefined) say('two of its beats are named "' + twice + '" (everything goes by their names)'); for (const b of s.cancel || []) if (!beats.includes(b)) bad('cancel', b, beats); }
+  if (s.pose && s.beats.map(b => b[0]).join() !== beats.join()) say('its setup gives its beats other names, and its pose goes by them (their seconds may change)');
+  if (s.mask && s.mask !== 'all' && s.mask !== 'arm' && !MASKS[s.mask]) bad('mask', s.mask, ['all', 'arm', ...Object.keys(MASKS)]);
+  if (rankOf(s, A.o) < 0) bad('rank', A.rank, RANKS);
+  if (typeof s.pose === 'string' && !(Humanoid.poses || {})[s.pose]) bad('pose', s.pose, Object.keys(Humanoid.poses || {}));
+  if (typeof U === 'string') for (const k of U.split(' ')) if (!['move', 'jump', 'crouch'].includes(k)) bad('until', k, ['move', 'jump', 'crouch']);
+  for (const c of s.contacts || []) for (const b of c.on) if (!beats.includes(b)) bad('a contact\'s beat', b, beats);
+  for (const on of [s.on, A.o.on]) for (const b in on || {}) if (b !== 'end' && !beats.includes(b)) bad('on', b, [...beats, 'end']);
+}
+// the same for an entry the state names (nobody plays it, so nobody would hear): said once in the console, and passed over
+const CHECKED = new WeakMap(), entryOk = (name, e) => {
+  if (!CHECKED.has(e)) { let ok = true; try { checkEntry({ name, spec: e, beats: e.beats, _until: e.until, rank: e.rank, o: {} }); } catch (err) { ok = false; warn('entry:' + name, err.message + '. It is passed over'); } CHECKED.set(e, ok); }
+  return CHECKED.get(e);
+};
+class Action {
+  /**
+   * new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name]
+   * on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead
+   * of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
+   */
+  constructor(name, o = {}) {
+    const spec = typeof name === 'string' ? ACTIONS[name] : name;
+    if (!spec) throw new Error('E.Action: no action "' + name + '". Actions: ' + Object.keys(ACTIONS).join(', '));
+    if (!o.body) throw new Error('E.Action("' + name + '") needs { body } (a Body, a Mover or any { x, y, z })');
+    /** name: the action's name; spec: its E.ACTIONS entry; o: the options it was given; body, other: the bodies it moves; side: the
+     *  hand it uses, 1 the right, -1 the left */
+    this.name = typeof name === 'string' ? name : spec.name || 'action'; this.spec = spec; this.o = o; this.body = o.body; this.other = o.other || null; this.side = (o.side === undefined ? spec.side : o.side) < 0 ? -1 : 1;
+    /** start: where the body was when it began; beats: [[name, seconds], ...]; t: seconds played; done: it has ended (or
+     *  was cancelled); finished: it ran to its end; vx, vy, vz: the body's speed this step, for the rig */
+    this.start = { x: o.body.x, y: o.body.y, z: o.body.z || 0 }; this.beats = spec.beats; this.t = 0; this.done = this.finished = false; this._vx = this._vy = this._vz = 0;
+    this._until = o.until === undefined ? spec.until : o.until; this._said = -1; this._over = false;   // (_said: the last beat whose beginning was told)
+    if (spec.pose) this._n = o.body._actN = (o.body._actN || 0) + 1;   // (which play of its body's it is)
+    if (spec.setup) spec.setup(this);
+    checkEntry(this);
+    /** the action's length in seconds (o.speed shortens it) */
+    this.duration = this.beats.reduce((a, b) => a + b[1], 0) / (o.speed || 1);
+    this._apply(0);
+  }
+  /** the beat playing now and how far through it (0..1): [name, u, its place in beats] */
+  _at(t) {
+    const D = this.duration, B = this.beats, k = D > 0 ? clamp((this._loop ? t % D : t) / D, 0, 1) : 1, T = wayOf(this), raw = (this.o.reverse ? 1 - k : k) * T;
+    let acc = 0, i = 0; while (i < B.length - 1 && raw > acc + B[i][1]) acc += B[i++][1];
+    return [B[i][0], B[i][1] > 0 ? clamp((raw - acc) / B[i][1], 0, 1) : 1, i];
+  }
+  get _loop() { return this.o.loop === undefined ? !!this.spec.loop : !!this.o.loop; }
+  get _stay() { return this.o.stay === undefined ? !!this.spec.stay : !!this.o.stay; }
+  _apply(dt) {
+    const [beat, bu, i] = this._at(this.t), r = this.spec.at ? this.spec.at(this, beat, bu) : {}, b = this.body, c = this._rd;
+    if (r.x === undefined) { this._vx = b.vx || 0; this._vy = b.vy || 0; this._vz = b.vz || 0; }   // (its legs are the body's own, or it stands)
+    else {
+      if (c) {   // (carried by a solid it rides, by this much since it began: section 21g)
+        const x = r.x + c[0], y = r.y + c[1], z = (r.z || 0) + c[2];
+        if (dt > 0) { this._vx = (x - b.x) / dt; this._vy = (y - b.y) / dt; this._vz = (z - (b.z || 0)) / dt; }
+        b.x = x; b.y = y; b.z = z;
+      } else {
+        if (dt > 0) { this._vx = (r.x - b.x) / dt; this._vy = (r.y - b.y) / dt; this._vz = ((r.z || 0) - (b.z || 0)) / dt; }
+        b.x = r.x; b.y = r.y; b.z = r.z || 0;
+      }
+      if (b.vx !== undefined) { b.vx = 0; b.vy = 0; b.vz = 0; }
+    }
+    if (r.state && r.state.facing !== undefined) b.facing = r.state.facing;
+    /** the name of the beat playing now */
+    this.beat = beat; this._bu = bu; this._i = i; this._state = r.state || {}; this._other = r.other || null;
+    if (this.other && r.other) { const v = this.other; v.x = r.other.x; v.y = r.other.y; v.z = r.other.z || 0; if (v.vx !== undefined) { v.vx = v.vy = 0; } }
+  }
+  /** move the bodies one step; returns true while the action runs (false once it has ended) */
+  update(dt) {
+    if (this.done) return false;
+    const T = this.duration, loop = this._loop, lap = loop ? this._laps(this.t + dt) - this._laps(this.t) : 0;
+    this.t = loop ? this.t + dt : Math.min(T, this.t + dt); const over = !loop && this.t >= T;
+    if (lap && this._n && !this.spec.loop) this._n = this.body._actN += lap;   // (an entry that is no loop, played round and round: each time is a play of its own to a figure)
+    this._apply(dt); this._tell(lap, over);
+    if (!this.done && over && !this._stay) {
+      this.done = this.finished = true; const b = this.body;
+      if (this.spec.at && b.onGround !== undefined && !this.spec.hold) { b.onGround = true; b.vz = 0; b.groundZ = b.z; }   // (spec.hold: it ends where it holds on, a wall)
+      if (this.other && this.other.onGround !== undefined) this.other.onGround = true;
+      this._stop();
+    }
+    return !this.done;
+  }
+  _laps(t) { const T = this.duration; return T > 0 ? Math.round((t - t % T) / T) : 0; }   // (by the remainder _at goes by)
+  // its beats, told as they begin (every one passed since the last step, in order; lap: the times it has come round; over: its way is
+  // at its end), and its end. Everything anybody hears of an action goes through _emit
+  _tell(lap, over) {
+    if (!this.spec.on && !this.o.on) return;
+    const B = this.beats, n = B.length, to = over ? n - 1 : (this.o.reverse ? n - 1 - this._i : this._i) + lap * n;
+    while (this._said < to && !this.done) { const k = ++this._said % n; this._emit(B[this.o.reverse ? n - 1 - k : k][0]); }
+    if (lap && !this.done) this._said -= lap * n;
+  }
+  _emit(what) { for (const on of [this.spec.on, this.o.on]) if (on && on[what]) on[what](this); }
+  _stop() { if (!this._over) { this._over = true; this._emit('end'); } }
+  /** 0..1 through the whole action (a loop: through this time round) */
+  get u() { const T = this.duration; return T ? (this._loop ? this.t % T : this.t) / T : 1; }
+  /** true during a beat marked as one the action may be cut short in (spec.cancel) */
+  get canCancel() { return !this.done && !!this.spec.cancel && this.spec.cancel.includes(this.beat); }
+  /** true while hits should miss (spec.safe: [from, to] of the action's progress) */
+  get invulnerable() { const s = this.spec.safe; return !this.done && !!s && this.u >= s[0] && this.u <= s[1]; }
+  /** its rank: 'gesture', 'work', 'move' or 'hit' */
+  get rank() { return this.o.rank || this.spec.rank || 'work'; }
+  /** may an action of this rank take its place now? */
+  gives(rank = 'work') { const a = RANKS.indexOf(rank), b = rankOf(this.spec, this.o); return this.done || a > b || (a === b && (!this.spec.cancel || this.canCancel)); }
+  /** stop now: the bodies stay where they are */
+  cancel() { this.done = true; this._stop(); }
+  // does what the player asks for now end it (its until)? by: { move, jump, crouch }, read every step
+  _out(by) {
+    const h = this._by0 || (this._by0 = { move: !!by.move, jump: !!by.jump, crouch: !!by.crouch }); for (const k in h) if (!by[k]) h[k] = false;   // (so since before it began, and not let go of since)
+    const U = this._until; if (!U || this.done) return false;
+    if (typeof U === 'function') return !!U(by, this);
+    if (this.spec.cancel && !this.canCancel) return false;
+    return U.split(' ').some(k => by[k] && (!h[k] || (k === 'move' && this._i !== (this.o.reverse ? this.beats.length - 1 : 0))));
+  }
+  /** what its limbs hold now (spec.contacts): [{ limb, x, y, z, w }, ...] in the world. w is 1 through its beats; it rises over the .1 s
+   *  before them and falls over the .1 s after, so a hand is there before the thing moves */
+  contacts() {
+    const out = [], T = wayOf(this), t = (this.o.reverse ? 1 - this.u : this.u) * T;
+    for (const c of this.spec.contacts || []) {
+      let w = 0, a = -1, acc = 0; const held = b => { w = Math.max(w, 1 + Math.min(t - a, b - t) / .1); a = -1; };   // (each run of neighbouring beats is a hold of its own)
+      for (const [n, d] of this.beats) { if (!c.on.includes(n)) { if (a >= 0) held(acc); } else if (a < 0) a = acc; acc += d; }
+      if (a >= 0) held(acc); w = Math.min(1, w);
+      const p = w > 0 && !this.done ? typeof c.at === 'function' ? c.at(this) : c.at : null;
+      if (p) out.push({ limb: c.limb === 'hand' || c.limb === 'foot' ? c.limb + (this.side < 0 ? 'L' : 'R') : c.limb, x: p[0], y: p[1], z: p[2] || 0, w });
+    }
+    return out;
+  }
+  // the words that name it and its moment to a figure, on this screen or another. actN is one number that never falls while it plays: which
+  // play of its body's it is, the beats it has begun and how far through the last (below 0: backwards), so a screen that sees one step in
+  // four and runs evenly from one to the next never shows it going back
+  _word() {
+    const rev = !!this.o.reverse, n = this.beats.length, u = rev ? 1 - this._bu : this._bu, N = this._n * 1e6 + (this.spec.loop && this._loop ? this._laps(this.t) * n : 0) + (rev ? n - 1 - this._i : this._i) + u * .999;
+    const w = { act: this.name, actN: rev ? -N : N }; if (this.side < 0) w.actSide = -1; return w;
+  }
+  /** the rig state for the body (merge extra over it): x, y, z, its speed, facing and the beat's pose */
+  rigState(extra) { const b = this.body; return Object.assign({ x: b.x, y: b.y, z: b.z, vx: this._vx, vy: this._vy, vz: this._vz }, this._state, this.spec.pose ? this._word() : null, extra); }
+  /** the rig state for the other body of a paired action (the victim of a takedown) */
+  otherState(extra) { const v = this.other || {}; return Object.assign({ x: v.x, y: v.y, z: v.z, vx: 0, vy: 0 }, this._other && this._other.state, extra); }
+}
+E.Action = Action;
+
+// the figure's side: one action shown at a time, over whatever its body does, and the last picture of the one before it letting go.
+// Its fields begin with _sl, so rig.snap empties them
+Object.assign(Humanoid.prototype, {
+  // rig.play (its description is in the class)
+  _play(name, o) {
+    const e = typeof name === 'string' ? ACTIONS[name] : name, was = this.action;
+    if (e && e.at) throw new Error('rig.play("' + name + '"): this entry moves a body (at): play it on the body, hero.play("' + name + '")');
+    if (e && ((e.may && !e.may(this, o)) || (was && !was.gives(o.rank || e.rank)))) return null;
+    const A = new Action(name, Object.assign({ body: this }, o));
+    if (A._until === undefined && !maskOf(e, A.side) && !A._stay) A._until = by => by.move;
+    this._quit(); return this.action = A;
+  },
+  // let go of its own action, and of any that one's end plays as it is cut short (each is told its end; the cap: an end that always plays again)
+  _quit() { for (let i = 0; this.action && i < 9; i++) { const A = this.action; this.action = null; if (!A.done) A.cancel(); } this.action = null; },
+  // does the state's blow, aim or cast want a hand that a mask moves? (a kick: the whole body alone)
+  _wants(s, M) {
+    const L = !M || M.includes('handL'), R = !M || M.includes('handR'), at = s.attack, h = at && (at.spec.hand || 'R');
+    return !!((at && (at.spec.kick ? !M : h === 'both' ? L || R : h === 'L' ? L : R)) || (s.point && R) || (s.pose === 'cast' && (L || R)));
+  },
+  // what it shows this step: the body's action (state act), a rule's word, or the action of its own, whose clock this is. Returns the state
+  // it poses from
+  _does(dt, s) {
+    if (this._slD !== undefined) { this.downW = this._slD; this._slD = undefined; }   // (its own again: the slot's was for drawing)
+    if (this._slTl) { this.mocapTilt = null; this._slTl = false; }
+    let e = null, key = null, name = null, v, u, side = 1, N = null, sure = false;
+    if (s.act) {
+      name = s.act; e = ACTIONS[name] || null; side = s.actSide < 0 ? -1 : 1; key = 'act ' + name;
+      if (!e) warn('act:' + name, 'a figure\'s state says act "' + name + '", and E.ACTIONS has no such entry here: it is passed over');
+      else if (!e.pose || !entryOk(name, e) || (rankOf(e) < 2 && this._wants(s, maskOf(e, side)))) e = null;   // (a blow, an aim or a cast shows in its place where it wants its hand)
+      else {
+        const q = Math.abs(+s.actN || 0), B = e.beats, n = B.length; v = s.actBeat || true; u = s.actU;
+        if (q >= 1 && q < 1e15) {   // (an action's own number: _word's)
+          const c = Math.floor(q / 1e6), r = q - c * 1e6; let i = Math.floor(r), k = Math.min(1, (r - i) / .999);
+          key += ' ' + c + (s.actN < 0 ? ' back' : ''); sure = true;
+          if (i >= 1e5 && this._slN && this._slN.key === key + (side < 0 ? ' L' : '')) { v = this._slN.beat; u = this._slN.u; }   // (between one play and the next, on a screen that runs from one to the other: it waits where it is)
+          else { if (i >= n) { if (e.loop && i < 1e5) i %= n; else { i = n - 1; k = 1; } } if (s.actN < 0) { i = n - 1 - i; k = 1 - k; } v = B[i][0]; u = k; }
+        }
+      }
+    }
+    for (const k in s) { const w = s[k] ? ACTIONS[k] : null; if (w && w.word && w.pose && entryOk(k, w) && (!e || rankOf(w) > rankOf(e))) {
+      e = w; name = k; key = 'word ' + k; v = s[k]; u = undefined; side = w.side < 0 ? -1 : 1; sure = false;
+      if (typeof w.word === 'function') { const r = w.word(v), q = r && typeof r === 'object' ? r : { all: r }; if (q.side) side = q.side < 0 ? -1 : 1; u = q.u; v = q.beat || (q.all === undefined ? true : +q.all || 0); } else if (typeof v !== 'string') v = true;
+    } }
+    const A = this.action;
+    if (A) {
+      const M = maskOf(A.spec, A.side), r = rankOf(A.spec, A.o);
+      if ((e && rankOf(e) >= r) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
+      else if (dt > 0) A.update(dt);
+      if (A.done) { if (this.action === A) this.action = null; }
+      else N = { key: A, e: A.spec, name: A.name, beat: A.beat, u: A._bu, all: A.o.reverse ? 1 - A.u : A.u, side: A.side, fade: A.o.fade, out: A.o.out };   // (it outranks what the state names, if anything)
+    }
+    if (e) {   // (its moment: a beat and how far through it; a beat alone, or true, runs on the figure's clock; a number is how far through the whole)
+      if (side < 0) key += ' L';
+      const B = e.beats, T = wayOf(e), C = this._slC && this._slC.key === key ? this._slC : this._slC = { key, v, t: -dt }, was = this._slN; let cut = false;
+      if (typeof v !== 'number' && C.v !== v) { cut = u === undefined && !!was && was.key === key && was.u < 1 - 1e-6; C.v = v; C.t = -dt; }   // (cut: on to another beat before this one was through)
+      C.t += dt;
+      let i = typeof v === 'string' ? B.findIndex(b => b[0] === v) : -1, t = 0;
+      if (typeof v === 'string' && i < 0) warn('beat:' + name + ' ' + v, 'E.ACTIONS.' + name + ' has no beat "' + v + '" (it has ' + B.map(b => b[0]).join(', ') + '): it is shown from its start');
+      if (i >= 0) { const d = B[i][1]; if (u === undefined) u = d > 0 ? e.loop ? C.t / d % 1 : Math.min(1, C.t / d) : 1; }
+      else { t = typeof v === 'number' ? clamp(v, 0, 1) * T : e.loop && T > 0 ? C.t % T : Math.min(T, C.t); for (i = 0; i < B.length - 1 && t > B[i][1]; i++) t -= B[i][1]; u = B[i][1] > 0 ? Math.min(1, t / B[i][1]) : 1; }
+      if (!N) { let acc = 0; u = clamp(+u || 0, 0, 1); for (let k = 0; k < i; k++) acc += B[k][1]; N = { key, e, name, beat: B[i][0], u, all: T > 0 ? (acc + u * B[i][1]) / T : u, side, cut, sure }; }
+      if (e.instead) { s = Object.assign({}, s); for (const k of e.instead) delete s[k]; }
+    } else this._slC = null;
+    if (N) N.keys = maskOf(N.e, N.side);
+    this._slX = N; return s;
+  },
+  // lay it over this step's joints (update's, after every pose of the body's own): the picture of what let go, falling, then what it does
+  // now, rising. hung: what the cape and the hair hang from, taken along. Returns the joints without it, or null when there is nothing on
+  _slot(dt, hung) {
+    const N = this._slX, was = this._slN, anew = !!N && (!was || was.key !== N.key || N.cut || (typeof N.key === 'string' && !N.sure && !N.e.loop && was.all !== null && Math.abs(N.all - was.all) > .35));   // (a leap in a moment given by hand: the same one, begun again)
+    if (was && (!N || anew)) this._handOver(was);
+    this._slN = N; if (anew) { this._slW = 0; this._slDn = undefined; }
+    let F = this._slF || null, k = 0; this._slK = 0;
+    if (!N && !F) return null;
+    const bare = copyJ(this.J), spin = this.spin, fade = !N ? 0 : N.fade === undefined ? N.e.fade === undefined ? .06 : N.e.fade : N.fade; this._slS = spin; this._slD = this.downW || 0; this._slAll = [];
+    if (N) this._slW = fade > 0 ? Math.min(1, this._slW + dt / fade) : 1;
+    if (F) {   // (while what comes rises, what it covers stays whole under it: the body's own never shows between the two)
+      const under = N && this._slW < 1 ? N.keys || true : null; F.w = F.out > 0 ? F.w - dt / F.out : 0;
+      if (!(F.w > 0) && !under) F = this._slF = null; else { const w = easeW(Math.max(0, F.w)); this._lay(F, w, under); k = under ? 1 : w; }
+    }
+    if (N) {
+      const w = easeW(this._slW), J = this.J, sp = this.spin, tl = this.mocapTilt, d = this.downW, fn = typeof N.e.pose === 'string' ? (Humanoid.poses || {})[N.e.pose] : N.e.pose;
+      if (fn) {
+        this.J = copyJ(bare); this.spin = spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side });
+        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: this._slDn }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); this._slDn = P.d;
+      }
+      k = Math.max(k, w);
+    }
+    this._slK = k; this._slP = N ? { J: copyJ(this.J), spin: this.spin, tilt: this.mocapTilt || null, down: this.downW, keys: this._slAll } : null;
+    if (hung && this._turns) { const d = V3.sub(this.J.shC, bare.shC); this._turns.push(q => V3.add(q, d)); }   // (the cloth is turned for drawing after this: the shift goes last)
+    else if (hung) for (const q of ['shL', 'shR', 'shC', 'head']) if (hung[q] && bare[q]) hung[q] = V3.add(hung[q], V3.sub(this.J[q], bare[q]));
+    return bare;
+  },
+  // what was on gives way: its last picture stands still and lets go over its own out. (The one place a change goes through: a carried
+  // offset takes the fade's place here)
+  _handOver(was) { const P = this._slP; this._slP = null; if (P) this._slF = Object.assign(P, { w: 1, out: was.out === undefined ? was.e.out === undefined ? .1 : was.e.out : was.out }); },
+  // a picture ({ J, spin, tilt, down, keys: the joints it moves, null for all }) laid over the joints by w; whole: those laid over all the way
+  // (true: every one). The joints blend in the body's own frame while it turns to the picture's, the one way round (d: the turn left)
+  _lay(P, w, whole = null) {
+    if (whole === true) w = 1; if (!(w > 0) && !whole) return;
+    const J = this.J, all = !P.keys;
+    for (const k of P.keys || Object.keys(P.J)) {
+      const q = P.J[k], j = J[k], v = whole && whole !== true && whole.includes(k) ? 1 : w; if (!q || !q.slice || !(v > 0)) continue;
+      J[k] = !j || v >= 1 ? q.slice() : k === 'bladeDir' ? V3.norm(V3.lerp(j, q, v)) : V3.lerp(j, q, v);
+    }
+    if (!all) { if (this._slAll) for (const k of P.keys) if (!this._slAll.includes(k)) this._slAll.push(k); return; }
+    let d = P.spin === this.spin ? 0 : angDiff(this.spin, P.spin); if (P.d !== undefined && Math.abs(d - P.d) > Math.PI) d += d < P.d ? TAU : -TAU;
+    P.d = d; this._slAll = null; this.spin += d * w; this.downW = lerp(this.downW || 0, P.down || 0, w);
+    const T = this.mocapTilt; if (T || P.tilt) { this.mocapTilt = { body: mixTilt(T && T.body, P.tilt && P.tilt.body, w), head: mixTilt(T && T.head, P.tilt && P.tilt.head, w) }; this._slTl = true; }
+  },
+  // the passes every pose ends with (_passes: the limbs' lengths, a tilt), and once more over the joints without the slot: what a blow
+  // starts from, and what hand() and tip() answer during one, an aim or a cast, so nothing shown ever moves a shot
+  _ends(s, bare) {
+    this._passes(s, this._slK, this._slAll);
+    this._hOn = !!bare && !!(s.attack || s.point || s.pose === 'cast'); this._hJ = null;
+    if (bare) { const J = this.J; this.J = bare; this._passes(s, 0, null); this._hJ = this.J; this.J = J; }
+  }
+});
+/* ---- 11c ends ---- */
+
 // ---- 11. BLOB: squash-and-stretch sphere that looks at a target (slimes, bats, rabbites, imps) ----
 class Blob {
   constructor(o = {}) {
@@ -2842,30 +3208,31 @@ class TileMap {
   block(cx, cy, on = true) { const i = cy * this.w + cx, v = on ? 1 : 0; if (cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.blocked[i] !== v) { this.blocked[i] = v; this.version++; } }
   solidAt(x, y) { return this.solidCell(Math.floor(x / this.T), Math.floor(y / this.T)); }
   height(cx, cy) { const c = this.cell(cx, cy); return c > 0 ? this.types[c].h : c < 0 ? 1e9 : 0; }
-  heightAt(x, y) { return this.height(Math.floor(x / this.T), Math.floor(y / this.T)); }
+  heightAt(x, y) { const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T), c = this.cell(cx, cy); return c > 0 && this.types[c].slope ? this.topAt(cx, cy, x, y) : this.height(cx, cy); }   // (on a slope, its top under that point)
   floorAt(x, y) { if (!this.floorTags) return null; const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); return cx < 0 || cy < 0 || cx >= this.w || cy >= this.h ? null : this.floorTags[cy * this.w + cx]; }
   groundAt(x, y, r = 0, z = 1e9, step = 2) {
     const T = this.T, rr = r * .6; let g = 0;
+    if (this.slopes) { const on = this._onSlope(x, y, z, step, r); if (on !== null) return on; }   // (a body that stands on a slope stands at its height under its own middle)
     for (let cy = Math.floor((y - rr) / T); cy <= Math.floor((y + rr) / T); cy++) for (let cx = Math.floor((x - rr) / T); cx <= Math.floor((x + rr) / T); cx++) {
-      const c = this.cell(cx, cy); if (c <= 0) continue; const h = this.types[c].h; if (h <= z + step && h > g) g = h;
+      const c = this.cell(cx, cy); if (c <= 0) continue; const h = this.types[c].slope ? this.topAt(cx, cy, x, y) : this.types[c].h; if (h <= z + step && h > g) g = h;
     }
     return g;
   }
   collide(b) {
-    const T = this.T, zA = typeof b.z === 'number', step = b.step === undefined ? 2 : b.step;
+    const T = this.T, zA = typeof b.z === 'number', step = b.step === undefined ? 2 : b.step, sl = zA && this.slopes;
     let hit = false;
     for (let it = 0; it < 2; it++) {
       const c0 = Math.floor((b.x - b.r) / T), c1 = Math.floor((b.x + b.r) / T), r0 = Math.floor((b.y - b.r) / T), r1 = Math.floor((b.y + b.r) / T);
       for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
         const c = this.cell(cx, cy);
         if (c === 0) { if (!this.blocked[cy * this.w + cx] || (zA && b.z > step)) continue; }
-        else if (zA && c > 0 && this.types[c].h <= b.z + step) continue;
+        else if (zA && c > 0 && (sl ? !this._rises(cx, cy, c, b.x, b.y, b.z, step) : this.types[c].h <= b.z + step)) continue;   // (sl: on a map with slopes a top stops it where it rises over its step faster than the slope does)
         const nx = clamp(b.x, cx * T, cx * T + T), ny = clamp(b.y, cy * T, cy * T + T);
         let dx = b.x - nx, dy = b.y - ny, d = Math.hypot(dx, dy);
         if (d >= b.r) continue;
         hit = true;
         if (d < 1e-4) {
-          const open = (x, y) => { const n = this.cell(x, y); return n === 0 ? !this.blocked[y * this.w + x] || (zA && b.z > step) : zA && n > 0 && this.types[n].h <= b.z + step; };   // (blocked floor is open to a body above it, as in the rule above)
+          const open = (x, y) => { const n = this.cell(x, y); return n === 0 ? !this.blocked[y * this.w + x] || (zA && b.z > step) : zA && n > 0 && (sl ? !this._rises(x, y, n, b.x, b.y, b.z, step) : this.types[n].h <= b.z + step); };   // (blocked floor is open to a body above it, as in the rule above)
           const opts = [[b.x - cx * T, -1, 0], [cx * T + T - b.x, 1, 0], [b.y - cy * T, 0, -1], [cy * T + T - b.y, 0, 1]].filter(o2 => open(cx + o2[1], cy + o2[2])).sort((p, q) => p[0] - q[0]);
           if (opts.length) { const [, ox, oy] = opts[0]; if (ox) b.x = ox < 0 ? cx * T - b.r : cx * T + T + b.r; else b.y = oy < 0 ? cy * T - b.r : cy * T + T + b.r; }
           else this._escape(b, zA, step);
@@ -2887,7 +3254,7 @@ class TileMap {
   }
   _liftOrder(view, x, y, z, k) {
     const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), c = this.cell(cx, cy), t = c > 0 ? this.types[c] : null;
-    if (!t || z < t.h - 1) return k;
+    if (!t || z < (t.slope ? this.topAt(cx, cy, x, y) : t.h) - 1) return k;
     return Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5);
   }
   los(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4); for (let i = 1; i < n; i++) if (this.solidAt(lerp(x0, x1, i / n), lerp(y0, y1, i / n))) return false; return true; }
@@ -2897,6 +3264,12 @@ class TileMap {
     return this._walk(a.x, a.y, b.x, b.y, (cx, cy, t0, t1) => {
       const top = this.height(cx, cy), za = z0 + dz * t0, zb = z0 + dz * t1;
       if (top <= Math.min(za, zb) + 1e-6) return null;   // (the segment is straight: its lowest point in a cell is at one end)
+      if (this.slopes && this._slope(cx, cy)) {   // (a slope's top is straight too: the segment is under it at one end, or over it all the way)
+        const ta = this.topAt(cx, cy, a.x + dx * t0, a.y + dy * t0), tb = this.topAt(cx, cy, a.x + dx * t1, a.y + dy * t1), fa = za - ta, fb = zb - tb;
+        if (fa >= -1e-6 && fb >= -1e-6) return null;
+        const t = fa < -1e-6 ? t0 : t0 + (t1 - t0) * fa / (fa - fb);
+        return { clear: false, t, x: a.x + dx * t, y: a.y + dy * t, z: z0 + dz * t, cx, cy };
+      }
       const t = za <= top ? t0 : (top - z0) / dz;   // it meets the cell's side, or comes down onto its top
       return { clear: false, t, x: a.x + dx * t, y: a.y + dy * t, z: z0 + dz * t, cx, cy };
     }) || { clear: true, t: 1, x: b.x, y: b.y, z: z0 + dz };
@@ -2912,7 +3285,7 @@ class TileMap {
     for (let cy = Math.floor((y - r) / T); cy <= Math.floor((y + r) / T); cy++) for (let cx = Math.floor((x - r) / T); cx <= Math.floor((x + r) / T); cx++) {
       const e = Math.hypot(x - clamp(x, cx * T, cx * T + T), y - clamp(y, cy * T, cy * T + T)); if (e > 0 && e >= r) continue;   // (a corner the circle misses)
       const c = this.cell(cx, cy); if (c < 0) return false;
-      if ((c > 0 ? this.types[c].h : 0) > z + step) return false;
+      if (c > 0 && this.slopes ? this._rises(cx, cy, c, x, y, z, step) : (c > 0 ? this.types[c].h : 0) > z + step) return false;
       if (c === 0 && z <= step && this.blocked[cy * this.w + cx]) return false;
     }
     return this.groundAt(x, y, r, z, step) >= z - step;
@@ -2923,16 +3296,17 @@ class TileMap {
     const r = from.r || 5, z = from.z || 0, [ux, uy] = groundDir(dir), a0 = Math.atan2(uy, ux); let best = null;
     for (const off of spread ? [0, -spread, spread] : [0]) {
       const a = a0 + off, dx = Math.cos(a), dy = Math.sin(a), at = d => this.heightAt(from.x + dx * d, from.y + dy * d);
-      for (let d = 1, prev = 0; d <= reach; d++) {
+      for (let d = 1, prev = 0, zs = z; d <= reach; d++) {
         const h = at(d);
-        if (h < z - HEIGHTS.step) break;   // a drop first: that is a jump, not a climb
-        if (h - z < min) { prev = d; continue; }
+        if (this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) { prev = d; continue; }   // (up or down a slope it walks: no ledge; zs: its feet as they would be there)
+        if (h < zs - HEIGHTS.step) break;   // a drop first: that is a jump, not a climb
+        if (h - zs < min) { prev = d; continue; }
         if (h - z > rise) break;           // too high to climb
         let lo = prev, hi = d; for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (at(mid) >= h) hi = mid; else lo = mid; }   // the edge
         const ex = from.x + dx * hi, ey = from.y + dy * hi;
         for (const k of [r + 1, this.T / 2]) {
-          const x = ex + dx * k, y = ey + dy * k, score = d + Math.abs(off) * 12;
-          if (this.standable(x, y, h, r)) { if (!best || score < best.score) best = { x, y, z: h, rise: h - z, facing: a, edge: [ex, ey], score }; break; }
+          const x = ex + dx * k, y = ey + dy * k, score = d + Math.abs(off) * 12, top = this.slopes && this._slope(Math.floor(x / this.T), Math.floor(y / this.T)) ? this.heightAt(x, y) : h;   // (a slope's flank: its top where the body will stand)
+          if (top - z <= rise && this.standable(x, y, top, r)) { if (!best || score < best.score) best = { x, y, z: top, rise: top - z, facing: a, edge: [ex, ey], score }; break; }
         }
         break;
       }
@@ -2944,10 +3318,11 @@ class TileMap {
   landing(from, dir, o = {}) {
     const min = o.min === undefined ? 35 : o.min, max = o.max === undefined ? 83 : o.max, rise = o.rise === undefined ? 11 : o.rise, drop = o.drop === undefined ? 18 : o.drop;
     const apex = o.apex === undefined ? 20 : o.apex, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir);
-    let gap = false, low = 1e9;
+    let gap = false, low = 1e9, zs = z;
     for (let d = 1; d <= max; d++) {
       const h = this.heightAt(from.x + dx * d, from.y + dy * d);
-      if (!gap) { if (h > z + st) return null; if (h < z - st) { gap = true; low = h; } continue; }
+      if (!gap && this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) continue;   // (a slope it walks is no gap and no wall)
+      if (!gap) { if (h > zs + st) return null; if (h < zs - st) { gap = true; low = h; } continue; }
       low = Math.min(low, h);
       if (h <= low + st || h > z + rise || h < z - drop || d + r > max) continue;
       const x = from.x + dx * Math.max(min, d + r), y = from.y + dy * Math.max(min, d + r), g = this.heightAt(x, y);   // a radius in from the far edge
@@ -2958,10 +3333,11 @@ class TileMap {
   // what lies past the edge ahead: { x, y, z, fall } or null. o: { reach: 12 }
   drop(from, dir, o = {}) {
     const reach = o.reach === undefined ? 12 : o.reach, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir);
-    for (let d = 1; d <= reach; d++) {
+    for (let d = 1, zs = z; d <= reach; d++) {
       const h = this.heightAt(from.x + dx * d, from.y + dy * d);
-      if (h > z + st) return null;
-      if (h < z - st) { const x = from.x + dx * (d + r), y = from.y + dy * (d + r), g = this.groundAt(x, y, r, z, st); return { x, y, z: g, fall: z - g }; }
+      if (this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) continue;   // (down a slope it walks is no drop)
+      if (h > zs + st) return null;
+      if (h < zs - st) { const x = from.x + dx * (d + r), y = from.y + dy * (d + r), g = this.groundAt(x, y, r, z, st); return { x, y, z: g, fall: z - g }; }
     }
     return null;
   }
@@ -2970,7 +3346,7 @@ class TileMap {
     const za = a.z || 0, zb = b.z || 0, D = zb - za, M = Math.max(za, zb) + apex - (za + zb) / 2, k = 2 * M + Math.sqrt(Math.max(0, 4 * M * M - D * D));
     const zAt = t => za + D * t + k * t * (1 - t), l = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / l * r * .9, ny = (b.x - a.x) / l * r * .9;
     for (const s of r > 0 ? [0, -1, 1] : [0])   // (the arc is concave: over a cell its lowest point is at one end)
-      if (this._walk(a.x + nx * s, a.y + ny * s, b.x + nx * s, b.y + ny * s, (cx, cy, t0, t1) => this.height(cx, cy) > Math.min(zAt(t0), zAt(t1)) + 1e-6)) return false;
+      if (this._walk(a.x + nx * s, a.y + ny * s, b.x + nx * s, b.y + ny * s, (cx, cy, t0, t1) => this.height(cx, cy) > Math.min(zAt(t0), zAt(t1)) + 1e-6 && (!this.slopes || !this._slope(cx, cy) || this.topAt(cx, cy, a.x + nx * s + (b.x - a.x) * t0, a.y + ny * s + (b.y - a.y) * t0) > zAt(t0) + 1e-6 || this.topAt(cx, cy, a.x + nx * s + (b.x - a.x) * t1, a.y + ny * s + (b.y - a.y) * t1) > zAt(t1) + 1e-6))) return false;   // (over a slope the arc is clear of it at both ends of its stretch there)
     return true;
   }
   // every cell the segment crosses, as fn(cx, cy, t0, t1); stops at the first truthy result
@@ -3019,7 +3395,7 @@ class TileMap {
       if (this.ao) {
         const fcx = Math.floor(gx / T), fcy = Math.floor(gy / T), lx = gx - fcx * T, ly = gy - fcy * T, R = this.ao;
         let ao = 0;
-        const wall = (dx, dy) => this.cell(fcx + dx, fcy + dy) > 0;
+        const sl = this.slopes, wall = (dx, dy) => this.cell(fcx + dx, fcy + dy) > 0 && !(sl && this._foot(fcx + dx, fcy + dy, -dx, -dy));   // (not at the foot of a slope)
         if (wall(-1, 0)) ao = Math.max(ao, 1 - lx / R); if (wall(1, 0)) ao = Math.max(ao, 1 - (T - lx) / R);
         if (wall(0, -1)) ao = Math.max(ao, 1 - ly / R); if (wall(0, 1)) ao = Math.max(ao, 1 - (T - ly) / R);
         if (wall(-1, -1)) ao = Math.max(ao, 1 - Math.hypot(lx, ly) / R); if (wall(1, -1)) ao = Math.max(ao, 1 - Math.hypot(T - lx, ly) / R);
@@ -3062,7 +3438,7 @@ class TileMap {
     const view = r.view, T = this.T; r._map = this;
     for (let cy = 0; cy < this.h; cy++) for (let cx = 0; cx < this.w; cx++) {
       const id = this.cell(cx, cy); if (id <= 0) continue;
-      const t = this.types[id], h = this.isFront(cx, cy, view) ? (t.cutH || 6) : t.h;
+      const t = this.types[id], h = !t.slope && this.isFront(cx, cy, view) ? (t.cutH || 6) : t.h;   // (a slope is ground: never cut down)
       const [sx, sy] = r.w(cx * T + T / 2, cy * T + T / 2, 0);
       if (sx < -40 || sx > r.W + 40 || sy < -20 || sy > r.H + 90) continue;
       r.queue(cx * T + T / 2, cy * T + T / 2, 0, g => this._boxCached(g, r, cx, cy, t, h), { occluder: true });
@@ -3080,7 +3456,7 @@ class TileMap {
     }
     if (!e.cv) {
       const c = e.cv = mkCanvas(e.w, e.hh), sx = r.ix, sy = r.iy; r.ix = e.x0; r.iy = e.y0;
-      try { this._box(ctx2d(c), r, cx, cy, t, h); } finally { r.ix = sx; r.iy = sy; }
+      try { if (t.slope) this._wedge(ctx2d(c), r, cx, cy, t); else this._box(ctx2d(c), r, cx, cy, t, h); } finally { r.ix = sx; r.iy = sy; }
     }
     g.drawImage(e.cv, e.x0 - r.ix, e.y0 - r.iy);
   }
@@ -3091,7 +3467,7 @@ class TileMap {
       const faces = [[0, -1, [x1, y0], [x0, y0]], [0, 1, [x0, y1], [x1, y1]], [-1, 0, [x0, y0], [x0, y1]], [1, 0, [x1, y1], [x1, y0]]];
       for (const [nx, ny, A, B] of faces) {
         if (nx * view.fx + ny * view.fy <= .02) continue;
-        const nh = this.cell(cx + nx, cy + ny) > 0 ? (this.isFront(cx + nx, cy + ny, view) ? (this.types[this.cell(cx + nx, cy + ny)].cutH || 6) : this.height(cx + nx, cy + ny)) : 0;
+        const nh = this.cell(cx + nx, cy + ny) > 0 ? (this.slopes && this._slope(cx + nx, cy + ny) ? Math.min(this.topAt(cx + nx, cy + ny, A[0], A[1]), this.topAt(cx + nx, cy + ny, B[0], B[1])) : this.isFront(cx + nx, cy + ny, view) ? (this.types[this.cell(cx + nx, cy + ny)].cutH || 6) : this.height(cx + nx, cy + ny)) : 0;   // (beside a slope: down to its top along this face)
         if (nh >= h) continue;
         const lit = Lv ? nx * Lv[0] + ny * Lv[1] : -(nx * this.light[0] + ny * this.light[1]), hi = Lv ? .3 : .2, lo = Lv ? -.38 : -.2;
         const col = lit > hi ? t.sideLt || shade(t.side, .12) : lit < lo ? t.sideDk || shade(t.side, -.25) : t.side;
@@ -3142,6 +3518,81 @@ function wallLight(view) {
   return V3.norm([-.45 * cw - .45 * sp * sw + .77 * sw * cp, .45 * sw - .45 * sp * cw + .77 * cw * cp, .45 * cp + .77 * sp]);
 }
 E.TileMap = TileMap;
+// SLOPES: a wall type with slope ('n' 'e' 's' 'w': the side its top rises to, from its h0, 0, to its h) is a hill's
+// cell: { h: 24, slope: 'e' }, and { h: 48, h0: 24, slope: 'e' } the next one. Bodies walk it on their feet and are
+// stopped by its flanks and back; heightAt, groundAt, standable, collide, ray, ledge, landing, drop and the flow field
+// read it; it is drawn as a wedge, its top lit by the way it faces. A map with none is what it was
+TileMap.prototype.topAt = function (cx, cy, x, y) {   // a cell's top under a world point (taken at the cell's nearest point)
+  const c = this.cell(cx, cy); if (c <= 0) return c < 0 ? 1e9 : 0;
+  const t = this.types[c], s = t.slope; if (!s) return t.h;
+  const T = this.T, u = s === 'e' ? x / T - cx : s === 'w' ? cx + 1 - x / T : s === 's' ? y / T - cy : cy + 1 - y / T, h0 = t.h0 || 0;
+  return h0 + (t.h - h0) * clamp(u, 0, 1);
+};
+TileMap.prototype.slopeAt = function (x, y) {   // the ground's slope at a world point: [rise over run eastward, southward]
+  const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T), t = this._slope(cx, cy); if (!t) return [0, 0];
+  const g = (t.h - (t.h0 || 0)) / this.T, s = t.slope;
+  return s === 'e' ? [g, 0] : s === 'w' ? [-g, 0] : s === 's' ? [0, g] : [0, -g];
+};
+Object.assign(TileMap.prototype, {
+  _slope(cx, cy) { const c = this.cell(cx, cy), t = c > 0 ? this.types[c] : null; return t && t.slope ? t : null; },
+  // the height a body at (x, y, z) stands at on the slope under its middle, or null when it does not stand on one
+  _onSlope(x, y, z, step, r) {
+    const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), t = this._slope(cx, cy); if (!t) return null;
+    const h = this.topAt(cx, cy, x, y), up = (t.h - (t.h0 || 0)) / T * Math.max(5, r || 0);   // (up: what it may rise under a body in one step of its own, however fast: a radius of the way)
+    return h <= z + step + up && z - h <= step + .5 + up ? h : null;   // (and what it may fall away under it in one step down it, as far)
+  },
+  // does cell (cx, cy), of type id c, rise over the step of a body at (x, y, z)? Its top at its point nearest the body
+  // is ground while it rises no faster than a slope does: the one the body stands on, or its own
+  _rises(cx, cy, c, x, y, z, step) {
+    const T = this.T, t = this.types[c], nx = clamp(x, cx * T, cx * T + T), ny = clamp(y, cy * T, cy * T + T), h = t.slope ? this.topAt(cx, cy, nx, ny) : t.h;
+    if (h <= z + step) return false;
+    const dx = nx - x, dy = ny - y, d = Math.hypot(dx, dy); if (d < 1e-6) return !t.slope || h > z + step + (t.h - (t.h0 || 0)) / T * 5;
+    const on = this._onSlope(x, y, z, step); if (on !== null && on > z) z = on;   // (its feet as the slope under it has them at this point: a step up a steep one is more than a step)   // (under its own middle: a wall's top, or a slope it stands in deeper than a step of its own takes it)
+    const a = this.slopeAt(x, y), g = t.slope ? (t.h - (t.h0 || 0)) / T : 0, s = t.slope, bx = s === 'e' ? g : s === 'w' ? -g : 0, by = s === 's' ? g : s === 'n' ? -g : 0;
+    return h > z + step + Math.max(0, a[0] * dx + a[1] * dy, bx * dx + by * dy);
+  },
+  // a read ahead of a body (ledge, landing, drop): its feet at the next point, gone with a slope's rise or fall of a step or less
+  _along(x, y, h, zs) {
+    if (h === zs || Math.abs(h - zs) > HEIGHTS.step) return zs;
+    const T = this.T; return this._slope(Math.floor(x / T), Math.floor(y / T)) ? h : zs;
+  },
+  // is the side of cell (cx, cy) that faces (dx, dy) the foot of a slope, down at the floor?
+  _foot(cx, cy, dx, dy) { const t = this._slope(cx, cy); return !!t && (t.h0 || 0) < 1 && (t.slope === 'e' ? dx < 0 && !dy : t.slope === 'w' ? dx > 0 && !dy : t.slope === 's' ? dy < 0 && !dx : dy > 0 && !dx); },
+  // draw a slope's block: its flanks and back where they show, down to what stands beside them, and its top, lit by the way it faces
+  _wedge(g, r, cx, cy, t) {
+    const view = r.view, T = this.T, x0 = cx * T, y0 = cy * T, x1 = x0 + T, y1 = y0 + T, P = (x, y, z) => r.w(x, y, z), H = (x, y) => this.topAt(cx, cy, x, y);
+    const Lv = this.light ? null : wallLight(view), hi = Lv ? .3 : .2, lo = Lv ? -.38 : -.2, drawn = [];
+    const lightOn = (nx, ny) => Lv ? nx * Lv[0] + ny * Lv[1] : -(nx * this.light[0] + ny * this.light[1]);
+    const beside = (nx, ny, x, y, own) => this.cell(cx + nx, cy + ny) > 0 ? Math.min(own, this.topAt(cx + nx, cy + ny, x, y)) : 0;
+    if (!view.isTop) {
+      const faces = [[0, -1, [x1, y0], [x0, y0]], [0, 1, [x0, y1], [x1, y1]], [-1, 0, [x0, y0], [x0, y1]], [1, 0, [x1, y1], [x1, y0]]];
+      for (const [nx, ny, A, B] of faces) {
+        if (nx * view.fx + ny * view.fy <= .02) continue;
+        const hA = H(A[0], A[1]), hB = H(B[0], B[1]), nA = beside(nx, ny, A[0], A[1], hA), nB = beside(nx, ny, B[0], B[1], hB);
+        if (hA - nA < .05 && hB - nB < .05) continue;
+        const lit = lightOn(nx, ny), col = lit > hi ? t.sideLt || shade(t.side, .12) : lit < lo ? t.sideDk || shade(t.side, -.25) : t.side;
+        px.poly(g, [P(A[0], A[1], nA), P(B[0], B[1], nB), P(B[0], B[1], hB), P(A[0], A[1], hA)], col); drawn.push([A, B, hA, hB]);
+        const b0 = P(A[0], A[1], nA + .6), b1 = P(B[0], B[1], nB + .6); if (hA - nA > 1.2 && hB - nB > 1.2) px.line(g, b0[0], b0[1], b1[0], b1[1], shade(col, -.35));
+      }
+    }
+    const s = t.slope, dn = s === 'e' ? [-1, 0] : s === 'w' ? [1, 0] : s === 's' ? [0, -1] : [0, 1], tl = lightOn(dn[0], dn[1]);
+    const tc = tl > hi ? t.topLt || shade(t.top, .1) : tl < lo ? t.topDk || shade(t.top, -.16) : t.top;
+    const top = [P(x0, y0, H(x0, y0)), P(x1, y0, H(x1, y0)), P(x1, y1, H(x1, y1)), P(x0, y1, H(x0, y1))];
+    px.poly(g, top, tc);
+    if (t.texture !== false && t.roof !== 'plain') { const tt = tones(tc); scan(top, (xa, xb, y) => { for (let x = xa; x <= xb; x++) { const v = hash2(x * 3 + cx * 71, y * 5 + cy * 37); if (v < .08 || v > .96) { px.col(g, v < .08 ? tt.sh : tt.lt); g.fillRect(x, y, 1, 1); } } }); }
+    const edge = t.edge || shade(tc, .22);
+    for (const [A, B, hA, hB] of drawn) { const a = P(A[0], A[1], hA), b = P(B[0], B[1], hB); px.line(g, a[0], a[1], b[0], b[1], edge); }
+    for (const [ax, ay, bx, by, nx, ny] of [[x0, y0, x1, y0, 0, -1], [x0, y1, x0, y0, -1, 0]]) {
+      const hA = H(ax, ay), hB = H(bx, by); if (hA - beside(nx, ny, ax, ay, hA) < .5 && hB - beside(nx, ny, bx, by, hB) < .5) continue;
+      const a = P(ax, ay, hA), b = P(bx, by, hB); px.line(g, a[0], a[1], b[0], b[1], edge);
+    }
+  }
+});
+// slopes: true when one of the map's wall types is a slope; read when the map is made and whenever its cells change
+Object.defineProperty(TileMap.prototype, 'slopes', { configurable: true, get() {
+  if (this._slV !== this.version || this._sl === undefined) { this._slV = this.version; this._sl = false; const ty = this.types || {}; for (const k in ty) if (ty[k] && ty[k].slope) { this._sl = true; break; } }
+  return this._sl;
+} });
 class FlowField {
   // new E.FlowField(map, { step: 2, climb: 0, drop: 0 }): paths over the tops a body can stand on (HEIGHTS)
   constructor(map, o = {}) {
@@ -3153,13 +3604,25 @@ class FlowField {
     if (m.types && m.height) { const c = m.cell(cx, cy); return c < 0 || (c === 0 && m.blocked && m.blocked[cy * m.w + cx]) ? NaN : c > 0 ? m.height(cx, cy) : 0; }
     return (m.walkable ? m.walkable(cx, cy) : !m.solidCell(cx, cy)) ? 0 : NaN;
   }
-  _link(i, j) { const dz = this._tops[j] - this._tops[i]; return dz >= 0 ? dz <= Math.max(this.step, this.climb) : -dz <= Math.max(this.step, this.drop); }   // (NaN: false)
+  _link(i, j) { const dz = this._edge(j, i - j) - this._edge(i, j - i); return dz >= 0 ? dz <= Math.max(this.step, this.climb) : -dz <= Math.max(this.step, this.drop); }   // (NaN: false)
+  // the height an agent stands at in cell i where it meets the cell k on in the grid's order (1 east, -1 west, the map's
+  // width south, less north): the cell's top, or on a slope its top at that side
+  _edge(i, k) {
+    const s = this._sd && this._sd[i]; if (!s) return this._tops[i];
+    const hi = this._tops[i], lo = this._lo[i], e = k === 1 ? 1 : k === -1 ? 2 : k > 0 ? 3 : 4;
+    return s === e ? hi : (s === 1 && e === 2) || (s === 2 && e === 1) || (s === 3 && e === 4) || (s === 4 && e === 3) ? lo : (hi + lo) / 2;
+  }
   update(x, y) {
     const m = this.map, T = m.T, W = m.w, H = m.h, tx = Math.floor(x / T), ty = Math.floor(y / T);
     if (tx === this.tx && ty === this.ty && m.version === this.version) return;
     this.tx = tx; this.ty = ty; this.version = m.version;
     const d = this.d, q = this._q, top = this._tops; d.fill(1e9);
     for (let cy = 0, i = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++, i++) top[i] = this._top(cx, cy);
+    this._sd = null;
+    if (m.slopes) {   // (the map's slopes: each one's side and its low end, for the links to the cells beside it)
+      const sd = this._sd = new Uint8Array(W * H), lo = this._lo = new Float64Array(W * H);
+      for (let cy = 0, i = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++, i++) { const t = m._slope(cx, cy); if (t) { sd[i] = t.slope === 'e' ? 1 : t.slope === 'w' ? 2 : t.slope === 's' ? 3 : 4; lo[i] = t.h0 || 0; } }
+    }
     if (tx < 0 || ty < 0 || tx >= W || ty >= H || Number.isNaN(top[ty * W + tx])) return;
     let h = 0, t = 0; d[ty * W + tx] = 0; q[t++] = ty * W + tx;
     while (h < t) {
@@ -3550,6 +4013,12 @@ class Body {
   constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false }, o); }
   push(ix, iy, iz = 0) { this.vx += ix; this.vy += iy; if (iz) { this.vz += iz; this.onGround = false; } return this; }
   jump(v = 220) { if (!this.onGround) return false; this.vz = v; this.onGround = false; return true; }
+  // its feet stay on the ground down a slope (update's): this step's fall is no more than the slope it stands on, or
+  // has just left, makes of the way it went
+  _slDown(map, ground, dt) {
+    const a = map.slopeAt(this.x, this.y), b = map.slopeAt(this.x - this.vx * dt, this.y - this.vy * dt), g = Math.max(Math.hypot(a[0], a[1]), Math.hypot(b[0], b[1]));
+    return g > 0 && this.z - ground <= g * Math.hypot(this.vx, this.vy) * dt + .5;
+  }
   update(dt, map) {
     this.landed = false; this.hitWall = false; this.bounced = false;
     if (this.friction) { const k = Math.exp(-this.friction * dt); this.vx *= k; this.vy *= k; }
@@ -3563,7 +4032,7 @@ class Body {
       }
     }
     const ground = map && map.groundAt ? map.groundAt(this.x, this.y, this.r, this.z, this.step) : 0;
-    if (this.onGround && this.z > ground + .5) this.onGround = false;
+    if (this.onGround && this.z > ground + .5 && !(map && map.slopes && this._slDown(map, ground, dt))) this.onGround = false;   // (down a slope its feet stay on the ground)
     if (this.onGround) { this.z = ground; this.vz = 0; }
     else {
       this.vz -= this.gravity * dt; this.z += this.vz * dt;
@@ -4083,7 +4552,7 @@ Object.assign(E, { SHAPES: {}, MATERIALS: {}, PATTERNS: {}, shapeSprite: fullOnl
 Renderer.prototype.shape = fullOnly('r.shape');
 TileMap.prototype.solid = fullOnly('map.solid');
 Renderer.prototype.sightCone = fullOnly('r.sightCone');
-for (const k of ['Mover', 'Action', 'Suspicion']) E[k] = class { constructor() { throw new Error('E.' + k + ' is only in the full engine (dist/my-3d2dge.js), with the rest of the third-person kit'); } };
+for (const k of ['Mover', 'Suspicion']) E[k] = class { constructor() { throw new Error('E.' + k + ' is only in the full engine (dist/my-3d2dge.js), with the rest of the third-person kit'); } };
 E.Wheel = class { constructor() { throw new Error('E.Wheel is only in the full engine (dist/my-3d2dge.js): a game with more things than slots picks from it') } };
 
 /**

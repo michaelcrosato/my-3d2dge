@@ -29,12 +29,12 @@ const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8'
 
 /** an engine from its source, with the clip code and the hero's clips, as a page's scripts would load them. Its
  *  Math.random is seeded and counted: a draw more or less shifts every later one of a game */
-function engine(src, name) {
+function engine(src, name, mocap) {
   const M = Object.create(null); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k];
   const r = random(5); let draws = 0; M.random = () => { draws++; return r(); };
   const ctx = { console: quiet, Math: M }; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: name });
-  for (const f of ['src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
+  for (const f of ['src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(mocap && f.endsWith('/mocap.js') ? mocap : readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
   const E = ctx.My3D2dge;
   // a game's own weapon and poses: one that moves joints in place, one that reads the figure
   if (E.Humanoid.weapon) E.Humanoid.weapon('same_pole', { length: rig => 14 + rig.o.size, rest: [.3, .5, .8] });
@@ -73,18 +73,18 @@ if (isMainThread) {
   const ed = args.includes('--agent') ? 'agent' : 'full', file = EDITIONS[ed], parts = (opt('--part') || PARTS.join()).split(','), here = readFileSync(join(root, file), 'utf8');
   for (const p of parts) if (!PARTS.includes(p)) { console.error(`no part "${p}" (there are: ${PARTS.join(', ')})`); process.exit(2); }
   if (args.includes('--list')) { const { E } = engine(here, file); console.log(STATES(E, ed === 'full').map(s => s[0]).join(', ')); process.exit(0); }
-  let name = opt('--with'), before;
+  let name = opt('--with'), before, mocap = null;   // (mocap: the clip player of that commit; a file's is this checkout's)
   if (name && existsSync(name)) before = readFileSync(resolve(name), 'utf8');
-  else { name = name || git('merge-base', 'HEAD', 'origin/main').trim(); before = git('show', `${name}:${file}`); name = name.slice(0, 12); }
+  else { name = name || git('merge-base', 'HEAD', 'origin/main').trim(); before = git('show', `${name}:${file}`); mocap = git('show', `${name}:src/mocap/mocap.js`); name = name.slice(0, 12); }
   const t0 = performance.now(), jobs = parts.flatMap(p => p === 'pairs' ? [0, 1, 2, 3, 4, 5].map(k => [p, k, 6]) : p === 'mixed' ? [0, 1].map(k => [p, k, 2]) : [[p, 0, 1]]);
   console.log(`${file} against ${name}${here === before ? ' (the same file: this proves only that the check runs)' : ''}`);
-  const res = await Promise.all(jobs.map(job => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { job, ed, here, before } }); w.on('message', ok); w.on('error', no); })));
+  const res = await Promise.all(jobs.map(job => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { job, ed, here, before, mocap } }); w.on('message', ok); w.on('error', no); })));
   let bad = 0;
   for (const p of parts) { const R = res.filter(r => r.part === p), n = R.reduce((a, r) => a + r.steps, 0), pics = R.reduce((a, r) => a + r.pics, 0), B = R.flatMap(r => r.bad); bad += B.length; console.log(`  ${B.length ? 'FAIL' : 'ok  '} ${p.padEnd(6)} ${n} steps${pics ? `, ${pics} pictures` : ''}${B.length ? `: ${B.length} difference${B.length > 1 ? 's' : ''}` : ': the same, bit for bit'}`); for (const b of B.slice(0, 6)) console.log('         ' + b); }
   console.log(`${bad ? 'NOT the same' : 'the same figure'}, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   process.exit(bad ? 1 : 0);
 } else {
-  const { job: [part, share, of], ed, here, before } = workerData, full = ed === 'full', N = engine(here, 'now'), O = engine(before, 'before'), SN = STATES(N.E, full), SO = STATES(O.E, full), figs = FIGURES(full);
+  const { job: [part, share, of], ed, here, before, mocap } = workerData, full = ed === 'full', N = engine(here, 'now'), O = engine(before, 'before', mocap), SN = STATES(N.E, full), SO = STATES(O.E, full), figs = FIGURES(full);
   const bad = []; let steps = 0, pics = 0, gone = false;
   const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
   const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };

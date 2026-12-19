@@ -121,13 +121,14 @@ change at a release (`CLAUDE.md`).
    `topdown`, `brawler`: a strip is one view, so four runs; the side course is `side`), repeatable
    (`node tools/filmstrip.mjs ... --seed 1`), with `--compare <the page before> --expect-same` for whatever the change
    must not have touched; and the rules of feel below.
-4. **Written down**, each of you in the files of your own row ([who has what](#working-on-it-side-by-side)) and in the
-   guide and the card, which are everyone's; what another's file has to say goes in your pull request: the guide
-   (`AI_GUIDE.md`: Animation, and its own parts on the Platformer, the Mover and the Humanoid), the card (`API.md`,
-   Movement and physics, and Characters: `contract` runs its examples), the clip card (`docs/CLIPS.md`) where what a
-   clip may do changes, `docs/CHARACTERS.md` and the BODY CONTRACT where a body of its own must answer a new state,
-   Emberdeep's `DESIGN.md` (The playground), `docs/CONTROLS.md` for anything of Part F, and a line in
-   [Progress](#progress).
+4. **Written down once** (the owner's pass for agents, 2026-12-18: each move used to be described in full in four places,
+   and an agent had to read past all of it). The whole of it goes in **its section's header in the engine**: what it does,
+   its options and their numbers, what to read, what wins over it, an example. A doc comment for every public name gives
+   the index its lines. The card (`API.md`, Movement and physics) gets **one line, at most 200 characters**: the option,
+   what the body does then, what to read, its section. **The guide (`AI_GUIDE.md`) gets nothing**: what it says of the bodies
+   is going, since the headers say it. Beside those, only where the item changes what they are for: the clip card
+   (`docs/CLIPS.md`), `docs/CHARACTERS.md` and the BODY CONTRACT, `docs/CONTROLS.md` (Part F), Emberdeep's `DESIGN.md`
+   (The playground: a line); and your line in [Progress](#progress).
 5. **Judged by the owner**, on 52in1, in the playground's new version. A build reaches 52in1 by hand, never on a
    merge (`git show c90d6af:docs/HANDOFF-52IN1.md`, Part M: `node tools/package.mjs --check` on a clean main, about 45 minutes, then
    the owner's own ingest and push); the build there, v0.171.9 (2026-12-18), has the playground and not yet Part A's
@@ -666,6 +667,21 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   starts at something other than nothing gets its line in `_rest()`. Give it all of what the body is doing (`vx`, `vy`, `gait`),
   or a run starts again from a stand. `tools/moves/snap.mjs` drives a figure through every state of `tools/figure-states.mjs`,
   snaps it, and names any field that is not a new figure's: add your new state keys there.
+  *Built, the rest of it (Progress):* section 11c, one text in both editions. An entry of `E.ACTIONS` says all of an action
+  (`pose`, `mask`, `side`, `fade`, `out`, `loop`, `stay`, `rank`, `cancel`, `until`, `may`, `walk`, `contacts`, `on`, `word`, `instead`;
+  the section's header is the manual). Three ways to play it, by who has to know: `hero.play('drink')` for anything the game
+  must know about (a door, a drink, a pick-up: it runs on the body's clock, so Codex and Dan have it too, its beats and events; its picture is a line in a rig of their own); `rig.play('wave')` for what
+  is only to be seen; and **a word of the state** for the pose of a rule TM wrote: an entry named `bonk` with `word: true` shows
+  while the state says `bonk`, at the beat it names, and passes over the words in `instead` (`word: v => ...` says how a word that counts or names a side is read).
+  `Mocap.action(set, clip, o)` makes an entry of a clip. The figure shows one action at a time, laid after every pose of the body's own and before the limbs' lengths; `hand()`
+  and `tip()` answer without it during a blow, an aim or a cast, and a blow's wind-up starts from the joints without it. What lets go
+  stands still and fades over `out`: `_handOver` is the one place where B5 puts a carried offset instead (a hit that cuts a roll
+  upside down still jumps, up to 24 units in a step, until then). New calls, so no switch; `frame` turns on what changes for
+  the clips a game plays today (`docs/CLIPS.md`): the day it is on, the playground's hard landing needs `until: null`
+  (`93-playground.js`, `Land_Three_Point`). **Left to C1:** the ways out of the moves of the body (a roll, a vault, a hop
+  down, the get-up) keep today's rule, `until` and `may` on them included. **Left to B9:** an elbow that is nearly straight in the
+  middle of a slow fade can bend over to its other side in a step (9 units, with a fade of .25 s; not seen at .06). The tests:
+  `tools/moves/act.mjs` (the contract), `act-figure.mjs`, `act-body.mjs`, `act-clip.mjs`.
 - **B3. Masks, few** (all four): the whole body, the upper body, one arm (either: a light carry leaves the other free to
   press or open; Carbon), the head. Carrying, aiming, gesturing and reacting compose instead of each needing a
   combination of its own. (A clip has the one mask today, the upper body.)
@@ -717,6 +733,15 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   The owner judges on a phone: each tool has its button in the playground's touch bar, and its words are lines. What
   the tools draw P publishes, each under a public name: the layers and their weights with B1, the locked feet with B7, the
   contacts with B8.
+  **Built, the first three** (#391): in the playground the comma is slow motion (three tenths, the Gallery's), the
+  full stop stops time and then lets one step of the game through a press (1/120 s whole, whatever the slow motion;
+  held, twenty a second; the label counts the steps and their milliseconds, which is the time from a press to
+  whatever is watched for), and the slash is the sheet: the yard's four views side by side at the game's own size,
+  in the new version. Each is a button of the touch bar (SLOW, STOP then STEP, 4 VIEWS) and, the first and the last,
+  a row of the menu, for a pad. For the sheet the engine's split screen takes a view for each viewport
+  (`game.splitScreen(4, { views: [...] })`, section 10j; `tools/moves/views.mjs`): one scene in several views at
+  once, for any game. Left of B12: the skeleton, the layers and the contacts drawn, the checks that need no pixels,
+  the matrix.
 - **B13. Crowds**: fifteen joints are cheap, so every figure is posed every step and a replay never depends on the
   camera (Grok); what is far or off screen draws less, fewer capes and hair simulated and its contacts not refined
   (Astra, Carbon, Muse), as drawing only, never in the simulation. Off screen means off every view of a split
@@ -772,6 +797,9 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
 - **C4. Walking off an edge** (Astra): a step that finds no ground becomes a fall without a jump: the foot searches, the
   hips drop, the arms open. With `ledge` on, a walk off an edge already turns and lowers itself to a hang (A4): this
   is the edge left at a run, or one with nothing to hold.
+  *In the playground (#386):* the yard's new body has `walkOff: true`, and the drop garden is this rule's station
+  too: a run off any of its tops is a fall with no jump, a jump off the same top is not. There is nothing to see of
+  it until its pose: the word is `PG.inYard.mover.offEdge`.
 - **C5. A jump by the button** (the Platformer has it, the ground views' body not): a tap a hop, held the full jump,
   the body leaving the ground on the press either way. *Not a charged squat (Muse asked for one; Astra and Carbon were
   against it).* As the Platformer's `cut` (the share of its rise kept when the button is let go), and an option of the
@@ -816,6 +844,10 @@ room, a ceiling that stops a jump.
   with it: the map's `heightAt`, `groundAt`, `collide`, `standable`, `ledge`, `wall`, `landing`, `drop` and `ray`
   (so sight and hearing, section 17d), the solids of section 21g, the floor baked for each view, shadows and lights,
   the flow field. In both editions' tile maps.
+  *In the playground (#388):* the yard's hill station (`#playground/yard/wanderer/new/hills`), in the east strip
+  south of the drop garden: a long hill three cells wide, up two cells to a level top (32) and down its far side, a
+  grade of 1; south of it a gentle ramp, four cells to the same height (a half), with a steep one beside it, one cell
+  (2). The gentle ramp's south flank rises from the floor beside the way to the steep one. No switch on the body.
 - **D2. Slope gait and uneven footing** (Grok, Astra, Carbon): short steps uphill, long ones down, the torso leaning to
   the grade (the whole body tips only a little: Grok); each foot on its own height on rocks, curbs and hillsides, the
   pelvis between them, the feet locked to the ground's height and its slope (B7).
@@ -1014,6 +1046,12 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   the turn of the stick alone (0.7).
   And on the side course nothing keeps a turn from also being, on its way round, a crouch, a ground pound (down, in
   the air) or a grab of the hook (up): for the Platformer the option guards those, or is a game's to turn on.
+  **Built, the engine's half** (#384): `twirlSpin: true` on an `E.Mover` or an `E.Platformer` (off unless a game
+  asks; `twirlSpinTime` .55, `twirlSpinRim` .7). The count is the playground's, moved inside the twirl's step
+  (`_twirlSpun`): read from what `update()` is given, an input's `move()` or an intent's `move`, and for the
+  Platformer's intents from its left and right, up and down. The playground's own `stickSpun` is gone: the yard's body
+  and the side course's are made with the option. For the Platformer it is the game's to turn on, with no guard: the
+  section says what a turn passes on its way.
 - **F6. Touch** (Astra, Carbon): eight buttons (jump, crouch, the readied thing, use, guard, roll, lock, and the slots),
   sprint at the stick's outer ring. Eight is today's count, so this is another eight and no fewer. Since v0.170.2 the
   use button stands where TWIRL stood, and the twirl on a phone is the stick's turn alone. "The slots" is one button
@@ -1352,6 +1390,9 @@ has to say, the game does), P reads them.
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |
 | `hotFoot` | -1 or 1 | the foot it snatches up off something that hurts (1: the right) | G5 |
 | `burning` | `true` | it is on fire (the game says so, as it does `limp`) | G5 |
+| `act`, `actN`, `actSide` | an entry of `E.ACTIONS`; one number, never falling, that says which play it is and how far on; -1 (the left hand) | what the body is doing for a while (`hero.play`, `hero.doing`): the engine sends them by itself | B2 |
+| `act` with `actBeat`, `actU` | a beat's name; 0 to 1 through it | the same by hand, for a station or a picture that shows one moment | B2 |
+| `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1) | G8 |
 
 How to use them:
@@ -1425,6 +1466,8 @@ on. The table under the lists is what was there before the work was shared out.
 - B1, the poser in its layers: #367. No switch: the figure is the same, bit for bit. (A game's own pose that moved more than
   the joints, the rig's spin or its cape, would differ: the cape follows it now. None here does.) `rig.layers()` for a tool.
 - B2, its first part, `rig.snap(state)`: #383. No switch: a call nobody makes until a game does.
+- B2, the frame: actions (`hero.play`, `rig.play`, a word of the state, `Mocap.action`): #390. Switch: none for what is new (it is off until
+  something is played); `frame` for a whole-body clip letting go by itself.
 
 ### TM
 
@@ -1467,6 +1510,18 @@ on. The table under the lists is what was there before the work was shared out.
 - **C2, station** (what #376 asks of the playground): #381. The switch: `landBySpeed: true` on the yard's new body
   (`PG.inYard.mover.landBySpeed`). Its station is the drop garden (`#playground/yard/wanderer/new/drops`), in a strip
   twelve columns wide added to the yard's east.
+- **C4, station** (what #380 asks of the playground): #386. The switch: `walkOff: true` on the yard's new body
+  (`PG.inYard.mover.walkOff`). Its station is the drop garden, as #380 says.
+- **D1, station** (what #382 asks of the playground): #388. No switch: ten wall types of the yard's map slope
+  (`hill(h, h0, to)`). Its station is the yard's hills (`#playground/yard/wanderer/new/hills`).
+- **B2, its first part, in the playground** (what #383 asks): #388, with the hills. No switch: a station's reset
+  (`PG.spot(id)`) snaps his figure to a stand there (`rig.snap`), in the yard and on the side course.
+- **B12, its first three tools** (slow motion, a step at a time, one move in every view): #391. The switch, in the
+  engine: `views` of `game.splitScreen` (a split without it is what it was). In the playground: the comma, the full
+  stop and the slash, the touch bar's SLOW, STOP and 4 VIEWS, and two rows of the menu.
+- **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
+  true })`, the Platformer the same). In the playground: the yard's body and the side course's, in place of the
+  page's own count.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They

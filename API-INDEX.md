@@ -67,30 +67,30 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 618 10c. Boot
 - 623 10e. Paths; E.Path: path
 - 633 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 716 Blob rig; E.Blob: blob
-- 736 Tile map; E.TileMap: map
-- 801 Materials
-- 822 Flow field; E.FlowField: flow
-- 840 Texture helpers for floortex functions
-- 851 Platform map; E.PlatformMap: level
-- 885 Platformer; E.Platformer: hero
-- 941 Body; E.Body: body
-- 964 Actions; E.Action: action
-- 986 17c. Mover; E.Mover: mover
-- 1093 17d. Perception; E.Suspicion: suspicion
-- 1110 Bullets; E.Bullets: shots
-- 1130 Audio; game.audio
-- 1164 Backdrops; E.Backdrop: backdrop
-- 1172 21c. Props
-- 1177 21e. Shapes
-- 1189 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1295 21d. Shell; E.Shell: shell
-- 1324 Gpu lighting (webgpu); game.gpu
-- 1345 Sessions
-- 1355 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1390 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1396 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1405 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 718 11c. Actions; E.Action: action
+- 746 Blob rig; E.Blob: blob
+- 766 Tile map; E.TileMap: map
+- 837 Materials
+- 858 Flow field; E.FlowField: flow
+- 876 Texture helpers for floortex functions
+- 887 Platform map; E.PlatformMap: level
+- 921 Platformer; E.Platformer: hero
+- 977 Body; E.Body: body
+- 1000 17c. Mover; E.Mover: mover
+- 1108 17d. Perception; E.Suspicion: suspicion
+- 1125 Bullets; E.Bullets: shots
+- 1145 Audio; game.audio
+- 1179 Backdrops; E.Backdrop: backdrop
+- 1187 21c. Props
+- 1192 21e. Shapes
+- 1204 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1310 21d. Shell; E.Shell: shell
+- 1339 Gpu lighting (webgpu); game.gpu
+- 1360 Sessions
+- 1370 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1405 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1411 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1420 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -523,7 +523,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.hook(kind, fn)` †: a function of the game's own on the engine's clock: kind 'input' fn(dt) every step, paused or not, after the input is read (a host's guard, an idle timer); 'step' fn(dt) every update step in play, before the scene's update (an attract mode's watcher); 'enter' fn(name, data) as a scene starts. Returns a function that removes it
 - `game.joinPrompt()` †: how a player joins, in the player's own words and symbols: 'Press Options on a controller, or 2 on the keyboard' (Menu with Xbox symbols; only the controller where allowJoin's keys are off). A join screen's line, with no START or 2 written into it
 - `game.menu(name, o)`: open the menu (the corner's menu button and the touch START do it): a pausable scene (or a game started without scenes) pauses on its pause screen; any other scene, a title, waits under the settings. menu('settings') or menu('controls') opens that screen. Without a menu (menu: false, or the agent edition) it pauses a scene in play. o: { pause: false } opens it over a world that keeps stepping, as game.live does for every pause. Returns true when a menu opened
-- `game.mouseGround()`: the mouse's point on the ground: [x, y] in world units (an array, not { x, y }), or null with no mouse over the canvas
+- `game.mouseGround()`: the mouse's point on the ground: [x, y] in world units (an array, not { x, y }), or null with no mouse over the canvas. On a split screen whose viewports have views of their own (splitScreen's views): through the viewport the pointer is over, by its camera and its view; null between two
 - `game.nextView(dir = 1)`: cycle through game.views (or every view): bind it to a key for players who like to switch
 - `game.note(text, seconds = 1.2)`, `game.shownNote`: a short notice at the top of the screen (zoom level, saved, ...): game.note('ZOOM 1.5x', 1). game.shownNote is the one showing, { text, end } (end in game.real seconds), or null: a game that draws it its own way takes it and sets shownNote to null
 - `game.onView(f)` †: call f(view) whenever the view changes (re-bake caches, move HUD)
@@ -537,7 +537,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.setZoom(z)` †: camera zoom on top of the view: game.setZoom(1.5) (.5 .. 3), the game's own; where the scene lets the player zoom (camera.zoom), theirs multiplies it (game.zoom is the two together). Characters, maps, props, particles and lights are drawn by code, so they re-rasterize crisply at the new size; HUD text and overlays stay the same.
 - `game.shake(a)`: shake the screen by a (pixels, decaying; at most 10 in all); none when reduceMotion, scaled by the player's settings.shake
 - `game.shaking` †: how hard the screen shakes now (0 still, up to 10): shake() adds to it and it dies away. A camera of the game's own (a 3D world's) shakes by it
-- `game.splitScreen(n, o = {})` †: split the screen into n viewports (2 to 4; 0 or 1: one screen again), o: { layout: 'auto' (side by side on a wide screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1 }
+- `game.splitScreen(n, o = {})` †: split the screen into n viewports (2 to 4; 0 or 1: one screen again), o: { layout: 'auto' (side by side on a wide screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1, views: [a view for each viewport: an id of E.VIEWS or a View; a hole, or no list: the game's own] }. With views the one scene is seen in two to four views at once, each with the camera's zoom and turn on it: viewport.view is the chosen one (null: the game's), and game.view is the viewport's own while its camera is worked out and while it is drawn, so a scene draws by r.view as ever. The moves still go by the game's own view (setView)
 - `game.start(hooks)`: Start the loop. Either one scene: game.start({ update(dt), draw(r) }) or several: game.start({ scenes: { title: {...}, play: {...} }, scene: 'title' }) A scene is { enter(data), exit(), update(dt), draw(r), back(), pausable, view, views, input, res, expand, touch, camera } (all optional). start() with nothing resumes a stopped loop. A headless game, or one made with loop: false, runs only by advance().
 - `game.start({ view, views, input, res, expand, touch, cursor })`: a scene's, applied when it starts: input ('PLATFORMER'), res ('snes'), expand (true), touch (['jump', 'attack'], or { buttons, layout: 'diamond', slide: true }: touchButtons' options), cursor (true: the pad's cursor, input.padCursor); res and expand stay until another scene sets them
 - `game.start({ back })`: a scene's back() takes a phone's back gesture (game.back()) first: return true when it went back somewhere (a sub-menu closed); escape: 'back' lets Escape ask it first too, before the pause (a PC's Esc closes the open window)
@@ -545,7 +545,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.start({ boot })`: { title, version, steps: [[label, fn]], messages, min, checks, accent } runs the boot first (section 10c): the steps one a frame behind the boot screen (all at once when headless or loop: false); boot: false hides a splash
 - `game.stop()`: stop the loop; the game keeps its state, and start() resumes it
 - `game.upright`: true while the game's screen (r.W x r.H) is upright, taller than 1.3 times its width: a phone held upright, with expand: true (a fixed res keeps its own shape on any phone, so it is never upright there). A scene's camera.tall zoom applies then: it zooms a tall picture in to fill it
-- `game.viewports` †: a split screen's viewports ({ i, x, y, w, h, cam, focus(x, y, z), follow(target, { z }): game.splitScreen), or [] on one screen
+- `game.viewports` †: a split screen's viewports ({ i, x, y, w, h, cam, view, focus(x, y, z), follow(target, { z }): game.splitScreen; view: its own, where the split gave it one, or null), or [] on one screen
 - `game.zoomBy(k, at = null)` †: the player zooms the camera by a factor (1.1: 10% closer, .9: farther), as the wheel, - and = and a pinch do (a zoom button of the game's own can): within the scene's camera.zoom range, kept as their setting (settings.zoom, on top of the game's zoom), and noted at the top of the screen ('ZOOM 1.65x': the number a scene's camera.start takes). Does nothing where the scene doesn't let the player zoom. at: where on the screen it was asked for, [x, y] (the wheel's pointer, a pinch's middle: input.zoomPoint() says it), or null (a pad's trigger, a button). Returns the zoom
 - `game.zoomRange()` †: the zooms the player may take the camera to here, [min, max] (the scene's camera.zoom, or the game's; a function of the game gives one per screen shape or level), or null where they can't (camera.zoom false or none)
 - `game.alpha = .5`: the fraction of a fixed step (0..1) of real time not yet run: interpolate drawing with it if motion must be smooth at any refresh rate. The accumulator starts half a step in, so frame times that wobble keep a steady step count
@@ -675,9 +675,11 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `rig.kick(v)`: a squash-and-stretch kick: + stretches (a jump), - squashes (a landing, a hit)
 - `rig.land(strength = 1)` †: a heavy landing: knees bend deep and spring back over a moment; strength 1 or more drops a hand to the ground (a three-point landing), .3-.6 is a soft one. Call it on the step the body lands
 - `rig.layers(all = false)` †: what poses it now, layer by layer (E.Humanoid.LAYERS): [{ name, layer, w }], each thing whose weight w is over 0 (to 1, and a landing to 1.5); layers(true): every name there is, in the same places each time, the ones that are off at 0. A name is the state key that asks for it, where there is one ('pose kneel' and 'stance ready' by key and value, a game's own pose too: 'pose ' and its id). tilt, roll and spin turn the whole body by an angle and are no weights. For a tool that shows how a pose is made; it changes nothing
+- `rig.play(name, o = {})`: play an action on the figure alone (section 11c): rig.play('wave'), over whatever its body does; only to be seen, on the figure's own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it uses; a hit, a fall or death ends any under rank 'hit' (a flinch or a death of its own needs that rank); and an action of the state's of its rank or more ends it, while it shows over a lower one. Returns the E.Action (rig.action while it plays), or null when its may says no or what plays does not give way
+- `rig.snap(state = {})`: the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run starts again from a stand); what it leaves out of where it stands and faces stays as it is. Its clock, its blinks and its random stream go on, the walk's phase stays in its own half turn (no footstep twice, none lost), the cape and the hair hang afresh; a landing (land) is left out, a clip the state names is on at once, from its start. For a respawn, a cut, a figure taken from a pool; and before a blow or a cast that must leave the hand as from a stand, whatever pose it was in. Returns the figure
 - `rig.solvePose()`: set the joints J from the rig's state this step (update calls it, and a portrait); a clip player may wrap it on one rig: const base = rig.solvePose; rig.solvePose = function () { base.call(this); ...move J... }
 - `rig.tip()`: world position of the weapon tip (sword tip, gun muzzle, staff orb)
-- `rig.update(dt, s = {})`: s: { x, y, z, vx, vy, facing, dash, hurt, attack, air, point } air: true while jumping or falling (legs tuck), point: true to hold the weapon hand forward (aiming a gun) attack: { spec, phase: 'wind' | 'active' | 'recover', u: 0..1 }. spec.kick = true swings the right foot instead of the hand also aim (radians up), crouch, sprint, climb, hang (hangZ: the top it hangs from, above the feet), pole (on a pole that far ahead of its middle; vz: its speed along it; poleSlide: sliding down it), flip: 0..1 (a roll; below 0: backward, a backflip; tuck: 0..1 how tight; aerial: true in the air, about the body's middle), spin (radians: the body turned about its upright axis, a twist), pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die' | 'block' or one of E.Humanoid.pose's, tilt (radians: the whole body forward about the feet, a dive) and roll (sideways), stance: 'guard' | 'ready', down: 0..1, vz (with climb: the climbing speed), land: k (a heavy landing), expr: 'smile' | 'shout' | 'angry' | 'wince', run: 0..1 (run in place), lookAt: what its head turns to look at (a thing, a world point [x, y, z], a ground direction [dx, dy] or { yaw, pitch }: section 11b) gait: true walks and runs the natural way (opposite arm and leg, planted feet, a run with both feet off the ground, bent arms that pump, hips and shoulders that turn against each other; in the air, with the state's vz, a knee and an arm thrown up as it rises, a tuck at the top, the legs reaching down as it falls): the analog Mover's rigState carries it (section 17q); a rig made with the option gait: true has it in every state, and E.style.gait = true gives it to every rig of a game; without it the walk is today's. lean (radians: its weight thrown forward as it speeds up, back as it brakes) and bank (radians: leant into a turn, + toward its right hand) tip the body from the feet up and leave the feet where they are. halt: true (with the natural gait): braking to a stand, it times its last footfall to the moment it stops and stands on both feet. ground: (x, y) => the height of the ground at a world point (say (x, y) => map.heightAt(x, y)): on steps and broken ground each foot stands on what is under it and its hips ride over the lower foot, rising and sinking smoothly where its own z steps (ground further than about half a leg above or below its z is a wall or a drop, and does not count). tired (0..1, with the natural gait): out of breath on the move, it slumps as it goes, its head down and its arms hanging. limp (0..1, with the natural gait): hurt in its left leg, it steps off that foot quickly and short, drops onto it, and holds the thigh; standing, it rests that leg. wade (world units, with the natural gait): it stands that deep in shallow water: drawn in the HD style that much lower and cut at the surface, its legs showing faintly through the water and rings spreading from them (colors.ripple); on the move it lifts its knees high and holds its arms out. sheathe: true (with the natural gait) puts a blade in its hand away at its hip and frees the hand, for a talk, a handshake or any move the game plays with both hands
+- `rig.update(dt, s = {})`: s: { x, y, z, vx, vy, facing, dash, hurt, attack, air, point } air: true while jumping or falling (legs tuck), point: true to hold the weapon hand forward (aiming a gun) attack: { spec, phase: 'wind' | 'active' | 'recover', u: 0..1 }. spec.kick = true swings the right foot instead of the hand also aim (radians up), crouch, sprint, climb, hang (hangZ: the top it hangs from, above the feet), pole (on a pole that far ahead of its middle; vz: its speed along it; poleSlide: sliding down it), flip: 0..1 (a roll; below 0: backward, a backflip; tuck: 0..1 how tight; aerial: true in the air, about the body's middle), spin (radians: the body turned about its upright axis, a twist), pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die' | 'block' or one of E.Humanoid.pose's, tilt (radians: the whole body forward about the feet, a dive) and roll (sideways), stance: 'guard' | 'ready', down: 0..1, vz (with climb: the climbing speed), land: k (a heavy landing), expr: 'smile' | 'shout' | 'angry' | 'wince', run: 0..1 (run in place), act: an entry of E.ACTIONS it is doing (actBeat: the beat, actU: 0..1 through it, actSide: -1 for the left hand): hero.play's, by rigState; and an entry that answers a word of the state shows while the state says it (section 11c). frame: true, the frame's switch for this figure (else its option frame, else E.style.frame): a whole-body clip lets go by itself (Mocap.drive) lookAt: what its head turns to look at (a thing, a world point [x, y, z], a ground direction [dx, dy] or { yaw, pitch }: section 11b) gait: true walks and runs the natural way (opposite arm and leg, planted feet, a run with both feet off the ground, bent arms that pump, hips and shoulders that turn against each other; in the air, with the state's vz, a knee and an arm thrown up as it rises, a tuck at the top, the legs reaching down as it falls): the analog Mover's rigState carries it (section 17q); a rig made with the option gait: true has it in every state, and E.style.gait = true gives it to every rig of a game; without it the walk is today's. lean (radians: its weight thrown forward as it speeds up, back as it brakes) and bank (radians: leant into a turn, + toward its right hand) tip the body from the feet up and leave the feet where they are. halt: true (with the natural gait): braking to a stand, it times its last footfall to the moment it stops and stands on both feet. ground: (x, y) => the height of the ground at a world point (say (x, y) => map.heightAt(x, y)): on steps and broken ground each foot stands on what is under it and its hips ride over the lower foot, rising and sinking smoothly where its own z steps (ground further than about half a leg above or below its z is a wall or a drop, and does not count). tired (0..1, with the natural gait): out of breath on the move, it slumps as it goes, its head down and its arms hanging. limp (0..1, with the natural gait): hurt in its left leg, it steps off that foot quickly and short, drops onto it, and holds the thigh; standing, it rests that leg. wade (world units, with the natural gait): it stands that deep in shallow water: drawn in the HD style that much lower and cut at the surface, its legs showing faintly through the water and rings spreading from them (colors.ripple); on the move it lifts its knees high and holds its arms out. sheathe: true (with the natural gait) puts a blade in its hand away at its hip and frees the hand, for a talk, a handshake or any move the game plays with both hands
 - `rig.worldOffset(p)`: where a point in the rig's own frame ([forward, right, up]; a joint such as rig.J.head, or one offset from it) sits, in world units from the rig's feet: add rig.x, y, z for the world point, or project it to draw at a joint
 - `rig.C`: its colors (skin, hair, cloth, pants, boot, belt, cape, capeIn, metal, hilt, eye, ...), the defaults with o.colors over them; change one and it shows at the next draw
 - `rig.J`: its joints this step in its own frame ({ hipL, kneeL, footL, shC, head, handR, ... }; rig.worldOffset(J.handR) gives one in the world)
@@ -713,6 +715,34 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.knockback(from, target, speed = 160, up = 0)`: push a target away from a point (attacker): uses target.push (E.Body) or its vx / vy. up = upward speed (knock into the air)
 - `E.move(name, u = .5, phase = 'active')`: any move from E.MOVES at any moment, for previews and cutscenes: rig.update(dt, { ..., attack: E.move('roundhouse', .5) }) (u 0..1 through phase)
 
+## 11c. Actions
+
+- `E.ACTIONS: climbUp, climbJump, vault, hopDown, roll, getUp, takedown`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
+- `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
+- `action.cancel()`: stop now: the bodies stay where they are
+- `action.contacts()`: what its limbs hold now (spec.contacts): [{ limb, x, y, z, w }, ...] in the world. w is 1 through its beats; it rises over the .1 s before them and falls over the .1 s after, so a hand is there before the thing moves
+- `action.gives(rank = 'work')`: may an action of this rank take its place now?
+- `action.invulnerable`: true while hits should miss (spec.safe: [from, to] of the action's progress)
+- `action.otherState(extra)`: the rig state for the other body of a paired action (the victim of a takedown)
+- `action.rank`: its rank: 'gesture', 'work', 'move' or 'hit'
+- `action.rigState(extra)`: the rig state for the body (merge extra over it): x, y, z, its speed, facing and the beat's pose
+- `action.u`: 0..1 through the whole action (a loop: through this time round)
+- `action.update(dt)`: move the bodies one step; returns true while the action runs (false once it has ended)
+- `action.beat`: the name of the beat playing now
+- `action.beats`: [[name, seconds], ...]
+- `action.body`, `action.other`: the bodies it moves
+- `action.done`: it has ended (or was cancelled)
+- `action.duration`: the action's length in seconds (o.speed shortens it)
+- `action.finished = false`: it ran to its end
+- `action.name`: the action's name
+- `action.o`: the options it was given
+- `action.side`: the hand it uses, 1 the right, -1 the left
+- `action.spec`: its E.ACTIONS entry
+- `action.start`: where the body was when it began
+- `action.t = 0`: seconds played
+- `E.MASKS: upper, armL, armR, head`: the joints each mask of an action moves, by its name: 'upper', 'armL', 'armR', 'head' ('all' is every joint, 'arm' the arm of its side)
+
 ## 12. Blob rig
 
 - `new E.Blob(o = {}) → blob`: new E.Blob({ R: 6.5, colors, ears, horns, wings, feet, tail, mouth, face }): a squash-and-stretch rig for slimes and jellies; blob.update(dt, state) each step, blob.draw(g, ox, oy, view) in an r.actor
@@ -743,6 +773,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `new E.TileMap({ floorTex })`: floorTex(x, y, floorTag, view) -> [r, g, b] or [r, g, b, glow]
 - `new E.TileMap({ floorMat, floorMats })`: a material for the floor, floorMats: { tag: material } for tagged cells (in place of floorTex)
 - `new E.TileMap({ block })`: ['water', 'lava'] floor tags nobody can walk on (or put block: true in a legend entry)
+- `new E.TileMap({ friction })`: { ice: .15, mud: .6 } how well the floor of a tag holds a foot (types[id].friction: a top's; section 13d)
 - `new E.TileMap({ chunks })`: bake the floor in squares near the camera (true, false; by default a map of more than 128 x 128 cells)
 - `map.arcClear(a, b, apex = 20, r = 0)`: does a jump arc from a to b (feet, { x, y, z }) clear every top on the way? The arc is a parabola peaking apex above the higher end; r > 0 also checks a track on each side of it. Jumps, throws, aerial takedowns
 - `map.block(cx, cy, on = true)`: mark a cell blocked or free at runtime (a bridge appears, lava cools)
@@ -757,9 +788,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.findAll(tag)`: every spawn with this tag
 - `map.floorAt(x, y)`: floor tag from the legend ({ floor: 'water' }) at a world point, or null
 - `map.floorBytes()` †: the bytes the baked floors hold now (each view's, chunks and the lighting's canvases counted): what a big map's floor costs in memory
+- `map.frictionAt(x, y, z = 0)` †: the grip of the ground under the world point (x, y) for feet at z (0 to 1; 1: as ground does): the friction of the wall type whose top they stand on (types[id].friction), else of the floor's tag there (the map's friction table, { tag: grip }), else 1
 - `map.groundAt(x, y, r = 0, z = 1e9, step = 2)`: highest surface under a circle footprint that a body at height z can stand on (floor = 0)
 - `map.height(cx, cy)`: a cell's top: its wall's h, 0 on the floor, 1e9 outside the map (the height rules: E.HEIGHTS)
-- `map.heightAt(x, y)`: wall height at a world point (0 on the floor)
+- `map.heightAt(x, y)`: wall height at a world point (0 on the floor; on a slope, section 13c, its top under that point)
 - `map.isFront(cx, cy, view)`: is wall cell (cx, cy) in front of what the camera looks at, so cutaway cuts it down to its type's cutH (6 by default) in this view? A game may replace it on its map (map.isFront = (cx, cy, view) => ...)
 - `map.landing(from, dir, o = {})`: where a jump from `from` in direction dir lands across a gap: past the first drop ahead (a top more than step below its feet), the nearest spot min..max away that rises at most rise and falls at most drop from its feet, stands above the gap's bottom, has room to stand, and that a jump arc peaking apex above the higher end clears (arcClear). { x, y, z, d } or null (a wall before any gap, or nowhere to land). o: { min: 35, max: 83, rise: 11, drop: 18, apex: 20 }
 - `map.ledge(from, dir, o = {})`: a ledge to climb: in direction dir from `from`, the nearest top that rises min..rise above its feet within reach, with room to stand past the edge, looking straight ahead and spread radians to each side (a gap first means a jump: landing). { x, y, z (the spot to stand on top), rise, facing (the angle climbed), edge: [x, y] (where the hands grip) } or null. o: { reach: 18, min: 4, rise: 82, spread: .28 }
@@ -770,12 +802,15 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.set(cx, cy, v)`: put wall type v at a cell (0 opens it: a door, a broken wall); bumps version, so caches and flow fields rebuild
 - `map.setFloor(cx, cy, tag, block)`: give a cell a floor tag ('water', 'grass', what floorTex and floorAt read), and block it (deep water, lava) or not
 - `map.sight(a, b, o = {})`: can a's eyes (z + eye) see b's chest (z + chest)? E.HEIGHTS gives both unless o ({ eye, target }) or the bodies' own eye and chest say otherwise. A guard sees over a planter lower than its eyes, and down from a roof
+- `map.slopeAt(x, y)`: the ground's slope at a world point: [gx, gy], its rise over run eastward and southward (1 is 45 degrees; [0, 0] on the level, on a wall's top and off a slope: section 13c)
+- `map.slopes()`: true when one of the map's wall types is a slope (section 13c: types[id].slope). Read from the types when the map is made and again whenever its cells change (set, fill): a type made a slope later counts from then
 - `map.solid(id, x, y, z = 0, o = {})` †: make a shape solid in this map: map.solid(id | entry, x, y, z, o) with r.shape's placement (facing, scale, flip, params) -> the solid ({ x, y (the footprint's middle), z, top, hx, hy, c, s, shape, px, py (where it was placed), o (its placement options, a copy), moved (map.moveSolid has moved it) }; map.solids holds them; what stands on one sorts after it). A body overlapping its span in height is pushed out of its footprint; one coming down onto it lands on its top; one wholly below passes under. Register solids before the bodies' updates; drawing never sets them. sol.pushable = true lets a mover with shove push and pull it (section 17m)
 - `map.solidAt(x, y)`: solidCell at a world point
 - `map.solidCell(cx, cy)`: true where a cell has a wall (or is outside the map); walkable() also counts blocked floor
 - `map.solidFits(sol, x, y, z, o)` †: would a solid stand free at a place? map.solidFits(sol, x, y, z, o): true when the solid, placed as map.moveSolid would place it (x, y, z: each as it is when left out; o: placement options to change), overlaps no wall, no other solid and not the map's edge, and has floor on its own level under all of it: no drop, no step, no blocked floor. It moves nothing: a block of the game's asks before it moves, and so does a mover's shove (section 17m)
 - `map.standable(x, y, z, r = 5, step = HEIGHTS.step)`: can a body of radius r stand at (x, y) with its feet at z? Nothing under its footprint rises above z + step (it would collide), no blocked floor (water, lava) is under it at floor level, and a top within step below z holds it up
 - `map.toCell(x, y)`: world point -> [cx, cy] cell (center(cx, cy) goes back)
+- `map.topAt(cx, cy, x, y)`: the height of cell (cx, cy)'s top under the world point (x, y), taken at the point of the cell nearest it: a wall's h, 0 on the floor, 1e9 outside the map, and on a slope (section 13c) from its h0 (0) at its low side to its h
 - `map.walkable(cx, cy)`: true where a body can walk: no wall and not a blocked floor (water, lava). Pathfinding uses this.
 - `map.wall(from, dir, o = {})` †: the wall face a body touches or faces: from `from`, in direction dir (an angle or [dx, dy]), the first point within reach whose top rises more than a step above its feet. { x, y (on the face), nx, ny (the face's normal, out toward the body), top (how high it rises there), bottom (the floor at its foot), facing (the angle into it) } or null. Cells give axis faces; a map.solid box, the face back along dir. o: { reach: from.r + 4 }
 - `map.T`: the tile size in world units (16)
@@ -790,6 +825,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.floorTags`: each cell's floor tag from the legend ('water', 'lava', ...), row by row, or null for a map built from cells
 - `map.floorTex`: floorTex(x, y, tag, view) -> [r, g, b], the floor's color per pixel
 - `map.floors`: the baked floor images by view (floors = {} re-bakes them after floorTex changes)
+- `map.friction` †: { tag: grip } for the cells with that floor tag: how well the floor holds a foot there (1, or no entry: as ground does; ice .15), for the bodies that mind it (section 13d). A wall type says its top's: types[id].friction
 - `map.h`, `map.w`: the map's size in cells
 - `map.light`: null shades wall faces with the shapes' light (from the viewer's upper left: a face toward it lit, the other face of a corner a shade darker, in every view), or a direction [x, y, 0] the light comes from
 - `map.outside`: the ground beyond the map (ground views): undefined continues the map's floor past its edge, darkening into one color that fills the rest of the screen, a color ('#2a2630') fades into that, false leaves it empty
@@ -961,28 +997,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `body.vx = 0`, `body.vy = 0`, `body.vz = 0`: its speed, world units per second
 - `body.x = 0`, `body.y = 0`, `body.z = 0`: its position (z = feet)
 
-## 17b. Actions
-
-- `E.ACTIONS: climbUp, climbJump, vault, hopDown, roll, getUp, takedown` †: the actions E.Action plays. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
-- `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1 }): play E.ACTIONS[name] on a body (and on o.other for a paired action). It moves them itself: run update(dt) every step instead of their physics, and feed rigState() to the rig. Each body ends standing where the action put it
-- `action.canCancel` †: true during a beat marked as one the action may be cut short in (spec.cancel)
-- `action.cancel()` †: stop now: the bodies stay where they are
-- `action.invulnerable` †: true while hits should miss (spec.safe: [from, to] of the action's progress)
-- `action.otherState(extra)` †: the rig state for the other body of a paired action (the victim of a takedown)
-- `action.rigState(extra)` †: the rig state for the body (merge extra over it): x, y, z, its speed, facing and the beat's pose
-- `action.u` †: 0..1 through the whole action
-- `action.update(dt)` †: move the bodies one step; returns true while the action runs (false once it has ended)
-- `action.beat` †: the name of the beat playing now
-- `action.beats` †: [[name, seconds], ...]
-- `action.body`, `action.other` †: the bodies it moves
-- `action.done = false` †: it has ended (or was cancelled)
-- `action.duration` †: the action's length in seconds (o.speed shortens it)
-- `action.name` †: the action's name
-- `action.o` †: the options it was given
-- `action.spec` †: its E.ACTIONS entry
-- `action.start` †: where the body was when it began
-- `action.t = 0` †: seconds played
-
 ## 17c. Mover
 
 - `new E.Mover(o = {}) → mover`: new E.Mover({ x, y, z, r: 5, ... }): any of its fields, below, as options. An E.Body: it has body.jump, push and the body's fields too
@@ -992,7 +1006,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.knock(from, o)` †: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
 - `mover.perched` †: true while it is on the top of the pole it is on (onPole: section 17o)
-- `mover.play(name, o = {})` †: start an action now (E.ACTIONS name, its options): it moves the body until it ends
+- `mover.play(name, o = {})` †: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, or, for one that goes on over the step, when something has the body or what it is doing does not give way
 - `mover.putDown()` †: set what it holds down on the floor just ahead (behind, when there is no room ahead). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
 - `mover.release(up)` †: let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one
 - `mover.respawn()` †: back to the last safe spot (after water, a pit, a fall it shouldn't survive)
@@ -1007,7 +1021,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.update(dt, map, ctl = {}, view)` †: one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed, jump: the jump button held, read with cut (section 17r); left out, it is held }
 - `mover.accel = 700`, `mover.airAccel = 260` †: how fast it gets there
 - `mover.acrobatics = false` †: the jumps a run strings together (true: all of them; { dive: false } leaves one out: section 17e)
-- `mover.action = null` †: the E.Action playing, or null
+- `mover.action = null` †: the E.Action that moves it, or null
 - `mover.analog = false` †: its speed follows the stick and the trigger, with weight (true: section 17q)
 - `mover.analogAccel = 340`, `mover.analogBrake = 420` †: how fast an analog body gathers speed and how fast it stops with the stick let go (340, 420)
 - `mover.analogCurve = 1` †: the stick's curve (1: above 1 gives the slow end of the stick more room)
@@ -1026,6 +1040,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.crawl = false` †: crouched, it crawls on hands and knees (true)
 - `mover.crawling = false` †: crawling now
 - `mover.crouch = false` †: sneaking (a toggle)
+- `mover.doing = null` †: the one it does over its own step (play), or null
 - `mover.downed = false` †: a hard hit threw it down, until it is back on its feet
 - `mover.exhausted = false` †: out of stamina until a third is back
 - `mover.facing = 0` †: the angle it faces
