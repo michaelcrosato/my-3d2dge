@@ -1,4 +1,4 @@
-// Replays a recorded play session (E.session, engine section 23; docs/DECISIONS.md D12) in headless Chromium, frame by
+// Replays a recorded play session (E.session, engine section 23; D12) in headless Chromium, frame by
 // frame: the same seed, frame times, inputs, screen and save give the same game (with the engine's portable math, the same
 // in every browser), so a bug seen on a phone happens again here, where an agent can look at it.
 //   node tools/replay.mjs session.json [--page examples/emberdeep.html] [--to <frame>] [--shots f1,f2,...] [--out dir]
@@ -20,8 +20,8 @@
 // A session recorded on another build may play differently: it says so when the version or the build differs.
 import { chromium } from 'playwright';
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
-import { resolve, join, basename, dirname } from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
+import { resolve, join, basename } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const file = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && args[i - 1] !== '--keep-going'));
@@ -68,15 +68,13 @@ if (args.includes('--pacing')) {
   process.exit(0);
 }
 const root = resolve('.'), out = resolve(opt('out', 'check-output/replay')); mkdirSync(out, { recursive: true });
-// (the repository has the engine in engine/; the handoff package, dist/handoff/, beside its tools/)
-const enginePath = ['engine/my-3d2dge.js', 'my-3d2dge.js'].map(f => join(root, f)).find(f => existsSync(f));
-const engine = enginePath ? readFileSync(enginePath, 'utf8').match(/version: '([^']+)'/)[1] : S.version;
+const enginePath = join(root, 'engine/my-3d2dge.js');
+const engine = existsSync(enginePath) ? readFileSync(enginePath, 'utf8').match(/version: '([^']+)'/)[1] : S.version;
 
 /* the page: --page, or the recorded address mapped to a file the way the site maps it */
 const href = new URL(S.href, 'http://site');
 let page = opt('page', null), tail = href.search + href.hash;
 if (!page && href.searchParams.get('play')) {   // the play file: the page it played, the address less its ?play=
-  // (tools/play.mjs is the repository's: the handoff package has no play file, and replays its own pages)
   try { page = (await import('./play.mjs')).pageFile(root, href.searchParams.get('play'), href.hash); } catch (e) { page = null; }   // (an edition's old address, ?play=2d or 3d: the kit its #<slice> names)
   const rest = href.search.slice(1).split('&').filter(kv => !kv.startsWith('play='));
   if (page) tail = (rest.length ? '?' + rest.join('&') : '') + href.hash;
@@ -84,16 +82,16 @@ if (!page && href.searchParams.get('play')) {   // the play file: the page it pl
 if (!page) {
   const p = decodeURIComponent(href.pathname);
   // the play file's root (its home the Waystone Hall from v0.109.0, D128; Emberdeep from v0.121.0, D139) for a session
-  // recorded on v0.109.0 or later, in the repository only (the handoff package has no play file). Versions compare number by number (as text, 0.99 > 0.109).
+  // recorded on v0.109.0 or later. Versions compare number by number (as text, 0.99 > 0.109).
   // Before it the site's root played Emberdeep until v0.92.0 (D86), and a session recorded there replays on it; a session
   // played in the play file's pages names its page (?play=, above)
   const newer = (v, w) => { const a = String(v).split('.').map(Number), b = w.split('.').map(Number); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; return true; };
-  const hall = newer(S.version, '0.109.0') && existsSync(fileURLToPath(new URL('./play.mjs', import.meta.url))) && existsSync(join(root, 'index.html'));
+  const hall = newer(S.version, '0.109.0') && existsSync(join(root, 'index.html'));
   if (p === '/' && hall) page = 'index.html';
   else if (p === '/' && existsSync(join(root, 'examples/emberdeep.html'))) page = 'examples/emberdeep.html';
   else if (p.endsWith('.html')) {
-    page = ['examples', 'dist', 'dist/kits', 'game', '.'].map(d => d + '/' + basename(p)).find(f => f !== './index.html' && existsSync(join(root, f)));
-    if (!page && hall && basename(p) === 'index.html' && !['game', 'game3d', 'handoff'].includes(basename(dirname(p)))) page = 'index.html';   // (the folder that holds it only: a session from disk names the whole path)
+    page = ['examples', 'dist', 'dist/kits', '.'].map(d => d + '/' + basename(p)).find(f => f !== './index.html' && existsSync(join(root, f)));
+    if (!page && hall && basename(p) === 'index.html') page = 'index.html';   // (a session from disk names the whole path: a clone's play file, wherever it is)
   }
   else if (existsSync(join(root, 'tools/routes.json'))) for (const r of JSON.parse(readFileSync(join(root, 'tools/routes.json'), 'utf8')).rewrites) {
     const re = new RegExp('^' + r.source.replace(/:(\w+)\(([^)]+)\)/g, '(?<$1>$2)').replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), m = re.exec(p);

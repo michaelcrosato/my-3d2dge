@@ -1,4 +1,4 @@
-// Determinism under the harness (DOCTRINE.md, principle 5; docs/DECISIONS.md, D4). Each case plays a fight twice through
+// Determinism under the harness (D4). Each case plays a fight twice through
 // tools/filmstrip.mjs --seed (a virtual clock of exact 1/60 s frames, a seeded Math.random, no sound, controller or GPU)
 // and the two runs must match pixel for pixel. A difference means the game read time or randomness the harness doesn't
 // control (crypto, a real-time clock outside the loop, an event from outside the page): find it before it costs an agent

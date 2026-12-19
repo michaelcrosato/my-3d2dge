@@ -24,8 +24,9 @@ way you see fit): its sections start with "/* ===" and a number.
 <script type="module" src="/dist/my-3d2dge-3d.js"></script>  this file
 <script type="module" src="game.js"></script>                your game, a module (const E = My3D2dge;)
 Inlined into a page's own script tag instead, this file ends the page at its first closing script tag (this header has
-four): write each with a backslash before its slash, as the build's single files do. In the handoff package this page
-is game3d/index.html, its paths relative (../vendor/, ../my-3d2dge.js, ../my-3d2dge-3d.js); kits/3d-<id>.html the same.
+four): write each with a backslash before its slash, as the build's single files do. Handed on its own, this file goes
+with dist/my-3d2dge.js and vendor/'s three-0.182.0/ and rapier3d-simd-compat-0.19.3/, at the paths above (or the import
+map and the scripts pointed at where they are).
 
 ## Mental model
 - The 2D engine's units: x east, y south, z up; 16 units = 1 metre = 1 tile; speeds in units a second; angles in
@@ -116,7 +117,7 @@ own side wins). Add looks: E.World3D.GROUND.name, E.World3D.SIDE.name.
 o: { level, look: 'card' | 'puppet', res: 'pixels' | 'balanced' | 'full', gravity: 480, sky: '#06050b' or [top,
 horizon], fog: { color, near, far } (units past the target) or false, ambient: [sky, ground, intensity], sun: { color,
 intensity, dir: [x, y, z] (it shines along it), area, shadow }, torchLights: 6, torchShadows: 1, torchPower: 30,
-lights: 2 (your own), spots: 0 (flashlights), glowLights: 4, shadows, outlines, filter, camera: { mode, proj, fov, chase, ... }, terrain (an open
+lights: 2 (your own), glowLights: 4, shadows, outlines, filter, camera: { mode, proj, fov, chase, ... }, terrain (an open
 world instead of the level: below), overlay: { fov } (first person: below), onDraw: (world, r) => {} (your own 3D drawing
 each frame, whichever scene draws the world) }
   world.step(dt) / world.draw(r) / world.reset() / world.hash([your numbers]) / world.prepare() (build the shaders now)
@@ -161,14 +162,10 @@ a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), 
   world.box({ x, y, z, w, d, h, color, side, fixed, mass }); a prop has x, y, z, q (its rotation), data
   world.platform({ w, d, h, path: [[x, y, z], ...] (its top's points), speed, wait, loop, side, color }): a platform that
   moves (there and back, or round with loop); heroes on it ride it, bodies on it are carried
-  world.thing(kind, x, y, z, o): drawn by code: coin gem heart key star potion chest door flag sign lever pad spring
-  tree bush rock mushroom fence crystal trunk (an item box) typewriter (a save point); o: { yaw, spin (turns a second),
-  bob, size, color, open (0..1), on, solid: true | [w, d, h] (a block where it stands: world.setSolid(t, false) opens
-  it), data }. Add a kind:
+  world.thing(kind, x, y, z, o): drawn by code: coin gem heart key star potion chest flag sign lever pad spring tree
+  bush rock mushroom fence crystal; o: { yaw, spin (turns a second), bob, size, color, open (0..1), on, solid: true |
+  [w, d, h] (a block where it stands: world.setSolid(t, false) opens it), data }. Add a kind:
   E.World3D.THINGS.lamp = (pen, t, time) => { pen.tube(0, 0, 0, 0, 0, 20, 1, '#555').glow(0, 0, 21, 2, '#ffd36a'); }
-  A door: { w (32, across its local x), h (40), swing: true (leaves on hinges; else a gate that rises), locked: 'iron' (a
-  key's id: a lock shows on it until you set door.locked = null) }. world.reach(hero, 14, kinds) -> the thing in front
-  of it within reach (what a check button acts on)
 
 ## Drawing for one frame (in draw, before world.draw(r))
   world.arc(x, y, z, r0, r1, a0, a1, color, alpha): a flat arc on the ground (a telegraph)
@@ -177,8 +174,6 @@ a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), 
       y1, z1, r, color).cone(...base to tip).bar(x0, y0, z0, x1, y1, z1, w, t, color).glow(x, y, z, r, color)
       .slab(x0, y0, z0, x1, y1, z1, ax, ay, az, w, t, color) (a box from one point to the other, w wide along a: any lean)
   world.light({ color, reach, power, flicker }) (made once, with the world): a light; set its x, y, z and on each frame
-  world.flashlight(hero, { color, reach, angle, power, flicker: 0..1 (a failing bulb) }) (a world made with { spots: 1 }):
-  a spot from its hand along its facing, every frame, casting shadows; .on
   game.particles (sparks, dust, bits, rings, glints, fire, text): drawn in 3D; they land on the level; text goes on the HUD
   game.shake(n), game.flash(color), game.freeze(s), game.note(text): as in 2D
 
@@ -248,7 +243,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
  * ============================================================================= */
 const E = globalThis.My3D2dge;
 if (!E || !E.Game) throw new Error('my-3D2dge 3D: load the engine (engine/my-3d2dge.js, a classic script) before this module');
-const { clamp, lerp, approach, TAU } = E;
+const { clamp, lerp, TAU } = E;
 /** U: engine units per metre (one floor tile is 16 units: one metre). three.js works in metres with y up */
 const U = 16, T = 16, DEG = Math.PI / 180, OUTLINE = '#0c0818';
 const Z_UP = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };   // Rapier's capsules and cylinders stand along y: this stands them up along z
@@ -1003,7 +998,7 @@ Terrain.prototype.meshes = function (world) {
   const edge = [k => at(k, 0), k => at(n, k), k => at(n - k, n), k => at(0, n - k)];   // north, east, south, west, each running round clockwise
   for (let side = 0; side < 4; side++) for (let k = 0; k < n; k++) { const a = edge[side](k), b = edge[side](k + 1), a2 = sk(side, k), b2 = sk(side, k + 1); idx.push(a, b, b2, a, b2, a2, a, b2, b, a, a2, b2); }
   const index = new THREE.BufferAttribute(new Uint32Array(idx), 1);
-  this._pool = []; this._nodes = new Map(); this._edge = edge; this._V = V; this._frame = 0;
+  this._pool = []; this._nodes = new Map(); this._edge = edge; this._frame = 0;
   for (let k = 0, np = def.pool || (n <= 16 ? 400 : TERRAIN_POOL); k < np; k++) {
     const geo = own(new THREE.BufferGeometry());
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(V * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(V * 3), 3));
@@ -1229,7 +1224,7 @@ class Pen {
 /* =============================================================================
  * 5. THINGS  pickups and set dressing drawn by code with the pen: world.thing(kind, x, y, z, o). A thing has
  *    { kind, x, y, z, yaw, spin (turns a second), bob (units it floats up and down), size, color, open (0..1: a chest's
- *    lid, a door), on, visible, t (its own clock) }. Add a kind: World3D.THINGS.lamp = (pen, t) => pen.tube(...)...
+ *    lid), on, visible, t (its own clock) }. Add a kind: World3D.THINGS.lamp = (pen, t) => pen.tube(...)...
  *    (local units: z up from the thing's base, x its front)
  * ============================================================================= */
 const THINGS = {
@@ -1250,37 +1245,6 @@ const THINGS = {
     if (o < .2) p.box(0, -d / 2 - .3, hb - .6, 2, .8, 2.4, trim);
     if (o > .3) p.glow(0, 0, hb + 2, 2.4 * o, '#fff2a8').halo(0, 0, hb + 3, 7 * o, [.5, .4, .1]);
   },
-  door(p, t) {   // a frame and a gate that slides up as it opens, or (swing) one leaf or two (28 wide or more) on hinges, opening toward t.swingTo (1: +y); t.w wide (32), t.h tall (40)
-    const w = t.w || 32, h = t.h || 40, o = clamp(t.open || 0, 0, 1), c = t.color || '#6a4a2e', stone = t.frame || '#5a5470';
-    p.box(-w / 2 - 2, 0, h / 2, 4, 8, h, stone).box(w / 2 + 2, 0, h / 2, 4, 8, h, stone).box(0, 0, h + 2, w + 8, 8, 4, stone);
-    if (t.swing) {
-      const n = w >= 28 ? 2 : 1, lw = w / n, dk = E.shade(c, -.25);
-      for (let i = 0; i < n; i++) {
-        const b = o * 1.7 * (t.swingTo || 1) * (i ? -1 : 1), u = i ? -1 : 1, dx = Math.cos(b) * u, dy = Math.sin(b) * u, hx = -u * w / 2, at = q => [hx + dx * q, dy * q];
-        const [cx, cy] = at(lw / 2); p.box(cx, cy, h / 2, lw - .6, 2.6, h - 1, c, b);
-        for (const z of [h * .27, h * .7]) { const [px, py] = at(lw / 2); p.box(px - dy * 1.4, py + dx * 1.4, z, lw - 5, .6, h * .32, dk, b).box(px + dy * 1.4, py - dx * 1.4, z, lw - 5, .6, h * .32, dk, b); }
-        const [kx, ky] = at(lw - 3); p.ball(kx - dy * 2, ky + dx * 2, h * .46, 1, 1, 1, '#d8b04a').ball(kx + dy * 2, ky - dx * 2, h * .46, 1, 1, 1, '#d8b04a');
-        if (t.locked && o < .05 && i === n - 1) p.box(kx - dy * 2.2, ky + dx * 2.2, h * .4, 2.4, 1, 3.4, '#ffd34a', b);
-      }
-      return;
-    }
-    if (o < 1) { const z0 = o * (h - 2); p.box(0, 0, z0 + (h - z0) / 2, w, 3, h - z0, c); for (let x = -w / 2 + 4; x < w / 2; x += 6) p.box(x, -1.8, z0 + (h - z0) / 2, 1, .6, h - z0, E.shade(c, -.3)); if (t.locked) p.ball(0, -2.4, z0 + h * .45 * (1 - o), 2.2, 1, 2.6, '#ffd34a'); }
-  },
-  trunk(p, t) {   // an item box: a long iron-bound trunk whose lid turns up as it opens
-    const o = clamp(t.open || 0, 0, 1), a = o * 1.8, w = 24, d = 12, hb = 9, wood = t.color || '#5a3a24', iron = '#3a3640';
-    p.box(0, 0, hb / 2, w, d, hb, wood);
-    for (const x of [-w / 2 + 2, w / 2 - 2, 0]) p.box(x, 0, hb / 2, 1.6, d + .5, hb + .3, iron);
-    p.bar(0, d / 2, hb + 1.5, 0, d / 2 - d * Math.cos(a), hb + 1.5 + d * Math.sin(a), w, 3, E.shade(wood, .12));
-    if (o < .2) p.box(0, -d / 2 - .3, hb - 1, 3, .8, 3, '#c8a050');
-  },
-  typewriter(p, t) {   // a save point: a writing desk with a typewriter and a sheet in it, a lamp's glow on the paper
-    const wood = t.color || '#4a3222';
-    p.box(0, 0, 12, 22, 13, 2, wood);
-    for (const [x, y] of [[-9.5, -5], [9.5, -5], [-9.5, 5], [9.5, 5]]) p.box(x, y, 6, 1.6, 1.6, 12, E.shade(wood, -.2));
-    p.box(0, 1, 14.4, 11, 8, 3, '#2a2a30').box(0, -2.4, 13.6, 10, 3, 1, '#3a3a42').tube(-6, 3.6, 16.2, 6, 3.6, 16.2, 1.3, '#18181c');
-    p.slab(0, 4, 16.4, 0, 5.4, 22, 1, 0, 0, 8, .3, '#efe8d6');
-    p.glow(5.5, 3, 15.2, .7, t.on === false ? '#5a4a3a' : '#ffd08a').halo(5.5, 3, 15.6, 3.2, [.3, .22, .1]);
-  },
   flag(p, t) { const c = t.color || '#ff4a3a', w = Math.sin((t.t || 0) * 5) * 1.5; p.tube(0, 0, 0, 0, 0, 44, .8, '#d8d8e0').ball(0, 0, 44.5, 1.4, 1.4, 1.4, '#ffd34a'); p.bar(0, 0, 38, 12, w, 37, 8, 1, c); },
   sign(p, t) { p.box(0, 0, 6, 1.6, 1.6, 12, '#6a4a2e').box(0, 0, 13, 14, 1.4, 8, t.color || '#9d6a3f').box(0, -.8, 13, 10, .3, 1, '#3a2614').box(0, -.8, 11.4, 8, .3, 1, '#3a2614'); },
   lever(p, t) { const a = (t.on ? .7 : -.7); p.box(0, 0, 1.5, 8, 6, 3, '#5a5470').tube(0, 0, 2.5, Math.sin(a) * 8, 0, 2.5 + Math.cos(a) * 8, .7, '#b8b8c8').ball(Math.sin(a) * 8, 0, 2.5 + Math.cos(a) * 8, 1.6, 1.6, 1.6, t.on ? '#4ae070' : '#ff4a3a'); },
@@ -1294,7 +1258,7 @@ const THINGS = {
   crystal(p, t) { const c = t.color || '#9a6aff'; for (const [x, y, hh, r] of [[0, 0, 16, 3.4], [3.4, 1.6, 10, 2.4], [-3, -1, 8, 2]]) p.cone(x, y, 0, x * 1.2, y * 1.2, hh, r, c); p.halo(0, 0, 8, 8, lin(c).map(v => v * .25)); }
 };
 /** a thing's size from its kind: where its base sits and how wide it is (for pickups' reach: world.touching) */
-const THING_R = { coin: 5, gem: 5, heart: 5, key: 5, star: 7, potion: 5, chest: 9, door: 18, flag: 4, sign: 7, lever: 5, pad: 8, spring: 7, trunk: 12, typewriter: 11 };
+const THING_R = { coin: 5, gem: 5, heart: 5, key: 5, star: 7, potion: 5, chest: 9, flag: 4, sign: 7, lever: 5, pad: 8, spring: 7 };
 
 /* =============================================================================
  * 5b. SHAPES  the 2D engine's shapes (docs/ASSETS.md: E.SHAPES ids, a store set's 'SET:id', or an entry) in 3D, from the
@@ -1933,7 +1897,7 @@ class World3D {
     /** time: seconds stepped; n: steps; stats: the last frame's numbers (draw calls, triangles, actors drawn, physics
      *  and draw milliseconds) */
     this.time = 0; this.n = 0; this.stats = { calls: 0, tris: 0, drawn: 0, culled: 0, physicsMs: 0, drawMs: 0, bodies: 0, frames: 0 };
-    this._queue = { arcs: [], glows: [] }; this._warm = false; this._seen = new Set();
+    this._queue = { arcs: [], glows: [] }; this._warm = false;
     PAGE.worlds.add(this);
     this.reset();
   }
@@ -2122,18 +2086,18 @@ class World3D {
 
   /* ---- things (section 5) ---- */
   /** a thing of a kind (World3D.THINGS) at (x, y) on the floor there or at z: { yaw, spin, bob, size, color, open, on,
-   *  solid (true or [w, d, h]: a fixed block where it stands, as a door or chest has), data } */
+   *  solid (true or [w, d, h]: a fixed block where it stands, as a chest has), data } */
   thing(kind, x, y, z, o = {}) {
     if (!THINGS[kind]) E.warn('3d:thing:' + kind, 'unknown thing "' + kind + '". Things: ' + Object.keys(THINGS).join(', ') + ' (add one: E.World3D.THINGS.' + kind + ' = (pen, t) => ...)');
     const t = Object.assign({ isThing: true, kind, x, y, z: z ?? this.floorAt(x, y), yaw: 0, spin: 0, bob: 0, size: 1, open: 0, on: false, visible: true, t: 0, r: (THING_R[kind] || 6) * (o.size || 1), data: {}, body: null }, o);
     if (t.solid) this.setSolid(t, true);
     this.things.push(t); return t;
   }
-  /** a thing's block on (a door shut, a chest) or off (open): a fixed collider of its solid size where it stands */
+  /** a thing's block on (a chest) or off (open): a fixed collider of its solid size where it stands */
   setSolid(t, on) {
     if (t.body) { this.pw.removeRigidBody(t.body); t.body = null; }
     if (on) {
-      const s = Array.isArray(t.solid) ? t.solid : t.kind === 'door' ? [(t.w || 32) + 8, 8, (t.h || 40) + 4] : t.kind === 'chest' ? [14, 10, 10] : [t.r * 2, t.r * 2, 12];
+      const s = Array.isArray(t.solid) ? t.solid : t.kind === 'chest' ? [14, 10, 10] : [t.r * 2, t.r * 2, 12];
       t.body = this.pw.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(t.x, t.y, t.z + s[2] / 2).setRotation({ x: 0, y: 0, z: Math.sin(t.yaw / 2), w: Math.cos(t.yaw / 2) }));
       this.pw.createCollider(RAPIER.ColliderDesc.cuboid(s[0] / 2, s[1] / 2, s[2] / 2).setCollisionGroups(GROUPS.level), t.body);
     }
@@ -2145,21 +2109,6 @@ class World3D {
     const out = [];
     for (const t of this.things) if (t.visible && (!kind || t.kind === kind) && Math.hypot(t.x - a.x, t.y - a.y) < a.r + t.r && t.z + t.bob + 2 > a.z - 6 && t.z < a.z + 2 * a.foot + 4) out.push(t);
     return out;
-  }
-  /** the nearest thing an actor can reach in front of it (a door, a chest, a trunk, a lever, a key: what a check or use
-   *  button acts on): within range of its edge (a door's whole width counts), in front (60 degrees either way) and 20
-   *  units up or down; kinds: a list of kinds, or any. Returns the thing or null */
-  reach(a, range = 14, kinds = null) {
-    let best = null, bd = 1e9; const fx = Math.cos(a.facing), fy = Math.sin(a.facing);
-    for (const t of this.things) {
-      if (!t.visible || (kinds && !kinds.includes(t.kind)) || Math.abs(t.z - a.z) > 20) continue;
-      // the nearest point of it: along a door's width, else its centre less its radius
-      const c = Math.cos(t.yaw), s = Math.sin(t.yaw), dx = t.x - a.x, dy = t.y - a.y, hw = t.kind === 'door' ? (t.w || 32) / 2 : 0, lx = clamp(-(dx * c + dy * s), -hw, hw);
-      const px = dx + lx * c, py = dy + lx * s, d = Math.hypot(px, py) - (hw ? 4 : t.r * .6) - a.r;
-      if (d > range || (Math.hypot(px, py) > 3 && (px * fx + py * fy) < .5 * Math.hypot(px, py))) continue;
-      if (d < bd) { bd = d; best = t; }
-    }
-    return best;
   }
 
   /* ---- shapes (section 5b) ---- */
@@ -2362,7 +2311,6 @@ const quatToThree = (q, out) => out.set(-q[0], -q[2], -q[1], q[3]);
 const FLICKER = t => .9 + Math.sin(t * 13) * .05 + Math.sin(t * 29) * .04 + Math.sin(t * 7.3) * .04;   // the 2D hall's torch flicker
 /** a light's own flicker (h.flicker 0..1): a failing bulb's stutter now and then, a faint shimmer between (cosmetic) */
 const flick = (h, t) => { const f = h.flicker; if (!f) return 1; const s = Math.sin(t * 2.3 + Math.sin(t * .7) * 4) * Math.sin(t * 5.9); return 1 - f * (s > .55 ? .9 * (.5 + .5 * Math.sin(t * 47)) : .08 * (.5 + .5 * Math.sin(t * 13))); };
-const TRAIL = { hero: lin('#d8f2ff'), claw: lin('#ff7a5a') };
 
 Object.assign(World3D.prototype, {
   /* ---- lights: a fixed set made with the world (the count never changes, so shaders never rebuild mid-game) ---- */
@@ -2377,9 +2325,6 @@ Object.assign(World3D.prototype, {
     /** lights you place: world.light() hands out one of o.lights (made with the world, 2 unless said) */
     this._userLights = Array.from({ length: o.lights ?? 2 }, () => point('#ffffff', 120));
     this._userNext = 0; this._handles = []; this.torchPower = o.torchPower ?? 30;
-    /** spot lights for world.flashlight (o.spots: 0 unless said), each casting a shadow while shadows are on */
-    this._spots = Array.from({ length: o.spots ?? 0 }, () => { const l = new THREE.SpotLight('#ffffff', 0, 10, .5, .5, 1); l.shadow.mapSize.set(512, 512); l.shadow.camera.near = .2; l.shadow.bias = -.002; sc.add(l); sc.add(l.target); return l; });
-    this._spotNext = 0; this._beams = [];
     if (o.sun) {
       const s = o.sun, L = this._sun = new THREE.DirectionalLight(s.color || '#fff4e0', s.intensity ?? 2.4);
       L.castShadow = s.shadow !== false; const area = (s.area || 220) / U;
@@ -2395,15 +2340,6 @@ Object.assign(World3D.prototype, {
     const L = this._userLights[this._userNext++];
     if (!L) { E.warn('3d:lights', 'world.light(): every light made with the world is in use; make the world with { lights: n }'); return { x: 0, y: 0, z: 0, on: false }; }
     const h = Object.assign({ x: 0, y: 0, z: 0, color: '#ffffff', reach: 120, power: 12, on: true, flicker: 0 }, o); h._L = L; this._handles.push(h); return h;
-  },
-  /** a flashlight (the world made with { spots: n }): a spot light at an actor's hand that follows its facing every frame
-   *  (part way between steps, as the actor is drawn). o: { color, reach (260), angle (.42: its cone's half, radians), soft
-   *  (.5: the edge's blur), power (40), pitch (-.12: down a little), height (18), flicker (0..1: a failing bulb's
-   *  stutter), shadow (true) }; the handle's fields change it, on: false puts it out */
-  flashlight(a, o = {}) {
-    const L = this._spots[this._spotNext++];
-    if (!L) { E.warn('3d:spots', 'world.flashlight(): no spot light left; make the world with { spots: n }'); return { on: false }; }
-    const h = Object.assign({ actor: a, color: '#fff2d6', reach: 260, angle: .42, soft: .5, power: 40, pitch: -.12, height: 18, flicker: 0, shadow: true, on: true }, o); h._L = L; this._beams.push(h); return h;
   },
   _sky(o) {
     const sky = o.sky || '#06050b';
@@ -2460,15 +2396,6 @@ Object.assign(World3D.prototype, {
     const rest = near.slice(sh.length);
     this._torchLights.forEach((L, k) => { const i = rest[k], on = i !== undefined; L.intensity = on ? P * FLICKER(t + T0[i].t) : 0; if (on) L.position.set(T0[i].x / U, (T0[i].z + 16) / U, T0[i].y / U); });
     for (const h of this._handles) { const L = h._L; L.intensity = h.on ? h.power * flick(h, t) : 0; if (h.on) { L.position.set(h.x / U, h.z / U, h.y / U); L.color.set(h.color); L.distance = h.reach / U; } }
-    const k = 1 - (this._al ?? 1);
-    for (const h of this._beams) {   // a flashlight: from the actor's hand, along its facing (drawn part way between steps, as it is)
-      const L = h._L, a = h.actor, w = a._ip, m = w && k && Math.abs(w[0] - a.x) + Math.abs(w[1] - a.y) < 40 ? k : 0, f = a.facing + (m ? E.angDiff(a.facing, w[3]) * m : 0);
-      const on = h.on && a.visible !== false; L.intensity = on ? h.power * flick(h, t) : 0; L.castShadow = this.shadows && h.shadow;   // (kept as it is while out: no shader built mid-game)
-      if (!on) continue;
-      const x = a.x + (m ? (w[0] - a.x) * m : 0) + Math.cos(f) * 5, y = a.y + (m ? (w[1] - a.y) * m : 0) + Math.sin(f) * 5, z = (a.z || 0) + (m ? (w[2] - (a.z || 0)) * m : 0) + h.height, cp = Math.cos(h.pitch);
-      L.position.set(x / U, z / U, y / U); L.target.position.set((x + Math.cos(f) * cp * 60) / U, (z + Math.sin(h.pitch) * 60) / U, (y + Math.sin(f) * cp * 60) / U); L.target.updateMatrixWorld();
-      L.color.set(h.color); L.distance = h.reach / U; L.angle = h.angle; L.penumbra = h.soft; L.shadow.camera.far = h.reach / U;
-    }
     if (this._sun) {
       // the shadow's square follows the focus a whole texel at a time (in the light's own frame), so its edges never crawl
       const s = this._sun, d = this._sunDir, tp = s.target.position.set(fx / U, fz / U, fy / U), tx = this._sunTexel;
@@ -2646,7 +2573,7 @@ Object.assign(World3D.prototype, {
       const draw = THINGS[t.kind]; if (!draw) continue;
       pen.at(t.x, t.y, t.z + (t.bob ? (Math.sin(t.t * 2.4) * .5 + .5) * t.bob : 0), t.yaw + t.spin * t.t * TAU, t.size); pen.flash = t.flash > 0;
       draw(pen, t, this.time);
-      if (t.shadow !== false && t.kind !== 'door') shadowAt(this, t.x, t.y, t.z + (t.bob || 0), t.r * .8, 1);
+      if (t.shadow !== false) shadowAt(this, t.x, t.y, t.z + (t.bob || 0), t.r * .8, 1);
     }
     pen.at(); pen.flash = false;
   },
@@ -2729,9 +2656,9 @@ Object.assign(World3D.prototype, {
     const counts = inst.map(m => m.count), pools = [...this._arcs.list, ...this._rings.list, ...this._ribbons.list], vis = pools.map(m => m.visible);
     for (const m of inst) { m.setMatrixAt(0, Z); m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.needsUpdate = true; m.count = 1; }
     for (const m of pools) m.visible = true;
-    const sh = this._shadowLights.map(L => [L.castShadow, L.intensity]), gl = this._glowLights.map(L => L.intensity), ul = this._userLights.map(L => L.intensity), sp = this._spots.map(L => [L.castShadow, L.intensity]);
-    for (const L of [...this._shadowLights, ...this._glowLights, ...this._userLights, ...this._spots]) { L.intensity = Math.max(L.intensity, .001); }
-    this._shadowLights.forEach(L => { L.castShadow = true; }); this._spots.forEach(L => { L.castShadow = this.shadows; });
+    const sh = this._shadowLights.map(L => [L.castShadow, L.intensity]), gl = this._glowLights.map(L => L.intensity), ul = this._userLights.map(L => L.intensity);
+    for (const L of [...this._shadowLights, ...this._glowLights, ...this._userLights]) { L.intensity = Math.max(L.intensity, .001); }
+    this._shadowLights.forEach(L => { L.castShadow = true; });
     const capes = this.capes.mesh, cd = capes.geometry.drawRange.count, cv = capes.visible; capes.geometry.setDrawRange(0, 6); capes.visible = true;
     const ovHid = []; if (this.overlay) this.overlay.scene.traverse(x => { if (!x.visible) { ovHid.push(x); x.visible = true; } });
     const ovOn = this.overlay && this.overlay.on; if (this.overlay) this.overlay.on = true;
@@ -2740,7 +2667,7 @@ Object.assign(World3D.prototype, {
     for (const x of culled) x.frustumCulled = true;
     for (const x of ovHid) x.visible = false; if (this.overlay) this.overlay.on = ovOn;
     capes.geometry.setDrawRange(0, cd); capes.visible = cv;
-    this._shadowLights.forEach((L, i) => { L.castShadow = sh[i][0]; L.intensity = sh[i][1]; }); this._glowLights.forEach((L, i) => { L.intensity = gl[i]; }); this._userLights.forEach((L, i) => { L.intensity = ul[i]; }); this._spots.forEach((L, i) => { L.castShadow = sp[i][0]; L.intensity = sp[i][1]; });
+    this._shadowLights.forEach((L, i) => { L.castShadow = sh[i][0]; L.intensity = sh[i][1]; }); this._glowLights.forEach((L, i) => { L.intensity = gl[i]; }); this._userLights.forEach((L, i) => { L.intensity = ul[i]; });
     inst.forEach((m, i) => { m.count = counts[i]; }); pools.forEach((m, i) => { m.visible = vis[i]; });
   },
   /** build every shader now (a boot step): one warm-up frame drawn off the record (three r182's compileAsync leaves a

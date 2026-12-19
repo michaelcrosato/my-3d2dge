@@ -19,8 +19,8 @@ to another game. The process and the tools are in `docs/CONTROLS-PLAYBOOK.md`.
 5. **The hub's buttons are the hub's.** Inside 52in1 the PS button and Create + Options call its bar: the PS button
    never reaches a game, and Create is held back a quarter of a second so a call to the bar doesn't also open the game's
    map (D103).
-6. **The player's own time:** the pad's cursor and a free camera move by the step unscaled, so they still work while the
-   game's time stands still (D105).
+6. **The player's own time:** the pad's cursor moves by the step unscaled, so it still works while the game's time
+   stands still (D105).
 7. **One action per button in a scene,** and a genre's player finds its usual button there (D106).
 
 ## Prompts

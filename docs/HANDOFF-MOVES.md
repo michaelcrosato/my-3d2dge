@@ -111,12 +111,10 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    every hero, at an address a tool can open ([The bigger playground](#the-bigger-playground): there is none for a
    station today). A body that cannot do a move skips it (the BODY CONTRACT of `18-characters.js`: B11); mass is the
    only thing that changes a shared move's timing.
-3. **Checked**: `npm run test:changed`, which for any change to the engine is every suite (74 rows in
-   `tools/test-run.mjs`; 50 to 60 minutes at v0.168.1, D255), because far more than the `mover-*` suites and
-   `ed-playground` hold these sections: the Mover's other suites (`stomp`, `twirl`, `shove`, `swing`, `pole`, `rail`,
-   `ride`), the Platformer's (`acrobatics`, `lively`, `grab`, `knock`, `traversal`), the rig's (`lookat`,
-   `lively-head`, `clips`, `mocap`, and `contract` and `agent` on both editions), Emberdeep's (`ed-moves`,
-   `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`; `ed-lang` rests, D261) and every kit's. Beside them the
+3. **Checked**: `npm run test:changed`, which for any change to the engine is every suite (the table in
+   `tools/test-run.mjs`), because far more than `ed-playground` holds these sections: the bodies' moves (`moves`: every
+   file of `tools/moves/`), `traversal`, the rig's (`clips`, `mocap`, and `contract` and `agent` on both editions), Emberdeep's (`ed-moves`,
+   `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`) and every kit's. Beside them the
    move's own test (a file of `tools/moves/`, where the bodies' move suites are: `moves` runs them all), with the
    case each of those suites has (off by default: its rig state has no new key, and nothing else changes);
    Part B's checks that need no pixels (a locked foot's drift, a hand's distance from its target, the limbs' lengths,
@@ -188,9 +186,7 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    a body that skips the move by its contract.
 6. **What the playground's file pins.** `tools/ed-party-sim.mjs` counts the literal `ED.hero` and `game.input` in
    `93-playground.js` (5 and 7 today, comments included), `tools/ed-words.mjs` wants a key line's action to be a key
-   of a `..._INPUT` or `..._KEYS` literal, `ed-lang` reads four of its screens in three test languages at four
-   sizes (resting since D261: it is not run, and not kept up, until the owner starts translations), and
-   `ed-playground` presses its keys by name. A station, a key or a tool's overlay changes each.
+   of a `..._INPUT` or `..._KEYS` literal, and `ed-playground` presses its keys by name. A station, a key or a tool's overlay changes each.
 7. **Online, and replays.** Each copy of a shared world derives a hero's animation from the rig state that is sent
    (`hubFrame`, `98-hub.js`: his place, facing and speed, and each scalar key of his rig state; arrays and objects
    are dropped; a move travels as one numbered code): a new scalar key travels by itself, a contact (a point and a
@@ -419,7 +415,7 @@ and sign. (Under each item, what its station needs, from the code and from headl
   ledge on the tower and a fan below it. *Grok, Astra and Carbon put it later, Muse would skip it: here as an option, for
   the same reason.* The station: an updraft is the Mover's `lift` (a speed, or a function of the mover), so the fan is
   the page setting `lift` where he flies over it; and the engine draws no sail (the rig hangs by its hands), so the
-  page draws one, as the handoff package's game does.
+  page draws one.
   *Built, v0.173.0 (D270):* the launch ledge is the cliff's top (A1), level with the tower's roof
   and reached from it or by the climb, over the face he climbs; the fan is in the ground 64 units south of its edge.
   `glide` is on by place too, east of the terrace (`GLIDE_X`: the cliff's top over the climbed face and the field
@@ -427,7 +423,7 @@ and sign. (Under each item, what its station needs, from the code and from headl
   jump press in the air a little early for a wall kick, or after letting go of the rope, a pole or the bars, would
   open the sail in the rest of the yard; open, it flies on wherever he steers. The updraft is the body's `lift`, a
   function: 64 a second up within 26 units of the fan, fading out over the last 40 under 170 (`FAN`). The page draws
-  the sail over his hands as the handoff package's game does (`src/handoff/game/game.js`), and the fan: a grate, its
+  the sail over his hands, and the fan: a grate, its
   blades turning, streaks of air rising. Two signs (the ledge, the fan), three how-to lines, the words GLIDING and
   RISING ON THE UPDRAFT, the legend's LET GO, and the address `.../glide` (its reset point on the cliff's top, 56
   units back from its south edge, facing it). Measured in the yard itself: a jump off the edge and a jump press in the air
@@ -838,7 +834,7 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   `SIDE_INPUT`, `gameInput`, `touchSet`), and since v0.171.0 the foot's slots (`HINTS`, `HINT_WORDS`), the prompts and
   the stations' how-to lines (`HOWTO`), the menu's rows and Keys & help's groups (`pauseRows`, `helpGroups`), with
   their lines (`playground.hint.*`, `.prompt.*`, `.howto.*`, `.help.*`, `.button.*`), `ed-playground`'s presses and
-  its phone's list, and the census's count (`ed-lang`'s screens too, once translations start: D261). In the engine:
+  its phone's list, and the census's count. In the engine:
   the presets
   (and, by hand, the agent edition's), the actions' names for the Controls screen (the engine names 22; `twirl`,
   `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`, `AI_GUIDE.md`,
@@ -893,7 +889,7 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   are summed while the stick is out past seven tenths, a pass near the middle starts it over and a turn back takes
   off what it had. The second half, the engine's option, is left, and the code says this of it. The page reads the
   move itself, so the keyboard's eight ways, the d-pad and a touch stick make the turn too, and "at its rim" is
-  seven tenths. The engine's input sequences (section 10h) cannot say it (eight directions off the move actions,
+  seven tenths. Input sequences (the engine's old section 10h, cut as unused) could not say it (eight directions off the move actions,
   pressed past half, passing over what does not match): in the engine it is an angle counted inside the twirl. The
   Controls screen can neither list nor rebind a gesture, and a pad has no key to print for it: its how-to there is
   the turn of the stick alone (0.7).
@@ -915,8 +911,8 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
 - **F8. Doors** (all four): the near hand takes the latch, pushes through or steps back pulling, slides one aside; a
   locked one rattles and the hand comes off; at a sprint a shoulder barges an unlocked one (Carbon). Gates and hatches
   too. The 2D engine has no door with a latch: a cell opened (`map.set(cx, cy, 0)`), the prop `door` (a picture) and a
-  solid turned on its hinge (`map.moveSolid`, section 21g) are the parts; the 3D engine has a door among its things,
-  whose names this one takes. B's proof builds the first (Part B, The proof).
+  solid turned on its hinge (`map.moveSolid`, section 21g) are the parts; the 3D SHOOTER has doors of its own
+  (they swing in their frames). B's proof builds the first (Part B, The proof).
 - **F9. Setting down** (Grok, Astra, Carbon): a crouch, the load lowered onto the floor, a table or a shelf at its
   height, the hands open, the body rises (`putDown()` sets it down today, and so does a crouch press, on the floor
   alone; the heights and the pose are the work).
@@ -1160,7 +1156,7 @@ that finds an item needs more than its row says corrects the row in its own pull
 | **P, the poser** | the figure (section 11, 11b) and its actions (17b), the agent edition's figure, `src/mocap` where B2 reaches it, the rows of `CHAR_STATES` and the two rigs of their own | B1, B2; then B3, B5, B9, B4; B6 with C1; B7, B8, B10, B11, B13; and after them the pose of every item marked "pose" below | now |
 | **M, the body's rules** | the Mover (17c, 17e to 17q) and the Platformer (16b to 16f): what the body decides, each rule behind a switch of its own, its state published for the poser to read | C5, C6, C3 and C2 and C4 (the rule of each), C9 with A3; later E3, E5, G1, G5, G7, G8 (the rule of each) | now |
 | **T, the tile map** | the tile map in both editions (section 13), the flow field (14), solid shapes (21g), the floor's drawing, and the lines of the body (17, 17c) that read a floor's height | D1, then D6, then E8: the three large pieces, never two at once; D3 and D4 behind D1 | now |
-| **I, the buttons** | input (section 5, 10h, 10l), `61-controls.js`, the playground's key maps and touch set, `docs/CONTROLS.md` | F1, F2, F3, F4, F6, the engine's half of F5 | now |
+| **I, the buttons** | input (section 5, 10l), `61-controls.js`, the playground's key maps and touch set, `docs/CONTROLS.md` | F1, F2, F3, F4, F6, the engine's half of F5 | now |
 | **Y, the yard** | the playground's three files and nothing in the engine | Part A's rest (A9), B12's tools that need no layer (slow motion, a step at a time, one move in every view), each area of the bigger playground as its part lands | now: this lane is taken (the session that built A1 to A8) |
 
 **Who may run beside whom.** P, T, I and Y touch different sections: any of them beside any other. M beside P: yes,

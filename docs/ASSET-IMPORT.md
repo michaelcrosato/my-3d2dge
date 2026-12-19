@@ -121,7 +121,7 @@ Cute Fantasy (no redistribution). The 0x72 and Ninja Adventure packs are CC0 but
   `bush`), walls and floors as a TileMap with materials, bodies as rigs.
 - A kit color is shared by every entry that uses it: a `$mats` choice can't differ between two entries of one set.
 - Glow, lights, flames, moving parts and held items are not converted: add `lights` and `flames` to an entry by hand.
-- Kits embed the engine, never the store (D32): a game loads the sets it uses.
+- A kit never embeds the whole store (D32), only the small cut its slice uses: a game loads the sets it uses.
 
 ## How the engine draws a shape
 
@@ -165,7 +165,6 @@ models already know (principle 7).
 - **Anything that glows or moves** stays a prop, or uses an entry's `flames` and `lights`; shapes with states (lids,
   doors) and held items are not in the format.
 - **The doctrine check's boundary scan** skips `src/assets/sets/` (data can hold strings like `._w`).
-- **Kits must fit a 200k context:** they embed the engine, never the store (D32, D34).
 - **`fetch()` doesn't work from `file://`:** sets are `.js` files that assign a global.
 - **Licenses drift.** Quaternius' site-wide license now forbids repackaging while pack pages still say CC0: snapshot
   each license at fetch time (its hash is in the record), and take CC0 only until the owner says otherwise (CC BY
@@ -195,11 +194,8 @@ Every page that draws a world takes from the store or the core library:
 - **Emberdeep:** its set `emberdeep.js` dresses the dungeons (`53-scenes.js`) and the town.
 - **The 2D kit:** the shooter loads a cut of its own (`src/assets/sets/shooter.js`, 689 tokens), next to the core shapes it draws.
 - **The 3D kits:** 3D action's `action3d.js`, through `world.shape`.
-- **Emberwell and the Perspective Lab:** the core library.
-- **The stress test:** its Shapes slider.
 - **The Mocap Lab:** its Props button, off by default.
 - **The 3D engine:** core shapes as one three.js mesh each (`world.shape`, from `E.shapeMesh`), solid from `E.shapeBox`; the two 3D prototypes that first did this were deleted in v0.51.4 (D44).
-- **The handoff package:** carries the whole store.
 
 What still draws by its own code was reviewed against the store (v0.42.0):
 - **The core library (25 shapes, median 125 tokens).** Every one has counterparts in the store, at two to five times the tokens and in a kit's own colours. The core stays: it is in every page at no cost and tuned to the house look. A game cuts store entries for variety.

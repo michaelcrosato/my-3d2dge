@@ -41,5 +41,5 @@
  "names": [
   "my-3D2dge"
  ],
- "brief": "The my-3D2dge 3D starter: a title menu of small 3D games, one per genre, each a complete slice to copy and change. Its menus and notices are short, arcade-like, mostly in capitals; keep them short, since they sit on a 320 x 240 screen over the 3D picture. The player is unnamed and unseen in the menus; address them with the familiar \"you\" where a line needs one."
+ "brief": "The my-3D2dge 3D starter: a title menu and one 3D game, a complete slice to copy and change. Its menus and notices are short, arcade-like, mostly in capitals; keep them short, since they sit on a 320 x 240 screen over the 3D picture. The player is unnamed and unseen in the menus; address them with the familiar \"you\" where a line needs one."
 }

@@ -12,7 +12,7 @@
  * Tooltips show every rolled line's pip (how close its tier is to the best that item level rolls; a star when greater),
  * a hybrid's second stat, and with Alt (or Shift) held each line's tier, tier name and the range that tier rolls.
  * Private names start with LOT_. Everything the inventory and shop panels (42-inventory.js) share lives here too
- * (LOT_drawTip, LOT_cell, LOT_pip and LOT_rangeText for any list of lines, LOT_compare, LOT_fit).
+ * (LOT_drawTip, LOT_cell and LOT_rangeText for any list of lines, LOT_compare, LOT_fit).
  * Its words are lines (41-loot.lines.json; DESIGN.md, Words): the bases', powers' and uniques' as item.base.<id>.*,
  * item.power.<id>.* and item.unique.<id>.*, the tooltip's and the ground's own as pickup.*.
  * ============================================================================= */
@@ -925,12 +925,6 @@ addEventListener('blur', () => { LOT_KEYS.alt = false; });
 const LOT_adv = () => LOT_KEYS.alt || !!(game.input.held && (game.input.held.has('ShiftLeft') || game.input.held.has('ShiftRight')));
 /** a greater line's pip: a small four-point star */
 function LOT_star(g, cx, cy, c) { px.rect(g, cx - 2, cy, 5, 1, c); px.rect(g, cx, cy - 2, 1, 5, c); const d = E.shade(c, -.35); for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) px.dot(g, cx + dx, cy + dy, d); px.dot(g, cx, cy, '#ffffff'); }
-/** a line's pip with its top-left at (x, y) in a 5x5 room: its quality color, a star when greater, gold on a unique (the
- *  mystic's enchant choices and any other list of lines use it, so a choice between lines shows their quality) */
-function LOT_pip(g, x, y, it, a) {
-  if (a.g) return LOT_star(g, x + 2, y + 2, LOT_GREAT);
-  const inf = a.id === 'u' || it.rarity === 4 ? null : affixInfo(it, a); px.rect(g, x + 1, y + 1, 3, 3, inf ? LOT_PIP[inf.pos] : '#e8c890'); px.dot(g, x + 2, y + 1, '#ffffff');
-}
 /** a line's tier and its tier's range as short text: 'T6 43-47' ('' for a unique's fixed line) */
 function LOT_rangeText(it, a) { const inf = a.id === 'u' || it.rarity === 4 ? null : affixInfo(it, a); return !inf ? '' : inf.fixed ? CAPS(TX('pickup.range.fixed')) : TX('pickup.range.tier', { tier: NUM(inf.t + 1), range: fmtV(inf.lo) + '-' + fmtV(inf.hi) }); }
 /** text s shortened to w pixels in font f (whole letters off its end, then a '.'), or s where it fits */

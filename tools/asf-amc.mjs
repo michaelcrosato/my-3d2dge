@@ -18,7 +18,6 @@ const DG = Math.PI / 180, MM = 1000;
 const mm = (a, b) => { const o = new Array(9); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]; return o; };
 const mv = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
 const tr = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
-const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 /** rotation by x, then y, then z degrees about the fixed axes: Rz · Ry · Rx */
 const euler = (x, y, z) => {
   const [cx, sx, cy, sy, cz, sz] = [Math.cos(x * DG), Math.sin(x * DG), Math.cos(y * DG), Math.sin(y * DG), Math.cos(z * DG), Math.sin(z * DG)];

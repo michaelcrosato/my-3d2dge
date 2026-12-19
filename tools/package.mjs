@@ -32,7 +32,7 @@
 // examples/PACKAGE is git-ignored (.gitignore): the repository keeps no binary files, and the covers are JPEGs, so they
 // are written, never committed; the doctrine check reads only what git sees (tracked files and untracked ones not
 // ignored), .ignore keeps examples/ out of searches, tools/stamp.mjs lists examples/ without going into its folders, and
-// the build deletes only dist/handoff: it never cleans or rewrites the package. So a rebuild or a new version leaves
+// the build deletes nothing: it never cleans or rewrites the package. So a rebuild or a new version leaves
 // the package of the build before it in place until this tool runs again (each run says so when it finds one): hand
 // in only what a --check run has just written.
 // Before it writes:
@@ -58,12 +58,12 @@
 //            4. a browser: the game fills the window at 1600 x 900, 2100 x 900 and 1200 x 900 (and follows a resize
 //               between them), at 390 x 844 and 844 x 390 on a phone (device scale 3, touch): the canvas the whole
 //               viewport (to half a pixel), the picture's offset OX and OY 0 or less (the picture may overfill by a
-//               pixel: W = ceil(width / S)); the three test languages: every screen of its home by node
-//               tools/ed-lang-test.mjs <its copy>, and its title, #quarter and ?list in ?lang=en-XA, zh-XC and ar-XB (the
-//               language shown, E.lang.code and <html lang>; E.lang.dir right to left in ar-XB, as the game draws it: the
-//               page's own dir stays, for 52in1's languages standard sets it only in a layout built to mirror; the list,
-//               which is English, keeping ?lang= on every link); no console error anywhere. Screenshots in
-//               check-output/package-check/ (fill/, lang/, ed-lang/), to be read
+//               pixel: W = ceil(width / S)); the three test languages: its title, #quarter and ?list in ?lang=en-XA,
+//               zh-XC and ar-XB (the language shown, E.lang.code and <html lang>; E.lang.dir right to left in ar-XB, as
+//               the game draws it: the page's own dir stays, for 52in1's languages standard sets it only in a layout built
+//               to mirror; the list, which is English, keeping ?lang= on every link); no console error anywhere.
+//               Screenshots in check-output/package-check/ (fill/, lang/), to be read (every screen of
+//               its home in them is for when translation starts: CLAUDE.md, Emberdeep)
 //            5. the attract mode: node tools/ed-attract-test.mjs --page <the package's copy>
 //            Its size is said and never a check (D252).
 //            Each check's output is in check-output/package-check/<check>.log; a summary at the end. About 45 minutes.
@@ -280,7 +280,7 @@ if (TEST || CHECK) {
   await run('checker', node, ['vendor/hub/catalogue-check.mjs', rel(OUT), ...(offline ? ['--offline'] : LIBRARY ? ['--library', LIBRARY] : [])]);   // (its verdict is catalogue-test's to judge: printed to be read and pasted)
 }
 if (CHECK) {
-  // 4. a browser: the window filled at every shape, the play file's own places in the test languages (every screen of its home: ed-lang-test, below)
+  // 4. a browser: the window filled at every shape, the play file's own places in the test languages
   const { server, base } = await serve(OUT);
   mkdirSync(join(CHECKS, 'fill'), { recursive: true }); mkdirSync(join(CHECKS, 'lang'), { recursive: true });
   const boot = async page => {   // (the boot settled, its screen gone; then a moment of play)
@@ -325,7 +325,6 @@ if (CHECK) {
     }
   } finally { server.close(); }
   if (browser) { await browser.close(); browser = null; }
-  ok(`node tools/ed-lang-test.mjs ${play} (every screen of its home in the three test languages)`, await run('ed-lang', node, ['tools/ed-lang-test.mjs', play, '--out', rel(join(CHECKS, 'ed-lang'))]) === 0);
   // 5. the attract mode; 3. the harness, last (the longest)
   ok(`node tools/ed-attract-test.mjs --page ${play}`, await run('ed-attract', node, ['tools/ed-attract-test.mjs', '--page', play]) === 0);
   ok(`node tools/hub-test.mjs ${play} --no-fixture (every mode its head names, the finish)`, await run('hub', node, ['tools/hub-test.mjs', play, '--no-fixture']) === 0);

@@ -40,8 +40,7 @@
  *    E.font.text(...) (5x7 proportional font), E.font.title(...), E.ui.box/bar/hearts,
  *    new E.Dialog(game) (markup: {c=#hex}, {w=.5}, {s=12}, {shake}, {wave}, {$name}, {key:jump}; a line may be a function,
  *    called again for a new device), new E.Menu(game, items) (by touch, their rows a thumb's size). An HTML interface
- *    (title, pause, settings, help, results, map screens and a HUD with a minimap) from data: new E.Shell(game, {...})
- *    (21d). Save slots: game.saves (10k).
+ *    (title, pause, settings, help, results, map screens and a HUD with a minimap) from data: new E.Shell(game, {...}) (21d).
  * 8c. LANGUAGES (AI Hub Languages v1; docs/LANGUAGES.md, 6b). Every word a player reads is a line: the page's
  *    <script type="application/json" id="game-lines"> block, shown with E.t('hud.lives', { count }) (whole sentences with
  *    {blanks}, plural forms by {count}, {key:jump} for the player's key). A translation step adds a game-translations
@@ -51,7 +50,7 @@
  *    per game (game.settings), full screen (game.fullscreen; a phone's first tap), pausing when the page is hidden, and
  *    input.label(action) for prompts, and a boot (10c): heavy setup in game.start({ boot: { steps } }) runs behind a
  *    boot screen, and an error before play shows a report to screenshot. Don't build your own: adjust them with
- *    new E.Game({ menu: { items, settings, controls, quit, saves } }), or leave them out (menu: false, fullscreen: false,
+ *    new E.Game({ menu: { items, settings, controls, quit } }), or leave them out (menu: false, fullscreen: false,
  *    corner: false, autoPause: false).
  * 8b. LOOK. Aim for PS1 / N64 era 2D, not NES: HD rigs (size, outfit, hair, armor),
  *    new E.Backdrop('castle-night') behind levels, textured tiles (stone, brick, wood,
@@ -67,10 +66,10 @@
  *    steps at once, game.input.tap('jump') and hold('right') script input, game.debug = { snapshot() { ... } } is
  *    your game's handle for tests and tools; game.stop(), start() and dispose() stop, resume and end it.
  * Errors in your game are shown on screen and in the console (game.errors).
- * THE HANDOFF PACKAGE holds this file and what it needs (dist/handoff/ in the repo):
- *    API.md, the card (read it whole; the single-file editions embed it), API-INDEX.md (every public name, one line
- *    each: search it), AI_GUIDE.md (the recipes), tools/check.mjs, filmstrip.mjs and replay.mjs, and game/, a
- *    template game with a headless test.
+ * THIS FILE IS YOURS TO CHANGE: fix, extend or rewrite any of it as you see fit. Handed on its own (dist/my-3d2dge.js:
+ *    the core and every module), its manuals are beside it in the repo: API.md, the card (read it whole; a kit's page
+ *    embeds it), API-INDEX.md (every public name, one line each: search it), AI_GUIDE.md (the recipes), and
+ *    tools/check.mjs, filmstrip.mjs and replay.mjs, which play, film and replay a game.
  * MORE, outside this file (github.com/michaelcrosato/my-3d2dge; search it and take only what a game needs, its files
  *    are large): 329 curated motion clips and 2,548 motion-capture takes as readable key poses that play on any
  *    Humanoid by name (docs/CLIPS.md is their card: tools/anim-find.mjs searches them, tools/anim-set.mjs cuts the
@@ -90,7 +89,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const E = { version: '0.181.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
-// the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
+// the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
 // address (a session's), else this page's
 const pageKey = (href = typeof location !== 'undefined' ? (location.pathname || '') + (location.search || '') : '') => {   // (a stand-in location may have neither)
@@ -325,14 +324,13 @@ const store = {
 Object.assign(E, { clamp, lerp, approach, ease, wrap, angDiff, lerpAng, approachAng, rng, hash2, noise2, bayer, hex, shade, mix, mkCanvas, ctx2d, V3, ik3,
   rand, randInt, pick, chance, dist, angleTo, arc, overlap, overlapBox, inArc, targets, HEIGHTS, prune, store });
 
-/* the ways in for the core's sections that stand apart (sprite turns, tweens, scripts, transitions, weather, input
-   sequences, the camera's window): each puts its functions here as it loads, so a copy of the engine without it has
-   nothing to call. input(game, dt) after the input's step, step(game, dt) after the timers (game time: paused, frozen
-   and slowed with the game), enter(game, old) as a scene starts (before its enter), draw(game, r, g) over the lit
-   world, under the overlays; rot(spr, a, steps): a sprite turned (section 2b); frame(game, shx, shy): a split screen's
-   viewports drawn (section 10j); pose(dt, s): the traversal moves' poses, on the rig (this; section 16c); pause(shell, acts):
-   the pause menu's Save and Load (section 10k); FADES: the transitions by name (game.go's fade) */
-const HOOKS = { input: [], step: [], enter: [], draw: [], rot: null, frame: null, pose: null, pole: null, head: null, gaze: null, afloat: null, pause: null }, FADES = {};
+/* the ways in for the core's sections that stand apart (sprite turns, the players and the split screen, the traversal
+   moves): each puts its functions here as it loads, so a copy of the engine without it has nothing to call. input(game,
+   dt) after the input's step, step(game, dt) after the timers (game time: paused, frozen and slowed with the game),
+   enter(game, old) as a scene starts (before its enter); rot(spr, a, steps): a sprite turned (section 2b); frame(game,
+   shx, shy): a split screen's viewports drawn (section 10j); pose(dt, s): the traversal moves' poses, on the rig (this;
+   section 16c) */
+const HOOKS = { input: [], step: [], enter: [], rot: null, frame: null, pose: null, pole: null, head: null, gaze: null, afloat: null };
 
 /* =============================================================================
  * 1b. MORE EASINGS  the rest of Penner's set, beside the core's (E.ease): in a section of its own, so a copy whose game eases
@@ -811,10 +809,6 @@ class Input {
      *  anywhere on the screen but the buttons steers by drag(), with no stick drawn: a shooter's ship that follows the
      *  thumb); padAxes: the gamepad's raw axes */
     this.touchEnabled = true; this.stickSide = 'left'; this.steer = 'stick'; this.stickRadius = 44; this.stickDeadzone = .12; this.padAxes = []; this._taps = new Set(); this._tapsDue = new Set(); this._holds = new Set();
-    /** zones: areas of the screen a finger holds an action down in, [{ x0, y0, x1, y1, act }] (fractions of the canvas,
-     *  0..1; the first that holds the finger wins), or null: a pinball's two halves, a rhythm game's lanes. A finger
-     *  landing in one presses act until it lifts (several fingers, several zones), and starts no stick */
-    this.zones = null; this._zoneOf = new Map();
     /** pinching: two fingers on the canvas are pinching the camera's zoom (they moved apart or together: not the stick,
      *  not a tap). The game lets the player zoom only where its scene does (camera.zoom): then the wheel, - and = (keys no
      *  action uses) and a pinch ask for it, read by zoom() */
@@ -825,9 +819,9 @@ class Input {
      *  device in use, the left stick moves pointer(), ✕ clicks there (clicked()), the engine draws it; a scene's cursor: true
      *  sets it. setPointer(x, y) puts it somewhere, cursorSnap(points, radius) eases it onto things */
     this.padCursor = false; this._padPt = null; this._snaps = null;
-    // the pointer's gestures (box, longPress, doubleTap, pan): the press followed (_g), what this step reads, what the next will
-    this._g = null; this._gBox = null; this._gLong = null; this._gTap2 = null; this._gPan = null; this._lastTap = null; this._zoomPt = null; this._fedAt = null;
-    this._boxAt = null; this._longAt = null; this._tap2At = null; this._panAt = null; this._swipeAt = null; this._gSwipe = null;
+    // the pointer's gestures (pan, swipe): the press followed (_g), what this step reads, what the next will
+    this._g = null; this._gPan = null; this._zoomPt = null; this._fedAt = null;
+    this._panAt = null; this._swipeAt = null; this._gSwipe = null;
     /** glyphs: the gamepad's button symbols for label(): 'playstation' (the default: the standard is a DualSense) |
      *  'xbox' (the Controller setting's other choice) | 'auto' (from the controller's name) | 'nintendo' | 'generic'
      *  (positions); rumbleScale: vibration strength 0..1 (0 = off; game.settings.rumble sets it); padLost: true for the
@@ -880,15 +874,14 @@ class Input {
       if (e.pointerType === 'mouse') { this.mouse.cx = e.clientX; this.mouse.cy = e.clientY; this.mouse.active = true; this.aimSource = 'mouse'; this.press('Mouse' + e.button); }
       else {
         if (e.pointerType === 'touch' && !this._touched) { this._touched = true; if (this._touchArgs && !this._touchEl) this._touchSync(); }
-        this._fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x00: e.clientX, y00: e.clientY, t: this.clock, other: this._fingers.size > 0 }); this._pinchArm();   // (other: another finger was down: a second finger's tap)
-        const rc = this.zones && el.getBoundingClientRect(), z = rc && this._zone((e.clientX - rc.left) / rc.width, (e.clientY - rc.top) / rc.height);
-        if (z) this._zoneDown(e.pointerId, z); else if (!this.touchFilter || this.touchFilter(e)) this._stickStart(e);
+        this._fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); this._pinchArm();
+        if (!this.touchFilter || this.touchFilter(e)) this._stickStart(e);
       }
-      // the latest press that can still be a tap (one of _downs) holds the layout as drawn until its tap is read, not a
-      // zone's (its act, as a touch button's); it lets go once no tap can come (a finger past a tap's reach: _stray; its
-      // press forgotten: tick) and on a new screen (_relayout)
-      if (this._downs.has(e.pointerId) && !this._zoneOf.has(e.pointerId)) this._press = { dev, id: e.pointerId, up: false, out: 0 };
-      if (e.pointerType === 'mouse' || this._fingers.size === 1) this._gesture('down', ...this.screenPoint(e.clientX, e.clientY), { touch: e.pointerType !== 'mouse', button: e.button, id: e.pointerId }); else this._g = this._gBox = null;   // (a second finger: a pinch, no gesture)
+      // the latest press that can still be a tap (one of _downs) holds the layout as drawn until its tap is read; it lets
+      // go once no tap can come (a finger past a tap's reach: _stray; its press forgotten: tick) and on a new screen
+      // (_relayout)
+      if (this._downs.has(e.pointerId)) this._press = { dev, id: e.pointerId, up: false, out: 0 };
+      if (e.pointerType === 'mouse' || this._fingers.size === 1) this._gesture('down', ...this.screenPoint(e.clientX, e.clientY), { touch: e.pointerType !== 'mouse', button: e.button, id: e.pointerId }); else this._g = null;   // (a second finger: a pinch, no gesture)
     });
     on(window, 'pointerup', e => {
       if (this._press && this._press.id === e.pointerId) this._press.up = true;   // (its tap, read the next step, on the layout it pressed on)
@@ -898,9 +891,9 @@ class Input {
       const d = this._downs.get(e.pointerId); this._downs.delete(e.pointerId);
       if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) this._click = this.screenPoint(e.clientX, e.clientY);
       if (this._g && this._g.id === e.pointerId) this._gesture('up', ...this.screenPoint(e.clientX, e.clientY));
-      if (e.pointerType === 'mouse') this.release('Mouse' + e.button); else { this._fingerUp(e); this._stickEnd(e); this._zoneUp(e.pointerId); }
+      if (e.pointerType === 'mouse') this.release('Mouse' + e.button); else { this._fingerUp(e); this._stickEnd(e); }
     });
-    on(window, 'pointercancel', e => { this._downs.delete(e.pointerId); this._g = this._gBox = null; this._fingerUp(e); this._stickEnd(e); this._zoneUp(e.pointerId); });
+    on(window, 'pointercancel', e => { this._downs.delete(e.pointerId); this._g = null; this._fingerUp(e); this._stickEnd(e); });
     on(el, 'lostpointercapture', e => this._stickEnd(e));
   }
   /** switch key layout at runtime: input.use(E.Input.PLATFORMER) or input.use('SHMUP'). The player's own bindings
@@ -987,10 +980,10 @@ class Input {
     return c ? this.codeLabel(c, !!(o && o.short)) : '';
   }
   /** does action a have a key or button on that device ('keyboard': a key or a mouse button; 'mouse': a mouse button or
-   *  the wheel; 'gamepad'; 'touch': a touch button or zone)? A prompt for one that has none can point to the menu instead */
+   *  the wheel; 'gamepad'; 'touch': a touch button)? A prompt for one that has none can point to the menu instead */
   bound(a, device = this.lastDevice) {
     const m = this.map[a]; if (!m) { this._check(a); return false; }
-    if (device === 'touch') return !!(this._touchArgs && this._touchArgs.actions.includes(a)) || !!(this.zones && this.zones.some(z => z.act === a));
+    if (device === 'touch') return !!(this._touchArgs && this._touchArgs.actions.includes(a));
     return m.some(c => device === 'gamepad' ? padCode(c) : device === 'mouse' ? /^(Mouse|Wheel)/.test(c) : !padCode(c) && !c.startsWith('Act:'));
   }
   /** a touch screen's flick on an element of the page's own (a dialog, a panel of HTML over the game): fn(dir) with 'left'
@@ -1175,15 +1168,11 @@ class Input {
   /** Release all devices and discard buffered input on focus loss or a modal transition. */
   clear() {
     this.held.clear(); this._holds.clear(); this.consumeAll(); this._nowUp.clear(); this._freshUp.clear(); this._lateUp.clear(); this._pt = {}; this._rk = {}; this._press = null; this._downs.clear();
-    this.padMove = [0, 0]; this.padAim = null; this._fingers.clear(); this._zoneOf.clear(); this._pinching = false; this._zoomAcc = 1;
+    this.padMove = [0, 0]; this.padAim = null; this._fingers.clear(); this._pinching = false; this._zoomAcc = 1;
     this._stickEnd({ pointerId: this.stickId });
     for (const b of this._boundButtons || []) { b.classList.remove('on'); b._inputPointers.clear(); }
     if (this._slideFingers) { for (const b of this._slideFingers.values()) b.classList.remove('on'); this._slideFingers.clear(); }
   }
-  /** the last second of input, oldest first: [{ t (input.clock), dir (numpad 1-9 for a fighter facing right: 5 neutral),
-   *  pressed: the actions pressed then, directions aside }], one entry each time the direction changes or a button is
-   *  pressed: an input display draws it; sequence() and motion() read it (section 10h: a copy without it has none) */
-  get history() { return this._hist || []; }
   /** any action pressed this step (title screens: "press any button") */
   anyPressed() { return this._now.size > 0; }
   /** movement intent in screen directions: x right, y down, length <= 1 */
@@ -1221,9 +1210,6 @@ class Input {
   /** how far a finger that is not the stick's dragged this step, in screen pixels [dx, dy], or null: a camera's look on a
    *  touch screen (the left thumb on the stick, the right one turning the view) */
   look() { return this._lookNow || null; }
-  /** [x, y] (screen pixels) in the step after a second finger tapped while another stayed down (the stick, a drag): a
-   *  puzzle's turn under one thumb while the other steers; else null */
-  secondTap() { return this._secTapAt || null; }
   /** true while the player plays by touch (lastDevice 'touch') and Settings, Touch assists is on (the default): the
    *  time for a game's touch assists (an attack or a shot by itself, the throttle held, aim nudged onto a target).
    *  Never true on a gamepad, keyboard or mouse, so an assist gated on it leaves their play as it is */
@@ -1231,8 +1217,8 @@ class Input {
   /** the device the screen is laid out for: lastDevice, except while a press on the canvas can still be a tap and for the
    *  step that reads its tap, when it stays the one it was as the press landed (on the screen it landed on: a new scene
    *  or Shell screen is laid out for the device in use). A finger moved past a tap's reach (12 CSS px: a thumb steering,
-   *  no tap though it comes back), a zone's, or one a newer press landed after (the latest that can still be a tap holds
-   *  it) holds nothing; a mouse's press holds until it lifts (its click may come back). A layout sized by the device (a
+   *  no tap though it comes back), or one a newer press landed after (the latest that can still be a tap holds it)
+   *  holds nothing; a mouse's press holds until it lifts (its click may come back). A layout sized by the device (a
    *  thumb's rows by touch: E.Menu's, E.Dialog's choices, a menu of the game's own) reads it, so a tap answers what was
    *  under the finger as drawn when it pressed and the rows grow after it; prompts read lastDevice */
   get layoutDevice() { return this._press ? this._press.dev : this.lastDevice; }
@@ -1279,25 +1265,15 @@ class Input {
       if (best && bd > .5) { const k = Math.min(1, dt * 12); P[0] += (best[0] - P[0]) * k; P[1] += (best[1] - P[1]) * k; this.mouse.t = this.clock; }
     }
     P[0] = clamp(P[0], 0, W - 1); P[1] = clamp(P[1], 0, H - 1);
-    // ✕ is the cursor's left button: pressed, held and moved it draws a box (box()), let go where it went down it clicks
-    // (clicked()), twice quickly a double tap (doubleTap()), as a mouse does
+    // ✕ is the cursor's left button: let go where it went down, it clicks there (clicked()), as a mouse does
     const D = this._padDown;
-    if (this._freshCodes.has('Pad0') && !D) { this._padDown = { x: P[0], y: P[1] }; this._gesture('down', P[0], P[1], { touch: false, button: 0, id: 'pad' }); }
-    else if (D && this.held.has('Pad0')) this._gesture('move', P[0], P[1]);
-    else if (D) { this._padDown = null; if (Math.hypot(P[0] - D.x, P[1] - D.y) < 4) this._click = [P[0], P[1]]; this._gesture('up', P[0], P[1]); }
+    if (this._freshCodes.has('Pad0') && !D) this._padDown = { x: P[0], y: P[1] };
+    else if (D && !this.held.has('Pad0')) { this._padDown = null; if (Math.hypot(P[0] - D.x, P[1] - D.y) < 4) this._click = [P[0], P[1]]; }
   }
-  // the pad's ✕ let go of as the cursor's button without a click or a box (it picked a menu's entry, or the cursor went)
-  _padCancel() { this._padDown = null; if (this._g && this._g.id === 'pad') { if (this._g.mode === 'box') this._gBox = null; this._g = null; } }
-  /** the pointer's gestures, read each step in screen pixels (the HUD's space), from a mouse or one finger:
-   *  box() -> { x0, y0, x1, y1, from, to, done } while a box is drawn (a mouse's left button dragged; on a touch screen a long
-   *  press, then a drag), done the step it is let go; else null */
-  box() { return this._boxAt; }
-  /** [x, y] the step a press held still has been held .45 s (a long press), else null */
-  longPress() { return this._longAt; }
-  /** [x, y] the step a second tap or click lands within .35 s and 8 pixels of the first (a double tap), else null */
-  doubleTap() { return this._tap2At; }
-  /** [dx, dy] how far a drag moved this step: one finger on open ground (not a box), or a mouse's middle or right button;
-   *  else null. A free camera pans by it (game.cam.free) */
+  // the pad's ✕ let go of as the cursor's button without a click (it picked a menu's entry, or the cursor went)
+  _padCancel() { this._padDown = null; }
+  /** [dx, dy] how far a drag moved this step, in screen pixels (the HUD's space): one finger on open ground, or a mouse's
+   *  middle or right button; else null. E.Menu scrolls a long list under a finger by it */
   pan() { return this._panAt; }
   /** [x, y] where the last zoom was asked for: the mouse pointer for the wheel, between the fingers for a pinch; null when
    *  the keys zoomed (about the screen's middle) */
@@ -1305,17 +1281,13 @@ class Input {
   /** true while two fingers pinch (a game's own one-finger drag waits for it: the pinch is not a pan) */
   get pinching() { return this._pinching; }
   /** a pointer event in screen pixels, as the browser's would give: feed('down' | 'move' | 'up', x, y, { touch: false,
-   *  button: 0, id: 0 (which finger, for zones) }) (a test's or a bot's mouse and fingers: clicks, boxes, long presses,
-   *  double taps and pans follow; a finger in one of the zones holds its act), or
+   *  button: 0 }) (a test's or a bot's mouse and fingers: clicks and pans follow), or
    *  feed('zoom', x, y, { k: 1.1 }): a wheel's notch or a pinch about that point, or feed('swipe', x, y, { dir: 'left' }):
    *  a flick that began there (swipe() reads it next step) */
   feed(type, x, y, o = {}) {
     if (type === 'zoom') { this._zoomAcc *= o.k || 1.1; this._zoomPt = [x, y]; return; }
     if (type === 'swipe') { this._gSwipe = { dir: o.dir || 'left', x, y }; return; }   // (a flick there, read by swipe() next step)
     if (!o.touch) this._fedAt = [x, y];
-    const S = this.screen, z = o.touch && type === 'down' && this.zones && this._zone(x / S.W, y / S.H);
-    if (z) { this._zoneDown('fed' + (o.id || 0), z); return; }   // (a finger in a zone: its act, no gesture)
-    if (o.touch && type === 'up' && this._zoneOf.has('fed' + (o.id || 0))) { this._zoneUp('fed' + (o.id || 0)); return; }
     if (type === 'down') { this._fed = [x, y]; if (!o.touch) this.press('Mouse' + (o.button || 0)); this._gesture('down', x, y, { touch: !!o.touch, button: o.button || 0, id: 'fed' }); }
     else if (type === 'move') { if (!o.touch) { this.mouse.t = this.clock; this.mouse.active = true; } this._gesture('move', x, y); }   // (menus hover by mouse.t, as a real move)
     else if (type === 'up') {
@@ -1323,17 +1295,16 @@ class Input {
       if (!o.touch) this.release('Mouse' + (o.button || 0)); this._fed = null; this._gesture('up', x, y);
     }
   }
-  // a press followed from down to up: past 4 pixels it is a box (a left button, or a finger after a long press) or a pan
-  // (a finger, a middle or right button); lifted unmoved it is a tap, and a second within .35 s a double tap
+  // a press followed from down to up: past 4 pixels a finger's, or a middle or right button's, is a pan (pan()); a
+  // finger's quick one is a flick (swipe())
   _gesture(type, x, y, o = {}) {
     const g = this._g;
-    if (type === 'down') { this._g = { id: o.id, x0: x, y0: y, x, y, t: this.clock, touch: !!o.touch, button: o.button || 0, mode: null, long: false, moved: false, stick: this.stickOn && o.id !== undefined && o.id === this.stickId }; return; }
+    if (type === 'down') { this._g = { id: o.id, x0: x, y0: y, x, y, t: this.clock, touch: !!o.touch, button: o.button || 0, mode: null, moved: false, stick: this.stickOn && o.id !== undefined && o.id === this.stickId }; return; }
     if (!g) return;
     if (type === 'move') {
       const px = g.x, py = g.y; g.x = x; g.y = y;
-      if (!g.moved && Math.hypot(x - g.x0, y - g.y0) > 4) { g.moved = true; g.mode = (!g.touch && g.button === 0) || (g.touch && g.long) ? 'box' : g.touch || g.button > 0 ? 'pan' : null; }
-      if (g.mode === 'box') this._gBox = { x0: Math.min(g.x0, x), y0: Math.min(g.y0, y), x1: Math.max(g.x0, x), y1: Math.max(g.y0, y), from: [g.x0, g.y0], to: [x, y], done: false };
-      else if (g.mode === 'pan') { const p = this._gPan || (this._gPan = [0, 0]); p[0] += x - (g.moved && g.panned ? px : g.x0); p[1] += y - (g.moved && g.panned ? py : g.y0); g.panned = true; }
+      if (!g.moved && Math.hypot(x - g.x0, y - g.y0) > 4) { g.moved = true; g.mode = g.touch || g.button > 0 ? 'pan' : null; }
+      if (g.mode === 'pan') { const p = this._gPan || (this._gPan = [0, 0]); p[0] += x - (g.moved && g.panned ? px : g.x0); p[1] += y - (g.moved && g.panned ? py : g.y0); g.panned = true; }
       return;
     }
     this._g = null;   // up
@@ -1341,12 +1312,6 @@ class Input {
       const dx = x - g.x0, dy = y - g.y0, ax = Math.abs(dx), ay = Math.abs(dy), S = this.screen, min = Math.max(18, Math.min(S.W || 320, S.H || 240) * .08);
       const f = Math.max(ax, ay) >= min && Math.max(ax, ay) >= 1.5 * Math.min(ax, ay) && { dir: ax > ay ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'), x: g.x0, y: g.y0 };
       if (f && !g.stick) this._gSwipe = f; else if (f && this._steerAt < g.t - .25) this._gStick = f;   // (the stick's, with no steer read lately: the engine's menus and dialogs only, _flick)
-    }
-    if (g.mode === 'box' && this._gBox) this._gBox.done = true;
-    else if (!g.moved) {
-      const L = this._lastTap;
-      if (L && this.clock - L.t < .35 && Math.hypot(x - L.x, y - L.y) < 8) { this._gTap2 = [x, y]; this._lastTap = null; }
-      else this._lastTap = { x, y, t: this.clock };
     }
   }
   /** browser client coords -> screen pixels [x, y] (the HUD's space, with no camera), or null without a canvas */
@@ -1398,9 +1363,7 @@ class Input {
     // the held layout let go (layoutDevice follows the device again): the step that read the press's tap gone, or no tap to
     // come from it (its press forgotten: a finger strayed, cancelled, a pinch, the page gone full screen)
     const Pr = this._press; if (Pr && (Pr.up ? Pr.out++ : !this._downs.has(Pr.id))) this._press = null;
-    const G = this._g; if (G && !G.moved && !G.long && this.clock - G.t >= .45) { G.long = true; this._gLong = [G.x, G.y]; }   // a press held still
-    this._longAt = this._gLong; this._tap2At = this._gTap2; this._panAt = this._gPan; this._swipeAt = this._gSwipe; this._stickAt = this._gStick; this._secTapAt = this._tap2nd; this._gLong = this._gTap2 = this._gPan = this._gSwipe = this._gStick = this._tap2nd = null;
-    this._boxAt = this._gBox && Object.assign({}, this._gBox); if (this._gBox && this._gBox.done) this._gBox = null;
+    this._panAt = this._gPan; this._swipeAt = this._gSwipe; this._stickAt = this._gStick; this._gPan = this._gSwipe = this._gStick = null;
     const da = this._dragAcc || (this._dragAcc = [0, 0]), k = this.screen.dpr / this.screen.S; this._drag = this.stickOn ? [da[0] * k, da[1] * k] : null; da[0] = da[1] = 0;
     const la = this._lookAcc; this._lookNow = la && (la[0] || la[1]) ? [la[0] * k, la[1] * k] : null; if (la) la[0] = la[1] = 0;
   }
@@ -1458,21 +1421,14 @@ class Input {
       b.addEventListener('pointerup', off, { signal }); b.addEventListener('lostpointercapture', off, { signal }); b.addEventListener('pointercancel', off, { signal });
     });
   }
-  // the zone over a point (fractions of the canvas), a finger's press of its act, and its lift (the act let go when no
-  // other finger holds it)
-  _zone(fx, fy) { return (this.zones || []).find(z => fx >= z.x0 && fx < z.x1 && fy >= z.y0 && fy < z.y1) || null; }
-  _zoneDown(id, z) { this._zoneOf.set(id, z.act); this.press('Act:' + z.act); }
-  _zoneUp(id) { const a = this._zoneOf.get(id); if (a === undefined) return; this._zoneOf.delete(id); if (![...this._zoneOf.values()].includes(a)) this.release('Act:' + a); }
-  // a finger dragging that is not the stick's, a zone's or a pinch's: look() (a 3D camera's look on the free half)
+  // a finger dragging that is not the stick's or a pinch's: look() (a 3D camera's look on the free half)
   _lookMove(e) {
-    const f = this._fingers.get(e.pointerId); if (!f || e.pointerId === this.stickId || this._zoneOf.has(e.pointerId) || this._pinching) return;
+    const f = this._fingers.get(e.pointerId); if (!f || e.pointerId === this.stickId || this._pinching) return;
     const a = this._lookAcc || (this._lookAcc = [0, 0]); a[0] += e.clientX - f.x; a[1] += e.clientY - f.y;
   }
   // two fingers on the canvas: where each was as the second landed (a pinch is measured from there)
   _pinchArm() { this._pinching = false; if (this._fingers.size === 2) for (const f of this._fingers.values()) { f.x0 = f.x; f.y0 = f.y; } }
   _fingerUp(e) {
-    const f = this._fingers.get(e.pointerId);
-    if (f && f.other && !this._pinching && e.pointerId !== this.stickId && this.clock - f.t < .3 && Math.hypot(e.clientX - f.x00, e.clientY - f.y00) < 14) this._tap2nd = this.screenPoint(e.clientX, e.clientY);   // a second finger's quick tap (secondTap())
     if (this._fingers.delete(e.pointerId)) { if (this._fingers.size < 2) this._pinching = false; else this._pinchArm(); }
   }
   // a pinch: both fingers moving along the line between them, opposite ways (apart or together). A thumb on the stick
@@ -1484,7 +1440,7 @@ class Input {
     if (!this._pinching) {
       const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, pa = (a.x - a.x0) * ux + (a.y - a.y0) * uy, pb = (b.x - b.x0) * ux + (b.y - b.y0) * uy;
       if (Math.abs(pa) < 4 || Math.abs(pb) < 4 || pa * pb >= 0 || Math.abs(d - Math.hypot(b.x0 - a.x0, b.y0 - a.y0)) < 16) return;
-      this._pinching = true; this._pinchD = d; for (const id of this._fingers.keys()) this._downs.delete(id); this._g = this._gBox = null;   // (the two pinching are no taps)
+      this._pinching = true; this._pinchD = d; for (const id of this._fingers.keys()) this._downs.delete(id); this._g = null;   // (the two pinching are no taps)
       if (this.stickOn && this._fingers.has(this.stickId)) this._stickEnd({ pointerId: this.stickId });
       return;
     }
@@ -1672,7 +1628,6 @@ E.font = {
   _f(o) { const n = (o && typeof o === 'object' && o.font) || this.default; return FONTS[n] || FONTS.normal; },
   _o(o) { return typeof o === 'number' ? { scale: o } : (o || {}); },
   _g(f, ch) { return f.glyphs[f.upper ? ch.toUpperCase() : ch] || f.glyphs[ch.toUpperCase()]; },
-  _glyph(f, ch) { return this._g(f, ch) || f.glyphs['?']; },
   _has(f) { return f._has || (f._has = ch => !!this._g(f, ch)); },
   // a line's widths in the font's pixels (unscaled), the invisible marks (isolates, joiners) taking none
   _lineW(f, line) {
@@ -1824,7 +1779,7 @@ const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v ===
 const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
 const LANG_INTL = (k, lang, o) => { const c = LANG_INTL.c || (LANG_INTL.c = new Map()), key = k + '|' + lang + '|' + JSON.stringify(o || ''); if (!c.has(key)) { let v = null; try { v = typeof Intl !== 'undefined' && Intl[k] ? new Intl[k](lang, o) : null; } catch (e) { try { v = new Intl[k]('en', o); } catch (e2) { v = null; } } c.set(key, v); } return c.get(key); };
 /** the engine's own words by id, in English: each part that shows words adds its own where it is written (the menus, the
- *  saves, the notes, the key names); E.lang.engineLines() lists them */
+ *  notes, the key names); E.lang.engineLines() lists them */
 const ENGINE_LINES = {};
 /** the player's language: the page's lines and translations, the language chosen, E.t's work (see the section's header) */
 E.lang = {
@@ -2088,14 +2043,7 @@ Object.assign(ENGINE_LINES, {
   'engine.calibrate.how': 'Tap on each click you hear, in time with it, not before ({taps} of 8). The higher click starts each bar.',
   'engine.calibrate.done': 'Your sound comes {ms} ms after the beat. Keep it, or tap on to measure again.', 'engine.calibrate.tap': 'Tap',
   'engine.note.fullscreen_blocked': 'Full screen not allowed here', 'engine.note.pad_lost': 'Controller disconnected', 'engine.note.pad_lost_text': 'Press a button on a controller to use it, or play on.',
-  'engine.note.back_again': 'Back again to leave', 'engine.note.joined': '{player} joined', 'engine.note.paused_how': 'Press {key:pause}', 'engine.note.paused_how_touch': 'Tap the menu button', 'engine.touch.start': 'Start', 'engine.touch.stick': 'Stick', 'engine.join.prompt': 'Press {pad} on a controller, or {key} on the keyboard', 'engine.join.prompt_pad': 'Press {pad} on a controller', 'engine.touch.start_label': 'Start or menu', 'engine.note.zoom': 'Zoom {zoom}x', 'engine.note.zoom_min': 'Zoom {zoom}x min', 'engine.note.zoom_max': 'Zoom {zoom}x max', 'engine.corner.menu': 'Menu',
-  // save slots (game.saves)
-  'engine.saves.auto': 'Autosave', 'engine.saves.slot': 'Slot {n}', 'engine.saves.empty': 'Empty', 'engine.saves.damaged': 'Damaged: it cannot be read',
-  'engine.saves.newer': 'From a newer version of the game', 'engine.saves.level': 'Level {level}', 'engine.saves.save': 'Save', 'engine.saves.load': 'Load',
-  'engine.saves.title_save': 'Save your game', 'engine.saves.title_load': 'Load a game', 'engine.saves.blocked': 'Saving is blocked here: these saves last for this visit.',
-  'engine.saves.saved': 'Saved', 'engine.saves.loaded': 'Loaded', 'engine.saves.save_here': 'Save here', 'engine.saves.save_over': 'Save over {slot}?', 'engine.saves.save_over_it': 'Save over it',
-  'engine.saves.lost': '{what} is lost.', 'engine.saves.copy_to': 'Copy to…', 'engine.saves.copy': 'Copy', 'engine.saves.copy_title': 'Copy {slot} to', 'engine.saves.copy_over': 'Copy over {slot}?',
-  'engine.saves.copy_over_it': 'Copy over it', 'engine.saves.erase': 'Erase', 'engine.saves.erase_title': 'Erase {slot}?', 'engine.saves.erase_it': 'Erase it'
+  'engine.note.back_again': 'Back again to leave', 'engine.note.joined': '{player} joined', 'engine.note.paused_how': 'Press {key:pause}', 'engine.note.paused_how_touch': 'Tap the menu button', 'engine.touch.start': 'Start', 'engine.touch.stick': 'Stick', 'engine.join.prompt': 'Press {pad} on a controller, or {key} on the keyboard', 'engine.join.prompt_pad': 'Press {pad} on a controller', 'engine.touch.start_label': 'Start or menu', 'engine.note.zoom': 'Zoom {zoom}x', 'engine.note.zoom_min': 'Zoom {zoom}x min', 'engine.note.zoom_max': 'Zoom {zoom}x max', 'engine.corner.menu': 'Menu'
 });
 
 /* =============================================================================
@@ -2404,8 +2352,8 @@ class Renderer {
    *  box, top} occluder: a wall (x-ray silhouettes show through it, it sorts as a block). hides: only lets x-ray silhouettes show
    *  through it (props, sprites, bodies), nothing else changes. box: [x0, y0, x1, y1], what it covers in buffer pixels:
    *  an occluder joins the x-ray only where its box meets a silhouette (without one, a 48 x 140 box round its foot: give
-   *  a long wall its box, or queue it with queueSpan); top: its top's height (one under the knees hides nothing). It
-   *  sorts by its one point (x, y, z): a long thing that other things stand along sorts wrong somewhere: queueSpan */
+   *  a long wall its box); top: its top's height (one under the knees hides nothing). It sorts by its one point (x, y,
+   *  z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time */
   queue(x, y, z, fn, o) {
     let k = this.game.view.order(x, y, z) + (o && o.bias || 0);
     // things standing on top of a TileMap wall block must sort after that block; a footprint ([x0, y0, x1, y1], world units)
@@ -2416,7 +2364,7 @@ class Renderer {
       else k = M._liftOrder(this.game.view, x, y, z, k);
       if (M.solids && M.solids.length) k = M._liftSolids(this.game.view, x, y, z, k);
     }
-    const it = { k, fn, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)), pick: o ? o.pick : undefined, pb: o && o._pb };
+    const it = { k, fn, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)) };
     this._items.push(it);
     if (it.em) this._emis.push(it);   // glowing things: canvas lighting leaves them out of the darkness (see flush)
   }
@@ -2424,10 +2372,6 @@ class Renderer {
   decal(fn, o) { this._decals.push({ fn, e: o && o.emissive || 0 }); }
   /** draw fn(g) on top of everything, in screen pixels (HUD, dialog, menus) */
   overlay(fn) { this._overlays.push(fn); }
-  /** what was drawn under a screen point (the HUD's pixels: input.clicked(), input.pointer()) in the last frame, front to
-   *  back: the pick values of the actors, sprites, props and queued draws given one (r.actor(x, y, z, fn, { pick: unit })),
-   *  each where its pixels went (an actor's drawn bounds; others' box, or a body's size round its point). [] for none */
-  pick(sx, sy) { const P = this._picked || [], out = []; for (let i = P.length - 1; i >= 0; i--) { const [v, b] = P[i]; if (sx >= b[0] && sx < b[2] && sy >= b[1] && sy < b[3] && !out.includes(v)) out.push(v); } return out; }
   // ground helpers (all dithered, correct in every view)
   /** n screen points round a circle of radius rad on the ground at (x, y), height z: the outline of a ring or a fan */
   groundPts(x, y, rad, n = 18, z = 0) { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; pts.push(this.w(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z)); } return pts; }
@@ -2525,8 +2469,7 @@ class Renderer {
       return;
     }
     if (!this.visible(x, y, z, spr.w + 8, spr.h + 8, spr.h + 8)) return;
-    const pb = o.pick === undefined || o.pick === null ? undefined : (q => [Math.round(q[0]) - ax, Math.round(q[1]) - ay, Math.round(q[0]) - ax + spr.w, Math.round(q[1]) - ay + spr.h])(this.w(x, y, z));   // (r.pick: its pixels' box)
-    this.queue(x, y, z, g => { if (gl) px.glow(g, gl); const [sx, sy] = this.w(x, y, z); px.sprite(g, spr, Math.round(sx) - ax, Math.round(sy) - ay, flip); }, { bias: o.bias, emissive: gl > .4, hides: o.hides, footprint: o.footprint, pick: o.pick, _pb: pb });
+    this.queue(x, y, z, g => { if (gl) px.glow(g, gl); const [sx, sy] = this.w(x, y, z); px.sprite(g, spr, Math.round(sx) - ax, Math.round(sy) - ay, flip); }, { bias: o.bias, emissive: gl > .4, hides: o.hides, footprint: o.footprint });
   }
   /**
    * set dressing from E.prop: r.prop('torch', x, y, z, { size, color, flip, light: true, halo: true, bias, hides, footprint })
@@ -2542,7 +2485,7 @@ class Renderer {
     const at = () => { const [sx, sy] = this.w(x, y, z); return [Math.round(sx) - ax, Math.round(sy) - ay]; };
     const [bX, bY] = at();
     const hw = spr.h / Math.max(.1, (this.view.scale || 1) * zm);   // its height in world units
-    this.queue(x, y, z, g => { const [X, Y] = at(); if (p.emissive) px.glow(g, .8); px.sprite(g, spr, X, Y, flip); }, { bias: o.bias, hides: o.hides !== undefined ? !!o.hides : hw >= HEIGHTS.chest, top: z + hw, box: [bX, bY, bX + spr.w, bY + spr.h], footprint: o.footprint, pick: o.pick });
+    this.queue(x, y, z, g => { const [X, Y] = at(); if (p.emissive) px.glow(g, .8); px.sprite(g, spr, X, Y, flip); }, { bias: o.bias, hides: o.hides !== undefined ? !!o.hides : hw >= HEIGHTS.chest, top: z + hw, box: [bX, bY, bX + spr.w, bY + spr.h], footprint: o.footprint });
     if (p.glowAt && o.halo !== false) this.queue(x, y, z, g => {   // lamps, lanterns and crystals glow even with lighting off; cone: true adds a light cone below
       if (g._info) return;
       const [X, Y] = at(), gx = X + spr.w * p.glowAt[0], gy = Y + spr.h * p.glowAt[1], R = o.haloR || Math.max(6, spr.w * .9), c = o.haloColor || p.glowAt[2];
@@ -2676,10 +2619,10 @@ class Renderer {
     // fast path: nothing needs the offscreen composite, so draw straight into the frame
     if (o.outline === false && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1)) {
       const info = o.emissive ? gI => { gI._mat = this._infoCol(z, 10, o.emissive); gI._c = null; const [a, b] = this.w(x, y, z); drawFn(gI, Math.round(a), Math.round(b)); } : undefined;
-      this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, hides: o.hides, pick: o.pick });
+      this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, hides: o.hides });
       return;
     }
-    this.queue(x, y, z, g => this._composite(g, x, y, z, drawFn, o), { bias: o.bias, xray: o.xray, info: gI => this._actorInfo(gI, x, y, z, o), solid: o.alpha === undefined || o.alpha > .5, actor: !o.xray, hides: o.hides, top: o.top, pick: o.pick });
+    this.queue(x, y, z, g => this._composite(g, x, y, z, drawFn, o), { bias: o.bias, xray: o.xray, info: gI => this._actorInfo(gI, x, y, z, o), solid: o.alpha === undefined || o.alpha > .5, actor: !o.xray, hides: o.hides, top: o.top });
   }
   /** draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into
    *  a void painted over the level), with r.actor's options (outline, flash, alpha, ...) */
@@ -2695,7 +2638,7 @@ class Renderer {
     let K = keep && keep.get(o.key);
     if (K && this._frameNo - K.n < o.every) {   // its kept image, where it stands now
       const [sx, sy] = this.w(x, y, z); g.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
-      const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(K.cv, 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; if (g === this.ctx) this._pk = [X + 1, Y + 1, X + K.w - 1, Y + K.h - 1]; return;   // (its pick box the redrawn one's: the kept image has a pixel of margin)
+      const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(K.cv, 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; return;
     }
     const aG = this._aG, bb = this._bb, P = this._R;
     aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;
@@ -2705,7 +2648,7 @@ class Renderer {
     if (x1 <= x0 || y1 <= y0) { this._R = [0, 0, 0, 0]; return; }
     const R = this._R = [x0, y0, x1 - x0, y1 - y0], w = R[2], h = R[3];
     const [sx, sy] = this.w(x, y, z), bx = Math.round(sx) - AOX, by = Math.round(sy) - AOY, al = o.alpha === undefined ? 1 : o.alpha;
-    if (g === this.ctx) { this._comp = { x0, y0, w, h, bx, by, ol: o.outline !== false }; this._pk = [bx + x0, by + y0, bx + x0 + w, by + y0 + h]; }
+    if (g === this.ctx) this._comp = { x0, y0, w, h, bx, by, ol: o.outline !== false };
     let T = g, tx = bx, ty = by, ta = al;   // where the layers go: the frame, or the kept image (a pixel of margin for the outline), drawn into it after
     if (keep) {
       if (!K) keep.set(o.key, K = { cv: mkCanvas(8, 8) });
@@ -2801,11 +2744,9 @@ class Renderer {
       for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) { if (mark) eg[y * gw + x] = 1; else if (eg[y * gw + x]) return true; }
       return false;
     };
-    const picks = this._picking || (this._picking = []); picks.length = 0;
     for (const it of items) {
-      this._comp = null; this._pk = null;
+      this._comp = null;
       it.fn(g);
-      if (it.pick !== undefined && it.pick !== null) { picks.push([it.pick, this._pk || it.pb || it.box || (q => { const s = this.view.zoom || 1; return [q[0] - 8 * s, q[1] - 26 * s, q[0] + 8 * s, q[1] + 3 * s]; })(this.w(it.x, it.y, it.z))]); }   // (r.pick: where it went)
       if (em) {
         if (it.em) {
           eOn = true; const [sx, sy] = this.w(it.x, it.y, it.z); cell(sx - 56 | 0, sy - 96 | 0, sx + 56 | 0, sy + 40 | 0, true);
@@ -2831,7 +2772,6 @@ class Renderer {
       }
     }
     this._emOn = kOn;
-    const was = this._picked; this._picked = picks; this._picking = was || [];   // (r.pick reads the frame last drawn)
     if (this._xrayUsed && this._xrB) {   // every x-ray pass works inside the silhouettes' box only (full-frame composites cost more than the rest of it)
       const B = this._xrB, x0 = Math.max(0, Math.floor(B[0])), y0 = Math.max(0, Math.floor(B[1])), x1 = Math.min(this.bw, Math.ceil(B[2])), y1 = Math.min(this.bh, Math.ceil(B[3])), w = x1 - x0, h = y1 - y0;
       if (w > 0 && h > 0) {
@@ -2875,7 +2815,7 @@ class Renderer {
     this._flush();
     if (gpu) {
       if (game._zoomTo) this._zoomPreview(game._zoomTo / game.zoom);   // (the lights stay where they were until it is drawn at the new size)
-      this._tg = this._vG; for (const f of HOOKS.draw) f(game, this, this._vG); for (const f of this._overlays) f(this._vG); this._tg = null;
+      this._tg = this._vG; for (const f of this._overlays) f(this._vG); this._tg = null;
       try { game.gpu._render(this); } catch (e) { game.gpu._fail(e); game.screen._present(); }
     } else {
       if (game.lights.on) {
@@ -2888,7 +2828,6 @@ class Renderer {
         }
       }
       if (game._zoomTo && !vp) this._zoomPreview(game._zoomTo / game.zoom);
-      for (const f of HOOKS.draw) f(game, this, g);
       for (const f of this._overlays) f(g);
       if (vp) { g.restore(); g._c = null; this._vp = null; return; }
       game.screen._present();
@@ -2896,22 +2835,6 @@ class Renderer {
   }
 }
 
-/* =============================================================================
- * 9b. SPANS  r.queueSpan: a long piece of geometry queued a cell at a time, so each piece sorts at its own place. In a
- *    section of its own: a copy whose game queues none can drop it
- * ============================================================================= */
-/** queue a long piece of geometry (a wall, a fence, a roof's edge, drawn whole by fn(g)) a cell at a time from a to b
- *  ([x, y] world units) at height z, h tall: each cell-long piece sorts at its own middle, clipped to its part, with
- *  its box (as the engine's own walls are). o: queue's options, depth (its thickness across, 0), step (16 units) */
-Renderer.prototype.queueSpan = function (a, b, z, h, fn, o = {}) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, n = Math.max(1, Math.ceil(L / (o.step || 16) - 1e-9)), d = (o.depth || 0) / 2, nx = -dy / L * d, ny = dx / L * d, P = t => [a[0] + dx * t, a[1] + dy * t];
-  for (let i = 0; i < n; i++) {
-    const p0 = P(Math.max(0, i / n - .5 / L)), p1 = P(Math.min(1, (i + 1) / n + .5 / L)), m = P((i + .5) / n), pts = [];   // (each piece half a unit over its neighbours: no seam)
-    for (const p of [p0, p1]) for (const s of d ? [-1, 1] : [0]) for (const zz of [z, z + h]) pts.push(this.w(p[0] + nx * s, p[1] + ny * s, zz));
-    const hull = hull2(pts), xs = hull.map(q => q[0]), ys = hull.map(q => q[1]), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    this.queue(m[0], m[1], z, g => { g.save(); g.beginPath(); hull.forEach((q, j) => j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.clip(); g._c = null; fn(g); g.restore(); g._c = null; }, Object.assign({ box, top: z + h }, o));
-  }
-};
 /* =============================================================================
  * 10. GAME  loop, clock, camera, hit-stop, shake, slow motion
  * ============================================================================= */
@@ -3022,12 +2945,8 @@ class Game {
      *  World's; [48, 0] for sideways only); snapY: true follows a followed body's height only when it lands (onGround)
      *  or nears the screen's edge (side-scrollers); frame(targets, { margin: 24, zoom: [min, max] or false }) keeps
      *  every one of them (anything with x, y, z) in view, centered between them and zoomed out (no further than min)
-     *  when they spread apart, until frame(null); free: a free camera (strategy, sims, board games): true or { keys: true,
-     *  edge: 10, drag: true, speed: 300, bounds: [x0, y0, x1, y1] }: the keys or a pad's stick pan it (input.move(), speed screen
-     *  pixels a second), the mouse at the screen's edge (within edge pixels), a drag (input.pan(): a finger on open
-     *  ground, a mouse's middle or right button) one to one; a zoom (wheel, pinch) zooms toward the pointer or the pinch;
-     *  its focus keeps to bounds (world x, y); focus() still moves it; in every view and turn; null (as it starts): off */
-    this.cam = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, tz: 0, smooth: .18, bounds: null, snap: true, room: null, moving: false, offset: null, window: null, snapY: false, free: null,
+     *  when they spread apart, until frame(null) */
+    this.cam = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, tz: 0, smooth: .18, bounds: null, snap: true, room: null, moving: false, offset: null, window: null, snapY: false,
       frame: (list, o = {}) => { this._framed = list && list.length ? { list, margin: o.margin === undefined ? 24 : o.margin, zoom: o.zoom === undefined ? [.5, 1] : o.zoom } : null; this.cam.snap = true; } };
     /** particles: dust, sparks, debris and text in the world; lights: canvas lighting (lights.enabled, lights.add in
      *  draw); r: the renderer handed to draw(r) (null when headless) */
@@ -3118,12 +3037,12 @@ class Game {
    * the player zooms the camera by a factor (1.1: 10% closer, .9: farther), as the wheel, - and = and a pinch do (a zoom
    * button of the game's own can): within the scene's camera.zoom range, kept as their setting (settings.zoom, on top of
    * the game's zoom), and noted at the top of the screen ('ZOOM 1.65x': the number a scene's camera.start takes). Does
-   * nothing where the scene doesn't let the player zoom. at: the screen point [x, y] a free camera keeps still (the
-   * wheel's pointer, a pinch's middle), the screen's middle when left out (a pad's trigger, a button). Returns the zoom
+   * nothing where the scene doesn't let the player zoom. at: where on the screen it was asked for, [x, y] (the wheel's
+   * pointer, a pinch's middle: input.zoomPoint() says it), or null (a pad's trigger, a button). Returns the zoom
    */
   zoomBy(k, at = null) {
     const R = this.zoomRange(), b = this._zoomBase; if (!R || !(k > 0) || !this._zoomStd()) return this.zoom;
-    this.input._zoomPt = at;   // (the point _freeCam zooms toward: one left from an old wheel turn would drag a trigger's zoom aside)
+    this.input._zoomPt = at;   // (zoomPoint()'s: one left from an old wheel turn would say a trigger's zoom was asked there)
     const lo = Math.max(ZOOM_PLAYER[0], R[0] / b), hi = Math.min(ZOOM_PLAYER[1], R[1] / b); if (lo > hi) return this.zoom;
     const f = clamp(clamp(+this.settings.zoom || 1, lo, hi) * k, lo, hi); this.settings.set('zoom', f);   // (one carried from a scene with more room starts at this one's end: every step moves it)
     const z = this._zoomTo || this.zoom; this.note(E.lang.upper(ENG(f <= lo + 1e-9 && k < 1 ? 'note.zoom_min' : f >= hi - 1e-9 && k > 1 ? 'note.zoom_max' : 'note.zoom', { zoom: z })), 1);
@@ -3331,7 +3250,7 @@ class Game {
    *  canvas */
   mouseGround() { const m = this.input.mouseScreen(); return m ? this.view.toGround(m[0], m[1]) : null; }
   /** run fn once after `seconds` of game time. Cleared on scene change, unless { keep: true } (a site's clock, a
-   *  watcher of the whole game: it outlives scenes, as a kept tween does). Returns { cancel() } */
+   *  watcher of the whole game: it outlives scenes). Returns { cancel() } */
   after(seconds, fn, o = {}) { const t = { at: this.time + seconds, fn, every: 0, dead: false, keep: !!o.keep }; this._timers.push(t); return { cancel() { t.dead = true; } }; }
   /** run fn every `seconds` of game time. Cleared on scene change, unless { keep: true }. Returns { cancel() } */
   every(seconds, fn, o = {}) { const t = { at: this.time + seconds, fn, every: Math.max(1e-3, seconds), dead: false, keep: !!o.keep }; this._timers.push(t); return { cancel() { t.dead = true; } }; }
@@ -3528,9 +3447,8 @@ class Game {
   }
   /**
    * switch scene: game.go('play', { level: 2 }). It fades through black (dithered) unless opts.fade is 0 (a cut) or another
-   * number of seconds; opts.fade can name a transition instead: 'black', 'white', 'wipe', 'iris', 'mosaic', 'swirl' or
-   * 'dissolve', each way taking opts.seconds (.4), round opts.at (iris and swirl: a world point { x, y, z }, which each
-   * scene's camera places, or [x, y] on the screen; its centre by default). With reduce motion each is a plain fade
+   * number of seconds; opts.fade 'white' fades through white instead ('black' is the plain fade), each way taking
+   * opts.seconds (.4)
    */
   go(name, data, o = {}) {
     if (this._booting) { this._bootGo = { name, data }; return; }   // (a boot step's go: that scene, when the boot ends)
@@ -3539,9 +3457,9 @@ class Game {
     let fade = o.fade === undefined ? this.fadeTime : o.fade, kind = null;
     if (typeof fade === 'string') {
       kind = fade; fade = o.seconds === undefined ? .4 : +o.seconds || 0;
-      if (kind !== 'black' && kind !== 'white' && !FADES[kind]) warn('fade:' + kind, 'game.go: no transition "' + kind + '" here (black, white, wipe, iris, mosaic, swirl, dissolve; a copy of the engine may drop them: the full engine has them): a fade through black');
+      if (kind !== 'black' && kind !== 'white') warn('fade:' + kind, 'game.go: no fade "' + kind + '" (black or white): a fade through black');
     }
-    if (fade > 0 && this.scene) this._fade = { t: 0, dur: fade, name, data, out: true, kind, at: o.at };
+    if (fade > 0 && this.scene) this._fade = { t: 0, dur: fade, name, data, out: true, kind };
     else { this._fade = null; this._next = { name, data }; }
   }
   _fadeStep(dt) {
@@ -3589,7 +3507,7 @@ class Game {
   }
   _step(dt) {
     if (this._next) { const nx = this._next; this._next = null; this._enter(nx.name, nx.data); }
-    const u = this._uDt != null ? this._uDt : dt, idt = this.timeScale > 0 ? dt : u; this._uDt = null;   // u: this step in the player's own time (slow motion and timeScale 0 don't touch it): the pad's cursor and a free camera run on it; input's clock keeps game time (a buffer in slow motion as long as before), the player's while time stands still
+    const u = this._uDt != null ? this._uDt : dt, idt = this.timeScale > 0 ? dt : u; this._uDt = null;   // u: this step in the player's own time (slow motion and timeScale 0 don't touch it): the pad's cursor runs on it; input's clock keeps game time (a buffer in slow motion as long as before), the player's while time stands still
     this.real += dt; this._shakeAmt *= Math.exp(-dt * 9); this.input.tick(idt, u); if (this._players) for (let i = 1; i < this._players.length; i++) this._players[i].tick(idt, u);   // (the other players: section 10j)
     this.audio._tick(false);   // (the music clock: a song on game.real plays on through a pause)
     for (const f of HOOKS.input) f(this, dt);
@@ -3630,29 +3548,7 @@ class Game {
       this.focus(t.x + dir[0] * f.lead, (t.y || 0) + dir[1] * f.lead, (t.z || 0) + f.z);
     }
     this.particles.update(dt);
-    if (this.cam.free) this._freeCam(u);   // (the player's time: a stopped sim's camera still pans)
     this._camStep(dt);
-  }
-  // a screen-pixel move [dx, dy] as the ground's (world x, y) at the zoom the player sees (during a zoom's preview, the goal)
-  _screenToGround(dx, dy) {
-    const v = this.view, k = this.zoom / (this._zoomTo || this.zoom);
-    return v.inv ? [(v.inv[0] * dx + v.inv[1] * dy) * k, (v.inv[2] * dx + v.inv[3] * dy) * k] : [dx / (v.ax || 1) * k, 0];
-  }
-  // cam.free: the keys and a stick, the screen's edges, a drag, a zoom toward its point; the focus kept to bounds
-  _freeCam(dt) {
-    const c = this.cam, F = c.free === true ? {} : c.free, I = this.input, S = this.screen, z = this._zoomTo || this.zoom;
-    let dx = 0, dy = 0, moved = false;
-    const cur = I.padCursor && I.lastDevice === 'gamepad';   // (the pad's cursor: its left stick is the cursor's, the right stick pans, the cursor at an edge pushes)
-    if (F.keys !== false && !(this.shell && this.shell.screen) && !I.stickOn) { const m = cur ? I.padAim || [0, 0] : I._mv(), sp = (F.speed || 300) * dt; dx += m[0] * sp; dy += m[1] * sp; }   // (a finger pans by its drag, not as a stick)
-    const p = I.pointer(), e = F.edge === undefined ? 10 : F.edge;
-    if (e > 0 && p && I.lastDevice !== 'touch' && (I.mouse.active || cur) && !I._fedAt) { const sp = (F.speed || 300) * dt; if (p[0] < e) dx -= sp; else if (p[0] > S.W - e) dx += sp; if (p[1] < e) dy -= sp; else if (p[1] > S.H - e) dy += sp; }
-    const pan = F.drag !== false && I.pan(); if (pan) { dx -= pan[0]; dy -= pan[1]; moved = true; }
-    if (dx || dy) { const [gx, gy] = this._screenToGround(dx, dy); c.tx += gx; c.ty += gy; moved = true; }
-    // a zoom keeps the world point under its pointer (or pinch) where it was: the focus moves toward it by (1 - 1/k) of the way
-    const was = c._freeZ || z; c._freeZ = z;
-    if (z !== was && F.zoomAt !== false) { const q = I.zoomPoint(); if (q) { const k = z / was, [gx, gy] = this._screenToGround((q[0] - S.W / 2) * (1 - 1 / k) * k, (q[1] - S.H / 2) * (1 - 1 / k) * k); c.tx += gx; c.ty += gy; moved = true; } }
-    const b = F.bounds; if (b) { c.tx = clamp(c.tx, b[0], b[2]); c.ty = clamp(c.ty, b[1], b[3]); }
-    if (moved) c.snap = true;
   }
   _frame() {
     if (this._next) { const nx = this._next; this._next = null; this._enter(nx.name, nx.data); }
@@ -3673,9 +3569,8 @@ class Game {
     });
     const fx = this._flash;
     if (fx) { const a = (1 - fx.t / fx.dur) * (fx.k === undefined ? 1 : fx.k); if (a <= 0) this._flash = null; else this.r.overlay(g => { const r = this.r; g.save(); if (E.style.trans === 'dither') { const pat = r._fadePattern(a * .85), c = mkCanvas(4, 4), cg = c.getContext('2d'); cg.drawImage(pat, 0, 0); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = fx.color; cg.fillRect(0, 0, 4, 4); g.fillStyle = g.createPattern(c, 'repeat'); } else { g.fillStyle = fx.color; g.globalAlpha = qa(a * .75); g.globalCompositeOperation = 'lighter'; } g.fillRect(0, 0, r.bw, r.bh); g.restore(); g._c = null; }); }
-    const fl = this._fadeLevel(), F = this._fade, T = fl > 0 && F.kind && !this.reduceMotion && !this.r.gpu && FADES[F.kind];
-    if (T) this.r.overlay(g => { T(g, fl, this.r, F); g._c = null; });
-    else if (fl > 0) this.r.overlay(g => { const r = this.r, c = F.kind === 'white' ? '#ffffff' : '#000000'; g.save(); if (E.style.trans === 'dither') g.fillStyle = g.createPattern(r._fadePattern(fl, c), 'repeat'); else { g.fillStyle = c; g.globalAlpha = Math.round(fl * 16) / 16; } g.fillRect(0, 0, r.bw, r.bh); g.restore(); g._c = null; });
+    const fl = this._fadeLevel(), F = this._fade;
+    if (fl > 0) this.r.overlay(g => { const r = this.r, c = F.kind === 'white' ? '#ffffff' : '#000000'; g.save(); if (E.style.trans === 'dither') g.fillStyle = g.createPattern(r._fadePattern(fl, c), 'repeat'); else { g.fillStyle = c; g.globalAlpha = Math.round(fl * 16) / 16; } g.fillRect(0, 0, r.bw, r.bh); g.restore(); g._c = null; });
     this.r._finish();
     if (!this.headless && !BOOT.played && !this._booting && (this._drawn = (this._drawn || 0) + 1) >= 2) BOOT._finish();   // play has begun (two frames drawn under the boot screen: the caches are warm; a headless game's has none)
   }
@@ -4048,109 +3943,6 @@ const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { 
 if (typeof document !== 'undefined' && document.getElementById && document.getElementById('e3-boot')) BOOT._open(null, null);
 
 /* =============================================================================
- * 10d. TWEENS AND SCRIPTS  motion and timing on game time (what Phaser calls tweens and timelines, Unity coroutines):
- *    game.tween(target, { x: 10 }, seconds, o) eases a target's numbers to new values; game.script(function* () { ... })
- *    runs a coroutine in the update step that waits at each yield (seconds, a condition, a tween, other scripts). Both
- *    pause with the game, stand still in hit-stop, slow with timeScale and end with the scene unless kept (o.keep): the
- *    same at every refresh rate, as the steps are.
- * ============================================================================= */
-const _jobs = g => g._jobs || (g._jobs = []);
-// each step: every tween and script made before it, then any script whose wait ended in it (a tween or a script it waits
-// on finished after it in the list) goes on in the same step
-HOOKS.step.push((g, dt) => {
-  const J = g._jobs; g._jobN = (g._jobN || 0) + 1; if (!J || !J.length) return;
-  const n = J.length; for (let i = 0; i < n; i++) if (!J[i].done) J[i]._step(dt);
-  for (let k = 0, more = true; more && k < 8; k++) { more = false; for (const j of J) if (!j.done && j._w && j._w(0)) { j._go(); more = true; } }
-  prune(J, j => j.done);
-});
-HOOKS.enter.push(g => { const J = g._jobs; if (J) for (const j of J.slice()) if (!j.keep) j.cancel(); });
-class Tween {
-  /** a tween, made by game.tween: done (it ended, or was cancelled), cancel(); a script can yield it */
-  constructor(game, target, to, seconds, o = {}) {
-    /** target: what it moves; to: the values it moves them to; keep: it outlives the scene; done: it ended, or was
-     *  cancelled */
-    this.target = target; this.to = to; this.keep = !!o.keep; this.done = false;
-    this._g = game; this._dur = Math.max(0, +seconds || 0); this._t = -(+o.delay || 0); this._from = null; this._k = 0; this._yoyo = !!o.yoyo; this._onDone = o.onDone || null;
-    this._left = o.repeat === undefined ? 0 : o.repeat < 0 ? Infinity : o.repeat;
-    const e = o.ease === undefined ? 'outQuad' : o.ease;
-    this._ease = typeof e === 'function' ? e : ease[e] || (warn('ease:' + e, 'unknown ease "' + e + '": E.ease has ' + Object.keys(ease).join(', ')), ease.outQuad);
-  }
-  _step(dt) {
-    if ((this._t += dt) < 0) return;
-    const D = this._dur, T = this.target;
-    if (!this._from) { this._from = {}; for (const k in this.to) this._from[k] = +T[k] || 0; }
-    const end = this._t >= D - 1e-9;   // (the steps' rounding: 30 of 1/120 s are a quarter second)
-    if (end && this._left > 0) { this._left--; this._k++; this._t = D > 0 ? Math.max(0, this._t - D) : 0; }
-    else if (end) {   // the end: exactly its values (or where it started, a yoyo's odd play)
-      const back = this._yoyo && this._k % 2; for (const k in this.to) T[k] = back ? this._from[k] : this.to[k];
-      this.done = true; if (this._onDone) try { this._onDone(T); } catch (e) { this._g.fail('tween onDone', e); }
-      return;
-    }
-    const u = D > 0 ? Math.min(1, this._t / D) : 1, v = this._ease(this._yoyo && this._k % 2 ? 1 - u : u);
-    for (const k in this.to) T[k] = this._from[k] + (this.to[k] - this._from[k]) * v;
-  }
-  /** stop it where it is (no onDone) */
-  cancel() { this.done = true; }
-}
-/**
- * ease target's numbers to new values over seconds of game time: game.tween(door, { y: 40 }, .5, { ease: 'outBack',
- * delay, repeat (more plays; -1 forever), yoyo (every other play runs back), onDone(target), keep (outlive the scene) }).
- * ease: a name in E.ease ('outQuad' by default) or a function of u 0..1. It starts from the values the target has once
- * its delay is over. Returns the Tween: tween.done, tween.cancel()
- */
-Game.prototype.tween = function (target, to, seconds, o) { const t = new Tween(this, target, to, seconds, o); _jobs(this).push(t); return t; };
-// what a script's yield waits for, as a function of the step's dt that is true once it is over (called with 0 at once)
-const _waitFor = (sc, w) => {
-  if (w == null) { const g = sc._g, s = g._jobN || 0; return () => (g._jobN || 0) > s; }   // yield; : the next step
-  if (typeof w === 'number') { let left = w; return dt => (left -= dt) <= 1e-9; }
-  if (w instanceof Tween || w instanceof Script) return () => w.done;
-  if (typeof w === 'function' && !/Generator/.test(w.constructor && w.constructor.name)) return () => !!w();
-  if (typeof w === 'function' || typeof w.next === 'function') { const k = new Script(sc._g, w, { keep: sc.keep }); _jobs(sc._g).push(k); sc._kids.push(k); return () => k.done; }
-  if (typeof w.until === 'function') return () => !!w.until();
-  const L = Array.isArray(w) ? w : w.all || w.any;
-  if (L) { const f = L.map(x => _waitFor(sc, x)), got = f.map(() => false), any = !!w.any; return dt => { f.forEach((x, i) => { if (!got[i]) got[i] = x(dt); }); return any ? got.some(Boolean) : got.every(Boolean); }; }
-  warn('script:yield', 'a script yielded something it cannot wait for (seconds, a condition, a tween, a script, a generator, E.until, E.all, E.any): it waits one step');
-  return _waitFor(sc, null);
-};
-class Script {
-  /** a script, made by game.script: done (it returned, or was cancelled), value (what it returned), cancel(); another
-   *  script can yield it */
-  constructor(game, fn, o = {}) {
-    /** keep: it outlives the scene; done: it returned, or was cancelled; value: what it returned */
-    this.keep = !!o.keep; this.done = false; this.value = undefined; this._g = game; this._kids = []; this._w = null;
-    this._it = typeof fn === 'function' ? fn(game) : fn;
-    if (!this._it || typeof this._it.next !== 'function') { warn('script', 'game.script needs a generator: game.script(function* () { yield .5; ... })'); this.done = true; return; }
-    this._go();
-  }
-  _step(dt) { if (!this._w || this._w(dt)) this._go(); }
-  // run it to its next yield that has to wait (each one already over runs on at once)
-  _go() {
-    for (let n = 0; n < 1e4 && !this.done; n++) {
-      let r; try { r = this._it.next(); } catch (e) { this.done = true; this._g.fail('script', e); return; }
-      if (r.done) { this.done = true; this.value = r.value; return; }
-      this._w = _waitFor(this, r.value); if (!this._w(0)) return;
-    }
-  }
-  /** stop it, and the scripts it is waiting on (its finally blocks run) */
-  cancel() { if (this.done) return; this.done = true; for (const k of this._kids) k.cancel(); try { this._it.return(); } catch (e) { /* it was running, or its finally threw */ } }
-}
-/**
- * run a coroutine on game time, in the update step: game.script(function* (game) { yield .5; yield E.until(() =>
- * door.open); yield game.tween(cam, { y: 0 }, 1); yield E.all([a, b]); ... }, { keep }). Each yield waits: a number
- * (seconds), nothing (one step), a condition (a function, or E.until(fn)), a tween or script (until it is done), a
- * generator (run as a script of its own, and waited for), E.all([...]) or E.any([...]) (each of these). It runs at once
- * to its first yield. Cutscenes, boss patterns, wave timelines, tutorials, attract modes. Returns the Script
- */
-Game.prototype.script = function (fn, o) { const s = new Script(this, fn, o); _jobs(this).push(s); return s; };
-/** a script's wait until fn() is true: yield E.until(() => door.open) */
-E.until = fn => ({ until: fn });
-/** a script's wait for every one of its waits (seconds, conditions, tweens, scripts): yield E.all([a, b]) */
-E.all = list => ({ all: list });
-/** a script's wait for the first of its waits to be over: yield E.any([boss.script, 30]) */
-E.any = list => ({ any: list });
-Object.assign(E, { Tween, Script });
-
-/* =============================================================================
  * 10e. PATHS  a line through points, measured by distance along it: moving platforms, enemy dives and waves, a race's
  *    racing line and its racers' progress, rails, camera tracks.
  * ============================================================================= */
@@ -4202,183 +3994,6 @@ class Path {
   }
 }
 E.Path = Path;
-
-/* =============================================================================
- * 10f. TRANSITIONS  the ways from one scene to the next besides a fade: game.go(name, data, { fade: 'wipe' | 'iris' |
- *    'mosaic' | 'swirl' | 'dissolve', seconds, at }). Each is drawn over the finished picture, out of the old scene and
- *    into the new one (k: 0 clear .. 1 covered); reduce motion makes each a plain fade.
- * ============================================================================= */
-Object.assign(FADES, {
-  wipe(g, k, r, F) {   // a band sweeping left to right, its edge dithered
-    const W = r.bw, H = r.bh, e = 8, x = Math.round(F.out ? k * (W + e) - e : (1 - k) * (W + e));
-    if (F.out) px.rect(g, 0, 0, Math.max(0, x), H, '#000000'); else px.rect(g, x, 0, Math.max(0, W - x), H, '#000000');
-    g.save(); g.fillStyle = g.createPattern(r._fadePattern(.5), 'repeat'); g.fillRect(F.out ? x : x - e, 0, e, H); g.restore();
-  },
-  iris(g, k, r, F) {   // a circle closing on a point (and opening from it)
-    const [cx, cy] = _fadeAt(r, F), W = r.bw, H = r.bh, R = (1 - k) * Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
-    px.col(g, '#000000');
-    for (let y = 0; y < H; y++) { const dy = y + .5 - cy, hw = R > Math.abs(dy) ? Math.sqrt(R * R - dy * dy) : -1, a = Math.round(cx - hw), b = Math.round(cx + hw); if (hw < 0) g.fillRect(0, y, W, 1); else { if (a > 0) g.fillRect(0, y, a, 1); if (b < W) g.fillRect(b, y, W - b, 1); } }
-  },
-  mosaic(g, k, r) {   // blocks growing to 16 pixels, darkening as they go
-    const W = r.bw, H = r.bh, b = 1 + Math.round(k * 15), tw = Math.ceil(W / b), th = Math.ceil(H / b);
-    const t = r._mosaic || (r._mosaic = mkCanvas(8, 8)); if (t.width < tw || t.height < th) { t.width = Math.max(t.width, tw); t.height = Math.max(t.height, th); }
-    const tg = ctx2d(t); tg.clearRect(0, 0, t.width, t.height); tg.drawImage(g.canvas, 0, 0, W, H, 0, 0, tw, th);
-    g.save(); g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, tw, th, 0, 0, tw * b, th * b); g.fillStyle = '#000000'; g.globalAlpha = qa(k * k); g.fillRect(0, 0, W, H); g.restore();
-  },
-  swirl(g, k, r, F) {   // the picture twisting round a point as it darkens
-    const W = r.bw, H = r.bh, [cx, cy] = _fadeAt(r, F), R = Math.hypot(W, H) / 2, img = g.getImageData(0, 0, W, H), src = img.data.slice(), d = img.data, tw = k * 5, fade = 1 - k * k;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy), a = tw * Math.max(0, 1 - l / R) ** 2, c = Math.cos(a), s = Math.sin(a);
-      const sx = Math.round(cx + dx * c - dy * s), sy = Math.round(cy + dx * s + dy * c), o = (y * W + x) * 4, i = (clamp(sy, 0, H - 1) * W + clamp(sx, 0, W - 1)) * 4;
-      d[o] = src[i] * fade; d[o + 1] = src[i + 1] * fade; d[o + 2] = src[i + 2] * fade; d[o + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-  },
-  dissolve(g, k, r) {   // pixel by pixel, in a fixed scattered order
-    const q = Math.round(k * 32), pat = r._stamp('dissolve' + q, () => { const c = mkCanvas(32, 32), cg = c.getContext('2d'); cg.fillStyle = '#000'; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (hash2(x, y) < q / 32) cg.fillRect(x, y, 1, 1); return c; });
-    g.save(); g.fillStyle = g.createPattern(pat, 'repeat'); g.fillRect(0, 0, r.bw, r.bh); g.restore();
-  }
-});
-// where iris and swirl centre: go's at (a world point, or [x, y] on the screen), or the screen's centre
-const _fadeAt = (r, F) => { const a = F.at; return Array.isArray(a) ? a : a ? r.w(a.x || 0, a.y || 0, a.z || 0) : [r.W / 2, r.H / 2]; };
-
-/* =============================================================================
- * 10g. WEATHER  game.weather = { kind: 'rain' | 'snow' | 'ash' | 'leaves' | 'sand', amount: 0..1 (.5), wind: -1..1,
- *    lightning: 0..1 } (null: clear skies). It falls through the world's height in ground views and in three layers in
- *    side and flat views, lands on the floor (particles.ground: a side view's platforms) and splashes or settles; with
- *    lightning, flashes (the player's Screen flashes) and thunder. Cosmetic: its own seeded stream (never Math.random,
- *    so replays and the game's randomness are untouched), its drops pooled, stepped on game time. It ends with the scene:
- *    set it in the scene's enter.
- * ============================================================================= */
-/** the kinds of weather: n drops at amount 1, fall speed (world units a second), colors, streak (seconds of motion a
- *  drop's line shows), sway, rest (seconds it lies where it lands), splash, wind (how hard the wind pushes it), size, big
- *  (the share a pixel bigger). Add your
- *  own: E.WEATHER.embers = { ... } */
-const WEATHER = {
-  rain: { n: 260, fall: 300, colors: ['#9fb6dc', '#c8d8f0'], streak: .03, splash: true, wind: 1 },
-  snow: { n: 280, fall: 30, colors: ['#ffffff', '#e8f0fa'], sway: 10, rest: .6, wind: 1, big: .55 },
-  ash: { n: 200, fall: 20, colors: ['#d0c8c8', '#a09898', '#ff8a40'], sway: 6, wind: .8, big: .35 },
-  leaves: { n: 56, fall: 28, colors: ['#c8642a', '#e0a040', '#8a5a2a', '#a8b040'], sway: 24, rest: 1, size: 2, wind: 1.2 },
-  sand: { n: 220, fall: 12, colors: ['#d8b878', '#c8a060'], streak: .05, wind: 3 }
-};
-E.WEATHER = WEATHER;
-const WX_TOP = 150, WX_LAYERS = [[.45, .6, 1], [1, 1, 1], [1.7, 1.5, 2]];   // the drops' height in ground views; side and flat views' layers: [parallax, speed, size]
-HOOKS.enter.push((g, old) => { if (old) g.weather = null; });
-HOOKS.step.push((g, dt) => {
-  const w = g.weather, S = g._wx; if (!w || !w.kind) { if (S) S.drops.length = 0; return; }
-  const K = WEATHER[w.kind]; if (!K) { warn('weather:' + w.kind, 'unknown weather "' + w.kind + '": ' + Object.keys(WEATHER).join(', ')); return; }
-  _wxStep(g, g._wx || (g._wx = { R: rng(0x5eed), drops: [], t: 0, bolt: 0, flick: 0, thunder: 0 }), w, K, dt);
-});
-HOOKS.draw.push((g, r, ctx) => { const w = g.weather, S = g._wx; if (w && w.kind && S && WEATHER[w.kind]) _wxDraw(g, r, ctx, S, w, WEATHER[w.kind]); });
-// the world box the screen shows: side views [x0, 0, x1, 0, z0, z1]; ground views the ground under the screen [x0, y0,
-// x1, y1]
-const _wxBox = g => {
-  const v = g.view, c = g.cam, W = g.W, H = g.H;
-  if (v.isSide) return [(c.x - 20) / v.ax, 0, (c.x + W + 20) / v.ax, 0, (c.y + H) / v.bz, (c.y - 20) / v.bz];
-  const pts = [[0, 0], [W, 0], [0, H], [W, H]].map(([sx, sy]) => v.toGround(c.x + sx, c.y + sy) || [0, 0]);
-  return [Math.min(...pts.map(p => p[0])) - 16, Math.min(...pts.map(p => p[1])) - 16, Math.max(...pts.map(p => p[0])) + 16, Math.max(...pts.map(p => p[1])) + 16];
-};
-function _wxStep(g, S, w, K, dt) {
-  const R = S.R, v = g.view, mode = v.pitchDeg >= 70 ? 'flat' : v.isSide ? 'side' : 'world', n = Math.round(clamp(w.amount === undefined ? .5 : w.amount, 0, 1) * K.n), D = S.drops;
-  const box = _wxBox(g), wind = (w.wind || 0) * 60 * (K.wind || 1), ground = g.particles.ground, W = g.W, H = g.H;
-  const dcx = S.cx === undefined ? 0 : g.cam.x - S.cx; S.cx = g.cam.x; S.t += dt;
-  // a drop starting from the top, in the screen's box (or anywhere in its height: the first ones fill the sky at once)
-  const spawn = (d, any) => {
-    d.layer = mode === 'world' ? 1 : (R() * 3) | 0; d.c = K.colors[(R() * K.colors.length) | 0]; d.k = .8 + R() * .4; d.ph = R() * TAU; d.rest = 0; d.s = (K.size || 1) + (K.big && R() < K.big ? 1 : 0);
-    if (mode === 'world') { const q = v.toGround(g.cam.x + R() * W, g.cam.y + R() * H) || [0, 0]; d.x = q[0]; d.y = q[1]; }   // (it lands on a point of the screen)
-    if (mode === 'world' || (mode === 'side' && d.layer === 1)) {
-      if (mode === 'side') { d.x = lerp(box[0], box[2], R()); d.y = 0; }
-      d.fl = ground ? ground(d.x, d.y, mode === 'side' ? box[5] : WX_TOP) || 0 : 0;
-      const top = mode === 'side' ? box[5] : d.fl + WX_TOP; d.z = any ? lerp(d.fl, top, R()) : top;
-    } else { d.x = R() * W; d.y = any ? R() * H : -4; d.z = d.fl = undefined; }
-  };
-  while (D.length < n) { const d = {}; spawn(d, true); D.push(d); }
-  D.length = n;
-  for (const d of D) {
-    if (d.rest > 0) { if ((d.rest -= dt) <= 0) spawn(d, false); continue; }
-    const sway = K.sway ? Math.sin(S.t * 2 + d.ph) * K.sway : 0;
-    if (d.z !== undefined) {
-      d.x += (wind + sway) * dt; d.z -= K.fall * d.k * dt;
-      if (d.x < box[0] || d.x > box[2] || (mode === 'world' && (d.y < box[1] || d.y > box[3]))) { d.x = wrap(d.x, box[0], box[2]); if (mode === 'world') d.y = wrap(d.y, box[1], box[3]); d.fl = ground ? ground(d.x, d.y, d.z) || 0 : 0; }
-      if (mode === 'side' && d.z < box[4] - 16) spawn(d, false);   // (fell past the bottom of the screen: a pit)
-      else if (d.z <= d.fl) { d.z = d.fl; d.rest = K.splash ? .12 : K.rest || 0; if (!d.rest) spawn(d, false); }
-    } else {
-      const L = WX_LAYERS[d.layer];
-      d.x = wrap(d.x + ((wind + sway) * L[1] * dt) - dcx * L[0], -8, W + 8); d.y += K.fall * d.k * L[1] * dt;
-      if (d.y > H + 4) spawn(d, false);
-    }
-  }
-  // lightning: a flash, a second flicker, then thunder after the light
-  const L = w.lightning || 0;
-  if (L > 0) {
-    if (S.bolt <= 0) S.bolt = (3 + R() * 9) / L;
-    if ((S.bolt -= dt) <= 0) { g.flash('#e4ecff', .14, .9); S.flick = .12; S.thunder = .3 + R() * .9; S.bolt = (3 + R() * 9) / L; }
-    if (S.flick > 0 && (S.flick -= dt) <= 0) g.flash('#e4ecff', .1, .6);
-    if (S.thunder > 0 && (S.thunder -= dt) <= 0) g.audio.sfx('boom', { pitch: .45 + R() * .2, vol: .8 });
-  }
-}
-function _wxDraw(g, r, ctx, S, w, K) {
-  const draw = () => {
-    for (const d of S.drops) {
-      const L = WX_LAYERS[d.layer], sz = (d.s || 1) * (d.z !== undefined ? 1 : L[2]), wx = (w.wind || 0) * 60 * (K.wind || 1);
-      let x, y, x2, y2;
-      if (d.z !== undefined) { [x, y] = r.w(d.x, d.y, d.z); if (K.streak && !d.rest) [x2, y2] = r.w(d.x - wx * K.streak, d.y, d.z + K.fall * K.streak); }
-      else { x = d.x; y = d.y; if (K.streak) { x2 = x - wx * K.streak * L[1]; y2 = y - K.fall * K.streak * L[1]; } }
-      if (x < -12 || y < -40 || x > r.bw + 12 || y > r.bh + 12) continue;
-      if (d.rest > 0) { if (K.splash) { px.dot(ctx, x - 2, y - 1, d.c); px.dot(ctx, x + 2, y - 1, d.c); px.dot(ctx, x, y - 2, d.c); } else px.rect(ctx, x, y, sz, 1, d.c); continue; }
-      if (x2 !== undefined) px.line(ctx, x, y, x2, y2, d.c, sz > 1 ? 2 : 1);
-      else if (K.sway && sz > 1) { const f = Math.sin(S.t * 6 + d.ph) > 0; px.rect(ctx, x, y, f ? 2 : 1, f ? 1 : 2, d.c); }
-      else px.rect(ctx, x, y, sz, sz, d.c);
-    }
-  };
-  if (useAlpha(ctx) && K.streak) px.blend(ctx, .75, 'normal', draw); else draw();
-}
-
-/* =============================================================================
- * 10h. INPUT SEQUENCES  moves made of several inputs in a row (a fighter's special moves, a cheat code, a rhythm
- *    pattern), read from input.history: the last second of directions and presses, which an input display can draw too.
- *    Numpad notation names directions as the keys of a number pad, for a fighter facing right: 1 down-back, 2 down, 3
- *    down-forward, 4 back, 5 neutral, 6 forward, 7 up-back, 8 up, 9 up-forward; facing left mirrors them.
- * ============================================================================= */
-const _DIRS = ['up', 'down', 'left', 'right'], _PAD = { 0: 5, 1: 8, 2: 2, 4: 4, 8: 6, 5: 7, 9: 9, 6: 1, 10: 3 };   // direction bits (up 1, down 2, left 4, right 8) -> numpad, facing right
-HOOKS.input.push(g => { for (const I of g._players || [g.input]) {   // (each player's own history: game.players)
-  const H = I._hist || (I._hist = []); let b = 0;
-  for (let i = 0; i < 4; i++) if (I.map[_DIRS[i]] && I.down(_DIRS[i])) b |= 1 << i;
-  if (b & 3) b = (b & 3) === 3 ? b & ~3 : b; if ((b & 12) === 12) b &= ~12;   // (both ways at once: neither)
-  const last = H[H.length - 1], pressed = [...I._now].filter(a => !_DIRS.includes(a));
-  if (!last || last._b !== b || pressed.length) H.push({ t: I.clock, dir: _PAD[b] || 5, pressed, _b: b });
-  while (H.length > 2 && H[1].t < I.clock - 1) H.shift();
-} });
-// one step of a sequence, 'down+right' or 'attack' or 'down+attack': the directions it holds (bits) and the buttons pressed
-const _seqStep = s => { let b = 0, dirs = false; const btn = []; for (const p of String(s).split('+')) { const i = _DIRS.indexOf(p); if (i >= 0) { b |= 1 << i; dirs = true; } else if (p === 'neutral') dirs = true; else if (p) btn.push(p); } return { b, dirs, btn }; };
-/**
- * true on the step a sequence of inputs ends, each one after the last within window seconds (.5) of the first:
- * input.sequence(['down', 'down+right', 'right', 'attack']). A step names actions joined by +: its directions are held
- * exactly as it says (up, down, left, right; 'neutral' for none) as they change to that, its buttons pressed. A cheat
- * code: input.sequence(['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'kick', 'attack'], { window: 3 })
- */
-Input.prototype.sequence = function (steps, o = {}) {
-  const H = this._hist, n = steps.length; if (!H || !H.length || !n) return false;
-  const win = o.window === undefined ? .5 : o.window, last = H[H.length - 1], now = this.clock;
-  if (last.t !== now) return false;
-  const ok = (st, k) => { const h = H[k]; if (st.dirs && h._b !== st.b) return false; if (st.btn.length) return st.btn.every(a => h.pressed.includes(a)); return k === 0 || H[k - 1]._b !== h._b; };
-  const S = steps.map(_seqStep); let i = n - 1, k = H.length - 1; if (!ok(S[i], k)) return false;
-  if (S[i].dirs || !S[i - 1] || S[i - 1].btn.length) k--;   // (a button may land on the step its motion ends)
-  for (i--; i >= 0 && k >= 0; k--) { if (now - H[k].t > win) return false; if (ok(S[i], k)) i--; }
-  return i < 0;
-};
-/**
- * a fighter's move in numpad notation, mirrored by facing: input.motion('236', 'attack', { facing: hero.facing, window })
- * is a quarter circle forward and punch (down, down-forward, forward, attack: a fireball); '623' a dragon punch, '41236'
- * a half circle. facing: 1 (right, the default) or -1. button: an action, 'attack+kick', or none (the motion alone)
- */
-Input.prototype.motion = function (digits, button, o = {}) {
-  const fw = (o.facing || 1) < 0 ? 'left' : 'right', bk = fw === 'left' ? 'right' : 'left';
-  const D = { 1: 'down+' + bk, 2: 'down', 3: 'down+' + fw, 4: bk, 5: 'neutral', 6: fw, 7: 'up+' + bk, 8: 'up', 9: 'up+' + fw };
-  const steps = String(digits).split('').map(c => D[c]).filter(Boolean);
-  if (button) steps.push(button);
-  return this.sequence(steps, Object.assign({ window: .45 }, o));
-};
 
 /* =============================================================================
  * 10i. CAMERA WINDOW AND FRAMING  game.cam.window (a dead zone), cam.snapY (height on landing), cam.frame(targets)
@@ -4555,130 +4170,6 @@ HOOKS.frame = (game, shx, shy) => {
   r.viewport = null; r._items.length = 0; r._decals.length = 0; r._overlays.length = 0; r._only = true;
   r.overlay(g => { for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); } });
   if (sc && sc.hud) sc.hud(r);
-};
-
-/* =============================================================================
- * 10k. SAVE SLOTS  game.saves: three slots and an autosave, each holding the game's own data with its place, time
- *    played and level, as Dragon Quest's adventure log and Final Fantasy's save screen do. A save is versioned (the
- *    game's version of its data, migrate for older ones); nothing here throws, and when storage is blocked play goes
- *    on with the saves kept for the visit (a headless game keeps them in memory only).
- *      game.saves.write = () => ({ data: { hero, flags }, place: 'Brightwater', level: hero.lv });   // what a save holds
- *      game.saves.read = save => { hero = save.data.hero; ... };                                    // what a load does
- *      game.saves.save(0); game.saves.load(0); game.saves.copy(0, 1); game.saves.erase(1); game.saves.autosave();
- *      game.saves.list()   // the slots, autosave first: [{ slot: 'auto' | 0 | 1 | 2, empty, place, level, time, at, damaged, newer }]
- *    new E.Game({ menu: { saves: true } }) puts Save (while saves.canSave: a JRPG sets it at a save point) and Load in
- *    the pause menu, each opening the standard screen (the slots with their place, level and time; save, load, copy and
- *    erase, asking before a save is lost); game.saves.show('save' | 'load') opens it from a game's own menu or title.
- *    menu: { saves: { slots: 3, version: 2, migrate(data, from) { ...; return data; } } } sets them.
- * ============================================================================= */
-const SAVE_FORMAT = 1;   // the record's own shape: { v, version, data, place, level, time, at }
-class Saves {
-  /** game.saves (made when first read): o is menu.saves ({ slots, version, migrate, write, read }) */
-  constructor(game, o) {
-    o = o && typeof o === 'object' ? o : {};
-    /** game: its game; slots: how many slots besides the autosave (3); version: the game's version of its data (1),
-     *  saved with each save; migrate(data, from): an older version's data brought up to this one (or null: kept as it
-     *  is); write(): what a save holds ({ data, place, level }); read(save): what a load does with { data, place,
-     *  level, time, slot } */
-    this.game = game; this.slots = o.slots || 3; this.version = o.version || 1; this.migrate = o.migrate || null; this.write = o.write || null; this.read = o.read || null;
-    /** canSave: the pause menu offers Save (a JRPG turns it off away from save points); played: seconds played in the
-     *  game's scenes (paused time and titles left out), saved with each save and set by a load; blocked: storage
-     *  refused a save (they last for the visit) */
-    this.canSave = true; this.played = 0; this.blocked = false;
-    this._mem = {};   // each slot's record as text, this visit's (what storage refused stays here)
-  }
-  _key(slot) { return 'save:' + (this.game.o.id || pageKey()) + ':' + slot; }
-  _ok(slot) { return slot === 'auto' || (Number.isInteger(slot) && slot >= 0 && slot < this.slots); }
-  _raw(slot) {
-    if (slot in this._mem) return this._mem[slot];
-    if (this.game.headless) return null;
-    try { return localStorage.getItem('my3d2dge:' + this._key(slot)); } catch (e) { return null; }
-  }
-  _put(slot, text) {
-    this._mem[slot] = text; if (this.game.headless) return true;
-    try { if (text === null) localStorage.removeItem('my3d2dge:' + this._key(slot)); else localStorage.setItem('my3d2dge:' + this._key(slot), text); return true; }
-    catch (e) { if (!this.blocked) warn('saves:blocked', 'game.saves: storage is blocked or full: the saves last for this visit'); this.blocked = true; return false; }
-  }
-  /** a slot's save as it is stored, checked: null when empty; { slot, damaged: true } when it can't be read; { newer:
-   *  true } from a newer version of the game; else { slot, data, place, level, time, at (the date saved), version } */
-  get(slot) {
-    if (!this._ok(slot)) return null;
-    const t = this._raw(slot); if (t === null || t === undefined) return null;
-    let s; try { s = JSON.parse(t); } catch (e) { s = null; }
-    if (!s || typeof s !== 'object' || s.v !== SAVE_FORMAT || !('data' in s)) return { slot, damaged: true };
-    const out = { slot, data: s.data, place: typeof s.place === 'string' ? s.place : '', level: s.level === undefined ? null : s.level, time: +s.time || 0, at: +s.at || 0, version: +s.version || 1 };
-    if (out.version > this.version) out.newer = true;
-    return out;
-  }
-  /** every slot, the autosave first: [{ slot, empty, place, level, time, at, damaged, newer }] (a menu's rows) */
-  list() { return ['auto'].concat(Array.from({ length: this.slots }, (_, i) => i)).map(slot => Object.assign({ slot, empty: false }, this.get(slot) || { empty: true })); }
-  /** save to a slot (0.., or 'auto'): o ({ data, place, level }) or what write() gives. Returns true when it is kept
-   *  (in storage, or for the visit when storage is blocked: blocked tells), false when there was nothing to save */
-  save(slot, o) {
-    if (!this._ok(slot)) { warn('saves:slot:' + slot, 'game.saves: no slot ' + slot + ' (0 to ' + (this.slots - 1) + ', or "auto")'); return false; }
-    if (!o && this.write) try { o = this.write(slot); } catch (e) { this.game.fail('saves.write', e); return false; }
-    if (!o || !('data' in o)) { warn('saves:write', 'game.saves: nothing to save: give save(slot, { data, place, level }) or set saves.write'); return false; }
-    let text; try { text = JSON.stringify({ v: SAVE_FORMAT, version: this.version, data: o.data, place: o.place || '', level: o.level === undefined ? null : o.level, time: Math.round(this.played * 10) / 10, at: Date.now() }); }
-    catch (e) { this.game.fail('saves.save', e); return false; }
-    this._put(slot, text); return true;
-  }
-  /** save to the autosave (what write() gives) */
-  autosave(o) { return this.save('auto', o); }
-  /** load a slot: its data brought up to this version (migrate), played set from it, read(save) called. Returns the save
-   *  ({ data, place, level, time, slot }), or null when the slot is empty, damaged or from a newer version */
-  load(slot) {
-    const s = this.get(slot); if (!s || s.damaged || s.newer) return null;
-    if (s.version < this.version && this.migrate) try { s.data = this.migrate(s.data, s.version); } catch (e) { this.game.fail('saves.migrate', e); return null; }
-    this.played = s.time;
-    if (this.read) try { this.read(s); } catch (e) { this.game.fail('saves.read', e); return null; }
-    return s;
-  }
-  /** copy a slot's save onto another (over what is there); false when the first is empty */
-  copy(from, to) { if (!this._ok(from) || !this._ok(to)) return false; const t = this._raw(from); if (t === null || t === undefined) return false; this._put(to, t); return true; }
-  /** erase a slot */
-  erase(slot) { if (this._ok(slot)) this._put(slot, null); }
-  /** is there any save to load (a title's Continue)? */
-  get any() { return this.list().some(s => !s.empty && !s.damaged && !s.newer); }
-  /** the most recent save that loads, or null (a title's Continue loads it) */
-  latest() { return this.list().filter(s => !s.empty && !s.damaged && !s.newer).sort((a, b) => b.at - a.at)[0] || null; }
-  /** open the standard save screen over the game (E.Shell's): 'save' (to a slot) or 'load'; done(save) after a load or
-   *  a save. False without a menu (a headless game, menu: false) */
-  show(mode = 'load', done) {
-    const sh = this.game.shell; if (!sh || !sh._menu()) return false;
-    const T = s => { const m = Math.floor(s.time / 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
-    const name = slot => slot === 'auto' ? ENG('saves.auto') : ENG('saves.slot', { n: slot + 1 }), lost = s => ENG('saves.lost', { what: about(s) });
-    const about = s => s.empty ? ENG('saves.empty') : s.damaged ? ENG('saves.damaged') : s.newer ? ENG('saves.newer') : [s.place, s.level !== null ? ENG('saves.level', { level: s.level }) : '', T(s), s.at ? E.lang.date(new Date(s.at)) : ''].filter(Boolean).join(' · ');
-    const page = () => sh.show('saves', { kicker: ENG(mode === 'save' ? 'saves.save' : 'saves.load'), title: ENG(mode === 'save' ? 'saves.title_save' : 'saves.title_load'), text: this.blocked ? ENG('saves.blocked') : '',
-      actions: this.list().filter(s => mode === 'load' || s.slot !== 'auto').map(s => ({ label: name(s.slot) + ' — ' + about(s), fn: () => slot(s) })).concat([[ENG('shell.back'), () => sh.back()]]) });
-    const ask = (title, text, label, fn) => sh.show('confirm', { kicker: ENG('saves.save'), title, text, actions: [{ label: ENG('shell.keep_it'), fn: () => sh.back() }, { label, fn: () => { sh.back(); fn(); } }] });
-    const saved = () => { sh.toast(ENG('saves.saved'), name(this._last)); if (done) done(this.get(this._last)); };
-    const slot = s => {
-      const acts = [];
-      if (mode === 'save' && s.slot !== 'auto') acts.push({ label: ENG('saves.save_here'), primary: true, fn: () => {
-        const go = () => { this._last = s.slot; this.save(s.slot); page(); saved(); };
-        if (s.empty) { sh.back(); go(); } else ask(ENG('saves.save_over', { slot: name(s.slot) }), lost(s), ENG('saves.save_over_it'), () => { sh.back(); go(); });
-      } });
-      if (mode === 'load' && !s.empty) acts.push({ label: ENG('saves.load'), primary: true, disabled: s.damaged || s.newer, fn: () => { const r = this.load(s.slot); sh.hide(); if (r) { sh.toast(ENG('saves.loaded'), name(s.slot)); if (done) done(r); } } });
-      if (!s.empty) acts.push({ label: ENG('saves.copy_to'), fn: () => sh.show('saves-copy', { kicker: ENG('saves.copy'), title: ENG('saves.copy_title', { slot: name(s.slot) }), actions: this.list().filter(t => t.slot !== 'auto' && t.slot !== s.slot).map(t => ({ label: name(t.slot) + ' — ' + about(t), fn: () => {
-        const go = () => { this.copy(s.slot, t.slot); sh.back(); sh.back(); page(); };
-        if (t.empty) go(); else ask(ENG('saves.copy_over', { slot: name(t.slot) }), lost(t), ENG('saves.copy_over_it'), go);
-      } })).concat([[ENG('shell.back'), () => sh.back()]]) }) });
-      if (!s.empty) acts.push({ label: ENG('saves.erase'), fn: () => ask(ENG('saves.erase_title', { slot: name(s.slot) }), lost(s), ENG('saves.erase_it'), () => { this.erase(s.slot); sh.back(); page(); }) });
-      acts.push([ENG('shell.back'), () => sh.back()]);
-      sh.show('saves-slot', { kicker: ENG(mode === 'save' ? 'saves.save' : 'saves.load'), title: name(s.slot), text: about(s), actions: acts });
-    };
-    if (this.game.pause('menu')) sh._ownPause = true;
-    page(); return true;
-  }
-}
-/** game.saves: the save slots (section 10k), made when first read */
-Object.defineProperty(Game.prototype, 'saves', { configurable: true, get() { return this._saves || (this._saves = new Saves(this, this.o.menu && this.o.menu.saves)); } });
-E.Saves = Saves;
-HOOKS.step.push((game, dt) => { const s = game._saves, sc = game.scene; if (s && sc && (sc.pausable || game.sceneName === 'main')) s.played += dt; });   // time played: the game's scenes, not its titles
-HOOKS.pause = (sh, acts) => {   // the pause menu's Save and Load, with menu: { saves }
-  const g = sh._game; if (!(g.o.menu && g.o.menu.saves)) return;
-  if (g.saves.canSave) acts.push([ENG('saves.save'), () => g.saves.show('save')]);
-  acts.push([ENG('saves.load'), () => g.saves.show('load')]);
 };
 
 /* =============================================================================
@@ -5969,8 +5460,6 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *    A lively body's head moves by itself (the reaction 'head' of sections 16c and 17g: new E.Platformer({ lively:
  *    true }), new E.Mover({ lively: true })): its rigState() carries a lookAt of its own. A lookAt of the game's wins
  *    (hero.rigState({ lookAt: coin })), and lookAt: null holds the head ahead.
- *    Write the key as an option ({ lookAt: thing }), or ask for a lively body: that is how a kit's build knows to keep
- *    this section.
  * ============================================================================= */
 const HEAD_YAW = 1.25, HEAD_UP = .7, HEAD_DOWN = .6, HEAD_W = 13;   // (the neck's limits, radians; the ease's rate, per second)
 // a spring with no overshoot, solved exactly (the same turn at any frame rate): [x, v] after dt on the way to t
@@ -6531,39 +6020,6 @@ class TileMap {
     for (const s of r > 0 ? [0, -1, 1] : [0])   // (the arc is concave: over a cell its lowest point is at one end)
       if (this._walk(a.x + nx * s, a.y + ny * s, b.x + nx * s, b.y + ny * s, (cx, cy, t0, t1) => this.height(cx, cy) > Math.min(zAt(t0), zAt(t1)) + 1e-6)) return false;
     return true;
-  }
-  /**
-   * the cell under a screen point on a map with heights (tactics, strategy, board games): the first top or wall face the
-   * line of sight meets, front to back, in any view, turn and zoom. sx, sy: the HUD's pixels (input.clicked(),
-   * input.pointer()); at: the game whose view and camera drew it (E.current by default) or { view, ix, iy }. Returns
-   * { cx, cy, x, y, z, face: 'top' | 'side' } (the world point it meets) or null off the map. Cells only, as height()
-   * has them (not props, actors, or walls cut away)
-   */
-  pick(sx, sy, at = E.current) {
-    const v = at.view, c = at.screen || at, px = sx + (c.ix || 0), py = sy + (c.iy || 0), T = this.T;
-    // the line of sight: the world points that project to (px, py); N (the projection's rows crossed) runs along it toward
-    // the camera, P is the point on it nearest the origin
-    const N = [v.ay * v.bz, -v.ax * v.bz, v.ax * v.by - v.ay * v.bx], aa = v.ax * v.ax + v.ay * v.ay, ab = v.ax * v.bx + v.ay * v.by, bb = v.bx * v.bx + v.by * v.by + v.bz * v.bz, det = aa * bb - ab * ab;
-    const u = (bb * px - ab * py) / det, w = (aa * py - ab * px) / det, P = [v.ax * u + v.bx * w, v.ay * u + v.by * w, v.bz * w];
-    let top = 0; for (const k in this.types) top = Math.max(top, this.types[k].h || 0);
-    // clip it to the map's box, from the camera's side (t grows away from the camera: Q(t) = P - N t)
-    let t0 = -Infinity, t1 = Infinity;
-    for (const [i, lo, hi] of [[0, 0, this.w * T], [1, 0, this.h * T], [2, 0, top + 1]]) {
-      const d = -N[i];
-      if (Math.abs(d) < 1e-12) { if (P[i] < lo || P[i] > hi) return null; continue; }
-      const a = (lo - P[i]) / d, b = (hi - P[i]) / d; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
-    }
-    if (!(t0 < t1)) return null;
-    const Q = t => [P[0] - N[0] * t, P[1] - N[1] * t, P[2] - N[2] * t], A = Q(t0), B = Q(t1), dz = B[2] - A[2], e = 1e-6;
-    // the cells under it in order; in each, the stretch's heights: a top as high as where it comes in is a face it meets, a
-    // top between where it comes in and goes out is the top it comes down onto
-    return this._walk(A[0], A[1], B[0], B[1], (cx, cy, s0, s1) => {
-      if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return null;
-      const h = this.height(cx, cy), za = A[2] + dz * s0, zb = A[2] + dz * s1;
-      if (h < zb - e) return null;
-      const side = h >= za - e, s = side ? s0 : s0 + (za - h) / (za - zb) * (s1 - s0);
-      return { cx, cy, x: A[0] + (B[0] - A[0]) * s, y: A[1] + (B[1] - A[1]) * s, z: side ? za : h, face: side ? 'side' : 'top' };
-    });
   }
   /** every cell the segment (x0, y0) -> (x1, y1) crosses, in order, as fn(cx, cy, t0, t1) (its stretch in that cell, 0..1); stops
    *  at the first truthy fn and returns that. Through a corner exactly, both cells beside it count */
@@ -8707,7 +8163,7 @@ HOOKS.pose = _movePose;
  *    carried body). A hit lets go of what the body held and held on to, and ends a trick, a roll, a dash and a chain
  *    of jumps. In water a hard hit only dazes it, and a spring it lands on throws it back onto its feet. The old call, knock(dir, speed, up, stun), is as it was: it always lands and leaves no
  *    mercy. The rig shows the flinch (hurt), the fall (down) and the get-up; the mercy time is the game's to draw:
- *    r.actor(..., { alpha: hero.mercy > 0 && (game.t * 12 & 1) ? .4 : 1 }). A game that puts the body somewhere
+ *    r.actor(..., { alpha: hero.mercy > 0 && (game.time * 12 & 1) ? .4 : 1 }). A game that puts the body somewhere
  *    else (a checkpoint) clears the knock itself: hero.downed = false; hero.mercy = 0.
  * ============================================================================= */
 Object.assign(Platformer.prototype, {
@@ -9186,7 +8642,6 @@ class Action {
     /** the name of the beat playing now */
     this.beat = beat; this._state = r.state || {}; this._other = r.other || null;
     if (this.other && r.other) { const v = this.other; v.x = r.other.x; v.y = r.other.y; v.z = r.other.z || 0; if (v.vx !== undefined) { v.vx = v.vy = 0; } }
-    if (this.o.map) this._shadowZ = this.o.map.groundAt(b.x, b.y, b.r || 0, b.z, HEIGHTS.step);   // the ground under the body (with o.map), for its shadow
   }
   /** move the bodies one step; returns true while the action runs (false once it has ended) */
   update(dt) {
@@ -10059,7 +9514,7 @@ Object.assign(Mover.prototype, {
  *    part, on a carried body and in the hazard; { force: true } lands all the same (never on a carried body). Knocked
  *    off a ledge it falls as it ever does (fell, hurt, inHazard), and respawn() clears the knock. The rig shows the
  *    flinch (hurt) and the fall (down); the mercy time is the game's to draw: r.actor(..., { alpha: hero.mercy > 0 &&
- *    (game.t * 12 & 1) ? .4 : 1 }).
+ *    (game.time * 12 & 1) ? .4 : 1 }).
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // knock: see mover.knock
@@ -11311,34 +10766,6 @@ E.pattern = {
 };
 
 /* =============================================================================
- * 19. SPATIAL HASH  find nearby things fast (crowds, bullets vs many enemies)
- *      const grid = new E.SpatialHash(32); grid.build(enemies);  grid.near(x, y, 20, e => ...)
- *    Side-scrollers: grid.build(list, 'x', 'z') and query with (x, z).
- * ============================================================================= */
-class SpatialHash {
-  /** new E.SpatialHash(cell = 32): buckets things by position, to find what is near cheaply. cell: the bucket size
-   *  in world units; map: the buckets */
-  constructor(cell = 32) { this.cell = cell; this._map = new Map(); }
-  _k(cx, cy) { return (cx & 0xffff) * 65536 + (cy & 0xffff); }
-  /** empty it */
-  clear() { this._map.clear(); return this; }
-  /** put o in the bucket at (x, y) */
-  add(o, x = o.x, y = o.y) { const k = this._k(Math.floor(x / this.cell), Math.floor(y / this.cell)); let a = this._map.get(k); if (!a) this._map.set(k, a = []); a.push(o); return this; }
-  /** clear, then add every live thing in list (skips o.dead); do it once a step */
-  build(list, xk = 'x', yk = 'y') { this.clear(); for (const o of list) if (o && !o.dead) this.add(o, o[xk], o[yk]); return this; }
-  /** call fn(o) for everything in the cells touching the circle (check the exact distance yourself) */
-  near(x, y, r, fn) {
-    const C = this.cell;
-    for (let cy = Math.floor((y - r) / C); cy <= Math.floor((y + r) / C); cy++) for (let cx = Math.floor((x - r) / C); cx <= Math.floor((x + r) / C); cx++) {
-      const a = this._map.get(this._k(cx, cy)); if (a) for (const o of a) fn(o);
-    }
-  }
-  /** what lies within about r of (x, y), as a list (near() calls a function instead) */
-  query(x, y, r) { const out = []; this.near(x, y, r, o => out.push(o)); return out; }
-}
-E.SpatialHash = SpatialHash;
-
-/* =============================================================================
  * 20. AUDIO  a tiny chip synthesizer (no sound files): square, pulse, triangle,
  *    saw, sine and noise voices, ready-made sound effects and a step sequencer.
  *    Browsers allow sound only after the first key press or click; the engine
@@ -12438,7 +11865,7 @@ function shapeShadow(S, view, o, k, G) {
  * o: { facing (radians, where its front points; default PI/2, south, as written), scale, mats: { slot: material },
  * flip (mirror it x to -x before facing), params (a generator's: { h: 30 }), bias, hides (x-ray silhouettes show through
  * it: by default when it stands at least E.HEIGHTS.chest, 22, high), footprint, light (add its lights to game.lights), shadow (default true), charView (default
- * true: steep views draw it from the characters' lower angle), flash, alpha, xray, pick (r.pick finds it) }
+ * true: steep views draw it from the characters' lower angle), flash, alpha, xray }
  */
 Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   const S = shapeOf(id); if (!S) return;
@@ -12455,15 +11882,14 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   }
   const fp = o.footprint || (z > .5 ? (() => { const c = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place); return [Math.min(...c.map(q => q[0])), Math.min(...c.map(q => q[1])), Math.max(...c.map(q => q[0])), Math.max(...c.map(q => q[1]))]; })() : undefined);
   const hides = o.hides !== undefined ? !!o.hides : B[5] * k >= HEIGHTS.chest, top = z + B[5] * k;   // (low things hide no x-ray: a barrel, a crate)
-  if (comp && r.w <= AS - 8 && r.oy <= AOY - 4 && r.h - r.oy <= AS - AOY - 4 && r.ox <= AOX - 4 && r.w - r.ox <= AS - AOX - 4) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w, pick: o.pick });
+  if (comp && r.w <= AS - 8 && r.oy <= AOY - 4 && r.h - r.oy <= AS - AOY - 4 && r.ox <= AOX - 4 && r.w - r.ox <= AS - AOX - 4) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
   else {   // (one bigger than an actor's scratch image is drawn this way too, flash or not)
     const b = comp ? shapeRaster(id, rv, Object.assign({}, o, { outline: this.outline })) : r, at = () => { const [sx, sy] = this.w(x, y, z); return [Math.round(sx) - b.ox, Math.round(sy) - b.oy]; };
     const info = gI => {   // GPU lighting's pass: its pixels in the height gradient, as r.actor's composite gives them
       gI._mat = this._infoVert(gI, x, y, z, 10, 0); gI._c = null; px.col(gI, '#000');
       const [bx, by] = at(), R = b.runs; for (let i = 0; i < R.length; i += 3) gI.fillRect(bx + R[i], by + R[i + 1], R[i + 2], 1);
     };
-    const pb = o.pick === undefined || o.pick === null ? undefined : (q => [q[0], q[1], q[0] + b.w, q[1] + b.h])(at());   // (r.pick: its picture's box)
-    this.queue(x, y, z, g => { const [bx, by] = at(); g.drawImage(b.cv, bx, by); }, { bias: o.bias, hides, top, footprint: fp, solid: true, info, pick: o.pick, _pb: pb });
+    this.queue(x, y, z, g => { const [bx, by] = at(); g.drawImage(b.cv, bx, by); }, { bias: o.bias, hides, top, footprint: fp, solid: true, info });
     if (b.lit) this.queue(x, y, z, g => { const [bx, by] = at(); g.drawImage(b.lit.cv, bx, by); }, { bias: (o.bias || 0) + .0005, footprint: fp, emissive: true, info: gI => {   // its glowing parts (a crystal, a flame): unlit
       gI._mat = this._infoCol(z, 10, 1); gI._c = null; px.col(gI, '#000'); const [bx, by] = at(), R = b.lit.runs; for (let i = 0; i < R.length; i += 3) gI.fillRect(bx + R[i], by + R[i + 1], R[i + 2], 1);
     } });
@@ -13303,7 +12729,7 @@ class Shell {
   constructor(game, o = {}) {
     if (game.shell && game.shell._sys && !o.system) game.shell.dispose();   // the game's own shell takes over from the engine's
     /** game: the game it is over; o: its options; root: its DOM element (null in a headless game) */
-    this._game = game; this._o = o; this.root = null; this._stack = []; this._keep = new Set(); this._held = new Set(); this._last = {};
+    this._game = game; this._o = o; this.root = null; this._stack = []; this._held = new Set(); this._last = {};
     this._sys = !!o.system; this._std = o.standard !== false && game.o.menu !== false;
     const old = store.get(o.store || 'shell-settings', null) || {}, S = game.settings;   // (settings saved by an older version are kept)
     for (const it of this._items()) if (!S.spec(it.key)) { if (S._raw[it.key] === undefined && old[it.key] !== undefined) S._raw[it.key] = old[it.key]; S.define(Object.assign({ group: 'Game' }, it)); }
@@ -13704,7 +13130,6 @@ class Shell {
    *  session (while the page is recorded: E.session), Quit */
   _pauseActs(acts) {
     const g = this._game, fs = g.fullscreen, M = g.o.menu || {}, quit = M.quit === false ? null : M.quit || 'title', help = this._o.screens && this._o.screens.help;
-    if (this._std && HOOKS.pause) HOOKS.pause(this, acts);
     if (this._std || this._items().length) acts.push([ENG('shell.settings'), () => this.show('settings')]);
     if (!this._std) { if (help) acts.push([ENG('shell.help'), () => this.show('help')]); return; }
     acts.push([ENG('shell.controls'), () => this.show('controls')]);
@@ -14146,7 +13571,7 @@ class GPULighting {
       const ad = await navigator.gpu.requestAdapter();
       if (!ad) throw new Error('No compatible GPU was found');
       /** adapterInfo: the GPU's description from the browser (vendor, architecture), or null */
-      this._adapter = ad; this.adapterInfo = ad.info || null;
+      this.adapterInfo = ad.info || null;
       const dev = await ad.requestDevice(); this._dev = dev;
       dev.lost.then(i => { if (!this.failed) this._fail(new Error('GPU device lost: ' + i.message)); });
       dev.addEventListener('uncapturederror', ev => this._fail(ev.error));
@@ -14278,7 +13703,7 @@ class GPULighting {
  *    frames. E.session.save() returns it as JSON; E.session.share() hands it to the phone's share sheet (or downloads
  *    it). node tools/replay.mjs session.json plays it back headless, frame by frame, and stops at the first checksum
  *    that differs; game.stateHash = () => [numbers] makes the checksum sharper. The engine's loop needs nothing else:
- *    the same frame times, inputs and seed give the same game (docs/DECISIONS.md, D12). Math.sin, cos, pow and the other
+ *    the same frame times, inputs and seed give the same game (D12). Math.sin, cos, pow and the other
  *    functions browsers may round differently are replaced by portable ones while recording and replaying, so a session
  *    from an iPhone's Safari replays in Chromium bit for bit (D15).
  *    While recording, GPU lighting stays off (it starts up on real time) and update/draw timings read 0 ms. A recording
@@ -14516,12 +13941,12 @@ const SESSION = (() => {
   // the save is the engine's keys, never the rest of the storage: on 52in1 every game shares it (the hub's rule: a game
   // reads and removes only its own, never clear(), never a key of the hub's, ai-hub:), so a session carries no key another
   // engine wrote, and its replay (tools/replay.mjs, a fresh profile) removes and writes none. The engine's: my3d2dge:
-  // (E.store, the settings, the save slots, this switch; my3d2dge. too, the Stress Test's), which on an origin several
+  // (E.store, the settings, this switch; my3d2dge. too, the retired stress test's), which on an origin several
   // my-3D2dge games share (52in1's) are theirs too, and this page's language (lang:<page>)
   const own = (k, page) => typeof k === 'string' && (/^my3d2dge[:.]/.test(k) || k === 'lang:' + page);
   if (!R) try { const now = pageKey(); for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (own(k, now)) rec.storage.push([k, localStorage.getItem(k)]); } } catch (e) { /* no storage */ }
   else try {   // (what the recorded page kept under its own name goes under this one's: a replay runs on another copy of the page)
-    const was = R.href ? pageKey(R.href) : null, now = pageKey(), mine = /^(my3d2dge:settings:|my3d2dge:save:|lang:)([\s\S]*)$/;
+    const was = R.href ? pageKey(R.href) : null, now = pageKey(), mine = /^(my3d2dge:settings:|lang:)([\s\S]*)$/;
     const moved = k => { const m = mine.exec(k); return m && was !== null && was !== now && (m[2] === was || m[2].startsWith(was + ':')) ? m[1] + now + m[2].slice(was.length) : k; };
     const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
     for (const k of keys) if (own(k, now)) localStorage.removeItem(k);   // (the page's own as they stand, then the recorded ones: an older session's others stay out)
@@ -16566,364 +15991,4 @@ class HubWorld {
   }
 }
 E.HubWorld = HubWorld;
-})(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
-
-/*!
-my-3D2dge module MODE7 v0.181.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
-https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: no other module.
-
-Super Mario Kart's, F-Zero's and Pilotwings' view (the SNES's Mode 7): a camera at a height over a flat floor, looking
-along a heading, pitched down; the floor drawn a screen row at a time, the sky above the horizon, and on the floor
-billboards (rigs drawn at the size their distance gives, sprites, models, your own drawing) far to near.
-- const m7 = new E.Mode7({ floor: a TileMap (its floorTex) | (x, y) => [r, g, b] | a canvas, size: [w, h] (the floor in
-  world units, for a function), texel: 1 (world units a texel: 8 bakes a big world small), outside: '#24402a' (beyond
-  the floor) | wrap: true (it repeats), sky: a Backdrop (full engine) | ['#top', '#bottom'], fog: { color, near, far }
-  (far: nothing past it), far: 2400, curve: R (the floor a globe of radius R that bends away to a horizon of its own:
-  Final Fantasy's airship, a bonus planet; with wrap: true) }).
-- m7.cam = { x, y, h: 40 (height), angle: 0 (the heading, as E.angleTo gives it: 0 east, PI / 2 south; keep it
-  unwrapped, the sky turns with it), pitch: 12 (degrees down; - looks up; 90 straight down: the floor turns and scales
-  flat, Contra III's top-down stages), fov: 70 (degrees across the height), roll: 0 (degrees the camera banks, + to its
-  right: the horizon tilts, After Burner's turns) }; m7.chase(body, { back: 56, h: 34, angle }) puts it behind a body
-  (body.angle, or angle) each step: back 0 and a low h is first person.
-- In draw: m7.rig(rig, x, y, z), m7.sprite(spr or E.anim, x, y, z, { scale, flip, t, target }), m7.shape(id, x, y, z,
-  { facing, size, params, mats }) (full engine), m7.mesh(model, x, y, z, o) (a model: any { draw(g, project, o) },
-  given the camera's project(x, y, z) -> [sx, sy, k] or null and o with x, y, z; o.target), m7.quad([[x, y, z], ...],
-  color, target, layer) (a wall, a sign: a flat polygon in the world; one lying flat sorts by its far edge; layer -1
-  draws it first: pillars under a raised track), m7.add(x, y, z, (g, sx, sy, k) => ..., { target, w, h }) gather what
-  is drawn (k: screen pixels per world unit there); m7.draw(r, cam) draws sky, floor, fog and them, far to near, as an
-  overlay (in a split screen, in r.viewport: give each player's cam).
-- m7.pick(sx, sy) -> { target, k } nearest under a screen point in the view last drawn (a target's box: a sprite's or
-  model's drawn size, add's w x h units over its foot; a quad blocks what is behind it), or null; m7.pick(sx, sy, [{ x,
-  y, z, w, h, target }]) tests those boxes through the camera begun, nothing drawn: a light gun's shot that replays
-  (m7.begin({ W: game.W, H: game.H }, cam) in update first).
-- m7.project(x, y, z) -> [sx, sy, k] on the screen, or null behind the camera (or past a globe's edge); m7.toFloor(sx,
-  sy) -> [x, y], or null above the horizon (both for the camera last drawn: HUD markers, a tap on the track).
-  m7.horizon: its screen row (unrolled).
-- Your own pass: m7.begin({ W, H, x, y, cx, cy, focal }, cam), then project, rowDepth(sy), drawFloor(g, rect),
-  view(k) (the engine view a rig is drawn with at k).
-- Resolution: the game's own pixels by default, as the SNES drew; m7.fullRes(game, true) each step draws at the
-  screen's own (sharper, slower; it returns the pixel size the game had), false gives the game's pixels back.
-
-```js mode7
-const E = My3D2dge, m7 = new E.Mode7({ floor: (x, y) => ((x >> 4) + (y >> 4)) & 1 ? [80, 160, 80] : [60, 130, 60], size: [512, 512] });
-m7.cam = { x: 256, y: 400, h: 40, angle: -Math.PI / 2, pitch: 12, fov: 70 };
-m7.begin({ W: 320, H: 240 });
-const p = m7.project(256, 300, 0), q = m7.toFloor(p[0], p[1]);
-if (Math.abs(q[0] - 256) > .01 || Math.abs(q[1] - 300) > .01 || p[1] <= m7.horizon) throw new Error('a floor point and back');
-```
-Rules: m7.draw covers its viewport (draw nothing under it you need to see); move the camera in update, not draw; a
-body's angle and the camera's heading are the same angle; billboards are gathered again every frame; a rolled view
-turns its pixels (the HUD stays level).
-*/
-(function (E) {
-'use strict';
-if (!E) throw new Error('my-3D2dge module MODE7: load engine/my-3d2dge.js (or the agent edition) first');
-
-/* =============================================================================
- * MODE 7  a perspective floor a row at a time, its sky, billboards scaled by distance
- * ========================================================================== */
-const { clamp } = E;
-// cos and sin, exact at the quarter turns (a camera looking due north projects as the stress test always did)
-const trig = a => { let c = Math.cos(a), s = Math.sin(a); if (Math.abs(c) < 1e-12) c = 0; if (Math.abs(s) < 1e-12) s = 0; return [c, s]; };
-class Mode7 {
-  /** new E.Mode7({ floor, size, texel, outside, wrap, sky, fog, far, curve }): a Mode 7 view (the manual above) */
-  constructor(o = {}) {
-    /** o: its options */
-    this.o = Object.assign({ outside: '#24402a', far: 2400, sky: ['#1a3060', '#7aa8e0'], texel: 1 }, o);
-    /** cam: the camera ({ x, y, h, angle, pitch, fov, roll }); horizon: the screen row of the horizon in the last drawing;
-     *  items: the billboards gathered for the next draw */
-    this.cam = { x: 0, y: 0, h: 40, angle: 0, pitch: 12, fov: 70 }; this.horizon = 0; this.items = [];
-    this._P = { x: 0, y: 0, h: 40, fx: 0, fy: -1, rx: 1, ry: 0, cp: 1, sp: 0, f: 1, cx: 0, cy: 0, W: 0, H: 0, vx: 0, vy: 0, cr: 1, sr: 0, R: 0, lim: 0, ww: 0, wh: 0 };
-    this._views = new Map(); this._shapes = new Map(); this._tex = null; this._buf = null; this._a = 0; this._pd = 12; this._t = 0;
-    this._seen = []; this._last = []; this._pt = null;
-  }
-  /** the camera behind a body each step: back units behind it, h high, looking along its angle (o.angle to set one) */
-  chase(b, o = {}) {
-    const a = o.angle !== undefined ? o.angle : b.angle || 0, back = o.back === undefined ? 56 : o.back, [c, s] = trig(a);
-    Object.assign(this.cam, { x: b.x - c * back, y: b.y - s * back, h: o.h === undefined ? 34 : o.h, angle: a });
-    return this.cam;
-  }
-  /** set up the projection for a camera (default this.cam) and a rectangle of the screen ({ W, H, x, y, cx, cy }: its
-   *  size, its top left and its centre; focal: screen pixels per unit at a distance of one, instead of the fov) */
-  begin(rect = {}, cam = this.cam) {
-    const P = this._P, W = rect.W, H = rect.H, pd = cam.pitch === undefined ? 12 : cam.pitch, pitch = pd * Math.PI / 180, [fx, fy] = trig(cam.angle || 0), roll = (cam.roll || 0) * Math.PI / 180;
-    Object.assign(P, { x: cam.x, y: cam.y, h: cam.h, fx, fy, rx: -fy, ry: fx, cp: Math.cos(pitch), sp: Math.sin(pitch), W, H, vx: rect.x || 0, vy: rect.y || 0, cr: roll ? Math.cos(roll) : 1, sr: roll ? Math.sin(roll) : 0 });
-    P.f = rect.focal || H / 2 / Math.tan((cam.fov || 70) * Math.PI / 360);
-    P.cx = rect.cx === undefined ? P.vx + W / 2 : rect.cx; P.cy = rect.cy === undefined ? P.vy + H / 2 : rect.cy;
-    const R = this.o.curve || 0, T = this.o.texel || 1, F = R && this.o.wrap ? this._texture() : null;
-    P.R = R; P.lim = R ? Math.acos(R / (R + Math.max(.01, cam.h))) : 0; P.ww = F ? F.width * T : 0; P.wh = F ? F.height * T : 0;
-    this.horizon = P.cy - P.f * P.sp / P.cp; this._a = cam.angle || 0; this._pd = pd;
-    return this;
-  }
-  /** a world point -> [screen x, screen y, screen pixels per unit there], or null at or behind the camera (or past a
-   *  globe's edge) */
-  project(x, y, z = 0) {
-    const P = this._P; let dx = x - P.x, dy = y - P.y, dz = z - P.h;
-    if (P.R) {   // on a globe: the point set on the sphere by its distance over the floor (the nearest copy where it repeats)
-      if (P.ww) { dx -= Math.round(dx / P.ww) * P.ww; dy -= Math.round(dy / P.wh) * P.wh; }
-      const s = Math.hypot(dx, dy), th = s / P.R, rz = P.R + z;
-      if (!P.all && th > P.lim + Math.acos(Math.min(1, P.R / Math.max(P.R, rz)))) return null;   // (P.all: a model past the edge, drawn before the floor)
-      const k = s ? rz * Math.sin(th) / s : 0; dx *= k; dy *= k; dz = rz * Math.cos(th) - P.R - P.h;
-    }
-    const D = dx * P.fx + dy * P.fy, L = dx * P.rx + dy * P.ry, zc = D * P.cp - dz * P.sp;
-    if (zc < 6) return null;
-    const k = P.f / zc; if (!P.sr) return [P.cx + L * k, P.cy - (D * P.sp + dz * P.cp) * k, k];
-    const u = L * k, v = -(D * P.sp + dz * P.cp) * k; return [P.cx + u * P.cr + v * P.sr, P.cy - u * P.sr + v * P.cr, k];
-  }
-  /** a screen row's floor distance ahead of the camera, or 0 at or above the horizon (a flat floor, unrolled) */
-  rowDepth(sy) {
-    const P = this._P, k = (P.cy - sy) / P.f, den = P.sp - k * P.cp; if (den <= 1e-4) return 0;
-    return P.h * (P.cp + k * P.sp) / den;
-  }
-  /** a screen point -> the floor point under it [x, y], or null above the horizon */
-  toFloor(sx, sy) {
-    const P = this._P;
-    if (!P.sr && !P.R) { const D = this.rowDepth(sy); if (!D) return null; const L = (sx - P.cx) * (D * P.cp + P.h * P.sp) / P.f; return [P.x + P.fx * D + P.rx * L, P.y + P.fy * D + P.ry * L]; }
-    const du = sx - P.cx, dv = sy - P.cy, u = du * P.cr - dv * P.sr, v = du * P.sr + dv * P.cr;   // (the roll undone)
-    if (P.R) { const q = this._globe(u, v); return q && [q[0], q[1]]; }
-    const D = this.rowDepth(P.cy + v); if (!D) return null;
-    const L = u * (D * P.cp + P.h * P.sp) / P.f; return [P.x + P.fx * D + P.rx * L, P.y + P.fy * D + P.ry * L];
-  }
-  // the globe under an unrolled screen offset (u, v) from the centre: [x, y, distance over the floor], or null (the sky)
-  _globe(u, v) {
-    const P = this._P, R = P.R, h = P.h, dx = P.fx * P.cp * P.f + P.rx * u - P.fx * P.sp * v, dy = P.fy * P.cp * P.f + P.ry * u - P.fy * P.sp * v, dz = -P.sp * P.f - P.cp * v;
-    const a = P.f * P.f + u * u + v * v, b = dz * (h + R), disc = b * b - a * h * (2 * R + h); if (b >= 0 || disc < 0) return null;
-    const t = (-b - Math.sqrt(disc)) / a, px = t * dx, py = t * dy, rho = Math.hypot(px, py), s = R * Math.atan2(rho, h + t * dz + R), m = rho > 1e-9 ? s / rho : 0;
-    return [P.x + px * m, P.y + py * m, s];
-  }
-  /** gather a billboard: fn(g, sx, sy, k) draws it with its foot at (sx, sy), k screen pixels per unit; hit: { target, w,
-   *  h } gives m7.pick its box (w x h world units over its foot); everything sorts by its depth from the camera (one under
-   *  another behind it); deep: it draws its own shape, each point projected (models and quads are), so on a globe it is
-   *  kept with its foot past the edge, what stands above the edge shown; layer: a lower one is drawn first */
-  add(x, y, z, fn, hit, deep, layer) { this.items.push({ x, y, z: z || 0, fn, hit: hit || null, deep: !!deep, layer: layer || 0 }); return this; }
-  /** gather a rig, drawn by the engine at the size its distance gives, from the camera's side (it faces rig.facing) */
-  rig(rig, x, y, z = 0) { return this.add(x, y, z, (g, sx, sy, k) => rig.draw(g, Math.round(sx), Math.round(sy), this.view(k))); }
-  /** gather a sprite (E.sprite, or E.anim's frames at o.t, the game's time by default), its foot at the point: o.scale
-   *  (world units a sprite pixel, 1), o.flip, o.target (m7.pick finds it by the box it was drawn in) */
-  sprite(spr, x, y, z = 0, o = {}) {
-    return this.add(x, y, z, (g, sx, sy, k) => {
-      const sp = spr.isAnim ? spr.frame(o.t === undefined ? this._t : o.t) : spr, s = k * (o.scale || 1), w = sp.w * s, h = sp.h * s; if (w < .5) return;
-      g.drawImage(o.flip ? sp.fl : sp.cv, Math.round(sx - w / 2), Math.round(sy - h), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
-      if (o.target !== undefined) this._seen.push({ target: o.target, k, box: [sx - w / 2, sy - h, w, h] });
-    });
-  }
-  /** gather one of the engine's shapes (r.shape's: 'barrel', 'tree', ...; the full engine), seen from the camera's side at
-   *  its distance's size: o.facing (radians), o.size (1), o.params and o.mats (as r.shape's: a door's angle, a crate's wood) */
-  shape(id, x, y, z = 0, o = {}) {
-    const extra = o.params || o.mats ? ':' + JSON.stringify([o.params || null, o.mats || null]) : '';   // (each look a sprite of its own)
-    return this.add(x, y, z, (g, sx, sy, k) => {
-      const v = this.view(k), f = Math.round((o.facing === undefined ? Math.PI / 2 : o.facing) / Math.PI * 8) / 8 * Math.PI, key = id + ':' + v.scale + ':' + v.yawDeg + ':' + v.pitchDeg + ':' + f + ':' + (o.size || 1) + extra;
-      let sp = this._shapes.get(key); if (sp === undefined) { if (this._shapes.size > 300) this._shapes.clear(); sp = E.shapeSprite ? E.shapeSprite(id, { view: v, facing: f, size: o.size || 1, params: o.params, mats: o.mats }) : null; this._shapes.set(key, sp); }
-      if (sp) g.drawImage(sp.cv, Math.round(sx - sp.foot[0]), Math.round(sy - sp.foot[1]));
-    });
-  }
-  /** gather a model (any { draw(g, project, o) }: project(x, y, z) -> [sx, sy, k] or null through this camera, o with x,
-   *  y, z and fog's mix: ['#hex', t]) at (x, y, z), o as its draw takes, o.target (m7.pick finds it by the box it was
-   *  drawn in) */
-  mesh(model, x, y, z = 0, o = {}) {
-    return this.add(x, y, z, (g, sx, sy, k) => {
-      const a = g.globalAlpha, fog = this.o.fog; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      const pr = (X, Y, Z) => { const p = this.project(X, Y, Z); if (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); } return p; };
-      g.globalAlpha = 1;   // (fog mixes a model's colors: faces see-through would show the ones behind them)
-      model.draw(g, pr, Object.assign({}, o, { x, y, z, mix: a < 1 && fog ? [fog.color || '#a8c0e0', (1 - a) * .9] : o.mix }));
-      g.globalAlpha = a; E.px.reset(g);
-      if (o.target !== undefined && x1 >= x0) this._seen.push({ target: o.target, k, box: [x0, y0, x1 - x0, y1 - y0] });
-    }, null, true);
-  }
-  // a polygon cut where it crosses the camera's near plane (a flat floor's camera), projected: null if nothing is left
-  _clip(pts) {
-    const P = this._P, N = 6.5, w = pts.map(p => { const z = p[2] || 0; return [p[0], p[1], z, ((p[0] - P.x) * P.fx + (p[1] - P.y) * P.fy) * P.cp - (z - P.h) * P.sp]; }), out = [];
-    for (let i = 0; i < w.length; i++) {
-      const a = w[i], b = w[(i + 1) % w.length]; if (a[3] >= N) out.push(a);
-      if ((a[3] >= N) !== (b[3] >= N)) { const t = (N - a[3]) / (b[3] - a[3]); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); }
-    }
-    const q = out.length > 2 && out.map(p => this.project(p[0], p[1], p[2])); return q && !q.some(p => !p) ? q : null;
-  }
-  /** gather a flat polygon in the world ([[x, y, z], ...]: a wall, a fence, a sign), sorted with the billboards by its
-   *  middle's depth (one lying flat, a floor or a track, by its far edge: what stands on it draws over it); target:
-   *  m7.pick finds it (null: it only blocks what is behind it); layer -1: drawn before the rest (a pillar under a raised
-   *  track, which no sort by depth keeps behind it) */
-  quad(pts, color, target = null, layer = 0) {
-    const n = pts.length, c = pts.reduce((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n, a[2] + (p[2] || 0) / n], [0, 0, 0]);
-    const u = [0, 1, 2].map(i => (pts[1][i] || 0) - (pts[0][i] || 0)), v = [0, 1, 2].map(i => (pts[n - 1][i] || 0) - (pts[0][i] || 0)), nz = u[0] * v[1] - u[1] * v[0];
-    const flat = Math.abs(nz) > .7 * Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], nz);   // (its normal within 45 degrees of up)
-    this.add(c[0], c[1], c[2], (g, sx, sy, k) => {
-      let q = pts.map(p => this.project(p[0], p[1], p[2] || 0));
-      if (q.some(p => !p)) { if (this._P.R) return; q = this._clip(pts); if (!q) return; }   // (crossing the near plane: cut there, not dropped)
-      const a = g.globalAlpha, fog = this.o.fog; g.globalAlpha = 1;   // (a wall shows nothing behind it, so fog mixes its color)
-      E.px.poly(g, q.map(p => [p[0], p[1]]), a < 1 && fog ? E.mix(color, fog.color || '#a8c0e0', (1 - a) * .9) : color);
-      g.globalAlpha = a; E.px.reset(g); this._seen.push({ target, k: flat ? Math.min(...q.map(v => v[2])) : k, poly: q });   // (a floor as deep as its far edge: what stands on it is picked first)
-    }, null, true, layer);
-    const it = this.items[this.items.length - 1]; it.pts = pts; if (flat) it.floor = pts;
-    return this;
-  }
-  /** what was drawn under a screen point (sx, sy) in the view last drawn, nearest first: { target, k }, or null; with a
-   *  list ([{ x, y, z, w, h, target }]: boxes w x h world units over those feet), those boxes through the camera begun,
-   *  nothing drawn (gameplay that replays: m7.begin(rect, cam) in update first) */
-  pick(sx, sy, list) {
-    if (list) {   // (a rolled camera: the shot and each foot turned back level, where the box stands upright as draw drew it)
-      const P = this._P, lv = (x, y) => { const du = x - P.cx, dv = y - P.cy; return [P.cx + du * P.cr - dv * P.sr, P.cy + du * P.sr + dv * P.cr]; }, [x, y] = P.sr ? lv(sx, sy) : [sx, sy]; let best = null;
-      for (const q of list) { const p = this.project(q.x, q.y, q.z || 0); if (!p) continue; const [fx, fy] = P.sr ? lv(p[0], p[1]) : p, w = (q.w || 16) * p[2], h = (q.h || 16) * p[2]; if (x >= fx - w / 2 && x < fx + w / 2 && y >= fy - h && y < fy && (!best || p[2] > best.k)) best = { target: q.target === undefined ? null : q.target, k: p[2] }; }
-      return best;
-    }
-    const T = this._pt; let x = sx, y = sy;
-    if (T) { const du = sx - T.rx, dv = sy - T.ry; x = T.cx + du * T.cr - dv * T.sr; y = T.cy + du * T.sr + dv * T.cr; }   // (into the unrolled picture)
-    const inPoly = (P, px, py) => { let inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > py) !== (P[j][1] > py) && px < (P[j][0] - P[i][0]) * (py - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) inside = !inside; return inside; };
-    let best = null;
-    for (const s of this._last) if ((s.box ? x >= s.box[0] && x < s.box[0] + s.box[2] && y >= s.box[1] && y < s.box[1] + s.box[3] : inPoly(s.poly, x, y)) && (!best || s.k > best.k)) best = s;
-    return best && { target: best.target, k: best.k };
-  }
-  /** the engine view a rig is drawn with at k pixels per unit, seen from the camera's heading (sixteenths, reused) and
-   *  pitch (whole degrees: a bobbing camera makes no new view each frame) */
-  view(k) {
-    const q = Math.max(1 / 8, Math.round(k * 16) / 16), yaw = (Math.round((-this._a * 180 / Math.PI - 90) * 2) / 2) || 0, pd = Math.round(this._pd), key = q + ':' + yaw + ':' + pd;
-    let v = this._views.get(key); if (!v) { if (this._views.size > 400) this._views.clear(); v = new E.View('mode7', 'Mode 7', yaw, pd, q, 1); this._views.set(key, v); }
-    return v;
-  }
-  /** draw the view as an overlay over r's frame (in a split screen, r.viewport's part): sky, floor, fog, then the
-   *  billboards far to near (gathered with add, rig, sprite, mesh, quad; they are used up) */
-  draw(r, cam = this.cam) {
-    const vp = r.viewport || { x: 0, y: 0, w: r.bw, h: r.bh }, items = this.items.splice(0), sc = r.game.screen, whole = !r.viewport, roll = (cam.roll || 0) * Math.PI / 180;
-    r.overlay(g => {
-      const rect = { W: whole ? r.W : vp.w, H: whole ? r.H : vp.h, x: vp.x, y: vp.y, cx: whole ? r.W / 2 + sc.fx : vp.x + vp.w / 2, cy: whole ? r.H / 2 + sc.fy : vp.y + vp.h / 2 };
-      this._t = r.game.time; this._seen = [];
-      // drawn on a canvas of the viewport's size (moved so screen points land on it), then onto the frame
-      const c = this._out && this._out.width === vp.w && this._out.height === vp.h ? this._out : (this._out = E.mkCanvas(vp.w, vp.h)), cg = E.ctx2d(c);
-      const sky = this.o.sky, low = Array.isArray(sky) ? sky[sky.length - 1] : sky.sky ? sky.sky[sky.sky.length - 1] : this.o.outside;   // (under all: the sky's lowest color, so the horizon's row has no seam, nor the rows past the floor's far edge)
-      if (!roll) {
-        this.begin(rect, cam); this._pt = null;
-        cg.setTransform(1, 0, 0, 1, -vp.x, -vp.y); E.px.rect(cg, vp.x, vp.y, vp.w, vp.h, low); E.px.reset(cg); this._scene(cg, r, vp, items);
-      } else {   // rolled: drawn level on a canvas big enough to cover the viewport once turned, then turned onto it
-        const ca = Math.abs(Math.cos(roll)), sa = Math.abs(Math.sin(roll)), ox = rect.cx - vp.x - vp.w / 2, oy = rect.cy - vp.y - vp.h / 2, m = 4 + 2 * (Math.abs(ox) + Math.abs(oy));
-        const W2 = Math.ceil(vp.w * ca + vp.h * sa + m), H2 = Math.ceil(vp.w * sa + vp.h * ca + m), U = this._lvl && this._lvl.width === W2 && this._lvl.height === H2 ? this._lvl : (this._lvl = E.mkCanvas(W2, H2)), ug = E.ctx2d(U);
-        const lv = { x: 0, y: 0, w: W2, h: H2 }, cx2 = W2 / 2 + ox, cy2 = H2 / 2 + oy;
-        this.begin({ W: W2, H: H2, x: 0, y: 0, cx: cx2, cy: cy2, focal: rect.H / 2 / Math.tan((cam.fov || 70) * Math.PI / 360) }, cam);
-        const P = this._P; P.cr = 1; P.sr = 0;
-        ug.setTransform(1, 0, 0, 1, 0, 0); E.px.rect(ug, 0, 0, W2, H2, low); E.px.reset(ug); this._scene(ug, r, lv, items);
-        cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, vp.w, vp.h); cg.setTransform(1, 0, 0, 1, rect.cx - vp.x, rect.cy - vp.y); cg.rotate(-roll); cg.imageSmoothingEnabled = false; cg.drawImage(U, -cx2, -cy2);
-        this.begin(rect, cam); this._pt = { cx: cx2, cy: cy2, rx: rect.cx, ry: rect.cy, cr: P.cr, sr: P.sr };   // (project and pick on the turned screen)
-      }
-      this._last = this._seen; cg.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, vp.x, vp.y);
-    });
-    return this;
-  }
-  // sky, floor and the billboards far to near on g, over the rectangle vp, for the projection begun
-  _scene(cg, r, vp, items) {
-    this.drawSky(cg, r, vp);
-    if (this.o.curve) { const sky = this.o.sky, H0 = Math.round(clamp(this.horizon, vp.y, vp.y + vp.h)); E.px.rect(cg, vp.x, H0, vp.w, vp.y + vp.h - H0, Array.isArray(sky) ? sky[sky.length - 1] : this.o.outside); }   // (a globe's edge shows the sky below the horizon)
-    const P = this._P, fog = this.o.fog, far = fog && fog.far || this.o.far, list = [], past = [];
-    for (const it of items) {
-      let p = this.project(it.x, it.y, it.z), L = list;
-      if (!p && it.pts) for (const q of it.pts) { const pq = this.project(q[0], q[1], q[2] || 0); if (pq && (!p || pq[2] < p[2])) p = pq; }   // (a quad whose middle is behind the camera: by its farthest corner in view, cut at the near plane as it is drawn)
-      if (!p && P.R && it.deep) { P.all = true; p = this.project(it.x, it.y, it.z); P.all = false; L = past; }   // (a model or a quad whose foot is past a globe's edge: drawn before the floor, which hides what the globe hides)
-      if (!p || !it.pts && (p[0] < vp.x - 200 || p[0] > vp.x + vp.w + 200)) continue;
-      const f = P.f / p[2]; let d = f, n = f;   // (everything by its depth from the camera, models, quads and billboards alike: one under another sorts behind it)
-      if (it.floor) for (const q of it.floor) { const pq = this.project(q[0], q[1], q[2] || 0); if (pq) { d = Math.max(d, P.f / pq[2]); n = Math.min(n, P.f / pq[2]); } }   // (a floor sorts by its far edge, is cut by its near one)
-      if (n <= far) L.push([d, it, p, f]);
-    }
-    const paint = L => { L.sort((a, b) => a[1].layer - b[1].layer || b[0] - a[0]);   // (a lower layer first: what stands under a track)
-      for (const [d, it, p, f] of L) {
-        cg.globalAlpha = fog ? clamp(1 - (f - (fog.near || 0)) / (far - (fog.near || 0)) * .8, .2, 1) : 1; E.px.reset(cg); it.fn(cg, p[0], p[1], p[2]);   // (the color cache forgotten: the floor and the sky set colors directly)
-        const h = it.hit; if (h) this._seen.push({ target: h.target, k: p[2], box: [p[0] - (h.w || 16) * p[2] / 2, p[1] - (h.h || 16) * p[2], (h.w || 16) * p[2], (h.h || 16) * p[2]] });
-      }
-    };
-    if (past.length) { P.all = true; paint(past); P.all = false; cg.globalAlpha = 1; }   // (the floor whole, not at the last model's fog)
-    this.drawFloor(cg, vp); paint(list);
-    cg.globalAlpha = 1;
-  }
-  /** the sky above the horizon: a Backdrop turned with the heading, or a gradient of two colors */
-  drawSky(g, r, vp) {
-    const H0 = Math.round(clamp(this.horizon, vp.y, vp.y + vp.h)) - vp.y, sky = this.o.sky; if (H0 <= 0) return;
-    if (Array.isArray(sky)) { const gr = g.createLinearGradient(0, vp.y, 0, vp.y + H0); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1] || sky[0]); g.fillStyle = gr; g.fillRect(vp.x, vp.y, vp.w, H0); return; }
-    const c = this._sky || (this._sky = E.mkCanvas(vp.w, H0)); if (c.width !== vp.w || c.height !== H0) { c.width = vp.w; c.height = H0; }
-    // the Backdrop drawn on its own canvas through a stand-in for r: a turn of a radian moves a layer of parallax .1
-    // by the focal length, as far scenery moves
-    const turn = this._a * this._P.f * 10, val = value => ({ value });
-    sky.draw(Object.create(r, { ctx: val(E.ctx2d(c)), bw: val(vp.w), bh: val(H0), W: val(vp.w), H: val(H0), ix: val(turn), iy: val(0) }));
-    g.drawImage(c, vp.x, vp.y);
-  }
-  // the floor's texture: a canvas, or one baked from a TileMap's floor or a color function (a texel a unit, or o.texel)
-  _texture() {
-    if (this._tex) return this._tex;
-    const f = this.o.floor; if (f && f.getContext) return (this._tex = f);
-    const map = f && f.w && f.T ? f : null, T = map ? 1 : this.o.texel || 1, W = map ? map.w * map.T : Math.round((this.o.size || [256, 256])[0] / T), H = map ? map.h * map.T : Math.round((this.o.size || [256, 256])[1] / T);
-    const cv = E.mkCanvas(W, H), g = cv.getContext('2d'), img = g.createImageData(W, H), d = img.data;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const c = map ? (map.cell(Math.floor(x / map.T), Math.floor(y / map.T)) === 0 ? map.floorTex(x + .5, y + .5, map.floorAt(x + .5, y + .5)) : null) : f((x + .5) * T, (y + .5) * T);
-      if (!c) continue; const i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
-    }
-    g.putImageData(img, 0, 0); return (this._tex = cv);
-  }
-  /** forget the floor's baked texture (after changing the map or the function: it bakes again) */
-  refresh() { this._tex = null; this._px = null; return this; }
-  /** draw the floor below the horizon in the rectangle ({ x, y, w, h }), a row at a time, and the fog over it */
-  drawFloor(g, vp) {
-    const P = this._P, F = this._texture(), TW = F.width, TH = F.height, o = this.o, fog = o.fog, far = fog && fog.far || o.far, iT = 1 / (o.texel || 1);
-    if (P.R) return this._globeFloor(g, vp, F);
-    const top = Math.max(vp.y, Math.ceil(P.cy - P.f * P.sp / P.cp)), bot = vp.y + vp.h; if (bot <= top) return;
-    g.fillStyle = o.outside; g.fillRect(vp.x, top, vp.w, bot - top);
-    if (P.fx === 0 && P.fy === -1 && !o.wrap) {   // due north: each row a strip of the texture stretched across (the fast path)
-      for (let by = top; by < bot; by++) {
-        const D = this.rowDepth(by + .5); if (!D || D > far) continue;
-        const y = (P.y - D) * iT; if (y < 0 || y >= TH) continue;
-        const u = (D * P.cp + P.h * P.sp) / P.f; g.drawImage(F, (P.x - (P.cx - vp.x) * u) * iT, Math.floor(y), vp.w * u * iT, 1, vp.x, by, vp.w, 1);
-      }
-    } else {   // any heading: each row's pixels sampled along the floor's line under it
-      if (!this._px) this._px = new Uint32Array(F.getContext('2d').getImageData(0, 0, TW, TH).data.buffer);
-      const T = this._px, w = vp.w, h = bot - top;
-      const B = this._buf && this._buf.width === w && this._buf.height === h ? this._buf : (this._buf = E.mkCanvas(w, h)), bg = B.getContext('2d'), img = bg.createImageData(w, h), out = new Uint32Array(img.data.buffer);
-      const oh = E.hex(o.outside), oc = ((255 << 24) | (oh[2] << 16) | (oh[1] << 8) | oh[0]) >>> 0;
-      for (let row = 0; row < h; row++) {
-        const D = this.rowDepth(top + row + .5); if (!D || D > far) continue;
-        const s = (D * P.cp + P.h * P.sp) / P.f, l0 = (vp.x + .5 - P.cx) * s, ux = P.rx * s * iT, uy = P.ry * s * iT, base = row * w;
-        let wx = (P.x + P.fx * D + P.rx * l0) * iT, wy = (P.y + P.fy * D + P.ry * l0) * iT;
-        for (let i = 0; i < w; i++, wx += ux, wy += uy) {
-          let tx = Math.floor(wx), ty = Math.floor(wy);
-          if (o.wrap) { tx = ((tx % TW) + TW) % TW; ty = ((ty % TH) + TH) % TH; } else if (tx < 0 || ty < 0 || tx >= TW || ty >= TH) { out[base + i] = oc; continue; }
-          const c = T[ty * TW + tx]; out[base + i] = c >>> 24 ? c : oc;
-        }
-      }
-      bg.putImageData(img, 0, 0); g.drawImage(B, vp.x, top);
-    }
-    if (fog) {   // the fog: each row mixed toward its color with its distance
-      const fc = E.hex(fog.color || '#a8c0e0'), n = fog.near || 0;
-      for (let by = top; by < bot; by++) { const D = this.rowDepth(by + .5), a = D ? clamp((D - n) / (far - n), 0, 1) : 1; if (a > .01) { g.fillStyle = `rgba(${fc[0]},${fc[1]},${fc[2]},${a.toFixed(3)})`; g.fillRect(vp.x, by, vp.w, 1); } }
-    }
-  }
-  // a globe's floor: each pixel's ray met with the sphere and laid back onto the floor by its distance over it (its
-  // fog mixed in the pixel); what misses it is left clear, for the sky
-  _globeFloor(g, vp, F) {
-    const P = this._P, o = this.o, fog = o.fog, iT = 1 / (o.texel || 1), TW = F.width, TH = F.height, w = vp.w, h = vp.h, R = P.R, H = P.h;
-    if (!this._px) this._px = new Uint32Array(F.getContext('2d').getImageData(0, 0, TW, TH).data.buffer);
-    const T = this._px, B = this._buf && this._buf.width === w && this._buf.height === h ? this._buf : (this._buf = E.mkCanvas(w, h)), bg = B.getContext('2d'), img = bg.createImageData(w, h), out = new Uint32Array(img.data.buffer);
-    const oh = E.hex(o.outside), oc = ((255 << 24) | (oh[2] << 16) | (oh[1] << 8) | oh[0]) >>> 0, fc = fog && E.hex(fog.color || '#a8c0e0'), fn = fog ? fog.near || 0 : 0, ff = fog ? (fog.far || o.far) - fn : 1;
-    const ff2 = P.f * P.f, cterm = H * (2 * R + H), top = Math.max(vp.y, Math.floor(P.cy - P.f * P.sp / P.cp) - 1);
-    for (let row = Math.max(0, top - vp.y); row < h; row++) {
-      const v = vp.y + row + .5 - P.cy, dz = -P.sp * P.f - P.cp * v, b = dz * (H + R); if (b >= 0) continue;
-      const bx = P.fx * P.cp * P.f - P.fx * P.sp * v, by = P.fy * P.cp * P.f - P.fy * P.sp * v, base = row * w, bb = b * b, a0 = ff2 + v * v;
-      for (let i = 0; i < w; i++) {
-        const u = vp.x + i + .5 - P.cx, a = a0 + u * u, disc = bb - a * cterm; if (disc < 0) continue;
-        const t = (-b - Math.sqrt(disc)) / a, px = t * (bx + P.rx * u), py = t * (by + P.ry * u), rho = Math.hypot(px, py), s = R * Math.atan2(rho, H + t * dz + R), m = rho > 1e-9 ? s / rho : 0;
-        let tx = Math.floor((P.x + px * m) * iT), ty = Math.floor((P.y + py * m) * iT);
-        if (o.wrap) { tx = ((tx % TW) + TW) % TW; ty = ((ty % TH) + TH) % TH; } else if (tx < 0 || ty < 0 || tx >= TW || ty >= TH) { out[base + i] = oc; continue; }
-        let c = T[ty * TW + tx]; if (!(c >>> 24)) c = oc;
-        if (fog && s > fn) { const k = Math.min(1, (s - fn) / ff), j = 1 - k; c = ((255 << 24) | (((c >>> 16 & 255) * j + fc[2] * k) << 16) | (((c >>> 8 & 255) * j + fc[1] * k) << 8) | ((c & 255) * j + fc[0] * k)) >>> 0; }
-        out[base + i] = c;
-      }
-    }
-    bg.putImageData(img, 0, 0); g.drawImage(B, vp.x, vp.y);
-  }
-  /** draw at the screen's own pixels (on, called each step: sharper, slower) or the game's again (off); returns the
-   *  pixel size the game had (1 when it had no other) */
-  fullRes(game, on) {
-    const sc = game.screen, O = game.o;   // (the game's sizing options: setOptions changes them)
-    if (on && sc.S !== 1) {
-      if (!this._res) this._res = { minW: O.minW, minH: O.minH, maxW: O.maxW, maxH: O.maxH, portrait: O.portrait, S: sc.S };
-      sc.setOptions({ minW: 1e6, minH: 1e6, maxW: 1e6, maxH: 1e6, portrait: { maxH: 1e6 } }); game.cam.snap = true;
-    } else if (!on && this._res) { const R = this._res; this._res = null; sc.setOptions({ minW: R.minW, minH: R.minH, maxW: R.maxW, maxH: R.maxH, portrait: R.portrait }); game.cam.snap = true; }
-    return this._res ? this._res.S : 1;
-  }
-}
-E.Mode7 = Mode7;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);

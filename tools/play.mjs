@@ -11,7 +11,7 @@
 //   each page's links to the others become routes (labs.html is the home, '?'; a page's own way home is '?#<its id>',
 //     so the home can bring the player back to its place: D127, Emberdeep's quarter since D139), and its module scripts
 //     are written inert: document.write never runs a module, so the bootstrap puts each back, in its order, once the page
-//     is in; its <link>s to the web stay out (Scarfrunner's web font: its own fallback, Trebuchet MS, shows instead)
+//     is in
 //   a script body two pages share (the engine, in every lab) is kept once; every page, part and library sits in a
 //     <script type="text/plain">, with each '<' that could end it or open a comment there written as U+E000
 //   the home comes first, after the shared parts it refers to, and opens as soon as it is in, about a third of the file;
@@ -40,18 +40,12 @@ const scripts = (html, fn) => html.replace(/<!--[\s\S]*?-->|(<script\b[^>]*>)([\
 // file's own: @play-client): its banner, written in two parts so this file never holds it whole (52in1's tools find a
 // client by it)
 const CLIENT = new RegExp('^\\s*/\\*! aihub' + '-session ');
-/** a page's markup outside its comments and scripts, through fn(text) */
-const outside = (html, fn) => {
-  let out = '', at = 0;
-  for (const m of html.matchAll(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>/gi)) { out += fn(html.slice(at, m.index)) + m[0]; at = m.index + m[0].length; }
-  return out + fn(html.slice(at));
-};
 
 /** the pages the play file carries, in order: [id, file], each lab the list names, then each kit the list names (its
- *  page in dist/kits/, its id its name) */
+ *  page in dist/kits/, its id its name); an entry of history (a page retired: its plaque alone) names none */
 export function pages(root) {
-  const labs = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), named = [...new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)))];
-  const ids = named.filter(id => existsSync(join(root, 'examples', id + '.html'))), kits = named.map(f => (/^dist\/kits\/my-3d2dge-([\w-]+)\.html$/.exec(f) || [])[1]).filter(Boolean);
+  const labs = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), named = [...new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)).filter(Boolean))];
+  const ids = named.filter(id => !id.startsWith('dist/')), kits = named.map(f => (/^dist\/kits\/my-3d2dge-([\w-]+)\.html$/.exec(f) || [])[1]).filter(Boolean);
   return [...ids.map(id => [id, 'examples/' + id + '.html']), ...kits.sort().map(id => [id, 'dist/kits/my-3d2dge-' + id + '.html'])];
 }
 
@@ -74,11 +68,10 @@ export const pageFile = (root, id, hash = '') => {
 
 /** a page as the play file carries it: its links to the others are routes, its way home '?#<self>' (self, the page's own
  *  id: its place in the home; '?' with none), its modules inert, its import map's libraries play:/vendor/... (the
- *  bootstrap swaps each for the module it makes), its <link>s to the web gone, and its session client left out: the file
+ *  bootstrap swaps each for the module it makes), and its session client left out: the file
  *  has one copy, its own first script (D250), whose window.AIHub is the home's too (document.write keeps the window), so
  *  52in1's tools find that one and bring it up to date, never a second packed inside (D159) */
 export function prepare(html, ids, self = '') {
-  html = outside(html, t => t.replace(/<link\b[^>]*\bhref=["']https?:\/\/[^>]*>\n?/gi, ''));
   const link = html.replace(/(["'])((?:\.\.\/)?(?:examples\/|dist\/(?:kits\/)?)?([\w-]+)\.html)([?#][^"'\s]*)?\1/g, (m, q, path, base, tail = '') => {
     const to = (id, t) => q + '?play=' + id + (t.startsWith('?') ? '&' + t.slice(1) : t) + q;
     if (base === 'labs' || base === 'index') return q + '?' + (self ? '#' + self : '') + q;
@@ -204,36 +197,15 @@ function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
 /** the play file's parts: { boot } for its head; { body } for the end of its body: the data (the shared parts, the
  *  pages, the libraries). lists: the list forms of the address (list and each section's id); home: 'emberdeep' or 'list' */
 export function pack(root, { lists = ['list'], home = 'list' } = {}) {
-  const run = [], late = [];   // (the root runs no part of its own since the hall retired: D139)
   const list = pages(root), ids = list.map(p => p[0]);
   const texts = list.map(([id, f]) => [id, prepare(read(root, f), ids, id)]);
-  const bodyOf = s => { let out = null; scripts(s, (a, b, c) => { out = b; return a + b + c; }); return out; };
-  // the root's own parts (none since D139: kept for a home that would run one): each body prepared as a page's script is, and shared whatever
-  // its size: a page that carries the same body refers to it by its mark (one engine in the file)
-  const own = [...run.map(p => [p, false]), ...late.map(p => [p, true])].map(([p, isLate]) => {
-    for (const c of [ESC, MARK, '\r']) if (p.body.includes(c)) throw new Error(`${p.file} holds U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}, which the play file can't carry as it is`);
-    const body = bodyOf(prepare('<script>' + p.body + '</script>', ids));
-    return { file: p.file, late: isLate, body, hash: hash(body) };
-  });
-  // a file a carried page inlines too must be the very body it carries under the exact banner (a kit's minified
-  // engine has another banner, and is another body)
-  for (const p of own) {
-    const banner = '\n/* ---- inlined from ' + p.file + ' ---- */\n';
-    for (const [id, s] of texts) scripts(s, (a, b, c) => {
-      if (b.startsWith(banner) && b !== p.body) throw new Error(`the play file's part ${p.file} is not, byte for byte, what ${id} carries under its banner (build it as @inline does)`);
-      return a + b + c;
-    });
-  }
-  const forced = new Set(own.map(p => p.hash));
   // the shared parts: a script body of SHARE characters or more that two pages or more carry
   const seen = new Map();
   for (const [id, s] of texts) scripts(s, (a, b, c) => { if (b.length >= SHARE) { const h = hash(b); seen.set(h, { body: b, n: (seen.has(h) ? seen.get(h).n : 0) + 1 }); } return a + b + c; });
-  const shared = new Map([...seen].filter(([h, v]) => v.n > 1 && !forced.has(h)));
+  const shared = new Map([...seen].filter(([h, v]) => v.n > 1));
   const esc = s => s.replace(/<(?=!--|\/?script)/gi, ESC);
-  const part = p => `<script type="text/plain" data-part="${p.hash}" data-file="${p.file}"${p.late ? ' data-late' : ''}>${esc(p.body)}</script>\n`;
   let body = '';
-  for (const p of own) body += part(p);
-  const marked = new Map(texts.map(([id, s]) => [id, scripts(s, (a, b, c) => { const h = hash(b); return a + ((b.length >= SHARE && shared.has(h)) || forced.has(h) ? MARK + h + MARK : b) + c; })]));
+  const marked = new Map(texts.map(([id, s]) => [id, scripts(s, (a, b, c) => { const h = hash(b); return a + (b.length >= SHARE && shared.has(h) ? MARK + h + MARK : b) + c; })]));
   const shares = only => { for (const [h, v] of shared) if (only(h)) body += `<script type="text/plain" data-part="${h}">${esc(v.body)}</script>\n`; };
   const paged = id => { body += `<script type="text/plain" data-page="${id}">${esc(marked.get(id))}</script>\n`; };
   // the home first, after the shared parts it refers to and no others, and a word to the bootstrap that it is all here:
@@ -257,5 +229,5 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself
   const code = `(${boot.toString()})(${args});`, bad = /<\/script|<\/head|<!--|<script\b[^>]*\bid\s*=\s*["']?game-(?:lines|translations)\b/i.exec(code);
   if (bad) throw new Error('tools/play.mjs: the bootstrap spells ' + bad[0] + ' (write it as <\\/script, a regular expression, or in two pieces)');
-  return { boot: `<script>${code}</script>`, body, pages: list, parts: own.length + shared.size, own: own.map(p => ({ file: p.file, hash: p.hash, bytes: Buffer.byteLength(p.body) })), libs: libs.length };
+  return { boot: `<script>${code}</script>`, body, pages: list, parts: shared.size, libs: libs.length };
 }

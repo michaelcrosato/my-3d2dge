@@ -5,7 +5,7 @@
 //          --name tavern --out src/assets/sets/tavern.js [--credit "..."]
 // An id found in more than one set is picked as set:id. A core id (E.SHAPES, E.MATERIALS) needs no copy and stays as it is.
 import { resolve } from 'node:path';
-import { engine, readSet, writeSet, tok, js } from './asset-lib.mjs';
+import { engine, readSet, writeSet, tok } from './asset-lib.mjs';
 
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : undefined; };
 const files = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1] || '').startsWith('--'));
