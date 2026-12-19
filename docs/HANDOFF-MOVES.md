@@ -1302,6 +1302,22 @@ knockdown and the get-up, and a moment after in which hits miss.
   town with people in it.
 - **G4. Bracing against a force** (all four): wind, a current, a conveyor: the body leans into it, the stance widens, a
   forearm shields the face; the cape, hair and paper stream back.
+  *In the playground (#NNN):* `forces: true` on the yard's new body, and three stations. **The wind** (`wind`), in the
+  north-east corner, east of the icy slope: a strip ten cells by three where, while he is on it, a gust blows from the
+  east (`map.wind = [-180, 0]`) for 2.2 seconds in every five, with a rock across two of its three rows (`GALE`,
+  `PG.forces`). Standing in it he is blown back at 36 a second, braced at .9 with a forearm before his face; crouched
+  he gives 9 units in half a second for 16 standing; running into it he gains 24.5 in half a second (42.5 in still
+  air) and sprinting 42; a jump on the spot comes down 48 downwind; behind the rock he is in the lee and does not
+  move. A whole gust takes him 78 units back from the reset point, to a cell short of the wall at the strip's west
+  end. A map has one wind and only his body minds it, so the yard sets it by where he is: off the strip the air is
+  still. **The belt** (`belt`), south of the strip: eight cells by two of the floor `belt`, which the map's `carry`
+  table has going east at 50 (`YBELT`). Stepping on is a jolt (brace 1, by a belt), then he rides at 50 with no speed
+  of his own; a running jump along it flies 79 units for 50 on the grass beside it; against it he makes 35 a second.
+  **The current** (`current`), the channel south of the pond: each of its cells runs south at 30, by `map.setCarry`
+  (`STREAM`). Afloat with the stick let go he is carried 30 a second, and under the surface the same; swimming against
+  it he makes 12.5; left to it he is set on the sand at the channel's south end. The band says IN THE WIND, IN THE
+  LEE, ON THE BELT and IN THE CURRENT, each by where he is, and the yard draws the gust as streaks and marks that
+  travel on the belt and on the water.
 - **G5. Pulling back from harm** (all four): hot ground or spikes: the foot snaps up, a hop on the other; caught burning,
   a run with the arms high.
   *In the playground (#423):* `hotGround: true` on the yard's new body, and a floor tagged `hot` in the yard's map. At
@@ -1838,6 +1854,9 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
+- **G4, stations** (what #444 asks of the playground): #NNN. The switch: `forces: true` on the yard's new body
+  (`PG.inYard.mover.forces`). Its stations are the windy strip, the belt and the channel's current
+  (`#playground/yard/wanderer/new/wind`, `belt`, `current`).
 - **H2** (open to anyone: whole, its rule and its poses): #445. No switch: a pair shows when a game plays it
   (`E.handOver(giver, taker, { pass })`; the actions `give`, `receive`, `offer`, `accept`; section 11h, the full
   engine). In the playground: the lantern and the villager, at `#playground/yard/wanderer/new/carry`.
