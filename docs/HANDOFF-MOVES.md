@@ -1588,6 +1588,7 @@ on. The table under the lists is what was there before the work was shared out.
 - E3, the rule (a grip that slips before it fails), with E2's `kickOff`: #392. The switches: `gripSlip` and `kickOff` (`new E.Mover({ gripSlip: true, kickOff: true })`, and the Platformer's the same); `slipTime`, `slipDrop`, `gripRest`. The rig's state says `slipHand` (-1 or 1) on the steps a hand is off, and `kickOff` (1 dying away in .25 s) after a kick off a hang, in both bodies; the poses are P's. The Mover's section is 19: section 17 has no letter left, and the index reads a section's number as digits and one letter at most, so the ground views' body goes on at 19, 19b and so on.
 - E4, the rule (ladders in the ground views): #394. The switch: a list of ladders (`new E.Mover({ ladders: [{ x, y, h, face }] })`); `ladderSpeed`, `ladderSlide`, `ladderMount`; `new E.Platformer({ rungs: 8 })` for the side views' word. The rig's state says `climb` with `rungs`, `rungZ` and `climbSlide`, and `overTop` over the top (`rungZ` and `overTop` are new to the table); the poses are P's.
 - E5, the rule (going into water: feet first, in a dive, flat on its belly): #397. The switch: `plunge` (`new E.Mover({ swim: true, plunge: true })`, and the Platformer's the same); `plungeMin`, `plungeSteep`, `plungeTime`. `plunging` and `flopped` to read. The rig's state says `plunge` (`'feet'`, `'dive'`, `'flop'`) beside the swim's words; the pose is P's.
+- G1, the rule (it stumbles and catches itself: a curb at a sprint, a hard landing on the move, a trip): #401. The switch: `stumble` (`new E.Mover({ stumble: true })`); `stumbleTime`, `stumbleAt`, `curb`, `stumbleLand`, `stumbleTurn`; `hero.trip(from)` for the game. `stumbling` and `stumbled` to read. The rig's state says `stumble` (0 to 1) beside its run; the pose is P's. The Mover only.
 
 ### IY
 
@@ -1636,9 +1637,10 @@ on. The table under the lists is what was there before the work was shared out.
   (`PG.inYard.mover.plunge`) and the side course's. Its station is the pond's bank as it stands
   (`#playground/yard/wanderer/new/bank`).
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
-  #417. No switch of the engine's. In the playground: the bench's `pgLamp` and `pgWave`.
-- **The bigger playground, the measured wall** (the first of its three tools): #416. No switch. In the playground:
-  `#playground/yard/wanderer/new/measure`, in ten new rows south of the yard.
+  #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
+  `pgWave`.
+- **The bigger playground, the measured wall** (the first of its three tools): #416, its account; it went in with
+  #418. No switch. In the playground: `#playground/yard/wanderer/new/measure`, in ten new rows south of the yard.
 - **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
   (`PG.inYard.mover.ladders`), and `rungs: 8` on the side course's. Its station is the two towers and their ladders
   (`#playground/yard/wanderer/new/ladders`).
@@ -1665,7 +1667,8 @@ Four items in one merge: each merge of another's change to the engine rebuilds t
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
 Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
-one before while the tools under them waited their turn.
+one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
+playground and E5's station.
 
 ### Before the work was shared out
 
