@@ -1392,6 +1392,13 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   (under the bar at 61 a second from 50 before it); the near end is as it was. The how-to could say tap again.
 - **H7. Sidling and squeezing** (Grok, Astra, Carbon): back or chest to the wall along a narrow shelf, or turned sideways
   through a gap one body wide; the beast skips it.
+  *Built (Progress):* `sidle: true` (section 19q), in the ground views. On a shelf no wider than 12 from a wall's face
+  to a drop of 16 or more his back goes to the wall and the stick shuffles him along it at 28 a second; he does not
+  step over the edge or off the shelf's end, a quarter of a second of the stick held straight out steps off all the
+  same, and a jump is a jump. Into a gap between two facing walls, from 6 wide up to his own width, he turns a shoulder
+  to it, is as thin as the gap until he is out, and goes through at 24 a second, either way, with no jump in it. A
+  map's cells are wider than either: the shelf and the gap are `map.solid` shapes (two slabs 7 apart; a shape 8 deep
+  on a wall's face), and `sidleShelf: 18` sidles along a shelf one cell wide.
 - **H8. Cover and peeking** (all four: Metal Gear Solid): against a low or a tall wall, the head and a shoulder lean out
   past the edge, a long way, so it reads at thirty pixels; forward vaults low cover.
 
@@ -1655,6 +1662,8 @@ has to say, the game does), P reads them.
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). Never exactly 0 while `hurt` lasts (0 is not sent). A body that can be hit again while it is hurt lets it die away, so the next blow shows as it rises: the Mover and the Platformer say all of it for .05 s, then let it die away to a tenth of it as the stun ends (a knockdown's in half a second) | G8 |
 | `faceArm` | 0 to 1 | braced by a wind in its face (`braceBy: 'wind'`): a forearm up before its face, how far (`E.ACTIONS.faceArm`) | G4 |
 | `carryHand`, `carryArms` | -1 or 1; 0 to 1 | with `hold`, once the thing is up: carried in one hand (1: the right); borne in both arms against the belly (half its width, over 16) | F10 |
+| `sidle` | -1 to 1, never 0 | its back to a wall on a narrow shelf: how fast it shuffles toward its right hand, as a share of `sidleSpeed` (standing there: .0001) (`E.ACTIONS.sidle`) | H7 |
+| `squeeze` | -1 or 1 | turned sideways in a gap too narrow for its shoulders: the shoulder that leads (1: the right) (`E.ACTIONS.squeeze`) | H7 |
 
 How to use them:
 
@@ -1764,6 +1773,7 @@ on. The table under the lists is what was there before the work was shared out.
 - F12, whole (turning to face): #434. `hero.faceTo(thing)` turns it to a thing from where it stands: its head at once, its shoulders .12 of a second on, its feet from .3 in two steps; `hero.facingTo`, `hero.faced` (the game's cue), `faceNear`. Any input takes over at once, and so does anything that takes the body. The rig's state says `lookAt`, the thing, and `faceTo`, and `E.ACTIONS.faceTo` is the pose: the upper body turned about the hips. The ground views only.
 - G4, whole (bracing against a force: the wind, a current, a belt): #444. The switch: `forces` (`new E.Mover({ forces: true })`). The map, in both editions: `carry: { tag: [vx, vy] }` by floor tag, `carry` in a legend entry, `map.setCarry(cx, cy, v)`, `map.carryAt(x, y)`, and `map.wind`. `hero.force`, `forceBy`, `forceDir`, `carried` and `lee`; `windHold`, `windGive`, `windAir`, `windFull`, `carryFull`. The rig's state says `brace`, `braceBy` (`'wind'`, `'water'`, `'belt'`) and `braceDir`, and `faceArm` with a wind in its face (`E.ACTIONS.faceArm`). Left for P: the wider stance, and the cape and the hair in a wind. The ground views only.
 - C9 with A3, the rule (the chains, audited; the roll that keeps its speed; the dive off a rope): #446. The audit is a suite, `tools/moves/chain.mjs`: every join of rule 3's chain measured, on the yard's body. Two switches came of it. `rollOn` (`new E.Mover({ rollOn: true })`, section 19o): the roll a landing is rolled out of is no longer the action, which began faster than the body landed and ended at rest, but the body's own state: `hero.rolling` (0 to 1), `rollTime` (.48), `rollTurn` (1); the rig's state says the roll's own `flip` and `crouch`, with the speed it has, so the pose is the one there is. A dodge and a breakfall are the action still. `swingDive` (`new E.Mover({ swingDive: true })`, section 19p): flung off a rope the rig's state says `dive` and it faces its flight; `swingDiveAt` (60), `swingDiveUp` (.15). For P, in the pull request: the dodge's roll still ends at rest, and what a pose could do for the roll's last moments and the dive's.
+- H7, whole (sidling and squeezing): #450. The switch: `sidle` (`new E.Mover({ sidle: true })`, section 19q). `hero.sidling`, and `hero.squeezing` (1 or -1: the shoulder that leads); `sidleShelf` (12), `sidleDrop` (16), `sidleSpeed` (28), `sidleOff` (.25), `squeezeGap` (6), `squeezeSpeed` (24). In a gap its `r` is the gap's, and its own again once there is room. The rig's state says `sidle` (how fast toward its right hand, never 0) or `squeeze` (the shoulder that leads), and `E.ACTIONS.sidle` and `E.ACTIONS.squeeze` are the poses: the arms low along the wall and the head turned the way it goes; the leading arm out along the gap. A corner's two walls are no gap, and a shelf with a wall close across it is a corridor. The ground views only. For P, in the pull request: the legs are the walk's still.
 
 ### IY
 
