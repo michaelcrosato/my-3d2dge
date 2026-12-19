@@ -4014,7 +4014,7 @@
     "playground.howto.side.ice": "Ice: little grip, so a run is slow to start, to stop and to turn",
     "playground.howto.side.belt": "The belt carries what stands on it; a run against it is slow, with it fast",
     "playground.howto.side.airjump": "Air jump: {key:jump}, then {key:jump} again in the air, at the top of the jump",
-    "playground.howto.side.dash.1": "Dash: {key:dash} at a run flies level over the gap; a jump here meets the roof",
+    "playground.howto.side.dash.1": "Dash: {key:dash} at its edge flies level over the gap; a jump meets the roof",
     "playground.howto.side.dash.2": "At this gap the dive is {key:down} with {key:dash}, in the air",
     "playground.howto.side.cling": "Wall cling: jump at the wall with the stick held to it; {key:jump} leaps off",
     "playground.row.hero": "Hero: {name}",
@@ -51994,8 +51994,8 @@ return[[CAPS(TX("pause.resume")),()=>UI.close("pause")],[W("row.hero",{name:CAPS
 game.go("gallery",{reel:"playground",item:PS.place})}]].filter(Boolean)}const HELP={yard:[["move",[["move",["up","left","down","right"]],["walk",["walk"]],["sprint",["sprint"]],["crouch",["crouch"]],["roll",["dodge"]]]],["jumps",[["jump",["jump"]],["double",["jump"]],["triple",["jump"]],["long",["crouch","jump"]],["backflip",["crouch","jump"]],["sideflip",["jump"]],["wallkick",["jump"]],["pound",["crouch"]],["dive",["dodge"]]]],["fight",[["sword",["attack"]],["spin",["attack"]],["block",["pull"]],["lock",["lock"]],["bow",["attack"]],["twirl",["twirl"]]]],["hands",[["ready_sword",["slot1"]],["ready_bow",["slot2"]],["put_away",["slot3"]],["wheel_things",["slot1"]],["wheel_gestures",["slot3"]]]],["things",[["use",["interact"]],["pull",["pull"]],["fish",["sprint","interact"]]]],["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["view",["camView"]],["menu",["pause"]]]]],side:[["move",[["move",["left","right"]],["side.crouch",["down"]],["side.ladder",["up"]],["side.roll",["down"]],["side.charge",["down","jump"]]]],["jumps",[["jump",["jump"]],["side.double",["jump"]],["side.walljump",["jump"]],["side.pound",["down"]],["side.dive",["dash"]],["side.drop",["down","jump"]],["side.airjump",["jump"]],["side.dash",["dash"]],["side.cling",["jump"]]]],["things",[["side.grab",["attack"]],["side.swing",["up"]],["twirl",["twirl"]]]],["playground",[["hero",["pgHero"]],["menu",["pause"]]]]],game:[["playground",[["hero",["pgHero"]],["version",["pgVersion"]],["menu",["pause"]]]]]}
 function helpGroups(){const pad=ctlDevice()==="gamepad",set=PS.place==="side"?HELP.side:PS.version==="game"?HELP.game:HELP.yard
 return set.map(([gid,rows])=>[TX("playground.help.group."+gid),rows.map(([id,acts])=>[TX("playground.help."+id),pad&&id==="move"?TX("playground.help.stick"):pad&&id==="walk"?TX("playground.help.stick_little"):acts.map(a=>keyLabel(a)).filter(Boolean).join(id==="move"?" ":" + ")])])}const SW=221,SH=22,GROUND=4,GZ=GROUND*T,PLAT=GZ+3*T
-const BELT={c0:185,c1:192,carry:64}
-const SIDE_TYPES={1:{style:"ground",side:"#6a5034"},2:{style:"stone",side:"#6a6488"},3:{kind:"water",side:"#3a7ad8"},4:{kind:"rope",side:"#c8a060"},5:{kind:"bars",side:"#a8a8c0"},6:{crumble:.35,respawn:2,style:"brick",side:"#b07a4a"},7:{bounce:470,style:"bonus",side:"#e05a5a"},8:{style:"wood",side:"#8a6a4a"},9:{kind:"ladder",side:"#c8a060"},10:{kind:"oneway",side:"#8a6a4a"},11:{kind:"slope",from:0,to:.5,side:"#6a5034"},12:{kind:"slope",from:.5,to:1,side:"#6a5034"},13:{kind:"slope",from:1,to:.5,side:"#6a5034"},14:{kind:"slope",from:.5,to:0,side:"#6a5034"},15:{friction:.15,style:"metal",side:"#9fd4ee"},16:{carry:BELT.carry,style:"metal",side:"#5a5e6c"}}
+const BELT={c0:185,c1:192,carry:60}
+const SIDE_TYPES={1:{style:"ground",side:"#6a5034"},2:{style:"stone",side:"#6a6488"},3:{kind:"water",side:"#3a7ad8"},4:{kind:"rope",side:"#c8a060"},5:{kind:"bars",side:"#a8a8c0"},6:{crumble:.35,respawn:2,style:"brick",side:"#b07a4a"},7:{bounce:470,style:"bonus",side:"#e05a5a"},8:{style:"wood",side:"#8a6a4a"},9:{kind:"ladder",side:"#c8a060"},10:{kind:"oneway",side:"#8a6a4a"},11:{kind:"slope",from:0,to:.5,side:"#6a5034"},12:{kind:"slope",from:.5,to:1,side:"#6a5034"},13:{kind:"slope",from:0,to:1,side:"#6a5034"},14:{kind:"slope",from:1,to:0,side:"#6a5034"},15:{friction:.15,style:"metal",side:"#9fd4ee"},16:{carry:BELT.carry,style:"metal",side:"#5a5e6c"}}
 const SIDE_LEGEND={"#":1,S:2,w:3,r:4,b:5,x:6,s:7,"=":8,H:9,o:10,1:11,2:12,3:13,4:14,i:15,">":16}
 function sideRows(){const g=Array.from({length:SH},()=>Array(SW).fill("."))
 const fill=(c0,c1,r0,r1,ch)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)if(r>=0&&r<SH&&c>=0&&c<SW)g[r][c]=ch}
@@ -52017,39 +52017,31 @@ fill(129,130,4,19,"S")
 fill(126,126,3,3,"s")
 fill(131,131,4,19,"H")
 for(const r of[6,9,12,15,18])fill(132,135,r,r,"o")
-for(let k=0;k<4;k++){const a=140+2*k,d=158-2*k
-fill(a,a,4+k,4+k,"1")
-fill(a+1,a+1,4+k,4+k,"2")
-fill(a+2,d-1,4+k,4+k,"#")
-fill(d,d,4+k,4+k,"3")
-fill(d+1,d+1,4+k,4+k,"4")}for(let k=0;k<3;k++){const a=166+2*k
+for(let k=0;k<4;k++){const a=140+k,d=159-k
+fill(a,a,4+k,4+k,"3")
+fill(a+1,d-1,4+k,4+k,"#")
+fill(d,d,4+k,4+k,"4")}for(let k=0;k<3;k++){const a=166+2*k
 fill(a,a,4+k,4+k,"1")
 fill(a+1,a+1,4+k,4+k,"2")
 fill(a+2,SW-2,4+k,4+k,"#")}fill(175,182,6,6,"i")
 fill(BELT.c0,BELT.c1,6,6,">")
 fill(197,202,4,6,".")
 fill(209,211,4,6,".")
-fill(212,SW-2,6,6,".")
 fill(208,212,9,9,"S")
-return g.reverse().map(row=>row.join(""))}const SIDE_SIGNS=[[12*T,0,112,"jumps"],[30*T,0,112,"ledge"],[46*T,0,160,"pound_it"],[64*T,0,112,"carry"],[81*T,0,104,"swim"],[96*T,0,112,"rope_bars"],[112*T,0,112,"swing_up"],[126*T+8,0,112,"wall_jump"],[134*T,0,124,"ladder"],[150*T,0,176,"hill"],[163*T,0,112,"dip"],[177*T+8,0,160,"ice"],[187*T+8,0,160,"belt"],[199*T,0,160,"airjump"],[209*T+8,0,172,"dash"],[218*T,0,144,"cling"]]
-const SIDE_SPOTS={ladder:[133*T+8,0,GZ,-1],hill:[150*T,0,GZ+4*T,1],dip:[163*T,0,GZ,1],ice:[174*T+8,0,PLAT,1],belt:[184*T+8,0,PLAT,1],airjump:[196*T,0,PLAT,1],dash:[206*T+8,0,PLAT,1],cling:[216*T+8,0,PLAT-T,1]}
+return g.reverse().map(row=>row.join(""))}const SIDE_SIGNS=[[12*T,0,112,"jumps"],[30*T,0,112,"ledge"],[46*T,0,160,"pound_it"],[64*T,0,112,"carry"],[81*T,0,104,"swim"],[96*T,0,112,"rope_bars"],[112*T,0,112,"swing_up"],[126*T+8,0,112,"wall_jump"],[134*T,0,124,"ladder"],[150*T,0,176,"hill"],[163*T,0,112,"dip"],[177*T+8,0,160,"ice"],[187*T+8,0,160,"belt"],[199*T,0,160,"airjump"],[209*T+8,0,172,"dash"],[218*T,0,160,"cling"]]
+const SIDE_SPOTS={ladder:[133*T+8,0,GZ,-1],hill:[150*T,0,GZ+4*T,1],dip:[163*T,0,GZ,1],ice:[174*T+8,0,PLAT,1],belt:[184*T+8,0,PLAT,1],airjump:[196*T,0,PLAT,1],dash:[206*T+8,0,PLAT,1],cling:[216*T+8,0,PLAT,1]}
 const SIDE_ON={momentum:[140*T-8,172*T+8],airJumps:[194*T,206*T],dash:[206*T,215*T],wallCling:[215*T,SW*T]}
 const DASH=260
 let level,hero,rig,crates,goons,hook,swingCool=0,sideT=0,sideWas=null
 function sideBody(at){const b=new E.Platformer({x:at[0],z:at[2],w:9,h:28,run:100,jump:300,crouch:true,ledge:true,wallJump:true,acrobatics:true,lively:true,grab:true})
 b.facing=at[3]
 sideWas={coy:0,through:0,rolls:false}
-return b}function sideRise(){if(!hero.onGround)return 0
-for(const z of[hero.z-.5,hero.z+.5]){const[cx,cz]=level.toCell(hero.x,z)
-if(level.kind(cx,cz)==="slope"){const t=level.types[level.cell(cx,cz)]
-return Math.sign(t.to-t.from)}}return 0}function sideSwitches(I){const x=hero.x,on=z=>x>z[0]&&x<z[1],rise=sideRise()
-const stalled=rise&&I.move()[0]*rise>.25&&hero.vx*rise<8&&!hero.rolling&&!(hero.charge>0)
+return b}function sideSwitches(){const x=hero.x,on=z=>x>z[0]&&x<z[1]
 sideWas.rolls=on(SIDE_ON.momentum)||!!hero.rolling||hero.charge>0
-hero.momentum=sideWas.rolls&&!stalled
+hero.momentum=sideWas.rolls
 hero.airJumps=on(SIDE_ON.airJumps)?1:0
 hero.dash=on(SIDE_ON.dash)||hero.dashing>0?DASH:0
-hero.wallCling=on(SIDE_ON.wallCling)||!!hero.clinging
-hero.crouch=!(hero.onGround&&level.kindAt(x,hero.z-1)==="ladder")}function sideUnder(){const u=hero.onGround?level.types[level.cell(...level.toCell(hero.x,hero.z-.5))]:null
+hero.wallCling=on(SIDE_ON.wallCling)||!!hero.clinging}function sideUnder(){const u=hero.onGround?level.types[level.cell(...level.toCell(hero.x,hero.z-.5))]:null
 flag(!!u&&u.friction<1,"ice",W("now.on_ice"))
 flag(!!u&&!!u.carry,"belt",W("now.on_belt"))}function sideWords(dt,was){flag(hero.climbing&&!hero.onRope,"onLadder",W("now.on_ladder"))
 flag(hero.drop>0,"dropping",W("say.drop_through"))
@@ -52098,7 +52090,7 @@ break}}swingCool=Math.max(0,swingCool-dt)
 if(!hero.swinging&&!hero.onGround&&swingCool<=0&&I.down("up")&&Math.hypot(hero.x-hook.x,hero.z+hero.h-hook.z)<110)hero.swingFrom(hook.x,hook.z)
 if(hero.swinging)swingCool=.35
 if(stickSpun(I,dt))hero.twirl()
-sideSwitches(I)
+sideSwitches()
 const was={air:!hero.onGround,held:!!(hero.hanging||hero.climbUp||hero.clinging||hero.onRope||hero.onBars||hero.swinging||hero.swimming||hero.climbing),wall:hero.hitWall,rolling:!!hero.rolling,charge:hero.charge||0,clinging:!!hero.clinging}
 sideWas.coy=hero.onGround?hero.coyote:sideWas.coy-dt
 hero.update(dt,level,I,crates)

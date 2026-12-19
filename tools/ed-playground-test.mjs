@@ -478,7 +478,7 @@ let m = await drive((h, I, S) => {
 });
 check(m && m.x === 2104 && m.words.includes(W11['now.on_ladder']), `A9, the ladder: up at it takes hold of it, in its middle, and its word rises (${m && m.words.join(', ')})`);
 check(m && m.top === 320, `the stick up climbs it to its top, and he stands on that (${m && m.top}: the wall's top, the way down from the wall jump)`);
-check(m && m.crouch === false && !m.ducked, 'on a ladder\'s top his crouch is off, and down there climbs down it (with the crouch on, down would crouch and never climb)');
+check(m && m.crouch === true && !m.ducked, 'on a ladder\'s top down climbs down it, his crouch on as everywhere (the page once turned it off there: with it on, down crouched and never climbed)');
 check(m && m.z === 256 && m.plank && !m.words.includes(W11['say.up_through']), `a jump off the ladder with the stick lands him on a plank (at ${m && r0(m.at)}, ${m && m.z})`);
 m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'jump'; S.t = S.now; }
@@ -492,13 +492,13 @@ m = await drive((h, I, S) => {
 });
 check(m && m.up === 304 && m.plank && m.words.includes(W11['say.up_through']), `a plank: a jump from the one below goes up through it and lands on it (${m && m.up}; ${m && m.words.join(', ')})`);
 check(m && m.z === 256 && m.words.includes(W11['say.drop_through']), `and down and jump, from a stand, drops through it to the one below (${m && m.z})`);
-// the hill (its top 128, its east slope down to the dip from x 2432 to 2560, the ramp up to the plateau from 2656 to 2752):
+// the hill (its top 128, its east slope down to the dip one cell to a row, from x 2496 to 2560, the ramp up to the plateau from 2656 to 2752):
 // east off its top at a run, down on the slope for a roll, and the stick let go: the roll runs through the dip and is
 // spent on the ramp, where he stands up; and from that stand on the slope the stick starts him up it
 await sideStation('hill');
 m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'run'; S.fast = 0; I.hold('right', true); S.mom = h.momentum; }
-  if (S.st === 'run') { if (h.onGround) S.fast = Math.max(S.fast, h.vx); if (h.x > 2500) { S.was = h.vx; I.hold('down', true); S.st = 'roll'; } }
+  if (S.st === 'run') { if (h.onGround) S.fast = Math.max(S.fast, h.vx); if (h.x > 2528) { S.was = h.vx; I.hold('down', true); S.st = 'roll'; } }
   if (S.st === 'roll' && h.rolling) { I.hold('down', false); I.hold('right', false); S.low = h.h; S.top = 0; S.st = 'rolling'; }
   if (S.st === 'rolling') { S.top = Math.max(S.top, Math.abs(h.vx)); if (!h.rolling) { S.end = [h.x, h.z, h.h]; S.t = S.now; S.st = 'stood'; } }
   if (S.st === 'stood' && S.now > S.t + .5) { S.rest = h.x; I.hold('right', true); S.t = S.now; S.st = 'up'; }
@@ -537,7 +537,7 @@ m = await drive((h, I, S) => {
 });
 check(m && m.vx > 95 && m.slid > 20 && m.words.includes(W11['now.on_ice']), `A9, the ice: a run let go on it slides on (${m && m.slid.toFixed(1)} units from ${m && r0(m.vx)} a second, in ${m && m.secs.toFixed(2)} s; on the ground it is under 6)`);
 check(m && m.start > .45, `and from a stand on it a run is slow to start (${m && m.start.toFixed(2)} s to 90 a second; on the ground a tenth)`);
-// the belt (from x 2960 to 3088, carrying east at 64 a second): onto it and the stick let go: it carries him, standing;
+// the belt (from x 2960 to 3088, carrying east at 60 a second): onto it and the stick let go: it carries him, standing;
 // then the stick against it: a run over the ground at his speed less the belt's
 await sideStation('belt');
 m = await drive((h, I, S) => {
@@ -548,8 +548,8 @@ m = await drive((h, I, S) => {
   if (S.st === 'turn' && S.now > S.t + .4) { S.x = h.x; S.t = S.now; S.st = 'against'; }
   if (S.st === 'against' && S.now >= S.t + .6) return { own: S.own, rode: S.rode, back: (S.x - h.x) / (S.now - S.t), vx: h.vx, words: S.words };
 });
-check(m && Math.abs(m.own) < 1 && Math.abs(m.rode - 64) < 6 && m.words.includes(W11['now.on_belt']), `A9, the belt: it carries him as he stands (${m && m.rode.toFixed(1)} units a second, his own speed ${m && r0(m.own)})`);
-check(m && Math.abs(m.vx + 100) < 2 && Math.abs(m.back - 36) < 6, `and against it his run covers less ground (${m && m.back.toFixed(1)} units a second at his full run of 100)`);
+check(m && Math.abs(m.own) < 1 && Math.abs(m.rode - 60) < 6 && m.words.includes(W11['now.on_belt']), `A9, the belt: it carries him as he stands (${m && m.rode.toFixed(1)} units a second, his own speed ${m && r0(m.own)})`);
+check(m && Math.abs(m.vx + 100) < 2 && Math.abs(m.back - 40) < 6, `and against it his run covers less ground (${m && m.back.toFixed(1)} units a second at his full run of 100)`);
 // and the air jump is its gap's: here, west of it, a second press at a jump's top is no jump
 m = await drive((h, I, S) => {
   if (!S.st && S.now > S.t0 + .1) { S.aj = h.airJumps; I.hold('jump', true); S.st = 'rise'; }
@@ -579,16 +579,25 @@ m = await drive((h, I, S) => {
 });
 check(m && m.aj === 1 && m.rose && m.high > m.top + 20 && m.words.includes(W11['say.air_jump']), `A9, the air jump: at its gap a second press at a jump's top is a second jump (the first's top ${m && r0(m.top)}, the second's ${m && r0(m.high)})`);
 check(m && m.x > 3248 && m.z === 112 && !m.hung, `and it takes him over the gap, which one jump does not cross (down at ${m && r0(m.x)}, the far edge 3248)`);
-// the dash's gap (from x 3344 to 3392 under a roof, its far side 96 up): at a run the dash button, short of the edge, and he
-// flies level over it and comes down on the far side
+// the dash's gap (from x 3344 to 3392 under a roof, its far side level with the near one, 112 up): at a run the dash
+// button, in the last cell before the edge, and he flies level over it and lands on the far side
 await sideStation('dash');
 m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'run'; I.hold('right', true); S.d = h.dash; }
-  if (S.st === 'run' && h.x > 3324) { I.tap('dash'); S.st = 'dash'; S.low = 1e9; }
+  if (S.st === 'run' && h.x > 3336) { I.tap('dash'); S.st = 'dash'; S.low = 1e9; }
   if (S.st === 'dash') { if (h.dashing > 0) { S.dashed = true; S.fast = Math.max(S.fast || 0, h.vx); if (!h.onGround) S.low = Math.min(S.low, h.z); S.far = h.x; } if (h.trick) S.trick = h.trick; if (h.hanging) S.hung = true; if (S.dashed && h.onGround && h.dashing <= 0 && h.x > 3392) return { d: S.d, fast: S.fast, low: S.low, far: S.far, x: h.x, z: h.z, hung: !!S.hung, trick: S.trick || null, words: S.words }; }
 });
 check(m && m.d === 260 && m.fast === 260 && !m.trick && m.words.includes(W11['say.dash']), `A9, the dash: at its gap the dash button is a dash, not the dive (${m && r0(m.fast)} a second)`);
-check(m && m.low > 111 && m.far > 3370 && m.x > 3392 && m.z === 96 && !m.hung, `it flies level over the gap (no lower than ${m && m.low.toFixed(1)} while it lasts, to x ${m && r0(m.far)}), and he comes down on its far side (${m && r0(m.x)}, ${m && m.z})`);
+check(m && m.low > 111 && m.far > 3370 && m.x > 3392 && m.z === 112 && !m.hung, `it flies level over the gap (no lower than ${m && m.low.toFixed(1)} while it lasts, to x ${m && r0(m.far)}), and he lands on its far side, level with the near one (${m && r0(m.x)}, ${m && m.z})`);
+// begun a cell and more before the edge the dash is spent over the gap: he catches the far lip, and up climbs out
+await sideStation('dash');
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'run'; I.hold('right', true); }
+  if (S.st === 'run' && h.x > 3312) { I.tap('dash'); S.st = 'dash'; }
+  if (S.st === 'dash' && h.hanging) { I.hold('right', false); S.hang = [h.x, h.z]; I.hold('up', true); S.st = 'up'; }
+  if (S.st === 'up' && h.onGround && !h.hanging) return { hang: S.hang, x: h.x, z: h.z };
+});
+check(m && m.hang && m.hang[0] > 3380 && m.hang[0] < 3392 && m.x > 3392 && m.z === 112, `begun too soon it falls short of the far side: he catches its lip and climbs out (hung at ${m && m.hang && r0(m.hang[0])}, out at ${m && r0(m.x)}, ${m && m.z})`);
 // the wall (the course's east end, its face at x 3520): a jump at it with the stick held to it: he clings, and stays; a jump
 // press leaps off it
 await sideStation('cling');

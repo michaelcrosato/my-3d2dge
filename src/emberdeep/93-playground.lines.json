@@ -287,7 +287,7 @@
     "playground.howto.side.ice": "Ice: little grip, so a run is slow to start, to stop and to turn",
     "playground.howto.side.belt": "The belt carries what stands on it; a run against it is slow, with it fast",
     "playground.howto.side.airjump": "Air jump: {key:jump}, then {key:jump} again in the air, at the top of the jump",
-    "playground.howto.side.dash.1": "Dash: {key:dash} at a run flies level over the gap; a jump here meets the roof",
+    "playground.howto.side.dash.1": "Dash: {key:dash} at its edge flies level over the gap; a jump meets the roof",
     "playground.howto.side.dash.2": "At this gap the dive is {key:down} with {key:dash}, in the air",
     "playground.howto.side.cling": "Wall cling: jump at the wall with the stick held to it; {key:jump} leaps off",
     "playground.row.hero": "Hero: {name}",

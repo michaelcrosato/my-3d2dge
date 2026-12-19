@@ -662,20 +662,19 @@ function helpGroups() {
  * the end wall, each a station with an address (SIDE_SPOTS), on a plateau three rows over the ground from the dip on.
  * ===================================================================================== */
 const SW = 221, SH = 22, GROUND = 4, GZ = GROUND * T, PLAT = GZ + 3 * T;   // (PLAT: the top of the plateau east of the dip)
-// the belt: its columns and what it carries a body at (a tile's carry: units a second, east). Not 60: his speed grows by
-// 7.5 a step, and on the step his own speed against a belt is exactly the belt's the engine takes him for stopped by a
-// wall and leaves his speed at nothing, so from a stand he would never get past it (measured: the plan's note on A9)
-const BELT = { c0: 185, c1: 192, carry: 64 };
+// the belt: its columns and what it carries a body at (a tile's carry: units a second, east). 60: his speed grows by 7.5
+// a step, so against it there is a step on which his own speed is exactly the belt's, and he runs on through it (the
+// engine once took that step for a wall's stop: the plan's 0.23)
+const BELT = { c0: 185, c1: 192, carry: 60 };
 const SIDE_TYPES = {
   1: { style: 'ground', side: '#6a5034' }, 2: { style: 'stone', side: '#6a6488' }, 3: { kind: 'water', side: '#3a7ad8' },
   4: { kind: 'rope', side: '#c8a060' }, 5: { kind: 'bars', side: '#a8a8c0' }, 6: { crumble: .35, respawn: 2, style: 'brick', side: '#b07a4a' },
   7: { bounce: 470, style: 'bonus', side: '#e05a5a' }, 8: { style: 'wood', side: '#8a6a4a' },
   // the east stations' tiles: a ladder, a plank (one way: up through it, and down through it on down and jump), the
-  // hill's slopes (two cells to a row: from and to are a slope's heights at its west and its east end; a slope of one
-  // cell to a row stops this body at every cell, its box being 9 wide and a step up 5), ice (a tile's friction) and
-  // the belt (a tile's carry)
+  // slopes (from and to are a slope's heights at its west and its east end: the ramp's two, two cells to a row, and
+  // the hill's, one cell to a row up and down), ice (a tile's friction) and the belt (a tile's carry)
   9: { kind: 'ladder', side: '#c8a060' }, 10: { kind: 'oneway', side: '#8a6a4a' },
-  11: { kind: 'slope', from: 0, to: .5, side: '#6a5034' }, 12: { kind: 'slope', from: .5, to: 1, side: '#6a5034' }, 13: { kind: 'slope', from: 1, to: .5, side: '#6a5034' }, 14: { kind: 'slope', from: .5, to: 0, side: '#6a5034' },
+  11: { kind: 'slope', from: 0, to: .5, side: '#6a5034' }, 12: { kind: 'slope', from: .5, to: 1, side: '#6a5034' }, 13: { kind: 'slope', from: 0, to: 1, side: '#6a5034' }, 14: { kind: 'slope', from: 1, to: 0, side: '#6a5034' },
   15: { friction: .15, style: 'metal', side: '#9fd4ee' }, 16: { carry: BELT.carry, style: 'metal', side: '#5a5e6c' } };
 const SIDE_LEGEND = { '#': 1, S: 2, w: 3, r: 4, b: 5, x: 6, s: 7, '=': 8, H: 9, o: 10, 1: 11, 2: 12, 3: 13, 4: 14, i: 15, '>': 16 };
 function sideRows() {
@@ -697,27 +696,27 @@ function sideRows() {
   // east of the shaft (A9), each station's ground as one block:
   fill(131, 131, 4, 19, 'H');                                           // LADDER: up the shaft's east face to its top (the way down from the wall jump, and back up)...
   for (const r of [6, 9, 12, 15, 18]) fill(132, 135, r, r, 'o');        // ...and planks beside it, a jump apart (48)
-  for (let k = 0; k < 4; k++) {                                         // HILL: up two cells to a row for four rows, a top, and down again
-    const a = 140 + 2 * k, d = 158 - 2 * k;
-    fill(a, a, 4 + k, 4 + k, '1'); fill(a + 1, a + 1, 4 + k, 4 + k, '2'); fill(a + 2, d - 1, 4 + k, 4 + k, '#'); fill(d, d, 4 + k, 4 + k, '3'); fill(d + 1, d + 1, 4 + k, 4 + k, '4');
+  for (let k = 0; k < 4; k++) {                                         // HILL: up one cell to a row for four rows, a long top, and down again
+    const a = 140 + k, d = 159 - k;
+    fill(a, a, 4 + k, 4 + k, '3'); fill(a + 1, d - 1, 4 + k, 4 + k, '#'); fill(d, d, 4 + k, 4 + k, '4');
   }
   for (let k = 0; k < 3; k++) { const a = 166 + 2 * k; fill(a, a, 4 + k, 4 + k, '1'); fill(a + 1, a + 1, 4 + k, 4 + k, '2'); fill(a + 2, SW - 2, 4 + k, 4 + k, '#'); }   // DIP: six flat cells, then the ramp up to the plateau (a roll off the hill is spent on it)
   fill(175, 182, 6, 6, 'i');                                            // ICE: eight cells of the plateau's top
   fill(BELT.c0, BELT.c1, 6, 6, '>');                                    // BELT: eight more
   fill(197, 202, 4, 6, '.');                                            // AIR JUMP: a gap six cells wide, more than a jump
-  fill(209, 211, 4, 6, '.'); fill(212, SW - 2, 6, 6, '.');              // DASH: a gap three cells wide, its far side a row lower (a dash off a ledge sinks .08 in its first step in the air: it would meet a far edge of its own height and stop at it)...
+  fill(209, 211, 4, 6, '.');                                            // DASH: a gap three cells wide (48), its far side level with the near one: a dash flies level for 57 units, so begun in the last cell before the edge it lands beyond, and begun sooner he catches the far lip and climbs out...
   fill(208, 212, 9, 9, 'S');                                            // ...under a roof two rows over the plateau, which a jump meets
   return g.reverse().map(row => row.join(''));
 }
 // (signs a little over the ground: the side view draws 1.5 pixels a unit, so a tall one would sit off the screen)
 const SIDE_SIGNS = [[12 * T, 0, 112, 'jumps'], [30 * T, 0, 112, 'ledge'], [46 * T, 0, 160, 'pound_it'], [64 * T, 0, 112, 'carry'],
   [81 * T, 0, 104, 'swim'], [96 * T, 0, 112, 'rope_bars'], [112 * T, 0, 112, 'swing_up'], [126 * T + 8, 0, 112, 'wall_jump'],
-  [134 * T, 0, 124, 'ladder'], [150 * T, 0, 176, 'hill'], [163 * T, 0, 112, 'dip'], [177 * T + 8, 0, 160, 'ice'], [187 * T + 8, 0, 160, 'belt'], [199 * T, 0, 160, 'airjump'], [209 * T + 8, 0, 172, 'dash'], [218 * T, 0, 144, 'cling']];
+  [134 * T, 0, 124, 'ladder'], [150 * T, 0, 176, 'hill'], [163 * T, 0, 112, 'dip'], [177 * T + 8, 0, 160, 'ice'], [187 * T + 8, 0, 160, 'belt'], [199 * T, 0, 160, 'airjump'], [209 * T + 8, 0, 172, 'dash'], [218 * T, 0, 160, 'cling']];
 // a station's reset point on the course, [x, 0, z, the way he faces (1 east, -1 west)]: where its address stands him
 // (#playground/side/<hero>/<station>), at rest and facing the station, and where PG.spot(id) puts him again. The shape
 // is the yard's (YARD_SPOTS), and no station of the course has the name of one of the yard's
 const SIDE_SPOTS = { ladder: [133 * T + 8, 0, GZ, -1], hill: [150 * T, 0, GZ + 4 * T, 1], dip: [163 * T, 0, GZ, 1], ice: [174 * T + 8, 0, PLAT, 1], belt: [184 * T + 8, 0, PLAT, 1],
-  airjump: [196 * T, 0, PLAT, 1], dash: [206 * T + 8, 0, PLAT, 1], cling: [216 * T + 8, 0, PLAT - T, 1] };
+  airjump: [196 * T, 0, PLAT, 1], dash: [206 * T + 8, 0, PLAT, 1], cling: [216 * T + 8, 0, PLAT, 1] };
 // where each of the body's switches is on (x from, to), set each step by the page as the yard's are (sideSwitches).
 // Each is one switch on the whole body, and on everywhere it would take a move from the older stations: with momentum
 // down is its roll and its charge, so the long jump and the backflip are gone; with a dash of its own the dive moves
@@ -733,33 +732,22 @@ function sideBody(at) {
   b.facing = at[3]; sideWas = { coy: 0, through: 0, rolls: false };   // (what the page keeps of his last step, for the words: sideWords; rolls: he is where down rolls, for the legend)
   return b;
 }
-/** the slope under his feet: 1 where it rises to the east, -1 to the west, 0 on the flat or in the air */
-function sideRise() {
-  if (!hero.onGround) return 0;
-  for (const z of [hero.z - .5, hero.z + .5]) { const [cx, cz] = level.toCell(hero.x, z); if (level.kind(cx, cz) === 'slope') { const t = level.types[level.cell(cx, cz)]; return Math.sign(t.to - t.from); } }
-  return 0;
-}
 /** the body's switches by place, set each step before it moves (D270's way, the yard's):
  *    momentum   over the hill, the dip and the ramp. Kept on while a roll or a charge lasts, wherever it takes him: the
  *               engine ends a roll only in its momentum step, so with the switch off he would roll on for good, half
- *               his height. And off for the step in which he stands on a slope with the stick held up it, slower than
- *               8 a second: with momentum the slope's push is taken for a turn and braked to nothing each step, so a
- *               body at rest on a slope never starts up it (the engine's: measured, in the plan's note on A9); the
- *               plain body's step gets him going, and momentum carries him from there
+ *               his height
  *    airJumps   one, round its gap: the engine gives the jump on the ground, so he has it wherever he flies from there
  *    dash       round the low gap, and while a dash lasts (.22 s): switched off in a dash he would hang still in the air
  *    wallCling  before the east wall, and while he clings
- *    crouch     off while his feet are on a ladder's top: the body's crouch takes the step before its ladder does, so
- *               with it down there would crouch and never climb down (the engine's: measured, in the plan's note) */
-function sideSwitches(I) {
-  const x = hero.x, on = z => x > z[0] && x < z[1], rise = sideRise();
-  const stalled = rise && I.move()[0] * rise > .25 && hero.vx * rise < 8 && !hero.rolling && !(hero.charge > 0);
+ *  (Until the engine's 0.21 to 0.25 were mended the page went round them here: momentum off for a body stood on a
+ *  slope with the stick up it, and his crouch off on a ladder's top. Both are gone: the body does those itself) */
+function sideSwitches() {
+  const x = hero.x, on = z => x > z[0] && x < z[1];
   sideWas.rolls = on(SIDE_ON.momentum) || !!hero.rolling || hero.charge > 0;
-  hero.momentum = sideWas.rolls && !stalled;
+  hero.momentum = sideWas.rolls;
   hero.airJumps = on(SIDE_ON.airJumps) ? 1 : 0;
   hero.dash = on(SIDE_ON.dash) || hero.dashing > 0 ? DASH : 0;
   hero.wallCling = on(SIDE_ON.wallCling) || !!hero.clinging;
-  hero.crouch = !(hero.onGround && level.kindAt(x, hero.z - 1) === 'ladder');
 }
 /** what he stands on, where it has a word (the ice, the belt). Said before the moves' words are, so that a move made as he
  *  comes onto one (a dive's slide) keeps the word that rises */
@@ -818,7 +806,7 @@ const side = {
     if (!hero.swinging && !hero.onGround && swingCool <= 0 && I.down('up') && Math.hypot(hero.x - hook.x, hero.z + hero.h - hook.z) < 110) hero.swingFrom(hook.x, hook.z);
     if (hero.swinging) swingCool = .35;
     if (stickSpun(I, dt)) hero.twirl();                                  // a quick full turn of the stick: a twirl
-    sideSwitches(I);                                                     // the body's switches by place: the east stations' moves, each where its station stands
+    sideSwitches();                                                      // the body's switches by place: the east stations' moves, each where its station stands
     const was = { air: !hero.onGround, held: !!(hero.hanging || hero.climbUp || hero.clinging || hero.onRope || hero.onBars || hero.swinging || hero.swimming || hero.climbing), wall: hero.hitWall, rolling: !!hero.rolling, charge: hero.charge || 0, clinging: !!hero.clinging };
     sideWas.coy = hero.onGround ? hero.coyote : sideWas.coy - dt;
     hero.update(dt, level, I, crates);
