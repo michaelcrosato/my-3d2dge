@@ -3,8 +3,8 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.6 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 12 to 519. It is enough to build a game from.
-2. For more on one thing, go to its section: the list of them, each with its line, starts at line 521.
+1. Read the manual, the API card, whole: lines 12 to 521. It is enough to build a game from.
+2. For more on one thing, go to its section: the list of them, each with its line, starts at line 523.
 3. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -388,6 +388,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `hillSlide: true` | sits down and slides where a slope is too steep to stand on | `sliding`, `steep` | 17x |
 | `traction: true` | minds slippery ground: slower to start, stop and turn, and it can go down | `slip`, `slipped` | 17y |
 | `brace: true` | feels the floor it rides speed up, turn or drop, and a quake you set | `bracing`, `braceDir`, `tremor` | 17z |
+| `gripSlip: true` | holding on, a first hit or a spent breath takes one hand off and a second lets go; `kickOff: true` names a kick off a hang | `slipHand` | 19 |
 | `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS` | `doing`, `action` | 11c, 17b |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
@@ -403,6 +404,7 @@ Built in: coyote time, jump buffering, a jump as high as the button is held, slo
 | `acrobatics: true`, `lively: true`, `grab: true` | the Mover's, by the same names; down is its crouch, the dash button its dive, `take()` a box `{ x, z, w, h }` | `trick`, `looking`, `holding` | 16c |
 | tiles `'water'`, `'rope'`, `'bars'`; `swingFrom(x, z)` | swims; climbs; hangs and travels; swings from a point | `swimming`, `onRope`, `onBars`, `swinging` | 16c |
 | `knock(from, o)`, `stomp(thing)`, `twirl()`, `twirlHit(thing)` | as the Mover's | `invulnerable`, `stompN`, `twirling` | 16d, 16e, 16f |
+| `gripSlip: true`, `kickOff: true` | as the Mover's: a hand slips before the hold fails, and a kick off a hang is named | `slipHand` | 16g |
 
 ## Fighting (11, 18)
 ```
@@ -520,83 +522,85 @@ In the repository (any file at `https://raw.githubusercontent.com/michaelcrosato
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-   625 1. MATH
-   856 1b. MORE EASINGS
-   877 1c. ADVICE
-   937 2. PIXEL PRIMITIVES
-  1086 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1139 3. VIEWS (projections)
-  1229 4. SCREEN
-  1341 5. INPUT
-  2183 6. PIXEL FONTS
-  2362 6b. LANGUAGES
-  2651 7. LIGHTING
-  2760 8. PARTICLES
-  2876 9. RENDERER
-  3455 10. GAME
-  4231 10b. STANDARD FEATURES
-  4444 10c. BOOT
-  4596 10e. PATHS
-  4650 10i. CAMERA WINDOW AND FRAMING
-  4677 10j. PLAYERS AND SPLIT SCREEN
-  4845 10l. MORE INPUT
-  4907 11. HUMANOID RIG
-  6330 11b. HEAD TURN
-  6420 11c. ACTIONS
-  6743 12. BLOB RIG
-  6843 13. TILE MAP
-  7549 13c. SLOPES
-  7676 13d. GRIP
-  7693 13b. MATERIALS
-  7959 14. FLOW FIELD
-  8104 15. TEXTURE HELPERS for floorTex functions
-  8167 16. PLATFORM MAP
-  8594 16b. PLATFORMER
-  8791 16c. TRAVERSAL
-  9568 16d. PLATFORMER HITS
-  9639 16e. PLATFORMER STOMPS
-  9694 16f. PLATFORMER TWIRL
-  9830 17. BODY
-  9896 17b. ACTIONS
- 10045 17c. MOVER
- 10568 17e. MOVER ACROBATICS
- 10733 17f. MOVER HANDS
- 10837 17g. MOVER REACTIONS
- 10954 17h. MOVER HITS
- 11018 17i. MOVER SWIMMING
- 11116 17j. MOVER LEDGES
- 11246 17k. MOVER STOMPS
- 11310 17l. MOVER TWIRL
- 11367 17m. MOVER SHOVES
- 11479 17n. MOVER SWING
- 11622 17o. MOVER POLES
- 11800 17p. MOVER RAILS
- 11955 17q. MOVER ANALOG
- 12091 17r. MOVER JUMP BY THE BUTTON
- 12121 17s. MOVER BONK
- 12189 17t. MOVER AIR STEERING
- 12242 17u. MOVER LANDING BY SPEED
- 12277 17v. MOVER OFF AN EDGE
- 12300 17w. MOVER ON A SLOPE
- 12316 17x. MOVER DOWNHILL SLIDE
- 12400 17y. MOVER TRACTION
- 12454 17z. MOVER BRACING
- 12492 17d. PERCEPTION
- 12557 18. BULLETS
- 12637 20. AUDIO
- 13037 21b. BACKDROPS
- 13195 21c. PROPS
- 13332 21e. SHAPES
- 13877 21g. SOLID SHAPES
- 14035 21f. THE CORE LIBRARY
- 14103 21. UI
- 14671 21d. SHELL
- 15411 22. GPU LIGHTING (WebGPU)
- 15753 23. SESSIONS
- 16201 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 16442 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 16756 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 17370 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+   629 1. MATH
+   860 1b. MORE EASINGS
+   881 1c. ADVICE
+   941 2. PIXEL PRIMITIVES
+  1090 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1143 3. VIEWS (projections)
+  1233 4. SCREEN
+  1345 5. INPUT
+  2187 6. PIXEL FONTS
+  2366 6b. LANGUAGES
+  2655 7. LIGHTING
+  2764 8. PARTICLES
+  2880 9. RENDERER
+  3459 10. GAME
+  4235 10b. STANDARD FEATURES
+  4448 10c. BOOT
+  4600 10e. PATHS
+  4654 10i. CAMERA WINDOW AND FRAMING
+  4681 10j. PLAYERS AND SPLIT SCREEN
+  4849 10l. MORE INPUT
+  4911 11. HUMANOID RIG
+  6334 11b. HEAD TURN
+  6424 11c. ACTIONS
+  6747 12. BLOB RIG
+  6847 13. TILE MAP
+  7553 13c. SLOPES
+  7680 13d. GRIP
+  7697 13b. MATERIALS
+  7963 14. FLOW FIELD
+  8108 15. TEXTURE HELPERS for floorTex functions
+  8171 16. PLATFORM MAP
+  8598 16b. PLATFORMER
+  8796 16c. TRAVERSAL
+  9573 16d. PLATFORMER HITS
+  9645 16e. PLATFORMER STOMPS
+  9700 16f. PLATFORMER TWIRL
+  9836 16g. PLATFORMER SLIPPING GRIP
+  9875 17. BODY
+  9941 17b. ACTIONS
+ 10090 17c. MOVER
+ 10616 17e. MOVER ACROBATICS
+ 10781 17f. MOVER HANDS
+ 10885 17g. MOVER REACTIONS
+ 11002 17h. MOVER HITS
+ 11067 17i. MOVER SWIMMING
+ 11165 17j. MOVER LEDGES
+ 11295 17k. MOVER STOMPS
+ 11359 17l. MOVER TWIRL
+ 11416 17m. MOVER SHOVES
+ 11528 17n. MOVER SWING
+ 11671 17o. MOVER POLES
+ 11849 17p. MOVER RAILS
+ 12004 17q. MOVER ANALOG
+ 12140 17r. MOVER JUMP BY THE BUTTON
+ 12170 17s. MOVER BONK
+ 12238 17t. MOVER AIR STEERING
+ 12291 17u. MOVER LANDING BY SPEED
+ 12326 17v. MOVER OFF AN EDGE
+ 12349 17w. MOVER ON A SLOPE
+ 12365 17x. MOVER DOWNHILL SLIDE
+ 12449 17y. MOVER TRACTION
+ 12503 17z. MOVER BRACING
+ 12541 19. MOVER SLIPPING GRIP
+ 12586 17d. PERCEPTION
+ 12651 18. BULLETS
+ 12731 20. AUDIO
+ 13131 21b. BACKDROPS
+ 13289 21c. PROPS
+ 13426 21e. SHAPES
+ 13971 21g. SOLID SHAPES
+ 14129 21f. THE CORE LIBRARY
+ 14197 21. UI
+ 14765 21d. SHELL
+ 15505 22. GPU LIGHTING (WebGPU)
+ 15847 23. SESSIONS
+ 16295 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 16536 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 16850 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 17464 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -8723,7 +8727,7 @@ class Platformer {
     return null;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; a hand off its hold, a kick off a hang: 16g)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -8734,6 +8738,7 @@ class Platformer {
       dashPressed = (this.dash > 0 || !!(this._ac && this._ac('dive'))) && !!ctl.map.dash && ctl.buffered('dash', .1); consume = a => ctl.consume(a);   // (the dash button dives too: section 16c)
     } else { ix = ctl.x || 0; jumpHeld = !!ctl.jump; jumpPressed = !!ctl.jumpPressed; up = !!ctl.up; down = !!ctl.down; dashPressed = !!ctl.dash; }
     if (Math.abs(ix) < .25) ix = 0;
+    if ((this.gripSlip || this._koT > 0) && this._gsEnd && this._gsEnd(dt)) { ix = 0; up = jumpPressed = false; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back; down still lets go: section 16g)
     const wasGround = this.onGround; this.jumped = false; this.landed = false;
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt, wasGround);   // (after a stomp: section 16e)
     this.stun -= dt; this.drop -= dt; this._dashCD -= dt; if (this.stun <= 0) this._knS = false;   // (_knS: the stun is a hit's)
@@ -8916,7 +8921,7 @@ Object.assign(Platformer.prototype, {
     // hanging from a ledge
     if (this.hanging) {
       const H = this.hanging; this.vx = this.vz = 0; this.facing = H.dir;
-      if (c.jumpPressed && c.ix === -H.dir) { consume('jump'); this.hanging = null; this._ledgeCD = .3; this.vz = this.jump * .85; this.vx = -H.dir * this.run; this.facing = -H.dir; this.jumped = true; this._cut = false; return step(); }
+      if (c.jumpPressed && c.ix === -H.dir) { consume('jump'); this.hanging = null; this._ledgeCD = .3; this.vz = this.jump * .85; this.vx = -H.dir * this.run; this.facing = -H.dir; this.jumped = true; this._cut = false; if (this.kickOff) this._koT = .25; return step(); }   // (with kickOff the rig is told: section 16g)
       if (c.up || c.jumpPressed) { if (c.jumpPressed) consume('jump'); this.hanging = null; this.climbUp = { t: 0, dur: .4, x0: this.x, z0: this.z, x1: H.dir > 0 ? H.cx * T + this.w / 2 + 2 : (H.cx + 1) * T - this.w / 2 - 2, z1: H.top }; return true; }
       if (c.down) { this.hanging = null; this._ledgeCD = .35; this.vz = -40; }
       return true;
@@ -9585,6 +9590,7 @@ Object.assign(Platformer.prototype, {
   // knock(from, o): see hero.knock
   _knHit(from, o) {
     if (this.heldBy || (!o.force && this.invulnerable)) return false;
+    if (this.gripSlip && this._gsMiss && !o.down && !o.force && this._gsHeld() && this._gsMiss(true)) return true;   // (holding on, a first hit is a slipped grip: section 16g)
     let d = typeof from === 'number' ? Math.sign(from) : from && from.x !== undefined ? Math.sign(this.x - from.x) : 0;
     if (!d) d = -this.facing;   // (from where it stands, or from nowhere: straight back)
     const hard = !!o.down;
@@ -9824,6 +9830,45 @@ Object.assign(Platformer.prototype, {
   },
   // the rig's state while it twirls (rigState's)
   _twRig() { return _twirlRig(this); }
+});
+
+/* =============================================================================
+ * 16g. PLATFORMER SLIPPING GRIP  the side views' body, holding on by its hands (a lip, a wall it clings to, a ladder,
+ *    a rope, bars), does not let go at the first hit, as the ground views' does not (section 19, by the same names).
+ *    new E.Platformer({ gripSlip: true }) has it; without it a hit there is a fall, as it was.
+ *      a first hit   (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for
+ *                    slipTime seconds (.45) and slaps back on. slipHand says which (1: the right, -1: the left; they
+ *                    take turns) and the rig's state says slipHand. With a hand off it neither climbs nor jumps;
+ *                    down still lets go, as it does.
+ *      a second      while a hand is off, or within gripRest seconds (3) of the last slip, knocks it off.
+ *    kickOff: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards,
+ *    as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second.
+ *    In a section of its own: a copy whose game writes neither can drop it.
+ * ============================================================================= */
+Object.assign(Platformer.prototype, {
+  // does it hold on by its hands?
+  _gsHeld() { return !!(this.hanging || this.clinging || this.climbing || this.onRope || this.onBars); },
+  // a hit on its hold: true where its grip holds (a first one is a slip)
+  _gsMiss(hit) {
+    if (this._gsT > 0) return !hit;
+    if (this._gsU > 0) return false;
+    const def = (v, d) => v === undefined ? d : v;
+    this._gsH = this._gsH === 1 ? -1 : 1; this._gsT = def(this.slipTime, .45); this._gsU = Math.max(1e-6, def(this.gripRest, 3));
+    /** slipHand: with gripSlip (section 16g), the hand that has lost its hold: 1 the right, -1 the left, 0 neither */
+    this.slipHand = this._gsH;
+    return true;
+  },
+  // the step's start (update's): the hand comes back; a kick's word dies away. True while a hand is off its hold
+  _gsEnd(dt) {
+    if (this._koT > 0) this._koT = Math.max(0, this._koT - dt);
+    if (!this.gripSlip) return false;
+    if (!this._gsHeld()) { this._gsT = this._gsU = 0; this.slipHand = 0; return false; }
+    if (this._gsT > 0) this._gsT = Math.max(0, this._gsT - dt); else if (this._gsU > 0) this._gsU = Math.max(0, this._gsU - dt);
+    this.slipHand = this._gsT > 0 ? this._gsH : 0;
+    return this._gsT > 0;
+  },
+  // the rig's state: a hand off its hold, a kick off a hang
+  _gsRig() { const o = {}; if (this.slipHand) o.slipHand = this.slipHand; if (this._koT > 0) o.kickOff = this._koT / .25; return o; }
 });
 
 /* =============================================================================
@@ -10288,7 +10333,7 @@ class Mover extends Body {
   _tire(kind, k) {
     if (!this.staminaMax) return true;
     this.stamina = Math.max(0, this.stamina - (this.tire[kind] || 0) * k); if (this.stamina <= 0) this.exhausted = true;
-    return this.stamina > 0;
+    return this.stamina > 0 || !!(this.gripSlip && this._gsMiss && (kind === 'climb' || kind === 'hang' || kind === 'pole' || kind === 'rail') && this._gsMiss());   // (out of breath on a hold, a first miss is a slipped grip: section 19)
   }
   /** one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into
    *  ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed, jump:
@@ -10322,6 +10367,7 @@ class Mover extends Body {
     if (this.rails && this._rlAir && !this._gbIn) this._rlAir(dt, map);   // (a rail its hands come to in the air: section 17p)
     if (this._twStep && !this._gbIn) this._twStep(dt, ctl, v0);   // (a twirl: section 17l; v0: a jump is told by its rise)
     if (wo0 !== null) this._woPost(wo0);
+    if ((this.gripSlip || this._koT > 0) && this._gsEnd) this._gsEnd(dt, map);   // (a hand off its hold comes back: section 19)
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
   }
@@ -10355,6 +10401,7 @@ class Mover extends Body {
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
+    if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 19)
     if (this.onPole && this._plStep && this._plStep(dt, map, raw, v, mx, my, jumpPressed, crouchPressed)) return this;   // (on a pole: section 17o)
     if (this.onRail && this._rlStep && this._rlStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (under a rail: section 17p)
     if (this.swinging && this._sgStep && this._sgStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (hung from a point: section 17n)
@@ -10540,6 +10587,7 @@ class Mover extends Body {
   /** the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing
    *  action's pose; extra is merged over it */
   rigState(extra) {
+    if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
@@ -10971,6 +11019,7 @@ Object.assign(Mover.prototype, {
   // knock: see mover.knock
   _knHit(from, o) {
     if (this.heldBy || (!o.force && (this.invulnerable || this.inHazard))) return false;
+    if (this.gripSlip && this._gsMiss && !o.down && !o.force && this._gsHeld() && this._gsMiss(true)) return true;   // (holding on, a first hit is a slipped grip: section 19)
     let dx = 0, dy = 0;
     if (typeof from === 'number') { dx = Math.cos(from); dy = Math.sin(from); }
     else if (Array.isArray(from)) { dx = from[0]; dy = from[1]; }
@@ -11213,7 +11262,7 @@ Object.assign(Mover.prototype, {
     const tx = H.ny, ty = -H.nx, tw = -(mx * H.nx + my * H.ny), ml = Math.hypot(mx, my), K = this._lgK; let al = mx * tx + my * ty, free = true;   // (the stick toward the wall, and along it to the body's right)
     if (K) { if (ml > .3 && (mx * K[0] + my * K[1]) / ml > .6) { al = K[2]; free = false; } else this._lgK = null; }   // (round a corner, or lowered from the top: the stick still held the way it was goes on as it did)
     if (jumpPressed) {
-      if (free && tw < -.4) { this._lgGo(); this.vz = this.jumpSpeed * .8; this.vx = H.nx * this.run * .9; this.vy = H.ny * this.run * .9; this.facing = Math.atan2(H.ny, H.nx); }   // kick off backwards
+      if (free && tw < -.4) { this._lgGo(); this.vz = this.jumpSpeed * .8; this.vx = H.nx * this.run * .9; this.vy = H.ny * this.run * .9; this.facing = Math.atan2(H.ny, H.nx); if (this.kickOff) this._koT = .25; }   // kick off backwards (with kickOff the rig is told: section 19)
       else this._lgUp(map);
       return;
     }
@@ -12486,6 +12535,51 @@ Object.assign(Mover.prototype, {
   },
   // the rig's state braced against the floor (rigState's)
   _brRig() { return this.braceDir === null || this.braceDir === undefined ? { brace: this.bracing, braceBy: 'floor' } : { brace: this.bracing, braceBy: 'floor', braceDir: angDiff(this.facing, this.braceDir) }; }
+});
+
+/* =============================================================================
+ * 19. MOVER SLIPPING GRIP  the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail),
+ *    does not let go at the first miss. new E.Mover({ gripSlip: true }) has it; without it a miss is a fall, as it was.
+ *      a miss     out of breath on its hold (tire: climb, hang, pole, rail), or hit there (knock, but for a hit that
+ *                 throws it down: { down: true }). The first is a slip: one hand loses its hold for slipTime seconds
+ *                 (.45), on a wall the body drops slipDrop (4), and the hand slaps back on. slipHand says which
+ *                 meanwhile (1: the right, -1: the left; they take turns), and the rig's state says slipHand. With
+ *                 a hand off it neither climbs nor jumps; a crouch still lets go, as it does.
+ *      a second   lets go: out of breath, that is the step the hand is back (the slip is its warning); hit, any hit
+ *                 while a hand is off or within gripRest seconds (3) of the last slip. Then it holds quietly long
+ *                 enough and a hit is a first miss again. knock answers true for a hit a slip took: the game counts it.
+ *    kickOff: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards,
+ *    as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and
+ *    the feet that push: the figure's).
+ *    In a section of its own: a copy whose game writes neither can drop it. (The ground views' body goes on here from
+ *    section 17z, as 19, 19b and so on: 17 has no letter left.)
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // does it hold on by its hands?
+  _gsHeld() { return !!(this.wall || this.hanging || this.onPole || this.onRail); },
+  // a miss (hit: it was hit; else it is out of breath this step): true where its grip holds. A first miss is a slip
+  _gsMiss(hit) {
+    if (this._gsT > 0) return !hit;   // (a hand is off: its breath is no second miss until the hand is back; a hit is)
+    if (this._gsU > 0) return false;   // (it slipped a moment ago: this one lets go)
+    const def = (v, d) => v === undefined ? d : v;
+    this._gsH = this._gsH === 1 ? -1 : 1; this._gsT = def(this.slipTime, .45); this._gsD = def(this.slipDrop, 4); this._gsU = Math.max(1e-6, def(this.gripRest, 3));
+    /** slipHand: with gripSlip (section 19), the hand that has lost its hold: 1 the right, -1 the left, 0 neither */
+    this.slipHand = this._gsH;
+    return true;
+  },
+  // the step's end (update's): the hand comes back, the body sags a little on a wall meanwhile; a kick's word dies away
+  _gsEnd(dt, map) {
+    if (this._koT > 0) this._koT = Math.max(0, this._koT - dt);
+    if (!this.gripSlip) return;
+    if (!this._gsHeld()) { this._gsT = this._gsU = 0; this.slipHand = 0; return; }   // (off its hold: the next hold starts fresh)
+    if (this._gsT > 0) {
+      this._gsT = Math.max(0, this._gsT - dt);
+      if (this._gsD > 0 && this.wall && map) { const d = Math.min(this._gsD, 40 * dt), fl = map.groundAt(this.x, this.y, this.r, this.z + HEIGHTS.step); this._gsD -= d; if (this.z - d > fl + 1) this.z -= d; }
+    } else if (this._gsU > 0) this._gsU = Math.max(0, this._gsU - dt);
+    this.slipHand = this._gsT > 0 ? this._gsH : 0;
+  },
+  // the rig's state: a hand off its hold, a kick off a hang
+  _gsRig() { const o = {}; if (this.slipHand) o.slipHand = this.slipHand; if (this._koT > 0) o.kickOff = this._koT / .25; return o; }
 });
 
 /* =============================================================================
