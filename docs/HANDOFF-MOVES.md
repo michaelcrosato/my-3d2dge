@@ -1493,7 +1493,7 @@ on. The table under the lists is what was there before the work was shared out.
   something is played); `frame` for a whole-body clip letting go by itself.
 - B5, a change of move keeps its motion, with what B9 asks of the limbs in it: #402. The switch: `frame` (the rig's option, the
   state's word, or `E.style.frame = true` for a game).
-- B3, several actions at once, by their masks: #PR3. No switch: a second one runs only when a game plays it.
+- B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
 
 ### TM
 
