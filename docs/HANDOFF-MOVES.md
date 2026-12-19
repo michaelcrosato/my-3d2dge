@@ -775,7 +775,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   **Built, the skeleton, the layers and three measures** (#407): X draws the figure's skeleton over it and, under the
   place's label, his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`,
   B1's names), in the yard's both versions and on the side course, over him in every view of the sheet; the touch
-  bar's BONES, a row of the menu. Under the layers, three of the checks that need no pixels, read live on any hero
+  bar's BONES, a row of the menu; a second press leaves the skeleton without its lines, a third takes it away. Under the layers, three of the checks that need no pixels, read live on any hero
   (`bonesStep`; `PG.bones` for a test): how far his worst limb is from its true length, how far a foot is under the
   ground he stands on (the yard's new version), each the worst of the last second, and the time from a press to his
   first shift of weight (hips, chest, height or speed). It draws and measures what the engine publishes: P, when B7

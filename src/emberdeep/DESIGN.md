@@ -605,6 +605,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   Two actions are the page's own, for the bench to have one of each kind before the engine has poses of its own for it: `pgDrink`, one arm's (he walks on under it, a crouch ends it, its swig mends a heart: `on`), and `pgKneel`, the whole body's (he stands to it, the stick or a jump ends it).
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
   in both places and both versions for a person's figure, over him in every view of the sheet; the touch bar's BONES and a row of the menu.
+  A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
   Under the layers, three numbers that need no pixels (`bonesStep`): how far his worst limb is from its true length, how far a foot is under the ground he stands on, each the worst of the last second, and how long after a press his weight first shifted.
   The contacts and the locked feet are drawn when the engine publishes them (the plan's B7, B8).
   Its screen is Emberdeep's own parts (D262): the place label top left (the place in gold, the hero and the version in grey), the level card on the way into a place, the notice feed for N and G,
