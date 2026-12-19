@@ -4773,7 +4773,7 @@ class Humanoid {
         g['t' + k] = still ? at(px, py) : Math.max(at(px, py), at(px + (s.vx || 0) * .1, py + (s.vy || 0) * .1));
       }
       else if (!(Math.abs(g['t' + k] - z) <= lim)) g['t' + k] = z;
-      g[k] = approach(g[k], g['t' + k], dt * 60 * sz);
+      g[k] = approach(this._pl ? Math.min(g[k], z + lim) : g[k], g['t' + k], dt * 60 * sz);   // (with the frame's switch on never further over him than a leg goes: down a slide he comes faster than it eases)
     }
     const lo = Math.min(g.tL, g.tR), tB = lo + .1 * Math.abs(g.tL - g.tR);
     g.B += (tB - g.B) * (1 - Math.exp(-dt / (tB > g.B ? .09 : .06)));
@@ -4862,7 +4862,7 @@ class Humanoid {
   }
   // where each foot goes ({ L, R }), each step of the way laid over the one before by its weight
   _feet(q) {
-    const { sp, mf, mr, ph, dash, gw, G, PW, kn, lg, cw, hw, snk, ld, sk, cr, lq } = q, o = this.o, add = V3.add, feet = {}, goes = this._pl && gw > 0 && (kn > 0 || cr > 0 || ld > 0) ? clamp((this._gq || 0) / .25, 0, 1) : 0, loose = this._plD = goes > 0 ? [[0, 0, 0], [0, 0, 0]] : null;   // (loose: how far a pose that has both feet on the ground holds each from its walk while the body goes: section 11i)
+    const { sp, mf, mr, ph, dash, gw, G, PW, kn, lg, cw, hw, snk, ld, sk, cr, lq } = q, o = this.o, add = V3.add, feet = {}, goes = this._pl && gw > 0 && (kn > 0 || cr > 0 || ld > 0) ? clamp(Math.min(this._gq || 0, (this._gvP || 0) / (o.speedRef * o.size)) / .25, 0, 1) : 0, loose = this._plD = goes > 0 ? [[0, 0, 0], [0, 0, 0]] : null;   // (loose: how far a pose that has both feet on the ground holds each from its walk while the body goes: section 11i)
     for (const s of [-1, 1]) {
       // base: the walk, the natural gait; a limp's rest
       const p = ph + (s > 0 ? Math.PI : 0), along = Math.sin(p) * o.stride * sp * sk;
@@ -6908,24 +6908,25 @@ E.handOver = (giver, taker, o = {}) => {
  * 11i. FEET THAT STAY PUT  a foot that has come down stands where it came down until it lifts, with the frame's switch on (the state's frame, else the
  *    figure's option, else E.style.frame). Where a foot goes is the pose's to say (the walk, a landing, a kneel, an action's); where it stands is kept here,
  *    over the ground or over what carries the body. So a turn, a sidestep, a start, a stop, a shove and a pose that eases in no longer draw it along the floor.
- *      down     within .4 of its own ground as the pose has it, at size 1. It stands there, whatever the pose then does along the floor
+ *      down     within .4 of its own ground as the pose has it, at size 1 (and, pushing or pulling, gone still over it: that pose has its feet in the floor while they
+ *               swing). It stands there, whatever the pose then does along the floor
  *      up       the pose lifts it, one that is far from its place the sooner. What is left of the way to its place goes while it is in the air, faster the
  *               higher it is: it leaves the ground and meets it as the pose's own foot does
  *      a step   of its own, .16 s, where the pose has it down and it can't stay: over 3.5 from its place with the other foot down (over 1.5 at a stand: so he
  *               closes his feet after a stop), further out than its leg reaches, or crossed over the other. It has no footstep, as stepping round on the spot
  *               has none: rig.phase is the distance's
  *      let go   a move that has the feet has them (FEET_OFF, section 11g: the air, a roll, a seat, ...; a skid until the body gathers speed the way it faces), and so do
- *               a spin, a whole-body clip and a slip (the state's slip: on ice they slide). A teleport, rig.snap and a pose set outright put them where that has them
+ *               a spin (not a glance about, which says look with it), a whole-body clip and a slip (the state's slip: on ice they slide). A teleport, rig.snap and a pose set outright put them where that has them
  *      the legs are solved again at their own lengths, the knee to the side it bent to. The hips come down first for a leg to reach, 2 at the most (4 on uneven
  *               ground), and the body with them; not while a hand strikes, aims, casts, pushes or carries
  *      a pose   that holds both feet on the ground (a kneel, a crouch, a hard landing) lets the walk have them as soon as the body goes (_feet)
  *    WHAT CARRIES HIM  the state's rideX, rideY (world units a second) and rideTurn (radians a second): how fast what it stands on takes the body along and round, over
  *    and above its own speed. The Mover's rigState says them on a solid that moves (section 21g) and on a belt (19n), the Platformer's rideX on a platform and a
  *    conveyor, with the switch on there (its extra's frame, or E.style.frame). A game that carries a figure its own way says them too; a body that says no speed and is
- *    somewhere else is taken as carried, not turned (but by the wind or a current, braceBy: there it steps).
+ *    somewhere else is taken as carried, not turned (but by the wind or a current, braceBy: there it steps; over the top of a ladder, overTop, or with rideX said as 0 it goes by itself).
  *    AS DRAWN  a figure is drawn turned a little to the eye (cheat), and in a steep view from a lower one (charView), so a foot that stood still in the world went
  *    over the ground on the screen, 2 to 4 pixels a step from the side and 6 to 9 up and down the screen from above. Its feet are drawn where the ground under them
- *    is (HOOKS.tread), each leg as long as that takes; in a steep view not where he pushes or pulls, his feet so far behind him that his body would hide them.
+ *    is (HOOKS.tread), each leg as long as that takes (at a stand hardly longer than it is); in a steep view not where he pushes or pulls, his feet so far behind him that his body would hide them.
  *      rig.planted   { L, R }: where each foot stands, [x, y, z] in the world; null while it is in the air or a move has it. rig.layers() says planted
  *    Only to be seen: nothing of play moves by it, and hand() and tip() answer without it in a blow, an aim and a cast.
  * ============================================================================= */
@@ -6938,51 +6939,52 @@ const legAgain = (J, D, i, reach) => {
   const w = V3.norm(V3.sub(D[e], D[p])), C = V3.add(D[p], V3.mul(w, V3.dot(V3.sub(D[q], D[p]), w))), v = V3.sub(D[q], C), y = V3.len(v), z = across3([0, 0, 1], w), Z = V3.len(z); if (y * Z < .05) return;   // (a knee that would go through the floor turns out of it about the line from the hip to the foot, as far as it takes)
   const top = V3.mul(z, 1 / Z), c = clamp((low - C[2]) / (y * Z), -1, 1); D[q] = V3.add(C, V3.add(V3.mul(top, y * c), V3.mul(cross3(top, w), (i & 1 ? -1 : 1) * y * Math.sqrt(1 - c * c))));
 };
-// _pl: x, y, z: where the body was; w: how far its feet are drawn where the ground is (HOOKS.tread); off: a move has its feet; dz: how far the hips are down; a: how fast a skid goes the way it faces, runs: it gathers speed that way. F: the left foot and the right, from the body's
-// place along the ground's own axes, in its own units: px, py, ph: where the pose has it, and how high over its own ground; x, y, z: where it is, g the ground there (gz: in the world); on: it stands;
-// ex, ey: how far it still is from its place; t: how far through a step of its own (1: in none); ez: what is left of a leap in its height
+// _pl: x, y, z: where the body was; w: how far its feet are drawn where the ground is (HOOKS.tread), k: how fast that comes back (up from the ground as slowly as a step: till then his feet are far behind him); off: a move has its feet; dz: how far the hips are down; a: how fast a skid goes the way it faces, runs: it gathers speed that way. F: the left foot and the right, from the body's
+// place along the ground's own axes, in its own units: px, py, ph: where the pose has it, and how high over its own ground; dx, dy: how far that has gone in this step; x, y, z: where it is, g the ground there (gz: in the world); on: it stands;
+// ex, ey: how far it still is from its place; t: how far through a step of its own (1: in none); up: how long the pose has held it up in its place at a stand; ez: what is left of a leap in its height (low: it was lifted from under its new ground, and comes up from there)
 HOOKS.plant = function (dt, s, hung) {
   const o = this.o, J = this.J; let L = this._pl;
   if (!(s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame) || CARRY_ALL.some(j => !J[j])) { if (L) this._pl = null; return; }
   const sz = o.size || 1, yaw = this.facing + this.spin, ca = Math.cos(yaw), sa = Math.sin(yaw), kx = 1 - this.sq * .4, kz = 1 + this.sq, legs = o.legUpper + o.legLower, g = this._gf, gk = g ? 1 - this._airW : 0, vx = (+s.vx || 0) / sz, vy = (+s.vy || 0) / sz, speed = Math.hypot(vx, vy), ahead = vx * Math.cos(this.facing) + vy * Math.sin(this.facing);
   const fresh = !L || dt > .1; if (fresh) L = this._pl = { w: 1, x: this.x, y: this.y, z: this.z, off: false, dz: 0, a: Infinity, runs: false, F: [0, 1].map(() => ({ on: false, was: null, x: 0, y: 0, z: 0, px: 0, py: 0, ph: 0, ex: 0, ey: 0, ez: 0, g: 0, gz: 0, t: 1 })) };
   L.runs = ahead > 20 && (ahead > L.a || (L.runs && ahead === L.a)); L.a = s.skid ? ahead : Infinity;   // (in a skid it gathers speed the way it faces: that is over, whatever its word says)
-  const at = s.attack, off = (feetTaken(s) && !(s.skid && L.runs)) || !!s.spin || (!!at && !!at.spec.spin && at.phase === 'active') || this.downW > .05 || s.slip > .02 || (!!this.mocap && !this.mocapMask);
+  const at = s.attack, off = (feetTaken(s) && !(s.skid && L.runs)) || (!!s.spin && s.look === undefined) || (!!at && !!at.spec.spin && at.phase === 'active') || this.downW > .05 || s.slip > .02 || (!!this.mocap && !this.mocapMask);
   const F = L.F, dx = (this.x - L.x) / sz, dy = (this.y - L.y) / sz, dz = this.z - L.z; let put = fresh || (!(dt > 0) && Math.abs(dx) + Math.abs(dy) > .01); L.x = this.x; L.y = this.y; L.z = this.z;
   for (let i = 0; i < 2; i++) {   // where the pose has each foot, over the ground from the root (px, py), how high over its own ground (ph)
     const f = F[i], p = J[i ? 'hipR' : 'hipL'], d = off ? null : this._plD, q = d ? V3.add(J[i ? 'footR' : 'footL'], d[i]) : J[i ? 'footR' : 'footL'], x = (q[0] * ca - q[1] * sa) * kx, y = (q[0] * sa + q[1] * ca) * kx, l = V3.len(V3.sub(q, p));
-    let h = q[2] * kz; if (gk) { h -= (g[i ? 'R' : 'L'] - this.z) * gk / sz; if (!off && l > legs - .05 && this._gfUp) h = Math.min(h, this._gfUp[i]); }   // (a leg too short for the ground it was going to has its foot over it: there its lift says whether it is down)
-    if (!(dt > 0) && Math.abs(x - f.px) + Math.abs(y - f.py) + Math.abs(h - f.ph) > 1e-6) put = true; f.px = x; f.py = y; f.ph = h;
+    let h = q[2] * kz; if (gk) { h -= (g[i ? 'R' : 'L'] - this.z) * gk / sz; const up = this._gfUp; if (!off && up) h = Math.min(h, l > legs - .05 ? up[i] : Math.max(up[i], h - Math.max(0, i ? g.tR - g.R : g.tL - g.L) * gk / sz)); }   // (a leg too short for the ground it was going to has its foot over it: there its lift says whether it is down; and what the eased ground lags behind a step up is no lift)
+    if (!(dt > 0) && Math.abs(x - f.px) + Math.abs(y - f.py) + Math.abs(h - f.ph) > 1e-6) put = true; f.dx = x - f.px; f.dy = y - f.py; f.px = x; f.py = y; f.ph = h;
   }
   if (put) { for (const f of F) { f.x = f.px; f.y = f.py; f.on = f.ph < PLANT_DOWN; f.was = null; f.ex = f.ey = f.ez = 0; f.t = 1; } L.off = false; L.dz = 0; if (fresh) return; }   // (a pose set outright)
-  const up = L.off && !off && this._kneesW > .3, lift = (f, t) => { f.on = false; f.t = t; f.ex = f.x - f.px; f.ey = f.y - f.py; };
+  const A = this._acW, shoves = !!A && Math.max(A.push, A.pull) > 0, up = L.off && !off && this._kneesW > .3, lift = (f, t) => { f.on = false; f.t = t; f.ex = f.x - f.px; f.ey = f.y - f.py; };
   if (dt > 0) {
     // what it stands on carries it and turns it (rideX, rideY, rideTurn; a body that says no speed of its own is carried as far as it has come, but by the wind and a current: over the ground there it steps); the rest is its own way over it. In place (run; a speed said by a body that stays) the ground goes by under it
-    let cx = (+s.rideX || 0) / sz * dt, cy = (+s.rideY || 0) / sz * dt; const cr = (+s.rideTurn || 0) * dt; if (speed < 1 && !s.run && s.braceBy !== 'wind' && s.braceBy !== 'water') { cx = dx; cy = dy; }
+    let cx = (+s.rideX || 0) / sz * dt, cy = (+s.rideY || 0) / sz * dt; const cr = (+s.rideTurn || 0) * dt; if (speed < 1 && !s.run && !s.overTop && !(s.rideX === 0 && !s.rideY) && s.braceBy !== 'wind' && s.braceBy !== 'water') { cx = dx; cy = dy; }
     let mx = dx - cx, my = dy - cy; if (s.run) { const v = s.run * o.speedRef * dt; mx = Math.cos(this.facing) * v; my = Math.sin(this.facing) * v; } else if (Math.abs(mx) + Math.abs(my) < .1 * speed * dt) { mx = vx * dt; my = vy * dt; }
-    const c = Math.cos(cr), n = Math.sin(cr); L.off = off; L.w = approach(L.w, off && !s.skid && !s.slip ? 0 : 1, dt * 24);
+    const c = Math.cos(cr), n = Math.sin(cr); L.off = off; if (off) L.k = s.air ? 24 : 1 / PLANT_STEP; L.w = approach(L.w, off && !s.skid && !s.slip ? 0 : 1, dt * (off ? 24 : L.k || 24));
     for (const f of F) {
       const x = f.x * c - f.y * n - mx, y = f.x * n + f.y * c - my; f.x = x; f.y = y;   // (it stays where it stood)
       if (up) lift(f, 0);   // (off its hands and knees it steps up)
       else if (off ? f.on || f.t < 1 : f.on && f.ph > 1.15 * PLANT_DOWN / (1 + .5 * Math.hypot(x - f.px, y - f.py))) lift(f, 1);   // (a move has it; or the pose lifts it, the sooner the farther from its place it is)
-      if (f.on) continue;
+      if (f.on) { f.up = 0; continue; }
       if (f.t < 1) { f.t = Math.min(1, f.t + dt / PLANT_STEP); const q = 1 - f.t * f.t * (3 - 2 * f.t); f.x = f.px + f.ex * q; f.y = f.py + f.ey * q; if (f.t === 1) f.ex = f.ey = 0; }
-      else { const q = Math.exp(-20 * dt * (off ? 1 : clamp(f.ph / 1.2, 0, 1))); f.x = f.px + (f.ex *= q); f.y = f.py + (f.ey *= q); }   // (the farther up it is, the faster it comes to its place: it leaves the ground and meets it again as the pose's own foot does)
-      if (f.t === 1 && !off && f.ph < PLANT_DOWN) f.on = true;
+      else { const q = Math.exp(-20 * dt * (off ? 1 : clamp(f.ph / 1.2, 0, 1))); f.x = f.px + (f.ex *= q); f.y = f.py + (f.ey *= q); f.up = !off && speed < 4 && Math.hypot(f.ex, f.ey) < .3 ? (f.up || 0) + dt : 0; }   // (the farther up it is, the faster it comes to its place: it leaves the ground and meets it again as the pose's own foot does)
+      if (f.t === 1 && !off && f.ph < PLANT_DOWN && (!shoves || Math.hypot(f.dx + mx, f.dy + my) < .5 * Math.hypot(mx, my) + 10 * dt)) f.on = true;   // (leant into a push or back from a pull the pose has its feet in the floor while they still swing: there one is down once it has stopped)
     }
   }
-  const A = this._acW, busy = aiming(s) || this._pointW > 0 || (!!A && Math.max(A.push, A.pull, A.hold, A.toss) > 0), most = busy ? 0 : Math.min(PLANT_GIVE * (g ? 2 : 1), Math.max(0, J.handL[2]), Math.max(0, J.handR[2])), lim = legs * .45 * sz, long = legs - .011, N = [0, 0], Q = [null, null];
+  const busy = aiming(s) || this._pointW > 0 || shoves || (!!A && Math.max(A.hold, A.toss) > 0), most = busy ? 0 : Math.min(PLANT_GIVE * (g ? 2 : 1), Math.max(0, J.handL[2]), Math.max(0, J.handR[2])), lim = legs * .45 * sz, long = legs - .011, N = [0, 0], Q = [null, null];
   for (let i = 0; i < 2; i++) {   // where each is in the figure's own frame, and how far the hips must come down for that leg to reach (N)
     const f = F[i], p = J[i ? 'hipR' : 'hipL']; f.g = 0; if (gk && off) f.g = (g[i ? 'R' : 'L'] - this.z) * gk / sz; else if (gk) {   // (the ground it stands on is the one it came down on, and goes up and down with the body as a lift does; in the air it clears what the pose clears)
-      const h = +s.ground(this.x + f.x * sz, this.y + f.y * sz); if (!f.on || f.was !== true || Math.abs(h - f.gz) <= .5 + Math.abs(dz)) f.gz = h; const G = f.on ? f.gz : Math.max(f.gz, g[i ? 'R' : 'L']); if (Math.abs(G - this.z) <= lim) f.g = (G - this.z) * gk / sz;
+      const h = +s.ground(this.x + f.x * sz, this.y + f.y * sz); if (!f.on || f.was !== true) f.gz = Math.abs(h - this.z) <= lim ? h : this.z; else if (Math.abs(h - f.gz) <= .5 + Math.abs(dz)) f.gz = h;   // (over a drop it is down level with him)
+      const G = f.on ? clamp(f.gz, this.z - lim, this.z + lim) : Math.max(f.gz, g[i ? 'R' : 'L']); if (Math.abs(G - this.z) < lim + .01) f.g = (G - this.z) * gk / sz;   // (on a steep hill he rises past where it stands: it hangs as far down as a leg goes)
     }
     const h = f.on || off ? f.ph : Math.max(f.ph, f.t < 1 ? PLANT_LIFT * Math.sqrt(Math.sin(Math.PI * f.t)) : 0);
-    if (f.on !== f.was && f.was !== null) f.ez = f.z - f.g - h; f.was = f.on; f.ez = Math.max(off ? -99 : -h, f.ez * Math.exp(-(f.on ? 30 : 60) * dt)); f.z = f.g + h + f.ez;
+    if (f.on !== f.was && f.was !== null) { f.ez = f.z - f.g - h; f.low = !f.on && !off && f.z < f.g - .5; } f.was = f.on; f.ez = f.low ? f.ez * Math.exp(-15 * dt) : Math.max(off ? -99 : -h, f.ez * Math.exp(-(f.on ? 30 : 60) * dt)); f.z = f.g + h + f.ez;
     const q = Q[i] = [(f.x * ca + f.y * sa) / kx, (f.y * ca - f.x * sa) / kx, f.z / kz], r = Math.hypot(q[0] - p[0], q[1] - p[1]), side = q[1] * (i ? 1 : -1); N[i] = f.on && (r > .72 * legs || (side < -1.2 && side < J[i ? 'footR' : 'footL'][1] * (i ? 1 : -1) - 2 && (F[1 - i].on || F[1 - i].ph > 1.5))) ? 99 : p[2] - q[2] - Math.sqrt(Math.max(0, long * long - r * r));
   }
   if (dt > 0 && !off) {   // who steps (one that is where the pose has it would gain nothing by it: a leg the pose itself stretches out stays)
-    const [a, b] = F.map((f, i) => { const e = f.on ? Math.hypot(f.x - f.px, f.y - f.py) : 0; return N[i] > most && e > .5 ? 99 : e; }), i = b > a ? 1 : 0, far = Math.max(a, b);
-    if (far > (speed < 4 ? PLANT_NEAR : PLANT_FAR) && (F[1 - i].on || far === 99)) lift(F[i], 0);
+    const [a, b] = F.map((f, i) => { const e = f.on ? Math.hypot(f.x - f.px, f.y - f.py) : 0; return N[i] > Math.max(most, .4) && e > .5 ? 99 : e; }), i = b > a ? 1 : 0, far = Math.max(a, b);
+    if (far > (speed < 4 ? PLANT_NEAR : PLANT_FAR) && (F[1 - i].on || far === 99 || (!at && F[1 - i].up > .1))) lift(F[i], 0);   // (or the pose itself holds the other up, as a kneel with a shin along the ground does)
   }
   let give = off ? 0 : clamp(Math.max(...N.map(n => n === 99 ? 0 : n)), 0, most); give = L.dz = give + (L.dz - give) * Math.exp(-dt * (give > L.dz ? 40 : busy ? 60 : 14)); if (Math.abs(give) < 1e-4) give = L.dz = 0;
   if (!give && V3.len(V3.sub(Q[0], J.footL)) + V3.len(V3.sub(Q[1], J.footR)) < 1e-3) return;
@@ -6996,11 +6998,12 @@ HOOKS.plant = function (dt, s, hung) {
 };
 // draw's: the joints with each foot where the ground under it is in the game's own view (eye), as the view the figure is drawn in shows it
 HOOKS.tread = function (eye, view) {
-  const J = this.J, L = this._pl, w = L.w, t = this._cheat, A = this._acW, up = 1 + ((view.pitch > .1 ? Math.sin(eye.pitch) / Math.sin(view.pitch) : 1) - 1) * (A ? clamp(1 - Math.max(A.push, A.pull), 0, 1) : 1), high = view.bz ? eye.bz / view.bz : 1; if (!(w > 0) || (!t && up === 1 && high === 1)) return J;
-  const D = { ...J }, a = this.facing + this.spin, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(a + t), sb = Math.sin(a + t);
+  const J = this.J, L = this._pl, w = L.w * L.w * (3 - 2 * L.w), t = this._cheat, A = this._acW, up = 1 + ((view.pitch > .1 ? Math.sin(eye.pitch) / Math.sin(view.pitch) : 1) - 1) * (A ? clamp(1 - Math.max(A.push, A.pull), 0, 1) : 1), high = view.bz ? eye.bz / view.bz : 1; if (!(w > 0) || (!t && up === 1 && high === 1)) return J;
+  const D = { ...J }, a = this.facing + this.spin, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(a + t), sb = Math.sin(a + t), most = (this.o.legUpper + this.o.legLower) * (1.15 + clamp(this._spW / .1, 0, 1));   // (most: how long a leg may be drawn. At a stand nothing slides: there a pose's far foot is no stilt)
   for (const i of [0, 1]) {
-    const e = i ? 'footR' : 'footL', f = J[e], x = f[0] * ca - f[1] * sa, y = f[0] * sa + f[1] * ca, far = (x * view.fx + y * view.fy) * (up - 1), X = x + view.fx * far, Y = y + view.fy * far;
-    D[e] = V3.lerp(f, [X * cb + Y * sb, Y * cb - X * sb, f[2] + L.F[i].g / (1 + this.sq) * (high - 1)], w); legAgain(J, D, i + 2, true);
+    const e = i ? 'footR' : 'footL', f = J[e], k = i && this._kicking ? w * (1 - (this._armW || 0)) : w, x = f[0] * ca - f[1] * sa, y = f[0] * sa + f[1] * ca, far = (x * view.fx + y * view.fy) * (up - 1), X = x + view.fx * far, Y = y + view.fy * far;
+    D[e] = V3.lerp(f, [X * cb + Y * sb, Y * cb - X * sb, f[2] + L.F[i].g / (1 + this.sq) * (high - 1)], k);   // (k: the foot of a kick is where the kick has it, with its smear)
+    const d = V3.sub(D[e], f), c = V3.sub(f, J[i ? 'hipR' : 'hipL']), m = V3.dot(d, d), n = V3.dot(d, c); if (m > 1e-6) D[e] = V3.add(f, V3.mul(d, Math.min(1, (Math.sqrt(Math.max(0, n * n + m * (most * most - V3.dot(c, c)))) - n) / m))); legAgain(J, D, i + 2, true);
   }
   return D;
 };
@@ -9443,7 +9446,7 @@ Object.assign(Platformer.prototype, {
     if (this.downed && this._knRig) return this._knRig();   // (thrown down: section 16d)
     if (this.swinging) return { swing: this.swinging.a * this.facing, air: false, climb: false };
     if (this.hanging) return { hang: true, hangZ: this.hanging.top - this.z, air: false };
-    if (this.climbUp) { const C = this.climbUp; return C.t / C.dur < .6 ? { hang: true, hangZ: C.z1 - this.z, air: false } : C.out ? { air: false } : { pose: 'crouch', air: false }; }
+    if (this.climbUp) { const C = this.climbUp; return C.t / C.dur < .6 ? { hang: true, hangZ: C.z1 - this.z, air: false } : C.out ? { air: false } : { pose: 'crouch', air: false, ...((extra && extra.frame !== undefined ? extra.frame : E.style.frame) && { rideX: 0 }) }; }   // (rideX 0: its step in over the top is its own, nothing carries it: section 11i)
     if (this.clinging) return { climb: true, vz: 0, vx: 0, air: false, facing: this.clinging > 0 ? 0 : Math.PI };
     if (this.onBars) return { swing: 0, swingMove: Math.abs(this.vx) > 1, air: false };
     if (this.swimming) return { swim: true, stroke: this.stroke || 0, air: false };
