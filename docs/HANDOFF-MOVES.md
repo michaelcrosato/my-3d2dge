@@ -1850,6 +1850,7 @@ on. The table under the lists is what was there before the work was shared out.
 - B8, contacts: #PRB8. No switch for what a figure is told; `frame` for what the engine's own rules tell it. For TM: lines of it stand in 16c (`_travRig`), 17j (`_lgHands`) and 17m (`_shRig`); a new thing held by the hands says
   where in its own piece of `rigState`: `HOOKS.holds && HOOKS.holds(extra, left, right)`. For IY: `rig.contacts` is the skeleton tool's contacts, and its `off` the hand's distance from its target; the yard's lever, chest, herb and
   villager's hand can have `contacts` in their entries in place of the poses `reach` and `touch`; and a station with the header's door. A check of the yard's that reads a hand on a lip or a crate reads it on the edge now.
+  From above the figure itself is drawn lower by a lip (it was `MOV_drawZ`'s, which still does it for Codex and Dan): what the yard draws on him goes down by `rig.lowered` too, as `bodyPt` does.
 - The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
