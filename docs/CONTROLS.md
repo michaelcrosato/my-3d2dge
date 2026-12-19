@@ -86,6 +86,55 @@ and `docs/CONTROLS-TV.md`.
    rail of them down the right on its side), turned by a tap, a flick, or L1 R1, rather than shrink. A button that
    spends acts when the finger lifts, so a swipe that begins on it presses nothing.
 
+## Quick slots and the wheel
+
+What a player carries (weapons, tools, items, gestures) is a choice that stays until it changes: it gets slots, and a
+wheel where a game has more things than slots. A move never does: a move comes from the stick, a tap or a hold, the
+body's state and the world in front of it. Both are an option a game takes: every preset keeps its d-pad on the moves.
+
+- **Slots.** `E.Input.slots(preset)` is a copy of a preset whose d-pad no longer moves: its up, right, down and left are
+  `slot1` to `slot4` (clockwise from the top), beside the number keys 1 to 4 (a digit the preset uses stays its own;
+  `{ keys: false }` leaves all four out). The left stick, the keys and the touch stick move as before, and every menu
+  still answers to the d-pad: `E.Menu`, `E.Dialog`'s choices and the Shell's screens read `input.nav(way)` (the move as
+  a menu reads it, held it repeats), and a menu of the game's own does the same. `input.dpad(way)` is the d-pad's press
+  alone. Two at one keyboard have no slot keys (a half has no key to spare); each one's pad has its d-pad.
+- **Readying uses nothing.** A slot's press readies its thing on the press and says so; the thing is used by the attack
+  button, a tap its light use and held its charged one. Putting a thing away is a slot like the others, and the attack
+  button takes the thing out again on the press that uses it.
+- **The wheel.** `new E.Wheel(game, entries, { hold: 'slot1', keys: ['slot1', 'slot2', 'slot3', 'slot4'] })`, with
+  `wheel.update()` and `wheel.draw(r)` each step. A tap of its action is the game's still (the slot's own thing); held
+  past a quarter of a second the wheel opens with the thing in use lit. The right stick lights the entry it points at
+  (and it stays lit when the stick comes back), the mouse the entry that lies its way from the wheel's middle, an
+  entry's key lights it, and `prev` and `next` (the mouse's wheel, say) step round. Letting the button go picks the one
+  lit; a click or a tap on an entry picks it at once. It never pauses or slows the game: the body moves on by the left
+  stick under it, a pick is input like any other (a recorded session replays it), and a pick never makes a move.
+- **By touch** a button of the game's readies the next thing or opens the wheel (`wheel.show()`: a tap on an entry
+  picks, a tap beside them closes it).
+- **In Emberdeep** the playground's yard has them (the new version; `93-playground.js`): the sword, the bow and his
+  hands free on the first three slots, the first held for the wheel of his things and the third for the wheel of his
+  gestures. Emberdeep's own game keeps its d-pad as it is.
+
+## The use button, one prompt
+
+One button does the one thing in front of the body (△, or E: the third-person preset's `interact`), and one prompt
+says what it would do. `E.Use` picks that one thing; the game does it and shows the words.
+
+- **A set order, then the nearest.** The game gives it the things that can be used now and each one's kind. It takes
+  the earliest kind in its order (a seat, a person, a fixture, a pickup, unless the game gives another), and of one
+  kind the nearest. So a pot at the feet of someone to talk to never takes the button from him.
+- **No flicker.** The thing it has stays the button's while the body shifts: until another of its kind is clearly
+  nearer, or it is a little past the reach it was taken at. An earlier kind coming into reach takes its place at once.
+- **In front, in reach, on his level.** A thing counts within the button's range of its rim, inside an arc round the
+  way the body faces, near its height; at a run the reach is a little longer, so a press on the way in still lands.
+  A thing may have a reach and an arc of its own (a pickup taken from any side).
+- **The prompt is the game's to show**, from `use.prompt` and `use.label()`: the Shell's `ui.hud({ prompt })`, or a
+  line of its own. By touch the button says the verb (`input.touchSet`).
+- **On the press.** `use.update(dt, body, things)` answers the thing on the step the button is pressed. What is held
+  is thrown on the press too; setting it down is another button's (a tap is told from a hold only when the button
+  comes up, and the press would have to wait for that).
+- `use.choose(thing)` puts one thing over the order while it stays in reach, for a game that lets the player pick
+  between two; `use.all` lists what is in reach, in the order the button would take them.
+
 ## By genre
 
 Each cell is true of the kits its row names, as their own keys (`KEYS`) have them; where the kits differ, it names

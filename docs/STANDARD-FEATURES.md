@@ -103,6 +103,7 @@ menu. Gamepad buttons are named by position, with the Xbox symbol (`input.label`
 | jump | Z (DEFAULT); Space, Z, K | Y (DEFAULT); A | a scene's button | DEFAULT, PLATFORMER, THIRDPERSON (Space) |
 | sprint, crouch, interact, block, dodge, use, map | Shift; C; E, F; K, right click; L; Q; M, Tab | RT, L3; B; Y; LB; RB; LT; View | a scene's buttons | THIRDPERSON |
 | fire, bomb | Space, Z, J, click (hold); X, K, right click | A, RT; B, LT | a scene's buttons | SHMUP |
+| slot1 to slot4 (an option: what the hero has ready) | 1, 2, 3, 4 | the d-pad's up, right, down, left (it no longer moves; the menus keep it) | a scene's button | any, through `E.Input.slots(preset)` |
 | menu (the engine's) | the corner's button | | START, the corner's button | every game |
 | full screen (the engine's) | the corner's button, the menu (F11 is the browser's own) | the menu | a phone's first tap, the corner, the menu | every game |
 

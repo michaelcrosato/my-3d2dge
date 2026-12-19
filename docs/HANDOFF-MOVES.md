@@ -277,7 +277,7 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
 - **0.26. Every hop down takes .34 s, whatever the drop**: `E.ACTIONS.hopDown` (section 17b) works out how much longer a
   deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it.
 
-The side course has its ways round the first five (A9, at its end). Each can go once its fault is mended: IY's.
+The side course had its ways round the first five (A9, at its end). They are gone (#369).
 
 **0.1 to 0.7: done, v0.171.4** (D265). Seven faults stood under this plan: six the repository's automated review had reported on
 two merges (v0.169.0, the weighted run; v0.170.0, the playground), each read again in the code on 2026-12-18 and still
@@ -565,21 +565,23 @@ and sign. (Under each item, what its station needs, from the code and from headl
   their tops 112 to 304). Up takes hold in its middle and climbs at 67 a second, 3.8 s to the top, where he stands on
   it; a jump with the stick lets go; a jump goes up through a plank and lands on it (a jump rises 56); down and jump
   from a stand drops through one (at a run it is the long jump, as on the ground). **The hill** (`hill`) and **the
-  dip** (`dip`): two cells to a row up four rows, a top, down again to a dip six cells wide, and a ramp up three rows
-  to a plateau the rest of the course stands on (112 up); momentum on from the hill's foot to the ramp's top. A run
-  east off the top with the stick held reaches 220 a second on the slope (his run 100, momentum's top 220) and is back
-  at 100 on the plateau; down at a run rolls, half his height, to 220, and the roll is spent on the ramp and ends on
-  his feet 26 up it, 1.0 to 1.6 s after it began; in the dip down held from a stand and jump pressed charges in place
+  dip** (`dip`): one cell to a row up four rows (since #369; two cells to a row before), a top twelve cells long, down
+  again to a dip six cells wide, and a ramp of two cells to a row up three rows to a plateau the rest of the course
+  stands on (112 up); momentum on from the hill's foot to the ramp's top. A run east off the top with the stick held
+  reaches 215 a second at the slope's foot (his run 100, momentum's top 220) and is back at 100 on the plateau; down
+  on the slope at a run rolls, half his height, to 220, and the roll is spent on the ramp and ends on his feet 26 up
+  it; a run up the hill's west side keeps his 100; in the dip down held from a stand and jump pressed charges in place
   (the engine's .3 a press, less .4 a second while it is held: one press read .25, three .74), and down let go is off
   rolling at 179 to 220. **Ice** (`ice`, a tile's `friction` .15, eight cells):
   a run let go slides 29.9 units in .6 s (4.1 on the ground), a run takes .7 s and 37.5 units to start, a turn .5 s.
-  **The belt** (`belt`, a tile's `carry`, eight cells, its marks drawn by the page): it carries him 64 a second as he
-  stands; against it his run covers 36 a second, with it 164. **The air jump** (`airjump`, `airJumps: 1` round a gap
+  **The belt** (`belt`, a tile's `carry`, eight cells, its marks drawn by the page): it carries him 60 a second as he
+  stands (64 until #369); against it his run covers 40 a second, with it 160. **The air jump** (`airjump`, `airJumps: 1` round a gap
   six cells wide): one jump comes down 18.8 short of its far edge; a second press at the first's top is a second jump
   (169 up to 216) and lands 17 past it; pressed from "rising at 100" to "falling at 300" it crosses. **The dash**
-  (`dash`, 260 a second for the engine's .22 s, round a gap three cells wide under a roof two rows up, its far side a
-  row lower): the dash button at a run, anywhere from the edge to 64 short of it, flies level over the gap and lands
-  beyond it; a jump there meets the roof and comes down in the gap. **The wall cling** (`cling`, before the course's
+  (`dash`, 260 a second for the engine's .22 s, round a gap three cells wide under a roof two rows up, its far side
+  level since #369): the dash button at a run in the last cell before the edge flies level over the gap, 57 units, and
+  lands beyond it; begun sooner it is spent over the gap, and he catches the far lip and climbs out; a jump there meets
+  the roof and comes down in the gap. **The wall cling** (`cling`, before the course's
   east wall): a jump at it with the stick held to it takes hold at the jump's top (56 over the floor) and holds;
   a jump press leaps off (away at 108, up at 278); down or the stick away lets go. The leap says its own word (LEAP
   OFF THE WALL), over the one the leap's moment of stun raises.
@@ -587,11 +589,12 @@ and sign. (Under each item, what its station needs, from the code and from headl
   while what it started lasts: momentum while he rolls or charges (the engine ends a roll only in its momentum step:
   by place alone a roll that left the hill never ended, half his height ten seconds on and for good), the dash while it
   lasts (by place alone a dash that left its place hung still in the air for 18 of its 26 steps); the cling needs
-  none (it does not read its switch once it holds) and has it all the same. The dash's gap has its far side a row
-  lower. And his crouch is off while his feet are on a ladder's top.
-  What the measures found in the engine is 0.21 to 0.25 ([Part 0](#part-0-mend-first)). Until they are mended the page
-  goes round them: those last two calls; momentum off for the step in which he stands on a slope, slower than 8 a
-  second, with the stick held up it (`sideSwitches`); a belt of 64, not 60; and a hill of two cells to a row.
+  none (it does not read its switch once it holds) and has it all the same.
+  What the measures found in the engine is 0.21 to 0.25 ([Part 0](#part-0-mend-first)). Until they were mended (#366)
+  the page went round them: the dash's gap had its far side a row lower; his crouch was off while his feet were on a
+  ladder's top; momentum was off for the step in which he stood on a slope, slower than 8 a second, with the stick held
+  up it (`sideSwitches`); the belt was 64, not 60; and the hill was two cells to a row. All five went in #369: the body
+  does these itself now, and the hill's ramp alone keeps two cells to a row, so the course has both.
   And on the older course, two word faults the measures showed, mended with
   these stations: the JUMPS station's how-to and the help's row said "again in the air" of the double jump, which this
   body makes as it lands (the chain), and with a true air jump on the course the two would have read alike: they say
@@ -738,6 +741,9 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   Mover's: an AI's intent and every scripted `jumpPressed` in the suites hold nothing down, and they keep the full
   jump. To check with it: an analog body on the move chooses to jump a step it would else have climbed by the full
   jump's height (`_parkour`), and a tapped hop must still clear the step it chose.
+  *In the playground (#371):* the yard's new body has `cut: .45`. From a stand a tap rises 8 units and a hold 34, with
+  everything between; the page's own intents for him (while he aims, while his hands are busy) say whether jump is
+  held.
 - **C6. The bonk, everywhere it belongs** (the owner's question: Mario's wall): a long jump, a dive or a full sprint into
   a wall bounces off it and sits down hard, then shakes it off; walking into one pushes at it, as now. Today a run, a
   sprint, a jump and a long jump all stop dead at the wall and show the push .12 s on; the dive in its flight alone
@@ -838,6 +844,11 @@ rows, the way back to the Gallery its last); N or d-pad right is the next hero, 
 other version. Nothing reads the right stick, R3 or the touchpad. Touch: eight buttons (block, lock, use, crouch,
 roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn alone.
 
+**Since F1 and F2** (#365) that map has changed in four places: the d-pad no longer moves (its four are the slots, with
+the keys 1 to 4); N and G have R3 and the touchpad's click beside them, not the d-pad; □, J or the left click uses what
+the hands have ready, so the bow is that button's and the chord of the triggers is gone (L2 only locks, R2 only
+sprints); and the touch bar has a fifth button, for the next thing. The right stick is read by an open wheel alone.
+
 **What binds this part** (the audit):
 - **The standard.** One action a key in a scene ("a key that both attacks and talks is a bug"): until v0.170.2 the
   attack button was also the use, and d-pad right and down still both walk the hero and switch him, which F2 mends.
@@ -873,6 +884,14 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   starts on the press and the hold draws on from it (rule 1). This one is the playground's own code, as the bow and the
   blows are there today (F13 moves the bow into the engine), and may share a pull request with F2: alone it has only the
   number keys to ready a thing by.
+  **Built** (#365, with F2), in the yard's new version, for a person's body (another body has no slots: J is its
+  strike). The hands have the sword, the bow or nothing; a carried thing still has the button while it is carried, and
+  the axe and the rod stay where the use button takes them up. With the bow: the press nocks, a tap's arrow leaves a
+  fifth of a second after it at three tenths of the bow's strength, and held it draws on to full in about a second of
+  game time; let go on the way, it looses at what it had reached. With the sword the tap is the combo and the hold the
+  spin cut, as before. Put away, the attack press takes out what he had and uses it on that same press (the sword
+  drawn and the cut are one press: the least of F11; the bow comes into the hand as it is readied). Not here: the aim
+  by the right stick (F4).
 - **F2. Quick slots, and a wheel where a game wants one** (all four): the d-pad's four directions are four slots
   (three things and put away; Carbon), the number keys on a keyboard. A game with more holds a button for one wheel
   (the d-pad's up for things, its down for gestures; Carbon) and picks with the right stick while the body moves on.
@@ -882,6 +901,19 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   menu's rows.) A wheel is new interface (the engine has menus and a HUD prompt, nothing radial) and new input (the
   right stick is `input.padAim`); what the mouse and the keys do in it is part of the item. A session records the
   pad's axes, so the pick replays.
+  **Built** (#365, with F1). In the engine: `E.Input.slots(preset)` (a copy of a preset, its d-pad's up, right, down
+  and left as `slot1` to `slot4`, with the keys 1 to 4 where the preset has them free; every preset itself is as it
+  was), `input.nav(way)` and `input.dpad(way)` (the menus keep the d-pad: `E.Menu`, `E.Dialog` and the Shell read
+  them), and `E.Wheel`, opened by its action held a quarter of a second, the tap before that the game's own. In it the
+  right stick lights the entry it points at, the mouse the entry that lies its way from the middle (a click on one
+  picks it), an entry's key lights it (the slots' keys, in the playground), and two actions a game may bind step round
+  it (the mouse's wheel; not bound in the playground, where the wheel zooms the view). Letting go picks. The agent
+  edition has the slots and what the menus read; `E.Wheel` is the full engine's and says so there. In the playground:
+  up the sword, right the bow, down put away, left an empty slot (the yard has two things for the hands, so the fourth
+  waits for a third); up held is the wheel of his things, down held the wheel of four gestures (held poses of the
+  engine's). Since the tap comes first, holding down puts the thing away before its wheel opens: a gesture wants his
+  hands free anyway. Two at one keyboard have no slot keys, as this part's audit said. By touch one button of the bar
+  takes the next thing; a wheel by touch waits for F6. Its suite: `tools/moves/slots.mjs`.
 - **F3. The use button, one prompt** (all four): △ does the one thing in front of the body (with E: the third-person
   preset's own action, `interact`); when two are, a set order (a seat, a person, a fixture, a pickup: Grok) and no
   flicker between them (Astra), the right stick choosing between them (Grok); while carrying, a tap throws and a hold
@@ -896,6 +928,17 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   `promptUse`, `townUse`: the waystone first, then the nearest, its touch button named by the verb), and the engine
   has `E.targets` and the Shell's HUD prompt. The engine's use button is made of those, and the playground's
   `inReach()` gives way to it.
+  **Built** (#372). In the engine, both editions: `E.Use`. Each step the game gives it the things that can be used
+  now; it has the earliest kind of its order (a seat, a person, a fixture, a pickup, or the game's own), of one kind
+  the nearest, in front of the body (a range from the thing's rim, an arc, a height, a little further at a run), and
+  keeps to it: another of its kind takes its place only when nearer by 4 units, and it is kept a quarter past the reach
+  it was taken at. `update()` answers the thing on the press; `use.prompt` and `use.label()` are the prompt's, which
+  the game shows (the playground's own line over the foot, as since v0.171.0). In the playground: the yard's things
+  go to it each step (`usable()`), each with how it is used (`useHow`: the bench a seat, the villager a person, the
+  chest, the lever, the tree and the rod fixtures, the herb, the pots and a dizzy slime pickups), and the old chain of
+  tests is gone. Kept as built, for the reasons above: the throw on the press, the set-down on crouch. Not built, and
+  the owner's to want: the right stick choosing between two things (`use.choose(thing)` and `use.all` are there for
+  it; F4 has the order of the stick's jobs). Its suite: `tools/moves/use.mjs`.
 - **F4. The right stick**: it turns the camera (the views' turn, on keys today), and aims while the bow is drawn (Grok,
   Astra, Carbon). One order, since this part gives it four jobs: with a wheel open it picks; with an aim held it
   aims; else it turns the camera; and it chooses between two things in reach only if the owner wants that over the
@@ -1322,7 +1365,20 @@ Nothing yet.
 
 ### IY
 
-Nothing yet.
+- **F1, F2** (one readied thing; quick slots and a wheel): #365. The switch: a layout made with
+  `E.Input.slots(preset)` (every preset keeps its d-pad on the moves), and `E.Wheel` where a game wants a wheel. In the
+  playground: the yard's new version, for a person's body.
+- **0.21 to 0.25, station** (what #366 asks of the playground): #369, its account of the item; it went in with #365.
+  No switch: the side course without its five ways round (the ladder's top, a stand on a slope, the belt at 60, the
+  dash's gap level, the hill one cell to a row).
+- **C5, station** (what #368 asks of the playground): #371, its account; it went in with #365. The switch: `cut: .45`
+  on the yard's new body (`PG.inYard.mover.cut`).
+- **F3** (the use button, one prompt): #372, its account; it went in with #365. The switch: a game makes an `E.Use`
+  and gives it its things; nothing changes for one that does not. In the playground: the yard's new version.
+
+Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
+is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
+stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
 
 ### Before the work was shared out
 

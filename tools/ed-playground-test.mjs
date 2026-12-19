@@ -1,7 +1,7 @@
 // The Gallery's playground (src/emberdeep/93-playground.js) and its two reels (92-gallery.js): every hero in both versions
 // and both places, as a person would try them, on a laptop and on a phone.
 //   1. #playground opens the yard in the new version with the chosen hero's own body: it moves by the keys, jumps and
-//      swings, and the world draws him where the new version's body is; E (a pad's Y) is use (a chest opens), J the
+//      swings (a tap of jump a hop, a hold the full jump), and the world draws him where the new version's body is; E (a pad's Y) is use (a chest opens), J the
 //      sword, and a quick full turn of the stick twirls (the twirl has no face button of its own)
 //   2. G turns the yard to the game version: the game's own hero code moves him (his keys, a skill, the dodge) among
 //      training dummies, by the keys the player chose in Settings > Controls; G turns it back, and the body comes in
@@ -37,6 +37,16 @@
 //      a stand on the slope the stick starts him up it; a charged dash in the dip; the ice slid on; the belt's carry;
 //      the air jump over its gap; the dash over the low gap; the cling at the east wall), and each of these moves is
 //      its own station's: away from it the same presses are the older course's (a backflip, one jump, a dive, a slide)
+//   12. one readied thing, the quick slots and the two wheels (Part F's F1 and F2): a visit begins with the sword in his
+//      hand; 2 (a pad's d-pad right) readies the bow, and J uses what is ready: tapped an arrow at once, held a draw let
+//      go at full; 1 the sword again; 3 puts it away, and J draws the sword and cuts on the same press; 4 is an empty
+//      slot; the d-pad readies and neither walks him nor takes the next hero; 1 held opens the wheel of his things, an
+//      entry lit under it by its key while he walks on, readied as the button is let go; 3 held the wheel of his
+//      gestures; a hero with no person's body has no slots, and J is his strike; by touch one button of the bar takes
+//      the next thing
+//   13. the use button (Part F's F3; the engine's E.Use): it has the one thing in front of him, by a set order and then
+//      the nearest: beside the villager with a pot at his feet the prompt is the villager's (a person before a pickup,
+//      though the pot is nearer); his back to the villager, it is the pot's, from any side, and E picks it up
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -92,6 +102,17 @@ check(Math.abs(s.mx - x0) > 8 && Math.abs(s.x - s.mx) < 1.5, `D moves the body, 
 await page.keyboard.press('Space');
 check(await until(() => __ed.PG.inYard.mover.z > 2, null, 'a jump'), 'Space jumps');
 await until(() => __ed.PG.inYard.mover.onGround, null, 'landing');
+// a jump as high as its button is held (the plan's C5, the body's cut): a tap hops, a hold is the full jump. Each from
+// a stand, a moment after the last has landed (pressed as one lands, a jump is the chain's next)
+const jumpTop = async ms => {
+  await until(() => __ed.PG.inYard.mover.onGround, null, 'on the ground'); await page.waitForTimeout(500);
+  await ev(() => { const w = window.__top = { z: 0, on: true }; (function look() { w.z = Math.max(w.z, __ed.PG.inYard.mover.z); if (w.on) requestAnimationFrame(look); })(); });
+  await hold('Space', ms); await page.waitForTimeout(120); await until(() => __ed.PG.inYard.mover.onGround, null, 'landing');
+  return ev(() => { window.__top.on = false; return window.__top.z; });
+};
+const hop = await jumpTop(30), full = await jumpTop(600);
+check(hop > 3 && full > 30 && hop < full * .6, `a tap of jump is a hop and a hold the full jump (${hop.toFixed(1)} and ${full.toFixed(1)} units up)`);
+await page.waitForTimeout(400);
 await page.keyboard.press('KeyJ');
 check(await until(() => !!__ed.PG.inYard.blade.state, null, 'a cut'), 'J cuts with the sword');
 // E (a pad's Y) is use: the chest in front of him opens; J by it is the sword still
@@ -471,7 +492,7 @@ let m = await drive((h, I, S) => {
 });
 check(m && m.x === 2104 && m.words.includes(W11['now.on_ladder']), `A9, the ladder: up at it takes hold of it, in its middle, and its word rises (${m && m.words.join(', ')})`);
 check(m && m.top === 320, `the stick up climbs it to its top, and he stands on that (${m && m.top}: the wall's top, the way down from the wall jump)`);
-check(m && m.crouch === false && !m.ducked, 'on a ladder\'s top his crouch is off, and down there climbs down it (with the crouch on, down would crouch and never climb)');
+check(m && m.crouch === true && !m.ducked, 'on a ladder\'s top down climbs down it, his crouch on as everywhere (the page once turned it off there: with it on, down crouched and never climbed)');
 check(m && m.z === 256 && m.plank && !m.words.includes(W11['say.up_through']), `a jump off the ladder with the stick lands him on a plank (at ${m && r0(m.at)}, ${m && m.z})`);
 m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'jump'; S.t = S.now; }
@@ -485,13 +506,13 @@ m = await drive((h, I, S) => {
 });
 check(m && m.up === 304 && m.plank && m.words.includes(W11['say.up_through']), `a plank: a jump from the one below goes up through it and lands on it (${m && m.up}; ${m && m.words.join(', ')})`);
 check(m && m.z === 256 && m.words.includes(W11['say.drop_through']), `and down and jump, from a stand, drops through it to the one below (${m && m.z})`);
-// the hill (its top 128, its east slope down to the dip from x 2432 to 2560, the ramp up to the plateau from 2656 to 2752):
+// the hill (its top 128, its east slope down to the dip one cell to a row, from x 2496 to 2560, the ramp up to the plateau from 2656 to 2752):
 // east off its top at a run, down on the slope for a roll, and the stick let go: the roll runs through the dip and is
 // spent on the ramp, where he stands up; and from that stand on the slope the stick starts him up it
 await sideStation('hill');
 m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'run'; S.fast = 0; I.hold('right', true); S.mom = h.momentum; }
-  if (S.st === 'run') { if (h.onGround) S.fast = Math.max(S.fast, h.vx); if (h.x > 2500) { S.was = h.vx; I.hold('down', true); S.st = 'roll'; } }
+  if (S.st === 'run') { if (h.onGround) S.fast = Math.max(S.fast, h.vx); if (h.x > 2528) { S.was = h.vx; I.hold('down', true); S.st = 'roll'; } }
   if (S.st === 'roll' && h.rolling) { I.hold('down', false); I.hold('right', false); S.low = h.h; S.top = 0; S.st = 'rolling'; }
   if (S.st === 'rolling') { S.top = Math.max(S.top, Math.abs(h.vx)); if (!h.rolling) { S.end = [h.x, h.z, h.h]; S.t = S.now; S.st = 'stood'; } }
   if (S.st === 'stood' && S.now > S.t + .5) { S.rest = h.x; I.hold('right', true); S.t = S.now; S.st = 'up'; }
@@ -530,7 +551,7 @@ m = await drive((h, I, S) => {
 });
 check(m && m.vx > 95 && m.slid > 20 && m.words.includes(W11['now.on_ice']), `A9, the ice: a run let go on it slides on (${m && m.slid.toFixed(1)} units from ${m && r0(m.vx)} a second, in ${m && m.secs.toFixed(2)} s; on the ground it is under 6)`);
 check(m && m.start > .45, `and from a stand on it a run is slow to start (${m && m.start.toFixed(2)} s to 90 a second; on the ground a tenth)`);
-// the belt (from x 2960 to 3088, carrying east at 64 a second): onto it and the stick let go: it carries him, standing;
+// the belt (from x 2960 to 3088, carrying east at 60 a second): onto it and the stick let go: it carries him, standing;
 // then the stick against it: a run over the ground at his speed less the belt's
 await sideStation('belt');
 m = await drive((h, I, S) => {
@@ -541,8 +562,8 @@ m = await drive((h, I, S) => {
   if (S.st === 'turn' && S.now > S.t + .4) { S.x = h.x; S.t = S.now; S.st = 'against'; }
   if (S.st === 'against' && S.now >= S.t + .6) return { own: S.own, rode: S.rode, back: (S.x - h.x) / (S.now - S.t), vx: h.vx, words: S.words };
 });
-check(m && Math.abs(m.own) < 1 && Math.abs(m.rode - 64) < 6 && m.words.includes(W11['now.on_belt']), `A9, the belt: it carries him as he stands (${m && m.rode.toFixed(1)} units a second, his own speed ${m && r0(m.own)})`);
-check(m && Math.abs(m.vx + 100) < 2 && Math.abs(m.back - 36) < 6, `and against it his run covers less ground (${m && m.back.toFixed(1)} units a second at his full run of 100)`);
+check(m && Math.abs(m.own) < 1 && Math.abs(m.rode - 60) < 6 && m.words.includes(W11['now.on_belt']), `A9, the belt: it carries him as he stands (${m && m.rode.toFixed(1)} units a second, his own speed ${m && r0(m.own)})`);
+check(m && Math.abs(m.vx + 100) < 2 && Math.abs(m.back - 40) < 6, `and against it his run covers less ground (${m && m.back.toFixed(1)} units a second at his full run of 100)`);
 // and the air jump is its gap's: here, west of it, a second press at a jump's top is no jump
 m = await drive((h, I, S) => {
   if (!S.st && S.now > S.t0 + .1) { S.aj = h.airJumps; I.hold('jump', true); S.st = 'rise'; }
@@ -572,16 +593,25 @@ m = await drive((h, I, S) => {
 });
 check(m && m.aj === 1 && m.rose && m.high > m.top + 20 && m.words.includes(W11['say.air_jump']), `A9, the air jump: at its gap a second press at a jump's top is a second jump (the first's top ${m && r0(m.top)}, the second's ${m && r0(m.high)})`);
 check(m && m.x > 3248 && m.z === 112 && !m.hung, `and it takes him over the gap, which one jump does not cross (down at ${m && r0(m.x)}, the far edge 3248)`);
-// the dash's gap (from x 3344 to 3392 under a roof, its far side 96 up): at a run the dash button, short of the edge, and he
-// flies level over it and comes down on the far side
+// the dash's gap (from x 3344 to 3392 under a roof, its far side level with the near one, 112 up): at a run the dash
+// button, in the last cell before the edge, and he flies level over it and lands on the far side
 await sideStation('dash');
 m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'run'; I.hold('right', true); S.d = h.dash; }
-  if (S.st === 'run' && h.x > 3324) { I.tap('dash'); S.st = 'dash'; S.low = 1e9; }
+  if (S.st === 'run' && h.x > 3336) { I.tap('dash'); S.st = 'dash'; S.low = 1e9; }
   if (S.st === 'dash') { if (h.dashing > 0) { S.dashed = true; S.fast = Math.max(S.fast || 0, h.vx); if (!h.onGround) S.low = Math.min(S.low, h.z); S.far = h.x; } if (h.trick) S.trick = h.trick; if (h.hanging) S.hung = true; if (S.dashed && h.onGround && h.dashing <= 0 && h.x > 3392) return { d: S.d, fast: S.fast, low: S.low, far: S.far, x: h.x, z: h.z, hung: !!S.hung, trick: S.trick || null, words: S.words }; }
 });
 check(m && m.d === 260 && m.fast === 260 && !m.trick && m.words.includes(W11['say.dash']), `A9, the dash: at its gap the dash button is a dash, not the dive (${m && r0(m.fast)} a second)`);
-check(m && m.low > 111 && m.far > 3370 && m.x > 3392 && m.z === 96 && !m.hung, `it flies level over the gap (no lower than ${m && m.low.toFixed(1)} while it lasts, to x ${m && r0(m.far)}), and he comes down on its far side (${m && r0(m.x)}, ${m && m.z})`);
+check(m && m.low > 111 && m.far > 3370 && m.x > 3392 && m.z === 112 && !m.hung, `it flies level over the gap (no lower than ${m && m.low.toFixed(1)} while it lasts, to x ${m && r0(m.far)}), and he lands on its far side, level with the near one (${m && r0(m.x)}, ${m && m.z})`);
+// begun a cell and more before the edge the dash is spent over the gap: he catches the far lip, and up climbs out
+await sideStation('dash');
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'run'; I.hold('right', true); }
+  if (S.st === 'run' && h.x > 3312) { I.tap('dash'); S.st = 'dash'; }
+  if (S.st === 'dash' && h.hanging) { I.hold('right', false); S.hang = [h.x, h.z]; I.hold('up', true); S.st = 'up'; }
+  if (S.st === 'up' && h.onGround && !h.hanging) return { hang: S.hang, x: h.x, z: h.z };
+});
+check(m && m.hang && m.hang[0] > 3380 && m.hang[0] < 3392 && m.x > 3392 && m.z === 112, `begun too soon it falls short of the far side: he catches its lip and climbs out (hung at ${m && m.hang && r0(m.hang[0])}, out at ${m && r0(m.x)}, ${m && m.z})`);
 // the wall (the course's east end, its face at x 3520): a jump at it with the stick held to it: he clings, and stays; a jump
 // press leaps off it
 await sideStation('cling');
@@ -630,6 +660,93 @@ s = await ev(() => { const h = __ed.PG.onSide.hero; return { x: h.x, z: h.z, nam
 check(Math.abs(s.x - 64) < 2 && s.z === 64 && s.hero === 'wanderer', `a name that is no station of the course (cliff, the yard's) opens it at its start (${r0(s.x)}, ${s.z})`);
 check(s.names === 'ladder hill dip ice belt airjump dash cling', `PG.spots holds the course's stations on the course (${s.names})`);
 
+// ---- 12. one readied thing, the quick slots and the two wheels ----
+console.log('\n12. one readied thing, the quick slots and the two wheels (Part F: F1, F2)');
+await open('playground');
+const got = (f, a, what) => page.waitForFunction(f, a, { timeout: WAIT, polling: 30 }).then(h => h.jsonValue(), () => { problems.push('never: ' + what); return null; });
+const yard = () => ev(() => { const Y = __ed.PG.inYard, m = Y.mover; return { ready: Y.ready, gesture: Y.gesture, things: Y.wheels.things.open, lit: Y.wheels.things.i, gestures: Y.wheels.gestures.open, x: m.x, y: m.y, blade: !!Y.blade.state, bow: Y.bow.st, arrows: Y.arrows.length, said: __ed.PG.said, hero: __ed.PG.state().hero }; });
+const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.slot_empty', 'gesture.wave']) W12[id] = await word(id);
+const says = (id, what) => until(w => __ed.PG.said === w, W12[id], what);
+const quiet = () => until(() => { const Y = __ed.PG.inYard; return !Y.blade.state && !Y.bow.st && !Y.arrows.length; }, null, 'his hands still');
+let y = await yard();
+check(y.ready === 'sword' && !y.things && !y.gestures, `a visit begins with the sword in his hand (${y.ready})`);
+const slotKeys = await ev(() => { const m = __ed.game.input.map; return ['slot1', 'slot2', 'slot3', 'slot4'].map(a => (m[a] || []).filter(c => !c.startsWith('Act:')).join('+')).join(' '); });
+check(slotKeys === 'Digit1+Pad12 Digit2+Pad15 Digit3+Pad13 Digit4+Pad14' && await ev(() => __ed.game.input.dpadSlots === true && !['up', 'down', 'left', 'right'].some(a => __ed.game.input.map[a].some(c => /^Pad1[2-5]$/.test(c)))), `the four slots are the keys 1 to 4 and the d-pad's up, right, down and left, and the d-pad walks nobody (${slotKeys})`);
+await page.keyboard.press('Digit2');
+check(await until(() => __ed.PG.inYard.ready === 'bow', null, 'the bow readied') && await says('say.ready.bow', 'the bow\'s word'), '2 readies the bow, and its word rises');
+y = await yard(); check(!y.blade && !y.bow && y.arrows === 0, 'readying uses nothing: no cut, no arrow');
+await page.waitForTimeout(350);   // (the bow comes into his hand)
+await page.keyboard.press('KeyJ');
+let arrow = await got(() => { const Y = __ed.PG.inYard, q = Y.arrows[0]; return q ? { pw: q.pw, blade: !!Y.blade.state } : false; }, null, 'a tapped shot');
+check(arrow && arrow.pw < .5 && !arrow.blade, `J tapped, the bow in hand, shoots at once: a quick arrow and no cut (its strength ${arrow && arrow.pw.toFixed(2)})`);
+await quiet();
+await page.keyboard.down('KeyJ');
+const drawn = await until(() => __ed.PG.inYard.bow.k > .98, null, 'a full draw'); y = await yard(); await shot('12-bow');
+await page.keyboard.up('KeyJ');
+arrow = await got(() => { const q = __ed.PG.inYard.arrows[0]; return q ? { pw: q.pw } : false; }, null, 'the drawn shot');
+check(drawn && y.arrows === 0 && arrow && arrow.pw > .9, `J held draws it, and let go at full draw the arrow flies hard (its strength ${arrow && arrow.pw.toFixed(2)})`);
+await quiet();
+await page.keyboard.press('Digit1');
+check(await until(() => __ed.PG.inYard.ready === 'sword', null, 'the sword readied') && await says('say.ready.sword', 'the sword\'s word'), '1 readies the sword');
+await page.keyboard.press('KeyJ');
+check(await until(() => !!__ed.PG.inYard.blade.state && !__ed.PG.inYard.arrows.length, null, 'a cut with the sword readied'), 'and J cuts again');
+await quiet();
+await page.keyboard.press('Digit3');
+check(await until(() => __ed.PG.inYard.ready === 'away', null, 'his hands free') && await says('say.ready.away', 'the word for put away'), '3 puts it away: his hands are free');
+await page.waitForTimeout(300);
+await page.keyboard.press('KeyJ');
+check(await until(() => !!__ed.PG.inYard.blade.state && __ed.PG.inYard.ready === 'sword', null, 'the sword drawn by the press'), 'and J draws the sword and cuts on the same press');
+await quiet();
+await page.keyboard.press('Digit4');
+check(await says('say.slot_empty', 'the empty slot\'s word') && (await yard()).ready === 'sword', '4, an empty slot, says so and changes nothing');
+// a pad's d-pad: the slots' own (the hero and the version are the sticks' clicks now), and it walks nobody
+y = await yard();
+await ev(() => __ed.game.input.press('Pad15')); await page.waitForTimeout(120); await ev(() => __ed.game.input.release('Pad15'));
+const byPad = await until(() => __ed.PG.inYard.ready === 'bow', null, 'the bow by the d-pad');
+for (const c of ['Pad13', 'Pad12']) { await ev(c => __ed.game.input.press(c), c); await page.waitForTimeout(120); await ev(c => __ed.game.input.release(c), c); await page.waitForTimeout(120); }
+let y2 = await yard();
+check(byPad && y2.ready === 'sword' && Math.hypot(y2.x - y.x, y2.y - y.y) < .5 && y2.hero === y.hero && !y2.things && !y2.gestures, `a pad's d-pad readies too (right the bow, down put away, up the sword), and neither walks him nor takes the next hero (${Math.hypot(y2.x - y.x, y2.y - y.y).toFixed(2)} units, ${y2.hero})`);
+// the wheel of his things: the first slot's button held. Its press readied the sword already (the tap comes first); an
+// entry's key lights it, he walks on meanwhile, and letting go readies the one lit
+await page.keyboard.press('Digit2'); await until(() => __ed.PG.inYard.ready === 'bow', null, 'the bow before the wheel');
+await page.keyboard.down('Digit1');
+check(await until(() => __ed.PG.inYard.wheels.things.open, null, 'the things\' wheel'), '1 held opens the wheel of his things');
+y = await yard(); check(y.ready === 'sword' && y.lit === 0, `its press readied the sword already, the entry lit as it opens (${y.ready}, entry ${y.lit})`);
+await page.keyboard.down('KeyD'); await page.keyboard.press('Digit2'); await page.waitForTimeout(400);
+y2 = await yard(); await shot('12-wheel'); await page.keyboard.up('KeyD');
+check(y2.things && y2.lit === 1 && y2.ready === 'sword' && Math.abs(y2.x - y.x) > 4, `under it 2 lights the bow with nothing readied yet, and he walks on (${(y2.x - y.x).toFixed(1)} units)`);
+await page.keyboard.up('Digit1');
+check(await until(() => !__ed.PG.inYard.wheels.things.open && __ed.PG.inYard.ready === 'bow', null, 'the wheel\'s pick'), 'letting go readies the one lit');
+// the wheel of his gestures: the third slot's button held
+await until(() => { const m = __ed.PG.inYard.mover; return m.onGround && Math.hypot(m.vx, m.vy) < 1; }, null, 'standing still');
+await page.keyboard.down('Digit3');
+check(await until(() => __ed.PG.inYard.wheels.gestures.open, null, 'the gestures\' wheel'), '3 held opens the wheel of his gestures');
+await page.keyboard.press('Digit1'); await page.waitForTimeout(120); await shot('12-gestures'); await page.keyboard.up('Digit3');
+check(await until(() => __ed.PG.inYard.gesture === 'wave', null, 'a wave') && await says('gesture.wave', 'the wave\'s word'), 'its first entry waves, where he stands');
+check(await until(() => __ed.PG.inYard.gesture === null, null, 'the wave ending'), 'and the wave ends by itself');
+check(await ev(() => { __ed.PG.ready('bow'); return __ed.PG.inYard.ready; }) === 'bow', 'PG.ready(what) readies from a test');
+// a hero with no person's body has no slots: J is his strike, as before
+await page.keyboard.press('KeyN'); await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero');
+await page.waitForTimeout(300); await page.keyboard.press('Digit2'); await page.waitForTimeout(150);
+y = await yard(); await page.keyboard.press('KeyJ');
+check(y.ready === null && await until(() => !!__ed.PG.inYard.blade.state, null, 'his strike'), `a hero with no person's body has no slots, and J is his strike (${y.hero})`);
+await shot('12-codex');
+
+// ---- 13. the use button: one thing, by a set order ----
+console.log('\n13. the use button takes one thing, by a set order (Part F: F3)');
+await open('playground');
+const useNow = () => ev(() => { const U = __ed.PG.inYard.use; return { prompt: __ed.PG.prompt, kind: U.kind, n: U.all.length }; });
+const beside = f => ev(f => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: Y.vill.x - 16, y: Y.vill.y, z: 0, vx: 0, vy: 0, facing: f }); Object.assign(Y.pots[0], { x: Y.mover.x + 4, y: Y.mover.y + 6, z: 0, vx: 0, vy: 0 }); }, f);
+await ev(() => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: Y.vill.x - 16, y: Y.vill.y, z: 0, vx: 0, vy: 0, facing: 0 }); }); await page.waitForTimeout(250);
+let u = await useNow();
+check(u.prompt === 'talk' && u.kind === 'person' && u.n === 1, `beside the villager the button is his: one prompt (${u.prompt}, a ${u.kind})`);
+await beside(0); await page.waitForTimeout(250); u = await useNow();
+check(u.prompt === 'talk' && u.n === 2, `with a pot at his feet too it is the villager's still: a person before a pickup, though the pot is nearer (${u.prompt}; ${u.n} things in reach)`);
+await beside(Math.PI); await page.waitForTimeout(250); u = await useNow();
+check(u.prompt === 'pick_up' && u.kind === 'pickup', `his back to the villager, it is the pot's, which is picked up from any side (${u.prompt})`);
+await page.keyboard.press('KeyE');
+check(await until(() => !!__ed.PG.inYard.mover.holding, null, 'the pot picked up') && await until(() => __ed.PG.prompt === 'throw', null, 'the prompt for what he holds'), 'E takes the thing the prompt names, and the prompt is then the throw\'s');
+
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
 await fresh({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -639,7 +756,17 @@ const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-ac
 let b = await buttons();
 check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's eight buttons and the bar (${b.join(' ')})`);
 const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
+// the bar's button for what his hands have ready: each tap takes the next (the sword, the bow, put away), its word the thing's
+const readyWord = () => ev(() => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.offsetParent ? q.dataset.pgw + ' ' + __ed.PG.inYard.ready : 'none'; });
+check(b.includes('pgReady') && await until(() => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.dataset.pgw === 'sword'; }, null, 'the bar\'s readied thing'), `and the bar says what his hands have ready (${await readyWord()})`);
+const turns = [];
+for (const want of ['bow', 'away', 'sword']) { await tapAct('pgReady'); await until(w => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.dataset.pgw === w && __ed.PG.inYard.ready === w; }, want, 'the next thing by a tap: ' + want); turns.push(await readyWord()); }
+check(turns.join(', ') === 'bow bow, away away, sword sword', `each tap of it takes the next: the bow, put away, the sword (${turns.join(', ')})`);
+await tapAct('pgReady'); await until(() => __ed.PG.inYard.ready === 'bow', null, 'the bow by a tap'); await page.waitForTimeout(350);
+await tapAct('attack'); check(await until(() => __ed.PG.inYard.arrows.length > 0, null, 'an arrow by a tap'), 'and with the bow in hand a tap of the attack button shoots');
+await shot('8-phone-bow');
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
+await page.waitForTimeout(300); check(!(await buttons()).includes('pgReady'), 'a hero with no person\'s body has no such button');
 await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === 'game', null, 'the game version by a tap'), 'GAME turns to the game version');
 await page.waitForTimeout(300); b = await buttons();
 check(b.includes('s0') && b.includes('dodge') && !b.includes('jump'), `and there the game's own buttons (${b.join(' ')})`);
