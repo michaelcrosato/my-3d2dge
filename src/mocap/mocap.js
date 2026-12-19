@@ -303,6 +303,13 @@ class Player {
     if (k.outT <= 0) this._free();
     return this;
   }
+  /** let go at once and forget the clip the state named (rig.snap's); named: the state's clip, on at once at its full weight */
+  snap(named) {
+    this._k = null; this._key = null; this._keyO = {}; this._named = null; this._again = 0; this.moved[0] = this.moved[1] = 0; this.done = false; this.speed = 1; this._free();
+    if (typeof named !== 'string' && !Array.isArray(named)) return this;
+    const name = Array.isArray(named) ? named[0] : named, o = (Array.isArray(named) && named[1]) || {};
+    this.play(name, Object.assign({}, o, { fade: 0 })); this._key = name; this._keyO = o; return this;
+  }
   _free() {
     const rig = this.rig; this._k = null; this.name = null; this.w = 0; this.time = 0; this.dur = 0;
     rig.mocap = null; rig.mocapW = 1; rig.mocapMask = null; rig.mocapBlade = false;
