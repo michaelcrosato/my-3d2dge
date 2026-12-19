@@ -1400,7 +1400,7 @@ Nothing yet.
 - **C6, station** (what #370 asks of the playground): #374. The switch: `bonk: true` on the yard's new body
   (`PG.inYard.mover.bonk`). Its station is the yard's bonk station (`#playground/yard/wanderer/new/bonk`): the tall
   wall for the bonk, the lower one beside it for the catch that wins over it.
-- **F4** (the right stick, one order): #375. The switch: nothing changes for a game that does not ask;
+- **F4** (the right stick, one order): #375, its account; it went in with #377. The switch: nothing changes for a game that does not ask;
   `game.aimAngle(body)` is the aim, and the stick's sides are codes to bind for a turn by steps. In the playground: the
   yard's new version (a wheel's, else the drawn bow's aim, else the view's turn; the mouse aims the drawn bow too).
 - **C3, station** (what #373 asks of the playground): #377. The switch: `airSteer: true` on the yard's new body
