@@ -6,7 +6,7 @@
 //     mover-hot, mover-jump, mover-knock, mover-land, mover-ledge, mover-lively, mover-roll, mover-sheathe,
 //     mover-slide, mover-stumble, mover-sweep, mover-swim, mover-under, pole, rail, shove, swing
 //   both bodies: breakfall, grip, hit-sides, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
-//     (11b): lookat, lively-head; its gestures (11f): gestures
+//     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover
 //   the ground they walk (13c, 13e, in both editions): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use

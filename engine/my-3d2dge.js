@@ -6568,6 +6568,44 @@ HOOKS.clock = function (dt, s, speed) {
 };
 
 /* =============================================================================
+ * 11h. HAND TO HAND  one figure gives a thing and another takes it. Four more of the gestures' tables (section 11f), so each
+ *    is an action in place (section 11c) with no code of its own:
+ *      give      the side's hand out ahead with the thing, before the middle of the chest, held there, and back
+ *      receive   the side's hand out to meet it, and drawn in to the chest with it
+ *      offer     both arms out with it, held there, and back: for a thing borne in both (section 19j: carry: 'arms')
+ *      accept    both hands out to meet it, and drawn in to the belly with it
+ *    Their rank is 'work': a gesture gives way to them, and a move or a hit takes their place. The arms go where the head
+ *    looks (a pose's aim), so two who look at one another reach toward one another: lookAt in each one's state.
+ *    BOTH AT ONCE
+ *      E.handOver(giver, taker, { pass() { lantern.owner = taker; } })
+ *    plays give on one and receive on the other (bodies or figures: whatever has play) and calls pass at the moment the
+ *    taker's hand has met the giver's: .24 seconds in, while the giver's is held out (from .22 to .72). With arms: true
+ *    it is offer and accept, and the moment is .34 seconds in (held out from .3 to .9). side, takerSide: 1 or -1, the
+ *    hand of each (the right, unless it says). It answers [the giver's action, the taker's], or null when either cannot
+ *    start now, and then neither plays. Cut short before the moment (a hit, a move that takes the arm), pass is never
+ *    called and the thing stays the giver's.
+ *    The engine moves no thing: whose it is and where it is drawn are the game's (a body's holding, take and putDown:
+ *    section 19j). Stand the two face to face about an arm and a half apart (rig.o.armUpper + rig.o.armLower: 16 units
+ *    for the engine's own figure), or their hands do not meet: each hand goes four fifths of its arm out, to before
+ *    the middle of its own chest, so a right hand meets a right or a left.
+ *    In a section of its own: a copy whose game plays none of the four can drop it.
+ * ============================================================================= */
+E.gesture('give', { beats: [['out', .22], ['hold', .5], ['back', .25]], mask: 'arm', rank: 'work', poses: { out: { hand: [.8, -.33, -.1], elbow: [-.2, .5, -1], aim: true }, hold: 'out' } });
+E.gesture('receive', { beats: [['out', .24], ['take', .18], ['draw', .3], ['rest', .2]], mask: 'arm', rank: 'work', poses: { out: { hand: [.8, -.33, -.1], elbow: [-.2, .5, -1], aim: true }, take: 'out', draw: { hand: [.3, -.22, -.2], elbow: [-.4, 1, -.5] } } });
+E.gesture('offer', { beats: [['out', .3], ['hold', .6], ['back', .3]], mask: 'upper', rank: 'work', poses: { out: { hands: [.72, -.04, -.16], elbows: [-.2, .5, -1], lean: [.3, 0, 0], aim: true }, hold: 'out' } });
+E.gesture('accept', { beats: [['out', .34], ['take', .2], ['draw', .35], ['rest', .2]], mask: 'upper', rank: 'work', poses: { out: { hands: [.72, -.04, -.16], elbows: [-.2, .5, -1], lean: [.3, 0, 0], aim: true }, take: 'out', draw: { hands: [.34, -.06, -.3], elbows: [-.5, 1, -.4] } } });
+/** E.handOver(giver, taker, o): one gives a thing and the other takes it (section 11h). Plays give and receive (o.arms: offer
+ *  and accept, for a thing borne in both arms) on two bodies or figures and calls o.pass(give, take) at the moment the
+ *  taker's hand has met the giver's, unless either was cut short before it. o.side, o.takerSide: 1 or -1, each one's hand
+ *  (the right). Returns [the giver's action, the taker's], or null when either cannot start now: then neither plays */
+E.handOver = (giver, taker, o = {}) => {
+  const two = !!o.arms, A = giver.play(two ? 'offer' : 'give', two ? {} : { side: o.side || 1 }); if (!A) return null;
+  const B = taker.play(two ? 'accept' : 'receive', Object.assign(two ? {} : { side: o.takerSide || 1 }, { on: { take: () => { if (!A.done && o.pass) o.pass(A, B); } } }));
+  if (!B) { A.cancel(); return null; }
+  return [A, B];
+};
+/* ---- 11h ends ---- */
+/* =============================================================================
  * 12. BLOB RIG  (slimes, jellies) squash-and-stretch sphere that looks at a target
  * ============================================================================= */
 class Blob {

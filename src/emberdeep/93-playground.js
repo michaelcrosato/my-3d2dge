@@ -710,8 +710,9 @@ function startGesture(id) {
   gestQuit(); gest = { id, t: 0, dur: (GESTURES.find(q => q[0] === id) || [0, 1.5])[1] }; say(gestWord(id)); sfx('select');
 }
 /** the engine's gesture he is making (its name), or null; gestQuit lets go of it */
-const gestOn = () => (mover && Object.keys(E.GESTURES).find(n => mover.does(n))) || null;
-function gestQuit() { for (const n in E.GESTURES) { const A = mover && mover.does(n); if (A) A.cancel(); } }
+const gestOn = () => (mover && gestNames().find(n => mover.does(n))) || null;
+function gestQuit() { for (const n of gestNames()) { const A = mover && mover.does(n); if (A) A.cancel(); } }
+const gestNames = () => Object.keys(E.GESTURES).filter(n => E.ACTIONS[n] && E.ACTIONS[n].rank === 'gesture');   // (a table of another rank is no gesture of the wheel's: the hand to hand's four are work, and his hands being full does not end them)
 let upF = 0;   // (the way he faced as his hands went up: he keeps his face that way and backs off under them)
 /** what his point is at: the place of the sign of the station he is at, at his own shoulder's height (a level arm reads in every
  *  view; up at a sign over his head it reads as a hand put up), or null: straight ahead */
@@ -797,7 +798,7 @@ function setVersion(v) {
   if (PS.place !== 'yard') { notify(W('version.side_note'), '#bfe2ff', 2.5); return; }
   if (v === PS.version) return;
   if (TOOLS.sheet) toolSheet(false);   // (the sheet is the new version's)
-  for (const t of [...pots, ...carries, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }   // (what he held is let go where it is)
+  handQuit(); for (const t of [...pots, ...carries, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }   // (what he held is let go where it is)
   const at = v === 'game' ? groundNear(mover.x, mover.y) : [PGH.x, PGH.y], f = v === 'game' ? mover.facing : PGH.facing;
   PS.version = v; PGH.x = at[0]; PGH.y = at[1]; PGH.z = 0; PGH.facing = f;
   find = null; lockOn = false; guard = false; Object.assign(bow, { st: null, up: 0, out: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; coil.on = coil.armed = false; hardT = 0; if (useBtn) useBtn.update(0, mover, null);   // (the use button lets go of what it had: the other version has its own)
@@ -913,7 +914,7 @@ const HINTS = {
   side: [[['move'], ['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['down', 'crouch']], [['pgHero', 'hero'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pgBones', 'bones'], ['pause', 'menu']]]
 };
 // a slot's words, the widest of which sets its width (so a word that changes moves nothing beside it)
-const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views4: ['views4', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel', 'put_down'], sword: ['sword', 'throw', 'bow'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
+const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views4: ['views4', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel', 'put_down', 'give', 'take_back'], sword: ['sword', 'throw', 'bow'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
 /** a slot's word now: what its button does while a state lasts (hanging, holding a thing, on a rope, a pole or the bars,
  *  fishing), else its own; never for a moment in the air */
 function hintWord(a, id) {
@@ -927,7 +928,8 @@ function hintWord(a, id) {
     if (B.dash > 0 && a === 'dash') return 'dash';
     if (sideWas.rolls && a === 'down') return 'roll';
   }
-  if (B.holding && (a === 'interact' || a === 'attack')) return a === 'interact' && B.holding.carry === 'hand' ? 'put_down' : 'throw';
+  if (B.holding && (a === 'interact' || a === 'attack')) return a === 'interact' && PS.place === 'yard' && inReach() === vill ? 'give' : a === 'interact' && B.holding.carry === 'hand' ? 'put_down' : 'throw';
+  if (PS.place === 'yard' && a === 'interact' && vill && vill.has && inReach() === vill && handy()) return 'take_back';
   if (PS.place === 'yard' && find && find.what === ROD && find.ph === 1) { if (a === 'interact') return 'reel'; if (a === 'sprint') return 'cast'; }
   if (PS.place === 'yard' && a === 'attack' && thing() === 'bow') return 'bow';   // (the attack button is what his hands have ready)
   return id;
@@ -979,12 +981,12 @@ function pgLegend(g, W0, H) {
 /** what the use button would do now, the prompt's line id (prompt.*), or null */
 function usePrompt() {
   if (PS.place === 'side') return hero.holding ? 'side.throw' : crates.some(c => !c.heldBy && Math.abs(c.x - hero.x) < 20 && Math.abs(c.z - hero.z) < 12) ? 'side.crate' : null;
-  if (mover.holding) return mover.holding.carry === 'hand' ? 'put_down' : 'throw';
+  if (mover.holding) return inReach() === vill ? 'give' : mover.holding.carry === 'hand' ? 'put_down' : 'throw';
   if (find) return find.what === ROD && find.ph === 1 ? (find.s === 'out' ? 'reel' : 'cast') : find.what === bench && find.ph === 1 ? 'stand' : null;
-  const T = useBtn && useBtn.thing; return T ? (useHow.get(T) || LOOSE).id : null;   // (the one thing the button has: E.Use)
+  const T = useBtn && useBtn.thing; return T ? (T === vill && vill.has && handy() ? 'take_back' : (useHow.get(T) || LOOSE).id) : null;   // (the one thing the button has: E.Use; the villager with the lantern in his hand, and near enough: it is taken back)
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
-const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 2, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 3, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 3, hills: 3, slide: 5, lip: 1, rink: 3, icehill: 1, mud: 1, oil: 1, gap: 1, climbdown: 1, takedown: 2, blocks: 1, grip: 4, ladders: 3, measure: 3, ring: 3, kerb: 2, wire: 2, coals: 3, log: 3, gestures: 3, drill: 3, beams: 5, dive: 3, carry: 3 },
+const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 2, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 3, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 3, hills: 3, slide: 5, lip: 1, rink: 3, icehill: 1, mud: 1, oil: 1, gap: 1, climbdown: 1, takedown: 2, blocks: 1, grip: 4, ladders: 3, measure: 3, ring: 3, kerb: 2, wire: 2, coals: 3, log: 3, gestures: 3, drill: 3, beams: 5, dive: 3, carry: 4 },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
 /** the station he is at: the nearest sign within three and a half cells, kept until another is a third nearer or he
  *  is five cells off it (so two near ones never flicker); null where none is near */
@@ -1505,12 +1507,50 @@ function pondStep() {
 // left free, and a boulder (carry: 'arms'), which he stops to lift, holds against his belly and walks slowly with. The use button takes each. With
 // the lantern in his hand it sets it down (mover.putDown: crouch no longer does) and the attack button throws it; the boulder either button
 // heaves, and crouch sets it down. Each lies where it comes to rest (a thrown thing that would land in the water the engine puts back on the shore),
-// and the station's reset point puts both back at their places. Each of the three stands between two of the poles' columns (the poles are four rows
+// and the station's reset point puts both back at their places. The villager, a few steps east, takes the lantern from his hand and gives it back
+// (handing, below). Each of the three stands between two of the poles' columns (the poles are four rows
 // south, and up to 80 high): in the views that look north no pole is in front of him or of them
 const CARRY = [{ id: 'lantern', at: [22.5, 11], r: 3, h: 8, carry: 'hand', shape: 'pgLantern' }, { id: 'boulder', at: [20, 11], r: 9, h: 14, carry: 'arms', shape: 'pgBoulder' }];
 E.SHAPES.pgLantern = { parts: [['cyl', 'iron', [0, 0, 0], 2, 1], ['cyl', 'flame', [0, 0, 1], 1.4, 4], ['cyl', 'iron', [0, 0, 5], 2.2, 1], ['box', 'iron', [0, 0, 6], [.8, .8, 2]]] };   // a lantern: a flame between two iron plates, a ring to hold it by
 E.SHAPES.pgBoulder = { parts: [['cyl', 'granite', [0, 0, 0], 8.5, 6, { r2: 9 }], ['cyl', 'granite', [0, 0, 6], 9, 4, { r2: 7.5 }], ['cyl', 'granite', [0, 0, 10], 7.5, 4, { r2: 4 }]] };   // a boulder: three rounds of stone
 /** the lantern and the boulder, each step: one in his hands goes with him (the engine's); a loose one falls, slides and comes to rest */
+// a thing given and taken (the plan's H2; the engine's section 11h: E.handOver). With the lantern in his hand, before the villager and within
+// HAND_REACH of him, the use button gives it to him; with empty hands there it takes it back. From the press until the taker's hand is back
+// the lantern is the yard's own (handing: { to, L, A, B, passed, t }): it is in the giver's hand until the hands have met (the engine's pass),
+// crosses to the taker's over a tenth of a second, and is in the taker's from then. A pair cut short before they met leaves it the giver's.
+// vill.has: he holds it, at his side, as the hero does (his figure is told carryHand). The engine moves no thing: all of this is the game's,
+// and so is where the two stand: until their hands meet the hero is eased to an arm and a half from him (handGap), where the hands do meet.
+// handSettle: for a third of a second after the hero has it again, the lantern goes from his hand's own place to where his body carries it
+const HAND_REACH = 20;
+let handing = null, handSettle = 0;
+const handGap = () => 1.45 * (yrig.o.armUpper + yrig.o.armLower) * (yrig.o.size || 1);
+const handy = () => !!vill && Math.hypot(mover.x - vill.x, mover.y - vill.y) < HAND_REACH && Math.abs(mover.z - vill.z) < 4;
+const handAt = (rig, at) => { const o = rig.worldOffset(rig.J.handR); return [at.x + o[0], at.y + o[1], (at.z || 0) + o[2] + .8]; };   // (its foot just over the fist, as the body's own carry draws it)
+function handStart(to) {
+  const L = to === vill ? mover.holding : vill.has; if (!L || handing || !handy()) return false;
+  const P = to === vill ? E.handOver(mover, vill.rig, { pass: () => handPass() }) : E.handOver(vill.rig, mover, { pass: () => handPass() }); if (!P) return false;
+  L.heldBy = vill; L.thrown = null; vill.has = null; handing = { to, L, A: P[0], B: P[1], passed: false, t: 0 };   // (heldBy: his body lets go of what the game has taken, and nothing else picks it up)
+  mover.facing = Math.atan2(vill.y - mover.y, vill.x - mover.x); return true;
+}
+/** a thing changing hands, or in the villager's, is let go of (a reset point, another version of the hero): it falls where it is */
+function handQuit() { handSettle = 0; if (handing) { const H = handing; handing = null; if (!H.A.done) H.A.cancel(); if (!H.B.done) H.B.cancel(); } if (vill) vill.has = null; }
+function handPass() { if (!handing) return; handing.passed = true; say(W(handing.to === vill ? 'say.handed' : 'say.taken_back')); sfx('pickup'); }
+/** the lantern's place while it is the yard's (each step, after both figures' own): in a hand, or on its way across */
+function handStep(dt) {
+  if (!vill) return;
+  if (!handing) {
+    if (vill.has) { const p = handAt(vill.rig, vill); Object.assign(vill.has, { x: p[0], y: p[1], z: p[2] }); }
+    const T = mover.holding; if (handSettle > 0 && T && T.carry === 'hand') { handSettle -= dt; const p = handAt(yrig, mover), u = E.clamp(1 - handSettle / .33, 0, 1), k = u * u * (3 - 2 * u); Object.assign(T, { x: p[0] + (T.x - p[0]) * k, y: p[1] + (T.y - p[1]) * k, z: p[2] + (T.z - p[2]) * k }); } else handSettle = 0;   // (drawn so: his body puts it in its place again on its next step)
+    return;
+  }
+  const H = handing, L = H.L, mine = [yrig, mover], his = [vill.rig, vill], giver = H.to === vill ? mine : his, taker = H.to === vill ? his : mine;
+  const a = handAt(giver[0], giver[1]), b = handAt(taker[0], taker[1]); if (H.passed) H.t = Math.min(1, H.t + dt / .1);
+  const k = H.t * H.t * (3 - 2 * H.t); Object.assign(L, { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, z: a[2] + (b[2] - a[2]) * k });
+  const back = !H.passed && (H.A.done || H.B.done), over = H.passed && (H.B.done || H.B.beat === 'rest'); if (!back && !over) return;   // (over as the taker's hand starts back to its side: it comes to rest holding it)
+  handing = null; const mineNow = (H.to === vill) === back;   // (cut short before the hands met it is the giver's still; else the taker's)
+  if (!mineNow) { vill.has = L; return; }
+  L.heldBy = null; L.vx = L.vy = L.vz = 0; const f = mover.facing; if (mover.take(L, 12)) { mover.facing = f; handSettle = .33; } else if (L.onGround !== undefined) L.onGround = false;   // (his body has it again, facing as he did: its take turns to a thing; a hand that cannot hold it now lets it fall where it is)
+}
 function carryStep(dt) {
   if (reachFor) { const q = reachFor; q.t -= dt; if (mover.holding || q.what.heldBy || q.what.gone > 0 || q.t <= 0) reachFor = null; else if (mover.take(q.what)) { sfx('pickup'); reachFor = null; } }   // (a press of the use button on a thing not yet in reach)
   for (const p of carries) { if (p.heldBy) continue; p.update(dt, map); if (p.crashed) sfx(p.carry === 'arms' ? 'thud' : 'bump'); }
@@ -1635,7 +1675,7 @@ const ease = u => u * u * (3 - 2 * u), liftZ = t => { const p = t % 8; return 94
 const bladeFree = () => !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.swinging || mover.swimming || mover.crawling || mover.crouch || mover.action || mover.wall || mover.stun > 0 || mover.downed || mover.trick || mover.bonking);
 // what the use button would use from where he stands, in front of him and within his reach (null: nothing, and it is his hands or the sword)
 // what his hands can pick up: the pots and the slimes knocked dizzy
-const loose = () => [...pots.filter(p => !p.gone), ...carries, ...slimes.filter(s => s.dead <= 0 && s.dizzy > 0)];
+const loose = () => [...pots.filter(p => !p.gone), ...carries.filter(c => !c.heldBy || c.heldBy === mover), ...slimes.filter(s => s.dead <= 0 && s.dizzy > 0)];   // (what the villager holds, or a hand to hand has, is not lying loose)
 // THE USE BUTTON (the engine's E.Use, made as the yard opens; the plan's F3): the one thing in front of him, by a set
 // order (a seat, a person, a fixture, a pickup) and then the nearest, and kept to while he shifts, so the prompt
 // never flickers between two things. useHow: how each of the yard's own things is used (its kind, its reach where it
@@ -1674,7 +1714,8 @@ function takeable() {
 /** what the use button could take where he stands: the yard's things that have a use now (a person's free hands: all
  *  of them; another body: what lies loose). null with his hands full, in the air, or busy with a thing */
 function usable() {
-  if (find || mover.holding || !mover.onGround) return null;
+  if (find || handing || !mover.onGround) return null;
+  if (mover.holding) return mover.holding.carry === 'hand' && !mover.lifting && person(yrig) && handy() ? [vill] : null;   // (a light thing in his hand: the villager, to give it to)
   const out = [];
   if (bladeFree() && !blade.busy && person(yrig)) {
     if (chest.shape === 'chest') out.push(chest);
@@ -1697,7 +1738,7 @@ const touchWords = () => {
   const fishing = find && find.what === ROD && find.ph === 1, pick = !mover.holding && loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < t.r + mover.r + 8);
   touchWord('attack', mover.holding ? 'throw' : thing());
   if (person(yrig) && wheels) touchWord('pgReady', wheels.things.open ? 'gestures' : wheels.gestures.open ? 'close' : 'things');   // (what its next tap does)
-  touchWord('interact', mover.holding ? (mover.holding.carry === 'hand' ? 'put_down' : 'throw') : fishing ? 'pull' : inReach() ? 'use' : pick || (useBtn && useBtn.thing) ? 'grab' : 'use');
+  touchWord('interact', mover.holding ? (inReach() === vill ? 'give' : mover.holding.carry === 'hand' ? 'put_down' : 'throw') : fishing ? 'pull' : inReach() ? (inReach() === vill && vill.has && handy() ? 'take_back' : 'use') : pick || (useBtn && useBtn.thing) ? 'grab' : 'use');
   touchWord('sprint', fishing ? (find.s === 'out' ? 'reel' : 'cast') : mover.swinging ? 'reel' : 'sprint');
   touchShown('sprint', fishing || !!mover.swinging || !rimSprints());
   touchWord('lock', lockOn ? 'unlock' : 'lock');
@@ -1707,12 +1748,16 @@ const touchWords = () => {
 function villStep(dt) {      const dv = Math.hypot(mover.x - vill.x, mover.y - vill.y), talking = !!find && find.what === vill;
       if (vill.home === null) vill.home = vill.facing = toCamera() + .5;
       if (dv < 7.5 && dv > .01) { const k = (7.5 - dv) / dv; mover.x += (mover.x - vill.x) * k; mover.y += (mover.y - vill.y) * k; }   // (he stands his ground)
+      if (handing && !handing.passed && dv > 7.5 && mover.onGround) {   // (a thing changing hands: until the hands meet the hero is eased to where they do, at a walk's pace, over ground of his own height)
+        const k = E.clamp(handGap() - dv, -50 * dt, 50 * dt) / dv, nx = mover.x + (mover.x - vill.x) * k, ny = mover.y + (mover.y - vill.y) * k;
+        if (Math.abs(map.groundAt(nx, ny, mover.r, mover.z) - mover.z) < 2) { mover.x = nx; mover.y = ny; }
+      }
       if (dv > 76) vill.met = false;
       vill.near = talking || (dv < 34 && !mover.lock && !guard && !blade.state);   // (close to him the sword is put away at his hip: no blade pointed at someone he talks to)
       if (!vill.met && dv < 40 && mover.onGround) { vill.met = true; vill.waveT = 1.5; if (CLIPS) vill.rig.clips.play('Wave_Hello', { speed: 1.5, fade: .2, out: .3 }); }   // (not words: captured clips' names)
       vill.waveT = Math.max(0, vill.waveT - dt);
       vill.facing = E.approachAng(vill.facing, dv < 60 || talking ? Math.atan2(mover.y - vill.y, mover.x - vill.x) : vill.home, dt * (talking ? 8 : 4));
-      vill.rig.update(dt, Object.assign({ x: vill.x, y: vill.y, z: 0, vx: 0, vy: 0, facing: vill.facing, gait: true, lookAt: dv < 90 ? mover : null },
+      vill.rig.update(dt, Object.assign({ x: vill.x, y: vill.y, z: 0, vx: 0, vy: 0, facing: vill.facing, gait: true, lookAt: dv < 90 ? mover : null }, vill.has ? { carryHand: 1 } : null,
         CLIPS ? { clip: talking && find.t < 2.6 ? ['Idle_Talking', { fade: .25, out: .3 }] : ['Idle_FoldArms_Loop', { fade: .35, out: .3 }] } : { pose: vill.waveT > 0 || (talking && find.t < .9) ? 'wave' : 'hips' }));
     }
 /** the sentry: he stands his post; taken down (the engine's paired takedown moves him and says his figure's state,
@@ -1766,7 +1811,7 @@ function toSpot(id) {
     return true;
   }
   if (PS.version !== 'new') return false;
-  for (const t of [...pots, ...carries, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }
+  handQuit(); for (const t of [...pots, ...carries, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }
   if (id === 'carry') for (const p of carries) Object.assign(p, { x: p.home[0], y: p.home[1], z: 0, vx: 0, vy: 0, vz: 0, thrown: null });   // (and that station's two things are back at their places)
   find = null; lockOn = false; guard = false; hardT = 0; coil.on = coil.armed = false; hp = { n: 3, t: 0 }; if (RC && RC.playing) RC.stop(0);   // (out of hearts and lying there too: he is whole again and the fall's clip lets go of him)
   Object.assign(bow, { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; gest = null; hideWheels();   // (what he has ready stays his: a reset point is a place, not a new visit)
@@ -1836,7 +1881,7 @@ const yard = {
     map.solid('pgLever', C(15), C(8), 0); lever = { x: C(15), y: C(8), h: 16, on: true, k: 1 }; raftT = 0; raftV = 1;
     bench = map.solid('pgBenchBack', C(30), C(13) - 1.75, 0); bench.shape = 'pgBench'; bench.seatY = C(13); sitO = [0, 0];   // a bench to sit on (seatY: the middle of its plank)   // a lever on the pond's shore: it stops the raft and starts it
     tree = Object.assign(map.solid('pgTrunk', TREE.x, TREE.y, 0), { up: true, hits: 0, shake: 0, fall: null, grow: 1, back: 0, h: 34 }); axe = { k: 0, stump: 0 }; rod = { k: 0, lag: null, tip: null, w: 0, pk: 0, fl: null, rings: [], n: 0 };   // a tree to chop (hits: blows taken; fall: on its way over; grow: 0..1 as it comes back) and its axe (k: 0..1 in his hand; stump: 0..1 stuck in the stump, not the trunk)
-    vill = { x: C(27), y: C(11), z: 0, h: 26, facing: null, home: null, rig: new E.Humanoid(VRIG), met: false, waveT: 0, line: -1 }; if (CLIPS) Mocap.drive(vill.rig, CLIPS);
+    vill = { x: C(27), y: C(11), z: 0, h: 26, facing: null, home: null, rig: new E.Humanoid(VRIG), met: false, waveT: 0, line: -1, has: null }; handing = null; if (CLIPS) Mocap.drive(vill.rig, CLIPS);
     boxes = [[20, 23], [23, 22], [26, 24]].map(([cx, cy]) => Object.assign(map.solid('crate', C(cx), C(cy), 0, { scale: 1.6 }), { pushable: true }));
     blocks = [[47, 22], [49, 24]].map(([cx, cy]) => Object.assign(map.solid('pgBlock', C(cx), C(cy), 0), { pushable: true }));   // two stone blocks on the paved patch, each on a tile's middle
     sentry = { x: POST.x, y: POST.y, z: 0, r: 5, h: 26, facing: POST.facing, rig: new E.Humanoid(SRIG), lie: 0, up: null, hit: false };
@@ -2053,12 +2098,14 @@ const yard = {
       }
     }
     else if (I.pressed('interact')) {                                   // the use button: open the chest or pick the herb in front of it, throw what it holds, or take the nearest pot or dizzy slime
-      const what = inReach();
-      if (what === vill) { vill.line = (vill.line + 1) % VILL_LINES.length; say(W('say.talking')); if (RC) RC.play('Idle Listening', { fade: .3, out: .3, until: null }); }   // (he listens: captured, where the page has it. until: null: pressed at a run he is still slowing as it starts, and with the frame on a clip of the whole body lets go of a body that moves; the talk holds him for its time) (not words: captured clips' names)
+      const what = inReach(), hands = what === vill && (mover.holding || (vill.has && handy()));   // (the lantern in his hand or the villager's: the press is theirs, hand to hand)
+      if (hands) handStart(mover.holding ? vill : mover);
+      else if (what === vill) { vill.line = (vill.line + 1) % VILL_LINES.length; say(W('say.talking')); if (RC) RC.play('Idle Listening', { fade: .3, out: .3, until: null }); }   // (he listens: captured, where the page has it. until: null: pressed at a run he is still slowing as it starts, and with the frame on a clip of the whole body lets go of a body that moves; the talk holds him for its time) (not words: captured clips' names)
       if (what === lever && RC) RC.play('Interact', { speed: 1.5, fade: .1, out: .22, until: null });   // (the captured reach, where the page has it; until: null as the listening has it, a line up) (not words: captured clips' names)
       if (what === DOWN) { mover.play('climbUp', { to: DOWN.to, from: DOWN.from, reverse: true }); say(W('say.climb_down')); sfx('bump'); }   // the way down: the climb up played backwards (he turns his back to the drop, lowers himself to hang and lets go to its foot)
       else if (what === sentry) { mover.play('takedown', { other: sentry, aerial: mover.z > sentry.z + 20 }); say(W('say.takedown')); sfx('whoosh'); }   // the takedown: from behind on his own ground, or a leap down onto him from the top over his post
-      else if (what) find = { t: 0, what, sp: E.clamp(Math.hypot(mover.vx, mover.vy), 50, 95), ph: 0, sx: E.clamp(mover.x, bench.x - 8, bench.x + 8) };   // (ph, sx: the bench's, how far into sitting he is and his place on it)
+      else if (what && !hands) find = { t: 0, what, sp: E.clamp(Math.hypot(mover.vx, mover.vy), 50, 95), ph: 0, sx: E.clamp(mover.x, bench.x - 8, bench.x + 8) };   // (ph, sx: the bench's, how far into sitting he is and his place on it)
+      else if (hands) { /* (given, or taken back: handStart's) */ }
       else if (mover.holding) { if (mover.holding.carry === 'hand') { mover.putDown(); sfx('select'); } else { mover.toss(); sfx('whoosh'); } }   // (a light thing is set down, the attack button throws it; anything else is thrown)
       else {
         const near = loose().sort((a, b) => (b === useBtn.thing) - (a === useBtn.thing) || Math.hypot(a.x - mover.x, a.y - mover.y) - Math.hypot(b.x - mover.x, b.y - mover.y));   // (the one the prompt names first, then the nearest)
@@ -2229,7 +2276,7 @@ const yard = {
       }
     }
     touchWords();
-    const st = mover.rigState(Object.assign({ frame: true }, mover.riding ? null : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : mover.does('point') ? { lookAt: pointAt() } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || gest || gestOn() ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState())); yrig.update(dt, st); if (st.kickOff > .5 && !PS.kicked) say(W('say.kick_off')); PS.kicked = st.kickOff > 0; PS.rails = !!st.climbSlide; if (mover.flopped) { sfx('stomp'); game.shake(1.5); }   // (a belly flop's slap: the engine says the step, the plan's E5)   // (the kick off a hang, as the body says it: the plan's E3)   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
+    const st = mover.rigState(Object.assign({ frame: true }, mover.riding ? null : { ground: yardGround }, (find && find.what === vill) || handing ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : mover.does('point') ? { lookAt: pointAt() } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || gest || gestOn() || handing ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState())); yrig.update(dt, st); handStep(dt); if (st.kickOff > .5 && !PS.kicked) say(W('say.kick_off')); PS.kicked = st.kickOff > 0; PS.rails = !!st.climbSlide; if (mover.flopped) { sfx('stomp'); game.shake(1.5); }   // (a belly flop's slap: the engine says the step, the plan's E5)   // (the kick off a hang, as the body says it: the plan's E3)   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
     if (mover.landed) landing = { land: st.land || 0, roll: !!(mover.action && mover.action.name === 'roll'), hurt: !!mover.hurt };   // (how he landed last, for a tool: how hard, 0 to 1.5, and whether he rolled out of it or it hurt)
     if (rod.k > 0 && yrig.J && yrig.J.handL) { const G = yrig.J.handL, a = rodAngle(G) + (yrig.rodSway || 0); rod.lag = rod.lag === null ? a : rod.lag + (a - rod.lag) * Math.min(1, dt * 12);   // the rod's tip trails its butt (it bends in the cast), and the float flies from where the tip is
       const o = yrig.worldOffset(rodPoint(G, a, rod.lag, 1)); rod.tip = [yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]];
@@ -2473,6 +2520,8 @@ return {
   get pond() { return { deep: POND.deep, shelves: POND.shelves, dives: POND.dives }; },
   /** the lantern and the boulder (the plan's F10): the two things, each a body with its carry and its home */
   get carry() { return { things: carries, lantern: carries && carries[0], boulder: carries && carries[1] }; },
+  /** the lantern hand to hand (the plan's H2): { reach, has: the villager holds it, on: a pair is playing, to: 'vill' or 'hero', passed, give, take: the two actions' names and beats } */
+  get hand() { const H = handing; return { reach: HAND_REACH, has: !!(vill && vill.has), on: !!H, to: H ? (H.to === vill ? 'vill' : 'hero') : null, passed: !!(H && H.passed), give: H ? H.A.name + ' ' + H.A.beat : null, take: H ? H.B.name + ' ' + H.B.beat : null }; },
   get coals() { const box = (c0, r0, c1, r1) => ({ x0: c0 * T, x1: (c1 + 1) * T, y0: r0 * T, y1: (r1 + 1) * T }); return { bed: box(COALS.c0, COALS.r0, COALS.c1, COALS.r1), pool: box(POOL.c0, POOL.r0, POOL.c1, POOL.r1), brazier: { x: BRAZIER.x, y: BRAZIER.y, r: BRAZIER.r, secs: BRAZIER.secs }, stings: COALS.stings, hotFoot: (PS.place === 'yard' && mover && mover.hotFoot) || 0, burning: !!(PS.place === 'yard' && mover && mover.burning) }; },
   get kerb() { return { x0: KERB.c0 * T, x1: (KERB.c1 + 1) * T, y0: KERB.r0 * T, y1: (KERB.r1 + 1) * T, h: KERB.h, wire: { x: WIRE.x, y0: WIRE.y0, y1: WIRE.y1, pace: WIRE.pace, t: WIRE.t }, by: PS.stumble || null }; },
   /** the camera ring as it stands: how many views it has shown since it came on (n), the view and the turn (degrees) it shows now, whether it is
