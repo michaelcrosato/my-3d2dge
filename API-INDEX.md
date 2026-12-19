@@ -77,20 +77,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 939 Platformer; E.Platformer: hero
 - 1045 Body; E.Body: body
 - 1069 17c. Mover; E.Mover: mover
-- 1248 17d. Perception; E.Suspicion: suspicion
-- 1265 Bullets; E.Bullets: shots
-- 1285 Audio; game.audio
-- 1319 Backdrops; E.Backdrop: backdrop
-- 1327 21c. Props
-- 1332 21e. Shapes
-- 1344 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1450 21d. Shell; E.Shell: shell
-- 1479 Gpu lighting (webgpu); game.gpu
-- 1500 Sessions
-- 1510 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1545 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1551 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1560 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1259 17d. Perception; E.Suspicion: suspicion
+- 1276 Bullets; E.Bullets: shots
+- 1296 Audio; game.audio
+- 1330 Backdrops; E.Backdrop: backdrop
+- 1338 21c. Props
+- 1343 21e. Shapes
+- 1355 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1461 21d. Shell; E.Shell: shell
+- 1490 Gpu lighting (webgpu); game.gpu
+- 1511 Sessions
+- 1521 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1556 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1562 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1571 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1086,6 +1086,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.swingFrom(x, y, z, len)` †: hang from a point (a grapple's hook, a ring, a branch, a vine: section 17n): a rope from (x, y, z) to its hands, len long (the distance now by default; a shorter one reels it in, off the ground if need be). In the air it swings as a weight on a rope: the stick pumps it, a jump press lets go with its speed and a hop, a crouch press just lets go, and so do its feet coming down (swinging.keep = true keeps it tied). On the ground it walks and jumps as ever, as far as the rope lets it. swinging is then the point. Returns true when it took hold: not carried, knocked, in an action, afloat or in a hazard; false in a copy without that section
 - `mover.take(thing, reach = 8)` †: pick up a thing in reach (grab: section 17f; reach: 8 past the two radii): any { x, y, z, r, h } with z its foot, as an E.Body has them (a crate, a pot, a bomb, a stunned guard), on the ground or in the air beside it (a catch). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the mover
 - `mover.toss(o)` †: throw what it holds (grab): ahead and a little up, or as o says: { dir: an angle or [dx, dy], speed, up: its upward speed, at: a spot or a body ([x, y, z] or { x, y, z }) the throw's arc comes down on }. The thing leaves with that speed and thing.thrown is the mover; an E.Body flies on with its own update, and thing.crashed is the mover the step it lands or meets a wall. Returns the thing, or null when it holds nothing or is still lifting it
+- `mover.trip(from, o)` †: trip it (with stumble: true, section 19d): a shove, a trip wire, a root. from: who or what did it ({ x, y }: it is shoved the other way), or the way it is shoved (an angle or [dx, dy]); nothing: the way it goes. o: { speed: the shove (40) }. It stumbles and catches itself, the run going on. Returns true when it stumbled: on its feet and free, and not already stumbling
 - `mover.twirl()` †: ask for a twirl (twirls: section 17l): it whirls round where it runs, jumps or falls, its arms flung out, for twirlTime seconds, and once each time it is in the air a twirl lifts it. A jump made while it whirls is a spin jump: higher, slow to fall, soft to land, whirling until it does. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, crouched, gliding, in an action, a dive, a slam, a long jump or a flip, on a wall, a ledge or the water; false in a copy without that section
 - `mover.twirlHit(thing, reach)` †: true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: anything with x, y, r and h (z: its feet, 0 by default); reach: how far past its own edge the arms reach (twirlReach: 8)
 - `mover.twirling` †: true while it twirls, 'jump' in a spin jump (section 17l)
@@ -1163,6 +1164,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.stompN = 0` †: how many it has stomped since it last stood on the ground
 - `mover.stomped = false` †: 'stomp' or 'slam' on the step it came down on a thing's top and sprang off it (stomp: section 17k), else false
 - `mover.stun = 0` †: seconds left of a hit's flinch, without control (knock: section 17h)
+- `mover.stung = false` †: with hotGround, true on the step a foot snaps up off ground that hurts, the game's cue; it lasts that step: section 19e
 - `mover.swim = false` †: it swims in deep water (true: floors tagged 'water'; ['water', 'swamp']: these tags; section 17i)
 - `mover.swimming = false` †: afloat now
 - `mover.swinging = null` †: the point it hangs from on a rope ({ x, y, z, L: the rope's length now, len: the length it reels to, taut: the rope is tight, keep: true keeps it tied when its feet come down }: swingFrom, section 17n), or null
@@ -1188,9 +1190,11 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.braceDir` †: ... the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces, + toward its right hand (section 17z)
 - `mover.braceFull` †: bracing 0 to 1: how hard the floor under it speeds up, slows, turns, rises or drops (1 at braceFull: 300 world units a second squared (section 17z)
 - `mover.bracing` †: ... or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: .. (section 17z)
+- `mover.burning` †: on fire hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds (section 19e)
 - `mover.chainBoost` †: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
 - `mover.chainTime` †: seconds after landing a jump still chains (.22) (section 17e)
 - `mover.crawlSpeed` †: its speed crawling (sneak * .6) (section 17c)
+- `mover.curb`, `mover.stumbleAt`, `mover.stumbleTime` †: A stumble is a short state of its own (stumbleTime: .5 s), from a real event: a curb met at a sprint (going at stumbleAt or faster: midway between a run and a sprint), a low top no higher than curb (10) above its feet, which stops a body dead .. (section 19d)
 - `mover.cut` †: the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes a tap a hop; undefined, or 1: a press is the whole jump) (section 17r)
 - `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed` †: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
 - `mover.dropMin` †: how deep a drop is an edge to it (8) (section 17g)
@@ -1203,6 +1207,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
 - `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
 - `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 17f)
+- `mover.hotFoot` †: hotFoot says the foot, 1 the right and -1 the left, until it is down on ground that does not hurt (section 19e)
+- `mover.hotGround` †: true, or the floor tags that hurt its feet (['coals', 'spikes']), has it snatch a foot up and hop off such ground (hotFoot, stung; hotHop), and run when the game sets burning: section 19e (section 19e)
+- `mover.hotHop` †: a hop the step its feet are on such a floor (walked onto, landed on, set down on), a foot snaps up and it hops: off the ground at hotHop (90: a quarter of a second in the air), steering and keeping its speed as in any jump (section 19e)
 - `mover.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and the feet that .. (section 19)
 - `mover.ladderMount` †: seconds over a ladder's top, or back down from it (.4) (section 19b)
 - `mover.ladderSlide`, `mover.ladderSpeed` †: its speed up and down a ladder, and sliding down one with sprint held (60; 150) (section 19b)
@@ -1233,6 +1240,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.slipHand` †: slipHand says which meanwhile (1: the right, -1: the left (section 19)
 - `mover.steep` †: steep the steepest grade it walks, rise over run (.8: about 39 degrees) (section 17x)
 - `mover.stompBounce` †: hero.stompBounce sets it for good (section 17k)
+- `mover.stumble` †: true has it stumble and catch itself (a curb met at a sprint, a hard landing on the move, the game's trip(): stumbling, stumbled; stumbleTime, stumbleAt, curb, stumbleLand, stumbleTurn: section 19d) (section 19d)
+- `mover.stumbleLand` †: a landing on the move, harder than stumbleLand (.7 of the rig's land) and short of the roll's (1): a drop too long to run through and too short to roll out of (section 19d)
+- `mover.stumbleTurn` †: ... went: its speed dips to a little over half and is back by seven tenths through, the stick turns it only slowly (stumbleTurn: 1 radian a second), and it neither sprints, crouches nor jumps (a jump pressed in its last moments is kept for its end) (section 19d)
+- `mover.stumbled`, `mover.stumbling` †: While it lasts stumbling is how far through it is (0 to 1) and stumbled says what began it on that step ('curb', 'landing' or 'trip') (section 19d)
 - `mover.swimFast` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17q)
 - `mover.swimReach` †: the highest bank a jump press climbs out onto (26) (section 17i)
 - `mover.swimSpeed` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17i)
