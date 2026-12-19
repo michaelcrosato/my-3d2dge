@@ -1,7 +1,7 @@
 # Handoff: the hero's moves
 
 > **Status (2026-12-18): a plan, part of it built.** Done: Part 0's first twenty (the faults that stood under the plan,
-> and what looked off from above); Part A, but for A3 and A9's four yard stations; and, as the playground's own code,
+> and what looked off from above); Part A, but for A3 and A9's yard stations; and, as the playground's own code,
 > the use button and the twirl by a turn of the stick (the first halves of F3 and F5). Left: six faults of the engine
 > (0.21 to 0.26) and 68 items ([Progress](#progress)).
 > **Three agents share what is left, with no way to talk to each other.** If you are one of them, start at
@@ -104,29 +104,30 @@ change at a release (`CLAUDE.md`).
    the kit diet, which did, retired with D274). A doc comment for every name, its section's header for its options.
 2. **In the playground**: a station, a sign over it and its words (three lines a station today: `playground.sign.*`,
    `playground.say.*` and `playground.now.*` in `93-playground.lines.json`; lines, and no more than lines: nothing is
-   laid out for another language until the owner starts translations, D261), on
-   every hero, at an address a tool can open ([The bigger playground](#the-bigger-playground)). The playground's files
-   are one agent's, IY's: the others' pull requests say what to build there
-   ([The rules for each of you](#the-rules-for-each-of-you), 3 and 4). A body that cannot do a move skips it
-   (the BODY CONTRACT of `18-characters.js`: B11); mass is the
-   only thing that changes a shared move's timing.
+   laid out for another language until the owner starts translations, D261), on every hero, at an address a tool can
+   open ([The bigger playground](#the-bigger-playground)). The playground's files are one agent's, IY's: the others'
+   pull requests say what to build there ([The rules for each of you](#the-rules-for-each-of-you), 3 and 4). A body
+   that cannot do a move skips it (the BODY CONTRACT of `18-characters.js`: B11); mass is the only thing that changes
+   a shared move's timing.
 3. **Checked**: the pull request's `tests` job, which for any change to the engine is every suite (the table in
-   `tools/test-run.mjs`; 11 to 14 minutes on 2026-12-18), because far more than `ed-playground` holds these sections: the
-   bodies' moves (`moves`: every file of `tools/moves/`), `traversal`, the rig's (`clips`, `mocap`, and `contract` and
-   `agent` on both editions), Emberdeep's (`ed-moves`, `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`) and every
-   kit's. Beside them the
-   move's own test (a file of `tools/moves/`, where the bodies' move suites are: `moves` runs them all), with the
-   case each of those suites has (off by default: its rig state has no new key, and nothing else changes);
-   Part B's checks that need no pixels (a locked foot's drift, a hand's distance from its target, the limbs' lengths,
-   the time from a press to the first shift of weight); a filmstrip at real size (`--scale 1`) in each of the yard's
-   four views (`?view=iso`, `threequarter`, `topdown`, `brawler`: a strip is one view, so four runs; the side course
-   is `side`), repeatable (`node tools/filmstrip.mjs ... --seed 1`), with `--compare <the page before> --expect-same`
-   for whatever the change must not have touched; and the rules of feel below.
-4. **Written down**: the guide (`AI_GUIDE.md`: Animation, and its own parts on the Platformer, the Mover and the
-   Humanoid), the card (`API.md`, Movement and physics, and Characters: `contract` runs its examples), the clip card
-   (`docs/CLIPS.md`) where what a clip may do changes, `docs/CHARACTERS.md` and the BODY CONTRACT where a body of its
-   own must answer a new state, Emberdeep's `DESIGN.md` (The playground), `docs/CONTROLS.md` for anything of Part F,
-   and a line in [Progress](#progress).
+   `tools/test-run.mjs`; 11 to 14 minutes on 2026-12-18), because far more than `ed-playground` holds these sections:
+   the bodies' moves (`moves`: every file of `tools/moves/`), `traversal`, the rig's (`clips`, `mocap`, and `contract`
+   and `agent` on both editions), Emberdeep's (`ed-moves`, `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`) and
+   every kit's. Beside them the move's own test (a file of `tools/moves/`, where the bodies' move suites are: `moves`
+   runs them all), with the case each of those suites has (off by default: its rig state has no new key, and nothing
+   else changes); Part B's checks that need no pixels (a locked foot's drift, a hand's distance from its target, the
+   limbs' lengths, the time from a press to the first shift of weight: until B12 has them, the move's own test
+   measures it); a filmstrip at real size (`--scale 1`) in each of the yard's four views (`?view=iso`, `threequarter`,
+   `topdown`, `brawler`: a strip is one view, so four runs; the side course is `side`), repeatable
+   (`node tools/filmstrip.mjs ... --seed 1`), with `--compare <the page before> --expect-same` for whatever the change
+   must not have touched; and the rules of feel below.
+4. **Written down**, each of you in the files of your own row ([who has what](#working-on-it-side-by-side)) and in the
+   guide and the card, which are everyone's; what another's file has to say goes in your pull request: the guide
+   (`AI_GUIDE.md`: Animation, and its own parts on the Platformer, the Mover and the Humanoid), the card (`API.md`,
+   Movement and physics, and Characters: `contract` runs its examples), the clip card (`docs/CLIPS.md`) where what a
+   clip may do changes, `docs/CHARACTERS.md` and the BODY CONTRACT where a body of its own must answer a new state,
+   Emberdeep's `DESIGN.md` (The playground), `docs/CONTROLS.md` for anything of Part F, and a line in
+   [Progress](#progress).
 5. **Judged by the owner**, on 52in1, in the playground's new version. A build reaches 52in1 by hand, never on a
    merge (`git show c90d6af:docs/HANDOFF-52IN1.md`, Part M: `node tools/package.mjs --check` on a clean main, about 45 minutes, then
    the owner's own ingest and push); the build there, v0.171.9 (2026-12-18), has the playground and not yet Part A's
@@ -187,13 +188,13 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    `93-playground.js` (5 and 6 today, comments included), `tools/ed-words.mjs` wants a key line's action to be a key
    of a `..._INPUT` or `..._KEYS` literal, and `ed-playground` presses its keys by name. A station, a key or a tool's overlay changes each.
 7. **Online, and replays.** Each copy of a shared world derives a hero's animation from the rig state that is sent
-   (`hubFrame`, `98-hub.js`: his place, facing and speed, and each scalar key of his rig state; arrays and objects
-   are dropped; a move travels as one numbered code): a new scalar key travels by itself (what it may be:
-   [The names you share](#the-names-you-share)), a contact (a point and a window) does not, and the host's copy of a
-   pose decides where a shot leaves. A session records the inputs and a checksum of `game.stateHash()`, not events
-   (section 23): B10's events are derived again on a replay, with nothing to log them into, and "the same on every
-   replay" is checked by putting the mover's and the rig's state into the playground's `stateHash`. B13's "draws less" is drawing only: where a hand feeds play, or a copy has no camera at
-   all (a host's), nothing is left unsolved.
+   (`hubFrame`, `98-hub.js`: his place, facing and speed, and each scalar key of his rig state; arrays and objects are
+   dropped; a move travels as one numbered code): a new scalar key travels by itself (what it may be: [The names you
+   share](#the-names-you-share)), a contact (a point and a window) does not, and the host's copy of a pose decides
+   where a shot leaves. A session records the inputs and a checksum of `game.stateHash()`, not events (section 23):
+   B10's events are derived again on a replay, with nothing to log them into, and "the same on every replay" is
+   checked by putting the mover's and the rig's state into the playground's `stateHash`. B13's "draws less" is drawing
+   only: where a hand feeds play, or a copy has no camera at all (a host's), nothing is left unsolved.
 8. **Into Emberdeep's game.** Emberdeep keeps its own controller: no `E.Mover` ever holds its hero, and a move comes
    in as a pose, or as a hero action under the game's own keys (D172; `24-moves.js`). The game has no jump (✕ is the
    dodge) and no pad button free (□ △ ○ L1 R1 R2 the skills, L2 the potion, the d-pad the map, labels, portal and
@@ -253,14 +254,14 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
 
 - **0.21. Down on a ladder's top crouches and never climbs down**, with `crouch` on: the crouch takes the step
   (`_travStep`, section 16c) before the ladder's code in `update` is reached. Two seconds of down: still on top; with
-  `crouch` off, 96 down.
+  `crouch` off he climbs down.
 - **0.22. With `momentum` a body at rest on a slope cannot start up it**: the slope's push makes its speed the other way,
   which the stick's own way takes for a turn and brakes to nothing, every step (`_travStep`). Two seconds of the stick
   up the slope: 0 units; with `momentum` off, 195.
 - **0.23. A belt against him can take his speed for good** (a tile's `carry`): on the step his own speed is exactly the
   belt's against it, `update` takes the sum, nothing, for a wall's stop and leaves his speed at nothing. His speed grows
   7.5 a step, so a belt of 60 carries him 79 the wrong way in three seconds at a run of 100; against one of 64 he gets
-  103 forward.
+  103 forward. The knocked body's step has the same sum (section 16d).
 - **0.24. A dash off a ledge sinks .08** in its first step in the air (gravity is taken off a dash only in the air, and
   that step began on the ground), so over a gap it meets a far edge of its own height too low, stops at it and slides
   down to a hang. In both editions.
@@ -396,7 +397,7 @@ Codex's body or Dan's is fine, the owner has said (2026-12-17).
 
 ## Part A. What the engine has and the playground doesn't show
 
-**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's four yard stations are IY's, now; A3 is TM's, with C9. ([Working on it side by side](#working-on-it-side-by-side))
+**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are IY's; A3 is TM's, with C9. ([Working on it side by side](#working-on-it-side-by-side))
 
 No new engine code, but for A3: the playground's yard turns on what the Mover already does, and each gets its station
 and sign. (Under each item, what its station needs, from the code and from headless runs of the yard's own numbers on
@@ -543,7 +544,7 @@ and sign. (Under each item, what its station needs, from the code and from headl
   and a conveyor (a tile's `friction` and `carry`), a one-way platform, and the Platformer's `dash`, `airJumps` and
   `wallCling`, all off there; in the yard a takedown and the climb down (section 17b), the rope reeled in and paid out
   (`swingReel`), a block pushed in whole steps (`shove: { grid }`), a gap the jump is helped across (`gapAssist`).
-  *Built, the side course's items, v0.173.0 (D271; the yard's four are still to come):* eight
+  *Built, the side course's items, v0.173.0 (D271; the yard's are still to come):* eight
   stations on 87 new columns east of the wall jump's shaft (the course is 221 by 22 cells, everything it had where it
   was, its east wall moved out), each with a sign, its how-to, its words and an address
   (`#playground/side/<hero>/<station>`: `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; its reset
@@ -863,15 +864,18 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   sprint (Grok, Carbon). That chord is the lock held (L2) with the sprint's trigger (R2) as the draw, in the
   playground's own code and for the Wanderer alone. Off the triggers, the draw is how long □ is held, in game time,
   and no longer the trigger's travel: named, since the standard gives the triggers to "fire and aim". The tap's shot
-  starts on the press and the hold draws on from it (rule 1).
-- **F2. Quick slots, and a wheel where a game wants one** (all four): the d-pad's four directions are four slots (three
-  things and put away; Carbon), the number keys on a keyboard. A game with more holds a button for one wheel (the d-pad's
-  up for things, its down for gestures; Carbon) and picks with the right stick while the body moves on. It never pauses
-  or slows the game (it is input, logged for the replay: Grok, Carbon, Muse), equipping never fires the thing, and it
-  never makes a move by itself. (The playground's hero and version keys leave the d-pad when the slots come: for R3
-  and the touchpad's click, which nothing reads, beside N and G.) A wheel is new interface (the engine has menus and
-  a HUD prompt, nothing radial) and new input (the right stick is `input.padAim`); what the mouse and the keys do in
-  it is part of the item. A session records the pad's axes, so the pick replays.
+  starts on the press and the hold draws on from it (rule 1). This one is the playground's own code, as the bow and the
+  blows are there today (F13 moves the bow into the engine), and may share a pull request with F2: alone it has only the
+  number keys to ready a thing by.
+- **F2. Quick slots, and a wheel where a game wants one** (all four): the d-pad's four directions are four slots
+  (three things and put away; Carbon), the number keys on a keyboard. A game with more holds a button for one wheel
+  (the d-pad's up for things, its down for gestures; Carbon) and picks with the right stick while the body moves on.
+  It never pauses or slows the game (it is input, logged for the replay: Grok, Carbon, Muse), equipping never fires
+  the thing, and it never makes a move by itself. (The playground's hero and version keys leave the d-pad when the
+  slots come: for R3 and the touchpad's click, which nothing reads, beside N and G; a pad with no touchpad has the
+  menu's rows.) A wheel is new interface (the engine has menus and a HUD prompt, nothing radial) and new input (the
+  right stick is `input.padAim`); what the mouse and the keys do in it is part of the item. A session records the
+  pad's axes, so the pick replays.
 - **F3. The use button, one prompt** (all four): △ does the one thing in front of the body (with E: the third-person
   preset's own action, `interact`); when two are, a set order (a seat, a person, a fixture, a pickup: Grok) and no
   flicker between them (Astra), the right stick choosing between them (Grok); while carrying, a tap throws and a hold
@@ -1156,21 +1160,29 @@ the code was read at 729fb26e (2026-12-18).
 |---|---|---|
 | **P**, the figure | the rig and its head (sections 11, 11b) and the actions (17b); the figure's poses that stand in the bodies' sections: `_movePose` (16c), `_twirlPose` (16f), `HOOKS.afloat` (17i), `HOOKS.pole` (17o); the agent edition's figure; `src/mocap/` where B2 reaches it; `18-characters.js`, `21-codex.js`, `22-char-dan.js`; `docs/CLIPS.md`, `docs/CHARACTERS.md` | 0.26; B1, B2; B3, B5, B9, B4; B6 with C1; B7, B8, B10, B11, B13; and between them the poses, each as it opens: C2, C3, C4, C6, C7, C8, D2 to D6, E1 to E8, G1, G5, G8 |
 | **TM**, the body and the ground | the Mover (17, 17c to 17k, 17m to 17q) and the Platformer (16b to 16e), but for those poses; the maps (13, 13b, 14, 16, 21g); the agent edition's Platformer and maps | 0.21 to 0.25; the rules of C5, C6, C3, C2, C4; D1 (with `grade` and `camber`, for D2); D3 and the rules of D4 and D5; the rules of E3 (with `kickOff`, for E2), E4, E5, G1, G5, G7, G8; D6 (with `headHit`, for C7); E8; and C9 with A3 as soon as C1 has merged |
-| **IY**, the buttons and the playground | input in both editions (5, 10l) and what F1 to F4 draw or turn: the view (10), the prompt and the wheel (21, 21d); the twirl, but for its pose (16f, 17l); `61-controls.js`; the playground's three files (`93-playground.js`, `93-playground.lines.json`, `tools/ed-playground-test.mjs`); `docs/CONTROLS.md` and the notes beside it; `DESIGN.md`, The playground | F1, F2, F3, F4, F6, the engine's half of F5; B12's first tools (slow motion, a step at a time, one move in every view); A9's four yard stations; and between any two of these, oldest first, the switches and stations the others' merged pull requests ask for |
+| **IY**, the buttons and the playground | input in both editions (5, 10l) and what F1 to F4 draw or turn: the view (10), the prompt and the wheel (21, 21d); the twirl, but for its pose (16f, 17l); `61-controls.js`; the playground's three files (`93-playground.js`, `93-playground.lines.json`, `tools/ed-playground-test.mjs`); `docs/CONTROLS.md` and the notes beside it; `DESIGN.md`, The playground | F1 and F2 (one pull request may hold both), F3, F4, F6, the engine's half of F5; B12's first tools (slow motion, a step at a time, one move in every view); A9's yard stations (the takedown, the climb down, the rope reeled in and paid out, the block in whole steps, the helped gap); then the rest of B12 (the layers drawn once B1 is in, the checks that need no pixels, the matrix of interruptions) and the three tools of [The bigger playground](#the-bigger-playground); and between any two of these, oldest first, the switches and stations the others' merged pull requests ask for |
 
-A **rule** is what the body decides, a **pose** how the figure shows it. The rest of the engine and of Emberdeep is
-nobody's: an item that needs a line there says so in its pull request. Emberdeep's own game (`20-hero.js`, `24-moves.js`)
-changes only at the owner's word, a move at a time.
+A **rule** is what the body decides, a **pose** how the figure shows it. A rule goes into the Mover; the Platformer
+gets it only where the item names that body. The rest of the engine and of Emberdeep is nobody's: an item that needs a
+line there says so in its pull request. Emberdeep's own game (`20-hero.js`, `24-moves.js`) changes only at the owner's
+word, a move at a time.
 
-**Where two of you meet**, and who gives way:
+**Where two of you meet.** In each of these, whoever finds the other's draft open in the same section takes their own next
+item first, and comes back.
 
 - **A rule and its pose**, where an item has both: between them is the rig's state, by
   [the names below](#the-names-you-share). The rule merges first, behind its switch, with today's pose.
+- **A rule that takes the body for a time** (C6, D4, G1) is, until B2 has merged, a state of the Mover's in its own
+  section, as the knock's flinch is (17h), and no entry of `E.ACTIONS`: those are P's (17b), and B2 changes what an
+  entry is.
 - **P in TM's sections**, three times: B8 (the contacts, published where the hands hold: 17j, 17m to 17p), C1 with B6 (the
-  end of a slide in 17e, `_anOut` in 17q) and B11 (the mass, in 17c and 17q). While TM has a draft open in the same
-  section, P takes its next item and comes back.
-- **The playground**: every move has its switch turned on there and a station, and only IY edits its files (rules 3 and
-  4).
+  end of a slide in 17e, `_anOut` in 17q) and B11 (the mass, in 17c and 17q).
+- **TM in P's**, once, with D1: a roll keeps the height it began at (`E.ACTIONS.roll`, 17b), so on a slope it would end in
+  the ground or over it.
+- **The twirl**, which is IY's (16f, 17l): TM adds to `_twNo` each new state a twirl must not start in (one it does
+  not name is whirled out of), and to `_twRig` a name that has to show in one. And IY adds F5's guard where the
+  Platformer reads up and down (16b, 16c).
+- **The playground**: every move has its switch turned on there and a station, and only IY edits its files (rules 3 to 5).
 - **The engine's one file**: changes in different sections merge as text. What the build writes does not: whoever merges
   second merges main in, rebuilds, and lets the suites run again (`CLAUDE.md`, A conflict with main).
 
@@ -1253,13 +1265,20 @@ How to use them:
 
 1. **A checkout of your own**: a git worktree or a clone, never a folder another agent may be in. `npm ci` in it once.
 2. **Say what you have in hand.** An item is a pull request, opened as a draft with its first commit and titled
-   `Moves <item>: <what it does>` (`Moves C5: a tapped jump is a hop`). Before each item look at what the others have
-   merged and have open: `gh pr list --state all --search "Moves in:title"`. Of two drafts for one item the older has it,
-   and one with no push in two days is free again.
+   `Moves <item>: <what it does>`, with the half it is where the item has more than one: `Moves C6, rule: ...`,
+   `Moves C6, pose: ...`, `Moves C6, station: ...`. Of two drafts for the same half the older has it, and one with no push
+   in two days is free again. Before each item list what there is, oldest first, and read (`gh pr view <number>`) what is
+   new since your last look:
+
+   ```bash
+   gh pr list --state all --limit 300 --search "Moves in:title sort:created-asc" --json number,title,state,isDraft,mergedAt
+   ```
+
 3. **What another of you has to know goes in the description**: there is no other way to tell them. A change to the engine
    ends with **For the playground** (the switch and its value, what to build, what the owner should try and see) and,
-   where there is something, **For P**, **For TM** or **For IY** (a fault seen in their code, a name added to the table).
-   A fault in another's code is a line there, not a fix.
+   where there is something, **For P**, **For TM** or **For IY** (a fault seen in their code, a name added to the table,
+   what a document of theirs has to say). A fault in another's code is a line there, not a fix. IY's line in
+   [Progress](#progress) names the pull request it answers.
 4. **Only IY edits the playground's three files**, so a move's station follows in a pull request of IY's. To see yours
    before that, rebuild, and film it in the yard with its switch set from outside (`jumpSpeed` here stands for yours):
 
@@ -1267,10 +1286,12 @@ How to use them:
    node tools/filmstrip.mjs "examples/emberdeep.html?view=iso#playground/yard/wanderer/new" --seed 1 --scale 1 --steps "wait:3000 | eval:__ed.PG.inYard.mover.jumpSpeed = 300 | down:KeyD | wait:400 | rec:16:3 | press:Space | wait:900 | up:KeyD" --out check-output/move.png
    ```
 
-   `eval:__ed.PG.spot('vault')` puts him at a station, `PG.inYard.rig` is his figure, and `tools/page.mjs` runs the same
-   page in Node, for numbers.
+   `eval:__ed.PG.spot('vault')` puts him at a station, with a fresh body, so it goes before the switch; `PG.inYard.rig` is
+   his figure, and `tools/page.mjs` runs the same page in Node, for numbers.
 5. **Squash-merge as soon as `tests` is green** on your last commit, then merge main into whatever else you have open.
-   Nobody changes another's branch.
+   Nobody changes another's branch. A red main comes before your next item: whoever merged last into the run that failed
+   mends it or takes the merge back, whoever's code it is. And a change that rightly makes a check of
+   `ed-playground-test.mjs` false corrects that check itself, in the same pull request.
 6. **Keep going.** When an item has merged take your next; when that one has to wait take the one after it; when your list
    is done take one of the last column above. An item that turns out wrong or larger than this plan says is corrected
    here, in its own pull request.
@@ -1300,7 +1321,7 @@ Nothing yet.
 | Part | What | Where it went | Left |
 |---|---|---|---|
 | 0 | mend first: the faults that stood under this plan (0.1 to 0.7 from reviews of the code, 0.8 to 0.20 from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7), v0.171.9 (0.20) | 0.21 to 0.26, found since |
-| A | what the engine has, in the playground | v0.173.0 (A1, A2, A4 to A8: seven stations of the yard; A9's side-course items: eight of the side course; an address for each) | A9's four yard stations, A3 |
+| A | what the engine has, in the playground | v0.173.0 (A1, A2, A4 to A8: seven stations of the yard; A9's side-course items: eight of the side course; an address for each) | A9's yard stations, A3 |
 | B | the animation system's foundations | | all |
 | C | the feel: the courtyard test | | all |
 | D | ground that is not flat | | all |
