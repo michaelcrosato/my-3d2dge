@@ -1592,11 +1592,11 @@ const sw = await ev(() => { const g = __ed.game, PG = __ed.PG, R = {}, yaw = () 
 const yaw0 = ((Math.round(at0.yaw) % 360) + 360) % 360;
 check(sw.sheet && sw.view === at0.view && sw.yaw === yaw0, `the four views take the ring's place, and the view is as it was before the ring (${sw.view}, turned ${sw.yaw})`);
 check(sw.ring && sw.moved !== at0.view && sw.off && sw.view2 === at0.view && sw.yaw2 === yaw0 && !sw.line, 'the ring takes the four views\' place in turn; off, the view and its turn are as they were, and its line is gone');
-// his black shape: B. The screen's own pixels, before and after, him standing where he was put
+// his black shape: B. The screen's own dark pixels, before and after, him standing where he was put
 await ev(() => { const g = __ed.game; __ed.PG.spot('ring'); g.setView('threequarter'); for (let i = 0; i < 60; i++) g.advance(1 / 120); });
-const dark = () => ev(() => { const g = __ed.game; g.advance(1 / 120, { draw: true }); const s = g.screen, d = s.ctx.getImageData(0, 0, s.buf.width, s.buf.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250 && d[i] + d[i + 1] + d[i + 2] < 40) n++; return n; });
+const dark = () => ev(() => { const g = __ed.game; g.advance(1 / 120, { draw: true }); const s = g.screen, d = s.ctx.getImageData(0, 0, s.buf.width, s.buf.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250 && d[i] < 90 && d[i + 1] < 90 && d[i + 2] < 90) n++; return n; });   // (dark, not black alone: the yard's light lifts a black figure to a dark grey)
 const d0 = await dark(); await page.keyboard.press('KeyB'); await page.waitForTimeout(250); const sh = await ev(() => ({ on: __ed.PG.tools.shade, drawn: __ed.PG.ring.shaded })), d1 = await dark();
-check(sh.on && sh.drawn && d1 - d0 > 60, `B draws him as a black shape (${d1 - d0} more black pixels on the screen)`);
+check(sh.on && sh.drawn && d1 - d0 > 60, `B draws him as a black shape (${d1 - d0} more dark pixels on the screen)`);
 await page.waitForTimeout(200); await shot('19-shape');
 await page.keyboard.press('KeyO'); const brawl = await until(() => __ed.PG.tools.ring && __ed.PG.ring.auto && __ed.game.baseView.id === 'brawler', null, 'the brawler\'s view, by the ring'); await page.waitForTimeout(700); await shot('19-ring');
 check(brawl && await ev(() => __ed.PG.tools.shade && __ed.PG.ring.shaded), 'the ring on over the black shape: the picture is of him running the eight, black, in the brawler\'s view');
@@ -1607,7 +1607,7 @@ check(rows.includes('STOP THE RING') && rows.includes('HIS OWN COLOURS'), `the m
 await ev(() => { __ed.PG.pauseRows().find(r => r[0] === 'STOP THE RING')[1](); }); await page.waitForTimeout(200);
 await ev(() => { __ed.PG.pauseRows().find(r => r[0] === 'HIS OWN COLOURS')[1](); }); await page.waitForTimeout(250);
 rows = await ev(() => __ed.PG.pauseRows().map(r => r[0])); const offs = await ev(() => { const g = __ed.game, PG = __ed.PG, R = { shut: !__ed.UI.isOpen('pause'), ring: PG.tools.ring, shade: PG.tools.shade, shaded: PG.ring.shaded, view: g.baseView.id }; PG.spot('ring'); for (let i = 0; i < 60; i++) g.advance(1 / 120); return R; }), d2 = await dark();
-check(rows.includes('CAMERA RING') && rows.includes('BLACK SHAPE') && offs.shut && !offs.ring && !offs.shade && !offs.shaded && offs.view === 'threequarter' && d1 - d2 > 60, `pressed, each is off, the menu shut, and he is in his own colours again (${d1 - d2} fewer black pixels, at the same spot)`);
+check(rows.includes('CAMERA RING') && rows.includes('BLACK SHAPE') && offs.shut && !offs.ring && !offs.shade && !offs.shaded && offs.view === 'threequarter' && d1 - d2 > 60, `pressed, each is off, the menu shut, and he is in his own colours again (${d1 - d2} fewer dark pixels, at the same spot)`);
 // the game version: the ring turns its view and the game's hero is drawn black, and nobody runs him; the side course has the shape and no ring
 for (let i = 0; i < 8 && await ev(() => __ed.PG.state().version !== 'game'); i++) { await page.keyboard.press('KeyG'); await page.waitForFunction(() => __ed.PG.state().version === 'game', null, { timeout: 2500, polling: 50 }).catch(() => {}); }
 await until(() => __ed.PG.state().version === 'game', null, 'the game version, for the ring'); await page.waitForTimeout(300);
