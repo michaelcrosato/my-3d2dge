@@ -1763,10 +1763,11 @@ on. The table under the lists is what was there before the work was shared out.
 - **G8, station** (what #413 asks of the playground): #433. The switch: `hitSides: true` on the yard's new body
   (`PG.inYard.mover.hitSides`) and the side course's. Its station is the drill ground
   (`#playground/yard/wanderer/new/drill`).
-- **B4, in the playground** (what #422 asks of it: buttons that call `rig.react` with a side): #431. The switch is
+- **B4, in the playground** (what #422 asks of it: buttons that call `rig.react` with a side): #431, its account; it
+  went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
-- **H1** (open to anyone: whole, its rule and its poses): #429. No switch: a gesture shows when a game plays its
+- **H1** (open to anyone: whole, its rule and its poses): #429, its account; it went in with #433. No switch: a gesture shows when a game plays its
   action (`E.GESTURES`: `point`, `shrug`, `no`, `handsUp`; section 11f, the full engine). In the playground: the wheel
   of gestures and `#playground/yard/wanderer/new/gestures`.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
@@ -1807,7 +1808,7 @@ stand on one another (the same three files), were tested together, and each keep
 Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
 playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
-bigger playground's third tool and G7's station.
+bigger playground's third tool and G7's station. And three with #433: H1, B4 in the playground and G8's station.
 
 ### Before the work was shared out
 
