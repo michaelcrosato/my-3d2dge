@@ -1352,6 +1352,9 @@ check(fc.drift.swims && Math.abs(fc.drift.d - 30) < 1 && fc.drift.carried === '0
 check(fc.against < -8 && fc.against > -18, `swimming north against it he makes ${wf(-fc.against)} units in a second`);
 check(fc.under.uw && fc.under.z < -30 && Math.abs(fc.under.d - 30) < 1 && fc.up >= 0, `under the surface (${wf(fc.under.z)}) it carries him the same, ${wf(fc.under.d)} in a second`);
 check(fc.out.n > 0 && fc.out.row > 18.9 && fc.out.row < 19.4 && fc.out.carried === '0,0' && fc.out.v < 1 && !fc.said.includes(FWB), `left to it he is set on the sand at the channel's south end (row ${wf(fc.out.row)}), on his feet and still`);
+await ev(() => { const PG = __ed.PG; PG.spot('current'); Object.assign(PG.inYard.mover, { x: 8.5 * 16, y: 14 * 16, vx: 0, vy: 0 }); }); await page.waitForTimeout(500);
+const fcs = await ev(() => { const PG = __ed.PG, m = PG.inYard.mover; return { station: PG.station, swims: !!m.swimming }; });
+check(fcs.swims && fcs.station === 'current', 'afloat in the channel the how-to at the foot of the screen is the current\'s, though the rope\'s sign hangs nearer over the same water');
 
 // ---- 10l. the chains (the plan's C9 with A3): a landing's roll keeps its speed, and flung off the rope he flies as a dive ----
 // The yard's new body is made with rollOn and swingDive. Off the drop garden's fourth top a run lands in a roll that is the body's own state, not

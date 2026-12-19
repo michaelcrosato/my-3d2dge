@@ -1010,7 +1010,8 @@ function howtoOf(id) {
 }
 /** how to do the move of the station he is at (a line with its keys; a station's several take turns), or null */
 function stationLine() {
-  const side = PS.place === 'side', id = stationAt(side ? SIDE_SIGNS : YARD_SIGNS, side ? hero.x : mover.x, side ? 0 : mover.y), lines = id ? howtoOf(id) : [];
+  const side = PS.place === 'side', afloat = !side && !!mover.swimming && inCells(STREAM, mover);   // (afloat in the channel his station is its current, though the rope's sign hangs nearer over the same water: the rope is the air's)
+  const id = afloat ? (PS.station = 'current') : stationAt(side ? SIDE_SIGNS : YARD_SIGNS, side ? hero.x : mover.x, side ? 0 : mover.y), lines = id ? howtoOf(id) : [];
   return lines.length ? lines[Math.floor((game.time || 0) / 3.2) % lines.length] : null;
 }
 /** the prompt over the legend: what the use button would do, as the game's prompt says it ('[E] Open the chest'; by

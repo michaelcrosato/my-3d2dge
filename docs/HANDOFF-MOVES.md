@@ -1330,9 +1330,10 @@ knockdown and the get-up, and a moment after in which hits miss.
   of his own; a running jump along it flies 79 units for 50 on the grass beside it; against it he makes 35 a second.
   **The current** (`current`), the channel south of the pond: each of its cells runs south at 30, by `map.setCarry`
   (`STREAM`). Afloat with the stick let go he is carried 30 a second, and under the surface the same; swimming against
-  it he makes 12.5; left to it he is set on the sand at the channel's south end. The band says IN THE WIND, IN THE
-  LEE, ON THE BELT and IN THE CURRENT, each by where he is, and the yard draws the gust as streaks and marks that
-  travel on the belt and on the water.
+  it he makes 12.5; left to it he is set on the sand at the channel's south end. Afloat in the channel his station is
+  the current's, with its how-to, though the rope's sign hangs nearer over the same water. The band says IN THE WIND,
+  IN THE LEE, ON THE BELT and IN THE CURRENT, each by where he is, and the yard draws the gust as streaks and marks
+  that travel on the belt and on the water.
 - **G5. Pulling back from harm** (all four): hot ground or spikes: the foot snaps up, a hop on the other; caught burning,
   a run with the arms high.
   *In the playground (#423):* `hotGround: true` on the yard's new body, and a floor tagged `hot` in the yard's map. At
