@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.7 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 532. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 534 to 913 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 915.
+1. Read the manual, the API card, whole: lines 13 to 533. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 535 to 914 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 916.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -389,6 +389,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `gripSlip: true` | holding on, a first hit or a spent breath takes one hand off and a second lets go; `kickOff: true` names a kick off a hang | `slipHand` | 19 |
 | `ladders: [{ x, y, h, face }]` | climbs a ladder it walks or jumps into: the stick climbs, sprint slides down, jump leaps off, and it goes over the top | `onLadder` | 19b |
 | `plunge: true` (with `swim`) | says how it met the water until it swims: feet first, in a dive, or flat on its belly | `plunging`, `flopped` | 19c |
+| `stumble: true` | a curb met at a sprint, a hard landing on the move or the game's `trip()` pitches it forward, and the run goes on | `stumbling`, `stumbled`, `trip(from)` | 19d |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -914,88 +915,89 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1025 1. MATH
-  1256 1b. MORE EASINGS
-  1277 1c. ADVICE
-  1338 2. PIXEL PRIMITIVES
-  1487 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1540 3. VIEWS (projections)
-  1636 4. SCREEN
-  1748 5. INPUT
-  2593 6. PIXEL FONTS
-  2772 6b. LANGUAGES
-  3061 7. LIGHTING
-  3170 8. PARTICLES
-  3286 9. RENDERER
-  3865 10. GAME
-  4645 10b. STANDARD FEATURES
-  4860 10c. BOOT
-  5012 10e. PATHS
-  5066 10i. CAMERA WINDOW AND FRAMING
-  5093 10j. PLAYERS AND SPLIT SCREEN
-  5261 10l. MORE INPUT
-  5323 11. HUMANOID RIG
-  6751 11b. HEAD TURN
-  6841 11c. ACTIONS
-  7167 11d. CARRY
-  7257 12. BLOB RIG
-  7357 13. TILE MAP
-  8066 13c. SLOPES
-  8193 13d. GRIP
-  8210 13b. MATERIALS
-  8476 14. FLOW FIELD
-  8621 15. TEXTURE HELPERS for floorTex functions
-  8684 16. PLATFORM MAP
-  9111 16b. PLATFORMER
-  9314 16c. TRAVERSAL
- 10092 16d. PLATFORMER HITS
- 10164 16e. PLATFORMER STOMPS
- 10219 16f. PLATFORMER TWIRL
- 10355 16g. PLATFORMER SLIPPING GRIP
- 10394 17. BODY
- 10462 17b. ACTIONS
- 10611 17c. MOVER
- 11163 17e. MOVER ACROBATICS
- 11328 17f. MOVER HANDS
- 11433 17g. MOVER REACTIONS
- 11550 17h. MOVER HITS
- 11615 17i. MOVER SWIMMING
- 11713 17j. MOVER LEDGES
- 11843 17k. MOVER STOMPS
- 11907 17l. MOVER TWIRL
- 11964 17m. MOVER SHOVES
- 12076 17n. MOVER SWING
- 12219 17o. MOVER POLES
- 12397 17p. MOVER RAILS
- 12552 17q. MOVER ANALOG
- 12688 17r. MOVER JUMP BY THE BUTTON
- 12718 17s. MOVER BONK
- 12787 17t. MOVER AIR STEERING
- 12840 17u. MOVER LANDING BY SPEED
- 12875 17v. MOVER OFF AN EDGE
- 12898 17w. MOVER ON A SLOPE
- 12914 17x. MOVER DOWNHILL SLIDE
- 12998 17y. MOVER TRACTION
- 13052 17z. MOVER BRACING
- 13090 19. MOVER SLIPPING GRIP
- 13135 19b. MOVER LADDERS
- 13318 19c. PLUNGE
- 13387 17d. PERCEPTION
- 13452 18. BULLETS
- 13532 20. AUDIO
- 13932 21b. BACKDROPS
- 14090 21c. PROPS
- 14227 21e. SHAPES
- 14772 21g. SOLID SHAPES
- 14930 21f. THE CORE LIBRARY
- 14998 21. UI
- 15566 21d. SHELL
- 16306 22. GPU LIGHTING (WebGPU)
- 16648 23. SESSIONS
- 17096 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 17337 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 17651 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 18265 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1027 1. MATH
+  1258 1b. MORE EASINGS
+  1279 1c. ADVICE
+  1340 2. PIXEL PRIMITIVES
+  1489 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1542 3. VIEWS (projections)
+  1638 4. SCREEN
+  1750 5. INPUT
+  2595 6. PIXEL FONTS
+  2774 6b. LANGUAGES
+  3063 7. LIGHTING
+  3172 8. PARTICLES
+  3288 9. RENDERER
+  3867 10. GAME
+  4647 10b. STANDARD FEATURES
+  4862 10c. BOOT
+  5014 10e. PATHS
+  5068 10i. CAMERA WINDOW AND FRAMING
+  5095 10j. PLAYERS AND SPLIT SCREEN
+  5263 10l. MORE INPUT
+  5325 11. HUMANOID RIG
+  6753 11b. HEAD TURN
+  6843 11c. ACTIONS
+  7169 11d. CARRY
+  7259 12. BLOB RIG
+  7359 13. TILE MAP
+  8068 13c. SLOPES
+  8195 13d. GRIP
+  8212 13b. MATERIALS
+  8478 14. FLOW FIELD
+  8623 15. TEXTURE HELPERS for floorTex functions
+  8686 16. PLATFORM MAP
+  9113 16b. PLATFORMER
+  9316 16c. TRAVERSAL
+ 10094 16d. PLATFORMER HITS
+ 10166 16e. PLATFORMER STOMPS
+ 10221 16f. PLATFORMER TWIRL
+ 10357 16g. PLATFORMER SLIPPING GRIP
+ 10396 17. BODY
+ 10464 17b. ACTIONS
+ 10613 17c. MOVER
+ 11176 17e. MOVER ACROBATICS
+ 11341 17f. MOVER HANDS
+ 11446 17g. MOVER REACTIONS
+ 11563 17h. MOVER HITS
+ 11628 17i. MOVER SWIMMING
+ 11726 17j. MOVER LEDGES
+ 11856 17k. MOVER STOMPS
+ 11920 17l. MOVER TWIRL
+ 11977 17m. MOVER SHOVES
+ 12089 17n. MOVER SWING
+ 12232 17o. MOVER POLES
+ 12410 17p. MOVER RAILS
+ 12565 17q. MOVER ANALOG
+ 12701 17r. MOVER JUMP BY THE BUTTON
+ 12731 17s. MOVER BONK
+ 12800 17t. MOVER AIR STEERING
+ 12853 17u. MOVER LANDING BY SPEED
+ 12888 17v. MOVER OFF AN EDGE
+ 12911 17w. MOVER ON A SLOPE
+ 12927 17x. MOVER DOWNHILL SLIDE
+ 13011 17y. MOVER TRACTION
+ 13065 17z. MOVER BRACING
+ 13103 19. MOVER SLIPPING GRIP
+ 13148 19b. MOVER LADDERS
+ 13331 19c. PLUNGE
+ 13400 19d. MOVER STUMBLE
+ 13480 17d. PERCEPTION
+ 13545 18. BULLETS
+ 13625 20. AUDIO
+ 14025 21b. BACKDROPS
+ 14183 21c. PROPS
+ 14320 21e. SHAPES
+ 14865 21g. SOLID SHAPES
+ 15023 21f. THE CORE LIBRARY
+ 15091 21. UI
+ 15659 21d. SHELL
+ 16399 22. GPU LIGHTING (WebGPU)
+ 16741 23. SESSIONS
+ 17189 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 17430 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 17744 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 18358 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -10705,7 +10707,9 @@ class Mover extends Body {
      *  is back on its feet; mercy: seconds hits still miss once it has control again; swim: it swims in deep water
      *  (true: floors tagged 'water'; ['water', 'swamp']: these tags; section 17i); swimming: afloat now; splash: 0..1 on
      *  the step it goes into the water or comes out of it, harder from a fall; swimSpeed, swimFast: its speed afloat and
-     *  with sprint held (walk * .85, and half as much again); plunge: true has it go into the water its own way by
+     *  with sprint held (walk * .85, and half as much again); stumble: true has it stumble and catch itself (a curb
+     *  met at a sprint, a hard landing on the move, the game's trip(): stumbling, stumbled; stumbleTime, stumbleAt,
+     *  curb, stumbleLand, stumbleTurn: section 19d); plunge: true has it go into the water its own way by
      *  how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops;
      *  plungeMin, plungeSteep, plungeTime: section 19c); swimReach: the highest bank a jump press climbs out onto
      *  (26); tire.swim: stamina a second afloat costs (0: none); ledge: it catches ledges (true; { lower: false } or
@@ -10814,7 +10818,7 @@ class Mover extends Body {
   /** put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands */
   place(x, y, z = 0) { this.lastSafe = { x, y, z }; this.respawn(); this.groundZ = z; return this; }
   /** back to the last safe spot (after water, a pit, a fall it shouldn't survive) */
-  respawn() { this._letGo(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, onLadder: null, bonking: null }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
+  respawn() { this._letGo(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, onLadder: null, bonking: null, stumbling: 0 }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
   /** throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in
    *  the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet.
    *  Returns true when it dived */
@@ -10866,6 +10870,11 @@ class Mover extends Body {
    *  still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands
    *  even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard */
   knock(from, o) { return !!this._knHit && this._knHit(from, o || {}); }
+  /** trip it (with stumble: true, section 19d): a shove, a trip wire, a root. from: who or what did it ({ x, y }: it
+   *  is shoved the other way), or the way it is shoved (an angle or [dx, dy]); nothing: the way it goes. o: { speed:
+   *  the shove (40) }. It stumbles and catches itself, the run going on. Returns true when it stumbled: on its feet
+   *  and free, and not already stumbling */
+  trip(from, o) { return !!this.stumble && !!this._stTrip && this._stTrip(from, o || {}); }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
   get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable); }
@@ -10890,12 +10899,14 @@ class Mover extends Body {
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
     const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
+    const st0 = this.stumble && this._stPost ? [this.vx, this.vy] : null;   // (its speed before the step: a curb met at a sprint, section 19d)
     // (what it is doing leaves it a share of its speed, or none: section 11c)
     const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), 1), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
     try { this._step(dt, map, ctl, view); } finally { if (pace) MOVER_PACE.forEach((k, i) => { this[k] = pace[i]; }); }
     if (this.doing && !this._gbIn) this._doStep(dt);   // (_gbIn: its hands full, it steps within its own step)
     if (bk0) this._bkMeet(map, bk0);
+    if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 19d)
     if (hs0) this._hsPost();
     if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
     if (an0) this._anPost(dt, an0, map);
@@ -10969,6 +10980,7 @@ class Mover extends Body {
     if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint, spK)) return this;   // (afloat: section 17i)
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
+    if (this.stumbling > 0 && this._stStep && this._stStep(dt, map, mx, my)) return this;   // (catching a stumble: section 19d)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
     if (this._jb > 0 && !this.onGround && this._coy <= 0 && this.climbAny && map && this._latch(map)) { this._jb = 0; this.gliding = false; if (ac) this._acEnd(); return this; }   // a jump press in the air at a wall
@@ -11134,6 +11146,7 @@ class Mover extends Body {
   rigState(extra) {
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
+    if (this.stumbling > 0 && this._stRig) extra = Object.assign(this._stRig(), extra);   // (catching a stumble: section 19d)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
@@ -13381,6 +13394,86 @@ Object.assign(Platformer.prototype, {
     return Object.assign({}, c, this.plunging === 'dive' ? { ix: this.vx / sw * Math.max(0, 1 - 1.2 * dt), up: false, down: true, jumpPressed: false } : { ix: 0, up: false, down: false, jumpPressed: false });
   },
   _pgRig() { return this.plunging === 'flop' ? { plunge: 'flop', hurt: true, expr: 'wince' } : { plunge: this.plunging }; }
+});
+
+/* =============================================================================
+ * 19d. MOVER STUMBLE  the ground views' body stumbles and catches itself: the chest pitches, a hand brushes the
+ *    ground, two quick steps, and the run goes on. new E.Mover({ stumble: true }) has it; without it nothing here
+ *    happens. A stumble is a short state of its own (stumbleTime: .5 s), from a real event:
+ *      a curb     met at a sprint (going at stumbleAt or faster: midway between a run and a sprint), a low top no
+ *                 higher than curb (10) above its feet, which stops a body dead without this: it trips up onto it and
+ *                 goes on, at four fifths of its speed.
+ *      a landing  on the move, harder than stumbleLand (.7 of the rig's land) and short of the roll's (1): a drop too
+ *                 long to run through and too short to roll out of. With landBySpeed (section 17u), whose curve has
+ *                 those in it.
+ *      a trip     hero.trip(from): the game's own, for a shove, a trip wire, a root. It is shoved that way (40).
+ *    While it lasts stumbling is how far through it is (0 to 1) and stumbled says what began it on that step ('curb',
+ *    'landing' or 'trip'). It keeps the way it went: its speed dips to a little over half and is back by seven tenths
+ *    through, the stick turns it only slowly (stumbleTurn: 1 radian a second), and it neither sprints, crouches nor
+ *    jumps (a jump pressed in its last moments is kept for its end). Off an edge it falls as ever. Not with its hands
+ *    full, afloat, on a hold, sliding, knocked or in an action; a second cause while it stumbles is not a second
+ *    stumble.
+ *    The rig's state says stumble (0 to 1) beside its run. In a section of its own: a copy whose game never writes
+ *    stumble can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // free to stumble: on its feet, its hands empty, in no other state
+  _stFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !this.crawling; },
+  // begin one: going (dx, dy) at speed v; by: what began it
+  _stGo(dx, dy, v, by) {
+    /** stumbling: with stumble (section 19d), how far through a stumble it is (0 to 1), or 0 */
+    this.stumbling = 1e-6; this._stA = Math.atan2(dy, dx); this._stV = v;
+    /** stumbled: with stumble (section 19d), what began a stumble on this step: 'curb', 'landing' or 'trip'; else null */
+    this.stumbled = by;
+    this.vx = dx * v; this.vy = dy * v; this.facing = this._stA; this.crouch = this.sprinting = false; this.sprintK = 0;
+    return true;
+  },
+  // the game's trip (trip's): shoved the way from says, or the way it goes
+  _stTrip(from, o) {
+    if (this.stumbling > 0 || !this._stFree()) return false;
+    let dx = 0, dy = 0;
+    if (typeof from === 'number') { dx = Math.cos(from); dy = Math.sin(from); }
+    else if (Array.isArray(from)) { dx = from[0]; dy = from[1]; }
+    else if (from) { dx = this.x - from.x; dy = this.y - (from.y || 0); }
+    const d = Math.hypot(dx, dy), push = o.speed === undefined ? 40 : o.speed, sp = Math.hypot(this.vx, this.vy);
+    let vx = this.vx, vy = this.vy;
+    if (d > 1e-6) { vx += dx / d * push; vy += dy / d * push; } else if (sp > 1e-6) { vx += this.vx / sp * push; vy += this.vy / sp * push; } else { vx = Math.cos(this.facing) * push; vy = Math.sin(this.facing) * push; }
+    const v = Math.hypot(vx, vy); if (!(v > 1e-6)) return false;
+    this._stGo(vx / v, vy / v, v, 'trip'); this._stNew = true;   // (stumbled lasts the step the game's call is seen on: the next one's end clears it)
+    return true;
+  },
+  // the step's end (update's; b0: its speed before the step): what ends a stumble; a curb met at a sprint; a hard
+  // landing on the move
+  _stPost(map, b0) {
+    if (this._stNew) this._stNew = false; else if (this.stumbled) this.stumbled = null;
+    if (this.stumbling > 0) { if (!this._stFree()) this.stumbling = 0; return; }   // (off an edge, hit, into the water, an action: it is over)
+    if (!this._stFree()) return;
+    const def = (v, d) => v === undefined ? d : v, s0 = Math.hypot(b0[0], b0[1]), sp = Math.hypot(this.vx, this.vy);
+    const k = this._land || 0;
+    if (k >= def(this.stumbleLand, .7) && k < 1 && sp > 30) { this._stGo(this.vx / sp, this.vy / sp, sp, 'landing'); return; }   // (a hard landing on the move)
+    if (!this.hitWall || s0 < def(this.stumbleAt, (this.run + this.sprintSpeed) / 2) || !map || !map.ledge) return;
+    const lx = b0[0] - this.vx, ly = b0[1] - this.vy, vn = Math.hypot(lx, ly); if (vn < s0 * .6) return;   // (at a slant: it slides along)
+    const L = map.ledge(this, [lx / vn, ly / vn], { reach: (this.r || 5) + 6, min: HEIGHTS.step + .01, rise: def(this.curb, 10), spread: 0 });
+    if (!L || (map.standable && !map.standable(L.x, L.y, L.z, this.r))) return;   // (no low top there to trip onto)
+    this.x = L.x; this.y = L.y; this.z = this._peak = L.z; this.hitWall = false;
+    this._stGo(b0[0] / s0, b0[1] / s0, s0 * .8, 'curb');
+  },
+  // one step of a stumble (step's): true while it lasts. It keeps its way; its speed dips and comes back
+  _stStep(dt, map, mx, my) {
+    if (!this._stFree()) { this.stumbling = 0; return false; }
+    const T = this.stumbleTime === undefined ? .5 : this.stumbleTime, u = this.stumbling + dt / Math.max(1e-3, T);
+    if (u >= 1) { this.stumbling = 0; return false; }
+    this.stumbling = u;
+    const ml = Math.hypot(mx, my); if (ml > .3) this._stA = approachAng(this._stA, Math.atan2(my, mx), (this.stumbleTurn === undefined ? 1 : this.stumbleTurn) * dt);
+    const v = this._stV * (1 - .45 * Math.sin(Math.PI * Math.min(1, u / .7)));
+    this.vx = Math.cos(this._stA) * v; this.vy = Math.sin(this._stA) * v; this.facing = this._stA;
+    this.crouch = this.sprinting = false; this.sprintK = 0; this._coy = this.coyote;
+    if (u < 1 - this.buffer / Math.max(1e-3, T)) this._jb = 0;   // (no jump out of it; one pressed in its last moments is kept for its end)
+    this._fall(dt, map);
+    return true;
+  },
+  // the rig's word of it (rigState's), beside its run
+  _stRig() { return { stumble: Math.min(1, this.stumbling) }; }
 });
 
 /* =============================================================================
