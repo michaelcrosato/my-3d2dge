@@ -1,5 +1,5 @@
 // The end of a move is already the run. The walk's clock waits while a move has the feet, so out of it the first step is a whole one on the right foot, and no footfall is lost
-// or heard twice (engine section 11f, the frame's switch); and with riseRunning and the stick held a body leaves a move running (section 19l). Both bodies, on real play. Headless, the full engine.
+// or heard twice (engine section 11g, the frame's switch); and with riseRunning and the stick held a body leaves a move running (section 19r). Both bodies, on real play. Headless, the full engine.
 // Usage: node tools/moves/stride.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -8,7 +8,7 @@ import { root, EDITIONS } from '../engine-lib.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 const SRC = readFileSync(join(root, EDITIONS.full), 'utf8'), CALL = 'HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx.My3D2dge; };
-check('the walk asks section 11f before its clock goes on (the twin below is this engine without that line)', SRC.includes(CALL));
+check('the walk asks section 11g before its clock goes on (the twin below is this engine without that line)', SRC.includes(CALL));
 const E = load(SRC), N = load(SRC.replace(CALL, 'undefined')), DT = 1 / 120, PI = Math.PI, STEPS = [400, 240, 120, 60, 30], hyp = Math.hypot, half = p => Math.floor(p / PI), fx = (v, d = 2) => (+v).toFixed(d), near = (a, b, e) => Math.abs(a - b) <= e, mean = l => l.reduce((a, b) => a + b, 0) / l.length;
 const W = 120, row = s => s + '.'.repeat(W - s.length), field = (s = '', X = E) => new X.TileMap({ rows: Array.from({ length: 24 }, (_, i) => i > 6 && i < 17 ? row(s) : row('')), legend: { '#': 1, a: 2, b: 3, c: 4, d: 5, e: 6 }, types: { 1: { h: 48 }, 2: { h: 12 }, 3: { h: 24 }, 4: { h: 80 }, 5: { h: 68 }, 6: { h: 9 } } });
 const BODY = { r: 5, vault: 16, acrobatics: true, analog: true, crawl: true, airSteer: true, landBySpeed: true }, R = { move: [1, 0], jump: true }, OFF = { move: [0, 0] }, rigOf = (o, X = E) => new X.Humanoid({ seed: 3, build: 'heroic', weapon: null, ...o });
@@ -28,7 +28,7 @@ const MOVES = {
 };
 const run = (name, on, after = R, dt = DT, o2 = {}) => { const [o, map, [at, f], what] = MOVES[name]; const r = play({ ...o, ...o2, riseRunning: on }, (t, m, st) => f ? st.on ? after : R : st.pressed ? after : press(t, st, at, R), { map, dt, secs: 3, start: f ? (t, m, st) => once(t, st, at, () => f(m)) : null }), a = r.L.findIndex(s => s.act === what), b = a + r.L.slice(a).findIndex(s => s.act !== what); return { ...r, a, b, T: (b - a) * dt, v: r.L[b] ? r.L[b].v : 0 }; };
 
-console.log('\nThe end of a move is already the run (engine sections 11f and 19l)\n');
+console.log('\nThe end of a move is already the run (engine sections 11g and 19r)\n');
 
 // --- the clock: it stands, goes to just before a foot is under him, and waits ---
 { const words = [{ air: true, vz: 60 }, { flip: .5 }, { slide: true }, { skid: true }, { crawl: 'knees' }, { down: .5 }, { sit: 1 }, { slideOn: 'seat' }, { hang: true, hangZ: 30 }, { climb: true }, { pole: 4 }, { swim: true }, { wallslide: 4 }, { dash: true }, { slam: true }, { leap: true }, { dive: 0 }, { swing: 0 }, { pose: 'kneel', vx: 0 }, { pose: 'crouch', vx: 0 }, { pose: 'down' }, { pose: 'die' }, { pose: 'twirl' }], off = [];

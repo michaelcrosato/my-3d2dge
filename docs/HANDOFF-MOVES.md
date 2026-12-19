@@ -730,6 +730,9 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now; a foot's with a mask of
   its own in `E.MASKS`). A new word that is an angle goes into the `angles` of `E.Hub`'s track too (`engine/modules/hub.js`), as its three are. Nothing here moves a foot: a
   wider stance, a step or a hop is B7's and the rules'. The landing stays the solve's till C2's curve has its pose. `tools/moves/react.mjs`.
+  *In the playground (#431):* the bench has the four after its actions (`reactHurt`, `reactHeadHit`, `reactBrace`,
+  `reactJolt`). Played, one is a call on his figure (`rig.react`) from the side chosen, light, middling and full in
+  turn; the bench's third control takes the next side (ahead, his right, behind, his left).
 - **B5. Changes that keep motion** (Carbon, Astra): when one move gives way to another, the jump in each joint's place
   and speed is carried and eased out over .03 to .08 s (inertialization), so only the new move runs and an
   interrupt in the middle of a change is clean. No graph of every pair of moves: the controller stays the only graph of
@@ -748,7 +751,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
   so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
   footstep each time it passes a half turn: a phase that is set skips no footfall's sound and fires none twice.
-  *Built, with C1 (Progress):* section 11f, behind `frame`, the full engine; its header says how. What measuring did not bear out: the phase
+  *Built, with C1 (Progress):* section 11g, behind `frame`, the full engine; its header says how. What measuring did not bear out: the phase
   is not set from a foot at the let-go. Of 24 phases tried at the end of each of 20 moves the best is nearly always one place: one foot under
   the body with its weight on it, the other passing it. So while a move has the feet the clock goes there by itself and waits, and whenever the
   move lets go the first step is a whole one. Out of the air the left foot stands (the jump's pose leads with the right knee), not the one that
@@ -845,7 +848,7 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   the run when the stick is held, on the right foot (B6); let go, it settles. Half is there on an analog body: a
   roll's last beat comes up running at the speed the stick asks for, and with the natural gait a light landing at a
   run is run through. The slide, the crouch and the climb up (.9 s, let go of in its first beat alone) are the work.
-  *Built (Progress):* section 19l, `riseRunning: true` on the Mover and, for its slide, its climb up and its get-up, on the Platformer. With the
+  *Built (Progress):* section 19r, `riseRunning: true` on the Mover and, for its slide, its climb up and its get-up, on the Platformer. With the
   stick held, from the move's start until it runs: the climb up .9 s to .7, the slide .41 to .17 (it ends as it has slowed to a run; with
   crouch held it slides on), the get-up 1.72 to 1.5 and hits miss as long as ever; a vault and a hop down keep the speed brought to them, where
   they ended at rest. A landing and a crouch let go of had nothing to end: the body ran already, and now the figure does (B6). An entry of
@@ -1276,6 +1279,14 @@ knockdown and the get-up, and a moment after in which hits miss.
   him down yet: its switch is on for when something does.
 - **G8. Hits by side and weight** (Muse; Astra's scale, rule 6): from a flinch to a stagger to a knockdown, the body
   thrown away from the side it was hit on (the shove is already from the hitter: the upper body's answer is the work).
+  *In the playground (#433):* `hitSides: true` on the yard's new body and the side course's. In the south field's
+  east end, past the mud (its station `drill`): a marked ground with a second sentry (`DRILL`, `drillStep`,
+  `PG.drill`). While the hero is on the ground the sentry walks round him and cuts at him every 1.9 seconds, with
+  the three weights in turn (`mover.knock(sentry, { weight })`), so every side takes each of them; a hero who runs
+  takes the light one and stumbles on (the yard's `stumble` is on). The yard says which it was. Stood still he is
+  moved 3 units by the flinch and has the stick again 18 steps on, 31 by the stagger and 35, 58 by the knockdown
+  and 207, each straight away from the sentry with his facing kept. Off the ground the sentry walks home to its
+  post. Nothing on the side course hits by weight yet: its switch is on for when something does.
 
 ## Part H. Social and everyday life
 
@@ -1287,6 +1298,15 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
 - **H1. Pointing, shrugging, shaking the head, hands up** (Grok, Carbon): a full-arm point with the head along it; a
   shrug; a "no"; both hands high, backing off at a weapon's point (a crime sandbox's and a stealth game's guards share
   it).
+  *Built (#429):* section 11f of the full engine. A gesture is a table (`E.GESTURES`; `E.gesture(name, table)` adds
+  one): where each hand goes from its shoulder in arm lengths, how far the shoulders lift and the chest leans, how the
+  head turns, and a sway about any of them. It is played as an action of the rank `gesture` (`hero.play('shrug')`,
+  `rig.play('no')`), so there is no switch: nothing shows until a game plays one. The four: `point` (the arm goes where
+  the head looks, the state's `lookAt`), `shrug`, `no`, `handsUp` (it stays, and the body keeps half its speed under
+  it: backing off is the game's own walk). The head is turned by 11b's own turn, through a wrap of `HOOKS.head` in 11f;
+  11b itself is as it was. Its suite: `tools/moves/gestures.mjs`. In the playground: the wheel of gestures has the four
+  after its own, and the station `#playground/yard/wanderer/new/gestures` (the south field, between the eight and the
+  kerb), where his point goes to the station's sign and the stick pulled back backs him off under his hands.
 - **H2. Giving and receiving** (all four): the arms out with the thing, or a hand meeting it and drawing it in.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
   from above (Emberdeep's flask is drunk with IK already, in the game's own code: `heroDrinkPose`, `20-hero.js`).
@@ -1720,6 +1740,15 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
+- **G8, station** (what #413 asks of the playground): #433. The switch: `hitSides: true` on the yard's new body
+  (`PG.inYard.mover.hitSides`) and the side course's. Its station is the drill ground
+  (`#playground/yard/wanderer/new/drill`).
+- **B4, in the playground** (what #422 asks of it: buttons that call `rig.react` with a side): #431. The switch is
+  `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
+  control.
+- **H1** (open to anyone: whole, its rule and its poses): #429. No switch: a gesture shows when a game plays its
+  action (`E.GESTURES`: `point`, `shrug`, `no`, `handsUp`; section 11f, the full engine). In the playground: the wheel
+  of gestures and `#playground/yard/wanderer/new/gestures`.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
   (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
   (`#playground/yard/wanderer/new/coals`).
