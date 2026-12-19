@@ -46,7 +46,8 @@
 //      E5, at the bank: into the water feet first, in a clean dive, in a belly flop; G1, the kerb and the wire: a sprint trips
 //      up onto the kerb and goes on, a run stops at it, the wire trips a run from either side, a walk and a jump pass it, and off
 //      the drop garden's third top the landing is a stumble; G5, the coals, the brazier and the pool: hops from foot to foot
-//      at a run and a walk, no standing on them, a jump clear, on fire he runs and the pool puts him out)
+//      at a run and a walk, no standing on them, a jump clear, on fire he runs and the pool puts him out; G7, the swinging
+//      log: thrown down he lies and gets up, a press as he lands is the roll onto his feet, too soon it is spent)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -1008,6 +1009,35 @@ check(hot.alone.steps >= 355 && hot.alone.steps <= 362 && hot.alone.ran > 200, `
 check(hot.shot && await ev(() => __ed.PG.tools.held), 'time stopped at the top of a hop on the coals: the picture is of the bed, the brazier and the pool');
 await page.waitForTimeout(400); await shot('10-coals'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the coals\' picture');
 await ev(() => { __ed.PG.spot('coals'); __ed.game.setView('topdown'); }); await standing();
+// G7's station, the swinging log (what #408 asks of the playground; the yard's new body is made with breakfall: the engine's section 19f). The
+// log throws him down the way it goes: with nothing pressed he lands on his back, lies and gets up. A jump pressed a tenth of a second before he
+// lands is the roll back onto his feet; pressed as he is hit it is spent; the roll button rolls him the way the stick is held; and a jump pressed
+// once he lies there still gets him up quicker. (By the game's own steps, the log's swing begun anew each time)
+await station('log');
+const lg = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, L = PG.log, rel = () => { for (const k of ['right', 'left', 'up', 'down', 'sprint', 'walk', 'jump', 'dodge']) I.hold(k, false); };
+  g.setView('topdown');
+  // into(): from the reset point north into the swing, to stand in it. go(o): that, and a press o.jumpAt or o.dodgeAt steps after the hit, the stick held o.stick's way from the hit on: the steps he was in the
+  // air, whether the landing was a roll, the steps he lay, the step he had his feet and no move again, and where from where he was hit
+  const into = () => { rel(); PG.spot('log'); L.now.t = 0; L.now.on = false; for (let i = 0; i < 24; i++) g.advance(1 / 120); I.hold('up', true); };
+  const go = o => { into(); const R = { hit: -1, land: -1, up: -1, fell: false, lay: 0, said: [] }; let x0 = 0, y0 = 0;
+    for (let i = 0; i < 900 && R.up < 0; i++) { if (R.hit < 0 && M().y < L.at.y + 6) I.hold('up', false); if (R.hit >= 0) { const k = i - R.hit; if (o.stick) I.hold(o.stick, true); if (o.jumpAt === k) I.tap('jump'); if (o.dodgeAt === k) I.tap('dodge'); }
+      g.advance(1 / 120); const n = M(); if (R.hit < 0 && n.downed) { R.hit = i; x0 = n.x; y0 = n.y; } if (R.hit >= 0 && R.land < 0 && n.onGround) { R.land = i - R.hit; R.lx = n.x - x0; } if (n.breakfell) R.fell = true; if (R.land >= 0 && n.downed && n.onGround) R.lay++;
+      if (R.land >= 0 && n.onGround && !n.downed && !n.action && !(n.stun > 0)) { R.up = i - R.hit; R.ex = n.x - x0; R.ey = n.y - y0; } if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); }
+    rel(); return R; };
+  const R = { on: M().breakfall === true, none: go({}) }, T = R.none.land; R.jump = go({ jumpAt: T - 12 }); R.soon = go({ jumpAt: 2 }); R.west = go({ dodgeAt: T - 12, stick: 'left' }); R.north = go({ dodgeAt: T - 12, stick: 'up' }); R.late = go({ jumpAt: T + 20 }); R.hits = PG.log.hits; R.rolls = PG.log.rolls;
+  // for the picture: thrown down and in the air, time stopped a tenth of a second after the hit
+  into(); let k = -1; for (let i = 0; i < 400 && k < 12; i++) { if (k < 0 && M().y < L.at.y + 6) I.hold('up', false); g.advance(1 / 120); if (M().downed) k++; } rel(); R.shot = k >= 12 && !M().onGround; if (R.shot) { g.setView('threequarter'); PG.tool('step'); }
+  return R; });
+const WB = await word('say.breakfall');
+check(lg.on && lg.none.hit >= 0 && lg.none.land > 20 && !lg.none.fell && lg.none.lay > 100 && lg.none.up > 150 && Math.abs(lg.none.lx) > 20, `G7: the log throws him down the way it goes, ${Math.abs(lg.none.lx).toFixed(0)} units; nothing pressed, he lands on his back after ${lg.none.land} steps, lies ${lg.none.lay} and has his feet again ${lg.none.up} steps after the hit`);
+check(lg.jump.fell && lg.jump.lay === 0 && lg.jump.up < lg.none.up - 60 && lg.jump.said.includes(WB), `a jump pressed a tenth of a second before he lands: he rolls onto his feet (${WB}), up after ${lg.jump.up} steps and never on his back`);
+check(!lg.soon.fell && lg.soon.lay > 100, 'pressed as he is hit, too soon, the try is spent: he lands on his back as before');
+check(lg.north.fell && lg.north.ey < -20 && Math.abs(lg.north.ex - lg.north.lx) < 10 && lg.west.fell && lg.west.ex < lg.west.lx - 10, `the roll button as he comes down rolls him the way the stick is held: north ${(-lg.north.ey).toFixed(0)} units, or on west`);
+check(!lg.late.fell && lg.late.lay > 0 && lg.late.up < lg.none.up - 30, `and a jump pressed once he lies there still gets him up quicker, as it did (${lg.late.up} steps for ${lg.none.up})`);
+check(lg.hits === 6 && lg.rolls === 3, `the yard counts them: thrown down ${lg.hits} times, rolled out of ${lg.rolls}`);
+check(lg.shot && await ev(() => __ed.PG.tools.held), 'a tenth of a second after the log has hit him, time stopped: the picture is of him thrown, the log past him on its ropes');
+await page.waitForTimeout(400); await shot('10-log'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the log\'s picture');
+await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
