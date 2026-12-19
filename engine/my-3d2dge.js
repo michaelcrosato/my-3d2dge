@@ -9866,7 +9866,9 @@ class Mover extends Body {
     // (what it is doing leaves it a share of its speed, or none: section 11c)
     const A = this.doing, dw = this._dw = !A ? 1 : A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0, pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
+    const cl0 = this.clearance && this._clPost ? this._clTick(dt) : this._clH0 ? this._clOff() : null;   // (its height before the step: a ceiling met on the way up, section 19h; switched off, it is as tall as it was made)
     try { this._step(dt, map, ctl, view); } finally { if (pace) MOVER_PACE.forEach((k, i) => { this[k] = pace[i]; }); }
+    if (cl0 !== null) this._clPost(map, cl0);
     if (this.doing && !this._gbIn) this._doStep(dt);   // (_gbIn: its hands full, it steps within its own step)
     if (bk0) this._bkMeet(map, bk0);
     if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 19d)
@@ -9920,6 +9922,7 @@ class Mover extends Body {
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
+    if (this.clearance && this._clPre) this._clPre(map);   // (its height by its stance, pressed down by what is over it: section 19h)
     if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 19)
     if (this.hotGround && this.burning && this._htBurn) { const b = this._htBurn(dt, mx, my); mx = b[0]; my = b[1]; }   // (on fire it cannot stand still: section 19e)
     if (this.onPole && this._plStep && this._plStep(dt, map, raw, v, mx, my, jumpPressed, crouchPressed)) return this;   // (on a pole: section 17o)
@@ -10115,6 +10118,7 @@ class Mover extends Body {
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
     if (this.stumbling > 0 && this._stRig) extra = Object.assign(this._stRig(), extra);   // (catching a stumble: section 19d)
     if (this.hitSides && (this.stun > 0 || this.downed) && this._hwRig) extra = Object.assign(this._hwRig(), extra);   // (hurt or down: the side the blow came from, and its weight: section 19g)
+    if (this.clearance && (this.ducking > 0 || this.headHit > 0) && this._clRig) extra = Object.assign(this._clRig(), extra);   // (ducked under a low ceiling; its head against one: section 19h)
     if (this.hotGround && (this.hotFoot || this.burning) && this._htRig) extra = Object.assign(this._htRig(), extra);   // (a foot snatched up off hot ground; on fire: section 19e)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
@@ -12593,6 +12597,71 @@ Object.assign(Mover.prototype, {
   _hwSet(from, o) { this._hwF = from; this._hwK = o._w < .85 || !this.swimming ? o._w : .84; },   // (afloat nothing throws it down: a stagger)
   // the rig's words while it is hurt or down (rigState's): the side from the way it faces, the weight
   _hwRig() { return this._hwK > 0 ? { hitFrom: angDiff(this.facing, this._hwF), hitK: this._hwK } : {}; }
+});
+
+/* =============================================================================
+ * 19h. MOVER CLEARANCE  the ground views' body is as tall as its stance, and minds what is over its head. What is over
+ *    its head is a solid shape the map holds above the ground (map.solid, section 21g): a beam, a pipe, a table's top,
+ *    a low arch. new E.Mover({ clearance: true }) has it; without it the body is h (32) high whatever it does, a
+ *    solid in that span pushes it out sideways and nothing stops a rise.
+ *      its height   standing, its own h (32); crouched, crouchH (20); with crawl, crouched is on hands and knees:
+ *                   crawlH (12). In the air, and while something else has the body (an action, a hold, the water,
+ *                   hands that carry it, a knockdown), it is as tall as it was until there is room for all of it.
+ *                   hero.h is that height on every step: it is what the map's collision reads.
+ *      a duck       under a ceiling lower than it stands and no lower than crouchH it ducks as it passes, at the pace
+ *                   it had. ducking is how far it is pressed down, 0 to 1 (1: to its crouch).
+ *      a crawl      under one lower than crouchH and no lower than crawlH a body with crawl goes down on hands and
+ *                   knees (crouch is set for as long as that lasts) and is up again when it is out. Lower than its
+ *                   lowest stance a ceiling is a wall, as it was.
+ *      standing up  takes room: a crouch let go under a low ceiling stays as low as the ceiling makes it.
+ *      a head bump  a rise that meets a ceiling stops there and the fall begins: a jump under a beam. Standing up
+ *                   into one is a bump too. headHit is 1 on that step, dying away in .2 s.
+ *    The rig's state says duck (ducking) and headHit. In a section of its own: a copy whose game never writes
+ *    clearance can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // the room over its feet: the lowest underside of a solid over where it is (within reach of its middle) that is no
+  // lower than low above its feet (lower is a wall to it) and lower than top; Infinity where there is none
+  _clRoom(map, low, top, reach) {
+    let room = Infinity; const L = map && map.solids;
+    if (L) for (const s of L) { const d = s.z - this.z; if (d < low - .01 || d >= top || d >= room) continue; if (solidPush(s, this.x, this.y, reach)) room = d; }
+    return room;
+  },
+  // headHit dies away (update's, before the step). Its feet's height before the step
+  _clTick(dt) {
+    /** headHit: with clearance (section 19h), 1 on the step its head meets a ceiling, dying away in .2 s */
+    if (this.headHit > 0) this.headHit = Math.max(0, this.headHit - dt / .2);
+    return this.z;
+  },
+  // clearance switched off (update's): as tall as it was made, and no word of a ceiling. Null
+  _clOff() { this.h = this._clH0; this._clH0 = 0; this.ducking = this.headHit = 0; this._clF = this._clC = false; return null; },
+  // the step's start (step's, once its buttons are read): its height by its stance, pressed down by what is over it
+  _clPre(map) {
+    const def = (v, d) => v === undefined ? d : v, H0 = this._clH0 || (this._clH0 = this.h), hc = Math.min(H0, def(this.crouchH, 20)), hw = Math.min(hc, def(this.crawlH, 12)), low = this.crawl ? hw : hc;
+    /** ducking: with clearance (section 19h), how far a low ceiling presses it down as it passes under: 0 to 1 (1: to its crouch) */
+    this.ducking = 0;
+    if (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.heldBy || this.downed) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clF = this._clC = false; return; }   // (something else has the body: as tall as it was, until there is room for all of it)
+    if (!this.onGround) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clC = false; return; }   // (in the air the same: as tall as it left the ground)
+    const room = this._clRoom(map, low, H0, this.r + 2 + Math.hypot(this.vx, this.vy) * .1);
+    if (this._clF && !(room < hc)) { this.crouch = false; this._clF = false; }   // (out from under what had it on hands and knees: up again)
+    const asked = this.crouch && !this._clF;   // (crouched because it was told to)
+    if (room < hc && !this.crouch) { this.crouch = true; this._clF = true; }   // (too low to duck under: hands and knees, for as long as it lasts)
+    const want = this.crouch ? low : H0;
+    if (this._clC && !asked && room < H0) this.headHit = 1;   // (the crouch let go under a ceiling: its head meets it)
+    this._clC = asked;
+    if (room < want) { this.h = Math.max(low, room); if (!this.crouch) this.ducking = clamp((H0 - room) / Math.max(1e-6, H0 - hc), 0, 1); }
+    else this.h = want;
+  },
+  // the step has moved it (update's; z0: its feet's height before): a rise that met a ceiling stops under it
+  _clPost(map, z0) {
+    const L = map && map.solids; if (!L || this.onGround || !(this.z > z0) || this.heldBy || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder) return;
+    for (const s of L) if (s.z < this.z + this.h && s.z >= z0 + this.h - .01 && solidPush(s, this.x, this.y, this.r)) {
+      this.z = s.z - this.h; if (this.vz > 0) this.vz = 0; if (this._peak > this.z) this._peak = this.z;
+      this.headHit = 1;
+    }
+  },
+  // the rig's words (rigState's): pressed down by a ceiling, its head against one
+  _clRig() { const o = {}; if (this.ducking > 0) o.duck = this.ducking; if (this.headHit > 0) o.headHit = this.headHit; return o; }
 });
 
 /* =============================================================================
