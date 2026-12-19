@@ -71,27 +71,27 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 765 11e. Reactions
 - 773 Blob rig; E.Blob: blob
 - 793 Tile map; E.TileMap: map
-- 865 Materials
-- 886 Flow field; E.FlowField: flow
-- 904 Texture helpers for floortex functions
-- 915 Platform map; E.PlatformMap: level
-- 949 Platformer; E.Platformer: hero
-- 1059 Body; E.Body: body
-- 1083 17c. Mover; E.Mover: mover
-- 1282 17d. Perception; E.Suspicion: suspicion
-- 1299 Bullets; E.Bullets: shots
-- 1319 Audio; game.audio
-- 1353 Backdrops; E.Backdrop: backdrop
-- 1361 21c. Props
-- 1366 21e. Shapes
-- 1378 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1484 21d. Shell; E.Shell: shell
-- 1513 Gpu lighting (webgpu); game.gpu
-- 1534 Sessions
-- 1544 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1579 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1585 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1594 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 868 Materials
+- 889 Flow field; E.FlowField: flow
+- 907 Texture helpers for floortex functions
+- 918 Platform map; E.PlatformMap: level
+- 952 Platformer; E.Platformer: hero
+- 1062 Body; E.Body: body
+- 1086 17c. Mover; E.Mover: mover
+- 1289 17d. Perception; E.Suspicion: suspicion
+- 1306 Bullets; E.Bullets: shots
+- 1326 Audio; game.audio
+- 1360 Backdrops; E.Backdrop: backdrop
+- 1368 21c. Props
+- 1373 21e. Shapes
+- 1385 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1491 21d. Shell; E.Shell: shell
+- 1520 Gpu lighting (webgpu); game.gpu
+- 1541 Sessions
+- 1551 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1586 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1592 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1601 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -808,6 +808,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.cell(cx, cy)`: the wall type id at a cell (0 = floor, -1 outside the map)
 - `map.center(cx, cy)`: the world point at a cell's center
 - `map.collide(b)`: push a circle { x, y, r } out of walls. If the body has a number z, walls lower than z + step (default 2) do not block it (it is standing or jumping above them), and blocked floor stops it only at floor level. A body whose centre is in a wall leaves by the nearest side open to it. Returns true when it touched a wall.
+- `map.depthAt(x, y)`: how deep the water is at the world point (x, y): the cell's own depth (its legend entry's, or map.setDepth's), else its floor tag's (the map's depth table, { tag: units }), else 0. A wall has none
 - `map.drawFloor(r)`: draw the baked floor (first thing in draw, after r.sky); walls come from queueWalls(r)
 - `map.drop(from, dir, o = {})`: what lies past the edge ahead: the first drop of more than step within reach (default 12) of `from` in direction dir, and the ground a body of its radius lands on just past it: { x, y, z, fall } or null (no edge, or a wall first). AI that won't walk off roofs, hop-downs, fall warnings
 - `map.fill(cx, cy, w, h, id)`: put wall type id in every cell of a w x h block of cells (0 clears them): build maps in code
@@ -827,6 +828,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.queueWalls(r)`: queue every visible wall box. Call once per frame after drawFloor.
 - `map.ray(a, b, o = {})`: the first cell top that rises above the straight segment from a to b ({ x, y, z } world points; o.eye and o.target lift each end): { clear, t (0..1 along it), x, y, z } where it stops (b's point when clear). It walks every cell the segment crosses, not samples; a top level with the segment doesn't block it, and outside the map is solid
 - `map.set(cx, cy, v)`: put wall type v at a cell (0 opens it: a door, a broken wall); bumps version, so caches and flow fields rebuild
+- `map.setDepth(cx, cy, d)`: give one cell a depth of water of its own (0: none there; null: its floor tag's again)
 - `map.setFloor(cx, cy, tag, block)`: give a cell a floor tag ('water', 'grass', what floorTex and floorAt read), and block it (deep water, lava) or not
 - `map.sight(a, b, o = {})`: can a's eyes (z + eye) see b's chest (z + chest)? E.HEIGHTS gives both unless o ({ eye, target }) or the bodies' own eye and chest say otherwise. A guard sees over a planter lower than its eyes, and down from a roof
 - `map.slopeAt(x, y)`: the ground's slope at a world point: [gx, gy], its rise over run eastward and southward (1 is 45 degrees; [0, 0] on the level, on a wall's top and off a slope: section 13c)
@@ -846,6 +848,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.cells`: the wall type id of every cell, row by row (index cy * w + cx; change one with set)
 - `map.chunks` †: the floor baked in squares of 128 screen pixels as the camera comes to them (its colors and the GPU lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows; a change to cells re-bakes only the squares over them. True, false, or by default when the map has more than 128 x 128 cells
 - `map.cutaway`: walls between the camera and the floor drop low (types with cut: true; false turns it off)
+- `map.depth`: { tag: units } for the cells with that floor tag: how deep the water is there, its bed that far under its surface (no entry: none), for the bodies that swim under it (section 13e). A legend entry says its cells' own ({ floor: 'water', block: true, depth: 20 }), and map.setDepth one cell's
 - `map.floorBudget` †: the bytes the floor's bakes may hold (64 MB): past it the least recently used go (floorBytes())
 - `map.floorMat` †: a material (E.MATERIALS id or '#hex pattern') for every floor cell
 - `map.floorMats` †: { tag: material } for the cells with that floor tag, over floorMat (untagged cells have the tag null). Either stands in for floorTex
@@ -1207,6 +1210,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.bracing` †: ... or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: .. (section 17z)
 - `mover.breakfall` †: the ground views' body, thrown down by a hard hit (knock(from, { down: true }): section 17h), turns its landing into a roll back onto its feet when the player asks for it in time (section 19f)
 - `mover.breakfallTime` †: in time no more than breakfallTime seconds (.2) before it lands: the landing is a roll (the roll action: hits miss in its middle) and it is on its feet at its end, with the mercy time still to come (section 19f)
+- `mover.breathLeft` †: breathLeft is what is left of them, and at the surface it has them all again (section 19i)
+- `mover.breathMax` †: its breath breathMax: 10 is how many seconds it can stay under (section 19i)
 - `mover.burning` †: on fire hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds (section 19e)
 - `mover.chainBoost` †: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
 - `mover.chainTime` †: seconds after landing a jump still chains (.22) (section 17e)
@@ -1270,6 +1275,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.swimFast` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17q)
 - `mover.swimReach` †: the highest bank a jump press climbs out onto (26) (section 17i)
 - `mover.swimSpeed` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17i)
+- `mover.swimUnder` †: new E.Mover({ swim: true, swimUnder: true }) has it (section 19i)
 - `mover.swingHop` †: the upward speed a jump press lets go with (jumpSpeed * .5) (section 17n)
 - `mover.swingPump` †: how hard the stick pumps a swing (130) (section 17n)
 - `mover.swingReel` †: how fast the rope shortens or pays out to len (60) (section 17n)
@@ -1277,6 +1283,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.tossSpeed`, `mover.tossUp` †: a throw's speed along the ground and upward (run * 2.1, jumpSpeed * .4) (section 17f)
 - `mover.tremor` †: Null when the push is all up or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' .. (section 17z)
 - `mover.twirlReach` †: z: its feet) whose edge is within reach of its own (twirlReach: 8, the arms' length) and level with it: the game says what a hit costs the thing (section 17l)
+- `mover.underwater` †: underwater is how far under the surface it is (0: at it), and hero.z is that far below the water's level (section 19i)
 - `mover.walkOff` †: it says when it has gone off an edge with no jump (true; section 17v: offEdge) (section 17v)
 
 ## 17d. Perception

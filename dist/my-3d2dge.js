@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.8 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 540. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 542 to 921 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 923.
+1. Read the manual, the API card, whole: lines 13 to 542. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 544 to 923 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 925.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -337,6 +337,7 @@ change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, 
   (`E.HEIGHTS`; a body's own `eye`, `chest`). `map.sight(a, b)`, `ray(a, b)`, `standable(x, y, z, r)`; ahead of a body `ledge(from, dir)`, `landing(from, dir)`, `drop(from, dir)`, `wall(from, dir)`; `arcClear(a, b, apex)`.
 - **Slopes** (13c): `{ h: 24, slope: 'e' }` rises from 0 to 24 toward the east; `{ h: 48, h0: 24, slope: 'e' }` is the next cell of the hill. `map.slopeAt(x, y)`, `topAt(cx, cy, x, y)`.
 - **Slippery ground** (13d): `friction: { ice: .15, mud: .6 }` by floor tag, or on a wall type; a Mover minds it with `traction: true`. `map.frictionAt(x, y, z)`.
+- **Water with depth** (13e): `depth: { water: 48 }` by floor tag, `depth: 14` in a legend entry for its cells, or `map.setDepth(cx, cy, d)`: how far the bed lies under the surface. A Mover swims under it with `swimUnder: true`. `map.depthAt(x, y)`.
 - **Solid shapes, rafts and lifts** (21g): `const raft = map.solid('crate', x, y, 0, { scale: 2 })`; each step, before the bodies, `map.moveSolid(raft, x, y, z)` carries whoever stands on it; draw it with
   `r.shape(raft.shape, raft.px, raft.py, raft.z, raft.o)`. `raft.pushable = true` lets a Mover with `shove` push it.
 - **Paths** (14): `const flow = new E.FlowField(map, { climb, drop, jump })`; each step `flow.update(tx, ty)` (or a list of targets), then `flow.dir(x, y, tx, ty)` -> `[dx, dy]` round the walls for every enemy.
@@ -394,6 +395,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `breakfall: true` | thrown down by a hard hit, a jump or roll press as it comes down turns the landing into a roll back onto its feet | `breakfell`, `breakfallTime` | 19f |
 | `hitSides: true` | a hit is a flinch, a stagger or a knockdown by its `weight` (`knock(from, { weight: .3 })`); it keeps its facing, thrown away from the side it was hit on, and the figure is told the side and the weight | | 19g |
 | `clearance: true` | it is as tall as its stance (`crouchH`, `crawlH`): under a low ceiling it ducks as it passes, crawls under a lower one where it has `crawl`, stands up only where there is room, and a jump stops at a ceiling | `ducking`, `headHit` | 19h |
+| `swimUnder: true` (with `swim`) | where the map's water has a depth it swims under the surface: crouch held down, jump held up, a jump press a stroke; the bed and the shallows hold it, and `breathMax` is the seconds it can stay | `underwater`, `breathLeft` | 19i |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -922,96 +924,98 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1041 1. MATH
-  1272 1b. MORE EASINGS
-  1293 1c. ADVICE
-  1354 2. PIXEL PRIMITIVES
-  1503 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1556 3. VIEWS (projections)
-  1652 4. SCREEN
-  1764 5. INPUT
-  2609 6. PIXEL FONTS
-  2788 6b. LANGUAGES
-  3077 7. LIGHTING
-  3186 8. PARTICLES
-  3302 9. RENDERER
-  3881 10. GAME
-  4661 10b. STANDARD FEATURES
-  4876 10c. BOOT
-  5028 10e. PATHS
-  5082 10i. CAMERA WINDOW AND FRAMING
-  5109 10j. PLAYERS AND SPLIT SCREEN
-  5277 10l. MORE INPUT
-  5339 11. HUMANOID RIG
-  6779 11b. HEAD TURN
-  6869 11c. ACTIONS
-  7222 11d. CARRY
-  7311 11e. REACTIONS
-  7422 12. BLOB RIG
-  7522 13. TILE MAP
-  8231 13c. SLOPES
-  8358 13d. GRIP
-  8375 13b. MATERIALS
-  8641 14. FLOW FIELD
-  8786 15. TEXTURE HELPERS for floorTex functions
-  8849 16. PLATFORM MAP
-  9276 16b. PLATFORMER
-  9480 16c. TRAVERSAL
- 10259 16d. PLATFORMER HITS
- 10336 16e. PLATFORMER STOMPS
- 10391 16f. PLATFORMER TWIRL
- 10527 16g. PLATFORMER SLIPPING GRIP
- 10566 16h. PLATFORMER BREAKFALL
- 10615 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 10639 17. BODY
- 10707 17b. ACTIONS
- 10856 17c. MOVER
- 11434 17e. MOVER ACROBATICS
- 11599 17f. MOVER HANDS
- 11704 17g. MOVER REACTIONS
- 11821 17h. MOVER HITS
- 11892 17i. MOVER SWIMMING
- 11990 17j. MOVER LEDGES
- 12120 17k. MOVER STOMPS
- 12184 17l. MOVER TWIRL
- 12241 17m. MOVER SHOVES
- 12353 17n. MOVER SWING
- 12496 17o. MOVER POLES
- 12674 17p. MOVER RAILS
- 12829 17q. MOVER ANALOG
- 12965 17r. MOVER JUMP BY THE BUTTON
- 12995 17s. MOVER BONK
- 13064 17t. MOVER AIR STEERING
- 13117 17u. MOVER LANDING BY SPEED
- 13152 17v. MOVER OFF AN EDGE
- 13175 17w. MOVER ON A SLOPE
- 13191 17x. MOVER DOWNHILL SLIDE
- 13275 17y. MOVER TRACTION
- 13329 17z. MOVER BRACING
- 13367 19. MOVER SLIPPING GRIP
- 13412 19b. MOVER LADDERS
- 13595 19c. PLUNGE
- 13664 19d. MOVER STUMBLE
- 13744 19e. MOVER HOT GROUND
- 13810 19f. MOVER BREAKFALL
- 13844 19g. MOVER HITS BY SIDE AND WEIGHT
- 13889 19h. MOVER CLEARANCE
- 13954 17d. PERCEPTION
- 14019 18. BULLETS
- 14099 20. AUDIO
- 14499 21b. BACKDROPS
- 14657 21c. PROPS
- 14794 21e. SHAPES
- 15339 21g. SOLID SHAPES
- 15497 21f. THE CORE LIBRARY
- 15565 21. UI
- 16133 21d. SHELL
- 16873 22. GPU LIGHTING (WebGPU)
- 17215 23. SESSIONS
- 17663 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 17904 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 18218 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 18832 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1045 1. MATH
+  1276 1b. MORE EASINGS
+  1297 1c. ADVICE
+  1358 2. PIXEL PRIMITIVES
+  1507 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1560 3. VIEWS (projections)
+  1656 4. SCREEN
+  1768 5. INPUT
+  2613 6. PIXEL FONTS
+  2792 6b. LANGUAGES
+  3081 7. LIGHTING
+  3190 8. PARTICLES
+  3306 9. RENDERER
+  3885 10. GAME
+  4665 10b. STANDARD FEATURES
+  4880 10c. BOOT
+  5032 10e. PATHS
+  5086 10i. CAMERA WINDOW AND FRAMING
+  5113 10j. PLAYERS AND SPLIT SCREEN
+  5281 10l. MORE INPUT
+  5343 11. HUMANOID RIG
+  6783 11b. HEAD TURN
+  6873 11c. ACTIONS
+  7226 11d. CARRY
+  7315 11e. REACTIONS
+  7426 12. BLOB RIG
+  7526 13. TILE MAP
+  8239 13c. SLOPES
+  8366 13d. GRIP
+  8383 13e. WATER WITH DEPTH
+  8414 13b. MATERIALS
+  8680 14. FLOW FIELD
+  8825 15. TEXTURE HELPERS for floorTex functions
+  8888 16. PLATFORM MAP
+  9315 16b. PLATFORMER
+  9519 16c. TRAVERSAL
+ 10298 16d. PLATFORMER HITS
+ 10375 16e. PLATFORMER STOMPS
+ 10430 16f. PLATFORMER TWIRL
+ 10566 16g. PLATFORMER SLIPPING GRIP
+ 10605 16h. PLATFORMER BREAKFALL
+ 10654 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 10678 17. BODY
+ 10746 17b. ACTIONS
+ 10895 17c. MOVER
+ 11476 17e. MOVER ACROBATICS
+ 11641 17f. MOVER HANDS
+ 11746 17g. MOVER REACTIONS
+ 11863 17h. MOVER HITS
+ 11934 17i. MOVER SWIMMING
+ 12032 17j. MOVER LEDGES
+ 12162 17k. MOVER STOMPS
+ 12226 17l. MOVER TWIRL
+ 12283 17m. MOVER SHOVES
+ 12395 17n. MOVER SWING
+ 12538 17o. MOVER POLES
+ 12716 17p. MOVER RAILS
+ 12871 17q. MOVER ANALOG
+ 13007 17r. MOVER JUMP BY THE BUTTON
+ 13037 17s. MOVER BONK
+ 13106 17t. MOVER AIR STEERING
+ 13159 17u. MOVER LANDING BY SPEED
+ 13194 17v. MOVER OFF AN EDGE
+ 13217 17w. MOVER ON A SLOPE
+ 13233 17x. MOVER DOWNHILL SLIDE
+ 13317 17y. MOVER TRACTION
+ 13371 17z. MOVER BRACING
+ 13409 19. MOVER SLIPPING GRIP
+ 13454 19b. MOVER LADDERS
+ 13637 19c. PLUNGE
+ 13706 19d. MOVER STUMBLE
+ 13786 19e. MOVER HOT GROUND
+ 13852 19f. MOVER BREAKFALL
+ 13886 19g. MOVER HITS BY SIDE AND WEIGHT
+ 13931 19h. MOVER CLEARANCE
+ 13996 19i. MOVER UNDER THE WATER
+ 14083 17d. PERCEPTION
+ 14148 18. BULLETS
+ 14228 20. AUDIO
+ 14628 21b. BACKDROPS
+ 14786 21c. PROPS
+ 14923 21e. SHAPES
+ 15468 21g. SOLID SHAPES
+ 15626 21f. THE CORE LIBRARY
+ 15694 21. UI
+ 16262 21d. SHELL
+ 17002 22. GPU LIGHTING (WebGPU)
+ 17344 23. SESSIONS
+ 17792 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 18033 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 18347 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 18961 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -7669,6 +7673,10 @@ class TileMap {
     /** friction: { tag: grip } for the cells with that floor tag: how well the floor holds a foot there (1, or no entry:
      *  as ground does; ice .15), for the bodies that mind it (section 13d). A wall type says its top's: types[id].friction */
     this.friction = o.friction || null;
+    /** depth: { tag: units } for the cells with that floor tag: how deep the water is there, its bed that far under its
+     *  surface (no entry: none), for the bodies that swim under it (section 13e). A legend entry says its cells' own
+     *  ({ floor: 'water', block: true, depth: 20 }), and map.setDepth one cell's */
+    this.depth = o.depth || null; if (o.rows && o.legend && this._dpLegend) this._dpLegend(o.rows, o.legend);
     /** contact shadow width (world units) along the foot of walls; 0 turns it off */
     this.ao = o.ao === undefined ? 5 : o.ao;
     /** animated sparkle on floor cells tagged 'water' or 'lava' */
@@ -8370,6 +8378,37 @@ TileMap.prototype.frictionAt = function (x, y, z = 0) {
   if (z > near || !this.friction || !this.floorTags) return 1;   // (over the floor, on a rim or a solid: as ground does)
   const f = this.friction[this.floorAt(x, y)];
   return f === undefined ? 1 : f;
+};
+/* =============================================================================
+ * 13e. WATER WITH DEPTH  how deep a tile map's water is: how far its bed lies under its surface, the floor's level.
+ *      new E.TileMap({ rows, legend: { '~': { floor: 'water', block: true } }, depth: { water: 48, swamp: 10 } })   // by floor tag
+ *      legend: { '~': { floor: 'water', block: true, depth: 48 }, '-': { floor: 'water', block: true, depth: 14 } }  // by the cell: a pool that shelves
+ *      map.setDepth(cx, cy, 20)                                                                                     // one cell's own, as the game goes
+ *    map.depthAt(x, y) is the depth of the water at a point, 0 where there is none; a map that names none answers 0
+ *    everywhere. It changes nothing by itself: a body that swims under the surface reads it (E.Mover's swimUnder:
+ *    section 19i). The same in both editions.
+ * ============================================================================= */
+/** how deep the water is at the world point (x, y): the cell's own depth (its legend entry's, or map.setDepth's), else
+ *  its floor tag's (the map's depth table, { tag: units }), else 0. A wall has none */
+TileMap.prototype.depthAt = function (x, y) {
+  const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); if (this.cell(cx, cy) !== 0) return 0;
+  const i = cy * this.w + cx, own = this._dp ? this._dp[i] : NaN, d = own === own ? own : this.depth && this.floorTags ? this.depth[this.floorTags[i]] : 0;
+  return d > 0 ? +d : 0;
+};
+/** give one cell a depth of water of its own (0: none there; null: its floor tag's again) */
+TileMap.prototype.setDepth = function (cx, cy, d) {
+  if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return;
+  if (!this._dp) this._dp = new Float32Array(this.w * this.h).fill(NaN);
+  this._dp[cy * this.w + cx] = d === null || d === undefined ? NaN : Math.max(0, +d || 0); this.version++;
+};
+// the depths a legend's entries give their cells (the constructor's)
+TileMap.prototype._dpLegend = function (rows, legend) {
+  if (typeof rows === 'string') rows = rows.replace(/^\n+|\n+$/g, '').split('\n');
+  for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+    const v = rows[y] ? legend[rows[y][x]] : null; if (!v || typeof v !== 'object' || v.depth === undefined) continue;
+    if (!this._dp) this._dp = new Float32Array(this.w * this.h).fill(NaN);
+    this._dp[y * this.w + x] = Math.max(0, +v.depth || 0);
+  }
 };
 /* =============================================================================
  * 13b. MATERIALS  one open registry for every surface: wall faces, wall tops, floors, platform tiles and the faces of
@@ -11164,6 +11203,7 @@ class Mover extends Body {
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
     if (pg0 !== null) this._pgPost(pg0, dt);   // (into the water feet first, in a dive or flat on its belly: section 19c)
+    if (this._uwPost && (this.swimUnder || this.underwater)) this._uwPost(dt, map, v0);   // (under the water: section 19i)
     if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
     if (this.shove && this._shPost) this._shPost(dt, map);   // (a block it shoves: section 17m)
     if (this.swinging && this._sgPost) this._sgPost(dt, map);   // (on its feet at a rope's end: section 17n)
@@ -11207,6 +11247,7 @@ class Mover extends Body {
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
+    if (this.swimming && this.swimUnder && this._uwPre) this._uwPre(map, ctl);   // (under the water the step is taken at the surface's level, and its buttons are read: section 19i)
     if (this.clearance && this._clPre) this._clPre(map);   // (its height by its stance, pressed down by what is over it: section 19h)
     if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 19)
     if (this.hotGround && this.burning && this._htBurn) { const b = this._htBurn(dt, mx, my); mx = b[0]; my = b[1]; }   // (on fire it cannot stand still: section 19e)
@@ -11412,6 +11453,7 @@ class Mover extends Body {
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
+    if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
     if (this.swimming && this._swRig) return this._swRig(extra);   // (afloat: section 17i)
     if ((this.stun > 0 || this.downed) && this._knRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._knRig(), extra);   // (knocked: section 17h)
     if (this.bonking && this._bkRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._bkRig(), extra);   // (off a wall: section 17s)
@@ -13948,6 +13990,93 @@ Object.assign(Mover.prototype, {
   },
   // the rig's words (rigState's): pressed down by a ceiling, its head against one
   _clRig() { const o = {}; if (this.ducking > 0) o.duck = this.ducking; if (this.headHit > 0) o.headHit = this.headHit; return o; }
+});
+
+/* =============================================================================
+ * 19i. MOVER UNDER THE WATER  the ground views' body swims under the surface, where the map's water has a depth
+ *    (section 13e). new E.Mover({ swim: true, swimUnder: true }) has it; without it, or in water with no depth, it
+ *    swims at the surface as it did.
+ *      going under  afloat with water 8 or more deep under all of it, the crouch button held takes it under. With
+ *                   plunge (section 19c), feet first or in a dive it goes under by how fast it came down, and comes
+ *                   up again.
+ *      under        the stick steers it as at the surface, at the same paces. Crouch held swims down, jump held
+ *                   swims up, and a jump press is a stroke: a kick upward. With neither it rises slowly. underwater
+ *                   is how far under the surface it is (0: at it), and hero.z is that far below the water's level.
+ *      the bed      it goes no deeper than the bed under its body, and a floor higher than it swims is a wall to it:
+ *                   a bank, a shoal, the pool's side. A bed that rises by 2 or less from one cell to the next it
+ *                   swims up along.
+ *      coming up    at the surface it is afloat again, with a splash.
+ *      its breath   breathMax: 10 is how many seconds it can stay under; with none given, as long as it likes.
+ *                   breathLeft is what is left of them, and at the surface it has them all again. Out of breath it
+ *                   is inHazard, as a swimmer out of stamina is: respawn() takes it back ashore.
+ *    A hit under water is the flinch a hit afloat is, and it drifts up through it. The rig's state says swim with no
+ *    afloat, and swimPitch: the way its body points, radians above level. In a section of its own: a copy whose game
+ *    never writes swimUnder can drop it.
+ * ============================================================================= */
+const UW_MIN = 8;   // the least depth of water a body goes under in
+Object.assign(Mover.prototype, {
+  // the top of floor cell (cx, cy) as a body under the surface meets it: the bed of water it swims in, that far below
+  // the water's level; the level itself for any other floor (a bank, a shoal)
+  _uwTop(map, cx, cy) { return cx >= 0 && cy >= 0 && cx < map.w && cy < map.h && map._wet && map._wet[cy * map.w + cx] ? -map.depthAt((cx + .5) * map.T, (cy + .5) * map.T) : 0; },
+  // the floors under its body at depth z (the cells its circle is over). One whose top is over its step from there is a
+  // wall to it, and it is pushed out of it (push: true); the others are its bed. The answer: its bed's height, the
+  // highest of them (the cell its middle is in is always one of them)
+  _uwBed(map, z, push) {
+    const T = map.T, r = this.r; let bed = -1e9;
+    for (let it = push ? 0 : 2; it < 3; it++) for (let cy = Math.floor((this.y - r) / T); cy <= Math.floor((this.y + r) / T); cy++) for (let cx = Math.floor((this.x - r) / T); cx <= Math.floor((this.x + r) / T); cx++) {
+      if (map.cell(cx, cy) !== 0) continue;
+      const top = this._uwTop(map, cx, cy), nx = clamp(this.x, cx * T, cx * T + T), ny = clamp(this.y, cy * T, cy * T + T), dx = this.x - nx, dy = this.y - ny, d = Math.hypot(dx, dy);
+      if (d >= r) continue;
+      if (top <= z + 2 || d < 1e-4) { if (it === 2 && top > bed) bed = top; continue; }
+      if (it === 2) continue;
+      this.x = nx + dx / d * r; this.y = ny + dy / d * r;
+      const vn = (this.vx * dx + this.vy * dy) / d; if (vn < 0) { this.vx -= vn * dx / d; this.vy -= vn * dy / d; }
+    }
+    return bed;
+  },
+  // the step's start (step's, while it swims; map: the map as a swimmer meets it): what its buttons ask of it. Under
+  // the surface the step itself is taken at the water's level (its walls, its steering and its stamina are the
+  // surface's own) and _uwPost puts it back at its depth
+  _uwPre(map, ctl) {
+    const free = !(this.stun > 0) && !this.plunging;
+    this._uwB = free ? [!!this._acH, !!ctl && (typeof ctl.move === 'function' ? !!ctl.map.jump && ctl.down('jump') : !!ctl.jump)] : null;
+    this._uwZ = null;
+    if (this.z < 0) { this._uwZ = this.z; this.z = 0; if (this._jb > 0) { this._jb = 0; this._uwK = free; } }   // (a jump press under water is a stroke, not a hop off the surface)
+    else if (free && this._uwB[0] && map && map.depthAt && map._wet && -this._uwBed(map, 1e9) >= UW_MIN) this._uwZ = 0;   // (crouch held, afloat with water deep enough under all of it: under it goes)
+  },
+  // the step's end (update's; v0: how fast it rose or fell before the step): under the surface its depth moves by what
+  // was asked of it, the bed and the shallows hold it, and at the surface it is afloat again
+  _uwPost(dt, map, v0) {
+    const air = () => { if (this.breathMax > 0) this.breathLeft = +this.breathMax; };
+    if (!this.swimUnder || !this.swimming || !map || !map._wet || !map.depthAt) { this.underwater = 0; this._uwZ = null; this._uwV = this._uwP = 0; this._uwK = this._uwPg = false; air(); return; }
+    let z = this._uwZ === undefined ? null : this._uwZ; this._uwZ = null;
+    if (!this.plunging) this._uwPg = false;
+    else if (!this._uwPg) {   // into the water feet first or in a dive (section 19c): under, by how fast it came down
+      this._uwPg = true;
+      if (z === null && this.plunging !== 'flop' && -this._uwBed(map, 1e9) >= UW_MIN) { z = 0; this._uwV = -Math.min(110, Math.max(0, -v0) * .3); }
+    }
+    /** underwater: with swimUnder (section 19i), how far under the water's surface it is, in world units (0: at the surface, or ashore) */
+    if (z === null) { this.underwater = 0; this._uwV = this._uwP = 0; this._uwK = false; air(); return; }
+    const slow = this.swimSpeed === undefined ? this.walk * .85 : this.swimSpeed, quick = this.swimFast === undefined ? slow * 1.5 : this.swimFast, B = this._uwB;
+    if (this._uwK) { this._uwK = false; this._uwV = Math.max(this._uwV || 0, slow * 2.2); }   // (a stroke: a kick upward)
+    this._uwV = approach(this._uwV || 0, B && B[0] ? -slow * .8 : B && B[1] ? slow * .9 : slow * .5, (this.plunging ? 200 : 320) * dt);
+    // the shallows are walls to it, and it goes no deeper than the bed under it
+    const bed = this._uwBed(map, z, true);
+    z += this._uwV * dt;
+    if (z <= bed) { z = bed; if (this._uwV < 0) this._uwV = 0; }
+    if (z >= 0) { this.z = 0; this.vz = 0; this.underwater = 0; this._uwV = this._uwP = 0; this.splash = Math.max(this.splash || 0, .5); air(); return; }   // (it breaks the surface: afloat again)
+    this.z = z; this.vz = this._uwV; this.underwater = -z;
+    const hs = Math.hypot(this.vx, this.vy), sp = Math.hypot(hs, this._uwV);
+    this._uwP = approach(this._uwP || 0, sp > 6 ? clamp(Math.atan2(this._uwV, Math.max(hs, 1e-6)), -1.3, 1.3) : 0, 5 * dt);   // (the way its body points: the rig's)
+    this._swS = Math.min(1, sp / quick);
+    if (this.breathMax > 0) {
+      /** breathLeft: with swimUnder and breathMax (section 19i), the seconds of breath it has left under water; all of them again at the surface */
+      this.breathLeft = Math.max(0, (this.breathLeft === undefined ? +this.breathMax : this.breathLeft) - dt);
+      if (!(this.breathLeft > 0)) this.inHazard = true;   // (out of breath: as a swimmer out of stamina goes under)
+    }
+  },
+  // the rig's state under the surface (rigState's): the swim's own with no afloat, at its depth, pointing the way it goes
+  _uwRig(extra) { const s = this._swRig(extra); delete s.afloat; s.vz = this.vz; s.swimPitch = this._uwP || 0; return s; }
 });
 
 /* =============================================================================
