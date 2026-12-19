@@ -16651,6 +16651,7 @@ E.Action = Action;
  *      const hero = new E.Mover({ x, y, r: 5 });   // a Body, so map.collide, groundAt and the height rules all apply
  *      each step: hero.update(dt, map, game.input) (with new E.Game({ input: 'THIRDPERSON' })), or for an AI an intent
  *        { move: [dx, dy] (a ground direction, length <= 1), sprint, crouch, jumpPressed };   rig.update(dt, hero.rigState())
+ *        (with cut, section 17r, also jump: true while it holds the jump button)
  *    read: onGround, action (the E.Action playing: climbing, vaulting, rolling; null when free), crouch, sprinting,
  *    fell (how far it fell, on the step it lands), hurt (that fall was over hurtAt), inHazard (it came down in deep water
  *    or a pit, jumping, falling or climbing down a wall into it: call respawn(); no roll or dodge starts until then),
@@ -16768,7 +16769,9 @@ class Mover extends Body {
      *  notice: the things a lively body's head turns to as it comes by them (an array of things { x, y, z, h }, or a
      *  function (body) that gives one; null: none): the nearest within reach and in front of it, one that stays
      *  put for a couple of seconds and then no more until the body has been away, one that moves for as long as it
-     *  is near; noticeRange: how near, world units (56); noticed: the thing its head is turned to now, or null */
+     *  is near; noticeRange: how near, world units (56); noticed: the thing its head is turned to now, or null; cut:
+     *  the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes
+     *  a tap a hop; undefined, or 1: a press is the whole jump) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -16847,7 +16850,8 @@ class Mover extends Body {
     return this.stamina > 0;
   }
   /** one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into
-   *  ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed } */
+   *  ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed, jump:
+   *  the jump button held, read with cut (section 17r); left out, it is held } */
   update(dt, map, ctl = {}, view) {
     const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz, ls = this.lastSafe;   // (a swimmer's map, its deep water open to it: section 17i)
     if (sw) map = sw;
@@ -16894,6 +16898,7 @@ class Mover extends Body {
       if (this.analog) { spK = has('sprint') && typeof ctl.value === 'function' ? ctl.value('sprint') : sprint ? 1 : 0; sprint = spK > .12; if (has('walk') && ctl.down('walk')) { mx *= .45; my *= .45; } }   // (the trigger's travel; a keyboard's walk key is half a stick: section 17q)
     } else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; raw = [m[0], m[1], true]; sprint = !!ctl.sprint; jumpPressed = !!ctl.jumpPressed; crouchPressed = !!ctl.crouch; if (ctl.crouch !== undefined && !this.wall && !this.hanging) this.crouch = !!ctl.crouch; if (this.analog) spK = typeof ctl.sprint === 'number' ? clamp(ctl.sprint, 0, 1) : sprint ? 1 : 0; }
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
+    if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed;
     if (this.onPole && this._plStep && this._plStep(dt, map, raw, v, mx, my, jumpPressed, crouchPressed)) return this;   // (on a pole: section 17o)
     if (this.onRail && this._rlStep && this._rlStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (under a rail: section 17p)
@@ -16928,10 +16933,11 @@ class Mover extends Body {
     // coyote time and a buffered jump: parkour first (a ledge, a wall to vault, a gap), else an ordinary jump
     this._coy = this.onGround ? this.coyote : Math.max(0, this._coy - dt);
     if (this._jb > 0 && (this.onGround || this._coy > 0) && map) {
-      this._jb = 0; this._coy = 0;   // (one jump a press: a leap or a climb ends coyote time too)
+      this._jb = 0; this._coy = 0; this._jcTo = null;   // (one jump a press: a leap or a climb ends coyote time too)
       if (this._parkour(map, moving) || (this.climbAny && this._latch(map))) return this;
       this.vz = this.jumpSpeed; this.onGround = false; this._peak = this.z;
       if (ac) this._acJump(mx, my, moving);   // (which jump of the family it is: a chain's, a long jump, a flip)
+      if (this.cut < 1 && this._jcGo) this._jcGo();   // (as high as the button is held: section 17r)
     }
     if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole or swung off a rail, it keeps its speed: sections 17n, 17o, 17p)
       if (an && this.onGround && !this.gliding) this._anRun(dt, mx, my, len, moving);   // (on the ground an analog body runs its own way: section 17q)
@@ -16978,6 +16984,7 @@ class Mover extends Body {
       if (L) {
         if (L.rise <= this.vault && moving) { const over = this._beyond(map, L); if (over) { this.play('vault', { to: over, top: L.z, map }); return true; } }
         if (!(this.analog && moving && L.rise <= this.jumpSpeed * this.jumpSpeed / this.gravity * .28)) { this.play('climbUp', { to: L, map }); return true; }   // (an analog body on the move jumps onto a step well under its jump, as it runs: section 17q)
+        this._jcTo = L.z;   // (the step this jump is for: cut short, it still clears it, section 17r)
       }
     }
     if (moving) {
@@ -17822,6 +17829,7 @@ Object.assign(Mover.prototype, {
     if (this._smT <= .32 - this.coyote) return;
     this._jb = 0; this.vz = this.jumpSpeed; this._peak = this.z; this.gliding = false;
     if (ac) this._acJump(mx, my, Math.hypot(mx, my) > .08);
+    if (this.cut < 1 && this._jcGo) { this._jcTo = null; this._jcGo(); }   // (as high as the button is held: section 17r)
   }
 });
 
@@ -18590,6 +18598,36 @@ Object.assign(Mover.prototype, {
     if (this.limp > .02 && !this.crouch && !this.lock) st.limp = this.limp;
     if (this.lock && this.lockStance && this.onGround && !this.crouch) st.stance = this.lockStance;
     return st;
+  }
+});
+
+/* =============================================================================
+ * 17r. MOVER JUMP BY THE BUTTON  the ground views' body jumps as high as its jump button is held, as the Platformer does
+ *    (section 16b), by the same name. new E.Mover({ cut: .45 }) has it; without it a press is the whole jump, as ever.
+ *      a tap     a hop. The body leaves the ground on the press at its whole speed, and on the step the button is up
+ *                keeps cut of the rise it has left (at .45 a tap is a quarter of the jump's height)
+ *      a hold    the whole jump: held to its top, it is the jump without cut, to the step
+ *      which     the jump off the ground (in coyote time and off a buffered press too), the chain's second jump and a
+ *                jump pressed on a head (sections 17e, 17k). What a body commits to is whole however it is pressed:
+ *                the chain's third jump, the long jump, the flips, a spin jump, a leap over a gap, and every kick and
+ *                leap off a wall, a lip, a pole, a rail, a rope and the water
+ *      a step    an analog body on the move jumps a low step it would else have climbed (section 17q): a hop cut
+ *                short there keeps the rise that clears the step
+ *    The button is an E.Input's jump action held (input.down('jump')), or an intent's jump: true while it holds the
+ *    button. An intent that says nothing of jump holds it, so a bot or a script that only sends jumpPressed jumps whole.
+ *    Nothing new in the rig's state: the jump is drawn as ever, by its speed.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // a jump the button governs has left the ground (the Mover's step, a stomp's jump): not a trick's but the chain's second
+  _jcGo() { this._jcOn = !this.trick || this.trick === 'double'; this._jcV = this.vz; },
+  // a step of such a jump's rise: ctl is what update was given. On the step the button is up, the rise is cut
+  _jcStep(ctl) {
+    // its rise only: not once over its top, thrown up again, in a trick, a spin jump or a glide, knocked, or taken by an action
+    if (!(this.vz > 0 && this.vz <= this._jcV + 1e-6) || (this.trick && this.trick !== 'double') || this.twirling === 'jump' || this.gliding || this._leap || this.action || this.stun > 0 || this.downed || !(this.cut < 1)) { this._jcOn = false; return; }
+    this._jcV = this.vz;
+    if (ctl && typeof ctl.move === 'function' ? !!ctl.map.jump && ctl.down('jump') : !ctl || ctl.jump === undefined || !!ctl.jump) return;   // (held)
+    const need = this._jcTo == null ? 0 : Math.sqrt(Math.max(0, 2 * this.gravity * (this._jcTo + 2 - this.z)));   // (the speed that still clears the step it jumped for)
+    this.vz = Math.min(this.vz, Math.max(this.vz * this.cut, need)); this._jcOn = false;
   }
 });
 
