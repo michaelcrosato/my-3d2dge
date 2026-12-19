@@ -75,22 +75,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 894 Texture helpers for floortex functions
 - 905 Platform map; E.PlatformMap: level
 - 939 Platformer; E.Platformer: hero
-- 1048 Body; E.Body: body
-- 1072 17c. Mover; E.Mover: mover
-- 1265 17d. Perception; E.Suspicion: suspicion
-- 1282 Bullets; E.Bullets: shots
-- 1302 Audio; game.audio
-- 1336 Backdrops; E.Backdrop: backdrop
-- 1344 21c. Props
-- 1349 21e. Shapes
-- 1361 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1467 21d. Shell; E.Shell: shell
-- 1496 Gpu lighting (webgpu); game.gpu
-- 1517 Sessions
-- 1527 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1562 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1568 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1577 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1049 Body; E.Body: body
+- 1073 17c. Mover; E.Mover: mover
+- 1267 17d. Perception; E.Suspicion: suspicion
+- 1284 Bullets; E.Bullets: shots
+- 1304 Audio; game.audio
+- 1338 Backdrops; E.Backdrop: backdrop
+- 1346 21c. Props
+- 1351 21e. Shapes
+- 1363 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1469 21d. Shell; E.Shell: shell
+- 1498 Gpu lighting (webgpu); game.gpu
+- 1519 Sessions
+- 1529 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1564 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1570 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1579 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1014,6 +1014,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.hardFall` †: the seconds that takes, .7) wall a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and its jump off the wall kicks away instead of flinching head its head has a life of its own (section .. (section 16c)
 - `hero.heldBy` †: The thing has heldBy while it is held (and is not solid: leave it among the body's solids) and thrown once it is thrown (section 16c)
 - `hero.hitCeiling`, `hero.onOneWay` †: What level.move says of it each step, as of any box it moves: hitCeiling, bumped, onOneWay (it stands on a one-way tile) (section 16c)
+- `hero.hitSides` †: the side views' body takes a hit by its weight and on the side it came from, as the ground views' does (section 19g, by the same names) (section 16i)
 - `hero.holdSpeed`, `hero.holdZ`, `hero.tossSpeed`, `hero.tossUp` †: Its numbers: holdSpeed (.8 of its run), holdZ (how high over its feet the thing rides: its height * 1.3 + 1, over a rig's head), tossSpeed (run * 2.3), tossUp (jump * .45).  (section 16c)
 - `hero.idle` †: where there is room it sits down, and later dozes off (idle: seconds left alone (section 16c)
 - `hero.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (section 16g)
@@ -1211,6 +1212,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
 - `mover.heldBy` †: so does the game, with thing.heldBy = null (section 17f)
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
+- `mover.hitSides` †: the ground views' body takes a hit by its weight and on the side it came from: from a flinch to a stagger to a knockdown, thrown away from the side it was hit on (section 19g)
 - `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
 - `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 17f)
 - `mover.hotFoot` †: hotFoot says the foot, 1 the right and -1 the left, until it is down on ground that does not hurt (section 19e)
