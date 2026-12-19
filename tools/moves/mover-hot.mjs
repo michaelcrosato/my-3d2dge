@@ -1,17 +1,17 @@
-// Pulling back from harm (engine/my-3d2dge.js, section 19e: E.Mover's hot): on ground that hurts its feet a foot
+// Pulling back from harm (engine/my-3d2dge.js, section 19e: E.Mover's hotGround): on ground that hurts its feet a foot
 // snaps up and the body hops, foot to foot, and on fire it cannot stand still. Each case scripted with no browser,
 // at the engine's own 120 steps a second.
-//   1. asked for nothing, it is what it was: without hot a tagged floor is ground like any other and burning does
+//   1. asked for nothing, it is what it was: without hotGround a tagged floor is ground like any other and burning does
 //      nothing; with it, on a map with no such floor, the same run
 //   2. a hop: the step its feet are on hot ground a foot snaps up; stung for a step; hotFoot and the rig's word; how
 //      high, how long; it keeps its speed and its steering
 //   3. foot to foot: each landing on hot ground is the next hop, on the other foot; it cannot stand on it; off it,
 //      the hopping stops and the word is gone
 //   4. a jump: pressed on the step it would hop, or at any time in a hop, it is a whole jump
-//   5. what is not hot: another tag, a wall's top and a solid shape over a hot floor; the tags the game names
+//   5. what is not hotGround: another tag, a wall's top and a solid shape over a hot floor; the tags the game names
 //   6. where it does not hop: in a roll, knocked down, carried; and hotHop is the game's to set
 //   7. on fire: burning is the game's to set; it runs on with the stick let go and steers with it; it cannot crouch;
-//      seconds count down; water puts it out; without hot it does nothing
+//      seconds count down; water puts it out; without hotGround it does nothing
 //   8. with every option on, random input over coals with hits and fires: no error, no number that is none, hotFoot
 //      only in a hop or on hot ground; the same seed gives the same run
 // Usage: node tools/moves/mover-hot.mjs   (needs no build and no browser). Exit code 1 on failure.
@@ -33,7 +33,7 @@ const RUN = 85, HOP = 90, AIR = 31;   // (a hop's steps in the air: twice 90 ove
 /** a hero by the coals: at x (y: 100); go(i, hero) gives the intent of step i; each(l, hero) sees every step. The log
  *  has every step: foot (hotFoot), stung, g (on the ground), rs (the rig's state), hot (the floor's tag under it) */
 function play({ map = field(), at = 130, y = 100, o = {}, go = () => ({}), steps = 240, each }) {
-  const hero = new E.Mover(Object.assign({ x: at, y, r: 5, hot: true }, o)), R = { hero, map, log: [], nan: 0, err: null };
+  const hero = new E.Mover(Object.assign({ x: at, y, r: 5, hotGround: true }, o)), R = { hero, map, log: [], nan: 0, err: null };
   try {
     for (let i = 0; i < steps; i++) {
       hero.update(DT, map, go(i, hero) || {});
@@ -54,13 +54,13 @@ console.log('\nPulling back from harm: hot ground, and on fire (engine/my-3d2dge
 // ---------------------------------------------------------------------------------------------------------------
 console.log('1. asked for nothing, it is what it was');
 {
-  const A = play({ o: { hot: false }, go: WALK, steps: 260 });
-  check('without hot a tagged floor is ground like any other: it walks across with no hop and no word', fine(A) && A.log.every(l => l.g && !l.foot && !l.stung && l.rs.hotFoot === undefined) && last(A).x > 270);
-  const Bn = play({ o: { hot: false }, at: 60, go: () => ({}), steps: 80, each: (l, h) => { if (l.i === 10) h.burning = true; } });
+  const A = play({ o: { hotGround: false }, go: WALK, steps: 260 });
+  check('without hotGround a tagged floor is ground like any other: it walks across with no hop and no word', fine(A) && A.log.every(l => l.g && !l.foot && !l.stung && l.rs.hotFoot === undefined) && last(A).x > 270);
+  const Bn = play({ o: { hotGround: false }, at: 60, go: () => ({}), steps: 80, each: (l, h) => { if (l.i === 10) h.burning = true; } });
   check('and burning, set by the game, does nothing to it', fine(Bn) && Bn.log.every(l => l.sp < 1 && l.rs.burning === undefined));
   const sig = R => R.log.map(l => [l.x, l.y, l.z, l.vx, l.vy, l.vz, Object.keys(l.rs).join()].join()).join('|');
   const script = i => ({ move: i < 150 ? [1, .2] : i < 300 ? [-.4, 1] : [-1, -.3], sprint: i % 180 > 90, jumpPressed: i % 71 === 0, crouch: i > 400 && i < 430 });
-  const P = play({ map: plain(), o: { hot: false }, go: script, steps: 500 }), Q = play({ map: plain(), go: script, steps: 500 });
+  const P = play({ map: plain(), o: { hotGround: false }, go: script, steps: 500 }), Q = play({ map: plain(), go: script, steps: 500 });
   check('with hot on, a run over ground that is not hot is the same run, every number and every word', fine(P) && fine(Q) && sig(P) === sig(Q));
 }
 
@@ -113,10 +113,10 @@ console.log('4. a jump');
 console.log('5. what is not hot');
 {
   const Sk = play({ at: 290, go: WALK, steps: 120 });
-  check('a floor with another tag is not, to a body whose hot is true', fine(Sk) && Sk.log.some(l => l.tag === 'spikes') && Sk.log.every(l => !l.stung && !l.foot));
-  const Nm = play({ at: 290, o: { hot: ['coals', 'spikes'] }, go: WALK, steps: 120 }), Nh = play({ at: 130, o: { hot: ['coals', 'spikes'] }, go: WALK, steps: 120 });
-  check('hot: [\'coals\', \'spikes\'] names the tags: spikes hurt it, and a floor tagged \'hot\' does not', fine(Nm) && Nm.log.some(l => l.stung && l.tag === 'spikes') && fine(Nh) && Nh.log.every(l => !l.stung));
-  const On = play({ o: { hot: 'spikes' }, at: 290, go: WALK, steps: 120 });
+  check('a floor with another tag is not, to a body whose hotGround is true', fine(Sk) && Sk.log.some(l => l.tag === 'spikes') && Sk.log.every(l => !l.stung && !l.foot));
+  const Nm = play({ at: 290, o: { hotGround: ['coals', 'spikes'] }, go: WALK, steps: 120 }), Nh = play({ at: 130, o: { hotGround: ['coals', 'spikes'] }, go: WALK, steps: 120 });
+  check('hotGround: [\'coals\', \'spikes\'] names the tags: spikes hurt it, and a floor tagged \'hot\' does not', fine(Nm) && Nm.log.some(l => l.stung && l.tag === 'spikes') && fine(Nh) && Nh.log.every(l => !l.stung));
+  const On = play({ o: { hotGround: 'spikes' }, at: 290, go: WALK, steps: 120 });
   check('one tag may be given as a word', On.log.some(l => l.stung));
   const Bk = play({ at: 432, o: { z: 12 }, go: i => ({ move: i % 40 < 20 ? [.3, 0] : [-.3, 0] }), steps: 140 }), top = Bk.log.filter(l => l.g && near(l.z, 12, .01));
   check('a block\'s top over a hot floor is not hot', fine(Bk) && top.length > 10 && top.every(l => l.tag === 'hot') && Bk.log.every(l => !l.stung), `${top.length} steps on it`);
@@ -166,7 +166,7 @@ console.log('7. on fire');
 // ---------------------------------------------------------------------------------------------------------------
 console.log('8. random input over the coals');
 {
-  const O = { acrobatics: true, lively: true, ledge: true, grab: true, swim: true, analog: true, airSteer: true, landBySpeed: true, cut: .45, bonk: true, walkOff: true, hillSlide: true, traction: true, brace: true, gripSlip: true, kickOff: true, stumble: true, plunge: true, staminaMax: 100, hot: ['hot', 'spikes'] };
+  const O = { acrobatics: true, lively: true, ledge: true, grab: true, swim: true, analog: true, airSteer: true, landBySpeed: true, cut: .45, bonk: true, walkOff: true, hillSlide: true, traction: true, brace: true, gripSlip: true, kickOff: true, stumble: true, plunge: true, staminaMax: 100, hotGround: ['hot', 'spikes'] };
   const run = seed => {
     const rnd = rng(seed); let c = {}, bad = '';
     const R = play({ at: 100 + rnd() * 250, y: 40 + rnd() * 100, o: O, steps: 9000,
