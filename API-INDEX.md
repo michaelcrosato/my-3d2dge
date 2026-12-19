@@ -50,54 +50,55 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 102 The engine object (E = My3D2dge)
-- 113 Math
-- 185 Pixel primitives
-- 204 Sprite frames, turns and swaps
-- 209 Views (projections); E.View: view
-- 237 Screen; game.screen
-- 259 Input; E.Input: input
-- 361 Pixel fonts
-- 373 Languages
-- 407 Lighting; game.lights
-- 426 Particles; E.Particles: game.particles
-- 447 Renderer; r
-- 495 Game; E.Game: game
-- 621 Standard features; settings, fullscreen
-- 638 10c. Boot
-- 643 10e. Paths; E.Path: path
-- 653 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 746 11c. Actions; E.Action: action
-- 774 11e. Reactions
-- 788 11f. Gestures
-- 793 11h. Hand to hand
-- 797 11j. Contacts
-- 802 Blob rig; E.Blob: blob
-- 822 Tile map; E.TileMap: map
-- 902 Materials
-- 923 Flow field; E.FlowField: flow
-- 941 Texture helpers for floortex functions
-- 952 Platform map; E.PlatformMap: level
-- 986 Platformer; E.Platformer: hero
-- 1098 Body; E.Body: body
-- 1122 17c. Mover; E.Mover: mover
-- 1427 17d. Perception; E.Suspicion: suspicion
-- 1444 19z. Mover a seat to ride
-- 1448 Bullets; E.Bullets: shots
-- 1468 Audio; game.audio
-- 1502 Backdrops; E.Backdrop: backdrop
-- 1510 21c. Props
-- 1515 21e. Shapes
-- 1527 21g. Solid shapes
-- 1531 Things worked by hand; E.Fixture: fixture
-- 1558 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1664 21d. Shell; E.Shell: shell
-- 1693 Gpu lighting (webgpu); game.gpu
-- 1714 Sessions
-- 1724 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1759 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1765 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1774 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 103 The engine object (E = My3D2dge)
+- 114 Math
+- 186 Pixel primitives
+- 205 Sprite frames, turns and swaps
+- 210 Views (projections); E.View: view
+- 238 Screen; game.screen
+- 260 Input; E.Input: input
+- 362 Pixel fonts
+- 374 Languages
+- 408 Lighting; game.lights
+- 427 Particles; E.Particles: game.particles
+- 448 Renderer; r
+- 496 Game; E.Game: game
+- 622 Standard features; settings, fullscreen
+- 639 10c. Boot
+- 644 10e. Paths; E.Path: path
+- 654 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 748 11c. Actions; E.Action: action
+- 776 11e. Reactions
+- 790 11f. Gestures
+- 795 11h. Hand to hand
+- 799 11j. Contacts
+- 804 11l. Events
+- 808 Blob rig; E.Blob: blob
+- 828 Tile map; E.TileMap: map
+- 908 Materials
+- 929 Flow field; E.FlowField: flow
+- 947 Texture helpers for floortex functions
+- 958 Platform map; E.PlatformMap: level
+- 992 Platformer; E.Platformer: hero
+- 1104 Body; E.Body: body
+- 1128 17c. Mover; E.Mover: mover
+- 1433 17d. Perception; E.Suspicion: suspicion
+- 1450 19z. Mover a seat to ride
+- 1454 Bullets; E.Bullets: shots
+- 1474 Audio; game.audio
+- 1508 Backdrops; E.Backdrop: backdrop
+- 1516 21c. Props
+- 1521 21e. Shapes
+- 1533 21g. Solid shapes
+- 1537 Things worked by hand; E.Fixture: fixture
+- 1564 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1670 21d. Shell; E.Shell: shell
+- 1699 Gpu lighting (webgpu); game.gpu
+- 1720 Sessions
+- 1730 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1765 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1771 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1780 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -714,6 +715,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `rig.capeR = []`: the cape's right edge points
 - `rig.dieT`: pose 'die': a stagger, the knees give, then the body topples
 - `rig.downW`: how far down it is, 0..1 (state down, pose 'down' or 'die'): it falls faster and faster and gets up steadily
+- `rig.events = []`: what it did in its last step, read right after update: [{ type: 'step' | 'jump' | 'land' | 'splash' | 'hold' | 'release' | 'beat', x, y, z, k, ... }], [] for nothing (section 11l)
 - `rig.expr`: the face shown ('smile', 'shout', 'angry', 'wince'), or null
 - `rig.facing = 0`: the angle it faces, radians
 - `rig.headPitch = 0`: how far its head is tipped up (+) or down (-) now, radians
@@ -798,6 +800,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `E.contact(limb, at, w = 1)`: E.contact(limb, [x, y, z], w = 1): the words of a figure's state that say a limb ('handL', 'handR', 'footL', 'footR') is on that point of the world, w how much (0 to 1): rig.update(dt, hero.rigState(E.contact('handR', p))). {} with no point (section 11j)
 - `E.nearHand(body, at)`: E.nearHand(body, [x, y]): the hand of a body ({ x, y, facing }) on the side a point is on: 1 the right, -1 the left, for an action's side (section 11j)
+
+## 11l. Events
+
+- `E.eventsOf(rig, dt, s)`: E.eventsOf(rig, dt, s): what happened to a figure in this step, the list an E.Humanoid keeps as rig.events (section 11l). For a figure class of a game's own, the last line of its update(dt, s): this.events = E.eventsOf(this, dt, s); it goes by x, y, z, facing, o.size and the joints in J: footL and footR for steps, handL and handR for holds
 
 ## 12. Blob rig
 
