@@ -687,7 +687,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   combination of its own. (A clip has the one mask today, the upper body.)
   *Built (Progress):* `'all'`, `'upper'`, `'arm'` (the side's), `'armL'`, `'armR'`, `'head'`, and several actions at once on a body or a figure
   where their masks share no joint (`hero.does('lantern')`); what overlaps takes the other's place or is refused. Each has a place of
-  its own in the state (`act`, `act2`, `act3`), and each begins over the picture it found, kept whole beneath it till it is in. What a
+  its own in the state (`act`, `act2`, `act3`), and what was letting go where one begins is kept whole beneath it till it is in. Tests: `tools/moves/act-many.mjs`. What a
   body carries over its head, pushes or climbs is the base's still (`hold`, `push`, ...), and an action goes over it.
 - **B4. Added reactions** (all four): small offsets over whatever the body does, each a spring that settles (Carbon),
   with a cap on what they add together, so wind, a bump and a landing at once still read; one at a time over the action,
