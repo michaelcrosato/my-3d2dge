@@ -384,7 +384,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `stomp(thing)` | true on the step it lands on the thing's top, and it springs off | `stompN`, `stompBounce` | 17k |
 | `twirl()`, `twirlHit(thing)` | whirls round: a hit all about it, a small lift in the air, a spin jump | `twirling`, `twirlSpin` | 17l |
 | `swingFrom(x, y, z, len)` | swings on a rope from a point: the stick pumps, jump lets go with its speed, a shorter `len` reels in | `swinging`, `release()` | 17n |
-| `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS` | `doing`, `action` | 11c, 17b |
+| `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS`; several at once where their masks share no joint | `doing`, `does(name)`, `action` | 11c, 17b |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
 Built in: coyote time, jump buffering, a jump as high as the button is held, slopes, ladders, dropping through one-ways (down + jump). Read `onGround`, `jumped`, `landed`, `facing` (1 | -1), `air`, `climbing`, `hitWall`, `bumped`.
