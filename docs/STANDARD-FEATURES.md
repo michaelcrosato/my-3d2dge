@@ -3,13 +3,13 @@
 Full screen, settings, rebinding, pausing when the page is hidden: what players expect of a modern release comes with
 every `new E.Game(...)` (engine section 10b, and `E.Shell`'s standard menu, 21d), so a game's code goes to the game. This is
 the list, and how a game adjusts each or leaves it out. The review it came from, requirement by requirement, is in git:
-`git show 729fb26e:docs/STANDARD-FEATURES.md`. `tools/standard-test.mjs` holds it on both editions.
+`git show 729fb26e:docs/STANDARD-FEATURES.md`. `tools/standard-test.mjs` holds it.
 
 ## What a game gets, and how it adjusts it
 
 | Feature | With no code | Adjust | Leave out |
 | --- | --- | --- | --- |
-| Pause menu (full engine) | a pausable scene pauses on Escape, P, Start, the touch START or the corner's menu button: Resume, Settings, Controls, Full screen, Help, Quit to title (asks first) | `menu: { items: [['Restart', fn]], quit: 'title' }` | `menu: false` (the canvas PAUSED overlay) |
+| Pause menu | a pausable scene pauses on Escape, P, Start, the touch START or the corner's menu button: Resume, Settings, Controls, Full screen, Help, Quit to title (asks first) | `menu: { items: [['Restart', fn]], quit: 'title' }` | `menu: false` (the canvas PAUSED overlay) |
 | Settings | `game.settings`: Display (full screen, camera zoom where a scene allows it, pixel scaling), Sound (sound, volume, music, effects, sound in the background), Comfort (reduce motion, shake, flashes), saved per game; one tab a group (L1 R1, Q E), the focused row's help below the list, sized for a TV across a room (`docs/CONTROLS.md`) | `menu: { settings: [{ key, label, value, options, min, max }] }`, read `game.settings.key` | |
 | Controls | a tab a device (keyboard and mouse, controller, touch), opening on the one used last: every action of the preset rebound by pressing the new key or button; the controller (dead zone, invert aim, button symbols: PlayStation or Xbox, vibration, and the DualSense's extras with the dualsense module); the touch buttons (visibility, side, size, opacity, touch assists); restore defaults | `menu: { controls: { attack: 'Sword', debug: false } }` | |
 | Full screen | `game.fullscreen`; a phone's first tap; the corner's button; the menu; the player's choice kept | | `fullscreen: 'button'` (no tap) or `false` |
@@ -20,9 +20,8 @@ the list, and how a game adjusts each or leaves it out. The review it came from,
 | Boot (v0.24.0) | a page's splash from its first paint (the built pages have it); the game's heavy setup one step a frame behind a boot screen (the system's checks, a progress bar, the game's own lines), then a warm-up frame; any error before play becomes a report to screenshot | `game.start({ boot: { title, version, steps, messages, min } })`; `E.diagnose()` | `boot: false` |
 | Phones | a viewport reaching the safe areas, no page gestures on the canvas, touch buttons in the safe areas, a stick with a dead zone, a fixed resolution filling a high-density screen | `settings.scale` | |
 
-The agent edition has `game.settings`, `game.fullscreen`, the corner, the pausing and `input.label`, not the menu screens
-(its corner's menu button pauses and resumes). Emberdeep and the labs with panels of their own keep theirs (`menu: false,
-corner: false, fullscreen: 'button'`); Emberdeep's full screen now goes through `game.fullscreen`.
+Emberdeep and the labs with panels of their own keep theirs (`menu: false, corner: false, fullscreen: 'button'`);
+Emberdeep's full screen now goes through `game.fullscreen`.
 
 ## Action coverage (the presets)
 

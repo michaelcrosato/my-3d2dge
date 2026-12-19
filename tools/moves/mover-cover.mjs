@@ -23,7 +23,7 @@
 // Usage: node tools/moves/mover-cover.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, PI = Math.PI, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = .01) => Math.abs(a - b) <= e;
 const EAST = [1, 0], WEST = [-1, 0], NORTH = [0, -1], SOUTH = [0, 1], NONE = [0, 0], ON = { cover: true };

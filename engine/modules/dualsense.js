@@ -1,7 +1,7 @@
 /*!
 my-3D2dge module DUALSENSE v0.181.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine only. Needs: no other module.
+Loads after engine/my-3d2dge.js. Needs: no other module.
 
 The engine plays any controller through the Gamepad API: the buttons and sticks, the triggers' travel (input.value), a
 rumble (input.rumble), the touchpad's click (Pad17). This module adds what only a DualSense has, as extras (over WebHID,
@@ -48,7 +48,7 @@ touchpad): the game is whole on any controller. Gyro aim adds to the stick or th
 */
 (function (E) {
 'use strict';
-if (!E) throw new Error('my-3D2dge module DUALSENSE: load engine/my-3d2dge.js (the full engine) first');
+if (!E) throw new Error('my-3D2dge module DUALSENSE: load engine/my-3d2dge.js first');
 
 /* =============================================================================
  * DUALSENSE  WebHID reports after Linux's hid-playstation (output 0x02 over USB, 0x31 over Bluetooth with a CRC-32;

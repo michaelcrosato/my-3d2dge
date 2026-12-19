@@ -3,7 +3,7 @@
 
 /** every state a figure can be asked for: [label, i => state] (i: the step, for the ones that move). Made for each engine
  *  apart (E.move keeps its specs, and the figure tells a new blow by its spec) */
-export function STATES(E, full) {
+export function STATES(E) {
   const other = Object.assign(new E.Humanoid({ seed: 1 }), { x: 30, y: 12, z: 6 });   // (someone to look at)
   const at = (n, o) => [n, () => o], ground = (x, y) => 2 * Math.round(x / 9) + (y > 4 ? 30 : 0), out = [
     at('idle', {}), at('walk', { vx: 30 }), at('run', { vx: 80, vy: 10 }), at('run back', { vx: -60 }), at('sidestep', { vy: 45 }), at('run in place', { run: .8 }), at('NaN speed', { vx: NaN, vy: 20 }),
@@ -16,7 +16,6 @@ export function STATES(E, full) {
     ...[['old slash', { a0: 1.7, a1: -1.9, z0: 12, z1: 8, reach: 8 }], ['old kick', { kick: true, a0: .6, a1: -.4, z0: 6, z1: 12, reach: 9 }], ['two hands', { a0: 1.2, a1: -1.2, z0: 10, z1: 9, hand: 'both', hop: 4, crouch: .6, lunge: 4, r0: 4, r1: 9 }], ['left side', { a0: -1, a1: 1, z0: 1, z1: 0, rel: true, hand: 'L', blade: 0, plane: 'side', twist: 2, hold: .6 }], ['side spin', { a0: 0, a1: 1, spin: true, plane: 'side', reach: 7 }], ['left blade', { a0: -1.2, a1: 1.3, z0: 11, z1: 8, reach: 8, hand: 'L' }], ['long blade', { a0: 1.5, a1: -1.5, z0: 10, reach: 7, blade: 17 }], ['bare kick', { kick: true, a0: .5, a1: -.3, z0: 5, z1: 11, reach: 8, blade: 0 }]]
       .flatMap(([n, spec]) => ['wind', 'active', 'recover'].map(phase => [`${n} ${phase}`, i => ({ attack: { spec, phase, u: (i % 12) / 11 } })])),
   ];
-  if (!full) return out;
   return out.concat([
     at('sneak', { crouch: true, vx: 25 }), at('crouch', { crouch: true }), at('sprint', { sprint: true, vx: 120 }), at('gait walk', { gait: true, vx: 30 }), at('gait run', { gait: true, vx: 85 }), at('gait sprint', { gait: true, sprint: true, vx: 120, lean: .2, bank: .3 }), at('no gait', { gait: false, vx: 50 }),
     at('gait rise', { gait: true, air: true, vz: 160, z: 9 }), at('gait fall', { gait: true, air: true, vz: -170, z: 9 }), ['gait turning', i => ({ gait: true, facing: i * .09 })], at('lean back', { lean: -.5 }), at('bank', { bank: -.4, vx: 60 }), at('tired', { gait: true, tired: 1, vx: 60 }), at('limp', { gait: true, limp: 1, vx: 40 }), at('limp still', { gait: true, limp: .8 }),
@@ -37,6 +36,6 @@ export function STATES(E, full) {
 }
 
 /** the figures: builds, sizes, weapons, a cape and long hair (both, each alone, neither), the gait as an option, a swing's plane, none of them plain */
-export const FIGURES = full => [
-  ['chibi', { build: 'chibi', cape: { len: 6 }, hair: 'long' }], ['heroic, gait', { build: 'heroic', weapon: 'gun', cape: true, hair: full ? { style: 'ponytail', len: 7 } : 'ponytail', gait: full }], ['bulky 1.3', { build: 'bulky', weapon: 'staff', size: 1.3, cape: { len: 9, width: 1.4 }, swingPlane: 'side', hunch: .15 }],
-  [full ? 'skeleton .8, gait' : 'chibi .8', { build: full ? 'skeleton' : 'chibi', weapon: null, size: .8, gait: full, lean: .06 }], ['heroic 1.5, gait, bare hands', { build: 'heroic', weapon: null, size: 1.5, hair: 'long', gait: full, cheat: 0 }], ['own weapon', { build: 'heroic', weapon: full ? 'same_pole' : 'sword', swingPlane: 'ground', outfit: 'robe', hat: 'crown', hair: 'ponytail', hipZ: 13 }]];
+export const FIGURES = [
+  ['chibi', { build: 'chibi', cape: { len: 6 }, hair: 'long' }], ['heroic, gait', { build: 'heroic', weapon: 'gun', cape: true, hair: { style: 'ponytail', len: 7 }, gait: true }], ['bulky 1.3', { build: 'bulky', weapon: 'staff', size: 1.3, cape: { len: 9, width: 1.4 }, swingPlane: 'side', hunch: .15 }],
+  ['skeleton .8, gait', { build: 'skeleton', weapon: null, size: .8, gait: true, lean: .06 }], ['heroic 1.5, gait, bare hands', { build: 'heroic', weapon: null, size: 1.5, hair: 'long', gait: true, cheat: 0 }], ['own weapon', { build: 'heroic', weapon: 'same_pole', swingPlane: 'ground', outfit: 'robe', hat: 'crown', hair: 'ponytail', hipZ: 13 }]];

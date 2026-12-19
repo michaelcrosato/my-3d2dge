@@ -1,14 +1,14 @@
 // Contacts: a hand or a foot on a point of the world (engine section 11j). The door, the lever and the chest of its own header, run as they are written there; what the engine's own rules hold (a lip, a block, a thing
-// handed over); points that move, leap, get away and are out of reach; another player's screen; and what no contact may move. Beside this engine without the line that asks for it (the twin). Headless, the full engine.
+// handed over); points that move, leap, get away and are out of reach; another player's screen; and what no contact may move. Beside this engine without the line that asks for it (the twin). Headless.
 // Usage: node tools/moves/contacts.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 
 const bad = [], said = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 // (the probe: where its joints are drawn, read where they are projected, and nothing painted)
-const SRC = readFileSync(join(root, EDITIONS.full), 'utf8'), HUB = readFileSync(join(root, 'engine/modules/hub.js'), 'utf8'), CALL = 'if (HOOKS.hold) HOOKS.hold.call(this, dt, s, hung);', EYE = 'const dC = (Q.hipC[2] + Q.shC[2]) * .5, u = sc', word = (...a) => said.push(a.join(' '));
+const SRC = readFileSync(join(root, CORE), 'utf8'), HUB = readFileSync(join(root, 'engine/modules/hub.js'), 'utf8'), CALL = 'if (HOOKS.hold) HOOKS.hold.call(this, dt, s, hung);', EYE = 'const dC = (Q.hipC[2] + Q.shC[2]) * .5, u = sc', word = (...a) => said.push(a.join(' '));
 const load = src => { const ctx = { console: { log() {}, warn: word, error: word } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src.replace(EYE, 'if (this._probe) { this._seenQ = Q; return; } ' + EYE), ctx); vm.runInContext(HUB, ctx); return ctx.My3D2dge; };
 console.log('\nContacts (engine section 11j)\n');
 check('the figure asks section 11j, and its drawing can be read (the twin below is this engine without the first)', SRC.includes(CALL) && SRC.includes(EYE));

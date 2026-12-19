@@ -21,7 +21,7 @@ import { load as loadEngine } from './engine-lib.mjs';
 // the engine: the repository's core and its modules, through engine-lib
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const quiet = { log() {}, warn() {}, error() {}, info() {} };
-const load = () => loadEngine('full', { console: quiet });
+const load = () => loadEngine({ console: quiet });
 
 export const ID = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 const OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));

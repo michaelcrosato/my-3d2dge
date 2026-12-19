@@ -13,7 +13,7 @@ import { load } from '../engine-lib.mjs';
 
 const warns = [], quiet = { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) };
 const pad = { index: 0, id: 'test pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })) };
-const E = load('full', { modules: [], console: quiet, globals: { navigator: { getGamepads: () => [pad], userAgent: 'node' } } });
+const E = load({ modules: [], console: quiet, globals: { navigator: { getGamepads: () => [pad], userAgent: 'node' } } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, deg = a => a === null ? 'none' : Math.round(a * 180 / Math.PI), near = (a, b) => a !== null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < .02;
 const game = new E.Game({ headless: true, input: E.Input.THIRDPERSON, view: 'topdown' }); game.start({ update() {}, draw() {} });

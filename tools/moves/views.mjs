@@ -13,7 +13,7 @@
 import { load } from '../engine-lib.mjs';
 
 const warns = [], quiet = { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) };
-const E = load('full', { modules: [], console: quiet });
+const E = load({ modules: [], console: quiet });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, IDS = ['iso', 'threequarter', 'topdown', 'brawler'], near = (a, b, e = 1.01) => Math.abs(a - b) <= e;
 let seen = [], boom = -1;

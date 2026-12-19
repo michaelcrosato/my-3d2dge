@@ -1,14 +1,13 @@
 // What a body does for a while, over its own step: hero.play of an entry that does not move it (engine sections 11c and 17c). What ends it, what
-// it leaves of the body's speed, its hands full, what its end plays. (The contract itself: act.mjs; the figure: act-figure.mjs.) Headless,
-// the full engine.
+// it leaves of the body's speed, its hands full, what its end plays. (The contract itself: act.mjs; the figure: act-figure.mjs.) Headless.
 // Usage: node tools/moves/act-body.mjs   (exit code 1 on failure)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
-const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(readFileSync(join(root, EDITIONS.full), 'utf8'), ctx);
+const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(readFileSync(join(root, CORE), 'utf8'), ctx);
 const E = ctx.My3D2dge, A = E.ACTIONS, DT = 1 / 120, map = new E.TileMap({ rows: Array(20).fill('.'.repeat(160)) });
 const hero = o => new E.Mover({ x: 160, y: 160, ...o }), go = (h, n, c = {}) => { for (let i = 0; i < n; i++) h.update(DT, map, typeof c === 'function' ? c(i) : c); return h; };
 A.hold1 = { beats: [['a', .1], ['b', .9]], mask: 'upper', pose() {} }; A.kneel = { beats: [['a', .5], ['b', .5]], pose() {} };

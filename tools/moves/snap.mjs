@@ -1,5 +1,5 @@
-// rig.snap(state): the figure exactly in a state's pose at once, with nothing left of what it did before (engine section 11;
-// both editions). Headless.
+// rig.snap(state): the figure exactly in a state's pose at once, with nothing left of what it did before (engine section 11).
+// Headless.
 //   1. after a busy life, snapped to each state of figure-same's list, it is a figure just made and snapped the same, in
 //      every field it has (a field a later move adds and nobody empties is named here)
 //   2. it is the pose of a figure that has held that state for seven seconds, at the same point of its stride
@@ -10,18 +10,17 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 import { STATES } from '../figure-states.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 const JOINTS = ['hipC', 'shC', 'head', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'shL', 'shR', 'elbowL', 'elbowR', 'handL', 'handR', 'bladeDir'];
 const far = (a, b, keys = JOINTS) => Math.max(...keys.map(k => Math.hypot(...a.J[k].map((v, i) => v - b.J[k][i]))));
-for (const ed of ['full', 'agent']) {
+{
   const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx);
-  for (const f of [EDITIONS[ed], 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
-  const E = ctx.My3D2dge, { Mocap, MOCAP } = ctx, full = ed === 'full', base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: .4 }, S = STATES(E, full).filter(([n]) => !/NaN/.test(n));
-  console.log(ed === 'full' ? 'the full engine' : 'the agent edition');
-  const FIG = [{ build: 'heroic', cape: true, hair: 'long', gait: full }, { build: 'chibi', weapon: null, size: 1.3 }], life = (rig, seed) => { let r = seed * 2654435761 >>> 0; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648; for (let i = 0; i < 160; i++) { const s = S[rnd() * S.length | 0][1]; for (let k = 0; k < 2; k++) rig.update(1 / 60, Object.assign({}, base, s(i))); if (i % 37 === 5) rig.kick(2); if (i % 41 === 7 && rig.land) rig.land(1.2); } return rig; };
+  for (const f of [CORE, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
+  const E = ctx.My3D2dge, { Mocap, MOCAP } = ctx, base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: .4 }, S = STATES(E).filter(([n]) => !/NaN/.test(n));
+  const FIG = [{ build: 'heroic', cape: true, hair: 'long', gait: true }, { build: 'chibi', weapon: null, size: 1.3 }], life = (rig, seed) => { let r = seed * 2654435761 >>> 0; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648; for (let i = 0; i < 160; i++) { const s = S[rnd() * S.length | 0][1]; for (let k = 0; k < 2; k++) rig.update(1 / 60, Object.assign({}, base, s(i))); if (i % 37 === 5) rig.kick(2); if (i % 41 === 7 && rig.land) rig.land(1.2); } return rig; };
   const same = (a, b, path = '') => { if (Object.is(a, b) || typeof a === 'function') return null; if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return path || 'itself'; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { if (['o', 'C', '_rnd', 'clips', 'lastView'].includes(k) && !path) continue; const d = same(a[k], b[k], path ? path + '.' + k : k); if (d) return d; } return null; };
   const left = [], off = []; let n = 0, worst = 0;
   for (const o of FIG) S.forEach(([name, st], q) => {
@@ -37,14 +36,14 @@ for (const ed of ['full', 'agent']) {
   check(`after a busy life, snapped to each of ${S.length} states it is a figure just made and snapped the same, in every field`, !left.length, left.slice(0, 5).join('; ') || `${n} snaps`);
   check('and it is the pose of one that has held that state for seven seconds', !off.length, off.slice(0, 8).join('; ') || `within ${worst.toFixed(4)}`);
   // the clock, the blinks, the stream, the footsteps
-  const a = new E.Humanoid({ seed: 9, gait: full }), b = new E.Humanoid({ seed: 9, gait: full }), run = { ...base, vx: 70 }; let steps = [0, 0]; const half = r => Math.floor(r.phase / Math.PI);
+  const a = new E.Humanoid({ seed: 9, gait: true }), b = new E.Humanoid({ seed: 9, gait: true }), run = { ...base, vx: 70 }; let steps = [0, 0]; const half = r => Math.floor(r.phase / Math.PI);
   for (let i = 0; i < 400; i++) { const h = [half(a), half(b)]; if (i % 30 === 11) a.snap(run); a.update(1 / 60, run); b.update(1 / 60, run); steps[0] += Math.abs(half(a) - h[0]); steps[1] += Math.abs(half(b) - h[1]); }
   check('its clock, its blinks and its random stream go on, and no footstep is lost or sounds twice', a.t === b.t && a.blink === b.blink && Math.abs(steps[0] - steps[1]) <= 1, `${steps.join(' steps against ')}`);
   const w = new E.Humanoid({ seed: 9 }), there = { x: 70, y: -30, z: 12, facing: 2.1 }; for (let i = 0; i < 60; i++) w.update(1 / 60, { ...base, ...there, vx: 60 }); const back = w.snap();
   check('snap() with no state leaves it standing where it is, facing as it did, and returns the figure', back === w && w.x === 70 && w.y === -30 && w.z === 12 && w.facing === 2.1 && far(w, (r => (r.t = w.t, r.phase = w.phase, r.snap({ ...base, ...there })))(new E.Humanoid({ seed: 9 }))) < 1e-9);
   // D174: the hand a cast leaves from, 70 ms in
-  const CALM = full ? { teeter: { teeter: 1 }, pant: { pant: true }, stretch: { stretch: 1 }, balance: { balance: true }, sitting: { sit: true } } : { cheer: { pose: 'cheer' }, hips: { pose: 'hips' }, kneel: { pose: 'kneel' } }, got = [], was = [];
-  for (const go of [{}, { vx: 40 }, { vx: 85 }]) for (const gait of full ? [false, true] : [false]) for (const k in CALM) {
+  const CALM = { teeter: { teeter: 1 }, pant: { pant: true }, stretch: { stretch: 1 }, balance: { balance: true }, sitting: { sit: true } }, got = [], was = [];
+  for (const go of [{}, { vx: 40 }, { vx: 85 }]) for (const gait of [false, true]) for (const k in CALM) {
     const hand = (calm, snap) => { const r = new E.Humanoid({ seed: 3, weapon: 'staff', build: 'heroic' }), s = { ...base, ...go, gait }; for (let i = 0; i < 240; i++) r.update(1 / 60, { ...s, ...(calm ? CALM[k] : {}) }); r.phase = 1; r.t = 5; if (snap) r.snap(s); r.phase = 1; for (let i = 0; i < 8; i++) r.update(1 / 120, { ...s, attack: E.move('cast', i / 8 * .3, 'wind') }); return r.hand('R'); };
     const d = (p, q) => Math.hypot(...p.map((v, i) => v - q[i])), plain = hand(false, true); got.push(d(hand(true, true), plain)); was.push(d(hand(true, false), plain));
   }

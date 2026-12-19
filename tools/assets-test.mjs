@@ -1,4 +1,4 @@
-// The assets suite: shapes and materials (docs/ASSETS.md) do what the card says, on the full engine in headless Chromium.
+// The assets suite: shapes and materials (docs/ASSETS.md) do what the card says, in headless Chromium.
 //   1. every core shape draws in every view and 8 facings: not empty, inside its projected bounds, every part seen in the
 //      isometric or the three-quarter view from some facing; two runs give the same pixels; a generator's params change its pixels
 //   2. every material draws on every kind of surface (a wall face, a wall top, a floor, a platform tile, a shape) with no
@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { engineSource } from './engine-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'check-output/assets-test');
-const ENGINE = engineSource('full');   // (the core and its modules: tools/engine-lib.mjs)
+const ENGINE = engineSource();   // (the core and its modules: tools/engine-lib.mjs)
 const problems = [], fail = (area, m) => problems.push(area + ': ' + m), ok = m => console.log('  ok   ' + m);
 mkdirSync(out, { recursive: true });
 

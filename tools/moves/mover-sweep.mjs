@@ -7,7 +7,7 @@
 //   3. the last safe spot: known from its first step, so a hero that jumps at once can still be put back
 //   4. taking hold of a wall (climbAny): in front of the face it holds, never off its end; the map's edge is not a wall
 //      to hold, to turn onto or to climb; a turn round an outer corner never ends inside a wall
-//   5. the map's push out of a wall, in both editions: a body in the air leaves over blocked floor when that is the near
+//   5. the map's push out of a wall: a body in the air leaves over blocked floor when that is the near
 //      side (water stops walkers, not jumpers); a walker still leaves by the floor
 //   6. the sweep: random maps, random input, every option set, three step lengths: never in a wall, out of the map or
 //      standing on water unnoticed; no shove but the ones the engine means (a nudge onto the bank, a lunge to a wall, a
@@ -15,7 +15,7 @@
 // Usage: node tools/moves/mover-sweep.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const f1 = v => (+v).toFixed(1), near = (a, b, e = .01) => Math.abs(a - b) <= e;
 const TYPES = { 2: { h: 12 }, 3: { h: 24 }, 4: { h: 100 }, 5: { h: 36 }, 6: { h: 48 } };
@@ -161,8 +161,8 @@ console.log('4. taking hold of a wall');
 }
 
 console.log('5. the map\'s push out of a wall');
-for (const [ed, EE] of [['the full engine', E], ['the agent edition', load('agent', { modules: [], console: { log() {}, warn() {}, error() {} } })]]) {
-  const mk = rows => new EE.TileMap({ rows, legend: LEGEND, types: TYPES }), check0 = check; { const check = (name, ok, detail) => check0(`${ed}: ${name}`, ok, detail);
+{
+  const mk = rows => new E.TileMap({ rows, legend: LEGEND, types: TYPES });
   const map = mk(['TTTTT', 'T.b~T', 'TTTTT']);   // a block 24 high between floor (west) and water (east)
   const jumper = { x: 47.5, y: 24, z: 5, r: 5 }, walker = { x: 47.5, y: 24, z: 0, r: 5 }, deep = { x: 33, y: 24, z: 5, r: 5 };
   map.collide(jumper); map.collide(walker); map.collide(deep);
@@ -171,7 +171,6 @@ for (const [ed, EE] of [['the full engine', E], ['the agent edition', load('agen
   const map2 = mk(['TTTTT', '.TbT~', 'TTTTT']), j2 = { x: 47, y: 24, z: 5, r: 5 }, w2 = { x: 47, y: 24, z: 0, r: 5 };   // walled in: the nearest open cell
   map2.collide(j2); map2.collide(w2);
   check('walled in on every side: a body in the air goes to the nearest open cell, water or not; a walker to the nearest floor', near(j2.x, 69) && near(w2.x, 11), `${f1(j2.x)}, ${f1(w2.x)}`);
-  }
 }
 
 console.log('6. the sweep');

@@ -111,8 +111,8 @@ change at a release (`CLAUDE.md`).
    a shared move's timing.
 3. **Checked**: the pull request's `tests` job, which for any change to the engine is every suite (the table in
    `tools/test-run.mjs`; 11 to 14 minutes on 2026-12-18), because far more than `ed-playground` holds these sections:
-   the bodies' moves (`moves`: every file of `tools/moves/`), `traversal`, the rig's (`clips`, `mocap`, and `contract`
-   and `agent` on both editions), Emberdeep's (`ed-moves`, `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`) and
+   the bodies' moves (`moves`: every file of `tools/moves/`), `traversal`, the rig's (`clips`, `mocap` and `contract`),
+   Emberdeep's (`ed-moves`, `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`) and
    every kit's. Beside them the move's own test (a file of `tools/moves/`, where the bodies' move suites are: `moves`
    runs them all), with the case each of those suites has (off by default: its rig state has no new key, and nothing
    else changes); Part B's checks that need no pixels (a locked foot's drift, a hand's distance from its target, the
@@ -174,12 +174,10 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    by. Input's own clock keeps game time too (D105). Where the four answers said "four to ten steps", read .03 to .08
    s. A choice left to chance (which fidget) comes from the rig's own seeded stream, never `Math.random`: sections 11
    and 16b to 17q draw it once, in the figure's constructor, and the suites hold the fidgets' order.
-4. **Two editions, and the 3D engine.** The agent edition has a simpler Humanoid and Platformer and no Mover or
-   Action (they throw "only in the full engine"); its API need only be a subset (`agent-test`), but
-   `src/mocap/mocap.js` runs on both (`clips` holds it), so B2's one slot for a pose and a clip has to work on the
-   agent edition's figure, and the tile map is in both (`mover-sweep` runs in both), so D1's slopes are a change to
-   two files. The 3D engine has no figure of its own: it draws `E.Humanoid` from `rig.J`, so a change to the poser
-   reaches the 3D kits, and a new move of the Mover's does not.
+4. **One 2D engine, and the 3D engine.** The agent edition, the copy cut down by hand, is gone since 2026-12-19 (the owner's
+   call): nothing is ported to it, and no suite runs twice. A suite loads the engine with `load({ ... })`, no edition's
+   name before the options. The 3D engine has no figure of its own: it draws `E.Humanoid` from `rig.J`, so a change to the
+   poser reaches the 3D kits, and a new move of the Mover's does not.
 5. **Three bodies, two of them no Humanoid.** The Wanderer is an `E.Humanoid`; Codex is `CodexRig`, a floating folio
    with detached gauntlets and no legs; Dan is `DanRig`, on reverse-kneed legs of three bones. In the playground's new
    version one Mover, with one set of numbers, drives all three through `rigState()`. Locked feet and a two-bone reach
@@ -204,7 +202,7 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    `CHAR_STATES`, its ghost code (`MOV_GHOSTED`), a place in `NET_ACTS` if it has a press, the hero taken as `h` (the
    party's census), the autopilot, the reel's moments and `TUNING.md`'s table of them, and the covers' chosen
    seconds read again (D241). Part G of `git show c90d6af:docs/HANDOFF-52IN1.md` is the record of the first eight.
-9. **Three large pieces of engine work, not one**, each in the tile map both editions carry: slopes (D1), clearance
+9. **Three large pieces of engine work, not one**, each in the tile map: slopes (D1), clearance
    (D6: a body's height by its stance, and a ceiling), and water with depth (E8).
 
 ## The rules of feel
@@ -677,7 +675,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   the held poses, moved a joint on 1,843 steps of a test of 65,840, by up to 8.9; laid last, on 3,267, by up to 13.7. So each
   stands where it stood, named. The cloth has moved to its place at the end; in the solve the trunk is finished before the
   feet, and the ground and the limbs are passes of their own. The order above is for B2's frame, behind its switch.
-  `tools/figure-same.mjs` holds a figure to an older engine's bit for bit (14 s, and 5 for the agent edition with `--agent`):
+  `tools/figure-same.mjs` holds a figure to an older engine's bit for bit (14 s):
   every state and every state into every other, odd steps, clips, bodies at play. The list of states this part first asked to
   compare sees too little alone: it caught 48 of 120 numbers changed by a billionth. Run the tool for any change to the figure
   that must not show with its switch off, and add a state to it with each new name.
@@ -972,7 +970,7 @@ room, a ceiling that stops a jump.
   map, the body and the drawing all learn it, in every view. What reads a floor's height today, and learns the slope
   with it: the map's `heightAt`, `groundAt`, `collide`, `standable`, `ledge`, `wall`, `landing`, `drop` and `ray`
   (so sight and hearing, section 17d), the solids of section 21g, the floor baked for each view, shadows and lights,
-  the flow field. In both editions' tile maps.
+  the flow field.
   *In the playground (#388):* the yard's hill station (`#playground/yard/wanderer/new/hills`), in the east strip
   south of the drop garden: a long hill three cells wide, up two cells to a level top (32) and down its far side, a
   grade of 1; south of it a gentle ramp, four cells to the same height (a half), with a steep one beside it, one cell
@@ -1070,7 +1068,7 @@ room, a ceiling that stops a jump.
   the surface with the head thrown back. The Platformer swims under water already (in a water tile it sinks slowly,
   strokes on each jump and leaps out at the surface). The ground views need more than the water drawn so a body under
   it shows: water there is a floor's tag on a blocked cell, with no depth, and a swimmer out of breath "goes under" as
-  a hazard does. The tile map learns a depth of water, in both editions: the third large piece of engine work, and
+  a hazard does. The tile map learns a depth of water: the third large piece of engine work, and
   last in the part.
   *In the playground (#438):* `swimUnder: true` on the yard's new body, and the yard's map says how deep its deep
   water is (`depth: { deep: 40 }`: the pond, the channel south of it and the coals' pool). Toward the pond's east
@@ -1129,8 +1127,7 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   the stations' how-to lines (`HOWTO`), the menu's rows and Keys & help's groups (`pauseRows`, `helpGroups`), with
   their lines (`playground.hint.*`, `.prompt.*`, `.howto.*`, `.help.*`, `.button.*`), `ed-playground`'s presses and
   its phone's list, and the census's count. In the engine:
-  the presets
-  (and, by hand, the agent edition's), the actions' names for the Controls screen (the engine names 22; `twirl`,
+  the presets, the actions' names for the Controls screen (the engine names 22; `twirl`,
   `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`,
   `docs/STANDARD-FEATURES.md` and the table by genre in `docs/CONTROLS.md`.
 - **The owner's play test of the standard** on real devices is still open (`git show c90d6af:docs/HANDOFF-CONTROLS.md`): this part
@@ -1169,8 +1166,8 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   them), and `E.Wheel`, opened by its action held a quarter of a second, the tap before that the game's own. In it the
   right stick lights the entry it points at, the mouse the entry that lies its way from the middle (a click on one
   picks it), an entry's key lights it (the slots' keys, in the playground), and two actions a game may bind step round
-  it (the mouse's wheel; not bound in the playground, where the wheel zooms the view). Letting go picks. The agent
-  edition has the slots and what the menus read; `E.Wheel` is the full engine's and says so there. In the playground:
+  it (the mouse's wheel; not bound in the playground, where the wheel zooms the view). Letting go picks.
+  In the playground:
   up the sword, right the bow, down put away, left an empty slot (the yard has two things for the hands, so the fourth
   waits for a third); up held is the wheel of his things, down held the wheel of four gestures (held poses of the
   engine's). Since the tap comes first, holding down puts the thing away before its wheel opens: a gesture wants his
@@ -1673,9 +1670,9 @@ the code was read at 729fb26e (2026-12-18).
 
 | You | Your code | Your items, in order |
 |---|---|---|
-| **P**, the figure | the rig and its head (sections 11, 11b) and the actions (17b); the figure's poses that stand in the bodies' sections: `_movePose` (16c), `_twirlPose` (16f), `HOOKS.afloat` (17i), `HOOKS.pole` (17o); the agent edition's figure; `src/mocap/` where B2 reaches it; `18-characters.js`, `21-codex.js`, `22-char-dan.js`; `docs/CLIPS.md`, `docs/CHARACTERS.md` | 0.26; B1, B2; B3, B5, B9, B4; B6 with C1; B7, B8, B10, B11, B13; and between them the poses, each as it opens: C2, C3, C4, C6, C7, C8, D2 to D6, E1 to E8, G1, G5, G8 |
-| **TM**, the body and the ground | the Mover (17, 17c to 17k, 17m to 17q) and the Platformer (16b to 16e), but for those poses; the maps (13, 13b, 14, 16, 21g); the agent edition's Platformer and maps | 0.21 to 0.25; the rules of C5, C6, C3, C2, C4; D1 (with `grade` and `camber`, for D2); D3 and the rules of D4 and D5; the rules of E3 (with `kickOff`, for E2), E4, E5, G1, G5, G7, G8; D6 (with `headHit`, for C7); E8; and C9 with A3 as soon as C1 has merged |
-| **IY**, the buttons and the playground | input in both editions (5, 10l) and what F1 to F4 draw or turn: the view (10), the prompt and the wheel (21, 21d); the twirl, but for its pose (16f, 17l); `61-controls.js`; the playground's three files (`93-playground.js`, `93-playground.lines.json`, `tools/ed-playground-test.mjs`); `docs/CONTROLS.md` and the notes beside it; `DESIGN.md`, The playground | F1 and F2 (one pull request may hold both), F3, F4, F6, the engine's half of F5; B12's first tools (slow motion, a step at a time, one move in every view); A9's yard stations (the takedown, the climb down, the rope reeled in and paid out, the block in whole steps, the helped gap); then the rest of B12 (the layers drawn once B1 is in, the checks that need no pixels, the matrix of interruptions) and the three tools of [The bigger playground](#the-bigger-playground); and between any two of these, oldest first, the switches and stations the others' merged pull requests ask for |
+| **P**, the figure | the rig and its head (sections 11, 11b) and the actions (17b); the figure's poses that stand in the bodies' sections: `_movePose` (16c), `_twirlPose` (16f), `HOOKS.afloat` (17i), `HOOKS.pole` (17o); `src/mocap/` where B2 reaches it; `18-characters.js`, `21-codex.js`, `22-char-dan.js`; `docs/CLIPS.md`, `docs/CHARACTERS.md` | 0.26; B1, B2; B3, B5, B9, B4; B6 with C1; B7, B8, B10, B11, B13; and between them the poses, each as it opens: C2, C3, C4, C6, C7, C8, D2 to D6, E1 to E8, G1, G5, G8 |
+| **TM**, the body and the ground | the Mover (17, 17c to 17k, 17m to 17q) and the Platformer (16b to 16e), but for those poses; the maps (13, 13b, 14, 16, 21g) | 0.21 to 0.25; the rules of C5, C6, C3, C2, C4; D1 (with `grade` and `camber`, for D2); D3 and the rules of D4 and D5; the rules of E3 (with `kickOff`, for E2), E4, E5, G1, G5, G7, G8; D6 (with `headHit`, for C7); E8; and C9 with A3 as soon as C1 has merged |
+| **IY**, the buttons and the playground | input (5, 10l) and what F1 to F4 draw or turn: the view (10), the prompt and the wheel (21, 21d); the twirl, but for its pose (16f, 17l); `61-controls.js`; the playground's three files (`93-playground.js`, `93-playground.lines.json`, `tools/ed-playground-test.mjs`); `docs/CONTROLS.md` and the notes beside it; `DESIGN.md`, The playground | F1 and F2 (one pull request may hold both), F3, F4, F6, the engine's half of F5; B12's first tools (slow motion, a step at a time, one move in every view); A9's yard stations (the takedown, the climb down, the rope reeled in and paid out, the block in whole steps, the helped gap); then the rest of B12 (the layers drawn once B1 is in, the checks that need no pixels, the matrix of interruptions) and the three tools of [The bigger playground](#the-bigger-playground); and between any two of these, oldest first, the switches and stations the others' merged pull requests ask for |
 
 A **rule** is what the body decides, a **pose** how the figure shows it. A rule goes into the Mover; the Platformer
 gets it only where the item names that body. The rest of the engine and of Emberdeep is nobody's: an item that needs a

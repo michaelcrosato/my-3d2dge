@@ -25,7 +25,7 @@ plays in every classic view.
 For a game in one file, paste both scripts into the page, with a backslash before the slash of any closing script tag inside them.
 
 ## Quick start: a complete game
-```js full-quickstart
+```js quickstart
 (() => {
 const E = My3D2dge;
 const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'iso', views: ['iso', 'threequarter', 'brawler'], input: 'THIRDPERSON' });
@@ -112,7 +112,7 @@ game.start({ scene: 'title', scenes: { title, play, end } });
 ```
 
 ## Quick start: a side-scroller
-```js full-sidescroller
+```js sidescroller
 (() => {
 const E = My3D2dge;
 const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', views: ['side', 'brawler'], input: 'PLATFORMER' });
