@@ -84,6 +84,7 @@ const SUITES = [
   // all of them run in turn in one process
   ['moves', 'node tools/moves-test.mjs', ['tools/moves-test.mjs', 'tools/moves/'], { mins: 3.8, cores: 1, parts: [['--part 1/3', 1.3], ['--part 2/3', 1.5], ['--part 3/3', 1.0]] }],   // (no browser: the engine in Node)
   ['views', 'node tools/views-test.mjs', ['tools/views-test.mjs', 'tools/fixtures/bigmap.html', 'tools/filmstrip.mjs'], { mins: 0.4 }],   // (a TileMap's floor baked in chunks, its big map in three views)
+  ['crowd', 'node tools/crowd-test.mjs', ['tools/crowd-test.mjs'], { mins: 0.2 }],   // (r.actor's picture put together, what is off the screen, kept images, in Chromium, no build)
   ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
   ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'tools/clips-test.mjs', 'tools/cmu.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs']],   // (no browser: the engine in Node)
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/cmu.mjs', 'tools/asf-amc.mjs', 'tools/mocap-lib.mjs'], { mins: 2.8 }],

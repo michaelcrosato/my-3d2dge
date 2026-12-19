@@ -104,12 +104,8 @@ function viewR(r) {
 }
 /** fn(g) over the whole screen, once every view is drawn (a tooltip does not end at a view's edge) */
 function SPL_late(r, fn) { if (r.viewport) SPL.late.push(fn); else r.overlay(fn); }
-/** what stands outside the view is not drawn (the engine's own test is the whole screen's), nor the map's walls out of it */
-{ const all = game.r.visible, queue = game.r.queue;
-  game.r.visible = function (x, y, z = 0, mx = 60, up = 30, down = 90) {
-    const v = this.viewport; if (!v) return all.call(this, x, y, z, mx, up, down);
-    const q = this.w(x, y, z); return q[0] > v.x - mx && q[0] < v.x + v.w + mx && q[1] > v.y - up && q[1] < v.y + v.h + down;
-  };
+/** the map's walls outside the view are not drawn */
+{ const queue = game.r.queue;
   game.r.queue = function (x, y, z, fn, o) {   // (a wall of the map: an occluder with its top and nothing else. The town's houses and the worm say no top)
     if (this.viewport && o && o.occluder && o.top !== undefined && !o.box && !o.bias && !this.visible(x, y, z, 50, 40, 110)) return;
     queue.call(this, x, y, z, fn, o);
