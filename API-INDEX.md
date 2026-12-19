@@ -55,42 +55,42 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 178 Pixel primitives
 - 197 Sprite frames, turns and swaps
 - 202 Views (projections); E.View: view
-- 229 Screen; game.screen
-- 251 Input; E.Input: input
-- 353 Pixel fonts
-- 365 Languages
-- 399 Lighting; game.lights
-- 418 Particles; E.Particles: game.particles
-- 439 Renderer; r
-- 487 Game; E.Game: game
-- 613 Standard features; settings, fullscreen
-- 630 10c. Boot
-- 635 10e. Paths; E.Path: path
-- 645 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 733 11c. Actions; E.Action: action
-- 761 Blob rig; E.Blob: blob
-- 781 Tile map; E.TileMap: map
-- 853 Materials
-- 874 Flow field; E.FlowField: flow
-- 892 Texture helpers for floortex functions
-- 903 Platform map; E.PlatformMap: level
-- 937 Platformer; E.Platformer: hero
-- 1036 Body; E.Body: body
-- 1059 17c. Mover; E.Mover: mover
-- 1231 17d. Perception; E.Suspicion: suspicion
-- 1248 Bullets; E.Bullets: shots
-- 1268 Audio; game.audio
-- 1302 Backdrops; E.Backdrop: backdrop
-- 1310 21c. Props
-- 1315 21e. Shapes
-- 1327 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1433 21d. Shell; E.Shell: shell
-- 1462 Gpu lighting (webgpu); game.gpu
-- 1483 Sessions
-- 1493 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1528 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1534 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1543 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 230 Screen; game.screen
+- 252 Input; E.Input: input
+- 354 Pixel fonts
+- 366 Languages
+- 400 Lighting; game.lights
+- 419 Particles; E.Particles: game.particles
+- 440 Renderer; r
+- 488 Game; E.Game: game
+- 614 Standard features; settings, fullscreen
+- 631 10c. Boot
+- 636 10e. Paths; E.Path: path
+- 646 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 734 11c. Actions; E.Action: action
+- 762 Blob rig; E.Blob: blob
+- 782 Tile map; E.TileMap: map
+- 854 Materials
+- 875 Flow field; E.FlowField: flow
+- 893 Texture helpers for floortex functions
+- 904 Platform map; E.PlatformMap: level
+- 938 Platformer; E.Platformer: hero
+- 1038 Body; E.Body: body
+- 1062 17c. Mover; E.Mover: mover
+- 1235 17d. Perception; E.Suspicion: suspicion
+- 1252 Bullets; E.Bullets: shots
+- 1272 Audio; game.audio
+- 1306 Backdrops; E.Backdrop: backdrop
+- 1314 21c. Props
+- 1319 21e. Shapes
+- 1331 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1437 21d. Shell; E.Shell: shell
+- 1466 Gpu lighting (webgpu); game.gpu
+- 1487 Sessions
+- 1497 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1532 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1538 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1547 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -205,6 +205,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.VIEW_ORDER: iso, threequarter, topdown, brawler, side`: the order game.nextView() cycles through when a game doesn't set game.views ('overhead' is left out)
 - `new E.View(id, label, yaw, pitch, scale = 1, zBoost = 1) → view`: new E.View(id, label, yaw, pitch, scale, zBoost): an orthographic camera (degrees; scale = screen pixels per world unit; zBoost stretches heights)
 - `view.depth(x, y, z = 0)`: true camera depth: use it to sort parts inside one object
+- `view.groundDirToScreen(dx, dy)` †: the other way: the push of the stick on screen that sends a body that way over the ground: input.hold('move', view.groundDirToScreen(1, 0)) walks a test's hero east in any view
 - `view.label` †: its name for people, in the player's language where the engine has a line for it (engine.view.<id>: the standard views'); a label of a view's own stays as given
 - `view.order(x, y, z = 0)`: painter's order for whole objects standing on the ground
 - `view.p(x, y, z = 0)`: world -> projected screen pixels (not yet camera-relative)
@@ -275,7 +276,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `input.drag()` †: how far the touch stick's finger moved since the last step, in screen pixels [dx, dy] (the HUD's space), or null while no finger holds it: to steer one to one (a shooter's ship follows the thumb) instead of by the stick's direction
 - `input.feed(type, x, y, o = {})` †: a pointer event in screen pixels, as the browser's would give: feed('down' | 'move' | 'up', x, y, { touch: false, button: 0 }) (a test's or a bot's mouse and fingers: clicks and pans follow), or feed('zoom', x, y, { k: 1.1 }): a wheel's notch or a pinch about that point, or feed('swipe', x, y, { dir: 'left' }): a flick that began there (swipe() reads it next step)
 - `input.hit(boxes, p = this.pointer())` †: which of a HUD's boxes ([x, y, w, h] or { x, y, w, h }, screen pixels) a point is over: its index, or -1. p: the pointer (the mouse, or the pad's cursor) by default; hit(boxes, input.clicked()) the one clicked or tapped
-- `input.hold(a, on = true)`: hold an action down (on) or let it go (false), as its key would
+- `input.hold(a, on = true)`: hold an action down (on) or let it go (false), as its key would; hold('move', [x, y]) pushes the stick that way on screen (view.groundDirToScreen gives the push for a way over the ground), hold('move', false) lets it go
 - `input.label(a, device = this.lastDevice, o)`: the key or button to show in a prompt for action a, on the device the player used last (or the one named: 'keyboard' | 'mouse' | 'gamepad' | 'touch'), with their bindings: input.label('jump') -> 'Space', '✕' (or 'A' with Xbox symbols). o: { short: true } the form for a small badge ('LMB', 'Spc'), all: true every one it has there
 - `input.layoutDevice`: the device the screen is laid out for: lastDevice, except while a press on the canvas can still be a tap and for the step that reads its tap, when it stays the one it was as the press landed (on the screen it landed on: a new scene or Shell screen is laid out for the device in use). A finger moved past a tap's reach (12 CSS px: a thumb steering, no tap though it comes back), or one a newer press landed after (the latest that can still be a tap holds it) holds nothing; a mouse's press holds until it lifts (its click may come back). A layout sized by the device (a thumb's rows by touch: E.Menu's, E.Dialog's choices, a menu of the game's own) reads it, so a tap answers what was under the finger as drawn when it pressed and the rows grow after it; prompts read lastDevice
 - `input.look()` †: how far a finger that is not the stick's dragged this step, in screen pixels [dx, dy], or null: a camera's look on a touch screen (the left thumb on the stick, the right one turning the view)
@@ -615,7 +616,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `settings.default(key)`: a setting's default value
 - `settings.define(sp)`: add a setting: { key, label, type: 'toggle' | 'slider' | 'select', value, min, max, step, options: [[value, label]] or [value], help, group: 'Game', apply(game, value) }. Its saved value is loaded (when it is a valid one) and applied; it shows on the settings screen. Returns its value
 - `settings.keys(group)`: the keys of a group's settings, in order ('Display', 'Sound', 'Comfort', 'Controller', 'Touch', 'Game'), or every key
-- `settings.reset(group)`: put a group's settings (or all of them) back to their defaults; a game's saves are not touched
+- `settings.reset(group)`: put a group's settings ('Sound'), one setting ('volume') or, with no name, all of them back to their defaults; a game's saves are not touched
 - `settings.set(key, v)`: change a setting: checked (a slider kept in range, a choice among its options), saved, applied, onChange told. Returns the value kept (the old one when v is not a valid value)
 - `settings.spec(key)`: the spec a setting was defined with (its label, type, range, options), or undefined
 - `settings.saved`: false when the last save failed (storage blocked or full: the choices last for this visit)
@@ -939,6 +940,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `new E.Platformer(o = {}) → hero`: a side-scroller character body with modern, forgiving controls (coyote time, jump buffering, variable jump height, optional double jump, wall jump, dash, ladders, knockback). const hero = new E.Platformer({ x, z, w: 8, h: 22 }); update: hero.update(dt, level, game.input) (or an intent object for enemies: { x: -1..1, jump, jumpPressed, up, down, dash }) then read hero.onGround, hero.jumped, hero.landed, hero.facing (1 or -1), hero.climbing, hero.air draw a Humanoid with rig.update(dt, hero.rigState()) Units: world units per second. One tile = 16. A 285 jump with gravity 800 clears about 3 tiles.
 - `hero.invulnerable` †: true while hits should miss: flinching from a hit, thrown down (downed), or in the mercy time after: if (!hero.invulnerable && level.touching(hero, 'hazard')) { hp--; hero.knock(-hero.facing, {}); }
 - `hero.knock(dir, speed = 130, up = 170, stun = .3)`: a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or 1); o: { speed, up, stun, down: true (a hard hit: it is thrown down, lies there and gets up by itself), lie: the seconds it lies (.35), mercy: the seconds hits miss after it (.6), turn: false (it keeps its facing), force: true (it lands even while hits miss) }. Either way it lets go of a ledge, a rope, bars, a wall and a swing, and a roll, a charge and a trick end. Returns true when the hit landed
+- `hero.place(x, z)` †: put it somewhere, standing, with nothing left of what it was doing: no hold, swing, dash, trick, hit or thing in its hands
 - `hero.putDown()` †: set what it holds down on the ground just ahead (behind, when a wall is in the way). Returns the thing, or null when it holds nothing, stands on nothing or has no room for it
 - `hero.release(up = 0)` †: let go of a swing, keeping its speed (up: an extra upward speed)
 - `hero.rigState(extra)`: state for Humanoid.update: rig.update(dt, hero.rigState({ attack }))
@@ -1037,6 +1039,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `new E.Body(o = {}) → body`: new E.Body({ x, y, r: 5, ... }); stepDown: the drop it walks down without falling (unset: any drop is a fall; give it step's height for stairs); heldBy: the mover carrying it (an E.Mover with grab: it rides in those hands and its own update leaves it there)
 - `body.jump(v = 220)`: leave the ground with upward speed v (only when standing). Returns true if it jumped
+- `body.place(x, y, z = 0)` †: put it somewhere, standing still (a teleport, a checkpoint, a test's start): place(x, y, z), z the top it stands on
 - `body.push(ix, iy, iz = 0)`: add an impulse (knockback, explosion): push(vx, vy, vz)
 - `body.update(dt, map)`: move it one step: speed, friction, walls (map.collide: lower walls are walked onto), gravity and the ground under it (map.groundAt)
 - `body.bounce = 0`: 0..1, how much speed it keeps off walls and the floor
@@ -1065,6 +1068,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.knock(from, o)` †: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
 - `mover.perched` †: true while it is on the top of the pole it is on (onPole: section 17o)
+- `mover.place(x, y, z = 0)` †: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
 - `mover.play(name, o = {})` †: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, or, for one that goes on over the step, when something has the body or what it is doing does not give way
 - `mover.putDown()` †: set what it holds down on the floor just ahead (behind, when there is no room ahead). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
 - `mover.release(up)` †: let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one
