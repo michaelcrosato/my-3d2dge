@@ -1,4 +1,4 @@
-// A slipping grip, and the kick's word (engine/my-3d2dge.js: E.Mover's gripSlip and kickOff, section 17aa; E.Platformer's,
+// A slipping grip, and the kick's word (engine/my-3d2dge.js: E.Mover's gripSlip and kickOff, section 19; E.Platformer's,
 // section 16g): a body holding on by its hands does not let go at the first miss. Each case scripted with no browser, at
 // the engine's own 120 steps a second.
 //   1. asked for nothing, it is what it was: without gripSlip a hit or a spent breath on a hold is a fall at once, with
@@ -50,7 +50,7 @@ const hitAt = (...steps) => (i, m, R) => { if (steps.includes(i)) R.res[i] = m.k
 const hands = R => R.hand.map((h, i) => h ? i : -1).filter(i => i >= 0);
 const LIP = { ledge: true }, FACE = { climbAny: true }, ON = { gripSlip: true };
 
-console.log('\nA slipping grip (engine/my-3d2dge.js, sections 16g and 17aa)\n');
+console.log('\nA slipping grip (engine/my-3d2dge.js, sections 16g and 19)\n');
 
 console.log('1. asked for nothing');
 {

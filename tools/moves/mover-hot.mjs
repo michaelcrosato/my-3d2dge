@@ -1,4 +1,4 @@
-// Pulling back from harm (engine/my-3d2dge.js, section 17ae: E.Mover's hot): on ground that hurts its feet a foot
+// Pulling back from harm (engine/my-3d2dge.js, section 19e: E.Mover's hot): on ground that hurts its feet a foot
 // snaps up and the body hops, foot to foot, and on fire it cannot stand still. Each case scripted with no browser,
 // at the engine's own 120 steps a second.
 //   1. asked for nothing, it is what it was: without hot a tagged floor is ground like any other and burning does
@@ -49,7 +49,7 @@ const fine = R => !R.err && R.nan === 0 && warns.length === 0, why = R => R.err 
 const when = (R, f) => { const l = R.log.find(f); return l ? l.i : -1; }, last = R => R.log[R.log.length - 1], count = (R, f) => R.log.filter(f).length;
 const WALK = () => ({ move: [1, 0] });
 
-console.log('\nPulling back from harm: hot ground, and on fire (engine/my-3d2dge.js, section 17ae)\n');
+console.log('\nPulling back from harm: hot ground, and on fire (engine/my-3d2dge.js, section 19e)\n');
 
 // ---------------------------------------------------------------------------------------------------------------
 console.log('1. asked for nothing, it is what it was');

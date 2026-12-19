@@ -42,6 +42,17 @@ rig.update(dt, hero.rigState());                   // as always: it also steps t
 - **A whole-body clip owns the body.** While it plays, do not walk the body (pass the Mover no input), or the figure
   slides: `hero.update(dt, map, rig.clips.is('Death01') ? {} : game.input)`. For a gesture the player may walk out of,
   `until: 'move'` lets go the moment the body walks. For something done while walking, `mask: 'upper'`.
+  With the frame on (`E.style.frame = true` for a game, the rig's option or the state's `frame: true` for one figure) it never
+  owns the body for good: it lets go by itself as the body walks, strikes, aims or casts, unless it has a mask, holds its
+  last pose (`hold`), travels (a fifth of the hip height or more), or you gave an `until` (`null`: never). One the state
+  names comes back as the body stands (not a one-shot that had run to its end). A clip you start as the body slides to a
+  stop, such as a landing, needs `until: null`.
+- **A clip can be an action** (`E.ACTIONS`, the engine's section 11c), with all an action has: a mask (one arm too), beats
+  that are told as they begin, a rank, what ends it, the same picture on every screen:
+  `E.ACTIONS.wave = Mocap.action(MOCAP.HERO, 'Victory', { mask: 'upper', until: 'jump' })`, then `hero.play('wave')`, or
+  `rig.play('wave')` for a figure with no body. `side: -1` in the entry says the clip is a left-handed one; played for the
+  other hand (`hero.play('wave', { side: -1 })`) it is the clip in a mirror. During a blow, an aim or a cast it never moves
+  where the hand is read.
 - **A clip that travels** (a roll, a dash; tools say "travels") moves its root. The player gives what it carried the
   body each step, `rig.clips.moved` ([forward, to its right], world units); add it to the body, turned by its facing:
 

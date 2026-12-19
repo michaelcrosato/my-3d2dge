@@ -24,7 +24,6 @@ const PLACES = [
   ['engine/my-3d2dge-agent.js', /(const E = \{ version: ')([^']+)(')/],
   ['engine/my-3d2dge-3d.js', /(my-3D2dge 3D v)(\d+\.\d+\.\d+)()/],
   ['API.md', /(# my-3D2dge API card \(v)([^)]+)(\))/],
-  ['AI_GUIDE.md', /(`engine\/my-3d2dge\.js` v)(\d+\.\d+\.\d+)()/],
   // every module's manual (engine/modules/), and the modules suite's fixture
   ...['engine/modules', 'tools/fixtures/modules'].flatMap(d => existsSync(join(root, d)) ? readdirSync(join(root, d)).filter(f => f.endsWith('.js')).sort().map(f => [d + '/' + f, /(my-3D2dge module [\w-]+ v)(\d+\.\d+\.\d+)()/]) : [])
 ];
