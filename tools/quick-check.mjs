@@ -10,6 +10,8 @@
 //    (API.md), the manual every agent reads first, names only what is there: the engine's names and its sections.
 // 4. no code in a comment: a // comment at the end of a line of the sources whose text ends with a statement (a call or
 //    an assignment after the comment's closing parenthesis, then a ;) has swallowed code that was meant to run.
+// 5. the docs' lines: at most 400 characters in the Markdown that agents search (tables, code and the plans aside). A search
+//    returns whole lines: one line of DESIGN.md was 6,775 characters long, and three agents' changes met on it.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, openSync, readSync, closeSync, statSync } from 'node:fs';
 import { dirname, join, extname } from 'node:path';
@@ -106,6 +108,15 @@ const walk = d => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e 
       if (CODE.test(l.slice(c + 2).trim())) { n++; fail('comments', `${f}:${i + 1}: code after a // comment never runs: move the comment to the end of the line (${l.slice(c, c + 90).trim()}...)`); } }); } } };
   for (const d of ['engine', 'src']) scan(d);
   console.log(`4. code in comments: ${n ? n + ' line(s) whose comment swallowed code' : 'none'} (${seen} source files)`);
+}
+
+/* 5. the docs' lines */
+{
+  const list = (d, deep) => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? (deep ? list(d + '/' + e.name, deep) : []) : e.name.endsWith('.md') && !e.name.startsWith('HANDOFF-') ? [d + '/' + e.name] : []);
+  const docs = ['API.md', 'AI_GUIDE.md', ...list('docs'), ...list('src', true), ...list('engine', true)], MOST = 400; let long = 0;
+  for (const f of docs) { let code = false; read(f).split('\n').forEach((l, i) => {
+    if (/^\s*```/.test(l)) code = !code; else if (!code && l.length > MOST && !/^\s*\|/.test(l)) { long++; fail('lines', `${f}:${i + 1}: ${l.length} characters on one line: break it at its sentences, indented as its item is (the page reads the same)`); } }); }
+  console.log(`5. the docs' lines: ${long ? long + ' too long' : 'none over ' + MOST + ' characters'} (${docs.length} files)`);
 }
 
 for (const n of notes) console.log('   note: ' + n);
