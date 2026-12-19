@@ -892,6 +892,10 @@ room, a ceiling that stops a jump.
   its acceleration and the weight leans into its turn; a tremor widens the stance. The carrying is there (section 21g:
   a solid that moves takes what stands on it along, up and round, `body.riding`; the suite `ride`; the yard's raft and
   lift): the body's answer is the work.
+  *In the playground (#400):* `brace: true` on the yard's body; the lift and the raft are its station as they stand,
+  and BRACING is on the band while the push is over a fifth. On the lift it reaches .42 as it starts and stops. On
+  the raft it is .04 at the most: the raft swings to and fro as a sine, 11 units a second squared at its ends where
+  `braceFull` is 300, so there is no jolt as it sets off and next to no lean as it turns.
 - **D6. Low ceilings, and the clearance they need**: under a low beam the body ducks as it passes, a crouch the ceiling
   forces, and under a lower one it crawls. New physics in the ground views, where a body is 32 high whatever its
   stance (a crawling body is stopped by a beam it should pass under) and nothing stops a rise from below: a height by
@@ -1554,6 +1558,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **D4, station** (what #387 asks of the playground): #396. The switch: `traction: true` on the yard's new body
   (`PG.inYard.mover.traction`) and the map's `friction` table. Its stations are the rink, the icy slope, the mud and
   the oil (`#playground/yard/wanderer/new/rink`, `icehill`, `mud`, `oil`), east of the slide: the yard is 86 x 28.
+- **D5, station** (what #389 asks of the playground): #400, with A9's. The switch: `brace: true` on the yard's new
+  body (`PG.inYard.mover.brace`). Its station is the yard's lift and raft as they stand.
 - **A9's yard stations** (the helped gap, the climb down, the takedown, the block in whole steps, the rope reeled in
   and paid out): #400. No switch of the engine's is new: `gapAssist` was on, the actions and `shove: { grid }` and
   `swinging.len` are the engine's as they stood. In the playground: `#playground/yard/wanderer/new/gap`,
