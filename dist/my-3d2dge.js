@@ -400,7 +400,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `clearance: true` | it is as tall as its stance (`crouchH`, `crawlH`): under a low ceiling it ducks as it passes, crawls under a lower one where it has `crawl`, stands up only where there is room, and a jump stops at a ceiling | `ducking`, `headHit` | 19h |
 | `crouchSlide: true` | crouch pressed at a sprint drops it onto a hip: it slides feet first, slowing, under what it would crawl under (with `clearance`), and comes up running; a jump early in it is still the long jump | `hipSliding`, `slideFrom`, `slideDrag`, `slideTurn`, `slideMin`, `slideEnd`, `slideH` | 19l |
 | `swimUnder: true` (with `swim`) | where the map's water has a depth it swims under the surface: crouch held down, jump held up, a jump press a stroke; the bed and the shallows hold it, it meets the map's solids at its depth (under a raft, lying `swimH` high), and `breathMax` is the seconds it can stay | `underwater`, `breathLeft` | 19i |
-| `forces: true` | the map moves it and it braces: a floor that carries (the map's `carry`), a current that takes a swimmer, and the wind (`map.wind`), which a crouch or the lee of a wall holds against | `force`, `forceBy`, `forceDir`, `carried`, `lee` | 19n |
+| `forces: true` | the map moves it and it braces: a floor that carries (the map's `carry`), a current that takes a swimmer, and the wind (`map.wind`): a crouch holds against twice as much of it, and the lee of a wall is out of it. A belt's speed goes with it through a jump | `force`, `forceBy`, `forceDir`, `carried`, `lee` | 19n |
 | `rollOn: true` | the roll a landing is rolled out of keeps the speed it came down with: the stick held its way, it is running as the roll ends; let go, it slows as it rolls and stands | `rolling`, `rollTime`, `rollTurn` | 19o |
 | `swingDive: true` | flung off a rope (`swingFrom`) it flies as a dive, facing the way it flies, until its feet come under it to land; into the water (`plunge`) it goes as a dive does | `swingDiveAt`, `swingDiveUp` | 19p |
 | `sidle: true` | on a shelf too narrow to walk, beside a wall and over a drop, it turns its back to the wall and shuffles along it, and does not step off; into a gap narrower than its shoulders it turns sideways and goes through, as thin as the gap | `sidling`, `squeezing`, `sidleShelf`, `sidleDrop`, `sidleSpeed`, `sidleOff`, `squeezeGap`, `squeezeSpeed` | 19q |
@@ -1024,26 +1024,26 @@ The line each starts on; the comment there is its manual.
  14889 19l. MOVER CROUCH SLIDE
  14982 19m. MOVER TURNING TO FACE
  15047 19n. MOVER FORCES
- 15142 17d. PERCEPTION
- 15207 19o. MOVER ROLLING ON
- 15258 19p. MOVER SWING DIVE
- 15291 19q. MOVER SIDLING AND SQUEEZING
- 15440 19r. RISE INTO STRIDE
- 15475 18. BULLETS
- 15555 20. AUDIO
- 15955 21b. BACKDROPS
- 16113 21c. PROPS
- 16250 21e. SHAPES
- 16795 21g. SOLID SHAPES
- 16953 21f. THE CORE LIBRARY
- 17021 21. UI
- 17589 21d. SHELL
- 18329 22. GPU LIGHTING (WebGPU)
- 18671 23. SESSIONS
- 19119 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 19360 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 19674 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 20288 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 15149 17d. PERCEPTION
+ 15214 19o. MOVER ROLLING ON
+ 15265 19p. MOVER SWING DIVE
+ 15298 19q. MOVER SIDLING AND SQUEEZING
+ 15447 19r. RISE INTO STRIDE
+ 15482 18. BULLETS
+ 15562 20. AUDIO
+ 15962 21b. BACKDROPS
+ 16120 21c. PROPS
+ 16257 21e. SHAPES
+ 16802 21g. SOLID SHAPES
+ 16960 21f. THE CORE LIBRARY
+ 17028 21. UI
+ 17596 21d. SHELL
+ 18336 22. GPU LIGHTING (WebGPU)
+ 18678 23. SESSIONS
+ 19126 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 19367 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 19681 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 20295 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -15049,18 +15049,23 @@ ACTIONS.faceTo = { beats: [['turn', 1]], mask: 'upper', fade: .1, out: .22, word
  *    floor tag or by the cell. new E.Mover({ forces: true }) has it; without it none of them moves it.
  *      a belt       a dry floor that carries takes a body on its feet at the floor's own speed, whatever it does
  *                   there: it walks on it as on any floor, and over the ground it goes at both speeds. It leaves a
- *                   belt with the belt's speed (a jump along it is longer) and lands on one at the speed it has over
- *                   it. Stepping on or off is a jolt: the floor's speed under its feet changes at once.
+ *                   belt with the belt's speed, which goes with it through the air over and above its own (a jump on
+ *                   the spot comes down where it stood on the belt, and a jump along it is longer), and it lands at
+ *                   the speed it has over the floor it lands on; a wall met in the air takes the belt's speed
+ *                   from it. Stepping on or off is a jolt: the floor's speed under its feet changes at once.
  *      a current    water that carries takes a swimmer at its own speed, afloat or under the surface, and a body
- *                   that wades (analog, with wade) at half of it.
+ *                   that wades (analog, with wade) at half of it. Set ashore by it, or wading out, there is no
+ *                   jolt: the water lets it go.
  *      the wind     map.wind, the air's speed. On its feet a wind slower than windHold (60) does not move it; a
  *                   faster one carries it at windGive (.3) of what is over. Crouched or on hands and knees it holds
- *                   against twice as much. In the air it is carried at windAir (.5) of the wind, and gliding at all
+ *                   against twice as much: a wind of 180 carries it at 36 standing and 18 crouched, and one of 120
+ *                   or less not at all. In the air it is carried at windAir (.5) of the wind, and gliding at all
  *                   of it. In the water, on a wall, hanging, on a pole, a rail, a rope or a ladder, lying knocked
  *                   down and in someone's hands, the wind does not move it.
  *      the lee      behind something as tall as its chest, within 20 upwind of it, it is out of the wind: lee goes
  *                   to 1 there, and the wind is nothing to it.
- *    carried is how fast the map moves it this step, [vx, vy], over and above its own speed. force is how hard it is
+ *    carried is how fast the map moves it this step, [vx, vy], over and above its own speed (in the air, the speed
+ *    of the belt it left is part of it). force is how hard it is
  *    pushed, 0 to 1: the wind against windFull (200), a current against carryFull (80), a belt's change of speed as
  *    the floor it rides (braceFull: 300 a second squared, section 17z). forceBy is 'wind', 'water' or 'belt', the
  *    hardest of them (null: none), and forceDir the way it pushes, an angle on the ground. The rig's state says brace
@@ -15076,22 +15081,23 @@ Object.assign(Mover.prototype, {
     return false;
   },
   // forces switched off (update's): no word of them
-  _fcOff() { this._fcG = undefined; this._fcWet = false; this.force = 0; this.forceBy = this.forceDir = null; this.lee = this._fcArm = 0; if (this.carried) this.carried[0] = this.carried[1] = 0; if (this._fcW) this._fcW[0] = this._fcW[1] = 0; if (this._fcA) this._fcA[0] = this._fcA[1] = 0; if (this._fcB) this._fcB[0] = this._fcB[1] = 0; },
+  _fcOff() { this._fcG = undefined; this._fcWet = false; this.force = 0; this.forceBy = this.forceDir = null; this.lee = this._fcArm = 0; if (this.carried) this.carried[0] = this.carried[1] = 0; if (this._fcW) this._fcW[0] = this._fcW[1] = 0; if (this._fcA) this._fcA[0] = this._fcA[1] = 0; if (this._fcB) this._fcB[0] = this._fcB[1] = 0; if (this._fcJ) this._fcJ[0] = this._fcJ[1] = 0; this._fcWd = false; },
   // the step's start (update's, after a solid has carried it): the map moves it, and it is told how hard
   _fcPre(dt, map) {
     const def = (v, d) => v === undefined ? d : v, g = !!this.onGround, wet = !!this.swimming, wade = !wet && this.wading > .02 ? Math.min(1, this.wading) : 0;
     const free = !(this.heldBy || this.thrown || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging);
     // ---- what is under it: a belt under its feet, a current round it (_fcB: how fast that carried it on its last step there; _fcA: how that changes)
     const D = map && map.carryAt && free && (g || wet) && !this.riding ? map.carryAt(this.x, this.y) : NO_CARRY, sh = wet ? 1 : 1 - .5 * wade, bx = D[0] * sh, by = D[1] * sh;
-    const B = this._fcB || (this._fcB = [0, 0]), a = this._fcA || (this._fcA = [0, 0]), k10 = Math.min(1, dt * 10);
-    if (!wet && !this._fcWet && free) {   // (its own speed is over the floor: it leaves a belt with the belt's speed too, and lands on one with what it has over it)
-      if (this._fcG === true && !g) { this.vx += B[0]; this.vy += B[1]; }
-      else if (this._fcG === false && g) { this.vx -= bx; this.vy -= by; }
+    const B = this._fcB || (this._fcB = [0, 0]), a = this._fcA || (this._fcA = [0, 0]), J = this._fcJ || (this._fcJ = [0, 0]), k10 = Math.min(1, dt * 10);
+    if (!wet && !this._fcWet && free) {   // (its own speed is over the floor: the speed of a belt it leaves goes with it through the air (_fcJ), and it lands with what it has over the floor it lands on)
+      if (this._fcG === true && !g) { J[0] = B[0]; J[1] = B[1]; }
+      else if (this._fcG === false && g) { this.vx -= bx; this.vy -= by; if (J[0] || J[1]) { this.vx += J[0]; this.vy += J[1]; } }
     }
-    const felt = g && this._fcG === true && !wet && !wade && dt > 0;   // (its feet feel the floor's speed change; in the air and in the water nothing jolts)
+    if (g || wet || !free) J[0] = J[1] = 0;   // (on a floor, in the water and with a hold on something, that is over)
+    const felt = g && this._fcG === true && !wet && !wade && !this._fcWet && !this._fcWd && dt > 0;   // (its feet feel the floor's speed change; in the air and in the water nothing jolts, and neither does the first dry step out of the water)
     a[0] += ((felt ? (bx - B[0]) / dt : 0) - a[0]) * k10; a[1] += ((felt ? (by - B[1]) / dt : 0) - a[1]) * k10;
     if (g || wet) { B[0] = bx; B[1] = by; }
-    this._fcG = g; this._fcWet = wet;
+    this._fcG = g; this._fcWet = wet; this._fcWd = wade > 0;
     // ---- the wind (_fcW: how fast it carries it, coming on and dying away at 320 a second squared)
     const W = map && map.wind, ws = W ? Math.hypot(+W[0] || 0, +W[1] || 0) : 0, wv = this._fcW || (this._fcW = [0, 0]); let blow = 0, wx = 0, wy = 0;
     if (ws > 1 && free && !wet && !(this.downed && g)) {
@@ -15104,11 +15110,12 @@ Object.assign(Mover.prototype, {
     } else this.lee = 0;
     if (free) { wv[0] = approach(wv[0], wx, 320 * dt); wv[1] = approach(wv[1], wy, 320 * dt); } else wv[0] = wv[1] = 0;
     // ---- it goes with them
-    /** carried: with forces (section 19n), how fast the map moves it this step, [vx, vy] in world units a second: a belt, a current and the wind together, over and above its own speed */
-    const C = this.carried || (this.carried = [0, 0]); C[0] = bx + wv[0]; C[1] = by + wv[1];
+    /** carried: with forces (section 19n), how fast the map moves it this step, [vx, vy] in world units a second: a belt, a current and the wind together, and in the air the speed of the belt it left, over and above its own speed */
+    const C = this.carried || (this.carried = [0, 0]); C[0] = bx + wv[0]; C[1] = by + wv[1]; if (J[0] || J[1]) { C[0] += J[0]; C[1] += J[1]; }
     if ((C[0] || C[1]) && dt > 0) {
       const x0 = this.x, y0 = this.y; this.x += C[0] * dt; this.y += C[1] * dt;
       if (map && map.collide && !(wet && this.z < 0)) map.collide(this);   // (under the surface the end of its step holds it to the bed, the shallows and the solids: section 19i)
+      if ((J[0] || J[1]) && (this.x - x0) * C[0] + (this.y - y0) * C[1] < (C[0] * C[0] + C[1] * C[1]) * dt * .5) J[0] = J[1] = 0;   // (a wall met in the air takes the speed of the belt it left)
       if (this.action && !this.action.done) { const c = this.action._rd || (this.action._rd = [0, 0, 0]); c[0] += this.x - x0; c[1] += this.y - y0; }   // (an action that moves it goes with it too)
     }
     // ---- how hard it is pushed, by what, and which way
