@@ -1019,27 +1019,27 @@ The line each starts on; the comment there is its manual.
  14435 19j. MOVER CARRYING BY WEIGHT
  14504 19k. MOVER BLADE DRAWN AND PUT AWAY
  14577 19l. MOVER CROUCH SLIDE
- 14659 19m. MOVER TURNING TO FACE
- 14724 19n. MOVER FORCES
- 14819 17d. PERCEPTION
- 14884 19o. MOVER ROLLING ON
- 14935 19p. MOVER SWING DIVE
- 14968 19r. RISE INTO STRIDE
- 15003 18. BULLETS
- 15083 20. AUDIO
- 15483 21b. BACKDROPS
- 15641 21c. PROPS
- 15778 21e. SHAPES
- 16323 21g. SOLID SHAPES
- 16481 21f. THE CORE LIBRARY
- 16549 21. UI
- 17117 21d. SHELL
- 17857 22. GPU LIGHTING (WebGPU)
- 18199 23. SESSIONS
- 18647 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 18888 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 19202 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 19816 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 14670 19m. MOVER TURNING TO FACE
+ 14735 19n. MOVER FORCES
+ 14830 17d. PERCEPTION
+ 14895 19o. MOVER ROLLING ON
+ 14946 19p. MOVER SWING DIVE
+ 14979 19r. RISE INTO STRIDE
+ 15014 18. BULLETS
+ 15094 20. AUDIO
+ 15494 21b. BACKDROPS
+ 15652 21c. PROPS
+ 15789 21e. SHAPES
+ 16334 21g. SOLID SHAPES
+ 16492 21f. THE CORE LIBRARY
+ 16560 21. UI
+ 17128 21d. SHELL
+ 17868 22. GPU LIGHTING (WebGPU)
+ 18210 23. SESSIONS
+ 18658 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 18899 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 19213 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 19827 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -14592,7 +14592,9 @@ ACTIONS.unsheathe = { beats: [['reach', .16], ['grip', .09], ['out', .26]], mask
  *      a bar      with clearance (section 19h) it is slideH high while it slides (its hands and knees' height: 12),
  *                 so it goes under what it would crawl under, faster than it runs. Under something too low to stand
  *                 under it slides on, button or no, until it is out or has stopped; stopped there, it is on hands and
- *                 knees, as section 19h has it.
+ *                 knees, as section 19h has it. And it slides on to one: with the button let go, a bar on its way
+ *                 that it can slide under, no farther off than its speed still carries it, keeps it down, so a tap
+ *                 well before a bar goes under it.
  *    The rig's state says slideOn: 'hip' (as a hill's slide says 'seat') and hipSlide; E.ACTIONS.hipSlide is the pose
  *    (section 11c): down on the right hip, the left leg out ahead, the right folded under it, the trunk leant back on
  *    the right hand, the left arm out for balance.
@@ -14615,7 +14617,7 @@ Object.assign(Mover.prototype, {
       this.hipSliding = false; this.crouch = false; this._csJ = true; return false;
     }
     const H0 = this._clH0 || this.h, under = !!this.clearance && !!this._clRoom && this._clRoom(map, 0, H0, this.r + 2) < H0;   // (under what it cannot stand up under: section 19h)
-    if (sp < 6 || (!under && (sp < def(this.slideEnd, this.walk) || (!held && this._csT >= def(this.slideMin, .3))))) { this.hipSliding = false; this.crouch = held; return false; }   // (up on its feet, with the speed it has left)
+    if (sp < 6 || (!under && (sp < def(this.slideEnd, this.walk) || (!held && this._csT >= def(this.slideMin, .3) && !this._csAhead(map, H0, sp))))) { this.hipSliding = false; this.crouch = held; return false; }   // (up on its feet, with the speed it has left; not short of a bar it is sliding to)
     let vx = this.vx, vy = this.vy; const d = Math.max(0, sp - def(this.slideDrag, 90) * (this.traction && this._trF ? this._trF(map) : 1) * dt) / sp; vx *= d; vy *= d;
     const len = Math.hypot(mx, my), s1 = Math.hypot(vx, vy);
     if (len > .08 && s1 > 1) {   // the stick, across the way it goes, turns it
@@ -14628,6 +14630,15 @@ Object.assign(Mover.prototype, {
     if (this.hitWall) { this.vx = (this.x - x0) / dt; this.vy = (this.y - y0) / dt; }   // (a wall takes the speed that went into it)
     if (!this.onGround || this.inHazard) { this.hipSliding = false; this._peak = this.z; }   // (off an edge it flies on with the speed it has; over deep water the water has it)
     return true;
+  },
+  // is there, on the way it slides and within what its speed still carries it, something it can slide under and could
+  // not stand under? (with clearance, section 19h: the slide goes on to it, the button let go)
+  _csAhead(map, H0, sp) {
+    if (!this.clearance || !this._clRoom || !(sp > 1)) return false;
+    const def = (v, d) => v === undefined ? d : v, end = def(this.slideEnd, this.walk), drag = Math.max(1, def(this.slideDrag, 90) * (this.traction && this._trF ? this._trF(map) : 1));
+    const reach = (sp * sp - end * end) / (2 * drag), ux = this.vx / sp, uy = this.vy / sp, r = Math.max(1, this.r || 5), low = this._csH();
+    for (let d = r; d <= reach; d += r) { const room = this._clRoom(map, 0, H0, this.r, this.x + ux * d, this.y + uy * d); if (room < H0) return room >= low; }   // (the first thing over its way: one too low to slide under does not keep it down)
+    return false;
   },
   // how tall it is in the slide, with clearance (section 19h): slideH, or its hands and knees' height
   _csH() { const def = (v, d) => v === undefined ? d : v, H0 = this._clH0 || this.h; return Math.min(H0, def(this.slideH, Math.min(def(this.crouchH, 20), def(this.crawlH, 12)))); },
