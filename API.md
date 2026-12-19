@@ -355,6 +355,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 
 | Option, off until you give it | What the body does | Read, set | Section |
 |---|---|---|---|
+| `mass: 2`, `size: 1.6`, `moves: ['ledge', 'roll']` or `{ roll: false }` (the Platformer's too) | how heavy (1): it starts, stops, turns, rolls and lands √mass slower and a blow throws it less, its speeds and jumps stay; how big (1): its holds in its own units; what it can do: nothing else starts. `rigState()` tells the figure | `can('ledge')`, before a prompt or a try | 11m |
 | `climbAny: true` | climbs any wall: jump at it, up the screen is up the wall, jump leaps up, crouch (or down at its foot) lets go (`climbMax: 30`: low roofs too) | `wall` | 17c |
 | `glide: true` | a jump press in the air opens a glide; a press, the ground or a wall ends it | `gliding`, `lift` (an updraft) | 17c |
 | `staminaMax: 100` | climbing, gliding and sprinting spend it, standing refills it | `stamina`, `exhausted`, `tire` | 17c |

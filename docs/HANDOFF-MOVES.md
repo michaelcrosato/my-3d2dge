@@ -842,6 +842,19 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   body lists what it can do, and a move it cannot do never starts. The lists are the BODY CONTRACT's, which is there;
   two of the three bodies are no Humanoid and take each new state in a rig of their own
   ([What every part stands on](#what-every-part-stands-on), 5); 0.6 comes first.
+  *Built (Progress):* section 11m, the full engine; its header is the manual. Three words said to the body, options and fields of both: `mass`, `size`, `moves`; `hero.can(name)` asks; `rigState` tells the figure the first two where they are not 1, so
+  another screen's figure has them too, and Codex and Dan ease by the mass in their own rigs. Three laws do all of mass: what its legs do takes √mass as long and gives √mass as far; another's push leaves 2M / (M + m) of itself; what flies, falls,
+  hangs or floats has no mass in it. Measured at .5, 1, 2 and 4, the analog body (1 is the body there was): to a run .25, .35, .50 and .70 s; a sprint to a stand .21, .30, .42, .59; thrown about at a run .43, .61, .86, 1.22; a roll .42, .60, .85,
+  1.20; a climb up .64, .90, 1.27, 1.80; a stagger's shove 41, 31, 16 and 7 units. Every top speed and every jump the same to the last digit, for a level is built on them; with one tile of run-up the heaviest jumps .7 of 53 short.
+  **What measuring did not bear out:** a heavy walk is no slower of step (the speed is the level's, the leg as long as it was): its feet are down longer, under hips that ride lower and sink further (2.3 units a step at 4, 1.5 at 1), and it goes over the
+  foot that bears it. Bank, lean, stiffness and damping want no word: a slower turn leans less, and every spring of the figure's runs on the one clock. And a body cannot say "this hit is a stagger to me": what a hit is stays the hit's, only its shove changes.
+  **The sizes.** The figure was nearly free of its size in its natural gait; the body was not: told r and h alone, at 2 it caught neither a lip at its own reach nor a rail, and its rope ended 18 of its own units under its hands; at .5 its hands were 23
+  short of the lip it hung from. `size` mends both, and only where it is said, since sized figures and wide bodies stand in games: of 498 states a figure of size 2 stood otherwise in 125, now in 12 (a slope's, a slide's given no length). Given its
+  speeds times its size it runs joint for joint as at 1. The level's, at any size: speeds, the jump, `step`,
+  `climbMax`, `vault`, `hopMax`, `rollAt`, `hurtAt`, `E.HEIGHTS`. **The lists.** `moves: ['ledge', 'roll']` is all it can do, `moves: { roll: false }` all but that; what it can not never starts, whoever asks, and what would have followed does. Emberdeep's
+  units have had a `mass` of the same meaning all along, its hero 1.6: the engine minds a mass only where one of its own bodies was told one. Of 54 of the engine's states the Wanderer shows 53, Codex and Dan 21 each: their lists (`21-codex.js`,
+  `22-char-dan.js`) are of those and of what has a stand-in, the playground's to read, and `checkRig` asks no more of them. **Seen at 30 to 40 pixels:** a start, a stop, a turn, a landing, a roll and a blow tell 4 from 1 and 1 from .5 at once; an even run
+  tells 4 and hardly 2; a stand tells 4 alone. `tools/moves/mass.mjs`.
 - **B12. Tools to judge motion** (all four): in the playground, slow motion and a step at a time; the skeleton over the
   figure, its phase, its layers' weights, its contacts and its locked feet drawn (Grok, Astra); the same move in all
   four views side by side at real size (Carbon); checks that need no pixels (a locked foot's drift, a hand's distance
@@ -1901,6 +1914,8 @@ has to say, the game does), P reads them.
 | `work` | 0 to 1, never 0 | on a knee (with `pose: 'kneel'`), its hands at work: how far through one turn of them; with `lookAt`, down at them (`E.ACTIONS.work`) | H5 |
 | `guardHit`, `guardHitFrom` | 0 to 1; radians, + to its right | a blow has met its guard: the blow's weight, for .3 s, and where it came from (not said from dead ahead): the knees give (`E.REACTIONS.guardHit`) | G6 |
 | `parry` | 0 to 1, never 0 | it has parried a blow: how far through the .35 s it shows (`E.ACTIONS.parry`, the wider shape) | G6 |
+| `mass` | .1 to 16, never 1 | how heavy the body is, while that is not 1: the figure's springs, its landing and its walk go by it (section 11m) | B11 |
+| `size` | .1 to 16, never 1 | how big the body is, while that is not 1: the figure is that big, and every length of its state is the world's (section 11m) | B11 |
 | `seat`; `astride` | units; `true` | on a seat (`hero.sit`): how far under the seat's top its feet rest, so how high its hips are over its feet; a leg down each side (`E.ACTIONS.seat`) | F14 |
 | `seatLean`, `seatBank` | radians, never 0 | how the ride throws a seated body: + forward (it brakes), - back (it gathers speed); + toward its right, into a turn; .3 at the most | F14 |
 | `seatGive` | units, never 0 | how far the seat is over (+) or under where it rides, a horse's gait: its hips go with it and its back takes it up; 2 at the most | F14 |
@@ -2010,6 +2025,11 @@ on. The table under the lists is what was there before the work was shared out.
   into the yard's hill: `yardGround` lets the ground go to 32 from his height on a slope (the steep ramp's whole height), and the side course's figure is told its `ground`. The bench has three more reactions (`reactSlope`, `reactStart`, `reactStop`).
 - E8's pose, E7, E1 and the pose of D6's `duck`: #470. The switch: none for `swimPitch` and `surface` in the ground views; `frame` for the rest. For TM: lines of it stand in 16b, 16c, 17b, 17c, 17i, 17j (`_lgAir`'s tests are split so that a jump can ask them ahead) and 19i, and the Mover's plain steering is a method now (`_steer`, section 17), so that the look ahead flies by it; a move of the
   body may give `framed: {...}` beside `state`. For IY: all of it shows at the stations there are (`dive`, `bank`, `grip`, `beams`); the bench has two more actions (`swimPitch`, `surface`).
+- B11, what a body is (section 11m): #PRB11. `mass`, `size` and `moves` on both bodies, and `can(name)`: no switch, each is as it was until it is said. For TM: lines of it stand in 16b to 16d, 16f, 16h, 17 to 17c, 17e, 17f, 17h to 17j, 17l to 17p, 17s, 17u, 19b, 19d, 19f, 19h, 19l, 19n, 19o, 19q, 19s to 19v, 19x to 19z and 24. What a new
+  move's legs do in a time of its own takes `* (this._mk || 1)` where its option is left out, and an entry of `E.ACTIONS` says `legs: true`; a length of its arms or legs takes `* (this._su || 1)`; the switch of a new move goes into `MOVER_MOVES` (17c) or `PLAT_MOVES` (16b), and
+  `play` may answer null for a body that has not the move. For IY: two lines give the yard's bodies and the side course's what their character says (`const C = characterOf(PGH);`, then `m.mass = C.mass; m.moves = C.moves;` in `makeMover`, and
+  `mass: C.mass, moves: C.moves` in the side course's `new E.Platformer`): Codex is 2, Dan .7, and the two lose there what their rigs have no pose for (walls, poles, ladders, acrobatics, crawling, cover and the rest), so it is the owner's word first. A station can ask
+  `mover.can('poles')` before it says what to press, and a row of the menu that sets `mover.mass` (.5, 1, 2, 4) and `mover.size` shows it best.
 - B13, crowds: #468. No switch: the same picture for less, in section 9 (nobody's). Nothing in the figure, and no word to say. Where a game has dozens on the screen at once and some matter little,
   `{ every: 3, key: t }` on `r.actor` is the one word there is (section 9, A CROWD).
 
