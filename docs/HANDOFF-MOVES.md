@@ -729,7 +729,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   (with `hitFrom` and `hitK`; the trunk's flinch, its arms are G8's still), `brace`, `jolt` and `headHit`. C8, G2 to G5 and G8 each add a line there,
   and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now; a foot's with a mask of
   its own in `E.MASKS`). A new word that is an angle goes into the `angles` of `E.Hub`'s track too (`engine/modules/hub.js`), as its three are. Nothing here moves a foot: a
-  wider stance, a step or a hop is B7's and the rules'. The landing stays the solve's till C2's curve has its pose. `tools/moves/react.mjs`.
+  wider stance, a step or a hop is B7's and the rules'. The landing's pose, over the solve's, is section 11h's. `tools/moves/react.mjs`.
   *In the playground (#431):* the bench has the four after its actions (`reactHurt`, `reactHeadHit`, `reactBrace`,
   `reactJolt`). Played, one is a call on his figure (`rig.react`) from the side chosen, light, middling and full in
   turn; the bench's third control takes the next side (ahead, his right, behind, his left).
@@ -1568,6 +1568,7 @@ has to say, the game does), P reads them.
 | `climbSlide` | `true` | with `climb`: sliding down, holding on | E4 |
 | `rungZ` | world units | with `rungs`: how far its feet are above the rung under them (0 to `rungs`) | E4 |
 | `overTop` | 0 to 1 | going over a ladder's top, or coming down from it: 0 on the rungs, 1 standing on the top | E4 |
+| `ladder` | world units | with `rungs` or `overTop`: how far ahead of its middle the ladder stands (`hangZ` beside `rungs`: the ladder's top over its feet) | E4 |
 | `plunge` | `'feet'`, `'dive'`, `'flop'` | how it goes into the water, until it swims | E5 |
 | `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points | E8 |
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |

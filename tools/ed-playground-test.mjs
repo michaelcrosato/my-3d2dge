@@ -1538,7 +1538,7 @@ await put(264, 296, 0, 0); await page.waitForTimeout(400);
 let a = await acts();
 check(['climbUp', 'climbJump', 'vault', 'hopDown', 'roll', 'getUp', 'takedown', 'pgDrink', 'pgKneel'].every(n => a.names.includes(n)) && a.name === a.names[0] && !a.on && !a.hold, `the bench has every action of the engine's, and the page's own two (${a.names.join(' ')}; chosen: ${a.name})`);
 // the semicolon chooses the next, the apostrophe plays it: a roll, where he stands
-for (let i = 0; i < 12 && (await acts()).name !== 'roll'; i++) { await page.keyboard.press('Semicolon'); await page.waitForTimeout(60); }
+for (let i = 0; i < a.names.length && (await acts()).name !== 'roll'; i++) { await page.keyboard.press('Semicolon'); await page.waitForTimeout(60); }
 a = await acts(); let w = played('roll'); await page.keyboard.press('Quote'); let r = await w;
 check(a.name === 'roll' && r.beats.join() === 'roll,rise' && Math.abs(Math.hypot(r.x - a.x, r.y - a.y) - 34) < 3 && r.ms > 350 && r.ms < 1200, `the semicolon goes on to the next action and the apostrophe plays the one chosen: a roll, its two beats, 34 units the way he faces (${r.beats.join(' ')}; ${Math.hypot(r.x - a.x, r.y - a.y).toFixed(1)} units in ${(r.ms / 1000).toFixed(2)} s)`);
 await standing();
