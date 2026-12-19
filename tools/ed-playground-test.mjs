@@ -544,6 +544,20 @@ const d68 = await landed(48, 68), d68b = await landed(48, 68, true);
 check(d68.roll && !d68.hurt && d68b.land >= 1 && !d68b.roll && !d68b.hurt, `off the fourth, 68, he rolls out of it at a run; with the stick pulled back in the air a hand goes to the ground (${d68b.land.toFixed(2)})`);
 const d80 = await landed(46, 80);
 check(d80.hurt && d80.land > d68b.land && !d80.roll, `and off the highest he lands hard, with no roll (${d80.land.toFixed(2)})`);
+// C4's rule (#380: the yard's body is made with walkOff): he says when his feet have left the ground with no jump
+// (mover.offEdge), all the way down, and never on a jump's way down. There is nothing to see of it until its pose
+const edge = jump => ev(jump => new Promise(done => { const I = __ed.game.input, t0 = performance.now(); let left = false, said = 0, air = 0, pressed = false;
+  Object.assign(__ed.PG.inYard.mover, { x: 53 * 16, y: 24, z: 24, vx: 0, vy: 0, vz: 0, facing: Math.PI / 2 });
+  const end = r => { I.hold('down', false); I.hold('jump', false); done(r); };
+  setTimeout(() => { I.hold('down', true);
+    (function look() { const m = __ed.PG.inYard.mover;
+      if (jump && !pressed && m.onGround && m.y > 40) { pressed = true; I.hold('jump', true); setTimeout(() => I.hold('jump', false), 150); }
+      if (!m.onGround) { left = true; air++; if (m.offEdge) said++; }
+      if (left && m.onGround && m.z < 1) return end({ air, said, pressed });
+      if (performance.now() - t0 > 8000) return end(null); requestAnimationFrame(look); })(); }, 300); }), !!jump);
+const e1 = await edge(false); await standing(); await page.waitForTimeout(250);
+const e2 = await edge(true); await standing(); await page.waitForTimeout(250);
+check(!!e1 && e1.air > 3 && e1.said === e1.air && !!e2 && e2.pressed && e2.air > 3 && e2.said === 0, `C4: off a top at a run he says he has gone off an edge with no jump, all the way down, and never on a jump's way down (${e1 && e1.said} of ${e1 && e1.air} looks in the air; ${e2 && e2.said} of ${e2 && e2.air})`);
 await ev(() => { __ed.PG.spot('drops'); }); await page.waitForTimeout(300);
 const up = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), seen = []; let jt = 0;
   Object.assign(__ed.PG.inYard.mover, { x: 56 * 16 + 8, y: 40, z: 0, vx: 0, vy: 0, facing: Math.PI }); I.hold('left', true);
