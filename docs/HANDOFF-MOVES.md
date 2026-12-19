@@ -1422,6 +1422,7 @@ on. The table under the lists is what was there before the work was shared out.
 - C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's.
 - C2, the rule (a landing as hard as the speed it met the ground with, on one curve): #376. The switch: `landBySpeed` (`new E.Mover({ landBySpeed: true })`); `landFrom`, `landHand`. The rig's `land` takes every value from 0 to 1.5; the pose is P's.
+- C4, the rule (it says when it has gone off an edge with no jump): #380. The switch: `walkOff` (`new E.Mover({ walkOff: true })`). The rig's state says `offEdge: true` while it falls free; nothing beside it; the pose is P's.
 
 ### IY
 
