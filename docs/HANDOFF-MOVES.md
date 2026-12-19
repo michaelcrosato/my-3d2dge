@@ -1425,7 +1425,7 @@ on. The table under the lists is what was there before the work was shared out.
 - C4, the rule (it says when it has gone off an edge with no jump): #380. The switch: `walkOff` (`new E.Mover({ walkOff: true })`). The rig's state says `offEdge: true` while it falls free; nothing beside it; the pose is P's.
 - D1, slopes in the ground views, in both editions: #382. The switch: a wall type with `slope` (`types: { 5: { h: 24, slope: 'e' } }`; `h0` for the next cell of a hill); a map with none is what it was. New: `map.topAt`, `map.slopeAt`, `map.slopes`. The rig's state says `grade` and `camber` on one; the gait is P's (D2).
 - D3, the rule (past the steepest grade it walks, it sits down and slides): #385. The switch: `hillSlide` (`new E.Mover({ hillSlide: true })`); `steep`, `scrabble`, `seatPull`, `seatTop`, `seatTurn`, `seatBrake`, `seatGrip`; a slope's type may say `slide: true` or `slide: false`. The rig's state says `slideOn: 'seat'` beside today's `sit`; the pose is P's.
-- D4, the rule (slippery ground: the map's grip, and a body that minds it): #386. The map: `friction` by floor tag and by wall type, `map.frictionAt`. The switch: `traction` (`new E.Mover({ traction: true })`); `slipGain`, `slipEase`, `slipDown`. The rig's state says `slip`, and down `slip: 1` beside today's `sit`; the pose is P's.
+- D4, the rule (slippery ground: the map's grip, and a body that minds it): #387. The map: `friction` by floor tag and by wall type, `map.frictionAt`. The switch: `traction` (`new E.Mover({ traction: true })`); `slipGain`, `slipEase`, `slipDown`. The rig's state says `slip`, and down `slip: 1` beside today's `sit`; the pose is P's.
 
 ### IY
 
