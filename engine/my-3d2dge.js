@@ -8912,6 +8912,8 @@ E.Action = Action;
  *    shore and climbs out onto a low bank on a jump press (swimming, splash): section 17i.
  *    IN THE AIR (airSteer: true) it keeps its speed and steers by what it committed to: a sprint's jump is a sprint
  *    long, the stick bends its flight, a long jump or a dive steers little: section 17t.
+ *    LANDINGS (landBySpeed: true) are as hard as the speed it met the ground with, on one curve, where they were one
+ *    of three by how far it fell: a jump bends its knees, a long drop puts a hand down or rolls: section 17u.
  *    LEDGES (ledge: true): a jump that falls just short of a ledge is caught: it hangs from the lip (hanging), shimmies
  *    along it, pulls up, lets go or kicks away, and lowers itself from an edge it steps off at a walk: section 17j.
  *    POLES (poles: [{ x, y, z, h, r }]): a jump at a pole takes hold of it (onPole): it climbs, slides down, goes
@@ -9009,7 +9011,10 @@ class Mover extends Body {
      *  the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes
      *  a tap a hop; undefined, or 1: a press is the whole jump); airSteer: in the air it keeps its speed and steers by
      *  what it committed to (true; section 17t), airDrag: how fast it slows there with the stick let go (65 a second),
-     *  airTurn: how fast its facing comes round to the stick there (6 radians a second) */
+     *  airTurn: how fast its facing comes round to the stick there (6 radians a second); landBySpeed: it lands as
+     *  hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth
+     *  under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the
+     *  roll (64) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -9203,13 +9208,15 @@ class Mover extends Body {
       const L = typeof this.lift === 'function' ? this.lift(this) : this.lift; this.gravity = 0;
       this.vz = approach(this.vz, L > 0 ? L : -this.glideSink, 900 * dt); this._peak = this.z;   // (the sail bites at once)
     }
+    const was = this.landBySpeed ? [this.vz, this.gravity, this.z, dt] : null;   // (what it comes down with: a landing by its speed, section 17u)
     super.update(dt, map); this.gravity = g0;
     if (up ? this.z <= HEIGHTS.step && (wasOver || over()) : wasOver) this.inHazard = true;   // (over it before the step, or come down onto it in this one; already in it, off a wall it climbed down: the step puts it ashore)
     if (!this.onGround) this._peak = Math.max(this._peak, this.z);
     else if (!before || this.landed) {
       const fall = this._peak - this.z, soft = (!!this.acrobatics && !!this._acLand && this._acLand(fall)) || !!this.holding || this.stun > 0 || !!this.downed || !!this.bonking; this.fell = fall > 1 ? fall : 0;   // (soft: a trick's own landing, or a jump no lower than it took off: section 17e; no roll with its hands full, or knocked)
       this._leap = false;
-      if (fall >= this.hurtAt) { this.hurt = true; this._land = 1.2; }
+      if (was && this._lwLand) this._lwLand(fall, soft, was, map);   // (one curve of the speed it met the ground with: section 17u)
+      else if (fall >= this.hurtAt) { this.hurt = true; this._land = 1.2; }
       else if (!soft && !this.inHazard && fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35), map });
       else if (fall >= this.rollAt) this._land = this.analog && soft && !this.holding && !(this.stun > 0) && !this.downed ? .4 : 1;   // (an analog body lands its own jump lightly: section 17q)
       else if (fall > 6) this._land = .4;
@@ -10994,6 +11001,41 @@ Object.assign(Mover.prototype, {
   _asRig() {
     const mx = this._lvX || 0, my = this._lvY || 0;
     return !this.onGround && !this._leap && Math.hypot(mx, my) > .08 && this._asK() > 0 ? { steer: angDiff(this.facing, Math.atan2(my, mx)) } : null;
+  }
+});
+
+/* =============================================================================
+ * 17u. MOVER LANDING BY SPEED  how hard the ground views' body lands: one curve of the speed it met the ground with.
+ *    new E.Mover({ landBySpeed: true }) has it; without it a landing is one of three, by how far it fell: light over 6,
+ *    a hand to the ground from rollAt (26: every whole jump), hard from hurtAt; and from rollAt, landed on the move, a
+ *    roll (with no acrobatics, every whole jump at a run).
+ *      how hard   the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall
+ *                 that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up
+ *                 in the same line. A step down, a hop, a jump (.5) and a drop bend its knees more and more; from 1 a
+ *                 hand goes to the ground. A jump cut short lands lighter than a whole one, a body thrown down harder
+ *                 than its fall, and a glide like a step: what counts is its speed, not where it fell from. A trick's
+ *                 own landing says its own, as ever (a pound: 1.1)
+ *      the roll   landed on the move from 1 on, it rolls out of it (where it did: not a trick's own landing, with its
+ *                 hands full, or knocked); under 1 it runs on
+ *      hurt       fell and hurt are as ever, by how far it fell (hurtAt: the game's rule), and a hurt landing is 1 at
+ *                 the least, and no roll
+ *    In a section of its own: a copy whose game never writes landBySpeed can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // how hard a landing is that meets the ground as a fall of `drop` does (0 to 1.5: the rig's land)
+  _lwK(drop) {
+    const a = this.landFrom === undefined ? 3 : this.landFrom, b = this.landHand === undefined ? 64 : this.landHand;
+    return clamp((drop - a) / Math.max(1e-6, b - a), 0, 1.5);
+  },
+  // it landed (_fall's; fall: from its peak; soft: no roll; was: its speed up, its gravity and its height before the
+  // step, and the step's length): in place of the three
+  _lwLand(fall, soft, was, map) {
+    const vz0 = was[0], g = was[1], dt = was[3], v1 = g * dt - vz0, part = v1 > 0 ? clamp((was[2] - this.z) / (v1 * dt), 0, 1) : 0;   // (part: how far into the step it touched)
+    const met = Math.max(0, g * dt * part - vz0), drop = met * met / (2 * (this.gravity || 1)) + (g ? met * dt / 2 : 0);   // (the speed it met the ground with, and the fall that gives it: the half step is the stepping's own lag, so a plain fall of 64 is worth 64 at any step)
+    const k = this._lwK(drop), sp = Math.hypot(this.vx, this.vy);
+    if (fall >= this.hurtAt) { this.hurt = true; this._land = Math.max(1, k); }
+    else if (!soft && !this.inHazard && k >= 1 && sp > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, sp * .35), map });
+    else this._land = k;
   }
 });
 

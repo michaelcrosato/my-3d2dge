@@ -19,8 +19,6 @@
   (`git show c90d6af:docs/HANDOFF-MUSEUM.md`, 8); 52in1's hold, storage in 52in1's frame, the way home from the starters,
   tried marks, the hub's back (`git show c90d6af:docs/HANDOFF-FRONT.md`, 8: questions 2, 3, 5, 6 and 10).
 - **The plan that replaces co-op** (`git show c90d6af:docs/HANDOFF-FINISH.md`, B3), and the agent's Part C after your answers.
-- **Built files in git:** stop committing what the build writes (`dist/`, `examples/`, `index.html`), and let GitHub build
-  and publish it? Until then every change commits its rebuild.
 - **The agent edition:** keep it or retire it? It is a copy of the engine cut down by hand, and every fix is ported to it
   by hand. Until then it is kept in step.
 - **A docs pass:** `README.md`'s long tour, `API.md` and `AI_GUIDE.md`, the controls notes, `docs/STANDARD-FEATURES.md` and
