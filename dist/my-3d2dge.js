@@ -37,7 +37,7 @@ plays in every classic view.
 For a game in one file, paste both scripts into the page, with a backslash before the slash of any closing script tag inside them.
 
 ## Quick start: a complete game
-```js full-quickstart
+```js quickstart
 (() => {
 const E = My3D2dge;
 const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'iso', views: ['iso', 'threequarter', 'brawler'], input: 'THIRDPERSON' });
@@ -124,7 +124,7 @@ game.start({ scene: 'title', scenes: { title, play, end } });
 ```
 
 ## Quick start: a side-scroller
-```js full-sidescroller
+```js sidescroller
 (() => {
 const E = My3D2dge;
 const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', views: ['side', 'brawler'], input: 'PLATFORMER' });
@@ -760,7 +760,7 @@ A painted backdrop per scene (`r.overlay`), the speaker's rig large (`rig.drawPo
 and `E.Dialog` for the lines and choices (`talk.say(lines, { name, portrait, choices, onChoice })`); the script is the game's data, its flags the routes.
 Keep what was said for a backlog, turn the pages on a timer for auto and at once for skip (choices still wait), and save to `E.store`.
 
-**Real-time strategy (Dune II, Warcraft II, Command & Conquer, StarCraft).** The full engine's pointer; the rules and the camera are the game's.
+**Real-time strategy (Dune II, Warcraft II, Command & Conquer, StarCraft).** The pointer is the engine's; the rules and the camera are the game's.
 - Kinds are data (a unit's hp, speed, attack, range, sight, cost and time; a building's size, what it makes; a resource's amount).
   A building blocks its cells (`map.block`), so the `FlowField` each order walks goes round it.
 - The camera: keys, the screen's edge (`input.pointer()`) and a drag on open ground (`input.pan()`) move its focus (`game.focus`), kept inside the map.
@@ -954,108 +954,108 @@ The line each starts on; the comment there is its manual.
   1808 5. INPUT
   2653 6. PIXEL FONTS
   2832 6b. LANGUAGES
-  3121 7. LIGHTING
-  3230 8. PARTICLES
-  3346 9. RENDERER
-  3925 10. GAME
-  4705 10b. STANDARD FEATURES
-  4920 10c. BOOT
-  5072 10e. PATHS
-  5126 10i. CAMERA WINDOW AND FRAMING
-  5153 10j. PLAYERS AND SPLIT SCREEN
-  5321 10l. MORE INPUT
-  5383 11. HUMANOID RIG
-  6844 11b. HEAD TURN
-  6934 11c. ACTIONS
-  7296 11d. CARRY
-  7385 11e. REACTIONS
-  7502 11p. THE MOVES' POSES
-  7789 11f. GESTURES
-  7892 11g. THE FIRST STEP
-  7937 11h. HAND TO HAND
-  7982 11i. FEET THAT STAY PUT
-  8086 11j. CONTACTS
-  8215 12. BLOB RIG
-  8315 13. TILE MAP
-  9035 13c. SLOPES
-  9162 13d. GRIP
-  9179 13e. WATER WITH DEPTH
-  9210 13f. CARRY AND WIND
-  9245 13b. MATERIALS
-  9511 14. FLOW FIELD
-  9656 15. TEXTURE HELPERS for floorTex functions
-  9719 16. PLATFORM MAP
- 10146 16b. PLATFORMER
- 10352 16c. TRAVERSAL
- 11134 16d. PLATFORMER HITS
- 11213 16e. PLATFORMER STOMPS
- 11268 16f. PLATFORMER TWIRL
- 11404 16g. PLATFORMER SLIPPING GRIP
- 11443 16h. PLATFORMER BREAKFALL
- 11492 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11520 17. BODY
- 11588 17b. ACTIONS
- 11739 17c. MOVER
- 12397 17e. MOVER ACROBATICS
- 12563 17f. MOVER HANDS
- 12676 17g. MOVER REACTIONS
- 12793 17h. MOVER HITS
- 12865 17i. MOVER SWIMMING
- 12971 17j. MOVER LEDGES
- 13110 17k. MOVER STOMPS
- 13174 17l. MOVER TWIRL
- 13231 17m. MOVER SHOVES
- 13346 17n. MOVER SWING
- 13489 17o. MOVER POLES
- 13667 17p. MOVER RAILS
- 13822 17q. MOVER ANALOG
- 13958 17r. MOVER JUMP BY THE BUTTON
- 13988 17s. MOVER BONK
- 14057 17t. MOVER AIR STEERING
- 14111 17u. MOVER LANDING BY SPEED
- 14146 17v. MOVER OFF AN EDGE
- 14169 17w. MOVER ON A SLOPE
- 14185 17x. MOVER DOWNHILL SLIDE
- 14269 17y. MOVER TRACTION
- 14323 17z. MOVER BRACING
- 14363 19. MOVER SLIPPING GRIP
- 14408 19b. MOVER LADDERS
- 14600 19c. PLUNGE
- 14669 19d. MOVER STUMBLE
- 14749 19e. MOVER HOT GROUND
- 14815 19f. MOVER BREAKFALL
- 14849 19g. MOVER HITS BY SIDE AND WEIGHT
- 14902 19h. MOVER CLEARANCE
- 14983 19i. MOVER UNDER THE WATER
- 15086 19j. MOVER CARRYING BY WEIGHT
- 15155 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15228 19l. MOVER CROUCH SLIDE
- 15321 19m. MOVER TURNING TO FACE
- 15386 19n. MOVER FORCES
- 15489 17d. PERCEPTION
- 15554 19o. MOVER ROLLING ON
- 15605 19p. MOVER SWING DIVE
- 15638 19q. MOVER SIDLING AND SQUEEZING
- 15788 19s. MOVER COVER
- 15958 19t. MOVER BUMPING INTO PEOPLE
- 16030 19u. MOVER STARTLED, AND LOOKING BACK
- 16122 19v. MOVER KNEELING TO WORK
- 16205 19r. RISE INTO STRIDE
- 16240 18. BULLETS
- 16320 20. AUDIO
- 16720 21b. BACKDROPS
- 16878 21c. PROPS
- 17015 21e. SHAPES
- 17560 21g. SOLID SHAPES
- 17721 21f. THE CORE LIBRARY
- 17789 21. UI
- 18357 21d. SHELL
- 19097 22. GPU LIGHTING (WebGPU)
- 19439 23. SESSIONS
- 19887 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 20128 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 20442 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 21056 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  3119 7. LIGHTING
+  3228 8. PARTICLES
+  3344 9. RENDERER
+  3923 10. GAME
+  4703 10b. STANDARD FEATURES
+  4918 10c. BOOT
+  5070 10e. PATHS
+  5124 10i. CAMERA WINDOW AND FRAMING
+  5151 10j. PLAYERS AND SPLIT SCREEN
+  5319 10l. MORE INPUT
+  5381 11. HUMANOID RIG
+  6842 11b. HEAD TURN
+  6932 11c. ACTIONS
+  7294 11d. CARRY
+  7383 11e. REACTIONS
+  7500 11p. THE MOVES' POSES
+  7787 11f. GESTURES
+  7890 11g. THE FIRST STEP
+  7935 11h. HAND TO HAND
+  7980 11i. FEET THAT STAY PUT
+  8084 11j. CONTACTS
+  8213 12. BLOB RIG
+  8313 13. TILE MAP
+  9033 13c. SLOPES
+  9160 13d. GRIP
+  9177 13e. WATER WITH DEPTH
+  9208 13f. CARRY AND WIND
+  9243 13b. MATERIALS
+  9509 14. FLOW FIELD
+  9654 15. TEXTURE HELPERS for floorTex functions
+  9717 16. PLATFORM MAP
+ 10144 16b. PLATFORMER
+ 10350 16c. TRAVERSAL
+ 11132 16d. PLATFORMER HITS
+ 11211 16e. PLATFORMER STOMPS
+ 11266 16f. PLATFORMER TWIRL
+ 11402 16g. PLATFORMER SLIPPING GRIP
+ 11441 16h. PLATFORMER BREAKFALL
+ 11490 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11518 17. BODY
+ 11586 17b. ACTIONS
+ 11737 17c. MOVER
+ 12395 17e. MOVER ACROBATICS
+ 12561 17f. MOVER HANDS
+ 12674 17g. MOVER REACTIONS
+ 12791 17h. MOVER HITS
+ 12863 17i. MOVER SWIMMING
+ 12969 17j. MOVER LEDGES
+ 13108 17k. MOVER STOMPS
+ 13172 17l. MOVER TWIRL
+ 13229 17m. MOVER SHOVES
+ 13344 17n. MOVER SWING
+ 13487 17o. MOVER POLES
+ 13665 17p. MOVER RAILS
+ 13819 17q. MOVER ANALOG
+ 13955 17r. MOVER JUMP BY THE BUTTON
+ 13985 17s. MOVER BONK
+ 14054 17t. MOVER AIR STEERING
+ 14108 17u. MOVER LANDING BY SPEED
+ 14143 17v. MOVER OFF AN EDGE
+ 14166 17w. MOVER ON A SLOPE
+ 14182 17x. MOVER DOWNHILL SLIDE
+ 14266 17y. MOVER TRACTION
+ 14320 17z. MOVER BRACING
+ 14360 19. MOVER SLIPPING GRIP
+ 14405 19b. MOVER LADDERS
+ 14596 19c. PLUNGE
+ 14665 19d. MOVER STUMBLE
+ 14745 19e. MOVER HOT GROUND
+ 14811 19f. MOVER BREAKFALL
+ 14845 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14898 19h. MOVER CLEARANCE
+ 14979 19i. MOVER UNDER THE WATER
+ 15082 19j. MOVER CARRYING BY WEIGHT
+ 15151 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15224 19l. MOVER CROUCH SLIDE
+ 15317 19m. MOVER TURNING TO FACE
+ 15382 19n. MOVER FORCES
+ 15485 17d. PERCEPTION
+ 15550 19o. MOVER ROLLING ON
+ 15601 19p. MOVER SWING DIVE
+ 15634 19q. MOVER SIDLING AND SQUEEZING
+ 15784 19s. MOVER COVER
+ 15954 19t. MOVER BUMPING INTO PEOPLE
+ 16026 19u. MOVER STARTLED, AND LOOKING BACK
+ 16118 19v. MOVER KNEELING TO WORK
+ 16201 19r. RISE INTO STRIDE
+ 16236 18. BULLETS
+ 16316 20. AUDIO
+ 16716 21b. BACKDROPS
+ 16874 21c. PROPS
+ 17011 21e. SHAPES
+ 17556 21g. SOLID SHAPES
+ 17717 21f. THE CORE LIBRARY
+ 17785 21. UI
+ 18353 21d. SHELL
+ 19093 22. GPU LIGHTING (WebGPU)
+ 19435 23. SESSIONS
+ 19883 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 20123 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 20437 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 21049 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -2662,7 +2662,7 @@ E.assist = {
 // 5 wide, e = .###., h = #...#, h, v = #####, h, h, h. The 5x7 is proportional with lower case and descenders; beside
 // ASCII it draws every symbol input.label() returns (✕ ○ □ △ and the arrows), ✓ ✗ · • … – — ° ² ³ × € £ ¢ ¡ ¿ ’ “ ”,
 // ▲ ▼ ◀ ▶ ◂ ▸ ● ■ ★ ♥ ♪ © and the accented letters of the Latin alphabets (é à ç ñ ü ö ß ..., a capital five rows tall
-// under its accent); any other character draws as ?. It is the agent edition's table. To see glyphs as rows of # and .:
+// under its accent); any other character draws as ?. To see glyphs as rows of # and .:
 // node tools/font.mjs <characters> [--tiny]
 const GLYPHS = "075557 126227 271747 371717 455711 574717 674757 771222 875757 975717 A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 J11152 K55655 L44447 M57755 N65555 O25552 P65644 Q25563 R65655 S34216 T72222 U55557 V55552 W55775 X55255 Y55222 Z71247 +02720 -00700 !22202 .00002 :02020 /11244 x05250 ?71202 ,00024 '22000 \"55000 (12221 )42224 %51245 *05250 =07070 <12421 >42124 #57575 &25253 _00007 ;02024 [64446 ]31113 $36736 ^25000 @75743 ~03600 ♥57720 ♡55520 ★27250 •02720 ←04740 →01710 ↑27222 ↓22272 ©75557 ✕05250 ○02520 □07570 △02570 ✓01520 ·00200 –00700 —00700 ▲02700 ▼07200 ▶46764 ◀13731 ▸46764 ◂13731 °25200 −00700 À4275755 Á1275755 Â2575755 Ã7075755 Ä5075755 Å2525755 Ç344432 È4274647 É1274647 Ê2574647 Ë5074647 Ì4272227 Í1272227 Î2572227 Ï5072227 Ñ7065555 Ò4275557 Ó1275557 Ô2575557 Õ7075557 Ö5075557 Ù4255557 Ú1255557 Û2555557 Ü5055557 Ý1255222";
 const G57 = "05ehjlphe 154c4444e 25eh1248v 35u11e11u 4526aiv22 55vgu11he 65egguhhe 75v124888 85ehhehhe 95ehhf11e A5ehhvhhh B5uhhuhhu C5ehggghe D5uhhhhhu E5vgguggv F5vgguggg G5ehgnhhf H5hhhvhhh I37222227 J572222ic K5hikokih L5ggggggv M5hrllhhh N5hhpljhh O5ehhhhhe P5uhhuggg Q5ehhhlid R5uhhukih S5fgge11u T5v444444 U5hhhhhhe V5hhhhha4 W5hhhllla X5hha4ahh Y5hha4444 Z5v1248gv a500e1fhf b5gguhhhu c500eggge d511fhhhf e500ehvge f434f4444 g500fhhhf1e h5gguhhhh i11011111 j3101111152 k4889aca9 l22222221 m500qllll n500uhhhh o500ehhhe p500uhhhugg q500fhhhf11 r400bc888 s500fge1u t444f4443 u500hhhhf v500hhha4 w500hhlla x500ha4ah y500hhhhf1e z500v248v !11111101 \"35500000 #5aavavaa $54fke5u4 %5pp248jj &5cik8lid '11100000 (31244421 )34211124 *50level0 +5044v440 ,200000112 -4000f000 .10000001 /511248gg :10010010 ;200100112 <41248421 =500v0v00 >48421248 ?5eh12404 @5ehnlngf [37444447 \\5gg84211 ]37111117 ^54ah0000 _5000000v `22100000 {43448443 |11111111 }4c22122c ~5008l200 ♥50avve40 ★544veah0 ←5048v840 →5042v240 ↑54el4440 ↓50444le4 •30027200 ©5ehlklhe ×50ha4ah0 ▸48cefec8 ♪56544cs8 ✕50ha4ah0 ○50ehhhe0 □50vhhhv0 △504aahv0 ✓50012k80 ✗50ha4ah0 ◂4137f731 ◀4137f731 ▶48cefec8 ◄4137f731 ►48cefec8 ▲5004ev00 ▼500ve400 ●50evvve0 ■50vvvvv0 ·10001000 –4000f000 —5000v000 …5000000l ’21120000 ‘21220000 “45aa0000 ”455a0000 °32520000 ²36127000 ³37317000 €578u8u87 £5698s88v ¢504ekke4 ¡11011111 ¿54048ghe ß5ciimhhm á524e1fhf é524ehvge í31222222 ó524ehhhe ú524hhhhf ý524hhhhf1e Á524ehvhh É524vgugv Í31272227 Ó524ehhhe Ú524hhhhe Ý524ha444 à584e1fhf è584ehvge ì34222222 ò584ehhhe ù584hhhhf À584ehvhh È584vgugv Ì34272227 Ò584ehhhe Ù584hhhhe â54ae1fhf ê54aehvge î32522222 ô54aehhhe û54ahhhhf Â54aehvhh Ê54avgugv Î32572227 Ô54aehhhe Û54ahhhhe ä5a0e1fhf ë5a0ehvge ï35022222 ö5a0ehhhe ü5a0hhhhf ÿ5a0hhhhf1e Ä5a0ehvhh Ë5a0vgugv Ï35072227 Ö5a0ehhhe Ü5a0hhhhe ã59me1fhf õ59mehhhe ñ59muhhhh Ã59mehvhh Õ59mehhhe Ñ59mhpljh ç500eggge4c Ç5ehggghe4c −5000v000";
@@ -2839,7 +2839,6 @@ E.font = {
  *    glyphs lack with the device's font (section 6), E.Dialog types whole letters at the original line's pace, and the
  *    engine's own words are lines too (engine.* ids, English until the page's lines say otherwise; E.lang.engineLines())
  * ============================================================================= */
-// @lang-shared-start (the agent edition has this text too, the same to the letter: contract-test holds it)
 const LANG_RTL = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i, LANG_JOINED = /^(ar|fa|ur|ps|sd|ug|ckb)\b/i, LANG_FAKE = ['en-XA', 'zh-XC', 'ar-XB'];
 // a right-to-left line's filled values kept the way they read (each is isolated, U+2068 ... U+2069): a sign before a value
 // goes into its run ('+⁨5⁩' read '5+'), a '%' after one too, values side by side are one run ('⁨W⁩⁨A⁩⁨S⁩⁨D⁩' read DSAW),
@@ -3007,7 +3006,7 @@ E.lang = {
   /** an engine part's own lines (the 3D engine's, a module's), English by id: engineLines() lists them with the rest */
   engine(lines) { for (const k in lines) if (/^engine\.[a-z0-9_]+(\.[a-z0-9_]+)*$/.test(k) && LANG_OK(lines[k])) ENGINE_LINES[k] = lines[k]; return this; }
 };
-/* the device's font, for the letters a pixel font lacks (both editions' E.font): a line is cut into runs, the pixel
+/* the device's font, for the letters a pixel font lacks: a line is cut into runs, the pixel
    font's and the device's, each of the device's drawn in one call so its letters join; a line with letters written right
    to left is the device's whole, so its directions settle as they should. Spaces, ASCII punctuation and the invisible
    marks (isolates, joiners) go with the run before them */
@@ -3078,7 +3077,6 @@ const LANG_DEV = {
 };
 /** E.t(id, values): E.lang.t, a line in the player's language */
 E.t = (id, values, fallback) => E.lang.t(id, values, fallback);
-// @lang-shared-end
 /** an id's part from a name: 'frameRate' -> 'frame_rate', 'ShiftLeft' -> 'shift_left' (ids are lower case: the spec's) */
 const idPart = s => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().replace(/[^a-z0-9_]+/g, '_');
 /** the engine's own words: ENG('shell.resume') is the line engine.shell.resume in the player's language */
@@ -4208,7 +4206,7 @@ class Game {
   /**
    * open the menu (the corner's menu button and the touch START do it): a pausable scene (or a game started without
    * scenes) pauses on its pause screen; any other scene, a title, waits under the settings. menu('settings') or
-   * menu('controls') opens that screen. Without a menu (menu: false, or the agent edition) it pauses a scene in play.
+   * menu('controls') opens that screen. Without a menu (menu: false) it pauses a scene in play.
    * o: { pause: false } opens it over a world that keeps stepping, as game.live does for every pause. Returns true when
    * a menu opened
    */
@@ -4972,7 +4970,7 @@ E.diagnose = (game = E.current) => {
   let storage = 'none'; try { if (typeof localStorage !== 'undefined') { localStorage.setItem('my3d2dge:probe', '1'); localStorage.removeItem('my3d2dge:probe'); storage = g && g.settings && !g.settings.saved ? 'full or blocked' : 'OK'; } } catch (e) { storage = 'blocked: settings last this visit'; }
   const sc = g && g.screen, A = g && g.audio, G = g && g.gpu;
   const d = {
-    engine: 'my-3D2dge v' + E.version + (E.edition === 'agent' ? ' (agent edition)' : '') + ' · ' + E.build,
+    engine: 'my-3D2dge v' + E.version + ' · ' + E.build,
     game: ((o.title || (typeof document !== 'undefined' && document.title) || 'a game') + (o.version ? ' ' + o.version : '')).trim(),
     time: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC',
     page: typeof location !== 'undefined' ? (location.pathname + location.search + location.hash).slice(-90) : 'none (no page)',
@@ -6931,7 +6929,7 @@ Humanoid.prototype._offsets = function (S) {
 };
 
 /* =============================================================================
- * 11c. ACTIONS  what a body or a figure does for a while, defined once as an entry of E.ACTIONS. (The same text in both editions.)
+ * 11c. ACTIONS  what a body or a figure does for a while, defined once as an entry of E.ACTIONS.
  *      E.ACTIONS.drink = { beats: [['lift', .2], ['swig', .5], ['lower', .2]], mask: 'arm', side: -1, until: 'crouch',
  *        pose(J, w, rig, A) { J.handL = ...; }, on: { swig: A => heal(A.body) } };
  *      hero.play('drink')     on a body (a Mover): what the game must know about (a door, a drink, a pick-up). It runs on the
@@ -6977,7 +6975,7 @@ Humanoid.prototype._offsets = function (S) {
  *    The figure goes by the entry's own rank, fade and out for what a body does; the play's options are the body's.
  * ============================================================================= */
 /** E.ACTIONS: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the
- *  body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = {
+ *  body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = {
  *  beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may
  *  change A.beats. Play one: mover.play('takedown', { other }) */
 const ACTIONS = {};
@@ -9182,7 +9180,7 @@ TileMap.prototype.frictionAt = function (x, y, z = 0) {
  *      map.setDepth(cx, cy, 20)                                                                                     // one cell's own, as the game goes
  *    map.depthAt(x, y) is the depth of the water at a point, 0 where there is none; a map that names none answers 0
  *    everywhere. It changes nothing by itself: a body that swims under the surface reads it (E.Mover's swimUnder:
- *    section 19i). The same in both editions.
+ *    section 19i).
  * ============================================================================= */
 /** how deep the water is at the world point (x, y): the cell's own depth (its legend entry's, or map.setDepth's), else
  *  its floor tag's (the map's depth table, { tag: units }), else 0. A wall has none */
@@ -9215,7 +9213,7 @@ TileMap.prototype._dpLegend = function (rows, legend) {
  *      map.wind = [-200, 0]                                                                         // the game's to set, a gust at a time (null: still air)
  *    map.carryAt(x, y) is how fast a point is carried, [vx, vy]: [0, 0] where it is not, and everywhere on a map that
  *    names none. They move nothing by themselves: a body that minds them is carried and braces (E.Mover's forces:
- *    section 19n). The same in both editions.
+ *    section 19n).
  * ============================================================================= */
 const NO_CARRY = Object.freeze([0, 0]);
 /** how fast the floor or the water carries what is on it at the world point (x, y), [vx, vy] in world units a second:
@@ -13247,7 +13245,7 @@ Object.assign(Mover.prototype, {
  *    where the whole of it is free, and once started it is finished, whether the stick is let go or the body knocked
  *    off it. The figure: rigState's push (leant in, the hands flat on the block) and pull (leant back, holding on).
  *    It shoves standing on the ground: not crouched, carrying, twirling or in a trick. A flow field reads the block's
- *    new place when the map next changes: map.version++ once shoving is null again. Not in the agent edition.
+ *    new place when the map next changes: map.version++ once shoving is null again.
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the push and the pull are its poses: a copy without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
@@ -13364,7 +13362,7 @@ Object.assign(Mover.prototype, {
  *    catch ledges. The figure: rigState's swing (both hands up on the rope, the body in line with it). Draw the rope
  *    from the point to the rig's hands. tire.swing is the stamina a second in the air on the rope costs (0: none):
  *    out of stamina it lets go. The body is a point under its hands: a wall stops its middle, not its feet swung out,
- *    there are no ceilings, and the rope itself passes through walls. Not in the agent edition.
+ *    there are no ceilings, and the rope itself passes through walls.
  *    Drawing the rope, after rig.update: const S = hero.swinging, h = rig.hand('R'); if (S) r.queue(hero.x, hero.y, hero.z, g => {
  *      const a = r.w(h[0], h[1], h[2]), b = r.w(S.x, S.y, S.z); E.px.line(g, a[0], a[1], b[0], b[1], '#d8c890'); });
  *    Building for it: a swing gives back a little less height than it began with, so over a pit between banks of one height
@@ -13510,7 +13508,7 @@ Object.assign(Mover.prototype, {
  *    on its side costs (0: none; a quarter of it holding still; the perch is a rest): out of stamina it lets go.
  *    The figure: rigState's pole (the hands going hand over hand above the head, the knees out, the feet clamped
  *    on; poleSlide: both hands together, the legs long); on the top it is the rig's crouch with balance. Any game
- *    may ask its rig for them: rig.update(dt, { pole: 6, vz: 30 }). Not in the agent edition.
+ *    may ask its rig for them: rig.update(dt, { pole: 6, vz: 30 }).
  *    Building for it: a kick off a pole carries some 50 to the next one, caught a little higher than the last was left.
  * ============================================================================= */
 const POLE_HANG = 22, POLE_MOUNT = .34;   // how far under a pole's top its feet stop (its hands are at the top); seconds from there onto the top, or back
@@ -13694,7 +13692,6 @@ HOOKS.pole = function (dt, s) {
  *    The figure: the rig's hanging pose (rigState's swing: the body's sway about its hands, + toward its front;
  *    swingMove: the speed it goes at, its hands going one over the other at that pace; down a line both hands hold
  *    and the body trails behind them). Any game may ask its rig for it: rig.update(dt, { swing: 0, swingMove: 34 }).
- *    Not in the agent edition.
  *    Building for it (a rig of size 1): it hangs with its feet 33 under the rail, so a plain jump reaches one up to 66 over
  *    the floor, one under 39 is too low to hang from, and it swings off across some 36 to the next. A line whose lower end is
  *    36 or less over the floor sets it down running; one that leaves a roof begins past its edge, or sets it down on that roof.
@@ -14440,7 +14437,6 @@ Object.assign(Mover.prototype, {
  *    and climbSlide while it slides; over the top overTop, 0 on the rungs to 1 on the top, with ladder,
  *    beside the hang and the crouch of a pull up. A leap off says kickOff where the body has that switch (section
  *    19).
- *    Not in the agent edition.
  * ============================================================================= */
 const LADDER_HANG = 14;   // how far under a ladder's top its feet stop (its hands are on the top)
 Object.assign(Mover.prototype, {
@@ -19886,7 +19882,7 @@ root.My3D2dge = E;
 /*!
 my-3D2dge module ARCADE v0.181.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: no other module.
+Loads after engine/my-3d2dge.js. Needs: no other module.
 
 What every coin-op had around its game: for arcade games, shooters, puzzles, pinball and brawlers.
 - const cab = new E.Arcade(game, { id: 'maze', lives: 3, extra: [10000] (or every: 20000), credits: null (free play;
@@ -19920,13 +19916,12 @@ are lines: engine.arcade.* (docs/LANGUAGES.md).
 */
 (function (E) {
 'use strict';
-if (!E) throw new Error('my-3D2dge module ARCADE: load engine/my-3d2dge.js (or the agent edition) first');
+if (!E) throw new Error('my-3D2dge module ARCADE: load engine/my-3d2dge.js first');
 
 /* =============================================================================
  * ARCADE  scores, tables, initials, lives, credits, turns, cards and the attract mode
  * ========================================================================== */
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-! ', COLS = ['#ff4a4a', '#ffffff', '#ffe070'];
-const clicked = I => I.clicked ? I.clicked() : null;   // (a tap: the full engine's; the agent edition has none)
 const KEPT = {};   // the tables this visit, beside E.store (they still show where storage is blocked)
 // its words are lines (docs/LANGUAGES.md), English here: the cards and words it shows itself, the HUD, the continue, the
 // entry and the table (a game's own cards and words are its lines)
@@ -20013,7 +20008,7 @@ class Arcade {
    *  until endDemo()), 'scores' (o.scores seconds), then 'title' again; any input goes back to 'title' */
   attract(dt) {
     const I = this.game.input, o = this.o, P = this.game.players || [I], n = P.length, joined = n !== (this._n || 1); this._n = n;
-    if (P.some(q => q.anyPressed()) || joined || clicked(I) || (I.swipe && I.swipe())) { this._idle = 0; this.phase = 'title'; return 'title'; }   // (any player's input, a tap or a flick, or one joining)
+    if (P.some(q => q.anyPressed()) || joined || I.clicked() || I.swipe()) { this._idle = 0; this.phase = 'title'; return 'title'; }   // (any player's input, a tap or a flick, or one joining)
     this._idle += dt;
     const next = this.phase === 'title' ? (this._idle >= o.idle ? 'demo' : null) : this.phase === 'demo' ? (this._idle >= o.demo ? 'scores' : null) : this._idle >= o.scores ? 'title' : null;
     if (next) { this.phase = next; this._idle = 0; }
@@ -20028,7 +20023,7 @@ class Arcade {
     this._t += dt;
     for (const c of this._cards) c.t -= dt;
     this._cards = this._cards.filter(c => c.t > 0);
-    const I = this.game.input, e = this.entry, tap = clicked(I);
+    const I = this.game.input, e = this.entry, tap = I.clicked();
     if (e) {
       e.t += dt;
       const turn = d => { e.name[e.i] = (e.name[e.i] + d + LETTERS.length) % LETTERS.length; this.game.audio.sfx('blip'); };
@@ -20041,7 +20036,7 @@ class Arcade {
         this._mt = I.mouse.t; const q = I.pointer(), col = q ? Math.floor((q[0] - b.x) / b.cw) : -1;
         if (col >= 0 && col < 3 && q[1] >= b.up[0] && q[1] < b.down[1]) e.i = col;
       }
-      const sw = I.swipe && I.swipe(true);   // a flick: up or down turns the letter, sideways moves along
+      const sw = I.swipe(true);   // a flick: up or down turns the letter, sideways moves along
       if (sw) { if (sw.dir === 'up') turn(1); else if (sw.dir === 'down') turn(-1); else if (sw.dir === 'left') e.i = Math.max(0, e.i - 1); else e.i = Math.min(2, e.i + 1); }
       if (tap && b) {   // a tap: OK takes the letter; in a letter's column, above it turns it up, below down, on it picks it
         const col = Math.floor((tap[0] - b.x) / b.cw), y = tap[1];
@@ -20127,7 +20122,7 @@ E.Arcade = Arcade;
 /*!
 my-3D2dge module DUALSENSE v0.181.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine only. Needs: no other module.
+Loads after engine/my-3d2dge.js. Needs: no other module.
 
 The engine plays any controller through the Gamepad API: the buttons and sticks, the triggers' travel (input.value), a
 rumble (input.rumble), the touchpad's click (Pad17). This module adds what only a DualSense has, as extras (over WebHID,
@@ -20174,7 +20169,7 @@ touchpad): the game is whole on any controller. Gyro aim adds to the stick or th
 */
 (function (E) {
 'use strict';
-if (!E) throw new Error('my-3D2dge module DUALSENSE: load engine/my-3d2dge.js (the full engine) first');
+if (!E) throw new Error('my-3D2dge module DUALSENSE: load engine/my-3d2dge.js first');
 
 /* =============================================================================
  * DUALSENSE  WebHID reports after Linux's hid-playstation (output 0x02 over USB, 0x31 over Bluetooth with a CRC-32;
@@ -20441,7 +20436,7 @@ E.DualSense = {
 /*!
 my-3D2dge module HUB v0.181.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: no other module.
+Loads after engine/my-3d2dge.js. Needs: no other module.
 
 AI Hub Session Protocol v1 (https://52in1.com/lib/hub/README.md, which wins over this text), over 52in1's own client
 (https://52in1.com/lib/hub/session.js; the repository's vendor/hub/session.js), pasted unmodified as the page's first
@@ -20490,7 +20485,7 @@ drawn as text, never HTML; send only through S.send.
 */
 (function (E) {
 'use strict';
-if (!E) throw new Error('my-3D2dge module HUB: load engine/my-3d2dge.js (or the agent edition) first');
+if (!E) throw new Error('my-3D2dge module HUB: load engine/my-3d2dge.js first');
 
 /* =============================================================================
  * HUB  a 52in1 session over the hub's client (window.AIHub, its only channel): the round's clock and phases, ready,
@@ -20725,15 +20720,15 @@ class Session {
     if (!modes.length) modes.push('parallel');
     const seats = o.seats || metaSeats() || [1, 4];
     // the hub's clock never waits for one copy: a frame of the harness loses focus all the time
-    if (g && !o.keepPause) { this._kept = { live: g.live, pause: g.o ? g.o.autoPause : undefined }; if ('live' in g) g.live = true; if (g.o) g.o.autoPause = false; }
+    if (g && !o.keepPause) { this._kept = { live: g.live, pause: g.o.autoPause }; g.live = true; g.o.autoPause = false; }
     // every handler at once, so nothing waits in the client
     c.on('start', e => this._start(e)); c.on('message', (d, from) => this._receive(d, from)); c.on('leave', e => this._leave(e));
     c.on('time-up', e => this._timeUp(e)); c.on('end', e => this._end(e)); c.on('card', e => this._card(e));
-    if (g && typeof g.hook === 'function') g.hook('input', () => this.tick());
+    if (g) g.hook('input', () => this.tick());
     this._arm();
     this.joined = Promise.resolve(c.connect({ mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card })).then(info => this._welcome(info));
   }
-  // the fallback tick: whenever no step ticked for 40 ms (a boot, a stall, a hidden page, an edition without game.hook)
+  // the fallback tick: whenever no step ticked for 40 ms (a boot, a stall, a hidden page, no game)
   _arm() {
     if (this.o.timer === false || this._timer || typeof setTimeout !== 'function') return;
     const loop = () => { this._timer = null; if (!this.active || this._phase === 'over') return; if (this._ms() - this._ticked >= 40) this.tick(); this._timer = setTimeout(loop, 50); };
@@ -20742,7 +20737,7 @@ class Session {
   _welcome(info) {
     if (!info) {   // no hub after all: play alone
       this.active = false; this._phase = 'off';
-      const g = this.o.game, k = this._kept; if (g && k) { if ('live' in g) g.live = k.live; if (g.o) g.o.autoPause = k.pause; }
+      const g = this.o.game, k = this._kept; if (g && k) { g.live = k.live; g.o.autoPause = k.pause; }
       if (this._timer !== null && typeof clearTimeout === 'function') clearTimeout(this._timer); this._timer = null;
       return null;
     }
@@ -20818,34 +20813,32 @@ class Session {
     this._emit('end', { reason: this.ended, standings: this.standings });
     if (this._timer !== null && typeof clearTimeout === 'function') clearTimeout(this._timer); this._timer = null; this._ride = []; this._out = [];
     const g = this.o.game; if (!g) return;
-    const A = g.audio;
-    if (A) try { if (A.stopMusic) A.stopMusic(0); else if (A.music) A.music(null); if (A.mute) A.mute(true); } catch (x) { this._oops('end', x); }
-    for (const I of this._inputs()) { if (I.stopRumble) I.stopRumble(); if (I.clear) I.clear(); }
-    if (this.o.stopOnEnd !== false && g.stop) {
+    try { g.audio.stopMusic(0); g.audio.mute(true); } catch (x) { this._oops('end', x); }
+    for (const I of g.players) { I.stopRumble(); I.clear(); }
+    if (this.o.stopOnEnd !== false) {
       g.stop();
       // a boot still running (no scene yet) starts the loop as it ends, and game.booted settles after that: stopped again
       if (!g.sceneName && g.booted && typeof g.booted.then === 'function') g.booted.then(() => g.stop(), () => {});
     }
   }
-  _inputs() { const g = this.o.game; if (!g) return []; const P = g.players; return Array.isArray(P) && P.length ? P : g.input ? [g.input] : []; }
   _present() { return this.players.filter(p => !p.left).map(p => p.id); }
   _locked() {
     const p = this.phase;
     return p === 'joining' || p === 'card' || p === 'countdown' || p === 'over' || (this.o.lockAfterResult && this.reported);
   }
   /** one step of the session: the clock, ready, progress, frames, the input lock. join's game ticks it every step
-   *  (game.hook('input')), and a 50 ms timer when none did for 40 ms; a game without game.hook may call it each frame */
+   *  (game.hook('input')), and a 50 ms timer when none did for 40 ms; a page with no game may call it each frame */
   tick() {
     if (!this.active) return;
     const t = this._ms(), g = this.o.game; this._ticked = t;
     if (g) {
-      if (this.o.card && this.card && this._phase === 'card' && g.input && g.input.held) {   // the card's answers: a key's edge
+      if (this.o.card && this.card && this._phase === 'card') {   // the card's answers: a key's edge
         const H = g.input.held, was = this._held, edge = c => H.has(c) && !was.has(c);
         if (READY_KEYS.some(edge)) this.answer('ready'); else if (MORE_KEYS.concat(this.o.moreKeys || []).some(edge)) this.answer('more');
         this._held = new Set(H);
       }
       // presses dropped, held keys stay held; after the end (a loop left running: stopOnEnd false) every key let go too
-      if (this._locked()) for (const I of this._inputs()) { if (this._phase === 'over' && I.clear) I.clear(); else if (I.consumeAll) I.consumeAll(); }
+      if (this._locked()) for (const I of g.players) { if (this._phase === 'over') I.clear(); else I.consumeAll(); }
     }
     if (this._phase === 'over' || this._phase === 'joining') return;
     if (this._readyNext) { this._readyNext = false; this.ready(); }
@@ -21055,12 +21048,12 @@ E.Hub = Hub;
 /*!
 my-3D2dge module HUB-WORLD v0.181.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: hub.
+Loads after engine/my-3d2dge.js. Needs: hub.
 
 A shared world (co-op, versus) on E.Hub: the host (or a server with no player) steps the world; the others send their
 player's input, predict him, and draw the rest a little behind. Inert outside a shared world. Times are seconds.
 - const W = E.HubWorld.join(S, { game, kinds, input, avatar, places }), S from E.Hub.join({ game, world: b => W.world(b),
-  state: b => W.state(b) }). With no game.hook (the agent edition) call W.tick(dt) each step, after S.tick().
+  state: b => W.state(b) }). With no game, call W.tick(dt) each step, after S.tick().
 - kinds: { name: {...} }, the same on every copy. list() -> the game's own live array; id(o): an id of the game's own (a
   player's things: his), else numbered; skip(o): scenery, never counted.
   The host's: pack(o) -> its record, a flat JSON array or object (no key i), sent when it changes, twice more, then each
@@ -21111,7 +21104,7 @@ S.playing and for no player (no pause, slow motion or menu stops it). Only the h
 */
 (function (E) {
 'use strict';
-if (!E || !E.Hub) throw new Error('my-3D2dge module HUB-WORLD: load engine/my-3d2dge.js (or the agent edition) and engine/modules/hub.js first');
+if (!E || !E.Hub) throw new Error('my-3D2dge module HUB-WORLD: load engine/my-3d2dge.js and engine/modules/hub.js first');
 
 /* =============================================================================
  * HUB-WORLD  a shared world over E.Hub. Records (each thing's state as it stands, whole) go in the 30 unreliable frames a
@@ -21246,8 +21239,8 @@ class HubWorld {
     const g = this.o.game;
     S.on('frame', (s, from, t, n) => this._frame(s, from, t, n)); S.on('message', (d, from) => this._hear(d, from));
     S.on('leave', e => { this._inputs.delete(e.id); this._emit('leave', e); });
-    if (g && typeof g.hook === 'function') { this._hooked = true; g.hook('input', dt => this._tick(dt)); }   // (after E.Hub's own, which joined first)
-    if (g && typeof g.advance === 'function' && typeof setTimeout === 'function') {   // (a hidden tab's frames stop, its timers do not)
+    if (g) { this._hooked = true; g.hook('input', dt => this._tick(dt)); }   // (after E.Hub's own, which joined first)
+    if (g && typeof setTimeout === 'function') {   // (a hidden tab's frames stop, its timers do not)
       const loop = () => { if (S.ended || !S.active) return; this._wake(); setTimeout(loop, 250); }; setTimeout(loop, 250);
     }
   }
@@ -21271,8 +21264,8 @@ class HubWorld {
   get _open() { return this.epoch > 0 || !this.o.places; }
 
   /* ---- each step ---- */
-  /** one step's bookkeeping: the inputs applied, what is due sent, a client's view clock. game.hook runs it; a game without
-   *  one (the agent edition) calls it each update, right after S.tick() */
+  /** one step's bookkeeping: the inputs applied, what is due sent, a client's view clock. game.hook runs it; with no
+   *  game it is called each step, right after S.tick() */
   tick(dt) { if (!this._hooked) this._tick(dt); }
   _tick(dt) {
     if (!this.active) return;
