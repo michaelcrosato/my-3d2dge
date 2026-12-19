@@ -1847,7 +1847,7 @@ on. The table under the lists is what was there before the work was shared out.
 - B7, feet that stay put: #460. The switch: `frame`. For TM: both bodies say `rideX`, `rideY` and `rideTurn` while something carries them (lines of it stand in 21g, 19n, 16 and 16b); a new way of
   carrying a body sets `_rdR` ([vx, vy, turn], for the step) too. For IY: `rig.planted` is the skeleton tool's locked feet; and `yardGround` gives back the body's own height where the ground is more than a step from it,
   which on a hill puts a foot ahead of him in the air or in the ground: let it go to 7 where `mover` is on a slope.
-- B8, contacts: #PRB8. No switch for what a figure is told; `frame` for what the engine's own rules tell it. For TM: lines of it stand in 16c (`_travRig`), 17j (`_lgHands`) and 17m (`_shRig`); a new thing held by the hands says
+- B8, contacts: #463. No switch for what a figure is told; `frame` for what the engine's own rules tell it. For TM: lines of it stand in 16c (`_travRig`), 17j (`_lgHands`) and 17m (`_shRig`); a new thing held by the hands says
   where in its own piece of `rigState`: `HOOKS.holds && HOOKS.holds(extra, left, right)`. For IY: `rig.contacts` is the skeleton tool's contacts, and its `off` the hand's distance from its target; the yard's lever, chest, herb and
   villager's hand can have `contacts` in their entries in place of the poses `reach` and `touch`; and a station with the header's door. A check of the yard's that reads a hand on a lip or a crate reads it on the edge now.
   From above the figure itself is drawn lower by a lip (it was `MOV_drawZ`'s, which still does it for Codex and Dan): what the yard draws on him goes down by `rig.lowered` too, as `bodyPt` does.
