@@ -1345,6 +1345,19 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   after its own, and the station `#playground/yard/wanderer/new/gestures` (the south field, between the eight and the
   kerb), where his point goes to the station's sign and the stick pulled back backs him off under his hands.
 - **H2. Giving and receiving** (all four): the arms out with the thing, or a hand meeting it and drawing it in.
+  *Built (#445):* section 11h of the full engine. Four more of 11f's tables, of the rank `work`: `give` and
+  `receive` (one arm: the hand four fifths of an arm out, before the middle of the chest, so a right hand meets a
+  right or a left), `offer` and `accept` (both arms, for a thing borne in both). Their arms go where the head looks,
+  so two who look at one another reach toward one another. `E.handOver(giver, taker, { pass, arms, side,
+  takerSide })` plays a pair on two bodies or figures and calls `pass` as the hands meet: .24 seconds in (both arms:
+  .34), while the giver's hand is held out. Cut short before that, `pass` is never called. No switch: nothing shows
+  until a game plays one. The engine moves no thing and no body: whose the thing is, where it is drawn and where the
+  two stand (an arm and a half apart, face to face) are the game's. Its suite: `tools/moves/handover.mjs`. In the
+  playground: at the station `carry`, with the lantern in his hand and within 20 units of the villager, the use
+  button gives it to him, and with empty hands takes it back (`handStart`, `handStep`, `PG.hand`). The yard eases
+  the hero to 13.3 units from him until the hands meet, has the lantern in the giver's hand until then and in the
+  taker's after, and tells the villager's figure `carryHand` while he holds it. `offer` and `accept` are on the
+  bench, with every other action.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
   from above (Emberdeep's flask is drunk with IK already, in the game's own code: `heroDrinkPose`, `20-hero.js`).
 - **H4. Reading and examining** (all four): a book or a map held wide, the head down; a thing held up and turned.
@@ -1810,6 +1823,9 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
+- **H2** (open to anyone: whole, its rule and its poses): #445. No switch: a pair shows when a game plays it
+  (`E.handOver(giver, taker, { pass })`; the actions `give`, `receive`, `offer`, `accept`; section 11h, the full
+  engine). In the playground: the lantern and the villager, at `#playground/yard/wanderer/new/carry`.
 - **H1** (open to anyone: whole, its rule and its poses): #429, its account; it went in with #433. No switch: a gesture shows when a game plays its
   action (`E.GESTURES`: `point`, `shrug`, `no`, `handsUp`; section 11f, the full engine). In the playground: the wheel
   of gestures and `#playground/yard/wanderer/new/gestures`.

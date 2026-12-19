@@ -1507,7 +1507,8 @@ function pondStep() {
 // left free, and a boulder (carry: 'arms'), which he stops to lift, holds against his belly and walks slowly with. The use button takes each. With
 // the lantern in his hand it sets it down (mover.putDown: crouch no longer does) and the attack button throws it; the boulder either button
 // heaves, and crouch sets it down. Each lies where it comes to rest (a thrown thing that would land in the water the engine puts back on the shore),
-// and the station's reset point puts both back at their places. Each of the three stands between two of the poles' columns (the poles are four rows
+// and the station's reset point puts both back at their places. The villager, a few steps east, takes the lantern from his hand and gives it back
+// (handing, below). Each of the three stands between two of the poles' columns (the poles are four rows
 // south, and up to 80 high): in the views that look north no pole is in front of him or of them
 const CARRY = [{ id: 'lantern', at: [22.5, 11], r: 3, h: 8, carry: 'hand', shape: 'pgLantern' }, { id: 'boulder', at: [20, 11], r: 9, h: 14, carry: 'arms', shape: 'pgBoulder' }];
 E.SHAPES.pgLantern = { parts: [['cyl', 'iron', [0, 0, 0], 2, 1], ['cyl', 'flame', [0, 0, 1], 1.4, 4], ['cyl', 'iron', [0, 0, 5], 2.2, 1], ['box', 'iron', [0, 0, 6], [.8, .8, 2]]] };   // a lantern: a flame between two iron plates, a ring to hold it by

@@ -1223,6 +1223,50 @@ check(Math.abs(cy.heavy.pace - .55 * cy.heavy.walk) < 1 && Math.abs(cy.heavy.spr
 check(cy.heavy.free && cy.heavy.heave > 10 && cy.heavy.heave < 30 && cy.heavy.again && cy.heavy.set, `the use button heaves it a step ahead (${c2(cy.heavy.heave)} from where he stood), and lifted again, crouch sets it down`);
 check(cy.shot && await ev(() => __ed.PG.tools.held), 'the boulder in his arms and time stopped: the picture is of him bearing it, the lantern on the ground beside');
 await page.waitForTimeout(400); await shot('10-carry'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the carry\'s picture');
+// a thing given and taken (the plan's H2; the engine's 11h: E.handOver). With the lantern in his hand and the villager before him the use button
+// gives it: his body plays give and the villager's figure receive, the lantern is in his hand until theirs meet and in the villager's after, and the
+// villager holds it at his side. With empty hands the same button takes it back. A pair cut short before the hands meet leaves it the giver's; out
+// of reach the button is what it was. (By the game's own steps)
+await station('carry');
+const gv = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = () => PG.inYard, M = () => Y().mover, V = () => Y().vill, L = () => PG.carry.lantern, R = {};
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), dv = () => Math.hypot(M().x - V().x, M().y - V().y);
+  const hand = (rg, at) => { const o = rg.worldOffset(rg.J.handR); return [at.x + o[0], at.y + o[1], o[2]]; }, mine = () => hand(Y().rig, M()), his = () => hand(V().rig, V()), lamp = () => [L().x, L().y, L().z - .8];
+  const west = d => { Object.assign(M(), { x: V().x - d, y: V().y, z: 0, vx: 0, vy: 0, facing: 0 }); run(40); };   // (west of the villager, facing him)
+  g.setView('topdown');
+  // the lantern, taken as the station teaches; then 19 units west of the villager, facing him
+  I.hold('up', true); for (let i = 0; i < 400 && !M().holding; i++) { g.advance(1 / 120); if (PG.prompt === 'pick_up') I.tap('interact'); } I.hold('up', false); run(40);
+  R.far = (() => { west(25); return PG.prompt; })(); west(19);
+  const G = R.give = { prompt: PG.prompt, dv0: dv(), before: 0, after: 0, at: -1, said: '', acts: '', f0: M().facing }; I.tap('interact');
+  for (let i = 0; i < 200; i++) { g.advance(1 / 120); const H = PG.hand; if (i === 5) G.acts = [M().rigState().act, H.give, H.take, H.to].join();
+    if (H.on && !H.passed) G.before = Math.max(G.before, dist(lamp(), mine())); if (H.passed && G.at < 0) { G.at = i; G.dvAt = dv(); G.meet = dist(mine(), his()); }
+    if ((H.passed && i > G.at + 14) || H.has) G.after = Math.max(G.after, dist(lamp(), his())); if (PG.said) G.said = PG.said; }
+  Object.assign(G, { has: PG.hand.has, empty: !M().holding, told: V().rig.J.handR[2] < V().rig.J.shR[2] - 3, prompt2: PG.prompt, held: !!L().heldBy && L().heldBy !== M() });
+  // taken back, with empty hands, from where he stands
+  const T = R.take = { at: -1, said: '', after: 0, f0: M().facing, acts: '' }; I.tap('interact');
+  for (let i = 0; i < 220; i++) { g.advance(1 / 120); const H = PG.hand; if (i === 5) T.acts = [M().rigState().act, H.give, H.take, H.to].join(); if (H.passed && T.at < 0) { T.at = i; T.said = PG.said; }
+    if (T.at >= 0 && i > T.at + 14) T.after = Math.max(T.after, dist(lamp(), mine())); }
+  Object.assign(T, { holds: M().holding === L(), has: PG.hand.has, rig: M().rigState().carryHand, turn: Math.abs(M().facing - T.f0), prompt: PG.prompt });
+  // cut short before the hands meet: it is his still
+  west(14); I.tap('interact'); run(8); const C = R.cut = { on: PG.hand.on, passed: PG.hand.passed }; M().does('give').cancel(); run(60); Object.assign(C, { holds: M().holding === L(), has: PG.hand.has, said: PG.said, over: !PG.hand.on });
+  // given from close by: he is eased back to where the hands meet
+  west(8.5); const N = R.near = { dv0: dv() }; I.tap('interact'); for (let i = 0; i < 200; i++) { g.advance(1 / 120); if (PG.hand.passed && !N.dv) N.dv = dv(); } N.has = PG.hand.has;
+  // out of reach with empty hands the button is the talk it was; and a reset point lets the villager's hand go of it
+  west(24); const O = R.out = { prompt: PG.prompt }; I.tap('interact'); run(30); O.said = PG.said; O.has = PG.hand.has; run(400);
+  PG.spot('carry'); run(20); O.home = Math.hypot(L().x - L().home[0], L().y - L().home[1]) < .01 && !PG.hand.has && !L().heldBy;
+  // for the picture: given again, time stopped as the lantern crosses from his hand to the villager's
+  I.hold('up', true); for (let i = 0; i < 400 && !M().holding; i++) { g.advance(1 / 120); if (PG.prompt === 'pick_up') I.tap('interact'); } I.hold('up', false); run(40); west(14); I.tap('interact');
+  for (let i = 0; i < 200 && !PG.hand.passed; i++) g.advance(1 / 120); run(5); R.shot = PG.hand.on && PG.hand.passed; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const WG1 = await word('say.handed'), WG2 = await word('say.taken_back'), gv1 = v => (+v).toFixed(1);
+check(gv.far === 'put_down' && gv.give.prompt === 'give' && gv.give.acts === 'give,give out,receive out,vill' && gv.give.before < 2.5, `H2: 25 units from the villager the use button sets the lantern down, as it did; 19 from him it gives it: his body plays give and the villager's figure receive, the lantern in his hand until theirs meet (never more than ${gv1(gv.give.before)} from it)`);
+check(gv.give.at > 20 && gv.give.at < 40 && Math.abs(gv.give.dvAt - 13.3) < 1.2 && gv.give.meet < 4 && gv.give.said === WG1, `the hands meet a quarter of a second on (step ${gv.give.at}), ${gv1(gv.give.meet)} apart: he has been eased from ${gv1(gv.give.dv0)} units to ${gv1(gv.give.dvAt)}, an arm and a half; the yard says ${WG1}`);
+check(gv.give.has && gv.give.empty && gv.give.held && gv.give.after < 1 && gv.give.told && gv.give.prompt2 === 'take_back', `from then it is in the villager's hand (never more than ${gv1(gv.give.after)} from it) and he holds it at his side; the hero's hands are empty and the button now takes it back`);
+check(gv.take.acts === 'receive,give out,receive out,hero' && gv.take.said === WG2 && gv.take.holds && !gv.take.has && gv.take.rig === 1 && gv.take.turn < .01 && gv.take.after < 4 && gv.take.prompt === 'give', `taken back: the villager gives and his body receives, the yard says ${WG2}, and he carries it in one hand again, facing as he did (the lantern never more than ${gv1(gv.take.after)} from his hand on its way to his side)`);
+check(gv.cut.on && !gv.cut.passed && gv.cut.over && gv.cut.holds && !gv.cut.has, 'a give cut short before the hands meet leaves the lantern his');
+check(gv.near.has && Math.abs(gv.near.dv - 13.3) < 1.2, `given from ${gv1(gv.near.dv0)} units, too near for two arms, he is eased back to ${gv1(gv.near.dv)} as the hands go out`);
+check(gv.out.prompt === 'talk' && gv.out.has && gv.out.home, 'out of reach with empty hands the button is the talk it was, and the villager keeps the lantern; a reset point puts it back at its place');
+check(gv.shot && await ev(() => __ed.PG.tools.held), 'the lantern between his hand and the villager\'s and time stopped: the picture is of the two, arms out to one another');
+await page.waitForTimeout(400); await shot('10-give'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the give\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
