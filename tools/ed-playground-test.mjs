@@ -471,7 +471,8 @@ const lj = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = 
     if (m.trick) R.trick = m.trick; if (m.bonking) R.bonk = true; if (m.hanging) R.hung = true;
     if (R.hung || R.bonk || performance.now() - t0 > 8000) { I.hold('up', false); I.hold('sprint', false); done(R); } else requestAnimationFrame(look); })(); }));
 check(lj.hung && !lj.bonk, `a long jump at the lower wall beside it catches its lip, and no bonk (${lj.trick || 'no trick'}${lj.bonk ? ', a bonk' : ''})`);
-await page.keyboard.press('KeyC'); await standing();
+await hold('KeyC', 150);   // (a crouch lets go of the lip)
+check(await until(() => { const m = __ed.PG.inYard.mover; return !m.hanging && m.onGround; }, null, 'down from the lip'), 'and a crouch lets go of it');
 // A6, the long grass (its patch is y 176 to 240): from its reset point north, crouched: he crawls up to it, sneaks
 // through it on his feet, and crawls on out of its far side
 await station('grass');
