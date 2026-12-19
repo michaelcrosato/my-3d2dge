@@ -1229,7 +1229,7 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   or away, the legs going on (the sheathed state is there: the change is the work). It is the rig's state `sheathe`,
   with the natural gait only: the blade at the hip, eased in with no hand going to it, and on by itself when both
   hands are busy. The back is new.
-  *In the playground (#NNN):* no switch, and no new key. The yard's slots play them: the third, which puts the
+  *In the playground (#441):* no switch, and no new key. The yard's slots play them: the third, which puts the
   sword away, calls `mover.sheathe()`, and the first, or the second for the bow, `mover.unsheathe()` or `sheathe()`
   as the blade's place asks (`setReady`). The third pressed again while it is away moves it between his hip and his
   back (`PS.stow`, written to the figure's `stow`): ON HIS BACK, AT HIS HIP. At a run of 85 the blade is home 26
@@ -1761,7 +1761,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
-- **F11, in the playground** (what #430 asks of it: a button for the blade, and a toggle for the back): #NNN. No
+- **F11, in the playground** (what #430 asks of it: a button for the blade, and a toggle for the back): #441. No
   switch. In the playground: the slots (1 and 3 on the keys, up and down on a pad's d-pad, the wheel of his things),
   and the third again for his back.
 - **F10, station** (what #426 asks of the playground): #440. No switch: the things say how they are carried. Its
