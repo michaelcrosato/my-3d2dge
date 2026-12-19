@@ -28,6 +28,9 @@
 //   the cape       E.Humanoid's cloth on both editions: a walk's start lifts it no higher than 40 degrees and a run's no
 //                  higher than 80, though a run still trails it; half a turn on the spot leaves it out at his side no
 //                  longer than a twentieth of a second (it would show edge-on, a stick at his hip)
+//   advice         a mistake that would pass in silence gets a word in the console, once: an option misspelled or none, a
+//                  value no list has, a wrong intent, scene key or drawing option; and a game's own fields on a body, a
+//                  scene or a state get none (the full edition's, section 1c)
 //   audio          audio.duck(on) is public
 //   third person   E.sees, E.hears, maps built in code (fill, setFloor) and r.marker's edge arrow on both editions; on the
 //                  full one E.Mover climbs, vaults, leaps a gap, hops down, rolls, takes fall damage and jumps once a press,
@@ -103,6 +106,7 @@ for (const [ed, file] of EDITIONS) {
   examples(E, ed);
   lifecycle(E, ed);
   seesAndMaps(E, ed);
+  if (ed === 'full') advice(ed, file);
   if (ed === 'full') thirdPerson(E, ed);   // (the rest of the kit is the full engine's)
   if (ed === 'full') motion(E, ed);   // (M1's sections are the full engine's)
   if (ed === 'full') traversal(E, ed);   // (and M5's moves)
@@ -117,6 +121,32 @@ for (const [ed, file] of EDITIONS) {
   if (ed === 'full') matrixInput2(E, ed);   // (additions of the full engine's)
   matrixRig(E, ed);
   capeCloth(E, ed);
+}
+
+// a word for what would pass in silence (section 1c): each mistake on an engine of its own, as each is said once
+function advice(ed, file) {
+  const heard = fn => { const said = [], E = load(file, { console: { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) } }); try { fn(E); } catch (e) { said.push('threw ' + e.message); } return said; };
+  const drawn = (E, draw) => { const g = new E.Game({ headless: true, draw: true }); g.start({ update() {}, draw }); g.advance(.05, { draw: true }); return g; };
+  const map = (E, t) => new E.TileMap({ rows: ['###', '#.#', '###'], legend: { '#': 1 }, types: { 1: t } });
+  const WRONG = [
+    ['a mover\'s option', E => new E.Mover({ climAny: true }), 'did you mean climbAny'], ['one a later section reads', E => new E.Mover({ hilSlide: true }), 'did you mean hillSlide'],
+    ['a platformer\'s, by another engine\'s name', E => new E.Platformer({ doubleJump: true }), 'did you mean airJumps'], ['a body\'s', E => new E.Body({ radius: 5 }), 'did you mean r?'],
+    ['a game\'s', E => new E.Game({ rez: 'ps1' }), 'did you mean res'], ['a menu\'s', E => new E.Menu(new E.Game(), ['A'], { onSelect() {} }), 'did you mean onPick'], ['a path\'s, and what it has', E => new E.Path([[0, 0], [9, 9]], { loop: true }), 'It has: closed, smooth'],
+    ['a figure\'s', E => new E.Humanoid({ outfitt: 'robe' }), 'did you mean outfit'], ['an outfit', E => new E.Humanoid({ outfit: 'dress' }), 'shirt, tunic, robe, coat'], ['hair', E => new E.Humanoid({ hair: 'ponytale' }), 'did you mean ponytail'],
+    ['a hat', E => new E.Humanoid({ hat: 'wizard' }), 'is none'], ['a color\'s name', E => new E.Humanoid({ colors: { shirt: '#f00' } }), 'did you mean cloth'], ['a pose', E => new E.Humanoid({}).update(.01, { pose: 'dance' }), 'is none'],
+    ['a wall type\'s', E => map(E, { height: 30 }), 'did you mean h?'], ['a roof', E => map(E, { h: 9, roof: 'tile' }), 'did you mean tiles'], ['a tile\'s kind', E => new E.PlatformMap({ rows: ['#'], legend: { '#': 1 }, types: { 1: { kind: 'one-way' } } }), 'did you mean oneway'],
+    ['an AI\'s intent', E => new E.Mover({ x: 20, y: 20 }).update(.01, null, { moove: [1, 0] }), 'did you mean move'], ['a scene\'s key', E => new E.Game().start({ scene: 'a', scenes: { a: { pauseable: true, update() {}, draw() {} } } }), 'did you mean pausable'],
+    ['an input preset', E => new E.Game().input.use('THIRD'), 'THIRDPERSON'], ['a sound, with no sound to play it', E => new E.Game().audio.sfx('laserr'), 'unknown sound'], ['a drawing option', E => drawn(E, r => r.actor(0, 0, 0, () => {}, { outlines: true })), 'did you mean outline'],
+    ['a prop\'s size', E => drawn(E, r => r.prop('crate', 0, 0, 0, { scale: 2 })), 'did you mean size'], ['a drawing call without its canvas', E => drawn(E, r => r.overlay(() => E.px.rect(4, 4, 9, 9, '#fff'))), 'without its canvas']];
+  for (const [what, fn, want] of WRONG) { const said = heard(fn); check(`${ed}: advice for ${what} that is none`, said.length === 1 && said[0].includes(want), JSON.stringify(said)); }
+  const own = heard(E => {
+    for (const C of [E.Body, E.Mover, E.Platformer]) new C({ x: 1, y: 1, hp: 3, kind: 'slime', speed: 40, name: 'Pip', ai: {}, home: [0, 0], state: 'idle', timer: 1, dead: false, rig: null, hurtT: 0, lastTime: 0, target: null });
+    new E.Game().start({ scene: 'a', scenes: { a: { pausable: true, level: 1, foes: [], timer: 0, spawn() {}, state: 'x', update() {}, draw() {} } } });
+    const rig = new E.Humanoid({ size: 1.2, outfit: 'coat', hair: { style: 'long', len: 5 }, hat: { style: 'cap', color: '#f00' }, cape: { len: 6 }, seed: 4, colors: { cloth: '#fff', iris: '#00f', glove: '#222' } }), m = new E.Mover({ x: 20, y: 20, lively: true, acrobatics: true, analog: true });
+    for (let i = 0; i < 30; i++) { m.update(1 / 60, null, { move: [1, 0], sprint: true, jumpPressed: i === 9, jump: i > 8 }); rig.update(1 / 60, m.rigState({ pose: 'cheer', mood: 3 })); }
+    map(E, { h: 30, face: 'stone', roof: 'tiles', windows: true, side: '#554', top: '#776', cut: true, slope: 'e' }); drawn(E, r => r.prop('torch', 0, 0, 0, { light: true, color2: '#fff', size: 1.2 }));
+  });
+  check(`${ed}: a game's own fields, and everything that is right, get no advice`, !own.length, own.join(' | '));
 }
 
 // the matrix run's input (HANDOFF-MATRIX, Part 1): the host's Create + Options, a world that steps under the

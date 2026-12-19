@@ -37,7 +37,7 @@ const INST = { Game: 'game', Input: 'input', Screen: 'game.screen', Renderer: 'r
   Attack: 'slash', Combo: 'combo', ChipAudio: 'game.audio', Dialog: 'talk', Menu: 'menu', Backdrop: 'backdrop', GPULighting: 'game.gpu',
   FullScreen: 'fullscreen', Settings: 'settings', HubWorld: 'W' };
 // what a section's code calls `this` that is no field of the body's: a canvas context's in a drawing hook, the rig's
-const NOT_FIELDS = new Set(['fillStyle', 'm', 'o', 't', 'blink', 'shell']);
+const NOT_FIELDS = new Set(['constructor', 'fillStyle', 'm', 'o', 't', 'blink', 'shell']);
 // objects inside a class whose own fields are part of the API: game.cam.offset, game.stats.frameMs
 const NESTED = { Game: ['cam', 'stats'] };
 

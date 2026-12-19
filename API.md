@@ -186,7 +186,8 @@ game.start({ scene: 'play', scenes: { play } });
   the look. Translucency and glow: `px.blend`, `px.polyDither`, `px.ddisc`, `r.glowDisc`, `r.shadow`.
 - **Characters are rigs posed every step** from continuous values (velocity, timers), never lists of frames.
 - **Colors** are `'#rrggbb'`, `'#rgb'`, `rgb()`, `hsl()` or a basic name; any other draws magenta and warns.
-- **Errors** show in a red box on screen and in the console; the engine's advice starts with `my-3D2dge:`. Fix the first one first.
+- **Read the console while you build.** An error shows there and in a red box on screen. A line that starts with `my-3D2dge:` is the engine's advice, said once: an option,
+  a pose, a hat or a sound that does not exist, and the name you meant. Fix the first one first.
 - **One script**: `(() => { const E = My3D2dge; ... })();`. No libraries, no network.
 
 | View | Looks like | Screen | Levels | Bodies |

@@ -286,6 +286,66 @@ Object.assign(ease, {
 });
 
 /* =============================================================================
+ * 1c. ADVICE  a word for a mistake that would otherwise pass in silence: an option that is misspelled or that is none, a
+ *    value no list has. Each is said once, in the console, as every warning of the engine's, and only where a game is being
+ *    built (Node, a file, a local address, a test's browser) on the readable engine: a game on the web, and a minified copy,
+ *    whose code has lost the names this reads, pay nothing for it.
+ *      advise('E.Mover', o, Mover)   what is in o that a Mover does not know? What a class knows is read off its own code, so
+ *        there is no list to keep: an option its code uses is known. A body, a scene and a state carry the game's own fields
+ *        too (hp, kind), so there only a near miss is said. whole: true is for options that are all the engine's; from: what
+ *        the class's code calls the thing it reads them off ('o'; a body's are its own: 'this')
+ *      oneOf('Humanoid hair', value, names)   a value that has to be one of a few
+ * ============================================================================= */
+const BUILDING = (() => {
+  if (!String(names => names).includes('names')) return false;   // (minified)
+  try { return typeof location === 'undefined' || !/^https?:/.test(location.protocol || '') || /^(localhost|127\.|10\.|192\.168\.|\[::1\])/.test(location.hostname || '') || !!(root.navigator && root.navigator.webdriver); } catch (e) { return false; }
+})();
+const _knows = new Map(), _judged = new Set();
+/** what a class knows, read once off its code, its parents' and what later sections gave it, the comments left out: { all:
+ *  every property it uses, off: { o: the ones it reads off o, this: its own, ... } }. A list of names knows them */
+const knows = C => {
+  let K = _knows.get(C); if (K) return K;
+  _knows.set(C, K = { all: new Set(Array.isArray(C) ? C : []), off: {} });
+  const off = v => K.off[v] || (K.off[v] = new Set());
+  if (Array.isArray(C)) { K.off.o = K.all; return K; }
+  for (let P = C; P && P.prototype; P = Object.getPrototypeOf(P)) for (const f of [P, ...Object.values(Object.getOwnPropertyDescriptors(P.prototype)).flatMap(d => [d.value, d.get, d.set])]) {
+    if (typeof f !== 'function') continue;
+    const src = Function.prototype.toString.call(f).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*/g, ' ');
+    for (const m of src.matchAll(/(?:\b(\w+)\.|[{,]\s*|\.)([A-Za-z]\w*)/g)) { K.all.add(m[2]); if (m[1]) off(m[1]).add(m[2]); }
+    for (const m of src.matchAll(/Object\.assign\((this, )?\{([\s\S]*?)\}, o\)/g)) for (const k of m[2].matchAll(/(?:^|,)\s*(\w+):/g)) { off('o').add(k[1]); if (m[1]) off('this').add(k[1]); }
+  }
+  return K;
+};
+/** of names, the one a slip of the keys from word (other capitals; a letter more, less or wrong, slips of them in a long
+ *  word), or null. hurtT is no slip of hurt: a capital or a digit after a name makes it another */
+const near = (word, names, slips = 2) => {
+  const w = word.toLowerCase(); let best = null, least = (w.length < 3 ? 0 : w.length < 8 ? 1 : slips) + 1;
+  for (const n of names) {
+    const v = n.toLowerCase(); if (v === w) return n;
+    if (word.startsWith(n) && /[A-Z\d]/.test(word[n.length])) continue;
+    if (Math.abs(v.length - w.length) >= least || (w.length < 5 && v[0] !== w[0])) continue;   // (a short name's slip keeps its first letter)
+    let row = Array.from(v + ' ', (_, i) => i);
+    for (let i = 1; i <= w.length; i++) { const up = row; row = [i]; for (let j = 1; j <= v.length; j++) row[j] = Math.min(up[j] + 1, row[j - 1] + 1, up[j - 1] + (w[i - 1] === v[j - 1] ? 0 : 1)); }
+    if (row[v.length] < least) { least = row[v.length]; best = n; }
+  }
+  return best;
+};
+// what others call a thing
+const OTHERWISE = { radius: 'r', width: 'w', height: 'h', scale: 'size', doubleJump: 'airJumps', jumpForce: 'jump', maxSpeed: 'run', onSelect: 'onPick', resolution: 'res', crouching: 'crouch', jumping: 'air', shirt: 'cloth', tunic: 'cloth', robe: 'cloth', shoes: 'boot', weapon: 'metal', armor: 'plate' };
+const advise = (name, o, C, { whole = false, from = 'o' } = {}) => {
+  if (!BUILDING || !o) return;
+  for (const k in o) {
+    const id = name + '.' + k; if (_judged.has(id)) continue; _judged.add(id);
+    const K = knows(C), mine = K.off[from] || new Set(); if (K.all.has(k) || (!whole && /[A-Z\d]$/.test(k))) continue;   // (hurtT, wave2: a game's own)
+    const other = K.all.has(OTHERWISE[k]) ? OTHERWISE[k] : near(k, mine, whole ? 2 : 1);
+    if (other) warn(id, name + ' has no "' + k + '": did you mean ' + other + '?');
+    else if (whole) warn(id, name + ' has no "' + k + '". It has: ' + [...mine].filter(n => n[0] !== '_').join(', '));
+  }
+};
+E._advise = advise;   // (the 3D engine's calls ask it too)
+const oneOf = (what, v, names) => { if (BUILDING && typeof v === 'string' && !names.includes(v)) { const n = near(v, names); warn(what + ':' + v, what + ' "' + v + '" is none' + (n ? ': did you mean ' + n + '?' : '. There are: ' + names.join(', '))); } };
+
+/* =============================================================================
  * 2. PIXEL PRIMITIVES  (all snap to whole pixels, never anti-aliased)
  *    g = CanvasRenderingContext2D, coordinates in buffer pixels.
  * ============================================================================= */
@@ -833,7 +893,7 @@ class Input {
    *  THIRDPERSON, SHMUP) has the moves (up, down, left, right) and the menu's actions (start, pause, confirm, cancel).
    *  The keys held stay held (down() in the new layout, not pressed() again), and a press no step has seen counts in it */
   use(map) {
-    if (typeof map === 'string') map = Input[map.toUpperCase()] || Input.DEFAULT;
+    if (typeof map === 'string') { oneOf('the input preset', map.toUpperCase(), ['DEFAULT', 'THIRDPERSON', 'PLATFORMER', 'SHMUP']); map = Input[map.toUpperCase()] || Input.DEFAULT; }
     const B = this.bindings || {};
     /** map: each action's codes ({ jump: ['Space', 'Pad0', 'Act:jump'] }); every action also answers to 'Act:<name>'
      *  (DOM buttons with data-act, tap, hold) */
@@ -2237,6 +2297,8 @@ E.Particles = Particles;
  *      4. overlays   unlit, in screen pixels: r.overlay, r.text, r.textAt, dialogs, menus, damage numbers
  * ============================================================================= */
 const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
+/** a prop's options: r.prop's, then those some props take (section 21c) */
+const PROP = ['size', 'color', 'flip', 'light', 'anchor', 'halo', 'haloR', 'haloColor', 'cone', 'lightColor', 'lightRadius', 'lightIntensity', 'shadow', 'bias', 'hides', 'footprint', 'color2', 'colors', 'open', 'broken', 'variant', 'emblem', 'flame', 'flameOut', 'berries', 'blossom'];
 class Renderer {
   /** the r handed to draw(r), made by the game */
   constructor(game) {
@@ -2418,6 +2480,7 @@ class Renderer {
    *         across each edge it crosses; w alone wraps x) }
    */
   sprite(x, y, z, spr, o = {}) {
+    if (BUILDING) advise('r.sprite', o, Renderer);
     if (o.wrap) { const [ww, wh] = Array.isArray(o.wrap) ? o.wrap : [o.wrap, 0], q = Object.assign({}, o, { wrap: null }); for (const i of [-1, 0, 1]) for (const j of wh ? [-1, 0, 1] : [0]) this.sprite(x + i * ww, y + j * wh, z, spr, q); return; }
     if (spr && spr.isAnim) spr = spr.frame(o.t === undefined ? this.game.time : o.t);
     if (!spr || !spr.isSprite) { warn('r.sprite', 'r.sprite(x, y, z, spr) needs a sprite made with E.sprite(rows, colors)'); return; }
@@ -2440,6 +2503,7 @@ class Renderer {
    * the actor's silhouette through it; a lower one (grass, a crate, a barrel) doesn't; hides: true or false says so.
    */
   prop(name, x, y, z, o = {}) {
+    if (BUILDING) advise('r.prop', o, PROP);
     const zm = this.view.zoom || 1, p = E.prop(name, zm !== 1 ? Object.assign({}, o, { size: (o.size || 1) * zm }) : o); if (!p) return;
     const spr = p.frames[0], ax = Math.floor(spr.w / 2), ay = o.anchor === 'top' ? 0 : spr.h, flip = !!o.flip, t = this.game.real;
     if (!this.visible(x, y, z, spr.w + 20, spr.h + 20, spr.h + 20)) return;
@@ -2503,7 +2567,8 @@ class Renderer {
     const q = Math.round(clamp(level, 0, 1) * 16);
     return this._stamp('fade' + q + color, () => { const c = mkCanvas(4, 4), g = c.getContext('2d'); g.fillStyle = color; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (bayer(x, y) < q / 16) g.fillRect(x, y, 1, 1); return c; });
   }
-  /** glow halo from a cache: additive light rings (alpha style) or a dithered disc (dither style). a = 0..1 strength */
+  /** a glow drawn at once, in screen pixels, inside a queue or an overlay: r.glowDisc(g, px, py, radius, color, a), a 0..1; a
+   *  world point's pixel is r.w(x, y, z). From a cache: additive light rings (alpha style) or a dithered disc (dither style) */
   glowDisc(g, cx, cy, rad, color, a) {
     if (g._info) return px.ddisc(g, cx, cy, rad, color, a, 0, 0);
     if (g._cover) return px.disc(g, cx, cy, rad * .7, '#fff');   // (the glow cut mask: its bright core is in front)
@@ -2574,6 +2639,7 @@ class Renderer {
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    */
   actor(x, y, z, drawFn, o = {}) {
+    if (BUILDING) advise('r.actor', o, Renderer);
     if (o.wrap) { const [ww, wh] = Array.isArray(o.wrap) ? o.wrap : [o.wrap, 0], q = Object.assign({}, o, { wrap: null }); for (const i of [-1, 0, 1]) for (const j of wh ? [-1, 0, 1] : [0]) this.actor(x + i * ww, y + j * wh, z, drawFn, q); return; }
     const st = this.game.stats;
     if (!this.visible(x, y, z, o.margin || 60)) { st.culled++; return; }
@@ -2844,6 +2910,9 @@ const sceneField = (name, s) => k => {
   warn('scene:' + name + ':' + k, 'scene "' + name + '": its ' + k + ' is ' + (typeof v === 'function' ? 'a function (a method of that name?)' : JSON.stringify(v)) + ', but the engine reads scene.' + k + " as the scene's " + k + ' option (the index says what it takes): it is left alone; rename it');
   return false;
 };
+/** a game's options, and a scene's */
+const GAME = ['canvas', 'res', 'expand', 'view', 'views', 'input', 'bg', 'menu', 'touch', 'fullscreen', 'corner', 'backGesture', 'autoPause', 'live', 'id', 'camera', 'pace', 'step', 'loop', 'headless', 'draw', 'minW', 'minH', 'maxW', 'maxH', 'portrait'];
+const SCENE = ['enter', 'exit', 'update', 'draw', 'hud', 'pausable', 'view', 'views', 'input', 'res', 'expand', 'touch', 'camera', 'propSize', 'back'];
 class Game {
   /**
    * new E.Game({ canvas, view, views, res, expand, input, bg, step: 1 / 120, loop: true, headless: false, menu,
@@ -2880,7 +2949,7 @@ class Game {
       if (typeof o.canvas === 'string') o.canvas = document.getElementById(o.canvas.replace(/^#/, '')) || document.querySelector(o.canvas);
       if (!o.canvas) o.canvas = document.getElementById('screen') || document.querySelector('canvas') || Game._makeCanvas();
     }
-    if (typeof o.input === 'string') o.input = Input[o.input.toUpperCase()] || (warn('input:' + o.input, 'unknown input preset "' + o.input + '" (use DEFAULT, PLATFORMER or SHMUP)'), Input.DEFAULT);
+    if (typeof o.input === 'string') o.input = Input[o.input.toUpperCase()] || (warn('input:' + o.input, 'unknown input preset "' + o.input + '" (use DEFAULT, THIRDPERSON, PLATFORMER or SHMUP)'), Input.DEFAULT);
     /** o: the options the game was made with, the defaults filled in (view, res, expand, minW, minH, maxW, maxH, bg,
      *  step, input, loop, headless) */
     this.o = Object.assign({ view: 'iso', minH: 190, minW: 300, maxW: 560, maxH: 330, bg: '#07060d', step: 1 / 120, input: Input.DEFAULT, loop: !this.headless }, o);
@@ -2967,6 +3036,7 @@ class Game {
     this.bootError = null;
     if (!this.headless) this._standard(signal);
     E.current = this;   // handy for tools and tests: My3D2dge.current is the latest game
+    advise('E.Game', this.o, GAME, { whole: true });
   }
   static _makeCanvas() {
     const c = document.createElement('canvas'); c.id = 'screen';
@@ -3292,7 +3362,7 @@ class Game {
       if (!hooks || typeof hooks !== 'object') throw new Error('game.start needs { update(dt), draw(r) } or { scenes: { name: { update, draw } }, scene: "name" }');
       this._hooks = hooks;
       if (hooks.scenes) {
-        this.scenes = hooks.scenes;
+        this.scenes = hooks.scenes; for (const n in hooks.scenes) advise('a scene', hooks.scenes[n], SCENE);
         const first = hooks.scene || Object.keys(hooks.scenes)[0];
         this._enter(first, hooks.data);
       } else {
@@ -3489,11 +3559,12 @@ class Game {
    *  and shown on the error panel (the engine reports its own callbacks' errors this way): game.fail('power ' + id, err) */
   fail(where, e) {
     const msg = (e && e.message) || String(e), key = where + ':' + msg;
+    const hint = / on (?:number|string) '|fillRect is not a function/.test(msg) ? ' [a drawing call without its canvas? px.*, E.font.* and E.ui.* take g first: the one r.overlay, r.queue and r.actor hand you]' : '';
     if (!this._errKeys.has(key)) {
       this._errKeys.add(key); this.errors.push({ where, scene: this.sceneName, message: msg, stack: e && e.stack });
-      console.error('my-3D2dge: error in ' + where + (this.sceneName ? ' (scene "' + this.sceneName + '")' : '') + ': ' + ((e && e.stack) || msg));
+      console.error('my-3D2dge: error in ' + where + (this.sceneName ? ' (scene "' + this.sceneName + '")' : '') + hint + ': ' + ((e && e.stack) || msg));
     }
-    E.showError('error in ' + where + '()' + (this.sceneName && this.sceneName !== 'main' ? ' of scene "' + this.sceneName + '"' : ''), e);
+    E.showError('error in ' + where + '()' + (this.sceneName && this.sceneName !== 'main' ? ' of scene "' + this.sceneName + '"' : '') + hint, e);
     if (this.onError) try { this.onError(e, where); } catch (e2) { /* ignore */ }
   }
   _step(dt) {
@@ -3958,6 +4029,7 @@ class Path {
     const D = [0]; for (let i = 1; i < S.length; i++) D.push(D[i - 1] + Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1], S[i][2] - S[i - 1][2]));
     /** length: world units from end to end (round, when closed) */
     this.length = D[D.length - 1]; this._pts = S; this._cum = D;
+    advise('E.Path', o, this.constructor, { whole: true });
   }
   /** the point d along it: { x, y, z, angle (its heading on the ground, radians: 0 east), d } (closed: d wraps round;
    *  open: held at the ends) */
@@ -4262,6 +4334,8 @@ const HUMAN_COLORS = {
   skin: '#f1c7a0', hair: '#3b2a2f', cloth: '#2f8f86', pants: '#3b3552', boot: '#6a4128', belt: '#e0a84a',
   cape: '#c8452f', capeIn: '#7a2622', metal: '#dce8f1', metalDk: '#7f93ab', hilt: '#e8b04e', eye: '#1a1320'
 };
+/** every color a rig reads, the ones it makes of others too */
+const COLOR_NAMES = Object.keys(HUMAN_COLORS).concat('bone', 'bootDk', 'clothDk', 'clothLt', 'coat', 'eyeWhite', 'glove', 'iris', 'orb', 'pantsDk', 'plate', 'ripple', 'skinDk', 'staff', 'trim');
 const JOINT_KEYS = ['hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'hipC', 'shC', 'shL', 'shR', 'head', 'elbowL', 'elbowR', 'handL', 'handR'];
 /** body proportions: 'chibi' (default, big head, Secret of Mana), 'heroic' (tall, Symphony of the Night), 'bulky' (brawlers, bosses) */
 const BUILDS = {
@@ -4313,6 +4387,9 @@ class Humanoid {
      *  the world) */
     this.t = this._rnd() * 10; this.phase = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {};
     this._rest(); this.solvePose();
+    advise('E.Humanoid', o, this.constructor, { whole: true }); advise('E.Humanoid colors', o.colors, COLOR_NAMES);
+    oneOf('Humanoid outfit', this.o.outfit, ['shirt', 'tunic', 'robe', 'coat']); oneOf('Humanoid sleeves', this.o.sleeves, ['short', 'long', 'none']);
+    oneOf('Humanoid hair', this.o.hair.style, ['short', 'spiky', 'long', 'ponytail', 'bald']); if (this.o.hat) oneOf('Humanoid hat', this.o.hat.style, Object.keys(HUMANOID_HATS));
   }
   // what a figure's pose starts from: the constructor's, and snap's
   _rest() {
@@ -4399,6 +4476,7 @@ class Humanoid {
   update(dt, s = {}) {
     // the steps of a pose, in today's order (which weight is in which layer: HUMANOID_WEIGHTS, below the class). What each lays
     // on is laid where it always stood, so base, action and reaction alternate in the solve and after it: lerps do not commute
+    if (BUILDING && !this._told) { this._told = true; advise("a Humanoid's state", s, this.constructor, { from: 's' }); }
     this._read(dt, s);                          // the body's word: where it is, the ground under its feet
     this._weigh(dt, s); this._strike(dt, s);    // the solve's weights a step on, the gait's clock, the blow
     this.solvePose();                           // the base, the blow and the held poses, the hurt and the landing; then the arms and legs
@@ -4489,6 +4567,7 @@ class Humanoid {
     // held poses: 'cheer' (item get, victory), 'cast' (both hands forward), 'guard' (fists up), 'kneel', 'crouch', 'wave', 'hips'
     // (hands on hips), and down: 0..1 (knocked flat). stance: 'guard' (fists up while moving) | 'ready' (weapon held forward)
     const pk = this.poseW || (this.poseW = { cheer: 0, cast: 0, guard: 0, kneel: 0, crouch: 0, wave: 0, hips: 0, block: 0 });
+    if (BUILDING && s.pose && pk[s.pose] === undefined && !HUMANOID_POSES[s.pose]) oneOf('Humanoid pose', s.pose, Object.keys(pk).concat('down', 'die', Object.keys(HUMANOID_POSES)));
     for (const k in pk) pk[k] = approach(pk[k], s.pose === k ? 1 : 0, dt * 9);
     this._stW = approach(this._stW || 0, s.stance === 'guard' ? 1 : 0, dt * 10); this._rdW = approach(this._rdW || 0, s.stance === 'ready' ? 1 : 0, dt * 10);
     this._climbW = approach(this._climbW || 0, s.climb ? 1 : 0, dt * 12); if (s.climb) this._climbP = (this._climbP || 0) + dt * Math.hypot(s.vz || 0, s.vx || 0, s.vy || 0) / (.4 * (o.armUpper + o.armLower) * o.size) * Math.PI;   // hands keep pace with the climb   // climb: hand over hand on a ladder
@@ -5741,6 +5820,7 @@ class Blob {
     /** sq: squash -0.45..0.45 (- flat, + tall); sqV: its speed; target: the squash it springs toward; look: where
      *  its eyes look, a ground direction; t: its clock, seconds; squint: eyes narrowed; scale: drawing scale (1) */
     this.sq = 0; this.sqV = 0; this.target = 0; this.look = [1, 0]; this.t = 0; this.squint = false; this.scale = 1;
+    advise('E.Blob', o, this.constructor, { whole: true }); oneOf('Blob ears', o.ears, ['rabbit', 'cat']); oneOf('Blob mouth', o.mouth, ['fangs']);
   }
   /** a squash kick: + stretches (a hop), - squashes (a landing, a hit) */
   kick(v) { this.sqV += v; }
@@ -5920,6 +6000,8 @@ function outsideRects(r, f, rect) {
   const a = Math.max(0, y0), b = Math.min(H, y1); if (b > a) { if (x0 > 0) rect(0, a, Math.min(W, x0), b - a); if (x1 < W) rect(Math.max(0, x1), a, W - Math.max(0, x1), b - a); }
 }
 const FLOOR_CHUNK = 128, FLOOR_CHUNKED = 128 * 128;   // a floor chunk's side in screen pixels; maps of more cells bake in chunks
+/** a wall type's options */
+const WALL = ['h', 'h0', 'top', 'side', 'line', 'course', 'face', 'roof', 'beam', 'cut', 'cutH', 'slope', 'slide', 'friction', 'windows', 'door', 'shutters', 'balcony', 'arch', 'decorate'];
 class TileMap {
   /**
    * Walls standing on a floor (top-down, isometric, brawler). Either
@@ -5986,6 +6068,8 @@ class TileMap {
      *  lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows; a change to
      *  cells re-bakes only the squares over them. True, false, or by default when the map has more than 128 x 128 cells */
     this.chunks = o.chunks === undefined ? this.w * this.h > FLOOR_CHUNKED : !!o.chunks;
+    advise('E.TileMap', o, this.constructor, { whole: true });
+    for (const id in o.types) { const t = o.types[id]; advise('a TileMap wall type', t, WALL); for (const k of ['face', 'roof']) if (/^[\w-]+$/.test(t[k] || '')) oneOf('TileMap ' + k, t[k], Object.keys(MATERIALS).concat('none')); }
   }
   /** first spawn with this tag ({ x, y, z, cx, cy }), or null */
   find(tag) { return this.spawns.find(s => s.tag === tag) || null; }
@@ -6970,6 +7054,7 @@ class FlowField {
     this.step = o.step === undefined ? HEIGHTS.step : o.step; this.climb = o.climb || 0; this.drop = o.drop || 0;
     /** jump: the widest gap jumped (world units, 0 = none); jumpRise, jumpDrop: how much higher and lower a jump may land */
     this.jump = o.jump || 0; this.jumpRise = o.jumpRise === undefined ? 11 : o.jumpRise; this.jumpDrop = o.jumpDrop === undefined ? 18 : o.jumpDrop; this._hts = new Float64Array(n);
+    advise('E.FlowField', o, this.constructor, { whole: true });
   }
   /** can an agent at cell i jump k cells along (dx, dy) to cell j, over a gap lower than both by more than step? */
   _jumpable(i, j, dx, dy, k) {
@@ -7164,6 +7249,7 @@ MATERIALS.grass.floor = (x, y) => E.tex.grass(x, y); MATERIALS.plain.floor = (x,
  *      extra: moss: '#4a7a3a' (stone), flower: '#ffe070' (ground), glyph (bonus)
  * ============================================================================= */
 const PT_DEFAULT = { kind: 'solid', style: 'block', side: '#8a7a9a' };
+const PT_STYLES = ['stone', 'brick', 'block', 'ground', 'wood', 'metal', 'plank', 'spikes', 'ladder', 'pipe', 'bonus', 'liquid', 'plain', 'rope', 'bars'];
 const PT_STYLE_FOR_KIND = { oneway: 'plank', ladder: 'ladder', hazard: 'spikes', slope: 'ground', water: 'liquid', rope: 'rope', bars: 'bars' };
 class PlatformMap {
   /** { rows: [...ASCII, top row first...], legend: { '#': 1, '@': 'hero' }, types: { 1: {...} }, tile: 16, depth: 16 }.
@@ -7186,6 +7272,8 @@ class PlatformMap {
     /** version: counts every change to the cells (set); edges: 'solid' (the default) makes the level's left and
      *  right edges walls, 'open' lets bodies walk off them */
     this.version = 0; this._bake = null; this.edges = o.edges || 'solid';
+    advise('E.PlatformMap', o, this.constructor, { whole: true });
+    for (const id in o.types) { const t = o.types[id]; advise('a PlatformMap tile type', t, this.constructor, { from: 't' }); oneOf('PlatformMap kind', t.kind, ['solid', 'deco', 'back'].concat(Object.keys(PT_STYLE_FOR_KIND))); oneOf('PlatformMap style', t.style, PT_STYLES); }
   }
   /** the first spawn with this tag ({ x, y: 0, z, cx, cz }), or null */
   find(tag) { return this.spawns.find(s => s.tag === tag) || null; }
@@ -7606,7 +7694,7 @@ class Platformer {
       facing: 1, onGround: false, climbing: false, jumped: false, landed: false, air: false, stun: 0, drop: 0, dashing: 0,
       downed: false, mercy: 0, stomped: false, stompN: 0, twirled: false
     }, o);
-    this._coy = 0; this._airJ = 0; this._cut = true; this._dashCD = 0;
+    this._coy = 0; this._airJ = 0; this._cut = true; this._dashCD = 0; advise('E.Platformer', o, this.constructor, { from: 'this' });
   }
   /** come down on a thing's top and spring off it (stomps: section 16e): if (hero.stomp(foe)) hurt(foe). thing:
    *  { x, z, w, h } (x its middle, z its feet; vz when it moves up or down); o: { bounce: the share of its jump speed it
@@ -7706,6 +7794,7 @@ class Platformer {
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
+    if (BUILDING && !this._told && ctl && typeof ctl.move !== 'function') { this._told = true; advise("a Platformer's intent", ctl, this.constructor, { from: 'ctl' }); }
     let ix, jumpHeld, jumpPressed, up, down, dashPressed, consume = () => {};
     if (ctl && typeof ctl.move === 'function') {   // an E.Input
       ix = ctl.move()[0]; jumpHeld = ctl.down('jump'); jumpPressed = ctl.buffered('jump', this.buffer); up = ctl.down('up'); down = ctl.down('down');
@@ -8821,7 +8910,7 @@ class Body {
    *  those hands and its own update leaves it there); thrown: the mover that threw it, while it flies; crashed: that
    *  mover, the one step its flight ends on the ground or at a wall; riding: the solid shape under its feet (map.solid's),
    *  or null: one that map.moveSolid moves takes it along (section 21g) */
-  constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false, riding: null }, o); }
+  constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false, riding: null }, o); advise(E.Mover && this instanceof E.Mover ? 'E.Mover' : 'E.Body', o, this.constructor, { from: 'this' }); }
   /** add an impulse (knockback, explosion): push(vx, vy, vz) */
   push(ix, iy, iz = 0) { this.vx += ix; this.vy += iy; if (iz) { this.vz += iz; this.onGround = false; } return this; }
   /** leave the ground with upward speed v (only when standing). Returns true if it jumped */
@@ -9316,6 +9405,7 @@ class Mover extends Body {
    *  ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed, jump:
    *  the jump button held, read with cut (section 17r); left out, it is held } */
   update(dt, map, ctl = {}, view) {
+    if (BUILDING && !this._told && ctl && typeof ctl.move !== 'function') { this._told = true; advise("a Mover's intent", ctl, this.constructor, { from: 'ctl' }); }
     const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz, ls = this.lastSafe;   // (a swimmer's map, its deep water open to it: section 17i)
     if (sw) map = sw;
     if ((this.riding || this._rdV) && map && map._carry && !this._gbIn) { map._carry(this, dt); this._rdS = 1; }   // (the solid it stands on has moved: section 21g)
@@ -11509,6 +11599,7 @@ class Suspicion {
      *  last: where it last saw or heard the target ({ x, y, z }), or null; changed: the state changed this step;
      *  since: seconds since it last saw or heard anything */
     Object.assign(this, { level: 0, rise: 1.5, decay: .3, notice: .3, search: .65, alert: 1, forget: 6, state: 'calm', last: null, changed: false, since: 0 }, o);
+    advise('E.Suspicion', o, this.constructor, { whole: true });
   }
   /** one step: seen is E.sees' result (or true / false), target the body seen. Returns the state */
   update(dt, seen, target) {
@@ -11538,7 +11629,7 @@ class Bullets {
   /** new E.Bullets(game, { plane: 'ground' | 'side', max: 800, sparks: true }). game: its game; list: the live
    *  bullets; max: at most this many at once; plane: 'ground' (they fly over x and y) or 'side' (x and z); sparks: a
    *  puff of sparks where one hits a wall */
-  constructor(game, o = {}) { this._game = game; this.list = []; this.max = o.max || 800; this.plane = o.plane || 'ground'; this.sparks = o.sparks !== false; }
+  constructor(game, o = {}) { this._game = game; this.list = []; this.max = o.max || 800; this.plane = o.plane || 'ground'; this.sparks = o.sparks !== false; oneOf('Bullets plane', o.plane, ['ground', 'side']); advise('E.Bullets', o, this.constructor, { whole: true }); }
   /** fire one bullet. Fields: x, y, z, vx, vy, vz, r, dmg, life, team, color, core, sprite, pierce, grav, data */
   fire(b) {
     if (this.list.length >= this.max) return null;
@@ -11783,8 +11874,8 @@ class ChipAudio {
    */
   sfx(what, o = {}) {
     const H = { playing: false, pan: clamp(o.pan || 0, -1, 1), stop() {}, set() { return H; } };
-    if (!this._init() || (this.muted && !o.loop)) return H;
     const p = typeof what === 'string' ? this.presets[what] : what;
+    if (p && (!this._init() || (this.muted && !o.loop))) return H;
     if (!p) { warn('sfx:' + what, 'unknown sound "' + what + '". Presets: ' + Object.keys(this.presets).join(', ') + ' (or audio.define(name, voice))'); return H; }
     if (this.ctx.state !== 'running') return H;
     const c = this.ctx, now = c.currentTime;
@@ -13186,6 +13277,7 @@ class Dialog {
     /** open: true while it shows; pages: the text wrapped into pages of lines; i: the page shown; shown: letters
      *  typed so far on it; choice: the choice under the cursor */
     this.open = false; this.pages = []; this.i = 0; this.shown = 0; this.choice = 0;
+    advise('E.Dialog', o, this.constructor, { whole: true });
   }
   /** where choice i is on the screen while the choices show: [x, y] (its middle, for a test's tap), else null */
   choiceAt(i) { if (!this.open || !this.choices || this.typing || this.i < this.pages.length - 1 || !this.choices[i]) return null; const d = this._drawn(), b = this._cbox(d); return [Math.round(b.x + b.w / 2), Math.round(b.y + 3 + (i + .5) * b.rh)]; }
@@ -13392,6 +13484,7 @@ class Menu {
      *  pointer: false, the mouse and taps leave it alone (a menu read here but drawn by the game somewhere else) */
     Object.assign(this, { x: 'center', y: 'center', title: null, box: true, color: '#ffffff', pick: '#ffd36a', dim: '#6a6488', bg: '#141a3a', border: '#e8e4ff', onPick: null, onCancel: null, onMove: null, sound: true, input: null, scale: 1, rows: 0, pointer: true }, o);
     this._skip(1);
+    advise('E.Menu', o, this.constructor, { whole: true });
   }
   _label(it) { return typeof it === 'string' ? it : it.label; }
   _off(it) { return typeof it === 'object' && it.disabled; }
@@ -13490,6 +13583,7 @@ class Wheel {
      *  is lit; sound: false silences it; input: the input it reads (default: player 1's) */
     Object.assign(this, { hold: null, after: .25, keys: null, prev: null, next: null, current: null, x: 'center', y: 'center', radius: 0, scale: 1, title: '', color: '#ffffff', pick: '#ffd36a', dim: '#6a6488', bg: '#141a3a', border: '#e8e4ff', onPick: null, onMove: null, sound: true, input: null }, o);
     this._down = false; this._spent = false; this._t0 = 0; this._byHold = false; this._mt = 0; this._at = 0;   // (_spent: this hold of its action has opened it once, or was closed from code: it opens again on the next)
+    advise('E.Wheel', o, this.constructor, { whole: true });
   }
   _label(it) { return typeof it === 'string' ? it : (it && it.label) || ''; }
   _off(it) { return !!it && typeof it === 'object' && !!it.disabled; }
@@ -13595,6 +13689,7 @@ class Use {
      *  thing in reach, in the order it would take them; pressed: true on the step its button took thing; t: seconds
      *  (game time) it has had this thing */
     this.thing = null; this.kind = null; this.prompt = ''; this.all = []; this.pressed = false; this.t = 0; this._pin = null;
+    advise('E.Use', o, this.constructor, { whole: true });
   }
   /** how a thing is used: its own fields, or what o.how says of it (null: not at all) */
   _how(t) { return this.how ? this.how(t) : t; }
@@ -13795,6 +13890,7 @@ class Shell {
     const mini = this._els.mini; mini.width = 176; mini.height = 158;
     r.addEventListener('pointerdown', () => { this._ptr = true; }, true); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { this._ptr = false; }, true);   // (a press on a screen: not redrawn under it before its click)
     mini.onclick = e => this._miniClick(e.clientX, e.clientY);   // (the world point clicked: a strategy game's camera goes there)
+    advise('E.Shell', o, this.constructor, { whole: true });
   }
   // the minimap clicked at browser client coords: its onClick gets the world point. True when it took the click
   _miniClick(cx, cy) {
