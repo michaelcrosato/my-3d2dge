@@ -1317,6 +1317,7 @@ Nothing yet.
 ### TM
 
 - 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
+- C5, the rule (a jump as high as the button is held): #368. The switch: `cut` (`new E.Mover({ cut: .45 })`), the Platformer's name; an intent holds the button with `jump: true`. No pose.
 
 ### IY
 
