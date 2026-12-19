@@ -715,6 +715,11 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   where their masks share no joint (`hero.does('lantern')`); what overlaps takes the other's place or is refused. Each has a place of
   its own in the state (`act`, `act2`, `act3`), and what was letting go where one begins is kept whole beneath it till it is in. Tests: `tools/moves/act-many.mjs`. What a
   body carries over its head, pushes or climbs is the base's still (`hold`, `push`, ...), and an action goes over it.
+  *In the playground (#417):* the bench plays several at once. Two more entries of the page's own: `pgLamp` (`mask:
+  'armL'`, `stay: true`: a lantern held out in his left hand, which the yard draws; a crouch, or the bench's play on it
+  again, puts it away) and `pgWave` (`mask: 'armR'`). With the lantern held he walks, waves and cuts with the sword;
+  the drink, which is the left arm's, takes its place, and so does the kneel, which is the whole body's. The bench's
+  line names every action on him, and `PG.acts.all` lists them for a test.
 - **B4. Added reactions** (all four): small offsets over whatever the body does, each a spring that settles (Carbon),
   with a cap on what they add together, so wind, a bump and a landing at once still read; one at a time over the action,
   a second only if it is a hit (Grok). Idle breathing and the shift of weight are added too, and die within a step or
@@ -965,6 +970,12 @@ room, a ceiling that stops a jump.
   says KICK OFF, E3's word. The side course's body says `rungs: 8`. Until P's pose he is drawn as on a wall he climbs.
 - **E5. Going into water** (all four): feet first or a steep dive goes in straight, a flat fast dive belly-flops, and both
   become the swim. (Today every way in is the swim at once, with a splash by how fast it fell.)
+  *In the playground (#418):* `plunge: true` on the yard's new body and the side course's. Nothing new is built: the
+  pond's low bank (20 high, its station `bank`) is what he jumps and dives from, and the sand of its south shore is the
+  level shore. Off the bank a jump or a walk goes in feet first; a sprint, a jump and the roll button in the air go in
+  clean and he glides 48 on; from the sand a dive at a run is the belly flop. The band says GOING UNDER, DIVING IN or
+  BELLY FLOP while `plunging` says which, and the flop's step (`flopped`) has a slap and a shake. The bank's how-to has
+  two more lines.
 - **E6. Treading water** (all four): still in deep water, upright, the arms sculling wide (it reads from above), the legs
   kicking under. (Today it lies level and still.)
 - **E7. Climbing out, in full** (all four: Wind Waker): hands on the bank, the chest over, a knee up, standing or running
@@ -1264,7 +1275,7 @@ A), never the default.
 
 **Side by side:** IY's, an area as its part lands. ([Working on it side by side](#working-on-it-side-by-side))
 
-The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink, 86 x 38 since the measured wall) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
@@ -1317,6 +1328,13 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
 
 - **A measured wall**: an ankle step, a vault, a climb, a jump-and-grab and a lip out of reach side by side, marked every
   four units: reach and size problems show at once, on every hero.
+  *Built (#416):* in ten new rows south of the yard, the south field (the yard is 86 x 38), a wall five parts long,
+  each two cells by one: 3, 16, 40, 68 and 84 high (`MEASURES` in `93-playground.js`), with a rule up each south face,
+  a mark every 4 and a longer one every 16 (`pgRule<h>`). The heights are what the yard's body does, measured a height
+  at a time against one wall: up to 3 he walks up; 4 to 32 a jump at a run lands on; 36 to 44 the jump catches the top
+  and he pulls up with no hang; 48 to 68 he hangs by his hands and climbs; 72 to 80 only a jump from a stand beside the
+  wall catches; from 84 nothing does. Its address is `#playground/yard/<hero>/new/measure`; N takes the next hero to
+  the same marks. The south field is where the next two tools and the stations to come have room.
 - **A camera ring**: a figure eight to run while the view goes round isometric, three-quarter, top-down and the
   brawler's (the yard's four: `iso`, `threequarter`, `topdown`, `brawler`; side-on is the side course's) and turns;
   slow motion; the body at its real size, and as a black silhouette. A move that reads in one view only is not done
@@ -1616,6 +1634,14 @@ on. The table under the lists is what was there before the work was shared out.
 - **B5, in the playground** (what #402 asks of it): #412, its account; it went in with #414. The switch: `frame: true` in the figure's state, the
   yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
   move there, and the bench (`;`, `'`) to cut one short by hand.
+- **E5, station** (what #397 asks of the playground): #418. The switch: `plunge: true` on the yard's new body
+  (`PG.inYard.mover.plunge`) and the side course's. Its station is the pond's bank as it stands
+  (`#playground/yard/wanderer/new/bank`).
+- **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
+  #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
+  `pgWave`.
+- **The bigger playground, the measured wall** (the first of its three tools): #416, its account; it went in with
+  #418. No switch. In the playground: `#playground/yard/wanderer/new/measure`, in ten new rows south of the yard.
 - **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
   (`PG.inYard.mover.ladders`), and `rungs: 8` on the side course's. Its station is the two towers and their ladders
   (`#playground/yard/wanderer/new/ladders`).
@@ -1642,7 +1668,8 @@ Four items in one merge: each merge of another's change to the engine rebuilds t
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
 Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
-one before while the tools under them waited their turn.
+one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
+playground and E5's station.
 
 ### Before the work was shared out
 
