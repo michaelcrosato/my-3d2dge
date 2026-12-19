@@ -45,7 +45,7 @@ const CLIENT = new RegExp('^\\s*/\\*! aihub' + '-session ');
  *  page in dist/kits/, its id its name); an entry of history (a page retired: its plaque alone) names none */
 export function pages(root) {
   const labs = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), named = [...new Set(labs.sections.flatMap(S => S.entries.map(L => L.page)).filter(Boolean))];
-  const ids = named.filter(id => existsSync(join(root, 'examples', id + '.html'))), kits = named.map(f => (/^dist\/kits\/my-3d2dge-([\w-]+)\.html$/.exec(f) || [])[1]).filter(Boolean);
+  const ids = named.filter(id => !id.startsWith('dist/')), kits = named.map(f => (/^dist\/kits\/my-3d2dge-([\w-]+)\.html$/.exec(f) || [])[1]).filter(Boolean);
   return [...ids.map(id => [id, 'examples/' + id + '.html']), ...kits.sort().map(id => [id, 'dist/kits/my-3d2dge-' + id + '.html'])];
 }
 
