@@ -852,6 +852,16 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   camera (Grok); what is far or off screen draws less, fewer capes and hair simulated and its contacts not refined
   (Astra, Carbon, Muse), as drawing only, never in the simulation. Off screen means off every view of a split
   screen, and a host's copy of a shared world has no camera: where a hand feeds play nothing is left unsolved.
+  *Built (Progress):* nothing in the figure, three things in section 9 (`r.actor`, `r.visible`), for every game with no word of its own. What measuring said: a figure is posed in 5 millionths
+  of a second a step (with `frame`, a cape and long hair 15, of which the cape 2.5, the hair .7, a contact nothing but while a hand is told a point, then 8), and drawn in 500: in Emberdeep's own
+  horde of 150 the whole of the posing is 3% of a frame, the capes and the hair .05%, and putting the drawn bodies' pictures together 73%. A cape left alone off screen and settled as its owner comes
+  in is 3 to 12 units from where it would have been and takes half a second and more to come back, to save .6 of the 26 thousandths a frame of 150 such figures takes: not built. What was: a body's picture (its outline, itself,
+  its lit edge) is put together on one small sheet in place of three canvases of 256 x 256, pixel for pixel the same, in under half the time where the browser draws by its processor and a tenth less on a graphics card; a body whose picture is wholly outside the frame is not put
+  together at all (a third of those drawn, in the isometric view); and what is outside the viewport being drawn is off the screen (Emberdeep's own line for it in `88-split.js` has gone). `every` with `key`, the
+  one word a game may say for a crowd, drew all of it anew on the same frame and showed one viewport's picture in another's view: they take turns now, each view with its own. Found, and left: `hand()`
+  and `tip()` turn with the view the figure was last drawn in, 2 units at most from above, 5 from the side, and a blow in a side view goes by the picture's plane once it has been drawn (`swingPlane: 'side'`
+  says it outright): so one never drawn, a host's, holds its hand that much elsewhere; and its cape, which hangs from the shoulders as the eye has them, is 1 to 3 units from where a twin's is that was drawn all along, for .8 s after it is first seen, with no leap.
+  The same picture in Firefox and in WebKit too. `tools/crowd-test.mjs`.
 
 **The proof** (Astra): sprint, jump, land on the moving raft, run on, reach for a handle, open a door, run on: smooth,
 at once, and the same on every replay. When that sequence is right, the frame is ready for the rest of the list.
@@ -1929,6 +1939,8 @@ on. The table under the lists is what was there before the work was shared out.
 - The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
+- B13, crowds: #468. No switch: the same picture for less, in section 9 (nobody's). Nothing in the figure, and no word to say. Where a game has dozens on the screen at once and some matter little,
+  `{ every: 3, key: t }` on `r.actor` is the one word there is (section 9, A CROWD).
 
 ### TM
 
