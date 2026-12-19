@@ -40,7 +40,8 @@
 //      the highest he lands hard, and the tops are stairs from their east end; C4, there too: off a top at a run he
 //      says he has gone off an edge with no jump, and never on a jump's way down; D1, the hills: a walk, a run and a
 //      sprint over the long hill with his feet on the ground all the way, the gentle ramp and the steep one to one top,
-//      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once)
+//      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once;
+//      E4, the ladders: up one and over its top, back down it, the slide, the leap to the one across, a sprint off the top)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -863,6 +864,32 @@ check(hung2 && h3.hits === 3 && h3.hanging && h3.hands[0] * h3.hands[1] === -1 &
 await page.waitForTimeout(700); await keys(['KeyS', 'Space']); const kicked = await until(w => __ed.PG.said === w && !__ed.PG.inYard.mover.hanging, await word('say.kick_off'), 'a kick off the hang'); await keys([]);
 check(kicked, 'hanging, the stick away from the wall and a jump kick off it, and the body says so');
 await standing();
+// E4 (what #394 asks of the playground): two ladders facing each other, 56 apart, each up the inner face of a tower 64 high. He walks into one and
+// climbs, goes over its top and walks on; walks back out over its head and climbs down; slides with sprint; leaps off backwards and catches the
+// one across; a sprint off a top runs off it; a crouch lets go. (By the game's own steps, run at once and counted: a busy machine's frames change nothing of it)
+await station('ladders');
+const ladder = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = PG.inYard, M = () => PG.inYard.mover, L = M().ladders, R = { said: [] }, rel = () => { for (const k of ['left', 'right', 'sprint', 'jump', 'crouch']) I.hold(k, false); };   // (M(): a station's reset makes his body anew)
+  const run = (n, stop) => { for (let i = 0; i < n; i++) { g.advance(1 / 120); const w = PG.said; if (w && !R.said.includes(w)) R.said.push(w); if (stop && stop(M(), i)) return i; } return stop ? -1 : n; };
+  g.setView('topdown'); R.gap = Math.hypot(L[1].x - L[0].x, L[1].y - L[0].y); R.n = L.length;
+  I.hold('left', true); R.on = run(200, m => !!m.onLadder); R.faces = Math.abs(Math.cos(M().facing) + 1) < .1; R.top = run(400, m => !m.onLadder && m.onGround && m.z > 60); const x0 = M().x; run(40); R.walked = x0 - M().x; rel(); run(30);
+  I.hold('right', true); R.back = run(300, m => !!m.onLadder); R.backZ = M().z; R.foot = run(400, m => !m.onLadder && m.onGround && m.z < 1); rel(); run(30); R.hp = Y.hp.n;
+  I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); R.down = run(400, m => !m.onLadder); rel(); run(30);
+  I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); I.hold('sprint', true); R.slide = run(400, m => !m.onLadder); rel(); run(40);
+  PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 36); rel(); run(4); R.from = M().z; I.hold('jump', true); run(3); I.hold('jump', false); R.peak = 0; R.caught = run(240, m => { R.peak = Math.max(R.peak, m.z); return m.onLadder === L[1]; }); R.caughtZ = M().z;
+  I.hold('right', true); R.top2 = run(400, m => !m.onLadder && m.onGround && m.z > 60); rel(); run(30); R.top2x = M().x;
+  Object.assign(M(), { x: 36 * 16 + 8, y: L[1].y, vx: 0, vy: 0 }); run(20); I.hold('left', true); I.hold('sprint', true); R.took = false; R.off = run(300, m => { if (m.onLadder) R.took = true; return m.onGround && m.z < 1; }); rel(); run(120);
+  PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 30); rel(); I.hold('crouch', true); run(3); I.hold('crouch', false); run(2); R.let = !M().onLadder; run(120); rel(); PG.spot('ladders'); run(10); return R; });
+const WL = { on: await word('now.on_ladder'), slide: await word('now.ladder_slide'), kick: await word('say.kick_off') };
+check(ladder.n === 2 && Math.abs(ladder.gap - 56) < .01 && ladder.on >= 0 && ladder.faces && ladder.top > 0 && ladder.walked > 8 && ladder.said.includes(WL.on), `E4, the ladders: walking into one he takes hold of it, facing it (${ladder.on} steps from the station's reset point), climbs, goes over its top and walks on (${ladder.top} steps more to the top, ${ladder.walked.toFixed(0)} units on), and its word rises (${ladder.said.join(', ')})`);
+check(ladder.back >= 0 && ladder.backZ > 30 && ladder.foot > 0 && ladder.hp === 3, `back out over its head he turns and steps down onto it (from the top, ${ladder.backZ.toFixed(0)} up), and climbs down to its foot, unhurt (${ladder.foot} steps)`);
+check(ladder.slide > 0 && ladder.slide < ladder.down * .6 && ladder.said.includes(WL.slide), `with sprint held on the way down he slides, his word with it: from 40 up, ${ladder.slide} steps where the climb down took ${ladder.down}`);
+check(ladder.caught > 0 && ladder.caughtZ > 20 && ladder.said.includes(WL.kick), `a jump on the ladder leaps off backwards and he catches the ladder across the way (from ${ladder.from.toFixed(0)} up: its top at ${ladder.peak.toFixed(0)}, caught at ${ladder.caughtZ.toFixed(0)} after ${ladder.caught} steps), the body saying KICK OFF`);
+check(ladder.top2 > 0 && ladder.top2x > 560 && ladder.off > 0 && !ladder.took && ladder.let, `he climbs that one over its top too; a sprint off a top runs off it and takes no ladder; and a crouch on a ladder lets go`);
+await ev(() => { const g = __ed.game, I = g.input, M = () => __ed.PG.inYard.mover; __ed.PG.spot('ladders'); g.setView('topdown'); I.hold('left', true); for (let i = 0; i < 400 && !(M().onLadder && M().z > 28); i++) g.advance(1 / 120); I.hold('left', false); __ed.PG.tool('step'); g.setView('iso'); });
+await page.waitForTimeout(700); await shot('10-ladders');
+await ev(() => { const g = __ed.game, I = g.input; __ed.PG.tool('slow'); for (let i = 0; i < 4; i++) g.advance(1 / 120); I.hold('jump', true); for (let i = 0; i < 3; i++) g.advance(1 / 120); I.hold('jump', false); for (let i = 0; i < 24; i++) g.advance(1 / 120); __ed.PG.tool('step'); });
+await page.waitForTimeout(700); await shot('10-ladders-leap');
+await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); await page.waitForTimeout(1500); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
@@ -893,14 +920,15 @@ const W11 = {}; for (const id of ['now.on_ladder', 'say.up_through', 'say.drop_t
 let m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'to'; I.hold('left', true); }
   if (S.st === 'to' && h.x < 2109) { I.hold('left', false); I.hold('up', true); S.st = 'grab'; }
-  if (S.st === 'grab' && h.climbing) { S.st = 'up'; S.x = h.x; }
+  if (S.st === 'grab' && h.climbing) { S.st = 'up'; S.x = h.x; S.rungs = h.rigState().rungs; }
   if (S.st === 'up' && !h.climbing && h.onGround) { I.hold('up', false); S.top = h.z; S.t = S.now; S.st = 'rest'; }
   if (S.st === 'rest' && S.now > S.t + .3) { S.crouch = h.crouch; I.hold('down', true); S.st = 'down'; }
   if (S.st === 'down') { if (h.crouching) S.ducked = true; if (h.climbing && h.z < 262) { I.hold('down', false); I.hold('right', true); I.tap('jump'); S.st = 'off'; } }
-  if (S.st === 'off' && h.onGround && !h.climbing) return { x: S.x, top: S.top, crouch: S.crouch, ducked: !!S.ducked, z: h.z, plank: !!h.onOneWay, at: h.x, words: S.words };
+  if (S.st === 'off' && h.onGround && !h.climbing) return { x: S.x, top: S.top, crouch: S.crouch, ducked: !!S.ducked, z: h.z, plank: !!h.onOneWay, at: h.x, words: S.words, rungs: S.rungs };
 });
 check(m && m.x === 2104 && m.words.includes(W11['now.on_ladder']), `A9, the ladder: up at it takes hold of it, in its middle, and its word rises (${m && m.words.join(', ')})`);
 check(m && m.top === 320, `the stick up climbs it to its top, and he stands on that (${m && m.top}: the wall's top, the way down from the wall jump)`);
+check(m && m.rungs === 8, `and on it his state says how far apart its rungs are, for the figure's hands and feet (E4's word: ${m && m.rungs})`);
 check(m && m.crouch === true && !m.ducked, 'on a ladder\'s top down climbs down it, his crouch on as everywhere (the page once turned it off there: with it on, down crouched and never climbed)');
 check(m && m.z === 256 && m.plank && !m.words.includes(W11['say.up_through']), `a jump off the ladder with the stick lands him on a plank (at ${m && r0(m.at)}, ${m && m.z})`);
 m = await drive((h, I, S) => {

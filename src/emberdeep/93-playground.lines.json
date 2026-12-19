@@ -470,7 +470,12 @@
     "playground.help.side.airjump": "Air jump, at its gap: jump again in the air",
     "playground.help.side.dash": "Dash, at the low gap",
     "playground.help.side.cling": "Wall cling, at the east wall: hold toward it in the air",
-    "playground.help.stick_little": "Left stick, pushed a little"
+    "playground.help.stick_little": "Left stick, pushed a little",
+    "playground.sign.ladders": "Ladders: climb and leap",
+    "playground.howto.yard.ladders.1": "The ladder: walk into it and keep the stick held. He climbs it, over its top, and walks on",
+    "playground.howto.yard.ladders.2": "From the top, walk out over the ladder: he turns and climbs down. With {key:sprint} he slides",
+    "playground.howto.yard.ladders.3": "On a ladder {key:jump} leaps off backwards, onto the ladder across. {key:crouch} lets go",
+    "playground.now.ladder_slide": "Sliding down"
   },
   "notes": {
     "playground.title": "The name of the Playground, on its band at the top of the screen and as the place's name in the game: a walled yard and a side-on course where the player tries every move a hero can make, with each of the game's heroes, as the game plays him and with new moves.",
@@ -940,7 +945,12 @@
     "playground.help.side.airjump": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.side.dash": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
     "playground.help.side.cling": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
-    "playground.help.stick_little": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys."
+    "playground.help.stick_little": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, Settings > Keys & help: a control's name, and how to do it where it takes more than a press, beside its keys.",
+    "playground.sign.ladders": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: two wooden ladders facing each other, each up the side of a stone tower; the hero climbs one and jumps backwards off it onto the other.",
+    "playground.howto.yard.ladders.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a ladder up a tower. Walking into the ladder makes the hero take hold and climb; holding the stick the same way, he climbs over the top onto the tower and keeps walking.",
+    "playground.howto.yard.ladders.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the hero stands on top of a tower with a ladder on its side. Walking off the top where the ladder is makes him turn around and climb down it; holding the sprint button on the way down makes him slide down the ladder's rails instead.",
+    "playground.howto.yard.ladders.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the hero is on one of two ladders that face each other. Jump makes him leap backwards off his ladder and catch the other one; crouch makes him let go and drop.",
+    "playground.now.ladder_slide": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: sliding down a ladder with his hands and feet on its rails."
   },
   "max": {
     "playground.title": 14,
@@ -1083,6 +1093,7 @@
     "playground.gesture.wave": 12,
     "playground.gesture.cheer": 12,
     "playground.gesture.hips": 12,
-    "playground.gesture.kneel": 12
+    "playground.gesture.kneel": 12,
+    "playground.sign.ladders": 24
   }
 }

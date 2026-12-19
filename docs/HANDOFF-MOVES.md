@@ -955,6 +955,11 @@ room, a ceiling that stops a jump.
   rungs (contacts, and the gait's clock: Carbon), swing over the top, slide down held, leap off. The Platformer has
   ladders; the Mover none. The rig has the pose (the state `climb`: hand over hand on a ladder); the side course has
   no ladder to show the Platformer's (A9). The beast climbs its own way or not at all.
+  *In the playground (#NNN):* two stone towers 64 high in the open south of the yard's tree, four cells between them,
+  a ladder up the inner face of each (`LADDERS`, the yard's body's `ladders`; `pgLadder` draws them). Each ladder stands
+  4 out from its wall on stand-offs, so the two are 56 apart, the leap's distance, where the towers' faces are whole
+  cells. The west tower's top is two cells by three, to walk on. The band says ON THE LADDER and SLIDING DOWN; the leap
+  says KICK OFF, E3's word. The side course's body says `rungs: 8`. Until P's pose he is drawn as on a wall he climbs.
 - **E5. Going into water** (all four): feet first or a steep dive goes in straight, a flat fast dive belly-flops, and both
   become the swim. (Today every way in is the swim at once, with a splash by how fast it fell.)
 - **E6. Treading water** (all four): still in deep water, upright, the arms sculling wide (it reads from above), the legs
@@ -1603,6 +1608,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **B5, in the playground** (what #402 asks of it): #412. The switch: `frame: true` in the figure's state, the
   yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
   move there, and the bench (`;`, `'`) to cut one short by hand.
+- **E4, station** (what #394 asks of the playground): #NNN. The switch: `ladders` on the yard's new body
+  (`PG.inYard.mover.ladders`), and `rungs: 8` on the side course's. Its station is the two towers and their ladders
+  (`#playground/yard/wanderer/new/ladders`).
 - **E3, station** (what #392 asks of the playground): #410. The switches: `gripSlip: true` and `kickOff: true` on the
   yard's new body and the side course's. Its station is the hang wall and its swinging weight
   (`#playground/yard/wanderer/new/grip`), with the cliff for the breath.
