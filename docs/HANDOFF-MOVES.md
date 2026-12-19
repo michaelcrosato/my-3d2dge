@@ -666,6 +666,18 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   starts at something other than nothing gets its line in `_rest()`. Give it all of what the body is doing (`vx`, `vy`, `gait`),
   or a run starts again from a stand. `tools/moves/snap.mjs` drives a figure through every state of `tools/figure-states.mjs`,
   snaps it, and names any field that is not a new figure's: add your new state keys there.
+  *Built, the rest of it (Progress):* section 11c, one text in both editions. An entry of `E.ACTIONS` says all of an action
+  (`pose`, `mask`, `side`, `fade`, `out`, `loop`, `stay`, `rank`, `cancel`, `until`, `may`, `walk`, `contacts`, `on`, `word`, `instead`;
+  the section's header is the manual). Three ways to play it, by who has to know: `hero.play('drink')` for anything the game
+  must know about (a door, a drink, a pick-up: it runs on the body's clock, so Codex and Dan have it too); `rig.play('wave')` for what
+  is only to be seen; and **a word of the state** for the pose of a rule TM wrote: an entry named `bonk` with `word: true` shows
+  while the state says `bonk`, at the beat it names, and passes over the words in `instead`. `Mocap.action(set, clip, o)` makes an entry of a
+  clip. The figure shows one action at a time, laid after every pose of the body's own and before the limbs' lengths; `hand()`
+  and `tip()` answer without it during a blow, an aim or a cast, and a blow's wind-up starts from the joints without it. What lets go
+  stands still and fades over `out`: `_handOver` is the one place where B5 puts a carried offset instead (a hit that cuts a roll
+  upside down still jumps, up to 24 units in a step, until then). New calls, so no switch; `frame` turns on what changes for
+  the clips a game plays today (`docs/CLIPS.md`). **Left to C1:** the ways out of the moves of the body (a roll, a vault, a hop
+  down, the get-up) keep today's rule, `until` on them included. `tools/moves/act.mjs`.
 - **B3. Masks, few** (all four): the whole body, the upper body, one arm (either: a light carry leaves the other free to
   press or open; Carbon), the head. Carrying, aiming, gesturing and reacting compose instead of each needing a
   combination of its own. (A clip has the one mask today, the upper body.)
@@ -1309,6 +1321,8 @@ has to say, the game does), P reads them.
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |
 | `hotFoot` | -1 or 1 | the foot it snatches up off something that hurts (1: the right) | G5 |
 | `burning` | `true` | it is on fire (the game says so, as it does `limp`) | G5 |
+| `act`, `actBeat`, `actU`, `actSide` | an entry of `E.ACTIONS`; its beat; 0 to 1 through that beat; -1 (the left hand) | what the body is doing for a while (`hero.play`, `hero.doing`): the engine sends them by itself | B2 |
+| `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1) | G8 |
 
 How to use them:
@@ -1381,7 +1395,9 @@ on. The table under the lists is what was there before the work was shared out.
 - 0.26, the hop down's time: #367. No switch (a fault).
 - B1, the poser in its layers: #367. No switch: the figure is the same, bit for bit. (A game's own pose that moved more than
   the joints, the rig's spin or its cape, would differ: the cape follows it now. None here does.) `rig.layers()` for a tool.
-- B2, its first part, `rig.snap(state)`: #PR. No switch: a call nobody makes until a game does.
+- B2, its first part, `rig.snap(state)`: #PR1. No switch: a call nobody makes until a game does.
+- B2, the frame: actions (`hero.play`, `rig.play`, a word of the state, `Mocap.action`): #PR2. Switch: none for what is new (it is off until
+  something is played); `frame` for a whole-body clip letting go by itself.
 
 ### TM
 
