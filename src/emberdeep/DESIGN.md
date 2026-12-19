@@ -616,6 +616,11 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   The slow motion and the step run under it as they do under anything, its time being the game's.
   And his black shape (`toolShade`, `shadeOver`): B fills the figure's own picture with black as it is drawn, in both places and both versions, so what is left to read is his outline alone.
   Each has a row of the menu, which is where a pad and a phone find them; the body is at the game's own scale in every view, the ring changing nothing of the zoom.
+  And starting again at once (the plan's bigger playground, its third tool; `startAgain`): Y puts him back at the reset point of the station he is at, or was last at (`START.last`), on the side course too.
+  In the yard's new version he starts there as `START` says, set from the menu's START AS rows (the pause panel's own list, swapped for six rows while `PS.sub` says so: each row its next choice at a press, BACK, and the start itself):
+  his breath full, half or spent; three hearts, two or one, limping on the last; his hands empty or a pot lifted (the tool's own, `START.pot`, a fourth beside the yard's three); and standing, or at a walk, a run or a sprint from the first step, the way the station faces (`startRun`), until the stick is touched, he is stopped, or four seconds are up.
+  None of it is played for; the label's line says what is not as a visit begins.
+  A pot thrown breaks where it lands, the tool's for good and the yard's for two seconds (`crashed`: the engine takes `thrown` off a body on the step its flight ends, so the yard reads both).
   A change of move keeps its motion there (the plan's B5, the engine's `frame`): the yard's new figure and the side course's say `frame: true` in their state, the game version does not, so G shows the two.
   With it a captured move of the whole body lets go of a body that moves, so the three the yard starts while he is still slowing (the hard landing, the reach at the lever, the listening) say `until: null` and are ended by the page as before.
   Its screen is Emberdeep's own parts (D262): the place label top left (the place in gold, the hero and the version in grey), the level card on the way into a place, the notice feed for N and G,

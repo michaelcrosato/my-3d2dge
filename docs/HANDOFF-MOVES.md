@@ -1363,6 +1363,13 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
   address is `#playground/yard/<hero>/new/ring`.
 - **Starting again at once**: a reset point by each station, and stamina, injury, a carried weight and the speed of
   approach set without playing for them.
+  *Built (#NNN):* the reset points were there (each station's address, `YARD_SPOTS`). Y is the start: back at the
+  reset point of the station he is at, or was last at (`startAgain`). The menu's START AS row opens four more, each its
+  next choice at a press: his breath (full, half, spent), his hearts (3, 2, or 1 and limping), his hands (empty, or a
+  pot lifted: the tool's own, a fourth beside the yard's three) and how he arrives (standing, or at a walk, a run or a
+  sprint on the step he is put there, the way the station faces, until the stick is touched: `startRun`). The label
+  says what he starts with. The side course has Y and the reset point alone. A pot thrown now breaks where it lands,
+  as the yard meant: the engine takes `thrown` off a body on the step its flight ends, and the yard read `thrown`.
 
 ## The best-loved moves, and what this hero takes from each
 
@@ -1663,6 +1670,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
   `pgWave`.
+- **The bigger playground, starting again at once** (the third of its three tools): #NNN. No switch. In the
+  playground: Y, the menu's START AS row and its six.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
   (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
   (`#playground/yard/wanderer/new/coals`).
