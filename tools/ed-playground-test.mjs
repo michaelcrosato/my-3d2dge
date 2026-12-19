@@ -763,6 +763,72 @@ const iu = await ev(([x, y]) => new Promise(done => { const PG = __ed.PG, I = __
 await page.waitForTimeout(800); await standing();
 check(iu.high < 12, `and from the rink he does not walk up it (${iu.high.toFixed(1)} at his highest of its 32)`);
 await ev(() => { __ed.PG.spot('icehill'); __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-icehill');
+// A9, the yard's stations: what the engine's bodies had and no station showed. A gap between two tops that a jump of
+// his own does not cross and the engine's help does (gapAssist); the climb down at an edge, the climb up played
+// backwards (section 17b); a sentry to take down from behind and from a top over him (the paired takedown); stone
+// blocks that go a whole tile at a push (shove: { grid }); and the rope swing's rope reeled in and paid out
+await station('gap');
+const leapt = help => ev(help => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, t0 = performance.now(); let left = false, leap = false;
+  PG.spot('gap'); PG.inYard.mover.gapAssist = help;
+  const end = r => { I.hold('down', false); I.hold('walk', false); I.hold('jump', false); done(r); };
+  setTimeout(() => { I.hold('down', true); I.hold('walk', true);
+    (function look() { const m = PG.inYard.mover;
+      if (!left && m.y > 313) { left = true; I.hold('jump', true); setTimeout(() => I.hold('jump', false), 80); }
+      else if (left) { if (m._leap) leap = true; if (m.onGround && m.y > 322) return end({ y: m.y, z: m.z, leap }); }
+      if (performance.now() - t0 > 7000) return end({ y: m.y, z: m.z, leap }); requestAnimationFrame(look); })(); }, 300); }), help);
+const g1 = await leapt(true); await standing(); const g0 = await leapt(false); await standing();
+check(g1.leap && Math.abs(g1.z - 32) < 1 && g1.y > 368 && g0.z < 1 && g0.y < 368, `A9, the gap: a jump at its edge at a walk is aimed for the far side and lands on it (at y ${g1.y.toFixed(0)}, ${g1.z.toFixed(0)} high; the far side begins at 368); without the engine's help the same jump comes down in the gap (at y ${g0.y.toFixed(0)}, on the floor)`);
+await ev(() => { __ed.PG.spot('gap'); __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-gap');
+await station('climbdown');
+const noPrompt = await ev(() => __ed.PG.prompt);
+await keys(['KeyS']); did = await tapWhen(() => __ed.PG.prompt === 'climb_down', 'interact', 'climbUp'); await keys([]);
+const hung = await ev(() => new Promise(done => { const t0 = performance.now(); let hang = false, n = 0; (function look() { const m = __ed.PG.inYard.mover; if (m.action) { n++; if (m.rigState().hang) hang = true; } else if (n) return done({ hang, n, y: m.y, z: m.z, f: m.facing }); if (performance.now() - t0 > 4000) return done({ hang, n, y: m.y, z: m.z, f: m.facing }); requestAnimationFrame(look); })(); }));
+check(noPrompt === null && did && did.said === await word('say.climb_down') && hung.hang && hung.z < 1 && hung.y > 416 && Math.abs(hung.f + Math.PI / 2) < .1, `the climb down: at the island's edge the use button's prompt is the way down, and he turns his back to the drop, lowers himself to hang and lets go to its foot (no prompt a step back from the edge: ${noPrompt === null}; "${did ? did.said : 'no climb'}"; hanging on the way: ${hung.hang}; at y ${hung.y.toFixed(0)}, ${hung.z.toFixed(0)} high, the wall before him)`);
+await station('takedown');
+await keys(['KeyW']); did = await tapWhen(() => __ed.PG.prompt === 'takedown', 'interact', 'takedown'); await keys([]);
+await ev(() => new Promise(done => { const t0 = performance.now(); (function look() { const A = __ed.PG.inYard.mover.action; if ((A && A.beat === 'drop') || performance.now() - t0 > 3000) { __ed.PG.tool('step'); return done(); } requestAnimationFrame(look); })(); }));
+await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('10-takedown'); await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); });   // (the picture from the side: from over their heads one figure hides the other)
+await standing();
+const lying = await ev(() => { const Y = __ed.PG.inYard, S = Y.sentry; return { lie: S.lie, d: Math.hypot(Y.mover.x - S.x, Y.mover.y - S.y), prompt: __ed.PG.prompt }; });
+const upAgain = await until(() => { const S = __ed.PG.inYard.sentry; return !(S.lie > 0) && !S.up; }, null, 'the sentry on his feet again');
+check(did && did.said === await word('say.takedown') && lying.lie > 0 && lying.d < 12 && lying.prompt !== 'takedown' && upAgain, `the takedown: come up behind the sentry, the use button takes him down, and he lies there a moment and gets up again ("${did ? did.said : 'no takedown'}"; the hero ${lying.d.toFixed(0)} behind where he lay; on his feet again: ${upAgain})`);
+const front = await ev(() => new Promise(done => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: Y.sentry.x, y: Y.sentry.y - 18, z: 0, vx: 0, vy: 0, vz: 0, facing: Math.PI / 2 }); setTimeout(() => done(__ed.PG.prompt), 400); }));
+await ev(() => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: 54 * 16 - 7, y: Y.sentry.y, z: 32, vx: 0, vy: 0, vz: 0, facing: 0, onGround: true }); });
+did = await tapWhen(() => __ed.PG.prompt === 'takedown', 'interact', 'takedown');
+const aerial = await ev(() => new Promise(done => { const t0 = performance.now(); let leap = false, n = 0; (function look() { const Y = __ed.PG.inYard, m = Y.mover; if (m.action) { n++; if (m.action.beat === 'leap') leap = true; } else if (n) return done({ leap, z: m.z, hp: Y.hp.n, lie: Y.sentry.lie }); if (performance.now() - t0 > 4000) return done({ leap, z: m.z, hp: Y.hp.n, lie: Y.sentry.lie }); requestAnimationFrame(look); })(); }));
+check(front !== 'takedown' && !!did && aerial.leap && aerial.z < 1 && aerial.hp === 3 && aerial.lie > 0, `from in front of him there is no takedown; from the top beside his post it is a leap down onto him (in front: ${front === null ? 'no prompt' : front}; a leap: ${aerial.leap}; down on the ground unhurt: ${aerial.z < 1 && aerial.hp === 3})`);
+await until(() => { const S = __ed.PG.inYard.sentry; return !(S.lie > 0) && !S.up; }, null, 'the sentry on his feet a second time');
+await station('blocks');
+const pushed = await ev(() => new Promise(done => { const Y = __ed.PG.inYard, I = __ed.game.input, B = Y.blocks[0], x0 = B.px, t0 = performance.now(); let let0 = false;
+  I.hold('right', true);
+  (function look() { if (!let0 && B.px - x0 > .5) { let0 = true; I.hold('right', false); setTimeout(() => done({ one: B.px - x0 }), 1200); return; } if (performance.now() - t0 > 6000) { I.hold('right', false); return done({ one: B.px - x0 }); } requestAnimationFrame(look); })(); }));
+await standing();
+const tiles = await ev(() => new Promise(done => { const Y = __ed.PG.inYard, I = __ed.game.input, B = Y.blocks[0], x0 = B.px; I.hold('right', true); setTimeout(() => { I.hold('right', false); setTimeout(() => done({ went: B.px - x0, x: B.px, grid: JSON.stringify(Y.mover.shove) }), 900); }, 3500); }));
+check(Math.abs(pushed.one - 16) < 1e-6 && tiles.went >= 16 && Math.abs(tiles.went / 16 - Math.round(tiles.went / 16)) < 1e-6 && tiles.x <= 50 * 16 + 8 + 1e-6, `the stone blocks go a whole tile at a push: let go as it begins to move, it finishes its tile (${pushed.one.toFixed(2)}); pushed on, it goes tile by tile to the court's curb and no further (${tiles.went.toFixed(0)} more, to x ${tiles.x.toFixed(0)}; the curb is past 808)`);
+await ev(() => { __ed.PG.spot('blocks'); __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-blocks');
+await station('rope_swing');
+// (a jump held, from anywhere on the shore's last tile and a half: a tapped one from its last half tile caught the rope at the
+// end of its reach, and in GitHub's browser, a frame late, went into the pond instead)
+await keys(['KeyD']); await until(() => __ed.PG.inYard.mover.x > 76, null, 'a step toward the rope'); await keys(['KeyD', 'Space']); const onRope = await until(() => __ed.PG.inYard.mover.swinging, null, 'the rope from its shore'); await keys([]);
+const L0 = await ev(() => { const S = __ed.PG.inYard.mover.swinging; return S ? S.L : -1; });
+await keys(['ShiftLeft']); await page.waitForTimeout(1600); const L1 = await ev(() => { const S = __ed.PG.inYard.mover.swinging; return S ? S.L : -1; }); await keys([]); await page.waitForTimeout(500);
+const L2 = await ev(() => { const S = __ed.PG.inYard.mover.swinging; return S ? S.L : -1; });
+await keys(['KeyF']); await page.waitForTimeout(2200); const L3 = await ev(() => { const Y = __ed.PG.inYard, S = Y.mover.swinging; return S ? { L: S.L, z: Y.mover.z, swim: !!Y.mover.swimming } : { L: -1, z: Y.mover.z, swim: !!Y.mover.swimming }; }); await keys([]);
+check(onRope && L0 > 45 && Math.abs(L1 - 40) < .5 && Math.abs(L2 - L1) < .5 && Math.abs(L3.L - 100) < .5 && L3.z > 2 && !L3.swim, `the rope: from its shore a jump takes it, the sprint button reels it in and the pull button pays it out (${L0.toFixed(0)} long as he took it; ${L1.toFixed(0)} reeled in, and it stays ${L2.toFixed(0)} with neither held; ${L3.L.toFixed(0)} paid out, his feet ${L3.z.toFixed(0)} over the water)`);
+await shot('10-rope'); await hold('Space', 60); await until(() => { const M = __ed.PG.inYard.mover; return M.onGround || M.swimming; }, null, 'down from the rope');
+// D5, what he feels of a floor he rides (#389: the yard's body has brace on; the lift and the raft are its station as
+// they stand): on the lift, through one of its rounds, he is braced as it starts and stops, the rig's state saying brace
+// by the floor and no way to it (the push is up and down); on the raft, which swings to and fro as gently as a sine, the
+// push is next to nothing; on the ground none. (He is set on each by hand, and a body set on a floor that is already
+// moving feels that as a jolt, as it should: up to all of 1, gone in under half a second. So each is read from its
+// first second of riding on: what is measured is the floor's own motion)
+const braced = (what, ms) => ev(([what, ms]) => new Promise(done => { const Y = __ed.PG.inYard, S = Y[what], t0 = performance.now(); let most = 0, on = 0, st = null, rode = 0;
+  Object.assign(Y.mover, { x: S.px, y: S.py, z: S.top + 2, vx: 0, vy: 0, vz: 0 });
+  (function look() { const m = __ed.PG.inYard.mover, now = performance.now(); if (m.riding === S) { rode = rode || now; if (now - rode > 1000) { on++; if (m.bracing > most) { most = m.bracing; const q = m.rigState(); st = { brace: q.brace, by: q.braceBy, dir: q.braceDir === undefined ? null : q.braceDir }; } } }
+    if (now - t0 > ms) return done({ most, on, st }); requestAnimationFrame(look); })(); }), [what, ms]);
+await again(); const bl = await braced('lift', 9600), br = await braced('raft', 7000);
+const b0 = await ev(() => new Promise(done => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); setTimeout(() => done(__ed.PG.inYard.mover.bracing), 900); }));
+check(bl.on > 60 && bl.most > .2 && !!bl.st && bl.st.by === 'floor' && bl.st.dir === null && br.on > 60 && br.most < .15 && b0 < .02, `D5: on the lift he is braced as it starts and stops, by the floor, with no way to the push (up to ${bl.most.toFixed(2)} of 1; the rig's state: ${bl.st ? JSON.stringify(bl.st) : 'none'}); on the raft, which swings gently, next to nothing (${br.most.toFixed(2)}); on the ground none (${b0.toFixed(3)})`);
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
