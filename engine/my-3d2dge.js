@@ -17900,10 +17900,10 @@ class Fixture {
   within(b) {
     if (!b) return false;
     const q = this._from(b); if (this.front < Math.PI && Math.hypot(q[0], q[1]) > .01 && Math.abs(angDiff(Math.PI / 2, Math.atan2(q[1], q[0]))) > this.front) return false;
-    const lead = .16 * Math.hypot(b.vx || 0, b.vy || 0), foot = this.way === 'stamp', k = this._k(), u = b._su || 1;   // (u: how big it is: section 11m)
+    const lead = .16 * Math.hypot(b.vx || 0, b.vy || 0), foot = this.way === 'stamp', k = this._k(), u = b._su || 1;   // (u: how big it is, section 11m: a big body bends as low as any)
     if (foot) { const s = this._spot(q), p = E.pointOn(this.solid, [s[0], s[1], this._own(this.at)[2]]); return Math.hypot(p[0] - b.x, p[1] - b.y) <= 8 * u + lead && Math.abs(p[2] - (b.z || 0)) <= 5 * u; }
     const p = E.pointOn(this.solid, this.hub || this._own(this.at)), d = Math.hypot(p[0] - b.x, p[1] - b.y), dz = p[2] - (b.z || 0), rim = this.hub ? this.rim * k : 0;
-    return d <= this.reach * u + lead - (this.way === 'turn' ? 1 : this.way === 'crank' ? rim - 1 : 0) && dz - (this.way === 'crank' ? rim : 0) >= 3 * u && dz + (this.way === 'crank' ? rim : 0) <= 30 * u;
+    return d <= this.reach * u + lead - (this.way === 'turn' ? 1 : this.way === 'crank' ? rim - 1 : 0) && dz - (this.way === 'crank' ? rim : 0) >= 3 * Math.min(1, u) && dz + (this.way === 'crank' ? rim : 0) <= 30 * u;
   }
   // what working it now would be: { e: the entry a body plays, to, secs: how long its part takes there, dir, unlock, no: it is locked, side, ... }; null: there is nothing
   // to do, or the body is out of its reach. o: operate's options
