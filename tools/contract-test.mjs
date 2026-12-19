@@ -28,9 +28,15 @@
 //   the cape       E.Humanoid's cloth on both editions: a walk's start lifts it no higher than 40 degrees and a run's no
 //                  higher than 80, though a run still trails it; half a turn on the spot leaves it out at his side no
 //                  longer than a twentieth of a second (it would show edge-on, a stick at his hip)
+//   the traps      what the card once had to warn of: boot: false starts a game whose go() changes the scene, settings.reset
+//                  takes a setting's name too, a floor's color with its glow ([r, g, b, glow]) paints, not clear; a page's
+//                  bare <canvas> fills the window
 //   advice         a mistake that would pass in silence gets a word in the console, once: an option misspelled or none, a
 //                  value no list has, a wrong intent, scene key or drawing option; and a game's own fields on a body, a
 //                  scene or a state get none (the full edition's, section 1c)
+//   for a test     place() puts each body somewhere with nothing left of what it did; hold('move', [x, y]) is the stick, and
+//                  view.groundDirToScreen the push that walks a hero east in any ground view; a wall type with no colors has
+//                  its materials' own (the full edition's)
 //   audio          audio.duck(on) is public
 //   third person   E.sees, E.hears, maps built in code (fill, setFloor) and r.marker's edge arrow on both editions; on the
 //                  full one E.Mover climbs, vaults, leaps a gap, hops down, rolls, takes fall damage and jumps once a press,
@@ -106,7 +112,8 @@ for (const [ed, file] of EDITIONS) {
   examples(E, ed);
   lifecycle(E, ed);
   seesAndMaps(E, ed);
-  if (ed === 'full') advice(ed, file);
+  traps(E, ed);
+  if (ed === 'full') { advice(ed, file); forTests(E, ed); }
   if (ed === 'full') thirdPerson(E, ed);   // (the rest of the kit is the full engine's)
   if (ed === 'full') motion(E, ed);   // (M1's sections are the full engine's)
   if (ed === 'full') traversal(E, ed);   // (and M5's moves)
@@ -123,6 +130,40 @@ for (const [ed, file] of EDITIONS) {
   capeCloth(E, ed);
 }
 
+// what used to be a trap an agent had to be told of
+function traps(E, ed) {
+  const g = new E.Game({ headless: true }); let steps = 0;
+  g.start({ boot: false, scene: 'a', scenes: { a: { update() {} }, b: { update() { steps++; } } } }); g.advance(.1); g.go('b', null, { fade: 0 }); g.advance(.5);
+  check(`${ed}: start({ boot: false }) is no boot: go() changes the scene`, g.sceneName === 'b' && steps > 50, g.sceneName + ' ' + steps);
+  const was = g.settings.volume; g.settings.set('volume', .2); g.settings.set('music', .3); g.settings.reset('volume');
+  check(`${ed}: settings.reset('volume') is that one, reset('Sound') the group`, g.settings.volume === was && g.settings.music === .3 && (g.settings.reset('Sound'), g.settings.music !== .3), g.settings.volume + ' ' + g.settings.music);
+  E.lang.load({ lines: { 'hud.lives': { one: '{count} life', other: '{count} lives' } } }); const plain = E.t('hud.lives', { count: 2 }); E.lang.load({ lines: { language: 'en', lines: { 'hud.lives': 'Lives: {count}' } } });
+  check(`${ed}: E.lang.load takes a map of lines, or the page's whole block`, plain === '2 lives' && E.t('hud.lives', { count: 2 }) === 'Lives: 2', plain); E.lang.load({ lines: {} });
+  const got = [], ctx = { set fillStyle(v) { got.push(v); }, get fillStyle() { return ''; }, fillRect() {}, globalAlpha: 1 };
+  E.px.rect(ctx, 0, 0, 2, 2, [90, 80, 70, .2]); check(`${ed}: a floor's color with its glow paints as the color`, got[0] === '#5a5046', got.join());
+}
+
+// what a test of a game needs: a body put at a check's start, the stick pushed a way over the ground
+function forTests(E, ed) {
+  const rows = ['############', '#..........#', '#..BB......#', '#..BB......#', '#..........#', '############'], map = new E.TileMap({ rows, legend: { '#': 1, B: 2 }, types: { 1: { h: 90, face: 'brick', roof: 'grass' }, 2: { h: 60 } } });
+  const m = new E.Mover({ x: 24, y: 24, climbAny: true, climbMax: 30, acrobatics: true, grab: true, swim: true }), pot = new E.Body({ x: 30, y: 24, r: 4, h: 8 });
+  const quiet = b => b.vx === 0 && b.vy === 0 && b.vz === 0 && b.onGround && !b.wall && !b.trick && !b.action && !b.holding && !b.downed && !(b.stun > 0) && !(b.mercy > 0);
+  const doing = [() => m.knock(0, { down: true }), () => m.play('roll', { dir: 0, dist: 30 }), () => { m.take(pot, 40); for (let i = 0; i < 50; i++) m.update(1 / 60, map, {}); }, () => { m.update(1 / 60, map, { jumpPressed: true }); m.update(1 / 60, map, {}); m.dive(0); }, () => { m.place(42, 40, 0); for (let i = 0; i < 40; i++) m.update(1 / 60, map, { move: [1, 0], jumpPressed: i === 2 }); }];
+  const left = doing.map((d, i) => { m.place(24, 24, 0); pot.place(30, 24); d(); m.place(64, 40, 60); const ok = quiet(m) && m.z === 60; m.update(1 / 60, map, {}); return ok && m.z === 60 && !m.fell && m.onGround ? null : i; }).filter(x => x !== null);
+  check(`${ed}: Mover.place puts it on a roof, whatever it was doing`, !left.length, 'after ' + left.join());
+  const L = new E.PlatformMap({ rows: ['      ', '      ', '      ', '######'], legend: { '#': 1 }, types: { 1: {} } }), p = new E.Platformer({ x: 20, z: 16, acrobatics: true });
+  p.swingFrom(30, 60); p.update(1 / 60, L, {}); p.knock(1, { down: true }); p.place(60, 16); p.update(1 / 60, L, {});
+  check(`${ed}: Platformer.place, the same`, Math.abs(p.x - 60) < .01 && p.z === 16 && p.onGround && !p.swinging && !p.downed && p.vx === 0, JSON.stringify([p.x, p.z, p.onGround, !!p.swinging, p.downed, p.vx]));
+  const open = new E.TileMap({ w: 30, h: 30, types: {} }), off = [];
+  for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) for (const [dx, dy] of [[1, 0], [0, 1], [-.6, .8]]) {
+    const g = new E.Game({ headless: true, view, input: 'THIRDPERSON' }), h = new E.Mover({ x: 240, y: 240 }); g.start({ update(dt) { h.update(dt, open, g.input); }, draw() {} });
+    g.input.hold('move', g.view.groundDirToScreen(dx, dy)); g.advance(1); const a = Math.atan2(h.y - 240, h.x - 240), far = Math.hypot(h.x - 240, h.y - 240); g.input.hold('move', false); g.advance(.5); const x = h.x; g.advance(.2);
+    if (Math.abs(E.angDiff(a, Math.atan2(dy, dx))) > .01 || far < 40 || h.x !== x) off.push([view, dx, dy, a.toFixed(2), far | 0].join(' '));
+  }
+  check(`${ed}: hold('move', view.groundDirToScreen(dx, dy)) walks that way over the ground in every ground view, and lets go`, !off.length, off.join('; '));
+  check(`${ed}: a wall type with no colors has its materials' own, or the plain wall's`, map.types[1].side === E.MATERIALS.brick.color && map.types[1].top === E.MATERIALS.grass.color && /^#/.test(map.types[2].side) && /^#/.test(map.types[2].top), JSON.stringify(map.types));
+}
+
 // a word for what would pass in silence (section 1c): each mistake on an engine of its own, as each is said once
 function advice(ed, file) {
   const heard = fn => { const said = [], E = load(file, { console: { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) } }); try { fn(E); } catch (e) { said.push('threw ' + e.message); } return said; };
@@ -130,7 +171,7 @@ function advice(ed, file) {
   const map = (E, t) => new E.TileMap({ rows: ['###', '#.#', '###'], legend: { '#': 1 }, types: { 1: t } });
   const WRONG = [
     ['a mover\'s option', E => new E.Mover({ climAny: true }), 'did you mean climbAny'], ['one a later section reads', E => new E.Mover({ hilSlide: true }), 'did you mean hillSlide'],
-    ['a platformer\'s, by another engine\'s name', E => new E.Platformer({ doubleJump: true }), 'did you mean airJumps'], ['a body\'s', E => new E.Body({ radius: 5 }), 'did you mean r?'],
+    ['a call given as an option', E => new E.Mover({ knock: true }), 'a call and no option'], ['a platformer\'s, by another engine\'s name', E => new E.Platformer({ doubleJump: true }), 'did you mean airJumps'], ['a body\'s', E => new E.Body({ radius: 5 }), 'did you mean r?'],
     ['a game\'s', E => new E.Game({ rez: 'ps1' }), 'did you mean res'], ['a menu\'s', E => new E.Menu(new E.Game(), ['A'], { onSelect() {} }), 'did you mean onPick'], ['a path\'s, and what it has', E => new E.Path([[0, 0], [9, 9]], { loop: true }), 'It has: closed, smooth'],
     ['a figure\'s', E => new E.Humanoid({ outfitt: 'robe' }), 'did you mean outfit'], ['an outfit', E => new E.Humanoid({ outfit: 'dress' }), 'shirt, tunic, robe, coat'], ['hair', E => new E.Humanoid({ hair: 'ponytale' }), 'did you mean ponytail'],
     ['a hat', E => new E.Humanoid({ hat: 'wizard' }), 'is none'], ['a color\'s name', E => new E.Humanoid({ colors: { shirt: '#f00' } }), 'did you mean cloth'], ['a pose', E => new E.Humanoid({}).update(.01, { pose: 'dance' }), 'is none'],
@@ -1106,6 +1147,11 @@ const RULES = () => {
   }
 }
 
+// a page that names no character set reads the file a byte a letter: each edition says so, where it once died on a regular expression
+for (const [ed, file] of EDITIONS) {
+  let said = ''; try { const c = { console }; vm.createContext(c); vm.runInContext(new TextDecoder('windows-1252').decode(readFileSync(join(root, file))), c, { filename: file }); } catch (e) { said = e.message; }
+  check(`${ed}: read with no charset, it asks for <meta charset="utf-8">`, /meta charset/.test(said), said.slice(0, 200));
+}
 // the card's way to test a game in Node: its test.mjs, copied as written, plays its first example
 {
   const dir = mkdtempSync(join(tmpdir(), 'card-')), recipe = /^\/\/ test\.mjs,[\s\S]*?(?=\n```)/m.exec(readFileSync(join(root, 'API.md'), 'utf8')); let said = '';
@@ -2014,6 +2060,12 @@ for (const [ed, file] of EDITIONS) {
   if (ed === 'full') {
     check(`${ed}: docs/ASSETS.md's examples draw without a warning: the shape, the solid, the sprite, the stool and every worked entry`, !K.warns.length && !K.still && K.withUse > 120 && K.solids >= 1 && K.icon && K.drawn.length === K.cards.length + 1, K.warns.join(' | ') + ' ' + JSON.stringify(K));
   } else check(`${ed}: docs/ASSETS.md's examples draw nothing and say so (r.shape, map.solid, E.shapeSprite are the full engine's)`, !K.still && !K.withUse && !K.solids && !K.icon && ['r.shape', 'map.solid', 'E.shapeSprite'].every(n => K.warns.some(w => w.includes(n))), K.warns.join(' | ') + ' ' + JSON.stringify(K));
+  // a page's bare <canvas id="screen">, with no CSS of its own, fills the window; one the page gave a size keeps it
+  for (const [tag, want] of [['<canvas id="screen"></canvas>', '900x500'], ['<canvas id="screen" width="300" height="150"></canvas>', '300x150'], ['<canvas id="screen" style="width:400px;height:200px"></canvas>', '400x200']]) {
+    const page = await browser.newPage({ viewport: { width: 900, height: 500 } }); await page.setContent('<!doctype html><body>' + tag + '</body>'); await page.addScriptTag({ content: readFileSync(join(root, file), 'utf8') });
+    const got = await page.evaluate(() => { new My3D2dge.Game({ res: 'ps1', loop: false }).start({ update() {}, draw() {} }); const b = document.getElementById('screen').getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
+    await page.close(); check(`${ed}: ${tag.length < 35 ? 'a bare canvas fills the window' : 'a canvas with a size keeps it'}`, got === want, got + ', want ' + want);
+  }
   // the complete games among the examples (API.md's quick start): they start, take a start press and play, without errors
   for (const x of EXAMPLES.filter(x => /^\(\(\) => \{/.test(x.code.trim()) && (!x.editions || x.editions.includes(ed)))) {
     const page = await browser.newPage(), errors = [];

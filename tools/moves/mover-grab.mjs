@@ -27,7 +27,6 @@ const LEGEND = { '#': 1, a: 2, b: 3, T: 4, c: 5, '@': 'hero', '~': { floor: 'wat
 const row = (s, n = 34) => s + '.'.repeat(n - s.length), blank = row('');
 const FLAT = [blank, blank, row('..@'), blank, blank];
 const WALLC = [blank, row('.......T'), row('..@....T'), row('.......T'), blank];                // a wall 100 high, four cells ahead
-const SHELF = [blank, row('...b'), row('..@b'), row('...b'), blank];                              // a block 24 high beside it
 const LEDGE = [blank, row('.......####'), row('....@..####'), row('.......####'), blank];        // a ledge 48 up: a jump at it climbs
 const BLOCK = [blank, row('.....ccccc'), row('.....ccccc'), row('.....ccccc'), blank];           // a top 36 high to walk off
 const TOWER = [blank, row('..TTTT'), row('..TTTT'), row('..TTTT'), blank];                       // a top 100 high: the fall hurts

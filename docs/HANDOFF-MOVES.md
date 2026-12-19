@@ -691,10 +691,9 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   must know about (a door, a drink, a pick-up: it runs on the body's clock, so Codex and Dan have it too, its beats and events; its picture is a line in a rig of their own); `rig.play('wave')` for what
   is only to be seen; and **a word of the state** for the pose of a rule TM wrote: an entry named `bonk` with `word: true` shows
   while the state says `bonk`, at the beat it names, and passes over the words in `instead` (`word: v => ...` says how a word that counts or names a side is read).
-  `Mocap.action(set, clip, o)` makes an entry of a clip. The figure shows one action at a time, laid after every pose of the body's own and before the limbs' lengths; `hand()`
+  `Mocap.action(set, clip, o)` makes an entry of a clip. The figure lays them after every pose of the body's own and before the limbs' lengths; `hand()`
   and `tip()` answer without it during a blow, an aim or a cast, and a blow's wind-up starts from the joints without it. What lets go
-  stands still and fades over `out`: `_handOver` is the one place where B5 puts a carried offset instead (a hit that cuts a roll
-  upside down is B5's, below). New calls, so no switch; `frame` turns on what changes for
+  stands still and fades over `out` (a hit that cuts a roll upside down is B5's, below). New calls, so no switch; `frame` turns on what changes for
   the clips a game plays today (`docs/CLIPS.md`): the day it is on, the playground's hard landing needs `until: null`
   (`93-playground.js`, `Land_Three_Point`). **Left to C1:** the ways out of the moves of the body (a roll, a vault, a hop
   down, the get-up) keep today's rule, `until` and `may` on them included. **Left to B9:** an elbow that is nearly straight in the
@@ -712,6 +711,10 @@ game shoots from left where the solve has them ([What every part stands on](#wha
 - **B3. Masks, few** (all four): the whole body, the upper body, one arm (either: a light carry leaves the other free to
   press or open; Carbon), the head. Carrying, aiming, gesturing and reacting compose instead of each needing a
   combination of its own. (A clip has the one mask today, the upper body.)
+  *Built (Progress):* `'all'`, `'upper'`, `'arm'` (the side's), `'armL'`, `'armR'`, `'head'`, and several actions at once on a body or a figure
+  where their masks share no joint (`hero.does('lantern')`); what overlaps takes the other's place or is refused. Each has a place of
+  its own in the state (`act`, `act2`, `act3`), and what was letting go where one begins is kept whole beneath it till it is in. Tests: `tools/moves/act-many.mjs`. What a
+  body carries over its head, pushes or climbs is the base's still (`hold`, `push`, ...), and an action goes over it.
 - **B4. Added reactions** (all four): small offsets over whatever the body does, each a spring that settles (Carbon),
   with a cap on what they add together, so wind, a bump and a landing at once still read; one at a time over the action,
   a second only if it is a hit (Grok). Idle breathing and the shift of weight are added too, and die within a step or
@@ -1477,6 +1480,7 @@ has to say, the game does), P reads them.
 | `hotFoot` | -1 or 1 | the foot it snatches up off something that hurts (1: the right) | G5 |
 | `burning` | `true` | it is on fire (the game says so, as it does `limp`) | G5 |
 | `act`, `actN`, `actSide` | an entry of `E.ACTIONS`; one number, never falling, that says which play it is and how far on; -1 (the left hand) | what the body is doing for a while (`hero.play`, `hero.doing`): the engine sends them by itself | B2 |
+| `act2`, `act3` (with their `actN2`, `actSide2`, ...) | the same | a second and a third thing it does at once, where their masks share no joint | B3 |
 | `act` with `actBeat`, `actU` | a beat's name; 0 to 1 through it | the same by hand, for a station or a picture that shows one moment | B2 |
 | `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
 | `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1) | G8 |
@@ -1556,6 +1560,7 @@ on. The table under the lists is what was there before the work was shared out.
   something is played); `frame` for a whole-body clip letting go by itself.
 - B5, a change of move keeps its motion, with what B9 asks of the limbs in it: #402. The switch: `frame` (the rig's option, the
   state's word, or `E.style.frame = true` for a game).
+- B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
 
 ### TM
 
@@ -1571,6 +1576,7 @@ on. The table under the lists is what was there before the work was shared out.
 - D5, the rule (it says what it feels of the floor it rides): #389. The switch: `brace` (`new E.Mover({ brace: true })`); `braceFull`, and `tremor` for the game to set. The rig's state says `brace`, `braceBy: 'floor'` and `braceDir`; a belt, wind and water are G4's; the pose is P's.
 - E3, the rule (a grip that slips before it fails), with E2's `kickOff`: #392. The switches: `gripSlip` and `kickOff` (`new E.Mover({ gripSlip: true, kickOff: true })`, and the Platformer's the same); `slipTime`, `slipDrop`, `gripRest`. The rig's state says `slipHand` (-1 or 1) on the steps a hand is off, and `kickOff` (1 dying away in .25 s) after a kick off a hang, in both bodies; the poses are P's. The Mover's section is 19: section 17 has no letter left, and the index reads a section's number as digits and one letter at most, so the ground views' body goes on at 19, 19b and so on.
 - E4, the rule (ladders in the ground views): #394. The switch: a list of ladders (`new E.Mover({ ladders: [{ x, y, h, face }] })`); `ladderSpeed`, `ladderSlide`, `ladderMount`; `new E.Platformer({ rungs: 8 })` for the side views' word. The rig's state says `climb` with `rungs`, `rungZ` and `climbSlide`, and `overTop` over the top (`rungZ` and `overTop` are new to the table); the poses are P's.
+- E5, the rule (going into water: feet first, in a dive, flat on its belly): #397. The switch: `plunge` (`new E.Mover({ swim: true, plunge: true })`, and the Platformer's the same); `plungeMin`, `plungeSteep`, `plungeTime`. `plunging` and `flopped` to read. The rig's state says `plunge` (`'feet'`, `'dive'`, `'flop'`) beside the swim's words; the pose is P's.
 
 ### IY
 
@@ -1612,7 +1618,7 @@ on. The table under the lists is what was there before the work was shared out.
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **B12, the skeleton, the layers and three measures**: #407. No switch of the engine's: the tool reads `rig.J` and
   `rig.layers()`. In the playground: X, the touch bar's BONES, a row of the menu.
-- **B5, in the playground** (what #402 asks of it): #412. The switch: `frame: true` in the figure's state, the
+- **B5, in the playground** (what #402 asks of it): #412, its account; it went in with #414. The switch: `frame: true` in the figure's state, the
   yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
   move there, and the bench (`;`, `'`) to cut one short by hand.
 - **The bigger playground, the measured wall** (the first of its three tools): #NNN. No switch. In the playground:
@@ -1620,7 +1626,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
   (`PG.inYard.mover.ladders`), and `rungs: 8` on the side course's. Its station is the two towers and their ladders
   (`#playground/yard/wanderer/new/ladders`).
-- **E3, station** (what #392 asks of the playground): #410. The switches: `gripSlip: true` and `kickOff: true` on the
+- **E3, station** (what #392 asks of the playground): #410, its account; it went in with #414. The switches: `gripSlip: true` and `kickOff: true` on the
   yard's new body and the side course's. Its station is the hang wall and its swinging weight
   (`#playground/yard/wanderer/new/grip`), with the cliff for the breath.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
@@ -1642,6 +1648,8 @@ on. The table under the lists is what was there before the work was shared out.
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
+Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
+one before while the tools under them waited their turn.
 
 ### Before the work was shared out
 

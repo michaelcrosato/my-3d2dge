@@ -15,7 +15,7 @@ Give it one of these. Each opens with its own manual, then says which line each 
 
 | Hand over | For | What it reads first |
 |---|---|---|
-| [`dist/my-3d2dge.js`](dist/my-3d2dge.js) | **any 2D game**: the whole engine and its modules in one file | the card, about 16,000 tokens of 535,000 |
+| [`dist/my-3d2dge.js`](dist/my-3d2dge.js) | **any 2D game**: the whole engine and its modules in one file | the card, about 16,000 tokens of 560,000; behind it the guide, with a recipe for each genre |
 | [`dist/my-3d2dge-3d.js`](dist/my-3d2dge-3d.js), with the file above and [`vendor/`](vendor)'s `three-0.182.0` and `rapier3d-simd-compat-0.19.3` | **a game in real 3D**: a three.js and Rapier world under the same engine. Served, not opened from a disk | its manual, about 6,300 tokens |
 | the core 2D game, by the address you give | **work on Emberdeep**, or a game that starts from it | [`src/emberdeep/DESIGN.md`](src/emberdeep/DESIGN.md), searched, not read whole |
 
