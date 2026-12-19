@@ -4654,53 +4654,38 @@ class Humanoid {
   /** set the joints J from the rig's state this step (update and setPose call it); a clip player may wrap it on one rig:
    *  const base = rig.solvePose; rig.solvePose = function () { base.call(this); ...move J... } */
   solvePose() {
-    const o = this.o, J = this.J, sp = Math.min(1, this._spW), mf = this._mv[0], mr = this._mv[1], ph = this.phase, dash = this._dashW, hurt = this.hurtW, rz = V3.rz, add = V3.add;
-    const breathe = Math.sin(this.t * 2.3) * (1 - sp);
+    const q = this._frame(); this._trunk(q);
+    const feet = this._feet(q), hands = this._hands(q);   // (where they go)
+    this._grounded(q, feet);                              // (and where the ground holds them)
+    this._limbs(q, feet, hands); this._blade(q, hands.dir); this._lie();
+  }
+  // what the steps of one solve share: the weights, read once (frame q)
+  _frame() {
+    const o = this.o, sp = Math.min(1, this._spW), mf = this._mv[0], mr = this._mv[1], ph = this.phase, dash = this._dashW, hurt = this.hurtW;
     const gw = this._gaitW || 0, G = gw > 0 ? this._gait() : null, ls = this._leanS || 0, bk = this._bankS || 0;   // (the natural gait, and the lean and bank of the state)
-    const bob = G ? lerp((.5 - Math.abs(Math.cos(ph)) * 1.3) * sp, G.bob, gw) : (.5 - Math.abs(Math.cos(ph)) * 1.3) * sp;
     const PW = this.poseW || { cheer: 0, cast: 0, guard: 0, kneel: 0 }, kn = PW.kneel, lg = this.lunge || 0, cw = this._climbW || 0;
     const hw = this._hangW || 0, snk = this._sneakW || 0, spr = (this._sprintW || 0) * sp, ld = this._landW || 0, sk = this._strideK();
     const cr = Math.max(PW.crouch || 0, this._crouchA || 0, Math.sin(clamp(this.downW || 0, 0, 1) * Math.PI) * .85);   // falling (and getting up) buckles the knees
+    const ti = (this._tirW || 0) * gw * (1 - this._airW) * (1 - dash);   // (tired: it slumps as it goes)
+    const lk = G ? gw * (1 - this._airW) * (1 - dash) : 0, lp = G ? G.limp * lk : 0, lq = G ? G.limpS * lk : 0;   // (a limp: its weight kept over the good leg; lq: standing, it rests the hurt one)
+    const gf = this._gf, gk = gf ? (1 - this._airW) / (o.size || 1) : 0;   // (uneven ground, state ground: its hips over the lower foot, each foot on its own ground)
+    return { sp, mf, mr, ph, dash, hurt, gw, G, ls, bk, PW, kn, lg, cw, hw, snk, spr, ld, sk, cr, ti, lp, lq, gf, gk };
+  }
+  // the trunk: the hips, the back over them, the shoulders and the head. One sum of the base's, the blow's, the held poses',
+  // the hurt's and the landing's terms, in the order they have always been added
+  _trunk(q) {
+    const { sp, mf, mr, ph, dash, hurt, gw, G, ls, bk, PW, kn, lg, hw, snk, spr, ld, cr, ti, lp, lq, gf, gk } = q, o = this.o, J = this.J, rz = V3.rz, add = V3.add;
+    const breathe = Math.sin(this.t * 2.3) * (1 - sp);
+    const bob = G ? lerp((.5 - Math.abs(Math.cos(ph)) * 1.3) * sp, G.bob, gw) : (.5 - Math.abs(Math.cos(ph)) * 1.3) * sp;
     const sway = Math.sin(this.t * 1.15) * .3 * (1 - sp) * (1 - this._atkW);   // idle weight shift from foot to foot
     const hipC = [mf * .4 * sp - .4 * hurt + lg * .55, mr * .3 * sp + sway, o.hipZ + bob + breathe * .3 - dash * 2.2 - hurt * .6 - kn * o.hipZ * .42 - PW.guard * .9 - cr * o.hipZ * .32 - snk * o.hipZ * .3 - ld * o.hipZ * .42 + (this.hop || 0)];
     if (ls || bk) { hipC[0] += o.hipZ * Math.sin(ls) * .55; hipC[1] += o.hipZ * Math.sin(bk) * .7; hipC[2] -= o.hipZ * ((1 - Math.cos(Math.max(Math.abs(ls), Math.abs(bk)))) * .6 + Math.max(0, -Math.sin(ls)) * .6); }   // (tipped from the feet: the hips go with it, and leant back it sits down into its knees to brake)
-    const ti = (this._tirW || 0) * gw * (1 - this._airW) * (1 - dash);   // (tired: it slumps as it goes)
     if (ti > 0) hipC[2] -= ti * (.5 + .3 * Math.abs(Math.cos(ph)) * sp);
-    const lk = G ? gw * (1 - this._airW) * (1 - dash) : 0, lp = G ? G.limp * lk : 0, lq = G ? G.limpS * lk : 0;   // (a limp: its weight kept over the good leg; lq: standing, it rests the hurt one)
     if (lp > 0) hipC[1] += lp * (.5 - .5 * Math.max(0, -Math.cos(ph)));
     if (lq > 0) { hipC[1] += .8 * lq; hipC[2] -= .3 * lq; }
-    const gf = this._gf, gk = gf ? (1 - this._airW) / (o.size || 1) : 0;   // (uneven ground, state ground: its hips over the lower foot, each foot on its own ground)
     if (gk) hipC[2] += (gf.B - this.z) * gk;
     const twH = this._twist * .4 + (G ? G.twH * gw : 0);
     J.hipL = add(hipC, rz([0, -o.hipHalf, 0], twH)); J.hipR = add(hipC, rz([0, o.hipHalf, 0], twH));
-    for (const s of [-1, 1]) {
-      const p = ph + (s > 0 ? Math.PI : 0), along = Math.sin(p) * o.stride * sp * sk;
-      let foot = [mf * along + (s > 0 ? .8 : -.6) * (1 - sp), s * o.footSpread + mr * along, Math.max(0, Math.cos(p)) * o.lift * sp];
-      if (G) { const F = s > 0 ? G.R : G.L; foot = V3.lerp(foot, [mf * F[0] + (s > 0 ? .8 : -.6) * (1 - G.mv), s * o.footSpread * G.spread + mr * F[0], F[1]], gw); if (lq > 0 && s < 0) foot = add(foot, [1.9 * lq, -.3 * lq, .45 * lq]); }   // (standing hurt: the bad leg set a little forward, its heel off the ground)
-      foot = V3.lerp(foot, [s > 0 ? 4 : -5, s * 2.2, s > 0 ? 1.5 : .3], dash);
-      if (this._airW > 0) {
-        let af = [s > 0 ? 3.2 : -2.6, s * 1.9, s > 0 ? 6 : 3.6];
-        if (gw > 0 && this._jv !== undefined) {   // the natural jump: a knee driven up as it rises, a tuck at the top, the legs reaching down for the ground as it falls
-          const u = this._jv, up = Math.max(0, u), dn = Math.max(0, -u), top = 1 - up - dn, lz = o.legUpper + o.legLower;
-          af = V3.lerp(af, [(s > 0 ? 4 : -3) * up + (s > 0 ? 2.4 : -1.5) * top + (s > 0 ? 2.1 : -1.9) * dn, s * (1.7 + .5 * dn), lz * ((s > 0 ? .5 : .04) * up + (s > 0 ? .46 : .36) * top + (s > 0 ? .17 : .08) * dn)], gw);
-        }
-        foot = V3.lerp(foot, af, this._airW);
-      }
-      if (kn > 0) foot = V3.lerp(foot, [s > 0 ? 3.4 : -4.2, s * 2, s > 0 ? 0 : 0], kn);
-      if (PW.guard > 0) foot = V3.lerp(foot, [s > 0 ? 2.6 : -2.8, s * 2.6, 0], PW.guard * (1 - sp));
-      if (cr > 0) foot = V3.lerp(foot, [s > 0 ? 1.6 : -1.4, s * (o.footSpread + .7), foot[2] * (1 - cr)], cr * (1 - sp * .5));
-      if (lg > 0) foot[0] += (s === (this._atkHand === 'L' ? 1 : -1) ? lg * 1.3 : -lg * .15) * (1 - sp);   // the lead foot steps into the strike
-      if (this.hop) foot[2] += this.hop;
-      if (cw > 0) foot = V3.lerp(foot, [.6, s * 1.5, Math.max(0, Math.sin(this._climbP + (s > 0 ? Math.PI : 0))) * 3.4], cw);
-      if (snk > 0) foot[1] += s * .6 * snk;                                                                     // a wider, lower stance
-      if (ld > 0) foot = V3.lerp(foot, [s > 0 ? 2.6 : -2.4, s * (o.footSpread + 1), 0], Math.min(1, ld));      // planted wide
-      if (hw > 0) foot = V3.lerp(foot, [1.3, s * 1.3, o.hipZ * .08 + (s > 0 ? .8 : 0)], hw);                   // dangling against the wall
-      if (s > 0 && this._kicking && this._atkW > 0) foot = V3.lerp(foot, [Math.cos(this._theta) * (this.reach + 3), Math.sin(this._theta) * (this.reach + 3), (this._atkRel ? this.atkZ * o.hipZ : this.atkZ) + (this.hop || 0)], this._armW || 0);
-      if (gf) { (this._gfUp || (this._gfUp = [0, 0]))[s > 0 ? 1 : 0] = foot[2] - (this.hop || 0); if (gk) foot[2] += (gf[s > 0 ? 'R' : 'L'] - this.z) * gk; }
-      const hip = s > 0 ? J.hipR : J.hipL;
-      const [knee, f2] = ik3(hip, foot, o.legUpper, o.legLower, [1, s * .15, .1]);
-      J[s > 0 ? 'kneeR' : 'kneeL'] = knee; J[s > 0 ? 'footR' : 'footL'] = f2;
-    }
     const leanF = (o.lean + .16 * sp * mf + .45 * dash + this._atkLean - .35 * hurt + cr * .22 + snk * .34 + spr * .3 + ld * .42 + (G ? (G.lean * mf - .16 * sp * mf - spr * .16) * gw : 0) + ls + .2 * ti + .12 * lp + .1 * lq) * (1 - hw) + hw * .06, leanR = .1 * sp * mr + bk;
     const dir = V3.norm([Math.sin(leanF), Math.sin(leanR), Math.cos(leanF)]);
     const shC = add(hipC, V3.mul(dir, o.torso));
@@ -4709,16 +4694,59 @@ class Humanoid {
     J.shL = add(shC, rz([0, -o.shoulderHalf, 0], twS)); J.shR = add(shC, rz([0, o.shoulderHalf, 0], twS));
     J.head = add(shC, V3.mul(V3.norm([hd[0] + o.hunch * .9 + .55 * ti, hd[1], hd[2]]), o.neck + o.headR));
     if (ti > 0) { J.head[2] -= .5 * ti; for (const k of ['shL', 'shR']) J[k] = add(J[k], [.45 * ti, 0, -.4 * ti]); }   // (its head hangs and its shoulders come forward)
+  }
+  // where each foot goes ({ L, R }), each step of the way laid over the one before by its weight
+  _feet(q) {
+    const { sp, mf, mr, ph, dash, gw, G, PW, kn, lg, cw, hw, snk, ld, sk, cr, lq } = q, o = this.o, add = V3.add, feet = {};
+    for (const s of [-1, 1]) {
+      // base: the walk, the natural gait; a limp's rest
+      const p = ph + (s > 0 ? Math.PI : 0), along = Math.sin(p) * o.stride * sp * sk;
+      let foot = [mf * along + (s > 0 ? .8 : -.6) * (1 - sp), s * o.footSpread + mr * along, Math.max(0, Math.cos(p)) * o.lift * sp];
+      if (G) { const F = s > 0 ? G.R : G.L; foot = V3.lerp(foot, [mf * F[0] + (s > 0 ? .8 : -.6) * (1 - G.mv), s * o.footSpread * G.spread + mr * F[0], F[1]], gw); if (lq > 0 && s < 0) foot = add(foot, [1.9 * lq, -.3 * lq, .45 * lq]); }   // (standing hurt: the bad leg set a little forward, its heel off the ground)
+      // action: the dodge
+      foot = V3.lerp(foot, [s > 0 ? 4 : -5, s * 2.2, s > 0 ? 1.5 : .3], dash);
+      // base: in the air
+      if (this._airW > 0) {
+        let af = [s > 0 ? 3.2 : -2.6, s * 1.9, s > 0 ? 6 : 3.6];
+        if (gw > 0 && this._jv !== undefined) {   // the natural jump: a knee driven up as it rises, a tuck at the top, the legs reaching down for the ground as it falls
+          const u = this._jv, up = Math.max(0, u), dn = Math.max(0, -u), top = 1 - up - dn, lz = o.legUpper + o.legLower;
+          af = V3.lerp(af, [(s > 0 ? 4 : -3) * up + (s > 0 ? 2.4 : -1.5) * top + (s > 0 ? 2.1 : -1.9) * dn, s * (1.7 + .5 * dn), lz * ((s > 0 ? .5 : .04) * up + (s > 0 ? .46 : .36) * top + (s > 0 ? .17 : .08) * dn)], gw);
+        }
+        foot = V3.lerp(foot, af, this._airW);
+      }
+      // action: the held poses; the blow's lunge and hop
+      if (kn > 0) foot = V3.lerp(foot, [s > 0 ? 3.4 : -4.2, s * 2, s > 0 ? 0 : 0], kn);
+      if (PW.guard > 0) foot = V3.lerp(foot, [s > 0 ? 2.6 : -2.8, s * 2.6, 0], PW.guard * (1 - sp));
+      if (cr > 0) foot = V3.lerp(foot, [s > 0 ? 1.6 : -1.4, s * (o.footSpread + .7), foot[2] * (1 - cr)], cr * (1 - sp * .5));
+      if (lg > 0) foot[0] += (s === (this._atkHand === 'L' ? 1 : -1) ? lg * 1.3 : -lg * .15) * (1 - sp);   // the lead foot steps into the strike
+      if (this.hop) foot[2] += this.hop;
+      // base: a ladder, sneaking; reaction: the landing; base: hanging
+      if (cw > 0) foot = V3.lerp(foot, [.6, s * 1.5, Math.max(0, Math.sin(this._climbP + (s > 0 ? Math.PI : 0))) * 3.4], cw);
+      if (snk > 0) foot[1] += s * .6 * snk;                                                                     // a wider, lower stance
+      if (ld > 0) foot = V3.lerp(foot, [s > 0 ? 2.6 : -2.4, s * (o.footSpread + 1), 0], Math.min(1, ld));      // planted wide
+      if (hw > 0) foot = V3.lerp(foot, [1.3, s * 1.3, o.hipZ * .08 + (s > 0 ? .8 : 0)], hw);                   // dangling against the wall
+      // action: a kick
+      if (s > 0 && this._kicking && this._atkW > 0) foot = V3.lerp(foot, [Math.cos(this._theta) * (this.reach + 3), Math.sin(this._theta) * (this.reach + 3), (this._atkRel ? this.atkZ * o.hipZ : this.atkZ) + (this.hop || 0)], this._armW || 0);
+      feet[s > 0 ? 'R' : 'L'] = foot;
+    }
+    return feet;
+  }
+  // where each hand goes ({ L, R }), laid over one another the same way, and dir: the way the blow points the weapon
+  _hands(q) {
+    const { sp, mf, mr, ph, dash, hurt, gw, G, PW, cw, hw, snk, spr, ld, ti, lp, lq } = q, o = this.o, J = this.J, shC = J.shC, add = V3.add, hands = {};
     const armLen = o.armUpper + o.armLower, aw = this._armW || 0, sA = this._atkHand === 'L' ? -1 : 1, two = this._atkHand === 'both', fists = !o.weapon || this._stW > .5;
     // where the striking hand goes, and the weapon's direction, for the current attack angle
     const aT = this._sidePlane ? add(shC, [Math.cos(this._theta) * this.reach, sA * .8, Math.sin(this._theta) * this.reach]) : add(shC, [Math.cos(this._theta) * this.reach, Math.sin(this._theta) * this.reach, this._atkRel ? this.atkZ : this.atkZ - shC[2]]);
     const aDir = this._sidePlane ? V3.norm([Math.cos(this._theta), .05, Math.sin(this._theta)]) : V3.norm([Math.cos(this._theta), Math.sin(this._theta), -.12]);
     for (const s of [-1, 1]) {
+      // base: the arms' swing, the natural gait's; tired, limping
       const sh = s > 0 ? J.shR : J.shL, q = ph + (s > 0 ? 0 : Math.PI), along = -Math.sin(q) * o.swing * sp * (1 + .6 * spr) * (1 - .4 * snk);
       let hand = add(sh, [mf * along + .5 * (1 - sp) + o.hunch * 3, s * .9 + mr * along, -armLen * .86 + Math.abs(Math.sin(q)) * 1.2 * sp]);
       if (G) { const H = G.hand(s); hand = V3.lerp(hand, add(sh, [mf * H[0] + o.hunch * 3, H[1] + mr * H[0], H[2]]), gw * (1 - .5 * snk)); if (ti > 0) hand = V3.lerp(hand, add(sh, [mf * H[0] * .35 + .9, s * 1.1, -armLen * .95]), ti * .75); if (lp + lq > 0 && s < 0) hand = V3.lerp(hand, add(J.hipL, [1.1, -1, -1.7]), (lp + lq) * .9); }   // (tired, its arms hang and hardly swing; limping, a hand holds the hurt thigh)
+      // action: the dodge; reaction: the flinch
       hand = V3.lerp(hand, add(sh, [-4.5, s * 1.6, -5]), dash);
       hand = V3.lerp(hand, add(sh, s > 0 ? [1.4, -.6, .6] : [-1.6, s * 2.2, -3.2]), hurt);   // a flinch: one arm up to shield the face, the other flung back
+      // base: in the air
       if (this._airW > 0 || this._airA > 0) {
         if (gw > 0 && this._jv !== undefined) {   // (its arms: the free one thrown up as it rises, both out at the top, up and wide as it falls)
           const u = this._jv, up = Math.max(0, u), dn = Math.max(0, -u), top = 1 - up - dn, fl = Math.sin(this.t * 17 + s) * .5 * dn, A = armLen;
@@ -4727,6 +4755,7 @@ class Humanoid {
           hand = V3.lerp(hand, add(sh, V3.lerp([1.2, s * 2.6, -1.2], ah, gw)), lerp(this._airW, this._airA || 0, gw) * lerp(.7, .95, gw));
         } else hand = V3.lerp(hand, add(sh, [1.2, s * 2.6, -1.2]), this._airW * .7);
       }
+      // action: aiming, the held poses, the stances
       if (s > 0 && this._pointW > 0) { const aa = this._aimA || 0; hand = V3.lerp(hand, add(sh, [armLen * .92 * Math.cos(aa), -.6, armLen * .92 * Math.sin(aa) - .4]), this._pointW); }
       if (PW.cheer > 0) hand = V3.lerp(hand, add(sh, [.6, s * 1.4, armLen * (.74 + .12 * Math.sin(this.t * 9 + (s > 0 ? 0 : .7)))]), PW.cheer);   // fists pump
       if (PW.cast > 0) hand = V3.lerp(hand, add(shC, [armLen * .82, s * 1.3, -1.2]), PW.cast);
@@ -4737,10 +4766,12 @@ class Humanoid {
       if (PW.wave > 0 && s === (o.weapon ? -1 : (this._camSide || 1))) { const w = Math.sin(this.t * 11); hand = V3.lerp(hand, add(sh, [.8 + w * 1.7, s * (2 + Math.max(0, w) * 1.4), armLen * .8]), PW.wave); }   // the free hand waves (the camera-side one when both are free)
       if (PW.hips > 0) hand = V3.lerp(hand, add(s > 0 ? J.hipR : J.hipL, [-.2, s * 1.5, 1.5]), PW.hips);
       if (PW.block > 0) hand = V3.lerp(hand, add(shC, s > 0 ? [2.6, .6, -2.4] : [2.4, -.2, -3.4]), PW.block);   // block: weapon upright across the body, both hands on it
+      // base: a ladder, sneaking; reaction: the landing; base: hanging
       if (cw > 0) hand = V3.lerp(hand, add(sh, [1.7, s * .5, armLen * (.08 + .8 * (.5 + .5 * Math.sin(this._climbP + (s > 0 ? 0 : Math.PI))))]), cw);   // hands on the rails, one reaching high above the head while the other pulls down
       if (snk > 0) hand = V3.lerp(hand, add(sh, [2.2 + along * .3, s * 1.3, -armLen * .6]), snk * .55);       // sneaking: hands low and forward
       if (ld > 0) hand = V3.lerp(hand, s > 0 && this._landK >= 1 ? [3.2, 1.6, .3] : add(sh, [-1.4, s * 3.2, -armLen * .3]), Math.min(1, ld));   // a three-point landing: one hand on the ground, the other back
       if (hw > 0) hand = V3.lerp(hand, add(sh, [2.4, s * .4, clamp((this._hangZ === undefined ? sh[2] + armLen : this._hangZ) - sh[2], 1, armLen * .96)]), hw);   // gripping the edge above
+      // action: the blow, from where the hand was as it began
       const wk = this._from && this._windK < 1 ? this._windK : 1, from = wk < 1 ? this._from[s > 0 ? 'R' : 'L'] : null;
       if (aw > 0 && !this._kicking) {
         if (s === sA) hand = V3.lerp(hand, from ? V3.lerp(from, aT, wk) : aT, aw);                // the striking hand
@@ -4748,6 +4779,28 @@ class Humanoid {
         else { const offT = fists ? guardAt : add(shC, [1.6, s * 1.6, -1.6]); hand = V3.lerp(hand, from ? V3.lerp(from, offT, wk) : offT, from ? aw : aw * .85); }   // the other hand guards the chin (fists) or pulls back
       }
       if (this._kicking && aw > 0) hand = V3.lerp(hand, add(shC, [1.8, s * 2.2, .6 - (s > 0 ? 1.5 : 0)]), aw * .85);   // arms up for balance during a kick
+      hands[s > 0 ? 'R' : 'L'] = hand;
+    }
+    hands.dir = aDir; return hands;
+  }
+  // a contact: each foot on the ground under it (state ground), and how high it is lifted, for the next step's look (_ground)
+  _grounded(q, feet) {
+    const { gf, gk } = q; if (!gf) return;
+    for (const s of [-1, 1]) {
+      const f = feet[s > 0 ? 'R' : 'L'];
+      (this._gfUp || (this._gfUp = [0, 0]))[s > 0 ? 1 : 0] = f[2] - (this.hop || 0); if (gk) f[2] += (gf[s > 0 ? 'R' : 'L'] - this.z) * gk;
+    }
+  }
+  // the arms and legs from the trunk to where the feet and hands go, at their own lengths: the knees and the elbows
+  _limbs(q, feet, hands) {
+    const { gw } = q, o = this.o, J = this.J;
+    for (const s of [-1, 1]) {
+      const hip = s > 0 ? J.hipR : J.hipL;
+      const [knee, f2] = ik3(hip, feet[s > 0 ? 'R' : 'L'], o.legUpper, o.legLower, [1, s * .15, .1]);
+      J[s > 0 ? 'kneeR' : 'kneeL'] = knee; J[s > 0 ? 'footR' : 'footL'] = f2;
+    }
+    for (const s of [-1, 1]) {
+      const sh = s > 0 ? J.shR : J.shL, hand = hands[s > 0 ? 'R' : 'L'];
       let eh = [-1, s * .7, -.2];   // (the elbow bends back and out)
       if (gw > 0) {   // the natural gait's: a hand held along that line (up by its face in a flinch) has no back and out to bend to, and its elbow whips about; there it bends out and down
         const n = V3.norm(V3.sub(hand, sh)), k = gw * (1 - clamp(V3.len(V3.sub(eh, V3.mul(n, V3.dot(eh, n)))) / .7, 0, 1));
@@ -4756,6 +4809,10 @@ class Humanoid {
       const [elbow, h2] = ik3(sh, hand, o.armUpper, o.armLower, eh);
       J[s > 0 ? 'elbowR' : 'elbowL'] = elbow; J[s > 0 ? 'handR' : 'handL'] = h2;
     }
+  }
+  // the blade's way: at rest, in the blow, then the held poses, the ready stance and the aim over it (in the hands the blow comes over those)
+  _blade(q, aDir) {
+    const { gw, PW } = q, o = this.o, J = this.J, aw = this._armW || 0, sA = this._atkHand === 'L' ? -1 : 1;
     const wp = o.weapon, wk = Math.min(1, (this._wadeD || 0) / 3) * gw, rest0 = V3.norm((HUMANOID_WEAPONS[wp] || HUMANOID_WEAPONS.sword).rest), rest = wk > 0 ? V3.norm(V3.lerp(rest0, [.5, .82, .28], wk)) : rest0, atk = aDir;   // (wading, a blade at rest in its hand is carried level, out to its side, clear of the water)
     let bd = V3.lerp(rest, atk, this._kicking || sA < 0 ? 0 : aw);
     if (this._from && this._windK < 1 && !this._kicking && sA > 0) bd = V3.lerp(this._from.bd, bd, this._windK);   // the weapon turns from where it was
@@ -4764,6 +4821,10 @@ class Humanoid {
     if (this._rdW > 0) bd = V3.lerp(bd, [.62, .08, .78], this._rdW * (1 - aw));
     if (this._pointW > 0) bd = V3.lerp(bd, [Math.cos(this._aimA || 0), 0, Math.sin(this._aimA || 0)], this._pointW);
     J.bladeDir = V3.norm(bd);
+  }
+  // knocked down: the finished figure turned flat, as one (so after the knees and elbows, whose sides are the standing body's)
+  _lie() {
+    const J = this.J, o = this.o;
     const dw = this.downW || 0;
     if (dw > 0) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [0, .9, -.4], dw));   // a dropped weapon lies flat once the body is down
     if (dw > 0) {   // knocked down: rotate the whole skeleton backward so it lies flat, face up, centred on the rig's position
