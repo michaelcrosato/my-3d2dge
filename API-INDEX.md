@@ -1299,7 +1299,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.shoveDelay`, `mover.shoveSpeed` †: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
 - `mover.sidle` †: the ground views' body gets along a shelf too narrow to walk with its back to the wall, and through a gap too narrow for its shoulders turned sideways (section 19q)
 - `mover.sidleDrop`, `mover.sidleShelf`, `mover.sidleSpeed`, `mover.sidling` †: sidling on its feet beside a wall, on a shelf no wider than sidleShelf (12) from the wall's face to a drop of sidleDrop (16) or more: it turns its back to the wall (sidling is true) and the stick shuffles it along the wall, at sidleSpeed (28) (section 19q)
-- `mover.sidleOff` †: The stick held out from the wall for sidleOff seconds (.25) steps off all the same, and it falls (section 19q)
+- `mover.sidleOff` †: The stick held out from the wall for sidleOff seconds (.25) steps off all the same, and it falls: out more than along, so a keyboard's diagonal, along and out together, shuffles on (section 19q)
 - `mover.slamSpeed` †: a slam's fall (section 17e)
 - `mover.slideDrag` †: the slide the ground slows it (slideDrag: 90 a second, each second (section 19l)
 - `mover.slideEnd`, `mover.slideMin` †: out it lasts while crouch is held, slideMin (.3 seconds) at the least, and until it is slower than slideEnd (its walk) (section 19l)

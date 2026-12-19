@@ -1422,6 +1422,63 @@ check(rd.slow.ok && rd.slow.dive === 0 && rd.slow.air > 30, `let go at the top o
 check(rd.pond.ok && rd.pond.wet && rd.pond.pl === 'dive' && rd.pond.tail === 0 && rd.pond.row < 8.2, `swung north and let go on the upswing he flies to the pond (row ${cf(rd.pond.row)}) and goes in as a dive, the word kept to the surface`);
 check(rd.shot && await ev(() => __ed.PG.tools.held), 'flung east and time stopped: the picture is of him in the air off the rope, flat out');
 await page.waitForTimeout(400); await shot('10-rope-dive'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the rope dive\'s picture');
+
+// ---- 10m. narrow places (the plan's H7, the body's sidle): a shelf too narrow to walk, and a gap too narrow for his shoulders ----
+// The yard's new body is made with sidle. In the south field a stone shelf 8 deep runs along a wall's south face, 40 up, between two tops: walking
+// east off the west top he turns his back to the wall and shuffles along it at 28 a second, the stick along it and a sprint change nothing, and he
+// walks on where the east top widens it. He does not step off; the stick held straight out from the wall for a quarter of a second steps him off.
+// South of it two stones stand 7 apart: walked into, he turns a shoulder to the gap and goes through at 24 a second, as thin as the gap; he can
+// back out, and a jump there is not taken. (By the game's own steps)
+await ev(() => { __ed.PG.spot('sidle'); __ed.game.setView('topdown'); }); await standing(); await station('sidle');
+const nw = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, S = PG.narrow.shelf, R = { on: M().sidle === true, said: [] };
+  const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  const mid = () => { PG.spot('sidle'); run(10); I.hold('right', true); until(() => M().x >= (S.x0 + S.x1) / 2); I.hold('right', false); run(30); };   // (to the shelf's middle, and the stick let go)
+  g.setView('topdown');
+  // east off the west top, the stick held east: he turns his back to the wall and shuffles
+  I.hold('right', true); const A = R.along = { n: until(() => !!M().sidling, 200), x0: M().x }; run(90); const st = M().rigState(), x1 = M().x; run(60);
+  Object.assign(A, { v: (M().x - x1) * 2, facing: M().facing, rig: st.sidle, y: M().y, z: M().z, still: !!M().sidling });
+  I.hold('sprint', true); const x2 = M().x; run(60); I.hold('sprint', false); A.sprint = (M().x - x2) * 2;
+  // to its east end: the top there, and he walks on
+  A.end = until(() => !M().sidling, 600); A.endX = M().x; run(12); A.walks = sp(); A.onTop = M().onGround && Math.abs(M().z - S.top) < .5; I.hold('right', false); run(30);
+  // standing on it, then west along it
+  mid(); const B = R.back = { sidling: !!M().sidling, rig0: M().rigState().sidle, v0: sp() }; I.hold('left', true); run(40); const x3 = M().x; run(60); I.hold('left', false); B.v = (M().x - x3) * 2; B.rig = M().rigState().sidle; run(20);
+  // the stick straight out from the wall: a tenth of a second of it and he stays; a quarter of a second and he steps off, and falls
+  mid(); const O = R.out = { y0: M().y }; I.hold('down', true); run(12); I.hold('down', false); run(40); O.stays = !!M().sidling && Math.abs(M().y - O.y0) < .5;
+  I.hold('down', true); O.n = until(() => !M().sidling, 200); O.fell = until(() => M().onGround && M().z < S.top - 5, 300) >= 0; I.hold('down', false); run(40); O.hurt = !!M().hurt;
+  // for the picture: on the shelf's middle, his back to the wall, time stopped
+  mid(); R.shot = !!M().sidling; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const FNS = await word('now.sidling'), FNQ = await word('now.squeezing'), nf = v => (+v).toFixed(1), nf2 = v => (+v).toFixed(2);
+check(nw.on && nw.along.n >= 0 && nw.along.n < 60 && Math.abs(nw.along.x0 - 640) < 3 && nw.along.still && Math.abs(nw.along.facing - Math.PI / 2) < .2 && nw.along.rig < -.9 && nw.said.includes(FNS),
+  `H7: walking east off the west top onto the shelf he is sidling after ${nw.along.n} steps (the yard says ${FNS}): his back to the wall, facing out (${nf2(nw.along.facing)} radians), and his figure is told he shuffles toward his left hand (${nf2(nw.along.rig)})`);
+check(Math.abs(nw.along.v - 28) < 2 && Math.abs(nw.along.sprint - 28) < 2 && Math.abs(nw.along.z - 40) < .5 && Math.abs(nw.along.y - 453) < 1, `he shuffles along it at ${nf(nw.along.v)} a second, 40 up, and a sprint changes nothing (${nf(nw.along.sprint)})`);
+check(nw.along.end > 0 && nw.along.endX > 718 && nw.along.endX < 724 && nw.along.walks > 40 && nw.along.onTop, `where the east top widens the shelf (x ${nf(nw.along.endX)}) he turns and walks on, at ${nf(nw.along.walks)} a second a tenth of a second later`);
+check(nw.back.sidling && nw.back.v0 < 1 && Math.abs(nw.back.rig0) < .01 && nw.back.rig0 !== 0 && Math.abs(nw.back.v + 28) < 2 && nw.back.rig > .9, `standing on it with the stick let go he is sidling still, and his figure is told so; the stick west shuffles him back at ${nf(-nw.back.v)}, toward his right hand`);
+check(nw.out.stays && nw.out.n >= 24 && nw.out.n <= 40 && nw.out.fell && !nw.out.hurt, `the stick straight out from the wall for a tenth of a second and he stays; held, he steps off after ${nf2(nw.out.n / 120)} of a second and drops the 40 to the ground, unhurt`);
+check(nw.shot && await ev(() => __ed.PG.tools.held), 'on the shelf\'s middle and time stopped: the picture is of him with his back to the wall');
+await page.waitForTimeout(400); await shot('10-sidle'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the shelf\'s picture');
+await ev(() => { __ed.PG.spot('squeeze'); __ed.game.setView('topdown'); }); await standing(); await station('squeeze');
+const sq = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, G = PG.narrow.gap, R = { said: [], r0: M().r, gx: G.x, y0: G.y + G.len / 2, y1: G.y - G.len / 2 };
+  const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  g.setView('topdown');
+  // into the gap's south mouth with the stick held north, and through: it runs north and south, so that the views that look from the south see him in it
+  I.hold('up', true); const T = R.thru = { n: until(() => !!M().squeezing, 200), y: M().y }; run(60); const st = M().rigState(), ya = M().y; run(60);
+  Object.assign(T, { v: (ya - M().y) * 2, r: M().r, lead: M().squeezing, rig: st.squeeze, facing: M().facing, x: M().x });
+  I.tap('jump'); run(20); T.jump = M().onGround && M().z < .5 && !!M().squeezing;
+  T.out = until(() => !M().squeezing, 600); T.outY = M().y; T.rOut = M().r; run(20); T.walks = sp(); I.hold('up', false); run(30);
+  // in again, and back out the way he came
+  PG.spot('squeeze'); run(10); I.hold('up', true); until(() => !!M().squeezing && M().y < G.y - 8, 400); I.hold('up', false); const B = R.back = { in: !!M().squeezing, y: M().y, lead: M().squeezing }; run(30); B.stands = !!M().squeezing && sp() < 1;
+  I.hold('down', true); run(30); const yb = M().y; run(60); B.v = (M().y - yb) * 2; B.same = M().squeezing === B.lead; B.out = until(() => !M().squeezing, 600); I.hold('down', false); run(20); B.outY = M().y; B.r = M().r;
+  // for the picture: in the gap's middle, time stopped
+  PG.spot('squeeze'); run(10); I.hold('up', true); until(() => !!M().squeezing && M().y < G.y, 400); I.hold('up', false); run(4); R.shot = !!M().squeezing; g.setView('threequarter'); PG.tool('step');
+  return R; });
+check(sq.thru.n >= 0 && sq.thru.n < 80 && Math.abs(sq.thru.y - sq.y0) < 8 && Math.abs(sq.thru.lead) === 1 && sq.thru.rig === sq.thru.lead && sq.thru.r < 3.6 && sq.thru.r >= 2.9 && Math.abs(Math.sin(sq.thru.facing)) < .25 && sq.said.includes(FNQ),
+  `walked into the gap between the stones he is squeezing after ${sq.thru.n} steps (the yard says ${FNQ}): a quarter turn to the gap, a shoulder first, and as thin as it (${nf2(sq.thru.r)} for his ${sq.r0})`);
+check(Math.abs(sq.thru.v - 24) < 2 && Math.abs(sq.thru.x - sq.gx) < 1 && sq.thru.jump, `he goes through at ${nf(sq.thru.v)} a second, and a jump pressed in the gap is not taken`);
+check(sq.thru.out > 0 && sq.thru.outY < sq.y1 + 4 && sq.thru.outY > sq.y1 - 12 && sq.thru.rOut === sq.r0 && sq.thru.walks > 40, `out of its north mouth (y ${nf(sq.thru.outY)}) he is his own width again and walks on`);
+check(sq.back.in && sq.back.stands && sq.back.v > 20 && sq.back.v < 28 && sq.back.same && sq.back.out > 0 && sq.back.outY > sq.y0 - 2 && sq.back.r === sq.r0, `in the gap with the stick let go he stands there, side on; the stick south backs him out the way he came at ${nf(sq.back.v)}, the same shoulder to the stones`);
+check(sq.shot && await ev(() => __ed.PG.tools.held), 'in the gap\'s middle and time stopped: the picture is of him side on between the stones, seen from its mouth');
+await page.waitForTimeout(400); await shot('10-squeeze'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the gap\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
