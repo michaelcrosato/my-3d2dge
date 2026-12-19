@@ -7,6 +7,7 @@
 //   node tools/test-run.mjs --list --files a,b              what a change to those files would run (package.json counts as its dependencies)
 //   --jobs N    so many suites at a time (by default what the machine has room for: one for every five threads and every
 //               2.5 GB free, six at most; 1 runs them one after another, on the screen)
+//   --whole     the two suites with a quick form in full (ed-attract, hub: below)
 //   --shard i/n one share of the chosen jobs, for machines that run side by side (GitHub's: .github/workflows/tests.yml); with --list it
 //               says the share and runs nothing
 // Beside others, a suite writes to check-output/test-run/<suite>.log and its line comes as it ends; the ones that time
@@ -17,8 +18,9 @@
 // them alone runs the quick checks); a change to a module (engine/modules/) runs contract, agent and modules, and the kits,
 // kits-node and phone tests (kit3d, in 3D) of the kits that carry it; an asset set (src/assets/sets/) the kits and kits-node
 // tests of the kits that inline it; a doc in a folder of code (a .md under src/ or engine/: Emberdeep's DESIGN.md and
-// TUNING.md) only a suite that names it whole (DOC, below). The longest suites have a quick form, which --changed runs
-// unless the suite's own files changed (quick and full, in the table); --all runs the whole. The quick checks (version,
+// TUNING.md) only a suite that names it whole (DOC, below). Two suites play every clip or every mode of 52in1's harness
+// (ed-attract, hub): they run in their quick form, here and on main, unless their own files changed (quick and full, in the
+// table) or --whole asks; the whole of both runs before every hand-in (tools/package.mjs --check). The quick checks (version,
 // syntax, doctrine, map) always run.
 // Exit code 1 when a suite fails (all chosen suites run; the failures are listed at the end).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -30,8 +32,8 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 // [name, command, paths it covers (a prefix, or a whole path), { mins: about how long it takes, measured six at a time (.1
 // without one: seconds): the first run on a machine deals its jobs by it, the shares are dealt by it and --list adds it up;
 // parts: the arguments of the parts it runs in, side by side; alone: it times real sound or frames; quick: its shorter form
-// ({ args added to the command, parts, mins }), what --changed runs unless one of full's paths changed (its own files, where
-// what the quick form leaves out could break); --all runs the whole }]
+// ({ args added to the command, parts, mins }), what runs unless one of full's paths changed (its own files, where what the
+// quick form leaves out could break) or --whole asks }]
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs --all', ['*']],   // (Emberdeep's parts)
@@ -174,8 +176,11 @@ function scriptsOnly(base) {
 }
 const covers = (paths, f) => paths.some(p => p === '*' || f === p || (f.startsWith(p) && !DOC.test(f))) && !(paths === EVERYTHING && NOT_EVERYTHING.some(p => f === p || f.startsWith(p)));
 
+/** a suite in its quick form, if it has one (--whole: as it is) */
+const quick = s => { const q = !opt('whole') && s[3] && s[3].quick; return q ? [s[0], q.args ? s[1] + ' ' + q.args : s[1], s[2], { ...s[3], parts: q.parts, mins: q.mins, form: 'quick' }] : s; };
+
 let chosen, why = {};
-if (opt('all')) chosen = SUITES.slice();
+if (opt('all')) chosen = SUITES.map(quick);
 else {
   const { base, files, scripts } = changedFiles(), every = files.filter(f => covers(EVERYTHING, f) && !(scripts && f === 'package.json')), all = every.length > 0;
   console.log(`changed since ${base}: ${files.length ? files.join(', ') : 'nothing but version numbers, the build\'s output or the changelog'}${scripts ? ' (package.json: its scripts alone)' : ''}`);
@@ -200,8 +205,8 @@ else {
     const o = s[3] || {}; if (!o.quick) return s;
     const own = files.filter(f => covers(o.full || [], f));
     if (own.length) { why[s[0]] += '; the whole: ' + own.slice(0, 2).join(', ') + (own.length > 2 ? ' and more' : ''); return s; }
-    why[s[0]] += ' (its quick form; npm test runs the whole)';
-    return [s[0], o.quick.args ? s[1] + ' ' + o.quick.args : s[1], s[2], { ...o, parts: o.quick.parts, mins: o.quick.mins, form: 'quick' }];
+    if (!opt('whole')) why[s[0]] += ' (its quick form; --whole runs the whole)';
+    return quick(s);
   });
   chosen.sort((a, b) => SUITES.findIndex(s => s[0] === a[0]) - SUITES.findIndex(s => s[0] === b[0]));
   for (const [name] of chosen) console.log(`  ${name.padEnd(13)} ${why[name]}`);

@@ -4,7 +4,10 @@
 // What it is for: playing a built 2D kit where no browser can start (tools/kits-node-test.mjs: its title, its proof,
 // its bot to the end). What it is not: a browser.
 //   - nothing is drawn: every 2D context call goes nowhere, a pixel read back is clear, a text is 6 wide a letter.
-//     So a draw's errors show (the game catches them in game.errors) and no picture does
+//     So a draw's errors show (the game catches them in game.errors) and no picture does. What the engine works out a
+//     pixel at a time for a picture is left out or cut short, as it took nine tenths of a run: its canvases are marked
+//     standIn, so the engine lights nothing on them, and of each square of floor only the middle is painted (PATCH), by
+//     the engine's own code, so a floor that throws still shows. No game rule reads a pixel: a run plays the same
 //   - no WebGL and no WebGPU (getContext gives null: a 2D game falls back to the canvas, a 3D page cannot start),
 //     no sound (no AudioContext), no gamepad, no fullscreen, no fonts to load
 //   - time is the page's own: performance.now(), timers and animation frames move only when tick(ms) is called (or
@@ -20,7 +23,15 @@
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
-const noop = () => {};
+const noop = () => {}, PATCH = 24;
+/** of a floor's bake (a whole map, or a square of a big one) only the middle is painted: PATCH x PATCH pixels */
+function patchFloors(E) {
+  const T = E && E.TileMap && E.TileMap.prototype, bake = T && T._bake; if (!bake) return;
+  T._bake = function (view, f, bx, by, bw, bh, info) {
+    const w = Math.min(bw, PATCH), h = Math.min(bh, PATCH);
+    return bake.call(this, view, f, bx + (bw - w >> 1), by + (bh - h >> 1), w, h, info);
+  };
+}
 const DRAWS = ('save restore scale rotate translate transform setTransform resetTransform clearRect fillRect strokeRect beginPath closePath moveTo lineTo ' +
   'bezierCurveTo quadraticCurveTo arc arcTo ellipse rect roundRect fill stroke clip fillText strokeText drawImage putImageData setLineDash reset').split(' ');
 /** a 2D context that draws nothing: its properties keep what they are given, its drawing calls return nothing, and the
@@ -74,7 +85,7 @@ function element(tag, page) {
   if (tag === 'canvas') {
     let g = null;
     e.getContext = kind => kind === '2d' ? g || (g = context2d(e)) : null;   // (no WebGL, no WebGPU: as on a device without them)
-    e.toDataURL = () => 'data:,'; e.toBlob = f => f(null);
+    e.toDataURL = () => 'data:,'; e.toBlob = f => f(null); e.standIn = true;   // (standIn: the engine lights no pixel of it)
   }
   return e;
 }
@@ -137,6 +148,7 @@ export function open(file, o = {}) {
   vm.createContext(w);
   if (o.before) o.before(w);
   scripts.forEach((src, i) => { try { vm.runInContext(src, w, { filename: file + '#script-' + (i + 1) }); } catch (e) { threw('script ' + (i + 1), e); } });
+  patchFloors(w.My3D2dge);
   const clock = ms => {
     now += +ms || 0;
     for (const t of timers.filter(t => t.at <= now)) { if (t.every) t.at = now + t.every; else untimer(t.id); try { typeof t.f === 'function' && t.f(); } catch (e) { threw('a timer', e); } }
