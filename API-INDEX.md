@@ -69,28 +69,28 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 632 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
 - 713 Blob rig; E.Blob: blob
 - 733 Tile map; E.TileMap: map
-- 798 Materials
-- 819 Flow field; E.FlowField: flow
-- 837 Texture helpers for floortex functions
-- 848 Platform map; E.PlatformMap: level
-- 882 Platformer; E.Platformer: hero
-- 938 Body; E.Body: body
-- 961 Actions; E.Action: action
-- 983 17c. Mover; E.Mover: mover
-- 1090 17d. Perception; E.Suspicion: suspicion
-- 1107 Bullets; E.Bullets: shots
-- 1127 Audio; game.audio
-- 1161 Backdrops; E.Backdrop: backdrop
-- 1169 21c. Props
-- 1174 21e. Shapes
-- 1186 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1292 21d. Shell; E.Shell: shell
-- 1321 Gpu lighting (webgpu); game.gpu
-- 1342 Sessions
-- 1352 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1387 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1393 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1402 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 801 Materials
+- 822 Flow field; E.FlowField: flow
+- 840 Texture helpers for floortex functions
+- 851 Platform map; E.PlatformMap: level
+- 885 Platformer; E.Platformer: hero
+- 941 Body; E.Body: body
+- 964 Actions; E.Action: action
+- 986 17c. Mover; E.Mover: mover
+- 1093 17d. Perception; E.Suspicion: suspicion
+- 1110 Bullets; E.Bullets: shots
+- 1130 Audio; game.audio
+- 1164 Backdrops; E.Backdrop: backdrop
+- 1172 21c. Props
+- 1177 21e. Shapes
+- 1189 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1295 21d. Shell; E.Shell: shell
+- 1324 Gpu lighting (webgpu); game.gpu
+- 1345 Sessions
+- 1355 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1390 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1396 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1405 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -756,7 +756,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.floorBytes()` †: the bytes the baked floors hold now (each view's, chunks and the lighting's canvases counted): what a big map's floor costs in memory
 - `map.groundAt(x, y, r = 0, z = 1e9, step = 2)`: highest surface under a circle footprint that a body at height z can stand on (floor = 0)
 - `map.height(cx, cy)`: a cell's top: its wall's h, 0 on the floor, 1e9 outside the map (the height rules: E.HEIGHTS)
-- `map.heightAt(x, y)`: wall height at a world point (0 on the floor)
+- `map.heightAt(x, y)`: wall height at a world point (0 on the floor; on a slope, section 13c, its top under that point)
 - `map.isFront(cx, cy, view)`: is wall cell (cx, cy) in front of what the camera looks at, so cutaway cuts it down to its type's cutH (6 by default) in this view? A game may replace it on its map (map.isFront = (cx, cy, view) => ...)
 - `map.landing(from, dir, o = {})`: where a jump from `from` in direction dir lands across a gap: past the first drop ahead (a top more than step below its feet), the nearest spot min..max away that rises at most rise and falls at most drop from its feet, stands above the gap's bottom, has room to stand, and that a jump arc peaking apex above the higher end clears (arcClear). { x, y, z, d } or null (a wall before any gap, or nowhere to land). o: { min: 35, max: 83, rise: 11, drop: 18, apex: 20 }
 - `map.ledge(from, dir, o = {})`: a ledge to climb: in direction dir from `from`, the nearest top that rises min..rise above its feet within reach, with room to stand past the edge, looking straight ahead and spread radians to each side (a gap first means a jump: landing). { x, y, z (the spot to stand on top), rise, facing (the angle climbed), edge: [x, y] (where the hands grip) } or null. o: { reach: 18, min: 4, rise: 82, spread: .28 }
@@ -767,12 +767,15 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.set(cx, cy, v)`: put wall type v at a cell (0 opens it: a door, a broken wall); bumps version, so caches and flow fields rebuild
 - `map.setFloor(cx, cy, tag, block)`: give a cell a floor tag ('water', 'grass', what floorTex and floorAt read), and block it (deep water, lava) or not
 - `map.sight(a, b, o = {})`: can a's eyes (z + eye) see b's chest (z + chest)? E.HEIGHTS gives both unless o ({ eye, target }) or the bodies' own eye and chest say otherwise. A guard sees over a planter lower than its eyes, and down from a roof
+- `map.slopeAt(x, y)`: the ground's slope at a world point: [gx, gy], its rise over run eastward and southward (1 is 45 degrees; [0, 0] on the level, on a wall's top and off a slope: section 13c)
+- `map.slopes()`: true when one of the map's wall types is a slope (section 13c: types[id].slope). Read from the types when the map is made and again whenever its cells change (set, fill): a type made a slope later counts from then
 - `map.solid(id, x, y, z = 0, o = {})` †: make a shape solid in this map: map.solid(id | entry, x, y, z, o) with r.shape's placement (facing, scale, flip, params) -> the solid ({ x, y (the footprint's middle), z, top, hx, hy, c, s, shape, px, py (where it was placed), o (its placement options, a copy), moved (map.moveSolid has moved it) }; map.solids holds them; what stands on one sorts after it). A body overlapping its span in height is pushed out of its footprint; one coming down onto it lands on its top; one wholly below passes under. Register solids before the bodies' updates; drawing never sets them. sol.pushable = true lets a mover with shove push and pull it (section 17m)
 - `map.solidAt(x, y)`: solidCell at a world point
 - `map.solidCell(cx, cy)`: true where a cell has a wall (or is outside the map); walkable() also counts blocked floor
 - `map.solidFits(sol, x, y, z, o)` †: would a solid stand free at a place? map.solidFits(sol, x, y, z, o): true when the solid, placed as map.moveSolid would place it (x, y, z: each as it is when left out; o: placement options to change), overlaps no wall, no other solid and not the map's edge, and has floor on its own level under all of it: no drop, no step, no blocked floor. It moves nothing: a block of the game's asks before it moves, and so does a mover's shove (section 17m)
 - `map.standable(x, y, z, r = 5, step = HEIGHTS.step)`: can a body of radius r stand at (x, y) with its feet at z? Nothing under its footprint rises above z + step (it would collide), no blocked floor (water, lava) is under it at floor level, and a top within step below z holds it up
 - `map.toCell(x, y)`: world point -> [cx, cy] cell (center(cx, cy) goes back)
+- `map.topAt(cx, cy, x, y)`: the height of cell (cx, cy)'s top under the world point (x, y), taken at the point of the cell nearest it: a wall's h, 0 on the floor, 1e9 outside the map, and on a slope (section 13c) from its h0 (0) at its low side to its h
 - `map.walkable(cx, cy)`: true where a body can walk: no wall and not a blocked floor (water, lava). Pathfinding uses this.
 - `map.wall(from, dir, o = {})` †: the wall face a body touches or faces: from `from`, in direction dir (an angle or [dx, dy]), the first point within reach whose top rises more than a step above its feet. { x, y (on the face), nx, ny (the face's normal, out toward the body), top (how high it rises there), bottom (the floor at its foot), facing (the angle into it) } or null. Cells give axis faces; a map.solid box, the face back along dir. o: { reach: from.r + 4 }
 - `map.T`: the tile size in world units (16)
