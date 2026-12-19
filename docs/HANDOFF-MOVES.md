@@ -1407,6 +1407,8 @@ has to say, the game does), P reads them.
 | `slipHand` | -1 or 1 | the hand that has lost its hold (1: the right) | E3 |
 | `rungs` | world units | with `climb`, on a ladder: how far apart its rungs are | E4 |
 | `climbSlide` | `true` | with `climb`: sliding down, holding on | E4 |
+| `rungZ` | world units | with `rungs`: how far its feet are above the rung under them (0 to `rungs`) | E4 |
+| `overTop` | 0 to 1 | going over a ladder's top, or coming down from it: 0 on the rungs, 1 standing on the top | E4 |
 | `plunge` | `'feet'`, `'dive'`, `'flop'` | how it goes into the water, until it swims | E5 |
 | `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points | E8 |
 | `stumble` | 0 to 1 | how far through a stumble it is | G1 |
@@ -1508,6 +1510,7 @@ on. The table under the lists is what was there before the work was shared out.
 - D4, the rule (slippery ground: the map's grip, and a body that minds it): #387. The map: `friction` by floor tag and by wall type, `map.frictionAt`. The switch: `traction` (`new E.Mover({ traction: true })`); `slipGain`, `slipEase`, `slipDown`. The rig's state says `slip`, and down `slip: 1` beside today's `sit`; the pose is P's.
 - D5, the rule (it says what it feels of the floor it rides): #389. The switch: `brace` (`new E.Mover({ brace: true })`); `braceFull`, and `tremor` for the game to set. The rig's state says `brace`, `braceBy: 'floor'` and `braceDir`; a belt, wind and water are G4's; the pose is P's.
 - E3, the rule (a grip that slips before it fails), with E2's `kickOff`: #392. The switches: `gripSlip` and `kickOff` (`new E.Mover({ gripSlip: true, kickOff: true })`, and the Platformer's the same); `slipTime`, `slipDrop`, `gripRest`. The rig's state says `slipHand` (-1 or 1) on the steps a hand is off, and `kickOff` (1 dying away in .25 s) after a kick off a hang, in both bodies; the poses are P's. The Mover's section is 19: section 17 has no letter left, and the index reads a section's number as digits and one letter at most, so the ground views' body goes on at 19, 19b and so on.
+- E4, the rule (ladders in the ground views): #394. The switch: a list of ladders (`new E.Mover({ ladders: [{ x, y, h, face }] })`); `ladderSpeed`, `ladderSlide`, `ladderMount`; `new E.Platformer({ rungs: 8 })` for the side views' word. The rig's state says `climb` with `rungs`, `rungZ` and `climbSlide`, and `overTop` over the top (`rungZ` and `overTop` are new to the table); the poses are P's.
 
 ### IY
 
