@@ -50,48 +50,49 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 96 The engine object (E = My3D2dge)
-- 107 Math
-- 179 Pixel primitives
-- 198 Sprite frames, turns and swaps
-- 203 Views (projections); E.View: view
-- 231 Screen; game.screen
-- 253 Input; E.Input: input
-- 355 Pixel fonts
-- 367 Languages
-- 401 Lighting; game.lights
-- 420 Particles; E.Particles: game.particles
-- 441 Renderer; r
-- 489 Game; E.Game: game
-- 615 Standard features; settings, fullscreen
-- 632 10c. Boot
-- 637 10e. Paths; E.Path: path
-- 647 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 737 11c. Actions; E.Action: action
-- 765 11e. Reactions
-- 773 Blob rig; E.Blob: blob
-- 793 Tile map; E.TileMap: map
-- 868 Materials
-- 889 Flow field; E.FlowField: flow
-- 907 Texture helpers for floortex functions
-- 918 Platform map; E.PlatformMap: level
-- 952 Platformer; E.Platformer: hero
-- 1062 Body; E.Body: body
-- 1086 17c. Mover; E.Mover: mover
-- 1295 17d. Perception; E.Suspicion: suspicion
-- 1312 Bullets; E.Bullets: shots
-- 1332 Audio; game.audio
-- 1366 Backdrops; E.Backdrop: backdrop
-- 1374 21c. Props
-- 1379 21e. Shapes
-- 1391 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1497 21d. Shell; E.Shell: shell
-- 1526 Gpu lighting (webgpu); game.gpu
-- 1547 Sessions
-- 1557 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1592 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1598 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1607 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 97 The engine object (E = My3D2dge)
+- 108 Math
+- 180 Pixel primitives
+- 199 Sprite frames, turns and swaps
+- 204 Views (projections); E.View: view
+- 232 Screen; game.screen
+- 254 Input; E.Input: input
+- 356 Pixel fonts
+- 368 Languages
+- 402 Lighting; game.lights
+- 421 Particles; E.Particles: game.particles
+- 442 Renderer; r
+- 490 Game; E.Game: game
+- 616 Standard features; settings, fullscreen
+- 633 10c. Boot
+- 638 10e. Paths; E.Path: path
+- 648 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 738 11c. Actions; E.Action: action
+- 766 11e. Reactions
+- 774 11f. Gestures
+- 779 Blob rig; E.Blob: blob
+- 799 Tile map; E.TileMap: map
+- 874 Materials
+- 895 Flow field; E.FlowField: flow
+- 913 Texture helpers for floortex functions
+- 924 Platform map; E.PlatformMap: level
+- 958 Platformer; E.Platformer: hero
+- 1068 Body; E.Body: body
+- 1092 17c. Mover; E.Mover: mover
+- 1307 17d. Perception; E.Suspicion: suspicion
+- 1324 Bullets; E.Bullets: shots
+- 1344 Audio; game.audio
+- 1378 Backdrops; E.Backdrop: backdrop
+- 1386 21c. Props
+- 1391 21e. Shapes
+- 1403 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1509 21d. Shell; E.Shell: shell
+- 1538 Gpu lighting (webgpu); game.gpu
+- 1559 Sessions
+- 1569 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1604 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1610 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1619 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -736,7 +737,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: climbUp, climbJump, vault, hopDown, roll, getUp, takedown, carryHand, carryArms, sheathe, unsheathe`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: point, shrug, no, handsUp, climbUp, climbJump, vault, hopDown, roll, getUp, takedown, carryHand, carryArms, sheathe, ... (16)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -769,6 +770,11 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.REACTIONS.headHit` †: its head meets a ceiling: down between the shoulders
 - `E.REACTIONS.hurt(s)` †: a blow: thrown away from hitFrom, by hitK (a flinch at .3, a stagger at .6, off its feet at 1)
 - `E.REACTIONS.jolt` †: shoved, startled, shaken: what has no entry of its own
+
+## 11f. Gestures
+
+- `E.GESTURES: point, shrug, no, handsUp` †: the gestures' tables by name (section 11f): point, shrug, no, handsUp, and a game's own. Each is played as the action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one
+- `E.gesture(name, T)` †: E.gesture(name, table): a gesture of a game's own, or one of the engine's changed (section 11f). The table is kept in E.GESTURES and its action written to E.ACTIONS, to be played as any: hero.play(name), rig.play(name). table: { beats, mask, side, stay, loop, until, walk, fade, out, rank, on, poses: { beat: pose }, sway: { beat: { times, ... } } }; a pose: { hand, elbow, handL, handR, elbowL, elbowR, hands, elbows, aim, shrug, lean, head }. A slip in it is said in plain words at once. Returns the action's entry
 
 ## 12. Blob rig
 
@@ -1208,7 +1214,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.bonkBack`, `mover.bonkShake`, `mover.bonkSit`, `mover.bonkUp` †: at a slant it slides along, as ever what thrown back off it (bonkBack: 60 a second, and bonkUp: 90), it lands sitting, sits for bonkSit (.45 s), gets up shaking it off for bonkShake (.35 s), and has no control until then (section 17s)
 - `mover.bonking` †: bonking is 'back', 'sit' or 'shake' meanwhile, and bonked is true on the step it meets the wall (dust, a thud, a star) (section 17s)
 - `mover.brace` †: the ground views' body answers the floor it rides (a solid that moves: section 21g) (section 17z)
-- `mover.braceDir` †: ... the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces, + toward its right hand (section 17z)
+- `mover.braceDir` †: ... the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces, + toward its right hand, and never exactly 0 (a shared world leaves a 0 out, and no way is a floor .. (section 17z)
 - `mover.braceFull` †: bracing 0 to 1: how hard the floor under it speeds up, slows, turns, rises or drops (1 at braceFull: 300 world units a second squared (section 17z)
 - `mover.bracing` †: ... or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: .. (section 17z)
 - `mover.breakfall` †: the ground views' body, thrown down by a hard hit (knock(from, { down: true }): section 17h), turns its landing into a roll back onto its feet when the player asks for it in time (section 19f)
@@ -1223,6 +1229,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.crawlH` †: with crawl, crouched is on hands and knees: crawlH (12) (section 19h)
 - `mover.crawlSpeed` †: its speed crawling (sneak * .6) (section 17c)
 - `mover.crouchH` †: crouched, crouchH (20) (section 19h)
+- `mover.crouchSlide` †: the ground views' body, crouch pressed at a sprint, drops onto a hip and slides feet first, under a bar, and comes up running (section 19l)
 - `mover.curb`, `mover.stumbleAt`, `mover.stumbleTime` †: A stumble is a short state of its own (stumbleTime: .5 s), from a real event: a curb met at a sprint (going at stumbleAt or faster: midway between a run and a sprint), a low top no higher than curb (10) above its feet, which stops a body dead .. (section 19d)
 - `mover.cut` †: the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes a tap a hop; undefined, or 1: a press is the whole jump) (section 17r)
 - `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed` †: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
@@ -1237,6 +1244,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.heavySpeed` †: It goes at heavySpeed of its walk (.55), does not run, sprint or jump, and toss() heaves it a short way ahead (section 19j)
 - `mover.heldBy` †: so does the game, with thing.heldBy = null (section 17f)
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
+- `mover.hipSliding`, `mover.slideFrom` †: in crouch pressed on the ground at slideFrom or faster (half way from its run to its sprint): hipSliding is true, and it goes the way it went with the speed it had (section 19l)
 - `mover.hitSides` †: the ground views' body takes a hit by its weight and on the side it came from: from a flinch to a stagger to a knockdown, thrown away from the side it was hit on (section 19g)
 - `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
 - `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 19j)
@@ -1264,7 +1272,11 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.sheathed` †: The moment the blade is home hero.sheathed is true, and the rig's state says sheathe from then on (section 19k)
 - `mover.shoveDelay`, `mover.shoveSpeed` †: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
 - `mover.slamSpeed` †: a slam's fall (section 17e)
+- `mover.slideDrag` †: the slide the ground slows it (slideDrag: 90 a second, each second (section 19l)
+- `mover.slideEnd`, `mover.slideMin` †: out it lasts while crouch is held, slideMin (.3 seconds) at the least, and until it is slower than slideEnd (its walk) (section 19l)
 - `mover.slideGrip` †: how fast a dive's slide slows (300) (section 17e)
+- `mover.slideH` †: a bar with clearance (section 19h) it is slideH high while it slides (its hands and knees' height: 12), so it goes under what it would crawl under, faster than it runs (section 19l)
+- `mover.slideTurn` †: less on slippery ground, section 17y), and the stick turns it a little (slideTurn: 1.2 radians a second) (section 19l)
 - `mover.sliding` †: A wall type says for itself where it should: { slope: 'e', slide: true } is a slide however gentle (a chute), and slide: false is never one (a stair) the slide sliding is true, and the rig's state says slideOn: 'seat' (beside today's sit) (section 17x)
 - `mover.slip` †: The rig's state says slip: 1 beside today's sit With the downhill slide (section 17x) slippery ground is steeper than it looks: the steepest grade it walks is steep times the grip, and its seat slides on further (section 17y)
 - `mover.slipDown`, `mover.slipped` †: The rig's state says slip meanwhile down at 1 it goes down: slipped is the seconds left of it (slipDown: .8), sat on the ground with no say, sliding on as far as the ground's grip lets it (slideGrip times it) (section 17y)

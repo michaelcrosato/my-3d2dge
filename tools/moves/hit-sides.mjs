@@ -12,6 +12,8 @@
 //   5. the Platformer: the same, by the same names; the old call is as it was
 //   6. with every option on, random play with hits of every weight from every side, in both bodies: no error, no
 //      number that is none, the figure told a side only while it is hurt or down; the same seed gives the same run
+//   7. the weight dies away: all of it for .05 of a second, then down to a tenth of it as the stun ends (a
+//      knockdown's in half a second), never 0; a second blow raises it again, and the figure shows that blow
 // Usage: node tools/moves/hit-sides.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -78,7 +80,7 @@ console.log('\n2. the weight');
   const H = take({ o: ON, hit: [0, { weight: 1, down: false }] }), I = take({ o: ON, hit: [0, { weight: .3, down: true }] });
   check('and so does down: a heavy hit told not to throw it down is a stagger (.84), a light one told to is a knockdown (.85)', !H.log[HIT].down && near(told(H).hitK, .84) && I.log[HIT].down && near(told(I).hitK, .85));
   const J = take({ o: ON, hit: [0, { weight: 7 }] }), K = take({ o: ON, hit: [0, { weight: -2 }] }), L = take({ o: ON, hit: [0, { weight: 'feather' }] });
-  check('a weight out of bounds is brought in, and a name that is none is a stagger', near(told(J).hitK, 1) && near(told(K).hitK, .05) && K.air === 0 && near(told(L).hitK, .6));
+  check('a weight out of bounds is brought in, and a name that is none is a stagger', near(told(J).hitK, 1) && near(K.log[HIT].rs.hitK, .05) && K.air === 0 && near(told(L).hitK, .6));
 }
 
 console.log('\n3. the side');
@@ -88,12 +90,12 @@ console.log('\n3. the side');
   let ok = true, detail = [];
   for (const [name, [who, away, rel]] of Object.entries(from)) {
     const R = take({ o: ON, hit: [who, { weight: .6 }] }), e = R.log[R.log.length - 1], went = Math.atan2(R.dy, R.dx), hurt = R.log.filter(l => l.hurt), said = hurt.map(l => l.rs.hitFrom);
-    const good = fine(R) && R.log.every(l => near(l.facing, 0, 1e-9)) && Math.abs(Math.atan2(Math.sin(went - away), Math.cos(went - away))) < .01 && hurt.length > 20 && said.every(v => v !== undefined && Math.abs(Math.atan2(Math.sin(v - rel), Math.cos(v - rel))) < 1e-6) && hurt.every(l => l.rs.hitK === .6) && R.log.filter(l => !l.hurt).every(l => l.rs.hitFrom === undefined && l.rs.hitK === undefined);
+    const good = fine(R) && R.log.every(l => near(l.facing, 0, 1e-9)) && Math.abs(Math.atan2(Math.sin(went - away), Math.cos(went - away))) < .01 && hurt.length > 20 && said.every(v => v !== undefined && Math.abs(Math.atan2(Math.sin(v - rel), Math.cos(v - rel))) < 1e-6) && hurt.slice(0, 6).every(l => l.rs.hitK === .6) && hurt.every(l => l.rs.hitK >= .06 - 1e-12 && l.rs.hitK <= .6) && R.log.filter(l => !l.hurt).every(l => l.rs.hitFrom === undefined && l.rs.hitK === undefined);
     if (!good) ok = false; detail.push(`${name}: thrown ${f2(went)}, told ${f2(said[0])}`);
   }
   check('it keeps the way it faces, is thrown away from the side it was hit on, and the figure is told the side from the way it faces (0 in front, + its right hand, pi behind) while it is hurt, and no longer', ok, detail.join('; '));
   const A = take({ o: ON, hit: [{ x: 160, y: 104 }, { down: true }] }), dn = A.log.filter(l => l.down);
-  check('thrown down from behind it goes forward, facing as it did, and the figure is told so all the while it is down', A.dx > 40 && A.log.every(l => near(l.facing, 0, 1e-9) || l.act === 'getUp') && dn.length > 100 && dn.every(l => near(Math.abs(l.rs.hitFrom), PI, 1e-6) && l.rs.hitK === 1 && (l.rs.down === 1 || l.act === 'getUp')) && dn.some(l => l.act === 'getUp'), `${f1(A.dx)} units forward, ${dn.length} steps down, the get-up among them`);
+  check('thrown down from behind it goes forward, facing as it did, and the figure is told so all the while it is down', A.dx > 40 && A.log.every(l => near(l.facing, 0, 1e-9) || l.act === 'getUp') && dn.length > 100 && dn.every(l => near(Math.abs(l.rs.hitFrom), PI, 1e-6) && l.rs.hitK >= .1 - 1e-12 && l.rs.hitK <= 1 && (l.rs.down === 1 || l.act === 'getUp')) && dn.some(l => l.act === 'getUp'), `${f1(A.dx)} units forward, ${dn.length} steps down, the get-up among them`);
   const B = take({ o: ON, at: [200, 104], hit: [PI / 4, { weight: .6 }] });
   check('a blow on a slant: thrown south-east, the figure is told it came from behind its left shoulder', near(angle(told(B).hitFrom, -3 * PI / 4), 0, 1e-9) && near(told(B).hitK, .6) && B.hero.hitK === undefined && B.hero.hitFrom === undefined, `thrown ${f2(PI / 4)}, told ${f2(told(B).hitFrom)}; the body itself keeps no public word of it`);
   const C = take({ o: ON, hit: [{ x: 160, y: 104 }, { weight: .6 }], each: (i, h) => { if (i === HIT + 150) h.knock({ x: 240, y: h.y }, { weight: .3 }); } });
@@ -157,9 +159,9 @@ console.log('\n5. the Platformer: the same, by the same names');
   const D = side({ o: ON, hit: [1, {}] }), D2 = side({ o: ON, hit: [1, { weight: 'stagger' }] }), F = side({ o: ON, hit: [1, { weight: 'down' }] }), F2 = side({ o: ON, hit: [1, { down: true }] });
   check('a stagger is the hit with no weight, off its feet is { down: true }: thrown as they were', sigP(D) === sigP(D2) && sigP(F) === sigP(F2) && D.log.every((l, k) => l.x === P0.log[k].x && l.z === P0.log[k].z) && F.log.every((l, k) => l.x === P0D.log[k].x && l.z === P0D.log[k].z && l.down === P0D.log[k].down));
   const hurtD = D.log.filter(l => l.hurt), G = side({ o: ON, hit: [-1, { weight: .6 }] }), hurtG = G.log.filter(l => l.hurt);
-  check('it keeps the way it faces; thrown east by a blow from behind the figure is told pi, thrown west by one from in front 0', D.log.every(l => l.facing === 1) && G.log.every(l => l.facing === 1) && D.dx > 10 && G.dx < -10 && hurtD.length > 20 && hurtD.every(l => l.rs.hitFrom === PI && l.rs.hitK === .6) && hurtG.every(l => l.rs.hitFrom === 0) && D.log.filter(l => !l.hurt).every(l => l.rs.hitFrom === undefined && l.rs.hitK === undefined), `${hurtD.length} steps hurt`);
+  check('it keeps the way it faces; thrown east by a blow from behind the figure is told pi, thrown west by one from in front 0', D.log.every(l => l.facing === 1) && G.log.every(l => l.facing === 1) && D.dx > 10 && G.dx < -10 && hurtD.length > 20 && hurtD.every(l => l.rs.hitFrom === PI && l.rs.hitK >= .06 - 1e-12 && l.rs.hitK <= .6) && hurtG.every(l => l.rs.hitFrom === 0) && D.log.filter(l => !l.hurt).every(l => l.rs.hitFrom === undefined && l.rs.hitK === undefined), `${hurtD.length} steps hurt`);
   const dn = F.log.filter(l => l.down);
-  check('down, the figure is told the side and the weight until it is up', dn.length > 100 && dn.every(l => l.rs.hitFrom === PI && l.rs.hitK === 1) && dn.slice(0, 60).every(l => l.rs.down === 1), `${dn.length} steps down`);
+  check('down, the figure is told the side and the weight until it is up', dn.length > 100 && dn.every(l => l.rs.hitFrom === PI && l.rs.hitK >= .1 - 1e-12 && l.rs.hitK <= 1) && dn.slice(0, 60).every(l => l.rs.down === 1), `${dn.length} steps down`);
   check('and the weight: a flinch .3, off its feet 1', near(told(C).hitK, .3) && told(C).hitFrom === PI && near(told(F).hitK, 1));
   const H = side({ o: ON, hit: [1, [130, 170, .3]] }), H0 = side({ hit: [1, [130, 170, .3]] });
   check('the old call, knock(dir, speed, up, stun), is as it was, and tells the figure nothing', sigP(H) === sigP(H0) && H.log.every(l => l.rs.hitFrom === undefined));
@@ -194,6 +196,28 @@ console.log('\n6. with every option on, random play with hits of every weight fr
   for (const seed of [1, 2, 3, 4, 5, 6]) { const A = plat(seed); nP += A.n; if (!fine(A.R) || A.bad) { okP = false; detP = detP || `seed ${seed}: ${why(A.R) || A.bad}`; } }
   check('the Platformer, six runs of 9000 steps: the same holds', okP && nP > 30, detP || `${nP} hits`);
   check('and the same seed gives the same run', plat(9).sig === plat(9).sig);
+}
+
+console.log('\n7. the weight dies away, and is never 0');
+{
+  // the weights the figure is told while a hit's hurt lasts, a step each; falls: none of them is more than the one before
+  const told7 = R => R.log.filter(l => l.i >= HIT && l.hurt).map(l => l.rs.hitK), falls = K => K.every((v, i) => i === 0 || v <= K[i - 1] + 1e-12);
+  for (const [name, make] of [['the Mover', hit => take({ o: ON, hit: [0, hit] })], ['the Platformer', hit => side({ o: ON, hit: [1, hit] })]]) {
+    const F = told7(make({ weight: .3 })), S = told7(make({ weight: .6 })), D = told7(make({ weight: 1 })), L = told7(make({ weight: .6, stun: 1 }));
+    check(`${name}: for the first .05 of a second the figure is told the whole weight of a flinch, a stagger and a knockdown`, [[F, .3], [S, .6], [D, 1]].every(([K, w]) => K.length > 10 && K.slice(0, 6).every(v => v === w)), `${F.length}, ${S.length} and ${D.length} steps hurt or down`);
+    check(`${name}: then it dies away, a tenth of it as the stun ends, and never 0`, [[F, .3], [S, .6], [L, .6]].every(([K, w]) => falls(K) && near(K[K.length - 1], w * .1, 1e-9) && K.every(v => v >= w * .1 - 1e-12)) && near(S[17], .6 * (.3 - 18 * DT) / .25, 1e-9), `a stagger: ${S.filter((v, i) => i % 6 === 5).map(f2).join(' ')}`);
+    check(`${name}: over the stun the hit was given: half a second into one of a second, a little over half of it`, L.length > 110 && near(L[59], .6 * .5 / .95, 1e-9), f2(L[59]));
+    check(`${name}: a knockdown's in half a second, and a tenth of it for as long as it is down`, falls(D) && near(D[29], (.5 - 30 * DT) / .45, 1e-9) && D.slice(60).length > 40 && D.slice(60).every(v => near(v, .1, 1e-12)), `${f2(D[29])} a quarter of a second on, ${f2(D[70])} lying`);
+  }
+  // a second blow, as heavy, .15 s into a stagger
+  const two = (o, o2) => { let ok = null; const R = take({ o: ON, hit: [0, Object.assign({ weight: .6 }, o)], each: (i, h) => { if (i === HIT + 18 && o2) ok = h.knock(0, Object.assign({ force: true }, o2)); } }); R.ok2 = ok; return R; };   // (force: hurt, it takes no hit that is not forced)
+  const one = two({}), twice = two({}, { weight: .6 }), light = two({}, { weight: .2 });
+  check('a second blow as heavy raises it again: from six tenths of its weight to all of it', twice.ok2 === true && near(twice.log[HIT + 17].rs.hitK, .36, 1e-9) && twice.log[HIT + 18].rs.hitK === .6 && twice.log[HIT + 18].rs.hitK > twice.log[HIT + 17].rs.hitK + .01, `${f2(twice.log[HIT + 17].rs.hitK)} to ${f2(twice.log[HIT + 18].rs.hitK)}`);
+  check('and a lighter one is told as its own weight', light.ok2 === true && light.log[HIT + 18].rs.hitK === .2);
+  // the figure, with the frame's switch: fed each run's states, it shows the second blow
+  const lean = (R, n) => { const rig = new E.Humanoid({ seed: 3, build: 'heroic', weapon: null }); for (let i = 0; i <= n; i++) rig.update(DT, Object.assign({ frame: true, gait: true }, R.log[i].rs)); return rig.J.shC[0] - rig.J.hipC[0]; };
+  const a0 = lean(one, HIT + 17), a1 = lean(one, HIT + 24), b1 = lean(twice, HIT + 24), rest = lean(one, HIT - 1);
+  check('the figure shows the second blow: thrown again where one blow has it coming back up', Math.abs(b1 - rest) > Math.abs(a1 - rest) + .5 && Math.abs(b1 - rest) > Math.abs(a0 - rest), `its shoulders ${f2(a0 - rest)} before the second blow; .05 s after it ${f2(b1 - rest)}, and ${f2(a1 - rest)} with none`);
 }
 
 check('nothing was warned of along the way', warns.length === 0, warns[0]);
