@@ -8,6 +8,7 @@
 //   the ground they walk (13c, in both editions): slopes
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
+//   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport)
 // This runs them in turn in one process (they once were 22 suites of the runner, each a process of its own): each loads
 // the engine as it does alone (tools/engine-lib.mjs: a context of its own, its own console for the engine's warnings), its
 // checks printed under its name, then a line for each with how long it took. A suite dropped into the folder runs with

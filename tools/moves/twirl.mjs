@@ -36,6 +36,9 @@
 //  15. a body that never twirls goes as it did: the same run with and without the calls
 //  16. random input with every option on: no error, no number that isn't one, the rules kept; the same seed gives the
 //      same run
+//  17. the stick's turn (twirlSpin): a quick full turn asks for a twirl, either way round; a slow one, one near the
+//      middle, one that turns back or passes the middle does not; the keys' eight ways; twirlSpinTime and twirlSpinRim;
+//      from an input's move() and from intents; the side views' body too
 // Usage: node tools/moves/twirl.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -576,6 +579,40 @@ console.log('\nBoth\n');
   check('the ground views\' body, six random runs with every option on: no error, every number a number, the rules kept', bad.length === 0 && twN > 60 && liftN > 10 && hitN > 10 && sjN > 5, bad.length ? bad.slice(0, 4).join('; ') : `${twN} twirls, ${liftN} lifts, ${sjN} spin jumps, ${hitN} hits`);
   const ma = mrun(3).R, mb = mrun(3).R;
   check('the same seed gives the same run', same(ma, mb, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'tw', 'on', 'spin']));
+}
+
+// --- 17. the stick's turn (twirlSpin): a quick full turn of the stick asks for a twirl ---
+console.log('\nThe stick\'s turn\n');
+{
+  // the stick round once in `secs`, from step 10, `len` out, `way` 1 or -1; then held where it ended
+  const round = (secs, len = 1, way = 1, turns = 1) => i => { const n = Math.round(secs / DT), u = Math.min(Math.max(i - 10, 0), n * turns) / n, a = way * u * TAU; return { move: i < 10 ? [0, 0] : [Math.cos(a) * len, Math.sin(a) * len] }; };
+  const tw = R => starts(R).map(l => l.i), spin = (o, go, steps = 200) => tw(mv({ o: Object.assign({ twirlSpin: true }, o), steps, go, view: E.VIEWS.topdown }));
+  const quick = spin({}, round(.4)), plain = tw(mv({ steps: 200, go: round(.4), view: E.VIEWS.topdown }));
+  check('with twirlSpin a full turn of the stick in .4 s starts a twirl, as it comes round', quick.length === 1 && quick[0] > 10 + 40 && quick[0] <= 10 + 48 + 2, `started at step ${quick.join(' ')}; the turn ends at ${10 + 48}`);
+  check('without the option the same turn is no twirl', plain.length === 0, plain.join(' '));
+  check('the other way round too', spin({}, round(.4, 1, -1)).length === 1);
+  check('a slow turn is none: the turns of the last .55 s are what count', spin({}, round(1.2), 300).length === 0);
+  check('nor one that stays near the middle (under seven tenths out)', spin({}, round(.4, .6)).length === 0);
+  const back = i => { const u = Math.min(Math.max(i - 10, 0), 48) / 48, a = (u < .5 ? u : 1 - u) * TAU * 1.6; return { move: i < 10 ? [0, 0] : [Math.cos(a), Math.sin(a)] }; };
+  check('a turn most of the way and back again is none: a turn back takes off what it had', spin({}, back).length === 0);
+  const through = i => { const k = i - 10, arc = Math.floor(k / 20), u = Math.min(k % 20, 16) / 16, a = (Math.min(arc, 2) + (arc > 2 ? 1 : u)) * TAU / 3; return { move: k < 0 || (arc < 3 && k % 20 >= 17) ? [0, 0] : [Math.cos(a), Math.sin(a)] }; };   // (three thirds of a turn, the stick back in the middle between them)
+  check('nor one that passes the middle on its way: the count starts over there', spin({}, through, 120).length === 0);
+  const eight = i => { const k = Math.min(Math.max(Math.floor((i - 10) / 5), 0), 8) % 8, a = k * TAU / 8, x = Math.round(Math.cos(a)), y = Math.round(Math.sin(a)), l = Math.hypot(x, y) || 1; return { move: i < 10 ? [0, 0] : [x / l, y / l] }; };
+  check('the keys\' eight ways, gone round as quickly, make one', spin({}, eight).length === 1);
+  check('twirlSpinTime: the turn must come within it', spin({ twirlSpinTime: .3 }, round(.4)).length === 0 && spin({ twirlSpinTime: .3 }, round(.25)).length === 1);
+  check('twirlSpinRim: how far out the stick must stay', spin({ twirlSpinRim: .5 }, round(.4, .6)).length === 1);
+  const two = spin({}, round(.4, 1, 1, 3), 300);
+  check('the stick kept going round twirls again only once the first is over', two.length >= 2 && two[1] - two[0] >= GAP, two.join(' '));
+  const viaInput = tw(mv({ o: { twirlSpin: true }, steps: 200, input: mInput(i => round(.4)(i), { jump: 1, crouch: 1, sprint: 1 }), view: E.VIEWS.topdown }));
+  check('read from an input\'s move() as from an intent\'s move, with no twirl action bound', viaInput.length === 1, viaInput.join(' '));
+  const R = mv({ o: { twirlSpin: true, lively: true, acrobatics: true }, steps: 400, go: round(.4, 1, 1, 6), view: E.VIEWS.topdown });
+  check('and a body turning its stick round and round goes on with every number a number', R.nan === 0 && starts(R).length >= 2);
+  // the side views' body: its intents have no stick, so the turn is its left and right, up and down
+  const side = (o, secs = .4) => tw(pf({ o, steps: 200, go: i => { const m = round(secs)(i).move; return { ix: Math.round(m[0]), down: m[1] > .5, up: m[1] < -.5 }; } }));
+  check('the side views\' body twirls on the turn too, by its left and right, up and down', side({ twirlSpin: true }).length === 1 && side({}).length === 0, `${side({ twirlSpin: true }).join(' ')} | ${side({}).join(' ')}`);
+  const pin = f => { const st = { i: 0, used: -99 }; return { st, map: { jump: 1, dash: 0 }, move: () => f(st.i).move, down: () => false, pressed: () => false, buffered: () => false, consume() {} }; };
+  const sideIn = tw(pf({ o: { twirlSpin: true }, steps: 200, input: pin(round(.4)) }));
+  check('and by an input\'s stick', sideIn.length === 1, sideIn.join(' '));
 }
 
 check('nothing was warned of along the way', warns.length === 0, warns.slice(0, 3).join(' | '));
