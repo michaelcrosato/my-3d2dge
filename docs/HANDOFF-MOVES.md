@@ -832,6 +832,11 @@ rows, the way back to the Gallery its last); N or d-pad right is the next hero, 
 other version. Nothing reads the right stick, R3 or the touchpad. Touch: eight buttons (block, lock, use, crouch,
 roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn alone.
 
+**Since F1 and F2** (#365) that map has changed in four places: the d-pad no longer moves (its four are the slots, with
+the keys 1 to 4); N and G have R3 and the touchpad's click beside them, not the d-pad; □, J or the left click uses what
+the hands have ready, so the bow is that button's and the chord of the triggers is gone (L2 only locks, R2 only
+sprints); and the touch bar has a fifth button, for the next thing. The right stick is read by an open wheel alone.
+
 **What binds this part** (the audit):
 - **The standard.** One action a key in a scene ("a key that both attacks and talks is a bug"): until v0.170.2 the
   attack button was also the use, and d-pad right and down still both walk the hero and switch him, which F2 mends.
@@ -867,6 +872,13 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   starts on the press and the hold draws on from it (rule 1). This one is the playground's own code, as the bow and the
   blows are there today (F13 moves the bow into the engine), and may share a pull request with F2: alone it has only the
   number keys to ready a thing by.
+  **Built** (#365, with F2), in the yard's new version, for a person's body (another body has no slots: J is its
+  strike). The hands have the sword, the bow or nothing; a carried thing still has the button while it is carried, and
+  the axe and the rod stay where the use button takes them up. With the bow: the press nocks, a tap's arrow leaves a
+  fifth of a second after it at three tenths of the bow's strength, and held it draws on to full in about a second of
+  game time; let go on the way, it looses at what it had reached. With the sword the tap is the combo and the hold the
+  spin cut, as before. Put away, the attack press draws the sword and cuts on that same press (the least of F11; the
+  bow comes into the hand as it is readied). Not here: the aim by the right stick (F4).
 - **F2. Quick slots, and a wheel where a game wants one** (all four): the d-pad's four directions are four slots
   (three things and put away; Carbon), the number keys on a keyboard. A game with more holds a button for one wheel
   (the d-pad's up for things, its down for gestures; Carbon) and picks with the right stick while the body moves on.
@@ -876,6 +888,19 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   menu's rows.) A wheel is new interface (the engine has menus and a HUD prompt, nothing radial) and new input (the
   right stick is `input.padAim`); what the mouse and the keys do in it is part of the item. A session records the
   pad's axes, so the pick replays.
+  **Built** (#365, with F1). In the engine: `E.Input.slots(preset)` (a copy of a preset, its d-pad's up, right, down
+  and left as `slot1` to `slot4`, with the keys 1 to 4 where the preset has them free; every preset itself is as it
+  was), `input.nav(way)` and `input.dpad(way)` (the menus keep the d-pad: `E.Menu`, `E.Dialog` and the Shell read
+  them), and `E.Wheel`, opened by its action held a quarter of a second, the tap before that the game's own. In it the
+  right stick lights the entry it points at, the mouse the entry that lies its way from the middle (a click on one
+  picks it), an entry's key lights it (the slots' keys, in the playground), and two actions a game may bind step round
+  it (the mouse's wheel; not bound in the playground, where the wheel zooms the view). Letting go picks. The agent
+  edition has the slots and what the menus read; `E.Wheel` is the full engine's and says so there. In the playground:
+  up the sword, right the bow, down put away, left an empty slot (the yard has two things for the hands, so the fourth
+  waits for a third); up held is the wheel of his things, down held the wheel of four gestures (held poses of the
+  engine's). Since the tap comes first, holding down puts the thing away before its wheel opens: a gesture wants his
+  hands free anyway. Two at one keyboard have no slot keys, as this part's audit said. By touch one button of the bar
+  takes the next thing; a wheel by touch waits for F6. Its suite: `tools/moves/slots.mjs`.
 - **F3. The use button, one prompt** (all four): △ does the one thing in front of the body (with E: the third-person
   preset's own action, `interact`); when two are, a set order (a seat, a person, a fixture, a pickup: Grok) and no
   flicker between them (Astra), the right stick choosing between them (Grok); while carrying, a tap throws and a hold
@@ -1314,7 +1339,9 @@ Nothing yet.
 
 ### IY
 
-Nothing yet.
+- **F1, F2** (one readied thing; quick slots and a wheel): #365. The switch: a layout made with
+  `E.Input.slots(preset)` (every preset keeps its d-pad on the moves), and `E.Wheel` where a game wants a wheel. In the
+  playground: the yard's new version, for a person's body.
 
 ### Before the work was shared out
 

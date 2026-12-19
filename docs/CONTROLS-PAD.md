@@ -15,7 +15,8 @@ to another game. The process and the tools are in `docs/CONTROLS-PLAYBOOK.md`.
 3. **Every screen by the pad alone:** a focus the stick and the d-pad move, visible from a sofa, on every menu, panel and
    dialog, in the order the screen reads.
 4. **The d-pad is for quick actions in play** where the stick moves (a hack-and-slash: map, labels, portal, use), and
-   a saved binding loses its old d-pad codes when that changes (D104).
+   a saved binding loses its old d-pad codes when that changes (D104). A game whose hero carries things makes it the
+   four quick slots (`E.Input.slots(preset)`: `docs/CONTROLS.md`, Quick slots and the wheel); its menus keep the d-pad.
 5. **The hub's buttons are the hub's.** Inside 52in1 the PS button and Create + Options call its bar: the PS button
    never reaches a game, and Create is held back a quarter of a second so a call to the bar doesn't also open the game's
    map (D103).
