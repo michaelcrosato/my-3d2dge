@@ -2029,7 +2029,8 @@ on. The table under the lists is what was there before the work was shared out.
   move's legs do in a time of its own takes `* (this._mk || 1)` where its option is left out, and an entry of `E.ACTIONS` says `legs: true`; a length of its arms or legs takes `* (this._su || 1)`; the switch of a new move goes into `MOVER_MOVES` (17c) or `PLAT_MOVES` (16b), and
   `play` may answer null for a body that has not the move. For IY: three lines give the yard's bodies and the side course's what their character says (`const C = characterOf(PGH);`, then `m.mass = C.mass; m.moves = C.moves;` in `makeMover`, and
   `mass: C.mass, moves: C.moves` in the side course's `new E.Platformer`; and the same two fields in `setHero`, once `PGH` is the new hero, on `PS.place === 'side' ? hero : mover` where there is one: a place makes its body before its hero, and N changes the hero under the body): Codex is 2, Dan .7, and the two lose there what their rigs have no pose for (walls, poles, ladders, acrobatics, crawling, cover and the rest), so it is the owner's word first. A station can ask
-  `mover.can('poles')` before it says what to press, and a row of the menu that sets `mover.mass` (.5, 1, 2, 4) and `mover.size` shows it best.
+  `mover.can('poles')` before it says what to press, and a row of the menu that sets `mover.mass` (.5, 1, 2, 4) and `mover.size` shows it best. The yard's captured
+  getting up (`LayToIdle`) then takes its speed from the body: `speed: 1.53 / mover.action.duration`, 1.5 as now at a mass of 1, or a heavier one gets up twice.
 - B13, crowds: #468. No switch: the same picture for less, in section 9 (nobody's). Nothing in the figure, and no word to say. Where a game has dozens on the screen at once and some matter little,
   `{ every: 3, key: t }` on `r.actor` is the one word there is (section 9, A CROWD).
 
