@@ -1,5 +1,5 @@
 SOURCE: Street Fighter II, a one-on-one match
-GAME ENGINE: my-3D2dge, the engine file in this directory (my-3d2dge.js: its header is the manual)
+GAME ENGINE: my-3D2dge, the engine file in this directory (my-3d2dge.js: start with its header)
 
 Make a game: an adaptation of the source on this engine, a complete vertical slice that plays from a title screen to an
 end: two fighters to choose from, each with light, medium and heavy punches and kicks, a special move by a motion of

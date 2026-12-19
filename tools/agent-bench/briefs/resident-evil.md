@@ -1,5 +1,5 @@
 SOURCE: Resident Evil, a wing of the mansion
-GAME ENGINE: my-3D2dge, the engine file in this directory (my-3d2dge.js: its header is the manual)
+GAME ENGINE: my-3D2dge, the engine file in this directory (my-3d2dge.js: start with its header)
 
 Make a game: an adaptation of the source on this engine, a complete vertical slice that plays from a title screen to an
 end: a wing of a mansion, room by room under fixed cameras, a pistol to aim and few bullets, zombies that grab, a key

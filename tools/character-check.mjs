@@ -20,7 +20,7 @@ const step = (label, args, show = true) => {
   return { ok: !r.status, out };
 };
 console.log(`character check: ${id}`);
-if (!step('syntax', ['tools/ed-syntax.mjs', '--all'], false).ok) process.exit(1);
+if (!step('syntax', ['tools/ed-syntax.mjs'], false).ok) process.exit(1);
 if (!process.argv.includes('--no-build') && !step('build', ['tools/build.mjs'], false).ok) process.exit(1);
 const test = step('character test', ['tools/ed-character-test.mjs', '--character', id].concat(quick ? ['--quick'] : []));
 const sheet = step('character sheet', ['tools/ed-sheet.mjs', '--character', id]);

@@ -347,7 +347,7 @@ async function viewAt(page, key) {
     }, (await page.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X).length)) - 1));
   }
   const linked = anchors.filter(a => a.length), bare = anchors.length - linked.length;   // (a card of history has no link)
-  check(JSON.stringify(got) === JSON.stringify(linked.slice(0, P.length)) && bare === ROAD.entries.filter(L => L.history).length, `in the play file, each exhibit's PLAY and links are the list's own anchors (${got.flat().length}: ${got.map(a => a[0]).join(', ')}), and the ${bare} cards of history have none`, 'in the play file the buttons opened ' + JSON.stringify(got) + ', the list\'s anchors ' + JSON.stringify(anchors));
+  check(P.length > 0 && JSON.stringify(got) === JSON.stringify(linked.slice(0, P.length)) && bare === ROAD.entries.filter(L => L.history).length, `in the play file, each exhibit's PLAY and links are the list's own anchors (${got.flat().length}: ${got.map(a => a[0]).join(', ')}), and the ${bare} cards of history have none`, 'in the play file the buttons opened ' + JSON.stringify(got) + ', the list\'s anchors ' + JSON.stringify(anchors));
   await close('the museum in the play file');
 }
 // the devices: at a phone's size (touch), a laptop's and a TV's, every exhibit's panel fits, every button drawn; on touch a finger tall
@@ -771,7 +771,7 @@ const panelWords = (page, id) => page.evaluate(id => {
   return seen;
 }, id);
 {
-  const note = keyOf(CHECK, CHECK.entries[0]), kit = (LABS.sections.find(S => S.id === 'kits').entries.map(e => keyOf(LABS.sections.find(S => S.id === 'kits'), e)).find(k => !/^kits\/(2d|3d)_kits$/.test(k) && !/anim/.test(k)));
+  const note = keyOf(CHECK, CHECK.entries[0]), kit = (KIT_ROUTES.find(([, r]) => r !== HOSTS.anvil && r !== HOSTS.door3d) || [])[0];
   for (const [what, address] of [['Emberwell\'s panel (history)', '#at/line/emberwell'], ['a note\'s panel', '#at/' + note], ['a folded kit\'s panel', '#at/' + kit], ['the Waystone Hall\'s panel', '#at/museum/the_waystone_hall']]) {
     const { page, ctx, errors } = await rootPage('?lang=en-XA' + address);
     await emberdeepUp(page).catch(() => {});

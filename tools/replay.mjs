@@ -1,4 +1,4 @@
-// Replays a recorded play session (E.session, engine section 23; docs/DECISIONS.md D12) in headless Chromium, frame by
+// Replays a recorded play session (E.session, engine section 23; D12) in headless Chromium, frame by
 // frame: the same seed, frame times, inputs, screen and save give the same game (with the engine's portable math, the same
 // in every browser), so a bug seen on a phone happens again here, where an agent can look at it.
 //   node tools/replay.mjs session.json [--page examples/emberdeep.html] [--to <frame>] [--shots f1,f2,...] [--out dir]

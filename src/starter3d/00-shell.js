@@ -29,9 +29,6 @@ const SLICES = [
 // a prompt in the player's own controls ('J Sword', '□ Sword' on a pad, 'ATTACK Sword' on a touch screen); word is a
 // line (E.t), and the two are a line too (starter3d.prompt), so a language can put them the other way round
 const prompt = (a, word) => E.t('starter3d.prompt', { key: game.input.label(a), word }), touch = () => game.input.lastDevice === 'touch';   // (a touch-only device starts on touch: the engine's lastDevice)
-// where a HUD's top-right corner ends: left of the corner's menu button while it stays there in play (a touch screen,
-// from the first frame, before any touch: cornerArea's pinned), else the edge (the race's lap and time end left of it)
-const cornerX = () => { const ca = game.cornerArea({ pinned: true }); return ca && ca.y0 < 40 ? Math.floor(ca.x0) - 4 : game.W; };
 // the touch buttons upright: a row of four or five reaches across the screen's middle into the move stick's half, under
 // the left thumb set down to steer, so a slice with that many lays them out in two columns in the corner while the screen
 // is taller than wide (the ones that come and go first: the top row, where they leave a gap and move none), its row on its
@@ -89,8 +86,8 @@ const TITLE_LEVEL = {
 };
 let title = null;
 const TITLE_CAST = [
-  { x: -18, face: 0, rig: () => new E.Humanoid({ cape: { len: 6, width: 5, seg: 2.5 }, colors: { cloth: '#2f8f86', cape: '#c8452f', capeIn: '#7a2622', hair: '#2e2230' } }) },
-  { x: 18, face: 0, rig: () => new E.Humanoid({ weapon: null, hat: 'cap', build: 'heroic', colors: { cloth: '#d83a2a', pants: '#2f5fd0', glove: '#f0f0f0', hat: '#d83a2a' } }) }
+  { x: -18, rig: () => new E.Humanoid({ cape: { len: 6, width: 5, seg: 2.5 }, colors: { cloth: '#2f8f86', cape: '#c8452f', capeIn: '#7a2622', hair: '#2e2230' } }) },
+  { x: 18, rig: () => new E.Humanoid({ weapon: null, hat: 'cap', build: 'heroic', colors: { cloth: '#d83a2a', pants: '#2f5fd0', glove: '#f0f0f0', hat: '#d83a2a' } }) }
 ];
 BOOT.push([E.t('starter3d.boot.title_stage'), () => {
   const w = new W3(game, { level: TITLE_LEVEL, fog: { near: 140, far: 600 }, torchShadows: 1 }), cx = w.width / 2, cy = 6.5 * 16;

@@ -111,11 +111,9 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    every hero, at an address a tool can open ([The bigger playground](#the-bigger-playground): there is none for a
    station today). A body that cannot do a move skips it (the BODY CONTRACT of `18-characters.js`: B11); mass is the
    only thing that changes a shared move's timing.
-3. **Checked**: `npm run test:changed`, which for any change to the engine is every suite (74 rows in
-   `tools/test-run.mjs`; 50 to 60 minutes at v0.168.1, D255), because far more than the `mover-*` suites and
-   `ed-playground` hold these sections: the Mover's other suites (`stomp`, `twirl`, `shove`, `swing`, `pole`, `rail`,
-   `ride`), the Platformer's (`acrobatics`, `lively`, `grab`, `knock`, `traversal`), the rig's (`lookat`,
-   `lively-head`, `clips`, `mocap`, and `contract` and `agent` on both editions), Emberdeep's (`ed-moves`,
+3. **Checked**: `npm run test:changed`, which for any change to the engine is every suite (the table in
+   `tools/test-run.mjs`), because far more than `ed-playground` holds these sections: the bodies' moves (`moves`: every
+   file of `tools/moves/`), `traversal`, the rig's (`clips`, `mocap`, and `contract` and `agent` on both editions), Emberdeep's (`ed-moves`,
    `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`) and every kit's. Beside them the
    move's own test (a file of `tools/moves/`, where the bodies' move suites are: `moves` runs them all), with the
    case each of those suites has (off by default: its rig state has no new key, and nothing else changes);
@@ -913,8 +911,8 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
 - **F8. Doors** (all four): the near hand takes the latch, pushes through or steps back pulling, slides one aside; a
   locked one rattles and the hand comes off; at a sprint a shoulder barges an unlocked one (Carbon). Gates and hatches
   too. The 2D engine has no door with a latch: a cell opened (`map.set(cx, cy, 0)`), the prop `door` (a picture) and a
-  solid turned on its hinge (`map.moveSolid`, section 21g) are the parts; the 3D engine has a door among its things,
-  whose names this one takes. B's proof builds the first (Part B, The proof).
+  solid turned on its hinge (`map.moveSolid`, section 21g) are the parts; the 3D SHOOTER has doors of its own
+  (they swing in their frames). B's proof builds the first (Part B, The proof).
 - **F9. Setting down** (Grok, Astra, Carbon): a crouch, the load lowered onto the floor, a table or a shelf at its
   height, the hands open, the body rises (`putDown()` sets it down today, and so does a crouch press, on the floor
   alone; the heights and the pose are the work).

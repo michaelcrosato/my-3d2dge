@@ -34,7 +34,7 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 // what the quick form leaves out could break); --all runs the whole }]
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
-  ['syntax', 'node tools/ed-syntax.mjs --all', ['*']],   // (Emberdeep's parts)
+  ['syntax', 'node tools/ed-syntax.mjs', ['*']],   // (Emberdeep's parts)
   ['doctrine', 'node tools/doctrine-check.mjs', ['*']],
   ['map', 'node tools/map-check.mjs', ['*']],   // (every path and npm script CLAUDE.md and README.md name exists; AGENTS.md links to CLAUDE.md)
   ['look', 'node tools/look.mjs --selftest', ['tools/look.mjs', '.github/workflows/look.yml']],   // (no browser: seconds; a picture printed into a log and read back out of it)
@@ -119,9 +119,8 @@ const SUITES = [
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/check.mjs'], { mins: 3 }]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),
-// the dependencies (package.json: installs keep no lockfile, and a bump that changes only its version counts as
-// unchanged, as does one to its scripts alone: scriptsOnly; or a lockfile if one comes); not the 3D engine (only the 3D
-// kits load it: kit3d covers it) and not a module (only dist/my-3d2dge.js and the kits that name it carry it: MODULE below)
+// the dependencies (package-lock.json, and package.json but for its scripts and its version: scriptsOnly); not the 3D engine
+// (only the 3D kits load it: kit3d covers it) and not a module (only dist/my-3d2dge.js and the kits that name it carry it: MODULE below)
 const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/slim.mjs', 'tools/engine-lib.mjs', 'tools/browser.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
 // a module's file (engine/modules/<name>.js) and the kits that carry it: the slices that name it, or a module that needs it
 const MODULE = /^engine\/modules\/([a-z0-9-]+)\.js$/;

@@ -1,5 +1,5 @@
-// The North Star's open measures (DOCTRINE.md): how well a fresh coding agent builds a game from a handoff alone: the 2D
-// engine file (dist/my-3d2dge.js: the core and every module, its header the manual). It copies that file into an empty directory outside the repository (so no
+// The North Star's open measures: how well a fresh coding agent builds a game from a handoff alone: the 2D
+// engine file (dist/my-3d2dge.js: the core and every module, its header an overview that says where its manuals are). It copies that file into an empty directory outside the repository (so no
 // CLAUDE.md, AGENTS.md or repo is in sight), gives a coding agent a brief there (claude with --safe-mode: no instructions,
 // skills, plugins, hooks or MCP servers of this machine; or codex), and records:
 //   - its output tokens, cost, turns and wall time (from the agent's own JSON stream);
@@ -15,9 +15,9 @@
 //     when more than a third of its searches are followed by a read of the source; two runs in a row that trip it
 //     reopen the split (D43);
 //   - a vision judge's score of the check's screenshots against the PS1/N64-era 2D bar (tools/agent-bench/judge.md).
-// It writes result.json and prints one table row per run (the format DOCTRINE.md's open measures take).
+// It writes result.json and prints one table row per run .
 //
-// Every real run spends money (a few dollars to tens of dollars): spending is a hard-to-undo call in DOCTRINE.md, so ask
+// Every real run spends money (a few dollars to tens of dollars): CLAUDE.md says to ask
 // the owner before running it. --dry-run and --selftest spend nothing.
 //
 // Usage: node tools/agent-bench.mjs --brief assassins-creed [--agent claude|codex] [--model M] [--judge-model M]
@@ -183,7 +183,8 @@ export function readStream(text, header, o = {}) {
       else { out.outputTokens += u.output_tokens || 0; out.inputTokens += (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0); }
       out.costUsd = e.total_cost_usd ?? out.costUsd; out.turns += e.num_turns || 0; out.ms = (out.ms || 0) + (e.duration_ms || 0); out.result = String(e.result || '').slice(0, 2000);
       if (e.is_error) out.error = (e.api_error || e.subtype || 'error') + ': ' + out.result.slice(0, 160); }   // cut off (a usage limit, a budget): the build is unfinished
-    // codex exec --json: item events with commands and file changes, turn.completed with usage
+    // codex exec --json: item events with commands and file changes, turn.completed with usage (its input_tokens hold the cached
+    // ones too; cached_input_tokens says how many they are)
     if (e.type === 'thread.started') out.agent = 'codex';
     if (e.type === 'item.completed' && e.item) {
       const it = e.item;
@@ -191,7 +192,7 @@ export function readStream(text, header, o = {}) {
       if (it.type === 'file_change') for (const ch of it.changes || []) if (engine(ch.path)) out.patched = true;
       if (it.type === 'agent_message') out.result = String(it.text || '').slice(0, 2000);
     }
-    if (e.type === 'turn.completed' && e.usage) { out.turns++; out.outputTokens += e.usage.output_tokens || 0; out.inputTokens += (e.usage.input_tokens || 0) + (e.usage.cached_input_tokens || 0); }
+    if (e.type === 'turn.completed' && e.usage) { out.turns++; out.outputTokens += e.usage.output_tokens || 0; out.inputTokens += e.usage.input_tokens || 0; }
   }
   // an engine read below the header right after a search of the index (in the three calls before it): the index didn't answer
   const indexSearch = c => c.manuals.find(m => m.file === INDEX && m.how === 'search');
@@ -247,13 +248,14 @@ const agentCmd = (agent, prompt, o) => agent === 'codex'
 /** score a run directory: the stream, the game's check and test, the judge */
 function score(dir, o = {}) {
   const work = join(dir, 'work'), meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
-  const lines = {}, files = {}; for (const f of MANUALS) { const p = [join(work, f), join(work, 'docs', f)].find(existsSync); if (p) { files[f] = readFileSync(p, 'utf8'); lines[f] = files[f].replace(/\n$/, '').split('\n').length; } }
+  const lines = {}, files = {}; for (const f of MANUALS) { const p = [join(work, f), join(work, 'docs', f), join(root, f), join(root, 'docs', f)].find(existsSync);   // (its own copy, or the repository's, which it may have fetched)
+    if (p) { files[f] = readFileSync(p, 'utf8'); lines[f] = files[f].replace(/\n$/, '').split('\n').length; } }
   const s = readStream(existsSync(join(dir, 'stream.jsonl')) ? readFileSync(join(dir, 'stream.jsonl'), 'utf8') : '', meta.header, { lines, files });
   const page = join(work, 'game/index.html'), res = Object.assign({ brief: meta.brief, agent: meta.agent, model: meta.model || 'default', wallSeconds: meta.wallSeconds || (s.ms ? s.ms / 1000 : null) }, s);
   res.game = existsSync(page);   // (the directory holds the engine file alone: any game/index.html is the agent's)
   res.code = codeSize(join(work, 'game'));
   if (res.game) {
-    const c = run(process.execPath, [join(root, 'tools/check.mjs'), page, '--out', join(dir, 'check')], { cwd: root });
+    const c = run(process.execPath, [join(root, 'tools/check.mjs'), page, '--out', join(dir, 'check')], { cwd: work });   // (a page that loads modules is served from the folder it runs in: the engine file is there, above game/)
     let rep = null; try { rep = JSON.parse(readFileSync(join(dir, 'check/report.json'), 'utf8')); } catch (e) { /* no report */ }
     res.checkPasses = c.status === 0 && !!rep && rep.scenes.concat(rep.views).some(x => x.filled > .1);
     res.checkErrors = rep ? rep.errors.slice(0, 5) : [(c.stderr || '').slice(0, 300)];
@@ -299,8 +301,8 @@ function selftest() {
   ok('a script that loads the engine is not a read of it', !s.belowHeader && !s.reads.length, JSON.stringify(s.reads));
   s = readStream(S(use('Edit', { file_path: '/w/my-3d2dge.js', old_string: 'a', new_string: 'b' })), 70);
   ok('an Edit of the engine is a patch', s.patched);
-  s = readStream(S({ type: 'thread.started' }, { type: 'item.completed', item: { type: 'command_execution', command: 'cat my-3d2dge.js' } }, { type: 'turn.completed', usage: { output_tokens: 500, input_tokens: 9 } }), 70);
-  ok('codex: commands and usage', s.agent === 'codex' && s.belowHeader && s.outputTokens === 500 && s.turns === 1, JSON.stringify(s));
+  s = readStream(S({ type: 'thread.started' }, { type: 'item.completed', item: { type: 'command_execution', command: 'cat my-3d2dge.js' } }, { type: 'turn.completed', usage: { output_tokens: 500, input_tokens: 9, cached_input_tokens: 6 } }), 70);
+  ok('codex: commands and usage, the cached input counted once', s.agent === 'codex' && s.belowHeader && s.outputTokens === 500 && s.inputTokens === 9 && s.turns === 1, JSON.stringify(s));
   s = readStream(S({ type: 'result', usage: { output_tokens: 900 }, modelUsage: { a: { outputTokens: 1200, inputTokens: 5 } }, total_cost_usd: 1, num_turns: 9, duration_ms: 1000 },
     { type: 'result', usage: { output_tokens: 50 }, modelUsage: { a: { outputTokens: 1250, inputTokens: 6 } }, total_cost_usd: 1.1, num_turns: 2, duration_ms: 500 }), 70);
   ok('claude woken again: the session\'s tokens, subagents included, and every turn', s.outputTokens === 1250 && s.costUsd === 1.1 && s.turns === 11 && s.ms === 1500, JSON.stringify(s));

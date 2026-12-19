@@ -1,4 +1,4 @@
-// Cross-engine check of the portable math (engine section 23; docs/DECISIONS.md D15). Runs the same code in V8 (Node) and in
+// Cross-engine check of the portable math (engine section 23; D15). Runs the same code in V8 (Node) and in
 // JavaScriptCore, Safari's engine (through Bun), and compares the bits: 2.8 million results of each engine's native Math
 // and of the portable math, and a Humanoid rig animated for 3,000 steps (joints and cape) with each. The portable results
 // must be the same in both engines; the native ones show why they are needed.

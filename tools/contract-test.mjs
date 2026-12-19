@@ -13,7 +13,7 @@
 //   the pointer    the full engine's: its gestures (a finger's drag and a middle button's a pan, a left drag none, a
 //                  zoom's point); a tap on a dialog's choice picks it (these lived in the strategy, physics and story
 //                  modules' tests until those modules went, D274)
-//   the matrix     what 96 builders patched into the engine (cc-matrix, v0.85.2; docs/HANDOFF-MATRIX.md): the font draws
+//   the matrix     what 96 builders patched into the engine (cc-matrix, v0.85.2; git show 9392d09f:docs/HANDOFF-MATRIX.md): the font draws
 //                  every symbol input.label() returns and the accented letters, from the agent edition's table of digit
 //                  rows, every glyph of both fonts as at v0.86.0; a rig moved with vx alone keeps finite
 //                  joints; a standard setting's default from the game (glyphs: playstation), reaching a player who joins;
@@ -116,7 +116,7 @@ for (const [ed, file] of EDITIONS) {
   capeCloth(E, ed);
 }
 
-// the matrix run's input (docs/HANDOFF-MATRIX.md, Part 1): the host's Create + Options, a world that steps under the
+// the matrix run's input (HANDOFF-MATRIX, Part 1): the host's Create + Options, a world that steps under the
 // menu, a layout change that keeps the keys held, a half keyboard's own layout, the attract mode woken by any player
 function matrixInput(E, ed) {
   const scene = (o = {}) => Object.assign({ pausable: true, update() {} }, o);
@@ -171,7 +171,7 @@ function matrixInput(E, ed) {
   }
 }
 
-// the matrix run's headless tests (docs/HANDOFF-MATRIX.md, Part 2): a menu's rows without a draw, draw run headless on a
+// the matrix run's headless tests (HANDOFF-MATRIX, Part 2): a menu's rows without a draw, draw run headless on a
 // stand-in renderer, timers and a go() before the first scene, a store for the visit, a scene's fields of the wrong type
 function matrixHeadless(E, ed) {
   if (ed === 'full') {
@@ -244,7 +244,7 @@ function hitStops(E, ed) {
   check(`${ed}: a scene change during a hit-stop drops the presses it held (the new scene sees none)`, g.sceneName === 'b' && !seen.some(e => e[0] === 'b'), JSON.stringify(seen));
 }
 
-// the matrix run's further input (docs/HANDOFF-MATRIX.md 1.5 to 1.9): analog values, the right stick and the wheel as
+// the matrix run's further input (HANDOFF-MATRIX 1.5 to 1.9): analog values, the right stick and the wheel as
 // codes, touch off for good, a game's own hooks, the move stick inverted
 function matrixInput2(E, ed) {
   const btn = () => ({ pressed: false, value: 0 }), pads = [{ index: 0, id: 'pad', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) }];
@@ -326,7 +326,7 @@ function capeCloth(E, ed) {
   check(`${ed}: a cape: half a turn on the spot, quick or quicker, leaves it out at his side no longer than a twentieth of a second`, T3 <= .05 && T1 <= .05, JSON.stringify({ turn: T3.toFixed(2), quicker: T1.toFixed(2) }));
 }
 
-// the matrix run's Humanoid (docs/HANDOFF-MATRIX.md, Part 4): weapons, hats and held poses of a game's own on the rig's
+// the matrix run's Humanoid (HANDOFF-MATRIX, Part 4): weapons, hats and held poses of a game's own on the rig's
 // registries (the built-in weapons and hats on them too), draw hooks with the projected joints, a whole-body tilt and
 // roll, and its own random stream
 function matrixRig(E, ed) {
@@ -358,7 +358,7 @@ function matrixRig(E, ed) {
   check(`${ed}: state.tilt lays the body forward (a dive: the head ahead at the hips' height), roll on its side`, Math.abs(t1.J.head[0] - t0.J.head[2]) < 1 && Math.abs(t1.J.head[2]) < 1.5 && Math.abs(Math.abs(t2.J.head[1]) - t0.J.head[2]) < 1, JSON.stringify({ up: t0.J.head, tilt: t1.J.head, roll: t2.J.head }));
 }
 
-// the cc-matrix run's patches, in the engine now (docs/HANDOFF-MATRIX.md): each was made by builders again and again
+// the cc-matrix run's patches, in the engine now (HANDOFF-MATRIX): each was made by builders again and again
 function matrixFixes(E, ed) {
   // the 5x7 font draws every face button label() returns, the marks prompts use and the accented letters (not '?')
   const draw = s => { const calls = []; const g = { fillStyle: '', globalAlpha: 1, fillRect(x, y, w, h) { calls.push(x + ',' + y + ',' + w + ',' + h); }, save() {}, restore() {} }; E.font.text(g, s, 0, 0, '#ffffff', false); return calls.sort().join(';'); };

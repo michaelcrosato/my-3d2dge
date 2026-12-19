@@ -1,4 +1,4 @@
-// Session recording and replay (engine section 23, tools/replay.mjs; docs/DECISIONS.md D12). Each case records a session
+// Session recording and replay (engine section 23, tools/replay.mjs; D12). Each case records a session
 // in real time (the browser's own frame times, with their jitter, and real inputs from Playwright), saves it, replays it
 // headless with tools/replay.mjs, and checks that the replay matched every checksum and ends in the same state:
 //   1. Emberdeep at a desk: keys, mouse aim and clicks, a dodge, the bag, the wheel

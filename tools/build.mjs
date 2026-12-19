@@ -306,12 +306,6 @@ for (const b of builds) {
     const parts = readdirSync(join(root, dir)).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort();
     return `<script type="module">\n/* ---- inlined from ${dir} (${parts.join(', ')}) ---- */\n${parts.map(f => read(join(dir, f))).join('\n')}\n</script>`;
   });
-  // a file's first section, raw: everything before its second /* ==== banner (Dan's body, without Emberdeep's skills)
-  html = html.replace(/<!-- @inline-head (\S+) -->/g, (_, file) => {
-    const src = read(file), at = [...src.matchAll(/^\/\* =+$/gm)].map(m => m.index);
-    if (at.length < 2) throw new Error(file + ': @inline-head needs a second /* ==== section banner');
-    return `/* ---- inlined from ${file} (its first section) ---- */\n` + src.slice(0, at[1]);
-  });
   const mods = await moduleScripts(b);
   html = html.replace(/<!-- @inline (\S+) -->/g, (_, file) => {
     const src = file === ENGINE && min ? min.replaceAll('</script', '<\\/script') : read(file);

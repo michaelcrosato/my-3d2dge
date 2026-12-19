@@ -16,6 +16,8 @@ const SEMVER = /^\d+\.\d+\.\d+$/;
 // each place the number is written: [file, pattern with the number as group 2]
 const PLACES = [
   ['package.json', /("version":\s*")([^"]+)(")/],
+  ['package-lock.json', /^(\{\s*"name": "my-3d2dge",\s*"version": ")([^"]+)(")/],
+  ['package-lock.json', /("": \{\s*"name": "my-3d2dge",\s*"version": ")([^"]+)(")/],
   ['engine/my-3d2dge.js', /(\* my-3D2dge v)(\d+\.\d+\.\d+)()/],
   ['engine/my-3d2dge.js', /(const E = \{ version: ')([^']+)(')/],
   ['engine/my-3d2dge-agent.js', /(my-3D2dge AGENT EDITION v)(\d+\.\d+\.\d+)()/],

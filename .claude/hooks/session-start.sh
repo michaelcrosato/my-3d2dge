@@ -10,7 +10,7 @@ fi
 
 cd "$CLAUDE_PROJECT_DIR"
 # (npm's own lines go to stderr: what this hook prints on stdout is put into the session's context)
-npm install --no-audit --no-fund --no-package-lock >&2
+[ -d node_modules ] || npm ci --no-audit --no-fund >&2
 
 if [ -z "${CHROMIUM_PATH:-}" ] && [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   if [ -f /opt/pw-browsers/chromium ] && [ -x /opt/pw-browsers/chromium ]; then

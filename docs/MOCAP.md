@@ -66,7 +66,7 @@ libraries (.glb) ──tools/anim-import.mjs──▶ src/mocap/sets/quaternius.
    |---|---|---|---|---|---|
    | QUATERNIUS | 88 | 1,295 | 378 KB | 72 KB | ~190k for all; a typical clip ~2,100 |
    | MESH2MOTION | 177 | 2,798 | 800 KB | 155 KB | ~400k for all |
-   | CMU | 60 | 2,376 | 705 KB | 162 KB | ~360k for all |
+   | CMU | 64 | 2,497 | 744 KB | 170 KB | ~384k for all |
    | HERO | 15 | 238 | 74 KB | 17 KB | ~34k |
 
    For comparison, the old raw form (every frame of the first library's 46 clips as base64 Int16) was 591 KB, 232 KB gzipped, and unreadable.
@@ -204,8 +204,8 @@ It downloads the takes it needs (to `.cache/cmu`, not committed), reads each sub
 
 **5. Check.** `npm run mocap:sheet -- src/mocap/sets/cmu.js` for the contact sheets, the lab (`?set=cmu`) to play each clip on both figures, and `npm test`. The lab names each clip's take ("From CMU motion capture, subject 49 (modern dance, gymnastics) (free for all uses ...), take 49_06 at 1.00 to 3.60 s").
 
-What the first nine showed (and the next 51 bore out):
-- **Accuracy:** 10 to 24 mm from the capture on average (Quaternius: 14); 18 mm across all 60 clips, and 17 mm across all 2,548 takes. 56 takes fit looser than 30 mm (fast acrobatics, hard-bent wrists).
+What the first nine showed (and the rest bore out):
+- **Accuracy:** 10 to 24 mm from the capture on average (Quaternius: 14); 18 mm across the set, and 17 mm across all 2,548 takes. 56 takes fit looser than 30 mm (fast acrobatics, hard-bent wrists).
 - **The loops:** the walk's cycle closed within 23 mm; the boxer's guard bounce, which is not strictly periodic, within 92 mm, then exactly after spreading.
 - **What needed fixing on the way:** the first loop search picked a pause in the jumping jacks (now refused); the first floor estimate, a low percentile of foot heights, caught a landing's dip and put one subject's standing hips at 112 (now the most common height).
 - **The next 51:** a take's description is a hint, not a promise: "Looking Around" was crouched searching the ground (it became `Search_Ground`), a "Robot" walk stood still for nine seconds, a "JumpTwist" fell into breakdancing, a duck ended lying down. A contact sheet of every new clip (`npm run mocap:sheet`) caught each one; a frame every half second of the whole take (`--every 0.5` on the converted library) showed the seconds to cut instead. Gaits whose feet meet between steps (a limp, a robot) match themselves after one step, which would always lead with the same foot: a loop pick's fourth number sets the shortest cycle, `["139_19", 3, 8, 0.9]`.
@@ -380,7 +380,7 @@ Prices and contents as of October 2026.
 | [Library 2 Source](https://quaternius.itch.io/universal-animation-library-2) (Library 2 has no Pro tier) | 130+ | $14.99 | CC0 | .blend only | `tools/to-glb.py`, then import. Library 1's Source edition ($14.99) is the same route. |
 | [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) humans (`static/animations/human-*.glb`) | 178: 87 Quaternius clips re-exported, 75 hand-animated (climbs, ledge hang, bow, backflip, dodges, crawl, flying, dances, emotes), 16 of its own mocopi captures | free | CC0 | GLB | Imported (MESH2MOTION, 177 clips; one defective re-export skipped). 16.1 mm on average. |
 | [CMU motion capture, retargeted by RancidMilk](https://rancidmilk.itch.io/free-character-animations) | 2,000+ | free | CMU's terms: use, change and share freely, credit mocap.cs.cmu.edu, never sell the data itself | FBX, on a Quaternius character | `tools/to-glb.py`; not tried yet. It needs a bone map if the rig is not one we read. |
-| CMU raw ([mocap.cs.cmu.edu](http://mocap.cs.cmu.edu)) | 2,548 takes, about ten hours (the site lists 2,435: 2,109 at 120 fps, 326 at 60; its archive holds 113 more, undescribed) | free | "free for all uses"; "may be copied, modified, or redistributed without permission" | ASF/AMC (BVH conversions elsewhere) | **Imported (CMU), all of it surveyed**: `tools/cmu.mjs all` downloads every take, `survey` converts and measures each into the ledger, `anim-import --cmu` cuts the picked moments (loops cut to their best cycle). 60 in the CMU set, 17.8 mm on average. See [Importing from CMU](#importing-from-cmu-step-by-step). |
+| CMU raw ([mocap.cs.cmu.edu](http://mocap.cs.cmu.edu)) | 2,548 takes, about ten hours (the site lists 2,435: 2,109 at 120 fps, 326 at 60; its archive holds 113 more, undescribed) | free | "free for all uses"; "may be copied, modified, or redistributed without permission" | ASF/AMC (BVH conversions elsewhere) | **Imported (CMU), all of it surveyed**: `tools/cmu.mjs all` downloads every take, `survey` converts and measures each into the ledger, `anim-import --cmu` cuts the picked moments (loops cut to their best cycle). 64 in the CMU set, about 18 mm on average. See [Importing from CMU](#importing-from-cmu-step-by-step). |
 | [100STYLE](https://zenodo.org/record/8127870) | 100 walking and running styles | free | CC BY 4.0 (credit required) | BVH | Same route as raw CMU: a bone map, then cutting into loops. |
 | Mixamo | thousands | free account | Adobe's terms forbid redistributing the animations in an editable form | FBX | No: a converted set in an open repository is exactly that. |
 | Bandai Namco Research motion dataset | 3,000 | free | CC BY-NC-ND 4.0 | BVH | No: retargeting is a derivative. |

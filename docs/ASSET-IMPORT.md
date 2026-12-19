@@ -121,7 +121,7 @@ Cute Fantasy (no redistribution). The 0x72 and Ninja Adventure packs are CC0 but
   `bush`), walls and floors as a TileMap with materials, bodies as rigs.
 - A kit color is shared by every entry that uses it: a `$mats` choice can't differ between two entries of one set.
 - Glow, lights, flames, moving parts and held items are not converted: add `lights` and `flames` to an entry by hand.
-- Kits embed the engine, never the store (D32): a game loads the sets it uses.
+- A kit never embeds the whole store (D32), only the small cut its slice uses: a game loads the sets it uses.
 
 ## How the engine draws a shape
 
@@ -165,7 +165,6 @@ models already know (principle 7).
 - **Anything that glows or moves** stays a prop, or uses an entry's `flames` and `lights`; shapes with states (lids,
   doors) and held items are not in the format.
 - **The doctrine check's boundary scan** skips `src/assets/sets/` (data can hold strings like `._w`).
-- **Kits must fit a 200k context:** they embed the engine, never the store (D32, D34).
 - **`fetch()` doesn't work from `file://`:** sets are `.js` files that assign a global.
 - **Licenses drift.** Quaternius' site-wide license now forbids repackaging while pack pages still say CC0: snapshot
   each license at fetch time (its hash is in the record), and take CC0 only until the owner says otherwise (CC BY
