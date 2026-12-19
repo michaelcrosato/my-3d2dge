@@ -7032,8 +7032,10 @@ class PlatformMap {
     const blocked = () => { for (let cz = Math.floor((b.z + .01) / T); cz <= Math.floor((b.z + b.h - .01) / T); cz++) if (this.kind(cx, cz) === 'solid') return cz; return null; };
     let hit = blocked();
     if (hit !== null && b._grounded) {   // step up onto a low ledge (the top of a slope, a small step)
-      const top = (hit + 1) * T, up = top - b.z;
-      if (up > 0 && up <= (b.stepUp === undefined ? 5 : b.stepUp)) { const oz = b.z; b.z = top; if (blocked() === null) hit = null; else b.z = oz; }
+      const top = (hit + 1) * T, up = top - b.z, sc = cx - Math.sign(dx);
+      // (the block a slope runs up to is the slope going on, whatever stepUp is: the body's edge meets it by half its own width under its top, and by what it moved this step more)
+      const ramp = up > 0 && Math.floor(b.x / T) === sc && this.kind(sc, hit) === 'slope' && this.slopeZ(sc, hit, (dx > 0 ? cx : cx + 1) * T) >= top - .01;
+      if (up > 0 && (ramp || up <= (b.stepUp === undefined ? 5 : b.stepUp))) { const oz = b.z; b.z = top; if (blocked() === null) hit = null; else b.z = oz; }
     }
     if (hit !== null) { b.x = dx > 0 ? cx * T - hw - .001 : (cx + 1) * T + hw + .001; b.vx = 0; b.hitWall = dx > 0 ? 1 : -1; return true; }
     if (solids) for (const s of solids) {
@@ -7494,7 +7496,8 @@ class Platformer {
         else if (this._airJ > 0) { consume('jump'); this._airJ--; this.vz = this.jump * .9; this.jumped = true; this._cut = false; }
       }
       const pushing = this.hitWall, cv = this._carry || 0; if (cv) this.vx += cv;   // (a conveyor's carry: section 16c)
-      level.move(this, dt, solids); if (cv && this.vx) this.vx -= cv;
+      level.move(this, dt, solids); if (cv && (this.vx || !this.hitWall)) this.vx -= cv;   // (a sum of nothing is no wall's stop: its own speed is still the belt's against it)
+      if (this.dashing > 0 && wasGround && !this.onGround && this.vz < 0) { this.z -= this.vz * dt; this.vz = 0; }   // (a dash leaves a ledge level: the step it left on began on the ground, and had its gravity)
       if (!this.hitWall && pushing && ix === pushing && !this.onGround) this.hitWall = pushing;   // keep wall contact while holding toward it
     }
     if (this._travAfter) this._travAfter(dt, level);   // (springs and crumbling blocks underfoot: section 16c)
@@ -7692,7 +7695,7 @@ Object.assign(Platformer.prototype, {
     if (this.acrobatics && this._acro(dt, level, c, ok, h0, step)) return true;
     // crouching (and a charged dash with momentum): down on the ground; standing again needs the room
     const ducks = this.crouch || this.momentum;
-    if (ducks && this.onGround && !this.climbing && ok && !this.rolling && c.down && !this.crouching && !(this.momentum && Math.abs(this.vx) > this.run * .5)) { this.crouching = true; this.h = h0 * .5; }
+    if (ducks && this.onGround && !this.climbing && ok && !this.rolling && c.down && !this.crouching && !(this.momentum && Math.abs(this.vx) > this.run * .5) && !level.touching({ x: this.x, z: this.z - 3, w: 2, h: 3 }, 'ladder')) { this.crouching = true; this.h = h0 * .5; }   // (not on a ladder's top: down climbs down it, in update)
     if (this.crouching && (!c.down || !this.onGround) && !_solidIn(level, { x: this.x, z: this.z + h0 * .5, w: this.w - 1, h: h0 * .5 })) {
       this.crouching = false; this.h = h0;
       if (this.charge > 0) { this.rolling = true; this.h = h0 * .5; this.vx = this.facing * (this.run * 1.4 + this.charge * this.run * 1.6); this.charge = 0; this.dashed = true; }
@@ -7717,7 +7720,8 @@ Object.assign(Platformer.prototype, {
         const s = _slopeUnder(level, this);
         let vx = this.vx - s / Math.sqrt(1 + s * s) * this.gravity * (this.rolling ? .9 : .5) * dt;
         if (this.rolling) vx = approach(vx, 0, 50 * dt);
-        else if (c.ix) vx = vx && Math.sign(c.ix) !== Math.sign(vx) ? approach(vx, 0, this.decel * 1.3 * this._fr * dt) : Math.abs(vx) < this.run ? approach(vx, c.ix * this.run, this.accel * this._fr * dt) : vx;
+        else if (c.ix) vx = vx && Math.sign(c.ix) !== Math.sign(vx) && this.vx && Math.sign(c.ix) !== Math.sign(this.vx) ? approach(vx, 0, this.decel * 1.3 * this._fr * dt)   // (a turn is its own speed against the stick: a slope's push alone is none, or it could never start up one)
+          : Math.abs(vx) < this.run ? approach(vx, c.ix * this.run, this.accel * this._fr * dt) : vx;
         else vx = approach(vx, 0, this.decel * .45 * this._fr * dt);
         this.vx = clamp(vx, -top, top); this._hx = true;
         if (c.down && Math.abs(this.vx) > this.run * .5 && !this.rolling) { this.rolling = true; this.h = h0 * .5; }
@@ -8330,7 +8334,7 @@ Object.assign(Platformer.prototype, {
       if ((this._knL -= dt) <= 0 && Math.abs(this.vx) < 12) this._knU = 1e-9;
     } else this.vx = approach(this.vx, 0, 120 * dt);
     this.vz = Math.max(-this.maxFall, this.vz - (this.vz > 0 ? this.gravity : this.fallGravity) * dt);
-    if (cv) this.vx += cv; level.move(this, dt, solids); if (cv && this.vx) this.vx -= cv;
+    if (cv) this.vx += cv; level.move(this, dt, solids); if (cv && (this.vx || !this.hitWall)) this.vx -= cv;   // (as the body's own step: a sum of nothing is no wall's stop)
     const v = pm && this.onGround ? _underfoot(this, level) : null;   // (a spring throws it, a crumbling block starts to go, as under its feet)
     if (v) {
       if (v.t.bounce && this.vz <= 0) { this.vz = v.t.bounce; this.onGround = false; this.sprung = true; this.downed = false; this._knU = 0; this.stun = Math.max(this.stun, .3); this._knS = true; }   // (a spring throws it back onto its feet: lying on one, it would bounce for good)
