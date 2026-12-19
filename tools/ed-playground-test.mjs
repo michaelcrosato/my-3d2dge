@@ -69,6 +69,9 @@
 //      whose swig mends a heart; a kneel he stands to, which a push of the stick ends. The backslash holds a moment of
 //      one on his figure while he walks, each beat's start, middle and end in turn; the menu's three rows; and none of
 //      it in the game version (by touch: 8, the bar's ACT)
+//   17. the skeleton (Part B's B12, the next of its tools): X draws the figure's skeleton over it and lists under the
+//      place's label his stride and his layers with their weights; in every view of the sheet; a body that is no
+//      person's has none; the menu's row; in the game version and on the side course too (by touch: 8, the bar's BONES)
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -280,7 +283,7 @@ how = await howto('gamepad');
 check(how.length === 3 && how.every(l => !/\{key:|\[\s*\]|(,| or| and)\s*$|\s{2,}/.test(l)) && how.some(l => /stick$/.test(l)), `on a pad three, none with a hole where the twirl has no button (${how.join(' | ')})`);
 await shot('5-side'); await page.keyboard.press('Escape'); await menuOpen();
 rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(rows.length === 9 && /YARD/.test(rows[2]) && rows.includes('SLOW MOTION'), `the side course's menu has no version row, goes to the yard, and has the slow motion's row (${rows.join(' | ')})`);
+check(rows.length === 10 && /YARD/.test(rows[2]) && rows.includes('SLOW MOTION') && rows.includes('SKELETON'), `the side course's menu has no version row, goes to the yard, and has the slow motion's row (${rows.join(' | ')})`);
 for (let i = 0; i < rows.length - 1; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); }
 await page.keyboard.press('Enter');
 await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery again');
@@ -1240,7 +1243,7 @@ await page.keyboard.press('Comma'); await page.keyboard.down('KeyD'); await page
 // the menu's rows, and what the tools keep
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, with the sheet on');
 let trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 14, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
+check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 15, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
 await shot('15-menu');
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'SLOW MOTION')[1](); }); await page.waitForTimeout(100);
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'START OVER')[1](); });
@@ -1269,7 +1272,7 @@ await page.keyboard.press('Slash'); await page.waitForTimeout(200); check(await 
 // time stopped, the menu still leaves: back to the Gallery, the game's own speed and one screen again
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu on the side course, time stopped');
 trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(trows.includes('LET TIME RUN') && trows.length === 9, `time stopped, the menu's row lets it run (${trows.join(' | ')})`);
+check(trows.includes('LET TIME RUN') && trows.length === 10, `time stopped, the menu's row lets it run (${trows.join(' | ')})`);
 await ev(() => { const R = __ed.PG.pauseRows(); R[R.length - 1][1](); });
 const leftIt = await until(() => __ed.ED.mode === 'gallery', null, 'the Gallery, left with time stopped');
 check(leftIt && await ev(() => __ed.game.timeScale === 1 && __ed.game.viewports.length === 0 && !__ed.PG.tools.slow && !__ed.PG.tools.held), 'left for the Gallery with time stopped: the way out runs, and the game has its own speed and one screen again');
@@ -1348,6 +1351,62 @@ await page.keyboard.press('Quote'); await page.waitForTimeout(150); a = await ev
 check(a.no === 'tool.act_note' && !a.rows.some(q => /^ACTION/.test(q)), `the game version has no bench: the apostrophe says so, and the menu has no row of it (${a.no})`);
 await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'new', null, 'the new version again, from the bench');
 }
+// ---- 17. the skeleton, and what poses the figure (B12, the next of its tools) ----
+console.log('\n17. the skeleton, and what poses the figure (Part B: B12)');
+await open('playground/yard/wanderer/new');
+{
+const bones = () => ev(() => Object.assign({ on: __ed.PG.tools.bones }, __ed.PG.bones));
+const drawnIn = async ms => { const a = (await bones()).drawn; await page.waitForTimeout(ms); return (await bones()).drawn - a; };
+await ev(() => { Object.assign(__ed.PG.inYard.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); __ed.game.setView('iso'); }); await page.waitForTimeout(400);
+let b = await bones();
+check(!b.on && b.lines.length === 0 && await drawnIn(200) === 0, 'the skeleton is off as the playground comes in');
+await page.keyboard.press('KeyX'); await page.waitForTimeout(300); b = await bones(); const n1 = await drawnIn(300);
+check(b.on && n1 > 3 && /^STRIDE \d+%$/.test(b.lines[0]) && b.lines.some(l => /^BASE: /.test(l)) && b.lines.some(l => /^CONTACT: .*LENGTHS 1/.test(l)), `X draws his skeleton over him, every frame, and under the label says his stride and what poses him, layer by layer (${b.lines.join(' / ')}; drawn ${n1} times in 0.3 s)`);
+await keys(['KeyD']); await page.waitForTimeout(500); b = await bones(); await shot('17-bones'); await keys([]);
+check(b.lines.some(l => /^BASE: .*WALK 1/.test(l)), `at a run the base layer says so (${b.lines.join(' / ')})`);
+// the three measures: his limbs keep their lengths and his feet stay on flat ground; a press is timed to his first move
+await standing(); await page.waitForTimeout(1200); await page.keyboard.press('Space'); await page.waitForTimeout(700); await standing(); b = await bones();
+check(b.limbs < .05 && b.under < .5 && !!b.press && b.press.a === 'jump' && b.press.ms >= 1 && b.press.ms <= 120 && b.lines.some(l => /^LIMBS OFF BY 0\.0\d, FEET 0\.\d UNDER$/.test(l)) && b.lines.some(l => /^\d+ MS FROM A PRESS TO HIS MOVE$/.test(l)), `its measures: on flat ground no limb is off its length and no foot is under the ground, and a jump's press is timed to his first move (limbs off by ${b.limbs.toFixed(3)}, feet ${b.under.toFixed(2)} under, ${b.press ? b.press.ms + ' ms after ' + b.press.a : 'no press timed'})`);
+// (for P and TM to judge, not a check: up the steep hill at a run, how far a foot is under the slope, with a picture of the moment)
+await ev(() => { __ed.PG.spot('hills'); __ed.game.setView('topdown'); }); await page.waitForTimeout(400); await keys(['KeyD']);
+const sunk = await ev(() => new Promise(done => { const t0 = performance.now(); let most = 0; (function look() { const u = __ed.PG.bones.under, m = __ed.PG.inYard.mover; if (u > most) most = u; if ((u > 4 && m.x > 780) || performance.now() - t0 > 3000) { __ed.PG.tool('step'); __ed.game.setView('iso'); return done({ most, x: m.x, z: m.z }); } requestAnimationFrame(look); })(); }));
+await page.waitForTimeout(700); await shot('17-bones-hill'); await keys([]); await ev(() => { __ed.PG.tool('slow'); }); console.log(`  note up the steep hill at a run a foot reads ${sunk.most.toFixed(1)} under the slope (at x ${sunk.x.toFixed(0)}, ${sunk.z.toFixed(0)} high)`);
+await ev(() => { Object.assign(__ed.PG.inYard.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); __ed.game.setView('iso'); }); await page.waitForTimeout(400);
+await standing(); await ev(() => { __ed.PG.act('pgKneel'); __ed.PG.act('play'); }); await until(() => { const q = __ed.PG.acts.on; return !!q && q.beat === 'rest'; }, null, 'a kneel, for the skeleton');
+b = await bones(); await ev(() => { __ed.PG.tool('step'); }); await page.waitForTimeout(300); await shot('17-bones-kneel'); await ev(() => { __ed.PG.tool('slow'); });
+check(b.lines.some(l => /^ACTION: .*ACT 1/.test(l)), `and an action played on him is in its layer (${b.lines.join(' / ')})`);
+await until(() => !__ed.PG.acts.on, null, 'the kneel over, for the skeleton'); await standing();
+// in the sheet it is over him in each view
+await page.keyboard.press('Slash'); await page.waitForTimeout(500); const n4 = await drawnIn(400), n0 = await ev(() => new Promise(done => { let f = 0, d0 = __ed.PG.bones.drawn; (function look() { if (++f > 12) return done((__ed.PG.bones.drawn - d0) / 12); requestAnimationFrame(look); })(); }));
+check(Math.abs(n0 - 4) < .5 && n4 > 8, `in the sheet his skeleton is drawn in each of the four views (${n0.toFixed(1)} a frame)`);
+await shot('17-bones-sheet');
+await page.keyboard.press('KeyX'); await page.waitForTimeout(300); b = await bones(); const nAlone = await drawnIn(300); await shot('17-bones-alone');
+check(b.on === 2 && b.lines.length === 0 && nAlone > 8, `a second press leaves the skeleton alone, without its lines (which lie over the sheet's first view): still drawn, ${nAlone} times in 0.3 s`);
+await page.keyboard.press('Slash'); await page.waitForTimeout(300);
+// the menu's row; a body that is no person's
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the skeleton');
+let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'NO SKELETON')[1](); }); const rows2 = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'SKELETON')[1](); }); const rows3 = await ev(() => __ed.PG.pauseRows().map(r => r[0])); await ev(() => { __ed.PG.tool('bones'); __ed.PG.tool('bones'); });
+check(rows.includes('NO SKELETON') && rows2.includes('SKELETON') && rows3.includes('SKELETON ALONE') && !(await bones()).on, `the menu's row says what its next press does, in turn: ${rows.find(q => /SKELETON/.test(q))}, ${rows2.find(q => /SKELETON/.test(q))}, ${rows3.find(q => /SKELETON/.test(q))}`);
+await page.keyboard.press('Escape'); await until(() => !__ed.UI.isOpen('pause'), null, 'the menu shut, for the skeleton');
+await page.keyboard.press('KeyN'); await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero, for the skeleton'); await page.waitForTimeout(300);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(200); b = await bones();
+check(!b.on && b.lines.length === 0, 'a hero with no person\'s body has no skeleton to show: X says so and draws none');
+for (let i = 0; i < 4 && await ev(() => __ed.ED.hero.character !== 'wanderer'); i++) { await page.keyboard.press('KeyN'); await page.waitForTimeout(600); }
+await until(() => __ed.ED.hero.character === 'wanderer', null, 'the Wanderer again, for the skeleton');
+// the game version: the game's own figure has the same skeleton to compare
+await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'game', null, 'the game version, for the skeleton'); await page.waitForTimeout(400);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(200); await keys(['KeyD']); await page.waitForTimeout(400); b = await bones(); const ng = await drawnIn(300); await shot('17-bones-game'); await keys([]);
+check(b.on && ng > 3 && /^STRIDE \d+%$/.test(b.lines[0]), `in the game version too, over the figure the game plays (${b.lines.join(' / ')})`);
+// the side course keeps it
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the side course\'s skeleton');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /SIDE COURSE/.test(r[0]))[1](); });
+await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.state().place === 'side' && __ed.PG.onSide.hero, null, { timeout: WAIT }).catch(() => problems.push('never: the side course, for the skeleton'));
+await page.waitForTimeout(600); await keys(['KeyD']); await page.waitForTimeout(400); b = await bones(); const ns = await drawnIn(300); await shot('17-bones-side'); await keys([]);
+check(b.on && ns > 3 && b.lines.some(l => /^BASE: .*WALK 1/.test(l)), `and it goes with him to the side course (${b.lines.join(' / ')})`);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(150); await page.keyboard.press('KeyX'); await page.waitForTimeout(150); check(!(await bones()).on, 'two more presses of X, the skeleton alone and then none, take it away again');
+}
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
 await fresh({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -1355,7 +1414,7 @@ await open('playground');
 await page.touchscreen.tap(422, 200); await page.waitForTimeout(300);
 const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act));
 let b = await buttons();
-check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView', 'pgSlow', 'pgStep', 'pgViews', 'pgAct'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar, the three tools to judge by and the bench's ACT on it (${b.join(' ')})`);
+check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView', 'pgSlow', 'pgStep', 'pgViews', 'pgAct', 'pgBones'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar, the tools to judge by on it: SLOW, STOP, 4 VIEWS, ACT and BONES (${b.join(' ')})`);
 const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
 // F6, the touch set: a ninth button in the corner of the eight opens the wheel of his things beside them (never under
 // them), a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a tap beside a wheel
@@ -1420,7 +1479,14 @@ await shot('8-phone-bow');
 await ev(() => { __ed.PG.act('pgKneel'); }); await page.waitForTimeout(200); await tapAct('pgAct');
 check(await until(() => { const q = __ed.PG.acts.on; return !!q && q.name === 'pgKneel' && q.beat === 'rest'; }, null, 'a kneel by a tap of ACT') && await ev(() => __ed.PG.pauseRows().some(r => /^ACTION/.test(r[0]))), 'ACT plays the action chosen (a kneel), and the menu has the row that chooses');
 await shot('8-phone-act'); await until(() => !__ed.PG.acts.on, null, 'the kneel over, by touch');
-await ev(() => { __ed.UI.open('pause'); }); await page.waitForTimeout(400); await shot('8-phone-menu'); await ev(() => { __ed.UI.closeAll(); }); await page.waitForTimeout(200);
+await tapAct('pgBones'); await page.waitForTimeout(400); const pb = await ev(() => Object.assign({ on: __ed.PG.tools.bones }, __ed.PG.bones));
+check(pb.on && pb.lines.length >= 2 && await barWord('pgBones') === 'no lines', `BONES draws his skeleton and its lines, and the button now says NO LINES (${pb.lines.join(' / ')})`);
+await shot('8-phone-bones'); await tapAct('pgBones'); await page.waitForTimeout(200); const pw2 = await barWord('pgBones'); await tapAct('pgBones'); await page.waitForTimeout(200);
+check(pw2 === 'no bones' && await barWord('pgBones') === 'bones' && await ev(() => !__ed.PG.tools.bones), 'a second tap leaves the skeleton alone and the button says NO BONES; a third takes it away');
+await ev(() => { __ed.UI.open('pause'); }); await page.waitForTimeout(400); await shot('8-phone-menu');
+const prows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(prows.length <= 14 && !prows.includes('SLOW MOTION') && !prows.includes('SKELETON') && !prows.includes('PLAY IT') && prows.some(q => /^ACTION/.test(q)) && prows.includes('HOLD A MOMENT OF IT'), `by touch the menu leaves out the rows of the tools the bar has a button for, and fits the phone's two columns (${prows.length} rows: ${prows.join(' | ')})`);
+await ev(() => { __ed.UI.closeAll(); }); await page.waitForTimeout(200);
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
 await page.waitForTimeout(300); check(!(await buttons()).includes('pgReady'), 'a hero with no person\'s body has no such button');
 await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === 'game', null, 'the game version by a tap'), 'GAME turns to the game version');
