@@ -42,7 +42,8 @@
 //      sprint over the long hill with his feet on the ground all the way, the gentle ramp and the steep one to one top,
 //      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once;
 //      E4, the ladders: up one and over its top, back down it, the slide, the leap to the one across, a sprint off the top;
-//      the bigger playground's measured wall: a step, a jump onto, a pull up, a hang and a climb, and a lip out of reach)
+//      the bigger playground's measured wall: a step, a jump onto, a pull up, a hang and a climb, and a lip out of reach;
+//      E5, at the bank: into the water feet first, in a clean dive, in a belly flop)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -422,6 +423,25 @@ check(!!did, 'A4: a swimmer\'s jump press at the low bank is the climb out');
 check(did && did.said === await word('say.climbed_out'), `and its word rises over him (${did && did.said})`);
 await keys([]); await standing(); s = await body();
 check(Math.abs(s.z - 20) < 1 && s.y < 32 && !await ev(() => __ed.PG.inYard.mover.swimming), `and he stands on the bank (${s.at})`);
+// E5 (what #397 asks of the playground): the three ways into the water, by how he met it. Off the bank a jump goes in feet first; a sprint, a jump
+// and a dive in the air go in clean and glide on; a dive at a run from the sand at the water's level is a belly flop, with its slap; and a walk in is
+// none of these. (By the game's own steps, run at once and counted)
+const plunges = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, C = n => n * 16 + 8, rel = () => { for (const k of ['up', 'down', 'sprint', 'jump', 'dodge']) I.hold(k, false); }, R = { on: M().plunge === true };
+  const go = (start, each, n = 420) => { rel(); PG.spot('bank'); for (let i = 0; i < 24; i++) g.advance(1 / 120); Object.assign(M(), { vx: 0, vy: 0, vz: 0 }, start); for (let i = 0; i < 18; i++) g.advance(1 / 120); const seen = [], said = []; let flop = 0, t0 = -1, t1 = -1, x0 = 0, y0 = 0, far = 0;
+    for (let i = 0; i < n; i++) { each(i, M()); g.advance(1 / 120); const m = M(), w = PG.said; if (m.plunging && !seen.includes(m.plunging)) seen.push(m.plunging); if (m.flopped) flop++; if (w && !said.includes(w)) said.push(w); if (m.swimming && t0 < 0) { t0 = i; x0 = m.x; y0 = m.y; } if (t0 >= 0 && t1 < 0 && !m.plunging) { t1 = i; far = Math.hypot(m.x - x0, m.y - y0); } }
+    rel(); return { seen: seen.join(), steps: t1 - t0, far, flop, said, swims: !!M().swimming }; };
+  g.setView('topdown');
+  R.feet = go({ x: C(6.5), y: C(1), z: 20, facing: Math.PI / 2 }, i => { I.hold('down', true); I.hold('jump', i > 2 && i < 12); });
+  R.dive = go({ x: C(6.5), y: C(1) - 4, z: 20, facing: Math.PI / 2 }, i => { I.hold('down', true); I.hold('sprint', true); I.hold('jump', i > 4 && i < 12); I.hold('dodge', i > 22 && i < 26); });
+  R.flop = go({ x: C(2.5), y: C(16), z: 0, facing: -Math.PI / 2 }, (i, m) => { I.hold('up', true); I.hold('dodge', m.y < C(12) + 8 && m.y > C(12) - 2 && !m.swimming); });
+  R.walk = go({ x: C(2.5), y: C(13), z: 0, facing: -Math.PI / 2 }, () => { I.hold('up', true); });
+  PG.spot('bank'); for (let i = 0; i < 12; i++) g.advance(1 / 120); return R; });
+const WPl = { feet: await word('now.plunge.feet'), dive: await word('now.plunge.dive'), flop: await word('now.plunge.flop') };
+check(plunges.on && plunges.feet.seen === 'feet' && plunges.feet.swims && plunges.feet.far < 12 && plunges.feet.said.includes(WPl.feet), `E5: a jump off the bank goes in feet first: under for ${plunges.feet.steps} steps, ${plunges.feet.far.toFixed(0)} units on, and he comes up swimming (${plunges.feet.said.join(', ')})`);
+check(plunges.dive.seen === 'dive' && plunges.dive.far > 30 && !plunges.dive.flop && plunges.dive.said.includes(WPl.dive), `a sprint, a jump and a dive in the air go in clean, and he glides on under the surface (${plunges.dive.far.toFixed(0)} units in ${plunges.dive.steps} steps)`);
+check(plunges.flop.seen === 'flop' && plunges.flop.flop === 1 && plunges.flop.far < 6 && plunges.flop.said.includes(WPl.flop), `from the sand at the water's level a dive at a run is a belly flop: he stops nearly dead (${plunges.flop.far.toFixed(0)} units), said once (${plunges.flop.said.join(', ')})`);
+check(plunges.walk.seen === '' && plunges.walk.swims, 'and a walk in is the swim at once, as it was');
+await standing();
 // A1, the cliff: from its reset point north at the rock (its south face is at y 112): a jump within reach takes hold of it where
 // a wall kick would be, the stick climbs it on his breath, and at the top he pulls himself up
 await station('cliff');
@@ -949,6 +969,7 @@ let m = await drive((h, I, S) => {
 check(m && m.x === 2104 && m.words.includes(W11['now.on_ladder']), `A9, the ladder: up at it takes hold of it, in its middle, and its word rises (${m && m.words.join(', ')})`);
 check(m && m.top === 320, `the stick up climbs it to its top, and he stands on that (${m && m.top}: the wall's top, the way down from the wall jump)`);
 check(m && m.rungs === 8, `and on it his state says how far apart its rungs are, for the figure's hands and feet (E4's word: ${m && m.rungs})`);
+check(await ev(() => __ed.PG.onSide.hero.plunge === true), 'and the course\'s body has the ways into water on too (E5\'s switch)');
 check(m && m.crouch === true && !m.ducked, 'on a ladder\'s top down climbs down it, his crouch on as everywhere (the page once turned it off there: with it on, down crouched and never climbed)');
 check(m && m.z === 256 && m.plank && !m.words.includes(W11['say.up_through']), `a jump off the ladder with the stick lands him on a plank (at ${m && r0(m.at)}, ${m && m.z})`);
 m = await drive((h, I, S) => {

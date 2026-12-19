@@ -329,7 +329,7 @@
     "playground.howto.yard.roof.1": "The roof: a slow walk off its edge lowers into a hang from it",
     "playground.howto.yard.roof.2": "Hanging: {key:crouch} lets go, {key:jump} climbs back up",
     "playground.howto.yard.roof.3": "Slowly: hold {key:walk} while walking",
-    "playground.howto.yard.bank": "The bank: swim up to it and {key:jump} climbs out",
+    "playground.howto.yard.bank.1": "The bank: swim up to it and {key:jump} climbs out",
     "playground.howto.yard.cliff.1": "The cliff: jump at it to take hold; the stick climbs up, down and along it",
     "playground.howto.yard.cliff.2": "Climbing costs breath: {key:jump} leaps up, {key:crouch} lets go",
     "playground.howto.yard.glide.1": "The glider: jump off the cliff top, then {key:jump} in the air opens the sail",
@@ -479,7 +479,12 @@
     "playground.sign.measure": "Measured wall: 3 to 84",
     "playground.howto.yard.measure.1": "The measured wall, a mark every 4: he walks up 3, and a jump at a run lands on 16",
     "playground.howto.yard.measure.2": "At 40 a jump catches the top and he pulls up. At 68 he hangs by his hands, then climbs",
-    "playground.howto.yard.measure.3": "84 is out of reach. {key:pgHero} is the next hero: every body meets the same marks"
+    "playground.howto.yard.measure.3": "84 is out of reach. {key:pgHero} is the next hero: every body meets the same marks",
+    "playground.howto.yard.bank.2": "Jump off the bank: he goes in feet first. Sprint, jump, then {key:dodge}: a clean dive, and he glides on under",
+    "playground.howto.yard.bank.3": "From the sand at the water's level a dive at a run goes in flat: a belly flop",
+    "playground.now.plunge.feet": "Going under",
+    "playground.now.plunge.dive": "Diving in",
+    "playground.now.plunge.flop": "Belly flop"
   },
   "notes": {
     "playground.title": "The name of the Playground, on its band at the top of the screen and as the place's name in the game: a walled yard and a side-on course where the player tries every move a hero can make, with each of the game's heroes, as the game plays him and with new moves.",
@@ -808,7 +813,7 @@
     "playground.howto.yard.roof.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.roof.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.roof.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
-    "playground.howto.yard.bank": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.bank.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.cliff.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.cliff.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.glide.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
@@ -958,7 +963,12 @@
     "playground.sign.measure": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a stone wall in five parts of rising height (3, 16, 40, 68 and 84 units), with a ruler on each, to see what the hero can step up, jump onto, climb or not reach. Keep the numbers.",
     "playground.howto.yard.measure.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the lowest two parts of a wall in five parts of rising height, with ruler marks every 4 units. The numbers are heights and stay as they are: the hero walks up a step 3 high, and a running jump lands on top of the part 16 high.",
     "playground.howto.yard.measure.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the middle parts of the same wall. The numbers are heights and stay as they are: jumping at the part 40 high he catches its top edge and pulls himself up at once; at the part 68 high he catches the edge with his hands, hangs, and then climbs up.",
-    "playground.howto.yard.measure.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the highest part of the same wall, 84 high (keep the number), which no jump reaches. The key in brackets changes to the next hero, so each hero's body can be compared against the same ruler marks."
+    "playground.howto.yard.measure.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the highest part of the same wall, 84 high (keep the number), which no jump reaches. The key in brackets changes to the next hero, so each hero's body can be compared against the same ruler marks.",
+    "playground.howto.yard.bank.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a low bank over a deep pond. Jumping off it he goes into the water feet first and comes up; sprinting, jumping and then pressing the roll button in the air he dives in cleanly and glides on under the surface.",
+    "playground.howto.yard.bank.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the pond's sandy shore, level with the water. Diving in from there at a run he lands flat on his belly with a big splash.",
+    "playground.now.plunge.feet": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: he has jumped into deep water feet first and is under for a moment before he swims.",
+    "playground.now.plunge.dive": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: he has dived into deep water cleanly and glides under the surface before he swims.",
+    "playground.now.plunge.flop": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: he has dived into water too flat and landed on his belly, with a big splash."
   },
   "max": {
     "playground.title": 14,

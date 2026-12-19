@@ -970,6 +970,12 @@ room, a ceiling that stops a jump.
   says KICK OFF, E3's word. The side course's body says `rungs: 8`. Until P's pose he is drawn as on a wall he climbs.
 - **E5. Going into water** (all four): feet first or a steep dive goes in straight, a flat fast dive belly-flops, and both
   become the swim. (Today every way in is the swim at once, with a splash by how fast it fell.)
+  *In the playground (#NNN):* `plunge: true` on the yard's new body and the side course's. Nothing new is built: the
+  pond's low bank (20 high, its station `bank`) is what he jumps and dives from, and the sand of its south shore is the
+  level shore. Off the bank a jump or a walk goes in feet first; a sprint, a jump and the roll button in the air go in
+  clean and he glides 48 on; from the sand a dive at a run is the belly flop. The band says GOING UNDER, DIVING IN or
+  BELLY FLOP while `plunging` says which, and the flop's step (`flopped`) has a slap and a shake. The bank's how-to has
+  two more lines.
 - **E6. Treading water** (all four): still in deep water, upright, the arms sculling wide (it reads from above), the legs
   kicking under. (Today it lies level and still.)
 - **E7. Climbing out, in full** (all four: Wind Waker): hands on the bank, the chest over, a knee up, standing or running
@@ -1626,6 +1632,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **B5, in the playground** (what #402 asks of it): #412, its account; it went in with #414. The switch: `frame: true` in the figure's state, the
   yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
   move there, and the bench (`;`, `'`) to cut one short by hand.
+- **E5, station** (what #397 asks of the playground): #NNN. The switch: `plunge: true` on the yard's new body
+  (`PG.inYard.mover.plunge`) and the side course's. Its station is the pond's bank as it stands
+  (`#playground/yard/wanderer/new/bank`).
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417. No switch of the engine's. In the playground: the bench's `pgLamp` and `pgWave`.
 - **The bigger playground, the measured wall** (the first of its three tools): #416. No switch. In the playground:
