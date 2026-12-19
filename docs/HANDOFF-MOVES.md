@@ -717,7 +717,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   The owner judges on a phone: each tool has its button in the playground's touch bar, and its words are lines. What
   the tools draw P publishes, each under a public name: the layers and their weights with B1, the locked feet with B7, the
   contacts with B8.
-  **Built, the first three** (#389): in the playground the comma is slow motion (three tenths, the Gallery's), the
+  **Built, the first three** (#391): in the playground the comma is slow motion (three tenths, the Gallery's), the
   full stop stops time and then lets one step of the game through a press (1/120 s whole, whatever the slow motion;
   held, twenty a second; the label counts the steps and their milliseconds, which is the time from a press to
   whatever is watched for), and the slash is the sheet: the yard's four views side by side at the game's own size,
@@ -1488,7 +1488,7 @@ on. The table under the lists is what was there before the work was shared out.
   (`hill(h, h0, to)`). Its station is the yard's hills (`#playground/yard/wanderer/new/hills`).
 - **B2, its first part, in the playground** (what #383 asks): #388, with the hills. No switch: a station's reset
   (`PG.spot(id)`) snaps his figure to a stand there (`rig.snap`), in the yard and on the side course.
-- **B12, its first three tools** (slow motion, a step at a time, one move in every view): #389. The switch, in the
+- **B12, its first three tools** (slow motion, a step at a time, one move in every view): #391. The switch, in the
   engine: `views` of `game.splitScreen` (a split without it is what it was). In the playground: the comma, the full
   stop and the slash, the touch bar's SLOW, STOP and 4 VIEWS, and two rows of the menu.
 - **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
