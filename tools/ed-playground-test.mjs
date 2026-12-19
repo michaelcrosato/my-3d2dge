@@ -98,6 +98,10 @@
 //      away from every sign straight ahead; hands up stays, he backs off under it with his face kept, and picked again
 //      it is let go; a held pose and one of these take each other's place, a cut ends one; a hero with no person's
 //      body makes none
+//   22. the body's reactions on the bench (what Part B's B4 asks of the playground; the engine's section 11e): after
+//      the actions the bench has the engine's four (hurt, a bumped head, a brace, a jolt); played, one is a call on his
+//      figure from the side chosen, harder at each play, and the bench's third control takes the next side; the hurt
+//      throws him away from where it comes from; a hero with no person's body has none, and is told
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -1832,6 +1836,35 @@ await ev(() => { __ed.PG.gesture('handsUp'); }); await page.waitForTimeout(400);
 // a hero with no person's body has no wheel, and makes none
 await open('playground/yard/codex/new/gestures'); const cx = await ev(() => ({ made: __ed.PG.gesture('point'), station: __ed.PG.station, hero: __ed.PG.state().hero }));
 check(cx.made === null && cx.station === 'gestures' && cx.hero === 'codex', `a hero with no person's body stands at the station and makes none (${cx.hero}: ${cx.made})`);
+}
+// ---- 22. the body's reactions on the bench (what Part B's B4 asks of the playground; the engine's section 11e) ----
+console.log('\n22. the body\'s reactions on the bench (Part B: B4)');
+await station('gestures');
+{
+// (by the game's own steps, run at once and counted)
+const B = await ev(() => { const g = __ed.game, PG = __ed.PG, rig = () => PG.inYard.rig, R = { names: PG.acts.names.filter(n => /^react/.test(n)), all: PG.acts.names.length }, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); };
+  // a play: the furthest his chest goes from where it stood, in his own frame (forward, to his right, up)
+  const play = () => { run(150); const b = rig().J.shC.slice(), r = PG.act('play'); let m = [0, 0, 0], top = 0; for (let i = 0; i < 40; i++) { run(1); const d = [0, 1, 2].map(k => rig().J.shC[k] - b[k]), l = Math.hypot(d[0], d[1], d[2]); if (l > top) { top = l; m = d; } } return { r, m, top }; };
+  PG.act('reactHurt'); R.chosen = [PG.acts.name, PG.acts.react].join(); R.rows = PG.pauseRows().map(r => r[0]);
+  // the hurt from each of the four sides, three plays a side, the third control on to the next side
+  R.hurt = []; for (let side = 0; side < 4; side++) { const three = [play(), play(), play()]; R.hurt.push({ from: PG.acts.from, hard: three.map(q => q.r ? q.r.hard : -1).join(''), top: three.map(q => q.top), way: three[1].m }); PG.act('moment'); run(2); }
+  R.round = PG.acts.from; R.row = PG.pauseRows().map(r => r[0]).find(r => /^IT COMES/.test(r)); R.first = play().r.hard;
+  // the other three
+  PG.act('reactJolt'); R.jolt = play().m; PG.act('reactBrace'); R.brace = play().m;
+  PG.act('reactHeadHit'); run(150); const h0 = rig().J.head[2]; PG.act('play'); PG.act('play'); R.head = 0; for (let i = 0; i < 40; i++) { run(1); R.head = Math.max(R.head, h0 - rig().J.head[2]); }
+  run(200); R.still = Math.hypot(PG.inYard.mover.vx, PG.inYard.mover.vy); PG.act('roll'); R.back = PG.pauseRows().map(r => r[0]).includes('HOLD A MOMENT OF IT'); return R; });
+const f2 = v => (+v).toFixed(2);
+check(B.names.join() === 'reactHurt,reactHeadHit,reactBrace,reactJolt' && B.chosen === 'reactHurt,hurt' && B.rows.includes('ACTION: REACTHURT') && B.rows.includes('IT COMES FROM AHEAD') && !B.rows.includes('HOLD A MOMENT OF IT') && B.back, `the bench has the engine's four reactions after its actions, and with one chosen the menu's third row is the side it comes from (${B.names.join(' ')}; ${B.all} in all)`);
+check(B.hurt.every((h, i) => h.from === i && h.hard === '012' && h.top[0] > .8 && h.top[1] > h.top[0] * 1.5 && h.top[2] > h.top[1] * 1.1), `played, the hurt throws his chest further at each play, light, middling and full, from every side (from ahead ${B.hurt[0].top.map(f2).join(', ')} units)`);
+check(B.hurt[0].way[0] < -2 && B.hurt[1].way[1] < -2 && B.hurt[2].way[0] > 2 && B.hurt[3].way[1] > 2 && Math.abs(B.hurt[0].way[1]) < .5 && Math.abs(B.hurt[1].way[0]) < .5, `and away from the side it comes from: back from ahead, to his left from his right, forward from behind, to his right from his left (${B.hurt.map(h => f2(h.way[0]) + ', ' + f2(h.way[1])).join('; ')})`);
+check(B.round === 0 && B.row === 'IT COMES FROM AHEAD' && B.first === 0, 'the fourth turn of the side is ahead again, and the next play light again');
+check(B.jolt[0] < -.4 && B.brace[0] > .4 && B.head > .8 && B.still < 1, `a jolt from ahead rocks him back, a brace leans him into it, a bumped head goes down between his shoulders, and none of them moves him (${f2(B.jolt[0])}, ${f2(B.brace[0])}, ${f2(B.head)} down)`);
+// what it looks like: the whole of a hurt from his right, in slow motion
+await ev(() => { const PG = __ed.PG; PG.spot('gestures'); __ed.game.setView('iso'); PG.act('reactHurt'); PG.act('moment'); }); await page.waitForTimeout(500);
+await ev(() => { const PG = __ed.PG; PG.tool('slow'); PG.act('play'); PG.act('play'); PG.act('play'); }); await page.waitForTimeout(260); await shot('22-hurt'); await ev(() => { __ed.PG.tool('slow'); __ed.game.setView('topdown'); __ed.PG.act('roll'); }); await page.waitForTimeout(400);
+// a hero with no person's body: said, and nothing breaks
+await open('playground/yard/codex/new/gestures'); const cr = await ev(() => { const PG = __ed.PG; PG.act('reactHurt'); return { r: PG.act('play'), no: PG.acts.no }; });
+check(cr.r === null && cr.no === 'tool.react_note', 'a hero whose body is no person\'s has none, and the bench says so');
 }
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');

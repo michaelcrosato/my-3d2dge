@@ -731,6 +731,9 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now; a foot's with a mask of
   its own in `E.MASKS`). A new word that is an angle goes into the `angles` of `E.Hub`'s track too (`engine/modules/hub.js`), as its three are. Nothing here moves a foot: a
   wider stance, a step or a hop is B7's and the rules'. The landing stays the solve's till C2's curve has its pose. `tools/moves/react.mjs`.
+  *In the playground (#NNN):* the bench has the four after its actions (`reactHurt`, `reactHeadHit`, `reactBrace`,
+  `reactJolt`). Played, one is a call on his figure (`rig.react`) from the side chosen, light, middling and full in
+  turn; the bench's third control takes the next side (ahead, his right, behind, his left).
 - **B5. Changes that keep motion** (Carbon, Astra): when one move gives way to another, the jump in each joint's place
   and speed is carried and eased out over .03 to .08 s (inertialization), so only the new move runs and an
   interrupt in the middle of a change is clean. No graph of every pair of moves: the controller stays the only graph of
@@ -1703,6 +1706,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
+- **B4, in the playground** (what #422 asks of it: buttons that call `rig.react` with a side): #NNN. The switch is
+  `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
+  control.
 - **H1** (open to anyone: whole, its rule and its poses): #429. No switch: a gesture shows when a game plays its
   action (`E.GESTURES`: `point`, `shrug`, `no`, `handsUp`; section 11f, the full engine). In the playground: the wheel
   of gestures and `#playground/yard/wanderer/new/gestures`.
