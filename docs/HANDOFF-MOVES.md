@@ -1307,7 +1307,7 @@ on. The table under the lists is what was there before the work was shared out.
 
 ### P
 
-- 0.26, the hop down's time: pull request PRNUM. No switch (a fault).
+- 0.26, the hop down's time: #364. No switch (a fault).
 
 ### TM
 
