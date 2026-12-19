@@ -1,289 +1,510 @@
 # my-3D2dge API card (v0.181.0)
 
-my-3D2dge ("My 3D 2D Game Engine") is a general-purpose retro-modern 2D game engine built for AI models. Use it to port, remaster, reimagine and remix games from the 8-bit to 64-bit eras (NES, SNES, Genesis, N64, PS1), or to make spiritual successors to them. Everything is drawn by code: no image or sound files. Characters are 3D skeletons drawn as pixel art, and the camera can be any classic 2D view.
+The whole 2D engine on one card: read it once, top to bottom, and build. my-3D2dge is a retro-modern 2D engine made for AI
+models. Everything is drawn by code (no image or sound files), characters are 3D skeletons drawn as pixel art, and one world
+plays in every classic view.
 
-**Start from a kit where your genre has one:** a complete small game written to be copied, in three genres: the 2D SHOOTER, 3D ACTION and 3D SHOOTER (the Genre playbook below names them; any other genre starts from the quick start below, with its recipe in `AI_GUIDE.md`). In a single file a kit's game sits between `GAME START` and `GAME END`: the starter's shell (the game, its title menu, the proof), the slice and the start; a genre kit holds one slice. **To make a game, change the slice into yours, with its own title, play and game-over scenes, and delete the starter's menu. The engine is yours to change too:** fix, extend or rewrite any of it as you see fit.
+**When the card is not enough**, in this order:
+1. **A section's header.** The engine is in numbered sections, and the comment each starts with is its full manual. The card
+   names them in brackets: for (17j), `grep -n ' 17j\. ' my-3d2dge.js` gives the line; read on from there to the end of the
+   comment. `dist/my-3d2dge.js` lists the line of every section at its top.
+2. **A name.** `API-INDEX.md` in the repository (github.com/michaelcrosato/my-3d2dge) has every public name on a line of its
+   own: search it, never read it whole. Members go by their instance's name: `rig.`, `mover.`, `map.`, `talk.`. With the engine
+   file alone, search that: the doc comment by a name says the same.
+3. **How to make a genre, a look, an animation good:** the recipes in `AI_GUIDE.md`, in the repository.
+4. **Real 3D** (`E.World3D`) is a second file, `dist/my-3d2dge-3d.js`; its header is its manual.
 
-**Looking a name up:** grep `API-INDEX.md` (every public name, one line; members are filed under instance names: `rig.`, `talk.`, `mover.`, `flow.`, `map.`), not the engine's source. It, the guide (`AI_GUIDE.md`) and the tools are in the repository. A 3D name (`E.World3D`, `world.camera`) is in the 3D engine's header, its manual (`engine/my-3d2dge-3d.js`, built as `dist/my-3d2dge-3d.js`).
+**The engine is yours to change:** fix, extend or rewrite any of it.
 
-## Quick start (a complete game)
-```js
+## Host it
+```
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#screen{width:100%;height:100%;display:block;image-rendering:pixelated}</style></head>
+<body><canvas id="screen"></canvas><script src="my-3d2dge.js"></script><script src="game.js"></script></body></html>
+```
+For a game in one file, paste both scripts into the page, with a backslash before the slash of any closing script tag inside them.
+
+## Quick start: a complete game
+```js full-quickstart
 (() => {
-const E = My3D2dge, { px, clamp } = E;            // always start like this
-const game = new E.Game({ canvas: 'screen', res: 'snes', view: 'threequarter' });
+const E = My3D2dge;
+const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'iso', views: ['iso', 'threequarter', 'brawler'], input: 'THIRDPERSON' });
 const map = new E.TileMap({
-  rows: ['##########', '#@...s...#', '#..##....#', '#........#', '##########'],
-  legend: { '#': 1, '@': 'hero', 's': 'slime' },  // number = wall type, string = spawn tag
-  types: { 1: { h: 30, top: '#57506a', side: '#3d3750' } },
-  floorTex: (x, y) => E.tex.flagstone(x, y, { stones: ['#4b4559', '#554f64'].map(E.hex), mortar: E.hex('#221e2b'), hi: E.hex('#6f6782'), lo: E.hex('#322d3e'), speck: E.hex('#2a2634') })
+  rows: ['####################',
+         '#@...t....#....t...#',
+         '#.........#..s.....#',
+         '#...BB....D........#',
+         '#...BB....#.....s..#',
+         '#.t.......#...s....#',
+         '#......~~~~~~......#',
+         '#......~~~~~~...*..#',
+         '####################'],
+  legend: { '#': 1, B: 2, D: { tile: 3, spawn: 'door' }, '~': { floor: 'water', block: true }, '@': 'hero', s: 'slime', t: 'torch', '*': 'flag' },   // number: a wall type; string: a spawn tag
+  types: { 1: { h: 44, face: 'stone', roof: 'slab', side: '#5a5470', top: '#7d7796', cut: true }, 2: { h: 26, face: 'rock', roof: 'grass', side: '#6a5a48', top: '#4f8a3c' }, 3: { h: 30, face: 'plank', side: '#8a5a32', top: '#a87444' } },
+  floorTex: (x, y, tag) => tag === 'water' ? E.tex.water(x, y) : E.tex.flagstone(x, y)
 });
-game.cam.bounds = v => map.bounds(v);
-const s = map.find('hero'), hero = new E.Body({ x: s.x, y: s.y, r: 5 });
-const rig = new E.Humanoid({ hat: 'pointed' });
-game.start({
+const flow = new E.FlowField(map), P = game.particles, sfx = (name, o) => game.audio.sfx(name, o);
+let hero, rig, sword, slimes, door, hp;
+
+const title = {
+  update() { if (game.input.pressed('start') || game.input.pressed('confirm')) game.go('play'); },
+  draw(r) {
+    r.sky(['#101848', '#5a3a80']); r.starfield({ count: 60 });
+    r.overlay(g => E.font.title(g, 'SLIME CRYPT', r.W / 2, r.H * .3, { scale: 3, align: 'center', colors: ['#fff4c0', '#ffb040', '#c04830'] }));
+    r.text('PRESS ' + game.input.label('start').toUpperCase(), r.W / 2, r.H * .6, '#ffffff', { align: 'center' });
+  }
+};
+const play = {
+  pausable: true, touch: ['attack', 'jump', 'dodge'], propSize: 1.3,
+  enter() {
+    const s = map.find('hero'); hp = 3; door = map.find('door'); map.set(door.cx, door.cy, 3);   // (a scene is one object: reset it here)
+    hero = new E.Mover({ x: s.x, y: s.y, swim: true, ledge: true, lively: true });          // a hero's moves are options: see Mover
+    rig = new E.Humanoid({ size: 1.2, outfit: 'tunic', hair: 'spiky', cape: { len: 6 }, colors: { cloth: '#2f7f5a', hair: '#d8a040', cape: '#a03038' } });
+    sword = new E.Combo(['slash', 'backslash', 'spin']);
+    slimes = map.findAll('slime').map(p => ({ body: new E.Body({ x: p.x, y: p.y, r: 6, h: 10 }), blob: new E.Blob(), hp: 3, hit: 0 }));
+    game.cam.bounds = v => map.bounds(v); game.follow(hero);
+    game.lights.enabled = true; game.lights.ambient = .5; game.audio.music('dungeon');
+  },
   update(dt) {
-    const m = game.input.move(), d = game.view.screenDirToGround(m[0], m[1]);
-    hero.vx = d[0] * 80; hero.vy = d[1] * 80; hero.update(dt, map);
-    if (Math.hypot(d[0], d[1]) > .1) hero.facing = Math.atan2(d[1], d[0]);
-    rig.update(dt, { x: hero.x, y: hero.y, z: hero.z, vx: hero.vx, vy: hero.vy, facing: hero.facing || 0 });
-    game.focus(hero.x, hero.y, 10);                // the camera looks here: call every update
+    const input = game.input;
+    hero.update(dt, map, input);                                                            // the stick, jumps, climbs, swimming
+    if (input.pressed('dodge')) hero.dodge();
+    if (door && E.dist(hero, door) < 20) { map.set(door.cx, door.cy, 0); sfx('door'); door = null; }   // it opens: walls, sight and paths follow
+    if (input.buffered('attack') && sword.press()) { input.consume('attack'); sfx('swing'); }
+    sword.update(dt);
+    sword.hits(slimes, s => E.inArc(hero, hero.facing, s.body, 26, 1.3, 12), s => {         // each target once a swing
+      s.hp--; s.hit = .15; E.knockback(hero, s.body, 190, 70); game.hitFx(s.body.x, s.body.y, s.body.z + 8, { damage: 1, angle: hero.facing });
+    });
+    flow.update(hero.x, hero.y);                                                            // one field leads every slime to him
+    for (const s of slimes) {
+      const b = s.body, near = E.dist(b, hero) < 110, d = near ? flow.dir(b.x, b.y, hero.x, hero.y) : [0, 0];
+      b.vx = E.approach(b.vx, d[0] * 30, 300 * dt); b.vy = E.approach(b.vy, d[1] * 30, 300 * dt); b.update(dt, map); s.hit -= dt;
+      s.blob.update(dt, { look: d, squash: Math.sin(game.time * 9 + b.x) * .15 });
+      if (E.overlap(hero, b) && Math.abs(hero.z - b.z) < 10 && hero.knock(b)) { hp--; sfx('hurt'); game.shake(3); }   // false while nothing can hurt him
+      if (s.hp <= 0) P.explosion(b.x, b.y, 6, .6);
+    }
+    E.prune(slimes, s => s.hp <= 0);
+    rig.update(dt, hero.rigState({ attack: sword.state }));
+    const flag = map.find('flag');
+    if (hp <= 0) game.go('end', { text: 'GAME OVER', sound: 'die' }); else if (!slimes.length && E.dist(hero, flag) < 14) game.go('end', { text: 'YOU WIN', sound: 'powerup' });
   },
   draw(r) {
-    map.drawFloor(r); r.shadow(hero.x, hero.y, 5); map.queueWalls(r);
-    r.actor(hero.x, hero.y, hero.z, (g, ox, oy) => rig.draw(g, ox, oy, r.view));
-    r.text('HELLO', 4, 4, '#ffffff');              // HUD text in screen pixels
+    map.drawFloor(r); map.queueWalls(r);                                                    // backgrounds first, then everything sorted by depth
+    for (const t of map.findAll('torch')) r.prop('brazier', t.x, t.y, 0, { light: true });
+    const f = map.find('flag'); r.prop('banner', f.x, f.y, 0, { color: slimes.length ? '#555566' : '#e0b040', light: !slimes.length });
+    for (const s of slimes) { const b = s.body; r.shadow(b.x, b.y, 6); r.actor(b.x, b.y, b.z, (g, ox, oy) => s.blob.draw(g, ox, oy, r.view), { flash: s.hit > 0 && '#ffffff' }); }
+    r.shadow(hero.x, hero.y, 6, .5, undefined, hero.groundZ);
+    r.actor(hero.x, hero.y, hero.z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { xray: true, alpha: hero.mercy > 0 && (game.time * 12 & 1) ? .4 : 1 });
+    rig.drawSmear(r);
+    r.overlay(g => { E.ui.hearts(g, 6, 6, hp, 3); });                                       // the HUD: screen pixels
+    r.text(slimes.length ? slimes.length + ' SLIMES LEFT' : 'REACH THE BANNER', 6, 20, '#ffe08a');
   }
-});
+};
+let over;
+const end = {
+  enter(o) { over = o; game.audio.music(null); sfx(o.sound); },
+  update() { if (game.input.pressed('start') || game.input.pressed('confirm')) game.go('title'); },
+  draw(r) { r.sky(['#000000', '#301830']); r.text(over.text, r.W / 2, r.H * .4, '#ffe08a', { align: 'center', scale: 2 }); }
+};
+game.debug = { snapshot: () => ({ scene: game.sceneName, hp, slimes: slimes && slimes.length, hero: hero && [hero.x, hero.y, hero.z].map(Math.round) }) };   // for tests and tools
+game.start({ scene: 'title', scenes: { title, play, end } });
 })();
 ```
 
-## Look target (read this before drawing anything)
-Aim above SNES, level with the best PS1 / N64 2D games (Symphony of the Night, Metal Slug, Legend of Mana, Klonoa). Games that skip these steps look like Atari games. **Every game should use all of them:**
-1. **Resolution** `res: 'ps1'` (320x240) or `'snes'`, with `expand: true` so it fills any screen (anchor the HUD to `r.W` / `r.H`), and characters 40-60 px tall: `new E.Humanoid({ size: 1.3 })` (HD style is the default: shaded volumetric limbs, outfits, hair).
-2. **Dress the character**: an `outfit`, `hair`, a `hat`, `armor`, a `cape`, `sleeves` (Characters), and a real palette in `colors` (never leave the defaults on everyone).
-3. **Backdrop behind every side-view level**: `const bg = new E.Backdrop('castle-night')` then `bg.draw(r)` first in `draw` (a ground view's floor runs on to the screen's edges: `map.outside`). Presets: `day dusk night castle-night city-night desert forest ocean cave space`, or your own `{ sky, sun | moon, stars, starsY: .7, layers: [{ kind: 'mountains' | 'hills' | 'forest' | 'city' | 'castle' | 'clouds' | 'sea' | 'fog' | 'stalactites', color, y, height, parallax, fill }] }` (`starsY` = how far down the stars reach; a layer but clouds, fog and stalactites fills the screen below its skyline unless `fill: false`).
-4. **Textured tiles**: PlatformMap styles `stone` (with `moss`), `brick`, `wood`, `metal`, `ground` (with `flower`), `block`, `pipe`, `bonus`; TileMap floors from `E.tex.*`, TileMap walls with `face: 'brick' | 'stone' | 'rock' | 'plank' | 'timber' | 'plaster' | 'hedge'` and tops with `roof: 'tiles' | 'slab' | 'leaves' | 'grass'` (a village = timber and plaster houses with tile roofs, hedges, rock cliffs).
-5. **Props in every room** (3-8 per screen): `r.prop(name, x, y, z, { size, color, light: true })` with `torch candle candelabra chandelier brazier window banner pillar statue crate barrel chest pot sign fence lamp door tree pine bush flowers grass rock crystal bones skull vines cobweb lantern streetlamp awning hydrant trashcan firedrum sandbags cactus palm mushroom`. Flames animate, glow and can light the scene. `chest` / `door` take `{ open: true }`, `pillar` takes `{ broken: true }`, `window` is a gothic rose window with lead cames (`colors: [...]` for the glass, `size: 2-3` for a cathedral); hang `vines`, `cobweb`, `lantern` with `{ anchor: 'top' }`. With heroes at size 1.2+, give the scene `propSize: 1.4` (or set `E.style.propSize`) so props match them.
-6. **Effects on every hit**: `particles.explosion(x, y, z, size)`, `smoke`, `fire`, `glints`, `sparks`, `game.flash(color, s)`, `game.freeze`, `game.shake`.
-7. **Color**: `E.tones(hex)` gives `{ deep, sh, base, lt, hi }` hue-shifted shades and `E.ramp(hex, n)` a palette ramp. Shade everything you draw yourself with them (shadow side `sh`, lit edge `lt`, a `hi` sparkle).
-8. **Typography**: the default font is a 5x7 proportional font with lower case. Titles: `E.font.title(g, 'NAME', x, y, { scale: 3, colors: [...], align: 'center' })`. HUD text: `{ shadow: '#000', outline: false }` or `gradient: [top, bottom]`. `font: 'tiny'` is the old 3x5 font.
-9. **Light every scene**: `game.lights.enabled = true; game.lights.ambient = .5` in a scene's `enter`, then each draw a few lights where light comes from (`r.prop('lamp', x, y, 0, { light: true })`, `game.lights.add(x, y, z, 60, .9, { color })`): dusk, torchlight and glows give depth. It looks the same in every browser and check; `game.enableGPU({ map })` adds shadows in ground views, and falls back to it.
-10. **Faces in dialog**: `talk.say(lines, { name: 'MIRA', portrait: miraRig })` puts a live close-up of that Humanoid (blinking, hair, hat) beside every line. `rig.drawPortrait(g, x, y, 40)` draws one anywhere (HUD, RPG party windows).
-11. **Small units read apart** (tactics, strategy, a crowd): rigs through `r.actor` (each outlined), sprites with `{ outline: true }` (a sprite has none by default), and a palette for each side.
-12. **Open ground is dressed like a room** (a track's fields, an overworld): stripes or a texture on the field, rows of trees and props past its edges, a backdrop over its horizon.
-
-## Coordinates: what x, y, z mean in each view
-World units: one tile = 16. **z is always up.** Game logic never stores screen pixels.
-
-| View | Looks like | Ground plane | Use for levels | Move with |
-|---|---|---|---|---|
-| `'iso'` (yaw 45, pitch 30) | Diablo, Landstalker | x/y ground, z up | `E.TileMap` | `E.Body` |
-| `'threequarter'` (pitch 55) | Zelda LttP, Stardew | x right, y down the screen | `E.TileMap` | `E.Body` |
-| `'topdown'` (pitch 80) | GTA 1, Hotline Miami | x right, y down | `E.TileMap` | `E.Body` |
-| `'brawler'` (pitch 25) | Final Fight, 2.5D | x right, y into the screen | `E.TileMap` or `E.PlatformMap` | `E.Body` or `E.Platformer` |
-| `'side'` (pitch 0) | Mario, Mega Man | **x right, z up, y = 0 (depth)** | `E.PlatformMap` | `E.Platformer` |
-| `'overhead'` (pitch 90, scale 1) | 1942, Galaga, Pac-Man | x = screen x px, y = screen y px | none, or a TileMap | your own x/y, or `E.Body` |
-
-- A unit is `r.ppu` pixels: at zoom 1 iso 1.41, overhead 1, the others 1.5 (a tile about 24). A sprite's pixel is a screen pixel (`{ world: true }`: it grows with the view, as rigs and maps do).
-- In `'side'` the screen shows x (right) and z (up). **y is depth and is normally 0.** Focus the camera with `game.focus(hero.x, 0, hero.z + 24)`.
-- In ground views, the screen direction the player pushes becomes a world direction through `game.view.screenDirToGround(mx, my)`.
-- `r.actor(x, y, z, (g, ox, oy) => ...)` calls your function with `(ox, oy)` = the buffer pixel where world point (x, y, z) lands. Draw the character around that point.
-
-## Rules
-1. Keep game logic in world units, and use `dt` everywhere. `update(dt)` runs in exact fixed steps: every 1/120 s of real time is one step of `dt = 1/120 * game.timeScale`, the same at any refresh rate (`game.alpha` = the part of a step left over).
-2. Draw only with `E.px.*`, `E.font`, `E.ui`, sprites, props and the `r.*` helpers. Never use `ctx.arc`, `ctx.stroke`, `ctx.fillText` or canvas gradients on the game buffer (they blur pixels). For translucency and glow use `px.blend(g, alpha, 'add' | 'multiply' | 'screen' | 'normal', () => {...})`, `px.polyDither`, `px.ddisc`, `r.glowDisc` and `r.shadow`: they use stepped alpha and blend modes like PS1 / SNES hardware (or dithering with `E.style.trans = 'dither'` for an NES / Genesis look).
-3. Anything that can overlap anything else goes through `r.actor`, `r.sprite` or `r.queue` (depth sorted). Backgrounds (`r.sky`, `map.drawFloor`, `level.draw`) come first in `draw`.
-4. Read input only in `update`. Use `pressed(a)` for one-shot actions (menus, jumps, shots), `down(a)` for held actions, and `buffered(a)` + `consume(a)` for forgiving combat input.
-5. Animate characters from continuous values (velocity, timers, easing): the rigs, not frame lists.
-6. Colors are `'#rrggbb'` (or `'#rgb'`) strings.
-7. Put the whole game in one IIFE `(() => { ... })();` between the markers, and start it with `game.start(...)`.
-
-## Common mistakes (check these first)
-- Nothing on screen: the camera looks at the wrong place. Use `game.follow(hero)` once (in the scene's `enter`), or call `game.focus(...)` every update. In side view the hero has y = 0.
-- Walls or level missing: you forgot `map.drawFloor(r)` + `map.queueWalls(r)` (TileMap) or `level.draw(r)` (PlatformMap).
-- Using a TileMap for a side-scroller. Side-scrollers use `E.PlatformMap` + `E.Platformer`.
-- HUD drawn in world coordinates. Use `r.text(...)` or `r.overlay(g => ...)` with screen pixels (`r.W`, `r.H`).
-- An old key layout: platformers want `input: 'PLATFORMER'` (Space jumps), shooters `input: 'SHMUP'` (Space fires).
-- Errors show in a red box on screen and in the console. Fix the first one first.
-- Colours are `'#rrggbb'`, `rgb()`, `hsl()` or a basic name ('orange'); any other draws magenta.
-- `mouseGround()` is `[x, y]`; `settings.reset(group)` resets a group ('Sound'; none: all), not a key; `particles.explosion()` adds a hit-stop and a shake (`{ freeze: false, shake: 0 }`); `E.font.text` outlines unless `outline: false`.
-- A frame past 50 ms gives up its time (no catch-up): a test in a slow browser waits on the game's state, not the clock.
-- `game.start({ boot: false })` leaves the game booting, so every later `game.go()` waits: let a game that changes scenes boot (the default).
-- Hand `r.groundRing` (and anything drawn with `px.col`) a CSS colour: a floor colour's array `[r, g, b, glow]` reads there as `#rrggbbaa`, its glow as the alpha, and can draw nothing.
-- `input.move()` marks the stick as steered, which the flick rule reads: call it where the hero moves, not to ask whether a direction is held.
-
-## Game
-`new E.Game({ canvas: 'screen', view, views, res, expand, input, bg })`
-- `res`: `'nes'` 256x240, `'snes'` 256x224, `'genesis'` 320x224, `'gb'` 160x144, `'gba'` 240x160, `'ps1'` / `'n64'` 320x240, `'wide'` 400x225, or `[w, h]`. Fixed pixels: whole-number scaling on a desktop screen, the largest fit on a phone (Settings, Pixel scaling). Leave it out for an adaptive size.
-- `expand: true`: full screen at any shape, no bars. `res` becomes the least the screen shows and `r.W` x `r.H` grows to fill the window (a 16:9 monitor shows about 427x240 of `'ps1'`, a phone held upright about 320x690). Anchor the HUD to `r.W` and `r.H`, and give the level something to show in the extra space (more of it, a backdrop, a HUD deck under it on a tall screen). `expand: { maxW, maxH }` caps the growth. A scene may set it too.
-- Adaptive size: `minW` / `minH` set the scale (the screen shows at least that many pixels), `maxW` / `maxH` cap the view (the rest is letterboxed). `portrait: { maxH: 1000 }` overrides them while the screen is taller than wide, so a phone held upright (9:16) is filled instead of showing a band across its middle. `game.screen.portrait` says which way it is.
-- `input`: `'DEFAULT'` (top-down action), `'PLATFORMER'`, `'SHMUP'`, `'THIRDPERSON'`, or your own `{ action: ['KeyQ', 'Pad0'] }`.
-- `views`: the views your game supports; `game.nextView()` cycles them (bind it to a key).
-- Start: `game.start({ update(dt), draw(r) })`, or with scenes (below).
-- Methods: `follow(obj, { z: 16, lead: 20 })` (camera tracks it automatically), `focus(x, y, z)` (or aim it yourself every update), `setView(id)`, `nextView()`, `freeze(s)` (hit-stop: `update` waits; `game.hitstop` is the time left; a press, release or click in it is `update`'s on the first step after, once), `shake(n)`, `after(s, fn)`, `every(s, fn)` (timers in game time, return `{ cancel() }`), `hook('input' | 'step' | 'enter', fn)` (your own each step, paused too for input; returns its removal), `mouseGround()`, `go(scene, data)`, `enableGPU({ map })`.
-- Fields: `W`, `H` (screen pixels), `time`, `real`, `timeScale` (0.25 = slow motion), `paused`, `input`, `audio`, `particles`, `lights`, `view`, `errors`, `cam`. `game.fail('my power', err)` reports an error in your code (logged, in `errors`, on the error panel) and plays on.
-- Camera zoom and turn: `game.setZoom(1.5)` (.5 .. 3; everything drawn by the engine re-rasterizes crisply, the HUD stays), `game.rotateView(45)` (ground views only), `game.resetCamera()` (to the scene's zoom), `game.zoom`, `game.yaw`, `game.note('ZOOM 2x')` (a short notice at the top of the screen; `game.shownNote` is the one showing). Custom painters can read `r.view.zoom` (undefined at 1x) to scale their own art.
-- The player's zoom: a scene's `camera: { zoom: [.75, 2], start: 1, tall: 1.5 }` lets the player zoom within `zoom` from `start` (wheel, `-` `=`, pinch, Settings; `false`: none; `AI_GUIDE.md`, Camera).
-- Tests and tools: `new E.Game({ headless: true })` (the default in Node: no screen, sound or DOM; `draw` is skipped, or with `draw: true` run on a stand-in, its errors in `game.errors`) or `{ loop: false }` runs only by `game.advance(seconds, { draw })` (exact fixed steps at once); `input.tap(action)` presses for one step, `input.hold(action, on)`; `game.debug = { snapshot() {...} }` is your game's handle (`tools/check.mjs` prints it); `game.stop()`, `start()`, `dispose()`.
-- Sessions: `?record=1`, then the pause menu's Save session; `node tools/replay.mjs session.json` replays it exactly, headless (`AI_GUIDE.md`, Sessions).
-- Camera: `cam.offset = [dx, dy]` sits the focus that many screen pixels from the centre (above a phone's touch buttons: `[0, -60]`); `cam.bounds = v => map.bounds(v)` keeps it inside the level (in side views a level shorter than the screen sits on the bottom edge; `cam.align = 'center'` to change); `cam.room = [160, 128]` moves screen by screen (Zelda, Metroid) and `cam.moving` is true while it slides; `cam.smooth` = lag in seconds (0: locked to the target); `cam.window = [48, 24]` a dead zone the focus moves in before the camera follows; `cam.snapY = true` follows a followed body's height only when it lands (side-scrollers); `cam.frame([p1, p2], { margin, zoom: [.5, 1] })` keeps them all in view, zooming out as they part (`frame(null)` stops).
-
-## Scenes (title, play, game over)
-```js
-game.start({ scene: 'title', scenes: {
-  title: { update(dt) { if (game.input.pressed('start')) game.go('play', { level: 1 }); },
-           draw(r) { r.sky(['#101848', '#402a70']); r.text('PRESS START', r.W / 2, 100, '#fff', { align: 'center', scale: 2 }); } },
-  play: { pausable: true, view: 'side', input: 'PLATFORMER', res: 'snes', views: ['side', 'brawler'], touch: ['jump', 'attack'],
-          enter(data) { /* build the level */ }, exit() {}, update(dt) {}, draw(r) {} }
-} });
+## Quick start: a side-scroller
+```js full-sidescroller
+(() => {
+const E = My3D2dge;
+const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', views: ['side', 'brawler'], input: 'PLATFORMER' });
+const level = new E.PlatformMap({
+  rows: ['                                            ',
+         '                ???              o o        ',
+         '                               =======      ',
+         '          o o o      ====                   ',
+         '   t     =======            g          t  F ',
+         ' @          g     ^^    ##     ^^^   ###### ',
+         '####################  #############  #######'],
+  legend: { '#': 1, '=': 2, '?': 3, '^': 4, '@': 'hero', g: 'walker', o: 'coin', t: 'torch', F: 'flag' },
+  types: { 1: { style: 'ground', side: '#6a4a38', flower: true }, 2: { kind: 'oneway', style: 'wood', side: '#8a5a32' }, 3: { style: 'bonus', side: '#e8a830' }, 4: { kind: 'hazard' } }
+});
+const sky = new E.Backdrop('dusk'), COIN = E.sprite(['.yy.', 'yYYy', 'yYYy', '.yy.'], { y: '#f0b020', Y: '#fff0a0' }, 2);
+const start = level.find('hero'), flag = level.find('flag'), sfx = n => game.audio.sfx(n);
+let hero, rig, foes, coins, hp, score = 0;
+const play = {
+  pausable: true, touch: ['jump', 'attack'],
+  enter() {
+    hero = new E.Platformer({ x: start.x, z: start.z, airJumps: 1, wallJump: true, acrobatics: true, lively: true }); hp = 3;
+    rig = new E.Humanoid({ size: 1.2, hat: 'cap', weapon: null, outfit: 'coat', colors: { cloth: '#d83a2a', coat: '#304a90', pants: '#26304a' } });
+    foes = level.findAll('walker').map(p => ({ x: p.x, z: p.z, w: 12, h: 12, vx: 0, vz: 0, dir: -1, blob: new E.Blob({ feet: true, horns: true, colors: { base: '#a06030', dk: '#5a3018', lt: '#d09060' } }) }));
+    coins = level.findAll('coin'); game.cam.bounds = v => level.bounds(v); game.particles.ground = (x, y, z) => level.groundBelow(x, z);   // debris lands on the tiles
+    game.lights.enabled = true; game.lights.ambient = .65; game.audio.music('adventure');
+  },
+  update(dt) {
+    hero.update(dt, level, game.input);                                        // run, jump, climb, drop through: all of it
+    if (game.input.pressed('attack')) hero.twirl();
+    if (hero.jumped) sfx('jump');
+    if (hero.bumped && level.types[hero.bumped.id].style === 'bonus') { level.set(hero.bumped.cx, hero.bumped.cz, 2); score += 10; sfx('coin'); }   // a block hit from below
+    for (const f of foes) {
+      f.vz -= 800 * dt; f.vx = f.dir * 25; level.move(f, dt);                  // any box { x, z, w, h, vx, vz } moves this way
+      const ahead = level.groundBelow(f.x + f.dir * 9, f.z + 2);               // null over a pit
+      if (f.hitWall || ahead === null || ahead < f.z - 4) f.dir = -f.dir;
+      f.blob.update(dt, { look: [f.dir, 0], walk: 1 });
+      if (hero.stomp(f) || hero.twirlHit(f)) { f.dead = true; score += 5; sfx('stomp'); game.particles.explosion(f.x, 0, f.z + 6, .5); }
+      else if (!hero.invulnerable && !hero.twirling && E.overlapBox(hero, f)) { hp--; hero.knock(f); sfx('hurt'); game.shake(3); }
+    }
+    E.prune(foes, f => f.dead);
+    E.prune(coins, c => Math.abs(c.x - hero.x) < 10 && Math.abs(c.z + 8 - hero.z - 11) < 18 && (score++, sfx('coin'), game.particles.glints(c.x, 0, c.z + 8, 5), true));
+    if (!hero.invulnerable && level.touching(hero, 'hazard')) { hp--; hero.knock(-hero.facing); sfx('hurt'); }
+    if (hp <= 0 || hero.z < -60 || Math.abs(hero.x - flag.x) < 8) { sfx(hp > 0 && hero.z > 0 ? 'powerup' : 'die'); game.go('play'); }
+    rig.update(dt, hero.rigState());
+    game.focus(hero.x, 0, hero.z + 24);                                        // side view: y is 0, z is up
+  },
+  draw(r) {
+    sky.draw(r); level.draw(r);
+    for (const t of level.findAll('torch')) r.prop('torch', t.x, 0, t.z + 16, { light: true });
+    r.prop('banner', flag.x, 0, flag.z, { color: '#40c060' });
+    for (const c of coins) r.sprite(c.x, 0, c.z + 4 + Math.sin(game.time * 4 + c.x) * 2, COIN);
+    for (const f of foes) r.actor(f.x, 0, f.z, (g, ox, oy) => f.blob.draw(g, ox, oy, r.view));
+    r.actor(hero.x, 0, hero.z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { alpha: hero.mercy > 0 && (game.time * 12 & 1) ? .4 : 1 });
+    r.overlay(g => { E.ui.hearts(g, 6, 6, Math.max(0, hp), 3); }); r.text('SCORE ' + score, 6, 20, '#ffe08a');
+  }
+};
+game.debug = { snapshot: () => ({ scene: game.sceneName, hp, score, foes: foes && foes.length, hero: hero && [hero.x, hero.z].map(Math.round) }) };
+game.start({ scene: 'play', scenes: { play } });
+})();
 ```
-`game.go(name, data)` switches after a short dithered fade (`game.fadeTime`: a test advances past it; `{ fade: 0 }` cuts; `{ fade: 'white', seconds: .4 }` fades through white); timers (but `after(s, fn, { keep: true })`) and particles are cleared, a hit-stop ends (`timeScale` stays). `pausable: true`: Escape / P / Start pauses it, with the pause menu (below). `view`, `views`, `input`, `res`, `expand`, `touch`, `camera`, `propSize` are options applied on entry (a method so named warns). A scene is one object every visit: reset its state in `enter`. `back()` takes a phone's back gesture first (true if it went back: a sub-menu closed).
 
-## Motion and timing: easings, paths, wrap-around
-- Easings: `E.ease` has Penner's set: `linear`, `inSine` `outSine` `inOutSine`, `inQuad` `outQuad` `inOutQuad`, the same for `Cubic`, `Back`, `Elastic`, `Bounce` (each of u, 0 to 1). A door sliding is a timer of your own in `update`: `t = Math.min(1, t + dt / .5); door.y = y0 + 40 * E.ease.outBack(t)`. A wave timeline or a cutscene is a list of steps on `game.time` (or `game.after(s, fn)` chained), all on game time: paused, slowed and frozen with the game.
-- Paths: `const p = new E.Path([[x, y, z], ...], { closed, smooth: 'catmull' })`: `p.length`, `p.at(d)` (`{ x, y, z, angle }` by distance along: moving platforms, dives, rails), `p.nearest(x, y)` (a racer's progress), `p.draw(r)` to see it.
-- Wrap-around (Asteroids): `x = E.wrap(x, 0, W)`, and `wrap: [W, H]` on `r.sprite` or `r.actor` draws a copy across each edge.
+## How it works
+- **The world is 3D, the camera is 2D.** x east, y south, z up, in world units: a tile is 16, a body's `z` is its feet. Game logic
+  uses world units and `dt`, never pixels. Angles are radians: 0 east, `Math.PI / 2` south.
+- **`update(dt)` runs in exact fixed steps**: 1/120 s of real time each, `dt = 1/120 * game.timeScale`, the same at any refresh rate. Read
+  input only there. A frame past 50 ms gives up its time: a test waits on the game's state, not the clock.
+- **`draw(r)` in this order**: backgrounds (`r.sky`, a backdrop, `map.drawFloor(r)` and `map.queueWalls(r)`, or `level.draw(r)`); then whatever can
+  overlap, through `r.actor`, `r.sprite`, `r.prop`, `r.shape` or `r.queue`, which sort by depth; then the HUD, through `r.text` and `r.overlay`, in
+  screen pixels (`r.W` x `r.H`).
+- **Draw only with `E.px`, `E.font`, `E.ui`, sprites, props and `r.*`**: they keep to whole pixels. `ctx.arc`, `stroke`, `fillText` and canvas gradients blur
+  the look. Translucency and glow: `px.blend`, `px.polyDither`, `px.ddisc`, `r.glowDisc`, `r.shadow`.
+- **Characters are rigs posed every step** from continuous values (velocity, timers), never lists of frames.
+- **Colors** are `'#rrggbb'`, `'#rgb'`, `rgb()`, `hsl()` or a basic name; any other draws magenta and warns.
+- **Read the console while you build.** An error shows there and in a red box on screen. A line that starts with `my-3D2dge:` is the engine's advice, said once: an option,
+  a pose, a hat or a sound that does not exist, and the name you meant. Fix the first one first.
+- **One script**: `(() => { const E = My3D2dge; ... })();`. No libraries, no network.
 
-## Standard features (every game has them: don't build your own)
-With no code: a **pause menu** on pausable scenes (Resume, Settings, Controls, Full screen, Quit to title; keys, mouse, gamepad and touch), **settings** saved per game (`game.settings`: volume, music, effects, mute, reduce motion, shake and flashes, pixel scaling, a screen filter, the frame rate and its readout), **controls** the player rebinds (conflicts said first; dead zone, invert aim and move, button symbols, vibration; touch button side, size, opacity), **full screen** (a phone's first tap, a top-right button, the menu; turning it off is remembered), a **menu button** at the top right (on a touch screen it stays in play: it is the touch START), a **way out** of every menu screen, the **back gesture** stepping back in the game (`game.back()`) before it leaves the page, **pausing** when the page is hidden or the controller unplugs, and a page set up for phones (safe areas, no scrolling, zooming or pull to refresh on the canvas).
-- Adjust: `new E.Game({ menu: { items: [['Restart', fn]], settings: [{ key: 'hints', label: 'Hints', value: true }, { key: 'difficulty', options: ['Easy', 'Normal', 'Hard'], value: 'Normal' }], controls: { attack: 'Sword', skill: false }, quit: 'title' } })`, then read `game.settings.hints`. Leave parts out: `menu: false` (your own pause), `fullscreen: 'button' | false`, `corner: false`, `backGesture: false`, `autoPause: false`, `touch: 'never'` (a phone is told a controller or keyboard is needed). `game.cornerArea()`: where the corner's buttons cover the screen (or null): keep a HUD clear of it.
-- Saves: `E.store.set(key, value)` and `E.store.get(key, fallback)` keep any JSON across reloads (blocked storage keeps it for the visit); a slot is a key of your game's own (`'mygame:save:1'`: games on one site share the storage), with a version in what you keep.
-- Prompts: `game.input.label('jump')` is that action's key or button on the player's device, after rebinding ('Space', '✕', or 'A' with Xbox symbols); `{key:jump}` in a line, `E.lang.keys(text)` in text you draw. A standard key without a label sets its default: `settings: [{ key: 'glyphs', value: 'xbox' }]`. A canvas title's OPTIONS: `game.menu('settings')`. From code: `game.settings.set(key, v)`, `game.fullscreen.toggle()` (from a key, click or tap), `game.pause(reason)`, `game.resume()`. `live: true` (or `game.menu(name, { pause: false })`): menus over a world that keeps stepping (online play).
-- **Boot**: heavy setup in steps behind a boot screen, and a report for any error before play: `game.start({ scenes, scene, boot: { title, steps: [['Building the city', () => { map = build(); }]] } })` (`AI_GUIDE.md`, Boot).
+| View | Looks like | Screen | Levels | Bodies |
+|---|---|---|---|---|
+| `'iso'` | Diablo, Landstalker | x down-right, y down-left, so up is (-x, -y) | `E.TileMap` | `E.Mover`, `E.Body` |
+| `'threequarter'` | Zelda LttP, Stardew | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
+| `'topdown'` | GTA 1, Hotline Miami | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
+| `'brawler'` | Final Fight, 2.5D | x right, y into the screen | either | either |
+| `'side'` | Mario, Mega Man | x right, z up; y is depth, normally 0 | `E.PlatformMap` | `E.Platformer` |
+| `'overhead'` | 1942, Pac-Man | world x, y = screen pixels, once you `game.focus(W / 2, H / 2)` | none, or a TileMap | your own x, y |
 
-## Input: `game.input`
-- Actions in every preset: `up down left right` (WASD, arrows, d-pad), `start` (Enter, Start), `pause` (Escape, P, Start), `confirm` (Enter, Space, J, Z, pad A), `cancel` (Escape, Backspace, X, K, pad B).
-- DEFAULT adds `attack` (J, X, click), `dash` (Space, Shift, K), `skill` (L, E, right click), `jump` (Z). PLATFORMER: `jump` (Space, Z, K, pad A), `attack` (X, J, click), `dash` (Shift, C, L), `skill`. SHMUP: `fire` (Space, Z, J, click), `bomb` (X, K). THIRDPERSON: `sprint` (Shift), `jump` (Space), `crouch` (C), `interact` (E, F), `attack` (J), `block` (K), `dodge` (L), `use` (Q), `map` (M, Tab).
-- `down(a)`, `pressed(a)`, `released(a)`, `repeat(a, delay, rate)` (menus), `buffered(a, win)` + `consume(a)`, `consumeAll()`, `anyPressed()`, `move()` (screen direction `[x, y]`, length up to 1), `use(preset)`, `touchButtons(['jump', 'attack'])`, `touchSet('confirm', 'TALK', near)` (a context button: relabel it, or hide it while it has nothing to do).
-- Players (two to four on one machine): `game.players` is `[game.input, ...]`, each an input with this API, its `player` number, `name` (`'P2'`), `color` (`E.PLAYER_COLORS`) and device. `game.allowJoin({ max: 2, onJoin: (input, n) => {} })` lets them in: Start on a free gamepad, or 2 on the keyboard (player 2 takes its right half: arrows, `.` `/` `,` and the numpad; player 1 keeps WASD with F G H; a preset's `halves: { left: { pass: ['KeyR'] }, right: {...} }` its own); `game.addPlayer({ pad: 0 })` or `({ keys: 'right' })`, `game.removePlayer(p)`. Prompts, the pause (P2 PAUSED), a lost controller and the Controls screen are per player. One screen: `cam.frame(heroes)`. Split: `game.splitScreen(2, { follow: [h1, h2], layout: 'auto' })` (`'columns'`, `'rows'`, `'grid'`; up to 4) draws the scene once per viewport (`r.viewport` is `{ i, x, y, w, h }`), then `scene.hud(r)` once over the whole screen; `game.viewports[i].follow(t)` or `.focus(x, y)`. With `views: ['iso', 'topdown', ...]` each viewport draws in a view of its own (one scene in two to four views at once: `viewport.view`; `r.view` and `game.view` are the viewport's while it is drawn, the moves go by the game's own, and `game.mouseGround()` goes through the viewport under the pointer). `viewport.cam.offset = [x, y]` stands its focus off its middle, as `game.cam.offset`.
-- Quick slots (an option; `docs/CONTROLS.md`): `game.input.use(E.Input.slots('thirdperson'))` frees the d-pad from the moves for `slot1` to `slot4` (its up, right, down, left; keys 1 to 4): `if (input.pressed('slot2')) ready(bow)`. Menus keep the d-pad: `input.nav('down')` (the move as a menu reads it, repeating while held) in a menu of your own; `input.dpad('up')` is the d-pad alone. More things than slots: a wheel, `new E.Wheel(game, [{ id: 'bow', label: 'BOW', icon(g, x, y, lit) {} }, 'ROPE'], { hold: 'slot1', keys: ['slot1', 'slot2', 'slot3', 'slot4'], current: () => i, onPick(i, item) {} })`; each step `const item = wheel.update()` (the entry picked, else null) and `wheel.draw(r)`. Held, its action opens it (a tap stays the game's); the right stick, the mouse or an entry's key lights an entry, letting go picks. The game goes on under it. By touch: `wheel.show()` from a button of your own (a tap on an entry picks, a tap beside closes); keep it clear of your touch buttons with `wheel.x` and `wheel.y`.
-- The use button (`docs/CONTROLS.md`): `const use = new E.Use(game, { order: ['seat', 'person', 'fixture', 'pickup'] })`; each step `const hit = use.update(dt, hero, things)` (the thing its button, `interact`, was pressed on, else null), and `use.thing`, `use.prompt` for the prompt. A thing: `{ x, y, z, r or hx, hy, kind, range, arc, prompt }` (or `how: thing => ({ kind, prompt })` for objects you can't write on). It takes the earliest kind, then the nearest, in front of the body, and keeps to it while the body shifts.
-- Where the player aims (`docs/CONTROLS.md`, The right stick): `const a = game.aimAngle(hero)` is an angle in radians, or null while nothing aims (keep your own facing): the right stick's way through the view while it is pushed, else from the hero to the mouse's point where the mouse was the last to aim. `{ since: t }` (a time of `input.clock`) leaves out a mouse that has neither moved since then nor has a button down; `{ dead: 3 }` a pointer on the hero itself. The stick's sides are codes to bind for a camera's turn by steps: `PadRAxisLeft`, `PadRAxisRight`, with `input.repeat(action, .45, .3)` to turn on while held.
-- `clear()` releases held inputs, pending presses, virtual sticks and touch buttons; focus loss does this automatically. `suppress(a)` blocks an action for the current tick; `suppressCode('Mouse0')` lets a HUD widget consume that mouse button while other devices bound to the action still work.
-- **The controls standard** (`docs/CONTROLS.md`: a DualSense on a TV first, the genre's keys and the mouse native, touch an add-on): every touch assist `if (input.assist)` (touch, Touch assists on): an attack or a shot by itself, the throttle held, `E.assist.aim(x, y, dx, dy, foes)` / `E.assist.nearest(x, y, foes, range)`; `input.swipe(true)` swipes away your own canvas box (E.Dialog, E.Menu and notes do by themselves); `Pad17` is the touchpad's click (with another button too), `Pad16` the hub's. Light bar, adaptive triggers, gyro, speaker and mic: the dualsense module.
-- Controller settings: `deadzone` (default `.18`, radial and rescaled), `invertAimY`, `lastDevice` (prompts; `layoutDevice` sizes what a finger taps, held while a press that can still be a tap is down; the index has the rest). The left stick and the touch stick, pushed past halfway, press `up` / `down` / `left` / `right` as the d-pad does (menus, dialog choices, ladders); bind `PadAxisUp/Down/Left/Right` to your own menu actions for the same; the right stick is `PadRAxisUp/Down/Left/Right`, the wheel `WheelUp`/`WheelDown`; `value(a)`: 0 to 1 (a trigger's travel, a stick's push). Options while Create is held is no press (the AI Hub's chord).
-- Touch settings: `touchEnabled`, `stickSide` (`'left'` or `'right'`), `stickRadius` (CSS pixels), `touchFilter(event)` (return false to reserve a canvas tap for UI). `touchArea()`: where the touch buttons cover the screen (`{ x0, y0, x1, y1 }`, or null): keep a prompt clear of it. `clicked()`: where a click or tap on the canvas landed (`[x, y]` in screen pixels) the step after it, else null (a tap is its own finger's: lifted never having wandered 12 CSS px from where it landed, whatever other fingers do meanwhile; the stick's thumb steering is none); `pointer()`: the mouse in screen pixels; `drag()`: how far the stick's finger moved this step (`[dx, dy]`, or null), to steer one to one; `steer = 'drag'`: a finger anywhere steers, no stick drawn (`stickOn`: a finger is on it). Gestures (a mouse or one finger, screen pixels): `pan()` → `[dx, dy]` (a finger's drag on open ground, a middle or right drag), `zoomPoint()`; `feed('down' | 'move' | 'up', x, y, { touch, button })` plays a pointer in a test. `bindButtons(root)` wires `[data-act]` elements.
+Your own: `new E.View(id, label, yaw, pitch, scale, zBoost)`, in degrees. In a ground view `game.view.screenDirToGround(mx, my)` turns a push of the stick into a
+world direction (a Mover does it by itself). Side view: `game.focus(hero.x, 0, hero.z + 24)`.
 
-## Drawing: `r` in `draw(r)`
-- Background: `r.sky(['#top', '#mid', '#bottom'])`, `r.starfield({ count, speed, dir: 'down' | 'left' })`.
-- Depth sorted: `r.actor(x, y, z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { flash: '#ffffff', flashMix: .75, alpha, xray, outline, ghost, emissive, every, key })` (the flash tints over the sprite so shading shows: `flashMix` .5 by default, 1 solid; `every: 2, key: npc` redraws a background character every other frame; actors up to about 250 px tall), `r.sprite(x, y, z, sprite, { flip, anchor: 'bottom' | 'center', glow, flash })`, `r.queue(x, y, z, g => {...}, { bias })` (sorted by that one point: queue a long wall a cell-long piece at a time), `r.actorNow(...)` (as `r.actor`, drawn at once over what is drawn so far), `r.box(g, x0, y0, z0, x1, y1, z1, top, side)` (inside a queue function).
-- Floor marks: `r.shadow(x, y, radius, alpha, color, surfaceZ)`, `r.decal(g => r.groundArc(...))`, `r.groundDisc`, `r.groundRing`, `r.groundPts(x, y, rad, n, z)`.
-- On top, unlit, screen pixels: `r.text(str, x, y, color, { align, scale, outline })`, `r.textAt(x, y, z, str, color)`, `r.overlay(g => {...})`.
-- `r.w(x, y, z)` = buffer pixel of a world point. `r.W`, `r.H`, `r.ix`, `r.iy` (pass to dither functions), `r.view`, `r.visible(x, y, z)`.
-- X-ray: `r.actor(..., { xray: true })` shows the actor's hidden part, a translucent tint with a 1-px outline (a checker in `E.style.trans = 'dither'`), wherever a wall, a prop or shape at least chest high (22; `hides: true | false` says otherwise) or anything queued with `{ hides: true }` is drawn in front of it; not by one rising less than 8 above its feet (the roof it stands on, a cut-down wall). `xray: { color, outline (false: none), actors: true }`: with `actors` other bodies in front hide it too (a hero stays findable in a crowd). Afterimages: `ghost: { color, life, alpha, owner }`; `owner` (the actor's `{x, y, z}`) keeps a trail left nearer the camera sorted behind the live body.
-- Glowing things you draw yourself: `r.queue(x, y, z, fn, { emissive: true })` is drawn again after lighting so darkness never dims it (flames, lasers, magic, neon). It still hides behind whatever stands in front of it: walls and `r.actor` bodies do this on their own, and any other queued draw can join them with `{ solid: true }`. (Canvas lighting builds a depth-ordered mask for this; `game.r.glowMask = false` skips it on slow machines.)
+## Common mistakes
+- Nothing on screen: the camera looks elsewhere. `game.follow(hero)` once (in `enter`), or `game.focus(...)` every update.
+- No walls or no level: `map.drawFloor(r)` and `map.queueWalls(r)` (TileMap), or `level.draw(r)` (PlatformMap), first in `draw`.
+- A TileMap for a side-scroller: that is `E.PlatformMap` with `E.Platformer`.
+- The wrong keys: `input: 'THIRDPERSON'` for a Mover, `'PLATFORMER'` (Space jumps), `'SHMUP'` (Space fires).
+- A scene is one object, every visit: set its state again in `enter`, and the map's cells the last play changed.
+- `particles.explosion()` adds a hit-stop and a shake (`{ freeze: false, shake: 0 }`: none); `E.font.text` outlines unless `outline: false`.
+- `input.move()` counts as steering: call it where the hero moves, not to ask whether a direction is held (`input.down('left')`).
 
-## Pixels, sprites, text, UI
-- `px.rect(g, x, y, w, h, c)`, `dot`, `line(g, x0, y0, x1, y1, c, width)`, `disc(g, x, y, r, c)`, `ell`, `poly(g, pts, c)`, `polyDither(g, pts, c, 0..1, r.ix, r.iy)`, `ddisc`, `sprite(g, spr, x, y, flip)` (or `{ flip, rot, scale }`), `glow(g, 0..1)` (GPU glow for what follows).
-- Sprites from strings (for coins, bullets, ships, icons, NES-style enemies): `const COIN = E.sprite(['.yy.', 'yYYy', '.yy.'], { y: '#f0b020', Y: '#fff0a0' }, scale)`. `.` and space are transparent. Frames: `const walk = E.anim([f1, f2, f3], 8, { pingpong })` (or one sheet: `E.anim(sheet, 8, { frames: 4 })`), drawn with `r.sprite(x, y, z, walk, { t })`. `r.sprite(..., { rot: angle, scale })` turns and scales in whole pixels (cached in 16 steps a turn; `steps: 32`); `E.recolor(spr, { '#3a8a4a': '#8a3a4a' })` swaps a palette.
-- Font (5x7 proportional with lower case: ASCII, the face buttons, arrows, ★ ♥ ♪ ✓ … ° € £, the accented Latin letters; a letter it lacks, Chinese or Arabic, is drawn with the device's font; `font: 'tiny'` for 3x5): `E.font.text(g, str, x, y, color, { outline, shadow, gradient, scale, align, wrap, font })`, `E.font.title(g, str, x, y, { scale, colors, outline, depth, depthColor, align })`, `E.font.width(str, opts)`, `E.font.lineHeight(opts)`, `E.font.wrap(str, maxW, opts)`. Glyphs: ASCII plus `♥ ★ ← → ↑ ↓ • × ♪ ▸ ©`.
-- UI (inside `r.overlay(g => ...)`): `E.ui.box(g, x, y, w, h, { bg, border, gradient, alpha })` (a gradient window like Final Fantasy; `bg` can be `[top, bottom]`, `gradient: false` for flat, `alpha: .6` for a see-through HUD panel), `E.ui.bar(g, x, y, w, h, 0..1, color)`, `E.ui.hearts(g, x, y, hp, max)` (half hearts allowed), `rig.drawPortrait(g, x, y, size, { zoom: 3, turn: .6, bg, frame, cape: false, weapon: false, tint: '#808080' })` (character close-up; it stays upright while the rig kneels or lies down; `tint` greys out a KO'd hero).
-- Dialog: `const talk = new E.Dialog(game)`; `talk.say(['Line one.', 'Page two.'], { name: 'ELDER', portrait: elderRig, onDone, choices: ['YES', 'NO'], onChoice(i) })` (choices show on the last page: the keys, or a tap or click on one, pick); in update `if (talk.update(dt)) return;` (true while a modal box is open: play waits); in draw `talk.draw(r)`. `portrait` takes a Humanoid (live close-up; `portraitSize: 40`, `portraitOpts: { zoom, turn }`) or a function `(g, x, y, size) => {...}`. Radio chatter during play: `talk.say('Enemy fighters ahead!', { name, portrait, auto: 2.5, modal: false })` turns its pages and closes by itself while the game keeps running. Per line: `place: 'top' | 'middle' | 'bottom'`, `y` (pixels) and `alpha` (see-through box). `new E.Dialog(game, { speed, lines, color, nameColor, voice, width, bg, border, vars })` (`voice`: a sound, or `(ch, i, talk) => {}` per letter); `talk.close()`, `talk.open`. Markup in the text: `{c=#ffd36a}gold{/c}` a color, `{w=.5}` a pause, `{s=12}slowly{/s}` letters a second, `{shake}..{/shake}`, `{wave}..{/wave}`, `{$name}` a value from `say(text, { vars })` or `talk.vars`, `{key:jump}` the player's key or button. A line may be a function (`() => E.t('elder.1')`): it is called again when the player picks up another device, so its key follows (by touch the choices are a thumb's size).
-- Menu: `const menu = new E.Menu(game, ['START', { label: 'LOAD', disabled: true }], { x: 'center', y: 100, title, onPick(i, item), onCancel, scale: 2, rows: 6 })` (rows: it scrolls); `menu.update(dt)`; `menu.draw(r)`. Keys, d-pad and sticks move it; a click or tap on an entry picks it (so a phone can leave a title), and the mouse over one moves the cursor. By touch its rows are a thumb's size (44 CSS px), the box on the screen and a list too long for it scrolling under a finger. A tap on a dialog box turns its page as confirm does.
-- HTML screens and HUD: `const ui = new E.Shell(game, { theme: { scale: 2 } (a TV; or `tv: true`), settings, screens: { pause, help, dev: { rows: ['glyphs'] } } })`; `ui.show('title' | 'results' | 'map' | ..., spec)`; each step `ui.hud({ objective, status, bars, prompt, minimap })` (`minimap: { map, fog, camera: true, markers, onClick(x, y) }`); `ui.toast(title, text)`.
+## Game (10)
+```
+new E.Game({ canvas: 'screen', res, expand, view, views, input, bg, menu })
+  res      'nes' 256x240 | 'snes' 256x224 | 'genesis' 320x224 | 'gb' 160x144 | 'gba' 240x160 | 'ps1' or 'n64' 320x240 | 'wide' 400x225 | [w, h]
+  expand   true: any window filled, no bars. res is the least it shows and r.W x r.H grows: anchor the HUD to them; { maxW, maxH } caps it
+           without res: minW, minH (the least shown), maxW, maxH (letterboxed past it), portrait: { maxH } (a phone held upright)
+  input    'DEFAULT' | 'THIRDPERSON' | 'PLATFORMER' | 'SHMUP' | a preset and keys of your own: { ...E.Input.THIRDPERSON, view: ['KeyV', 'Pad8'] }
+           (a map without the preset has no moves, no pause and no menu keys)
+start({ update(dt), draw(r) })   or   start({ scene: 'title', scenes: { title: {...}, play: {...} }, boot })
+scene     { enter(data), exit(), update(dt), draw(r), pausable: true, view, views, input, res, expand, touch: ['jump', 'attack'], camera, propSize, back() }
+          its options apply as it is entered, its input in place of the game's; what a scene leaves out stays as the last one had it
+go(name, data, { fade: .22 })   a dithered fade ({ fade: 0 } cuts, 'white' goes through white); timers and particles are cleared
+camera    follow(obj, { z: 16, lead: 20 }) once, or focus(x, y, z) every update; mouseGround() -> [x, y] or null
+          cam.bounds = v => map.bounds(v); cam.room = [w, h] room by room (cam.moving while it slides); cam.smooth (0: locked); cam.window = [48, 24] a
+          dead zone; cam.snapY: its height only as the body lands; cam.offset = [dx, dy]; cam.frame([p1, p2], { margin, zoom: [.5, 1] }) both in view
+zoom      setZoom(1.5) (.5 to 3), rotateView(45) (ground views), resetCamera(), setView(id), nextView() (no key does it: bind one); a scene's
+          camera: { zoom: [.75, 2], start: 1 } lets the player zoom (wheel, pinch, - and =)
+juice     hitFx(x, y, z, { power: 1, damage, angle, color }) a whole hit in one call; freeze(s), shake(n), flash(color, s), timeScale = .25
+timers    after(s, fn), every(s, fn) -> { cancel() }, in game time, gone with the scene unless { keep: true }; hook('step' | 'input' | 'enter', fn)
+fields    W, H, time, real, paused, input, audio, particles, lights, view, cam, settings, errors; note(text, s); fail(where, err); cornerArea()
+```
+**Boot** (10c): heavy setup in steps behind a boot screen, and a report for an error before play: `start({ scenes, scene, boot: { title, steps: [['Building the city', () => build()]] } })`.
 
-## Languages (every word a line: AI Hub Languages v1, `docs/LANGUAGES.md`)
-- Keep the words players read in the page's `<head>`: `<script type="application/json" id="game-lines">{"version": 1, "language": "en", "lines": {"menu.start": "START", "hud.lives": {"one": "{count} life", "other": "{count} lives"}, "help.jump": "Press {key:jump} to jump"}, "names": ["Pip"], "brief": "the game, its tone, who speaks"}</script>`; show each with `E.t('hud.lives', { count })`. Whole sentences with `{blanks}`, never glued; `{key:jump}` is the player's own key or button. A translation step adds a `game-translations` block later; the language follows `?lang=`, the Language menu (Settings), the browser; a missing translation shows the original.
-- `E.lang`: `code`, `dir` (`'rtl'`: lines in a box start at its right edge), `upper(s)`, `num(n)`, `list(a)`, `compare(a, b)`, `load({ lines })` (headless tests). `node tools/lines.mjs page.html` adds the engine's own lines (`engine.*`: its menus) to the block; `?lang=en-XA` (brackets every line: plain text is a word left in code), `zh-XC`, `ar-XB` test it. Lay text out with `lineHeight()` and `width()`, never counted pixels.
+## What every game gets: don't build your own (10b)
+A pause menu on `pausable` scenes (Resume, Settings, Controls, Full screen, Quit to title), settings saved per game, controls the player rebinds, full screen,
+a corner button, touch buttons, pausing when the page is hidden, all by keys, mouse, gamepad and touch.
+```
+new E.Game({ menu: { items: [['Restart', fn]], settings: [{ key: 'hints', label: 'Hints', value: true }, { key: 'level', options: ['Easy', 'Hard'], value: 'Easy' }],
+                     controls: { attack: 'Sword', skill: false }, quit: 'title' } })                      then read game.settings.hints
+leave out   menu: false, fullscreen: 'button' | false, corner: false, autoPause: false, backGesture: false, touch: 'never'
+from code   game.menu('settings'), settings.set(key, v), fullscreen.toggle() (from a key or a tap), pause(reason), resume()
+prompts     game.input.label('jump') -> 'Space' or '✕': the player's own key, on the device in hand; {key:jump} inside a line. Never write a key's name
+saves       E.store.set(key, value), get(key, fallback): any JSON. Put your game's name in the key: games on one site share the storage
+online      live: true: menus over a world that keeps stepping
+```
 
-## Sound: `game.audio` (chip synth, no files, starts after the first key press)
-- `sfx(name, { vol, pitch, pan, loop })` → `{ stop(), set({ pan, vol }) }` (a loop sounds on: an engine, rain). Presets: `jump jump2 land step coin pickup key powerup oneup heal hit hurt stomp bump swing whoosh punch kick shoot laser charge explode boom door secret warp die select confirm cancel pause text blip`.
-- Custom: `sfx({ wave: 'square' | 'pulse' | 'pulse12' | 'triangle' | 'saw' | 'sine' | 'noise', freq: 440 or 'A4', to: 880, dur: .2, vol: .3, arp: [0, 4, 7], step: .05, vib: [8, .03] })`, or `audio.define('zap', voice)`; `audio.instrument('pluck', (ctx, bus, time, freq, dur, vol) => ...)` is a `wave` too.
-- Music: `music('title' | 'adventure' | 'dungeon' | 'boss' | 'victory')` (built in; any other name warns and plays nothing), or your own `{ bpm: 120, steps: 4, tracks: [{ wave: 'square', vol: .15, notes: 'C5 - E5 - G5 . . . | ...' }, { wave: 'triangle', notes: '...' }, { wave: 'drums', notes: 'k . h . s . h .' }] }`. Tokens: a note (`C4`, `F#3`, `Bb2`), `-` holds, `.` rests, `|` is ignored; drums `k s h o c t`. `music(null)` stops. `mute()`, `setVolume(0..1)` (or set `audio.musicVolume`, `sfxVolume`, then `audio.applyVolume()`), `duck(on)` (quieter music under your own pause or map screen). Your own Web Audio connects to `audio.bus('sfx' | 'music' | 'voice')`, under the volume and mute.
-- The music clock (the full engine): a song's place is game time, headless too, and the sound follows it. `music(song, { sync: true })` pauses with the game (else it plays on); `audio.pos` → `{ t, step, beat, bar, at, loop, bpm, layers, playing }`; `at(step, fn)`, `onBeat(fn)` (on the update step); `tempo(bpm)`; `layer(name or index, vol, fade)` (a track's `name`, `on: false` starts it silent: the chase's drums in by layers); `music(song, { fade: 1 })` crossfades; `sting(song, { at: 'bar' })` over the music; `sfx(voice, { step })` on a step of the music. `settings.audioOffset` (ms, Settings, Sound: Calibrate) sets `audio.offset`; `audio.calibrate()` → `{ tap(), result, done, stop() }`.
+## Input: `game.input` (5, 10l)
+```
+down(a) held, pressed(a) this step, released(a), repeat(a, delay, rate) for menus, value(a) 0..1 (a trigger's travel), move() -> [x, y] on screen, at most 1 long
+buffered(a, window) and consume(a): forgiving combat input; consumeAll(), anyPressed(), suppress(a) for this step, clear()
+every preset   up down left right (WASD, arrows, d-pad, stick), start (Enter), pause (Escape, P), confirm (Enter, Space, J, Z), cancel (Escape, Backspace, X, K)
+DEFAULT        attack (J, X, click), dash (Space, Shift, K), skill (L, E, right click), jump (Z)
+THIRDPERSON    sprint (Shift), jump (Space), crouch (C), interact (E, F), attack (J, click), block (K), dodge (L), use (Q), map (M, Tab)
+PLATFORMER     jump (Space, Z, K), attack (X, J, click), dash (Shift, C, L), skill       SHMUP   fire (Space, Z, J, click), bomb (X, K)
+codes          'KeyQ' 'Digit1' 'Mouse0' 'WheelUp' 'Pad0' to 'Pad17' 'PadAxisUp' (left stick) 'PadRAxisLeft' (right stick)
+aim            game.aimAngle(hero) -> radians or null: the right stick's way while pushed, else toward the mouse where it aimed last
+touch          scene.touch names the buttons; touchSet('confirm', 'TALK', near) relabels or hides one; clicked() -> [x, y] or null; drag(), steer = 'drag': the
+               finger steers; pan(), zoomPoint(); touchArea(): where the buttons are; assist: touch assists are on (gate auto-fire on it)
+players        game.allowJoin({ max: 2, onJoin(input, n) {} }); game.players: each an input of its own with player, name, color; game.addPlayer({ keys: 'right' })
+split screen   game.splitScreen(2, { follow: [h1, h2], layout: 'auto', views: ['iso', 'topdown'] }): draw runs per viewport (r.viewport), then scene.hud(r) once over all
+```
+- **Quick slots and a wheel** (`docs/CONTROLS.md`): `input.use(E.Input.slots('thirdperson'))` gives `slot1` to `slot4` the d-pad and keys 1 to 4; `new E.Wheel(game, items, { hold: 'slot1', onPick(i, item) {} })`
+  with `wheel.update()` and `wheel.draw(r)` is for more things than slots.
+- **The use button**: `const use = new E.Use(game, { order: ['person', 'door', 'pickup'] })`; each step `const hit = use.update(dt, hero, things)` is the thing `interact` was pressed on, else null;
+  `use.prompt` is the words to show. A thing: `{ x, y, z, r, kind, range, prompt }`.
+
+## Drawing: `r` in `draw(r)` (9)
+```
+r.sky(['#top', '#mid', '#bottom']); r.starfield({ count, speed, dir: 'down' | 'left' }); const bg = new E.Backdrop('castle-night'); bg.draw(r) (21b)
+r.actor(x, y, z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { flash: '#ffffff', flashMix: .5, alpha, outline: true, xray: true, ghost: { color, life }, emissive, every: 2, key })
+    (ox, oy) is the pixel where (x, y, z) lands. xray: seen through what hides it. every: 2 with key: a background figure redrawn every other frame
+r.sprite(x, y, z, sprite, { flip, anchor: 'bottom' | 'center', rot, scale, flash, outline, alpha, world: true, t, wrap: [W, H] })
+r.queue(x, y, z, g => {...}, { bias, emissive, solid, footprint: [x0, y0, x1, y1] })   any drawing, sorted at that point; emissive: darkness never dims it
+r.prop(name, x, y, z, { size, color, light: true }) (21c); r.shape(id, x, y, z, { facing, scale }) (21e); r.box(g, x0, y0, z0, x1, y1, z1, top, side) inside a queue
+r.shadow(x, y, radius, alpha, color, surfaceZ); floor marks: r.decal(() => r.groundDisc(x, y, rad, color, alpha)), r.groundRing, r.groundArc(x, y, r0, r1, a0, a1, color, alpha)
+r.text(str, x, y, color, { align, scale, outline, shadow }); r.textAt(x, y, z, str, color); r.overlay(g => {...}); r.marker(x, y, z, { label }): an arrow at the screen's edge
+r.w(x, y, z) -> [px, py], the pixel of a world point: where px.* draws inside a queue; r.glowDisc(g, px, py, radius, color, 0..1); r.visible(x, y, z); r.W, r.H, r.view, r.ppu (pixels a unit)
+```
+**Pixels** (2; `g` comes from a queue, an overlay or an actor): `px.rect(g, x, y, w, h, c)`, `dot(g, x, y, c)`, `line(g, x0, y0, x1, y1, c, width)`, `disc(g, x, y, r, c)`, `ell(g, x, y, rx, ry, c)`,
+`poly(g, [[x, y], ...], c)`, `polyDither(g, pts, c, alpha, r.ix, r.iy)`, `ddisc(g, x, y, r, c, alpha)`, `blend(g, alpha, 'add' | 'multiply' | 'screen', () => {...})`, `sprite(g, spr, x, y, flip)`.
+
+**Sprites** (2b), for small things: `E.sprite(['.yy.', 'yYYy'], { y: '#f0b020', Y: '#fff0a0' }, scale)`, where `.` is clear; `E.anim([f1, f2], fps)` for frames; `E.recolor(spr, { '#3a8a4a': '#8a3a4a' })`.
+
+**Text** (6): `E.font.text(g, str, x, y, color, { outline, shadow, gradient: [top, bottom], scale, align, wrap: px, font: 'tiny' })`, `E.font.title(g, str, x, y, { scale: 3, colors: [...], align })`,
+`E.font.width(str)`, `lineHeight()`, `wrap(str, px)`. A letter the 5x7 font lacks is drawn with the device's.
+
+## Windows, dialog, menus (21, 21d)
+```
+E.ui.box(g, x, y, w, h, { bg, border, gradient, alpha }); E.ui.bar(g, x, y, w, h, 0..1, color); E.ui.hearts(g, x, y, hp, max)   inside r.overlay
+const talk = new E.Dialog(game);  update: if (talk.update(dt)) return;  draw: talk.draw(r)
+talk.say(['Page one.', 'Page two.'], { name: 'ELDER', portrait: elderRig, choices: ['YES', 'NO'], onChoice(i) {}, onDone() {}, place: 'top' | 'bottom', auto: 2.5, modal: false })
+    in a line: {c=#ffd36a}gold{/c}, {w=.5} a pause, {s=12}slowly{/s}, {shake}..{/shake}, {wave}..{/wave}, {$name}, {key:jump}
+const menu = new E.Menu(game, ['START', { label: 'LOAD', disabled: true }], { title, x: 'center', y: 100, onPick(i, item) {}, onCancel() {} });  menu.update(dt); menu.draw(r)
+rig.drawPortrait(g, x, y, 40)   a live close-up of a Humanoid, for a HUD or a party window
+const ui = new E.Shell(game, { screens, settings })   an HTML interface for a modern game: ui.show('title' | 'results' | 'map', spec); each step
+    ui.hud({ objective: { title, text, at }, bars: [{ label, value, max }], prompt: { key, label }, minimap: { map, at, markers } }); ui.toast(title, text)
+```
+**Languages** (6b; `docs/LANGUAGES.md`): keep the words players read in the page's `<head>`, `<script type="application/json" id="game-lines">{"version": 1, "language": "en", "lines": {"hud.lives": {"one": "{count} life",
+"other": "{count} lives"}}}` (and its closing tag), and show them with `E.t('hud.lives', { count })`: whole sentences, never glued. Lay text out by `lineHeight()` and `width()`.
+
+## Sound: `game.audio` (20; it starts after the first key press)
+```
+sfx(name, { vol, pitch, pan, loop })   jump jump2 land step coin pickup key powerup oneup heal hit hurt stomp bump swing whoosh punch kick shoot laser charge explode
+    boom door secret warp die select confirm cancel pause text blip
+sfx({ wave: 'square' | 'pulse' | 'triangle' | 'saw' | 'sine' | 'noise', freq: 440 or 'A4', to, dur: .2, vol: .3, arp: [0, 4, 7], step, vib: [8, .03] }); define(name, voice)
+music('title' | 'adventure' | 'dungeon' | 'boss' | 'victory'), music(null) stops; music(song, { fade: 1, sync: true })
+    your own: { bpm: 120, steps: 4, tracks: [{ wave: 'square', vol: .15, notes: 'C5 - E5 . G5 . | ...' }, { wave: 'drums', notes: 'k . h . s . h .' }] } ('-' holds, '.' rests)
+clock   pos -> { t, step, beat, bar }, onBeat(fn), at(step, fn), tempo(bpm), layer(name, vol, fade), sting(song, { at: 'bar' }); duck(on), mute(), setVolume(0..1)
+```
 
 ## Levels
-**TileMap** (top-down, isometric, brawler): walls stand on the ground plane.
-- `new E.TileMap({ rows, legend, types, floorTex, block: ['water', 'lava'], ao: 5, outside })` (`ao` = width of the contact shadow along wall bases, 0 = none; `outside`: the ground past the map, a color, or `false` for none). `types[id] = { h, top, side, line, course, cut: true, cutH, face, roof, beam }` (`cut` lowers walls that block the camera, those `map.isFront(cx, cy, view)` says; a map may replace it; `face`: `'brick'` (default) `'stone' 'rock' 'plank' 'timber' 'plaster' 'hedge' 'none'`; `roof`: `'speckle'` (default) `'plain' 'tiles' 'slab' 'leaves' 'grass'`; `beam` = timber color). `floorTex(x, y, floorTag, view)` returns `[r, g, b]` (or `[r, g, b, glow]`); ready-made: `E.tex.flagstone`, `grass`, `dirt`, `water`, `planks`, `checker`, `plain`. A map of more than 128 x 128 cells bakes its floor in squares as the camera comes to them and lets the far ones go (`chunks: true | false` to choose; `map.floorBytes()` what it holds), so a 256 x 256 world map costs what the screen shows.
-- Legend values: a number = wall type, a string = spawn tag, `{ tile, floor, spawn, block }` for both. `block: true` (or the map's `block` list of floor tags) makes deep water, lava or pits stop walkers (jumping bodies pass over); `walkable(cx, cy)`, `block(cx, cy, on)` (a bridge appears). FlowField paths go around blocked cells and follow `block` and `set` at their next `update`.
-- `find(tag)` / `findAll(tag)` give `{ x, y, z, cx, cy }`. Also `cell(cx, cy)`, `set(cx, cy, id)` (open doors), `toCell(x, y)`, `center(cx, cy)`, `heightAt(x, y)`, `floorAt(x, y)`, `groundAt(x, y, r, z)`, `collide(body)`, `los(x0, y0, x1, y1)` (ground only), `bounds(view)` (`{ x0, y0, x1, y1 }`, buffer pixels), `drawFloor(r)`, `queueWalls(r)`.
+**TileMap** (13; every ground view): `new E.TileMap({ rows, legend, types, floorTex, block: ['water'], friction })`, or `{ w, h, types }` for open floor to fill in code.
+```
+legend    a number: a wall type; a string: a spawn tag; { tile, floor: 'water', spawn, block: true }: any of them together (block: walkers stop there, jumpers pass over)
+types     { h: height, face: 'brick' | 'stone' | 'rock' | 'plank' | 'timber' | 'plaster' | 'hedge' | 'none', roof: 'speckle' | 'plain' | 'tiles' | 'slab' | 'leaves' | 'grass',
+            side: '#hex', top: '#hex', cut: true (drops low in front of the floor), slope, friction, windows, door, shutters, balcony, arch, decorate(face) } (13b)
+floorTex  (x, y, floorTag) => [r, g, b]: E.tex.flagstone, grass, dirt, water, planks, checker, plain, each (x, y, { base, dark, light }); or floorMat: a material's name
+read      find(tag), findAll(tag) -> { x, y, cx, cy }; cell(cx, cy), toCell(x, y), center(cx, cy), height(cx, cy), heightAt(x, y), floorAt(x, y), bounds(view), walkable(cx, cy)
+change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, block); fill(cx, cy, w, h, id). Walls, sight and paths follow
+```
+- **Heights**, one rule for collision, standing, sight and paths: a cell's top is `map.height(cx, cy)`; a body stands on the highest top within 2 over its feet; eyes are at `z + 30` and see a chest at `z + 22`
+  (`E.HEIGHTS`; a body's own `eye`, `chest`). `map.sight(a, b)`, `ray(a, b)`, `standable(x, y, z, r)`; ahead of a body `ledge(from, dir)`, `landing(from, dir)`, `drop(from, dir)`, `wall(from, dir)`; `arcClear(a, b, apex)`.
+- **Slopes** (13c): `{ h: 24, slope: 'e' }` rises from 0 to 24 toward the east; `{ h: 48, h0: 24, slope: 'e' }` is the next cell of the hill. `map.slopeAt(x, y)`, `topAt(cx, cy, x, y)`.
+- **Slippery ground** (13d): `friction: { ice: .15, mud: .6 }` by floor tag, or on a wall type; a Mover minds it with `traction: true`. `map.frictionAt(x, y, z)`.
+- **Solid shapes, rafts and lifts** (21g): `const raft = map.solid('crate', x, y, 0, { scale: 2 })`; each step, before the bodies, `map.moveSolid(raft, x, y, z)` carries whoever stands on it; draw it with
+  `r.shape(raft.shape, raft.px, raft.py, raft.z, raft.o)`. `raft.pushable = true` lets a Mover with `shove` push it.
+- **Paths** (14): `const flow = new E.FlowField(map, { climb, drop, jump })`; each step `flow.update(tx, ty)` (or a list of targets), then `flow.dir(x, y, tx, ty)` -> `[dx, dy]` round the walls for every enemy.
 
-**Heights** (collision, standing, sight, reach and navigation share one rule): a body's `z` is its feet; a cell's top is `map.height(cx, cy)` (0 = floor); a body stands on the highest top within `z + 2`. Eyes at `z + E.HEIGHTS.eye` (30) see a target at `z + E.HEIGHTS.chest` (22); a body's own `eye` / `chest` override them (crouching). Same level: `|dz| <= 8`. On a TileMap (`dir` = an angle or `[dx, dy]`): `ray(a, b, { eye, target })` → `{ clear, t, x, y, z }`, `sight(a, b)`, `standable(x, y, z, r)`, `ledge(from, dir)` → `{ x, y, z, rise, facing, edge }` (climb), `landing(from, dir)` → `{ x, y, z, d }` (a jump across a gap), `drop(from, dir)` → `{ x, y, z, fall }`, `arcClear(a, b, apex, r)`. Helpers: `E.targets(from, list, { range, arc, dz, sight: map })` → `[{ target, d, dz, angle }]` nearest first, `E.inArc(..., dz)`. `new E.FlowField(map, { climb, drop, jump })` paths over roofs, between levels and across gaps.
+**PlatformMap** (16; side views): `new E.PlatformMap({ rows, legend, types })`, the top row first.
+```
+types     { kind: 'solid' | 'oneway' | 'ladder' | 'slope' (dir: 1 rises right, -1 left; from, to: 0..1) | 'hazard' | 'deco' | 'back' | 'water' | 'rope' | 'bars',
+            style: 'stone' (moss) | 'brick' | 'wood' | 'metal' | 'ground' (flower) | 'block' | 'pipe' | 'bonus' | 'plank' | 'spikes' | 'ladder' | 'liquid' | 'plain',
+            side, top, mat: a material; on any solid tile friction, carry (a conveyor), bounce (a spring), crumble and respawn (then level.update(dt) each step) }
+read      find(tag) -> { x, z } (z: the cell's bottom); groundBelow(x, z) -> a height, or null over a pit; touching(box, 'hazard'); solidAt(x, z); cell, set(cx, cz, id): rows count from the BOTTOM
+bodies    move(box, dt, solids) moves any { x, z, w, h, vx, vz }: sets onGround, hitWall -1 | 0 | 1, hitCeiling, bumped { cx, cz, id }
+draw      draw(r) right after the sky; drawWater(r) after the actors
+```
 
-**Slopes** (a hill, a ramp, a bank; both editions): a wall type with `slope` is a cell whose top rises from one side to the other. `types: { 5: { h: 24, slope: 'e', roof: 'grass' } }` rises from 0 at its west side to 24 at its east (`'n'`, `'e'`, `'s'`, `'w'`: the side it rises to), and `{ h: 48, h0: 24, slope: 'e' }` (`h0`: its low side) is the next cell of a long hill. A map with no such type is what it was. With one, `heightAt`, `groundAt`, `standable`, `collide`, `ray`, `sight`, `arcClear`, `ledge`, `landing`, `drop` and a `FlowField` read the slope's top under each point: a body walks up and down it on its feet, at any speed and however steep, and is stopped by its flanks and its back like a wall (a flank low enough is a ledge to climb); a guard sees over a rise where the line clears it; a hill ahead is no ledge, no gap and no drop; a path goes up a hill by its foot and over its head. `map.topAt(cx, cy, x, y)` is a cell's top under a point, `map.slopeAt(x, y)` → `[east, south]` the ground's rise over run there, `map.slopes` whether the map has one (read from its types when its cells change). Its block draws as a wedge in every view, its top lit by the way it faces. Full engine: on a slope a Mover's `rigState()` adds `grade` (the rise over run ahead of it, + uphill) and `camber` (toward its right hand, + rising), a roll follows the ground, a solid shape finds no footing on one (`map.solidFits`), and `cut` never lowers one. **The downhill slide** (`new E.Mover({ hillSlide: true })`; without it every slope is walked): on a slope steeper than `steep` (.8, rise over run) it cannot stand. Pushing up it, its feet scrabble for `scrabble` seconds (.2) and it gets nowhere; then, as at once when it stands still or heads down or across, it sits and slides (`sliding`; `rigState().slideOn` is `'seat'`). The slope speeds it up down its fall line (`seatPull`: its gravity, times the slope's share) to `seatTop` (260) at the most; the stick turns it (`seatTurn`, 2 radians a second) and, against the way it goes, brakes it (`seatBrake`, 160). A jump leaves it at any time with the speed it has. On ground it can walk it slides on, slowing (`seatGrip`, 150): once slower than its run the stick held brings it up running, and let go it stops and stands. Off an edge it flies on with the speed the ground gave it, so a rise at a slide's foot that ends in a drop throws it up and out. A wall type's `slide: true` is a slide however gentle (a chute), and `slide: false` never one (a stair).
+## Bodies
+All are driven alike: options in the constructor (or set later as fields), `update` once a step, then `rig.update(dt, body.rigState())` poses the figure for whatever the body does.
+**An option you don't name is off.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
 
-**Slippery ground** (ice, mud, oil; full engine): a map says how well its ground holds a foot, 1 as ground does and 0 not at all: `new E.TileMap({ rows, legend: { '~': { floor: 'ice' } }, friction: { ice: .15, mud: .6 } })` for a floor by its tag, `types: { 3: { h: 24, friction: .15 } }` for a block's top or a slope (the side views' tile types say it by the same name). `map.frictionAt(x, y, z)` is the grip under a point. A body minds it on request: `new E.Mover({ traction: true })`. What its feet do to its speed along the ground in a step they then do by the grip under them (`grip`), so on ice a start, a stop and a turn take six times as long, and at speed its turns and stops slide. `slip` (0 to 1, and `rigState().slip`) is how far its feet have gone from under it: it grows while the body asks the ground for more than it gives, the faster it goes and the harder it turns or brakes (`slipGain`, 2.2 a second at the most), and eases off as soon as it asks less (`slipEase`, 1.1). At 1 it goes down: `slipped` seconds (`slipDown`, .8) sat with no say, sliding on by the ground's grip, then it is up. A walk never slips; on ice a hard turn at a run wheels its arms and one at a sprint goes down; on oil (.05) a turn at a run does. With `hillSlide` the steepest grade it walks is `steep` times the grip, and a seat slides on further.
+**Body** (17; enemies, bombs, balls, crates): `new E.Body({ x, y, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2 })`. Set `vx`, `vy`, then `update(dt, map)`; `push(vx, vy, vz)` knocks it back,
+`jump(v)`; read `z`, `onGround`, `landed`, `hitWall`, `bounced`, `riding`. It walks over tops lower than its feet plus `step`; `stepDown` is how deep a step it walks down with no fall.
 
-**A floor that moves, felt** (`new E.Mover({ brace: true })`): it says how the floor it rides pushes it. Read `bracing` (0 to 1) and `braceDir`; set `tremor` for a quake. Section 17z.
+**Mover** (17c; a hero or a guard in a ground view): `hero = new E.Mover({ x, y, climbAny: true, ... })`, then each step `hero.update(dt, map, game.input)`, or for an AI `{ move: [dx, dy], sprint, crouch, jump, jumpPressed }`.
+Every Mover walks 50, runs 85, sprints 125 and sneaks 32 (`walk`, `run`, `sprintSpeed`, `sneak`). A jump press does what the place asks: climbs a ledge up to `climbMax` 82, vaults a wall up to `vault` 14, leaps a gap, hops down a drop
+up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 it sets `hurt`. In deep water or a pit `inHazard` is true: `respawn()` goes back to `lastSafe`. `dodge(dir)` rolls; `play('takedown', { other: guard })` (17b).
 
-**A grip that slips** (`gripSlip: true`, both): on a hold a first hit or a spent breath takes one hand off (`slipHand`), a second lets go; `kickOff: true` names a kick off a hang. Sections 17aa, 16g.
+| Option or call | What the body does | Read, set | Section |
+|---|---|---|---|
+| `climbAny: true` | climbs any wall: jump at it, the stick moves it over the face, jump leaps up, crouch lets go (`climbMax: 30`: low roofs too) | `wall` | 17c |
+| `glide: true` | a jump press in the air opens a glide; a press, the ground or a wall ends it | `gliding`, `lift` (an updraft) | 17c |
+| `staminaMax: 100` | climbing, gliding and sprinting spend it, standing refills it | `stamina`, `exhausted`, `tire` | 17c |
+| `crawl: true` | crouched, it goes on hands and knees | `crawling` | 17c |
+| `acrobatics: true` | double and triple jump, long jump, backflip, side flip, ground pound, dive, wall kick (`{ dive: false }` leaves one out) | `dive()`, `trick`, `jumpN`, `slammed` | 17e |
+| `grab: true` | picks up, carries and throws an `E.Body` or a stunned `E.Mover` | `take(thing)`, `toss({ at })`, `putDown()`, `holding`; on the thing `thrown`, `crashed` | 17f |
+| `lively: true` | leans on walls, teeters at a drop, balances on a beam, pants, fidgets left alone; its head looks where it goes | `pushing`, `teetering`, `idle`, `notice` | 17g |
+| `knock(from, o)` | takes a hit: shoved and flinching, or `{ down: true }` thrown flat; false while nothing can hurt it | `invulnerable`, `mercy`, `downed` | 17h |
+| `swim: true` | deep water is open to it: it swims, and a jump climbs out onto a low bank | `swimming`, `splash` | 17i |
+| `ledge: true` | catches a lip it falls just short of: hangs, shimmies, pulls up or lets go | `hanging`, `caught` | 17j |
+| `stomp(thing)` | true on the step it lands on the thing's top, and it springs off | `stompN`, `stompBounce` | 17k |
+| `twirl()`, `twirlHit(thing)` | whirls round: a hit all about it, a small lift in the air, a spin jump | `twirling`, `twirlSpin` | 17l |
+| `shove: true` | pushes (with an action named `pull`, pulls) the solids marked `pushable`; `{ grid: 16 }` by whole steps | `shoving`, `shoveStep` | 17m |
+| `swingFrom(x, y, z, len)` | swings on a rope from a point: the stick pumps, jump lets go with its speed, a shorter `len` reels in | `swinging`, `release()` | 17n |
+| `poles: [{ x, y, z, h, r }]` | climbs a pole it jumps at; jump kicks off it, or leaps from its top | `onPole`, `perched` | 17o |
+| `rails: [{ x, y, z, x2, y2, z2 }]` | goes hand over hand under a rail; `slide: true` on one makes it a zip line | `onRail` | 17p |
+| `analog: true` | runs by the stick's push and the trigger's travel, with weight, skids and a natural gait | `lock = thing`, `limp`, `wade`, `skidding` | 17q |
+| `cut: .45` | jumps as high as the button is held | | 17r |
+| `bonk: true` | bounces off a wall met flat out, sits down, shakes it off | `bonking`, `bonked` | 17s |
+| `airSteer: true` | keeps its speed in the air and steers by what it committed to | `airDrag`, `airTurn` | 17t |
+| `landBySpeed: true` | lands as hard as the speed it met the ground with | `landFrom`, `landHand` | 17u |
+| `walkOff: true` | says when it went off an edge with no jump | `offEdge` | 17v |
+| `hillSlide: true` | sits down and slides where a slope is too steep to stand on | `sliding`, `steep` | 17x |
+| `traction: true` | minds slippery ground: slower to start, stop and turn, and it can go down | `slip`, `slipped` | 17y |
+| `brace: true` | feels the floor it rides speed up, turn or drop, and a quake you set | `bracing`, `braceDir`, `tremor` | 17z |
+| `gripSlip: true` | holding on, a first hit or a spent breath takes one hand off and a second lets go; `kickOff: true` names a kick off a hang | `slipHand` | 19 |
+| `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS` | `doing`, `action` | 11c, 17b |
 
-**PlatformMap** (side-scrollers; 2.5D in tilted views): tiles on the x/z plane, top row first.
-- `new E.PlatformMap({ rows, legend, types })`. `types[id] = { kind, style, side, top, line, mat }` (`mat`: any material for a solid tile's face). Example: `rows: ['      ?    ', '   ===     ', '@  g   ^^  ', '###########']`, `legend: { '#': 1, '=': 2, '?': 3, '^': 4, '@': 'hero', 'g': 'walker' }`, `types: { 1: { style: 'ground', side: '#8a5a32' }, 2: { kind: 'oneway' }, 3: { style: 'bonus', side: '#e8a830' }, 4: { kind: 'hazard' } }`. Kinds: `'solid'` (default), `'oneway'` (jump up through), `'ladder'`, `'slope'` (`dir: 1` rises to the right, `-1` to the left; `from` / `to` heights 0..1 for gentle slopes), `'hazard'` (spikes, lava), `'deco'`, `'back'` (background wall). Styles: `'stone'` (`moss`) `'brick' 'wood' 'metal' 'ground'` (`flower`) `'block' 'pipe' 'bonus' 'plank' 'spikes' 'ladder' 'liquid' 'plain'`.
-- Spawns: `find(tag)` gives `{ x, z }` with z = the bottom of that cell (feet). Standing on the ground means z = the top of the floor tiles (`level.groundBelow(x, z)`, which returns `null` over a pit), not z = 0. `cell(cx, cz)` / `set(cx, cz, id)` count cz from the bottom row. `slopeZ(cx, cz, x)`, `touching(body, 'hazard')`, `cellsTouching(body, kind)`, `groundBelow(x, z)`, `solidAt(x, z)`, `move(body, dt, solids)`, `bounds(view)`, `draw(r)` (call first, after `r.sky`), `width`, `height`.
+**Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
+Built in: coyote time, jump buffering, a jump as high as the button is held, slopes, ladders, dropping through one-ways (down + jump). Read `onGround`, `jumped`, `landed`, `facing` (1 | -1), `air`, `climbing`, `hitWall`, `bumped`.
+`solids` are moving platforms you move yourself, `{ x, z, w, h, vx, vz }`; riders are carried.
 
-## Movement and physics
-**Platformer** (side-scroller character): `const hero = new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800, airJumps: 0, wallJump: false, dash: 0 })`.
-- Each update: `hero.update(dt, level, game.input, movingPlatforms)`. For enemies pass `{ x: -1..1, jump, jumpPressed, up, down, dash }` instead of the input.
-- Read: `onGround`, `jumped`, `landed`, `facing` (1 or -1), `air`, `climbing`, `hitWall`, `hitCeiling`, `bumped` (`{ cx, cz, id }` of a block hit from below). Methods: `knock(dir)` (a shove, a hop and .3 s of stun: Hits, below), `rigState(extra)` (feed it to `rig.update`).
-- Built in: coyote time, jump buffering, variable jump height (let go early for a short hop), slopes and small steps (sticks to the ground going down), ladders (up / down), drop through one-way tiles (down + jump), optional double jump, wall jump and dash.
-- Further moves, each on request: `crouch` (down: half as tall, it crawls), `ledge` (catches a ledge falling past it; up climbs), `wallCling`, `momentum` (slopes, a roll, a charged dash); tile kinds `'water'` (it swims), `'rope'` (up grabs it), `'bars'` (it hangs and travels), grip `friction` (ice .15), `carry` (a conveyor), `bounce` (a spring), `crumble` and `respawn` (`level.update(dt)` each step); `hero.swingFrom(x, z)` (a grapple: a pendulum, jump lets go); draw `level.drawWater(r)` after the actors. State: `crouching`, `hanging`, `clinging`, `swimming`, `onRope`, `onBars`, `swinging`, `rolling`; `rigState()` poses them.
-- Acrobatics, on request (`acrobatics: true`, or `{ dive: false }` to leave one out): `chain` (a jump within .22 s of landing is higher: a double, then at a run a triple with a somersault), `long` (down then jump at a run: low and far), `backflip` (down then jump standing still: high and backward), `turnflip` (a jump out of a turn at speed: high, with a twist), `slam` (down in the air: it hangs, then drops fast; `slammed` is true the step it lands, a crumbling tile breaks at once, a jump as it recovers is higher), `dive` (the dash button in the air, or on the ground for a body with no dash; with a dash of its own, down + dash: forward and flat into a belly slide half as tall; a jump rolls out of it, a wall at speed is `bonked`). Read `trick` (`'double' | 'triple' | 'long' | 'backflip' | 'turnflip' | 'slam' | 'dive' | 'slide' | 'rollout'` or null), `jumpN` (1 to 3), `skidding`. Tune `chainBoost` (`[1.15, 1.32]` of `jump`), `longSpeed` (`run * 1.9`), `diveSpeed` (`run * 1.6`), `slamSpeed`, `slideGrip` (300). With `momentum`, down is its roll, so there is no long jump or backflip.
-- Lively, on request (`lively: true`, or `{ fidget: false }` to leave one out): reactions that show without changing how the body moves. `push` (walking into a wall on the ground it leans on it: `pushing` is the wall's side, 1 or -1), `teeter` (stopped with half its feet over a drop it wheels its arms: `teetering` the drop's side), `look` (up held standing still: `looking`; scroll the camera up on it), `fidget` (left alone it counts `idle` seconds and `fidget` names what it does: `'glance'` at 4 s, `'stretch'`, `'tap'`, then `'sit'` and `'doze'` where there is room; any input wakes it; `fidgetWait: 4` sets the start), `land` (a landing squashes by how fast it fell; `falling` counts the seconds of a fall, it flails past half a second, and `landedHard` is true the step it lands from one longer than `hardFall: .7`: shake the screen), `wall` (with `wallJump`: `wallSliding` is the wall's side while it slides down one, hand and foot on it, and a wall jump kicks off instead of flinching), `head` (its head looks up as it rises and down toward its landing, down a drop or a wall it slides on, up or down with up or down held, and left alone about it and out at the player: it is the rig's `lookAt`, so yours wins and `lookAt: null` holds it ahead). `rigState()` poses them all. A game can ask the rig for the same poses itself (they are this section's: an engine that leaves the Platformer out has none of them, and says so): `push` and `wallslide` (the distance to the wall ahead of the body's middle), `teeter` (1 a drop ahead, -1 behind), `look`, `stretch: 0..1`, `tap`, `sit`, `doze`, `flail: 0..1`, and those the ground views' body adds: `balance` (the arms out wide, tipping as it goes), `pant` (bent over, the hands on the knees) and `pull` (leant back, both hands holding on: the distance to the block; with `push` or `pull`, `gripZ` is the block's top above the feet, and at a low one it stoops to it).
-- Hands, on request (`grab: true`): `hero.take(thing)` picks up a box within reach of its side (6; `take(thing, 12)` reaches further; the box is `{ x, z, w, h }`, x its middle and z its foot: a crate, a bomb, a stunned enemy's body) and returns true when it took hold. It lifts the thing over its head (`holding` is the thing, `lifting` true for the .3 s that takes), then runs at `holdSpeed: .8` of its run, still jumps, and does no trick, crouch or climb. `hero.toss()` throws it ahead (straight up with up held or `{ up: true }`; `{ vx, vz }` your own speed) and returns it; `hero.putDown()`, or down on the ground, sets it down just ahead (behind when a wall or another solid is in the way; null with no room; `grab: { down: false }` keeps the key out of it). A ledge caught, a ladder, water and a knock let go of it. The thing has `heldBy` while held and is not solid then, so it can stay in the `solids` you pass; thrown, it has `thrown` (the thrower) and its speed in `vx`, `vz`: its fall and flight are yours (`level.move(thing, dt)` after your gravity does a box). A thrown `E.Platformer` flies on that speed with no input until it lands or meets a wall, and `crashed` (its thrower) is set that one step: hurt it there. `threw` is true the step after a throw. Numbers: `holdZ` (how high over its feet the thing rides: its height × 1.3 + 1, over a rig's head), `tossSpeed` (run × 2.3), `tossUp` (jump × .45). `rigState()` poses it; the rig's own keys are `hold: [ahead, up, halfWidth, height]` (the thing from the feet, in world units) and `toss: 0..1`.
-- Hits: `hero.knock(from, o)` lands a hit on it and returns true when it landed (`from`: who or what hit it, anything with an x, or the way it is thrown, -1 or 1; it is shoved back with a hop, turns to the blow and flinches without control for `stun: .3` s, or `{ down: true }` throws it down: it lands on its back, slides to a stop, lies `lie: .35` s and gets up by itself, at once and quicker on a jump press; `speed`, `up`, `mercy: .6`, `turn: false`, `force: true`). `hero.invulnerable` is true while it flinches, while it is `downed`, and for the `mercy` seconds after it has control again: `if (!hero.invulnerable && touching) { hp--; hero.knock(enemy); }`. A hit lets go of a ledge, a rope, bars, a wall, a swing, a ladder and whatever it carried, and ends a roll, a charge, a dash, a trick and a chain of jumps; a carried body takes none. In water a hard hit only dazes it; a spring it lands on throws it back onto its feet. The old call, `knock(dir, speed = 130, up = 170, stun = .3)` with a number, always lands and leaves no mercy. `rigState()` poses the flinch, the fall and the get-up; a game that moves the body itself clears the knock (`hero.downed = false; hero.mercy = 0`).
-- Stomps: `hero.stomp(thing)`, each step for each `{ x, z, w, h }` it may land on, is true (`'stomp'`, or `'slam'` out of a slam) on the step it comes down on the thing's top, and springs it off as high as a jump (a short hop with jump let go; `{ bounce: 1 }`): `if (hero.stomp(f)) hurt(f); else if (!hero.invulnerable && E.overlapBox(hero, f)) { hp--; hero.knock(f); }`. A jump pressed as it lands jumps off the head (with acrobatics the chain's next). `stomped` on that step, `stompN` in a row.
-- Twirls: `hero.twirl()` (or an input action named `twirl`, or an intent's `twirlPressed`, or with `twirlSpin: true` a quick full turn of the stick: no button of its own; `twirlSpinTime` .55 s, `twirlSpinRim` .7) whirls it round for .45 s, arms out, moving as ever; the first one in the air lifts it (half a jump, `twirlLift`; once until it stands, stomps or holds on again). A jump made in one (or a twirl within .1 s of a jump) is a spin jump: 1.14 times as fast (`twirlJump`; 0: a plain jump), whirling and falling slowly (`twirlFall`: .5 of its jump speed) until it lands. `hero.twirlHit(thing)`, each step for each `{ x, z, w, h }`, is true once a twirl for a thing in reach (8, `twirlReach`): `if (hero.stomp(f) || hero.twirlHit(f)) hurt(f); else if (!hero.invulnerable && !hero.twirling && E.overlapBox(hero, f)) { hp--; hero.knock(f); }`. `twirling` while it is on (`'jump'` in a spin jump), `twirled` on the step it starts (`'twirl'`, `'lift'` or `'jump'`).
-- Moving platforms: `{ x, z, w, h, vx, vz }` boxes you move yourself and pass as `solids`; riders are carried.
+| Option or call | What the body does | Read, set | Section |
+|---|---|---|---|
+| `airJumps: 1`, `wallJump: true`, `dash: 240` | jumps again in the air, off walls; dashes | | 16b |
+| `crouch: true` | down: half as tall, it crawls | `crouching` | 16c |
+| `ledge: true`, `wallCling: true` | catches a ledge; holds on to a wall | `hanging`, `clinging` | 16c |
+| `momentum: true` | slopes speed it up, down rolls, down + jump charges a dash | `rolling` | 16c |
+| `acrobatics: true`, `lively: true`, `grab: true` | the Mover's, by the same names; down is its crouch, the dash button its dive, `take()` a box `{ x, z, w, h }` | `trick`, `looking`, `holding` | 16c |
+| tiles `'water'`, `'rope'`, `'bars'`; `swingFrom(x, z)` | swims; climbs; hangs and travels; swings from a point | `swimming`, `onRope`, `onBars`, `swinging` | 16c |
+| `knock(from, o)`, `stomp(thing)`, `twirl()`, `twirlHit(thing)` | as the Mover's | `invulnerable`, `stompN`, `twirling` | 16d, 16e, 16f |
+| `gripSlip: true`, `kickOff: true` | as the Mover's: a hand slips before the hold fails, and a kick off a hang is named | `slipHand` | 16g |
 
-**Body** (top-down / isometric / brawler): `new E.Body({ x, y, r: 5, friction: 0, bounce: 0, gravity: 700 })`. Set `vx`, `vy`, then `body.update(dt, map)`. Also `push(ix, iy, iz)` (knockback), `jump(v)`, and `onGround`, `z`, `groundZ`, `hitWall`, `landed`, `bounced` (hit the ground and bounced: dust, a thud), `riding` (the solid shape under its feet, or null). Walls lower than your feet are walkable, so bodies can jump onto blocks.
-
-**Mover** (third person): `const mover = new E.Mover({ x, y })`; `mover.update(dt, map, game.input)` (input `'THIRDPERSON'`) or an AI's `{ move: [dx, dy], sprint, crouch, jumpPressed }`: it sprints, sneaks, climbs, vaults, leaps gaps, hops down and rolls; `cut: .45` makes a jump as high as its button is held (a tap is a hop, the Platformer's `cut`; an AI holds it with `jump: true`, and jumps whole when its intent leaves `jump` out); `airSteer: true` keeps its speed in the air and steers it by what it committed to (a sprint's jump is a sprint long, the stick bends its flight and pulled back brakes it, let go it flies on at `airDrag`; its facing comes round at `airTurn` and `rigState().steer` says how far the stick is from it; `E.Mover.STEER`: each acrobatic move's share); `landBySpeed: true` lands as hard as the speed it met the ground with, on one curve (`rigState().land`, 0 to 1.5, by the drop that speed is worth: nothing under `landFrom`, 3; a hand to the ground from `landHand`, 64, and landed on the move the roll; a whole jump is .5 and run through); `walkOff: true` says when it has gone off an edge with no jump (`offEdge`, and `rigState().offEdge`, while it falls free); `bonk: true` has it bounce off a wall it meets flat out, sit down hard and shake it off (`bonking`: `'back'`, `'sit'`, `'shake'`; `bonked` on the step; `bonkAt`, `bonkBack`, `bonkUp`, `bonkSit`, `bonkShake`); `climbAny: true` climbs any wall (jump at it; up the screen is up the wall; jump leaps up, crouch lets go; `mover.wall`, `map.wall(from, dir)`), `glide: true` glides (jump again in the air; `lift`: an updraft), `staminaMax: 100` (climbing, gliding and sprinting spend `mover.stamina`), `acrobatics: true` has the Platformer's jump family by the same names (`chain`, `long`, `backflip`, `turnflip`, `slam`: crouch is its down; `mover.dive()` on a button of yours; and `wallkick`: jump in the air at a wall; `trick`, `jumpN`, `slammed`, `bonked`), `grab: true` gives it hands (`mover.take(thing)`: an `E.Body` or another Mover in reach, lifted over its head; `mover.toss()` or `toss({ dir, speed, up, at: [x, y, z] })`; `mover.putDown()`, or crouch; `holding`, `lifting`, `threw`; the thing's `heldBy`, `thrown`, `crashed`; `holdZ: 33 * the rig's size`), `lively: true` has it show what it is doing besides moving, with no change to how it moves (or `{ fidget: false }` to leave one out: `push`, run head-on at a tall wall it leans in and shoves: `pushing` is the face, `map.wall`'s; `teeter`, stopped at the very edge of a drop it sways and wheels its arms: `teetering` is `[dx, dy]` toward the drop; `balance`, along a top one cell wide it holds its arms out: `balancing`; `tired`, out of stamina it stands bent over until most of its breath is back: `panting`; `fidget`, left alone it glances, stretches, taps, then sits and dozes where there is room: `idle`, `fidget`, `fidgetWait: 4`; `fall`, a fall past half a second flails: `falling`; `head`, its head leads a turn, follows a jump, looks down a drop and at its feet on a beam, and about it when left alone; `dropMin: 8` is how deep a drop counts); `mover.knock(from, o)` lands a hit on it (`from`: who or what hit it, anything with x and y, or the way it is thrown, an angle or `[dx, dy]`; it is shoved back with a hop and flinches without control for `stun: .3` s, or `{ down: true }` throws it flat on its back, it lies `lie: .35` s and gets up by itself, at once and quicker on a jump press; `speed`, `up`, `mercy: .6`, `turn: false`, `force: true`; it returns false when the hit missed: `mover.invulnerable` is true while it is knocked, for the `mercy` seconds after, and in a roll's safe part; `stun`, `downed`, `mercy`); `mover.dodge(dir, dist)` rolls (it stops at walls, the map's edge and water, as `mover.play('roll', { dir, dist })` does); `mover.inHazard` (it came down in deep water or a pit: `mover.respawn()` puts it back on `lastSafe`); `swim: true` and deep water is open to it (or `swim: ['water', 'swamp']`, the floor tags): it swims at the surface, walks out at a level shore, and a jump press climbs a low bank (`swimReach: 26`) or hops (`mover.swimming`; `mover.splash` 0..1 as it goes in or comes out; `swimSpeed`, `swimFast`, `tire.swim`); `ledge: true` and a jump that falls just short of a top is caught: it hangs from the lip, shimmies along it and round corners, pulls up (stick toward the wall, or jump), lets go (stick away, or crouch) and lowers itself off an edge it walks over (`mover.hanging`: the face; `mover.caught` on that step; `shimmySpeed`, `{ lower: false }`, `{ mantle: false }`, `tire.hang`); `mover.stomp(thing)`, each step for each `{ x, y, z, r, h }` it may land on, is true (`'stomp'`, or `'slam'`) on the step it comes down on the thing's top and springs it off (`{ bounce: .8 }`; a full jump with jump pressed as it lands), the fall forgotten (`stomped`, `stompN` in a row); `mover.twirl()` (or an input action named `twirl`, or an intent's `twirlPressed`) whirls it round for .45 s, arms out, moving as ever, and the first one in the air lifts it (half a jump, `twirlLift`); a jump made in one is a spin jump, higher (`twirlJump`: 1.14 times as fast; 0: a plain jump), whirling, slow to fall (`twirlFall`) and soft to land; `mover.twirlHit(thing)` is true once a twirl for each `{ x, y, z, r, h }` within reach (8, `twirlReach`; `twirling`, `twirled`); `shove: true` and it pushes and pulls the solid shapes a game marks `sol.pushable = true` (a number: its share of the speed): run head-on at a face and it leans in, then the block slides along its own axis, the body behind it (`shoveDelay`: .25 s, `shoveSpeed`: 30); with an input action named `pull` held (an intent's `pull: true`) at a face it faces, the stick away drags the block after it and the stick toward pushes at once; the block stops at a wall, a drop, a step up, deep water and another solid (`mover.shoving`: the solid, or null; `pulling`; `shoveStep`: how far it went this step; `{ pull: false }`; `{ grid: 16 }`: whole steps); `mover.swingFrom(x, y, z)` hangs it from a point on a rope (a grapple's hook, a ring, a vine; true when it took hold): in the air it swings as a weight on a rope, the stick pumps it, a jump press lets go with its speed and a hop, a crouch press just lets go (`mover.release(up)` is yours), and so do its feet coming down (`swinging.keep = true` keeps it tied); on its feet it walks and jumps as far as the rope lets it; a 4th argument `len` shorter than the distance reels it in and up off the ground, and a game writes `swinging.len` (a climb) and `swinging.x`, `y`, `z` (a moving hook) as it likes (`mover.swinging`: `{ x, y, z, L, len, taut }`, or null; `swingPump`, `swingReel`: 60 a second, `swingHop`, `swingZ`: its hands over its feet, 33; `tire.swing`); draw the rope from the point to `rig.hand('R')`; `poles: [{ x, y, z, h, r }]` names the poles it climbs (a post, a mast, a tree's trunk: where it stands, its foot's height 0, how tall, its radius 2; the list draws nothing and makes nothing solid): a jump at one takes hold of it (`mover.onPole`: the pole, or null; `caught` on that step), up climbs (`climbSpeed`), down slides to the floor (`poleSlide`: 80), left and right go round it (`poleTurn`: 3 radians a second), a jump press kicks away at a run and keeps that speed as far as the next pole, a crouch press lets go; up held at the top takes it over onto it (`mover.perched`), where the stick turns it, a jump press leaps (`poleLeap`: 1.2 of a jump; straight up comes back down onto the perch) and a crouch press lowers it back; a fall onto a top perches too (`pole.perch = false`: a top that is none); a pole the game moves takes it along, and `mover.onPole = null` makes it let go (`tire.pole`; an intent's `move` is `[round, down]` there; the rig state's `pole`, `poleSlide`); `rails: [{ x, y, z, x2, y2, z2 }]` names the rails it goes under hand over hand (monkey bars, a rope between two posts: its two ends and the height its hands hold it at, `z2` the far end's; the list draws nothing and makes nothing solid): a jump up into one takes hold of it (`mover.onRail`: the rail, or null; `caught` on that step), the stick along it takes it hand over hand (`railSpeed`: 34) to its end, a jump press swings it off at a run and it keeps that speed as far as the next rail, or back onto this one further on, a crouch press drops it, and where the floor comes up to its feet it stands; a rail the game moves takes it along, and `mover.onRail = null` makes it let go; a rail with `slide: true` is a line it slides down, a zip line (the slope speeds it toward the lower end, no faster than `railSlide`: 150, or `slide: 200` for that line's own top speed; the stick does not move it; it flies off the line's end with its speed, lands running where the floor comes up to its feet, a wall stops it, a jump press swings it off no slower than it slid and a crouch press drops it with its speed) (`tire.rail`; the rig state's `swing` and `swingMove`, its pace); `rig.update(dt, mover.rigState())`; `mover.play('takedown', { other })`, your own `E.ACTIONS`; an entry that does not move the body (a drink, a door, a wave: beats, a pose, a mask, what ends it) goes on over its own step (`mover.doing`), and its rig state names it. Stealth: `E.sees(guard, hero, { map })` → `{ seen, exposure }`, `E.hears`, `new E.Suspicion()` (`update(dt, seen, hero)` → `'calm' | 'notice' | 'search' | 'alert'`), `r.sightCone(guard, { map })`, `r.marker(x, y, z, { label })`.
-- **A body with weight** (`analog: true`, the full engine; a 3D platformer's hero in a ground view): `const hero = new E.Mover({ x, y, analog: true })`, drawn with `rig.update(dt, hero.rigState({ ground: (x, y) => map.heightAt(x, y) }))`. Its speed follows the stick's push from a creep to `run`, and the sprint trigger's travel on to `sprintSpeed` (an input action named `walk`, held, is half a stick on a keyboard). It gathers speed and brakes (`analogAccel: 340`, `analogBrake: 420`), turns in an arc at a run (`analogTurn: 7`), skids out of a run thrown the other way (`skidding`), leans and banks, and its rig walks and runs the natural gait (Humanoid, below). Swimming, shimmying and pushing follow the stick too. On request: `hero.lock = guard` (its face stays on a thing as it moves round it; `null` lets go; `lockSpeed: .72`), `limp` (0..1, yours to set from its health: slower, and past a half no sprint), `wade: true` (it wades, slower, on open floor tagged `'shallows'`; `wading`), `crawl: true` (crouched, it goes on hands and knees; `crawling`), `notice: [things]` with `lively: true` (its head turns to each as it comes by; `noticed`). `stepDown` (any `E.Body`: how deep a step it walks down with no fall; `step` is how high a one it walks up): both at the height of your stairs.
-
-**Attack** (melee timing for swords, punches, kicks): `const slash = new E.Attack('slash')` (a move from `E.MOVES`, optionally with overrides: `new E.Attack('thrust', { reach: 10 })`) or a spec `{ a0, a1, z0, z1, reach, wind, active, recover }`. `if (input.buffered('attack') && slash.start()) input.consume('attack')`; `slash.update(dt)` (returns the phase that just began); `slash.hits(enemies, e => E.inArc(hero, facing, e, 22, 1.4), e => {...})` hits each target once per swing during `'active'` (moves wait until `hitAt: .35` of the swing, so hit-stop freezes the strike, not the wind-up); `rig.update(dt, { ..., attack: slash.state })`. Also `busy`, `active`, `cancel()`. **Combo**: `const combo = new E.Combo(['jab', 'cross', 'hook', 'uppercut'], { window: .3 })` (names, specs or Attacks); `combo.press()` starts or chains the next hit; `update`, `hits`, `state`, `step` work the same. **Knockback**: `E.knockback(attacker, target, 160, up)` pushes a Body (or anything with vx / vy) away.
-
-**Bullets**: `const shots = new E.Bullets(game, { plane: 'ground' | 'side' })`; `shots.fire({ x, y, z, vx, vy, vz, r: 2, team: 'player', color, life, dmg, pierce, sprite })`; `shots.burst(base, E.pattern.spread(angle, n, arc, speed))`; `shots.update(dt, map)`; `shots.hit(targets, (b, t) => {...}, 'player')`; `shots.draw(r)`; `shots.clear(team)`. Patterns: `E.pattern.dir(angle, speed)`, `aim(a, b, speed)`, `aimSide(a, b, speed)`, `spread(angle, n, arc, speed)`, `ring(n, speed, offset)`. In side view the second number of a pattern velocity is vz.
-
-**Helpers**: `E.dist(a, b)`, `E.angleTo(a, b)`, `E.arc(a, b, gravity, { apex | time | speed })` → `{ vx, vy, vz, t }` (a throw that lands at b: a lob, a grenade), `E.overlap(a, b)` (circles x, y, r), `E.overlapBox(a, b)` (side boxes x center, z feet, w, h), `E.inArc(a, facing, b, range, halfAngle, dz)` (melee cone; `dz` limits the height difference), `E.rand(a, b)`, `E.randInt(a, b)`, `E.pick(list)`, `E.chance(p)`, `E.prune(list, fn)`, `E.store.get(key, fallback)` / `set(key, value)` (save data), `new E.FlowField(map)` (`update(tx, ty)` or `update([[x, y], ...])`: the nearest; `dir(x, y, tx, ty)` walks around walls and `map.solid` shapes), math `clamp lerp approach ease.* angDiff approachAng rng(seed) noise2 hex shade mix`; `E.version` (the release) and `E.versionLabel()` ('v0.7.0 · a1b2c3d 2026-10-07': show it on a title or a debug screen).
+## Fighting (11, 18)
+```
+const slash = new E.Attack('slash' | spec, overrides);  if (input.buffered('attack') && slash.start()) input.consume('attack');
+slash.update(dt) -> the phase that began ('active': play the swing);  slash.hits(targets, t => E.inArc(hero, facing, t, 22, 1.4), t => {...}) each target once a swing;  slash.state for the rig
+new E.Combo(['jab', 'cross', 'uppercut'], { window: .3 })   press() starts or chains; update, hits, state as an Attack's
+E.MOVES   slash backslash overhead rising thrust spin plunge twohand | jab cross hook uppercut haymaker elbow | kick roundhouse sweep flyingkick knee axekick | cast throw bash claw
+          a spec: { a0, a1, z0, z1, reach, wind, active, recover, hand, spin, kick, lunge, hop, crouch, lean, twist }; give every character its own moves
+E.knockback(from, target, speed, up); E.inArc(a, facing, b, range, halfAngle, dz); E.targets(from, list, { range, arc, dz, sight: map }) -> [{ target, d, angle }] nearest first
+const shots = new E.Bullets(game, { plane: 'ground' | 'side' });  shots.fire({ x, y, z, vx, vy, vz, r: 2, team, color, life, dmg, pierce, sprite });  shots.update(dt, map); shots.draw(r)
+shots.burst(base, E.pattern.spread(angle, n, arc, speed)), also dir, aim(a, b, speed), aimSide, ring(n, speed, offset);  shots.hit(targets, (b, t) => {...}, 'player'); clear(team)
+```
+**Stealth** (17d): `E.sees(guard, hero, { map, range: 120, fov: 1.6 })` -> `{ seen, d, angle, exposure }`, `E.hears(guard, { x, y, z, loud: 80 }, map)` -> 0..1; `const mind = new E.Suspicion()`, each step `mind.update(dt, seen, hero)` ->
+`'calm' | 'notice' | 'search' | 'alert'`, with `mind.last`; `r.sightCone(guard, { map, range, fov })` draws what the guard sees.
 
 ## Characters
-**Humanoid** (knights, heroes, soldiers, zombies): `new E.Humanoid({ size: 1.3, build: 'chibi' (default) | 'heroic' (tall) | 'bulky' (brawlers, bosses) | 'skeleton' (tint with colors.bone), weapon: 'sword' (the default) | 'gun' | 'staff' | null (fists) | a game's own (`E.Humanoid.weapon(id, { length, rest, draw(w) })`; `.hat(id, draw)`, `.pose(id, (J, w) => ...)`; `draw: { under, over }`; state `tilt`, `roll`), outfit: 'shirt' | 'tunic' | 'robe' | 'coat', hair: 'short' | 'spiky' | 'long' | 'ponytail' | 'bald', hat: 'cap' | 'pointed' | 'helmet' | 'band' | 'crown' (or { style, color }), sleeves: 'short' | 'long' | 'none', armor, hood (in colors.hair), cape: { len: 6, width: 5, seg: 2.5 }, eyeGlow, hunch, lean, style: 'hd' (default) | 'classic' (stick figures for huge crowds), colors: { skin, hair, cloth, coat, pants, boot, belt, trim, glove, cape, capeIn, metal, plate, hilt, eye, iris } })` (`metal` colors the weapon, `plate` the armor, defaulting to `metal`).
-- `rig.update(dt, { x, y, z, vx, vy, facing, dash, hurt, air, point, aim, attack })`. `facing` is an angle (side view: 0 = right, `Math.PI` = left). `air: true` tucks the legs for jumps; `point: true` holds a gun forward; `aim` tilts it (radians, + = up: `aim: .8` shoots diagonally up, `Math.PI / 2` straight up).
-- **Looking at things** (`lookAt`, the full engine): `rig.update(dt, hero.rigState({ lookAt: coin }))` turns the hero's head to a coin, a door, whoever is speaking; `guard.update(dt, { x, y, z, facing, lookAt: hero })` makes a guard's head follow the hero. `lookAt` is a thing (`{ x, y, z }`: one with a height `h` is looked at near its top, another rig at its head), a world point `[x, y, z]`, a ground direction `[dx, dy]`, `{ yaw, pitch }` in radians (yaw + toward the right hand, pitch + up) or `'camera'` (out at the player). The head eases there, and back when the key is gone (about a third of a second), as far as a neck turns: 72 degrees to a side, 40 up, 34 down. For something behind, it looks over the shoulder the camera sees. Only the head turns (the face, hair, ears and hat with it; no joint moves), so it goes with every pose, attack and move, and it lets go by itself in a roll, a crawl, a swim, a flinch, on the ground and while a motion clip plays. `rig.headYaw` and `rig.headPitch` say where the head is turned now. A lively body turns its head by itself (its reaction `head`); your `lookAt` wins.
-- **The natural gait** (the full engine): `gait: true` in the state, as the rig's own option, or `E.style.gait = true` for a whole game: opposite arm and leg, feet that stay where they are planted at any speed, a run with both feet off the ground. An analog Mover's `rigState()` asks for it. With it, all from the state: `halt: true` (braking, it ends on both feet), `tired` and `limp` (0..1), `wade` (how deep it stands in shallow water: it is drawn cut at the surface), `sheathe: true` (its blade at its hip, the hand free for a talk or a chest). With any walk: `lean` and `bank` (radians, forward and toward its right hand), `ground: (x, y) => height` (each foot stands on its own step, the hips ride smoothly).
-- **Moves** (`E.MOVES`, use them instead of hand-made specs; every one has anticipation, a committed strike with lunge / step / lean / twist, follow-through and a clean return to the stance, on every build and in every view):
-  - blades and clubs: `slash backslash overhead rising thrust spin plunge twohand`;
-  - fists: `jab` (left hand) `cross hook uppercut haymaker elbow`;
-  - kicks: `kick roundhouse sweep flyingkick knee axekick`;
-  - other: `cast` (both hands) `throw bash claw`.
-  Give each character its own set (a knight: `overhead`, `thrust`, `spin`; a mage: `cast`; a monk: `jab`, `cross`, `roundhouse`; a boss: `haymaker`, `sweep`). `E.move('uppercut', .5)` is the attack state of any move at any moment (previews, cutscenes).
-- `attack: { spec, phase: 'wind' | 'active' | 'recover', u: 0..1 }`, spec `{ a0, a1, z0, z1, reach, r0, r1, hand, rel, blade, spin, kick, plane, lunge, hop, crouch, lean, twist, hold }`. Angles are relative to facing (+ = right hand side). `rel: true`: heights relative to the shoulder and reach scaled by arm length (kick heights as a share of hip height). `r0`/`r1`: reach that extends (thrusts, jabs). `hand: 'L' | 'both'`. In side views horizontal swings turn into the screen plane (a Castlevania chop) by themselves; `plane: 'side' | 'ground'` (or the rig option `swingPlane`) chooses. `lunge` steps into the strike (body motion in local units, clamped to -4..5; to move the character itself, add speed to your body), `hop` lifts the body, `crouch` dips in the wind-up, `hold` is how long the end pose holds (share of recover). You time the phases.
-- In steep ground views (threequarter) rigs and Blobs are drawn from a lower, sprite-like angle so faces show, like SNES RPG sprites (`charView: false` turns it off for one rig, `E.style.charPitch = false` for all).
-- Faces (eyes with catch-lights, brows, mouth), a cheated 3/4 turn toward the camera in side views (`cheat: .5`, 0 turns it off) and hair layers are automatic. `face: { eyes: 'big' (anime / Mana style), bangs: 0..1 }`.
-- Poses: `rig.update(dt, { ..., pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' })` (they blend in and out), `'block'` (weapon upright across the body), `'die'` (a stagger, then the body topples), `expr: 'smile' | 'shout' | 'angry' | 'wince'` (faces and portraits), `run: 0..1` (run in place), or `down: 0..1` to lie a defeated body flat. `stance: 'guard'` keeps fists up while walking (brawlers; the free hand guards the chin during punches), `stance: 'ready'` holds the weapon forward. `climb: true` with `vz` climbs a ladder hand over hand (`Platformer.rigState()` passes both). Traversal: `crouch` (a sneaking gait), `sprint` (a lean), `hang` with `hangZ` (hands on an edge that high above the feet), `flip: 0..1` (a roll; below 0 it turns backward; with `aerial: true` it turns about the body's middle in the air, `tuck: 0..1` how tight, `spin` radians of twist), `land: k` (a heavy landing); `mover.rigState()` sets them. Every wind-up starts from the rig's current pose, so chained hits and hand changes never snap. Idle rigs breathe and shift their weight by themselves.
-- `rig.draw(g, ox, oy, view)` inside `r.actor`, `rig.drawSmear(r)` (a glowing trail along the real blade, fist or foot path, in every view), `rig.debug(r)` (skeleton), `rig.layers()` (what poses it now, for a tool: `[{ name, layer, w }]`, the layers `E.Humanoid.LAYERS`; `rig.layers(true)` every name, the ones that are off at 0), `rig.play(name)` (an action on the figure alone, only to be seen: an entry of `E.ACTIONS`, `E.Action`'s options; `rig.action`), `rig.snap(state)` (exactly that state's pose now, with nothing left of what it did before: every weight, spring, blend and clip emptied; for a respawn, a cut, a figure out of a pool, and before a blow that must leave the hand as from a stand), `rig.kick(v)` (squash and stretch), `rig.hand()` and `rig.tip()` (world points to spawn bullets from), `rig.worldOffset(p)` (where a point in the rig's own frame, such as a joint in `rig.J`, sits from its feet: to draw or spawn at any joint), `rig.lastView` (the view it last drew with), `rig.solvePose()` (sets `rig.J` from its state each step: wrap it on one rig to move joints).
-**Blob** (slimes, rabbites, bats, imps, round monsters): `new E.Blob({ R: 6, colors: { dk, base, lt, spec, eye, pupil }, ears: 'rabbit' | 'cat', horns: true, wings: true, feet: true, tail: true, mouth: true | 'fangs', face: 'front' })`, `update(dt, { squash: -0.4..0.4, look: [dx, dy], squint, walk: 0..1, flap: 0..1 (wing speed; 0 folds them), hang: true (roost upside down) })`, `kick(v)`, `draw(g, ox, oy, view)`. Mix the parts for a bestiary: `wings` + `mouth: 'fangs'` is a bat, `ears: 'rabbit'` + `feet` a Mana rabbite, `horns` + `tail` an imp.
+**Humanoid** (11)
+```
+new E.Humanoid({ size: 1.3, build: 'chibi' | 'heroic' | 'bulky' | 'skeleton', weapon: 'sword' | 'gun' | 'staff' | null, outfit: 'shirt' | 'tunic' | 'robe' | 'coat', sleeves: 'short' | 'long' | 'none',
+  hair: 'short' | 'spiky' | 'long' | 'ponytail' | 'bald', hat: 'cap' | 'pointed' | 'helmet' | 'band' | 'crown', armor: true, hood: true, cape: { len: 6, width: 5 }, eyeGlow: '#ff4030', hunch, lean,
+  face: { eyes: 'big', bangs: 0..1 }, style: 'hd' | 'classic' (stick figures for a crowd),
+  colors: { skin, hair, cloth, coat, pants, boot, belt, trim, glove, cape, capeIn, metal, plate, hilt, eye, iris } })
+rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover or a Platformer says all it does; or by hand { x, y, z, vx, vy, facing, air, hurt, dash, attack, point, aim, ... }
+  attack    an Attack's or a Combo's state
+  pose      'cheer' | 'cast' | 'guard' | 'block' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die';  expr: 'smile' | 'shout' | 'angry' | 'wince';  stance: 'guard' (fists up) | 'ready'
+  point     true: a gun held out, aim tilts it (radians, + up);  run: 0..1 in place;  down: 0..1 lying;  climb: true with vz
+  lookAt    a thing, [x, y, z], [dx, dy], { yaw, pitch } or 'camera': the head alone turns there and eases back (11b)
+  gait      true (or E.style.gait): the natural walk and run;  with it limp, tired, wade, halt, sheathe;  with any walk lean, bank, ground: (x, y) => height (each foot on its own step)
+rig.draw(g, ox, oy, r.view) inside r.actor;  rig.drawSmear(r) the blade's trail;  rig.hand(), rig.tip() -> world points;  rig.snap(state) that pose at once, nothing left of the last;  rig.kick(v)
+rig.play(name): an action on the figure alone, only to be seen (11c): E.ACTIONS.wave = { beats: [['up', .2], ['shake', .6]], mask: 'arm', pose(J, w, rig, A) {} }
+rig.J (joints), rig.worldOffset(p), rig.clips.play(name) (captured motion: docs/CLIPS.md);  your own: E.Humanoid.pose(id, (J, w) => {}), .weapon(id, { length, draw(w) }), .hat(id, draw)
+```
+**Blob** (12; slimes, bats, imps): `new E.Blob({ R: 6, colors: { dk, base, lt }, ears: 'rabbit' | 'cat', horns, wings, feet, tail, mouth: true | 'fangs' })`, `update(dt, { look: [dx, dy], squash: -.4..0.4, walk: 0..1, flap: 0..1, hang })`,
+`kick(v)`, `draw(g, ox, oy, r.view)` inside `r.actor`.
 
-## Effects and lighting
-- Particles: `game.particles.explosion(x, y, z, size)` (fireball, smoke, sparks, debris, ring, shake, sound), `fire(x, y, z, n, { size })`, `smoke(x, y, z, n, { size, color })`, `glints(x, y, z, n, color)`, `dust(x, y, z, n)`, `sparks(x, y, z, n, angle)`, `bits(x, y, z, n, colors)`, `ring(x, y, r0, r1, color, dur)`, `text(x, y, z, '12', color, { scale: 2, bounce: true })` (bouncing damage numbers), `add({ kind: 'dust' | 'spark' | 'bit' | 'ember' | 'fire' | 'smoke' | 'glint', ... })`. `explosion(x, y, z, size, { debris, freeze: false, shake: 0 })` for chains of small blasts. Side-scrollers: `particles.ground = (x, y, z) => level.groundBelow(x, z)` so sparks and debris bounce on platforms. Screen flash: `game.flash('#ffffff', .12, strength 0..1)`.
-- Lighting (step 9; every view, side-scrollers included, no WebGPU needed): `game.lights.add(x, y, z, radius, intensity, { color: '#ffa050' })` every draw. Dark areas get a smooth cool tint, lights add their own color, and emissive items (flames, sparks, bullets, `emissive: true`) stay bright. `lights.darkness` (0..1) and `lights.tint` tune it; after setting `lights.dark = [r, g, b]`, `levels` or `glow`, call `lights.refresh()`. Props with flames can light the scene: `r.prop('torch', x, y, z, { light: true })`. Lamps, street lamps, lanterns and crystals glow on their own (`haloR`, `haloColor`, `halo: false`); `cone: true` adds a light cone under a street lamp.
-- Hits: `game.hitFx(x, y, z, { power: 1, angle, damage: 12, textScale: 2, textZ: 22 })` does hit-stop, shake, an impact star, sparks, a bouncing damage number (`bounce: false` floats it) and a sound in one call; `particles.impact(x, y, z, size, color)` for the star alone.
-- GPU lighting (optional, ground views with a TileMap): `const gpu = game.enableGPU({ map })`; mark glowing things with `px.glow(g, 1)`; add `lights.caster(x, y, r, top)` and `lights.heat(x, y, z, w)`. Where it can't draw (no WebGPU, a side view) the canvas lighting stands in, with `game.lights.ambient` (`gpu.fallback = false`: unlit).
+## Effects and light
+```
+game.particles (8)   explosion(x, y, z, size), fire(x, y, z, n), smoke(x, y, z, n, { size, color }), sparks(x, y, z, n, angle), dust(x, y, z, n), bits(x, y, z, n, colors), glints(x, y, z, n, color),
+                     ring(x, y, r0, r1, color), impact(x, y, z, size), text(x, y, z, '12', color, { bounce: true });  side views: particles.ground = (x, y, z) => level.groundBelow(x, z)
+game.lights (7)      enabled = true, ambient = .5 in a scene's enter;  each draw add(x, y, z, radius, intensity, { color });  r.prop('torch', x, y, z, { light: true }) adds its own
+game.enableGPU({ map }) (22)   WebGPU light with shadows in ground views, where there is one; the canvas lights stand in elsewhere
+```
 
-## Genre playbook (NES, SNES, Genesis, N64, PS1)
-| Genre (examples) | View | Build it with | Copy slice |
-|---|---|---|---|
-| Platformer (Mario, Mega Man, Sonic, Castlevania) | `side` (+ `brawler` for 2.5D) | PlatformMap, Platformer, Humanoid, sprites, Bullets `'side'` | (a recipe) |
-| Action adventure (Zelda, Secret of Mana) | `threequarter` or `topdown` | TileMap rows, `cam.room`, Body, Humanoid + `E.Attack` sword, Dialog, `E.ui.hearts` | (a recipe) |
-| Action RPG / dungeon (Diablo, Landstalker) | `iso` | TileMap, FlowField, Body (jump onto blocks), GPU lighting | Emberdeep (`src/emberdeep/`) |
-| Beat-'em-up (Final Fight, Streets of Rage, TMNT) | `brawler` | TileMap street strip, Body, Humanoid (`weapon: null`) + `E.Combo` punches and `kick: true` kicks, `E.knockback`, waves that lock the screen; a second player drops in (`game.allowJoin`, `cam.frame` on both) | (a recipe) |
-| Fighting (Street Fighter II, Darkstalkers) | `side` | two Humanoids on `Platformer` bodies facing each other, moves as `E.Attack`s (`E.MOVES`) with your own frame data, guards and throws, specials read from the last second of directions and presses you keep (numpad notation, mirrored by facing), `game.hitFx`'s hit-stop; rounds as scenes | (a recipe) |
-| Shoot-'em-up (1942, Gradius, R-Type) | `overhead` (vertical, and horizontal: world x scrolls) | sprites, Bullets, `E.pattern`, a timeline of waves; horizontal: rock edges as functions of x, a power bar, options on the ship's past path, `E.Path` loops; `E.Arcade` for the continue and the table | SHOOTER (both stages) |
-| Artillery (Scorched Earth, Worms) | `side` at a whole scale (`new E.View(id, label, 0, 0, 1, 1)`) | the ground as a height per column (a blast lowers the columns in its circle), shells on an arc, a drag aims (`steer = 'drag'`, `drag()`, `stickOn`), turns your own; a CPU tries its shots in simulation | (a recipe) |
-| Twin-stick / run-and-gun (Smash TV, Contra) | `topdown` / `side` | Body or Platformer, Bullets, `weapon: 'gun'`, `point: true` | SHOOTER |
-| JRPG (Dragon Quest, Final Fantasy, EarthBound) | `threequarter` town, `brawler` battles | TileMap towns and a big world map, Dialog with markup and choices (the talk, flags and quests as your own data), `E.Menu` battle commands, save slots in `E.store` | (a recipe) |
-| Roguelike (Rogue, Mystery Dungeon, Shiren) | `threequarter` / `iso` | a TileMap of rows you generate from `E.rng(seed)` (rooms joined by corridors), a `FlowField` to the hero, `map.sight` for what sees whom, turns your own (the hero's move, then each monster's), steps eased by `E.ease` | (a recipe) |
-| Tactics (Final Fantasy Tactics, Tactics Ogre, Fire Emblem) | `iso`, turned a quarter | TileMap of block heights, a cursor the keys step cell by cell (or the mouse's cell, `game.mouseGround()`), a move range walked cell by cell over `map.height` (a step no higher than a unit's jump), turns your own (charge time: each unit's speed), Dialog for the story | (a recipe) |
-| Real-time strategy (Warcraft II, StarCraft, Dune II) | `iso` | a camera the keys, the screen's edge and a drag (`input.pan()`) move (`game.focus`), units picked by their place under the pointer (`game.mouseGround()`), a `FlowField` to each order's goal round buildings (`map.block`), buildings as `E.SHAPES`, E.Shell's minimap (its `fog`); orders, gold and an AI your own; bodies drawn `every: 3` | (a recipe) |
-| Theme park or city sim (Theme Park, RollerCoaster Tycoon, SimCity) | `iso` | paths as floor tags (`map.setFloor`), guests on a `FlowField` to the ride their needs pick, `game.timeScale` 0 to 4, `game.lights` at night, a camera the game moves (`game.focus`); rides as shapes stepped through angles (`params`, `facing`) | (a recipe) |
-| 3D platformer or adventure remake (Mario 64, Ocarina, Crash) | `iso` / `threequarter` / `brawler` | TileMap blocks of different heights + Body `jump()` (z is real height); in real 3D: `E.World3D` (the 3D engine's manual), `camera.lock` | 3D ACTION |
-| Survival horror (Resident Evil, Alone in the Dark) | the 3D engine's `'fixed'` camera | `camera.fixed` set from the room the hero is in, `camera.lock` to aim, a light at the hero's hand (`world.light`), fog, doors and an item box as things of your own (`E.World3D.THINGS`), saves in `E.store` | (a recipe) |
-| Flight over a world (Pilotwings, Final Fantasy VI's airship) | the 3D engine's chase or `'fixed'` camera | an open world (`terrain`), the craft an actor with `fly` (no gravity) steered by your own heading, pitch and speed, `camera.fixed`'s `roll` to bank the horizon | (a recipe) |
-| First-person shooter (Doom, GoldenEye 007, Apex Legends) | the 3D engine's first person (or third) | a level of text rows or a terrain, `world.ray` hitscan, recoil and reloads, doors (the 3D SHOOTER's), raiders on `world.flow()` | 3D SHOOTER |
-| Bomberman, Frogger, Sokoban, Gauntlet, Robotron; Sonic, Prince of Persia; light guns | as the recipe says | `AI_GUIDE.md`'s Genre recipes: each on the engine's systems, and the kit closest to it where there is one | (a recipe) |
+## The look: every game uses all of these
+Aim above SNES, level with the best PS1 and N64 2D games (Symphony of the Night, Metal Slug, Legend of Mana). A game that skips them looks like an Atari game.
+1. `res: 'ps1'` with `expand: true`, and characters 40 to 60 px tall: `size: 1.2` to `1.4`, bosses `1.8` to `2.4`.
+2. **Dress every character**: an outfit, hair, a hat, armor, a cape, and a palette of its own in `colors`. Enemies get other silhouettes (`hunch`, `'bulky'`, Blobs with parts).
+3. **A backdrop behind every side view**: `new E.Backdrop(name)`: `day dusk night castle-night city-night desert forest ocean cave space`, or your own layers (21b).
+4. **Materials on every wall, floor and tile** (Levels, above), never the same brick everywhere.
+5. **3 to 8 props a screen** with `r.prop`: `torch candle candelabra chandelier brazier window banner pillar statue crate barrel chest pot sign fence lamp door tree pine bush flowers grass rock crystal bones skull vines cobweb lantern
+   streetlamp awning hydrant trashcan firedrum sandbags cactus palm mushroom` (`propSize: 1.4` on the scene beside tall heroes; `{ anchor: 'top' }` hangs vines and lanterns; `{ open: true }` a chest or a door).
+6. **Light every scene**: `ambient` .4 to .6 and a few warm lights where light comes from.
+7. **Effects on every hit**: `game.hitFx`, an explosion or glints, a sound, a flash for the big ones.
+8. **Shade what you draw yourself** with `E.tones(hex)` -> `{ deep, sh, base, lt, hi }`, or `E.ramp(hex, n)`.
+9. **Faces in dialog**: `portrait: rig`. **Titles** with `E.font.title`.
 
-**Sizes:** heroes 40-60 px tall at 320x240 (`size: 1.2-1.4`), bosses 1.8-2.4. Small things (coins, bullets, ships, pickups) are string sprites designed at 8-16 px, drawn at scale 2 if they are the player's ship. Keep hitboxes smaller than the art.
+**Feel**, in world units a second: walk 50 to 90, run 85 to 140, jump 250 to 320 under gravity 800, dash 200 to 260, enemies 25 to 45, the player's bullets 250 to 320, theirs 70 to 120. Hitboxes smaller than the art.
 
-**Feel numbers** (world units per second, tile = 16): walk 70-90, run 95-140, jump 250-320 with gravity 800, fall cap 330, dash 200-260, bullets 250-320 (player) and 70-120 (enemy), enemy walk 25-45. Hit feedback: `game.hitFx` (Effects).
+## Helpers (1, 1b, 10e)
+`E.clamp lerp approach angDiff approachAng ease.outCubic outBack inOutSine ... rand(a, b) randInt(a, b) pick(list) chance(p) rng(seed) noise2(x, y) hash2(x, y)`, `E.dist(a, b)`, `E.angleTo(a, b)`, `E.overlap(a, b)` (circles x, y, r),
+`E.overlapBox(a, b)` (side boxes x, z, w, h), `E.prune(list, fn)` (removes in place), `E.arc(a, b, gravity, { apex })` -> `{ vx, vy, vz, t }` (a throw that lands at b), `E.shade(hex, -1..1)`, `E.mix(a, b, t)`, `E.hex(str)` -> `[r, g, b]`, `E.wrap(v, lo, hi)`,
+`new E.Path(points, { closed, smooth: 'catmull' })` with `at(d)`, `length` and `nearest(x, y)`.
+
+## Genres: what to build each with
+| Genre (examples) | View | Build it with |
+|---|---|---|
+| Platformer, run-and-gun (Mario, Mega Man, Metroid, Contra) | `side` | PlatformMap, Platformer, Backdrop, Bullets `'side'` |
+| Action adventure (Zelda, Mana) | `threequarter`, `topdown` | TileMap, `cam.room`, Mover, Attack, Dialog, hearts |
+| Action RPG, dungeon (Diablo) | `iso` | TileMap, FlowField, Mover, Combo, lights; worked example: Emberdeep (`src/emberdeep/`) |
+| 3D platformer or adventure remade in 2D (Mario 64, Ocarina) | `iso`, `brawler` | TileMap of heights, Mover with `acrobatics`, `ledge`, `analog`, `swim` |
+| Stealth, rooftops (Assassin's Creed, Arkham) | `iso` | Mover with `climbAny`, `glide`; `E.sees`, `E.Suspicion`, takedowns, E.Shell |
+| Beat-'em-up (Final Fight) | `brawler` | a street TileMap, Humanoid with `weapon: null`, Combo, waves that lock the screen, `game.allowJoin` |
+| Fighting (Street Fighter II) | `side` | two Humanoids on Platformer bodies, Attacks with your frame data |
+| Shoot-'em-up (1942, Gradius) | `overhead` | sprites, Bullets, patterns, a timeline of waves, the arcade module |
+| Twin-stick (Smash TV) | `topdown` | Body or Mover, Bullets, `weapon: 'gun'`, `point: true`, `game.aimAngle` |
+| JRPG (Final Fantasy, EarthBound) | `threequarter`, `brawler` battles | TileMap towns, Dialog with choices, Menu, saves in `E.store` |
+| Roguelike, tactics, strategy, sims | `iso`, `threequarter` | rows made from `E.rng(seed)`, FlowField, `map.height`, `game.mouseGround()`, the minimap of E.Shell |
+| Survival horror, flight, first person | real 3D | the 3D engine |
+
+`AI_GUIDE.md` has a recipe for each, and for Bomberman, Sokoban, Breakout, Asteroids, Sonic, Prince of Persia, light guns and more.
+
+## Testing
+**In Node, with no screen**, a game plays by script in a moment, exactly:
+```
+// test.mjs, beside game.js and the engine: node test.mjs
+import { readFileSync } from 'node:fs'; import vm from 'node:vm';
+const page = { console }; vm.createContext(page);
+for (const f of ['my-3d2dge.js', 'game.js']) vm.runInContext(readFileSync(new URL(f, import.meta.url), 'utf8'), page);
+const game = page.My3D2dge.current, I = game.input;          // the game your script made
+I.tap('start'); game.advance(.5);                            // an action pressed for one step; 60 exact steps at once
+I.hold('right'); game.advance(1); I.hold('right', false);
+console.log(game.debug.snapshot(), game.errors);             // game.debug = { snapshot() { return {...} } }: the handle your game gives
+```
+`new E.Game({ draw: true })` runs `draw` there too, on a stand-in: its errors land in `game.errors`. What is true for one step (`splash`, `landed`, `caught`) has to be read in `update`, or with `advance(1 / 120)`.
+
+- **In a browser, with the repository's tools**: `node tools/check.mjs page.html` plays it, screenshots it and reports errors and a thin look; `node tools/filmstrip.mjs page.html --steps "wait:800 press:KeyJ rec:16:2"` films a move
+  frame by frame. Look at the pictures: a swing winds up, strikes and settles.
+- **A bug on a player's device** (23): `?record=1`, play, Save session in the pause menu; `node tools/replay.mjs session.json` replays it exactly.
 
 ## More: animation and examples outside this card
-The repo (github.com/michaelcrosato/my-3d2dge; any file at `https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/<path>`) holds more to take from. Its files are large: search them and take only what the game needs. Real 3D (`E.World3D`: first or third person, a chase camera, fixed cameras by room) is the 3D engine, `engine/my-3d2dge-3d.js`, its header its manual (handed on its own as `dist/my-3d2dge-3d.js`, with `dist/my-3d2dge.js` and the two libraries in `vendor/` beside it).
-- **Motion clips**: 329 clips of captured movement (a cheer, sitting down, a fall, a dance) that play on any Humanoid by name: `Mocap.drive(rig, MOCAP.MINE)` once, then `rig.clips.play('Sitting_Enter', { hold: true })`. Find one with `node tools/anim-find.mjs "sit down"`, see it with `tools/anim-strip.mjs`, cut a small set with `tools/anim-set.mjs` (`docs/CLIPS.md`, the clip card).
-- **Objects and materials** (full engine): `r.shape('barrel', x, y, 0, { facing })` draws a still object from any view and facing, `map.solid(...)` makes it solid and `map.moveSolid(sol, x, y, z, { facing })` moves it each step, carrying whoever stands on it (a raft, a lift, a turntable); `sol.pushable = true` lets a Mover with `shove` push and pull it, and `map.solidFits(sol, x, y)` says whether it would fit there; `E.MATERIALS` dresses floors (`floorMat`), walls (`face`, `roof`) and platform tiles (`mat`). `docs/ASSETS.md` is the card: the format, the library, writing one and checking it with `node tools/asset-sheet.mjs`.
-- **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game on this engine: 29 monster, boss and dummy bodies, 3 heroes and 30 skills, registered with `def(kind, id, spec)` (one search lists them); adapt them, they lean on the game's own helpers. `docs/CHARACTERS.md` is the recipe for a new body.
-- **Modules** (`engine/modules/<name>.js`): general systems in files of their own, each a `<script>` after the engine, its header its manual (read it there, or its section of the index). A kit carries the modules its slice names (`@modules` in its header); the full engine (`dist/my-3d2dge.js`) carries them all.
-  - `arcade`: the coin-op's frame: scores that float up, extra lives, two players taking turns, credits and a continue, high-score tables with initials on a letter wheel, stage cards, the attract mode (a demo, the table, the title). SHOOTER.
-  - `dualsense` (the full engine only): a DualSense's extras (`E.DualSense.attach(game, { light, triggers, gyro, speaker, mic })`), each a row on the Controls screen: the light bar, adaptive triggers, gyro aim, the touchpad, its speaker and mic; a game plays the same without them (`docs/CONTROLS.md`). SHOOTER, 3D ACTION, 3D SHOOTER.
-  - `hub`: 52in1 sessions (`E.Hub`): up to four players, each on their own device, in parallel, ghost, moments or a shared world: `E.Hub.join({ game, score, final, state })` keeps the hub's clock, readies, reports progress, the result (or the host's finish) and time-up, ends the round, sends 30 frames a second whatever the screen's rate and draws the others a little behind; inert outside a session. 52in1's `session.js` is pasted unmodified as the page's first script. Any game with a score, a time or a finish.
-  - `hub-world` (needs `hub`): one world for all of them (`E.HubWorld`): the host's copy runs it, the others send their player's input, predict him and draw the rest as the host sends it: things by kind (`list`, `pack`, `born`, `apply`), events, places every copy builds alike, `W.input(id)` read as `game.input`, corrections that glide; late, lost and malformed messages are its to bear. Online co-op and versus.
-- **Everything running**: `index.html`, the repository's home page
+In the repository (any file at `https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/<path>`); its files are large, so search them and take what the game needs.
+- **Motion clips**: 329 clips of captured movement (a cheer, sitting down, a dance) that play on any Humanoid: `Mocap.drive(rig, MOCAP.MINE)`, then `rig.clips.play('Sitting_Enter', { hold: true })`. `node tools/anim-find.mjs "sit down"` finds
+  one, `tools/anim-set.mjs` cuts a small set (`docs/CLIPS.md`).
+- **Objects and materials**: `r.shape('barrel', x, y, 0, { facing })` draws a still object from any side; `E.MATERIALS` dresses floors (`floorMat`), walls (`face`, `roof`) and tiles (`mat`). `docs/ASSETS.md` is the card.
+- **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game: 29 monster, boss and dummy bodies, 3 heroes, 30 skills, each registered with `def(kind, id, spec)`. `docs/CHARACTERS.md` is the recipe for a body that is no person.
+  Three smaller complete games: `src/starter/30-shooter.js` (a shoot-'em-up), `src/starter3d/10-action.js` and `src/starter3d/30-shooter.js` (real 3D).
+- **Modules** (`engine/modules/<name>.js`, all in `dist/my-3d2dge.js`, each header its manual): `arcade` (scores that float up, lives, credits, high-score tables, the attract mode), `dualsense` (light bar, adaptive triggers, gyro, speaker),
+  `hub` and `hub-world` (52in1 sessions: up to four players online, each on their own device; one shared world).
 
 ## Before you hand the game back
-- One IIFE starting with `const E = My3D2dge` (between the markers in a single file; with files, `game.js` beside your page). Only your game: no leftover starter menu or unused slices. No network, no libraries.
-- Title screen and game-over screen as scenes; `pausable: true` on gameplay scenes. No pause, settings, rebinding or full-screen code of your own (they're standard); prompts from `game.input.label(action)`. Every word players read is a line (`E.t`; the Languages section).
-- The camera follows the player (`game.focus` every update) and shows the level; the HUD uses screen pixels, or `E.Shell`'s HTML for a modern game.
-- Sound effects on jump, hit, pickup and death; music per scene.
-- The look target list above: backdrop, textured tiles, props, sized and dressed HD characters, effects, title font, lights. Compare your screenshots with Symphony of the Night or Metal Slug, not with NES games.
-- If you can run commands: `node tools/check.mjs game/index.html` (your page; add `#scene` to jump to a scene). It presses start, plays, cycles the views, prints how much of the screen is filled and how many colors it uses, adds look notes (flat areas, checkerboard dithering, low contrast, a thin palette), and fails on any error. Act on every look note. `node tools/filmstrip.mjs game/index.html#scene --steps "wait:1500 press:Enter wait:800 rec:16:2 press:KeyJ" --crop x,y,w,h` records an animation frame by frame into one contact sheet: check every attack with it (a swing must wind up, strike, and settle back without jerks or backward sweeps).
-- Animation variety: every character has its own moves from `E.MOVES` (not one shared swing), enemies telegraph with a visible wind-up, and reactions play out (hurt, knockback, `down`, victory `cheer`).
+- Title, play and game-over scenes; `pausable: true` on play; no pause, settings, rebinding or full-screen code of your own; prompts from `input.label`; `touch` names every action a phone needs.
+- The camera follows the hero, the HUD is in screen pixels, sound on every jump, hit, pickup and death, music per scene.
+- Every point of The look, above. Every character has its own moves, enemies wind up where the player can see it, hits and deaths play out.
+- Play it by script in Node; with a browser, look at its screenshots next to Symphony of the Night's, not an NES game's.
