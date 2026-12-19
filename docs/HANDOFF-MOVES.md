@@ -938,7 +938,7 @@ room, a ceiling that stops a jump.
   work.
 - **E3. A slipping grip** (all four: Shadow of the Colossus): out of breath or hit while hanging or climbing, one hand
   loses its hold, the body drops a little and the hand slaps back on; a second miss lets go.
-  *In the playground (#NNN):* `gripSlip` and `kickOff` are on in the yard's new body and the side course's. The yard has
+  *In the playground (#410):* `gripSlip` and `kickOff` are on in the yard's new body and the side course's. The yard has
   a wall to hang from in the field (`#playground/yard/wanderer/new/grip`: a jump climbs it, a slow step off its far
   edge hangs him) and a weight that swings along the face he hangs from, once round in 4.4 seconds. In the middle of
   the wall it passes him every 2.2 s: the first hit takes a hand off, the second takes him off. At an end of its swing
@@ -1591,7 +1591,7 @@ on. The table under the lists is what was there before the work was shared out.
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **B12, the skeleton, the layers and three measures**: #407. No switch of the engine's: the tool reads `rig.J` and
   `rig.layers()`. In the playground: X, the touch bar's BONES, a row of the menu.
-- **E3, station** (what #392 asks of the playground): #NNN. The switches: `gripSlip: true` and `kickOff: true` on the
+- **E3, station** (what #392 asks of the playground): #410. The switches: `gripSlip: true` and `kickOff: true` on the
   yard's new body and the side course's. Its station is the hang wall and its swinging weight
   (`#playground/yard/wanderer/new/grip`), with the cliff for the breath.
 - **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
