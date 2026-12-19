@@ -443,9 +443,11 @@ rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover o
   point     true: a gun held out, aim tilts it (radians, + up);  run: 0..1 in place;  down: 0..1 lying;  climb: true with vz
   lookAt    a thing, [x, y, z], [dx, dy], { yaw, pitch } or 'camera': the head alone turns there and eases back (11b)
   frame     true (or E.style.frame): a change of move keeps its motion, so a hit that cuts a roll turns the figure back onto its feet (11d)
+  hitFrom   with hurt and frame: where the blow came from (radians from its facing), hitK 0..1 how hard;  jolt, headHit 0..1, brace 0..1 with braceDir: the body answers;  rig.react(name, { from, k }): only to be seen (11e)
   gait      true (or E.style.gait): the natural walk and run;  with it limp, tired, wade, halt, sheathe;  with any walk lean, bank, ground: (x, y) => height (each foot on its own step)
 rig.draw(g, ox, oy, r.view) inside r.actor;  rig.drawSmear(r) the blade's trail;  rig.hand(), rig.tip() -> world points;  rig.snap(state) that pose at once, nothing left of the last;  rig.kick(v)
 rig.play(name): an action on the figure alone, only to be seen (11c): E.ACTIONS.wave = { beats: [['up', .2], ['shake', .6]], mask: 'arm', pose(J, w, rig, A) {} }
+gestures (11f): hero.play or rig.play 'point' | 'shrug' | 'no' | 'handsUp' (stays until let go); a point goes where the head looks (lookAt). Each is a table of E.GESTURES; your own: E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } })
 rig.J (joints), rig.worldOffset(p), rig.clips.play(name) (captured motion: docs/CLIPS.md);  your own: E.Humanoid.pose(id, (J, w) => {}), .weapon(id, { length, draw(w) }), .hat(id, draw)
 ```
 **Blob** (12; slimes, bats, imps): `new E.Blob({ R: 6, colors: { dk, base, lt }, ears: 'rabbit' | 'cat', horns, wings, feet, tail, mouth: true | 'fangs' })`, `update(dt, { look: [dx, dy], squash: -.4..0.4, walk: 0..1, flap: 0..1, hang })`,
