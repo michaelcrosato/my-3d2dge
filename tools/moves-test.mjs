@@ -2,7 +2,8 @@
 // second. Each move's suite is a file of its own in tools/moves/, its header its manual (what it holds and how):
 //   E.Platformer, the side views (section 16): acrobatics, footing (in both editions), grab, knock, lively
 //   E.Mover, the ground views (section 17): mover-acrobatics, mover-air, mover-analog, mover-bonk, mover-edge, mover-grab, mover-jump,
-//     mover-knock, mover-land, mover-ledge, mover-lively, mover-roll, mover-sweep, mover-swim, pole, rail, shove, swing
+//     mover-knock, mover-land, mover-ledge, mover-lively, mover-roll, mover-slide, mover-sweep, mover-swim, pole, rail, shove,
+//     swing
 //   both bodies: stomp, twirl; what a body rides (21g): ride; the Humanoid's head (11b): lookat, lively-head
 //   the ground they walk (13c, in both editions): slopes
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use

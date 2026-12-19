@@ -9294,11 +9294,13 @@ class Mover extends Body {
     if (sw) map = sw;
     if ((this.riding || this._rdV) && map && map._carry && !this._gbIn) { map._carry(this, dt); this._rdS = 1; }   // (the solid it stands on has moved: section 21g)
     const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
+    const hs0 = !!this.hillSlide && !!this._hsPost; if (hs0) { this._hsScr = null; this._hsOk = false; }   // (a slide lasts while its own step keeps it: section 17x)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
     this._step(dt, map, ctl, view);
     if (bk0) this._bkMeet(map, bk0);
+    if (hs0) this._hsPost();
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
@@ -9361,6 +9363,7 @@ class Mover extends Body {
     if (this.hanging && this._lgStep) { this._lgStep(dt, map, mx, my, jumpPressed, crouchPressed); return this; }   // (hanging from a ledge: section 17j)
     if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint, spK)) return this;   // (afloat: section 17i)
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
+    if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
     if (this._jb > 0 && !this.onGround && this._coy <= 0 && this.climbAny && map && this._latch(map)) { this._jb = 0; this.gliding = false; if (ac) this._acEnd(); return this; }   // a jump press in the air at a wall
@@ -9534,6 +9537,7 @@ class Mover extends Body {
     if (this.onRail && this._rlRig) return this._rlRig(extra);   // (under a rail: section 17p)
     if (this.swinging && !this.onGround && (this.swinging._w || this.swinging.taut) && this._sgRig) return this._sgRig(extra);   // (hung on a rope: section 17n)
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
+    if ((this.sliding || this._hsScr) && this._hsRig) return this._hsRig(extra);   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
     if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
     return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.crawling ? (this._crT > 0 ? { crawl: 'knees', crouch: false } : { pose: 'crouch', crouch: false }) : null, this.analog && this._anRig ? this._anRig() : null, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this.airSteer && this._asRig && this._asRig(), this.walkOff && this.offEdge && { offEdge: true }, extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k; steered in the air: 17t; off an edge with no jump: 17v)
@@ -11277,6 +11281,90 @@ Object.assign(Mover.prototype, {
     const g = map.slopeAt(this.x, this.y); if (!g[0] && !g[1]) return null;
     const c = Math.cos(this.facing), s = Math.sin(this.facing);
     return { grade: g[0] * c + g[1] * s, camber: -g[0] * s + g[1] * c };
+  }
+});
+
+/* =============================================================================
+ * 17x. MOVER DOWNHILL SLIDE  past the steepest grade it can walk, the ground views' body sits down and slides (a tile
+ *    map's slopes: section 13c). new E.Mover({ hillSlide: true }) has it; without it every slope is walked.
+ *      steep      the steepest grade it walks, rise over run (.8: about 39 degrees). On steeper ground it cannot stand:
+ *                 pushing up it, its feet scrabble for scrabble seconds (.2: its legs run and it gets nowhere), and
+ *                 then, as at once when it stands still or heads down or across, it sits and slides. A wall type says
+ *                 for itself where it should: { slope: 'e', slide: true } is a slide however gentle (a chute), and
+ *                 slide: false is never one (a stair)
+ *      the slide  sliding is true, and the rig's state says slideOn: 'seat' (beside today's sit). The slope speeds it
+ *                 up down its fall line (seatPull: its gravity, times the slope's own share of it: what a slope
+ *                 with no grip gives) to seatTop (260) at the most; the stick turns it (seatTurn: 2 radians a second)
+ *                 and, held against the way it goes, brakes it (seatBrake: 160; on steep ground half the slope's pull
+ *                 at the most, so it never holds itself there). It faces the way it goes, and a wall takes the speed
+ *                 that went into it
+ *      out        a jump leaves it at any time, with the speed it has. On ground it can walk it slides on, slowing
+ *                 (seatGrip: 150): once slower than its run, the stick held brings it up running at the speed it has;
+ *                 let go, it slides to a stop and stands
+ *      a lip      off an edge it flies on with the speed the ground gave it, up or down: a rise at a slide's foot that
+ *                 ends in a drop throws it up and out
+ *    In a section of its own: a copy whose game never writes hillSlide can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // the ground under it, where it is too steep to stand on (or its type says slide): [the way down it: x, y, its
+  // grade], else null
+  _hsOn(map) {
+    if (!map.slopes) return null;
+    const g = map.slopeAt(this.x, this.y), k = Math.hypot(g[0], g[1]); if (k < 1e-6) return null;
+    const t = map._slope(Math.floor(this.x / map.T), Math.floor(this.y / map.T)), s = t ? t.slide : undefined;
+    return s === false || (s !== true && k <= (this.steep === undefined ? .8 : this.steep)) ? null : [-g[0] / k, -g[1] / k, k];
+  },
+  // the step (_step's; mx, my: the stick on the ground): true when the slide, or the scrabble before it, took it
+  _hsStep(dt, map, mx, my) {
+    if (!this.onGround) { this._hsT = 0; return false; }
+    const on = this._hsOn(map), len = Math.hypot(mx, my), moving = len > .08, ux = moving ? mx / len : 0, uy = moving ? my / len : 0, def = (v, d) => v === undefined ? d : v;
+    if (!this.sliding) {
+      if (!on) { this._hsT = 0; return false; }
+      if (this._jb > 0) return false;   // (a jump pressed there is a jump)
+      if (moving && -(ux * on[0] + uy * on[1]) > .3 && (this._hsT = (this._hsT || 0) + dt) < def(this.scrabble, .2)) {   // up it: its feet scrabble, and it gets nowhere
+        const sp = Math.hypot(this.vx, this.vy), k = Math.max(0, sp - this.accel * dt) / (sp || 1); this.vx *= k; this.vy *= k;
+        this.facing = approachAng(this.facing, Math.atan2(my, mx), this.turn * dt); this.sprinting = false; this._coy = this.coyote;
+        this._hsScr = [ux * this.run, uy * this.run]; this._fall(dt, map); return true;
+      }
+      /** sliding: with hillSlide (section 17x), true while it slides down a hill on its seat */
+      this.sliding = true; this._hsT = 0; this._hsVz = 0; this.sprinting = this.crawling = false; if (this.trick && this._acEnd) this._acEnd();
+    }
+    this._hsOk = true; this._coy = this.coyote;
+    if (this._jb > 0) {   // a jump out of it, with the speed it has
+      this._jb = 0; this._coy = 0; this._jcTo = null; this.sliding = false; this.vz = this.jumpSpeed; this.onGround = false; this._peak = this.z;
+      if (this.cut < 1 && this._jcGo) this._jcGo();   // (as high as the button is held: section 17r)
+      this._fall(dt, map); return true;
+    }
+    let vx = this.vx, vy = this.vy; const sp = Math.hypot(vx, vy), g = map.slopeAt(this.x, this.y), k = Math.hypot(g[0], g[1]);
+    if (!on) {   // ground it can walk: it gets up, or slides on, slowing
+      if (sp < 14 || (moving && sp < this.run)) { this.sliding = false; this._hsOk = false; return false; }
+      const d = Math.max(0, sp - def(this.seatGrip, 150) * dt) / sp; vx *= d; vy *= d;
+    }
+    const pull = k > 1e-6 ? def(this.seatPull, this.gravity) * k / (1 + k * k) : 0;   // (down its fall line: the slope's share of the pull, along the ground)
+    if (pull) { vx -= g[0] / k * pull * dt; vy -= g[1] / k * pull * dt; }
+    let s1 = Math.hypot(vx, vy);
+    if (moving && s1 > 1) {   // the stick: across the way it goes it turns it, against it it brakes
+      const cx = vx / s1, cy = vy / s1, w = Math.min(1, len), turn = clamp(cx * uy - cy * ux, -1, 1) * def(this.seatTurn, 2) * w * dt, c = Math.cos(turn), sn = Math.sin(turn), along = cx * ux + cy * uy;
+      [vx, vy] = [vx * c - vy * sn, vx * sn + vy * c];
+      if (along < 0) { const b = Math.max(0, s1 + along * w * (on ? Math.min(def(this.seatBrake, 160), pull / 2) : def(this.seatBrake, 160)) * dt) / s1; vx *= b; vy *= b; }   // (on steep ground never more than half the slope's pull: it cannot hold itself there)
+    }
+    const top = Math.max(sp, def(this.seatTop, 260)); s1 = Math.hypot(vx, vy); if (s1 > top) { vx *= top / s1; vy *= top / s1; }   // (the slope takes it to seatTop, and no faster than it came)
+    this.vx = vx; this.vy = vy; if (s1 > 8) this.facing = approachAng(this.facing, Math.atan2(vy, vx), 10 * dt);
+    const x0 = this.x, y0 = this.y, z0 = this.z;
+    this._fall(dt, map);
+    if (this.hitWall) { this.vx = (this.x - x0) / dt; this.vy = (this.y - y0) / dt; }   // (a wall takes the speed that went into it)
+    if (this.onGround && map.heightAt(this.x, this.y) < this.z - HEIGHTS.step) this.onGround = false;   // (its middle past an edge: sliding, it does not stand there on its rim)
+    if (this.onGround) this._hsVz = (this.z - z0) / dt;
+    else { this.vz += this._hsVz || 0; this._hsVz = 0; this.sliding = false; this._peak = this.z; }   // off an edge: it flies on with the speed the ground gave it, up or down (a lip throws it)
+    return true;
+  },
+  // the step's end (update's): a slide its own step did not keep is over (an action, a hit, a wall or the water took it)
+  _hsPost() { if (this.sliding && !this._hsOk) this.sliding = false; },
+  // the rig's state down a hill on its seat (beside today's sit), or scrabbling at one: its legs run at its run's speed
+  // and it gets nowhere
+  _hsRig(extra) {
+    const s = this._hsScr, base = { x: this.x, y: this.y, z: this.z, vz: 0, facing: this.facing, air: false };
+    return s && !this.sliding ? Object.assign(base, { vx: s[0], vy: s[1], crouch: false, sprint: false, land: 0 }, extra) : Object.assign(base, { vx: 0, vy: 0, slideOn: 'seat', sit: true }, extra);
   }
 });
 
