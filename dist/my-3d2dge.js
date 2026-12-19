@@ -945,73 +945,73 @@ The line each starts on; the comment there is its manual.
   5339 11. HUMANOID RIG
   6779 11b. HEAD TURN
   6869 11c. ACTIONS
-  7196 11d. CARRY
-  7286 11e. REACTIONS
-  7397 12. BLOB RIG
-  7497 13. TILE MAP
-  8206 13c. SLOPES
-  8333 13d. GRIP
-  8350 13b. MATERIALS
-  8616 14. FLOW FIELD
-  8761 15. TEXTURE HELPERS for floorTex functions
-  8824 16. PLATFORM MAP
-  9251 16b. PLATFORMER
-  9455 16c. TRAVERSAL
- 10234 16d. PLATFORMER HITS
- 10311 16e. PLATFORMER STOMPS
- 10366 16f. PLATFORMER TWIRL
- 10502 16g. PLATFORMER SLIPPING GRIP
- 10541 16h. PLATFORMER BREAKFALL
- 10590 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 10614 17. BODY
- 10682 17b. ACTIONS
- 10831 17c. MOVER
- 11409 17e. MOVER ACROBATICS
- 11574 17f. MOVER HANDS
- 11679 17g. MOVER REACTIONS
- 11796 17h. MOVER HITS
- 11867 17i. MOVER SWIMMING
- 11965 17j. MOVER LEDGES
- 12095 17k. MOVER STOMPS
- 12159 17l. MOVER TWIRL
- 12216 17m. MOVER SHOVES
- 12328 17n. MOVER SWING
- 12471 17o. MOVER POLES
- 12649 17p. MOVER RAILS
- 12804 17q. MOVER ANALOG
- 12940 17r. MOVER JUMP BY THE BUTTON
- 12970 17s. MOVER BONK
- 13039 17t. MOVER AIR STEERING
- 13092 17u. MOVER LANDING BY SPEED
- 13127 17v. MOVER OFF AN EDGE
- 13150 17w. MOVER ON A SLOPE
- 13166 17x. MOVER DOWNHILL SLIDE
- 13250 17y. MOVER TRACTION
- 13304 17z. MOVER BRACING
- 13342 19. MOVER SLIPPING GRIP
- 13387 19b. MOVER LADDERS
- 13570 19c. PLUNGE
- 13639 19d. MOVER STUMBLE
- 13719 19e. MOVER HOT GROUND
- 13785 19f. MOVER BREAKFALL
- 13819 19g. MOVER HITS BY SIDE AND WEIGHT
- 13864 19h. MOVER CLEARANCE
- 13929 17d. PERCEPTION
- 13994 18. BULLETS
- 14074 20. AUDIO
- 14474 21b. BACKDROPS
- 14632 21c. PROPS
- 14769 21e. SHAPES
- 15314 21g. SOLID SHAPES
- 15472 21f. THE CORE LIBRARY
- 15540 21. UI
- 16108 21d. SHELL
- 16848 22. GPU LIGHTING (WebGPU)
- 17190 23. SESSIONS
- 17638 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 17879 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 18193 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 18807 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  7222 11d. CARRY
+  7311 11e. REACTIONS
+  7422 12. BLOB RIG
+  7522 13. TILE MAP
+  8231 13c. SLOPES
+  8358 13d. GRIP
+  8375 13b. MATERIALS
+  8641 14. FLOW FIELD
+  8786 15. TEXTURE HELPERS for floorTex functions
+  8849 16. PLATFORM MAP
+  9276 16b. PLATFORMER
+  9480 16c. TRAVERSAL
+ 10259 16d. PLATFORMER HITS
+ 10336 16e. PLATFORMER STOMPS
+ 10391 16f. PLATFORMER TWIRL
+ 10527 16g. PLATFORMER SLIPPING GRIP
+ 10566 16h. PLATFORMER BREAKFALL
+ 10615 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 10639 17. BODY
+ 10707 17b. ACTIONS
+ 10856 17c. MOVER
+ 11434 17e. MOVER ACROBATICS
+ 11599 17f. MOVER HANDS
+ 11704 17g. MOVER REACTIONS
+ 11821 17h. MOVER HITS
+ 11892 17i. MOVER SWIMMING
+ 11990 17j. MOVER LEDGES
+ 12120 17k. MOVER STOMPS
+ 12184 17l. MOVER TWIRL
+ 12241 17m. MOVER SHOVES
+ 12353 17n. MOVER SWING
+ 12496 17o. MOVER POLES
+ 12674 17p. MOVER RAILS
+ 12829 17q. MOVER ANALOG
+ 12965 17r. MOVER JUMP BY THE BUTTON
+ 12995 17s. MOVER BONK
+ 13064 17t. MOVER AIR STEERING
+ 13117 17u. MOVER LANDING BY SPEED
+ 13152 17v. MOVER OFF AN EDGE
+ 13175 17w. MOVER ON A SLOPE
+ 13191 17x. MOVER DOWNHILL SLIDE
+ 13275 17y. MOVER TRACTION
+ 13329 17z. MOVER BRACING
+ 13367 19. MOVER SLIPPING GRIP
+ 13412 19b. MOVER LADDERS
+ 13595 19c. PLUNGE
+ 13664 19d. MOVER STUMBLE
+ 13744 19e. MOVER HOT GROUND
+ 13810 19f. MOVER BREAKFALL
+ 13844 19g. MOVER HITS BY SIDE AND WEIGHT
+ 13889 19h. MOVER CLEARANCE
+ 13954 17d. PERCEPTION
+ 14019 18. BULLETS
+ 14099 20. AUDIO
+ 14499 21b. BACKDROPS
+ 14657 21c. PROPS
+ 14794 21e. SHAPES
+ 15339 21g. SOLID SHAPES
+ 15497 21f. THE CORE LIBRARY
+ 15565 21. UI
+ 16133 21d. SHELL
+ 16873 22. GPU LIGHTING (WebGPU)
+ 17215 23. SESSIONS
+ 17663 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 17904 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 18218 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 18832 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -6885,7 +6885,9 @@ Humanoid.prototype._offsets = function (S) {
  *                 It may set rig.spin, a turn of the whole body. Mocap.action(set, clip, o) makes an entry out of a clip
  *      mask       what of the figure it moves: 'all' (or left out), 'upper', 'arm' (the side's), 'armL', 'armR', 'head'
  *      side       1 or -1: the hand it uses (the play's option wins)
- *      fade .06, out .1   seconds its pose eases in, and lets go over whatever comes next
+ *      fade .06, out .1   seconds its pose eases in, and lets go over whatever comes next. Half way between two poses a hand goes round the
+ *                 chest, not through it (straight, where the body itself turns over or both hands hold one thing), the elbow turns about
+ *                 the arm, and every limb keeps its length
  *      loop       goes round until it is let go;  stay: holds its last moment until it is let go
  *      rank       'gesture', 'work' (or left out), 'move', 'hit': a higher one takes its place at any moment, one of its own rank
  *                 in a cancel beat (any beat, when it names none)
@@ -6922,6 +6924,26 @@ const meets = (a, b) => !a || !b || a.some(k => b.includes(k));
 const maskOf = (e, side) => !e.mask || e.mask === 'all' ? null : MASKS[e.mask === 'arm' ? side < 0 ? 'armL' : 'armR' : e.mask] || null;
 const wayOf = e => e.beats.reduce((a, b) => a + b[1], 0);
 const easeW = w => w * w * (3 - 2 * w);
+// an arm or a leg half way between two of its poses. A hand goes round the chest, by an angle, a distance from the spine and a height, the way it
+// would with the arm at its side and in front; a foot goes straight. The elbow turns about the line from the shoulder to the hand. Both angles are counted
+// from the way the limb is made for, so a pose is never reached by way of the chest, or of an elbow bent backward, and a limb that is nearly straight, or a
+// hand close to the spine, has little to say about the way. Where the two trunks lie 60 degrees apart and more the hand goes straight: there is no one
+// chest to go round. [from, its bend, to, its lengths, the way it bends, a hand's side]
+const LIMBS = [['shL', 'elbowL', 'handL', 'armUpper', 'armLower', [-.4, -1, -.8], -1], ['shR', 'elbowR', 'handR', 'armUpper', 'armLower', [-.4, 1, -.8], 1], ['hipL', 'kneeL', 'footL', 'legUpper', 'legLower', [1, -.3, .35], 0], ['hipR', 'kneeR', 'footR', 'legUpper', 'legLower', [1, .3, .35], 0]];
+const crossOf = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], part = (a, b, w) => { const x = a * (1 - w), y = b * w; return x + y > 1e-9 ? y / (x + y) : w; };
+// the trunk's own frame: [up the spine, ahead, to the right, the chest]
+const trunkOf = J => { const u = V3.norm(V3.sub(J.shC, J.hipC)), r0 = V3.sub(J.shR, J.shL), r = V3.norm(V3.sub(r0, V3.mul(u, V3.dot(r0, u)))); return [u, crossOf(r, u), r, J.shC]; };
+const roundIt = (T, q, side) => { const d = V3.sub(q, T[3]), f = V3.dot(d, T[1]), r = V3.dot(d, T[2]) * side, a = Math.atan2(r, f) - Math.PI / 4; return [(a < -Math.PI ? a + TAU : a) + Math.PI / 4, Math.hypot(f, r), V3.dot(d, T[0])]; };
+const bendOf = (p, q, e, least) => { const a = V3.sub(q, p), n = V3.norm(V3.sub(e, p)), o = V3.sub(a, V3.mul(n, V3.dot(a, n))); return [n, V3.len(o) > least ? o : [0, 0, 0]]; };   // (a leg as good as straight has no side of its own: _bones's)
+const nearTo = (d, was) => was === undefined ? d : d + TAU * Math.round((was - d) / TAU);   // (a turn once chosen is kept to, whole turns and all)
+const blendLimb = (l, o, A, B, J, w, TA, TB, TJ, round, was) => {   // (A, B: the joints it goes from and to; J: what is shown, its shoulder there already; was: the turns of the step before. Returns this one's)
+  const [p, q, e, up, low, way, side] = l, own = Math.min(1, w * 3), long = (a, b, L) => lerp(V3.len(V3.sub(A[b], A[a])), L, own);   // (its own lengths from a third of the way in, as _bones has them)
+   let dh, end = V3.lerp(A[e], B[e], w);
+  if (side) { const a = roundIt(TA, A[e], side), b = roundIt(TB, B[e], side), t = a[0] + (dh = nearTo(b[0] - a[0], was && was[0])) * part(a[1], b[1], w), r = lerp(a[1], b[1], w), f = r * Math.cos(t), o = r * Math.sin(t) * side, z = lerp(a[2], b[2], w); end = V3.lerp(end, [0, 1, 2].map(i => TJ[3][i] + TJ[0][i] * z + TJ[1][i] * f + TJ[2][i] * o), round * clamp(2 * Math.min(...[0, 1, 2].map(i => V3.dot(TA[i], TB[i]))), 0, 1)); }
+  const a = bendOf(A[p], A[q], A[e], side ? 0 : .15), b = bendOf(B[p], B[q], B[e], side ? 0 : .15), n = V3.norm(V3.sub(end, J[p])), along = (m, v) => { const c = 1 + V3.dot(m, n); return c > 1e-3 ? V3.sub(v, V3.mul(V3.add(m, n), V3.dot(v, n) / c)) : v; };
+  const wy = [0, 1, 2].map(i => TJ[1][i] * way[0] + TJ[2][i] * way[1] + TJ[0][i] * way[2]), x0 = V3.sub(wy, V3.mul(n, V3.dot(wy, n))), x = V3.norm(x0), y = crossOf(n, x), at = v => Math.atan2(V3.dot(v, y), V3.dot(v, x)), va = along(a[0], a[1]), vb = along(b[0], b[1]), k = part(V3.len(va), V3.len(vb), w), ta = at(va), db = nearTo(at(vb) - ta, was && was[1]), c = ta + db * k;
+  [J[q], J[e]] = ik3(J[p], end, long(p, q, o[up]), long(q, e, o[low]), V3.add(V3.mul(x, Math.cos(c)), V3.mul(y, Math.sin(c)))); return [dh, db];
+};
 const copyJ = J => { const out = {}; for (const k in J) out[k] = J[k] && J[k].slice ? J[k].slice() : J[k]; return out; };
 // a figure's body or head frame (mocapTilt's: 3x3, columns forward, right, up) between two; null is upright
 const mixTilt = (A, B, w) => {
@@ -7147,7 +7169,7 @@ Object.assign(Humanoid.prototype, {
   // lay them over this step's joints (update's, after every pose of the body's own): the pictures of what let go, falling, then what it does now,
   // each rising. hung: what the cape and the hair hang from, taken along. Returns the joints without them, or null when there is nothing on
   _slot(dt, hung) {
-    const X = this._slX, L = this._slL || (this._slL = []), F = this._slF || (this._slF = []), was = this._slP;   // (L: what is on: { key, N: its moment, w: how far in, d: the turn left to it, from: what was letting go where it began, whole under it till it is in, so the body's own never shows between the two }; F: the pictures letting go; was: the last step's)
+    const X = this._slX, L = this._slL || (this._slL = []), F = this._slF || (this._slF = []), was = this._slP;   // (L: what is on: { key, N: its moment, w: how far in, d, t: the turns left to it and to each limb, from: what was letting go where it began, whole under it till it is in, so the body's own never shows between the two }; F: the pictures letting go; was: the last step's)
     for (const a of L.slice()) {   // what was on gives way: its last picture stands still and lets go over its own out
       const N = X.find(n => n.key === a.key); if (N && !N.cut && !(typeof N.key === 'string' && !N.sure && !N.e.loop && a.all !== null && Math.abs(N.all - a.all) > .35)) continue;   // (a leap in a moment given by hand: the same one, begun again)
       L.splice(L.indexOf(a), 1); const n = a.N; if (!was) continue;
@@ -7163,7 +7185,7 @@ Object.assign(Humanoid.prototype, {
       const N = a.N, w = easeW(a.w), J = this.J, sp = this.spin, tl = this.mocapTilt, d = this.downW, fn = typeof N.e.pose === 'string' ? (Humanoid.poses || {})[N.e.pose] : N.e.pose;
       if (fn) {
         this.J = copyJ(bare); this.spin = spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side });
-        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: a.d }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
+        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
       }
       k = Math.max(k, w);
     }
@@ -7175,8 +7197,12 @@ Object.assign(Humanoid.prototype, {
   // a picture ({ J, spin, tilt, down, keys: the joints it moves, null for all }) laid over the joints by w. The joints blend in the body's own
   // frame while it turns to the picture's, the one way round (d: the turn left)
   _lay(P, w) {
-    if (!(w > 0)) return; const J = this.J, all = !P.keys;
-    for (const k of P.keys || Object.keys(P.J)) { const q = P.J[k], j = J[k]; if (q && q.slice) J[k] = !j || w >= 1 ? q.slice() : k === 'bladeDir' ? V3.norm(V3.lerp(j, q, w)) : V3.lerp(j, q, w); }
+    if (!(w > 0)) return; const J = this.J, all = !P.keys, A = w < 1 ? Object.assign({}, J) : null, B = Object.assign({}, J);   // (B: the picture as it will be shown, its mask's joints over what the rest shows)
+    for (const k of P.keys || Object.keys(P.J)) { const q = P.J[k], j = J[k]; if (q && q.slice) { B[k] = q; J[k] = !j || w >= 1 ? q.slice() : k === 'bladeDir' ? V3.norm(V3.lerp(j, q, w)) : V3.lerp(j, q, w); } }
+    if (A) {   // (each limb as it goes, section 11c's blendLimb. round: two hands that are near each other at both ends hold one thing, and go straight)
+      let T = null; const apart = Q => V3.len(V3.sub(Q.handL, Q.handR)), round = (all || (P.keys.includes('handL') && P.keys.includes('handR'))) && A.handL && A.handR && B.handL && B.handR ? clamp(Math.max(apart(A), apart(B)) / 4 - 1, 0, 1) : 1;
+      for (const l of LIMBS) if ((all || (P.keys.includes(l[1]) && P.keys.includes(l[2]))) && l.slice(0, 3).every(k => A[k] && B[k])) { T = T || [trunkOf(A), trunkOf(B), trunkOf(J)]; const t = P.t || (P.t = {}); t[l[2]] = blendLimb(l, this.o, A, B, J, w, ...T, round, l[6] || P.out !== undefined || w > .2 ? t[l[2]] : undefined); }   // (a leg may choose its way round anew while a pose is hardly in; P.out: one that lets go)
+    }
     for (const k of P.keys || Object.keys(P.J)) this._slAll[k] = Math.max(this._slAll[k] || 0, w); if (!all) return;
     let d = P.spin === this.spin ? 0 : angDiff(this.spin, P.spin); if (P.d !== undefined && Math.abs(d - P.d) > Math.PI) d += d < P.d ? TAU : -TAU;
     P.d = d; this.spin += d * w; this.downW = lerp(this.downW || 0, P.down || 0, w);
@@ -7206,7 +7232,6 @@ Object.assign(Humanoid.prototype, {
 const CARRY = 60;   // how fast it lets go: a spring that does not swing (critically damped), by the second; through in .08 s
 const CARRY_LEAP = 660, CARRY_TURN = 42;   // what is a leap: a joint that goes faster than any pose eases, past its own motion (units a second, at size 1); the way it faces (radians a second)
 const CARRY_J = ['shC', 'head', 'hipL', 'hipR', 'shL', 'shR'], CARRY_ALL = ['hipC', ...CARRY_J, 'elbowL', 'elbowR', 'handL', 'handR', 'kneeL', 'kneeR', 'footL', 'footR'], CARRY_ENDS = ['hipC', 'shC', 'head', 'footL', 'footR', 'handL', 'handR'];
-const CARRY_LIMBS = [['shL', 'elbowL', 'handL', 'armUpper', 'armLower', [-.4, -1, -.8]], ['shR', 'elbowR', 'handR', 'armUpper', 'armLower', [-.4, 1, -.8]], ['hipL', 'kneeL', 'footL', 'legUpper', 'legLower', [1, -.3, .35]], ['hipR', 'kneeR', 'footR', 'legUpper', 'legLower', [1, .3, .35]]];   // (from, its bend, to, its lengths, the way it bends when it is straight)
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], across3 = (v, m) => V3.sub(v, V3.mul(m, V3.dot(v, m)));
 const turnBy = (v, a, t) => { if (!t) return v; const c = Math.cos(t), s = Math.sin(t), x = cross3(a, v), k = V3.dot(a, v) * (1 - c); return [v[0] * c + x[0] * s + a[0] * k, v[1] * c + x[1] * s + a[1] * k, v[2] * c + x[2] * s + a[2] * k]; };   // (about the axis a, by t)
 // a frame is three unit vectors, square to each other; of a direction and something across it (or h, or whatever is across). A vector into it, and out of it
@@ -7222,7 +7247,7 @@ const turnOf = (A, B) => {
 // it bends), its length, how far its bend stands off and its two parts' lengths (a, b: a pose without the natural gait may stretch them). was: those of the step before, for a limb that is straight
 const partsOf = (J, was) => {
   const F = frameOf(V3.norm(V3.sub(J.shC, J.hipC)), V3.sub(J.shR, J.shL), [0, 1, 0]), r = {}; for (const j of CARRY_J) r[j] = into3(F, V3.sub(J[j], J.hipC));
-  return { h: J.hipC, F, r, L: CARRY_LIMBS.map(([p, q, e, , , h], i) => { const d = into3(F, V3.sub(J[e], J[p])), l = V3.len(d), m = l > 1e-6 ? V3.mul(d, 1 / l) : [-1, 0, 0], n = into3(F, V3.sub(J[q], J[p])), off = V3.len(across3(n, m)), k = was ? was.L[i].F[1] : into3(F, h); return { F: frameOf(m, off > .15 ? n : k, k), l, off, a: V3.len(V3.sub(J[q], J[p])), b: V3.len(V3.sub(J[e], J[q])) }; }) };
+  return { h: J.hipC, F, r, L: LIMBS.map(([p, q, e, , , h], i) => { const d = into3(F, V3.sub(J[e], J[p])), l = V3.len(d), m = l > 1e-6 ? V3.mul(d, 1 / l) : [-1, 0, 0], n = into3(F, V3.sub(J[q], J[p])), off = V3.len(across3(n, m)), k = was ? was.L[i].F[1] : into3(F, h); return { F: frameOf(m, off > .15 ? n : k, k), l, off, a: V3.len(V3.sub(J[q], J[p])), b: V3.len(V3.sub(J[e], J[q])) }; }) };
 };
 const lowest = J => { let z = J.head[2] - 3; for (const j of CARRY_ALL) if (J[j][2] < z) z = J[j][2]; return z; };
 const turnedBy = (F, a, t) => F.map(v => turnBy(v, a, t)), leftOf = t => (1 + CARRY * t) * Math.exp(-CARRY * t);   // (leftOf: the share still carried, t seconds after)
@@ -7232,7 +7257,7 @@ const limbFrom = (q, was, dt, own = q) => { const [a, t] = was ? turnOf(was.F, q
 const limbOf = (c, l) => { let [a, t] = turnOf(c.F, l.F); if (c.a) { if (V3.dot(a, c.a) < 0) { a = V3.mul(a, -1); t = -t; } t += TAU * Math.round((c.th - t) / TAU); } if (Math.abs(t) > 1e-3) { c.a = a; c.th = t; } const k = 1 - leftOf(c.t); return { F: turnedBy(c.F, a, t * k), l: lerp(c.l, l.l, k), a: lerp(c.A, l.a, k), b: lerp(c.B, l.b, k) }; };
 // the turn that takes one unit vector to another
 const turnTo = (p, q) => { const x = cross3(p, q), l = V3.len(x); return { a: l > 1e-6 ? V3.mul(x, 1 / l) : frameOf(p, [0, 0, 1], [1, 0, 0])[1], t: [Math.atan2(l, V3.dot(p, q)), 0] }; };
-const restOf = () => ({ on: false, y: [0, 0], F: { a: [0, 0, 1], t: [0, 0] }, B: { a: [0, 0, 1], t: [0, 0] }, T: null, h: [[0, 0, 0], [0, 0, 0]], r: Object.fromEntries(CARRY_J.map(j => [j, [[0, 0, 0], [0, 0, 0]]])), L: CARRY_LIMBS.map(() => null) });   // what is carried, each with its speed: the way it faces, the trunk's turn, what it holds (in the trunk's frame), the hips, the joints on it; the body's and the head's frames (mocapTilt: { was, t }); and the limbs let go of
+const restOf = () => ({ on: false, y: [0, 0], F: { a: [0, 0, 1], t: [0, 0] }, B: { a: [0, 0, 1], t: [0, 0] }, T: null, h: [[0, 0, 0], [0, 0, 0]], r: Object.fromEntries(CARRY_J.map(j => [j, [[0, 0, 0], [0, 0, 0]]])), L: LIMBS.map(() => null) });   // what is carried, each with its speed: the way it faces, the trunk's turn, what it holds (in the trunk's frame), the hips, the joints on it; the body's and the head's frames (mocapTilt: { was, t }); and the limbs let go of
 HOOKS.carry = function (dt, s) {
   const J = this.J, o = this.o;
   if (!(s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame) || CARRY_ALL.some(j => !J[j])) { if (this._cy) this._cy = null; return; }
@@ -7274,7 +7299,7 @@ HOOKS.carry = function (dt, s) {
     if (!this._hJ) { this._hJ = J; this._slS = this.spin; this._hOn = !!(s.attack || s.point || s.pose === 'cast'); }
     D = this.J = copyJ(J); this.spin += c.y[0]; const F = turnedBy(P.F, c.F.a, c.F.t[0]), h = D.hipC = V3.add(P.h, c.h[0]); for (const j of CARRY_J) D[j] = V3.add(h, outOf3(F, V3.add(P.r[j], c.r[j][0]))); if (D.bladeDir) D.bladeDir = outOf3(F, turnBy(into3(P.F, J.bladeDir), c.B.a, c.B.t[0]));
     for (const j in D) if (D[j] && D[j].slice && j !== 'bladeDir' && !CARRY_ALL.includes(j)) D[j] = V3.add(h, turnBy(V3.sub(J[j], P.h), c.F.a, c.F.t[0]));   // (a joint a game's own pose added)
-    Q = { h, F, L: P.L.map((l, i) => { const [p, q, e] = CARRY_LIMBS[i], { F: G, l: n, a, b } = c.L[i] ? limbOf(c.L[i], l) : l, E = V3.add(D[p], outOf3(F, V3.mul(G[0], n))); [D[q], D[e]] = ik3(D[p], E, a, b, outOf3(F, G[1])); return { F: G, l: n, a, b, off: V3.len(across3(into3(F, V3.sub(D[q], D[p])), G[0])) }; }) };
+    Q = { h, F, L: P.L.map((l, i) => { const [p, q, e] = LIMBS[i], { F: G, l: n, a, b } = c.L[i] ? limbOf(c.L[i], l) : l, E = V3.add(D[p], outOf3(F, V3.mul(G[0], n))); [D[q], D[e]] = ik3(D[p], E, a, b, outOf3(F, G[1])); return { F: G, l: n, a, b, off: V3.len(across3(into3(F, V3.sub(D[q], D[p])), G[0])) }; }) };
     const up = Math.min(0, lowest(J), C.low) - lowest(D); if (up > 0) { for (const j in D) if (D[j] && D[j].slice && j !== 'bladeDir') D[j] = [D[j][0], D[j][1], D[j][2] + up]; Q.h = D.hipC; }   // (on its way round it goes no lower than the floor, or than either of the two)
     if (c.T) { const T = this.mocapTilt, w = c.T.was, n = leftOf(c.T.t); this.mocapTilt = { body: mixTilt(T && T.body, w && w.body, n), head: mixTilt(T && T.head, w && w.head, n) }; this._slTl = true; }
     (this._turns || (this._turns = [])).push(q => V3.add(D.hipC, turnBy(V3.sub(q, P.h), c.F.a, c.F.t[0])));   // (and its cape and hair with it)
@@ -7333,8 +7358,8 @@ const extreme = (e, k, a, way) => { const l = (e.lean || 0) * k; a = +a || 0; re
 const springOver = (t, held) => { const w = held ? REACT_IN : REACT_OUT, a = held ? w : w * .5, b = w * .866, e = Math.exp(-a * t), c = held ? 1 : Math.cos(b * t), q = held ? t : Math.sin(b * t) / b; return [e * (c + a * q), e * q, -w * w * e * q, e * (c - a * q)]; };
 // from p, a way turned ahead by f and then aside by r
 const bendBy = (f, r) => { const cf = Math.cos(f), sf = Math.sin(f), cr = Math.cos(r), sr = Math.sin(r); return (p, [x, y, z]) => { const u = z * cf - x * sf; return [p[0] + x * cf + z * sf, p[1] + y * cr + u * sr, p[2] + u * cr - y * sr]; }; };
-// the i-th limb of D (CARRY_LIMBS) from where it begins to where it ends, as long as it is in J and bent to the same side
-const limbAgain = (J, D, i) => { const [p, q, e, , , h] = CARRY_LIMBS[i], a = V3.sub(J[q], J[p]), off = across3(a, V3.norm(V3.sub(J[e], J[p]))); [D[q], D[e]] = ik3(D[p], D[e], V3.len(a), V3.len(V3.sub(J[e], J[q])), V3.len(off) > .02 ? off : h); };
+// the i-th limb of D (LIMBS) from where it begins to where it ends, as long as it is in J and bent to the same side
+const limbAgain = (J, D, i) => { const [p, q, e, , , h] = LIMBS[i], a = V3.sub(J[q], J[p]), off = across3(a, V3.norm(V3.sub(J[e], J[p]))); [D[q], D[e]] = ik3(D[p], D[e], V3.len(a), V3.len(V3.sub(J[e], J[q])), V3.len(off) > .02 ? off : h); };
 const aiming = s => !!(s.attack || s.point || s.pose === 'cast');
 // what begins a reaction, read before the solve (which goes by rest). _re: x, v: the six bends and their speeds (the two leans on the ground, east and south, so they stay where they point as it turns); lg: the leans a beat ago; last: the words that last, this step, each
 // [how much, its bends]; play, hit: the one that plays and the hit, { x, t: seconds still held }; was: each word as it last played, or its least since; th: the lean of the forces;
@@ -7377,7 +7402,7 @@ HOOKS.react = function (dt, s, hung) {
   // (own2: from the ground to the body as it is drawn, its spin with it)
   // the hips, as far as both feet still reach from where they stand
   const hz = clamp(2 * H0[2] - o.hipZ, 0, o.hipZ), go = [hz * .3 * Math.sin(f), hz * .3 * Math.sin(r), -hz * Math.max(0, dr)], gg = V3.dot(go, go); let far = 1;
-  if (gg > 0) for (const [p, q, e] of CARRY_LIMBS.slice(2)) { const u = V3.sub(J[e], J[p]), l = V3.len(V3.sub(J[q], J[p])) + V3.len(V3.sub(J[e], J[q])) - .011, c = V3.dot(u, go); far = Math.min(far, (c + Math.sqrt(c * c + gg * Math.max(0, l * l - V3.dot(u, u)))) / gg); }
+  if (gg > 0) for (const [p, q, e] of LIMBS.slice(2)) { const u = V3.sub(J[e], J[p]), l = V3.len(V3.sub(J[q], J[p])) + V3.len(V3.sub(J[e], J[q])) - .011, c = V3.dot(u, go); far = Math.min(far, (c + Math.sqrt(c * c + gg * Math.max(0, l * l - V3.dot(u, u)))) / gg); }
   for (const k of ['hipC', 'hipL', 'hipR']) D[k] = V3.add(J[k], V3.mul(go, Math.max(0, far))); limbAgain(J, D, 2); limbAgain(J, D, 3);
   // the trunk, the shoulders and the head, a beat behind
   const B = bendBy(f, r), up = [0, 0, tk * (o.neck + o.headR) * .22], S = D.shC = B(D.hipC, V3.sub(S0, H0)); for (const k of ['shL', 'shR']) D[k] = B(S, V3.add(V3.rz(V3.sub(J[k], S0), tw), up));
@@ -7385,7 +7410,7 @@ HOOKS.react = function (dt, s, hung) {
   // the arms, but for a hand that holds, carries, strikes or aims, and the throw of one an action poses
   const cast = (this.poseW && this.poseW.cast) || 0, held = Math.max(grips, cast), posed = this._slK > 0 && this._slAll, blow = i => this._kicking || (this._atkHand !== 'both' && (this._atkHand === 'L') !== !i) ? 0 : this._armW || 0, U = bendBy(lf, lr);
   for (const i of [0, 1]) {
-    const [p, q, e] = CARRY_LIMBS[i], a = (i ? 1.35 : -1.35) * ar * (1 - ((posed && posed[e]) || 0)), c = Math.cos(a), n = Math.sin(a), low = Math.min(J[e][2], .3), h = Math.max(held, blow(i), i ? this._pointW : 0, i && this._landK >= 1 ? Math.min(1, this._landW || 0) : 0);
+    const [p, q, e] = LIMBS[i], a = (i ? 1.35 : -1.35) * ar * (1 - ((posed && posed[e]) || 0)), c = Math.cos(a), n = Math.sin(a), low = Math.min(J[e][2], .3), h = Math.max(held, blow(i), i ? this._pointW : 0, i && this._landK >= 1 ? Math.min(1, this._landW || 0) : 0);
     for (const k of [q, e]) { const u = V3.sub(J[k], J[p]); D[k] = U(D[p], [u[0], u[1] * c - u[2] * n, u[2] * c + u[1] * n]); }
     if (h > 0) D[e] = V3.lerp(D[e], J[e], Math.min(1, h)); if (h > 0 || D[e][2] < low) { D[e][2] = Math.max(low, D[e][2]); limbAgain(J, D, i); }
   }
