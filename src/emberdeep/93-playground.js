@@ -474,7 +474,7 @@ const toolLine = () => TOOLS.held ? W('tool.held', { n: TOOLS.steps, ms: Math.ro
  * where a pad finds them ---- */
 const ACTS = { i: 0, hold: null, no: null, at: -9 };   // (i: the one chosen; hold: the moment held; no: the line of the last refusal, until one plays; at: when it was last chosen, by the page's clock)
 // the engine's reactions on the bench too (what #422 asks of the playground: the plan's B4), after the actions: one entry for each of
-// E.REACTIONS (hurt, headHit, brace, jolt), named react and its name. Played, it is a call on his figure (rig.react: only to be seen), from
+// E.REACTIONS (hurt, headHit, brace, jolt, land), named react and its name. Played, it is a call on his figure (rig.react: only to be seen), from
 // the side chosen, and harder at each play: a flinch, a stagger, the whole of it. The bench's third control takes the next side
 const REACT = { from: 0, hard: -1 }, REACT_FROM = [0, Math.PI / 2, -Math.PI, -Math.PI / 2], REACT_HARD = [.3, .6, 1];   // (from: ahead, his right, behind, his left, each from the way he faces; hard: the one last played, -1 before the first)
 const reactNames = () => Object.keys(E.REACTIONS || {}).map(n => 'react' + n[0].toUpperCase() + n.slice(1));

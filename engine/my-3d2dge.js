@@ -5463,7 +5463,7 @@ class Humanoid {
    *  With the frame's switch on (section 11e); without it, or before the figure's first update, nothing shows and it returns false */
   react(name, { k = 1, from } = {}) {
     const R = E.REACTIONS && E.REACTIONS[name]; if (!R) throw new Error('rig.react: no reaction "' + name + '". Reactions: ' + Object.keys(E.REACTIONS || {}).join(', '));
-    const e = typeof R === 'function' ? R({ [name]: k }) : R; return !!e && this._react(e, clamp(+k || 0, 0, 1), from === undefined ? e.from : from);
+    const e = typeof R === 'function' ? R({ [name]: k }, this) : R; return !!e && this._react(e, clamp(+k || 0, 0, 1), from === undefined ? e.from : from);
   }
   /** the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip
    *  it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run
