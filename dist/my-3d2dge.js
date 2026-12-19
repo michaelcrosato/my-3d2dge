@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.7 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 530. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 532 to 911 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 913.
+1. Read the manual, the API card, whole: lines 13 to 532. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 534 to 913 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 915.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -388,6 +388,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `brace: true` | feels the floor it rides speed up, turn or drop, and a quake you set | `bracing`, `braceDir`, `tremor` | 17z |
 | `gripSlip: true` | holding on, a first hit or a spent breath takes one hand off and a second lets go; `kickOff: true` names a kick off a hang | `slipHand` | 19 |
 | `ladders: [{ x, y, h, face }]` | climbs a ladder it walks or jumps into: the stick climbs, sprint slides down, jump leaps off, and it goes over the top | `onLadder` | 19b |
+| `plunge: true` (with `swim`) | says how it met the water until it swims: feet first, in a dive, or flat on its belly | `plunging`, `flopped` | 19c |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -410,6 +411,7 @@ Built in: coyote time, jump buffering, a jump as high as the button is held, slo
 | `acrobatics: true`, `lively: true`, `grab: true` | the Mover's, by the same names; down is its crouch, the dash button its dive, `take()` a box `{ x, z, w, h }` | `trick`, `looking`, `holding` | 16c |
 | tiles `'water'`, `'rope'`, `'bars'` | swims; climbs; hangs and travels | `swimming`, `onRope`, `onBars` | 16c |
 | `gripSlip: true`, `kickOff: true` | as the Mover's: a hand slips before the hold fails, and a kick off a hang is named | `slipHand` | 16g |
+| `plunge: true` | as the Mover's, in its map's water | `plunging`, `flopped` | 19c |
 
 Calls on every Platformer: `knock(from, o)`, `stomp(thing)`, `twirl()` and `twirlHit(thing)` as the Mover's (16d, 16e, 16f); `swingFrom(x, z)` swings it from a point (16c).
 
@@ -912,87 +914,88 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1022 1. MATH
-  1253 1b. MORE EASINGS
-  1274 1c. ADVICE
-  1335 2. PIXEL PRIMITIVES
-  1484 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1537 3. VIEWS (projections)
-  1633 4. SCREEN
-  1745 5. INPUT
-  2590 6. PIXEL FONTS
-  2769 6b. LANGUAGES
-  3058 7. LIGHTING
-  3167 8. PARTICLES
-  3283 9. RENDERER
-  3862 10. GAME
-  4642 10b. STANDARD FEATURES
-  4857 10c. BOOT
-  5009 10e. PATHS
-  5063 10i. CAMERA WINDOW AND FRAMING
-  5090 10j. PLAYERS AND SPLIT SCREEN
-  5258 10l. MORE INPUT
-  5320 11. HUMANOID RIG
-  6746 11b. HEAD TURN
-  6836 11c. ACTIONS
-  7160 11d. CARRY
-  7250 12. BLOB RIG
-  7350 13. TILE MAP
-  8059 13c. SLOPES
-  8186 13d. GRIP
-  8203 13b. MATERIALS
-  8469 14. FLOW FIELD
-  8614 15. TEXTURE HELPERS for floorTex functions
-  8677 16. PLATFORM MAP
-  9104 16b. PLATFORMER
-  9307 16c. TRAVERSAL
- 10084 16d. PLATFORMER HITS
- 10156 16e. PLATFORMER STOMPS
- 10211 16f. PLATFORMER TWIRL
- 10347 16g. PLATFORMER SLIPPING GRIP
- 10386 17. BODY
- 10454 17b. ACTIONS
- 10603 17c. MOVER
- 11143 17e. MOVER ACROBATICS
- 11308 17f. MOVER HANDS
- 11413 17g. MOVER REACTIONS
- 11530 17h. MOVER HITS
- 11595 17i. MOVER SWIMMING
- 11693 17j. MOVER LEDGES
- 11823 17k. MOVER STOMPS
- 11887 17l. MOVER TWIRL
- 11944 17m. MOVER SHOVES
- 12056 17n. MOVER SWING
- 12199 17o. MOVER POLES
- 12377 17p. MOVER RAILS
- 12532 17q. MOVER ANALOG
- 12668 17r. MOVER JUMP BY THE BUTTON
- 12698 17s. MOVER BONK
- 12767 17t. MOVER AIR STEERING
- 12820 17u. MOVER LANDING BY SPEED
- 12855 17v. MOVER OFF AN EDGE
- 12878 17w. MOVER ON A SLOPE
- 12894 17x. MOVER DOWNHILL SLIDE
- 12978 17y. MOVER TRACTION
- 13032 17z. MOVER BRACING
- 13070 19. MOVER SLIPPING GRIP
- 13115 19b. MOVER LADDERS
- 13298 17d. PERCEPTION
- 13363 18. BULLETS
- 13443 20. AUDIO
- 13843 21b. BACKDROPS
- 14001 21c. PROPS
- 14138 21e. SHAPES
- 14683 21g. SOLID SHAPES
- 14841 21f. THE CORE LIBRARY
- 14909 21. UI
- 15477 21d. SHELL
- 16217 22. GPU LIGHTING (WebGPU)
- 16559 23. SESSIONS
- 17007 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 17248 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 17562 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 18176 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1025 1. MATH
+  1256 1b. MORE EASINGS
+  1277 1c. ADVICE
+  1338 2. PIXEL PRIMITIVES
+  1487 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1540 3. VIEWS (projections)
+  1636 4. SCREEN
+  1748 5. INPUT
+  2593 6. PIXEL FONTS
+  2772 6b. LANGUAGES
+  3061 7. LIGHTING
+  3170 8. PARTICLES
+  3286 9. RENDERER
+  3865 10. GAME
+  4645 10b. STANDARD FEATURES
+  4860 10c. BOOT
+  5012 10e. PATHS
+  5066 10i. CAMERA WINDOW AND FRAMING
+  5093 10j. PLAYERS AND SPLIT SCREEN
+  5261 10l. MORE INPUT
+  5323 11. HUMANOID RIG
+  6749 11b. HEAD TURN
+  6839 11c. ACTIONS
+  7163 11d. CARRY
+  7253 12. BLOB RIG
+  7353 13. TILE MAP
+  8062 13c. SLOPES
+  8189 13d. GRIP
+  8206 13b. MATERIALS
+  8472 14. FLOW FIELD
+  8617 15. TEXTURE HELPERS for floorTex functions
+  8680 16. PLATFORM MAP
+  9107 16b. PLATFORMER
+  9310 16c. TRAVERSAL
+ 10088 16d. PLATFORMER HITS
+ 10160 16e. PLATFORMER STOMPS
+ 10215 16f. PLATFORMER TWIRL
+ 10351 16g. PLATFORMER SLIPPING GRIP
+ 10390 17. BODY
+ 10458 17b. ACTIONS
+ 10607 17c. MOVER
+ 11153 17e. MOVER ACROBATICS
+ 11318 17f. MOVER HANDS
+ 11423 17g. MOVER REACTIONS
+ 11540 17h. MOVER HITS
+ 11605 17i. MOVER SWIMMING
+ 11703 17j. MOVER LEDGES
+ 11833 17k. MOVER STOMPS
+ 11897 17l. MOVER TWIRL
+ 11954 17m. MOVER SHOVES
+ 12066 17n. MOVER SWING
+ 12209 17o. MOVER POLES
+ 12387 17p. MOVER RAILS
+ 12542 17q. MOVER ANALOG
+ 12678 17r. MOVER JUMP BY THE BUTTON
+ 12708 17s. MOVER BONK
+ 12777 17t. MOVER AIR STEERING
+ 12830 17u. MOVER LANDING BY SPEED
+ 12865 17v. MOVER OFF AN EDGE
+ 12888 17w. MOVER ON A SLOPE
+ 12904 17x. MOVER DOWNHILL SLIDE
+ 12988 17y. MOVER TRACTION
+ 13042 17z. MOVER BRACING
+ 13080 19. MOVER SLIPPING GRIP
+ 13125 19b. MOVER LADDERS
+ 13308 19c. PLUNGE
+ 13377 17d. PERCEPTION
+ 13442 18. BULLETS
+ 13522 20. AUDIO
+ 13922 21b. BACKDROPS
+ 14080 21c. PROPS
+ 14217 21e. SHAPES
+ 14762 21g. SOLID SHAPES
+ 14920 21f. THE CORE LIBRARY
+ 14988 21. UI
+ 15556 21d. SHELL
+ 16296 22. GPU LIGHTING (WebGPU)
+ 16638 23. SESSIONS
+ 17086 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 17327 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 17641 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 18255 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -9238,7 +9241,7 @@ class Platformer {
     return null;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; a hand off its hold, a kick off a hang: 16g)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(), this.plunging && this.swimming && this._pgRig && this._pgRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; going into the water: 19c; a hand off its hold, a kick off a hang: 16g)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -9439,10 +9442,11 @@ Object.assign(Platformer.prototype, {
     }
     // water: it swims while its middle is in a water tile
     if (level.kindAt(this.x, this.z + this.h * (this.swimming ? .3 : .5)) === 'water') {
-      if (!this.swimming) { this.splash = Math.min(1, Math.abs(this.vz) / 300 + .3); this.vz *= .3; this.vx *= .6; }
+      if (!this.swimming) { const pg = this.plunge && this._pgIn ? [this.vx, this.vz, this.trick] : null; this.splash = Math.min(1, Math.abs(this.vz) / 300 + .3); this.vz *= .3; this.vx *= .6; if (pg) this._pgIn(pg); }   // (with plunge, its own way in by how it met the water: section 19c)
       this.swimming = true; this.climbing = false; this.dashing = 0; this.crouching = false; this.h = h0; this.onRope = this.onBars = null;
       if (!ok && this._knS) c = Object.assign({}, c, { ix: 0, up: false, down: false, jumpPressed: false });   // (hit: it drifts until the flinch is over)
       const sw = this.swimSpeed || this.run * .7, head = level.kindAt(this.x, this.z + this.h + 1) === 'water';
+      if (this.plunging && this._pgStep) c = this._pgStep(dt, c, sw);   // (going into the water it does not swim yet: section 19c)
       this.vx = approach(this.vx, c.ix * sw, 420 * dt);
       const surf = level.kindAt(this.x, this.z + this.h * .62) !== 'water';   // (its head and shoulders out: floating)
       this.vz = approach(this.vz, c.down ? -sw * .8 : surf ? (c.up ? 0 : -6) : c.up ? sw * .8 : -18, 320 * dt);   // it sinks slowly; at the surface it floats
@@ -9451,7 +9455,7 @@ Object.assign(Platformer.prototype, {
       if (c.ix) this.facing = c.ix > 0 ? 1 : -1;
       return step();
     }
-    if (this.swimming) { this.swimming = false; this.splash = .5; }
+    if (this.swimming) { this.swimming = false; this.splash = .5; if (this.plunging) this.plunging = null; }
     // a rope: up grabs it; climb hand over hand; jump leaves it sideways
     const ropeBox = { x: this.x, z: this.z, w: 2, h: this.h }, onRope = level.touching(ropeBox, 'rope');
     if (!onRope) this.onRope = false;
@@ -10697,7 +10701,9 @@ class Mover extends Body {
      *  is back on its feet; mercy: seconds hits still miss once it has control again; swim: it swims in deep water
      *  (true: floors tagged 'water'; ['water', 'swamp']: these tags; section 17i); swimming: afloat now; splash: 0..1 on
      *  the step it goes into the water or comes out of it, harder from a fall; swimSpeed, swimFast: its speed afloat and
-     *  with sprint held (walk * .85, and half as much again); swimReach: the highest bank a jump press climbs out onto
+     *  with sprint held (walk * .85, and half as much again); plunge: true has it go into the water its own way by
+     *  how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops;
+     *  plungeMin, plungeSteep, plungeTime: section 19c); swimReach: the highest bank a jump press climbs out onto
      *  (26); tire.swim: stamina a second afloat costs (0: none); ledge: it catches ledges (true; { lower: false } or
      *  { mantle: false } leaves a part out: section 17j); hanging: the face whose lip it hangs from (map.wall's), or
      *  null; caught: true on the step it takes hold of a lip; shimmySpeed: its speed along a lip, hand over hand (22);
@@ -10873,6 +10879,7 @@ class Mover extends Body {
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
+    const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
     // (what it is doing leaves it a share of its speed, or none: section 11c)
     const A = this.doing, dw = this._dw = !A ? 1 : A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0, pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
@@ -10884,6 +10891,7 @@ class Mover extends Body {
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
+    if (pg0 !== null) this._pgPost(pg0, dt);   // (into the water feet first, in a dive or flat on its belly: section 19c)
     if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
     if (this.shove && this._shPost) this._shPost(dt, map);   // (a block it shoves: section 17m)
     if (this.swinging && this._sgPost) this._sgPost(dt, map);   // (on its feet at a rope's end: section 17n)
@@ -10947,6 +10955,7 @@ class Mover extends Body {
     }
     if (this.wall) { this._climbStep(dt, map, raw, v, jumpPressed, crouchPressed); return this; }
     if (this.hanging && this._lgStep) { this._lgStep(dt, map, mx, my, jumpPressed, crouchPressed); return this; }   // (hanging from a ledge: section 17j)
+    if (this.plunging && this._pgStep && this._pgStep(dt, map)) return this;   // (going into the water: section 19c)
     if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint, spK)) return this;   // (afloat: section 17i)
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
@@ -11114,6 +11123,7 @@ class Mover extends Body {
    *  action's pose; extra is merged over it */
   rigState(extra) {
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
+    if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
     if (this.onGround && this._m && this._m.slopes && this._grRig) extra = Object.assign({}, this._grRig(this._m), extra);   // (the slope under it: section 17w)
@@ -13292,6 +13302,75 @@ Object.assign(Mover.prototype, {
 // apart they are, and how far its feet are above the one under them
 Object.assign(Platformer.prototype, {
   _ldRig() { const n = +this.rungs; return { rungs: n, rungZ: ((this.z % n) + n) % n }; }
+});
+
+/* =============================================================================
+ * 19c. PLUNGE  how a body goes into the water, in both bodies by the same names. new E.Mover({ swim: true,
+ *    plunge: true }), new E.Platformer({ plunge: true }) have it; without it every way in is the swim at once, as it
+ *    was. By how it met the water, plunging says which until it swims:
+ *      'feet'   feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster. It goes
+ *               in straight, stops, and comes up swimming.
+ *      'dive'   in a dive, steeply (plungeSteep: .75 radians from level, or more): it goes in straight and keeps its
+ *               way, gliding on under the surface, and comes up swimming further on. Its splash is the smaller.
+ *      'flop'   in a dive, flat: a belly flop. It stops nearly dead with the biggest splash, and flopped is true that
+ *               step (a slap, a laugh, a sting: the game's). The rig is told a wince beside it.
+ *    A walk, a wade, a roll or a small hop in is no plunge, and neither is a body knocked in. A plunge lasts
+ *    plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change); until then it does not stroke,
+ *    steer or jump. The rig's state says plunge beside swim. A fall into water still never hurts.
+ *    In a section of its own: a copy whose game never writes plunge can drop it.
+ * ============================================================================= */
+const PLUNGE_T = { feet: .35, dive: .5, flop: .6 };
+// which plunge it is (v: how fast it came down; h: how fast it went along; dove: in a dive): 'feet', 'dive', 'flop' or null
+const _plunge = (b, v, h, dove) => { const def = (q, d) => q === undefined ? d : q; return dove ? (Math.atan2(v, h) >= def(b.plungeSteep, .75) ? 'dive' : 'flop') : v >= def(b.plungeMin, 150) ? 'feet' : null; };
+const _plungeT = (b, k) => { const T = b.plungeTime; return T && T[k] !== undefined ? +T[k] : PLUNGE_T[k]; };
+Object.assign(Mover.prototype, {
+  // the step's end (update's; p: 0 where it swam before the step, else [on the ground, its trick, vx, vy, vz] before
+  // it): into the water from the air, it plunges; and a plunge's time runs out
+  _pgPost(p, dt) {
+    /** flopped: with plunge (section 19c), true on the step it goes into the water in a belly flop */
+    this.flopped = false;
+    if (!this.swimming) { if (this.plunging) this.plunging = null; return; }
+    if (this.plunging && !((this._pgT -= dt) > 0)) this.plunging = null;   // (its time runs whatever has the step: a hit, too)
+    if (!p || p[0] || this.stun > 0 || this.downed) return;   // (it swam already, walked or rolled in, or was knocked in)
+    const k = _plunge(this, -p[4], Math.hypot(p[2], p[3]), p[1] === 'dive'); if (!k) return;
+    /** plunging: with plunge (section 19c), how it is going into the water until it swims: 'feet', 'dive', 'flop', or null */
+    this.plunging = k; this._pgT = _plungeT(this, k);
+    if (k === 'dive') { this.vx = p[2]; this.vy = p[3]; this.splash = Math.max(.3, this.splash * .6); }   // (a clean way in: it keeps its way)
+    else if (k === 'flop') { this.vx = p[2] * .25; this.vy = p[3] * .25; this.splash = 1; this.flopped = true; }
+  },
+  // one step of a plunge (step's): true while it lasts. It neither strokes nor steers: a dive glides on, slowing to a
+  // quick swim; feet first, or flat on its belly, it comes to a stop
+  _pgStep(dt, map) {
+    if (!this.swimming) { this.plunging = null; return false; }
+    const k = this.plunging, sp = Math.hypot(this.vx, this.vy), slow = this.swimSpeed === undefined ? this.walk * .85 : this.swimSpeed, to = k === 'dive' ? (this.swimFast === undefined ? slow * 1.5 : this.swimFast) : 0;
+    if (sp > to) { const n = Math.max(to, sp - (k === 'flop' ? 500 : k === 'dive' ? 160 : 260) * dt) / sp; this.vx *= n; this.vy *= n; }
+    if (k === 'dive' && sp > 1) this.facing = Math.atan2(this.vy, this.vx);
+    this.crouch = this.gliding = this._leap = this.sprinting = false; this._coy = this._jb = this._swS = 0;
+    this._fall(dt, map);
+    return true;
+  },
+  // the rig's word of it (rigState's), beside the swim's own; a belly flop is a wince too
+  _pgRig() { return this.plunging === 'flop' ? { plunge: 'flop', hurt: true, expr: 'wince' } : { plunge: this.plunging }; }
+});
+Object.assign(Platformer.prototype, {
+  // the step it goes into the water (the water's; p: [vx, vz, its trick] as it met it): by those, it plunges
+  _pgIn(p) {
+    this.plunging = null; this.flopped = false;
+    if (this.stun > 0 || this.downed) return;   // (knocked in)
+    const k = _plunge(this, -p[1], Math.abs(p[0]), p[2] === 'dive'); if (!k) return;
+    this.plunging = k; this._pgT = _plungeT(this, k); this._pgN = 0;
+    if (k === 'dive') { this.vx = p[0]; this.vz = p[1] * .6; this.splash = Math.max(.3, this.splash * .6); }   // (a clean way in: it keeps its way, and goes deep)
+    else if (k === 'flop') { this.vx = p[0] * .25; this.vz = p[1] * .1; this.splash = 1; this.flopped = true; }
+    else this.vz = p[1] * .5;   // (feet first it goes deeper than a body that only swims)
+  },
+  // one step of a plunge (the water's; c: what is asked of it; sw: its swimming speed): what the water is to take as
+  // asked instead. A dive goes on the way it went, and down; the others drift
+  _pgStep(dt, c, sw) {
+    if (this._pgN++) this.flopped = false;
+    if (!((this._pgT -= dt) > 0)) { this.plunging = null; return c; }
+    return Object.assign({}, c, this.plunging === 'dive' ? { ix: this.vx / sw * Math.max(0, 1 - 1.2 * dt), up: false, down: true, jumpPressed: false } : { ix: 0, up: false, down: false, jumpPressed: false });
+  },
+  _pgRig() { return this.plunging === 'flop' ? { plunge: 'flop', hurt: true, expr: 'wince' } : { plunge: this.plunging }; }
 });
 
 /* =============================================================================

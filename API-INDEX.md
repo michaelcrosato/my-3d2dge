@@ -75,22 +75,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 893 Texture helpers for floortex functions
 - 904 Platform map; E.PlatformMap: level
 - 938 Platformer; E.Platformer: hero
-- 1038 Body; E.Body: body
-- 1062 17c. Mover; E.Mover: mover
-- 1235 17d. Perception; E.Suspicion: suspicion
-- 1252 Bullets; E.Bullets: shots
-- 1272 Audio; game.audio
-- 1306 Backdrops; E.Backdrop: backdrop
-- 1314 21c. Props
-- 1319 21e. Shapes
-- 1331 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1437 21d. Shell; E.Shell: shell
-- 1466 Gpu lighting (webgpu); game.gpu
-- 1487 Sessions
-- 1497 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1532 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1538 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1547 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1044 Body; E.Body: body
+- 1068 17c. Mover; E.Mover: mover
+- 1246 17d. Perception; E.Suspicion: suspicion
+- 1263 Bullets; E.Bullets: shots
+- 1283 Audio; game.audio
+- 1317 Backdrops; E.Backdrop: backdrop
+- 1325 21c. Props
+- 1330 21e. Shapes
+- 1342 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1448 21d. Shell; E.Shell: shell
+- 1477 Gpu lighting (webgpu); game.gpu
+- 1498 Sessions
+- 1508 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1543 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1549 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1558 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -995,13 +995,14 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.bonked`, `hero.jumpN`, `hero.skidding`, `hero.trick` †: a wall met at speed knocks it back (bonked) trick names the move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed (section 16c)
 - `hero.chainBoost`, `hero.diveSpeed`, `hero.longSpeed`, `hero.slamSpeed`, `hero.slideGrip` †: Its numbers: chainBoost ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300) (section 16c)
 - `hero.charge` †: With momentum, down is the roll and the charge: the long jump and the backflip are the other bodies' (section 16c)
-- `hero.climbUp`, `hero.clinging`, `hero.crouching`, `hero.rolling`, `hero.splash`, `hero.sprung`, `hero.swimming` †: State for the rig and the game: crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash (section 16c)
+- `hero.climbUp`, `hero.clinging`, `hero.crouching`, `hero.rolling`, `hero.sprung`, `hero.swimming` †: State for the rig and the game: crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash (section 16c)
 - `hero.crashed` †: A thrown E.Platformer flies on that speed until it lands or meets a wall: crashed is its thrower, that one step (section 16c)
 - `hero.crawlSpeed`, `hero.pump`, `hero.swimSpeed` †: Numbers: crawlSpeed (a share of its run: .45), swimSpeed (run * .7), pump (how hard the stick drives a swing: 4) (section 16c)
 - `hero.crouch`, `hero.ledge`, `hero.wallCling` †: Options: crouch (down crouches into a box half as tall: crawl under a gap), ledge (catch a ledge falling past it: hang, climb up with up or jump, drop with down), wallCling (hold onto a wall pressed in the air (section 16c)
 - `hero.falling`, `hero.landedHard` †: after a long fall it flails (falling: seconds) and lands in a crouch (landedHard: true that step (section 16c)
 - `hero.fidget` †: { fidget: false } leaves one out) has the body show what it is doing besides moving (section 16c)
 - `hero.fidgetWait` †: seconds before the first, 4) (section 16c)
+- `hero.flopped` †: It stops nearly dead with the biggest splash, and flopped is true that step (a slap, a laugh, a sting: the game's) (section 19c)
 - `hero.grab` †: A lookAt of the game's wins: hero.rigState({ lookAt: coin }) grab (true (section 16c)
 - `hero.gripRest` †: a second while a hand is off, or within gripRest seconds (3) of the last slip, knocks it off (section 16g)
 - `hero.gripSlip` †: the side views' body, holding on by its hands (a lip, a wall it clings to, a ladder, a rope, bars), does not let go at the first hit, as the ground views' does not (section 19, by the same names) (section 16g)
@@ -1015,11 +1016,16 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.lively` †: lively (true: all of them (section 16c)
 - `hero.looking` †: ... wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget left alone it glances round, stretches and taps a foot (section 16c)
 - `hero.momentum` †: jump leaps off), momentum (slopes speed it up downhill and slow it uphill, past its run speed up to top (section 16c)
+- `hero.plunge` †: how a body goes into the water, in both bodies by the same names (section 19c)
+- `hero.plungeMin`, `hero.plunging` †: By how it met the water, plunging says which until it swims: 'feet' feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster (section 19c)
+- `hero.plungeSteep` †: 'dive' in a dive, steeply (plungeSteep: .75 radians from level, or more): it goes in straight and keeps its way, gliding on under the surface, and comes up swimming further on (section 19c)
+- `hero.plungeTime` †: A plunge lasts plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change) (section 19c)
 - `hero.pushing` †: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
 - `hero.rungs` †: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is how far apart their rungs are, and with it its rig state says rungs and rungZ too (section 19b)
 - `hero.slammed` †: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
 - `hero.slipHand` †: slipHand says which (1: the right, -1: the left (section 16g)
 - `hero.slipTime` †: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
+- `hero.splash` †: Its splash is the smaller (section 19c)
 - `hero.stompBounce` †: hero.stompBounce sets it for good (section 16e)
 - `hero.stroke` †: Tiles: 'water' (it swims: less gravity, drag, a stroke on each jump, a leap out at the surface), 'rope' (up grabs it: climb hand over hand, jump off sideways), 'bars' (rising into them it hangs and travels under them (section 16c)
 - `hero.teetering` †: ... shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget .. (section 16c)
@@ -1187,6 +1193,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed` †: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
 - `mover.dropMin` †: how deep a drop is an edge to it (8) (section 17g)
 - `mover.fidgetWait` †: seconds left alone before the first fidget (4) (section 17g)
+- `mover.flopped` †: It stops nearly dead with the biggest splash, and flopped is true that step (a slap, a laugh, a sting: the game's) (section 19c)
 - `mover.grip`, `mover.traction` †: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest` †: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
 - `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
@@ -1200,6 +1207,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.landBySpeed` †: it lands as hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the roll (64) (section 17u)
 - `mover.landFrom`, `mover.landHand` †: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
 - `mover.offEdge` †: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
+- `mover.plunge` †: true has it go into the water its own way by how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops; plungeMin, plungeSteep, plungeTime: section 19c) (section 19c)
+- `mover.plungeMin`, `mover.plunging` †: By how it met the water, plunging says which until it swims: 'feet' feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster (section 19c)
+- `mover.plungeSteep` †: 'dive' in a dive, steeply (plungeSteep: .75 radians from level, or more): it goes in straight and keeps its way, gliding on under the surface, and comes up swimming further on (section 19c)
+- `mover.plungeTime` †: A plunge lasts plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change) (section 19c)
 - `mover.poleLeap` †: its leap off a pole's top, as a share of jumpSpeed (1.2) (section 17o)
 - `mover.poleSlide`, `mover.poleTurn` †: its speed down a pole and round it (80; 3 radians a second) (section 17o)
 - `mover.railSlide` †: its top speed down a line (150) (section 17p)
