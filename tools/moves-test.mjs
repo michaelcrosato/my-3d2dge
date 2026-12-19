@@ -2,10 +2,11 @@
 // second. Each move's suite is a file of its own in tools/moves/, its header its manual (what it holds and how):
 //   E.Platformer, the side views (section 16): acrobatics, footing, grab, knock, lively
 //   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-aim, mover-air, mover-analog, mover-bonk,
-//     mover-brace, mover-bump, mover-carry, mover-clearance, mover-cover, mover-crouchslide, mover-edge, mover-faceto,
-//     mover-forces, mover-grab, mover-grip, mover-guard, mover-hot, mover-jump, mover-kneel, mover-knock, mover-land,
-//     mover-ledge, mover-lively, mover-operate, mover-roll, mover-seat, mover-setdown, mover-sheathe, mover-sidle,
-//     mover-slide, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, pole, rail, shove, swing
+//     mover-brace, mover-bump, mover-carry, mover-clearance, mover-cover, mover-crouchslide, mover-doors, mover-edge,
+//     mover-faceto, mover-forces, mover-grab, mover-grip, mover-guard, mover-hot, mover-jump, mover-kneel, mover-knock,
+//     mover-land, mover-ledge, mover-lively, mover-operate, mover-roll, mover-seat, mover-setdown, mover-sheathe,
+//     mover-sidle, mover-slide, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, pole, rail, shove,
+//     swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
 //   both bodies: breakfall, grip, hit-sides, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
 //     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover;
