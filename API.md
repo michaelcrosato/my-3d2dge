@@ -381,6 +381,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `hotGround: true` (or its floor tags) | on a floor that hurts its feet it hops from foot to foot; on fire (`burning`, the game's to set) it cannot stand still | `hotFoot`, `stung`, `burning` | 19e |
 | `breakfall: true` | thrown down by a hard hit, a jump or roll press as it comes down turns the landing into a roll back onto its feet | `breakfell`, `breakfallTime` | 19f |
 | `hitSides: true` | a hit is a flinch, a stagger or a knockdown by its `weight` (`knock(from, { weight: .3 })`); it keeps its facing, thrown away from the side it was hit on, and the figure is told the side and the weight | | 19g |
+| `clearance: true` | it is as tall as its stance (`crouchH`, `crawlH`): under a low ceiling it ducks as it passes, crawls under a lower one where it has `crawl`, stands up only where there is room, and a jump stops at a ceiling | `ducking`, `headHit` | 19h |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
