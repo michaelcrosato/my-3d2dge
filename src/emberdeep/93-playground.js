@@ -312,7 +312,7 @@ const person = b => b instanceof E.Humanoid;
  * label while it is on; the two that need no second press have a row of the menu too, which is where a pad finds them.
  * They are kept from the yard to the side course and over a start again (but for the stop), and end with the
  * playground ---- */
-const TOOLS = { slow: false, held: false, go: false, steps: 0, sheet: false, keep: false, bones: false };
+const TOOLS = { slow: false, held: false, go: false, steps: 0, sheet: false, keep: false, bones: 0 };   // (bones: 0 off, 1 the skeleton and its lines, 2 the skeleton alone)
 const SLOW_K = .3;   // (the Gallery's slow motion)
 /** the game's speed as the tools have it, set where it differs: stopped (and whole for the one step asked for), slow, or
  *  its own again */
@@ -333,7 +333,7 @@ function toolsRun() { TOOLS.held = TOOLS.go = false; toolSpeed(); }
 /** the tools as a place comes in (the sheet again where it was on, time running) and as it goes (the game's own speed,
  *  one screen; all of them off where the playground itself is left: TOOLS.keep is the menu's, for a place of its own) */
 function toolsEnter() { TOOLS.held = TOOLS.go = TOOLS.keep = false; TOOLS.steps = 0; ACTS.hold = null; if (PS.place !== 'yard' || PS.version !== 'new') TOOLS.sheet = false; toolSpeed(); if (TOOLS.sheet) { game.splitScreen(4, { views: VIEW_IDS, layout: 'grid' }); sheetCams(true); } }
-function toolsExit() { if (!TOOLS.keep) TOOLS.slow = TOOLS.sheet = TOOLS.bones = false; TOOLS.held = TOOLS.go = false; game.splitScreen(0); slowMoReset(1); }
+function toolsExit() { if (!TOOLS.keep) { TOOLS.slow = TOOLS.sheet = false; TOOLS.bones = 0; } TOOLS.held = TOOLS.go = false; game.splitScreen(0); slowMoReset(1); }
 /** what of a view of the sheet nothing stands over, [x0, y0, x1, y1] on the screen: the view, less the phone's edges,
  *  the touch bar across its top and the grid of touch buttons (its side or its top, whichever costs the view less) */
 function sheetClear(v) {
@@ -438,7 +438,8 @@ function actLine() {
  * trunk yellow, a white dot a joint), and under the place's label says what poses him this step: how far through
  * his stride he is (the gait's phase), and his layers with their weights, layer by layer (rig.layers(): the engine's
  * own names, E.Humanoid.LAYERS, which are no words). In both places and both versions, for a figure that is a
- * person's (the others have no such skeleton); in the sheet it is over him in every view. Under the layers, three numbers
+ * person's (the others have no such skeleton); in the sheet it is over him in every view. A second press leaves the
+ * skeleton alone, without its lines, and a third takes it away. Under the layers, three numbers
  * that need no pixels (bonesStep): how far his worst limb is from its true length, how far a foot is under the ground,
  * and how long after a press his weight first shifted. The touch bar's BONES, and a row of the menu. What the engine
  * does not publish yet is not drawn or measured: the contacts and the locked feet come with the plan's B7 and B8 ---- */
@@ -446,10 +447,13 @@ const BONE_LINES = [['hipL', 'kneeL', '#2aa6c0'], ['kneeL', 'footL', '#2aa6c0'],
   ['shR', 'elbowR', '#ff5ad1'], ['elbowR', 'handR', '#ff5ad1'], ['hipL', 'hipR', '#ffe45a'], ['shL', 'shR', '#ffe45a'], ['hipC', 'shC', '#ffe45a'], ['shC', 'head', '#ffe45a']];
 /** the figure the tools judge here: the side course's, or the yard's (the hero's own in either version) */
 const toolRig = () => PS.place === 'side' ? rig : yrig;
-/** the skeleton on or off (the key's, the button's, the row's); a body that is no person's says it has none */
+/** the skeleton's next state (the key's, the button's, the row's): on with its lines, then the skeleton alone (the lines
+ *  are six rows of the label, and in the sheet they lie over the first view), then off; a body that is no person's says
+ *  it has none */
 function toolBones() {
   if (!TOOLS.bones && !person(toolRig())) { notify(W('tool.bones_note'), '#bfe2ff', 2.5); return; }
-  TOOLS.bones = !TOOLS.bones; Object.assign(MEAS, { limbs: 0, tl: 0, under: 0, tu: 0, press: null, watch: null }); sfx('select');
+  if (!TOOLS.bones) Object.assign(MEAS, { limbs: 0, tl: 0, under: 0, tu: 0, press: null, watch: null });
+  TOOLS.bones = (TOOLS.bones + 1) % 3; sfx('select');
 }
 /** draw a figure's skeleton into g: R the figure, at(p) the screen point of a point of its own frame (a joint) */
 function bonesDraw(g, R, at) {
@@ -492,7 +496,7 @@ function bonesStep(dt, I) {
  *  their weights (the engine's names, not words), then the measures (bonesStep); [] with the tool off or a body that
  *  is no person's */
 function bonesLines() {
-  const R = TOOLS.bones ? toolRig() : null; if (!R || !person(R) || !R.layers) return [];
+  const R = TOOLS.bones === 1 ? toolRig() : null; if (!R || !person(R) || !R.layers) return [];
   const by = {}; for (const q of R.layers()) (by[q.layer] = by[q.layer] || []).push(q.name + ' ' + bonesW(q.w));
   const fit = PS.place === 'yard' && PS.version === 'new' ? W('tool.bones_fit', { limbs: MEAS.limbs.toFixed(2), under: MEAS.under.toFixed(1) }) : W('tool.bones_limbs', { limbs: MEAS.limbs.toFixed(2) });
   return [W('tool.bones', { percent: Math.round(((R.phase / (Math.PI * 2)) % 1 + 1) % 1 * 100) })].concat(E.Humanoid.LAYERS.filter(l => by[l]).map(l => CAPS(l + ': ' + by[l].join(', '))), fit, MEAS.press ? W('tool.bones_press', { ms: MEAS.press.ms }) : []);
@@ -675,8 +679,8 @@ function playKeys(dt) {
   return false;
 }
 /** a tool's word now, for its button, its legend slot and its row: what its next press does ('slow': slow, normal or,
- *  time stopped, run; 'stop': stop or step; 'views4': 4 views or 1 view; 'bones': bones or no bones) */
-const toolWord = id => id === 'slow' ? (TOOLS.held ? 'run' : TOOLS.slow ? 'normal' : 'slow') : id === 'stop' ? (TOOLS.held ? 'step' : 'stop') : id === 'bones' ? (TOOLS.bones ? 'bones_off' : 'bones') : TOOLS.sheet ? 'view1' : 'views4';
+ *  time stopped, run; 'stop': stop or step; 'views4': 4 views or 1 view; 'bones': bones, no lines or no bones) */
+const toolWord = id => id === 'slow' ? (TOOLS.held ? 'run' : TOOLS.slow ? 'normal' : 'slow') : id === 'stop' ? (TOOLS.held ? 'step' : 'stop') : id === 'bones' ? ['bones', 'bones_only', 'bones_off'][TOOLS.bones] : TOOLS.sheet ? 'view1' : 'views4';
 // the keys. Each version's are its own, and the playground's two are in every one: N or R3 the next hero, G or the
 // touchpad's click the other version (a pad with no touchpad has the menu's rows; in the game version R3 is also the
 // portal and the touchpad the map: neither does anything here). They left the d-pad for the quick slots (F2): its right
@@ -742,7 +746,7 @@ const HINTS = {
   side: [[['move'], ['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['down', 'crouch']], [['pgHero', 'hero'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pgBones', 'bones'], ['pause', 'menu']]]
 };
 // a slot's words, the widest of which sets its width (so a word that changes moves nothing beside it)
-const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views4: ['views4', 'view1'], bones: ['bones', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel'], sword: ['sword', 'throw', 'bow'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
+const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views4: ['views4', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel'], sword: ['sword', 'throw', 'bow'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
 /** a slot's word now: what its button does while a state lasts (hanging, holding a thing, on a rope, a pole or the bars,
  *  fishing), else its own; never for a moment in the air */
 function hintWord(a, id) {
