@@ -32,7 +32,8 @@
  *                (WASD or the stick, Space jump, C crouch, E use: talk, open, pick up, throw (a pad's Y), J what his
  *                hands have ready (X), L roll, F pull or block, Shift sprint, Q or Alt walk, R lock, V view; a quick
  *                full turn of the stick twirls, as T and the right mouse button do: no face button is the twirl's
- *                alone). Esc or Options opens the game's pause panel with the playground's rows (the hero, the
+ *                alone; the right stick is an open wheel's, else it aims the drawn bow, as the mouse does, else it
+ *                turns the view, as [ and ] do: THE RIGHT STICK'S ORDER, below). Esc or Options opens the game's pause panel with the playground's rows (the hero, the
  *                version, the other place, start over, Keys & help, Settings, back to the Gallery). A touch screen has
  *                the version's buttons, and a bar: MENU, HERO, GAME / NEW, and in the yard what he has ready.
  *   ONE READIED THING   in the new version a person's hands have one thing ready at a time (docs/HANDOFF-MOVES.md, F1 and
@@ -342,6 +343,22 @@ function readyStep(I) {
   SLOT_THINGS.forEach((t, i) => { if (!I.pressed('slot' + (i + 1))) return; if (t) setReady(t); else { say(W('say.slot_empty'), true); sfx('bump'); } });
   if (I.pressed('pgReady')) setReady(PS.away ? 'sword' : PS.ready === 'sword' ? 'bow' : 'away');   // (the touch bar's: the next)
 }
+/* THE RIGHT STICK'S ORDER (the plan's F4), each step of the new version. An open wheel has it (the wheel reads it
+ * itself). Else, the bow drawn, it aims, and so does the mouse where it aimed last (game.aimAngle: aimA, the way the
+ * arrow will go, or null: the way he faces; a mouse left lying over the yard since before the draw, no button of it
+ * down, aims nothing: the keys' player shoots the way he faces, as before). Else a push of it to a side turns the view a step, the keys' own turn
+ * ([ and ]): a tap of the game's camLeft or camRight, which the scene reads on the next step; held, it turns on. A push
+ * begun for a wheel or an aim turns nothing until the stick has been back in the middle */
+let aimA = null, aimT = null, stickFree = true;   // (aimT: when this draw began, by the input's clock)
+function stickStep(I) {
+  const open = !!wheels && (wheels.things.open || wheels.gestures.open), drawn = bow.st === 'draw';
+  aimT = drawn ? aimT === null ? I.clock : aimT : null;
+  aimA = !open && drawn && person(yrig) ? game.aimAngle(mover, { since: aimT }) : null;
+  const turn = I.down('pgTurnL') ? 'L' : I.down('pgTurnR') ? 'R' : '';
+  if (open || drawn) stickFree = false;
+  else if (!turn) stickFree = true;
+  else if (stickFree && I.repeat('pgTurn' + turn, .45, .3)) I.tap(turn === 'L' ? 'camLeft' : 'camRight');   // (at once, then after a moment, then on)
+}
 /** the hero for the playground: the character's own, from his save (a copy: nothing done here is saved). In the new
  *  version a person's sword hand can also hold a bow, an axe and a rod (the 'swordbow' weapon draws them), and he plays
  *  the yard's captured clips */
@@ -423,7 +440,7 @@ const gameInput = () => { const m = Object.assign({}, INPUT, PG_KEYS); for (cons
  *  ○ is a move here */
 const NEW_INPUT = (({ interact, use, map: m, block, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, crouch: k.crouch, attack: k.attack, dodge: k.dodge, sprint: k.sprint, slot1: k.slot1, slot2: k.slot2, slot3: k.slot3, slot4: k.slot4,
   interact: ['KeyE', 'Pad3'], twirl: ['KeyT', 'Mouse2'], pull: ['KeyF', 'KeyK', 'Pad4'],
-  walk: ['AltLeft', 'KeyQ'], lock: ['KeyR', 'Pad6'], camView: ['KeyV', 'Pad8'], camLeft: INPUT.camLeft, camRight: INPUT.camRight, pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.slots(E.Input.THIRDPERSON));
+  walk: ['AltLeft', 'KeyQ'], lock: ['KeyR', 'Pad6'], camView: ['KeyV', 'Pad8'], camLeft: INPUT.camLeft, camRight: INPUT.camRight, pgTurnL: ['PadRAxisLeft'], pgTurnR: ['PadRAxisRight'], pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.slots(E.Input.THIRDPERSON));   // (pgTurnL, pgTurnR: the right stick pushed to a side, which turns the view: stickStep)
 /** the side course's: the engine's platformer ones and the twirl (V too: there is no view to change from the side) */
 const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, attack: [...k.attack, 'KeyE', 'Pad3'], dash: k.dash, camView: [], camLeft: [], camRight: [], twirl: ['KeyT', 'KeyV', 'Mouse2'], pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.PLATFORMER);
 /** what the touch layer (61-controls.js syncTouchControls) shows here: the version's buttons (null: the game's own)
@@ -522,7 +539,7 @@ function usePrompt() {
   const T = useBtn && useBtn.thing; return T ? (useHow.get(T) || LOOSE).id : null;   // (the one thing the button has: E.Use)
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
-const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 4, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1 },
+const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1 },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
 /** the station he is at: the nearest sign within three and a half cells, kept until another is a third nearer or he
  *  is five cells off it (so two near ones never flicker); null where none is near */
@@ -636,10 +653,10 @@ function pauseRows() {
 const HELP = {
   yard: [['move', [['move', ['up', 'left', 'down', 'right']], ['walk', ['walk']], ['sprint', ['sprint']], ['crouch', ['crouch']], ['roll', ['dodge']]]],
     ['jumps', [['jump', ['jump']], ['double', ['jump']], ['triple', ['jump']], ['long', ['crouch', 'jump']], ['backflip', ['crouch', 'jump']], ['sideflip', ['jump']], ['wallkick', ['jump']], ['pound', ['crouch']], ['dive', ['dodge']]]],
-    ['fight', [['sword', ['attack']], ['spin', ['attack']], ['block', ['pull']], ['lock', ['lock']], ['bow', ['attack']], ['twirl', ['twirl']]]],
+    ['fight', [['sword', ['attack']], ['spin', ['attack']], ['block', ['pull']], ['lock', ['lock']], ['bow', ['attack']], ['aim', []], ['twirl', ['twirl']]]],
     ['hands', [['ready_sword', ['slot1']], ['ready_bow', ['slot2']], ['put_away', ['slot3']], ['wheel_things', ['slot1']], ['wheel_gestures', ['slot3']]]],
     ['things', [['use', ['interact']], ['pull', ['pull']], ['fish', ['sprint', 'interact']]]],
-    ['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['view', ['camView']], ['menu', ['pause']]]]],
+    ['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['view', ['camView']], ['turn', ['camLeft', 'camRight']], ['menu', ['pause']]]]],
   side: [['move', [['move', ['left', 'right']], ['side.crouch', ['down']], ['side.ladder', ['up']], ['side.roll', ['down']], ['side.charge', ['down', 'jump']]]],
     ['jumps', [['jump', ['jump']], ['side.double', ['jump']], ['side.walljump', ['jump']], ['side.pound', ['down']], ['side.dive', ['dash']], ['side.drop', ['down', 'jump']], ['side.airjump', ['jump']], ['side.dash', ['dash']], ['side.cling', ['jump']]]],
     ['things', [['side.grab', ['attack']], ['side.swing', ['up']], ['twirl', ['twirl']]]],
@@ -651,7 +668,7 @@ const HELP = {
 function helpGroups() {
   const pad = ctlDevice() === 'gamepad', set = PS.place === 'side' ? HELP.side : PS.version === 'game' ? HELP.game : HELP.yard;
   return set.map(([gid, rows]) => [TX('playground.help.group.' + gid), rows.map(([id, acts]) => [TX('playground.help.' + id),
-    pad && id === 'move' ? TX('playground.help.stick') : pad && id === 'walk' ? TX('playground.help.stick_little') : acts.map(a => keyLabel(a)).filter(Boolean).join(id === 'move' ? ' ' : ' + ')])]);   // (a pad walks by the stick pushed a little)
+    pad && id === 'move' ? TX('playground.help.stick') : pad && id === 'walk' ? TX('playground.help.stick_little') : pad && id === 'turn' ? TX('playground.help.rstick') : acts.map(a => keyLabel(a)).filter(Boolean).join(id === 'move' || id === 'turn' ? ' ' : ' + ')])]);   // (a pad walks by the stick pushed a little)
 }
 
 /* =====================================================================================
@@ -1136,6 +1153,7 @@ const yard = {
     const spun = stickSpun(I, dt);                                      // (a quick full turn of the stick: a twirl, below)
     readyStep(I);                                                       // the quick slots and their wheels: what his hands have ready
     useBtn.update(dt, mover, usable());                                 // the use button: the one thing in front of him (read below, and by the prompt)
+    stickStep(I);                                                       // the right stick: a wheel's, else the bow's aim, else the view's turn
     for (const s of slimes) {                                           // the slimes hop about their pen
       if (s.dead > 0) { s.dead -= dt; if (s.dead <= 0) Object.assign(s, { x: s.home[0], y: s.home[1], z: 0, vx: 0, vy: 0, vz: 0, dizzy: 0 }); continue; }
       if (s.heldBy) { s.blob.update(dt, { squash: .2, squint: true }); continue; }
@@ -1353,8 +1371,9 @@ const yard = {
       const ok = s => s && s.dead <= 0 && !s.heldBy && Math.hypot(s.x - mover.x, s.y - mover.y) < 190, T = lockOn && !mover.holding && E.targets(mover, slimes.filter(ok), { range: 150, dz: 80 })[0];
       mover.lock = lockOn && !mover.holding ? (ok(mover.lock) ? mover.lock : T ? T.target : null) : null;
       if (byTouch() && !mover.lock) lockOn = false;                     // (no slime near to face: the tap lets go by itself)
+      if (!mover.lock && aimA !== null) mover.lock = { x: mover.x + Math.cos(aimA) * 200, y: mover.y + Math.sin(aimA) * 200, z: mover.z, aim: true };   // (the bow aimed by the right stick or the mouse: his face is kept that way as he steps, as a lock keeps it; a point, not a thing)
     }
-    {                                                                   // the bow, while it is what his hands have ready: the attack button nocks an arrow on the press and draws for as long as it is held, in game time (F1: the triggers are the sprint's and the lock's again); let go, the arrow flies, so a tap is a light shot and a hold a hard one. Locked on, it flies at what he is locked on, else the way he faces
+    {                                                                   // the bow, while it is what his hands have ready: the attack button nocks an arrow on the press and draws for as long as it is held, in game time (F1: the triggers are the sprint's and the lock's again); let go, the arrow flies, so a tap is a light shot and a hold a hard one. Locked on, it flies at what he is locked on; else where the right stick or the mouse aims it (stickStep's aimA), and with no aim the way he faces
       const B = bow, K = RC, has = person(yrig) && PS.ready === 'bow' && !PS.away, free = !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.swinging || mover.swimming || mover.crawling || mover.wall || mover.downed || find);
       const can = has && !find && hardT <= 0 && mover.onGround && bladeFree() && !blade.busy && !guard && !mover.shoving && !mover.pulling && !mover.hurt && !(cheerP > 0) && !gest;
       B.out = E.approach(B.out, has && free ? 1 : 0, dt * 6);             // (in his left hand while it is ready and his hands are his own)
@@ -1370,7 +1389,7 @@ const yard = {
         const want = B.rel ? Math.max(B.pk, .3) : 1; B.k = B.p < .3 ? 0 : E.approach(B.k, want, dt * (B.rel ? 3.4 : 1.15)); B.pk = Math.max(B.k, B.pk);   // (held, a full draw takes about a second from the press)
         if (B.rel && B.p >= .3 && B.k >= want - .001) {                    // loosed: the arrow leaves at the speed of the draw, at what he is locked on or the way he faces
           const pw = B.pk, G = yrig.J.handL || [8, 0, 18], c = Math.cos(B.rf), n = Math.sin(B.rf), x = mover.x + G[0] * c - G[1] * n, y = mover.y + G[0] * n + G[1] * c, z = mover.z + G[2];
-          const T = mover.lock, sp = 170 + 230 * pw, th = T ? Math.atan2(T.y - y, T.x - x) : mover.facing, far = T ? Math.max(1, Math.hypot(T.x - x, T.y - y)) : 0, tt = far / sp;
+          const T = mover.lock && !mover.lock.aim ? mover.lock : null, sp = 170 + 230 * pw, th = T ? Math.atan2(T.y - y, T.x - x) : aimA !== null ? aimA : mover.facing, far = T ? Math.max(1, Math.hypot(T.x - x, T.y - y)) : 0, tt = far / sp;
           arrows.push({ x, y, z, vx: Math.cos(th) * sp, vy: Math.sin(th) * sp, vz: T ? ((T.z || 0) + 5 - z) / tt + 80 * tt : 14 - 20 * (1 - pw), pw, life: 1.5, stuck: 0, d: [Math.cos(th), Math.sin(th), 0] });
           B.st = 'loose'; B.t = 0; B.nock = false; B.cool = .22; B.k = 0;
           if (K) K.play('Bow Release', { mask: 'upper', speed: 1.3, fade: .04, out: .25 });   // (not words: captured clips' names)
@@ -1481,7 +1500,7 @@ const yard = {
       }
     }
     touchWords();
-    const st = mover.rigState(Object.assign(mover.riding ? {} : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock ? { lookAt: mover.lock } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || (person(yrig) && (PS.away || PS.ready === 'bow') && !blade.state) || gest ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null)); yrig.update(dt, st);   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
+    const st = mover.rigState(Object.assign(mover.riding ? {} : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || (person(yrig) && (PS.away || PS.ready === 'bow') && !blade.state) || gest ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null)); yrig.update(dt, st);   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
     if (rod.k > 0 && yrig.J && yrig.J.handL) { const G = yrig.J.handL, a = rodAngle(G) + (yrig.rodSway || 0); rod.lag = rod.lag === null ? a : rod.lag + (a - rod.lag) * Math.min(1, dt * 12);   // the rod's tip trails its butt (it bends in the cast), and the float flies from where the tip is
       const o = yrig.worldOffset(rodPoint(G, a, rod.lag, 1)); rod.tip = [yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]];
       const T = rod.tip, len = rod.fl && rod.fl.fish && (rod.fl.st === 'hang' || rod.fl.st === 'back') ? 13 : 6; let b = rod.bob;   // and what hangs from the tip swings on its line: it trails as the rod goes back, and a fish dangles in to him
@@ -1617,7 +1636,7 @@ function yardDraw(r) {
         if (find.t > .62 && Math.sin(find.t * 16) > 0) { E.px.rect(g, x - 5, y - 2, 2, 1, '#fff6c0'); E.px.rect(g, x + 4, y - 2, 2, 1, '#fff6c0'); E.px.rect(g, x, y - 5, 1, 2, '#fff6c0'); }
       }, { bias: .02 });
     }
-    if (mover.lock) r.marker(mover.lock.x, mover.lock.y, (mover.lock.z || 0) + 18);                 // what it is locked onto
+    if (mover.lock && !mover.lock.aim) r.marker(mover.lock.x, mover.lock.y, (mover.lock.z || 0) + 18);                 // what it is locked onto
     if (PS.version !== 'game') signs(r, find && find.what === vill && find.t > .25 && find.t < 2.9 ? YARD_SIGNS.filter(s => s[3] !== 'talk') : YARD_SIGNS, mover);   // (his line takes his sign's place while he says it; as in the game, no signs: they name what the game's hero does not do)
 }
 const post = (r, x, y, z0, z1) => r.queue(x, y, z0, g => r.box(g, x - 2, y - 2, z0, x + 2, y + 2, z1, '#8a7a68', '#5a4a3a'));

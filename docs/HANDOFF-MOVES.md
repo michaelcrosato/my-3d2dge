@@ -952,6 +952,16 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   before it is promised. In the standard the right stick aims in a 2D game and turns the camera in a 3D one, and in
   Emberdeep's own game it aims: the engine offers both, a game chooses. On a keyboard the mouse aims the bow (the
   standard, 3).
+  **Built** (#PRNUM). In the engine: `game.aimAngle(body)`, the way the player aims or null: the right stick through
+  the view while it is pushed, else from the body to the mouse's point where the mouse aimed last; with `since`, a
+  mouse left lying since the aim began aims nothing. The turn needed nothing new: the stick's sides are codes a game
+  binds (`PadRAxisLeft`, `PadRAxisRight`), `input.repeat` turns on while one is held, and each step is the keys' own
+  `game.rotateView(45)`. The order is the game's to keep, and the playground keeps it (`stickStep`, the yard's new
+  version): an open wheel, else the drawn bow's aim, else the view's turn, a step at once, another after .45 s and
+  then every .3 s; a push begun for a wheel or an aim turns nothing until the stick is back in the middle. He turns
+  to the aim (the Mover's lock, with a point 200 units that way) and the arrow flies there. Not built, and the
+  owner's to want: the stick choosing between two things in reach, and a turn that follows the stick freely (the
+  cost above is not measured). Its suite: `tools/moves/aim.mjs`.
 - **F5. The twirl's turn of the stick** (the owner: the twirl should not take a whole button; first in the
   playground, where △ becomes the use button): a quick full turn of the stick at its rim, Super Mario Odyssey's spin;
   a turn back, or one that passes near the middle, is not one, so turning round never twirls (Grok); its key stays
