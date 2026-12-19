@@ -1612,6 +1612,7 @@ on. The table under the lists is what was there before the work was shared out.
 - E5, the rule (going into water: feet first, in a dive, flat on its belly): #397. The switch: `plunge` (`new E.Mover({ swim: true, plunge: true })`, and the Platformer's the same); `plungeMin`, `plungeSteep`, `plungeTime`. `plunging` and `flopped` to read. The rig's state says `plunge` (`'feet'`, `'dive'`, `'flop'`) beside the swim's words; the pose is P's.
 - G1, the rule (it stumbles and catches itself: a curb at a sprint, a hard landing on the move, a trip): #401. The switch: `stumble` (`new E.Mover({ stumble: true })`); `stumbleTime`, `stumbleAt`, `curb`, `stumbleLand`, `stumbleTurn`; `hero.trip(from)` for the game. `stumbling` and `stumbled` to read. The rig's state says `stumble` (0 to 1) beside its run; the pose is P's. The Mover only.
 - G5, the rule (it pulls back from ground that hurts its feet, and runs when it is on fire): #403. The switch: `hotGround` (`new E.Mover({ hotGround: true })` for floors tagged `'hot'`, or `hotGround: ['coals', 'spikes']`); `hotHop`; `hero.burning` for the game to set, true or seconds. `stung` and `hotFoot` to read. The rig's state says `hotFoot` (-1 or 1) in a hop and `burning` while it lasts; the poses are P's. The Mover only.
+- G7, the rule (the breakfall: jump or roll pressed as a knockdown lands is a roll back onto its feet): #408. The switch: `breakfall` (`new E.Mover({ breakfall: true })`, and the Platformer's the same); `breakfallTime`. `breakfell` to read. The figure is the roll's (the roll action in the ground views, `flip` in the side views): no new name. Both bodies.
 
 ### IY
 
@@ -1665,7 +1666,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
   (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
   (`#playground/yard/wanderer/new/coals`).
-- **G1, stations** (what #401 asks of the playground): #421. The switch: `stumble: true` on the yard's new body
+- **G1, stations** (what #401 asks of the playground): #421, its account; it went in with #423. The switch: `stumble: true` on the yard's new body
   (`PG.inYard.mover.stumble`). Its stations are the kerb and the wire (`#playground/yard/wanderer/new/kerb`, `wire`),
   with the drop garden's third top for the landing.
 - **The bigger playground, the camera ring** (the second of its three tools): #420. No switch. In the playground: O
@@ -1699,7 +1700,7 @@ is in conflict again by the time its tests are through, and four in a row would 
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
 Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
-playground and E5's station.
+playground and E5's station. And two with #423: G1's stations and G5's.
 
 ### Before the work was shared out
 

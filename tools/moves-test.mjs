@@ -4,8 +4,8 @@
 //   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-air, mover-analog, mover-bonk, mover-brace,
 //     mover-edge, mover-grab, mover-grip, mover-hot, mover-jump, mover-knock, mover-land, mover-ledge, mover-lively,
 //     mover-roll, mover-slide, mover-stumble, mover-sweep, mover-swim, pole, rail, shove, swing
-//   both bodies: grip, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head (11b): lookat,
-//     lively-head
+//   both bodies: breakfall, grip, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head (11b):
+//     lookat, lively-head
 //   the ground they walk (13c, in both editions): slopes
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
