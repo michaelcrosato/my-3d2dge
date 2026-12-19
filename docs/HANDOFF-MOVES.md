@@ -724,6 +724,12 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   faster than any pose eases has leapt. Over every state of `tools/figure-states.mjs` into every other, the changes that move a
   joint over 20 units in a step go from 1,279 to 4, all four a blow begun half way, which play never does. B9's limbs are in it;
   its blends inside the slot (an action's fade) are still straight lines. `tools/moves/carry.mjs` (`--matrix`: every pair).
+  *In the playground (#NNN):* `frame: true` in the state of the yard's new figure and the side course's; the game
+  version stays without, for the two to be told apart. With it a clip of the whole body lets go of a body that moves,
+  so three of the yard's captured moves that begin while he is still slowing say `until: null` (the hard landing, the
+  reach at the lever, the listening): the page ends them as it did. What it does there, by the joints' worst step in
+  the world about his own place: the bench's roll cut by a hit 18 units to 4, a backflip cut by one 15 to 5, the rope let
+  go at a run 11 to 3, a turn about in the side view 15 to 9. The skeleton tool's lines say `CARRY` while it is on.
 - **B6. The gait's clock** (all four): one phase from the distance walked (as today), kept through everything that is not
   a full-body move of the feet; when a roll, a landing or a get-up ends, the phase is set from the foot that is forward,
   so the run picks up on the right step (C1 stands on it). `rig.phase` is in the BODY CONTRACT, and Emberdeep sounds a
@@ -1594,6 +1600,9 @@ on. The table under the lists is what was there before the work was shared out.
   playground: the semicolon, the apostrophe and the backslash, the touch bar's ACT, three rows of the menu.
 - **B12, the skeleton, the layers and three measures**: #407. No switch of the engine's: the tool reads `rig.J` and
   `rig.layers()`. In the playground: X, the touch bar's BONES, a row of the menu.
+- **B5, in the playground** (what #402 asks of it): #NNN. The switch: `frame: true` in the figure's state, the
+  yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
+  move there, and the bench (`;`, `'`) to cut one short by hand.
 - **E3, station** (what #392 asks of the playground): #410. The switches: `gripSlip: true` and `kickOff: true` on the
   yard's new body and the side course's. Its station is the hang wall and its swinging weight
   (`#playground/yard/wanderer/new/grip`), with the cliff for the breath.

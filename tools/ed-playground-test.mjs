@@ -72,6 +72,10 @@
 //   17. the skeleton (Part B's B12, the next of its tools): X draws the figure's skeleton over it and lists under the
 //      place's label his stride and his layers with their weights; in every view of the sheet; a body that is no
 //      person's has none; the menu's row; in the game version and on the side course too (by touch: 8, the bar's BONES)
+//   18. a change of move keeps its motion (what Part B's B5 asks of the playground; the engine's frame): a roll of the
+//      bench's cut by a hit comes round to a stand, no joint leaping, and the skeleton's lines say CARRY the while; the
+//      captured moves that begin while he is still slowing play all the same (the hard landing, the reach at the lever,
+//      the listening); and a turn about on the side course is carried too
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -1424,6 +1428,46 @@ await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.s
 await page.waitForTimeout(600); await keys(['KeyD']); await page.waitForTimeout(400); b = await bones(); const ns = await drawnIn(300); await shot('17-bones-side'); await keys([]);
 check(b.on && ns > 3 && b.lines.some(l => /^BASE: .*WALK 1/.test(l)), `and it goes with him to the side course (${b.lines.join(' / ')})`);
 await page.keyboard.press('KeyX'); await page.waitForTimeout(150); await page.keyboard.press('KeyX'); await page.waitForTimeout(150); check(!(await bones()).on, 'two more presses of X, the skeleton alone and then none, take it away again');
+}
+// ---- 18. a change of move keeps its motion ----
+console.log('\n18. a change of move keeps its motion (Part B: B5)');
+await open('playground/yard/wanderer/new');
+{
+// (each by the game's own steps, run at once and counted: a busy machine's frames change nothing of it)
+// a move of the bench's cut by a hit `at` steps in: the worst step of a joint, in the world about his own place, from the cut on; how many steps the
+// carry's layer was on; and whether the skeleton's lines said so. Time is left stopped `stop` steps after the cut, for a picture
+const cut = (what, at, stop) => ev(([what, at, stop]) => { const g = __ed.game, Y = __ed.PG.inYard, m = Y.mover, r = Y.rig, JN = ['hipC', 'shC', 'head', 'handL', 'handR', 'footL', 'footR']; let was = null, worst = 0, carry = 0, said = false;
+  const step = () => { g.advance(1 / 120); const now = JN.map(j => [...r.worldOffset(r.J[j])]); if (was) now.forEach((p, i) => { worst = Math.max(worst, Math.hypot(p[0] - was[i][0], p[1] - was[i][1], p[2] - was[i][2])); }); was = now; if (r.layers().some(q => q.name === 'carry')) { carry++; said = said || __ed.PG.bones.lines.some(l => /CARRY/.test(l)); } };
+  Object.assign(m, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0, facing: 0 }); g.setView('topdown'); for (let i = 0; i < 60; i++) g.advance(1 / 120);
+  __ed.PG.act(what); __ed.PG.act('play'); for (let i = 0; i < at; i++) step(); const on = __ed.PG.acts.on, hit = m.knock(Math.PI); for (let i = 0; i < (stop || 60); i++) step(); if (stop) __ed.PG.tool('step');
+  return { on: on && on.name, hit, worst, carry, said }; }, [what, at, stop || 0]);
+let c = await cut('roll', 30);
+check(c.on === 'roll' && c.hit && c.carry > 4 && c.worst < 9, `a roll of the bench's cut by a hit, upside down: he comes round to his feet, no joint going more than ${c.worst.toFixed(1)} units in a step (it leapt 18 before), and the carry's layer is on for ${c.carry} steps`);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(150); c = await cut('roll', 30);
+check(c.said, 'and with the skeleton on, its lines say CARRY the while');
+await page.keyboard.press('KeyX'); await page.waitForTimeout(100); await page.keyboard.press('KeyX'); await page.waitForTimeout(100);
+await page.keyboard.press('Slash'); await page.waitForTimeout(250); c = await cut('roll', 30, 4); await page.waitForTimeout(250); await shot('18-cut-roll');
+check((await ev(() => __ed.PG.tools.held)) && c.carry > 0, 'four steps after the cut, time stopped: the picture is of him coming round');
+await page.keyboard.press('Comma'); await page.waitForTimeout(150); await page.keyboard.press('Slash'); await page.waitForTimeout(250);
+// a captured move begun at a run: how fast he went as it began, and for how many steps it was on
+const atARun = (x, y, tx, clip) => ev(([x, y, tx, clip]) => { const g = __ed.game, I = g.input, Y = __ed.PG.inYard, m = Y.mover, K = Y.rig.clips; Object.assign(m, { x, y, z: 0, vx: 0, vy: 0, vz: 0 }); g.setView('topdown'); for (let i = 0; i < 40; i++) g.advance(1 / 120); I.hold('right', true); let sp = -1, n = 0, what = null;
+  for (let i = 0; i < 400; i++) { if (sp < 0 && __ed.PG.prompt && m.x > tx) { I.hold('interact', true); sp = Math.hypot(m.vx, m.vy); what = __ed.PG.prompt; } else if (sp >= 0) { I.hold('interact', false); I.hold('right', false); } g.advance(1 / 120); if (sp >= 0 && K && K.is(clip)) n++; }
+  I.hold('right', false); I.hold('interact', false); return { sp, n, what }; }, [x, y, tx, clip]);
+let r = await atARun(184, 152, 216, 'Interact');
+check(r.what === 'lever' && r.sp > 30 && r.n > 60, `the lever, used at a run (${r.sp.toFixed(0)} units a second): his captured reach plays all the same (${r.n} steps)`);
+await page.waitForTimeout(2600); r = await atARun(360, 194, 408, 'Idle Listening');
+check(r.what === 'talk' && r.sp > 30 && r.n > 60, `the villager, spoken to at a run (${r.sp.toFixed(0)}): he listens all the same (${r.n} steps)`);
+await page.waitForTimeout(5200);
+const hard = await ev(() => { const g = __ed.game, I = g.input, Y = __ed.PG.inYard, m = Y.mover, K = Y.rig.clips; Object.assign(m, { x: 200, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); g.setView('topdown'); for (let i = 0; i < 40; i++) g.advance(1 / 120); I.hold('right', true); for (let i = 0; i < 60; i++) g.advance(1 / 120); m.z = 110; m.onGround = false; let n = 0, land = -1, sp = 0;
+  for (let i = 0; i < 300; i++) { g.advance(1 / 120); if (land < 0 && m.onGround) { land = i; sp = Math.hypot(m.vx, m.vy); I.hold('right', false); } if (K && K.is('Land_Three_Point')) n++; } I.hold('right', false); return { land, sp, n }; });
+check(hard.land > 0 && hard.sp > 12 && hard.n > 30, `a hard landing at a run (he lands at ${hard.sp.toFixed(0)}): the three-point landing plays (${hard.n} steps)`);
+// the side course: a turn about at a run
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the side course\'s turn about');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /SIDE COURSE/.test(r[0]))[1](); });
+await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.state().place === 'side' && __ed.PG.onSide.hero, null, { timeout: WAIT }).catch(() => problems.push('never: the side course, for the turn about'));
+await page.waitForTimeout(600);
+const turn = await ev(() => { const g = __ed.game, I = g.input, S = __ed.PG.onSide, r = S.rig; let carry = 0; I.hold('right', true); for (let i = 0; i < 84; i++) g.advance(1 / 120); I.hold('right', false); I.hold('left', true); for (let i = 0; i < 60; i++) { g.advance(1 / 120); if (r.layers().some(q => q.name === 'carry')) carry++; } I.hold('left', false); return { carry }; });
+check(turn.carry > 4, `on the side course a turn about at a run is carried too (${turn.carry} steps)`);
 }
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
