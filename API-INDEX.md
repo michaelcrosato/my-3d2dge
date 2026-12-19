@@ -81,22 +81,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 981 Platformer; E.Platformer: hero
 - 1093 Body; E.Body: body
 - 1117 17c. Mover; E.Mover: mover
-- 1407 17d. Perception; E.Suspicion: suspicion
-- 1424 19z. Mover a seat to ride
-- 1428 Bullets; E.Bullets: shots
-- 1448 Audio; game.audio
-- 1482 Backdrops; E.Backdrop: backdrop
-- 1490 21c. Props
-- 1495 21e. Shapes
-- 1507 21g. Solid shapes
-- 1511 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1617 21d. Shell; E.Shell: shell
-- 1646 Gpu lighting (webgpu); game.gpu
-- 1667 Sessions
-- 1677 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1712 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1718 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1727 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1420 17d. Perception; E.Suspicion: suspicion
+- 1437 19z. Mover a seat to ride
+- 1441 Bullets; E.Bullets: shots
+- 1461 Audio; game.audio
+- 1495 Backdrops; E.Backdrop: backdrop
+- 1503 21c. Props
+- 1508 21e. Shapes
+- 1520 21g. Solid shapes
+- 1524 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1630 21d. Shell; E.Shell: shell
+- 1659 Gpu lighting (webgpu); game.gpu
+- 1680 Sessions
+- 1690 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1725 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1731 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1740 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -744,7 +744,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (50)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (52)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1240,6 +1240,16 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.wading = 0`: how far in it is now, 0..1 (section 17q)
 - `mover.wall = null`: the face it holds on to (map.wall's), or null
 - `mover.workDone = false`: and a knee it works on; workDone lasted until this step: section 19v
+- `mover.aim`: the ground views' body aims on the move: a bow drawn, or a throw cocked, as it steps aside, back and in (section 19a)
+- `mover.aimAt`: hero.aimAt = game.aimAngle(hero) ?? hero.lock (section 19a)
+- `mover.aimButton`: aimButton names another (section 19a)
+- `mover.aimCool`, `mover.aimFollow`: aiming stays for aimFollow (.4 s) more, and a press from aimCool (.22 s) after the shot nocks the next, sooner for the bow being up (section 19a)
+- `mover.aimNock`: ... on a seat, its hands full or on a thing), aiming is true: the bow comes up and an arrow goes on the string in aimNock (.19 s), nocked, and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the .. (section 19a)
+- `mover.aimPitch`, `mover.aimYaw`: // (or an intent: { move, aim: true }) if (hero.loosed) arrows.fire(hero.x, hero.y, hero.z + 20, hero.aimYaw, hero.aimPitch, hero.loosed) (section 19a)
+- `mover.aimPose`: With aimPose: 'throw' it says aimThrow in aimBow's place (section 19a)
+- `mover.aimSlow`: ON THE MOVE it steps at 1 - aimSlow (.45) times drawn of its speeds, slower the further the string is back, and does not sprint (section 19a)
+- `mover.aimTap`, `mover.loosed`: Let go, it looses as soon as the arrow is on and aimTap (.3) of the way back: loosed is the draw it had, aimTap to 1, after that one update and null after the next, the game's cue (section 19a)
+- `mover.aiming`: ... feet and free (not in the air, an action, knocked, behind a guard, on a seat, its hands full or on a thing), aiming is true: the bow comes up and an arrow goes on the string in aimNock (.19 s), nocked, and held it draws on, drawn going 0 to .. (section 19a)
 - `mover.airDrag`: ... it and takes it the other way, and from a stand it gets to a run's speed let go it flies on, slowed a little (airDrag: 65 a second (section 17t)
 - `mover.airSteer`: in the air it keeps its speed and steers by what it committed to (true; section 17t), airDrag: how fast it slows there with the stick let go (65 a second), airTurn: how fast its facing comes round to the stick there (6 radians a second) (section 17t)
 - `mover.airTurn`: 0: not at all) its facing comes round to the stick at airTurn (6 radians a second), not at once: a half turn takes most of a jump (section 17t)
@@ -1280,6 +1290,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.curb`, `mover.stumbleAt`, `mover.stumbleTime`: A stumble is a short state of its own (stumbleTime: .5 s), from a real event: a curb met at a sprint (going at stumbleAt or faster: midway between a run and a sprint), a low top no higher than curb (10) above its feet, which stops a body dead .. (section 19d)
 - `mover.cut`: the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes a tap a hop; undefined, or 1: a press is the whole jump) (section 17r)
 - `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed`: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
+- `mover.drawTime`: ... comes up and an arrow goes on the string in aimNock (.19 s), nocked, and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the press (section 19a)
+- `mover.drawn`: Its rigState carries the depth (wade): the rig is drawn cut at the surface In the air it steers as ever (airAccel), at the stick's speed (section 17q)
 - `mover.dropMin`: how deep a drop is an edge to it (8) (section 17g)
 - `mover.ducking`: ducking is how far it is pressed down, 0 to 1 (1: to its crouch) (section 19h)
 - `mover.faceNear`: A thing less than faceNear (.5 radians) to a side turns no feet (section 19m)
@@ -1324,6 +1336,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.lee`: the lee behind something as tall as its chest, within 20 upwind of it, it is out of the wind: lee goes to 1 there, and the wind is nothing to it (section 19n)
 - `mover.lookingBack`: lookingBack is the thing (section 19u)
 - `mover.looksBack`: looksBack is 1 or -1 during a glance, the shoulder it looks over (1: its right (section 19u)
+- `mover.nocked`: ... hands full or on a thing), aiming is true: the bow comes up and an arrow goes on the string in aimNock (.19 s), nocked, and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the press (section 19a)
 - `mover.offEdge`: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
 - `mover.parried`, `mover.parryTime`: a parry a blow met within parryTime (.3 s) of the button going down: parried is true beside blocked, and there is no slide (section 19x)
 - `mover.peekAt`: peekAt is where its eyes are while it peeks, [x, y, z], for a game's sight and camera (section 19s)

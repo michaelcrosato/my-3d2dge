@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 2.1 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 566. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 568 to 947 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 949.
+1. Read the manual, the API card, whole: lines 13 to 567. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 569 to 948 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 950.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -406,6 +406,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `sidle: true` | on a shelf too narrow to walk, beside a wall and over a drop, it turns its back to the wall and shuffles along it, and does not step off; into a gap narrower than its shoulders it turns sideways and goes through, as thin as the gap | `sidling`, `squeezing`, `sidleShelf`, `sidleDrop`, `sidleSpeed`, `sidleOff`, `squeezeGap`, `squeezeSpeed` | 19q |
 | `cover: true` | the stick held square into a wall puts its back to it: down on its heels behind a low one, shuffling along it, leaning out past its end to peek, looking over low cover and vaulting it with a jump; `takeCover()` and `leaveCover()` for a button | `inCover`, `peeking`, `peekAt`, `coverAfter`, `coverLow`, `coverTall`, `coverSpeed`, `coverVault`, `coverReach`, `peekReach` | 19s |
 | `guard: true` | the block button held (an intent's `block`) is a guard: it keeps the way it faces and steps at half its speeds, and `knock()` from in front does not land: it slides back on its feet by the blow's weight; a blow met within `parryTime` of the press is a parry | `guarding`, `guardFor`, `blocked`, `parried`, `guardButton`, `guardPace`, `guardPose`, `guardArc`, `guardSlide`, `guardGrip`, `guardShow`, `parryTime` | 19x |
+| `aim: true` | the attack button (an intent's `aim`) draws a bow on the move: the press nocks, held it draws, let go it looses, and `loosed` is the draw the game's arrow leaves with, for the one step. It steps at less of its speeds the further the string is back and does not sprint, and with `aimAt` (an angle, a thing, a point) it keeps its face to its aim and goes aside, back and in under it | `aiming`, `nocked`, `drawn`, `loosed`, `aimAt`, `aimYaw`, `aimPitch`, `aimButton`, `aimPose`, `aimNock`, `drawTime`, `aimTap`, `aimSlow`, `aimCool`, `aimFollow` | 19a |
 | `setDown: true` | with `grab`: `putDown()`, and crouch with its hands full, set the thing on a table or a shelf ahead, at its height, where one is in reach; and the load is lowered to where it goes, not dropped, in .2 to .6 s by how far that is | `setDownTop`, `setDownTime` | 19y |
 
 | Call, on every Mover | What the body does | Read, set | Section |
@@ -948,122 +949,123 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1093 1. MATH
-  1324 1b. MORE EASINGS
-  1345 1c. ADVICE
-  1406 2. PIXEL PRIMITIVES
-  1555 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1608 3. VIEWS (projections)
-  1704 4. SCREEN
-  1816 5. INPUT
-  2661 6. PIXEL FONTS
-  2840 6b. LANGUAGES
-  3127 7. LIGHTING
-  3236 8. PARTICLES
-  3352 9. RENDERER
-  3931 10. GAME
-  4711 10b. STANDARD FEATURES
-  4926 10c. BOOT
-  5078 10e. PATHS
-  5132 10i. CAMERA WINDOW AND FRAMING
-  5159 10j. PLAYERS AND SPLIT SCREEN
-  5327 10l. MORE INPUT
-  5389 11. HUMANOID RIG
-  6850 11b. HEAD TURN
-  6940 11c. ACTIONS
-  7302 11d. CARRY
-  7391 11e. REACTIONS
-  7508 11p. THE MOVES' POSES
-  7795 11f. GESTURES
-  7898 11g. THE FIRST STEP
-  7943 11h. HAND TO HAND
-  7988 11i. FEET THAT STAY PUT
-  8092 11j. CONTACTS
-  8221 12. BLOB RIG
-  8321 13. TILE MAP
-  9041 13c. SLOPES
-  9168 13d. GRIP
-  9185 13e. WATER WITH DEPTH
-  9216 13f. CARRY AND WIND
-  9251 13b. MATERIALS
-  9517 14. FLOW FIELD
-  9662 15. TEXTURE HELPERS for floorTex functions
-  9725 16. PLATFORM MAP
- 10152 16b. PLATFORMER
- 10358 16c. TRAVERSAL
- 11140 16d. PLATFORMER HITS
- 11219 16e. PLATFORMER STOMPS
- 11274 16f. PLATFORMER TWIRL
- 11410 16g. PLATFORMER SLIPPING GRIP
- 11449 16h. PLATFORMER BREAKFALL
- 11498 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11526 17. BODY
- 11594 17b. ACTIONS
- 11745 17c. MOVER
- 12418 17e. MOVER ACROBATICS
- 12584 17f. MOVER HANDS
- 12698 17g. MOVER REACTIONS
- 12815 17h. MOVER HITS
- 12889 17i. MOVER SWIMMING
- 12995 17j. MOVER LEDGES
- 13134 17k. MOVER STOMPS
- 13198 17l. MOVER TWIRL
- 13255 17m. MOVER SHOVES
- 13370 17n. MOVER SWING
- 13513 17o. MOVER POLES
- 13691 17p. MOVER RAILS
- 13845 17q. MOVER ANALOG
- 13982 17r. MOVER JUMP BY THE BUTTON
- 14012 17s. MOVER BONK
- 14081 17t. MOVER AIR STEERING
- 14135 17u. MOVER LANDING BY SPEED
- 14170 17v. MOVER OFF AN EDGE
- 14193 17w. MOVER ON A SLOPE
- 14209 17x. MOVER DOWNHILL SLIDE
- 14293 17y. MOVER TRACTION
- 14347 17z. MOVER BRACING
- 14387 19. MOVER SLIPPING GRIP
- 14432 19b. MOVER LADDERS
- 14623 19c. PLUNGE
- 14692 19d. MOVER STUMBLE
- 14772 19e. MOVER HOT GROUND
- 14838 19f. MOVER BREAKFALL
- 14872 19g. MOVER HITS BY SIDE AND WEIGHT
- 14925 19h. MOVER CLEARANCE
- 15006 19i. MOVER UNDER THE WATER
- 15109 19j. MOVER CARRYING BY WEIGHT
- 15178 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15251 19l. MOVER CROUCH SLIDE
- 15344 19m. MOVER TURNING TO FACE
- 15409 19n. MOVER FORCES
- 15512 17d. PERCEPTION
- 15577 19o. MOVER ROLLING ON
- 15628 19p. MOVER SWING DIVE
- 15661 19q. MOVER SIDLING AND SQUEEZING
- 15811 19s. MOVER COVER
- 15981 19t. MOVER BUMPING INTO PEOPLE
- 16053 19u. MOVER STARTLED, AND LOOKING BACK
- 16145 19v. MOVER KNEELING TO WORK
- 16228 19w. READING AND EXAMINING
- 16254 19x. MOVER GUARD
- 16361 19y. MOVER SETTING DOWN
- 16394 19z. MOVER A SEAT TO RIDE
- 16576 19r. RISE INTO STRIDE
- 16611 18. BULLETS
- 16691 20. AUDIO
- 17091 21b. BACKDROPS
- 17249 21c. PROPS
- 17386 21e. SHAPES
- 17931 21g. SOLID SHAPES
- 18092 21f. THE CORE LIBRARY
- 18160 21. UI
- 18728 21d. SHELL
- 19468 22. GPU LIGHTING (WebGPU)
- 19810 23. SESSIONS
- 20258 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 20498 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 20812 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 21424 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1095 1. MATH
+  1326 1b. MORE EASINGS
+  1347 1c. ADVICE
+  1408 2. PIXEL PRIMITIVES
+  1557 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1610 3. VIEWS (projections)
+  1706 4. SCREEN
+  1818 5. INPUT
+  2663 6. PIXEL FONTS
+  2842 6b. LANGUAGES
+  3129 7. LIGHTING
+  3238 8. PARTICLES
+  3354 9. RENDERER
+  3933 10. GAME
+  4713 10b. STANDARD FEATURES
+  4928 10c. BOOT
+  5080 10e. PATHS
+  5134 10i. CAMERA WINDOW AND FRAMING
+  5161 10j. PLAYERS AND SPLIT SCREEN
+  5329 10l. MORE INPUT
+  5391 11. HUMANOID RIG
+  6852 11b. HEAD TURN
+  6942 11c. ACTIONS
+  7304 11d. CARRY
+  7393 11e. REACTIONS
+  7510 11p. THE MOVES' POSES
+  7797 11f. GESTURES
+  7900 11g. THE FIRST STEP
+  7945 11h. HAND TO HAND
+  7990 11i. FEET THAT STAY PUT
+  8094 11j. CONTACTS
+  8223 12. BLOB RIG
+  8323 13. TILE MAP
+  9043 13c. SLOPES
+  9170 13d. GRIP
+  9187 13e. WATER WITH DEPTH
+  9218 13f. CARRY AND WIND
+  9253 13b. MATERIALS
+  9519 14. FLOW FIELD
+  9664 15. TEXTURE HELPERS for floorTex functions
+  9727 16. PLATFORM MAP
+ 10154 16b. PLATFORMER
+ 10360 16c. TRAVERSAL
+ 11142 16d. PLATFORMER HITS
+ 11221 16e. PLATFORMER STOMPS
+ 11276 16f. PLATFORMER TWIRL
+ 11412 16g. PLATFORMER SLIPPING GRIP
+ 11451 16h. PLATFORMER BREAKFALL
+ 11500 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11528 17. BODY
+ 11596 17b. ACTIONS
+ 11747 17c. MOVER
+ 12422 17e. MOVER ACROBATICS
+ 12588 17f. MOVER HANDS
+ 12702 17g. MOVER REACTIONS
+ 12819 17h. MOVER HITS
+ 12893 17i. MOVER SWIMMING
+ 12999 17j. MOVER LEDGES
+ 13138 17k. MOVER STOMPS
+ 13202 17l. MOVER TWIRL
+ 13259 17m. MOVER SHOVES
+ 13374 17n. MOVER SWING
+ 13517 17o. MOVER POLES
+ 13695 17p. MOVER RAILS
+ 13849 17q. MOVER ANALOG
+ 13986 17r. MOVER JUMP BY THE BUTTON
+ 14016 17s. MOVER BONK
+ 14085 17t. MOVER AIR STEERING
+ 14139 17u. MOVER LANDING BY SPEED
+ 14174 17v. MOVER OFF AN EDGE
+ 14197 17w. MOVER ON A SLOPE
+ 14213 17x. MOVER DOWNHILL SLIDE
+ 14297 17y. MOVER TRACTION
+ 14351 17z. MOVER BRACING
+ 14391 19. MOVER SLIPPING GRIP
+ 14436 19b. MOVER LADDERS
+ 14627 19c. PLUNGE
+ 14696 19d. MOVER STUMBLE
+ 14776 19e. MOVER HOT GROUND
+ 14842 19f. MOVER BREAKFALL
+ 14876 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14929 19h. MOVER CLEARANCE
+ 15010 19i. MOVER UNDER THE WATER
+ 15113 19j. MOVER CARRYING BY WEIGHT
+ 15182 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15255 19l. MOVER CROUCH SLIDE
+ 15348 19m. MOVER TURNING TO FACE
+ 15413 19n. MOVER FORCES
+ 15516 17d. PERCEPTION
+ 15581 19o. MOVER ROLLING ON
+ 15632 19p. MOVER SWING DIVE
+ 15665 19q. MOVER SIDLING AND SQUEEZING
+ 15815 19s. MOVER COVER
+ 15985 19t. MOVER BUMPING INTO PEOPLE
+ 16057 19u. MOVER STARTLED, AND LOOKING BACK
+ 16149 19v. MOVER KNEELING TO WORK
+ 16232 19w. READING AND EXAMINING
+ 16258 19x. MOVER GUARD
+ 16365 19y. MOVER SETTING DOWN
+ 16398 19z. MOVER A SEAT TO RIDE
+ 16580 19a. MOVER AIMING
+ 16713 19r. RISE INTO STRIDE
+ 16748 18. BULLETS
+ 16828 20. AUDIO
+ 17228 21b. BACKDROPS
+ 17386 21c. PROPS
+ 17523 21e. SHAPES
+ 18068 21g. SOLID SHAPES
+ 18229 21f. THE CORE LIBRARY
+ 18297 21. UI
+ 18865 21d. SHELL
+ 19605 22. GPU LIGHTING (WebGPU)
+ 19947 23. SESSIONS
+ 20395 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 20635 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 20949 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 21561 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -12087,6 +12089,7 @@ class Mover extends Body {
     if (this.inCover) this._cvOk = false;   // (and cover: section 19s)
     if (this.kneeling || this.workDone) { this._kwOk = false; this.workDone = false; }   // (and a knee it works on; workDone lasted until this step: section 19v)
     if (this.guard && this._gdPre) { if (!this._gbIn) this._gdPre(dt, map, ctl); } else if (this._gdOn && this._gdOff) this._gdOff();   // (its guard, by the button, and its slide back from a blow on it: section 19x)
+    if (this.aim && this._amPre) { if (!this._gbIn) this._amPre(dt, map, ctl); } else if (this._amOn && this._amOff) this._amOff();   // (its aim, by the button: the draw, and what it looses: section 19a)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
@@ -12096,7 +12099,7 @@ class Mover extends Body {
     if (this.breakfall && this.breakfell) this.breakfell = false;   // (with breakfall, true on the step a knockdown's landing is turned into a roll back onto its feet, the game's cue; it lasts that step: section 19f)
     if (this.hitSides && this._hwTick) this._hwTick(dt);   // (a hit's weight dies away: section 19g)
     // (what it is doing leaves it a share of its speed, or none: section 11c)
-    const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), this.guarding && this._gdShare ? this._gdShare() : 1), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
+    const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), Math.min(this.guarding && this._gdShare ? this._gdShare() : 1, this.aiming && this._amShare ? this._amShare() : 1)), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
     const cl0 = this.clearance && this._clPost ? this._clTick(dt) : this._clH0 ? this._clOff() : null;   // (its height before the step: a ceiling met on the way up, section 19h; switched off, it is as tall as it was made)
     try { this._step(dt, map, ctl, view); } finally { if (pace) MOVER_PACE.forEach((k, i) => { this[k] = pace[i]; }); }
@@ -12165,7 +12168,7 @@ class Mover extends Body {
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
-    if (this.guarding) { sprint = false; spK = 0; }   // (behind its guard it does not sprint: section 19x)
+    if (this.guarding || this.aiming) { sprint = false; spK = 0; }   // (behind its guard it does not sprint: section 19x; nor as it aims: section 19a)
     if (this.swimming && this.swimUnder && this._uwPre) this._uwPre(map, ctl);   // (under the water the step is taken at the surface's level, and its buttons are read: section 19i)
     if (this.clearance && this._clPre) this._clPre(map);   // (its height by its stance, pressed down by what is over it: section 19h)
     if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 19)
@@ -12210,7 +12213,7 @@ class Mover extends Body {
     else if (this.glide && !this.gliding && this._jb > 0 && !this.onGround && this._coy <= 0 && map && this.z - map.groundAt(this.x, this.y, this.r, this.z) >= this.glideMin && !this.exhausted) { this.gliding = true; this._jb = 0; if (ac) this._acEnd(); }
     if (this.gliding && this.climbAny && map && this._latch(map, (this.r || 5) + 2)) { this.gliding = false; return this; }   // flown into a wall: take hold
     const len = Math.min(1, Math.hypot(mx, my)), moving = len > .08, an = !!this.analog && !!this._anFace;   // (an: the analog run, section 17q)
-    if (an) this._anFace(dt, mx, my, moving); else if (moving && !this.guarding) this.facing = approachAng(this.facing, Math.atan2(my, mx), (this.airSteer && this._asTurn && !this.onGround && !this.gliding && !this._leap ? this._asTurn() : this.turn) * dt);   // (in the air, by what it committed to: section 17t)
+    if (an) this._anFace(dt, mx, my, moving); else if (moving && !this.guarding && !(this.aiming && this._amLk)) this.facing = approachAng(this.facing, Math.atan2(my, mx), (this.airSteer && this._asTurn && !this.onGround && !this.gliding && !this._leap ? this._asTurn() : this.turn) * dt);   // (in the air, by what it committed to: section 17t)
     this.sprinting = sprint && moving && !this.crouch && !this.exhausted && this.onGround && !(an && (this.limp > .5 || this.wading > .5));
     this.sprintK = this.sprinting ? (an ? spK : 1) : 0; this.crawling = !!this.crawl && this.crouch && this.onGround; this._crT = this.crawling && Math.hypot(this.vx, this.vy) > 4 ? .7 : Math.max(0, (this._crT || 0) - dt);
     if (this.sprinting) this._tire('sprint', an ? dt * spK : dt);
@@ -12393,6 +12396,7 @@ class Mover extends Body {
     if (this.kneeling && this._kwRig) extra = Object.assign(this._kwRig(), extra);   // (on a knee, its hands at work: section 19v)
     if (this.seated && this._seRig) extra = Object.assign(this._seRig(extra), extra);   // (on a seat: section 19z)
     if ((this.guarding || this._gdT !== undefined) && this._gdRig) extra = Object.assign(this._gdRig(), extra);   // (its guard, and a blow on it: section 19x)
+    if ((this._amS || this._amUp > .02) && this._amRig) extra = Object.assign(this._amRig(), extra);   // (its aim: the draw, the way up or down, and the loosing: section 19a)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A._says(extra)), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -13899,7 +13903,7 @@ Object.assign(Mover.prototype, {
   _anFace(dt, mx, my, moving) {
     const sp = Math.hypot(this.vx, this.vy), g = this.onGround, ml = Math.hypot(mx, my);
     const K = this.lock; this._anLk = 0;
-    if (this.guarding && !K) { this._anSk = false; return; }   // (behind its guard it keeps the way it faces: section 19x)
+    if ((this.guarding || (this.aiming && this._amLk)) && !K) { this._anSk = false; return; }   // (behind its guard it keeps the way it faces: section 19x; aiming at a thing or a way, its aim has turned it: section 19a)
     if (K) {   // its face kept to what it is locked onto, on the ground and in the air, moving or not
       const lx = (K.x !== undefined ? K.x : K[0]) - this.x, ly = (K.y !== undefined ? K.y : K[1]) - this.y; this._anSk = false;
       if (lx * lx + ly * ly > 1) this.facing = approachAng(this.facing, Math.atan2(ly, lx), this.turn * 1.2 * dt);
@@ -13925,9 +13929,9 @@ Object.assign(Mover.prototype, {
     }
     this._anHalt = !moving && !this._anSk;
     if (!moving) { const a = this.analogBrake * dt; if (sp <= a) this.vx = this.vy = 0; else { this.vx -= this.vx / sp * a; this.vy -= this.vy / sp * a; } return; }   // the stick let go: it brakes the way it goes
-    if (this.lock || this.guarding) {   // locked onto a thing (or behind its guard: section 19x): it goes the way the stick points whichever way it faces, slower going backward
+    if (this.lock || this.guarding || (this.aiming && this._amLk)) {   // locked onto a thing (or behind its guard: section 19x; or aiming: section 19a): it goes the way the stick points whichever way it faces, slower going backward
       const ml = Math.hypot(mx, my) || 1, back = Math.max(0, -(mx * Math.cos(this.facing) + my * Math.sin(this.facing)) / ml);
-      const t = this._anTop(len) * (this.guarding ? 1 : this.lockSpeed === undefined ? .72 : this.lockSpeed) * (1 - .22 * back), ax = mx / ml * t - this.vx, ay = my / ml * t - this.vy, al = Math.hypot(ax, ay), a = this.analogAccel * 1.5 * dt;
+      const t = this._anTop(len) * (this.guarding || !this.lock ? 1 : this.lockSpeed === undefined ? .72 : this.lockSpeed) * (1 - .22 * back), ax = mx / ml * t - this.vx, ay = my / ml * t - this.vy, al = Math.hypot(ax, ay), a = this.analogAccel * 1.5 * dt;
       if (al <= a) { this.vx += ax; this.vy += ay; } else { this.vx += ax / al * a; this.vy += ay / al * a; }
       return;
     }
@@ -16571,6 +16575,139 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
     for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
     if (J.bladeDir) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [.5, .3, -.8], e));   // (a blade in its hand lies down along its thigh)
   } };
+
+/* =============================================================================
+ * 19a. MOVER AIMING  the ground views' body aims on the move: a bow drawn, or a throw cocked, as it steps aside,
+ *    back and in. new E.Mover({ aim: true }). The button is the attack button: the press nocks, held it draws, and
+ *    let go it looses. What flies is the game's.
+ *      hero.aimAt = game.aimAngle(hero) ?? hero.lock;   // (where: an angle, a thing or a point; null: the way it faces)
+ *      hero.update(dt, map, game.input);                // (or an intent: { move, aim: true })
+ *      if (hero.loosed) arrows.fire(hero.x, hero.y, hero.z + 20, hero.aimYaw, hero.aimPitch, hero.loosed);   // (its draw, .3 to 1)
+ *    THE BUTTON  the layout's attack (E.Input has it), or an intent's aim: true; aimButton names another. The switch
+ *    may be turned on and off as the game goes (hero.aim = bowInHand): off, the button is the game's again.
+ *    THE DRAW  pressed on its feet and free (not in the air, an action, knocked, behind a guard, on a seat, its hands
+ *    full or on a thing), aiming is true: the bow comes up and an arrow goes on the string in aimNock (.19 s), nocked,
+ *    and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the press.
+ *    Let go, it looses as soon as the arrow is on and aimTap (.3) of the way back: loosed is the draw it had, aimTap
+ *    to 1, after that one update and null after the next, the game's cue; so a tap is a light shot a fifth of a second
+ *    after the press and a hold a hard one. aiming stays for aimFollow (.4 s) more, and a press from aimCool (.22 s)
+ *    after the shot nocks the next, sooner for the bow being up. Not free any more, the bow comes down and nothing flies.
+ *    WHERE  aimAt, written by the game each step or left: an angle (radians, on the ground), a thing or a point ({ x,
+ *    y, z } or [x, y, z]; a thing with h is aimed at six tenths up it), or null. Aiming at one it turns to it and
+ *    keeps to it, and goes the way the stick points whichever way it faces: aside, back, in. With null it turns as it
+ *    walks and aims the way it faces. aimYaw and aimPitch are the way of the shot, radians: on the ground, and up
+ *    (+) or down from its chest to what it aims at (1.2 at the most).
+ *    ON THE MOVE  it steps at 1 - aimSlow (.45) times drawn of its speeds, slower the further the string is back, and
+ *    does not sprint.
+ *    THE FIGURE  the rig's state says aimBow, 0 to 1 (.3: up and nocked; 1: the full draw; it goes on a moment after
+ *    the shot, as the arms come down), aim, the way up or down (the rig's own word: section 11b), and aimLoose, 0 to
+ *    1 through aimFollow. With aimPose: 'throw' it says aimThrow in aimBow's place. E.ACTIONS.aimBow and
+ *    E.ACTIONS.aimThrow are the poses (section 11c), of the upper body, the legs its own: the bow arm out along the
+ *    aim and the string hand back to the face, the chest turned its bow shoulder to the mark and pitched up or down
+ *    with the aim; or the throwing arm cocked back over the shoulder, the other out at the mark, and thrown through.
+ *    The bow and the arrow in its hands are a game's to draw (a weapon of the figure's: E.Humanoid.weapon).
+ *    In a section of its own: a copy whose game never aims can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // free to aim: on its feet, its hands its own
+  _amFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.lifting && !this.shoving && !this.pulling && !this.gliding && !this.crawling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.rolling > 0) && !this.hipSliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.guarding && !this.seated && !this.burning; },
+  // the share of its speeds the draw leaves it (update's)
+  _amShare() { return 1 - clamp(this.aimSlow === undefined ? .45 : +this.aimSlow, 0, 1) * (this._amK || 0); },
+  // the way it aims: [on the ground, up or down, is it aimed at a thing or a way (not the way it faces)]
+  _amWay() {
+    const T = this.aimAt;
+    if (typeof T === 'number' && Number.isFinite(T)) return [T, 0, true];
+    if (T && typeof T === 'object') {
+      const x = (T.x !== undefined ? +T.x : +T[0]) - this.x, y = (T.y !== undefined ? +T.y : +T[1]) - this.y, tz = (T.z !== undefined ? +T.z : +T[2]) || 0, d = Math.hypot(x, y);
+      if (Number.isFinite(d)) return [d > .5 ? Math.atan2(y, x) : this.facing, clamp(Math.atan2(tz + (T.h > 0 ? T.h * .6 : 0) - (this.z + HEIGHTS.chest), Math.max(d, 1)), -1.2, 1.2), true];
+    }
+    return [this.facing, 0, false];
+  },
+  // before the step (update's; ctl: its intent or its Input): the button, the draw, what it looses, and its turn to the aim
+  _amPre(dt, map, ctl) {
+    const b = this.aimButton || 'attack', inp = !!ctl && typeof ctl.move === 'function', held = !!ctl && (inp ? !!ctl.map[b] && ctl.down(b) : !!ctl.aim), press = inp ? !!ctl.map[b] && ctl.pressed(b) : held && !this._amH;
+    const num = (v, d) => (v === undefined ? d : +v), nock = .3 / Math.max(.02, num(this.aimNock, .19)), pull = 1 / Math.max(.02, num(this.drawTime, .87)), tap = clamp(num(this.aimTap, .3), .01, 1), can = this._amFree();
+    this._amH = held; this._amOn = true;
+    if (this.loosed) this.loosed = null;   // (it lasts the one step)
+    let st = this._amS || null; if (this._amP === undefined) { this._amP = this._amK = this._amPk = this._amUp = this._amF = this._amC = 0; this._amT = 9; }
+    if (st === 'draw' && !can) st = 'down';   // (its hands are wanted elsewhere, or it is off its feet: the bow comes down and nothing flies)
+    if (st !== 'draw' && can && press && !(this._amC > 0)) {   // the press: up it comes, and an arrow goes on
+      if (st !== 'down') { this._amK = this._amPk = 0; this._amP = this._amT < .8 && this._amUp > .5 ? .12 : 0; }   // (still up from the last shot: the next arrow is on sooner)
+      st = 'draw'; this._amR = false;
+    }
+    if (st === 'draw') {
+      if (!held) this._amR = true;   // (let go: it flies as soon as the arrow is on and a little way back)
+      const R = this._amR; this._amP = approach(this._amP, .3, dt * nock * (R ? 2 : 1));
+      const on = this._amP >= .3 - 1e-9, want = R ? Math.max(this._amPk, tap) : 1; this._amK = on ? approach(this._amK, want, dt * pull * (R ? 3 : 1)) : 0; this._amPk = Math.max(this._amK, this._amPk);
+      if (R && on && this._amK >= want - .001) {
+        /** loosed: with aim (section 19a), the draw an arrow has just left with, aimTap to 1, after the one update that looses it: the game's cue to let its arrow fly (aimYaw and aimPitch are its way); else null */
+        this.loosed = this._amPk; st = 'loose'; this._amT = 0; this._amC = num(this.aimCool, .22); this._amK = 0;
+      }
+    } else if (st === 'down') { this._amK = approach(this._amK, 0, dt * 4); if (this._amK <= 0) this._amP = approach(this._amP, 0, dt * 2.2); if (this._amP <= .02) st = null; }
+    else if (st === 'loose') { if (this._amT > num(this.aimFollow, .4)) st = null; }
+    else { this._amK = 0; this._amP = approach(this._amP, 0, dt * 2.2); }
+    this._amT += dt; this._amC = Math.max(0, this._amC - dt); this._amUp = approach(this._amUp, st ? 1 : 0, dt * (st ? 9 : 5));
+    if (st !== 'loose') this._amF = approach(this._amF, this._amP + .7 * this._amK, dt * (st ? 6 : 3.5));   // (how far through the draw its arms are, eased: after the shot the string hand stays by its face a moment)
+    this._amS = st;
+    /** aiming: with aim (section 19a), true from the press until aimFollow after the shot, or until the bow comes down: it steps slower by its draw and does not sprint */
+    this.aiming = st === 'draw' || st === 'loose';
+    /** nocked: with aim (section 19a), true while an arrow is on the string: from aimNock after the press until it is loosed */
+    this.nocked = st === 'draw' && this._amP >= .3 - 1e-9;
+    /** drawn: with aim (section 19a), how far back the string is, 0 to 1: full in drawTime from the arrow going on */
+    this.drawn = st === 'draw' ? this._amK : 0;
+    const W = this._amWay();
+    /** aimYaw: with aim (section 19a), the way a shot goes on the ground, radians: to aimAt, or the way it faces */
+    this.aimYaw = W[0];
+    /** aimPitch: with aim (section 19a), the way a shot goes up (+) or down, radians: from its chest to what aimAt is, 0 with a way or none; 1.2 at the most */
+    this.aimPitch = W[1];
+    this._amLk = W[2];
+    if (this.aiming && W[2]) this.facing = approachAng(this.facing, W[0], this.turn * 1.2 * dt);   // (its face kept to its aim, as a lock keeps it)
+  },
+  // the switch turned off on a body that has aimed: nothing of it is left
+  _amOff() { this._amOn = false; this._amS = null; this._amP = this._amK = this._amPk = this._amUp = this._amF = this._amC = 0; this._amT = 9; this._amH = this._amR = this._amLk = false; this.aiming = this.nocked = false; this.drawn = 0; this.loosed = null; },
+  // the rig's words as it aims (rigState's): how far through the draw, the way up or down, and the loosing
+  _amRig() {
+    const s = { sprint: false }, st = this._amS;
+    s[this.aimPose === 'throw' ? 'aimThrow' : 'aimBow'] = clamp(this._amF, .0001, 1);
+    if (st === 'loose') s.aimLoose = clamp(this._amT / Math.max(.02, this.aimFollow === undefined ? .4 : +this.aimFollow), .0001, 1);
+    if (Math.abs(this.aimPitch) > .01) s.aim = this.aimPitch;
+    return s;
+  }
+});
+// the figure as it aims, through the actions' frame (section 11c), of the upper body: the legs are its own, so it
+// steps under it. The word is how far through the draw (.3: up and nocked; 1: full); aim is the way up or down.
+// A bow: the chest turned its bow shoulder to the mark and pitched with the aim, the bow arm out along it, the
+// string hand from the bow back to the face, and off the string as it looses. A throw: the throwing arm cocked back
+// over its shoulder, the other out at the mark, and thrown through as it looses
+const aimPose = thrown => (J, w, rig, A) => {
+  if (!J.hipC || !J.shC || !J.shL || !J.shR || !J.handL || !J.handR) return;
+  const o = rig.o, s = A.s || {}, p = clamp(+s[thrown ? 'aimThrow' : 'aimBow'] || 0, 0, 1), rel = clamp(+s.aimLoose || 0, 0, 1), pitch = clamp(+s.aim || 0, -1.2, 1.2);
+  const u0 = clamp(p / .3, 0, 1), up = u0 * u0 * (3 - 2 * u0), k = clamp((p - .3) / .7, 0, 1), arm = o.armUpper + o.armLower, half = o.shoulderHalf, hip = J.hipC;
+  const lean = pitch * .35 * up, cl = Math.cos(lean), sl = Math.sin(lean), tw = (.12 + .5 * k) * up, ct = Math.cos(tw), stw = Math.sin(tw), dir = [Math.cos(pitch), 0, Math.sin(pitch)];
+  // the chest: pitched about the hips with the aim (up: back), and turned, its left shoulder to the mark
+  const tip = q => { const x = q[0] - hip[0], z = q[2] - hip[2]; return [hip[0] + x * cl - z * sl, q[1], hip[2] + x * sl + z * cl]; };
+  const sh = tip(J.shC), T = { shC: sh, shL: [sh[0] + half * stw, sh[1] - half * ct, sh[2]], shR: [sh[0] - half * stw, sh[1] + half * ct, sh[2]] };
+  if (J.head) { const h = tip(J.head); T.head = [h[0] - .3 * tw, h[1] + .5 * tw * (thrown ? -1 : 1), h[2]]; }
+  const reach = (from, to) => { const d = V3.sub(to, from), L = V3.len(d), m = arm * .97; return L > m ? V3.add(from, V3.mul(d, m / L)) : to; };   // (no further than the arm goes)
+  let hl, hr, el, er;
+  if (!thrown) {
+    hl = [T.shL[0] + dir[0] * arm * .93, T.shL[1] + 1.3, T.shL[2] + dir[2] * arm * .93 - .2];   // (the bow arm, out along the aim)
+    const back = 1.3 + k * arm * .86 + 1.1 * Math.sin(rel * Math.PI) * (rel > 0 ? 1 : 0);   // (the string hand: at the bow, and back to the face; off the string as it looses)
+    hr = [hl[0] - dir[0] * back, hl[1] + .5 + 2.9 * k + 1.2 * rel, hl[2] - dir[2] * back + .25 * k];
+    el = [-.1, -.5, -.85]; er = [-.75, .6, .25 - .5 * (1 - k)];
+  } else {
+    const c0 = [T.shR[0] - 1 - arm * .32 * k, T.shR[1] + 1.6 + .8 * k, T.shR[2] + arm * (.32 + .12 * k)], f = [T.shR[0] + dir[0] * arm * .95, T.shR[1] - .4, T.shR[2] + dir[2] * arm * .95 - arm * .25];
+    const r2 = clamp(rel * 2.2, 0, 1), e2 = r2 * r2 * (3 - 2 * r2);   // (thrown through in the first half of the follow)
+    hr = V3.lerp(c0, f, e2); hl = V3.lerp([T.shL[0] + dir[0] * arm * .8, T.shL[1] + .9, T.shL[2] + dir[2] * arm * .8 - .6], [T.shL[0] - arm * .15, T.shL[1] - 1.4, T.shL[2] - arm * .55], e2);
+    el = [-.1, -.5, -.85]; er = [-.4 + .6 * e2, .8, .35 - .9 * e2];
+  }
+  const L = ik3(T.shL, reach(T.shL, hl), o.armUpper, o.armLower, el), R = ik3(T.shR, reach(T.shR, hr), o.armUpper, o.armLower, er);
+  T.elbowL = L[0]; T.handL = L[1]; T.elbowR = R[0]; T.handR = R[1];
+  for (const j in T) if (J[j]) J[j] = up < 1 ? V3.lerp(J[j], T[j], up) : T[j];
+  if (J.bladeDir && !thrown) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [-.3, .45, -.84], up));   // (a blade in the string hand hangs down out of the way)
+};
+ACTIONS.aimBow = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, out: .22, word: v => (+v > 0 ? {} : null), pose: aimPose(false) };
+ACTIONS.aimThrow = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, out: .22, word: v => (+v > 0 ? {} : null), pose: aimPose(true) };
 
 /* =============================================================================
  * 19r. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
