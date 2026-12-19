@@ -225,13 +225,14 @@ if (args.includes('--shard')) {
   console.log(`  share ${i} of ${n}: ${mine.size} of ${all.length} jobs, about ${Math.round(load[i - 1])} min by the table: ${[...mine].join(', ') || 'none'}`);
 }
 // How many at a time. A suite in a browser keeps about a core and a half busy and one without a browser about one, and each
-// takes under a GB (measured 2026-12-18), so a job starts while its cores and a GB fit in what was free when the run began: the
-// threads less the load on them (a quarter of them at least, on a busy machine), the memory less 3 GB. --jobs N (TEST_JOBS):
-// N at a time instead
+// takes under a GB (measured 2026-12-18). A job starts while its cores and a GB fit in what is free, read again as the run goes:
+// the threads less the load of others (other agents' runs; a quarter of the threads at least, on a busy machine), the memory
+// less 3 GB. --jobs N (TEST_JOBS): N at a time instead
 const FIXED = Math.max(0, +(args.includes('--jobs') ? args[args.indexOf('--jobs') + 1] : process.env.TEST_JOBS) || 0), THREADS = cpus().length;
-const room = { cores: Math.max(THREADS / 4, 1.5, THREADS - loadavg()[0]), gb: Math.max(1, freemem() / 2 ** 30 - 3) };
-const takes = j => FIXED ? { cores: 0, gb: 0 } : { cores: j.cores, gb: Math.max(1, j.cores / 2) };
-const N = FIXED || Math.max(1, Math.floor(Math.min(room.cores / 1.5, room.gb)));
+const gbOf = j => Math.max(1, j.cores / 2), sum = (on, f) => [...on].reduce((t, j) => t + f(j), 0);
+/** what is there for this run's jobs, those that are on counted in: { cores, gb } */
+const room = (on = []) => { const own = sum(on, j => j.cores); return { cores: Math.max(THREADS / 4, 1.5, THREADS - Math.max(0, loadavg()[0] - own)), gb: Math.max(1, freemem() / 2 ** 30 - 3 + sum(on, gbOf) * .7) }; };
+const N = FIXED || Math.max(1, Math.floor(Math.min(room().cores / 1.5, room().gb)));
 if (opt('list')) {
   // about how long, by the table's minutes: the jobs' minutes added up, and the run's own way, the longest first to whichever
   // of the N is free, the alone ones after them
@@ -260,7 +261,7 @@ const keep = (file, key, value) => { if (!file) return; mkdirSync(KEEP, { recurs
 const jobs = jobsOf(chosen).filter(j => !mine || mine.has(j.id));
 for (const j of jobs) j.s = took[j.cmd] || j.mins * 60;
 const left = jobs;
-if (left.length) console.log(`\n${left.length} to run, ${N === 1 ? 'one after another' : `${N} at a time (--jobs), each into ${LOGS}/`}${left.some(j => j.alone) && N > 1 ? '; ' + left.filter(j => j.alone).map(j => j.id).join(' and ') + ' alone, last' : ''}`);
+if (left.length) console.log(`\n${left.length} to run, ${N === 1 ? 'one after another' : `${FIXED ? N + ' at a time (--jobs)' : 'about ' + N + ' at a time now, more as the machine has room'}, each into ${LOGS}/`}${left.some(j => j.alone) && N > 1 ? '; ' + left.filter(j => j.alone).map(j => j.id).join(' and ') + ' alone, last' : ''}`);
 mkdirSync(LOGS, { recursive: true });
 const live = new Set(), logOf = j => join(LOGS, j.id.replace(/[ /]/g, '-') + '.log');
 const stopAll = code => { for (const p of live) try { process.kill(-p.pid); } catch (e) { /* gone */ } process.exit(code); };
@@ -283,11 +284,11 @@ else {
   // the longest first, each as soon as there is room for it beside those that run
   const queue = left.filter(j => !j.alone).sort((a, b) => b.s - a.s), on = new Set();
   await new Promise(done => {
-    const fits = j => { if (!on.size) return true; if (FIXED) return on.size < FIXED; let c = takes(j).cores, g = takes(j).gb; for (const k of on) { c += takes(k).cores; g += takes(k).gb; } return c <= room.cores && g <= room.gb; };
+    const fits = j => { if (!on.size) return true; if (FIXED) return on.size < FIXED; const r = room(on); return sum(on, k => k.cores) + j.cores <= r.cores && sum(on, gbOf) + gbOf(j) <= r.gb; };
     const deal = () => {
       for (let i = queue.findIndex(fits); i >= 0; i = queue.findIndex(fits)) { const j = queue.splice(i, 1)[0]; on.add(j); run(j).then(() => { on.delete(j); deal(); }); }
-      if (!on.size) done();
-    };
+      if (!on.size) { clearInterval(again); done(); }
+    }, again = setInterval(() => queue.length && deal(), 20000);   // (others may have finished meanwhile)
     deal();
   });
   // the ones that time real sound or frames: the machine to themselves, together where it has threads to spare
