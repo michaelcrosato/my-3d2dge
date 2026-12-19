@@ -708,7 +708,7 @@ await ev(() => { __ed.PG.spot('lip'); __ed.game.setView('iso'); }); await page.w
 // he is slow to get going and long in stopping; at a walk a hard turn keeps his feet, at a run it slips and he
 // recovers, at a sprint it puts him down and he gets up; mud is slower to start in and no turn puts him down; on
 // the oil a turn at a run does; on the icy slope he sits and slides, across the rink and off it
-await station('ice');
+await station('rink');
 const RX = 77 * 16, RY = 13 * 16;
 // going(x, y): from a stand at (x, y) he runs east; the game's seconds to 60 a second, then, let go, how far he goes
 const going = (x, y) => ev(([x, y]) => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, G = __ed.game, t0 = performance.now(); let g0 = 0, t60 = null, x1 = null;
@@ -733,11 +733,11 @@ const turned = (spot, held, x) => ev(([spot, held, x]) => new Promise(done => { 
         if (m.slipped > 0) { R.down++; R.sat = R.sat || (!!st.sit && st.slip === 1); off(); } else if (R.down && m.onGround && !st.sit) R.up = true;
         if (G.time - g1 > 2.5 || (R.down && R.up)) { off(); return done(R); } }
       if (performance.now() - t0 > 12000) { off(); return done(R); } requestAnimationFrame(look); })(); }, 350); }), [spot, held, x]);
-const tw = await turned('ice', ['walk'], RX - 16); await standing(); const tr = await turned('ice', [], RX - 16); await standing(); const ts = await turned('ice', ['sprint'], RX - 16); await standing();
+const tw = await turned('rink', ['walk'], RX - 16); await standing(); const tr = await turned('rink', [], RX - 16); await standing(); const ts = await turned('rink', ['sprint'], RX - 16); await standing();
 check(tw.slip < .1 && tw.down === 0, `at a walk a hard turn on the ice keeps his feet (his slip never over ${tw.slip.toFixed(2)})`);
 check(tr.slip > .3 && tr.down === 0 && tr.wide > tw.wide + 8, `at a run the same turn swings wide and he recovers (at ${Math.round(tr.at)} a second; his slip up to ${tr.slip.toFixed(2)} of 1, never down; ${tr.wide.toFixed(0)} on past the turn against ${tw.wide.toFixed(0)} at a walk)`);
 check(ts.at > 100 && ts.down > 3 && ts.sat && ts.up, `at a sprint it puts him down: he slides on sitting and gets up after a moment (at ${Math.round(ts.at)} a second; down for ${ts.down} looks, the rig's state saying sit and slip 1: ${ts.sat}; up again: ${ts.up})`);
-await ev(() => { __ed.PG.spot('ice'); }); await page.waitForTimeout(300); await shot('10-ice-top');
+await ev(() => { __ed.PG.spot('rink'); }); await page.waitForTimeout(300); await shot('10-ice-top');
 await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-ice');
 await station('mud');
 const tm = await ev(([x0, y, x]) => new Promise(done => { const PG = __ed.PG, I = __ed.game.input, G = __ed.game, t0 = performance.now(); let ph = 0, g1 = 0; const R = { at: 0, slip: 0, down: 0 };
