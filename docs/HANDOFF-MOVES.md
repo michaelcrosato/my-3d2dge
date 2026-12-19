@@ -1681,7 +1681,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **G7, station** (what #408 asks of the playground): #427. The switch: `breakfall: true` on the yard's new body
   (`PG.inYard.mover.breakfall`) and the side course's. Its station is the swinging log
   (`#playground/yard/wanderer/new/log`).
-- **The bigger playground, starting again at once** (the third of its three tools): #425. No switch. In the
+- **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
+  with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
   (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
@@ -1720,7 +1721,8 @@ is in conflict again by the time its tests are through, and four in a row would 
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
 Three more went in the same way, with #414: E3's station, B5 in the playground and E4's station, each built on the
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
-playground and E5's station. And two with #423: G1's stations and G5's.
+playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
+bigger playground's third tool and G7's station.
 
 ### Before the work was shared out
 
