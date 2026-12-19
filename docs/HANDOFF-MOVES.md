@@ -837,7 +837,7 @@ room, a ceiling that stops a jump.
   pelvis between them, the feet locked to the ground's height and its slope (B7).
 - **D3. The downhill slide** (all four: Mario 64's hill): past the steepest walkable grade the feet scrabble and the body
   sits into a slide it steers and can jump out of, keeping its speed; a lip at the bottom to launch from.
-  *In the playground (#NNN):* the yard's slide (`#playground/yard/wanderer/new/slide`, and `.../lip`), in the field:
+  *In the playground (#395):* the yard's slide (`#playground/yard/wanderer/new/slide`, and `.../lip`), in the field:
   twenty-six columns more to the yard's east (84 x 28), the slide against their north wall. A top of 96, nine cells
   wide, and a hill down from it to the south in three cells, each falling 32 (a grade of 2); south of its west five
   columns the flat ground to slide out on, and in its east four the lip, three cells from the foot: a rise of 16 in
@@ -1502,7 +1502,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **B12, its first three tools** (slow motion, a step at a time, one move in every view): #391. The switch, in the
   engine: `views` of `game.splitScreen` (a split without it is what it was). In the playground: the comma, the full
   stop and the slash, the touch bar's SLOW, STOP and 4 VIEWS, and two rows of the menu.
-- **D3, station** (what #385 asks of the playground): #NNN. The switch: `hillSlide: true` on the yard's new body
+- **D3, station** (what #385 asks of the playground): #395. The switch: `hillSlide: true` on the yard's new body
   (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
   for its lip), in new ground east of the strip: the yard is 84 x 28.
 - **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
