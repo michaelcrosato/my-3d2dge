@@ -715,7 +715,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   where their masks share no joint (`hero.does('lantern')`); what overlaps takes the other's place or is refused. Each has a place of
   its own in the state (`act`, `act2`, `act3`), and what was letting go where one begins is kept whole beneath it till it is in. Tests: `tools/moves/act-many.mjs`. What a
   body carries over its head, pushes or climbs is the base's still (`hold`, `push`, ...), and an action goes over it.
-  *In the playground (#NNN):* the bench plays several at once. Two more entries of the page's own: `pgLamp` (`mask:
+  *In the playground (#417):* the bench plays several at once. Two more entries of the page's own: `pgLamp` (`mask:
   'armL'`, `stay: true`: a lantern held out in his left hand, which the yard draws; a crouch, or the bench's play on it
   again, puts it away) and `pgWave` (`mask: 'armR'`). With the lantern held he walks, waves and cuts with the sword;
   the drink, which is the left arm's, takes its place, and so does the kneel, which is the whole body's. The bench's
@@ -1627,7 +1627,7 @@ on. The table under the lists is what was there before the work was shared out.
   yard's new version and the side course (`PG.inYard.rig`, `PG.onSide.rig`). No station of its own: every change of
   move there, and the bench (`;`, `'`) to cut one short by hand.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
-  #NNN. No switch of the engine's. In the playground: the bench's `pgLamp` and `pgWave`.
+  #417. No switch of the engine's. In the playground: the bench's `pgLamp` and `pgWave`.
 - **The bigger playground, the measured wall** (the first of its three tools): #416. No switch. In the playground:
   `#playground/yard/wanderer/new/measure`, in ten new rows south of the yard.
 - **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
