@@ -1261,7 +1261,7 @@ knockdown and the get-up, and a moment after in which hits miss.
   him down yet: its switch is on for when something does.
 - **G8. Hits by side and weight** (Muse; Astra's scale, rule 6): from a flinch to a stagger to a knockdown, the body
   thrown away from the side it was hit on (the shove is already from the hitter: the upper body's answer is the work).
-  *In the playground (#NNN):* `hitSides: true` on the yard's new body and the side course's. In the south field's
+  *In the playground (#433):* `hitSides: true` on the yard's new body and the side course's. In the south field's
   east end, past the mud (its station `drill`): a marked ground with a second sentry (`DRILL`, `drillStep`,
   `PG.drill`). While the hero is on the ground the sentry walks round him and cuts at him every 1.9 seconds, with
   the three weights in turn (`mover.knock(sentry, { weight })`), so every side takes each of them; a hero who runs
@@ -1714,7 +1714,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
-- **G8, station** (what #413 asks of the playground): #NNN. The switch: `hitSides: true` on the yard's new body
+- **G8, station** (what #413 asks of the playground): #433. The switch: `hitSides: true` on the yard's new body
   (`PG.inYard.mover.hitSides`) and the side course's. Its station is the drill ground
   (`#playground/yard/wanderer/new/drill`).
 - **B4, in the playground** (what #422 asks of it: buttons that call `rig.react` with a side): #431. The switch is
