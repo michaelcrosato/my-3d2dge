@@ -971,7 +971,8 @@ room, a ceiling that stops a jump.
   of the wire (its station `beams`): four beams across a lane, each a solid of the map's above the ground on two
   posts, their undersides at 40, 26, 16 and 8 (`BEAMS`, `PG.beams`). Walking east from the station's reset point he
   passes under the first at his full height, ducks under the second by half at his own pace (85 a second), goes
-  down on hands and knees for the third and is up again 11 units past it, and stops 7 short of the fourth's middle.
+  down on hands and knees for the third and is up again 7 units past it (11 before #442's rule), and stops 7 short of the
+  fourth's middle.
   A jump under the first stops 8 up, where the open gives him 44, and he drops straight down; a crouch let go under
   the second stays 26 high until he is out. The yard says HEAD BUMP on `headHit` and DUCKING while `ducking` is
   over .2. The lift is the yard's one other solid above the ground: a body under it as it comes down is pressed
@@ -1030,8 +1031,8 @@ room, a ceiling that stops a jump.
   afloat again 229 steps on; a press of jump is a kick of 7.6 units in a tenth of a second, where letting go gives
   1.8. Under water each shelf stops him at its edge until he has risen over it. The yard says UNDER WATER and rings
   the surface where he goes under and comes up (`pondStep`, `PG.pond`). It gives him no breath to run out of
-  (`breathMax` is not set): the yard has no meter for one. The raft is a wall to a swimmer at any depth: he does
-  not pass under it.
+  (`breathMax` is not set): the yard has no meter for one. Down on the bed he swims beneath the raft (since #442's
+  rule; it was a wall to him at any depth before), and at the surface it is a wall to him still.
 
 ## Part F. The controller, and everyday things
 
