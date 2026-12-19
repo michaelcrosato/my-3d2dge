@@ -5,14 +5,14 @@
 //   dist/kits/my-3d2dge-<genre>.html  minified engine + API card + ONE slice: the smallest file to
 //                                hand a model that is making a game in that genre (the whole core minified: the kit
 //                                diet, which left out the sections a kit's game never called, retired with D274)
-//   dist/my-3d2dge.js            the engine alone, the all-encompassing handoff (D268): the core and every module (engine/modules/) in
-//                                one file
+//   dist/my-3d2dge.js            the engine alone, the copy an agent is handed (D268): its manual (the card, API.md), the line each
+//                                section starts on, the core and every module (engine/modules/), readable, in one file
 //   dist/kits/my-3d2dge-3d-<genre>.html  a 3D genre kit: the engine and the 3D engine (engine/my-3d2dge-3d.js: three.js
 //                                r182 and Rapier 0.19.3 from vendor/, through the page's import map: served, not
 //                                double-clicked), the API card and ONE 3D slice (src/starter3d/)
 //   (each kit's page is the play file's and the Labs page's too: the pages of every slice, a 2D and a 3D one, retired
 //   with the kits D274 took)
-//   dist/my-3d2dge-3d.js         the 3D engine alone (an ES module), readable
+//   dist/my-3d2dge-3d.js         the 3D engine alone (an ES module), readable: its manual ends with the line of each section
 //   dist/my-3d2dge-agent.js      the agent edition: the essential engine plus its manual in one readable file,
 //                                for AI coding agents (source: engine/my-3d2dge-agent.js; test: node tools/agent-test.mjs)
 //   API-INDEX.md                 every public name in the engine, one line each (tools/api-index.mjs)
@@ -114,27 +114,6 @@ const builds = [
 
 let minified = null, minified3d = null;
 const MINIFY = { compress: true, mangle: true, format: { comments: /^!/ } };
-/** a kit's API card: the whole card, but its genre playbook keeps the rows of the kit's own slice and its list of modules
- *  the kit's own (the card diet, D71: every row and every module are in API.md, in the repo) */
-const cardFor = (b, card) => {
-  const label = b.label, mods = new Set(resolveModules(b.modules || [], MODS).map(m => m.name)), lines = card.split('\n'), out = [];
-  const mine = row => { const cols = row.split('|'), copy = (cols[cols.length - 2] || '').toUpperCase(); return new RegExp('(^|[^0-9A-Z-])' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Z-])').test(label.startsWith('3D ') ? copy : copy.replace(/3D [A-Z-]+/g, '')); };
-  const row = l => /^\| /.test(l) && !/^\| Genre/.test(l), kept = (() => { let sec = ''; return lines.filter(l => { if (l.startsWith('## ')) sec = l; return sec.startsWith('## Genre playbook') && row(l) && mine(l); }).length; })();
-  let sec = '', cut = 0, modsIn = 0, modsCut = 0;
-  for (const l of lines) {
-    if (l.startsWith('## ')) sec = l;
-    if (sec.startsWith('## Genre playbook')) {
-      if (!kept && /^\|/.test(l)) { if (!cut++) out.push(`(API.md, in the repo, has the playbook: a row for each genre, none of them this kit's.)`); continue; }   // (no table)
-      if (row(l)) { if (mine(l)) out.push(l); else cut++; continue; }
-      if (cut && kept && !/^\|/.test(l)) { out.push(`(This kit's ${label} rows; API.md, in the repo, has the playbook's every genre.)`); cut = 0; }
-    }
-    const m = /^  - `([a-z0-9]+)`/.exec(l);
-    if (sec.startsWith('## More') && m) { modsIn++; if (mods.has(m[1])) out.push(l); else modsCut++; continue; }
-    if (modsIn && modsCut) { out.push(mods.size ? `  - (the modules this kit carries; API.md lists every one)` : `  - (this kit carries no module; API.md lists every one)`); modsCut = 0; }
-    out.push(l);
-  }
-  return out.join('\n');
-};
 const minMods = new Map();
 /** a module minified, its manual (the /*! header) kept */
 async function moduleMin(m) {
@@ -270,7 +249,7 @@ for (const b of builds) {
   });
   // a file one part needs, only where that part is (a kit of one slice leaves out the others' sets)
   html = html.replace(/<!-- @inline-with (\S+) (\S+) -->/g, (_, part, file) => !b.parts || b.parts(part) ? `<!-- @inline ${file} -->` : '');
-  html = html.replace(/<!-- @inline-raw (\S+) -->/g, (_, file) => file === 'API.md' && b.kit ? cardFor(b, read(file)) : read(file));
+  html = html.replace(/<!-- @inline-raw (\S+) -->/g, (_, file) => read(file));
   // a folder of script parts joined in name order into one <script> (the starter game: shell + one file per slice)
   html = html.replace(/<!-- @inline-parts (\S+) -->/g, (_, dir) => {
     const parts = readdirSync(join(root, dir)).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort();
@@ -301,13 +280,44 @@ for (const b of builds) {
   writeFileSync(join(root, b.out), html);
   console.log('built', b.out, (html.length / 1024).toFixed(1) + ' KB');
 }
-// the engine alone: the core, then every module (each starts with its manual)
+/** the sections of a source, as lines for a reader to go to: '  9093 17c. Mover' (at: the lines that stand before the source) */
+const sectionLines = (src, at) => src.split('\n').flatMap((l, i, L) => {
+  const sec = /^\/\* ={10,}/.test(L[i - 1] || '') && /^ \* (\d+[a-z]?)\. (.+?)(?:\s{2,}.*)?$/.exec(l), mod = /^my-3D2dge module ([A-Z-]+) v[\d.]+: (.+)$/.exec(l);
+  return sec ? [`${String(at + i + 1).padStart(6)} ${sec[1]}. ${sec[2].trim()}`] : mod ? [`${String(at + i + 1).padStart(6)} module ${mod[1].toLowerCase()}: ${mod[2]}`] : [];
+});
+/** a source with its sections' lines written at the end of its first comment, its manual (open: that comment without its end) */
+const withSections = (open, rest, close = '*/') => {
+  const n = sectionLines(rest, 0).length, at = open.split('\n').length + 3 + n + 1;   // (the list's own lines come before the source)
+  return [open, '', '## Sections of this file', 'The line each starts on; the comment there is its manual.', ...sectionLines(rest, at), close, rest].join('\n');
+};
+// the engine alone, the copy an agent is handed: the card, its manual; the line of every section; the core; every module (each
+// starts with its own manual)
 const EVERY = resolveModules('all', MODS);
-writeFileSync(join(root, 'dist/my-3d2dge.js'), [readFileSync(join(root, ENGINE), 'utf8'), ...EVERY.map(m => m.src)].join('\n'));
-console.log('built dist/my-3d2dge.js' + (EVERY.length ? ' (the core and ' + EVERY.length + ' module' + (EVERY.length > 1 ? 's' : '') + ')' : ''));
+{
+  const text = f => readFileSync(join(root, f), 'utf8'), core = text(ENGINE), card = text('API.md').trimEnd(), rest = [core.slice(core.indexOf('*/') + 2).trimStart(), ...EVERY.map(m => m.src)].join('\n');
+  if (card.includes('*/')) throw new Error('API.md holds the end of a comment (an asterisk and a slash), and dist/my-3d2dge.js carries it in one: write it another way');
+  const open = (from, to) => `/*!
+my-3D2dge v${GLOBAL.VERSION} (${GLOBAL.BUILD}): the whole 2D engine, its modules and its manual in one file
+https://github.com/michaelcrosato/my-3d2dge (MIT License)
+
+HOW TO READ IT. It is ${((rest.length + card.length) / 1e6).toFixed(1)} MB: never read it whole.
+1. Read the manual, the API card, whole: lines ${from} to ${to}. It is enough to build a game from.
+2. For more on one thing, go to its section: the list of them, each with its line, starts at line ${to + 2}.
+3. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
+   the engine's own: a game never uses it.
+It is yours to change: fix, extend or rewrite any of it.
+
+`;
+  const from = open(0, 0).split('\n').length;
+  writeFileSync(join(root, 'dist/my-3d2dge.js'), withSections(open(from, from + card.split('\n').length - 1) + card, rest));
+  console.log('built dist/my-3d2dge.js (the card, the core and ' + EVERY.length + ' modules)');
+}
 writeFileSync(join(root, 'dist/my-3d2dge-agent.js'), readFileSync(join(root, 'engine/my-3d2dge-agent.js'), 'utf8'));
 console.log('built dist/my-3d2dge-agent.js');
-writeFileSync(join(root, 'dist/my-3d2dge-3d.js'), readFileSync(join(root, ENGINE3D), 'utf8'));
+{
+  const src = readFileSync(join(root, ENGINE3D), 'utf8'), end = src.indexOf('*/');
+  writeFileSync(join(root, 'dist/my-3d2dge-3d.js'), withSections(src.slice(0, end).trimEnd(), src.slice(end + 3)));
+}
 console.log('built dist/my-3d2dge-3d.js');
 
 // the API index, from the engine itself

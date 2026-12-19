@@ -1,316 +1,61 @@
 # my-3D2dge
 
-**My "3D" 2D Game Engine.** A general-purpose, retro-modern 2D game engine built for AI models (LLMs). Everything is drawn by code, with no image or sound files, and the whole engine fits in one self-contained HTML file you can hand to any model.
+**My "3D" 2D Game Engine:** a retro-modern 2D game engine made for AI models to build games with. Everything is drawn by code, with no image or sound files: characters are 3D skeletons drawn as crisp pixel art, and the same world plays isometric, three-quarter, top-down, side-on or as a brawler. It is for remaking the games of the 8-bit to 64-bit eras, and for new ones in their spirit that look and play like modern remasters.
 
-**Start here: [`index.html`](index.html)**, the play file: everything of my-3D2dge in one self-contained file (about 12 MB) that you download, open in a browser and send to a friend. Its home is Emberdeep (D139): its title is the first paint, **EVERY PAGE** (the list; `?list` is the list with no engine at all) and **TO CHECK** (the notes to try) a tap away. In Emberhold, east of the square, the Lantern Quarter's **Hall of the Road** holds every game on the road to Emberdeep as an exhibit (a live diorama, a plaque, and Emberdeep's **PLAY**: the early demos' pages retired, their plaques kept as history), and its **Workshop** holds the labs: the 2D and 3D kits, the Asset and Mocap Labs, and the Notice Board of notes to try. Every page it opens is inside it: Emberdeep, every lab, every kit's own page (the 3D ones with three.js and Rapier; the editions' old addresses, `?play=2d` and `?play=3d`, open the kit their `#<slice>` names). Nothing is installed or downloaded, from disk or from any web address; the back button returns to where you were: the exhibit or station you left, or the list. On a phone, a browser opens it best from a web address: the file works as it is on any static host. Rebuilt on every change, it is always the latest build (its home and every page say which), and a session recorded in it (`?record=1`, or Emberdeep's Settings → Tools) replays with `tools/replay.mjs` on the page it played. Only the Mocap Lab's CMU library (68 MB) is left out. The repository's own pages are files too: [`examples/labs.html`](examples/labs.html) opens each from disk (a 3D one served: `npx serve` at the root). A builder is handed one thing (D275): the 2D engine file, the all-encompassing [`dist/my-3d2dge.js`](dist/my-3d2dge.js) (the core and every module; the bare-bones [`dist/my-3d2dge-agent.js`](dist/my-3d2dge-agent.js) is its edition for AI coding agents, D268), the 3D engine file, [`dist/my-3d2dge-3d.js`](dist/my-3d2dge-3d.js) (with the 2D engine and `vendor/`'s three.js and Rapier beside it), or the core 2D game by the address the owner gives. The manuals, the tools and the rest are this repository, which a builder may search and take from.
-
-| You want to | Start at |
+| You want to | Go to |
 |---|---|
-| play it | [`index.html`](index.html), the play file |
-| build a game on it | an engine file, 2D or 3D, or the core 2D game by its address: [Share it with an AI model](#share-it-with-an-ai-model) |
-| change this repository | [`CLAUDE.md`](CLAUDE.md): the rules for every change, then the map (what is where, what to open for a task, what D76 or section 10j means). [`AGENTS.md`](AGENTS.md) is a link to it |
+| **play** | [`index.html`](index.html): download it and open it in a browser. One file (about 12 MB) with everything in it: Emberdeep, the labs, the kits |
+| **have an AI model build a game** | [Hand it to an AI model](#hand-it-to-an-ai-model): one file, its manual on top |
+| **build a game yourself, or look something up** | [`API.md`](API.md), the card: two complete games and the whole API on a page. [`AI_GUIDE.md`](AI_GUIDE.md): a recipe for each genre, and what makes a game look good. [`API-INDEX.md`](API-INDEX.md): every name, a line each |
+| **change this repository** | [`CLAUDE.md`](CLAUDE.md): the rules, and where things are ([`AGENTS.md`](AGENTS.md) is a link to it) |
 
-**On this page:** [North star](#north-star) · [How it works](#how-it-works) · [Share it with an AI model](#share-it-with-an-ai-model) · [Try it](#try-it) · [Emberdeep](#emberdeep-the-signature-game) · [What's in the engine](#whats-in-the-engine) · [Genre coverage](#genre-coverage) · [Build and check](#build-and-check) · [Versions](#versions) · [Docs](#docs)
+## Hand it to an AI model
 
-## North star
+Give it one of these. Each opens with its own manual, then says which line each part of the code starts on, so the model reads the top and gets to work. The engine is the model's to change too.
 
-my-3D2dge exists so that any AI model, including older and smaller ones, can **port, remaster, reimagine and remix games from the 8-bit to 64-bit eras** (NES, SNES, Genesis, N64, PS1), and **build spiritual successors** that play like modern remasters. That means modernized visuals, physics and controls, plus a sandbox for mashing up mechanics across titles and genres.
-
-To get there, the engine ships enough perspectives, genre frameworks, vertical-slice modes, features and gameplay mechanics that the quality stays **consistent**, no matter which model is driving.
-
-## How it works
-
-- **The world is 3D; the camera is a classic 2D view.** Game logic lives in world units (x east, y south, z up; one tile = 16). A view projects the world as isometric, three-quarter, top-down, brawler, side-on or a custom angle, and the same game runs in every one of them.
-- **Characters are procedural puppets.** Humanoid and blob rigs are 3D skeletons posed by math every step (IK legs and arms, gait, jumps, attacks, capes) and drawn as crisp pixel art. Small things (coins, ships, bullets, icons) can be pixel sprites written as strings.
-- **Genre kits that snap together.** Top-down levels (`TileMap` + `Body`), side-scroller levels (`PlatformMap` + `Platformer`), bullets and patterns, dialog boxes, menus, scenes, chip-tune audio, save data. Any kit works with any other, so a shooter can have RPG dialog and a platformer can have Zelda rooms.
-- **A DualSense on a TV first.** Every game plays to one controls standard (`docs/CONTROLS.md`): any standard pad in the PlayStation layout, with ✕ ○ □ △ prompts by default (Xbox's in Settings) and the menus readable at ten feet; the keys and mouse a PC player of the genre expects; a DualSense's light bar, adaptive triggers and gyro where they mean something (the dualsense module, only what the player already allowed); and touch as an add-on, upright or on its side, with swipes, context buttons and simple assists.
-- **Every word is a line, in any language.** A game's words live in its page's `game-lines` block and show through `E.t('id', values)` (AI Hub Languages v1): a translation step adds languages later without touching the code, the language follows the address, the Language menu and the browser, the pixel fonts draw what they lack with the device's font, and the kits and the engine's own menus are lines already. `docs/LANGUAGES.md` says how; `?lang=en-XA`, `zh-XC` and `ar-XB` test a game.
-
-## Share it with an AI model
-
-A handoff is one of three (D275): the 2D engine file (all-encompassing, or the bare-bones agent edition), the 3D engine file, or the core 2D game by the address the owner gives.
-
-| File | For | Size |
+| Hand over | For | What it reads first |
 |---|---|---|
-| **`dist/my-3d2dge.js`** | **The 2D engine, all-encompassing**: the core and every module, readable, in one file; its header is an overview, its manuals the card, the index and the guide in this repository (`API.md`, `API-INDEX.md`, `AI_GUIDE.md`). For a coding agent, and a game of any genre. | header ~2k tokens, whole file ~487k |
-| **`dist/my-3d2dge-3d.js`** | **The 3D engine** (an ES module): a three.js and Rapier world under a game, its header the 3D manual with a complete game. It goes with `dist/my-3d2dge.js` (the 2D engine runs the game) and the two libraries it loads, `vendor/three-0.182.0/` and `vendor/rapier3d-simd-compat-0.19.3/`, at the paths its manual's page names: served, not opened from a disk (`docs/ENGINE-3D.md`). | the two libraries 3.3 MB |
-| **`dist/my-3d2dge-agent.js`** | **The bare-bones engine, for AI coding agents** (Claude Code, Codex, Cursor and the like). The [agent edition](#the-agent-edition-for-ai-coding-agents): the essential engine in one readable file whose header is the whole manual, with three complete example games. An agent reads the header and nothing else. | header ~10k tokens, whole file ~121k |
-| **`dist/kits/my-3d2dge-shooter.html`** | The 2D kit (no longer a handoff, D275: here until the owner moves it), for a chat model making a shoot-'em-up: the whole core minified, the API card and one slice (`shooter`). It is past a 200k context now (the controls standard its game plays to, D100, its languages, D83), so give it to a model that takes more, and nothing is held back to fit one (D252). Its API card keeps the genre playbook's rows and the modules of its own (D71), and it carries a small cut of the asset store of its own (`src/assets/sets/shooter.js`, about 690 tokens). | ~335k tokens |
-| **`dist/kits/my-3d2dge-3d-<genre>.html`** | A [3D kit](#real-3d-the-3d-engine): the same, with the 3D engine and its manual and one 3D slice (`action`, `shooter`). Served, not opened from a disk: it loads three.js and Rapier from `vendor/`. | ~355k-428k tokens (the shooter's open world is the largest) |
+| [`dist/my-3d2dge.js`](dist/my-3d2dge.js) | **any 2D game**: the whole engine and its modules in one file | the card, about 16,000 tokens of 535,000 |
+| [`dist/my-3d2dge-3d.js`](dist/my-3d2dge-3d.js), with the file above and [`vendor/`](vendor)'s `three-0.182.0` and `rapier3d-simd-compat-0.19.3` | **a game in real 3D**: a three.js and Rapier world under the same engine. Served, not opened from a disk | its manual, about 6,300 tokens |
+| the core 2D game, by the address you give | **work on Emberdeep**, or a game that starts from it | [`src/emberdeep/DESIGN.md`](src/emberdeep/DESIGN.md), searched, not read whole |
 
-Token counts are cl100k, counted on 2026-12-18; other tokenizers differ.
+There is also [`dist/my-3d2dge-agent.js`](dist/my-3d2dge-agent.js), the agent edition: the essential engine alone, cut down by hand to a quarter of the size, for a model that has to hold all of it at once (no touch buttons, lights, props, backdrops or `E.Mover`). A game written on it runs unchanged on the whole engine.
 
-Attach a kit and ask for a game ("remake Mega Man 2's first stage", "a Zelda-like with three dungeons", "a spiritual successor to Gradius"). Each kit contains:
+## What is in it
 
-1. **The API card**: a quick-start game, a table of coordinates per view, rules, common mistakes, the full API and a genre playbook.
-2. **The engine** (no dependencies, no network).
-3. **A starter game** to copy from: the 2D kit's vertical slice (the 3D kits' are under [Real 3D](#real-3d-the-3d-engine)):
-   - SHOOTER (a 1942-style vertical stage, then a Gradius-style horizontal one: rock above and below, a power bar, options; a continue, initials and a table)
-
-The model copies the slice and replaces the code between `GAME START` and `GAME END`. Opened in a browser, the same file is playable, full screen at any shape: a desktop or ultrawide monitor, a tablet, a phone either way up, with no black bars (`res: 'ps1', expand: true`: 320x240 is the least it shows). The slice fills the extra space with its own world, edge to edge, the HUD over the corners, and its prompts name the player's own keys. On a phone the first tap goes full screen, the menu button sits at the top right, every menu has a close button and swipes back, the back gesture pauses instead of leaving, and the controls are smart: the shooter's ship follows your thumb and fires by itself. Press `?` for the API card, and add `#shooter` (`#shooter/horizontal` for the second stage) to the address to jump straight into the slice.
-
-**The engine is the model's to change too.** Its copy (a clone of this repository, an engine file, a kit) is its own, to fix, extend or rewrite in any way it sees fit (D76). The readable source is `engine/my-3d2dge.js` with `engine/modules/` (a kit's copy is minified), and in a clone `node tools/build.mjs` rebuilds every page from it ([Build and check](#build-and-check)). The rules in `CLAUDE.md` are for changes to this repository, not for a clone kept for a game of one's own.
-
-### The agent edition (for AI coding agents)
-
-`dist/my-3d2dge-agent.js` is the engine cut down to what an agent needs to build games, in one readable file. Its header is the whole manual: how to host a game, the mental model, a complete game (title, play, win or lose), the API for every kit, a side-scroller and a shoot-'em-up recipe, and the rules. A coding agent reads those ~10k tokens and builds from them; the code below is there to debug, and to change as the agent sees fit, sectioned by `// ---- N. NAME` banners so it can be grepped.
-
-- **Kept:** the game loop and scenes, keyboard, mouse and gamepad input, every view, the depth-sorted renderer, pixel primitives, string sprites, the 5x7 font and title text, UI windows, dialog and menus, particles and hit effects, the chip synth with every sound effect and song, `TileMap` + `Body` + `FlowField` (with `fill` and `setFloor`), `E.sees`, `E.hears`, `r.marker`, `PlatformMap` + `Platformer`, `Bullets` and patterns, the HD `Humanoid` with every pose and move (plus capes, outfits and hats), and `Blob` monsters.
-- **Left to the full engine:** canvas and WebGPU lighting, props, parallax backdrops, touch controls, camera zoom and turn, dialog portraits, x-ray silhouettes and afterimages, the classic and skeleton rigs, weapon trails, NES-style dithering, the 3x5 font, and the extra wall, roof and tile materials. Calling one of these in the agent edition does nothing (it warns once), so full-engine code degrades instead of crashing. The third-person kit (`Mover`, `E.ACTIONS`, `E.Suspicion`, sight cones, facades, footprints) is the full engine's too: `r.sightCone` does nothing here, and `new E.Mover()`, `E.Action` and `E.Suspicion` throw an error that says so. So is `E.Shell`, the HTML interface: here it does nothing (it warns once).
-- **Compatible upward:** its API is a strict subset of the full engine's, so a game written for it runs unchanged on `dist/my-3d2dge.js`. `npm run test:agent` checks this. It plays every example in the header on both engines, drives a coverage scene through every rig option, pose, move, view and kit, and compares the two APIs name by name.
-
-The file is 121k tokens in all (440k for the readable full engine's core, 487k with every module; 335k-428k for a genre kit). The header ends with a map of what lies outside the file and how to take from it: the store of motion clips (search the catalogs, cut the clips a game needs into a small set, play them on any Humanoid), Emberdeep's worked examples and the genre kits. `API.md`, `AI_GUIDE.md` and the full engine's header carry the same map, and `npm run test:agent` checks that every path it names exists and that its recipe works. Its source is `engine/my-3d2dge-agent.js`, a curated copy of the engine, so fixes to the full engine are ported to it by hand. `node tools/build.mjs` copies it to `dist/`.
-
-### Real 3D: the 3D engine
-
-`engine/my-3d2dge-3d.js` (`dist/my-3d2dge-3d.js`) puts a real 3D world under a game, built from the stress test's 3D
-world: three.js r182 draws it and Rapier 0.19.3 simulates it, both vendored in `vendor/`. The 2D engine still runs the
-game (`new E.Game({ ..., bg: null })`: its canvas is clear, the HUD and menus draw over the 3D picture), so a 3D game
-keeps the pause menu, settings, touch buttons, boot screen and sound. `new E.World3D(game, { level })` gives a level
-written as text (walls, raised floors, stairs, platforms in the air, pits, pillars, braziers), heroes walked by Rapier's
-character controller and mobs that are physics bodies, the 2D engine's rigs as cards or 3D puppets, pickups and set
-dressing drawn by code, moving platforms, a camera with the 2D views in real 3D plus chase, first person, fly and fixed,
-lock-on, split screen, torches, a sun, a sky, the game's particles in 3D, and filters (Comic cel, Pixel).
-The same inputs give the same `world.hash()` on WebGPU and WebGL 2. Its header is the whole manual (about 6,100 tokens, with a complete game). Handed to
-an agent, the file goes with `dist/my-3d2dge.js` and the two libraries in `vendor/` (`docs/ENGINE-3D.md` says how). The two 3D kits
-(`dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html`) are ACTION (a torch-lit hall,
-a combo, a dash, a jump, a bolt and lock-on against five waves and a knight) and SHOOTER (a badlands two kilometres
-across, in first or third person: sprint, slide, vault, climb, ziplines, a rifle and a shotgun against outposts). See
-`docs/ENGINE-3D.md`.
-
-## Try it
-
-| File | What it shows |
-|---|---|
-| `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html` | The 3D kits (served: `npx serve`, then `/dist/kits/my-3d2dge-3d-action.html`): a title stage in 3D and the kit's slice. `C` changes the camera (the view, chase, first person), `V` the view, `[` / `]` turn it, the wheel zooms, `Q` locks on; the pause menu's Display picks cards or puppets, the picture's resolution, shadows and a filter. Deep links: `#action`, `#shooter`. |
-| `dist/kits/my-3d2dge-shooter.html` | The 2D kit: a title menu and its slice, the shooter. Arrows and Enter; `V` changes the view, `-` / `=` or the mouse wheel zoom, `[` / `]` turn the camera where a scene allows it, `0` resets it, `M` mutes. Deep links: `#shooter`, `#shooter/horizontal`. |
-| **`examples/emberdeep.html`** | **Emberdeep**, the engine's signature game: a hack-and-slash that goes down forever (see below). Deep links: `#town`, `#depth-7`, `#proving`, `#gallery`, or one gallery entry such as `#gallery/bestiary/husk`, `#gallery/skills/whirlwind`, `#gallery/poses/fall` or `#gallery/moves/climb-up`; the playground: `#playground` (every move a hero can make, as the game plays him or with the new moves), `#playground/side`, and every captured clip, `#gallery/clips`. |
-| `examples/mocap-lab.html` | Ready-made animation from 3D libraries, stored as readable key poses an AI model can read and edit, in four sets (**G** switches): all 88 free clips of [Quaternius' Universal Animation Library 1 and 2](https://quaternius.com/packs/universalanimationlibrary.html), the 177 human clips of [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (all CC0), 64 moments cut from the [CMU motion capture database](http://mocap.cs.cmu.edu/) (free for all uses): gaits, fighting moves, falls and get-ups, townsfolk chores, gestures, monsters acted by people, acrobatics, dances and swimming. and every one of its 2,548 takes, loaded as you pick it, in the **CMU library** (`?set=library`). `tools/cmu.mjs` downloads all of them, converts and measures every one, and keeps the ledger of them all (`src/mocap/catalogs/cmu-takes.tsv`: category, length, fit, which clips use it, which to import next); the importer cuts and loops the picked moments, and the 15 the Emberdeep hero adopted. Every clip records where it came from: its library, the clip it was made from, or the take and seconds it was cut from. Each plays on a pixel-art look-alike of the libraries' mannequin and, retargeted, on the engine's hero, in every view, in slow motion, frame by frame and with a bone overlay. The hero turns, rolls and goes upside down with the clip (his face follows its head), and **X** puts his sword away (`?sword=0`); **O** sets a table, a stool, a crate and a barrel beside the stage for scale (`?props`); in side view a clip that travels stands the two figures one ahead of the other. The AI panel shows the clip as editable text (Apply plays your edit), the catalog a model picks from, and the set's size and accuracy. Deep links: `#Dance_Loop`, `?set=mesh2motion`, `?set=cmu`, `?view=side`. See `docs/MOCAP.md`. |
-| `examples/asset-lab.html` | **The Asset Lab**: every object, material and sprite a game can use without drawing code, searchable. The engine's core library (25 shapes, 61 materials) and the asset store's sets, converted from CC0 libraries: Kenney's and KayKit's low-poly kits as shapes of named parts, ambientCG's PBR sets as fitted materials, Kenney's Tiny pixel packs as exact sprites, each with where it came from and how closely it fits. Each entry is drawn as games draw it, in every view and turning beside the hero on a choice of floors; pick one to see the engine draw it in a room, turn it, edit its text and **Apply**, or **Copy** it. Deep links: `#barrel`, `?set=kenney-furniture`, `?kind=sprites`, `?view=threequarter`. See `docs/ASSETS.md` and `docs/ASSET-IMPORT.md`. |
-| **[`index.html`](index.html)** | **Emberdeep**, the play file's home (D139): its title, then Emberhold. East of the square, the Lantern Quarter: the **Hall of the Road** (every page of the list's road as an exhibit, in the order they were made: a plinth, a live diorama, a bronze plaque; USE opens its panel with **PLAY** and its links, but for the early demos (Scarfrunner, Emberwell, the Perspective Lab, the stress test), whose pages retired: their plaques stay as history; Wren the curator tells the road; the Waystone Hall, the home before, in miniature) and the **Workshop** (the 2D kit's great anvil, the 3D kits' door ajar, the Asset Lab's shelf, the Mocap Lab's stage; the 3D shooter folded into the door's station; the Notice Board's inbox of notes to try, a note's PLAY marking it tried, Copy a note). The title's **EVERY PAGE** and **TO CHECK** work from the first paint; a page's All labs comes back to its exhibit or station, and the browser's Back to its panel. Every word is a line, the quarter's in the file's head (D140), the rest of Emberdeep's in its own page inside: translations put in the head (made by hand: D253) show in both, and the address's `?lang=` goes with you into every page and back. Deep links: `#museum`, `#workshop`, `#board` (the inbox), `#at/line/emberwell`, `#quarter`, `#list`; the hall's old ones still lead home. Its contract is `src/emberdeep/DESIGN.md`. |
-| **`examples/labs.html`** | **Labs**: every page above, one tap away, each its own file; the play file, [`index.html`](index.html), carries the same list with every page inside it, at `#list` and `?list` beside its home, Emberdeep (also the **Every page** button in Emberdeep's Settings, under Tools and Keys & help, and the **All labs** link on each lab; in the play file, All labs comes back to that page's exhibit or station in Emberdeep's Lantern Quarter). A bar at the top jumps to each section. A card opens its page from anywhere on it, and its chips are other places to start (the CMU clips, the Proving Grounds, a view). Built from the list in `src/labs.json`, in its order: **The road to Emberdeep** (Scarfrunner, Emberwell, the Perspective Lab, the stress test and Emberdeep, numbered in the order they were made; the first four retired: their cards stay as history, with no link), **Starter kits** (a tile for each kit) and **Tools** are kept; **Temporary** holds the prototypes in the order they were made: one-off comparisons, each led by the question it answers, with its date, the page it led to and any way it departs from the doctrine, deleted or graduated once settled. Since v0.117.0 it holds none (`src/labs.json` is the list of the day): its last two, the Vehicle Lab (2026-10-28: which way the 3D engine's vehicles drove: D62, until the vehicles went in D268) and the Track Lab (2026-11-05, the cc-matrix plan's question: a track that leaves the ground, closed unanswered; the Gallery Lab's, a 2D game's perspective camera, was answered in v0.95.0 and the lab deleted in v0.96.0, D89; the Fork Lab's, a road that forks, in v0.97.0, D90), were deleted in v0.117.0 (D134). The three before them (the 3D Proof, the 3D Prototype and Vesper's interface) were answered and deleted in v0.51.4 (D44). `tools/labs-test.mjs` opens every link. Held upright on a phone, every lab's picture fills the screen. |
+- **Characters that move well.** Procedural skeletons with a gait, weapons, capes and hair that swing, 24 attacks that wind up and follow through, faces, and a head that looks at things; 329 captured clips for what code can't do.
+- **A hero who can go anywhere.** Run, sprint, sneak, climb any wall, glide, swim, catch ledges, swing on a rope, climb poles, slide down a zip line or a hill, pick up, carry and throw, push blocks, wall-kick, ground-pound, take a hit and get up. Each move is an option of the body, in a ground view (`E.Mover`) or from the side (`E.Platformer`).
+- **Levels as text**: rows of letters and a legend, with heights, slopes, water, ice, materials, props and lights.
+- **What players expect, with no code**: a pause menu, settings, rebinding, full screen, gamepads (a DualSense on a TV first), touch, two to four players, split screen, saves, every word ready for translation.
+- **Exact.** Fixed steps, so the same inputs play the same at any frame rate; a game runs in Node with no screen, and a session recorded on a phone replays frame by frame.
 
 ## Emberdeep, the signature game
 
-`examples/emberdeep.html` (the play file's home, [`index.html`](index.html)) is a Diablo IV / Path of Exile II style hack-and-slash built on the engine, and it's the showcase for everything above. It grew out of the stress test: the same swordsman (teal tunic, red cape), the same rune hall and the same crowds.
+[`examples/emberdeep.html`](examples/emberdeep.html) (the play file opens on it) is a fast hack-and-slash that goes down forever, in the spirit of Diablo and Path of Exile, and the showcase for all of the above: 30 skills with ranks and runes, a constellation of passive stars, loot that changes how the hero looks, one new element at every depth, bosses, a town, and co-op and versus (two on one machine, up to four on 52in1). Three heroes: the Wanderer, [Codex](docs/CODEX.md), a living book, and [Dan](docs/DAN.md), a scythed beast.
 
-- **Fluid, fast combat.** A slash > backslash > spin combo, a forward dodge roll (a new animation layered on the rig), lunges out of the roll, perfect dodges that slow time, and a potion drunk with an IK-driven arm while you keep fighting. Hit-stop, shake and sparks on every blow, and slow-motion finishers.
-- **Skills and a passive tree.** 18 active skills with five ranks and two runes each, on six slots (LMB, RMB, 1-4):
-  - melee: cleaves, a whirlwind, lunges, leap slams, launchers that juggle, kicks that bowl bodies into packs, a brawler's flurry, and a thrown sword that returns to his hand;
-  - spells: frost nova, chain lightning, meteor, void rift, orbiting spectral blades, a war cry that sends monsters fleeing, a shadow step, and an Echo, a ghostly double of the hero that fights beside him.
-  A 199-star passive constellation adds notables and build-defining keystones (Blood Magic, Glass Cannon, Juggernaut...). Past it, seeded rings of deep stars keep waking, and past rank 5 a skill point buys mastery and deeper rune tiers, so every point always buys something.
-- **Monsters and bosses.**
-  - Husks, skeletons, bone throwers, cultists who raise the dead from the floor, brutes, duelists that sidestep, monks who guard, shield bulwarks you must flank, roosting bats, imps, bloaters, and slimes that split.
-  - New procedural rigs: IK-legged crawlers, a burrowing serpent that surfaces in arcs, and a floating Watcher with a sweeping beam.
-  - Ten elite affixes.
-  - Bosses: the Cinder King on his throne, the Brood Mother, the Deep Wyrm, then composed bosses built from a body, an element and a pattern library.
-- **Wardens, executions and takedowns** (the engine's perception and actions). From depth 3, hooded Wardens walk a beat with a lantern on a staff. Each sees down its lantern's cone (cut short by walls, and drawn on the floor exactly as it sees), grows suspicious ('?'), searches where it saw you, and once sure ('!') rings its bell: the alarm wakes every monster that hears it, a wall halving it. Strike it before it rings, or take it down from behind with E while it hasn't seen you. A humanoid you stagger near the end of its life reels, and E leaps onto it for an execution: two bodies, one action, a dodge and some life back. Knocked flat, the hero sits up, comes to one knee and stands.
-- **Loot.** Common to legendary and unique items with rolled affixes, roll-quality pips and ranges, and legendary powers. Deep legendaries compose new powers from a vocabulary of triggers and effects, and affix tiers keep coming forever. Gear visibly changes the hero: colors, helms, armor, capes, blades and their elemental trails. A stash chest holds 160 items, and salvage gives crafting materials for the smith and the mystic.
-- **Emberhold.** The last lit town, with animated townsfolk: the smith hammers, the mystic floats, the merchant sweeps, the guard patrols, the priestess prays. There are shops, crafting, a stash and the waystone down, and the small stories of a town: a garden in rows round its scarecrow, graves by the memorial stones, a woodpile, a laden produce cart.
-- **Scenes in every room.** On top of each theme's own dressing, the dungeons lay out small stories from the asset store: a robbed tomb, a smith's corner, a camp the cold took, the miners' table, a wake, an explorers' camp whose fire lights the room.
-- **One new element per depth.** Each planned depth brings exactly one new mechanic and is named after it: powder kegs (The Powder Vaults), rune wards, chasms, gale vents, magma (The Molten Throne), ice, brood nests, storm pylons, time wells, webs (The Webbed Lair), darkness, blood rush, launch runes, floods, tremors (The Shuddering Descent). A boss waits every fifth depth. You can ignore each element and hack through; speedrunners and power-levelers exploit it.
-- **It never ends.** Past the planned depths every level is composed from the same parts:
-  - themes recolored by depth;
-  - mechanics mixed two at a time, then three (from depth 31) and four (from depth 101), named after the mix ("The Shuddering, Webbed Caverns"), with a card that explains how they combine;
-  - packs with elements, shared affixes, giants and swarms;
-  - bosses built from a boss body, an element and a set of close, zone and aid patterns;
-  - item levels that keep scaling.
-- **Captured moments.** The hero plays motion-captured and hand-animated clips (Quaternius and Mesh2Motion, CC0) where code animation had no answer. He lands on one knee and a hand when he drops into a depth, and gets up off the ground when revived. He nods and listens when someone talks, folds his arms while a shopkeeper serves him, lifts the stash's lid and works the waystone. He reaches for loot while walking and snaps back from a heavy blow. He pumps a fist at a new level and jumps for joy when a boss falls. He dies three ways: a stagger and fall, a slow sink when poison or fire wears him down, and thrown off his feet by a crushing blow. Each is retargeted to his build, so his cape and hair follow (`docs/MOCAP.md`).
-- **A gallery.** `#gallery` plays every skill on straw training dummies, every monster's moveset, every boss's entrance, the hero's full pose vocabulary and captured moments, and the engine's moves (the execution and the takedown, getting up, climbing up and down a block, hopping down, vaulting, a roll), in any view and in slow motion. Its PLAYGROUND reel opens the playground, every move a hero can make in the hands: a top-down yard and a side course, every hero, each as the game plays him or with the new moves (G switches where he stands, N takes the next hero), so a new animation is judged beside the one the game plays and a builder sees what a body can do; its CLIPS reel plays every captured clip the page carries, by name.
-- **Challenging.** Bosses usually take a real fight and sometimes a second try, and a level-up heals only part of your life. **For playtesting**, Settings → Difficulty has sliders for hero damage, life and speed (movement, attacks and casting), the same for monsters, plus density, experience and loot. `__ed.botRun({ to: 10 })` lets an autopilot play depth after depth, and the title screen runs it as a demo when left idle.
+- **The playground**, every move a hero can make, in your hands: `examples/emberdeep.html#playground`, and `#playground/side`.
+- **Straight to a place**: `#town`, `#depth-7`, `#proving` (a training ground), `#gallery` (every skill, monster and pose), `?character=codex`.
+- **Settings** finds any option by name, and has the playtest tools: difficulty, tuning, travel, invulnerability, recording a session.
 
-**Controls:** WASD or the arrows to move, the mouse to aim; LMB, RMB and 1-4 fire the six skill slots; Space or Shift dodges; Q drinks a potion, E talks or picks up (and executes a reeling foe, or takes a Warden down from behind), T opens a portal home; I the bag, K the skills, P the passive tree, Tab the map, Z the loot labels, Esc pauses; V changes the view, - and = zoom, [ and ] turn the camera, 0 resets it, M mutes, H hides the HUD. **Settings → Controls** (from the title or the pause menu) rebinds keyboard, mouse, and controller buttons. Bindings and controller/touch preferences save automatically; conflicts are reported and defaults can be restored. Menu navigation remains available even after movement is rebound.
+## The repository
 
-- **Gamepad:** left stick moves, right stick aims; X/Y/B/LB/RB/RT fire the six slots, A dodges, LT drinks a potion, L3 interacts, R3 opens a portal, View opens inventory, Menu pauses. D-pad or left stick navigates menus, A selects, and Menu goes back. The pause menu also opens Skills and Passives. Controls includes deadzone, vibration, aim assist, inverted aim, and a live controller monitor. The controller rumbles with every screen shake and every blow the hero takes.
-- **Touch:** drag the movement side of the screen while pressing an action button with another finger. The overlay provides all six skills, dodge, potion, interaction, map, inventory, portal, and menu. Adjust handedness, size, opacity, and automatic/always/hidden display in Controls. Menus respond to taps; the gallery has Previous/Next, Reel, Replay, and Slow buttons.
-- **Phones:** the game fills the screen either way you hold it. Held upright (9:16), the HUD bar sits just above the action buttons, the minimap under the menu buttons, and the hero in the open ground between them; on its side the action buttons stand above the ember orb. The HUD keeps clear of the notch, the status bar and the home bar. A tap on the title menu goes full screen (Android and other browsers that allow it); **FULL SCREEN** on the title and in the pause menu turns it on and off, and leaving it is remembered. An iPhone has no full screen for web pages: use Share, then **Add to Home Screen**, and Emberdeep opens as an app with no browser bars.
-- **Settings:** one window for everything the game can change, from the title or the pause menu (Esc), with a search box that finds any setting. **Game:** Graphics (the view, the camera's zoom and turn, pixel size, frame rate, full screen, GPU or full lighting and the darkness, outlines, particles, screen shake, the automatic quality, a frame-rate overlay and collision circles), Sound, Interface (damage numbers, health bars, loot labels, the HUD, the tips) and Controls. **Playtest:** Difficulty, and Tools: invulnerability, unlimited resources, no cooldowns, frozen AI, simulation pause, frame stepping and speed, autopilot, travel to depths 1–500 and the town, Proving Grounds and Gallery, monster and boss spawning, map reveal, items, skill unlocks, points and gold, and recording a session. The whole game is a test bench: the tools act on the hero you play, and he saves as usual (the switches last until a reload, and the screen names the ones in force). **Tuning:** every rule number, a page per part of the game (`src/emberdeep/TUNING.md`). **Help:** every key as bound now, and where to change what.
-
-The game pauses on focus loss, clears cancelled touch/held inputs, and remembers the selected camera view.
-
-**A second playable character: Codex, the Unwritten.** Choose **CHARACTER → Codex → PLAY AS CODEX** on the title screen, or open `examples/emberdeep.html?character=codex`. A separate save keeps your Wanderer intact. Codex is a living archive with a porcelain mask, hinged folio body, detached hands, a writing quill, orbiting leaves and trailing bookmarks. A custom procedural rig glides and banks, folds into a sigil to dodge, writes spells, drinks, reacts, falls apart and reforms; inventory, echoes, gallery and every camera view use that identity.
-
-Codex starts with six signature spells. **Quillshot** charges three manuscript pages; the next signature spell becomes **Illuminated**. **Margin Seal** traps a pack, **Razor Folio** throws returning pages, **Revision** restores life and a dodge, **Living Index** orbits cutting leaves, and **The Last Word** draws foes into an exploding book. Upgrade ranks and runes, mix in shared skills, equip loot, craft, and spend passive points as usual. The hover is visual: terrain and hazards still apply.
-
-[See Codex move in the playground's yard](examples/emberdeep.html#playground/yard/codex) (every move of his, live, as the game plays him or with the new moves) · [Character design and verification](docs/CODEX.md)
-
-**A third: Dan, the Brood-Scythe.** Start as Dan: `examples/emberdeep.html?character=dan`. A stalking beast adapted from concept art: two bone scythes for forearms, a horned crown, reverse-kneed legs, a tail, and egg sacs on its hips that ripen with every kill. It reaps in three-cut combos, pounces and impales, whirls, roars into a frenzy, and spends its brood as broodlings that hunt or as a void blast that grows with every sac. See [docs/DAN.md](docs/DAN.md).
-
-**More characters.** Playable characters are a registry like monsters and skills: each one is a file that registers with `def('characters', id, spec)`, and nothing shared changes. `npm run new:character -- <id>` writes a hero that already works (a dressed Humanoid, or a custom body), `npm run character:check -- <id>` tests it and draws its character sheet (every state in every view, with numbers for size, contrast and motion), and `docs/CHARACTERS.md` is the recipe.
-
-The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIGN.md` explains the modular "language" (registries for elements, skills, monsters, affixes, bosses, patterns, items, powers, mechanics, themes and layouts). `tools/ed-play.mjs` plays it headless from a script, and the `ed-*` suites test it.
-
-## What's in the engine
-
-`engine/my-3d2dge.js` has no dependencies.
-
-**Views and rendering**
-- Five preset views plus custom views (yaw, pitch, scale).
-- Fixed console resolutions: `res: 'nes' | 'snes' | 'genesis' | 'gb' | 'gba' | 'ps1' | [w, h]`.
-- Pixel-snapped primitives with world-anchored dithering.
-- Depth-sorted rendering with outlines, rim light, hit flash, afterimages and x-ray silhouettes.
-- Dithered skies and parallax starfields.
-
-**The look kit (v0.6: aimed at PS1 / N64 era 2D, not NES)**
-- HD characters: volumetric, shaded limbs, a shaped torso, hands and boots.
-  - Faces: eyes with catch-lights, brows, mouth, ears.
-  - Side views get a cheated 3/4 turn so bodies read in profile, and swords chop in the screen plane.
-  - Steep top-down views draw characters from a lower, sprite-like angle so faces show, like SNES RPG sprites.
-  - Weapon trails follow the real blade, fist or foot path in every view.
-  - Builds: `chibi`, `heroic`, `bulky`, `skeleton`.
-  - Poses: cheer, cast, guard, kneel, and knocked down.
-  - Outfits: tunic, robe, coat. Plus armor, sleeves and hats.
-  - Hair: short, spiky, long, ponytail. Long hair and ponytails flow like cloth.
-  - `size` for 40-60 px heroes.
-- Hue-shifted shading everywhere (`E.tones`, `E.ramp`): shadows lean cool, highlights warm.
-- `E.Backdrop`: parallax scenery with atmospheric haze.
-  - Layers: mountains, hills, forest, city, castle, clouds, sea, fog, stalactites; sun or moon, stars.
-  - Presets: `day`, `dusk`, `night`, `castle-night`, `city-night`, `desert`, `forest`, `ocean`, `cave`, `space`.
-- Textured tiles: stone with moss, bricks, wood, riveted metal, grass-topped ground, with carved edges. Floors get contact shadows and water/lava shimmer.
-- Wall materials for top-down, iso and brawler maps: brick, stone, rock cliff, planks, Tudor timber, plaster and hedge, with tiled roofs, paving, leafy or grassy tops.
-- 38 procedural props (`r.prop`):
-  - lights with animated, glowing flames: torches, candles, chandeliers, lanterns, street lamps, fire drums;
-  - stained-glass windows, banners, pillars (whole or broken), statues;
-  - chests and doors (shut or open), crates, barrels, sandbags;
-  - trees, palms, cactus, mushrooms, vines, cobwebs;
-  - awnings, hydrants, trash cans and more.
-- Character close-ups: `talk.say(lines, { portrait: rig })` puts a live face beside every dialog line; `rig.drawPortrait` draws one on HUDs and menus. Radio chatter (`auto`, `modal: false`) keeps talking while you play.
-- Effects: `particles.explosion` (fireball, smoke, sparks, debris, shockwave, shake, sound), fire, smoke, glints, and screen `flash`. Smoke and fire are hard-edged puffs in flat tones, not soft blurs. `game.hitFx` adds hit-stop, an impact star, sparks, a bouncing damage number and a sound in one call, and hit flashes keep the sprite's shading.
-- Typography: a 5x7 proportional pixel font with lower case, drop shadows and gradients, plus `E.font.title` for extruded gradient logos.
-
-**Characters and animation**
-- `Humanoid`, with:
-  - weapons: sword, gun, staff
-  - capes, jump pose, aiming up and down, ladder climbing
-  - squash and stretch, and skeleton debug view
-  - `style: 'classic'` stick figures for huge crowds
-- A move library, `E.MOVES`:
-  - blades and clubs: slash, backslash, overhead, rising, thrust, spin, plunge, two-handed;
-  - fists: jab, cross, hook, uppercut, haymaker, elbow;
-  - kicks: front kick, roundhouse, sweep, flying kick, knee, axe kick;
-  - other: cast, throw, bash, claw.
-- Every move has anticipation, a committed strike (lunge, step, lean, torso twist), follow-through and a clean return to the stance. The same move fits every build and view, and horizontal swings become screen-plane chops in side views. `E.Combo(['jab', 'cross', 'hook', 'uppercut'])` chains them.
-- Stances (`guard`, `ready`) and poses: cheer, cast, guard, kneel, crouch, wave, hands on hips, knocked down. Idle rigs breathe and shift their weight.
-- `Blob` for slimes and round monsters, with optional ears, horns, bat wings, feet, a tail and fangs.
-- Pixel sprites from strings.
-
-**Levels and physics**
-- `TileMap` for top-down, isometric and brawler levels:
-  - ASCII levels with spawn tags and floor tags, extruded walls and camera cutaway
-  - floor tags that block walking (deep water, lava), which pathfinding avoids
-  - height-aware collision, so bodies can jump onto blocks
-  - flow-field pathfinding over heights (fields that climb, drop and leap gaps between roofs), and procedural floor
-    textures (stone, grass, dirt, water, planks, checker)
-  - maps built in code (`fill`, `setFloor`); facades from wall-type options (windows, doors, shutters, balconies,
-    arches) or your own `decorate(face)` painter; and footprints, so a big thing sorts over every block under it
-- `PlatformMap` for side-scrollers:
-  - tile kinds: solid, one-way, ladder, hazard, background and decoration
-  - tile styles: ground, brick, block, bonus, pipe, spikes, liquid
-  - drawn flat in the side view and as 2.5D in tilted views
-- `Platformer` controller:
-  - coyote time, jump buffering and variable jump height
-  - ladders, dropping through one-way platforms, riding moving platforms
-  - optional double jump, wall jump and dash
-- `Body` for top-down physics: friction, bounce, knockback, and jumping onto blocks.
-- `Mover`, the ground controller for third-person games: walking, running, sprinting and sneaking with acceleration, a
-  jump with coyote time and buffering, climbing onto ledges, vaulting low walls, leaping gaps (it aims for the far
-  side), hopping down, landing rolls and fall damage, and a last safe spot to respawn at. It takes `game.input` or an
-  AI's intent.
-- `E.ACTIONS`: timed actions that move a body along a curve and pose its rig (climb up and down, vault, hop down, roll,
-  get up, and a paired takedown that drives two bodies). Add your own the same way.
-- Perception for stealth: `E.sees` (sight through the height rules; cover, tall grass and crouching lower a target's
-  exposure), `E.hears`, and `E.Suspicion`, a guard's mind from calm to notice, search and alert. `r.sightCone` draws
-  what a guard sees, cut short by walls, and `r.marker` an objective marker that becomes an arrow at the screen's edge.
-- `Bullets` with patterns (aim, spread, ring).
-
-**Game structure**
-- Scenes (title, play, game over) with per-scene view, keys and resolution.
-- Pause, timers (`after`, `every`), hit-stop, screen shake and slow motion.
-- A camera with bounds and room-by-room movement, plus zoom and rotation (`game.setZoom`, `game.rotateView`): the world re-rasterizes crisply at any size while the HUD stays put. A scene can let the player zoom it too, within its range (`camera: { zoom: [.75, 2], start: 1 }`): the mouse wheel, a pinch on a phone or a setting, kept on top of the zoom the scene starts at.
-- Save data (`E.store`).
-
-**Standard features, in every game with no code** (`docs/STANDARD-FEATURES.md`)
-- A pause menu on pausable scenes: Resume, Settings, Controls, Full screen and Quit to title (it asks first), driven by keys, mouse, gamepad or touch.
-- Settings saved per game, with a version, every value checked on load (`game.settings`): sound, volume, music, effects, reduce motion, screen shake and flashes, pixel scaling, and the game's own (difficulty, hints).
-- Controls the player rebinds by pressing the new key or button, conflicts said before anything changes, the menus' keys kept so nobody locks themselves out; the controller's dead zone, invert aim, button symbols (Xbox, PlayStation, Nintendo) and vibration; the touch buttons' side, size and opacity. `input.label(action)` gives prompts the right key or button.
-- Full screen (`game.fullscreen`): a phone's first tap, a corner button and the menu; leaving it is remembered. Pausing when the page is hidden or the controller is unplugged. A page set up for phones (safe areas, no scrolling or zooming on the game).
-- A boot: heavy setup runs one step a frame behind a boot screen (the system's checks, a progress bar, the game's own lines), then a warm-up frame; a failure before play shows a report a player can screenshot (`E.diagnose()`). The built pages show it from their first paint.
-- Adjusted with `new E.Game({ menu: { items, settings, controls, quit } })`, or left out (`menu: false`, `fullscreen: false`, `corner: false`, `autoPause: false`).
-
-**Input**
-- Keyboard, mouse, gamepad and touch (a floating stick with a dead zone, plus on-screen buttons the player can move, size and hide).
-- Presets for action, platformer, shooter and third-person games.
-- `pressed`, `repeat` and buffered presses.
-- Two to four players on one machine (`game.players`): each joins with Start on a free gamepad, or two share the keyboard a half each; prompts, the pause, a lost controller and the Controls screen are per player. One screen framed to everyone (`cam.frame`), or a split screen of two to four viewports (`game.splitScreen`).
-
-**Text and UI**
-- A 5x7 proportional pixel font (plus the old 3x5 as `font: 'tiny'`) with scale, alignment, word wrap, shadows and gradients.
-- Window boxes, bars and hearts.
-- Typewriter `Dialog` boxes with names and choices, and `Menu` with a cursor.
-- `E.Shell`, an HTML interface for modern adaptations, built from data: title, pause, settings, controls, help, results and map
-  screens, and HUD pieces (objective with its distance, status, bars, prompt with hold progress, toasts, a tutorial
-  card, a minimap). Keyboard, gamepad and touch move its focus; it honors reduced motion and the safe-area insets;
-  CSS variables theme it.
-
-**Sound**
-- A chip synthesizer with no audio files: square, pulse, triangle, saw, sine and noise.
-- About 30 preset sound effects and a step sequencer.
-- Five built-in original songs: title, adventure, dungeon, boss and victory.
-
-**Lighting and translucency**
-- Colored lighting that works everywhere, no WebGPU needed:
-  - dark areas take a smooth cool tint and each light adds its own color;
-  - flames, sparks, bullets and anything marked `emissive` stay bright.
-- Real translucency in 1/8 steps with add, multiply and screen blending, like PS1 and SNES hardware. Shadows, glows, fog, skies, fades and flashes use it. `E.style.trans = 'dither'` switches to NES, Game Boy or Genesis-style dithering.
-- Optional WebGPU lighting: soft shadows cast by walls, light wrap, glow, bloom and heat shimmer. It falls back to the Canvas lighting automatically.
-
-**Built for models**
-- Clear errors in an on-screen box, with one-time warnings for common mistakes (unknown view, action, sound, legend character or wall type, or a bad color).
-- Forgiving inputs: `'#rgb'` colors, canvas lookup by id, string presets.
-- Recorded sessions: `E.session.record(true)` records play on any device (frame times, inputs, the random seed, the screen, the save), and `node tools/replay.mjs session.json` replays it headless, exactly, so a bug seen on a phone happens again where an agent can look at it. In Emberdeep: Settings → Tools → Record a session.
-
-## Genre coverage
-
-| Era genre | View | Kit |
-|---|---|---|
-| Platformers, Metroidvanias, run-and-guns (Mario, Mega Man, Metroid, Contra) | side, or brawler for 2.5D | PlatformMap, Platformer (crouching, ledges, clinging, water, ropes, bars, swinging, momentum), Bullets |
-| Action adventures and action RPGs (Zelda, Secret of Mana, Diablo, Landstalker) | three-quarter, top-down, iso | TileMap, Body, Humanoid, Dialog |
-| Beat-'em-ups and fighting (Final Fight, Streets of Rage, Street Fighter II) | brawler, side | Humanoid attack and kick specs, `E.Combo` (a fighter's specials, frame data and rounds are the game's own) |
-| Shoot-'em-ups (1942, Xevious, Gradius, R-Type) | overhead | Bullets, patterns, a vertical and a horizontal stage, the arcade frame (SHOOTER kit) |
-| Flight over a world (Pilotwings, Final Fantasy VI's airship, Secret of Mana's Flammie) | the 3D engine's chase or fixed camera | an open world (`terrain`), the craft an actor that flies (`fly`: no gravity), a fixed camera set behind it each step whose `roll` banks the horizon |
-| JRPGs (Dragon Quest, Final Fantasy, EarthBound) | three-quarter towns and world maps, brawler battles | Dialog markup and choices, menus, chunked big maps (the party's rules and saves are the game's own) |
-| Roguelikes (Rogue, Mystery Dungeon, Shiren) | three-quarter, iso | TileMap rows from a seed, flow fields, `map.sight`, eased steps (`E.ease`) |
-| Tactics (Final Fantasy Tactics, Tactics Ogre, Shining Force, Fire Emblem) | iso, turned in quarters | a map of heights (`map.height`), `map.arcClear` for a bow's arc |
-| Real-time strategy and sims (Dune II, Warcraft II, StarCraft, SimCity, Theme Park) | iso, top-down, three-quarter | the pointer (`input.pointer()`, a drag's `input.pan()`), flow fields round buildings, E.Shell's minimap, `game.timeScale` (the rules and the camera are the game's own) |
-| 3D-era remakes (Mario 64, Ocarina, Crash) | iso, three-quarter, brawler | TileMap blocks with heights plus Body jumping (z is real height); in real 3D, the 3D engine: a level as text, a character controller, the chase camera, lock-on (`camera.lock`) (the 3D ACTION kit) |
-| Survival horror (Resident Evil, Alone in the Dark, Silent Hill) | the 3D engine's fixed cameras | a fixed camera set by room, lock-on aiming high and low, fog (doors, an item box and saves are the game's own) |
-| Everything else of the era, by recipe (`AI_GUIDE.md`, Genre recipes) | as each says | twin-stick shooters (Robotron, Smash TV), Bomberman, Gauntlet, Frogger, Breakout, Asteroids, Scorched Earth, Sokoban, Sonic without the loops, the cinematic platformer (Prince of Persia, Flashback), visual novels, light guns, the indoor corridor shooter (Doom, GoldenEye) on the 3D engine: each a recipe on the engine's systems, and the kit closest to it where there is one |
-
-
-## Build and check
+| Where | What |
+|---|---|
+| `engine/` | the 2D engine, the 3D engine, the agent edition, and `modules/` (arcade, DualSense, online play) |
+| `src/emberdeep/` | Emberdeep; `DESIGN.md` is its contract |
+| `src/starter/`, `src/starter3d/` | the three kits: small complete games to read (a shoot-'em-up; in 3D, action and a shooter) |
+| `src/assets/`, `src/mocap/` | the store: objects, materials and motion clips as readable data ([`docs/ASSETS.md`](docs/ASSETS.md), [`docs/CLIPS.md`](docs/CLIPS.md)) |
+| `docs/` | a page a subject: controls, languages, characters, the 3D engine, plans in flight (`HANDOFF-*.md`) |
+| `tools/` | build, check, film and replay; each tool's header says how to call it |
+| `dist/`, `examples/`, `index.html`, `API-INDEX.md` | what the build writes: never edited by hand |
 
 ```
-npm ci                            # once: Playwright, terser, acorn
-node tools/build.mjs              # writes examples/, dist/ (the kits, the engine files) and index.html, the play file
-npm run test:changed              # the suites a change can break, as GitHub runs them (npm run test:which lists them; npm test runs them all)
-node tools/check.mjs dist/kits/my-3d2dge-shooter.html#shooter   # plays a page headless: errors, frame times, cheap-looking frames
-node tools/filmstrip.mjs "examples/emberdeep.html#gallery/skills/whirlwind" --seed 1   # a repeatable contact sheet of a motion
-node tools/replay.mjs session.json --shots 600                  # replays a recorded session (a bug report) headless
+npm ci                        # once
+node tools/build.mjs          # the sources into dist/, examples/ and index.html
+npm run test:changed          # the suites your change can break
+node tools/check.mjs <page>   # play a page, screenshot it, report errors and a thin look
 ```
 
-The rules for changing the repository are in `CLAUDE.md` (which `AGENTS.md` links to); each tool's header says what it does and how to call it.
+`examples/labs.html` lists every page: the Asset Lab, the Mocap Lab, the kits (the 3D ones need `npx serve`). What each release changed is in [`CHANGELOG.md`](CHANGELOG.md).
 
-## Versions
-
-One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`. It changes at a release (a hand-in to 52in1, or when the owner asks): `node tools/version.mjs X.Y.Z` writes it everywhere and opens its section in `CHANGELOG.md`.
-
-## Docs
-
-- `CLAUDE.md`: the rules for changing the repository, and where things are.
-- `API.md` (the API card, every kit carries it), `API-INDEX.md` (every public name, one line each: search it) and `AI_GUIDE.md` (the full guide): the manuals a builder reads. The headers of `engine/my-3d2dge-agent.js` and `engine/my-3d2dge-3d.js` are the agent edition's and the 3D engine's manuals; `engine/modules/README.md` says how a module is written.
-- `docs/`: the controls standard (`docs/CONTROLS.md`), what every game gets (`docs/STANDARD-FEATURES.md`), languages, assets, clips and motion capture, a new hero (`docs/CHARACTERS.md`), the 3D engine, and the plans in flight (`docs/HANDOFF-*.md`).
-- `CHANGELOG.md`: what each release changed.
-
-## License
-
-MIT
+MIT license.
