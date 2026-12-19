@@ -19562,6 +19562,7 @@ class Mover extends Body {
     if (this.sidling || this.squeezing) this._sqOk = false;   // (and a sidle or a squeeze: section 19q)
     if (this.inCover) this._cvOk = false;   // (and cover: section 19s)
     if (this.kneeling || this.workDone) { this._kwOk = false; this.workDone = false; }   // (and a knee it works on; workDone lasted until this step: section 19v)
+    if (this.guard && this._gdPre) { if (!this._gbIn) this._gdPre(dt, map, ctl); } else if (this._gdOn && this._gdOff) this._gdOff();   // (its guard, by the button, and its slide back from a blow on it: section 19x)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
@@ -19571,7 +19572,7 @@ class Mover extends Body {
     if (this.breakfall && this.breakfell) this.breakfell = false;   // (with breakfall, true on the step a knockdown's landing is turned into a roll back onto its feet, the game's cue; it lasts that step: section 19f)
     if (this.hitSides && this._hwTick) this._hwTick(dt);   // (a hit's weight dies away: section 19g)
     // (what it is doing leaves it a share of its speed, or none: section 11c)
-    const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), 1), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
+    const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), this.guarding && this._gdShare ? this._gdShare() : 1), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
     const cl0 = this.clearance && this._clPost ? this._clTick(dt) : this._clH0 ? this._clOff() : null;   // (its height before the step: a ceiling met on the way up, section 19h; switched off, it is as tall as it was made)
     try { this._step(dt, map, ctl, view); } finally { if (pace) MOVER_PACE.forEach((k, i) => { this[k] = pace[i]; }); }
@@ -19639,6 +19640,7 @@ class Mover extends Body {
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
+    if (this.guarding) { sprint = false; spK = 0; }   // (behind its guard it does not sprint: section 19x)
     if (this.swimming && this.swimUnder && this._uwPre) this._uwPre(map, ctl);   // (under the water the step is taken at the surface's level, and its buttons are read: section 19i)
     if (this.clearance && this._clPre) this._clPre(map);   // (its height by its stance, pressed down by what is over it: section 19h)
     if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 19)
@@ -19683,7 +19685,7 @@ class Mover extends Body {
     else if (this.glide && !this.gliding && this._jb > 0 && !this.onGround && this._coy <= 0 && map && this.z - map.groundAt(this.x, this.y, this.r, this.z) >= this.glideMin && !this.exhausted) { this.gliding = true; this._jb = 0; if (ac) this._acEnd(); }
     if (this.gliding && this.climbAny && map && this._latch(map, (this.r || 5) + 2)) { this.gliding = false; return this; }   // flown into a wall: take hold
     const len = Math.min(1, Math.hypot(mx, my)), moving = len > .08, an = !!this.analog && !!this._anFace;   // (an: the analog run, section 17q)
-    if (an) this._anFace(dt, mx, my, moving); else if (moving) this.facing = approachAng(this.facing, Math.atan2(my, mx), (this.airSteer && this._asTurn && !this.onGround && !this.gliding && !this._leap ? this._asTurn() : this.turn) * dt);   // (in the air, by what it committed to: section 17t)
+    if (an) this._anFace(dt, mx, my, moving); else if (moving && !this.guarding) this.facing = approachAng(this.facing, Math.atan2(my, mx), (this.airSteer && this._asTurn && !this.onGround && !this.gliding && !this._leap ? this._asTurn() : this.turn) * dt);   // (in the air, by what it committed to: section 17t)
     this.sprinting = sprint && moving && !this.crouch && !this.exhausted && this.onGround && !(an && (this.limp > .5 || this.wading > .5));
     this.sprintK = this.sprinting ? (an ? spK : 1) : 0; this.crawling = !!this.crawl && this.crouch && this.onGround; this._crT = this.crawling && Math.hypot(this.vx, this.vy) > 4 ? .7 : Math.max(0, (this._crT || 0) - dt);
     if (this.sprinting) this._tire('sprint', an ? dt * spK : dt);
@@ -19864,6 +19866,7 @@ class Mover extends Body {
     if (this._bpT > 0 && this._bpRig) extra = Object.assign(this._bpRig(), extra);   // (a shoulder turned in past someone it bumped: section 19t)
     if ((this.startled > 0 || this.looksBack) && this._slRig) extra = Object.assign(this._slRig(), extra);   // (startled, or glancing back over a shoulder: section 19u)
     if (this.kneeling && this._kwRig) extra = Object.assign(this._kwRig(), extra);   // (on a knee, its hands at work: section 19v)
+    if ((this.guarding || this._gdT !== undefined) && this._gdRig) extra = Object.assign(this._gdRig(), extra);   // (its guard, and a blow on it: section 19x)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A._says(extra)), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -20311,6 +20314,7 @@ Object.assign(Mover.prototype, {
     let d = Math.hypot(dx, dy);
     if (!(d > 1e-6)) { dx = -Math.cos(this.facing); dy = -Math.sin(this.facing); d = 1; }   // (from where it stands, or from nowhere: straight back)
     dx /= d; dy /= d;
+    if (this.guarding && this._gdMeet && this._gdMeet(from, dx, dy, o)) return false;   // (met on its guard, it does not land: section 19x)
     if (this.hitSides && this._hwTrip && this._hwTrip(dx, dy, o)) return true;   // (a light hit on a running body is a stumble: section 19g)
     const wet = !!this.swimming, hard = !!o.down && !wet, sp = o.speed !== undefined ? o.speed : hard ? 120 : 90, up = wet ? 0 : o.up !== undefined ? o.up : hard ? 130 : 80;   // (afloat: no hop and no fall onto its back, a flinch in the water)
     const pk = this.onGround || this.action || this.wall || this.gliding ? this.z : Math.max(this._peak, this.z);   // (a hit in a fall takes nothing off the fall)
@@ -21367,6 +21371,7 @@ Object.assign(Mover.prototype, {
   _anFace(dt, mx, my, moving) {
     const sp = Math.hypot(this.vx, this.vy), g = this.onGround, ml = Math.hypot(mx, my);
     const K = this.lock; this._anLk = 0;
+    if (this.guarding && !K) { this._anSk = false; return; }   // (behind its guard it keeps the way it faces: section 19x)
     if (K) {   // its face kept to what it is locked onto, on the ground and in the air, moving or not
       const lx = (K.x !== undefined ? K.x : K[0]) - this.x, ly = (K.y !== undefined ? K.y : K[1]) - this.y; this._anSk = false;
       if (lx * lx + ly * ly > 1) this.facing = approachAng(this.facing, Math.atan2(ly, lx), this.turn * 1.2 * dt);
@@ -21392,9 +21397,9 @@ Object.assign(Mover.prototype, {
     }
     this._anHalt = !moving && !this._anSk;
     if (!moving) { const a = this.analogBrake * dt; if (sp <= a) this.vx = this.vy = 0; else { this.vx -= this.vx / sp * a; this.vy -= this.vy / sp * a; } return; }   // the stick let go: it brakes the way it goes
-    if (this.lock) {   // locked onto a thing: it goes the way the stick points whichever way it faces, slower going backward
+    if (this.lock || this.guarding) {   // locked onto a thing (or behind its guard: section 19x): it goes the way the stick points whichever way it faces, slower going backward
       const ml = Math.hypot(mx, my) || 1, back = Math.max(0, -(mx * Math.cos(this.facing) + my * Math.sin(this.facing)) / ml);
-      const t = this._anTop(len) * (this.lockSpeed === undefined ? .72 : this.lockSpeed) * (1 - .22 * back), ax = mx / ml * t - this.vx, ay = my / ml * t - this.vy, al = Math.hypot(ax, ay), a = this.analogAccel * 1.5 * dt;
+      const t = this._anTop(len) * (this.guarding ? 1 : this.lockSpeed === undefined ? .72 : this.lockSpeed) * (1 - .22 * back), ax = mx / ml * t - this.vx, ay = my / ml * t - this.vy, al = Math.hypot(ax, ay), a = this.analogAccel * 1.5 * dt;
       if (al <= a) { this.vx += ax; this.vy += ay; } else { this.vx += ax / al * a; this.vy += ay / al * a; }
       return;
     }
@@ -23716,6 +23721,113 @@ E.gesture('read', { beats: [['open', .3], ['read', 2.4]], mask: 'upper', rank: '
 E.gesture('examine', { beats: [['lift', .25], ['turn', 1.4], ['lower', .3]], mask: 'upper', rank: 'work', walk: .5, until: 'jump crouch',
   poses: { lift: { hand: [.5, -.3, .16], elbow: [-.1, .55, -.85], head: [0, -.2] }, turn: 'lift' },
   sway: { turn: { hand: [.03, .09, .05], head: [.1, .04], times: 2 } } });
+
+/* =============================================================================
+ * 19x. MOVER GUARD  the ground views' body holds a guard, and a blow that meets it from in front is stopped: the guard
+ *    holds, its knees give and it slides back on its feet; a blow met as the guard goes up is a parry. new E.Mover({
+ *    guard: true }) has it; without it a hit is what it was. The game says when: the block button of its layout held
+ *    (E.Input's block), or an intent's block; guardButton names another button ('pull'). The switch may be turned on
+ *    and off as the game goes, where a guard needs more than a button (a blade in its hand): hero.guard = armed.
+ *      hero.update(dt, map, { move, block: true });
+ *      if (!hero.knock(foe, { weight: .6 }) && hero.blocked) { foe.recoil(); if (hero.parried) foe.dizzy = 3; }
+ *      the guard    held on its feet and free (not in the air, an action, knocked, afloat, on a hold, crouched, in
+ *                   cover, on a knee, its hands full), guarding is true, and guardFor is the seconds the button has
+ *                   been down. Behind it the body keeps the way it faces (an analog body locked on: its lock) and
+ *                   goes the way the stick points at guardPace (.5) of its speeds, with no sprint: it steps back,
+ *                   aside and in, its guard to what it faced. The rig's state says pose: guardPose ('block', the
+ *                   figure's own: the weapon upright across it; 'guard' its bare fists, and so it is with its blade
+ *                   put away: section 19k).
+ *      a blow       knock(from, o) on its guard, from within guardArc (1.25 radians) of the way it faces: it does not
+ *                   land. knock answers false, there is no stun and no mercy time, and blocked is who or what struck
+ *                   (true where knock was given a way), from the blow through the next update. It slides back the
+ *                   way of the blow, on its feet: at guardSlide (60) times the blow's weight (knock's weight, section
+ *                   19g: .6 where none is said, 1 for { down: true }), stopping by guardGrip (240 a second each
+ *                   second; less on slippery ground with traction, section 17y): some 2.7 units for a stagger's
+ *                   blow, 7.5 for one that would have thrown it down. It is moved, not thrown: its speed stays its
+ *                   own, and walls stop the slide. The rig's state says guardHit, the blow's weight, for guardShow
+ *                   (.3 s), and guardHitFrom, where it came from: E.REACTIONS.guardHit, the knees giving.
+ *      a parry      a blow met within parryTime (.3 s) of the button going down: parried is true beside blocked, and
+ *                   there is no slide. The rig's state says parry, how far through it is (.35 s): E.ACTIONS.parry,
+ *                   the wider shape, the weapon arm swept out across the blow. A button held down from before parries
+ *                   nothing: let go and pressed again it does.
+ *      through it   a blow from its side or from behind, and one with { unblockable: true } or { force: true }, land
+ *                   as they would.
+ *    What a blocked blow costs the one who threw it (a recoil, a dizzy spell after a parry) is the game's.
+ *    In a section of its own: a copy whose game never writes guard can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // free to hold a guard: on its feet, standing, nothing else has it, and its hands are empty
+  _gdFree() { return this.onGround && !this.crouch && !this.crawling && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.pulling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  // the share of its speeds behind its guard (update's)
+  _gdShare() { return clamp(this.guardPace === undefined ? .5 : +this.guardPace, 0, 1); },
+  // a blow that reaches a body on its guard (knock's; dx, dy: the way it would be thrown): true where the guard stops it
+  _gdMeet(from, dx, dy, o) {
+    const a = Math.atan2(-dy, -dx);   // (where the blow comes from)
+    if (o.unblockable || o.force || Math.abs(angDiff(this.facing, a)) > (this.guardArc === undefined ? 1.25 : +this.guardArc)) { this.guarding = false; return false; }   // (it gets through: the guard is down until the body has its feet)
+    const W = o.weight, w = o._w !== undefined ? o._w : clamp(typeof W === 'number' ? W : W === 'flinch' ? .3 : W === 'down' || o.down ? 1 : .6, .05, 1);
+    /** blocked: with guard (section 19x), who or what struck its guard (true where knock was given a way, not a thing), from the blow through the next update: the game's cue; else null */
+    this.blocked = from && typeof from === 'object' && !Array.isArray(from) ? from : true;
+    /** parried: with guard (section 19x), true beside blocked where the blow met the guard within parryTime of the button going down; else false */
+    this.parried = this.guardFor <= (this.parryTime === undefined ? .3 : +this.parryTime) + 1e-9;
+    this._gdNew = true; this._gdK = w; this._gdA = a; this._gdT = 0; this._gdP = this.parried;
+    if (this.parried) this._gdV = null;
+    else { const sp = (this.guardSlide === undefined ? 60 : +this.guardSlide) * w; this._gdV = sp > 0 ? [dx * sp, dy * sp] : null; }
+    return true;
+  },
+  // before the step (update's; ctl: its intent or its Input): the button, the guard, and its slide back from a blow
+  _gdPre(dt, map, ctl) {
+    const b = this.guardButton || 'block', held = !!ctl && (typeof ctl.move === 'function' ? !!ctl.map[b] && ctl.down(b) : !!ctl[b]);
+    this._gdOn = true;
+    if (this._gdNew) this._gdNew = false; else if (this.blocked) { this.blocked = null; this.parried = false; }   // (they last through the update after the blow)
+    /** guardFor: with guard (section 19x), the seconds the block button has been down, 0 when it is up: a blow met on the guard within parryTime of it is a parry */
+    this.guardFor = held ? (this.guardFor || 0) + dt : 0;
+    /** guarding: with guard (section 19x), true while it holds its guard: the button down, on its feet and free */
+    this.guarding = held && this._gdFree();
+    if (this._gdT !== undefined && (this._gdT += dt) >= Math.max(this.guardShow === undefined ? .3 : +this.guardShow, .35)) this._gdT = undefined;
+    const V = this._gdV;
+    if (V) {   // (sliding back from a blow on its guard: moved, not thrown)
+      const sp = Math.hypot(V[0], V[1]);
+      if (!this.onGround || this.stun > 0 || this.downed || this.swimming || this.heldBy || this.action || !(sp > 0)) this._gdV = null;
+      else {
+        this.x += V[0] * dt; this.y += V[1] * dt; if (map && map.collide) map.collide(this);
+        const n = sp - (this.guardGrip === undefined ? 240 : +this.guardGrip) * (this.traction && this._trF ? Math.max(.1, this._trF(map)) : 1) * dt;
+        if (n > 0) { V[0] *= n / sp; V[1] *= n / sp; } else this._gdV = null;
+      }
+    }
+  },
+  // the switch turned off on a body that has guarded: nothing of it is left
+  _gdOff() { this._gdOn = false; this.guarding = false; this.guardFor = 0; this.blocked = null; this.parried = false; this._gdV = null; this._gdT = undefined; this._gdNew = false; },
+  // the rig's words behind its guard (rigState's): the figure's own block, and a blow on it or a parry for as long as each shows
+  _gdRig() {
+    const s = {}, t = this._gdT;
+    if (this.guarding) { s.pose = this.sheathed ? 'guard' : this.guardPose || 'block'; s.sprint = false; }
+    if (t !== undefined) {
+      if (this._gdP) { if (t < .35) s.parry = Math.max(.0001, t / .35); }
+      else if (t < (this.guardShow === undefined ? .3 : +this.guardShow)) { s.guardHit = this._gdK; const f = angDiff(this.facing, this._gdA); if (f) s.guardHitFrom = f; }
+    }
+    return s;
+  }
+});
+// a blow on its guard, among the figure's small answers (section 11e): thrown a little back from it, the knees giving
+REACTIONS.guardHit = { lean: -.2, drop: .3, tuck: .2, hold: .07 };
+// the figure's parry, through the actions' frame (section 11c), the wider shape: the chest turned to its weapon's
+// side, the weapon arm swept out across the blow from before its other shoulder, the blade up and out, the other
+// arm thrown back for its balance; the legs are its own
+ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, out: .18, word: v => (+v > 0 ? { all: Math.min(.9999, +v) } : null),
+  pose(J, w, rig, A) {
+    if (!J.hipC || !J.shL || !J.shR) return;
+    const o = rig.o, e = Math.min(1, A.all / .3), k = e * e * (3 - 2 * e), a = .32 * k, c = Math.cos(a), sn = Math.sin(a), ox = J.hipC[0], oy = J.hipC[1], arm = o.armUpper + o.armLower;
+    for (const n of MASKS.upper) {   // (the chest goes with the sweep)
+      const p = J[n]; if (!p) continue;
+      J[n] = n === 'bladeDir' ? [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c, p[2]] : [ox + (p[0] - ox) * c - (p[1] - oy) * sn, oy + (p[0] - ox) * sn + (p[1] - oy) * c, p[2]];
+    }
+    const to = (sh, t) => { const dx = t[0] - sh[0], dy = t[1] - sh[1], dz = t[2] - sh[2], L = Math.hypot(dx, dy, dz), q = L > arm * .96 ? arm * .96 / L : 1; return [sh[0] + dx * q, sh[1] + dy * q, sh[2] + dz * q]; };   // (no further than the arm goes)
+    const R = J.shR, r = ik3(R, to(R, [R[0] + arm * lerp(.5, .58, k), R[1] + arm * lerp(-.4, .62, k), R[2] + arm * lerp(.05, .3, k)]), o.armUpper, o.armLower, [-.1, .55, -.85]);
+    J.elbowR = r[0]; J.handR = r[1];
+    if (J.bladeDir) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [.2, .5, .84], Math.min(1, k * 1.5)));
+    const Lh = J.shL, l = ik3(Lh, to(Lh, V3.lerp(J.handL || Lh, [Lh[0] - arm * .22, Lh[1] - arm * .38, Lh[2] - arm * .62], k)), o.armUpper, o.armLower, [-.5, -.4, -.7]);
+    J.elbowL = l[0]; J.handL = l[1];
+  } };
 
 /* =============================================================================
  * 19r. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
@@ -28259,7 +28371,7 @@ class Session {
     let tr = this._tracks.get(id); if (tr) return tr;
     const p = this.players.find(q => q.id === id);
     if (id === this.me || id == null || (p ? p.left : id !== this.host)) return null;
-    tr = new Track(Object.assign({ delay: .1, area: 'a', angles: ['f', 'braceDir', 'hitFrom', 'joltFrom', 'startleFrom'], snap: 64 }, this.o.track)); this._tracks.set(id, tr); return tr;
+    tr = new Track(Object.assign({ delay: .1, area: 'a', angles: ['f', 'braceDir', 'hitFrom', 'joltFrom', 'startleFrom', 'guardHitFrom'], snap: 64 }, this.o.track)); this._tracks.set(id, tr); return tr;
   }
   /** the other players' frames as drawn now (each Track's view), those whose area is `area` (any, when it is
    *  undefined) and heard from in the last 3 s: [{ id, name, color, s, age }] (age: seconds since their last frame) */

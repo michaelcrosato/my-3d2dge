@@ -69,33 +69,33 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 651 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
 - 744 11c. Actions; E.Action: action
 - 772 11e. Reactions
-- 782 11f. Gestures
-- 787 11h. Hand to hand
-- 791 11j. Contacts
-- 796 Blob rig; E.Blob: blob
-- 816 Tile map; E.TileMap: map
-- 895 Materials
-- 916 Flow field; E.FlowField: flow
-- 934 Texture helpers for floortex functions
-- 945 Platform map; E.PlatformMap: level
-- 979 Platformer; E.Platformer: hero
-- 1091 Body; E.Body: body
-- 1115 17c. Mover; E.Mover: mover
-- 1385 17d. Perception; E.Suspicion: suspicion
-- 1402 Bullets; E.Bullets: shots
-- 1422 Audio; game.audio
-- 1456 Backdrops; E.Backdrop: backdrop
-- 1464 21c. Props
-- 1469 21e. Shapes
-- 1481 21g. Solid shapes
-- 1485 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1591 21d. Shell; E.Shell: shell
-- 1620 Gpu lighting (webgpu); game.gpu
-- 1641 Sessions
-- 1651 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1686 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1692 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1701 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 783 11f. Gestures
+- 788 11h. Hand to hand
+- 792 11j. Contacts
+- 797 Blob rig; E.Blob: blob
+- 817 Tile map; E.TileMap: map
+- 896 Materials
+- 917 Flow field; E.FlowField: flow
+- 935 Texture helpers for floortex functions
+- 946 Platform map; E.PlatformMap: level
+- 980 Platformer; E.Platformer: hero
+- 1092 Body; E.Body: body
+- 1116 17c. Mover; E.Mover: mover
+- 1396 17d. Perception; E.Suspicion: suspicion
+- 1413 Bullets; E.Bullets: shots
+- 1433 Audio; game.audio
+- 1467 Backdrops; E.Backdrop: backdrop
+- 1475 21c. Props
+- 1480 21e. Shapes
+- 1492 21g. Solid shapes
+- 1496 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1602 21d. Shell; E.Shell: shell
+- 1631 Gpu lighting (webgpu); game.gpu
+- 1652 Sessions
+- 1662 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1697 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1703 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1712 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -743,7 +743,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (48)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (49)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -773,6 +773,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `E.REACTIONS`: the small answers of a figure's body, by name: { lean, turn, drop, tuck, arms, from, k, hold, keep, thrown, hit }, or (s, rig) => one, made from its state (section 11e). A state that says the name shows it; rig.react(name, { k, from }) plays one. Add your own
 - `E.REACTIONS.brace(s)`: braceDir: the way it is pushed; a floor that only rises or shakes pushes no way: its knees and arms alone
+- `E.REACTIONS.guardHit`: a blow on its guard, among the figure's small answers (section 11e): thrown a little back from it, the knees giving
 - `E.REACTIONS.headHit`: its head meets a ceiling: down between the shoulders
 - `E.REACTIONS.hurt(s)`: a blow: thrown away from hitFrom, by hitK (a flinch at .3, a stagger at .6, off its feet at 1)
 - `E.REACTIONS.jolt`: shoved, startled, shaken: what has no entry of its own
@@ -1240,6 +1241,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.airSteer`: in the air it keeps its speed and steers by what it committed to (true; section 17t), airDrag: how fast it slows there with the stick let go (65 a second), airTurn: how fast its facing comes round to the stick there (6 radians a second) (section 17t)
 - `mover.airTurn`: 0: not at all) its facing comes round to the stick at airTurn (6 radians a second), not at once: a half turn takes most of a jump (section 17t)
 - `mover.bellyZ`, `mover.handZ`: Its numbers, as holdZ is the head's: handZ (16.4: how high over its feet the hand holds a thing) and bellyZ (12: how high a heavy thing's foot rides), for a figure taller or shorter than the body (section 19j)
+- `mover.blocked`: knock answers false, there is no stun and no mercy time, and blocked is who or what struck (true where knock was given a way), from the blow through the next update (section 19x)
 - `mover.bonk`: the ground views' body, met with a wall flat out, bounces off it, sits down hard and shakes it off (section 17s)
 - `mover.bonkAt`: when it meets a wall head-on at bonkAt or faster (sprintSpeed * .9: a full sprint, a long jump and a dive are (section 17s)
 - `mover.bonkBack`, `mover.bonkShake`, `mover.bonkSit`, `mover.bonkUp`: at a slant it slides along, as ever what thrown back off it (bonkBack: 60 a second, and bonkUp: 90), it lands sitting, sits for bonkSit (.45 s), gets up shaking it off for bonkShake (.35 s), and has no control until then (section 17s)
@@ -1289,6 +1291,14 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.grip`, `mover.traction`: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest`: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
 - `mover.gripSlip`: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
+- `mover.guard`: the ground views' body holds a guard, and a blow that meets it from in front is stopped: the guard holds, its knees give and it slides back on its feet (section 19x)
+- `mover.guardArc`: a blow knock(from, o) on its guard, from within guardArc (1.25 radians) of the way it faces: it does not land (section 19x)
+- `mover.guardButton`: guardButton names another button ('pull') (section 19x)
+- `mover.guardFor`, `mover.guarding`: } the guard held on its feet and free (not in the air, an action, knocked, afloat, on a hold, crouched, in cover, on a knee, its hands full), guarding is true, and guardFor is the seconds the button has been down (section 19x)
+- `mover.guardGrip`, `mover.guardSlide`: It slides back the way of the blow, on its feet: at guardSlide (60) times the blow's weight (knock's weight, section 19g: .6 where none is said, 1 for { down: true }), stopping by guardGrip (240 a second each second (section 19x)
+- `mover.guardPace`: Behind it the body keeps the way it faces (an analog body locked on: its lock) and goes the way the stick points at guardPace (.5) of its speeds, with no sprint: it steps back, aside and in, its guard to what it faced (section 19x)
+- `mover.guardPose`: The rig's state says pose: guardPose ('block', the figure's own: the weapon upright across it (section 19x)
+- `mover.guardShow`: The rig's state says guardHit, the blow's weight, for guardShow (.3 s), and guardHitFrom, where it came from: E.REACTIONS.guardHit, the knees giving (section 19x)
 - `mover.headHit`: headHit is 1 on that step, dying away in .2 s (section 19h)
 - `mover.heavySpeed`: It goes at heavySpeed of its walk (.55), does not run, sprint or jump, and toss() heaves it a short way ahead (section 19j)
 - `mover.heldBy`: so does the game, with thing.heldBy = null (section 17f)
@@ -1312,6 +1322,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.lookingBack`: lookingBack is the thing (section 19u)
 - `mover.looksBack`: looksBack is 1 or -1 during a glance, the shoulder it looks over (1: its right (section 19u)
 - `mover.offEdge`: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
+- `mover.parried`, `mover.parryTime`: a parry a blow met within parryTime (.3 s) of the button going down: parried is true beside blocked, and there is no slide (section 19x)
 - `mover.peekAt`: peekAt is where its eyes are while it peeks, [x, y, z], for a game's sight and camera (section 19s)
 - `mover.peekReach`, `mover.peeking`: The stick held on past the end leans its head and a shoulder out past the corner, peekReach (9) from where it stands: peeking is 'left' or 'right' (its own, facing out from the wall) (section 19s)
 - `mover.plunge`: true has it go into the water its own way by how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops; plungeMin, plungeSteep, plungeTime: section 19c) (section 19c)
