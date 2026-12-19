@@ -8753,8 +8753,6 @@ E.Action = Action;
  *    long, the stick bends its flight, a long jump or a dive steers little: section 17t.
  *    LANDINGS (landBySpeed: true) are as hard as the speed it met the ground with, on one curve, where they were one
  *    of three by how far it fell: a jump bends its knees, a long drop puts a hand down or rolls: section 17u.
- *    OFF AN EDGE (walkOff: true): it says when its feet have left the ground with no jump, a fall that began as a
- *    step (offEdge): section 17v.
  *    LEDGES (ledge: true): a jump that falls just short of a ledge is caught: it hangs from the lip (hanging), shimmies
  *    along it, pulls up, lets go or kicks away, and lowers itself from an edge it steps off at a walk: section 17j.
  *    POLES (poles: [{ x, y, z, h, r }]): a jump at a pole takes hold of it (onPole): it climbs, slides down, goes
@@ -8855,7 +8853,7 @@ class Mover extends Body {
      *  airTurn: how fast its facing comes round to the stick there (6 radians a second); landBySpeed: it lands as
      *  hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth
      *  under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the
-     *  roll (64); walkOff: it says when it has gone off an edge with no jump (true; section 17v: offEdge) */
+     *  roll (64) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -8943,7 +8941,6 @@ class Mover extends Body {
     const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
-    const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
     this._step(dt, map, ctl, view);
     if (bk0) this._bkMeet(map, bk0);
     if (an0) this._anPost(dt, an0, map);
@@ -8955,7 +8952,6 @@ class Mover extends Body {
     if (this.poles && this._plAir && !this.onPole && !this.onRail && !this._gbIn) this._plAir(dt, map);   // (a pole in reach in the air: section 17o)
     if (this.rails && this._rlAir && !this._gbIn) this._rlAir(dt, map);   // (a rail its hands come to in the air: section 17p)
     if (this._twStep && !this._gbIn) this._twStep(dt, ctl, v0);   // (a twirl: section 17l; v0: a jump is told by its rise)
-    if (wo0 !== null) this._woPost(wo0);
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
   }
@@ -9182,7 +9178,7 @@ class Mover extends Body {
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
     if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
-    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.crawling ? (this._crT > 0 ? { crawl: 'knees', crouch: false } : { pose: 'crouch', crouch: false }) : null, this.analog && this._anRig ? this._anRig() : null, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this.airSteer && this._asRig && this._asRig(), this.walkOff && this.offEdge && { offEdge: true }, extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k; steered in the air: 17t; off an edge with no jump: 17v)
+    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.crawling ? (this._crT > 0 ? { crawl: 'knees', crouch: false } : { pose: 'crouch', crouch: false }) : null, this.analog && this._anRig ? this._anRig() : null, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this.airSteer && this._asRig && this._asRig(), extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k; steered in the air: 17t)
   }
 }
 E.Mover = Mover;
@@ -10879,29 +10875,6 @@ Object.assign(Mover.prototype, {
     if (fall >= this.hurtAt) { this.hurt = true; this._land = Math.max(1, k); }
     else if (!soft && !this.inHazard && k >= 1 && sp > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, sp * .35), map });
     else this._land = k;
-  }
-});
-
-/* =============================================================================
- * 17v. MOVER OFF AN EDGE  the ground views' body says when it has gone off an edge with no jump: a fall that began as a
- *    step. new E.Mover({ walkOff: true }) has it; without it there is no word of it (a walk off an edge and a jump's
- *    way down are one fall to the rig).
- *      offEdge   true from the step its feet leave the ground with no jump (a walk, a run or a sprint off an edge, or
- *                the ground gone from under it), for as long as it falls free. False again once it lands, jumps in
- *                coyote time, starts a trick, opens a glide, is caught by a lip, a wall, a pole, a rail or a rope, goes
- *                into the water, or is hit. The rig's state says offEdge: true meanwhile (the foot that finds no
- *                ground, the hips that drop, the arms that open: the figure's)
- *    A step down it keeps its feet on (stepDown) is no edge; neither is a hop down or a leap it jumped for, nor a slide
- *    that carries it off one (that flies on as a dive). A roll that ends past an edge is one: it falls from there with
- *    no jump. In a section of its own: a copy whose game never writes walkOff can drop it.
- * ============================================================================= */
-Object.assign(Mover.prototype, {
-  // the step's end (update's; was: on the ground before the step): has it gone off an edge, and does it fall free still?
-  _woPost(was) {
-    const free = !(this.onGround || this.vz > 0 || this.heldBy || this.wall || this.hanging || this.swimming || this.onPole || this.onRail || this.swinging || this.action || this.stun > 0 || this.downed || this.bonking || this.gliding || this.trick || this._leap || this.inHazard);
-    /** offEdge: with walkOff (section 17v), true while it falls free off an edge it left with no jump: from the step
-     *  its feet leave the ground until it lands, jumps, is caught or is hit */
-    this.offEdge = free && (was || !!this.offEdge);
   }
 });
 

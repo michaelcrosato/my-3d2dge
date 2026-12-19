@@ -1,0 +1,65 @@
+# What the build writes (dist/, examples/, index.html, API-INDEX.md), built here after every push to main and committed to
+# main, so no pull request carries it: two changes in different parts of the sources then never clash over a built page, and
+# a pull request that is green stays green until it is merged (CLAUDE.md, Rules; tests.yml refuses one that carries any).
+# Two jobs, so that what may write to main runs none of the packages: "build" installs and builds and can only read;
+# "commit" takes its files, adds those paths alone and pushes. A push made with a workflow's own token starts no workflow,
+# so this never starts itself. When main has moved on meanwhile, nothing is pushed: the run of the newer push does it.
+name: Built files
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: built-files
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      # (from empty folders: a page the build no longer writes goes too)
+      - run: rm -rf dist examples index.html API-INDEX.md && node tools/build.mjs
+      - run: tar -cf built.tar dist examples index.html API-INDEX.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: built
+          path: built.tar
+          retention-days: 1
+  commit:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: built
+          path: ${{ runner.temp }}
+      - name: Those paths alone, committed and pushed
+        run: |
+          git rm -rq --ignore-unmatch dist examples index.html API-INDEX.md
+          tar -xf "$RUNNER_TEMP/built.tar" dist examples index.html API-INDEX.md
+          git add -A -- dist examples index.html API-INDEX.md
+          if git diff --cached --quiet; then echo "main has them already"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Built files of ${GITHUB_SHA::8}"
+          if git push -q origin HEAD:main; then echo "pushed"; exit 0; fi
+          git fetch -q origin main
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "main has moved on: its own run builds it"; exit 0; fi
+          echo "::error::main has not moved, and the push was refused"; exit 1

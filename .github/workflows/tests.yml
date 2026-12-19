@@ -2,7 +2,7 @@
 # (npm run test:changed, read against the commit it would merge onto), for every push to main all of them (npm test),
 # and by hand (Actions, Tests, Run workflow). The repository is public, so these minutes cost nothing. The job "tests" at
 # the end is the one answer for a commit, and what a pull request needs to merge (CLAUDE.md, Before merging): success only
-# when every share passed and the committed built files are what the build writes.
+# when every share passed (each builds the pages itself first) and a pull request carries no built file (built.yml commits them).
 name: Tests
 
 on:
@@ -55,27 +55,24 @@ jobs:
           name: test-run-share-${{ matrix.share }}
           path: check-output/test-run/
           retention-days: 7
-  # what the build writes is committed, so a change that forgot to rebuild would ship stale pages: build again from empty
-  # folders (a page the build no longer writes must go too), and nothing may differ
+  # what the build writes is GitHub's to commit, on main alone (built.yml): a pull request that carries any would clash with
+  # every other one over it. (Read against main as the change would merge onto it: main's own copies are no change)
   built:
     name: built files
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: npm ci --no-audit --no-fund
-      - run: rm -rf dist examples index.html API-INDEX.md && node tools/build.mjs
-      - name: The committed built files are what the build writes
+          fetch-depth: 2
+      - name: The pull request carries no built file
         run: |
-          stale=$(git status --porcelain -- dist examples index.html API-INDEX.md)
-          if [ -n "$stale" ]; then
-            echo "$stale"
-            echo "::error::Stale built files: run npm ci and node tools/build.mjs, and commit what it writes (a page marked D is no longer built: git rm it)"
+          built=$(git diff --name-only HEAD^1 HEAD -- dist examples index.html API-INDEX.md)
+          if [ -n "$built" ]; then
+            echo "$built"
+            echo "::error::Built files are committed by GitHub now, on main alone, so that pull requests stop clashing over them (CLAUDE.md, Rules). Take main's copies: git fetch origin main && git merge FETCH_HEAD; git checkout FETCH_HEAD -- dist examples index.html API-INDEX.md (git rm a built page main has not), then commit and push"
             exit 1
           fi
   tests:
@@ -85,5 +82,5 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every share passed, and the built files are fresh
-        run: test "${{ needs.suites.result }} ${{ needs.built.result }}" = "success success"
+      - name: Every share passed, and the pull request carries no built file
+        run: test "${{ needs.suites.result }}" = success && test "${{ needs.built.result }}" != failure && test "${{ needs.built.result }}" != cancelled
