@@ -247,7 +247,9 @@ const smooth = w => w * w * (3 - 2 * w);
 // until, lets go by itself when the body walks, strikes, aims or casts. (Not one that holds its last pose, or that travels)
 const framed = (rig, s) => !!(s && s.frame !== undefined ? s.frame : rig.o.frame !== undefined ? rig.o.frame : (E.style || {}).frame);
 const busy = s => !!s && (UNTIL.move(s) || !!s.attack || !!s.point || s.pose === 'cast');
-const yields = (c, o) => o.until === undefined && !o.mask && !o.hold && !c.keys[0].root;
+// does it carry the body somewhere? (by the tools' measure: a fifth of the hip height and more. Less is a sway on the spot)
+const goes = c => !!c.keys[0].root && c.keys.some(k => Math.hypot(k.root[0] - c.keys[0].root[0], k.root[1] - c.keys[0].root[1]) >= 20);
+const yields = (c, o) => o.until === undefined && !o.mask && !o.hold && !goes(c);
 /**
  * A driven rig's clip player (rig.clips; Mocap.drive makes it). rig.update(dt, state) steps it: it keeps the clip's
  * clock, fades it in over the rig's own animation and out again, crosses from one clip into the next, and hands the
@@ -311,10 +313,11 @@ class Player {
     return this;
   }
   /** let go at once and forget the clip the state named (rig.snap's); named: the state's clip, on at once at its full weight */
-  snap(named) {
+  snap(named, s) {
     this._k = null; this._key = null; this._keyO = {}; this._named = null; this._again = 0; this.moved[0] = this.moved[1] = 0; this.done = false; this.speed = 1; this._free();
     if (typeof named !== 'string' && !Array.isArray(named)) return this;
     const name = Array.isArray(named) ? named[0] : named, o = (Array.isArray(named) && named[1]) || {};
+    if (framed(this.rig, s) && busy(s) && yields(this.lib.need(name, 'state clip'), o)) return this;   // (the frame's rule)
     this.play(name, Object.assign({}, o, { fade: 0 })); this._key = name; this._keyO = o; return this;
   }
   _free() {
@@ -379,14 +382,16 @@ function libOf(lib, who) {
  * engine's section 11c): E.ACTIONS.drink = Mocap.action(MOCAP.HERO, 'Drink', { mask: 'arm', until: 'jump', on: { clip: ... } }),
  * then hero.play('drink') or rig.play('drink'). o: any field of an entry. beats: names for its moments, [[name, seconds], ...],
  * which stretch the clip to their sum; left out it has one, 'clip', as long as the clip is. loop: the clip's own. blade: true
- * lets a held sword follow the clip's fist. The figure needs no Mocap.drive for it. A travelling clip stays on the spot.
+ * lets a held sword follow the clip's fist. side: the hand the clip itself uses, -1 for a left-handed one; played for the other hand
+ * it is the clip in a mirror. The figure needs no Mocap.drive for it. A travelling clip stays on the spot.
  */
 function action(set, name, o = {}) {
   const lib = libOf(set, 'Mocap.action(set, name)'), c = lib.need(name, 'Mocap.action(set, name)'), buf = new Float32Array(lib.P * 3), last = c.loop ? c.dur - 1e-6 : c.dur;
-  const { blade, ...e } = o, part = !!e.mask && e.mask !== 'all';
-  return Object.assign({ beats: [['clip', c.dur]], loop: !!c.loop, pose: (J, w, rig, A) => lay(rig, lib, lib.sample(c, Math.min(last, A.all * c.dur), buf), w, part, !!blade, rig.spin || 0) }, e);
+  const { blade, ...e } = o, part = !e.mask || e.mask === 'all' ? false : e.mask === 'upper' ? true : 'limb', own = o.side < 0 ? -1 : 1; let other = null;
+  return Object.assign({ beats: [['clip', c.dur]], loop: !!c.loop, pose: (J, w, rig, A) => lay(rig, lib, lib.sample(A.side === own ? c : other || (other = MR.mirror(c)), Math.min(last, A.all * c.dur), buf), w, part, !!blade, rig.spin || 0) }, e);
 }
-// a sampled pose laid over a rig's joints by w (0..1): the chest, head and arms alone (upper), or the whole body. blade: a held sword
+// a sampled pose laid over a rig's joints by w (0..1): the chest, head and arms alone (upper), or the whole body; upper 'limb': the arms and the
+// head as they hang from the rig's own shoulders, for a mask that leaves those alone. blade: a held sword
 // follows the fist. own: the rig's own turn this step, which the clip's heading takes over from as it fades in
 function lay(rig, lib, pose, w, upper, blade, own) {
   const R = lib.rest, hipH = R.hipZ, ankleH = R.ankleZ, legSrc = R.thigh + R.shin, armSrc = R.up + R.fore + R.fist * .6, o = rig.o, J = rig.J, k = o.hipZ / hipH;
@@ -416,9 +421,9 @@ function lay(rig, lib, pose, w, upper, blade, own) {
       const [kn, ft] = E.ik3(hip, foot, o.legUpper, o.legLower, hint); J['knee' + s] = kn; J['foot' + s] = ft;
     }
   }
-  J.shC = V.add(J.hipC, V.mul(V.norm(V.sub(shS, hipsS)), o.torso));
+  if (upper !== 'limb') J.shC = V.add(J.hipC, V.mul(V.norm(V.sub(shS, hipsS)), o.torso));
   const sAcross = V.norm(V.sub(pt('shR'), pt('shL')));
-  J.shL = V.add(J.shC, V.mul(sAcross, -o.shoulderHalf)); J.shR = V.add(J.shC, V.mul(sAcross, o.shoulderHalf));
+  if (upper !== 'limb') { J.shL = V.add(J.shC, V.mul(sAcross, -o.shoulderHalf)); J.shR = V.add(J.shC, V.mul(sAcross, o.shoulderHalf)); }
   const headC = V.lerp(pt('head'), pt('headTop'), .45);
   J.head = V.add(J.shC, V.mul(V.norm(V.sub(headC, shS)), o.neck + o.headR));
   const armK = (o.armUpper + o.armLower) / armSrc;
@@ -489,8 +494,12 @@ function drive(rig, lib) {
   rig.update = function (dt, s) {
     let want = s ? s.clip : undefined;   // (a name, [name, options] or null; a state's clip of another kind, a gun's rounds, is the game's own)
     const named = want === null || typeof want === 'string' || Array.isArray(want);
-    if (named && want && framed(this, s) && busy(s) && yields(lib.need(Array.isArray(want) ? want[0] : want, 'state clip'), (Array.isArray(want) && want[1]) || {})) want = null;   // (named or not, it lets go: it comes back as the body stands)
-    if (named) player._want(want);
+    const name = named && want ? Array.isArray(want) ? want[0] : want : null, o = (Array.isArray(want) && want[1]) || {}, over = player.playing && player.name !== name;
+    if (name && framed(this, s) && busy(s) && !(player._key === name && player.done) && yields(lib.need(name, 'state clip'), o)) {   // (the frame: the state's clip too lets go, and comes back as the body stands; one that had run to its end stays over)
+      if (over) player._key = ''; else player._want(null);   // (never the clip that plays over it: '' says the state's is let go of under it)
+      want = null;
+    } else if (name && over && player._key === '') { player._key = name; player._keyO = o; }   // (back under it: it goes on into it at its end, as ever)
+    else if (named) player._want(want);
     player._named = named && want ? (Array.isArray(want) ? want[0] : want) : null;   // (the clip the state names this step: a one-shot played over that loop goes back into it)
     player._advance(dt, s);
     this._ownSpin = null; return update.call(this, dt, s);
