@@ -1789,7 +1789,7 @@ check(sx1 > sx + 10 && Math.abs(side.x - sx) < 2 && !side.rows.some(q => /^START
 }
 // ---- 21. the gestures: a point, a shrug, a no, hands up (Part H's H1; the engine's section 11f) ----
 console.log('\n21. the gestures: point, shrug, no, hands up (Part H: H1)');
-await station('gestures');
+await station('gestures'); await page.waitForTimeout(2700);   // (the place's card off the screen: these pictures are of him)
 {
 const names = await ev(() => __ed.PG.inYard.wheels.gestures.items.map(i => i.id)), wPoint = await word('gesture.point');
 // on the wheel: the third slot's button held, the mouse moved a new entry's way, the button let go
@@ -1820,7 +1820,7 @@ const G = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = (
   Object.assign(M(), { x: 700, y: 584, vx: 0, vy: 0 }); run(30); g.advance(1 / 120, { draw: true }); R.far = { station: PG.station }; PG.gesture('point'); run(60); R.far.head = rig().headYaw; R.far.arm = arm(); run(120);
   return R; });
 const f2 = v => (+v).toFixed(2);
-check(G.made === 'point' && G.point.act === 'point' && G.point.head[0] > .6 && G.point.head[1] > .1 && Math.abs(G.point.arm[0] - G.point.head[0]) < .12 && Math.abs(G.point.arm[1] - G.point.head[1]) < .12 && G.point.arm[2] > .95 && G.point.left && G.pointOver === null, `at a station the point goes to its sign: his head turned to it and his right arm straight out the same way, his left left alone (the head ${f2(G.point.head[0])} round and ${f2(G.point.head[1])} up; the arm ${f2(G.point.arm[0])} and ${f2(G.point.arm[1])}, ${f2(G.point.arm[2])} of its length)`);
+check(G.made === 'point' && G.point.act === 'point' && G.point.head[0] > .6 && Math.abs(G.point.head[1]) < .1 && Math.abs(G.point.arm[0] - G.point.head[0]) < .12 && Math.abs(G.point.arm[1] - G.point.head[1]) < .12 && G.point.arm[2] > .95 && G.point.left && G.pointOver === null, `at a station the point goes to its sign's place, level: his head turned to it and his right arm straight out the same way, his left left alone (the head ${f2(G.point.head[0])} round and ${f2(G.point.head[1])} up; the arm ${f2(G.point.arm[0])} and ${f2(G.point.arm[1])}, ${f2(G.point.arm[2])} of its length)`);
 check(G.shrug.up > 1 && G.shrug.out > 3 && Math.abs(G.shrug.out - G.shrug.outL) < .1 && G.shrug.chin > .08 && G.shrugOver === null, `the shrug lifts both shoulders and puts both hands out, and ends by itself (${f2(G.shrug.up)} up, ${f2(G.shrug.out)} out)`);
 check(G.no[0] < -.4 && G.no[1] > .4 && G.noOver === null, `the no turns his head to one side and the other, and ends by itself (${f2(G.no[0])} to ${f2(G.no[1])})`);
 check(G.up.on === 'handsUp' && G.up.over > 0 && G.back.on === 'handsUp' && G.back.dx > 8 && G.back.turned < .05 && G.back.v > 5 && G.back.v < 45, `hands up stays up, both hands over his head's middle; the stick pulled toward his back backs him off slowly, his face kept the way it was (3 seconds on, ${f2(G.up.over)} over; ${f2(G.back.dx)} units back at ${f2(G.back.v)}, turned ${f2(G.back.turned)})`);

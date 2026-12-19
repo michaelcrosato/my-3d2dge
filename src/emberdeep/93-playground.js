@@ -694,8 +694,9 @@ function startGesture(id) {
 const gestOn = () => (mover && Object.keys(E.GESTURES).find(n => mover.does(n))) || null;
 function gestQuit() { for (const n in E.GESTURES) { const A = mover && mover.does(n); if (A) A.cancel(); } }
 let upF = 0;   // (the way he faced as his hands went up: he keeps his face that way and backs off under them)
-/** what his point is at: the sign of the station he is at (a place in the world), or null: straight ahead */
-function pointAt() { const s = PS.place === 'yard' && PS.station && YARD_SIGNS.find(q => q[3] === PS.station); return s ? [s[0], s[1], s[2]] : null; }
+/** what his point is at: the place of the sign of the station he is at, at his own shoulder's height (a level arm reads in every
+ *  view; up at a sign over his head it reads as a hand put up), or null: straight ahead */
+function pointAt() { const s = PS.place === 'yard' && PS.station && YARD_SIGNS.find(q => q[3] === PS.station); return s ? [s[0], s[1], mover.z + (yrig.J && yrig.J.head ? yrig.J.head[2] * (yrig.o.size || 1) : 24)] : null; }
 /** the quick slots and the two wheels, each step of the new version (a person's): a slot's press readies its thing on the
  *  press (the tap: rule 1 of feel); its button held on opens a wheel, which takes the slots' presses for its own entries
  *  until it is let go, while he moves on by the stick. One wheel at a time */

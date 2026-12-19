@@ -588,7 +588,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   put away, the attack press takes out what he had and uses it on that same press.
   The first slot held opens the wheel of his things and the third the wheel of his gestures (`E.Wheel`: the right stick, the mouse or a slot's key lights an entry while he walks on, and letting go picks it).
   The wheel of gestures has the engine's four after its own held poses (`E.GESTURES`, the engine's section 11f, the plan's H1: a point, a shrug, a no, hands up), each played as an action of his body's (`startGesture`), so he walks on under it.
-  His point goes to the sign of the station he is at (`pointAt`), and straight ahead away from every sign; under hands up his face is kept the way it was, so the stick pulled back backs him off, and picked again it is let go.
+  His point goes to where the sign of the station he is at stands, level (`pointAt`), and straight ahead away from every sign; under hands up his face is kept the way it was, so the stick pulled back backs him off, and picked again it is let go.
   The d-pad therefore walks nobody here: N and G are a pad's R3 and touchpad click, and by touch a ninth button in the corner of the eight, THINGS, opens the wheel of his things beside them (`wheelBeside`:
   in the thumb's reach, under no button), a second tap the wheel of his gestures; with the touch assists on sprint is the stick at its rim (`rimStep`) and the SPRINT button shows only for the rod,
   with them off it is a button as before (the plan's F6).
