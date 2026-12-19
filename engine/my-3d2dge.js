@@ -14014,18 +14014,23 @@ ACTIONS.faceTo = { beats: [['turn', 1]], mask: 'upper', fade: .1, out: .22, word
  *    floor tag or by the cell. new E.Mover({ forces: true }) has it; without it none of them moves it.
  *      a belt       a dry floor that carries takes a body on its feet at the floor's own speed, whatever it does
  *                   there: it walks on it as on any floor, and over the ground it goes at both speeds. It leaves a
- *                   belt with the belt's speed (a jump along it is longer) and lands on one at the speed it has over
- *                   it. Stepping on or off is a jolt: the floor's speed under its feet changes at once.
+ *                   belt with the belt's speed, which goes with it through the air over and above its own (a jump on
+ *                   the spot comes down where it stood on the belt, and a jump along it is longer), and it lands at
+ *                   the speed it has over the floor it lands on; a wall met in the air takes the belt's speed
+ *                   from it. Stepping on or off is a jolt: the floor's speed under its feet changes at once.
  *      a current    water that carries takes a swimmer at its own speed, afloat or under the surface, and a body
- *                   that wades (analog, with wade) at half of it.
+ *                   that wades (analog, with wade) at half of it. Set ashore by it, or wading out, there is no
+ *                   jolt: the water lets it go.
  *      the wind     map.wind, the air's speed. On its feet a wind slower than windHold (60) does not move it; a
  *                   faster one carries it at windGive (.3) of what is over. Crouched or on hands and knees it holds
- *                   against twice as much. In the air it is carried at windAir (.5) of the wind, and gliding at all
+ *                   against twice as much: a wind of 180 carries it at 36 standing and 18 crouched, and one of 120
+ *                   or less not at all. In the air it is carried at windAir (.5) of the wind, and gliding at all
  *                   of it. In the water, on a wall, hanging, on a pole, a rail, a rope or a ladder, lying knocked
  *                   down and in someone's hands, the wind does not move it.
  *      the lee      behind something as tall as its chest, within 20 upwind of it, it is out of the wind: lee goes
  *                   to 1 there, and the wind is nothing to it.
- *    carried is how fast the map moves it this step, [vx, vy], over and above its own speed. force is how hard it is
+ *    carried is how fast the map moves it this step, [vx, vy], over and above its own speed (in the air, the speed
+ *    of the belt it left is part of it). force is how hard it is
  *    pushed, 0 to 1: the wind against windFull (200), a current against carryFull (80), a belt's change of speed as
  *    the floor it rides (braceFull: 300 a second squared, section 17z). forceBy is 'wind', 'water' or 'belt', the
  *    hardest of them (null: none), and forceDir the way it pushes, an angle on the ground. The rig's state says brace
@@ -14041,22 +14046,23 @@ Object.assign(Mover.prototype, {
     return false;
   },
   // forces switched off (update's): no word of them
-  _fcOff() { this._fcG = undefined; this._fcWet = false; this.force = 0; this.forceBy = this.forceDir = null; this.lee = this._fcArm = 0; if (this.carried) this.carried[0] = this.carried[1] = 0; if (this._fcW) this._fcW[0] = this._fcW[1] = 0; if (this._fcA) this._fcA[0] = this._fcA[1] = 0; if (this._fcB) this._fcB[0] = this._fcB[1] = 0; },
+  _fcOff() { this._fcG = undefined; this._fcWet = false; this.force = 0; this.forceBy = this.forceDir = null; this.lee = this._fcArm = 0; if (this.carried) this.carried[0] = this.carried[1] = 0; if (this._fcW) this._fcW[0] = this._fcW[1] = 0; if (this._fcA) this._fcA[0] = this._fcA[1] = 0; if (this._fcB) this._fcB[0] = this._fcB[1] = 0; if (this._fcJ) this._fcJ[0] = this._fcJ[1] = 0; this._fcWd = false; },
   // the step's start (update's, after a solid has carried it): the map moves it, and it is told how hard
   _fcPre(dt, map) {
     const def = (v, d) => v === undefined ? d : v, g = !!this.onGround, wet = !!this.swimming, wade = !wet && this.wading > .02 ? Math.min(1, this.wading) : 0;
     const free = !(this.heldBy || this.thrown || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging);
     // ---- what is under it: a belt under its feet, a current round it (_fcB: how fast that carried it on its last step there; _fcA: how that changes)
     const D = map && map.carryAt && free && (g || wet) && !this.riding ? map.carryAt(this.x, this.y) : NO_CARRY, sh = wet ? 1 : 1 - .5 * wade, bx = D[0] * sh, by = D[1] * sh;
-    const B = this._fcB || (this._fcB = [0, 0]), a = this._fcA || (this._fcA = [0, 0]), k10 = Math.min(1, dt * 10);
-    if (!wet && !this._fcWet && free) {   // (its own speed is over the floor: it leaves a belt with the belt's speed too, and lands on one with what it has over it)
-      if (this._fcG === true && !g) { this.vx += B[0]; this.vy += B[1]; }
-      else if (this._fcG === false && g) { this.vx -= bx; this.vy -= by; }
+    const B = this._fcB || (this._fcB = [0, 0]), a = this._fcA || (this._fcA = [0, 0]), J = this._fcJ || (this._fcJ = [0, 0]), k10 = Math.min(1, dt * 10);
+    if (!wet && !this._fcWet && free) {   // (its own speed is over the floor: the speed of a belt it leaves goes with it through the air (_fcJ), and it lands with what it has over the floor it lands on)
+      if (this._fcG === true && !g) { J[0] = B[0]; J[1] = B[1]; }
+      else if (this._fcG === false && g) { this.vx -= bx; this.vy -= by; if (J[0] || J[1]) { this.vx += J[0]; this.vy += J[1]; } }
     }
-    const felt = g && this._fcG === true && !wet && !wade && dt > 0;   // (its feet feel the floor's speed change; in the air and in the water nothing jolts)
+    if (g || wet || !free) J[0] = J[1] = 0;   // (on a floor, in the water and with a hold on something, that is over)
+    const felt = g && this._fcG === true && !wet && !wade && !this._fcWet && !this._fcWd && dt > 0;   // (its feet feel the floor's speed change; in the air and in the water nothing jolts, and neither does the first dry step out of the water)
     a[0] += ((felt ? (bx - B[0]) / dt : 0) - a[0]) * k10; a[1] += ((felt ? (by - B[1]) / dt : 0) - a[1]) * k10;
     if (g || wet) { B[0] = bx; B[1] = by; }
-    this._fcG = g; this._fcWet = wet;
+    this._fcG = g; this._fcWet = wet; this._fcWd = wade > 0;
     // ---- the wind (_fcW: how fast it carries it, coming on and dying away at 320 a second squared)
     const W = map && map.wind, ws = W ? Math.hypot(+W[0] || 0, +W[1] || 0) : 0, wv = this._fcW || (this._fcW = [0, 0]); let blow = 0, wx = 0, wy = 0;
     if (ws > 1 && free && !wet && !(this.downed && g)) {
@@ -14069,11 +14075,12 @@ Object.assign(Mover.prototype, {
     } else this.lee = 0;
     if (free) { wv[0] = approach(wv[0], wx, 320 * dt); wv[1] = approach(wv[1], wy, 320 * dt); } else wv[0] = wv[1] = 0;
     // ---- it goes with them
-    /** carried: with forces (section 19n), how fast the map moves it this step, [vx, vy] in world units a second: a belt, a current and the wind together, over and above its own speed */
-    const C = this.carried || (this.carried = [0, 0]); C[0] = bx + wv[0]; C[1] = by + wv[1];
+    /** carried: with forces (section 19n), how fast the map moves it this step, [vx, vy] in world units a second: a belt, a current and the wind together, and in the air the speed of the belt it left, over and above its own speed */
+    const C = this.carried || (this.carried = [0, 0]); C[0] = bx + wv[0]; C[1] = by + wv[1]; if (J[0] || J[1]) { C[0] += J[0]; C[1] += J[1]; }
     if ((C[0] || C[1]) && dt > 0) {
       const x0 = this.x, y0 = this.y; this.x += C[0] * dt; this.y += C[1] * dt;
       if (map && map.collide && !(wet && this.z < 0)) map.collide(this);   // (under the surface the end of its step holds it to the bed, the shallows and the solids: section 19i)
+      if ((J[0] || J[1]) && (this.x - x0) * C[0] + (this.y - y0) * C[1] < (C[0] * C[0] + C[1] * C[1]) * dt * .5) J[0] = J[1] = 0;   // (a wall met in the air takes the speed of the belt it left)
       if (this.action && !this.action.done) { const c = this.action._rd || (this.action._rd = [0, 0, 0]); c[0] += this.x - x0; c[1] += this.y - y0; }   // (an action that moves it goes with it too)
     }
     // ---- how hard it is pushed, by what, and which way
