@@ -118,11 +118,12 @@ console.log('6. its facing');
 console.log('7. the rig\'s state');
 {
   const s = fly(ON, { move: SOUTH }, RUN), n = fly(ON, { move: NORTH }, RUN);
-  check('steer is where the stick points from the way it faces', s.steer.every((v, i) => near(v, Math.PI / 2 - s.face[i], 1e-9)), `${f2(s.steer[0])} at first, ${f2(s.steer[12])} a tenth of a second on, ${f2(s.steer[s.steer.length - 1])} at the landing`);
+  const un = v => v === 1e-4 ? 0 : v;   // (straight ahead is said as .0001: a 0 is not sent to another screen)
+  check('steer is where the stick points from the way it faces', s.steer.every((v, i) => near(un(v), Math.PI / 2 - s.face[i], 1e-9)), `${f2(s.steer[0])} at first, ${f2(s.steer[12])} a tenth of a second on, ${f2(s.steer[s.steer.length - 1])} at the landing`);
   check('+ toward its right hand: facing east, the stick down the screen is +, up the screen -', s.steer[0] > 1.4 && n.steer[0] < -1.4 && near(n.steer[0], -s.steer[0], 1e-9), `${f2(s.steer[0])} and ${f2(n.steer[0])}`);
-  check('it dies away as the body comes round', s.steer.every((v, i) => i === 0 || Math.abs(v) <= Math.abs(s.steer[i - 1]) + 1e-9) && near(s.steer[s.steer.length - 1], 0, 1e-6));
+  check('it dies away as the body comes round', s.steer.every((v, i) => i === 0 || Math.abs(un(v)) <= Math.abs(un(s.steer[i - 1])) + 1e-9) && near(un(s.steer[s.steer.length - 1]), 0, 1e-6));
   const ahead = fly(ON, { move: EAST }, RUN), none = fly(ON, { move: NONE }, RUN);
-  check('the stick straight on says 0, and let go nothing', ahead.steer.every(v => v === 0) && none.steer.every(v => v === undefined));
+  check('the stick straight on says .0001, never 0 (which another screen is not sent), and let go nothing', ahead.steer.length > 20 && ahead.steer.every(v => v === 1e-4) && s.steer.every(v => v !== 0) && none.steer.every(v => v === undefined));
   const g = bodyOf(ON); for (let i = 0; i < 30; i++) g.update(DT, FLAT, { move: SOUTH });
   check('on the ground there is no word of it', g.onGround && !('steer' in g.rigState()));
   check('a value fit for a state: a number, within a half turn', s.steer.concat(n.steer).every(v => Number.isFinite(v) && Math.abs(v) <= Math.PI + 1e-9));

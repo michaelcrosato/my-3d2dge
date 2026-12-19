@@ -69,6 +69,8 @@ console.log('3. a floor that sets off at once');
   check('braceDir is + toward its right hand: thrown west, a body that faces north says to its left and one that faces south to its right', near(north.braceDir, -Math.PI / 2, 1e-6) && near(south.braceDir, Math.PI / 2, 1e-6), `${f2(north.braceDir)} and ${f2(south.braceDir)}`);
   const stop = run({}, (i, t) => ({ x: 300 + Math.min(i, 120) * DT * 60, y: 240 }), null, 200);
   check('a floor that stops at once throws it on the way it was going', stop.br[122] > .9 && near(stop.dir[122], 0, 1e-6), `bracing ${f2(stop.br[122])}, braceDir ${f2(stop.dir[122])}`);
+  const said = stop.rig.map(t => t.braceDir).filter(v => v !== undefined);
+  check('straight ahead the rig is told .0001, never 0 (which another screen is not sent, and no way is a floor that only shakes)', said.length > 5 && said.every(v => v !== 0) && stop.rig[122].braceDir === 1e-4, `${said.length} steps, told ${stop.rig[122].braceDir}`);
 }
 
 console.log('4. a floor that swings to and fro');
