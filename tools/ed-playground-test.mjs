@@ -1267,6 +1267,91 @@ check(gv.near.has && Math.abs(gv.near.dv - 13.3) < 1.2, `given from ${gv1(gv.nea
 check(gv.out.prompt === 'talk' && gv.out.has && gv.out.home, 'out of reach with empty hands the button is the talk it was, and the villager keeps the lantern; a reset point puts it back at its place');
 check(gv.shot && await ev(() => __ed.PG.tools.held), 'the lantern between his hand and the villager\'s and time stopped: the picture is of the two, arms out to one another');
 await page.waitForTimeout(400); await shot('10-give'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the give\'s picture');
+
+// ---- 10k. what moves him (the plan's G4, the body's forces): a gust with a rock to stand behind, a belt, a current ----
+// In the yard's north-east corner a gust blows from the east along a strip, 2.2 seconds in every five while he is on it. Standing in it he is blown
+// back at a slow walk's pace, braced, a forearm before his face; crouched he gives less; a jump is carried downwind; behind the rock he is in the lee.
+// South of the strip a belt carries him east at 50: a jolt as he steps on, then the ride, and a jump along it is longer by the belt's speed. In the
+// channel south of the pond the water runs south at 30 and takes a swimmer, afloat or under. (By the game's own steps)
+await ev(() => { __ed.PG.spot('wind'); __ed.game.setView('topdown'); }); await standing(); await station('wind');
+const fw = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, T = 16, R = { forces: M().forces === true, said: [] };
+  const run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  const gale = () => PG.forces.gale.blowing, gust = col => { PG.spot('wind'); run(2); if (col) M().x = col * T + 8; return until(gale); };
+  const hop = () => { const x0 = M().x; I.tap('jump'); for (let i = 0; i < 200; i++) { I.hold('jump', i < 30); run(1); if (i > 10 && M().onGround) break; } I.hold('jump', false); return M().x - x0; };
+  const go = (keys, n) => { keys.forEach(k => I.hold(k, true)); run(40); const x0 = M().x; run(n); keys.forEach(k => I.hold(k, false)); const d = M().x - x0; run(20); return d; };
+  g.setView('topdown');
+  // a gust: standing in it, facing it, from its first step to the next gust
+  const n0 = PG.forces.gale.gusts, W = R.stand = { calm: gust(), wind: PG.forces.wind, x0: M().x }; run(60); const st = M().rigState();
+  Object.assign(W, { half: M().x - W.x0, by: M().forceBy, force: M().force, brace: st.brace, braceBy: st.braceBy, dir: st.braceDir, arm: st.faceArm, carried: M().carried[0] });
+  W.len = 60 + until(() => !gale()); Object.assign(W, { blown: M().x - W.x0, col: M().x / T, still: PG.forces.wind }); run(30); W.rest = M().force; W.next = 30 + until(gale); W.gusts = PG.forces.gale.gusts - n0;
+  // crouched in it; running and sprinting into it, and running with it
+  gust(); I.tap('crouch'); run(30); const xl = M().x, low = !!M().crouch; run(60); R.low = { is: low, half: M().x - xl }; I.tap('crouch'); run(20); R.low.up = !M().crouch;
+  gust(76); R.into = go(['right'], 60); gust(76); R.sprint = go(['right', 'sprint'], 60); gust(81); R.along = go(['left'], 40);
+  // a jump on the spot in the gust
+  gust(); run(20); R.hop = hop();
+  // behind the rock: east from the reset point to it, and there through a gust; then a row north of it, where the lane is open
+  PG.spot('wind'); run(2); I.hold('right', true); const L = R.lee = { n: until(() => M().lee > .9, 600) }; I.hold('right', false); const xr = M().x; run(150);
+  Object.assign(L, { col: xr / T, moved: M().x - xr, lee: M().lee, force: M().force, on: gale(), brace: M().rigState().brace || 0 }); M().y = 24; run(40); R.open = { lee: M().lee, by: M().forceBy, on: gale() };
+  // off the strip the air is still; and a reset point ends a gust
+  gust(); run(30); const O = R.off = { on: gale() }; M().y = 4.5 * T; run(2); O.wind = PG.forces.wind; O.off = !gale(); run(40); O.force = M().force;
+  gust(); run(30); PG.spot('wind'); run(1); R.reset = { wind: PG.forces.wind, off: !gale() };
+  // for the picture: in a gust, facing it, time stopped
+  gust(); run(70); R.shot = gale() && M().rigState().faceArm > .9; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const FWW = await word('now.wind'), FWL = await word('now.lee'), wf = v => (+v).toFixed(1), wf2 = v => (+v).toFixed(2);
+check(fw.forces && fw.stand.calm > 55 && fw.stand.calm < 80 && fw.stand.wind && fw.stand.wind[0] === -180 && fw.stand.wind[1] === 0 && fw.said.includes(FWW), `G4: the yard's new body minds what moves it; on the windy strip the air is still for ${wf2(fw.stand.calm / 120)} of a second, then a gust blows from the east (the map's wind is -180, 0) and the yard says ${FWW}`);
+check(fw.stand.half < -12 && fw.stand.half > -20 && fw.stand.by === 'wind' && fw.stand.force > .8 && Math.abs(fw.stand.carried + 36) < 1, `standing in it he is blown back ${wf(-fw.stand.half)} units in its first half second, then at ${wf(-fw.stand.carried)} a second, a slow walk's pace: pushed at ${wf2(fw.stand.force)} of all a wind can`);
+check(fw.stand.brace > .8 && fw.stand.braceBy === 'wind' && Math.abs(Math.abs(fw.stand.dir) - Math.PI) < .1 && fw.stand.arm > .9, `his figure is told he braces against a wind (${wf2(fw.stand.brace)}) that pushes him straight back, a forearm up before his face (${wf2(fw.stand.arm)})`);
+check(Math.abs(fw.stand.len - 264) < 6 && fw.stand.still === null && fw.stand.rest < .05 && fw.stand.blown < -70 && fw.stand.col > 75.4 && Math.abs(fw.stand.next - 336) < 6 && fw.stand.gusts === 2, `the gust blows ${wf2(fw.stand.len / 120)} seconds and has him ${wf(-fw.stand.blown)} units back, at column ${wf(fw.stand.col)}, clear of the wall at the strip's west end; then ${wf2(fw.stand.next / 120)} seconds of still air, and the next`);
+check(fw.low.is && fw.low.up && fw.low.half < 0 && fw.low.half > fw.stand.half + 5, `crouched he gives ${wf(-fw.low.half)} units in half a second, against ${wf(-fw.stand.half)} standing`);
+check(fw.into > 20 && fw.into < 30 && fw.sprint > fw.into + 10 && fw.along < -38, `running into it he gains ${wf(fw.into)} units in half a second (42.5 in still air) and sprinting ${wf(fw.sprint)}; running with it he covers ${wf(-fw.along)} in a third of a second`);
+check(fw.hop < -40, `a jump on the spot in the gust comes down ${wf(-fw.hop)} units downwind`);
+check(fw.lee.n > 0 && fw.lee.on && fw.lee.lee > .95 && Math.abs(fw.lee.moved) < 3 && fw.lee.force < .05 && fw.lee.brace < .05 && fw.said.includes(FWL), `behind the rock (column ${wf(fw.lee.col)}) the yard says ${FWL}: through the gust he moves ${wf(Math.abs(fw.lee.moved))} and braces against nothing`);
+check(fw.open.on && fw.open.lee < .1 && fw.open.by === 'wind', 'a row north of the rock, where the lane is open, the gust has him again');
+check(fw.off.on && fw.off.wind === null && fw.off.off && fw.off.force < .05 && fw.reset.wind === null && fw.reset.off, 'a step off the strip and the air is still (a map has one wind: the yard sets it by where he is), and a reset point ends a gust');
+check(fw.shot && await ev(() => __ed.PG.tools.held), 'in a gust and time stopped: the picture is of him leaning into it, a forearm before his face');
+await page.waitForTimeout(400); await shot('10-wind'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the wind\'s picture');
+await ev(() => { __ed.PG.spot('belt'); __ed.game.setView('topdown'); }); await standing(); await station('belt');
+const fb = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, map = PG.inYard.map, T = 16, K = PG.forces.belt, R = { said: [], at: map.carryAt((K.c0 + .5) * T, (K.r0 + .5) * T).join(), beside: map.carryAt((K.c0 + .5) * T, (K.r0 - .5) * T).join() };
+  const run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  const hop = () => { const x0 = M().x; I.tap('jump'); for (let i = 0; i < 200; i++) { I.hold('jump', i < 30); run(1); if (i > 10 && M().onGround) break; } I.hold('jump', false); return M().x - x0; };
+  const put = (x, y) => { Object.assign(M(), { x, y, z: 0, vx: 0, vy: 0, facing: 0 }); run(10); }, sp = () => Math.hypot(M().vx, M().vy);
+  g.setView('topdown');
+  // onto it from the reset point: the jolt, then the ride, to its end
+  const S = R.step = { jolt: 0, by: null }; I.hold('right', true); S.n = until(() => M().x >= K.c0 * T, 300); for (let i = 0; i < 40; i++) { run(1); const st = M().rigState(); if ((st.brace || 0) > S.jolt) { S.jolt = st.brace; S.by = st.braceBy; } } I.hold('right', false); run(60);
+  const x0 = M().x; run(60); Object.assign(S, { ride: (M().x - x0) * 2, carried: M().carried.join(), own: sp(), brace: M().rigState().brace || 0 });
+  S.end = until(() => M().carried[0] === 0 && M().x > K.c1 * T, 900); run(60); S.off = { col: M().x / T, v: sp() };
+  // a running jump along it, against the same on the grass beside it; and a run against it
+  const leap = y => { put(K.c0 * T + 4, y); I.hold('right', true); run(45); const d = hop(); I.hold('right', false); run(30); return d; };
+  R.jump = { belt: leap((K.r0 + 1) * T), grass: leap((K.r0 - .5) * T) };
+  put((K.c1 + 1) * T - 4, (K.r0 + 1) * T); I.hold('left', true); run(60); const x1 = M().x; run(60); I.hold('left', false); R.against = M().x - x1; run(20);
+  return R; });
+const FWB = await word('now.on_belt');
+check(fb.at === '50,0' && fb.beside === '0,0' && fb.step.n > 0 && fb.step.jolt > .5 && fb.step.by === 'belt' && fb.said.includes(FWB), `the belt's floor carries east at 50, by the map's table; as he steps onto it his figure is told of the jolt (brace ${wf2(fb.step.jolt)}, by a belt) and the yard says ${FWB}`);
+check(Math.abs(fb.step.ride - 50) < 1 && fb.step.carried === '50,0' && fb.step.own < 1 && fb.step.brace < .1, `standing on it he rides at ${wf(fb.step.ride)} a second with no speed of his own, braced against nothing once he goes as it does`);
+check(fb.step.end > 0 && fb.step.off.v < 1 && fb.step.off.col >= 84 && fb.step.off.col < 84.6, `it sets him down on the grass at its east end (column ${wf(fb.step.off.col)})`);
+check(fb.jump.belt > fb.jump.grass + 24 && fb.jump.belt < fb.jump.grass + 34, `a running jump along it flies ${wf(fb.jump.belt)} units against ${wf(fb.jump.grass)} on the grass beside it: he leaves it with its speed`);
+check(fb.against < -14 && fb.against > -21, `running against it he makes ${wf(-fb.against)} units in half a second (42.5 on grass)`);
+await ev(() => { __ed.PG.spot('current'); __ed.game.setView('topdown'); }); await standing(); await station('current');
+const fc = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, map = PG.inYard.map, T = 16, K = PG.forces.stream, R = { said: [], at: map.carryAt((K.c0 + 2.5) * T, (K.r0 + 2.5) * T).join(), pond: map.carryAt((K.c0 + 2.5) * T, (K.r0 - 2.5) * T).join() };
+  const run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  g.setView('topdown'); for (let i = 0; i < 600 && PG.said; i++) g.advance(1 / 120);   // (the belt's last word is off the screen before this station's are listened for)
+  // in from the west shore, and the stick let go
+  I.hold('right', true); R.in = until(() => !!M().swimming && M().x > (K.c0 + 1.5) * T, 600); I.hold('right', false); run(40);
+  const y0 = M().y; run(120); const st = M().rigState(); R.drift = { d: M().y - y0, carried: M().carried.join(), by: M().forceBy, force: M().force, swims: !!M().swimming, brace: st.brace || 0, braceBy: st.braceBy };
+  // against it
+  I.hold('up', true); run(60); const y1 = M().y; run(120); I.hold('up', false); R.against = M().y - y1;
+  // under the surface, the same
+  M().y = (K.r0 + .5) * T; run(10); I.hold('crouch', true); run(150); const y2 = M().y, z = M().z; run(120); R.under = { z, d: M().y - y2, uw: M().underwater > 1 }; I.hold('crouch', false); R.up = until(() => !(M().underwater > 0), 600);
+  // left to it: it sets him on the sand at the channel's south end
+  R.out = { n: until(() => !M().swimming && M().onGround, 1500) }; run(60); Object.assign(R.out, { row: M().y / T, carried: M().carried.join(), v: Math.hypot(M().vx, M().vy) });
+  return R; });
+const FWC = await word('now.current');
+check(fc.at === '0,30' && fc.pond === '0,0' && fc.in > 0 && fc.said.includes(FWC), `the channel's water runs south at 30, cell by cell (the pond north of it is still); as he swims in from the west shore the yard says ${FWC}`);
+check(fc.drift.swims && Math.abs(fc.drift.d - 30) < 1 && fc.drift.carried === '0,30' && fc.drift.by === 'water' && fc.drift.force > .3 && fc.drift.braceBy === 'water', `afloat with the stick let go it carries him ${wf(fc.drift.d)} units south in a second: pushed by water at ${wf2(fc.drift.force)}, and his figure is told so`);
+check(fc.against < -8 && fc.against > -18, `swimming north against it he makes ${wf(-fc.against)} units in a second`);
+check(fc.under.uw && fc.under.z < -30 && Math.abs(fc.under.d - 30) < 1 && fc.up >= 0, `under the surface (${wf(fc.under.z)}) it carries him the same, ${wf(fc.under.d)} in a second`);
+check(fc.out.n > 0 && fc.out.row > 18.9 && fc.out.row < 19.4 && fc.out.carried === '0,0' && fc.out.v < 1 && !fc.said.includes(FWB), `left to it he is set on the sand at the channel's south end (row ${wf(fc.out.row)}), on his feet and still`);
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
