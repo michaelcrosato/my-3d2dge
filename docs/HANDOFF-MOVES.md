@@ -1339,6 +1339,14 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
   brawler's (the yard's four: `iso`, `threequarter`, `topdown`, `brawler`; side-on is the side course's) and turns;
   slow motion; the body at its real size, and as a black silhouette. A move that reads in one view only is not done
   (Grok).
+  *Built (#NNN):* O is the ring: the yard's view goes to the next of its four every two and a half seconds of the
+  game's time and turns an eighth each time round (`toolRing`, `ringStep`), a line under the place's name saying where
+  it is; off, the view and its turn are as they were. In the south field a figure eight is drawn on the ground
+  (`EIGHT`: two rings of 44, 553 round): with the ring on and the stick let go he runs it by himself (`ringRun`), a
+  sprint with its button, a walk with the walk key, and the stick takes him back. B draws him as a black shape
+  (`toolShade`: the figure's own picture filled as it is drawn), in both places and both versions. The slow motion is
+  B12's and runs under the ring; the body is at the game's own scale in every view. Each has a row of the menu. Its
+  address is `#playground/yard/<hero>/new/ring`.
 - **Starting again at once**: a reset point by each station, and stamina, injury, a carried weight and the speed of
   approach set without playing for them.
 
@@ -1639,6 +1647,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **B3, in the playground** (what #409 asks of it: something held in the left hand while the right does another):
   #417, its account; it went in with #418. No switch of the engine's. In the playground: the bench's `pgLamp` and
   `pgWave`.
+- **The bigger playground, the camera ring** (the second of its three tools): #NNN. No switch. In the playground: O
+  and B, two rows of the menu, `#playground/yard/wanderer/new/ring`.
 - **The bigger playground, the measured wall** (the first of its three tools): #416, its account; it went in with
   #418. No switch. In the playground: `#playground/yard/wanderer/new/measure`, in ten new rows south of the yard.
 - **E4, station** (what #394 asks of the playground): #414. The switch: `ladders` on the yard's new body
