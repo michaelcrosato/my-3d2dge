@@ -124,9 +124,10 @@ change at a release (`CLAUDE.md`).
 4. **Written down once** (the owner's pass for agents, 2026-12-18: each move used to be described in full in four places,
    and an agent had to read past all of it). The whole of it goes in **its section's header in the engine**: what it does,
    its options and their numbers, what to read, what wins over it, an example. A doc comment for every public name gives
-   the index its lines. The card (`API.md`, Movement and physics) gets **one line, at most 200 characters**: the option,
-   what the body does then, what to read, its section. **The guide (`AI_GUIDE.md`) gets nothing**: what it says of the bodies
-   is going, since the headers say it. Beside those, only where the item changes what they are for: the clip card
+   the index its lines (a field the section reads is there too, with the header's sentence for it). The card (`API.md`,
+   Bodies) gets **one row of the Mover's or the Platformer's table**: the option, what the body does then in a short
+   sentence, what to read, the section; a check fails when the row names what the engine hasn't. **The guide (`AI_GUIDE.md`)
+   gets nothing**: the bodies' part of it has gone into the headers. Beside those, only where the item changes what they are for: the clip card
    (`docs/CLIPS.md`), `docs/CHARACTERS.md` and the BODY CONTRACT, `docs/CONTROLS.md` (Part F), Emberdeep's `DESIGN.md`
    (The playground: a line); and your line in [Progress](#progress).
 5. **Judged by the owner**, on 52in1, in the playground's new version. A build reaches 52in1 by hand, never on a
@@ -952,7 +953,7 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   its phone's list, and the census's count. In the engine:
   the presets
   (and, by hand, the agent edition's), the actions' names for the Controls screen (the engine names 22; `twirl`,
-  `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`, `AI_GUIDE.md`,
+  `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`,
   `docs/STANDARD-FEATURES.md` and the table by genre in `docs/CONTROLS.md`.
 - **The owner's play test of the standard** on real devices is still open (`git show c90d6af:docs/HANDOFF-CONTROLS.md`): this part
   changes the third-person row before it has been played.

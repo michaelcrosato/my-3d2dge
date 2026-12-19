@@ -37,7 +37,7 @@ E.Tally = Tally;
   its rules, in about 1,500 tokens (a size to aim at, never a limit: D252). Its fenced examples run in `contract-test` (and in `agent-test` on the
   agent edition when it loads after it).
 - **The code** sits at the first column inside the wrapper, as the core's does, with a doc comment on every public name
-  (`node tools/api-index.mjs --missing` lists those without). It uses only the core's public API: `doctrine-check`
+  (`node tools/api-index.mjs --missing` lists those without). It uses only the core's public API: `quick-check`
   fails on a core-private name (`._x`).
 - **The rules of the engine hold:** time only from `dt` and the game's clocks, randomness only from `E.rng` or
   `Math.random`, no dependencies, no binaries, no network, opt-in behavior, and the names agents already know.

@@ -3,7 +3,7 @@
 //      on the agent edition AND on the full engine (games written for it must run unchanged on the full engine)
 //   2. a coverage scene drives every rig option, pose, move, view, tile kind and kit for runtime errors, on both engines
 //   3. its public API is a subset of the full engine's (every name it offers exists there too)
-//   4. the store it points to (its "More" section, and the same in the full engine, API.md and AI_GUIDE.md): every path
+//   4. the store it points to (its "More" section, and the card's, API.md): every path
 //      named exists, and its recipe works: the ledger search, the cut of a curated clip and a motion-capture take into a
 //      set of its own, and both clips playing on the agent edition's Humanoid
 //   5. the modules (engine/modules/) that load after it: each, after the agent edition, runs its manual's examples there
@@ -191,9 +191,8 @@ if (!only) {
   console.log('4. the store it points to: every path named exists, and the clip recipe works');
   // the sections that point outside the engine files, from each place an agent reads
   const cut = (text, from, to) => { const i = text.indexOf(from); if (i < 0) return null; const j = text.indexOf(to, i + from.length); return text.slice(i, j < 0 ? undefined : j); };
-  const FULLSRC = readFileSync(FULL, 'utf8'), API = readFileSync(join(root, 'API.md'), 'utf8'), GUIDE = readFileSync(join(root, 'AI_GUIDE.md'), 'utf8');
-  const more = [['agent header', cut(header, '## More, outside this file', '\u0000')], ['full engine header', cut(FULLSRC, ' * MORE, outside this file', ' */')],
-    ['API.md', cut(API, '## More: animation and examples', '\n## ')], ['AI_GUIDE.md', cut(GUIDE, '## Where to find more', '\n## ')]];
+  const API = readFileSync(join(root, 'API.md'), 'utf8');
+  const more = [['agent header', cut(header, '## More, outside this file', '\u0000')], ['API.md', cut(API, '## More: animation and examples', '\n## ')]];
   let named = 0;
   for (const [where, text] of more) {
     if (!text) { fail('pointers', where + ' has no section pointing to the store'); continue; }
@@ -229,7 +228,7 @@ if (!only) {
     }, clips);
     await p.close();
     for (const m of moved.concat(errors)) fail('pointers', m);
-    if (!moved.length && !errors.length) console.log('  ok   ' + named + ' paths named in 4 places exist; the ledger search, the cut (' + clips.join(', ') + ') and both clips on the agent edition work');
+    if (!moved.length && !errors.length) console.log('  ok   ' + named + ' paths named in 2 places exist; the ledger search, the cut (' + clips.join(', ') + ') and both clips on the agent edition work');
   }
 }
 // a module that loads after the agent edition (its manual says so) runs there: the agent edition, the modules it needs, then
