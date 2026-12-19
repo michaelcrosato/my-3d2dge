@@ -145,7 +145,7 @@ function advice(ed, file) {
   const map = (E, t) => new E.TileMap({ rows: ['###', '#.#', '###'], legend: { '#': 1 }, types: { 1: t } });
   const WRONG = [
     ['a mover\'s option', E => new E.Mover({ climAny: true }), 'did you mean climbAny'], ['one a later section reads', E => new E.Mover({ hilSlide: true }), 'did you mean hillSlide'],
-    ['a platformer\'s, by another engine\'s name', E => new E.Platformer({ doubleJump: true }), 'did you mean airJumps'], ['a body\'s', E => new E.Body({ radius: 5 }), 'did you mean r?'],
+    ['a call given as an option', E => new E.Mover({ knock: true }), 'a call and no option'], ['a platformer\'s, by another engine\'s name', E => new E.Platformer({ doubleJump: true }), 'did you mean airJumps'], ['a body\'s', E => new E.Body({ radius: 5 }), 'did you mean r?'],
     ['a game\'s', E => new E.Game({ rez: 'ps1' }), 'did you mean res'], ['a menu\'s', E => new E.Menu(new E.Game(), ['A'], { onSelect() {} }), 'did you mean onPick'], ['a path\'s, and what it has', E => new E.Path([[0, 0], [9, 9]], { loop: true }), 'It has: closed, smooth'],
     ['a figure\'s', E => new E.Humanoid({ outfitt: 'robe' }), 'did you mean outfit'], ['an outfit', E => new E.Humanoid({ outfit: 'dress' }), 'shirt, tunic, robe, coat'], ['hair', E => new E.Humanoid({ hair: 'ponytale' }), 'did you mean ponytail'],
     ['a hat', E => new E.Humanoid({ hat: 'wizard' }), 'is none'], ['a color\'s name', E => new E.Humanoid({ colors: { shirt: '#f00' } }), 'did you mean cloth'], ['a pose', E => new E.Humanoid({}).update(.01, { pose: 'dance' }), 'is none'],

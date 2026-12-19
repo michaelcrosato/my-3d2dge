@@ -336,6 +336,7 @@ const advise = (name, o, C, { whole = false, from = 'o' } = {}) => {
   if (!BUILDING || !o) return;
   for (const k in o) {
     const id = name + '.' + k; if (_judged.has(id)) continue; _judged.add(id);
+    if (from === 'this' && typeof C.prototype[k] === 'function' && typeof o[k] !== 'function') { warn(id, name + ' has ' + k + '() already, a call and no option: ' + k + ': ' + String(o[k]) + ' takes its place, and the call is gone'); continue; }
     const K = knows(C), mine = K.off[from] || new Set(); if (K.all.has(k) || (!whole && /[A-Z\d]$/.test(k))) continue;   // (hurtT, wave2: a game's own)
     const other = K.all.has(OTHERWISE[k]) ? OTHERWISE[k] : near(k, mine, whole ? 2 : 1);
     if (other) warn(id, name + ' has no "' + k + '": did you mean ' + other + '?');
