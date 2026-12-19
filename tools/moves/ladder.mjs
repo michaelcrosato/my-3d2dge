@@ -1,4 +1,4 @@
-// Ladders in the ground views (engine/my-3d2dge.js, section 17ab: an E.Mover climbs a ladder; E.Platformer says its
+// Ladders in the ground views (engine/my-3d2dge.js, section 19b: an E.Mover climbs a ladder; E.Platformer says its
 // ladder's rungs), each case scripted with no browser, at the engine's own 120 steps a second.
 //   1. asked for nothing, it is what it was: a body with no ladders, or an empty list, runs the same and says nothing
 //   2. getting on from the foot: the stick held into it takes hold; where it hangs and how it faces; the rig's words
@@ -68,7 +68,7 @@ const last = R => R.log[R.log.length - 1], when = (R, f) => { const l = R.log.fi
 const held = (z = 20, more = {}) => Object.assign({ at: [HX, 104, z], air: true, v: [20, 0, 0] }, more);
 const IN = [1, 0], AWAY = [-1, 0];
 
-console.log('\nLadders in the ground views: a mover climbs a ladder (engine/my-3d2dge.js, section 17ab)\n');
+console.log('\nLadders in the ground views: a mover climbs a ladder (engine/my-3d2dge.js, section 19b)\n');
 
 // ---------------------------------------------------------------------------------------------------------------
 console.log('1. asked for nothing, it is what it was');

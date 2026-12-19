@@ -161,7 +161,7 @@ console.log('6. what turns');
   }
   check('in every view the turned head is drawn differently, and only at the head', !far.length && !none.length, far.concat(none.map(n => 'no change in ' + n)).join('; ') || `nothing changes further than ${f2(Math.max(...reaches))} head radii from the head's middle`);
   // every head there is, turned every way: drawn without an error and without a number that isn't one
-  const HEADS = [{ hair: 'short' }, { hair: 'spiky' }, { hair: 'long' }, { hair: 'ponytail' }, { hair: 'bald' }, { hood: true }, { hat: 'cap' }, { hat: 'helmet' }, { hat: 'crown' }, { hat: 'wizard' }, { skeleton: true }, { style: 'classic' }, { build: 'chibi' }, { cape: true, weapon: 'sword' }];
+  const HEADS = [{ hair: 'short' }, { hair: 'spiky' }, { hair: 'long' }, { hair: 'ponytail' }, { hair: 'bald' }, { hood: true }, { hat: 'cap' }, { hat: 'helmet' }, { hat: 'crown' }, { hat: 'pointed' }, { skeleton: true }, { style: 'classic' }, { build: 'chibi' }, { cape: true, weapon: 'sword' }];
   let n = 0; const wrong = [];
   for (const h of HEADS) for (const v of VIEWS) for (const L of [{ yaw: YAW, pitch: UP }, { yaw: -YAW, pitch: -DOWN }, { yaw: .3, pitch: UP }, { yaw: -YAW }]) {
     try {

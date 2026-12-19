@@ -1,4 +1,4 @@
-// Stumbling and catching it (engine/my-3d2dge.js, section 17ad: E.Mover's stumble): a curb met at a sprint, a hard
+// Stumbling and catching it (engine/my-3d2dge.js, section 19d: E.Mover's stumble): a curb met at a sprint, a hard
 // landing on the move or the game's trip() pitches the body forward, and the run goes on. Each case scripted with no
 // browser, at the engine's own 120 steps a second.
 //   1. asked for nothing, it is what it was: without stumble a curb stops a sprint dead, a landing is its own, trip()
@@ -52,7 +52,7 @@ const fine = R => !R.err && R.nan === 0 && R.wall === 0 && warns.length === 0, w
 const when = (R, f) => { const l = R.log.find(f); return l ? l.i : -1; }, last = R => R.log[R.log.length - 1], count = (R, f) => R.log.filter(f).length;
 const SPR = () => ({ move: [1, 0], sprint: true }), WALK = () => ({ move: [1, 0] });
 
-console.log('\nStumbling and catching it (engine/my-3d2dge.js, section 17ad)\n');
+console.log('\nStumbling and catching it (engine/my-3d2dge.js, section 19d)\n');
 
 // ---------------------------------------------------------------------------------------------------------------
 console.log('1. asked for nothing, it is what it was');

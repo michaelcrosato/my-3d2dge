@@ -2,7 +2,7 @@
 // its modules (engine/modules/<name>.js: one general system each, in a file of its own that loads after the core;
 // engine/modules/README.md says how one is written). Every tool that runs the engine, or reads its manuals, takes them
 // from here, so they all see the same engine: the build, contract-test, standard-test, agent-test, api-index,
-// assets-test, doctrine-check, modules-test and kits-test.
+// assets-test, quick-check, modules-test and kits-test.
 // A module's header (/*! ... */) is its manual. Its first lines say what it is, which editions it loads after and which
 // modules it needs:
 //   my-3D2dge module ARCADE v0.60.0: the coin-op's frame: scores, lives, credits, turns, the attract mode
@@ -25,7 +25,7 @@ const read = f => readFileSync(isAbsolute(f) ? f : join(root, f), 'utf8');
 /** a source's manual: its header comment (/*! ... *\/), as written; '' without one */
 export const manualOf = src => { const m = /^\/\*![\s\S]*?\*\//.exec(src); return m ? m[0] : ''; };
 /** a manual's fenced examples (```js name ... ```): [{ name, code }] (an unnamed one is #1, #2, ...) */
-export const examplesOf = text => [...text.matchAll(/```js( \w+)?\n([\s\S]*?)\n```/g)].map((m, i) => ({ name: (m[1] || '').trim() || '#' + (i + 1), code: m[2] }));
+export const examplesOf = text => [...text.matchAll(/```js( [\w-]+)?\n([\s\S]*?)\n```/g)].map((m, i) => ({ name: (m[1] || '').trim() || '#' + (i + 1), code: m[2] }));
 
 /** every module, by name: { name, file (from the repository's root), src, manual, about, editions: ['full', 'agent'?],
  *  needs: [names] }. A module's name is its file's; MY3D2DGE_MODULES adds folders */

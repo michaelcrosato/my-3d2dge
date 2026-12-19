@@ -1,4 +1,4 @@
-// Going into water (engine/my-3d2dge.js, section 17ac: E.Mover's and E.Platformer's plunge): feet first or in a steep
+// Going into water (engine/my-3d2dge.js, section 19c: E.Mover's and E.Platformer's plunge): feet first or in a steep
 // dive a body goes in straight, in a flat dive it belly-flops, and each becomes the swim. Each case scripted with no
 // browser, at the engine's own 120 steps a second.
 //   1. asked for nothing, it is what it was: without plunge every way in is the swim at once, with no word of it
@@ -46,7 +46,7 @@ const when = (R, f) => { const l = R.log.find(f); return l ? l.i : -1; }, last =
 const JUMP = i => ({ move: [1, 0], jumpPressed: i === 20 }), DIVE = i => ({ move: [1, 0], sprint: true, jumpPressed: i === 14, divePressed: i === 24 });
 const SHORE = { at: [571, 0] }, FLAT = i => ({ move: [-1, 0], sprint: true, divePressed: i === 44 }), WADE = () => ({ move: [-1, 0] });
 
-console.log('\nGoing into water: feet first, in a dive, flat on its belly (engine/my-3d2dge.js, section 17ac)\n');
+console.log('\nGoing into water: feet first, in a dive, flat on its belly (engine/my-3d2dge.js, section 19c)\n');
 
 // ---------------------------------------------------------------------------------------------------------------
 console.log('1. asked for nothing, it is what it was');
