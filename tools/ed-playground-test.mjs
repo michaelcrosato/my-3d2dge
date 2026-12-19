@@ -43,7 +43,10 @@
 //      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once;
 //      E4, the ladders: up one and over its top, back down it, the slide, the leap to the one across, a sprint off the top;
 //      the bigger playground's measured wall: a step, a jump onto, a pull up, a hang and a climb, and a lip out of reach;
-//      E5, at the bank: into the water feet first, in a clean dive, in a belly flop)
+//      E5, at the bank: into the water feet first, in a clean dive, in a belly flop; G1, the kerb and the wire: a sprint trips
+//      up onto the kerb and goes on, a run stops at it, the wire trips a run from either side, a walk and a jump pass it, and off
+//      the drop garden's third top the landing is a stumble; G5, the coals, the brazier and the pool: hops from foot to foot
+//      at a run and a walk, no standing on them, a jump clear, on fire he runs and the pool puts him out)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -80,6 +83,11 @@
 //      bench's cut by a hit comes round to a stand, no joint leaping, and the skeleton's lines say CARRY the while; the
 //      captured moves that begin while he is still slowing play all the same (the hard landing, the reach at the lever,
 //      the listening); and a turn about on the side course is carried too
+//   19. the camera ring and the black shape (the bigger playground's second tool): O sends the view round the yard's
+//      four, one every two and a half seconds, an eighth of a turn each time round; the stick let go he runs the figure
+//      eight by himself, the stick takes him back, sprint and the walk key set his pace; the ring and the four views
+//      give way to each other, and off the view is as it was; B draws him black, by the screen's own pixels; the
+//      menu's two rows; in the game version the ring turns and nobody runs him; the side course has the shape alone
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -291,7 +299,7 @@ how = await howto('gamepad');
 check(how.length === 3 && how.every(l => !/\{key:|\[\s*\]|(,| or| and)\s*$|\s{2,}/.test(l)) && how.some(l => /stick$/.test(l)), `on a pad three, none with a hole where the twirl has no button (${how.join(' | ')})`);
 await shot('5-side'); await page.keyboard.press('Escape'); await menuOpen();
 rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(rows.length === 10 && /YARD/.test(rows[2]) && rows.includes('SLOW MOTION') && rows.includes('SKELETON'), `the side course's menu has no version row, goes to the yard, and has the slow motion's row (${rows.join(' | ')})`);
+check(rows.length === 11 && /YARD/.test(rows[2]) && rows.includes('SLOW MOTION') && rows.includes('SKELETON') && rows.includes('BLACK SHAPE'), `the side course's menu has no version row, goes to the yard, and has the slow motion's row (${rows.join(' | ')})`);
 for (let i = 0; i < rows.length - 1; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); }
 await page.keyboard.press('Enter');
 await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery again');
@@ -930,6 +938,72 @@ check(WP[40] && WP[40].jump.up >= 0 && WP[40].jump.seen.includes('climbUp') && !
 check(WP[68] && WP[68].jump.up >= 0 && WP[68].jump.seen.includes('hang') && WP[68].jump.seen.includes('climbUp'), `at the 68 he catches it by his hands, hangs, and climbs (${WP[68] && WP[68].jump.seen.join(', ')})`);
 check(WP[84] && WP[84].jump.up < 0 && WP[84].walk < 0, 'and the 84 is out of reach');
 await page.waitForTimeout(500); await shot('10-measure'); await ev(() => { __ed.game.setView('topdown'); }); await standing();
+// G1's two stations, the kerb and the wire (what #401 asks of the playground; the yard's new body is made with stumble: the engine's
+// section 19d). A sprint at the kerb trips him up onto it and he is sprinting again by its far end; a run stops at it. The wire past it
+// trips him at a run, from either side, and twangs; a walk steps over it and a held jump clears it. And off the drop garden's third top
+// at a run the landing is a stumble, off its second it is not. (By the game's own steps, as the measured wall's)
+await station('kerb'); await station('wire');
+const kerb = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, K = PG.kerb, rel = () => { for (const k of ['right', 'left', 'down', 'sprint', 'walk', 'jump']) I.hold(k, false); }, R = {};
+  g.setView('topdown');
+  // go(o): from a station's reset point (or put at o.x, o.y, o.z), a key held n steps or until he is past o.until: what began a stumble and where, how many steps it lasted,
+  // his lowest speed in it, the steps the wire twanged, the step he first stood on the kerb, the words risen over him, and where and how fast he ended
+  const go = o => { rel(); PG.spot(o.spot || 'kerb'); for (let i = 0; i < 24; i++) g.advance(1 / 120); if (o.x) Object.assign(M(), { x: o.x, y: o.y || M().y, z: o.z || 0, vx: 0, vy: 0, vz: 0, facing: o.f || 0 }); for (let i = 0; i < 12; i++) g.advance(1 / 120);
+    const r = { by: null, at: 0, st: 0, low: 999, twang: 0, top: -1, said: [] }; I.hold(o.dir || 'right', true); if (o.sprint) I.hold('sprint', true); if (o.walk) I.hold('walk', true);
+    for (let i = 0; i < o.n && !(o.until && M().x > o.until); i++) { if (o.jump) I.hold('jump', Math.abs(K.wire.x - M().x) < 30); g.advance(1 / 120); const m = M(); if (m.stumbled && !r.by) { r.by = m.stumbled; r.at = m.x; } if (m.stumbling > 0) { r.st++; r.low = Math.min(r.low, Math.hypot(m.vx, m.vy)); }
+      if (PG.kerb.wire.t > 0) r.twang++; if (r.top < 0 && m.onGround && Math.abs(m.z - K.h) < .5) r.top = i; if (PG.said && !r.said.includes(PG.said)) r.said.push(PG.said); }
+    r.x = M().x; r.y = M().y; r.sp = Math.hypot(M().vx, M().vy); rel(); return r; };
+  R.k = K; R.on = M().stumble === true;
+  R.sprint = go({ sprint: true, n: 400, until: K.x1 - 6 }); R.run = go({ n: 300 });
+  R.wireRun = go({ spot: 'wire', n: 260 }); R.wireWalk = go({ spot: 'wire', walk: true, n: 400, until: K.wire.x + 24 }); R.wireJump = go({ spot: 'wire', jump: true, n: 200 }); R.wireWest = go({ spot: 'wire', x: K.wire.x + 70, dir: 'left', f: Math.PI, n: 160 });
+  R.drop48 = go({ spot: 'drops', x: 51 * 16, y: 24, z: 48, f: Math.PI / 2, dir: 'down', n: 300 }); R.drop24 = go({ spot: 'drops', x: 53 * 16, y: 24, z: 24, f: Math.PI / 2, dir: 'down', n: 300 });
+  // for the picture: over the wire at a run, time stopped a tenth of a second after it trips him
+  rel(); PG.spot('wire'); for (let i = 0; i < 24; i++) g.advance(1 / 120); I.hold('right', true); let t = -1; for (let i = 0; i < 240 && t < 12; i++) { g.advance(1 / 120); if (M().stumbling > 0) t++; } rel(); R.shot = t >= 12; if (R.shot) PG.tool('step');
+  return R; });
+const WK = { curb: await word('now.stumble.curb'), landing: await word('now.stumble.landing'), trip: await word('now.stumble.trip') };
+check(kerb.on && kerb.k.h === 6 && kerb.sprint.by === 'curb' && kerb.sprint.top >= 0 && kerb.sprint.st >= 50 && kerb.sprint.low < 75 && kerb.sprint.sp > 110 && kerb.sprint.said.includes(WK.curb), `G1: a sprint at the kerb trips him up onto it (${WK.curb}); his speed dips to ${kerb.sprint.low.toFixed(0)} and he is sprinting again by its far end (${kerb.sprint.sp.toFixed(0)} units a second)`);
+check(!kerb.run.by && kerb.run.top < 0 && kerb.run.x < kerb.k.x0 && kerb.run.x > kerb.k.x0 - 8 && kerb.run.sp < 5, `at a run the kerb stops him, as it did (at ${kerb.run.x.toFixed(0)}, the kerb's face at ${kerb.k.x0})`);
+check(kerb.wireRun.by === 'trip' && Math.abs(kerb.wireRun.at - kerb.k.wire.x) < 4 && kerb.wireRun.st >= 50 && kerb.wireRun.twang > 30 && kerb.wireRun.x > kerb.k.wire.x + 60 && kerb.wireRun.said.includes(WK.trip), `the wire trips him at a run, the way he goes, and twangs (${WK.trip}; he stumbles on ${(kerb.wireRun.x - kerb.k.wire.x).toFixed(0)} units past it)`);
+check(!kerb.wireWalk.by && kerb.wireWalk.x > kerb.k.wire.x + 20 && !kerb.wireJump.by && kerb.wireJump.x > kerb.k.wire.x + 20 && !kerb.wireWalk.twang && !kerb.wireJump.twang, 'a walk steps over the wire, and a held jump clears it');
+check(kerb.wireWest.by === 'trip' && kerb.wireWest.x < kerb.k.wire.x, 'and it trips him from its far side as well');
+check(kerb.drop48.by === 'landing' && kerb.drop48.st >= 50 && kerb.drop48.said.includes(WK.landing) && !kerb.drop24.by, `off the drop garden's third top at a run he lands and stumbles on (${WK.landing}); off its second he runs on`);
+check(kerb.shot && await ev(() => __ed.PG.tools.held), 'a tenth of a second after the wire trips him, time stopped: the picture is of the straight, the kerb behind him and the wire twanging');
+await page.waitForTimeout(400); await shot('10-kerb-wire'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the wire\'s picture');
+await ev(() => { __ed.PG.spot('kerb'); __ed.game.setView('topdown'); }); await standing();
+// G5's station, the coals, the brazier and the pool (what #403 asks of the playground; the yard's new body is made with hotGround: the engine's
+// section 19e). On the coals a foot snaps up and he hops, each landing the next hop on the other foot, at a run and at a walk; set down on them he
+// cannot stand; a jump pressed there is a whole jump, clear of them. A touch of the brazier sets him on fire: he runs and cannot stop, and the
+// pool puts him out; left to himself he runs on the way he faces until it burns out. (By the game's own steps)
+await station('coals');
+const hot = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, C = PG.coals, B = C.brazier, rel = () => { for (const k of ['right', 'left', 'up', 'down', 'sprint', 'walk', 'jump']) I.hold(k, false); };
+  const inBed = m => m.x > C.bed.x0 && m.x < C.bed.x1 && m.y > C.bed.y0 && m.y < C.bed.y1, put = o => { rel(); PG.spot('coals'); for (let i = 0; i < 24; i++) g.advance(1 / 120); if (o) Object.assign(M(), { z: 0, vx: 0, vy: 0, vz: 0 }, o); for (let i = 0; i < 12; i++) g.advance(1 / 120); };
+  const R = { c: C, on: M().hotGround === true, floor: PG.inYard.map.floorAt(C.bed.x0 + 8, C.bed.y0 + 8), water: PG.inYard.map.floorAt(C.pool.x0 + 8, C.pool.y0 + 8) }; g.setView('topdown');
+  // across the bed from its reset point: the hops the coals cost, the foot snatched up each time, the steps his feet were on them, how high he went, the words risen over him
+  const cross = o => { put(); const s0 = PG.coals.stings, r = { hops: 0, feet: [], stood: 0, peak: 0, said: [] }; I.hold('right', true); if (o.walk) I.hold('walk', true); let foot = 0, jumped = false;
+    for (let i = 0; i < o.n && M().x < C.bed.x1 + 12; i++) { if (o.jump) { const m0 = M(), over = m0.x > C.bed.x0 + 4; I.hold('jump', (over && !jumped) || (jumped && !m0.onGround && m0.vz > 0)); if (over && m0.onGround) jumped = true; }
+      g.advance(1 / 120); const m = M(); if (m.stung) r.hops++; if (m.hotFoot && m.hotFoot !== foot) { foot = m.hotFoot; r.feet.push(foot); } if (inBed(m)) { if (m.onGround) r.stood++; r.peak = Math.max(r.peak, m.z); } if (PG.said && !r.said.includes(PG.said)) r.said.push(PG.said); }
+    rel(); return Object.assign(r, { x: M().x, stings: PG.coals.stings - s0, foot: M().hotFoot || 0, burning: !!M().burning }); };
+  R.run = cross({ n: 500 }); R.walk = cross({ walk: true, n: 900 }); R.jump = cross({ jump: true, n: 400 });
+  put({ x: (C.bed.x0 + C.bed.x1) / 2, y: (C.bed.y0 + C.bed.y1) / 2 }); R.stand = { hops: 0, ground: 0 }; for (let i = 0; i < 240; i++) { g.advance(1 / 120); if (M().stung) R.stand.hops++; if (M().onGround) R.stand.ground++; } R.stand.in = inBed(M());
+  // the brazier: walked into from its east; alight, he is steered to the pool (in the top-down view the stick is the world's)
+  put({ x: B.x + 30, y: B.y, facing: Math.PI }); I.hold('left', true); R.fire = { lit: -1, out: -1, slow: 0, said: [] }; const px = (C.pool.x0 + C.pool.x1) / 2, py = (C.pool.y0 + C.pool.y1) / 2;
+  for (let i = 0; i < 900 && R.fire.out < 0; i++) { const m = M(), F = R.fire; if (F.lit < 0 && m.burning) { F.lit = i; rel(); } if (F.lit >= 0) { const dx = px - m.x, dy = py - m.y; I.hold('right', dx > 6); I.hold('left', dx < -6); I.hold('down', dy > 6); I.hold('up', dy < -6); if (i > F.lit + 12 && Math.hypot(m.vx, m.vy) < 20 && !m.swimming) F.slow++; if (!m.burning) F.out = i; }
+    g.advance(1 / 120); if (PG.said && !F.said.includes(PG.said)) F.said.push(PG.said); }
+  rel(); R.fire.wet = !!M().swimming; R.fire.secs = (R.fire.out - R.fire.lit) / 120;
+  // alight with the stick let go, on open ground: he runs on the way he faces until it burns out
+  put({ x: 300, y: 456, facing: 0 }); M().burning = B.secs; R.alone = { steps: 0, x0: M().x }; for (let i = 0; i < 600; i++) { g.advance(1 / 120); if (M().burning) R.alone.steps++; } R.alone.ran = M().x - R.alone.x0;
+  // for the picture: set down on the coals in the three-quarter view, time stopped at the top of a hop
+  put({ x: (C.bed.x0 + C.bed.x1) / 2, y: (C.bed.y0 + C.bed.y1) / 2 }); g.setView('threequarter'); R.shot = false; for (let i = 0; i < 240 && !R.shot; i++) { g.advance(1 / 120); R.shot = !!M().hotFoot && M().z > 4; } if (R.shot) PG.tool('step');
+  return R; });
+const WH = { foot: await word('now.hot_foot'), fire: await word('now.burning') };
+check(hot.on && hot.floor === 'hot' && hot.water === 'deep' && hot.run.hops >= 4 && hot.run.feet.every((f, i) => i === 0 || f === -hot.run.feet[i - 1]) && hot.run.stood === hot.run.hops && hot.run.stings === hot.run.hops && hot.run.x > hot.c.bed.x1 && hot.run.said.includes(WH.foot) && !hot.run.burning, `G5: a run across the coals is ${hot.run.hops} hops from foot to foot (${WH.foot}), his feet on them for one step each, and he is over and not alight`);
+check(hot.walk.hops > hot.run.hops && hot.walk.stood === hot.walk.hops && hot.walk.x > hot.c.bed.x1, `a walk across is more of them (${hot.walk.hops}): the hops are his pace's`);
+check(hot.stand.hops >= 6 && hot.stand.ground === hot.stand.hops && hot.stand.in, `set down in the middle with the stick let go he cannot stand: ${hot.stand.hops} hops in two seconds, where he was put`);
+check(hot.jump.peak > 25 && hot.jump.stings < hot.run.stings, `a jump pressed on the coals is a whole jump (${hot.jump.peak.toFixed(0)} high) and costs fewer hops (${hot.jump.stings})`);
+check(hot.fire.lit >= 0 && hot.fire.out > hot.fire.lit && hot.fire.wet && hot.fire.secs < hot.c.brazier.secs - .2 && hot.fire.slow === 0 && hot.fire.said.includes(WH.fire), `a touch of the brazier sets him on fire (${WH.fire}): he never slows, and steered into the pool he is out after ${hot.fire.secs.toFixed(1)} seconds, swimming`);
+check(hot.alone.steps >= 355 && hot.alone.steps <= 362 && hot.alone.ran > 200, `alight with the stick let go he runs on the way he faces, ${hot.alone.ran.toFixed(0)} units, and it burns out in three seconds`);
+check(hot.shot && await ev(() => __ed.PG.tools.held), 'time stopped at the top of a hop on the coals: the picture is of the bed, the brazier and the pool');
+await page.waitForTimeout(400); await shot('10-coals'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the coals\' picture');
+await ev(() => { __ed.PG.spot('coals'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
@@ -1334,7 +1408,7 @@ await page.keyboard.press('Comma'); await page.keyboard.down('KeyD'); await page
 // the menu's rows, and what the tools keep
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, with the sheet on');
 let trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 15, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
+check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 17, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
 await shot('15-menu');
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'SLOW MOTION')[1](); }); await page.waitForTimeout(100);
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'START OVER')[1](); });
@@ -1363,7 +1437,7 @@ await page.keyboard.press('Slash'); await page.waitForTimeout(200); check(await 
 // time stopped, the menu still leaves: back to the Gallery, the game's own speed and one screen again
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu on the side course, time stopped');
 trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(trows.includes('LET TIME RUN') && trows.length === 10, `time stopped, the menu's row lets it run (${trows.join(' | ')})`);
+check(trows.includes('LET TIME RUN') && trows.length === 11, `time stopped, the menu's row lets it run (${trows.join(' | ')})`);
 await ev(() => { const R = __ed.PG.pauseRows(); R[R.length - 1][1](); });
 const leftIt = await until(() => __ed.ED.mode === 'gallery', null, 'the Gallery, left with time stopped');
 check(leftIt && await ev(() => __ed.game.timeScale === 1 && __ed.game.viewports.length === 0 && !__ed.PG.tools.slow && !__ed.PG.tools.held), 'left for the Gallery with time stopped: the way out runs, and the game has its own speed and one screen again');
@@ -1558,6 +1632,66 @@ await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.s
 await page.waitForTimeout(600);
 const turn = await ev(() => { const g = __ed.game, I = g.input, S = __ed.PG.onSide, r = S.rig; let carry = 0; I.hold('right', true); for (let i = 0; i < 84; i++) g.advance(1 / 120); I.hold('right', false); I.hold('left', true); for (let i = 0; i < 60; i++) { g.advance(1 / 120); if (r.layers().some(q => q.name === 'carry')) carry++; } I.hold('left', false); return { carry }; });
 check(turn.carry > 4, `on the side course a turn about at a run is carried too (${turn.carry} steps)`);
+}
+// ---- 19. the camera ring, and his black shape (the bigger playground's second tool) ----
+console.log('\n19. the camera ring and the black shape (the bigger playground)');
+await station('ring');
+{
+// (the ring's turns and his run of the eight by the game's own steps, run at once and counted, as the ladders')
+const at0 = await ev(() => { const g = __ed.game; g.setView('threequarter'); for (let i = 0; i < 24; i++) g.advance(1 / 120); return { view: g.baseView.id, yaw: g.yaw || 0 }; });
+await page.keyboard.press('KeyO'); await page.waitForTimeout(200);
+const on = await ev(() => ({ ring: __ed.PG.tools.ring, line: __ed.PG.ring.line }));
+check(on.ring && /^RING: THREE-QUARTER, TURNED \d+$/.test(on.line || ''), `O turns the camera ring on, and a line under the place's name says where it is (${on.line})`);
+const round = await ev(y0 => { const g = __ed.game, PG = __ed.PG, M = () => PG.inYard.mover, E8 = PG.ring.eight, R = { seen: [], far: 0, dist: 0 };
+  const off = () => { const m = M(); let best = 1e9; for (let i = 0; i < 200; i++) { const p = E8.at(i / 100); best = Math.min(best, Math.hypot(p[0] - m.x, p[1] - m.y)); } return best; };
+  const turn = () => ((Math.round((g.yaw || 0) - y0) % 360) + 360) % 360, n = Math.round(PG.ring.every * 120 * 5) + 40; let was = g.baseView.id + ' ' + turn(), px = M().x, py = M().y; const u0 = PG.ring.u;
+  for (let i = 0; i < n; i++) { g.advance(1 / 120); const now = g.baseView.id + ' ' + turn(); if (now !== was) { R.seen.push(now); was = now; } const m = M(); R.dist += Math.hypot(m.x - px, m.y - py); px = m.x; py = m.y; if (i > 120 && i % 4 === 0) R.far = Math.max(R.far, off()); }
+  return Object.assign(R, { auto: PG.ring.auto, secs: n / 120, times: (PG.ring.u - u0) / 2, line: PG.ring.line }); }, at0.yaw);
+check(round.seen.join(', ') === 'topdown 0, brawler 0, iso 45, threequarter 45, topdown 45', `the view goes round the yard's four, one every two and a half seconds, and turns an eighth each time round (${round.seen.join(', ')})`);
+check(round.auto && round.far < 5 && round.times > 1.5 && round.dist / round.secs > 70 && round.dist / round.secs < 95, `the stick let go, he runs the eight by himself: ${round.times.toFixed(1)} times round in ${round.secs.toFixed(0)} seconds at ${(round.dist / round.secs).toFixed(0)} units a second, never more than ${round.far.toFixed(1)} from its line`);
+const mine = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, E8 = PG.ring.eight, R = {};
+  const off = () => { const m = M(); let best = 1e9; for (let i = 0; i < 200; i++) { const p = E8.at(i / 100); best = Math.min(best, Math.hypot(p[0] - m.x, p[1] - m.y)); } return best; };
+  const pace = (n, from) => { let s = 0, far = 0; for (let i = 0; i < n; i++) { g.advance(1 / 120); if (i >= from) { s += Math.hypot(M().vx, M().vy); if (i % 4 === 0) far = Math.max(far, off()); } } return [s / (n - from), far]; };
+  I.hold('up', true); for (let i = 0; i < 30; i++) g.advance(1 / 120); R.stick = !PG.ring.auto; I.hold('up', false); for (let i = 0; i < 300; i++) g.advance(1 / 120); R.again = PG.ring.auto; R.back = off();
+  I.hold('sprint', true); [R.sprint, R.sprintFar] = pace(360, 120); I.hold('sprint', false); I.hold('walk', true); [R.walk, R.walkFar] = pace(300, 150); I.hold('walk', false); return R; });
+check(mine.stick && mine.again && mine.back < 5, `the stick takes him back, and let go he is on the eight again (${mine.back.toFixed(1)} from its line)`);
+check(mine.sprint > 105 && mine.sprintFar < 6 && mine.walk > 25 && mine.walk < 55 && mine.walkFar < 5, `sprint held he sprints it (${mine.sprint.toFixed(0)} units a second, ${mine.sprintFar.toFixed(1)} from the line at most), the walk key walks it (${mine.walk.toFixed(0)})`);
+const sw = await ev(() => { const g = __ed.game, PG = __ed.PG, R = {}, yaw = () => ((Math.round(g.yaw || 0) % 360) + 360) % 360; PG.tool('views'); R.sheet = PG.tools.sheet && !PG.tools.ring; R.view = g.baseView.id; R.yaw = yaw();
+  PG.tool('ring'); R.ring = PG.tools.ring && !PG.tools.sheet && g.viewports.length === 0; for (let i = 0; i < 330; i++) g.advance(1 / 120); R.moved = g.baseView.id; PG.tool('ring'); R.off = !PG.tools.ring; R.view2 = g.baseView.id; R.yaw2 = yaw(); R.line = PG.ring.line; return R; });
+const yaw0 = ((Math.round(at0.yaw) % 360) + 360) % 360;
+check(sw.sheet && sw.view === at0.view && sw.yaw === yaw0, `the four views take the ring's place, and the view is as it was before the ring (${sw.view}, turned ${sw.yaw})`);
+check(sw.ring && sw.moved !== at0.view && sw.off && sw.view2 === at0.view && sw.yaw2 === yaw0 && !sw.line, 'the ring takes the four views\' place in turn; off, the view and its turn are as they were, and its line is gone');
+// his black shape: B. The screen's own dark pixels, before and after, him standing where he was put
+await ev(() => { const g = __ed.game; __ed.PG.spot('ring'); g.setView('threequarter'); for (let i = 0; i < 60; i++) g.advance(1 / 120); });
+const dark = () => ev(() => { const g = __ed.game; g.advance(1 / 120, { draw: true }); const s = g.screen, d = s.ctx.getImageData(0, 0, s.buf.width, s.buf.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250 && d[i] < 90 && d[i + 1] < 90 && d[i + 2] < 90) n++; return n; });   // (dark, not black alone: the yard's light lifts a black figure to a dark grey)
+const d0 = await dark(); await page.keyboard.press('KeyB'); await page.waitForTimeout(250); const sh = await ev(() => ({ on: __ed.PG.tools.shade, drawn: __ed.PG.ring.shaded })), d1 = await dark();
+check(sh.on && sh.drawn && d1 - d0 > 60, `B draws him as a black shape (${d1 - d0} more dark pixels on the screen)`);
+await page.waitForTimeout(200); await shot('19-shape');
+await page.keyboard.press('KeyO'); const brawl = await until(() => __ed.PG.tools.ring && __ed.PG.ring.auto && __ed.game.baseView.id === 'brawler', null, 'the brawler\'s view, by the ring'); await page.waitForTimeout(700); await shot('19-ring');
+check(brawl && await ev(() => __ed.PG.tools.shade && __ed.PG.ring.shaded), 'the ring on over the black shape: the picture is of him running the eight, black, in the brawler\'s view');
+// the menu's two rows, each what its press does
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, with the ring on'); await page.waitForTimeout(300); await shot('19-menu');
+let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(rows.includes('STOP THE RING') && rows.includes('HIS OWN COLOURS'), `the menu has a row for the ring and one for the shape, each what its press does (${rows.join(' | ')})`);
+await ev(() => { __ed.PG.pauseRows().find(r => r[0] === 'STOP THE RING')[1](); }); await page.waitForTimeout(200);
+await ev(() => { __ed.PG.pauseRows().find(r => r[0] === 'HIS OWN COLOURS')[1](); }); await page.waitForTimeout(250);
+rows = await ev(() => __ed.PG.pauseRows().map(r => r[0])); const offs = await ev(() => { const g = __ed.game, PG = __ed.PG, R = { shut: !__ed.UI.isOpen('pause'), ring: PG.tools.ring, shade: PG.tools.shade, shaded: PG.ring.shaded, view: g.baseView.id }; PG.spot('ring'); for (let i = 0; i < 60; i++) g.advance(1 / 120); return R; }), d2 = await dark();
+check(rows.includes('CAMERA RING') && rows.includes('BLACK SHAPE') && offs.shut && !offs.ring && !offs.shade && !offs.shaded && offs.view === 'threequarter' && d1 - d2 > 60, `pressed, each is off, the menu shut, and he is in his own colours again (${d1 - d2} fewer dark pixels, at the same spot)`);
+// the game version: the ring turns its view and the game's hero is drawn black, and nobody runs him; the side course has the shape and no ring
+for (let i = 0; i < 8 && await ev(() => __ed.PG.state().version !== 'game'); i++) { await page.keyboard.press('KeyG'); await page.waitForFunction(() => __ed.PG.state().version === 'game', null, { timeout: 2500, polling: 50 }).catch(() => {}); }
+await until(() => __ed.PG.state().version === 'game', null, 'the game version, for the ring'); await page.waitForTimeout(300);
+const gv = await ev(() => { const g = __ed.game, PG = __ed.PG, R = { view: g.baseView.id, x: __ed.ED.hero.x, y: __ed.ED.hero.y }; PG.tool('ring'); PG.tool('shade'); for (let i = 0; i < 330; i++) g.advance(1 / 120);
+  Object.assign(R, { ring: PG.tools.ring, moved: g.baseView.id, auto: PG.ring.auto, shaded: PG.ring.shaded, still: Math.hypot(__ed.ED.hero.x - R.x, __ed.ED.hero.y - R.y) < 1 }); PG.tool('ring'); PG.tool('shade'); for (let i = 0; i < 4; i++) g.advance(1 / 120); R.back = g.baseView.id; return R; });
+check(gv.ring && gv.moved !== gv.view && !gv.auto && gv.still && gv.shaded && gv.back === gv.view, `in the game version the ring turns the view (${gv.view} to ${gv.moved}) and nobody runs him; B blackens the game's hero too`);
+for (let i = 0; i < 8 && await ev(() => __ed.PG.state().version !== 'new'); i++) { await page.keyboard.press('KeyG'); await page.waitForFunction(() => __ed.PG.state().version === 'new', null, { timeout: 2500, polling: 50 }).catch(() => {}); }
+await until(() => __ed.PG.state().version === 'new', null, 'the new version again, after the ring'); await page.waitForTimeout(300);
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the side course\'s shape');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /SIDE COURSE/.test(r[0]))[1](); });
+await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.state().place === 'side' && __ed.PG.onSide.hero, null, { timeout: WAIT }).catch(() => problems.push('never: the side course, for the shape'));
+await page.waitForTimeout(600); await page.keyboard.press('KeyO'); await page.waitForTimeout(200); await page.keyboard.press('KeyB'); await page.waitForTimeout(400);
+rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(await ev(() => !__ed.PG.tools.ring && __ed.PG.tools.shade) && !rows.includes('CAMERA RING') && rows.includes('HIS OWN COLOURS'), 'the side course has one view and no ring (O says so); B blackens him there, and the menu has its row');
+await shot('19-side-shape'); await page.keyboard.press('KeyB'); await page.waitForTimeout(150);
 }
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
