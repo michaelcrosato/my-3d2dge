@@ -29,12 +29,23 @@
  *                18-characters.js) and pass over the rest. What the yard asks of a person's hands (the things to use,
  *                the bow, the captured clips) is the Wanderer's alone: with the others the use button is the sword.
  *   KEYS         the version's own: the game's in game (Settings > Controls), the engine's third-person ones in new
- *                (WASD or the stick, Space jump, C crouch, E use: talk, open, pick up, throw (a pad's Y), J the sword
- *                (X), L roll, F pull or block, Shift sprint, Q or Alt walk, R lock, V view; a quick full turn of the
- *                stick twirls, as T and the right mouse button do: no face button is the twirl's alone). Esc or
- *                Options opens the game's pause panel with the playground's rows (the hero, the version, the other
- *                place, start over, Keys & help, Settings, back to the Gallery). A touch screen has the version's
- *                buttons, and a bar: MENU, HERO, GAME / NEW.
+ *                (WASD or the stick, Space jump, C crouch, E use: talk, open, pick up, throw (a pad's Y), J what his
+ *                hands have ready (X), L roll, F pull or block, Shift sprint, Q or Alt walk, R lock, V view; a quick
+ *                full turn of the stick twirls, as T and the right mouse button do: no face button is the twirl's
+ *                alone). Esc or Options opens the game's pause panel with the playground's rows (the hero, the
+ *                version, the other place, start over, Keys & help, Settings, back to the Gallery). A touch screen has
+ *                the version's buttons, and a bar: MENU, HERO, GAME / NEW, and in the yard what he has ready.
+ *   ONE READIED THING   in the new version a person's hands have one thing ready at a time (docs/HANDOFF-MOVES.md, F1 and
+ *                F2): the sword or the bow, or neither (put away: the blade at his hip, his hands free), changed by the
+ *                quick slots and never by a move: the d-pad's four on a pad and the number keys 1 to 4 (the engine's
+ *                E.Input.slots: up or 1 the sword, right or 2 the bow, down or 3 put away, left or 4 an empty slot).
+ *                The attack button (X, J, the left click) does what the thing does: a tap its light use (a cut of the
+ *                combo; an arrow, nocked on the press), held its charged one (the spin cut wound up; the bow drawn for
+ *                as long as it is held, in game time, his steps slowed). Put away, the press draws it again and uses
+ *                it. Two wheels show the engine's E.Wheel: the first slot's button held is the things', the third's
+ *                the gestures' (a wave, a cheer, standing easy, a knee), picked by the right stick, the mouse or the
+ *                number keys while he moves on. The hero's and the version's switches are N and G, on a pad R3 and
+ *                the touchpad's click (the d-pad is the slots'), and rows of the menu on any pad.
  *   THE SCREEN   Emberdeep's own HUD parts (D262): the place label top left, the level card on the way in, the notice
  *                feed for N and G, at the foot the title legend's band (the body's actions, a key and a word each, the
  *                word changing while a state lasts: CLIMB hanging, THROW holding), the game's prompt over it for what
@@ -48,7 +59,8 @@
  * Its words are lines (93-playground.lines.json: playground.*, DESIGN.md, Words). What the hero did rises as a word, so a
  * move can be checked on a filmstrip. window.__ed.PG is its handle for a test or a console: PG.state(), PG.hero(id),
  * PG.version(v), PG.station, PG.prompt, PG.said, PG.spots and PG.spot(id) (a station's reset point, and him put there: the
- * stations of the place he is in), and in the yard PG.inYard.mover, PG.inYard.rig, on the side course PG.onSide.hero.
+ * stations of the place he is in), PG.ready(what), and in the yard PG.inYard.mover, PG.inYard.rig, PG.inYard.ready, on
+ * the side course PG.onSide.hero.
  * ============================================================================= */
 const PG = (() => {
 const T = 16;
@@ -122,8 +134,9 @@ E.Humanoid.pose('bow', (J, w, rig) => {
   for (const q in P) if (J[q]) J[q] = E.V3.lerp(J[q], P[q], w);
   if (J.head) J.head = E.V3.lerp(J.head, [J.head[0] - .3 * tw, J.head[1] + .5 * tw, J.head[2]], w);
 });
-// what he holds in the yard: his sword, and in his left hand a bow while he aims (rig.bow: { up 0..1 how far it is out,
-// k 0..1 how far it is drawn, a: the way it points in the rig's own frame (radians), nock: an arrow is on the string })
+// what he holds in the yard: his sword, and in his left hand a bow while it is what he has ready (rig.bow: { up 0..1 how
+// far it is raised to aim, out 0..1 how far it is in his hand at all, k 0..1 how far it is drawn, a: the way it points in
+// the rig's own frame (radians), nock: an arrow is on the string })
 E.Humanoid.weapon('swordbow', { length: rig => rig.o.bladeLen, rest: E.Humanoid.weapons.sword.rest, blade: true, draw(w) {
   E.Humanoid.weapons.sword.draw(w);
   const ck = w.rig.coilK || 0, J = w.rig.J, H = J.handR, G = J.handL;
@@ -143,8 +156,8 @@ E.Humanoid.weapon('swordbow', { length: rig => rig.o.bladeLen, rest: E.Humanoid.
     const end = R.end || [tip[0], tip[1], tip[2] - 6];
     w.push(mid[2] + .04, () => { drawRod(w.g, w.Sp, pts, w.u); drawLine(w.g, w.Sp, tip, end, R.end && !R.own ? R.sag || 0 : 0); if (!R.end || R.own) { const e = w.Sp(end); drawFloat(w.g, e[0], e[1], R.fish); } });
   }
-  const B = w.rig.bow; if (!B || B.up <= .03 || !G || !H) return;
-  const V = E.V3, g = w.g, a = [Math.cos(B.a), Math.sin(B.a), 0], s = B.up * B.up * (3 - 2 * B.up), th = (7.2 - .8 * B.k) * s, tb = (1.5 + 1.7 * B.k) * s;
+  const B = w.rig.bow, up = B ? Math.max(B.up, B.out || 0) : 0; if (!B || up <= .03 || !G || !H) return;   // (out, or carried in his left hand while it is what he has ready: B.out)
+  const V = E.V3, g = w.g, a = [Math.cos(B.a), Math.sin(B.a), 0], s = up * up * (3 - 2 * up), th = (7.2 - .8 * B.k) * s, tb = (1.5 + 1.7 * B.k) * s;
   const at = (f, z) => [G[0] + a[0] * f, G[1] + a[1] * f, G[2] + z], T1 = at(-tb, th), T2 = at(-tb, -th), M1 = at(.55 * s, th * .55), M2 = at(.55 * s, -th * .55), S0 = at(-tb, 0);
   const far = Math.hypot(H[0] - G[0], H[1] - G[1], H[2] - G[2]), hk = B.nock ? E.clamp((far - 1.5) / 2, 0, 1) : 0, N = V.lerp(S0, H, hk);   // (the string's middle: in his fingers while an arrow is on it)
   const d = V.sub(G, N), dl = Math.hypot(d[0], d[1], d[2]), dir = dl > 1.2 ? V.mul(d, 1 / dl) : a, tip = V.add(N, V.mul(dir, 13.5 * s));
@@ -255,7 +268,7 @@ function watchCommon(h, knocked = h.downed || h.stun > 0) {   // (knocked: the s
   feed.last.fidget = h.fidget; if (fw) feed.now.push(fw);
 }
 /* ---- the hero, the version and the place: the playground's choice (kept while the page is open) ---- */
-const PS = { id: null, version: 'new', place: 'yard', real: null, view: null, station: null, hud: [], lip: null, flown: false, over: [] };   // (view: the view the page had when the side course took its own, given back as it leaves; lip: the height of the lip he hangs from, kept while he pulls himself up from it; flown: he has taken the bars or the rope, and not yet landed: the yard's hold, below; station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
+const PS = { id: null, version: 'new', place: 'yard', real: null, view: null, station: null, hud: [], lip: null, flown: false, over: [], ready: 'sword', away: false };   // (view: the view the page had when the side course took its own, given back as it leaves; lip: the height of the lip he hangs from, kept while he pulls himself up from it; flown: he has taken the bars or the rope, and not yet landed: the yard's hold, below; station: the sign of the station he is at, for its how-to: stationAt; hud: the boxes the HUD's words took last frame, in its frame, [x0, y0, x1, y1]: no plate under them)
 /** a quick full turn of the stick (Super Mario Odyssey's spin): true on the step it comes round. The turns of the last
  *  .55 s are summed, the stick out toward its rim (seven tenths) all the while, so a run round a wide bend, or a turn
  *  that passes near the middle to go the other way, never makes one, and a turn back takes off what it had (the keyboard's eight ways, gone round as quickly, make one too) */
@@ -274,6 +287,61 @@ function stickSpun(I, dt) {
 let PGH = null;   // the hero here, ED.hero while the playground is open: a copy of his save
 /** is a body a person's (E.Humanoid)? The yard's poses, its captured clips and its bow, axe and rod are a person's */
 const person = b => b instanceof E.Humanoid;
+/* ---- what his hands have ready (docs/HANDOFF-MOVES.md, F1 and F2). One thing at a time: PS.ready, 'sword' or 'bow', and
+ * PS.away, true while it is put away (the blade at his hip, no bow in his hand: the attack button draws it again and uses
+ * it on the same press). A person's alone: the other bodies have one blow, and it is the attack button's. The quick slots
+ * change it (slot1 to slot4 of the new version's keys: the d-pad's up, right, down and left, the number keys 1 to 4), and
+ * the touch bar's button takes the next. Readying a thing never uses it, and nothing here is a move ---- */
+const SLOT_THINGS = ['sword', 'bow', 'away', null];   // (what each slot readies: the third puts away, the fourth is empty)
+const GESTURES = [['wave', 1.7], ['cheer', 1.3], ['hips', 0], ['kneel', 0]];   // (the gestures' wheel: a held pose of the engine's each, and how long he holds it; 0: until he moves)
+// their pictures, nine pixels square: on the slots at the top of the screen and on the wheels
+const THING_ART = (() => { const S = (rows, c) => E.sprite(rows, c), wood = { b: '#a8743a', s: '#efe6c8' }, man = { o: '#e8b890', c: '#e8e0f8' };
+  return { sword: S(['.......ww', '......wW.', '.....wW..', '....wW...', '.h.wW....', '..hW.....', '..bh.....', '.b..h....', 'b........'], { w: '#f2f6fa', W: '#8a94a4', h: '#c9a66b', b: '#5a3620' }),
+    bow: S(['...bbs...', '..b..s...', '.b...s...', '.b...s...', '.b...s...', '.b...s...', '.b...s...', '..b..s...', '...bbs...'], wood),
+    away: S(['..o.o.o..', '..o.o.o..', 'o.o.o.o..', 'o.ooooo.o', 'o.ooooooo', '.ooooooo.', '.ooooooo.', '..ooooo..', '..ooooo..'], man),
+    wave: S(['....o..c.', '....o.c..', '...ccc...', '..c.c....', '..c.c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
+    cheer: S(['.c..o..c.', '.c..o..c.', '..ccccc..', '....c....', '....c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
+    hips: S(['....o....', '....o....', '..ccccc..', '.c..c..c.', '..c.c.c..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
+    kneel: S(['....o....', '....o....', '...ccc...', '..c.c.c..', '....c....', '....cc...', '...c..c..', '...c..cc.', '..cc.....'], man) }; })();
+/** what the attack button would use now: the thing a person has ready, the sword for any other body */
+const thing = () => person(yrig) ? PS.ready : 'sword';
+/** what the slots show as his: 'sword', 'bow', or 'away' with his hands free (null: a body with no slots) */
+const readied = () => !person(yrig) ? null : PS.away ? 'away' : PS.ready;
+/** ready a thing ('sword', 'bow') or put it away ('away'): the slots', the things' wheel's and the touch bar's. Its word
+ *  rises; nothing is used */
+function setReady(what) {
+  if (!person(yrig) || what === readied()) return;
+  if (what === 'away') PS.away = true; else { PS.ready = what; PS.away = false; }
+  coil.on = coil.armed = false; if (blade.busy && what !== 'sword') blade.cancel();   // (a cut half made is not finished with a bow)
+  say(W('say.ready.' + what)); sfx('select');
+}
+// the two wheels (the engine's E.Wheel, made as the yard opens: their words are lines): the things' on the first slot's
+// button held, the gestures' on the third's. gest: the gesture he is making ({ id, t, dur }), or null
+let wheels = null, gest = null;
+function makeWheels() {
+  const art = id => (g, x, y) => px.sprite(g, THING_ART[id], x - 4, y - 4), keys = ['slot1', 'slot2', 'slot3', 'slot4'], look = { pick: GOLD, bg: '#1c1830', border: '#8a7aa8', sound: false };
+  return { things: new E.Wheel(game, ['sword', 'bow', 'away'].map(id => ({ id, label: W('thing.' + id), icon: art(id) })), Object.assign({ hold: 'slot1', keys, title: W('wheel.things'), current: () => ['sword', 'bow', 'away'].indexOf(readied()) }, look)),
+    gestures: new E.Wheel(game, GESTURES.map(([id]) => ({ id, label: W('gesture.' + id), icon: art(id) })), Object.assign({ hold: 'slot3', keys, title: W('wheel.gestures') }, look)) };
+}
+const hideWheels = () => { if (wheels) { wheels.things.hide(); wheels.gestures.hide(); } };
+/** a gesture from the wheel: a held pose where he stands, for its time or until he moves (nothing while his hands or his
+ *  feet are busy) */
+function startGesture(id) {
+  if (!mover.onGround || find || hardT > 0 || blade.busy || guard || bow.st || !bladeFree()) return;
+  gest = { id, t: 0, dur: (GESTURES.find(q => q[0] === id) || [0, 1.5])[1] }; say(W('gesture.' + id)); sfx('select');
+}
+/** the quick slots and the two wheels, each step of the new version (a person's): a slot's press readies its thing on the
+ *  press (the tap: rule 1 of feel); its button held on opens a wheel, which takes the slots' presses for its own entries
+ *  until it is let go, while he moves on by the stick. One wheel at a time */
+function readyStep(I) {
+  if (!wheels || !person(yrig)) return;
+  const A = wheels.things, B = wheels.gestures; let got = null, made = null;
+  if (B.open) made = B.update(); else { got = A.update(); if (!A.open) made = B.update(); }
+  if (got) setReady(got.id);
+  if (made) startGesture(made.id);
+  SLOT_THINGS.forEach((t, i) => { if (!I.pressed('slot' + (i + 1))) return; if (t) setReady(t); else { say(W('say.slot_empty'), true); sfx('bump'); } });
+  if (I.pressed('pgReady')) setReady(PS.away ? 'sword' : PS.ready === 'sword' ? 'bow' : 'away');   // (the touch bar's: the next)
+}
 /** the hero for the playground: the character's own, from his save (a copy: nothing done here is saved). In the new
  *  version a person's sword hand can also hold a bow, an axe and a rod (the 'swordbow' weapon draws them), and he plays
  *  the yard's captured clips */
@@ -293,7 +361,7 @@ function setHero(id) {
   PS.id = h.character; PGH = ED.hero = h;
   RC = (PS.version === 'new' || PS.place === 'side') && person(h.rig) && CLIPS && characterOf(h).clips !== false ? h.rig.clips : null;
   if (PS.place === 'side') rig = h.rig;
-  else { yrig = h.rig; yrig.bow = bow; yrig.coilK = 0; find = null; PS.lip = null; PS.flown = false; }
+  else { yrig = h.rig; yrig.bow = bow; yrig.coilK = 0; find = null; PS.lip = null; PS.flown = false; gest = null; hideWheels(); }
 }
 /** the next hero (the playable characters in their order) */
 function nextHero() { const ids = Object.keys(CHARACTERS), i = ids.indexOf(PS.id); setHero(ids[(i + 1) % ids.length]); sfx('select'); pgNote(); }
@@ -305,7 +373,7 @@ function setVersion(v) {
   for (const t of [...pots, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }   // (what he held is let go where it is)
   const at = v === 'game' ? groundNear(mover.x, mover.y) : [PGH.x, PGH.y], f = v === 'game' ? mover.facing : PGH.facing;
   PS.version = v; PGH.x = at[0]; PGH.y = at[1]; PGH.z = 0; PGH.facing = f;
-  find = null; lockOn = false; guard = false; Object.assign(bow, { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; coil.on = coil.armed = false; hardT = 0;
+  find = null; lockOn = false; guard = false; Object.assign(bow, { st: null, up: 0, out: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; coil.on = coil.armed = false; hardT = 0;
   setHero(PS.id);
   mover = makeMover(at[0], at[1], f);
   ED.foes.length = 0; ED.corpses.length = 0; if (v === 'game') dummies();
@@ -330,27 +398,32 @@ function playExit() { ED.hero = PS.real; PS.real = null; PGH = null; RC = null; 
  *  panel with the playground's rows, pauseRows), the next hero, the other version. -> true when this step is done with */
 function playKeys() {
   const I = game.input;
-  if (I.pressed('pause')) { UI.open('pause'); return true; }
+  if (I.pressed('pause')) { hideWheels(); UI.open('pause'); return true; }   // (a wheel open as the menu comes up closes with no pick)
   if (I.pressed('pgHero')) nextHero();
   if (I.pressed('pgVersion')) setVersion(PS.version === 'new' ? 'game' : 'new');
   return false;
 }
-// the keys. Each version's are its own, and the playground's two are in every one: N or d-pad right the next hero, G or
-// d-pad down the other version (in the game version d-pad down is also the portal and right the use: neither does
-// anything here). Emberdeep reads its camera, sound and HUD keys in every scene (90-scenes.js), so the new version and
-// the side course keep those of them that fit (the side course turns no view)
-const PG_KEYS = { pgHero: ['KeyN', 'Pad15'], pgVersion: ['KeyG', 'Pad13'] };
+// the keys. Each version's are its own, and the playground's two are in every one: N or R3 the next hero, G or the
+// touchpad's click the other version (a pad with no touchpad has the menu's rows; in the game version R3 is also the
+// portal and the touchpad the map: neither does anything here). They left the d-pad for the quick slots (F2): its right
+// and its down walked the hero on the side course and switched him too. pgReady has no key: it is the touch bar's button
+// that takes the next thing to hand. Emberdeep reads its camera, sound and HUD keys in every scene (90-scenes.js), so
+// the new version and the side course keep those of them that fit (the side course turns no view)
+const PG_KEYS = { pgHero: ['KeyN', 'Pad11'], pgVersion: ['KeyG', 'Pad17'], pgReady: [] };
 const keep = ids => Object.fromEntries(ids.map(a => [a, INPUT[a]]));
 const MENU_KEYS = ['menuUp', 'menuDown', 'menuLeft', 'menuRight', 'click', 'rclick', 'alt', 'pagePrev', 'pageNext', 'panelPrev', 'panelNext', 'camIn', 'camOut', 'camReset', 'mute', 'hud'];
 /** the game version's: the player's own (00-core.js INPUT with the keys chosen in Settings > Controls, as 61-controls.js
  *  applyControls builds them) and the playground's two. Made each time the version is turned to: the player may have
  *  chosen other keys since */
 const gameInput = () => { const m = Object.assign({}, INPUT, PG_KEYS); for (const [a] of CONTROL_ACTIONS) m[a] = actionCodes(a); return m; };
-/** the new version's: the engine's third-person ones (less the use, the map and the block, which the yard does its own
- *  way), the yard's twirl, pull, walk and lock, the game's menus, camera, sound and HUD keys (V and the pad's Create
- *  change the view), and the playground's two. Esc or Options goes back: ○ is a move here */
-const NEW_INPUT = (({ interact, use, map: m, block, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, crouch: k.crouch, attack: k.attack, dodge: k.dodge, sprint: k.sprint, interact: ['KeyE', 'Pad3'], twirl: ['KeyT', 'Mouse2'], pull: ['KeyF', 'KeyK', 'Pad4'],
-  walk: ['AltLeft', 'KeyQ'], lock: ['KeyR', 'Pad6'], camView: ['KeyV', 'Pad8'], camLeft: INPUT.camLeft, camRight: INPUT.camRight, pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.THIRDPERSON);
+/** the new version's: the engine's third-person ones with its quick slots (E.Input.slots: the d-pad's four are slot1 to
+ *  slot4, beside the number keys 1 to 4, and no moves; the game's own menu keys keep the d-pad in a panel), less the use,
+ *  the map and the block, which the yard does its own way; the yard's twirl, pull, walk and lock, the game's menus,
+ *  camera, sound and HUD keys (V and the pad's Create change the view), and the playground's. Esc or Options goes back:
+ *  ○ is a move here */
+const NEW_INPUT = (({ interact, use, map: m, block, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, crouch: k.crouch, attack: k.attack, dodge: k.dodge, sprint: k.sprint, slot1: k.slot1, slot2: k.slot2, slot3: k.slot3, slot4: k.slot4,
+  interact: ['KeyE', 'Pad3'], twirl: ['KeyT', 'Mouse2'], pull: ['KeyF', 'KeyK', 'Pad4'],
+  walk: ['AltLeft', 'KeyQ'], lock: ['KeyR', 'Pad6'], camView: ['KeyV', 'Pad8'], camLeft: INPUT.camLeft, camRight: INPUT.camRight, pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.slots(E.Input.THIRDPERSON));
 /** the side course's: the engine's platformer ones and the twirl (V too: there is no view to change from the side) */
 const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, attack: [...k.attack, 'KeyE', 'Pad3'], dash: k.dash, camView: [], camLeft: [], camRight: [], twirl: ['KeyT', 'KeyV', 'Mouse2'], pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.PLATFORMER);
 /** what the touch layer (61-controls.js syncTouchControls) shows here: the version's buttons (null: the game's own)
@@ -358,9 +431,11 @@ const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jum
 function touchSet() {
   const bar = [['pause', TX('controls.button.menu')], ['pgHero', TX('playground.button.hero')]];
   if (PS.place === 'yard') bar.push(['pgVersion', TX('playground.button.' + (PS.version === 'new' ? 'game' : 'new'))], ['camView', TX('playground.button.view')]);
+  const slots = PS.place === 'yard' && PS.version === 'new' && !!PGH && person(PGH.rig);   // (a person's quick slots by touch: one button on the bar that takes the next thing to hand, and says what he has)
+  if (slots) bar.push(['pgReady', TX('playground.button.' + (PS.away ? 'away' : PS.ready))]);
   const acts = PS.place === 'side' ? [['jump', 'jump'], ['attack', 'grab'], ['dash', hero && hero.dash > 0 ? 'dash' : 'dive'], ['twirl', 'twirl']]   // (the dash button dives, and dashes where the body has a dash of its own: the dash's station)
     : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['interact', 'use'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']];
-  return { acts: acts && acts.map(([a, id]) => [a, TX('playground.button.' + id)]), bar, key: PS.place + ':' + PS.version };
+  return { acts: acts && acts.map(([a, id]) => [a, TX('playground.button.' + id)]), bar, key: PS.place + ':' + PS.version + (slots ? ':slots' : '') };
 }
 /** a touch button's word where he stands (the new version's: the use button says what it does, the sprint button what
  *  the trigger does with the rod or the bow, the pull button whether it blocks); the layer keeps its place */
@@ -382,7 +457,7 @@ const HINTS = {
   side: [[['move'], ['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['down', 'crouch']], [['pgHero', 'hero'], ['pause', 'menu']]]
 };
 // a slot's words, the widest of which sets its width (so a word that changes moves nothing beside it)
-const HINT_WORDS = { jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel'], sword: ['sword', 'throw'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
+const HINT_WORDS = { jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel'], sword: ['sword', 'throw', 'bow'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
 /** a slot's word now: what its button does while a state lasts (hanging, holding a thing, on a rope, a pole or the bars,
  *  fishing), else its own; never for a moment in the air */
 function hintWord(a, id) {
@@ -397,6 +472,7 @@ function hintWord(a, id) {
   }
   if (B.holding && (a === 'interact' || a === 'attack')) return 'throw';
   if (PS.place === 'yard' && find && find.what === ROD && find.ph === 1) { if (a === 'interact') return 'reel'; if (a === 'sprint') return 'cast'; }
+  if (PS.place === 'yard' && a === 'attack' && thing() === 'bow') return 'bow';   // (the attack button is what his hands have ready)
   return id;
 }
 /** a key as the title legend names it: its label for the device in use, the short one for a long name */
@@ -447,7 +523,7 @@ function usePrompt() {
   return loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < 16) ? 'pick_up' : null;
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
-const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 2, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 2, grass: 1 },
+const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 1, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 4, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 1, cliff: 2, glide: 2, fan: 1, bonk: 2, grass: 1 },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
 /** the station he is at: the nearest sign within three and a half cells, kept until another is a third nearer or he
  *  is five cells off it (so two near ones never flicker); null where none is near */
@@ -495,6 +571,21 @@ function pgLabel(g, W0) {
   UI_say(g, grey, 5, 13 + UI_up() + y0, '#c8c0d8', fit(grey));
   return [0, 0, 5 + Math.max(E.font.width(gold, fit(gold)), E.font.width(grey, fit(grey))) + 3, 22 + UI_up() + y0];
 }
+/** the quick slots, top right under his hearts: what each readies, the one that is his now framed in gold. On a pad a
+ *  cross, as the d-pad's four lie; by the keys a row, each over its number key. A person's, in the new version; by
+ *  touch none (the bar's button says what he has). -> the box it took, or null */
+function pgSlots(g, W0, y0) {
+  const dev = ctlDevice(), now = readied(); if (!now || dev === 'touch') return null;
+  const pad = dev === 'gamepad', C = 11, at = pad ? [[12, 0], [24, 12], [12, 24], [0, 12]] : [[0, 0], [12, 0], [24, 0], [36, 0]], w = pad ? 35 : 47, h = pad ? 35 : 17, x0 = W0 - 5 - w;
+  SLOT_THINGS.forEach((t, i) => {
+    const x = x0 + at[i][0], y = y0 + at[i][1], lit = t === now;
+    px.blend(g, .7, 'normal', () => px.rect(g, x, y, C, C, '#05040a'));
+    for (const [dx, dy, dw, dh] of [[0, 0, C, 1], [0, C - 1, C, 1], [0, 0, 1, C], [C - 1, 0, 1, C]]) px.rect(g, x + dx, y + dy, dw, dh, lit ? GOLD : '#5a5270');
+    if (t) px.sprite(g, THING_ART[t], x + 1, y + 1); else px.rect(g, x + 5, y + 5, 1, 1, '#5a5270');
+    if (!pad) E.font.text(g, keyLabel('slot' + (i + 1), true, dev), x + 6, y + C + 1, lit ? GOLD : '#b8b0d0', { font: 'tiny', align: 'center', outline: false });
+  });
+  return [x0 - 1, y0 - 1, W0, y0 + h + 1];
+}
 /** the hero and the version, a line of the game's notice feed (on N and G) */
 const pgNote = () => notify(CAPS(TX('playground.label.line', { hero: CAPS((PGH && PGH.name) || CHARACTERS[PS.id].name), version: W('version.' + (PS.place === 'side' ? 'new' : PS.version)) })), '#e8e0f8', 2);
 function pgHud(r, hp0) {
@@ -506,6 +597,7 @@ function pgHud(r, hp0) {
       const x0 = W0 - 32, y0 = 5 + (TOUCH.el ? HUD_under() : 0);
       for (let i = 0; i < 3; i++) { const x = x0 + i * 9, c = i < hp0.n ? (hp0.t > 0 && Math.sin(hp0.t * 40) > 0 ? '#ffffff' : '#e8485a') : '#4a3a48'; px.rect(g, x, y0, 2, 2, c); px.rect(g, x + 3, y0, 2, 2, c); px.rect(g, x, y0 + 1, 5, 2, c); px.rect(g, x + 1, y0 + 3, 3, 1, c); px.rect(g, x + 2, y0 + 4, 1, 1, c); }
       if (mover && mover.stamina < mover.staminaMax) E.ui.bar(g, x0, y0 + 7, 26, 3, mover.stamina / mover.staminaMax, mover.panting ? '#e05a4a' : '#7ad870');
+      const sb = pgSlots(g, W0, y0 + 14); if (sb) PS.hud.push(sb);   // (what his hands have ready, under them)
     }
     if (feed.t > 0) { const big = !feed.quiet && E.font.width(feed.word) * 2 <= W0 - 16; E.font.text(g, feed.word, W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0) - Math.round((1.3 - feed.t) * 8), feed.quiet ? '#b8b0d0' : '#ffffff', { align: 'center', scale: big ? 2 : 1, outline: '#0c0818' }); }   // (a move's word big, an idle fidget's small and grey)
     if (!own) return;
@@ -545,7 +637,8 @@ function pauseRows() {
 const HELP = {
   yard: [['move', [['move', ['up', 'left', 'down', 'right']], ['walk', ['walk']], ['sprint', ['sprint']], ['crouch', ['crouch']], ['roll', ['dodge']]]],
     ['jumps', [['jump', ['jump']], ['double', ['jump']], ['triple', ['jump']], ['long', ['crouch', 'jump']], ['backflip', ['crouch', 'jump']], ['sideflip', ['jump']], ['wallkick', ['jump']], ['pound', ['crouch']], ['dive', ['dodge']]]],
-    ['fight', [['sword', ['attack']], ['spin', ['attack']], ['block', ['pull']], ['lock', ['lock']], ['bow', ['lock', 'sprint']], ['twirl', ['twirl']]]],
+    ['fight', [['sword', ['attack']], ['spin', ['attack']], ['block', ['pull']], ['lock', ['lock']], ['bow', ['attack']], ['twirl', ['twirl']]]],
+    ['hands', [['ready_sword', ['slot1']], ['ready_bow', ['slot2']], ['put_away', ['slot3']], ['wheel_things', ['slot1']], ['wheel_gestures', ['slot3']]]],
     ['things', [['use', ['interact']], ['pull', ['pull']], ['fish', ['sprint', 'interact']]]],
     ['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['view', ['camView']], ['menu', ['pause']]]]],
   side: [['move', [['move', ['left', 'right']], ['side.crouch', ['down']], ['side.ladder', ['up']], ['side.roll', ['down']], ['side.charge', ['down', 'jump']]]],
@@ -898,9 +991,10 @@ const byTouch = () => /touch/.test(game.input.lastDevice || '');
 const touchWords = () => {
   if (!byTouch() || !TOUCH.el) return;
   const fishing = find && find.what === ROD && find.ph === 1, pick = !mover.holding && loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < t.r + mover.r + 8);
-  touchWord('attack', mover.holding ? 'throw' : 'sword');
+  touchWord('attack', mover.holding ? 'throw' : thing());
+  if (person(yrig)) touchWord('pgReady', readied());
   touchWord('interact', mover.holding ? 'throw' : fishing ? 'pull' : inReach() ? 'use' : pick ? 'grab' : 'use');
-  touchWord('sprint', fishing ? (find.s === 'out' ? 'reel' : 'cast') : lockOn && person(yrig) ? 'bow' : 'sprint');
+  touchWord('sprint', fishing ? (find.s === 'out' ? 'reel' : 'cast') : 'sprint');
   touchWord('lock', lockOn ? 'unlock' : 'lock');
   touchWord('pull', mover.shoving || mover.pulling || boxes.some(b => Math.abs(b.px - mover.x) < b.hx + mover.r + 4 && Math.abs(b.py - mover.y) < b.hy + mover.r + 4) ? 'pull' : 'block');
 };
@@ -946,7 +1040,7 @@ function toSpot(id) {
   if (PS.version !== 'new') return false;
   for (const t of [...pots, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }
   find = null; lockOn = false; guard = false; hardT = 0; coil.on = coil.armed = false; hp = { n: 3, t: 0 }; if (RC && RC.playing) RC.stop(0);   // (out of hearts and lying there too: he is whole again and the fall's clip lets go of him)
-  Object.assign(bow, { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = [];
+  Object.assign(bow, { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; gest = null; hideWheels();   // (what he has ready stays his: a reset point is a place, not a new visit)
   mover = makeMover(s[0], s[1], s[3], s[2]);
   return true;
 }
@@ -1011,7 +1105,8 @@ const yard = {
     slimes = [[4, 21], [8, 23], [11, 21]].map(([cx, cy]) => Object.assign(new E.Body({ x: C(cx), y: C(cy), r: 6, gravity: 700, friction: 5 }),
       { h: 12, home: [C(cx), C(cy)], hop: Math.random(), dead: 0, dizzy: 0, blob: new E.Blob(SLIME) }));
     yt = 0; guard = false; guardT = 0; lockOn = false; hardT = 0; wasDown = false; beaten = 0; cheerT = cheerP = 0;
-    bow = { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, a: -.45, t: 0, cool: 0, nock: false, rf: 0 }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw', 'loose' or 'down'; p: hands up and an arrow nocked, 0...3; k: the draw; pk: the draw he had as his fingers opened)
+    bow = { st: null, up: 0, out: 0, k: 0, pk: 0, p: 0, fp: 0, a: -.45, t: 0, cool: 0, nock: false, rf: 0, rel: false }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw', 'loose' or 'down'; p: hands up and an arrow nocked, 0...3; k: the draw; pk: the draw he had as his fingers opened; rel: the button is let go, and the arrow flies as soon as it can; out: in his hand at all)
+    PS.ready = 'sword'; PS.away = false; gest = null; wheels = makeWheels();   // (each visit begins with the sword in his hand)
     enterWorld(yardStage(at));   // the yard as Emberdeep's world: the game's hero code and the new version's E.Mover on one map
     playEnter('yard', data);   // (his body: yrig, the hero's own; the version, the keys, the touch bar)
     if (PS.version === 'game') { const g = groundNear(at.x, at.y); PGH.x = g[0]; PGH.y = g[1]; dummies(); } else { PGH.x = at.x; PGH.y = at.y; }
@@ -1028,6 +1123,7 @@ const yard = {
     map.moveSolid(lift, lift.px, lift.py, liftZ(yt));
     if (PS.version === 'game') { gameStep(dt); return; }   // the game's own hero code: the rest is the new version's
     const spun = stickSpun(I, dt);                                      // (a quick full turn of the stick: a twirl, below)
+    readyStep(I);                                                       // the quick slots and their wheels: what his hands have ready
     for (const s of slimes) {                                           // the slimes hop about their pen
       if (s.dead > 0) { s.dead -= dt; if (s.dead <= 0) Object.assign(s, { x: s.home[0], y: s.home[1], z: 0, vx: 0, vy: 0, vz: 0, dizzy: 0 }); continue; }
       if (s.heldBy) { s.blob.update(dt, { squash: .2, squint: true }); continue; }
@@ -1220,9 +1316,12 @@ const yard = {
         for (const t of near) if (mover.take(t)) { sfx('pickup'); break; }
       }
     }
-    else if (I.pressed('attack')) {                                     // the sword (what it holds, thrown)
+    else if (I.pressed('attack')) {                                     // the attack button: what he carries, thrown; else what his hands have ready, drawn again on this press if it was put away
       if (mover.holding) { mover.toss(); sfx('whoosh'); }
-      else if (bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin)
+      else {
+        PS.away = false; gest = null;
+        if (thing() === 'sword' && bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin. The bow's press is read with the bow, below)
+      }
     }
     if (!find && spun) mover.twirl();                                   // the stick's turn: a twirl (the body says when it can)
     if (!find && I.pressed('dodge')) {                                  // the roll button: a dive in the air, and off the ground from a run, as the engine's dive() goes; slower than a run, a roll
@@ -1243,35 +1342,34 @@ const yard = {
       mover.lock = lockOn && !mover.holding ? (ok(mover.lock) ? mover.lock : T ? T.target : null) : null;
       if (byTouch() && !mover.lock) lockOn = false;                     // (no slime near to face: the tap lets go by itself)
     }
-    {                                                                   // the bow: with lock held, the sprint trigger's travel is the draw (a key draws all the way); let go and the arrow flies
-      const B = bow, K = RC, can = lockOn && person(yrig) && !find && hardT <= 0 && mover.onGround && bladeFree() && !blade.busy && !guard && !mover.shoving && !mover.pulling && !mover.hurt && !(cheerP > 0) && !coil.on;
-      const v = can ? I.value('sprint') : 0;
+    {                                                                   // the bow, while it is what his hands have ready: the attack button nocks an arrow on the press and draws for as long as it is held, in game time (F1: the triggers are the sprint's and the lock's again); let go, the arrow flies, so a tap is a light shot and a hold a hard one. Locked on, it flies at what he is locked on, else the way he faces
+      const B = bow, K = RC, has = person(yrig) && PS.ready === 'bow' && !PS.away, free = !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.swinging || mover.swimming || mover.crawling || mover.wall || mover.downed || find);
+      const can = has && !find && hardT <= 0 && mover.onGround && bladeFree() && !blade.busy && !guard && !mover.shoving && !mover.pulling && !mover.hurt && !(cheerP > 0) && !gest;
+      B.out = E.approach(B.out, has && free ? 1 : 0, dt * 6);             // (in his left hand while it is ready and his hands are his own)
       if (B.st && K && !K.is('Bow Pull Back') && !K.is('Bow Release')) { B.st = null; B.k = B.p = 0; }   // (another captured move has the body: a hard landing, a fall) (not words: captured clips' names)
-      if (B.st === 'draw' && !can) B.st = 'down';                         // (lock let go, or his hands are wanted elsewhere: the bow comes down and nothing flies)
-      else if (B.st === 'draw' && v < .08) {
-        if (B.pk < .25) B.st = 'down';                                    // (hardly drawn: let down)
-        else {                                                            // loosed: the arrow leaves at the speed of the draw, at what he is locked on or the way he faces
+      if (B.st === 'draw' && !can) B.st = 'down';                         // (put away, or his hands are wanted elsewhere: the bow comes down and nothing flies)
+      if ((!B.st || B.st === 'down') && can && I.pressed('attack') && B.cool <= 0) {   // the press: the bow comes up and an arrow goes on the string
+        if (!B.st) { B.k = B.pk = 0; B.p = B.t < .8 && B.up > .5 ? .12 : 0; if (K) K.play('Bow Pull Back', { speed: 0, hold: true, mask: 'upper', fade: .12, out: .18 }); }   // (not words: captured clips' names)
+        B.st = 'draw'; B.nock = true; B.rel = false;
+      }
+      if (B.st === 'draw') {
+        if (!I.down('attack')) B.rel = true;                              // let go: it flies as soon as the arrow is on the string and a little way back
+        B.p = E.approach(B.p, .3, dt * (B.rel ? 3.2 : 1.6));
+        const want = B.rel ? Math.max(B.pk, .3) : 1; B.k = B.p < .3 ? 0 : E.approach(B.k, want, dt * (B.rel ? 3.4 : 1.15)); B.pk = Math.max(B.k, B.pk);   // (held, a full draw takes about a second from the press)
+        if (B.rel && B.p >= .3 && B.k >= want - .001) {                    // loosed: the arrow leaves at the speed of the draw, at what he is locked on or the way he faces
           const pw = B.pk, G = yrig.J.handL || [8, 0, 18], c = Math.cos(B.rf), n = Math.sin(B.rf), x = mover.x + G[0] * c - G[1] * n, y = mover.y + G[0] * n + G[1] * c, z = mover.z + G[2];
           const T = mover.lock, sp = 170 + 230 * pw, th = T ? Math.atan2(T.y - y, T.x - x) : mover.facing, far = T ? Math.max(1, Math.hypot(T.x - x, T.y - y)) : 0, tt = far / sp;
           arrows.push({ x, y, z, vx: Math.cos(th) * sp, vy: Math.sin(th) * sp, vz: T ? ((T.z || 0) + 5 - z) / tt + 80 * tt : 14 - 20 * (1 - pw), pw, life: 1.5, stuck: 0, d: [Math.cos(th), Math.sin(th), 0] });
-          B.st = 'loose'; B.t = 0; B.nock = false; B.cool = .3; B.k = 0;
+          B.st = 'loose'; B.t = 0; B.nock = false; B.cool = .22; B.k = 0;
           if (K) K.play('Bow Release', { mask: 'upper', speed: 1.3, fade: .04, out: .25 });   // (not words: captured clips' names)
           sfx('whoosh'); say(pw > .9 ? W('say.full_draw') : W('say.arrow'));
         }
-      }
-      if ((!B.st || B.st === 'down') && can && v > .1 && B.cool <= 0) {   // the trigger touched: the bow comes up and an arrow goes on the string
-        if (!B.st) { B.k = B.pk = 0; B.p = B.t < .8 && B.up > .5 ? .12 : 0; if (K) K.play('Bow Pull Back', { speed: 0, hold: true, mask: 'upper', fade: .12, out: .18 }); }   // (not words: captured clips' names)
-        B.st = 'draw'; B.nock = true;
-      }
-      if (B.st === 'draw') {
-        B.p = E.approach(B.p, .3, dt * 1.6);
-        const want = E.clamp((v - .1) / .85, 0, 1); B.k = B.p < .3 ? 0 : E.approach(B.k, want, dt * (want > B.k ? 1.7 : 3)); B.pk = Math.max(B.k, B.pk - dt * 1.5);
       } else if (B.st === 'down') {
         B.k = E.approach(B.k, 0, dt * 4); if (B.k <= 0) B.p = E.approach(B.p, 0, dt * 2.2);
         if (B.p <= .02) { B.st = null; B.nock = false; if (K && K.is('Bow Pull Back')) K.stop(.15); }   // (not words: captured clips' names)
       } else if (B.st === 'loose' && B.t > .4) B.st = null;
       B.t += dt; B.cool = Math.max(0, B.cool - dt); B.up = E.approach(B.up, B.st ? 1 : 0, dt * (B.st ? 9 : 5)); if (B.up <= 0) B.nock = false;
-      if (K && K.is('Bow Pull Back') && dt > 0) K.speed = ((B.p + .7 * B.k) * (K.dur - .01) - K.time) / dt;   // (the captured draw is not played but held at the trigger's place in it) (not words: captured clips' names)
+      if (K && K.is('Bow Pull Back') && dt > 0) K.speed = ((B.p + .7 * B.k) * (K.dur - .01) - K.time) / dt;   // (the captured draw is not played but held at the draw's place in it) (not words: captured clips' names)
       B.fp = B.st === 'loose' ? B.fp : E.approach(B.fp, B.p + .7 * B.k, dt * (B.st ? 6 : 3.5)); yrig.bowP = B.fp; yrig.bowW = B.up;   // (without the captured draw his arms follow the same count, eased: after the shot the string hand stays by his face a moment, then both come down)
       const J = yrig.J, far = J.handL && J.handR ? Math.hypot(J.handL[0] - J.handR[0], J.handL[1] - J.handR[1]) : 0;   // which way the bow points, in his own frame: from the string hand to the bow hand once they are apart
       if (B.st === 'draw' && far > 4) B.a = E.approachAng(B.a, Math.atan2(J.handL[1] - J.handR[1], J.handL[0] - J.handR[0]), dt * 2.5);
@@ -1291,7 +1389,7 @@ const yard = {
     mover.climbAny = !!mover.wall || (mover.x > CLIFF.x0 && mover.x < CLIFF.x1 && mover.y > CLIFF.y0 && mover.y < CLIFF.y1);   // (he climbs at the cliff alone, and goes on climbing wherever a wall he holds takes him)
     mover.glide = mover.x >= GLIDE_X;                                    // (and the sail opens over the east field alone; open, it flies on wherever he steers it)
     mover.crawl = map.floorAt(mover.x, mover.y) !== 'tall';              // (and in the long grass a crouch sneaks: everywhere else in the yard it crawls)
-    { const aim = bow.st === 'draw' || bow.st === 'loose', m = aim && I.move(), gd = aim && game.view.screenDirToGround(m[0], m[1]), f = 1 - .45 * bow.k;   // (aiming he steps, slower the further the string is back, and the trigger is the bow's, not a sprint)
+    { const aim = bow.st === 'draw' || bow.st === 'loose', m = aim && I.move(), gd = aim && game.view.screenDirToGround(m[0], m[1]), f = 1 - .45 * bow.k;   // (aiming he steps, slower the further the string is back, and does not sprint)
       mover.update(dt, map, find || hardT > 0 ? { move: find && find.walk || [0, 0], jumpPressed: !!find && find.what === FALLEN && mover.downed && find.t > 2 && I.pressed('jump') } : aim ? { move: [gd[0] * f, gd[1] * f], sprint: 0, jumpPressed: I.pressed('jump') } : I); }    // (his hands are in the chest, or he has just come down hard: the stick waits)
     if (RC) {                                                           // the captured moves (RC: his body's clip player plays them over its own animation)
       const K = RC;
@@ -1323,7 +1421,10 @@ const yard = {
     cheerP = Math.hypot(mover.vx, mover.vy) > 14 || !mover.onGround || mover.stun > 0 || blade.busy || find ? 0 : Math.max(0, cheerP - dt);
     if (mover.inHazard) mover.respawn();
     if (blade.busy && !bladeFree()) blade.cancel();
-    guard = !find && I.down('pull') && mover.onGround && !mover.shoving && !mover.pulling && !blade.busy && bladeFree();   // the pull button away from a crate: the sword held up across him, a block
+    guard = !find && I.down('pull') && mover.onGround && !mover.shoving && !mover.pulling && !blade.busy && bladeFree() && thing() === 'sword';   // the pull button away from a crate: the sword held up across him, a block (the sword's: with the bow ready it is the pull alone)
+    if (guard) { PS.away = false; gest = null; }                         // (put away, it is drawn to block)
+    if (gest) { gest.t += dt; mover.idle = 0; mover.fidget = null;      // a gesture lasts its time, or until he moves or something else takes him
+      if (Math.hypot(mover.vx, mover.vy) > 14 || !mover.onGround || mover.stun > 0 || mover.downed || mover.action || mover.holding || blade.busy || find || bow.st || (gest.dur > 0 && gest.t >= gest.dur)) gest = null; }
     { const Cc = coil, ok = mover.onGround && bladeFree() && !guard && !find && !bow.st && hardT <= 0 && !mover.holding && !mover.shoving && !mover.pulling;   // the sword button held on after a cut: he winds up for a spin cut, deeper the longer it is held
       if (!I.down('attack') || !ok) {
         if (Cc.on && ok && Cc.k >= .3 && !blade.busy) {                 // let go: the spin, as wide as he was wound (a full wind-up fells what it reaches)
@@ -1368,7 +1469,7 @@ const yard = {
       }
     }
     touchWords();
-    const st = mover.rigState(Object.assign(mover.riding ? {} : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock ? { lookAt: mover.lock } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null)); yrig.update(dt, st);   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
+    const st = mover.rigState(Object.assign(mover.riding ? {} : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock ? { lookAt: mover.lock } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || (person(yrig) && (PS.away || PS.ready === 'bow') && !blade.state) || gest ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null)); yrig.update(dt, st);   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
     if (rod.k > 0 && yrig.J && yrig.J.handL) { const G = yrig.J.handL, a = rodAngle(G) + (yrig.rodSway || 0); rod.lag = rod.lag === null ? a : rod.lag + (a - rod.lag) * Math.min(1, dt * 12);   // the rod's tip trails its butt (it bends in the cast), and the float flies from where the tip is
       const o = yrig.worldOffset(rodPoint(G, a, rod.lag, 1)); rod.tip = [yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]];
       const T = rod.tip, len = rod.fl && rod.fl.fish && (rod.fl.st === 'hang' || rod.fl.st === 'back') ? 13 : 6; let b = rod.bob;   // and what hangs from the tip swings on its line: it trails as the rod goes back, and a fish dangles in to him
@@ -1410,6 +1511,7 @@ const yard = {
     ED.L.noHud = PS.version === 'new';   // (the new version's HUD is the playground's own parts; the game version keeps the game's)
     if (PS.version === 'new') PGH.drawBias = benchBias(r);
     pgHud(r, PS.version === 'new' ? hp : null);   // (before the world: its overlay is drawn first, so the panels, their dim and the notices go over it)
+    if (PS.version === 'new' && wheels && !UI.hideHud) { wheels.things.draw(r); wheels.gestures.draw(r); }   // (a wheel held open, over the HUD and under the panels)
     worldDraw(r);
   }
 };
@@ -1551,7 +1653,9 @@ return {
   get platesOverHim() { return (PS.over || []).slice(); },
   /** a station's how-to lines in this place as the prompt shows them, on the device in use: for a test */
   howto: id => ED.mode === 'playground' ? howtoOf(id).map(keysIn) : [],
-  get inYard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN }; },
+  get inYard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN, ready: readied(), gesture: gest ? gest.id : null, wheels }; },
+  /** what a person's hands have ready put by hand ('sword', 'bow', 'away'), as a slot's press would: for a test */
+  ready: what => { if (ED.mode === 'playground' && PS.place === 'yard' && PS.version === 'new' && ['sword', 'bow', 'away'].includes(what)) setReady(what); },
   get onSide() { return { hero, rig, level, crates, goons, hook }; }
 };
 })();

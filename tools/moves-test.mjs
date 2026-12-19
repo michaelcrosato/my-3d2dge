@@ -4,6 +4,7 @@
 //   E.Mover, the ground views (section 17): mover-acrobatics, mover-analog, mover-grab, mover-knock, mover-ledge,
 //     mover-lively, mover-roll, mover-sweep, mover-swim, pole, rail, shove, swing
 //   both bodies: stomp, twirl; what a body rides (21g): ride; the Humanoid's head (11b): lookat, lively-head
+//   what the player carries (5, 10l, 21): slots (the quick slots and the wheel)
 // This runs them in turn in one process (they once were 22 suites of the runner, each a process of its own): each loads
 // the engine as it does alone (tools/engine-lib.mjs: a context of its own, its own console for the engine's warnings), its
 // checks printed under its name, then a line for each with how long it took. A suite dropped into the folder runs with
