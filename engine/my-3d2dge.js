@@ -10005,6 +10005,10 @@ class Mover extends Body {
    *  the shove (40) }. It stumbles and catches itself, the run going on. Returns true when it stumbled: on its feet
    *  and free, and not already stumbling */
   trip(from, o) { return !!this.stumble && !!this._stTrip && this._stTrip(from, o || {}); }
+  /** turn to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then
+   *  two steps of its feet; faced is true once its feet have come round, and any input takes over at once (section
+   *  19m). thing: { x, y } (with z and h, its head looks at its top) or [x, y]; null lets it go. Returns the thing */
+  faceTo(thing) { return this._ftGo ? this._ftGo(thing) : null; }
   /** put its blade away on the move: its right hand takes it to the hip, or over the shoulder to its back (the figure's
    *  stow), while the legs go on, and sheathed is true the moment it is home (section 19k). Returns the action; null
    *  when the blade is away already, something has the body, or its right hand is full */
@@ -10032,6 +10036,7 @@ class Mover extends Body {
     if (this.brace && this._brPre) this._brPre(dt);   // (how the floor it rides speeds up or turns under it: section 17z)
     const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
     const hs0 = !!this.hillSlide && !!this._hsPost; if (hs0) { this._hsScr = null; this._hsOk = false; }   // (a slide lasts while its own step keeps it: section 17x)
+    if (this.facingTo) this._ftOk = false;   // (and a turn to face a thing: section 19m)
     if (this.hipSliding) this._csOk = false;   // (and a slide on a hip: section 19l)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
@@ -10055,6 +10060,7 @@ class Mover extends Body {
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
+    if (this.facingTo && !this._ftOk && this._ftEnd) this._ftEnd();   // (something took the body: its turn to face a thing is over, section 19m)
     if (this.hipSliding && (!this._csOk || this.swimming) && this._csEnd) this._csEnd();   // (a slide on a hip its own step did not keep is over, and the water ends one: section 19l)
     if (pg0 !== null) this._pgPost(pg0, dt);   // (into the water feet first, in a dive or flat on its belly: section 19c)
     if (this._uwPost && (this.swimUnder || this.underwater)) this._uwPost(dt, map, v0);   // (under the water: section 19i)
@@ -10130,6 +10136,7 @@ class Mover extends Body {
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.stumbling > 0 && this._stStep && this._stStep(dt, map, mx, my)) return this;   // (catching a stumble: section 19d)
+    if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
@@ -10308,6 +10315,7 @@ class Mover extends Body {
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
     if (this.sheathed) extra = Object.assign({ sheathe: true }, extra);   // (its blade put away: section 19k)
     if (this.hipSliding && this.onGround && !(this.stun > 0) && this._csRig) extra = Object.assign(this._csRig(), extra);   // (down on a hip out of a sprint: section 19l)
+    if (this.facingTo && this._ftRig) extra = Object.assign(this._ftRig(), extra);   // (its head and its shoulders to the thing it turns to: section 19m)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -13167,6 +13175,71 @@ ACTIONS.hipSlide = { beats: [['drop', .14], ['slide', .4]], stay: true, fade: .0
     const d = ik3(T.shL, [T.shL[0] + 5.6, T.shL[1] - 1.6, T.shL[2] + 1.2], o.armUpper, o.armLower, [0, -.4, -1]); T.elbowL = d[0]; T.handL = d[1];   // (the left arm out ahead)
     for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
     if (J.bladeDir) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [-.55, .8, .2], e));   // (a blade in its hand lies back along the ground)
+  } };
+
+/* =============================================================================
+ * 19m. MOVER TURNING TO FACE  the ground views' body turns to a thing from where it stands, for a talk, a trade or a
+ *    use: its head first, then its shoulders, then two steps of its feet.
+ *      hero.faceTo(npc)   begins it: a thing { x, y } (with z and h its head looks at its top) or a point [x, y]. Once
+ *                         it stands, its head goes to the thing at once, its shoulders a moment after (.12 of a
+ *                         second), and from .3 of a second its feet come round in two steps, half the way each. A
+ *                         thing less than faceNear (.5 radians) to a side turns no feet. faceTo(null) lets it go.
+ *      hero.facingTo      the thing, while it lasts; hero.faced: true once its feet have come round (or need not): the
+ *                         game's cue to open the talk. It goes on facing the thing: its head and shoulders follow one
+ *                         that moves, and its feet step round again when it is more than faceNear to a side.
+ *    Any input takes over at once: the stick, a jump, a crouch, a sprint. So does anything that takes the body (a hit,
+ *    an action, the water). It turns only on its feet and standing; called on the move, it waits until it stands.
+ *    The rig's state says lookAt, the thing (section 11b), and faceTo: where the thing is from the way its feet point,
+ *    radians, + to its right, as far as its shoulders have followed. E.ACTIONS.faceTo is the pose (section 11c): the
+ *    chest, the arms and the head turned about the hips by half of it, .6 radians at the most.
+ *    In a section of its own: a copy whose game never calls faceTo can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // faceTo's: begin, go on, or let go
+  _ftGo(thing) {
+    if (!thing) { this._ftEnd(); return null; }
+    if (this.facingTo !== thing) {
+      /** facingTo: the thing it turns to face, or has turned to, from where it stands (faceTo's, section 19m); null when none */
+      this.facingTo = thing; this._ftT = this._ftC = 0; this._ftF0 = null;
+      /** faced: with facingTo (section 19m), true once its feet have come round to the thing */
+      this.faced = false;
+    }
+    this._ftOk = true; return thing;
+  },
+  _ftEnd() { this.facingTo = null; this.faced = false; this._ftC = 0; this._ftF0 = null; },
+  // the way to the thing, a world angle; null on top of it
+  _ftAng() { const K = this.facingTo, dx = (K.x !== undefined ? K.x : K[0]) - this.x, dy = (K.y !== undefined ? K.y : K[1]) - this.y; return dx * dx + dy * dy > 1 ? Math.atan2(dy, dx) : null; },
+  // the step (_step's, once its buttons are read; mx, my: the stick on the ground)
+  _ftStep(dt, mx, my) {
+    if (Math.hypot(mx, my) > .08 || this._lvB) return this._ftEnd();   // (any input takes over at once)
+    this._ftOk = true;
+    const a = this._ftAng(); if (a === null || !this.onGround || Math.hypot(this.vx, this.vy) > 12) return;   // (it waits until it stands)
+    const t = this._ftT += dt, near = this.faceNear === undefined ? .5 : this.faceNear; let d = angDiff(this.facing, a);
+    if (!this._ftF0 && t >= .3) { if (Math.abs(d) > near) { this._ftF0 = [this.facing, t]; this.faced = false; } else this.faced = true; }   // (its feet: only for a thing well to a side)
+    if (this._ftF0) {   // two steps, half the way each
+      const u = t - this._ftF0[1], st = k => { const q = clamp((u - k * .22) / .16, 0, 1); return q * q * (3 - 2 * q); };
+      this.facing = this._ftF0[0] + angDiff(this._ftF0[0], a) * (st(0) + st(1)) / 2; d = angDiff(this.facing, a);
+      if (u >= .38) { this._ftF0 = null; this.faced = true; }
+    }
+    this._ftC = t < .12 ? 0 : approach(this._ftC, d, 7 * dt);   // (its shoulders, a moment after its head)
+  },
+  // the rig's state with it: its head to the thing, and how far its shoulders have followed
+  _ftRig() {
+    const K = this.facingTo, s = { lookAt: K.x !== undefined ? K : [K[0], K[1], K[2] === undefined ? this.z + this.h * .8 : K[2]] };
+    if (Math.abs(this._ftC) > .01) s.faceTo = this._ftC;
+    return s;
+  }
+});
+// the figure's pose for it, through the actions' frame (section 11c): the chest, the arms and the head turned about the
+// hips, half as far as the word says and .6 radians at the most (the head's own turn does the rest: section 11b)
+ACTIONS.faceTo = { beats: [['turn', 1]], mask: 'upper', fade: .1, out: .22, word: v => ({ all: Math.min(1, Math.abs(v) / 1.2), side: v }),
+  pose(J, w, rig, A) {
+    if (!J.hipC) return;
+    const a = A.all * .6 * (A.side < 0 ? -1 : 1), c = Math.cos(a), sn = Math.sin(a), ox = J.hipC[0], oy = J.hipC[1];
+    for (const k of MASKS.upper) {
+      const p = J[k]; if (!p) continue;
+      J[k] = k === 'bladeDir' ? [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c, p[2]] : [ox + (p[0] - ox) * c - (p[1] - oy) * sn, oy + (p[0] - ox) * sn + (p[1] - oy) * c, p[2]];
+    }
   } };
 
 /* =============================================================================
