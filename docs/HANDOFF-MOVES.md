@@ -1316,7 +1316,7 @@ Nothing yet.
 
 ### TM
 
-Nothing yet.
+- 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
 
 ### IY
 
