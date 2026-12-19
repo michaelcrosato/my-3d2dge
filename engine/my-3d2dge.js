@@ -8677,7 +8677,9 @@ MATERIALS.grass.floor = (x, y) => E.tex.grass(x, y); MATERIALS.plain.floor = (x,
  *    View with yaw 0) looks like a 2.5D N64/PS1 remake. The play plane is y = 0.
  *    types[id] = { kind, style, side, top, line, mat }
  *      kind:  'solid' (default) | 'oneway' (jump up through, stand on top) | 'ladder'
- *             | 'slope' (dir: 1 rises to the right, -1 to the left; or from/to heights 0..1 for gentle slopes)
+ *             | 'slope' (dir: 1 rises to the right, -1 to the left; or from/to heights 0..1 for gentle slopes;
+ *               a body stands on it under its middle. Slopes that go on a row higher, each on a block, are one
+ *               ramp: it goes up and down on the ramp's own line, its edge in under each block's corner)
  *             | 'hazard' (spikes, lava: not solid, test with level.touching(body, 'hazard'))
  *             | 'deco' (drawn in the play plane, not solid) | 'back' (background wall, not solid)
  *             | 'water', 'rope', 'bars' (with the Platformer's further moves: section 16c)
@@ -8758,6 +8760,10 @@ class PlatformMap {
     const a = t.from !== undefined ? t.from : (t.dir < 0 ? 1 : 0), b = t.to !== undefined ? t.to : (t.dir < 0 ? 0 : 1);
     return cz * T + lerp(a, b, u) * T;
   }
+  // is the solid block at (cx, cz) the slope going on, for a body whose middle is over the column sc beside it: the slope cell in its row there runs up to the
+  // block's top at their seam (a stair of slopes, each on a block; the block at a slope's top). Such a block is no wall and no floor to that body's edge: it
+  // stands on the slope under its middle, its edge in under the block's corner, and is at the block's top as its middle comes there
+  _rampEnd(sc, cx, cz) { return Math.abs(cx - sc) === 1 && this.kind(sc, cz) === 'slope' && this.slopeZ(sc, cz, Math.max(cx, sc) * this.T) >= (cz + 1) * this.T - .01; }
   /** highest surface (tile top or slope) under the body within maxDrop below its feet, or null */
   _surfaceBelow(b, maxDrop) {
     const T = this.T, hw = b.w / 2 - .01, sc = Math.floor(b.x / T); let best = null;
@@ -8766,7 +8772,7 @@ class PlatformMap {
         const k = this.kind(cx, cz), top = (cz + 1) * T;
         let sz = null;
         if (k === 'slope') { if (cx === sc) sz = this.slopeZ(cx, cz, b.x); }
-        else if (k === 'solid' || ((k === 'oneway') && !(b.drop > 0))) sz = top;
+        else if ((k === 'solid' && !this._rampEnd(sc, cx, cz)) || ((k === 'oneway') && !(b.drop > 0))) sz = top;
         if (sz !== null && sz <= b.z + .01 && sz >= b.z - maxDrop && (best === null || sz > best)) best = sz;
       }
     }
@@ -8815,11 +8821,15 @@ class PlatformMap {
     const cx = Math.floor((dx > 0 ? b.x + hw : b.x - hw) / T);
     const blocked = () => { for (let cz = Math.floor((b.z + .01) / T); cz <= Math.floor((b.z + b.h - .01) / T); cz++) if (this.kind(cx, cz) === 'solid') return cz; return null; };
     let hit = blocked();
-    if (hit !== null && b._grounded) {   // step up onto a low ledge (the top of a slope, a small step)
+    if (hit !== null) {
       const top = (hit + 1) * T, up = top - b.z, sc = cx - Math.sign(dx);
-      // (the block a slope runs up to is the slope going on, whatever stepUp is: the body's edge meets it by half its own width under its top, and by what it moved this step more)
-      const ramp = up > 0 && Math.floor(b.x / T) === sc && this.kind(sc, hit) === 'slope' && this.slopeZ(sc, hit, (dx > 0 ? cx : cx + 1) * T) >= top - .01;
-      if (up > 0 && (ramp || up <= (b.stepUp === undefined ? 5 : b.stepUp))) { const oz = b.z; b.z = top; if (blocked() === null) hit = null; else b.z = oz; }
+      // (the block a slope runs up to is the slope going on, whatever stepUp is: the body's edge meets it by half its own width under its top. A body on that slope,
+      // or in the air over it, is not stopped by the block's corner and is not put on its top: it stays on the slope under its middle, and is at the block's top
+      // as its middle comes there, which is where the slope ends)
+      if (up > 0 && Math.floor((b.x - dx) / T) === sc && this._rampEnd(sc, cx, hit) && b.z >= this.slopeZ(sc, hit, b.x - dx) - .5) {
+        const oz = b.z; b.z = top;   // (is there room for it on the block)
+        if (blocked() === null) { hit = null; if (Math.floor(b.x / T) === sc) b.z = oz; } else b.z = oz;   // (its middle still over the slope: it stays on it)
+      } else if (b._grounded && up > 0 && up <= (b.stepUp === undefined ? 5 : b.stepUp)) { const oz = b.z; b.z = top; if (blocked() === null) hit = null; else b.z = oz; }   // step up onto a low ledge (a small step)
     }
     if (hit !== null) { b.x = dx > 0 ? cx * T - hw - .001 : (cx + 1) * T + hw + .001; b.vx = 0; b.hitWall = dx > 0 ? 1 : -1; return true; }
     if (solids) for (const s of solids) {
@@ -8839,7 +8849,7 @@ class PlatformMap {
         if (b.z <= sz && prev >= sz - T * .5) { b.z = sz; if (b.vz < 0) b.vz = 0; b.onGround = true; b.onOneWay = false; return true; }
       }
       let land = false, one = true;
-      for (let cx = c0; cx <= c1; cx++) { const k = this.kind(cx, cz); if (k && this._stands(k, cx, cz, prev, top, b)) { land = true; if (k === 'solid') one = false; } }
+      for (let cx = c0; cx <= c1; cx++) { const k = this.kind(cx, cz); if (k === 'solid' && this._rampEnd(sc, cx, cz)) continue; if (k && this._stands(k, cx, cz, prev, top, b)) { land = true; if (k === 'solid') one = false; } }   // (not the block its slope runs up to)
       if (land) { b.z = top; if (b.vz < 0) b.vz = 0; b.onGround = true; b.onOneWay = one; return true; }
       if (solids) for (const s of solids) {
         if (s.solid === false || s === b) continue; const st = s.z + s.h;
@@ -8861,8 +8871,8 @@ class PlatformMap {
   _probe(b, solids) {
     const T = this.T, hw = b.w / 2 - .01, cz = Math.floor((b.z - .25) / T), top = (cz + 1) * T;
     const sc = Math.floor(b.x / T), zc = Math.floor((b.z - .01) / T);
-    if (this.kind(sc, zc) === 'slope' && Math.abs(b.z - this.slopeZ(sc, zc, b.x)) < .5) { b.onGround = true; b.onOneWay = false; return; }
-    if (Math.abs(b.z - top) < .3) for (let cx = Math.floor((b.x - hw) / T); cx <= Math.floor((b.x + hw) / T); cx++) { const k = this.kind(cx, cz); if (k && this._stands(k, cx, cz, b.z, top, b)) { b.onGround = true; b.onOneWay = k !== 'solid'; return; } }
+    if (this.kind(sc, zc) === 'slope' && Math.abs(b.z - this.slopeZ(sc, zc, b.x)) < .5) { b.z = this.slopeZ(sc, zc, b.x); b.onGround = true; b.onOneWay = false; return; }   // (and on it, not within half a unit of it: walking down it went in a sawtooth)
+    if (Math.abs(b.z - top) < .3) for (let cx = Math.floor((b.x - hw) / T); cx <= Math.floor((b.x + hw) / T); cx++) { const k = this.kind(cx, cz); if (k === 'solid' && this._rampEnd(sc, cx, cz)) continue; if (k && this._stands(k, cx, cz, b.z, top, b)) { b.onGround = true; b.onOneWay = k !== 'solid'; return; } }
     if (solids) for (const s of solids) if (s.solid !== false && s !== b && Math.abs(b.x - s.x) * 2 < b.w + s.w && Math.abs(b.z - (s.z + s.h)) < .3) { b.onGround = true; b.ground = s; b.onOneWay = !!s.oneway; return; }
   }
   /** projected pixel bounds of the level for this view (use for game.cam.bounds) */
