@@ -819,7 +819,7 @@ room, a ceiling that stops a jump.
   with it: the map's `heightAt`, `groundAt`, `collide`, `standable`, `ledge`, `wall`, `landing`, `drop` and `ray`
   (so sight and hearing, section 17d), the solids of section 21g, the floor baked for each view, shadows and lights,
   the flow field. In both editions' tile maps.
-  *In the playground (#387):* the yard's hill station (`#playground/yard/wanderer/new/hills`), in the east strip
+  *In the playground (#388):* the yard's hill station (`#playground/yard/wanderer/new/hills`), in the east strip
   south of the drop garden: a long hill three cells wide, up two cells to a level top (32) and down its far side, a
   grade of 1; south of it a gentle ramp, four cells to the same height (a half), with a steep one beside it, one cell
   (2). The gentle ramp's south flank rises from the floor beside the way to the steep one. No switch on the body.
@@ -1475,9 +1475,9 @@ on. The table under the lists is what was there before the work was shared out.
   twelve columns wide added to the yard's east.
 - **C4, station** (what #380 asks of the playground): #386. The switch: `walkOff: true` on the yard's new body
   (`PG.inYard.mover.walkOff`). Its station is the drop garden, as #380 says.
-- **D1, station** (what #382 asks of the playground): #387. No switch: ten wall types of the yard's map slope
+- **D1, station** (what #382 asks of the playground): #388. No switch: ten wall types of the yard's map slope
   (`hill(h, h0, to)`). Its station is the yard's hills (`#playground/yard/wanderer/new/hills`).
-- **B2, its first part, in the playground** (what #383 asks): #387, with the hills. No switch: a station's reset
+- **B2, its first part, in the playground** (what #383 asks): #388, with the hills. No switch: a station's reset
   (`PG.spot(id)`) snaps his figure to a stand there (`rig.snap`), in the yard and on the side course.
 - **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
   true })`, the Platformer the same). In the playground: the yard's body and the side course's, in place of the
