@@ -356,7 +356,9 @@ function readyStep(I) {
 function wheelBeside(w) {
   const a = TOUCH.el && TOUCH.el.querySelector('.ed-touch-actions'), rc = canvas.getBoundingClientRect(), sc = game.screen;
   w.x = w.y = 'center'; if (!a || !(rc.width > 0 && rc.height > 0)) return;
-  const q = a.getBoundingClientRect(), m = w.reach, sx = v => (v - rc.left) / rc.width * sc.W, sy = v => (v - rc.top) / rc.height * sc.H, left = CONTROL.handed === 'left';
+  const q = a.getBoundingClientRect(), sx = v => (v - rc.left) / rc.width * sc.W, sy = v => (v - rc.top) / rc.height * sc.H, left = CONTROL.handed === 'left';
+  const e = w.items.map((it, i) => w.entryAt(i)), mx = e.reduce((n, p) => n + p[0], 0) / e.length, my = e.reduce((n, p) => n + p[1], 0) / e.length;
+  const m = Math.max(...e.map(p => Math.hypot(p[0] - mx, p[1] - my))) + 26 * sc.W / rc.width + 3;   // (how far it reaches from its middle: its ring, and an entry's own half, a thumb's and a little)
   const room = left ? sc.W - sx(q.right) : sx(q.left);
   if (room >= 2 * m + sc.W * .3) { w.x = left ? sx(q.right) + m : sx(q.left) - m; w.y = sy((q.top + q.bottom) / 2); }   // (beside them, clear of the stick's third of the screen)
   else { w.x = sx((q.left + q.right) / 2); w.y = sy(q.top) - m; }

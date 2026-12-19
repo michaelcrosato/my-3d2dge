@@ -992,8 +992,8 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   when assists are off, since touch is an add-on that must not change how the game plays (`docs/CONTROLS.md`).
   **Built** (#PRNUM), in the playground's yard (the new version). The eight keep their places, and a person's body has
   a ninth in their corner: THINGS, "the slots" as one button. A tap opens the wheel of his things (`wheel.show()`)
-  beside the buttons, in the thumb's reach and under none of them (`wheelBeside`; the engine's `wheel.reach` says how
-  far a wheel reaches); a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a
+  beside the buttons, in the thumb's reach and under none of them (`wheelBeside`, from where the engine says its
+  entries stand); a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a
   third, or a tap beside a wheel, closes it; the button says what its next tap does. The bar's button that took the
   next thing is gone. With the touch assists on, sprint is the stick past nine tenths (`rimStep` holds the sprint
   action as its button would) and the SPRINT button is hidden, its place kept, but for the rod, whose CAST and REEL
@@ -1394,6 +1394,7 @@ Nothing yet.
 - C5, the rule (a jump as high as the button is held): #368. The switch: `cut` (`new E.Mover({ cut: .45 })`), the Platformer's name; an intent holds the button with `jump: true`. No pose.
 - C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's.
+- C2, the rule (a landing as hard as the speed it met the ground with, on one curve): #376. The switch: `landBySpeed` (`new E.Mover({ landBySpeed: true })`); `landFrom`, `landHand`. The rig's `land` takes every value from 0 to 1.5; the pose is P's.
 
 ### IY
 
@@ -1415,8 +1416,7 @@ Nothing yet.
   yard's new version (a wheel's, else the drawn bow's aim, else the view's turn; the mouse aims the drawn bow too).
 - **C3, station** (what #373 asks of the playground): #377. The switch: `airSteer: true` on the yard's new body
   (`PG.inYard.mover.airSteer`). No station of its own: every jump in the yard.
-- **F6** (touch): #PRNUM. No switch of the engine's but `wheel.reach`, which changes nothing for a game that does not
-  read it. In the playground: the yard's new version by touch (THINGS and the wheels beside the buttons; sprint at the
+- **F6** (touch): #PRNUM. No switch: nothing of the engine's changes. In the playground: the yard's new version by touch (THINGS and the wheels beside the buttons; sprint at the
   stick's rim with the touch assists on).
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request

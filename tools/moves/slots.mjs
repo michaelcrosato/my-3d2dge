@@ -126,11 +126,6 @@ const tapCode = (game, code, t = .05) => { game.input.press(code); game.advance(
   check('shown from code, a tap beside its entries closes it with no pick', !wheel.open && picks.length === 1);
   const off = wheel.entryAt(2); wheel.show(); run(.1); I.feed('down', off[0], off[1], { touch: true }); run(DT); I.feed('up', off[0], off[1], { touch: true }); run(DT * 3);
   check('a tap on a disabled entry picks nothing', picks.length === 1);
-  // reach: how far it reaches from its middle, to stand it beside something (a game's touch buttons)
-  { const mid = [0, 1, 2].map(i => wheel.entryAt(i)), cx = Math.round(mid.reduce((a, q) => a + q[0], 0) / 3), far = Math.max(...mid.map(q => Math.abs(q[0] - cx))), R = wheel.reach;
-    wheel.x = 200 - R; const moved = [0, 1, 2].map(i => wheel.entryAt(i)), right = Math.max(...moved.map(q => q[0]));
-    check('reach: from its middle past its entries, so a wheel set at left - reach stands clear of what begins at left', R > far && right < 200 && right > 200 - 2 * R, `reach ${R}, its entries end at ${right} of 200`);
-    wheel.x = 'center'; }
   wheel.hide(); wheel.after = 0; I.press('Pad12'); run(DT * 2); const atOnce = wheel.open; wheel.hide(); I.release('Pad12'); run(DT * 2); wheel.after = .25;
   check('after: 0 opens it on the press', atOnce);
   // prev and next: actions that step round it (the mouse's wheel, bound to them)

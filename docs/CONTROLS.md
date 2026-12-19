@@ -110,8 +110,8 @@ body's state and the world in front of it. Both are an option a game takes: ever
   stick under it, a pick is input like any other (a recorded session replays it), and a pick never makes a move.
 - **By touch** a button of the game's readies the next thing or opens the wheel (`wheel.show()`: a tap on an entry
   picks, a tap beside them closes it). A wheel drawn on the canvas must not stand under the game's own touch buttons,
-  which would take its taps: set `wheel.x` and `wheel.y` beside them, by `wheel.reach` (how far it reaches from its
-  middle).
+  which would take its taps: set `wheel.x` and `wheel.y` beside them (`wheel.entryAt(i)` says where its entries
+  stand).
 - **In Emberdeep** the playground's yard has them (the new version; `93-playground.js`): the sword, the bow and his
   hands free on the first three slots, the first held for the wheel of his things and the third for the wheel of his
   gestures. By touch a ninth button, THINGS, opens the wheel of his things beside the buttons, and its second tap the
