@@ -78,22 +78,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 923 Texture helpers for floortex functions
 - 934 Platform map; E.PlatformMap: level
 - 968 Platformer; E.Platformer: hero
-- 1079 Body; E.Body: body
-- 1103 17c. Mover; E.Mover: mover
-- 1346 17d. Perception; E.Suspicion: suspicion
-- 1363 Bullets; E.Bullets: shots
-- 1383 Audio; game.audio
-- 1417 Backdrops; E.Backdrop: backdrop
-- 1425 21c. Props
-- 1430 21e. Shapes
-- 1442 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1548 21d. Shell; E.Shell: shell
-- 1577 Gpu lighting (webgpu); game.gpu
-- 1598 Sessions
-- 1608 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1643 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1649 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1658 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1080 Body; E.Body: body
+- 1104 17c. Mover; E.Mover: mover
+- 1358 17d. Perception; E.Suspicion: suspicion
+- 1375 Bullets; E.Bullets: shots
+- 1395 Audio; game.audio
+- 1429 Backdrops; E.Backdrop: backdrop
+- 1437 21c. Props
+- 1442 21e. Shapes
+- 1454 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1560 21d. Shell; E.Shell: shell
+- 1589 Gpu lighting (webgpu); game.gpu
+- 1610 Sessions
+- 1620 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1655 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1661 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1670 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -738,7 +738,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (40)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (43)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1056,7 +1056,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.plungeTime` †: A plunge lasts plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change) (section 19c)
 - `hero.pushing` †: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
 - `hero.riseRunning` †: with the stick held, the end of a slide, a climb up or a get-up is already the run (true; section 19r) (section 16b)
-- `hero.rungs` †: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is how far apart their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back (section 19b)
+- `hero.rungAt` †: A game that draws its own gives a number, how far apart they are (8, say), and rungAt, the height of any one of them (0) (section 19b)
+- `hero.rungs` †: rungs on it (new E.Platformer({ x, z, rungs: true })) says where their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back (section 19b)
 - `hero.slammed` †: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
 - `hero.slipHand` †: slipHand says which (1: the right, -1: the left (section 16g)
 - `hero.slipTime` †: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
@@ -1110,6 +1111,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.faceTo(thing)` †: turn to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then two steps of its feet; faced is true once its feet have come round, and any input takes over at once (section 19m). thing: { x, y } (with z and h, its head looks at its top) or [x, y]; null lets it go. Returns the thing
 - `mover.invulnerable` †: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.knock(from, o)` †: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
+- `mover.leaveCover()` †: out of cover on its next step (section 19s). Returns the body
 - `mover.perched` †: true while it is on the top of the pole it is on (onPole: section 17o)
 - `mover.place(x, y, z = 0)` †: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
 - `mover.play(name, o = {})` †: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, or, for one that goes on over the step, when something has the body or what it is doing does not give way
@@ -1121,6 +1123,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.stomp(thing, o)` †: come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing: anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false
 - `mover.swingFrom(x, y, z, len)` †: hang from a point (a grapple's hook, a ring, a branch, a vine: section 17n): a rope from (x, y, z) to its hands, len long (the distance now by default; a shorter one reels it in, off the ground if need be). In the air it swings as a weight on a rope: the stick pumps it, a jump press lets go with its speed and a hop, a crouch press just lets go, and so do its feet coming down (swinging.keep = true keeps it tied). On the ground it walks and jumps as ever, as far as the rope lets it. swinging is then the point. Returns true when it took hold: not carried, knocked, in an action, afloat or in a hazard; false in a copy without that section
 - `mover.take(thing, reach = 8)` †: pick up a thing in reach (grab: section 17f; reach: 8 past the two radii): any { x, y, z, r, h } with z its foot, as an E.Body has them (a crate, a pot, a bomb, a stunned guard), on the ground or in the air beside it (a catch). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the mover
+- `mover.takeCover()` †: take cover at the wall it stands at, for a game with a button for it (section 19s): one within coverReach (3) of it, ahead of it, to a side or behind. Its back goes to it on its next step; with no wall there, or without cover, nothing happens. Returns the body
 - `mover.toss(o)` †: throw what it holds (grab): ahead and a little up, or as o says: { dir: an angle or [dx, dy], speed, up: its upward speed, at: a spot or a body ([x, y, z] or { x, y, z }) the throw's arc comes down on }. The thing leaves with that speed and thing.thrown is the mover; an E.Body flies on with its own update, and thing.crashed is the mover the step it lands or meets a wall. Returns the thing, or null when it holds nothing or is still lifting it
 - `mover.trip(from, o)` †: trip it (with stumble: true, section 19d): a shove, a trip wire, a root. from: who or what did it ({ x, y }: it is shoved the other way), or the way it is shoved (an angle or [dx, dy]); nothing: the way it goes. o: { speed: the shove (40) }. It stumbles and catches itself, the run going on. Returns true when it stumbled: on its feet and free, and not already stumbling
 - `mover.twirl()` †: ask for a twirl (twirls: section 17l): it whirls round where it runs, jumps or falls, its arms flung out, for twirlTime seconds, and once each time it is in the air a twirl lifts it. A jump made while it whirls is a spin jump: higher, slow to fall, soft to land, whirling until it does. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, crouched, gliding, in an action, a dive, a slam, a long jump or a flip, on a wall, a ledge or the water; false in a copy without that section
@@ -1240,6 +1243,12 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.chainBoost` †: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
 - `mover.chainTime` †: seconds after landing a jump still chains (.22) (section 17e)
 - `mover.clearance` †: the ground views' body is as tall as its stance, and minds what is over its head (section 19h)
+- `mover.cover` †: the ground views' body takes cover against a wall and peeks past it (section 19s)
+- `mover.coverAfter`, `mover.coverReach` †: hero.takeCover() takes it at once at a wall within coverReach (3) of it, for a game with a button for it (coverAfter: Infinity leaves the stick out of it) (section 19s)
+- `mover.coverLow` †: ... the wall, and inCover says how: 'tall' where the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18) (section 19s)
+- `mover.coverSpeed` †: in cover the stick along the wall shuffles it at coverSpeed (30) as far as the wall runs: it stops at the wall's end, all of it still behind the wall (section 19s)
+- `mover.coverTall` †: ... seconds (.25) at less than a sprint: its back goes to the wall, and inCover says how: 'tall' where the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18) (section 19s)
+- `mover.coverVault` †: A jump press behind low cover no higher than coverVault (26), with floor beyond it, vaults over (the vault action, section 17b) (section 19s)
 - `mover.crawlH` †: with crawl, crouched is on hands and knees: crawlH (12) (section 19h)
 - `mover.crawlSpeed` †: its speed crawling (sneak * .6) (section 17c)
 - `mover.crouchH` †: crouched, crouchH (20) (section 19h)
@@ -1271,6 +1280,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.hotFoot` †: hotFoot says the foot, 1 the right and -1 the left, until it is down on ground that does not hurt (section 19e)
 - `mover.hotGround` †: true, or the floor tags that hurt its feet (['coals', 'spikes']), has it snatch a foot up and hop off such ground (hotFoot, stung; hotHop), and run when the game sets burning: section 19e (section 19e)
 - `mover.hotHop` †: a hop the step its feet are on such a floor (walked onto, landed on, set down on), a foot snaps up and it hops: off the ground at hotHop (90: a quarter of a second in the air), steering and keeping its speed as in any jump (section 19e)
+- `mover.inCover` †: ... a wall (within 40 degrees) for coverAfter seconds (.25) at less than a sprint: its back goes to the wall, and inCover says how: 'tall' where the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18) (section 19s)
 - `mover.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and the feet that .. (section 19)
 - `mover.ladderMount` †: seconds over a ladder's top, or back down from it (.4) (section 19b)
 - `mover.ladderSlide`, `mover.ladderSpeed` †: its speed up and down a ladder, and sliding down one with sprint held (60; 150) (section 19b)
@@ -1278,6 +1288,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.landFrom`, `mover.landHand` †: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
 - `mover.lee` †: the lee behind something as tall as its chest, within 20 upwind of it, it is out of the wind: lee goes to 1 there, and the wind is nothing to it (section 19n)
 - `mover.offEdge` †: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
+- `mover.peekAt` †: peekAt is where its eyes are while it peeks, [x, y, z], for a game's sight and camera (section 19s)
+- `mover.peekReach`, `mover.peeking` †: The stick held on past the end leans its head and a shoulder out past the corner, peekReach (9) from where it stands: peeking is 'left' or 'right' (its own, facing out from the wall) (section 19s)
 - `mover.plunge` †: true has it go into the water its own way by how it met it (plunging: 'feet', 'dive' or 'flop' until it swims; flopped: true the step it belly-flops; plungeMin, plungeSteep, plungeTime: section 19c) (section 19c)
 - `mover.plungeMin`, `mover.plunging` †: By how it met the water, plunging says which until it swims: 'feet' feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster (section 19c)
 - `mover.plungeSteep` †: 'dive' in a dive, steeply (plungeSteep: .75 radians from level, or more): it goes in straight and keeps its way, gliding on under the surface, and comes up swimming further on (section 19c)
@@ -1299,7 +1311,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.shoveDelay`, `mover.shoveSpeed` †: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
 - `mover.sidle` †: the ground views' body gets along a shelf too narrow to walk with its back to the wall, and through a gap too narrow for its shoulders turned sideways (section 19q)
 - `mover.sidleDrop`, `mover.sidleShelf`, `mover.sidleSpeed`, `mover.sidling` †: sidling on its feet beside a wall, on a shelf no wider than sidleShelf (12) from the wall's face to a drop of sidleDrop (16) or more: it turns its back to the wall (sidling is true) and the stick shuffles it along the wall, at sidleSpeed (28) (section 19q)
-- `mover.sidleOff` †: The stick held out from the wall for sidleOff seconds (.25) steps off all the same, and it falls (section 19q)
+- `mover.sidleOff` †: The stick held out from the wall for sidleOff seconds (.25) steps off all the same, and it falls: out more than along, so a keyboard's diagonal, along and out together, shuffles on (section 19q)
 - `mover.slamSpeed` †: a slam's fall (section 17e)
 - `mover.slideDrag` †: the slide the ground slows it (slideDrag: 90 a second, each second (section 19l)
 - `mover.slideEnd`, `mover.slideMin` †: out it lasts while crouch is held, slideMin (.3 seconds) at the least, and until it is slower than slideEnd (its walk) (section 19l)
