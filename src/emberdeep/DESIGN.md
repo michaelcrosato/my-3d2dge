@@ -603,11 +603,21 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   While any action is on him, the engine's own too, a line under the label names it, its beat and how far through it is: with time stopped, a move read a step at a time.
   The touch bar's ACT plays; three rows of the menu choose, play and hold, which is where a pad finds them (the playground's menu goes in two columns where one is taller than the screen: `PAUSE_rows`).
   Two actions are the page's own, for the bench to have one of each kind before the engine has poses of its own for it: `pgDrink`, one arm's (he walks on under it, a crouch ends it, its swig mends a heart: `on`), and `pgKneel`, the whole body's (he stands to it, the stick or a jump ends it).
+  Two more are for several at once (the plan's B3): `pgLamp`, the left arm's, which stays (a lantern held out, drawn in his hand; a crouch or the bench's play on it again puts it away), and `pgWave`, the right arm's.
+  The lantern held, he walks, waves and cuts; what moves the left arm, or the whole body, takes its place. The bench's line names every action on him.
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
   in both places and both versions for a person's figure, over him in every view of the sheet; the touch bar's BONES and a row of the menu.
   A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
   Under the layers, three numbers that need no pixels (`bonesStep`): how far his worst limb is from its true length, how far a foot is under the ground he stands on, each the worst of the last second, and how long after a press his weight first shifted.
   The contacts and the locked feet are drawn when the engine publishes them (the plan's B7, B8).
+  And the camera ring (the plan's bigger playground, its second tool; `toolRing`, `ringStep`): O sends the yard's view round its four, isometric, three-quarter, top-down and the brawler's, one every two and a half seconds of the game's time, and turns it an eighth each time round, so eight times round is every view from every side.
+  A line under the place's label says which view it shows and how far it has turned; off, the view and its turn are as they were; it and the four views give way to each other.
+  In the south field a figure eight is drawn on the ground (`EIGHT`, `eightAt`; the station `ring`): with the ring on, him on its ground and the stick let go, he runs it by himself (`ringRun`: the yard's body is steered at a point of the eight a little ahead of him), at a run, a sprint with its button held, a walk with the walk key, and the stick takes him back at a touch.
+  The slow motion and the step run under it as they do under anything, its time being the game's.
+  And his black shape (`toolShade`, `shadeOver`): B fills the figure's own picture with black as it is drawn, in both places and both versions, so what is left to read is his outline alone.
+  Each has a row of the menu, which is where a pad and a phone find them; the body is at the game's own scale in every view, the ring changing nothing of the zoom.
+  A change of move keeps its motion there (the plan's B5, the engine's `frame`): the yard's new figure and the side course's say `frame: true` in their state, the game version does not, so G shows the two.
+  With it a captured move of the whole body lets go of a body that moves, so the three the yard starts while he is still slowing (the hard landing, the reach at the lever, the listening) say `until: null` and are ended by the page as before.
   Its screen is Emberdeep's own parts (D262): the place label top left (the place in gold, the hero and the version in grey), the level card on the way into a place, the notice feed for N and G,
   at the foot the title legend's band (the body's actions and the playground's keys, from the live bindings of the device in use, in slots that keep their places, a word changing only while a state lasts:
   CLIMB while hanging, THROW while holding), the game's interaction prompt over it for what the use button would do (or how to do the move of the station he is at),
@@ -1252,7 +1262,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
    - `window.__ed` gives you ED, REG, spawnMonster, spawnPack, spawnBoss, makeItem, equip, UI, FX, dealDamage, heroHit and more.
    - Deep links: `#depth-7`, `#town`, `#proving`, and one gallery entry: `#gallery/bestiary/<monster id>`, `#gallery/skills/<skill id>`, `#gallery/bosses/<boss id>`, `#gallery/poses/<pose name>`,
      `#gallery/clips/<set>:<clip>`, and the playground: `#playground/yard/<hero>/<game or new>`, with a station of the yard after it to stand at its reset point (`.../new/cliff`:
-     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`; `YARD_SPOTS`;
+     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`; `YARD_SPOTS`;
      put back at one, his figure is snapped to a stand there, `rig.snap`), `#playground/side`, with a hero and a station of the course after it (`#playground/side/wanderer/hill`:
      `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`).
      A wrong name warns with the list of right ones.
