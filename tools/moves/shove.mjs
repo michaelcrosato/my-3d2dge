@@ -326,7 +326,7 @@ const BLOCKS = map => { const mk = (id, x, y, z, o, p = true) => { const s = map
  *  a block and leans on it or hauls at it. Returns a line that tells the whole run */
 function wander(seed, steps, o = {}, marked = true, probe) {
   const r = rng(seed), map = tiles(WORLD), S = BLOCKS(map); if (!marked) for (const s of S) delete s.pushable;
-  const hero = new E.Mover(Object.assign({ x: 120, y: 216, r: 5, acrobatics: true, grab: true, lively: true, hits: true, swim: true, ledge: true, twirl: true, staminaMax: 100 }, o)), rig = new E.Humanoid({ build: 'heroic', seed: 5 });
+  const hero = new E.Mover(Object.assign({ x: 120, y: 216, r: 5, acrobatics: true, grab: true, lively: true, hits: true, swim: true, ledge: true, staminaMax: 100 }, o)), rig = new E.Humanoid({ build: 'heroic', seed: 5 });
   const things = [new E.Body({ x: 150, y: 216, r: 3, h: 6, friction: 6 }), new E.Body({ x: 72, y: 56, z: 14, r: 3, h: 6, friction: 6 })];
   const at = S.map(s => [s.px, s.py]);
   let mv = [0, 0], pull = false, crouch = false, left = 0, sum = 0, bad = '', shoved = 0, pulled = 0, seek = null;
