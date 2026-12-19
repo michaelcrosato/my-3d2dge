@@ -817,12 +817,14 @@ await shot('10-rope'); await hold('Space', 60); await until(() => { const M = __
 // D5, what he feels of a floor he rides (#389: the yard's body has brace on; the lift and the raft are its station as
 // they stand): on the lift, through one of its rounds, he is braced as it starts and stops, the rig's state saying brace
 // by the floor and no way to it (the push is up and down); on the raft, which swings to and fro as gently as a sine, the
-// push is next to nothing; on the ground none
-const braced = (what, ms) => ev(([what, ms]) => new Promise(done => { const Y = __ed.PG.inYard, S = Y[what], t0 = performance.now(); let most = 0, on = 0, st = null;
+// push is next to nothing; on the ground none. (He is set on each by hand, and a body set on a floor that is already
+// moving feels that as a jolt, as it should: up to all of 1, gone in under half a second. So each is read from its
+// first second of riding on: what is measured is the floor's own motion)
+const braced = (what, ms) => ev(([what, ms]) => new Promise(done => { const Y = __ed.PG.inYard, S = Y[what], t0 = performance.now(); let most = 0, on = 0, st = null, rode = 0;
   Object.assign(Y.mover, { x: S.px, y: S.py, z: S.top + 2, vx: 0, vy: 0, vz: 0 });
-  (function look() { const m = __ed.PG.inYard.mover; if (m.riding === S) { on++; if (m.bracing > most) { most = m.bracing; const q = m.rigState(); st = { brace: q.brace, by: q.braceBy, dir: q.braceDir === undefined ? null : q.braceDir }; } }
-    if (performance.now() - t0 > ms) return done({ most, on, st }); requestAnimationFrame(look); })(); }), [what, ms]);
-await again(); const bl = await braced('lift', 8600), br = await braced('raft', 6000);
+  (function look() { const m = __ed.PG.inYard.mover, now = performance.now(); if (m.riding === S) { rode = rode || now; if (now - rode > 1000) { on++; if (m.bracing > most) { most = m.bracing; const q = m.rigState(); st = { brace: q.brace, by: q.braceBy, dir: q.braceDir === undefined ? null : q.braceDir }; } } }
+    if (now - t0 > ms) return done({ most, on, st }); requestAnimationFrame(look); })(); }), [what, ms]);
+await again(); const bl = await braced('lift', 9600), br = await braced('raft', 7000);
 const b0 = await ev(() => new Promise(done => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); setTimeout(() => done(__ed.PG.inYard.mover.bracing), 900); }));
 check(bl.on > 60 && bl.most > .2 && !!bl.st && bl.st.by === 'floor' && bl.st.dir === null && br.on > 60 && br.most < .15 && b0 < .02, `D5: on the lift he is braced as it starts and stops, by the floor, with no way to the push (up to ${bl.most.toFixed(2)} of 1; the rig's state: ${bl.st ? JSON.stringify(bl.st) : 'none'}); on the raft, which swings gently, next to nothing (${br.most.toFixed(2)}); on the ground none (${b0.toFixed(3)})`);
 
