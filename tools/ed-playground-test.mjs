@@ -345,7 +345,7 @@ let down = [];
 const keys = async want => { for (const k of want) if (!down.includes(k)) await page.keyboard.down(k); for (const k of down) if (!want.includes(k)) await page.keyboard.up(k); down = want; };
 // tapWhen(cond, action, then): the press comes on the frame cond is true; with then, an action's name, the same loop goes on
 // until the body is in that action, and answers with the word risen over him then ('' when none: PG.said), or false when it
-// never came. Read in the page, frame by frame: a hop down is over in a third of a second, which a look from here could miss
+// never came. Read in the page, frame by frame: a hop down is over in half a second or so (.54 s at the terrace: the deeper the drop the longer, since #367), which a look from here could miss
 const tapWhen = (cond, action, then) => ev(([c, a, n]) => new Promise(done => { const f = new Function('return (' + c + ')()'), t0 = performance.now(); let tapped = 0;
   (function look() { const now = performance.now();
     if (!tapped) { if (f()) { __ed.game.input.tap(a); tapped = now; if (!n) return done(true); } else if (now - t0 > 20000) return done(false); }
