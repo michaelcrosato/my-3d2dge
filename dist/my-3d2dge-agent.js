@@ -2248,7 +2248,7 @@ class Humanoid {
    *  own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the
    *  whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it
    *  uses; a hit, a fall or death ends any under rank 'hit' (a flinch or a death of its own needs that rank); and an action of the
-   *  state's of its rank or more ends it, while it shows over a lower one. Returns the E.Action (rig.action while it plays), or null
+   *  state's of its rank or more ends it, while it shows over a lower one (and over a word that is itself a gesture). Returns the E.Action (rig.action while it plays), or null
    *  when its may says no or what plays does not give way */
   play(name, o = {}) { return this._play(name, o); }
   /** the action it plays itself by that name, or null: rig.does('wave') (several at once, where their masks share no joint: section 11c) */
@@ -2772,7 +2772,7 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *      beats      [[name, seconds], ...]: its moments, in order, each name once
  *      pose       (J, w, rig, A): moves the joints of J to the pose, as E.Humanoid.pose's functions do (or the name of one of
  *                 those). J is this step's own joints to start from, w is 1 (the easing is not its business), A says the
- *                 moment: { name, beat, u: 0..1 through that beat, all: 0..1 through the whole, side: 1 right, -1 left }.
+ *                 moment: { name, beat, u: 0..1 through that beat, all: 0..1 through the whole, side: 1 right, -1 left, s: the figure's state }.
  *                 It may set rig.spin, a turn of the whole body. Mocap.action(set, clip, o) makes an entry out of a clip
  *      mask       what of the figure it moves: 'all' (or left out), 'upper', 'arm' (the side's), 'armL', 'armR', 'head'
  *      side       1 or -1: the hand it uses (the play's option wins)
@@ -2794,7 +2794,8 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *      word       it answers the state's word of its own name: true (the word's value names a beat, or, anything else that is
  *                 true, runs it from its start), or v => how far through the whole it is, 0..1, or { all, beat, u, side }, for
  *                 a word that counts or names a side (stumble: v => v; headHit, dying away from 1: v => 1 - v; slipHand: v => ({ side: v })).
- *                 It is given the whole state too, (v, s) =>, and null says not now
+ *                 It is given the whole state too, (v, s) =>, and null says not now; {} runs it from its start. A blow, an aim or a load does not put
+ *                 a word aside: an entry that gives way to them says null itself
  *      instead    [word, ...]: words of the state passed over while a word's entry shows (today's stand-ins for it)
  *      setup, at, safe, hold: for an action that moves the body along a way of its own (section 17b). With a pose, setup may change the
  *                 seconds of its beats, not their names
@@ -3016,7 +3017,7 @@ Object.assign(Humanoid.prototype, {
   // what it shows this step: its body's actions (state act, act2, act3), a rule's words, and those of its own, whose clock this is. Returns the
   // state it poses from
   _does(dt, s) {
-    this._hOn = false;   // (till _ends says what hand() answers from this step)
+    this._hOn = false; this._slSt = s;   // (_hOn: till _ends says what hand() answers from this step; _slSt: the state as it was given, for the poses)
     if (this._slD !== undefined) { this.downW = this._slD; this._slD = undefined; }   // (its own again: the slot's was for drawing)
     if (this._slTl) { this.mocapTilt = null; this._slTl = false; }
     const S = [], C0 = this._slC || {}, C1 = this._slC = {}, shown = this._slL || [];   // (S: what the state names, each with its moment; _slC: the clocks of those that run on the figure's)
@@ -3044,13 +3045,14 @@ Object.assign(Humanoid.prototype, {
       if (typeof w.word === 'function') { const r = w.word(v, s); if (r === null) continue; const q = typeof r === 'object' ? r : { all: r }; if (q.side) side = q.side < 0 ? -1 : 1; u = q.u; v = q.beat || (q.all === undefined ? true : +q.all || 0); } else if (typeof v !== 'string') v = true;
       name('word ' + k, w, k, v, u, side, false);
     } }
+    for (const N of S.slice()) if (N.e.instead && S.includes(N)) for (const k of N.e.instead) { const i = S.findIndex(M => M !== N && M.name === k && M.key.startsWith('word ')); if (i >= 0) S.splice(i, 1); }   // (a word another stands in for has no pose of its own to show)
     // by rank, the body's before a word's, each where no higher one moves a joint of its own
     const X = []; for (let r = 3; r >= 0; r--) for (const N of S) if (N.rank === r && !X.some(x => meets(x.keys, N.keys))) X.push(N);
     for (const N of X.slice()) if (N.e.instead) { if (!S.copy) { s = Object.assign({}, s); S.copy = true; } for (const k of N.e.instead) delete s[k]; }
     // its own, by rank: each ends for what outranks it or is its equal, for a blow that wants its hand, for a hit, by its until
     for (const A of (this._acts || []).slice().sort((a, b) => rankOf(b.spec, b.o) - rankOf(a.spec, a.o))) {
       const M = maskOf(A.spec, A.side), r = rankOf(A.spec, A.o); if (!this._acts.includes(A)) continue;
-      if (X.some(N => N.rank >= r && meets(N.keys, M)) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
+      if (X.some(N => N.rank >= r && (N.rank > 0 || !N.e.word) && meets(N.keys, M)) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
       else if (dt > 0) A.update(dt);
       if (A.done) { const i = this._acts.indexOf(A); if (i >= 0) this._acts.splice(i, 1); this.action = this._acts[this._acts.length - 1] || null; continue; }
       for (let i = X.length; i-- > 0;) if (meets(X[i].keys, M)) X.splice(i, 1);   // (it outranks those: they go on beneath, unseen)
@@ -3076,7 +3078,7 @@ Object.assign(Humanoid.prototype, {
     for (const a of L) {
       const N = a.N, w = easeW(a.w), J = this.J, sp = this.spin, tl = this.mocapTilt, d = this.downW, fn = typeof N.e.pose === 'string' ? (Humanoid.poses || {})[N.e.pose] : N.e.pose;
       if (fn) {
-        this.J = copyJ(bare); this.spin = spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side });
+        this.J = copyJ(bare); this.spin = spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side, s: this._slSt });
         const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
       }
       k = Math.max(k, w);

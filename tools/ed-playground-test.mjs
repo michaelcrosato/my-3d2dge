@@ -99,7 +99,7 @@
 //      it is let go; a held pose and one of these take each other's place, a cut ends one; a hero with no person's
 //      body makes none
 //   22. the body's reactions on the bench (what Part B's B4 asks of the playground; the engine's section 11e): after
-//      the actions the bench has the engine's four (hurt, a bumped head, a brace, a jolt); played, one is a call on his
+//      the actions the bench has the engine's five (hurt, a bumped head, a brace, a jolt, a landing); played, one is a call on his
 //      figure from the side chosen, harder at each play, and the bench's third control takes the next side; the hurt
 //      throws him away from where it comes from; a hero with no person's body has none, and is told
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
@@ -1156,6 +1156,19 @@ check(sl.jump.trick === 'long' && sl.jump.d > 60, `a jump a tenth of a second af
 check(sl.under.slid && sl.under.v > 80 && !sl.crawl.slid && sl.crawl.v < 40 && sl.under.n < sl.crawl.n - 30 && !sl.under.crouch && sl.under.after > 60, `held from a little before the third beam and let go past it, he goes under at ${Math.round(sl.under.v)} a second where the crawl goes at ${Math.round(sl.crawl.v)} (${sl.under.n} steps from 30 before it to 26 past, for ${sl.crawl.n}), and comes up running at ${Math.round(sl.under.after)}`);
 check(sl.shot && await ev(() => __ed.PG.tools.held), 'on his hip before the third beam and time stopped: the picture is of the slide, from the side');
 await page.waitForTimeout(400); await shot('10-slide'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the slide\'s picture');
+// (since #448 a tapped slide goes on to a bar ahead of it. By the yard's own button: a tap as he passes the second beam slides him on under the
+// third; a tap two cells sooner is over before it, and he crawls as he did)
+await ev(() => { __ed.PG.spot('beams'); __ed.game.setView('topdown'); }); await standing();
+const stp = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, X2 = PG.beams.list[1][0], X3 = PG.beams.list[2][0];
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy);
+  const tap = at => { PG.spot('beams'); run(20); I.hold('right', true); I.hold('sprint', true); const T = { n: 0, slid: 0, crawl: 0, min: 1e9, up: null, v0: 0 }; let tapped = false;
+    for (let i = 0; i < 700 && M().x < X3 + 30; i++) { run(1); const m = M(); if (!tapped && m.x >= at) { I.tap('crouch'); tapped = true; T.v0 = sp(); }
+      if (Math.abs(m.x - X3) < 4) { T.n++; T.min = Math.min(T.min, sp()); if (m.hipSliding) T.slid++; if (m.crawling) T.crawl++; }
+      if (tapped && T.up === null && m.x > X3 + 4 && !m.hipSliding && !m.crawling && !m.crouch && !(m.ducking > .05)) T.up = m.x - X3; }
+    I.hold('right', false); I.hold('sprint', false); run(60); T.crouch = !!M().crouch; if (T.crouch) { I.tap('crouch'); run(20); } return T; };
+  g.setView('topdown'); return { second: tap(X2), early: tap(X2 - 32) }; });
+check(stp.second.v0 > 120 && stp.second.n > 5 && stp.second.slid === stp.second.n && stp.second.crawl === 0 && stp.second.min > 60 && stp.second.up !== null && stp.second.up < 14 && !stp.second.crouch && stp.early.slid === 0 && stp.early.crawl > 5 && stp.early.min < 40,
+  `a tap of crouch at a sprint as he passes the second beam slides him on under the third, never under ${sl1(stp.second.min)} a second, and he is up ${stp.second.up === null ? 'never' : sl1(stp.second.up)} units past it; tapped two cells sooner the slide is over before the beam and he crawls under at ${sl1(stp.early.min)}`);
 // the pond's depth (what E8 asks of the playground; the engine's 13e and 19i: under the water). From the west shore he swims out; crouch held
 // takes him under and down to the bed, 40 down; let go, he rises by himself and is afloat again; a press of jump under water is a kick upward.
 // Toward the east shore the bed comes up in two shelves, and under water each stops him until he has risen over it. (By the game's own steps)
@@ -1267,6 +1280,148 @@ check(gv.near.has && Math.abs(gv.near.dv - 13.3) < 1.2, `given from ${gv1(gv.nea
 check(gv.out.prompt === 'talk' && gv.out.has && gv.out.home, 'out of reach with empty hands the button is the talk it was, and the villager keeps the lantern; a reset point puts it back at its place');
 check(gv.shot && await ev(() => __ed.PG.tools.held), 'the lantern between his hand and the villager\'s and time stopped: the picture is of the two, arms out to one another');
 await page.waitForTimeout(400); await shot('10-give'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the give\'s picture');
+
+// ---- 10k. what moves him (the plan's G4, the body's forces): a gust with a rock to stand behind, a belt, a current ----
+// In the yard's north-east corner a gust blows from the east along a strip, 2.2 seconds in every five while he is on it. Standing in it he is blown
+// back at a slow walk's pace, braced, a forearm before his face; crouched he gives less; a jump is carried downwind; behind the rock he is in the lee.
+// South of the strip a belt carries him east at 50: a jolt as he steps on, then the ride, and a jump along it is longer by the belt's speed. In the
+// channel south of the pond the water runs south at 30 and takes a swimmer, afloat or under. (By the game's own steps)
+await ev(() => { __ed.PG.spot('wind'); __ed.game.setView('topdown'); }); await standing(); await station('wind');
+const fw = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, T = 16, R = { forces: M().forces === true, said: [] };
+  const run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  const gale = () => PG.forces.gale.blowing, gust = col => { PG.spot('wind'); run(2); if (col) M().x = col * T + 8; return until(gale); };
+  const hop = () => { const x0 = M().x; I.tap('jump'); for (let i = 0; i < 200; i++) { I.hold('jump', i < 30); run(1); if (i > 10 && M().onGround) break; } I.hold('jump', false); return M().x - x0; };
+  const go = (keys, n) => { keys.forEach(k => I.hold(k, true)); run(40); const x0 = M().x; run(n); keys.forEach(k => I.hold(k, false)); const d = M().x - x0; run(20); return d; };
+  g.setView('topdown');
+  // a gust: standing in it, facing it, from its first step to the next gust
+  const n0 = PG.forces.gale.gusts, W = R.stand = { calm: gust(), wind: PG.forces.wind, x0: M().x }; run(60); const st = M().rigState();
+  Object.assign(W, { half: M().x - W.x0, by: M().forceBy, force: M().force, brace: st.brace, braceBy: st.braceBy, dir: st.braceDir, arm: st.faceArm, carried: M().carried[0] });
+  W.len = 60 + until(() => !gale()); Object.assign(W, { blown: M().x - W.x0, col: M().x / T, still: PG.forces.wind }); run(30); W.rest = M().force; W.next = 30 + until(gale); W.gusts = PG.forces.gale.gusts - n0;
+  // crouched in it; running and sprinting into it, and running with it
+  gust(); I.tap('crouch'); run(30); const xl = M().x, low = !!M().crouch; run(60); R.low = { is: low, half: M().x - xl }; I.tap('crouch'); run(20); R.low.up = !M().crouch;
+  gust(76); R.into = go(['right'], 60); gust(76); R.sprint = go(['right', 'sprint'], 60); gust(81); R.along = go(['left'], 40);
+  // a jump on the spot in the gust
+  gust(); run(20); R.hop = hop();
+  // behind the rock: east from the reset point to it, and there through a gust; then a row north of it, where the lane is open
+  PG.spot('wind'); run(2); I.hold('right', true); const L = R.lee = { n: until(() => M().lee > .9, 600) }; I.hold('right', false); const xr = M().x; run(150);
+  Object.assign(L, { col: xr / T, moved: M().x - xr, lee: M().lee, force: M().force, on: gale(), brace: M().rigState().brace || 0 }); M().y = 24; run(40); R.open = { lee: M().lee, by: M().forceBy, on: gale() };
+  // off the strip the air is still; and a reset point ends a gust
+  gust(); run(30); const O = R.off = { on: gale() }; M().y = 4.5 * T; run(2); O.wind = PG.forces.wind; O.off = !gale(); run(40); O.force = M().force;
+  gust(); run(30); PG.spot('wind'); run(1); R.reset = { wind: PG.forces.wind, off: !gale() };
+  // for the picture: in a gust, facing it, time stopped
+  gust(); run(70); R.shot = gale() && M().rigState().faceArm > .9; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const FWW = await word('now.wind'), FWL = await word('now.lee'), wf = v => (+v).toFixed(1), wf2 = v => (+v).toFixed(2);
+check(fw.forces && fw.stand.calm > 55 && fw.stand.calm < 80 && fw.stand.wind && fw.stand.wind[0] === -180 && fw.stand.wind[1] === 0 && fw.said.includes(FWW), `G4: the yard's new body minds what moves it; on the windy strip the air is still for ${wf2(fw.stand.calm / 120)} of a second, then a gust blows from the east (the map's wind is -180, 0) and the yard says ${FWW}`);
+check(fw.stand.half < -12 && fw.stand.half > -20 && fw.stand.by === 'wind' && fw.stand.force > .8 && Math.abs(fw.stand.carried + 36) < 1, `standing in it he is blown back ${wf(-fw.stand.half)} units in its first half second, then at ${wf(-fw.stand.carried)} a second, a slow walk's pace: pushed at ${wf2(fw.stand.force)} of all a wind can`);
+check(fw.stand.brace > .8 && fw.stand.braceBy === 'wind' && Math.abs(Math.abs(fw.stand.dir) - Math.PI) < .1 && fw.stand.arm > .9, `his figure is told he braces against a wind (${wf2(fw.stand.brace)}) that pushes him straight back, a forearm up before his face (${wf2(fw.stand.arm)})`);
+check(Math.abs(fw.stand.len - 264) < 6 && fw.stand.still === null && fw.stand.rest < .05 && fw.stand.blown < -70 && fw.stand.col > 75.4 && Math.abs(fw.stand.next - 336) < 6 && fw.stand.gusts === 2, `the gust blows ${wf2(fw.stand.len / 120)} seconds and has him ${wf(-fw.stand.blown)} units back, at column ${wf(fw.stand.col)}, clear of the wall at the strip's west end; then ${wf2(fw.stand.next / 120)} seconds of still air, and the next`);
+check(fw.low.is && fw.low.up && fw.low.half < 0 && fw.low.half > fw.stand.half + 5, `crouched he gives ${wf(-fw.low.half)} units in half a second, against ${wf(-fw.stand.half)} standing`);
+check(fw.into > 20 && fw.into < 30 && fw.sprint > fw.into + 10 && fw.along < -38, `running into it he gains ${wf(fw.into)} units in half a second (42.5 in still air) and sprinting ${wf(fw.sprint)}; running with it he covers ${wf(-fw.along)} in a third of a second`);
+check(fw.hop < -40, `a jump on the spot in the gust comes down ${wf(-fw.hop)} units downwind`);
+check(fw.lee.n > 0 && fw.lee.on && fw.lee.lee > .95 && Math.abs(fw.lee.moved) < 3 && fw.lee.force < .05 && fw.lee.brace < .05 && fw.said.includes(FWL), `behind the rock (column ${wf(fw.lee.col)}) the yard says ${FWL}: through the gust he moves ${wf(Math.abs(fw.lee.moved))} and braces against nothing`);
+check(fw.open.on && fw.open.lee < .1 && fw.open.by === 'wind', 'a row north of the rock, where the lane is open, the gust has him again');
+check(fw.off.on && fw.off.wind === null && fw.off.off && fw.off.force < .05 && fw.reset.wind === null && fw.reset.off, 'a step off the strip and the air is still (a map has one wind: the yard sets it by where he is), and a reset point ends a gust');
+check(fw.shot && await ev(() => __ed.PG.tools.held), 'in a gust and time stopped: the picture is of him leaning into it, a forearm before his face');
+await page.waitForTimeout(400); await shot('10-wind'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the wind\'s picture');
+await ev(() => { __ed.PG.spot('belt'); __ed.game.setView('topdown'); }); await standing(); await station('belt');
+const fb = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, map = PG.inYard.map, T = 16, K = PG.forces.belt, R = { said: [], at: map.carryAt((K.c0 + .5) * T, (K.r0 + .5) * T).join(), beside: map.carryAt((K.c0 + .5) * T, (K.r0 - .5) * T).join() };
+  const run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  const hop = () => { const x0 = M().x; I.tap('jump'); for (let i = 0; i < 200; i++) { I.hold('jump', i < 30); run(1); if (i > 10 && M().onGround) break; } I.hold('jump', false); return M().x - x0; };
+  const put = (x, y) => { Object.assign(M(), { x, y, z: 0, vx: 0, vy: 0, facing: 0 }); run(10); }, sp = () => Math.hypot(M().vx, M().vy);
+  g.setView('topdown');
+  // onto it from the reset point: the jolt, then the ride, to its end
+  const S = R.step = { jolt: 0, by: null }; I.hold('right', true); S.n = until(() => M().x >= K.c0 * T, 300); for (let i = 0; i < 40; i++) { run(1); const st = M().rigState(); if ((st.brace || 0) > S.jolt) { S.jolt = st.brace; S.by = st.braceBy; } } I.hold('right', false); run(60);
+  const x0 = M().x; run(60); Object.assign(S, { ride: (M().x - x0) * 2, carried: M().carried.join(), own: sp(), brace: M().rigState().brace || 0 });
+  S.end = until(() => M().carried[0] === 0 && M().x > K.c1 * T, 900); run(60); S.off = { col: M().x / T, v: sp() };
+  // a running jump along it, against the same on the grass beside it; and a run against it
+  const leap = y => { put(K.c0 * T + 4, y); I.hold('right', true); run(45); const d = hop(); I.hold('right', false); run(30); return d; };
+  R.jump = { belt: leap((K.r0 + 1) * T), grass: leap((K.r0 - .5) * T) };
+  put((K.c1 + 1) * T - 4, (K.r0 + 1) * T); I.hold('left', true); run(60); const x1 = M().x; run(60); I.hold('left', false); R.against = M().x - x1; run(20);
+  return R; });
+const FWB = await word('now.on_belt');
+check(fb.at === '50,0' && fb.beside === '0,0' && fb.step.n > 0 && fb.step.jolt > .5 && fb.step.by === 'belt' && fb.said.includes(FWB), `the belt's floor carries east at 50, by the map's table; as he steps onto it his figure is told of the jolt (brace ${wf2(fb.step.jolt)}, by a belt) and the yard says ${FWB}`);
+check(Math.abs(fb.step.ride - 50) < 1 && fb.step.carried === '50,0' && fb.step.own < 1 && fb.step.brace < .1, `standing on it he rides at ${wf(fb.step.ride)} a second with no speed of his own, braced against nothing once he goes as it does`);
+check(fb.step.end > 0 && fb.step.off.v < 1 && fb.step.off.col >= 84 && fb.step.off.col < 84.6, `it sets him down on the grass at its east end (column ${wf(fb.step.off.col)})`);
+check(fb.jump.belt > fb.jump.grass + 24 && fb.jump.belt < fb.jump.grass + 34, `a running jump along it flies ${wf(fb.jump.belt)} units against ${wf(fb.jump.grass)} on the grass beside it: he leaves it with its speed`);
+check(fb.against < -14 && fb.against > -21, `running against it he makes ${wf(-fb.against)} units in half a second (42.5 on grass)`);
+await ev(() => { __ed.PG.spot('current'); __ed.game.setView('topdown'); }); await standing(); await station('current');
+const fc = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, map = PG.inYard.map, T = 16, K = PG.forces.stream, R = { said: [], at: map.carryAt((K.c0 + 2.5) * T, (K.r0 + 2.5) * T).join(), pond: map.carryAt((K.c0 + 2.5) * T, (K.r0 - 2.5) * T).join() };
+  const run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } }, until = (fn, n = 900) => { for (let i = 0; i < n; i++) { if (fn()) return i; run(1); } return -1; };
+  g.setView('topdown'); for (let i = 0; i < 600 && PG.said; i++) g.advance(1 / 120);   // (the belt's last word is off the screen before this station's are listened for)
+  // in from the west shore, and the stick let go
+  I.hold('right', true); R.in = until(() => !!M().swimming && M().x > (K.c0 + 1.5) * T, 600); I.hold('right', false); run(40);
+  const y0 = M().y; run(120); const st = M().rigState(); R.drift = { d: M().y - y0, carried: M().carried.join(), by: M().forceBy, force: M().force, swims: !!M().swimming, brace: st.brace || 0, braceBy: st.braceBy };
+  // against it
+  I.hold('up', true); run(60); const y1 = M().y; run(120); I.hold('up', false); R.against = M().y - y1;
+  // under the surface, the same
+  M().y = (K.r0 + .5) * T; run(10); I.hold('crouch', true); run(150); const y2 = M().y, z = M().z; run(120); R.under = { z, d: M().y - y2, uw: M().underwater > 1 }; I.hold('crouch', false); R.up = until(() => !(M().underwater > 0), 600);
+  // left to it: it sets him on the sand at the channel's south end
+  R.out = { n: until(() => !M().swimming && M().onGround, 1500) }; run(60); Object.assign(R.out, { row: M().y / T, carried: M().carried.join(), v: Math.hypot(M().vx, M().vy) });
+  return R; });
+const FWC = await word('now.current');
+check(fc.at === '0,30' && fc.pond === '0,0' && fc.in > 0 && fc.said.includes(FWC), `the channel's water runs south at 30, cell by cell (the pond north of it is still); as he swims in from the west shore the yard says ${FWC}`);
+check(fc.drift.swims && Math.abs(fc.drift.d - 30) < 1 && fc.drift.carried === '0,30' && fc.drift.by === 'water' && fc.drift.force > .3 && fc.drift.braceBy === 'water', `afloat with the stick let go it carries him ${wf(fc.drift.d)} units south in a second: pushed by water at ${wf2(fc.drift.force)}, and his figure is told so`);
+check(fc.against < -8 && fc.against > -18, `swimming north against it he makes ${wf(-fc.against)} units in a second`);
+check(fc.under.uw && fc.under.z < -30 && Math.abs(fc.under.d - 30) < 1 && fc.up >= 0, `under the surface (${wf(fc.under.z)}) it carries him the same, ${wf(fc.under.d)} in a second`);
+check(fc.out.n > 0 && fc.out.row > 18.9 && fc.out.row < 19.4 && fc.out.carried === '0,0' && fc.out.v < 1 && !fc.said.includes(FWB), `left to it he is set on the sand at the channel's south end (row ${wf(fc.out.row)}), on his feet and still`);
+await ev(() => { const PG = __ed.PG; PG.spot('current'); Object.assign(PG.inYard.mover, { x: 8.5 * 16, y: 14 * 16, vx: 0, vy: 0 }); }); await page.waitForTimeout(500);
+const fcs = await ev(() => { const PG = __ed.PG, m = PG.inYard.mover; return { station: PG.station, swims: !!m.swimming }; });
+check(fcs.swims && fcs.station === 'current', 'afloat in the channel the how-to at the foot of the screen is the current\'s, though the rope\'s sign hangs nearer over the same water');
+
+// ---- 10l. the chains (the plan's C9 with A3): a landing's roll keeps its speed, and flung off the rope he flies as a dive ----
+// The yard's new body is made with rollOn and swingDive. Off the drop garden's fourth top a run lands in a roll that is the body's own state, not
+// the roll action: 85 a second into it, through it and out of it with the stick held; with the stick let go as he lands he slows through it and
+// stands. A jump pressed early in it is not taken; pressed in its last moments he jumps as he comes up. On the rope, let go on the upswing he flies
+// as a dive, facing where he flies whatever the stick says, and his feet are under him before the ground; let go with no speed it is a fall. Swung
+// north and let go on the upswing he goes into the pond as a dive. (By the game's own steps)
+await ev(() => { __ed.PG.spot('drops'); __ed.game.setView('topdown'); }); await standing(); await station('drops');
+const ch = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, R = { on: M().rollOn === true && M().swingDive === true, said: [] };
+  const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } };
+  // south off the fourth top, 68 up, with these keys held; o.letGo: the stick let go as he lands; o.jumpAt: jump pressed that far through the roll
+  const off = (keys, o = {}) => { Object.assign(M(), { x: 49 * 16, y: 24, z: 68, vx: 0, vy: 0, vz: 0, facing: Math.PI / 2 }); run(30); keys.forEach(k => I.hold(k, true)); const L = { steps: 0, min: 1e9, late: 0, left: false }; let ph = 0, n = 0, jumped = false;
+    for (let i = 0; i < 900 && ph < 3; i++) { run(1); const m = M();
+      if (ph === 0 && !m.onGround) ph = 1;
+      else if (ph === 1 && m.onGround) { ph = 2; Object.assign(L, { landV: sp(), roll: PG.inYard.landing.roll, act: m.action ? m.action.name : null }); if (o.letGo) keys.forEach(k => I.hold(k, false)); }
+      if (ph === 2) { if (m.rolling > 0) { L.steps++; L.min = Math.min(L.min, sp()); L.flip = m.rigState().flip; if (m.rolling < .6) L.late = sp(); if (!m.onGround) L.left = true; if (o.jumpAt && !jumped && m.rolling >= o.jumpAt) { I.tap('jump'); jumped = true; } }
+        else if (L.steps) { if (n === 0) L.endV = sp(); n++; if (n === 4) L.air = !m.onGround; if (n === 24) { L.after = sp(); ph = 3; } } } }
+    keys.forEach(k => I.hold(k, false)); run(120); return L; };
+  g.setView('topdown');
+  R.run = off(['down']); R.letGo = off(['down'], { letGo: true }); R.sprint = off(['down', 'sprint']); R.early = off(['down'], { jumpAt: .2 }); R.last = off(['down'], { jumpAt: .85 });
+  return R; });
+const FWR = await word('now.rolling_on'), FWD = await word('now.rope_dive'), cf = v => (+v).toFixed(1), cf2 = v => (+v).toFixed(2);
+check(ch.on && ch.run.roll && ch.run.act === null && Math.abs(ch.run.landV - 85) < 1 && ch.run.steps >= 55 && ch.run.steps <= 60 && ch.run.min > 84 && Math.abs(ch.run.endV - 85) < 1 && Math.abs(ch.run.after - 85) < 1 && ch.run.flip > .9 && ch.said.includes(FWR),
+  `C9: a run off the fourth top lands at ${cf(ch.run.landV)} a second in a roll that is the body's own state, no action; through its ${cf2(ch.run.steps / 120)} seconds he is never under ${cf(ch.run.min)}, and he is running at ${cf(ch.run.after)} a fifth of a second after it; the yard says ${FWR}`);
+check(ch.letGo.roll && ch.letGo.steps >= 55 && ch.letGo.min < 5 && ch.letGo.endV < 5 && ch.letGo.after < 1 && !ch.letGo.air, `with the stick let go as he lands he slows through the roll and is standing as it ends (${cf(ch.letGo.endV)} a second then)`);
+check(Math.abs(ch.sprint.landV - 125) < 1 && Math.abs(ch.sprint.late - 125) < 1, `a sprint off it lands at ${cf(ch.sprint.landV)} and is rolling at ${cf(ch.sprint.late)} more than half way through (the hill's foot, 108 units south of the top, meets the last of a sprint's roll)`);
+check(!ch.early.left && ch.early.air === false && Math.abs(ch.early.after - 85) < 1 && ch.last.air === true, 'a jump pressed a fifth of the way through the roll is not taken, and he runs on; pressed in its last moments he jumps as he comes up');
+await ev(() => { __ed.PG.spot('rope_swing'); __ed.game.setView('topdown'); }); await standing(); await station('rope_swing');
+const rd = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, R = { said: [] };
+  const sp = () => Math.hypot(M().vx, M().vy), run = n => { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); } };
+  const take = () => { PG.spot('rope_swing'); run(20); I.hold('right', true); for (let i = 0; i < 300 && M().x <= 76; i++) run(1); I.hold('jump', true); for (let i = 0; i < 400 && !M().swinging; i++) run(1); I.hold('jump', false); I.hold('right', false); return !!M().swinging; };
+  // swung by the stick, east and west or north and south, until `when`
+  const swing = (axis, when) => { const keys = axis === 'y' ? ['down', 'up'] : ['right', 'left']; let ok = false; for (let i = 0; i < 2400 && !ok; i++) { const m = M(), e = (axis === 'y' ? m.vy : m.vx) >= 0; I.hold(keys[0], e); I.hold(keys[1], !e); run(1); ok = i > 100 && !!M().swinging && when(M()); } keys.forEach(k => I.hold(k, false)); return ok; };
+  // then let go with jump, and his flight to the ground or the water
+  const fling = (axis, when, steer) => { const F = { took: take(), air: 0, dive: 0, last: -1, off: 0, pl: null }; F.ok = swing(axis, when); F.v0 = sp(); I.tap('jump'); if (steer) I.hold(steer, true);
+    for (let i = 0; i < 700; i++) { run(1); const m = M(), st = m.rigState(); if (m.swinging) continue; if (m.plunging) F.pl = m.plunging;
+      if (!m.onGround && !m.swimming) { F.air++; if (st.dive !== undefined) { F.dive++; F.last = F.air; const a = Math.atan2(m.vy, m.vx); F.off = Math.max(F.off, Math.abs(Math.atan2(Math.sin(m.facing - a), Math.cos(m.facing - a)))); } }
+      else { Object.assign(F, { wet: !!m.swimming, v1: sp(), col: m.x / 16, row: m.y / 16 }); break; } }
+    if (steer) I.hold(steer, false); for (let i = 0; i < 150; i++) { run(1); if (M().plunging) F.pl = M().plunging; } F.tail = F.air - F.last; return F; };
+  g.setView('topdown');
+  R.east = fling('x', m => m.vx > 90 && m.vz > 20); R.back = fling('x', m => m.vx > 90 && m.vz > 20, 'left'); R.slow = fling('x', m => Math.abs(m.vx) < 15 && m.z > 30);
+  // north, to the pond. The raft crosses it a row south of where he comes down: he takes the rope as it sets out east from the west shore, so that it is at its east end as he flies
+  const raft = PG.inYard.raft; let was = raft.x; for (let i = 0; i < 2000; i++) { run(1); const x = raft.x, east = x > was; was = x; if (east && x > 84 && x < 92) break; }
+  R.pond = fling('y', m => m.vy < -180 && m.vz > 40);
+  // for the picture: flung east again, time stopped in his flight
+  take(); swing('x', m => m.vx > 90 && m.vz > 20); I.tap('jump'); run(22); R.shot = M().rigState().dive !== undefined && !M().onGround; g.setView('threequarter'); PG.tool('step');
+  return R; });
+check(rd.east.took && rd.east.ok && rd.east.v0 > 150 && rd.east.dive > 30 && rd.east.off < .05 && rd.east.tail >= 14 && rd.east.tail <= 21 && !rd.east.wet && Math.abs(rd.east.v1 - rd.east.v0) < 2 && rd.said.includes(FWD),
+  `A3: let go of the rope on the upswing at ${cf(rd.east.v0)} a second he flies as a dive for ${rd.east.dive} steps, the yard says ${FWD}, and the word ends ${cf2(rd.east.tail / 120)} of a second before the ground: he lands on his feet east of the channel (column ${cf(rd.east.col)}) with all his speed`);
+check(rd.back.ok && rd.back.dive > 30 && rd.back.off < .05 && !rd.back.wet && rd.back.v1 < rd.back.v0 - 50, `with the stick held back against his flight he still faces where he flies, and it brakes him: down at ${cf(rd.back.v1)} a second for ${cf(rd.back.v0)}`);
+check(rd.slow.ok && rd.slow.dive === 0 && rd.slow.air > 30, `let go at the top of a swing, with next to no speed (${cf(rd.slow.v0)}), it is a fall: no dive in the ${rd.slow.air} steps of it`);
+check(rd.pond.ok && rd.pond.wet && rd.pond.pl === 'dive' && rd.pond.tail === 0 && rd.pond.row < 8.2, `swung north and let go on the upswing he flies to the pond (row ${cf(rd.pond.row)}) and goes in as a dive, the word kept to the surface`);
+check(rd.shot && await ev(() => __ed.PG.tools.held), 'flung east and time stopped: the picture is of him in the air off the rope, flat out');
+await page.waitForTimeout(400); await shot('10-rope-dive'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the rope dive\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
@@ -1737,7 +1892,7 @@ await put(264, 296, 0, 0); await page.waitForTimeout(400);
 let a = await acts();
 check(['climbUp', 'climbJump', 'vault', 'hopDown', 'roll', 'getUp', 'takedown', 'pgDrink', 'pgKneel'].every(n => a.names.includes(n)) && a.name === a.names[0] && !a.on && !a.hold, `the bench has every action of the engine's, and the page's own two (${a.names.join(' ')}; chosen: ${a.name})`);
 // the semicolon chooses the next, the apostrophe plays it: a roll, where he stands
-for (let i = 0; i < 12 && (await acts()).name !== 'roll'; i++) { await page.keyboard.press('Semicolon'); await page.waitForTimeout(60); }
+for (let i = 0; i < a.names.length && (await acts()).name !== 'roll'; i++) { await page.keyboard.press('Semicolon'); await page.waitForTimeout(60); }
 a = await acts(); let w = played('roll'); await page.keyboard.press('Quote'); let r = await w;
 check(a.name === 'roll' && r.beats.join() === 'roll,rise' && Math.abs(Math.hypot(r.x - a.x, r.y - a.y) - 34) < 3 && r.ms > 350 && r.ms < 1200, `the semicolon goes on to the next action and the apostrophe plays the one chosen: a roll, its two beats, 34 units the way he faces (${r.beats.join(' ')}; ${Math.hypot(r.x - a.x, r.y - a.y).toFixed(1)} units in ${(r.ms / 1000).toFixed(2)} s)`);
 await standing();
@@ -2085,16 +2240,18 @@ const B = await ev(() => { const g = __ed.game, PG = __ed.PG, rig = () => PG.inY
   // the hurt from each of the four sides, three plays a side, the third control on to the next side
   R.hurt = []; for (let side = 0; side < 4; side++) { const three = [play(), play(), play()]; R.hurt.push({ from: PG.acts.from, hard: three.map(q => q.r ? q.r.hard : -1).join(''), top: three.map(q => q.top), way: three[1].m }); PG.act('moment'); run(2); }
   R.round = PG.acts.from; R.row = PG.pauseRows().map(r => r[0]).find(r => /^IT COMES/.test(r)); R.first = play().r.hard;
-  // the other three
+  // the others
   PG.act('reactJolt'); R.jolt = play().m; PG.act('reactBrace'); R.brace = play().m;
   PG.act('reactHeadHit'); run(150); const h0 = rig().J.head[2]; PG.act('play'); PG.act('play'); R.head = 0; for (let i = 0; i < 40; i++) { run(1); R.head = Math.max(R.head, h0 - rig().J.head[2]); }
+  PG.act('reactLand'); R.land = [play(), play(), play()].map(q => q.r ? q.r.hard : -1).join(''); PG.act('rungs'); R.loop = [!!PG.act('play')]; run(300); R.loop.push(!!PG.inYard.mover.does('rungs'), !!PG.act('play')); run(5); R.loop.push(!!PG.inYard.mover.does('rungs'));
   run(200); R.still = Math.hypot(PG.inYard.mover.vx, PG.inYard.mover.vy); PG.act('roll'); R.back = PG.pauseRows().map(r => r[0]).includes('HOLD A MOMENT OF IT'); return R; });
 const f2 = v => (+v).toFixed(2);
-check(B.names.join() === 'reactHurt,reactHeadHit,reactBrace,reactJolt' && B.chosen === 'reactHurt,hurt' && B.rows.includes('ACTION: REACTHURT') && B.rows.includes('IT COMES FROM AHEAD') && !B.rows.includes('HOLD A MOMENT OF IT') && B.back, `the bench has the engine's four reactions after its actions, and with one chosen the menu's third row is the side it comes from (${B.names.join(' ')}; ${B.all} in all)`);
+check(B.names.join() === 'reactHurt,reactHeadHit,reactBrace,reactJolt,reactLand' && B.chosen === 'reactHurt,hurt' && B.rows.includes('ACTION: REACTHURT') && B.rows.includes('IT COMES FROM AHEAD') && !B.rows.includes('HOLD A MOMENT OF IT') && B.back, `the bench has the engine's five reactions after its actions, and with one chosen the menu's third row is the side it comes from (${B.names.join(' ')}; ${B.all} in all)`);
 check(B.hurt.every((h, i) => h.from === i && h.hard === '012' && h.top[0] > .8 && h.top[1] > h.top[0] * 1.5 && h.top[2] > h.top[1] * 1.1), `played, the hurt throws his chest further at each play, light, middling and full, from every side (from ahead ${B.hurt[0].top.map(f2).join(', ')} units)`);
 check(B.hurt[0].way[0] < -2 && B.hurt[1].way[1] < -2 && B.hurt[2].way[0] > 2 && B.hurt[3].way[1] > 2 && Math.abs(B.hurt[0].way[1]) < .5 && Math.abs(B.hurt[1].way[0]) < .5, `and away from the side it comes from: back from ahead, to his left from his right, forward from behind, to his right from his left (${B.hurt.map(h => f2(h.way[0]) + ', ' + f2(h.way[1])).join('; ')})`);
 check(B.round === 0 && B.row === 'IT COMES FROM AHEAD' && B.first === 0, 'the fourth turn of the side is ahead again, and the next play light again');
 check(B.jolt[0] < -.4 && B.brace[0] > .4 && B.head > .8 && B.still < 1, `a jolt from ahead rocks him back, a brace leans him into it, a bumped head goes down between his shoulders, and none of them moves him (${f2(B.jolt[0])}, ${f2(B.brace[0])}, ${f2(B.head)} down)`);
+check(/^[12]{3}$/.test(B.land) && B.loop.join() === 'true,true,true,false', `a landing, which answers no light touch, plays middling and full alone; an action that goes round is put away as it is played again (${B.land}; ${B.loop.join(' ')})`);
 // what it looks like: the whole of a hurt from his right, in slow motion
 await ev(() => { const PG = __ed.PG; PG.spot('gestures'); __ed.game.setView('iso'); PG.act('reactHurt'); PG.act('moment'); }); await page.waitForTimeout(500);
 await ev(() => { const PG = __ed.PG; PG.tool('slow'); PG.act('play'); PG.act('play'); PG.act('play'); }); await page.waitForTimeout(260); await shot('22-hurt'); await ev(() => { __ed.PG.tool('slow'); __ed.game.setView('topdown'); __ed.PG.act('roll'); }); await page.waitForTimeout(400);

@@ -27,7 +27,7 @@ for (const ed of ['full', 'agent']) {
   for (const o of FIG) S.forEach(([name, st], q) => {
     const a = life(new E.Humanoid({ ...o, seed: q + 2 }), q + 1), b = new E.Humanoid({ ...o, seed: 1 }), s = Object.assign({}, base, st(3)); n++;
     b.t = a.t; b.phase = a.phase; b.blink = a.blink; a.snap(s); b.snap(s); const d = same(a, b); if (d) left.push(`${name}: ${d}`);
-    if (/wind|active|recover|halt|land|flip|toss|die/.test(name)) return;   // (these are moments, not poses to hold)
+    if (/wind|active|recover|halt|land|flip|toss|die|bonk|stumbling|slip|hotFoot|burning|offEdge|steer|plunge|rungs|climbSlide|slideOn/.test(name)) return;   // (these are moments, not poses to hold)
     // the one that held it really goes over the ground, and ends where the snapped one is, which takes its clock and its stride
     const c = new E.Humanoid({ ...o, seed: 4 }), N = 420, go = i => { const p = { ...s }; p.x = s.x - (s.vx || 0) * (N - 1 - i) / 60; p.y = s.y - (s.vy || 0) * (N - 1 - i) / 60; return p; }; for (let i = 0; i < N; i++) c.update(1 / 60, go(i));
     const d2 = life(new E.Humanoid({ ...o, seed: q + 2 }), q + 1); d2.t = c.t; d2.phase = c.phase; d2.snap(s); for (const k of ['_travPh', '_climbP', '_poP', '_knP', '_hohP', '_shP', '_trnPh']) if (c[k] !== undefined) d2[k] = c[k]; d2.phase = c.phase; d2.update(0, s);
