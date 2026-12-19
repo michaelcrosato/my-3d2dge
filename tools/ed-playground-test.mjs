@@ -653,7 +653,7 @@ const slid = o => ev(o => new Promise(done => { const PG = __ed.PG, I = __ed.gam
     (function look() { const m = PG.inYard.mover, sp = Math.hypot(m.vx, m.vy), st = m.rigState(); n++; R.high = Math.max(R.high, m.z);
       if (m.sliding) { if (since < 0) { since = n; R.first = { y: m.y, z: m.z }; R.x0 = m.x; if (o.then) set(o.then); else if (!o.keep) set([]); }
         R.top = Math.max(R.top, sp); R.seat = R.seat || st.slideOn === 'seat'; R.sit = R.sit || !!st.sit;
-        if (m.z > 1) { R.hill++; R.slow = Math.min(R.slow, sp); } else if (R.foot === null) R.foot = sp;
+        if (m.z > 1) { if (R.foot === null) { R.hill++; R.slow = Math.min(R.slow, sp); } } else if (R.foot === null) R.foot = sp;   // (hill, slow: of his first way down; pulled back, he is up on the flat and at the hill again)
         if (o.jump && n - since === o.jump) { R.before = sp; I.hold('jump', true); setTimeout(() => I.hold('jump', false), 60); }
         if (o.steer && n - since === o.steer) R.xs = m.x - R.x0; }
       else if (since >= 0) { if (!m.onGround) { R.air++; if (m.z > R.peak) { R.peak = m.z; R.peakY = m.y; } if (o.jump && R.after === null && m.vz > 0) R.after = sp; }
