@@ -837,6 +837,15 @@ room, a ceiling that stops a jump.
   pelvis between them, the feet locked to the ground's height and its slope (B7).
 - **D3. The downhill slide** (all four: Mario 64's hill): past the steepest walkable grade the feet scrabble and the body
   sits into a slide it steers and can jump out of, keeping its speed; a lip at the bottom to launch from.
+  *In the playground (#NNN):* the yard's slide (`#playground/yard/wanderer/new/slide`, and `.../lip`), in the field:
+  twenty-six columns more to the yard's east (84 x 28), the slide against their north wall. A top of 96, nine cells
+  wide, and a hill down from it to the south in three cells, each falling 32 (a grade of 2); south of its west five
+  columns the flat ground to slide out on, and in its east four the lip, three cells from the foot: a rise of 16 in
+  one cell that ends in a drop. West of the top a stone step half its height is the way up, two climbs. It falls to
+  the south, not to a side: a slope that falls east or west turns its face from the isometric view's camera or
+  toward it, and a tall top anywhere but against the north wall hides what stands behind it. The switch is
+  `hillSlide: true` on the yard's body, all over the yard; D1's hills say `slide: false` and are walked as they
+  were (its long hill has a grade of 1, over the .8 he stands on, and its station is his feet on a slope).
 - **D4. Slippery ground** (all four): ice, mud, oil, wet stone (a floor's tag): a foot shoots away, the arms wheel, the
   stride saves it or it sits down and gets up; at speed, turns and stops slide; locked feet slide too (B7).
 - **D5. Moving floors** (Astra, Carbon): on a raft, a lift or a cart, the feet held to it (B7), the knees flex against
@@ -1166,7 +1175,7 @@ A), never the default.
 
 **Side by side:** IY's, an area as its part lands. ([Working on it side by side](#working-on-it-side-by-side))
 
-The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
@@ -1493,6 +1502,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **B12, its first three tools** (slow motion, a step at a time, one move in every view): #391. The switch, in the
   engine: `views` of `game.splitScreen` (a split without it is what it was). In the playground: the comma, the full
   stop and the slash, the touch bar's SLOW, STOP and 4 VIEWS, and two rows of the menu.
+- **D3, station** (what #385 asks of the playground): #NNN. The switch: `hillSlide: true` on the yard's new body
+  (`PG.inYard.mover.hillSlide`). Its station is the yard's slide (`#playground/yard/wanderer/new/slide`, and `lip`
+  for its lip), in new ground east of the strip: the yard is 84 x 28.
 - **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
   true })`, the Platformer the same). In the playground: the yard's body and the side course's, in place of the
   page's own count.
