@@ -220,6 +220,7 @@ let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
 check(rows.length >= 8 && /HERO/.test(rows[1]) && rows[2] === await ev(() => window.My3D2dge.t('playground.version.game').toUpperCase()) && /GALLERY/.test(rows[rows.length - 1]), `the menu's rows are the playground's, its version row the other version (${rows.join(' | ')})`);
 const mx0 = await ev(() => __ed.PG.inYard.mover.x); await hold('KeyD', 400);
 check(await ev(x => __ed.PG.inYard.mover.x === x, mx0), 'the world stops while it is open');
+await ev(() => { __ed.UI.focus = 0; });   // (the yard's menu is in two columns now, and D crosses to the other: back on its first row for the keys that follow)
 await shot('4-menu');
 await page.keyboard.press('ArrowDown'); await page.waitForTimeout(80); await page.keyboard.press('Enter');
 check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero from the menu') && await ev(() => __ed.UI.isOpen('pause')), 'its HERO row takes the next hero, the menu staying open');
