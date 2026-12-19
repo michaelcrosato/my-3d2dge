@@ -41,7 +41,8 @@
 //      says he has gone off an edge with no jump, and never on a jump's way down; D1, the hills: a walk, a run and a
 //      sprint over the long hill with his feet on the ground all the way, the gentle ramp and the steep one to one top,
 //      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once;
-//      E4, the ladders: up one and over its top, back down it, the slide, the leap to the one across, a sprint off the top)
+//      E4, the ladders: up one and over its top, back down it, the slide, the leap to the one across, a sprint off the top;
+//      the bigger playground's measured wall: a step, a jump onto, a pull up, a hang and a climb, and a lip out of reach)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -890,6 +891,24 @@ await page.waitForTimeout(700); await shot('10-ladders');
 await ev(() => { const g = __ed.game, I = g.input; __ed.PG.tool('slow'); for (let i = 0; i < 4; i++) g.advance(1 / 120); I.hold('jump', true); for (let i = 0; i < 3; i++) g.advance(1 / 120); I.hold('jump', false); for (let i = 0; i < 24; i++) g.advance(1 / 120); __ed.PG.tool('step'); });
 await page.waitForTimeout(700); await shot('10-ladders-leap');
 await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); __ed.PG.spot('ladders'); }); await page.waitForTimeout(600); await standing();   // (time runs again; back at the foot: the leap would leave him on the ladder across)
+// the measured wall (the bigger playground's first tool): five heights side by side in the south field, a rule on each face. At the yard's
+// body's numbers each is what one way up is for: he walks up 3; a jump at a run lands on 16; at 40 the jump catches the top and he pulls up with
+// no hang; at 68 he hangs by his hands and then climbs; 84 no jump reaches. (By the game's own steps, as the ladders')
+await station('measure');
+const wall = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, map = PG.inYard.map, rel = () => { for (const k of ['up', 'sprint', 'jump']) I.hold(k, false); }, R = { rows: map.h, parts: [] };
+  const spot = PG.spots.measure, row = Math.round((spot[1] - 8) / 16) - 3, face = (row + 1) * 16; g.setView('topdown');
+  const go = (x, y, jump, n) => { rel(); PG.spot('measure'); for (let i = 0; i < 24; i++) g.advance(1 / 120); Object.assign(M(), { x, y, vx: 0, vy: 0, facing: -Math.PI / 2 }); for (let i = 0; i < 12; i++) g.advance(1 / 120); const h = map.heightAt(x, face - 8), seen = [];
+    for (let i = 0; i < n; i++) { I.hold('up', true); I.hold('jump', !!jump && M().y < face + 34 && M().y > face + 8 && i < 90); g.advance(1 / 120); const m = M(); for (const w of [m.action && m.action.name, m.hanging && 'hang']) if (w && !seen.includes(w)) seen.push(w); if (m.onGround && Math.abs(m.z - h) < .5 && m.y < face) { rel(); return { h, up: i, seen }; } } rel(); return { h, up: -1, seen }; };
+  for (let c = 0; c < map.w; c += 2) { const x = (c + 1) * 16, h = map.heightAt(x, face - 8); if (h > 0 && h < 100 && map.heightAt(x, face + 8) === 0 && map.heightAt(x, face - 24) === 0) R.parts.push({ h, walk: go(x, face + 30, false, 240).up, jump: go(x, face + 70, true, 420) }); }
+  PG.spot('measure'); for (let i = 0; i < 12; i++) g.advance(1 / 120); g.setView('threequarter'); return R; });
+const WP = Object.fromEntries(wall.parts.map(p => [p.h, p]));
+check(wall.rows === 38 && wall.parts.map(p => p.h).join(' ') === '3 16 40 68 84', `the measured wall stands in the south field (the yard is ${wall.rows} rows now), five heights side by side: ${wall.parts.map(p => p.h).join(', ')}`);
+check(WP[3] && WP[3].walk >= 0 && WP[16].walk < 0, `he walks up the 3 (${WP[3] && WP[3].walk} steps), and not up the 16`);
+check(WP[16] && WP[16].jump.up >= 0 && !WP[16].jump.seen.length, `a jump at a run lands on the 16, with no hold of it (${WP[16] && WP[16].jump.up} steps)`);
+check(WP[40] && WP[40].jump.up >= 0 && WP[40].jump.seen.includes('climbUp') && !WP[40].jump.seen.includes('hang'), `at the 40 the jump catches its top and he pulls up, with no hang (${WP[40] && WP[40].jump.seen.join(', ')})`);
+check(WP[68] && WP[68].jump.up >= 0 && WP[68].jump.seen.includes('hang') && WP[68].jump.seen.includes('climbUp'), `at the 68 he catches it by his hands, hangs, and climbs (${WP[68] && WP[68].jump.seen.join(', ')})`);
+check(WP[84] && WP[84].jump.up < 0 && WP[84].walk < 0, 'and the 84 is out of reach');
+await page.waitForTimeout(500); await shot('10-measure'); await ev(() => { __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');

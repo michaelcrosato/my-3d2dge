@@ -475,7 +475,11 @@
     "playground.howto.yard.ladders.1": "The ladder: walk into it and keep the stick held. He climbs it, over its top, and walks on",
     "playground.howto.yard.ladders.2": "From the top, walk out over the ladder: he turns and climbs down. With {key:sprint} he slides",
     "playground.howto.yard.ladders.3": "On a ladder {key:jump} leaps off backwards, onto the ladder across. {key:crouch} lets go",
-    "playground.now.ladder_slide": "Sliding down"
+    "playground.now.ladder_slide": "Sliding down",
+    "playground.sign.measure": "Measured wall: 3 to 84",
+    "playground.howto.yard.measure.1": "The measured wall, a mark every 4: he walks up 3, and a jump at a run lands on 16",
+    "playground.howto.yard.measure.2": "At 40 a jump catches the top and he pulls up. At 68 he hangs by his hands, then climbs",
+    "playground.howto.yard.measure.3": "84 is out of reach. {key:pgHero} is the next hero: every body meets the same marks"
   },
   "notes": {
     "playground.title": "The name of the Playground, on its band at the top of the screen and as the place's name in the game: a walled yard and a side-on course where the player tries every move a hero can make, with each of the game's heroes, as the game plays him and with new moves.",
@@ -950,7 +954,11 @@
     "playground.howto.yard.ladders.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a ladder up a tower. Walking into the ladder makes the hero take hold and climb; holding the stick the same way, he climbs over the top onto the tower and keeps walking.",
     "playground.howto.yard.ladders.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the hero stands on top of a tower with a ladder on its side. Walking off the top where the ladder is makes him turn around and climb down it; holding the sprint button on the way down makes him slide down the ladder's rails instead.",
     "playground.howto.yard.ladders.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the hero is on one of two ladders that face each other. Jump makes him leap backwards off his ladder and catch the other one; crouch makes him let go and drop.",
-    "playground.now.ladder_slide": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: sliding down a ladder with his hands and feet on its rails."
+    "playground.now.ladder_slide": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: sliding down a ladder with his hands and feet on its rails.",
+    "playground.sign.measure": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a stone wall in five parts of rising height (3, 16, 40, 68 and 84 units), with a ruler on each, to see what the hero can step up, jump onto, climb or not reach. Keep the numbers.",
+    "playground.howto.yard.measure.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the lowest two parts of a wall in five parts of rising height, with ruler marks every 4 units. The numbers are heights and stay as they are: the hero walks up a step 3 high, and a running jump lands on top of the part 16 high.",
+    "playground.howto.yard.measure.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the middle parts of the same wall. The numbers are heights and stay as they are: jumping at the part 40 high he catches its top edge and pulls himself up at once; at the part 68 high he catches the edge with his hands, hangs, and then climbs up.",
+    "playground.howto.yard.measure.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the highest part of the same wall, 84 high (keep the number), which no jump reaches. The key in brackets changes to the next hero, so each hero's body can be compared against the same ruler marks."
   },
   "max": {
     "playground.title": 14,
@@ -1094,6 +1102,7 @@
     "playground.gesture.cheer": 12,
     "playground.gesture.hips": 12,
     "playground.gesture.kneel": 12,
-    "playground.sign.ladders": 24
+    "playground.sign.ladders": 24,
+    "playground.sign.measure": 24
   }
 }
