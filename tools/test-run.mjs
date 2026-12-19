@@ -61,7 +61,7 @@ const SUITES = [
   // ends it, real time on a slow processor, ?noui. Quick: two clips (a boss's depth, the town) and no real time; ed-reel
   // plays every clip to its end, with no browser, on every change to Emberdeep
   ['ed-attract', 'node tools/ed-attract-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-attract-test.mjs', 'tools/filmstrip.mjs'],
-    { mins: 16, quick: { mins: 6, parts: [['--only molten-throne,lantern-quarter --skip 5,6'], ['--skip 2,4,6,7,8']] }, full: ['src/emberdeep/90-scenes.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/91-reel.js', 'tools/ed-attract-test.mjs', 'tools/filmstrip.mjs'] }],
+    { mins: 18, parts: [['--skip 4,5,6,7,8', 11], ['--skip 2,6,7,8', 4], ['--skip 2,4,5', 3]], quick: { mins: 6, parts: [['--only molten-throne,lantern-quarter --skip 5,6'], ['--skip 2,4,6,7,8']] }, full: ['src/emberdeep/90-scenes.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/91-reel.js', 'tools/ed-attract-test.mjs', 'tools/filmstrip.mjs'] }],
   // several heroes in one world (src/emberdeep/19-heroes.js, 86-party.js, Part H): the census of player 1's literal ED.hero
   // and game.input, one hero alone as before, bot parties of 2 to 4 through depths 1 to 3, the party's rules by hand, one
   // character twice, each mechanic, a split screen's world; then what needs a screen (the HUD's halves and plates, the
