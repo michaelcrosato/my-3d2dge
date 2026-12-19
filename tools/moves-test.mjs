@@ -12,6 +12,7 @@
 //     a thing read, and one held up and turned (19w): read-examine
 //   the ground they walk (13c, 13e): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts
+//   what a figure did in a step, both bodies (11l): events
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
 //   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport)

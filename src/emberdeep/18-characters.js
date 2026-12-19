@@ -70,6 +70,7 @@
  *   J                      joints in its own frame: at least hipC, shC, head, handL, handR, and bladeDir (a direction)
  *   o                      options: at least size; the hero writes o.hunch and o.lean (wounded), skills read o.weapon
  *   C                      its colors (skills borrow C.metal and C.hilt); x, y, z, facing, t, phase (the gait clock)
+ *   events                 what it did in its last step (engine section 11l): this.events = E.eventsOf(this, dt, s), the last line of update
  *   headYaw                where its head is turned now, radians from its facing (+ toward its right hand): the turn
  *                          a lookAt asks for, eased (the Humanoid's, section 11b)
  *   gripZ (optional)       how high over its feet its hands hold a rope (swing): 1.25 of the hero's head without it (a

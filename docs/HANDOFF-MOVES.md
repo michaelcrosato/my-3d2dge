@@ -812,6 +812,15 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   hit's), a release, from the step clock, for procedural moves and clips alike, each fired once. A session records
   inputs and a checksum, not events, so a replay derives them again; the check that it does is in the checksum
   ([What every part stands on](#what-every-part-stands-on), 7).
+  *Built (Progress):* section 11l, always on, for nothing to ask for; its header is the manual, with one loop to copy, which `tools/moves/events.mjs` runs as it stands there. `rig.events`, read right after `rig.update`: what the figure did in
+  that step, of seven kinds (`step`, `jump`, `land`, `splash`, `hold`, `release`, `beat`), each with its place and how hard. The figure works them out from the state it is given and from its own feet and hands, so a hero, a guard and another
+  player's figure have them alike, from above and from the side, and nothing is sent for it. What measuring said first, 124 plays of the yard and the side course: the walk's clock (`rig.phase`) passes its half turn .07 to .2 s after the foot
+  is down, and has none for 480 of the 756 feet that come down (a stop's closing step, stepping round on the spot, a lunge); so a step is a foot that was up and is down, with the switch or without, and a captured clip needs no mark in it. A window
+  opens as its beat begins, and the next event of that name has it as its `was`. Beside what truly happened to both bodies at random play, at 30 to 400 steps a second: 50 of 50 splashes, 105 of 107 landings, 117 of 117 jumps, 308 of 309 footfalls, 382 of 382 beats of
+  a blow, each in its step; on another screen, sent one state in four, every landing and splash and nine steps in ten. Half a millionth of a second a step. Tried and left: calls (`hero.on = { step, ... }`) given to the body, which lends its figure
+  an ear: it told the thing thrown and who was stomped on too, but stood in five sections, put a function into the state, and told another screen less. **It replaces nothing yet:** in the yard and on the side course the sounds of `m.bonked`, `m.breakfell`, `m.stung`, the edges kept by
+  hand of `headHit`, of the pond and of the coals, and the swing's (the step into a cut stays); in Emberdeep's own game the footsteps (`20-hero.js`, `h.stepPh`), at the owner's word, for they would come a tenth of a second sooner and at a slow walk too.
+  What play hangs on stays the body's (`landed`, `stomp()`, `threw`) and an action's `on`. `CodexRig` and `DanRig` have them by the last line of their `update` (`E.eventsOf`); Codex has no feet, so no steps.
 - **B11. The three bodies by one dial** (all four): mass (with stiffness, damping, bank and stride), read by the
   controller and the poser alike; lengths in the body's own units (its leg, its arm), so a size changes nothing; each
   body lists what it can do, and a move it cannot do never starts. The lists are the BODY CONTRACT's, which is there;
@@ -1787,6 +1796,7 @@ sent, with no switch of its own. The walk on a slope (`grade`, `camber`: D2), `d
 
 How to use them:
 
+- **A word is heard too** (`rig.events`, section 11l): the entry that answers it tells its beats by itself (`{ type: 'beat', name: 'bonk', beat: 'back' }`). A new word for a thing the hands hold goes into `evHeld` there.
 - **An angle** is in radians from the way it faces, + toward its right hand (as `bank`), or + up (as `dive`).
 - **A name is there only while its move lasts, and only with its switch on.** With the switch off the state is today's, to
   the letter: the case each suite of `tools/moves/` has.
@@ -1875,6 +1885,9 @@ on. The table under the lists is what was there before the work was shared out.
 - The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
+- B10, what a figure did in a step: #PRB10. No switch: a list, `rig.events`, that nobody reads until a game does. For IY: one loop after `rig.update` (the header's) gives the yard and the side course, which sound no footstep today, steps, landings, hands and blows;
+  the readers it can take over are named under B10; the skeleton tool can list the last second's, which is B12's "each event fired once", to be seen; and a count of them in the playground's `stateHash` (`told += rig.events.length`) has a replay check them. For TM:
+  a new word whose thing the hands hold goes into `evHeld` (11l), one whose move has the feet into `FEET_OFF` (11g).
 
 ### TM
 
