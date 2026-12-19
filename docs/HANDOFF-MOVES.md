@@ -121,13 +121,14 @@ change at a release (`CLAUDE.md`).
    `topdown`, `brawler`: a strip is one view, so four runs; the side course is `side`), repeatable
    (`node tools/filmstrip.mjs ... --seed 1`), with `--compare <the page before> --expect-same` for whatever the change
    must not have touched; and the rules of feel below.
-4. **Written down**, each of you in the files of your own row ([who has what](#working-on-it-side-by-side)) and in the
-   guide and the card, which are everyone's; what another's file has to say goes in your pull request: the guide
-   (`AI_GUIDE.md`: Animation, and its own parts on the Platformer, the Mover and the Humanoid), the card (`API.md`,
-   Movement and physics, and Characters: `contract` runs its examples), the clip card (`docs/CLIPS.md`) where what a
-   clip may do changes, `docs/CHARACTERS.md` and the BODY CONTRACT where a body of its own must answer a new state,
-   Emberdeep's `DESIGN.md` (The playground), `docs/CONTROLS.md` for anything of Part F, and a line in
-   [Progress](#progress).
+4. **Written down once** (the owner's pass for agents, 2026-12-18: each move used to be described in full in four places,
+   and an agent had to read past all of it). The whole of it goes in **its section's header in the engine**: what it does,
+   its options and their numbers, what to read, what wins over it, an example. A doc comment for every public name gives
+   the index its lines. The card (`API.md`, Movement and physics) gets **one line, at most 200 characters**: the option,
+   what the body does then, what to read, its section. **The guide (`AI_GUIDE.md`) gets nothing**: what it says of the bodies
+   is going, since the headers say it. Beside those, only where the item changes what they are for: the clip card
+   (`docs/CLIPS.md`), `docs/CHARACTERS.md` and the BODY CONTRACT, `docs/CONTROLS.md` (Part F), Emberdeep's `DESIGN.md`
+   (The playground: a line); and your line in [Progress](#progress).
 5. **Judged by the owner**, on 52in1, in the playground's new version. A build reaches 52in1 by hand, never on a
    merge (`git show c90d6af:docs/HANDOFF-52IN1.md`, Part M: `node tools/package.mjs --check` on a clean main, about 45 minutes, then
    the owner's own ingest and push); the build there, v0.171.9 (2026-12-18), has the playground and not yet Part A's
