@@ -455,6 +455,7 @@ rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover o
   point     true: a gun held out, aim tilts it (radians, + up);  run: 0..1 in place;  down: 0..1 lying;  climb: true with vz
   lookAt    a thing, [x, y, z], [dx, dy], { yaw, pitch } or 'camera': the head alone turns there and eases back (11b)
   frame     true (or E.style.frame): a change of move keeps its motion, so a hit that cuts a roll turns the figure back onto its feet (11d), its first step out of a move is a whole one (11g), and a foot that is down stays where it stands, a raft carrying it (11i)
+  handR     0..1 with handRX, handRY, handRZ: its hand is on that point of the world (a latch, a lid, a rope), the body bent to it: hero.rigState(E.contact('handR', [x, y, z]));  handL, footL, footR the same. An action says it with contacts: no pose to write (11j: a door, a lever and a chest to copy)
   hitFrom   with hurt and frame: where the blow came from (radians from its facing), hitK 0..1 how hard;  jolt, headHit 0..1, brace 0..1 with braceDir: the body answers;  rig.react(name, { from, k }): only to be seen (11e)
   bonk, stumble, slip, hotFoot, burning, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, slipHand, slideOn: a rule's words (its body sends them), each with a pose of its own (11p)
   gait      true (or E.style.gait): the natural walk and run;  with it limp, tired, wade, halt, sheathe;  with any walk lean, bank, ground: (x, y) => height (each foot on its own step)
