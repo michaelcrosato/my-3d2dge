@@ -2,8 +2,7 @@
 // with _): E's functions, values and tables, every class's methods, statics and fields, and the members of the helper
 // namespaces (px, font, ui, tex, ...), each with its signature and the doc comment above it in engine/my-3d2dge.js (or the
 // // comment at the end of its line), grouped by the engine's sections, with the units and height rules at the top.
-// Names the agent edition doesn't have are marked. Agents search it; nobody reads it whole. The cards (API.md, the agent
-// edition's header) stay the overviews and point here.
+// Agents search it; nobody reads it whole. The card (API.md) stays the overview and points here.
 //   node tools/api-index.mjs            write API-INDEX.md
 //   node tools/api-index.mjs --check    exit 1 when API-INDEX.md is not what the engine gives, a public name has no
 //                                      description (document the name, or make it private: _), or a lookup of
@@ -23,13 +22,11 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load as loadEngine, modules as allModules, resolve as resolveModules } from './engine-lib.mjs';
+import { CORE, load, resolve as resolveModules } from './engine-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const FULL = 'engine/my-3d2dge.js', AGENT = 'engine/my-3d2dge-agent.js', OUT = 'API-INDEX.md';
+const OUT = 'API-INDEX.md';
 const args = process.argv.slice(2), has = k => args.includes('--' + k);
-// each edition with its modules (engine/modules/: a module's names are in the agent edition's when it loads after it)
-const load = file => loadEngine(file === AGENT ? 'agent' : 'full', { console: { log() {}, warn() {}, error() {} } });
 // the name an instance of each class goes by in games (game.input, r.queue, map.ray, ...)
 // (a class only the game makes, not on E, is listed by its instance's name alone: game.screen, r, game.lights, ...)
 const INST = { Game: 'game', Input: 'input', Screen: 'game.screen', Renderer: 'r', View: 'view', Lighting: 'game.lights', Particles: 'game.particles',
@@ -83,7 +80,7 @@ function scan(src) {
     }
     // methods added after the class: TileMap.prototype.solid = function (...) (an engine section that extends a class)
     for (let i = 0; i < L.length; i++) { const m = /^(\w+)\.prototype\.(\w+) = function\s*\(/.exec(L[i]); if (m && m[1] === name && !methods.has(m[2])) methods.set(m[2], i); }
-    // and getters: Object.defineProperty(Game.prototype, 'lights', { get() {...} }) (a field made when first read: the agent edition's stand-in)
+    // and getters: Object.defineProperty(TileMap.prototype, 'slopes', { get() {...} }) (worked out when first read)
     for (let i = 0; i < L.length; i++) { const m = /^Object\.defineProperty\((\w+)\.prototype, '(\w+)'/.exec(L[i]); if (m && m[1] === name && !methods.has(m[2])) methods.set(m[2], i); }
     // the fields its later sections give it: [the section that says what each is, its words there]
     const later = new Map(), ext = [], used = new Set(), own = code => { for (const m of code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*/g, '').matchAll(/\bthis\.([a-z]\w*)\b(?!\s*\()/g)) used.add(m[1]); };
@@ -210,25 +207,25 @@ function initial(line, name) {
 
 /* ---- the index ---- */
 export function build() {
-  const CORE_S = scan(readFileSync(join(root, FULL), 'utf8')), AGENT_S = scan(readFileSync(join(root, AGENT), 'utf8'));
+  const CORE_S = scan(readFileSync(join(root, CORE), 'utf8'));
   // each module's source (engine/modules/): a section of its own, after the core's, named for the module
-  const NONE = scan(''), MODS = resolveModules('all', allModules()).map((m, k) => {
+  const MODS = resolveModules().map((m, k) => {
     const S = scan(m.src); S.sections.length = 0; S.sections.push({ at: 0, n: 'module ' + m.name, title: m.about, module: m, order: CORE_S.sections.length + k });
-    return { m, S, A: m.editions.includes('agent') ? S : NONE };
+    return S;
   });
-  // F and A: the full and agent scans of the source that defines the name at hand (the core's, or its module's), set for
-  // each of E's names in the loop below; what reads them (instance, docOf) takes them from here
-  let F = CORE_S, A = AGENT_S;
-  const sourceOf = k => { const m = MODS.find(x => x.S.top.has('E.' + k) || x.S.top.has(k) || x.S.classes.has(k)); return m && !(CORE_S.top.has('E.' + k) || CORE_S.top.has(k)) ? [m.S, m.A] : [CORE_S, AGENT_S]; };
-  const E = load(FULL), EA = load(AGENT), entries = [], missing = [], insts = [];
+  // F: the scan of the source that defines the name at hand (the core's, or its module's), set for each of E's names in the
+  // loop below; what reads it (instance, docOf) takes it from here
+  let F = CORE_S;
+  const sourceOf = k => CORE_S.top.has('E.' + k) || CORE_S.top.has(k) ? CORE_S : MODS.find(S => S.top.has('E.' + k) || S.top.has(k) || S.classes.has(k)) || CORE_S;
+  const E = load({ console: { log() {}, warn() {}, error() {} } }), entries = [], missing = [], insts = [];
   const isClass = v => typeof v === 'function' && /^class\b/.test(Function.prototype.toString.call(v));
-  const add = (sec, sig, doc, agent, key, line) => { entries.push({ sec, sig, doc, agent, key, line }); if (!doc) missing.push({ sec: sec ? sec.n + '. ' + sec.title : '?', key, line }); };
+  const add = (sec, sig, doc, key, line) => { entries.push({ sec, sig, doc, key, line }); if (!doc) missing.push({ sec: sec ? sec.n + '. ' + sec.title : '?', key, line }); };
   // the options in the doc comment above line i, each a line of its own after its owner's: owner({ a, b }) for a call,
   // owner { a, b } for a table, owner('title') for a quoted name, owner() → x for what it returns
-  const addOpts = (sec, owner, call, i, agent, key) => {
+  const addOpts = (sec, owner, call, i, key) => {
     for (const [n, text] of optsAt(F, i)) {
       const sig = n.startsWith('→ ') ? `${owner}() ${n}` : /^'/.test(n) ? `${owner}(${n})` : call ? `${owner}({ ${n} })` : `${owner} { ${n} }`;
-      add(sec, sig, text, agent, key + ' ' + n, i); entries[entries.length - 1].opt = true;
+      add(sec, sig, text, key + ' ' + n, i); entries[entries.length - 1].opt = true;
     }
   };
   // where E.k is defined: E.k = ..., or a local that Object.assign(E, { k }) or E.k = k exported
@@ -242,52 +239,52 @@ export function build() {
   const docOf = (S, d) => d ? docAt(S, d[0], d[1], d[3]) || (d[2] !== d[0] ? docAt(S, d[2], d[1]) : '') : '';
   const exported = new Set();
   // an instance's lines: its public methods (protoNames), then its fields
-  const instance = (k, cname, inst, sec, protoNames, mem, amem) => {
+  const instance = (k, inst, sec, protoNames, mem) => {
     for (const m of protoNames.sort()) {
       const i = mem.methods.get(m), get = i !== undefined && /^ {2}(?:static\s+)?get\s/.test(F.L[i]);
-      add(sec, `${inst}.${m}` + (get ? '' : `(${i !== undefined ? params(F.L[i], m) || '' : ''})`), i !== undefined ? docAt(F, i, m) : '', !!(amem && amem.methods.has(m)), `${k}#${m}`, i);
-      addOpts(sec, `${inst}.${m}`, !get, i, !!(amem && amem.methods.has(m)), `${k}#${m}`);
+      add(sec, `${inst}.${m}` + (get ? '' : `(${i !== undefined ? params(F.L[i], m) || '' : ''})`), i !== undefined ? docAt(F, i, m) : '', `${k}#${m}`, i);
+      addOpts(sec, `${inst}.${m}`, !get, i, `${k}#${m}`);
     }
     for (const [f, i] of [...mem.fields].filter(([f]) => !f.startsWith('_') && !protoNames.includes(f)).sort((a, b) => a[0] < b[0] ? -1 : 1)) {
       const shared = (F.L[i].match(/this\.(?!_)\w+\s*=(?![=>])/g) || []).length > 1 || /Object\.assign\(this/.test(F.L[i]), dv = mem.defaults.get(f);
       const init = initial(F.L[i], f) || (dv && /^(-?[\d.]+|'[^']*'|true|false|null)$/.test(dv) ? dv : '');
       // a nested object's own fields: one clause each in the comment above (its own line keeps the rest)
       const lit = (NESTED[k] || []).includes(f) && /=\s*\{(.*?)\};/s.exec(F.L.slice(i, i + 6).join('\n').replace(/\/\/.*/g, '').replace(/=>\s*\{[^{}]*\{[^{}]*\}[^{}]*\}|\([^()]*\)/g, '')), sub = lit ? [...lit[1].matchAll(/(?:^|,)\s*(\w+)\s*:/g)].map(m => m[1]).filter(n => !n.startsWith('_')) : [];
-      add(sec, `${inst}.${f}` + (init ? ' = ' + init : ''), cut(docAt(F, i, f, shared), sub), !!(amem && amem.fields.has(f)), `${k}.${f}`, i);
-      for (const n of sub) add(sec, `${inst}.${f}.${n}`, docAt(F, i, n, true), !!(amem && amem.fields.has(f)), `${k}.${f}.${n}`, i);
+      add(sec, `${inst}.${f}` + (init ? ' = ' + init : ''), cut(docAt(F, i, f, shared), sub), `${k}.${f}`, i);
+      for (const n of sub) add(sec, `${inst}.${f}.${n}`, docAt(F, i, n, true), `${k}.${f}.${n}`, i);
     }
     // the fields of its later sections: the constructor's clause for it, else its section's words
     const ctor = [...mem.fields.values()].find(i => /Object\.assign\(this/.test(F.L[i]));
     for (const [f, [n, words]] of [...mem.later].filter(([f]) => !protoNames.includes(f) && !NOT_FIELDS.has(f)).sort((a, b) => a[0] < b[0] ? -1 : 1)) {
       const clause = ctor === undefined ? '' : docAt(F, ctor, f, true), doc = clause || words;
-      add(sec, `${inst}.${f}`, doc && `${doc.replace(/[.;]$/, '')} (section ${n})`, !!(amem && (amem.fields.has(f) || amem.later.has(f))), `${k}.${f}`, ctor);
+      add(sec, `${inst}.${f}`, doc && `${doc.replace(/[.;]$/, '')} (section ${n})`, `${k}.${f}`, ctor);
     }
   };
   for (const k of Object.keys(E).sort()) {
     if (k.startsWith('_')) continue;
-    [F, A] = sourceOf(k);
-    const v = E[k], d = defOf(F, k), sec = d ? F.section(d[0]) : null, inAgent = k in EA;
+    F = sourceOf(k);
+    const v = E[k], d = defOf(F, k), sec = d ? F.section(d[0]) : null;
     if (isClass(v)) {
-      const cname = d ? d[1] : k, inst = INST[k] || k.toLowerCase(), mem = F.members(cname), amem = A.members(cname), ctor = mem && [...F.L.slice(F.classes.get(cname).at, F.classes.get(cname).end)].findIndex(l => /^ {2}constructor\s*\(/.test(l));
+      const cname = d ? d[1] : k, inst = INST[k] || k.toLowerCase(), mem = F.members(cname), ctor = mem && [...F.L.slice(F.classes.get(cname).at, F.classes.get(cname).end)].findIndex(l => /^ {2}constructor\s*\(/.test(l));
       const ci = ctor >= 0 ? F.classes.get(cname).at + ctor : -1, cdoc = cut((ci >= 0 && docAt(F, ci, 'constructor')) || docOf(F, d), mem ? [...mem.fields.keys()].filter(f => !f.startsWith('_')) : []);
-      add(sec, `new E.${k}(${ci >= 0 ? params(F.L[ci], 'constructor') || '' : ''}) → ${inst}`, cdoc, inAgent, 'E.' + k, ci >= 0 ? ci : d && d[0]);
-      addOpts(sec, `new E.${k}`, true, ci >= 0 && docAt(F, ci, 'constructor') ? ci : d && d[0], inAgent, 'E.' + k); insts.push({ sec, name: 'E.' + k, inst });
+      add(sec, `new E.${k}(${ci >= 0 ? params(F.L[ci], 'constructor') || '' : ''}) → ${inst}`, cdoc, 'E.' + k, ci >= 0 ? ci : d && d[0]);
+      addOpts(sec, `new E.${k}`, true, ci >= 0 && docAt(F, ci, 'constructor') ? ci : d && d[0], 'E.' + k); insts.push({ sec, name: 'E.' + k, inst });
       const statics = Object.getOwnPropertyNames(v).filter(s => !['length', 'name', 'prototype'].includes(s) && !s.startsWith('_')).sort();
       // a key map (E.Input.THIRDPERSON: each action's codes) names its actions, but those every key map of the class has
       const keymap = x => x && typeof x === 'object' && !Array.isArray(x) && Object.values(x).every(Array.isArray), maps = statics.filter(s => keymap(v[s]));
       const common = maps.length > 1 ? Object.keys(v[maps[0]]).filter(a => maps.every(s => a in v[s])) : [];
       for (const s of statics) {
         const i = F.top.get(cname + '.' + s) ?? (mem && mem.methods.get(s)), val = v[s], own = keymap(val) && Object.keys(val).filter(a => !common.includes(a));
-        add(sec, `E.${k}.${s}` + (typeof val === 'function' ? `(${i !== undefined ? params(F.L[i], s) || '' : ''})` : own && own.length ? ` { ${own.join(', ')} }` : ''), i !== undefined ? docAt(F, i, s) : '', inAgent && EA[k] && s in EA[k], `E.${k}.${s}`, i);
+        add(sec, `E.${k}.${s}` + (typeof val === 'function' ? `(${i !== undefined ? params(F.L[i], s) || '' : ''})` : own && own.length ? ` { ${own.join(', ')} }` : ''), i !== undefined ? docAt(F, i, s) : '', `E.${k}.${s}`, i);
       }
       if (!mem) continue;
       exported.add(cname);
-      instance(k, cname, inst, sec, Object.getOwnPropertyNames(v.prototype).filter(m => m !== 'constructor' && !m.startsWith('_')), mem, amem);
+      instance(k, inst, sec, Object.getOwnPropertyNames(v.prototype).filter(m => m !== 'constructor' && !m.startsWith('_')), mem);
     } else if (v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).some(x => typeof x === 'function') && !Object.values(v).every(x => x && typeof x === 'object')) {
       // a namespace of helpers: one line for it, one for each member (px's as games write them: the card's first line is
       // const E = My3D2dge, { px, clamp } = E)
       const space = F.spaces.get(d ? d[1] : k) || new Map(), pre = k === 'px' ? 'px' : 'E.' + k;
-      add(sec, `E.${k}`, docOf(F, d), inAgent, 'E.' + k, d && d[0]);
+      add(sec, `E.${k}`, docOf(F, d), 'E.' + k, d && d[0]);
       const ms = Object.keys(v).filter(m => !m.startsWith('_')).sort(), at = new Map();
       for (const m of ms) {
         // (or set inside the function that builds it: S.record = ... in E.session's)
@@ -296,28 +293,28 @@ export function build() {
       }
       for (const m of ms) {
         const i = at.get(m), fn = typeof v[m] === 'function', shared = i !== undefined && ms.some(n => n !== m && at.get(n) === i);   // (E.session's frame, recording and replaying: one comment)
-        add(sec, `${pre}.${m}` + (fn ? `(${i !== undefined ? params(F.L[i], m) || '' : ''})` : ''), i === undefined ? '' : shared && docAt(F, i, m, true) || docAt(F, i, m), inAgent && !!EA[k] && m in EA[k], `E.${k}.${m}`, i);
+        add(sec, `${pre}.${m}` + (fn ? `(${i !== undefined ? params(F.L[i], m) || '' : ''})` : ''), i === undefined ? '' : shared && docAt(F, i, m, true) || docAt(F, i, m), `E.${k}.${m}`, i);
       }
     } else if (typeof v === 'function') {
-      add(sec, `E.${k}(${d ? params(F.L[d[0]], d[1]) ?? params(F.L[d[2]], k) ?? '' : ''})`, docOf(F, d), inAgent, 'E.' + k, d && d[0]);
-      if (d) addOpts(sec, `E.${k}`, true, docAt(F, d[0], d[1], d[3]) ? d[0] : d[2], inAgent, 'E.' + k);
+      add(sec, `E.${k}(${d ? params(F.L[d[0]], d[1]) ?? params(F.L[d[2]], k) ?? '' : ''})`, docOf(F, d), 'E.' + k, d && d[0]);
+      if (d) addOpts(sec, `E.${k}`, true, docAt(F, d[0], d[1], d[3]) ? d[0] : d[2], 'E.' + k);
     } else {
       // a value or a table: its keys, briefly; a short list of names in full (E.PROPS, E.VIEW_ORDER)
       const keys = Array.isArray(v) ? (v.every(x => typeof x === 'string') && v.join(', ').length <= 400 ? v.join(', ') : v.length + ' entries') : v && typeof v === 'object' ? Object.keys(v).slice(0, 14).join(', ') + (Object.keys(v).length > 14 ? ', ... (' + Object.keys(v).length + ')' : '') : JSON.stringify(v);
       // (its keys said again after a colon, as a whole list: "the actions E.Action plays: climbUp, vault, ...")
       const own = docOf(F, d), once = keys && !/\.\.\.|entries$/.test(keys) ? clean(own.replace(new RegExp(':\\s*' + keys.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[.;]|$)'), '')) : own;
-      add(sec, `E.${k}` + (keys ? ': ' + keys : ''), once, inAgent, 'E.' + k, d && d[0]);
-      if (d) addOpts(sec, `E.${k}`, false, d[0], inAgent, 'E.' + k);
+      add(sec, `E.${k}` + (keys ? ': ' + keys : ''), once, 'E.' + k, d && d[0]);
+      if (d) addOpts(sec, `E.${k}`, false, d[0], 'E.' + k);
     }
   }
   // the classes only the game makes, not on E (game.screen, r, game.lights, game.audio, ...): their instances' lines, with no
   // constructor's (INST names the instance; a static is the class's own)
-  F = CORE_S; A = AGENT_S;
+  F = CORE_S;
   for (const [cname, c] of F.classes) {
     if (exported.has(cname) || !INST[cname]) continue;
-    const mem = F.members(cname), amem = A.members(cname), sec = F.section(c.at);
+    const mem = F.members(cname), sec = F.section(c.at);
     insts.push({ sec, name: '', inst: INST[cname] });
-    instance(cname, cname, INST[cname], sec, [...mem.methods].filter(([m, i]) => !m.startsWith('_') && !/^ {2}static\s/.test(F.L[i])).map(([m]) => m), mem, amem);
+    instance(cname, INST[cname], sec, [...mem.methods].filter(([m, i]) => !m.startsWith('_') && !/^ {2}static\s/.test(F.L[i])).map(([m]) => m), mem);
   }
   for (const e of entries) {
     const n = e.opt ? !e.key.includes(',') && (/ ([\w.[\]]+)$/.exec(e.key) || [])[1] : e.key.split(/[.#]/).pop();
@@ -330,7 +327,7 @@ export function build() {
 export function render({ E, F, entries, insts }) {
   const H = E.HEIGHTS, out = [];
   out.push(`# my-3D2dge API index (v${E.version})`, '',
-    `Every public name in \`engine/my-3d2dge.js\` and its modules (\`engine/modules/\`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: \`new E.Game({ expand })\`). Written by \`node tools/api-index.mjs\` from the engine itself; \`quick-check\` fails when a public name has no description here. Search it for a name; \`API.md\` and the agent edition's header are the overviews. † marks a name the agent edition (\`my-3d2dge-agent.js\`) doesn't have.`, '',
+    `Every public name in \`engine/my-3d2dge.js\` and its modules (\`engine/modules/\`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: \`new E.Game({ expand })\`). Written by \`node tools/api-index.mjs\` from the engine itself; \`quick-check\` fails when a public name has no description here. Search it for a name; \`API.md\` is the overview.`, '',
     `**Real 3D is not here:** \`E.World3D\` and its names (\`world.hero\`, \`world.camera\`: a three.js and Rapier world under a game) are in the 3D engine's header, the 3D manual: \`engine/my-3d2dge-3d.js\` in the repository, \`dist/my-3d2dge-3d.js\` built. Grep it as you grep this.`, '',
     '## Units and the height rules', '',
     '| Quantity | Unit |', '| --- | --- |',
@@ -372,11 +369,9 @@ export function render({ E, F, entries, insts }) {
     // one object's lines that say the same thing are one line: `body.x = 0`, `body.y = 0`, `body.z = 0`: its position
     const of = e => !e.opt && e.doc && /^(?:E\.\w+|[^.#\s]+)[.#]/.test(e.key) && !/^E\.\w+$/.test(e.key) ? e.key.replace(/[.#][^.#]*$/, '') + '\n' + e.doc : null, groups = new Map();
     for (const e of list) { const g = of(e); if (g) groups.set(g, (groups.get(g) || []).concat(e)); }
-    const sig = e => `\`${e.sig.replace(/`/g, "'")}\`${e.agent ? '' : ' †'}`;
     for (const e of list) {
       const g = of(e), same = g ? groups.get(g) : [e]; if (same[0] !== e) continue;
-      const one = same.every(x => x.agent === e.agent);   // (one † for them all, when they agree)
-      body.push(`- ${one ? same.map(x => `\`${x.sig.replace(/`/g, "'")}\``).join(', ') + (e.agent ? '' : ' †') : same.map(sig).join(', ')}${e.doc ? ': ' + e.doc : ''}`);
+      body.push(`- ${same.map(x => `\`${x.sig.replace(/`/g, "'")}\``).join(', ')}${e.doc ? ': ' + e.doc : ''}`);
     }
     body.push('');
   }

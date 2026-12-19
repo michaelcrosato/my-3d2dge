@@ -7,9 +7,8 @@
 //             carries it
 //   quick     quick-check passes with the module in place (its boundary: only the core's public API)
 //   index     API-INDEX.md has the module's section with its names
-//   contract  contract-test (Node) runs the manual's example on both editions
-//   agent     agent-test runs the example in a page, after the agent edition
-//   runner    a change to the module runs contract, agent, modules and the kits and phone tests of its kit, not every suite
+//   contract  contract-test (Node) runs the manual's example
+//   runner    a change to the module runs contract, modules and the kits and phone tests of its kit, not every suite
 //   play      the fixture's kit plays in Chromium: the module is there, its slice's proof gives the same number twice; a
 //             kit that doesn't name it hasn't got it
 // Usage: node tools/modules-test.mjs [--keep]   (--keep leaves the copy for a look; exit code 1 on a failure)
@@ -69,19 +68,16 @@ const d = node(['tools/quick-check.mjs']);
 check('quick-check passes with the module in place', d.ok, tail(d.out));
 const idx = read('API-INDEX.md');
 check('API-INDEX.md has the module\'s section and names', /^## Module fixture: proves the path every module takes/m.test(idx) && /`new E\.Tally\(o = \{\}\) → tally`: a counter/.test(idx) && /`tally\.add\(n = 1\)`/.test(idx) && /`E\.echo\(x\)`/.test(idx));
-check('the index marks them as the agent edition\'s too (the module loads after it)', !/`new E\.Tally[^\n]*†/.test(idx) && !/`E\.echo\(x\)` †/.test(idx));
 
-console.log('contract and agent');
+console.log('contract');
 const c = node(['tools/contract-test.mjs', '--node']);
-check("contract-test runs the manual's example on both editions", c.ok && ['full', 'agent'].every(ed => c.out.includes(`ok   ${ed}: engine/modules/fixture.js example tally runs`)), tail(c.out));
-const ran = node(['-e', "import('./tools/engine-lib.mjs').then(L => { for (const ed of ['full', 'agent']) { const E = L.load(ed, { console: { log() {}, warn() {}, error() {} } }); console.log(ed, typeof E.Tally, E.echo(3)); } })"]);
-check('both editions load it through the tools\' loader', /full function 3/.test(ran.out) && /agent function 3/.test(ran.out), ran.out.trim());
-const a = node(['tools/agent-test.mjs', '--only', 'modules', '--out', join(work, 'agent')]);
-check('agent-test runs its example after the agent edition', a.ok && /ok {3}module fixture, example tally/.test(a.out), tail(a.out));
+check("contract-test runs the manual's example", c.ok && c.out.includes('ok   engine/modules/fixture.js example tally runs'), tail(c.out));
+const ran = node(['-e', "import('./tools/engine-lib.mjs').then(L => { const E = L.load({ console: { log() {}, warn() {}, error() {} } }); console.log(typeof E.Tally, E.echo(3)); })"]);
+check('the tools\' loader has it', /^function 3$/m.test(ran.out), ran.out.trim());
 
 console.log('the test runner');
 const l = node(['tools/test-run.mjs', '--list', '--files', 'engine/modules/fixture.js']);
-check('a change to the module runs contract, agent, modules and its kit\'s kits and phone tests, not every suite', l.ok && ['contract', 'agent', 'modules'].every(s => new RegExp('^ {2}' + s + ' ', 'm').test(l.out)) && /^ {2}phone .*fixture/m.test(l.out) && /^ {2}kits .*fixture/m.test(l.out) && /skipped: .*standard/.test(l.out), l.out.trim());
+check('a change to the module runs contract, modules and its kit\'s kits and phone tests, not every suite', l.ok && ['contract', 'modules'].every(s => new RegExp('^ {2}' + s + ' ', 'm').test(l.out)) && /^ {2}phone .*fixture/m.test(l.out) && /^ {2}kits .*fixture/m.test(l.out) && /skipped: .*standard/.test(l.out), l.out.trim());
 const h = node(['tools/test-run.mjs', '--halp']);
 check('an option it doesn\'t know: its usage, and no suite run', !h.ok && /--changed \[--base/.test(h.out) && /no such option: --halp/.test(h.out), tail(h.out));
 

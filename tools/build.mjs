@@ -13,8 +13,6 @@
 //   (each kit's page is the play file's and the Labs page's too: the pages of every slice, a 2D and a 3D one, retired
 //   with the kits D274 took)
 //   dist/my-3d2dge-3d.js         the 3D engine alone (an ES module), readable: its manual ends with the line of each section
-//   dist/my-3d2dge-agent.js      the agent edition: the essential engine plus its manual in one readable file,
-//                                for AI coding agents (source: engine/my-3d2dge-agent.js; test: node tools/agent-test.mjs)
 //   API-INDEX.md                 every public name in the engine, one line each (tools/api-index.mjs)
 //   (a builder is handed one of the engine files, or the core 2D game by its address)
 // LINES (AI Hub Languages v1; tools/lines.mjs): <!-- @lines --> in a template's <head> becomes the page's game-lines block, the
@@ -313,8 +311,6 @@ It is yours to change: fix, extend or rewrite any of it.
   writeFileSync(join(root, 'dist/my-3d2dge.js'), withSections(open(from, to, end) + card + '\n\n' + guide, rest));
   console.log('built dist/my-3d2dge.js (the card, the guide, the core and ' + EVERY.length + ' modules)');
 }
-writeFileSync(join(root, 'dist/my-3d2dge-agent.js'), readFileSync(join(root, 'engine/my-3d2dge-agent.js'), 'utf8'));
-console.log('built dist/my-3d2dge-agent.js');
 {
   const src = readFileSync(join(root, ENGINE3D), 'utf8'), end = src.indexOf('*/');
   writeFileSync(join(root, 'dist/my-3d2dge-3d.js'), withSections(src.slice(0, end).trimEnd(), src.slice(end + 3)));

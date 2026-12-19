@@ -25,8 +25,8 @@
 //     finish not the world's (co-op won, versus by tags); and the same seed giving other numbers the second time.
 // The matrix is hub-check's (parallel 1, 2 and the host leaving at 2; ghost 2, 3, 4 and the host leaving at 3; moments
 // 1, 2 and the host leaving at 2; a shared world co-op and versus, each at 2, 3, 4, the host leaving at 3 and hosted by
-// a server at 2), each at 20, 60 and 144 Hz, on the full engine and the agent edition.
-//   node tools/hub-sim.mjs [--edition full|agent] [--hz 60] [--mode ghost] [--players 3] [--seed 7] [-v]
+// a server at 2), each at 20, 60 and 144 Hz.
+//   node tools/hub-sim.mjs [--hz 60] [--mode ghost] [--players 3] [--seed 7] [-v]
 // With --page, a built page of ours in the same round instead: Emberdeep, each copy the whole game played by its autopilot
 // (tools/hub-page.mjs, which holds these checks; the page must be built: node tools/build.mjs):
 //   --page examples/emberdeep.html [--quick] [--play co-op|versus] [--seed 7]   its shared world (co-op to depth 2; versus to its end: both, unless one is asked for): every copy builds each place
@@ -53,7 +53,7 @@ import { engineSource, root } from './engine-lib.mjs';
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 if (args.includes('--page')) process.exit(await (await import('./hub-page.mjs')).main(args));
 const VERBOSE = args.includes('-v'), SEED = Number(opt('seed', 7)) >>> 0, PLAY_MS = 8000;   // (hub-check plays play=8000)
-const EDITIONS = opt('edition') ? [opt('edition')] : ['full', 'agent'], HZ = (opt('hz') || '20,60,144').split(',').map(Number);
+const HZ = (opt('hz') || '20,60,144').split(',').map(Number);
 const NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'], ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const SPEED = 60;   // the fixture's dot: 60 px a second round its ring (R 60 at a radian a second)
 
@@ -62,7 +62,7 @@ const FIXTURE = readFileSync(join(root, 'tools/fixtures/hub.html'), 'utf8');
 const HEAD = [...FIXTURE.matchAll(/<meta name="(hub:[^"]+)" content="([^"]*)">/g)].map(m => [m[1], m[2]]);
 const GAME = new vm.Script(/<script id="dot">([\s\S]*?)<\/script>/.exec(FIXTURE)[1], { filename: 'tools/fixtures/hub.html' });
 const CLIENT = new vm.Script(readFileSync(join(root, 'vendor/hub/session.js'), 'utf8'), { filename: 'vendor/hub/session.js' });
-const ENGINE = Object.fromEntries(['full', 'agent'].map(ed => [ed, new vm.Script(engineSource(ed, []), { filename: ed + ' engine' })]));
+const ENGINE = new vm.Script(engineSource([]), { filename: 'engine' });
 // the module, given the fixture's head: the copies have no document (the engine runs headless), so the head's tags reach
 // E.Hub through a stand-in that only the module sees (its code is run as written, inside a function whose argument it is)
 const HUB = new vm.Script('(function (document) {\n' + readFileSync(join(root, 'engine/modules/hub.js'), 'utf8') + '\n})(__hubHead);', { filename: 'engine/modules/hub.js' });
@@ -97,7 +97,7 @@ function clock() {
 }
 
 /** a copy: a page in a session in a context of its own. Its timers and the messages to it wait while it stalls */
-function copyOf(sim, ed, search, toBridge) {
+function copyOf(sim, search, toBridge) {
   const c = { alive: true, busy: 0, lines: [], listeners: [], posts: [], frames: 0, onFrame: null, before: null, dead: new Set() };
   let hid = 0;
   const later = (fn, ms) => { const h = ++hid, go = () => { if (c.dead.has(h) || !c.alive) return; if (sim.C.T < c.busy) return sim.C.setTimeout(go, c.busy - sim.C.T); fn(); }; sim.C.setTimeout(go, ms); return h; };
@@ -106,7 +106,7 @@ function copyOf(sim, ed, search, toBridge) {
   const sb = { console: { log: say, warn: say, error: say, info() {}, debug() {} }, parent, performance: { now: () => sim.C.T }, setTimeout: later, clearTimeout: h => c.dead.add(h),
     location: { search, pathname: '/tools/fixtures/hub.html', hash: '' }, addEventListener: (t, fn) => { if (t === 'message') c.listeners.push(fn); }, removeEventListener() {}, __hubHead: HEAD_DOC };
   sb.window = sb; vm.createContext(sb);
-  for (const s of [CLIENT, ENGINE[ed], HUB, HUBWORLD, GAME]) s.runInContext(sb);
+  for (const s of [CLIENT, ENGINE, HUB, HUBWORLD, GAME]) s.runInContext(sb);
   c.sb = sb; c.fx = sb.__hubFixture; c.S = c.fx.S;
   c.deliver = msg => later(() => { for (const fn of c.listeners.slice()) fn({ source: parent, data: msg, origin: 'null' }); }, 0);
   c.press = (code, ms = 120) => { c.fx.game.input.press(code); later(() => c.fx.game.input.release(code), ms); };
@@ -173,8 +173,8 @@ async function world({ C, here, rnd, hz, fail, notes }) {
   notes.bytes = copies.map(c => Math.round((c.copy.S.stats.bytes) / Math.max(1, c.copy.S.now + 3)));
 }
 
-/** one round: { ed, mode, play, n, scenario, hz } -> its failures (strings) */
-async function round({ ed, mode, play = null, n, scenario, hz }) {
+/** one round: { mode, play, n, scenario, hz } -> its failures (strings) */
+async function round({ mode, play = null, n, scenario, hz }) {
   const C = clock(), sim = { C }, rnd = rngOf(SEED * 7919 + n * 31 + hz), fails = [], fail = m => fails.push(m), notes = {};
   const net = createLocalNetwork({ latency: 150, jitter: 50, loss: .05, random: rngOf(SEED + hz * 13 + n), clock: C });
   const server = scenario === 'server', hubEnd = net.endpoint('hub'), seeded = mode !== 'shared-world';
@@ -188,7 +188,7 @@ async function round({ ed, mode, play = null, n, scenario, hz }) {
     const bridge = cell.bridge = createBridge({ key: cell.key, round: 1, coordinator: 'hub', step: s, net: cell.end, clock: C,
       post: msg => cell.copy && cell.copy.deliver(msg),
       onProgress: (id, p) => { if (id !== bridge.me) return; cell.progress.push({ at: C.T, ...p }); coord.progress(id, p.score); } });
-    cell.copy = copyOf(sim, ed, '?aihub=1' + (seeded ? '&aihub-seed=' + (s === null ? SEED : momentSeed(SEED, s)) : ''), m => bridge.fromGame(m));
+    cell.copy = copyOf(sim, '?aihub=1' + (seeded ? '&aihub-seed=' + (s === null ? SEED : momentSeed(SEED, s)) : ''), m => bridge.fromGame(m));
     cell.copy.run(hz, rnd, cell.stalls);
   };
   const common = { round: 1, players, hostKey: 'p0', seed: SEED, gate: true, clock: C,
@@ -328,16 +328,16 @@ async function round({ ed, mode, play = null, n, scenario, hz }) {
 const PLAN = [['parallel', 1], ['parallel', 2], ['parallel', 2, 'host-leave'], ['ghost', 2], ['ghost', 3], ['ghost', 4], ['ghost', 3, 'host-leave'],
   ['moments', 1], ['moments', 2], ['moments', 2, 'host-leave'], ...['co-op', 'versus'].flatMap(play => [[2], [3], [4], [3, 'host-leave'], [2, 'server']].map(r => ['shared-world', ...r, ...(r.length < 2 ? ['standard'] : []), play]))]
   .filter(([m, n]) => (!opt('mode') || m === opt('mode')) && (!opt('players') || n === Number(opt('players'))));
-const t0 = Date.now(), bad = [], again = new Set(); let runs = 0;
-for (const ed of EDITIONS) for (const hz of HZ) for (const [mode, n, scenario = 'standard', play = null] of PLAN) {
-  const t = Date.now(), { fails, notes } = await round({ ed, mode, play, n, scenario, hz }); runs++;
-  if (mode === 'shared-world' && scenario === 'standard' && !again.has(ed)) {   // (the first of each edition's, once more)
-    again.add(ed); const twice = await round({ ed, mode, play, n, scenario, hz });
+const t0 = Date.now(), bad = []; let runs = 0, again = false;
+for (const hz of HZ) for (const [mode, n, scenario = 'standard', play = null] of PLAN) {
+  const t = Date.now(), { fails, notes } = await round({ mode, play, n, scenario, hz }); runs++;
+  if (mode === 'shared-world' && scenario === 'standard' && !again) {   // (the first, once more)
+    again = true; const twice = await round({ mode, play, n, scenario, hz });
     if (JSON.stringify(twice.notes) !== JSON.stringify(notes)) fails.push(`the same seed gave other numbers: ${JSON.stringify(twice.notes)}`);
   }
-  const label = `${ed.padEnd(5)} ${String(hz).padStart(3)} Hz  ${(play || mode).padEnd(12)} ${n}  ${scenario.padEnd(10)}`;
+  const label = `${String(hz).padStart(3)} Hz  ${(play || mode).padEnd(12)} ${n}  ${scenario.padEnd(10)}`;
   if (fails.length) { bad.push(label); console.log(`FAIL  ${label}  ${JSON.stringify(notes)}\n        ${fails.join('\n        ')}`); }
   else if (VERBOSE) console.log(`ok    ${label}  ${((Date.now() - t) / 1000).toFixed(1)} s  ${JSON.stringify(notes)}`);
 }
-console.log(bad.length ? `\nhub-sim: ${bad.length} of ${runs} rounds failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `\nhub-sim: all ${runs} rounds passed (${((Date.now() - t0) / 1000).toFixed(0)} s): 52in1's round, bridges and client with E.Hub and the fixture, ${EDITIONS.join(' and ')} edition${EDITIONS.length > 1 ? 's' : ''} at ${HZ.join(', ')} Hz`);
+console.log(bad.length ? `\nhub-sim: ${bad.length} of ${runs} rounds failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `\nhub-sim: all ${runs} rounds passed (${((Date.now() - t0) / 1000).toFixed(0)} s): 52in1's round, bridges and client with E.Hub and the fixture at ${HZ.join(', ')} Hz`);
 process.exit(bad.length ? 1 : 0);

@@ -1,7 +1,7 @@
 /*!
 my-3D2dge module HUB v0.181.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: no other module.
+Loads after engine/my-3d2dge.js. Needs: no other module.
 
 AI Hub Session Protocol v1 (https://52in1.com/lib/hub/README.md, which wins over this text), over 52in1's own client
 (https://52in1.com/lib/hub/session.js; the repository's vendor/hub/session.js), pasted unmodified as the page's first
@@ -50,7 +50,7 @@ drawn as text, never HTML; send only through S.send.
 */
 (function (E) {
 'use strict';
-if (!E) throw new Error('my-3D2dge module HUB: load engine/my-3d2dge.js (or the agent edition) first');
+if (!E) throw new Error('my-3D2dge module HUB: load engine/my-3d2dge.js first');
 
 /* =============================================================================
  * HUB  a 52in1 session over the hub's client (window.AIHub, its only channel): the round's clock and phases, ready,
@@ -285,15 +285,15 @@ class Session {
     if (!modes.length) modes.push('parallel');
     const seats = o.seats || metaSeats() || [1, 4];
     // the hub's clock never waits for one copy: a frame of the harness loses focus all the time
-    if (g && !o.keepPause) { this._kept = { live: g.live, pause: g.o ? g.o.autoPause : undefined }; if ('live' in g) g.live = true; if (g.o) g.o.autoPause = false; }
+    if (g && !o.keepPause) { this._kept = { live: g.live, pause: g.o.autoPause }; g.live = true; g.o.autoPause = false; }
     // every handler at once, so nothing waits in the client
     c.on('start', e => this._start(e)); c.on('message', (d, from) => this._receive(d, from)); c.on('leave', e => this._leave(e));
     c.on('time-up', e => this._timeUp(e)); c.on('end', e => this._end(e)); c.on('card', e => this._card(e));
-    if (g && typeof g.hook === 'function') g.hook('input', () => this.tick());
+    if (g) g.hook('input', () => this.tick());
     this._arm();
     this.joined = Promise.resolve(c.connect({ mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card })).then(info => this._welcome(info));
   }
-  // the fallback tick: whenever no step ticked for 40 ms (a boot, a stall, a hidden page, an edition without game.hook)
+  // the fallback tick: whenever no step ticked for 40 ms (a boot, a stall, a hidden page, no game)
   _arm() {
     if (this.o.timer === false || this._timer || typeof setTimeout !== 'function') return;
     const loop = () => { this._timer = null; if (!this.active || this._phase === 'over') return; if (this._ms() - this._ticked >= 40) this.tick(); this._timer = setTimeout(loop, 50); };
@@ -302,7 +302,7 @@ class Session {
   _welcome(info) {
     if (!info) {   // no hub after all: play alone
       this.active = false; this._phase = 'off';
-      const g = this.o.game, k = this._kept; if (g && k) { if ('live' in g) g.live = k.live; if (g.o) g.o.autoPause = k.pause; }
+      const g = this.o.game, k = this._kept; if (g && k) { g.live = k.live; g.o.autoPause = k.pause; }
       if (this._timer !== null && typeof clearTimeout === 'function') clearTimeout(this._timer); this._timer = null;
       return null;
     }
@@ -378,34 +378,32 @@ class Session {
     this._emit('end', { reason: this.ended, standings: this.standings });
     if (this._timer !== null && typeof clearTimeout === 'function') clearTimeout(this._timer); this._timer = null; this._ride = []; this._out = [];
     const g = this.o.game; if (!g) return;
-    const A = g.audio;
-    if (A) try { if (A.stopMusic) A.stopMusic(0); else if (A.music) A.music(null); if (A.mute) A.mute(true); } catch (x) { this._oops('end', x); }
-    for (const I of this._inputs()) { if (I.stopRumble) I.stopRumble(); if (I.clear) I.clear(); }
-    if (this.o.stopOnEnd !== false && g.stop) {
+    try { g.audio.stopMusic(0); g.audio.mute(true); } catch (x) { this._oops('end', x); }
+    for (const I of g.players) { I.stopRumble(); I.clear(); }
+    if (this.o.stopOnEnd !== false) {
       g.stop();
       // a boot still running (no scene yet) starts the loop as it ends, and game.booted settles after that: stopped again
       if (!g.sceneName && g.booted && typeof g.booted.then === 'function') g.booted.then(() => g.stop(), () => {});
     }
   }
-  _inputs() { const g = this.o.game; if (!g) return []; const P = g.players; return Array.isArray(P) && P.length ? P : g.input ? [g.input] : []; }
   _present() { return this.players.filter(p => !p.left).map(p => p.id); }
   _locked() {
     const p = this.phase;
     return p === 'joining' || p === 'card' || p === 'countdown' || p === 'over' || (this.o.lockAfterResult && this.reported);
   }
   /** one step of the session: the clock, ready, progress, frames, the input lock. join's game ticks it every step
-   *  (game.hook('input')), and a 50 ms timer when none did for 40 ms; a game without game.hook may call it each frame */
+   *  (game.hook('input')), and a 50 ms timer when none did for 40 ms; a page with no game may call it each frame */
   tick() {
     if (!this.active) return;
     const t = this._ms(), g = this.o.game; this._ticked = t;
     if (g) {
-      if (this.o.card && this.card && this._phase === 'card' && g.input && g.input.held) {   // the card's answers: a key's edge
+      if (this.o.card && this.card && this._phase === 'card') {   // the card's answers: a key's edge
         const H = g.input.held, was = this._held, edge = c => H.has(c) && !was.has(c);
         if (READY_KEYS.some(edge)) this.answer('ready'); else if (MORE_KEYS.concat(this.o.moreKeys || []).some(edge)) this.answer('more');
         this._held = new Set(H);
       }
       // presses dropped, held keys stay held; after the end (a loop left running: stopOnEnd false) every key let go too
-      if (this._locked()) for (const I of this._inputs()) { if (this._phase === 'over' && I.clear) I.clear(); else if (I.consumeAll) I.consumeAll(); }
+      if (this._locked()) for (const I of g.players) { if (this._phase === 'over') I.clear(); else I.consumeAll(); }
     }
     if (this._phase === 'over' || this._phase === 'joining') return;
     if (this._readyNext) { this._readyNext = false; this.ready(); }
@@ -540,7 +538,7 @@ class Session {
     let tr = this._tracks.get(id); if (tr) return tr;
     const p = this.players.find(q => q.id === id);
     if (id === this.me || id == null || (p ? p.left : id !== this.host)) return null;
-    tr = new Track(Object.assign({ delay: .1, area: 'a', angles: ['f', 'braceDir', 'hitFrom', 'joltFrom', 'startleFrom'], snap: 64 }, this.o.track)); this._tracks.set(id, tr); return tr;
+    tr = new Track(Object.assign({ delay: .1, area: 'a', angles: ['f', 'braceDir', 'hitFrom', 'joltFrom', 'startleFrom', 'guardHitFrom'], snap: 64 }, this.o.track)); this._tracks.set(id, tr); return tr;
   }
   /** the other players' frames as drawn now (each Track's view), those whose area is `area` (any, when it is
    *  undefined) and heard from in the last 3 s: [{ id, name, color, s, age }] (age: seconds since their last frame) */

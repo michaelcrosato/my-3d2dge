@@ -1,13 +1,13 @@
 // The walk's weight: with the frame's switch on his feet are on the hill and his hips over them, his steps are short uphill, he leans into it, back from it and across it; he is thrown into a start and carried on past
-// a stop (engine section 11k). On real play of both bodies, beside this engine without the section (the twin). Headless, the full engine.
+// a stop (engine section 11k). On real play of both bodies, beside this engine without the section (the twin). Headless.
 // Usage: node tools/moves/walk.mjs [--list]   (exit code 1 on failure; --list: every play's figures)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, EDITIONS } from '../engine-lib.mjs';
+import { root, CORE } from '../engine-lib.mjs';
 
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); }, LIST = process.argv.includes('--list');
-const SRC = readFileSync(join(root, EDITIONS.full), 'utf8'), A = 'if (HOOKS.slope) HOOKS.slope.call(this, dt, s, speed);', B = 'HOOKS.goes ? HOOKS.goes.call(this, dt, s, R, still) : null', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); const E = ctx.My3D2dge; E.BUILDING = false; return E; };
+const SRC = readFileSync(join(root, CORE), 'utf8'), A = 'if (HOOKS.slope) HOOKS.slope.call(this, dt, s, speed);', B = 'HOOKS.goes ? HOOKS.goes.call(this, dt, s, R, still) : null', load = src => { const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); const E = ctx.My3D2dge; E.BUILDING = false; return E; };
 console.log("\nThe walk's weight (engine section 11k)\n");
 check('the figure asks section 11k for the slope and for what it does of itself (the twin below is this engine without the two)', [A, B].every(t => SRC.split(t).length === 2));
 const E = load(SRC), N = load(SRC.replace(A, '').replace(B, 'null')), DT = 1 / 120, PI = Math.PI, hyp = Math.hypot, len = (a, b) => hyp(a[0] - b[0], a[1] - b[1], a[2] - b[2]), fx = (v, d = 1) => (+v).toFixed(d), row = s => (s + '.'.repeat(130)).slice(0, 130), AZ = 'abcdefghijkl'.split('');

@@ -197,7 +197,7 @@ A painted backdrop per scene (`r.overlay`), the speaker's rig large (`rig.drawPo
 and `E.Dialog` for the lines and choices (`talk.say(lines, { name, portrait, choices, onChoice })`); the script is the game's data, its flags the routes.
 Keep what was said for a backlog, turn the pages on a timer for auto and at once for skip (choices still wait), and save to `E.store`.
 
-**Real-time strategy (Dune II, Warcraft II, Command & Conquer, StarCraft).** The full engine's pointer; the rules and the camera are the game's.
+**Real-time strategy (Dune II, Warcraft II, Command & Conquer, StarCraft).** The pointer is the engine's; the rules and the camera are the game's.
 - Kinds are data (a unit's hp, speed, attack, range, sight, cost and time; a building's size, what it makes; a resource's amount).
   A building blocks its cells (`map.block`), so the `FlowField` each order walks goes round it.
 - The camera: keys, the screen's edge (`input.pointer()`) and a drag on open ground (`input.pan()`) move its focus (`game.focus`), kept inside the map.

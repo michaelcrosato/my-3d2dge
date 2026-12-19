@@ -3,8 +3,8 @@
 The engine animates its figures with code: walking, running, jumping, attacking, climbing. A clip is for what code
 animation has no answer to: a cheer, sitting down, a fall and getting up, a dance, sweeping a floor. Clips are captured
 or hand-animated movement stored as readable key poses, and they play on any `E.Humanoid`, at its own build, over its
-own animation. 329 are in the repository (`src/mocap/sets/`); a game loads the few it plays. Both the full engine and
-the agent edition play them. Read this card whole before you play one.
+own animation. 329 are in the repository (`src/mocap/sets/`); a game loads the few it plays. Read this card whole
+before you play one.
 
 ## Play one
 

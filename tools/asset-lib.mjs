@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 import vm from 'node:vm';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-/** the full engine's file: the repository's */
+/** the engine's file: the repository's */
 export const engineFile = join(root, 'engine/my-3d2dge.js');
 /** the only licenses the store takes (the assets suite fails on any other) */
 export const LICENSES = ['CC0 1.0', 'Public Domain Mark 1.0'];
@@ -18,7 +18,7 @@ export const ledgerFile = lib => join(root, 'src/assets/catalogs', lib + '.tsv')
 /** about how many cl100k tokens a text is (dense entries run about 3.2 characters a token) */
 export const tok = s => Math.ceil(s.length / 3.2);
 
-/** the full engine, run in this process (a vm context's globals are slow for the rasterizer): My3D2dge */
+/** the engine, run in this process (a vm context's globals are slow for the rasterizer): My3D2dge */
 let _E = null;
 export function engine() {
   if (_E) return _E;

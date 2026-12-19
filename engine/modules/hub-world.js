@@ -1,12 +1,12 @@
 /*!
 my-3D2dge module HUB-WORLD v0.181.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
-Loads after: the full engine or the agent edition. Needs: hub.
+Loads after engine/my-3d2dge.js. Needs: hub.
 
 A shared world (co-op, versus) on E.Hub: the host (or a server with no player) steps the world; the others send their
 player's input, predict him, and draw the rest a little behind. Inert outside a shared world. Times are seconds.
 - const W = E.HubWorld.join(S, { game, kinds, input, avatar, places }), S from E.Hub.join({ game, world: b => W.world(b),
-  state: b => W.state(b) }). With no game.hook (the agent edition) call W.tick(dt) each step, after S.tick().
+  state: b => W.state(b) }). With no game, call W.tick(dt) each step, after S.tick().
 - kinds: { name: {...} }, the same on every copy. list() -> the game's own live array; id(o): an id of the game's own (a
   player's things: his), else numbered; skip(o): scenery, never counted.
   The host's: pack(o) -> its record, a flat JSON array or object (no key i), sent when it changes, twice more, then each
@@ -57,7 +57,7 @@ S.playing and for no player (no pause, slow motion or menu stops it). Only the h
 */
 (function (E) {
 'use strict';
-if (!E || !E.Hub) throw new Error('my-3D2dge module HUB-WORLD: load engine/my-3d2dge.js (or the agent edition) and engine/modules/hub.js first');
+if (!E || !E.Hub) throw new Error('my-3D2dge module HUB-WORLD: load engine/my-3d2dge.js and engine/modules/hub.js first');
 
 /* =============================================================================
  * HUB-WORLD  a shared world over E.Hub. Records (each thing's state as it stands, whole) go in the 30 unreliable frames a
@@ -192,8 +192,8 @@ class HubWorld {
     const g = this.o.game;
     S.on('frame', (s, from, t, n) => this._frame(s, from, t, n)); S.on('message', (d, from) => this._hear(d, from));
     S.on('leave', e => { this._inputs.delete(e.id); this._emit('leave', e); });
-    if (g && typeof g.hook === 'function') { this._hooked = true; g.hook('input', dt => this._tick(dt)); }   // (after E.Hub's own, which joined first)
-    if (g && typeof g.advance === 'function' && typeof setTimeout === 'function') {   // (a hidden tab's frames stop, its timers do not)
+    if (g) { this._hooked = true; g.hook('input', dt => this._tick(dt)); }   // (after E.Hub's own, which joined first)
+    if (g && typeof setTimeout === 'function') {   // (a hidden tab's frames stop, its timers do not)
       const loop = () => { if (S.ended || !S.active) return; this._wake(); setTimeout(loop, 250); }; setTimeout(loop, 250);
     }
   }
@@ -217,8 +217,8 @@ class HubWorld {
   get _open() { return this.epoch > 0 || !this.o.places; }
 
   /* ---- each step ---- */
-  /** one step's bookkeeping: the inputs applied, what is due sent, a client's view clock. game.hook runs it; a game without
-   *  one (the agent edition) calls it each update, right after S.tick() */
+  /** one step's bookkeeping: the inputs applied, what is due sent, a client's view clock. game.hook runs it; with no
+   *  game it is called each step, right after S.tick() */
   tick(dt) { if (!this._hooked) this._tick(dt); }
   _tick(dt) {
     if (!this.active) return;

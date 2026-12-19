@@ -19,7 +19,7 @@
 // Usage: node tools/moves/lively-head.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
-const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, SEC = 120, T = 16, YAW = 1.25, UP = .7, DOWN = .6;   // (the neck's limits: section 11b)
 const f2 = v => (+v).toFixed(2), deg = r => Math.round(r * 180 / Math.PI) + ' deg', near = (a, b, e = .02) => Math.abs(a - b) <= e;
