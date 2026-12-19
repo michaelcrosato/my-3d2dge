@@ -475,6 +475,13 @@ and sign. (Under each item, what its station needs, from the code and from headl
   `dive`, the way its flight goes, and it faces the way it flies, not the stick; .15 of a second before the ground the
   word ends and its feet come under it, and it lands as it did. Its flight is what it was, step for step; `dive()` in
   it is the dive itself, which lands sliding; with `plunge` it meets the water as a dive does.
+  *In the playground (#451):* `swingDive: true` on the yard's new body. Its station is the rope over the channel
+  (`rope_swing`), with a third line of how-to. Swung by the stick and let go on the upswing at 230 a second, he flies
+  as a dive for a third of a second, facing where he flies though the stick is held back, and the word ends .14 of a
+  second before he lands on his feet east of the channel, with his speed. Let go at the top of a swing it is a fall.
+  Swung north and let go on the upswing he reaches the pond and goes in as a dive (`plunging`), the word kept to the
+  surface. The band says DIVING OFF THE ROPE while his figure is told `dive` and he is in no trick: the body has no
+  word of its own for it.
 - **A4. Lowering into a hang and dropping** from the top of a ledge (section 17j) and the climb out of water onto a low
   bank (`swimReach`): both there; each gets a place where it is the way on (the tower roof, the moat's bank). The
   lowering is on in the yard already (a slow walk off the 52 ledge hangs from it). The bank is new: every shore of
@@ -923,6 +930,14 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   body going faster than the stick asks. One join did not hold: the roll a landing is rolled out of began at 165 for
   a sprint's 125, ended at rest, and came up at two thirds of a run. `rollOn: true` (section 19o) is its mend: the body
   rolls on under its own speed, 125 through the roll and out of it with the stick held, slowing to a stand without.
+  *In the playground (#451):* `rollOn: true` on the yard's new body. Its station is the drop garden as it stands
+  (`drops`), with a fourth line of how-to: a run off the fourth top lands at 85 a second in a roll that is the body's
+  own state (`PG.inYard.mover.rolling`), no action, is never under 85 through its .48 of a second, and is running at
+  85 after it; with the stick let go as he lands he slows through it and stands. A jump pressed a fifth of the way
+  through it is not taken; pressed in its last moments he jumps as he comes up. The band says ROLLING ON, and the
+  landing the yard keeps for its tools says he rolled, by either roll. A sprint off that top lands at 125 and rolls at
+  125, but the hill's foot stands 108 units south of the top's edge and a sprint's flight and roll take 114: he meets
+  it in the roll's last tenth.
 
 ## Part D. Ground that is not flat
 
@@ -1302,6 +1317,23 @@ knockdown and the get-up, and a moment after in which hits miss.
   town with people in it.
 - **G4. Bracing against a force** (all four): wind, a current, a conveyor: the body leans into it, the stance widens, a
   forearm shields the face; the cape, hair and paper stream back.
+  *In the playground (#449):* `forces: true` on the yard's new body, and three stations. **The wind** (`wind`), in the
+  north-east corner, east of the icy slope: a strip ten cells by three where, while he is on it, a gust blows from the
+  east (`map.wind = [-180, 0]`) for 2.2 seconds in every five, with a rock across two of its three rows (`GALE`,
+  `PG.forces`). Standing in it he is blown back at 36 a second, braced at .9 with a forearm before his face; crouched
+  he gives 9 units in half a second for 16 standing; running into it he gains 24.5 in half a second (42.5 in still
+  air) and sprinting 42; a jump on the spot comes down 48 downwind; behind the rock he is in the lee and does not
+  move. A whole gust takes him 78 units back from the reset point, to a cell short of the wall at the strip's west
+  end. A map has one wind and only his body minds it, so the yard sets it by where he is: off the strip the air is
+  still. **The belt** (`belt`), south of the strip: eight cells by two of the floor `belt`, which the map's `carry`
+  table has going east at 50 (`YBELT`). Stepping on is a jolt (brace 1, by a belt), then he rides at 50 with no speed
+  of his own; a running jump along it flies 79 units for 50 on the grass beside it; against it he makes 35 a second.
+  **The current** (`current`), the channel south of the pond: each of its cells runs south at 30, by `map.setCarry`
+  (`STREAM`). Afloat with the stick let go he is carried 30 a second, and under the surface the same; swimming against
+  it he makes 12.5; left to it he is set on the sand at the channel's south end. Afloat in the channel his station is
+  the current's, with its how-to, though the rope's sign hangs nearer over the same water. The band says IN THE WIND,
+  IN THE LEE, ON THE BELT and IN THE CURRENT, each by where he is, and the yard draws the gust as streaks and marks
+  that travel on the belt and on the water.
 - **G5. Pulling back from harm** (all four): hot ground or spikes: the foot snaps up, a hop on the other; caught burning,
   a run with the arms high.
   *In the playground (#423):* `hotGround: true` on the yard's new body, and a floor tagged `hot` in the yard's map. At
@@ -1390,6 +1422,10 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   and he crawls. So the how-to says to hold.
   *Since (#448, TM's):* a tapped slide goes on to a bar ahead of it, so the far end of that window is some 70 units now
   (under the bar at 61 a second from 50 before it); the near end is as it was. The how-to could say tap again.
+  *In the playground (#452):* the fifth line of how-to says tap again. By the yard's own button a tap at a sprint from
+  68 to 18 units before the third beam's near edge takes him under it on his hip: tapped as he passes the second beam,
+  46 before it, he is never under 80 a second and is up 10 units past it. Tapped 78 before it the slide is over first
+  and he crawls under at 21; 10 before it the beam has him on his knees already.
 - **H7. Sidling and squeezing** (Grok, Astra, Carbon): back or chest to the wall along a narrow shelf, or turned sideways
   through a gap one body wide; the beast skips it.
   *Built (Progress):* `sidle: true` (section 19q), in the ground views. On a shelf no wider than 12 from a wall's face
@@ -1850,6 +1886,14 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
+- **H6, the tip after #448** (what #448 asks of the playground: the beams' fifth line of how-to could say tap again):
+  #452. No switch. In the playground: that line, and a check of the tap by the yard's own button.
+- **C9 with A3, stations** (what #446 asks of the playground): #451, its account; it went in with #452. The switches: `rollOn: true` and `swingDive:
+  true` on the yard's new body (`PG.inYard.mover.rollOn`, `swingDive`). Their stations are the drop garden and the
+  rope, as they stand (`#playground/yard/wanderer/new/drops`, `rope_swing`).
+- **G4, stations** (what #444 asks of the playground): #449, its account; it went in with #452. The switch: `forces: true` on the yard's new body
+  (`PG.inYard.mover.forces`). Its stations are the windy strip, the belt and the channel's current
+  (`#playground/yard/wanderer/new/wind`, `belt`, `current`).
 - **H2** (open to anyone: whole, its rule and its poses): #445. No switch: a pair shows when a game plays it
   (`E.handOver(giver, taker, { pass })`; the actions `give`, `receive`, `offer`, `accept`; section 11h, the full
   engine). In the playground: the lantern and the villager, at `#playground/yard/wanderer/new/carry`.
@@ -1895,7 +1939,8 @@ Three more went in the same way, with #414: E3's station, B5 in the playground a
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
 playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
 bigger playground's third tool and G7's station. And three with #433: H1, B4 in the playground and G8's station.
-And five with #443: D6's, E8's and F10's stations, and F11 and H6 in the playground.
+And five with #443: D6's, E8's and F10's stations, and F11 and H6 in the playground. And three with #452: G4's stations, C9's and
+A3's, and H6's tip after #448.
 
 ### Before the work was shared out
 
