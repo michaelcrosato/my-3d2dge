@@ -732,6 +732,12 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   its speed already. One curve of the speed met takes the three's place, behind its switch.
 - **C3. Steering in the air** (Grok, Astra, Carbon): chest, hips and knees turn toward the stick in flight, so the
   landing already faces the way out; the air control itself by commitment (rule 5).
+  *In the playground (station):* the yard's new body is made with `airSteer: true`. It has no station of its own: it is
+  every jump in the yard, and the long run to the bonk's wall shows it best (`#playground/yard/<hero>/new/bonk`, from
+  further south). Measured there: a jump out of a full sprint flies 78 units and lands at the sprint's 125 a second
+  (56, landing at 85, without the switch); the stick let go in the air, he sails 71 and lands at 95 (31, and stopped);
+  thrown across, the flight bends and keeps its speed; pulled back, he brakes to a stop at 49. Every station's own
+  move is as it was: the playground's browser checks pass unchanged with the switch on.
 - **C4. Walking off an edge** (Astra): a step that finds no ground becomes a fall without a jump: the foot searches, the
   hips drop, the arms open. With `ledge` on, a walk off an edge already turns and lowers itself to a hang (A4): this
   is the edge left at a run, or one with nothing to hold.
@@ -1397,6 +1403,8 @@ Nothing yet.
 - **F4** (the right stick, one order): #375. The switch: nothing changes for a game that does not ask;
   `game.aimAngle(body)` is the aim, and the stick's sides are codes to bind for a turn by steps. In the playground: the
   yard's new version (a wheel's, else the drawn bow's aim, else the view's turn; the mouse aims the drawn bow too).
+- **C3, station** (what #373 asks of the playground): #377. The switch: `airSteer: true` on the yard's new body
+  (`PG.inYard.mover.airSteer`). No station of its own: every jump in the yard.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They

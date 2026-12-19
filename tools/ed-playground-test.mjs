@@ -30,7 +30,8 @@
 //      a jump press in the air off the ledge opens the glide, which sinks slowly and rises over the fan; A5: at a run
 //      the roll button dives, and the wall meets the dive in the air: a bonk; C6, at the same wall: thrown back he sits
 //      down and shakes it off, a full sprint into it does the same and a run only leans, and a long jump at the lower
-//      wall beside it catches its lip; A6: a crouch crawls up to the long grass and sneaks through it)
+//      wall beside it catches its lip; C3, on the same run: a jump out of a full sprint keeps the sprint's speed in the
+//      air, and the stick let go he sails on; A6: a crouch crawls up to the long grass and sneaks through it)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -478,6 +479,23 @@ const lj = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = 
 check(lj.hung && !lj.bonk, `a long jump at the lower wall beside it catches its lip, and no bonk (${lj.trick || 'no trick'}${lj.bonk ? ', a bonk' : ''})`);
 await page.waitForTimeout(500); await page.keyboard.press('KeyC');   // (a crouch lets go of the lip, once he has swung in under it: a press before that is not read)
 check(await until(() => { const m = __ed.PG.inYard.mover; return !m.hanging && m.onGround; }, null, 'down from the lip'), 'and a crouch lets go of it');
+// C3, the air (the yard's body is made with airSteer): from further south along the same run, a jump out of a full
+// sprint keeps the sprint's speed in the air (without the switch it flew 56 units and landed at a run's 85 a second),
+// and with the stick let go as he leaves the ground he sails on (it stopped him in mid-air: 31 units, landed still)
+const sprintJump = letGo => ev(letGo => new Promise(done => { const I = __ed.game.input, t0 = performance.now(), m = __ed.PG.inYard.mover; let st = 0, x0 = 0, y0 = 0;
+  Object.assign(m, { x: 712, y: 300, z: 0, vx: 0, vy: 0, facing: -Math.PI / 2 }); I.hold('up', true); I.hold('sprint', true);
+  const end = r => { for (const a of ['up', 'sprint', 'jump']) I.hold(a, false); done(r); };
+  (function look() { const m = __ed.PG.inYard.mover;
+    if (st === 0 && m.y < 230 && m.onGround) { I.hold('jump', true); st = 1; x0 = m.x; y0 = m.y; }
+    else if (st === 1 && !m.onGround) { st = 2; if (letGo) { I.hold('up', false); I.hold('sprint', false); } }
+    else if (st === 2 && m.onGround) return end({ len: Math.hypot(m.x - x0, m.y - y0), sp: Math.hypot(m.vx, m.vy) });
+    if (performance.now() - t0 > 8000) end(null); else requestAnimationFrame(look); })(); }), letGo);
+await station('bonk'); await page.waitForTimeout(200);
+let sj = await sprintJump(false); await standing();
+check(sj && sj.len > 68 && sj.sp > 110, `C3: a jump out of a full sprint keeps its speed in the air: it flies a sprint's length and lands at a sprint (${sj ? sj.len.toFixed(0) + ' units, landed at ' + sj.sp.toFixed(0) + ' a second' : 'never landed'})`);
+await station('bonk'); await page.waitForTimeout(200);
+sj = await sprintJump(true); await standing();
+check(sj && sj.len > 55 && sj.sp > 60, `and with the stick let go in the air he sails on (${sj ? sj.len.toFixed(0) + ' units, landed at ' + sj.sp.toFixed(0) + ' a second' : 'never landed'})`);
 // A6, the long grass (its patch is y 176 to 240): from its reset point north, crouched: he crawls up to it, sneaks
 // through it on his feet, and crawls on out of its far side
 await station('grass');
