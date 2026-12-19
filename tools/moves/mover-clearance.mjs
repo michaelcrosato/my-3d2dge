@@ -12,6 +12,9 @@
 //   7. while something else has the body it is not pushed out from under a beam: knocked down there, it gets up there
 //   8. with every option on, random play among beams of every height with jumps, crouches, rolls and hits: no error,
 //      no number that is none, never inside a solid, its height and its words in bounds; the same seed, the same run
+//   9. it minds the way it goes, not all round: down once and up once under a beam, at a run and at a sprint; a lift
+//      it stands beside and a shelf it walks along are not over it; from a stand against a beam, a push of the stick
+//      takes it under
 // Usage: node tools/moves/mover-clearance.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -157,6 +160,27 @@ console.log('\n8. with every option on, random play among beams of every height'
   for (const seed of [2, 3, 4, 5, 6, 9, 12, 13]) { const A = run(seed); A.n.forEach((v, k) => { tot[k] += v; }); if (!fine(A.R) || A.bad || A.R.inside) { ok = false; detail = detail || `seed ${seed}: ${why(A.R) || A.bad || A.R.inside}`; } }
   check('eight runs of 9000 steps: no error, no number that is none, never inside a solid, its height and its words in bounds', ok && tot.every(v => v > 20), detail || `${tot[0]} steps ducked, ${tot[1]} on hands and knees under a beam, ${tot[2]} head bumps`);
   check('the same seed gives the same run', run(7).sig === run(7).sig);
+}
+
+console.log('\n9. it minds the way it goes, not all round');
+{
+  const CRAWL = { clearance: true, crawl: true }, turns = R => R.log.filter((l, i) => i > 0 && l.crouch !== R.log[i - 1].crouch).map(l => `${l.crouch ? 'down' : 'up'} at ${f1(l.x - 200)}`);
+  for (const [name, sprint] of [['at a run', false], ['at a sprint', true]]) {
+    const R = play({ beams: [[200, 14]], o: CRAWL, go: () => ({ move: [1, 0], sprint }), steps: 600 }), T = turns(R), dn = R.log.find(l => l.crouch), up = R.log.find(l => l.i > dn.i && !l.crouch);
+    check(`${name} under a beam too low to duck under it goes down once, before it is under, and is up once, when its body is out`, fine(R) && !R.inside && T.length === 2 && dn.x < 200 - 8 - 5 && up && up.x > 200 + 8 + 5 - .5 && up.x < 200 + 8 + 5 + 2 && R.end.x > 260, why(R) || R.inside || T.join(', '));
+  }
+  // a lift: 32 square, 4 thick, that comes down to the ground and goes up again, twice
+  E.SHAPES.clLift = { parts: [['box', 'oak', [0, 0, 0], [32, 32, 4]]] };
+  const lift = gap => { const map = yard([]), s = map.solid('clLift', 200, Y, 60); return play({ map, o: CRAWL, at: 200 - 16 - 5 - gap, go: () => ({}), steps: 960, each: i => map.moveSolid(s, 200, Y, 60 - 60 * Math.abs(Math.sin(i / 960 * Math.PI * 2))) }); };
+  const beside = lift(1), partly = lift(-3);
+  check('a lift that passes its head beside it, a step clear of its edge, is not over it: it stands as it stood', fine(beside) && beside.log.every(l => !l.crouch && l.duck === 0 && l.h === 32 && !l.rs.duck) && near(beside.end.x, beside.log[0].x, 1e-9), why(beside) || `${beside.log.filter(l => l.crouch || l.duck > 0).length} steps down`);
+  check('one that comes down over a part of it presses it down', fine(partly) && partly.log.some(l => l.duck > 0) && partly.log.some(l => l.crouch), `${partly.log.filter(l => l.duck > 0).length} steps ducked, ${partly.log.filter(l => l.crouch).length} on hands and knees`);
+  // along a shelf: the beam runs y 56 to 152, and it walks east a step clear of its south side
+  const along = play({ beams: [[200, 20]], o: CRAWL, at: 150, steps: 200, each: (i, h) => { if (i === 0) h.y = 152 + 5 + 1; } });
+  check('walking along a low shelf, a step clear of it, it does not duck', fine(along) && along.end.x > 250 && along.log.every(l => !l.crouch && l.duck === 0 && l.h === 32), why(along));
+  // from a stand, right against a beam's edge: it has no speed to look along, and to a body that tall the beam is a wall
+  const nudge = play({ beams: [[200, 14]], o: CRAWL, at: 200 - 8 - 5, go: i => (i < 30 ? {} : { move: [1, 0] }), steps: 700 }), T = turns(nudge);
+  check('from a stand right against a beam, a push of the stick takes it under: it is down on that step', fine(nudge) && !nudge.inside && nudge.log.slice(0, 30).every(l => !l.crouch) && nudge.log[30].crouch && T.length === 2 && nudge.end.x > 230, why(nudge) || nudge.inside || T.join(', '));
 }
 
 check('nothing was warned of along the way', warns.length === 0, warns[0]);
