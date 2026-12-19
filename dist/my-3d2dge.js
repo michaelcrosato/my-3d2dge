@@ -3,8 +3,8 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.7 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 12 to 523. It is enough to build a game from.
-2. For more on one thing, go to its section: the list of them, each with its line, starts at line 525.
+1. Read the manual, the API card, whole: lines 12 to 528. It is enough to build a game from.
+2. For more on one thing, go to its section: the list of them, each with its line, starts at line 530.
 3. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -352,7 +352,7 @@ draw      draw(r) right after the sky; drawWater(r) after the actors
 
 ## Bodies
 All are driven alike: options in the constructor (or set later as fields), `update` once a step, then `rig.update(dt, body.rigState())` poses the figure for whatever the body does.
-**An option you don't name is off.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
+**An option you don't name is off; a call is always there.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
 
 **Body** (17; enemies, bombs, balls, crates): `new E.Body({ x, y, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2 })`. Set `vx`, `vy`, then `update(dt, map)`; `push(vx, vy, vz)` knocks it back,
 `jump(v)`; read `z`, `onGround`, `landed`, `hitWall`, `bounced`, `riding`. It walks over tops lower than its feet plus `step`; `stepDown` is how deep a step it walks down with no fall.
@@ -360,8 +360,9 @@ All are driven alike: options in the constructor (or set later as fields), `upda
 **Mover** (17c; a hero or a guard in a ground view): `hero = new E.Mover({ x, y, climbAny: true, ... })`, then each step `hero.update(dt, map, game.input)`, or for an AI `{ move: [dx, dy], sprint, crouch, jump, jumpPressed }`.
 Every Mover walks 50, runs 85, sprints 125 and sneaks 32 (`walk`, `run`, `sprintSpeed`, `sneak`). A jump press does what the place asks: climbs a ledge up to `climbMax` 82, vaults a wall up to `vault` 14, leaps a gap, hops down a drop
 up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 it sets `hurt`. In deep water or a pit `inHazard` is true: `respawn()` goes back to `lastSafe`. `dodge(dir)` rolls; `play('takedown', { other: guard })` (17b).
+An option and a call never share a name: `{ knock: true }` would take the call's place.
 
-| Option or call | What the body does | Read, set | Section |
+| Option, off until you give it | What the body does | Read, set | Section |
 |---|---|---|---|
 | `climbAny: true` | climbs any wall: jump at it, the stick moves it over the face, jump leaps up, crouch lets go (`climbMax: 30`: low roofs too) | `wall` | 17c |
 | `glide: true` | a jump press in the air opens a glide; a press, the ground or a wall ends it | `gliding`, `lift` (an updraft) | 17c |
@@ -370,13 +371,9 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `acrobatics: true` | double and triple jump, long jump, backflip, side flip, ground pound, dive, wall kick (`{ dive: false }` leaves one out) | `dive()`, `trick`, `jumpN`, `slammed` | 17e |
 | `grab: true` | picks up, carries and throws an `E.Body` or a stunned `E.Mover` | `take(thing)`, `toss({ at })`, `putDown()`, `holding`; on the thing `thrown`, `crashed` | 17f |
 | `lively: true` | leans on walls, teeters at a drop, balances on a beam, pants, fidgets left alone; its head looks where it goes | `pushing`, `teetering`, `idle`, `notice` | 17g |
-| `knock(from, o)` | takes a hit: shoved and flinching, or `{ down: true }` thrown flat; false while nothing can hurt it | `invulnerable`, `mercy`, `downed` | 17h |
 | `swim: true` | deep water is open to it: it swims, and a jump climbs out onto a low bank | `swimming`, `splash` | 17i |
 | `ledge: true` | catches a lip it falls just short of: hangs, shimmies, pulls up or lets go | `hanging`, `caught` | 17j |
-| `stomp(thing)` | true on the step it lands on the thing's top, and it springs off | `stompN`, `stompBounce` | 17k |
-| `twirl()`, `twirlHit(thing)` | whirls round: a hit all about it, a small lift in the air, a spin jump | `twirling`, `twirlSpin` | 17l |
 | `shove: true` | pushes (with an action named `pull`, pulls) the solids marked `pushable`; `{ grid: 16 }` by whole steps | `shoving`, `shoveStep` | 17m |
-| `swingFrom(x, y, z, len)` | swings on a rope from a point: the stick pumps, jump lets go with its speed, a shorter `len` reels in | `swinging`, `release()` | 17n |
 | `poles: [{ x, y, z, h, r }]` | climbs a pole it jumps at; jump kicks off it, or leaps from its top | `onPole`, `perched` | 17o |
 | `rails: [{ x, y, z, x2, y2, z2 }]` | goes hand over hand under a rail; `slide: true` on one makes it a zip line | `onRail` | 17p |
 | `analog: true` | runs by the stick's push and the trigger's travel, with weight, skids and a natural gait | `lock = thing`, `limp`, `wade`, `skidding` | 17q |
@@ -390,22 +387,30 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `brace: true` | feels the floor it rides speed up, turn or drop, and a quake you set | `bracing`, `braceDir`, `tremor` | 17z |
 | `gripSlip: true` | holding on, a first hit or a spent breath takes one hand off and a second lets go; `kickOff: true` names a kick off a hang | `slipHand` | 19 |
 | `ladders: [{ x, y, h, face }]` | climbs a ladder it walks or jumps into: the stick climbs, sprint slides down, jump leaps off, and it goes over the top | `onLadder` | 19b |
+
+| Call, on every Mover | What the body does | Read, set | Section |
+|---|---|---|---|
+| `knock(from, o)` | takes a hit: shoved and flinching, or `{ down: true }` thrown flat; false while nothing can hurt it | `invulnerable`, `mercy`, `downed` | 17h |
+| `stomp(thing)` | true on the step it lands on the thing's top, and it springs off | `stompN`, `stompBounce` | 17k |
+| `twirl()`, `twirlHit(thing)` | whirls round: a hit all about it, a small lift in the air, a spin jump | `twirling`, `twirlSpin` | 17l |
+| `swingFrom(x, y, z, len)` | swings on a rope from a point: the stick pumps, jump lets go with its speed, a shorter `len` reels in | `swinging`, `release()` | 17n |
 | `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS` | `doing`, `action` | 11c, 17b |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
 Built in: coyote time, jump buffering, a jump as high as the button is held, slopes, ladders, dropping through one-ways (down + jump). Read `onGround`, `jumped`, `landed`, `facing` (1 | -1), `air`, `climbing`, `hitWall`, `bumped`.
 `solids` are moving platforms you move yourself, `{ x, z, w, h, vx, vz }`; riders are carried.
 
-| Option or call | What the body does | Read, set | Section |
+| Option, off until you give it | What the body does | Read, set | Section |
 |---|---|---|---|
 | `airJumps: 1`, `wallJump: true`, `dash: 240` | jumps again in the air, off walls; dashes | | 16b |
 | `crouch: true` | down: half as tall, it crawls | `crouching` | 16c |
 | `ledge: true`, `wallCling: true` | catches a ledge; holds on to a wall | `hanging`, `clinging` | 16c |
 | `momentum: true` | slopes speed it up, down rolls, down + jump charges a dash | `rolling` | 16c |
 | `acrobatics: true`, `lively: true`, `grab: true` | the Mover's, by the same names; down is its crouch, the dash button its dive, `take()` a box `{ x, z, w, h }` | `trick`, `looking`, `holding` | 16c |
-| tiles `'water'`, `'rope'`, `'bars'`; `swingFrom(x, z)` | swims; climbs; hangs and travels; swings from a point | `swimming`, `onRope`, `onBars`, `swinging` | 16c |
-| `knock(from, o)`, `stomp(thing)`, `twirl()`, `twirlHit(thing)` | as the Mover's | `invulnerable`, `stompN`, `twirling` | 16d, 16e, 16f |
+| tiles `'water'`, `'rope'`, `'bars'` | swims; climbs; hangs and travels | `swimming`, `onRope`, `onBars` | 16c |
 | `gripSlip: true`, `kickOff: true` | as the Mover's: a hand slips before the hold fails, and a kick off a hang is named | `slipHand` | 16g |
+
+Calls on every Platformer: `knock(from, o)`, `stomp(thing)`, `twirl()` and `twirlHit(thing)` as the Mover's (16d, 16e, 16f); `swingFrom(x, z)` swings it from a point (16c).
 
 ## Fighting (11, 18)
 ```
@@ -524,87 +529,87 @@ In the repository (any file at `https://raw.githubusercontent.com/michaelcrosato
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-   633 1. MATH
-   864 1b. MORE EASINGS
-   885 1c. ADVICE
-   945 2. PIXEL PRIMITIVES
-  1094 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1147 3. VIEWS (projections)
-  1237 4. SCREEN
-  1349 5. INPUT
-  2191 6. PIXEL FONTS
-  2370 6b. LANGUAGES
-  2659 7. LIGHTING
-  2768 8. PARTICLES
-  2884 9. RENDERER
-  3463 10. GAME
-  4239 10b. STANDARD FEATURES
-  4452 10c. BOOT
-  4604 10e. PATHS
-  4658 10i. CAMERA WINDOW AND FRAMING
-  4685 10j. PLAYERS AND SPLIT SCREEN
-  4853 10l. MORE INPUT
-  4915 11. HUMANOID RIG
-  6341 11b. HEAD TURN
-  6431 11c. ACTIONS
-  6755 11d. CARRY
-  6845 12. BLOB RIG
-  6945 13. TILE MAP
-  7651 13c. SLOPES
-  7778 13d. GRIP
-  7795 13b. MATERIALS
-  8061 14. FLOW FIELD
-  8206 15. TEXTURE HELPERS for floorTex functions
-  8269 16. PLATFORM MAP
-  8696 16b. PLATFORMER
-  8894 16c. TRAVERSAL
-  9671 16d. PLATFORMER HITS
-  9743 16e. PLATFORMER STOMPS
-  9798 16f. PLATFORMER TWIRL
-  9934 16g. PLATFORMER SLIPPING GRIP
-  9973 17. BODY
- 10039 17b. ACTIONS
- 10188 17c. MOVER
- 10726 17e. MOVER ACROBATICS
- 10891 17f. MOVER HANDS
- 10995 17g. MOVER REACTIONS
- 11112 17h. MOVER HITS
- 11177 17i. MOVER SWIMMING
- 11275 17j. MOVER LEDGES
- 11405 17k. MOVER STOMPS
- 11469 17l. MOVER TWIRL
- 11526 17m. MOVER SHOVES
- 11638 17n. MOVER SWING
- 11781 17o. MOVER POLES
- 11959 17p. MOVER RAILS
- 12114 17q. MOVER ANALOG
- 12250 17r. MOVER JUMP BY THE BUTTON
- 12280 17s. MOVER BONK
- 12349 17t. MOVER AIR STEERING
- 12402 17u. MOVER LANDING BY SPEED
- 12437 17v. MOVER OFF AN EDGE
- 12460 17w. MOVER ON A SLOPE
- 12476 17x. MOVER DOWNHILL SLIDE
- 12560 17y. MOVER TRACTION
- 12614 17z. MOVER BRACING
- 12652 19. MOVER SLIPPING GRIP
- 12697 19b. MOVER LADDERS
- 12880 17d. PERCEPTION
- 12945 18. BULLETS
- 13025 20. AUDIO
- 13425 21b. BACKDROPS
- 13583 21c. PROPS
- 13720 21e. SHAPES
- 14265 21g. SOLID SHAPES
- 14423 21f. THE CORE LIBRARY
- 14491 21. UI
- 15059 21d. SHELL
- 15799 22. GPU LIGHTING (WebGPU)
- 16141 23. SESSIONS
- 16589 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 16830 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 17144 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 17758 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+   638 1. MATH
+   869 1b. MORE EASINGS
+   890 1c. ADVICE
+   950 2. PIXEL PRIMITIVES
+  1099 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1152 3. VIEWS (projections)
+  1242 4. SCREEN
+  1354 5. INPUT
+  2196 6. PIXEL FONTS
+  2375 6b. LANGUAGES
+  2664 7. LIGHTING
+  2773 8. PARTICLES
+  2889 9. RENDERER
+  3468 10. GAME
+  4244 10b. STANDARD FEATURES
+  4457 10c. BOOT
+  4609 10e. PATHS
+  4663 10i. CAMERA WINDOW AND FRAMING
+  4690 10j. PLAYERS AND SPLIT SCREEN
+  4858 10l. MORE INPUT
+  4920 11. HUMANOID RIG
+  6346 11b. HEAD TURN
+  6436 11c. ACTIONS
+  6760 11d. CARRY
+  6850 12. BLOB RIG
+  6950 13. TILE MAP
+  7656 13c. SLOPES
+  7783 13d. GRIP
+  7800 13b. MATERIALS
+  8066 14. FLOW FIELD
+  8211 15. TEXTURE HELPERS for floorTex functions
+  8274 16. PLATFORM MAP
+  8701 16b. PLATFORMER
+  8899 16c. TRAVERSAL
+  9676 16d. PLATFORMER HITS
+  9748 16e. PLATFORMER STOMPS
+  9803 16f. PLATFORMER TWIRL
+  9939 16g. PLATFORMER SLIPPING GRIP
+  9978 17. BODY
+ 10044 17b. ACTIONS
+ 10193 17c. MOVER
+ 10731 17e. MOVER ACROBATICS
+ 10896 17f. MOVER HANDS
+ 11000 17g. MOVER REACTIONS
+ 11117 17h. MOVER HITS
+ 11182 17i. MOVER SWIMMING
+ 11280 17j. MOVER LEDGES
+ 11410 17k. MOVER STOMPS
+ 11474 17l. MOVER TWIRL
+ 11531 17m. MOVER SHOVES
+ 11643 17n. MOVER SWING
+ 11786 17o. MOVER POLES
+ 11964 17p. MOVER RAILS
+ 12119 17q. MOVER ANALOG
+ 12255 17r. MOVER JUMP BY THE BUTTON
+ 12285 17s. MOVER BONK
+ 12354 17t. MOVER AIR STEERING
+ 12407 17u. MOVER LANDING BY SPEED
+ 12442 17v. MOVER OFF AN EDGE
+ 12465 17w. MOVER ON A SLOPE
+ 12481 17x. MOVER DOWNHILL SLIDE
+ 12565 17y. MOVER TRACTION
+ 12619 17z. MOVER BRACING
+ 12657 19. MOVER SLIPPING GRIP
+ 12702 19b. MOVER LADDERS
+ 12885 17d. PERCEPTION
+ 12950 18. BULLETS
+ 13030 20. AUDIO
+ 13430 21b. BACKDROPS
+ 13588 21c. PROPS
+ 13725 21e. SHAPES
+ 14270 21g. SOLID SHAPES
+ 14428 21f. THE CORE LIBRARY
+ 14496 21. UI
+ 15064 21d. SHELL
+ 15804 22. GPU LIGHTING (WebGPU)
+ 16146 23. SESSIONS
+ 16594 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 16835 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 17149 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 17763 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';

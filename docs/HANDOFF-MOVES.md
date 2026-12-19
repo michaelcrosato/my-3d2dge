@@ -1,7 +1,7 @@
 # Handoff: the hero's moves
 
 > **Status (2026-12-18): a plan, part of it built.** Done: Part 0's first twenty (the faults that stood under the plan,
-> and what looked off from above); Part A, but for A3 and A9's yard stations; and, as the playground's own code,
+> and what looked off from above); Part A, but for A3; and, as the playground's own code,
 > the use button and the twirl by a turn of the stick (the first halves of F3 and F5). Left: six faults of the engine
 > (0.21 to 0.26) and 68 items ([Progress](#progress)).
 > **Three agents share what is left, with no way to talk to each other.** If you are one of them, start at
@@ -406,7 +406,7 @@ Codex's body or Dan's is fine, the owner has said (2026-12-17).
 
 ## Part A. What the engine has and the playground doesn't show
 
-**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are IY's; A3 is TM's, with C9. ([Working on it side by side](#working-on-it-side-by-side))
+**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are built too (#400); A3 is TM's, with C9. ([Working on it side by side](#working-on-it-side-by-side))
 
 No new engine code, but for A3: the playground's yard turns on what the Mover already does, and each gets its station
 and sign. (Under each item, what its station needs, from the code and from headless runs of the yard's own numbers on
@@ -609,6 +609,23 @@ and sign. (Under each item, what its station needs, from the code and from headl
   figure as he jumped by it; it is given his own feet now (`PG.platesOverHim`, for the case). One more is F2's, not mended here: on a pad the d-pad's right and down
   both move him and are the playground's hero and version buttons, and these stations use down for the roll, the
   charge and the drop through a plank; by the stick they are as written.
+  *Built, the yard's (#400):* five stations, each with a sign, its how-to, its words and an address
+  (`#playground/yard/<hero>/new/<station>`). **The gap** (`gap`): an island of the hills' height three cells south of
+  the ramps' top. `gapAssist` was on all along and nothing showed it: a jump at the edge at a walk is aimed for the
+  far side and lands on it, and with the help off the same jump comes down in the gap, as his run's does (a sprint's
+  crosses by itself). **The climb down** (`climbdown`): at an edge of the strip's and the field's tops, 28 to 82
+  over what is below, the use button's prompt is the way down: `mover.play('climbUp', { to: map.ledge(foot, back),
+  from: foot, reverse: true })`, the foot from `map.drop`. He turns his back to the drop, lowers himself to hang and
+  lets go. **The takedown** (`takedown`): a sentry at a post east of the ramps' top, his back to the south. Behind
+  him the use button plays `mover.play('takedown', { other })`, and from the top beside his post `{ aerial: true }`,
+  a leap down onto him; `action.otherState()` is his figure's state; he lies two seconds and gets up (`getUp`), to
+  be taken down again. **The blocks** (`blocks`): two stone blocks on a paved court, a tile to a cell, inside a curb
+  of the lowest stone step (he steps over it; no block goes up a step, so they stay in their court). Beside one of
+  them the body's `shove` is `{ grid: 16 }`, by what he stands at as the page's other switches are by place: a push
+  let go as the block begins to move still finishes its tile; a crate goes as far as he pushes it, as before. **The
+  rope** (`rope_swing`, the old station, now with an address): on the rope the sprint button reels it in to 40 and
+  the pull button pays it out to 100 (`swinging.len`, at the engine's `swingReel`); by touch the two buttons say
+  REEL and PAY OUT.
 
 ## Part B. The animation system's foundations
 
@@ -883,6 +900,10 @@ room, a ceiling that stops a jump.
   its acceleration and the weight leans into its turn; a tremor widens the stance. The carrying is there (section 21g:
   a solid that moves takes what stands on it along, up and round, `body.riding`; the suite `ride`; the yard's raft and
   lift): the body's answer is the work.
+  *In the playground (#400):* `brace: true` on the yard's body; the lift and the raft are its station as they stand,
+  and BRACING is on the band while the push is over a fifth. On the lift it reaches .42 as it starts and stops. On
+  the raft it is .04 at the most: the raft swings to and fro as a sine, 11 units a second squared at its ends where
+  `braceFull` is 300, so there is no jolt as it sets off and next to no lean as it turns.
 - **D6. Low ceilings, and the clearance they need**: under a low beam the body ducks as it passes, a crouch the ceiling
   forces, and under a lower one it crawls. New physics in the ground views, where a body is 32 high whatever its
   stance (a crawling body is stopped by a beam it should pass under) and nothing stops a rise from below: a height by
@@ -1553,6 +1574,12 @@ on. The table under the lists is what was there before the work was shared out.
 - **D4, station** (what #387 asks of the playground): #396. The switch: `traction: true` on the yard's new body
   (`PG.inYard.mover.traction`) and the map's `friction` table. Its stations are the rink, the icy slope, the mud and
   the oil (`#playground/yard/wanderer/new/rink`, `icehill`, `mud`, `oil`), east of the slide: the yard is 86 x 28.
+- **D5, station** (what #389 asks of the playground): #400, with A9's. The switch: `brace: true` on the yard's new
+  body (`PG.inYard.mover.brace`). Its station is the yard's lift and raft as they stand.
+- **A9's yard stations** (the helped gap, the climb down, the takedown, the block in whole steps, the rope reeled in
+  and paid out): #400. No switch of the engine's is new: `gapAssist` was on, the actions and `shove: { grid }` and
+  `swinging.len` are the engine's as they stood. In the playground: `#playground/yard/wanderer/new/gap`,
+  `climbdown`, `takedown`, `blocks`, `rope_swing`.
 - **F5, the engine's half** (the twirl's turn of the stick): #384. The switch: `twirlSpin` (`new E.Mover({ twirlSpin:
   true })`, the Platformer the same). In the playground: the yard's body and the side course's, in place of the
   page's own count.
@@ -1566,7 +1593,7 @@ stand on one another (the same three files), were tested together, and each keep
 | Part | What | Where it went | Left |
 |---|---|---|---|
 | 0 | mend first: the faults that stood under this plan (0.1 to 0.7 from reviews of the code, 0.8 to 0.20 from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7), v0.171.9 (0.20) | 0.21 to 0.26, found since |
-| A | what the engine has, in the playground | v0.173.0 (A1, A2, A4 to A8: seven stations of the yard; A9's side-course items: eight of the side course; an address for each) | A9's yard stations, A3 |
+| A | what the engine has, in the playground | v0.173.0 (A1, A2, A4 to A8: seven stations of the yard; A9's side-course items: eight of the side course; an address for each); A9's yard stations (#400) | A3 |
 | B | the animation system's foundations | | all |
 | C | the feel: the courtyard test | | all |
 | D | ground that is not flat | | all |
