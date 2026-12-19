@@ -69,7 +69,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --no-audit --no-fund
-      - run: find dist examples -type f ! -name scarfrunner-side.html -delete && node tools/build.mjs
+      - run: find dist examples index.html API-INDEX.md -type f ! -name scarfrunner-side.html -delete && node tools/build.mjs
       - name: The committed built files are what the build writes
         run: |
           stale=$(git status --porcelain -- dist examples index.html API-INDEX.md)

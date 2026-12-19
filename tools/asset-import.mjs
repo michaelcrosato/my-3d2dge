@@ -51,7 +51,7 @@ const unlab = ([L, a, b]) => {
 };
 const lum = (a, i = 0) => .2126 * a[i] + .7152 * a[i + 1] + .0722 * a[i + 2];
 
-const rows = new Map(ledger.map(r => [r.file, r])), entries = {}, setMats = {}, report = [];
+const rows = new Map(ledger.map(r => [r.file, r])), entries = {}, setMats = {};
 const credit = opt('credit') || Object.values(sources).map(s => s.label).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3).join(', ') + (Object.keys(sources).length > 3 ? ' and more' : '') + ' (' + [...new Set(Object.values(sources).map(s => s.origin.split(' (')[1] ? s.origin.split(' (')[1].split(')')[0] : s.origin))].join(', ') + '), ' + [...new Set(Object.values(sources).map(s => s.license))].join(', ');
 const kind = set === 'ambientcg' ? 'materials' : ledger.some(r => r.kind === 'model') ? 'shapes' : 'sprites';
 
@@ -340,7 +340,6 @@ if (kind === 'shapes') {
     const ok = r.fit.iou >= .8 && r.fit.worst >= .6;
     row.fit = r.fit.iou + '/' + r.fit.worst; row.used = ok ? '1' : ''; row.flags = [...r.flags, ok ? '' : 'fit'].filter(Boolean).join(' ');
     if (ok) entries[id] = Object.assign(r.entry, { src: row.src, orig: row.file.split('/').slice(1).join('/'), fit: r.fit }); else dropped.add(id);
-    report.push([id, r.tris, r.entry.parts.length, tok(js(r.entry)), r.fit.iou, r.fit.worst, r.fit.dE, row.flags]);
     console.log(`  ${id.padEnd(28)} ${String(r.tris).padStart(5)} tris -> ${String(r.entry.parts.length).padStart(2)} parts, ${String(tok(js(r.entry))).padStart(4)} tokens; IoU ${r.fit.iou} (worst ${r.fit.worst}), dE ${r.fit.dE}${row.flags ? '  [' + row.flags + ']' : ''}`);
   }
 }
@@ -431,7 +430,6 @@ if (kind === 'materials') {
     const c = Array.isArray(cat[id]) ? cat[id] : null;
     entries[id] = Object.assign(m, { about: c ? c[1] : (rec.tags || src).split(' ').filter(w => !/^\d+$/.test(w) && w !== id).slice(0, 6).join(' '), tags: c ? c[0] : fam, src: key, orig: src, fit });
     if (row) { row.fit = fit.dE + '/' + fit.structure; row.used = '1'; }
-    report.push([id, fam, tok(js(m)), fit.dE, fit.structure]);
     console.log(`  ${id.padEnd(22)} ${fam.padEnd(9)} ${js(Object.fromEntries(Object.entries(m).filter(([k]) => !['about', 'tags', 'src', 'orig', 'fit'].includes(k))))}  dE ${fit.dE}, structure ${fit.structure}`);
   }
   await browser.close();

@@ -204,36 +204,15 @@ function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
 /** the play file's parts: { boot } for its head; { body } for the end of its body: the data (the shared parts, the
  *  pages, the libraries). lists: the list forms of the address (list and each section's id); home: 'emberdeep' or 'list' */
 export function pack(root, { lists = ['list'], home = 'list' } = {}) {
-  const run = [], late = [];   // (the root runs no part of its own since the hall retired: D139)
   const list = pages(root), ids = list.map(p => p[0]);
   const texts = list.map(([id, f]) => [id, prepare(read(root, f), ids, id)]);
-  const bodyOf = s => { let out = null; scripts(s, (a, b, c) => { out = b; return a + b + c; }); return out; };
-  // the root's own parts (none since D139: kept for a home that would run one): each body prepared as a page's script is, and shared whatever
-  // its size: a page that carries the same body refers to it by its mark (one engine in the file)
-  const own = [...run.map(p => [p, false]), ...late.map(p => [p, true])].map(([p, isLate]) => {
-    for (const c of [ESC, MARK, '\r']) if (p.body.includes(c)) throw new Error(`${p.file} holds U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}, which the play file can't carry as it is`);
-    const body = bodyOf(prepare('<script>' + p.body + '</script>', ids));
-    return { file: p.file, late: isLate, body, hash: hash(body) };
-  });
-  // a file a carried page inlines too must be the very body it carries under the exact banner (a kit's minified
-  // engine has another banner, and is another body)
-  for (const p of own) {
-    const banner = '\n/* ---- inlined from ' + p.file + ' ---- */\n';
-    for (const [id, s] of texts) scripts(s, (a, b, c) => {
-      if (b.startsWith(banner) && b !== p.body) throw new Error(`the play file's part ${p.file} is not, byte for byte, what ${id} carries under its banner (build it as @inline does)`);
-      return a + b + c;
-    });
-  }
-  const forced = new Set(own.map(p => p.hash));
   // the shared parts: a script body of SHARE characters or more that two pages or more carry
   const seen = new Map();
   for (const [id, s] of texts) scripts(s, (a, b, c) => { if (b.length >= SHARE) { const h = hash(b); seen.set(h, { body: b, n: (seen.has(h) ? seen.get(h).n : 0) + 1 }); } return a + b + c; });
-  const shared = new Map([...seen].filter(([h, v]) => v.n > 1 && !forced.has(h)));
+  const shared = new Map([...seen].filter(([, v]) => v.n > 1));
   const esc = s => s.replace(/<(?=!--|\/?script)/gi, ESC);
-  const part = p => `<script type="text/plain" data-part="${p.hash}" data-file="${p.file}"${p.late ? ' data-late' : ''}>${esc(p.body)}</script>\n`;
   let body = '';
-  for (const p of own) body += part(p);
-  const marked = new Map(texts.map(([id, s]) => [id, scripts(s, (a, b, c) => { const h = hash(b); return a + ((b.length >= SHARE && shared.has(h)) || forced.has(h) ? MARK + h + MARK : b) + c; })]));
+  const marked = new Map(texts.map(([id, s]) => [id, scripts(s, (a, b, c) => { const h = hash(b); return a + (b.length >= SHARE && shared.has(h) ? MARK + h + MARK : b) + c; })]));
   const shares = only => { for (const [h, v] of shared) if (only(h)) body += `<script type="text/plain" data-part="${h}">${esc(v.body)}</script>\n`; };
   const paged = id => { body += `<script type="text/plain" data-page="${id}">${esc(marked.get(id))}</script>\n`; };
   // the home first, after the shared parts it refers to and no others, and a word to the bootstrap that it is all here:
@@ -257,5 +236,5 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself
   const code = `(${boot.toString()})(${args});`, bad = /<\/script|<\/head|<!--|<script\b[^>]*\bid\s*=\s*["']?game-(?:lines|translations)\b/i.exec(code);
   if (bad) throw new Error('tools/play.mjs: the bootstrap spells ' + bad[0] + ' (write it as <\\/script, a regular expression, or in two pieces)');
-  return { boot: `<script>${code}</script>`, body, pages: list, parts: own.length + shared.size, own: own.map(p => ({ file: p.file, hash: p.hash, bytes: Buffer.byteLength(p.body) })), libs: libs.length };
+  return { boot: `<script>${code}</script>`, body, pages: list, parts: shared.size, libs: libs.length };
 }

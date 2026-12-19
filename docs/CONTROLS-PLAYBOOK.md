@@ -39,8 +39,7 @@ rounds found real defects a player meets in a minute. Rounds 3 to 5 mostly found
   round 1). Two rounds per area, a third only for a high.
 - **One area at a time,** each with its own page's checklist: touch, then the pad, then the TV. A fix in one area that
   touches another (the layout's device is shared by touch and the keys) gets that area's checks too.
-- **Cheap checks always, full suites once.** Syntax, doctrine and the area's own test while working; the full suites
-  once per merge, one browser at a time on a small machine (parallel browsers fail timing asserts).
+- **Cheap checks while you work.** Syntax, doctrine and the area's own test; GitHub runs the suites on the pull request.
 - **Long sessions:** commit as soon as a fix is proven (a container restart kills background work); clear screenshots
   and clones off the disk; merge the main branch before the final test run, not after; launch agents from the
   repository they work in (a worktree is made from the session's current one); have them write their reports to

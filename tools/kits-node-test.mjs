@@ -8,7 +8,7 @@
 // So a change to the engine or to a starter that stops a kit's game being played to its end shows where no browser
 // starts: a hero that a hit now drops onto spikes, a boss that can't be reached.
 // What it cannot see, and tools/kits-test.mjs (in a browser) does: a pixel (the stand-in page draws nothing: a draw's
-// errors show, no picture does), the 3D kits (they build their world with WebGL), a kit's size in tokens, its words
+// errors show, no picture does), the 3D kits (they build their world with WebGL), a kit's size, its words
 // in the test languages, and --compare. A pass here is not a pass there: a browser
 // lays text out by its font, and a proof's hash here need not be a browser's.
 // Each kit plays in a process of its own (a kit that hangs or throws stops only itself), --jobs at a time (the

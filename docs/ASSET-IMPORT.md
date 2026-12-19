@@ -211,7 +211,7 @@ Nothing that draws well by its own code was replaced. The store fills what nothi
 
 ## Tests
 
-`npm run test:assets` (`tools/assets-test.mjs`), section 7: every download CC0 or the public-domain mark with its record;
+`npm run test:assets` (`tools/assets-test.mjs`), section 6: every download CC0 or the public-domain mark with its record;
 every entry's `src`, `orig` and `fit`; every entry in its set's catalog and every catalog id in its set; every download in
 the ledger, every ledger row naming a download, the rows marked used as many as the set's entries; every `$skip` with a
 reason; shapes at a mean IoU of .8 and no view under .6; sprites exact against their sources (where fetched); a cut set
