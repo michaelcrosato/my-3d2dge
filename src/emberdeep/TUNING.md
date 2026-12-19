@@ -5,7 +5,8 @@ owner asks. What was measured below (Together, Versus, A shared world, Moments) 
 
 Open **Settings** from the title or the pause menu (Esc). It is one window for everything the game can change, its pages listed down the side:
 
-- **Game**: Graphics (the view, the camera's zoom and turn, pixel size, frame rate, full screen, lighting, outlines, particles, screen shake, the automatic quality, the overlays), Sound, Interface (damage numbers, health bars, loot labels, the HUD, the tips), Controls.
+- **Game**: Graphics (the view, the camera's zoom and turn, pixel size, frame rate, full screen, lighting, outlines, particles, screen shake, the automatic quality, the overlays), Sound, Interface (damage numbers,
+  health bars, loot labels, the HUD, the tips), Controls.
 - **Playtest**: Difficulty (the quick 0.25× to 4× multipliers) and **Tools**. Tools act on the hero you play, and he saves as usual: the whole game is a test bench. You can:
   - spawn any monster or boss
   - add a bot companion (up to three), to see the game as a party plays it, and send them away
@@ -36,7 +37,9 @@ Open **Settings** from the title or the pause menu (Esc). It is one window for e
   Each field is explained, and **↺** puts it back.
 - **Copy tuning / Paste tuning** (on every tuning page) move every change you made as a block of JSON. Paste it back later, share it, or give it to Claude and ask to "make these the new defaults".
 
-Changes take effect at once and are saved in this browser (`ed:tune` for the settings, `ed:tune:ovr` for inspector edits) until you reset them. While anything differs from the shipped game, a small **TUNED** marker shows at the top of the screen. The Difficulty page (0.25× to 4×) is separate, and still the quickest way to make playtesting easier or harder.
+Changes take effect at once and are saved in this browser (`ed:tune` for the settings, `ed:tune:ovr` for inspector edits) until you reset them.
+While anything differs from the shipped game, a small **TUNED** marker shows at the top of the screen.
+The Difficulty page (0.25× to 4×) is separate, and still the quickest way to make playtesting easier or harder.
 
 **When changes apply**
 - **At once:** hero stats, combat rules, gravity and the AI.
@@ -129,7 +132,8 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 
 ### Monsters
 
-How monsters are built and how they fight: their life and damage, how they grow with depth, how many gang up on you at once, packs, and elites (champions and rares). Use the inspector at the bottom to change one monster type.
+How monsters are built and how they fight: their life and damage, how they grow with depth, how many gang up on you at once, packs, and elites (champions and rares).
+Use the inspector at the bottom to change one monster type.
 
 | Setting | Tier | Default (range) | What it changes |
 |---|---|---|---|
@@ -237,7 +241,8 @@ Every skill’s ember cost, cooldown, ember generated, and a damage multiplier. 
 
 ## The round (52in1)
 
-A 52in1 round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1); D156) has three numbers of its own, constants at the top of `98-hub.js`, not knobs: every copy of a round must play the same rules, and in a session the page's storage is the hub's, empty, so a knob would only ever hold its default.
+A 52in1 round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1); D156) has three numbers of its own, constants at the top of `98-hub.js`, not knobs:
+every copy of a round must play the same rules, and in a session the page's storage is the hub's, empty, so a knob would only ever hold its default.
 
 | Constant | Value | What it is |
 | --- | --- | --- |
@@ -247,7 +252,11 @@ A 52in1 round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1); D156) has
 
 The head's `hub:session-minutes` (10) tells the hub how long a round runs; the hub stops one at 1.5 times that, at most 15 minutes: 15 minutes.
 
-**The measurement** (`node tools/ed-hub-test.mjs --measure --seeds 1,2,...,12`, and `--rush`: the autopilot from a fresh level-1 Wanderer, a round played offline on a virtual clock, so a seed plays the same run every time; the time is the hub's clock, wall time, with the death's and finishers' slow motion in it). The autopilot farms: it clears most of a depth before it leaves. With `--rush` it takes each waystone as soon as it is open (depths 1 to 4 have no boss: theirs open at once). At v0.146.0 plus Part C-2, every fall was at the King:
+**The measurement** (`node tools/ed-hub-test.mjs --measure --seeds 1,2,...,12`, and `--rush`: the autopilot from a fresh level-1 Wanderer, a round played offline on a virtual clock,
+so a seed plays the same run every time; the time is the hub's clock, wall time, with the death's and finishers' slow motion in it).
+The autopilot farms: it clears most of a depth before it leaves.
+With `--rush` it takes each waystone as soon as it is open (depths 1 to 4 have no boss: theirs open at once).
+At v0.146.0 plus Part C-2, every fall was at the King:
 
 | Seed | Farming: King falls | Falls | Level | Rushing: King falls | Falls | Level |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -264,13 +273,26 @@ The head's `hub:session-minutes` (10) tells the hub how long a round runs; the h
 | 11 | 9:32 | 1 | 7 | 6:09 | 1 | 7 |
 | 12 | 9:12 | 4 | 7 | 8:04 | 4 | 7 |
 
-Every run beat the King. Farming: median 9:04, slowest 11:10. Rushing: median 7:07, slowest 12:06, faster on 7 seeds of 12 and slower on 5 (a level at the end counts the King's own experience). The rush is the gamble it should be: a rusher reaches the King early, a level or two lighter and with fewer potions, and each fall there costs the walk back and the potions drunk.
+Every run beat the King. Farming: median 9:04, slowest 11:10.
+Rushing: median 7:07, slowest 12:06, faster on 7 seeds of 12 and slower on 5 (a level at the end counts the King's own experience).
+The rush is the gamble it should be: a rusher reaches the King early, a level or two lighter and with fewer potions, and each fall there costs the walk back and the potions drunk.
 
-How the fall's rule was chosen (C-2's review): the first rule refilled his potions at the rise, so a fall cost about 3 s and the walk back, cheaper than a retreat, and the King fell to attrition: the rusher beat the King on 12 seeds of 12 and the farmer by about two minutes (medians 5:46 and 7:50 in C-2's first measurement), the farmer's extra level saving about 30 s at the King against two minutes spent farming. Keeping the potions he had made the rush the gamble above. A King that also mended a share of his life at each fall was measured and dropped: a tenth (with or without a potion at each rise) left 2 to 5 farmers and 5 or 6 rushers of 12 falling at the King for good, each of the autopilot's lives taking less than he mended; a fifth did so from the first seeds measured.
+How the fall's rule was chosen (C-2's review): the first rule refilled his potions at the rise, so a fall cost about 3 s and the walk back, cheaper than a retreat, and the King fell to attrition:
+the rusher beat the King on 12 seeds of 12 and the farmer by about two minutes (medians 5:46 and 7:50 in C-2's first measurement), the farmer's extra level saving about 30 s at the King against two minutes spent farming.
+Keeping the potions he had made the rush the gamble above.
+A King that also mended a share of his life at each fall was measured and dropped: a tenth (with or without a potion at each rise) left 2 to 5 farmers and 5 or 6 rushers of 12 falling at the King for good,
+each of the autopilot's lives taking less than he mended; a fifth did so from the first seeds measured.
 
-So a level-1 hero and the five depths stay, and `hub:session-minutes` is 10. The design's own rule says otherwise in two places, and both were passed knowingly: a median past about eight minutes (9:04) was to start the hero stronger, which would shorten the race by blunting its choice (the levels a farmer earns are what a rusher gives up); and the median x 1.2 (10.9) was to set the minutes, which the hub's cap holds to 10 (its limit 15 minutes: a third over the farmer's slowest run, a quarter over the rusher's). Neither strategy measures a human's time in the bag, skills and passives (modal: the round's clock runs on under them; the autopilot spends its points with no panel): the limit's headroom is theirs. C-2's first measurement, under the first rule, had a median of 8:29 and set 9.
+So a level-1 hero and the five depths stay, and `hub:session-minutes` is 10.
+The design's own rule says otherwise in two places, and both were passed knowingly: a median past about eight minutes (9:04) was to start the hero stronger,
+which would shorten the race by blunting its choice (the levels a farmer earns are what a rusher gives up); and the median x 1.2 (10.9) was to set the minutes, which the hub's cap holds to 10 (its limit 15 minutes:
+a third over the farmer's slowest run, a quarter over the rusher's).
+Neither strategy measures a human's time in the bag, skills and passives (modal: the round's clock runs on under them; the autopilot spends its points with no panel): the limit's headroom is theirs.
+C-2's first measurement, under the first rule, had a median of 8:29 and set 9.
 
-The same step measured four copies in 52in1's harness (risk 1 of the plan's design): each says hello within 0.74 s of the round and all are ready within 2.85 s (the harness allows 11 and 20), still passing with the processor slowed eight times. Four copies share one page's thread: each draws about 17 frames a second, and the automatic quality (95-perf.js) turns every copy to low from two copies up.
+The same step measured four copies in 52in1's harness (risk 1 of the plan's design): each says hello within 0.74 s of the round and all are ready within 2.85 s (the harness allows 11 and 20),
+still passing with the processor slowed eight times.
+Four copies share one page's thread: each draws about 17 frames a second, and the automatic quality (95-perf.js) turns every copy to low from two copies up.
 
 ## Together
 
@@ -390,7 +412,9 @@ world's time); so the hub stops a round at 4:30, long after that clock has.
 
 How even it is (`--play versus --fair 8`: two heroes alike, 150 ± 50 ms between them, 5% lost; the autopilot rolls from a rival's wind-up a quarter
 second after it began, `--react .25`, as soon as a person could): in five sets of 24 rounds the host's own player won 12, 14, 9, 13 and 11, 59 of 120, and
-made 260 knock-outs to the other's 281 (the first four sets with .15 of the wait in `NET_MERCY`'s place, which is the same there). On a near connection (`--net 40,15,.01`) he has an edge: 32 of 48, knock-outs 120 to 93. An autopilot that rolls from a wind-up the
+made 260 knock-outs to the other's 281 (the first four sets with .15 of the wait in `NET_MERCY`'s place, which is the same there).
+On a near connection (`--net 40,15,.01`) he has an edge: 32 of 48, knock-outs 120 to 93.
+An autopilot that rolls from a wind-up the
 moment it begins (`--react 0`) wins 9 of 12 as the host: he alone sees it in time. What the balance rests on:
 
 - `NET_MERCY` (98-net.js, .035 s). A blow on a player of another device waits until the host has heard him up to the moment it fell (about .2 s there, .05 s
@@ -557,6 +581,8 @@ as above but the Sundered Bridges' slowest run, 14.0 s (14.3 before).
 
 The panel, search, badges, reset and copy/paste pick the new setting up automatically, and `tools/ed-tune-test.mjs` checks that every default sits inside its range and is documented.
 
-**Inspectors** list every number in a registered part's spec, except visual fields (palettes, rigs, looks). They explain the fields named in `DEV_FIELD` (`62-developer.js`). An edit is stored as an override keyed `kind.id.path` (for example `archetypes.husk.attacks.0.wind`) and laid over the registry when the game loads.
+**Inspectors** list every number in a registered part's spec, except visual fields (palettes, rigs, looks).
+They explain the fields named in `DEV_FIELD` (`62-developer.js`).
+An edit is stored as an override keyed `kind.id.path` (for example `archetypes.husk.attacks.0.wind`) and laid over the registry when the game loads.
 
 **Baking settings in:** to turn a pasted settings block into the shipped game, change the matching `knob(...)` defaults and spec numbers, then reset the panel.

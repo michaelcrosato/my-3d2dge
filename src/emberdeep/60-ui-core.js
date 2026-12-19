@@ -1021,10 +1021,10 @@ function pauseItems() {
 const UI_rowH = () => UI_bh(UI_tall() ? clamp(UI_finger(), 16, 60) : 16);
 /** the pause menu's rows: a finger tall held upright (UI_rowH) and, with the touch buttons up, on a screen on its side too,
  *  where its n rows go in two columns (the first half, then the rest) if one is taller than the screen: [row height,
- *  rows a column] */
+ *  rows a column]. The playground's menu, which has more rows than the game's, goes in two on any screen on its side */
 const PAUSE_lost = () => E.lang.big && ED.heroes.length > 1 && JOIN_padGone() ? 5 : 0;   // (why his pause opened by itself, under the rows: room for its taller row)
 const PAUSE_gap = () => E.lang.big ? 1 : 2;   // (between the rows: a pixel less where the letters are taller, so the panel leaves a notice's row above it)
-const PAUSE_rows = (n, H = game.H) => { const side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(); return [rh, side && 36 + n * (rh + PAUSE_gap()) > H - 8 ? Math.ceil(n / 2) : n]; };
+const PAUSE_rows = (n, H = game.H) => { const side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(); return [rh, (side || (ED.mode === 'playground' && !UI_tall())) && 36 + n * (rh + PAUSE_gap()) > H - 8 ? Math.ceil(n / 2) : n]; };   // (the playground's rows are more than the game's: two columns there by the keys and a pad too)
 UI.def('pause', { title: CAPS(TX('pause.title')), w: (W, H) => UI_tall() ? Math.min(W - 8, 260) : PAUSE_rows(pauseItems().length, H)[1] < pauseItems().length ? Math.min(W - 8, 300) : 180, h: (W, H) => { const [rh, k] = PAUSE_rows(pauseItems().length, H); return Math.min(H - 8, 36 + k * (rh + PAUSE_gap()) + PAUSE_lost()); }, draw(g, x, y, w) {
   const items = pauseItems(), [rh, k] = PAUSE_rows(items.length), cw = k < items.length ? Math.floor((w - 30) / 2) : w - 24;   // (two columns: 6 px between them)
   if (ED.heroes.length > 1) JOIN_padNote(g, x + w / 2, y + 34 + k * (rh + PAUSE_gap()) + PAUSE_lost());

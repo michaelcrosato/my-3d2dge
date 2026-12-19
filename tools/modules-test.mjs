@@ -82,6 +82,8 @@ check('agent-test runs its example after the agent edition', a.ok && /ok {3}modu
 console.log('the test runner');
 const l = node(['tools/test-run.mjs', '--list', '--files', 'engine/modules/fixture.js']);
 check('a change to the module runs contract, agent, modules and its kit\'s kits and phone tests, not every suite', l.ok && ['contract', 'agent', 'modules'].every(s => new RegExp('^ {2}' + s + ' ', 'm').test(l.out)) && /^ {2}phone .*fixture/m.test(l.out) && /^ {2}kits .*fixture/m.test(l.out) && /skipped: .*standard/.test(l.out), l.out.trim());
+const h = node(['tools/test-run.mjs', '--halp']);
+check('an option it doesn\'t know: its usage, and no suite run', !h.ok && /--changed \[--base/.test(h.out) && /no such option: --halp/.test(h.out), tail(h.out));
 
 console.log('play');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
