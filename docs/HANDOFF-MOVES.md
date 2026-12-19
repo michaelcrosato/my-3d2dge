@@ -1381,6 +1381,9 @@ Nothing yet.
   on the yard's new body (`PG.inYard.mover.cut`).
 - **F3** (the use button, one prompt): #372, its account; it went in with #365. The switch: a game makes an `E.Use`
   and gives it its things; nothing changes for one that does not. In the playground: the yard's new version.
+- **C6, station** (what #370 asks of the playground): #374. The switch: `bonk: true` on the yard's new body
+  (`PG.inYard.mover.bonk`). Its station is the yard's bonk station (`#playground/yard/wanderer/new/bonk`): the tall
+  wall for the bonk, the lower one beside it for the catch that wins over it.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
