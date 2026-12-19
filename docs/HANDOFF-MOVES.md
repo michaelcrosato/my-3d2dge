@@ -715,9 +715,9 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   it what it needs (a ledge, an edge, a low wall, the cliff, the sentry) and says what it needs where it does not; a
   line under the place's label names whatever action is on him, its beat and how far through it is, so with time
   stopped a move is read a step at a time. The touch bar has ACT, the menu three rows. `PG.acts` and `PG.act(...)` are
-  the same by hand, for a test. Any entry added to `E.ACTIONS` is on the bench with no word here. Two entries are the
-  page's own until the engine has poses for it: `pgDrink` (one arm, walks on, `until: 'crouch'`, `on.swig` mends a
-  heart) and `pgKneel` (the whole body, `until: 'move jump'`): take them out, or over, when there are better.
+  the same by hand, for a test. Any entry added to `E.ACTIONS` is on the bench with no word here. One entry is the
+  page's own until the engine has a pose for it: `pgKneel` (the whole body, `until: 'move jump'`): take it out, or
+  over, when there is a better. (`pgDrink`, one arm's, stood beside it until the engine had `drink`: #NNN.)
 - **B3. Masks, few** (all four): the whole body, the upper body, one arm (either: a light carry leaves the other free to
   press or open; Carbon), the head. Carrying, aiming, gesturing and reacting compose instead of each needing a
   combination of its own. (A clip has the one mask today, the upper body.)
@@ -728,7 +728,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   *In the playground (#417):* the bench plays several at once. Two more entries of the page's own: `pgLamp` (`mask:
   'armL'`, `stay: true`: a lantern held out in his left hand, which the yard draws; a crouch, or the bench's play on it
   again, puts it away) and `pgWave` (`mask: 'armR'`). With the lantern held he walks, waves and cuts with the sword;
-  the drink, which is the left arm's, takes its place, and so does the kneel, which is the whole body's. The bench's
+  the drink, which wants the left arm, takes its place, and so does the kneel, which is the whole body's. The bench's
   line names every action on him, and `PG.acts.all` lists them for a test.
 - **B4. Added reactions** (all four): small offsets over whatever the body does, each a spring that settles (Carbon),
   with a cap on what they add together, so wind, a bump and a landing at once still read; one at a time over the action,
@@ -1404,6 +1404,18 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   bench, with every other action.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
   from above (Emberdeep's flask is drunk with IK already, in the game's own code: `heroDrinkPose`, `20-hero.js`).
+  *Built (#NNN):* two actions of the full engine, in a section of its own (11i), as two more of the gestures'
+  tables. `hero.play('drink')` is lift, swig, lower, 1.16 seconds: the head tips back, the hand goes up with the
+  mouth, and the elbow is out and over the shoulder; `on.swig` is the moment. `hero.play('eat')` is lift, bite,
+  chew, lower, 1.4 seconds: the head comes down to the hand, then the hand is at the chest while the head comes up
+  and nods once more; `on.bite` is the moment. The left hand unless `{ side: 1 }`; mask `'upper'`, rank `'work'`; a
+  body walks on under either and a crouch ends it. The engine draws no flask and takes nothing from a bag. A pose of
+  a gesture's table may now say `fromHead: true`: its hands are placed from the head's middle in head radii and turn
+  with the head, so the hand meets the mouth on every build (placed from the shoulder, as the tables were, it missed
+  a bulky figure's mouth by two thirds of a head radius). Tests: `tools/moves/eat-drink.mjs`, and two checks in
+  `tools/moves/gestures.mjs`. In the playground the bench plays both, and there a swig or a bite mends a heart; the
+  page's own `pgDrink` is gone. Emberdeep's own flask is as it was: putting the engine's drink into the game is the
+  owner's call (rule 7).
 - **H4. Reading and examining** (all four): a book or a map held wide, the head down; a thing held up and turned.
 - **H5. Kneeling to work** (Carbon): one loop on a knee for picking a lock, searching, tending, reviving, lighting a
   fire, crafting on the ground.
@@ -1894,6 +1906,9 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
+- **H3** (open to anyone: whole, its rule and its poses): #NNN. No switch: either shows when a game plays it
+  (`hero.play('drink')`, `hero.play('eat')`; section 11i, the full engine; a gesture's pose may say `fromHead`,
+  section 11f). In the playground: the bench (`;` chooses, `'` plays), in place of the page's own drink.
 - **H6, the tip after #448** (what #448 asks of the playground: the beams' fifth line of how-to could say tap again):
   #452. No switch. In the playground: that line, and a check of the tap by the yard's own button.
 - **C9 with A3, stations** (what #446 asks of the playground): #451, its account; it went in with #452. The switches: `rollOn: true` and `swingDive:
