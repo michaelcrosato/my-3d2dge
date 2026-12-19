@@ -1,7 +1,7 @@
 // Is the figure (E.Humanoid) the same, bit for bit, as an older engine's? Two engines side by side in Node: the same seeded
-// figures driven through the same states, and after every step each joint, each weight both have, the cape, the hair, the
-// weapon's trail, hand(), tip() and the numbers a game reads compared exactly; pictures and portraits too. For a change
-// to the poser that must not show (docs/HANDOFF-MOVES.md, Part B): what stands behind a switch, with the switch off.
+// figures driven through the same states, and after every step each joint, the cape, the hair, the weapon's trail, hand(),
+// tip() and the numbers a game reads compared exactly, on one step in 13 every other field too; and pictures, and the pose
+// a portrait leaves behind (not the portrait's own picture: its canvas is a browser's). For a change to the poser that must not show (docs/HANDOFF-MOVES.md, Part B): what stands behind a switch, with the switch off.
 //   1. rows    every state there is (STATES below), in and out of idle, at two facings
 //   2. pairs   every state cut into every other part way through its ease: the order the weights are laid on
 //   3. mixed   random mixes of states, odd steps (0, 1/480 ... 1 s), teleports, kicks, landings, drawings, portraits
@@ -45,6 +45,7 @@ function engine(src, name) {
 /** every state a figure can be asked for: [label, i => state] (i: the step, for the ones that move). Made for each engine
  *  apart (E.move keeps its specs, and the figure tells a new blow by its spec) */
 function STATES(E, full) {
+  const other = Object.assign(new E.Humanoid({ seed: 1 }), { x: 30, y: 12, z: 6 });   // (someone to look at)
   const at = (n, o) => [n, () => o], ground = (x, y) => 2 * Math.round(x / 9) + (y > 4 ? 30 : 0), out = [
     at('idle', {}), at('walk', { vx: 30 }), at('run', { vx: 80, vy: 10 }), at('run back', { vx: -60 }), at('sidestep', { vy: 45 }), at('run in place', { run: .8 }), at('NaN speed', { vx: NaN, vy: 20 }),
     at('dash', { dash: true, vx: 220 }), at('rise', { air: true, z: 10, vz: 150, vx: 60 }), at('fall', { air: true, z: 20, vz: -160, vx: 60 }), at('hurt', { hurt: true, expr: 'wince' }), at('hurt run', { hurt: true, vx: 60 }),
@@ -52,7 +53,7 @@ function STATES(E, full) {
     ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block', 'same_own', 'same_read'].map(p => at('pose ' + p, { pose: p })), at('pose no such', { pose: 'no such' }), at('wave run', { pose: 'wave', vx: 50 }), at('guard run', { pose: 'guard', vx: 50 }),
     at('stance guard', { stance: 'guard', vx: 40 }), at('stance ready', { stance: 'ready', vx: 40 }), at('ready dash', { stance: 'ready', dash: true }), at('point', { point: true, aim: .5 }), at('point down', { point: true, aim: -.6, vx: 30 }), at('ladder', { climb: true, vz: 40 }), at('ladder down', { climb: true, vz: -30, vx: 12 }),
     ...['slash', 'overhead', 'thrust', 'jab', 'hook', 'uppercut', 'kick', 'spin'].filter(m => E.MOVES[m]).flatMap(m => ['wind', 'active', 'recover'].map(ph => [`${m} ${ph}`, i => ({ attack: E.move(m, (i % 16) / 15, ph), vx: m === 'thrust' ? 40 : 0 })])),
-    ...[['old slash', { a0: 1.7, a1: -1.9, z0: 12, z1: 8, reach: 8 }], ['old kick', { kick: true, a0: .6, a1: -.4, z0: 6, z1: 12, reach: 9 }], ['two hands', { a0: 1.2, a1: -1.2, z0: 10, z1: 9, hand: 'both', hop: 4, crouch: .6, lunge: 4, r0: 4, r1: 9 }], ['left side', { a0: -1, a1: 1, z0: 1, z1: 0, rel: true, hand: 'L', blade: 0, plane: 'side', twist: 2, hold: .6 }], ['side spin', { a0: 0, a1: 1, spin: true, plane: 'side', reach: 7 }]]
+    ...[['old slash', { a0: 1.7, a1: -1.9, z0: 12, z1: 8, reach: 8 }], ['old kick', { kick: true, a0: .6, a1: -.4, z0: 6, z1: 12, reach: 9 }], ['two hands', { a0: 1.2, a1: -1.2, z0: 10, z1: 9, hand: 'both', hop: 4, crouch: .6, lunge: 4, r0: 4, r1: 9 }], ['left side', { a0: -1, a1: 1, z0: 1, z1: 0, rel: true, hand: 'L', blade: 0, plane: 'side', twist: 2, hold: .6 }], ['side spin', { a0: 0, a1: 1, spin: true, plane: 'side', reach: 7 }], ['left blade', { a0: -1.2, a1: 1.3, z0: 11, z1: 8, reach: 8, hand: 'L' }], ['long blade', { a0: 1.5, a1: -1.5, z0: 10, reach: 7, blade: 17 }], ['bare kick', { kick: true, a0: .5, a1: -.3, z0: 5, z1: 11, reach: 8, blade: 0 }]]
       .flatMap(([n, spec]) => ['wind', 'active', 'recover'].map(phase => [`${n} ${phase}`, i => ({ attack: { spec, phase, u: (i % 12) / 11 } })])),
   ];
   if (!full) return out;
@@ -68,14 +69,17 @@ function STATES(E, full) {
     at('teeter', { teeter: 1, expr: 'shout' }), at('teeter back', { teeter: -1 }), at('look', { look: true }), at('stretch', { stretch: 1 }), at('stretch half', { stretch: .4 }), at('tap', { pose: 'hips', tap: true }), at('sit', { sit: true }), at('doze', { sit: true, doze: true }), at('balance', { balance: true, vx: 20 }), at('perched', { crouch: true, balance: true }), at('pant', { pant: true }), at('flail', { flail: 1, air: true, vz: -300 }), at('flail ground', { flail: 1 }),
     at('carry', { hold: [.5, 30, 5, 12] }), at('lift low', { hold: [7, 1, 5, 12] }), at('lift mid', { hold: [4, 12, 3, 8], vx: 20 }), ['toss', i => ({ hold: [.5, 30, 5, 12], toss: (i % 24) / 23 })], ['toss air', i => ({ toss: (i % 24) / 23, air: true })], at('sheathe', { gait: true, sheathe: true }), at('land soft', { land: .4 }), at('land', { land: 1 }), at('land hard', { land: 1.5, vx: 40 }), at('land run', { land: .4, gait: true, vx: 85 }),
     at('look at point', { lookAt: [30, 20, 40] }), at('look way', { lookAt: [0, 1] }), at('look behind', { lookAt: [-40, 3, 10] }), at('look yaw', { lookAt: { yaw: .8, pitch: -.4 } }), at('look glance', { lookAt: { yaw: .5, _cam: true } }), at('look camera', { lookAt: 'camera' }), at('look thing', { lookAt: { x: 20, y: -30, z: 4, h: 20 }, gait: true, vx: 30 }), at('look NaN', { lookAt: { x: NaN, y: 1 } }), at('look tilt', { lookAt: { yaw: 1 }, tilt: .3 }), at('look null', { lookAt: null }),
+    // moves told they are off, and values at their ends
+    at('moves off', { dive: false, swing: null, hold: [], pole: null }), at('dive null', { dive: null, pole: false }), ['flip plain', i => ({ flip: (i % 40) / 40, aerial: true, air: true })], at('flip past', { flip: 1.2 }), at('flip at its end', { flip: -1 }), at('roll', { roll: .4 }), at('wallslide far', { wallslide: 8 }), at('shimmy fast', { hang: true, hangZ: 30, shimmy: 2 }),
+    at('limp, no gait', { gait: false, limp: 1, vx: 30 }), at('wade, no gait', { gait: false, wade: 5, vx: 30 }), at('tiptoe on steps', { gait: true, ground, vx: 8 }), at('tiptoe', { gait: true, vx: 5 }), at('afloat between', { swim: true, afloat: true, room: [22, 6] }), at('look up', { lookAt: { pitch: .45 } }), at('look at someone', { lookAt: other }), at('look overhead', { lookAt: [1.2, .5, 60] }),
     at('own flip', { pose: 'same_own', flip: .4 }), at('hang slash', { hang: true, hangZ: 28, attack: E.move('slash', .4, 'active') }), at('hurt carry', { hurt: true, hold: [.5, 30, 5, 12] }), at('swim hurt', { swim: true, afloat: true, hurt: true }), at('kneel slash', { pose: 'kneel', attack: E.move('slash', .6, 'active') }), at('gait slash', { gait: true, vx: 60, attack: E.move('slash', .3, 'active') }), at('sneak point', { crouch: true, point: true }), at('climb hurt', { climb: true, vz: 20, hurt: true }),
   ]);
 }
 
-/** the figures: builds, sizes, weapons, cloth and hair, the gait as an option, a swing's plane, none of them plain */
+/** the figures: builds, sizes, weapons, a cape and long hair (both, each alone, neither), the gait as an option, a swing's plane, none of them plain */
 const FIGURES = full => [
-  ['chibi', { build: 'chibi', cape: { len: 6 }, hair: 'long' }], ['heroic, gait', { build: 'heroic', weapon: 'gun', cape: true, hair: 'ponytail', gait: full }], ['bulky 1.3', { build: 'bulky', weapon: 'staff', size: 1.3, cape: { len: 9, width: 1.4 }, swingPlane: 'side', hunch: .15 }],
-  [full ? 'skeleton .8, gait' : 'chibi .8', { build: full ? 'skeleton' : 'chibi', weapon: null, size: .8, gait: full, lean: .06 }], ['heroic 1.5, gait, bare hands', { build: 'heroic', weapon: null, size: 1.5, cape: true, hair: 'long', gait: full, cheat: 0 }], ['own weapon', { build: 'heroic', weapon: full ? 'same_pole' : 'sword', swingPlane: 'ground', outfit: 'robe', hat: 'crown' }]];
+  ['chibi', { build: 'chibi', cape: { len: 6 }, hair: 'long' }], ['heroic, gait', { build: 'heroic', weapon: 'gun', cape: true, hair: full ? { style: 'ponytail', len: 7 } : 'ponytail', gait: full }], ['bulky 1.3', { build: 'bulky', weapon: 'staff', size: 1.3, cape: { len: 9, width: 1.4 }, swingPlane: 'side', hunch: .15 }],
+  [full ? 'skeleton .8, gait' : 'chibi .8', { build: full ? 'skeleton' : 'chibi', weapon: null, size: .8, gait: full, lean: .06 }], ['heroic 1.5, gait, bare hands', { build: 'heroic', weapon: null, size: 1.5, hair: 'long', gait: full, cheat: 0 }], ['own weapon', { build: 'heroic', weapon: full ? 'same_pole' : 'sword', swingPlane: 'ground', outfit: 'robe', hat: 'crown', hair: 'ponytail', hipZ: 13 }]];
 
 // ---- the comparison: the numbers a game, a drawing or the next step reads, flat; and now and then every field both have
 const JOINTS = ['hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'hipC', 'shC', 'shL', 'shR', 'head', 'elbowL', 'elbowR', 'handL', 'handR', 'bladeDir'];
@@ -89,11 +93,13 @@ function flat(rig, out) {
   for (const t of rig.trail || []) { p(t.b); p(t.t); p(t.o); out[n++] = t.age; out[n++] = t.w; }
   return n;
 }
-/** the first difference of two values, as a path and the two, or null; skip: keys left out at the top */
+/** the first difference of two values, as a path and the two, or null (SKIP: keys left out). A field only the new engine
+ *  has is its own; one it no longer sets is a difference */
 function diff(a, b, path = '', depth = 0, seen = new Set()) {
   if (Object.is(a, b) || typeof a === 'function' || typeof b === 'function') return null;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return `${path}: ${String(a)} here, ${String(b)} before`;
   if (depth > 5 || seen.has(a)) return null; seen.add(a);
+  for (const k of Object.keys(b)) if (!(k in a) && !SKIP.has(k) && b[k] !== undefined) return `${path ? path + '.' : ''}${k}: gone here`;
   for (const k of Object.keys(a)) { if (!(k in b) || SKIP.has(k)) continue; const d = diff(a[k], b[k], path ? path + '.' + k : k, depth + 1, seen); if (d) return d; }
   return null;
 }
@@ -119,7 +125,7 @@ if (isMainThread) {
   const { job: [part, share, of], ed, here, before } = workerData, full = ed === 'full', N = engine(here, 'now'), O = engine(before, 'before'), SN = STATES(N.E, full), SO = STATES(O.E, full), figs = FIGURES(full);
   const bad = []; let steps = 0, pics = 0, gone = false;
   const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
-  const pair = (o, seed = 7) => { const mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };
+  const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };
   const say = (where, what) => { gone = true; if (bad.length < 40) bad.push(`${where}: ${what}`); };
   const base = { x: 0, y: 0, z: 0, vx: 0, vy: 0 };
   /** compare the two figures now: what is read, and (deep) every field both have */
@@ -145,12 +151,11 @@ if (isMainThread) {
   if (part === 'mixed') for (let f = 0; f < figs.length; f++) for (let run = 0; run < 4; run++) {
     if ((f * 4 + run) % of !== share) continue;
     const r = random(f * 100 + run), [fn, o] = figs[f], style = full && run === 3, P = pair(Object.assign({}, o, style ? { gait: undefined } : {}), run === 2 ? undefined : f + 9); gone = false;
-    if (run === 2) { N.E.style.seed = O.E.style.seed; }
     if (style) N.E.style.gait = O.E.style.gait = true;
     let on = [0], x = 0, y = 0, z = 0, fa = 0, big = 0;
     for (let i = 0; i < 1400 && !gone; i++) {
       if (r() < .06) on = Array.from({ length: 1 + (r() * 3 | 0) }, () => r() * SN.length | 0);
-      const dt = r() < .9 ? (r() < .5 ? 1 / 120 : 1 / 60) : [0, 1 / 240, 1 / 30, 1 / 480, 1 / 144, big++ < 6 ? .25 : 1 / 60, big < 6 ? 1 : 1 / 90][r() * 7 | 0];
+      const dt = r() < .9 ? (r() < .5 ? 1 / 120 : 1 / 60) : [0, 1 / 240, 1 / 10, 1 / 480, 1 / 144, big++ < 6 ? .25 : 1 / 60, big < 6 ? 1 : 1 / 90][r() * 7 | 0];
       if (r() < .004) { x += 400; } else { x += r() - .3; y += r() - .5; } if (r() < .01) z = r() < .5 ? 0 : r() * 12; fa += (r() - .5) * .3;
       if (r() < .01) { const v = r() * 3 - 1.5; P.forEach(q => q.kick(v)); } if (r() < .01 && full) { const v = r() * 1.6; P.forEach(q => q.land(v)); }
       const mix = L => j => Object.assign({}, ...on.map(q => L[q][1](j))), where = `${fn}, run ${run}, step ${i} (${on.map(q => SN[q][0]).join(' + ')})`;
@@ -167,15 +172,15 @@ if (isMainThread) {
       let P = pair(o, 21); gone = false;   // every blow whole, and cut into the next one's wind-up
       for (const m of moves) for (const [ph, n, cut] of [['wind', 8], ['active', 7], ['recover', 12, m.length % 3]]) for (let i = 0; i < n - (cut || 0) * 3 && !gone; i++) step(P, 1 / 60, i, () => ({ attack: N.E.move(m, i / (n - 1), ph) }), () => ({ attack: O.E.move(m, i / (n - 1), ph) }), { facing: 1 }, `${fn}, ${m}, ${ph} ${i}`);
       if (!gone) draw(P, 'iso', fn + ', after its blows');
-      if (full) {   // braking to a stand, at three paces, at once, and told of it only once it stands (dec -1); up and down uneven ground, through the air and back
-        for (const dec of [90, 300, 2000, 1e9, -1]) { P = pair(Object.assign({}, o, { gait: true }), 22); gone = false; let v = 85, x = 0; for (let i = 0; i < 260 && !gone; i++) { if (i > 90) v = dec < 0 ? 0 : Math.max(0, v - dec / 120); x += v / 120; const s = () => ({ vx: v, halt: i > (dec < 0 ? 95 + figs.findIndex(q => q[0] === fn) * 3 : 90), air: i > 200 && i < 215, vz: 60 }); step(P, 1 / 120, i, s, s, { x }, `${fn}, braking at ${dec}, step ${i}`); } }
+      if (full) {   // braking to a stand, at four paces, at once, and told of it only once it stands (dec -1); up and down uneven ground, through the air and back
+        for (const dec of [90, 245, 300, 2000, 1e9, -1]) { P = pair(Object.assign({}, o, { gait: true }), 22); gone = false; let v = 85, x = 0; for (let i = 0; i < 260 && !gone; i++) { if (i > 90) v = dec < 0 ? 0 : Math.max(0, v - dec / 120); x += v / 120; const s = () => ({ vx: v, halt: i > (dec < 0 ? 95 + figs.findIndex(q => q[0] === fn) * 3 : 90), air: i > 200 && i < 215, vz: 60 }); step(P, 1 / 120, i, s, s, { x }, `${fn}, braking at ${dec}, step ${i}`); } }
         P = pair(o, 23); gone = false; let x = 0; const g = (a, b) => 3 * Math.floor(a / 14) % 12 + (b > 6 ? 40 : 0);
-        for (let i = 0; i < 500 && !gone; i++) { const v = i % 160 < 110 ? 50 : 0; x += v / 60; const air = i % 90 > 80, s = () => ({ vx: v, air, vz: 20, ground: g, gait: i > 250 }); step(P, 1 / 60, i, s, s, { x, y: i % 70 / 10, z: g(x, 0) + (air ? 4 : 0) }, `${fn}, uneven ground, step ${i}`); }
+        for (let i = 0; i < 500 && !gone; i++) { const v = i % 160 < 110 ? 50 : 0; x += v / 60; const air = i % 90 > 80, low = i % 125 > 100, s = () => ({ vx: v, air, vz: 20, ground: g, gait: i > 250, crawl: low ? 'knees' : undefined }); step(P, i % 11 ? 1 / 60 : 0, i, s, s, { x, y: i % 70 / 10, z: g(x, 0) + (air ? 4 : 0) }, `${fn}, uneven ground, step ${i}`); }
       }
       if (N.Mocap && N.MOCAP) {   // every clip over the figure, whole and masked, part faded, over a walk, a hit and a fall
         const set = N.MOCAP.HERO || Object.values(N.MOCAP)[0], setO = O.MOCAP.HERO || Object.values(O.MOCAP)[0]; P = pair(o, 24); gone = false; N.Mocap.drive(P[0], set); O.Mocap.drive(P[1], setO);
         let c = 0; for (const name of Object.keys(set.clips || {})) { if (gone) break; c++; const op = () => Object.assign({ fade: .1, out: .15 }, c % 3 ? {} : { mask: 'upper' }); P.forEach(q => q.clips.play(name, op()));
-          for (let i = 0; i < 36 && !gone; i++) { const s = () => i < 12 ? { vx: 50 } : i < 20 ? { hurt: true } : i < 26 ? { down: 1 } : c % 2 ? { pose: 'kneel' } : {}; if (i === 30) P.forEach(q => q.clips.stop(.1)); step(P, 1 / 60, i, s, s, { facing: .7 }, `${fn}, clip ${name}, step ${i}`); if (i === 15 && !gone && full && !(c % 5)) portrait(P, `${fn}, clip ${name}`); } }
+          for (let i = 0; i < 36 && !gone; i++) { const s = () => i < 12 ? { vx: 50, lookAt: [20, 9, 30] } : i < 20 ? { hurt: true } : i < 26 ? { down: 1 } : c % 2 ? { pose: 'kneel' } : {}; if (i === 30) P.forEach(q => q.clips.stop(.1)); step(P, 1 / 60, i, s, s, { facing: .7 }, `${fn}, clip ${name}, step ${i}`); if (i === 15 && !gone && full && !(c % 5)) portrait(P, `${fn}, clip ${name}`); } }
         if (!c && !bad.length) say(fn, 'no clips to play: the set has changed its shape');
       }
     }

@@ -4264,9 +4264,9 @@ Game.prototype._needSync = function () {
  *      { a0, a1, z0, z1, reach, blade, spin }   e.g. horizontal slash a0: 1.7 -> a1: -1.9
  *    Drive with rig.update(dt, { x, y, z, vx, vy, facing, dash, hurt, attack:{ spec, phase, u } })
  *    where phase is 'wind' | 'active' | 'recover' and u is 0..1 progress in that phase.
- *    A step's order (update): the body's word (_read), every weight a step on (_weigh, _clock, _strike), the solve
+ *    A step's order (update): the body's word (_read), the solve's weights a step on (_weigh, _clock, _strike), the solve
  *    (solvePose: the trunk, where the feet and the hands go, the ground under the feet, the arms and legs, the blade, lying
- *    down), the moves laid over it (sections 16c, 17o, 16f, a roll, a game's own poses), the limbs at their lengths, the
+ *    down), the moves laid over it (sections 16c, 17o, 16f, a roll, a game's own poses: each steps its own weight), the limbs at their lengths, the
  *    body tilted, and last the cloth, the head's look and the weapon's trail. What each weight is for is in five layers
  *    (E.Humanoid.LAYERS; rig.layers() says what is on). tools/figure-same.mjs holds the figure to an older one, bit for bit.
  * ============================================================================= */
@@ -4402,10 +4402,10 @@ class Humanoid {
    *   its hip and frees the hand, for a talk, a handshake or any move the game plays with both hands
    */
   update(dt, s = {}) {
-    // the layers, in their order (LAYERS; which weight is whose: HUMANOID_WEIGHTS, below the class). What each lays on is
-    // laid where it always stood, so base, action and reaction alternate inside the solve and after it: lerps do not commute
+    // the steps of a pose, in today's order (which weight is in which layer: HUMANOID_WEIGHTS, below the class). What each lays
+    // on is laid where it always stood, so base, action and reaction alternate in the solve and after it: lerps do not commute
     this._read(dt, s);                          // the body's word: where it is, the ground under its feet
-    this._weigh(dt, s); this._strike(dt, s);    // every weight a step on, the gait's clock, the blow
+    this._weigh(dt, s); this._strike(dt, s);    // the solve's weights a step on, the gait's clock, the blow
     this.solvePose();                           // the base, the blow and the held poses, the hurt and the landing; then the arms and legs
     const o = this.o, J0 = this.J, hung = o.cape || o.hair.style === 'long' || o.hair.style === 'ponytail' ? { shL: J0.shL.slice(), shR: J0.shR.slice(), shC: J0.shC.slice(), head: J0.head.slice() } : null;   // (what the cape and the hair hang from: the solve's shoulders and head)
     this._turns = null;
@@ -4430,7 +4430,7 @@ class Humanoid {
     const tl = s.tilt || 0, rl = s.roll || 0;   // the whole body tilted forward (a dive, a fall) and rolled sideways (a cartwheel's lean), radians, about the feet
     if (tl || rl) { const ct = Math.cos(tl), st = Math.sin(tl), cr = Math.cos(rl), sr = Math.sin(rl); for (const k in this.J) { const q = this.J[k]; if (!q) continue; const f = q[0] * ct + q[2] * st, z0 = -q[0] * st + q[2] * ct; this.J[k] = [f, q[1] * cr + z0 * sr, -q[1] * sr + z0 * cr]; } }
     // the secondary motion: the cape and the hair, the head's look, the weapon's trail
-    if (hung) this._cloth(dt, hung);
+    if (hung || this._turns) this._cloth(dt, hung);
     if (HOOKS.head) HOOKS.head.call(this, dt, s);   // (the head turned to look at something, state lookAt: section 11b)
     else if (s.lookAt) warn('lookAt', 'the head turn (lookAt) is left out of this copy of the engine (section 11b): the full engine has it');
     // weapon trail: remember where the blade (or fist, or foot) really went, so the smear works in every view
@@ -4458,7 +4458,8 @@ class Humanoid {
     this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;   // (a state with no place, a figure in a menu: the origin, so its cape and hair have somewhere to hang)
     if (typeof s.ground === 'function') this._ground(dt, s); else this._gf = undefined;   // (uneven ground under its feet)
   }
-  // every weight a step on (update's), in the order they have always been: a few read another's last step (the landing the
+  // the solve's weights a step on (update's; the moves' step in 16c's _moveWeigh, the pole's in 17o, a roll's, a game's own
+  // poses' and the sheathe's in update), in the order they have always been: a few read another's last step (the landing the
   // gait's; the gait's clock the limp's and the wade's), so they are not sorted by layer. HUMANOID_WEIGHTS says whose each is
   _weigh(dt, s) {
     const o = this.o;
@@ -4506,7 +4507,7 @@ class Humanoid {
     this.blink -= dt; if (this.blink < -.12) this.blink = 2 + this._rnd() * 3;
     this.sqV += (-260 * this.sq - 15 * this.sqV) * dt; this.sq = clamp(this.sq + this.sqV * dt, -.3, .3);
   }
-  // the natural gait's clock (_weigh's; speed: along the ground): its weight, the lean and bank, the cadence, the footfall a
+  // the walk's clock, today's and the natural gait's (_weigh's; speed: along the ground): its weight, the lean and bank, the cadence, the footfall a
   // halt is timed to, the phase, and the steps of a turn on the spot. Returns whether the gait is asked for
   _clock(dt, s, speed) {
     const o = this.o;
@@ -4596,13 +4597,13 @@ class Humanoid {
     this._atkLean = lerp(this._atkLean, tLean, Math.min(1, dt * 25));
     this._twist = lerp(this._twist, tTwist, Math.min(1, dt * 25));
   }
-  // the cape and the hair (update's, its last layer): simulated hanging from the solve's own shoulders and head (J: theirs),
+  // the cape and the hair (update's, its last layer): simulated hanging from the solve's own shoulders and head (J: theirs; null: taken off, only what is left of it turns),
   // then turned as the moves turned the body (_turns: each a turn of a point in the rig's frame), for this step's drawing
   // only: the next update puts them back before they simulate, so they never jump or gain speed
   _cloth(dt, J) {
     const o = this.o;
-    if (o.cape) this._cape(dt, J);
-    if (o.hair.style === 'long' || o.hair.style === 'ponytail') this._hair(dt, J);
+    if (J && o.cape) this._cape(dt, J);
+    if (J && (o.hair.style === 'long' || o.hair.style === 'ponytail')) this._hair(dt, J);
     if (!this._turns) return;
     const an = this.facing + this.spin + this._cheat, ca = Math.cos(an), sa = Math.sin(an), k = (1 - this.sq * .4) * o.size, kz = (1 + this.sq) * o.size, keep = this._unroll = [];
     this._turns.forEach((turn, i) => {
@@ -4697,7 +4698,7 @@ class Humanoid {
       }
     };
   }
-  /** set the joints J from the rig's state this step (update and setPose call it); a clip player may wrap it on one rig:
+  /** set the joints J from the rig's state this step (update calls it, and a portrait); a clip player may wrap it on one rig:
    *  const base = rig.solvePose; rig.solvePose = function () { base.call(this); ...move J... } */
   solvePose() {
     const q = this._frame(); this._trunk(q);
@@ -4705,7 +4706,8 @@ class Humanoid {
     this._grounded(q, feet);                              // (and where the ground holds them)
     this._limbs(q, feet, hands); this._blade(q, hands.dir); this._lie();
   }
-  // what the steps of one solve share: the weights, read once (frame q)
+  // what the steps of one solve share: the weights most of them read (frame q; the air's, the aim's, the blow's and the
+  // stances' each step reads off the rig itself)
   _frame() {
     const o = this.o, sp = Math.min(1, this._spW), mf = this._mv[0], mr = this._mv[1], ph = this.phase, dash = this._dashW, hurt = this.hurtW;
     const gw = this._gaitW || 0, G = gw > 0 ? this._gait() : null, ls = this._leanS || 0, bk = this._bankS || 0;   // (the natural gait, and the lean and bank of the state)
@@ -4760,7 +4762,7 @@ class Humanoid {
         }
         foot = V3.lerp(foot, af, this._airW);
       }
-      // action: the held poses; the blow's lunge and hop
+      // action: the held poses; the blow's dip, lunge and hop (and the buckle of a fall: cr)
       if (kn > 0) foot = V3.lerp(foot, [s > 0 ? 3.4 : -4.2, s * 2, s > 0 ? 0 : 0], kn);
       if (PW.guard > 0) foot = V3.lerp(foot, [s > 0 ? 2.6 : -2.8, s * 2.6, 0], PW.guard * (1 - sp));
       if (cr > 0) foot = V3.lerp(foot, [s > 0 ? 1.6 : -1.4, s * (o.footSpread + .7), foot[2] * (1 - cr)], cr * (1 - sp * .5));
@@ -5332,11 +5334,14 @@ class Humanoid {
     }, { bias: .6 });
   }
   /** what poses it now, layer by layer (E.Humanoid.LAYERS): [{ name, layer, w }], each thing whose weight w is over 0 (to 1, and
-   *  a landing to 1.5), its name the state key that asks for it ('pose kneel' and 'stance ready' by key and value; a game's
-   *  own pose by its id). For a tool that shows how a pose is made; it changes nothing */
-  layers() {
-    const on = []; for (const [name, layer, f] of HUMANOID_WEIGHTS) { const w = +f(this) || 0; if (w > 0) on.push({ name, layer, w }); }
-    for (const id in this._ownW) if (this._ownW[id] > 0) on.push({ name: 'pose ' + id, layer: 'action', w: this._ownW[id] });
+   *  a landing to 1.5); layers(true): every name there is, in the same places each time, the ones that are off at 0. A name is
+   *  the state key that asks for it, where there is one ('pose kneel' and 'stance ready' by key and value, a game's own pose
+   *  too: 'pose ' and its id). tilt, roll and spin turn the whole body by an angle and are no weights. For a tool that shows
+   *  how a pose is made; it changes nothing */
+  layers(all = false) {
+    const on = [], add = (name, layer, w) => { w = +w || 0; if (all || w > 0) on.push({ name, layer, w }); }, own = this._ownW || {};
+    for (const [name, layer, f] of HUMANOID_WEIGHTS) add(name, layer, f(this));
+    for (const id in all ? HUMANOID_POSES : own) add('pose ' + id, 'action', own[id]);
     return on.sort((a, b) => Humanoid.LAYERS.indexOf(a.layer) - Humanoid.LAYERS.indexOf(b.layer));
   }
   /** skeleton overlay for debugging, draws straight into the buffer */
@@ -5432,21 +5437,22 @@ HUMANOID_HATS.pointed = h => {
   const a = Sp(J.head, R * .2, -R * .95, R * .45), b = Sp(J.head, R * .2, R * .95, R * .45), f = Sp(J.head, R * .75, 0, R * .5), k = Sp(J.head, -R * .9, 0, R * .25), tip = Sp(J.head, -R * 2.3, 0, R * 1.6);
   px.poly(g, [f, k, tip], c); px.poly(g, [a, b, tip], c); px.line(g, a[0], a[1], b[0], b[1], dk); px.line(g, f[0], f[1], k[0], k[1], dk);
 };
-// whose each weight is: [its name, its layer, the weight now]. A name is the state key that asks for it, where there is one.
-// In the order of the layers; inside the solve and after it they are laid in an older order of their own (update says why)
+// whose each weight is: [its name, its layer, the weight now]. A name is the state key that asks for it, where there is one
+// (turn: stepping round on the spot). In the order of the layers; in the solve and after it they are laid in an older order
+// of their own (update says why)
 const HUMANOID_WEIGHTS = (() => {
   const rig = k => r => r[k], move = k => r => r._acW && r._acW[k], held = k => r => r.poseW && r.poseW[k], rows = (layer, list) => list.map(([n, w]) => [n, layer, w]), moves = (...ks) => ks.map(k => [k, move(k)]);
   return [
-    ...rows('base', [['walk', r => Math.min(1, r._spW)], ['gait', rig('_gaitW')], ['sprint', rig('_sprintW')], ['crouch', rig('_sneakW')], ['wade', rig('_wadeG')], ['limp', rig('_limpW')], ['tired', rig('_tirW')], ['air', rig('_airW')], ['climb', rig('_climbW')],
+    ...rows('base', [['walk', r => Math.min(1, r._spW)], ['gait', rig('_gaitW')], ['turn', rig('_trnW')], ['lean', r => Math.abs(r._leanS) / .7], ['bank', r => Math.abs(r._bankS) / .7], ['sprint', rig('_sprintW')], ['crouch', rig('_sneakW')], ['wade', rig('_wadeG')], ['limp', rig('_limpW')], ['tired', rig('_tirW')], ['air', rig('_airW')], ['climb', rig('_climbW')],
       ['hang', rig('_hangW')], ['shimmy', move('shimmy')], ['pole', rig('_poW')], ['swing', rig('_swingW')], ['swim', rig('_swimW')], ['crawl', r => Math.max(r._crawlW || 0, r._kneesW || 0)], ...moves('slide', 'skid'), ['wallslide', move('wall')], ...moves('sit', 'doze', 'balance'), ['down', rig('downW')]]),
-    ...rows('action', [['attack', rig('_armW')], ['point', rig('_pointW')], ['dash', rig('_dashW')], ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block'].map(k => ['pose ' + k, held(k)]), ['stance guard', rig('_stW')], ['stance ready', rig('_rdW')], ['sheathe', rig('_sheW')],
+    ...rows('action', [['attack', rig('_armW')], ['point', rig('_pointW')], ['dash', rig('_dashW')], ...['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block'].map(k => ['pose ' + k, held(k)]), ['stance guard', rig('_stW')], ['stance ready', rig('_rdW')], ['sheathe', r => r._gaitW > .5 ? r._shS : 0],
       ['flip', rig('_flpW')], ...moves('tuck', 'reach', 'slam', 'leap', 'dive', 'push', 'pull', 'hold', 'toss'), ['clip', r => r.mocap ? r.mocapW === undefined ? 1 : r.mocapW : 0]]),
     ...rows('reaction', [['hurt', rig('hurtW')], ['land', rig('_landW')], ...moves('spring', 'teeter', 'look', 'stretch', 'tap', 'pant', 'flail')]),
     ...rows('contact', [['ground', r => r._gf ? 1 - r._airW : 0], ['lengths', rig('_gaitW')]]),
     ...rows('secondary', [['lookAt', r => Math.max(Math.abs(r.headYaw) / 1.25, Math.abs(r.headPitch) / .7)], ['cape', r => r.capeL ? 1 : 0], ['hair', r => r._hairPts ? 1 : 0], ['trail', r => r.trail.length ? 1 : 0]])
   ];
 })();
-/** the layers a Humanoid is posed in, in their order: 'base' (what the body is doing: it walks, climbs, swims, sits), 'action'
+/** the layers of what poses a Humanoid, in the order rig.layers() lists them (they are laid on in an order of their own): 'base' (what the body is doing: it walks, climbs, swims, sits), 'action'
  *  (a blow, a held pose, a dive, a clip), 'reaction' (a flinch, a landing, a teeter), 'contact' (feet on their ground, arms
  *  and legs at their lengths) and 'secondary' (the head's look, the cape, the hair, the weapon's trail). rig.layers() says
  *  what is on in each now */
@@ -5465,7 +5471,8 @@ Humanoid.weapon = (id, spec) => { HUMANOID_WEAPONS[id] = Object.assign({ length:
  *  there, h.c its color (o.hat.color), h.dk a darker one, h.g, h.rig */
 Humanoid.hat = (id, draw) => { HUMANOID_HATS[id] = draw; return draw; };
 /** a held pose of the game's own: fn(J, w, rig) moves the joints (the rig's frame: forward, right, up) toward the pose by
- *  w, 0..1, which eases in and out as state.pose names it or not (blended over the rig's solve) */
+ *  w, 0..1, which eases in and out as state.pose names it or not (blended over the rig's solve). It moves J alone: the cape
+ *  and the hair are simulated after it, so rig.capeL is still the step before's there */
 Humanoid.pose = (id, fn) => { HUMANOID_POSES[id] = fn; return fn; };
 
 /**
@@ -8065,7 +8072,7 @@ function _moveWeigh(dt, s) {
 // moves' (any game may ask for them): dive (the body flat out along its flight: its angle above level, radians, or true),
 // slide (on its front along the ground), slam (the drop: seated, legs first, arms up), leap (a long jump's reach), reach
 // (arms thrown up, a knee lifted), skid (braking out of a turn), and the tuck of a flip in the air (flip with aerial);
-// and the lively reactions' (any game may ask for them too): push and wallslide (how far ahead of its middle the wall
+// and the lively body's own moves' (any game may ask for them too): push and wallslide (how far ahead of its middle the wall
 // is, or true), pull (holding on to a block that far ahead, leant back from it; gripZ, with push or pull: how high over
 // its feet the block's top is, and its hands come down to a low one), teeter (1: a drop ahead, -1: behind), look (looking up), stretch (0..1), tap (a foot tapping), sit, doze
 // (with sit), flail (0..1: a long fall), balance (the arms out wide, along a beam), pant (out of breath: bent over, the
@@ -8196,7 +8203,7 @@ function _movePose(dt, s) {
         limb(S, w, hand, ik3(sq, hand, o.armUpper, o.armLower, [-.7, side, -.4])[0], kn, foot);
       }
     }
-    // the lively reactions: the body leant and moved first, then the limbs set where they end up
+    // the lively body's moves (each one's layer is named at its place): the body leant and moved first, then the limbs set where they end up
     const d = this._lvD === undefined ? 4.5 : this._lvD;
     const arm = (S, side, w, hand) => {   // an arm to a point: as far as it reaches, the elbow out and down
       const q = J['sh' + S] || [0, side * sh, top], r = ik3(q, hand, o.armUpper, o.armLower, [-.4, side, -.8]);
