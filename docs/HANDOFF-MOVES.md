@@ -1312,6 +1312,16 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
 - **F13. Aiming on the move** (Carbon): the bow drawn or a throw cocked while strafing, the chest pitched up or down to a
   target above or below (F1, F4). (The playground's bow already steps while it is drawn, and the rig aims up and
   down with `aim` while it points: the chest's pitch, and the move into the engine, are the work.)
+  *Built (Progress):* `aim: true` (section 19a), in the ground views: the yard's bow as a rule of the body's. The
+  attack button's press brings the bow up and nocks in .19 of a second, held it draws to full in .87 more, and let
+  go it looses: `loosed` is the draw the arrow leaves with, .3 for a tap to 1, for the one step, and what flies is
+  the game's. He steps at 1 less .45 of the draw of his speeds and does not sprint. `aimAt`, the game's each step
+  (`game.aimAngle`, a lock, a point): he turns to it and keeps to it, and goes aside, back and in under it; with
+  none he turns as he walks. `aimYaw` and `aimPitch` are the way of the shot. The poses (`E.ACTIONS.aimBow`, and
+  `E.ACTIONS.aimThrow` with `aimPose: 'throw'`), of the upper body: the bow arm out along the aim, the string
+  hand back to the face, the chest turned its bow shoulder to the mark and pitched up or down with the aim; or
+  the throwing arm cocked back over the shoulder and thrown through. The bow in his hands is still a game's to
+  draw.
 - **F14. A seat to ride** (Grok, Muse, Carbon; Astra later; the owner named the crime sandbox): get in and out of a seat
   (a cart, a car, a boat, a horse), the hips on the seat and the hands on the wheel, the reins or the oars (contacts),
   the body taking the ride's motion and leaning into a turn (Red Dead Redemption 2's weight). A seat is a thing of the
@@ -1811,6 +1821,8 @@ has to say, the game does), P reads them.
 | `seat`; `astride` | units; `true` | on a seat (`hero.sit`): how far under the seat's top its feet rest, so how high its hips are over its feet; a leg down each side (`E.ACTIONS.seat`) | F14 |
 | `seatLean`, `seatBank` | radians, never 0 | how the ride throws a seated body: + forward (it brakes), - back (it gathers speed); + toward its right, into a turn; .3 at the most | F14 |
 | `seatGive` | units, never 0 | how far the seat is over (+) or under where it rides, a horse's gait: its hips go with it and its back takes it up; 2 at the most | F14 |
+| `aimBow`, `aimThrow` | 0 to 1, never 0 | it aims (`aim: true`): how far through the draw its arms are, .3 up and nocked, 1 the full draw, and on a moment after the shot (`E.ACTIONS.aimBow`); with `aimPose: 'throw'`, a throw cocked (`E.ACTIONS.aimThrow`). With them `aim`, the rig's own word, is the way up (+) or down: the chest pitches with it | F13 |
+| `aimLoose` | 0 to 1, never 0 | it has loosed: how far through the .4 s after the shot (the string hand off the string; the throw gone through) | F13 |
 
 Drawn, in section 11p of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
 `kickOff`, `plunge`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop`, `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
@@ -1943,6 +1955,7 @@ on. The table under the lists is what was there before the work was shared out.
 - G6, whole (a blow on the guard): #467. The switch: `guard` (`new E.Mover({ guard: true })`, section 19x); the button is `block` (`E.Input`'s, or an intent's `block: true`; `guardButton` names another), and the switch may be turned on and off as the game goes. `hero.guarding`, `hero.guardFor` (seconds the button has been down), `hero.blocked` (who struck the guard, through the next update), `hero.parried`; `guardPace` (.5), `guardPose` (`'block'`), `guardArc` (1.25), `guardSlide` (60), `guardGrip` (240), `guardShow` (.3), `parryTime` (.3); `knock(from, { unblockable: true })` goes through. The rig's state says `pose: 'block'`, and `guardHit` with `guardHitFrom`, or `parry`; `E.REACTIONS.guardHit` and `E.ACTIONS.parry` are the poses. The ground views only. For IY, in the pull request: the yard's own guard can go, and the bench has a seventh reaction. For P: the figure's `block` and `guard` are yours as they stood.
 - F9, whole (setting down): #469. The switch: `setDown` (`new E.Mover({ grab: true, setDown: true })`, section 19y). `putDown()` and crouch set a thing on a top ahead, from a step to `setDownTop` (26) over its feet (a heavy one to 8 over its belly), and the load takes `setDownTime` (.16) and its way at 120 a second, .2 to .6 s. No new word: the rig's state says `hold` all the way down, and the pose is the hold's. The ground views only. For IY, in the pull request: the yard's lantern and boulder can go on the bench or a crate's top with the switch alone.
 - F14, whole (a seat to ride): #471. No switch: two calls, `hero.sit(seat, o)` and `hero.stand()` (section 19z). A seat: `{ at, on, facing, legs (7), astride, hands, out, reach (16), keep }`, and `seat.rider` is who is on it; `E.seat(seat)` gives it `kind: 'seat'` and `x`, `y`, `z` for `E.Use`. `hero.seated` (the seat), `hero.seating` (`'in'`, `'out'`, null), `hero.seatStick` ([x, y], the stick, the game's to drive by); `seatIn` (.3), `seatOut` (.25), `seatFull` (500). The rig's state says `seat` (and `astride`), `seatLean`, `seatBank`, `seatGive`, the hands' points with `frame` on, and `rideX`, `rideY`, `rideTurn`; `E.ACTIONS.seat` is the pose. The ground views only. For IY, in the pull request: the yard's bench can be a seat, and what a cart in the yard needs. For P: the pose is whole-body and reads the state; the feet's rest on a seat is not a contact.
+- F13, whole (aiming on the move): #472. The switch: `aim` (`new E.Mover({ aim: true })`, section 19a); the button is `attack` (`E.Input`'s, or an intent's `aim: true`; `aimButton` names another), and the switch may be turned on and off as the game goes. `hero.aiming`, `hero.nocked`, `hero.drawn` (0 to 1), `hero.loosed` (the draw a shot left with, for the one step: the game's cue), `hero.aimAt` (the game's: an angle, a thing, a point, or null), `hero.aimYaw`, `hero.aimPitch`; `aimNock` (.19), `drawTime` (.87), `aimTap` (.3), `aimSlow` (.45), `aimCool` (.22), `aimFollow` (.4), `aimPose` (`'bow'`, `'throw'`). The rig's state says `aimBow` (or `aimThrow`), `aim` and `aimLoose`; `E.ACTIONS.aimBow` and `E.ACTIONS.aimThrow` are the poses. The ground views only. For IY, in the pull request: the yard's bow can run on it, and what stays the yard's (the arrow, the bow's drawing, the captured clips). For P: an engine weapon for the bow is yours if you want one.
 
 ### IY
 
