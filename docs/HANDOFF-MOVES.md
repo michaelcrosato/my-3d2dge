@@ -1269,7 +1269,7 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
 - **H1. Pointing, shrugging, shaking the head, hands up** (Grok, Carbon): a full-arm point with the head along it; a
   shrug; a "no"; both hands high, backing off at a weapon's point (a crime sandbox's and a stealth game's guards share
   it).
-  *Built (#NNN):* section 11f of the full engine. A gesture is a table (`E.GESTURES`; `E.gesture(name, table)` adds
+  *Built (#429):* section 11f of the full engine. A gesture is a table (`E.GESTURES`; `E.gesture(name, table)` adds
   one): where each hand goes from its shoulder in arm lengths, how far the shoulders lift and the chest leans, how the
   head turns, and a sway about any of them. It is played as an action of the rank `gesture` (`hero.play('shrug')`,
   `rig.play('no')`), so there is no switch: nothing shows until a game plays one. The four: `point` (the arm goes where
@@ -1703,7 +1703,7 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
-- **H1** (open to anyone: whole, its rule and its poses): #NNN. No switch: a gesture shows when a game plays its
+- **H1** (open to anyone: whole, its rule and its poses): #429. No switch: a gesture shows when a game plays its
   action (`E.GESTURES`: `point`, `shrug`, `no`, `handsUp`; section 11f, the full engine). In the playground: the wheel
   of gestures and `#playground/yard/wanderer/new/gestures`.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
