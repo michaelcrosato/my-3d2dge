@@ -27,6 +27,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { cpus, freemem, loadavg } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
 
 // [name, command, paths it covers (a prefix, or a whole path), { mins: about how long it takes on GitHub's machines (.1
@@ -76,6 +77,7 @@ const SUITES = [
   ['kits', 'node tools/kits-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/filmstrip.mjs'], { mins: 1.4 }],
   ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs'], { cores: 1, mins: 0.4 }],   // (no browser: each 2D kit in a stand-in page, its bot to the end; under a minute)
   ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'engine/modules/', 'tools/contract-test.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: 0.3 }],   // (the cards' examples and paths; 52in1's client and its round.js: E.Hub's checks run over the one and against the other)
+  ['card', 'node tools/card-test.mjs', ['API.md', 'tools/card-test.mjs']],   // (no browser: a second; every call the card writes down, made as it is written)
   ['agent', 'node tools/agent-test.mjs', ['API.md', 'AI_GUIDE.md', 'src/mocap/', 'src/starter/', 'engine/modules/', 'tools/agent-test.mjs', 'tools/cmu.mjs', 'tools/asf-amc.mjs', 'tools/mocap-lib.mjs'], { mins: 0.6 }],
   ['motion', 'node tools/motion-test.mjs', ['tools/motion-test.mjs', 'tools/fixtures/motion.html', 'tools/filmstrip.mjs']],   // (the white fade and the screen filter: seconds)
   ['players', 'node tools/players-test.mjs', ['tools/players-test.mjs', 'tools/fixtures/players.html', 'tools/filmstrip.mjs'], { mins: 0.2 }],
@@ -119,7 +121,7 @@ const SUITES = [
   // taken and checked (Chromium, about a minute): what makes it (its clock is filmstrip's), and what its covers show
   // (the title, the staged scenes, the deep link #scene/ and the play file passing it on, the Hall of the Road's route)
   ['package', 'node tools/package.mjs --out check-output/package --test', ['tools/package.mjs', 'tools/stamp.mjs', 'tools/filmstrip.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs', 'vendor/hub/', 'src/emberdeep/91-reel.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/90-scenes.js', 'src/emberdeep/99-start.js', 'src/emberdeep/56-town.js', 'src/emberdeep/57-quarter.js', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/play.mjs'], { mins: 0.4 }],
-  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/asset-lib.mjs', 'tools/check.mjs'], { mins: 4.3 }]
+  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/asset-lib.mjs', 'tools/check.mjs'], { mins: 4.3, parts: [['--only shapes', 1.4], ['--only kits', 1.3], ['--only phone', 1], ['--only quick,camera,fps,check', .6]] }]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),
 // the dependencies (package-lock.json, and package.json but for its scripts and its version: scriptsOnly); not the 3D engine
@@ -151,6 +153,13 @@ const DOC = /^(src|engine)\/.+\.md$/;
 const IGNORE = ['examples/', 'dist/', 'index.html', 'check-output/', 'CHANGELOG.md'];
 
 const args = process.argv.slice(2), opt = k => args.includes('--' + k);
+// --help, or an option it doesn't know: the usage above and nothing run (a stray word once started the suites)
+const odd = args.filter(a => a.startsWith('-') && !['--changed', '--base', '--all', '--list', '--files', '--jobs', '--whole', '--shard'].includes(a));
+if (odd.length) {
+  const asked = /^--?h(elp)?$/.test(odd[0]);
+  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\nimport ')[0].replace(/^\/\/ ?/gm, '') + (asked ? '' : '\nno such option: ' + odd.join(' ')));
+  process.exit(asked ? 0 : 2);
+}
 const baseArg = args.includes('--base') ? args[args.indexOf('--base') + 1] : null;
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 

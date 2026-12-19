@@ -17,6 +17,7 @@
 import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { resolve, join, extname } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
@@ -47,6 +48,21 @@ const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
 let errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 const links = () => page.$$eval('#list a', as => as.map(a => a.href));
+const PLAY = pathToFileURL(join(root, 'index.html')).href;   // (the play file, as a file)
+/** what a page loads that is neither itself nor made by it */
+const strays = (p, to) => p.on('request', q => { const u = q.url(), at = u.split(/[?#]/)[0]; if (!/^(blob|data|about):/.test(u) && at !== PLAY && at !== SITE + '/') to(u); });
+/** visits every address on a few tabs side by side (no address needs another), each from a blank page (a link that only changes
+ *  the #part would not reload) with its own errors and strays: visit(href, { page, errors, outside }) -> false: not counted */
+async function onTabs(list, visit) {
+  const left = [...list]; let n = 0;
+  await Promise.all(Array.from({ length: Math.max(2, Math.min(4, cpus().length >> 1)) }, async () => {
+    const tab = { page: await browser.newPage({ viewport: { width: 1000, height: 700 } }), errors: [], outside: [] };
+    tab.page.on('pageerror', e => tab.errors.push(String(e))); strays(tab.page, u => tab.outside.push(u));
+    while (left.length) { const href = left.shift(); await tab.page.goto('about:blank'); tab.errors.length = tab.outside.length = 0; if (await visit(href, tab) !== false) n++; }
+    await tab.page.close();
+  }));
+  return n;
+}
 
 /* the Labs page on the site, at both its addresses: the same links, and each one loads without an error */
 await page.goto(SITE + '/labs');
@@ -67,16 +83,12 @@ for (const S of labs.sections) for (const L of S.entries) {
 }
 const want = labs.sections.reduce((n, S) => n + S.entries.reduce((m, L) => m + (L.history ? 0 : 1 + L.links.length), 0), 0);
 if (siteLinks.length !== want) fail(`the Labs page shows ${siteLinks.length} links, src/labs.json has ${want}`);
-let opened = 0;
-for (const href of [...new Set(siteLinks)]) {
-  await page.goto('about:blank');   // a fresh load each time (a link that only changes the #part would not reload)
-  errors = [];
-  const r = await page.goto(href);
-  if (!r || r.status() !== 200) { fail(`${href.replace(SITE, '')}: status ${r && r.status()}`); continue; }
-  await page.waitForTimeout(400);
-  for (const e of errors) fail(`${href.replace(SITE, '')}: page error: ${e}`);
-  opened++;
-}
+const opened = await onTabs([...new Set(siteLinks)], async (href, tab) => {
+  const r = await tab.page.goto(href);
+  if (!r || r.status() !== 200) { fail(`${href.replace(SITE, '')}: status ${r && r.status()}`); return false; }
+  await tab.page.waitForTimeout(400);
+  for (const e of tab.errors) fail(`${href.replace(SITE, '')}: page error: ${e}`);
+});
 
 /* the Labs page as files: every link points at a file that exists */
 await page.goto(pathToFileURL(join(root, 'examples/labs.html')).href);
@@ -91,11 +103,11 @@ for (const href of fileLinks) {
    the list at ?list and #list. Served at / and as a file, the root boots Emberdeep and loads nothing from outside the
    file; its list's links are its own routes (?play=<id>): the Labs page's, less the CMU library's (not carried) */
 const { pages: playPages, prepare } = await import('./play.mjs');
-const PLAY = pathToFileURL(join(root, 'index.html')).href, carried = playPages(root), ids = carried.map(p => p[0]);
+const carried = playPages(root), ids = carried.map(p => p[0]);
 const notCarried = siteLinks.filter(h => /[?&]set=library\b/.test(h)).length;
 const ED_TITLE = (readFileSync(join(root, 'examples/emberdeep.html'), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1];   // (Emberdeep's own: the play file's home shows it)
 let routes = [], outside = [];
-page.on('request', q => { const u = q.url(), at = u.split(/[?#]/)[0]; if (!/^(blob|data|about):/.test(u) && at !== PLAY && at !== SITE + '/') outside.push(u); });
+strays(page, u => outside.push(u));
 for (const [where, href] of [['served', SITE + '/'], ['file', PLAY]]) {
   outside = [];
   await page.goto(href);
@@ -124,22 +136,18 @@ for (const [id, s] of Object.entries(got)) for (const m of s.matchAll(/(["'])([^
 // every route plays its page, from the file: no page error, nothing loaded but the file itself and the modules it makes
 const threeD = new Set(ids.filter(id => (got[id] || '').includes('"play:/vendor/')));
 const titleOf2 = id => ((got[id] || '').match(/<title>([^<]*)<\/title>/) || [, ''])[1].replace(/&amp;/g, '&');
-let played = 0;
-const playRoute = async href => {
+const playRoute = async (href, p = page) => {
   const id = new URL(href).searchParams.get('play');
-  if (threeD.has(id)) await page.waitForFunction(() => window.My3D2dge && My3D2dge.World3D && My3D2dge.current, null, { timeout: 30000 }).catch(() => fail(`${href.replace(PLAY, 'index.html')}: the 3D world didn't start`));
-  else await page.waitForTimeout(400);
-  if (await page.title() !== titleOf2(id)) fail(`${href.replace(PLAY, 'index.html')}: shows "${await page.title()}", not ${id} ("${titleOf2(id)}")`);
+  if (threeD.has(id)) await p.waitForFunction(() => window.My3D2dge && My3D2dge.World3D && My3D2dge.current, null, { timeout: 30000 }).catch(() => fail(`${href.replace(PLAY, 'index.html')}: the 3D world didn't start`));
+  else await p.waitForTimeout(400);
+  if (await p.title() !== titleOf2(id)) fail(`${href.replace(PLAY, 'index.html')}: shows "${await p.title()}", not ${id} ("${titleOf2(id)}")`);
 };
-for (const href of routes) {
-  await page.goto('about:blank');
-  errors = []; outside = [];
-  await page.goto(href);
-  await playRoute(href);
-  for (const e of errors) fail(`${href.replace(PLAY, 'index.html')}: page error: ${e}`);
-  for (const u of outside) fail(`${href.replace(PLAY, 'index.html')}: loaded ${u}, outside the file`);
-  played++;
-}
+const played = await onTabs(routes, async (href, tab) => {
+  await tab.page.goto(href);
+  await playRoute(href, tab.page);
+  for (const e of tab.errors) fail(`${href.replace(PLAY, 'index.html')}: page error: ${e}`);
+  for (const u of tab.outside) fail(`${href.replace(PLAY, 'index.html')}: loaded ${u}, outside the file`);
+});
 // each page keeps its own settings (and language): the pages share the play file's path, and the page it
 // plays names what each keeps. Vibration off in the shooter's page leaves 3D action's as it was, and is still off after
 const settled = () => page.waitForFunction(() => window.My3D2dge && My3D2dge.current && My3D2dge.current.settings, null, { timeout: 30000 });
