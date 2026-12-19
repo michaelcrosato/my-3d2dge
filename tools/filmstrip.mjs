@@ -29,7 +29,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 // The repeatable clock (--seed), installed before the page's own scripts; tools/ed-attract-test.mjs and tools/package.mjs
-// (the package's covers) import it from here, so there is one copy, and this file travels alone into the handoff package.
+// (the package's covers) import it from here, so there is one copy, and this file stands alone.
 // Playwright sends the function to the page as its text: it uses nothing from outside itself. In the page:
 //   - time is virtual: performance.now() and Date.now() move only when __film.tick(n) runs n display frames of exactly
 //     1/hz s, each calling the requestAnimationFrame callbacks that are due (and __film.onFrame after them, a recorder's);

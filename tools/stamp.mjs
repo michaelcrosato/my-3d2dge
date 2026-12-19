@@ -32,7 +32,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const dry = process.argv.includes('--dry');
   // the built files: the home page, the built pages and the engine files (not the sources, not the CMU library's data)
   const files = existsSync(join(root, 'index.html')) ? ['index.html'] : [];
-  for (const dir of ['examples', 'dist', 'dist/kits', 'dist/handoff']) {
+  for (const dir of ['examples', 'dist', 'dist/kits']) {
     if (!existsSync(join(root, dir))) continue;
     for (const f of readdirSync(join(root, dir))) if (/\.(html|js)$/.test(f)) files.push(join(dir, f));
   }

@@ -1,5 +1,5 @@
 // The audio suite (M12: the music clock, engine section 20), in Chromium with its sound on (no tap needed):
-//   1. the sound follows the game's clock: a song plays three minutes (the fixture's 'stepup' (once the songbook's), looped), and every
+//   1. the sound follows the game's clock: a song plays a minute (the fixture's 'stepup' (once the songbook's), looped), and every
 //      frame what is heard (the audio's output time) is read against the game's clock (game.audio.drift; the sound's
 //      notes move to meet it past 4 ms, at once past 10 two frames running), after the first second: within 10 ms but
 //      for short stretches. A slip of the sound device itself (what it outputs moving against the page's clock by more
@@ -16,13 +16,14 @@
 //   6. a looped, panned effect sounds on until stopped (its pan set as it plays); a track plays a game's own instrument
 //   7. inside 52in1 (a stand-in window.AIHubSettings): the music is times its Music volume and every other sound (effects,
 //      the voice) its Sound effects volume, on top of the game's own, again when its change event says they moved
-// Usage: node tools/audio-test.mjs [--seconds 180]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
+// Usage: node tools/audio-test.mjs [--seconds 60]   (longer, such as 180, after a change to the music clock)
+//          (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on failure.
 import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const args = process.argv.slice(2), secs = args.includes('--seconds') ? +args[args.indexOf('--seconds') + 1] : 180;
+const args = process.argv.slice(2), secs = args.includes('--seconds') ? +args[args.indexOf('--seconds') + 1] : 60;
 const problems = [], t0 = Date.now(), check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = [];

@@ -351,7 +351,7 @@ So no pair is worse than 54 to 46 (fifty rounds tell within seven in a hundred).
   those; a quarter of them with 8 s between leaves the heroes to each other, and a wave still comes every fifteen seconds or so.
 - A person rolls more than the autopilot, so his rounds run longer: by two controllers in `tools/ed-party-test.mjs` (ten decisions a second) a
   round is often decided on time.
-- A new character's blows count 1 until he has a knob of his own (`vs` and his name): `docs/CHARACTERS.md`, Done.
+- A new character's blows count 1 until he has a knob of his own (`vs` and his name): `01-tune.js`, Versus, read by `VS_might` in `87-versus.js`.
 
 ## A shared world
 

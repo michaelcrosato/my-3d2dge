@@ -4,9 +4,9 @@
  * its deep links and how it works.
  * FULL SCREEN, ANY SHAPE: res: 'ps1', expand: true. 320 x 240 is the least the screen shows; a wider or taller window
  * shows more world (r.W x r.H grows), so every HUD anchors to r.W and r.H, never to 320 and 240, and every level fills
- * what a wide screen or an upright phone shows. Prompts name the player's own keys: prompt('attack', 'Sword').
+ * what a wide screen or an upright phone shows.
  * To make your own game: change the slice closest to your genre into yours, with its own title, play and game-over
- * scenes, and delete this menu and the slices you do not use; this shell (the game, its scenes, prompt, best and the
+ * scenes, and delete this menu and the slices you do not use; this shell (the game, its scenes, best and the
  * proof) stays unless you replace it. Deep links: #<slice> starts a slice, #<slice>/<part> jumps into a part.
  * WORDS: every word a player reads is a line in the page's game-lines block (in <head>), shown with E.t('id', values), so
  * the game can be played in any language a translation adds (AI Hub Languages v1; ?lang=en-XA, zh-XC or ar-XB test it).
@@ -21,12 +21,9 @@ const E = My3D2dge, { px, clamp, lerp, approach, TAU } = E;
 const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', bg: '#07060d' });
 const P = game.particles, L = game.lights, A = game.audio;
 const scenes = {};
-let gpu = null;                               // WebGPU lighting, for a slice that turns it on (none does since D274)
 const best = (k, v) => { const old = E.store.get('best:' + k, 0); if (v > old) E.store.set('best:' + k, v); return Math.max(old, v); };
-// a prompt in the player's own controls, after rebinding: 'J Sword' on a keyboard, '□ Sword' on a pad (X with Xbox's), 'ATTACK Sword' (the
-// button's name) on a touch screen, where the buttons sit over the bottom corner: touch() says so, to move a prompt off it.
-// word is a line (E.t), and the two are a line too (starter.prompt), so a language can put them the other way round
-const prompt = (a, word) => E.t('starter.prompt', { key: game.input.label(a), word }), touch = () => game.input.lastDevice === 'touch';
+// playing by touch, where the buttons sit over the bottom corner: what to move out of their way
+const touch = () => game.input.lastDevice === 'touch';
 // each slice: its scene's id, its title entry and a line about it, as lines: starter.slice.<id> and starter.slice.<id>.about
 const SLICES = [
   { id: 'shooter', label: 'SHOOTER', about: 'VERTICAL SHOOT-EM-UP' },
@@ -34,16 +31,13 @@ const SLICES = [
 /* the camera: each slice's scene says how the player may zoom it, camera: { zoom: [min, max] | false, start, tall }: the
    engine zooms it with the mouse wheel, - and =, a pinch on a phone and Settings, Camera zoom (the player's own, kept, on
    top of the slice's start: tall on a phone held upright). Keys every slice shares besides: V changes the camera view,
-   [ and ] turn it (camera.rotate), 0 resets it (the player's zoom too), G toggles GPU lighting, M mutes */
-const camOpt = () => (game.scene && game.scene.camera) || {};
+   0 resets it (the player's zoom too), M mutes */
 const bound = code => Object.values(game.input.map).some(cs => cs.includes(code));   // (a key the scene's own controls use is theirs: the shell's stands aside)
 addEventListener('keydown', e => {
   if (e.repeat || bound(e.code)) return;
   if (e.code === 'KeyV') { game.nextView(); game.note(E.lang.upper(E.t('starter.note.view', { view: game.view.label }))); }
   else if (e.code === 'Digit0') { game.settings.set('zoom', 1); game.resetCamera(); game.note(E.t('starter.note.camera_reset')); }   // (resetCamera draws it at once)
-  else if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && camOpt().rotate) { game.rotateView(e.code === 'BracketLeft' ? -45 : 45); game.note(E.t('starter.note.turn', { angle: game.yaw })); }
   else if (e.code === 'KeyM') A.mute();
-  else if (e.code === 'KeyG' && gpu) gpu.enabled = !gpu.enabled;
 });
 
 /* ---- TITLE: a lineup of HD heroes on a torch-lit castle ledge under a dusk sky. The ledge is wide enough for a wide
@@ -65,18 +59,6 @@ const corner = () => { const S = game.screen, k = S.dpr / S.S; return [170 * k, 
 // where a HUD's top-right corner ends: left of the corner's menu button while it stays there in play (a touch screen,
 // from the first frame, before any touch: cornerArea's pinned), else the edge
 const cornerX = () => { const ca = game.cornerArea({ pinned: true }); return ca && ca.y0 < 40 ? Math.floor(ca.x0) - 4 : game.W; };
-// the touch buttons upright: a row of four or five reaches across the screen's middle into the move stick's half, under
-// the left thumb set down to steer, so a slice with that many lays them out in two columns in the corner while the screen
-// is taller than wide (the ones that come and go first: the top row, where they leave a gap and move none), its row on its
-// side. fit = touchColumns(TOUCH, { labels }); enter: fit.reset() (the scene's row is laid out); each step, before its
-// touchSet calls: fit(), or fit(list), the buttons the player's settings can show (null: the row). Cheap: it lays them out
-// again only when that changes (the phone turned, a setting)
-const touchColumns = (actions, o = {}) => {
-  let was = null;   // (the list in two columns, or null: the scene's row)
-  const fit = (list = actions) => { const now = (game.screen.portrait && list) || null; if (now === was) return; was = now; game.input.touchButtons(now || actions, now ? Object.assign({}, o, { layout: 'grid' }) : o); };
-  fit.reset = () => { was = null; };
-  return fit;
-};
 // a result menu's way back to the title (○, Backspace, a sideways swipe; Esc where the scene leaves it to the menu), read
 // once the menu has shown t > .4 s: a dodge or a skip mashed as the game ends is no answer. Each step: backOut(menu, t)
 const toTitle = () => game.go('title'), backOut = (m, t) => { m.onCancel = t > .4 ? toTitle : null; };
@@ -109,7 +91,7 @@ const MENU_IN = { ...E.Input.MENU, start: ['Enter', 'NumpadEnter'], options: ['E
 let titleMenu = null;   // the title's menu of the slices in this file (an E.Menu, made at the start, once they are known)
 scenes.title = {
   view: 'side', views: ['side', 'brawler'], input: MENU_IN, res: 'ps1',
-  enter() { A.music('title'); game.resetCamera(); game.follow(null); game.cam.room = null; game.cam.bounds = null; if (gpu) gpu.enabled = false; L.enabled = false; },
+  enter() { A.music('title'); game.resetCamera(); game.follow(null); game.cam.room = null; game.cam.bounds = null; L.enabled = false; },
   update(dt) {
     if (!titleMenu.update(dt)) pickOnStart(titleMenu);
     game.focus(MID, 0, 32 + (game.H / 2 - 42) / -game.view.bz);   // the ledge's top 42 px above the screen's bottom edge
@@ -146,7 +128,7 @@ const overBg = new E.Backdrop({ sky: ['#12040c', '#3a0c1c', '#6a1a28'], moon: { 
   layers: [{ kind: 'mountains', color: '#2a0c16', y: .72, height: .3, parallax: 0 }, { kind: 'fog', color: '#8a2a3a', y: .9, height: .12, parallax: 0, drift: 4 }] });
 scenes.over = {
   view: 'side', input: MENU_IN, res: 'ps1',
-  enter(d) { overMenu.from = d.from; overMenu.i = 0; overMenu.t = 0; A.music(null); A.sfx('die'); game.follow(null); game.focus(0, 0, 0); if (gpu) gpu.enabled = false; L.enabled = false; },
+  enter(d) { overMenu.from = d.from; overMenu.i = 0; overMenu.t = 0; A.music(null); A.sfx('die'); game.follow(null); game.focus(0, 0, 0); L.enabled = false; },
   update(dt) { backOut(overMenu, overMenu.t += dt); if (!overMenu.update(dt)) pickOnStart(overMenu); },
   back() { game.go('title'); return true; },   // a phone's back gesture: to the title, not off the page
   draw(r) {   // centred on any screen

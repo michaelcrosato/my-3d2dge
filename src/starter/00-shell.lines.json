@@ -2,13 +2,11 @@
  "lines": {
   "starter.logo": "my-3D2dge",
   "starter.tagline": "My \"3D\" 2D Game Engine",
-  "starter.prompt": "{key} {word}",
   "starter.how.touch": "Tap a game to play it",
   "starter.how.pad": "{key:move} + {key:confirm}   {key:options} settings",
   "starter.how.keys": "{key:move} + {key:confirm} or click   V view   - = zoom   M mute",
   "starter.note.view": "{view} view",
   "starter.note.camera_reset": "CAMERA RESET",
-  "starter.note.turn": "TURN {angle}",
   "starter.over": "GAME OVER",
   "starter.over.retry": "Retry",
   "starter.over.title": "Title",
@@ -17,14 +15,12 @@
  },
  "notes": {
   "starter.logo": "The engine's name, as its logo on the title screen: keep it as written.",
-  "starter.prompt": "A button prompt: {key} is the key or button, {word} what it does (a line of its own), e.g. \"J Sword\".",
   "starter.how.keys": "The title screen's key help: four hints separated by three spaces. {key:move} and {key:confirm} are the player's own keys; keep the fixed key names (V, - =, M).",
-  "starter.note.view": "{view} is the camera view's name (side, iso, top-down); shown in capitals.",
-  "starter.note.turn": "The camera turned to {angle} degrees."
+  "starter.note.view": "{view} is the camera view's name (side, iso, top-down); shown in capitals."
  },
  "max": {},
  "names": [
   "my-3D2dge"
  ],
- "brief": "The my-3D2dge starter: a title menu of small games, one per genre, each a complete slice to copy and change. Its menus and notices are short, arcade-like, mostly in capitals; keep them short, since they sit on a 320 x 240 screen. The player is unnamed and unseen in the menus; address them with the familiar \"you\" where a line needs one."
+ "brief": "The my-3D2dge starter: a title menu and a shoot-'em-up, a complete slice to copy and change. Its menus and notices are short, arcade-like, mostly in capitals; keep them short, since they sit on a 320 x 240 screen. The player is unnamed and unseen in the menus; address them with the familiar \"you\" where a line needs one."
 }

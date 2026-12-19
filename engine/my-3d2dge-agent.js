@@ -6,11 +6,11 @@ Retro-modern 2D games drawn entirely by code: no image or sound files, no depend
 This is a curated subset of the full engine (dist/my-3d2dge.js). A game written against this file runs
 unchanged on the full engine, which adds the pause, settings and controls menus, lighting (game.lights,
 game.enableGPU), props, parallax backdrops, touch controls, camera zoom and turn, dialog portraits, x-ray silhouettes,
-replayable sessions, tweens, scripts, transitions, weather, and more.
+replayable sessions, and more.
 
 AGENTS: this header is the whole manual. Build games from it; you do not need to read the code below.
 Read a section to debug it, or to change it (the engine is yours to change, in any way you see fit): each starts
-with "// ---- N. NAME" (grep "// ---- 10." for the Humanoid). With the handoff package, grep API-INDEX.md for a name
+with "// ---- N. NAME" (grep "// ---- 10." for the Humanoid). With the repository, grep API-INDEX.md for a name
 first: one line each (a † marks the full engine's only).
 
 ## Host it
@@ -19,7 +19,7 @@ first: one line each (a † marks the full engine's only).
 <body><canvas id="screen"></canvas><script src="my-3d2dge-agent.js"></script><script src="game.js"></script></body></html>
 For a single-file game, paste both scripts inline, a backslash before the slash of each closing script tag in them
 (this header has one). Start every game with: const E = My3D2dge;
-Modules (engine/modules/<name>.js; the handoff's modules/): one system each, a <script> after this file when its manual
+Modules (engine/modules/<name>.js in the repository): one system each, a <script> after this file when its manual
 (its header) says it loads after the agent edition.
 
 ## Mental model
@@ -203,7 +203,6 @@ TileMap (iso, threequarter, topdown and brawler levels):
   new E.FlowField(map, { climb, drop }): update(tx, ty) every step, dir(x, y, tx, ty) -> [dx, dy] around walls, over roofs
   Heights: z = feet; a cell's top = height(cx, cy); eyes at z + E.HEIGHTS.eye (30) see z + chest (22); same level |dz| <= 8.
   map.sight(a, b), ray(a, b), standable(x, y, z, r), ledge / landing / drop(from, dir), arcClear(a, b, apex);
-  map.pick(sx, sy) -> { cx, cy, z, face } the cell under a screen point (input.mouseScreen()), in any view and turn
   E.targets(from, list, { range, arc, dz, sight: map }) nearest first, inArc(..., dz)
   E.sees(guard, hero, { map, range: 120, fov: 1.6 }) -> { seen, exposure } (hero.crouch, hero.exposure 0..1 hide it);
   E.hears(guard, { x, y, z, loud: 80 }, map) -> 1 at the noise .. 0 at loud, halved through a wall
@@ -391,7 +390,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const E = { version: '0.181.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
-// the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
+// the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
 // address (a session's), else this page's
 const pageKey = (href = typeof location !== 'undefined' ? (location.pathname || '') + (location.search || '') : '') => {   // (a stand-in location may have neither)
@@ -1067,7 +1066,7 @@ const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v ===
 const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
 const LANG_INTL = (k, lang, o) => { const c = LANG_INTL.c || (LANG_INTL.c = new Map()), key = k + '|' + lang + '|' + JSON.stringify(o || ''); if (!c.has(key)) { let v = null; try { v = typeof Intl !== 'undefined' && Intl[k] ? new Intl[k](lang, o) : null; } catch (e) { try { v = new Intl[k]('en', o); } catch (e2) { v = null; } } c.set(key, v); } return c.get(key); };
 /** the engine's own words by id, in English: each part that shows words adds its own where it is written (the menus, the
- *  saves, the notes, the key names); E.lang.engineLines() lists them */
+ *  notes, the key names); E.lang.engineLines() lists them */
 const ENGINE_LINES = {};
 /** the player's language: the page's lines and translations, the language chosen, E.t's work (see the section's header) */
 E.lang = {
@@ -2945,34 +2944,6 @@ class TileMap {
       if (this._walk(a.x + nx * s, a.y + ny * s, b.x + nx * s, b.y + ny * s, (cx, cy, t0, t1) => this.height(cx, cy) > Math.min(zAt(t0), zAt(t1)) + 1e-6)) return false;
     return true;
   }
-  // the cell under a screen point (the HUD's pixels) on a map with heights: the first top or face the line of sight meets,
-  // in any view, turn and zoom; at: the game (E.current) or { view, ix, iy }. { cx, cy, x, y, z, face: 'top' | 'side' } or null
-  pick(sx, sy, at = E.current) {
-    const v = at.view, c = at.screen || at, px = sx + (c.ix || 0), py = sy + (c.iy || 0), T = this.T;
-    // the line of sight: the world points that project to (px, py); N (the projection's rows crossed) runs along it toward
-    // the camera, P is the point on it nearest the origin
-    const N = [v.ay * v.bz, -v.ax * v.bz, v.ax * v.by - v.ay * v.bx], aa = v.ax * v.ax + v.ay * v.ay, ab = v.ax * v.bx + v.ay * v.by, bb = v.bx * v.bx + v.by * v.by + v.bz * v.bz, det = aa * bb - ab * ab;
-    const u = (bb * px - ab * py) / det, w = (aa * py - ab * px) / det, P = [v.ax * u + v.bx * w, v.ay * u + v.by * w, v.bz * w];
-    let top = 0; for (const k in this.types) top = Math.max(top, this.types[k].h || 0);
-    // clip it to the map's box, from the camera's side (t grows away from the camera: Q(t) = P - N t)
-    let t0 = -Infinity, t1 = Infinity;
-    for (const [i, lo, hi] of [[0, 0, this.w * T], [1, 0, this.h * T], [2, 0, top + 1]]) {
-      const d = -N[i];
-      if (Math.abs(d) < 1e-12) { if (P[i] < lo || P[i] > hi) return null; continue; }
-      const a = (lo - P[i]) / d, b = (hi - P[i]) / d; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
-    }
-    if (!(t0 < t1)) return null;
-    const Q = t => [P[0] - N[0] * t, P[1] - N[1] * t, P[2] - N[2] * t], A = Q(t0), B = Q(t1), dz = B[2] - A[2], e = 1e-6;
-    // the cells under it in order; in each, the stretch's heights: a top as high as where it comes in is a face it meets, a
-    // top between where it comes in and goes out is the top it comes down onto
-    return this._walk(A[0], A[1], B[0], B[1], (cx, cy, s0, s1) => {
-      if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return null;
-      const h = this.height(cx, cy), za = A[2] + dz * s0, zb = A[2] + dz * s1;
-      if (h < zb - e) return null;
-      const side = h >= za - e, s = side ? s0 : s0 + (za - h) / (za - zb) * (s1 - s0);
-      return { cx, cy, x: A[0] + (B[0] - A[0]) * s, y: A[1] + (B[1] - A[1]) * s, z: side ? za : h, face: side ? 'side' : 'top' };
-    });
-  }
   // every cell the segment crosses, as fn(cx, cy, t0, t1); stops at the first truthy result
   _walk(x0, y0, x1, y1, fn) {
     const T = this.T, dx = x1 - x0, dy = y1 - y0, sx = Math.sign(dx), sy = Math.sign(dy), ddx = sx ? T / Math.abs(dx) : Infinity, ddy = sy ? T / Math.abs(dy) : Infinity;
@@ -3541,7 +3512,7 @@ class Platformer {
 }
 E.Platformer = Platformer;
 
-// ---- 14. BODY, BULLETS, SPATIAL HASH ----
+// ---- 14. BODY, BULLETS ----
 // Body: ground-plane physics (top-down, iso, brawler): velocity, friction, wall bounce, knockback, real jumps (z) onto lower blocks
 class Body {
   constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false }, o); }
@@ -3632,21 +3603,6 @@ E.pattern = {
   spread: (angle, n, arc, speed) => Array.from({ length: n }, (_, i) => { const a = angle + (n < 2 ? 0 : (i / (n - 1) - .5) * arc); return [Math.cos(a) * speed, Math.sin(a) * speed]; }),
   ring: (n, speed, offset = 0) => Array.from({ length: n }, (_, i) => { const a = offset + i / n * TAU; return [Math.cos(a) * speed, Math.sin(a) * speed]; })
 };
-class SpatialHash {
-  constructor(cell = 32) { this.cell = cell; this._map = new Map(); }
-  _k(cx, cy) { return (cx & 0xffff) * 65536 + (cy & 0xffff); }
-  clear() { this._map.clear(); return this; }
-  add(o, x = o.x, y = o.y) { const k = this._k(Math.floor(x / this.cell), Math.floor(y / this.cell)); let a = this._map.get(k); if (!a) this._map.set(k, a = []); a.push(o); return this; }
-  build(list, xk = 'x', yk = 'y') { this.clear(); for (const o of list) if (o && !o.dead) this.add(o, o[xk], o[yk]); return this; }
-  near(x, y, r, fn) {
-    const C = this.cell;
-    for (let cy = Math.floor((y - r) / C); cy <= Math.floor((y + r) / C); cy++) for (let cx = Math.floor((x - r) / C); cx <= Math.floor((x + r) / C); cx++) {
-      const a = this._map.get(this._k(cx, cy)); if (a) for (const o of a) fn(o);
-    }
-  }
-  query(x, y, r) { const out = []; this.near(x, y, r, o => out.push(o)); return out; }
-}
-E.SpatialHash = SpatialHash;
 
 // ---- 15. AUDIO: chip synth (no sound files). Voice: { wave: square|pulse|pulse12|triangle|saw|sine|noise, freq, to, dur, vol, arp, step, vib: [rate, depth], filter, delay }
 //   music tracks: one token per step: C4 F#3 Bb2 = note, '-' holds, '.' rests, '|' ignored; drums k s h o c t

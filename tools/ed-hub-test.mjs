@@ -66,7 +66,7 @@
 //      stand-in, ?hubtest=round,panel) Bag and Map, or Back over an open bag, the skill buttons and the small map all stand
 //      clear of them and of each other, each button a finger's size, a tap on Bag opens it and one on Back closes it; from
 //      the right in a left-to-right language, the place's names under them in a right-to-left one
-//   --ghost: only 9; --moments: only 10; --card: only 11; --corner: only 12
+//   --round: only 1 to 8; --ghost: only 9; --moments: only 10; --card: only 11; --corner: only 12 (two of them: both)
 //   --card-shots: the card read by eye, from the local round: check-output/ed-hub/card/<n>p-<shape>-<lang>.png at 1 to 4
 //      seats (1: asking for more time, paused; 3: this player ready; 2 and 4: seat 1 ready), in English at 960 x 600,
 //      640 x 360, 1600 x 900 (keyboard), 390 x 844, 844 x 390 and 667 x 375 (a phone at 3x, touch), with a pad at
@@ -78,7 +78,7 @@
 //      virtual clock (performance.now, Date.now and the frames move only as the test steps them, Math.random seeded, no
 //      sound: the same seed plays the same run), each seed to the King's fall; the median against hub:session-minutes.
 //      --rush: an autopilot that takes each waystone as soon as it is open (the race's other way: farm, or rush)
-//   node tools/ed-hub-test.mjs [--ghost | --moments | --card | --corner | --card-shots [--only <pattern>]] [--measure [--seeds 1,2,3,4,5] [--cap 1500] [--rush]] [-v]
+//   node tools/ed-hub-test.mjs [--round | --ghost | --moments | --card | --corner | --card-shots [--only <pattern>]] [--measure [--seeds 1,2,3,4,5] [--cap 1500] [--rush]] [-v]
 //   --languages   also the right-to-left phone layout (ar-XB): off until the owner starts the translation work
 //   (run node tools/build.mjs first)
 import { chromium } from './browser.mjs';
@@ -88,7 +88,7 @@ import { join, extname } from 'node:path';
 import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const LANGUAGES = args.includes('--languages'), MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), MOMENTS = args.includes('--moments'), CARD = args.includes('--card'), SHOTS = args.includes('--card-shots'), CORNER = args.includes('--corner'), ONLY = opt('only'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
+const LANGUAGES = args.includes('--languages'), MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), MOMENTS = args.includes('--moments'), CARD = args.includes('--card'), SHOTS = args.includes('--card-shots'), CORNER = args.includes('--corner'), ROUND = args.includes('--round'), ONLY = opt('only'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
 if (!existsSync(join(root, 'examples/emberdeep.html'))) { console.error('examples/emberdeep.html is not built: node tools/build.mjs'); process.exit(2); }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
@@ -149,7 +149,6 @@ const ed = (f, fn, arg) => f.evaluate(fn, arg);
 const key = (f, code, type) => f.evaluate(([code, type]) => window.__press(code, type), [code, type]);   // (a key pressed and let go, or one of the two: watchBoot)
 const click = f => f.evaluate(() => window.__click());   // (a click on the screen, right of its middle)
 const hero = f => ed(f, () => { const h = __ed.ED.hero; return { x: h.x, y: h.y, act: h.act && h.act.name, dodgeT: h.dodgeT, alive: h.alive, dead: h.dead }; });
-const hubOf = f => ed(f, () => { const S = __ed.HUB, R = __ed.ED.round; return { phase: S.phase, now: S.now, reported: S.reported, ended: S.ended, round: R && { fp: R.fp, fps: R.fps, falls: R.falls, done: R.done, timeUp: R.timeUp, at: R.at } }; });
 
 async function corner() {
   console.log('12. the corner under 52in1\'s scores');
@@ -997,7 +996,7 @@ async function measure() {
   check(`the slowest run fits the hub's limit (${Math.min(15, minutes * 1.5)} min)`, times.length && times.at(-1) <= Math.min(15, minutes * 1.5) * 60);
 }
 
-try { if (MEASURE) await measure(); else if (SHOTS) await cardShots(); else { const only = GHOST || MOMENTS || CARD || CORNER; if (!only) await controlled(); if (!only || GHOST) await ghosts(); if (!only || MOMENTS) await moments(); if (!only || CARD) await card(); if (!only || CORNER) await corner(); } }
+try { if (MEASURE) await measure(); else if (SHOTS) await cardShots(); else { const only = ROUND || GHOST || MOMENTS || CARD || CORNER; if (!only || ROUND) await controlled(); if (!only || GHOST) await ghosts(); if (!only || MOMENTS) await moments(); if (!only || CARD) await card(); if (!only || CORNER) await corner(); } }
 catch (e) { problems.push('the test stopped: ' + (e.stack || e.message)); console.log('  FAIL the test stopped: ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n')); }
 finally { await browser.close(); server.close(); }
 console.log(problems.length ? `\ned-hub-test: ${problems.length} FAILED in ${((Date.now() - t0) / 1000).toFixed(0)} s:\n  ` + problems.join('\n  ') : `\ned-hub-test: all checks passed in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

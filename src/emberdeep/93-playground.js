@@ -1465,7 +1465,7 @@ function yardDraw(r) {
       const a = r.w(x, y, 0), sw = Math.sin(yt * 1.6 + x * .3 + y * .2) * 1.1;
       for (let i = -1; i <= 1; i++) { const b = r.w(x + i * 2.4 + sw, y, (h - Math.abs(i) * 3) * tall); E.px.line(g, a[0] + i, a[1], b[0], b[1], i ? '#3f8a45' : '#7ccf62'); }
     });
-    if (PS.version === 'new' && mover.gliding) r.queue(mover.x, mover.y, mover.z + 40, g => {   // the sail he glides under: the engine draws none (its rig hangs by its hands), so the page does, over those hands, as the handoff package's game draws its own
+    if (PS.version === 'new' && mover.gliding) r.queue(mover.x, mover.y, mover.z + 40, g => {   // the sail he glides under: the engine draws none (its rig hangs by its hands), so the page does, over those hands
       const c = Math.cos(mover.facing), n = Math.sin(mover.facing), P = (f, w, z) => bodyPt([mover.x + c * f - n * w, mover.y + n * f + c * w, mover.z + z]);   // (through his figure's view, as what his hands hold is: bodyPt)
       const q = [P(9, -17, 43), P(9, 17, 43), P(-7, 15, 37), P(-7, -15, 37)], h = P(0, 0, 30);
       for (const t of [q[0], q[1]]) E.px.line(g, t[0], t[1], h[0], h[1], '#3a2a20');

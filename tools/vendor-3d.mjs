@@ -4,7 +4,7 @@
 // not the newest. Upgrading is a deliberate change: edit LIBS, run this, update the import map in src/starter3d.template.html.
 // Usage: node tools/vendor-3d.mjs           fetch and write vendor/ (needs npm, tar and the network)
 //        node tools/vendor-3d.mjs --check   verify the files on disk against VERSION.json (no network; tools/kit3d-test.mjs runs it)
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync, rmSync, copyFileSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync, rmSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';

@@ -454,7 +454,6 @@ function populate(L0) {
 
 /* ---------- drawing a level: floor, walls, torches, props, things ---------- */
 const flicker = t => .9 + Math.sin(t * 13) * .05 + Math.sin(t * 29) * .04 + Math.sin(t * 7.3) * .04;
-function drawBrazier(g, r, b) { drawBrazierBase(g, r, b); drawBrazierFlame(g, r, b); }
 function drawBrazierBase(g, r, b) {
   r.box(g, b.x - 3, b.y - 3, 0, b.x + 3, b.y + 3, 8, '#5d566f', '#433d55');
   px.poly(g, r.groundPts(b.x, b.y, 5.5, 14, 11), '#2b2430'); px.poly(g, r.groundPts(b.x, b.y, 5.5, 14, 9), '#3a3036');

@@ -528,21 +528,6 @@ function itemNamed(it) {
 const itemFlavor = it => { const U = it && it.rarity === 4 && REG.uniques[it.unique]; return U ? U.flavor : null; };
 /** a weapon's damage line: '12.3K-20.1K Frost Damage' */
 const dmgText = it => { const min = fmt(it.dmg[0]), max = fmt(it.dmg[1]); return it.el && it.el !== 'phys' ? TX('item.damage.element', { min, max, element: EL(it.el).name }) : TX('item.damage', { min, max }); };
-/** tooltip lines: [{ t, c }] */
-function itemLines(it) {
-  const out = [], rc = RARITY[it.rarity].color, base = REG.itemBases[it.base], G = gradeInfo(it.grade);
-  out.push({ t: it.name, c: rc, big: true });
-  const kind = { rarity: RARITY[it.rarity].name, grade: G ? G.name : '', base: base ? base.name : '' };
-  out.push({ t: TX(G ? 'item.tip.kind_graded' : 'item.tip.kind', kind) + '  •  ' + TX('item.tip.level', { level: fmt(it.ilvl) }), c: '#9a90b0' });
-  if (it.dmg) out.push({ t: dmgText(it), c: '#ffffff' });
-  for (const a of it.implicit) out.push({ t: statText(a.stat, a.v), c: '#c8c0d8' });
-  if (it.implicit.length && it.affixes.length) out.push({ t: '', c: '#000', sep: true });
-  for (const a of it.affixes) out.push({ t: (a.g ? '★ ' : '') + affixText(a), c: a.g ? '#ffe070' : '#8ab4ff' });
-  const pw = powerSpec(it.power); if (pw) { out.push({ t: '', sep: true }); for (const l of E.font.wrap(pw.desc, 150)) out.push({ t: l, c: '#ff9a4a' }); }
-  const fl = itemFlavor(it); if (fl) out.push({ t: fl, c: '#a89878' });
-  out.push({ t: TX('item.sells', { gold: fmt(it.value) }), c: '#8a8070' });
-  return out;
-}
 
 /* ---------- equipping ---------- */
 statSource((h, add) => {

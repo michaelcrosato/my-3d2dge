@@ -19,12 +19,12 @@ const INSIDE = TOWN.inside = {};
  * carries them in its head's block, which tools/play.mjs puts in Emberdeep's page */
 const QW = (id, v, en) => E.t('quarter.' + id, v, en);
 /** an entry's words in the player's language: its field (title, what, look, question, made) as the list's line says it
- *  (the Waystone Hall's exhibit, which the list doesn't name, its quarter.hall.* lines); the entry itself stays English
- *  (a note's tried mark hashes its own words) */
-const QTR_say = (e, f) => !e || !e[f] ? '' : e.history ? QW('hall.' + f, null, e[f]) : E.t('labs.' + String(e.key).replace('/', '.') + '.' + f, null, e[f]);
+ *  (the Waystone Hall's exhibit, which the list doesn't name, its quarter.hall.* lines: e.hall); the entry itself stays
+ *  English (a note's tried mark hashes its own words) */
+const QTR_say = (e, f) => !e || !e[f] ? '' : e.hall ? QW('hall.' + f, null, e[f]) : E.t('labs.' + String(e.key).replace('/', '.') + '.' + f, null, e[f]);
 /** a section's title, a link's label (its slug: the list's data, tools/build.mjs), a house's name */
 const QTR_secTitle = S => S ? E.t('labs.section.' + S.id + '.title', null, S.title) : QW('history', null, 'History');
-const QTR_linkLabel = (e, l) => l[2] && !e.history ? E.t('labs.' + String(e.key).replace('/', '.') + '.link.' + l[2], null, l[0]) : l[0];
+const QTR_linkLabel = (e, l) => l[2] && !e.hall ? E.t('labs.' + String(e.key).replace('/', '.') + '.link.' + l[2], null, l[0]) : l[0];
 const QTR_house = room => room === 'workshop' ? QW('workshop', null, 'The Workshop') : QW('museum', null, 'The Hall of the Road');
 /* the town's song in a house: the melody and the bass softer, the arpeggio low, no drums (a fade either way) */
 const QTR_MIX = [.45, .7, .35, 0];
@@ -57,21 +57,6 @@ function QTR_planks(x, y, P, seed) {
   if (Math.abs(j - 2.3) < .6 && Math.abs(ly - 2.7) < .6) return P.nail;
   if (K.nz(x * .45 + seed, y * 2.6) > .8) return P.grain;
   return P.c[Math.floor(K.hs(Math.floor((x + off) / len), row * 3 + seed) * 3)];
-}
-/** a runner laid north-south: fringe at its two ends, a gold border, a chain of diamonds down its middle; R: { x0, y0,
- *  x1, y1, c, b, m } (world units, colours), its tones made once */
-function QTR_runner(x, y, R) {
-  if (x < R.x0 || x >= R.x1 || y < R.y0 || y >= R.y1) return null;
-  const rgb = TOWN.kit.rgb, P = R._p || (R._p = { c: rgb(R.c), cs: rgb(E.shade(R.c, -.22)), b: rgb(R.b), bs: rgb(E.shade(R.b, -.3)), m: rgb(R.m), f: rgb('#e8d8b0') });
-  const u = x - R.x0, v = y - R.y0, w = R.x1 - R.x0, h = R.y1 - R.y0;
-  if (v < 2.5 || h - v < 2.5) return Math.floor(u) % 2 === 0 ? P.f : null;                         // the fringe
-  const e = Math.min(u, w - u, v - 2.5, h - 2.5 - v);
-  if (e < 3) return e < 1 ? P.bs : P.b;                                                         // the border
-  if (e < 4.2) return P.cs;
-  const cu = Math.abs(u - w / 2) / (w / 2 - 4.2), cv = ((v - 2.5) % 16) / 16, dm = cu + Math.abs(cv - .5) * 2;   // a diamond every 16 units
-  if (Math.abs(dm - .78) < .1) return P.b;
-  if (dm < .42) return (Math.floor(u / 2.5) + Math.floor(v / 2.5)) & 1 ? P.m : P.b;
-  return (Math.floor(u * 2) + Math.floor(v)) % 9 === 0 ? P.cs : P.c;
 }
 
 /* ---------- the walls: decorate paints each inner face as it is baked (cached with the wall): a wainscot of dark panels to
@@ -178,28 +163,6 @@ function QTR_pot(x, y, c = '#8a4a2e', leaf = '#3e6e40') {
       K.line3(r, g, base, mid, near ? C[2] : C[1], zm + 1); K.line3(r, g, mid, tip, near ? C[3] : C[1], zm); K.line3(r, g, base, mid, near ? C[4] : C[2]);
     }
   });
-}
-/** the Workshop's iron stove: a squat box on feet, its grate glowing, a pipe up into the dark; heat, and embers from the pipe */
-function QTR_stove(x, y) {
-  const K = TOWN.kit;
-  return { kind: 'stove', x, y, r: 7, solid: true, keep: true,
-    update(dt) { if (Math.random() < dt * 2) P.add({ kind: 'ember', x: x + (Math.random() - .5) * 4, y: y - 3, z: 40, vx: (Math.random() - .5) * 6, vy: 0, vz: 10 + Math.random() * 8, drag: 1, max: .7, color: '#ff8a3a' }); },
-    draw(r) {
-      if (!r.visible(x, y, 0, 60, 120, 50)) return;
-      const t = game.time, fl = .85 + .1 * Math.sin(t * 7) + .05 * Math.sin(t * 17);
-      r.queue(x, y, 0, g => {
-        for (const [a, b] of [[-5, -4], [5, -4], [-5, 4], [5, 4]]) K.obox(r, g, x + a, y + b, 0, 3, .8, .8, 0, '#2a2630', '#1e1a24');   // feet
-        K.obox(r, g, x, y, 3, 15, 6.5, 5.5, 0, '#3e3a48', '#2e2a38', { grain: 2 });                                                      // the body
-        K.obox(r, g, x, y, 15, 16.5, 7, 6, 0, '#4e4a58', '#3a3644');                                                                     // its top plate
-        K.cyl(r, g, x, y - 2, 16.5, 60, 1.8, '#2e2a36', { n: 8, top: null, bands: [30, 45], band: '#4a4656' });                         // the pipe
-        if (K.faces(r, 0, 1)) {   // the grate: bars over coals, glowing with the fire's breath
-          K.quad(r, g, [[x - 3.5, y + 5.6, 5], [x + 3.5, y + 5.6, 5], [x + 3.5, y + 5.6, 11], [x - 3.5, y + 5.6, 11]], fl > .92 ? '#ffb040' : '#e8782a');
-          K.quad(r, g, [[x - 2.5, y + 5.7, 5.6], [x + 2.5, y + 5.7, 5.6], [x + 2.5, y + 5.7, 8], [x - 2.5, y + 5.7, 8]], '#fff0a0');
-          for (let k = -2; k <= 2; k++) K.line3(r, g, [x + k * 1.5, y + 5.8, 5], [x + k * 1.5, y + 5.8, 11], '#1e1a24');
-        }
-      });
-      K.glowAt(r, x, y + 6, 8, 12, 1.1 * fl, '#ffa040'); L.add(x, y + 12, 6, 70, .75 * fl, { color: '#ff8a3a', shadow: true }); L.heat(x, y - 2, 58, 6, .6);
-    } };
 }
 /** the tool rack over the Workshop's bench: a pegboard of pale oak in a dark frame, a saw, a hammer, a mallet and two
  *  chisels on their pegs, each lit along its top */
@@ -334,7 +297,8 @@ function QTR_room(id, B, o = {}) {
  * (src/labs.json's line section, inlined by the build: <!-- @labs-data -->, tools/build.mjs), in its order, round the
  * winding carpet, and one the list doesn't name, the Waystone Hall (D137). Each is a plinth, a live diorama on it running
  * on game time, and a bronze plaque whose words show as you near it; USE (View) opens its panel, the plaque in full:
- * PLAY opens its page as the list's own link does (the play file's route there, the page's file standalone). Wren, the
+ * PLAY opens its page as the list's own link does (the play file's route there, the page's file standalone), but for
+ * history: the Waystone Hall, and the road's early demos, whose pages retired (history: true in the list). Wren, the
  * curator (D138), walks the road between them and tells its story. Past the room's five slots the rest stand in the
  * annex, through an arch in its north wall (the Annex rule, D123). The addresses: #at/<key> (before it, its panel open),
  * #<page id> (a page's way home: before its exhibit, nothing open), #quarter (the archway): TOWN.route
@@ -372,8 +336,8 @@ TOWN.playFile = () => QTR_HOME[0] === '?';
 TOWN.pageHref = pid => { if (QTR_ALONE) return null; for (const S of QTR_LIST.sections) for (const e of S.entries) if (e.pid === pid && e.href) return QTR_withLang(QTR_href(e.href), QTR_lang()); return null; };
 TOWN.everyPage = () => QTR_ALONE ? null : QTR_withLang(TOWN.playFile() ? '?list' : QTR_HOME, QTR_lang());   // (beside the page's file, the Labs page as it always opened: labs.html; alone, none; the address's ?lang= with it, as PLAY carries it)
 /** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
- *  (D137). History only: no PLAY */
-const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: QW('hall.title', null, 'The Waystone Hall'), made: QW('hall.made', null, 'in v0.113.0'), history: true, links: [],
+ *  (D137). History only: no PLAY; its words the quarter's own (hall) */
+const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: QW('hall.title', null, 'The Waystone Hall'), made: QW('hall.made', null, 'in v0.113.0'), history: true, hall: true, links: [],
   what: QW('hall.what', null, 'The play file\'s home from v0.113.0 to v0.121.0: Emberdeep\'s Rune Hall, run live on the engine, every page of the list a station in it, a waystone to travel between them. It closed when the town took its stations in, as the owner asked: the road came to this hall, the labs to the Workshop next door.') };
 
 /* ---------- the museum's plan: its exhibits' places (D123's Annex rule), its carpet ---------- */
@@ -388,8 +352,9 @@ const QTR_ANNEX = { rows: [64, 30], x0: 40, dx: 48 };
 function QTR_place(entry, room, n, x, y, section) {
   return { key: entry.key, entry, room, n, x, y, vx: x, vy: y + 17, face: -Math.PI / 2, ux: x, uy: y + 14, section, history: !!entry.history, look: QTR_look(entry) };
 }
-/** what an exhibit's diorama shows, by the page its entry opens (QTR_DIO); a page the museum doesn't know, a framed card */
-const QTR_look = e => e.history ? 'hall' : { 'scarfrunner-side': 'scarf', arena: 'arena', 'perspective-lab': 'lens', 'stress-test': 'crowd', emberdeep: 'window' }[e.pid] || 'card';
+/** what an exhibit's diorama shows, by its entry (QTR_DIO; its slug: the four that came first keep theirs, their pages
+ *  retired); an entry the museum doesn't know, a framed card */
+const QTR_look = e => e.hall ? 'hall' : { scarfrunner: 'scarf', emberwell: 'arena', perspective_lab: 'lens', stress_test: 'crowd', emberdeep: 'window' }[e.slug] || 'card';
 /** the museum's layout from the list: { main (the main room's places), annex (the rest, in the annex), w (the annex's
  *  width in cells), open (the arch's cell), arch } */
 function QTR_museum() {
@@ -484,7 +449,7 @@ function QTR_tag(r, X, top) {
   r.overlay(g => {
     const [x, y] = r.w(X.x, X.y, top + 4), nf = UI_tf({ align: 'center', outline: '#0c0818' }), tv = !nf.font, e = X.entry;
     E.font.text(g, CAPS(QTR_say(e, 'title')), x, y - (tv ? 17 : 12), '#ffd36a', nf);
-    E.font.text(g, CAPS(e.history ? QW('history', null, 'History') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : ''), x, y - (tv ? 8 : 6), '#c8c0d8', nf);
+    E.font.text(g, CAPS(e.hall ? QW('history', null, 'History') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : ''), x, y - (tv ? 8 : 6), '#c8c0d8', nf);
   });
 }
 /** open a place's panel: an exhibit's, a station's or a note's; the Board's is the inbox */
@@ -825,12 +790,12 @@ function QTR_withLang(h, l) {
 }
 
 /* ---------- the exhibit panel (3.7): an exhibit's plaque in full ----------
- * A kicker (the house, the list's section), the title large, its number on the road and when it was made, its words,
- * PLAY (primary: its page, as the list's own link opens it; none for history), its links (a button each, two to a row
- * where they fit), Back. Esc, ○, a tap outside it and the touch bar's Back close it too. Held upright it fills the width;
- * on touch every button is a finger tall (UI_finger); on a TV, held upright or on touch its words are in the normal font;
- * the keys' arrows and a pad's d-pad move one focus through its buttons, ✕ (Enter) presses it. Modal: the town lives on
- * behind it, the exhibit's diorama with it (lives) */
+ * A kicker (the house, the list's section), the title large, its number on the road and when it was made (and that it
+ * retired, for history), its words, PLAY (primary: its page, as the list's own link opens it; none for history), its
+ * links (a button each, two to a row where they fit), Back. Esc, ○, a tap outside it and the touch bar's Back close it
+ * too. Held upright it fills the width; on touch every button is a finger tall (UI_finger); on a TV, held upright or on
+ * touch its words are in the normal font; the keys' arrows and a pad's d-pad move one focus through its buttons, ✕
+ * (Enter) presses it. Modal: the town lives on behind it, the exhibit's diorama with it (lives) */
 const QTR_PANEL = { X: null, kick: null };
 /** its buttons, in focus order: { label, go, primary }. A note's PLAY marks it tried first; it adds Mark tried (or
  *  untried), Copy a note and All notes (back to the inbox under it, or opened) */
@@ -858,7 +823,8 @@ function QTR_layout(X, w, side, small) {
   const added = () => e.added ? QW('panel.added', { date: e.added }, 'Added {date}') : '';
   const made = CAPS((X.note ? (QTR_tried(e) ? QW('panel.tried_on', { version: QTR_marks()[QTR_hash(e)] }, 'Tried on {version}') : QW('panel.untried', null, 'Not tried yet')) + (QTR_COPY.key === X.key && QTR_COPY.ok ? '  •  ' + QW('panel.copied', null, 'Copied') : '')
     : X.folded && X.host ? QW('panel.in', { host: QTR_say(X.host.entry, 'title') }, 'Beside {host}') + (e.added ? '  •  ' + added() : '')
-    : (X.n ? QW('panel.number', { n: X.n }, 'No. {n}') + '  •  ' : '') + (X.history ? QW('panel.span', { from: 'v0.113.0', to: 'v0.121.0' }, '{from} to {to}') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : added())));
+    : (X.n ? QW('panel.number', { n: X.n }, 'No. {n}') + '  •  ' : '') + (e.hall ? QW('panel.span', { from: 'v0.113.0', to: 'v0.121.0' }, '{from} to {to}')
+      : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') + (X.history ? '  •  ' + QW('panel.retired', null, 'Retired') : '') : added())));
   const words = E.font.wrap(QTR_say(e, e.question ? 'question' : 'what'), tw, f).concat(e.look ? [''].concat(E.font.wrap(QW('panel.look', { look: QTR_say(e, 'look') }, 'Look for: {look}'), tw, f)) : [])
     .concat(QTR_ALONE && !X.history && e.href ? [''].concat(E.font.wrap(QW('panel.elsewhere', null, 'Its page is in the my-3D2dge play file: open my-3D2dge on 52in1.'), tw, f)) : []), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
   let y = 7; const at = {};
@@ -934,7 +900,7 @@ const QTR_stop = n => { const T = n.tour; return T && T.length ? T[(n.ti || 0) %
 function QTR_story(n) {
   const T = (n.tour || []).filter(s => s.X); if (!T.length) return [QW('wren.empty', null, 'The road\'s pieces are on their way. Come back soon!')];
   const X = T[(n.told || 0) % T.length].X, e = X.entry, v = { nth: QTR_nth(X.n), title: QTR_say(e, 'title'), made: QTR_say(e, 'made'), what: QTR_say(e, 'what') }; n.told = (n.told || 0) + 1;
-  const line = X.history ? QW('wren.last', v, 'And the last: {title}. {what}') : e.made ? QW('wren.piece', v, '{nth}: {title}, made {made}. {what}') : QW('wren.piece_undated', v, '{nth}: {title}. {what}');
+  const line = e.hall ? QW('wren.last', v, 'And the last: {title}. {what}') : e.made ? QW('wren.piece', v, '{nth}: {title}, made {made}. {what}') : QW('wren.piece_undated', v, '{nth}: {title}. {what}');
   if (!n.metWren) { n.metWren = true; return [QW('wren.intro', null, 'I\'m Wren, Ilsa\'s apprentice. I keep the road\'s story here: every piece that led to Emberdeep, in the order it was made. Ask me again and I\'ll tell you the next.'), line]; }
   return [line];
 }

@@ -6,7 +6,6 @@
  * A HIT is { src, amount, el, var, crit, critMul, kb, ang, up, stun, status, statusChance, statusPower, tags: [],
  * skill, proc, noNumber }. dealDamage(target, hit) runs it: crit, resistances, armor, statuses, reaction, events.
  * ============================================================================= */
-const TEAMS_HIT = { hero: 'foe', foe: 'hero' };
 /** the units a team fights: the hero side hits monsters, monsters hit the hero and his allies */
 function enemiesOf(team) { return team === 'hero' ? ED.foes : heroSide(); }
 function heroSide() { const out = []; for (const h of ED.heroes) if (h.alive) out.push(h); for (const a of ED.allies) if (a.alive && a.targetable !== false) out.push(a); return out; }

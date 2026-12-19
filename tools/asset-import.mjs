@@ -16,7 +16,7 @@
 //   --catalog takes only the ids the catalog describes (about and tags from it); without it every file comes in, named and
 //   described from its file name. --scale is the kit's, kept in its source record for the next import.
 import { readFileSync, existsSync } from 'node:fs';
-import { join, basename, extname, dirname } from 'node:path';
+import { join, basename } from 'node:path';
 import { root, engine, readCatalog, writeCatalog, readLedger, writeLedger, writeSet, readSet, cacheDir, decodePNG, readGlb, tok, js } from './asset-lib.mjs';
 
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : undefined; };

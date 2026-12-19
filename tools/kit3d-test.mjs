@@ -14,18 +14,16 @@
 //   3b. shapes (world.shape: the 2D engine's entries in 3D): every core shape builds and draws on WebGL 2 and on WebGPU (its
 //      pixels change where it stands), a hero walking into a solid one stops and one dropped on a table lands on it; a
 //      sheet of every core shape in 3D beside its 2D picture (check-output/kit3d/shapes-<backend>.png: read it)
-//   3c. the camera's lock-on and world.reach, on a page of their own: lock picks the one in sight nearest where the hero
-//      faces (never one behind a wall), cycle goes round to the next and keeps the lock when none other is in sight, the
-//      chase camera frames both and ground() strafes round the target, the lock lets go of a target that dies, leaves or
-//      goes out of range; world.reach finds the door in front; the same at 60, 90, 120 and 144 frames (camera zones, tank
-//      steering and the door between rooms went with 3D Horror, D274)
+//   3c. the camera's lock-on, on a page of its own: lock picks the one in sight nearest where the hero faces (never one
+//      behind a wall), cycle goes round to the next and keeps the lock when none other is in sight, the chase camera
+//      frames both and ground() strafes round the target, the lock lets go of a target that dies, leaves or goes out of
+//      range; the same at 60, 90, 120 and 144 frames (camera zones, tank steering and the door between rooms went with
+//      3D Horror, D274; world.reach and the door thing)
 //   3d. (vehicles, tracks, flight and their split screen went with the 3D engine's section 8b, D268)
 //   3e. first person with the cel filter, on both backends: the filtered hall and the overlay's gun are both drawn
 //      (check-output/kit3d/fps-cel-<backend>.png); a fixed camera's roll leans the way pen.at's does (its right side down)
-//   3f. the handoff package's 3D side (dist/handoff/, D85), served as the site serves it (/handoff/): each 3D kit's page
-//      starts its slice from its deep link on the package's own engines and vendor/ (nothing loaded from outside
-//      /handoff/), and its proof gives the hash the site's kit gave; the 3D template (game3d/) plays; the package's
-//      vendor/ is the repository's byte for byte; tools/check.mjs, run in the package, serves a 3D page and passes it
+//   3f. tools/check.mjs serves a 3D page and passes it: the quick start's page, as the manual hosts it (the handoff
+//      package's 3D side, which this part played, retired with the package)
 //   4. on an emulated phone held upright (390 x 844 at 3x, touch): every kit starts, the 3D picture lies exactly under the
 //      game's, the touch buttons are there, four or more in two columns right of the middle (the move stick's half
 //      clear); a sideways flick on GAME OVER goes to the title (not one in its first moment); on four phones (320 to 430
@@ -100,7 +98,7 @@ game.start({ scenes: { sheet }, scene: 'sheet', boot: { steps: [['3D', () => E.W
   ambient: ['#ffffff', '#8a8aa0', 2.2], sun: { color: '#fff1d6', intensity: 2.4, dir: [-.5, .6, -.8], area: 400 }, torchLights: 0, camera: { mode: 'view', proj: 'ortho', dist: .45, lag: 0 } }); world.prepare(); }]] } });
 window.__sheet = { game, IDS, at, FACING, get world() { return world; }, look(i) { const [x, y] = at(i); Object.assign(focus, { x, y, z: 12 }); }, lookAt(x, y) { Object.assign(focus, { x, y, z: 6 }); } };
 </script></body></html>`;
-// the camera's contracts: a hall with a wall across it, three mobs, a door (window.__cam runs the checks)
+// the camera's contracts: a hall with a wall across it, three mobs (window.__cam runs the checks)
 const CAMERA_PAGE = QUICK.split('<script type="module">')[0] + `<script type="module">
 const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: [320, 240], bg: null, menu: false });
 const LEVEL = { rows: ['################', '#..............#', '#..............#', '#.....###......#', '#..............#', '#..............#', '#..............#', '########..######', '#..............#', '#..............#', '################'], legend: {} };
@@ -123,11 +121,9 @@ window.__cam = { game, get world() { return world; }, run(hz) {
   ahead.alive = false; steps(.05); out.dead = cam.lockOn === null; ahead.alive = true;
   cam.lock(hero, right); w.remove(right); steps(.05); out.gone = cam.lockOn === null;
   const far = mk(150, 92); cam.lock(hero, far, { range: 40 }); far.place(240, 20); steps(.05); out.far = cam.lockOn === null; cam.lockRange = 160;
-  // world.reach: the door in front of the hero, within reach
-  for (const m of [ahead, hidden, far]) w.remove(m);
-  const door = w.thing('door', 144, 120, 0, { w: 30, swing: true, solid: true });
-  hero.place(144, 104); hero.facing = Math.PI / 2; steps(.05);
-  out.reach = w.reach(hero, 16) === door;
+  // a thing with a block of its own (solid): a chest stops the hero, and lets him by once world.setSolid takes its block away
+  const chest = w.thing('chest', 160, 136, undefined, { solid: true }), walk = () => { hero.place(112, 136); for (let k = 0; k < hz; k++) { hero.vx = 90; hero.vy = 0; w.step(1 / hz); } return Math.round(hero.x); };
+  out.shut = walk(); w.setSolid(chest, false); out.open = walk();
   return out;
 } };
 </script></body></html>`;
@@ -385,7 +381,7 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
   }
 }
 
-/* 3c. the camera's lock-on and world.reach, at four refresh rates' steps */
+/* 3c. the camera's lock-on, at four refresh rates' steps */
 {
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } }), errors = watch(page);
   await page.goto(SITE + '/check/camera.html?backend=webgl');
@@ -398,8 +394,8 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
       if (r.next !== 2 || r.back !== 1) bad.push(`cycle went to ${r.next}, then ${r.back} (2 then 1: round the hero, never the hidden one)`);
       if (!(r.yaw < .25)) bad.push(`the chase camera faces ${r.yaw.toFixed(2)} radians off the line to the target`);
       if (!(r.strafe < .05)) bad.push(`a strafe along the line to the target: ${r.strafe.toFixed(2)} (0: square to it)`);
+      if (!(r.shut < 156 && r.open > 185)) bad.push(`a solid chest at 160: the hero walking at it from 112 got to ${r.shut} with its block, to ${r.open} without`);
       if (!r.dead || !r.gone || !r.far) bad.push(`the lock held a target that died (${!r.dead}), left (${!r.gone}) or went out of range (${!r.far})`);
-      if (!r.reach) bad.push('world.reach missed the door in front of the hero');
       for (const b of bad) fail(`the camera's contracts at ${hz} Hz: ${b}`);
     }
     if (JSON.stringify(runs[0][1]) !== JSON.stringify(runs[2][1])) notes.push('the camera contracts differ between 60 and 120 Hz steps (allowed: the steps differ); each holds on its own');
@@ -444,37 +440,12 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
   }
 }
 
-/* 3f. the handoff package's 3D side */
-if (existsSync(join(root, 'dist/handoff/my-3d2dge-3d.js'))) {
-  const HO = join(root, 'dist/handoff');
-  for (const f of readdirSync(join(root, 'vendor')).filter(d => d !== 'hub').flatMap(d => readdirSync(join(root, 'vendor', d)).map(x => 'vendor/' + d + '/' + x)))   // (the 3D libraries: vendor/hub/ is 52in1's, not the package's)
-    if (!existsSync(join(HO, f)) || !readFileSync(join(HO, f)).equals(readFileSync(join(root, f)))) fail(`handoff: ${f} is not the repository's byte for byte (node tools/build.mjs copies it)`);
-  // (a page of the package: no errors, and every file it loaded is the package's own, under /handoff/)
-  const open = async (path, ready, arg) => {
-    const page = await browser.newPage({ viewport: { width: 1000, height: 640 } }), errors = watch(page);
-    await page.goto(SITE + path);
-    try { await page.waitForFunction(ready, arg, { timeout: 120000 }); } catch (e) { errors.push('it did not start in 120 s'); }
-    const outside = await page.evaluate(() => performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => !p.startsWith('/handoff/') && p !== '/favicon.ico'));
-    if (outside.length) errors.push('it loaded files from outside the package: ' + [...new Set(outside)].join(', '));
-    return { page, errors };
-  };
-  for (const s of SLICES) {
-    const label = `handoff: kits/3d-${s}.html#${s}`;
-    const { page, errors } = await open(`/handoff/kits/3d-${s}.html?backend=webgl#${s}`, id => window.__game && __game.game.sceneName === id && __game.scenes[id].world.stats.frames > 2, s);
-    if (!errors.length) {
-      const h = await page.evaluate(id => __game.scenes[id].run(600), s);
-      if (hashes[s] && hashes[s].webgl && h !== hashes[s].webgl) fail(`${label}: its proof gives ${h}, the site's kit ${hashes[s].webgl} (the package's kit should be the same game)`);
-    }
-    for (const e of errors) fail(`${label}: ${e}`);
-    await page.close();
-  }
-  {
-    const { page, errors } = await open('/handoff/game3d/index.html?backend=webgl', () => window.My3D2dge && My3D2dge.current && My3D2dge.current.sceneName === 'play' && My3D2dge.World3D.worlds.some(w => w.stats.frames > 2));
-    for (const e of errors) fail(`handoff: game3d/index.html: ${e}`);
-    await page.close();
-  }
-  const c = spawnSync(process.execPath, ['tools/check.mjs', 'game3d/index.html', '--out', join(OUT, 'handoff-check')], { cwd: HO, encoding: 'utf8', env: process.env });
-  if (c.status !== 0 || !/no errors/.test(c.stdout)) fail(`handoff: node tools/check.mjs game3d/index.html, run in the package, failed (exit ${c.status}): ${(c.stdout + c.stderr).split('\n').filter(l => /error|Error|FAIL/.test(l)).join(' | ').slice(0, 500)}`);
+/* 3f. tools/check.mjs on a 3D page: the quick start's, as the manual hosts it, written beside the pictures (the checker
+   serves it from the repository, the folder above it, where /dist/ and /vendor/ are) */
+{
+  writeFileSync(join(OUT, 'quickstart.html'), QUICK);
+  const c = spawnSync(process.execPath, ['tools/check.mjs', join(OUT, 'quickstart.html'), '--out', join(OUT, 'check')], { cwd: root, encoding: 'utf8', env: process.env });
+  if (c.status !== 0 || !/no errors/.test(c.stdout)) fail(`node tools/check.mjs on the quick start's page failed (exit ${c.status}): ${(c.stdout + c.stderr).split('\n').filter(l => /error|Error|FAIL/.test(l)).join(' | ').slice(0, 500)}`);
 }
 
 /* 4. an upright phone */
@@ -609,4 +580,4 @@ await browser.close();
 server.close();
 for (const n of [...new Set(notes)]) console.log('note: ' + n);
 if (problems.length) { console.error('3D kits check FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
-console.log(`3D kits check passed: the rules hold in ${SOURCES.length} sources; the manual's quick start runs; ${pages.length} pages on WebGL 2 and WebGPU, ${SLICES.length} slices (${Object.entries(hashes).map(([s, h]) => s + ' ' + (h.webgl || h.webgpu)).join(', ')}: the same hash on both backends and run again, no pipeline built mid-game); the camera's contracts at 60, 90, 120 and 144 Hz; every kit on a phone; ${pictures} pictures in check-output/kit3d/`);
+console.log(`3D kits check passed: the rules hold in ${SOURCES.length} sources; the manual's quick start runs, and tools/check.mjs serves and passes its page; ${pages.length} pages on WebGL 2 and WebGPU, ${SLICES.length} slices (${Object.entries(hashes).map(([s, h]) => s + ' ' + (h.webgl || h.webgpu)).join(', ')}: the same hash on both backends and run again, no pipeline built mid-game); the camera's contracts at 60, 90, 120 and 144 Hz; every kit on a phone; ${pictures} pictures in check-output/kit3d/`);

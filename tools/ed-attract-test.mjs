@@ -25,7 +25,7 @@
 // [--skip 2,6]. --page plays another copy of the page (the package's, tools/package.mjs --check); examples/emberdeep.html
 // when none is named.
 import { chromium } from './browser.mjs';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { repeatable } from './filmstrip.mjs';
@@ -148,7 +148,7 @@ if (!SKIP.has('2')) {
   await close(p);
 }
 // ---------- 4. idle ----------
-{
+if (!SKIP.has('4')) {
   const page = await openPage({ seed: 5 });
   await tick(page, 9.5); const a = await state(page);
   await tick(page, 1); const b = await state(page);
@@ -173,7 +173,7 @@ const INPUTS = [
   ['a pad\'s left stick', async p => p.evaluate(() => { const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })); window.__pads = [{ index: 0, id: 'test pad', connected: true, mapping: 'standard', axes: [.8, 0, 0, 0], buttons: b, timestamp: 1 }]; })],
   ['a tap', async p => p.touchscreen.tap(640, 360), true]
 ];
-for (const [what, act, touch] of INPUTS) {
+if (!SKIP.has('5')) for (const [what, act, touch] of INPUTS) {
   const page = await openPage({ seed: 6, touch: !!touch });
   // the player's own state on the title: a save (so CONTINUE shows), a knob, an override, a difficulty, a scar, an option
   await page.evaluate(() => { const X = window.__ed; X.ED.hero = X.newHero(); X.saveGame(); window.__hero0 = X.ED.hero; X.tuneSet('baseLife', 120); X.ovrSet('archetypes.husk.hp', 40); X.DIFF.foeHp = 2; X.BOSS_SCARS[5] = 1; X.OPT.numbers = false; });
@@ -212,7 +212,7 @@ const COUNT = () => { const X = window.__ed, r = X.game.r, E = window.My3D2dge, 
   const t0 = E.font.text, t1 = E.font.title; E.font.text = (...a) => { if (C.on) C.n++; return t0.apply(E.font, a); }; E.font.title = (...a) => { if (C.on) C.n++; return t1.apply(E.font, a); }; };
 /** the screen's buffer (game pixels) as RGBA, and its size */
 const buffer = page => page.evaluate(() => { const g = window.__ed.game, b = g.screen.buf, c = b.getContext('2d'); return { w: b.width, h: b.height, d: Array.from(c.getImageData(0, 0, b.width, b.height).data) }; });
-for (const id of ['molten-throne', 'proving-grounds', 'lantern-quarter']) {
+if (!SKIP.has('7')) for (const id of ['molten-throne', 'proving-grounds', 'lantern-quarter']) {
   if (ONLY && !ONLY.split(',').includes(id)) continue;
   const runs = {};
   for (const noui of [true, false]) {
@@ -246,7 +246,7 @@ for (const id of ['molten-throne', 'proving-grounds', 'lantern-quarter']) {
   }
 }
 // ---------- 8. a local 52in1 round ----------
-{
+if (!SKIP.has('8')) {
   const page = await openPage({ seed: 1, search: '?hubtest=round&seed=1' });
   const inHub = await page.evaluate(() => !!(window.My3D2dge.Hub && window.My3D2dge.Hub.session && window.My3D2dge.Hub.session.active));
   if (!inHub) console.log('skip 8: Emberdeep plays no 52in1 round on this build (98-hub.js, Part C-2)');

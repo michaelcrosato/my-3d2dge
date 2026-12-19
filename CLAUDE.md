@@ -6,7 +6,7 @@ Setup, once per checkout: `npm ci` (Playwright, terser, acorn). If a browser che
 
 ## Rules
 
-- **Edit sources, never what the build writes.** `dist/`, `examples/`, `index.html` and `API-INDEX.md` come from `node tools/build.mjs`: rebuild, and commit them with the source. `examples/scarfrunner-side.html` is hand-written and frozen. `vendor/` is fetched (`node tools/vendor-3d.mjs`, `node tools/vendor-hub.mjs`), never edited.
+- **Edit sources, never what the build writes.** `dist/`, `examples/`, `index.html` and `API-INDEX.md` come from `node tools/build.mjs`: rebuild, and commit them with the source. `vendor/` is fetched (`node tools/vendor-3d.mjs`, `node tools/vendor-hub.mjs`), never edited.
 - **The engine and the games:** plain, dense, commented JavaScript; no dependencies, no binary files, no network. Games and modules use only the public API (no `_names`). Gameplay time comes from `dt` and the game's clocks (never `Date.now`, `performance.now` or timers), randomness from `E.rng` or `Math.random` (cosmetic randomness apart), so a session replays exactly. Every public name has a doc comment (`node tools/api-index.mjs --missing`); keep `API.md` and the 3D engine's header true; port a fix to the agent edition where it has that code. A system several games share is a module (`engine/modules/<name>.js`, its header its manual; `engine/modules/README.md`).
 - **Before merging:** a green `tests` job on the pull request's last commit (`gh pr checks <number> --watch`). GitHub runs the quick checks and the suites your change can break, and fails when a committed built file isn't what the build writes (`.github/workflows/tests.yml`). `npm run test:changed` runs the same suites on your machine: optional, for an answer sooner. A change that draws something is done when you have looked at its pictures (`node tools/check.mjs <page>`, `node tools/filmstrip.mjs ... --seed 1`; with no browser, the workflow Look: the header of `tools/look.mjs`). Then a squash merge, titled with what it does. Every suite runs on main after it; a failure there is fixed at once or the merge reverted.
 - **A conflict with main:** `git fetch origin main && git merge FETCH_HEAD` (never a rebase or a forced push); settle the files you edited by hand, `git rm` what main deleted, rebuild (`node tools/build.mjs`), then `git add -A && git commit --no-edit && git push`.
@@ -16,7 +16,7 @@ Setup, once per checkout: `npm ci` (Playwright, terser, acorn). If a browser che
 ## Emberdeep
 
 - Balance is the players': don't tune numbers or measure fairness unless the owner asks (players set it in Settings). Something that can't do what it was made for is a bug: fix it, leave the numbers.
-- No translation or other-language layout work until the owner asks for it. Every player-facing word stays a line (`TX(id)`, its words in the part's `.lines.json`), so that pass will have everything.
+- No translation or other-language layout work until the owner asks for it. Every player-facing word stays a line (`TX(id)`, its words in the part's `.lines.json`), so that pass will have everything; the suite that held every screen to the test languages is in git (`git show d7663b5d519a7541b638c0926e997f9742591919:tools/ed-lang-test.mjs`).
 - The parts share one scope, joined in file-name order. Prefer the registries (`def(kind, id, spec)`) and BUS events for new content, and change shared code where the change belongs. A new hero: `docs/CHARACTERS.md`.
 
 ## Finding things

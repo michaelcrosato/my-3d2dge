@@ -3,9 +3,8 @@
 The engine animates its figures with code: walking, running, jumping, attacking, climbing. A clip is for what code
 animation has no answer to: a cheer, sitting down, a fall and getting up, a dance, sweeping a floor. Clips are captured
 or hand-animated movement stored as readable key poses, and they play on any `E.Humanoid`, at its own build, over its
-own animation. 329 are in the package (`src/mocap/sets/`); a game loads the few it plays. Both the full engine and the
-agent edition play them. Read this card whole before you play one; `clips/game.js` is every recipe below in one small
-game, with a headless test.
+own animation. 329 are in the repository (`src/mocap/sets/`); a game loads the few it plays. Both the full engine and
+the agent edition play them. Read this card whole before you play one.
 
 ## Play one
 
@@ -111,9 +110,10 @@ in two of them is picked as `SET:Clip`. The first set's proportions lead, and ev
 
 The player needs no screen, so a game's own Node test can say that a clip played, held, let go or carried the body.
 Put `rig.clips.name`, `time` and the body's place in `game.debug.snapshot()`, step with `game.advance(seconds)`, press
-with `game.input.tap('action')`. `clips/test.mjs` is the pattern: it loads the engine, `src/mocap/readable.js`,
-`src/mocap/mocap.js`, the set and the game into one `vm` context whose `window` is itself. Give the rig a seed
-(`new E.Humanoid({ seed: 7 })`): its own blinks and fidgets are then the same every run, and so is the pose a test reads.
+with `game.input.tap('action')`. The pattern: load the engine, `src/mocap/readable.js`, `src/mocap/mocap.js`, the set
+and the game into one `vm` context whose `window` is itself (`tools/clips-test.mjs` does so for the player's own
+checks). Give the rig a seed (`new E.Humanoid({ seed: 7 })`): its own blinks and fidgets are then the same every run,
+and so is the pose a test reads.
 
 ## Edit one, or write one
 

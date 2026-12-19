@@ -3,8 +3,8 @@
 //   2. its proof: the slice's run(600) twice gives the same hash (a 2D slice's runs through the shell's proof(): a seeded
 //      Math.random, the game clock from 0, scripted keys; a 3D slice's is its own world.hash()), with no errors
 //   3. its bot, where its slice has one (bot(): it plays to the end through the game's own rules, as a player would, from
-//      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the shooter's horizontal stage to its battleship; BOTS3D,
-//      the 3D slices' own, none yet), with no errors
+//      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the shooter's horizontal stage to its battleship), with no
+//      errors
 //   4. its size, said and never held to anything (D252)
 //   4b. its words (AI Hub Languages v1, docs/LANGUAGES.md): its game-lines block passes the hub's checks (tools/lines.mjs),
 //      and it starts in each test language (en-XA, zh-XC, ar-XB) with no error; in en-XA, where every line is bracketed,
@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, extname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check as linesCheck } from './lines.mjs';
-import { BOTS, BOTS3D } from './kit-bots.mjs';   // (what each slice's bot() must reach: the 2D slices', and the 3D ones')
+import { BOTS } from './kit-bots.mjs';   // (what each slice's bot() must reach)
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), K = join(root, 'dist/kits');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
@@ -65,10 +65,10 @@ for (const k of kits) {
   const proof = await page.evaluate(id => { const s = __game.scenes[id]; if (!s || typeof s.run !== 'function') return null; const g = __game.game, e0 = g.errors.length; const r = [s.run(600), s.run(600)]; return { r, errors: g.errors.slice(e0).map(e => e.where + ': ' + e.message) }; }, k.id).catch(e => ({ thrown: e.message }));
   check(`${k.file}: ${k.id}.run(600) twice, the same hash, no errors`, !!proof && !proof.thrown && proof.r[0] === proof.r[1] && proof.r[0] !== undefined && !proof.errors.length && !errors.length,
     !proof ? 'the slice has no run(n)' : proof.thrown || (proof.r.join(', then ') + (proof.errors.length ? ' ' + proof.errors.join(' | ') : '') + (errors.length ? ' ' + errors.slice(0, 2).join(' | ') : '')));
-  const B = (k.is3d ? BOTS3D : BOTS)[k.id], hasBot = await page.evaluate(id => typeof __game.scenes[id].bot === 'function', k.id);   // (BOTS: the 2D slices', BOTS3D the 3D ones')
+  const B = k.is3d ? null : BOTS[k.id], hasBot = await page.evaluate(id => typeof __game.scenes[id].bot === 'function', k.id);
   if (B || hasBot) {
     const r = await page.evaluate(id => { try { return __game.scenes[id].bot(); } catch (e) { return { thrown: e.message }; } }, k.id);
-    check(`${k.file}: its bot ${B ? B.say : 'plays'}, with no errors`, !!B && !r.thrown && !r.errors && B.ok(r) && !errors.length, (B ? '' : 'no expectation in BOTS or BOTS3D (tools/kit-bots.mjs) ') + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
+    check(`${k.file}: its bot ${B ? B.say : 'plays'}, with no errors`, !!B && !r.thrown && !r.errors && B.ok(r) && !errors.length, (B ? '' : 'no expectation in BOTS (tools/kit-bots.mjs) ') + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
   }
   await page.close();
   // its words: the block as the hub checks it, then the three test languages (en-XA: no word drawn that isn't a line)

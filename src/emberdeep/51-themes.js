@@ -136,8 +136,6 @@ function WLD_cliff(L0, x, y) {
   }
   return null;
 }
-/** the standard tags first (every theme), then the rock hanging into the void */
-function WLD_std(L0, x, y, tag, base) { const s = standardFloor(L0, x, y, tag, base); return s === null ? WLD_cliff(L0, x, y) : s; }
 
 /* ---------- rune circles (the landing and the exit), in the theme's colours ---------- */
 function WLD_rune(L0, x, y, C) {
