@@ -161,6 +161,7 @@ check(await until(() => __ed.ED.hero.dodgeT > 0, null, 'a dodge'), 'Space dodges
 await page.waitForTimeout(500); await shot('2-game');
 const pot = await ev(() => __ed.ED.hero.potions); await page.keyboard.press('KeyQ');
 check(await until(p => __ed.ED.hero.potions < p, pot, 'a potion'), 'Q drinks a potion, as in the game');
+await ev(() => { for (const sl of __ed.PG.inYard.slimes) sl.dizzy = 3; });   // (he stands in the slimes' pen, and they hop where chance takes them: dizzy, none knocks him off the spot before it is read)
 const wasAt = await ev(() => [__ed.ED.hero.x, __ed.ED.hero.y]);
 await page.keyboard.press('KeyG');
 check(await until(() => __ed.PG.state().version === 'new', null, 'the new version again'), 'G turns it back');
@@ -471,7 +472,7 @@ const lj = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = 
     if (m.trick) R.trick = m.trick; if (m.bonking) R.bonk = true; if (m.hanging) R.hung = true;
     if (R.hung || R.bonk || performance.now() - t0 > 8000) { I.hold('up', false); I.hold('sprint', false); done(R); } else requestAnimationFrame(look); })(); }));
 check(lj.hung && !lj.bonk, `a long jump at the lower wall beside it catches its lip, and no bonk (${lj.trick || 'no trick'}${lj.bonk ? ', a bonk' : ''})`);
-await hold('KeyC', 150);   // (a crouch lets go of the lip)
+await page.waitForTimeout(500); await page.keyboard.press('KeyC');   // (a crouch lets go of the lip, once he has swung in under it: a press before that is not read)
 check(await until(() => { const m = __ed.PG.inYard.mover; return !m.hanging && m.onGround; }, null, 'down from the lip'), 'and a crouch lets go of it');
 // A6, the long grass (its patch is y 176 to 240): from its reset point north, crouched: he crawls up to it, sneaks
 // through it on his feet, and crawls on out of its far side
