@@ -1340,7 +1340,7 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   a bar, and pops back up running (the belly slide stays the dive's). Crouch pressed at a run already arms the long
   jump (section 17e: crouch at a run, then jump): the slide is that press with no jump after it, and the item says
   how the two share it. Under a bar it needs D6's clearance.
-  *In the playground (#NNN):* the switch is on in the yard's new body (`crouchSlide: true`). Nothing new is built:
+  *In the playground (#443):* the switch is on in the yard's new body (`crouchSlide: true`). Nothing new is built:
   D6's beams are its station (`#playground/yard/wanderer/new/beams`), with a fifth line of how-to, and the band says
   CROUCH SLIDE while he is on his hip. By the yard's own buttons, whose crouch is a toggle: a tap at a sprint slides
   him 33 units in .3 of a second and he is up at 95 a second with no crouch left on; held, he slides 73 units and
@@ -1772,17 +1772,18 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
-- **H6, in the playground** (what #432 asks of it): #NNN. The switch: `crouchSlide: true` on the yard's new body
+- **H6, in the playground** (what #432 asks of it): #443. The switch: `crouchSlide: true` on the yard's new body
   (`PG.inYard.mover.crouchSlide`). Its station is D6's beams (`#playground/yard/wanderer/new/beams`).
-- **F11, in the playground** (what #430 asks of it: a button for the blade, and a toggle for the back): #441. No
+- **F11, in the playground** (what #430 asks of it: a button for the blade, and a toggle for the back): #441, its account;
+  it went in with #443. No
   switch. In the playground: the slots (1 and 3 on the keys, up and down on a pad's d-pad, the wheel of his things),
   and the third again for his back.
-- **F10, station** (what #426 asks of the playground): #440. No switch: the things say how they are carried. Its
+- **F10, station** (what #426 asks of the playground): #440, its account; it went in with #443. No switch: the things say how they are carried. Its
   station is the lantern and the boulder (`#playground/yard/wanderer/new/carry`).
-- **E8, station** (what #419 asks of the playground): #438. The switch: `swimUnder: true` on the yard's new body
+- **E8, station** (what #419 asks of the playground): #438, its account; it went in with #443. The switch: `swimUnder: true` on the yard's new body
   (`PG.inYard.mover.swimUnder`), and `depth` in the yard's map. Its station is the pond's west shore
   (`#playground/yard/wanderer/new/dive`).
-- **D6, station** (what #415 asks of the playground): #437. The switch: `clearance: true` on the yard's new body
+- **D6, station** (what #415 asks of the playground): #437, its account; it went in with #443. The switch: `clearance: true` on the yard's new body
   (`PG.inYard.mover.clearance`). Its station is the four beams (`#playground/yard/wanderer/new/beams`).
 - **G8, station** (what #413 asks of the playground): #433. The switch: `hitSides: true` on the yard's new body
   (`PG.inYard.mover.hitSides`) and the side course's. Its station is the drill ground
@@ -1833,6 +1834,7 @@ Three more went in the same way, with #414: E3's station, B5 in the playground a
 one before while the tools under them waited their turn. And three more with #418: the measured wall, B3 in the
 playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
 bigger playground's third tool and G7's station. And three with #433: H1, B4 in the playground and G8's station.
+And five with #443: D6's, E8's and F10's stations, and F11 and H6 in the playground.
 
 ### Before the work was shared out
 
