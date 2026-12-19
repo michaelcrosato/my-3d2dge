@@ -75,22 +75,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 892 Texture helpers for floortex functions
 - 903 Platform map; E.PlatformMap: level
 - 937 Platformer; E.Platformer: hero
-- 1030 Body; E.Body: body
-- 1053 17c. Mover; E.Mover: mover
-- 1216 17d. Perception; E.Suspicion: suspicion
-- 1233 Bullets; E.Bullets: shots
-- 1253 Audio; game.audio
-- 1287 Backdrops; E.Backdrop: backdrop
-- 1295 21c. Props
-- 1300 21e. Shapes
-- 1312 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1418 21d. Shell; E.Shell: shell
-- 1447 Gpu lighting (webgpu); game.gpu
-- 1468 Sessions
-- 1478 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1513 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1519 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1528 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1035 Body; E.Body: body
+- 1058 17c. Mover; E.Mover: mover
+- 1226 17d. Perception; E.Suspicion: suspicion
+- 1243 Bullets; E.Bullets: shots
+- 1263 Audio; game.audio
+- 1297 Backdrops; E.Backdrop: backdrop
+- 1305 21c. Props
+- 1310 21e. Shapes
+- 1322 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1428 21d. Shell; E.Shell: shell
+- 1457 Gpu lighting (webgpu); game.gpu
+- 1478 Sessions
+- 1488 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1523 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1529 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1538 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1001,17 +1001,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.fidget` †: { fidget: false } leaves one out) has the body show what it is doing besides moving (section 16c)
 - `hero.fidgetWait` †: seconds before the first, 4) (section 16c)
 - `hero.grab` †: A lookAt of the game's wins: hero.rigState({ lookAt: coin }) grab (true (section 16c)
+- `hero.gripRest` †: a second while a hand is off, or within gripRest seconds (3) of the last slip, knocks it off (section 16g)
+- `hero.gripSlip` †: the side views' body, holding on by its hands (a lip, a wall it clings to, a ladder, a rope, bars), does not let go at the first hit, as the ground views' does not (section 19, by the same names) (section 16g)
 - `hero.ground` †: stomped is 'stomp' or 'slam' on that step, and stompN counts the things stomped since it last stood on the ground (a combo's score) (section 16e)
 - `hero.hardFall` †: the seconds that takes, .7) wall a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and its jump off the wall kicks away instead of flinching head its head has a life of its own (section .. (section 16c)
 - `hero.heldBy` †: The thing has heldBy while it is held (and is not solid: leave it among the body's solids) and thrown once it is thrown (section 16c)
 - `hero.hitCeiling`, `hero.onOneWay` †: What level.move says of it each step, as of any box it moves: hitCeiling, bumped, onOneWay (it stands on a one-way tile) (section 16c)
 - `hero.holdSpeed`, `hero.holdZ`, `hero.tossSpeed`, `hero.tossUp` †: Its numbers: holdSpeed (.8 of its run), holdZ (how high over its feet the thing rides: its height * 1.3 + 1, over a rig's head), tossSpeed (run * 2.3), tossUp (jump * .45).  (section 16c)
 - `hero.idle` †: where there is room it sits down, and later dozes off (idle: seconds left alone (section 16c)
+- `hero.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (section 16g)
 - `hero.lively` †: lively (true: all of them (section 16c)
 - `hero.looking` †: ... wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget left alone it glances round, stretches and taps a foot (section 16c)
 - `hero.momentum` †: jump leaps off), momentum (slopes speed it up downhill and slow it uphill, past its run speed up to top (section 16c)
 - `hero.pushing` †: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
 - `hero.slammed` †: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
+- `hero.slipHand` †: slipHand says which (1: the right, -1: the left (section 16g)
+- `hero.slipTime` †: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
 - `hero.stompBounce` †: hero.stompBounce sets it for good (section 16e)
 - `hero.stroke` †: Tiles: 'water' (it swims: less gravity, drag, a stroke on each jump, a leap out at the surface), 'rope' (up grabs it: climb hand over hand, jump off sideways), 'bars' (rising into them it hangs and travels under them (section 16c)
 - `hero.teetering` †: ... shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget .. (section 16c)
@@ -1176,10 +1181,13 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.dropMin` †: how deep a drop is an edge to it (8) (section 17g)
 - `mover.fidgetWait` †: seconds left alone before the first fidget (4) (section 17g)
 - `mover.grip`, `mover.traction` †: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
+- `mover.gripRest` †: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
+- `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail), does not let go at the first miss (section 19)
 - `mover.heldBy` †: so does the game, with thing.heldBy = null (section 17f)
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
 - `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
 - `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 17f)
+- `mover.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and the feet that .. (section 19)
 - `mover.landBySpeed` †: it lands as hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the roll (64) (section 17u)
 - `mover.landFrom`, `mover.landHand` †: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
 - `mover.offEdge` †: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
@@ -1197,8 +1205,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.sliding` †: A wall type says for itself where it should: { slope: 'e', slide: true } is a slide however gentle (a chute), and slide: false is never one (a stair) the slide sliding is true, and the rig's state says slideOn: 'seat' (beside today's sit) (section 17x)
 - `mover.slip` †: The rig's state says slip: 1 beside today's sit With the downhill slide (section 17x) slippery ground is steeper than it looks: the steepest grade it walks is steep times the grip, and its seat slides on further (section 17y)
 - `mover.slipDown`, `mover.slipped` †: The rig's state says slip meanwhile down at 1 it goes down: slipped is the seconds left of it (slipDown: .8), sat on the ground with no say, sliding on as far as the ground's grip lets it (slideGrip times it) (section 17y)
+- `mover.slipDrop`, `mover.slipTime` †: The first is a slip: one hand loses its hold for slipTime seconds (.45), on a wall the body drops slipDrop (4), and the hand slaps back on (section 19)
 - `mover.slipEase` †: hardly at all while it only speeds up the way it goes), and eases off (slipEase: 1.1 a second) as soon as it asks less: the stride saves it (section 17y)
 - `mover.slipGain` †: It grows while it asks the ground for more than the ground gives: the faster it goes and the harder it turns or brakes, the faster (slipGain: 2.2 a second at the most on ground with no grip (section 17y)
+- `mover.slipHand` †: slipHand says which meanwhile (1: the right, -1: the left (section 19)
 - `mover.steep` †: steep the steepest grade it walks, rise over run (.8: about 39 degrees) (section 17x)
 - `mover.stompBounce` †: hero.stompBounce sets it for good (section 17k)
 - `mover.swimFast` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17q)
