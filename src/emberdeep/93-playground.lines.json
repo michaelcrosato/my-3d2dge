@@ -566,7 +566,12 @@
     "playground.howto.yard.beams.3": "The third is lower still: he goes down on hands and knees, crawls through and gets up",
     "playground.howto.yard.beams.4": "The last is too low and stops him. Crouch under the second and let go: he stays low until he is out",
     "playground.say.head_bump": "Head bump",
-    "playground.now.ducking": "Ducking"
+    "playground.now.ducking": "Ducking",
+    "playground.sign.dive": "Under water: hold crouch",
+    "playground.howto.yard.dive.1": "Swim out and hold {key:crouch}: he goes under and down to the bed. Let go and he comes up by himself",
+    "playground.howto.yard.dive.2": "Under water {key:jump} held swims up, and a tap is a kick upward. The stick steers him as at the surface",
+    "playground.howto.yard.dive.3": "Toward the east shore the bed comes up in two shelves: under water each one stops him",
+    "playground.now.underwater": "Under water"
   },
   "notes": {
     "playground.title": "The name of the Playground, on its band at the top of the screen and as the place's name in the game: a walled yard and a side-on course where the player tries every move a hero can make, with each of the game's heroes, as the game plays him and with new moves.",
@@ -1132,7 +1137,12 @@
     "playground.howto.yard.beams.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move. One short line. Here: the third beam is at the height of his waist. The player only walks at it: the hero drops to a crawl by himself, passes under and stands again.",
     "playground.howto.yard.beams.4": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move. One short line. Here: two things. The fourth beam is at the height of his shin, too low to crawl under. And a hero who stops crouching while under a low beam does not stand up into it: he rises once he is clear.",
     "playground.say.head_bump": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what just happened to him. He jumped, or stood up, under a low beam and his head hit it.",
-    "playground.now.ducking": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: bending down as he passes under a low beam, still on his feet and at the same pace (not Crawling, which is on hands and knees)."
+    "playground.now.ducking": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: bending down as he passes under a low beam, still on his feet and at the same pace (not Crawling, which is on hands and knees).",
+    "playground.sign.dive": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard, in capitals, naming what to try there. Keep it short. Here: the west side of a pond. A swimmer who holds the crouch button goes down under the surface. \"crouch\" is the game's name for that button.",
+    "playground.howto.yard.dive.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: a pond deep enough to swim under. Holding the crouch key while afloat takes the hero below the surface, down to the bottom; released, he floats back up.",
+    "playground.howto.yard.dive.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: the controls while below the surface. The jump key held makes him rise, pressed once it is one strong upward stroke; the movement stick moves him sideways as when afloat.",
+    "playground.howto.yard.dive.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move. One short line. Here: the bottom of the pond rises in two steps toward the shallow side. A hero swimming along the bottom meets each step as a wall and has to rise to get over it.",
+    "playground.now.underwater": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: swimming below the surface of the pond (not Swimming, which is afloat at the surface)."
   },
   "max": {
     "playground.title": 14,
@@ -1289,6 +1299,7 @@
     "playground.gesture.hands_up": 12,
     "playground.sign.gestures": 24,
     "playground.sign.drill": 24,
-    "playground.sign.beams": 24
+    "playground.sign.beams": 24,
+    "playground.sign.dive": 24
   }
 }

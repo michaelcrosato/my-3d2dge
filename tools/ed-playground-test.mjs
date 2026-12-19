@@ -1119,6 +1119,36 @@ check(Math.abs(bm.jump.top - 8) < .05 && bm.jump.hit === 1 && bm.jump.rig > .5 &
 check(bm.low.h0 === 12 && bm.low.h1 === 26 && !bm.low.crouch && bm.low.bumps === 1 && bm.low.h2 === 26 && bm.low.h3 === 32 && !bm.low.c3, `a crouch let go under the second stays as low as the beam, with a bump, and he stands once he is out (${bm.low.h0}, ${bm.low.h1}, a second on ${bm.low.h2}, out ${bm.low.h3})`);
 check(bm.shot && await ev(() => __ed.PG.tools.held), 'under the third on hands and knees and time stopped: the picture is of the four beams, him under the third');
 await page.waitForTimeout(400); await shot('10-beams'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the beams\' picture');
+// the pond's depth (what E8 asks of the playground; the engine's 13e and 19i: under the water). From the west shore he swims out; crouch held
+// takes him under and down to the bed, 40 down; let go, he rises by himself and is afloat again; a press of jump under water is a kick upward.
+// Toward the east shore the bed comes up in two shelves, and under water each stops him until he has risen over it. (By the game's own steps)
+await station('dive');
+const dv = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, map = PG.inYard.map, C = n => n * 16 + 8, R = { on: M().swimUnder === true, deep: PG.pond.deep, row: [9, 10, 11, 12].map(c => map.depthAt(C(c), C(5))).join() };
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy);
+  g.setView('topdown');
+  // out from the shore, and under
+  I.hold('right', true); for (let i = 0; i < 600 && !(M().swimming && M().x > C(3)); i++) g.advance(1 / 120); I.hold('right', false); run(20); R.afloat = !!M().swimming && !(M().underwater > 0); const d0 = PG.pond.dives;
+  I.hold('crouch', true); R.said = []; for (let i = 0; i < 240; i++) { g.advance(1 / 120); if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); }
+  const st = M().rigState(); R.down = { z: M().z, dives: PG.pond.dives - d0, swim: !!st.swim, afloat: !!st.afloat, rz: st.z };
+  // let go: up by himself
+  I.hold('crouch', false); R.up = -1; for (let i = 0; i < 600 && R.up < 0; i++) { g.advance(1 / 120); if (!(M().underwater > 0)) R.up = i; } R.top = { z: M().z, swims: !!M().swimming };
+  // a kick: under again, let go, and a press of jump against a tenth of a second of rising by himself
+  I.hold('crouch', true); run(150); I.hold('crouch', false); run(2); const z0 = M().z; run(12); R.rise = M().z - z0; I.tap('jump'); const z1 = M().z; run(12); R.kick = M().z - z1; run(300);
+  // along the bed to the east: the first shelf stops him; risen over it and down again, the second
+  I.hold('crouch', true); run(200); I.hold('right', true); run(1300); R.shelf1 = { col: M().x / 16, z: M().z, v: sp() };
+  I.hold('crouch', false); for (let i = 0; i < 400 && M().x < C(10) - 2; i++) g.advance(1 / 120); I.hold('crouch', true); run(600); R.shelf2 = { col: M().x / 16, z: M().z, v: sp() };
+  I.hold('right', false); I.hold('crouch', false); run(300);
+  // for the picture: half way down off the west shore, time stopped
+  PG.spot('dive'); run(20); I.hold('right', true); for (let i = 0; i < 600 && !(M().swimming && M().x > C(4)); i++) g.advance(1 / 120); I.hold('right', false); I.hold('crouch', true); run(70); I.hold('crouch', false); R.shot = M().underwater > 10; g.setView('threequarter'); PG.tool('step');
+  return R; });
+const UW = await word('now.underwater'), d2 = v => (+v).toFixed(2);
+check(dv.on && dv.deep === 40 && dv.row === '40,26,14,0' && dv.afloat, `E8: the yard's deep water is ${dv.deep} deep and comes up in shelves toward the east shore (${dv.row}); from the west shore he swims out afloat`);
+check(Math.abs(dv.down.z + 40) < .5 && dv.down.dives === 1 && dv.said.includes(UW) && dv.down.swim && !dv.down.afloat && Math.abs(dv.down.rz + 40) < .5, `crouch held takes him under and down to the bed (${d2(dv.down.z)}); the yard says ${UW}, and his figure is told he swims with no surface, and how deep`);
+check(dv.up > 100 && dv.up < 400 && Math.abs(dv.top.z) < .01 && dv.top.swims, `let go, he rises by himself and is afloat again ${dv.up} steps on`);
+check(dv.kick > 4 && dv.kick > dv.rise * 2, `a press of jump under water is a kick upward: ${d2(dv.kick)} units in a tenth of a second, where letting go gives ${d2(dv.rise)}`);
+check(Math.abs(dv.shelf1.col - (10 - 5 / 16)) < .1 && dv.shelf1.v < 1 && Math.abs(dv.shelf1.z + 40) < .5 && Math.abs(dv.shelf2.col - (11 - 5 / 16)) < .1 && dv.shelf2.v < 1 && Math.abs(dv.shelf2.z + 26) < .5, `along the bed the first shelf stops him (column ${d2(dv.shelf1.col)}, ${d2(dv.shelf1.z)}); risen over it and down again he lies on it, and the second stops him (column ${d2(dv.shelf2.col)}, ${d2(dv.shelf2.z)})`);
+check(dv.shot && await ev(() => __ed.PG.tools.held), 'under the surface off the west shore and time stopped: the picture is of him below the water');
+await page.waitForTimeout(400); await shot('10-dive'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the dive\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
