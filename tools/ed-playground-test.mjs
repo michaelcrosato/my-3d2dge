@@ -46,7 +46,8 @@
 //      E5, at the bank: into the water feet first, in a clean dive, in a belly flop; G1, the kerb and the wire: a sprint trips
 //      up onto the kerb and goes on, a run stops at it, the wire trips a run from either side, a walk and a jump pass it, and off
 //      the drop garden's third top the landing is a stumble; G5, the coals, the brazier and the pool: hops from foot to foot
-//      at a run and a walk, no standing on them, a jump clear, on fire he runs and the pool puts him out)
+//      at a run and a walk, no standing on them, a jump clear, on fire he runs and the pool puts him out; G7, the swinging
+//      log: thrown down he lies and gets up, a press as he lands is the roll onto his feet, too soon it is spent)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -88,6 +89,10 @@
 //      eight by himself, the stick takes him back, sprint and the walk key set his pace; the ring and the four views
 //      give way to each other, and off the view is as it was; B draws him black, by the screen's own pixels; the
 //      menu's two rows; in the game version the ring turns and nobody runs him; the side course has the shape alone
+//   20. starting again at once (the bigger playground's third tool): Y puts him back at the reset point of the station he
+//      is at, or was last at; set from the menu's START AS rows he arrives at a walk, a run or a sprint with no key held,
+//      his breath spent or halved, on fewer hearts, a pot lifted, and none of it played for; the tool's pot breaks and
+//      comes back with the next start; no station, no start; on the side course the reset point alone
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -1004,6 +1009,35 @@ check(hot.alone.steps >= 355 && hot.alone.steps <= 362 && hot.alone.ran > 200, `
 check(hot.shot && await ev(() => __ed.PG.tools.held), 'time stopped at the top of a hop on the coals: the picture is of the bed, the brazier and the pool');
 await page.waitForTimeout(400); await shot('10-coals'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the coals\' picture');
 await ev(() => { __ed.PG.spot('coals'); __ed.game.setView('topdown'); }); await standing();
+// G7's station, the swinging log (what #408 asks of the playground; the yard's new body is made with breakfall: the engine's section 19f). The
+// log throws him down the way it goes: with nothing pressed he lands on his back, lies and gets up. A jump pressed a tenth of a second before he
+// lands is the roll back onto his feet; pressed as he is hit it is spent; the roll button rolls him the way the stick is held; and a jump pressed
+// once he lies there still gets him up quicker. (By the game's own steps, the log's swing begun anew each time)
+await station('log');
+const lg = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, L = PG.log, rel = () => { for (const k of ['right', 'left', 'up', 'down', 'sprint', 'walk', 'jump', 'dodge']) I.hold(k, false); };
+  g.setView('topdown');
+  // into(): from the reset point north into the swing, to stand in it. go(o): that, and a press o.jumpAt or o.dodgeAt steps after the hit, the stick held o.stick's way from the hit on: the steps he was in the
+  // air, whether the landing was a roll, the steps he lay, the step he had his feet and no move again, and where from where he was hit
+  const into = () => { rel(); PG.spot('log'); L.now.t = 0; L.now.on = false; for (let i = 0; i < 24; i++) g.advance(1 / 120); I.hold('up', true); };
+  const go = o => { into(); const R = { hit: -1, land: -1, up: -1, fell: false, lay: 0, said: [] }; let x0 = 0, y0 = 0;
+    for (let i = 0; i < 900 && R.up < 0; i++) { if (R.hit < 0 && M().y < L.at.y + 6) I.hold('up', false); if (R.hit >= 0) { const k = i - R.hit; if (o.stick) I.hold(o.stick, true); if (o.jumpAt === k) I.tap('jump'); if (o.dodgeAt === k) I.tap('dodge'); }
+      g.advance(1 / 120); const n = M(); if (R.hit < 0 && n.downed) { R.hit = i; x0 = n.x; y0 = n.y; } if (R.hit >= 0 && R.land < 0 && n.onGround) { R.land = i - R.hit; R.lx = n.x - x0; } if (n.breakfell) R.fell = true; if (R.land >= 0 && n.downed && n.onGround) R.lay++;
+      if (R.land >= 0 && n.onGround && !n.downed && !n.action && !(n.stun > 0)) { R.up = i - R.hit; R.ex = n.x - x0; R.ey = n.y - y0; } if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); }
+    rel(); return R; };
+  const R = { on: M().breakfall === true, none: go({}) }, T = R.none.land; R.jump = go({ jumpAt: T - 12 }); R.soon = go({ jumpAt: 2 }); R.west = go({ dodgeAt: T - 12, stick: 'left' }); R.north = go({ dodgeAt: T - 12, stick: 'up' }); R.late = go({ jumpAt: T + 20 }); R.hits = PG.log.hits; R.rolls = PG.log.rolls;
+  // for the picture: thrown down and in the air, time stopped a tenth of a second after the hit
+  into(); let k = -1; for (let i = 0; i < 400 && k < 12; i++) { if (k < 0 && M().y < L.at.y + 6) I.hold('up', false); g.advance(1 / 120); if (M().downed) k++; } rel(); R.shot = k >= 12 && !M().onGround; if (R.shot) { g.setView('threequarter'); PG.tool('step'); }
+  return R; });
+const WB = await word('say.breakfall');
+check(lg.on && lg.none.hit >= 0 && lg.none.land > 20 && !lg.none.fell && lg.none.lay > 100 && lg.none.up > 150 && Math.abs(lg.none.lx) > 20, `G7: the log throws him down the way it goes, ${Math.abs(lg.none.lx).toFixed(0)} units; nothing pressed, he lands on his back after ${lg.none.land} steps, lies ${lg.none.lay} and has his feet again ${lg.none.up} steps after the hit`);
+check(lg.jump.fell && lg.jump.lay === 0 && lg.jump.up < lg.none.up - 60 && lg.jump.said.includes(WB), `a jump pressed a tenth of a second before he lands: he rolls onto his feet (${WB}), up after ${lg.jump.up} steps and never on his back`);
+check(!lg.soon.fell && lg.soon.lay > 100, 'pressed as he is hit, too soon, the try is spent: he lands on his back as before');
+check(lg.north.fell && lg.north.ey < -20 && Math.abs(lg.north.ex - lg.north.lx) < 10 && lg.west.fell && lg.west.ex < lg.west.lx - 10, `the roll button as he comes down rolls him the way the stick is held: north ${(-lg.north.ey).toFixed(0)} units, or on west`);
+check(!lg.late.fell && lg.late.lay > 0 && lg.late.up < lg.none.up - 30, `and a jump pressed once he lies there still gets him up quicker, as it did (${lg.late.up} steps for ${lg.none.up})`);
+check(lg.hits === 6 && lg.rolls === 3, `the yard counts them: thrown down ${lg.hits} times, rolled out of ${lg.rolls}`);
+check(lg.shot && await ev(() => __ed.PG.tools.held), 'a tenth of a second after the log has hit him, time stopped: the picture is of him thrown, the log past him on its ropes');
+await page.waitForTimeout(400); await shot('10-log'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the log\'s picture');
+await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
@@ -1408,7 +1442,7 @@ await page.keyboard.press('Comma'); await page.keyboard.down('KeyD'); await page
 // the menu's rows, and what the tools keep
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, with the sheet on');
 let trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 17, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
+check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 18, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
 await shot('15-menu');
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'SLOW MOTION')[1](); }); await page.waitForTimeout(100);
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'START OVER')[1](); });
@@ -1692,6 +1726,57 @@ await page.waitForTimeout(600); await page.keyboard.press('KeyO'); await page.wa
 rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
 check(await ev(() => !__ed.PG.tools.ring && __ed.PG.tools.shade) && !rows.includes('CAMERA RING') && rows.includes('HIS OWN COLOURS'), 'the side course has one view and no ring (O says so); B blackens him there, and the menu has its row');
 await shot('19-side-shape'); await page.keyboard.press('KeyB'); await page.waitForTimeout(150);
+}
+// ---- 20. starting again at once (the bigger playground's third tool) ----
+console.log('\n20. starting again at once (the bigger playground)');
+await station('kerb');
+{
+// Y: back at the reset point of the station he is at
+await hold('KeyD', 500); const away = await body(); await page.keyboard.press('KeyY'); await page.waitForTimeout(200);
+const back = await ev(() => { const m = __ed.PG.inYard.mover, p = __ed.PG.spots.kerb; return { d: Math.hypot(m.x - p[0], m.y - p[1]), x0: p[0], last: __ed.PG.start.last, line: __ed.PG.start.line }; });
+check(away.x > back.x0 + 15 && back.d < 2 && back.last === 'kerb' && !back.line, `Y puts him back at the reset point of the station he is at (from ${away.at})`);
+// (the rest by the game's own steps, run at once and counted)
+const st = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, Y = () => PG.inYard, R = {}, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy);
+  // how he arrives: at the pace chosen on the step he is put there, no key held, the way the station faces
+  R.pace = []; for (const i of [1, 2, 3]) { PG.startAs('pace', i); PG.again(); run(1); const v1 = sp(); run(40); R.pace.push({ v1, v: sp(), going: PG.start.going, east: M().x - PG.spots.kerb[0] }); }
+  PG.again(); R.kerb = null; for (let i = 0; i < 200; i++) { g.advance(1 / 120); if (M().stumbled && !R.kerb) R.kerb = M().stumbled; } R.line = PG.start.line;   // (arriving at a sprint, the kerb trips him with no key held)
+  PG.again(); run(20); I.hold('left', true); run(3); R.stick = !PG.start.going; I.hold('left', false);
+  // his breath, his hearts and his hands
+  PG.startAs('pace', 0); PG.startAs('breath', 2); PG.startAs('hearts', 2); PG.startAs('hands', 1); PG.again();
+  R.as = { stamina: M().stamina, hearts: Y().hp.n, limp: M().limp, holding: !!M().holding, mine: M().holding === Y().pots[3], going: PG.start.going, line: PG.start.line };
+  run(80); R.lifted = !M().lifting && !!M().holding;
+  I.tap('attack'); run(150); R.thrown = { holding: !!M().holding, gone: Y().pots[3].gone > 1e8, three: Y().pots.slice(0, 3).every(q => q.gone <= 0) }; PG.again(); run(2); R.again = !!M().holding && Y().pots[3].gone <= 0;
+  PG.startAs('breath', 1); PG.again(); R.half = M().stamina / M().staminaMax;
+  for (const k of ['breath', 'hearts', 'hands', 'pace']) PG.startAs(k, 0); PG.again(); R.plain = { full: M().stamina === M().staminaMax, hearts: Y().hp.n, holding: !!M().holding, line: PG.start.line };
+  // away from every sign, Y goes back to the station he was last at
+  Object.assign(M(), { x: 700, y: 456, vx: 0, vy: 0 }); run(30); g.advance(1 / 120, { draw: true }); R.far = { station: PG.station, last: PG.start.last }; R.far.ok = PG.again(); R.far.d = Math.hypot(M().x - PG.spots.kerb[0], M().y - PG.spots.kerb[1]);   // (the station he is at is read as the frame is drawn)
+  return R; });
+check(st.pace[0].v1 > 25 && st.pace[0].v1 < 50 && st.pace[1].v1 > 80 && st.pace[1].v1 < 90 && st.pace[2].v1 > 118 && st.pace.every(q => q.going && q.east > 5 && Math.abs(q.v - q.v1) < 12), `set to arrive at a walk, a run or a sprint he is at that pace on the step he is put there, no key held (${st.pace.map(q => q.v1.toFixed(0)).join(', ')} units a second), and goes on the way the station faces`);
+check(st.kerb === 'curb' && st.line === 'STARTS: ARRIVES: AT A SPRINT', `so at the kerb, arriving at a sprint, it trips him with no key held; the label says how he starts (${st.line})`);
+check(st.stick, 'a touch of the stick and he is the player\'s again');
+check(st.as.stamina === 0 && st.as.hearts === 1 && st.as.limp === 1 && st.as.holding && st.as.mine && st.lifted && st.as.line === 'STARTS: BREATH: SPENT, HEARTS: 1, LIMPING, HANDS: A POT', `his breath spent, on his last heart and limping, a pot lifted: each as set, none played for (${st.as.line})`);
+check(!st.thrown.holding && st.thrown.gone && st.thrown.three && st.again, 'thrown, the tool\'s pot breaks and stays gone, the yard\'s own three where they were; started again, it is in his hands again');
+check(Math.abs(st.half - .5) < .01 && st.plain.full && st.plain.hearts === 3 && !st.plain.holding && !st.plain.line, 'half a breath is half; and with all four as a visit begins he starts whole, his hands empty, the label saying nothing');
+check(st.far.station === null && st.far.last === 'kerb' && st.far.ok && st.far.d < 2, 'away from every sign, Y goes back to the station he was last at');
+// the menu: START AS, its rows each their next choice at a press, and the start itself
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for START AS');
+let rows = await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /^START AS/.test(r[0]))[1](); return __ed.PG.pauseRows().map(r => r[0]); });
+check(await ev(() => __ed.PG.start.sub === 'start') && rows.join(' | ') === 'BACK | BREATH: FULL | HEARTS: 3 | HANDS: EMPTY | ARRIVES: STANDING | START AGAIN HERE', `the menu's START AS row opens its own six (${rows.join(' | ')})`);
+await ev(() => { const R = __ed.PG.pauseRows(); R[4][1](); __ed.PG.pauseRows()[4][1](); }); rows = await ev(() => __ed.PG.pauseRows().map(r => r[0])); await page.waitForTimeout(300); await shot('20-start-as');
+check(rows[4] === 'ARRIVES: AT A RUN' && await ev(() => __ed.UI.isOpen('pause')), 'a press of a row is its next choice, the menu still open (pressed twice: ARRIVES: AT A RUN)');
+await ev(() => { __ed.PG.pauseRows()[0][1](); }); rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(rows.length > 10 && rows.some(q => /^START AS/.test(q)) && await ev(() => __ed.PG.start.sub === null && /^START AS/.test(__ed.PG.pauseRows()[__ed.UI.focus][0])), 'BACK is the menu\'s own rows again, the START AS row lit');
+const go = await ev(() => { const PG = __ed.PG, R = PG.pauseRows(); R.find(r => /^START AS/.test(r[0]))[1](); const S = PG.pauseRows(); S[S.length - 1][1](); const m = PG.inYard.mover; return { shut: !__ed.UI.isOpen('pause'), d: Math.hypot(m.x - PG.spots.kerb[0], m.y - PG.spots.kerb[1]), v: Math.hypot(m.vx, m.vy), going: PG.start.going }; });
+check(go.shut && go.d < 4 && go.v > 80 && go.going, `START AGAIN HERE shuts the menu and starts him, at a run as set (${go.v.toFixed(0)})`);
+await ev(() => { __ed.PG.startAs('pace', 0); __ed.PG.again(); }); await page.waitForTimeout(200);
+check(await ev(() => __ed.PG.start.sub === null), 'and the menu shut, its next opening is its own rows');
+// a visit's start, by no station that has a reset point: Y says so and leaves him
+await open('playground/yard/wanderer/new'); const none = await ev(() => { const PG = __ed.PG, m = PG.inYard.mover, x = m.x, y = m.y, ok = PG.again(); return { ok, moved: Math.hypot(PG.inYard.mover.x - x, PG.inYard.mover.y - y), last: PG.start.last }; });
+check(none.ok === false && none.moved === 0 && none.last === null, 'at a visit\'s start, by no station with a reset point, Y says so and leaves him where he is');
+// the side course: Y is the reset point alone, and the menu has no START AS
+await open('playground/side/wanderer/hill'); await page.waitForTimeout(300); const sx = await ev(() => __ed.PG.onSide.hero.x); await hold('KeyD', 500); const sx1 = await ev(() => __ed.PG.onSide.hero.x); await page.keyboard.press('KeyY'); await page.waitForTimeout(250);
+const side = await ev(() => ({ x: __ed.PG.onSide.hero.x, rows: __ed.PG.pauseRows().map(r => r[0]) }));
+check(sx1 > sx + 10 && Math.abs(side.x - sx) < 2 && !side.rows.some(q => /^START AS/.test(q)), 'on the side course Y puts him back at the station\'s reset point, and the menu has no START AS');
 }
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
