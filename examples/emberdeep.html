@@ -4032,7 +4032,7 @@
     "playground.help.sprint": "Sprint (a trigger: as hard as it is pressed)",
     "playground.help.crouch": "Crouch; moving, crawl",
     "playground.help.roll": "Roll",
-    "playground.help.jump": "Jump",
+    "playground.help.jump": "Jump: a tap hops, a hold jumps higher",
     "playground.help.double": "Double jump: jump again just as you land",
     "playground.help.triple": "Triple jump: a third, at a run",
     "playground.help.long": "Long jump: at a run, crouch, then jump",
@@ -52269,7 +52269,7 @@ if(!vill.met&&dv<40&&mover.onGround){vill.met=true
 vill.waveT=1.5
 if(CLIPS)vill.rig.clips.play("Wave_Hello",{speed:1.5,fade:.2,out:.3})}vill.waveT=Math.max(0,vill.waveT-dt)
 vill.facing=E.approachAng(vill.facing,dv<60||talking?Math.atan2(mover.y-vill.y,mover.x-vill.x):vill.home,dt*(talking?8:4))
-vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"]})
+vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"],cut:.45})
 m.facing=f||0
 m.step=m.stepDown=3
 m.tire.climb=36
@@ -52734,7 +52734,7 @@ mover.climbAny=!!mover.wall||mover.x>CLIFF.x0&&mover.x<CLIFF.x1&&mover.y>CLIFF.y
 mover.glide=mover.x>=GLIDE_X
 mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
 {const aim=bow.st==="draw"||bow.st==="loose",m=aim&&I.move(),gd=aim&&game.view.screenDirToGround(m[0],m[1]),f=1-.45*bow.k
-mover.update(dt,map,find||hardT>0?{move:find&&find.walk||[0,0],jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:aim?{move:[gd[0]*f,gd[1]*f],sprint:0,jumpPressed:I.pressed("jump")}:I)}if(RC){const K=RC
+mover.update(dt,map,find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:aim?{move:[gd[0]*f,gd[1]*f],sprint:0,jump:I.down("jump"),jumpPressed:I.pressed("jump")}:I)}if(RC){const K=RC
 if(mover.hurt&&!mover.downed&&!mover.swimming&&!mover.action&&!mover.trick&&!mover.holding&&!(mover.stun>0)){K.play("Land_Three_Point",{at:.55,fade:.05,out:.3})
 hardT=.38
 mover.vx*=.3

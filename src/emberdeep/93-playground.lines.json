@@ -305,7 +305,7 @@
     "playground.help.sprint": "Sprint (a trigger: as hard as it is pressed)",
     "playground.help.crouch": "Crouch; moving, crawl",
     "playground.help.roll": "Roll",
-    "playground.help.jump": "Jump",
+    "playground.help.jump": "Jump: a tap hops, a hold jumps higher",
     "playground.help.double": "Double jump: jump again just as you land",
     "playground.help.triple": "Triple jump: a third, at a run",
     "playground.help.long": "Long jump: at a run, crouch, then jump",

@@ -1,7 +1,7 @@
 // The Gallery's playground (src/emberdeep/93-playground.js) and its two reels (92-gallery.js): every hero in both versions
 // and both places, as a person would try them, on a laptop and on a phone.
 //   1. #playground opens the yard in the new version with the chosen hero's own body: it moves by the keys, jumps and
-//      swings, and the world draws him where the new version's body is; E (a pad's Y) is use (a chest opens), J the
+//      swings (a tap of jump a hop, a hold the full jump), and the world draws him where the new version's body is; E (a pad's Y) is use (a chest opens), J the
 //      sword, and a quick full turn of the stick twirls (the twirl has no face button of its own)
 //   2. G turns the yard to the game version: the game's own hero code moves him (his keys, a skill, the dodge) among
 //      training dummies, by the keys the player chose in Settings > Controls; G turns it back, and the body comes in
@@ -99,6 +99,17 @@ check(Math.abs(s.mx - x0) > 8 && Math.abs(s.x - s.mx) < 1.5, `D moves the body, 
 await page.keyboard.press('Space');
 check(await until(() => __ed.PG.inYard.mover.z > 2, null, 'a jump'), 'Space jumps');
 await until(() => __ed.PG.inYard.mover.onGround, null, 'landing');
+// a jump as high as its button is held (the plan's C5, the body's cut): a tap hops, a hold is the full jump. Each from
+// a stand, a moment after the last has landed (pressed as one lands, a jump is the chain's next)
+const jumpTop = async ms => {
+  await until(() => __ed.PG.inYard.mover.onGround, null, 'on the ground'); await page.waitForTimeout(500);
+  await ev(() => { const w = window.__top = { z: 0, on: true }; (function look() { w.z = Math.max(w.z, __ed.PG.inYard.mover.z); if (w.on) requestAnimationFrame(look); })(); });
+  await hold('Space', ms); await page.waitForTimeout(120); await until(() => __ed.PG.inYard.mover.onGround, null, 'landing');
+  return ev(() => { window.__top.on = false; return window.__top.z; });
+};
+const hop = await jumpTop(30), full = await jumpTop(600);
+check(hop > 3 && full > 30 && hop < full * .6, `a tap of jump is a hop and a hold the full jump (${hop.toFixed(1)} and ${full.toFixed(1)} units up)`);
+await page.waitForTimeout(400);
 await page.keyboard.press('KeyJ');
 check(await until(() => !!__ed.PG.inYard.blade.state, null, 'a cut'), 'J cuts with the sword');
 // E (a pad's Y) is use: the chest in front of him opens; J by it is the sword still
