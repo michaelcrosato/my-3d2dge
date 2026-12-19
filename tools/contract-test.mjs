@@ -34,6 +34,9 @@
 //   advice         a mistake that would pass in silence gets a word in the console, once: an option misspelled or none, a
 //                  value no list has, a wrong intent, scene key or drawing option; and a game's own fields on a body, a
 //                  scene or a state get none (the full edition's, section 1c)
+//   for a test     place() puts each body somewhere with nothing left of what it did; hold('move', [x, y]) is the stick, and
+//                  view.groundDirToScreen the push that walks a hero east in any ground view; a wall type with no colors has
+//                  its materials' own (the full edition's)
 //   audio          audio.duck(on) is public
 //   third person   E.sees, E.hears, maps built in code (fill, setFloor) and r.marker's edge arrow on both editions; on the
 //                  full one E.Mover climbs, vaults, leaps a gap, hops down, rolls, takes fall damage and jumps once a press,
@@ -110,7 +113,7 @@ for (const [ed, file] of EDITIONS) {
   lifecycle(E, ed);
   seesAndMaps(E, ed);
   traps(E, ed);
-  if (ed === 'full') advice(ed, file);
+  if (ed === 'full') { advice(ed, file); forTests(E, ed); }
   if (ed === 'full') thirdPerson(E, ed);   // (the rest of the kit is the full engine's)
   if (ed === 'full') motion(E, ed);   // (M1's sections are the full engine's)
   if (ed === 'full') traversal(E, ed);   // (and M5's moves)
@@ -134,8 +137,31 @@ function traps(E, ed) {
   check(`${ed}: start({ boot: false }) is no boot: go() changes the scene`, g.sceneName === 'b' && steps > 50, g.sceneName + ' ' + steps);
   const was = g.settings.volume; g.settings.set('volume', .2); g.settings.set('music', .3); g.settings.reset('volume');
   check(`${ed}: settings.reset('volume') is that one, reset('Sound') the group`, g.settings.volume === was && g.settings.music === .3 && (g.settings.reset('Sound'), g.settings.music !== .3), g.settings.volume + ' ' + g.settings.music);
+  E.lang.load({ lines: { 'hud.lives': { one: '{count} life', other: '{count} lives' } } }); const plain = E.t('hud.lives', { count: 2 }); E.lang.load({ lines: { language: 'en', lines: { 'hud.lives': 'Lives: {count}' } } });
+  check(`${ed}: E.lang.load takes a map of lines, or the page's whole block`, plain === '2 lives' && E.t('hud.lives', { count: 2 }) === 'Lives: 2', plain); E.lang.load({ lines: {} });
   const got = [], ctx = { set fillStyle(v) { got.push(v); }, get fillStyle() { return ''; }, fillRect() {}, globalAlpha: 1 };
   E.px.rect(ctx, 0, 0, 2, 2, [90, 80, 70, .2]); check(`${ed}: a floor's color with its glow paints as the color`, got[0] === '#5a5046', got.join());
+}
+
+// what a test of a game needs: a body put at a check's start, the stick pushed a way over the ground
+function forTests(E, ed) {
+  const rows = ['############', '#..........#', '#..BB......#', '#..BB......#', '#..........#', '############'], map = new E.TileMap({ rows, legend: { '#': 1, B: 2 }, types: { 1: { h: 90, face: 'brick', roof: 'grass' }, 2: { h: 60 } } });
+  const m = new E.Mover({ x: 24, y: 24, climbAny: true, climbMax: 30, acrobatics: true, grab: true, swim: true }), pot = new E.Body({ x: 30, y: 24, r: 4, h: 8 });
+  const quiet = b => b.vx === 0 && b.vy === 0 && b.vz === 0 && b.onGround && !b.wall && !b.trick && !b.action && !b.holding && !b.downed && !(b.stun > 0) && !(b.mercy > 0);
+  const doing = [() => m.knock(0, { down: true }), () => m.play('roll', { dir: 0, dist: 30 }), () => { m.take(pot, 40); for (let i = 0; i < 50; i++) m.update(1 / 60, map, {}); }, () => { m.update(1 / 60, map, { jumpPressed: true }); m.update(1 / 60, map, {}); m.dive(0); }, () => { m.place(42, 40, 0); for (let i = 0; i < 40; i++) m.update(1 / 60, map, { move: [1, 0], jumpPressed: i === 2 }); }];
+  const left = doing.map((d, i) => { m.place(24, 24, 0); pot.place(30, 24); d(); m.place(64, 40, 60); const ok = quiet(m) && m.z === 60; m.update(1 / 60, map, {}); return ok && m.z === 60 && !m.fell && m.onGround ? null : i; }).filter(x => x !== null);
+  check(`${ed}: Mover.place puts it on a roof, whatever it was doing`, !left.length, 'after ' + left.join());
+  const L = new E.PlatformMap({ rows: ['      ', '      ', '      ', '######'], legend: { '#': 1 }, types: { 1: {} } }), p = new E.Platformer({ x: 20, z: 16, acrobatics: true });
+  p.swingFrom(30, 60); p.update(1 / 60, L, {}); p.knock(1, { down: true }); p.place(60, 16); p.update(1 / 60, L, {});
+  check(`${ed}: Platformer.place, the same`, Math.abs(p.x - 60) < .01 && p.z === 16 && p.onGround && !p.swinging && !p.downed && p.vx === 0, JSON.stringify([p.x, p.z, p.onGround, !!p.swinging, p.downed, p.vx]));
+  const open = new E.TileMap({ w: 30, h: 30, types: {} }), off = [];
+  for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) for (const [dx, dy] of [[1, 0], [0, 1], [-.6, .8]]) {
+    const g = new E.Game({ headless: true, view, input: 'THIRDPERSON' }), h = new E.Mover({ x: 240, y: 240 }); g.start({ update(dt) { h.update(dt, open, g.input); }, draw() {} });
+    g.input.hold('move', g.view.groundDirToScreen(dx, dy)); g.advance(1); const a = Math.atan2(h.y - 240, h.x - 240), far = Math.hypot(h.x - 240, h.y - 240); g.input.hold('move', false); g.advance(.5); const x = h.x; g.advance(.2);
+    if (Math.abs(E.angDiff(a, Math.atan2(dy, dx))) > .01 || far < 40 || h.x !== x) off.push([view, dx, dy, a.toFixed(2), far | 0].join(' '));
+  }
+  check(`${ed}: hold('move', view.groundDirToScreen(dx, dy)) walks that way over the ground in every ground view, and lets go`, !off.length, off.join('; '));
+  check(`${ed}: a wall type with no colors has its materials' own, or the plain wall's`, map.types[1].side === E.MATERIALS.brick.color && map.types[1].top === E.MATERIALS.grass.color && /^#/.test(map.types[2].side) && /^#/.test(map.types[2].top), JSON.stringify(map.types));
 }
 
 // a word for what would pass in silence (section 1c): each mistake on an engine of its own, as each is said once
