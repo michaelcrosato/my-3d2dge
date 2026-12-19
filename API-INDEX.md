@@ -1,6 +1,6 @@
 # my-3D2dge API index (v0.181.0)
 
-Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
+Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `quick-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
 **Real 3D is not here:** `E.World3D` and its names (`world.hero`, `world.camera`: a three.js and Rapier world under a game) are in the 3D engine's header, the 3D manual: `engine/my-3d2dge-3d.js` in the repository, `dist/my-3d2dge-3d.js` built. Grep it as you grep this.
 
@@ -63,34 +63,34 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 418 Particles; E.Particles: game.particles
 - 439 Renderer; r
 - 487 Game; E.Game: game
-- 601 Standard features; settings, fullscreen
-- 618 10c. Boot
-- 623 10e. Paths; E.Path: path
-- 633 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 718 11c. Actions; E.Action: action
-- 746 Blob rig; E.Blob: blob
-- 766 Tile map; E.TileMap: map
-- 837 Materials
-- 858 Flow field; E.FlowField: flow
-- 876 Texture helpers for floortex functions
-- 887 Platform map; E.PlatformMap: level
-- 921 Platformer; E.Platformer: hero
-- 977 Body; E.Body: body
-- 1000 17c. Mover; E.Mover: mover
-- 1108 17d. Perception; E.Suspicion: suspicion
-- 1125 Bullets; E.Bullets: shots
-- 1145 Audio; game.audio
-- 1179 Backdrops; E.Backdrop: backdrop
-- 1187 21c. Props
-- 1192 21e. Shapes
-- 1204 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1310 21d. Shell; E.Shell: shell
-- 1339 Gpu lighting (webgpu); game.gpu
-- 1360 Sessions
-- 1370 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1405 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1411 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1420 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 613 Standard features; settings, fullscreen
+- 630 10c. Boot
+- 635 10e. Paths; E.Path: path
+- 645 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 733 11c. Actions; E.Action: action
+- 761 Blob rig; E.Blob: blob
+- 781 Tile map; E.TileMap: map
+- 853 Materials
+- 874 Flow field; E.FlowField: flow
+- 892 Texture helpers for floortex functions
+- 903 Platform map; E.PlatformMap: level
+- 937 Platformer; E.Platformer: hero
+- 1035 Body; E.Body: body
+- 1058 17c. Mover; E.Mover: mover
+- 1226 17d. Perception; E.Suspicion: suspicion
+- 1243 Bullets; E.Bullets: shots
+- 1263 Audio; game.audio
+- 1297 Backdrops; E.Backdrop: backdrop
+- 1305 21c. Props
+- 1310 21e. Shapes
+- 1322 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1428 21d. Shell; E.Shell: shell
+- 1457 Gpu lighting (webgpu); game.gpu
+- 1478 Sessions
+- 1488 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1523 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1529 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1538 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -105,7 +105,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 1. Math
 
-- `E.HEIGHTS: eye, chest, level, step`: the numbers of THE HEIGHT RULES, which collision, standing, sight, reach, navigation and drawing all read (API.md, "Heights", and the API index's head give the rules), in world units above a body's feet. The defaults fit a size-1.3 Humanoid; a body's own eye and chest override these (crouching lowers them)
+- `E.HEIGHTS: eye, chest, level, step`: the numbers of THE HEIGHT RULES, which collision, standing, sight, reach, navigation and drawing all read (section 13's header gives the rules), in world units above a body's feet. The defaults fit a size-1.3 Humanoid; a body's own eye and chest override these (crouching lowers them)
 - `E.V3`: small 3D vector helpers on [x, y, z] arrays
 - `E.V3.add(a, b)`: a + b
 - `E.V3.dot(a, b)`: dot product
@@ -452,7 +452,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.bw`: the buffer's width (W + 2: a pixel of margin each side for the sub-pixel camera)
 - `r.ctx`: the low-resolution buffer's 2D context: draw on it with E.px
 - `r.decal(fn, o)`: draw on the floor before the queue. opts.emissive (0..1) makes it glow under GPU lighting
-- `r.glowDisc(g, cx, cy, rad, color, a)`: glow halo from a cache: additive light rings (alpha style) or a dithered disc (dither style). a = 0..1 strength
+- `r.glowDisc(g, cx, cy, rad, color, a)`: a glow drawn at once, in screen pixels, inside a queue or an overlay: r.glowDisc(g, px, py, radius, color, a), a 0..1; a world point's pixel is r.w(x, y, z). From a cache: additive light rings (alpha style) or a dithered disc (dither style)
 - `r.groundArc(x, y, r0, r1, a0, a1, color, alpha = 1, z = 0, g = this.tgt)`: a band of a ring on the ground from radius r0 to r1 and angle a0 to a1 (radians): melee telegraphs, sight cones
 - `r.groundDisc(x, y, rad, color, alpha = 1, z = 0)`: a dithered disc lying on the ground (radius in world units, z its height): shadows, auras, area attacks
 - `r.groundPts(x, y, rad, n = 18, z = 0)`: n screen points round a circle of radius rad on the ground at (x, y), height z: the outline of a ring or a fan
@@ -553,7 +553,19 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.baseView` †: the chosen view without zoom and turn
 - `game.bootError = null`: the error a boot step failed with (the game did not start), or null
 - `game.booted`: a promise of the game once its boot (start's boot option, section 10c) has run and it has started: await it in a test whose boot steps return promises
-- `game.cam`: camera. smooth = seconds of lag; bounds(view) = clamp rect; room = [w, h] world units for screen-by-screen rooms; moving = sliding between rooms; offset = [dx, dy] screen pixels from the screen's centre to where the focus sits (above a phone's touch buttons: [0, -40]); x, y: the camera's position in projected pixels (its top-left corner); vx, vy: how fast it is moving there; tx, ty, tz: the world point it is following (focus sets it); snap: true makes it jump there at the next step instead of gliding (a new level, a teleport); window: [w, h] screen pixels, a dead zone round the focus it moves in before the camera follows (Super Mario World's; [48, 0] for sideways only); snapY: true follows a followed body's height only when it lands (onGround) or nears the screen's edge (side-scrollers); frame(targets, { margin: 24, zoom: [min, max] or false }) keeps every one of them (anything with x, y, z) in view, centered between them and zoomed out (no further than min) when they spread apart, until frame(null)
+- `game.cam`: camera
+- `game.cam.x`, `game.cam.y`: the camera's position in projected pixels (its top-left corner)
+- `game.cam.vx`, `game.cam.vy`: how fast it is moving there
+- `game.cam.tx`, `game.cam.ty`, `game.cam.tz`: the world point it is following (focus sets it)
+- `game.cam.smooth`: seconds of lag
+- `game.cam.bounds`: clamp rect
+- `game.cam.snap`: true makes it jump there at the next step instead of gliding (a new level, a teleport)
+- `game.cam.room`: [w, h] world units for screen-by-screen rooms
+- `game.cam.moving`: sliding between rooms
+- `game.cam.offset`: [dx, dy] screen pixels from the screen's centre to where the focus sits (above a phone's touch buttons: [0, -40])
+- `game.cam.window`: [w, h] screen pixels, a dead zone round the focus it moves in before the camera follows (Super Mario World's; [48, 0] for sideways only)
+- `game.cam.snapY`: true follows a followed body's height only when it lands (onGround) or nears the screen's edge (side-scrollers)
+- `game.cam.frame`: keeps every one of them (anything with x, y, z) in view, centered between them and zoomed out (no further than min) when they spread apart, until frame(null)
 - `game.debug = null`: a game's own handle for tools and tests: game.debug = { snapshot() { return {...} }, teleport(x, y, z) {...} }. tools/check.mjs prints snapshot() and tools/replay.mjs logs it at the end
 - `game.disposed = true`: true after dispose()
 - `game.drawEvery = 1`: 1, or 2 while a fast display (a 120 Hz phone) refreshes quicker than the game can draw (a frame's cost, or refreshes missed: its GPU behind): every other refresh is drawn, evenly, instead of random ones missed (the updates still run every refresh). The player's Frame rate setting (game.settings.frameRate: 'auto', '60', 'full') can fix it at 2 or 1
@@ -707,6 +719,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `rig.t`: seconds of its own clock (idle breathing, blinks)
 - `rig.trail = []` †: recent points of the blade (or fist) tip, for the swing's smear
 - `rig.x = 0`, `rig.y = 0`, `rig.z = 0`: where its feet are (from the last update)
+- `rig.action`: Mocap.action(set, clip, o) makes an entry out of a clip mask what of the figure it moves: 'all' (or left out), 'upper', 'arm' (the side's), 'armL', 'armR', 'head' side 1 or -1: the hand it uses (the play's option wins) fade .06, out .1 seconds .. (section 11c)
+- `rig.clips` †: Captured motion plays over it: clips (its player, once Mocap.drive(rig, set) has given it a set: rig.clips.play(name), docs/CLIPS.md) (section 11)
+- `rig.mocapTilt`: mocapTilt (the clip's body and head frames, 3x3, or null): how the player turns it over with the clip (section 11)
 - `E.MOVES: slash, backslash, overhead, rising, thrust, spin, plunge, twohand, jab, cross, hook, uppercut, haymaker, elbow, ... (24)`: a library of named attacks with timing and body motion (anticipation, lunge, step, twist, hop). new E.Attack('overhead'), new E.Attack('thrust', { reach: 10 }), new E.Combo(['jab', 'cross', 'hook', 'uppercut']) rig.update(dt, { ..., attack: E.move('roundhouse', .5) }) // any move at any moment, for previews and cutscenes The same move works on every build and in every view: heights are relative to the shoulders (rel: true), reaches scale with arm length, and horizontal swings turn into screen-plane swings in side views. A move's spec fields:
 - `E.MOVES { a0, a1, z0, z1 }`: a0 / a1 angles (+ = the right side, or up in the screen plane), z0 / z1 heights
 - `E.MOVES { reach, r0, r1, hand, plane, blade }`: reach, or r0 / r1 (an extending thrust); hand: 'R' | 'L' | 'both', plane: 'side' (always vertical), blade: 0 (no trail)
@@ -833,6 +848,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.spawns`: spawn points from the ASCII rows: { tag, ch, cx, cy, x, y, z } (x, y = cell center)
 - `map.types`: the wall types by id ({ h, top, side, face, roof, cut, ... })
 - `map.version = 0`: counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild
+- `map.solids` †: ... body will stand paths a flow field links a slope to the cells at its foot and its head, and to a slope beside it solids a solid shape finds no footing on a slope (solidFits) drawing its block is a wedge in every view: its top by t.top and t.roof, .. (section 13c)
 
 ## 13b. Materials
 
@@ -875,10 +891,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 15. Texture helpers for floortex functions
 
-- `E.tex`: floor textures for a TileMap's floorTex(x, y), each giving [r, g, b] at a world point; as materials too: floorMat: 'grass'
+- `E.tex`: floor textures for a TileMap's floorTex(x, y), each giving [r, g, b] at a world point; as materials too: floorMat: 'grass'. Each has colors of its own, and takes yours as hex colors: E.tex.grass(x, y, { base: '#4a7a3a' })
 - `E.tex.checker(x, y, o = {})`: checkerboard tiles (castle floors, bonus rooms). o: { a, b, size }
 - `E.tex.dirt(x, y, o = {})`: dirt, sand or snow: base color with soft noise and specks. o: { base, dark, light }
-- `E.tex.flagstone(x, y, pal, size = 16)`: stone flagstones with running-bond rows. pal: {stones:[hex..], mortar, hi, lo, speck}
+- `E.tex.flagstone(x, y, o = FLAG_PAL, size = 16)`: stone flagstones in running-bond rows. o: { stones: [a few], mortar, hi, lo, speck } colors; size: a stone's (16)
 - `E.tex.grass(x, y, o = {})`: grass with darker tufts and a few flowers. o: { base, dark, light, flower } hex colors
 - `E.tex.plain(x, y, o = {})`: plain color with light noise, for roads, carpets and space floors. o: { base, amount }
 - `E.tex.planks(x, y, o = {})`: wooden floor boards running along x. o: { base, dark, line }
@@ -973,6 +989,48 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.wallSlide = 70`: the slowest fall against a wall
 - `hero.x = 0`, `hero.z = 0`: its feet's position (side view: x right, z up)
 - `hero.y = 0`: its depth (0)
+- `hero.acrobatics` †: acrobatics (true: all of them (section 16c)
+- `hero.bonked`, `hero.jumpN`, `hero.skidding`, `hero.trick` †: a wall met at speed knocks it back (bonked) trick names the move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed (section 16c)
+- `hero.chainBoost`, `hero.diveSpeed`, `hero.longSpeed`, `hero.slamSpeed`, `hero.slideGrip` †: Its numbers: chainBoost ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300) (section 16c)
+- `hero.charge` †: With momentum, down is the roll and the charge: the long jump and the backflip are the other bodies' (section 16c)
+- `hero.climbUp`, `hero.clinging`, `hero.crouching`, `hero.rolling`, `hero.splash`, `hero.sprung`, `hero.swimming` †: State for the rig and the game: crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash (section 16c)
+- `hero.crashed` †: A thrown E.Platformer flies on that speed until it lands or meets a wall: crashed is its thrower, that one step (section 16c)
+- `hero.crawlSpeed`, `hero.pump`, `hero.swimSpeed` †: Numbers: crawlSpeed (a share of its run: .45), swimSpeed (run * .7), pump (how hard the stick drives a swing: 4) (section 16c)
+- `hero.crouch`, `hero.ledge`, `hero.wallCling` †: Options: crouch (down crouches into a box half as tall: crawl under a gap), ledge (catch a ledge falling past it: hang, climb up with up or jump, drop with down), wallCling (hold onto a wall pressed in the air (section 16c)
+- `hero.falling`, `hero.landedHard` †: after a long fall it flails (falling: seconds) and lands in a crouch (landedHard: true that step (section 16c)
+- `hero.fidget` †: { fidget: false } leaves one out) has the body show what it is doing besides moving (section 16c)
+- `hero.fidgetWait` †: seconds before the first, 4) (section 16c)
+- `hero.grab` †: A lookAt of the game's wins: hero.rigState({ lookAt: coin }) grab (true (section 16c)
+- `hero.gripRest` †: a second while a hand is off, or within gripRest seconds (3) of the last slip, knocks it off (section 16g)
+- `hero.gripSlip` †: the side views' body, holding on by its hands (a lip, a wall it clings to, a ladder, a rope, bars), does not let go at the first hit, as the ground views' does not (section 19, by the same names) (section 16g)
+- `hero.ground` †: stomped is 'stomp' or 'slam' on that step, and stompN counts the things stomped since it last stood on the ground (a combo's score) (section 16e)
+- `hero.hardFall` †: the seconds that takes, .7) wall a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and its jump off the wall kicks away instead of flinching head its head has a life of its own (section .. (section 16c)
+- `hero.heldBy` †: The thing has heldBy while it is held (and is not solid: leave it among the body's solids) and thrown once it is thrown (section 16c)
+- `hero.hitCeiling`, `hero.onOneWay` †: What level.move says of it each step, as of any box it moves: hitCeiling, bumped, onOneWay (it stands on a one-way tile) (section 16c)
+- `hero.holdSpeed`, `hero.holdZ`, `hero.tossSpeed`, `hero.tossUp` †: Its numbers: holdSpeed (.8 of its run), holdZ (how high over its feet the thing rides: its height * 1.3 + 1, over a rig's head), tossSpeed (run * 2.3), tossUp (jump * .45).  (section 16c)
+- `hero.idle` †: where there is room it sits down, and later dozes off (idle: seconds left alone (section 16c)
+- `hero.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (section 16g)
+- `hero.lively` †: lively (true: all of them (section 16c)
+- `hero.looking` †: ... wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget left alone it glances round, stretches and taps a foot (section 16c)
+- `hero.momentum` †: jump leaps off), momentum (slopes speed it up downhill and slow it uphill, past its run speed up to top (section 16c)
+- `hero.pushing` †: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
+- `hero.slammed` †: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
+- `hero.slipHand` †: slipHand says which (1: the right, -1: the left (section 16g)
+- `hero.slipTime` †: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
+- `hero.stompBounce` †: hero.stompBounce sets it for good (section 16e)
+- `hero.stroke` †: Tiles: 'water' (it swims: less gravity, drag, a stroke on each jump, a leap out at the surface), 'rope' (up grabs it: climb hand over hand, jump off sideways), 'bars' (rising into them it hangs and travels under them (section 16c)
+- `hero.teetering` †: ... shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget .. (section 16c)
+- `hero.threw` †: holding is the thing (lifting: still on its way up or down), threw true the step after a throw (section 16c)
+- `hero.thrown` †: from: who or what hit it (anything with an x: it is thrown the other way), or the way it is thrown (-1 or 1) (section 16d)
+- `hero.top` †: } // any other touch } stomp(thing, o) is true on the step the body, falling, has its feet on the thing's top: { x, z, w, h } (x its middle, z its feet, as the body's own box: an E.Platformer, a solid, a box of your own) (section 16e)
+- `hero.twirlFall` †: 0: no spin jump, the jump is a plain one), whirls on at a steady pace for as long as it is in the air, and falls at no more than about twirlFall of its jump speed (.5 (section 16f)
+- `hero.twirlJump` †: A jump made while it whirls, or a twirl that starts within a tenth of a second of one, is a spin jump (twirled is 'jump', and twirling is 'jump' until it lands): it leaves twirlJump times as fast (1.14, three tenths higher (section 16f)
+- `hero.twirlLift` †: In the air, a twirl that finds it rising slower than twirlLift of its jump speed (.5 (section 16f)
+- `hero.twirlReach` †: twirlHit(thing, reach) is true once a twirl (a spin jump is one with the twirl it began in) for each thing ({ x, z, w, h }) within reach of its sides (twirlReach: 8, the arms' length) and level with it: the game says what a hit costs the thing (section 16f)
+- `hero.twirlSpin` †: and with twirlSpin: true a quick full turn of the stick, section 17l's: on a side view the turn passes down and up on its way, so where down ducks or pounds, or up takes hold of something, the game says whether it wants it) (section 16f)
+- `hero.twirlTime` †: It starts as the step ends: twirled is 'twirl' on that step, and for twirlTime seconds (.45) twirling is true (section 16f)
+- `hero.twirlTurns` †: The rig turns twirlTurns times (2), fast and then slower, in the held pose 'twirl' (state pose: 'twirl' with spin: any rig may be asked for it, where this section is) (section 16f)
+- `hero.wallSliding` †: hardFall: the seconds that takes, .7) wall a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and its jump off the wall kicks away instead of flinching head its head has a life of its own (section .. (section 16c)
 
 ## 17. Body
 
@@ -1104,6 +1162,66 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.wadeDepth = 4.5` †: how deep it stands there, world units (4.5: to the knee)
 - `mover.wading = 0` †: how far in it is now, 0..1 (section 17q)
 - `mover.wall = null` †: the face it holds on to (map.wall's), or null
+- `mover.airDrag` †: ... it and takes it the other way, and from a stand it gets to a run's speed let go it flies on, slowed a little (airDrag: 65 a second (section 17t)
+- `mover.airSteer` †: in the air it keeps its speed and steers by what it committed to (true; section 17t), airDrag: how fast it slows there with the stick let go (65 a second), airTurn: how fast its facing comes round to the stick there (6 radians a second) (section 17t)
+- `mover.airTurn` †: 0: not at all) its facing comes round to the stick at airTurn (6 radians a second), not at once: a half turn takes most of a jump (section 17t)
+- `mover.bonk` †: the ground views' body, met with a wall flat out, bounces off it, sits down hard and shakes it off (section 17s)
+- `mover.bonkAt` †: when it meets a wall head-on at bonkAt or faster (sprintSpeed * .9: a full sprint, a long jump and a dive are (section 17s)
+- `mover.bonkBack`, `mover.bonkShake`, `mover.bonkSit`, `mover.bonkUp` †: at a slant it slides along, as ever what thrown back off it (bonkBack: 60 a second, and bonkUp: 90), it lands sitting, sits for bonkSit (.45 s), gets up shaking it off for bonkShake (.35 s), and has no control until then (section 17s)
+- `mover.bonking` †: bonking is 'back', 'sit' or 'shake' meanwhile, and bonked is true on the step it meets the wall (dust, a thud, a star) (section 17s)
+- `mover.brace` †: the ground views' body answers the floor it rides (a solid that moves: section 21g) (section 17z)
+- `mover.braceDir` †: ... the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces, + toward its right hand (section 17z)
+- `mover.braceFull` †: bracing 0 to 1: how hard the floor under it speeds up, slows, turns, rises or drops (1 at braceFull: 300 world units a second squared (section 17z)
+- `mover.bracing` †: ... or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: .. (section 17z)
+- `mover.chainBoost` †: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
+- `mover.chainTime` †: seconds after landing a jump still chains (.22) (section 17e)
+- `mover.crawlSpeed` †: its speed crawling (sneak * .6) (section 17c)
+- `mover.cut` †: the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes a tap a hop; undefined, or 1: a press is the whole jump) (section 17r)
+- `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed` †: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
+- `mover.dropMin` †: how deep a drop is an edge to it (8) (section 17g)
+- `mover.fidgetWait` †: seconds left alone before the first fidget (4) (section 17g)
+- `mover.grip`, `mover.traction` †: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
+- `mover.gripRest` †: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
+- `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail), does not let go at the first miss (section 19)
+- `mover.heldBy` †: so does the game, with thing.heldBy = null (section 17f)
+- `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
+- `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
+- `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 17f)
+- `mover.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and the feet that .. (section 19)
+- `mover.landBySpeed` †: it lands as hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the roll (64) (section 17u)
+- `mover.landFrom`, `mover.landHand` †: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
+- `mover.offEdge` †: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
+- `mover.poleLeap` †: its leap off a pole's top, as a share of jumpSpeed (1.2) (section 17o)
+- `mover.poleSlide`, `mover.poleTurn` †: its speed down a pole and round it (80; 3 radians a second) (section 17o)
+- `mover.railSlide` †: its top speed down a line (150) (section 17p)
+- `mover.railSpeed` †: its speed under a rail (34) (section 17p)
+- `mover.scrabble` †: On steeper ground it cannot stand: pushing up it, its feet scrabble for scrabble seconds (.2: its legs run and it gets nowhere), and then, as at once when it stands still or heads down or across, it sits and slides (section 17x)
+- `mover.seatBrake`, `mover.seatTurn` †: the stick turns it (seatTurn: 2 radians a second) and, held against the way it goes, brakes it (seatBrake: 160 (section 17x)
+- `mover.seatGrip` †: On ground it can walk it slides on, slowing (seatGrip: 150): once slower than its run, the stick held brings it up running at the speed it has (section 17x)
+- `mover.seatPull`, `mover.seatTop` †: The slope speeds it up down its fall line (seatPull: its gravity, times the slope's own share of it: what a slope with no grip gives) to seatTop (260) at the most (section 17x)
+- `mover.shoveDelay`, `mover.shoveSpeed` †: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
+- `mover.slamSpeed` †: a slam's fall (section 17e)
+- `mover.slideGrip` †: how fast a dive's slide slows (300) (section 17e)
+- `mover.sliding` †: A wall type says for itself where it should: { slope: 'e', slide: true } is a slide however gentle (a chute), and slide: false is never one (a stair) the slide sliding is true, and the rig's state says slideOn: 'seat' (beside today's sit) (section 17x)
+- `mover.slip` †: The rig's state says slip: 1 beside today's sit With the downhill slide (section 17x) slippery ground is steeper than it looks: the steepest grade it walks is steep times the grip, and its seat slides on further (section 17y)
+- `mover.slipDown`, `mover.slipped` †: The rig's state says slip meanwhile down at 1 it goes down: slipped is the seconds left of it (slipDown: .8), sat on the ground with no say, sliding on as far as the ground's grip lets it (slideGrip times it) (section 17y)
+- `mover.slipDrop`, `mover.slipTime` †: The first is a slip: one hand loses its hold for slipTime seconds (.45), on a wall the body drops slipDrop (4), and the hand slaps back on (section 19)
+- `mover.slipEase` †: hardly at all while it only speeds up the way it goes), and eases off (slipEase: 1.1 a second) as soon as it asks less: the stride saves it (section 17y)
+- `mover.slipGain` †: It grows while it asks the ground for more than the ground gives: the faster it goes and the harder it turns or brakes, the faster (slipGain: 2.2 a second at the most on ground with no grip (section 17y)
+- `mover.slipHand` †: slipHand says which meanwhile (1: the right, -1: the left (section 19)
+- `mover.steep` †: steep the steepest grade it walks, rise over run (.8: about 39 degrees) (section 17x)
+- `mover.stompBounce` †: hero.stompBounce sets it for good (section 17k)
+- `mover.swimFast` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17q)
+- `mover.swimReach` †: the highest bank a jump press climbs out onto (26) (section 17i)
+- `mover.swimSpeed` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17i)
+- `mover.swingHop` †: the upward speed a jump press lets go with (jumpSpeed * .5) (section 17n)
+- `mover.swingPump` †: how hard the stick pumps a swing (130) (section 17n)
+- `mover.swingReel` †: how fast the rope shortens or pays out to len (60) (section 17n)
+- `mover.swingZ` †: how high over its feet its hands hold the rope (33: the default rig's reach at size 1; heroic 38, bulky 35, skeleton 36, each times the rig's size) (section 17n)
+- `mover.tossSpeed`, `mover.tossUp` †: a throw's speed along the ground and upward (run * 2.1, jumpSpeed * .4) (section 17f)
+- `mover.tremor` †: Null when the push is all up or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' .. (section 17z)
+- `mover.twirlReach` †: z: its feet) whose edge is within reach of its own (twirlReach: 8, the arms' length) and level with it: the game says what a hit costs the thing (section 17l)
+- `mover.walkOff` †: it says when it has gone off an edge with no jump (true; section 17v: offEdge) (section 17v)
 
 ## 17d. Perception
 
