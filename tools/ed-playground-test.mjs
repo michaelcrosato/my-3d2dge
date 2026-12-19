@@ -18,7 +18,10 @@
 //      stand in, and its last entry is the Mocap Lab; a looping clip lets go of him when another reel is taken
 //   7. the addresses: #playground/yard/<hero>/<version>, #playground/side, #gallery/playground/side, #gallery/clips/<set:clip>
 //   8. on a phone: the new version's buttons and the bar (MENU, HERO, GAME / NEW, VIEW), its taps, and the game's own
-//      buttons in the game version
+//      buttons in the game version; the touch set (Part F's F6): a ninth button, THINGS, opens the wheel of his things
+//      beside the buttons and under none, a tap on an entry readies it, a second tap of the button is the wheel of his
+//      gestures and a tap beside a wheel closes it; the stick at its rim sprints and short of it runs, with no SPRINT
+//      button shown; with the touch assists off the button is there and the rim is a run
 //   9. from above (Top-down, where figures are drawn taller than the world): on the monkey bars his figure takes their
 //      scale, and a crouch lets go of them with no slam; hanging from a ledge it is drawn down from the lip; talking, he
 //      stands beside the villager, not between him and the camera; the rope is taken once a flight
@@ -44,8 +47,7 @@
 //      go at full; 1 the sword again; 3 puts it away, and J draws the sword and cuts on the same press; 4 is an empty
 //      slot; the d-pad readies and neither walks him nor takes the next hero; 1 held opens the wheel of his things, an
 //      entry lit under it by its key while he walks on, readied as the button is let go; 3 held the wheel of his
-//      gestures; a hero with no person's body has no slots, and J is his strike; by touch one button of the bar takes
-//      the next thing
+//      gestures; a hero with no person's body has no slots, and J is his strike (by touch: 8, the touch set)
 //   13. the use button (Part F's F3; the engine's E.Use): it has the one thing in front of him, by a set order and then
 //      the nearest: beside the villager with a pot at his feet the prompt is the villager's (a person before a pickup,
 //      though the pot is nearer); his back to the villager, it is the pot's, from any side, and E picks it up
@@ -871,15 +873,48 @@ await open('playground');
 await page.touchscreen.tap(422, 200); await page.waitForTimeout(300);
 const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act));
 let b = await buttons();
-check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's eight buttons and the bar (${b.join(' ')})`);
+check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar (${b.join(' ')})`);
 const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
-// the bar's button for what his hands have ready: each tap takes the next (the sword, the bow, put away), its word the thing's
-const readyWord = () => ev(() => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.offsetParent ? q.dataset.pgw + ' ' + __ed.PG.inYard.ready : 'none'; });
-check(b.includes('pgReady') && await until(() => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.dataset.pgw === 'sword'; }, null, 'the bar\'s readied thing'), `and the bar says what his hands have ready (${await readyWord()})`);
-const turns = [];
-for (const want of ['bow', 'away', 'sword']) { await tapAct('pgReady'); await until(w => { const q = document.querySelector('.ed-touch [data-act="pgReady"]'); return q && q.dataset.pgw === w && __ed.PG.inYard.ready === w; }, want, 'the next thing by a tap: ' + want); turns.push(await readyWord()); }
-check(turns.join(', ') === 'bow bow, away away, sword sword', `each tap of it takes the next: the bow, put away, the sword (${turns.join(', ')})`);
-await tapAct('pgReady'); await until(() => __ed.PG.inYard.ready === 'bow', null, 'the bow by a tap'); await page.waitForTimeout(350);
+// F6, the touch set: a ninth button in the corner of the eight opens the wheel of his things beside them (never under
+// them), a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a tap beside a wheel
+// closes it; and with the touch assists on, sprint is the stick at its rim and the SPRINT button is not shown
+const shown = a => ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]'); return !!q && !!q.offsetParent && getComputedStyle(q).visibility !== 'hidden'; }, a);
+const things = () => ev(() => { const q = document.querySelector('.ed-touch-actions [data-act="pgReady"]'), Y = __ed.PG.inYard; return { word: q ? q.dataset.pgw : 'none', n: document.querySelectorAll('.ed-touch-actions [data-act]').length, ready: Y.ready, things: Y.wheels.things.open, gestures: Y.wheels.gestures.open, gesture: Y.gesture }; });
+const worded = (w, what) => until(w => { const q = document.querySelector('.ed-touch-actions [data-act="pgReady"]'); return !!q && q.dataset.pgw === w; }, w, what);
+// an entry of a wheel on the page (CSS pixels), and what stands there: the canvas, or a button over it
+const entry = (which, i) => ev(([which, i]) => { const w = __ed.PG.inYard.wheels[which], at = w.entryAt(i), c = document.querySelector('canvas'), rc = c.getBoundingClientRect(), sc = __ed.game.screen, x = rc.left + at[0] / sc.W * rc.width, y = rc.top + at[1] / sc.H * rc.height, a = document.querySelector('.ed-touch-actions').getBoundingClientRect(); return { x, y, free: document.elementFromPoint(x, y) === c, beside: x < a.left && y > a.top - 80 }; }, [which, i]);
+let t9 = (await worded('things', 'the THINGS button')) && await things();
+check(t9 && t9.n === 9 && !(await shown('sprint')) && !(await buttons()).filter(a => a === 'pgReady').some((a, i) => i > 0), `a ninth button, THINGS, stands with the eight, and with the touch assists on SPRINT is not shown: sprint is the stick's rim (${t9 && t9.n} buttons)`);
+await tapAct('pgReady');
+const openT = await until(() => __ed.PG.inYard.wheels.things.open, null, 'the wheel of his things by a tap'), eBow = await entry('things', 1); await shot('8-phone-wheel');
+check(openT && eBow.free && eBow.beside && await worded('gestures', 'the button\'s next word'), `a tap of THINGS opens the wheel of his things beside the buttons, in the thumb's reach and under none of them (an entry at ${Math.round(eBow.x)}, ${Math.round(eBow.y)})`);
+await page.touchscreen.tap(eBow.x, eBow.y);
+check(await until(() => { const Y = __ed.PG.inYard; return Y.ready === 'bow' && !Y.wheels.things.open; }, null, 'the bow by a tap on its entry') && await worded('things', 'the button\'s word again'), 'a tap on an entry readies it and closes the wheel');
+await tapAct('pgReady'); await until(() => __ed.PG.inYard.wheels.things.open, null, 'the wheel of his things again'); await tapAct('pgReady');
+const openG = await until(() => { const W = __ed.PG.inYard.wheels; return W.gestures.open && !W.things.open; }, null, 'the wheel of his gestures by a second tap'), eG = await entry('gestures', 0);
+check(openG && eG.free && await worded('close', 'the button\'s third word'), 'a second tap of the button is the wheel of his gestures');
+await page.touchscreen.tap(eG.x, eG.y);
+check(await until(() => { const Y = __ed.PG.inYard; return !!Y.gesture && !Y.wheels.gestures.open; }, null, 'a gesture by a tap on its entry'), `and a tap on an entry makes the gesture (${(await things()).gesture})`);
+await until(() => !__ed.PG.inYard.gesture, null, 'the gesture over');
+await tapAct('pgReady'); await until(() => __ed.PG.inYard.wheels.things.open, null, 'the wheel once more'); await page.touchscreen.tap(422, 60);
+t9 = await until(() => !__ed.PG.inYard.wheels.things.open, null, 'the wheel closed by a tap beside it') && await things();
+check(t9 && t9.ready === 'bow' && !t9.gestures, 'a tap beside a wheel closes it with nothing picked');
+// the stick at its rim sprints, short of it he runs; with the touch assists off the SPRINT button is there, and the rim is a run
+const cdp = await page.context().newCDPSession(page), finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ id: 7, x, y }] });
+const pace = () => ev(() => { const m = __ed.PG.inYard.mover, I = __ed.game.input; return { k: m.sprintK, sp: Math.hypot(m.vx, m.vy), push: Math.hypot(I.stick[0], I.stick[1]), held: I.down('sprint') }; });
+const stood = await ev(() => { const m = __ed.PG.inYard.mover; return [m.x, m.y]; });   // (where he stands: put back there after the runs, which may end in the pond)
+await finger('touchStart', 150, 250); await finger('touchMove', 150, 228); await finger('touchMove', 150, 204);
+const rimmed = await until(() => __ed.PG.inYard.mover.sprintK > .9, null, 'a sprint at the stick\'s rim'); let pc = await pace();
+check(rimmed && pc.push > .9 && pc.held, `the stick pushed to its rim sprints (pushed ${pc.push.toFixed(2)}, at ${Math.round(pc.sp)} a second)`);
+await finger('touchMove', 150, 222);
+const eased = await until(() => { const m = __ed.PG.inYard.mover; return m.sprintK < .1 && Math.hypot(m.vx, m.vy) > 20; }, null, 'a run short of the rim'); pc = await pace();
+check(eased && pc.push < .9 && !pc.held, `and short of the rim he runs (pushed ${pc.push.toFixed(2)}, at ${Math.round(pc.sp)} a second)`);
+await ev(() => __ed.game.settings.set('assists', false)); await finger('touchMove', 150, 204);
+const btn = await until(() => { const q = document.querySelector('.ed-touch [data-act="sprint"]'); return !!q && getComputedStyle(q).visibility !== 'hidden'; }, null, 'the SPRINT button with the assists off'); await page.waitForTimeout(400); pc = await pace();
+check(btn && pc.push > .9 && !pc.held && pc.k < .1, `with the touch assists off the SPRINT button is there, and the rim is a run as before (pushed ${pc.push.toFixed(2)}, sprint ${pc.k.toFixed(2)})`);
+await finger('touchEnd'); await ev(() => __ed.game.settings.set('assists', true));
+await ev(at => { Object.assign(__ed.PG.inYard.mover, { x: at[0], y: at[1], z: 0, vx: 0, vy: 0, vz: 0 }); }, stood);
+await until(() => { const q = document.querySelector('.ed-touch [data-act="sprint"]'); return !!q && getComputedStyle(q).visibility === 'hidden'; }, null, 'the SPRINT button gone again with the assists on'); await standing(); await page.waitForTimeout(350);
 await tapAct('attack'); check(await until(() => __ed.PG.inYard.arrows.length > 0, null, 'an arrow by a tap'), 'and with the bow in hand a tap of the attack button shoots');
 await shot('8-phone-bow');
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');

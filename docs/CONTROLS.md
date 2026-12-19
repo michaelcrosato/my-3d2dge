@@ -109,10 +109,13 @@ body's state and the world in front of it. Both are an option a game takes: ever
   lit; a click or a tap on an entry picks it at once. It never pauses or slows the game: the body moves on by the left
   stick under it, a pick is input like any other (a recorded session replays it), and a pick never makes a move.
 - **By touch** a button of the game's readies the next thing or opens the wheel (`wheel.show()`: a tap on an entry
-  picks, a tap beside them closes it).
+  picks, a tap beside them closes it). A wheel drawn on the canvas must not stand under the game's own touch buttons,
+  which would take its taps: set `wheel.x` and `wheel.y` beside them, by `wheel.reach` (how far it reaches from its
+  middle).
 - **In Emberdeep** the playground's yard has them (the new version; `93-playground.js`): the sword, the bow and his
   hands free on the first three slots, the first held for the wheel of his things and the third for the wheel of his
-  gestures. Emberdeep's own game keeps its d-pad as it is.
+  gestures. By touch a ninth button, THINGS, opens the wheel of his things beside the buttons, and its second tap the
+  wheel of his gestures. Emberdeep's own game keeps its d-pad as it is.
 
 ## The use button, one prompt
 
@@ -159,6 +162,14 @@ over the camera (`use.choose`).
   wheels, then the drawn bow's aim (he turns to it and the arrow flies there; the mouse aims it too, once it moves
   or draws by its button), then the view's turn, the same step the keys [ and ] make, at once and on while held.
   Emberdeep's own game keeps the stick as its aim.
+
+## Touch: sprint at the stick's rim
+
+Where a game has more buttons than a thumb's corner holds, sprint can leave the buttons: with the touch assists on
+(`input.assist`), the stick pushed past nine tenths (`input.stickOn`, `input.stick`) is the sprint, and the freed
+place goes to something else. With the assists off the SPRINT button is there, since a touch screen adds to how a
+game plays and changes nothing of it. The 3D shooter does this, and the playground's yard does (`rimStep`: it holds
+the sprint action as its button would, `input.hold('sprint', on)`, so everything that reads the action reads the rim).
 
 ## By genre
 

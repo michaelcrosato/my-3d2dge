@@ -3756,6 +3756,9 @@
     "playground.button.reel": "Reel",
     "playground.button.bow": "Bow",
     "playground.button.away": "Hands",
+    "playground.button.things": "Things",
+    "playground.button.gestures": "Gestures",
+    "playground.button.close": "Close",
     "playground.button.dive": "Dive",
     "playground.button.dash": "Dash",
     "playground.button.hero": "Hero",
@@ -3948,6 +3951,7 @@
     "playground.hint.bow": "Bow",
     "playground.touch.up": "Stick up",
     "playground.touch.down": "Stick down",
+    "playground.touch.rim": "Stick to its rim",
     "playground.label.line": "{hero}  •  {version}",
     "playground.label.keys": "{hero} {key:pgHero}  •  {version} {key:pgVersion}",
     "playground.prompt.throw": "{key:interact} Throw it",
@@ -7009,6 +7013,9 @@
     "playground.button.reel": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: wind the fishing line back in. One short word.",
     "playground.button.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: draw the bow (hold), and let go to shoot. One short word.",
     "playground.button.away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: what the hero has ready in his hands, here nothing (his sword and bow put away, his hands free); a tap takes the next thing to hand. One short word.",
+    "playground.button.things": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: opens the wheel of the things the hero carries (his sword, his bow, his hands free), to pick one with a tap. One short word.",
+    "playground.button.gestures": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the same round touch button while the wheel of his things is open, in capitals: a tap now opens the wheel of his gestures instead (a wave, a bow, a cheer). One short word.",
+    "playground.button.close": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the same round touch button while the wheel of his gestures is open, in capitals: a tap now closes the wheel. One short word.",
     "playground.button.dive": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: dive forward through the air. One short word.",
     "playground.button.dash": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: shoot forward in a short burst, level even in the air (where the hero has a dash: the same button as Dive). One short word.",
     "playground.button.hero": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: change to the next hero (character). One short word.",
@@ -7201,6 +7208,7 @@
     "playground.hint.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
     "playground.touch.up": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a how-to line on a touch screen, in brackets in capitals: the on-screen joystick pushed this way.",
     "playground.touch.down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a how-to line on a touch screen, in brackets in capitals: the on-screen joystick pushed this way.",
+    "playground.touch.rim": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a how-to line on a touch screen, in brackets in capitals, where a button's name would stand: the on-screen joystick pushed all the way out to its edge, which is how the hero sprints by touch.",
     "playground.label.line": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the place label at the top left, in grey capitals: the hero in use ({hero}) and the version of him ({version}); where it has keys, each the key that switches it, filled in.",
     "playground.label.keys": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the place label at the top left, in grey capitals: the hero in use ({hero}) and the version of him ({version}); where it has keys, each the key that switches it, filled in.",
     "playground.prompt.throw": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
@@ -7712,6 +7720,9 @@
     "playground.button.reel": 8,
     "playground.button.bow": 8,
     "playground.button.away": 8,
+    "playground.button.things": 8,
+    "playground.button.gestures": 8,
+    "playground.button.close": 8,
     "playground.button.dive": 8,
     "playground.button.dash": 8,
     "playground.button.hero": 8,
@@ -20822,6 +20833,9 @@ class Wheel {
   }
   /** entry i's middle on the screen, [x, y] in screen pixels (where a tap picks it: a test's feed('down') and feed('up') there) */
   entryAt(i) { return this._layout().at(i); }
+  /** how far it reaches from its middle, in screen pixels: its ring, an entry's own half and a little air (to stand it
+   *  beside something of the game's: wheel.x = left - wheel.reach) */
+  get reach() { const L = this._layout(); return L.R + L.rd + 3 * L.k; }
   /** open it from code, with entry i lit (left out: opts.current's); it stays open until a pick or hide() */
   show(i) {
     const inp = this.input || this.game.input, c = i === undefined && this.current ? this.current() : i;
@@ -52080,7 +52094,20 @@ SLOT_THINGS.forEach((t,i)=>{if(!I.pressed("slot"+(i+1)))return
 if(t)setReady(t)
 else{say(W("say.slot_empty"),true)
 sfx("bump")}})
-if(I.pressed("pgReady"))setReady(PS.away?"sword":PS.ready==="sword"?"bow":"away")}let aimA=null,aimT=null,stickFree=true
+if(I.pressed("pgReady")){if(A.open){A.hide()
+wheelBeside(B)
+B.show()}else if(B.open)B.hide()
+else{wheelBeside(A)
+A.show()}sfx("select")}else if(!A.open&&!B.open&&!byTouch())A.x=A.y=B.x=B.y="center"}function wheelBeside(w){const a=TOUCH.el&&TOUCH.el.querySelector(".ed-touch-actions"),rc=canvas.getBoundingClientRect(),sc=game.screen
+w.x=w.y="center"
+if(!a||!(rc.width>0&&rc.height>0))return
+const q=a.getBoundingClientRect(),m=w.reach,sx=v=>(v-rc.left)/rc.width*sc.W,sy=v=>(v-rc.top)/rc.height*sc.H,left=CONTROL.handed==="left"
+const room=left?sc.W-sx(q.right):sx(q.left)
+if(room>=2*m+sc.W*.3){w.x=left?sx(q.right)+m:sx(q.left)-m
+w.y=sy((q.top+q.bottom)/2)}else{w.x=sx((q.left+q.right)/2)
+w.y=sy(q.top)-m}}let rimOn=false,rimI=null
+function rimStep(I,end){const rim=!end&&rimSprints()&&!find&&I.stickOn&&Math.hypot(I.stick[0],I.stick[1])>.9
+if(rim!==rimOn){rimOn=rim;(rimI=I||rimI).hold("sprint",rim)}}let aimA=null,aimT=null,stickFree=true
 function stickStep(I){const open=!!wheels&&(wheels.things.open||wheels.gestures.open),drawn=bow.st==="draw"
 aimT=drawn?aimT===null?I.clock:aimT:null
 aimA=!open&&drawn&&person(yrig)?game.aimAngle(mover,{since:aimT}):null
@@ -52165,12 +52192,15 @@ const SIDE_INPUT=(({skill:skill,...k})=>Object.assign(keep(MENU_KEYS),k,{jump:k.
 function touchSet(){const bar=[["pause",TX("controls.button.menu")],["pgHero",TX("playground.button.hero")]]
 if(PS.place==="yard")bar.push(["pgVersion",TX("playground.button."+(PS.version==="new"?"game":"new"))],["camView",TX("playground.button.view")])
 const slots=PS.place==="yard"&&PS.version==="new"&&!!PGH&&person(PGH.rig)
-if(slots)bar.push(["pgReady",TX("playground.button."+(PS.away?"away":PS.ready))])
-const acts=PS.place==="side"?[["jump","jump"],["attack","grab"],["dash",hero&&hero.dash>0?"dash":"dive"],["twirl","twirl"]]:PS.version==="game"?null:[["pull","block"],["lock","lock"],["interact","use"],["crouch","crouch"],["dodge","roll"],["sprint","sprint"],["attack","sword"],["jump","jump"]]
+const acts=PS.place==="side"?[["jump","jump"],["attack","grab"],["dash",hero&&hero.dash>0?"dash":"dive"],["twirl","twirl"]]:PS.version==="game"?null:[["pull","block"],["lock","lock"],["interact","use"],["crouch","crouch"],["dodge","roll"],["sprint","sprint"],["attack","sword"],["jump","jump"]].concat(slots?[["pgReady","things"]]:[])
 return{acts:acts&&acts.map(([a,id])=>[a,TX("playground.button."+id)]),bar:bar,key:PS.place+":"+PS.version+(slots?":slots":"")}}function touchWord(a,id){const b=TOUCH.el&&TOUCH.el.querySelector('[data-act="'+a+'"]')
 if(b&&b.dataset.pgw!==id){b.dataset.pgw=id
 b.textContent=TX("playground.button."+id)
-touchFit(b)}}const HINTS={yard:[[["move"],["jump","jump"],["interact","use"],["attack","sword"],["dodge","roll"],["crouch","crouch"],["sprint","sprint"]],[["pgHero","hero"],["pgVersion","version"],["camView","view"],["pause","menu"]]],side:[[["move"],["jump","jump"],["attack","grab"],["dash","dive"],["down","crouch"]],[["pgHero","hero"],["pause","menu"]]]}
+touchFit(b)}}function touchShown(a,on){const b=TOUCH.el&&TOUCH.el.querySelector('[data-act="'+a+'"]'),want=on?"":"hidden"
+if(!b||b.style.visibility===want)return
+b.style.visibility=want
+if(!on&&b.classList.contains("on")){b.classList.remove("on")
+game.input.release("Act:"+a)}}const HINTS={yard:[[["move"],["jump","jump"],["interact","use"],["attack","sword"],["dodge","roll"],["crouch","crouch"],["sprint","sprint"]],[["pgHero","hero"],["pgVersion","version"],["camView","view"],["pause","menu"]]],side:[[["move"],["jump","jump"],["attack","grab"],["dash","dive"],["down","crouch"]],[["pgHero","hero"],["pause","menu"]]]}
 const HINT_WORDS={jump:["jump","climb","let_go"],crouch:["crouch","drop","roll"],use:["use","throw","reel"],sword:["sword","throw","bow"],grab:["grab","throw"],sprint:["sprint","cast"],dive:["dive","dash"]}
 function hintWord(a,id){const B=PS.place==="side"?hero:mover
 if(!B)return id
@@ -52184,7 +52214,9 @@ if(PS.place==="yard"&&find&&find.what===ROD&&find.ph===1){if(a==="interact")retu
 if(a==="sprint")return"cast"}if(PS.place==="yard"&&a==="attack"&&thing()==="bow")return"bow"
 return id}const hintKey=(a,dev)=>{const l=keyLabel(a,false,dev)
 return l.length>6?keyLabel(a,true,dev):l}
+const rimSprints=()=>PS.place==="yard"&&PS.version==="new"&&!!game.input.assist
 function touchWordOf(a){if(a==="up"||a==="down")return W("touch."+a)
+if(a==="sprint"&&rimSprints())return W("touch.rim")
 const s=touchSet(),hit=s.acts&&s.acts.find(q=>q[0]===a)
 return hit?CAPS(hit[1]):""}function keysIn(s){const dev=ctlDevice(),touch=dev==="touch"
 return ISO_RUN(String(s).replace(/\{key:(\w+)\}/g,(t,a)=>{const k=touch?touchWordOf(a):keyLabel(a,false,dev)
@@ -52501,9 +52533,10 @@ const byTouch=()=>/touch/.test(game.input.lastDevice||"")
 const touchWords=()=>{if(!byTouch()||!TOUCH.el)return
 const fishing=find&&find.what===ROD&&find.ph===1,pick=!mover.holding&&loose().some(t=>Math.hypot(t.x-mover.x,t.y-mover.y)<t.r+mover.r+8)
 touchWord("attack",mover.holding?"throw":thing())
-if(person(yrig))touchWord("pgReady",readied())
+if(person(yrig)&&wheels)touchWord("pgReady",wheels.things.open?"gestures":wheels.gestures.open?"close":"things")
 touchWord("interact",mover.holding?"throw":fishing?"pull":inReach()?"use":pick||useBtn&&useBtn.thing?"grab":"use")
 touchWord("sprint",fishing?find.s==="out"?"reel":"cast":"sprint")
+touchShown("sprint",fishing||!rimSprints())
 touchWord("lock",lockOn?"unlock":"lock")
 touchWord("pull",mover.shoving||mover.pulling||boxes.some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+4&&Math.abs(b.py-mover.y)<b.hy+mover.r+4)?"pull":"block")}
 function villStep(dt){const dv=Math.hypot(mover.x-vill.x,mover.y-vill.y),talking=!!find&&find.what===vill
@@ -52630,6 +52663,7 @@ PGH.y=g[1]
 dummies()}else{PGH.x=at.x
 PGH.y=at.y}PGH.facing=PGH.aim=sp?sp[3]:0
 feed.last={}},exit(){ED.foes.length=0
+rimStep(null,true)
 playExit()},update(dt){if(updateUI(dt)||ED.mode!=="playground")return
 if(playKeys())return
 const I=game.input
@@ -52984,6 +53018,7 @@ hardT=Math.max(0,hardT-dt)
 mover.climbAny=!!mover.wall||mover.x>CLIFF.x0&&mover.x<CLIFF.x1&&mover.y>CLIFF.y0&&mover.y<CLIFF.y1
 mover.glide=mover.x>=GLIDE_X
 mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
+rimStep(I)
 {const aim=bow.st==="draw"||bow.st==="loose",m=aim&&I.move(),gd=aim&&game.view.screenDirToGround(m[0],m[1]),f=1-.45*bow.k
 mover.update(dt,map,find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:aim?{move:[gd[0]*f,gd[1]*f],sprint:0,jump:I.down("jump"),jumpPressed:I.pressed("jump")}:I)}if(RC){const K=RC
 if(mover.hurt&&!mover.downed&&!mover.swimming&&!mover.action&&!mover.trick&&!mover.holding&&!(mover.stun>0)){K.play("Land_Three_Point",{at:.55,fade:.05,out:.3})

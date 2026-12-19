@@ -84,13 +84,13 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 1170 21c. Props
 - 1175 21e. Shapes
 - 1187 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1293 21d. Shell; E.Shell: shell
-- 1322 Gpu lighting (webgpu); game.gpu
-- 1343 Sessions
-- 1353 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1388 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1394 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1403 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1294 21d. Shell; E.Shell: shell
+- 1323 Gpu lighting (webgpu); game.gpu
+- 1344 Sessions
+- 1354 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1389 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1395 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1404 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1264,6 +1264,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `wheel.draw(r)` †: draw it to the overlay (nothing while it is closed)
 - `wheel.entryAt(i)` †: entry i's middle on the screen, [x, y] in screen pixels (where a tap picks it: a test's feed('down') and feed('up') there)
 - `wheel.hide()` †: close it now, with no pick (its action still held does not open it again: the next press does)
+- `wheel.reach` †: how far it reaches from its middle, in screen pixels: its ring, an entry's own half and a little air (to stand it beside something of the game's: wheel.x = left - wheel.reach)
 - `wheel.show(i)` †: open it from code, with entry i lit (left out: opts.current's); it stays open until a pick or hide()
 - `wheel.update()` †: read it for a step of play: open it while its action is held, light an entry, pick on the let-go. Returns the entry picked on the step it is, else null
 - `wheel.after = .25` †: how long it is held first, in seconds of game time (0: at once; a tap shorter than that is the game's: a slot readied on the press)

@@ -35,7 +35,12 @@
  *                alone; the right stick is an open wheel's, else it aims the drawn bow, as the mouse does, else it
  *                turns the view, as [ and ] do: THE RIGHT STICK'S ORDER, below). Esc or Options opens the game's pause panel with the playground's rows (the hero, the
  *                version, the other place, start over, Keys & help, Settings, back to the Gallery). A touch screen has
- *                the version's buttons, and a bar: MENU, HERO, GAME / NEW, and in the yard what he has ready.
+ *                the version's buttons, and a bar: MENU, HERO, GAME / NEW, and in the yard VIEW. The new version's
+ *                are eight and, for a person's body, a ninth in their corner (the plan's F6): THINGS opens the wheel
+ *                of his things beside the buttons (a tap on an entry readies it; a second tap of the button is the
+ *                wheel of his gestures, a third or a tap beside a wheel closes it). With the touch assists on
+ *                (Settings; on at first) sprint is the stick pushed to its rim, and the SPRINT button shows only as
+ *                the rod's CAST and REEL; with them off it is there as a button.
  *   ONE READIED THING   in the new version a person's hands have one thing ready at a time (docs/HANDOFF-MOVES.md, F1 and
  *                F2): the sword or the bow, or neither (put away: the blade at his hip, his hands free), changed by the
  *                quick slots and never by a move: the d-pad's four on a pad and the number keys 1 to 4 (the engine's
@@ -359,10 +364,10 @@ function wheelBeside(w) {
 /* SPRINT AT THE STICK'S RIM (the plan's F6), each step of the new version: by touch with the assists on, the stick pushed
  * past nine tenths holds the sprint action as its button would (not with the rod out: there the button is the cast).
  * Told to end (the yard left), it lets go */
-let rimOn = false;
+let rimOn = false, rimI = null;   // (rimI: the input whose sprint it holds)
 function rimStep(I, end) {
   const rim = !end && rimSprints() && !find && I.stickOn && Math.hypot(I.stick[0], I.stick[1]) > .9;
-  if (rim !== rimOn) { rimOn = rim; I.hold('sprint', rim); }
+  if (rim !== rimOn) { rimOn = rim; (rimI = I || rimI).hold('sprint', rim); }
 }
 /* THE RIGHT STICK'S ORDER (the plan's F4), each step of the new version. An open wheel has it (the wheel reads it
  * itself). Else, the bow drawn, it aims, and so does the mouse where it aimed last (game.aimAngle: aimA, the way the
@@ -1173,7 +1178,7 @@ const yard = {
     PGH.facing = PGH.aim = sp ? sp[3] : 0;
     feed.last = {};   // (the place's name is the level card's: playEnter)
   },
-  exit() { ED.foes.length = 0; rimStep(game.input, true); playExit(); },
+  exit() { ED.foes.length = 0; rimStep(null, true); playExit(); },
   update(dt) {
     if (updateUI(dt) || ED.mode !== 'playground') return;   // (a panel up, or the scene left)
     if (playKeys()) return;
