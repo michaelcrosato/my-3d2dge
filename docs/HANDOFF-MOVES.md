@@ -1423,6 +1423,7 @@ on. The table under the lists is what was there before the work was shared out.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's.
 - C2, the rule (a landing as hard as the speed it met the ground with, on one curve): #376. The switch: `landBySpeed` (`new E.Mover({ landBySpeed: true })`); `landFrom`, `landHand`. The rig's `land` takes every value from 0 to 1.5; the pose is P's.
 - C4, the rule (it says when it has gone off an edge with no jump): #380. The switch: `walkOff` (`new E.Mover({ walkOff: true })`). The rig's state says `offEdge: true` while it falls free; nothing beside it; the pose is P's.
+- D1, slopes in the ground views, in both editions: #382. The switch: a wall type with `slope` (`types: { 5: { h: 24, slope: 'e' } }`; `h0` for the next cell of a hill); a map with none is what it was. New: `map.topAt`, `map.slopeAt`, `map.slopes`. The rig's state says `grade` and `camber` on one; the gait is P's (D2).
 
 ### IY
 
