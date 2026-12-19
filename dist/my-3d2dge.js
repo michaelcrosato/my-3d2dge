@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.9 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 554. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 556 to 935 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 937.
+1. Read the manual, the API card, whole: lines 13 to 555. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 557 to 936 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 938.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -403,6 +403,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `forces: true` | the map moves it and it braces: a floor that carries (the map's `carry`), a current that takes a swimmer, and the wind (`map.wind`), which a crouch or the lee of a wall holds against | `force`, `forceBy`, `forceDir`, `carried`, `lee` | 19n |
 | `rollOn: true` | the roll a landing is rolled out of keeps the speed it came down with: the stick held its way, it is running as the roll ends; let go, it slows as it rolls and stands | `rolling`, `rollTime`, `rollTurn` | 19o |
 | `swingDive: true` | flung off a rope (`swingFrom`) it flies as a dive, facing the way it flies, until its feet come under it to land; into the water (`plunge`) it goes as a dive does | `swingDiveAt`, `swingDiveUp` | 19p |
+| `sidle: true` | on a shelf too narrow to walk, beside a wall and over a drop, it turns its back to the wall and shuffles along it, and does not step off; into a gap narrower than its shoulders it turns sideways and goes through, as thin as the gap | `sidling`, `squeezing`, `sidleShelf`, `sidleDrop`, `sidleSpeed`, `sidleOff`, `squeezeGap`, `squeezeSpeed` | 19q |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -936,110 +937,111 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1069 1. MATH
-  1300 1b. MORE EASINGS
-  1321 1c. ADVICE
-  1382 2. PIXEL PRIMITIVES
-  1531 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1584 3. VIEWS (projections)
-  1680 4. SCREEN
-  1792 5. INPUT
-  2637 6. PIXEL FONTS
-  2816 6b. LANGUAGES
-  3105 7. LIGHTING
-  3214 8. PARTICLES
-  3330 9. RENDERER
-  3909 10. GAME
-  4689 10b. STANDARD FEATURES
-  4904 10c. BOOT
-  5056 10e. PATHS
-  5110 10i. CAMERA WINDOW AND FRAMING
-  5137 10j. PLAYERS AND SPLIT SCREEN
-  5305 10l. MORE INPUT
-  5367 11. HUMANOID RIG
-  6811 11b. HEAD TURN
-  6901 11c. ACTIONS
-  7255 11d. CARRY
-  7344 11e. REACTIONS
-  7455 11f. GESTURES
-  7558 11g. THE FIRST STEP
-  7602 11h. HAND TO HAND
-  7640 12. BLOB RIG
-  7740 13. TILE MAP
-  8460 13c. SLOPES
-  8587 13d. GRIP
-  8604 13e. WATER WITH DEPTH
-  8635 13f. CARRY AND WIND
-  8670 13b. MATERIALS
-  8936 14. FLOW FIELD
-  9081 15. TEXTURE HELPERS for floorTex functions
-  9144 16. PLATFORM MAP
-  9571 16b. PLATFORMER
-  9777 16c. TRAVERSAL
- 10558 16d. PLATFORMER HITS
- 10637 16e. PLATFORMER STOMPS
- 10692 16f. PLATFORMER TWIRL
- 10828 16g. PLATFORMER SLIPPING GRIP
- 10867 16h. PLATFORMER BREAKFALL
- 10916 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 10944 17. BODY
- 11012 17b. ACTIONS
- 11162 17c. MOVER
- 11775 17e. MOVER ACROBATICS
- 11941 17f. MOVER HANDS
- 12054 17g. MOVER REACTIONS
- 12171 17h. MOVER HITS
- 12243 17i. MOVER SWIMMING
- 12341 17j. MOVER LEDGES
- 12471 17k. MOVER STOMPS
- 12535 17l. MOVER TWIRL
- 12592 17m. MOVER SHOVES
- 12704 17n. MOVER SWING
- 12847 17o. MOVER POLES
- 13025 17p. MOVER RAILS
- 13180 17q. MOVER ANALOG
- 13316 17r. MOVER JUMP BY THE BUTTON
- 13346 17s. MOVER BONK
- 13415 17t. MOVER AIR STEERING
- 13469 17u. MOVER LANDING BY SPEED
- 13504 17v. MOVER OFF AN EDGE
- 13527 17w. MOVER ON A SLOPE
- 13543 17x. MOVER DOWNHILL SLIDE
- 13627 17y. MOVER TRACTION
- 13681 17z. MOVER BRACING
- 13721 19. MOVER SLIPPING GRIP
- 13766 19b. MOVER LADDERS
- 13949 19c. PLUNGE
- 14018 19d. MOVER STUMBLE
- 14098 19e. MOVER HOT GROUND
- 14164 19f. MOVER BREAKFALL
- 14198 19g. MOVER HITS BY SIDE AND WEIGHT
- 14251 19h. MOVER CLEARANCE
- 14332 19i. MOVER UNDER THE WATER
- 14435 19j. MOVER CARRYING BY WEIGHT
- 14504 19k. MOVER BLADE DRAWN AND PUT AWAY
- 14577 19l. MOVER CROUCH SLIDE
- 14670 19m. MOVER TURNING TO FACE
- 14735 19n. MOVER FORCES
- 14830 17d. PERCEPTION
- 14895 19o. MOVER ROLLING ON
- 14946 19p. MOVER SWING DIVE
- 14979 19r. RISE INTO STRIDE
- 15014 18. BULLETS
- 15094 20. AUDIO
- 15494 21b. BACKDROPS
- 15652 21c. PROPS
- 15789 21e. SHAPES
- 16334 21g. SOLID SHAPES
- 16492 21f. THE CORE LIBRARY
- 16560 21. UI
- 17128 21d. SHELL
- 17868 22. GPU LIGHTING (WebGPU)
- 18210 23. SESSIONS
- 18658 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 18899 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 19213 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 19827 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1071 1. MATH
+  1302 1b. MORE EASINGS
+  1323 1c. ADVICE
+  1384 2. PIXEL PRIMITIVES
+  1533 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1586 3. VIEWS (projections)
+  1682 4. SCREEN
+  1794 5. INPUT
+  2639 6. PIXEL FONTS
+  2818 6b. LANGUAGES
+  3107 7. LIGHTING
+  3216 8. PARTICLES
+  3332 9. RENDERER
+  3911 10. GAME
+  4691 10b. STANDARD FEATURES
+  4906 10c. BOOT
+  5058 10e. PATHS
+  5112 10i. CAMERA WINDOW AND FRAMING
+  5139 10j. PLAYERS AND SPLIT SCREEN
+  5307 10l. MORE INPUT
+  5369 11. HUMANOID RIG
+  6813 11b. HEAD TURN
+  6903 11c. ACTIONS
+  7257 11d. CARRY
+  7346 11e. REACTIONS
+  7457 11f. GESTURES
+  7560 11g. THE FIRST STEP
+  7604 11h. HAND TO HAND
+  7642 12. BLOB RIG
+  7742 13. TILE MAP
+  8462 13c. SLOPES
+  8589 13d. GRIP
+  8606 13e. WATER WITH DEPTH
+  8637 13f. CARRY AND WIND
+  8672 13b. MATERIALS
+  8938 14. FLOW FIELD
+  9083 15. TEXTURE HELPERS for floorTex functions
+  9146 16. PLATFORM MAP
+  9573 16b. PLATFORMER
+  9779 16c. TRAVERSAL
+ 10560 16d. PLATFORMER HITS
+ 10639 16e. PLATFORMER STOMPS
+ 10694 16f. PLATFORMER TWIRL
+ 10830 16g. PLATFORMER SLIPPING GRIP
+ 10869 16h. PLATFORMER BREAKFALL
+ 10918 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 10946 17. BODY
+ 11014 17b. ACTIONS
+ 11164 17c. MOVER
+ 11781 17e. MOVER ACROBATICS
+ 11947 17f. MOVER HANDS
+ 12060 17g. MOVER REACTIONS
+ 12177 17h. MOVER HITS
+ 12249 17i. MOVER SWIMMING
+ 12347 17j. MOVER LEDGES
+ 12477 17k. MOVER STOMPS
+ 12541 17l. MOVER TWIRL
+ 12598 17m. MOVER SHOVES
+ 12710 17n. MOVER SWING
+ 12853 17o. MOVER POLES
+ 13031 17p. MOVER RAILS
+ 13186 17q. MOVER ANALOG
+ 13322 17r. MOVER JUMP BY THE BUTTON
+ 13352 17s. MOVER BONK
+ 13421 17t. MOVER AIR STEERING
+ 13475 17u. MOVER LANDING BY SPEED
+ 13510 17v. MOVER OFF AN EDGE
+ 13533 17w. MOVER ON A SLOPE
+ 13549 17x. MOVER DOWNHILL SLIDE
+ 13633 17y. MOVER TRACTION
+ 13687 17z. MOVER BRACING
+ 13727 19. MOVER SLIPPING GRIP
+ 13772 19b. MOVER LADDERS
+ 13955 19c. PLUNGE
+ 14024 19d. MOVER STUMBLE
+ 14104 19e. MOVER HOT GROUND
+ 14170 19f. MOVER BREAKFALL
+ 14204 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14257 19h. MOVER CLEARANCE
+ 14338 19i. MOVER UNDER THE WATER
+ 14441 19j. MOVER CARRYING BY WEIGHT
+ 14510 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 14583 19l. MOVER CROUCH SLIDE
+ 14676 19m. MOVER TURNING TO FACE
+ 14741 19n. MOVER FORCES
+ 14836 17d. PERCEPTION
+ 14901 19o. MOVER ROLLING ON
+ 14952 19p. MOVER SWING DIVE
+ 14985 19q. MOVER SIDLING AND SQUEEZING
+ 15134 19r. RISE INTO STRIDE
+ 15169 18. BULLETS
+ 15249 20. AUDIO
+ 15649 21b. BACKDROPS
+ 15807 21c. PROPS
+ 15944 21e. SHAPES
+ 16489 21g. SOLID SHAPES
+ 16647 21f. THE CORE LIBRARY
+ 16715 21. UI
+ 17283 21d. SHELL
+ 18023 22. GPU LIGHTING (WebGPU)
+ 18365 23. SESSIONS
+ 18813 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 19054 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 19368 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 19982 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -11462,6 +11464,7 @@ class Mover extends Body {
     const hs0 = !!this.hillSlide && !!this._hsPost; if (hs0) { this._hsScr = null; this._hsOk = false; }   // (a slide lasts while its own step keeps it: section 17x)
     if (this.facingTo) this._ftOk = false;   // (and a turn to face a thing: section 19m)
     if (this.hipSliding) this._csOk = false;   // (and a slide on a hip: section 19l)
+    if (this.sidling || this.squeezing) this._sqOk = false;   // (and a sidle or a squeeze: section 19q)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
@@ -11480,6 +11483,7 @@ class Mover extends Body {
     if (bk0) this._bkMeet(map, bk0);
     if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 19d)
     if (this.rolling > 0 && this._roEnd) this._roEnd();   // (a roll out of a landing that something else took the step from is over: section 19o)
+    if ((this.sidling || this.squeezing || this._sqR0) && this._sqEnd) this._sqEnd(map);   // (a sidle or a squeeze its own step did not keep is over, and it is as wide as it was once there is room: section 19q)
     if (this.hotGround && this._htPost) this._htPost(map);   // (a hop off hot ground lasts until it is down on ground that is not: section 19e)
     if (hs0) this._hsPost();
     if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
@@ -11566,6 +11570,7 @@ class Mover extends Body {
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.stumbling > 0 && this._stStep && this._stStep(dt, map, mx, my)) return this;   // (catching a stumble: section 19d)
     if (this.rolling > 0 && this._roStep && this._roStep(dt, map, mx, my)) return this;   // (rolling on out of a landing: section 19o)
+    if (this.sidle && this._sqStep && map && this._sqStep(dt, map, mx, my, jumpPressed)) return this;   // (sidling along a narrow shelf, squeezing through a gap: section 19q)
     if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
@@ -11737,6 +11742,7 @@ class Mover extends Body {
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
     if (this.stumbling > 0 && this._stRig) extra = Object.assign(this._stRig(), extra);   // (catching a stumble: section 19d)
     if (this.rolling > 0 && this._roRig) extra = Object.assign(this._roRig(), extra);   // (rolling on out of a landing: section 19o)
+    if ((this.sidling || this.squeezing) && this._sqRig) extra = Object.assign(this._sqRig(), extra);   // (its back to a wall on a narrow shelf; turned sideways in a gap: section 19q)
     if (this.swingDive && this._sdIs && this._sdIs()) extra = Object.assign(this._sdRig(), extra);   // (flung off a rope, flying as a dive: section 19p)
     if (this.hitSides && (this.stun > 0 || this.downed) && this._hwRig) extra = Object.assign(this._hwRig(), extra);   // (hurt or down: the side the blow came from, and its weight: section 19g)
     if (this.clearance && (this.ducking > 0 || this.headHit > 0) && this._clRig) extra = Object.assign(this._clRig(), extra);   // (ducked under a low ceiling; its head against one: section 19h)
@@ -12572,7 +12578,7 @@ Object.assign(Mover.prototype, {
   _twNo() {
     if (this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder) return 2;
     const t = this.trick;
-    return this.action || this.gliding || this.stun > 0 || this.downed || this.bonking || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || this.rolling > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
+    return this.action || this.gliding || this.stun > 0 || this.downed || this.bonking || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || this.rolling > 0 || this.sidling || this.squeezing || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
   },
   // the twirl's step (update's, as the step ends)
   _twStep(dt, ctl, v0) { _twirlStep(this, dt, ctl, this.jumpSpeed, !this.onGround && !this._leap && this.vz > 0 && this.vz > v0 + this.jumpSpeed * .3 ? 1 : 0, 1, false); },   // (a jump of its own: its step threw it up; not a leap aimed over a gap)
@@ -14974,6 +14980,155 @@ Object.assign(Mover.prototype, {
   // the rig's word of it (rigState's): the dive's, by the way its flight goes
   _sdRig() { return { dive: Math.atan2(this.vz, Math.hypot(this.vx, this.vy) + 1), crouch: false }; }
 });
+
+/* =============================================================================
+ * 19q. MOVER SIDLING AND SQUEEZING  the ground views' body gets along a shelf too narrow to walk with its back to the
+ *    wall, and through a gap too narrow for its shoulders turned sideways. new E.Mover({ sidle: true }) has both;
+ *    without it a narrow shelf is walked as any ground, and a gap narrower than the body is a wall.
+ *      sidling    on its feet beside a wall, on a shelf no wider than sidleShelf (12) from the wall's face to a drop
+ *                 of sidleDrop (16) or more: it turns its back to the wall (sidling is true) and the stick shuffles it
+ *                 along the wall, at sidleSpeed (28). It does not step off: not over the edge, and not off the shelf's
+ *                 end. The stick held out from the wall for sidleOff seconds (.25) steps off all the same, and it
+ *                 falls; a jump is a jump. Where the shelf widens or the wall ends it walks on.
+ *      squeezing  the stick held into a gap between two walls that face each other (a corner's two are no gap),
+ *                 narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder
+ *                 first (squeezing is 1, its right shoulder, or -1), is as thin as the gap lets it be (its r, until
+ *                 it is out: a body's r is read back as it was made once there is room for it), and goes along the
+ *                 gap at squeezeSpeed (24), either way. There is no jump in a gap.
+ *    A map's cells are wider than either: a shelf or a gap this narrow is made of map.solid shapes (section 21g), or
+ *    of cells in a map of small ones; sidleShelf: 18 sidles along a shelf one 16-unit cell wide. The rig's state says
+ *    sidle, how fast it shuffles to its right as a share of sidleSpeed (never 0), or squeeze, the shoulder that
+ *    leads; its speed is its own, across the way it faces. E.ACTIONS.sidle and E.ACTIONS.squeeze are the poses
+ *    (section 11c): the arms spread low along the wall, the head turned the way it goes; the leading arm ahead and
+ *    the other trailing, the chest flat between the walls. A hit, a fall, the water and an action end either.
+ *    In a section of its own: a copy whose game never writes sidle can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // free to sidle or squeeze: on its feet, its hands empty, in no other state
+  _sqFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.crouch && !this.gliding; },
+  // how far from (x, y) the wall that way is, within reach: [the distance, the face] or null
+  _sqWall(map, x, y, dx, dy, reach) { const W = map.wall({ x, y, z: this.z, r: 0 }, [dx, dy], { reach }); return W ? [Math.hypot(W.x - x, W.y - y), W] : null; },
+  // the narrow shelf it stands on, if it does: a wall beside it (the way it was, or either side of the way it goes or
+  // faces) and a drop within sidleShelf of that wall's face. [the wall's normal x, y, out toward the body] or null
+  _sqShelf(map, mx, my) {
+    const def = (v, d) => v === undefined ? d : v, r = this._sqR0 || this.r || 5, wide = def(this.sidleShelf, 12), deep = def(this.sidleDrop, 16), N = this._sqN;
+    const ml = Math.hypot(mx, my), a = ml > .3 ? Math.atan2(my, mx) : this.facing, c = Math.cos(a), sn = Math.sin(a);
+    for (const [dx, dy] of N ? [[-N[0], -N[1]]] : [[-sn, c], [sn, -c], [-c, -sn]]) {   // (to its left, to its right, behind it: sidling, the wall it has)
+      const w = this._sqWall(map, this.x, this.y, dx, dy, r + 3); if (!w) continue;
+      const W = w[1], nx = W.nx, ny = W.ny; if (!(nx || ny) || W.top - this.z < Math.min(this.h, 20)) continue;   // (a wall to lean on: as high as its hips at the least)
+      if (this._sqWall(map, this.x, this.y, nx, ny, wide)) continue;   // (a wall across the way too: a corridor, not a shelf)
+      if (this.z - map.groundAt(W.x + nx * 1.5, W.y + ny * 1.5, 0, this.z, this.step) > this.step) continue;   // (no shelf at the wall's foot here: past its end)
+      const ex = W.x + nx * (wide + 1), ey = W.y + ny * (wide + 1);   // (just past the widest shelf it sidles on)
+      if (this.z - map.groundAt(ex, ey, 0, this.z, this.step) >= deep) return [nx, ny];
+    }
+    return null;
+  },
+  // the gap ahead of it, the stick held into it: two walls either side of its way, closer than it is wide and no
+  // closer than squeezeGap. [the gap's way x, y, its width, its middle x, y] or null
+  _sqGap(map, mx, my) {
+    const def = (v, d) => v === undefined ? d : v, r = this._sqR0 || this.r || 5, ml = Math.hypot(mx, my); if (ml < .3) return null;
+    const ux = mx / ml, uy = my / ml, px = this.x + ux * (r + 1.5), py = this.y + uy * (r + 1.5);
+    if (map.collide({ x: px, y: py, z: this.z, r: .5, step: this.step, onGround: true })) return null;   // (the way in is a wall itself, or off the map)
+    const L = this._sqWall(map, px, py, uy, -ux, r + 1), R = this._sqWall(map, px, py, -uy, ux, r + 1); if (!L || !R) return null;
+    if (L[1].nx * R[1].nx + L[1].ny * R[1].ny > -.7) return null;   // (two walls that face each other: a corner's two are no gap)
+    const wd = L[0] + R[0]; if (wd >= 2 * r - .5 || wd < def(this.squeezeGap, 6)) return null;
+    const top = Math.min(L[1].top, R[1].top) - this.z; if (top < Math.min(this.h, 20)) return null;   // (walls it could step over are no gap)
+    let ax = -L[1].ny, ay = L[1].nx; if (ax * ux + ay * uy < 0) { ax = -ax; ay = -ay; }   // (along the left wall's face, the way the stick points)
+    if (ax * ux + ay * uy < .6) return null;   // (the stick has to point into it)
+    return [ax, ay, wd, (L[1].x + R[1].x) / 2, (L[1].y + R[1].y) / 2];
+  },
+  // is there room for all of it where it is? (as wide as it was made)
+  _sqRoom(map) { const q = { x: this.x, y: this.y, z: this.z, r: this._sqR0, step: this.step, onGround: this.onGround }; return !map.collide(q); },
+  // the step's end (update's): a sidle or a squeeze its own step did not keep is over; thin from a gap, it is as wide
+  // as it was once there is room
+  _sqEnd(map) {
+    if (!this._sqOk) { if (this.sidling) { this.sidling = false; this._sqN = null; } if (this.squeezing) this.squeezing = 0; }
+    if (this._sqR0 && !this.squeezing && map && this._sqRoom(map)) { this.r = this._sqR0; this._sqR0 = 0; }
+  },
+  // the step (_step's): true when a sidle or a squeeze took it
+  _sqStep(dt, map, mx, my, jump) {
+    const def = (v, d) => v === undefined ? d : v;
+    if (this._sqCD > 0) this._sqCD -= dt;
+    if (!this.sidle || !this._sqFree()) return false;
+    const ml = Math.min(1, Math.hypot(mx, my));
+    // in a gap, or into one
+    let G = null;
+    if (this.squeezing) {   // (out of it once there is room for all of it and no more of the gap the way the stick points)
+      const a = this._sqA, d = Math.sign(Math.round((mx * a[0] + my * a[1]) * 10)); G = [a[0], a[1]];
+      if (!(d && this._sqGap(map, a[0] * d, a[1] * d)) && this._sqRoom(map)) { this.squeezing = 0; this.r = this._sqR0; this._sqR0 = 0; return false; }
+    }
+    else if (!this.sidling && !this._sqR0 && (G = this._sqGap(map, mx, my))) {
+      const turn = angDiff(this.facing, Math.atan2(G[1], G[0]));   // (the shoulder that is nearer the gap leads)
+      /** squeezing: with sidle (section 19q), in a gap too narrow for its shoulders: 1 (its right shoulder leads) or -1; else 0 */
+      this.squeezing = turn >= 0 ? 1 : -1; this._sqA = [G[0], G[1]]; this._sqR0 = this.r; this.r = Math.max(1.5, G[2] / 2 - .5);
+      const off = (G[3] - this.x) * -G[1] + (G[4] - this.y) * G[0]; this.x -= G[1] * off * .5; this.y += G[0] * off * .5;   // (half way to the gap's middle, across it)
+    }
+    if (this.squeezing) {
+      this._sqOk = true; this._jb = 0; this.sprinting = false; this.sprintK = 0; this._coy = 0;
+      const v = (mx * G[0] + my * G[1]) * def(this.squeezeSpeed, 24), sp = this.vx * G[0] + this.vy * G[1], to = approach(sp, v, this.accel * dt);
+      this.vx = G[0] * to; this.vy = G[1] * to;
+      this.facing = approachAng(this.facing, Math.atan2(G[1], G[0]) - this.squeezing * Math.PI / 2, this.turn * dt);   // (the leading shoulder to the way of the gap)
+      this._fall(dt, map);
+      return true;
+    }
+    // on a narrow shelf
+    if (this._sqCD > 0 || this._sqR0) return false;
+    const S = this._sqShelf(map, mx, my);
+    if (!S) { if (this.sidling) { this.sidling = false; this._sqN = null; } return false; }
+    if (jump || this._jb > 0) { this.sidling = false; this._sqN = null; return false; }   // (a jump is a jump: the body's own step takes it)
+    const nx = S[0], ny = S[1], out = ml > .3 ? (mx * nx + my * ny) / Math.hypot(mx, my) : 0;
+    this._sqT = out > .7 ? (this._sqT || 0) + dt : 0;
+    if (this._sqT >= def(this.sidleOff, .25)) { this.sidling = false; this._sqN = null; this._sqT = 0; this._sqCD = .5; return false; }   // (held out from the wall: it steps off)
+    /** sidling: with sidle (section 19q), true while its back is to a wall on a narrow shelf */
+    this.sidling = true; this._sqN = [nx, ny]; this._sqOk = true; this.sprinting = false; this.sprintK = 0;
+    const tx = -ny, ty = nx, r = this.r || 5; let v = (mx * tx + my * ty) * def(this.sidleSpeed, 28);
+    if (Math.abs(v) > 1) {   // (the shelf's end: no step onto air)
+      const k = Math.sign(v), ax = this.x + tx * k * (r * .6 + 1.5), ay = this.y + ty * k * (r * .6 + 1.5);
+      if (this.z - map.groundAt(ax, ay, 0, this.z, this.step) >= def(this.sidleDrop, 16)) v = 0;
+    }
+    const sp = this.vx * tx + this.vy * ty, to = approach(sp, v, this.accel * dt);
+    this.vx = tx * to; this.vy = ty * to; this._sqV = to;
+    this.facing = approachAng(this.facing, Math.atan2(ny, nx), this.turn * dt);   // (its back to the wall)
+    this._fall(dt, map);
+    return true;
+  },
+  // the rig's word of it (rigState's): sidle, how fast it shuffles to its right (never 0); squeeze, the shoulder that leads
+  _sqRig() {
+    if (this.squeezing) return { squeeze: this.squeezing, sprint: false, crouch: false };
+    const k = clamp((this._sqV || 0) / Math.max(1, this.sidleSpeed === undefined ? 28 : this.sidleSpeed), -1, 1);
+    return { sidle: Math.abs(k) < 1e-4 ? 1e-4 : k, sprint: false, crouch: false };
+  }
+});
+// the figure's poses for them, through the actions' frame (section 11c): each answers its word of the state. Sidling:
+// the arms spread low along the wall behind it, the chest pressed back, the head turned the way it goes. Squeezing:
+// the leading arm out ahead along the gap and the other trailing behind, the shoulders drawn in
+ACTIONS.sidle = { beats: [['on', .22]], stay: true, mask: 'upper', fade: .1, out: .16, word: v => (+v ? { side: v < 0 ? -1 : 1 } : null),
+  pose(J, w, rig, A) {
+    const o = rig.o, e = A.beat === 'on' ? A.u * A.u * (3 - 2 * A.u) : 1, go = A.side;
+    if (!J.shC || !J.shL || !J.shR || !J.handL) return;
+    const T = {}, back = -.9, sh = [J.shC[0] + back, J.shC[1], J.shC[2] - .3];
+    T.shC = sh; T.shL = [sh[0], sh[1] - o.shoulderHalf, sh[2]]; T.shR = [sh[0], sh[1] + o.shoulderHalf, sh[2]];
+    T.head = [sh[0] + .5, sh[1] + go * .7, sh[2] + o.neck + o.headR * .85];   // (turned the way it goes)
+    const reach = (o.armUpper + o.armLower) * .86, low = o.torso * .8;
+    const a = ik3(T.shL, [T.shL[0] - .2, T.shL[1] - reach * .7, T.shL[2] - low], o.armUpper, o.armLower, [-.2, 0, -1]); T.elbowL = a[0]; T.handL = a[1];
+    const b = ik3(T.shR, [T.shR[0] - .2, T.shR[1] + reach * .7, T.shR[2] - low], o.armUpper, o.armLower, [-.2, 0, -1]); T.elbowR = b[0]; T.handR = b[1];
+    for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
+    if (J.bladeDir) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [0, .7, -.7], e));   // (a blade in its hand lies along the wall)
+  } };
+ACTIONS.squeeze = { beats: [['on', .2]], stay: true, mask: 'upper', fade: .1, out: .16, word: v => (+v ? { side: v < 0 ? -1 : 1 } : null),
+  pose(J, w, rig, A) {
+    const o = rig.o, e = A.beat === 'on' ? A.u * A.u * (3 - 2 * A.u) : 1, lead = A.side;   // (lead: 1 its right shoulder goes first)
+    if (!J.shC || !J.shL || !J.shR || !J.handL) return;
+    const T = {}, sh = [J.shC[0], J.shC[1], J.shC[2] - .2], half = o.shoulderHalf * .88;
+    T.shC = sh; T.shL = [sh[0], sh[1] - half, sh[2]]; T.shR = [sh[0], sh[1] + half, sh[2]];
+    T.head = [sh[0] + .3, sh[1] + lead * 1.2, sh[2] + o.neck + o.headR * .85];   // (looking along the gap)
+    const reach = (o.armUpper + o.armLower) * .9, f = lead > 0 ? T.shR : T.shL, t = lead > 0 ? T.shL : T.shR;
+    const a = ik3(f, [f[0] + .6, f[1] + lead * reach * .86, f[2] - o.torso * .12], o.armUpper, o.armLower, [.3, 0, -1]);   // (the leading arm out along the gap, feeling the way)
+    const b = ik3(t, [t[0] - .3, t[1] - lead * reach * .7, t[2] - o.torso * .5], o.armUpper, o.armLower, [-.3, 0, -1]);   // (the other trailing, low)
+    if (lead > 0) { T.elbowR = a[0]; T.handR = a[1]; T.elbowL = b[0]; T.handL = b[1]; } else { T.elbowL = a[0]; T.handL = a[1]; T.elbowR = b[0]; T.handR = b[1]; }
+    for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
+    if (J.bladeDir) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [0, lead, -.3], e));   // (a blade in its hand points along the gap)
+  } };
 
 /* =============================================================================
  * 19r. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;

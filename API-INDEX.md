@@ -80,20 +80,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 967 Platformer; E.Platformer: hero
 - 1078 Body; E.Body: body
 - 1102 17c. Mover; E.Mover: mover
-- 1339 17d. Perception; E.Suspicion: suspicion
-- 1356 Bullets; E.Bullets: shots
-- 1376 Audio; game.audio
-- 1410 Backdrops; E.Backdrop: backdrop
-- 1418 21c. Props
-- 1423 21e. Shapes
-- 1435 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1541 21d. Shell; E.Shell: shell
-- 1570 Gpu lighting (webgpu); game.gpu
-- 1591 Sessions
-- 1601 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1636 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1642 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1651 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1345 17d. Perception; E.Suspicion: suspicion
+- 1362 Bullets; E.Bullets: shots
+- 1382 Audio; game.audio
+- 1416 Backdrops; E.Backdrop: backdrop
+- 1424 21c. Props
+- 1429 21e. Shapes
+- 1441 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1547 21d. Shell; E.Shell: shell
+- 1576 Gpu lighting (webgpu); game.gpu
+- 1597 Sessions
+- 1607 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1642 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1648 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1657 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -738,7 +738,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: point, shrug, no, handsUp, give, receive, offer, accept, climbUp, climbJump, vault, hopDown, roll, getUp, ... (22)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: point, shrug, no, handsUp, give, receive, offer, accept, climbUp, climbJump, vault, hopDown, roll, getUp, ... (24)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1296,6 +1296,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.seatPull`, `mover.seatTop` †: The slope speeds it up down its fall line (seatPull: its gravity, times the slope's own share of it: what a slope with no grip gives) to seatTop (260) at the most (section 17x)
 - `mover.sheathed` †: The moment the blade is home hero.sheathed is true, and the rig's state says sheathe from then on (section 19k)
 - `mover.shoveDelay`, `mover.shoveSpeed` †: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
+- `mover.sidle` †: the ground views' body gets along a shelf too narrow to walk with its back to the wall, and through a gap too narrow for its shoulders turned sideways (section 19q)
+- `mover.sidleDrop`, `mover.sidleShelf`, `mover.sidleSpeed`, `mover.sidling` †: sidling on its feet beside a wall, on a shelf no wider than sidleShelf (12) from the wall's face to a drop of sidleDrop (16) or more: it turns its back to the wall (sidling is true) and the stick shuffles it along the wall, at sidleSpeed (28) (section 19q)
+- `mover.sidleOff` †: The stick held out from the wall for sidleOff seconds (.25) steps off all the same, and it falls (section 19q)
 - `mover.slamSpeed` †: a slam's fall (section 17e)
 - `mover.slideDrag` †: the slide the ground slows it (slideDrag: 90 a second, each second (section 19l)
 - `mover.slideEnd`, `mover.slideMin` †: out it lasts while crouch is held, slideMin (.3 seconds) at the least, and until it is slower than slideEnd (its walk) (section 19l)
@@ -1309,6 +1312,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.slipEase` †: hardly at all while it only speeds up the way it goes), and eases off (slipEase: 1.1 a second) as soon as it asks less: the stride saves it (section 17y)
 - `mover.slipGain` †: It grows while it asks the ground for more than the ground gives: the faster it goes and the harder it turns or brakes, the faster (slipGain: 2.2 a second at the most on ground with no grip (section 17y)
 - `mover.slipHand` †: slipHand says which meanwhile (1: the right, -1: the left (section 19)
+- `mover.squeezeGap` †: ... two walls that face each other (a corner's two are no gap), narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder first (squeezing is 1, its right shoulder, or -1), is as thin as the gap lets it be .. (section 19q)
+- `mover.squeezeSpeed` †: ... until it is out: a body's r is read back as it was made once there is room for it), and goes along the gap at squeezeSpeed (24), either way (section 19q)
+- `mover.squeezing` †: squeezing the stick held into a gap between two walls that face each other (a corner's two are no gap), narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder first (squeezing is 1, its right shoulder, .. (section 19q)
 - `mover.steep` †: steep the steepest grade it walks, rise over run (.8: about 39 degrees) (section 17x)
 - `mover.stompBounce` †: hero.stompBounce sets it for good (section 17k)
 - `mover.stumble` †: true has it stumble and catch itself (a curb met at a sprint, a hard landing on the move, the game's trip(): stumbling, stumbled; stumbleTime, stumbleAt, curb, stumbleLand, stumbleTurn: section 19d) (section 19d)
