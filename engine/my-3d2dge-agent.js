@@ -2854,6 +2854,7 @@ function checkEntry(A) {
   if (typeof s.pose === 'string' && !(Humanoid.poses || {})[s.pose]) bad('pose', s.pose, Object.keys(Humanoid.poses || {}));
   if (typeof U === 'string') for (const k of U.split(' ')) if (!['move', 'jump', 'crouch'].includes(k)) bad('until', k, ['move', 'jump', 'crouch']);
   for (const c of s.contacts || []) for (const b of c.on) if (!beats.includes(b)) bad('a contact\'s beat', b, beats);
+  if (s.rise !== undefined && !beats.includes(s.rise)) bad('rise', s.rise, beats);
   for (const on of [s.on, A.o.on]) for (const b in on || {}) if (b !== 'end' && !beats.includes(b)) bad('on', b, [...beats, 'end']);
 }
 // the same for an entry the state names (nobody plays it, so nobody would hear): said once in the console, and passed over
