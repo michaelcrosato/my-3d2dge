@@ -75,22 +75,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 894 Texture helpers for floortex functions
 - 905 Platform map; E.PlatformMap: level
 - 939 Platformer; E.Platformer: hero
-- 1045 Body; E.Body: body
-- 1069 17c. Mover; E.Mover: mover
-- 1259 17d. Perception; E.Suspicion: suspicion
-- 1276 Bullets; E.Bullets: shots
-- 1296 Audio; game.audio
-- 1330 Backdrops; E.Backdrop: backdrop
-- 1338 21c. Props
-- 1343 21e. Shapes
-- 1355 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1461 21d. Shell; E.Shell: shell
-- 1490 Gpu lighting (webgpu); game.gpu
-- 1511 Sessions
-- 1521 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1556 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1562 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1571 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1049 Body; E.Body: body
+- 1073 17c. Mover; E.Mover: mover
+- 1267 17d. Perception; E.Suspicion: suspicion
+- 1284 Bullets; E.Bullets: shots
+- 1304 Audio; game.audio
+- 1338 Backdrops; E.Backdrop: backdrop
+- 1346 21c. Props
+- 1351 21e. Shapes
+- 1363 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1469 21d. Shell; E.Shell: shell
+- 1498 Gpu lighting (webgpu); game.gpu
+- 1519 Sessions
+- 1529 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1564 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1570 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1579 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -956,6 +956,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.accel = 900`, `hero.airAccel = 650`, `hero.decel = 1100`: how fast it speeds up and slows down on the ground and in the air
 - `hero.air = false`: in the air, not climbing
 - `hero.airJumps = 0`: extra jumps in the air (1 = double jump)
+- `hero.breakfell = false` †: with breakfall, true on the step a knockdown's landing is turned into a roll back onto its feet, the game's cue; it lasts that step: section 16h
 - `hero.buffer = .13`: seconds a jump pressed before landing is kept
 - `hero.climb = 70`: ladder speed
 - `hero.climbing = false`: on a ladder
@@ -994,6 +995,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.y = 0`: its depth (0)
 - `hero.acrobatics` †: acrobatics (true: all of them (section 16c)
 - `hero.bonked`, `hero.jumpN`, `hero.skidding`, `hero.trick` †: a wall met at speed knocks it back (bonked) trick names the move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed (section 16c)
+- `hero.breakfall` †: the side views' body, thrown down by a hard hit (knock(from, { down: true }): section 16d), turns its landing into a roll back onto its feet, as the ground views' does (section 19f, by the same names) (section 16h)
+- `hero.breakfallTime` †: in time no more than breakfallTime seconds (.2) before it lands: it rolls (.4 s, some 36 units: the stick's way if it is pushed, else the way it was thrown) and is on its feet, facing the way it rolled, with the mercy time still to come (section 16h)
 - `hero.chainBoost`, `hero.diveSpeed`, `hero.longSpeed`, `hero.slamSpeed`, `hero.slideGrip` †: Its numbers: chainBoost ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300) (section 16c)
 - `hero.charge` †: With momentum, down is the roll and the charge: the long jump and the backflip are the other bodies' (section 16c)
 - `hero.climbUp`, `hero.clinging`, `hero.crouching`, `hero.rolling`, `hero.sprung`, `hero.swimming` †: State for the rig and the game: crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash (section 16c)
@@ -1011,6 +1014,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.hardFall` †: the seconds that takes, .7) wall a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and its jump off the wall kicks away instead of flinching head its head has a life of its own (section .. (section 16c)
 - `hero.heldBy` †: The thing has heldBy while it is held (and is not solid: leave it among the body's solids) and thrown once it is thrown (section 16c)
 - `hero.hitCeiling`, `hero.onOneWay` †: What level.move says of it each step, as of any box it moves: hitCeiling, bumped, onOneWay (it stands on a one-way tile) (section 16c)
+- `hero.hitSides` †: the side views' body takes a hit by its weight and on the side it came from, as the ground views' does (section 19g, by the same names) (section 16i)
 - `hero.holdSpeed`, `hero.holdZ`, `hero.tossSpeed`, `hero.tossUp` †: Its numbers: holdSpeed (.8 of its run), holdZ (how high over its feet the thing rides: its height * 1.3 + 1, over a rig's head), tossSpeed (run * 2.3), tossUp (jump * .45).  (section 16c)
 - `hero.idle` †: where there is room it sits down, and later dozes off (idle: seconds left alone (section 16c)
 - `hero.kickOff` †: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (section 16g)
@@ -1102,6 +1106,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.balancing = false`, `mover.falling = 0`, `mover.fidget = null`, `mover.idle = 0`, `mover.panting = false`, `mover.pushing = null`, `mover.teetering = null` †: what it shows now
 - `mover.bank = 0`, `mover.lean = 0` †: how far an analog body leans forward (+) or back and into a turn (+ toward its right hand) now, radians
 - `mover.bonked = false` †: a dive met a wall this step
+- `mover.breakfell = false` †: with breakfall, true on the step a knockdown's landing is turned into a roll back onto its feet, the game's cue; it lasts that step: section 19f
 - `mover.buffer = .12` †: seconds a jump press is kept
 - `mover.caught = false` †: true on the step it takes hold of a lip
 - `mover.climb = true` †: climbs ledges (true)
@@ -1190,6 +1195,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.braceDir` †: ... the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: from the way it faces, + toward its right hand (section 17z)
 - `mover.braceFull` †: bracing 0 to 1: how hard the floor under it speeds up, slows, turns, rises or drops (1 at braceFull: 300 world units a second squared (section 17z)
 - `mover.bracing` †: ... or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' and, where there is one, braceDir: .. (section 17z)
+- `mover.breakfall` †: the ground views' body, thrown down by a hard hit (knock(from, { down: true }): section 17h), turns its landing into a roll back onto its feet when the player asks for it in time (section 19f)
+- `mover.breakfallTime` †: in time no more than breakfallTime seconds (.2) before it lands: the landing is a roll (the roll action: hits miss in its middle) and it is on its feet at its end, with the mercy time still to come (section 19f)
 - `mover.burning` †: on fire hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds (section 19e)
 - `mover.chainBoost` †: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
 - `mover.chainTime` †: seconds after landing a jump still chains (.22) (section 17e)
@@ -1205,6 +1212,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.gripSlip` †: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
 - `mover.heldBy` †: so does the game, with thing.heldBy = null (section 17f)
 - `mover.hillSlide` †: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
+- `mover.hitSides` †: the ground views' body takes a hit by its weight and on the side it came from: from a flinch to a stagger to a knockdown, thrown away from the side it was hit on (section 19g)
 - `mover.holdSpeed` †: its speed with its hands full, as a share of its own (.8) (section 17f)
 - `mover.holdZ` †: how high over its feet the thing rides (its height + 1, 33: over a rig's head at size 1; a bigger rig wants 33 * its size) (section 17f)
 - `mover.hotFoot` †: hotFoot says the foot, 1 the right and -1 the left, until it is down on ground that does not hurt (section 19e)
