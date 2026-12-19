@@ -120,7 +120,7 @@ const SUITES = [
   // taken and checked (Chromium, about a minute): what makes it (its clock is filmstrip's), and what its covers show
   // (the title, the staged scenes, the deep link #scene/ and the play file passing it on, the Hall of the Road's route)
   ['package', 'node tools/package.mjs --out check-output/package --test', ['tools/package.mjs', 'tools/stamp.mjs', 'tools/filmstrip.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs', 'vendor/hub/', 'src/emberdeep/91-reel.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/90-scenes.js', 'src/emberdeep/99-start.js', 'src/emberdeep/56-town.js', 'src/emberdeep/57-quarter.js', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/play.mjs'], { mins: 0.4 }],
-  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/asset-lib.mjs', 'tools/check.mjs'], { mins: 4.3 }]
+  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/asset-lib.mjs', 'tools/check.mjs'], { mins: 4.3, parts: [['--only shapes', 1.4], ['--only kits', 1.3], ['--only phone', 1], ['--only quick,camera,fps,check', .6]] }]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),
 // the dependencies (package-lock.json, and package.json but for its scripts and its version: scriptsOnly); not the 3D engine

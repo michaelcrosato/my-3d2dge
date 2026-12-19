@@ -105,7 +105,8 @@ level: { rows, legend, ground, side, colors, bottom }. A legend entry says what 
   { stairs: 'n'|'s'|'e'|'w', from: 0, floor: 16 }   rising toward that side, from height `from` to `floor`
   { platform: h, thick: 4 }   a slab in the air, its top at h (walk under it); add pit: true for nothing below
   { pit: true }       no floor: a body that falls in is lost (actor.fell)
-  { torch: true }     a brazier with a flickering light (the lights go to the torches nearest the target)
+  { torch: true }     a brazier with a flickering light (the lights go to the torches nearest the target); lit: false: a cold
+                      one, until world.torches[i].lit = true
   { mark: 'name' }    a spot: world.marks.name -> [{ x, y, z, cx, cy }] (the tile's centre, on its surface)
   { shape: 'bench', facing, scale, mats, solid }   a shape standing on the tile (world.shape), walked round when solid
 and its look: ground ('flagstone' 'grass' 'dirt' 'sand' 'snow' 'planks' 'tiles' 'plain' 'water' 'lava', or (x, y) =>
@@ -122,7 +123,9 @@ world instead of the level: below), overlay: { fov } (first person: below), onDr
 each frame, whichever scene draws the world) }
   world.step(dt) / world.draw(r) / world.reset() / world.hash([your numbers]) / world.prepare() (build the shaders now)
   world.dispose(): frees a world (its physics, meshes and textures); dispose a level's world before making the next
-  world.width, depth (units), mw, mh (tiles), bottom, marks, torches, actors, props, platforms, things, time, stats
+  world.width, depth (units), mw, mh (tiles), bottom, marks, torches ([{ x, y, z, lit }]), actors, props, platforms, things,
+      time, stats; set at any time: world.ambient = [sky, ground, intensity], world.sun = { intensity, color, dir } (a world
+      that will dawn is made with sun: { intensity: 0 })
   world.ground(x, y)   the ground's height (a wall's top on a wall; bottom over a pit)
   world.floorAt(x, y, z)   the surface a body at height z stands on or falls to (platforms too)
   world.topH(x, y)     the top of whatever stands there (shots stop below it)
@@ -167,6 +170,11 @@ a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), 
   bush rock mushroom fence crystal; o: { yaw, spin (turns a second), bob, size, color, open (0..1), on, solid: true |
   [w, d, h] (a block where it stands: world.setSolid(t, false) opens it), data }. Add a kind:
   E.World3D.THINGS.lamp = (pen, t, time) => { pen.tube(0, 0, 0, 0, 0, 20, 1, '#555').glow(0, 0, 21, 2, '#ffd36a'); }
+  A gate and its lever, whole:
+  E.World3D.THINGS.gate = (pen, t) => { for (let y = -12; y <= 12; y += 6) pen.tube(0, y, t.open * 28, 0, y, t.open * 28 + 30, 1.2, '#8a8490'); };
+  const gate = world.thing('gate', gx, gy, 0, { open: 0, solid: [6, 32, 30] }), lever = world.thing('lever', lx, ly, 0);
+  each step: if (game.input.pressed('skill') && world.touching(hero, 'lever').includes(lever)) { lever.on = true; world.setSolid(gate, false); }
+             gate.open = E.approach(gate.open, lever.on ? 1 : 0, dt);
 
 ## Drawing for one frame (in draw, before world.draw(r))
   world.arc(x, y, z, r0, r1, a0, a1, color, alpha): a flat arc on the ground (a telegraph)
@@ -221,7 +229,9 @@ ahead, y right, z up): draw the arms and gun in onDraw; world.pen there draws bo
   world.filter = { look: 'clean' | 'cel' (Comic cel: flat bands of light, ink) | 'pixel' (big dithered pixels), apply:
   'all' | 'objects' | 'env', bloom, fxaa, bands, ink, inkW, punch, px, levels, dither }
   E.World3D.SETTINGS in the game's menu lets the player pick the look, the picture, shadows and the filter.
-  E.World3D.INPUT: WASD or arrows move, Space jumps, J or a click attacks, Shift dashes, E skill, Q lock, C camera.
+  E.World3D.INPUT's actions: the moves (WASD, arrows, the stick), jump (Space), attack (J, a click), dash (Shift, K), skill (E, L),
+  lock (Q, Tab), camera (C); more: { ...E.World3D.INPUT, use: ['KeyF', 'Pad8'] }. No key turns the view or the chase camera by
+  itself but the mouse and the right stick: game.rotateView(45) on a key of yours does.
 
 ## Your own three.js
 E.THREE (three/webgpu), E.TSL, E.RAPIER; world.scene, world.pw (Rapier's world), E.World3D.toThree(x, y, z) (engine
@@ -508,7 +518,7 @@ class Level {
       if (sp.platform) { this.plat[i] = sp.platform; this.platLo[i] = sp.platform - (sp.thick || 4); }
       if (sp.shape) this.shapes.push([sp.shape, (cx + .5) * T, (cy + .5) * T, sp.platform || (k === PIT ? this.bottom : fl), sp]);
       if (sp.mark) (this.marks[sp.mark] ||= []).push({ x: (cx + .5) * T, y: (cy + .5) * T, z: sp.platform || (k === PIT ? this.bottom : fl), cx, cy });
-      if (k === TORCH) this.torches.push({ x: (cx + .5) * T, y: (cy + .5) * T, z: fl, t: E.hash2(cx, cy) * 9 });
+      if (k === TORCH) this.torches.push({ x: (cx + .5) * T, y: (cy + .5) * T, z: fl, t: E.hash2(cx, cy) * 9, lit: sp.lit !== false, cold: sp.lit === false });   // (lit: the game's to change; a reset puts it back)
     }
     // stairs: each block of one character is one flight, rising toward its side from `from` to `floor`
     for (const [x0, y0, x1, y1, ch] of this.rects(i => this.kind[i] === STAIRS ? this.chars(i) : null)) {
@@ -826,12 +836,14 @@ Level.prototype.placePillars = function (cut) {
     if (changed) for (const part of type.parts) part.m.instanceMatrix.needsUpdate = true;
   }
 };
+const NONE = new THREE.Matrix4().makeScale(1e-6, 1e-6, 1e-6).setPosition(0, -1e4, 0);   // (what is not there)
 /** the braziers' flames dance (the 2D hall's: three tongues, each with its own height and sway) */
 Level.prototype.animateBraziers = function (dt) {
   const B = this.braz, n = this.torches.length;
   for (let i = 0; i < n; i++) {
     const b = this.torches[i]; b.t += dt; const x = b.x / U, z = b.y / U, y0 = b.z / U, t = b.t;
-    B.base.setMatrixAt(i, _m4.makeTranslation(x, y0 + 4 / U, z)); B.bowl.setMatrixAt(i, _m4.makeTranslation(x, y0 + 9.5 / U, z)); B.coals.setMatrixAt(i, _m4.makeTranslation(x, y0 + 11.1 / U, z));
+    B.base.setMatrixAt(i, _m4.makeTranslation(x, y0 + 4 / U, z)); B.bowl.setMatrixAt(i, _m4.makeTranslation(x, y0 + 9.5 / U, z)); B.coals.setMatrixAt(i, b.lit ? _m4.makeTranslation(x, y0 + 11.1 / U, z) : NONE);
+    if (!b.lit) { for (let k = 0; k < 3; k++) { B.outer.setMatrixAt(i * 3 + k, NONE); B.inner.setMatrixAt(i * 3 + k, NONE); } continue; }   // (cold: the bowl alone)
     for (let k = 0; k < 3; k++) {
       const a = k * 2.1 + t * .6, hh = (7 + Math.sin(t * 9 + k * 2) * 2.2 + Math.sin(t * 17 + k) * 1.2) / U, sw = Math.sin(t * 6 + k * 1.7) * 1.4 / U, bx = x + Math.cos(a) * 1.6 / U, bz = z + Math.sin(a) * 1.6 / U;
       _q0.setFromAxisAngle(_v0.set(0, 0, 1), -sw * 3);
@@ -1848,7 +1860,7 @@ class Actor {
 const RES = ['pixels', 'balanced', 'full'];
 /** the options each takes; what is none of them gets a word in the console while a game is built (the 2D engine's section 1c) */
 const OPTIONS = {
-  world: ['level', 'terrain', 'look', 'res', 'gravity', 'sky', 'fog', 'ambient', 'sun', 'torchLights', 'torchShadows', 'torchPower', 'lights', 'glowLights', 'shadows', 'outlines', 'filter', 'camera', 'overlay', 'onDraw'],
+  world: ['level', 'terrain', 'look', 'res', 'gravity', 'sky', 'fog', 'ambient', 'sun', 'torchLights', 'torchShadows', 'torchPower', 'torchColor', 'torchReach', 'iterations', 'lights', 'glowLights', 'shadows', 'outlines', 'filter', 'camera', 'overlay', 'onDraw'],
   camera: ['mode', 'proj', 'fov', 'dist', 'yaw', 'lag', 'lead', 'near', 'far', 'cut', 'target', 'chase', 'first', 'fixed', 'capture', 'mouseLook', 'reticle', 'lockRange'],
   actor: ['x', 'y', 'z', 'rig', 'blob', 'orb', 'r', 'half', 'facing', 'fly', 'mass', 'trail', 'look', 'shadow', 'visible', 'pose', 'data', 'step', 'slope', 'snap', 'damping'],
   platform: ['x', 'y', 'z', 'w', 'd', 'h', 'path', 'speed', 'wait', 'loop', 'side', 'color', 'data']
@@ -1926,8 +1938,21 @@ class World3D {
     this.level.colliders(pw);
     // the level's own shapes (a legend's { shape }) stand again; a game's are gone with the rest
     this.shapes.length = 0; this._shapeKit.clear(); for (const [id, x, y, z, sp] of this.level.shapes) this.shape(id, x, y, z, sp);
+    for (const b of this.torches) b.lit = !b.cold;
     this.time = 0; this.n = 0; if (this.camera) Object.assign(this.camera.unlock(), { focus: null, smooth: null, pose: null });   // (the camera starts afresh where the hero is)
     return this;
+  }
+
+  /** the sky's light, the ground's and how strong, as the option: world.ambient = ['#8a90c0', '#302840', 6] at any time (a
+   *  hall that is lit, dusk) */
+  get ambient() { const L = this._ambient; return ['#' + L.color.getHexString(), '#' + L.groundColor.getHexString(), L.intensity]; }
+  set ambient([sky, ground, power]) { const L = this._ambient; if (sky) L.color.set(sky); if (ground) L.groundColor.set(ground); if (power !== undefined) L.intensity = power; }
+  /** the sun of a world made with one, changed at any time: world.sun = { color, intensity, dir }, what is left out as it
+   *  was. A world that will dawn is made with sun: { intensity: 0 } (a light added later would rebuild every shader) */
+  get sun() { const L = this._sun; return L ? { color: '#' + L.color.getHexString(), intensity: L.intensity, dir: [this._sunDir.x, this._sunDir.z, this._sunDir.y] } : null; }
+  set sun(o) {
+    const L = this._sun; if (!L) { E.warn('3d:sun', 'world.sun = {...}: this world was made without a sun; make it with sun: { intensity: 0 } and turn it up'); return; }
+    if (o.color) L.color.set(o.color); if (o.intensity !== undefined) L.intensity = o.intensity; if (o.dir) this._sunDir.set(o.dir[0], o.dir[2], o.dir[1]).normalize();
   }
 
   /* ---- the level, as the game asks about it ---- */
@@ -2403,7 +2428,7 @@ Object.assign(World3D.prototype, {
   /** the torches nearest the focus lit (two of them through the shadow casters when shadows are on), your lights, the sun */
   _light(fx, fy, fz) {
     const T0 = this.torches, n = T0.length, t = this.time, P = this.torchPower;
-    const near = n ? T0.map((b, i) => [Math.hypot(b.x - fx, b.y - fy), i]).sort((a, b) => a[0] - b[0]).map(a => a[1]) : [];
+    const near = n ? T0.map((b, i) => [b.lit ? Math.hypot(b.x - fx, b.y - fy) : Infinity, i]).filter(a => a[0] < Infinity).sort((a, b) => a[0] - b[0]).map(a => a[1]) : [];
     const sh = this.shadows && this._shadowLights.length ? near.slice(0, this._shadowLights.length) : [];
     this._shadowLights.forEach((L, k) => { const i = sh[k], on = i !== undefined; L.castShadow = on; L.intensity = on ? P * FLICKER(t + T0[i].t) : 0; if (on) L.position.set(T0[i].x / U, (T0[i].z + 16) / U, T0[i].y / U); });
     const rest = near.slice(sh.length);

@@ -35,7 +35,8 @@
 //      buttons, the card, its × and the minimap where they stood; 3D SHOOTER with its ten buttons, the top HUD and the
 //      prompt, no card, six lines, upright 320 wide and on its side 568 and 640 wide: the toast on the screen and off every
 //      button, the prompt on the screen or under the toast (D121)
-// Usage: node tools/kit3d-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
+// Usage: node tools/kit3d-test.mjs [--only quick,kits,shapes,camera,fps,check,phone]   (run node tools/build.mjs first;
+// CHROMIUM_PATH picks a browser). The rules are read whatever is chosen. Exit code 1 on failure.
 import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -46,6 +47,10 @@ const root = resolve('.');
 const problems = [], notes = [];
 const fail = m => problems.push(m);
 const read = f => readFileSync(join(root, f), 'utf8');
+
+// the parts asked for (2 to 4 above, by name), all of them without --only
+const at = process.argv.indexOf('--only'), only = at > 0 ? process.argv[at + 1].split(',') : null, part = n => !only || only.includes(n);
+for (const n of only || []) if (!['quick', 'kits', 'shapes', 'camera', 'fps', 'check', 'phone'].includes(n)) { console.error('kit3d-test: no part ' + n); process.exit(1); }
 
 /* 1. the rules */
 try { execFileSync('node', ['tools/vendor-3d.mjs', '--check'], { cwd: root, stdio: 'pipe' }); } catch (e) { fail(String(e.stderr || e.message).trim()); }   // the vendored files
@@ -101,7 +106,7 @@ window.__sheet = { game, IDS, at, FACING, get world() { return world; }, look(i)
 // the camera's contracts: a hall with a wall across it, three mobs (window.__cam runs the checks)
 const CAMERA_PAGE = QUICK.split('<script type="module">')[0] + `<script type="module">
 const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: [320, 240], bg: null, menu: false });
-const LEVEL = { rows: ['################', '#..............#', '#..............#', '#.....###......#', '#..............#', '#..............#', '#..............#', '########..######', '#..............#', '#..............#', '################'], legend: {} };
+const LEVEL = { rows: ['################', '#..............#', '#..............#', '#.....###......#', '#..............#', '#..............#', '#..............#', '########..######', '#..............#', '#.c............#', '################'], legend: { c: { torch: true, lit: false } } };
 let world;
 game.start({ scenes: { s: { update(dt) { world.step(dt); }, draw(r) { world.draw(r); } } }, scene: 's', boot: { steps: [['3D', () => E.World3D.init(game)], ['level', () => {
   world = new E.World3D(game, { level: LEVEL, fog: false, camera: { mode: 'chase' } }); world.prepare(); }]] } });
@@ -124,6 +129,9 @@ window.__cam = { game, get world() { return world; }, run(hz) {
   // a thing with a block of its own (solid): a chest stops the hero, and lets him by once world.setSolid takes its block away
   const chest = w.thing('chest', 160, 136, undefined, { solid: true }), walk = () => { hero.place(112, 136); for (let k = 0; k < hz; k++) { hero.vx = 90; hero.vy = 0; w.step(1 / hz); } return Math.round(hero.x); };
   out.shut = walk(); w.setSolid(chest, false); out.open = walk();
+  // a cold brazier lights nothing until it is lit, and a reset puts it out; the sky's light changes in play
+  const b = w.torches[0], glow = () => { w._light(b.x, b.y, 0); return [...w._shadowLights, ...w._torchLights].reduce((a, l) => a + l.intensity, 0); };
+  out.cold = [b.lit, glow()]; b.lit = true; out.lit = glow(); w.reset(); out.again = b.lit; w.ambient = ['#ffffff', '#808080', 7]; out.sky = w.ambient.join(' ');
   return out;
 } };
 </script></body></html>`;
@@ -192,7 +200,7 @@ const watch = page => { const errors = []; page.on('pageerror', e => errors.push
 let pictures = 0;
 
 /* 2. the manual's quick start */
-{
+if (part('quick')) {
   const page = await browser.newPage({ viewport: { width: 900, height: 600 } }), errors = watch(page);
   await page.goto(SITE + '/check/quickstart.html?backend=webgl');
   try {
@@ -225,7 +233,7 @@ let pictures = 0;
 /* 3. the kits on both backends */
 const hashes = {};
 const pages = SLICES.map(s => ['3d-' + s, '/kits/3d-' + s]);
-for (const want of ['webgl', 'webgpu']) for (const [name, path] of pages) {
+if (part('kits')) for (const want of ['webgl', 'webgpu']) for (const [name, path] of pages) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
   if (want === 'webgpu') await page.addInitScript(standInCanvas);
   const errors = watch(page), label = name + ' ' + want;
@@ -283,7 +291,7 @@ for (const want of ['webgl', 'webgpu']) for (const [name, path] of pages) {
 for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl !== h.webgpu) fail(`${s}: the proof's hash differs between WebGL 2 (${h.webgl}) and WebGPU (${h.webgpu})`);
 
 /* 3b. shapes in 3D: built, drawn, solid; the sheet beside the 2D pictures */
-{
+if (part('shapes')) {
   const { decodePNG } = await import('./asset-lib.mjs');
   for (const want of ['webgl', 'webgpu']) {
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
@@ -382,7 +390,7 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
 }
 
 /* 3c. the camera's lock-on, at four refresh rates' steps */
-{
+if (part('camera')) {
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } }), errors = watch(page);
   await page.goto(SITE + '/check/camera.html?backend=webgl');
   try {
@@ -395,6 +403,7 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
       if (!(r.yaw < .25)) bad.push(`the chase camera faces ${r.yaw.toFixed(2)} radians off the line to the target`);
       if (!(r.strafe < .05)) bad.push(`a strafe along the line to the target: ${r.strafe.toFixed(2)} (0: square to it)`);
       if (!(r.shut < 156 && r.open > 185)) bad.push(`a solid chest at 160: the hero walking at it from 112 got to ${r.shut} with its block, to ${r.open} without`);
+      if (r.cold[0] || r.cold[1] > 0 || !(r.lit > 5) || r.again || r.sky !== '#ffffff #808080 7') bad.push(`a cold brazier: lit ${r.cold[0]}, its light ${r.cold[1]}, once lit ${r.lit}, after a reset ${r.again}; world.ambient set reads ${r.sky}`);
       if (!r.dead || !r.gone || !r.far) bad.push(`the lock held a target that died (${!r.dead}), left (${!r.gone}) or went out of range (${!r.far})`);
       for (const b of bad) fail(`the camera's contracts at ${hz} Hz: ${b}`);
     }
@@ -406,7 +415,7 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
 
 /* 3e. first person under a filter, on both backends: the world and the overlay's gun both on screen (not black); a fixed
  * camera's roll leans the way the pen's does */
-{
+if (part('fps')) {
   const { decodePNG } = await import('./asset-lib.mjs');
   for (const want of ['webgl', 'webgpu']) {
     const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
@@ -442,7 +451,7 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
 
 /* 3f. tools/check.mjs on a 3D page: the quick start's, as the manual hosts it, written beside the pictures (the checker
    serves it from the repository, the folder above it, where /dist/ and /vendor/ are) */
-{
+if (part('check')) {
   writeFileSync(join(OUT, 'quickstart.html'), QUICK);
   const c = spawnSync(process.execPath, ['tools/check.mjs', join(OUT, 'quickstart.html'), '--out', join(OUT, 'check')], { cwd: root, encoding: 'utf8', env: process.env });
   if (c.status !== 0 || !/no errors/.test(c.stdout)) fail(`node tools/check.mjs on the quick start's page failed (exit ${c.status}): ${(c.stdout + c.stderr).split('\n').filter(l => /error|Error|FAIL/.test(l)).join(' | ').slice(0, 500)}`);
@@ -497,7 +506,7 @@ const bands = mode => {
   });
   sh.tutorial(null); sh.hud({}); return over;
 };
-for (const id of SLICES) {
+if (part('phone')) for (const id of SLICES) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), errors = watch(page);
   await page.goto(SITE + '/kits/3d-' + id + '?backend=webgl#' + id);
   try {
@@ -580,4 +589,5 @@ await browser.close();
 server.close();
 for (const n of [...new Set(notes)]) console.log('note: ' + n);
 if (problems.length) { console.error('3D kits check FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
+if (only) { console.log('3D kits check passed: the rules, ' + only.join(', ')); process.exit(0); }
 console.log(`3D kits check passed: the rules hold in ${SOURCES.length} sources; the manual's quick start runs, and tools/check.mjs serves and passes its page; ${pages.length} pages on WebGL 2 and WebGPU, ${SLICES.length} slices (${Object.entries(hashes).map(([s, h]) => s + ' ' + (h.webgl || h.webgpu)).join(', ')}: the same hash on both backends and run again, no pipeline built mid-game); the camera's contracts at 60, 90, 120 and 144 Hz; every kit on a phone; ${pictures} pictures in check-output/kit3d/`);
