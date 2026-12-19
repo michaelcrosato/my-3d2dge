@@ -23,8 +23,6 @@
   hand: in one day of the Moves plan (2026-12-18) 620 lines, for 1,170 of the main engine's. It was the one file with its
   manual on top; since 2026-12-19 `dist/my-3d2dge.js` has that too. What it still has alone is its size, a quarter. Until
   you answer it is kept in step.
-- **The agents' benchmark** (`tools/agent-bench.mjs`, its briefs): each run pays for an agent, and it has had none since October:
-  keep it or retire it? A blind trial by a helper agent (2026-12-19) answered the same question with a one-page brief.
 - **Outside models for audits:** which to keep? In three rounds on 2026-12-18 GPT's and Gemini's claims held up best; most
   that failed the check were Grok's and Muse's.
 
