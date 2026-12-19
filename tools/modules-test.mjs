@@ -5,7 +5,7 @@
 // (the shell's SLICES, tools/build.mjs). Then the repository's own tools run there, and:
 //   build     the fixture's kit carries the module (minified, its manual kept) and no other kit does; dist/my-3d2dge.js
 //             carries it
-//   doctrine  doctrine-check passes with the module in place (its boundary: only the core's public API)
+//   quick     quick-check passes with the module in place (its boundary: only the core's public API)
 //   index     API-INDEX.md has the module's section with its names
 //   contract  contract-test (Node) runs the manual's example on both editions
 //   agent     agent-test runs the example in a page, after the agent edition
@@ -64,9 +64,9 @@ check('every other kit leaves it out (' + (kits.length - 1) + ')', !others.lengt
   check('it lists every section at the line it starts on, the module\'s too', list.length > 60 && !off.length && list.some(m => /^module fixture/.test(m[2])), off.slice(0, 3).map(m => m && m[0]).join(' | '));
 }
 
-console.log('doctrine and the index');
-const d = node(['tools/doctrine-check.mjs']);
-check('doctrine-check passes with the module in place', d.ok, tail(d.out));
+console.log('the quick check and the index');
+const d = node(['tools/quick-check.mjs']);
+check('quick-check passes with the module in place', d.ok, tail(d.out));
 const idx = read('API-INDEX.md');
 check('API-INDEX.md has the module\'s section and names', /^## Module fixture: proves the path every module takes/m.test(idx) && /`new E\.Tally\(o = \{\}\) → tally`: a counter/.test(idx) && /`tally\.add\(n = 1\)`/.test(idx) && /`E\.echo\(x\)`/.test(idx));
 check('the index marks them as the agent edition\'s too (the module loads after it)', !/`new E\.Tally[^\n]*†/.test(idx) && !/`E\.echo\(x\)` †/.test(idx));

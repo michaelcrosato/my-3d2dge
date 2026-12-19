@@ -2,7 +2,7 @@
 // its modules (engine/modules/<name>.js: one general system each, in a file of its own that loads after the core;
 // engine/modules/README.md says how one is written). Every tool that runs the engine, or reads its manuals, takes them
 // from here, so they all see the same engine: the build, contract-test, standard-test, agent-test, api-index,
-// assets-test, doctrine-check, modules-test and kits-test.
+// assets-test, quick-check, modules-test and kits-test.
 // A module's header (/*! ... */) is its manual. Its first lines say what it is, which editions it loads after and which
 // modules it needs:
 //   my-3D2dge module ARCADE v0.60.0: the coin-op's frame: scores, lives, credits, turns, the attract mode

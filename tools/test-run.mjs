@@ -21,7 +21,7 @@
 // TUNING.md) only a suite that names it whole (DOC, below). Three suites play every clip, every mode of 52in1's harness
 // or every shape of a shared world (ed-attract, hub, ed-net-sim): they run in their quick form, here and on main, unless their own files changed (quick and full, in the
 // table) or --whole asks; the whole of the first two runs before every hand-in (tools/package.mjs --check). The quick checks (version,
-// syntax, doctrine, map) always run.
+// syntax, quick, map) always run.
 // Exit code 1 when a suite fails (all chosen suites run; the failures are listed at the end).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -39,7 +39,7 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs', ['*']],   // (Emberdeep's parts)
-  ['doctrine', 'node tools/doctrine-check.mjs', ['*']],
+  ['quick', 'node tools/quick-check.mjs', ['*']],
   ['map', 'node tools/map-check.mjs', ['*']],   // (every path and npm script CLAUDE.md and README.md name exists; AGENTS.md links to CLAUDE.md)
   ['look', 'node tools/look.mjs --selftest', ['tools/look.mjs', '.github/workflows/look.yml']],   // (no browser: seconds; a picture printed into a log and read back out of it)
   ['ed-words', 'node tools/ed-words.mjs --ids', ['src/emberdeep/', 'src/labs.json', 'tools/ed-words.mjs']],   // (no browser: seconds; Emberdeep's lines files and its code agree, DESIGN.md Words)
@@ -84,7 +84,7 @@ const SUITES = [
   // all of them run in turn in one process
   ['moves', 'node tools/moves-test.mjs', ['tools/moves-test.mjs', 'tools/moves/'], { mins: 3.8, cores: 1, parts: [['--part 1/3', 1.3], ['--part 2/3', 1.5], ['--part 3/3', 1.0]] }],   // (no browser: the engine in Node)
   ['views', 'node tools/views-test.mjs', ['tools/views-test.mjs', 'tools/fixtures/bigmap.html', 'tools/filmstrip.mjs'], { mins: 0.4 }],   // (a TileMap's floor baked in chunks, its big map in three views)
-  ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/doctrine-check.mjs', 'tools/contract-test.mjs', 'tools/agent-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
+  ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/agent-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
   ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'engine/my-3d2dge.js', 'engine/my-3d2dge-agent.js', 'tools/clips-test.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs']],   // (no browser: the engine in Node)
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/cmu.mjs', 'tools/asf-amc.mjs', 'tools/mocap-lib.mjs'], { mins: 2.8 }],
   ['ed-clips', 'node tools/ed-clips-test.mjs', ['src/emberdeep/', 'src/mocap/', 'tools/ed-clips-test.mjs'], { mins: 0.8 }],

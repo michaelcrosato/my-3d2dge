@@ -7,7 +7,7 @@
 //   node tools/api-index.mjs            write API-INDEX.md
 //   node tools/api-index.mjs --check    exit 1 when API-INDEX.md is not what the engine gives, a public name has no
 //                                      description (document the name, or make it private: _), or a lookup of
-//                                      tools/api-index-lookups.json stops answering (doctrine-check runs all three)
+//                                      tools/api-index-lookups.json stops answering (quick-check runs all three)
 //   node tools/api-index.mjs --lookups  each lookup: its searches, the lines its hits hold, the facts missing
 //   node tools/api-index.mjs --missing  list the public names without a description, by section
 // A doc comment above a line that defines several fields describes each one in a clause of its own: "name: what it is;"
@@ -330,7 +330,7 @@ export function build() {
 export function render({ E, F, entries, insts }) {
   const H = E.HEIGHTS, out = [];
   out.push(`# my-3D2dge API index (v${E.version})`, '',
-    `Every public name in \`engine/my-3d2dge.js\` and its modules (\`engine/modules/\`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: \`new E.Game({ expand })\`). Written by \`node tools/api-index.mjs\` from the engine itself; \`doctrine-check\` fails when a public name has no description here. Search it for a name; \`API.md\` and the agent edition's header are the overviews. † marks a name the agent edition (\`my-3d2dge-agent.js\`) doesn't have.`, '',
+    `Every public name in \`engine/my-3d2dge.js\` and its modules (\`engine/modules/\`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: \`new E.Game({ expand })\`). Written by \`node tools/api-index.mjs\` from the engine itself; \`quick-check\` fails when a public name has no description here. Search it for a name; \`API.md\` and the agent edition's header are the overviews. † marks a name the agent edition (\`my-3d2dge-agent.js\`) doesn't have.`, '',
     `**Real 3D is not here:** \`E.World3D\` and its names (\`world.hero\`, \`world.camera\`: a three.js and Rapier world under a game) are in the 3D engine's header, the 3D manual: \`engine/my-3d2dge-3d.js\` in the repository, \`dist/my-3d2dge-3d.js\` built. Grep it as you grep this.`, '',
     '## Units and the height rules', '',
     '| Quantity | Unit |', '| --- | --- |',

@@ -1,6 +1,6 @@
 // The repository's quick checks: no browser, a second or two, run with every change (npm run test:changed and npm test
 // run it first, beside the version, syntax and map checks).
-//   node tools/doctrine-check.mjs          every check; exit code 1 on a failure
+//   node tools/quick-check.mjs          every check; exit code 1 on a failure
 // 1. assets: no binary file in the repository but fonts. A binary is a file with a zero byte in its first 8 KB, or a
 //    picture, sound, model or archive by its extension: make it in code or as readable data instead.
 // 2. the API boundary: engine-private members (names starting with _ that engine/my-3d2dge.js defines) used outside
@@ -109,5 +109,5 @@ const walk = d => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e 
 }
 
 for (const n of notes) console.log('   note: ' + n);
-if (problems.length) { console.error('doctrine check FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
-console.log('doctrine ok');
+if (problems.length) { console.error('quick check FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
+console.log('quick checks ok');
