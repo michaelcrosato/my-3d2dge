@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.9 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 551. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 553 to 932 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 934.
+1. Read the manual, the API card, whole: lines 13 to 554. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 556 to 935 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 937.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -401,6 +401,8 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `crouchSlide: true` | crouch pressed at a sprint drops it onto a hip: it slides feet first, slowing, under what it would crawl under (with `clearance`), and comes up running; a jump early in it is still the long jump | `hipSliding`, `slideFrom`, `slideDrag`, `slideTurn`, `slideMin`, `slideEnd`, `slideH` | 19l |
 | `swimUnder: true` (with `swim`) | where the map's water has a depth it swims under the surface: crouch held down, jump held up, a jump press a stroke; the bed and the shallows hold it, it meets the map's solids at its depth (under a raft, lying `swimH` high), and `breathMax` is the seconds it can stay | `underwater`, `breathLeft` | 19i |
 | `forces: true` | the map moves it and it braces: a floor that carries (the map's `carry`), a current that takes a swimmer, and the wind (`map.wind`), which a crouch or the lee of a wall holds against | `force`, `forceBy`, `forceDir`, `carried`, `lee` | 19n |
+| `rollOn: true` | the roll a landing is rolled out of keeps the speed it came down with: the stick held its way, it is running as the roll ends; let go, it slows as it rolls and stands | `rolling`, `rollTime`, `rollTurn` | 19o |
+| `swingDive: true` | flung off a rope (`swingFrom`) it flies as a dive, facing the way it flies, until its feet come under it to land; into the water (`plunge`) it goes as a dive does | `swingDiveAt`, `swingDiveUp` | 19p |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -464,6 +466,7 @@ rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover o
 rig.draw(g, ox, oy, r.view) inside r.actor;  rig.drawSmear(r) the blade's trail;  rig.hand(), rig.tip() -> world points;  rig.snap(state) that pose at once, nothing left of the last;  rig.kick(v)
 rig.play(name): an action on the figure alone, only to be seen (11c): E.ACTIONS.wave = { beats: [['up', .2], ['shake', .6]], mask: 'arm', pose(J, w, rig, A) {} }
 gestures (11f): hero.play or rig.play 'point' | 'shrug' | 'no' | 'handsUp' (stays until let go); a point goes where the head looks (lookAt). Each is a table of E.GESTURES; your own: E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } })
+hand to hand (11h): E.handOver(giver, taker, { pass() {} }) plays 'give' on one and 'receive' on the other (bodies or figures, face to face an arm and a half apart) and calls pass as the hands meet; arms: true for 'offer' and 'accept' (both arms); side, takerSide: 1 | -1. Whose the thing is, is the game's
 rig.J (joints), rig.worldOffset(p), rig.clips.play(name) (captured motion: docs/CLIPS.md);  your own: E.Humanoid.pose(id, (J, w) => {}), .weapon(id, { length, draw(w) }), .hat(id, draw)
 ```
 **Blob** (12; slimes, bats, imps): `new E.Blob({ R: 6, colors: { dk, base, lt }, ears: 'rabbit' | 'cat', horns, wings, feet, tail, mouth: true | 'fangs' })`, `update(dt, { look: [dx, dy], squash: -.4..0.4, walk: 0..1, flap: 0..1, hang })`,
@@ -933,107 +936,110 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1063 1. MATH
-  1294 1b. MORE EASINGS
-  1315 1c. ADVICE
-  1376 2. PIXEL PRIMITIVES
-  1525 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1578 3. VIEWS (projections)
-  1674 4. SCREEN
-  1786 5. INPUT
-  2631 6. PIXEL FONTS
-  2810 6b. LANGUAGES
-  3099 7. LIGHTING
-  3208 8. PARTICLES
-  3324 9. RENDERER
-  3903 10. GAME
-  4683 10b. STANDARD FEATURES
-  4898 10c. BOOT
-  5050 10e. PATHS
-  5104 10i. CAMERA WINDOW AND FRAMING
-  5131 10j. PLAYERS AND SPLIT SCREEN
-  5299 10l. MORE INPUT
-  5361 11. HUMANOID RIG
-  6805 11b. HEAD TURN
-  6895 11c. ACTIONS
-  7249 11d. CARRY
-  7338 11e. REACTIONS
-  7449 11f. GESTURES
-  7552 11g. THE FIRST STEP
-  7596 12. BLOB RIG
-  7696 13. TILE MAP
-  8416 13c. SLOPES
-  8543 13d. GRIP
-  8560 13e. WATER WITH DEPTH
-  8591 13f. CARRY AND WIND
-  8626 13b. MATERIALS
-  8892 14. FLOW FIELD
-  9037 15. TEXTURE HELPERS for floorTex functions
-  9100 16. PLATFORM MAP
-  9527 16b. PLATFORMER
-  9733 16c. TRAVERSAL
- 10514 16d. PLATFORMER HITS
- 10593 16e. PLATFORMER STOMPS
- 10648 16f. PLATFORMER TWIRL
- 10784 16g. PLATFORMER SLIPPING GRIP
- 10823 16h. PLATFORMER BREAKFALL
- 10872 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 10900 17. BODY
- 10968 17b. ACTIONS
- 11118 17c. MOVER
- 11726 17e. MOVER ACROBATICS
- 11892 17f. MOVER HANDS
- 12005 17g. MOVER REACTIONS
- 12122 17h. MOVER HITS
- 12194 17i. MOVER SWIMMING
- 12292 17j. MOVER LEDGES
- 12422 17k. MOVER STOMPS
- 12486 17l. MOVER TWIRL
- 12543 17m. MOVER SHOVES
- 12655 17n. MOVER SWING
- 12798 17o. MOVER POLES
- 12976 17p. MOVER RAILS
- 13131 17q. MOVER ANALOG
- 13267 17r. MOVER JUMP BY THE BUTTON
- 13297 17s. MOVER BONK
- 13366 17t. MOVER AIR STEERING
- 13420 17u. MOVER LANDING BY SPEED
- 13455 17v. MOVER OFF AN EDGE
- 13478 17w. MOVER ON A SLOPE
- 13494 17x. MOVER DOWNHILL SLIDE
- 13578 17y. MOVER TRACTION
- 13632 17z. MOVER BRACING
- 13672 19. MOVER SLIPPING GRIP
- 13717 19b. MOVER LADDERS
- 13900 19c. PLUNGE
- 13969 19d. MOVER STUMBLE
- 14049 19e. MOVER HOT GROUND
- 14115 19f. MOVER BREAKFALL
- 14149 19g. MOVER HITS BY SIDE AND WEIGHT
- 14202 19h. MOVER CLEARANCE
- 14282 19i. MOVER UNDER THE WATER
- 14385 19j. MOVER CARRYING BY WEIGHT
- 14454 19k. MOVER BLADE DRAWN AND PUT AWAY
- 14527 19l. MOVER CROUCH SLIDE
- 14609 19m. MOVER TURNING TO FACE
- 14674 19n. MOVER FORCES
- 14769 17d. PERCEPTION
- 14834 19r. RISE INTO STRIDE
- 14869 18. BULLETS
- 14949 20. AUDIO
- 15349 21b. BACKDROPS
- 15507 21c. PROPS
- 15644 21e. SHAPES
- 16189 21g. SOLID SHAPES
- 16347 21f. THE CORE LIBRARY
- 16415 21. UI
- 16983 21d. SHELL
- 17723 22. GPU LIGHTING (WebGPU)
- 18065 23. SESSIONS
- 18513 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 18754 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 19068 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 19682 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1069 1. MATH
+  1300 1b. MORE EASINGS
+  1321 1c. ADVICE
+  1382 2. PIXEL PRIMITIVES
+  1531 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1584 3. VIEWS (projections)
+  1680 4. SCREEN
+  1792 5. INPUT
+  2637 6. PIXEL FONTS
+  2816 6b. LANGUAGES
+  3105 7. LIGHTING
+  3214 8. PARTICLES
+  3330 9. RENDERER
+  3909 10. GAME
+  4689 10b. STANDARD FEATURES
+  4904 10c. BOOT
+  5056 10e. PATHS
+  5110 10i. CAMERA WINDOW AND FRAMING
+  5137 10j. PLAYERS AND SPLIT SCREEN
+  5305 10l. MORE INPUT
+  5367 11. HUMANOID RIG
+  6811 11b. HEAD TURN
+  6901 11c. ACTIONS
+  7255 11d. CARRY
+  7344 11e. REACTIONS
+  7455 11f. GESTURES
+  7558 11g. THE FIRST STEP
+  7602 11h. HAND TO HAND
+  7640 12. BLOB RIG
+  7740 13. TILE MAP
+  8460 13c. SLOPES
+  8587 13d. GRIP
+  8604 13e. WATER WITH DEPTH
+  8635 13f. CARRY AND WIND
+  8670 13b. MATERIALS
+  8936 14. FLOW FIELD
+  9081 15. TEXTURE HELPERS for floorTex functions
+  9144 16. PLATFORM MAP
+  9571 16b. PLATFORMER
+  9777 16c. TRAVERSAL
+ 10558 16d. PLATFORMER HITS
+ 10637 16e. PLATFORMER STOMPS
+ 10692 16f. PLATFORMER TWIRL
+ 10828 16g. PLATFORMER SLIPPING GRIP
+ 10867 16h. PLATFORMER BREAKFALL
+ 10916 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 10944 17. BODY
+ 11012 17b. ACTIONS
+ 11162 17c. MOVER
+ 11775 17e. MOVER ACROBATICS
+ 11941 17f. MOVER HANDS
+ 12054 17g. MOVER REACTIONS
+ 12171 17h. MOVER HITS
+ 12243 17i. MOVER SWIMMING
+ 12341 17j. MOVER LEDGES
+ 12471 17k. MOVER STOMPS
+ 12535 17l. MOVER TWIRL
+ 12592 17m. MOVER SHOVES
+ 12704 17n. MOVER SWING
+ 12847 17o. MOVER POLES
+ 13025 17p. MOVER RAILS
+ 13180 17q. MOVER ANALOG
+ 13316 17r. MOVER JUMP BY THE BUTTON
+ 13346 17s. MOVER BONK
+ 13415 17t. MOVER AIR STEERING
+ 13469 17u. MOVER LANDING BY SPEED
+ 13504 17v. MOVER OFF AN EDGE
+ 13527 17w. MOVER ON A SLOPE
+ 13543 17x. MOVER DOWNHILL SLIDE
+ 13627 17y. MOVER TRACTION
+ 13681 17z. MOVER BRACING
+ 13721 19. MOVER SLIPPING GRIP
+ 13766 19b. MOVER LADDERS
+ 13949 19c. PLUNGE
+ 14018 19d. MOVER STUMBLE
+ 14098 19e. MOVER HOT GROUND
+ 14164 19f. MOVER BREAKFALL
+ 14198 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14251 19h. MOVER CLEARANCE
+ 14332 19i. MOVER UNDER THE WATER
+ 14435 19j. MOVER CARRYING BY WEIGHT
+ 14504 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 14577 19l. MOVER CROUCH SLIDE
+ 14659 19m. MOVER TURNING TO FACE
+ 14724 19n. MOVER FORCES
+ 14819 17d. PERCEPTION
+ 14884 19o. MOVER ROLLING ON
+ 14935 19p. MOVER SWING DIVE
+ 14968 19r. RISE INTO STRIDE
+ 15003 18. BULLETS
+ 15083 20. AUDIO
+ 15483 21b. BACKDROPS
+ 15641 21c. PROPS
+ 15778 21e. SHAPES
+ 16323 21g. SOLID SHAPES
+ 16481 21f. THE CORE LIBRARY
+ 16549 21. UI
+ 17117 21d. SHELL
+ 17857 22. GPU LIGHTING (WebGPU)
+ 18199 23. SESSIONS
+ 18647 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 18888 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 19202 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 19816 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -7593,6 +7599,44 @@ HOOKS.clock = function (dt, s, speed) {
 };
 
 /* =============================================================================
+ * 11h. HAND TO HAND  one figure gives a thing and another takes it. Four more of the gestures' tables (section 11f), so each
+ *    is an action in place (section 11c) with no code of its own:
+ *      give      the side's hand out ahead with the thing, before the middle of the chest, held there, and back
+ *      receive   the side's hand out to meet it, and drawn in to the chest with it
+ *      offer     both arms out with it, held there, and back: for a thing borne in both (section 19j: carry: 'arms')
+ *      accept    both hands out to meet it, and drawn in to the belly with it
+ *    Their rank is 'work': a gesture gives way to them, and a move or a hit takes their place. The arms go where the head
+ *    looks (a pose's aim), so two who look at one another reach toward one another: lookAt in each one's state.
+ *    BOTH AT ONCE
+ *      E.handOver(giver, taker, { pass() { lantern.owner = taker; } })
+ *    plays give on one and receive on the other (bodies or figures: whatever has play) and calls pass at the moment the
+ *    taker's hand has met the giver's: .24 seconds in, while the giver's is held out (from .22 to .72). With arms: true
+ *    it is offer and accept, and the moment is .34 seconds in (held out from .3 to .9). side, takerSide: 1 or -1, the
+ *    hand of each (the right, unless it says). It answers [the giver's action, the taker's], or null when either cannot
+ *    start now, and then neither plays. Cut short before the moment (a hit, a move that takes the arm), pass is never
+ *    called and the thing stays the giver's.
+ *    The engine moves no thing: whose it is and where it is drawn are the game's (a body's holding, take and putDown:
+ *    section 19j). Stand the two face to face about an arm and a half apart (rig.o.armUpper + rig.o.armLower: 16 units
+ *    for the engine's own figure), or their hands do not meet: each hand goes four fifths of its arm out, to before
+ *    the middle of its own chest, so a right hand meets a right or a left.
+ *    In a section of its own: a copy whose game plays none of the four can drop it.
+ * ============================================================================= */
+E.gesture('give', { beats: [['out', .22], ['hold', .5], ['back', .25]], mask: 'arm', rank: 'work', poses: { out: { hand: [.8, -.33, -.1], elbow: [-.2, .5, -1], aim: true }, hold: 'out' } });
+E.gesture('receive', { beats: [['out', .24], ['take', .18], ['draw', .3], ['rest', .2]], mask: 'arm', rank: 'work', poses: { out: { hand: [.8, -.33, -.1], elbow: [-.2, .5, -1], aim: true }, take: 'out', draw: { hand: [.3, -.22, -.2], elbow: [-.4, 1, -.5] } } });
+E.gesture('offer', { beats: [['out', .3], ['hold', .6], ['back', .3]], mask: 'upper', rank: 'work', poses: { out: { hands: [.72, -.04, -.16], elbows: [-.2, .5, -1], lean: [.3, 0, 0], aim: true }, hold: 'out' } });
+E.gesture('accept', { beats: [['out', .34], ['take', .2], ['draw', .35], ['rest', .2]], mask: 'upper', rank: 'work', poses: { out: { hands: [.72, -.04, -.16], elbows: [-.2, .5, -1], lean: [.3, 0, 0], aim: true }, take: 'out', draw: { hands: [.34, -.06, -.3], elbows: [-.5, 1, -.4] } } });
+/** E.handOver(giver, taker, o): one gives a thing and the other takes it (section 11h). Plays give and receive (o.arms: offer
+ *  and accept, for a thing borne in both arms) on two bodies or figures and calls o.pass(give, take) at the moment the
+ *  taker's hand has met the giver's, unless either was cut short before it. o.side, o.takerSide: 1 or -1, each one's hand
+ *  (the right). Returns [the giver's action, the taker's], or null when either cannot start now: then neither plays */
+E.handOver = (giver, taker, o = {}) => {
+  const two = !!o.arms, A = giver.play(two ? 'offer' : 'give', two ? {} : { side: o.side || 1 }); if (!A) return null;
+  const B = taker.play(two ? 'accept' : 'receive', Object.assign(two ? {} : { side: o.takerSide || 1 }, { on: { take: () => { if (!A.done && o.pass) o.pass(A, B); } } }));
+  if (!B) { A.cancel(); return null; }
+  return [A, B];
+};
+/* ---- 11h ends ---- */
+/* =============================================================================
  * 12. BLOB RIG  (slimes, jellies) squash-and-stretch sphere that looks at a target
  * ============================================================================= */
 class Blob {
@@ -11396,8 +11440,8 @@ class Mover extends Body {
    *  null when the blade is in its hand already, something has the body, or its right hand is full */
   unsheathe() { return this._bdPlay ? this._bdPlay('unsheathe', 'grip', false) : null; }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
-   *  middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
-  get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable); }
+   *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
+  get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable) || (this.rolling > .075 && this.rolling < .5); }
   /** spend stamina (kind: a key of tire; k: seconds, or 1 for a climb jump): false when there was none to spend */
   _tire(kind, k) {
     if (!this.staminaMax) return true;
@@ -11421,7 +11465,7 @@ class Mover extends Body {
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
-    const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
+    const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.swingDive && this._sdIs && this._sdIs(true) ? 'dive' : this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
     const st0 = this.stumble && this._stPost ? [this.vx, this.vy] : null;   // (its speed before the step: a curb met at a sprint, section 19d)
     if (this.hotGround && this.stung) this.stung = false;   // (with hotGround, true on the step a foot snaps up off ground that hurts, the game's cue; it lasts that step: section 19e)
     if (this.breakfall && this.breakfell) this.breakfell = false;   // (with breakfall, true on the step a knockdown's landing is turned into a roll back onto its feet, the game's cue; it lasts that step: section 19f)
@@ -11435,6 +11479,7 @@ class Mover extends Body {
     if (this.doing && !this._gbIn) this._doStep(dt);   // (_gbIn: its hands full, it steps within its own step)
     if (bk0) this._bkMeet(map, bk0);
     if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 19d)
+    if (this.rolling > 0 && this._roEnd) this._roEnd();   // (a roll out of a landing that something else took the step from is over: section 19o)
     if (this.hotGround && this._htPost) this._htPost(map);   // (a hop off hot ground lasts until it is down on ground that is not: section 19e)
     if (hs0) this._hsPost();
     if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
@@ -11520,6 +11565,7 @@ class Mover extends Body {
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.stumbling > 0 && this._stStep && this._stStep(dt, map, mx, my)) return this;   // (catching a stumble: section 19d)
+    if (this.rolling > 0 && this._roStep && this._roStep(dt, map, mx, my)) return this;   // (rolling on out of a landing: section 19o)
     if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
@@ -11554,6 +11600,7 @@ class Mover extends Body {
         if (dl <= a) { this.vx = tx; this.vy = ty; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
       }
     }
+    if (this.swingDive && this._sdStep) this._sdStep(dt, map);   // (flung off a rope it flies as a dive: section 19p)
     if (tr) this._trPost(dt, tr);
     return this._fall(dt, map);
   }
@@ -11577,7 +11624,7 @@ class Mover extends Body {
       this._leap = false;
       if (was && this._lwLand) this._lwLand(fall, soft, was, map);   // (one curve of the speed it met the ground with: section 17u)
       else if (fall >= this.hurtAt) { this.hurt = true; this._land = 1.2; }
-      else if (!soft && !this.inHazard && fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35), map });
+      else if (!soft && !this.inHazard && fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) { if (!(this.rollOn && this._roGo && this._roGo(Math.atan2(this.vy, this.vx), Math.hypot(this.vx, this.vy)))) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35), map }); }   // (with rollOn it rolls on under its own speed: section 19o)
       else if (fall >= this.rollAt) this._land = this.analog && soft && !this.holding && !(this.stun > 0) && !this.downed ? .4 : 1;   // (an analog body lands its own jump lightly: section 17q)
       else if (fall > 6) this._land = .4;
       this._peak = this.z;
@@ -11689,6 +11736,8 @@ class Mover extends Body {
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
     if (this.stumbling > 0 && this._stRig) extra = Object.assign(this._stRig(), extra);   // (catching a stumble: section 19d)
+    if (this.rolling > 0 && this._roRig) extra = Object.assign(this._roRig(), extra);   // (rolling on out of a landing: section 19o)
+    if (this.swingDive && this._sdIs && this._sdIs()) extra = Object.assign(this._sdRig(), extra);   // (flung off a rope, flying as a dive: section 19p)
     if (this.hitSides && (this.stun > 0 || this.downed) && this._hwRig) extra = Object.assign(this._hwRig(), extra);   // (hurt or down: the side the blow came from, and its weight: section 19g)
     if (this.clearance && (this.ducking > 0 || this.headHit > 0) && this._clRig) extra = Object.assign(this._clRig(), extra);   // (ducked under a low ceiling; its head against one: section 19h)
     if (this.hotGround && (this.hotFoot || this.burning) && this._htRig) extra = Object.assign(this._htRig(), extra);   // (a foot snatched up off hot ground; on fire: section 19e)
@@ -12523,7 +12572,7 @@ Object.assign(Mover.prototype, {
   _twNo() {
     if (this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder) return 2;
     const t = this.trick;
-    return this.action || this.gliding || this.stun > 0 || this.downed || this.bonking || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
+    return this.action || this.gliding || this.stun > 0 || this.downed || this.bonking || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || this.rolling > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
   },
   // the twirl's step (update's, as the step ends)
   _twStep(dt, ctl, v0) { _twirlStep(this, dt, ctl, this.jumpSpeed, !this.onGround && !this._leap && this.vz > 0 && this.vz > v0 + this.jumpSpeed * .3 ? 1 : 0, 1, false); },   // (a jump of its own: its step threw it up; not a leap aimed over a gap)
@@ -13446,7 +13495,7 @@ Object.assign(Mover.prototype, {
     const met = Math.max(0, g * dt * part - vz0), drop = met * met / (2 * (this.gravity || 1)) + (g ? met * dt / 2 : 0);   // (the speed it met the ground with, and the fall that gives it: the half step is the stepping's own lag, so a plain fall of 64 is worth 64 at any step)
     const k = this._lwK(drop), sp = Math.hypot(this.vx, this.vy);
     if (fall >= this.hurtAt) { this.hurt = true; this._land = Math.max(1, k); }
-    else if (!soft && !this.inHazard && k >= 1 && sp > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, sp * .35), map });
+    else if (!soft && !this.inHazard && k >= 1 && sp > 30) { if (!(this.rollOn && this._roGo && this._roGo(Math.atan2(this.vy, this.vx), sp))) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, sp * .35), map }); }   // (with rollOn it rolls on under its own speed: section 19o)
     else this._land = k;
   }
 });
@@ -13987,7 +14036,7 @@ Object.assign(Platformer.prototype, {
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to stumble: on its feet, its hands empty, in no other state
-  _stFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !this.crawling; },
+  _stFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !this.crawling && !(this.rolling > 0); },
   // begin one: going (dx, dy) at speed v; by: what began it
   _stGo(dx, dy, v, by) {
     /** stumbling: with stumble (section 19d), how far through a stumble it is (0 to 1), or 0 */
@@ -14256,6 +14305,7 @@ Object.assign(Mover.prototype, {
     if (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.heldBy || this.downed) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clF = this._clC = false; return; }   // (something else has the body: as tall as it was, until there is room for all of it)
     if (!this.onGround) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clC = false; return; }   // (in the air the same: as tall as it left the ground)
     if (this.hipSliding && this._csH) { this.h = this._csH(); this._clF = this._clC = false; return; }   // (down on a hip out of a sprint: as low as on hands and knees, section 19l)
+    if (this.rolling > 0) { this.h = hc; this._clF = this._clC = false; return; }   // (rolling on out of a landing: as low as its crouch, section 19o)
     const room = this._clAhead(map, low, H0);
     if (this._clF && !(room < hc)) { this.crouch = false; this._clF = false; }   // (out from under what had it on hands and knees: up again)
     const asked = this.crouch && !this._clF;   // (crouched because it was told to)
@@ -14829,6 +14879,90 @@ class Suspicion {
   reset() { Object.assign(this, { level: 0, state: 'calm', last: null, changed: false, since: 0, _hot: false }); }
 }
 E.Suspicion = Suspicion;
+
+/* =============================================================================
+ * 19o. MOVER ROLLING ON  the roll a landing is rolled out of keeps the speed the body came down with. new E.Mover({
+ *    rollOn: true }) has it; without it that roll is the action of section 17b: 40 at the most, begun faster than the
+ *    body landed and ended at rest.
+ *      the roll    where a landing rolled (a fall of rollAt on the move; with landBySpeed from 1, section 17u), the
+ *                  body rolls on under its own speed for rollTime (.48 seconds). Walls, edges, slopes and what carries
+ *                  the ground meet it as they do on its feet: a wall takes the speed that went into it, and off an
+ *                  edge it falls on with the speed it has. Hits miss in its middle, as in the action's.
+ *      the stick   held the way it rolls (a third of the way or more, within some 60 degrees), it keeps its speed and
+ *                  is running as the roll ends; the stick bends its way a little (rollTurn: 1 radian a second). Let
+ *                  go, or held another way, it slows as it rolls and comes up standing.
+ *      a jump      pressed in its last moments (the buffer), it is jumped as it comes up.
+ *    rolling is how far through it is (0 to 1; 0: not rolling). The rig's state says what the action's does, flip and
+ *    crouch, with the speed it has. A hit that lands, the water, a hazard, a steep hill and an action end it; no
+ *    stumble and no twirl begins in it; under a low ceiling (section 19h) it is as low as its crouch. A dodge and a
+ *    breakfall are the roll they were. In a section of its own: a copy whose game never writes rollOn can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // free to roll on: on its feet, in no other state
+  _roFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !this.hipSliding; },
+  // a landing rolled out of (_fall's, _lwLand's; a: the way it goes; sp: how fast): true where it rolls on
+  _roGo(a, sp) {
+    if (!this._roFree()) return false;
+    /** rolling: with rollOn (section 19o), how far through the roll out of a landing it is (0 to 1), or 0 */
+    this.rolling = 1e-6; this._roA = a; this._roV = this._roS = sp;
+    this.facing = a; this.sprinting = false; this.sprintK = 0;
+    return true;
+  },
+  // the step's end (update's): a roll that another state took the step from is over
+  _roEnd() { if (!this._roFree()) this.rolling = 0; },
+  // one step of it (step's): true while it lasts. It keeps its speed while the stick is held its way, and slows to a
+  // stand by its end while it is not
+  _roStep(dt, map, mx, my) {
+    if (!this._roFree()) { this.rolling = 0; return false; }
+    const T = Math.max(1e-3, this.rollTime === undefined ? .48 : this.rollTime), u = this.rolling + dt / T;
+    if (u >= 1) { this.rolling = 0; return false; }   // (it is up: the step is its own again, with the speed it has)
+    this.rolling = u;
+    const to = Math.atan2(my, mx);
+    if (Math.hypot(mx, my) >= .3 && Math.abs(angDiff(this._roA, to)) <= 1.1) { this._roA = approachAng(this._roA, to, (this.rollTurn === undefined ? 1 : this.rollTurn) * dt); this._roV = approach(this._roV, this._roS, this.accel * dt); }
+    else this._roV = Math.max(0, this._roV - this._roS / T * dt);
+    this.vx = Math.cos(this._roA) * this._roV; this.vy = Math.sin(this._roA) * this._roV; this.facing = this._roA;
+    this.sprinting = false; this.sprintK = 0; this._coy = this.coyote;
+    if (u < 1 - this.buffer / T) this._jb = 0;   // (no jump out of it; one pressed in its last moments is kept for its end)
+    this._fall(dt, map);
+    if (this.hitWall) { const v = Math.hypot(this.vx, this.vy); this._roV = v; this._roS = Math.min(this._roS, v); if (v > 1) this._roA = Math.atan2(this.vy, this.vx); }   // (a wall took what went into it, for good: it rolls on along it)
+    return true;
+  },
+  // the rig's words of it (rigState's): the roll's
+  _roRig() { return { flip: clamp(this.rolling, .001, .999), crouch: true }; }
+});
+
+/* =============================================================================
+ * 19p. MOVER SWING DIVE  flung off a rope (section 17n), the ground views' body flies as a dive: flat out, its chest to
+ *    where its flight goes. new E.Mover({ swingDive: true }) has it; without it a flung body is in a jump's pose and
+ *    turns to the stick.
+ *      when       let go of a rope in the air (a jump press, a crouch press, release(), its breath gone) and going
+ *                 along the ground at swingDiveAt or faster (60: more than a walk). The stick steers and brakes its
+ *                 flight as it did; braked under that speed it is a fall again.
+ *      the pose   the rig's state says dive, the way its flight goes in radians above level (the dive's own word:
+ *                 section 17e), and it faces the way it flies, not the way the stick points. swingDiveUp seconds (.15)
+ *                 before it would touch the ground the word ends and its feet come under it: it lands on them, as
+ *                 ever, with its speed. Over water it swims in, the word lasts to the surface.
+ *      the water  with plunge (section 19c) it goes in as a dive does: clean and keeping its way where it is steep,
+ *                 a belly flop where it is not.
+ *    Its flight is what it was: where it comes down, and how fast. What takes a flung body takes it still: a ledge
+ *    catches it, a glide opens, a twirl, a slam and a wall kick are theirs, and dive() makes it the dive itself, which
+ *    lands sliding. In a section of its own: a copy whose game never writes swingDive can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // is it flying as a dive now? (flung off a rope and in no other state; whole: also in the moments its feet come under it)
+  _sdIs(whole) { return !!(whole ? this._sdFl : this._sdOn) && !!this._sgFl && !this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.gliding && !this.trick && !this._acFl && !(this._acBk > 0) && !(this._twT > 0); },
+  // its own step in the air (step's, before it moves): whether its flight is a dive, and the way it faces
+  _sdStep(dt, map) {
+    const def = (v, d) => v === undefined ? d : v, hs = Math.hypot(this.vx, this.vy);
+    if (!this._sgFl || this.onGround || this.gliding || hs < def(this.swingDiveAt, 60)) { this._sdFl = this._sdOn = false; this._sdA = undefined; return; }
+    this._sdA = approachAng(this._sdA === undefined ? this.facing : this._sdA, Math.atan2(this.vy, this.vx), this.turn * dt); this.facing = this._sdA;
+    const T = map && map.T, i = T && map._wet ? Math.floor(this.y / T) * map.w + Math.floor(this.x / T) : -1, wet = i >= 0 && !!map._wet[i];   // (water it swims in under it: section 17i)
+    const g = this.gravity || 1, h = Math.max(0, this.z - (map && map.groundAt ? map.groundAt(this.x, this.y, this.r, this.z, this.step) : 0)), t = (this.vz + Math.sqrt(this.vz * this.vz + 2 * g * h)) / g;   // (t: seconds until it would touch the ground under it)
+    this._sdFl = true; this._sdOn = wet || t > def(this.swingDiveUp, .15);
+  },
+  // the rig's word of it (rigState's): the dive's, by the way its flight goes
+  _sdRig() { return { dive: Math.atan2(this.vz, Math.hypot(this.vx, this.vy) + 1), crouch: false }; }
+});
 
 /* =============================================================================
  * 19r. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;

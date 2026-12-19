@@ -1,4 +1,4 @@
-// The poses of the moves' words (engine section 11h). What would show one broken, not its taste: the real bodies (E.Mover, E.Platformer) say the words on small maps, and the
+// The poses of the moves' words (engine section 11p). What would show one broken, not its taste: the real bodies (E.Mover, E.Platformer) say the words on small maps, and the
 // same engine without the entries draws the same states beside it, its twin. Headless, the full engine.
 //   1. words     each word is said, shows, and leaves nothing behind; a figure told none of them is the twin, to the bit
 //   2. whole     at every step, in three builds, bare hands and a sword, the gait and the frame on and off: limbs at their lengths, no knee backward, nothing through the body or
@@ -15,7 +15,7 @@ import { SoftCanvas } from '../soft-canvas.mjs';
 const said = [], quiet = { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) }, E = load('full', { modules: [], console: quiet }), N = load('full', { modules: [], console: quiet });
 const WORDS = ['bonk', 'stumble', 'slip', 'hotFoot', 'burning', 'hurt', 'offEdge', 'steer', 'kickOff', 'plunge', 'headHit', 'rungs', 'climbSlide', 'overTop', 'slipHand', 'slideOn'], gone = WORDS.filter(w => !E.ACTIONS[w]); for (const w of WORDS) delete N.ACTIONS[w]; delete N.REACTIONS.land;   // (N: the twin)
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); }, done = () => { console.log(bad.length ? `\nFAILED: ${bad.length} check(s)\n  ` + bad.join('\n  ') : '\nok: every word has its pose'); process.exit(bad.length ? 1 : 0); };
-console.log('\nThe poses of the moves (engine/my-3d2dge.js, section 11h)\n'); if (gone.length || !E.REACTIONS.land) { check('every word has an entry', false, 'none for ' + [...gone, ...(E.REACTIONS.land ? [] : ['land'])].join(', ')); done(); }
+console.log('\nThe poses of the moves (engine/my-3d2dge.js, section 11p)\n'); if (gone.length || !E.REACTIONS.land) { check('every word has an entry', false, 'none for ' + [...gone, ...(E.REACTIONS.land ? [] : ['land'])].join(', ')); done(); }
 const DT = 1 / 120, PI = Math.PI, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), len = a => Math.hypot(...a), dist = (a, b) => len(sub(a, b)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const K = ['hipC', 'hipL', 'hipR', 'shC', 'shL', 'shR', 'head', 'elbowL', 'elbowR', 'handL', 'handR', 'kneeL', 'kneeR', 'footL', 'footR'], far = (a, b, k = K) => Math.max(...k.map(j => dist(a[j], b[j]))), cp = r => Object.fromEntries([...K, 'bladeDir'].map(j => [j, r.J[j].slice()]));   // (cp: a figure writes on in its own joints)
 

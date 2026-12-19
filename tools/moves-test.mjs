@@ -5,8 +5,9 @@
 //     mover-carry, mover-clearance, mover-crouchslide, mover-edge, mover-faceto, mover-forces, mover-grab, mover-grip,
 //     mover-hot, mover-jump, mover-knock, mover-land, mover-ledge, mover-lively, mover-roll, mover-sheathe,
 //     mover-slide, mover-stumble, mover-sweep, mover-swim, mover-under, pole, rail, shove, swing
+//     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
 //   both bodies: breakfall, grip, hit-sides, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
-//     (11b): lookat, lively-head; its gestures (11f): gestures
+//     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover
 //   the ground they walk (13c, 13e, in both editions): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use

@@ -406,7 +406,7 @@ Codex's body or Dan's is fine, the owner has said (2026-12-17).
 
 ## Part A. What the engine has and the playground doesn't show
 
-**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are built too (#400); A3 is TM's, with C9. ([Working on it side by side](#working-on-it-side-by-side))
+**Side by side:** A1, A2, A4 to A8 and A9's side-course items are built (v0.173.0). A9's yard stations are built too (#400); A3's rule is built with C9 (#446: `swingDive`), and its station is IY's. ([Working on it side by side](#working-on-it-side-by-side))
 
 No new engine code, but for A3: the playground's yard turns on what the Mover already does, and each gets its station
 and sign. (Under each item, what its station needs, from the code and from headless runs of the yard's own numbers on
@@ -471,6 +471,10 @@ and sign. (Under each item, what its station needs, from the code and from headl
   goes (all four: the Spider-Man swing). *Engine code after all:* a flung body is in the plain jump's pose today and
   turns to the stick, and `dive()` cannot stand in for it, since it sets a speed of its own over the one the release
   kept. The flung body's pose in `rigState()` is a small engine change behind its switch, and lands with C9's chain.
+  *Built (Progress):* `swingDive: true` (section 19p). Flung off a rope at 60 a second or faster, the rig's state says
+  `dive`, the way its flight goes, and it faces the way it flies, not the stick; .15 of a second before the ground the
+  word ends and its feet come under it, and it lands as it did. Its flight is what it was, step for step; `dive()` in
+  it is the dive itself, which lands sliding; with `plunge` it meets the water as a dive does.
 - **A4. Lowering into a hang and dropping** from the top of a ledge (section 17j) and the climb out of water onto a low
   bank (`swimReach`): both there; each gets a place where it is the way on (the tower roof, the moat's bank). The
   lowering is on in the yard already (a slow walk off the 52 ledge hangs from it). The bank is new: every shore of
@@ -729,7 +733,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   (with `hitFrom` and `hitK`; the trunk's flinch, its arms are G8's still), `brace`, `jolt` and `headHit`. C8, G2 to G5 and G8 each add a line there,
   and an arm or a foot of theirs is an action that answers the same word (`word: (v, s) => ...`, null: not now; a foot's with a mask of
   its own in `E.MASKS`). A new word that is an angle goes into the `angles` of `E.Hub`'s track too (`engine/modules/hub.js`), as its three are. Nothing here moves a foot: a
-  wider stance, a step or a hop is B7's and the rules'. The landing's pose, over the solve's, is section 11h's. `tools/moves/react.mjs`.
+  wider stance, a step or a hop is B7's and the rules'. The landing's pose, over the solve's, is section 11p's. `tools/moves/react.mjs`.
   *In the playground (#431):* the bench has the four after its actions (`reactHurt`, `reactHeadHit`, `reactBrace`,
   `reactJolt`). Played, one is a call on his figure (`rig.react`) from the side chosen, light, middling and full in
   turn; the bench's third control takes the next side (ahead, his right, behind, his left).
@@ -911,6 +915,14 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   there, and on the analog body the lean into the start), the cape and hair carrying on past it (rule 9).
 - **C9. The chains, audited** (Grok, Astra, Carbon): every pair of moves in rule 3's chain hands over its speed and its
   pose; a test runs the chain and measures the speed at each join.
+  *Built (Progress):* `tools/moves/chain.mjs` runs the chains on the yard's body and measures the ground it covers on
+  the step before each join, on the join's own step and in the .2 of a second after. Run, jump, dive, slide, roll out
+  and run keep their speed at every join, at a sprint, a run and half a stick, in every direction; so do the
+  courtyard's chain, three jumps in a row, the long jump, the hill's slide with a jump off it, and a rope's release.
+  What spends speed is what rule 3 names: the slide's grip, a hard landing's stumble, a wall, and the ground under a
+  body going faster than the stick asks. One join did not hold: the roll a landing is rolled out of began at 165 for
+  a sprint's 125, ended at rest, and came up at two thirds of a run. `rollOn: true` (section 19o) is its mend: the body
+  rolls on under its own speed, 125 through the roll and out of it with the stick held, slowing to a stand without.
 
 ## Part D. Ground that is not flat
 
@@ -1345,6 +1357,19 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   after its own, and the station `#playground/yard/wanderer/new/gestures` (the south field, between the eight and the
   kerb), where his point goes to the station's sign and the stick pulled back backs him off under his hands.
 - **H2. Giving and receiving** (all four): the arms out with the thing, or a hand meeting it and drawing it in.
+  *Built (#445):* section 11h of the full engine. Four more of 11f's tables, of the rank `work`: `give` and
+  `receive` (one arm: the hand four fifths of an arm out, before the middle of the chest, so a right hand meets a
+  right or a left), `offer` and `accept` (both arms, for a thing borne in both). Their arms go where the head looks,
+  so two who look at one another reach toward one another. `E.handOver(giver, taker, { pass, arms, side,
+  takerSide })` plays a pair on two bodies or figures and calls `pass` as the hands meet: .24 seconds in (both arms:
+  .34), while the giver's hand is held out. Cut short before that, `pass` is never called. No switch: nothing shows
+  until a game plays one. The engine moves no thing and no body: whose the thing is, where it is drawn and where the
+  two stand (an arm and a half apart, face to face) are the game's. Its suite: `tools/moves/handover.mjs`. In the
+  playground: at the station `carry`, with the lantern in his hand and within 20 units of the villager, the use
+  button gives it to him, and with empty hands takes it back (`handStart`, `handStep`, `PG.hand`). The yard eases
+  the hero to 13.3 units from him until the hands meet, has the lantern in the giver's hand until then and in the
+  taker's after, and tells the villager's figure `carryHand` while he holds it. `offer` and `accept` are on the
+  bench, with every other action.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
   from above (Emberdeep's flask is drunk with IK already, in the game's own code: `heroDrinkPose`, `20-hero.js`).
 - **H4. Reading and examining** (all four): a book or a map held wide, the head down; a thing held up and turned.
@@ -1630,7 +1655,7 @@ has to say, the game does), P reads them.
 | `faceArm` | 0 to 1 | braced by a wind in its face (`braceBy: 'wind'`): a forearm up before its face, how far (`E.ACTIONS.faceArm`) | G4 |
 | `carryHand`, `carryArms` | -1 or 1; 0 to 1 | with `hold`, once the thing is up: carried in one hand (1: the right); borne in both arms against the belly (half its width, over 16) | F10 |
 
-Drawn, in section 11h of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
+Drawn, in section 11p of the engine (its header says how each looks): `bonk`, `stumble`, `slip`, `hotFoot`, `burning`, `hurt` with `hitK`, `offEdge`, `steer`,
 `kickOff`, `plunge`, `headHit`, `land` (with `frame`), `rungs`, `climbSlide`, `overTop`, `slipHand`, and `slideOn: 'seat'`. Each shows wherever its rule's word is
 sent, with no switch of its own. The walk on a slope (`grade`, `camber`: D2), `duck`, `swimPitch` and C8 are still to draw.
 
@@ -1714,7 +1739,7 @@ on. The table under the lists is what was there before the work was shared out.
 - B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
 - B6 with C1, the first step out of a move and the rise into stride: #435. The switches: `frame` for the figure, `riseRunning: true` for the
   body (the yard's Mover, the side course's Platformer). For TM: lines of it stand in 17c (the step), 17e (the slide), 17h (the get-up), 16c, 16d.
-- The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11h): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
+- The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
 
@@ -1744,6 +1769,7 @@ on. The table under the lists is what was there before the work was shared out.
 - H6, whole (the crouch slide): #432. The switch: `crouchSlide` (`new E.Mover({ crouchSlide: true })`); `hipSliding`; `slideFrom`, `slideDrag`, `slideTurn`, `slideMin`, `slideEnd`, `slideH`. Crouch pressed at a sprint is the slide, and a jump in its first .3 of a second is still the long jump: the slide is that press with no jump after it. With `clearance` it is as low as on hands and knees while it slides. The rig's state says `slideOn: 'hip'` and `hipSlide`, and `E.ACTIONS.hipSlide` is the pose. The ground views only.
 - F12, whole (turning to face): #434. `hero.faceTo(thing)` turns it to a thing from where it stands: its head at once, its shoulders .12 of a second on, its feet from .3 in two steps; `hero.facingTo`, `hero.faced` (the game's cue), `faceNear`. Any input takes over at once, and so does anything that takes the body. The rig's state says `lookAt`, the thing, and `faceTo`, and `E.ACTIONS.faceTo` is the pose: the upper body turned about the hips. The ground views only.
 - G4, whole (bracing against a force: the wind, a current, a belt): #444. The switch: `forces` (`new E.Mover({ forces: true })`). The map, in both editions: `carry: { tag: [vx, vy] }` by floor tag, `carry` in a legend entry, `map.setCarry(cx, cy, v)`, `map.carryAt(x, y)`, and `map.wind`. `hero.force`, `forceBy`, `forceDir`, `carried` and `lee`; `windHold`, `windGive`, `windAir`, `windFull`, `carryFull`. The rig's state says `brace`, `braceBy` (`'wind'`, `'water'`, `'belt'`) and `braceDir`, and `faceArm` with a wind in its face (`E.ACTIONS.faceArm`). Left for P: the wider stance, and the cape and the hair in a wind. The ground views only.
+- C9 with A3, the rule (the chains, audited; the roll that keeps its speed; the dive off a rope): #446. The audit is a suite, `tools/moves/chain.mjs`: every join of rule 3's chain measured, on the yard's body. Two switches came of it. `rollOn` (`new E.Mover({ rollOn: true })`, section 19o): the roll a landing is rolled out of is no longer the action, which began faster than the body landed and ended at rest, but the body's own state: `hero.rolling` (0 to 1), `rollTime` (.48), `rollTurn` (1); the rig's state says the roll's own `flip` and `crouch`, with the speed it has, so the pose is the one there is. A dodge and a breakfall are the action still. `swingDive` (`new E.Mover({ swingDive: true })`, section 19p): flung off a rope the rig's state says `dive` and it faces its flight; `swingDiveAt` (60), `swingDiveUp` (.15). For P, in the pull request: the dodge's roll still ends at rest, and what a pose could do for the roll's last moments and the dive's.
 
 ### IY
 
@@ -1820,6 +1846,9 @@ on. The table under the lists is what was there before the work was shared out.
   went in with #433. The switch is
   `frame`, which the yard's new body had on. In the playground: the bench's four reactions, its play and its third
   control.
+- **H2** (open to anyone: whole, its rule and its poses): #445. No switch: a pair shows when a game plays it
+  (`E.handOver(giver, taker, { pass })`; the actions `give`, `receive`, `offer`, `accept`; section 11h, the full
+  engine). In the playground: the lantern and the villager, at `#playground/yard/wanderer/new/carry`.
 - **H1** (open to anyone: whole, its rule and its poses): #429, its account; it went in with #433. No switch: a gesture shows when a game plays its
   action (`E.GESTURES`: `point`, `shrug`, `no`, `handsUp`; section 11f, the full engine). In the playground: the wheel
   of gestures and `#playground/yard/wanderer/new/gestures`.

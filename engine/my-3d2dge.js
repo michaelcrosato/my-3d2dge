@@ -6336,7 +6336,7 @@ HOOKS.carry = function (dt, s) {
  *      thrown   true: a force. Each change of it first throws the body the way it pushes, before it leans into it
  *      hit      true: it has a place of its own, beside whatever else plays
  *    In the engine: hurt (hitFrom, hitK: a flinch at .3, a stagger at .6, off its feet at 1), brace (braceDir, braceBy: wind, a floor that speeds up, a
- *    belt, water), jolt, headHit, land (section 11h).
+ *    belt, water), jolt, headHit, land (section 11p).
  *    At once: every word that lasts, the last that played and the last hit, added. What lasts bends the trunk and the knees by six tenths of
  *    REACT_CAP at the most (the tuck and the arms by all of it) and all of them together by the whole, so a bump in a gale still shows. Over an action, a blow, an aim or a cast: one that plays and a hit, over
  *    the strongest that lasts. The feet stay where they stand, the limbs keep their lengths, a hand stays where it strikes or holds on (the body
@@ -6424,154 +6424,7 @@ HOOKS.react = function (dt, s, hung) {
 };
 
 /* =============================================================================
- * 11f. GESTURES  what a figure says with its hands and its head: a point, a shrug, a "no", both hands up. Each is an action
- *    in place (section 11c), and each is a table of where the hands go and how the head turns, with no code of its own:
- *      hero.play('shrug')       on a body: it walks on under it, and every screen that has its state sees it
- *      rig.play('no')           on a figure alone, only to be seen
- *      hero.play('handsUp')     stays up until it is let go: hero.does('handsUp').cancel()
- *      hero.play('point')       it points where it looks: rig.update(dt, hero.rigState({ lookAt: door })) (section 11b)
- *    THE FOUR (rank 'gesture': any work, move or hit takes their place)
- *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
- *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
- *                holds both ahead
- *      shrug     both shoulders up, the elbows in and the hands out to either side at the shoulders' height, the chin up a
- *                little: at thirty pixels the hands tell it, so they go high and wide
- *      no        the head to one side and the other, twice. The arms are not its own, so a lantern stays held
- *      handsUp   both hands up beside the head, the chest back a little. It stays, and the body keeps half its speed under
- *                it: backing off at a weapon's point is the game's own walk
- *    ONE OF YOUR OWN
- *      E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } });
- *    E.gesture(name, table) keeps the table in E.GESTURES and writes its action to E.ACTIONS: play it by its name. A TABLE
- *    is an entry of E.ACTIONS without a pose (beats, mask, side, stay, loop, until, walk, fade, out, on; its rank is
- *    'gesture' unless it says), and
- *      poses    { beat: pose }: the pose it has come to as that beat ends, eased there through the beat from the pose of
- *               the beat before. A beat with none goes back to the body's own, which is also where it begins. A beat's
- *               name in place of a pose is that beat's pose, held
- *      sway     { beat: { times, head, hand, ... } }: through that beat it goes that far to one side of its pose and to the
- *               other, `times` over (head, hand, handL, handR, hands, lean, shrug: as far as a pose's own)
- *    A POSE: any of
- *      hand, elbow    the arm of its side (a mask 'arm'); handL, handR, elbowL, elbowR: that arm; hands, elbows: both, as
- *                     in a mirror. A hand is [forward, out, up] from its shoulder in arm lengths (out: away from the body,
- *                     on either side); an elbow is the way it bends, a direction (left out: out and down)
- *      aim       true: its arms turn with the head (rig.headYaw, rig.headPitch), so a hand held out points where the
- *                figure looks. Across the chest an arm turns a third as far as to its own side
- *      shrug     both shoulders up by that many necks (an arm with no place of its own goes with its shoulder)
- *      lean      [forward, right, up] in head radii: the chest and the head shifted
- *      head      [yaw, pitch], radians (+ to its right, + up): the head turned, by the head turn of section 11b, so no joint
- *                moves; it wins over the state's lookAt while that pose shows. Its mask must have the head ('head',
- *                'upper', or none)
- *    Every length is the figure's own, so one table fits every build and size, and a table is plain data: a game may keep
- *    its gestures in a file and hand each to E.gesture.
- * ============================================================================= */
-/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, and a game's own. Each is played as the
- *  action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
-const GESTURES = {};
-E.GESTURES = GESTURES;
-const GEST_POSE = ['hand', 'elbow', 'handL', 'handR', 'elbowL', 'elbowR', 'hands', 'elbows', 'aim', 'shrug', 'lean', 'head'], GEST_SWAY = ['times', 'hand', 'handL', 'handR', 'hands', 'shrug', 'lean', 'head'];
-// a table's pose for a beat (a beat's name in its place: that beat's), or null: the body's own
-const gestAt = (T, name) => { let p = (T.poses || {})[name]; for (let i = 0; typeof p === 'string' && i < 9; i++) p = T.poses[p]; return p && typeof p === 'object' ? p : null; };
-// one pose laid whole on the joints J (the body's own frame: forward, right, up). side: the hand of a mask 'arm'; S, s: the
-// beat's sway and how far to its side it is now, -1..1
-function gestLay(J, rig, P, side, S, s) {
-  const o = rig.o, L = o.armUpper + o.armLower, was = { L: J.shL, R: J.shR }, far = (v, d) => d ? [v[0] + (+d[0] || 0) * s, v[1] + (+d[1] || 0) * s, (+v[2] || 0) + (+d[2] || 0) * s] : v;
-  const lean = P.lean || (S && S.lean) ? far(P.lean || [0, 0, 0], S && S.lean) : null, up = (+P.shrug || 0) + (S ? (+S.shrug || 0) * s : 0);
-  if (lean) for (const k of ['shC', 'shL', 'shR', 'head']) if (J[k]) J[k] = [J[k][0] + lean[0] * o.headR, J[k][1] + lean[1] * o.headR, J[k][2] + (+lean[2] || 0) * o.headR];
-  if (up) for (const k of ['shL', 'shR']) if (J[k]) J[k] = [J[k][0], J[k][1], J[k][2] + up * o.neck];
-  const yaw = P.aim ? rig.headYaw || 0 : 0, cp = Math.cos(P.aim ? rig.headPitch || 0 : 0), sp = Math.sin(P.aim ? rig.headPitch || 0 : 0);
-  for (const sd of [-1, 1]) {
-    const n = sd < 0 ? 'L' : 'R', sh = J['sh' + n], own = sd === side; if (!sh || !J['hand' + n] || !J['elbow' + n]) continue;
-    const h = P['hand' + n] || P.hands || (own ? P.hand : null);
-    if (!h) { const d = V3.sub(sh, was[n]); J['elbow' + n] = V3.add(J['elbow' + n], d); J['hand' + n] = V3.add(J['hand' + n], d); continue; }   // (no place of its own: it goes with its shoulder)
-    const at = far(h, S && (S['hand' + n] || S.hands || (own ? S.hand : null))), e = P['elbow' + n] || P.elbows || (own ? P.elbow : null) || [-.4, 1, -.8], y = yaw * sd < 0 ? yaw / 3 : yaw;
-    const turn = v => V3.rz([v[0] * cp - v[2] * sp, sd * v[1], v[0] * sp + v[2] * cp], y), [mid, end] = ik3(sh, V3.add(sh, V3.mul(turn(at), L)), o.armUpper, o.armLower, turn(e));
-    J['elbow' + n] = mid; J['hand' + n] = end;
-  }
-}
-// the pose of a table's action (E.ACTIONS: section 11c): this moment's, between the pose of the beat before and this beat's
-const gestPose = T => (J, w, rig, A) => {
-  const B = T.beats, i = Math.max(0, B.findIndex(b => b[0] === A.beat)), S = (T.sway || {})[B[i][0]] || null, s = S ? Math.sin(A.u * TAU * (S.times || 1)) : 0;
-  const to = gestAt(T, B[i][0]) || (S ? {} : null), from = i > 0 ? gestAt(T, B[i - 1][0]) : T.loop ? gestAt(T, B[B.length - 1][0]) : null, e = from === to ? 1 : ease.inOut(A.u);
-  if (!from && !to) return;
-  const a = from && e < 1 ? copyJ(J) : null, b = to ? copyJ(J) : null;
-  if (a) gestLay(a, rig, from, A.side, null, 0);
-  if (b) gestLay(b, rig, to, A.side, S, s);
-  for (const k in J) { const q = J[k]; if (q && q.slice && k !== 'bladeDir') J[k] = e >= 1 ? (b || J)[k].slice() : V3.lerp((a || J)[k], (b || J)[k], e); }
-  const hd = to && to.head, hs = S && S.head;   // (the head: this beat's own, and its spring eases it there and back)
-  if (hd || hs) rig._gsH = [(hd ? +hd[0] || 0 : 0) + (hs ? (+hs[0] || 0) * s : 0), (hd ? +hd[1] || 0 : 0) + (hs ? (+hs[1] || 0) * s : 0)];
-};
-// a gesture's head goes to the head turn (section 11b) in place of the state's lookAt, on the step its pose was laid in
-{ const turn = HOOKS.head; if (turn) HOOKS.head = function (dt, s) { const h = this._gsH; this._gsH = null; turn.call(this, dt, h ? Object.assign({}, s, { lookAt: { yaw: h[0], pitch: h[1] } }) : s); }; }
-/** E.gesture(name, table): a gesture of a game's own, or one of the engine's changed (section 11f). The table is kept in
- *  E.GESTURES and its action written to E.ACTIONS, to be played as any: hero.play(name), rig.play(name). table: { beats,
- *  mask, side, stay, loop, until, walk, fade, out, rank, on, poses: { beat: pose }, sway: { beat: { times, ... } } }; a
- *  pose: { hand, elbow, handL, handR, elbowL, elbowR, hands, elbows, aim, shrug, lean, head }. A slip in it is said in
- *  plain words at once. Returns the action's entry */
-E.gesture = (name, T) => {
-  const say = why => { throw new Error('E.gesture("' + name + '"): ' + why); };
-  if (!T || !Array.isArray(T.beats) || !T.beats.length) say('it needs beats, [[name, seconds], ...]');
-  const B = T.beats.map(b => b[0]), M = !T.mask || T.mask === 'all' || T.mask === 'arm' ? null : MASKS[T.mask] || say('mask "' + T.mask + '" is none of: all, arm, ' + Object.keys(MASKS).join(', '));
-  for (const [what, O, known] of [['poses', T.poses, GEST_POSE], ['sway', T.sway, GEST_SWAY]]) for (const b in O || {}) {
-    const P = O[b]; if (!B.includes(b)) say(what + ' names a beat "' + b + '", and its beats are: ' + B.join(', '));
-    if (typeof P === 'string') { if (what === 'sway' || !B.includes(P)) say('the ' + what + ' of "' + b + '" names "' + P + '", which is ' + (what === 'sway' ? 'not a sway' : 'none of its beats: ' + B.join(', '))); continue; }
-    for (const k in P) if (!known.includes(k)) say('"' + k + '" in the ' + what + ' of "' + b + '" is none of: ' + known.join(', '));
-    if (P.head && (T.mask === 'arm' || (M && !M.includes('head')))) say('the ' + what + ' of "' + b + '" turns the head, and its mask "' + T.mask + '" leaves the head out (\'head\', \'upper\', or none)');
-    if (T.mask === 'head' && Object.keys(P).some(k => /^(hand|elbow)/.test(k))) say('the ' + what + ' of "' + b + '" places a hand, and its mask "head" leaves the arms out (\'arm\', \'armL\', \'armR\', \'upper\', or none)');
-  }
-  const e = Object.assign({ rank: 'gesture' }, T); delete e.poses; delete e.sway; e.pose = gestPose(T);
-  GESTURES[name] = T; return ACTIONS[name] = e;
-};
-E.gesture('point', { beats: [['raise', .16], ['hold', .7], ['lower', .24]], mask: 'arm', poses: { raise: { hand: [.98, .04, .03], aim: true }, hold: 'raise' } });
-E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: 'upper', poses: { up: { shrug: 1.8, hands: [.2, .62, .02], elbows: [-.2, .3, -1], head: [0, .2] }, hold: 'up' } });
-E.gesture('no', { beats: [['shake', 1]], mask: 'head', sway: { shake: { head: [1.1, 0], times: 2 } } });
-E.gesture('handsUp', { beats: [['raise', .2], ['held', .4]], mask: 'upper', stay: true, walk: .5, out: .25, poses: { raise: { hands: [.12, .42, .62], elbows: [0, 1, -.3], lean: [-.25, 0, 0], head: [0, .1] }, held: 'raise' } });
-/* ---- 11f ends ---- */
-
-/* =============================================================================
- * 11g. THE FIRST STEP  out of a move the walk goes on with a whole step, with the frame's switch on (the state's frame, else the figure's
- *    option, else E.style.frame). rig.phase is the distance walked, half a turn a step: at each half turn one foot stands under the body with its
- *    weight on it, the left at the odd ones, and the other passes it. While a move has the feet (FEET_OFF: in the air, in a roll, a slide or a skid, on
- *    hands and knees, kneeling, hanging, climbing, swimming, sitting, down, in a twirl) there is no step to count. So the clock stands for a tenth of a
- *    second, as long as the feet are still seen to walk, then goes on to just before the next half turn and waits there. Whenever the move lets go, the foot
- *    that comes down takes the weight at once and the other comes through past it: one whole step, at any speed and out of any move, where he shuffled
- *    two or three. Out of the air it is the left foot that stands: in the jump's pose the right knee leads.
- *      footsteps  a game sounds one each time Math.floor(rig.phase / Math.PI) changes. The clock goes on by itself and is never put past a half turn:
- *                 on the ground a move crosses none (a roll has no footstep), in the air it crosses one at most, and the first is heard as the foot
- *                 that comes down takes the weight. None is skipped and none comes twice, at any length of step, or seen one step in four. (A game that
- *                 sounds them above some speed alone does not hear the half turn crossed as a slow start begins: that foot stood already)
- *      stride     for .15 s after it his stride grows to the speed he has five times as fast as it does: a roll ends slow, and he pattered out of it
- *      a stand    where the clock does not show. Let go at a stand (halt) he is on both feet; and he starts with a whole step too
- *      hand()     a blow, an aim or a cast leaves the clock to the distance, so no hand that play asks for moves by this. One begun after a move
- *                 finds him at another point of his stride than without the switch, as a step sooner or later does: the same on every replay
- *    Left alone: a fall under a tenth of a second (a stair run down) goes by the distance, any other move as short only holds
- *    the clock up; a clip and a pose of the game's own, the walk may go on under them. A new word of the state whose move has the feet goes into FEET_OFF; one that leaves them to the walk (push, hold, hurt) does not.
- * ============================================================================= */
-const CLOCK_AT = .25, CLOCK_STILL = .1, CLOCK_QUICK = 12, CLOCK_AFTER = .15, CLOCK_STRIDE = 20;   // where it waits, radians before the half turn; seconds it stands first; how fast it then goes on, radians a second (twice that in the air, where it may have a whole turn to go); seconds his stride grows quickly after a move, and by how much more a second
-// the words of a state whose move has the feet (beside them: dive and swing, whose 0 is an angle; the poses down, die and twirl, and a kneel or a crouch
-// held at a stand)
-const FEET_OFF = ['air', 'flip', 'slide', 'skid', 'crawl', 'down', 'sit', 'slideOn', 'hang', 'climb', 'pole', 'swim', 'wallslide', 'dash', 'slam', 'leap'], isSaid = v => v !== undefined && v !== null && v !== false;
-// asked by the walk's clock before it goes on (_clock): the phase after this step, or undefined where it goes by the distance. _ftT: seconds a move has
-// had the feet; below 0, seconds his stride still grows quickly after one
-HOOKS.clock = function (dt, s, speed) {
-  const o = this.o, ph = this.phase, half = Math.floor(ph / Math.PI), by = k => Math.max(ph, Math.PI * k - CLOCK_AT);   // (by: just before that half turn, never back)
-  if (!(s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame)) { if (this._ftT !== undefined) this._ftT = undefined; return; }
-  if (aiming(s)) return;
-  if (FEET_OFF.some(k => s[k]) || isSaid(s.dive) || isSaid(s.swing) || s.pose === 'down' || s.pose === 'die' || s.pose === 'twirl' || (speed < 4 && (s.pose === 'kneel' || s.pose === 'crouch'))) {
-    this._ftT = Math.max(0, this._ftT || 0) + dt;
-    if (s.air && s.vz < 0 && this._ftT <= CLOCK_STILL) return;   // (a step down in a run: it runs on over it)
-    return Math.min(by(half + 1 + (s.air && half & 1 ? 1 : 0)), ph + (this._ftT > CLOCK_STILL ? dt * CLOCK_QUICK * (s.air ? 2 : 1) : 0));   // (in the air on to the left foot's)
-  }
-  if (this._ftT > 0) this._ftT = -CLOCK_AFTER; const soon = this._ftT < 0; if (soon) this._ftT = Math.min(0, this._ftT + dt);
-  if (!(this._gaitW > 0)) return;
-  if (s.halt && this._gTo === undefined && this._gmv > .1 && this._gmv < 1) return ph;   // (let go before the step was a whole one: the foot sinks with it, no last footfall is timed for it)
-  if (!(this._gmv > .1)) {   // (at a stand nobody sees where the clock is: there alone it is put, in its own half turn)
-    if (speed >= 1) { if (!(this._gvP >= 1)) { this.phase = by(half + 1); this._gq = Math.min(.2, speed / (o.speedRef * o.size)); this._ftT = -CLOCK_AFTER; } }   // (he starts: his stride, and the lean that goes with it, grow as out of a move)
-    else if (s.halt) { this.phase = (half + .5) * Math.PI; this._gTo = undefined; }   // (or he is let go: a foot in the middle of a step nobody saw would come up and down again)
-  }
-  if (soon && !s.halt) this._gq = approach(this._gq || 0, speed / (o.speedRef * o.size), dt * CLOCK_STRIDE);
-};
-
-/* =============================================================================
- * 11h. THE MOVES' POSES  what the words of the moves' rules look like: entries of E.ACTIONS that answer a word of the state (section 11c), and one of
+ * 11p. THE MOVES' POSES  what the words of the moves' rules look like: entries of E.ACTIONS that answer a word of the state (section 11c), and one of
  *    E.REACTIONS (11e), whose sections this one needs. A rule sends its word beside the nearest of the older poses; with this section the word's own is seen,
  *    without it the older one. They move no rule, and hand() and tip() in a blow, an aim or a cast are the solve's. Each snaps in within a tenth of a second,
  *    holds an extreme and lets go within a fifth of a second into whatever comes next; it shows the value its word has, at any step, also where a screen sees one step in four.
@@ -6855,6 +6708,192 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
   return () => { const up = V3.dot(J.handR, U), d = V3.dot(J.bladeDir, U), least = (.6 - Math.max(up, 1.5)) / (o.bladeLen || 11); if (up < 1.5) limb(J, o, 1, V3.add(J.handR, V3.mul(U, 1.5 - up)), [-.4, 1, -.8]); if (d < least) { const l = V3.norm(V3.sub(J.bladeDir, V3.mul(U, d))); J.bladeDir = V3.add(V3.mul(l, Math.sqrt(1 - least * least)), V3.mul(U, least)); } };   // (a blow from down there: neither its hand nor its blade goes into the ground)
 }) };
 }
+/* ---- 11p ends ---- */
+
+/* =============================================================================
+ * 11f. GESTURES  what a figure says with its hands and its head: a point, a shrug, a "no", both hands up. Each is an action
+ *    in place (section 11c), and each is a table of where the hands go and how the head turns, with no code of its own:
+ *      hero.play('shrug')       on a body: it walks on under it, and every screen that has its state sees it
+ *      rig.play('no')           on a figure alone, only to be seen
+ *      hero.play('handsUp')     stays up until it is let go: hero.does('handsUp').cancel()
+ *      hero.play('point')       it points where it looks: rig.update(dt, hero.rigState({ lookAt: door })) (section 11b)
+ *    THE FOUR (rank 'gesture': any work, move or hit takes their place)
+ *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
+ *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
+ *                holds both ahead
+ *      shrug     both shoulders up, the elbows in and the hands out to either side at the shoulders' height, the chin up a
+ *                little: at thirty pixels the hands tell it, so they go high and wide
+ *      no        the head to one side and the other, twice. The arms are not its own, so a lantern stays held
+ *      handsUp   both hands up beside the head, the chest back a little. It stays, and the body keeps half its speed under
+ *                it: backing off at a weapon's point is the game's own walk
+ *    ONE OF YOUR OWN
+ *      E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } });
+ *    E.gesture(name, table) keeps the table in E.GESTURES and writes its action to E.ACTIONS: play it by its name. A TABLE
+ *    is an entry of E.ACTIONS without a pose (beats, mask, side, stay, loop, until, walk, fade, out, on; its rank is
+ *    'gesture' unless it says), and
+ *      poses    { beat: pose }: the pose it has come to as that beat ends, eased there through the beat from the pose of
+ *               the beat before. A beat with none goes back to the body's own, which is also where it begins. A beat's
+ *               name in place of a pose is that beat's pose, held
+ *      sway     { beat: { times, head, hand, ... } }: through that beat it goes that far to one side of its pose and to the
+ *               other, `times` over (head, hand, handL, handR, hands, lean, shrug: as far as a pose's own)
+ *    A POSE: any of
+ *      hand, elbow    the arm of its side (a mask 'arm'); handL, handR, elbowL, elbowR: that arm; hands, elbows: both, as
+ *                     in a mirror. A hand is [forward, out, up] from its shoulder in arm lengths (out: away from the body,
+ *                     on either side); an elbow is the way it bends, a direction (left out: out and down)
+ *      aim       true: its arms turn with the head (rig.headYaw, rig.headPitch), so a hand held out points where the
+ *                figure looks. Across the chest an arm turns a third as far as to its own side
+ *      shrug     both shoulders up by that many necks (an arm with no place of its own goes with its shoulder)
+ *      lean      [forward, right, up] in head radii: the chest and the head shifted
+ *      head      [yaw, pitch], radians (+ to its right, + up): the head turned, by the head turn of section 11b, so no joint
+ *                moves; it wins over the state's lookAt while that pose shows. Its mask must have the head ('head',
+ *                'upper', or none)
+ *    Every length is the figure's own, so one table fits every build and size, and a table is plain data: a game may keep
+ *    its gestures in a file and hand each to E.gesture.
+ * ============================================================================= */
+/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, and a game's own. Each is played as the
+ *  action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
+const GESTURES = {};
+E.GESTURES = GESTURES;
+const GEST_POSE = ['hand', 'elbow', 'handL', 'handR', 'elbowL', 'elbowR', 'hands', 'elbows', 'aim', 'shrug', 'lean', 'head'], GEST_SWAY = ['times', 'hand', 'handL', 'handR', 'hands', 'shrug', 'lean', 'head'];
+// a table's pose for a beat (a beat's name in its place: that beat's), or null: the body's own
+const gestAt = (T, name) => { let p = (T.poses || {})[name]; for (let i = 0; typeof p === 'string' && i < 9; i++) p = T.poses[p]; return p && typeof p === 'object' ? p : null; };
+// one pose laid whole on the joints J (the body's own frame: forward, right, up). side: the hand of a mask 'arm'; S, s: the
+// beat's sway and how far to its side it is now, -1..1
+function gestLay(J, rig, P, side, S, s) {
+  const o = rig.o, L = o.armUpper + o.armLower, was = { L: J.shL, R: J.shR }, far = (v, d) => d ? [v[0] + (+d[0] || 0) * s, v[1] + (+d[1] || 0) * s, (+v[2] || 0) + (+d[2] || 0) * s] : v;
+  const lean = P.lean || (S && S.lean) ? far(P.lean || [0, 0, 0], S && S.lean) : null, up = (+P.shrug || 0) + (S ? (+S.shrug || 0) * s : 0);
+  if (lean) for (const k of ['shC', 'shL', 'shR', 'head']) if (J[k]) J[k] = [J[k][0] + lean[0] * o.headR, J[k][1] + lean[1] * o.headR, J[k][2] + (+lean[2] || 0) * o.headR];
+  if (up) for (const k of ['shL', 'shR']) if (J[k]) J[k] = [J[k][0], J[k][1], J[k][2] + up * o.neck];
+  const yaw = P.aim ? rig.headYaw || 0 : 0, cp = Math.cos(P.aim ? rig.headPitch || 0 : 0), sp = Math.sin(P.aim ? rig.headPitch || 0 : 0);
+  for (const sd of [-1, 1]) {
+    const n = sd < 0 ? 'L' : 'R', sh = J['sh' + n], own = sd === side; if (!sh || !J['hand' + n] || !J['elbow' + n]) continue;
+    const h = P['hand' + n] || P.hands || (own ? P.hand : null);
+    if (!h) { const d = V3.sub(sh, was[n]); J['elbow' + n] = V3.add(J['elbow' + n], d); J['hand' + n] = V3.add(J['hand' + n], d); continue; }   // (no place of its own: it goes with its shoulder)
+    const at = far(h, S && (S['hand' + n] || S.hands || (own ? S.hand : null))), e = P['elbow' + n] || P.elbows || (own ? P.elbow : null) || [-.4, 1, -.8], y = yaw * sd < 0 ? yaw / 3 : yaw;
+    const turn = v => V3.rz([v[0] * cp - v[2] * sp, sd * v[1], v[0] * sp + v[2] * cp], y), [mid, end] = ik3(sh, V3.add(sh, V3.mul(turn(at), L)), o.armUpper, o.armLower, turn(e));
+    J['elbow' + n] = mid; J['hand' + n] = end;
+  }
+}
+// the pose of a table's action (E.ACTIONS: section 11c): this moment's, between the pose of the beat before and this beat's
+const gestPose = T => (J, w, rig, A) => {
+  const B = T.beats, i = Math.max(0, B.findIndex(b => b[0] === A.beat)), S = (T.sway || {})[B[i][0]] || null, s = S ? Math.sin(A.u * TAU * (S.times || 1)) : 0;
+  const to = gestAt(T, B[i][0]) || (S ? {} : null), from = i > 0 ? gestAt(T, B[i - 1][0]) : T.loop ? gestAt(T, B[B.length - 1][0]) : null, e = from === to ? 1 : ease.inOut(A.u);
+  if (!from && !to) return;
+  const a = from && e < 1 ? copyJ(J) : null, b = to ? copyJ(J) : null;
+  if (a) gestLay(a, rig, from, A.side, null, 0);
+  if (b) gestLay(b, rig, to, A.side, S, s);
+  for (const k in J) { const q = J[k]; if (q && q.slice && k !== 'bladeDir') J[k] = e >= 1 ? (b || J)[k].slice() : V3.lerp((a || J)[k], (b || J)[k], e); }
+  const hd = to && to.head, hs = S && S.head;   // (the head: this beat's own, and its spring eases it there and back)
+  if (hd || hs) rig._gsH = [(hd ? +hd[0] || 0 : 0) + (hs ? (+hs[0] || 0) * s : 0), (hd ? +hd[1] || 0 : 0) + (hs ? (+hs[1] || 0) * s : 0)];
+};
+// a gesture's head goes to the head turn (section 11b) in place of the state's lookAt, on the step its pose was laid in
+{ const turn = HOOKS.head; if (turn) HOOKS.head = function (dt, s) { const h = this._gsH; this._gsH = null; turn.call(this, dt, h ? Object.assign({}, s, { lookAt: { yaw: h[0], pitch: h[1] } }) : s); }; }
+/** E.gesture(name, table): a gesture of a game's own, or one of the engine's changed (section 11f). The table is kept in
+ *  E.GESTURES and its action written to E.ACTIONS, to be played as any: hero.play(name), rig.play(name). table: { beats,
+ *  mask, side, stay, loop, until, walk, fade, out, rank, on, poses: { beat: pose }, sway: { beat: { times, ... } } }; a
+ *  pose: { hand, elbow, handL, handR, elbowL, elbowR, hands, elbows, aim, shrug, lean, head }. A slip in it is said in
+ *  plain words at once. Returns the action's entry */
+E.gesture = (name, T) => {
+  const say = why => { throw new Error('E.gesture("' + name + '"): ' + why); };
+  if (!T || !Array.isArray(T.beats) || !T.beats.length) say('it needs beats, [[name, seconds], ...]');
+  const B = T.beats.map(b => b[0]), M = !T.mask || T.mask === 'all' || T.mask === 'arm' ? null : MASKS[T.mask] || say('mask "' + T.mask + '" is none of: all, arm, ' + Object.keys(MASKS).join(', '));
+  for (const [what, O, known] of [['poses', T.poses, GEST_POSE], ['sway', T.sway, GEST_SWAY]]) for (const b in O || {}) {
+    const P = O[b]; if (!B.includes(b)) say(what + ' names a beat "' + b + '", and its beats are: ' + B.join(', '));
+    if (typeof P === 'string') { if (what === 'sway' || !B.includes(P)) say('the ' + what + ' of "' + b + '" names "' + P + '", which is ' + (what === 'sway' ? 'not a sway' : 'none of its beats: ' + B.join(', '))); continue; }
+    for (const k in P) if (!known.includes(k)) say('"' + k + '" in the ' + what + ' of "' + b + '" is none of: ' + known.join(', '));
+    if (P.head && (T.mask === 'arm' || (M && !M.includes('head')))) say('the ' + what + ' of "' + b + '" turns the head, and its mask "' + T.mask + '" leaves the head out (\'head\', \'upper\', or none)');
+    if (T.mask === 'head' && Object.keys(P).some(k => /^(hand|elbow)/.test(k))) say('the ' + what + ' of "' + b + '" places a hand, and its mask "head" leaves the arms out (\'arm\', \'armL\', \'armR\', \'upper\', or none)');
+  }
+  const e = Object.assign({ rank: 'gesture' }, T); delete e.poses; delete e.sway; e.pose = gestPose(T);
+  GESTURES[name] = T; return ACTIONS[name] = e;
+};
+E.gesture('point', { beats: [['raise', .16], ['hold', .7], ['lower', .24]], mask: 'arm', poses: { raise: { hand: [.98, .04, .03], aim: true }, hold: 'raise' } });
+E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: 'upper', poses: { up: { shrug: 1.8, hands: [.2, .62, .02], elbows: [-.2, .3, -1], head: [0, .2] }, hold: 'up' } });
+E.gesture('no', { beats: [['shake', 1]], mask: 'head', sway: { shake: { head: [1.1, 0], times: 2 } } });
+E.gesture('handsUp', { beats: [['raise', .2], ['held', .4]], mask: 'upper', stay: true, walk: .5, out: .25, poses: { raise: { hands: [.12, .42, .62], elbows: [0, 1, -.3], lean: [-.25, 0, 0], head: [0, .1] }, held: 'raise' } });
+/* ---- 11f ends ---- */
+
+/* =============================================================================
+ * 11g. THE FIRST STEP  out of a move the walk goes on with a whole step, with the frame's switch on (the state's frame, else the figure's
+ *    option, else E.style.frame). rig.phase is the distance walked, half a turn a step: at each half turn one foot stands under the body with its
+ *    weight on it, the left at the odd ones, and the other passes it. While a move has the feet (FEET_OFF: in the air, in a roll, a slide or a skid, on
+ *    hands and knees, kneeling, hanging, climbing, swimming, sitting, down, in a twirl) there is no step to count. So the clock stands for a tenth of a
+ *    second, as long as the feet are still seen to walk, then goes on to just before the next half turn and waits there. Whenever the move lets go, the foot
+ *    that comes down takes the weight at once and the other comes through past it: one whole step, at any speed and out of any move, where he shuffled
+ *    two or three. Out of the air it is the left foot that stands: in the jump's pose the right knee leads.
+ *      footsteps  a game sounds one each time Math.floor(rig.phase / Math.PI) changes. The clock goes on by itself and is never put past a half turn:
+ *                 on the ground a move crosses none (a roll has no footstep), in the air it crosses one at most, and the first is heard as the foot
+ *                 that comes down takes the weight. None is skipped and none comes twice, at any length of step, or seen one step in four. (A game that
+ *                 sounds them above some speed alone does not hear the half turn crossed as a slow start begins: that foot stood already)
+ *      stride     for .15 s after it his stride grows to the speed he has five times as fast as it does: a roll ends slow, and he pattered out of it
+ *      a stand    where the clock does not show. Let go at a stand (halt) he is on both feet; and he starts with a whole step too
+ *      hand()     a blow, an aim or a cast leaves the clock to the distance, so no hand that play asks for moves by this. One begun after a move
+ *                 finds him at another point of his stride than without the switch, as a step sooner or later does: the same on every replay
+ *    Left alone: a fall under a tenth of a second (a stair run down) goes by the distance, any other move as short only holds
+ *    the clock up; a clip and a pose of the game's own, the walk may go on under them. A new word of the state whose move has the feet goes into FEET_OFF; one that leaves them to the walk (push, hold, hurt) does not.
+ * ============================================================================= */
+const CLOCK_AT = .25, CLOCK_STILL = .1, CLOCK_QUICK = 12, CLOCK_AFTER = .15, CLOCK_STRIDE = 20;   // where it waits, radians before the half turn; seconds it stands first; how fast it then goes on, radians a second (twice that in the air, where it may have a whole turn to go); seconds his stride grows quickly after a move, and by how much more a second
+// the words of a state whose move has the feet (beside them: dive and swing, whose 0 is an angle; the poses down, die and twirl, and a kneel or a crouch
+// held at a stand)
+const FEET_OFF = ['air', 'flip', 'slide', 'skid', 'crawl', 'down', 'sit', 'slideOn', 'hang', 'climb', 'pole', 'swim', 'wallslide', 'dash', 'slam', 'leap'], isSaid = v => v !== undefined && v !== null && v !== false;
+// asked by the walk's clock before it goes on (_clock): the phase after this step, or undefined where it goes by the distance. _ftT: seconds a move has
+// had the feet; below 0, seconds his stride still grows quickly after one
+HOOKS.clock = function (dt, s, speed) {
+  const o = this.o, ph = this.phase, half = Math.floor(ph / Math.PI), by = k => Math.max(ph, Math.PI * k - CLOCK_AT);   // (by: just before that half turn, never back)
+  if (!(s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame)) { if (this._ftT !== undefined) this._ftT = undefined; return; }
+  if (aiming(s)) return;
+  if (FEET_OFF.some(k => s[k]) || isSaid(s.dive) || isSaid(s.swing) || s.pose === 'down' || s.pose === 'die' || s.pose === 'twirl' || (speed < 4 && (s.pose === 'kneel' || s.pose === 'crouch'))) {
+    this._ftT = Math.max(0, this._ftT || 0) + dt;
+    if (s.air && s.vz < 0 && this._ftT <= CLOCK_STILL) return;   // (a step down in a run: it runs on over it)
+    return Math.min(by(half + 1 + (s.air && half & 1 ? 1 : 0)), ph + (this._ftT > CLOCK_STILL ? dt * CLOCK_QUICK * (s.air ? 2 : 1) : 0));   // (in the air on to the left foot's)
+  }
+  if (this._ftT > 0) this._ftT = -CLOCK_AFTER; const soon = this._ftT < 0; if (soon) this._ftT = Math.min(0, this._ftT + dt);
+  if (!(this._gaitW > 0)) return;
+  if (s.halt && this._gTo === undefined && this._gmv > .1 && this._gmv < 1) return ph;   // (let go before the step was a whole one: the foot sinks with it, no last footfall is timed for it)
+  if (!(this._gmv > .1)) {   // (at a stand nobody sees where the clock is: there alone it is put, in its own half turn)
+    if (speed >= 1) { if (!(this._gvP >= 1)) { this.phase = by(half + 1); this._gq = Math.min(.2, speed / (o.speedRef * o.size)); this._ftT = -CLOCK_AFTER; } }   // (he starts: his stride, and the lean that goes with it, grow as out of a move)
+    else if (s.halt) { this.phase = (half + .5) * Math.PI; this._gTo = undefined; }   // (or he is let go: a foot in the middle of a step nobody saw would come up and down again)
+  }
+  if (soon && !s.halt) this._gq = approach(this._gq || 0, speed / (o.speedRef * o.size), dt * CLOCK_STRIDE);
+};
+
+/* =============================================================================
+ * 11h. HAND TO HAND  one figure gives a thing and another takes it. Four more of the gestures' tables (section 11f), so each
+ *    is an action in place (section 11c) with no code of its own:
+ *      give      the side's hand out ahead with the thing, before the middle of the chest, held there, and back
+ *      receive   the side's hand out to meet it, and drawn in to the chest with it
+ *      offer     both arms out with it, held there, and back: for a thing borne in both (section 19j: carry: 'arms')
+ *      accept    both hands out to meet it, and drawn in to the belly with it
+ *    Their rank is 'work': a gesture gives way to them, and a move or a hit takes their place. The arms go where the head
+ *    looks (a pose's aim), so two who look at one another reach toward one another: lookAt in each one's state.
+ *    BOTH AT ONCE
+ *      E.handOver(giver, taker, { pass() { lantern.owner = taker; } })
+ *    plays give on one and receive on the other (bodies or figures: whatever has play) and calls pass at the moment the
+ *    taker's hand has met the giver's: .24 seconds in, while the giver's is held out (from .22 to .72). With arms: true
+ *    it is offer and accept, and the moment is .34 seconds in (held out from .3 to .9). side, takerSide: 1 or -1, the
+ *    hand of each (the right, unless it says). It answers [the giver's action, the taker's], or null when either cannot
+ *    start now, and then neither plays. Cut short before the moment (a hit, a move that takes the arm), pass is never
+ *    called and the thing stays the giver's.
+ *    The engine moves no thing: whose it is and where it is drawn are the game's (a body's holding, take and putDown:
+ *    section 19j). Stand the two face to face about an arm and a half apart (rig.o.armUpper + rig.o.armLower: 16 units
+ *    for the engine's own figure), or their hands do not meet: each hand goes four fifths of its arm out, to before
+ *    the middle of its own chest, so a right hand meets a right or a left.
+ *    In a section of its own: a copy whose game plays none of the four can drop it.
+ * ============================================================================= */
+E.gesture('give', { beats: [['out', .22], ['hold', .5], ['back', .25]], mask: 'arm', rank: 'work', poses: { out: { hand: [.8, -.33, -.1], elbow: [-.2, .5, -1], aim: true }, hold: 'out' } });
+E.gesture('receive', { beats: [['out', .24], ['take', .18], ['draw', .3], ['rest', .2]], mask: 'arm', rank: 'work', poses: { out: { hand: [.8, -.33, -.1], elbow: [-.2, .5, -1], aim: true }, take: 'out', draw: { hand: [.3, -.22, -.2], elbow: [-.4, 1, -.5] } } });
+E.gesture('offer', { beats: [['out', .3], ['hold', .6], ['back', .3]], mask: 'upper', rank: 'work', poses: { out: { hands: [.72, -.04, -.16], elbows: [-.2, .5, -1], lean: [.3, 0, 0], aim: true }, hold: 'out' } });
+E.gesture('accept', { beats: [['out', .34], ['take', .2], ['draw', .35], ['rest', .2]], mask: 'upper', rank: 'work', poses: { out: { hands: [.72, -.04, -.16], elbows: [-.2, .5, -1], lean: [.3, 0, 0], aim: true }, take: 'out', draw: { hands: [.34, -.06, -.3], elbows: [-.5, 1, -.4] } } });
+/** E.handOver(giver, taker, o): one gives a thing and the other takes it (section 11h). Plays give and receive (o.arms: offer
+ *  and accept, for a thing borne in both arms) on two bodies or figures and calls o.pass(give, take) at the moment the
+ *  taker's hand has met the giver's, unless either was cut short before it. o.side, o.takerSide: 1 or -1, each one's hand
+ *  (the right). Returns [the giver's action, the taker's], or null when either cannot start now: then neither plays */
+E.handOver = (giver, taker, o = {}) => {
+  const two = !!o.arms, A = giver.play(two ? 'offer' : 'give', two ? {} : { side: o.side || 1 }); if (!A) return null;
+  const B = taker.play(two ? 'accept' : 'receive', Object.assign(two ? {} : { side: o.takerSide || 1 }, { on: { take: () => { if (!A.done && o.pass) o.pass(A, B); } } }));
+  if (!B) { A.cancel(); return null; }
+  return [A, B];
+};
 /* ---- 11h ends ---- */
 
 /* =============================================================================
@@ -10661,8 +10700,8 @@ class Mover extends Body {
    *  null when the blade is in its hand already, something has the body, or its right hand is full */
   unsheathe() { return this._bdPlay ? this._bdPlay('unsheathe', 'grip', false) : null; }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
-   *  middle): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
-  get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable); }
+   *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
+  get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable) || (this.rolling > .075 && this.rolling < .5); }
   /** spend stamina (kind: a key of tire; k: seconds, or 1 for a climb jump): false when there was none to spend */
   _tire(kind, k) {
     if (!this.staminaMax) return true;
@@ -10686,7 +10725,7 @@ class Mover extends Body {
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
-    const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
+    const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.swingDive && this._sdIs && this._sdIs(true) ? 'dive' : this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
     const st0 = this.stumble && this._stPost ? [this.vx, this.vy] : null;   // (its speed before the step: a curb met at a sprint, section 19d)
     if (this.hotGround && this.stung) this.stung = false;   // (with hotGround, true on the step a foot snaps up off ground that hurts, the game's cue; it lasts that step: section 19e)
     if (this.breakfall && this.breakfell) this.breakfell = false;   // (with breakfall, true on the step a knockdown's landing is turned into a roll back onto its feet, the game's cue; it lasts that step: section 19f)
@@ -10700,6 +10739,7 @@ class Mover extends Body {
     if (this.doing && !this._gbIn) this._doStep(dt);   // (_gbIn: its hands full, it steps within its own step)
     if (bk0) this._bkMeet(map, bk0);
     if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 19d)
+    if (this.rolling > 0 && this._roEnd) this._roEnd();   // (a roll out of a landing that something else took the step from is over: section 19o)
     if (this.hotGround && this._htPost) this._htPost(map);   // (a hop off hot ground lasts until it is down on ground that is not: section 19e)
     if (hs0) this._hsPost();
     if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
@@ -10785,6 +10825,7 @@ class Mover extends Body {
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.stumbling > 0 && this._stStep && this._stStep(dt, map, mx, my)) return this;   // (catching a stumble: section 19d)
+    if (this.rolling > 0 && this._roStep && this._roStep(dt, map, mx, my)) return this;   // (rolling on out of a landing: section 19o)
     if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
@@ -10819,6 +10860,7 @@ class Mover extends Body {
         if (dl <= a) { this.vx = tx; this.vy = ty; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
       }
     }
+    if (this.swingDive && this._sdStep) this._sdStep(dt, map);   // (flung off a rope it flies as a dive: section 19p)
     if (tr) this._trPost(dt, tr);
     return this._fall(dt, map);
   }
@@ -10842,7 +10884,7 @@ class Mover extends Body {
       this._leap = false;
       if (was && this._lwLand) this._lwLand(fall, soft, was, map);   // (one curve of the speed it met the ground with: section 17u)
       else if (fall >= this.hurtAt) { this.hurt = true; this._land = 1.2; }
-      else if (!soft && !this.inHazard && fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35), map });
+      else if (!soft && !this.inHazard && fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) { if (!(this.rollOn && this._roGo && this._roGo(Math.atan2(this.vy, this.vx), Math.hypot(this.vx, this.vy)))) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35), map }); }   // (with rollOn it rolls on under its own speed: section 19o)
       else if (fall >= this.rollAt) this._land = this.analog && soft && !this.holding && !(this.stun > 0) && !this.downed ? .4 : 1;   // (an analog body lands its own jump lightly: section 17q)
       else if (fall > 6) this._land = .4;
       this._peak = this.z;
@@ -10954,6 +10996,8 @@ class Mover extends Body {
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
     if (this.stumbling > 0 && this._stRig) extra = Object.assign(this._stRig(), extra);   // (catching a stumble: section 19d)
+    if (this.rolling > 0 && this._roRig) extra = Object.assign(this._roRig(), extra);   // (rolling on out of a landing: section 19o)
+    if (this.swingDive && this._sdIs && this._sdIs()) extra = Object.assign(this._sdRig(), extra);   // (flung off a rope, flying as a dive: section 19p)
     if (this.hitSides && (this.stun > 0 || this.downed) && this._hwRig) extra = Object.assign(this._hwRig(), extra);   // (hurt or down: the side the blow came from, and its weight: section 19g)
     if (this.clearance && (this.ducking > 0 || this.headHit > 0) && this._clRig) extra = Object.assign(this._clRig(), extra);   // (ducked under a low ceiling; its head against one: section 19h)
     if (this.hotGround && (this.hotFoot || this.burning) && this._htRig) extra = Object.assign(this._htRig(), extra);   // (a foot snatched up off hot ground; on fire: section 19e)
@@ -11796,7 +11840,7 @@ Object.assign(Mover.prototype, {
   _twNo() {
     if (this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder) return 2;
     const t = this.trick;
-    return this.action || this.gliding || this.stun > 0 || this.downed || this.bonking || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
+    return this.action || this.gliding || this.stun > 0 || this.downed || this.bonking || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || this.rolling > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
   },
   // the twirl's step (update's, as the step ends)
   _twStep(dt, ctl, v0) { _twirlStep(this, dt, ctl, this.jumpSpeed, !this.onGround && !this._leap && this.vz > 0 && this.vz > v0 + this.jumpSpeed * .3 ? 1 : 0, 1, false); },   // (a jump of its own: its step threw it up; not a leap aimed over a gap)
@@ -12719,7 +12763,7 @@ Object.assign(Mover.prototype, {
     const met = Math.max(0, g * dt * part - vz0), drop = met * met / (2 * (this.gravity || 1)) + (g ? met * dt / 2 : 0);   // (the speed it met the ground with, and the fall that gives it: the half step is the stepping's own lag, so a plain fall of 64 is worth 64 at any step)
     const k = this._lwK(drop), sp = Math.hypot(this.vx, this.vy);
     if (fall >= this.hurtAt) { this.hurt = true; this._land = Math.max(1, k); }
-    else if (!soft && !this.inHazard && k >= 1 && sp > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, sp * .35), map });
+    else if (!soft && !this.inHazard && k >= 1 && sp > 30) { if (!(this.rollOn && this._roGo && this._roGo(Math.atan2(this.vy, this.vx), sp))) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, sp * .35), map }); }   // (with rollOn it rolls on under its own speed: section 19o)
     else this._land = k;
   }
 });
@@ -13265,7 +13309,7 @@ Object.assign(Platformer.prototype, {
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to stumble: on its feet, its hands empty, in no other state
-  _stFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !this.crawling; },
+  _stFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !this.crawling && !(this.rolling > 0); },
   // begin one: going (dx, dy) at speed v; by: what began it
   _stGo(dx, dy, v, by) {
     /** stumbling: with stumble (section 19d), how far through a stumble it is (0 to 1), or 0 */
@@ -13534,6 +13578,7 @@ Object.assign(Mover.prototype, {
     if (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.heldBy || this.downed) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clF = this._clC = false; return; }   // (something else has the body: as tall as it was, until there is room for all of it)
     if (!this.onGround) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clC = false; return; }   // (in the air the same: as tall as it left the ground)
     if (this.hipSliding && this._csH) { this.h = this._csH(); this._clF = this._clC = false; return; }   // (down on a hip out of a sprint: as low as on hands and knees, section 19l)
+    if (this.rolling > 0) { this.h = hc; this._clF = this._clC = false; return; }   // (rolling on out of a landing: as low as its crouch, section 19o)
     const room = this._clAhead(map, low, H0);
     if (this._clF && !(room < hc)) { this.crouch = false; this._clF = false; }   // (out from under what had it on hands and knees: up again)
     const asked = this.crouch && !this._clF;   // (crouched because it was told to)
@@ -14107,6 +14152,90 @@ class Suspicion {
   reset() { Object.assign(this, { level: 0, state: 'calm', last: null, changed: false, since: 0, _hot: false }); }
 }
 E.Suspicion = Suspicion;
+
+/* =============================================================================
+ * 19o. MOVER ROLLING ON  the roll a landing is rolled out of keeps the speed the body came down with. new E.Mover({
+ *    rollOn: true }) has it; without it that roll is the action of section 17b: 40 at the most, begun faster than the
+ *    body landed and ended at rest.
+ *      the roll    where a landing rolled (a fall of rollAt on the move; with landBySpeed from 1, section 17u), the
+ *                  body rolls on under its own speed for rollTime (.48 seconds). Walls, edges, slopes and what carries
+ *                  the ground meet it as they do on its feet: a wall takes the speed that went into it, and off an
+ *                  edge it falls on with the speed it has. Hits miss in its middle, as in the action's.
+ *      the stick   held the way it rolls (a third of the way or more, within some 60 degrees), it keeps its speed and
+ *                  is running as the roll ends; the stick bends its way a little (rollTurn: 1 radian a second). Let
+ *                  go, or held another way, it slows as it rolls and comes up standing.
+ *      a jump      pressed in its last moments (the buffer), it is jumped as it comes up.
+ *    rolling is how far through it is (0 to 1; 0: not rolling). The rig's state says what the action's does, flip and
+ *    crouch, with the speed it has. A hit that lands, the water, a hazard, a steep hill and an action end it; no
+ *    stumble and no twirl begins in it; under a low ceiling (section 19h) it is as low as its crouch. A dodge and a
+ *    breakfall are the roll they were. In a section of its own: a copy whose game never writes rollOn can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // free to roll on: on its feet, in no other state
+  _roFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !this.hipSliding; },
+  // a landing rolled out of (_fall's, _lwLand's; a: the way it goes; sp: how fast): true where it rolls on
+  _roGo(a, sp) {
+    if (!this._roFree()) return false;
+    /** rolling: with rollOn (section 19o), how far through the roll out of a landing it is (0 to 1), or 0 */
+    this.rolling = 1e-6; this._roA = a; this._roV = this._roS = sp;
+    this.facing = a; this.sprinting = false; this.sprintK = 0;
+    return true;
+  },
+  // the step's end (update's): a roll that another state took the step from is over
+  _roEnd() { if (!this._roFree()) this.rolling = 0; },
+  // one step of it (step's): true while it lasts. It keeps its speed while the stick is held its way, and slows to a
+  // stand by its end while it is not
+  _roStep(dt, map, mx, my) {
+    if (!this._roFree()) { this.rolling = 0; return false; }
+    const T = Math.max(1e-3, this.rollTime === undefined ? .48 : this.rollTime), u = this.rolling + dt / T;
+    if (u >= 1) { this.rolling = 0; return false; }   // (it is up: the step is its own again, with the speed it has)
+    this.rolling = u;
+    const to = Math.atan2(my, mx);
+    if (Math.hypot(mx, my) >= .3 && Math.abs(angDiff(this._roA, to)) <= 1.1) { this._roA = approachAng(this._roA, to, (this.rollTurn === undefined ? 1 : this.rollTurn) * dt); this._roV = approach(this._roV, this._roS, this.accel * dt); }
+    else this._roV = Math.max(0, this._roV - this._roS / T * dt);
+    this.vx = Math.cos(this._roA) * this._roV; this.vy = Math.sin(this._roA) * this._roV; this.facing = this._roA;
+    this.sprinting = false; this.sprintK = 0; this._coy = this.coyote;
+    if (u < 1 - this.buffer / T) this._jb = 0;   // (no jump out of it; one pressed in its last moments is kept for its end)
+    this._fall(dt, map);
+    if (this.hitWall) { const v = Math.hypot(this.vx, this.vy); this._roV = v; this._roS = Math.min(this._roS, v); if (v > 1) this._roA = Math.atan2(this.vy, this.vx); }   // (a wall took what went into it, for good: it rolls on along it)
+    return true;
+  },
+  // the rig's words of it (rigState's): the roll's
+  _roRig() { return { flip: clamp(this.rolling, .001, .999), crouch: true }; }
+});
+
+/* =============================================================================
+ * 19p. MOVER SWING DIVE  flung off a rope (section 17n), the ground views' body flies as a dive: flat out, its chest to
+ *    where its flight goes. new E.Mover({ swingDive: true }) has it; without it a flung body is in a jump's pose and
+ *    turns to the stick.
+ *      when       let go of a rope in the air (a jump press, a crouch press, release(), its breath gone) and going
+ *                 along the ground at swingDiveAt or faster (60: more than a walk). The stick steers and brakes its
+ *                 flight as it did; braked under that speed it is a fall again.
+ *      the pose   the rig's state says dive, the way its flight goes in radians above level (the dive's own word:
+ *                 section 17e), and it faces the way it flies, not the way the stick points. swingDiveUp seconds (.15)
+ *                 before it would touch the ground the word ends and its feet come under it: it lands on them, as
+ *                 ever, with its speed. Over water it swims in, the word lasts to the surface.
+ *      the water  with plunge (section 19c) it goes in as a dive does: clean and keeping its way where it is steep,
+ *                 a belly flop where it is not.
+ *    Its flight is what it was: where it comes down, and how fast. What takes a flung body takes it still: a ledge
+ *    catches it, a glide opens, a twirl, a slam and a wall kick are theirs, and dive() makes it the dive itself, which
+ *    lands sliding. In a section of its own: a copy whose game never writes swingDive can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // is it flying as a dive now? (flung off a rope and in no other state; whole: also in the moments its feet come under it)
+  _sdIs(whole) { return !!(whole ? this._sdFl : this._sdOn) && !!this._sgFl && !this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.gliding && !this.trick && !this._acFl && !(this._acBk > 0) && !(this._twT > 0); },
+  // its own step in the air (step's, before it moves): whether its flight is a dive, and the way it faces
+  _sdStep(dt, map) {
+    const def = (v, d) => v === undefined ? d : v, hs = Math.hypot(this.vx, this.vy);
+    if (!this._sgFl || this.onGround || this.gliding || hs < def(this.swingDiveAt, 60)) { this._sdFl = this._sdOn = false; this._sdA = undefined; return; }
+    this._sdA = approachAng(this._sdA === undefined ? this.facing : this._sdA, Math.atan2(this.vy, this.vx), this.turn * dt); this.facing = this._sdA;
+    const T = map && map.T, i = T && map._wet ? Math.floor(this.y / T) * map.w + Math.floor(this.x / T) : -1, wet = i >= 0 && !!map._wet[i];   // (water it swims in under it: section 17i)
+    const g = this.gravity || 1, h = Math.max(0, this.z - (map && map.groundAt ? map.groundAt(this.x, this.y, this.r, this.z, this.step) : 0)), t = (this.vz + Math.sqrt(this.vz * this.vz + 2 * g * h)) / g;   // (t: seconds until it would touch the ground under it)
+    this._sdFl = true; this._sdOn = wet || t > def(this.swingDiveUp, .15);
+  },
+  // the rig's word of it (rigState's): the dive's, by the way its flight goes
+  _sdRig() { return { dive: Math.atan2(this.vz, Math.hypot(this.vx, this.vy) + 1), crouch: false }; }
+});
 
 /* =============================================================================
  * 19r. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
