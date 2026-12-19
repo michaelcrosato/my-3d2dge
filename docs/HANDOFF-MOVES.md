@@ -1714,7 +1714,7 @@ on. The table under the lists is what was there before the work was shared out.
 - B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
 - B6 with C1, the first step out of a move and the rise into stride: #435. The switches: `frame` for the figure, `riseRunning: true` for the
   body (the yard's Mover, the side course's Platformer). For TM: lines of it stand in 17c (the step), 17e (the slide), 17h (the get-up), 16c, 16d.
-- The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11h): #PRP. No switch of their own: each answers its rule's word. For TM: both bodies on a
+- The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11h): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
 
