@@ -55,8 +55,7 @@ export const engineSource = (names = 'all') => [read(CORE), ...resolve(names).ma
 
 /** the engine run in a vm context of its own, as a page's scripts would run it: its My3D2dge. o.console replaces the
  *  console; o.modules picks the modules ('all', by default); o.globals are the page's own (a stubbed navigator) */
-export function load(o = {}, old) {
-  if (typeof o === 'string') o = old || {};   // (load('full', o), from when there were two engines: the suites that were under way on 2026-12-19)
+export function load(o = {}) {
   const ctx = Object.assign({ console: o.console || console }, o.globals); vm.createContext(ctx);
   vm.runInContext(read(CORE), ctx, { filename: CORE });
   for (const m of resolve(o.modules || 'all')) vm.runInContext(m.src, ctx, { filename: m.file });
