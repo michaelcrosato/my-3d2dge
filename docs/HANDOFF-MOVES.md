@@ -1997,7 +1997,7 @@ on. The table under the lists is what was there before the work was shared out.
 - The poses of C2, C3, C4, C6, C7, D3, D4, E2, E3, E4, E5, G1, G5 and G8 (section 11p): #447. No switch of their own: each answers its rule's word. For TM: both bodies on a
   ladder now say `hangZ` and `ladder` beside `rungs`; a side view's ladder tile draws its rungs at 2, 6, 10 and 14 of a cell where `rungs: 8` says 0 and 8. For IY:
   the bench has sixteen more actions, and the words show at the stations there are.
-- B10, what a figure did in a step: #PRB10. No switch: a list, `rig.events`, that nobody reads until a game does. For IY: one loop after `rig.update` (the header's) gives the yard and the side course, which sound no footstep today, steps, landings, hands and blows;
+- B10, what a figure did in a step: #477. No switch: a list, `rig.events`, that nobody reads until a game does. For IY: one loop after `rig.update` (the header's) gives the yard and the side course, which sound no footstep today, steps, landings, hands and blows;
   the readers it can take over are named under B10; the skeleton tool can list the last second's, which is B12's "each event fired once", to be seen; and a count of them in the playground's `stateHash` (`told += rig.events.length`) has a replay check them. For TM:
   a new word whose thing the hands hold goes into `evHeld` (11l), one whose move has the feet into `FEET_OFF` (11g).
 - D2 with C8, the walk's weight (section 11k): #470. The switch: `frame`. Nothing to say but `grade` and `camber`, which the Mover says, and the Platformer now with `frame` (a line of it stands in 16b, one in 16c), and `atWall`, which both say (a body of a game's own may). For TM: the side views' body goes up a ramp of 1 by
