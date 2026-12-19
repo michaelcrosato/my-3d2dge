@@ -13,7 +13,8 @@
  *   dodgeTime, dodgeSpeed              the dodge: how long (s) and how fast
  *   mass (1), moves                    how heavy its body is and what it can do, where the engine's own bodies wear it (the playground's new version): the
  *                                      engine's section 11m. moves: the names of the moves its rig has a pose for (a Humanoid has them all and says
- *                                      nothing). The game's own hero reads neither: he goes by acceleration, dodgeTime and 24-moves.js
+ *                                      nothing). The game's own hero reads neither: he goes by acceleration, dodgeTime and 24-moves.js, so checkRig
+ *                                      asks his body for every state below, whatever its moves say
  *   head (26), r (4.5)                 how tall (bars, text and effects sit there) and the collision radius
  *   saveKey ('ed:save:<id>')           its save slot (the Wanderer keeps the original 'ed:save')
  *   stats(h, add)                      flat bonuses: add('ember', 25) (stat names: 15-stats.js)
@@ -40,8 +41,8 @@
  *   menuNotes(el, C)                   extra lines in the character menu (formElement('p', text, el))
  *
  * BODY CONTRACT: what the game calls on h.rig. E.Humanoid keeps all of it; CodexRig (21-codex.js) is a custom body that
- * does. checkRig(id) drives a body through every state in CHAR_STATES and every view and names what is missing or broken,
- * but for a state whose move its moves leave out (a row's of): what a body can not do never starts, so there is nothing to draw.
+ * does. checkRig(id) drives a body through every state in CHAR_STATES and every view and names what is missing or broken
+ * (all of them, whatever its moves say: the game's own hero swims, hangs and carries with any body).
  *   update(dt, s)          pose it for this step. s: { x, y, z, vx, vy, facing, run, dash, air, hurt, down, pose, stance,
  *                          expr, attack: { spec, phase: 'wind' | 'active' | 'recover', u } } plus whatever its own skills
  *                          pass (unknown keys are ignored). It sets x, y, z and facing from s and advances t and phase.
@@ -121,7 +122,7 @@ def('characters', 'wanderer', {
  *  look (the head must turn, headYaw, and no hand and no tip() move with it), below (its joints may go under the floor:
  *  it lies in water). A row whose state has swim asks for its hips at least 3 under idle's too; one with hang for both
  *  hands at the lip (hangZ, within 3) and the hips 8 under them; one with swing for both hands on the rope (within 3 of
- *  gripZ over its place). o.of: the move it is a state of, by its name in a hero's moves (the engine's section 11m) */
+ *  gripZ over its place) */
 const CHAR_STATES = [
   ['idle', {}, .6], ['run', { vx: 84, run: 1 }, .6], ['dodge', { dash: true, vx: 220 }, .15], ['jump', { air: true, z: 10 }, .3],
   ['wind-up', { attack: E.move('slash', .8, 'wind') }, .2], ['strike', { attack: E.move('slash', .5, 'active') }, .2],
@@ -133,13 +134,13 @@ const CHAR_STATES = [
   ['sit', { sit: true }, 1, { move: true }], ['doze', { sit: true, doze: true }, 1.5, { move: true, vs: { sit: true } }], ['teeter', { teeter: 1, expr: 'shout' }, .6, { move: true }],   // (not words: the states' labels)
   ['balance', { balance: true, vx: 30 }, .6, { move: true, vs: { vx: 30 } }], ['out of breath', { pant: true }, .8, { move: true }],   // (not words: the states' labels)
   // G-2: knocked off its feet, a keg in its hands and thrown (not words: the states' labels)
-  ['thrown', { down: 1, hurt: true, z: 8 }, .3, { move: true }], ['carry', { hold: [.5, 30, 5, 12] }, .6, { move: true, of: 'grab' }],   // (not words: the states' labels)
-  ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, of: 'grab', vs: { hold: [.5, 30, 5, 12] } }],   // (not words: the states' labels)
+  ['thrown', { down: 1, hurt: true, z: 8 }, .3, { move: true }], ['carry', { hold: [.5, 30, 5, 12] }, .6, { move: true }],   // (not words: the states' labels)
+  ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, vs: { hold: [.5, 30, 5, 12] } }],   // (not words: the states' labels)
   // G-3: swimming, going ahead at its stroke
-  ['swim', { swim: true, afloat: true, stroke: .6, vx: 40 }, .6, { move: true, of: 'swim', below: true }],   // (not words: the states' labels)
+  ['swim', { swim: true, afloat: true, stroke: .6, vx: 40 }, .6, { move: true, below: true }],   // (not words: the states' labels)
   // G-4: the void: hanging at a lip, on a rope, down a line (not words: the states' labels)
-  ['hang', { hang: true, hangZ: 26 }, .5, { move: true, of: 'ledge' }], ['rope swing', { swing: .8 }, .5, { move: true, of: 'swing' }],   // (not words: the states' labels)
-  ['zip line', { swing: -.3, swingMove: false, vx: 120 }, .5, { move: true, of: 'rails', vs: { vx: 120 } }]   // (not words: the states' labels)
+  ['hang', { hang: true, hangZ: 26 }, .5, { move: true }], ['rope swing', { swing: .8 }, .5, { move: true }],   // (not words: the states' labels)
+  ['zip line', { swing: -.3, swingMove: false, vx: 120 }, .5, { move: true, vs: { vx: 120 } }]   // (not words: the states' labels)
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
@@ -150,7 +151,7 @@ const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
  * states, views, pixels: { view: pixels drawn at idle } }. In the console or a test: __ed.checkRig('codex').
  */
 function checkRig(make, o = {}) {
-  let head = o.head || 26; const M = typeof make === 'string' && CHARACTERS[make] ? CHARACTERS[make].moves : o.moves, has = n => !n || !M || (Array.isArray(M) ? M.includes(n) : M[n] !== false); const problems = [], seen = new Set(), say = (key, text) => { if (!seen.has(key)) { seen.add(key); problems.push(text); } };
+  let head = o.head || 26; const problems = [], seen = new Set(), say = (key, text) => { if (!seen.has(key)) { seen.add(key); problems.push(text); } };
   if (typeof make === 'string') { const id = make; if (!CHARACTERS[id]) return { ok: false, problems: ['no character "' + id + '" (registered: ' + Object.keys(CHARACTERS).join(', ') + ')'] }; const h = newHero(id); head = h.head; make = () => charRig(h); }   // (not words: checkRig's report, for a character's maker)
   const fin = p => Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite);
   const tryIt = (what, fn) => { try { return fn(); } catch (e) { say(what, what + ' threw: ' + (e && e.message || e)); return undefined; } };   // (not words: checkRig's report, for a character's maker)
@@ -162,7 +163,7 @@ function checkRig(make, o = {}) {
   for (const k of CHAR_JOINTS) if (!fin(rig.J && rig.J[k])) say('j:' + k, 'J.' + k + ' is missing or not three numbers after update()');   // (not words: checkRig's report, for a character's maker)
   if (!(rig.o && rig.o.size > 0)) say('size', 'o.size is missing (the body\'s scale, 1 for a hero)');   // (not words: checkRig's report, for a character's maker)
   // every state, held long enough for eased weights to settle, at two facings
-  const states = (o.states || CHAR_STATES).filter(q => has(q[3] && q[3].of));   // (of those its moves leave out it is asked none)
+  const states = o.states || CHAR_STATES;
   for (const [label, st, hold, mv] of states) for (const facing of [0, 2.2]) {
     rig = tryIt('building the body', make); if (!rig) break;   // (not words: checkRig's report, for a character's maker)
     const s = Object.assign({ facing }, base, st), steps = Math.max(1, Math.round((hold || .5) * 60));
