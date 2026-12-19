@@ -1478,7 +1478,10 @@ await shot('8-phone-act'); await until(() => !__ed.PG.acts.on, null, 'the kneel 
 await tapAct('pgBones'); await page.waitForTimeout(400); const pb = await ev(() => Object.assign({ on: __ed.PG.tools.bones }, __ed.PG.bones));
 check(pb.on && pb.lines.length >= 2 && await barWord('pgBones') === 'no bones', `BONES draws his skeleton, and the button now says NO BONES (${pb.lines.join(' / ')})`);
 await shot('8-phone-bones'); await tapAct('pgBones'); await page.waitForTimeout(200);
-await ev(() => { __ed.UI.open('pause'); }); await page.waitForTimeout(400); await shot('8-phone-menu'); await ev(() => { __ed.UI.closeAll(); }); await page.waitForTimeout(200);
+await ev(() => { __ed.UI.open('pause'); }); await page.waitForTimeout(400); await shot('8-phone-menu');
+const prows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(prows.length <= 14 && !prows.includes('SLOW MOTION') && !prows.includes('SKELETON') && !prows.includes('PLAY IT') && prows.some(q => /^ACTION/.test(q)) && prows.includes('HOLD A MOMENT OF IT'), `by touch the menu leaves out the rows of the tools the bar has a button for, and fits the phone's two columns (${prows.length} rows: ${prows.join(' | ')})`);
+await ev(() => { __ed.UI.closeAll(); }); await page.waitForTimeout(200);
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
 await page.waitForTimeout(300); check(!(await buttons()).includes('pgReady'), 'a hero with no person\'s body has no such button');
 await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === 'game', null, 'the game version by a tap'), 'GAME turns to the game version');
