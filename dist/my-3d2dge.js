@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.8 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 546. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 548 to 927 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 929.
+1. Read the manual, the API card, whole: lines 13 to 548. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 550 to 929 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 931.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -393,6 +393,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `plunge: true` (with `swim`) | says how it met the water until it swims: feet first, in a dive, or flat on its belly | `plunging`, `flopped` | 19c |
 | `stumble: true` | a curb met at a sprint, a hard landing on the move or the game's `trip()` pitches it forward, and the run goes on | `stumbling`, `stumbled`, `trip(from)` | 19d |
 | `hotGround: true` (or its floor tags) | on a floor that hurts its feet it hops from foot to foot; on fire (`burning`, the game's to set) it cannot stand still | `hotFoot`, `stung`, `burning` | 19e |
+| `riseRunning: true` | with the stick held, the end of a roll, a slide, a climb up, a vault, a hop down or a get-up is already the run | | 19r |
 | `breakfall: true` | thrown down by a hard hit, a jump or roll press as it comes down turns the landing into a roll back onto its feet | `breakfell`, `breakfallTime` | 19f |
 | `hitSides: true` | a hit is a flinch, a stagger or a knockdown by its `weight` (`knock(from, { weight: .3 })`); it keeps its facing, thrown away from the side it was hit on, and the figure is told the side and the weight | | 19g |
 | `clearance: true` | it is as tall as its stance (`crouchH`, `crawlH`): under a low ceiling it ducks as it passes, crawls under a lower one where it has `crawl`, stands up only where there is room, and a jump stops at a ceiling | `ducking`, `headHit` | 19h |
@@ -422,6 +423,7 @@ Built in: coyote time, jump buffering, a jump as high as the button is held, slo
 | tiles `'water'`, `'rope'`, `'bars'` | swims; climbs; hangs and travels | `swimming`, `onRope`, `onBars` | 16c |
 | `gripSlip: true`, `kickOff: true` | as the Mover's: a hand slips before the hold fails, and a kick off a hang is named | `slipHand` | 16g |
 | `plunge: true` | as the Mover's, in its map's water | `plunging`, `flopped` | 19c |
+| `riseRunning: true` | as the Mover's: out of a slide, a climb up, a get-up | | 19r |
 | `breakfall: true` | as the Mover's: a jump or dash press as a knockdown lands is a roll back onto its feet | `breakfell`, `breakfallTime` | 16h |
 | `hitSides: true` | as the Mover's: a hit by its weight, and no turn to the blow | | 16i |
 
@@ -453,7 +455,7 @@ rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover o
   pose      'cheer' | 'cast' | 'guard' | 'block' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die';  expr: 'smile' | 'shout' | 'angry' | 'wince';  stance: 'guard' (fists up) | 'ready'
   point     true: a gun held out, aim tilts it (radians, + up);  run: 0..1 in place;  down: 0..1 lying;  climb: true with vz
   lookAt    a thing, [x, y, z], [dx, dy], { yaw, pitch } or 'camera': the head alone turns there and eases back (11b)
-  frame     true (or E.style.frame): a change of move keeps its motion, so a hit that cuts a roll turns the figure back onto its feet (11d)
+  frame     true (or E.style.frame): a change of move keeps its motion, so a hit that cuts a roll turns the figure back onto its feet (11d), and its first step out of a move is a whole one (11g)
   hitFrom   with hurt and frame: where the blow came from (radians from its facing), hitK 0..1 how hard;  jolt, headHit 0..1, brace 0..1 with braceDir: the body answers;  rig.react(name, { from, k }): only to be seen (11e)
   gait      true (or E.style.gait): the natural walk and run;  with it limp, tired, wade, halt, sheathe;  with any walk lean, bank, ground: (x, y) => height (each foot on its own step)
 rig.draw(g, ox, oy, r.view) inside r.actor;  rig.drawSmear(r) the blade's trail;  rig.hand(), rig.tip() -> world points;  rig.snap(state) that pose at once, nothing left of the last;  rig.kick(v)
@@ -928,102 +930,104 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1053 1. MATH
-  1284 1b. MORE EASINGS
-  1305 1c. ADVICE
-  1366 2. PIXEL PRIMITIVES
-  1515 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1568 3. VIEWS (projections)
-  1664 4. SCREEN
-  1776 5. INPUT
-  2621 6. PIXEL FONTS
-  2800 6b. LANGUAGES
-  3089 7. LIGHTING
-  3198 8. PARTICLES
-  3314 9. RENDERER
-  3893 10. GAME
-  4673 10b. STANDARD FEATURES
-  4888 10c. BOOT
-  5040 10e. PATHS
-  5094 10i. CAMERA WINDOW AND FRAMING
-  5121 10j. PLAYERS AND SPLIT SCREEN
-  5289 10l. MORE INPUT
-  5351 11. HUMANOID RIG
-  6792 11b. HEAD TURN
-  6882 11c. ACTIONS
-  7235 11d. CARRY
-  7324 11e. REACTIONS
-  7435 11f. GESTURES
-  7538 12. BLOB RIG
-  7638 13. TILE MAP
-  8351 13c. SLOPES
-  8478 13d. GRIP
-  8495 13e. WATER WITH DEPTH
-  8526 13b. MATERIALS
-  8792 14. FLOW FIELD
-  8937 15. TEXTURE HELPERS for floorTex functions
-  9000 16. PLATFORM MAP
-  9427 16b. PLATFORMER
-  9632 16c. TRAVERSAL
- 10411 16d. PLATFORMER HITS
- 10488 16e. PLATFORMER STOMPS
- 10543 16f. PLATFORMER TWIRL
- 10679 16g. PLATFORMER SLIPPING GRIP
- 10718 16h. PLATFORMER BREAKFALL
- 10767 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 10795 17. BODY
- 10863 17b. ACTIONS
- 11012 17c. MOVER
- 11606 17e. MOVER ACROBATICS
- 11771 17f. MOVER HANDS
- 11884 17g. MOVER REACTIONS
- 12001 17h. MOVER HITS
- 12072 17i. MOVER SWIMMING
- 12170 17j. MOVER LEDGES
- 12300 17k. MOVER STOMPS
- 12364 17l. MOVER TWIRL
- 12421 17m. MOVER SHOVES
- 12533 17n. MOVER SWING
- 12676 17o. MOVER POLES
- 12854 17p. MOVER RAILS
- 13009 17q. MOVER ANALOG
- 13145 17r. MOVER JUMP BY THE BUTTON
- 13175 17s. MOVER BONK
- 13244 17t. MOVER AIR STEERING
- 13298 17u. MOVER LANDING BY SPEED
- 13333 17v. MOVER OFF AN EDGE
- 13356 17w. MOVER ON A SLOPE
- 13372 17x. MOVER DOWNHILL SLIDE
- 13456 17y. MOVER TRACTION
- 13510 17z. MOVER BRACING
- 13550 19. MOVER SLIPPING GRIP
- 13595 19b. MOVER LADDERS
- 13778 19c. PLUNGE
- 13847 19d. MOVER STUMBLE
- 13927 19e. MOVER HOT GROUND
- 13993 19f. MOVER BREAKFALL
- 14027 19g. MOVER HITS BY SIDE AND WEIGHT
- 14080 19h. MOVER CLEARANCE
- 14146 19i. MOVER UNDER THE WATER
- 14233 19j. MOVER CARRYING BY WEIGHT
- 14302 19k. MOVER BLADE DRAWN AND PUT AWAY
- 14375 19l. MOVER CROUCH SLIDE
- 14457 17d. PERCEPTION
- 14522 18. BULLETS
- 14602 20. AUDIO
- 15002 21b. BACKDROPS
- 15160 21c. PROPS
- 15297 21e. SHAPES
- 15842 21g. SOLID SHAPES
- 16000 21f. THE CORE LIBRARY
- 16068 21. UI
- 16636 21d. SHELL
- 17376 22. GPU LIGHTING (WebGPU)
- 17718 23. SESSIONS
- 18166 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 18407 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 18721 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 19335 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1057 1. MATH
+  1288 1b. MORE EASINGS
+  1309 1c. ADVICE
+  1370 2. PIXEL PRIMITIVES
+  1519 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1572 3. VIEWS (projections)
+  1668 4. SCREEN
+  1780 5. INPUT
+  2625 6. PIXEL FONTS
+  2804 6b. LANGUAGES
+  3093 7. LIGHTING
+  3202 8. PARTICLES
+  3318 9. RENDERER
+  3897 10. GAME
+  4677 10b. STANDARD FEATURES
+  4892 10c. BOOT
+  5044 10e. PATHS
+  5098 10i. CAMERA WINDOW AND FRAMING
+  5125 10j. PLAYERS AND SPLIT SCREEN
+  5293 10l. MORE INPUT
+  5355 11. HUMANOID RIG
+  6799 11b. HEAD TURN
+  6889 11c. ACTIONS
+  7243 11d. CARRY
+  7332 11e. REACTIONS
+  7443 11f. GESTURES
+  7546 11g. THE FIRST STEP
+  7590 12. BLOB RIG
+  7690 13. TILE MAP
+  8403 13c. SLOPES
+  8530 13d. GRIP
+  8547 13e. WATER WITH DEPTH
+  8578 13b. MATERIALS
+  8844 14. FLOW FIELD
+  8989 15. TEXTURE HELPERS for floorTex functions
+  9052 16. PLATFORM MAP
+  9479 16b. PLATFORMER
+  9685 16c. TRAVERSAL
+ 10466 16d. PLATFORMER HITS
+ 10545 16e. PLATFORMER STOMPS
+ 10600 16f. PLATFORMER TWIRL
+ 10736 16g. PLATFORMER SLIPPING GRIP
+ 10775 16h. PLATFORMER BREAKFALL
+ 10824 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 10852 17. BODY
+ 10920 17b. ACTIONS
+ 11070 17c. MOVER
+ 11668 17e. MOVER ACROBATICS
+ 11834 17f. MOVER HANDS
+ 11947 17g. MOVER REACTIONS
+ 12064 17h. MOVER HITS
+ 12136 17i. MOVER SWIMMING
+ 12234 17j. MOVER LEDGES
+ 12364 17k. MOVER STOMPS
+ 12428 17l. MOVER TWIRL
+ 12485 17m. MOVER SHOVES
+ 12597 17n. MOVER SWING
+ 12740 17o. MOVER POLES
+ 12918 17p. MOVER RAILS
+ 13073 17q. MOVER ANALOG
+ 13209 17r. MOVER JUMP BY THE BUTTON
+ 13239 17s. MOVER BONK
+ 13308 17t. MOVER AIR STEERING
+ 13362 17u. MOVER LANDING BY SPEED
+ 13397 17v. MOVER OFF AN EDGE
+ 13420 17w. MOVER ON A SLOPE
+ 13436 17x. MOVER DOWNHILL SLIDE
+ 13520 17y. MOVER TRACTION
+ 13574 17z. MOVER BRACING
+ 13614 19. MOVER SLIPPING GRIP
+ 13659 19b. MOVER LADDERS
+ 13842 19c. PLUNGE
+ 13911 19d. MOVER STUMBLE
+ 13991 19e. MOVER HOT GROUND
+ 14057 19f. MOVER BREAKFALL
+ 14091 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14144 19h. MOVER CLEARANCE
+ 14210 19i. MOVER UNDER THE WATER
+ 14297 19j. MOVER CARRYING BY WEIGHT
+ 14366 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 14439 19l. MOVER CROUCH SLIDE
+ 14521 17d. PERCEPTION
+ 14586 19r. RISE INTO STRIDE
+ 14621 18. BULLETS
+ 14701 20. AUDIO
+ 15101 21b. BACKDROPS
+ 15259 21c. PROPS
+ 15396 21e. SHAPES
+ 15941 21g. SOLID SHAPES
+ 16099 21f. THE CORE LIBRARY
+ 16167 21. UI
+ 16735 21d. SHELL
+ 17475 22. GPU LIGHTING (WebGPU)
+ 17817 23. SESSIONS
+ 18265 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 18506 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 18820 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 19434 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -5415,7 +5419,8 @@ class Humanoid {
     C.clothDk = C.clothDk || shade(C.cloth, -.3); C.clothLt = C.clothLt || shade(C.cloth, .25);
     C.pantsDk = C.pantsDk || shade(C.pants, -.3); C.bootDk = C.bootDk || shade(C.boot, -.3); C.skinDk = C.skinDk || shade(C.skin, -.2);
     this._rnd = rng(o.seed !== undefined ? o.seed : Math.floor(Math.random() * 2147483647) + 1);   // (its own stream: o.seed, else one draw of Math.random; its blinks never draw from Math.random)
-    /** t: seconds of its own clock (idle breathing, blinks); phase: the walk cycle's phase, radians; blink: seconds to the next
+    /** t: seconds of its own clock (idle breathing, blinks); phase: the walk cycle's phase, radians (a foot takes the weight at each half
+     *  turn; with the frame's switch on it waits while a move has the feet: section 11g); blink: seconds to the next
      *  blink; facing: the angle it faces, radians; x, y, z: where its feet are (from the last update); J: its joints this
      *  step in its own frame ({ hipL, kneeL, footL, shC, head, handR, ... }; rig.worldOffset(J.handR) gives one in
      *  the world) */
@@ -5493,7 +5498,8 @@ class Humanoid {
    *   act: an entry of E.ACTIONS it is doing (actBeat: the beat, actU: 0..1 through it, actSide: -1 for the left hand): hero.play's, by
    *   rigState; and an entry that answers a word of the state shows while the state says it (section 11c). frame: true, the frame's switch
    *   for this figure (else its option frame, else E.style.frame): a change of move keeps its motion (section 11d), its body answers what
-   *   touches it (section 11e: hurt with hitFrom and hitK, jolt, headHit, brace), and a whole-body clip lets go by itself (Mocap.drive)
+   *   touches it (section 11e: hurt with hitFrom and hitK, jolt, headHit, brace), out of a move its first step is a whole one (section 11g), and
+   *   a whole-body clip lets go by itself (Mocap.drive)
    *   lookAt: what its head turns to look at (a thing, a world point [x, y, z], a ground direction [dx, dy] or
    *   { yaw, pitch }: section 11b)
    *   gait: true walks and runs the natural way (opposite arm and leg, planted feet, a run with both feet off the
@@ -5636,7 +5642,7 @@ class Humanoid {
   // the walk's clock, today's and the natural gait's (_weigh's; speed: along the ground): its weight, the lean and bank, the cadence, the footfall a
   // halt is timed to, the phase, and the steps of a turn on the spot. Returns whether the gait is asked for
   _clock(dt, s, speed) {
-    const o = this.o;
+    const o = this.o, at = HOOKS.clock ? HOOKS.clock.call(this, dt, s, speed) : undefined;   // (where the phase is after this step, while a move has the feet: section 11g)
     const gOn = !!(s.gait !== undefined ? s.gait : o.gait !== undefined ? o.gait : E.style.gait), gw = this._gaitW = approach(this._gaitW || 0, gOn ? 1 : 0, dt * 6);   // (the natural gait: the state's gait, else the rig's own option, else E.style.gait; 0 is today's walk, untouched)
     this._leanS = lerp(this._leanS || 0, clamp(+s.lean || 0, -.7, .7), Math.min(1, dt * 12)); this._bankS = lerp(this._bankS || 0, clamp(+s.bank || 0, -.7, .7), Math.min(1, dt * 12));
     if (gw > 0) {   // its cadence comes from the length of its step: short quick steps at a creep, long ones at a run
@@ -5661,6 +5667,7 @@ class Humanoid {
       this._gvP = speed;
       this.phase += dt * lerp(speed / (o.stride * o.size * this._strideK() * Math.max(.4, Math.min(1, this._spW))), adv, gw);
     } else { this._gq = 0; this._gdT = .6; this._gmv = 0; this.phase += dt * speed / (o.stride * o.size * this._strideK() * Math.max(.4, Math.min(1, this._spW))); }
+    if (at !== undefined) { this.phase = at; this._gTo = undefined; }
     if (gw > 0 && dt > 0) {   // turned on the spot it steps round, a foot at a time (the natural gait's: _gait lifts them)
       const r = this._pf === undefined ? 0 : Math.abs(angDiff(this._pf, this.facing)) / dt, to = s.air ? 0 : clamp((r - 1.2) / 2.5, 0, 1) * (1 - clamp(this._gq / .12, 0, 1));
       this._trnW = approach(this._trnW || 0, to, dt * (to > (this._trnW || 0) ? 24 : 8)); this._trnPh = (this._trnPh || 0) + dt * (9 + Math.min(r, 24) * 1.5);
@@ -6976,6 +6983,7 @@ function checkEntry(A) {
   if (typeof s.pose === 'string' && !(Humanoid.poses || {})[s.pose]) bad('pose', s.pose, Object.keys(Humanoid.poses || {}));
   if (typeof U === 'string') for (const k of U.split(' ')) if (!['move', 'jump', 'crouch'].includes(k)) bad('until', k, ['move', 'jump', 'crouch']);
   for (const c of s.contacts || []) for (const b of c.on) if (!beats.includes(b)) bad('a contact\'s beat', b, beats);
+  if (s.rise !== undefined && !beats.includes(s.rise)) bad('rise', s.rise, beats);
   for (const on of [s.on, A.o.on]) for (const b in on || {}) if (b !== 'end' && !beats.includes(b)) bad('on', b, [...beats, 'end']);
 }
 // the same for an entry the state names (nobody plays it, so nobody would hear): said once in the console, and passed over
@@ -7533,6 +7541,50 @@ E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: '
 E.gesture('no', { beats: [['shake', 1]], mask: 'head', sway: { shake: { head: [1.1, 0], times: 2 } } });
 E.gesture('handsUp', { beats: [['raise', .2], ['held', .4]], mask: 'upper', stay: true, walk: .5, out: .25, poses: { raise: { hands: [.12, .42, .62], elbows: [0, 1, -.3], lean: [-.25, 0, 0], head: [0, .1] }, held: 'raise' } });
 /* ---- 11f ends ---- */
+
+/* =============================================================================
+ * 11g. THE FIRST STEP  out of a move the walk goes on with a whole step, with the frame's switch on (the state's frame, else the figure's
+ *    option, else E.style.frame). rig.phase is the distance walked, half a turn a step: at each half turn one foot stands under the body with its
+ *    weight on it, the left at the odd ones, and the other passes it. While a move has the feet (FEET_OFF: in the air, in a roll, a slide or a skid, on
+ *    hands and knees, kneeling, hanging, climbing, swimming, sitting, down, in a twirl) there is no step to count. So the clock stands for a tenth of a
+ *    second, as long as the feet are still seen to walk, then goes on to just before the next half turn and waits there. Whenever the move lets go, the foot
+ *    that comes down takes the weight at once and the other comes through past it: one whole step, at any speed and out of any move, where he shuffled
+ *    two or three. Out of the air it is the left foot that stands: in the jump's pose the right knee leads.
+ *      footsteps  a game sounds one each time Math.floor(rig.phase / Math.PI) changes. The clock goes on by itself and is never put past a half turn:
+ *                 on the ground a move crosses none (a roll has no footstep), in the air it crosses one at most, and the first is heard as the foot
+ *                 that comes down takes the weight. None is skipped and none comes twice, at any length of step, or seen one step in four. (A game that
+ *                 sounds them above some speed alone does not hear the half turn crossed as a slow start begins: that foot stood already)
+ *      stride     for .15 s after it his stride grows to the speed he has five times as fast as it does: a roll ends slow, and he pattered out of it
+ *      a stand    where the clock does not show. Let go at a stand (halt) he is on both feet; and he starts with a whole step too
+ *      hand()     a blow, an aim or a cast leaves the clock to the distance, so no hand that play asks for moves by this. One begun after a move
+ *                 finds him at another point of his stride than without the switch, as a step sooner or later does: the same on every replay
+ *    Left alone: a fall under a tenth of a second (a stair run down) goes by the distance, any other move as short only holds
+ *    the clock up; a clip and a pose of the game's own, the walk may go on under them. A new word of the state whose move has the feet goes into FEET_OFF; one that leaves them to the walk (push, hold, hurt) does not.
+ * ============================================================================= */
+const CLOCK_AT = .25, CLOCK_STILL = .1, CLOCK_QUICK = 12, CLOCK_AFTER = .15, CLOCK_STRIDE = 20;   // where it waits, radians before the half turn; seconds it stands first; how fast it then goes on, radians a second (twice that in the air, where it may have a whole turn to go); seconds his stride grows quickly after a move, and by how much more a second
+// the words of a state whose move has the feet (beside them: dive and swing, whose 0 is an angle; the poses down, die and twirl, and a kneel or a crouch
+// held at a stand)
+const FEET_OFF = ['air', 'flip', 'slide', 'skid', 'crawl', 'down', 'sit', 'slideOn', 'hang', 'climb', 'pole', 'swim', 'wallslide', 'dash', 'slam', 'leap'], isSaid = v => v !== undefined && v !== null && v !== false;
+// asked by the walk's clock before it goes on (_clock): the phase after this step, or undefined where it goes by the distance. _ftT: seconds a move has
+// had the feet; below 0, seconds his stride still grows quickly after one
+HOOKS.clock = function (dt, s, speed) {
+  const o = this.o, ph = this.phase, half = Math.floor(ph / Math.PI), by = k => Math.max(ph, Math.PI * k - CLOCK_AT);   // (by: just before that half turn, never back)
+  if (!(s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame)) { if (this._ftT !== undefined) this._ftT = undefined; return; }
+  if (aiming(s)) return;
+  if (FEET_OFF.some(k => s[k]) || isSaid(s.dive) || isSaid(s.swing) || s.pose === 'down' || s.pose === 'die' || s.pose === 'twirl' || (speed < 4 && (s.pose === 'kneel' || s.pose === 'crouch'))) {
+    this._ftT = Math.max(0, this._ftT || 0) + dt;
+    if (s.air && s.vz < 0 && this._ftT <= CLOCK_STILL) return;   // (a step down in a run: it runs on over it)
+    return Math.min(by(half + 1 + (s.air && half & 1 ? 1 : 0)), ph + (this._ftT > CLOCK_STILL ? dt * CLOCK_QUICK * (s.air ? 2 : 1) : 0));   // (in the air on to the left foot's)
+  }
+  if (this._ftT > 0) this._ftT = -CLOCK_AFTER; const soon = this._ftT < 0; if (soon) this._ftT = Math.min(0, this._ftT + dt);
+  if (!(this._gaitW > 0)) return;
+  if (s.halt && this._gTo === undefined && this._gmv > .1 && this._gmv < 1) return ph;   // (let go before the step was a whole one: the foot sinks with it, no last footfall is timed for it)
+  if (!(this._gmv > .1)) {   // (at a stand nobody sees where the clock is: there alone it is put, in its own half turn)
+    if (speed >= 1) { if (!(this._gvP >= 1)) { this.phase = by(half + 1); this._gq = Math.min(.2, speed / (o.speedRef * o.size)); this._ftT = -CLOCK_AFTER; } }   // (he starts: his stride, and the lean that goes with it, grow as out of a move)
+    else if (s.halt) { this.phase = (half + .5) * Math.PI; this._gTo = undefined; }   // (or he is let go: a foot in the middle of a step nobody saw would come up and down again)
+  }
+  if (soon && !s.halt) this._gq = approach(this._gq || 0, speed / (o.speedRef * o.size), dt * CLOCK_STRIDE);
+};
 
 /* =============================================================================
  * 12. BLOB RIG  (slimes, jellies) squash-and-stretch sphere that looks at a target
@@ -9452,7 +9504,8 @@ class Platformer {
      *  (knock: section 16d); stomped: 'stomp' or 'slam' on the step it came down on a thing's top and sprang off it
      *  (stomp: section 16e), else false; stompN: how many it has stomped since it last stood on the ground; twirled:
      *  'twirl' on the step a twirl starts, 'lift' when it lifted it in the air, or 'jump' when a jump became a spin
-     *  jump (twirl: section 16f), else false */
+     *  jump (twirl: section 16f), else false; riseRunning: with the stick held, the end of a slide, a climb up or a get-up is already the
+     *  run (true; section 19r) */
     Object.assign(this, {
       x: 0, y: 0, z: 0, vx: 0, vz: 0, w: 8, h: 22,
       run: 95, accel: 900, decel: 1100, airAccel: 650, jump: 285, gravity: 800, fallGravity: 1150, maxFall: 330,
@@ -9752,6 +9805,7 @@ Object.assign(Platformer.prototype, {
     if (this.climbUp) {
       const C = this.climbUp, u = clamp((C.t += dt) / C.dur, 0, 1), k = clamp(u / .6, 0, 1);
       this.z = lerp(C.z0, C.z1, k * k * (3 - 2 * k)); this.x = lerp(C.x0, C.x1, clamp((u - .6) / .4, 0, 1)); this.vx = this.vz = 0;
+      if (this.riseRunning) { const top = this.run * Math.abs(c.ix); C.out = u >= .6 && c.ix * (C.x1 - C.x0) > 0 && !c.down; if (C.out) this.vx = clamp((C.x1 - C.x0) / (.4 * C.dur), -top, top); }   // (the stick held: its step onto the top is the run's first, and it keeps that speed: section 19r)
       if (u >= 1) { this.climbUp = null; this.onGround = true; this.z = C.z1; }
       return true;
     }
@@ -9928,7 +9982,7 @@ Object.assign(Platformer.prototype, {
     if (this.downed && this._knRig) return this._knRig();   // (thrown down: section 16d)
     if (this.swinging) return { swing: this.swinging.a * this.facing, air: false, climb: false };
     if (this.hanging) return { hang: true, hangZ: this.hanging.top - this.z, air: false };
-    if (this.climbUp) { const C = this.climbUp; return C.t / C.dur < .6 ? { hang: true, hangZ: C.z1 - this.z, air: false } : { pose: 'crouch', air: false }; }
+    if (this.climbUp) { const C = this.climbUp; return C.t / C.dur < .6 ? { hang: true, hangZ: C.z1 - this.z, air: false } : C.out ? { air: false } : { pose: 'crouch', air: false }; }
     if (this.clinging) return { climb: true, vz: 0, vx: 0, air: false, facing: this.clinging > 0 ? 0 : Math.PI };
     if (this.onBars) return { swing: 0, swingMove: Math.abs(this.vx) > 1, air: false };
     if (this.swimming) return { swim: true, stroke: this.stroke || 0, air: false };
@@ -10089,6 +10143,7 @@ Object.assign(Platformer.prototype, {
     }
     if (this.trick === 'slide') {
       if (c.jumpPressed && g && room()) { this.h = h0; return leap(J * .62, this.vx, 'rollout', { dir: 1, tuck: 1, dur: .34 }); }   // a jump rolls it out onto its feet
+      if (this.riseRunning && g && dir && dir === Math.sign(this.vx) && !c.down && Math.abs(this.vx) <= run * Math.min(1, Math.abs(c.ix)) && room()) { this.trick = null; this.h = h0; return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19r)
       const u = g ? _underfoot(this, level) : null;
       this.vx = approach(this.vx, 0, (this.slideGrip || 300) * ((u && u.t.friction) || 1) * dt); fall(); step();
       if (!this.onGround) { if (room()) { this.h = h0; this.trick = 'dive'; } }   // off an edge: it flies on
@@ -10456,7 +10511,9 @@ Object.assign(Platformer.prototype, {
     if (this._knU > 0 && !g) { this._knU = 0; this._knL = .2; }   // (the ground went from under it: down again)
     if (this._knU > 0) {   // getting up: E.ACTIONS.getUp's beats (lying .22, sitting up .3, onto a knee .28, standing .22)
       this.vx = approach(this.vx, 0, 900 * fr * dt);
-      if ((this._knU += dt * (this._knQ ? 1.6 : 1)) >= 1.02) { this.downed = false; this._knU = 0; }
+      const q = this._knQ ? 1.6 : 1; this._knU += dt * q;
+      if (this.riseRunning && c.ix && !c.down && this._knU >= .8 && this._knU < 1.02) { this.mercy += (1.02 - this._knU) / q; if (c.ix * this.facing > 0) this.vx = c.ix * this.run * .65 * Math.min(1, fr); this._knU = 1.02; }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19r)
+      if (this._knU >= 1.02) { this.downed = false; this._knU = 0; }
     } else if (g) {
       this.vx = approach(this.vx, 0, 500 * fr * dt);
       if (c.jumpPressed && this._knL > 0) { c.consume('jump'); this._knL = 0; this._knQ = true; }   // a jump press: up at once, and quicker
@@ -10870,7 +10927,8 @@ E.Body = Body;
  *    (Prince of Persia's 14 frames to hang and 17 to climb up, KOF's 39-frame dodge) and quickened for modern pacing.
  *    Your own: E.ACTIONS.myMove = { beats: [['name', seconds], ...], cancel: ['name'], hold, setup(A) {...}, at(A, beat, u) {...} },
  *    where at() returns { x, y, z, state: {...rig state...}, other: { x, y, z, state } }; hold: true ends it where it holds
- *    on (a wall) instead of standing. What else an entry may say (its pose, its mask, what ends it, ...), and the class E.Action: section 11c
+ *    on (a wall) instead of standing; rise: 'name', the beat it comes up in, where a body with riseRunning runs out of it (section 19r). What else
+ *    an entry may say (its pose, its mask, what ends it, ...), and the class E.Action: section 11c
  * ============================================================================= */
 const _dir = d => typeof d === 'number' ? d : Math.atan2(d[1], d[0]);
 const _p = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z || 0, b.z || 0, u) });
@@ -10878,7 +10936,7 @@ const _p = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a
 Object.assign(ACTIONS, {
   /** onto a ledge (o.to: a map.ledge result): reach and hang below the edge, pull up, stand. reverse: climb down from it to o.from */
   climbUp: {
-    beats: [['hang', .28], ['pull', .42], ['stand', .2]], cancel: ['hang'],
+    beats: [['hang', .28], ['pull', .42], ['stand', .2]], cancel: ['hang'], rise: 'stand',
     setup(A) {
       if (!A.o.to) throw new Error('E.Action("climbUp") needs { to }: a ledge, as map.ledge(body, dir) gives it (null means there is none to climb)');
       const L = A.o.to, f = A.o.from || A.start, a = L.facing !== undefined ? L.facing : Math.atan2(L.y - f.y, L.x - f.x), c = Math.cos(a), s = Math.sin(a), r = A.body.r || 5;
@@ -10939,7 +10997,7 @@ Object.assign(ACTIONS, {
    *  through; a roll a Mover plays (dodge, a landing roll, play('roll')) takes the map the Mover steps on, unless it is
    *  given { map: null }. A roll still carries on off a ledge */
   roll: {
-    beats: [['roll', .48], ['rise', .12]], cancel: ['rise'], safe: [.06, .4],
+    beats: [['roll', .48], ['rise', .12]], cancel: ['rise'], rise: 'rise', safe: [.06, .4],
     setup(A) {
       const a = A.o.dir === undefined ? A.body.facing || 0 : _dir(A.o.dir), d = A.o.dist === undefined ? 34 : A.o.dist;
       A.facing = a; A.from = A.start; A.end = { x: A.start.x + Math.cos(a) * d, y: A.start.y + Math.sin(a) * d, z: A.start.z };
@@ -10973,7 +11031,7 @@ Object.assign(ACTIONS, {
   },
   /** from lying down to standing: lie, sit up, one knee, stand. Hits miss until it stands */
   getUp: {
-    beats: [['lie', .22], ['sit', .3], ['kneel', .28], ['stand', .22]], safe: [0, .92],
+    beats: [['lie', .22], ['sit', .3], ['kneel', .28], ['stand', .22]], rise: 'stand', safe: [0, .92],
     setup(A) { A.facing = A.body.facing || 0; },
     at(A, b, u) {
       const p = { x: A.start.x, y: A.start.y, z: A.start.z }, st = { facing: A.facing };
@@ -11167,7 +11225,8 @@ class Mover extends Body {
      *  airTurn: how fast its facing comes round to the stick there (6 radians a second); landBySpeed: it lands as
      *  hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth
      *  under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the
-     *  roll (64); walkOff: it says when it has gone off an edge with no jump (true; section 17v: offEdge) */
+     *  roll (64); walkOff: it says when it has gone off an edge with no jump (true; section 17v: offEdge); riseRunning: with
+     *  the stick held, the end of a move is already the run (true; section 19r) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, doing: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -11352,6 +11411,7 @@ class Mover extends Body {
   // the step itself (update's)
   _step(dt, map, ctl, view) {
     this._m = map; if (this.crashed) this.crashed = null;   // (the map its rolls stop on; crashed lasts one step)
+    if (this.riseRunning && !this.action) this._rrV = Math.hypot(this.vx, this.vy);   // (the speed it brings to an action, read before anything can take the step: section 19r)
     this._lvX = this._lvY = 0; this._lvB = this._lvJ = false;   // (what was asked of it this step, for the reactions)
     // the crouch button now and on the step before, kept here, before anything can take the step: the acrobatics read a
     // press against the step before whatever took it (a rail, a rope, a pole, a lip, an action), so the crouch that lets go
@@ -11391,7 +11451,9 @@ class Mover extends Body {
       if (map && this.action.name === 'roll' && this.action.o.map === undefined) this.action.o.map = map;   // (a roll played with no map, or a dodge called before its first step, stops at this map's walls; { map: null } rolls through them)
       if (this.action.canCancel && this.action.name === 'climbUp' && this.crouch) { this.action.cancel(); this.crouch = false; this.onGround = false; if (this.ledge) this._lgCD = .35; }   // let go of the ledge (and it is not caught again at once: section 17j)
       else if (this.analog && this._anOut && this._anOut(mx, my)) this.action.cancel();   // (an analog body comes up out of a roll running: section 17q)
+      else if (this.riseRunning && this._rrOut && this._rrOut(mx, my)) { const A = this.action; if (A.invulnerable) this.mercy = Math.max(this.mercy, A.duration * (A.spec.safe[1] - A.u)); A.cancel(); }   // (the stick held, the beat it comes up in is already the run: section 19r)
       else if (this.action.update(dt)) return this;
+      else if (this.riseRunning && this._rrOut) this._rrOut(mx, my);   // (and so is what comes after one that ran to its end)
       if (this.action && !this.action.done) return this;   // (its end played the next)
       this.action = null; this._peak = this.z;
       if (!this.onGround) return this;
@@ -11727,6 +11789,7 @@ Object.assign(Mover.prototype, {
       if (t === 'slide') {
         if (!g) this.trick = 'dive';   // off an edge: it flies on
         else if (this._jb > 0) { this._acLeap(J * .62, this.vx, this.vy, 'rollout', { dir: 1, tuck: 1, dur: .34 }); this._fall(dt, map); return true; }   // a jump rolls it out onto its feet
+        else if (this.riseRunning && this._rrTop && !held && !this._clF && sp <= Math.min(this._rrTop(mx, my, this._acA), this.run)) { this._acEnd(); return false; }   // (the stick held: slowed to its run, it is up and runs on, section 19r)
         else {
           const k = Math.max(0, sp - (this.slideGrip || 300) * dt) / (sp || 1); this.vx *= k; this.vy *= k; this._fall(dt, map);
           if (this.trick === 'slide' && (this.hitWall || Math.hypot(this.vx, this.vy) < 14)) this._acEnd();
@@ -12047,6 +12110,7 @@ Object.assign(Mover.prototype, {
   // and from a hard hit lies and gets up. jump: a jump press this step
   _knStep(dt, map, jump) {
     if (this._knUp) {   // getting up
+      if (this.riseRunning && this._rrOut && this.action === this._knUp && this._rrOut(this._lvX, this._lvY, true)) { this.mercy += this.action.duration * (1 - this.action.u); this.action.cancel(); }   // (the stick held: it runs as it stands, and hits miss for as long as they would have. Section 19r)
       if (this.action === this._knUp && this.action.update(dt)) { this.crouch = false; return true; }
       if (this.action === this._knUp) { this.action = null; this._peak = this.z; }
       this._knUp = null; this.downed = false;   // (on its feet; or the game played something else over it)
@@ -14517,6 +14581,41 @@ class Suspicion {
   reset() { Object.assign(this, { level: 0, state: 'calm', last: null, changed: false, since: 0, _hot: false }); }
 }
 E.Suspicion = Suspicion;
+
+/* =============================================================================
+ * 19r. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
+ *    without it a move runs to its end and leaves the body standing (but an analog body's roll: section 17q). Held: pushed a third of the
+ *    way or more, within some 60 degrees of the way the body faces.
+ *      a roll      a dodge's, a landing's: it is up and running as its rise begins (.48 s, not .6)
+ *      a climb up  the same as it stands on the top (.7 s, not .9)
+ *      getting up  the same off its knee (.8 s, not 1.02), whichever way the stick points: where that is not ahead, from a stand. Hits miss
+ *                  for as long as they would have (mercy has the rest)
+ *      a slide     a dive's: slowed to the speed the stick asks for, its run at the most, it is up and goes on at that speed, where it slid to
+ *                  a stop. With crouch held it slides on, and so it does under a ceiling that would have it on hands and knees (section 19h)
+ *      the others  a vault, a hop down, any action of your own that moves the body: they run to their end, and it goes on at the speed it
+ *                  brought to them, no faster than the stick asks for
+ *    Out of an action it goes at no less than two thirds of what the stick asks for (of its run, where the stick asks for more), as an analog body leaves
+ *    a roll, and gathers the rest as ever; from a stand on slippery ground (section 17y) at what its feet can give it. A speed the game gave the body in
+ *    the action's end stays the game's. The beat an entry is left in is its rise (section 17b), and it is cancelled there (finished is false, its end told).
+ *    Let go or crouched, every move ends as without it; pushed another way too, but for getting up. What is paid in full: the landing of a slam, a wall's bonk, a
+ *    hit's flinch. A landing and a crouch let go of have nothing to end: the body runs from that step, and the figure with it (section 11g).
+ *    The side views' body has it by the same name for its slide, its climb up and its getting up (sections 16c, 16d).
+ *    In a section of its own: a copy whose game never writes riseRunning can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // the speed the stick asks for, where it is held the way a goes; else 0
+  _rrTop(mx, my, a) {
+    const len = Math.min(1, Math.hypot(mx, my)); if (len < .3 || this.crouch || this.inHazard || Math.abs(angDiff(a, Math.atan2(my, mx))) > 1.1) return 0;
+    return this.analog && this._anTop ? this._anTop(len) : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run;
+  },
+  // is the action that has the body in the beat it comes up in, or over, and the stick held? Then the body has its speed and true is the answer.
+  // any: the stick may point any way (with no speed where that is not ahead)
+  _rrOut(mx, my, any) {
+    const A = this.action; if (!A || A.o.reverse || (A.done ? !A.finished || !this.onGround || this.vx || this.vy || this._busy() : A.beat !== A.spec.rise)) return false;
+    const top = this._rrTop(mx, my, this.facing), up = Math.min(top, this.run) * .65, v = clamp(this._rrV || 0, up * (this.traction && this._trF ? this._trF(this._m) : 1), A.done ? top : up); if (!(v > 0) && !(any && !this.crouch && Math.hypot(mx, my) >= .3)) return false;
+    this.vx = Math.cos(this.facing) * v; this.vy = Math.sin(this.facing) * v; this.vz = 0; this.onGround = true; this.groundZ = this.z; return true;
+  }
+});
 
 /* =============================================================================
  * 18. BULLETS  a pool of projectiles for shooters, boss patterns and magic.
