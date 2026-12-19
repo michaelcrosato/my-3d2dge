@@ -3223,6 +3223,7 @@ class TileMap {
     this.floorTex = o.floorTex || (() => [60, 56, 72]); this.cutaway = o.cutaway !== false; this.floors = {};
     this.ao = o.ao === undefined ? 5 : o.ao;
     this.light = o.light || null; this.version = 0; this.outside = o.outside;
+    this.depth = o.depth || null; if (o.rows && o.legend) this._dpLegend(o.rows, o.legend);   // (how deep its water is: WATER WITH DEPTH, below)
   }
   find(tag) { return this.spawns.find(s => s.tag === tag) || null; }
   findAll(tag) { return this.spawns.filter(s => s.tag === tag); }
@@ -3556,6 +3557,29 @@ function wallLight(view) {
   return V3.norm([-.45 * cw - .45 * sp * sw + .77 * sw * cp, .45 * sw - .45 * sp * cw + .77 * cw * cp, .45 * cp + .77 * sp]);
 }
 E.TileMap = TileMap;
+// WATER WITH DEPTH: how far the bed of a map's water lies under its surface, the floor's level. By floor tag (new
+// E.TileMap({ ..., depth: { water: 48 } })), by the cell in the legend ({ floor: 'water', block: true, depth: 20 }), or one
+// cell as the game goes (map.setDepth(cx, cy, d); null: its tag's again). map.depthAt(x, y) reads it: 0 where there is
+// none, and a map that names none answers 0 everywhere. Nothing here reads it: it is for the body you write that swims
+// under the surface (the full edition's E.Mover does, with swimUnder)
+TileMap.prototype.depthAt = function (x, y) {   // how deep the water is at a world point: the cell's own, else its floor tag's, else 0
+  const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); if (this.cell(cx, cy) !== 0) return 0;
+  const i = cy * this.w + cx, own = this._dp ? this._dp[i] : NaN, d = own === own ? own : this.depth && this.floorTags ? this.depth[this.floorTags[i]] : 0;
+  return d > 0 ? +d : 0;
+};
+TileMap.prototype.setDepth = function (cx, cy, d) {   // one cell's own depth of water (0: none there; null: its floor tag's again)
+  if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return;
+  if (!this._dp) this._dp = new Float32Array(this.w * this.h).fill(NaN);
+  this._dp[cy * this.w + cx] = d === null || d === undefined ? NaN : Math.max(0, +d || 0); this.version++;
+};
+TileMap.prototype._dpLegend = function (rows, legend) {   // the depths a legend's entries give their cells (the constructor's)
+  if (typeof rows === 'string') rows = rows.replace(/^\n+|\n+$/g, '').split('\n');
+  for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+    const v = rows[y] ? legend[rows[y][x]] : null; if (!v || typeof v !== 'object' || v.depth === undefined) continue;
+    if (!this._dp) this._dp = new Float32Array(this.w * this.h).fill(NaN);
+    this._dp[y * this.w + x] = Math.max(0, +v.depth || 0);
+  }
+};
 // SLOPES: a wall type with slope ('n' 'e' 's' 'w': the side its top rises to, from its h0, 0, to its h) is a hill's
 // cell: { h: 24, slope: 'e' }, and { h: 48, h0: 24, slope: 'e' } the next one. Bodies walk it on their feet and are
 // stopped by its flanks and back; heightAt, groundAt, standable, collide, ray, ledge, landing, drop and the flow field

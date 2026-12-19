@@ -6714,6 +6714,10 @@ class TileMap {
     /** friction: { tag: grip } for the cells with that floor tag: how well the floor holds a foot there (1, or no entry:
      *  as ground does; ice .15), for the bodies that mind it (section 13d). A wall type says its top's: types[id].friction */
     this.friction = o.friction || null;
+    /** depth: { tag: units } for the cells with that floor tag: how deep the water is there, its bed that far under its
+     *  surface (no entry: none), for the bodies that swim under it (section 13e). A legend entry says its cells' own
+     *  ({ floor: 'water', block: true, depth: 20 }), and map.setDepth one cell's */
+    this.depth = o.depth || null; if (o.rows && o.legend && this._dpLegend) this._dpLegend(o.rows, o.legend);
     /** contact shadow width (world units) along the foot of walls; 0 turns it off */
     this.ao = o.ao === undefined ? 5 : o.ao;
     /** animated sparkle on floor cells tagged 'water' or 'lava' */
@@ -7415,6 +7419,37 @@ TileMap.prototype.frictionAt = function (x, y, z = 0) {
   if (z > near || !this.friction || !this.floorTags) return 1;   // (over the floor, on a rim or a solid: as ground does)
   const f = this.friction[this.floorAt(x, y)];
   return f === undefined ? 1 : f;
+};
+/* =============================================================================
+ * 13e. WATER WITH DEPTH  how deep a tile map's water is: how far its bed lies under its surface, the floor's level.
+ *      new E.TileMap({ rows, legend: { '~': { floor: 'water', block: true } }, depth: { water: 48, swamp: 10 } })   // by floor tag
+ *      legend: { '~': { floor: 'water', block: true, depth: 48 }, '-': { floor: 'water', block: true, depth: 14 } }  // by the cell: a pool that shelves
+ *      map.setDepth(cx, cy, 20)                                                                                     // one cell's own, as the game goes
+ *    map.depthAt(x, y) is the depth of the water at a point, 0 where there is none; a map that names none answers 0
+ *    everywhere. It changes nothing by itself: a body that swims under the surface reads it (E.Mover's swimUnder:
+ *    section 19i). The same in both editions.
+ * ============================================================================= */
+/** how deep the water is at the world point (x, y): the cell's own depth (its legend entry's, or map.setDepth's), else
+ *  its floor tag's (the map's depth table, { tag: units }), else 0. A wall has none */
+TileMap.prototype.depthAt = function (x, y) {
+  const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); if (this.cell(cx, cy) !== 0) return 0;
+  const i = cy * this.w + cx, own = this._dp ? this._dp[i] : NaN, d = own === own ? own : this.depth && this.floorTags ? this.depth[this.floorTags[i]] : 0;
+  return d > 0 ? +d : 0;
+};
+/** give one cell a depth of water of its own (0: none there; null: its floor tag's again) */
+TileMap.prototype.setDepth = function (cx, cy, d) {
+  if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return;
+  if (!this._dp) this._dp = new Float32Array(this.w * this.h).fill(NaN);
+  this._dp[cy * this.w + cx] = d === null || d === undefined ? NaN : Math.max(0, +d || 0); this.version++;
+};
+// the depths a legend's entries give their cells (the constructor's)
+TileMap.prototype._dpLegend = function (rows, legend) {
+  if (typeof rows === 'string') rows = rows.replace(/^\n+|\n+$/g, '').split('\n');
+  for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+    const v = rows[y] ? legend[rows[y][x]] : null; if (!v || typeof v !== 'object' || v.depth === undefined) continue;
+    if (!this._dp) this._dp = new Float32Array(this.w * this.h).fill(NaN);
+    this._dp[y * this.w + x] = Math.max(0, +v.depth || 0);
+  }
 };
 /* =============================================================================
  * 13b. MATERIALS  one open registry for every surface: wall faces, wall tops, floors, platform tiles and the faces of
@@ -10216,6 +10251,7 @@ class Mover extends Body {
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
     if (pg0 !== null) this._pgPost(pg0, dt);   // (into the water feet first, in a dive or flat on its belly: section 19c)
+    if (this._uwPost && (this.swimUnder || this.underwater)) this._uwPost(dt, map, v0);   // (under the water: section 19i)
     if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
     if (this.shove && this._shPost) this._shPost(dt, map);   // (a block it shoves: section 17m)
     if (this.swinging && this._sgPost) this._sgPost(dt, map);   // (on its feet at a rope's end: section 17n)
@@ -10260,6 +10296,7 @@ class Mover extends Body {
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
+    if (this.swimming && this.swimUnder && this._uwPre) this._uwPre(map, ctl);   // (under the water the step is taken at the surface's level, and its buttons are read: section 19i)
     if (this.clearance && this._clPre) this._clPre(map);   // (its height by its stance, pressed down by what is over it: section 19h)
     if (this._gsT > 0 && this._gsHeld && this._gsHeld()) { mx = my = 0; raw = [0, 0, raw[2]]; jumpPressed = false; this._jb = 0; }   // (a hand off its hold: it neither climbs nor jumps until the hand is back: section 19)
     if (this.hotGround && this.burning && this._htBurn) { const b = this._htBurn(dt, mx, my); mx = b[0]; my = b[1]; }   // (on fire it cannot stand still: section 19e)
@@ -10467,6 +10504,7 @@ class Mover extends Body {
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
+    if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
     if (this.swimming && this._swRig) return this._swRig(extra);   // (afloat: section 17i)
     if ((this.stun > 0 || this.downed) && this._knRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._knRig(), extra);   // (knocked: section 17h)
     if (this.bonking && this._bkRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._bkRig(), extra);   // (off a wall: section 17s)
@@ -10682,7 +10720,9 @@ Object.assign(Mover.prototype, {
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 10 : thing.h, tz = thing.z || 0, d = Math.hypot(thing.x - this.x, thing.y - this.y);
     if (d - this.r - tr > reach || tz > this.z + this.h + 4 || tz + th < this.z - HEIGHTS.step) return false;
     this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false;
+    const cw = thing.carry && this._cwKind ? [this.crouch, this.sprinting] : null;   // (a thing carried by its weight: section 19j)
     this._gbL = .3; this._gbD = 0; this._gbP = [thing.x, thing.y, tz]; this._gbC = true; this.crouch = false; this.sprinting = false;
+    if (cw) this._cwTake(thing, cw);
     if (d > 1) this.facing = Math.atan2(thing.y - this.y, thing.x - this.x);
     if (this._acEnd) { this._acEnd(); this._acC = this._acSk = 0; this.jumpN = 0; this.slammed = this.bonked = false; }   // (a chain of jumps ends here)
     return true;
@@ -10691,6 +10731,7 @@ Object.assign(Mover.prototype, {
   _gbToss(o) {
     const H = this.holding; if (!H || this.lifting) return null;
     let a = o.dir === undefined ? this.facing : _dir(o.dir), sp = o.speed !== undefined ? o.speed : this.tossSpeed === undefined ? this.run * 2.1 : this.tossSpeed, up = o.up !== undefined ? o.up : this.tossUp === undefined ? this.jumpSpeed * .4 : this.tossUp, own = .5;
+    if (H.carry && this._cwKind && this._cwKind(H) === 'arms') { if (o.speed === undefined) sp *= .35; if (o.up === undefined) up *= .5; }   // (a heavy thing is heaved a short way: section 19j)
     if (o.at) {   // aimed: the arc that comes down on the spot (no faster than half as fast again as a plain throw: a spot too far it falls short of)
       const A = o.at, ax = A.x === undefined ? A[0] : A.x, ay = A.y === undefined ? A[1] : A.y, az = (A.z === undefined ? A[2] : A.z) || 0, g = H.gravity === undefined ? 700 : H.gravity, dz = az - H.z;
       const d = Math.hypot(ax - H.x, ay - H.y), top = sp * 1.5, fly = u => g > 0 ? (u + Math.sqrt(Math.max(0, u * u - 2 * g * dz))) / g : 1;   // (fly: seconds in the air)
@@ -10725,24 +10766,28 @@ Object.assign(Mover.prototype, {
     const H = this.holding, f = this.facing; if (!H) return false;
     if (H.heldBy !== this) { this.holding = null; this.lifting = false; return false; }   // (the game took it away)
     if (this.heldBy || this.action || this.wall || this.gliding || this.trick) { this._gbLet(H, Math.cos(f) * 30, Math.sin(f) * 30, 40); return false; }   // its hands are wanted: the thing drops ahead
+    const cw = H.carry && this._cwKind ? this._cwKind(H) : null;   // (how it carries it, by its weight: section 19j)
     let c, down;
     if (ctl && typeof ctl.move === 'function') { const v = view || (E.current && E.current.view), m = ctl.move(), has = k => !!ctl.map[k]; c = { move: v ? v.screenDirToGround(m[0], m[1]) : m, jumpPressed: has('jump') && ctl.pressed('jump') }; down = has('crouch') && ctl.pressed('crouch'); }
     else { const i = ctl || {}; c = { move: i.move || [0, 0], jumpPressed: !!i.jumpPressed }; down = !!i.crouch && !this._gbC; this._gbC = !!i.crouch; }
-    if (!this.lifting && down && this.onGround && this._gbOn('down')) this._gbDown();
+    if (!this.lifting && down && cw !== 'hand' && this.onGround && this._gbOn('down')) this._gbDown();   // (with a thing in one hand, crouch is the crouch: section 19j)
     if (this.lifting) {
-      c = { move: [0, 0] };
+      if (cw !== 'hand' || this._gbD > 0) c = { move: [0, 0] };   // (a light thing is picked up on the move: section 19j)
       if (this._gbD > 0) { if ((this._gbD -= dt) <= 0) { const P = this._gbP; H.x = P[0]; H.y = P[1]; H.z = P[2]; this._gbLet(H); if (H.onGround !== undefined) H.onGround = true; } }
       else if ((this._gbL -= dt) <= 0) this.lifting = false;
     }
     c.crouch = false;
-    const k = this.holdSpeed === undefined ? .8 : this.holdSpeed, keep = { climb: this.climb, climbAny: this.climbAny, glide: this.glide, gapAssist: this.gapAssist, hopMax: this.hopMax, acrobatics: this.acrobatics, ledge: this.ledge, walk: this.walk, run: this.run };
+    if (cw) c = this._cwCtl(cw, c, ctl);   // (every button with a light thing, no jump with a heavy one: section 19j)
+    const k = cw ? this._cwPace(cw) : this.holdSpeed === undefined ? .8 : this.holdSpeed, keep = { climb: this.climb, climbAny: this.climbAny, glide: this.glide, gapAssist: this.gapAssist, hopMax: this.hopMax, acrobatics: this.acrobatics, ledge: this.ledge, walk: this.walk, run: this.run };
     Object.assign(this, { climb: false, climbAny: false, glide: false, gapAssist: false, hopMax: 0, acrobatics: false, ledge: false, walk: keep.walk * k, run: keep.run * k });
+    if (cw === 'arms') this.run = this.walk;   // (with a heavy thing it does not run: section 19j)
     this._gbIn = true;
     try { this.update(dt, map, c, view); } finally { this._gbIn = false; Object.assign(this, keep); }
     const T = this.holding;
     if (T && (this.hurt || this.inHazard || this.action || this.wall)) this._gbLet(T, Math.cos(f) * 30 + this.vx * .4, Math.sin(f) * 30 + this.vy * .4, 40);   // shaken loose
     else if (T) {   // it rides over the head; on its way up or down, along an arc between there and the floor
       const a = this.facing, P = this._gbP; let x = this.x + Math.cos(a) * .5, y = this.y + Math.sin(a) * .5, z = this.z + (this.holdZ === undefined ? this.h + 1 : this.holdZ);
+      if (cw && T === H) { const q = this._cwAt(cw, T); x = q[0]; y = q[1]; z = q[2]; }   // (in its hand, or against its belly: section 19j)
       if (this.lifting) { const u = this._gbD > 0 ? this._gbD / .24 : 1 - this._gbL / .3, e = u * u * (3 - 2 * u); x = lerp(P[0], x, e); y = lerp(P[1], y, e); z = lerp(P[2], z, e) + Math.sin(e * Math.PI) * 1.5; }
       T.x = x; T.y = y; T.z = z; T.vx = this.vx; T.vy = this.vy; T.vz = this.vz; if (typeof T.facing === 'number') T.facing = a;
     }
@@ -10751,6 +10796,7 @@ Object.assign(Mover.prototype, {
   // the rig's state for a held thing and a throw (merged into rigState)
   _gbRig() {
     const H = this.holding, f = this.facing;
+    if (H && H.carry && this._cwRig && this._cwKind(H)) return this._cwRig(H, f);   // (carried by its weight: section 19j)
     if (H) return { hold: [(H.x - this.x) * Math.cos(f) + (H.y - this.y) * Math.sin(f), H.z - this.z, H.r === undefined ? 5 : H.r, H.h === undefined ? 10 : H.h], crouch: false, sprint: false };
     return this._gbT > 0 ? { toss: clamp(1 - this._gbT / .24, .001, 1) } : null;
   }
@@ -13008,6 +13054,7 @@ Object.assign(Mover.prototype, {
 });
 
 /* =============================================================================
+<<<<<<< HEAD
  * 19i. RISE INTO STRIDE  with the stick held, the end of a move is already the run. new E.Mover({ riseRunning: true }) has it;
  *    without it a move runs to its end and leaves the body standing (but an analog body's roll: section 17q). Held: pushed a third of the
  *    way or more, within some 60 degrees of the way the body faces.
@@ -13043,6 +13090,164 @@ Object.assign(Mover.prototype, {
 });
 
 /* =============================================================================
+=======
+ * 19i. MOVER UNDER THE WATER  the ground views' body swims under the surface, where the map's water has a depth
+ *    (section 13e). new E.Mover({ swim: true, swimUnder: true }) has it; without it, or in water with no depth, it
+ *    swims at the surface as it did.
+ *      going under  afloat with water 8 or more deep under all of it, the crouch button held takes it under. With
+ *                   plunge (section 19c), feet first or in a dive it goes under by how fast it came down, and comes
+ *                   up again.
+ *      under        the stick steers it as at the surface, at the same paces. Crouch held swims down, jump held
+ *                   swims up, and a jump press is a stroke: a kick upward. With neither it rises slowly. underwater
+ *                   is how far under the surface it is (0: at it), and hero.z is that far below the water's level.
+ *      the bed      it goes no deeper than the bed under its body, and a floor higher than it swims is a wall to it:
+ *                   a bank, a shoal, the pool's side. A bed that rises by 2 or less from one cell to the next it
+ *                   swims up along.
+ *      coming up    at the surface it is afloat again, with a splash.
+ *      its breath   breathMax: 10 is how many seconds it can stay under; with none given, as long as it likes.
+ *                   breathLeft is what is left of them, and at the surface it has them all again. Out of breath it
+ *                   is inHazard, as a swimmer out of stamina is: respawn() takes it back ashore.
+ *    A hit under water is the flinch a hit afloat is, and it drifts up through it. The rig's state says swim with no
+ *    afloat, and swimPitch: the way its body points, radians above level. In a section of its own: a copy whose game
+ *    never writes swimUnder can drop it.
+ * ============================================================================= */
+const UW_MIN = 8;   // the least depth of water a body goes under in
+Object.assign(Mover.prototype, {
+  // the top of floor cell (cx, cy) as a body under the surface meets it: the bed of water it swims in, that far below
+  // the water's level; the level itself for any other floor (a bank, a shoal)
+  _uwTop(map, cx, cy) { return cx >= 0 && cy >= 0 && cx < map.w && cy < map.h && map._wet && map._wet[cy * map.w + cx] ? -map.depthAt((cx + .5) * map.T, (cy + .5) * map.T) : 0; },
+  // the floors under its body at depth z (the cells its circle is over). One whose top is over its step from there is a
+  // wall to it, and it is pushed out of it (push: true); the others are its bed. The answer: its bed's height, the
+  // highest of them (the cell its middle is in is always one of them)
+  _uwBed(map, z, push) {
+    const T = map.T, r = this.r; let bed = -1e9;
+    for (let it = push ? 0 : 2; it < 3; it++) for (let cy = Math.floor((this.y - r) / T); cy <= Math.floor((this.y + r) / T); cy++) for (let cx = Math.floor((this.x - r) / T); cx <= Math.floor((this.x + r) / T); cx++) {
+      if (map.cell(cx, cy) !== 0) continue;
+      const top = this._uwTop(map, cx, cy), nx = clamp(this.x, cx * T, cx * T + T), ny = clamp(this.y, cy * T, cy * T + T), dx = this.x - nx, dy = this.y - ny, d = Math.hypot(dx, dy);
+      if (d >= r) continue;
+      if (top <= z + 2 || d < 1e-4) { if (it === 2 && top > bed) bed = top; continue; }
+      if (it === 2) continue;
+      this.x = nx + dx / d * r; this.y = ny + dy / d * r;
+      const vn = (this.vx * dx + this.vy * dy) / d; if (vn < 0) { this.vx -= vn * dx / d; this.vy -= vn * dy / d; }
+    }
+    return bed;
+  },
+  // the step's start (step's, while it swims; map: the map as a swimmer meets it): what its buttons ask of it. Under
+  // the surface the step itself is taken at the water's level (its walls, its steering and its stamina are the
+  // surface's own) and _uwPost puts it back at its depth
+  _uwPre(map, ctl) {
+    const free = !(this.stun > 0) && !this.plunging;
+    this._uwB = free ? [!!this._acH, !!ctl && (typeof ctl.move === 'function' ? !!ctl.map.jump && ctl.down('jump') : !!ctl.jump)] : null;
+    this._uwZ = null;
+    if (this.z < 0) { this._uwZ = this.z; this.z = 0; if (this._jb > 0) { this._jb = 0; this._uwK = free; } }   // (a jump press under water is a stroke, not a hop off the surface)
+    else if (free && this._uwB[0] && map && map.depthAt && map._wet && -this._uwBed(map, 1e9) >= UW_MIN) this._uwZ = 0;   // (crouch held, afloat with water deep enough under all of it: under it goes)
+  },
+  // the step's end (update's; v0: how fast it rose or fell before the step): under the surface its depth moves by what
+  // was asked of it, the bed and the shallows hold it, and at the surface it is afloat again
+  _uwPost(dt, map, v0) {
+    const air = () => { if (this.breathMax > 0) this.breathLeft = +this.breathMax; };
+    if (!this.swimUnder || !this.swimming || !map || !map._wet || !map.depthAt) { this.underwater = 0; this._uwZ = null; this._uwV = this._uwP = 0; this._uwK = this._uwPg = false; air(); return; }
+    let z = this._uwZ === undefined ? null : this._uwZ; this._uwZ = null;
+    if (!this.plunging) this._uwPg = false;
+    else if (!this._uwPg) {   // into the water feet first or in a dive (section 19c): under, by how fast it came down
+      this._uwPg = true;
+      if (z === null && this.plunging !== 'flop' && -this._uwBed(map, 1e9) >= UW_MIN) { z = 0; this._uwV = -Math.min(110, Math.max(0, -v0) * .3); }
+    }
+    /** underwater: with swimUnder (section 19i), how far under the water's surface it is, in world units (0: at the surface, or ashore) */
+    if (z === null) { this.underwater = 0; this._uwV = this._uwP = 0; this._uwK = false; air(); return; }
+    const slow = this.swimSpeed === undefined ? this.walk * .85 : this.swimSpeed, quick = this.swimFast === undefined ? slow * 1.5 : this.swimFast, B = this._uwB;
+    if (this._uwK) { this._uwK = false; this._uwV = Math.max(this._uwV || 0, slow * 2.2); }   // (a stroke: a kick upward)
+    this._uwV = approach(this._uwV || 0, B && B[0] ? -slow * .8 : B && B[1] ? slow * .9 : slow * .5, (this.plunging ? 200 : 320) * dt);
+    // the shallows are walls to it, and it goes no deeper than the bed under it
+    const bed = this._uwBed(map, z, true);
+    z += this._uwV * dt;
+    if (z <= bed) { z = bed; if (this._uwV < 0) this._uwV = 0; }
+    if (z >= 0) { this.z = 0; this.vz = 0; this.underwater = 0; this._uwV = this._uwP = 0; this.splash = Math.max(this.splash || 0, .5); air(); return; }   // (it breaks the surface: afloat again)
+    this.z = z; this.vz = this._uwV; this.underwater = -z;
+    const hs = Math.hypot(this.vx, this.vy), sp = Math.hypot(hs, this._uwV);
+    this._uwP = approach(this._uwP || 0, sp > 6 ? clamp(Math.atan2(this._uwV, Math.max(hs, 1e-6)), -1.3, 1.3) : 0, 5 * dt);   // (the way its body points: the rig's)
+    this._swS = Math.min(1, sp / quick);
+    if (this.breathMax > 0) {
+      /** breathLeft: with swimUnder and breathMax (section 19i), the seconds of breath it has left under water; all of them again at the surface */
+      this.breathLeft = Math.max(0, (this.breathLeft === undefined ? +this.breathMax : this.breathLeft) - dt);
+      if (!(this.breathLeft > 0)) this.inHazard = true;   // (out of breath: as a swimmer out of stamina goes under)
+    }
+  },
+  // the rig's state under the surface (rigState's): the swim's own with no afloat, at its depth, pointing the way it goes
+  _uwRig(extra) { const s = this._swRig(extra); delete s.afloat; s.vz = this.vz; s.swimPitch = this._uwP || 0; return s; }
+});
+
+/* =============================================================================
+ * 19j. MOVER CARRYING BY WEIGHT  the ground views' body carries a thing by its weight (its hands: section 17f, with
+ *    grab). The thing says how: new E.Body({ x, y, r: 3, h: 8, carry: 'hand' }), or thing.carry = 'arms' on anything
+ *    take() takes. One that says nothing is lifted over the head, as it was: the carry of what is thrown.
+ *      'hand'   a light thing in one hand: a torch, a lantern, a mug, a key. It is picked up on the move and rides at
+ *               the body's side, in its right hand (carrySide: -1 is the left). Every gait is free, and the jump: it
+ *               walks, runs, sprints, sneaks, crouches and crawls as with empty hands, and crouch does not set it
+ *               down (putDown() does). toss() throws it, as it throws anything.
+ *      'arms'   a heavy thing against the belly in both arms: a boulder, an anvil, a body. It goes at heavySpeed of
+ *               its walk (.55), does not run, sprint or jump, and toss() heaves it a short way ahead.
+ *    With either it does not climb, vault, glide or do a trick, as with its hands full, and whatever lets go of a
+ *    thing lets go of these (section 17f). hero.holding.carry says which it is, as the game wrote it.
+ *    Its numbers, as holdZ is the head's: handZ (16.4: how high over its feet the hand holds a thing) and bellyZ (12:
+ *    how high a heavy thing's foot rides), for a figure taller or shorter than the body.
+ *    The rig's state says carryHand (the side: 1 or -1) or carryArms (how wide the thing is) beside hold, once the
+ *    thing is up; E.ACTIONS.carryHand and E.ACTIONS.carryArms are their poses (section 11c): one arm bent with the
+ *    thing, the other free for whatever the body does besides (hero.does); both arms round it, the chest leant back.
+ *    In a section of its own: a copy whose game never writes carry can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // how a thing is carried, by its own word: 'hand', 'arms', or null (over the head)
+  _cwKind(t) { return t && (t.carry === 'hand' || t.carry === 'arms') ? t.carry : null; },
+  // it has taken hold of one (take's; was: [crouched, sprinting] until then): a light thing is up sooner and leaves the legs as they were
+  _cwTake(thing, was) { if (this._cwKind(thing) === 'hand') { this._gbL = .2; this.crouch = was[0]; this.sprinting = was[1]; } },
+  // the buttons it reads with it (the hands' step's; c: what a body with its hands full reads): a heavy thing takes the
+  // jump away; with a light one it reads them all, but for the moment it sets the thing down
+  _cwCtl(k, c, ctl) { if (k === 'arms') { c.jumpPressed = false; return c; } return this._gbD > 0 ? c : ctl || {}; },
+  // the share of its pace it keeps with it
+  _cwPace(k) { return k === 'hand' ? 1 : this.heavySpeed === undefined ? .55 : this.heavySpeed; },
+  // where the thing rides ([x, y, z], z its foot): in the hand at its side, a quarter of its height below the grip; or
+  // against the belly
+  _cwAt(k, T) {
+    const a = this.facing, ca = Math.cos(a), sa = Math.sin(a), u = (this._clH0 || this.h) / 32, th = T.h === undefined ? 10 : T.h, tr = T.r === undefined ? 5 : T.r;
+    if (k === 'hand') {   // (the hand's place by its stance and its pace, as the figure's arm has it: the chest leans into a run, and comes down in a crouch)
+      const s = this.carrySide < 0 ? -1 : 1, low = !!this.crouch && this.onGround, q = Math.hypot(this.vx, this.vy) / 50, hz = this.handZ === undefined ? 16.4 * u : this.handZ;
+      const f = (this.crawling ? 13.4 : (low ? 7.4 : 4.2) + .65 * q * q * (low ? .6 : 1)) * u, d = 4.6 * u * s, z = this.crawling ? 1 : hz * (low ? .69 : 1) - .18 * q * q * u - th * .25;
+      return [this.x + ca * f - sa * d, this.y + sa * f + ca * d, this.z + Math.max(0, z)];
+    }
+    const f = this.r * .2 + tr * .8; return [this.x + ca * f, this.y + sa * f, this.z + (this.bellyZ === undefined ? 12 * u : this.bellyZ)];
+  },
+  // the rig's state with it (rigState's): on its way up or down the body is bent to it, as to anything it lifts; then
+  // the carry's own word, beside hold
+  _cwRig(H, f) {
+    const k = this._cwKind(H), tr = H.r === undefined ? 5 : H.r, hold = [(H.x - this.x) * Math.cos(f) + (H.y - this.y) * Math.sin(f), H.z - this.z, tr, H.h === undefined ? 10 : H.h];
+    if (k === 'hand') return this.lifting ? { hold } : this.crawling ? {} : { hold, carryHand: this.carrySide < 0 ? -1 : 1 };   // (on hands and knees the crawl has both its arms, and the thing goes along the ground in its hand)
+    return this.lifting ? { hold, crouch: false, sprint: false } : { hold, carryArms: clamp(tr / 16, .01, 1), crouch: false, sprint: false };
+  }
+});
+// the figure's poses for the two, through the actions' frame (section 11c). Each answers its word of the state and is
+// shown in place of hold, the lift's own pose
+ACTIONS.carryHand = { beats: [['hold', 1]], mask: 'arm', fade: .12, out: .15, word: v => ({ side: v }), instead: ['hold'],
+  // the arm bent at the elbow, the forearm out ahead with the thing, at the waist
+  pose(J, w, rig, A) {
+    const o = rig.o, s = A.side < 0 ? -1 : 1, S = s > 0 ? 'R' : 'L', q = J['sh' + S]; if (!q) return;
+    const r = ik3(q, [q[0] + o.armLower * .78, q[1] + s * 1.1, q[2] - o.armUpper * 1.36], o.armUpper, o.armLower, [-.5, s * .4, -.8]);
+    J['elbow' + S] = r[0]; J['hand' + S] = r[1];
+  } };
+ACTIONS.carryArms = { beats: [['hold', 1]], mask: 'upper', fade: .15, out: .18, word: v => v, instead: ['hold'],
+  // both arms round it from under, the chest and the head leant back from the hips to bear it (A.all: half its width, of 16)
+  pose(J, w, rig, A) {
+    const o = rig.o, hw = Math.min(A.all * 16 / (o.size || 1) + .2, o.shoulderHalf + 2.1), hz = J.hipC ? J.hipC[2] : o.hipZ;
+    for (const k of ['shC', 'shL', 'shR', 'head']) if (J[k]) J[k] = [J[k][0] - (k === 'head' ? 1.5 : 1.1), J[k][1], J[k][2] - .25];
+    for (const s of [-1, 1]) {
+      const S = s > 0 ? 'R' : 'L', q = J['sh' + S]; if (!q) continue;
+      const r = ik3(q, [4.2, s * hw, hz + .9], o.armUpper, o.armLower, [-.3, s, -.7]);
+      J['elbow' + S] = r[0]; J['hand' + S] = r[1];
+    }
+  } };
+
+/* =============================================================================
+>>>>>>> origin/main
  * 17d. PERCEPTION  sight, hearing and suspicion, read through the height rules (E.HEIGHTS, map.ray).
  *      const seen = E.sees(guard, hero, { map, range: 120, fov: 1.6 });   // { seen, d, angle, exposure }
  *      guard.mind.update(dt, seen, hero);   // a new E.Suspicion(): 'calm' -> 'notice' -> 'search' -> 'alert', with .last
