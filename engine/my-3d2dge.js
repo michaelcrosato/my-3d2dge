@@ -6458,7 +6458,7 @@ Object.assign(TileMap.prototype, {
   _onSlope(x, y, z, step, r) {
     const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), t = this._slope(cx, cy); if (!t) return null;
     const h = this.topAt(cx, cy, x, y), up = (t.h - (t.h0 || 0)) / T * Math.max(5, r || 0);   // (up: what it may rise under a body in one step of its own, however fast: a radius of the way)
-    return h <= z + step + up && z - h <= step + .5 ? h : null;
+    return h <= z + step + up && z - h <= step + .5 + up ? h : null;   // (and what it may fall away under it in one step down it, as far)
   },
   // does cell (cx, cy), of wall type id c, rise over the step of a body at (x, y) with its feet at z (collide's and
   // standable's)? Its top at the point of it nearest the body is ground the body walks while it rises from the body's

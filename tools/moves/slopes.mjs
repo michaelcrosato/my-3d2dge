@@ -29,7 +29,7 @@ const W = 40, row = (s = '') => s + '.'.repeat(W - s.length);
 // a hill running east in rows 6 to 12: its foot at x 160, two cells up (0 to 12, 12 to 24), a top of three cells, two
 // cells down, its far foot at x 272. Y is the hill's middle row; the row above it (5) and below it (13) are floor
 const TYPES = { 1: { h: 12, slope: 'e' }, 2: { h: 24, h0: 12, slope: 'e' }, 3: { h: 24 }, 4: { h: 24, h0: 12, slope: 'w' }, 5: { h: 12, slope: 'w' }, 6: { h: 16, slope: 'n' }, 7: { h: 16, slope: 's' }, 8: { h: 24 } };
-const LEGEND = { a: 1, b: 2, P: 3, c: 4, d: 5, n: 6, s: 7, '#': 8 };
+const LEGEND = { a: 1, b: 2, P: 3, c: 4, d: 5, n: 6, s: 7, '#': 8, e: 9, f: 10 };
 const HILL = Array.from({ length: 20 }, (_, y) => y >= 6 && y <= 12 ? row('.'.repeat(10) + 'ab' + 'PPP' + 'cd') : row()), Y = 152;
 const mapOf = (E, rows, types = TYPES) => new E.TileMap({ rows, legend: LEGEND, types });
 const hillZ = x => x < 160 ? 0 : x < 192 ? (x - 160) * .75 : x <= 240 ? 24 : x < 272 ? (272 - x) * .75 : 0;
@@ -73,6 +73,10 @@ for (const ed of ['full', 'agent']) {
     const R = push(E, hill, { x: 170, y: Y, z: hillZ(170) }, 0, 60, 60), steep = mapOf(E, [row(), row('..aPPPPPPP'), row()], { 1: { h: 48, slope: 'e' }, 3: { h: 48 } }), S = push(E, steep, { x: 20, y: 24 }, 85, 0, 120);
     check('along a slope, across its rise, it keeps its height', R.air === 0 && near(R.b.z, hillZ(170)) && R.b.y > 180, `z ${f2(R.b.z)}`);
     check('a steep slope is walked as a gentle one is, at any speed (how steep a hill may be walked is not its matter)', S.air === 0 && S.top > 47.9 && S.off < 1e-9 && push(E, steep, { x: 20, y: 24 }, 400, 0, 12).top > 40, `a rise of 3 to 1: to ${f1(S.top)} up with ${S.air} steps in the air`);
+    { // down a steep one, fast: its feet stay on it (a step down it is more than a step)
+      const down = mapOf(E, [row(), row('PPPdef'), row()], { 3: { h: 96 }, 5: { h: 96, h0: 48, slope: 'w' }, 9: { h: 48, slope: 'w' }, 10: { h: 0 } }), R = [85, 125, 260].map(v => push(E, down, { x: 40, y: 24, z: 96 }, v, 0, Math.round(60 / v / DT)));
+      check('down a steep slope it keeps its feet on it, at a run, a sprint and faster', R.every(r => r.air === 0 && r.off < 1e-9 && r.b.z < 30 && r.hit === 0), `a fall of 3 to 1 at 85, 125 and 260: steps in the air ${R.map(r => r.air).join(', ')}`);
+    }
   }
 
   console.log('4. its flanks and its back');
