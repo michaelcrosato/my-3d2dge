@@ -615,15 +615,21 @@ check(rolled.n > 5 && rolled.off < 1.5 && rolled.up > 6, `a roll up the hill goe
 const flank = async x => { await ev(([x, y]) => { Object.assign(__ed.PG.inYard.mover, { x, y, z: 0, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2 }); }, [x, cm(15)]); await page.waitForTimeout(250); await hold('KeyW', 1100); await page.waitForTimeout(250); return ev(() => { const m = __ed.PG.inYard.mover; return { y: m.y, z: m.z, hang: !!m.hanging }; }); };
 const fHigh = await flank(cm(49)), fLow = await flank(cm(48) - 6);
 check(fHigh.y > 224 && fHigh.y < 236 && fHigh.z < 1 && !fHigh.hang && fLow.y < 215, `from the side the hill's flank stops him like a wall where it is over his step, and at the hill's low end he steps onto it and over (stopped at y ${fHigh.y.toFixed(0)}; past it to y ${fLow.y.toFixed(0)})`);
+const across = await ev(() => new Promise(done => { const I = __ed.game.input, Y = __ed.PG.inYard, t0 = performance.now(); let n = 0, bal = 0;
+  Object.assign(Y.mover, { x: 792, y: 221, z: Y.map.heightAt(792, 221), vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2 }); I.hold('up', true);
+  (function look() { const m = __ed.PG.inYard.mover; if (m.onGround && Math.hypot(m.vx, m.vy) > 20) { n++; if (m.balancing || m.teetering) bal++; }
+    if (m.y < 184 || performance.now() - t0 > 4000) { I.hold('up', false); return done({ n, bal }); } requestAnimationFrame(look); })(); }));
+await standing();
+check(across.n > 5 && across.bal === 0, `across the hill's slope he walks as on any ground: his arms do not go out as on a beam (${across.bal} of ${across.n} looks)`);
 // B2 (#383: rig.snap is a station's reset): put back at the station out of a sprint, his figure is in the pose of a stand
 // there at once, nothing left of the sprint (without the snap its feet are some nine units out a step later)
 const pose = () => ev(() => { const J = __ed.PG.inYard.rig.J, o = {}; for (const k in J) if (Array.isArray(J[k]) && J[k].length >= 3) o[k] = J[k].slice(0, 3); return o; });
 await ev(() => { __ed.PG.spot('hills'); }); await page.waitForTimeout(1500); const rest = await pose();
-await keys(['KeyD', 'ShiftLeft']); await page.waitForTimeout(700);
-const snapped = await ev(() => new Promise(done => { __ed.PG.spot('hills'); requestAnimationFrame(() => { const J = __ed.PG.inYard.rig.J, o = {}; for (const k in J) if (Array.isArray(J[k]) && J[k].length >= 3) o[k] = J[k].slice(0, 3); done(o); }); }));
-await keys([]);
+await keys(['KeyD', 'ShiftLeft']); await page.waitForTimeout(700); await keys([]);   // (let go a moment before: still at a sprint's speed, and nothing held to start him off again from the reset)
+const snapped = await ev(() => new Promise(done => { const m = __ed.PG.inYard.mover, sp = Math.hypot(m.vx, m.vy); __ed.PG.spot('hills'); requestAnimationFrame(() => { const J = __ed.PG.inYard.rig.J, o = { sp: [sp, 0, 0] }; for (const k in J) if (Array.isArray(J[k]) && J[k].length >= 3) o[k] = J[k].slice(0, 3); done(o); }); }));
+const wasFast = snapped.sp[0]; delete snapped.sp;
 const far = Math.max(...Object.keys(rest).map(k => snapped[k] ? Math.hypot(...rest[k].map((n, i) => n - snapped[k][i])) : 99));
-check(far < 1.5, `B2: put back at a station out of a sprint, his figure stands there at once, nothing left of the sprint (its joints within ${far.toFixed(2)} of the resting pose a frame later)`);
+check(wasFast > 60 && far < 1.5, `B2: put back at a station out of a sprint, his figure stands there at once, nothing left of the sprint (at ${Math.round(wasFast)} a second as he was put back; its joints within ${far.toFixed(2)} of the resting pose a frame later)`);
 await ev(() => { __ed.PG.spot('hills'); }); await page.waitForTimeout(300); await shot('10-hills-top');
 await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(300); await shot('10-hills');
 
