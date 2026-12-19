@@ -21556,6 +21556,10 @@ Object.assign(Mover.prototype, {
  *      a crawl      under one lower than crouchH and no lower than crawlH a body with crawl goes down on hands and
  *                   knees (crouch is set for as long as that lasts) and is up again when it is out. Lower than its
  *                   lowest stance a ceiling is a wall, as it was.
+ *      ahead        it minds what is over where it stands and over the way it is going: a tenth of a second of its
+ *                   speed and 2 more, and 2 the way the stick is pushed, so it is down before it is under. Down on
+ *                   hands and knees it goes on looking as far as when it went down, however slowly it crawls. What
+ *                   is beside it or behind it is not over it: a lift it stands next to, a beam it has left.
  *      standing up  takes room: a crouch let go under a low ceiling stays as low as the ceiling makes it.
  *      a head bump  a rise that meets a ceiling stops there and the fall begins: a jump under a beam. Standing up
  *                   into one is a bump too. headHit is 1 on that step, dying away in .2 s.
@@ -21565,9 +21569,19 @@ Object.assign(Mover.prototype, {
 Object.assign(Mover.prototype, {
   // the room over its feet: the lowest underside of a solid over where it is (within reach of its middle) that is no
   // lower than low above its feet (lower is a wall to it) and lower than top; Infinity where there is none
-  _clRoom(map, low, top, reach) {
+  _clRoom(map, low, top, reach, x = this.x, y = this.y) {
     let room = Infinity; const L = map && map.solids;
-    if (L) for (const s of L) { const d = s.z - this.z; if (d < low - .01 || d >= top || d >= room) continue; if (solidPush(s, this.x, this.y, reach)) room = d; }
+    if (L) for (const s of L) { const d = s.z - this.z; if (d < low - .01 || d >= top || d >= room) continue; if (solidPush(s, x, y, reach)) room = d; }
+    return room;
+  },
+  // the room over it as it goes (pre's): over where it stands, and over the way its speed takes it in the next tenth of
+  // a second and 2 more (while a ceiling has it on hands and knees, as far as when it went down: _clL), and 2 the way
+  // the stick is pushed. Not beside it and not behind it. _clD: how far it looked along its way
+  _clAhead(map, low, top) {
+    const r = this.r, sp = Math.hypot(this.vx, this.vy), mx = this._lvX || 0, my = this._lvY || 0, m = Math.hypot(mx, my); let room = this._clRoom(map, low, top, r);
+    const look = (ux, uy, d) => { for (let n = Math.ceil(d / Math.max(1, r)), i = 1; i <= n; i++) room = Math.min(room, this._clRoom(map, low, top, r, this.x + ux * d * i / n, this.y + uy * d * i / n)); return d; };
+    this._clD = sp > 1 ? look(this.vx / sp, this.vy / sp, Math.max(2 + sp * .1, this._clF ? this._clL || 0 : 0)) : 0;
+    if (m > .08) look(mx / m, my / m, 2);
     return room;
   },
   // headHit dies away (update's, before the step). Its feet's height before the step
@@ -21586,10 +21600,10 @@ Object.assign(Mover.prototype, {
     if (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.heldBy || this.downed) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clF = this._clC = false; return; }   // (something else has the body: as tall as it was, until there is room for all of it)
     if (!this.onGround) { if (!(this._clRoom(map, 0, H0, this.r) < H0)) this.h = H0; this._clC = false; return; }   // (in the air the same: as tall as it left the ground)
     if (this.hipSliding && this._csH) { this.h = this._csH(); this._clF = this._clC = false; return; }   // (down on a hip out of a sprint: as low as on hands and knees, section 19l)
-    const room = this._clRoom(map, low, H0, this.r + 2 + Math.hypot(this.vx, this.vy) * .1);
+    const room = this._clAhead(map, low, H0);
     if (this._clF && !(room < hc)) { this.crouch = false; this._clF = false; }   // (out from under what had it on hands and knees: up again)
     const asked = this.crouch && !this._clF;   // (crouched because it was told to)
-    if (room < hc && !this.crouch) { this.crouch = true; this._clF = true; }   // (too low to duck under: hands and knees, for as long as it lasts)
+    if (room < hc && !this.crouch) { this.crouch = true; this._clF = true; this._clL = this._clD; }   // (too low to duck under: hands and knees, for as long as it lasts)
     const want = this.crouch ? low : H0;
     if (this._clC && !asked && room < H0) this.headHit = 1;   // (the crouch let go under a ceiling: its head meets it)
     this._clC = asked;
@@ -21621,6 +21635,9 @@ Object.assign(Mover.prototype, {
  *      the bed      it goes no deeper than the bed under its body, and a floor higher than it swims is a wall to it:
  *                   a bank, a shoal, the pool's side. A bed that rises by 2 or less from one cell to the next it
  *                   swims up along.
+ *      solids       it meets the map's solids (section 21g) at its own depth, lying level and swimH (12) high: it
+ *                   swims under a raft that is that far over it, one at its depth is a wall, one under it is its
+ *                   bed, and under one it comes up no further than its underside: out from under it first.
  *      coming up    at the surface it is afloat again, with a splash.
  *      its breath   breathMax: 10 is how many seconds it can stay under; with none given, as long as it likes.
  *                   breathLeft is what is left of them, and at the surface it has them all again. Out of breath it
@@ -21629,7 +21646,7 @@ Object.assign(Mover.prototype, {
  *    afloat, and swimPitch: the way its body points, radians above level. In a section of its own: a copy whose game
  *    never writes swimUnder can drop it.
  * ============================================================================= */
-const UW_MIN = 8;   // the least depth of water a body goes under in
+const UW_MIN = 8, UW_NONE = [];   // the least depth of water a body goes under in; no solids (the step of a body under the surface)
 Object.assign(Mover.prototype, {
   // the top of floor cell (cx, cy) as a body under the surface meets it: the bed of water it swims in, that far below
   // the water's level; the level itself for any other floor (a bank, a shoal)
@@ -21657,13 +21674,17 @@ Object.assign(Mover.prototype, {
     const free = !(this.stun > 0) && !this.plunging;
     this._uwB = free ? [!!this._acH, !!ctl && (typeof ctl.move === 'function' ? !!ctl.map.jump && ctl.down('jump') : !!ctl.jump)] : null;
     this._uwZ = null;
-    if (this.z < 0) { this._uwZ = this.z; this.z = 0; if (this._jb > 0) { this._jb = 0; this._uwK = free; } }   // (a jump press under water is a stroke, not a hop off the surface)
+    if (this.z < 0) {
+      this._uwZ = this.z; this.z = 0; if (this._jb > 0) { this._jb = 0; this._uwK = free; }   // (a jump press under water is a stroke, not a hop off the surface)
+      if (map && map.solids && map.solids.length && Object.prototype.hasOwnProperty.call(map, '_wet')) map.solids = UW_NONE;   // (the solids are at the surface's level in that step, and it is not: _uwPost meets them at its depth)
+    }
     else if (free && this._uwB[0] && map && map.depthAt && map._wet && -this._uwBed(map, 1e9) >= UW_MIN) this._uwZ = 0;   // (crouch held, afloat with water deep enough under all of it: under it goes)
   },
   // the step's end (update's; v0: how fast it rose or fell before the step): under the surface its depth moves by what
   // was asked of it, the bed and the shallows hold it, and at the surface it is afloat again
   _uwPost(dt, map, v0) {
     const air = () => { if (this.breathMax > 0) this.breathLeft = +this.breathMax; };
+    if (map && map.solids === UW_NONE) delete map.solids;   // (its own map has the solids again)
     if (!this.swimUnder || !this.swimming || !map || !map._wet || !map.depthAt) { this.underwater = 0; this._uwZ = null; this._uwV = this._uwP = 0; this._uwK = this._uwPg = false; air(); return; }
     let z = this._uwZ === undefined ? null : this._uwZ; this._uwZ = null;
     if (!this.plunging) this._uwPg = false;
@@ -21677,9 +21698,18 @@ Object.assign(Mover.prototype, {
     if (this._uwK) { this._uwK = false; this._uwV = Math.max(this._uwV || 0, slow * 2.2); }   // (a stroke: a kick upward)
     this._uwV = approach(this._uwV || 0, B && B[0] ? -slow * .8 : B && B[1] ? slow * .9 : slow * .5, (this.plunging ? 200 : 320) * dt);
     // the shallows are walls to it, and it goes no deeper than the bed under it
-    const bed = this._uwBed(map, z, true);
+    let bed = this._uwBed(map, z, true), cap = Infinity;
+    // the solids at its depth: one under it is its bed, one over it as far up as it goes, one in its way a wall
+    const L = map.solids, H = this.swimH === undefined ? 12 : +this.swimH;
+    if (L) for (const s of L) {
+      if (z >= s.top - 2) { if (s.top > bed && solidPush(s, this.x, this.y, Math.max(.01, this.r * .6))) bed = s.top; continue; }
+      if (z + H <= s.z + .01) { if (s.z - H < cap && solidPush(s, this.x, this.y, this.r)) cap = s.z - H; continue; }
+      const q = solidPush(s, this.x, this.y, this.r); if (!q) continue;
+      this.x += q[0]; this.y += q[1]; const d = Math.hypot(q[0], q[1]) || 1, vn = (this.vx * q[0] + this.vy * q[1]) / d; if (vn < 0) { this.vx -= vn * q[0] / d; this.vy -= vn * q[1] / d; }
+    }
     z += this._uwV * dt;
     if (z <= bed) { z = bed; if (this._uwV < 0) this._uwV = 0; }
+    if (z > cap) { z = Math.max(bed, cap); if (this._uwV > 0) this._uwV = 0; }   // (under a solid: no further up than its underside)
     if (z >= 0) { this.z = 0; this.vz = 0; this.underwater = 0; this._uwV = this._uwP = 0; this.splash = Math.max(this.splash || 0, .5); air(); return; }   // (it breaks the surface: afloat again)
     this.z = z; this.vz = this._uwV; this.underwater = -z;
     const hs = Math.hypot(this.vx, this.vy), sp = Math.hypot(hs, this._uwV);

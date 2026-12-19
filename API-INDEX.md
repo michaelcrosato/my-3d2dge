@@ -79,20 +79,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 958 Platformer; E.Platformer: hero
 - 1069 Body; E.Body: body
 - 1093 17c. Mover; E.Mover: mover
-- 1313 17d. Perception; E.Suspicion: suspicion
-- 1330 Bullets; E.Bullets: shots
-- 1350 Audio; game.audio
-- 1384 Backdrops; E.Backdrop: backdrop
-- 1392 21c. Props
-- 1397 21e. Shapes
-- 1409 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1515 21d. Shell; E.Shell: shell
-- 1544 Gpu lighting (webgpu); game.gpu
-- 1565 Sessions
-- 1575 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1610 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1616 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1625 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1314 17d. Perception; E.Suspicion: suspicion
+- 1331 Bullets; E.Bullets: shots
+- 1351 Audio; game.audio
+- 1385 Backdrops; E.Backdrop: backdrop
+- 1393 21c. Props
+- 1398 21e. Shapes
+- 1410 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1516 21d. Shell; E.Shell: shell
+- 1545 Gpu lighting (webgpu); game.gpu
+- 1566 Sessions
+- 1576 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1611 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1617 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1626 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1297,6 +1297,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.stumbleTurn` †: ... went: its speed dips to a little over half and is back by seven tenths through, the stick turns it only slowly (stumbleTurn: 1 radian a second), and it neither sprints, crouches nor jumps (a jump pressed in its last moments is kept for its end) (section 19d)
 - `mover.stumbled`, `mover.stumbling` †: While it lasts stumbling is how far through it is (0 to 1) and stumbled says what began it on that step ('curb', 'landing' or 'trip') (section 19d)
 - `mover.swimFast` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17q)
+- `mover.swimH` †: solids it meets the map's solids (section 21g) at its own depth, lying level and swimH (12) high: it swims under a raft that is that far over it, one at its depth is a wall, one under it is its bed, and under one it comes up no further than .. (section 19i)
 - `mover.swimReach` †: the highest bank a jump press climbs out onto (26) (section 17i)
 - `mover.swimSpeed` †: its speed afloat and with sprint held (walk * .85, and half as much again) (section 17i)
 - `mover.swimUnder` †: new E.Mover({ swim: true, swimUnder: true }) has it (section 19i)
