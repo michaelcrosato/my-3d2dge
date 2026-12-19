@@ -8740,7 +8740,7 @@ class Input {
       if (e.pointerType === 'mouse') { this.mouse.cx = e.clientX; this.mouse.cy = e.clientY; this.mouse.active = true; this.aimSource = 'mouse'; this.press('Mouse' + e.button); }
       else {
         if (e.pointerType === 'touch' && !this._touched) { this._touched = true; if (this._touchArgs && !this._touchEl) this._touchSync(); }
-        this._fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x00: e.clientX, y00: e.clientY, t: this.clock, other: this._fingers.size > 0 }); this._pinchArm();   // (other: another finger was down: a second finger's tap)
+        this._fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); this._pinchArm();
         if (!this.touchFilter || this.touchFilter(e)) this._stickStart(e);
       }
       // the latest press that can still be a tap (one of _downs) holds the layout as drawn until its tap is read; it lets
@@ -9076,9 +9076,6 @@ class Input {
   /** how far a finger that is not the stick's dragged this step, in screen pixels [dx, dy], or null: a camera's look on a
    *  touch screen (the left thumb on the stick, the right one turning the view) */
   look() { return this._lookNow || null; }
-  /** [x, y] (screen pixels) in the step after a second finger tapped while another stayed down (the stick, a drag): a
-   *  puzzle's turn under one thumb while the other steers; else null */
-  secondTap() { return this._secTapAt || null; }
   /** true while the player plays by touch (lastDevice 'touch') and Settings, Touch assists is on (the default): the
    *  time for a game's touch assists (an attack or a shot by itself, the throttle held, aim nudged onto a target).
    *  Never true on a gamepad, keyboard or mouse, so an assist gated on it leaves their play as it is */
@@ -9232,7 +9229,7 @@ class Input {
     // the held layout let go (layoutDevice follows the device again): the step that read the press's tap gone, or no tap to
     // come from it (its press forgotten: a finger strayed, cancelled, a pinch, the page gone full screen)
     const Pr = this._press; if (Pr && (Pr.up ? Pr.out++ : !this._downs.has(Pr.id))) this._press = null;
-    this._panAt = this._gPan; this._swipeAt = this._gSwipe; this._stickAt = this._gStick; this._secTapAt = this._tap2nd; this._gPan = this._gSwipe = this._gStick = this._tap2nd = null;
+    this._panAt = this._gPan; this._swipeAt = this._gSwipe; this._stickAt = this._gStick; this._gPan = this._gSwipe = this._gStick = null;
     const da = this._dragAcc || (this._dragAcc = [0, 0]), k = this.screen.dpr / this.screen.S; this._drag = this.stickOn ? [da[0] * k, da[1] * k] : null; da[0] = da[1] = 0;
     const la = this._lookAcc; this._lookNow = la && (la[0] || la[1]) ? [la[0] * k, la[1] * k] : null; if (la) la[0] = la[1] = 0;
   }
@@ -9298,8 +9295,6 @@ class Input {
   // two fingers on the canvas: where each was as the second landed (a pinch is measured from there)
   _pinchArm() { this._pinching = false; if (this._fingers.size === 2) for (const f of this._fingers.values()) { f.x0 = f.x; f.y0 = f.y; } }
   _fingerUp(e) {
-    const f = this._fingers.get(e.pointerId);
-    if (f && f.other && !this._pinching && e.pointerId !== this.stickId && this.clock - f.t < .3 && Math.hypot(e.clientX - f.x00, e.clientY - f.y00) < 14) this._tap2nd = this.screenPoint(e.clientX, e.clientY);   // a second finger's quick tap (secondTap())
     if (this._fingers.delete(e.pointerId)) { if (this._fingers.size < 2) this._pinching = false; else this._pinchArm(); }
   }
   // a pinch: both fingers moving along the line between them, opposite ways (apart or together). A thumb on the stick
@@ -13331,8 +13326,6 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *    A lively body's head moves by itself (the reaction 'head' of sections 16c and 17g: new E.Platformer({ lively:
  *    true }), new E.Mover({ lively: true })): its rigState() carries a lookAt of its own. A lookAt of the game's wins
  *    (hero.rigState({ lookAt: coin })), and lookAt: null holds the head ahead.
- *    Write the key as an option ({ lookAt: thing }), or ask for a lively body: that is how a kit's build knows to keep
- *    this section.
  * ============================================================================= */
 const HEAD_YAW = 1.25, HEAD_UP = .7, HEAD_DOWN = .6, HEAD_W = 13;   // (the neck's limits, radians; the ease's rate, per second)
 // a spring with no overshoot, solved exactly (the same turn at any frame rate): [x, v] after dt on the way to t
@@ -16036,7 +16029,7 @@ HOOKS.pose = _movePose;
  *    carried body). A hit lets go of what the body held and held on to, and ends a trick, a roll, a dash and a chain
  *    of jumps. In water a hard hit only dazes it, and a spring it lands on throws it back onto its feet. The old call, knock(dir, speed, up, stun), is as it was: it always lands and leaves no
  *    mercy. The rig shows the flinch (hurt), the fall (down) and the get-up; the mercy time is the game's to draw:
- *    r.actor(..., { alpha: hero.mercy > 0 && (game.t * 12 & 1) ? .4 : 1 }). A game that puts the body somewhere
+ *    r.actor(..., { alpha: hero.mercy > 0 && (game.time * 12 & 1) ? .4 : 1 }). A game that puts the body somewhere
  *    else (a checkpoint) clears the knock itself: hero.downed = false; hero.mercy = 0.
  * ============================================================================= */
 Object.assign(Platformer.prototype, {
@@ -17387,7 +17380,7 @@ Object.assign(Mover.prototype, {
  *    part, on a carried body and in the hazard; { force: true } lands all the same (never on a carried body). Knocked
  *    off a ledge it falls as it ever does (fell, hurt, inHazard), and respawn() clears the knock. The rig shows the
  *    flinch (hurt) and the fall (down); the mercy time is the game's to draw: r.actor(..., { alpha: hero.mercy > 0 &&
- *    (game.t * 12 & 1) ? .4 : 1 }).
+ *    (game.time * 12 & 1) ? .4 : 1 }).
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // knock: see mover.knock
@@ -21576,7 +21569,7 @@ class GPULighting {
  *    frames. E.session.save() returns it as JSON; E.session.share() hands it to the phone's share sheet (or downloads
  *    it). node tools/replay.mjs session.json plays it back headless, frame by frame, and stops at the first checksum
  *    that differs; game.stateHash = () => [numbers] makes the checksum sharper. The engine's loop needs nothing else:
- *    the same frame times, inputs and seed give the same game (docs/DECISIONS.md, D12). Math.sin, cos, pow and the other
+ *    the same frame times, inputs and seed give the same game (D12). Math.sin, cos, pow and the other
  *    functions browsers may round differently are replaced by portable ones while recording and replaying, so a session
  *    from an iPhone's Safari replays in Chromium bit for bit (D15).
  *    While recording, GPU lighting stays off (it starts up on real time) and update/draw timings read 0 ms. A recording

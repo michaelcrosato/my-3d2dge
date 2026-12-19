@@ -57,40 +57,40 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 202 Views (projections); E.View: view
 - 229 Screen; game.screen
 - 251 Input; E.Input: input
-- 350 Pixel fonts
-- 362 Languages
-- 396 Lighting; game.lights
-- 415 Particles; E.Particles: game.particles
-- 436 Renderer; r
-- 484 Game; E.Game: game
-- 597 Standard features; settings, fullscreen
-- 614 10c. Boot
-- 619 10e. Paths; E.Path: path
-- 629 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 710 Blob rig; E.Blob: blob
-- 730 Tile map; E.TileMap: map
-- 795 Materials
-- 816 Flow field; E.FlowField: flow
-- 834 Texture helpers for floortex functions
-- 845 Platform map; E.PlatformMap: level
-- 879 Platformer; E.Platformer: hero
-- 935 Body; E.Body: body
-- 958 Actions; E.Action: action
-- 980 17c. Mover; E.Mover: mover
-- 1086 17d. Perception; E.Suspicion: suspicion
-- 1103 Bullets; E.Bullets: shots
-- 1123 Audio; game.audio
-- 1157 Backdrops; E.Backdrop: backdrop
-- 1165 21c. Props
-- 1170 21e. Shapes
-- 1182 Ui; E.Dialog: talk, E.Menu: menu
-- 1244 21d. Shell; E.Shell: shell
-- 1273 Gpu lighting (webgpu); game.gpu
-- 1294 Sessions
-- 1304 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1339 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1345 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1354 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 349 Pixel fonts
+- 361 Languages
+- 395 Lighting; game.lights
+- 414 Particles; E.Particles: game.particles
+- 435 Renderer; r
+- 483 Game; E.Game: game
+- 596 Standard features; settings, fullscreen
+- 613 10c. Boot
+- 618 10e. Paths; E.Path: path
+- 628 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 709 Blob rig; E.Blob: blob
+- 729 Tile map; E.TileMap: map
+- 794 Materials
+- 815 Flow field; E.FlowField: flow
+- 833 Texture helpers for floortex functions
+- 844 Platform map; E.PlatformMap: level
+- 878 Platformer; E.Platformer: hero
+- 934 Body; E.Body: body
+- 957 Actions; E.Action: action
+- 979 17c. Mover; E.Mover: mover
+- 1085 17d. Perception; E.Suspicion: suspicion
+- 1102 Bullets; E.Bullets: shots
+- 1122 Audio; game.audio
+- 1156 Backdrops; E.Backdrop: backdrop
+- 1164 21c. Props
+- 1169 21e. Shapes
+- 1181 Ui; E.Dialog: talk, E.Menu: menu
+- 1243 21d. Shell; E.Shell: shell
+- 1272 Gpu lighting (webgpu); game.gpu
+- 1293 Sessions
+- 1303 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1338 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1344 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1353 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -294,7 +294,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `input.resetBindings()` †: forget the player's bindings: every action back to its preset's codes
 - `input.rumble(strength = .5, seconds = .15)` †: shake the gamepad: strength 0..1 for seconds (scaled by rumbleScale; nothing where the controller can't). Returns true when it rumbled
 - `input.screenPoint(cx, cy)` †: browser client coords -> screen pixels [x, y] (the HUD's space, with no camera), or null without a canvas
-- `input.secondTap()` †: [x, y] (screen pixels) in the step after a second finger tapped while another stayed down (the stick, a drag): a puzzle's turn under one thumb while the other steers; else null
 - `input.setPointer(x, y)` †: put the pad's cursor at [x, y] in screen pixels (a game's cycling through hotspots)
 - `input.stopRumble()` †: stop a rumble now (pause, focus lost, unplugged)
 - `input.suppress(a)` †: Suppress a held action until the next tick (a HUD widget owns the pointer this step).

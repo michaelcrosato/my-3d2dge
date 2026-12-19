@@ -32,7 +32,7 @@ A handoff is one of three (D275): the 2D engine file (all-encompassing, or the b
 
 | File | For | Size |
 |---|---|---|
-| **`dist/my-3d2dge.js`** | **The 2D engine, all-encompassing**: the core and every module, readable, in one file whose header is its manual (the card, the index and the guide beside it in this repository: `API.md`, `API-INDEX.md`, `AI_GUIDE.md`). For a coding agent, and a game of any genre. | header ~2k tokens, whole file ~487k |
+| **`dist/my-3d2dge.js`** | **The 2D engine, all-encompassing**: the core and every module, readable, in one file; its header is an overview, its manuals the card, the index and the guide in this repository (`API.md`, `API-INDEX.md`, `AI_GUIDE.md`). For a coding agent, and a game of any genre. | header ~2k tokens, whole file ~487k |
 | **`dist/my-3d2dge-3d.js`** | **The 3D engine** (an ES module): a three.js and Rapier world under a game, its header the 3D manual with a complete game. It goes with `dist/my-3d2dge.js` (the 2D engine runs the game) and the two libraries it loads, `vendor/three-0.182.0/` and `vendor/rapier3d-simd-compat-0.19.3/`, at the paths its manual's page names: served, not opened from a disk (`docs/ENGINE-3D.md`). | the two libraries 3.3 MB |
 | **`dist/my-3d2dge-agent.js`** | **The bare-bones engine, for AI coding agents** (Claude Code, Codex, Cursor and the like). The [agent edition](#the-agent-edition-for-ai-coding-agents): the essential engine in one readable file whose header is the whole manual, with three complete example games. An agent reads the header and nothing else. | header ~10k tokens, whole file ~121k |
 | **`dist/kits/my-3d2dge-shooter.html`** | The 2D kit (no longer a handoff, D275: here until the owner moves it), for a chat model making a shoot-'em-up: the whole core minified, the API card and one slice (`shooter`). It is past a 200k context now (the controls standard its game plays to, D100, its languages, D83), so give it to a model that takes more, and nothing is held back to fit one (D252). Its API card keeps the genre playbook's rows and the modules of its own (D71), and it carries a small cut of the asset store of its own (`src/assets/sets/shooter.js`, about 690 tokens). | ~335k tokens |
@@ -290,7 +290,7 @@ The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIG
 ## Build and check
 
 ```
-npm install --no-package-lock     # once: Playwright, terser, acorn, gpt-tokenizer
+npm ci                            # once: Playwright, terser, acorn, gpt-tokenizer
 node tools/build.mjs              # writes examples/, dist/ (the kits, the engine files) and index.html, the play file
 npm run test:changed              # the suites a change can break (npm run test:which lists them; npm test runs them all)
 node tools/check.mjs dist/kits/my-3d2dge-shooter.html#shooter   # plays a page headless: errors, frame times, cheap-looking frames

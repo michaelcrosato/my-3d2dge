@@ -121,6 +121,9 @@ window.__cam = { game, get world() { return world; }, run(hz) {
   ahead.alive = false; steps(.05); out.dead = cam.lockOn === null; ahead.alive = true;
   cam.lock(hero, right); w.remove(right); steps(.05); out.gone = cam.lockOn === null;
   const far = mk(150, 92); cam.lock(hero, far, { range: 40 }); far.place(240, 20); steps(.05); out.far = cam.lockOn === null; cam.lockRange = 160;
+  // a thing with a block of its own (solid): a chest stops the hero, and lets him by once world.setSolid takes its block away
+  const chest = w.thing('chest', 160, 136, undefined, { solid: true }), walk = () => { hero.place(112, 136); for (let k = 0; k < hz; k++) { hero.vx = 90; hero.vy = 0; w.step(1 / hz); } return Math.round(hero.x); };
+  out.shut = walk(); w.setSolid(chest, false); out.open = walk();
   return out;
 } };
 </script></body></html>`;
@@ -391,6 +394,7 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
       if (r.next !== 2 || r.back !== 1) bad.push(`cycle went to ${r.next}, then ${r.back} (2 then 1: round the hero, never the hidden one)`);
       if (!(r.yaw < .25)) bad.push(`the chase camera faces ${r.yaw.toFixed(2)} radians off the line to the target`);
       if (!(r.strafe < .05)) bad.push(`a strafe along the line to the target: ${r.strafe.toFixed(2)} (0: square to it)`);
+      if (!(r.shut < 156 && r.open > 185)) bad.push(`a solid chest at 160: the hero walking at it from 112 got to ${r.shut} with its block, to ${r.open} without`);
       if (!r.dead || !r.gone || !r.far) bad.push(`the lock held a target that died (${!r.dead}), left (${!r.gone}) or went out of range (${!r.far})`);
       for (const b of bad) fail(`the camera's contracts at ${hz} Hz: ${b}`);
     }

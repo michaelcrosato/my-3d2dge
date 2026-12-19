@@ -146,7 +146,7 @@ for (const S of LABS.sections) {
     if (S.line) { const m = el('div', 'meta', '', card); el('span', 'step', String(i + 1), m); m.append((L.made ? 'Made ' + L.made : '') + (L.history ? (L.made ? ' · ' : '') + 'retired' : '')); }   // one line, in the order it was made
     if (L.added) el('div', 'meta', 'Added ' + L.added + ' · ' + age(L.added), card);
     if (L.question) el('p', 'q', L.question, card);
-    if (L.deviates) { const d = el('p', 'dev', '', card); el('b', '', 'Deviates: ', d); d.append(L.deviates); }   // a prototype's departure from DOCTRINE.md, in a line
+    if (L.deviates) { const d = el('p', 'dev', '', card); el('b', '', 'Deviates: ', d); d.append(L.deviates); }   // what a prototype does its own way, in a line
     if (temp && L.question) { const det = el('details', '', '', card); el('summary', '', 'What it is', det); el('p', '', L.what, det); }
     else el('p', '', L.what, card);
     if (L.look) { const d = el('p', 'q', '', card); el('b', '', 'Look for: ', d); d.append(L.look); }   // a check's question (the To check section)
