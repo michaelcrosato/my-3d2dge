@@ -320,10 +320,12 @@ function sheetClear(v) {
   }
   return [x0, y0, x1, y1];
 }
-/** each view of the sheet looks where the yard's one camera does, and he stands in the middle of what is clear of it */
+/** each view of the sheet looks at him, and he stands in the middle of what is clear of it. Where the yard's one camera
+ *  follows six tenths of his height, a view of the sheet follows all of it: a quarter of the screen is too low to
+ *  keep a jump off a hill's top in the picture otherwise, and a move judged is a move seen whole */
 function sheetCams(snap) {
   for (const v of game.viewports) {
-    const c = sheetClear(v); v.focus(mover.x, mover.y, 16 + Math.max(0, mover.z) * .6);
+    const c = sheetClear(v); v.focus(mover.x, mover.y, 16 + Math.max(0, mover.z));
     v.cam.offset = [Math.round((c[0] + c[2]) / 2 - v.x - v.w / 2), Math.round((c[1] + c[3]) / 2 - v.y - v.h / 2)]; v.cam.smooth = game.cam.smooth; if (snap) v.cam.snap = true;
   }
 }

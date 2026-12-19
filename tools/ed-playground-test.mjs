@@ -998,10 +998,12 @@ await open('playground/yard/wanderer/new/hills');
 const tools = () => ev(() => Object.assign({ ts: __ed.game.timeScale, views: __ed.game.viewports.map(v => v.view ? v.view.id : null), time: __ed.game.time, base: __ed.game.baseView.id, x: __ed.PG.inYard ? __ed.PG.inYard.mover.x : 0 }, __ed.PG.tools));
 const paced = async ms => { const a = await tools(); await page.keyboard.down('KeyD'); await page.waitForTimeout(ms); const b = await tools(); await page.keyboard.up('KeyD'); await page.waitForTimeout(150); return { dx: Math.abs(b.x - a.x), dt: b.time - a.time }; };
 await ev(() => { __ed.game.setView('topdown'); });
-// slow motion
-const full = await paced(600);
-await page.keyboard.press('Comma'); await page.waitForTimeout(120); let t = await tools(); const slowed = await paced(600);
-check(t.slow && Math.abs(t.ts - .3) < 1e-9 && slowed.dt > full.dt * .2 && slowed.dt < full.dt * .45, `the comma is slow motion: the game goes at three tenths of its speed (${slowed.dt.toFixed(3)} s of it in the time ${full.dt.toFixed(3)} s took)`);
+// slow motion (a dozen of the game's steps run at once and counted, by its own clock: a busy machine's frames change
+// nothing of it)
+const aStep = () => ev(() => { const g = __ed.game, t0 = g.time, n = g.advance(12 / 120); return n ? (g.time - t0) / n * 120 : -1; });
+const full = await aStep();
+await page.keyboard.press('Comma'); await page.waitForTimeout(120); let t = await tools(); const slowed = await aStep();
+check(t.slow && Math.abs(t.ts - .3) < 1e-9 && Math.abs(full - 1) < 1e-6 && Math.abs(slowed - .3) < 1e-6, `the comma is slow motion: the game goes at three tenths of its speed (a step is ${slowed.toFixed(3)} of a step's time, where it was ${full.toFixed(3)})`);
 await shot('15-slow');
 await page.keyboard.press('Comma'); await page.waitForTimeout(120); t = await tools();
 check(!t.slow && t.ts === 1, 'and again, its own speed');
@@ -1040,7 +1042,9 @@ await page.waitForFunction(() => __ed.ED.mode === 'playground' && !__ed.UI.isOpe
 await page.waitForTimeout(400); t = await tools();
 check(t.slow && Math.abs(t.ts - .3) < 1e-9 && t.sheet && t.views.length === 4 && !t.held, 'START OVER keeps the slow motion and the sheet');
 // the game version has no sheet; the side course has the slow motion and the step
-await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'game', null, 'the game version, from the sheet'); await page.waitForTimeout(200); t = await tools();
+// (the place comes in on the game's own fade, three times as long in slow motion, and takes no key until it is over: G is pressed until it is taken)
+for (let i = 0; i < 8 && await ev(() => __ed.PG.state().version !== 'game'); i++) { await page.keyboard.press('KeyG'); await page.waitForFunction(() => __ed.PG.state().version === 'game', null, { timeout: 2500, polling: 50 }).catch(() => {}); }
+await until(() => __ed.PG.state().version === 'game', null, 'the game version, from the sheet'); await page.waitForTimeout(200); t = await tools();
 check(!t.sheet && t.views.length === 0 && t.slow, 'the game version is one screen: the sheet is the new version\'s (the slow motion stays)');
 await page.keyboard.press('Slash'); await page.waitForTimeout(200); t = await tools(); check(!t.sheet && t.views.length === 0, 'and the slash gives none there');
 await page.keyboard.press('Period'); await page.waitForTimeout(200); const g0 = await ev(() => [__ed.ED.hero.x, __ed.ED.hero.y, __ed.game.time]); await hold('KeyD', 300); const g1 = await ev(() => [__ed.ED.hero.x, __ed.ED.hero.y, __ed.game.time]);
