@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.7 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 536. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 538 to 917 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 919.
+1. Read the manual, the API card, whole: lines 13 to 538. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 540 to 919 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 921.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -392,6 +392,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `stumble: true` | a curb met at a sprint, a hard landing on the move or the game's `trip()` pitches it forward, and the run goes on | `stumbling`, `stumbled`, `trip(from)` | 19d |
 | `hotGround: true` (or its floor tags) | on a floor that hurts its feet it hops from foot to foot; on fire (`burning`, the game's to set) it cannot stand still | `hotFoot`, `stung`, `burning` | 19e |
 | `breakfall: true` | thrown down by a hard hit, a jump or roll press as it comes down turns the landing into a roll back onto its feet | `breakfell`, `breakfallTime` | 19f |
+| `hitSides: true` | a hit is a flinch, a stagger or a knockdown by its `weight` (`knock(from, { weight: .3 })`); it keeps its facing, thrown away from the side it was hit on, and the figure is told the side and the weight | | 19g |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -416,6 +417,7 @@ Built in: coyote time, jump buffering, a jump as high as the button is held, slo
 | `gripSlip: true`, `kickOff: true` | as the Mover's: a hand slips before the hold fails, and a kick off a hang is named | `slipHand` | 16g |
 | `plunge: true` | as the Mover's, in its map's water | `plunging`, `flopped` | 19c |
 | `breakfall: true` | as the Mover's: a jump or dash press as a knockdown lands is a roll back onto its feet | `breakfell`, `breakfallTime` | 16h |
+| `hitSides: true` | as the Mover's: a hit by its weight, and no turn to the blow | | 16i |
 
 Calls on every Platformer: `knock(from, o)`, `stomp(thing)`, `twirl()` and `twirlHit(thing)` as the Mover's (16d, 16e, 16f); `swingFrom(x, z)` swings it from a point (16c).
 
@@ -918,92 +920,94 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1033 1. MATH
-  1264 1b. MORE EASINGS
-  1285 1c. ADVICE
-  1346 2. PIXEL PRIMITIVES
-  1495 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1548 3. VIEWS (projections)
-  1644 4. SCREEN
-  1756 5. INPUT
-  2601 6. PIXEL FONTS
-  2780 6b. LANGUAGES
-  3069 7. LIGHTING
-  3178 8. PARTICLES
-  3294 9. RENDERER
-  3873 10. GAME
-  4653 10b. STANDARD FEATURES
-  4868 10c. BOOT
-  5020 10e. PATHS
-  5074 10i. CAMERA WINDOW AND FRAMING
-  5101 10j. PLAYERS AND SPLIT SCREEN
-  5269 10l. MORE INPUT
-  5331 11. HUMANOID RIG
-  6759 11b. HEAD TURN
-  6849 11c. ACTIONS
-  7175 11d. CARRY
-  7265 12. BLOB RIG
-  7365 13. TILE MAP
-  8074 13c. SLOPES
-  8201 13d. GRIP
-  8218 13b. MATERIALS
-  8484 14. FLOW FIELD
-  8629 15. TEXTURE HELPERS for floorTex functions
-  8692 16. PLATFORM MAP
-  9119 16b. PLATFORMER
-  9323 16c. TRAVERSAL
- 10102 16d. PLATFORMER HITS
- 10177 16e. PLATFORMER STOMPS
- 10232 16f. PLATFORMER TWIRL
- 10368 16g. PLATFORMER SLIPPING GRIP
- 10407 16h. PLATFORMER BREAKFALL
- 10456 17. BODY
- 10524 17b. ACTIONS
- 10673 17c. MOVER
- 11246 17e. MOVER ACROBATICS
- 11411 17f. MOVER HANDS
- 11516 17g. MOVER REACTIONS
- 11633 17h. MOVER HITS
- 11701 17i. MOVER SWIMMING
- 11799 17j. MOVER LEDGES
- 11929 17k. MOVER STOMPS
- 11993 17l. MOVER TWIRL
- 12050 17m. MOVER SHOVES
- 12162 17n. MOVER SWING
- 12305 17o. MOVER POLES
- 12483 17p. MOVER RAILS
- 12638 17q. MOVER ANALOG
- 12774 17r. MOVER JUMP BY THE BUTTON
- 12804 17s. MOVER BONK
- 12873 17t. MOVER AIR STEERING
- 12926 17u. MOVER LANDING BY SPEED
- 12961 17v. MOVER OFF AN EDGE
- 12984 17w. MOVER ON A SLOPE
- 13000 17x. MOVER DOWNHILL SLIDE
- 13084 17y. MOVER TRACTION
- 13138 17z. MOVER BRACING
- 13176 19. MOVER SLIPPING GRIP
- 13221 19b. MOVER LADDERS
- 13404 19c. PLUNGE
- 13473 19d. MOVER STUMBLE
- 13553 19e. MOVER HOT GROUND
- 13619 19f. MOVER BREAKFALL
- 13653 17d. PERCEPTION
- 13718 18. BULLETS
- 13798 20. AUDIO
- 14198 21b. BACKDROPS
- 14356 21c. PROPS
- 14493 21e. SHAPES
- 15038 21g. SOLID SHAPES
- 15196 21f. THE CORE LIBRARY
- 15264 21. UI
- 15832 21d. SHELL
- 16572 22. GPU LIGHTING (WebGPU)
- 16914 23. SESSIONS
- 17362 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 17603 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 17917 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 18531 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1037 1. MATH
+  1268 1b. MORE EASINGS
+  1289 1c. ADVICE
+  1350 2. PIXEL PRIMITIVES
+  1499 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1552 3. VIEWS (projections)
+  1648 4. SCREEN
+  1760 5. INPUT
+  2605 6. PIXEL FONTS
+  2784 6b. LANGUAGES
+  3073 7. LIGHTING
+  3182 8. PARTICLES
+  3298 9. RENDERER
+  3877 10. GAME
+  4657 10b. STANDARD FEATURES
+  4872 10c. BOOT
+  5024 10e. PATHS
+  5078 10i. CAMERA WINDOW AND FRAMING
+  5105 10j. PLAYERS AND SPLIT SCREEN
+  5273 10l. MORE INPUT
+  5335 11. HUMANOID RIG
+  6763 11b. HEAD TURN
+  6853 11c. ACTIONS
+  7179 11d. CARRY
+  7269 12. BLOB RIG
+  7369 13. TILE MAP
+  8078 13c. SLOPES
+  8205 13d. GRIP
+  8222 13b. MATERIALS
+  8488 14. FLOW FIELD
+  8633 15. TEXTURE HELPERS for floorTex functions
+  8696 16. PLATFORM MAP
+  9123 16b. PLATFORMER
+  9327 16c. TRAVERSAL
+ 10106 16d. PLATFORMER HITS
+ 10183 16e. PLATFORMER STOMPS
+ 10238 16f. PLATFORMER TWIRL
+ 10374 16g. PLATFORMER SLIPPING GRIP
+ 10413 16h. PLATFORMER BREAKFALL
+ 10462 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 10486 17. BODY
+ 10554 17b. ACTIONS
+ 10703 17c. MOVER
+ 11277 17e. MOVER ACROBATICS
+ 11442 17f. MOVER HANDS
+ 11547 17g. MOVER REACTIONS
+ 11664 17h. MOVER HITS
+ 11735 17i. MOVER SWIMMING
+ 11833 17j. MOVER LEDGES
+ 11963 17k. MOVER STOMPS
+ 12027 17l. MOVER TWIRL
+ 12084 17m. MOVER SHOVES
+ 12196 17n. MOVER SWING
+ 12339 17o. MOVER POLES
+ 12517 17p. MOVER RAILS
+ 12672 17q. MOVER ANALOG
+ 12808 17r. MOVER JUMP BY THE BUTTON
+ 12838 17s. MOVER BONK
+ 12907 17t. MOVER AIR STEERING
+ 12960 17u. MOVER LANDING BY SPEED
+ 12995 17v. MOVER OFF AN EDGE
+ 13018 17w. MOVER ON A SLOPE
+ 13034 17x. MOVER DOWNHILL SLIDE
+ 13118 17y. MOVER TRACTION
+ 13172 17z. MOVER BRACING
+ 13210 19. MOVER SLIPPING GRIP
+ 13255 19b. MOVER LADDERS
+ 13438 19c. PLUNGE
+ 13507 19d. MOVER STUMBLE
+ 13587 19e. MOVER HOT GROUND
+ 13653 19f. MOVER BREAKFALL
+ 13687 19g. MOVER HITS BY SIDE AND WEIGHT
+ 13732 17d. PERCEPTION
+ 13797 18. BULLETS
+ 13877 20. AUDIO
+ 14277 21b. BACKDROPS
+ 14435 21c. PROPS
+ 14572 21e. SHAPES
+ 15117 21g. SOLID SHAPES
+ 15275 21f. THE CORE LIBRARY
+ 15343 21. UI
+ 15911 21d. SHELL
+ 16651 22. GPU LIGHTING (WebGPU)
+ 16993 23. SESSIONS
+ 17441 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 17682 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 17996 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 18610 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -9253,7 +9257,7 @@ class Platformer {
     return null;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(), this.plunging && this.swimming && this._pgRig && this._pgRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), this._bfU > 0 && this._bfRig && this._bfRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; going into the water: 19c; a hand off its hold, a kick off a hang: 16g; a breakfall's roll: 16h)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this._twF > 0 && !this._twNo() && { spin: this._twDir * this._twO }, this.rungs > 0 && this.climbing && !this.onRope && this._ldRig && this._ldRig(), this.plunging && this.swimming && this._pgRig && this._pgRig(), (this.slipHand || this._koT > 0) && this._gsRig && this._gsRig(), this._bfU > 0 && this._bfRig && this._bfRig(), this.hitSides && (this.downed || (this.stun > 0 && this._knS)) && this._hwRig && this._hwRig(), extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f; its ladder's rungs: 19b; going into the water: 19c; a hand off its hold, a kick off a hang: 16g; a breakfall's roll: 16h; a hit's side and weight: 16i)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -10118,6 +10122,7 @@ HOOKS.pose = _movePose;
 Object.assign(Platformer.prototype, {
   // knock(from, o): see hero.knock
   _knHit(from, o) {
+    if (this.hitSides && this._hwOf) o = this._hwOf(o);   // (a hit by its weight, and no turn to the blow: section 16i)
     if (this.heldBy || (!o.force && this.invulnerable)) return false;
     if (this.gripSlip && this._gsMiss && !o.down && !o.force && this._gsHeld() && this._gsMiss(true)) return true;   // (holding on, a first hit is a slipped grip: section 16g)
     let d = typeof from === 'number' ? Math.sign(from) : from && from.x !== undefined ? Math.sign(this.x - from.x) : 0;
@@ -10128,6 +10133,7 @@ Object.assign(Platformer.prototype, {
     this.vx = d * (o.speed !== undefined ? o.speed : hard ? 150 : 130); this.vz = o.up !== undefined ? o.up : hard ? 200 : 170;
     this.climbing = false; this.dashing = 0; this._cut = true;
     if (o.turn !== false) this.facing = -d;
+    if (this.hitSides && this._hwSet) this._hwSet(d > 0 ? Math.PI : 0, o);   // (where the blow came from, and its weight: section 16i)
     this.stun = hard ? 0 : o.stun !== undefined ? o.stun : .3; this._knS = !hard; this.downed = hard; this.mercy = o.mercy !== undefined ? o.mercy : .6;
     this._knL = o.lie !== undefined ? o.lie : .35; this._knU = 0; this._knQ = false;
     if (this.breakfall) { this._bfP = undefined; this._bfU = 0; }   // (a new fall, a new try at a breakfall: section 16h)
@@ -10450,6 +10456,30 @@ Object.assign(Platformer.prototype, {
   },
   // the rig's state through the roll
   _bfRig() { return { flip: Math.min(1, this._bfU), air: false }; }
+});
+
+/* =============================================================================
+ * 16i. PLATFORMER HITS BY SIDE AND WEIGHT  the side views' body takes a hit by its weight and on the side it came
+ *    from, as the ground views' does (section 19g, by the same names). new E.Platformer({ hitSides: true }) has it;
+ *    without it a hit is the shove and the flinch, or the knockdown, it was (section 16d).
+ *      the weight   knock(from, { weight }): 0 to 1, or 'flinch' (.3), 'stagger' (.6), 'down' (1). Up to .45 a flinch:
+ *                   a short shove on its feet, no hop (speed 65, stun .15 s at .3). Up to .85 a stagger: the shove
+ *                   and the hop it had (130 and 170, .3 s, at .6). From .85 off its feet: thrown down (150 and 200 at
+ *                   1), as { down: true } is. A hit with no weight is a stagger, and { down: true } is 1. What a
+ *                   hit is given itself (speed, up, stun) stands.
+ *      the side     it keeps the way it faces ({ turn: true }: to the blow, as it did), thrown away from the side it
+ *                   was hit on.
+ *    While it is hurt or down the rig's state says hitFrom, where the blow came from, from the way it faces (0: from
+ *    in front; pi: from behind), and hitK, its weight.
+ *    In a section of its own: a copy whose game never writes hitSides can drop it.
+ * ============================================================================= */
+Object.assign(Platformer.prototype, {
+  // a hit's options by its weight (knock's): what it was not given itself
+  _hwOf(o) { return _hitBy(o, 130, 170, 150, 200); },
+  // the hit has landed (knock's; from: where it came from, an angle on the ground)
+  _hwSet(from, o) { this._hwF = from; this._hwK = o._w; },
+  // the rig's words while it is hurt or down: the side from the way it faces, the weight
+  _hwRig() { return this._hwK > 0 ? { hitFrom: (this._hwF === 0) === (this.facing > 0) ? 0 : Math.PI, hitK: this._hwK } : null; }
 });
 
 /* =============================================================================
@@ -11216,6 +11246,7 @@ class Mover extends Body {
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
     if (this.stumbling > 0 && this._stRig) extra = Object.assign(this._stRig(), extra);   // (catching a stumble: section 19d)
+    if (this.hitSides && (this.stun > 0 || this.downed) && this._hwRig) extra = Object.assign(this._hwRig(), extra);   // (hurt or down: the side the blow came from, and its weight: section 19g)
     if (this.hotGround && (this.hotFoot || this.burning) && this._htRig) extra = Object.assign(this._htRig(), extra);   // (a foot snatched up off hot ground; on fire: section 19e)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
     if (this.brace && this.bracing > .02 && this._brRig) extra = Object.assign(this._brRig(), extra);   // (braced against the floor it rides: section 17z)
@@ -11649,6 +11680,7 @@ Object.assign(Mover.prototype, {
 Object.assign(Mover.prototype, {
   // knock: see mover.knock
   _knHit(from, o) {
+    if (this.hitSides && this._hwOf) o = this._hwOf(o);   // (a hit by its weight, and no turn to the blow: section 19g)
     if (this.heldBy || (!o.force && (this.invulnerable || this.inHazard))) return false;
     if (this.gripSlip && this._gsMiss && !o.down && !o.force && this._gsHeld() && this._gsMiss(true)) return true;   // (holding on, a first hit is a slipped grip: section 19)
     let dx = 0, dy = 0;
@@ -11658,6 +11690,7 @@ Object.assign(Mover.prototype, {
     let d = Math.hypot(dx, dy);
     if (!(d > 1e-6)) { dx = -Math.cos(this.facing); dy = -Math.sin(this.facing); d = 1; }   // (from where it stands, or from nowhere: straight back)
     dx /= d; dy /= d;
+    if (this.hitSides && this._hwTrip && this._hwTrip(dx, dy, o)) return true;   // (a light hit on a running body is a stumble: section 19g)
     const wet = !!this.swimming, hard = !!o.down && !wet, sp = o.speed !== undefined ? o.speed : hard ? 120 : 90, up = wet ? 0 : o.up !== undefined ? o.up : hard ? 130 : 80;   // (afloat: no hop and no fall onto its back, a flinch in the water)
     const pk = this.onGround || this.action || this.wall || this.gliding ? this.z : Math.max(this._peak, this.z);   // (a hit in a fall takes nothing off the fall)
     if (this.action) { this._letGo(); if (this.z > (this.groundZ || 0) + .5) this.onGround = false; }
@@ -11667,6 +11700,7 @@ Object.assign(Mover.prototype, {
     this.wall = this.hanging = this.onPole = this.onRail = this.onLadder = this.bonking = null; this.gliding = this.crouch = this.sprinting = this._leap = false; this._jb = this._coy = 0;
     this.vx = dx * sp; this.vy = dy * sp; this.vz = up; if (up > 0) this.onGround = false; this._peak = pk;
     if (o.turn !== false) this.facing = Math.atan2(-dy, -dx);
+    if (this.hitSides && this._hwSet) this._hwSet(Math.atan2(-dy, -dx), o);   // (where the blow came from, and its weight: section 19g)
     this.stun = hard ? 0 : o.stun !== undefined ? o.stun : .3; this.downed = hard; this.mercy = o.mercy !== undefined ? o.mercy : .6;
     this._knL = o.lie !== undefined ? o.lie : .35; this._knUp = null; this._knQ = false;
     if (this.breakfall) this._bfP = this._bfD = undefined;   // (a new fall, a new try at a breakfall: section 19f)
@@ -13647,6 +13681,51 @@ Object.assign(Mover.prototype, {
     this._bfA = this.play('roll', { dir, dist: asked || st ? 34 : Math.max(20, Math.min(40, sp * .35)), map });   // (_bfA: the roll the mercy time waits out)
     return true;
   }
+});
+
+/* =============================================================================
+ * 19g. MOVER HITS BY SIDE AND WEIGHT  the ground views' body takes a hit by its weight and on the side it came from:
+ *    from a flinch to a stagger to a knockdown, thrown away from the side it was hit on. new E.Mover({ hitSides:
+ *    true }) has it; without it a hit is the shove and the flinch, or the knockdown, it was (section 17h).
+ *      the weight   knock(from, { weight }): 0 to 1, or 'flinch' (.3), 'stagger' (.6), 'down' (1). Up to .45 a flinch:
+ *                   a short shove on its feet, no hop (speed 45, stun .15 s at .3). Up to .85 a stagger: the shove
+ *                   and the hop it had (90 and 80, .3 s, at .6). From .85 off its feet: thrown down (120 and 130 at
+ *                   1), as { down: true } is. A hit with no weight is a stagger, and { down: true } is 1. What a
+ *                   hit is given itself (speed, up, stun) stands.
+ *      the side     it keeps the way it faces ({ turn: true }: to the blow, as it did), so a blow from behind throws
+ *                   it forward and one from its left to its right.
+ *      a stumble    with stumble (section 19d), a flinch that meets it running on the ground is a stumble the way of
+ *                   the blow: knock answers true, the mercy time runs, and there is no stun.
+ *    While it is hurt or down, the get-up included, the rig's state says hitFrom, where the blow came from, from the
+ *    way it faces (0: from in front; + toward its right hand; pi: from behind), and hitK, its weight. They are the
+ *    figure's: the game threw the hit and knows both.
+ *    In a section of its own: a copy whose game never writes hitSides can drop it.
+ * ============================================================================= */
+// a hit's options by its weight (o.weight: 0 to 1, or a name; none: a stagger, or with down: true off its feet), for
+// either body: what the hit was not given itself. k, u: a stagger's shove and hop (a weight of .6); K, U: a
+// knockdown's (a weight of 1). _w is the weight
+const _hitBy = (o, k, u, K, U) => {
+  const W = o.weight, w = clamp(typeof W === 'number' ? W : W === 'flinch' ? .3 : W === 'down' ? 1 : W === 'stagger' ? .6 : o.down ? 1 : .6, .05, 1), hard = o.down !== undefined ? !!o.down : w >= .85;
+  const n = Object.assign({}, o, { down: hard, turn: o.turn === true, _w: hard ? Math.max(w, .85) : Math.min(w, .84) });
+  if (o.speed === undefined) n.speed = hard ? K * n._w : k * (n._w / .6);
+  if (o.up === undefined) n.up = hard ? U * n._w : n._w <= .45 ? 0 : u * (n._w / .6);
+  if (o.stun === undefined && !hard) n.stun = .5 * n._w;
+  return n;
+};
+Object.assign(Mover.prototype, {
+  // a hit's options by its weight (knock's): what it was not given itself
+  _hwOf(o) { return _hitBy(o, 90, 80, 120, 130); },
+  // a flinch that meets it running (knock's; dx, dy: the way it is thrown): true where it is a stumble instead
+  _hwTrip(dx, dy, o) {
+    if (!(o._w <= .45) || o.force || !this.stumble || !this._stTrip || this.swimming || !this.onGround || Math.hypot(this.vx, this.vy) < this.run * .6) return false;
+    if (!this._stTrip([dx, dy], { speed: o.speed })) return false;
+    this.mercy = o.mercy !== undefined ? o.mercy : .6; this._hwSet(Math.atan2(-dy, -dx), o);
+    return true;
+  },
+  // the hit has landed (knock's; from: where it came from, an angle on the ground)
+  _hwSet(from, o) { this._hwF = from; this._hwK = o._w < .85 || !this.swimming ? o._w : .84; },   // (afloat nothing throws it down: a stagger)
+  // the rig's words while it is hurt or down (rigState's): the side from the way it faces, the weight
+  _hwRig() { return this._hwK > 0 ? { hitFrom: angDiff(this.facing, this._hwF), hitK: this._hwK } : {}; }
 });
 
 /* =============================================================================
