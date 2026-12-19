@@ -3082,8 +3082,8 @@ class Game {
   /** the players: [game.input (player 1), ...the ones who joined (game.allowJoin, game.addPlayer: section 10j)]; each an
    *  input with player (1..4), name ('P1'), color (E.PLAYER_COLORS) and device. A game of one: [game.input] */
   get players() { if (!this._players) { const I = this.input; Object.assign(I, { player: 1, name: 'P1', color: E.PLAYER_COLORS[0] }); this._players = [I]; } return this._players; }
-  /** a split screen's viewports ({ i, x, y, w, h, cam, focus(x, y, z), follow(target, { z }): game.splitScreen), or []
-   *  on one screen */
+  /** a split screen's viewports ({ i, x, y, w, h, cam, view, focus(x, y, z), follow(target, { z }): game.splitScreen;
+   *  view: its own, where the split gave it one, or null), or [] on one screen */
   get viewports() { return this._split ? this._split.vps : []; }
   _camera() { const s = this.scene, c = s && s.camera; return (c && typeof c === 'object' ? c : null) || this.o.camera || null; }   // (a method named camera() is no camera: sceneField warns)
   _zoomStart() { const c = this._camera(); if (!c) return 1; return clamp(+(this.upright && c.tall !== undefined ? c.tall : c.start) || 1, .5, 3); }
@@ -3218,16 +3218,19 @@ class Game {
     f.innerHTML = cornerIcon(fs.on ? CORNER_ICONS.exit : CORNER_ICONS.full); f.setAttribute('aria-label', fs.on ? 'Leave full screen' : 'Full screen'); f.title = f.getAttribute('aria-label');
   }
   _applyView() {
-    const b = this.baseView, z = this.zoom || 1, y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
-    if (z === 1 && !y) this.view = b;
-    else {
-      const key = b.id + ':' + b.yawDeg + ':' + b.pitchDeg + ':' + b.scale + ':' + b.zBoost + ':' + z + ':' + y, vc = this._vc || (this._vc = new Map());
-      let v = vc.get(key);
-      if (!v) { v = new View(b.id, b.label, b.yawDeg + y, b.pitchDeg, b.scale * z, b.zBoost); v.zoom = z; vc.set(key, v); }
-      this.view = v;
-    }
+    this.view = this._viewOf(this.baseView);
     this.cam.snap = true;
     for (const f of this._viewListeners) f(this.view);
+  }
+  /** view b with the camera's zoom and turn on it, as game.view has the chosen one (and a split screen's viewport its
+   *  own: splitScreen's views) */
+  _viewOf(b) {
+    const z = this.zoom || 1, y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
+    if (z === 1 && !y) return b;
+    const key = b.id + ':' + b.yawDeg + ':' + b.pitchDeg + ':' + b.scale + ':' + b.zBoost + ':' + z + ':' + y, vc = this._vc || (this._vc = new Map());
+    let v = vc.get(key);
+    if (!v) { v = new View(b.id, b.label, b.yawDeg + y, b.pitchDeg, b.scale * z, b.zBoost); v.zoom = z; vc.set(key, v); }
+    return v;
   }
   /** cycle through game.views (or every view): bind it to a key for players who like to switch */
   nextView(dir = 1) { const list = this.views || E.VIEW_ORDER, i = list.indexOf(this.baseView.id); this.setView(list[((i + dir) % list.length + list.length) % list.length]); }
@@ -3268,8 +3271,14 @@ class Game {
    */
   follow(target, o = {}) { this._follow = target ? { target, z: o.z === undefined ? 16 : o.z, lead: o.lead || 0 } : null; this.cam.snap = true; }
   /** the mouse's point on the ground: [x, y] in world units (an array, not { x, y }), or null with no mouse over the
-   *  canvas */
-  mouseGround() { const m = this.input.mouseScreen(); return m ? this.view.toGround(m[0], m[1]) : null; }
+   *  canvas. On a split screen whose viewports have views of their own (splitScreen's views): through the viewport
+   *  the pointer is over, by its camera and its view; null between two */
+  mouseGround() {
+    const m = this.input.mouseScreen(), S = this._split; if (!m) return null;
+    if (!S || !S.vps.some(v => v.view)) return this.view.toGround(m[0], m[1]);
+    const sc = this.screen, x = m[0] - sc.ix, y = m[1] - sc.iy, v = S.vps.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+    return v && v.cam.x !== undefined ? _vpView(this, v, () => this.view.toGround(x - v.x + Math.floor(v.cam.x), y - v.y + Math.floor(v.cam.y))) : null;
+  }
   /** where the player aims from a body on the ground ({ x, y }): an angle in radians, or null while nothing aims. The
    *  right stick while it is pushed (through the view: up on the stick is up the screen), else the mouse where it was
    *  the last to aim (from the body to the point under it). o: dead (3: a pointer nearer the body than this many world
@@ -4065,7 +4074,9 @@ Game.prototype._camAim = function (tx, ty) {
  *    number), name ('P2') and color. A pause says who paused, a lost controller names its player, the Controls screen
  *    has a page each. game.splitScreen(n, { layout, follow }): two to four viewports, each its own camera (viewport.follow,
  *    viewport.focus), the scene drawn once in each (r.viewport says which: { i, x, y, w, h }) and scene.hud(r) once over
- *    the whole screen; GPU lighting off while split. A scene's start ends a split.
+ *    the whole screen; GPU lighting off while split. A scene's start ends a split. With views: ['iso', 'topdown', ...]
+ *    each viewport has a view of its own too: one scene in two to four views at once, to judge a move by (the
+ *    playground's sheet), or a map beside the play.
  * ============================================================================= */
 const KEY_HALVES = {   // each half's moves, its buttons in order (the preset's other actions take them in turn) and its menu keys
   left: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], buttons: [['KeyF'], ['KeyG'], ['KeyH'], ['KeyR'], ['KeyT'], ['KeyY'], ['KeyV'], ['KeyB']], start: ['Digit1'], pause: ['Escape', 'Digit1'], confirm: ['KeyF'], cancel: ['KeyG'] },
@@ -4132,22 +4143,35 @@ Game.prototype.removePlayer = function (p) {
   _pClaim(this);
 };
 /** split the screen into n viewports (2 to 4; 0 or 1: one screen again), o: { layout: 'auto' (side by side on a wide
- *  screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1 } */
+ *  screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1,
+ *  views: [a view for each viewport: an id of E.VIEWS or a View; a hole, or no list: the game's own] }. With views the
+ *  one scene is seen in two to four views at once, each with the camera's zoom and turn on it: viewport.view is the
+ *  chosen one (null: the game's), and game.view is the viewport's own while its camera is worked out and while it is
+ *  drawn, so a scene draws by r.view as ever. The moves still go by the game's own view (setView) */
 Game.prototype.splitScreen = function (n, o = {}) {
   if (!(n >= 2)) { this._split = null; return this; }
   const prev = this._split, vps = Array.from({ length: Math.min(4, n) }, (_, i) => (prev && prev.vps[i]) || _vp(i));
   this._split = { layout: o.layout || 'auto', gap: o.gap === undefined ? 1 : o.gap, vps };
+  vps.forEach((v, i) => { const w = (o.views && o.views[i] && this._view(o.views[i])) || null; if (w !== v.view) { v.view = w; v.cam.snap = true; } });
   if (o.follow) o.follow.forEach((t, i) => vps[i] && vps[i].follow(t, o));
   _vpLayout(this); return this;
 };
-// a viewport: where it is on the screen, and its camera (as game.cam: a focus it eases to, the bounds of game.cam)
+// a viewport: where it is on the screen, and its camera (as game.cam: a focus it eases to, the bounds of game.cam, and
+// cam.offset, [x, y] pixels the focus stands off the viewport's middle: none unless a game sets one)
 function _vp(i) {
-  const v = { i, x: 0, y: 0, w: 0, h: 0, target: null, z: 16, cam: { tx: 0, ty: 0, tz: 0, x: undefined, y: 0, vx: 0, vy: 0, smooth: .12, snap: true, bounds: null } };
+  const v = { i, x: 0, y: 0, w: 0, h: 0, target: null, z: 16, view: null, cam: { tx: 0, ty: 0, tz: 0, x: undefined, y: 0, vx: 0, vy: 0, smooth: .12, snap: true, bounds: null } };
   /** look at a world point */
   v.focus = (x, y, z = 0) => { v.target = null; Object.assign(v.cam, { tx: x, ty: y, tz: z }); };
   /** keep the camera on an object ({ x, y, z }); o.z: the height looked at (16) */
   v.follow = (t, o = {}) => { v.target = t || null; if (o.z !== undefined) v.z = o.z; v.cam.snap = true; };
   return v;
+}
+// a viewport's own view in the game's place while f runs (its camera worked out, its picture drawn, the pointer's
+// ground asked for), then the game's again: nothing hears of it (onView), as nothing was chosen
+function _vpView(game, v, f) {
+  if (!v.view) return f();
+  const was = game.view, base = game.baseView; game.baseView = v.view; game.view = game._viewOf(v.view);
+  try { return f(); } finally { game.view = was; game.baseView = base; }
 }
 function _vpLayout(game) {
   const S = game._split, n = S.vps.length, W = game.screen.W, H = game.screen.H, g = S.gap;
@@ -4160,8 +4184,8 @@ function _vpLayout(game) {
 }
 function _vpCam(game, v, dt) {   // (game.cam's rules in the viewport's size: centred on its focus, inside the bounds, eased)
   const c = v.cam, t = v.target; if (t) { c.tx = t.x; c.ty = t.y || 0; c.tz = (t.z || 0) + v.z; }
-  const [sx, sy] = game.view.p(c.tx, c.ty, c.tz), bf = c.bounds || game.cam.bounds, b = bf && bf(game.view);
-  let tx = sx - v.w / 2, ty = sy - v.h / 2;
+  const [sx, sy] = game.view.p(c.tx, c.ty, c.tz), bf = c.bounds || game.cam.bounds, b = bf && bf(game.view), off = c.offset;
+  let tx = sx - v.w / 2 - (off ? off[0] : 0), ty = sy - v.h / 2 - (off ? off[1] : 0);   // (offset: [x, y] pixels its focus stands off the viewport's middle, as game.cam.offset)
   if (b) { tx = b.x1 - b.x0 < v.w ? (b.x0 + b.x1 - v.w) / 2 : clamp(tx, b.x0, b.x1 - v.w); ty = b.y1 - b.y0 < v.h ? (b.y0 + b.y1 - v.h) / 2 : clamp(ty, b.y0, b.y1 - v.h); }
   if (c.snap || c.x === undefined || !(c.smooth > 0)) { c.x = tx; c.y = ty; c.vx = c.vy = 0; c.snap = false; return; }
   [c.x, c.vx] = smoothDamp(c.x, tx, c.vx, c.smooth, dt); [c.y, c.vy] = smoothDamp(c.y, ty, c.vy, c.smooth, dt);
@@ -4191,18 +4215,20 @@ HOOKS.enter.push(game => {   // a scene's start: the others take its keys too (a
   const I = P[0]; if (I.half && game.scene && game.scene.input) { I._full = I.preset; I.use(Input.halfKeys(I._full, 'left')); }
   for (const q of P.slice(1)) q.use(_pPreset(game, q));
 });
-HOOKS.step.push((game, dt) => { if (game._split) for (const v of game._split.vps) _vpCam(game, v, dt); });
+HOOKS.step.push((game, dt) => { if (game._split) for (const v of game._split.vps) _vpView(game, v, () => _vpCam(game, v, dt)); });
 // a split screen's frame: the scene drawn in each viewport (its own camera, lights and overlays, clipped to it), then
 // the dividers, the scene's hud(r) over the whole screen and the frame's own overlays (notes, pause, fades)
 HOOKS.frame = (game, shx, shy) => {
   const r = game.r, sc = game.scene, S = game._split; _vpLayout(game);
-  for (const v of S.vps) {
-    if (v.cam.x === undefined) _vpCam(game, v, 0);
-    game.lights._clear(); r._begin(v.cam.x + shx - v.x, v.cam.y + shy - v.y, v); r.viewport = v;
-    if (sc && sc.draw) sc.draw(r);
-    r._finish();
-  }
-  r.viewport = null; r._items.length = 0; r._decals.length = 0; r._overlays.length = 0; r._only = true;
+  try {
+    for (const v of S.vps) _vpView(game, v, () => {
+      if (v.cam.x === undefined) _vpCam(game, v, 0);
+      game.lights._clear(); r._begin(v.cam.x + shx - v.x, v.cam.y + shy - v.y, v); r.viewport = v;
+      if (sc && sc.draw) sc.draw(r);
+      r._finish();
+    });
+  } finally { r.viewport = null; }   // (also where a draw threw: the next frame, split or not, begins in no viewport)
+  r._items.length = 0; r._decals.length = 0; r._overlays.length = 0; r._only = true;
   r.overlay(g => { for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); } });
   if (sc && sc.hud) sc.hud(r);
 };
