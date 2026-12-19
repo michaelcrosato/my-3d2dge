@@ -6601,6 +6601,7 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.button.pull": "Pull",
     "playground.button.cast": "Cast",
     "playground.button.reel": "Reel",
+    "playground.button.pay_out": "Pay out",
     "playground.button.bow": "Bow",
     "playground.button.away": "Hands",
     "playground.button.things": "Things",
@@ -6687,6 +6688,8 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.say.fish": {"one":"{count} fish","other":"{count} fish"},
     "playground.say.vault": "Vault",
     "playground.say.hop_down": "Hop down",
+    "playground.say.climb_down": "Climbing down",
+    "playground.say.takedown": "Takedown",
     "playground.say.climbed_out": "Climbed out",
     "playground.say.lost_grip": "Lost grip",
     "playground.say.bonk": "Bonk",
@@ -6704,6 +6707,7 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.now.sliding": "Sliding",
     "playground.now.slipping": "Slipping",
     "playground.now.slipped": "Slipped",
+    "playground.now.bracing": "Bracing",
     "playground.now.teetering": "Teetering",
     "playground.now.leaning": "Leaning on the wall",
     "playground.now.flailing": "Flailing",
@@ -6793,6 +6797,10 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.sign.icehill": "Icy slope: he slides",
     "playground.sign.mud": "Mud",
     "playground.sign.oil": "Oil",
+    "playground.sign.gap": "Gap: a helped jump",
+    "playground.sign.climbdown": "Climb down",
+    "playground.sign.takedown": "Sentry: take him down",
+    "playground.sign.blocks": "Blocks: a tile at a push",
     "playground.sign.grass": "Long grass: sneak",
     "playground.hint.jump": "Jump",
     "playground.hint.use": "Use",
@@ -6841,11 +6849,14 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.prompt.chop": "{key:interact} Chop the tree",
     "playground.prompt.rod": "{key:interact} Take the rod",
     "playground.prompt.pick_up": "{key:interact} Pick it up",
+    "playground.prompt.climb_down": "{key:interact} Climb down",
+    "playground.prompt.takedown": "{key:interact} Take him down",
     "playground.prompt.side.throw": "{key:attack} Throw it",
     "playground.prompt.side.crate": "{key:attack} Pick up the crate",
     "playground.howto.yard.monkey_bars": "Monkey bars: jump up to them and swing along; {key:crouch} lets go",
     "playground.howto.yard.raft": "The raft: the lever starts it and stops it",
-    "playground.howto.yard.rope_swing": "The rope: jump to it, swing with the stick; {key:jump} lets go",
+    "playground.howto.yard.rope_swing.1": "The rope: jump to it, swing with the stick; {key:jump} lets go",
+    "playground.howto.yard.rope_swing.2": "On the rope {key:sprint} reels it in and {key:pull} pays it out",
     "playground.howto.yard.ledge_jump": "Run and jump for the ledge; {key:jump} climbs up, {key:crouch} lets go",
     "playground.howto.yard.lift": "The lift: ride it up to the tower",
     "playground.howto.yard.zip_line": "The zip line: jump to it from the tower; {key:crouch} lets go",
@@ -6892,6 +6903,11 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.howto.yard.icehill": "The icy slope is gentle, and still he sits and slides down it",
     "playground.howto.yard.mud": "Mud: he is slower to start and to stop, and keeps his feet",
     "playground.howto.yard.oil": "The oil: a turn at a run is enough to put him down",
+    "playground.howto.yard.gap": "The gap: {key:jump} at its edge, at a walk too. The jump is aimed for the far side",
+    "playground.howto.yard.climbdown": "At an edge {key:interact} climbs down: he turns, lowers himself and lets go",
+    "playground.howto.yard.takedown.1": "Come up behind the sentry: {key:interact} takes him down",
+    "playground.howto.yard.takedown.2": "From the top beside his post {key:interact} leaps down onto him",
+    "playground.howto.yard.blocks": "The stone blocks go a whole tile at a push; hold {key:pull} to pull one a tile back",
     "playground.howto.yard.grass": "Long grass: {key:crouch} sneaks here, and crawls outside it",
     "playground.howto.side.jumps": "Double jump: {key:jump} again the moment a jump lands",
     "playground.howto.side.ledge": "Ledges: catch one in a jump; {key:jump} climbs up, {key:down} drops",
@@ -9913,6 +9929,7 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.button.pull": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: pull a crate toward him; with the fishing rod: pull it out of the water. One short word.",
     "playground.button.cast": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: cast the fishing line (hold to draw the rod back, let go to cast). One short word.",
     "playground.button.reel": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: wind the fishing line back in. One short word.",
+    "playground.button.pay_out": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: let a rope he hangs from run out longer. One or two short words.",
     "playground.button.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: draw the bow (hold), and let go to shoot. One short word.",
     "playground.button.away": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: what the hero has ready in his hands, here nothing (his sword and bow put away, his hands free); a tap takes the next thing to hand. One short word.",
     "playground.button.things": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: opens the wheel of the things the hero carries (his sword, his bow, his hands free), to pick one with a tap. One short word.",
@@ -9999,6 +10016,8 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.say.fish": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. How many fish he has caught so far ({count}: 1 or more).",
     "playground.say.vault": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He went over a knee-high block at a run, a hand on its top.",
     "playground.say.hop_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He hopped down off the edge of a terrace: a small rise, then the drop, landing on his feet.",
+    "playground.say.climb_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He turned at an edge and is lowering himself down it by his hands.",
+    "playground.say.takedown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He came up behind a sentry and struck him down.",
     "playground.say.climbed_out": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He was swimming and climbed out of the water onto a low bank.",
     "playground.say.lost_grip": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He was climbing a cliff, ran out of breath and let go of it.",
     "playground.say.bonk": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a word that rises over the hero for a moment, in big capitals, naming what he just did. He dived head first into a wall and bounced back off it, dazed.",
@@ -10016,6 +10035,7 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.now.sliding": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: sliding down a hill, sitting.",
     "playground.now.slipping": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: his feet are sliding from under him on ice, mud or oil.",
     "playground.now.slipped": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: his feet went from under him on slippery ground and he sat down.",
+    "playground.now.bracing": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: the floor he rides (a lift, a raft) starts, stops or turns under him, and he steadies himself against it.",
     "playground.now.teetering": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). ",
     "playground.now.leaning": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). ",
     "playground.now.flailing": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). ",
@@ -10105,6 +10125,10 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.sign.icehill": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a gentle slope of ice.",
     "playground.sign.mud": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a strip of mud.",
     "playground.sign.oil": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a patch of spilled oil.",
+    "playground.sign.gap": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a gap to jump, which the game helps him across.",
+    "playground.sign.climbdown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: the edge of a raised top to climb down from.",
+    "playground.sign.takedown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a sentry standing guard, to sneak up on from behind.",
+    "playground.sign.blocks": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: stone blocks that move one floor tile at a time.",
     "playground.sign.grass": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a patch of long grass to sneak through in a crouch.",
     "playground.hint.jump": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
     "playground.hint.use": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, its legend at the foot of the screen: a key, then this word in capitals, what the key does now. One short word.",
@@ -10153,11 +10177,14 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.prompt.chop": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.rod": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.pick_up": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
+    "playground.prompt.climb_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
+    "playground.prompt.takedown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.side.throw": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.prompt.side.crate": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt at the foot of the screen, for what a button would do here: the key (filled in), then what it does, in sentence case, as the game's own prompts are.",
     "playground.howto.yard.monkey_bars": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.raft": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
-    "playground.howto.yard.rope_swing": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.rope_swing.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
+    "playground.howto.yard.rope_swing.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a rope to swing on over water; reeled in it is shorter and he hangs higher, paid out it is longer. {key:sprint} is the sprint button, {key:pull} the pull button.",
     "playground.howto.yard.ledge_jump": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.lift": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.yard.zip_line": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
@@ -10204,6 +10231,11 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.howto.yard.icehill": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a gentle slope of ice: too slippery to stand on.",
     "playground.howto.yard.mud": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a strip of mud to cross.",
     "playground.howto.yard.oil": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a small patch of spilled oil on the ground.",
+    "playground.howto.yard.gap": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a gap between two tops, wider than his own jump: the game helps the jump across. {key:jump} is the jump button.",
+    "playground.howto.yard.climbdown": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the edge of a raised top. {key:interact} is the use button.",
+    "playground.howto.yard.takedown.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: a sentry standing guard with his back turned. {key:interact} is the use button.",
+    "playground.howto.yard.takedown.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the hero stands on a raised top over the sentry. {key:interact} is the use button.",
+    "playground.howto.yard.blocks": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: stone blocks on a paved floor, pushed like the blocks of an old adventure game: one tile at a time. {key:pull} is the pull button.",
     "playground.howto.yard.grass": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.side.jumps": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
     "playground.howto.side.ledge": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line.",
@@ -10675,6 +10707,7 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.button.pull": 8,
     "playground.button.cast": 8,
     "playground.button.reel": 8,
+    "playground.button.pay_out": 8,
     "playground.button.bow": 8,
     "playground.button.away": 8,
     "playground.button.things": 8,
@@ -10744,6 +10777,10 @@ if (typeof globalThis !== 'undefined') globalThis.Mocap = Mocap;
     "playground.sign.icehill": 24,
     "playground.sign.mud": 24,
     "playground.sign.oil": 24,
+    "playground.sign.gap": 24,
+    "playground.sign.climbdown": 24,
+    "playground.sign.takedown": 24,
+    "playground.sign.blocks": 24,
     "playground.sign.grass": 24,
     "playground.hint.jump": 8,
     "playground.hint.use": 8,
@@ -54480,6 +54517,7 @@ let RC=null
 const FIDGETS=["glance","stretch","tap","sit","doze"]
 const VRIG={size:1,outfit:"shirt",hair:"short",sleeves:"long",weapon:null,hat:{style:"cap",color:"#3f6a4a"},colors:{skin:"#e8b890",hair:"#8a6a3a",cloth:"#b06a3a",pants:"#4a4a36",boot:"#5a3a24",belt:"#3a2a20"}}
 const VILL_LINES=["line_1","line_2","line_3"]
+const SRIG={size:1,outfit:"tunic",hair:"short",sleeves:"long",armor:true,weapon:"staff",hat:"helmet",colors:{skin:"#d8a880",hair:"#3a2a20",cloth:"#6a4a8a",pants:"#3a3448",boot:"#2a2420",belt:"#c8a040"}}
 const SLIME={R:7,mouth:true,colors:{dk:"#26703a",base:"#52c46a",lt:"#c8ffd0"}}
 E.Humanoid.pose("reach",(J,w,rig)=>{w*=rig.reachK===undefined?1:rig.reachK
 const o=rig.o,lo=E.clamp(rig.reachLow||0,0,1),L=(a,b)=>a+(b-a)*lo,sh=o.shoulderHalf,hh=o.hipHalf,hd=o.neck+o.headR
@@ -54854,7 +54892,7 @@ return top}function usePrompt(){if(PS.place==="side")return hero.holding?"side.t
 if(mover.holding)return"throw"
 if(find)return find.what===ROD&&find.ph===1?find.s==="out"?"reel":"cast":find.what===bench&&find.ph===1?"stand":null
 const T=useBtn&&useBtn.thing
-return T?(useHow.get(T)||LOOSE).id:null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:1,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:5,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:1,cliff:2,glide:2,fan:1,bonk:4,grass:1,drops:3,hills:3,slide:5,lip:1,rink:3,icehill:1,mud:1,oil:1},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
+return T?(useHow.get(T)||LOOSE).id:null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:2,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:5,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:1,cliff:2,glide:2,fan:1,bonk:4,grass:1,drops:3,hills:3,slide:5,lip:1,rink:3,icehill:1,mud:1,oil:1,gap:1,climbdown:1,takedown:2,blocks:1},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
 function stationAt(list,x,y){const reach=s=>s[4]||3.5*T,far=s=>Math.hypot(s[0]-x,s[1]-y)/reach(s)
 let best=null,bd=1e9
 for(const s of list){const d=far(s)
@@ -55073,7 +55111,7 @@ const ON_A_HILL={balance:false,teeter:false}
 const hill=(h,h0,to,walked)=>Object.assign({h:h,top:"#5a7a3a",roof:"grass",side:"#6a5a40",face:"rock"},to?{slope:to}:null,h0?{h0:h0}:null,walked?{slide:false}:null)
 const icy=(h,h0,to)=>Object.assign({h:h,top:"#cfe8f2",roof:"plain",side:"#8fa8b4",face:"rock",friction:GRIP.ice},to?{slope:to}:null,h0?{h0:h0}:null)
 const YARD_TYPES={1:{h:64,top:"#3a3448",side:"#5a5068",face:"stone",roof:"plain",cut:true,cutH:6},2:{h:16,top:"#8a7a5a",side:"#6a5a40",face:"stone"},3:{h:52,top:"#76689a",side:"#544870",face:"brick"},4:{h:100,top:"#6a5a7a",side:"#4a3a5a",face:"stone"},5:{h:24,top:"#a08060",side:"#705030",face:"timber"},6:{h:3,top:"#9a8c74",side:"#6e6250",face:"stone"},7:{h:6,top:"#9a8c74",side:"#6e6250",face:"stone"},8:{h:9,top:"#a4967c",side:"#6e6250",face:"stone"},9:{h:46,top:"#8f8a78",side:"#646052",face:"stone"},10:{h:20,top:"#7f9a58",side:"#7a5f3e",face:"rock"},11:{h:100,top:"#7d776c",side:"#5b554c",face:"rock"},12:{h:84,top:"#4a4458",side:"#6a6078",face:"stone"},13:{h:12,top:"#b8a888",side:"#7c6e58",face:"stone"},14:{h:24,top:"#b0a080",side:"#766850",face:"stone"},15:{h:48,top:"#a89878",side:"#70624c",face:"stone"},16:{h:68,top:"#a09070",side:"#6a5c46",face:"stone"},17:{h:80,top:"#988868",side:"#645640",face:"stone"},18:hill(16,0,"e",true),19:hill(32,16,"e",true),20:hill(32),21:hill(32,16,"w",true),22:hill(16,0,"w",true),23:hill(8,0,"e",true),24:hill(16,8,"e",true),25:hill(24,16,"e",true),26:hill(32,24,"e",true),27:hill(32,0,"e",true),28:hill(96),29:hill(96,64,"n"),30:hill(64,32,"n"),31:hill(32,0,"n"),32:hill(16,0,"s"),33:{h:32,top:"#e4f0f4",roof:"speckle",side:"#8fa8b4",face:"rock"},34:icy(32,24,"n"),35:icy(24,16,"n"),36:icy(16,8,"n"),37:icy(8,0,"n")}
-const YARD_LEGEND={"#":1,k:2,L:3,H:4,b:5,1:6,2:7,3:8,T:9,B:10,R:11,W:12,4:13,5:14,6:15,7:16,8:17,e:18,E:19,M:20,D:21,d:22,p:23,q:24,r:25,s:26,S:27,A:28,u:29,v:30,w:31,l:32,I:33,a:34,c:35,f:36,h:37,i:{floor:"ice"},m:{floor:"mud"},o:{floor:"oil"},"~":{floor:"deep",block:true},"-":{floor:"water"},",":{floor:"sand"},g:{floor:"tall"},"@":"hero"}
+const YARD_LEGEND={"#":1,k:2,L:3,H:4,b:5,1:6,2:7,3:8,T:9,B:10,R:11,W:12,4:13,5:14,6:15,7:16,8:17,e:18,E:19,M:20,D:21,d:22,p:23,q:24,r:25,s:26,S:27,A:28,u:29,v:30,w:31,l:32,I:33,a:34,c:35,f:36,h:37,i:{floor:"ice"},m:{floor:"mud"},o:{floor:"oil"},P:{floor:"paved"},"~":{floor:"deep",block:true},"-":{floor:"water"},",":{floor:"sand"},g:{floor:"tall"},"@":"hero"}
 function yardRows(){const g=Array.from({length:YH},()=>Array(YW).fill("."))
 const fill=(c0,r0,c1,r1,ch)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)if(r>=0&&r<YH&&c>=0&&c<YW)g[r][c]=ch}
 fill(1,1,14,12,",")
@@ -55110,6 +55148,9 @@ fill(72,1,74,2,"I");["a","c","f","h"].forEach((ch,i)=>fill(72,3+i,74,3+i,ch))
 fill(71,7,82,18,"i")
 fill(71,20,82,22,"m")
 fill(65,21,69,25,"o")
+fill(52,23,53,25,"M")
+fill(45,20,51,26,"1")
+fill(46,21,50,25,"P")
 fill(0,0,YW-1,0,"#")
 fill(0,YH-1,YW-1,YH-1,"#")
 fill(0,0,0,YH-1,"#")
@@ -55124,15 +55165,20 @@ const POLES=[{x:C(18),y:C(15),z:0,h:48,r:2},{x:C(21),y:C(15),z:0,h:64,r:2},{x:C(
 const RAILS=[{x:C(14),y:C(6),z:50,x2:C(1),y2:C(6),z2:50},{x:C(30),y:C(5),z:150,x2:C(30),y2:C(25),z2:34,slide:true}]
 const PIV={x:C(8),y:C(15),z:140}
 const RINK={x:77*T,y:13*T}
+const ROPE={min:40,max:100}
+const POST={x:C(55),y:C(17.5),facing:-Math.PI/2}
+const SHOVE_GRID={grid:T}
+const PAVE={a:"#8f8a80",b:"#848076",size:T}
 const ICE={base:"#cfe8f2",dark:"#b2d4e4",light:"#f6fdff"},MUD={base:"#5c4a34",dark:"#473826",light:"#70603f"},OIL={base:"#2b2733",dark:"#1b1922",light:"#5b4c7c"}
 const DROPS=[[54,"4"],[52,"5"],[50,"6"],[48,"7"],[46,"8"]],DROP_X0=45*T
 const CLIFF={x0:38*T-12,y0:2*T-12,x1:43*T+8,y1:7*T+20},WALL_REACH=30
 const GLIDE_X=38*T,FAN={x:C(41),y:C(10.5),r:26,top:170,lift:64}
 const TALL={base:"#3f8a45",dark:"#2f6e38",light:"#57a85a"}
 let tufts=[]
-const YARD_SIGNS=[[C(7),C(6),76,"monkey_bars"],[C(7),C(9),18,"raft"],[C(8),C(15),156,"rope_swing"],[C(19),C(6),64,"ledge_jump"],[C(25),C(7),28,"lift"],[C(30),C(12),134,"zip_line"],[C(21),C(16),96,"poles"],[C(18),C(21),36,"beam"],[C(23),C(22),34,"crates"],[C(7),C(21),30,"slimes"],[C(15),C(16),46,"chest"],[C(19),C(17),38,"herb"],[C(15),C(8),36,"lever"],[C(13),C(1),30,"shallows"],[C(27),C(11),44,"talk"],[C(30),C(13),32,"bench"],[TREE.x,TREE.y,64,"tree"],[ROD.x+6,ROD.y,44,"rod"],[C(30.5),C(9.5),46,"steps"],[C(25.5),C(17),30,"vault"],[C(35.5),C(6),62,"terrace"],[C(32.5),C(5),118,"roof"],[C(4.5),C(1),36,"bank"],[C(40),7*T+6,70,"cliff"],[C(41),C(5),122,"glide"],[FAN.x,FAN.y,44,"fan"],[C(43.5),C(3),106,"bonk"],[C(36.5),C(12.5),30,"grass"],[C(50.5),C(5),30,"drops",7*T],[C(51),C(14.5),46,"hills",7*T],[C(62),C(6.5),50,"slide",7*T],[C(67),C(6.5),50,"lip",6*T],[C(72),RINK.y,46,"rink",9*T],[C(73),C(4.5),50,"icehill"],[C(76.5),C(21),30,"mud",5*T],[C(67),C(23),30,"oil",6*T]]
-const YARD_SPOTS={vault:[C(25.5),C(19.5),0,-Math.PI/2],terrace:[C(35.5),C(4.5),46,Math.PI/2],roof:[C(32),C(5),100,0],bank:[C(2.5),C(1),0,0],cliff:[C(40),9*T,0,-Math.PI/2],glide:[C(41),C(3),100,Math.PI/2],bonk:[C(44),C(5),0,-Math.PI/2],grass:[C(36.5),C(15.5),0,-Math.PI/2],drops:[C(50.5),C(6.5),0,-Math.PI/2],hills:[C(45.5),C(12),0,0],slide:[C(62),C(1.5),96,Math.PI/2],lip:[C(66.5),C(1.5),96,Math.PI/2],rink:[C(64.5),RINK.y+2*T,0,0],icehill:[C(73),C(1.5),32,Math.PI/2],mud:[C(76.5),C(24.5),0,-Math.PI/2],oil:[C(62),C(23),0,0]}
+const YARD_SIGNS=[[C(7),C(6),76,"monkey_bars"],[C(7),C(9),18,"raft"],[C(8),C(15),156,"rope_swing",5*T],[C(19),C(6),64,"ledge_jump"],[C(25),C(7),28,"lift"],[C(30),C(12),134,"zip_line"],[C(21),C(16),96,"poles"],[C(18),C(21),36,"beam"],[C(23),C(22),34,"crates"],[C(7),C(21),30,"slimes"],[C(15),C(16),46,"chest"],[C(19),C(17),38,"herb"],[C(15),C(8),36,"lever"],[C(13),C(1),30,"shallows"],[C(27),C(11),44,"talk"],[C(30),C(13),32,"bench"],[TREE.x,TREE.y,64,"tree"],[ROD.x+6,ROD.y,44,"rod"],[C(30.5),C(9.5),46,"steps"],[C(25.5),C(17),30,"vault"],[C(35.5),C(6),62,"terrace"],[C(32.5),C(5),118,"roof"],[C(4.5),C(1),36,"bank"],[C(40),7*T+6,70,"cliff"],[C(41),C(5),122,"glide"],[FAN.x,FAN.y,44,"fan"],[C(43.5),C(3),106,"bonk"],[C(36.5),C(12.5),30,"grass"],[C(50.5),C(5),30,"drops",7*T],[C(51),C(14.5),46,"hills",7*T],[C(62),C(6.5),50,"slide",7*T],[C(67),C(6.5),50,"lip",6*T],[C(72),RINK.y,46,"rink",9*T],[C(73),C(4.5),50,"icehill"],[C(76.5),C(21),30,"mud",5*T],[C(67),C(23),30,"oil",6*T],[C(52.5),C(20),50,"gap"],[C(52.5),C(24.5),50,"climbdown",2.5*T],[POST.x,POST.y,44,"takedown",5*T],[C(48),C(23),34,"blocks",5*T]]
+const YARD_SPOTS={vault:[C(25.5),C(19.5),0,-Math.PI/2],terrace:[C(35.5),C(4.5),46,Math.PI/2],roof:[C(32),C(5),100,0],bank:[C(2.5),C(1),0,0],cliff:[C(40),9*T,0,-Math.PI/2],glide:[C(41),C(3),100,Math.PI/2],bonk:[C(44),C(5),0,-Math.PI/2],grass:[C(36.5),C(15.5),0,-Math.PI/2],drops:[C(50.5),C(6.5),0,-Math.PI/2],hills:[C(45.5),C(12),0,0],slide:[C(62),C(1.5),96,Math.PI/2],lip:[C(66.5),C(1.5),96,Math.PI/2],rink:[C(64.5),RINK.y+2*T,0,0],icehill:[C(73),C(1.5),32,Math.PI/2],mud:[C(76.5),C(24.5),0,-Math.PI/2],oil:[C(62),C(23),0,0],rope_swing:[C(4),C(15),0,0],gap:[C(52.5),C(18.5),32,Math.PI/2],climbdown:[C(52.5),C(24),32,Math.PI/2],takedown:[POST.x,C(20.5),0,-Math.PI/2],blocks:[C(43.5),C(22),0,0]}
 E.SHAPES.pgRaft={parts:[["box","oak",[0,0,0],[40,30,4]]]}
+E.SHAPES.pgBlock={parts:[["box","granite",[0,0,0],[15,15,13]]]}
 E.SHAPES.pgPost={parts:[["cyl","oak",[0,0,0],2.6,30],["cyl","iron",[0,0,30],3.2,1.5]]}
 E.SHAPES.pgBenchBack={parts:[["box","oak",[0,0,0],[26,3.5,5]]]}
 E.SHAPES.pgBench={parts:[["box","oak",[0,1.75,3.6],[26,7,1.4]],["mirror","x",["box","granite",[9.5,1.75,0],[3,6,3.6]]]]}
@@ -55148,7 +55194,7 @@ const FALLEN={x:0,y:0}
 const yardGround=(x,y)=>{const h=map.heightAt(x,y)
 return Math.abs(h-mover.z)<=mover.step+.01?h:mover.z}
 let landing=null
-let map,mover,yrig,raft,lift,pots,slimes,blade,yt=0,yswingCool=0,yswingOff=false,guard=false,guardT=0,lockOn=false,boxes,chest,herb,lever,vill,bench,tree,axe,rod,sitO=[0,0],raftT=0,raftV=1,hp={n:3,t:0},find=null,hardT=0,wasDown=false,beaten=0,cheerT=0,cheerP=0,bow=null,arrows=[],coil=null
+let map,mover,yrig,raft,lift,pots,slimes,sentry,blocks,blade,yt=0,yswingCool=0,yswingOff=false,guard=false,guardT=0,lockOn=false,boxes,chest,herb,lever,vill,bench,tree,axe,rod,sitO=[0,0],raftT=0,raftV=1,hp={n:3,t:0},find=null,hardT=0,wasDown=false,beaten=0,cheerT=0,cheerP=0,bow=null,arrows=[],coil=null
 const CHOP=(()=>{const side=Math.PI*.75,fc=AXE_STRIKE[0]+AXE_L*Math.cos(AXE_TILT)+3.7*Math.sin(AXE_TILT)+3.2-1.1,d=Math.hypot(fc,AXE_STRIKE[1]),face=side+Math.PI-Math.atan2(AXE_STRIKE[1],fc)
 const x=TREE.x+Math.cos(side)*d,y=TREE.y+Math.sin(side)*d,c=Math.cos(face),n=Math.sin(face),W=p=>[p[0]*c-p[1]*n,p[0]*n+p[1]*c,p[2]],G=W(AXE_STRIKE)
 const a2=-.5,ux=Math.cos(side),uy=Math.sin(side),d2=[-ux*Math.cos(a2),-uy*Math.cos(a2),Math.sin(a2)]
@@ -55160,16 +55206,28 @@ return 94*(p<2?0:p<4?ease((p-2)/2):p<6?1:1-ease((p-6)/2))}
 const bladeFree=()=>!(mover.holding||mover.lifting||mover.gliding||mover.hanging||mover.onPole||mover.onRail||mover.swinging||mover.swimming||mover.crawling||mover.crouch||mover.action||mover.wall||mover.stun>0||mover.downed||mover.trick||mover.bonking)
 const loose=()=>[...pots.filter(p=>!p.gone),...slimes.filter(s=>s.dead<=0&&s.dizzy>0)]
 let useBtn=null,useHow=new Map
+const DOWN={x:0,y:0,z:0,to:null,from:null}
 const LOOSE={kind:"pickup",range:11,arc:Math.PI,id:"pick_up"}
-function makeUse(){useHow=new Map([[chest,{kind:"fixture",id:"open"}],[herb,{kind:"pickup",id:"herb"}],[lever,{kind:"fixture",id:"lever"}],[vill,{kind:"person",range:26,id:"talk"}],[bench,{kind:"seat",range:17,id:"sit"}],[tree,{kind:"fixture",range:24,id:"chop"}],[ROD,{kind:"fixture",range:17,id:"rod"}]])
-return new E.Use(game,{dz:Infinity,how:t=>useHow.get(t)||LOOSE})}function usable(){if(find||mover.holding||!mover.onGround)return null
+function makeUse(){useHow=new Map([[chest,{kind:"fixture",id:"open"}],[herb,{kind:"pickup",id:"herb"}],[lever,{kind:"fixture",id:"lever"}],[vill,{kind:"person",range:26,id:"talk"}],[bench,{kind:"seat",range:17,id:"sit"}],[tree,{kind:"fixture",range:24,id:"chop"}],[ROD,{kind:"fixture",range:17,id:"rod"}],[sentry,{kind:"person",range:44,id:"takedown"}],[DOWN,{kind:"fixture",range:12,id:"climb_down"}]])
+return new E.Use(game,{dz:Infinity,how:t=>useHow.get(t)||LOOSE})}function downAt(){if(mover.x<DROP_X0||mover.z<28)return null
+const a=Math.round(mover.facing/(Math.PI/2))*(Math.PI/2),dr=map.drop(mover,a,{reach:9})
+if(!dr||dr.fall<28||dr.fall>82)return null
+const from={x:dr.x,y:dr.y,z:dr.z,r:mover.r},to=map.ledge(from,a+Math.PI,{rise:82})
+if(!to||Math.abs(to.z-mover.z)>3||Math.hypot(to.x-mover.x,to.y-mover.y)>14)return null
+return Object.assign(DOWN,{x:to.edge?to.edge[0]:to.x,y:to.edge?to.edge[1]:to.y,z:mover.z,to:to,from:from})}function takeable(){const S=sentry
+if(S.lie>0||S.up)return false
+const dx=mover.x-S.x,dy=mover.y-S.y,d=Math.hypot(dx,dy)
+if(mover.z>S.z+20)return d<46
+return Math.abs(mover.z-S.z)<4&&d<30&&Math.abs(E.angDiff(S.facing+Math.PI,Math.atan2(dy,dx)))<1.1}function usable(){if(find||mover.holding||!mover.onGround)return null
 const out=[]
 if(bladeFree()&&!blade.busy&&person(yrig)){if(chest.shape==="chest")out.push(chest)
 if(herb.gone<=0)out.push(herb)
 out.push(lever,vill)
 if(mover.y>bench.seatY+1)out.push(bench)
 if(tree.up&&tree.grow>=1)out.push(tree)
-out.push(ROD)}return out.concat(loose())}const inReach=()=>{const t=useBtn&&useBtn.thing
+out.push(ROD)
+if(takeable())out.push(sentry)
+if(downAt())out.push(DOWN)}return out.concat(loose())}const inReach=()=>{const t=useBtn&&useBtn.thing
 return t&&useHow.has(t)?t:null}
 const byTouch=()=>/touch/.test(game.input.lastDevice||"")
 const touchWords=()=>{if(!byTouch()||!TOUCH.el)return
@@ -55177,10 +55235,10 @@ const fishing=find&&find.what===ROD&&find.ph===1,pick=!mover.holding&&loose().so
 touchWord("attack",mover.holding?"throw":thing())
 if(person(yrig)&&wheels)touchWord("pgReady",wheels.things.open?"gestures":wheels.gestures.open?"close":"things")
 touchWord("interact",mover.holding?"throw":fishing?"pull":inReach()?"use":pick||useBtn&&useBtn.thing?"grab":"use")
-touchWord("sprint",fishing?find.s==="out"?"reel":"cast":"sprint")
-touchShown("sprint",fishing||!rimSprints())
+touchWord("sprint",fishing?find.s==="out"?"reel":"cast":mover.swinging?"reel":"sprint")
+touchShown("sprint",fishing||!!mover.swinging||!rimSprints())
 touchWord("lock",lockOn?"unlock":"lock")
-touchWord("pull",mover.shoving||mover.pulling||boxes.some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+4&&Math.abs(b.py-mover.y)<b.hy+mover.r+4)?"pull":"block")}
+touchWord("pull",mover.swinging?"pay_out":mover.shoving||mover.pulling||[...boxes,...blocks].some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+4&&Math.abs(b.py-mover.y)<b.hy+mover.r+4)?"pull":"block")}
 function villStep(dt){const dv=Math.hypot(mover.x-vill.x,mover.y-vill.y),talking=!!find&&find.what===vill
 if(vill.home===null)vill.home=vill.facing=toCamera()+.5
 if(dv<7.5&&dv>.01){const k=(7.5-dv)/dv
@@ -55191,13 +55249,26 @@ if(!vill.met&&dv<40&&mover.onGround){vill.met=true
 vill.waveT=1.5
 if(CLIPS)vill.rig.clips.play("Wave_Hello",{speed:1.5,fade:.2,out:.3})}vill.waveT=Math.max(0,vill.waveT-dt)
 vill.facing=E.approachAng(vill.facing,dv<60||talking?Math.atan2(mover.y-vill.y,mover.x-vill.x):vill.home,dt*(talking?8:4))
-vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"],cut:.45,bonk:true,airSteer:true,landBySpeed:true,twirlSpin:true,walkOff:true,hillSlide:true,traction:true})
+vill.rig.update(dt,Object.assign({x:vill.x,y:vill.y,z:0,vx:0,vy:0,facing:vill.facing,gait:true,lookAt:dv<90?mover:null},CLIPS?{clip:talking&&find.t<2.6?["Idle_Talking",{fade:.25,out:.3}]:["Idle_FoldArms_Loop",{fade:.35,out:.3}]}:{pose:vill.waveT>0||talking&&find.t<.9?"wave":"hips"}))}function sentryStep(dt){const S=sentry,A=PS.version==="new"&&mover.action&&mover.action.name==="takedown"&&mover.action.other===S?mover.action:null
+if(A){if(A.beat==="drop"&&!S.hit){S.hit=true
+sfx("thud")
+game.shake(2)}S.lie=2.2
+S.rig.update(dt,A.otherState())
+return}S.hit=false
+if(S.lie>0){if((S.lie-=dt)<=0)S.up=new E.Action("getUp",{body:S})
+S.rig.update(dt,{x:S.x,y:S.y,z:S.z,vx:0,vy:0,facing:S.facing,down:1})
+return}if(S.up){if(S.up.update(dt)){S.rig.update(dt,S.up.rigState())
+return}S.up=null}const dv=Math.hypot(mover.x-S.x,mover.y-S.y)
+if(dv<7.5&&dv>.01&&Math.abs(mover.z-S.z)<20){const k=(7.5-dv)/dv
+mover.x+=(mover.x-S.x)*k
+mover.y+=(mover.y-S.y)*k}S.rig.update(dt,{x:S.x,y:S.y,z:S.z,vx:0,vy:0,facing:S.facing,gait:true})}function makeMover(x,y,f,z=0){const m=new E.Mover({x:x,y:y,z:z,r:5,vault:16,acrobatics:true,grab:true,lively:true,swim:["deep"],ledge:true,shove:true,staminaMax:100,poles:POLES,rails:RAILS,analog:true,crawl:true,wade:["water"],cut:.45,bonk:true,airSteer:true,landBySpeed:true,twirlSpin:true,walkOff:true,hillSlide:true,traction:true,brace:true})
 m.facing=f||0
 m.step=m.stepDown=3
 m.tire.climb=36
 m.tire.climbJump=30
 m.lift=b=>Math.hypot(b.x-FAN.x,b.y-FAN.y)<FAN.r?FAN.lift*E.clamp((FAN.top-b.z)/40,0,1):0
 m.notice=()=>{const N=[vill,lever,bench]
+if(!(sentry.lie>0||sentry.up))N.push(sentry)
 if(tree.up)N.push(tree)
 if(rod.k<=0)N.push(ROD)
 if(chest.shape==="chest")N.push(chest)
@@ -55254,9 +55325,10 @@ mover.x=h.x
 mover.y=h.y
 mover.z=0
 mover.facing=h.facing
-villStep(dt)}function benchBias(r){if(!(Math.abs(mover.x-bench.x)<20&&Math.abs(mover.y-bench.seatY)<14&&mover.z<8))return 0
+villStep(dt)
+sentryStep(dt)}function benchBias(r){if(!(Math.abs(mover.x-bench.x)<20&&Math.abs(mover.y-bench.seatY)<14&&mover.z<8))return 0
 const own=r.view.order(mover.x+sitO[0],mover.y+sitO[1],mover.z),bo=r.view.order(bench.px,bench.py,bench.z)
-return mover.y>bench.y?Math.max(0,bo+.004-own):Math.min(0,bo-.004-own)}const yard={enter(data){map=new E.TileMap({rows:yardRows(),legend:YARD_LEGEND,types:YARD_TYPES,floorTex:(x,y,tag)=>tag==="deep"?E.tex.water(x,y):tag==="water"?E.tex.water(x,y,SHALLOW):tag==="sand"?E.tex.dirt(x,y):tag==="tall"?E.tex.grass(x,y,TALL):tag==="ice"?E.tex.water(x,y,ICE):tag==="mud"?E.tex.dirt(x,y,MUD):tag==="oil"?E.tex.dirt(x,y,OIL):E.tex.grass(x,y),friction:GRIP,chunks:true})
+return mover.y>bench.y?Math.max(0,bo+.004-own):Math.min(0,bo-.004-own)}const yard={enter(data){map=new E.TileMap({rows:yardRows(),legend:YARD_LEGEND,types:YARD_TYPES,floorTex:(x,y,tag)=>tag==="deep"?E.tex.water(x,y):tag==="water"?E.tex.water(x,y,SHALLOW):tag==="sand"?E.tex.dirt(x,y):tag==="tall"?E.tex.grass(x,y,TALL):tag==="ice"?E.tex.water(x,y,ICE):tag==="mud"?E.tex.dirt(x,y,MUD):tag==="oil"?E.tex.dirt(x,y,OIL):tag==="paved"?E.tex.checker(x,y,PAVE):E.tex.grass(x,y),friction:GRIP,chunks:true})
 tufts=[]
 map.floorTags.forEach((tag,i)=>{if(tag==="tall")for(let k=0;k<3;k++){const cx=i%map.w,cy=Math.floor(i/map.w)
 tufts.push([cx*T+2+E.hash2(cx*3+k,cy)*12,cy*T+2+E.hash2(cx,cy*3+k+9)*12,8+E.hash2(cx+k,cy+5)*4])}})
@@ -55285,6 +55357,8 @@ rod={k:0,lag:null,tip:null,w:0,pk:0,fl:null,rings:[],n:0}
 vill={x:C(27),y:C(11),z:0,h:26,facing:null,home:null,rig:new E.Humanoid(VRIG),met:false,waveT:0,line:-1}
 if(CLIPS)Mocap.drive(vill.rig,CLIPS)
 boxes=[[20,23],[23,22],[26,24]].map(([cx,cy])=>Object.assign(map.solid("crate",C(cx),C(cy),0,{scale:1.6}),{pushable:true}))
+blocks=[[47,22],[49,24]].map(([cx,cy])=>Object.assign(map.solid("pgBlock",C(cx),C(cy),0),{pushable:true}))
+sentry={x:POST.x,y:POST.y,z:0,r:5,h:26,facing:POST.facing,rig:new E.Humanoid(SRIG),lie:0,up:null,hit:false}
 pots=[[3,24],[6,25],[10,25]].map(([cx,cy])=>Object.assign(new E.Body({x:C(cx),y:C(cy),r:5,gravity:700,friction:6}),{h:10,home:[C(cx),C(cy)],gone:0}))
 slimes=[[4,21],[8,23],[11,21]].map(([cx,cy])=>Object.assign(new E.Body({x:C(cx),y:C(cy),r:6,gravity:700,friction:5}),{h:12,home:[C(cx),C(cy)],hop:Math.random(),dead:0,dizzy:0,blob:new E.Blob(SLIME)}))
 yt=0
@@ -55588,7 +55662,11 @@ if(!lev&&!tk&&F.t>=(low?.74:1.8))find=null}}else if(I.pressed("interact")){const
 if(what===vill){vill.line=(vill.line+1)%VILL_LINES.length
 say(W("say.talking"))
 if(RC)RC.play("Idle Listening",{fade:.3,out:.3})}if(what===lever&&RC)RC.play("Interact",{speed:1.5,fade:.1,out:.22})
-if(what)find={t:0,what:what,sp:E.clamp(Math.hypot(mover.vx,mover.vy),50,95),ph:0,sx:E.clamp(mover.x,bench.x-8,bench.x+8)}
+if(what===DOWN){mover.play("climbUp",{to:DOWN.to,from:DOWN.from,reverse:true})
+say(W("say.climb_down"))
+sfx("bump")}else if(what===sentry){mover.play("takedown",{other:sentry,aerial:mover.z>sentry.z+20})
+say(W("say.takedown"))
+sfx("whoosh")}else if(what)find={t:0,what:what,sp:E.clamp(Math.hypot(mover.vx,mover.vy),50,95),ph:0,sx:E.clamp(mover.x,bench.x-8,bench.x+8)}
 else if(mover.holding){mover.toss()
 sfx("whoosh")}else{const near=loose().sort((a,b)=>(b===useBtn.thing)-(a===useBtn.thing)||Math.hypot(a.x-mover.x,a.y-mover.y)-Math.hypot(b.x-mover.x,b.y-mover.y))
 for(const t of near)if(mover.take(t)){sfx("pickup")
@@ -55602,7 +55680,8 @@ else if(!(sp>mover.run*.8&&!mover.lock&&!mover.holding&&mover.dive(way)))mover.d
 if(mover.onGround||mover.swimming)yswingOff=false
 if(!mover.swinging&&!mover.onGround&&yswingCool<=0&&!yswingOff){const d=Math.hypot(mover.x-PIV.x,mover.y-PIV.y),hz=mover.z+33
 if(d<24&&hz>PIV.z-110&&hz<PIV.z-20)mover.swingFrom(PIV.x,PIV.y,PIV.z)}if(mover.swinging){yswingCool=.4
-yswingOff=true}{lockOn=byTouch()?lockOn!==I.pressed("lock"):I.down("lock")
+yswingOff=true
+mover.swinging.len=I.down("sprint")?ROPE.min:I.down("pull")?ROPE.max:0}{lockOn=byTouch()?lockOn!==I.pressed("lock"):I.down("lock")
 const ok=s=>s&&s.dead<=0&&!s.heldBy&&Math.hypot(s.x-mover.x,s.y-mover.y)<190,T=lockOn&&!mover.holding&&E.targets(mover,slimes.filter(ok),{range:150,dz:80})[0]
 mover.lock=lockOn&&!mover.holding?ok(mover.lock)?mover.lock:T?T.target:null:null
 if(byTouch()&&!mover.lock)lockOn=false
@@ -55666,7 +55745,8 @@ hardT=Math.max(0,hardT-dt)
 mover.climbAny=!!mover.wall||mover.x>CLIFF.x0&&mover.x<CLIFF.x1&&mover.y>CLIFF.y0&&mover.y<CLIFF.y1
 mover.glide=mover.x>=GLIDE_X&&(mover.x<DROP_X0||mover.gliding)
 {const sl=map.slopeAt(mover.x,mover.y)
-mover.lively=sl[0]||sl[1]?ON_A_HILL:true}mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
+mover.lively=sl[0]||sl[1]?ON_A_HILL:true}mover.shove=blocks.some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+6&&Math.abs(b.py-mover.y)<b.hy+mover.r+6)?SHOVE_GRID:true
+mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
 rimStep(I)
 {const aim=bow.st==="draw"||bow.st==="loose",m=aim&&I.move(),gd=aim&&game.view.screenDirToGround(m[0],m[1]),f=1-.45*bow.k
 mover.update(dt,map,find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:aim?{move:[gd[0]*f,gd[1]*f],sprint:0,jump:I.down("jump"),jumpPressed:I.pressed("jump")}:I)}if(RC){const K=RC
@@ -55689,6 +55769,7 @@ if((K.is("Sitting_Enter")||K.is("Sitting_Idle_Loop")||K.is("Sitting_Exit"))&&!(f
 if(K.playing){mover.idle=0
 mover.fidget=null}if(K.is("Victory")&&(!mover.onGround||mover.stun>0||mover.downed||mover.action||blade.busy||guard||find))K.stop(.1)}wasDown=mover.downed
 villStep(dt)
+sentryStep(dt)
 for(const s of slimes){if(s.dead>0&&!s.out)beaten++
 s.out=s.dead>0}if(beaten>=3){beaten=0
 cheerT=.35}if(cheerT>0&&(cheerT-=dt)<=0&&mover.onGround&&!find&&!blade.busy&&bladeFree()){say(W("say.three"))
@@ -55826,6 +55907,7 @@ flag(m.riding===raft,"raft",W("now.on_raft"))
 flag(m.riding===lift,"lift",W("now.on_lift"))
 flag(m.shoving&&!m.pulling,"shoving",W("now.pushing_crate"))
 flag(m.pulling,"pulling",W("now.pulling_crate"))
+flag(m.bracing>.2,"bracing",W("now.bracing"))
 flag(m.sliding,"sliding",W("now.sliding"))
 flag(m.onGround&&m.grip===GRIP.ice&&!m.sliding,"ice",W("now.on_ice"))
 flag(m.slip>.3&&!(m.slipped>0),"slipping",W("now.slipping"))
@@ -55919,6 +56001,7 @@ E.px.line(g,p0[0],p0[1],p2[0],p2[1],"#c8453a")
 E.px.dot(g,p1[0],p1[1],"#ffffff")})
 if(PS.version==="new")for(const s of slimes)if(s.dead<=0)r.actor(s.x,s.y,heldZ(s),(g,ox,oy)=>s.blob.draw(g,ox,oy,r.view))
 r.actor(vill.x,vill.y,0,(g,ox,oy)=>vill.rig.draw(g,ox,oy,r.view))
+r.actor(sentry.x,sentry.y,sentry.z,(g,ox,oy)=>sentry.rig.draw(g,ox,oy,r.view))
 if(find&&find.what===vill&&find.t>.25&&find.t<2.9)r.textAt(vill.x,vill.y,44,W("villager."+VILL_LINES[vill.line]),"#ffffff")
 if(mover.swinging){const S=mover.swinging,h=yrig.hand("R"),H=h?Array.isArray(h)?h:[h.x,h.y,h.z]:[mover.x,mover.y,mover.z+33]
 r.overlay(g=>{const a=r.w(S.x,S.y,S.z*tall),b=bodyPt(H)
@@ -55960,7 +56043,7 @@ r.queue(PIV.x,y,z,g=>{const a=r.w(xa,y,(z+2)*up),b=r.w(xb,y,(z+2)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#8a7a68")})
 if(!mover.swinging)r.queue(PIV.x,y,z-60,g=>{const a=r.w(PIV.x,y,z*up),b=r.w(PIV.x,y,(z-70)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#e8d8a0")
-E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:null,wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet}},tool:id=>{if(ED.mode!=="playground")return
+E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,sentry:sentry,blocks:blocks,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:null,wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet}},tool:id=>{if(ED.mode!=="playground")return
 if(id==="slow")toolSlow()
 else if(id==="step")toolStep()
 else if(id==="views")toolSheet()},ready:what=>{if(ED.mode==="playground"&&PS.place==="yard"&&PS.version==="new"&&["sword","bow","away"].includes(what))setReady(what)},get onSide(){return{hero:hero,rig:rig,level:level,crates:crates,goons:goons,hook:hook}}}})()
