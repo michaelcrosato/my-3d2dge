@@ -1012,38 +1012,38 @@ The line each starts on; the comment there is its manual.
  13988 17z. MOVER BRACING
  14028 19. MOVER SLIPPING GRIP
  14073 19b. MOVER LADDERS
- 14261 19c. PLUNGE
- 14330 19d. MOVER STUMBLE
- 14410 19e. MOVER HOT GROUND
- 14476 19f. MOVER BREAKFALL
- 14510 19g. MOVER HITS BY SIDE AND WEIGHT
- 14563 19h. MOVER CLEARANCE
- 14644 19i. MOVER UNDER THE WATER
- 14747 19j. MOVER CARRYING BY WEIGHT
- 14816 19k. MOVER BLADE DRAWN AND PUT AWAY
- 14889 19l. MOVER CROUCH SLIDE
- 14982 19m. MOVER TURNING TO FACE
- 15047 19n. MOVER FORCES
- 15149 17d. PERCEPTION
- 15214 19o. MOVER ROLLING ON
- 15265 19p. MOVER SWING DIVE
- 15298 19q. MOVER SIDLING AND SQUEEZING
- 15448 19r. RISE INTO STRIDE
- 15483 18. BULLETS
- 15563 20. AUDIO
- 15963 21b. BACKDROPS
- 16121 21c. PROPS
- 16258 21e. SHAPES
- 16803 21g. SOLID SHAPES
- 16961 21f. THE CORE LIBRARY
- 17029 21. UI
- 17597 21d. SHELL
- 18337 22. GPU LIGHTING (WebGPU)
- 18679 23. SESSIONS
- 19127 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 19368 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 19682 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 20296 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 14265 19c. PLUNGE
+ 14334 19d. MOVER STUMBLE
+ 14414 19e. MOVER HOT GROUND
+ 14480 19f. MOVER BREAKFALL
+ 14514 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14567 19h. MOVER CLEARANCE
+ 14648 19i. MOVER UNDER THE WATER
+ 14751 19j. MOVER CARRYING BY WEIGHT
+ 14820 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 14893 19l. MOVER CROUCH SLIDE
+ 14986 19m. MOVER TURNING TO FACE
+ 15051 19n. MOVER FORCES
+ 15153 17d. PERCEPTION
+ 15218 19o. MOVER ROLLING ON
+ 15269 19p. MOVER SWING DIVE
+ 15302 19q. MOVER SIDLING AND SQUEEZING
+ 15452 19r. RISE INTO STRIDE
+ 15487 18. BULLETS
+ 15567 20. AUDIO
+ 15967 21b. BACKDROPS
+ 16125 21c. PROPS
+ 16262 21e. SHAPES
+ 16807 21g. SOLID SHAPES
+ 16965 21f. THE CORE LIBRARY
+ 17033 21. UI
+ 17601 21d. SHELL
+ 18341 22. GPU LIGHTING (WebGPU)
+ 18683 23. SESSIONS
+ 19131 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 19372 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 19686 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 20300 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -14095,8 +14095,11 @@ Object.assign(Mover.prototype, {
  *    up end it (with gripSlip a first hit is a slip: section 19). A ladder costs no stamina: it is a rest. On a
  *    ladder it does not twirl, dive, stomp, glide, pick up or catch ledges; a wall met flat out with a ladder on it
  *    is no bonk (section 17s); and its fall is counted from where it leaves the ladder.
- *    The side views' body climbs its map's ladders already; rungs: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is
- *    how far apart their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back.
+ *    The side views' body climbs its map's ladders already; rungs on it (new E.Platformer({ x, z, rungs: true })) says
+ *    where their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back.
+ *    rungs: true is the rungs the map's own ladder tile draws: four to a cell, the lowest an eighth of a cell up (4
+ *    apart from 2 up, in cells of 16). A game that draws its own gives a number, how far apart they are (8, say), and
+ *    rungAt, the height of any one of them (0).
  *    The figure: rigState's climb, with rungs (how far apart they are), rungZ (how far its feet are above the rung
  *    under them, 0 to rungs), hangZ (the ladder's top over its feet), ladder (how far ahead of its middle the ladder stands)
  *    and climbSlide while it slides; over the top overTop, 0 on the rungs to 1 on the top, with ladder,
@@ -14247,11 +14250,12 @@ Object.assign(Mover.prototype, {
     return Object.assign(st, extra);
   }
 });
-// the side views' body says the rungs of the ladder it is on (rigState's; new E.Platformer({ rungs: 8 })): how far
+// the side views' body says the rungs of the ladder it is on (rigState's; new E.Platformer({ rungs: true })): how far
 // apart they are, and how far its feet are above the one under them
 Object.assign(Platformer.prototype, {
   _ldRig(extra) {   // (it turns its back, its ladder's rungs lying across the screen, a little toward the side it faces, but for a blow, an aim or a pose of extra's, which goes by the way it faces; hangZ: the ladder's top over its feet)
-    const n = +this.rungs, m = this._gbLv, o = { rungs: n, rungZ: ((this.z % n) + n) % n, ladder: 2.5 }; if (!(extra && (extra.attack || extra.point || extra.pose))) o.facing = .01 * this.facing - Math.PI / 2; if (!m || !m.kind) return o;
+    const m = this._gbLv, own = this.rungs === true, T = m && m.T > 0 ? m.T : 16, n = own ? T / 4 : +this.rungs, at = own ? T / 8 : +this.rungAt || 0;   // (rungs: true: the rungs its map's own ladder tile draws, four to a cell, the lowest an eighth of a cell up)
+    const o = { rungs: n, rungZ: (((this.z - at) % n) + n) % n, ladder: 2.5 }; if (!(extra && (extra.attack || extra.point || extra.pose))) o.facing = .01 * this.facing - Math.PI / 2; if (!m || !m.kind) return o;
     const x = Math.floor(this.x / m.T), on = c => m.kind(x, c) === 'ladder'; let c = Math.floor(this.z / m.T); while (!on(c) && c * m.T < this.z + this.h) c++;
     if (on(c)) { while (on(c)) c++; o.hangZ = Math.max(.01, c * m.T - this.z); } return o;
   }

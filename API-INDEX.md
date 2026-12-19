@@ -78,22 +78,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 923 Texture helpers for floortex functions
 - 934 Platform map; E.PlatformMap: level
 - 968 Platformer; E.Platformer: hero
-- 1079 Body; E.Body: body
-- 1103 17c. Mover; E.Mover: mover
-- 1346 17d. Perception; E.Suspicion: suspicion
-- 1363 Bullets; E.Bullets: shots
-- 1383 Audio; game.audio
-- 1417 Backdrops; E.Backdrop: backdrop
-- 1425 21c. Props
-- 1430 21e. Shapes
-- 1442 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1548 21d. Shell; E.Shell: shell
-- 1577 Gpu lighting (webgpu); game.gpu
-- 1598 Sessions
-- 1608 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1643 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1649 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1658 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1080 Body; E.Body: body
+- 1104 17c. Mover; E.Mover: mover
+- 1347 17d. Perception; E.Suspicion: suspicion
+- 1364 Bullets; E.Bullets: shots
+- 1384 Audio; game.audio
+- 1418 Backdrops; E.Backdrop: backdrop
+- 1426 21c. Props
+- 1431 21e. Shapes
+- 1443 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1549 21d. Shell; E.Shell: shell
+- 1578 Gpu lighting (webgpu); game.gpu
+- 1599 Sessions
+- 1609 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1644 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1650 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1659 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1056,7 +1056,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.plungeTime` †: A plunge lasts plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change) (section 19c)
 - `hero.pushing` †: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
 - `hero.riseRunning` †: with the stick held, the end of a slide, a climb up or a get-up is already the run (true; section 19r) (section 16b)
-- `hero.rungs` †: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is how far apart their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back (section 19b)
+- `hero.rungAt` †: A game that draws its own gives a number, how far apart they are (8, say), and rungAt, the height of any one of them (0) (section 19b)
+- `hero.rungs` †: rungs on it (new E.Platformer({ x, z, rungs: true })) says where their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back (section 19b)
 - `hero.slammed` †: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
 - `hero.slipHand` †: slipHand says which (1: the right, -1: the left (section 16g)
 - `hero.slipTime` †: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
