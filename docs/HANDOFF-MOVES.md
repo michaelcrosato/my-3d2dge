@@ -1269,6 +1269,15 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
 - **H1. Pointing, shrugging, shaking the head, hands up** (Grok, Carbon): a full-arm point with the head along it; a
   shrug; a "no"; both hands high, backing off at a weapon's point (a crime sandbox's and a stealth game's guards share
   it).
+  *Built (#NNN):* section 11f of the full engine. A gesture is a table (`E.GESTURES`; `E.gesture(name, table)` adds
+  one): where each hand goes from its shoulder in arm lengths, how far the shoulders lift and the chest leans, how the
+  head turns, and a sway about any of them. It is played as an action of the rank `gesture` (`hero.play('shrug')`,
+  `rig.play('no')`), so there is no switch: nothing shows until a game plays one. The four: `point` (the arm goes where
+  the head looks, the state's `lookAt`), `shrug`, `no`, `handsUp` (it stays, and the body keeps half its speed under
+  it: backing off is the game's own walk). The head is turned by 11b's own turn, through a wrap of `HOOKS.head` in 11f;
+  11b itself is as it was. Its suite: `tools/moves/gestures.mjs`. In the playground: the wheel of gestures has the four
+  after its own, and the station `#playground/yard/wanderer/new/gestures` (the south field, between the eight and the
+  kerb), where his point goes to the station's sign and the stick pulled back backs him off under his hands.
 - **H2. Giving and receiving** (all four): the arms out with the thing, or a hand meeting it and drawing it in.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
   from above (Emberdeep's flask is drunk with IK already, in the game's own code: `heroDrinkPose`, `20-hero.js`).
@@ -1694,6 +1703,9 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
+- **H1** (open to anyone: whole, its rule and its poses): #NNN. No switch: a gesture shows when a game plays its
+  action (`E.GESTURES`: `point`, `shrug`, `no`, `handsUp`; section 11f, the full engine). In the playground: the wheel
+  of gestures and `#playground/yard/wanderer/new/gestures`.
 - **G5, station** (what #403 asks of the playground): #423. The switch: `hotGround: true` on the yard's new body
   (`PG.inYard.mover.hotGround`), and the floor tag `hot`. Its station is the coals, the brazier and the pool
   (`#playground/yard/wanderer/new/coals`).

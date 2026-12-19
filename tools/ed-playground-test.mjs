@@ -93,6 +93,11 @@
 //      is at, or was last at; set from the menu's START AS rows he arrives at a walk, a run or a sprint with no key held,
 //      his breath spent or halved, on fewer hearts, a pot lifted, and none of it played for; the tool's pot breaks and
 //      comes back with the next start; no station, no start; on the side course the reset point alone
+//   21. the gestures (Part H's H1; the engine's section 11f): the wheel of gestures has a point, a shrug, a no and hands up
+//      after its own four; at a station the point goes to its sign, his head turned to it and his arm along it, and
+//      away from every sign straight ahead; hands up stays, he backs off under it with his face kept, and picked again
+//      it is let go; a held pose and one of these take each other's place, a cut ends one; a hero with no person's
+//      body makes none
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -1749,7 +1754,7 @@ const st = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = 
   PG.startAs('breath', 1); PG.again(); R.half = M().stamina / M().staminaMax;
   for (const k of ['breath', 'hearts', 'hands', 'pace']) PG.startAs(k, 0); PG.again(); R.plain = { full: M().stamina === M().staminaMax, hearts: Y().hp.n, holding: !!M().holding, line: PG.start.line };
   // away from every sign, Y goes back to the station he was last at
-  Object.assign(M(), { x: 700, y: 456, vx: 0, vy: 0 }); run(30); g.advance(1 / 120, { draw: true }); R.far = { station: PG.station, last: PG.start.last }; R.far.ok = PG.again(); R.far.d = Math.hypot(M().x - PG.spots.kerb[0], M().y - PG.spots.kerb[1]);   // (the station he is at is read as the frame is drawn)
+  Object.assign(M(), { x: 700, y: 584, vx: 0, vy: 0 }); run(30); g.advance(1 / 120, { draw: true }); R.far = { station: PG.station, last: PG.start.last }; R.far.ok = PG.again(); R.far.d = Math.hypot(M().x - PG.spots.kerb[0], M().y - PG.spots.kerb[1]);   // (the station he is at is read as the frame is drawn)
   return R; });
 check(st.pace[0].v1 > 25 && st.pace[0].v1 < 50 && st.pace[1].v1 > 80 && st.pace[1].v1 < 90 && st.pace[2].v1 > 118 && st.pace.every(q => q.going && q.east > 5 && Math.abs(q.v - q.v1) < 12), `set to arrive at a walk, a run or a sprint he is at that pace on the step he is put there, no key held (${st.pace.map(q => q.v1.toFixed(0)).join(', ')} units a second), and goes on the way the station faces`);
 check(st.kerb === 'curb' && st.line === 'STARTS: ARRIVES: AT A SPRINT', `so at the kerb, arriving at a sprint, it trips him with no key held; the label says how he starts (${st.line})`);
@@ -1777,6 +1782,56 @@ check(none.ok === false && none.moved === 0 && none.last === null, 'at a visit\'
 await open('playground/side/wanderer/hill'); await page.waitForTimeout(300); const sx = await ev(() => __ed.PG.onSide.hero.x); await hold('KeyD', 500); const sx1 = await ev(() => __ed.PG.onSide.hero.x); await page.keyboard.press('KeyY'); await page.waitForTimeout(250);
 const side = await ev(() => ({ x: __ed.PG.onSide.hero.x, rows: __ed.PG.pauseRows().map(r => r[0]) }));
 check(sx1 > sx + 10 && Math.abs(side.x - sx) < 2 && !side.rows.some(q => /^START AS/.test(q)), 'on the side course Y puts him back at the station\'s reset point, and the menu has no START AS');
+}
+// ---- 21. the gestures: a point, a shrug, a no, hands up (Part H's H1; the engine's section 11f) ----
+console.log('\n21. the gestures: point, shrug, no, hands up (Part H: H1)');
+await station('gestures');
+{
+const names = await ev(() => __ed.PG.inYard.wheels.gestures.items.map(i => i.id)), wPoint = await word('gesture.point');
+// on the wheel: the third slot's button held, the mouse moved a new entry's way, the button let go
+await until(() => { const m = __ed.PG.inYard.mover; return m.onGround && Math.hypot(m.vx, m.vy) < 1; }, null, 'standing still at the gestures');
+await page.keyboard.down('Digit3'); await until(() => __ed.PG.inYard.wheels.gestures.open, null, 'the gestures\' wheel, at its station');
+const e4 = await ev(() => { const w = __ed.PG.inYard.wheels.gestures, at = w.entryAt(4), c = document.querySelector('canvas'), rc = c.getBoundingClientRect(), sc = __ed.game.screen; return { x: rc.left + at[0] / sc.W * rc.width, y: rc.top + at[1] / sc.H * rc.height }; });
+await page.mouse.move(e4.x - 24, e4.y - 8); await page.mouse.move(e4.x, e4.y); await page.waitForTimeout(150); const lit = await ev(() => __ed.PG.inYard.wheels.gestures.i); await shot('21-wheel'); await page.keyboard.up('Digit3');
+check(names.join() === 'wave,cheer,hips,kneel,point,shrug,no,handsUp' && lit === 4 && await until(w => __ed.PG.inYard.gesture === 'point' && __ed.PG.said === w, wPoint, 'a point from the wheel'), `the wheel of gestures has the engine's four after its own, and the mouse moved one's way picks it: a point (${names.join(' ')}; lit ${lit})`);
+await page.waitForTimeout(250); await shot('21-point');
+check(await until(() => __ed.PG.inYard.gesture === null, null, 'the point over'), 'and the point ends by itself');
+// (the rest by the game's own steps, run at once and counted)
+const G = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = () => PG.inYard, M = () => Y().mover, rig = () => Y().rig, J = () => rig().J, R = {}, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); };
+  const arm = () => { const d = [0, 1, 2].map(i => J().handR[i] - J().shR[i]); return [Math.atan2(d[1], d[0]), Math.atan2(d[2], Math.hypot(d[0], d[1])), Math.hypot(d[0], d[1], d[2]) / (rig().o.armUpper + rig().o.armLower)]; };
+  PG.spot('gestures'); run(60);
+  // the point: his head turned to the station's sign, his arm out along it; his body says it, so another screen would show it
+  R.made = PG.gesture('point'); run(60); R.point = { head: [rig().headYaw, rig().headPitch], arm: arm(), act: M().rigState().act, left: J().handL[2] < J().shL[2] - 3 }; run(90); R.pointOver = Y().gesture;
+  // the shrug and the no
+  const sh0 = J().shR[2]; PG.gesture('shrug'); run(45); R.shrug = { up: J().shR[2] - sh0, out: J().handR[1] - J().shR[1], outL: J().shL[1] - J().handL[1], chin: rig().headPitch }; run(80); R.shrugOver = Y().gesture;
+  PG.gesture('no'); R.no = [0, 0]; for (let i = 0; i < 150; i++) { run(1); R.no[0] = Math.min(R.no[0], rig().headYaw); R.no[1] = Math.max(R.no[1], rig().headYaw); } R.noOver = Y().gesture;
+  // hands up: it stays; his face is kept, so the stick pulled toward his back backs him off; picked again, it is let go
+  const f0 = M().facing, x0 = M().x; PG.gesture('handsUp'); run(360); R.up = { on: Y().gesture, over: Math.min(J().handR[2], J().handL[2]) - J().head[2] };
+  I.hold('right', true); run(120); R.back = { dx: M().x - x0, turned: Math.abs(M().facing - f0), v: Math.hypot(M().vx, M().vy), on: Y().gesture }; I.hold('right', false); run(30);
+  R.again = PG.gesture('handsUp'); run(60); R.down = { on: Y().gesture, hands: Math.max(J().handR[2], J().handL[2]) - J().head[2] };
+  // one of the wheel's held poses and one of these take each other's place, and a cut ends one
+  PG.spot('gestures'); run(30); PG.gesture('wave'); run(10); const w1 = Y().gesture; PG.gesture('shrug'); run(5); const w2 = Y().gesture; PG.gesture('cheer'); run(5); R.swap = [w1, w2, Y().gesture, !!M().does('shrug')].join(); run(240);
+  PG.gesture('handsUp'); run(40); I.tap('attack'); run(12); R.cut = { on: Y().gesture, blade: !!Y().blade.state }; run(120);
+  // away from every sign he points straight ahead, his head with it
+  Object.assign(M(), { x: 700, y: 584, vx: 0, vy: 0 }); run(30); g.advance(1 / 120, { draw: true }); R.far = { station: PG.station }; PG.gesture('point'); run(60); R.far.head = rig().headYaw; R.far.arm = arm(); run(120);
+  return R; });
+const f2 = v => (+v).toFixed(2);
+check(G.made === 'point' && G.point.act === 'point' && G.point.head[0] > .6 && G.point.head[1] > .1 && Math.abs(G.point.arm[0] - G.point.head[0]) < .12 && Math.abs(G.point.arm[1] - G.point.head[1]) < .12 && G.point.arm[2] > .95 && G.point.left && G.pointOver === null, `at a station the point goes to its sign: his head turned to it and his right arm straight out the same way, his left left alone (the head ${f2(G.point.head[0])} round and ${f2(G.point.head[1])} up; the arm ${f2(G.point.arm[0])} and ${f2(G.point.arm[1])}, ${f2(G.point.arm[2])} of its length)`);
+check(G.shrug.up > 1 && G.shrug.out > 3 && Math.abs(G.shrug.out - G.shrug.outL) < .1 && G.shrug.chin > .08 && G.shrugOver === null, `the shrug lifts both shoulders and puts both hands out, and ends by itself (${f2(G.shrug.up)} up, ${f2(G.shrug.out)} out)`);
+check(G.no[0] < -.4 && G.no[1] > .4 && G.noOver === null, `the no turns his head to one side and the other, and ends by itself (${f2(G.no[0])} to ${f2(G.no[1])})`);
+check(G.up.on === 'handsUp' && G.up.over > 0 && G.back.on === 'handsUp' && G.back.dx > 8 && G.back.turned < .05 && G.back.v > 5 && G.back.v < 45, `hands up stays up, both hands over his head's middle; the stick pulled toward his back backs him off slowly, his face kept the way it was (3 seconds on, ${f2(G.up.over)} over; ${f2(G.back.dx)} units back at ${f2(G.back.v)}, turned ${f2(G.back.turned)})`);
+check(G.again === null && G.down.on === null && G.down.hands < -3, 'picked again, hands up is let go and his arms come down');
+check(G.swap === 'wave,shrug,cheer,false', `a held pose of the wheel's and one of the engine's gestures take each other's place (${G.swap})`);
+check(G.cut.on === null && G.cut.blade, 'a cut ends hands up: the sword is in his hand again and strikes');
+check(G.far.station === null && Math.abs(G.far.head) < .05 && Math.abs(G.far.arm[0]) < .12 && G.far.arm[2] > .95, `away from every sign the point is straight ahead, his head with it (the head ${f2(G.far.head)}, the arm ${f2(G.far.arm[0])})`);
+// what it looks like, from above and in the game's own view
+await ev(() => { __ed.PG.spot('gestures'); }); await page.waitForTimeout(350);
+for (const [id, ms] of [['shrug', 330], ['no', 300], ['handsUp', 500]]) { await ev(id => { __ed.PG.gesture(id); }, id); await page.waitForTimeout(ms); await shot('21-' + (id === 'handsUp' ? 'hands-up' : id)); if (id !== 'handsUp') await until(() => __ed.PG.inYard.gesture === null, null, 'the ' + id + ' over'); }
+await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(500); await shot('21-hands-up-iso');
+await ev(() => { __ed.PG.gesture('handsUp'); }); await page.waitForTimeout(400); await ev(() => { __ed.PG.gesture('point'); }); await page.waitForTimeout(450); await shot('21-point-iso'); await ev(() => { __ed.game.setView('topdown'); });
+// a hero with no person's body has no wheel, and makes none
+await open('playground/yard/codex/new/gestures'); const cx = await ev(() => ({ made: __ed.PG.gesture('point'), station: __ed.PG.station, hero: __ed.PG.state().hero }));
+check(cx.made === null && cx.station === 'gestures' && cx.hero === 'codex', `a hero with no person's body stands at the station and makes none (${cx.hero}: ${cx.made})`);
 }
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');

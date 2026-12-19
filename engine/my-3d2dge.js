@@ -6391,6 +6391,108 @@ HOOKS.react = function (dt, s, hung) {
 };
 
 /* =============================================================================
+ * 11f. GESTURES  what a figure says with its hands and its head: a point, a shrug, a "no", both hands up. Each is an action
+ *    in place (section 11c), and each is a table of where the hands go and how the head turns, with no code of its own:
+ *      hero.play('shrug')       on a body: it walks on under it, and every screen that has its state sees it
+ *      rig.play('no')           on a figure alone, only to be seen
+ *      hero.play('handsUp')     stays up until it is let go: hero.does('handsUp').cancel()
+ *      hero.play('point')       it points where it looks: rig.update(dt, hero.rigState({ lookAt: door })) (section 11b)
+ *    THE FOUR (rank 'gesture': any work, move or hit takes their place)
+ *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
+ *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
+ *                holds both ahead
+ *      shrug     both shoulders up, the hands out and open at the waist, the chin up a little
+ *      no        the head to one side and the other, twice. The arms are not its own, so a lantern stays held
+ *      handsUp   both hands up beside the head, the chest back a little. It stays, and the body keeps half its speed under
+ *                it: backing off at a weapon's point is the game's own walk
+ *    ONE OF YOUR OWN
+ *      E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } });
+ *    E.gesture(name, table) keeps the table in E.GESTURES and writes its action to E.ACTIONS: play it by its name. A TABLE
+ *    is an entry of E.ACTIONS without a pose (beats, mask, side, stay, loop, until, walk, fade, out, on; its rank is
+ *    'gesture' unless it says), and
+ *      poses    { beat: pose }: the pose it has come to as that beat ends, eased there through the beat from the pose of
+ *               the beat before. A beat with none goes back to the body's own, which is also where it begins. A beat's
+ *               name in place of a pose is that beat's pose, held
+ *      sway     { beat: { times, head, hand, ... } }: through that beat it goes that far to one side of its pose and to the
+ *               other, `times` over (head, hand, handL, handR, hands, lean, shrug: as far as a pose's own)
+ *    A POSE: any of
+ *      hand, elbow    the arm of its side (a mask 'arm'); handL, handR, elbowL, elbowR: that arm; hands, elbows: both, as
+ *                     in a mirror. A hand is [forward, out, up] from its shoulder in arm lengths (out: away from the body,
+ *                     on either side); an elbow is the way it bends, a direction (left out: out and down)
+ *      aim       true: its arms turn with the head (rig.headYaw, rig.headPitch), so a hand held out points where the
+ *                figure looks. Across the chest an arm turns a third as far as to its own side
+ *      shrug     both shoulders up by that many necks (an arm with no place of its own goes with its shoulder)
+ *      lean      [forward, right, up] in head radii: the chest and the head shifted
+ *      head      [yaw, pitch], radians (+ to its right, + up): the head turned, by the head turn of section 11b, so no joint
+ *                moves; it wins over the state's lookAt while that pose shows. Its mask must have the head ('head',
+ *                'upper', or none)
+ *    Every length is the figure's own, so one table fits every build and size, and a table is plain data: a game may keep
+ *    its gestures in a file and hand each to E.gesture.
+ * ============================================================================= */
+/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, and a game's own. Each is played as the
+ *  action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
+const GESTURES = {};
+E.GESTURES = GESTURES;
+const GEST_POSE = ['hand', 'elbow', 'handL', 'handR', 'elbowL', 'elbowR', 'hands', 'elbows', 'aim', 'shrug', 'lean', 'head'], GEST_SWAY = ['times', 'hand', 'handL', 'handR', 'hands', 'shrug', 'lean', 'head'];
+// a table's pose for a beat (a beat's name in its place: that beat's), or null: the body's own
+const gestAt = (T, name) => { let p = (T.poses || {})[name]; for (let i = 0; typeof p === 'string' && i < 9; i++) p = T.poses[p]; return p && typeof p === 'object' ? p : null; };
+// one pose laid whole on the joints J (the body's own frame: forward, right, up). side: the hand of a mask 'arm'; S, s: the
+// beat's sway and how far to its side it is now, -1..1
+function gestLay(J, rig, P, side, S, s) {
+  const o = rig.o, L = o.armUpper + o.armLower, was = { L: J.shL, R: J.shR }, far = (v, d) => d ? [v[0] + (+d[0] || 0) * s, v[1] + (+d[1] || 0) * s, (+v[2] || 0) + (+d[2] || 0) * s] : v;
+  const lean = P.lean || (S && S.lean) ? far(P.lean || [0, 0, 0], S && S.lean) : null, up = (+P.shrug || 0) + (S ? (+S.shrug || 0) * s : 0);
+  if (lean) for (const k of ['shC', 'shL', 'shR', 'head']) if (J[k]) J[k] = [J[k][0] + lean[0] * o.headR, J[k][1] + lean[1] * o.headR, J[k][2] + (+lean[2] || 0) * o.headR];
+  if (up) for (const k of ['shL', 'shR']) if (J[k]) J[k] = [J[k][0], J[k][1], J[k][2] + up * o.neck];
+  const yaw = P.aim ? rig.headYaw || 0 : 0, cp = Math.cos(P.aim ? rig.headPitch || 0 : 0), sp = Math.sin(P.aim ? rig.headPitch || 0 : 0);
+  for (const sd of [-1, 1]) {
+    const n = sd < 0 ? 'L' : 'R', sh = J['sh' + n], own = sd === side; if (!sh || !J['hand' + n] || !J['elbow' + n]) continue;
+    const h = P['hand' + n] || P.hands || (own ? P.hand : null);
+    if (!h) { const d = V3.sub(sh, was[n]); J['elbow' + n] = V3.add(J['elbow' + n], d); J['hand' + n] = V3.add(J['hand' + n], d); continue; }   // (no place of its own: it goes with its shoulder)
+    const at = far(h, S && (S['hand' + n] || S.hands || (own ? S.hand : null))), e = P['elbow' + n] || P.elbows || (own ? P.elbow : null) || [-.4, 1, -.8], y = yaw * sd < 0 ? yaw / 3 : yaw;
+    const turn = v => V3.rz([v[0] * cp - v[2] * sp, sd * v[1], v[0] * sp + v[2] * cp], y), [mid, end] = ik3(sh, V3.add(sh, V3.mul(turn(at), L)), o.armUpper, o.armLower, turn(e));
+    J['elbow' + n] = mid; J['hand' + n] = end;
+  }
+}
+// the pose of a table's action (E.ACTIONS: section 11c): this moment's, between the pose of the beat before and this beat's
+const gestPose = T => (J, w, rig, A) => {
+  const B = T.beats, i = Math.max(0, B.findIndex(b => b[0] === A.beat)), S = (T.sway || {})[B[i][0]] || null, s = S ? Math.sin(A.u * TAU * (S.times || 1)) : 0;
+  const to = gestAt(T, B[i][0]) || (S ? {} : null), from = i > 0 ? gestAt(T, B[i - 1][0]) : T.loop ? gestAt(T, B[B.length - 1][0]) : null, e = from === to ? 1 : ease.inOut(A.u);
+  if (!from && !to) return;
+  const a = from && e < 1 ? copyJ(J) : null, b = to ? copyJ(J) : null;
+  if (a) gestLay(a, rig, from, A.side, null, 0);
+  if (b) gestLay(b, rig, to, A.side, S, s);
+  for (const k in J) { const q = J[k]; if (q && q.slice && k !== 'bladeDir') J[k] = e >= 1 ? (b || J)[k].slice() : V3.lerp((a || J)[k], (b || J)[k], e); }
+  const hd = to && to.head, hs = S && S.head;   // (the head: this beat's own, and its spring eases it there and back)
+  if (hd || hs) rig._gsH = [(hd ? +hd[0] || 0 : 0) + (hs ? (+hs[0] || 0) * s : 0), (hd ? +hd[1] || 0 : 0) + (hs ? (+hs[1] || 0) * s : 0)];
+};
+// a gesture's head goes to the head turn (section 11b) in place of the state's lookAt, on the step its pose was laid in
+{ const turn = HOOKS.head; if (turn) HOOKS.head = function (dt, s) { const h = this._gsH; this._gsH = null; turn.call(this, dt, h ? Object.assign({}, s, { lookAt: { yaw: h[0], pitch: h[1] } }) : s); }; }
+/** E.gesture(name, table): a gesture of a game's own, or one of the engine's changed (section 11f). The table is kept in
+ *  E.GESTURES and its action written to E.ACTIONS, to be played as any: hero.play(name), rig.play(name). table: { beats,
+ *  mask, side, stay, loop, until, walk, fade, out, rank, on, poses: { beat: pose }, sway: { beat: { times, ... } } }; a
+ *  pose: { hand, elbow, handL, handR, elbowL, elbowR, hands, elbows, aim, shrug, lean, head }. A slip in it is said in
+ *  plain words at once. Returns the action's entry */
+E.gesture = (name, T) => {
+  const say = why => { throw new Error('E.gesture("' + name + '"): ' + why); };
+  if (!T || !Array.isArray(T.beats) || !T.beats.length) say('it needs beats, [[name, seconds], ...]');
+  const B = T.beats.map(b => b[0]), M = !T.mask || T.mask === 'all' || T.mask === 'arm' ? null : MASKS[T.mask] || say('mask "' + T.mask + '" is none of: all, arm, ' + Object.keys(MASKS).join(', '));
+  for (const [what, O, known] of [['poses', T.poses, GEST_POSE], ['sway', T.sway, GEST_SWAY]]) for (const b in O || {}) {
+    const P = O[b]; if (!B.includes(b)) say(what + ' names a beat "' + b + '", and its beats are: ' + B.join(', '));
+    if (typeof P === 'string') { if (what === 'sway' || !B.includes(P)) say('the ' + what + ' of "' + b + '" names "' + P + '", which is ' + (what === 'sway' ? 'not a sway' : 'none of its beats: ' + B.join(', '))); continue; }
+    for (const k in P) if (!known.includes(k)) say('"' + k + '" in the ' + what + ' of "' + b + '" is none of: ' + known.join(', '));
+    if (P.head && (T.mask === 'arm' || (M && !M.includes('head')))) say('the ' + what + ' of "' + b + '" turns the head, and its mask "' + T.mask + '" leaves the head out (\'head\', \'upper\', or none)');
+    if (T.mask === 'head' && Object.keys(P).some(k => /^(hand|elbow)/.test(k))) say('the ' + what + ' of "' + b + '" places a hand, and its mask "head" leaves the arms out (\'arm\', \'armL\', \'armR\', \'upper\', or none)');
+  }
+  const e = Object.assign({ rank: 'gesture' }, T); delete e.poses; delete e.sway; e.pose = gestPose(T);
+  GESTURES[name] = T; return ACTIONS[name] = e;
+};
+E.gesture('point', { beats: [['raise', .16], ['hold', .7], ['lower', .24]], mask: 'arm', poses: { raise: { hand: [.98, .04, .03], aim: true }, hold: 'raise' } });
+E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: 'upper', poses: { up: { shrug: 1.1, hands: [.36, .5, -.4], elbows: [-.5, .35, -1], head: [0, .14] }, hold: 'up' } });
+E.gesture('no', { beats: [['shake', 1]], mask: 'head', sway: { shake: { head: [1.1, 0], times: 2 } } });
+E.gesture('handsUp', { beats: [['raise', .2], ['held', .4]], mask: 'upper', stay: true, walk: .5, out: .25, poses: { raise: { hands: [.12, .42, .62], elbows: [0, 1, -.3], lean: [-.25, 0, 0], head: [0, .1] }, held: 'raise' } });
+/* ---- 11f ends ---- */
+
+/* =============================================================================
  * 12. BLOB RIG  (slimes, jellies) squash-and-stretch sphere that looks at a target
  * ============================================================================= */
 class Blob {
