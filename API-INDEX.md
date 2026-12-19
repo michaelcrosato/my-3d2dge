@@ -69,31 +69,31 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 649 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
 - 739 11c. Actions; E.Action: action
 - 767 11e. Reactions
-- 775 11f. Gestures
-- 780 11h. Hand to hand
-- 784 Blob rig; E.Blob: blob
-- 804 Tile map; E.TileMap: map
-- 883 Materials
-- 904 Flow field; E.FlowField: flow
-- 922 Texture helpers for floortex functions
-- 933 Platform map; E.PlatformMap: level
-- 967 Platformer; E.Platformer: hero
-- 1078 Body; E.Body: body
-- 1102 17c. Mover; E.Mover: mover
-- 1345 17d. Perception; E.Suspicion: suspicion
-- 1362 Bullets; E.Bullets: shots
-- 1382 Audio; game.audio
-- 1416 Backdrops; E.Backdrop: backdrop
-- 1424 21c. Props
-- 1429 21e. Shapes
-- 1441 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1547 21d. Shell; E.Shell: shell
-- 1576 Gpu lighting (webgpu); game.gpu
-- 1597 Sessions
-- 1607 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1642 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1648 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1657 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 776 11f. Gestures
+- 781 11h. Hand to hand
+- 785 Blob rig; E.Blob: blob
+- 805 Tile map; E.TileMap: map
+- 884 Materials
+- 905 Flow field; E.FlowField: flow
+- 923 Texture helpers for floortex functions
+- 934 Platform map; E.PlatformMap: level
+- 968 Platformer; E.Platformer: hero
+- 1079 Body; E.Body: body
+- 1103 17c. Mover; E.Mover: mover
+- 1346 17d. Perception; E.Suspicion: suspicion
+- 1363 Bullets; E.Bullets: shots
+- 1383 Audio; game.audio
+- 1417 Backdrops; E.Backdrop: backdrop
+- 1425 21c. Props
+- 1430 21e. Shapes
+- 1442 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1548 21d. Shell; E.Shell: shell
+- 1577 Gpu lighting (webgpu); game.gpu
+- 1598 Sessions
+- 1608 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1643 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1649 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1658 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -692,7 +692,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `rig.kick(v)`: a squash-and-stretch kick: + stretches (a jump), - squashes (a landing, a hit)
 - `rig.land(strength = 1)` †: a heavy landing: knees bend deep and spring back over a moment; strength 1 or more drops a hand to the ground (a three-point landing), .3-.6 is a soft one. Call it on the step the body lands
 - `rig.layers(all = false)` †: what poses it now, layer by layer (E.Humanoid.LAYERS): [{ name, layer, w }], each thing whose weight w is over 0 (to 1, and a landing to 1.5); layers(true): every name there is, in the same places each time, the ones that are off at 0. A name is the state key that asks for it, where there is one ('pose kneel' and 'stance ready' by key and value, a game's own pose too: 'pose ' and its id). tilt, roll and spin turn the whole body by an angle and are no weights. For a tool that shows how a pose is made; it changes nothing
-- `rig.play(name, o = {})`: play an action on the figure alone (section 11c): rig.play('wave'), over whatever its body does; only to be seen, on the figure's own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it uses; a hit, a fall or death ends any under rank 'hit' (a flinch or a death of its own needs that rank); and an action of the state's of its rank or more ends it, while it shows over a lower one. Returns the E.Action (rig.action while it plays), or null when its may says no or what plays does not give way
+- `rig.play(name, o = {})`: play an action on the figure alone (section 11c): rig.play('wave'), over whatever its body does; only to be seen, on the figure's own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it uses; a hit, a fall or death ends any under rank 'hit' (a flinch or a death of its own needs that rank); and an action of the state's of its rank or more ends it, while it shows over a lower one (and over a word that is itself a gesture). Returns the E.Action (rig.action while it plays), or null when its may says no or what plays does not give way
 - `rig.react(name, { k = 1, from } = {})` †: show one of E.REACTIONS on this figure now, over whatever it does, only to be seen: rig.react('jolt', { from: 1.2, k: .6 }). k: how much of it, 0 to 1; from: where it comes from, radians from the way it faces, + toward its right hand (left out: the entry's own, else ahead). With the frame's switch on (section 11e); without it, or before the figure's first update, nothing shows and it returns false
 - `rig.snap(state = {})`: the figure exactly in that state's pose now, as if it had been in it for long: every weight, spring, timer, blend and clip it had is emptied first. state: what update takes (where it stands, vx and vy, gait: all of what the body is doing, or a run starts again from a stand); what it leaves out of where it stands and faces stays as it is. Its clock, its blinks and its random stream go on, the walk's phase stays in its own half turn (no footstep twice, none lost), the cape and the hair hang afresh; a landing (land) is left out, a clip the state names is on at once, from its start. For a respawn, a cut, a figure taken from a pool; and before a blow or a cast that must leave the hand as from a stand, whatever pose it was in. Returns the figure
 - `rig.solvePose()`: set the joints J from the rig's state this step (update calls it, and a portrait); a clip player may wrap it on one rig: const base = rig.solvePose; rig.solvePose = function () { base.call(this); ...move J... }
@@ -738,7 +738,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: point, shrug, no, handsUp, give, receive, offer, accept, climbUp, climbJump, vault, hopDown, roll, getUp, ... (24)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, headHit, rungs, climbSlide, overTop, ... (40)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are in the full engine (section 17b). Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -762,15 +762,16 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `action.spec`: its E.ACTIONS entry
 - `action.start`: where the body was when it began
 - `action.t = 0`: seconds played
-- `E.MASKS: upper, armL, armR, head`: the joints each mask of an action moves, by its name: 'upper', 'armL', 'armR', 'head' ('all' is every joint, 'arm' the arm of its side)
+- `E.MASKS: upper, armL, armR, head, arms`: the joints each mask of an action moves, by its name: 'upper', 'armL', 'armR', 'head' ('all' is every joint, 'arm' the arm of its side)
 
 ## 11e. Reactions
 
-- `E.REACTIONS` †: the small answers of a figure's body, by name: { lean, turn, drop, tuck, arms, from, k, hold, keep, thrown, hit }, or s => one, made from its state (section 11e). A state that says the name shows it; rig.react(name, { k, from }) plays one. Add your own
+- `E.REACTIONS` †: the small answers of a figure's body, by name: { lean, turn, drop, tuck, arms, from, k, hold, keep, thrown, hit }, or (s, rig) => one, made from its state (section 11e). A state that says the name shows it; rig.react(name, { k, from }) plays one. Add your own
 - `E.REACTIONS.brace(s)` †: braceDir: the way it is pushed; a floor that only rises or shakes pushes no way: its knees and arms alone
 - `E.REACTIONS.headHit` †: its head meets a ceiling: down between the shoulders
 - `E.REACTIONS.hurt(s)` †: a blow: thrown away from hitFrom, by hitK (a flinch at .3, a stagger at .6, off its feet at 1)
 - `E.REACTIONS.jolt` †: shoved, startled, shaken: what has no entry of its own
+- `E.REACTIONS.land(s, rig)` †: how far the trunk goes down over the knees (the hand is 11e's own, HOOKS.react). A clip of the whole body that lands it is left alone
 
 ## 11f. Gestures
 
@@ -1055,7 +1056,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.plungeTime` †: A plunge lasts plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change) (section 19c)
 - `hero.pushing` †: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
 - `hero.riseRunning` †: with the stick held, the end of a slide, a climb up or a get-up is already the run (true; section 19r) (section 16b)
-- `hero.rungs` †: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is how far apart their rungs are, and with it its rig state says rungs and rungZ too (section 19b)
+- `hero.rungs` †: 8 on it (new E.Platformer({ x, z, rungs: 8 })) is how far apart their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back (section 19b)
 - `hero.slammed` †: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
 - `hero.slipHand` †: slipHand says which (1: the right, -1: the left (section 16g)
 - `hero.slipTime` †: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
