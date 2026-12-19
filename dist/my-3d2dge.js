@@ -3,9 +3,9 @@ my-3D2dge v0.181.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 1.8 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 548. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 550 to 929 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 931.
+1. Read the manual, the API card, whole: lines 13 to 549. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 551 to 930 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 932.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -407,6 +407,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `twirl()`, `twirlHit(thing)` | whirls round: a hit all about it, a small lift in the air, a spin jump | `twirling`, `twirlSpin` | 17l |
 | `swingFrom(x, y, z, len)` | swings on a rope from a point: the stick pumps, jump lets go with its speed, a shorter `len` reels in | `swinging`, `release()` | 17n |
 | `play(name)` | does an action for a while (a drink, a pick-up, a climb): an entry of `E.ACTIONS`; several at once where their masks share no joint | `doing`, `does(name)`, `action` | 11c, 17b |
+| `faceTo(thing)` | turns to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then two steps of its feet; any input takes over at once | `facingTo`, `faced`, `faceNear` | 19m |
 | `sheathe()`, `unsheathe()` | puts its blade away and draws it on the move, with one arm while the legs go on; the figure keeps it at its left hip, or across its back with `new E.Humanoid({ stow: 'back' })` | `sheathed` | 19k |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
@@ -930,104 +931,105 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1057 1. MATH
-  1288 1b. MORE EASINGS
-  1309 1c. ADVICE
-  1370 2. PIXEL PRIMITIVES
-  1519 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1572 3. VIEWS (projections)
-  1668 4. SCREEN
-  1780 5. INPUT
-  2625 6. PIXEL FONTS
-  2804 6b. LANGUAGES
-  3093 7. LIGHTING
-  3202 8. PARTICLES
-  3318 9. RENDERER
-  3897 10. GAME
-  4677 10b. STANDARD FEATURES
-  4892 10c. BOOT
-  5044 10e. PATHS
-  5098 10i. CAMERA WINDOW AND FRAMING
-  5125 10j. PLAYERS AND SPLIT SCREEN
-  5293 10l. MORE INPUT
-  5355 11. HUMANOID RIG
-  6799 11b. HEAD TURN
-  6889 11c. ACTIONS
-  7243 11d. CARRY
-  7332 11e. REACTIONS
-  7443 11f. GESTURES
-  7546 11g. THE FIRST STEP
-  7590 12. BLOB RIG
-  7690 13. TILE MAP
-  8403 13c. SLOPES
-  8530 13d. GRIP
-  8547 13e. WATER WITH DEPTH
-  8578 13b. MATERIALS
-  8844 14. FLOW FIELD
-  8989 15. TEXTURE HELPERS for floorTex functions
-  9052 16. PLATFORM MAP
-  9479 16b. PLATFORMER
-  9685 16c. TRAVERSAL
- 10466 16d. PLATFORMER HITS
- 10545 16e. PLATFORMER STOMPS
- 10600 16f. PLATFORMER TWIRL
- 10736 16g. PLATFORMER SLIPPING GRIP
- 10775 16h. PLATFORMER BREAKFALL
- 10824 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 10852 17. BODY
- 10920 17b. ACTIONS
- 11070 17c. MOVER
- 11668 17e. MOVER ACROBATICS
- 11834 17f. MOVER HANDS
- 11947 17g. MOVER REACTIONS
- 12064 17h. MOVER HITS
- 12136 17i. MOVER SWIMMING
- 12234 17j. MOVER LEDGES
- 12364 17k. MOVER STOMPS
- 12428 17l. MOVER TWIRL
- 12485 17m. MOVER SHOVES
- 12597 17n. MOVER SWING
- 12740 17o. MOVER POLES
- 12918 17p. MOVER RAILS
- 13073 17q. MOVER ANALOG
- 13209 17r. MOVER JUMP BY THE BUTTON
- 13239 17s. MOVER BONK
- 13308 17t. MOVER AIR STEERING
- 13362 17u. MOVER LANDING BY SPEED
- 13397 17v. MOVER OFF AN EDGE
- 13420 17w. MOVER ON A SLOPE
- 13436 17x. MOVER DOWNHILL SLIDE
- 13520 17y. MOVER TRACTION
- 13574 17z. MOVER BRACING
- 13614 19. MOVER SLIPPING GRIP
- 13659 19b. MOVER LADDERS
- 13842 19c. PLUNGE
- 13911 19d. MOVER STUMBLE
- 13991 19e. MOVER HOT GROUND
- 14057 19f. MOVER BREAKFALL
- 14091 19g. MOVER HITS BY SIDE AND WEIGHT
- 14144 19h. MOVER CLEARANCE
- 14210 19i. MOVER UNDER THE WATER
- 14297 19j. MOVER CARRYING BY WEIGHT
- 14366 19k. MOVER BLADE DRAWN AND PUT AWAY
- 14439 19l. MOVER CROUCH SLIDE
- 14521 17d. PERCEPTION
- 14586 19r. RISE INTO STRIDE
- 14621 18. BULLETS
- 14701 20. AUDIO
- 15101 21b. BACKDROPS
- 15259 21c. PROPS
- 15396 21e. SHAPES
- 15941 21g. SOLID SHAPES
- 16099 21f. THE CORE LIBRARY
- 16167 21. UI
- 16735 21d. SHELL
- 17475 22. GPU LIGHTING (WebGPU)
- 17817 23. SESSIONS
- 18265 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 18506 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 18820 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 19434 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1059 1. MATH
+  1290 1b. MORE EASINGS
+  1311 1c. ADVICE
+  1372 2. PIXEL PRIMITIVES
+  1521 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1574 3. VIEWS (projections)
+  1670 4. SCREEN
+  1782 5. INPUT
+  2627 6. PIXEL FONTS
+  2806 6b. LANGUAGES
+  3095 7. LIGHTING
+  3204 8. PARTICLES
+  3320 9. RENDERER
+  3899 10. GAME
+  4679 10b. STANDARD FEATURES
+  4894 10c. BOOT
+  5046 10e. PATHS
+  5100 10i. CAMERA WINDOW AND FRAMING
+  5127 10j. PLAYERS AND SPLIT SCREEN
+  5295 10l. MORE INPUT
+  5357 11. HUMANOID RIG
+  6801 11b. HEAD TURN
+  6891 11c. ACTIONS
+  7245 11d. CARRY
+  7334 11e. REACTIONS
+  7445 11f. GESTURES
+  7548 11g. THE FIRST STEP
+  7592 12. BLOB RIG
+  7692 13. TILE MAP
+  8405 13c. SLOPES
+  8532 13d. GRIP
+  8549 13e. WATER WITH DEPTH
+  8580 13b. MATERIALS
+  8846 14. FLOW FIELD
+  8991 15. TEXTURE HELPERS for floorTex functions
+  9054 16. PLATFORM MAP
+  9481 16b. PLATFORMER
+  9687 16c. TRAVERSAL
+ 10468 16d. PLATFORMER HITS
+ 10547 16e. PLATFORMER STOMPS
+ 10602 16f. PLATFORMER TWIRL
+ 10738 16g. PLATFORMER SLIPPING GRIP
+ 10777 16h. PLATFORMER BREAKFALL
+ 10826 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 10854 17. BODY
+ 10922 17b. ACTIONS
+ 11072 17c. MOVER
+ 11678 17e. MOVER ACROBATICS
+ 11844 17f. MOVER HANDS
+ 11957 17g. MOVER REACTIONS
+ 12074 17h. MOVER HITS
+ 12146 17i. MOVER SWIMMING
+ 12244 17j. MOVER LEDGES
+ 12374 17k. MOVER STOMPS
+ 12438 17l. MOVER TWIRL
+ 12495 17m. MOVER SHOVES
+ 12607 17n. MOVER SWING
+ 12750 17o. MOVER POLES
+ 12928 17p. MOVER RAILS
+ 13083 17q. MOVER ANALOG
+ 13219 17r. MOVER JUMP BY THE BUTTON
+ 13249 17s. MOVER BONK
+ 13318 17t. MOVER AIR STEERING
+ 13372 17u. MOVER LANDING BY SPEED
+ 13407 17v. MOVER OFF AN EDGE
+ 13430 17w. MOVER ON A SLOPE
+ 13446 17x. MOVER DOWNHILL SLIDE
+ 13530 17y. MOVER TRACTION
+ 13584 17z. MOVER BRACING
+ 13624 19. MOVER SLIPPING GRIP
+ 13669 19b. MOVER LADDERS
+ 13852 19c. PLUNGE
+ 13921 19d. MOVER STUMBLE
+ 14001 19e. MOVER HOT GROUND
+ 14067 19f. MOVER BREAKFALL
+ 14101 19g. MOVER HITS BY SIDE AND WEIGHT
+ 14154 19h. MOVER CLEARANCE
+ 14220 19i. MOVER UNDER THE WATER
+ 14307 19j. MOVER CARRYING BY WEIGHT
+ 14376 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 14449 19l. MOVER CROUCH SLIDE
+ 14531 19m. MOVER TURNING TO FACE
+ 14596 17d. PERCEPTION
+ 14661 19r. RISE INTO STRIDE
+ 14696 18. BULLETS
+ 14776 20. AUDIO
+ 15176 21b. BACKDROPS
+ 15334 21c. PROPS
+ 15471 21e. SHAPES
+ 16016 21g. SOLID SHAPES
+ 16174 21f. THE CORE LIBRARY
+ 16242 21. UI
+ 16810 21d. SHELL
+ 17550 22. GPU LIGHTING (WebGPU)
+ 17892 23. SESSIONS
+ 18340 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 18581 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 18895 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 19509 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -11336,6 +11338,10 @@ class Mover extends Body {
    *  the shove (40) }. It stumbles and catches itself, the run going on. Returns true when it stumbled: on its feet
    *  and free, and not already stumbling */
   trip(from, o) { return !!this.stumble && !!this._stTrip && this._stTrip(from, o || {}); }
+  /** turn to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then
+   *  two steps of its feet; faced is true once its feet have come round, and any input takes over at once (section
+   *  19m). thing: { x, y } (with z and h, its head looks at its top) or [x, y]; null lets it go. Returns the thing */
+  faceTo(thing) { return this._ftGo ? this._ftGo(thing) : null; }
   /** put its blade away on the move: its right hand takes it to the hip, or over the shoulder to its back (the figure's
    *  stow), while the legs go on, and sheathed is true the moment it is home (section 19k). Returns the action; null
    *  when the blade is away already, something has the body, or its right hand is full */
@@ -11363,6 +11369,7 @@ class Mover extends Body {
     if (this.brace && this._brPre) this._brPre(dt);   // (how the floor it rides speeds up or turns under it: section 17z)
     const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
     const hs0 = !!this.hillSlide && !!this._hsPost; if (hs0) { this._hsScr = null; this._hsOk = false; }   // (a slide lasts while its own step keeps it: section 17x)
+    if (this.facingTo) this._ftOk = false;   // (and a turn to face a thing: section 19m)
     if (this.hipSliding) this._csOk = false;   // (and a slide on a hip: section 19l)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
@@ -11387,6 +11394,7 @@ class Mover extends Body {
     if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
+    if (this.facingTo && !this._ftOk && this._ftEnd) this._ftEnd();   // (something took the body: its turn to face a thing is over, section 19m)
     if (this.hipSliding && (!this._csOk || this.swimming) && this._csEnd) this._csEnd();   // (a slide on a hip its own step did not keep is over, and the water ends one: section 19l)
     if (pg0 !== null) this._pgPost(pg0, dt);   // (into the water feet first, in a dive or flat on its belly: section 19c)
     if (this._uwPost && (this.swimUnder || this.underwater)) this._uwPost(dt, map, v0);   // (under the water: section 19i)
@@ -11465,6 +11473,7 @@ class Mover extends Body {
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.stumbling > 0 && this._stStep && this._stStep(dt, map, mx, my)) return this;   // (catching a stumble: section 19d)
+    if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
@@ -11643,6 +11652,7 @@ class Mover extends Body {
     if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
     if (this.sheathed) extra = Object.assign({ sheathe: true }, extra);   // (its blade put away: section 19k)
     if (this.hipSliding && this.onGround && !(this.stun > 0) && this._csRig) extra = Object.assign(this._csRig(), extra);   // (down on a hip out of a sprint: section 19l)
+    if (this.facingTo && this._ftRig) extra = Object.assign(this._ftRig(), extra);   // (its head and its shoulders to the thing it turns to: section 19m)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A.spec.pose ? A._word() : null), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
@@ -14515,6 +14525,71 @@ ACTIONS.hipSlide = { beats: [['drop', .14], ['slide', .4]], stay: true, fade: .0
     const d = ik3(T.shL, [T.shL[0] + 5.6, T.shL[1] - 1.6, T.shL[2] + 1.2], o.armUpper, o.armLower, [0, -.4, -1]); T.elbowL = d[0]; T.handL = d[1];   // (the left arm out ahead)
     for (const j in T) if (J[j]) J[j] = e < 1 ? V3.lerp(J[j], T[j], e) : T[j];
     if (J.bladeDir) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [-.55, .8, .2], e));   // (a blade in its hand lies back along the ground)
+  } };
+
+/* =============================================================================
+ * 19m. MOVER TURNING TO FACE  the ground views' body turns to a thing from where it stands, for a talk, a trade or a
+ *    use: its head first, then its shoulders, then two steps of its feet.
+ *      hero.faceTo(npc)   begins it: a thing { x, y } (with z and h its head looks at its top) or a point [x, y]. Once
+ *                         it stands, its head goes to the thing at once, its shoulders a moment after (.12 of a
+ *                         second), and from .3 of a second its feet come round in two steps, half the way each. A
+ *                         thing less than faceNear (.5 radians) to a side turns no feet. faceTo(null) lets it go.
+ *      hero.facingTo      the thing, while it lasts; hero.faced: true once its feet have come round (or need not): the
+ *                         game's cue to open the talk. It goes on facing the thing: its head and shoulders follow one
+ *                         that moves, and its feet step round again when it is more than faceNear to a side.
+ *    Any input takes over at once: the stick, a jump, a crouch, a sprint. So does anything that takes the body (a hit,
+ *    an action, the water). It turns only on its feet and standing; called on the move, it waits until it stands.
+ *    The rig's state says lookAt, the thing (section 11b), and faceTo: where the thing is from the way its feet point,
+ *    radians, + to its right, as far as its shoulders have followed. E.ACTIONS.faceTo is the pose (section 11c): the
+ *    chest, the arms and the head turned about the hips by half of it, .6 radians at the most.
+ *    In a section of its own: a copy whose game never calls faceTo can drop it.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // faceTo's: begin, go on, or let go
+  _ftGo(thing) {
+    if (!thing) { this._ftEnd(); return null; }
+    if (this.facingTo !== thing) {
+      /** facingTo: the thing it turns to face, or has turned to, from where it stands (faceTo's, section 19m); null when none */
+      this.facingTo = thing; this._ftT = this._ftC = 0; this._ftF0 = null;
+      /** faced: with facingTo (section 19m), true once its feet have come round to the thing */
+      this.faced = false;
+    }
+    this._ftOk = true; return thing;
+  },
+  _ftEnd() { this.facingTo = null; this.faced = false; this._ftC = 0; this._ftF0 = null; },
+  // the way to the thing, a world angle; null on top of it
+  _ftAng() { const K = this.facingTo, dx = (K.x !== undefined ? K.x : K[0]) - this.x, dy = (K.y !== undefined ? K.y : K[1]) - this.y; return dx * dx + dy * dy > 1 ? Math.atan2(dy, dx) : null; },
+  // the step (_step's, once its buttons are read; mx, my: the stick on the ground)
+  _ftStep(dt, mx, my) {
+    if (Math.hypot(mx, my) > .08 || this._lvB) return this._ftEnd();   // (any input takes over at once)
+    this._ftOk = true;
+    const a = this._ftAng(); if (a === null || !this.onGround || Math.hypot(this.vx, this.vy) > 12) return;   // (it waits until it stands)
+    const t = this._ftT += dt, near = this.faceNear === undefined ? .5 : this.faceNear; let d = angDiff(this.facing, a);
+    if (!this._ftF0 && t >= .3) { if (Math.abs(d) > near) { this._ftF0 = [this.facing, t]; this.faced = false; } else this.faced = true; }   // (its feet: only for a thing well to a side)
+    if (this._ftF0) {   // two steps, half the way each
+      const u = t - this._ftF0[1], st = k => { const q = clamp((u - k * .22) / .16, 0, 1); return q * q * (3 - 2 * q); };
+      this.facing = this._ftF0[0] + angDiff(this._ftF0[0], a) * (st(0) + st(1)) / 2; d = angDiff(this.facing, a);
+      if (u >= .38) { this._ftF0 = null; this.faced = true; }
+    }
+    this._ftC = t < .12 ? 0 : approach(this._ftC, d, 7 * dt);   // (its shoulders, a moment after its head)
+  },
+  // the rig's state with it: its head to the thing, and how far its shoulders have followed
+  _ftRig() {
+    const K = this.facingTo, s = { lookAt: K.x !== undefined ? K : [K[0], K[1], K[2] === undefined ? this.z + this.h * .8 : K[2]] };
+    if (Math.abs(this._ftC) > .01) s.faceTo = this._ftC;
+    return s;
+  }
+});
+// the figure's pose for it, through the actions' frame (section 11c): the chest, the arms and the head turned about the
+// hips, half as far as the word says and .6 radians at the most (the head's own turn does the rest: section 11b)
+ACTIONS.faceTo = { beats: [['turn', 1]], mask: 'upper', fade: .1, out: .22, word: v => ({ all: Math.min(1, Math.abs(v) / 1.2), side: v }),
+  pose(J, w, rig, A) {
+    if (!J.hipC) return;
+    const a = A.all * .6 * (A.side < 0 ? -1 : 1), c = Math.cos(a), sn = Math.sin(a), ox = J.hipC[0], oy = J.hipC[1];
+    for (const k of MASKS.upper) {
+      const p = J[k]; if (!p) continue;
+      J[k] = k === 'bladeDir' ? [p[0] * c - p[1] * sn, p[0] * sn + p[1] * c, p[2]] : [ox + (p[0] - ox) * c - (p[1] - oy) * sn, oy + (p[0] - ox) * sn + (p[1] - oy) * c, p[2]];
+    }
   } };
 
 /* =============================================================================
