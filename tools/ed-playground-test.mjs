@@ -40,7 +40,10 @@
 //      the highest he lands hard, and the tops are stairs from their east end; C4, there too: off a top at a run he
 //      says he has gone off an edge with no jump, and never on a jump's way down; D1, the hills: a walk, a run and a
 //      sprint over the long hill with his feet on the ground all the way, the gentle ramp and the steep one to one top,
-//      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once)
+//      a jump onto the slope, a roll along it, a flank that stops him; B2: put back at a station, his figure stands at once;
+//      E4, the ladders: up one and over its top, back down it, the slide, the leap to the one across, a sprint off the top;
+//      the bigger playground's measured wall: a step, a jump onto, a pull up, a hang and a climb, and a lip out of reach;
+//      E5, at the bank: into the water feet first, in a clean dive, in a belly flop)
 //   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
 //      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
 //      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
@@ -68,7 +71,15 @@
 //      word of what it needs where there is none; a drink of the page's own that he walks on under, a crouch ends and
 //      whose swig mends a heart; a kneel he stands to, which a push of the stick ends. The backslash holds a moment of
 //      one on his figure while he walks, each beat's start, middle and end in turn; the menu's three rows; and none of
-//      it in the game version (by touch: 8, the bar's ACT)
+//      it in the game version (by touch: 8, the bar's ACT); and several at once (Part B's B3): a lantern held in the
+//      left hand while he walks and the right waves, which a drink takes the place of and a cut does not
+//   17. the skeleton (Part B's B12, the next of its tools): X draws the figure's skeleton over it and lists under the
+//      place's label his stride and his layers with their weights; in every view of the sheet; a body that is no
+//      person's has none; the menu's row; in the game version and on the side course too (by touch: 8, the bar's BONES)
+//   18. a change of move keeps its motion (what Part B's B5 asks of the playground; the engine's frame): a roll of the
+//      bench's cut by a hit comes round to a stand, no joint leaping, and the skeleton's lines say CARRY the while; the
+//      captured moves that begin while he is still slowing play all the same (the hard landing, the reach at the lever,
+//      the listening); and a turn about on the side course is carried too
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -280,7 +291,7 @@ how = await howto('gamepad');
 check(how.length === 3 && how.every(l => !/\{key:|\[\s*\]|(,| or| and)\s*$|\s{2,}/.test(l)) && how.some(l => /stick$/.test(l)), `on a pad three, none with a hole where the twirl has no button (${how.join(' | ')})`);
 await shot('5-side'); await page.keyboard.press('Escape'); await menuOpen();
 rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(rows.length === 9 && /YARD/.test(rows[2]) && rows.includes('SLOW MOTION'), `the side course's menu has no version row, goes to the yard, and has the slow motion's row (${rows.join(' | ')})`);
+check(rows.length === 10 && /YARD/.test(rows[2]) && rows.includes('SLOW MOTION') && rows.includes('SKELETON'), `the side course's menu has no version row, goes to the yard, and has the slow motion's row (${rows.join(' | ')})`);
 for (let i = 0; i < rows.length - 1; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); }
 await page.keyboard.press('Enter');
 await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery again');
@@ -412,6 +423,25 @@ check(!!did, 'A4: a swimmer\'s jump press at the low bank is the climb out');
 check(did && did.said === await word('say.climbed_out'), `and its word rises over him (${did && did.said})`);
 await keys([]); await standing(); s = await body();
 check(Math.abs(s.z - 20) < 1 && s.y < 32 && !await ev(() => __ed.PG.inYard.mover.swimming), `and he stands on the bank (${s.at})`);
+// E5 (what #397 asks of the playground): the three ways into the water, by how he met it. Off the bank a jump goes in feet first; a sprint, a jump
+// and a dive in the air go in clean and glide on; a dive at a run from the sand at the water's level is a belly flop, with its slap; and a walk in is
+// none of these. (By the game's own steps, run at once and counted)
+const plunges = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, C = n => n * 16 + 8, rel = () => { for (const k of ['up', 'down', 'sprint', 'jump', 'dodge']) I.hold(k, false); }, R = { on: M().plunge === true };
+  const go = (start, each, n = 420) => { rel(); PG.spot('bank'); for (let i = 0; i < 24; i++) g.advance(1 / 120); Object.assign(M(), { vx: 0, vy: 0, vz: 0 }, start); for (let i = 0; i < 18; i++) g.advance(1 / 120); const seen = [], said = []; let flop = 0, t0 = -1, t1 = -1, x0 = 0, y0 = 0, far = 0;
+    for (let i = 0; i < n; i++) { each(i, M()); g.advance(1 / 120); const m = M(), w = PG.said; if (m.plunging && !seen.includes(m.plunging)) seen.push(m.plunging); if (m.flopped) flop++; if (w && !said.includes(w)) said.push(w); if (m.swimming && t0 < 0) { t0 = i; x0 = m.x; y0 = m.y; } if (t0 >= 0 && t1 < 0 && !m.plunging) { t1 = i; far = Math.hypot(m.x - x0, m.y - y0); } }
+    rel(); return { seen: seen.join(), steps: t1 - t0, far, flop, said, swims: !!M().swimming }; };
+  g.setView('topdown');
+  R.feet = go({ x: C(6.5), y: C(1), z: 20, facing: Math.PI / 2 }, i => { I.hold('down', true); I.hold('jump', i > 2 && i < 12); });
+  R.dive = go({ x: C(6.5), y: C(1) - 4, z: 20, facing: Math.PI / 2 }, i => { I.hold('down', true); I.hold('sprint', true); I.hold('jump', i > 4 && i < 12); I.hold('dodge', i > 22 && i < 26); });
+  R.flop = go({ x: C(2.5), y: C(16), z: 0, facing: -Math.PI / 2 }, (i, m) => { I.hold('up', true); I.hold('dodge', m.y < C(12) + 8 && m.y > C(12) - 2 && !m.swimming); });
+  R.walk = go({ x: C(2.5), y: C(13), z: 0, facing: -Math.PI / 2 }, () => { I.hold('up', true); });
+  PG.spot('bank'); for (let i = 0; i < 12; i++) g.advance(1 / 120); return R; });
+const WPl = { feet: await word('now.plunge.feet'), dive: await word('now.plunge.dive'), flop: await word('now.plunge.flop') };
+check(plunges.on && plunges.feet.seen === 'feet' && plunges.feet.swims && plunges.feet.far < 12 && plunges.feet.said.includes(WPl.feet), `E5: a jump off the bank goes in feet first: under for ${plunges.feet.steps} steps, ${plunges.feet.far.toFixed(0)} units on, and he comes up swimming (${plunges.feet.said.join(', ')})`);
+check(plunges.dive.seen === 'dive' && plunges.dive.far > 30 && !plunges.dive.flop && plunges.dive.said.includes(WPl.dive), `a sprint, a jump and a dive in the air go in clean, and he glides on under the surface (${plunges.dive.far.toFixed(0)} units in ${plunges.dive.steps} steps)`);
+check(plunges.flop.seen === 'flop' && plunges.flop.flop === 1 && plunges.flop.far < 6 && plunges.flop.said.includes(WPl.flop), `from the sand at the water's level a dive at a run is a belly flop: he stops nearly dead (${plunges.flop.far.toFixed(0)} units), said once (${plunges.flop.said.join(', ')})`);
+check(plunges.walk.seen === '' && plunges.walk.swims, 'and a walk in is the swim at once, as it was');
+await standing();
 // A1, the cliff: from its reset point north at the rock (its south face is at y 112): a jump within reach takes hold of it where
 // a wall kick would be, the stick climbs it on his breath, and at the top he pulls himself up
 await station('cliff');
@@ -838,6 +868,68 @@ const braced = (what, ms) => ev(([what, ms]) => new Promise(done => { const Y = 
 await again(); const bl = await braced('lift', 9600), br = await braced('raft', 7000);
 const b0 = await ev(() => new Promise(done => { const Y = __ed.PG.inYard; Object.assign(Y.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); setTimeout(() => done(__ed.PG.inYard.mover.bracing), 900); }));
 check(bl.on > 60 && bl.most > .2 && !!bl.st && bl.st.by === 'floor' && bl.st.dir === null && br.on > 60 && br.most < .15 && b0 < .02, `D5: on the lift he is braced as it starts and stops, by the floor, with no way to the push (up to ${bl.most.toFixed(2)} of 1; the rig's state: ${bl.st ? JSON.stringify(bl.st) : 'none'}); on the raft, which swings gently, next to nothing (${br.most.toFixed(2)}); on the ground none (${b0.toFixed(3)})`);
+// E3, a grip that slips before it fails (#392: the yard's body and the side course's have gripSlip and kickOff on): the
+// hang wall in the field, a weight swinging along the face he hangs from. In the middle of the wall it passes him every
+// 2.2 s: its first hit takes a hand off and he holds, its second, inside the three seconds a grip needs to rest, takes
+// him off. At an end of its swing it comes once in 4.4 s and he holds every time, by one hand and then the other. And
+// from a hang, the stick away from the wall and a jump kick off it, the body saying so
+await station('grip');
+await keys(['KeyS', 'Space']); const upWall = await until(() => { const m = __ed.PG.inYard.mover; return m.onGround && m.z > 40; }, null, 'onto the hang wall'); await keys([]); await page.waitForTimeout(300);
+const hangNow = async () => { await keys(['AltLeft', 'KeyS']); const ok = await until(() => !!__ed.PG.inYard.mover.hanging, null, 'a hang from the wall'); await keys([]); await ev(() => { __ed.PG.inYard.weight.hits = 0; }); return ok; };
+const hitN = (n, ms) => ev(([n, ms]) => new Promise(done => { const Y = __ed.PG.inYard, t0 = performance.now(), hands = []; (function look() { const m = Y.mover, h = Y.weight.hits; if (h > hands.length) hands.push(m.slipHand || 0); if (h >= n || performance.now() - t0 > ms) return done({ hits: h, hands, hanging: !!m.hanging }); requestAnimationFrame(look); })(); }), [n, ms]);
+const hung1 = await hangNow(), h1 = await hitN(1, 6000); await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('10-grip');
+const oneHand = await ev(() => __ed.PG.said) === await word('now.one_hand'); await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); const h2 = await hitN(2, 6000);
+check(upWall && hung1 && h1.hits === 1 && h1.hanging && h1.hands[0] !== 0 && oneHand && h2.hits === 2 && !h2.hanging, `E3, the hang wall: a jump climbs it and a slow step off its far edge hangs him there; in the middle of the wall the weight's first hit takes a hand off and he holds, and its second takes him off (after the first: hanging ${h1.hanging}, hand ${h1.hands[0]}, the word ONE HAND OFF: ${oneHand}; after the second: hanging ${h2.hanging})`);
+await standing(); await put(1002, 280, 48, Math.PI / 2); await page.waitForTimeout(300);
+const hung2 = await hangNow(), h3 = await hitN(3, 13000);
+check(hung2 && h3.hits === 3 && h3.hanging && h3.hands[0] * h3.hands[1] === -1 && h3.hands[1] * h3.hands[2] === -1, `at the end of its swing it comes once a round, and he holds through three hits, by one hand and then the other (hands ${h3.hands.join(', ')}; still hanging: ${h3.hanging})`);
+await page.waitForTimeout(700); await keys(['KeyS', 'Space']); const kicked = await until(w => __ed.PG.said === w && !__ed.PG.inYard.mover.hanging, await word('say.kick_off'), 'a kick off the hang'); await keys([]);
+check(kicked, 'hanging, the stick away from the wall and a jump kick off it, and the body says so');
+await standing();
+// E4 (what #394 asks of the playground): two ladders facing each other, 56 apart, each up the inner face of a tower 64 high. He walks into one and
+// climbs, goes over its top and walks on; walks back out over its head and climbs down; slides with sprint; leaps off backwards and catches the
+// one across; a sprint off a top runs off it; a crouch lets go. (By the game's own steps, run at once and counted: a busy machine's frames change nothing of it)
+await station('ladders');
+const ladder = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = PG.inYard, M = () => PG.inYard.mover, L = M().ladders, R = { said: [] }, rel = () => { for (const k of ['left', 'right', 'sprint', 'jump', 'crouch']) I.hold(k, false); };   // (M(): a station's reset makes his body anew)
+  const run = (n, stop) => { for (let i = 0; i < n; i++) { g.advance(1 / 120); const w = PG.said; if (w && !R.said.includes(w)) R.said.push(w); if (stop && stop(M(), i)) return i; } return stop ? -1 : n; };
+  g.setView('topdown'); R.gap = Math.hypot(L[1].x - L[0].x, L[1].y - L[0].y); R.n = L.length; R.x1 = L[1].x;
+  I.hold('left', true); R.on = run(200, m => !!m.onLadder); R.faces = Math.abs(Math.cos(M().facing) + 1) < .1; R.top = run(400, m => !m.onLadder && m.onGround && m.z > 60); const x0 = M().x; run(40); R.walked = x0 - M().x; rel(); run(30);
+  I.hold('right', true); R.back = run(300, m => !!m.onLadder); R.backZ = M().z; R.foot = run(400, m => !m.onLadder && m.onGround && m.z < 1); rel(); run(30); R.hp = Y.hp.n;
+  I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); R.down = run(400, m => !m.onLadder); rel(); run(30);
+  I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); I.hold('sprint', true); R.slide = run(400, m => !m.onLadder); rel(); run(40);
+  PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 36); rel(); run(4); R.from = M().z; I.hold('jump', true); run(3); I.hold('jump', false); R.peak = 0; R.caught = run(240, m => { R.peak = Math.max(R.peak, m.z); return m.onLadder === L[1]; }); R.caughtZ = M().z;
+  I.hold('right', true); R.top2 = run(400, m => !m.onLadder && m.onGround && m.z > 60); rel(); run(30); R.top2x = M().x;
+  Object.assign(M(), { x: L[1].x + 20, y: L[1].y, vx: 0, vy: 0 }); run(20); I.hold('left', true); I.hold('sprint', true); R.took = false; R.off = run(300, m => { if (m.onLadder) R.took = true; return m.onGround && m.z < 1; }); rel(); run(120);
+  PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 30); rel(); I.hold('crouch', true); run(3); I.hold('crouch', false); run(2); R.let = !M().onLadder; run(120); rel(); PG.spot('ladders'); run(10); return R; });
+const WL = { on: await word('now.on_ladder'), slide: await word('now.ladder_slide'), kick: await word('say.kick_off') };
+check(ladder.n === 2 && Math.abs(ladder.gap - 56) < .01 && ladder.on >= 0 && ladder.faces && ladder.top > 0 && ladder.walked > 8 && ladder.said.includes(WL.on), `E4, the ladders: walking into one he takes hold of it, facing it (${ladder.on} steps from the station's reset point), climbs, goes over its top and walks on (${ladder.top} steps more to the top, ${ladder.walked.toFixed(0)} units on), and its word rises (${ladder.said.join(', ')})`);
+check(ladder.back >= 0 && ladder.backZ > 30 && ladder.foot > 0 && ladder.hp === 3, `back out over its head he turns and steps down onto it (from the top, ${ladder.backZ.toFixed(0)} up), and climbs down to its foot, unhurt (${ladder.foot} steps)`);
+check(ladder.slide > 0 && ladder.slide < ladder.down * .6 && ladder.said.includes(WL.slide), `with sprint held on the way down he slides, his word with it: from 40 up, ${ladder.slide} steps where the climb down took ${ladder.down}`);
+check(ladder.caught > 0 && ladder.caughtZ > 20 && ladder.said.includes(WL.kick), `a jump on the ladder leaps off backwards and he catches the ladder across the way (from ${ladder.from.toFixed(0)} up: its top at ${ladder.peak.toFixed(0)}, caught at ${ladder.caughtZ.toFixed(0)} after ${ladder.caught} steps), the body saying KICK OFF`);
+check(ladder.top2 > 0 && ladder.top2x > ladder.x1 && ladder.off > 0 && !ladder.took && ladder.let, `he climbs that one over its top too; a sprint off a top runs off it and takes no ladder; and a crouch on a ladder lets go`);
+await ev(() => { const g = __ed.game, I = g.input, M = () => __ed.PG.inYard.mover; __ed.PG.spot('ladders'); g.setView('topdown'); I.hold('left', true); for (let i = 0; i < 400 && !(M().onLadder && M().z > 28); i++) g.advance(1 / 120); I.hold('left', false); __ed.PG.tool('step'); g.setView('iso'); });
+await page.waitForTimeout(700); await shot('10-ladders');
+await ev(() => { const g = __ed.game, I = g.input; __ed.PG.tool('slow'); for (let i = 0; i < 4; i++) g.advance(1 / 120); I.hold('jump', true); for (let i = 0; i < 3; i++) g.advance(1 / 120); I.hold('jump', false); for (let i = 0; i < 24; i++) g.advance(1 / 120); __ed.PG.tool('step'); });
+await page.waitForTimeout(700); await shot('10-ladders-leap');
+await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); __ed.PG.spot('ladders'); }); await page.waitForTimeout(600); await standing();   // (time runs again; back at the foot: the leap would leave him on the ladder across)
+// the measured wall (the bigger playground's first tool): five heights side by side in the south field, a rule on each face. At the yard's
+// body's numbers each is what one way up is for: he walks up 3; a jump at a run lands on 16; at 40 the jump catches the top and he pulls up with
+// no hang; at 68 he hangs by his hands and then climbs; 84 no jump reaches. (By the game's own steps, as the ladders')
+await station('measure');
+const wall = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, map = PG.inYard.map, rel = () => { for (const k of ['up', 'sprint', 'jump']) I.hold(k, false); }, R = { rows: map.h, parts: [] };
+  const spot = PG.spots.measure, row = Math.round((spot[1] - 8) / 16) - 3, face = (row + 1) * 16; g.setView('topdown');
+  const go = (x, y, jump, n) => { rel(); PG.spot('measure'); for (let i = 0; i < 24; i++) g.advance(1 / 120); Object.assign(M(), { x, y, vx: 0, vy: 0, facing: -Math.PI / 2 }); for (let i = 0; i < 12; i++) g.advance(1 / 120); const h = map.heightAt(x, face - 8), seen = [];
+    for (let i = 0; i < n; i++) { I.hold('up', true); I.hold('jump', !!jump && M().y < face + 34 && M().y > face + 8 && i < 90); g.advance(1 / 120); const m = M(); for (const w of [m.action && m.action.name, m.hanging && 'hang']) if (w && !seen.includes(w)) seen.push(w); if (m.onGround && Math.abs(m.z - h) < .5 && m.y < face) { rel(); return { h, up: i, seen }; } } rel(); return { h, up: -1, seen }; };
+  for (let c = 0; c < map.w; c += 2) { const x = (c + 1) * 16, h = map.heightAt(x, face - 8); if (h > 0 && h < 100 && map.heightAt(x, face + 8) === 0 && map.heightAt(x, face - 24) === 0) R.parts.push({ h, walk: go(x, face + 30, false, 240).up, jump: go(x, face + 70, true, 420) }); }
+  PG.spot('measure'); for (let i = 0; i < 12; i++) g.advance(1 / 120); g.setView('threequarter'); return R; });
+const WP = Object.fromEntries(wall.parts.map(p => [p.h, p]));
+check(wall.rows === 38 && wall.parts.map(p => p.h).join(' ') === '3 16 40 68 84', `the measured wall stands in the south field (the yard is ${wall.rows} rows now), five heights side by side: ${wall.parts.map(p => p.h).join(', ')}`);
+check(WP[3] && WP[3].walk >= 0 && WP[16].walk < 0, `he walks up the 3 (${WP[3] && WP[3].walk} steps), and not up the 16`);
+check(WP[16] && WP[16].jump.up >= 0 && !WP[16].jump.seen.length, `a jump at a run lands on the 16, with no hold of it (${WP[16] && WP[16].jump.up} steps)`);
+check(WP[40] && WP[40].jump.up >= 0 && WP[40].jump.seen.includes('climbUp') && !WP[40].jump.seen.includes('hang'), `at the 40 the jump catches its top and he pulls up, with no hang (${WP[40] && WP[40].jump.seen.join(', ')})`);
+check(WP[68] && WP[68].jump.up >= 0 && WP[68].jump.seen.includes('hang') && WP[68].jump.seen.includes('climbUp'), `at the 68 he catches it by his hands, hangs, and climbs (${WP[68] && WP[68].jump.seen.join(', ')})`);
+check(WP[84] && WP[84].jump.up < 0 && WP[84].walk < 0, 'and the 84 is out of reach');
+await page.waitForTimeout(500); await shot('10-measure'); await ev(() => { __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
 console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
@@ -868,14 +960,16 @@ const W11 = {}; for (const id of ['now.on_ladder', 'say.up_through', 'say.drop_t
 let m = await drive((h, I, S) => {
   if (!S.st) { S.st = 'to'; I.hold('left', true); }
   if (S.st === 'to' && h.x < 2109) { I.hold('left', false); I.hold('up', true); S.st = 'grab'; }
-  if (S.st === 'grab' && h.climbing) { S.st = 'up'; S.x = h.x; }
+  if (S.st === 'grab' && h.climbing) { S.st = 'up'; S.x = h.x; S.rungs = h.rigState().rungs; }
   if (S.st === 'up' && !h.climbing && h.onGround) { I.hold('up', false); S.top = h.z; S.t = S.now; S.st = 'rest'; }
   if (S.st === 'rest' && S.now > S.t + .3) { S.crouch = h.crouch; I.hold('down', true); S.st = 'down'; }
   if (S.st === 'down') { if (h.crouching) S.ducked = true; if (h.climbing && h.z < 262) { I.hold('down', false); I.hold('right', true); I.tap('jump'); S.st = 'off'; } }
-  if (S.st === 'off' && h.onGround && !h.climbing) return { x: S.x, top: S.top, crouch: S.crouch, ducked: !!S.ducked, z: h.z, plank: !!h.onOneWay, at: h.x, words: S.words };
+  if (S.st === 'off' && h.onGround && !h.climbing) return { x: S.x, top: S.top, crouch: S.crouch, ducked: !!S.ducked, z: h.z, plank: !!h.onOneWay, at: h.x, words: S.words, rungs: S.rungs };
 });
 check(m && m.x === 2104 && m.words.includes(W11['now.on_ladder']), `A9, the ladder: up at it takes hold of it, in its middle, and its word rises (${m && m.words.join(', ')})`);
 check(m && m.top === 320, `the stick up climbs it to its top, and he stands on that (${m && m.top}: the wall's top, the way down from the wall jump)`);
+check(m && m.rungs === 8, `and on it his state says how far apart its rungs are, for the figure's hands and feet (E4's word: ${m && m.rungs})`);
+check(await ev(() => __ed.PG.onSide.hero.plunge === true), 'and the course\'s body has the ways into water on too (E5\'s switch)');
 check(m && m.crouch === true && !m.ducked, 'on a ladder\'s top down climbs down it, his crouch on as everywhere (the page once turned it off there: with it on, down crouched and never climbed)');
 check(m && m.z === 256 && m.plank && !m.words.includes(W11['say.up_through']), `a jump off the ladder with the stick lands him on a plank (at ${m && r0(m.at)}, ${m && m.z})`);
 m = await drive((h, I, S) => {
@@ -1240,7 +1334,7 @@ await page.keyboard.press('Comma'); await page.keyboard.down('KeyD'); await page
 // the menu's rows, and what the tools keep
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, with the sheet on');
 let trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 14, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
+check(trows.includes('SLOW MOTION') && trows.includes('ONE VIEW') && trows.length <= 15, `the menu has a row for the slow motion and one for the sheet, each what its press does (${trows.join(' | ')})`);
 await shot('15-menu');
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'SLOW MOTION')[1](); }); await page.waitForTimeout(100);
 await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'START OVER')[1](); });
@@ -1269,7 +1363,7 @@ await page.keyboard.press('Slash'); await page.waitForTimeout(200); check(await 
 // time stopped, the menu still leaves: back to the Gallery, the game's own speed and one screen again
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu on the side course, time stopped');
 trows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(trows.includes('LET TIME RUN') && trows.length === 9, `time stopped, the menu's row lets it run (${trows.join(' | ')})`);
+check(trows.includes('LET TIME RUN') && trows.length === 10, `time stopped, the menu's row lets it run (${trows.join(' | ')})`);
 await ev(() => { const R = __ed.PG.pauseRows(); R[R.length - 1][1](); });
 const leftIt = await until(() => __ed.ED.mode === 'gallery', null, 'the Gallery, left with time stopped');
 check(leftIt && await ev(() => __ed.game.timeScale === 1 && __ed.game.viewports.length === 0 && !__ed.PG.tools.slow && !__ed.PG.tools.held), 'left for the Gallery with time stopped: the way out runs, and the game has its own speed and one screen again');
@@ -1334,6 +1428,27 @@ check(!!a.hold && a.hold.name === 'pgDrink' && a.hold.beat === 'swig' && a.hold.
 await page.keyboard.press('Slash'); await page.waitForTimeout(600); await shot('16-moment-sheet'); await page.keyboard.press('Slash'); await page.waitForTimeout(200);
 await ev(() => { __ed.PG.act('roll'); }); await page.keyboard.press('Backslash'); await page.waitForTimeout(120); a = await acts();
 check(!a.hold && a.no === 'tool.act_no_pose', `a move of the body has no moment to hold: the notice says to stop time and step through it (${a.no})`);
+// several at once (what Part B's B3 asks of the playground): a lantern in his left hand stays while he walks and his right hand waves; what moves
+// the left arm takes the lantern's place; a cut of the sword leaves it; played again, or at a crouch, it is put away. (By the game's own steps)
+await standing();
+const many = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = () => PG.inYard.mover, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, all = () => PG.acts.all.join('+'), R = {};
+  Object.assign(M(), { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0, facing: 0 }); g.setView('topdown'); run(60); R.rest = PG.inYard.rig.J.handL[2];
+  PG.act('pgLamp'); R.lamp = !!PG.act('play'); run(140); R.stays = all(); R.left = PG.inYard.rig.J.handL[2];
+  I.hold('right', true); run(90); R.walk = Math.hypot(M().vx, M().vy); PG.act('pgWave'); R.wave = !!PG.act('play'); run(60); R.both = all(); const st = M().rigState(); R.state = [st.act, st.act2].join('+'); R.right = PG.inYard.rig.J.handR[2]; R.leftStill = PG.inYard.rig.J.handL[2];
+  I.hold('right', false); PG.tool('step'); g.setView('iso'); return R; });
+await page.waitForTimeout(600); await shot('16-lamp-wave');
+check(many.lamp && many.stays === 'pgLamp' && many.left > many.rest + 4 && many.walk > 60, `the lantern of the bench's: his left hand comes up with it and stays (from ${many.rest.toFixed(1)} to ${many.left.toFixed(1)} high, a second on), and he walks under it at his own speed (${many.walk.toFixed(0)})`);
+check(many.wave && many.both === 'pgLamp+pgWave' && many.state === 'pgLamp+pgWave' && many.right > 22 && many.leftStill > many.rest + 3, `a wave beside it: both are on him, each in a place of its own in his figure's state (${many.state}), the right hand over his head (${many.right.toFixed(1)}) and the left still out with the lantern (${many.leftStill.toFixed(1)})`);
+const many2 = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = PG.inYard, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, all = () => PG.acts.all.join('+'), R = {};
+  g.setView('topdown'); PG.tool('slow'); run(170); R.after = all();
+  I.hold('attack', true); run(4); I.hold('attack', false); run(30); R.cut = !!Y.blade.state; R.cutAll = all(); run(100);
+  PG.act('pgDrink'); R.drink = !!PG.act('play'); run(30); R.drinkAll = all(); run(220);
+  PG.act('pgLamp'); PG.act('play'); run(90); R.again = all(); R.off = !!PG.act('play'); run(40); R.put = all();
+  PG.act('play'); run(90); I.hold('crouch', true); run(4); I.hold('crouch', false); run(40); R.crouch = all(); I.hold('crouch', true); run(4); I.hold('crouch', false); run(60); PG.act('roll'); return R; });   // (the roll chosen again, as the menu's checks below found it)
+check(many2.after === 'pgLamp' && many2.cut && many2.cutAll === 'pgLamp', `the wave over, the lantern is still held, and through a cut of the sword too (${many2.cutAll})`);
+check(many2.drink && many2.drinkAll === 'pgDrink', `a drink is the left arm's too: it takes the lantern's place (${many2.drinkAll})`);
+check(many2.again === 'pgLamp' && many2.off && many2.put === '' && many2.crouch === '', `played again on the lantern, the bench puts it away; and so does a crouch`);
+await standing();
 // the menu's rows, and the game version
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the bench');
 let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
@@ -1348,6 +1463,102 @@ await page.keyboard.press('Quote'); await page.waitForTimeout(150); a = await ev
 check(a.no === 'tool.act_note' && !a.rows.some(q => /^ACTION/.test(q)), `the game version has no bench: the apostrophe says so, and the menu has no row of it (${a.no})`);
 await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'new', null, 'the new version again, from the bench');
 }
+// ---- 17. the skeleton, and what poses the figure (B12, the next of its tools) ----
+console.log('\n17. the skeleton, and what poses the figure (Part B: B12)');
+await open('playground/yard/wanderer/new');
+{
+const bones = () => ev(() => Object.assign({ on: __ed.PG.tools.bones }, __ed.PG.bones));
+const drawnIn = async ms => { const a = (await bones()).drawn; await page.waitForTimeout(ms); return (await bones()).drawn - a; };
+await ev(() => { Object.assign(__ed.PG.inYard.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); __ed.game.setView('iso'); }); await page.waitForTimeout(400);
+let b = await bones();
+check(!b.on && b.lines.length === 0 && await drawnIn(200) === 0, 'the skeleton is off as the playground comes in');
+await page.keyboard.press('KeyX'); await page.waitForTimeout(300); b = await bones(); const n1 = await drawnIn(300);
+check(b.on && n1 > 3 && /^STRIDE \d+%$/.test(b.lines[0]) && b.lines.some(l => /^BASE: /.test(l)) && b.lines.some(l => /^CONTACT: .*LENGTHS 1/.test(l)), `X draws his skeleton over him, every frame, and under the label says his stride and what poses him, layer by layer (${b.lines.join(' / ')}; drawn ${n1} times in 0.3 s)`);
+await keys(['KeyD']); await page.waitForTimeout(500); b = await bones(); await shot('17-bones'); await keys([]);
+check(b.lines.some(l => /^BASE: .*WALK 1/.test(l)), `at a run the base layer says so (${b.lines.join(' / ')})`);
+// the three measures: his limbs keep their lengths and his feet stay on flat ground; a press is timed to his first move
+await standing(); await page.waitForTimeout(1200); await page.keyboard.press('Space'); await page.waitForTimeout(700); await standing(); b = await bones();
+check(b.limbs < .05 && b.under < .5 && !!b.press && b.press.a === 'jump' && b.press.ms >= 1 && b.press.ms <= 120 && b.lines.some(l => /^LIMBS OFF BY 0\.0\d, FEET 0\.\d UNDER$/.test(l)) && b.lines.some(l => /^\d+ MS FROM A PRESS TO HIS MOVE$/.test(l)), `its measures: on flat ground no limb is off its length and no foot is under the ground, and a jump's press is timed to his first move (limbs off by ${b.limbs.toFixed(3)}, feet ${b.under.toFixed(2)} under, ${b.press ? b.press.ms + ' ms after ' + b.press.a : 'no press timed'})`);
+// (for P and TM to judge, not a check: up the steep hill at a run, how far a foot is under the slope, with a picture of the moment)
+await ev(() => { __ed.PG.spot('hills'); __ed.game.setView('topdown'); }); await page.waitForTimeout(400); await keys(['KeyD']);
+const sunk = await ev(() => new Promise(done => { const t0 = performance.now(); let most = 0; (function look() { const u = __ed.PG.bones.under, m = __ed.PG.inYard.mover; if (u > most) most = u; if ((u > 4 && m.x > 780) || performance.now() - t0 > 3000) { __ed.PG.tool('step'); __ed.game.setView('iso'); return done({ most, x: m.x, z: m.z }); } requestAnimationFrame(look); })(); }));
+await page.waitForTimeout(700); await shot('17-bones-hill'); await keys([]); await ev(() => { __ed.PG.tool('slow'); }); console.log(`  note up the steep hill at a run a foot reads ${sunk.most.toFixed(1)} under the slope (at x ${sunk.x.toFixed(0)}, ${sunk.z.toFixed(0)} high)`);
+await ev(() => { Object.assign(__ed.PG.inYard.mover, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); __ed.game.setView('iso'); }); await page.waitForTimeout(400);
+await standing(); await ev(() => { __ed.PG.act('pgKneel'); __ed.PG.act('play'); }); await until(() => { const q = __ed.PG.acts.on; return !!q && q.beat === 'rest'; }, null, 'a kneel, for the skeleton');
+b = await bones(); await ev(() => { __ed.PG.tool('step'); }); await page.waitForTimeout(300); await shot('17-bones-kneel'); await ev(() => { __ed.PG.tool('slow'); });
+check(b.lines.some(l => /^ACTION: .*ACT 1/.test(l)), `and an action played on him is in its layer (${b.lines.join(' / ')})`);
+await until(() => !__ed.PG.acts.on, null, 'the kneel over, for the skeleton'); await standing();
+// in the sheet it is over him in each view
+await page.keyboard.press('Slash'); await page.waitForTimeout(500); const n4 = await drawnIn(400), n0 = await ev(() => new Promise(done => { let f = 0, d0 = __ed.PG.bones.drawn; (function look() { if (++f > 12) return done((__ed.PG.bones.drawn - d0) / 12); requestAnimationFrame(look); })(); }));
+check(Math.abs(n0 - 4) < .5 && n4 > 8, `in the sheet his skeleton is drawn in each of the four views (${n0.toFixed(1)} a frame)`);
+await shot('17-bones-sheet');
+await page.keyboard.press('KeyX'); await page.waitForTimeout(300); b = await bones(); const nAlone = await drawnIn(300); await shot('17-bones-alone');
+check(b.on === 2 && b.lines.length === 0 && nAlone > 8, `a second press leaves the skeleton alone, without its lines (which lie over the sheet's first view): still drawn, ${nAlone} times in 0.3 s`);
+await page.keyboard.press('Slash'); await page.waitForTimeout(300);
+// the menu's row; a body that is no person's
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the skeleton');
+let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'NO SKELETON')[1](); }); const rows2 = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => r[0] === 'SKELETON')[1](); }); const rows3 = await ev(() => __ed.PG.pauseRows().map(r => r[0])); await ev(() => { __ed.PG.tool('bones'); __ed.PG.tool('bones'); });
+check(rows.includes('NO SKELETON') && rows2.includes('SKELETON') && rows3.includes('SKELETON ALONE') && !(await bones()).on, `the menu's row says what its next press does, in turn: ${rows.find(q => /SKELETON/.test(q))}, ${rows2.find(q => /SKELETON/.test(q))}, ${rows3.find(q => /SKELETON/.test(q))}`);
+await page.keyboard.press('Escape'); await until(() => !__ed.UI.isOpen('pause'), null, 'the menu shut, for the skeleton');
+await page.keyboard.press('KeyN'); await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero, for the skeleton'); await page.waitForTimeout(300);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(200); b = await bones();
+check(!b.on && b.lines.length === 0, 'a hero with no person\'s body has no skeleton to show: X says so and draws none');
+for (let i = 0; i < 4 && await ev(() => __ed.ED.hero.character !== 'wanderer'); i++) { await page.keyboard.press('KeyN'); await page.waitForTimeout(600); }
+await until(() => __ed.ED.hero.character === 'wanderer', null, 'the Wanderer again, for the skeleton');
+// the game version: the game's own figure has the same skeleton to compare
+await page.keyboard.press('KeyG'); await until(() => __ed.PG.state().version === 'game', null, 'the game version, for the skeleton'); await page.waitForTimeout(400);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(200); await keys(['KeyD']); await page.waitForTimeout(400); b = await bones(); const ng = await drawnIn(300); await shot('17-bones-game'); await keys([]);
+check(b.on && ng > 3 && /^STRIDE \d+%$/.test(b.lines[0]), `in the game version too, over the figure the game plays (${b.lines.join(' / ')})`);
+// the side course keeps it
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the side course\'s skeleton');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /SIDE COURSE/.test(r[0]))[1](); });
+await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.state().place === 'side' && __ed.PG.onSide.hero, null, { timeout: WAIT }).catch(() => problems.push('never: the side course, for the skeleton'));
+await page.waitForTimeout(600); await keys(['KeyD']); await page.waitForTimeout(400); b = await bones(); const ns = await drawnIn(300); await shot('17-bones-side'); await keys([]);
+check(b.on && ns > 3 && b.lines.some(l => /^BASE: .*WALK 1/.test(l)), `and it goes with him to the side course (${b.lines.join(' / ')})`);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(150); await page.keyboard.press('KeyX'); await page.waitForTimeout(150); check(!(await bones()).on, 'two more presses of X, the skeleton alone and then none, take it away again');
+}
+// ---- 18. a change of move keeps its motion ----
+console.log('\n18. a change of move keeps its motion (Part B: B5)');
+await open('playground/yard/wanderer/new');
+{
+// (each by the game's own steps, run at once and counted: a busy machine's frames change nothing of it)
+// a move of the bench's cut by a hit `at` steps in: the worst step of a joint, in the world about his own place, from the cut on; how many steps the
+// carry's layer was on; and whether the skeleton's lines said so. Time is left stopped `stop` steps after the cut, for a picture
+const cut = (what, at, stop) => ev(([what, at, stop]) => { const g = __ed.game, Y = __ed.PG.inYard, m = Y.mover, r = Y.rig, JN = ['hipC', 'shC', 'head', 'handL', 'handR', 'footL', 'footR']; let was = null, worst = 0, carry = 0, said = false;
+  const step = () => { g.advance(1 / 120); const now = JN.map(j => [...r.worldOffset(r.J[j])]); if (was) now.forEach((p, i) => { worst = Math.max(worst, Math.hypot(p[0] - was[i][0], p[1] - was[i][1], p[2] - was[i][2])); }); was = now; if (r.layers().some(q => q.name === 'carry')) { carry++; said = said || __ed.PG.bones.lines.some(l => /CARRY/.test(l)); } };
+  Object.assign(m, { x: 264, y: 296, z: 0, vx: 0, vy: 0, vz: 0, facing: 0 }); g.setView('topdown'); for (let i = 0; i < 60; i++) g.advance(1 / 120);
+  __ed.PG.act(what); __ed.PG.act('play'); for (let i = 0; i < at; i++) step(); const on = __ed.PG.acts.on, hit = m.knock(Math.PI); for (let i = 0; i < (stop || 60); i++) step(); if (stop) __ed.PG.tool('step');
+  return { on: on && on.name, hit, worst, carry, said }; }, [what, at, stop || 0]);
+let c = await cut('roll', 30);
+check(c.on === 'roll' && c.hit && c.carry > 4 && c.worst < 9, `a roll of the bench's cut by a hit, upside down: he comes round to his feet, no joint going more than ${c.worst.toFixed(1)} units in a step (it leapt 18 before), and the carry's layer is on for ${c.carry} steps`);
+await page.keyboard.press('KeyX'); await page.waitForTimeout(150); c = await cut('roll', 30);
+check(c.said, 'and with the skeleton on, its lines say CARRY the while');
+await page.keyboard.press('KeyX'); await page.waitForTimeout(100); await page.keyboard.press('KeyX'); await page.waitForTimeout(100);
+await page.keyboard.press('Slash'); await page.waitForTimeout(250); c = await cut('roll', 30, 4); await page.waitForTimeout(250); await shot('18-cut-roll');
+check((await ev(() => __ed.PG.tools.held)) && c.carry > 0, 'four steps after the cut, time stopped: the picture is of him coming round');
+await page.keyboard.press('Comma'); await page.waitForTimeout(150); await page.keyboard.press('Slash'); await page.waitForTimeout(250);
+// a captured move begun at a run: how fast he went as it began, and for how many steps it was on
+const atARun = (x, y, tx, clip) => ev(([x, y, tx, clip]) => { const g = __ed.game, I = g.input, Y = __ed.PG.inYard, m = Y.mover, K = Y.rig.clips; Object.assign(m, { x, y, z: 0, vx: 0, vy: 0, vz: 0 }); g.setView('topdown'); for (let i = 0; i < 40; i++) g.advance(1 / 120); I.hold('right', true); let sp = -1, n = 0, what = null;
+  for (let i = 0; i < 400; i++) { if (sp < 0 && __ed.PG.prompt && m.x > tx) { I.hold('interact', true); sp = Math.hypot(m.vx, m.vy); what = __ed.PG.prompt; } else if (sp >= 0) { I.hold('interact', false); I.hold('right', false); } g.advance(1 / 120); if (sp >= 0 && K && K.is(clip)) n++; }
+  I.hold('right', false); I.hold('interact', false); return { sp, n, what }; }, [x, y, tx, clip]);
+let r = await atARun(184, 152, 216, 'Interact');
+check(r.what === 'lever' && r.sp > 30 && r.n > 60, `the lever, used at a run (${r.sp.toFixed(0)} units a second): his captured reach plays all the same (${r.n} steps)`);
+await page.waitForTimeout(2600); r = await atARun(360, 194, 408, 'Idle Listening');
+check(r.what === 'talk' && r.sp > 30 && r.n > 60, `the villager, spoken to at a run (${r.sp.toFixed(0)}): he listens all the same (${r.n} steps)`);
+await page.waitForTimeout(5200);
+const hard = await ev(() => { const g = __ed.game, I = g.input, Y = __ed.PG.inYard, m = Y.mover, K = Y.rig.clips; Object.assign(m, { x: 200, y: 296, z: 0, vx: 0, vy: 0, vz: 0 }); g.setView('topdown'); for (let i = 0; i < 40; i++) g.advance(1 / 120); I.hold('right', true); for (let i = 0; i < 60; i++) g.advance(1 / 120); m.z = 110; m.onGround = false; let n = 0, land = -1, sp = 0;
+  for (let i = 0; i < 300; i++) { g.advance(1 / 120); if (land < 0 && m.onGround) { land = i; sp = Math.hypot(m.vx, m.vy); I.hold('right', false); } if (K && K.is('Land_Three_Point')) n++; } I.hold('right', false); return { land, sp, n }; });
+check(hard.land > 0 && hard.sp > 12 && hard.n > 30, `a hard landing at a run (he lands at ${hard.sp.toFixed(0)}): the three-point landing plays (${hard.n} steps)`);
+// the side course: a turn about at a run
+await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for the side course\'s turn about');
+await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /SIDE COURSE/.test(r[0]))[1](); });
+await page.waitForFunction(() => __ed.game.sceneName === 'playside' && __ed.PG.state().place === 'side' && __ed.PG.onSide.hero, null, { timeout: WAIT }).catch(() => problems.push('never: the side course, for the turn about'));
+await page.waitForTimeout(600);
+const turn = await ev(() => { const g = __ed.game, I = g.input, S = __ed.PG.onSide, r = S.rig; let carry = 0; I.hold('right', true); for (let i = 0; i < 84; i++) g.advance(1 / 120); I.hold('right', false); I.hold('left', true); for (let i = 0; i < 60; i++) { g.advance(1 / 120); if (r.layers().some(q => q.name === 'carry')) carry++; } I.hold('left', false); return { carry }; });
+check(turn.carry > 4, `on the side course a turn about at a run is carried too (${turn.carry} steps)`);
+}
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');
 await fresh({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -1355,7 +1566,7 @@ await open('playground');
 await page.touchscreen.tap(422, 200); await page.waitForTimeout(300);
 const buttons = () => ev(() => [...document.querySelectorAll('.ed-touch [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act));
 let b = await buttons();
-check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView', 'pgSlow', 'pgStep', 'pgViews', 'pgAct'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar, the three tools to judge by and the bench's ACT on it (${b.join(' ')})`);
+check(['jump', 'attack', 'dodge', 'crouch', 'interact', 'pull', 'lock', 'sprint', 'pgReady', 'pause', 'pgHero', 'pgVersion', 'camView', 'pgSlow', 'pgStep', 'pgViews', 'pgAct', 'pgBones'].every(a => b.includes(a)) && !b.includes('twirl'), `the new version's buttons and the bar, the tools to judge by on it: SLOW, STOP, 4 VIEWS, ACT and BONES (${b.join(' ')})`);
 const tapAct = async a => { const r = await ev(a => { const q = document.querySelector('.ed-touch [data-act="' + a + '"]').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, a); await page.touchscreen.tap(r[0], r[1]); };
 // F6, the touch set: a ninth button in the corner of the eight opens the wheel of his things beside them (never under
 // them), a tap on an entry readies it; a second tap of the button is the wheel of his gestures, a tap beside a wheel
@@ -1420,7 +1631,14 @@ await shot('8-phone-bow');
 await ev(() => { __ed.PG.act('pgKneel'); }); await page.waitForTimeout(200); await tapAct('pgAct');
 check(await until(() => { const q = __ed.PG.acts.on; return !!q && q.name === 'pgKneel' && q.beat === 'rest'; }, null, 'a kneel by a tap of ACT') && await ev(() => __ed.PG.pauseRows().some(r => /^ACTION/.test(r[0]))), 'ACT plays the action chosen (a kneel), and the menu has the row that chooses');
 await shot('8-phone-act'); await until(() => !__ed.PG.acts.on, null, 'the kneel over, by touch');
-await ev(() => { __ed.UI.open('pause'); }); await page.waitForTimeout(400); await shot('8-phone-menu'); await ev(() => { __ed.UI.closeAll(); }); await page.waitForTimeout(200);
+await tapAct('pgBones'); await page.waitForTimeout(400); const pb = await ev(() => Object.assign({ on: __ed.PG.tools.bones }, __ed.PG.bones));
+check(pb.on && pb.lines.length >= 2 && await barWord('pgBones') === 'no lines', `BONES draws his skeleton and its lines, and the button now says NO LINES (${pb.lines.join(' / ')})`);
+await shot('8-phone-bones'); await tapAct('pgBones'); await page.waitForTimeout(200); const pw2 = await barWord('pgBones'); await tapAct('pgBones'); await page.waitForTimeout(200);
+check(pw2 === 'no bones' && await barWord('pgBones') === 'bones' && await ev(() => !__ed.PG.tools.bones), 'a second tap leaves the skeleton alone and the button says NO BONES; a third takes it away');
+await ev(() => { __ed.UI.open('pause'); }); await page.waitForTimeout(400); await shot('8-phone-menu');
+const prows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(prows.length <= 14 && !prows.includes('SLOW MOTION') && !prows.includes('SKELETON') && !prows.includes('PLAY IT') && prows.some(q => /^ACTION/.test(q)) && prows.includes('HOLD A MOMENT OF IT'), `by touch the menu leaves out the rows of the tools the bar has a button for, and fits the phone's two columns (${prows.length} rows: ${prows.join(' | ')})`);
+await ev(() => { __ed.UI.closeAll(); }); await page.waitForTimeout(200);
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
 await page.waitForTimeout(300); check(!(await buttons()).includes('pgReady'), 'a hero with no person\'s body has no such button');
 await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === 'game', null, 'the game version by a tap'), 'GAME turns to the game version');
