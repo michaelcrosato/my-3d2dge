@@ -1249,6 +1249,10 @@ function yardStage(at) {
   L0.flow = new E.FlowField(map); L0.randomFloor = (R, o) => randomFloor(L0, R, o);
   return L0;
 }
+/** the yard's camera bounds: the map's (the engine leaves room for what stands 48 high), with more room above while the
+ *  new version's body stands higher than that. The tower's roof, the cliff and the slide's top are 96 and 100 high
+ *  against the north wall: in the views that look from the south he was over the top of the screen there */
+const yardBounds = v => { const b = map.bounds(v), z = PS.version === 'new' && mover ? mover.z + 44 : 0; if (z > 48) b.y0 += v.p(0, 0, z)[1] - v.p(0, 0, 48)[1]; return b; };
 /** the game version's step: the game's own hero code moves him on the yard (worldStep: his keys, his skills, the dodge,
  *  the potion, swimming); the villager greets him as he does the other, and the new version takes up where he stands */
 function gameStep(dt) {
@@ -1288,6 +1292,7 @@ const yard = {
     bow = { st: null, up: 0, out: 0, k: 0, pk: 0, p: 0, fp: 0, a: -.45, t: 0, cool: 0, nock: false, rf: 0, rel: false }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw', 'loose' or 'down'; p: hands up and an arrow nocked, 0...3; k: the draw; pk: the draw he had as his fingers opened; rel: the button is let go, and the arrow flies as soon as it can; out: in his hand at all)
     PS.ready = 'sword'; PS.away = false; gest = null; wheels = makeWheels(); useBtn = makeUse();   // (each visit begins with the sword in his hand)
     enterWorld(yardStage(at));   // the yard as Emberdeep's world: the game's hero code and the new version's E.Mover on one map
+    game.cam.bounds = yardBounds;   // (the world's own bounds, with room above for a body on a high top)
     playEnter('yard', data);   // (his body: yrig, the hero's own; the version, the keys, the touch bar)
     if (PS.version === 'game') { const g = groundNear(at.x, at.y); PGH.x = g[0]; PGH.y = g[1]; dummies(); } else { PGH.x = at.x; PGH.y = at.y; }
     PGH.facing = PGH.aim = sp ? sp[3] : 0;
