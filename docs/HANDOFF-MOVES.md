@@ -1580,7 +1580,7 @@ on. The table under the lists is what was there before the work was shared out.
 - B5, a change of move keeps its motion, with what B9 asks of the limbs in it: #402. The switch: `frame` (the rig's option, the
   state's word, or `E.style.frame = true` for a game).
 - B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
-- B4, small answers of the body: #PR4. The switch: `frame`. For TM: a floor's push whose way is exactly 0 is not sent to other screens; send a small number.
+- B4, small answers of the body: #422. The switch: `frame`. For TM: a floor's push whose way is exactly 0 is not sent to other screens; send a small number.
 
 ### TM
 
