@@ -1215,6 +1215,16 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   one carry today, over the head (`take`: it runs at `holdSpeed`, jumps and does not sprint). The first writing did
   not say whether it stays: the call here is that it does, as the carry of what is thrown (a pot, a stunned slime),
   beside these two.
+  *In the playground (#NNN):* no switch. On the open ground east of the pond (its station `carry`): a lantern
+  (`carry: 'hand'`) and a boulder (`carry: 'arms'`), each an `E.Body` (`CARRY`, `carryStep`, `PG.carry`), taken
+  with the use button as the pots are. The lantern is taken at a run with no step lost, and he sprints at 125,
+  jumps and crouches with it; the use button then sets it down (`mover.putDown`) and the attack button throws it,
+  33 units. The boulder he stops for, has in his arms 35 steps on, and bears at 27.5 a second, with no sprint and
+  no jump; either button heaves it to 18 units from where he stood, and crouch sets it down. The yard says CARRYING
+  IN ONE HAND and CARRYING IN BOTH ARMS. A press of the use button on a thing its prompt shows but his hands do not
+  yet reach is kept for three tenths of a second (`reachFor`): at a run the prompt leads him by a moment. They are
+  clear of the slimes, whose knock would take them out of his hands, and a sprint into a wall drops the lantern, as
+  any knockdown does.
 - **F11. Drawing and putting away on the move** (Grok, Astra, Carbon): the hand to the hip or the back, the weapon out
   or away, the legs going on (the sheathed state is there: the change is the work). It is the rig's state `sheathe`,
   with the natural gait only: the blade at the hip, eased in with no hand going to it, and on by itself when both
@@ -1743,6 +1753,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **The bigger playground, starting again at once** (the third of its three tools): #425, its account; it went in
   with #427. No switch. In the
   playground: Y, the menu's START AS row and its six.
+- **F10, station** (what #426 asks of the playground): #NNN. No switch: the things say how they are carried. Its
+  station is the lantern and the boulder (`#playground/yard/wanderer/new/carry`).
 - **E8, station** (what #419 asks of the playground): #438. The switch: `swimUnder: true` on the yard's new body
   (`PG.inYard.mover.swimUnder`), and `depth` in the yard's map. Its station is the pond's west shore
   (`#playground/yard/wanderer/new/dive`).

@@ -613,6 +613,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   A hero who runs there takes the light one and stumbles on, and the yard says which weight it was.
   South of it four beams cross a lane, each lower than the last (`BEAMS`; the engine's `clearance`, the plan's D6): he walks under the first and a jump there meets it, ducks under the second, crawls under the third and is stopped by the fourth.
   The yard's deep water has a depth (`POND`; the engine's `swimUnder` and the map's `depth`, the plan's E8): afloat, crouch held takes him under, and toward the pond's east shore the bed comes up in two shelves that stop him under water.
+  East of the pond lie a lantern and a boulder (`CARRY`; the engine's carrying by weight, the plan's F10): the lantern rides in one hand with every move left free, the use button sets it down and the attack button throws it; the boulder he bears in both arms at a slow walk and heaves.
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
   in both places and both versions for a person's figure, over him in every view of the sheet; the touch bar's BONES and a row of the menu.
   A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
@@ -1275,7 +1276,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
    - `window.__ed` gives you ED, REG, spawnMonster, spawnPack, spawnBoss, makeItem, equip, UI, FX, dealDamage, heroHit and more.
    - Deep links: `#depth-7`, `#town`, `#proving`, and one gallery entry: `#gallery/bestiary/<monster id>`, `#gallery/skills/<skill id>`, `#gallery/bosses/<boss id>`, `#gallery/poses/<pose name>`,
      `#gallery/clips/<set>:<clip>`, and the playground: `#playground/yard/<hero>/<game or new>`, with a station of the yard after it to stand at its reset point (`.../new/cliff`:
-     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`, `log`, `gestures`, `drill`, `beams`, `dive`; `YARD_SPOTS`;
+     `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`, `log`, `gestures`, `drill`, `beams`, `dive`, `carry`; `YARD_SPOTS`;
      put back at one, his figure is snapped to a stand there, `rig.snap`), `#playground/side`, with a hero and a station of the course after it (`#playground/side/wanderer/hill`:
      `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`).
      A wrong name warns with the list of right ones.

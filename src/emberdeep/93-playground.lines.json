@@ -182,7 +182,7 @@
     "playground.sign.jumps": "Jumps",
     "playground.sign.ledge": "Ledge",
     "playground.sign.pound_it": "Pound it",
-    "playground.sign.carry": "Carry · stomp · twirl",
+    "playground.sign.carry": "Carry: light and heavy",
     "playground.sign.swim": "Swim",
     "playground.sign.rope_bars": "Rope · bars",
     "playground.sign.swing_up": "Swing (up)",
@@ -571,7 +571,15 @@
     "playground.howto.yard.dive.1": "Swim out and hold {key:crouch}: he goes under and down to the bed. Let go and he comes up by himself",
     "playground.howto.yard.dive.2": "Under water {key:jump} held swims up, and a tap is a kick upward. The stick steers him as at the surface",
     "playground.howto.yard.dive.3": "Toward the east shore the bed comes up in two shelves: under water each one stops him",
-    "playground.now.underwater": "Under water"
+    "playground.now.underwater": "Under water",
+    "playground.howto.yard.carry.1": "The lantern: {key:interact} takes it without stopping. Run, sprint, jump and crouch with it in his hand",
+    "playground.howto.yard.carry.2": "{key:interact} again sets it down, and {key:attack} throws it",
+    "playground.howto.yard.carry.3": "The boulder: he stops to lift it and walks slowly with it in both arms. No run, no jump. {key:interact} heaves it",
+    "playground.prompt.put_down": "{key:interact} Put it down",
+    "playground.hint.put_down": "Put down",
+    "playground.button.put_down": "Put down",
+    "playground.now.carry.hand": "Carrying in one hand",
+    "playground.now.carry.arms": "Carrying in both arms"
   },
   "notes": {
     "playground.title": "The name of the Playground, on its band at the top of the screen and as the place's name in the game: a walled yard and a side-on course where the player tries every move a hero can make, with each of the game's heroes, as the game plays him and with new moves.",
@@ -753,7 +761,7 @@
     "playground.sign.jumps": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: the jumps and their tricks.",
     "playground.sign.ledge": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a wall whose top he can catch and climb.",
     "playground.sign.pound_it": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a bridge that breaks under a ground pound.",
-    "playground.sign.carry": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: crates to carry, slimes to stomp on or twirl into.",
+    "playground.sign.carry": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard, in capitals, naming what to try there. Keep it short. Here: a lantern and a boulder on the ground. The hero carries the light one in one hand and the heavy one in both arms.",
     "playground.sign.swim": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a pool.",
     "playground.sign.rope_bars": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a rope to climb and monkey bars to swing along.",
     "playground.sign.swing_up": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard or the course, in capitals, naming what to try there. Keep it short. Here: a hook to swing from, by pressing up.",
@@ -1142,7 +1150,15 @@
     "playground.howto.yard.dive.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: a pond deep enough to swim under. Holding the crouch key while afloat takes the hero below the surface, down to the bottom; released, he floats back up.",
     "playground.howto.yard.dive.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: the controls while below the surface. The jump key held makes him rise, pressed once it is one strong upward stroke; the movement stick moves him sideways as when afloat.",
     "playground.howto.yard.dive.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move. One short line. Here: the bottom of the pond rises in two steps toward the shallow side. A hero swimming along the bottom meets each step as a wall and has to rise to get over it.",
-    "playground.now.underwater": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: swimming below the surface of the pond (not Swimming, which is afloat at the surface)."
+    "playground.now.underwater": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: swimming below the surface of the pond (not Swimming, which is afloat at the surface).",
+    "playground.howto.yard.carry.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: a small lantern on the ground. The use key picks it up as he passes, and he carries it in one hand at his side while doing everything he could do empty-handed.",
+    "playground.howto.yard.carry.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the keys filled in in brackets. One short line. Here: the lantern is in his hand. The use key puts it on the ground at his feet; the attack key throws it ahead.",
+    "playground.howto.yard.carry.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: a heavy boulder. He must stand still to pick it up, holds it against his belly, and can only walk slowly; the use key throws it a short way ahead (\"heaves\": a short heavy throw).",
+    "playground.prompt.put_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the prompt over the foot of the screen that says what the use key would do now, the key filled in in brackets. Here: the hero holds a light thing (a lantern) in one hand, and the key sets it on the ground.",
+    "playground.hint.put_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, in the bar of keys at the foot of its screen, the word beside the use key while the hero holds a light thing in one hand: the key sets it on the ground. One or two short words.",
+    "playground.button.put_down": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a round touch button, in capitals: set down the light thing he carries in one hand. One or two short words.",
+    "playground.now.carry.hand": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: he has a light thing, a lantern, in one hand at his side.",
+    "playground.now.carry.arms": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, on the band at the top of its screen, in capitals: what the hero is doing right now (one of a short list joined by dots). Here: he has a heavy thing, a boulder, held against his belly in both arms."
   },
   "max": {
     "playground.title": 14,
@@ -1300,6 +1316,8 @@
     "playground.sign.gestures": 24,
     "playground.sign.drill": 24,
     "playground.sign.beams": 24,
-    "playground.sign.dive": 24
+    "playground.sign.dive": 24,
+    "playground.hint.put_down": 8,
+    "playground.button.put_down": 8
   }
 }

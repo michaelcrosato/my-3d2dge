@@ -1149,6 +1149,43 @@ check(dv.kick > 4 && dv.kick > dv.rise * 2, `a press of jump under water is a ki
 check(Math.abs(dv.shelf1.col - (10 - 5 / 16)) < .1 && dv.shelf1.v < 1 && Math.abs(dv.shelf1.z + 40) < .5 && Math.abs(dv.shelf2.col - (11 - 5 / 16)) < .1 && dv.shelf2.v < 1 && Math.abs(dv.shelf2.z + 26) < .5, `along the bed the first shelf stops him (column ${d2(dv.shelf1.col)}, ${d2(dv.shelf1.z)}); risen over it and down again he lies on it, and the second stops him (column ${d2(dv.shelf2.col)}, ${d2(dv.shelf2.z)})`);
 check(dv.shot && await ev(() => __ed.PG.tools.held), 'under the surface off the west shore and time stopped: the picture is of him below the water');
 await page.waitForTimeout(400); await shot('10-dive'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the dive\'s picture');
+// the lantern and the boulder (what F10 asks of the playground; the engine's 19j: carrying by weight). The lantern is taken on the move and rides
+// in one hand: he runs, sprints, jumps and crouches with it; the use button sets it down and the attack button throws it. The boulder he stops to
+// lift and bears in both arms at a slow walk, with no sprint and no jump; the use button heaves it a step ahead, and crouch sets it down. (By the
+// game's own steps)
+await station('carry');
+const cy = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = () => PG.inYard, M = () => Y().mover, L = () => PG.carry.lantern, B = () => PG.carry.boulder, R = { kinds: [L().carry, B().carry].join() };
+  const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy), words = st => Object.keys(st).filter(k => /^carry/.test(k)).map(k => k + ' ' + st[k]).join();
+  g.setView('topdown');
+  // the lantern: north from the reset point, the use button pressed the step its prompt shows
+  const T = R.take = { at: -1, slow: 1e9, said: '' }; I.hold('up', true);
+  for (let i = 0; i < 400 && !(T.at >= 0 && i > T.at + 50); i++) { g.advance(1 / 120); if (T.at < 0 && PG.prompt === 'pick_up') { I.tap('interact'); T.at = i; T.v = sp(); } if (T.at >= 0) { T.slow = Math.min(T.slow, sp()); if (PG.said) T.said = PG.said; } }
+  T.holds = M().holding === L(); T.rig = words(M().rigState()); T.prompt = PG.prompt;
+  // with it: a sprint, a jump, a crouch (east along the open ground south of the station: north of it is a ledge to run into)
+  I.hold('up', false); run(20); Object.assign(M(), { x: 17 * 16 + 8, y: 14 * 16 + 8, vx: 0, vy: 0, facing: 0 }); run(10); I.hold('right', true); I.hold('sprint', true); run(100); const W = R.with = { sprint: sp() }; I.hold('sprint', false); I.hold('right', false); run(40); I.tap('jump'); W.top = 0; for (let i = 0; i < 110; i++) { I.hold('jump', i < 30); g.advance(1 / 120); W.top = Math.max(W.top, M().z); } I.hold('jump', false);
+  I.tap('crouch'); run(40); W.crouch = !!M().crouch && M().holding === L(); I.tap('crouch'); run(40); W.holds = M().holding === L();
+  // set down with the use button; taken again, thrown with the attack button
+  I.tap('interact'); run(60); const D = R.down = { free: !M().holding, d: Math.hypot(L().x - M().x, L().y - M().y), z: L().z, thrown: !!L().thrown, prompt: PG.prompt };
+  I.tap('interact'); run(60); D.again = M().holding === L(); I.tap('attack'); run(200); D.far = Math.hypot(L().x - M().x, L().y - M().y); D.cut = !!Y().blade.state; D.freeAgain = !M().holding;
+  // the boulder: from the reset point again (both back at their places), west to stand south of it, and the use button
+  PG.spot('carry'); run(20); R.home = Math.hypot(L().x - L().home[0], L().y - L().home[1]) < .01;
+  Object.assign(M(), { x: B().x, y: B().y + 20, vx: 0, vy: 0, facing: -Math.PI / 2 }); run(20); const H = R.heavy = { up: -1, said: '' }; I.tap('interact');
+  for (let i = 0; i < 200; i++) { g.advance(1 / 120); if (H.up < 0 && M().rigState().carryArms) H.up = i; if (PG.said) H.said = PG.said; } H.holds = M().holding === B(); H.rig = words(M().rigState()); H.prompt = PG.prompt;
+  I.hold('up', true); run(120); H.pace = sp(); H.walk = M().walk; I.hold('sprint', true); run(120); H.sprint = sp(); I.hold('sprint', false); I.tap('jump'); H.top = 0; for (let i = 0; i < 60; i++) { g.advance(1 / 120); H.top = Math.max(H.top, M().z); } I.hold('up', false); run(40);
+  const m0 = [M().x, M().y]; I.tap('interact'); run(240); H.heave = Math.hypot(B().x - m0[0], B().y - m0[1]); H.free = !M().holding;
+  Object.assign(M(), { x: B().x, y: B().y + 18, vx: 0, vy: 0, facing: -Math.PI / 2 }); run(20); I.tap('interact'); run(150); H.again = M().holding === B(); I.tap('crouch'); run(120); H.set = !M().holding && B().z < .5; if (M().crouch) { I.tap('crouch'); run(30); }
+  // for the picture: the boulder in his arms, walking, time stopped
+  I.tap('interact'); run(150); I.hold('up', true); run(40); I.hold('up', false); R.shot = M().holding === B(); g.setView('threequarter'); PG.tool('step');
+  return R; });
+const WC1 = await word('now.carry.hand'), WC2 = await word('now.carry.arms'), c2 = v => (+v).toFixed(1);
+check(cy.kinds === 'hand,arms' && cy.take.at >= 0 && cy.take.holds && cy.take.v > 60 && cy.take.slow > cy.take.v - 3 && cy.take.rig === 'carryHand 1' && cy.take.said === WC1 && cy.take.prompt === 'put_down', `F10: the lantern is taken on the move, at ${Math.round(cy.take.v)} a second and no slower after; it is in his right hand, and the yard says ${WC1} (${cy.take.rig})`);
+check(cy.with.sprint > 110 && cy.with.top > 25 && cy.with.crouch && cy.with.holds, `with it he sprints (${Math.round(cy.with.sprint)} a second), jumps (${c2(cy.with.top)} up) and crouches, and it stays in his hand`);
+check(cy.down.free && cy.down.d < 16 && cy.down.z < .5 && !cy.down.thrown && cy.down.prompt === 'pick_up' && cy.down.again && cy.down.freeAgain && cy.down.far > 20 && !cy.down.cut, `the use button sets it down at his feet (${c2(cy.down.d)} from him); taken again, the attack button throws it ${c2(cy.down.far)} units and cuts nothing`);
+check(cy.home && cy.heavy.holds && cy.heavy.up > 20 && cy.heavy.rig.startsWith('carryArms ') && cy.heavy.said === WC2 && cy.heavy.prompt === 'throw', `the boulder he lifts standing, and it is up in both arms ${cy.heavy.up} steps on; the yard says ${WC2} (${cy.heavy.rig})`);
+check(Math.abs(cy.heavy.pace - .55 * cy.heavy.walk) < 1 && Math.abs(cy.heavy.sprint - cy.heavy.pace) < 1 && cy.heavy.top < .01, `with it he goes at ${c2(cy.heavy.pace)} a second, just over half his walk, the sprint button adds nothing and the jump does nothing`);
+check(cy.heavy.free && cy.heavy.heave > 10 && cy.heavy.heave < 30 && cy.heavy.again && cy.heavy.set, `the use button heaves it a step ahead (${c2(cy.heavy.heave)} from where he stood), and lifted again, crouch sets it down`);
+check(cy.shot && await ev(() => __ed.PG.tools.held), 'the boulder in his arms and time stopped: the picture is of him bearing it, the lantern on the ground beside');
+await page.waitForTimeout(400); await shot('10-carry'); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after the carry\'s picture');
 await ev(() => { __ed.PG.spot('log'); __ed.game.setView('topdown'); }); await standing();
 
 // ---- 11. the side course's stations that have an address ----
