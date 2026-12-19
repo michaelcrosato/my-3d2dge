@@ -277,7 +277,7 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
 - **0.26. Every hop down takes .34 s, whatever the drop**: `E.ACTIONS.hopDown` (section 17b) works out how much longer a
   deeper one should take (`A.scale`: 1.15 for a drop of 10, 1.61 for 48), and nothing reads it.
 
-The side course has its ways round the first five (A9, at its end). Each can go once its fault is mended: IY's.
+The side course had its ways round the first five (A9, at its end). They are gone (#369).
 
 **0.1 to 0.7: done, v0.171.4** (D265). Seven faults stood under this plan: six the repository's automated review had reported on
 two merges (v0.169.0, the weighted run; v0.170.0, the playground), each read again in the code on 2026-12-18 and still
@@ -565,21 +565,23 @@ and sign. (Under each item, what its station needs, from the code and from headl
   their tops 112 to 304). Up takes hold in its middle and climbs at 67 a second, 3.8 s to the top, where he stands on
   it; a jump with the stick lets go; a jump goes up through a plank and lands on it (a jump rises 56); down and jump
   from a stand drops through one (at a run it is the long jump, as on the ground). **The hill** (`hill`) and **the
-  dip** (`dip`): two cells to a row up four rows, a top, down again to a dip six cells wide, and a ramp up three rows
-  to a plateau the rest of the course stands on (112 up); momentum on from the hill's foot to the ramp's top. A run
-  east off the top with the stick held reaches 220 a second on the slope (his run 100, momentum's top 220) and is back
-  at 100 on the plateau; down at a run rolls, half his height, to 220, and the roll is spent on the ramp and ends on
-  his feet 26 up it, 1.0 to 1.6 s after it began; in the dip down held from a stand and jump pressed charges in place
+  dip** (`dip`): one cell to a row up four rows (since #369; two cells to a row before), a top twelve cells long, down
+  again to a dip six cells wide, and a ramp of two cells to a row up three rows to a plateau the rest of the course
+  stands on (112 up); momentum on from the hill's foot to the ramp's top. A run east off the top with the stick held
+  reaches 215 a second at the slope's foot (his run 100, momentum's top 220) and is back at 100 on the plateau; down
+  on the slope at a run rolls, half his height, to 220, and the roll is spent on the ramp and ends on his feet 26 up
+  it; a run up the hill's west side keeps his 100; in the dip down held from a stand and jump pressed charges in place
   (the engine's .3 a press, less .4 a second while it is held: one press read .25, three .74), and down let go is off
   rolling at 179 to 220. **Ice** (`ice`, a tile's `friction` .15, eight cells):
   a run let go slides 29.9 units in .6 s (4.1 on the ground), a run takes .7 s and 37.5 units to start, a turn .5 s.
-  **The belt** (`belt`, a tile's `carry`, eight cells, its marks drawn by the page): it carries him 64 a second as he
-  stands; against it his run covers 36 a second, with it 164. **The air jump** (`airjump`, `airJumps: 1` round a gap
+  **The belt** (`belt`, a tile's `carry`, eight cells, its marks drawn by the page): it carries him 60 a second as he
+  stands (64 until #369); against it his run covers 40 a second, with it 160. **The air jump** (`airjump`, `airJumps: 1` round a gap
   six cells wide): one jump comes down 18.8 short of its far edge; a second press at the first's top is a second jump
   (169 up to 216) and lands 17 past it; pressed from "rising at 100" to "falling at 300" it crosses. **The dash**
-  (`dash`, 260 a second for the engine's .22 s, round a gap three cells wide under a roof two rows up, its far side a
-  row lower): the dash button at a run, anywhere from the edge to 64 short of it, flies level over the gap and lands
-  beyond it; a jump there meets the roof and comes down in the gap. **The wall cling** (`cling`, before the course's
+  (`dash`, 260 a second for the engine's .22 s, round a gap three cells wide under a roof two rows up, its far side
+  level since #369): the dash button at a run in the last cell before the edge flies level over the gap, 57 units, and
+  lands beyond it; begun sooner it is spent over the gap, and he catches the far lip and climbs out; a jump there meets
+  the roof and comes down in the gap. **The wall cling** (`cling`, before the course's
   east wall): a jump at it with the stick held to it takes hold at the jump's top (56 over the floor) and holds;
   a jump press leaps off (away at 108, up at 278); down or the stick away lets go. The leap says its own word (LEAP
   OFF THE WALL), over the one the leap's moment of stun raises.
@@ -587,11 +589,12 @@ and sign. (Under each item, what its station needs, from the code and from headl
   while what it started lasts: momentum while he rolls or charges (the engine ends a roll only in its momentum step:
   by place alone a roll that left the hill never ended, half his height ten seconds on and for good), the dash while it
   lasts (by place alone a dash that left its place hung still in the air for 18 of its 26 steps); the cling needs
-  none (it does not read its switch once it holds) and has it all the same. The dash's gap has its far side a row
-  lower. And his crouch is off while his feet are on a ladder's top.
-  What the measures found in the engine is 0.21 to 0.25 ([Part 0](#part-0-mend-first)). Until they are mended the page
-  goes round them: those last two calls; momentum off for the step in which he stands on a slope, slower than 8 a
-  second, with the stick held up it (`sideSwitches`); a belt of 64, not 60; and a hill of two cells to a row.
+  none (it does not read its switch once it holds) and has it all the same.
+  What the measures found in the engine is 0.21 to 0.25 ([Part 0](#part-0-mend-first)). Until they were mended (#366)
+  the page went round them: the dash's gap had its far side a row lower; his crouch was off while his feet were on a
+  ladder's top; momentum was off for the step in which he stood on a slope, slower than 8 a second, with the stick held
+  up it (`sideSwitches`); the belt was 64, not 60; and the hill was two cells to a row. All five went in #369: the body
+  does these itself now, and the hill's ramp alone keeps two cells to a row, so the course has both.
   And on the older course, two word faults the measures showed, mended with
   these stations: the JUMPS station's how-to and the help's row said "again in the air" of the double jump, which this
   body makes as it lands (the chain), and with a true air jump on the course the two would have read alike: they say
@@ -1349,6 +1352,8 @@ Nothing yet.
 - **F1, F2** (one readied thing; quick slots and a wheel): #365. The switch: a layout made with
   `E.Input.slots(preset)` (every preset keeps its d-pad on the moves), and `E.Wheel` where a game wants a wheel. In the
   playground: the yard's new version, for a person's body.
+- **0.21 to 0.25, station** (what #366 asks of the playground): #369. No switch: the side course without its five
+  ways round (the ladder's top, a stand on a slope, the belt at 60, the dash's gap level, the hill one cell to a row).
 
 ### Before the work was shared out
 
