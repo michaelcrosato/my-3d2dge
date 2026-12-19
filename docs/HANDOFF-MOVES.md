@@ -696,8 +696,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   stands still and fades over `out` (a hit that cuts a roll upside down is B5's, below). New calls, so no switch; `frame` turns on what changes for
   the clips a game plays today (`docs/CLIPS.md`): the day it is on, the playground's hard landing needs `until: null`
   (`93-playground.js`, `Land_Three_Point`). **Left to C1:** the ways out of the moves of the body (a roll, a vault, a hop
-  down, the get-up) keep today's rule, `until` and `may` on them included. **Left to B9:** an elbow that is nearly straight in the
-  middle of a slow fade can bend over to its other side in a step (9 units, with a fade of .25 s; not seen at .06). The tests:
+  down, the get-up) keep today's rule, `until` and `may` on them included. The tests:
   `tools/moves/act.mjs` (the contract), `act-figure.mjs`, `act-body.mjs`, `act-clip.mjs`.
   *In the playground (#405):* a bench, in the yard's new version. The semicolon chooses one of `E.ACTIONS` (by the
   engine's name), the apostrophe plays it on the hero (`mover.play`), the backslash holds one moment of it on his
@@ -737,8 +736,8 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   states (all four).
   *Built (Progress):* section 11d, behind `frame`, the full engine; its header says how. It needs no list of pairs: a joint that goes
   faster than any pose eases has leapt. Over every state of `tools/figure-states.mjs` into every other, the changes that move a
-  joint over 20 units in a step go from 1,279 to 4, all four a blow begun half way, which play never does. B9's limbs are in it;
-  its blends inside the slot (an action's fade) are still straight lines. `tools/moves/carry.mjs` (`--matrix`: every pair).
+  joint over 20 units in a step go from 1,279 to 4, all four a blow begun half way, which play never does. B9's limbs are in it,
+  and since B9 in an action's fades too. `tools/moves/carry.mjs` (`--matrix`: every pair).
   *In the playground (#412):* `frame: true` in the state of the yard's new figure and the side course's; the game
   version stays without, for the two to be told apart. With it a clip of the whole body lets go of a body that moves,
   so three of the yard's captured moves that begin while he is still slowing say `until: null` (the hard landing, the
@@ -764,6 +763,12 @@ game shoots from left where the solve has them ([What every part stands on](#wha
 - **B9. Blends that keep the limbs whole** (Carbon): hands and feet blend round the body (an angle, a distance and a
   height about the chest and the hips), not in straight lines through it, and the knees and elbows are solved after, so
   no limb shrinks and no hand cuts through the chest in the middle of a blend.
+  *Built (Progress):* for the actions (section 11c, both editions), where a pose eases in, lets go or gives way to the next: the hand
+  goes round the chest, the elbow turns about the arm, each limb keeps its length, and a turn once chosen is kept to. A foot goes
+  straight: under the hips there is nothing to go round; so does a hand where the body itself turns over (two trunks 60 degrees
+  apart and more) and where both hands hold one thing. **Left over:** a hand that passes close by its own shoulder, or a foot by its
+  hip, can still turn the elbow or the knee over in a step (the hero set's Victory, let go of near its end: 10 units). No switch: no game shows such a fade yet, and the figure is main's to the
+  bit. A change of move that leaps is B5's, which carries the limbs the same way. `tools/moves/act-figure.mjs`.
 - **B10. One bus of events** (all four): footsteps, a contact made and lost, a window opened and closed (a parry's, a
   hit's), a release, from the step clock, for procedural moves and clips alike, each fired once. A session records
   inputs and a checksum, not events, so a replay derives them again; the check that it does is in the checksum
@@ -1539,7 +1544,7 @@ has to say, the game does), P reads them.
 | `act` with `actBeat`, `actU` | a beat's name; 0 to 1 through it | the same by hand, for a station or a picture that shows one moment | B2 |
 | `frame` | `true` | Part B's switch (else the rig's option `frame`, else `E.style.frame`) | B2 |
 | `jolt`, `joltFrom` | 1, dying away in .2 s; radians | shoved or shaken by what has no word of its own; the side it comes from (as `hitFrom`) | B4 |
-| `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). It dies away from that, never to exactly 0 while `hurt` lasts (0 is not sent), so a second blow shows as it rises again | G8 |
+| `hitFrom`, `hitK` | radians; 0 to 1 | with `hurt`: where the blow came from; its weight (a flinch .3, a stagger .6, off its feet 1). Never exactly 0 while `hurt` lasts (0 is not sent). A body that can be hit again while it is hurt lets it die away, so the next blow shows as it rises | G8 |
 
 How to use them:
 
@@ -1618,6 +1623,7 @@ on. The table under the lists is what was there before the work was shared out.
   state's word, or `E.style.frame = true` for a game).
 - B3, several actions at once, by their masks: #409. No switch: a second one runs only when a game plays it.
 - B4, small answers of the body: #422. The switch: `frame`. For TM: a floor's push whose way is exactly 0 is not sent to other screens; send a small number.
+- B9, an arm half way between two poses (the hand round the chest, the elbow about the arm), in the actions of both editions: #428. No switch. Nothing for TM or IY to do.
 
 ### TM
 
