@@ -112,14 +112,15 @@ class ${Rig} {
     this.t += dt; this.state = s; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0;
     const sp = Math.min(1, Math.hypot(s.vx || 0, s.vy || 0) / 90), st = s.attack;
     this.phase += dt * (2 + sp * 8);   // the gait clock (footsteps read it)
-    // every weight eases toward its state, so nothing snaps from one pose to the next
-    this.run = approach(this.run, s.run || sp, dt * 5);
-    this.fold = approach(this.fold, s.dash ? 1 : s.pose === 'crouch' || s.pose === 'kneel' ? .4 : 0, dt * (s.dash ? 16 : 8));
-    this.fall = approach(this.fall, s.pose === 'die' || s.down ? 1 : 0, dt * 3);
-    this.lift = approach(this.lift, s.pose === 'cast' || s.pose === 'cheer' ? 1 : 0, dt * 7);
-    this.wave = approach(this.wave, s.pose === 'wave' ? 1 : 0, dt * 7);
-    this.guard = approach(this.guard, s.stance === 'guard' || s.pose === 'block' ? 1 : 0, dt * 8);
-    this.hurt = approach(this.hurt, s.hurt ? 1 : 0, dt * 12);
+    // every weight eases toward its state, so nothing snaps from one pose to the next; a heavier body's later (mass, where the state says it)
+    const own = dt / Math.sqrt(s.mass || 1);
+    this.run = approach(this.run, s.run || sp, own * 5);
+    this.fold = approach(this.fold, s.dash ? 1 : s.pose === 'crouch' || s.pose === 'kneel' ? .4 : 0, own * (s.dash ? 16 : 8));
+    this.fall = approach(this.fall, s.pose === 'die' || s.down ? 1 : 0, own * 3);
+    this.lift = approach(this.lift, s.pose === 'cast' || s.pose === 'cheer' ? 1 : 0, own * 7);
+    this.wave = approach(this.wave, s.pose === 'wave' ? 1 : 0, own * 7);
+    this.guard = approach(this.guard, s.stance === 'guard' || s.pose === 'block' ? 1 : 0, own * 8);
+    this.hurt = approach(this.hurt, s.hurt ? 1 : 0, own * 12);
     this.recoil *= Math.exp(-dt * 10);
     // the hero's moves (24-moves.js; the BODY CONTRACT in 18-characters.js): a weight each, eased (an action, a roll or a
     // blow empties them at once: a skill leaves from the hands), the drop it teeters at turned over smoothly, and the
