@@ -126,7 +126,7 @@ class Arcade {
   /** the attract mode, each step on the title: 'title', 'demo' (o.idle seconds without input; it lasts o.demo seconds or
    *  until endDemo()), 'scores' (o.scores seconds), then 'title' again; any input goes back to 'title' */
   attract(dt) {
-    const I = this.game.input, o = this.o, P = this.game.players || [I], n = P.length, joined = n !== (this._n || 1); this._n = n;
+    const I = this.game.input, o = this.o, P = this.game.players, n = P.length, joined = n !== (this._n || 1); this._n = n;
     if (P.some(q => q.anyPressed()) || joined || I.clicked() || I.swipe()) { this._idle = 0; this.phase = 'title'; return 'title'; }   // (any player's input, a tap or a flick, or one joining)
     this._idle += dt;
     const next = this.phase === 'title' ? (this._idle >= o.idle ? 'demo' : null) : this.phase === 'demo' ? (this._idle >= o.demo ? 'scores' : null) : this._idle >= o.scores ? 'title' : null;
@@ -176,7 +176,7 @@ class Arcade {
     if (c && !e) {
       c.t -= dt; c.up += dt;
       const yes = I.pressed('start') || I.pressed('confirm') || !!tap, paid = this.credits === null || this.credits >= this.o.credits;
-      const no = c.up > .5 && (I.pressed('cancel') || !!(I.swipe && I.swipe(true)));
+      const no = c.up > .5 && (I.pressed('cancel') || !!I.swipe(true));
       if (yes && paid) {
         if (this.credits !== null) this.credits -= this.o.credits;
         this._cont = null; for (const p of this.players) p.lives = this.o.lives;

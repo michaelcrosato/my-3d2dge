@@ -1255,7 +1255,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
   In the Workshop each station's panel (View), and the Notice Board's inbox (Read: the notes to check, Copy a note).
 - **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`; `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#check` (the Notice Board's inbox), `#at/<key>` (an exhibit, a station,
   a folded kit or a note, its panel open: `#at/line/emberwell`, `#at/check/<slug>`), `#<page id>` (a page's way home:
-  before its exhibit or station, `#arena`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#board` and `#board/<slug>` the inbox and a note, `#wing/road` the museum,
+  before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#board` and `#board/<slug>` the inbox and a note, `#wing/road` the museum,
   the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/side`, `#playground/yard/<hero>/<game or new>[/<station>]`, `#playground/side/<hero>[/<station>]`),
   `#gallery/clips/<set>:<clip>` (`#gallery/clips/yard:wave_hello`).
   `window.__ed` for tools and tests (`__ed.TOWN.quarter`: the panel, the places).
