@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 992 Platformer; E.Platformer: hero
 - 1108 Body; E.Body: body
 - 1132 17c. Mover; E.Mover: mover
-- 1442 17d. Perception; E.Suspicion: suspicion
-- 1459 19z. Mover a seat to ride
-- 1463 Bullets; E.Bullets: shots
-- 1483 Audio; game.audio
-- 1517 Backdrops; E.Backdrop: backdrop
-- 1525 21c. Props
-- 1530 21e. Shapes
-- 1542 21g. Solid shapes
-- 1546 Things worked by hand; E.Fixture: fixture
-- 1573 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1679 21d. Shell; E.Shell: shell
-- 1708 Gpu lighting (webgpu); game.gpu
-- 1729 Sessions
-- 1739 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1774 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1780 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1789 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1443 17d. Perception; E.Suspicion: suspicion
+- 1460 19z. Mover a seat to ride
+- 1464 Bullets; E.Bullets: shots
+- 1484 Audio; game.audio
+- 1518 Backdrops; E.Backdrop: backdrop
+- 1526 21c. Props
+- 1531 21e. Shapes
+- 1543 21g. Solid shapes
+- 1547 Things worked by hand; E.Fixture: fixture
+- 1574 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1680 21d. Shell; E.Shell: shell
+- 1709 Gpu lighting (webgpu); game.gpu
+- 1730 Sessions
+- 1740 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1775 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1781 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1790 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -470,9 +470,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.overlay(fn)`: draw fn(g) on top of everything, in screen pixels (HUD, dialog, menus)
 - `r.ppu`: pixels per world unit on the ground here: the view's scale times the zoom (iso 1.41, the others 1.5, overhead 1, at zoom 1). Rigs, maps and props grow with it; a sprite's pixel is a screen pixel at zoom 1 unless drawn with world: true
 - `r.prop(name, x, y, z, o = {})`: set dressing from E.prop: r.prop('torch', x, y, z, { size, color, flip, light: true, halo: true, bias, hides, footprint }) feet on the world point; flames animate and glow. light: true also adds a warm light to game.lights. A prop at least chest high (E.HEIGHTS.chest, 22: a pillar, a statue, a lamp) drawn in front of an x-ray actor shows the actor's silhouette through it; a lower one (grass, a crate, a barrel) doesn't; hides: true or false says so.
-- `r.queue(x, y, z, fn, o)`: queue a depth-sorted draw. fn(g) draws into g. opts: {bias, occluder, hides, xray, emissive, solid (hides a glow behind it), footprint, box, top} occluder: a wall (x-ray silhouettes show through it, it sorts as a block). hides: only lets x-ray silhouettes show through it (props, sprites, bodies), nothing else changes. box: [x0, y0, x1, y1], what it covers in buffer pixels: an occluder joins the x-ray only where its box meets a silhouette (without one, a 48 x 140 box round its foot: give a long wall its box); top: its top's height (one under the knees hides nothing). It sorts by its one point (x, y, z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time
+- `r.queue(x, y, z, fn, o)`: queue a depth-sorted draw. fn(g) draws into g. opts: {bias, occluder, hides, xray, emissive, solid (hides a glow behind it), footprint, box, top} occluder: a wall (x-ray silhouettes show through it, it sorts as a block). hides: only lets x-ray silhouettes show through it (props, sprites, bodies), nothing else changes. box: [x0, y0, x1, y1], what it covers in buffer pixels: an occluder joins the x-ray only where its box meets a silhouette (without one, a 48 x 140 box round its foot: give a long wall its box); top: its top's height (one under the knees hides nothing). It sorts by its one point (x, y, z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid)
 - `r.shadow(x, y, rad, alpha = .5, color = '#0c0818', z = 0)`: soft contact shadow under a character: a cached dithered ellipse, correct for the current view. z = height of the surface it falls on (0 = floor; the top of a block or platform otherwise)
-- `r.shape(id, x, y, z = 0, o = {})`: Queue a shape standing at (x, y, z), feet on the point, depth sorted like an actor: r.shape(id | entry, x, y, z, o). o: { facing (radians, where its front points; default PI/2, south, as written), scale, mats: { slot: material }, flip (mirror it x to -x before facing), params (a generator's: { h: 30 }), bias, hides (x-ray silhouettes show through it: by default when it stands at least E.HEIGHTS.chest, 22, high), footprint, light (add its lights to game.lights), shadow (default true), charView (default true: steep views draw it from the characters' lower angle), flash, alpha, xray }
+- `r.shape(id, x, y, z = 0, o = {})`: Queue a shape standing at (x, y, z), feet on the point, depth sorted like an actor: r.shape(id | entry, x, y, z, o). It sorts by that point. A long solid (map.solid, map.fixture: drawn with its own o) that no one point can sort, a door's leaf beside its far end, a fence, a counter, is sorted slab by slab along itself, so any number of bodies before it and behind it are drawn right at every turn of the view (on the floor; up on a wall block, most of them: section 21g); but whole when its o has a bias, or it is drawn with a flash, see-through or x-ray. o: { facing (radians, where its front points; default PI/2, south, as written), scale, mats: { slot: material }, flip (mirror it x to -x before facing), params (a generator's: { h: 30 }), bias, hides (x-ray silhouettes show through it: by default when it stands at least E.HEIGHTS.chest, 22, high), footprint, light (add its lights to game.lights), shadow (default true), charView (default true: steep views draw it from the characters' lower angle), flash, alpha, xray }
 - `r.sightCone(obs, o = {})`: an observer's view on the ground: a dithered fan fov wide (radians) about its facing, out to range, cut short where the map hides a body's chest (map.ray, the height rules), draped over the ground below. o: { range: 120, fov: 1.6, facing, map, eye, color: '#ffe080', alpha: .3, rays }. Call it in draw (it is a decal: under walls and bodies)
 - `r.sky(colors, o = {})`: background of dithered color bands, top to bottom: r.sky(['#0b1030', '#3b2d6b', '#e0806a']). Call first in draw.
 - `r.sprite(x, y, z, spr, o = {})`: Queue a pixel sprite (from E.sprite) standing at world point (x, y, z). Depth sorted like an actor. opts: { flip, anchor: 'bottom' (feet on the point, default; E.shapeSprite's: its own feet) | 'center' | 'top', glow: 0..1, bias, flash, outline, alpha, xray, ghost (the last five use the actor path), t (an E.anim's clock: spr may be one), rot (radians, about its center: anchor 'center' unless given), steps (16), scale, world: true (it grows with the view's scale, as rigs and maps: r.ppu pixels a unit), wrap: [w, h] (a world that wraps round: a copy across each edge it crosses; w alone wraps x) }
@@ -1149,10 +1149,11 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.perched`: true while it is on the top of the pole it is on (onPole: section 17o)
 - `mover.place(x, y, z = 0)`: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
 - `mover.play(name, o = {})`: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, when its moves leave that one out (section 11m), or, for one that goes on over the step, when something has the body or what it is doing does not give way
-- `mover.putDown()`: set what it holds down on the floor just ahead (behind, when there is no room ahead); with setDown, on a table or a shelf ahead where there is one in its reach (section 19y). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
+- `mover.putDown()`: set what it holds down on the floor just ahead (behind, when there is no room ahead); with setDown, on a table or a shelf ahead where there is one in its reach, else on the floor, to one side before behind (section 19y). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
 - `mover.release(up)`: let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one
 - `mover.respawn()`: back to the last safe spot (after water, a pit, a fall it shouldn't survive)
 - `mover.rigState(extra)`: the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing action's pose; extra is merged over it
+- `mover.setDownSpot(ahead = 0)`: where putDown() would set what it holds on a top now (setDown: section 19y): [x, y, z], or null: no top in its reach, or no room on it. ahead: as if it had walked that much further straight on, as far as what it meets lets it (a prompt that comes up as it walks at a table)
 - `mover.sheathe()`: put its blade away on the move: its right hand takes it to the hip, or over the shoulder to its back (the figure's stow), while the legs go on, and sheathed is true the moment it is home (section 19k). Returns the action; null when the blade is away already, something has the body, or its right hand is full
 - `mover.sit(seat, o)`: get onto a seat and ride it (section 19z): a cart's, a boat's, a horse's, a bench's. seat: { at: [x, y, z], the middle of its top; on: the solid it is a part of (section 21g; at is then a point of that solid's shape, as E.pointOn takes it), facing, legs, astride, hands, out, reach, keep }. It goes where the seat goes and faces as it faces; seated is the seat, seatStick the stick, and a jump press or stand() gets it off. Returns true when it took the seat: on its feet and free, its hands empty, within reach of it, and nobody on it
 - `mover.size`: how big it is, as its figure's size: 1 as it always was, 2 twice as tall (an option, and to be set at any time, where there is room). Its own lengths go by it, where its hands reach among them, and its rigState tells its figure; its speeds and its jump stay (section 11m)
@@ -1358,7 +1359,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.looksBack`: looksBack is 1 or -1 during a glance, the shoulder it looks over (1: its right (section 19u)
 - `mover.moves`: the moves it has, by name (['ledge', 'swim', 'roll']), or { roll: false }, those it has not (left out: all; can(name) asks: section 11m) (section 17g)
 - `mover.nocked`: ... hands full or on a thing), aiming is true: the bow comes up and an arrow goes on the string in aimNock (.19 s), nocked, and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the press (section 19a)
-- `mover.offEdge`: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
+- `mover.offEdge`, `mover.stepDown`: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
 - `mover.operating`: hero.operating is the thing until its hand is off it (section 24)
 - `mover.parried`, `mover.parryTime`: a parry a blow met within parryTime (.3 s) of the button going down: parried is true beside blocked, and there is no slide (section 19x)
 - `mover.peekAt`: peekAt is where its eyes are while it peeks, [x, y, z], for a game's sight and camera (section 19s)
@@ -1387,7 +1388,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.seated`: seated is the seat (section 19z)
 - `mover.setDown`: new E.Mover({ grab: true, setDown: true }) has it (section 19y)
 - `mover.setDownTime`: lowered the load takes setDownTime (.16 s) and its way at 120 a second, between .2 and .6 s: .45 s from over its head to the floor, .3 to a table, less to a shelf (section 19y)
-- `mover.setDownTop`: a surface putDown(), or crouch with its hands full, looks ahead first: a top more than a step over its feet and no more than setDownTop (26) over them, with the thing's middle on it and room for it there (a wall type's top, or a solid's: section 21g) (section 19y)
+- `mover.setDownTop`: a surface putDown(), or crouch with its hands full, looks ahead first: a top more than a step over its feet and no more than setDownTop (26) over them (a wall type's, or a solid's: section 21g), its edge no further off than the thing's middle would reach (section 19y)
 - `mover.sheathed`: The moment the blade is home hero.sheathed is true, and the rig's state says sheathe from then on (section 19k)
 - `mover.shoveDelay`, `mover.shoveSpeed`: a shoved solid's speed and the lean before it gives (30, .25) (section 17m)
 - `mover.sidle`: the ground views' body gets along a shelf too narrow to walk with its back to the wall, and through a gap too narrow for its shoulders turned sideways (section 19q)

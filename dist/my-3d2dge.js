@@ -286,7 +286,7 @@ r.actor(x, y, z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { flash: '#ffffff',
     (ox, oy) is the pixel where (x, y, z) lands. xray: seen through what hides it. every: 2 with key: a background figure redrawn every other frame (a crowd: 3)
 r.sprite(x, y, z, sprite, { flip, anchor: 'bottom' | 'center', rot, scale, flash, outline, alpha, world: true, t, wrap: [W, H] })
 r.queue(x, y, z, g => {...}, { bias, emissive, solid, footprint: [x0, y0, x1, y1] })   any drawing, sorted at that point; emissive: darkness never dims it
-r.prop(name, x, y, z, { size, color, light: true }) (21c); r.shape(id, x, y, z, { facing, scale }) (21e); r.box(g, x0, y0, z0, x1, y1, z1, top, side) inside a queue
+r.prop(name, x, y, z, { size, color, light: true }) (21c); r.shape(id, x, y, z, { facing, scale }) (21e; a long solid, given its own `o`, sorts all along itself); r.box(g, x0, y0, z0, x1, y1, z1, top, side) inside a queue
 r.shadow(x, y, radius, alpha, color, surfaceZ); floor marks: r.decal(() => r.groundDisc(x, y, rad, color, alpha)), r.groundRing, r.groundArc(x, y, r0, r1, a0, a1, color, alpha)
 r.text(str, x, y, color, { align, scale, outline, shadow }); r.textAt(x, y, z, str, color); r.overlay(g => {...}); r.marker(x, y, z, { label }): an arrow at the screen's edge
 r.w(x, y, z) -> [px, py], the pixel of a world point: where px.* draws inside a queue; r.glowDisc(g, px, py, radius, color, 0..1); r.visible(x, y, z); r.W, r.H, r.view, r.ppu (pixels a unit)
@@ -410,7 +410,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `cover: true` | the stick held square into a wall puts its back to it: down on its heels behind a low one, shuffling along it, leaning out past its end to peek, looking over low cover and vaulting it with a jump; `takeCover()` and `leaveCover()` for a button | `inCover`, `peeking`, `peekAt`, `coverAfter`, `coverLow`, `coverTall`, `coverSpeed`, `coverVault`, `coverReach`, `peekReach` | 19s |
 | `guard: true` | the block button held (an intent's `block`) is a guard: it keeps the way it faces and steps at half its speeds, and `knock()` from in front does not land: it slides back on its feet by the blow's weight; a blow met within `parryTime` of the press is a parry | `guarding`, `guardFor`, `blocked`, `parried`, `guardButton`, `guardPace`, `guardPose`, `guardArc`, `guardSlide`, `guardGrip`, `guardShow`, `parryTime` | 19x |
 | `aim: true` | the attack button (an intent's `aim`) draws a bow on the move: the press nocks, held it draws, let go it looses, and `loosed` is the draw the game's arrow leaves with, for the one step. It steps at less of its speeds the further the string is back and does not sprint, and with `aimAt` (an angle, a thing, a point) it keeps its face to its aim and goes aside, back and in under it | `aiming`, `nocked`, `drawn`, `loosed`, `aimAt`, `aimYaw`, `aimPitch`, `aimButton`, `aimPose`, `aimNock`, `drawTime`, `aimTap`, `aimSlow`, `aimCool`, `aimFollow` | 19a |
-| `setDown: true` | with `grab`: `putDown()`, and crouch with its hands full, set the thing on a table or a shelf ahead, at its height, where one is in reach; and the load is lowered to where it goes, not dropped, in .2 to .6 s by how far that is | `setDownTop`, `setDownTime` | 19y |
+| `setDown: true` | with `grab`: `putDown()`, and crouch with its hands full, set the thing on a table or a shelf ahead, at its height, where one is in reach, the whole of it on the top; and the load is lowered to where it goes, not dropped, in .2 to .6 s by how far that is. `setDown: { things }` (a list, or `() => list`): beside what stands there already. `hero.setDownSpot()`: where it would go, or null | `setDownTop`, `setDownTime` | 19y |
 
 | Call, on every Mover | What the body does | Read, set | Section |
 |---|---|---|---|
@@ -425,7 +425,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `lookBack(thing)` | what it runs from: while it moves away from the thing it glances back at it over a shoulder, the first glance at once, the legs running on; `lookBack(null)` lets it be | `lookingBack`, `looksBack`, `glanceTime`, `glanceEvery`, `lookBackNear` | 19u |
 | `kneelAt(thing)` | it stops, turns to the thing and goes down on a knee, and its hands work: at a lock, a fire, someone hurt. With `{ time }`, `workDone` is true for a step when the work is done and it gets up; the stick or a jump gets it up sooner (not with `hold`), and `kneelAt(null)` at any time | `kneeling`, `worked`, `workDone`, `kneelDown`, `workTurn` | 19v |
 | `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep }`; `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
-| `operate(thing)` | works a thing by hand: `map.fixture('valve', x, y, 0, { facing })` places one (`button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`: a solid with a part that moves, an `E.Fixture`; `E.FIXTURES` takes a game's own), `thing.update(dt)` each step before the bodies and `thing.draw(r)` each frame. Its near hand goes to the thing and works it, and it turns to it as it reaches: a button and a switch on the move, the others from a stand, a wheel hand over hand, and a crank round after round while the button asks. The game reads `thing.at`, `on`, `worked`, `changed` and `refused`; `locked` is its to set, and `{ key: true }` turns the key | `operating` | 24 |
+| `operate(thing)` | works a thing by hand: `map.fixture('valve', x, y, 0, { facing })` places one (`button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`: a solid with a part that moves, an `E.Fixture`; `E.FIXTURES` takes a game's own), `thing.update(dt)` each step before the bodies and `thing.draw(r)` each frame. Its near hand goes to the thing and works it, and it turns to it as it reaches: a button and a switch on the move, to the others it comes and stands, a wheel hand over hand, and a crank round after round while the button asks. The game reads `thing.at`, `on`, `worked`, `changed` and `refused`; `locked` is its to set, and `{ key: true }` turns the key | `operating` | 24 |
 | `operate(door)` | works a door: `map.fixture('door', x, y)` places one with its hinge there (`door`, `gate`, `slider`, `hatch`: the solid itself turns or slides, so shut it stops a body), and `door.update(dt, [hero])` goes each step before the bodies. Pushed, it opens away from him under one arm and he walks on: on the move it sets out at his own pace, so taken as soon as it is in reach he loses no step. One that opens toward him (`opens: 1`) he pulls, stepping back out of its swing; a slider goes aside, a hatch is lifted with both hands, a `locked` one is tried and stays (`{ key: true }` where it has a `keyhole`). At a sprint a shoulder bursts a shut one that is not locked: `door.barged`. The game reads `at`, `on`, `swung`, `worked`, `changed`, `refused` | `operating` | 24 |
 | `sheathe()`, `unsheathe()` | puts its blade away and draws it on the move, with one arm while the legs go on; the figure keeps it at its left hip, or across its back with `new E.Humanoid({ stow: 'back' })` | `sheathed` | 19k |
 
@@ -969,115 +969,115 @@ The line each starts on; the comment there is its manual.
   3141 7. LIGHTING
   3250 8. PARTICLES
   3366 9. RENDERER
-  3949 10. GAME
-  4729 10b. STANDARD FEATURES
-  4944 10c. BOOT
-  5096 10e. PATHS
-  5150 10i. CAMERA WINDOW AND FRAMING
-  5177 10j. PLAYERS AND SPLIT SCREEN
-  5345 10l. MORE INPUT
-  5407 11. HUMANOID RIG
-  6884 11b. HEAD TURN
-  6974 11c. ACTIONS
-  7336 11d. CARRY
-  7425 11e. REACTIONS
-  7552 11p. THE MOVES' POSES
-  7886 11f. GESTURES
-  7995 11g. THE FIRST STEP
-  8040 11h. HAND TO HAND
-  8085 11i. FEET THAT STAY PUT
-  8192 11j. CONTACTS
-  8321 11k. THE WALK'S WEIGHT
-  8396 11l. EVENTS
-  8508 11m. WHAT A BODY IS
-  8618 11n. EATING AND DRINKING
-  8645 12. BLOB RIG
-  8745 13. TILE MAP
-  9469 13c. SLOPES
-  9596 13d. GRIP
-  9613 13e. WATER WITH DEPTH
-  9644 13f. CARRY AND WIND
-  9679 13b. MATERIALS
-  9945 14. FLOW FIELD
- 10090 15. TEXTURE HELPERS for floorTex functions
- 10153 16. PLATFORM MAP
- 10593 16b. PLATFORMER
- 10818 16c. TRAVERSAL
- 11642 16d. PLATFORMER HITS
- 11721 16e. PLATFORMER STOMPS
- 11776 16f. PLATFORMER TWIRL
- 11913 16g. PLATFORMER SLIPPING GRIP
- 11952 16h. PLATFORMER BREAKFALL
- 12001 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12029 17. BODY
- 12097 17b. ACTIONS
- 12249 17c. MOVER
- 12957 17e. MOVER ACROBATICS
- 13123 17f. MOVER HANDS
- 13237 17g. MOVER REACTIONS
- 13354 17h. MOVER HITS
- 13428 17i. MOVER SWIMMING
- 13538 17j. MOVER LEDGES
- 13705 17k. MOVER STOMPS
- 13769 17l. MOVER TWIRL
- 13827 17m. MOVER SHOVES
- 13942 17n. MOVER SWING
- 14086 17o. MOVER POLES
- 14264 17p. MOVER RAILS
- 14418 17q. MOVER ANALOG
- 14555 17r. MOVER JUMP BY THE BUTTON
- 14585 17s. MOVER BONK
- 14654 17t. MOVER AIR STEERING
- 14708 17u. MOVER LANDING BY SPEED
- 14743 17v. MOVER OFF AN EDGE
- 14766 17w. MOVER ON A SLOPE
- 14782 17x. MOVER DOWNHILL SLIDE
- 14866 17y. MOVER TRACTION
- 14920 17z. MOVER BRACING
- 14960 19. MOVER SLIPPING GRIP
- 15005 19b. MOVER LADDERS
- 15196 19c. PLUNGE
- 15265 19d. MOVER STUMBLE
- 15345 19e. MOVER HOT GROUND
- 15411 19f. MOVER BREAKFALL
- 15445 19g. MOVER HITS BY SIDE AND WEIGHT
- 15498 19h. MOVER CLEARANCE
- 15580 19i. MOVER UNDER THE WATER
- 15685 19j. MOVER CARRYING BY WEIGHT
- 15754 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15827 19l. MOVER CROUCH SLIDE
- 15920 19m. MOVER TURNING TO FACE
- 15985 19n. MOVER FORCES
- 16088 17d. PERCEPTION
- 16153 19o. MOVER ROLLING ON
- 16204 19p. MOVER SWING DIVE
- 16237 19q. MOVER SIDLING AND SQUEEZING
- 16387 19s. MOVER COVER
- 16560 19t. MOVER BUMPING INTO PEOPLE
- 16632 19u. MOVER STARTLED, AND LOOKING BACK
- 16724 19v. MOVER KNEELING TO WORK
- 16808 19w. READING AND EXAMINING
- 16834 19x. MOVER GUARD
- 16941 19y. MOVER SETTING DOWN
- 16974 19z. MOVER A SEAT TO RIDE
- 17157 19a. MOVER AIMING
- 17290 19r. RISE INTO STRIDE
- 17325 18. BULLETS
- 17405 20. AUDIO
- 17805 21b. BACKDROPS
- 17962 21c. PROPS
- 18099 21e. SHAPES
- 18644 21g. SOLID SHAPES
- 18806 21f. THE CORE LIBRARY
- 18874 24. THINGS WORKED BY HAND
- 19248 21. UI
- 19816 21d. SHELL
- 20556 22. GPU LIGHTING (WebGPU)
- 20898 23. SESSIONS
- 21346 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 21586 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 21900 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 22512 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  3942 10. GAME
+  4722 10b. STANDARD FEATURES
+  4937 10c. BOOT
+  5089 10e. PATHS
+  5143 10i. CAMERA WINDOW AND FRAMING
+  5170 10j. PLAYERS AND SPLIT SCREEN
+  5338 10l. MORE INPUT
+  5400 11. HUMANOID RIG
+  6877 11b. HEAD TURN
+  6967 11c. ACTIONS
+  7329 11d. CARRY
+  7418 11e. REACTIONS
+  7545 11p. THE MOVES' POSES
+  7879 11f. GESTURES
+  7988 11g. THE FIRST STEP
+  8033 11h. HAND TO HAND
+  8078 11i. FEET THAT STAY PUT
+  8185 11j. CONTACTS
+  8314 11k. THE WALK'S WEIGHT
+  8389 11l. EVENTS
+  8501 11m. WHAT A BODY IS
+  8611 11n. EATING AND DRINKING
+  8638 12. BLOB RIG
+  8738 13. TILE MAP
+  9491 13c. SLOPES
+  9618 13d. GRIP
+  9635 13e. WATER WITH DEPTH
+  9666 13f. CARRY AND WIND
+  9701 13b. MATERIALS
+  9967 14. FLOW FIELD
+ 10112 15. TEXTURE HELPERS for floorTex functions
+ 10175 16. PLATFORM MAP
+ 10615 16b. PLATFORMER
+ 10840 16c. TRAVERSAL
+ 11664 16d. PLATFORMER HITS
+ 11743 16e. PLATFORMER STOMPS
+ 11798 16f. PLATFORMER TWIRL
+ 11935 16g. PLATFORMER SLIPPING GRIP
+ 11974 16h. PLATFORMER BREAKFALL
+ 12023 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12051 17. BODY
+ 12119 17b. ACTIONS
+ 12271 17c. MOVER
+ 12987 17e. MOVER ACROBATICS
+ 13153 17f. MOVER HANDS
+ 13275 17g. MOVER REACTIONS
+ 13392 17h. MOVER HITS
+ 13466 17i. MOVER SWIMMING
+ 13576 17j. MOVER LEDGES
+ 13743 17k. MOVER STOMPS
+ 13807 17l. MOVER TWIRL
+ 13865 17m. MOVER SHOVES
+ 13980 17n. MOVER SWING
+ 14124 17o. MOVER POLES
+ 14302 17p. MOVER RAILS
+ 14456 17q. MOVER ANALOG
+ 14598 17r. MOVER JUMP BY THE BUTTON
+ 14628 17s. MOVER BONK
+ 14697 17t. MOVER AIR STEERING
+ 14751 17u. MOVER LANDING BY SPEED
+ 14786 17v. MOVER OFF AN EDGE
+ 14809 17w. MOVER ON A SLOPE
+ 14825 17x. MOVER DOWNHILL SLIDE
+ 14909 17y. MOVER TRACTION
+ 14963 17z. MOVER BRACING
+ 15003 19. MOVER SLIPPING GRIP
+ 15048 19b. MOVER LADDERS
+ 15239 19c. PLUNGE
+ 15308 19d. MOVER STUMBLE
+ 15388 19e. MOVER HOT GROUND
+ 15454 19f. MOVER BREAKFALL
+ 15488 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15541 19h. MOVER CLEARANCE
+ 15623 19i. MOVER UNDER THE WATER
+ 15728 19j. MOVER CARRYING BY WEIGHT
+ 15797 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15870 19l. MOVER CROUCH SLIDE
+ 15963 19m. MOVER TURNING TO FACE
+ 16028 19n. MOVER FORCES
+ 16131 17d. PERCEPTION
+ 16196 19o. MOVER ROLLING ON
+ 16247 19p. MOVER SWING DIVE
+ 16280 19q. MOVER SIDLING AND SQUEEZING
+ 16430 19s. MOVER COVER
+ 16603 19t. MOVER BUMPING INTO PEOPLE
+ 16675 19u. MOVER STARTLED, AND LOOKING BACK
+ 16767 19v. MOVER KNEELING TO WORK
+ 16851 19w. READING AND EXAMINING
+ 16877 19x. MOVER GUARD
+ 16984 19y. MOVER SETTING DOWN
+ 17058 19z. MOVER A SEAT TO RIDE
+ 17241 19a. MOVER AIMING
+ 17374 19r. RISE INTO STRIDE
+ 17409 18. BULLETS
+ 17489 20. AUDIO
+ 17889 21b. BACKDROPS
+ 18046 21c. PROPS
+ 18183 21e. SHAPES
+ 18766 21g. SOLID SHAPES
+ 18935 21f. THE CORE LIBRARY
+ 19003 24. THINGS WORKED BY HAND
+ 19398 21. UI
+ 19966 21d. SHELL
+ 20706 22. GPU LIGHTING (WebGPU)
+ 21048 23. SESSIONS
+ 21496 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 21736 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22050 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 22662 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -3369,8 +3369,8 @@ E.Particles = Particles;
  *      1. decals     ground marks, shadows, telegraphs: r.decal, r.shadow
  *      2. the queue  what stands in the world, sorted by depth: r.queue, r.actor, r.sprite, r.prop, r.shape, map.queueWalls, the
  *                    particles, the afterimages. A thing sorts by the point it was queued at, so queue a long one a piece at a
- *                    time, or give its whole base: { footprint: [x0, y0, x1, y1] } lifts a canopy or a cart over every block
- *                    under it (r.prop and r.sprite take it too)
+ *                    time (a long solid's r.shape does it by itself: a fence, a door's leaf), or give its whole base: { footprint: [x0,
+ *                    y0, x1, y1] } lifts a canopy or a cart over every block under it (r.prop and r.sprite take it too)
  *      3. lighting   darkens the picture; what is emissive is drawn again over it, behind what stands in front of it
  *      4. overlays   unlit, in screen pixels: r.overlay, r.text, r.textAt, dialogs, menus, damage numbers
  *    A CROWD  Pose every figure every step, seen or not, and queue every one every frame: r.actor leaves out what is off the screen (on a
@@ -3385,7 +3385,7 @@ class Renderer {
   /** the r handed to draw(r), made by the game */
   constructor(game) {
     /** game: its game; items: this frame's queue (sorted by depth when the frame ends) */
-    this.game = game; this._items = []; this._decals = []; this._overlays = [];
+    this.game = game; this._items = []; this._decals = []; this._overlays = []; this._slabs = new Map();   // (_slabs: the long solids drawn in slabs this frame, each with its slabs: r.shape)
     this._aCv = mkCanvas(AS, AS); this._aG = ctx2d(this._aCv);
     // track what each actor actually draws, so outlines, tints and rim light only touch that rectangle
     const aG = this._aG, bb = this._bb = [AS, AS, 0, 0], fr = aG.fillRect.bind(aG), di = aG.drawImage.bind(aG);
@@ -3438,7 +3438,7 @@ class Renderer {
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
     if (vp) { const g = this.ctx; g.save(); g.beginPath(); g.rect(vp.x, vp.y, vp.w, vp.h); g.clip(); }   // (a viewport: the scene drawn inside it, the floor too)
     /** ix, iy: the camera's whole-pixel offset this frame (a world point is at r.w(x, y, z) on the buffer) */
-    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; (this._emis || (this._emis = [])).length = 0;
+    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; this._slabs.clear(); (this._emis || (this._emis = [])).length = 0;
     const st = this.game.stats; st.actors = 0; st.culled = 0;
     if (this._xCv.width !== this.bw || this._xCv.height !== this.bh) { this._xCv.width = this._xoCv.width = this._oCv.width = this._eCv.width = this._sCv.width = this.bw; this._xCv.height = this._xoCv.height = this._oCv.height = this._eCv.height = this._sCv.height = this.bh; }
     this._xrayUsed = false; this._xrayOl = false; this._emOn = false;
@@ -3458,18 +3458,10 @@ class Renderer {
    *  through it (props, sprites, bodies), nothing else changes. box: [x0, y0, x1, y1], what it covers in buffer pixels:
    *  an occluder joins the x-ray only where its box meets a silhouette (without one, a 48 x 140 box round its foot: give
    *  a long wall its box); top: its top's height (one under the knees hides nothing). It sorts by its one point (x, y,
-   *  z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time */
+   *  z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid) */
   queue(x, y, z, fn, o) {
-    let k = this.game.view.order(x, y, z) + (o && o.bias || 0);
-    // things standing on top of a TileMap wall block must sort after that block; a footprint ([x0, y0, x1, y1], world units)
-    // lifts a big thing over every block under its base (a canopy over a tower's top, a cart across two cells)
-    if (this._map && !(o && o.occluder) && (z > .5 || (this._map.slopes && this._map._slope(Math.floor(x / this._map.T), Math.floor(y / this._map.T))))) {   // (or at the foot of a slope it stands on: section 13c)
-      const f = o && o.footprint, M = this._map, T = M.T;
-      if (f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = M._liftOrder(this.game.view, (cx + .5) * T, (cy + .5) * T, z, k); }
-      else k = M._liftOrder(this.game.view, x, y, z, k);
-      if (M.solids && M.solids.length) k = M._liftSolids(this.game.view, x, y, z, k);
-    }
-    const it = { k, fn, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)) };
+    const bias = o && o.bias || 0, map = o && o.occluder ? null : this._map;   // (map: what stands on a wall block of it, or on a solid shape, sorts after that, by how the whole frame is drawn: _flush)
+    const it = { k: this.game.view.order(x, y, z) + bias, fn, map, bias, footprint: o && o.footprint, slab: o && o.slab, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)) };
     this._items.push(it);
     if (it.em) this._emis.push(it);   // glowing things: canvas lighting leaves them out of the darkness (see flush)
   }
@@ -3832,6 +3824,7 @@ class Renderer {
   _flush() {
     const g = this.ctx, items = this._items;
     this.game.stats.items = items.length;
+    const F = { slabs: this._slabs, at: new Map(), low: new Map() }; for (const it of items) if (it.map) it.k = it.map._lift(this.game.view, it.x, it.y, it.z, it.k, it, F);   // (now that everything is queued: what stands on a solid goes by how that is drawn this frame, whichever of them came first)
     items.sort((a, b) => a.k - b.k);
     const pb = this._xrPrev; if (pb) { this._xG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xoG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xrPrev = null; }   // (the x-ray layers only ever hold the silhouettes' box)
     this._oG.clearRect(0, 0, this.bw, this.bh); this._oG._c = null;
@@ -9024,23 +9017,44 @@ class TileMap {
     }
     if (best) { b.x = best[0]; b.y = best[1]; }
   }
-  /** renderer hook: something standing on a wall block, or on a solid shape (map.solid), sorts after it */
+  /** renderer hook (a frame's, as it is sorted): where a thing at (x, y, z) sorts: at k, or after the wall block or the solid shape (map.solid) it stands on. o: r.queue's; its footprint ([x0, y0, x1, y1], world
+   *  units) lifts a big thing over every block under its base (a canopy over a tower's top, a cart across two cells). F: what the frame knows: slabs (the solids drawn in slabs, each with them), at (where each
+   *  solid and slab off the floor sorts, once it has been asked), low (by map: the solids that mean anything to what is on the floor) */
+  _lift(view, x, y, z, k, o, F) {
+    const T = this.T, f = o && o.footprint, up = z > .5 || (this.slopes && !!this._slope(Math.floor(x / T), Math.floor(y / T)));   // (or at the foot of a slope it stands on: section 13c)
+    if (up && f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k); }
+    else if (up) k = this._liftOrder(view, x, y, z, k);
+    return this.solids && this.solids.length ? this._liftSolids(view, x, y, z, k, up, o, F) : k;
+  }
+  // after the wall block it stands on
   _liftOrder(view, x, y, z, k) {
     const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), c = this.cell(cx, cy), t = c > 0 ? this.types[c] : null;
     if (!t || z < (t.slope ? this.topAt(cx, cy, x, y) : t.h) - 1) return k;
     return Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5);
   }
-  /** renderer hook: something standing on a solid shape (map.solid: a jar on a table, a crate on a crate) sorts after it,
-   *  even on its back half, where its own point sorts before the shape's */
-  _liftSolids(view, x, y, z, k) {
-    const own = view.order(x, y, z);
-    for (const so of this.solids) {
-      if (z < so.top - 1) continue;
-      const dx = x - so.x, dy = y - so.y, lx = dx * so.c + dy * so.s, ly = -dx * so.s + dy * so.c;
-      if (Math.abs(lx) <= so.hx && Math.abs(ly) <= so.hy) {   // (just after the shape, and the things on it in their own order)
-        const base = Math.max(view.order(so.x, so.y, so.z), view.order(so.px, so.py, so.z));
-        k = Math.max(k, base + .002 + z * 1e-5 + Math.max(-150, own - base) * 1e-5);
+  // after the solid shape it stands on (map.solid: a jar on a table, a crate on a crate), even on its back half, where its own point sorts before the shape's; and before one it is under (a beam, a bridge), even on
+  // its front half. high: it stands on something; o, F: _lift's
+  _liftSolids(view, x, y, z, k, high, o, F) {
+    const own = view.order(x, y, z); let all = high ? this.solids : F.low.get(this); if (!all) F.low.set(this, all = this.solids.filter(so => so.z > .5 || F.slabs.has(so)));   // (on the floor it is under a solid, or in a long one: the crates it may stand among ask nothing)
+    for (const so of all) {
+      const dx = x - so.x, dy = y - so.y, r = so.hx + so.hy; if (dx > r || dx < -r || dy > r || dy < -r) continue;   // (nowhere near it, the common case)
+      const on = high && z >= so.top - 1, under = z < so.z - .5; if ((!on && !under && o.slab) || (under && o.bias >= 1) || so.top >= o.below) continue;   // (a bias of 1 or more is meant: a marker over all there is, under a roof too)
+      if (Math.abs(dx * so.c + dy * so.s) > so.hx || Math.abs(dy * so.c - dx * so.s) > so.hy) continue;
+      const slabs = F.slabs.get(so), at = view.order(so.px, so.py, so.z);
+      // where its own picture sorts, or a slab's of it (p), what it stands on itself included: a crate on a cart, a bridge from one roof to another. Asked once a frame: each goes by those under it, and they by those under them
+      const drawn = (p, px, py, footprint) => { let q = F.at.get(p); if (q === undefined) { q = view.order(px, py, so.z); if (so.z > .5) q = this._lift(view, px, py, so.z, q, { footprint, below: so.top }, F); F.at.set(p, q); } return q; };
+      const over = q => { k = Math.max(k, q + .002 + z * 1e-5 + Math.max(-150, own - q) * 1e-5); }, beneath = q => { k = Math.min(k, q - .002 + Math.min(150, own - q) * 1e-5); };   // (just after it, or just before it, and the things there in their own order)
+      if (!slabs) {
+        if (on) over(Math.max(view.order(so.x, so.y, so.z), at));
+        if (so.z > .5 && (on || under)) { const rx = Math.abs(so.c) * so.hx + Math.abs(so.s) * so.hy, ry = Math.abs(so.s) * so.hx + Math.abs(so.c) * so.hy, q = drawn(so, so.px, so.py, [so.x - rx, so.y - ry, so.x + rx, so.y + ry]); if (on) k = Math.max(k, q + Math.max(1, z - so.z + own - at) * 1e-5); else beneath(q); }
+        continue;
       }
+      // a long one, drawn in slabs: what stands on it after those its picture is over (12 to either side, a figure's and its shadow's, so that a thing and its shadow go by the same; or its footprint's or its
+      // box's columns, where those are more; a slab much nearer the camera is lower on the screen than it); what is under it before those round it; who sits in it (a bench, a boat), over it or under it as it would be against the shape whole
+      const f = o.footprint, b = o.box, w = !on ? 8 * view.scale : Math.max(12 * view.scale, f ? (Math.abs(view.ax) * (f[2] - f[0]) + Math.abs(view.ay) * (f[3] - f[1])) / 2 : b ? (b[2] - b[0]) / 2 : 0);
+      const u = view.ax * (x - so.px) + view.ay * (y - so.py), deep = own + (!on ? 1e9 : w > 12 * view.scale ? w / view.scale : 9); let far = 1e9, near = -1e9;
+      for (const q of slabs) if (q.b > u - w && q.a < u + w) { const n = drawn(q, q.x, q.y, q.box); far = Math.min(far, n); if (view.order(q.x, q.y, so.z) < deep) near = Math.max(near, n); }
+      if (on || (!under && k > at)) over(Math.max(near, far)); else beneath(far);
     }
     return k;
   }
@@ -9086,6 +9100,14 @@ class TileMap {
       if (c === 0 && z <= step && this.blocked[cy * this.w + cx]) return false;
     }
     return this.groundAt(x, y, r, z, step) >= z - step;
+  }
+  // does the floor end in a drop on the way from (x, y, z) to dx, dy from there? Not past what would stop a body first (a wall, a solid's side, deep water: collide), and a slope down is none
+  _sheer(x, y, z, dx, dy) {
+    for (let i = 1, n = Math.ceil(Math.hypot(dx, dy) / 3); i <= n; i++) {
+      const X = x + dx * i / n, Y = y + dy * i / n; if (this.collide({ x: X, y: Y, z, r: .1 })) return false;
+      const g = this.groundAt(X, Y, 0, z, HEIGHTS.step); if (g < z - HEIGHTS.step) return true; z = g;
+    }
+    return false;
   }
   /**
    * a ledge to climb: in direction dir from `from`, the nearest top that rises min..rise above its feet within reach, with
@@ -12493,9 +12515,17 @@ class Mover extends Body {
    *  step it lands or meets a wall. Returns the thing, or null when it holds nothing or is still lifting it */
   toss(o) { return this.grab && this._gbToss ? this._gbToss(o || {}) : null; }
   /** set what it holds down on the floor just ahead (behind, when there is no room ahead); with setDown, on a table or
-   *  a shelf ahead where there is one in its reach (section 19y). Returns the thing, or null when it holds nothing, is
+   *  a shelf ahead where there is one in its reach, else on the floor, to one side before behind (section 19y). Returns the thing, or null when it holds nothing, is
    *  in the air or has no free floor for it */
   putDown() { return this.grab && this._gbDown ? this._gbDown() : null; }
+  /** where putDown() would set what it holds on a top now (setDown: section 19y): [x, y, z], or null: no top in its reach, or no
+   *  room on it. ahead: as if it had walked that much further straight on, as far as what it meets lets it (a prompt that comes up as it walks at a table) */
+  setDownSpot(ahead = 0) {
+    const H = this.holding, map = this._gbM; if (!H || !this.setDown || !this._sdSpot || !map || !this.onGround || this.lifting) return null;
+    const r = H.r === undefined ? 5 : H.r, q = { x: this.x, y: this.y, z: this.z, r: this.r, h: this.h, step: this.step };
+    for (let l = ahead; l > 0; l -= 4) { const k = Math.min(l, 4); q.x += Math.cos(this.facing) * k; q.y += Math.sin(this.facing) * k; if (map.collide) map.collide(q); }   // (a step at a time, along a wall as it would slide: never from inside the table)
+    const P = this._sdSpot(H, map, r, this.r + r + 1.5, q); return P && [P[0], P[1], P[2]];
+  }
   /** come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing:
    *  anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its
    *  jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false */
@@ -13149,7 +13179,7 @@ Object.assign(Mover.prototype, {
     if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging) return false;
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 10 : thing.h, tz = thing.z || 0, d = Math.hypot(thing.x - this.x, thing.y - this.y);
     if (d - this.r - tr > reach || tz > this.z + this.h + 4 || tz + th < this.z - HEIGHTS.step) return false;
-    this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false;
+    this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false; if (thing.riding) thing.riding = null;   // (what it stood on carries it no more: set down again on a raft, it would be moved by all the raft has gone since)
     const cw = thing.carry && this._cwKind ? [this.crouch, this.sprinting] : null;   // (a thing carried by its weight: section 19j)
     this._gbL = .3; this._gbD = 0; this._gbP = [thing.x, thing.y, tz]; this._gbC = true; this.crouch = false; this.sprinting = false;
     if (cw) this._cwTake(thing, cw);
@@ -13181,15 +13211,21 @@ Object.assign(Mover.prototype, {
   _gbDown() {
     const H = this.holding, map = this._gbM; if (!H || this.lifting || !this.onGround) return null;
     const tr = H.r === undefined ? 5 : H.r, d = this.r + tr + 1.5;
-    if (this.setDown && this._sdSpot && map) { const P = this._sdSpot(H, map, tr, d); if (P) { this.lifting = true; this._gbD = this._gbDT = P[3]; this._gbP = P; this.vx = this.vy = 0; return H; } }   // (onto a table or a shelf ahead, lowered at its height: section 19y)
-    for (const a of [this.facing, this.facing + Math.PI]) {
-      const x = this.x + Math.cos(a) * d, y = this.y + Math.sin(a) * d, g = map ? map.groundAt(x, y, tr, this.z + HEIGHTS.step) : this.z;
-      if (map && (Math.abs(g - this.z) > HEIGHTS.step || !map.standable(x, y, g, tr))) continue;   // (a wall there, a drop, deep water)
-      this.lifting = true; this._gbD = this._gbDT = this.setDown && this._sdTime ? this._sdTime(H, x, y, g) : .24; this._gbP = [x, y, g]; this.facing = a; this.vx = this.vy = 0;   // (it stops to set it down; with setDown the load is lowered, by how far it goes: section 19y)
+    if (this.setDown && this._sdSpot && map) { const P = this._sdSpot(H, map, tr, d); if (P) { this.lifting = true; this._gbD = this._gbDT = P[3]; this._gbP = P; this._gbOnto(P, map); this.vx = this.vy = 0; return H; } }   // (onto a table or a shelf ahead, lowered at its height: section 19y)
+    const ways = [this.facing, this.facing + Math.PI], there = this.setDown && this._sdThere ? this._sdThere(H) : null;
+    for (let i = 0; i < ways.length; i++) {
+      const a = ways[i], x = this.x + Math.cos(a) * d, y = this.y + Math.sin(a) * d, g = map ? map.groundAt(x, y, tr, this.z + HEIGHTS.step) : this.z;
+      if ((map && (Math.abs(g - this.z) > HEIGHTS.step || !map.standable(x, y, g, tr))) || (there && (this._sdTaken(there, H, map, tr, x, y, g) || (map && this._sdOver(map, tr, x, y, g))))) {   // (a wall there, a drop, deep water; with setDown, something that stands there, or the edge of what he stands on)
+        if (there && !i) ways.splice(1, 0, a - .8, a + .8, a - 1.6, a + 1.6); continue;   // (to one side then, before behind: section 19y)
+      }
+      this.lifting = true; this._gbD = this._gbDT = this.setDown && this._sdTime ? this._sdTime(H, x, y, g) : .24; this._gbP = [x, y, g]; if (map) this._gbOnto(this._gbP, map); this.facing = a; this.vx = this.vy = 0;   // (it stops to set it down; with setDown the load is lowered, by how far it goes: section 19y)
       return H;
     }
     return null;
   },
+  // the spot it sets a thing down at, on a solid, goes where that goes, if it moves meanwhile (a table on a raft, the raft's own floor): which, and where on it; and with the solid now
+  _gbOnto(P, map) { const s = map.solids && map._under ? map._under({ x: P[0], y: P[1], z: P[2], r: 0, onGround: true }) : null; if (s) { const x = P[0] - s.x, y = P[1] - s.y; P.on = s; P.at = [x * s.c + y * s.s, y * s.c - x * s.s]; } },
+  _gbWith(P) { const s = P.on, [x, y] = P.at; P[0] = s.x + x * s.c - y * s.s; P[1] = s.y + x * s.s + y * s.c; P[2] = s.top; },
   // the step with something in its hands (true: this took the step): lifting and setting down stand still, crouch sets
   // the thing down, and the body's own step runs without the moves that want its hands
   _gbPre(dt, map, ctl, view) {
@@ -13204,6 +13240,8 @@ Object.assign(Mover.prototype, {
     if (!this.lifting && down && cw !== 'hand' && this.onGround && this._gbOn('down')) this._gbDown();   // (with a thing in one hand, crouch is the crouch: section 19j)
     if (this.lifting) {
       if (cw !== 'hand' || this._gbD > 0) c = { move: [0, 0] };   // (a light thing is picked up on the move: section 19j)
+      if (this._gbD > 0 && this._gbP.on && this._gbP.on.moved) this._gbWith(this._gbP);
+      if (this._gbD > 0 && this._gbP.near) this._sdGo(dt);   // (onto a top: section 19y)
       if (this._gbD > 0) { if ((this._gbD -= dt) <= 0) { const P = this._gbP; H.x = P[0]; H.y = P[1]; H.z = P[2]; this._gbLet(H); if (H.onGround !== undefined) H.onGround = true; } }
       else if ((this._gbL -= dt) <= 0) this.lifting = false;
     }
@@ -14426,7 +14464,8 @@ Object.assign(Mover.prototype, {
  *      turns     from a stand it turns on the spot; at a run it turns at analogTurn and its path bends in an arc,
  *                banked into the turn (bank); it slows a little through a tight one
  *      skid      the stick thrown against a run: its feet brake along its slide (analogSkid, skidding) before it
- *                runs back the other way; with acrobatics a jump then is the turn flip
+ *                runs back the other way; with acrobatics a jump then is the turn flip. Turned back along a wall
+ *                at a slower pace, its feet stop it first too
  *      gait      its rigState() asks the rig for the natural gait (state gait: section 11) and carries lean and bank
  *      lock      mover.lock = a thing ({ x, y } or [x, y]; null lets go): it keeps its face to it, and the stick walks
  *                it any way round it (sideways, backward, in a circle about it) at lockSpeed of its speed, with no
@@ -14503,6 +14542,10 @@ Object.assign(Mover.prototype, {
       const t = this._anTop(len) * (this.guarding || !this.lock ? 1 : this.lockSpeed === undefined ? .72 : this.lockSpeed) * (1 - .22 * back), ax = mx / ml * t - this.vx, ay = my / ml * t - this.vy, al = Math.hypot(ax, ay), a = this.analogAccel * 1.5 * dt;
       if (al <= a) { this.vx += ax; this.vy += ay; } else { this.vx += ax / al * a; this.vy += ay / al * a; }
       return;
+    }
+    this._anWl = this.hitWall ? .1 : Math.max(0, (this._anWl || 0) - dt);   // (it has touched a wall this tenth of a second)
+    if (this._anWl > 0 && sp <= this.run * .5 && mx * this.vx + my * this.vy < 0 && this.vx * Math.cos(this.facing) + this.vy * Math.sin(this.facing) < 0) {   // turned back along a wall, too slow to skid: its feet stop it first (the way it goes would come round through the wall, which takes back each step what it turned: it slid on the wrong way for as long as the wall ran)
+      const a = this.analogSkid * dt; if (sp > a) { this.vx -= this.vx / sp * a; this.vy -= this.vy / sp * a; return; } this.vx = this.vy = sp = 0;
     }
     const top = this._anTop(len), rem = Math.abs(angDiff(this.facing, Math.atan2(my, mx)));
     const want = top * lerp(Math.max(0, Math.cos(rem)), 1 - .3 * Math.min(1, rem / 1.5), clamp(sp / (this.walk * .6), 0, 1));   // (from a stand it turns before it goes; at a run a tight turn costs it some speed)
@@ -16943,14 +16986,26 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *    grab: true, setDown: true }) has it; without it putDown() sets a thing on the floor in a quarter of a second, as
  *    it did.
  *      a surface   putDown(), or crouch with its hands full, looks ahead first: a top more than a step over its feet
- *                  and no more than setDownTop (26) over them, with the thing's middle on it and room for it there (a
- *                  wall type's top, or a solid's: section 21g). It is set down there, a little further in where the
- *                  edge is in the way. A heavy thing in both arms (section 19j) goes no higher than 8 over its belly.
- *                  With none, the floor ahead, or behind, as ever.
+ *                  and no more than setDownTop (26) over them (a wall type's, or a solid's: section 21g), its edge no
+ *                  further off than the thing's middle would reach. A heavy thing in both arms (section 19j) goes no
+ *                  higher than 8 over its belly. With none, the floor: ahead, else to one side of that,
+ *                  else behind.
+ *      its place   the whole of the thing's foot is on the top, never half over an edge: further in than the edge, or a
+ *                  little to one side, the nearest such spot to straight ahead. On a top narrower than the thing its
+ *                  middle is, on the top's own. The body turns to a spot to its side, and steps nearer to one further
+ *                  off than its hands go: no faster than it runs, and over no edge (across a gap it reaches from where it
+ *                  is). Nor does it hang over the edge of what the body itself stands on (a roof; a step down
+ *                  the body keeps its feet on, stepDown, is no edge). A solid that moves (a raft's floor, a table on it) takes the spot with it.
+ *      beside      what else there is to run into, the game says: setDown: { things: [a, b, ...] } (or () => them: any {
+ *                  x, y, z, r, h }, all it has for the body's hands). A thing then goes beside what stands there, and
+ *                  a top with no room left for it is none, and the floor is asked the same; with no room at all the
+ *                  body keeps it. One that is carried or thrown is in nobody's way. A
+ *                  solid that stands there is, whatever the game says.
  *      lowered     the load takes setDownTime (.16 s) and its way at 120 a second, between .2 and .6 s: .45 s from
- *                  over its head to the floor, .3 to a table, less to a shelf. The body stands still for it, lifting
- *                  is true, and the rig's state says hold with where the thing is all the way down, so the figure
- *                  bends and crouches to the floor and stays upright at a table (the hold's own pose).
+ *                  over its head to the floor, .3 to a table, less to a shelf. The body stands still for it (but for
+ *                  that step), lifting is true, and the rig's state says hold with where the thing is all the way down,
+ *                  so the figure bends and crouches to the floor and stays upright at a table (the hold's own pose).
+ *    setDownSpot() says where it would go, for a prompt: hero.setDownSpot() ? 'put down' : 'throw' (null: on no top).
  *    The thing is then the game's again, standing on that top (an E.Body rests there by its own update).
  *    In a section of its own: a copy whose game never writes setDown can drop it.
  * ============================================================================= */
@@ -16959,14 +17014,43 @@ Object.assign(Mover.prototype, {
   _sdUp(H) { const top = this.setDownTop === undefined ? 26 * (this._su || 1) : +this.setDownTop; return H.carry && this._cwKind && this._cwKind(H) === 'arms' ? Math.min(top, (this.bellyZ === undefined ? 12 * (this._su || 1) : +this.bellyZ) + 8 * (this._su || 1)) : top; },
   // the seconds its load takes down to a spot: by how far it goes
   _sdTime(H, x, y, g) { return clamp((this.setDownTime === undefined ? .16 : +this.setDownTime) + Math.hypot(x - H.x, y - H.y, g - (H.z || 0)) / (120 * this.size), .2, .6); },
-  // a top ahead to set the thing on (putDown's; tr: the thing's radius, d: how far ahead it sets a thing down): [x, y, z, seconds], or null
-  _sdSpot(H, map, tr, d) {
-    const top = this._sdUp(H), c = Math.cos(this.facing), sn = Math.sin(this.facing), z = this.z;
-    for (const k of [0, .5, 1]) {   // (where the edge is in the way, a little further in)
-      const x = this.x + c * (d + tr * k), y = this.y + sn * (d + tr * k), g = map.groundAt(x, y, tr, z + top, 0);
-      if (g - z > HEIGHTS.step && g - z <= top && map.groundAt(x, y, 0, z + top, 0) === g && map.standable(x, y, g, tr)) return [x, y, g, this._sdTime(H, x, y, g)];
+  // what else the game has standing about (setDown: { things }): not what is carried, nor what is in the air
+  _sdThere(H) { const o = this.setDown.things; return [...((typeof o === 'function' ? o() : o) || [])].filter(t => t && t !== H && t !== this && !t.heldBy && !t.thrown); },
+  // is something at a spot already, at the height the thing would stand at: a solid, or one of those
+  _sdTaken(there, H, map, tr, x, y, g) {
+    const h = H.h === undefined ? 10 : H.h, r = tr - .1, meets = (z0, z1) => z0 < g + h - .1 && z1 > g + .1;
+    if (map) for (const q of map.solids || []) if (q.top > g + HEIGHTS.step && meets(q.z, q.top) && solidPush(q, x, y, r)) return true;
+    for (const t of there) if (meets(t.z || 0, (t.z || 0) + (t.h === undefined ? 10 : t.h)) && Math.hypot(t.x - x, t.y - y) < r + (t.r === undefined ? 5 : t.r)) return true;
+    return false;
+  },
+  // would some of its foot hang over an edge there (the floor he stands on ending in a drop; a slope goes down under it and is no edge, nor is a step he walks down)
+  _sdOver(map, tr, x, y, g) { const low = g - Math.max(HEIGHTS.step, this.stepDown || 0); for (let i = 0; i < 12; i++) { const X = x + Math.cos(i * TAU / 12) * tr, Y = y + Math.sin(i * TAU / 12) * tr; if (map.groundAt(X, Y, 0, g + HEIGHTS.step, 0) < low && !(map.slopes && map._slope(Math.floor(X / map.T), Math.floor(Y / map.T)))) return true; } return false; },
+  // a top ahead to set the thing on (putDown's; tr: the thing's radius, d: how far ahead it sets a thing down; from: as if it stood there): [x, y, z, seconds], near: how far off it the body
+  // stands by then, turns: it is not straight ahead; or null
+  _sdSpot(H, map, tr, d, from = this) {
+    if (map.solids) { const l = this.r + tr * 6 + 2; map = Object.assign(Object.create(map), { solids: map.solids.filter(q => Math.hypot(q.x - from.x, q.y - from.y) < q.hx + q.hy + l) }); }   // (it asks a few hundred heights, and a prompt asks each frame: of the solids in reach alone)
+    const f = this.facing, top = this._sdUp(H), z = this.z, X = from.x, Y = from.y, at = (a, l) => [X + Math.cos(a) * l, Y + Math.sin(a) * l], high = (x, y) => map.groundAt(x, y, 0, z + top, 0); let all = null, there = null, was = null;
+    // how much of its foot is on the top there: 4 the whole of it, 3 to 1 so many quarters of the way out to its rim, 0 its middle alone, -1 not that
+    const foot = ([x, y], g) => { if (high(x, y) !== g || map.groundAt(x, y, tr, z + top, 0) !== g || !map.standable(x, y, g, tr)) return -1; const ring = r => { for (let i = 0; i < 12; i++) if (high(x + Math.cos(i * TAU / 12) * r, y + Math.sin(i * TAU / 12) * r) !== g) return false; return true; }; if (ring(tr)) return 4; for (let k = 1; k < 4; k++) if (!ring(tr * k / 4)) return k - 1; return 3; };
+    for (const k of [0, .5, 1]) {   // (how far it reaches: the thing's middle over a top's edge)
+      const e = at(f, d + tr * k), g = high(e[0], e[1]); if (g === was || g - z <= HEIGHTS.step || g - z > top) continue; was = g;
+      // the spots the thing could stand at, the nearest to straight ahead first: as far in as its whole foot asks, and to either side
+      if (!all) { all = []; there = this._sdThere(H); for (let i = 0; i <= 10; i++) for (let n = -4; n <= 4; n++) { const l = d + tr * i / 4, q = at(f + n * .2, l); all.push([q[0], q[1], n, Math.hypot(l * Math.cos(n * .2) - d, l * Math.sin(n * .2))]); } all.sort((a, b) => a[3] - b[3]); }
+      const taken = q => this._sdTaken(there, H, map, tr, q[0], q[1], g);
+      // between those spots: nudged away from what of its foot is off the top, whole onto one just wide enough, to the middle of a narrower one
+      const nudge = (q, n, free) => { for (let i = 0; i < 8 && n > -1 && n < 4; i++) { let u = 0, v = 0; for (let j = 0; j < 12; j++) { const a = j * TAU / 12, c = Math.cos(a), s = Math.sin(a); if (high(q[0] + c * tr, q[1] + s * tr) !== g) { u += c; v += s; } } const l = Math.hypot(u, v), p = [q[0] - u / l * tr * .1, q[1] - v / l * tr * .1, q[2]], m = l > .01 ? foot(p, g) : -1; if (m < n || Math.hypot(p[0] - X, p[1] - Y) < this.r + tr || (free && taken(p))) break; q = p; n = m; } return [q, n]; };
+      let best = null, most = -1, any = null, fits = -1;   // (the best spot that is free, and how much of its foot is on the top there; and the best there is, free or not)
+      for (const q of all) { if (fits > 3 && taken(q)) continue; const n = foot(q, g); if (n > fits) { fits = n; any = q; } if (n > most && !taken(q)) { best = q; most = n; if (n > 3) break; } }
+      if (any) fits = nudge(any, fits, false)[1]; if (best) [best, most] = nudge(best, most, true);
+      if (best && most >= fits) return Object.assign([best[0], best[1], g, this._sdTime(H, best[0], best[1], g)], { near: d + tr * .5, turns: best[2] !== 0 });   // (else it is full: no room beside what stands there for as much of it as the top can hold)
     }
     return null;
+  },
+  // a step while it sets a thing down: it turns to a spot that is not straight ahead, and comes nearer to one that is farther than its hands go with the thing: no faster than it runs (the spot may be going away
+  // from it, on a cart), and not over the edge of what it stands on (a top across a gap: from where it is)
+  _sdGo(dt) {
+    const P = this._gbP, x = P[0] - this.x, y = P[1] - this.y, d = Math.hypot(x, y) || 1, more = d - P.near; if (P.turns) this.facing = approachAng(this.facing, Math.atan2(y, x), 8 * dt);
+    if (more > 0 && !this._gbM._sheer(this.x, this.y, this.z, x / d * more, y / d * more)) { const v = Math.min(1.5 * more / Math.max(dt, this._gbD), this.run) + this.accel * dt; this.vx = x / d * v; this.vy = y / d * v; }
   }
 });
 
@@ -18501,8 +18585,41 @@ function shapeShadow(S, view, o, k, G) {
   if (_shadows.size >= RASTER_CAP) _shadows.delete(_shadows.keys().next().value);
   _shadows.set(key, sw); return sw;
 }
+// A LONG SOLID'S SLABS  a thing is sorted by one point, and that is right while whoever stands before its footprint is nearer the camera than the point and whoever stands behind it is farther. A door's leaf
+// (placed by its hinge), a run of fence or a cart that goes toward the camera has no such point: beside one of its ends it is wrong. A column of the screen shows what stands over one line of the ground, so such a
+// shape is cut across the screen into slabs, each sorted by its own piece of the footprint (the middle of it, and of a wide one 2 in from its far side, so that what stands on it is seldom behind the slab it is on):
+// whatever is before it or behind it, anywhere along it, sorts right, however many they are, and the slabs side by side are the picture itself, pixel for pixel. Of solids alone (map.solid marks their o): nobody is
+// in the middle of one, where set dressing has things put on it and in it by the point it was placed at. What is on one, under it or in it: TileMap._liftSolids.
+// c: the footprint's corners on the ground, in turn; (x, y): the point it was placed at. null: that point does; else the slabs, each { a, b (its columns, from the placed point's), x, y (the point it sorts by), box
+// (its piece of the footprint: [x0, y0, x1, y1]) }
+const SOLID = Symbol('a solid of a map'), SLAB_D = 2, SLAB_END = [[0, 3.46], [1, 2.65], [2, 0]];   // (the depth a slab spans; and a body 4 round that covers 2 units of an end: how far past the footprint's side its middle is, by the column of the end it touches)
+function shapeSlabs(view, c, x, y) {
+  if (view.isTop) return null;   // (looking straight down, height sorts)
+  const l = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]), w = Math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1]); if (Math.max(l, w) < 1.5 * Math.min(l, w)) return null;   // (as wide as it is long, a tree, a crate: its point is its middle)
+  const q = c.map(([X, Y]) => [view.ax * (X - x) + view.ay * (Y - y), view.fx * (X - x) + view.fy * (Y - y)]), us = q.map(p => p[0]), L = Math.min(...us), R = Math.max(...us), s2 = view.ax * view.ax + view.ay * view.ay, s = Math.sqrt(s2);   // (q: its corners: column, depth)
+  // its far side and its near side on a column
+  const at = u => { let far = 1e9, near = -1e9; for (let i = 0; i < 4; i++) { const [au, ad] = q[i], [bu, bd] = q[(i + 1) & 3]; if ((u - au) * (u - bu) > 1e-9) continue; for (const k of Math.abs(bu - au) < 1e-6 ? [0, 1] : [(u - au) / (bu - au)]) { const d = ad + (bd - ad) * k; far = Math.min(far, d); near = Math.max(near, d); } } return [far, near]; };
+  // (both sides curve away from the camera's line, so a body is nearest to being on the wrong side of the point at an end: only the two ends are asked)
+  if ([[L, s], [R, -s]].every(([e, k]) => { let behind = 1e9, before = -1e9; for (const [i, m] of SLAB_END) { const [far, near] = at(e + i * k); behind = Math.min(behind, far - m); before = Math.max(before, near + m); } return behind <= 0 && before >= 0; })) return null;
+  const mid = u => { const [far, near] = at(u); return (far + near) / 2; }, n = clamp(Math.ceil(Math.abs(mid(R) - mid(L)) / SLAB_D), 1, Math.max(1, Math.floor(R - L))), ground = (u, d) => [x + view.ax * u / s2 + view.fx * d, y + view.ay * u / s2 + view.fy * d], out = [];
+  for (let i = 0; i < n; i++) {
+    const u0 = L + (R - L) * i / n, u1 = L + (R - L) * (i + 1) / n, m = (u0 + u1) / 2, p = ground(m, Math.min(mid(m), Math.max(at(u0)[0], at(u1)[0]) + SLAB_D)), e = [u0, u1].flatMap(u => at(u).map(d => [u, d])).concat(q.filter(([u]) => u > u0 && u < u1)).map(([u, d]) => ground(u, d)), X = e.map(g => g[0]), Y = e.map(g => g[1]);
+    out.push({ a: i ? Math.round(u0) : -1e6, b: i < n - 1 ? Math.round(u1) : 1e6, x: p[0], y: p[1], box: [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)] });
+  }
+  return out;
+}
+// those of a solid of a map as it is drawn: kept for as long as neither it nor the view turns or moves it on the screen. SLABS: each solid's, { at: the view and the footprint they are of, slabs } (not on the solid
+// itself: drawing changes nothing in the game's world)
+const SLABS = new WeakMap(), solidSlabs = (view, so, c, x, y) => {
+  const m = SLABS.get(so), at = [view.ax, view.ay, view.isTop, x, y, ...c.flat()]; if (m && at.every((v, i) => v === m.at[i])) return m.slabs;
+  const slabs = shapeSlabs(view, c, x, y); SLABS.set(so, { at, slabs }); return slabs;
+};
 /**
  * Queue a shape standing at (x, y, z), feet on the point, depth sorted like an actor: r.shape(id | entry, x, y, z, o).
+ * It sorts by that point. A long solid (map.solid, map.fixture: drawn with its own o) that no one point can sort, a
+ * door's leaf beside its far end, a fence, a counter, is sorted slab by slab along itself, so any number of bodies
+ * before it and behind it are drawn right at every turn of the view (on the floor; up on a wall block, most of them: section 21g); but whole when its o has a bias, or it is drawn with
+ * a flash, see-through or x-ray.
  * o: { facing (radians, where its front points; default PI/2, south, as written), scale, mats: { slot: material },
  * flip (mirror it x to -x before facing), params (a generator's: { h: 30 }), bias, hides (x-ray silhouettes show through
  * it: by default when it stands at least E.HEIGHTS.chest, 22, high), footprint, light (add its lights to game.lights), shadow (default true), charView (default
@@ -18516,24 +18633,29 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   if (!this.visible(x, y, z, ext, ext, ext)) return;   // (before its picture is made: a room's far side costs nothing)
   const r = shapeRaster(id, rv, comp ? o : Object.assign({}, o, { outline: this.outline })); if (!r) return;
   if (!this.visible(x, y, z, r.w + 20, r.oy + 20, r.h - r.oy + 20)) return;
-  const place = placeXY(o, x, y, k);
+  const place = placeXY(o, x, y, k), foot = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place), so = o[SOLID], own = !!so && x === so.px && y === so.py, long = so && !comp && !o.bias ? own ? solidSlabs(view, so, foot, x, y) : shapeSlabs(view, foot, x, y) : null;   // (the footprint as it is drawn: a door the game draws swung, its solid as it was)
+  if (own && long) this._slabs.set(so, long); const slabs = long || [{ x, y }];   // (what stands on it goes by that: _liftSolids; nearly always the one slab: itself)
+  // a picture of it (its own, its glow, its shadow: cv, with the placed point at ox, oy) in the frame, whole, or a slab's columns of it
+  const put = (g, p, c) => { const [sx, sy] = this.w(x, y, z), X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy; if (!c.box) { g.drawImage(p.cv, X, Y); return; } const W = p.cv.width, H = p.cv.height, a = clamp(p.ox + c.a, 0, W), w = clamp(p.ox + c.b, 0, W) - a; if (w > 0) g.drawImage(p.cv, a, 0, w, H, X + a, Y, w, H); };
   if (o.shadow !== false) {   // the footprint, soft, and darker where parts meet the floor: a picture made once per view, then copied
-    const sw = shapeShadow(S, view, o, k, G), sh = g => { const [sx, sy] = this.w(x, y, z); g.drawImage(sw.cv, Math.round(sx) - sw.ox, Math.round(sy) - sw.oy); };
-    if (sw.cv) { if (z > .5) this.queue(x, y, z - .01, g => { if (!g._info) sh(g); }, { bias: -.001, noInfo: true }); else this.decal(g => { if (!g._info) sh(g); }); }
+    const sw = shapeShadow(S, view, o, k, G);
+    if (sw.cv) { if (z > .5) for (const c of slabs) this.queue(c.x, c.y, z - .01, g => { if (!g._info) put(g, sw, c); }, { bias: -.001, noInfo: true, slab: !!c.box, footprint: c.box }); else this.decal(g => { if (!g._info) put(g, sw, {}); }); }
   }
-  const fp = o.footprint || (z > .5 ? (() => { const c = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place); return [Math.min(...c.map(q => q[0])), Math.min(...c.map(q => q[1])), Math.max(...c.map(q => q[0])), Math.max(...c.map(q => q[1]))]; })() : undefined);
+  const fp = o.footprint || (z > .5 ? [Math.min(...foot.map(q => q[0])), Math.min(...foot.map(q => q[1])), Math.max(...foot.map(q => q[0])), Math.max(...foot.map(q => q[1]))] : undefined);
   const hides = o.hides !== undefined ? !!o.hides : B[5] * k >= HEIGHTS.chest, top = z + B[5] * k;   // (low things hide no x-ray: a barrel, a crate)
   if (comp && r.w <= AS - 8 && r.oy <= AOY - 4 && r.h - r.oy <= AS - AOY - 4 && r.ox <= AOX - 4 && r.w - r.ox <= AS - AOX - 4) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
   else {   // (one bigger than an actor's scratch image is drawn this way too, flash or not)
-    const b = comp ? shapeRaster(id, rv, Object.assign({}, o, { outline: this.outline })) : r, at = () => { const [sx, sy] = this.w(x, y, z); return [Math.round(sx) - b.ox, Math.round(sy) - b.oy]; };
-    const info = gI => {   // GPU lighting's pass: its pixels in the height gradient, as r.actor's composite gives them
-      gI._mat = this._infoVert(gI, x, y, z, 10, 0); gI._c = null; px.col(gI, '#000');
-      const [bx, by] = at(), R = b.runs; for (let i = 0; i < R.length; i += 3) gI.fillRect(bx + R[i], by + R[i + 1], R[i + 2], 1);
+    const b = comp ? shapeRaster(id, rv, Object.assign({}, o, { outline: this.outline })) : r, lit = b.lit && { cv: b.lit.cv, runs: b.lit.runs, ox: b.ox, oy: b.oy };
+    const fill = (gI, p, c) => {   // GPU lighting's pass: its pixels in one color (the height gradient, as r.actor's composite gives them)
+      gI._c = null; px.col(gI, '#000'); const [sx, sy] = this.w(x, y, z), X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy, R = p.runs;
+      if (!c.box) { for (let i = 0; i < R.length; i += 3) gI.fillRect(X + R[i], Y + R[i + 1], R[i + 2], 1); return; }
+      for (let i = 0; i < R.length; i += 3) { const a = Math.max(R[i], p.ox + c.a), w = Math.min(R[i] + R[i + 2], p.ox + c.b) - a; if (w > 0) gI.fillRect(X + a, Y + R[i + 1], w, 1); }
     };
-    this.queue(x, y, z, g => { const [bx, by] = at(); g.drawImage(b.cv, bx, by); }, { bias: o.bias, hides, top, footprint: fp, solid: true, info });
-    if (b.lit) this.queue(x, y, z, g => { const [bx, by] = at(); g.drawImage(b.lit.cv, bx, by); }, { bias: (o.bias || 0) + .0005, footprint: fp, emissive: true, info: gI => {   // its glowing parts (a crystal, a flame): unlit
-      gI._mat = this._infoCol(z, 10, 1); gI._c = null; px.col(gI, '#000'); const [bx, by] = at(), R = b.lit.runs; for (let i = 0; i < R.length; i += 3) gI.fillRect(bx + R[i], by + R[i + 1], R[i + 2], 1);
-    } });
+    for (const c of slabs) {
+      const footprint = o.footprint || (z > .5 && c.box) || fp, slab = !!c.box;
+      this.queue(c.x, c.y, z, g => put(g, b, c), { bias: o.bias, hides, top, footprint, slab, solid: true, info: gI => { gI._mat = this._infoVert(gI, x, y, z, 10, 0); fill(gI, b, c); } });
+      if (lit) this.queue(c.x, c.y, z, g => put(g, lit, c), { bias: (o.bias || 0) + .0005, footprint, slab, emissive: true, info: gI => { gI._mat = this._infoCol(z, 10, 1); fill(gI, lit, c); } });   // its glowing parts (a crystal, a flame): unlit
+    }
   }
   if (o.light && S.lights) for (const [lx, ly, lz, c, rad] of S.lights) { const w = place([lx, ly]); this.game.lights.add(w[0], w[1], z + lz * k, rad || 60, 1, { color: c }); }
   if (S.flames) for (const [fx, fy, fz, fw, fh] of S.flames) {
@@ -18651,7 +18773,14 @@ E.addAssets = set => {
  *    speed untouched (standing still it stands still, and walks on it as on the ground), is held up over blocked floor
  *    and out of the hazard there (a raft over deep water), and a mover does not take a moving solid as its last safe
  *    spot. A jump or a step off its edge keeps the solid's speed over the ground until it comes down: a jump straight
- *    up lands on the spot it left. In a section of its own, so a copy that draws shapes on no tile map can drop both
+ *    up lands on the spot it left.
+ *    What stands on a solid is drawn over it, what is under one that is off the floor (a beam, a bridge) beneath it (but
+ *    not what is queued with a bias of 1 or more: a marker meant over everything), and whoever is before it or behind it is
+ *    drawn so, all along a long one (a fence, a door's leaf, a counter: r.shape, given the solid's own o, draws it in slabs),
+ *    for any number of bodies and at every turn of the view. (On the floor: what is up on wall blocks sorts after those under
+ *    it, so on a terrace or a roof some of those beside a solid may still be drawn on its wrong side.) Parts of the game's own that go with one (a rider, a cart's wheels) sort with it whole when its o
+ *    has a bias, however small.
+ *    In a section of its own, so a copy that draws shapes on no tile map can drop both
  * ============================================================================= */
 /* ---- collision: a solid shape is a box with a bottom and a top, turned with the shape ---- */
 /** make a shape solid in this map: map.solid(id | entry, x, y, z, o) with r.shape's placement (facing, scale, flip, params)
@@ -18662,7 +18791,7 @@ E.addAssets = set => {
  *  the bodies' updates; drawing never sets them. sol.pushable = true lets a mover with shove push and pull it (section 17m) */
 TileMap.prototype.solid = function (id, x, y, z = 0, o = {}) {
   const b = E.shapeBox(id, x, y, z, o); if (!b) return null;
-  const sol = Object.assign(b, { shape: id, px: x, py: y, o: Object.assign({}, o), moved: false });
+  const sol = Object.assign(b, { shape: id, px: x, py: y, o: Object.assign({}, o, { [SOLID]: b }), moved: false });   // (SOLID: r.shape knows a solid's own picture by it, and sorts a long one all along)
   (this.solids || (this.solids = [])).push(sol); this.version++;
   return sol;
 };
@@ -18926,7 +19055,10 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      screen send at and to, or call work there too), fixture.set(at) puts it at once, fixture.within(body) says whether a body could work it from where it is
  *    THE BODY  hero.operate(thing, o) -> true when it took it: on its feet and free (in no action, not knocked, afloat or on a hold, not kneeling or seated), its
  *      hands empty, the thing in its reach (a hand's point no more than reach, 14, from its middle, and for one with a front, a switch, the drawers, a lock, from
- *      before it) and with something to do. o: { key: true, it has the key; dir: 1 | -1, a wheel's or a crank's way (without one it goes on its way, and back
+ *      before it) and with something to do. On the move it takes it from farther off: what one arm does it does in passing, by 16% of a second of its speed; to
+ *      what it stands to it comes on while it reaches, so it is at the thing as its hands are, and that is by 16% of a second of its speed toward the thing alone (run past,
+ *      a drawer is not taken), and only where it could come to stand (not through a wall, nor a crank's own posts, nor over a drop: from across one it takes only what it can
+ *      reach). o: { key: true, it has the key; dir: 1 | -1, a wheel's or a crank's way (without one it goes on its way, and back
  *      from its end); to: 0 | 1, where a switch, a drawer or a latched button is put (false when it is there already); side: 1 | -1, the hand }. hero.operating is
  *      the thing until its hand is off it. It turns to the thing as it reaches. A button and a switch are one arm's: he walks on under it, and one pressed on the
  *      move turns no feet (press as E.Use says to: its lead); so is a door pushed. To the others he stands: a jump ends it, and so does the stick pushed anew (one
@@ -19041,10 +19173,16 @@ class Fixture {
   within(b) {
     if (!b) return false;
     const q = this._from(b); if (this.front < Math.PI && Math.hypot(q[0], q[1]) > .01 && Math.abs(angDiff(Math.PI / 2, Math.atan2(q[1], q[0]))) > this.front) return false;
-    const lead = .16 * Math.hypot(b.vx || 0, b.vy || 0), foot = this.way === 'stamp', k = this._k(), u = b._su || 1;   // (u: how big it is, section 11m: a big body bends as low as any)
-    if (foot) { const s = this._spot(q), p = E.pointOn(this.solid, [s[0], s[1], this._own(this.at)[2]]); return Math.hypot(p[0] - b.x, p[1] - b.y) <= 8 * u + lead && Math.abs(p[2] - (b.z || 0)) <= 5 * u; }
-    const p = E.pointOn(this.solid, this.hub || this._own(this.at)), d = Math.hypot(p[0] - b.x, p[1] - b.y), dz = p[2] - (b.z || 0), rim = this.hub ? this.rim * k : 0;
-    return d <= this.reach * u + lead - (this.way === 'turn' ? 1 : this.way === 'crank' ? rim - 1 : 0) && dz - (this.way === 'crank' ? rim : 0) >= 3 * Math.min(1, u) && dz + (this.way === 'crank' ? rim : 0) <= 30 * u;
+    const u = b._su || 1, [p, far] = this._handAt(b), x = p[0] - b.x, y = p[1] - b.y, d = Math.hypot(x, y), dz = p[2] - (b.z || 0), rim = this.way === 'crank' ? this.rim * this._k() : 0, vx = b.vx || 0, vy = b.vy || 0;   // (u: how big it is, section 11m: a big body bends as low as any)
+    const by = this.way === 'press' || this.way === 'flip' || this.way === 'swing';   // (what one arm does as it goes by; a door pulled is stood to, which _plan alone can tell)
+    if (d > far + .16 * (by ? Math.hypot(vx, vy) : Math.max(0, (vx * x + vy * y) / (d || 1)))) return false;
+    if (d > far && !by && this.map && (this.map.collide({ x: p[0] - x * far / d, y: p[1] - y * far / d, z: b.z || 0, r: 2 }) || this.map._sheer(b.x, b.y, b.z || 0, x * (d - far) / d, y * (d - far) / d))) return false;   // (taken by its speed toward it, it comes on to where it stands to the thing: not where the thing's own body, or a wall, is in that place: a crank, from its far side; nor over a drop)
+    return this.way === 'stamp' ? Math.abs(dz) <= 5 * u : dz - rim >= 3 * Math.min(1, u) && dz + rim <= 30 * u;
+  }
+  // where a body's hand (its foot) goes on it, and how far from there the body may stand to it: [[x, y, z], units]. One on the move is taken from farther off, by its speed (within's lead), and comes that near as it reaches (Mover._opNear)
+  _handAt(b) {
+    const u = b._su || 1; if (this.way === 'stamp') { const s = this._spot(this._from(b)); return [E.pointOn(this.solid, [s[0], s[1], this._own(this.at)[2]]), 8 * u]; }
+    return [E.pointOn(this.solid, this.hub || this._own(this.at)), this.reach * u - (this.way === 'turn' ? 1 : this.way === 'crank' ? this.rim * this._k() - 1 : 0)];
   }
   // what working it now would be: { e: the entry a body plays, to, secs: how long its part takes there, dir, unlock, no: it is locked, side, ... }; null: there is nothing
   // to do, or the body is out of its reach. o: operate's options
@@ -19078,13 +19216,15 @@ class Fixture {
       P.side = o.side ? (o.side < 0 ? -1 : 1) : ((p[1] - b.y) * Math.cos(f) - (p[0] - b.x) * Math.sin(f)) / d < -.2 ? -1 : 1;   // (the hand on its side; the right for what is straight ahead)
       if (P.face === undefined && this.off) P.face = q[1] < 0 ? -1 : 1;   // (a locked door: the latch on his side)
       if (P.e === 'opPush') { const s = this.solid; P.v0 = Math.max(0, -P.face * ((b.vy || 0) * s.c - (b.vx || 0) * s.s)); }   // (pushed: how fast he comes at its face)
-      if (P.back) {   // (pulled: he steps back out of its swing as it comes: away from its hinge, as far as its leaf is long, in the time of the pull)
-        const s = this.solid, hx = b.x - s.px, hy = b.y - s.py, hd = Math.hypot(hx, hy) || 1, len = ((typeof this.hand === 'function' ? this.hand(0) : this.hand)[0] + 2) * this._k(), secs = (ACTIONS.opDraw.beats.find(e => e[0] === 'pull') || [0, .4])[1];
-        P.away = [hx / hd, hy / hd]; P.len = len; P.clear = len + (b.r || 5) + OP_CLEAR; P.backV = Math.max(0, P.clear - hd) / Math.max(.05, secs);
-      }
+      if (P.back) this._clear(P, b);
       if (P.no) { const g = this._grip(P, 0, null), tx = q[0] - g[0], ty = q[1] - g[1], tl = Math.hypot(tx, ty) || 1; P.tug = [tx / tl, ty / tl]; }   // (the way from where the hand is on it to him, in its own place)
     }
     return P;
+  }
+  // a door pulled: he steps back out of its swing as it comes: away from its hinge, as far as its leaf is long, in the time of the pull
+  _clear(P, b) {
+    const s = this.solid, hx = b.x - s.px, hy = b.y - s.py, hd = Math.hypot(hx, hy) || 1, len = ((typeof this.hand === 'function' ? this.hand(0) : this.hand)[0] + 2) * this._k(), secs = (ACTIONS.opDraw.beats.find(e => e[0] === 'pull') || [0, .4])[1];
+    P.away = [hx / hd, hy / hd]; P.len = len; P.clear = len + (b.r || 5) + OP_CLEAR; P.backV = Math.max(0, P.clear - hd) / Math.max(.05, secs);
   }
   // a point of its shape where a hand is on it now: k: -1, 1 the left and the right of two hands on a wheel, 0 the one hand; A: the action, for what its own moment moves
   _grip(P, k, A) {
@@ -19214,12 +19354,22 @@ Object.assign(Mover.prototype, {
   _opStep(dt) {
     const th = this.operating, A = this._opA;
     if (A && !A.done && th) {
-      const P = A.o.plan; if (P && P.back && P.away && A.beat === 'pull' && this.onGround) { const w = Math.min(1, A._bu / .15) * (1 - A._bu) / .42875, v = P.backV * w + (w > 0 ? this.accel * dt : 0); this.vx = P.away[0] * v; this.vy = P.away[1] * v; }   // (a door pulled: it steps back out of its swing as it comes, quickest at first, the ground's own drag made up for; its hand moves no body)
+      const P = A.o.plan; if (P && !A._i && !P.again && this.onGround && !maskOf(A.spec, A.side)) this._opNear(th, A, P, dt);
+      if (P && P.back && P.away && A.beat === 'pull' && this.onGround) { const w = Math.min(1, A._bu / .15) * (1 - A._bu) / .42875, v = P.backV * w + (w > 0 ? this.accel * dt : 0); this.vx = P.away[0] * v; this.vy = P.away[1] * v; }   // (a door pulled: it steps back out of its swing as it comes, quickest at first, the ground's own drag made up for; its hand moves no body)
       if (!maskOf(A.spec, A.side) || Math.hypot(this.vx, this.vy) < 12 || (P && P.back)) { const dx = th.x - this.x, dy = th.y - this.y; if (dx * dx + dy * dy > 4) this.facing = approachAng(this.facing, Math.atan2(dy, dx), OP_TURN * dt); }   // (one it walks on under turns no feet)
       return;
     }
     const more = this._opMore; this.operating = null; this._opA = null; this._opMore = null; if (th && th.user === this) th.user = null;
     if (A && A.finished && more && th) this._opGo(th, Object.assign({}, more, { again: A.o.plan }));
+  },
+  // taken on the move, from as far off as its speed carried it (within's lead), a thing it stands to is out of its reach where it stops: it comes on while it reaches, at about the speed it came with, and is at the thing
+  // as its hands are (stopped short, they worked the air, and a held button's next turn was refused)
+  _opNear(th, A, P, dt) {
+    const [p, far] = th._handAt(this), dx = p[0] - this.x, dy = p[1] - this.y, d = Math.hypot(dx, dy), more = d - far + 1.5; if (d > far) P.comes = true; if (!P.comes || more <= 0) return;   // (farther off than it may stand, as it was taken or where its speed has carried it past)
+    const ux = dx / d, uy = dy / d; if (th.map && th.map._sheer(this.x, this.y, this.z, ux * more, uy * more)) return;   // (a drop between: a door to pull, across one, is left where he is)
+    const a = this.accel * dt, now = this.vx * ux + this.vy * uy, by = this.vy * ux - this.vx * uy, side = by - clamp(by, -2 * a, 2 * a), v = Math.min(1.25 * more / Math.max(dt, A.beats[0][1] * (1 - A._bu)), Math.sqrt(2 * this.accel * more), now + 2 * a) + a;   // (there in time, no faster than it can stop, and with no jerk; a: the ground's own drag, made up for, as _opStep steps back from a door)
+    if (now < v) { this.vx = ux * v - uy * side; this.vy = uy * v + ux * side; }
+    if (P.back) th._clear(P, this);   // (and a door is pulled from where he has come to)
   },
   // the rig's word while it works one: its eyes on it (a lookAt of the game's wins)
   _opRig() { const th = this.operating, p = E.pointOn(th.solid, th.hub || th._own(th.at)); return { lookAt: p }; }
