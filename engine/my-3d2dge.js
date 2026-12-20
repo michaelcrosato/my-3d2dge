@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.181.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
+ * my-3D2dge v0.182.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
  * THE MANUAL is the card, API.md: read it first, whole. dist/my-3d2dge.js, the copy an agent is handed, opens with it and
@@ -19,7 +19,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.181.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.182.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,

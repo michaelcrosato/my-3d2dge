@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module FIXTURE v0.181.0: proves the path every module takes (a test's own; never shipped)
+my-3D2dge module FIXTURE v0.182.0: proves the path every module takes (a test's own; never shipped)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
