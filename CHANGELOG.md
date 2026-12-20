@@ -28,6 +28,9 @@ switch of its own and changes nothing until a game turns it on; the playground h
 - **Engine**: `rig.events`, what a figure did in a step (footsteps, landings, hands, beats), for a game's sounds and dust; a
   crowd's pictures in under half the time; quick slots, a wheel and one use button; gestures, reading, kneeling to work, a thing
   given and taken. One 2D edition: the agent edition is retired.
+- **Engine, what a body is**: `mass`, `size` and `moves`, said once to either body: a heavy one is slower to set off, to stop and
+  to turn, and lands deeper; a big one reaches as far as its arms do; a move left out of its list never starts. Nothing changes
+  for a body that says none.
 - **Engine, the side views**: five faults of the Platformer's footing mended, and it goes up and down a ramp on its own line. A
   stick pushed part way clings, kicks off and catches a ledge as the arrow keys do.
 - **Emberdeep**: in versus, a roll the host has heard of saves him though it begins a step later. The cape and the hair go with a

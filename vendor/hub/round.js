@@ -81,11 +81,23 @@ export const VERBS = Object.freeze([
   'race', 'reach', 'score', 'shoot', 'sneak', 'solve', 'steer', 'stop', 'survive', 'throw',
 ]);
 
-/** New submissions supply five or more moments. Games on main at fcdaa0b4 keep their three-moment minimum. */
+/**
+ * New submissions supply five or more moments. Games on main at fcdaa0b4 keep their three-moment minimum. A moment
+ * lasts 3 to `longest` seconds (the session protocol, *Challenges*); a hub:moment tag from before the kinds may say up
+ * to `read`, and one over `longest` is played as a short challenge (challengesOf).
+ */
 export const MOMENTS = Object.freeze({
-  least: 5, perRound: 3, shortest: 3, longest: 60, id: 24, goal: 60,
+  least: 5, perRound: 3, shortest: 3, longest: 15, read: 60, id: 24, goal: 60,
   grandfatheredThrough: Date.parse('2026-11-20T20:01:12Z'),
 });
+
+/**
+ * The challenges longer than a moment (the session protocol, *Challenges*): a hub:short, hub:medium or hub:long tag
+ * each, "ID VERB GOAL", and the time its round ends at. A round of one short challenge is dealt in the moments mode;
+ * medium and long ones are read and kept for the rounds that will deal them.
+ */
+export const CHALLENGES = Object.freeze({ short: 150_000, medium: 300_000, long: 600_000 });
+export const CHALLENGE_KINDS = Object.freeze(Object.keys(CHALLENGES));
 
 const MOMENT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -114,8 +126,8 @@ export function parseMoments(list) {
       continue;
     }
     const seconds = Number(secondsText);
-    if (!/^\d+$/.test(secondsText) || seconds < MOMENTS.shortest || seconds > MOMENTS.longest) {
-      wrong(`lasts a whole number of seconds, ${MOMENTS.shortest} to ${MOMENTS.longest}`);
+    if (!/^\d+$/.test(secondsText) || seconds < MOMENTS.shortest || seconds > MOMENTS.read) {
+      wrong(`lasts a whole number of seconds, ${MOMENTS.shortest} to ${MOMENTS.longest} (one up to ${MOMENTS.read} is played as a short challenge)`);
       continue;
     }
     if (!goal) {
@@ -135,8 +147,43 @@ export function parseMoments(list) {
   return { moments, problems };
 }
 
-/** A game's moments as they read (`moments`, the hub:moment tags' contents). */
-export const momentsOf = (game) => parseMoments(game?.moments).moments;
+/** A game's moments as they read (`moments`, the hub:moment tags' contents): those of MOMENTS.longest seconds or less. */
+export const momentsOf = (game) => parseMoments(game?.moments).moments.filter((m) => m.seconds <= MOMENTS.longest);
+
+/**
+ * hub:short, hub:medium or hub:long, read: one tag a challenge, "ID VERB GOAL", as hub:moment reads but for the
+ * seconds, which the kind gives (CHALLENGES). Challenges that do not read are left out, each with a problem in words.
+ */
+export function parseChallenges(list) {
+  const challenges = [];
+  const problems = [];
+  for (const raw of Array.isArray(list) ? list : list == null ? [] : [list]) {
+    const text = String(raw ?? '').trim().replace(/\s+/g, ' ');
+    if (!text) continue;
+    const [id, verb = '', ...rest] = text.split(' ');
+    const goal = rest.join(' ');
+    const wrong = (why) => problems.push(`"${text}": ${why}`);
+    if (!MOMENT_ID.test(id) || id.length > MOMENTS.id) wrong(`ID, then VERB and GOAL: the id is lowercase letters, digits and hyphens, at most ${MOMENTS.id} characters`);
+    else if (!VERBS.includes(verb.toLowerCase())) wrong(`${verb ? `"${verb}" is not` : 'the verb is'} one of ${VERBS.join(', ')}`);
+    else if (!goal) wrong('ends with its goal: what clears it');
+    else if (goal.length > MOMENTS.goal) wrong(`its goal is ${goal.length} characters: at most ${MOMENTS.goal}`);
+    else if (challenges.some((c) => c.id === id)) wrong(`the id ${id} is given twice`);
+    else challenges.push({ id, verb: verb.toLowerCase(), goal });
+  }
+  return { challenges, problems };
+}
+
+/**
+ * A game's challenges of one kind (`short`, `medium` or `long`), each { id, verb, seconds, goal }: its own tags,
+ * lasting until its kind's round ends (CHALLENGES), and for short, its hub:moment tags over MOMENTS.longest, moments
+ * before the kinds, which keep their own seconds. An id a moment already has is not taken again.
+ */
+export function challengesOf(game, kind) {
+  const own = parseChallenges(game?.[kind]).challenges.map((c) => ({ ...c, seconds: CHALLENGES[kind] / 1000 }));
+  if (kind !== 'short') return own;
+  const ids = new Set(own.map((c) => c.id));
+  return [...own, ...parseMoments(game?.moments).moments.filter((m) => m.seconds > MOMENTS.longest && !ids.has(m.id))];
+}
 
 /** Published builds carry their arrival and source dates: one that arrived by then, or was made by then, keeps the
  *  previous minimum (catalogue-check.mjs, minimumMomentsForFile). A bare session head needs enough moments to play
@@ -148,6 +195,9 @@ export function hasMoments(game) {
   const minimum = !added || by(added) || by(made) ? MOMENTS.perRound : MOMENTS.least;
   return momentsOf(game).length >= minimum;
 }
+
+/** Whether the moments mode has something to deal a game in: enough moments for a round (hasMoments), or a short challenge. */
+export const hasChallenges = (game) => hasMoments(game) || challengesOf(game, 'short').length > 0;
 
 /** mulberry32, as the client's: numbers in [0, 1), the same sequence everywhere for the same 32-bit start. */
 function generator(a) {
@@ -177,6 +227,17 @@ export function pickMoments(moments, seed, count = MOMENTS.perRound) {
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck.slice(0, count);
+}
+
+/**
+ * What a round in the moments mode plays (the session protocol, *Challenges*): three of the game's moments, or one of
+ * its short challenges, picked by the seed, so every seat agrees. A game with both takes turns by the seed.
+ */
+export function pickChallenges(game, seed) {
+  const moments = hasMoments(game) ? momentsOf(game) : [];
+  const shorts = challengesOf(game, 'short');
+  if (moments.length && (!shorts.length || (seed >>> 0) % 2 === 0)) return pickMoments(moments, seed);
+  return shorts.length ? pickMoments(shorts, seed, 1) : [];
 }
 
 /* --- every way a game plays together (hub:multiplayer) ------------------------- */
@@ -294,8 +355,8 @@ const rangeOf = (text) => {
  * (an older race game keeps its unseeded start).
  */
 export function modesOf(game) {
-  // Moments are a mode only for a game that has the moments a round needs (hub:moment).
-  const declared = (game?.multiplayer ? parseMultiplayer(game.multiplayer).modes : []).filter((m) => m.where !== 'moments' || hasMoments(game));
+  // Moments are a mode only for a game that has what a round needs: enough moments, or a short challenge.
+  const declared = (game?.multiplayer ? parseMultiplayer(game.multiplayer).modes : []).filter((m) => m.where !== 'moments' || hasChallenges(game));
   const online = declared.filter(isOnline);
   const local = declared.filter((m) => !isOnline(m));
   const tags = Array.isArray(game?.tags) ? game.tags : [];
@@ -303,7 +364,7 @@ export function modesOf(game) {
   const sessionMode = modeOf(tag);
   // hub:multiplayer naming moments alone adds them to what the older tags say, which still count.
   const onlyMoments = declared.length > 0 && declared.every((m) => m.where === 'moments');
-  if ((!online.length || (onlyMoments && sessionMode !== 'moments')) && sessionMode && Number(game?.session) >= 1 && (sessionMode !== 'moments' || hasMoments(game))) {
+  if ((!online.length || (onlyMoments && sessionMode !== 'moments')) && sessionMode && Number(game?.session) >= 1 && (sessionMode !== 'moments' || hasChallenges(game))) {
     let play = null;
     if (sessionMode === 'shared-world') {
       const coop = tags.includes('co-op');
@@ -369,21 +430,32 @@ function grouped(list, order) {
 }
 
 /**
- * One moment's order: the players who cleared it, the quickest first; then
- * those who failed it, the last to fail first; then anyone who reported
- * nothing, tied last. Equal times share a place.
+ * One challenge's order, a moment's or a short challenge's (the session protocol, *Scoring*): the players who reached
+ * its goal, the quickest first; then the rest with a score, the highest first, an equal score going to whoever lasted
+ * longer; then those with none, the last to fail first; then anyone who reported nothing, tied last. Equal results
+ * share a place.
  */
 export function rankMoment(results, ids) {
   const cleared = [];
+  const scored = [];
   const failed = [];
   const silent = [];
   for (const id of ids) {
     const r = results.get(id);
     if (r && r.won === true && Number.isFinite(r.time)) cleared.push([id, r.time]);
+    else if (r && Number.isFinite(r.score) && Number.isFinite(r.time)) scored.push([id, r.score, r.time]);
     else if (r && r.won === false && Number.isFinite(r.time)) failed.push([id, r.time]);
     else silent.push(id);
   }
-  return [...grouped(cleared, 1), ...grouped(failed, -1), ...(silent.length ? [silent] : [])];
+  // A score, highest first, then the time it was given at, latest first: equal in both, a shared place.
+  scored.sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[0] - b[0]);
+  const byScore = [];
+  for (const [id, score, time] of scored) {
+    const last = byScore.at(-1);
+    if (last && last.score === score && last.time === time) last.ids.push(id);
+    else byScore.push({ score, time, ids: [id] });
+  }
+  return [...grouped(cleared, 1), ...byScore.map((g) => g.ids), ...grouped(failed, -1), ...(silent.length ? [silent] : [])];
 }
 
 /** How many players each player beat in one set of standings: everyone in the groups below theirs. */
@@ -438,10 +510,27 @@ export function betterResult(a, b) {
 /** A time or score as a number: finite, given as a number or as text; NaN for null, '' or true, which Number() would make 0. */
 const asNumber = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
 
-/** A player's result as a status carries it: { time } or { score }, finite, or a moment's { won, time }; else null. */
+/** What a challenge's score counts, as the game names it (`label`): one line of at most 24 characters, or ''. */
+const labelOf = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u2028\u2029\s]+/g, ' ').trim().slice(0, 24).trim() : '');
+
+/**
+ * A challenge's result as it travels (the session protocol, *The goal*): { won, time }, with its score, the score that
+ * reaches the goal (`target`, more than 0) and what the score counts when it gave them. `most` marks a challenge with
+ * no goal to reach, only the most to make: it is never cleared, and its player missed nothing.
+ */
+const challengeResult = (r) => ({
+  won: r.won,
+  time: r.time,
+  ...(Number.isFinite(r.score) ? { score: r.score } : {}),
+  ...(Number.isFinite(r.score) && Number.isFinite(r.target) && r.target > 0 ? { target: r.target } : {}),
+  ...(typeof r.label === 'string' && r.label ? { label: r.label } : {}),
+  ...(r.most === true && r.won === false ? { most: true } : {}),
+});
+
+/** A player's result as a status carries it: { time } or { score }, finite, or a challenge's (challengeResult); else null. */
 const reported = (r) =>
   r && typeof r.won === 'boolean' && Number.isFinite(r.time)
-    ? { won: r.won, time: r.time }
+    ? challengeResult(r)
     : r && Number.isFinite(r.time) ? { time: r.time } : r && Number.isFinite(r.score) ? { score: r.score } : null;
 
 /** How much of a round's highlights the results card shows: a game cannot flood it. */
@@ -957,18 +1046,28 @@ export function createRound({
   }
 
   /**
-   * A moment cleared or failed (won), at its time on the round's timeline,
-   * kept within the moment, so everyone still going at time-up ties. A game
-   * that gives no time is timed by the hub. A moment is played once: a page
-   * that came back after its result (rejoin) does not play it again.
+   * A challenge cleared or failed (won), at its time on the round's timeline,
+   * kept within the challenge, so everyone still going at time-up ties, with
+   * the score it gave, its target and what it counts. A game that gives no
+   * time is timed by the hub; one played for the most gives a score and no
+   * won. A challenge is played once: a page that came back after its result
+   * (rejoin) does not play it again.
    */
   function momentResult(seat, msg) {
     if (seat.result) return;
     const won = typeof msg.won === 'boolean' ? msg.won : null;
-    if (won === null) issue(seat, 'a moment\'s result says won: true or false');
+    const score = asNumber(msg.score);
+    if (won === null && !Number.isFinite(score)) issue(seat, 'a challenge\'s result says won: true or false, or gives a score');
     const given = asNumber(msg.time);
     const time = Number.isFinite(given) ? given : goAt === null ? 0 : clock.now() - goAt;
-    seat.result = { won: won === true, time: Math.round(Math.min(Math.max(0, time), limitMs)) };
+    seat.result = challengeResult({
+      won: won === true,
+      time: Math.round(Math.min(Math.max(0, time), limitMs)),
+      score,
+      target: asNumber(msg.target),
+      label: labelOf(msg.label),
+      most: won === null && Number.isFinite(score),
+    });
     seat.retrying = false;
     cancel(seat.retryTimer);
     seat.retryTimer = null;
@@ -1155,12 +1254,12 @@ export function createRound({
 
 /* --- a round of moments ------------------------------------------------------------ */
 
-/** A moment's record as it travels in a status: its results, each { won, time }, checked. */
+/** A challenge's record as it travels in a status: its results, each challengeResult's, checked. */
 function cleanMomentResults(results, ids) {
   const out = {};
   for (const id of ids) {
     const r = results?.[id];
-    if (r && typeof r.won === 'boolean' && Number.isFinite(r.time)) out[id] = { won: r.won, time: r.time };
+    if (r && typeof r.won === 'boolean' && Number.isFinite(r.time)) out[id] = challengeResult({ ...r, score: asNumber(r.score), target: asNumber(r.target), label: labelOf(r.label) });
   }
   return out;
 }
