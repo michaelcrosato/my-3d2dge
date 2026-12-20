@@ -25,6 +25,11 @@
 //  11. placed otherwise: turned, flipped and twice the size, its hand is still on it
 //  12. random input among the seven, with hits: every number a number, a thing has the user that works it and no
 //      other, its part never off its way, the same run twice
+//  13. taken on the move, from as far off as his speed carries: what he stands to he comes on to as he reaches, at a
+//      walk, a run and a sprint, with and without weight, from before it and from either side of that: he is in its
+//      reach and his hand on it from the beat its work begins, and a crank, its button held, is wound to its end, as
+//      from a stand; from a crank's far side, where its own posts are between, he is not taken; nor does he slide on past one he was
+//      before
 // Usage: node tools/moves/mover-operate.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -329,6 +334,33 @@ console.log('12. random input among the seven, with hits');
   check('no part ever leaves its way', a.offWay === 0 && c.offWay === 0);
   check('and they did work them: hundreds of times, some of them refused', a.took > 200 && c.took > 200 && a.worked > 150 && a.refused > 5, `${a.took} and ${c.took} taken; ${a.worked} worked, ${a.refused} refused`);
   check('the same run twice is the same run', a.sig === b.sig && a.sig !== c.sig);
+}
+
+console.log('13. taken on the move');
+{
+  /** a body that comes at a thing from 90 off, from that side of its front, and works it as soon as it may, its button held from then on: how far off it was taken and stood, its hand at the most from the thing, and the turns */
+  const come = (id, off, pace, analog, o = {}) => {
+    const map = ground(), th = map.fixture(id, 300, 300, 0, o), a = PI / 2 + off, m = body({ analog, facing: a + PI }, [th.x + Math.cos(a) * 90, th.y + Math.sin(a) * 90]), rig = new E.Humanoid({ weapon: null, seed: 3 }), key = KEY(id), R = { d: 0, v: 0, off: 0, turns: 0, on: 0 }; let last = null;
+    for (let i = 0; i < 900; i++) {
+      th.update(DT); const x = th.x - m.x, y = th.y - m.y, l = Math.hypot(x, y) || 1, k = Math.min(1, pace); m.update(DT, map, R.d ? {} : { move: [x / l * k, y / l * k], sprint: pace > 1 }); rig.update(DT, m.rigState({ frame: true }));
+      if (!R.d) { if (m.operate(th, key)) { R.d = Math.hypot(th.x - m.x, th.y - m.y); R.v = Math.hypot(m.vx, m.vy); } } else if (m.operating && th.hub) m.operate(th);
+      if (m.doing && m.doing !== last) { last = m.doing; R.turns++; } if (m.operating && m.doing && m.doing.beat === WORK[id]) for (const c of rig.contacts) if (c.w >= 1) { R.on++; R.off = Math.max(R.off, c.off); }
+      R.still = Math.hypot(th.x - m.x, th.y - m.y); if (R.d && !m.operating) break;
+    }
+    return Object.assign(R, { th, m });
+  };
+  const PACES = [.5, 1, 2], every = (id, sides) => sides.flatMap(a => PACES.flatMap(p => [false, true].map(an => come(id, a, p, an))));
+  const C = every('crank', [0, .8, -.8]), far = Math.max(...C.map(r => r.d)), short = C.filter(r => r.th.at !== 1 || r.turns !== 3);
+  check('a crank taken on the move, the button held: wound round after round to its end, as from a stand', short.length === 0 && far > 24, `${short.length} of ${C.length} stopped short${short.length ? ` (at ${f2(short[0].th.at)}, after ${short[0].turns})` : ''}; taken from up to ${f1(far)} off`);
+  for (const [id, sides] of [['crank', [0, .8, -.8]], ['valve', [0, 1.6, 3.1]], ['drawers', [0, .7, -.7]], ['lock', [0, .7, -.7]]]) {
+    const Q = id === 'crank' ? C : every(id, sides), off = Math.max(...Q.map(r => r.off)), st = Math.max(...Q.filter(r => r.th.way !== 'pull').map(r => r.still), 0);   // (a drawer comes out to him)
+    check(`${id}: he comes on to it as he reaches, and his hand is on it from the beat its work begins`, off < 1.5 && Q.every(r => r.on > 10 && r.th.at === 1) && st < 14.05, `at the most ${f2(off)} from it, of ${Q.length}; taken from up to ${f1(Math.max(...Q.map(r => r.d)))}`);
+  }
+  const W = every('crank', [PI / 2]); check('from a crank\'s far side, its posts between him and its handle, he is not taken: he could not work it there', W.every(r => r.d === 0 && r.th.at === 0), W.map(r => f1(r.d)).join(', '));
+  // run past one, taken as he is before it, so fast that he slides on out of its reach: he turns back to it
+  const past = id => { const map = ground(), th = map.fixture(id, 300, 300, 0, {}), m = body({ analog: true, facing: 0 }, [220, 316]), rig = new E.Humanoid({ weapon: null, seed: 3 }); let took = false, off = 0, on = 0; for (let i = 0; i < 300; i++) { th.update(DT); m.update(DT, map, took ? {} : { move: [1, 0], sprint: true }); rig.update(DT, m.rigState({ frame: true })); if (!took && m.x > 297) took = m.operate(th, KEY(id)); if (m.operating && m.doing && m.doing.beat === WORK[id]) for (const c of rig.contacts) if (c.w >= 1) { on++; off = Math.max(off, c.off); } } return { took, off, on }; }, Z = ['drawers', 'lock'].map(past);
+  check('at a sprint past the drawers and the lock he does not slide on out of their reach, his hand in the air', Z.every(q => q.took && q.on > 5 && q.off < 1.5), Z.map(q => f2(q.off)).join(', '));
+  const S = stage('crank', {}, { analog: true }), p = [S.m.x, S.m.y]; S.m.operate(S.th); through(S); check('from a stand he does not move for it, as before', Math.hypot(S.m.x - p[0], S.m.y - p[1]) < .01 && S.th.at > 0);
 }
 
 console.log(warns.length > 1 ? `\n(${warns.length} warnings: ${warns.slice(0, 3).join(' | ').slice(0, 300)})` : '');

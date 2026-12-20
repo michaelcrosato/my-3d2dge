@@ -174,8 +174,9 @@ console.log('10. random input');
     let s = seed; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; let c = {}, bad = 0, under = 0, slid = 0, said = 0; const out = [];
     const m = new E.Mover(Object.assign({ x: 40, y: 56, z: 96, r: 5, hillSlide: true }, o));
     for (let i = 0; i < 20000; i++) {
-      if (i % 24 === 0) { const a = rnd() * 6.283; c = { move: rnd() < .15 ? [0, 0] : [Math.cos(a), Math.sin(a)], jumpPressed: rnd() < .3, sprint: rnd() < .5, crouch: rnd() < .06 }; } else c = Object.assign({}, c, { jumpPressed: false });
-      m.update(DT, map, c); if (i % 811 === 0) m.dodge(rnd() * 6.283); const st = m.rigState();
+      if (i % 1300 === 0) { m.x = 40; m.y = 56; m.z = 96; m.vx = m.vy = m.vz = 0; c = { move: [1, 0] }; }   // (back on the hill's top, and 96 steps at its edge, so that it slides whatever the numbers are)
+      if (i % 24 === 0 && i % 1300 >= 96) { const a = rnd() * 6.283; c = { move: rnd() < .15 ? [0, 0] : [Math.cos(a), Math.sin(a)], jumpPressed: rnd() < .3, sprint: rnd() < .5, crouch: rnd() < .06 }; } else c = Object.assign({}, c, { jumpPressed: false });
+      if (i % 811 === 0) m.dodge(rnd() * 6.283); m.update(DT, map, c); const st = m.rigState();   // (a roll is asked for before the step, as a game does: asked after it, sliding is still the last step's word)
       for (const v of [m.x, m.y, m.z, m.vx, m.vy, m.vz, m.facing]) if (!Number.isFinite(v)) bad++;
       if (!m.action && !m.hanging && m.z < map.heightAt(m.x, m.y) - 2.5 && map.slopeAt(m.x, m.y).some(v => v)) under++;
       if (m.sliding) { slid++; if (!m.onGround && !st.slideOn) bad++; } if (!!st.slideOn !== !!m.sliding) said++;

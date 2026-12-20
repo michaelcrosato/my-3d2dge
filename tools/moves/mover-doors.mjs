@@ -10,7 +10,8 @@
 //      against an open doorway; taken late, against it, he is held up and still through
 //   3. pulled: one that opens toward him alone comes in his hand, and he steps back out of its swing as it comes,
 //      away from its hinge, his face to its latch: its leaf never moves him, in a doorway or standing free, and it
-//      is open a second on; from its other face the same door is pushed
+//      is open a second on; from its other face the same door is pushed. Taken on the move he comes on to its latch
+//      first, his hand on it all through, and steps back from there; so he does to a door slid aside
 //   4. shut again: worked open, it goes back to where it was placed, pulled or pushed by the face he is at
 //   5. locked: he tries it and it stays, the latch of his own face in his hand; with a keyhole and its key it is
 //      unlocked from either face, and then opens
@@ -118,6 +119,16 @@ console.log('3. pulled');
   check('from behind it the same door is pushed, the same way', t2 && n2 === 'opPush' && S2.th.at === 1 && S2.th.swung === 1);
   const S3 = stage('door', { opens: -1 }); const t3 = S3.m.operate(S3.th), n3 = S3.m.doing && S3.m.doing.name; through(S3); settle(S3);
   check('one that opens away from its front alone is pushed from before it', t3 && n3 === 'opPush' && S3.th.swung === -1 && S3.th.at === 1);
+  // on the move: worked as soon as it may be, at a walk, a run and a sprint
+  for (const [id, o, beat] of [['door', { opens: 1 }, 'pull'], ['gate', { opens: 1 }, 'pull'], ['slider', {}, 'slide']]) {
+    let off = 0, inIt = 0, open = 0, n = 0, far = 0;
+    for (const pace of [.5, 1, 2]) for (const analog of [false, true]) for (const x of [308, 314]) {
+      const map = yard(false), th = map.fixture(id, 300, 300, 0, o), m = body({ facing: -PI / 2, analog }, [x, 390]), rig = new E.Humanoid({ weapon: null, seed: 3 }); let took = false;
+      for (let i = 0; i < 500; i++) { th.update(DT, [m]); m.update(DT, map, took ? {} : { move: [0, -Math.min(1, pace)], sprint: pace > 1 }); rig.update(DT, m.rigState({ frame: true })); if (!took && (took = m.operate(th))) far = Math.max(far, Math.hypot(th.x - m.x, th.y - m.y)); if (m.operating && m.doing.beat === beat) for (const c of rig.contacts) if (c.w >= 1) { n++; off = Math.max(off, c.off); } if (stuck(map, m)) inIt++; }
+      if (th.at === 1) open++;
+    }
+    check(`${id}, taken on the move: he comes on to its latch, and it ${beat === 'pull' ? 'is pulled' : 'goes'} in his hand`, off < 1.7 && open === 12 && n > 300 && inIt === 0, `his hand at the most ${f2(off)} from it, taken from up to ${f1(far)} off; ${open} of 12 open`);
+  }
 }
 
 console.log('4. shut again');

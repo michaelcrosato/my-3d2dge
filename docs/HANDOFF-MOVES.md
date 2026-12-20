@@ -1,12 +1,8 @@
 # Handoff: the hero's moves
 
 > **Status (2026-12-19): every item is built**, Part 0 to Part H, and each can be tried in the playground
-> ([Progress](#progress) says in which pull request, and the switch that turns it on). Left: the one circuit through the
-> yard, run whole ([The bigger playground](#the-bigger-playground): its ground stands, and nobody has yet driven it from
-> end to end); three faults of the engine that the south side works round (a shape is sorted by the point it was placed
-> at, so an open door's far end is drawn over a body before it; a crank taken on the move stops after one winding, the
-> button still held; `setDown` can leave a thing half over an edge, and things set down do not know of each other); and
-> [the owner's calls](#the-owners-calls-open).
+> ([Progress](#progress) says in which pull request, and the switch that turns it on), and the one circuit through the
+> yard is run whole ([The bigger playground](#the-bigger-playground)). Left: [the owner's calls](#the-owners-calls-open).
 > **One agent has the whole plan since 2026-12-19** (the owner's word; three shared it until then).
 > [Working on it side by side](#working-on-it-side-by-side) says what that changes, the names the moves share, and what
 > to read.
@@ -296,6 +292,42 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
   slope, in the floor (a body 24 wide and 8 high, over a unit and a half of each cell; the hero's own body never).
   *Mended* (#478): that block is no ceiling to a body on its slope or in the air over it; under the slope, in a gap
   below the block, a jump meets the block as before.
+- **0.28. A long shape is sorted by one point, the one it was placed at** (`r.shape`, section 21e), so beside an open
+  door's far end a body before the leaf was drawn behind it, and beside a fence's ends as well: of the bodies that
+  stand all round a run of fence six lengths long one in three was drawn on its wrong side, of those round a door's
+  leaf one in eight. The yard sorted its doors and its fences by where its one hero stands (`sortNear`), which is
+  wrong as soon as two bodies stand at two ends. *Mended* (#486): a solid (`map.solid`, `map.fixture`) half as long
+  again as it is wide, or longer, whose one point does not do in the view is drawn in slabs across the screen, each
+  sorted by its own piece of the footprint. Side by side they are the same picture, pixel for pixel. No body round a
+  leaf, a fence, a cart, a table, a bench or a log is on its wrong side, in five views at every turn. What stands on
+  one goes after the slabs its picture is over, so a body before a counter is drawn over the jar on it and bodies on a
+  raft keep their own order; who sits in one is drawn over it, or under it, as before. Two faults of the same rule
+  went with it, of solids of any size: a body under one held off the floor (a beam, a bridge) was drawn over it from
+  its middle on, and a body on one that itself stands on a roof or on another (a bridge from roof to roof) was drawn
+  behind it (`tools/moves/long-shapes.mjs`, by the order and by rays). What one point sorts, and what is no solid, is
+  drawn as it was, so Emberdeep's own game is too; in the yard the wall no longer swallows half of the stone shelf he
+  sidles along. The fenced corner, the yard's dearest, costs a quarter of a millisecond more a frame of 7; a long
+  shape in slabs some 35 millionths of a second each, were there two hundred on the screen. `sortNear` is gone. A
+  solid whose `o` has a `bias` is sorted whole still: the yard's rides and its bench, whose riders and parts go by the
+  one point.
+- **0.29. A crank taken on the move stops after one winding**, the button still held; from a stand it winds on. A
+  body's speed adds to its reach (`within`, section 24: 16% of a second of it), but nothing brought the body that much
+  nearer: told to stand to the crank, it stopped 9 units out of its reach, wound it once with its hand 12 units from
+  the handle, and the next winding found it out of reach. Every thing it stands to had it: a valve, a drawer, a lock,
+  a door pulled or slid, their hands 8 to 11 units off. *Mended* (#486): it comes on while it reaches, at about the
+  speed it came with, and stands within its reach as its hands get there; held, the crank is wound to its end at a
+  walk, a run and a sprint, and one who would slide on past a thing turns back to it. Only speed toward the thing
+  counts for these, and only where it could come to stand (from a crank's far side it was taken through the posts).
+  The yard no longer walks him up to a crank first (`atHand`); the step or two to a thing further off still
+  (`hs.want`) stays, for the prompt.
+- **0.30. `setDown` leaves a thing half over an edge, and in another** (section 19y): it asked only that the thing's
+  middle be on the top, and knew of nothing the game had put there. Of the places it chose round a table five in six
+  had some of the thing over the edge. *Mended* (#486): the whole of its foot stands on the top, the nearest such
+  spot to straight ahead, and on a top narrower than the thing its middle on the top's. The body turns to a spot at
+  its side and steps nearer to one its hands would not reach. On a roof it hangs over no edge of that either: to one
+  side then, or behind, or he keeps it. `setDown: { things }` tells it what else there is: a thing goes beside what
+  stands there, a full top is no top, and the floor is asked the same. `setDownSpot()` says where it would go, for a
+  prompt. The yard's copy of the rule (`surfaceAhead`) asks it, and he no longer walks right up to the table first.
 
 The side course had its ways round the first five (A9, at its end). They are gone (#369).
 
@@ -937,6 +969,7 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   crouch held it slides on), the get-up 1.72 to 1.5 and hits miss as long as ever; a vault and a hop down keep the speed brought to them, where
   they ended at rest. A landing and a crouch let go of had nothing to end: the body ran already, and now the figure does (B6). An entry of
   `E.ACTIONS` names the beat it comes up in by `rise`. Rule 2's heavy moves, paid in full: the landing of a slam, a bonk, a hit's flinch.
+  In the playground: on in the yard since #486 (the circuit found it off); the side course's body has not got it.
 - **C2. A weighted landing, as one curve** (all four): hips and knees absorb by the speed met, from a step down to a deep
   crouch and on to the three-point landing (`rig.land(strength)` today, in a few steps); after a long fall at speed, a
   roll or a stumble on (with G1). Today the Mover sends three strengths, by how far it fell and not how fast: .4 for
@@ -1118,7 +1151,7 @@ room, a ceiling that stops a jump.
   ladders; the Mover none. The rig has the pose (the state `climb`: hand over hand on a ladder); the side course has
   no ladder to show the Platformer's (A9). The beast climbs its own way or not at all.
   *In the playground (#414):* two stone towers 64 high in the open south-east of the yard's tree, four cells between them,
-  a ladder up the inner face of each (`LADDERS`, the yard's body's `ladders`; `pgLadder` draws them). Each ladder stands
+  a ladder up the inner face of each (`LADDERS`, the yard's body's `ladders`; `pgLadder<height>` draws them; the list's third is the circuit's). Each ladder stands
   4 out from its wall on stand-offs, so the two are 56 apart, the leap's distance, where the towers' faces are whole
   cells. The west tower's top is two cells by three, to walk on. The band says ON THE LADDER and SLIDING DOWN; the leap
   says KICK OFF, E3's word. The side course's body says `rungs: 8`. Until P's pose he is drawn as on a wall he climbs.
@@ -1353,9 +1386,8 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   `PG.ground('house')`): the valve fills a tub, the button rings a bell, the switch lights a lamp, the crank hoists a
   sack in three windings and goes on while the button is held, the drawer has a key in it, the lock opens the safe
   beside it, and the plate puffs a grate, stamped on or stood on. The use button does all of it and its prompt names the
-  act. His speed adds to his reach, so a prompt came up as he walked at a thing and went out as he stopped, and a
-  crank taken on the way to it stopped after one winding: a press from a step too far off is kept, and he takes the
-  step (`standIn`, `hs.want`).
+  act. His speed adds to his reach, so a prompt came up as he walked at a thing and went out as he stopped: a press
+  from a step too far off is kept, and he takes the step (`standIn`, `hs.want`).
 - **F8. Doors** (all four): the near hand takes the latch, pushes through or steps back pulling, slides one aside; a
   locked one rattles and the hand comes off; at a sprint a shoulder barges an unlocked one (Carbon). Gates and hatches
   too. The 2D engine has no door with a latch: a cell opened (`map.set(cx, cy, 0)`), the prop `door` (a picture) and a
@@ -1381,24 +1413,21 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   under 76 of his 85) or burst at a sprint (125, not slowed); `pull`; `slider`; `locked`, which rattles until he has the
   workshop's key, unlocks at one press and opens at the next; `gate`, into a fenced corner; and there `hatch`, over a
   cellar that is a picture. A door is any body's to open, so Codex and Dan are shut in nowhere, and the store is reached
-  by the study too. As in the game they stand open, and are as they were left when he is back. The engine sorts a shape by
-  the point it was placed at, a door's hinge, and drew him behind the far end of a leaf he stood in front of: the yard's
-  doors and fences sort by their spot nearest to him (`sortNear`).
+  by the study too. As in the game they stand open, and are as they were left when he is back.
 - **F9. Setting down** (Grok, Astra, Carbon): a crouch, the load lowered onto the floor, a table or a shelf at its
   height, the hands open, the body rises (`putDown()` sets it down today, and so does a crouch press, on the floor
   alone; the heights and the pose are the work).
   *Built (Progress):* `setDown: true` (section 19y), with `grab`, in the ground views. `putDown()`, and crouch with
   his hands full, look ahead first for a top more than a step over his feet and no more than 26 over them (a wall
   type's, or a solid's), with room for the thing and its middle on it: he sets it there, a little further in where
-  the edge is in the way. A heavy thing in both arms goes no higher than 8 over his belly. With no such top, the
+  the edge is in the way (the whole of it on the top, and beside what stands there, since 0.30). A heavy thing in both arms goes no higher than 8 over his belly. With no such top, the
   floor ahead or behind, as ever. The load is lowered by how far it goes, .2 to .6 of a second: .45 from over his
   head to the floor, .3 to a table. The pose is the hold's own, which follows the thing down: he bends and gives at
   the knees to the floor and stays up at a table.
   *In the playground (#484):* `setDown: true` on the yard's new body. The house's store (its station `setdown`): a parcel he
   bears over his head, a jug in one hand, a cask in both arms, a table 16 high and a shelf 24 high. Before either, his
   hands full, the use button is the setting down (Set it on top; `surfaceAhead`), and the cask is offered the table alone;
-  anywhere else it throws as ever, and a crouch lowers the thing to the floor. He walks right up to the top first: set
-  down from as far as the engine allows, a thing stood half over the edge.
+  anywhere else it throws as ever, and a crouch lowers the thing to the floor. A full top is offered no more.
 - **F10. Carrying by weight** (Grok, Astra, Carbon): a light thing in one hand (a torch, a lantern, a mug, a key: the
   one-arm mask, B3) with every gait and the jump left free; a heavy one against the belly in both arms (the upper mask
   and two contacts, a wider stance, a shorter step: Grok), no sprint, no jump (a boulder, an anvil, a body). There is
@@ -1750,6 +1779,44 @@ each part adding its stations as it lands. One circuit runs through it with no m
 5. Lower over the far side, drop, wall-kick across a gap; or the rope, the zip line, the glider.
 6. Carve down the steep side of the hill, jump its lip, land, roll and run back into the yard.
 
+*Built (#486):* `#playground/yard/<hero>/new/circuit`, every hero, some 24 to 27 seconds round at a sprint (20 to 48 for a clumsy or a slow
+follower of the arrows). Driven first by script, by a person's own keys, by the stick and by touch, on the ground as it stood; what stopped him was
+mended and nothing else built. Eleven arrows painted on the ground show the way (`CIRCUIT`, `wayDraw`; the new version alone), and no clock, no count
+and no gate. The legs, with their times by keys, and where the yard that was built offered another way than the six lines:
+
+| Leg | The way | Seconds |
+|---|---|---|
+| 1 yard | west across it from the start (a dive, a slide and a roll out fit on the way), over a fence | 2.8 |
+| 2 hill | up a hill, off its crest in a long jump | 2.1 |
+| 3 moat | the pond: under, up, and a swim to the shallows of its east shore; ashore running | 3 to 5 |
+| 4 tower | along past the tower, over the stone steps, up a ladder onto the terrace, a jump for the cliff's lip, up | 5 to 6.5 |
+| 5 roof | along the cliff's top, off its east end, the sail, down onto the slide's stone step, a jump, up | 5.4 to 6 |
+| 6 hillside | along the slide's top, down it, off its lip, over the long hill, home | 5.2 to 6 |
+
+- **No turn back on leg 1.** The yard's room for one is north of the beam, and the beam hides it in the isometric view. The way turns about
+  twice all the same, in the pond and on the slide.
+- **The raft is not on the line.** It goes to and fro in the pond and never to the tower, and to wait for it would be the one forced stop. It
+  crosses where he comes down: sometimes he lands on it. A swimmer who pushes straight at its side is carried with it until he goes round or
+  jumps up onto it.
+- **The low bank is not either.** From it the way to the tower runs behind the ledge (52 high), which hides it. It is there for who wants to haul out.
+- **Leg 4's corner is a choice.** A jump at the tower's wall from the terrace hangs him there, and hand over hand round the corner is 3 seconds more.
+
+What was built for it, the older stations where they were: the fence (one more knee-high block, two cells, where the lane to the hill crosses it), the
+hill at the pond's south-east corner (a crest of 32, as the hills'), a ladder up the terrace's south face, one cell more of the slide's stone step, to
+come down on, and a rim knee high over the cliff's back: he comes up there running north with two cells of top before him, and a hand a fifth of a
+second late on the turn ran him off it, down behind the rock where no view shows him. What was mended on him, each found by driving it: `riseRunning`
+(C1) was never on in the yard, so he stood still after the vault and after each climb; the sail opened for two cells past the cliff's end and no
+further, a quarter of a second at a sprint, and now for all of a leap off it (`offCliff`); and, in the engine (17q), a body turned back along a wall
+at less than a skid's pace slid on the wrong way for as long as the wall ran, and now its feet stop it.
+
+The longest he is still on it is a quarter of a second, hanging at a lip. Round the other way it goes too, by the drop garden's tops in place of the
+slide, in some 35 seconds. At START AS it goes at every weight and at size 1.5 and 2; at size .5 two lips, the cliff's over the terrace and the
+slide's over its step, want a jump from a stand beside them. With no breath left at the cliff's end the sail does not open, and he comes down on the
+garden's tops, unhurt. A sprint held the whole way round spends his breath by the end, let go in the water and on the climb it does not. Codex and Dan
+go round it as the Wanderer does, by the same body at the same pace; their figures pass over what they have no pose for. Its check
+(`tools/ed-playground-test.mjs 26`) steers each hero by the arrows themselves, by keys, and says each leg's time: a station put in the way fails it
+there. The page is 4,093 bytes larger for it.
+
 What growing it touches: the yard is one Emberdeep world in one file, on the page that is the play file's home, and
 the play file opens once its home's part has arrived (D251; D259 kept the clip libraries off that page for it), so
 each pull request that adds to the page says how much (a size is known, never a limit: D252). Every station gets an
@@ -1903,6 +1970,12 @@ the owner says otherwise (D260):
 11. **A shot on a hill** (D2): with `frame` on, `hand()` and `tip()` in a blow, an aim and a cast are what they were to the bit, so they trail a hill as
     the solve does, and the man who is drawn no longer does: 1 to 4 off his seen hand at a walk on a grade of 1, 6 over it at a run down, 17 under it (30 at the
     most) at a run up a long one. The plan goes by today's hand. The other way is one condition fewer (`!aiming(s)` in `_ground`): then they are within 2 of it.
+12. **The end of a move that is already the run** (C1, `riseRunning`) is on in the yard's new version since the circuit, and in no other place.
+    Whether the side course has it too, and then Emberdeep, is the owner's, by how it feels on the circuit.
+13. **A clock on the circuit.** None is built: a lap takes some 25 seconds, and a clock would make a race of it. It could be one line under the
+    place's label that shows the last lap and keeps nothing.
+14. **What the heroes weigh** (B11). The yard's START AS sets it for a try, and each hero starts at 1. Proposed: the Wanderer 1, Codex 2, Dan .7.
+15. **The start at a near miss** (G2) is a small move at the yard's size. It stays as the engine has it; bigger is the owner's word.
 
 ## Working on it side by side
 
