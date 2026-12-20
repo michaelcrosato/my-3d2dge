@@ -32,7 +32,7 @@ export function readAsf(text) {
   let scale = 0.0254 / 0.45, section = '', cur = null, rootAxis = [0, 0, 0];
   for (const raw of lines) {
     const line = raw.replace(/#.*/, '').trim(); if (!line) continue;
-    if (line.startsWith(':')) { const [k, ...v] = line.split(/\s+/); section = k; if (k === ':units') continue; continue; }
+    if (line.startsWith(':')) { section = line.split(/\s+/)[0]; continue; }
     const w = line.split(/\s+/);
     if (section === ':units' && w[0] === 'length') scale = 0.0254 / +w[1];
     else if (section === ':root' && w[0] === 'orientation') rootAxis = w.slice(1, 4).map(Number);

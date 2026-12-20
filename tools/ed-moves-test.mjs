@@ -449,7 +449,7 @@ async function carry() {
       if (near) { near.x = h.x + 20; near.y = h.y; near.fuse = .02; __step(10); }
       out.blast = { lit: k0.fuse >= 0, held: k0.heldBy === h, near: !!near };
       // a skill pressed throws it: no skill, no ember
-      let skills = 0; const sk = BUS.on('skill', () => { skills++; });
+      let skills = 0; BUS.on('skill', () => { skills++; });
       const em = h.ember; I._p.s0 = true; __step(1); I._p = {}; __step(30);
       out.skill = { thrown: !(h.act && h.act.name === 'MOV_carry') && !k0.heldBy, skills, ember: +(h.ember - em).toFixed(2) };
       __step(30);
@@ -588,7 +588,7 @@ async function swim() {
   for (const c of HEROES) {
     const P = await open('depth-14', { query: '&character=' + c });
     const r = await P.page.evaluate(() => {
-      const { ED, MOV, BUS, TUNE, DEV } = __ed, h = ED.hero, L0 = ED.L, m = L0.map, T = m.T || 16, out = {}; __step(120); const pack = ED.foes.splice(0); DEV.god = true;
+      const { ED, MOV, BUS, DEV } = __ed, h = ED.hero, L0 = ED.L, m = L0.map, T = m.T || 16, out = {}; __step(120); const pack = ED.foes.splice(0); DEV.god = true;
       const C = MOV.canals()[0]; if (!C) return { error: 'no canal at the first visit' };
       const deep = () => m.floorAt(h.x, h.y) === 'deep', swimming = () => !!(h.act && h.act.name === 'MOV_swim'), dir = [C.far[0] - C.near[0], C.far[1] - C.near[1]], l = Math.hypot(...dir), ux = dir[0] / l, uy = dir[1] / l;
       __ed.bot(true); h.bot.manual = true; const I = h.bot.input;
@@ -602,7 +602,7 @@ async function swim() {
       out.cross = { entered, n, v, flags, rig: rig && { swim: rig.swim, afloat: rig.afloat, stroke: rig.stroke, room: rig.room }, far: Math.round((h.x - C.near[0]) * ux + (h.y - C.near[1]) * uy), cells: C.cells, out: !deep() && m.walkable(Math.floor(h.x / T), Math.floor(h.y / T)), gain: C.gain };
       // afloat, pressed: every skill and the roll refused (no ember, no 'skill', no roll), one notice; nothing off once out
       const start = () => { bank(); h.x = C.water[0]; h.y = C.water[1]; __step(2); };
-      start(); __ed.bot(false); const G = __ed.game.input; let skills = 0; const on = BUS.on('skill', () => { skills++; }); h.ember = h.maxEmber;
+      start(); __ed.bot(false); let skills = 0; const on = BUS.on('skill', () => { skills++; }); h.ember = h.maxEmber;
       const ember = h.ember, dodges = h.dodges, heard = []; const t0 = __ed.game.time, key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true })); __step(2); dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true })); __step(2); };
       const told0 = MOV.refused; for (const code of ['Digit1', 'Digit2', 'Space', 'Digit1', 'Space']) { key(code); heard.push(swimming()); }
       out.refused = { swimming: heard.every(Boolean), skills, ember: +(h.ember - ember).toFixed(2), dodgeT: h.dodgeT, dodges: dodges - h.dodges, queued: !!h.slotQ || h.dodgeQ > 0, secs: +(__ed.game.time - t0).toFixed(2), told: MOV.refused - told0 };
@@ -762,7 +762,7 @@ async function lines() {
       const D0 = steps(L0.start.x, L0.start.y), say = (ok, what) => { if (!ok) bad.push(what); }, rune = (p, r) => !(L0.runes || []).some(q => Math.hypot(q.x - p[0], q.y - p[1]) < r);
       list.forEach((q, i) => {
         for (const p of [q.a, q.b]) { say(walk(...p) && D0[cell(...p)] >= 0, 'an end out of reach'); say(rune(p, kind === 'ropes' ? 45 : 45), 'an end by a rune'); const z = { x: p[0], y: p[1], r: 5, z: 0 }; if (kind === 'ropes') { m.collide(z); say(Math.hypot(z.x - p[0], z.y - p[1]) < .2, 'a lip that pushes him'); } }
-        const l = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), ux = (q.b[0] - q.a[0]) / l, uy = (q.b[1] - q.a[1]) / l, D = steps(...q.a), st = Math.abs(Math.floor(q.b[0] / T) - Math.floor(q.a[0] / T)) + Math.abs(Math.floor(q.b[1] / T) - Math.floor(q.a[1] / T)); let over = 0, wall = 0, inland = 0; for (let s = 0; s <= l; s += 2) { const x = q.a[0] + ux * s, y = q.a[1] + uy * s; if (pit(x, y)) over += 2; if (m.cells[cell(x, y)] !== 0) wall++; if (s > 20 && s < l - 20 && !pit(x, y)) inland++; }
+        const l = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), ux = (q.b[0] - q.a[0]) / l, uy = (q.b[1] - q.a[1]) / l, D = steps(...q.a), st = Math.abs(Math.floor(q.b[0] / T) - Math.floor(q.a[0] / T)) + Math.abs(Math.floor(q.b[1] / T) - Math.floor(q.a[1] / T)); let wall = 0, inland = 0; for (let s = 0; s <= l; s += 2) { const x = q.a[0] + ux * s, y = q.a[1] + uy * s; if (m.cells[cell(x, y)] !== 0) wall++; if (s > 20 && s < l - 20 && !pit(x, y)) inland++; }
         say(!wall, 'a wall under it'); say(!L0.rooms.some(r => r.kind === 'arena' && [q.a, q.b].some(p => p[0] > r.x * T && p[0] < (r.x + r.w) * T && p[1] > r.y * T && p[1] < (r.y + r.h) * T)), 'in an arena');
         if (kind === 'ropes') { say(q.gap >= 44 && q.gap <= 100, 'a gap of ' + q.gap); say(!inland, 'floor in its gap'); say(D[cell(...q.b)] >= 1.4 * st, 'no shortcut: ' + D[cell(...q.b)] + ' steps round against ' + st); }
         else { say(q.over >= 104 && q.over <= 260, 'a line ' + q.over + ' over'); say(D[cell(...q.b)] * T >= 1.5 * q.over, 'no shortcut'); say(L0.things.filter(t => t.kind === 'MOV_post' && !t.dead && t.solid && [q.a, q.b].some(p => p[0] === t.x && p[1] === t.y)).length === 2, 'its posts'); say(!L0.torches.some(b => { const s = Math.max(0, Math.min(l, (b.x - q.a[0]) * ux + (b.y - q.a[1]) * uy)); return Math.hypot(b.x - q.a[0] - ux * s, b.y - q.a[1] - uy * s) < 10; }), 'a brazier by it');
@@ -779,7 +779,7 @@ async function lines() {
     // the ropes: from ten places about a lip, by the prompt; the far lip every time
     const P = await open('depth-3', { query: '&character=' + c });
     const r = await P.page.evaluate(([visits]) => {
-      const { ED, MOV, DEV, TUNE, UI, BUS } = __ed, h = ED.hero, out = { rides: [], line: null }; let q = 777; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
+      const { ED, MOV, DEV, UI, BUS } = __ed, h = ED.hero, out = { rides: [], line: null }; let q = 777; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
       const on = () => h.act && h.act.name === 'MOV_rope';
       for (const v of visits) {
         h.visits[3] = v - 1; __ed.descend(3); __step(150); ED.foes.splice(0); const L0 = ED.L, m = L0.map, T = m.T || 16, walk = (x, y) => m.walkable(Math.floor(x / T), Math.floor(y / T)), pit = (x, y) => { const i = Math.floor(y / T) * m.w + Math.floor(x / T); return m.cells[i] === 0 && m.floorTags[i] === 'pit'; };
@@ -812,7 +812,7 @@ async function lines() {
     // the zip lines: from ten places about the high post; past the far rim every time, and one way
     const Q = await open('depth-13', { query: '&character=' + c });
     const z = await Q.page.evaluate(([visits]) => {
-      const { ED, MOV, DEV, TUNE, UI } = __ed, h = ED.hero, out = { rides: [], line: null }; let q = 99; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, on = () => h.act && h.act.name === 'MOV_cable';
+      const { ED, MOV, DEV, UI } = __ed, h = ED.hero, out = { rides: [], line: null }; let q = 99; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, on = () => h.act && h.act.name === 'MOV_cable';
       for (const v of visits) {
         h.visits[13] = v - 1; __ed.descend(13); __step(150); ED.foes.splice(0); const L0 = ED.L, m = L0.map, T = m.T || 16, walk = (x, y) => m.walkable(Math.floor(x / T), Math.floor(y / T)), pit = (x, y) => { const i = Math.floor(y / T) * m.w + Math.floor(x / T); return m.cells[i] === 0 && m.floorTags[i] === 'pit'; };
         for (const p of L0.MKB_pads || []) p.hold = true;   // (the pads asleep: they would throw him from under a post)
@@ -836,7 +836,7 @@ async function lines() {
   }
   // with the moves off: no rope, no line, no post, and the void as it was (put over it he is back on the floor at once)
   { const P = await open('depth-13', { query: '&moves=off' });
-    const r = await P.page.evaluate(() => { const { ED, MOV } = __ed, h = ED.hero, out = {}; __step(150); out.posts = ED.L.things.filter(t => t.kind === 'MOV_post').length; out.n = MOV.ropes().length + MOV.cables().length; out.stage = ['ledge', 'letgo', 'rope', 'cable', 'roll'].map(s => MOV.stage(s)); out.applied = MOV.applied; return out; });
+    const r = await P.page.evaluate(() => { const { ED, MOV } = __ed, out = {}; __step(150); out.posts = ED.L.things.filter(t => t.kind === 'MOV_post').length; out.n = MOV.ropes().length + MOV.cables().length; out.stage = ['ledge', 'letgo', 'rope', 'cable', 'roll'].map(s => MOV.stage(s)); out.applied = MOV.applied; return out; });
     check('with the moves off: no line, no post, nothing to stage', !r.posts && !r.n && r.stage.every(s => s === false) && !r.applied, JSON.stringify(r)); clean(P.log, 'depth 13 with the moves off'); await P.close(); }
 }
 
@@ -848,8 +848,8 @@ async function roll() {
     for (let k = 1; k <= 40 && all.length < (c === HEROES[0] ? 100 : 34); k++) all.push(...await P.page.evaluate(k => {
       const { ED, DEV } = __ed, h = ED.hero; h.visits[13] = k - 1; __ed.descend(13); __step(150); ED.foes.splice(0); DEV.god = true; const L0 = ED.L, m = L0.map, T = m.T || 16, out = [];
       for (const p of L0.MKB_pads || []) {
-        const D = Math.hypot(p.to.x - p.x, p.to.y - p.y); if (h.act) h.act = null; h.x = p.x; h.y = p.y; h.vx = h.vy = 0; p.hold = false; p.to.hold = false; let n = 0, rolled = 0, flew = false, inv = 0, ax = 0, ay = 0;
-        for (; n < 240; n++) { __step(1); const a = h.act && h.act.name; if (a === 'MKB_launch') flew = true; if (a === 'MOV_roll') { if (!rolled) { ax = h.x; ay = h.y; } rolled++; if (h.inv > 0) inv++; } else if (rolled) break; else if (flew && !h.act) break; }
+        const D = Math.hypot(p.to.x - p.x, p.to.y - p.y); if (h.act) h.act = null; h.x = p.x; h.y = p.y; h.vx = h.vy = 0; p.hold = false; p.to.hold = false; let n = 0, rolled = 0, flew = false, inv = 0;
+        for (; n < 240; n++) { __step(1); const a = h.act && h.act.name; if (a === 'MKB_launch') flew = true; if (a === 'MOV_roll') { rolled++; if (h.inv > 0) inv++; } else if (rolled) break; else if (flew && !h.act) break; }
         out.push({ k, D: Math.round(D), flew, rolled, inv, went: rolled ? Math.round(Math.hypot(h.x - p.to.x, h.y - p.to.y)) : 0, floor: m.walkable(Math.floor(h.x / T), Math.floor(h.y / T)), z: h.z });
         __step(5);
       }

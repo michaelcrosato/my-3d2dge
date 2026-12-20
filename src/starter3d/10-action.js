@@ -22,7 +22,6 @@
  * fight's hash (the proof)
  * ===================================================================================== */
 const ACTION = (() => {
-  const T = 16;
   /* ---- LEVEL: one character per 1-metre tile ('=' the dais, half a metre up; '^' and 'v' its stairs) ---- */
   const LEVEL = {
     rows: [

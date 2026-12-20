@@ -40,7 +40,7 @@ The **core** files are:
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
-60-ui-core.js       UI kit (UI.def/open/close, hot(), button, slider, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
+60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
 85-join.js          players joining on one device: PLAY TOGETHER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
@@ -325,7 +325,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   - `rig` fields go straight into `Humanoid.update`: `attack` (an E.Attack state), `pose`, `air`, `dash`, `run`, `down`, `expr`, `stance`, `point`, `aim`.
 - **Stats**: `statSource((h, add) => add('incFire', 10))` adds a source. Stat keys are listed in STATS (15-stats.js). Temporary buffs go in `h.buffs.push({ id, name, color, t, stats: {...} }); computeStats(h)`.
 - **UI kit**, inside an `r.overlay(g => ...)` or a panel's `draw(g, x, y, w, h)`:
-  - widgets: `button(g, x, y, w, h, label, onClick, {focus, disabled, tip, color, active})`, `slider(...)`, `hot(x, y, w, h, { click, rclick, tip: lines | fn })`;
+  - widgets: `button(g, x, y, w, h, label, onClick, {focus, disabled, tip, color, active})`, `hot(x, y, w, h, { click, rclick, tip: lines | fn })`;
   - drawing: `tipBox(g, lines, x, y)`, `panelBox(...)`, `E.ui.box`, `E.font.text(g, s, x, y, color, { font: 'tiny', align, outline, shadow })`;
   - on a TV (`UI_tv()`: a window 1,600 CSS px wide or more) every text a player reads is in the normal font: `UI_tf(o)` adds `{ font: 'tiny' }` only off a TV, `UI_tfit(s, w, o)` also where s won't fit in w;
     give it the 7 rows it needs (the tiny font has 5), and where a line is too long on a TV, shorter words or a line less rather than the tiny font.
@@ -1009,7 +1009,7 @@ done and folded: `git show c90d6af:docs/HANDOFF-52IN1.md`, The standards, with w
 | Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.4.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`) |
 | Catalogue | https://52in1.com/lib/hub/catalogue.md | `catalogue-check.mjs` |
 | Languages | https://52in1.com/lib/hub/languages.md | the engine's side is done: section 6b, `docs/LANGUAGES.md`, `tools/lines.mjs` |
-| Attract mode | my-game-matrix `matrix.config.json`, `dimensions.attractMode`, `attr-10s-v3` (quoted in Part E) | my-ai-marketing `tools/footage/capture.mjs` films it |
+| Attract mode | my-game-matrix `matrix.config.json`, `dimensions.attractMode`, `attr-10s-v3` (quoted in Part E) | `my-ai-marketing/tools/footage/capture.mjs` films it |
 | Play together | my-game-matrix `mp-hub-v6` (below) | the session harness, in each online mode |
 
 ## A shared world (52in1)

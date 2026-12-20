@@ -88,7 +88,7 @@ const most = v => { let a = 0; for (const x of v) if (x > a) a = x; return a; };
  *  hub's clock, how far each moves in a frame, its own hero against the host's as the module measures it, and how its drawn place moves. Returns
  *  { report(): the figures } */
 export function watch(R) {
-  const past = [], host = R.host(), H = host.copy.ed(), out = new Map(), V = new Map();
+  const past = [], host = R.host(), H = host.copy.ed(), out = new Map();
   const fell = new Map(); H.BUS.on('heroDie', e => { if (e.h.pid !== undefined) fell.set(e.h.pid, H.HUB.now); });   // (from his fall until he has dropped in again: where he lies and where he lands are told, not played)
   const struck = new Map(); H.BUS.on('hurt', e => { if (e.tgt.pid !== undefined) struck.set(e.tgt.pid, H.HUB.now); });   // (a blow's shove is the host's to say: a client hears of it a moment later)
   const at = X => { const m = new Map(), W = X.net.W; for (const f of X.ED.foes) { const id = W.idOf(f); if (id !== null && f.alive) m.set('f' + id, [f.x, f.y, f]); } for (const h of X.ED.heroes) m.set('h' + h.pid, [h.x, h.y, h]); return m; };

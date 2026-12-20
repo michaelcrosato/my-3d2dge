@@ -243,7 +243,7 @@ function menuSearch(el, q) {
     if (!list.length) continue;
     formElement('h3', name, el); menuSettings(el, list); n += list.length;
   }
-  for (const [k, label, about] of DIFF_ROWS) if ((label + ' ' + about + ' ' + menuTabName('difficulty')).toLowerCase().includes(q)) { formElement('h3', menuTabName('difficulty'), el); formButton(el, label + ' →', () => menuGo('difficulty')); n++; break; }
+  for (const [, label, about] of DIFF_ROWS) if ((label + ' ' + about + ' ' + menuTabName('difficulty')).toLowerCase().includes(q)) { formElement('h3', menuTabName('difficulty'), el); formButton(el, label + ' →', () => menuGo('difficulty')); n++; break; }
   n += devSearch(el, q);
   if (!n) formElement('p', TX('menu.search.none'), el, { class: 'ed-dev-blurb' });
 }

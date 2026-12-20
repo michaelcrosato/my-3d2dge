@@ -667,7 +667,6 @@ const SHOOT = (() => {
    * a throw, a hit, a death), then drawn with the pen (boots, pads, plates, pouches, a helmet and visor). The player in
    * third person, the raiders and the range's dummies are all soldiers
    * ===================================================================== */
-  const v3 = (x = 0, y = 0, z = 0) => [x, y, z];
   const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -954,7 +953,7 @@ const SHOOT = (() => {
       if (i === 1) slab(add(lerpP(Kn, J.Hp[i], .55), fr, -1.4 * k), add(lerpP(Kn, J.Hp[i], .88), fr, -1.5 * k), lf, 1.5, 1, c.dark);
     });
     // the belt, the torso, its plate and pouches, the pack
-    const { P, C, N, Hd, upT, upC, rtT, fT, fC } = J;
+    const { P, N, Hd, upT, upC, rtT, fT, fC } = J;
     slab(add(P, rtT, -2.5 * k), add(P, rtT, 2.5 * k), fT, 3.6, 2.6, c.dark);
     for (const s of [-1.3, 0, 1.3]) slab(add(add(add(P, rtT, s * k), fT, 1.9 * k), upT, -.2 * k), add(add(add(P, rtT, s * k), fT, 1.9 * k), upT, 1.1 * k), rtT, 1.1, .9, c.pack);
     slab(add(P, upT, .6 * k), add(N, upC, -.6 * k), rtT, 6.0, 3.7, c.cloth);
@@ -1635,7 +1634,7 @@ const SHOOT = (() => {
   /** damage to the player: the shield first (it cracks), then health; where it came from shows round the crosshair */
   function hurtPlayer(dmg, fx, fy) {
     if (!S.alive || S.won) return;
-    const toS = Math.min(S.shield, dmg); S.shield -= toS; S.hp -= dmg - toS; S.hurtT = .45; S.lastHurt = S.time;
+    const toS = Math.min(S.shield, dmg); S.shield -= toS; S.hp -= dmg - toS; S.hurtT = .45;
     S.hitDirs.push({ a: Math.atan2(fy - hero.y, fx - hero.x), t: 1.3 }); if (S.hitDirs.length > 6) S.hitDirs.shift();
     A.sfx(toS > 0 && S.shield > 0 ? 'shieldhit' : toS > 0 ? 'shieldbreak' : 'ouch', { vol: .9 }); S.punchR.v += (rnd() - .5) * 12; S.punchP.v += 4;
     if (toS > 0 && S.shield <= 0) buzz(.7, .25); else buzz(.4, .15); flashT = .15;

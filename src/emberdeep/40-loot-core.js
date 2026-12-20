@@ -139,7 +139,7 @@ function gradeLook(it, G) {
 }
 
 /* ---------- affixes ---------- */
-const WPN = ['weapon'], ARM = ARMOR_SLOTS, JWL = JEWEL_SLOTS, ANY = SLOTS.filter(s => s !== 'ring2');
+const WPN = ['weapon'], ARM = ARMOR_SLOTS, JWL = JEWEL_SLOTS;
 /** an affix's five hand-named tiers: its lines item.affix.<id>.name_1 to name_5 */
 const TIER_NAMES = id => [1, 2, 3, 4, 5].map(i => TX('item.affix.' + id + '.name_' + i));
 const AF = (id, stat, kind, slots, v, o = {}) => def('itemAffixes', id, Object.assign({ stat, kind, slots, v, names: TIER_NAMES(id), scale: 'pct', weight: 10, minIlvl: 1 }, o));

@@ -290,15 +290,6 @@ function button(g, x, y, w, h, label, onClick, o = {}) {
   E.font.text(g, label, x + w / 2, UI_ty(y, h, f), o.disabled ? '#6a6488' : lit ? '#fff6d8' : '#e8e0f8', Object.assign({ align: 'center', outline: false, shadow: '#05040a' }, f));
   void m; return over;
 }
-/** a horizontal slider: value in [lo, hi] snapped to step (a value outside pins the knob to an end). Returns the (maybe changed) value via onChange */
-function slider(g, x, y, w, v, lo, hi, step, onChange, o = {}) {
-  const m = UI.mouse, u = clamp((v - lo) / (hi - lo), 0, 1), setAt = mx => { const q = clamp((mx - x) / w, 0, 1), nv = Math.round((lo + q * (hi - lo)) / step) * step; if (Math.abs(nv - v) > 1e-9) { v = +nv.toFixed(4); onChange(v); sfx('select', { vol: .3 }); } };
-  const over = hot(x - 3, y - 3, w + 6, 10, { drag: setAt, tip: o.tip });
-  px.rect(g, x, y + 1, w, 3, '#0c0818'); px.rect(g, x + 1, y + 2, Math.round((w - 2) * u), 1, o.color || GOLD);
-  if (o.mark !== undefined) { const mx = x + Math.round((o.mark - lo) / (hi - lo) * w); px.rect(g, mx, y - 1, 1, 7, '#6a5a88'); }
-  const kx = x + Math.round(u * w); px.rect(g, kx - 2, y - 1, 5, 7, over || o.focus ? '#fff6d8' : '#c8b8e8'); px.rect(g, kx - 1, y, 3, 5, o.color || GOLD);
-  void m;
-}
 /** a tooltip box of lines [{ t, c, big, sep }] near (x, y), kept on screen. On a TV it may take half the screen's width
  *  (a long line wraps less, so the box is shorter and reads from a sofa); everywhere it wraps, never cuts */
 function tipBox(g, lines, x, y, o = {}) {

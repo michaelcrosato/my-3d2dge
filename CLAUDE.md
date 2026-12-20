@@ -1,6 +1,6 @@
 # my-3D2dge
 
-A 2D game engine for AI models (`engine/my-3d2dge.js`; a 3D engine, `engine/my-3d2dge-3d.js`), its kits (`src/starter/`, `src/starter3d/`), and Emberdeep, the signature game (`src/emberdeep/`, its contract `src/emberdeep/DESIGN.md`), packed with every page into the play file `index.html`. `README.md` is the tour. `AGENTS.md` is a link to this file, so every agent reads these rules. They are for what merges into `main`; a copy of the engine taken to build a game of one's own is that builder's to change freely. Delete what is no longer needed: git keeps it.
+A 2D game engine for AI models (`engine/my-3d2dge.js`; a 3D engine, `engine/my-3d2dge-3d.js`), its kits (`src/starter/`, `src/starter3d/`), and Emberdeep, the signature game (`src/emberdeep/`, its contract `src/emberdeep/DESIGN.md`), packed with every page into the play file `index.html`. `README.md` is the tour. `AGENTS.md` is a link to this file, so every agent reads these rules. They are for what merges into `main`; a copy of the engine taken to build a game of one's own is that builder's to change freely. Delete what is no longer needed: git keeps it. What is useful stays, whatever its size: there is no limit on how large a file may grow.
 
 Setup, once per checkout: `npm ci` (Playwright, terser, acorn). If a browser check can't start and `$CHROMIUM_PATH` is unset: `npx playwright install chromium`.
 

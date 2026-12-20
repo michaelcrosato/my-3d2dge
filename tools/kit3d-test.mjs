@@ -17,8 +17,8 @@
 //   3c. the camera's lock-on, on a page of its own: lock picks the one in sight nearest where the hero faces (never one
 //      behind a wall), cycle goes round to the next and keeps the lock when none other is in sight, the chase camera
 //      frames both and ground() strafes round the target, the lock lets go of a target that dies, leaves or goes out of
-//      range; the same at 60, 90, 120 and 144 frames (camera zones, tank steering and the door between rooms went with
-//      3D Horror, D274; world.reach and the door thing)
+//      range; a gate's block opened and shut again, a capsule resized; the same at 60, 90, 120 and 144 frames (camera zones,
+//      tank steering and the door between rooms went with 3D Horror, D274; world.reach and the door thing)
 //   3d. (vehicles, tracks, flight and their split screen went with the 3D engine's section 8b, D268)
 //   3e. first person with the cel filter, on both backends: the filtered hall and the overlay's gun are both drawn
 //      (check-output/kit3d/fps-cel-<backend>.png); a fixed camera's roll leans the way pen.at's does (its right side down)
@@ -127,8 +127,13 @@ window.__cam = { game, get world() { return world; }, run(hz) {
   cam.lock(hero, right); w.remove(right); steps(.05); out.gone = cam.lockOn === null;
   const far = mk(150, 92); cam.lock(hero, far, { range: 40 }); far.place(240, 20); steps(.05); out.far = cam.lockOn === null; cam.lockRange = 160;
   // a thing with a block of its own (solid): a chest stops the hero, and lets him by once world.setSolid takes its block away
-  const chest = w.thing('chest', 160, 136, undefined, { solid: true }), walk = () => { hero.place(112, 136); for (let k = 0; k < hz; k++) { hero.vx = 90; hero.vy = 0; w.step(1 / hz); } return Math.round(hero.x); };
+  const chest = w.thing('chest', 160, 136, undefined, { solid: true }), walk = (y = 136) => { hero.place(112, y); for (let k = 0; k < hz; k++) { hero.vx = 90; hero.vy = 0; w.step(1 / hz); } return Math.round(hero.x); };
   out.shut = walk(); w.setSolid(chest, false); out.open = walk();
+  // the manual's gate (a block of its own size), opened and shut again: the block it was, its end too (12 off its middle)
+  E.World3D.THINGS.gate = () => {}; const gate = w.thing('gate', 160, 136, 0, { solid: [6, 32, 30] });
+  out.gate = [true, false, true].map(on => { w.setSolid(gate, on); return walk(148); }); w.remove(gate);
+  // a capsule shorter, down to a ball and up again: as tall as asked, its feet on the floor all the while
+  out.low = ['hero', 'mob'].map(k => { const a = w[k]({ x: 208, y: 148, half: 6, rig: new E.Humanoid() }), q = [6, 3, 0, 6].map(h => { a.resize(h); steps(.5); return [a.col.halfHeight(), Math.round(a.z * 5) / 5 || 0].join('/'); }); w.remove(a); return q.join(' '); });
   // a cold brazier lights nothing until it is lit, and a reset puts it out; the sky's light changes in play
   const b = w.torches[0], glow = () => { w._light(b.x, b.y, 0); return [...w._shadowLights, ...w._torchLights].reduce((a, l) => a + l.intensity, 0); };
   out.cold = [b.lit, glow()]; b.lit = true; out.lit = glow(); w.reset(); out.again = b.lit; w.ambient = ['#ffffff', '#808080', 7]; out.sky = w.ambient.join(' ');
@@ -407,6 +412,8 @@ if (part('camera')) {
       if (!(r.yaw < .25)) bad.push(`the chase camera faces ${r.yaw.toFixed(2)} radians off the line to the target`);
       if (!(r.strafe < .05)) bad.push(`a strafe along the line to the target: ${r.strafe.toFixed(2)} (0: square to it)`);
       if (!(r.shut < 156 && r.open > 185)) bad.push(`a solid chest at 160: the hero walking at it from 112 got to ${r.shut} with its block, to ${r.open} without`);
+      if (!(r.gate[0] < 156 && r.gate[1] > 185 && r.gate[2] < 156)) bad.push(`the manual's gate at 160, walked at 12 off its middle: to ${r.gate[0]} shut, ${r.gate[1]} open, ${r.gate[2]} shut again`);
+      for (const [i, k] of ['hero', 'mob'].entries()) if (r.low[i] !== '6/0 3/0 0/0 6/0') bad.push(`a ${k} of half 6 resized to 3, 0 and 6: its capsule's half and its feet's height are ${r.low[i]}`);
       if (r.cold[0] || r.cold[1] > 0 || !(r.lit > 5) || r.again || r.sky !== '#ffffff #808080 7') bad.push(`a cold brazier: lit ${r.cold[0]}, its light ${r.cold[1]}, once lit ${r.lit}, after a reset ${r.again}; world.ambient set reads ${r.sky}`);
       if (r.air !== '4a90d8') bad.push(`world.sky set to #4a90d8 in play: the background is ${r.air}`);
       if (!(r.wall[0] > 45 && r.wall[1] < -.7) || !(r.free[0] > 45 && Math.abs(r.free[1]) < .01)) bad.push(`the chase camera with a wall at the hero's back stands ${r.wall[0].toFixed(0)} from him looking down ${(-r.wall[1]).toFixed(2)} (over 45, over .7); in the open ${r.free[0].toFixed(0)}, ${r.free[1].toFixed(2)} off its pitch (none)`);

@@ -51,7 +51,7 @@ const unlab = ([L, a, b]) => {
 };
 const lum = (a, i = 0) => .2126 * a[i] + .7152 * a[i + 1] + .0722 * a[i + 2];
 
-const rows = new Map(ledger.map(r => [r.file, r])), entries = {}, setMats = {};
+const entries = {}, setMats = {};
 const credit = opt('credit') || Object.values(sources).map(s => s.label).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3).join(', ') + (Object.keys(sources).length > 3 ? ' and more' : '') + ' (' + [...new Set(Object.values(sources).map(s => s.origin.split(' (')[1] ? s.origin.split(' (')[1].split(')')[0] : s.origin))].join(', ') + '), ' + [...new Set(Object.values(sources).map(s => s.license))].join(', ');
 const kind = set === 'ambientcg' ? 'materials' : ledger.some(r => r.kind === 'model') ? 'shapes' : 'sprites';
 
@@ -328,7 +328,7 @@ function convert(file, o) {
   return { entry, fit, flags, tris: tris.length };
 }
 if (kind === 'shapes') {
-  for (const [key, rec] of Object.entries(sources)) if (opt('scale')) rec.scale = +opt('scale');
+  for (const rec of Object.values(sources)) if (opt('scale')) rec.scale = +opt('scale');
   // the palette from every model, skipped or not, so the names $mats uses never move
   for (const row of ledger.filter(r => r.kind === 'model')) { try { const { tris } = readGlb(join(dir, row.file), { srgbFactors: (sources[row.src] || {}).factors === 'srgb' }); for (const c of colorsOf(tris).values()) paletteAdd(c.rgb, c.area); } catch (e) { /* (flagged below) */ } }
   paletteName();

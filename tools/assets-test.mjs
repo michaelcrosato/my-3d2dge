@@ -45,7 +45,6 @@ console.log('1. the core shapes in every view');
     const E = My3D2dge, bad = [], hashes = {}, VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
     const hash = a => { let h = 2166136261; for (let i = 0; i < a.length; i += 3) h = Math.imul(h ^ a[i], 16777619); return h >>> 0; };
     for (const id of Object.keys(E.SHAPES)) {
-      let all = 0;
       for (const vid of VIEWS) for (let k = 0; k < 8; k++) {
         const view = vid === 'topdown' ? E.charView(E.VIEWS.topdown) : E.VIEWS[vid], f = k / 8 * Math.PI * 2, I = E.shapeInfo(id, { view, facing: f });
         if (!I || !I.pixels) { bad.push(id + ' draws nothing in ' + vid + ' facing ' + k + '/8'); continue; }
@@ -55,7 +54,6 @@ console.log('1. the core shapes in every view');
         let out = 0; for (let j = 0; j < I.rgba.length / 4; j++) if (I.rgba[j * 4 + 3]) { const px = j % I.w - I.ox + .5, py = Math.floor(j / I.w) - I.oy + .5; if (px < a - 1.5 || px > A + 1.5 || py < b - 1.5 || py > B + 1.5) out++; }
         if (out) bad.push(id + ' draws ' + out + ' pixels outside its bounds in ' + vid + ' facing ' + k + '/8');
         if (vid === 'iso' || vid === 'threequarter') { const H = hashes[id] = hashes[id] || { seen: I.parts.map(() => 0) }; I.parts.forEach((n, i) => { H.seen[i] += n; }); if (vid === 'iso' && !k) H.h = hash(I.rgba); }
-        all++;
       }
       // every part shows from some facing of the isometric or the three-quarter view (one behind another in a facing is fine)
       const H = hashes[id]; const unseen = H.seen.map((n, i) => n ? -1 : i).filter(i => i >= 0);
@@ -142,7 +140,7 @@ console.log('2. every material on every surface');
 console.log('3. solid shapes: collision and sorting');
 {
   const r = await page.evaluate(() => {
-    const E = My3D2dge, bad = [], T = 16, map = () => new E.TileMap({ w: 12, h: 12 });
+    const E = My3D2dge, bad = [], map = () => new E.TileMap({ w: 12, h: 12 });
     // walk into a table (24 x 14, top at 12) from the west: stops at its edge
     let m = map(); m.solid('table', 96, 96, 0, { facing: Math.PI / 2 });
     let b = new E.Body({ x: 60, y: 96, r: 5 }); for (let i = 0; i < 240; i++) { b.vx = 60; b.update(1 / 120, m); }
@@ -233,7 +231,7 @@ console.log('6. the store (src/assets/)');
   // the sets the importer wrote are the ones with a catalog of their own name; the others are cut from them (asset-set)
   const imported = sets.filter(([, S]) => existsSync(join(root, 'src/assets/catalogs', S.set + '.json')));
   const setOf = new Map();
-  for (const [f, S] of imported) for (const kind of ['shapes', 'materials', 'sprites']) for (const [id, e] of Object.entries(S[kind] || {})) if (e && e.src) { bySrc.set(e.src + '|' + kind + '|' + id, e); setOf.set(e, S); }
+  for (const [, S] of imported) for (const kind of ['shapes', 'materials', 'sprites']) for (const [id, e] of Object.entries(S[kind] || {})) if (e && e.src) { bySrc.set(e.src + '|' + kind + '|' + id, e); setOf.set(e, S); }
   // an entry with its slots' materials written out (a cut set may rename a kit color that two sets share: oak-2)
   const resolved = (e, S) => { const c = JSON.parse(JSON.stringify(e)), m = n => (S.materials || {})[n] !== undefined ? S.materials[n] : n;
     if (c.mats) for (const k of Object.keys(c.mats)) c.mats[k] = m(c.mats[k]);
@@ -335,7 +333,7 @@ console.log('7. edge cases: broken parts, loops, edits, the floor, scale, sortin
     let diff = 0; for (let u = 0; u < 14; u += .5) for (let v = 0; v < 13; v += .5) if (cr(u, v) !== cr(u + 28, v + 13)) diff++; if (diff) bad.push('the crate pattern does not repeat past its face (' + diff + ' points differ)');
     // a raised solid (a crate on a shelf at z 40) is no wall under it; two crates stacked are as tall as both
     const hm = new E.TileMap({ w: 12, h: 12 }); hm.solid('crate', 96, 96, 40); if (hm.heightAt(96, 96) !== 0) bad.push('under a crate at z 40 the height is ' + hm.heightAt(96, 96) + ', not 0');
-    const st = new E.TileMap({ w: 12, h: 12 }), c2 = st.solid('crate', 96, 96, 14), c1 = st.solid('crate', 96, 96, 0); if (st.heightAt(96, 96) !== c2.top) bad.push('two crates stacked are ' + st.heightAt(96, 96) + ' tall, not ' + c2.top);
+    const st = new E.TileMap({ w: 12, h: 12 }), c2 = st.solid('crate', 96, 96, 14); st.solid('crate', 96, 96, 0); if (st.heightAt(96, 96) !== c2.top) bad.push('two crates stacked are ' + st.heightAt(96, 96) + ' tall, not ' + c2.top);
     return { bad };
   });
   for (const b of r.bad) fail('edges', b);

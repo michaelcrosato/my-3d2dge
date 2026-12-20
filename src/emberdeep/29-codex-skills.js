@@ -110,7 +110,6 @@ function cxCast(h, ctx, pose, wind, recovery, fire) {
 				const empowered = ctx.id !== "cx_quill" && h.manuscript >= 3;
 				if (empowered) {
 					h.manuscript = 0;
-					h.illuminatedT = 1;
 					cxBurst(h.x, h.y, 22, CX.gold);
 				}
 				fire(empowered ? 1.5 : 1, empowered);

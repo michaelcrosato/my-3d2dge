@@ -145,7 +145,7 @@ function QTR_candelabra(x, y) {
     K.cyl(r, g, x, y, 0, 1.4, 3.2, '#2e2a36', { n: 8, top: '#3e3a48' }); K.cyl(r, g, x, y, 1.4, 22, .7, '#2a2632', { n: 6, top: null, bands: [8, 16], band: '#4a4656' });
     K.line3(r, g, [x - 4, y, 22], [x + 4, y, 22], '#2a2632', K.zw(r));
     for (const k of [-4, 0, 4]) {
-      const [bx, by] = r.w(x + k, y, 22 + (k ? 0 : 1.5)), [tx, ty] = r.w(x + k, y, 26 + (k ? 0 : 1.5));
+      const [, by] = r.w(x + k, y, 22 + (k ? 0 : 1.5)), [tx, ty] = r.w(x + k, y, 26 + (k ? 0 : 1.5));
       px.rect(g, tx - s * .8, ty, Math.max(2, 1.6 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.5 * s, 3.2 * s, t, x + k);
     }
   }, { light: r => { K.glowAt(r, x, y, 26, 12, .9, '#ffc070'); L.add(x, y, 26, 48, .55 * (.92 + .08 * Math.sin(game.time * 9 + x)), { color: '#ffb060' }); } });
@@ -260,7 +260,7 @@ function QTR_room(id, B, o = {}) {
         K.quad(r, g, [P(-4, -2.6, 12.7), P(-.2, -2.6, 12.7), P(-.2, 2, 10.6), P(-4, 2, 10.6)], '#f0e6d0'); K.quad(r, g, [P(.2, -2.6, 12.7), P(4, -2.6, 12.7), P(4, 2, 10.6), P(.2, 2, 10.6)], '#e6dcc4');   // the ledger
         for (let k = 0; k < 3; k++) K.line3(r, g, P(-3.4, -1.6 + k * 1.2, 12.3 - k * .5), P(-1, -1.6 + k * 1.2, 12.3 - k * .5), '#6a5a50');
         K.line3(r, g, P(3, -2.4, 12.8), P(1.4, -4.4, 17), '#f0f0f8');                                                               // the quill
-        const s = r.view.scale, [bx, by] = r.w(x + 4.2, y - 3.6, 12.6), [tx, ty] = r.w(x + 4.2, y - 3.6, 15.4); px.rect(g, tx - s * .7, ty, Math.max(2, 1.4 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.3 * s, 2.8 * s, game.time, x);
+        const s = r.view.scale, [, by] = r.w(x + 4.2, y - 3.6, 12.6), [tx, ty] = r.w(x + 4.2, y - 3.6, 15.4); px.rect(g, tx - s * .7, ty, Math.max(2, 1.4 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.3 * s, 2.8 * s, game.time, x);
       }, { light: r => { K.glowAt(r, 154, 82, 15, 10, .7, '#ffc070'); L.add(154, 82, 15, 36, .45, { color: '#ffb060' }); } }));
       add(QTR_pot(152, 22, '#7a3a2a', '#3e6e40'));   // (in the north-east corner)
     } };
@@ -865,7 +865,7 @@ queueMicrotask(() => UI.def('exhibit', { title: null,
     const X = QTR_PANEL.X, F = X && QTR_fit(game.W, game.H); if (!F) return;
     hot(0, 0, game.W, game.H, { click: () => UI.close('exhibit') });   // a tap outside it closes it
     hot(x, y, w, h, { click: () => {} });                               // (inside it, on no button: nothing)
-    const Y = F.L, e = X.entry, cx = x + Y.cx;
+    const Y = F.L, cx = x + Y.cx;
     Y.kick.forEach((l, i) => E.font.text(g, l, cx, y + Y.at.kick + i * 7, '#9a90b8', { align: 'center', font: 'tiny', outline: false }));
     px.rect(g, x + 10, y + Y.at.title - 2, Y.tw, 1, '#3a3050');
     if (Y.t2) E.font.text(g, Y.title[0], cx, y + Y.at.title + 1, GOLD, { align: 'center', scale: 2, outline: false, shadow: '#05040a' });

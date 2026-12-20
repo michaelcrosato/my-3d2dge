@@ -114,7 +114,6 @@ function def(kind, id, spec) {
   if (REG[kind][id]) E.warn('ed:dup:' + kind + id, 'EMBERDEEP: ' + kind + ' "' + id + '" registered twice (the last one wins)');
   spec.id = id; REG[kind][id] = spec; return spec;
 }
-const reg = (kind, id) => REG[kind][id] || null;
 
 /* ---------- event bus: mechanics, powers, passives and the HUD listen here ---------- */
 // BUS.on(event, fn, scope). scope 'level' listeners are cleared when a level ends (mechanics), 'run' on a new game.

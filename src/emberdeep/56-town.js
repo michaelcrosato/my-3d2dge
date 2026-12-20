@@ -1646,7 +1646,7 @@ function candles(list, lightK = .5) {
     draw(r) {
       if (!r.visible(cx, cy, 0, 50, 50, 40)) return;
       const t = game.time;
-      for (const [x, y, h = 4] of list) r.queue(x, y, 0, g => { const s = r.view.scale, [bx, by] = r.w(x, y, 0), [tx, ty] = r.w(x, y, h); px.rect(g, tx - s, ty, Math.max(2, 2 * s), by - ty + 1, '#e8dcc0'); px.rect(g, tx + s * .3, ty, Math.max(1, .7 * s), by - ty + 1, '#b8a890'); flame(g, tx, ty, 1.6 * s, 3.4 * s, t, x * .7); });
+      for (const [x, y, h = 4] of list) r.queue(x, y, 0, g => { const s = r.view.scale, [, by] = r.w(x, y, 0), [tx, ty] = r.w(x, y, h); px.rect(g, tx - s, ty, Math.max(2, 2 * s), by - ty + 1, '#e8dcc0'); px.rect(g, tx + s * .3, ty, Math.max(1, .7 * s), by - ty + 1, '#b8a890'); flame(g, tx, ty, 1.6 * s, 3.4 * s, t, x * .7); });
       glowAt(r, cx, cy, 5, 16, .8, '#ffc070'); L.add(cx, cy, 4, 34, lightK * (.9 + .1 * Math.sin(t * 9 + cx)), { color: '#ffb060' });
     } };
 }

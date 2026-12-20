@@ -34,7 +34,7 @@ const res = await page.evaluate(([id, SC]) => {
   const canvas = (w, h) => { const c = E.mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; return [c, g]; };
   const lum = c => (3 * c[0] + 6 * c[1] + c[2]) / 10;
   // 1. how big it gets: the bounding box over every state and view, to size the cells
-  const [mc, mg] = canvas(240, 240); let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  const [, mg] = canvas(240, 240); let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
   const bbox = g => { const d = g.getImageData(0, 0, 240, 240).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, n = 0; for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) if (d[(y * 240 + x) * 4 + 3]) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, y0, x1, y1, n }; };
   for (const v of CHAR_VIEWS) for (const [, st, hold] of CHAR_STATES) { mg.clearRect(0, 0, 240, 240); pose(make(), st, hold).draw(mg, 120, 180, E.VIEWS[v]); const b = bbox(mg); if (b.n) { bx0 = Math.min(bx0, b.x0); by0 = Math.min(by0, b.y0); bx1 = Math.max(bx1, b.x1); by1 = Math.max(by1, b.y1); } }
   if (bx1 < 0) return { error: 'the body draws nothing in any state or view' };

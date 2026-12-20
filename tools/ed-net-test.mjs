@@ -122,7 +122,7 @@ const GROUPS = {
       const W = __ed.net.W, h = __ed.ED.heroes[0], r = { bolt: null, echo: null, hurt: null, dead: null }; let n = 0, hp0 = null, e0 = 0, m = null, pressed = false;
       const off = __ed.game.hook('step', () => {
         m = m || W.get('foe', id); if (!m) { if (++n > 1200) { off(); res({ never: true }); } return; }
-        if (!pressed) { const v = __ed.game.view, p = v.p ? v.p(m.x, m.y, 10) : null; pressed = true; n = 0; hp0 = m.hp; e0 = __ed.net.X.echoes; h.aim = Math.atan2(m.y - h.y, m.x - h.x); }
+        if (!pressed) { pressed = true; n = 0; hp0 = m.hp; e0 = __ed.net.X.echoes; h.aim = Math.atan2(m.y - h.y, m.x - h.x); }
         if (n % 60 === 0) window.__press('KeyJ', 'keydown'); if (n % 60 === 50) window.__press('KeyJ', 'keyup'); n++;
         if (r.bolt === null && __ed.ED.fx.some(f => f.NET_by === h)) r.bolt = n; if (r.echo === null && __ed.net.X.echoes > e0) r.echo = n; if (r.hurt === null && m.hp < hp0) r.hurt = n; if (r.dead === null && !__ed.ED.foes.includes(m)) { r.dead = n; window.__press('KeyJ', 'keyup'); }
         if (r.dead !== null || n > 2400) { off(); res({ ...r, n, hp: m.hp, skill: h.slots[0], kills: h.kills }); }
@@ -135,7 +135,7 @@ const GROUPS = {
   async 4() {
     console.log('4. the waystone');
     const A = await world(2), [H, C] = A.frames; await safe(H); await ed(H, () => { const E0 = __ed.ED; for (const m of E0.foes) m.x += 9000; E0.L.exit.open = true; const q = E0.heroes.find(h => h.net); q.x = E0.L.exit.x; q.y = E0.L.exit.y; });
-    const said = await until(() => ed(C, () => { const h = __ed.ED.heroes[0]; const t = __ed.UI.prompt; return typeof t === 'string' && /Red Fox/.test(t) ? t : null; }), 8000); check('it says whom it waits for to the one who stands there', !!said, String(said)); await A.shot('waiting');
+    const said = await until(() => ed(C, () => { const t = __ed.UI.prompt; return typeof t === 'string' && /Red Fox/.test(t) ? t : null; }), 8000); check('it says whom it waits for to the one who stands there', !!said, String(said)); await A.shot('waiting');
     check('and takes nobody yet', (await ed(H, () => __ed.ED.depth)) === 1);
     await ed(H, () => { const E0 = __ed.ED, h = E0.heroes[0]; h.x = E0.L.exit.x; h.y = E0.L.exit.y; }); const down = await until(async () => (await Promise.all(A.frames.map(f => ed(f, () => __ed.ED.depth === 2 && __ed.net.epoch === 2 && !__ed.net.X.told)))).every(Boolean), 20000); check('it takes everyone once everyone is there', !!down);
     if (down) { await played(C, 1); const r = await apart(H, C); check('depth 2 is one place', r.missing <= 1 && r.near <= 8, JSON.stringify(r)); } await A.done('the waystone');

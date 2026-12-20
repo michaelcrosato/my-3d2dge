@@ -91,10 +91,10 @@ const cssColor = s => {
 /** '#rrggbb' or '#rgb', rgb(), rgba(), hsl(), hsla(), a basic CSS name ('orange', 'navy') or an [r, g, b] array -> [r, g, b] */
 const hex = h => {
   if (Array.isArray(h)) return h.slice(0, 3);
-  let s = String(h).trim(); if (s[0] === '#') s = s.slice(1); else { const c = cssColor(s.toLowerCase()); if (c) s = c; }   // (rgb(), hsl(), a basic name)
-  if (s.length === 3 || s.length === 4) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  let s = typeof h === 'string' ? h.trim() : ''; if (s[0] === '#') s = s.slice(1); else { const c = cssColor(s.toLowerCase()); if (c) s = c; }   // (rgb(), hsl(), a basic name)
+  if (s.length === 3 || s.length === 4) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2] + (s[3] ? s[3] + s[3] : '');
   const n = parseInt(s.slice(0, 6), 16);
-  if (s.length < 6 || isNaN(n)) { warn('hex:' + h, 'color "' + h + '" is no color the engine reads ("#rrggbb", rgb(), hsl() or a basic name): drawn magenta'); return [255, 0, 255]; }
+  if (!/^([\da-f]{2}){3,4}$/i.test(s)) { warn('hex:' + h, 'color "' + h + '" is no color the engine reads ("#rrggbb", rgb(), hsl() or a basic name): drawn magenta'); return [255, 0, 255]; }
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 };
 /** [r, g, b] -> '#rrggbb' */
@@ -3178,7 +3178,7 @@ class Game {
   /** the standard features in a page (section 10b): the page set up for phones, pausing when it is hidden, the player's
    *  full-screen choice kept, a phone's first tap going full screen, the corner buttons and the menu screens */
   _standard(signal) {
-    const on = (t, type, fn, o) => t.addEventListener(type, fn, Object.assign({ signal }, o)), fs = this.fullscreen;
+    const on = (t, type, fn, o) => t.addEventListener(type, fn, Object.assign({ signal }, o));
     pageSetup(this.screen.canvas);
     on(window, 'blur', () => this._autoPause('focus'));
     on(document, 'visibilitychange', () => { if (document.hidden) this._autoPause('focus'); this.audio._background(document.hidden && !this.settings.background); });   // a hidden page sleeps its sound
@@ -3551,7 +3551,7 @@ class Game {
     if (!s) throw new Error('scene "' + name + '" does not exist. Scenes: ' + Object.keys(this.scenes).join(', '));
     const old = this.scene;
     if (old && old.exit) old.exit();
-    if (old && old._propWas !== undefined) { E.style.propSize = old._propWas; old._propWas = undefined; }
+    if (this._propWas) { E.style.propSize = this._propWas[0]; this._propWas = null; }
     this.scene = s; this.sceneName = name; this.paused = false; if (old) prune(this._timers, t => !t.keep); this.hitstop = 0;   // (timers made before the first scene live into it)
     for (const I of this._players || [this.input]) I._dropLate();   // (and the presses a hit-stop kept for the old scene)
     if (this.input) this.input._relayout();   // (a new screen: laid out for the device in use, not one a press held)
@@ -3565,7 +3565,7 @@ class Game {
     else if (!s.pausable && this.input._touchArgs && (this.input._touchScene || (old && SCENE_FIELDS.touch(old.touch)))) this.input._touchOff();   // (a title or a game over that names no buttons: those a scene named go, even ones its enter set again; buttons the game set itself from a scene that names none stay)
     if (ok('cursor')) { this.input.padCursor = s.cursor; this._sceneCursor = true; } else if (this._sceneCursor) { this.input.padCursor = false; this._sceneCursor = false; }   // (a scene's cursor ends with it)
     ok('camera');
-    if (s.propSize !== undefined) { s._propWas = E.style.propSize; E.style.propSize = s.propSize; }   // scene option: prop scale while this scene runs
+    if (s.propSize !== undefined) { this._propWas = [E.style.propSize]; E.style.propSize = s.propSize; }   // scene option: prop scale while this scene runs
     this._zoomFit(true);   // its camera: its zoom to start at, and whether the player's applies
     if (s.pausable || name === 'main') this._fsAuto = this._autoFull();   // a game starting from a tap goes full screen again
     for (const f of HOOKS.enter) f(this, old);
@@ -5169,7 +5169,6 @@ class Humanoid {
     // shaded polygon: dark shape, then a slightly inset copy shifted toward the light
     const inset = (pts, d) => { let cx = 0, cy = 0; for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= pts.length; cy /= pts.length; return pts.map(p => { const vx = p[0] - cx, vy = p[1] - cy, l = Math.hypot(vx, vy) || 1, m = Math.max(0, l - d) / l; return [cx + vx * m - .6, cy + vy * m - .6]; }); };
     const slab = (pts, c, far) => { const t = tones(c); px.poly(g, pts, far ? t.deep : t.sh); px.poly(g, inset(pts, 1.1), far ? t.sh : t.base); };
-    const W = s => (s > 0 ? 1 : -1);
     // ---- legs and boots ----
     for (const s of [-1, 1]) {
       const hip = s > 0 ? Q.hipR : Q.hipL, knee = s > 0 ? Q.kneeR : Q.kneeL, foot = s > 0 ? Q.footR : Q.footL, far = knee[2] < dC;
@@ -5552,7 +5551,7 @@ const HUMANOID_HATS = {};
 /** held poses of a game's own (state.pose: an id), by id: E.Humanoid.pose(id, (J, w, rig) => ...) adds one */
 const HUMANOID_POSES = {};
 HUMANOID_WEAPONS.sword = { length: rig => rig.o.bladeLen, rest: [.55, .35, -.75], blade: true, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, o, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Lb = o.bladeLen, Hn = Q.handR, sl = Math.hypot(bd[0], bd[1]) || 1, gx = -bd[1] / sl * 1.8, gy = bd[0] / sl * 1.8;
     const tip = Sp(hd, bd[0] * Lb, bd[1] * Lb, bd[2] * Lb), b0 = Sp(hd, bd[0] * 1.5, bd[1] * 1.5, bd[2] * 1.5), pom = Sp(hd, -bd[0] * 1.5, -bd[1] * 1.5, -bd[2] * 1.5);
@@ -5578,7 +5577,7 @@ HUMANOID_WEAPONS.sword = { length: rig => rig.o.bladeLen, rest: [.55, .35, -.75]
   }
 } };
 HUMANOID_WEAPONS.gun = { length: 5, rest: [.8, 0, -.6], blade: false, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, mz = Sp(hd, bd[0] * 5.5, bd[1] * 5.5, bd[2] * 5.5), gp = Sp(hd, -bd[0] * .6, -bd[1] * .6, -bd[2] * .6 - 1.4), m = tones(C.metal);
     ops.push({ d: Hn[2] + .03, f: () => { cap(Hn, gp, .8 * u, .7 * u, m.deep); cap(Hn, mz, .95 * u, .75 * u, m.sh); cap(Hn, mz, Math.max(.4, .95 * u - .8), Math.max(.4, .75 * u - .8), m.base, -.5, -.5); px.dot(g, mz[0], mz[1], '#ffffff'); } });
@@ -5588,13 +5587,13 @@ HUMANOID_WEAPONS.gun = { length: 5, rest: [.8, 0, -.6], blade: false, draw(w) {
   }
 } };
 HUMANOID_WEAPONS.staff = { length: 10, rest: [.3, .15, 1], blade: false, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, top = Sp(hd, bd[0] * 10, bd[1] * 10, bd[2] * 10), bot = Sp(hd, -bd[0] * 7, -bd[1] * 7, -bd[2] * 7), wt = tones(C.staff || '#8a5a32'), ot = tones(C.orb || '#7fe3ff');
     ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { cap(bot, top, .6 * u, .6 * u, wt.sh); px.line(g, bot[0] - .5, bot[1] - .5, top[0] - .5, top[1] - .5, wt.lt); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, u * 1.5), ot.sh); px.disc(g, top[0] - .6, top[1] - .6, Math.max(.6, u * 1.5 - 1), ot.base); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
   } else {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, top = Sp(hd, bd[0] * 10, bd[1] * 10, bd[2] * 10), bot = Sp(hd, -bd[0] * 7, -bd[1] * 7, -bd[2] * 7);
-    ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { px.line(g, bot[0], bot[1], top[0], top[1], C.staff || '#8a5a32', Math.max(1, Math.round(sc * .9))); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, sc * 1.4), C.orb || '#7fe3ff'); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
+    ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { px.line(g, bot[0], bot[1], top[0], top[1], C.staff || '#8a5a32', Math.max(1, Math.round(u * .9))); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, u * 1.4), C.orb || '#7fe3ff'); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
   }
 } };
 HUMANOID_HATS.cap = h => {
@@ -5603,23 +5602,23 @@ HUMANOID_HATS.cap = h => {
   px.disc(g, t[0], t[1], r * .92, c); px.line(g, b[0], b[1], b2[0], b2[1], dk, 2);
 };
 HUMANOID_HATS.band = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c } = h;
   const a = Sp(J.head, R * .6, -R * .9, R * .55), b = Sp(J.head, R * .6, R * .9, R * .55), f = Sp(J.head, R * .95, 0, R * .5), k = Sp(J.head, -R * .95, 0, R * .5), t2 = Sp(J.head, -R * 2.2, -.6, -.4), t3 = Sp(J.head, -R * 2, .6, -1.2);
   px.line(g, a[0], a[1], b[0], b[1], c, 2); px.line(g, f[0], f[1], k[0], k[1], c, 2); px.line(g, k[0], k[1], t2[0], t2[1], c); px.line(g, k[0], k[1], t3[0], t3[1], c);
 };
 HUMANOID_HATS.crown = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c } = h;
   for (const k of [-1, 0, 1]) { const p = Sp(J.head, 0, k * R * .6, R * .9), q = Sp(J.head, 0, k * R * .6, R * 1.6); px.line(g, p[0], p[1], q[0], q[1], c, 2); }
   const a = Sp(J.head, 0, -R * .8, R * .85), b = Sp(J.head, 0, R * .8, R * .85); px.line(g, a[0], a[1], b[0], b[1], c, 2);
 };
 HUMANOID_HATS.helmet = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, r, R, c } = h;
   const t = Sp(J.head, -.8, 0, .6), cr = Sp(J.head, 0, 0, R * 1.05);
   px.disc(g, t[0], t[1], r * 1.02, c); px.disc(g, cr[0], cr[1], Math.max(1, r * .28), shade(c, .35));
   const f = Sp(J.head, R * .75, 0, -.2); px.disc(g, f[0], f[1], r * .55, h.rig.C.skin);
 };
 HUMANOID_HATS.pointed = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c, dk } = h;
   const a = Sp(J.head, R * .2, -R * .95, R * .45), b = Sp(J.head, R * .2, R * .95, R * .45), f = Sp(J.head, R * .75, 0, R * .5), k = Sp(J.head, -R * .9, 0, R * .25), tip = Sp(J.head, -R * 2.3, 0, R * 1.6);
   px.poly(g, [f, k, tip], c); px.poly(g, [a, b, tip], c); px.line(g, a[0], a[1], b[0], b[1], dk); px.line(g, f[0], f[1], k[0], k[1], dk);
 };
@@ -9361,7 +9360,7 @@ class PlatformMap {
     const back = t.kind === 'back', flat = back || t.kind === 'ladder' || t.kind === 'rope' || t.kind === 'bars' || t.kind === 'deco' || st === 'spikes';
     const yf = back ? -d : flat ? 0 : d, P = (x, y, z) => r.w(x, y, z);
     const above = this.cell(cx, cz + 1), aboveT = above > 0 ? this.types[above] : null, openTop = !aboveT || (aboveT.kind !== 'solid' && aboveT.kind !== 'back' && aboveT.kind !== 'slope');
-    const col = back ? shade(side, -.38) : side, hi = shade(col, .28), lo = shade(col, -.32), line = t.line || shade(col, -.3);
+    const col = back ? shade(side, -.38) : side, hi = shade(col, .28), lo = shade(col, -.32);
     // front face as a screen rectangle (exact for yaw-0 views)
     const tl = P(x0, yf, z1), br = P(x1, yf, z0), X0 = Math.round(tl[0]), Y0 = Math.round(tl[1]), X1 = Math.round(br[0]), Y1 = Math.round(br[1]), W = X1 - X0, H = Y1 - Y0;
     if (W <= 0 || H <= 0) return;
@@ -16783,9 +16782,8 @@ class Backdrop {
     const key = l.kind + ':' + l.seed + ':' + l.color + ':' + H + ':' + l.height + ':' + (l.windows || '') + ':' + (l.snow || '');
     let c = this._bake.get(key); if (c) return c;
     const P = 512, lh = Math.max(4, Math.round(l.height * H)), cv = mkCanvas(P, lh + 2), g = ctx2d(cv), t = tones(l.color), s = l.seed;
-    const n1 = x => noise2(x * .012 + s, s * .37), n2 = x => noise2(x * .045 + s * 1.7, s), n3 = x => noise2(x * .17 + s * 3.1, s * .5);
+    const n2 = x => noise2(x * .045 + s * 1.7, s);
     const wrapN = (f, x) => lerp(f(x), f(x - P), x / P);   // make the strip tile seamlessly
-    const col = (x, top, cTop, cBody) => { px.rect(g, x, top, 1, lh + 2 - top, cBody); if (cTop) px.dot(g, x, top, cTop); };
     const k = l.kind;
     // seamless profiles: sums of sines with whole cycles per strip, ridged for mountains, smooth for hills
     const rp = rng(s * 7919 + 11), ph = Array.from({ length: 6 }, () => rp() * TAU);
@@ -18651,7 +18649,7 @@ class Wheel {
   draw(r) {
     if (!this.open) return;
     r.overlay(g => {
-      const { cx, cy, R, rd, k, n, at } = this._layout(), inp = this.input || this.game.input, bg = Array.isArray(this.bg) ? this.bg[0] : this.bg;
+      const { cx, cy, R, rd, k, at } = this._layout(), inp = this.input || this.game.input, bg = Array.isArray(this.bg) ? this.bg[0] : this.bg;
       const u = this.game.reduceMotion ? 1 : clamp((inp.clock - this._at) / .08, .4, 1), T = { align: 'center', outline: false, shadow: '#05040a', scale: k };
       px.blend(g, .55, 'normal', () => px.disc(g, cx, cy, Math.round((R + rd + 3 * k) * u), '#05040a'));   // a dark plate under it: the game goes on round it
       this.items.forEach((it, i) => {

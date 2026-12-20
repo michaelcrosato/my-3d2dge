@@ -179,6 +179,7 @@ function advice() {
     ['a wall type\'s', E => map(E, { height: 30 }), 'did you mean h?'], ['a roof', E => map(E, { h: 9, roof: 'tile' }), 'did you mean tiles'], ['a tile\'s kind', E => new E.PlatformMap({ rows: ['#'], legend: { '#': 1 }, types: { 1: { kind: 'one-way' } } }), 'did you mean oneway'],
     ['an AI\'s intent', E => new E.Mover({ x: 20, y: 20 }).update(.01, null, { moove: [1, 0] }), 'did you mean move'], ['a scene\'s key', E => new E.Game().start({ scene: 'a', scenes: { a: { pauseable: true, update() {}, draw() {} } } }), 'did you mean pausable'],
     ['an input preset', E => new E.Game().input.use('THIRD'), 'THIRDPERSON'], ['a sound, with no sound to play it', E => new E.Game().audio.sfx('laserr'), 'unknown sound'], ['a drawing option', E => drawn(E, r => r.actor(0, 0, 0, () => {}, { outlines: true })), 'did you mean outline'],
+    ...['#ffzzzz', 'banana', '#1234567', 0xff00ff].map(c => ['a color (' + c + '): magenta,', E => { if (E.hex(c).join() !== '255,0,255') throw new Error('drawn ' + E.hex(c)); }, 'is no color the engine reads']),
     ['a prop\'s size', E => drawn(E, r => r.prop('crate', 0, 0, 0, { scale: 2 })), 'did you mean size'], ['a drawing call without its canvas', E => drawn(E, r => r.overlay(() => E.px.rect(4, 4, 9, 9, '#fff'))), 'without its canvas']];
   for (const [what, fn, want] of WRONG) { const said = heard(fn); check(`advice for ${what} that is none`, said.length === 1 && said[0].includes(want), JSON.stringify(said)); }
   const own = heard(E => {
@@ -285,6 +286,10 @@ function matrixHeadless(E) {
   const sl = new E.Game({ headless: true }); sl.start({ scenes: { a: { update() {} }, b: { update() {} } }, scene: 'a' }); sl.advance(.05);
   sl.timeScale = .5; sl.hitstop = 1; sl.go('b', null, { fade: 0 }); sl.advance(1 / 120);
   check('game.timeScale outlives a scene change, hitstop ends with it', sl.sceneName === 'b' && sl.timeScale === .5 && sl.hitstop === 0, [sl.sceneName, sl.timeScale, sl.hitstop].join());
+  // a scene's propSize ends with it, whether the page had set one of its own or none
+  const size0 = E.style.propSize, sizes = [undefined, 1.4].map(own => { E.style.propSize = own; const pg = new E.Game({ headless: true }), at = () => { pg.advance(.05); return E.style.propSize; };
+    pg.start({ scenes: { a: { update() {}, propSize: 1.3 }, b: { update() {} } }, scene: 'a' }); return [at(), pg.go('b', null, { fade: 0 }) || at(), pg.go('a', null, { fade: 0 }) || at(), pg.go('b', null, { fade: 0 }) || at()].join(); }); E.style.propSize = size0;
+  check('a scene\'s propSize ends with it', sizes.join(' | ') === '1.3,,1.3, | 1.3,1.4,1.3,1.4', sizes.join(' | '));
 }
 
 // a hit-stop holds the scene's update back, never the player: what becomes fresh in its steps (input ticks, the scene
@@ -551,14 +556,16 @@ function matrixFixes(E) {
 
 // every fenced example in API.md and API-INDEX.md runs: a snippet in Node, in a headless game when it uses one it
 // doesn't make; a complete game ((() => { ... })()) in Chromium, below
-function examples(E) {
+// (a module's on an engine of its own, as a page has one: the hub's join is one a page; and the engine says nothing to it)
+function examples(E0) {
   for (const x of EXAMPLES.filter(x => !/^\(\(\) => \{/.test(x.code.trim()))) {
+    const said = [], E = x.module ? load({ console: { log() {}, warn: (...a) => said.push(a.join(' ')), error: (...a) => said.push(a.join(' ')) } }) : E0;
     const own = /\b(?:const|let|var)\s[^;]*\bgame\s*=/.test(x.code), game = own ? null : new E.Game({ headless: true });
     try {
       new Function('My3D2dge', ...(own ? [] : ['game']), x.code)(E, ...(own ? [] : [game]));
       if (game && game.scene) { game.input.tap('start'); game.advance(.5); }
-      check(`${x.file} example ${x.name} runs`, true);
-      if (x.module) console.log(`  ok   ${x.file} example ${x.name} runs`);   // (a module's: said, so its suite sees it ran)
+      check(`${x.file} example ${x.name} runs`, !said.length, said.join(' | '));
+      if (x.module && !said.length) console.log(`  ok   ${x.file} example ${x.name} runs`);   // (a module's: said, so its suite sees it ran)
     } catch (e) { check(`${x.file} example ${x.name} runs`, false, e.message); }
   }
 }
@@ -895,10 +902,9 @@ function traversal(E) {
     check('traversal: without its options a hero neither crouches nor clings nor hangs', !h.crouching && !h.clinging && !h.hanging && h.h === 28, [h.crouching, h.h].join()); }
   // crouch: half as tall, it crawls under a one-tile gap a standing hero can't enter
   { const rows = ['#..............#', '#..............#', '#..............#', '#.....######...#', '#..............#', floor(16)];
-    const a = hero(map(rows), 2, 1, { crouch: true }), b = hero(map(rows), 2, 1);
-    run(map(rows), a, 2.5, () => ({ down: true, x: 1 })); const la = map(rows); const a2 = hero(la, 2, 1, { crouch: true }); run(la, a2, 2.5, () => ({ down: true, x: 1 }));
-    const lb = map(rows); const b2 = hero(lb, 2, 1); run(lb, b2, 2.5, () => ({ x: 1 }));
-    check('traversal: crouch halves the box and crawls under a one-tile gap; standing it can\'t get in', a2.crouching && a2.h === 14 && a2.x > 8 * T && b2.x < 6 * T, [a2.h, Math.round(a2.x), Math.round(b2.x)].join()); }
+    const la = map(rows), a = hero(la, 2, 1, { crouch: true }); run(la, a, 2.5, () => ({ down: true, x: 1 }));
+    const lb = map(rows), b = hero(lb, 2, 1); run(lb, b, 2.5, () => ({ x: 1 }));
+    check('traversal: crouch halves the box and crawls under a one-tile gap; standing it can\'t get in', a.crouching && a.h === 14 && a.x > 8 * T && b.x < 6 * T, [a.h, Math.round(a.x), Math.round(b.x)].join()); }
   // ledge: falling past a ledge it catches it, up climbs onto it
   { const lv = map(['#.........#', '#.........#', '#.........#', '#.....####.', '#.....####.', '#.....####.', floor(11)]), h = hero(lv, 1, 1, { ledge: true });
     h.x = 6 * T - 6; h.z = 4 * T - 18; h.vz = 0; h.onGround = false; let hung = false;

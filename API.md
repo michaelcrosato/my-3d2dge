@@ -177,8 +177,8 @@ game.start({ scene: 'play', scenes: { play } });
 ## How it works
 - **The world is 3D, the camera is 2D.** x east, y south, z up, in world units: a tile is 16, a body's `z` is its feet. Game logic
   uses world units and `dt`, never pixels. Angles are radians: 0 east, `Math.PI / 2` south.
-- **`update(dt)` runs in exact fixed steps**: 1/120 s of real time each, `dt = 1/120 * game.timeScale`, the same at any refresh rate. Read
-  input only there. A frame past 50 ms gives up its time: a test waits on the game's state, not the clock.
+- **`update(dt)` runs in exact fixed steps**: 1/120 s of real time each, `dt = 1/120 * game.timeScale` (above 1, two or more updates share it: no `dt` is over 1/120), the same at any
+  refresh rate. Read input only there. A frame past 50 ms gives up its time: a test waits on the game's state, not the clock.
 - **`draw(r)` in this order**: backgrounds (`r.sky`, a backdrop, `map.drawFloor(r)` and `map.queueWalls(r)`, or `level.draw(r)`); then whatever can
   overlap, through `r.actor`, `r.sprite`, `r.prop`, `r.shape` or `r.queue`, which sort by depth; then the HUD, through `r.text` and `r.overlay`, in
   screen pixels (`r.W` x `r.H`).
@@ -221,7 +221,7 @@ new E.Game({ canvas: 'screen', res, expand, view, views, input, bg, menu })
            (a map without the preset has no moves, no pause and no menu keys)
 start({ update(dt), draw(r) })   or   start({ scene: 'title', scenes: { title: {...}, play: {...} }, boot })
 scene     { enter(data), exit(), update(dt), draw(r), pausable: true, view, views, input, res, expand, touch: ['jump', 'attack'], camera, propSize, back() }
-          its options apply as it is entered, its input in place of the game's; what a scene leaves out stays as the last one had it
+          its options apply as it is entered, its input in place of the game's; what a scene leaves out stays as the last one had it (propSize ends with its scene)
 go(name, data, { fade: .22 })   a dithered fade ({ fade: 0 } cuts, 'white' goes through white); timers and particles are cleared
 camera    follow(obj, { z: 16, lead: 20 }) once, or focus(x, y, z) every update; mouseGround() -> [x, y] or null
           cam.bounds = v => map.bounds(v); cam.room = [w, h] room by room (cam.moving while it slides); cam.smooth (0: locked); cam.window = [48, 24] a
@@ -317,7 +317,8 @@ clock   pos -> { t, step, beat, bar }, onBeat(fn), at(step, fn), tempo(bpm), lay
 legend    a number: a wall type; a string: a spawn tag; { tile, floor: 'water', spawn, block: true }: any of them together (block: walkers stop there, jumpers pass over)
 types     { h: height, face: 'brick' | 'stone' | 'rock' | 'plank' | 'timber' | 'plaster' | 'hedge' | 'none', roof: 'speckle' | 'plain' | 'tiles' | 'slab' | 'leaves' | 'grass',
             side: '#hex', top: '#hex' (left out: the materials' own colors), cut: true (drops low in front of the floor), slope, friction, windows, door, shutters, balcony, arch, decorate(face) } (13b)
-floorTex  (x, y, floorTag) => [r, g, b]: E.tex.flagstone, grass, dirt, water, planks, checker, plain, each (x, y) or with colors of yours (x, y, { base, dark, light }); or floorMat: a material's name
+floorTex  (x, y, floorTag) => [r, g, b]: E.tex.grass, dirt, water, planks, plain, checker, flagstone, each (x, y) or with colors of yours: grass, dirt, water (x, y, { base, dark, light }), planks { base, dark, line },
+            plain { base }, checker { a, b }, flagstone { stones: [a few], mortar, hi, lo, speck }; or floorMat: a material's name
 read      find(tag), findAll(tag) -> { x, y, cx, cy }; cell(cx, cy), toCell(x, y), center(cx, cy), height(cx, cy), heightAt(x, y), floorAt(x, y), bounds(view), walkable(cx, cy)
 change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, block); fill(cx, cy, w, h, id). Walls, sight and paths follow
 ```
@@ -342,7 +343,8 @@ draw      draw(r) right after the sky; drawWater(r) after the actors
 ```
 
 ## Bodies
-All are driven alike: options in the constructor (or set later as fields), `update` once a step, then `rig.update(dt, body.rigState())` poses the figure for whatever the body does.
+All are driven alike: options in the constructor (or set later as fields), `update` once a step, then `rig.update(dt, body.rigState())` poses the figure for whatever the body does
+(a Mover's and a Platformer's; a plain Body has no `rigState`: give its figure `{ x, y, z, vx, vy, facing }`).
 **An option you don't name is off; a call is always there.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
 
 **Body** (17; enemies, bombs, balls, crates): `new E.Body({ x, y, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2 })`. Set `vx`, `vy`, then `update(dt, map)`; `push(vx, vy, vz)` knocks it back,
