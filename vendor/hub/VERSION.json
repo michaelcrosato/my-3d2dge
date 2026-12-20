@@ -10,16 +10,16 @@
       "sha256": "6ab6be43898e2db069bc21a94757d77d9c3f2a0cb76f01186490d3bd88d8717a"
     },
     "harness.html": {
-      "bytes": 44128,
-      "sha256": "3b700c447ca2fdbe46fe0b8f713a69f2233490e745c26c59ff22491005446753"
+      "bytes": 44132,
+      "sha256": "cf5206a9808521e24b252bb8232949827c4e9945fec3c53d079316c3e5cdb1cc"
     },
     "bridge.js": {
       "bytes": 23165,
       "sha256": "2e8353fa04b94c7b06075c4a18ab92936080aec918b2c53d8851cd8a9318e55b"
     },
     "round.js": {
-      "bytes": 66644,
-      "sha256": "f0de11fe53db1537640ce71465259150fac57bee7744ec0bca71dc02ec0b51d6"
+      "bytes": 66657,
+      "sha256": "22864051c6d1d18c95e23b70672039cf243610106abbb73a6e9f41321b83c472"
     },
     "catalogue-check.mjs": {
       "bytes": 75515,

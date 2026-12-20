@@ -27,8 +27,8 @@ export const TIMINGS = Object.freeze({
   againLastMs: 30_000,
   /** Moments: after time-up, a moment's games have this long to report, where a round's have graceMs. */
   momentGraceMs: 2_000,
-  /** Moments: the last moment's results, then the next one's cue, stay this long at least before it starts. */
-  momentCueMs: 2_500,
+  /** Moments: how the last one went stays this long at least. The next one's cue then shows through its 3-2-1. */
+  momentFlashMs: 1_200,
 });
 
 /**
@@ -1285,8 +1285,8 @@ function cleanGroups(standings, ids) {
  * seed of its own (momentSeed), the moment's length as its limit and a short
  * grace after time-up (momentGraceMs). The first moment waits on the hub's
  * card (`gate`, release()); each one after it loads as soon as the last one
- * ends, and starts once that one's results and its own cue have had
- * momentCueMs on screen and every game has loaded. A player who leaves is out
+ * ends, and its 3-2-1, its cue on screen, begins once that one's results have
+ * had momentFlashMs and every game has loaded. A player who leaves is out
  * of the moments after; one who sat a moment out (their game was not ready in
  * time) plays the next. Every message to a game carries `step`, the moment's
  * place in the round, and a message from a game naming another step is
@@ -1366,7 +1366,7 @@ export function createMoments({
     step = index;
     currentStatus = null;
     clearRelease();
-    releaseAt = index > 0 ? (from && Number.isFinite(from.releaseAt) ? from.releaseAt : clock.now() + t.momentCueMs) : null;
+    releaseAt = index > 0 ? (from && Number.isFinite(from.releaseAt) ? from.releaseAt : clock.now() + t.momentFlashMs) : null;
     const m = list[index];
     const handle = createRound({
       round,

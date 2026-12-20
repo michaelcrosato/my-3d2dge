@@ -277,12 +277,12 @@ async function round({ mode, play = null, n, scenario, hz }) {
   } else {
     for (let s = 0; s < picked.length; s++) {
       const m = picked[s], mine = () => status && status.step === s ? status.players : null;
-      if (!await until(() => mine() && mine().every(p => p.hello || p.out), TIMINGS.helloMs + TIMINGS.momentCueMs + 1000)) { fail(`moment ${s + 1}: not every copy said hello`); break; }
+      if (!await until(() => mine() && mine().every(p => p.hello || p.out), TIMINGS.helloMs + TIMINGS.momentFlashMs + 1000)) { fail(`moment ${s + 1}: not every copy said hello`); break; }
       await until(() => here().every(c => c.copy.S.moment === m.id), 10000);
       if (!here().every(c => c.copy.S.moment === m.id && c.copy.S.mode === 'moments')) fail(`moment ${s + 1}: the welcome did not name it`);
       if (!await until(() => mine() && mine().every(p => p.ready || p.out), 20000)) fail(`moment ${s + 1}: not ready with no key`);
       if (!s) coord.release();
-      if (!await until(() => record || status.step !== s || ['countdown', 'playing', 'grace'].includes(status.phase), TIMINGS.momentCueMs + TIMINGS.loadGraceMs)) { fail(`moment ${s + 1}: never started`); break; }
+      if (!await until(() => record || status.step !== s || ['countdown', 'playing', 'grace'].includes(status.phase), TIMINGS.momentFlashMs + TIMINGS.loadGraceMs)) { fail(`moment ${s + 1}: never started`); break; }
       if (!s) startedAt = C.T;
       if (!s && !here().every(c => c.copy.sb.AIHub.seeded === true)) fail('moments: Math.random not seeded');
       await until(() => status.step !== s || status.phase === 'playing' || record, TIMINGS.countdownMs + 2000);
