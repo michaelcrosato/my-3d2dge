@@ -11829,18 +11829,22 @@ class Mover extends Body {
     const k = (this.r || 5) + 1; if (W.nx) this.x = W.x + W.nx * k; if (W.ny) this.y = W.y + W.ny * k;
   }
   // a step of the way round an outer corner (C: _climbStep's), as fast as along a face (al: its speed there; nz, vz: up or down it meanwhile): it stays there if the stick does, and goes back if that does.
-  // Both faces are looked for again each step: where one has moved (a solid shape that moves) it is on the far one at once, as a climber was before it went round, and where that is gone it lets go
+  // Both faces are looked for again each step, from where the corner began (z0: the far side was open there): where one has moved (a solid shape that moves) it is on the far one at once, as a climber was before
+  // it went round, and where that is gone it lets go
   _wcRound(dt, map, C, al, nz, vz) {
-    const r = this.r || 5, L = C.way.length, A = map.wall({ x: C.x0, y: C.y0, z: nz, r }, C.A.facing, { reach: r + 4 }), B = map.wall({ x: C.X, y: C.Y, z: nz, r }, C.B.facing, { reach: r + 4 }), still = (F, G) => !!G && G.top < 1e8 && G.nx === F.nx && G.ny === F.ny && Math.abs(F.nx ? G.x - F.x : G.y - F.y) < .01;
-    if (!still(C.A, A) || !still(C.B, B)) {   // (where the corner ends, carried as far as the shape went along the far face: by how far the near one moved)
+    const r = this.r || 5, L = C.way.length, [A, B] = this._wcLook(map, C), still = (F, G) => !!F && !!G && G.top < 1e8 && G.nx === F.nx && G.ny === F.ny && Math.abs(F.nx ? G.x - F.x : G.y - F.y) < .01;
+    if (!still(C.a, A) || !still(C.b, B)) {   // (where the corner ends, carried as far as the shape went along the far face: by how far the near one moved)
       this._wcC = null; if (!(B && B.top < 1e8)) { this.wall = null; this.vz = 0; return; }
-      const d = A && A.top < 1e8 && A.nx === C.A.nx && A.ny === C.A.ny ? (C.A.nx ? A.x - C.A.x : A.y - C.A.y) : 0; this.x = C.X + (C.A.nx ? d : 0); this.y = C.Y + (C.A.ny ? d : 0); this.z = nz; this._hold(B, dt); this._wcGoes(B, -C.A.nx, -C.A.ny, C.side); return;
+      const d = still(C.a, A) || !(A && C.a && A.nx === C.a.nx && A.ny === C.a.ny) ? 0 : C.a.nx ? A.x - C.a.x : A.y - C.a.y; this.x = C.X + (C.A.nx ? d : 0); this.y = C.Y + (C.A.ny ? d : 0); this.z = nz; this._hold(B, dt); this._wcGoes(B, -C.A.nx, -C.A.ny, C.side); return;
     }
-    C.s += al * C.side * dt; const q = C.way.at(clamp(C.s, 0, L));
+    const was = C.s; C.s += al * C.side * dt; let q = C.way.at(clamp(C.s, 0, L));
+    if (map.heightAt(q[0], q[1]) > nz + HEIGHTS.step) { C.s = was; q = C.way.at(clamp(was, 0, L)); }   // (on round, below the top of a lower wall beside the far face, it would be in that wall: it holds where it is, as at a face's end)
     if (dt > 0) { this.vx = (q[0] - this.x) / dt; this.vy = (q[1] - this.y) / dt; } this.vz = vz; this.x = C.x = q[0]; this.y = C.y = q[1]; this.z = Math.max(nz, map.groundAt(q[0], q[1], r, nz + HEIGHTS.step)); this.facing = C.A.facing + angDiff(C.A.facing, C.B.facing) * q[2];
     if (C.s < L && C.s > 0) return; const [F, O, o] = C.s > 0 ? [C.B, C.A, C.s - L] : [C.A, C.B, -C.s];   // (there, or back: onto that face, and the rest of the step along it)
     this._wcC = null; this._hold(F, dt); this.x -= O.nx * o; this.y -= O.ny * o; if (F === C.B) this._wcGoes(F, -O.nx, -O.ny, C.side);
   }
+  // the two faces of a corner (C: _climbStep's) as looked for from where it began and from where it ends, at the height it began at: the same each step, but where a shape has moved
+  _wcLook(map, C) { const r = this.r || 5; return [map.wall({ x: C.x0, y: C.y0, z: C.z0, r }, C.A.facing, { reach: r + 4 }), map.wall({ x: C.X, y: C.Y, z: C.z0, r }, C.B.facing, { reach: r + 4 })]; }
   // it comes onto face B from face A with the stick still held that way (side), and goes on away from A as long as it is: what is right on the screen may be left on the face B
   // ([the way held, which of B's ways that is]); let go and held anew, it is read against the wall it is on (as along a lip: section 17j)
   _wcGoes(B, ax, ay, side) { this._wcK = [Math.sign(side), (Math.sign(B.ny * ax - B.nx * ay) || 1) * Math.sign(side)]; }
@@ -11881,7 +11885,8 @@ class Mover extends Body {
       const d = Math.sign(al), cx = nx - W.nx * (r + 3) + tx * d * (r + 1), cy = ny - W.ny * (r + 3) + ty * d * (r + 1), O = map.wall({ x: cx, y: cy, z: at.z, r }, [-tx * d, -ty * d], { reach: r + 4 });
       if (O && O.top < 1e8 && map.heightAt(cx, cy) <= at.z + HEIGHTS.step) {   // (the corner's far side is open air, not the inside of a wall)
         const way = _corner(this.x, this.y, O.nx ? O.x + O.nx * (r + 1) : cx, O.ny ? O.y + O.ny * (r + 1) : cy, W, O, r + 1);
-        this.wall = O; this._wcRound(dt, map, this._wcC = { A: W, B: O, way, side: Math.sign(side), s: 0, x: this.x, y: this.y, x0: this.x, y0: this.y, X: O.nx ? O.x + O.nx * (r + 1) : cx, Y: O.ny ? O.y + O.ny * (r + 1) : cy }, al, nz, up * sp); return;
+        const C = this._wcC = { A: W, B: O, way, side: Math.sign(side), s: 0, x: this.x, y: this.y, x0: this.x, y0: this.y, z0: at.z, X: O.nx ? O.x + O.nx * (r + 1) : cx, Y: O.ny ? O.y + O.ny * (r + 1) : cy }; [C.a, C.b] = this._wcLook(map, C);
+        this.wall = O; this._wcRound(dt, map, C, al, nz, up * sp); return;
       }
       this.vx = this.vy = 0; return;   // (the face ends: hold where it is)
     }
