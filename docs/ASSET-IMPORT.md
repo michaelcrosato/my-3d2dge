@@ -138,7 +138,8 @@ Cute Fantasy (no redistribution). The 0x72 and Ninja Adventure packs are CC0 but
 - **Queued like a prop,** outline baked in; a flash, an x-ray or see-through go through `r.actor`'s composite. GPU
   lighting gets the picture's own pixels; a glowing material's pixels are drawn again after the lighting.
 - **Steep views** (top-down) draw shapes from `E.charView`'s lower angle, as they draw characters (`charView: false`).
-- **Sorting:** one point plus `bias`, as props; standing raised, the footprint lifts it over wall blocks under it, and
+- **Sorting:** one point plus `bias`, as props, but for a long `map.solid` shape (a fence, a counter) drawn with its own
+  `o` and no `bias`, which sorts all along itself; standing raised, the footprint lifts it over wall blocks under it, and
   anything on a `map.solid` shape (a jar on a table) sorts after that shape.
 - **Cosmetic:** no gameplay reads a picture. Generators seed their noise from their params, never `Math.random`, so an
   entry draws the same pixels everywhere and filmstrip comparisons hold.

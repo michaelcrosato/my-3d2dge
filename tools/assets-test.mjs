@@ -17,7 +17,9 @@
 //   7. edge cases a review found: broken parts are skipped (never thrown), a material naming itself or a loop ends, an
 //      edited material redraws cached pictures, parts below the floor are not clipped, an entry's scale applies, the
 //      crate pattern repeats past its face, the outline takes the renderer's color, a raised solid is no wall under it,
-//      what stands on a shape's back half sorts after it, and 300 shapes in view: the first frame, the steady ones, the cache
+//      what stands on a shape's back half sorts after it, a long solid's slabs (who is before it and behind it: tools/moves/
+//      long-shapes.mjs) are its one picture to the pixel, lit and in the lighting's own pass too, and 300 shapes in view: the
+//      first frame, the steady ones, the cache
 //   8. the games' cut sets (emberdeep and every kit's): every entry the code names is in the set its
 //      page loads, and every entry of the set is named
 // Usage: node tools/assets-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
@@ -355,6 +357,7 @@ console.log('7. edge cases: broken parts, loops, edits, the floor, scale, sortin
       if (scene === 'jar') { if (table) r.shape('table', 240, 240, 0, { facing: 0, shadow: false }); r.shape('jar', 236, 236, 12, { mats: { c: '#ff00ff none', g: '#ff00ff none', w: '#ff00ff none' }, shadow: false }); }
       else if (scene === 'outline') r.shape('crate', 240, 240, 0, { shadow: false });
       else if (scene === 'glow' || scene === 'dull') r.shape(scene === 'glow' ? 'crystal' : 'crate', 240, 240, 0, { shadow: false });
+      else if (scene.id) { const so = scene.map.solid(scene.id, 240, 240, scene.z, scene.o); r.shape(so.shape, so.px, so.py, so.z, so.o); if (scene.info) { const c = document.createElement('canvas'); c.width = r.bw; c.height = r.bh; const g = c.getContext('2d'); g._info = true; g._r = r; g._mat = '#fff'; for (const it of r._items.slice().sort((a, b) => a.k - b.k)) if (it.info) it.info(g); scene.got = g.getImageData(0, 0, c.width, c.height).data; scene.n = r._items.length; } }
       else if (scene === 'room') for (const [id, x, y, o] of room) r.shape(id, x, y, 0, o);
     } });
     const shot = () => { game.advance(1 / 120, { draw: true }); const b = game.screen.buf; return b.getContext('2d').getImageData(0, 0, b.width, b.height).data; };
@@ -367,17 +370,23 @@ console.log('7. edge cases: broken parts, loops, edits, the floor, scale, sortin
     const brightest = d => { let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i] + d[i + 1] + d[i + 2]); return m; };
     game.lights.enabled = true; game.lights.ambient = .05; scene = 'glow'; const lit = brightest(shot()); scene = 'dull'; const dull = brightest(shot()); game.lights.enabled = false;
     if (!(lit > 400 && lit > dull * 2)) bad.push('in the dark a crystal is as dim as a crate (brightest ' + lit + ' against ' + dull + '): its glow is lit like the rest');
+    // a long solid in slabs is the same picture as drawn whole (a bias of nothing to speak of: one given a bias is sorted whole), on the floor and on a height, with its glow and in the lighting's pass
+    E.SHAPES.longLamp = { parts: [['box', 'oak', [0, 0, 0], [70, 4, 9]], ['ball', 'crystal', [-28, 0, 12], 3], ['ball', 'crystal', [28, 0, 12], 3]], about: 'a long thing that glows' }; const same = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }; let long = 0, cut = 0;
+    for (const vid of ['iso', 'threequarter', 'topdown', 'brawler', 'side']) { game.setView(vid); game.focus(240, 240, 0); for (const id of ['fence', 'door', 'cart', 'bench', 'bed', 'longLamp']) for (const z of [0, 20]) for (let k = 0; k < 8; k++) {
+      const o = { facing: k * Math.PI / 8 }, take = bias => { scene = { id, z, map: new E.TileMap({ w: 30, h: 30 }), info: true, o: Object.assign({}, o, bias ? { bias } : null) }; const pic = shot(); return { pic: pic.slice(), got: scene.got, n: scene.n }; }, a = take(0), b = take(1e-9); long++; if (a.n > b.n) cut++;
+      if (!same(a.pic, b.pic)) bad.push(id + ' in slabs is another picture than whole (' + vid + ', facing ' + k + ', ' + z + ' high)'); if (!same(a.got, b.got)) bad.push(id + ' in slabs is lit another way than whole (' + vid + ', facing ' + k + ')');
+    } } delete E.SHAPES.longLamp; if (!(cut > 200 && long > cut)) bad.push('of ' + long + ' long shapes ' + cut + ' were drawn in slabs'); game.setView('threequarter'); game.focus(240, 240, 0);
     // 300 shapes in view: the first frame (every picture made), the steady frames, the cache
     scene = 'room'; game.focus(240, 220, 0); game.setZoom && game.setZoom(.5);
     let t = performance.now(); shot(); const first = performance.now() - t;
     for (let i = 0; i < 5; i++) shot(); t = performance.now(); for (let i = 0; i < 20; i++) shot(); const steady = (performance.now() - t) / 20;
     scene = 'none'; t = performance.now(); for (let i = 0; i < 20; i++) shot(); const empty = (performance.now() - t) / 20;
     game.stop(); cv.remove();
-    return { bad, first, steady, empty, pictures: new Set(room.map(([id, , , o]) => id + ':' + Math.round(o.facing / 6.283 * 32) % 32)).size };
+    return { bad: bad.slice(0, 12), cut, first, steady, empty, pictures: new Set(room.map(([id, , , o]) => id + ':' + Math.round(o.facing / 6.283 * 32) % 32)).size };
   });
   for (const b of r.bad) fail('edges', b);
   if (r.steady - r.empty > 12) fail('speed', '300 shapes in view cost ' + (r.steady - r.empty).toFixed(1) + ' ms a frame (over 12)');
-  if (!r.bad.length) ok('a jar on a table\'s back half draws over it; the outline takes the renderer\'s color; a crystal glows in the dark');
+  if (!r.bad.length) ok('a jar on a table\'s back half draws over it; the outline takes the renderer\'s color; a crystal glows in the dark; ' + r.cut + ' long shapes drawn in slabs, each the picture it is whole');
   console.log('  300 shapes in view (' + r.pictures + ' pictures, the cache holds 800): first frame ' + r.first.toFixed(0) + ' ms, steady ' + r.steady.toFixed(1) + ' ms a frame (' + r.empty.toFixed(1) + ' without them)');
   writeFileSync(join(out, 'speed.json'), JSON.stringify({ pictures: r.pictures, first: +r.first.toFixed(1), steady: +r.steady.toFixed(2), empty: +r.empty.toFixed(2) }, null, 1));
 }

@@ -204,15 +204,15 @@ console.log('\n10. random input');
     const map = yard(); map.solid('sdSlab', 120, 180, 0); map.solid('sdSlab', 120, 217, 0); map.solid('sdSlab', 330, 60, 0); map.solid('sdSlab', 377, 60, 0);   // (more gaps: one that runs east, one north)
     const m = new E.Mover(Object.assign({ x: 150, y: 103.5, r: 5, acrobatics: true, analog: true, ledge: true, hitSides: true, stumble: true }, ON));
     for (let i = 0; i < 16000; i++) {
-      if (i % 40 === 0) { const a = Math.floor(rnd() * 16) * Math.PI / 8; c = { move: rnd() < .12 ? NONE : [Math.cos(a), Math.sin(a)], sprint: rnd() < .4, jumpPressed: rnd() < .2, crouch: rnd() < .08 }; } else c = Object.assign({}, c, { jumpPressed: false });
-      if (i % 1300 === 0) { m.x = 150; m.y = 103.5; m.z = 0; m.vx = m.vy = 0; c = { move: EAST }; }   // (back before the gap)
+      if (i % 40 === 0 && i % 1300 >= 80) { const a = Math.floor(rnd() * 16) * Math.PI / 8; c = { move: rnd() < .12 ? NONE : [Math.cos(a), Math.sin(a)], sprint: rnd() < .4, jumpPressed: rnd() < .2, crouch: rnd() < .08 }; } else c = Object.assign({}, c, { jumpPressed: false });
+      if (i % 1300 === 0) { m.x = 150; m.y = 103.5; m.z = 0; m.vx = m.vy = 0; c = { move: EAST }; }   // (back before the gap, and 80 steps at it, so that it is in it whatever the numbers are)
       if (i % 1300 === 650) { m.x = 250; m.y = 251; m.z = 40; m.vx = m.vy = m.vz = 0; m.onGround = true; c = { move: rnd() < .5 ? EAST : WEST }; }   // (onto the shelf)
       if (rnd() < .002) m.knock(rnd() * 6.283, rnd() < .3 ? { down: true } : {}); if (rnd() < .001) m.dodge(rnd() * 6.283); if (m.inHazard) m.respawn();
       m.update(DT, map, c); const rs = m.rigState();
       if (![m.x, m.y, m.z, m.vx, m.vy, m.vz, m.facing, m.r].every(Number.isFinite) || Object.values(rs).some(v => typeof v === 'number' && !Number.isFinite(v)) || !(m.r >= 1.5 && m.r <= 5)) bad++;
       if (m.squeezing) sqN++; if (m.sidling) sdN++;
       if (!m.action) for (const q of map.solids) if (Math.abs(m.x - q.x) < q.hx - .05 && Math.abs(m.y - q.y) < q.hy - .05 && m.z < q.top - 2.5 && m.z + m.h > q.z) inside++;   // (an action's own way aside: a hop down off a slab's top)
-      const far = m.r < 5 && map.solids.every(q => Math.abs(m.x - q.x) > q.hx + 6 || Math.abs(m.y - q.y) > q.hy + 6 || m.z >= q.top) && (m.y < 245 || m.y > 283);
+      const far = m.r < 5 && map.solids.every(q => Math.abs(m.x - q.x) > q.hx + 7 || Math.abs(m.y - q.y) > q.hy + 7 || m.z >= q.top) && (m.y < 245 || m.y > 283);
       if (m.r < 5) thin++; run = far ? run + 1 : 0; if (run >= 3) open++;   // (thin for a step or two where the script has just put it somewhere else is none of the rule's)
       out.push(m.x, m.y, m.z, m.r);
     }

@@ -160,6 +160,6 @@ A generator seeds its noise from its params (`E.rng(seed)`), never `Math.random`
 ## Limits
 
 - Still objects. Lids that open, swinging signs and held weapons are code (or props) for now.
-- A shape sorts by one point, as props do; a long one (a bed, a cart) may cross a body walking right beside it.
+- A shape sorts by one point, as props do; a long one (a bed, a cart) may cross a body walking right beside it. Made solid (`map.solid`) and drawn with the solid's own `o`, it sorts all along itself.
 - Collision is the footprint's box, turned with the shape, and the bounds' height: a table is solid under its top too.
 - Bigger than about 240 pixels on screen, a shape skips the actors' effects (flash, x-ray).

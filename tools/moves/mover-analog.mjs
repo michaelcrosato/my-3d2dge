@@ -4,7 +4,7 @@
 //   2. its speed follows the stick from a creep to run and the trigger on to sprintSpeed, from an intent and from an input
 //   3. weight: it gathers speed and brakes within analogAccel and analogBrake, leaning into it and back against it
 //   4. turns: at a run an arc, banked to the side it turns to; from a stand on the spot
-//   5. the skid: a run thrown the other way brakes along its slide, then goes back
+//   5. the skid: a run thrown the other way brakes along its slide, then goes back; and turned back along a wall, at any pace
 //   6. the lock: its face stays on the thing whichever way it goes, slower backward, sword ready
 //   7. out of a roll running; a jump onto a low step as it runs, and off a drop its jump lands unhurt
 //   8. hurt, wading, crawling and out of breath: each slower by what the manual says, with no sprint, and said to the rig
@@ -95,6 +95,9 @@ console.log('\nThe analog body and the natural gait (engine/my-3d2dge.js, sectio
   run(m, 200, { move: [-1, 0] }, { each: (i, m, rs) => { if (m.skidding) { sk++; if (rs.skid) told++; steered = Math.max(steered, Math.abs(m.vy)); } far = Math.max(far, m.x - x0); if (!back && m.vx < -60) back = (i + 1) * DT; } });
   check('thrown the other way at a run, its feet brake along its slide, its rig told, and it runs back', sk > 15 && sk < 60 && told === sk && steered < .5 && far > 6 && far < 20 && back > .25 && back < .7 && near(m.vx, -85, .2), `${f2(sk * DT)} s and ${f1(far)} units of skid, back at 60 after ${f2(back)} s`);
   const slow = run(bodyOf(), 240, { move: [.4, 0] }); let s2 = 0; run(slow, 100, { move: [-.4, 0] }, { each: (i, m) => { if (m.skidding) s2++; } }); check('at a walk it just turns round', s2 === 0);
+  // along a wall, pushing into it: the stick turned back at any pace, off a little or a lot, and half a second on it goes the new way (it slid on the old one at 35 a second, for as long as the wall ran)
+  const WALL = mapOf(field(0, ...Array(10).fill('#'.repeat(W)))), left = []; for (const k of [.3, .45, .6, .8, 1]) for (const into of [0, .1, .34, .7]) { const w = bodyOf({ y: 166 }); run(w, 120, { move: [k * .9, -k * .3] }, { map: WALL }); const on = w.hitWall; run(w, 60, { move: [-Math.cos(into), -Math.sin(into)] }, { map: WALL }); left.push([on, w.vx]); }
+  check('turned back along a wall it goes the new way at once, whatever its pace was', left.every(([on, v]) => on && v < -30), `${left.filter(([, v]) => v < -30).length} of ${left.length}, the slowest at ${f1(Math.max(...left.map(l => l[1])))}`);
 }
 
 // --- 6. the lock ---
