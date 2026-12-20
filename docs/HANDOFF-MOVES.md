@@ -1124,6 +1124,10 @@ room, a ceiling that stops a jump.
   two more lines.
 - **E6. Treading water** (all four): still in deep water, upright, the arms sculling wide (it reads from above), the legs
   kicking under. (Today it lies level and still.)
+  *Built (Progress):* still in deep water he comes up out of the stroke by himself: upright, the surface at his chest with a line of foam round it, the arms sculling on it 1.7 to 2.5 arms' lengths apart, the legs kicking in turn, faint under it. He stands up below a twelfth of his quickest and
+  lies down again from a seventh, through one spring that a change of mind half way turns back, so a tapped stick only leans him: down in .4 s, up in .7 s from full speed. It is the level swim's own pose (`TREAD`, section 16c), not an entry over it, so a hit, a load, a gesture and the head lie on it as they
+  did. A plunge and a break of the surface end in it where he stays, he goes under out of it, and at a bank his hands stay clear as his head does. Between the two no joint goes more than 1 unit in a step of 1/120 s, whenever in the sweep he goes or stops. The side views' body, held up at the surface, hangs upright there
+  too (it says `swimPitch`). The classic style, which draws no water over a body, keeps the level swim. `tools/moves/over-under.mjs` (21 of its checks fail without it; and the suite can fail in `moves-test` now, where its `process.exitCode` was not heard).
 - **E7. Climbing out, in full** (all four: Wind Waker): hands on the bank, the chest over, a knee up, standing or running
   on: the pose of A4's climb, its hands on contacts.
   *Built (Progress):* it wanted no new pose: the ladder's top (`overTop`) serves, once the rule says where the edge is (`lipX`). A move of the body may say words with the switch on alone (`framed` in what its `at` gives back: section 17b), so every climb up over a ledge has it, in
@@ -1898,7 +1902,7 @@ has to say, the game does), P reads them.
 | `overTop` | 0 to 1 | going over a ladder's top, or coming down from it: 0 on the rungs, 1 standing on the top | E4 |
 | `ladder` | world units | with `rungs` or `overTop`: how far ahead of its middle the ladder stands (`hangZ` beside `rungs`: the ladder's top over its feet) | E4 |
 | `plunge` | `'feet'`, `'dive'`, `'flop'` | how it goes into the water, until it swims | E5 |
-| `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points. Never exactly 0 (0 is not sent): level is .0001. The side views' body says it with `frame` | E8 |
+| `swimPitch` | radians above level | under water (`swim` with no `afloat`): the way its body points. Never exactly 0 (0 is not sent): level is .0001. The side views' body says it with `frame`, and still at the surface too | E8 |
 | `surface` | 1, dying away in .45 s | it has come up from under the water (the side views' body, with `frame`: or leapt out of it) | E8 |
 | `lipX` | world units, never 0 | with `overTop`, going up over a lip and not a ladder's top: how far ahead of its middle the edge is (behind it: below 0); with `frame` | E7 |
 | `atWall` | true | a wall has stopped it in this step, so no stop throws its chest on into the stone (section 11k); both bodies say it, with `frame` | D2 |
@@ -2037,6 +2041,8 @@ on. The table under the lists is what was there before the work was shared out.
   into the yard's hill: `yardGround` lets the ground go to 32 from his height on a slope (the steep ramp's whole height), and the side course's figure is told its `ground`. The bench has three more reactions (`reactSlope`, `reactStart`, `reactStop`).
 - E8's pose, E7, E1 and the pose of D6's `duck`: #470. The switch: none for `swimPitch` and `surface` in the ground views; `frame` for the rest. For TM: lines of it stand in 16b, 16c, 17b, 17c, 17i, 17j (`_lgAir`'s tests are split so that a jump can ask them ahead) and 19i, and the Mover's plain steering is a method now (`_steer`, section 17), so that the look ahead flies by it; a move of the
   body may give `framed: {...}` beside `state`. For IY: all of it shows at the stations there are (`dive`, `bank`, `grip`, `beams`); the bench has two more actions (`swimPitch`, `surface`).
+- E6, treading water: #PRE6. The switch: `frame`. No new word: the figure goes by `swim`, `afloat` and how fast it goes (`stroke`, or `vx` and `vy`). For TM: three lines of it stand in 16b (the side views' body, still at the surface, says `swimPitch`), the pose in 16c, its drawing in 17i. A body that is to float dead needs
+  a word of its own before a game of drowned men turns the switch on (Emberdeep says `swim`, `afloat`, `stroke: 0` for one): it would tread water. For IY: it shows at `dive` and `bank`, with the stick let go.
 - B11, what a body is (section 11m): #479. `mass`, `size` and `moves` on both bodies, and `can(name)`: no switch, each is as it was until it is said. For TM: lines of it stand in 16b to 16d, 16f, 16h, 17 to 17c, 17e, 17f, 17h to 17j, 17l to 17p, 17s, 17u, 19b, 19d, 19f, 19h, 19l, 19n, 19o, 19q, 19s to 19v, 19x to 19z and 24. What a new
   move's legs do in a time of its own takes `* (this._mk || 1)` where its option is left out, and an entry of `E.ACTIONS` says `legs: true`; a length of its arms or legs takes `* (this._su || 1)`; the switch of a new move goes into `MOVER_MOVES` (17c) or `PLAT_MOVES` (16b), and
   `play` may answer null for a body that has not the move. For IY: three lines give the yard's bodies and the side course's what their character says (`const C = characterOf(PGH);`, then `m.mass = C.mass; m.moves = C.moves;` in `makeMover`, and
