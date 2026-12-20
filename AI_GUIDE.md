@@ -36,7 +36,7 @@ The engine's defaults reach SNES quality by themselves; games reach the PS1/N64 
 - *Units that merge.* Units a genre keeps small (tactics, strategy, a crowd) must read apart where they overlap:
   draw them as rigs through `r.actor`, which outlines each (`r.outline`), or as sprites with `{ outline: true }` (a sprite has no outline by default), and give each side its own palette.
 - *Empty fields.* Open ground (a track's infield, an overworld, the land round a pitch) is dressed like a room: stripes or a texture on the field, rows of trees and props past its edges, a backdrop over its horizon.
-- *Weak hits.* Every hit gets hit-stop (`game.freeze(.04-.08)`), shake, sparks and a sound.
+- *Weak hits.* Every hit gets hit-stop (`game.freeze(.06)`, .04 to .08 s), shake, sparks and a sound.
   Every death and explosion gets `particles.explosion(x, y, z, size)` and, for big ones, `game.flash`.
   Pickups get `particles.glints`.
 - *NES typography.* Use the default 5x7 font with a drop shadow for HUD text, `E.ui.box` gradient panels and bars, and `E.font.title` with a 3-4 color gradient and extrusion for logos.

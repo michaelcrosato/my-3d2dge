@@ -105,7 +105,7 @@ console.log('5. split screen');
 {
   const { page, ctx, errors } = await open('?two=1&split=2');
   await hold(page, 'KeyD', 500); await hold(page, 'ArrowDown', 400); await wait(400);
-  const v = await page.evaluate(() => { const g = window.__fx.game, r = g.r; return g.viewports.map((v, i) => { const h = window.__fx.heroes[i], [x, y] = g.view.p(h.x, h.y, 16); return { box: [v.x, v.y, v.w, v.h], at: [Math.round(x - v.cam.x), Math.round(y - v.cam.y)] }; }); });
+  const v = await page.evaluate(() => { const g = window.__fx.game; return g.viewports.map((v, i) => { const h = window.__fx.heroes[i], [x, y] = g.view.p(h.x, h.y, 16); return { box: [v.x, v.y, v.w, v.h], at: [Math.round(x - v.cam.x), Math.round(y - v.cam.y)] }; }); });
   await page.screenshot({ path: resolve(out, 'split-2.png') });
   const mid = q => Math.abs(q.at[0] - q.box[2] / 2) < 12 && Math.abs(q.at[1] - q.box[3] / 2) < 12;
   check('two viewports side by side, each its hero in the middle of its own half', v.length === 2 && v[0].box[0] === 0 && v[1].box[0] > v[0].box[2] && mid(v[0]) && mid(v[1]) && !errors.length, JSON.stringify(v));

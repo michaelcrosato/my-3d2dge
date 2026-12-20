@@ -201,7 +201,7 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   const texts = list.map(([id, f]) => [id, prepare(read(root, f), ids, id)]);
   // the shared parts: a script body of SHARE characters or more that two pages or more carry
   const seen = new Map();
-  for (const [id, s] of texts) scripts(s, (a, b, c) => { if (b.length >= SHARE) { const h = hash(b); seen.set(h, { body: b, n: (seen.has(h) ? seen.get(h).n : 0) + 1 }); } return a + b + c; });
+  for (const [, s] of texts) scripts(s, (a, b, c) => { if (b.length >= SHARE) { const h = hash(b); seen.set(h, { body: b, n: (seen.has(h) ? seen.get(h).n : 0) + 1 }); } return a + b + c; });
   const shared = new Map([...seen].filter(([, v]) => v.n > 1));
   const esc = s => s.replace(/<(?=!--|\/?script)/gi, ESC);
   let body = '';

@@ -251,7 +251,6 @@ class DanRig {
     // the tail: five segments down to the floor, swaying against the hips; low it streams back, reared it props, it
     // lifts as a counterweight over an impaling blow, and it trails wide behind a turn or the whirl
     const sway = (1 + run) * live, root = V.add(J.hipC, [-3, 0, -.5]), drag = clamp(this.turn * .07 + this.spinV * .05, -1.1, 1.1) * live;
-    J.tail0 = root;
     for (let i = 1; i <= 5; i++) {
       const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5 + Math.sin(t * 9 - i * .8) * i * .6 * te + .42 * i * i * sit + Math.sin(kick * .8 - i * .9) * i * .95 * swim, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));   // (seated, curled round to one side; at a drop, lashing; afloat, sculling)
       const p = [root[0] - i * (3.1 + .5 * low) * (1 - .3 * sit), root[1] + lat, lerp(Math.max(1, root[2] - drop), root[2] - .3 - i * .7, swim)];
@@ -311,7 +310,7 @@ class DanRig {
       }, wet);
     }
     // the abdomen and the egg sacs on each hip (the ripe ones swell and glow)
-    const hipC = J.hipC, shC = J.shC, A0 = S(hipC);
+    const hipC = J.hipC, shC = J.shC;
     cap(V.add(hipC, [-1.8, 0, -.5]), V.add(hipC, [.9, 0, .5]), 3.2, 3.5, un);
     const ripe = this.ripe;
     for (let i = 0; i < DAN_SACS; i++) {

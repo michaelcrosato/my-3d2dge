@@ -782,7 +782,7 @@ const SHOOT = (() => {
       const p = s.ship, x0 = s.x, top = -Y0 - 2, bot = BAND + Y0 + 2;
       r.sky(['#05040e', '#0c0a24', '#1a1238', '#2a1840']);
       r.decal(g => {   // far stars (two speeds), a nebula band, then the rock: strata, crystal glints, lava on the peaks
-        const [ox, oy] = r.w(x0, 0);
+        const [, oy] = r.w(x0, 0);
         for (let i = 0; i < 90; i++) { const k = i % 3 ? .15 : .35, sx = ((i * 97 - x0 * k) % w + w) % w, sy = (i * 61) % (h + 20) - 10; px.dot(g, sx, sy, i % 7 ? '#6a6aa0' : '#ffffff'); }
         for (let i = 0; i < 6; i++) glow(g, ((i * 140 - x0 * .08) % (w + 200) + w + 200) % (w + 200) - 100, oy + 60 + (i % 3) * 50, 50 + (i % 2) * 20, i % 2 ? '#6a3aa0' : '#2a4a9a', .2);
         for (let sx = 0; sx < w; sx += 2) {

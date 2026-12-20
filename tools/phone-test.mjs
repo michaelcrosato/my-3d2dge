@@ -159,7 +159,7 @@ if (want('pacing')) {
   // the scene's own may not on a slow machine (8 to 16 ms on a 4-core cloud box), where busy frames from the start read
   // 60 Hz but for timers that happen to fire early (a 10 ms frame from the first refresh is checked on 4c's virtual clock)
   const run = (ms, pace) => ev(page, ([ms, pace]) => new Promise(res => {
-    const g = window.__game.game, d0 = g.__d0 || (g.__d0 = g.scene.draw); g.o.pace = pace;
+    const g = window.__game.game; g.o.pace = pace;
     g.scene.draw = ms ? r => { const t = performance.now() + ms; while (performance.now() < t); } : () => {};
     const f0 = g.__f0 || (g.__f0 = g._frame.bind(g)), gaps = []; let last = 0;
     g._frame = () => { const now = performance.now(); if (last) gaps.push(now - last); last = now; f0(); };

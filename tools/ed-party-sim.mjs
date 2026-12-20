@@ -352,7 +352,7 @@ async function rules() {
 
   // what a party makes of a monster, of the attackers at once and of a kill's experience
   clear(); const alone1 = X.spawnMonster('husk', A.x, A.y, { instant: true }).maxHp, at1 = Y.AI.maxAttackers();
-  const B = hands(Y.add({ character: 'codex' })), C = hands(Y.add({ character: 'dan' }));
+  const B = hands(Y.add({ character: 'codex' })); hands(Y.add({ character: 'dan' }));
   const three = X.spawnMonster('husk', A.x, A.y, { instant: true }).maxHp, at3 = Y.AI.maxAttackers(); Y.remove(2); const two = X.spawnMonster('husk', A.x, A.y, { instant: true }).maxHp;
   ok(Math.abs(two / alone1 - (1 + T.coopLife)) < .06 && Math.abs(three / alone1 - (1 + 2 * T.coopLife)) < .06, `a monster's life for one, two and three heroes: ${alone1}, ${two}, ${three} (coopLife ${T.coopLife})`);
   ok(at3 === Math.round(at1 * (1 + 2 * T.coopTokens)), `the attackers at once for one and for three: ${at1} and ${at3}`);

@@ -65,11 +65,11 @@ const bar = $('bar');
 const seg = (label, key, opts, after) => {
   const box = document.createElement('div'); box.className = 'seg'; box.innerHTML = '<span>' + label + '</span>';
   for (const [v, t] of opts) { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.setAttribute('aria-pressed', String(S[key] === v)); b.onclick = () => { S[key] = v; for (const x of box.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); (after || build)(); }; box.appendChild(b); }
-  bar.appendChild(box); return box;
+  bar.appendChild(box);
 };
 const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Search: tavern table, red potion, bricks'; search.value = S.q; search.oninput = () => { S.q = search.value; build(); }; bar.appendChild(search);
 const count = k => entries.filter(x => x.kind === k).length;
-const kinds = seg('', 'kind', [['shapes', 'Shapes ' + count('shapes')], ['materials', 'Materials ' + count('materials')], ['sprites', 'Sprites ' + count('sprites')]]);
+seg('', 'kind', [['shapes', 'Shapes ' + count('shapes')], ['materials', 'Materials ' + count('materials')], ['sprites', 'Sprites ' + count('sprites')]]);
 const setSel = document.createElement('select'); setSel.innerHTML = '<option value="all">Every set</option><option value="core">The core library</option>' + SETS.map(s => `<option value="${s.set}">${s.set}</option>`).join(''); setSel.value = S.set; setSel.onchange = () => { S.set = setSel.value; build(); }; bar.appendChild(setSel);
 seg('View', 'view', VIEWS, () => { build(); stage(); });
 const turn = document.createElement('div'); turn.className = 'seg'; turn.innerHTML = '<span>Turn</span>';

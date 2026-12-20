@@ -584,7 +584,7 @@ const WLD_DECO = {
         bx(-2.4, -1.8, 7.5, 2.4, 1.8, 11, ir.sh, ir.deep); // the waist
         bx(-7, -1.6, 12.5, -5.5, 1.6, 15, ir.lt, ir.sh);   // the heel
         bx(-5.5, -2.6, 11, 5, 2.6, 15, ir.lt, ir.base);    // the face
-        const h0 = r.w(t.x + 5 * A[0], t.y + 5 * A[1], 15), h1 = r.w(t.x + 10.5 * A[0], t.y + 10.5 * A[1], 14.2), h2 = r.w(t.x + 5 * A[0], t.y + 5 * A[1], 11.5), hs = r.w(t.x + 5 * A[0] + 2.6 * B[0], t.y + 5 * A[1] + 2.6 * B[1], 15), hn = r.w(t.x + 5 * A[0] - 2.6 * B[0], t.y + 5 * A[1] - 2.6 * B[1], 15);
+        const h1 = r.w(t.x + 10.5 * A[0], t.y + 10.5 * A[1], 14.2), h2 = r.w(t.x + 5 * A[0], t.y + 5 * A[1], 11.5), hs = r.w(t.x + 5 * A[0] + 2.6 * B[0], t.y + 5 * A[1] + 2.6 * B[1], 15), hn = r.w(t.x + 5 * A[0] - 2.6 * B[0], t.y + 5 * A[1] - 2.6 * B[1], 15);
         px.poly(g, [hn, h1, hs], ir.lt); px.poly(g, [hs, h1, h2], ir.base); px.line(g, hn[0], hn[1], h1[0], h1[1], ir.hi);
       });
       r.queue(t.x, t.y, 15, g => { const k = .6 + .4 * Math.sin(t.t * 3) + (t.hit || 0) * 2; px.glow(g, 1); r.box(g, t.x - 2.6 * A[0] - .9 * B[0], t.y - 2.6 * A[1] - .9 * B[1], 15, t.x + 2.6 * A[0] + .9 * B[0], t.y + 2.6 * A[1] + .9 * B[1], 16.4, k > 1 ? '#fff0b0' : '#ffb040', '#ff6a2a'); }, { emissive: true, bias: .002 });

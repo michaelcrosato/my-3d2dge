@@ -170,7 +170,7 @@ function MON_blinkStep(m, dt) {
 function MON_raise(kind, x, y, owner) {
   const id = REG.archetypes[kind] ? kind : 'skeleton', s = spawnMonster(id, x, y, { instant: true, level: owner ? owner.level : undefined });
   if (!s) return null;
-  s.ai.aware = true; s.MON_rise = { t: 0, dur: 1.6 }; s.MON_owner = owner || null; s.xp *= .5; s.noLoot = Math.random() < .75; s.cool = .6;
+  s.ai.aware = true; s.MON_rise = { t: 0, dur: 1.6 }; s.xp *= .5; s.noLoot = Math.random() < .75; s.cool = .6;
   { const t = AI.target(s); if (t) s.facing = angTo(s, t); }
   if (s.rig) { s.rig.downW = 1; s.rig.update(0, { x: s.x, y: s.y, facing: s.facing, down: 1 }); }
   s.rigState = { down: 1, hurt: false, expr: null }; s.stunT = 1.6;
@@ -844,7 +844,7 @@ def('archetypes', 'imp', { name: TX('monster.imp.name'), tags: ['demon', 'ranged
   post(m, r) {   // the fireball forming over its head
     const c = m.alive && m.ai.cast; if (!c) return;
     const u = clamp(c.t / .6, 0, 1), e = EL(m.el === 'phys' ? 'fire' : m.el), z = m.z + (16 + 4 * u) * m.scale;
-    r.queue(m.x, m.y, z, g => { const [x, y] = r.w(m.x, m.y, z), zm = r.view.zoom || 1, s = (1 + u * 1.4) * zm, fl = Math.sin(game.time * 40) * .4; px.glow(g, 1); r.glowDisc(g, x, y, (3 + 2.5 * u) * zm, e.glow, .45); px.disc(g, x, y, (.9 + .9 * u) * zm + fl, e.color); px.disc(g, x - .5, y - .5, (.5 + .5 * u) * zm, e.light); if (u > .5) px.dot(g, x - 1, y - 1, '#ffffff'); }, { emissive: foeGlowSeen(m.x, m.y, z), bias: .4 });
+    r.queue(m.x, m.y, z, g => { const [x, y] = r.w(m.x, m.y, z), zm = r.view.zoom || 1, fl = Math.sin(game.time * 40) * .4; px.glow(g, 1); r.glowDisc(g, x, y, (3 + 2.5 * u) * zm, e.glow, .45); px.disc(g, x, y, (.9 + .9 * u) * zm + fl, e.color); px.disc(g, x - .5, y - .5, (.5 + .5 * u) * zm, e.light); if (u > .5) px.dot(g, x - 1, y - 1, '#ffffff'); }, { emissive: foeGlowSeen(m.x, m.y, z), bias: .4 });
     L.add(m.x, m.y, z, 30 + 30 * u, .9, { color: e.glow });
   } });
 

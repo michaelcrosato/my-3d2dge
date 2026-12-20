@@ -36,7 +36,7 @@ menu. Gamepad buttons are named by position, with the Xbox symbol (`input.label`
 | pause | Escape, P | Start | START, the corner's menu | all (pausable scenes) |
 | confirm | Enter, Space, J, Z | A (south) | a tap on a menu | all (menus) |
 | cancel | Escape, Backspace, X, K | B (east) | the menu's Back | all (menus) |
-| attack | J, X, left click | A, RT (DEFAULT); X (PLATFORMER, THIRDPERSON) | a scene's button | DEFAULT, PLATFORMER, THIRDPERSON |
+| attack | J, left click; X (DEFAULT, PLATFORMER) | A, RT (DEFAULT); X (PLATFORMER, THIRDPERSON) | a scene's button | DEFAULT, PLATFORMER, THIRDPERSON |
 | dash | Space, Shift, K (DEFAULT); Shift, C, L (PLATFORMER) | B, LT (DEFAULT); B, RB (PLATFORMER) | a scene's button | DEFAULT, PLATFORMER |
 | skill | L, E, right click (DEFAULT); E, V, right click | X, RB (DEFAULT); Y | a scene's button | DEFAULT, PLATFORMER |
 | jump | Z (DEFAULT); Space, Z, K | Y (DEFAULT); A | a scene's button | DEFAULT, PLATFORMER, THIRDPERSON (Space) |

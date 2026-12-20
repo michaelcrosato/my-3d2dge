@@ -123,7 +123,7 @@ function shoot(S, name) {
 const shots = picks.map(([S, n]) => shoot(S, n));
 
 /* ---- the words ---- */
-const pad = (rows, k) => Math.max(k.length, ...rows.map(r => String(r[k] || '').length)) + 2, q = n => /^[A-Za-z0-9_]+$/.test(n) ? n : '"' + n + '"';
+const pad = (rows, k) => Math.max(k.length, ...rows.map(r => String(r[k] || '').length)) + 2;
 for (const s of shots) {
   const c = s.c, end = Math.hypot(...s.travel), tags = Array.isArray(c.tags) ? c.tags.join(' ') : c.tags || '';
   const goes = s.far <= .5 ? 'stays in place' : end > s.far * .9 ? `travels ${end.toFixed(1)} world units (rig.clips.moved)` : `travels ${s.far.toFixed(1)} world units out and ends ${end.toFixed(1)} from its start (rig.clips.moved)`;
