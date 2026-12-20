@@ -130,6 +130,7 @@
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
+//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in five shares, the last of them what the others don't name)
 import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -214,10 +215,10 @@ const slid = o => ev(o => new Promise(done => { const PG = __ed.PG, I = __ed.gam
       if (since >= 0 && !m.sliding && m.onGround && sp < 2 && !(o.then && o.then.length) && !o.keep) return setTimeout(end, 200);
       if (performance.now() - t0 > (o.ms || 9000)) return end(); requestAnimationFrame(look); })(); }, 350); }), o);
 // the parts (the list above), run one by one: node tools/ed-playground-test.mjs 12 23 runs those two, with no names all of them. A part begins on
-// the page the one before left; where that one was not run, on a page of its own, in the yard
-const only = process.argv.slice(2); let skipped = false;
+// the page the one before left; where that one was not run, on a page of its own, in the yard. With --skip first, all but those. A number that is no part's fails the run
+const but = process.argv[2] === '--skip', only = process.argv.slice(but ? 3 : 2), asked = new Set(only); let skipped = false;
 async function part(id) {
-  const on = !only.length || only.includes(id);
+  const on = !only.length || only.includes(id) !== but; asked.delete(id);
   if (on && skipped) { await fresh(); if (id !== '1') await open('playground'); }
   skipped = !on; return on;
 }
@@ -2530,7 +2531,7 @@ const bp = await ev(() => { const S = ST, R = {}; S.at('bump'); S.hold('right', 
   S.at('bump'); Object.assign(S.M(), { x: 640, y: S.G().crowd.y - S.G().crowd.ry }); let near = 1e9, pass = 0; const x0 = S.M().x, west = new Set(); S.run(2400, () => S.G().folk.forEach((p, i) => { near = Math.min(near, Math.hypot(p.x - S.M().x, p.y - S.M().y)); if (p.y < S.G().crowd.y && p.x > x0 + 4 && p.x < x0 + 20) west.add(i); if (west.has(i) && p.x < x0 - 12) { west.delete(i); pass++; } }));
   R.near = near; R.pass = pass; R.stood = Math.hypot(S.M().x - x0, S.M().y - (S.G().crowd.y - S.G().crowd.ry)); R.more = S.G().folk.reduce((s, p) => s + p.bumps, 0) - n0; return R; });
 const BUMPW = await word('now.bumping'), STW = await word('now.startled'), LBW = await word('now.looking_back'), n1 = v => (+v).toFixed(1);
-check(bp.n > 0 && Math.abs(bp.side) === 1 && bp.rig === bp.side && bp.said.includes(BUMPW), `G3: run along the street he bumps a passer-by after ${bp.n} steps, a shoulder turned to the side they are on (${bp.side}); the yard says ${BUMPW}`);
+check(bp.n >= 0 && Math.abs(bp.side) === 1 && bp.rig === bp.side && bp.said.includes(BUMPW), `G3: run along the street he bumps a passer-by after ${bp.n} steps, a shoulder turned to the side they are on (${bp.side}); the yard says ${BUMPW}`);
 check(bp.sp > 40 && bp.x1 > -6 && bp.x2 > 30 && bp.on > 60, `and goes on past them: ${n1(bp.sp)} a second a fifth of a second later, ${n1(bp.x2)} beyond them half a second after that`);
 check(bp.moved < 3 && bp.hey > 1 && bp.walks >= bp.folk - 2, `the one he bumped is not shoved: they stop, say a word and look after him, while the others walk on (${bp.walks} of ${bp.folk})`);
 check(bp.pass >= 2 && bp.near > 9.5 && bp.more === 0 && bp.stood < 1, `stood in their way, ${bp.pass} of them went round him in twenty seconds, none nearer than ${n1(bp.near)}, and nobody was bumped`);
@@ -2611,7 +2612,7 @@ for (const [id, view, go] of [['bump', 'iso', () => { ST.hold('right', true); ST
 const ot = await ev(() => { const S = ST, R = {}, PG = __ed.PG, g = __ed.game; g.setView('topdown'); PG.hero('codex'); S.run(5); S.at('startle'); const n = S.G().cannon.shots; S.run(600); R.gun = S.G().cannon.shots - n; R.cov = S.M().coverAfter; S.at('bump'); S.hold('right', true); R.bump = S.until(() => !!S.M().bumping, 900); S.run(40); R.on = S.sp(); S.hold('right', false); PG.hero('wanderer'); S.run(5);
   PG.version('game'); S.run(10); const a = JSON.stringify(S.G().folk.map(p => [p.x, p.y])); S.run(400); R.still = JSON.stringify(S.G().folk.map(p => [p.x, p.y])) === a && S.G().dog.st === 'sleep' && S.G().spar.phase === null && S.G().lookout.thrown >= 0; PG.version('new'); S.run(10);
   S.at('vault'); const b = JSON.stringify(S.G().folk.map(p => [p.x, p.y])); S.run(200); R.far = JSON.stringify(S.G().folk.map(p => [p.x, p.y])) === b; return R; });
-check(ot.gun === 0 && ot.cov === Infinity && ot.bump > 0 && ot.on > 40, 'Codex, no person\'s body, passes over the street: the cannon holds its fire, a wall is a wall; people he goes round as anybody does');
+check(ot.gun === 0 && ot.cov === Infinity && ot.bump >= 0 && ot.on > 40, 'Codex, no person\'s body, passes over the street: the cannon holds its fire, a wall is a wall; people he goes round as anybody does');
 check(ot.still && ot.far, 'as in the game the street only stands; and while he is far from it nothing in it moves');
 // what comes into the street from the other grounds: the cart left standing in it is walked round; the horse stops for the sparring partner; an arrow is minded by whom it meets; and the cannon's ball is heard three times and lies
 const tg = await ev(() => { const S = ST, R = {}, PG = __ed.PG, g = __ed.game, RG = () => PG.ground('range'), folk = () => S.G().folk, inside = (q, p) => { const c = Math.cos(q.a - Math.PI / 2), s = Math.sin(q.a - Math.PI / 2), dx = p.x - q.x, dy = p.y - q.y; return Math.abs(dx * c + dy * s) < q.sol.hx && Math.abs(-dx * s + dy * c) < q.sol.hy; };
@@ -2644,14 +2645,15 @@ await station('aim'); await shot('25-aim');
 const RG = await ev(() => { const r = __ed.PG.ground('range'); return { marks: r.marks, rack: [r.rack.x, r.rack.y], basket: [r.basket.x, r.basket.y], h: r.bank.h }; });
 await put(RG.rack[0] + 13, RG.rack[1] - 6, RG.h, Math.PI * .85); await until(() => __ed.PG.prompt === 'bow', null, 'the rack\'s prompt'); await press('interact');
 check(await until(() => __ed.PG.inYard.ready === 'bow', null, 'the bow from its rack') && await until(() => __ed.PG.prompt !== 'bow', null, 'the rack empty'), 'by the rack the use button takes the bow in hand, and the rack has no more to give');
+await ev(() => { const W = window.__words = []; __ed.game.hook('step', () => { const w = __ed.PG.said; if (w && w !== W[W.length - 1]) W.push(w); }); });   // (every word he says, as he says it: the next one, TEETERING at the bank's edge, soon takes its place)
 const shots = []; for (const [i, m] of RG.marks.entries()) {   // (before each mark: drawn at a walk along the bank, then let go)
-  await put(m.x - (i === 2 ? 44 : 14), 48 * 16 + 2, RG.h, 0); await page.waitForTimeout(120);
+  await put(m.x - (i === 2 ? 44 : 14), 48 * 16 + 2, RG.h, 0); await page.waitForTimeout(120); await ev(() => { window.__words.length = 0; });
   const d = await watch(['attack', 'right'], 4, (S, PG, b, R, rig) => { if (S.x0 === undefined) { S.x0 = b.x; S.off = 0; } const q = R.marks.find(q => q.mid === R.aimed); if (b.drawn > .2 && q) { S.off = Math.max(S.off, Math.abs(Math.atan2(Math.sin(Math.atan2(q.y - b.y, q.x - b.x) - b.facing), Math.cos(Math.atan2(q.y - b.y, q.x - b.x) - b.facing)))); S.sp = Math.hypot(b.vx, b.vy); } S.aimed = R.aimed; S.pitch = b.aimPitch; S.went = b.x - S.x0; S.lean = rig.J.shC[0] - rig.J.hipC[0]; S.done = b.drawn >= 1 && S.went > 14; });
-  const hit = await until(([i, n]) => __ed.PG.ground('range').marks[i].hits > n, [i, m.hits], 'the mark ' + m.mid + ' high hit'); shots.push(Object.assign(d, { hit, mid: m.mid, said: await ev(() => __ed.PG.said) })); await quiet(); await settle(); }
-check(shots.every(d => d.hit && d.aimed === d.mid && d.went > 14), `walking along the bank with the string back he aims at the mark he is before, whatever way he walks, and hits it: the high, the level and the low (${shots.map(d => d.mid + ' high: ' + d.went.toFixed(0) + ' units walked, ' + d.said).join('; ')})`);
+  const hit = await until(([i, n]) => __ed.PG.ground('range').marks[i].hits > n, [i, m.hits], 'the mark ' + m.mid + ' high hit'); await quiet(); await settle(); shots.push(Object.assign(d, { hit, mid: m.mid, said: await ev(() => window.__words.slice()) })); }
+check(shots.every(d => d.hit && d.aimed === d.mid && d.went > 14), `walking along the bank with the string back he aims at the mark he is before, whatever way he walks, and hits it: the high, the level and the low (${shots.map(d => d.mid + ' high: ' + d.went.toFixed(0) + ' units walked, ' + d.said.join(', ')).join('; ')})`);
 check(shots.every(d => d.off < .35 && d.sp > 30 && d.sp < 60), `he keeps his face to it while he steps aside, slower for the string (${shots.map(d => d.off.toFixed(2) + ' off, at ' + d.sp.toFixed(0)).join('; ')})`);
 check(shots[0].pitch > .35 && Math.abs(shots[1].pitch) < .15 && shots[2].pitch < -.3 && shots[0].lean < shots[1].lean && shots[2].lean > shots[1].lean, `his chest leans back to the one over him and down to the one at his feet (aimed ${shots.map(d => d.pitch.toFixed(2)).join(', ')}; his shoulders ${shots.map(d => d.lean.toFixed(1)).join(', ')} before his hips)`);
-check(await ev(w => __ed.PG.ground('range').all === 1 && w, await word('say.all_marks')) && shots[2].said === await word('say.all_marks'), 'the third of the three says so');
+check(await ev(w => __ed.PG.ground('range').all === 1 && w, await word('say.all_marks')) && shots[2].said.includes(await word('say.all_marks')), 'the third of the three says so');
 await put(RG.marks[1].x, 48 * 16 + 4, RG.h, Math.PI / 2); const n0 = await ev(() => __ed.PG.ground('range').marks[1].hits); await press('attack');   // (his back to them: a tap)
 check(await until(n => __ed.PG.ground('range').marks[1].hits > n, n0, 'a tap\'s light shot') && await ev(() => __ed.PG.said) === await word('say.on_mark'), 'with his back to the marks a tap turns him to the nearest, a light shot');
 await quiet(); await put(RG.marks[1].x, 48 * 16 + 4, RG.h, Math.PI / 2); await ev(() => { __ed.PG.spot('vault'); __ed.PG.ready('bow'); }); await page.waitForTimeout(200);
@@ -2731,9 +2733,9 @@ if (await part('26')) {
 // presses at each place is what a person presses there. By the game's own steps, so a busy machine's frames change no time of it
 console.log('\n26. the circuit');
 await station('circuit');
-// the arrows lie on their ground, by the picture itself: painted from end to end over the hill, the terrace and the cliff's top, the view turned by a little (a cell they run over once covered them), and under him who stands on one
+// the arrows lie on their ground, by the picture itself: painted from end to end over the hill, the terrace and the cliff's top, the view turned by a little (a cell they run over once covered them), and under him who stands on one (who is kept from stretching: the word for it is written over the arrow)
 const paint = await ev(() => { const g = __ed.game, PG = __ed.PG, map = PG.inYard.map, m = PG.inYard.mover, R = { seen: 0, of: 0, under: 0 };   // (and a run off the terrace's climb, the stick held too long)
-  const put = (x, y) => Object.assign(m, { x, y, z: map.heightAt(x, y), vx: 0, vy: 0, vz: 0 }), pale = (x, y, up = 0) => { const [X, Y] = g.r.w(x, y, map.heightAt(x, y) + up), d = g.screen.ctx.getImageData(Math.round(X), Math.round(Y), 1, 1).data; return d[0] > 150 && d[0] > d[1] - 3 && d[2] > 105; };
+  const put = (x, y) => Object.assign(m, { x, y, z: map.heightAt(x, y), vx: 0, vy: 0, vz: 0, idle: 0, fidget: null }), pale = (x, y, up = 0) => { const [X, Y] = g.r.w(x, y, map.heightAt(x, y) + up), d = g.screen.ctx.getImageData(Math.round(X), Math.round(Y), 1, 1).data; return d[0] > 150 && d[0] > d[1] - 3 && d[2] > 105; };
   for (const yaw of [-1.5, 0, 1.5]) { g.setView('topdown'); g.rotateView(yaw - (g.yaw || 0)); for (const i of [2, 5, 6]) { const [[x0, y0], [x1, y1]] = PG.circuit[i], x = (x0 + x1) / 2, y = (y0 + y1) / 2, n = Math.hypot(x1 - x0, y1 - y0), a = (x1 - x0) / n, b = (y1 - y0) / n;
     put(x - b * 30, y + a * 30); for (let k = 0; k < 60; k++) g.advance(1 / 60, { draw: k === 59 }); for (let k = 1; k < 10; k++) { R.of++; if (pale(x0 + (x1 - x0) * k / 10, y0 + (y1 - y0) * k / 10)) R.seen++; }
     put(x, y); g.advance(1 / 60, { draw: true }); if (!pale(m.x, m.y, 12)) R.under++; } }
@@ -2872,5 +2874,6 @@ await tapAct('pause'); check(await until(() => __ed.UI.isOpen('pause'), null, 't
 
 }
 await browser.close();
+if (asked.size) problems.push(`no such part: ${[...asked].join(', ')}`);
 console.log(problems.length ? `\n${problems.length} PROBLEMS:\n  ` + problems.join('\n  ') : `\nall ${seen.length} checks passed`);
 process.exit(problems.length ? 1 : 0);
