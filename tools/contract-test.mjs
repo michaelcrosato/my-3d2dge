@@ -451,6 +451,11 @@ function matrixRig(E) {
   const cl = new EW.Humanoid({ weapon: 'axe', style: 'classic' });
   const dg = new EW.Game({ headless: true, draw: true }); dg.start({ update(dt) { rig.update(dt, { x: 40, y: 40, pose: 'salute' }); cl.update(dt, { x: 80, y: 40 }); }, draw(r) { r.actor(40, 40, 0, (g, ox, oy) => rig.draw(g, ox, oy, r.view)); r.actor(80, 40, 0, (g, ox, oy) => cl.draw(g, ox, oy, r.view)); } }); dg.advance(.5);
   const tip = rig.tip(), hand = rig.hand('R'), L = Math.hypot(tip[0] - hand[0], tip[1] - hand[1], tip[2] - hand[2]);
+  // what play asks a figure for is the body's own, drawn or not, whatever the camera; asked while a frame is drawn, it is where the picture has it
+  { const pts = r => [r.hand('R'), r.hand('L'), r.tip(), r.head()], gap = (a, b) => Math.max(...a.map((p, i) => Math.hypot(...p.map((v, k) => v - b[i][k])))), seen = r => [r.J.handR, r.J.handL].map(p => r.worldOffset(p).map((v, k) => v + [r.x, r.y, r.z][k]));
+    const out = ['side', 'iso', 'threequarter', 'topdown'].flatMap(view => [{}, { point: true }, { pose: 'cast' }].map(act => { const mk = () => new EW.Humanoid({ weapon: 'gun', seed: 5 }), a = mk(), b = mk(); let step = 0, draw = 0, turned = 0, n = 0; const s = t => ({ x: 60, y: 60, facing: t * 2.1, vx: 30, ...act }); let t = 0;
+      const g = new EW.Game({ headless: true, draw: true, view }); g.start({ update(dt) { if (n) step = Math.max(step, gap(pts(a), pts(b))); t += dt; a.update(dt, s(t)); b.update(dt, s(t)); step = Math.max(step, gap(pts(a), pts(b))); n++; }, draw(r) { r.actor(60, 60, 0, (c, ox, oy) => { a.draw(c, ox, oy, r.view); draw = Math.max(draw, act.point || act.pose ? 0 : gap(pts(a).slice(0, 2), seen(a))); turned = Math.max(turned, gap(pts(a), pts(b))); }); } }); for (let i = 0; i < 90; i++) g.advance(1 / 60); return { view, step, draw, turned, n }; }));
+    check('rig.hand(), tip() and head(): in a step the same for a figure that is drawn and one that never is, in every view; while a frame is drawn, where the picture has them', out.every(o => o.n > 60 && o.step === 0 && o.draw < 1e-9) && out.filter(o => o.view === 'side').every(o => o.turned > 2), out.filter(o => o.step || o.draw > 1e-9).slice(0, 3).map(o => JSON.stringify(o)).join(' ') || `turned to the eye by up to ${Math.max(...out.map(o => o.turned)).toFixed(1)} in the picture`); }
   check('a game\'s own weapon, hat and held pose: drawn (HD and classic), its tip at its length, the pose held, no warning', ['axe hd true', 'axe classic true', 'horns function', 'under true', 'over true'].every(k => drew.includes(k)) && Math.abs(L - 9 * rig.o.size) < 1e-6 && rig.J.handR[2] > 15 && !warned.some(w => /weapon|hat/.test(w)), JSON.stringify({ drew: [...new Set(drew)], L, hz: rig.J.handR[2], warned }));
   // a whole-body tilt (a dive) and roll (a cartwheel's lean), about the feet
   const t0 = new H({}), t1 = new H({}); t0.update(1 / 120, { x: 0, y: 0 }); t1.update(1 / 120, { x: 0, y: 0, tilt: Math.PI / 2, roll: 0 });
@@ -633,6 +638,16 @@ function heights(E) {
   check('no ledge on a wall higher than rise', city.ledge({ x: 1.5 * T, y: 1.5 * T, z: 0, r: 5 }, -Math.PI / 2) === null);
   check('no ledge where a drop comes first', city.ledge({ x: 3.6 * T, y: 3.5 * T, z: 40, r: 5 }, 0) === null);
   check('a kerb (rise 2) is no ledge', city.ledge({ x: 8.5 * T, y: 1.5 * T, z: 0, r: 5 }, Math.PI / 2) === null);
+  // with how tall it is (h), what a solid shape holds up over a top, or stands on it, is in its way: standable, ledge, and a Mover's climb
+  {
+    E.SHAPES.ctBeam = { parts: [['box', 'oak', [0, 0, 0], [16, 60, 4]]] };
+    const roof = (...solids) => { const m = new E.TileMap({ rows: ['........', '...AA...', '...AA...', '...AA...', '........'], legend: { A: 1 }, types: { 1: { h: 24 } } }); for (const [z, x] of solids) m.solid('ctBeam', x, 2.5 * T, z); return m; }, low = roof([30, 4 * T]), high = roof([60, 4 * T]), stood = roof([24, 4 * T]);
+    check('standable with h: not under a beam lower than that, nor where a thing stands; without h as ever', !low.standable(4 * T, 2.5 * T, 24, 5, 2, 32) && high.standable(4 * T, 2.5 * T, 24, 5, 2, 32) && low.standable(4 * T, 2.5 * T, 24, 5, 2, 5) && !stood.standable(4 * T, 2.5 * T, 24, 5, 2, 32) && low.standable(4 * T, 2.5 * T, 24, 5));
+    const from = { x: 2.6 * T, y: 2.5 * T, z: 0, r: 5 }, tall = Object.assign({ h: 32 }, from);
+    check('ledge asks for as much room as the body is tall: none under a beam too low, and o.h says it', low.ledge(tall, 0) === null && !!high.ledge(tall, 0) && !!low.ledge(from, 0) && !!low.ledge(tall, 0, { h: 5 }));
+    const climbs = (map, o) => { const m = new E.Mover(Object.assign({ x: from.x, y: from.y, r: 5 }, o)); let act = null; for (let i = 0; i < 60 && !act; i++) { m.update(1 / 120, map, { move: [1, 0], jumpPressed: i === 2 }); act = m.action && m.action.name; } return act; };
+    check('Mover: it does not climb up into a beam; under one it can crawl below (clearance, crawl) it does', climbs(low) === null && climbs(high) === 'climbUp' && climbs(roof([40, 4 * T]), { clearance: true, crawl: true }) === 'climbUp' && climbs(low, { clearance: true, crawl: true }) === null, [climbs(low), climbs(high)].join());
+  }
   // landing: across the street from one roof to the other; a pole in the gap needs a higher arc; a roof too high to reach
   const jumper = { x: 3.5 * T, y: 3.5 * T, z: 40, r: 5 }, J = city.landing(jumper, 0, { min: 20 });
   check('landing across a gap onto the next roof', J && J.z === 40 && J.x >= 6 * T + 5 && city.standable(J.x, J.y, J.z, 5), JSON.stringify(J));
