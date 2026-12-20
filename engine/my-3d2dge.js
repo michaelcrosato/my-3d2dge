@@ -12183,8 +12183,8 @@ Object.assign(Mover.prototype, {
  *                up as the body rises and down at its landing as it falls, looks down a drop it teeters at and at its
  *                feet on a beam, about it while it is left alone, and out at the player while it taps its foot. A
  *                lookAt of the game's wins: hero.rigState({ lookAt: coin })
- *    Sneaking, carrying, a trick, an action, a wall held, a glide and a hit's flinch show none of them, but the head: it
- *    leads a turn and tips in the air while sneaking or carrying too. The edge of a drop is one deeper than dropMin (8).
+ *    Sneaking, carrying, a trick, an action, a wall held, a glide, a seat and a hit's flinch show none of them, but the head:
+ *    it leads a turn and tips in the air while sneaking or carrying too. The edge of a drop is one deeper than dropMin (8).
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the reactions are its poses: a copy without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
@@ -12193,7 +12193,7 @@ Object.assign(Mover.prototype, {
   // each step, once the body has moved: what it is doing besides moving. It reads the step and moves nothing
   _lv(dt, map) {
     const mx = this._lvX || 0, my = this._lvY || 0, ml = Math.hypot(mx, my), moving = ml > .08, g = this.onGround, sp = Math.hypot(this.vx, this.vy);
-    const free = !this.action && this._dw !== 0 && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging && !this.shoving && !this.swinging && !this.onPole && !this.onRail && !this.onLadder;
+    const free = !this.action && this._dw !== 0 && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging && !this.shoving && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.seated;   // (nor on a seat: high in a saddle it stands at no drop, and the ride is not being left alone)
     const hold = (k, on, t) => (this[k] = on ? (this[k] || 0) + dt : 0) > t, min = this.dropMin === undefined ? 8 : this.dropMin;
     const low = (x, y) => !!map && this.z - map.groundAt(x, y, 0, this.z) >= min;   // is (x, y) over a drop from where it stands? (groundAt: what it would stand on there, a solid's top as well as a tile's; heightAt leaves out a solid raised off the floor, as a lift up its shaft, and every spot of it would be an edge)
     /** pushing: the wall face it stands pushing at (map.wall's: its facing is the angle into it), or null (section
@@ -15318,7 +15318,9 @@ ACTIONS.squeeze = { beats: [['on', .2]], stay: true, mask: 'upper', fade: .1, ou
 /* =============================================================================
  * 19s. MOVER COVER  the ground views' body takes cover against a wall and peeks past it. new E.Mover({ cover: true })
  *    has it; without it a wall is a wall.
- *      taking it  on its feet, its hands empty, the stick held square into a wall (within 40 degrees) for coverAfter
+ *      taking it  on its feet, its hands empty, the stick held square into a wall (within 40 degrees; coverArc, in
+ *                 radians, for another: .9 where a key or two steer it in an isometric view, whose up and right are
+ *                 45 degrees to every wall) for coverAfter
  *                 seconds (.25) at less than a sprint: its back goes to the wall, and inCover says how: 'tall' where
  *                 the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18). Behind low cover it
  *                 is down on its heels (its crouch is true: sight sees it lower, section 17d). A lower wall is no
@@ -15380,8 +15382,9 @@ Object.assign(Mover.prototype, {
         let best = 1e9;
         for (const a of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) { const w = this._cvWall(map, this.x, this.y, Math.cos(this.facing + a), Math.sin(this.facing + a), r + def(this.coverReach, 3)), d = w ? Math.hypot(w.x - this.x, w.y - this.y) : 1e9; if (d < best - .01) { best = d; W = w; } }
       } else if (ml > .3 && !sprint && !(this._cvCD > 0)) {   // (the stick held square into a wall, for a moment)
-        W = this._cvWall(map, this.x, this.y, ux, uy, r + 1.5);
-        if (W && -(ux * W.nx + uy * W.ny) >= .77) { this._cvT = (this._cvT || 0) + dt; if (this._cvT < def(this.coverAfter, .25)) W = null; } else { W = null; this._cvT = 0; }
+        const sq = this.coverArc === undefined ? .77 : Math.cos(clamp(+this.coverArc, 0, 1.2));   // (how square into it; and the wider that is, the further off along the stick's way the wall's face lies)
+        W = this._cvWall(map, this.x, this.y, ux, uy, (r + 1.5) * Math.max(1, .77 / sq));
+        if (W && -(ux * W.nx + uy * W.ny) >= sq) { this._cvT = (this._cvT || 0) + dt; if (this._cvT < def(this.coverAfter, .25)) W = null; } else { W = null; this._cvT = 0; }
       } else this._cvT = 0;
       if (!W) return false;
       this._cvIn(map, W);
@@ -15973,10 +15976,10 @@ Object.assign(Mover.prototype, {
   },
   // stand's own: true when it is getting off
   _seOut() {
-    const S = this.seated; if (!S) return false; if (this.seating === 'out') return true;
-    const map = this._m, P = this._seAt(S), r = this.r || 5, c = Math.cos(P[3]), sn = Math.sin(P[3]), on = S.on, out = this._sePt(S, S.out), Q = out ? [out] : [];
-    // is a spot in the seat's own solid, its feet at g? (beside a cart it stands clear of the cart: not pushed out of it as it lands)
-    const inIt = (x, y, g) => { if (!on || g >= on.top - HEIGHTS.step || g + this.h <= on.z) return false; const lx = (x - on.x) * on.c + (y - on.y) * on.s, ly = -(x - on.x) * on.s + (y - on.y) * on.c; return Math.abs(lx) < on.hx + r && Math.abs(ly) < on.hy + r; };
+    const S = this.seated; if (!S) return false; if (this.seating === 'out') return true;   // (map: a swimmer's has its deep water open, and that is no place to get off to: section 17i)
+    const map = this._m && this._m._dry || this._m, P = this._seAt(S), r = this.r || 5, c = Math.cos(P[3]), sn = Math.sin(P[3]), on = S.on, out = this._sePt(S, S.out), Q = out ? [out] : [];
+    // is a spot in the seat's own solid, its feet at g? (beside a cart it stands clear of the cart: not pushed out of it as it lands; on its top only with its middle over it, not half off its edge)
+    const inIt = (x, y, g) => { if (!on || g + this.h <= on.z) return false; const lx = Math.abs((x - on.x) * on.c + (y - on.y) * on.s), ly = Math.abs(-(x - on.x) * on.s + (y - on.y) * on.c); return lx < on.hx + r && ly < on.hy + r && (g < on.top - HEIGHTS.step || lx > on.hx || ly > on.hy); };
     const feet = P[2] - (S.legs === undefined ? 7 : +S.legs), low = (x, y) => (map ? map.groundAt(x, y, r, P[2] + HEIGHTS.step) : feet);
     for (const [f, l] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {   // (to its left, its right, behind it, before it: of each the nearest spot that is clear of the seat's solid)
       let d = r + 7; const ux = c * f - sn * l, uy = sn * f + c * l; while (d < r + 47 && inIt(P[0] + ux * d, P[1] + uy * d, low(P[0] + ux * d, P[1] + uy * d))) d += 2;
@@ -17700,6 +17703,7 @@ TileMap.prototype._carry = function (b, dt) {
 };
 /** where a circle (x, y, r) meets a solid's footprint: the push out [dx, dy] (0, 0 when they don't touch) */
 function solidPush(sol, x, y, r) {
+  const far = sol.hx + sol.hy + r; if (Math.abs(x - sol.x) > far || Math.abs(y - sol.y) > far) return null;   // (nowhere near it, the common case: every height and every push asks all of a map's solids)
   const lx = (x - sol.x) * sol.c + (y - sol.y) * sol.s, ly = -(x - sol.x) * sol.s + (y - sol.y) * sol.c;
   const qx = clamp(lx, -sol.hx, sol.hx), qy = clamp(ly, -sol.hy, sol.hy); let dx = lx - qx, dy = ly - qy, d = Math.hypot(dx, dy);
   if (d >= r) return null;

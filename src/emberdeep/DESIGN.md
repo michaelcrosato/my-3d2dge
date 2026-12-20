@@ -576,7 +576,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   A body that lacks a move passes over it (the BODY CONTRACT): what the yard asks of a person's hands is the Wanderer's alone.
   Nothing done there is saved: the hero is a copy of his save, `saveGame` does nothing while `ED.mode` is `'playground'`, and the real hero comes back on the way out.
   A move tried first goes into the new version; once the game takes it, it goes into the game's own parts (20-hero.js, 24-moves.js, 96-hero-clips.js), and so into *as in the game* too.
-  Its test: `tools/ed-playground-test.mjs` (every hero in both versions, the side course, the Clips reel, the addresses, a phone).
+  Its test: `tools/ed-playground-test.mjs` (every hero in both versions, the side course, the Clips reel, the addresses, a phone); by the numbers of its parts it runs those alone.
   Its keys in the new version are the engine's third-person ones with the quick slots (`E.Input.slots`; `docs/CONTROLS.md`, Quick slots and the wheel): E (a pad's △) is use:
   the one thing in front of him, by a set order (a seat, a person, a fixture, a pickup) and then the nearest, kept to while he shifts (the engine's `E.Use`;
   `usable()` lists the yard's things, `useHow` says how each is used), its words the prompt over the foot.
@@ -584,6 +584,8 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   The right stick has one order (`stickStep`; `docs/CONTROLS.md`, The right stick): an open wheel's, else the drawn bow's aim (`game.aimAngle`: he turns to it and the arrow flies there;
   the mouse aims it too once it moves or draws by its button, and one left lying aims nothing), else the view's turn, a step at once and on while held.
   J (□) uses the one thing his hands have ready: the sword cuts, the bow shoots on a tap and draws while held (no chord).
+  The draw is the engine's aim (`aim`, the plan's F13; `bowStep`, `arrowLoose`): he keeps his face to what he aims at as he steps aside and back, slower the further the string is drawn, and leans up or down to it; the arrow and the bow in his hand are the yard's.
+  F (L1), where there is no crate or block to pull, is his guard (`guard`, the plan's G6): a blow from in front is stopped and slides him back, and one met as the guard goes up is a parry. The log and the hanging weight go through it.
   The keys 1 to 4 and a pad's d-pad ready a thing and use nothing (the sword, the bow, his hands free, and a slot left empty), shown top right under the hearts;
   put away, the attack press takes out what he had and uses it on that same press.
   Putting the sword away and drawing it are his body's own (the engine's `sheathe` and `unsheathe`, the plan's F11: his right hand takes it to its place while his legs go on), played by the slots (`setReady`), and the third slot pressed again moves it between his hip and his back (`PS.stow`); the attack's own draw is at once (`bladeStep`).
@@ -592,7 +594,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   His point goes to where the sign of the station he is at stands, level (`pointAt`), and straight ahead away from every sign; under hands up his face is kept the way it was, so the stick pulled back backs him off, and picked again it is let go.
   The d-pad therefore walks nobody here: N and G are a pad's R3 and touchpad click, and by touch a ninth button in the corner of the eight, THINGS, opens the wheel of his things beside them (`wheelBeside`:
   in the thumb's reach, under no button), a second tap the wheel of his gestures; with the touch assists on sprint is the stick at its rim (`rimStep`) and the SPRINT button shows only for the rod,
-  with them off it is a button as before (the plan's F6).
+  with them off it is a button as before (the plan's F6). The USE button is there while it has something to do (`touchWords`).
   A body that is no person's has no slots, and J is its strike.
   Three tools to judge a move by (the plan's B12; `TOOLS`): the comma is slow motion (three tenths of the game's speed, as the Gallery's),
   the full stop stops time and from then on lets one step of the game through a press (1/120 s, whole; held down, twenty a second; the label counts them), and the slash is the sheet:
@@ -628,6 +630,19 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   In the south field, between the ring's eight and the gestures' ground, are the narrow places (`NARROW`; the engine's `sidle`, the plan's H7): a stone shelf 8 deep along a wall's face, where he turns his back to the wall and shuffles, and two stones 7 apart, where he turns a shoulder to the gap and squeezes through.
   The shelf and the stones are solids of the map's, since a cell is wider than either; the band says SIDLING and SQUEEZING THROUGH, and each sign stands by its own thing, clear of the signs around, which reach that field too.
   The gap runs north and south: the views that look from the south see him in it from its mouth, where a gap run east and west hid him behind its near stone.
+  South of it all is the south side (`GROUNDS`): a lane from wall to wall, and off it three grounds, the house, the street and the range, each with a board over the lane and a section of its own in the file, whose hooks the yard calls by name (`south`; THE SOUTH SIDE lists them).
+  What one ground must know of another it asks by a hook too: `people()`, whom a ride stops for; `parked()`, what people walk round; `goods()`, what can be thrown at them.
+  The house (`GROUNDS.house`) is four rooms off a passage: a workshop of things worked by hand (`map.fixture`, `mover.operate`; the plan's F7), doors to push, burst, pull, slide and unlock, a gate and a hatch (F8), a study with a book and an idol (`read`, `examine`; H4),
+  a store with a table and a shelf (`setDown`; F9), and in its garden three jobs on one knee (`kneelAt`; H5). The key of the locked door is in the workshop's drawer.
+  The use button does all of it: its prompt names the act, held it winds the crank on, before the table or the shelf with his hands full it is the setting down, and it puts the book back and gets him up off his knee.
+  A door is any body's to open, the rest a person's; as in the game they stand open, and the new version finds each as it was left.
+  In the street (`GROUNDS.street`): eight people walk round it (`CROWD`; `mover.bump`, the plan's G3), a cannon shoots past whoever stands on its marks (`CANNON`; `startle`, G2), a dog sleeps by its kennel and runs after who wakes it (`HOUND`; `lookBack`),
+  a sparring partner strikes two light blows and a heavy one on his patch of sand (`SPAR`; the guard, the parry on his blade's flash, G6), and a lookout throws tomatoes over two walls at what he sees (`LOOKOUT`; cover, H8). None of it costs a heart, and nothing in it moves while he is far from it.
+  An arrow, a ball or a pot that meets one of them is minded: the people say a word, the lookout loses sight of him a moment, the sparring partner turns it aside (`meets`).
+  Cover is on round the street's two walls alone: with it on, the stick held into any wall turns his back to it, so the rest of the yard keeps its walls to lean on and the house the switches on its walls. `coverArc` (.9) lets one key of the isometric view take it.
+  At the range (`GROUNDS.range`): a bank to shoot from with three marks, one over him, one level, one at his feet (`MARKS`; F13), a rack with the bow and a basket of balls to throw, and four things to sit on (`RIDES`; `mover.sit`, F14): a horse, a cart, a boat on a pond and a bench.
+  The use button gets him on and off, the stick drives, the sprint button is faster and the walk key walks the horse; they go wherever the ground is level and free, and stop for walls, things and people.
+  What a figure did in a step (the engine's `rig.events`, B10) is heard and seen in both places by one loop (`feel`): steps by the floor under them, jumps, landings, the water, a hand that takes hold, and the beats of a bonk, a bumped head and a hop off the coals; the others near him are heard by how far off they are.
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
   in both places and both versions for a person's figure, over him in every view of the sheet; the touch bar's BONES and a row of the menu.
   A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
@@ -640,8 +655,9 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   And his black shape (`toolShade`, `shadeOver`): B fills the figure's own picture with black as it is drawn, in both places and both versions, so what is left to read is his outline alone.
   Each has a row of the menu, which is where a pad and a phone find them; the body is at the game's own scale in every view, the ring changing nothing of the zoom.
   And starting again at once (the plan's bigger playground, its third tool; `startAgain`): Y puts him back at the reset point of the station he is at, or was last at (`START.last`), on the side course too.
-  In the yard's new version he starts there as `START` says, set from the menu's START AS rows (the pause panel's own list, swapped for six rows while `PS.sub` says so: each row its next choice at a press, BACK, and the start itself):
+  In the yard's new version he starts there as `START` says, set from the menu's START AS rows (the pause panel's own list, swapped for eight rows while `PS.sub` says so: each row its next choice at a press, BACK, and the start itself):
   his breath full, half or spent; three hearts, two or one, limping on the last; his hands empty or a pot lifted (the tool's own, `START.pot`, a fourth beside the yard's three); and standing, or at a walk, a run or a sprint from the first step, the way the station faces (`startRun`), until the stick is touched, he is stopped, or four seconds are up.
+  Two rows more say what his body is (the engine's `mass` and `size`, the plan's B11; `bodyAs`): its weight (his own, half, double, four times) and its size (his own, half, one and a half, double), his at once and at every start; never chosen, the body is never told them.
   None of it is played for; the label's line says what is not as a visit begins.
   A pot thrown breaks where it lands, the tool's for good and the yard's for two seconds (`crashed`: the engine takes `thrown` off a body on the step its flight ends, so the yard reads both).
   A change of move keeps its motion there (the plan's B5, the engine's `frame`): the yard's new figure and the side course's say `frame: true` in their state, the game version does not, so G shows the two.

@@ -140,6 +140,13 @@ says what it would do. `E.Use` picks that one thing; the game does it and shows 
   comes up, and the press would have to wait for that).
 - `use.choose(thing)` puts one thing over the order while it stays in reach, for a game that lets the player pick
   between two; `use.all` lists what is in reach, in the order the button would take them.
+- **What it began it ends.** On a seat, over a book, the same button gets him up or closes it: the game gives the
+  button that one thing while it lasts, and the prompt and the word on a touch button say so. No second button to find.
+- **In Emberdeep** the playground's yard has it (the new version; `93-playground.js`, `usable`, `useHow`): it works what
+  is worked by hand (held, it winds a crank on), opens and shuts doors, takes a seat and gets him off it, takes a book
+  and puts it back, kneels to a job and gets up from it, and sets what he carries on a table or a shelf he stands
+  before; anywhere else it throws it. On a ride the stick drives, sprint is faster and the walk key slower. The guard is
+  on the pull button (F, K, L1), where there is nothing to pull and the sword is ready.
 
 ## The right stick, one order
 
