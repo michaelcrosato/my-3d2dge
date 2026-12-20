@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 992 Platformer; E.Platformer: hero
 - 1108 Body; E.Body: body
 - 1132 17c. Mover; E.Mover: mover
-- 1441 17d. Perception; E.Suspicion: suspicion
-- 1458 19z. Mover a seat to ride
-- 1462 Bullets; E.Bullets: shots
-- 1482 Audio; game.audio
-- 1516 Backdrops; E.Backdrop: backdrop
-- 1524 21c. Props
-- 1529 21e. Shapes
-- 1541 21g. Solid shapes
-- 1545 Things worked by hand; E.Fixture: fixture
-- 1572 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1678 21d. Shell; E.Shell: shell
-- 1707 Gpu lighting (webgpu); game.gpu
-- 1728 Sessions
-- 1738 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1773 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1779 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1788 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1442 17d. Perception; E.Suspicion: suspicion
+- 1459 19z. Mover a seat to ride
+- 1463 Bullets; E.Bullets: shots
+- 1483 Audio; game.audio
+- 1517 Backdrops; E.Backdrop: backdrop
+- 1525 21c. Props
+- 1530 21e. Shapes
+- 1542 21g. Solid shapes
+- 1546 Things worked by hand; E.Fixture: fixture
+- 1573 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1679 21d. Shell; E.Shell: shell
+- 1708 Gpu lighting (webgpu); game.gpu
+- 1729 Sessions
+- 1739 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1774 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1780 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1789 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1298,6 +1298,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.clearance`: the ground views' body is as tall as its stance, and minds what is over its head (section 19h)
 - `mover.cover`: the ground views' body takes cover against a wall and peeks past it (section 19s)
 - `mover.coverAfter`, `mover.coverReach`: hero.takeCover() takes it at once at a wall within coverReach (3) of it, for a game with a button for it (coverAfter: Infinity leaves the stick out of it) (section 19s)
+- `mover.coverArc`: coverArc, in radians, for another: .9 where a key or two steer it in an isometric view, whose up and right are 45 degrees to every wall) for coverAfter seconds (.25) at less than a sprint: its back goes to the wall, and inCover says how: 'tall' .. (section 19s)
 - `mover.coverLow`: ... the wall, and inCover says how: 'tall' where the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18) (section 19s)
 - `mover.coverSpeed`: in cover the stick along the wall shuffles it at coverSpeed (30) as far as the wall runs: it stops at the wall's end, all of it still behind the wall (section 19s)
 - `mover.coverTall`: ... seconds (.25) at less than a sprint: its back goes to the wall, and inCover says how: 'tall' where the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18) (section 19s)
@@ -1344,7 +1345,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.hotFoot`: hotFoot says the foot, 1 the right and -1 the left, until it is down on ground that does not hurt (section 19e)
 - `mover.hotGround`: true, or the floor tags that hurt its feet (['coals', 'spikes']), has it snatch a foot up and hop off such ground (hotFoot, stung; hotHop), and run when the game sets burning: section 19e (section 19e)
 - `mover.hotHop`: a hop the step its feet are on such a floor (walked onto, landed on, set down on), a foot snaps up and it hops: off the ground at hotHop (90: a quarter of a second in the air), steering and keeping its speed as in any jump (section 19e)
-- `mover.inCover`: ... a wall (within 40 degrees) for coverAfter seconds (.25) at less than a sprint: its back goes to the wall, and inCover says how: 'tall' where the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18) (section 19s)
+- `mover.inCover`: ... 45 degrees to every wall) for coverAfter seconds (.25) at less than a sprint: its back goes to the wall, and inCover says how: 'tall' where the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18) (section 19s)
 - `mover.kickOff`: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and the feet that .. (section 19)
 - `mover.kneelDown`, `mover.worked`: It is down after kneelDown (.3 s) and stopped, and from then its hands work: worked is the seconds of work done, for a bar of the game's (worked / time) (section 19v)
 - `mover.kneeling`: kneeling is the thing (true with none), null when it is not on a knee (section 19v)
