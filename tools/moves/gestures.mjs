@@ -7,7 +7,8 @@
 //   5. how long each takes, the time from the play to the first shift, the one that stays, and letting go
 //   6. beside other actions: masks that share no joint, ranks, a blow that wants the hand
 //   7. on a body: its state's words, another screen's figure, the walk under it
-//   8. a table of a game's own: a held pose by name, a sway, a loop, and its slips said in plain words
+//   8. a table of a game's own: a held pose by name, a sway, a loop, a hand placed from the head, and its slips said in
+//      plain words
 //   9. what is drawn: other than the body's own in every view while one shows, and the same as it once it is over
 // Usage: node tools/moves/gestures.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
@@ -130,6 +131,12 @@ console.log('8. a table of a game\'s own');
   E.gesture('fan', { beats: [['a', .3], ['b', .3]], mask: 'arm', loop: true, until: null, poses: { a: { hand: [.5, .3, .1] }, b: { hand: [.5, -.1, .1] } } });
   { const r = run(mk(), 60), A = r.play('fan'); run(r, 36 * 3 + 35); const y1 = r.J.handR[1]; run(r, 36); const y2 = r.J.handR[1]; let jump = 0, last = r.J.handR; for (let i = 0; i < 90; i++) { run(r, 1); jump = Math.max(jump, dist(r.J.handR, last)); last = r.J.handR; }
     check('a loop goes round from its last pose to its first with no jump', !A.done && Math.abs(y1 - y2) > 3 && jump < 1, `${f2(y1)} and ${f2(y2)}; the most in a step ${f2(jump)}`); }
+  E.gesture('shade', { beats: [['up', .2], ['hold', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [1.05, .3, .35], elbow: [0, 1, 0] }, hold: 'up' } });
+  { let worst = 0; for (const build of BUILDS) for (const size of [1, 1.6]) { const r = at('shade', 60, { build, size }).r, R = r.o.headR, d = [0, 1, 2].map(i => (r.J.handR[i] - r.J.head[i]) / R); worst = Math.max(worst, Math.abs(d[0] - 1.05), Math.abs(d[1] - .3), Math.abs(d[2] - .35), whole(r)); }
+    const t = at('shade', 60, {}, { lookAt: { yaw: .6, pitch: 0 } }).r, R = t.o.headR, d = [(t.J.handR[0] - t.J.head[0]) / R, (t.J.handR[1] - t.J.head[1]) / R], y = t.headYaw, want = [1.05 * Math.cos(y) - .3 * Math.sin(y), 1.05 * Math.sin(y) + .3 * Math.cos(y)];
+    check('fromHead: a pose\'s hand is placed from the head\'s middle in head radii, the same on every build and size (a hand over the eyes), and turns as the head turns', worst < .02 && Math.abs(y - .6) < .1 && Math.abs(d[0] - want[0]) < .02 && Math.abs(d[1] - want[1]) < .02, `${f2(worst)} off at the worst; the head ${f2(y)} to its right, the hand ${d.map(f2).join(', ')} for ${want.map(f2).join(', ')}`); }
+  E.gesture('reachUp', { beats: [['up', .2], ['hold', .5]], mask: 'arm', poses: { up: { fromHead: true, hand: [0, .2, 9] }, hold: 'up' } });
+  { const r = at('reachUp', 60).r, L = r.o.armUpper + r.o.armLower, d = dist(r.J.handR, r.J.shR); check('and a place out of the arm\'s reach is reached for as far as the arm goes, its limbs whole', d > L * .97 && d < L + .02 && r.J.handR[2] > r.J.head[2] && whole(r) < .05, `${f2(d)} of ${f2(L)}`); }
   { const T = { beats: [['a', .2]], mask: 'head' }, bad = (t, word) => throws(() => E.gesture('mistake', Object.assign({}, T, t)), word);
     check('its slips are said in plain words as it is written: no beats, a beat it has not, a key that is none, a mask that is none', throws(() => E.gesture('mistake', {}), 'needs beats') && bad({ poses: { b: {} } }, 'names a beat "b"') && bad({ poses: { a: { hnad: [0, 0, 0] } } }, '"hnad"') && bad({ mask: 'legs' }, 'mask "legs"') && bad({ poses: { a: 'c' } }, 'none of its beats') && bad({ sway: { a: { elbow: [1, 0, 0] } } }, '"elbow"') && !E.GESTURES.mistake && !E.ACTIONS.mistake);
     check('and a head turned or a hand placed outside its mask', bad({ mask: 'arm', poses: { a: { head: [1, 0] } } }, 'leaves the head out') && bad({ mask: 'armL', sway: { a: { head: [1, 0] } } }, 'leaves the head out') && bad({ poses: { a: { hands: [0, 1, 0] } } }, 'leaves the arms out')); }

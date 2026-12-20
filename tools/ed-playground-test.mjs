@@ -72,8 +72,8 @@
 //      the yard's four views side by side; their rows of the menu, what they keep, and where each is offered
 //   16. the bench (what Part B's B2 asks of the playground): any action of the engine's on the yard's body. The
 //      semicolon chooses, the apostrophe plays: a roll where he stands; a climb where there is a ledge before him and a
-//      word of what it needs where there is none; a drink of the page's own that he walks on under, a crouch ends and
-//      whose swig mends a heart; a kneel he stands to, which a push of the stick ends. The backslash holds a moment of
+//      word of what it needs where there is none; the engine's drink, which he walks on under, a crouch ends and
+//      whose swig mends a heart, and its bite; a kneel of the page's own he stands to, which a push of the stick ends. The backslash holds a moment of
 //      one on his figure while he walks, each beat's start, middle and end in turn; the menu's three rows; and none of
 //      it in the game version (by touch: 8, the bar's ACT); and several at once (Part B's B3): a lantern held in the
 //      left hand while he walks and the right waves, which a drink takes the place of and a cut does not
@@ -1952,7 +1952,7 @@ const played = (name, ms = 4000) => ev(([name, ms]) => new Promise(done => { con
     if (now - t0 > ms) return done({ beats, ms: on ? t1 - on : 0, x: Y.mover.x, y: Y.mover.y, z: Y.mover.z, hand, hp: Y.hp.n, late: true }); requestAnimationFrame(look); })(); }), [name, ms]);
 await put(264, 296, 0, 0); await page.waitForTimeout(400);
 let a = await acts();
-check(['climbUp', 'climbJump', 'vault', 'hopDown', 'roll', 'getUp', 'takedown', 'pgDrink', 'pgKneel'].every(n => a.names.includes(n)) && a.name === a.names[0] && !a.on && !a.hold, `the bench has every action of the engine's, and the page's own two (${a.names.join(' ')}; chosen: ${a.name})`);
+check(['climbUp', 'climbJump', 'vault', 'hopDown', 'roll', 'getUp', 'takedown', 'drink', 'eat', 'pgKneel'].every(n => a.names.includes(n)) && !a.names.includes('pgDrink') && a.name === a.names[0] && !a.on && !a.hold, `the bench has every action of the engine's, its drink and its bite among them, and the page's own kneel (${a.names.join(' ')}; chosen: ${a.name})`);
 // the semicolon chooses the next, the apostrophe plays it: a roll, where he stands
 for (let i = 0; i < a.names.length && (await acts()).name !== 'roll'; i++) { await page.keyboard.press('Semicolon'); await page.waitForTimeout(60); }
 a = await acts(); let w = played('roll'); await page.keyboard.press('Quote'); let r = await w;
@@ -1968,15 +1968,26 @@ await standing(); await ev(() => { __ed.PG.inYard.mover.facing = -Math.PI / 2; _
 w = played('hopDown'); await ev(() => { __ed.PG.inYard.mover.facing = -Math.PI / 2; __ed.PG.act('play'); }); r = await w;
 check(r.beats.join() === 'hop' && r.z < 1, `and from its top, at the edge, a hop down (${r.beats.join(' ')}; ${r.z.toFixed(0)} high after it)`);
 await standing();
-// an action that leaves the way to the body's own step: a drink (one arm's). He walks on under it, its swig mends a heart, a crouch ends it
+// an action that leaves the way to the body's own step: a drink (the engine's: the plan's H3, section 11n). He walks on under it, its swig mends
+// a heart (the bench's own doing, by the play's on), a crouch ends it
 await put(264, 296, 0, 0); await page.waitForTimeout(300);
-await ev(() => { __ed.PG.inYard.hp.n = 2; __ed.PG.act('pgDrink'); }); a = await acts();
-await keys(['KeyD']); await page.waitForTimeout(250); w = played('pgDrink'); await page.keyboard.press('Quote'); r = await w; await keys([]);
-check(r.beats.join() === 'lift,swig,lower' && r.x - a.x > 50 && r.hand > 19 && a.hp === 2 && r.hp === 3 && r.ms > 800 && r.ms < 2200, `a drink, one arm's: he walks on under it, the hand goes to his mouth, and its swig mends a heart (${r.beats.join(' ')}; ${(r.x - a.x).toFixed(0)} units east meanwhile; his left hand ${r.hand.toFixed(1)} high; hearts ${a.hp} then ${r.hp})`);
-await standing(); await page.keyboard.press('Quote'); await until(() => { const q = __ed.PG.acts.on; return !!q && q.name === 'pgDrink' && q.beat === 'swig'; }, null, 'the swig');
-await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); }); await page.waitForTimeout(700); await shot('16-drink');
-await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); await page.waitForTimeout(150); await keys(['KeyC']); await page.waitForTimeout(250); a = await acts(); await keys([]);
-check(!a.on, 'and a crouch ends it');
+await ev(() => { __ed.PG.inYard.hp.n = 2; __ed.PG.act('drink'); }); a = await acts();
+await keys(['KeyD']); await page.waitForTimeout(250); w = played('drink'); await page.keyboard.press('Quote'); r = await w; await keys([]);
+check(r.beats.join() === 'lift,swig,lower' && r.x - a.x > 50 && r.hand > 22 && a.hp === 2 && r.hp === 3 && r.ms > 800 && r.ms < 2200, `a drink: he walks on under it, the hand goes up to his mouth, and its swig mends a heart (${r.beats.join(' ')}; ${(r.x - a.x).toFixed(0)} units east meanwhile; his left hand ${r.hand.toFixed(1)} high; hearts ${a.hp} then ${r.hp})`);
+// a bite, where he stands: the hand to his mouth, his head down to it, and the bite mends a heart too
+await standing(); await ev(() => { __ed.PG.inYard.hp.n = 2; __ed.PG.act('eat'); }); a = await acts(); w = played('eat'); await page.keyboard.press('Quote'); r = await w;
+check(r.beats.join() === 'lift,bite,chew,lower' && r.hand > 20 && a.hp === 2 && r.hp === 3 && r.ms > 1000 && r.ms < 2600, `a bite: the hand goes up to his mouth, he chews, and the bite mends a heart (${r.beats.join(' ')}; his left hand ${r.hand.toFixed(1)} high; hearts ${a.hp} then ${r.hp})`);
+await standing(); await page.keyboard.press('Quote'); await until(() => { const q = __ed.PG.acts.on; return !!q && q.name === 'eat' && q.beat === 'chew'; }, null, 'the bite taken');
+const bit = await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); return __ed.PG.inYard.rig.headPitch; }); await page.waitForTimeout(700); await shot('16-eat');
+await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); await until(() => !__ed.PG.acts.on, null, 'the bite over');
+// the drink again, stopped as the swig ends, for its picture: the head tipped back, the elbow out and high
+await ev(() => { __ed.PG.act('drink'); }); await standing(); await page.keyboard.press('Quote'); await until(() => { const q = __ed.PG.acts.on; return !!q && q.name === 'drink' && q.beat === 'lower'; }, null, 'the swig\'s end');
+const swigged = await ev(() => { __ed.PG.tool('step'); __ed.game.setView('iso'); const J = __ed.PG.inYard.rig.J; return { pitch: __ed.PG.inYard.rig.headPitch, elbow: J.elbowL[2] - J.shL[2], hand: J.handL[2] - J.head[2] }; });
+check(swigged.pitch > .3 && swigged.elbow > 2 && swigged.hand > -2 && bit < -.1, `at the swig's end his head is tipped back (${swigged.pitch.toFixed(2)}), his elbow over his shoulder (${swigged.elbow.toFixed(1)}) and his hand at his face; at the bite his head was down (${bit.toFixed(2)})`);
+await page.waitForTimeout(700); await shot('16-drink');
+await ev(() => { __ed.game.setView('topdown'); __ed.PG.tool('slow'); }); await until(() => !__ed.PG.acts.on, null, 'the drink over, after its picture');
+await page.keyboard.press('Quote'); await page.waitForTimeout(200); a = await acts(); await keys(['KeyC']); await page.waitForTimeout(250); const a1 = await acts(); await keys([]);
+check(!!a.on && a.on.name === 'drink' && !a1.on, `and a crouch ends it (in its ${a.on ? a.on.beat : 'none'})`);
 await page.keyboard.press('KeyC'); await until(() => !__ed.PG.inYard.mover.crawling, null, 'on his feet again after the crouch');   // (the yard's crouch stays down until it is pressed again)
 await standing(); await page.waitForTimeout(400);
 // one of the whole body: a kneel. He stands to it; a push of the stick ends it
@@ -1992,9 +2003,9 @@ await standing(); await page.waitForTimeout(300);
 const held = []; for (let i = 0; i < 10; i++) { await page.keyboard.press('Backslash'); await page.waitForTimeout(220); const q = await ev(() => { const h = __ed.PG.acts.hold; return h ? h.beat + ' ' + h.u + ' ' + __ed.PG.inYard.rig.J.hipC[2].toFixed(1) : 'none'; }); held.push(q); if (i === 4) await shot('16-moment'); }
 const hips = held.slice(0, 9).map(q => +q.split(' ')[2]);
 check(held.slice(0, 9).map(q => q.split(' ').slice(0, 2).join(' ')).join() === 'down 0,down 0.5,down 1,rest 0,rest 0.5,rest 1,up 0,up 0.5,up 1' && held[9] === 'none' && hips[0] > hips[1] + 1 && hips[1] > hips[2] + 1 && Math.abs(hips[4] - hips[2]) < .6 && hips[7] > hips[6] + 1, `the backslash holds a moment of it on his figure, each beat's start, middle and end in turn, then none (${held.join(' | ')})`);
-await ev(() => { __ed.PG.act('pgDrink'); }); for (let i = 0; i < 5; i++) { await page.keyboard.press('Backslash'); await page.waitForTimeout(80); }
+await ev(() => { __ed.PG.act('drink'); }); for (let i = 0; i < 5; i++) { await page.keyboard.press('Backslash'); await page.waitForTimeout(80); }
 a = await acts(); await hold('KeyD', 500); const a2 = await acts(), handHeld = await ev(() => __ed.PG.inYard.rig.J.handL[2]);
-check(!!a.hold && a.hold.name === 'pgDrink' && a.hold.beat === 'swig' && a.hold.u === .5 && a2.x - a.x > 12 && !!a2.hold && handHeld > 19 && !a2.on, `a moment held stays on him as he walks: the drink's swig, his hand at his mouth (${(a2.x - a.x).toFixed(0)} units walked, the hand ${handHeld.toFixed(1)} high)`);
+check(!!a.hold && a.hold.name === 'drink' && a.hold.beat === 'swig' && a.hold.u === .5 && a2.x - a.x > 12 && !!a2.hold && handHeld > 19 && !a2.on, `a moment held stays on him as he walks: the drink's swig, his hand at his mouth (${(a2.x - a.x).toFixed(0)} units walked, the hand ${handHeld.toFixed(1)} high)`);
 await page.keyboard.press('Slash'); await page.waitForTimeout(600); await shot('16-moment-sheet'); await page.keyboard.press('Slash'); await page.waitForTimeout(200);
 await ev(() => { __ed.PG.act('roll'); }); await page.keyboard.press('Backslash'); await page.waitForTimeout(120); a = await acts();
 check(!a.hold && a.no === 'tool.act_no_pose', `a move of the body has no moment to hold: the notice says to stop time and step through it (${a.no})`);
@@ -2012,11 +2023,11 @@ check(many.wave && many.both === 'pgLamp+pgWave' && many.state === 'pgLamp+pgWav
 const many2 = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = PG.inYard, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, all = () => PG.acts.all.join('+'), R = {};
   g.setView('topdown'); PG.tool('slow'); run(170); R.after = all();
   I.hold('attack', true); run(4); I.hold('attack', false); run(30); R.cut = !!Y.blade.state; R.cutAll = all(); run(100);
-  PG.act('pgDrink'); R.drink = !!PG.act('play'); run(30); R.drinkAll = all(); run(220);
+  PG.act('drink'); R.drink = !!PG.act('play'); run(30); R.drinkAll = all(); run(220);
   PG.act('pgLamp'); PG.act('play'); run(90); R.again = all(); R.off = !!PG.act('play'); run(40); R.put = all();
   PG.act('play'); run(90); I.hold('crouch', true); run(4); I.hold('crouch', false); run(40); R.crouch = all(); I.hold('crouch', true); run(4); I.hold('crouch', false); run(60); PG.act('roll'); return R; });   // (the roll chosen again, as the menu's checks below found it)
 check(many2.after === 'pgLamp' && many2.cut && many2.cutAll === 'pgLamp', `the wave over, the lantern is still held, and through a cut of the sword too (${many2.cutAll})`);
-check(many2.drink && many2.drinkAll === 'pgDrink', `a drink is the left arm's too: it takes the lantern's place (${many2.drinkAll})`);
+check(many2.drink && many2.drinkAll === 'drink', `a drink wants the left arm too: it takes the lantern's place (${many2.drinkAll})`);
 check(many2.again === 'pgLamp' && many2.off && many2.put === '' && many2.crouch === '', `played again on the lantern, the bench puts it away; and so does a crouch`);
 await standing();
 // the menu's rows, and the game version
