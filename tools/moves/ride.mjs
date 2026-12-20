@@ -4,6 +4,8 @@
 //   The map:
 //   1. map.moveSolid: the solid placed anew as map.solid placed it, the same object; what is left out stays; { facing }
 //      turns it; moved; the map's version stays; ground, height and walls read it where it is
+//   1b. a solid nowhere near a point is passed over early, and that changes no answer: height, ground and push as its own box says them, round solids of
+//      many sizes and turns, at their corners too
 //   A plain body (E.Body):
 //   2. carried along: at the same spot of a raft that goes straight and round a path, on the ground every step
 //   3. up and down at any speed: a lift at 60 and at 600 a second, down faster than a fall
@@ -76,6 +78,25 @@ console.log('1. map.moveSolid');
   check('and its walls: a body in its side is pushed out, one where it was is not', hit(226, 90, 0) && !hit(100, 80, 0) && !hit(160, 120, 0));
   const junk = { x: 1 };
   check('nothing, or what is no solid of a map: no error and no change', map.moveSolid(null, 1, 2) === null && map.moveSolid(undefined) === undefined && map.moveSolid(junk, 5, 5) === junk && junk.x === 1 && warns.length === 0, warns[0]);
+}
+
+console.log('1b. what is near a solid, and what is not');
+{
+  const R = rng(77), wrong = []; let on = 0, off = 0, edge = 0;
+  E.SHAPES.rideBar = { params: { w: 8, d: 2 }, make: ({ w, d }) => [['box', 'oak', [0, 0, 0], [w, d, 12]]] };
+  for (let i = 0; i < 60; i++) {
+    const map = flat(), w = 2 + R() * 60, d = 2 + R() * 40, a = R() * Math.PI * 2, s = map.solid('rideBar', 200, 200, 0, { facing: a, params: { w, d } });
+    for (let j = 0; j < 120; j++) {
+      const r = j % 3 ? R() * 12 : 0, corner = j % 4 === 0, lx0 = corner ? Math.sign(R() - .5) * (s.hx + R() * r) : (R() - .5) * 90, ly0 = corner ? Math.sign(R() - .5) * (s.hy + R() * r) : (R() - .5) * 70, x = s.x + lx0 * s.c - ly0 * s.s, y = s.y + lx0 * s.s + ly0 * s.c;
+      const dist = Math.hypot(Math.max(0, Math.abs(lx0) - s.hx), Math.max(0, Math.abs(ly0) - s.hy)), ground = dist < Math.max(.01, r * .6) ? s.top : 0, high = dist < .01 ? s.top : 0, b = { x, y, z: 0, h: 20, r: Math.max(.5, r) }, hit = map.collide(b);
+      if (Math.abs(dist - Math.max(.01, r * .6)) > 1e-6 && map.groundAt(x, y, r, 50) !== ground) wrong.push(`ground at ${f1(lx0)}, ${f1(ly0)} of ${f1(w)} by ${f1(d)}`);
+      if (Math.abs(dist - .01) > 1e-6 && map.heightAt(x, y) !== high) wrong.push(`height at ${f1(lx0)}, ${f1(ly0)}`);
+      if (Math.abs(dist - Math.max(.5, r)) > 1e-6 && hit !== dist < Math.max(.5, r)) wrong.push(`push at ${f1(lx0)}, ${f1(ly0)} (${f2(dist)} off, radius ${f1(r)})`);
+      if (ground) on++; else off++; if (corner) edge++;
+    }
+  }
+  check('round 60 boxes of many sizes and turns the map says of 7200 points what each box does', wrong.length === 0 && on > 800 && off > 800 && edge > 1000, `${on} on it, ${off} off it, ${edge} at a corner${wrong.length ? '; ' + wrong.length + ' wrong: ' + wrong.slice(0, 3).join(' | ') : ''}`);
+  delete E.SHAPES.rideBar;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

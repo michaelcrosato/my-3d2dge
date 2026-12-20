@@ -1,12 +1,15 @@
 # Handoff: the hero's moves
 
-> **Status (2026-12-18): a plan, part of it built.** Done: Part 0's first twenty (the faults that stood under the plan,
-> and what looked off from above); Part A, but for A3; and, as the playground's own code,
-> the use button and the twirl by a turn of the stick (the first halves of F3 and F5). Left: six faults of the engine
-> (0.21 to 0.26) and 68 items ([Progress](#progress)).
-> **Three agents share what is left, with no way to talk to each other.** If you are one of them, start at
-> [Working on it side by side](#working-on-it-side-by-side): what is yours and in what order, the names you share, and
-> what to read.
+> **Status (2026-12-19): every item is built**, Part 0 to Part H, and each can be tried in the playground
+> ([Progress](#progress) says in which pull request, and the switch that turns it on). Left: the one circuit through the
+> yard, run whole ([The bigger playground](#the-bigger-playground): its ground stands, and nobody has yet driven it from
+> end to end); three faults of the engine that the south side works round (a shape is sorted by the point it was placed
+> at, so an open door's far end is drawn over a body before it; a crank taken on the move stops after one winding, the
+> button still held; `setDown` can leave a thing half over an edge, and things set down do not know of each other); and
+> [the owner's calls](#the-owners-calls-open).
+> **One agent has the whole plan since 2026-12-19** (the owner's word; three shared it until then).
+> [Working on it side by side](#working-on-it-side-by-side) says what that changes, the names the moves share, and what
+> to read.
 > Audited on 2026-12-18 against the code at v0.170.2 (the engine, the playground, the suites, the controls standard,
 > the 52in1 plan): what it said of the engine that the code does not bear out is corrected where it stood, and what it
 > left out is in [What every part stands on](#what-every-part-stands-on), [Part 0](#part-0-mend-first) and
@@ -53,7 +56,7 @@ flailing in a long fall, a flinch and a shove when hit, knocked out and getting 
   17e to 17p did.
 - **The playground's own code, and the Wanderer's alone** (`93-playground.js`: its poses, its `find` machine, its
   clips): the lever, the chest, the herb, the bench, the axe, the rod, the bow, the spin cut, the guard's block and
-  parry (the engine has the pose `block`; the timing that makes a parry is the page's), and since v0.170.2 the use
+  parry (the bow and the guard run on the engine's aim and guard since #484), and since v0.170.2 the use
   button and the stick's turn that twirls. The sword combo is the
   engine's `E.Attack` and `E.Combo`, wired by the page; the feet on stairs are the body's `stepDown` and the rig
   state `ground`, both passed by the page. None of these is `E.Mover`'s: a game made on the engine has none of them
@@ -834,9 +837,11 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   is down, and has none for 480 of the 756 feet that come down (a stop's closing step, stepping round on the spot, a lunge); so a step is a foot that was up and is down, with the switch or without, and a captured clip needs no mark in it. A window
   opens as its beat begins, and the next event of that name has it as its `was`. Beside what truly happened to both bodies at random play, at 30 to 400 steps a second: 50 of 50 splashes, 105 of 107 landings, 117 of 117 jumps, 313 of 316 footfalls, 382 of 382 beats of
   a blow, each in its step; on another screen, sent one state in four, every landing and splash and nine steps in ten. Half a millionth of a second a step. Tried and left: calls (`hero.on = { step, ... }`) given to the body, which lends its figure
-  an ear: it told the thing thrown and who was stomped on too, but stood in five sections, put a function into the state, and told another screen less. **It replaces nothing yet:** in the yard and on the side course the sounds of `m.bonked`, `m.breakfell`, `m.stung`, the edges kept by
-  hand of `headHit`, of the pond and of the coals, and the swing's (the step into a cut stays); in Emberdeep's own game the footsteps (`20-hero.js`, `h.stepPh`), at the owner's word, for they would come a tenth of a second sooner and at a slow walk too.
+  an ear: it told the thing thrown and who was stomped on too, but stood in five sections, put a function into the state, and told another screen less. **What it can replace:** in Emberdeep's own game the footsteps (`20-hero.js`, `h.stepPh`), at the owner's word, for they would come a tenth of a second sooner and at a slow walk too.
   What play hangs on stays the body's (`landed`, `stomp()`, `threw`) and an action's `on`. `CodexRig` and `DanRig` have them by the last line of their `update` (`E.eventsOf`); Codex has no feet, so no steps, and neither tells the beats of the rules' words or a contact, which are an `E.Humanoid`'s.
+  *In the playground (#484):* no switch. One loop for the yard and the side course (`feel`, `CUES`), read once a step after his figure's update: a foot that comes down, pitched by the floor under it, with a little dust from a run on bare ground and at a
+  sprint on grass; a jump, a landing and its dust, the water with a ring, a hand that takes hold; and the beats of a bonk, a bumped head, a hop off the coals and a fire put out. It stands in place of the sounds and the edges the yard kept by hand, but for a cut's swing and a
+  stumble's scuff. The others near him are heard too, by how far off they are: the villager, the two sentries, the sparring partner, and the street's people at under half. Codex and Dan have the words' cues by the body's own flags (`cuesOf`). `PG.felt` counts them for a test. Emberdeep's `game.stateHash` does not yet.
 - **B11. The three bodies by one dial** (all four): mass (with stiffness, damping, bank and stride), read by the
   controller and the poser alike; lengths in the body's own units (its leg, its arm), so a size changes nothing; each
   body lists what it can do, and a move it cannot do never starts. The lists are the BODY CONTRACT's, which is there;
@@ -855,6 +860,9 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   units have had a `mass` of the same meaning all along, its hero 1.6: the engine minds a mass only where one of its own bodies was told one. Of 54 of the engine's states the Wanderer shows 53, Codex and Dan 21 each: their lists (`21-codex.js`,
   `22-char-dan.js`) are of those and of what has a stand-in, the playground's to read; `checkRig` goes on asking for every pose, for the game's own hero still swims, carries, hangs and swings whatever his list says. **Seen at 30 to 40 pixels:** a start, a stop, a turn, a landing, a roll and a blow tell 4 from 1 and 1 from .5 at once; an even run
   tells 4 and hardly 2; a stand tells 4 alone. `tools/moves/mass.mjs`.
+  *In the playground (#484):* two rows of START AS (`startAs('weight')`, `startAs('size')`; `bodyAs`): his weight (his own, half, double, four times) and his size (his own, half, one and a half, double), his at once and at every start, and never told to the body
+  until chosen. The captured getting-up goes by the body's own time (`1.53 / mover.action.duration`). Every station of the south side was worked at each weight and each size: at double he does not fit a doorway one cell wide, the passage he does, and the tall wall is his low cover; at half the low wall is his tall one, and what is over his
+  head (the wheel, the switch, the crank, the book, a saddle) says TOO HIGH FOR HIM. The heroes' own weights and lists are as they were: the owner's to say.
 - **B12. Tools to judge motion** (all four): in the playground, slow motion and a step at a time; the skeleton over the
   figure, its phase, its layers' weights, its contacts and its locked feet drawn (Grok, Astra); the same move in all
   four views side by side at real size (Carbon); checks that need no pixels (a locked foot's drift, a hand's distance
@@ -1341,6 +1349,13 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   action of contacts (B8), so the figure bends to what is low and keeps its hands on what moves. The lever, the
   chest and the herb stay the playground's. Not built: a thing worked from a seat, a wheel that springs back,
   and the side views.
+  *In the playground (#484):* no switch. The workshop of the south side's house (its station `handwork`; `GROUNDS.house`,
+  `PG.ground('house')`): the valve fills a tub, the button rings a bell, the switch lights a lamp, the crank hoists a
+  sack in three windings and goes on while the button is held, the drawer has a key in it, the lock opens the safe
+  beside it, and the plate puffs a grate, stamped on or stood on. The use button does all of it and its prompt names the
+  act. His speed adds to his reach, so a prompt came up as he walked at a thing and went out as he stopped, and a
+  crank taken on the way to it stopped after one winding: a press from a step too far off is kept, and he takes the
+  step (`standIn`, `hs.want`).
 - **F8. Doors** (all four): the near hand takes the latch, pushes through or steps back pulling, slides one aside; a
   locked one rattles and the hand comes off; at a sprint a shoulder barges an unlocked one (Carbon). Gates and hatches
   too. The 2D engine has no door with a latch: a cell opened (`map.set(cx, cy, 0)`), the prop `door` (a picture) and a
@@ -1362,6 +1377,13 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   locked: `barged` is said, and he is never slowed. No pose is written. A door of the engine's own is worth its
   name: the pull's step back and the pace of a push are not a game's to write. Not built: two leaves that open
   as one, a door held open for someone, a door on the side views; the door in the header of 11j stays as it is.
+  *In the playground (#484):* no switch. Six stations, in and behind the house: `door`, pushed on the run (he is never
+  under 76 of his 85) or burst at a sprint (125, not slowed); `pull`; `slider`; `locked`, which rattles until he has the
+  workshop's key, unlocks at one press and opens at the next; `gate`, into a fenced corner; and there `hatch`, over a
+  cellar that is a picture. A door is any body's to open, so Codex and Dan are shut in nowhere, and the store is reached
+  by the study too. As in the game they stand open, and are as they were left when he is back. The engine sorts a shape by
+  the point it was placed at, a door's hinge, and drew him behind the far end of a leaf he stood in front of: the yard's
+  doors and fences sort by their spot nearest to him (`sortNear`).
 - **F9. Setting down** (Grok, Astra, Carbon): a crouch, the load lowered onto the floor, a table or a shelf at its
   height, the hands open, the body rises (`putDown()` sets it down today, and so does a crouch press, on the floor
   alone; the heights and the pose are the work).
@@ -1372,6 +1394,11 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   floor ahead or behind, as ever. The load is lowered by how far it goes, .2 to .6 of a second: .45 from over his
   head to the floor, .3 to a table. The pose is the hold's own, which follows the thing down: he bends and gives at
   the knees to the floor and stays up at a table.
+  *In the playground (#484):* `setDown: true` on the yard's new body. The house's store (its station `setdown`): a parcel he
+  bears over his head, a jug in one hand, a cask in both arms, a table 16 high and a shelf 24 high. Before either, his
+  hands full, the use button is the setting down (Set it on top; `surfaceAhead`), and the cask is offered the table alone;
+  anywhere else it throws as ever, and a crouch lowers the thing to the floor. He walks right up to the top first: set
+  down from as far as the engine allows, a thing stood half over the edge.
 - **F10. Carrying by weight** (Grok, Astra, Carbon): a light thing in one hand (a torch, a lantern, a mug, a key: the
   one-arm mask, B3) with every gait and the jump left free; a heavy one against the belly in both arms (the upper mask
   and two contacts, a wider stance, a shorter step: Grok), no sprint, no jump (a boulder, an anvil, a body). There is
@@ -1416,6 +1443,13 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   hand back to the face, the chest turned its bow shoulder to the mark and pitched up or down with the aim; or
   the throwing arm cocked back over the shoulder and thrown through. The bow in his hands is still a game's to
   draw.
+  *In the playground (#484):* `aim: true` on the yard's new body while the bow is ready (or a ball), so the attack button is what it
+  was: a tap a light shot, held the draw. At the range (its station `aim`) he walks along a bank 12 high with the string
+  back, and three marks stand before it, one over him (66), one at his chest (33), one at his feet (7): at 40 a second
+  he keeps his face to the one he is before, leans back or down to it and hits it. With keys alone he aims at the
+  nearest mark and keeps to it while the string is back; the mouse or the right stick picks one; the lock takes one too.
+  A rack has the bow and a basket has balls: the throw, with `aimPose: 'throw'`, his until he readies something else. The
+  two captured bow clips play no more in the yard.
 - **F14. A seat to ride** (Grok, Muse, Carbon; Astra later; the owner named the crime sandbox): get in and out of a seat
   (a cart, a car, a boat, a horse), the hips on the seat and the hands on the wheel, the reins or the oars (contacts),
   the body taking the ride's motion and leaning into a turn (Red Dead Redemption 2's weight). A seat is a thing of the
@@ -1433,6 +1467,13 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   thighs out and shins down, or a leg down each side; thrown back as the ride gathers speed and forward as it
   brakes, leaning into a turn; and on a seat that goes up and down (a horse's gait) his hips go with it and his
   back takes it up, so his head rides nearly level.
+  *In the playground (#484):* no switch. Four stations at the range (`RIDES`): `cart`, with a stove that drives it and a
+  bar he steers by (78 a second, 128 with the sprint button; the stick pulled back, it brakes and backs round); `horse`,
+  astride, the reins in his hands (a walk of 40 with the walk key, a trot of 96, a gallop of 176: his hips go 3.8 up and
+  down and his head 1.3); `boat`, rowed on a pond with his back to the way it goes; and `seat`, a bench. The use
+  button gets him on and off, a jump press off, and while he rides two lines say how it is driven and how he gets off. They go
+  where the ground is level and free, so the lane is a road; walls, things and people stop them, and the street's people
+  walk round one left standing among them. Out on the pond there is no shore to step to: he stays in, and it says so.
 
 ## Part G. Reactions
 
@@ -1463,6 +1504,11 @@ knockdown and the get-up, and a moment after in which hits miss.
   glances back over the shoulder it is on, the first glance at once, each .7 of a second with 1.3 between;
   `looksBack` is 1 or -1 during a glance. Neither changes his speed or his way: started and chased at random he
   moves step for step as a body that was not.
+  *In the playground (#484):* no switch. Two stations in the street. `startle`: while he stands on the marked ground a small
+  cannon turns to him, its fuse burns, and the ball passes him at some 15 units: he starts, and walking his legs go on at
+  85. It reads best with his back to it, so his reset point stands him so. `lookback`: a dog asleep by its kennel wakes
+  with a bark as he comes within 36 (he starts), runs after him, and he looks back at it over a shoulder as he runs;
+  a sprint off its ground loses it, and when it has him it only plays.
 - **G3. Bumping into people** (all four): a shoulder turned in, the hands up, half a step aside, the walk going on: a
   town with people in it.
   *Built (Progress):* `hero.bump(person)` (section 19t), in the ground views; no switch, the game says who is there:
@@ -1472,6 +1518,10 @@ knockdown and the get-up, and a moment after in which hits miss.
   open ground. Met dead on he goes round by his own right; with a wall on one side of them, round the other; with a
   wall on both he stands. `bumping` is 1 or -1, the side they are on, until .2 of a second after the last touch, and
   `bump()` is true on the step he first touches them: the game's cue for what they do (`bumped` is them).
+  *In the playground (#484):* no switch. The street's station `bump`: eight people walk round it, and he turns a shoulder and
+  goes on past at 85. The one he bumped stops, says a word and looks after him; stood in their way he is walked round,
+  and so is a ride left there. An arrow, a ball or a pot that meets one of them is minded the same way. A door burst at
+  a sprint turns his shoulder in too (`bumping`), so the yard says BUMPING PAST only for a person.
 - **G4. Bracing against a force** (all four): wind, a current, a conveyor: the body leans into it, the stance widens, a
   forearm shields the face; the cape, hair and paper stream back.
   *In the playground (#449):* `forces: true` on the yard's new body, and three stations. **The wind** (`wind`), in the
@@ -1501,7 +1551,7 @@ knockdown and the get-up, and a moment after in which hits miss.
   the move, and three hops would have him down. The band says HOT FOOT and ON FIRE; alight he trails flames, and the
   pool leaves a puff of steam. A run across the bed is five hops, a walk twelve.
 - **G6. A blow on the guard** (Grok, Astra, Carbon: Sekiro): the guard holds, the knees give, the back foot slides; a
-  parry stays the wider shape. (The guard is the playground's own code today: one pose, `block`, for the block and
+  parry stays the wider shape. (The guard was the playground's own code until #484: one pose, `block`, for the block and
   the parry both, told apart by a timer, a word and a sound. The guard moves into the engine first, and the parry's
   wider shape is new.)
   *Built (Progress):* `guard: true` (section 19x), in the ground views. The block button held on his feet is a
@@ -1512,6 +1562,12 @@ knockdown and the get-up, and a moment after in which hits miss.
   moved and not thrown. Met within .3 of a second of the press it is a parry: `parried`, no slide, and the wider
   shape (`E.ACTIONS.parry`: the weapon arm swept out across the blow). A blow from his side or behind, an
   unblockable one and a forced one land as they would. What it costs the one who struck is the game's.
+  *In the playground (#484):* `guard: true` with `guardButton: 'pull'` on the yard's new body, on while the sword is what he has
+  ready and no crate or block is beside him; the yard's own block and parry are gone. The street's station `guard`: a
+  sparring partner on a patch of sand strikes two light blows and a heavy one in turn, his blade flashing .37 of a
+  second before each lands. Held, the guard stops them and he slides back 2.5, 2.5 and 7.3; pressed on the flash it is
+  a parry, the partner reels, and a cut then floors him. The swinging log and the hanging weight go through a guard
+  (`{ unblockable: true }`); the drill sentry's blows from in front are stopped by it.
 - **G7. The breakfall** (Carbon, Grok: Super Smash Bros.): jump or roll pressed as a knockback lands turns it into a roll
   back onto the feet; otherwise the knockdown as now. (Today a jump pressed while it lies there gets it up at once
   and quicker, and a roll is refused while it is knocked.)
@@ -1589,6 +1645,10 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   before the chin, in to his middle, the head down to it; through the turn the hand rocks twice and the head goes
   with it; 1.95 seconds. A jump or a crouch lets go of either. What is held is the game's to draw (`rig.hand(side)`).
   Its suite: `tools/moves/read-examine.mjs`.
+  *In the playground (#484):* no switch. The house's study (its station `read`): a book on a stand and an idol on a plinth, each
+  a fixture of the yard's own, so his hand goes to it first. He turns to the camera with it, as he does with the chest's
+  gem, and the yard draws it in his hands. The book he reads standing or walking (43 of his 85), a line of it at a time over
+  him, until the use button puts it back; the idol he holds up, turns and puts back.
 - **H5. Kneeling to work** (Carbon): one loop on a knee for picking a lock, searching, tending, reviving, lighting a
   fire, crafting on the ground.
   *Built (Progress):* `hero.kneelAt(thing, { time })` (section 19v), in the ground views; no switch, the game says
@@ -1598,6 +1658,10 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   and he gets up; with none he works until `kneelAt(null)`. The stick or a jump gets him up at once, with no
   `workDone` (`hold: true` leaves that to the game), and so do a hit and an action. On a knee his crouch is on, so
   he is as low as a crouch to sight, and he bumps no one.
+  *In the playground (#484):* no switch. In the garden behind the house (its station `kneel`): a traveller who is hurt (3 seconds of
+  work; he gets up and thanks him), a cold fire (2) and a locked coffer (2.6), a bar over him for how far it has come.
+  The stick or the use button gets him up before it is done, and what he has done stays done: the next time he kneels to it he goes on
+  from there. Each is to be done again a while after, once he is away from it.
 - **H6. The crouch slide** (Muse, Astra, Carbon: Mirror's Edge): crouch at a sprint drops onto a hip, feet first, under
   a bar, and pops back up running (the belly slide stays the dive's). Crouch pressed at a run already arms the long
   jump (section 17e: crouch at a run, then jump): the slide is that press with no jump after it, and the item says
@@ -1649,6 +1713,11 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   is seen while he looks. The stick held out from the wall leaves; a jump vaults low cover up to 26 high where there
   is floor beyond. `takeCover()` and `leaveCover()` are for a game with a button for it. The map's own edge is no
   cover.
+  *In the playground (#484):* `cover: true` on the yard's new body, round the street's two walls alone (its station `cover`): a low
+  one (22) and a tall one (40) with a gap between, and behind them a lookout who throws tomatoes at what he sees, a head
+  that peeks out too. What he sees is light on the ground, and dark behind both walls. New in the engine with it:
+  `coverArc`, how far off square into a wall still takes cover (40 degrees left out; the yard says .9), for in the
+  isometric view one key goes 45 degrees to every wall and never took it.
 
 ## Later, and left out
 
@@ -1670,7 +1739,7 @@ A), never the default.
 
 **Side by side:** IY's, an area as its part lands. ([Working on it side by side](#working-on-it-side-by-side))
 
-The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink, 86 x 38 since the measured wall) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink, 86 x 38 since the measured wall, 86 x 58 since the south side) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
@@ -1752,6 +1821,31 @@ Three tools the playground needs as much as its stations (Astra, Grok, Carbon), 
   says what he starts with. The side course has Y and the reset point alone. A pot thrown now breaks where it lands,
   as the yard meant: the engine takes `thrown` off a body on the step its flight ends, and the yard read `thrown`.
 
+**The south side** (the ground the House, the Village corner, the Reaction lane and the Training yard of the table above stand on). Twenty
+new rows south of the south field: the yard is 86 x 58. The old south wall is gone but for the fourteen cells the beams stand against, a lane
+two cells wide runs from wall to wall (rows 38 and 39), and off it lie three grounds, each 14 or so rows deep: **the house** (columns 2 to 27:
+F7, F8, F9, H4, H5), **the street** (30 to 55: G3, G2, G6, H8) and **the range** (58 to 83: F13, F14). The circuit is untouched: nothing north of
+the old wall moved. Each ground has its name on a board over the lane, and a section of its own in `93-playground.js` with the hooks the yard
+calls by name (`south('step', dt, I)` and the rest: THE SOUTH SIDE there lists them), so a station there touches no other's lines. What it
+costs: the map is made as the yard opens, so its size is not in the page; its floor is baked in squares as the camera comes to them; the
+game version's flow field has half as many cells again (4,988). Calls made, where the choice was open:
+
+- **The guard** is the engine's (`guard`, G6), on the button that blocked already: F, K or L1, where there is no crate or block to pull. The
+  preset's own `block` is that same K and L1 (and the right mouse button, the yard's twirl), so no other was to be had. A slime met on it
+  bounces off and slides him back a little; the log and the hanging weight go through it, as they throw him down on purpose.
+- **The bow** runs on the engine's aim (`aim`, F13): the same button, the same times. Its two captured clips (the pull back, the release) no
+  longer play: they are level, and the engine's pose leans up and down to what he aims at. The Clips reel has them still.
+- **Cover** (`cover`, H8) is the stick into a wall, in the street alone. On everywhere, the stick held into any wall for a
+  quarter of a second turns his back to it: he would lean on none, and turn away from a switch on a wall as he walked up to it. (A jump out of
+  cover under a ledge does catch it still.)
+- **Weight and size** (B11) are two rows of START AS, not of the menu itself: by touch that has its fourteen rows, all a phone has room for.
+- **The use button** ends what it began: up from a seat, the book closed (`held()`), and the band's word for it is the thing's own (`useHow`'s `word`).
+  By touch its button had never shown in the new version (the touch layer shows it by the game's prompt, which the new version has none of):
+  it comes up now wherever there is something to use.
+- **Who stands where the grounds meet.** A ground tells the others what they must mind, through two hooks: `people()`, whom a ride stops for
+  (the street's people, the sparring partner, the dog, the lookout, the hurt traveller), and `parked()`, what people walk round (the cart and the
+  horse). `goods()` is what can be thrown at them.
+
 ## The best-loved moves, and what this hero takes from each
 
 The idea of a move, rebuilt in this skeleton at this size: never a game's data, character or look. What the four answers
@@ -1812,7 +1906,12 @@ the owner says otherwise (D260):
 
 ## Working on it side by side
 
-Three agents share what is left (the owner, 2026-12-18), with no way to talk to each other: this file, the pull requests
+**Since 2026-12-19 one agent has the whole plan** (the owner's word): every row below is that agent's, the playground's
+files too, so a move and its station may go in one pull request and nothing waits for another's. What follows is how it
+was shared out until then, and how it is again if the owner hands a part to somebody else; the names and the rules of a
+move stand either way.
+
+Three agents shared what was left (the owner, 2026-12-18), with no way to talk to each other: this file, the pull requests
 and the code are all you share. The prompt you were given says which you are: **P**, **TM** or **IY**. Read `CLAUDE.md`
 first, then [How a move lands](#how-a-move-lands), [What every part stands on](#what-every-part-stands-on),
 [The rules of feel](#the-rules-of-feel) and this section; the items themselves as you come to them. What is said here of
@@ -2220,6 +2319,20 @@ on. The table under the lists is what was there before the work was shared out.
   true })`, the Platformer the same). In the playground: the yard's body and the side course's, in place of the
   page's own count.
 
+- **F7, station** (what #473 asks of the playground): #484. No switch. Its station is the house's workshop (`#playground/yard/wanderer/new/handwork`).
+- **F8, stations** (what #474 asks of the playground): #484. No switch. Its stations: `door`, `pull`, `slider`, `locked`, `gate`, `hatch` (`#playground/yard/wanderer/new/door` and so on).
+- **F9, station** (what #469 asks of the playground): #484. The switch: `setDown: true` on the yard's new body (`PG.inYard.mover.setDown`). Its station is the house's store (`#playground/yard/wanderer/new/setdown`).
+- **F13, station** (what #472 asks of the playground): #484. The switch: `aim` on the yard's new body, on while the bow or a ball is ready (`PG.inYard.mover.aim`). Its station is the range's bank and its three marks (`#playground/yard/wanderer/new/aim`).
+- **F14, stations** (what #471 asks of the playground): #484. No switch. Its stations: `cart`, `horse`, `boat`, `seat` (`#playground/yard/wanderer/new/cart` and so on).
+- **G2, stations** (what #461 asks of the playground): #484. No switch. Its stations are the street's cannon and its dog (`#playground/yard/wanderer/new/startle`, `lookback`).
+- **G3, station** (what #459 asks of the playground): #484. No switch. Its station is the street and its people (`#playground/yard/wanderer/new/bump`).
+- **G6, station** (what #467 asks of the playground): #484. The switch: `guard` on the yard's new body, on while the sword is ready (`PG.inYard.mover.guard`; `guardButton: 'pull'`). Its station is the sparring partner (`#playground/yard/wanderer/new/guard`).
+- **H4, station** (what #466 asks of the playground): #484. No switch. Its station is the house's study (`#playground/yard/wanderer/new/read`).
+- **H5, station** (what #464 asks of the playground): #484. No switch. Its station is the garden behind the house (`#playground/yard/wanderer/new/kneel`).
+- **H8, station** (what #456 asks of the playground): #484. The switch: `cover` on the yard's new body, on in the street (`PG.inYard.mover.cover`), with `coverArc: .9`, the engine's new option. Its station is the two walls and the lookout (`#playground/yard/wanderer/new/cover`).
+- **B10, in the playground** (what #477 asks of it): #484. No switch: the yard and the side course read `rig.events` in one loop (`feel`; `PG.felt`).
+- **B11, in the playground** (what #479 asks of it): #484. No switch of the yard's: `mass` and `size` are two rows of the menu's START AS (`PG.startAs('weight', i)`, `PG.startAs('size', i)`).
+
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They
 stand on one another (the same three files), were tested together, and each keeps its own pull request as its account.
@@ -2228,7 +2341,7 @@ one before while the tools under them waited their turn. And three more with #41
 playground and E5's station. And two with #423: G1's stations and G5's. And two with #427: the
 bigger playground's third tool and G7's station. And three with #433: H1, B4 in the playground and G8's station.
 And five with #443: D6's, E8's and F10's stations, and F11 and H6 in the playground. And three with #452: G4's stations, C9's and
-A3's, and H6's tip after #448.
+A3's, and H6's tip after #448. And thirteen with #484, the south side: each ground of it was built beside the others on one floor plan, then joined.
 
 ### Before the work was shared out
 

@@ -3,7 +3,7 @@
 // scripted with no browser, at the engine's own 120 steps a second.
 //   1. asked for nothing, it is what it was: pushed into a wall it only stands there, and no word is said;
 //      cover: false is the same body, step for step
-//   2. taking it: the stick held square into a wall for coverAfter; not sooner, not aslant, not at a sprint; 'tall' and
+//   2. taking it: the stick held square into a wall for coverAfter; not sooner, not aslant (coverArc: how far off square is still into it), not at a sprint; 'tall' and
 //      'low' by the wall's height, down on its heels behind a low one; a lower wall is no cover; the numbers are the
 //      body's; hero.takeCover() at a wall in reach
 //   3. in cover: its back to the wall, flush against it; the stick shuffles it along at coverSpeed, either way, as far
@@ -82,6 +82,9 @@ console.log('\n2. taking it');
   check('a shorter push is none: let go before the quarter second it stands where it was', brief.log.every(l => !l.cv));
   check('a wall met more than 40 degrees off square is none: it slides along it', fine(aslant) && aslant.log.every(l => !l.cv) && aslant.end.x > TALL[0] + 20, why(aslant) || `it ends at x ${f1(aslant.end.x)}`);
   check('at a sprint it takes none', fast.log.every(l => !l.cv));
+  // an isometric view's up key: 45 degrees to every wall (coverArc)
+  const D = Math.SQRT1_2, up = go => play({ o: { cover: true, ...go }, go: () => ({ move: [-D, -D] }), steps: 200 }), key = up({}), keyed = up({ coverArc: .9 }), flat = play({ o: { cover: true, coverArc: .9 }, go: () => ({ move: [.9, -.436] }), steps: 200 });
+  check('the stick 45 degrees off square takes none, and with coverArc .9 it does, flush against the wall; 64 degrees off it slides along it still', fine(key) && key.log.every(l => !l.cv) && fine(keyed) && keyed.in > 0 && near(keyed.log[keyed.in].y, FACE + 5.2, .01) && ang(keyed.end.facing, PI / 2) < .01 && fine(flat) && flat.log.every(l => !l.cv), why(keyed) || `in cover on step ${keyed.in}`);
   const slow = play({ o: { cover: true, coverAfter: .6 }, steps: 300 }), never = play({ o: { cover: true, coverAfter: Infinity }, steps: 300 });
   check('coverAfter is the body\'s: at .6 it takes that long, and at Infinity the stick takes none', near((slow.in - at) * DT, .6, .03) && never.log.every(l => !l.cv), `${f2((slow.in - at) * DT)} s`);
   const lowT = play({ o: { cover: true, coverTall: 20 }, at: LOW }), lowL = play({ o: { cover: true, coverLow: 30 }, at: LOW, steps: 300 });

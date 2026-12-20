@@ -11,13 +11,14 @@
 //      water it stays on its seat, in no hazard, riding no solid
 //   5. getting off: a jump press, or stand(): beside the seat in seatOut, on the ground, and it walks on; to the
 //      seat's out where it has one; keep holds it against the jump; with no room it stays; from a high seat it steps
-//      off and falls; onto a deck it stands on the deck; and the seat is free for the next; E.seat makes the seat a
+//      off and falls; onto a deck it stands on the deck, but not half off a cart's own edge; a swimmer in a boat with
+//      deep water round it stays in it; and the seat is free for the next; E.seat makes the seat a
 //      thing the use button takes (E.Use): a press gets it on, and a press on it gets it off
 //   6. thrown off: a hit throws it from the seat's top; an action and respawn() take it off; the seat is free
 //   7. the rig's words: seat, and astride; its hands' points once it is on, with the frame's switch on; the ride's
 //      speed while the seat moves and not while it stands; seatLean back as the ride gathers speed and forward as it
 //      brakes, seatBank into a turn, neither past .3 and neither said as 0; seatGive as the seat goes up and down,
-//      not as it rises steadily; none of them once it is off
+//      not as it rises steadily; none of them once it is off; and a lively body high in a saddle neither teeters nor fidgets
 //   8. its numbers: seatIn, seatOut, seatFull are the body's; legs, reach, keep, out are the seat's
 //   9. the figure: E.ACTIONS.seat puts its hips at the seat's height over its feet, its knees before them and its feet
 //      down; astride its feet are apart, a leg each side; the lean and the bank move its shoulders; on a seat that
@@ -137,6 +138,17 @@ console.log('5. getting off');
   const map = ground(), pit = { at: [40 * 16 + 8, 14 * 16 + 8, 7] }, m = stood(body({}, [pit.at[0] - 3, pit.at[1]]), map); const t = m.sit(pit); for (let i = 0; i < 60; i++) m.update(DT, map, {});
   const s = m.stand(); m.update(DT, map, { jumpPressed: true }); for (let i = 0; i < 40; i++) m.update(DT, map, {});
   check('with no room to stand anywhere beside it, it stays: stand() is false', t && s === false && m.seated === pit && !m.seating);
+  {   // (a cart ten units from its middle to its side, its seat its very top)
+    E.SHAPES.seatBroad = { about: 'a broad cart, for the seat\'s tests', mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [20, 30, 14]]] };
+    const M = ground(), b = M.solid('seatBroad', 300, 200, 0, { facing: 0 }), S = { on: b, at: [0, 0, 14], legs: 8 }, q = stood(body({}, [300, 216]), M), on = q.sit(S); for (let i = 0; i < 60; i++) q.update(DT, M, {}); q.stand(); let top = 0; for (let i = 0; i < 40; i++) { q.update(DT, M, {}); if (!q.seated) top = Math.max(top, q.z); }
+    check('off a broad cart whose seat is its top it stands on the ground clear of it, not on its edge', on && !q.seated && top === 0 && Math.abs(q.y - 200) >= 15 - 1e-6 && !M.collide({ x: q.x, y: q.y, r: q.r - .05, z: 0 }), `${f1(Math.abs(q.y - 200))} from its middle, ${f1(top)} up`);
+  }
+  {   // (a boat, its sides higher than its seat: deep water round it, and a body that swims, to whom that water is open)
+    const pond = y => { const M = ground(), b = M.solid('seatWagon', 300, y, 0, { facing: 0 }), S = { on: b, at: [0, 0, 8] }, q = body({ swim: true }, [300, y]); q.z = 6; stood(q, M, 1); q.onGround = true; const on = q.sit(S); for (let i = 0; i < 60; i++) q.update(DT, M, {}); const got = q.stand(); for (let i = 0; i < 40; i++) q.update(DT, M, {}); return { on, got, q, S, M }; };
+    const mid = pond(25.5 * 16), shore = pond(24 * 16 + 9);
+    check('a swimmer in a boat, with deep water all round it, stays in it too: that is no room to stand', mid.on && mid.got === false && mid.q.seated === mid.S && !mid.q.swimming, `at ${f1(mid.q.x)}, ${f1(mid.q.y)}`);
+    check('by the shore it gets off onto the shore', shore.on && shore.got === true && !shore.q.seated && !shore.q.swimming && shore.q.onGround && shore.M.floorAt(shore.q.x, shore.q.y) !== 'water', `${f1(shore.q.x)}, ${f1(shore.q.y)}`);
+  }
   const wall = { at: [200, 3 * 16 + 9, 7], facing: 0 }, w = stood(body({}, [200, 3 * 16 + 12]), map); w.sit(wall); for (let i = 0; i < 60; i++) w.update(DT, map, {}); w.stand(); for (let i = 0; i < 40; i++) w.update(DT, map, {});
   check('a wall at its left: it gets off to its right', !w.seated && near(w.x, 200) && near(w.y, 3 * 16 + 9 + 12) && map.heightAt(w.x, w.y) === 0, `${f1(w.x)}, ${f1(w.y)}`);
 }
@@ -199,6 +211,8 @@ console.log('7. the rig\'s words');
   check('and none once it has stopped', !('rideX' in W[999]) && !('seatLean' in W[999]));
   m.stand(); const out = m.rigState({ frame: true }); for (let i = 0; i < 40; i++) m.update(DT, map, {}); const off = m.rigState({ frame: true });
   check('stepping off, and off: no word of the seat', !('seat' in out) && !('handL' in out) && !('seat' in off) && !('seatLean' in off) && !('handL' in off));
+  const tall = { at: [212, 200, 24], legs: 12, astride: true }, v = stood(body({ lively: true }), map); v.sit(tall); let tee = 0, fid = 0; for (let i = 0; i < 3000; i++) { v.update(DT, map, {}); if (v.teetering) tee++; if (v.fidget || v.idle > 0) fid++; }
+  check('a lively body high in a saddle does not teeter there, nor fidget: it stands at no drop', v.seated === tall && tee === 0 && fid === 0, `${tee} steps teetering, ${fid} idle of 3000`);
   const H = ground(), horse = { at: [212, 200, 15], legs: 13, astride: true }, h = stood(body(), H); h.sit(horse); for (let i = 0; i < 60; i++) h.update(DT, H, {});
   const hs = h.rigState({ frame: true }); check('astride, and its own legs', hs.astride === true && hs.seat === 13 && near(h.z, 2) && !('handL' in hs));
 }
