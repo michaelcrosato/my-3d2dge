@@ -2883,6 +2883,7 @@ class Renderer {
 let _errBox = null;
 /* the boot screen's state (section 10c): an error before play starts turns it into a report instead of the red box */
 const BOOT = { el: null, game: null, played: false, failed: false, lines: [] };
+let drawing = false;   // (a frame is being drawn: Game._frame's. What a figure is asked for then is where the picture has it: E.Humanoid's hand, tip and head)
 /** show an error in the red box at the top of the page (the engine does it for errors in update and draw); a click
  *  hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot */
 E.showError = (title, e) => {
@@ -3578,7 +3579,7 @@ class Game {
     if (this.onError) try { this.onError(e, where); } catch (e2) { /* ignore */ }
   }
   _step(dt) {
-    if (this._next) { const nx = this._next; this._next = null; this._enter(nx.name, nx.data); }
+    drawing = false; if (this._next) { const nx = this._next; this._next = null; this._enter(nx.name, nx.data); }   // (also where the last frame threw)
     const u = this._uDt != null ? this._uDt : dt, idt = this.timeScale > 0 ? dt : u; this._uDt = null;   // u: this step in the player's own time (slow motion and timeScale 0 don't touch it): the pad's cursor runs on it; input's clock keeps game time (a buffer in slow motion as long as before), the player's while time stands still
     this.real += dt; this._shakeAmt *= Math.exp(-dt * 9); this.input.tick(idt, u); if (this._players) for (let i = 1; i < this._players.length; i++) this._players[i].tick(idt, u);   // (the other players: section 10j)
     this.audio._tick(false);   // (the music clock: a song on game.real plays on through a pause)
@@ -3624,7 +3625,7 @@ class Game {
   }
   _frame() {
     if (this._next) { const nx = this._next; this._next = null; this._enter(nx.name, nx.data); }
-    const c = this.cam, s = this._shakeAmt;
+    drawing = true; const c = this.cam, s = this._shakeAmt;
     const shx = s > .05 ? (Math.sin(this.real * 83) + Math.sin(this.real * 57.3)) * .5 * s : 0, shy = s > .05 ? (Math.sin(this.real * 71) + Math.sin(this.real * 49.7)) * .5 * s : 0;
     const sc = this.scene;
     if (this._split && HOOKS.frame) HOOKS.frame(this, shx, shy);   // a split screen: the scene drawn in each viewport (section 10j)
@@ -3643,7 +3644,7 @@ class Game {
     if (fx) { const a = (1 - fx.t / fx.dur) * (fx.k === undefined ? 1 : fx.k); if (a <= 0) this._flash = null; else this.r.overlay(g => { const r = this.r; g.save(); if (E.style.trans === 'dither') { const pat = r._fadePattern(a * .85), c = mkCanvas(4, 4), cg = c.getContext('2d'); cg.drawImage(pat, 0, 0); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = fx.color; cg.fillRect(0, 0, 4, 4); g.fillStyle = g.createPattern(c, 'repeat'); } else { g.fillStyle = fx.color; g.globalAlpha = qa(a * .75); g.globalCompositeOperation = 'lighter'; } g.fillRect(0, 0, r.bw, r.bh); g.restore(); g._c = null; }); }
     const fl = this._fadeLevel(), F = this._fade;
     if (fl > 0) this.r.overlay(g => { const r = this.r, c = F.kind === 'white' ? '#ffffff' : '#000000'; g.save(); if (E.style.trans === 'dither') g.fillStyle = g.createPattern(r._fadePattern(fl, c), 'repeat'); else { g.fillStyle = c; g.globalAlpha = Math.round(fl * 16) / 16; } g.fillRect(0, 0, r.bw, r.bh); g.restore(); g._c = null; });
-    this.r._finish();
+    this.r._finish(); drawing = false;
     if (!this.headless && !BOOT.played && !this._booting && (this._drawn = (this._drawn || 0) + 1) >= 2) BOOT._finish();   // play has begun (two frames drawn under the boot screen: the caches are warm; a headless game's has none)
   }
 }
@@ -4452,12 +4453,18 @@ class Humanoid {
     const b = J.bladeDir; if (b) J.bladeDir = [b[0] * c - b[2] * s, b[1], b[0] * s + b[2] * c];
     (this._turns || (this._turns = [])).push(T);   // (the cape and the hair turn with it: _cloth)
   }
-  /** world position of a hand ('R' holds the weapon): spawn bullets, sparks or thrown things here */
-  hand(which = 'R') { const J = this._hOn ? this._hJ : this.J, w = this._w(J['hand' + which] || J.handR, this._hOn ? this._slS : this.spin, this._hOn ? this._eyed() : undefined); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
+  /** world position of a hand ('R' holds the weapon): spawn bullets, sparks or thrown things here. In a step of the game it is
+   *  the body's own, the same whatever the camera and whether the figure has been drawn or not, so a shot leaves from one
+   *  place on every screen and in every replay; asked for while a frame is drawn, it is where the picture has the hand (a
+   *  view from the side shows a figure turned a little to the eye: the option cheat). So do tip() and head() */
+  hand(which = 'R') { const J = this._hOn ? this._hJ : this.J; return this._point(J['hand' + which] || J.handR); }
   /** world position of the weapon tip (sword tip, gun muzzle, staff orb) */
-  tip() { const J = this._hOn ? this._hJ : this.J, W = HUMANOID_WEAPONS[this.o.weapon], l = W ? W.length : this.o.bladeLen, L = typeof l === 'function' ? l(this) : l, w = this._w(V3.add(J.handR, V3.mul(J.bladeDir, L)), this._hOn ? this._slS : this.spin, this._hOn ? this._eyed() : undefined); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
+  tip() { const J = this._hOn ? this._hJ : this.J, W = HUMANOID_WEAPONS[this.o.weapon], l = W ? W.length : this.o.bladeLen, L = typeof l === 'function' ? l(this) : l; return this._point(V3.add(J.handR, V3.mul(J.bladeDir, L))); }
+  // a point of its frame in the world, as hand() says (drawing: a frame is being drawn). In a blow, an aim and a cast it is turned as the solve has it (_hOn: section 11c)
+  _point(p, on = this._hOn) { const w = this._w(p, on ? this._slS : this.spin, !drawing ? 0 : on ? this._eyed() : this._cheat); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
   /** where a point in the rig's own frame ([forward, right, up]; a joint such as rig.J.head, or one offset from it)
-   *  sits, in world units from the rig's feet: add rig.x, y, z for the world point, or project it to draw at a joint */
+   *  sits in the picture, in world units from the rig's feet: add rig.x, y, z for the world point, or project it to draw at a
+   *  joint (what play goes by is hand(), tip() and head()) */
   worldOffset(p) { return this._w(p); }
   // how far draw turned it to the eye, a hand that holds a thing or none (section 11j takes some of it back)
   _eyed() { const H = this._ho; return H && H.turn !== undefined ? H.turn : this._cheat; }
@@ -4776,7 +4783,7 @@ class Humanoid {
     const o = this.o, z = this.z, sz = o.size || 1, lim = (o.legUpper + o.legLower) * .45 * sz, up = this._gfUp;
     let g = this._gf;
     if (!g || s.air || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && s.air) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
-    if (this._hl && this._hl.on && !aiming(s)) { for (const k in g) g[k] = z + (g[k] - this._hl.at[2]) * Math.exp(-20 * dt); return; }   // (on a slope the pose is made as on the level, and its feet and hips are put on the ground after it: section 11k. In a blow, an aim or a cast hand() stays where this has it)
+    if (this._hl && this._hl.on) { for (const k in g) g[k] = z + (g[k] - this._hl.at[2]) * Math.exp(-20 * dt); return; }   // (on a slope the pose is made as on the level, and its feet and hips are put on the ground after it: section 11k. So in a blow, an aim and a cast too: hand() is by the hand that is seen, not under the hill)
     const still = Math.hypot(s.vx || 0, s.vy || 0) < 12;
     for (let i = 0; i < 2; i++) {
       const k = i ? 'R' : 'L', f = (this._hJ || this.J)['foot' + k];   // (its own feet, whatever an action shows: section 11c)
@@ -5014,7 +5021,7 @@ class Humanoid {
     }
   }
   /** world position of the head (for speech bubbles, portraits, halos) */
-  head() { const w = this._w(this.J.head); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
+  head() { return this._point(this.J.head, false); }
   /**
    * a close-up bust for dialog boxes and menus, drawn live from the rig (blinks, hair and hats included):
    *   rig.drawPortrait(g, x, y, 40, { zoom: 3, turn: .6, bg: '#1a2050', frame: true })   // inside r.overlay(g => ...)
@@ -7263,9 +7270,8 @@ HOOKS.touch = function (eye, view, J) {
  *    11g), and none of the three under a clip of his upper body (mocapMask), which may be a bow drawn.
  *      footsteps  rig.phase is the distance's still, half a turn a step: steps that are shorter come, and are heard, the oftener (up a grade of 1 three in the time of two), one for each
  *                 foot that comes down. It goes by the words and the speed alone, so a replay has the same
- *      hand()     and tip() answer in a blow, an aim and a cast as if nothing here were, to the bit, and the steps are the level's: where the solve's own ground trails a hill (it
- *                 goes at a stair's pace) they trail with it, under the hand that is seen when he runs up, over it when he runs down. A blow begun after a walk on a slope finds him
- *                 at another point of his stride, as in 11g
+ *      hand()     and tip() in a blow, an aim and a cast are the level's, at the height he stands at, and so are his steps: within 2.5 of the hand that is seen, up a hill and down it
+ *                 (7 in a blow). A blow begun after a walk on a slope finds him at another point of his stride, as in 11g
  * ============================================================================= */
 // _hl, there while he is on a slope and a moment after: x, y: the slope under him, rise over run east and south, as he has it (the words come, go and change in a step); on: the state says one; w: 0 to 1, how far he is
 // on one; k: how long a step is, near: how far before and behind him a foot stands, shares of the level's; r: how high over the body the ground is that his hips ride, in his own units; at: where the body was a step ago; step: what
@@ -8021,9 +8027,10 @@ class TileMap {
     return this.ray(a, b, { eye, target }).clear;
   }
   /** can a body of radius r stand at (x, y) with its feet at z? Nothing under its footprint rises above z + step (it would
-   *  collide), no blocked floor (water, lava) is under it at floor level, and a top within step below z holds it up */
-  standable(x, y, z, r = 5, step = HEIGHTS.step) {
-    const T = this.T;
+   *  collide), no blocked floor (water, lava) is under it at floor level, and a top within step below z holds it up. With h,
+   *  how tall it is, no solid shape (map.solid) is in its way either: a crate that stands there, a beam low over it */
+  standable(x, y, z, r = 5, step = HEIGHTS.step, h = 0) {
+    const T = this.T; if (h > 0 && this.solids) for (const s of this.solids) if (s.z < z + h && s.top > z + step && solidPush(s, x, y, r)) return false;
     for (let cy = Math.floor((y - r) / T); cy <= Math.floor((y + r) / T); cy++) for (let cx = Math.floor((x - r) / T); cx <= Math.floor((x + r) / T); cx++) {
       const e = Math.hypot(x - clamp(x, cx * T, cx * T + T), y - clamp(y, cy * T, cy * T + T)); if (e > 0 && e >= r) continue;   // (a corner the circle misses)
       const c = this.cell(cx, cy); if (c < 0) return false;
@@ -8044,10 +8051,10 @@ class TileMap {
    * a ledge to climb: in direction dir from `from`, the nearest top that rises min..rise above its feet within reach, with
    * room to stand past the edge, looking straight ahead and spread radians to each side (a gap first means a jump: landing).
    * { x, y, z (the spot to stand on top), rise, facing (the angle climbed), edge: [x, y] (where the hands grip) } or null.
-   * o: { reach: 18, min: 4, rise: 82, spread: .28 }
+   * o: { reach: 18, min: 4, rise: 82, spread: .28, h: from.h } (h: how tall it is there: no solid shape in its way)
    */
   ledge(from, dir, o = {}) {
-    const reach = o.reach === undefined ? 18 : o.reach, min = o.min === undefined ? 4 : o.min, rise = o.rise === undefined ? 82 : o.rise, spread = o.spread === undefined ? .28 : o.spread;
+    const tall = o.h === undefined ? from.h : o.h, reach = o.reach === undefined ? 18 : o.reach, min = o.min === undefined ? 4 : o.min, rise = o.rise === undefined ? 82 : o.rise, spread = o.spread === undefined ? .28 : o.spread;
     const r = from.r || 5, z = from.z || 0, [ux, uy] = groundDir(dir), a0 = Math.atan2(uy, ux); let best = null;
     for (const off of spread ? [0, -spread, spread] : [0]) {
       const a = a0 + off, dx = Math.cos(a), dy = Math.sin(a), at = d => this.heightAt(from.x + dx * d, from.y + dy * d);
@@ -8057,11 +8064,13 @@ class TileMap {
         if (h < zs - HEIGHTS.step) break;   // a drop first: that is a jump, not a climb
         if (h - zs < min) { prev = d; continue; }
         if (h - z > rise) break;           // too high to climb
-        let lo = prev, hi = d; for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (at(mid) >= h) hi = mid; else lo = mid; }   // the edge
+        const sl = this.slopes && this._slope(Math.floor((from.x + dx * d) / this.T), Math.floor((from.y + dy * d) / this.T)), lip = sl ? Math.min(h, zs + min) : h;
+        let lo = prev, hi = d; for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (at(mid) >= lip) hi = mid; else lo = mid; }   // the edge
+        if (sl && at(hi) - at(lo) < .5) { prev = d; continue; }   // (none: a slope whose flank is lower than that, going on up behind it)
         const ex = from.x + dx * hi, ey = from.y + dy * hi;
         for (const k of [r + 1, this.T / 2]) {
           const x = ex + dx * k, y = ey + dy * k, score = d + Math.abs(off) * 12, top = this.slopes && this._slope(Math.floor(x / this.T), Math.floor(y / this.T)) ? this.heightAt(x, y) : h;   // (a slope's flank: its top where the body will stand, section 13c)
-          if (top - z <= rise && this.standable(x, y, top, r)) { if (!best || score < best.score) best = { x, y, z: top, rise: top - z, facing: a, edge: [ex, ey], score }; break; }
+          if (top - z <= rise && this.standable(x, y, top, r, HEIGHTS.step, tall)) { if (!best || score < best.score) best = { x, y, z: top, rise: top - z, facing: a, edge: [ex, ey], score }; break; }
         }
         break;
       }
@@ -11063,6 +11072,12 @@ E.Body = Body;
  * ============================================================================= */
 const _dir = d => typeof d === 'number' ? d : Math.atan2(d[1], d[0]);
 const _p = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z || 0, b.z || 0, u) });
+// round an outer corner, R off both its faces: from (x, y), before the face A (map.wall's: the way it looks), to (X, Y), before the face B: along the one to its end, about the corner, along the other.
+// { length, at(s): [x, y, how much of the turn is done, 0 to 1] }, s: how far along it
+const _corner = (x, y, X, Y, A, B, R) => {
+  const q = R * Math.PI / 2, a = (X - x) * B.nx + (Y - y) * B.ny - R, b = (x - X) * A.nx + (y - Y) * A.ny - R;
+  return { length: a + q + b, at(s) { const t = clamp((s - a) / R, 0, Math.PI / 2), on = Math.min(s, a) + R * Math.sin(t), to = R * (1 - Math.cos(t)) + Math.max(0, s - a - q); return [x + B.nx * on - A.nx * to, y + B.ny * on - A.ny * to, t / (Math.PI / 2)]; } };
+};
 // the engine's own (E.ACTIONS: section 11c)
 Object.assign(ACTIONS, {
   /** onto a ledge (o.to: a map.ledge result): reach and hang below the edge, pull up, stand. reverse: climb down from it to o.from */
@@ -11075,6 +11090,7 @@ Object.assign(ACTIONS, {
       const reach = A.o.reach === undefined ? 30 * (A.body._su || 1) : A.o.reach, ex = L.edge ? L.edge[0] : L.x - c * (r + 1), ey = L.edge ? L.edge[1] : L.y - s * (r + 1);
       A.facing = a; A.top = L.z; A.from = f;
       A.hang = { x: ex - c * r * .8, y: ey - s * r * .8, z: Math.max(f.z || 0, L.z - reach) };   // against the wall, the hands on its top
+      if (A.o.map && A.o.map.slopes) A.hang.z = Math.max(A.hang.z, Math.min(L.z, A.o.map.heightAt(A.hang.x, A.hang.y)));   // (on the ground there: the wall may stand at the top of a slope)
       A.lip = { x: ex + c * 2, y: ey + s * 2, z: L.z };   // a knee on the edge
       A.end = { x: L.x, y: L.y, z: L.z };
     },
@@ -11217,6 +11233,8 @@ Object.assign(ACTIONS, {
  *    on (mover.wall: the face, map.wall's); the stick moves it up, down and along the face as the screen shows it (up the
  *    screen is up the wall; an AI's intent: move [along, -up]); it turns outer and inner corners, a jump press leaps up
  *    (climbJump) or, pulling away, pushes off; at the top it pulls up (climbUp), at the floor it stands, crouch lets go.
+ *    Round a corner it goes as fast as along a face, and back again with the stick; held on, the stick goes on round, though
+ *    what was right on the screen is left on the far side (let go and held anew, it is read against the face it is on).
  *    It holds a face from in front of it, and the map's edge is not a wall to hold. A wall up to climbMax (82) is still a
  *    ledge, pulled up onto at once: lower it (30) for low roofs to be climbed hand over hand too.
  *    GLIDING (glide: true): a jump press in the air, glideMin over the ground, opens it (just off an edge, within coyote, the
@@ -11768,7 +11786,7 @@ class Mover extends Body {
   _parkour(map, moving) {
     const a = this.facing;
     if (this.climb) {
-      const L = map.ledge(this, a, { rise: this.climbMax });
+      const L = map.ledge(this, a, { rise: this.climbMax, h: this._low() });
       if (L) {
         if (L.rise <= this.vault && moving && (!this.moves || this.can('vault'))) { const over = this._beyond(map, L); if (over) { this.play('vault', { to: over, top: L.z, map }); return true; } }
         if ((!this.moves || this.can('climbUp')) && !(this.analog && moving && L.rise <= this.jumpSpeed * this.jumpSpeed / this.gravity * .28)) { this.play('climbUp', { to: L, map }); return true; }   // (an analog body on the move jumps onto a step well under its jump, as it runs: section 17q)
@@ -11805,26 +11823,42 @@ class Mover extends Body {
     }
     this.vx = this.vy = this.vz = 0; this.onGround = false; this._peak = this.z; return true;
   }
-  /** hold on to face W: facing into it, the body's radius off it */
-  _hold(W) { this.wall = W; this.facing = W.facing; const k = (this.r || 5) + 1; if (W.nx) this.x = W.x + W.nx * k; if (W.ny) this.y = W.y + W.ny * k; }
+  /** hold on to face W: facing into it, the body's radius off it (dt: from another face, in a step of that long: it turns to it) */
+  _hold(W, dt) {
+    this.wall = W; if (dt === undefined) { this.facing = W.facing; this._clC = this._clK = null; } else this.facing = approachAng(this.facing, W.facing, dt * 24);
+    const k = (this.r || 5) + 1; if (W.nx) this.x = W.x + W.nx * k; if (W.ny) this.y = W.y + W.ny * k;
+  }
+  // a step of the way round an outer corner (C: _climbStep's), as fast as along a face (al: its speed there; nz, vz: up or down it meanwhile): it stays there if the stick does, and goes back if that does
+  _clRound(dt, map, C, al, nz, vz) {
+    const r = this.r || 5, L = C.way.length; C.s += al * C.side * dt; const q = C.way.at(clamp(C.s, 0, L));
+    this.vx = (q[0] - this.x) / dt; this.vy = (q[1] - this.y) / dt; this.vz = vz; this.x = C.x = q[0]; this.y = C.y = q[1]; this.z = Math.max(nz, map.groundAt(q[0], q[1], r, nz + HEIGHTS.step)); this.facing = C.A.facing + angDiff(C.A.facing, C.B.facing) * q[2];
+    if (C.s < L && C.s > 0) return; const [F, O, o] = C.s > 0 ? [C.B, C.A, C.s - L] : [C.A, C.B, -C.s];   // (there, or back: onto that face, and the rest of the step along it)
+    this._clC = null; this._hold(F, dt); this.x -= O.nx * o; this.y -= O.ny * o; if (F === C.B) this._clGoes(F, -O.nx, -O.ny, C.side);
+  }
+  // it comes onto face B from face A with the stick still held that way (side), and goes on away from A as long as it is: what is right on the screen may be left on the face B
+  // ([the way held, which of B's ways that is]); let go and held anew, it is read against the wall it is on (as along a lip: section 17j)
+  _clGoes(B, ax, ay, side) { this._clK = [Math.sign(side), (Math.sign(B.ny * ax - B.nx * ay) || 1) * Math.sign(side)]; }
   /** one step on a wall: raw is the stick as the screen shows it ([along, down] for an AI's intent) */
   _climbStep(dt, map, raw, view, jumpPressed, crouchPressed) {
     const W = this.wall, r = this.r || 5, sp = this.climbSpeed, up = -clamp(raw[1] || 0, -1, 1), side = clamp(raw[0] || 0, -1, 1);
+    const C = this._clC; if ((C ? Math.hypot(this.x - C.x, this.y - C.y) : Math.abs((this.x - W.x) * W.nx + (this.y - W.y) * W.ny - r - 1)) > r || this.z > W.top) { this.wall = null; this.vx = this.vy = this.vz = 0; this._peak = this.z; return; }   // (the game has moved it off its hold: it lets go, as it does of a lip, section 17j)
     // along the face: the tangent that goes right on the screen (an intent: right of facing into the wall)
     let tx = W.ny, ty = -W.nx;
-    if (!raw[2] && view) { const a = view.p(this.x, this.y, this.z), b = view.p(this.x + tx, this.y + ty, this.z); if (b[0] < a[0]) { tx = -tx; ty = -ty; } }
+    if (this._clK && !(side * this._clK[0] > .15)) this._clK = null;
+    if (this._clK ? this._clK[1] < 0 : !raw[2] && view && view.p(this.x + tx, this.y + ty, this.z)[0] < view.p(this.x, this.y, this.z)[0]) { tx = -tx; ty = -ty; }
     if (crouchPressed || !this._tire('climb', dt * (up || side ? 1 : .25))) { this.wall = null; this.crouch = false; this.vz = 0; return; }   // let go (or out of stamina): it falls
     if (jumpPressed) {
       if (up < -.5) { this.wall = null; this.vz = this.jumpSpeed * .7; this.vx = W.nx * 80; this.vy = W.ny * 80; this.facing = Math.atan2(W.ny, W.nx); this._peak = this.z; return; }   // push off
       const room = W.top - this.z, L = room <= 30 * (this._su || 1) && this._top(map);
       if (L) { this.wall = null; this.play('climbUp', { to: L, map }); return; }
-      if (room > 10 && (!this.moves || this.can('climbJump')) && this._tire('climbJump', 1)) this.play('climbJump', { rise: Math.min(24 * this.size, room - 8), map }); return;
+      if (room > 10 && (!this.moves || this.can('climbJump')) && this._tire('climbJump', 1)) this.facing = C ? this.facing : W.facing, this.play('climbJump', { rise: Math.min(24 * this.size, room - 8), map }); return;
     }
     const al = side * sp * .8, nz = Math.min(this.z + up * sp * dt, W.top - 6 * (this._su || 1));   // (the hands stay below the top)
+    if (C) { this._clRound(dt, map, C, al, nz, up * sp); return; }
     let nx = this.x + tx * al * dt, ny = this.y + ty * al * dt;
     this.vx = tx * al; this.vy = ty * al; this.vz = up * sp;
     // an inner corner ahead: turn onto the wall across the way
-    if (al) { const I = map.wall({ x: this.x, y: this.y, z: this.z, r }, [tx * Math.sign(al), ty * Math.sign(al)], { reach: r + 1.5 }); if (I && I.top < 1e8) { this._hold(I); return; } if (I) { nx = this.x; ny = this.y; this.vx = this.vy = 0; } }   // (the map's edge is no wall to turn onto: it stops there)
+    if (al) { const I = map.wall({ x: this.x, y: this.y, z: this.z, r }, [tx * Math.sign(al), ty * Math.sign(al)], { reach: r + 1.5 }); if (I && I.top < 1e8) { this._hold(I, dt); this._clGoes(I, W.nx, W.ny, side); return; } if (I) { nx = this.x; ny = this.y; this.vx = this.vy = 0; } }   // (the map's edge is no wall to turn onto: it stops there)
     // the top: pull up onto it
     if (W.top - nz <= 22 * (this._su || 1) && up > 0) { const L = this._top(map); if (L) { this.wall = null; this.play('climbUp', { to: L, map }); return; } }
     // the floor: stand on it
@@ -11835,19 +11869,24 @@ class Mover extends Body {
       return;
     }
     const at = { x: nx, y: ny, z: Math.max(nz, floor), r }, H = map.wall(at, W.facing, { reach: r + 4 });
-    if (H) { this.z = at.z; this.x = nx; this.y = ny; this._hold(H); return; }
+    if (H) { this.z = at.z; this.x = nx; this.y = ny; this._hold(H, dt); return; }
     // an outer corner: round it onto the side face
     if (al) {
       const d = Math.sign(al), cx = nx - W.nx * (r + 3) + tx * d * (r + 1), cy = ny - W.ny * (r + 3) + ty * d * (r + 1), O = map.wall({ x: cx, y: cy, z: at.z, r }, [-tx * d, -ty * d], { reach: r + 4 });
-      if (O && O.top < 1e8 && map.heightAt(cx, cy) <= at.z + HEIGHTS.step) { this.z = at.z; this.x = cx; this.y = cy; this._hold(O); return; }   // (the corner's far side is open air, not the inside of a wall)
+      if (O && O.top < 1e8 && map.heightAt(cx, cy) <= at.z + HEIGHTS.step) {   // (the corner's far side is open air, not the inside of a wall)
+        const way = _corner(this.x, this.y, O.nx ? O.x + O.nx * (r + 1) : cx, O.ny ? O.y + O.ny * (r + 1) : cy, W, O, r + 1);
+        this.wall = O; this._clRound(dt, map, this._clC = { A: W, B: O, way, side: Math.sign(side), s: 0, x: this.x, y: this.y }, al, nz, up * sp); return;
+      }
       this.vx = this.vy = 0; return;   // (the face ends: hold where it is)
     }
     this.wall = null; this.vz = 0;   // nothing to hold on to: it falls
   }
+  // as low as it can be where it climbs to: as tall as it is, or with clearance in its crouch, on hands and knees with crawl (section 19h)
+  _low() { const k = this._su || 1, H = this._clH0 || this.h; return !this.clearance ? this.h : Math.min(H, this.crawl ? this.crawlH === undefined ? 12 * k : this.crawlH : this.crouchH === undefined ? 20 * k : this.crouchH); }
   /** where it stands after pulling up over the top of the wall it holds (a ledge, as map.ledge gives one), or null */
   _top(map, W = this.wall) {
     if (this.moves && HOOKS.has && !HOOKS.has(this, 'climbUp')) return null; const r = this.r || 5;
-    for (const k of [r + 1, map.T / 2]) { const x = W.x - W.nx * k, y = W.y - W.ny * k, h = map.heightAt(x, y); if (Math.abs(h - W.top) <= HEIGHTS.step && map.standable(x, y, h, r)) return { x, y, z: h, rise: h - this.z, facing: W.facing, edge: [W.x, W.y] }; }
+    for (const k of [r + 1, map.T / 2]) { const x = W.x - W.nx * k, y = W.y - W.ny * k, h = map.heightAt(x, y); if (Math.abs(h - W.top) <= HEIGHTS.step && map.standable(x, y, h, r, HEIGHTS.step, this._low())) return { x, y, z: h, rise: h - this.z, facing: W.facing, edge: [W.x, W.y] }; }
     return null;
   }
   /** past a low wall: floor at its own level beyond it, room to stand */
@@ -11857,7 +11896,7 @@ class Mover extends Body {
       const x = L.edge[0] + c * k, y = L.edge[1] + s * k;
       if (map.heightAt(x, y) > this.z + HEIGHTS.step) continue;
       const px2 = x + c * (this.r + 1), py2 = y + s * (this.r + 1), g = map.groundAt(px2, py2, this.r, this.z + HEIGHTS.step);
-      return g <= this.z + HEIGHTS.step && map.standable(px2, py2, g, this.r) ? { x: px2, y: py2, z: g } : null;
+      return g <= this.z + HEIGHTS.step && map.standable(px2, py2, g, this.r, HEIGHTS.step, this._low()) ? { x: px2, y: py2, z: g } : null;
     }
     return null;
   }
@@ -12484,7 +12523,7 @@ Object.assign(Mover.prototype, {
     if (moving) this.facing = approachAng(this.facing, Math.atan2(my, mx), this._turns() * .4 * dt);
     if (this._jb > 0) {   // a jump press: out onto a bank in reach, onto a wall it climbs, or a hop off the surface
       this._jb = 0;
-      const L = this.climb && (!this.moves || this.can('climbUp')) ? map.ledge(this, this.facing, { rise: Math.min(this.climbMax, this.swimReach === undefined ? 26 : this.swimReach) }) : null;
+      const L = this.climb && (!this.moves || this.can('climbUp')) ? map.ledge(this, this.facing, { rise: Math.min(this.climbMax, this.swimReach === undefined ? 26 : this.swimReach), h: this._low() }) : null;
       if (L || (this.climbAny && this._latch(map))) { this.swimming = this.sprinting = false; this.splash = .5; if (L) this.play('climbUp', { to: L, map }); return true; }
       this.vz = this.jumpSpeed * .5; this.onGround = false; this._peak = this.z; this.splash = .5;
     }
@@ -12511,7 +12550,7 @@ Object.assign(Mover.prototype, {
  *    under both its hands (at a lip's very end it takes hold a hand's width in), and it need not meet the wall
  *    square: up to about 60 degrees off it still catches. Hanging, the stick is read on the ground, as when it
  *    walks: along the wall it shimmies hand over hand (shimmySpeed), round outer and inner corners, as far as the lip
- *    runs level; held toward the wall, or a jump press, pulls it up where there is room to stand; held away, or a
+ *    runs level; held toward the wall, or a jump press (one in the swing onto a lip too), pulls it up where there is room to stand; held away, or a
  *    crouch press, lets go; a jump press with the stick away kicks off backwards. Stepping off an edge at a walk or
  *    slower, it turns and lowers itself to hang from it. A fall that is caught does not hurt: what it falls after
  *    letting go counts from there. With climbAny, the stick held away takes hold of the face below instead of letting
@@ -12617,15 +12656,15 @@ Object.assign(Mover.prototype, {
   },
   // one step hanging from the lip (mx, my: the stick, a ground direction)
   _lgStep(dt, map, mx, my, jumpPressed, crouchPressed) {
-    const W = this.hanging, r = this.r || 5, st = HEIGHTS.step, E = this._lgE, fresh = crouchPressed && !this._lgC;
+    const W = this.hanging, r = this.r || 5, st = HEIGHTS.step, E = this._lgE, fresh = crouchPressed && !this._lgC; if (this._lgJ) jumpPressed = true; this._lgJ = false;
     this._lgC = crouchPressed; this.crouch = this.sprinting = this.landed = this.hitWall = false; this.vx = this.vy = this.vz = 0; this._lgS = 0; this._jb = this._coy = 0;
     const at = map && this._lgAt(map, W, E ? E.hx : this.x, E ? E.hy : this.y);
     if (!at || (!E && Math.hypot(at[0] - this.x, at[1] - this.y, W.top - this._lgDrop() - this.z) > r) || (this.tire.hang > 0 && !this._tire('hang', dt))) { this._lgGo(); return; }   // (the lip is gone, the game has moved it away, or it is out of stamina: it falls)
     const H = this.hanging = at[2], hz = H.top - this._lgDrop();
     if (E) {   // taking hold: it swings in under the lip (lowering itself, it turns round as it goes down)
       E.t += dt; const u = Math.min(1, E.t / E.d), k = E.low ? ease.inOut(u) : ease.outQuad(u);
-      this.x = lerp(E.x, E.hx, k); this.y = lerp(E.y, E.hy, k); this.z = lerp(E.z, hz, k); this._peak = this.z; this.facing = approachAng(this.facing, H.facing, dt * (E.low ? 14 : 24));
-      if (u >= 1) { this._lgE = null; this.facing = H.facing; }
+      if (E.way) [this.x, this.y] = E.way.at(E.way.length * k); else { this.x = lerp(E.x, E.hx, k); this.y = lerp(E.y, E.hy, k); } this.z = lerp(E.z, hz, k); this._peak = this.z; this.facing = approachAng(this.facing, H.facing, dt * (E.low ? 14 : 24));
+      if (jumpPressed) E.jump = true; if (u >= 1) { this._lgE = null; this.facing = H.facing; this._lgJ = !!E.jump; }   // (a jump pressed in the swing counts as it ends)
       return;
     }
     this.x = at[0]; this.y = at[1]; this.z = this._peak = hz; this.facing = H.facing;
@@ -12648,13 +12687,13 @@ Object.assign(Mover.prototype, {
     if (!side) return;
     // along the lip: an inner corner (a face beside it), the lip going on, an outer corner (round onto the side face)
     const sf = this.analog ? .35 + .65 * clamp(((free ? Math.abs(al) : ml) - .3) / .6, 0, 1) : 1, sp = this.shimmySpeed * sf, k = r * .8, nx = this.x + tx * side * sp * dt, ny = this.y + ty * side * sp * dt, u = ml > .3 ? [mx / ml, my / ml] : K || [0, 0];
-    const turn = (F, x, y, way) => { const to = F && F.top < 1e8 && Math.abs(F.top - H.top) <= st && this._lgAt(map, F, x, y); if (to) this._lgHold(to, .18, false, [u[0], u[1], Math.sign(way[0] * to[2].ny - way[1] * to[2].nx) || 1]); };
+    const turn = (F, x, y, way) => { const to = F && F.top < 1e8 && Math.abs(F.top - H.top) <= st && this._lgAt(map, F, x, y); if (to) this._lgHold(to, .18, false, [u[0], u[1], Math.sign(way[0] * to[2].ny - way[1] * to[2].nx) || 1]); return !!to; };
     const I = map.wall({ x: this.x, y: this.y, z: this.z, r }, [tx * side, ty * side], { reach: r + 1.5 });
     if (I) { turn(I, this.x, this.y, [H.nx, H.ny]); return; }   // (a face of another height, or the map's edge: it stops there)
     const on = this._lgAt(map, H, nx, ny);
     if (on) { this.x = on[0]; this.y = on[1]; this.hanging = on[2]; this.z = this._peak = on[2].top - this._lgDrop(); this._lgS = side * sf; this.vx = tx * side * sp; this.vy = ty * side * sp; return; }
-    const cx = nx - H.nx * (k + 4) + tx * side * k, cy = ny - H.ny * (k + 4) + ty * side * k;
-    turn(map.wall({ x: cx, y: cy, z: this.z, r }, [-tx * side, -ty * side], { reach: r + 4 }), cx, cy, [-H.nx, -H.ny]);   // (no lip there: it stays where it is)
+    const su = this._su || 1, o = Math.max(k, 3 * su + 1), i = k + 4 * su, cx = nx - H.nx * i + tx * side * o, cy = ny - H.ny * i + ty * side * o;   // (a point past the corner, both hands' width down the side face: clear of the block however thin the body, and as far down as a big one's hands want)
+    if (turn(map.wall({ x: cx, y: cy, z: this.z, r }, [-tx * side, -ty * side], { reach: r + 4 }), cx, cy, [-H.nx, -H.ny])) { const E = this._lgE, way = E.way = _corner(E.x, E.y, E.hx, E.hy, H, this.hanging, k); E.d *= way.length / Math.hypot(E.x - E.hx, E.y - E.hy); }   // (no lip there: it stays where it is. Round the corner, not through it, and as fast as across)
   },
   // where its hands have the lip (section 11j), each a little inside it. Along it they go hand over hand: each holds its place while the body goes by under it, then goes on to
   // the next, by how far the body is along (so it is the same at any pace, and back the way it came). Not the hand that has slipped
@@ -14393,7 +14432,7 @@ Object.assign(Mover.prototype, {
  *                   else the stick's way, if it is pushed; else the way it was thrown.
  *      too soon     the try is spent: it lands on its back. A jump press on the ground still gets it up at once, and
  *                   quicker, as it did.
- *    No breakfall in the hazard (deep water, a pit), or of a hit that leaves it on the ground (up: 0). The figure is
+ *    No breakfall in the hazard (deep water, a pit), in water it swims in, or of a hit that leaves it on the ground (up: 0). The figure is
  *    the roll's. In a section of its own: a copy whose game never writes breakfall can drop it.
  * ============================================================================= */
 Object.assign(Mover.prototype, {
@@ -14405,7 +14444,7 @@ Object.assign(Mover.prototype, {
   _bfLand(map) {
     if (!this.onGround) return false;
     const p = this._bfP, d = this._bfD; this._bfP = this._bfD = undefined;
-    if (p === undefined || p > (this.breakfallTime === undefined ? .2 : this.breakfallTime) + 1e-9 || this.inHazard || !this.downed) return false;
+    if (p === undefined || p > (this.breakfallTime === undefined ? .2 : this.breakfallTime) + 1e-9 || this.inHazard || !this.downed || (map && map._wet && this.z < .5 && map._wet[Math.floor(this.y / map.T) * map.w + Math.floor(this.x / map.T)])) return false;   // (_wet: the deep water of a body that swims, section 17i)
     const sp = Math.hypot(this.vx, this.vy), asked = d !== null && d !== undefined, st = !asked && Math.hypot(this._lvX || 0, this._lvY || 0) > .3;
     const dir = asked ? d : st ? Math.atan2(this._lvY, this._lvX) : sp > 1 ? Math.atan2(this.vy, this.vx) : this.facing + Math.PI;
     this.downed = false; this.stun = 0; this._knUp = null; this._knQ = false; this.vx = this.vy = 0;
