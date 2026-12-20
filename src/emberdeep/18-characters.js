@@ -11,6 +11,10 @@
  *                                      with character: id belongs to that hero alone (skillAvailable)
  *   speed, acceleration                running speed (world units a second) and how fast he gets there
  *   dodgeTime, dodgeSpeed              the dodge: how long (s) and how fast
+ *   mass (1), moves                    how heavy its body is and what it can do, where the engine's own bodies wear it (the playground's new version): the
+ *                                      engine's section 11m. moves: the names of the moves its rig has a pose for (a Humanoid has them all and says
+ *                                      nothing). The game's own hero reads neither: he goes by acceleration, dodgeTime and 24-moves.js, so checkRig
+ *                                      asks his body for every state below, whatever its moves say
  *   head (26), r (4.5)                 how tall (bars, text and effects sit there) and the collision radius
  *   saveKey ('ed:save:<id>')           its save slot (the Wanderer keeps the original 'ed:save')
  *   stats(h, add)                      flat bonuses: add('ember', 25) (stat names: 15-stats.js)
@@ -37,10 +41,12 @@
  *   menuNotes(el, C)                   extra lines in the character menu (formElement('p', text, el))
  *
  * BODY CONTRACT: what the game calls on h.rig. E.Humanoid keeps all of it; CodexRig (21-codex.js) is a custom body that
- * does. checkRig(id) drives a body through every state in CHAR_STATES and every view and names what is missing or broken.
+ * does. checkRig(id) drives a body through every state in CHAR_STATES and every view and names what is missing or broken
+ * (all of them, whatever its moves say: the game's own hero swims, hangs and carries with any body).
  *   update(dt, s)          pose it for this step. s: { x, y, z, vx, vy, facing, run, dash, air, hurt, down, pose, stance,
  *                          expr, attack: { spec, phase: 'wind' | 'active' | 'recover', u } } plus whatever its own skills
  *                          pass (unknown keys are ignored). It sets x, y, z and facing from s and advances t and phase.
+ *                          mass, where s says it: its springs and weights run on dt / Math.sqrt(mass), t and phase on dt.
  *                          The hero's moves (24-moves.js) add keys a body must show, each eased in and out (the
  *                          Humanoid's are engine section 17g's; checkRig holds a body to every one): lookAt (where the
  *                          head turns: a world point [x, y, z], a thing, { yaw, pitch }: MOV_lookYaw and MOV_lookPitch

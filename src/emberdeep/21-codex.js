@@ -124,7 +124,7 @@ class CodexRig {
 			was = this.facing;
 		this.phase = t;
 		this.state = s;
-		this.dt = dt;
+		this.dt = dt / Math.sqrt(s.mass || 1); // (its springs: the heavier, the later every part settles; the engine's section 11m)
 		this.x = s.x || 0;
 		this.y = s.y || 0;
 		this.z = s.z || 0;
@@ -1241,6 +1241,8 @@ def("characters", "codex", {
 	skills: ["cx_quill", "cx_seal", "cx_folio", "cx_revision", "cx_orbit", "cx_finale"],
 	speed: 90,
 	acceleration: 620,
+	mass: 2, // (what its acceleration and its dodge say beside the Wanderer's: 2.6 and 1.4)
+	moves: ["ledge", "climbUp", "hopDown", "vault", "roll", "getUp", "takedown", "grab", "setDown", "swim", "swimUnder", "rails", "swing", "glide", "bonk", "guard", "kneel"], // (what it has a pose or a stand-in for)
 	dodgeTime: 0.32,
 	dodgeSpeed: 245,
 	head: 32,

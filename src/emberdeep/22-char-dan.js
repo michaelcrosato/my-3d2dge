@@ -52,7 +52,7 @@ class DanRig {
   update(dt, s = {}) {
     this.t += dt; this.state = s; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0;
     const h = this.hero, W = this.W, st = s.attack, spec = st && st.spec, hw = s.dan || null;
-    const sp = Math.max(Math.hypot(s.vx || 0, s.vy || 0), (s.run || 0) * 84), go = (w, to, rate) => { W[w] = approach(W[w], to, dt * rate); };
+    const sp = Math.max(Math.hypot(s.vx || 0, s.vy || 0), (s.run || 0) * 84), slow = dt / Math.sqrt(s.mass || 1), go = (w, to, rate) => { W[w] = approach(W[w], to, slow * rate); };   // (slow: the step as a body of its mass lives it, the engine's section 11m)
     // how long a state of its own has held (the burst curls in over its brood before it lets go: the blast is at .28 s)
     if (hw !== this.own) { this.own = hw; this.ownT = 0; } else this.ownT += dt;
     const curl = hw === 'burst' && this.ownT < .2, blast = hw === 'burst' && !curl;
@@ -668,6 +668,8 @@ def('characters', 'dan', {
   style: TX('character.dan.style'),
   skills: ['dan_reap', 'dan_pounce', 'dan_whirl', 'dan_hatch', 'dan_frenzy', 'dan_burst'],
   speed: 90, acceleration: 1300, dodgeTime: .24, dodgeSpeed: 270,
+  mass: .7,   // (what its acceleration and its dodge say beside the Wanderer's: .6 and .8)
+  moves: ['ledge', 'climbUp', 'hopDown', 'vault', 'roll', 'getUp', 'takedown', 'grab', 'setDown', 'swim', 'swimUnder', 'rails', 'swing', 'glide', 'bonk', 'guard', 'kneel'],   // (what it has a pose or a stand-in for)
   head: 34, r: 5,   // (its hitbox is slimmer than its silhouette, like Codex's: a looming body that rolls out of a boss's blows)
   stats(h, add) { add('life', 30); add('lifeOnKill', 2); add('atkSpeed', 8); },
   init(h) { h.brood = 0; },

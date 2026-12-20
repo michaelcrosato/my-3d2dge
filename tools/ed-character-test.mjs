@@ -83,6 +83,7 @@ for (const C of list) {
         for (const [k, lo, hi] of [['speed', 30, 200], ['acceleration', 100, 3000], ['dodgeTime', .1, .8], ['dodgeSpeed', 80, 600]]) if (!(C[k] >= lo && C[k] <= hi)) bad.push(k + ' should be a number from ' + lo + ' to ' + hi + ' (the Wanderer has ' + W[k] + ')');
         for (const k of ['stats', 'init', 'prime', 'kit', 'rig', 'dropIn', 'titlePose', 'preview', 'menuNotes']) if (C[k] !== undefined && typeof C[k] !== 'function') bad.push(k + ' should be a function');
         const slot = __ed.characterSaveKey(id); if (Object.keys(__ed.CHARACTERS).filter(o => __ed.characterSaveKey(o) === slot).length > 1) bad.push('its save slot ' + slot + ' is shared with another character');
+        const had = C.moves, all = __ed.CHAR_STATES.length; C.moves = []; const asked = __ed.checkRig(id).states; C.moves = had; if (asked !== all) bad.push('with no moves in its entry its body is asked for ' + asked + ' states of ' + all + ': the game plays them all');   // (the game's hero reads no moves: 24-moves.js)
         return { bad, rig: __ed.checkRig(id) };
       }, C.id);
       info.pixels = r.rig.pixels;
