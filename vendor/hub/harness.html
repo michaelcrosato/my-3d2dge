@@ -692,7 +692,7 @@ async function momentsConformance(state, check) {
     const moment = state.picked[step];
     const label = `moment ${step + 1} (${moment.id})`;
     const mine = () => (state.status?.step === step ? state.status.players : null);
-    const helloed = await until(() => mine()?.every((p) => p.hello || p.out), TIMINGS.helloMs + TIMINGS.momentCueMs + 1000);
+    const helloed = await until(() => mine()?.every((p) => p.hello || p.out), TIMINGS.helloMs + TIMINGS.momentFlashMs + 1000);
     check(`${label}: every copy loads afresh and says hello`, helloed, (mine() ?? []).filter((p) => !p.hello && !p.out).map((p) => p.key).join(', ') || `the round is on moment ${(state.status?.step ?? 0) + 1}`);
     if (!helloed) return;
     if (step === 0) {
@@ -708,7 +708,7 @@ async function momentsConformance(state, check) {
     const loaded = await until(() => mine()?.every((p) => p.ready || p.out), 20_000);
     check(`${label}: ready without a key press`, loaded, (mine() ?? []).filter((p) => !p.ready && !p.out).map((p) => p.key).join(', '));
     if (step === 0) releaseRound(state);
-    const started = await until(() => state.record || state.status?.step !== step || ['countdown', 'playing', 'grace'].includes(state.status?.phase), TIMINGS.momentCueMs + TIMINGS.loadGraceMs);
+    const started = await until(() => state.record || state.status?.step !== step || ['countdown', 'playing', 'grace'].includes(state.status?.phase), TIMINGS.momentFlashMs + TIMINGS.loadGraceMs);
     check(`${label}: starts ${step ? 'once its cue is over' : 'when the card ends'}`, started, state.status?.phase);
     if (!started || state.record) return;
     if (step === 0) {

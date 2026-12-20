@@ -5,6 +5,38 @@ merge: `node tools/version.mjs X.Y.Z` writes the number everywhere and opens its
 since the last release (`git log --oneline`). Every version before 0.180.0, one section a merge, is in git:
 `git show d7663b5d519a7541b638c0926e997f9742591919:CHANGELOG.md`.
 
+## 0.183.0 (2026-12-20)
+
+The hero's moves, finished (`docs/HANDOFF-MOVES.md`: every item built; what is left are the owner's own calls), and the
+faults found after: 8 merges since the build of 0.182.0. Like the moves before them, the new ones are behind switches and
+change nothing until a game turns them on; the playground has them on.
+
+- **Emberdeep, the playground**: one run round the whole yard, with arrows painted on the ground
+  (`#playground/yard/wanderer/new/circuit`, any hero, some 25 seconds at a sprint). South of the yard a house, a street and
+  a range, with a station for each of the eleven newest moves: doors pushed, pulled, slid, locked and burst, a crank, a
+  drawer, a lock, a parcel set on a table, a book to read, kneeling to work, people to bump into, a cannon that startles and
+  a dog that makes him look back, a sparring partner to block, walls to take cover behind, a bow on the move, a cart, a
+  horse, a boat and a bench. His steps and landings are heard by the floor under him, and START AS sets his weight and his
+  size.
+- **Engine, the figure**: he drinks and eats (the hand to the mouth, the head back or down to the bite); still in deep water
+  he treads it, upright, arms wide on the surface; with the stick held, the end of a climb, a vault, a roll or a slide is
+  already the run (`riseRunning`, on in the yard).
+- **Engine, the ground views' body**: round an outer corner, hanging from a lip or climbing any wall, he goes round at his
+  own pace, as far off it as he holds on, never through it; climbing, with the stick held to one side of the screen he no
+  longer flickers between two faces at a tower's far corners. A long solid shape (a door's leaf, a fence, a counter) is
+  drawn in order along its whole length. A crank or a drawer is taken on the move, and `setDown` puts the whole of a thing
+  on a table. Mended too: a climber the game moves elsewhere lets go; a climb from partway up a slope, a ledge under a low
+  beam, a breakfall into water he swims in, a jump pressed in the swing onto a lip.
+- **Engine, where a shot leaves from**: `hand()`, `tip()` and `head()` are the body's own in a game step, the same whatever
+  the camera and whether the figure has been drawn (a host's copy in a shared world never is); while a frame is drawn they
+  are where the picture has them. On a hill the aimed hand is the one that is seen (it was up to 27 units under it).
+- **Engine**: a malformed color draws magenta and warns; a scene's `propSize` ends with the scene; `input.hold('move')` and
+  wall types frozen with `Object.freeze` mended; the 3D engine's gates and crouches mended; the manuals corrected.
+- **Emberdeep**: the wyrm no longer skids away from the hero as it rears for its tail sweep, so the sweep can strike.
+- **Tools**: a suite for climbing (`tools/moves/mover-climb.mjs`); the playground's suite in five shares; GitHub's machines
+  share the suites evenly again; the pad's cursor has a check; 52in1's test files as they are today (its moments now show
+  the next one's cue through its 3-2-1).
+
 ## 0.182.0 (2026-12-19)
 
 The hero's moves (`docs/HANDOFF-MOVES.md`): 100 merges since 0.181.0, most of them one move each. Almost every one is behind a
