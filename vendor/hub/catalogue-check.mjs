@@ -60,22 +60,24 @@ export const STRIP = Object.freeze({
 
 /** The hub:* tags a game may carry: this page's, then the session protocol's. checkPage flags any other; scan.mjs reads only these and the four the README adds (hub:collection, hub:engine, hub:goal, hub:howto). */
 export const CATALOGUE_TAGS = ['hub:catalogue', 'hub:type', 'hub:genre', 'hub:tags', 'hub:controls', 'hub:model', 'hub:effort', 'hub:harness', 'hub:session', 'hub:source', 'hub:series', 'hub:players', 'hub:multiplayer', 'hub:webgpu', 'hub:play-start', 'hub:dualsense', 'hub:name', 'hub:tagline'];
-export const SESSION_TAGS = ['hub:session-players', 'hub:session-mode', 'hub:session-goal', 'hub:session-howto', 'hub:session-minutes', 'hub:moment'];
+export const SESSION_TAGS = ['hub:session-players', 'hub:session-mode', 'hub:session-goal', 'hub:session-howto', 'hub:session-minutes', 'hub:moment', 'hub:short', 'hub:medium', 'hub:long'];
 /** The card's text for one online mode of several: hub:session-goal-versus. WORD is the mode's own, or a shared world's play. */
 export const MODE_TEXT = /^hub:session-(goal|howto|minutes)-(parallel|ghost|moments|co-op|versus|other)$/;
 /** What a game does with a DualSense, beyond what every controller does (hub:dualsense, *Settings and the DualSense*). */
 export const DUALSENSE = ['light bar', 'adaptive triggers', 'haptics', 'motion', 'touchpad', 'speaker', 'microphone'];
-/** The tags a page gives once a moment, and so the one tag it may give many times. */
-export const REPEATED = ['hub:moment'];
+/** The tags a page gives once a challenge (the session protocol, *Challenges*), and so the tags it may give many times. */
+export const REPEATED = ['hub:moment', 'hub:short', 'hub:medium', 'hub:long'];
+/** The challenges longer than a moment, each with its own tag (hub:short, hub:medium, hub:long). */
+export const CHALLENGE_KINDS = ['short', 'medium', 'long'];
 /** What a player does in a moment (hub:moment), the session protocol's list; the hub's is lib/hub/round.js VERBS. */
 export const VERBS = [
   'aim', 'balance', 'block', 'build', 'catch', 'climb', 'collect', 'defeat', 'defend', 'destroy',
   'dodge', 'drift', 'escape', 'find', 'fly', 'hide', 'hit', 'jump', 'land', 'park',
   'race', 'reach', 'score', 'shoot', 'sneak', 'solve', 'steer', 'stop', 'survive', 'throw',
 ];
-/** Kept in step with round.js so the downloadable checker can run on its own. */
+/** Kept in step with round.js so the downloadable checker can run on its own: a hub:moment up to `read` seconds reads, one over `longest` playing as a short challenge. */
 export const MOMENTS = Object.freeze({
-  least: 5, perRound: 3, shortest: 3, longest: 60, id: 24, goal: 60,
+  least: 5, perRound: 3, shortest: 3, longest: 15, read: 60, id: 24, goal: 60,
   grandfatheredThrough: Date.parse('2026-11-20T20:01:12Z'),
 });
 const isSessionTag = (name) => SESSION_TAGS.includes(name) || MODE_TEXT.test(name);
@@ -539,8 +541,8 @@ export function readMoments(texts) {
       continue;
     }
     const seconds = Number(secondsText);
-    if (!/^\d+$/.test(secondsText) || seconds < MOMENTS.shortest || seconds > MOMENTS.longest) {
-      wrong(`lasts a whole number of seconds, ${MOMENTS.shortest} to ${MOMENTS.longest}`);
+    if (!/^\d+$/.test(secondsText) || seconds < MOMENTS.shortest || seconds > MOMENTS.read) {
+      wrong(`lasts a whole number of seconds, ${MOMENTS.shortest} to ${MOMENTS.longest} (one up to ${MOMENTS.read} is played as a short challenge)`);
       continue;
     }
     if (!goal) {
@@ -558,6 +560,29 @@ export function readMoments(texts) {
     moments.push({ id, verb: verb.toLowerCase(), seconds, goal });
   }
   return { moments, problems };
+}
+
+/**
+ * hub:short, hub:medium or hub:long, read: one tag a challenge, "ID VERB GOAL", as a moment reads but for the
+ * seconds, which the kind gives. The hub reads them the same way (lib/hub/round.js, parseChallenges).
+ */
+export function readChallenges(texts) {
+  const challenges = [];
+  const problems = [];
+  for (const raw of texts) {
+    const text = squish(raw);
+    if (!text) continue;
+    const [id, verb = '', ...rest] = text.split(' ');
+    const goal = rest.join(' ');
+    const wrong = (why) => problems.push(`${quoted(text)}: ${why}`);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > MOMENTS.id) wrong(`ID, then VERB and GOAL: the id is lowercase letters, digits and hyphens, at most ${MOMENTS.id} characters`);
+    else if (!VERBS.includes(verb.toLowerCase())) wrong(`${verb ? `${quoted(verb)} is not` : 'the verb is'} one of ${list(VERBS)}`);
+    else if (!goal) wrong('ends with its goal: what clears it');
+    else if (goal.length > MOMENTS.goal) wrong(`its goal is ${goal.length} characters: at most ${MOMENTS.goal}`);
+    else if (challenges.some((c) => c.id === id)) wrong(`the id ${id} is given twice`);
+    else challenges.push({ id, verb: verb.toLowerCase(), goal });
+  }
+  return { challenges, problems };
 }
 
 export function checkPage(html, { folder = null, parse = true, where = 'the page', minimumMoments = MOMENTS.least } = {}) {
@@ -728,14 +753,27 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
   const modes = multiplayer?.modes ?? [];
   const online = modes.filter((m) => MODES.includes(m.where));
 
-  // Submissions need five. The hub supplies the applicable minimum when auditing its published builds.
+  // Challenges (the session protocol, *Challenges*): a submission's moments are five or more. The hub supplies the
+  // applicable minimum when auditing its published builds. A short, medium or long challenge gives the mode a round
+  // of its own, whatever the moments.
   const momentTexts = (tags.get('hub:moment') ?? []).map((m) => m.content);
+  const kindTexts = CHALLENGE_KINDS.map((kind) => [kind, (tags.get(`hub:${kind}`) ?? []).map((m) => m.content)]);
   const playsMoments = online.some((m) => m.where === 'moments') || (!multiplayer && one('hub:session-mode') === 'moments');
-  if (momentTexts.length || playsMoments) {
+  if (momentTexts.length || kindTexts.some(([, texts]) => texts.length) || playsMoments) {
     const { moments, problems: momentProblems } = readMoments(momentTexts);
     for (const problem of momentProblems) error(`hub:moment ${problem}`);
-    if (playsMoments) check(moments.length >= minimumMoments, () => error(`give at least ${minimumMoments} hub:moment tags that read (it has ${moments.length})`));
-    else error('hub:moment goes with moments in hub:multiplayer, the mode that plays them');
+    const ids = moments.map((m) => m.id);
+    let others = 0;
+    for (const [kind, texts] of kindTexts) {
+      const { challenges, problems } = readChallenges(texts);
+      for (const problem of problems) error(`hub:${kind} ${problem}`);
+      others += challenges.length;
+      ids.push(...challenges.map((c) => c.id));
+    }
+    const twice = ids.find((id, i) => ids.indexOf(id) !== i);
+    if (twice) error(`the challenge id ${twice} is given twice: each challenge's id is its own, whatever its kind`);
+    if (playsMoments) check(moments.length >= minimumMoments || others > 0, () => error(`give at least ${minimumMoments} hub:moment tags that read, or a hub:short, hub:medium or hub:long (it has ${moments.length} moments)`));
+    else error('hub:moment, hub:short, hub:medium and hub:long go with moments in hub:multiplayer, the mode that plays them');
   }
 
   // Sessions: the protocol's tags and client, and what the wall asks of a game friends play together.

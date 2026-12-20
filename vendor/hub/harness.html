@@ -65,7 +65,7 @@
 </main>
 <script type="module">
 import { createBridge, attachFrame, postTo, createLocalNetwork, LIMITS } from './bridge.js';
-import { createRound, createMoments, limitFor, modeOf, modesOf, isOnline, modeWord, seedsRandom, parseMoments, pickMoments, momentSeed, MOMENTS, SELF_REPORTED, TIMINGS } from './round.js';
+import { createRound, createMoments, limitFor, modeOf, modesOf, isOnline, modeWord, seedsRandom, parseMoments, parseChallenges, pickMoments, momentSeed, MOMENTS, CHALLENGES, CHALLENGE_KINDS, SELF_REPORTED, TIMINGS } from './round.js';
 
 const NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'];
 const params = new URLSearchParams(location.search);
@@ -212,9 +212,12 @@ async function newRound() {
   grid.style.gridTemplateColumns = copies > 1 ? '1fr 1fr' : '1fr';
   grid.style.gridTemplateRows = `repeat(${Math.ceil(copies / (copies > 1 ? 2 : 1))}, 1fr)`;
 
-  // A round of moments: the moments asked for, else three of the game's picked by the seed, as the hub picks them.
+  // A round of moments: the challenges asked for, else three of the game's moments picked by the seed, as the hub
+  // picks them, or one short challenge when it has too few moments for a round (round.js pickChallenges).
   const declared = parseMoments(metas?.moments ?? []).moments;
-  const picked = mode !== 'moments' ? [] : askedMoments.length ? askedMoments.map((id) => declared.find((m) => m.id === id)).filter(Boolean) : pickMoments(declared, seed);
+  const shorts = parseChallenges(metas?.short ?? []).challenges.map((c) => ({ ...c, seconds: CHALLENGES.short / 1000 }));
+  const offered = [...declared, ...shorts];
+  const picked = mode !== 'moments' ? [] : askedMoments.length ? askedMoments.map((id) => offered.find((m) => m.id === id)).filter(Boolean) : declared.length >= MOMENTS.perRound ? pickMoments(declared, seed) : pickMoments(shorts, seed, 1);
   const state = { round, n, metas, mode, play, seeded, limitMs, seed, players, picked, step: mode === 'moments' ? 0 : null, cells: [], hubEnd, status: null, record: null, hidden: false, splashUntil: performance.now() + SPLASH_MS, answers: { ready: new Set(), more: new Set() } };
   current = state;
   log(`round ${round}: ${n} player${n > 1 ? 's' : ''}, seed ${seed}, ${picked.length ? `moments ${picked.map((m) => `${m.id} (${m.seconds} s)`).join(', ')}` : `limit ${Math.round(limitMs / 1000)} s`}, mode ${mode || '(from hello)'}${play ? ` ${play}` : ''}`);
@@ -247,7 +250,7 @@ async function newRound() {
     : createRound({ ...common, serverKey: serverMode ? 'server' : null, mode, play, limitMs });
   hubEnd.onMessage((from, env) => {
     if (env.k !== 'c' || env.r !== round) return;
-    if (env.m?.type !== 'vis') log(`${from} → hub: ${env.m?.type}${env.m?.type === 'result' ? ' ' + JSON.stringify({ time: env.m.time, score: env.m.score, won: env.m.won }) : ''}${env.m?.type === 'finish' ? ' ' + JSON.stringify(env.m.standings) : ''}`);
+    if (env.m?.type !== 'vis') log(`${from} → hub: ${env.m?.type}${env.m?.type === 'result' ? ' ' + JSON.stringify({ time: env.m.time, score: env.m.score, target: env.m.target, label: env.m.label, won: env.m.won }) : ''}${env.m?.type === 'finish' ? ' ' + JSON.stringify(env.m.standings) : ''}`);
     state.coordinator.receive(from, env.m);
   });
 
@@ -451,7 +454,7 @@ function render(state) {
   const lines = [`Round ${s.round} · ${s.mode || 'mode unknown'}${s.play ? ` ${s.play}` : ''} · phase ${s.phase}`, `Host: ${s.server ? 'the server, no player' : `player ${s.host}`} · seed ${state.seed}`];
   if (s.moments) {
     lines.push(`Moment ${Math.min(s.step + 1, s.steps)} of ${s.steps}: ${s.moments.map((m, i) => `${i === s.step ? '▸ ' : ''}${m.id} (${m.verb}, ${m.seconds} s)`).join(' · ')}`);
-    s.played.forEach((p, i) => lines.push(`  ${i + 1}. ${p.id}: ${Object.entries(p.results).map(([id, r]) => `${s.players[id]?.name ?? id} ${r.won ? '✓' : '✗'} ${(r.time / 1000).toFixed(1)} s`).join(', ') || p.reason}`));
+    s.played.forEach((p, i) => lines.push(`  ${i + 1}. ${p.id}: ${Object.entries(p.results).map(([id, r]) => `${s.players[id]?.name ?? id} ${r.most ? '•' : r.won ? '✓' : '✗'} ${(r.time / 1000).toFixed(1)} s${r.score === undefined ? '' : `, ${r.score}${r.target ? ` of ${r.target}` : ''} ${r.label ?? ''}`.trimEnd()}`).join(', ') || p.reason}`));
   }
   if (s.gate && !s.released) lines.push(`Card: ${state.cells.some((c) => c.bridge.showsCard) ? 'the game’s own, ' : ''}${state.splashUntil ? `${Math.max(0, Math.ceil((state.splashUntil - performance.now()) / 1000))} s left` : 'held'} (Start now ends it)`);
   if (state.record) {
@@ -674,9 +677,13 @@ async function conformance() {
  */
 async function momentsConformance(state, check) {
   const { moments, problems } = parseMoments(state.metas?.moments ?? []);
-  // A bare page can play a round with three. hub-check also knows the submitted or published build's minimum.
+  // A bare page can play a round with three. hub-check also knows the submitted or published build's minimum. A short,
+  // medium or long challenge gives the mode a round of its own, whatever the moments (the protocol, *Challenges*).
   const minimum = Number(params.get('momentMinimum')) === MOMENTS.least ? MOMENTS.least : MOMENTS.perRound;
-  check(`hub:moment: at least ${minimum} moments, each ID VERB SECONDS GOAL`, moments.length >= minimum && !problems.length, problems.join('; ') || `${moments.length} moment${moments.length === 1 ? '' : 's'}`);
+  const kinds = CHALLENGE_KINDS.map((kind) => parseChallenges(state.metas?.[kind] ?? []));
+  const others = kinds.reduce((n, k) => n + k.challenges.length, 0);
+  const wrong = [...problems, ...kinds.flatMap((k) => k.problems)];
+  check(`hub:moment: at least ${minimum} moments, each ID VERB SECONDS GOAL, or a short, medium or long challenge, each ID VERB GOAL`, (moments.length >= minimum || others > 0) && !wrong.length, wrong.join('; ') || `${moments.length} moment${moments.length === 1 ? '' : 's'}, ${others} other challenge${others === 1 ? '' : 's'}`);
   if (!state.picked.length) return;
   const named = (c) => (Array.isArray(c.mode) ? c.mode : [c.mode]).map(modeOf);
   const here = () => state.cells.filter((c) => !c.gone);

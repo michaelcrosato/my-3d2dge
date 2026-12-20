@@ -605,7 +605,8 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   One that leaves the way to the body's own step plays wherever he stands free; a move of the body plays where the place gives it what it needs (`ACT_PLACE`: a ledge before him, an edge, a low wall, the cliff under his hands, the sentry's back) and a notice says what it needs where it does not.
   While any action is on him, the engine's own too, a line under the label names it, its beat and how far through it is: with time stopped, a move read a step at a time.
   The touch bar's ACT plays; three rows of the menu choose, play and hold, which is where a pad finds them (the playground's menu goes in two columns where one is taller than the screen: `PAUSE_rows`).
-  Two actions are the page's own, for the bench to have one of each kind before the engine has poses of its own for it: `pgDrink`, one arm's (he walks on under it, a crouch ends it, its swig mends a heart: `on`), and `pgKneel`, the whole body's (he stands to it, the stick or a jump ends it).
+  One action is the page's own, for the bench to have one of the whole body's before the engine has a pose of its own for it: `pgKneel` (he stands to it, the stick or a jump ends it).
+  The engine's `drink` and `eat` (its section 11n, the plan's H3) are on the bench as every action is; there the swig and the bite mend a heart, by the play's own `on` (`ACT_ON`), and he walks on under either.
   Two more are for several at once (the plan's B3): `pgLamp`, the left arm's, which stays (a lantern held out, drawn in his hand; a crouch or the bench's play on it again puts it away), and `pgWave`, the right arm's.
   The lantern held, he walks, waves and cuts; what moves the left arm, or the whole body, takes its place. The bench's line names every action on him.
   After the actions the bench has the engine's reactions (`E.REACTIONS`, the plan's B4: `reactHurt`, `reactHeadHit`, `reactBrace`, `reactJolt`, `reactLand`, `reactSlope`, `reactStart`, `reactStop`, `reactStartle`), each a call on his figure and only to be seen (`reactPlay`: `rig.react`).
@@ -1255,7 +1256,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
   In the Workshop each station's panel (View), and the Notice Board's inbox (Read: the notes to check, Copy a note).
 - **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`; `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#check` (the Notice Board's inbox), `#at/<key>` (an exhibit, a station,
   a folded kit or a note, its panel open: `#at/line/emberwell`, `#at/check/<slug>`), `#<page id>` (a page's way home:
-  before its exhibit or station, `#arena`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#board` and `#board/<slug>` the inbox and a note, `#wing/road` the museum,
+  before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#board` and `#board/<slug>` the inbox and a note, `#wing/road` the museum,
   the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/side`, `#playground/yard/<hero>/<game or new>[/<station>]`, `#playground/side/<hero>[/<station>]`),
   `#gallery/clips/<set>:<clip>` (`#gallery/clips/yard:wave_hello`).
   `window.__ed` for tools and tests (`__ed.TOWN.quarter`: the panel, the places).

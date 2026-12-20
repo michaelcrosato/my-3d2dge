@@ -5,6 +5,39 @@ merge: `node tools/version.mjs X.Y.Z` writes the number everywhere and opens its
 since the last release (`git log --oneline`). Every version before 0.180.0, one section a merge, is in git:
 `git show d7663b5d519a7541b638c0926e997f9742591919:CHANGELOG.md`.
 
+## 0.182.0 (2026-12-19)
+
+The hero's moves (`docs/HANDOFF-MOVES.md`): 100 merges since 0.181.0, most of them one move each. Almost every one is behind a
+switch of its own and changes nothing until a game turns it on; the playground has them on.
+
+- **Emberdeep, the playground**: the yard is more than twice as big, and its stations have an address each
+  (`#playground/yard/wanderer/new/hills`). New to try: hills to walk and slide down, ice, mud and oil, coals, wind, a belt and a
+  current, beams to duck and crawl under, a shelf to sidle along and a gap to squeeze through, a pond with a depth, ladders, a
+  wall to hang from, a drop garden, a trip wire, a swinging log, a measured wall, things to carry in one hand or both arms.
+  For looking closely: slow motion and a step at a time, four views at once, the skeleton, a camera ring, his black shape, and a
+  bench that plays any action. By touch: a Things button, and a sprint at the stick's rim.
+- **Engine, the figure**: feet that stay where they came down, also on a hill and on what moves; hands and feet on a point of
+  the world (a latch, a rung); a change of move that keeps its motion; several actions at once; small answers to a hit, a jolt,
+  a wind; his weight in a start, a stop and a slope; the arms up for a lip in reach; poses for a bonk, a stumble, a slip, a
+  plunge and more. The switch is `frame`.
+- **Engine, the ground views' body**: slopes, slippery ground and water with a depth in the tile map; a jump as high as its
+  button is held, landings by speed, steering in the air; ladders, a grip that slips, swimming under the surface; bracing,
+  stumbling, the breakfall, hits by side and weight, a guard and a parry; the crouch slide, ducking, cover, sidling; carrying by
+  weight, setting down, a blade drawn on the move; a seat to ride, aiming on the move; buttons, valves, cranks, drawers, locks
+  and doors worked by hand.
+- **Engine**: `rig.events`, what a figure did in a step (footsteps, landings, hands, beats), for a game's sounds and dust; a
+  crowd's pictures in under half the time; quick slots, a wheel and one use button; gestures, reading, kneeling to work, a thing
+  given and taken. One 2D edition: the agent edition is retired.
+- **Engine, what a body is**: `mass`, `size` and `moves`, said once to either body: a heavy one is slower to set off, to stop and
+  to turn, and lands deeper; a big one reaches as far as its arms do; a move left out of its list never starts. Nothing changes
+  for a body that says none.
+- **Engine, the side views**: five faults of the Platformer's footing mended, and it goes up and down a ramp on its own line. A
+  stick pushed part way clings, kicks off and catches a ledge as the arrow keys do.
+- **Emberdeep**: in versus, a roll the host has heard of saves him though it begins a step later. The cape and the hair go with a
+  body that tilts or rolls.
+- **Tools**: GitHub builds and commits the built files on main, and a green `tests` job is the gate for a merge; the suites take
+  about a third of the time.
+
 ## 0.181.0 (2026-12-18)
 
 - **Tools**: a change runs the suites it can break (D276, `docs/HANDOFF-LEAN2.md` stage 4): a doc selects only the suites

@@ -1,4 +1,4 @@
-# my-3D2dge API card (v0.181.0)
+# my-3D2dge API card (v0.182.0)
 
 The whole 2D engine on one card: read it once, top to bottom, and build. my-3D2dge is a retro-modern 2D engine made for AI
 models. Everything is drawn by code (no image or sound files), characters are 3D skeletons drawn as pixel art, and one world
@@ -355,6 +355,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 
 | Option, off until you give it | What the body does | Read, set | Section |
 |---|---|---|---|
+| `mass: 2`, `size: 1.6`, `moves: ['ledge', 'roll']` or `{ roll: false }` (the Platformer's too) | how heavy (1): it starts, stops, turns, rolls and lands √mass slower and a blow throws it less, its speeds and jumps stay; how big (1): its holds in its own units; what it can do: nothing else starts. `rigState()` tells the figure | `can('ledge')`, before a prompt or a try | 11m |
 | `climbAny: true` | climbs any wall: jump at it, up the screen is up the wall, jump leaps up, crouch (or down at its foot) lets go (`climbMax: 30`: low roofs too) | `wall` | 17c |
 | `glide: true` | a jump press in the air opens a glide; a press, the ground or a wall ends it | `gliding`, `lift` (an updraft) | 17c |
 | `staminaMax: 100` | climbing, gliding and sprinting spend it, standing refills it | `stamina`, `exhausted`, `tire` | 17c |
@@ -468,8 +469,9 @@ rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover o
 rig.draw(g, ox, oy, r.view) inside r.actor;  rig.drawSmear(r) the blade's trail;  rig.hand(), rig.tip() -> world points;  rig.snap(state) that pose at once, nothing left of the last;  rig.kick(v)
 for (const e of rig.events) {}   each step, right after rig.update: e.type 'step' (foot), 'jump', 'land', 'splash', 'hold' and 'release' (limb, what), 'beat' (name, beat: a blow's 'wind' | 'active' | 'recover', an action's own, 'end'), each with x, y, z and k (how hard): the sound and the dust of every figure in one loop (11l)
 rig.play(name): an action on the figure alone, only to be seen (11c): E.ACTIONS.wave = { beats: [['up', .2], ['shake', .6]], mask: 'arm', pose(J, w, rig, A) {} }
-gestures (11f): hero.play or rig.play 'point' | 'shrug' | 'no' | 'handsUp' (stays until let go); a point goes where the head looks (lookAt). Each is a table of E.GESTURES; your own: E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } })
+gestures (11f): hero.play or rig.play 'point' | 'shrug' | 'no' | 'handsUp' (stays until let go); a point goes where the head looks (lookAt). Each is a table of E.GESTURES; your own: E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } }); fromHead: true in a pose places its hands from the head's middle in head radii, turned with it (the mouth is [.9, 0, -.45])
 hand to hand (11h): E.handOver(giver, taker, { pass() {} }) plays 'give' on one and 'receive' on the other (bodies or figures, face to face an arm and a half apart) and calls pass as the hands meet; arms: true for 'offer' and 'accept' (both arms); side, takerSide: 1 | -1. Whose the thing is, is the game's
+eating and drinking (11n): hero.play('drink', { on: { swig() {} } }) the hand to the mouth, the elbow out, the head tipped back (1.16 s; swig is the moment); hero.play('eat', { on: { bite() {} } }) the head down to the hand, then a chew (1.4 s). The left hand unless side: 1; it walks on, a crouch ends it. No flask is drawn: the game's
 reading and examining (19w): hero.play or rig.play 'read' (a book or a map held wide before the chest, the head down to it: it stays until let go, the body walking on at half its speed) | 'examine' (the side's hand up before the chin, turned one way and the other: 1.95 s; { side: -1 } the left). Two more tables of E.GESTURES, of the rank work; what is held is the game's to draw: rig.hand(side)
 rig.J (joints), rig.worldOffset(p), rig.clips.play(name) (captured motion: docs/CLIPS.md);  your own: E.Humanoid.pose(id, (J, w) => {}), .weapon(id, { length, draw(w) }), .hat(id, draw)
 ```

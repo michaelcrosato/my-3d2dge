@@ -197,8 +197,18 @@ export function createBridge({ key, round, coordinator, post, net, clock = Date,
         return onAnswer(msg.answer);
       case 'result':
         if (!welcomed) return issue('result before welcome');
-        // A moment's result says whether its player cleared it (won).
-        lastResult = { type: 'result', time: msg.time, score: msg.score, stats: msg.stats, awards: msg.awards, ...(typeof msg.won === 'boolean' ? { won: msg.won } : {}) };
+        // A challenge's result says whether its player reached the goal (won), the score that reaches it (target) and
+        // what the score counts (label).
+        lastResult = {
+          type: 'result',
+          time: msg.time,
+          score: msg.score,
+          target: msg.target,
+          stats: msg.stats,
+          awards: msg.awards,
+          ...(typeof msg.won === 'boolean' ? { won: msg.won } : {}),
+          ...(typeof msg.label === 'string' ? { label: msg.label } : {}),
+        };
         return toHub(lastResult);
       case 'finish':
         if (!welcomed) return issue('finish before welcome');

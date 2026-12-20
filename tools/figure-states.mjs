@@ -34,6 +34,7 @@ export function STATES(E) {
     at('own flip', { pose: 'same_own', flip: .4 }), at('hang slash', { hang: true, hangZ: 28, attack: E.move('slash', .4, 'active') }), at('hurt carry', { hurt: true, hold: [.5, 30, 5, 12] }), at('swim hurt', { swim: true, afloat: true, hurt: true }), at('kneel slash', { pose: 'kneel', attack: E.move('slash', .6, 'active') }), at('gait slash', { gait: true, vx: 60, attack: E.move('slash', .3, 'active') }), at('sneak point', { crouch: true, point: true }), at('climb hurt', { climb: true, vz: 20, hurt: true }),
     at('under', { swim: true, swimPitch: .5, stroke: .6, vx: 60, vz: 33 }), at('under, down', { swim: true, swimPitch: -.8, stroke: .6, vx: 50, vz: -50, gait: true, frame: true }), at('surface', { swim: true, afloat: true, surface: .7, vx: 30 }), at('over a lip', { overTop: .3, crouch: true, hangZ: 6, lipX: 3 }), at('duck', { duck: .6, gait: true, frame: true }),
     at('uphill', { grade: .8, vx: 60, gait: true, frame: true }), at('downhill', { grade: -1, camber: .2, vx: 70, gait: true, frame: true }), at('on a hill', { grade: .5, camber: -.7, gait: true, frame: true }), at('belly on a hill', { grade: -.8, slide: true, gait: true, frame: true }),
+    at('heavy', { mass: 4, vx: 70, gait: true }), at('heavy land', { mass: 4, land: .6, frame: true }), at('light', { mass: .3, vx: 70 }), at('light run', { mass: .5, vx: 85, gait: true }), at('large', { size: 1.4, mass: 2, vx: 60, gait: true }),   // (last: tools/moves/carry.mjs takes its pairs by their place in this list)
   ]);
 }
 
