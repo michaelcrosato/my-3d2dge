@@ -2392,8 +2392,9 @@ class Renderer {
    *  z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid) */
   queue(x, y, z, fn, o) {
     let k = this.game.view.order(x, y, z) + (o && o.bias || 0);
-    if (this._map && !(o && o.occluder)) k = this._map._lift(this.game.view, x, y, z, k, o);   // what stands on a wall block, or on a solid shape, sorts after it
-    const it = { k, fn, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)) };
+    const M = this._map && !(o && o.occluder) ? this._map : null; if (M) k = M._liftWalls(this.game.view, x, y, z, k, o);   // what stands on a wall block sorts after it
+    const it = { k, fn, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)),
+      map: M && M.solids && M.solids.length ? M : null, footprint: o && o.footprint, slab: o && o.slab };   // (map: one with solid shapes: after the one it stands on, before the one it is under, which _flush settles: only then has every solid been drawn, whole or in slabs)
     this._items.push(it);
     if (it.em) this._emis.push(it);   // glowing things: canvas lighting leaves them out of the darkness (see flush)
   }
@@ -2756,6 +2757,7 @@ class Renderer {
   _flush() {
     const g = this.ctx, items = this._items;
     this.game.stats.items = items.length;
+    for (const it of items) if (it.map) it.k = it.map._liftSolids(this.game.view, it.x, it.y, it.z, it.k, it);
     items.sort((a, b) => a.k - b.k);
     const pb = this._xrPrev; if (pb) { this._xG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xoG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xrPrev = null; }   // (the x-ray layers only ever hold the silhouettes' box)
     this._oG.clearRect(0, 0, this.bw, this.bh); this._oG._c = null;
@@ -7948,13 +7950,15 @@ class TileMap {
     }
     if (best) { b.x = best[0]; b.y = best[1]; }
   }
-  /** renderer hook (r.queue's): where a thing at (x, y, z) sorts: at k, or after the wall block or the solid shape (map.solid) it stands on. o: r.queue's; its footprint ([x0, y0, x1, y1], world units) lifts a
-   *  big thing over every block under its base (a canopy over a tower's top, a cart across two cells) */
-  _lift(view, x, y, z, k, o = null) {
-    const T = this.T, f = o && o.footprint, up = z > .5 || (this.slopes && !!this._slope(Math.floor(x / T), Math.floor(y / T)));   // (or at the foot of a slope it stands on: section 13c)
-    if (up && f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k); }
-    else if (up) k = this._liftOrder(view, x, y, z, k);
-    return this.solids && this.solids.length ? this._liftSolids(view, x, y, z, k, up, o) : k;
+  // does a thing at (x, y, z) stand on something? (or at the foot of a slope: section 13c)
+  _high(x, y, z) { return z > .5 || (!!this.slopes && !!this._slope(Math.floor(x / this.T), Math.floor(y / this.T))); }
+  /** renderer hook (r.queue's): where a thing at (x, y, z) sorts: at k, or after the wall block it stands on. o: r.queue's; its footprint ([x0, y0, x1, y1], world units) lifts a big thing over every block
+   *  under its base (a canopy over a tower's top, a cart across two cells) */
+  _liftWalls(view, x, y, z, k, o) {
+    const T = this.T, f = o && o.footprint; if (!this._high(x, y, z)) return k;
+    if (f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k); }
+    else k = this._liftOrder(view, x, y, z, k);
+    return k;
   }
   // after the wall block it stands on
   _liftOrder(view, x, y, z, k) {
@@ -7962,16 +7966,16 @@ class TileMap {
     if (!t || z < (t.slope ? this.topAt(cx, cy, x, y) : t.h) - 1) return k;
     return Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5);
   }
-  // after the solid shape it stands on (map.solid: a jar on a table, a crate on a crate), even on its back half, where its own point sorts before the shape's; and before one it is under (a beam, a bridge), even on
-  // its front half. high: it stands on something; o: r.queue's
-  _liftSolids(view, x, y, z, k, high, o) {
-    const own = view.order(x, y, z);
+  /** renderer hook (_flush's, when the whole frame is queued): where it sorts for the map's solid shapes: after the one it stands on (a jar on a table, a crate on a crate), even on its back half, where its own
+   *  point sorts before the shape's; and before one it is under (a beam, a bridge), even on its front half. o: its item, or { footprint, box, slab, below: of a solid's own picture, its top } */
+  _liftSolids(view, x, y, z, k, o) {
+    const own = view.order(x, y, z), high = this._high(x, y, z);
     for (const so of this.solids) {
       const dx = x - so.x, dy = y - so.y, r = so.hx + so.hy; if (dx > r || dx < -r || dy > r || dy < -r) continue;   // (nowhere near it, the common case)
-      const on = high && z >= so.top - 1, under = z < so.z - .5; if ((!on && !under && o && o.slab) || (o && so.top >= o.below)) continue;
+      const on = high && z >= so.top - 1, under = z < so.z - .5; if ((!on && !under && o.slab) || so.top >= o.below) continue;
       if (Math.abs(dx * so.c + dy * so.s) > so.hx || Math.abs(dy * so.c - dx * so.s) > so.hy) continue;
       const slabs = solidSlabs(view, so), at = view.order(so.px, so.py, so.z);
-      const drawn = (px, py, footprint) => { const q = view.order(px, py, so.z); return so.z > .5 ? this._lift(view, px, py, so.z, q, { footprint, below: so.top }) : q; };   // (where its own picture sorts, what it stands on itself included: a crate on a cart, a bridge from one roof to another)
+      const drawn = (px, py, footprint) => { const q = view.order(px, py, so.z); if (so.z <= .5) return q; const its = { footprint, below: so.top }; return this._liftSolids(view, px, py, so.z, this._liftWalls(view, px, py, so.z, q, its), its); };   // (where its own picture sorts, what it stands on itself included: a crate on a cart, a bridge from one roof to another)
       const over = q => { k = Math.max(k, q + .002 + z * 1e-5 + Math.max(-150, own - q) * 1e-5); }, beneath = q => { k = Math.min(k, q - .002 + Math.min(150, own - q) * 1e-5); };   // (just after it, or just before it, and the things there in their own order)
       if (!slabs) {
         if (on) over(Math.max(view.order(so.x, so.y, so.z), at));
@@ -7980,7 +7984,7 @@ class TileMap {
       }
       // a long one, drawn in slabs: what stands on it after those its picture is over (12 to either side, a figure's and its shadow's, so that a thing and its shadow go by the same; or its footprint's or its
       // box's columns, where those are more; a slab much nearer the camera is lower on the screen than it); what is under it before those round it; who sits in it (a bench, a boat), over it or under it as it would be against the shape whole
-      const f = o && o.footprint, b = o && o.box, w = !on ? 8 * view.scale : Math.max(12 * view.scale, f ? (Math.abs(view.ax) * (f[2] - f[0]) + Math.abs(view.ay) * (f[3] - f[1])) / 2 : b ? (b[2] - b[0]) / 2 : 0);
+      const f = o.footprint, b = o.box, w = !on ? 8 * view.scale : Math.max(12 * view.scale, f ? (Math.abs(view.ax) * (f[2] - f[0]) + Math.abs(view.ay) * (f[3] - f[1])) / 2 : b ? (b[2] - b[0]) / 2 : 0);
       const u = view.ax * (x - so.px) + view.ay * (y - so.py), deep = own + (!on ? 1e9 : w > 12 * view.scale ? w / view.scale : 9); let far = 1e9, near = -1e9;
       for (const q of slabs) if (q.b > u - w && q.a < u + w) { const n = drawn(q.x, q.y, q.box); far = Math.min(far, n); if (view.order(q.x, q.y, so.z) < deep) near = Math.max(near, n); }
       if (on || (!under && k > at)) over(Math.max(near, far)); else beneath(far);

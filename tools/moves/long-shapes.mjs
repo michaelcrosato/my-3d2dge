@@ -19,6 +19,8 @@
 //      Three bodies side by side on a raft, one lying on it, a chest on a counter, a body on a crate on a raft, a jar on a
 //      counter the game draws with an o of its own or with a flash, two bodies under a beam and one on it, and a bridge
 //      from roof to roof with a body on it and one under
+//   9. the order is the frame's own: the same whether a body is queued before the solid it stands on or after it, on the
+//      first frame the solid is ever drawn, and on the frame a flash on it begins or ends
 // Usage: node tools/moves/long-shapes.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -202,6 +204,26 @@ console.log('8. on one and under one, by rays');
     'a bridge from roof to roof, a body on it and one under it': () => { const map = roofs(), A = solid(map, 'lsBridge', [X, Y, 20], PI / 2); return [map, [A, man(E.pointOn(A.g, [rnd(-30, 30), rnd(-8, 8), 4])), man([X + rnd(-12, 12), Y + rnd(-8, 8), 0], 15)]]; }
   };
   for (const name in S) { let bad = 0, most = 0, n = 0; for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) { const [map, things] = S[name](PI / 2 + Math.floor(rnd(0, 16)) * PI / 16), h = hidden(vid, turn * 45, map, things); n++; if (h > 30) bad++; most = Math.max(most, h); } check(name, bad === 0, `${bad} of ${n} frames wrong, by ${most} points at the most`); }
+}
+
+console.log('9. the order is the frame\'s own');
+{
+  // one frame of a scene, with nothing drawn before it but an empty one (the camera's): the bodies' and the slabs' order in it
+  const one = f => { const r = game.r, own = r.ctx.drawImage; scene = f; log = []; r.ctx.drawImage = (cv, ...a) => log.push(a.length > 4 ? 's' + a[4] : 'w' + a[0]); try { game.advance(1 / 60); } finally { r.ctx.drawImage = own; } return log.map(q => q.body === undefined ? q : 'b' + q.body).join(); };
+  let first = 0, turn1 = 0, turn2 = 0, after = 0, n = 0, cut = 0;
+  for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) {
+    const A0 = alone('lsCounter', { facing: turn % 3 * PI / 4 }), so = A0.so, on = [-34, -20, -7, 7, 20, 34].map((d, i) => E.pointOn(so, [d, i % 2 ? 3 : -3, 14])), under = alone('lsBeam', { facing: turn % 3 * PI / 4 }, 16), low = [-20, 0, 20].map(d => E.pointOn(under.so, [d, 5, -16]));
+    const all = (A, at, flash, late) => r => { const put = () => at.forEach((p, i) => r.queue(...p, () => log.push({ body: i }))); A.map.queueWalls(r); if (!late) put(); r.shape(A.so.shape, A.so.px, A.so.py, A.so.z, flash ? { ...A.so.o, flash } : A.so.o); if (late) put(); };
+    for (const [A, at] of [[A0, on], [under, low]]) {
+      game.setView(vid); game.resetCamera(); if (turn) game.rotateView(turn * 45); game.focus(X, Y, 0); one(() => {});
+      const a = one(all(A, at)), b = one(all(A, at)), c = one(all(A, at, 0, true)), f1 = one(all(A, at, .5)), f2 = one(all(A, at, .5)), z = one(all(A, at)); n++;
+      if (a !== b) first++; if (b.replace(/b\d+,?|,$/g, '') !== c.replace(/b\d+,?|,$/g, '') || b.split(',').some((q, i) => q[0] === 'b' && b.split(',').slice(0, i).filter(w => w[0] !== 'b').length !== c.split(',').slice(0, c.split(',').indexOf(q)).filter(w => w[0] !== 'b').length)) after++;
+      if (f1 !== f2) turn1++; if (z !== b) turn2++; if (b.split(',').filter(q => q[0] !== 'b').length > 1) cut++;
+    }
+  }
+  check('the first frame a long solid is drawn has the order of every later one', first === 0 && cut > 10, `${first} of ${n} differ (${cut} of them in slabs)`);
+  check('and the same bodies are over the same slabs when they are queued after it', after === 0, `${after} of ${n} differ`);
+  check('so has the frame a flash on it begins, and the frame it ends', turn1 === 0 && turn2 === 0, `${turn1} and ${turn2} of ${n} differ`);
 }
 
 check('no warning from the engine', warns.length === 0, warns.slice(0, 3).join(' | '));
