@@ -7,10 +7,12 @@
 //      not caught; { mantle: false }; a body without ledge is what it was
 //   3. a gap: a jump that falls short of the far side is caught and pulled up from, with no hurt; a long jump is
 //      caught too
-//   4. hanging: the stick toward the wall or a jump press pulls it up; the stick away or a crouch press lets go; a
-//      crouch held from before does not; a jump press with the stick away kicks off; no catch for a moment after
-//   5. the shimmy: along the lip at shimmySpeed, round outer corners all the way round a block, into an inner corner
-//      and on; it stops where the lip steps up or down and at the map's edge, both hands on the lip throughout
+//   4. hanging: the stick toward the wall or a jump press pulls it up, one in the swing onto the lip too; the stick away
+//      or a crouch press lets go; a crouch held from before does not; a jump press with the stick away kicks off; no
+//      catch for a moment after
+//   5. the shimmy: along the lip at shimmySpeed, round outer corners all the way round a block, as far off it as it hangs
+//      whatever its size and however thin, into an inner corner and on; it stops where the lip steps up or down and at
+//      the map's edge, both hands on the lip throughout
 //   6. lowering: off each of a block's four edges at a walk it turns and hangs; the stick still held does not drop
 //      it; a run does not lower, nor { lower: false }, nor a top too low to hang from; sneaking off an edge
 //   7. what stops a catch: hands full, a slam, a dive, its back to the wall, a hit; a wall kick is what it was; a
@@ -158,6 +160,16 @@ console.log('\nMover ledges (engine/my-3d2dge.js, section 17j)\n');
   check('let go, it falls clear: the lip it left does not catch it again, the stick toward the wall or not', re.log[199].hang && near(re.log[199].z, 38) && rc.length === 1 && !!rg && rg.z === 0 && near(rg.fell, 38, .2) && !span(re, l => l.i >= 200 && l.hang).length, `${rc.length} catch, fell ${rg && f1(rg.fell)}`);
 }
 
+// a jump pressed in the swing onto the lip counts as the swing ends
+{
+  const press = o => { let at = -1; return sim({ o: Object.assign({ climb: false }, o), steps: 420, go: (i, h, R) => { const l = R.log[R.log.length - 1]; if (at < 0 && l && l.caught) at = i; return at >= 0 ? { jumpPressed: i === at + 3 } : jumpAt()(i); } }); }, R = press({}), c = R.log.findIndex(l => l.caught), up = R.log.findIndex(l => l.act === 'climbUp');
+  // the game puts it somewhere else on the step that swing ends, with the press still kept: the next catch, with no press, hangs
+  { const map = new E.TileMap({ rows: BLOCK, legend: LEGEND, types: TYPES }), m = new E.Mover({ x: 40, y: 56, r: 5, ledge: true, climb: false }); let pulled = false, caught = false;
+    for (let round = 0; round < 2; round++) for (let i = 0; i < 400; i++) { const swing = !!m.hanging && !!m._lgE; m.update(DT, map, i < 40 ? east : i === 40 ? { move: [1, 0], jumpPressed: true } : m.hanging ? { jumpPressed: !round && swing } : east); if (round && m.hanging) caught = true; if (round && m.action && m.action.name === 'climbUp') pulled = true; if (!round && swing && !m._lgE && m.hanging) { m.place(40, 56, 0); break; } }
+    check('and a press kept in a swing that the game cut short, putting it somewhere else, is not the next catch\'s: that one hangs', caught && !pulled && !!m.hanging, `${caught ? 'caught' : 'not caught'}, ${pulled ? 'pulled up unasked' : 'hanging'}`); }
+  check('a jump pressed in the swing onto the lip pulls it up as the swing ends', c > 0 && up > c + 4 && up < c + 30 && last(R).z === 48 && last(R).g, c > 0 ? `caught at step ${c}, pressed at ${c + 4}, up from ${up}, at the end ${where(last(R))}` : 'never caught');
+}
+
 // --- 5. the shimmy ---
 {
   const hang = (then, rows = BLOCK, steps = 520, o = {}) => sim({ rows, o: Object.assign({ climb: false }, o), go: jumpAt(i => i < 200 ? still : then(i)), steps });
@@ -174,6 +186,15 @@ console.log('\nMover ledges (engine/my-3d2dge.js, section 17j)\n');
   check('each corner is one smooth swing, the body turning to face the new wall', jumpy === 0 && near(first(round, l => l.n === '0,1' && l.v > 0).facing, -Math.PI / 2) && near(Math.abs(first(round, l => l.n === '1,0' && l.v > 0).facing), Math.PI) && near(first(round, l => l.n === '0,-1' && l.v > 0).facing, Math.PI / 2), `${jumpy} jumps in its path`);
   const offLip = round.log.filter(l => l.hang && l.i > 91 && !l.v).length;   // steps turning a corner
   check('round the four corners it is never more than a hand off the block', round.log.slice(91).every(l => l.x >= 91.9 && l.x <= 148.1 && l.y >= 27.9 && l.y <= 84.1), `${offLip} steps in the turns`);
+  // round a corner, not through it: the body's middle stays as far off the block as it hangs, whatever its size, and thin out of a gap too
+  const bad = []; let n = 0;
+  for (const [r, size] of [[5, 1], [4, 1], [3, 1], [1.6, 1], [2.5, .5], [7.5, 1.5], [10, 2]]) for (const way of [1, -1]) {
+    const top = 48 * size, map = new E.TileMap({ rows: Array.from({ length: 16 }, (_, y) => Array.from({ length: 24 }, (_, x) => x > 9 && x < 13 && y > 5 && y < 9 ? '#' : '.').join('')), legend: { '#': 1 }, types: { 1: { h: top } } }), m = new E.Mover(Object.assign({ x: 184, y: 144 + r + 1, r, ledge: true }, size === 1 ? {} : { size }));
+    m.facing = -Math.PI / 2; m.z = top - 26 * size; m.onGround = false; let turns = 0, f = null, close = 99, leap = 0, was = null, i = 0;
+    for (; i < 120 * 20 && turns < 4; i++) { const H = m.hanging; m.update(DT, map, { move: H ? [H.ny * way, -H.nx * way] : [0, -1] }); if (!m.hanging) { if (i > 30) break; continue; } if (i < 60) continue; const dx = Math.abs(m.x - 184) - 24, dy = Math.abs(m.y - 120) - 24; close = Math.min(close, dx > 0 && dy > 0 ? Math.hypot(dx, dy) : Math.max(dx, dy)); if (was) leap = Math.max(leap, Math.hypot(m.x - was[0], m.y - was[1])); was = [m.x, m.y]; const k = m.hanging.nx + ',' + m.hanging.ny; if (f && k !== f) turns++; f = k; }
+    n += turns; if (turns < 4 || close < r * .8 - .02 || leap > 1.25 * Math.max(1, size)) bad.push(`r ${r} size ${size} ${way}: ${turns} corners, ${f2(close)} off (${f1(r * .8)}), ${f2(leap)} a step`);
+  }
+  check('round a corner, not through it: as far off the block as it hangs, at half size, whole, half as big again and double, and thin', !bad.length, bad.slice(0, 4).join('; ') || `${n} corners`);
   const back = hang(i => i < 450 ? south : i < 510 ? still : south, BLOCK, 700), bf = first(back, l => l.i > 510 && !l.hang);
   check('round a corner, the stick let go and held anew is read against the new wall: the way it went is now away, and lets go', back.log[449].n === '0,1' && back.log[449].v > 0 && back.log[509].n === '0,1' && !!bf && bf.i - 510 >= 16 && bf.i - 510 <= 20, bf && `${bf.i - 510} steps`);
   // an inner corner

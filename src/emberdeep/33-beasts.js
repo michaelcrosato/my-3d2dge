@@ -1175,6 +1175,7 @@ def('patterns', 'venompools', { name: TX('pattern.venompools.name'), role: 'zone
  * ============================================================================= */
 function BST_wyrmTick(m, dt) {
   const b = m.bst || (m.bst = { t: 0, intro: -1, rage: 0 }), R0 = BST_R0(m), D = R0 * 1.9, H = R0 * 6, h = AI.target(m); b.t += dt;
+  if (b.nudge && m.vx === b.nudge[2] && m.vy === b.nudge[3]) { m.vx -= b.nudge[0]; m.vy -= b.nudge[1]; } b.nudge = null;   // (the last step's nudge, below, was for that step: where nothing has set its speed since, it comes off again)
   const lift = Math.max(0, m.z); m.z = 0; m.canFly = true;
   if (m.hz === undefined) m.hz = -D;
   const pat = m.pat, toH = h ? angTo(m, h) : m.facing;
@@ -1199,7 +1200,7 @@ function BST_wyrmTick(m, dt) {
       m.vx = approach(m.vx, dir[0] * sp, 300 * dt); m.vy = approach(m.vy, dir[1] * sp, 300 * dt); m.facing = E.approachAng(m.facing, Math.atan2(m.vy, m.vx), dt * 5); if (Math.random() < dt * .4) b.orbit = -b.orbit; }
   }
   const rise = dt > 0 ? (m.hz - (b.lastHz === undefined ? m.hz : b.lastHz)) / dt : 0; b.lastHz = m.hz;
-  if (rise > 60 && m.hz > -R0) { const k = Math.sin(m.hz * .07 + b.t) * 75; m.vx += -Math.sin(m.facing) * k; m.vy += Math.cos(m.facing) * k; }   // rising fast: the column curves instead of standing like a post
+  if (rise > 60 && m.hz > -R0) { const k = Math.sin(m.hz * .07 + b.t) * 75, x = -Math.sin(m.facing) * k, y = Math.cos(m.facing) * k; m.vx += x; m.vy += y; b.nudge = [x, y, m.vx, m.vy]; }   // rising fast: the column curves instead of standing like a post (a nudge a step: rearing for a sweep, which sets no speed of its own, it was added up step after step, and the wyrm skidded away from the hero at a thousand a second and more)
   m.untargetable = m.hz < -R0 * .5 || !!m.dormant;
   BST_coils(m);
 }

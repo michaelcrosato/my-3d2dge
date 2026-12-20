@@ -938,9 +938,10 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   in is 3 to 12 units from where it would have been and takes half a second and more to come back, to save .6 of the 26 thousandths a frame of 150 such figures takes: not built. What was: a body's picture (its outline, itself,
   its lit edge) is put together on one small sheet in place of three canvases of 256 x 256, pixel for pixel the same, in under half the time where the browser draws by its processor and a tenth less on a graphics card; a body whose picture is wholly outside the frame is not put
   together at all (a third of those drawn, in the isometric view); and what is outside the viewport being drawn is off the screen (Emberdeep's own line for it in `88-split.js` has gone). `every` with `key`, the
-  one word a game may say for a crowd, drew all of it anew on the same frame and showed one viewport's picture in another's view: they take turns now, each view with its own. Found, and left: `hand()`
-  and `tip()` turn with the view the figure was last drawn in, 2 units at most from above, 5 from the side, and a blow in a side view goes by the picture's plane once it has been drawn (`swingPlane: 'side'`
-  says it outright): so one never drawn, a host's, holds its hand that much elsewhere; and its cape, which hangs from the shoulders as the eye has them, is 1 to 3 units from where a twin's is that was drawn all along, for .8 s after it is first seen, with no leap.
+  one word a game may say for a crowd, drew all of it anew on the same frame and showed one viewport's picture in another's view: they take turns now, each view with its own. Found then, and mended
+  since (#487): `hand()`, `tip()` and `head()` turned with the view the figure was last drawn in, 2 units at most from above, 7 from the side, so one never drawn, a host's, held its hand that much elsewhere; in a step
+  they are the body's own now, and while a frame is drawn where the picture has them. Found, and left: a blow in a side view goes by the picture's plane once it has been drawn (`swingPlane: 'side'`
+  says it outright); and its cape, which hangs from the shoulders as the eye has them, is 1 to 3 units from where a twin's is that was drawn all along, for .8 s after it is first seen, with no leap.
   The same picture in Firefox and in WebKit too. `tools/crowd-test.mjs`.
 
 **The proof** (Astra): sprint, jump, land on the moving raft, run on, reach for a handle, open a door, run on: smooth,
@@ -1077,7 +1078,7 @@ room, a ceiling that stops a jump.
   *Built (Progress):* section 11k, behind `frame`, the full engine; its header says how. What measuring said first: uneven ground was there since B7 (curbs, stairs and cells of 0 to 3; a foot is now down on it as it lands, where it was up to 2.8 over it), and a hill was worse than "the hips trail it": the solve follows the ground at a stair's pace, 60 a second, so a run up a long hill of 1 sank him 39 under it, a sprint 73, and down one he ran with a foot 11 over it.
   So on a slope the pose is made as on the level and laid on the hill after it: hips 8.4 to 12.1 over it (10.2 to 11.7 on the level) where they were -73 to 18, and no foot that stands more than 1.3 off it. He leans toward the hill, up, down and across. His steps are two thirds as long up a
   grade of 1; down they are as long as ever to a half and a fifth shorter down 1: long ones there were tried, and a walk became a run. `rig.phase` is the distance's still, so footsteps come oftener uphill, one for each foot that comes down,
-  the same on a replay. A boot turned along the slope was tried and does not show at this size. Lying, crawling on his belly and sliding he lies along the hill. **Left as it is:** `hand()` in a blow, an aim and a cast trails a hill as it did (the owner's calls);
+  the same on a replay. A boot turned along the slope was tried and does not show at this size. Lying, crawling on his belly and sliding he lies along the hill. Mended since (#487): `hand()` in a blow, an aim and a cast trailed a hill (up a long one of 1 at a run, 27 under the hand that is seen), and is the level's now, within 2.5 of it (7 in a blow). **Left as it is:**
   without `frame` the figure still sinks; at a hill's end the words alone (another screen, a game with no `ground`) have the foot ahead up to 6 off for a step; past a grade of 2 his knees go into it. `tools/moves/walk.mjs`.
 - **D3. The downhill slide** (all four: Mario 64's hill): past the steepest walkable grade the feet scrabble and the body
   sits into a slide it steers and can jump out of, keeping its speed; a lip at the bottom to launch from.
@@ -1971,15 +1972,12 @@ the owner says otherwise (D260):
 10. **D174**, open since 2026-12-14: `rig.snap(state)` at the press is its fix (the hand then leaves exactly as from a stand, at a
     stand, a walk and a run; `tools/moves/snap.mjs`). The picture jumps with it, 9 units out of the panting pose and 20 out of the
     stretch, in the step the skill starts. Whether Emberdeep's skills call it is the owner's.
-11. **A shot on a hill** (D2): with `frame` on, `hand()` and `tip()` in a blow, an aim and a cast are what they were to the bit, so they trail a hill as
-    the solve does, and the man who is drawn no longer does: 1 to 4 off his seen hand at a walk on a grade of 1, 6 over it at a run down, 17 under it (30 at the
-    most) at a run up a long one. The plan goes by today's hand. The other way is one condition fewer (`!aiming(s)` in `_ground`): then they are within 2 of it.
-12. **The end of a move that is already the run** (C1, `riseRunning`) is on in the yard's new version since the circuit, and in no other place.
+11. **The end of a move that is already the run** (C1, `riseRunning`) is on in the yard's new version since the circuit, and in no other place.
     Whether the side course has it too, and then Emberdeep, is the owner's, by how it feels on the circuit.
-13. **A clock on the circuit.** None is built: a lap takes some 25 seconds, and a clock would make a race of it. It could be one line under the
+12. **A clock on the circuit.** None is built: a lap takes some 25 seconds, and a clock would make a race of it. It could be one line under the
     place's label that shows the last lap and keeps nothing.
-14. **What the heroes weigh** (B11). The yard's START AS sets it for a try, and each hero starts at 1. Proposed: the Wanderer 1, Codex 2, Dan .7.
-15. **The start at a near miss** (G2) is a small move at the yard's size. It stays as the engine has it; bigger is the owner's word.
+13. **What the heroes weigh** (B11). The yard's START AS sets it for a try, and each hero starts at 1. Proposed: the Wanderer 1, Codex 2, Dan .7.
+14. **The start at a near miss** (G2) is a small move at the yard's size. It stays as the engine has it; bigger is the owner's word.
 
 ## Working on it side by side
 
@@ -2227,6 +2225,12 @@ on. The table under the lists is what was there before the work was shared out.
   getting up (`LayToIdle`) then takes its speed from the body: `speed: 1.53 / mover.action.duration`, 1.5 as now at a mass of 1, or a heavier one gets up twice.
 - B13, crowds: #468. No switch: the same picture for less, in section 9 (nobody's). Nothing in the figure, and no word to say. Where a game has dozens on the screen at once and some matter little,
   `{ every: 3, key: t }` on `r.actor` is the one word there is (section 9, A CROWD).
+- After every item was built, faults found by playing the moves' random checks with other seeds, and mended (#487; no switch, each a fault): round a lip's outer corner the body went through
+  the corner (as near as a third of a unit at its own size, inside it when thinner), and at sizes 1.5 and 2 it could not go round one at all; climbing any wall it leapt 10 units round a corner in one step and
+  turned a quarter at once, and with the stick held to one side of the screen it went back and forth between two faces at the tower's far corners, in every view (`tools/moves/mover-climb.mjs`, new); a
+  climber the game put somewhere else climbed on inside a wall; a jump pressed in the swing onto a lip was lost; a climb up from partway up a slope sank into it; a flank lower than a ledge counted as
+  one where the slope rose on behind it; a ledge under a beam lower than the body (or with a thing standing on it) was climbed into; a breakfall counted in water a body swims in; `hand()`, `tip()` and
+  `head()` in a step went by the last drawing; and the aimed hand on a hill was the owner's call 11, settled with the rest.
 
 ### TM
 

@@ -10,12 +10,12 @@
 //   6. a jump comes down on the slope, at its height there
 //   7. sight follows the slope: over the crest it sees, through the hill it does not
 //   8. ahead of a body a hill is no ledge, no gap and no drop, and no wall; a flank is a wall and a
-//      ledge
+//      ledge, gripped at its edge, but for one lower than a ledge, however high the slope goes on behind it
 //   9. a flow field goes up and over a hill by its foot and its head, not by its flanks; a block as high has no way up
 //  10. a solid shape finds no footing on a slope
 //  11. the Mover: it walks, runs and sprints a hill on its feet; its rig's state says grade and camber
 //      on a slope and nothing of them on the level; a roll goes up and down the ground; no ledge is climbed and no gap
-//      leapt on a hill
+//      leapt on a hill; a wall at a slope's head is climbed from partway up it, never under the ground
 //  12. its block draws in every view, to each side: a top from straight above, flanks from the side
 //  13. random input over hills: every number a number, never under the ground, the same run twice
 // Usage: node tools/moves/slopes.mjs   (needs no build and no browser). Exit code 1 on failure.
@@ -117,6 +117,9 @@ function push(E, map, o, vx, vy, steps, dt = DT) {
     check('no gap to leap and no drop, down it from the top', hill.landing(top, 0) === null && hill.drop(top, 0, { reach: 30 }) === null && hill.drop(mid, Math.PI, { reach: 30 }) === null);
     const L = hill.ledge(side, -Math.PI / 2);
     check('a flank is a ledge to climb, onto the slope at its height there', !!L && near(L.z, hill.heightAt(L.x, L.y)) && L.rise > 10 && L.y < 208, L ? `a rise of ${f1(L.rise)} onto (${f1(L.x)}, ${f1(L.y)})` : 'none');
+    // the hill's south flank, under 4 high west of x 165 and going on up east behind its edge: from south of it, looking north and to each side
+    const low = [162.5, 162, 161].map(x => hill.ledge({ x, y: 216, z: 0, r: 5 }, -Math.PI / 2)), hi = hill.ledge({ x: 172, y: 216, z: 0, r: 5 }, -Math.PI / 2);
+    check('a flank lower than a ledge (4) is none, though the slope goes on up behind its edge; a higher one is gripped at that edge', low.every(q => q === null) && !!hi && near(hi.edge[1], 208, .05), `${low.map(q => q ? `gripped at ${f1(q.edge[0])}, ${f1(q.edge[1])}` : 'none').join('; ')}; ${hi ? `at ${f1(hi.edge[1])}` : 'none'}`);
     const D = hill.drop({ x: 216, y: 200, z: 24, r: 5 }, Math.PI / 2);
     check('and off the top over a flank there is a drop', !!D && near(D.fall, 24), D ? `a fall of ${f1(D.fall)}` : 'none');
     if (hill.wall) {
@@ -163,6 +166,9 @@ function push(E, map, o, vx, vy, steps, dt = DT) {
     const rollAt = (x, dir) => { const m = mover({}, x, Y, hillZ(x)); m.update(DT, hill, {}); m.dodge(dir); let off = 0, n = 0; for (let i = 0; i < 120 && (i === 0 || m.action); i++) { m.update(DT, hill, {}); off = Math.max(off, Math.abs(m.z - hill.heightAt(m.x, m.y))); n++; } return { m, off, n }; };
     const u = rollAt(162, 0), d = rollAt(188, Math.PI);
     check('a roll goes up the ground and down it, and ends on its feet on it', u.m.x > 180 && u.off < .01 && u.m.onGround && d.m.x < 172 && d.off < .01 && d.m.onGround, `up: to x ${f1(u.m.x)}, ${f1(u.m.z)} up; down: to x ${f1(d.m.x)}, ${f1(d.m.z)} up; off the ground by ${f2(Math.max(u.off, d.off))} at the most`);
+    // a block 40 high at the head of a slope of 16 (x 160 to 176), climbed from partway up it
+    const deep = [162, 166, 170].map(x => { const map = new E.TileMap({ rows: HILL.map((r, y) => y >= 6 && y <= 12 ? row('.'.repeat(10) + 'a###') : row()), legend: { a: 1, '#': 2 }, types: { 1: { h: 16, slope: 'e' }, 2: { h: 40 } } }), m = new E.Mover({ x, y: Y, z: x - 160, r: 5 }); let under = 0, act = ''; for (let i = 0; i < 160; i++) { m.update(DT, map, { move: i < 4 ? [1, 0] : [0, 0], jumpPressed: i === 2 }); if (m.action) act = m.action.name; if (m.x < 176) under = Math.max(under, map.heightAt(m.x, m.y) - m.z); } return [act, under, m.z]; });
+    check('a wall at a slope\'s head is climbed from partway up the slope, up the ground to it and never under it', deep.every(d => d[0] === 'climbUp' && d[1] < .5 && d[2] === 40), deep.map(d => `${d[0] || 'no climb'}, ${f1(d[1])} under at the most, up at ${d[2]}`).join('; '));
     const j = mover({}, 150); let acts = new Set(), leapt = false; for (let i = 0; i < 200; i++) { j.update(DT, hill, { move: [1, 0], jumpPressed: i === 10 || i === 90 }); if (j.action) acts.add(j.action.name); if (j._leap) leapt = true; }
     check('a jump at a hill\'s foot and one on its top are jumps: no ledge climbed, no gap leapt', ![...acts].some(a => a !== 'roll') && !leapt && j.x > 250, `it ends at x ${f1(j.x)}${acts.size ? ', with a landing ' + [...acts].join() : ''}`);
   }

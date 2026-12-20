@@ -130,6 +130,8 @@ console.log('\n6. where there is none');
   const W0 = fall({ at: [440, 104] }), wl = W0.log.findIndex(l => l.haz);
   const A = fall({ o, at: [440, 104], go: press(wl - 6) });
   check('thrown into the hazard, a press as it comes down is no breakfall', wl > 0 && A.bf < 0 && A.log.some(l => l.haz) && sig(A) === sig(W0), `in the water at +${wl - HIT}`);
+  const S0 = fall({ o: { swim: true }, at: [440, 104] }), sl = S0.log.findIndex(l => l.rs.swim), S = fall({ o: { breakfall: true, swim: true }, at: [440, 104], go: press(sl - 6) });
+  check('nor is it for a body that swims, thrown into the water: it comes up dazed, as it did', sl > 0 && S.bf < 0 && S.log.some(l => l.rs.swim) && sig(S) === sig(S0), `in the water at +${sl - HIT}`);
   const G0 = fall({ hit: [0, { down: true, up: 0 }] }), B = fall({ o, hit: [0, { down: true, up: 0 }], go: press(HIT + 1) });
   check('a hit that leaves it on the ground (up: 0): a press is the quick get-up, not a breakfall', B.bf < 0 && B.log[HIT].g && B.log[HIT].down && B.up < G0.up - 30, `up at +${B.up - HIT}, not +${G0.up - HIT}`);
   const L0 = fall({ hit: [0, {}], go: press(HIT + 20) }), C = fall({ o, hit: [0, {}], go: press(HIT + 20) });
