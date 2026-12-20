@@ -1,0 +1,216 @@
+# Handoff: everyday moves
+
+> **Status (2026-12-20): a plan, nothing built yet.** The everyday moves the hero still needs, inside a house first: the
+> chair at a table, the meal at it, a drawer reached into, curtains and blinds, a cupboard, a bed, work at a counter, a
+> lean, a knock, a wave. What the figure already has, what is missing or wrong (each checked in the code), the items in
+> the order to build them, what is left out and why, and [the owner's calls](#the-owners-calls). Builds on
+> `docs/HANDOFF-MOVES.md`, whose rules every item here keeps ([How an item lands](#how-an-item-lands)).
+
+**What the owner asked** (2026-12-20): "a plan for more basic animations that would be necessary, including but not
+limited to animations used inside a house or building: pulling out a chair, sitting down on a chair, opening a door,
+pulling down a blind, closing some blinds, opening a drawer, taking something out of a drawer, walking up and down
+stairs. A quick pass for common animations we may have missed. Simple everyday tasks. Have each of the models give
+ideas, review all the suggestions, see which ones we need and which we don't."
+
+**Where the ideas come from.** The owner's list; a pass over the engine, its fixtures, gestures, actions and its 364
+captured clips; and one brief to four outside models, by the moves plan's short names: Carbon (Gemini 4 Carbon High),
+Grok (Grok 4.7), Muse (MetaMuse 1.3) and Astra (GPT 6.3 Astra). Astra did not answer: its first try stopped at the
+owner's usage limit, its second at a sign-in that had run out (`codex login` again). What it adds comes in here when it
+does. Each item says who asked for it. Every claim they made
+about the engine was checked against the code before it went in here ([Checked](#checked)), and an idea is here only
+where it is worth building: seen at a figure's size, and of use to more than one kind of game.
+
+## What the figure has today
+
+As of v0.183.0 (2026-12-20):
+
+- **Things worked by hand** (section 24, `map.fixture`): doors pushed on the move, pulled, slid aside, locked and
+  unlocked with a key, burst at a sprint; gates; floor hatches lifted; a chest of drawers; buttons, switches, valves,
+  cranks, floor plates. The engine's lever is the switch; the playground's pond lever is its own code.
+- **The body** (`E.Mover`): sitting on a seat (19z: a bench, a cart, a horse, a boat); kneeling to work (19v);
+  reading a book or a map and examining a thing (19w); eating and drinking (11n); giving, offering, receiving and
+  accepting (11h); pointing, shrugging, a no and hands up (11f); carrying in one hand, in both arms or over the head
+  (19j); setting a thing down on a table or a shelf (19y); taking, throwing, putting down (17f).
+- **Stairs**: each foot is put on the height it stands on, and the walk leans on a slope (11i, 11k), once a game sets
+  the body's `step` and `stepDown` to its riser and gives the figure its `ground`: the playground sets both to 3 for
+  its stone steps.
+- **Furniture** in the core library, as pictures and solids: `chair`, `table`, `bed`, `shelf`, `well`.
+- **Clips** (`src/mocap/sets/`, played by name): sitting down, sitting, sitting and talking, getting up, sleeping, lying
+  down and up, sweeping, washing a window, digging, raking, chopping, planting, watering, harvesting, fishing, picking
+  up from a table, picking up and carrying a box, pushing, shaking hands, waving, greeting, a salute, a nod, talking, on
+  the phone, waiting, looking around, searching the ground, stretching and yawning, shivering, cheering, dancing.
+
+## What is missing or wrong
+
+Each checked in the code on 2026-12-20:
+
+1. **Seated, the arms do nothing.** `eat`, `drink`, `read`, `examine`, `give`, `point` and `shrug`, played on a seated
+   body, start and show nothing: the hands stay in the lap. The seat's pose holds the whole body. A meal at a table
+   cannot be shown. (Suspected by Grok; tested.)
+2. **With anything in his hands he can work nothing and sit on nothing.** `operate` refuses a body that holds a thing
+   (`_opFree`), even one carried in one hand, so a lantern or a parcel and a door never go together; so does `sit`
+   (`_seFree`); and a thing put in his hands on a seat throws him off it (`_seStep`). (Carbon, Grok.)
+3. **`sit()` swings him onto the seat in a third of a second from anywhere within reach, through whatever stands
+   between.** Called from behind a chair he passes through its back. There is no walking up to the seat's front and
+   turning; the playground does that with code of its own. (Carbon; tested.)
+4. **Drawers**: one chest, and only its top drawer moves. Nothing goes in or comes out: in the playground the key rises
+   out of the drawer by itself. (Grok, Carbon, Muse.)
+5. **Stairs need settings.** No shape for a flight. A body steps up 2 by itself (`step`), less than a house's riser,
+   and any step down is a fall until the game sets `stepDown`. (Carbon, Grok.)
+6. **The side views' body** (`E.Platformer`) has no doors, no seats, no kneeling and no actions of its own. (All three.)
+7. **Nothing for a window**: no curtain, blind, window, cupboard, lamp or bed that does anything; the chair, the table,
+   the bed and the shelf are solids to look at. (All three.)
+8. **No greeting among the gestures**: a no, but no nod; no wave, no beckon, no bow. The clips have a wave, a nod, and
+   a greeting with a hand on the chest and a bow of the head.
+
+## How an item lands
+
+As a move of `docs/HANDOFF-MOVES.md` lands (its [How a move lands](HANDOFF-MOVES.md#how-a-move-lands)): a pull request
+each; behind a switch where it changes what a game already sees; in a section of its own; written once, in its
+section's header, with one row on the card; a station in the playground's house or street (the south side, #484)
+with its address, sign and words; a check in `tools/moves/` that fails without it; the figure looked at in film strips
+in every view; Emberdeep's own game unchanged until the owner says so, a move at a time. Beside those:
+
+- **The thing does the acting.** At 30 pixels a hand on a cord does not read and a curtain sliding across a window
+  does. Each item says what reads; what does not is not built.
+- **Furniture is the library's.** A fixture or a seat uses the core shapes (`chair`, `table`, `bed`, `shelf`) where
+  one fits, and adds a shape where none does (a cupboard, curtains, a stair flight).
+- **One reach.** Wherever the hand goes into or onto something (a drawer, a shelf, a cupboard, a table, a chest), it is
+  one action at the point's own height, a squat for a low one and the toes for a high one (B2 below).
+
+## The plan
+
+### Part A. What blocks everyday life
+
+Fixes and missing pieces under the rest: without them a house's moves cannot be shown at all.
+
+- **A1. The arms free while seated** (Grok, Carbon; tested: what is missing, 1). The seat keeps the hips and the legs.
+  The arms are the seat's only where the seat gives hands (the reins, a wheel, the oars); otherwise they rest in the lap
+  until a gesture or a work action plays over them: eating, drinking, reading, examining, giving and taking, pointing,
+  shrugging, talking. At a table the forearms may rest on its top between. *Reads:* the cup to the head, the book before
+  the chest. *Station:* the house's table.
+- **A2. Hands full** (Carbon, Grok; what is missing, 2). With one thing in one hand (`carry: 'hand'`), the free hand
+  works a fixture (a latch, a drawer, a switch); he sits holding it; a thing handed to him on a seat stays with him.
+  With both arms full, a door is pushed open with a shoulder or a hip, never pulled, and nothing else is worked.
+  *Reads:* the door opening as he walks through with the parcel.
+- **A3. Sitting down walks up and turns** (Carbon; what is missing, 3). A seat that stands on the floor (a chair, a
+  bench, a stool) is sat on from its front, as a fixture with a front is worked only from before it (section 24): he
+  walks to its front, turns his back to it and sits, as the playground's bench does today with code of its own, and
+  never passes through a table or a chair's back. The seats that move (a cart, a horse, a boat) keep their swing.
+- **A4. Stairs, ready to use** (the owner; Carbon, Grok; what is missing, 5). A `stairs` shape in the core library (a
+  flight of risers of a house's height). One switch of the body sets its `step` and `stepDown` to the riser and says
+  the ground to the figure, so a body walks up and down a flight with no fall and no stop. A flight in the playground's
+  house. No new pose: the feet and the walk's weight do it. A hand on the rail is not built (it does not read).
+
+### Part B. A house's things
+
+- **B1. The chair at a table** (the owner; Carbon, Grok, Muse). He takes the chair's back with both hands and steps
+  back, and it slides out about half his body. He steps in, turns to the table, sits, and the chair goes in under him.
+  Getting up is the same backward: the chair out, up, out of it, the chair pushed in. With the stick held he leaves
+  at once and the chair stays out. The chair is a solid that moves (`map.moveSolid`), and the seat goes with it. A hit
+  throws him off and leaves the chair where it is. *Reads:* the chair sliding, the turn to the table. *Station:* the
+  house's table, two chairs.
+- **B2. Into a drawer, and out with the thing; put back** (the owner; all four). Drawers at three heights, any of
+  which opens. One action for every reach into or onto a thing: the near hand opens the drawer, the other goes in to a
+  point at its own height (a squat for the lowest, the toes for a high shelf), the thing comes into the hand on one
+  beat (what it is, and its picture, are the game's), and the hand comes out; a second press, or the action's end,
+  shuts the drawer. Put back is the same reversed. The same reach takes from a shelf, a table's top, a chest and a
+  cupboard. *Reads:* the bend or the stretch, and the thing appearing in the hand. *Station:* a dresser and a shelf.
+- **B3. A cupboard or a wardrobe** (Carbon, Grok, Muse). A small door, one leaf or two, at the height of a hand,
+  pulled open with one hand and no step back (it is light), then B2's reach. A wide leaf reads; a narrow one does not.
+- **B4. Curtains and a blind** (the owner; all four). Curtains: two panels drawn apart or together, the hands sweeping
+  wide at the shoulders, a step along with each panel where the window is wide. A blind: pulled down by its hem, one
+  hand overhead, or let up. What the room's light and a guard's sight do with them is the game's (the fixture says
+  open or shut). *Reads:* cloth moving across a window that faces the camera. A blind on a wall seen from straight
+  above hardly reads; it is built for the views that show it.
+- **B5. A window** (Carbon). A casement swung open or a sash lifted, and shut. Climbing through it is the vault the
+  body has; a quiet climb of its own waits for a game that needs one.
+- **B6. A lamp, a candle, a hearth** (Carbon, Muse). Lit or put out by a hand to the wick, a press at a point. The
+  light is the game's. *Reads:* by the light changing; the move itself is small.
+- **B7. A bed** (Muse; left for later in the moves plan, [the owner's call](#the-owners-calls) 1). A seat to lie on:
+  walked up to, sat on its side, then lain down along its top and still, as a body knocked down lies (`downed`), and
+  up again as the get-up gets him up (`getUp`); the captured `Sleeping` and `LayToIdle` show the way. The blanket is
+  the game's. *Reads:* well. *Station:* the house's bed.
+- **B8. Down into a cellar and up out of it** (Carbon). Through an open hatch: feet first onto the ladder or the stairs
+  under it, head first up out of it.
+
+### Part C. Work and rest
+
+- **C1. Work standing at a counter** (Carbon, Grok, Muse). Kneeling to work, standing: square to a counter, a stove, a
+  workbench, a sink or a desk, the hands working at its height. Stirring, kneading, washing, wiping, writing and
+  hammering are one loop; the prop and the sound make the difference. *Reads:* the lean over the counter and the
+  elbows working. *Station:* the house's kitchen.
+- **C2. Leaning** (all four). The forearms on a counter or a rail, or a shoulder against a wall, held until he moves.
+  Held to the counter by contacts, so the arms meet it. *Reads:* in the three-quarter and side views; from straight
+  above he only gets shorter.
+- **C3. Sweeping on the move** (Grok). The upper body's sweep while he walks slowly; the broom is the game's to draw.
+  The clip sweeps on one spot.
+- **C4. Water** (Carbon, Muse). A hand pump worked up and down (a fixture); a bucket drawn up at a well is the crank's.
+
+### Part D. People
+
+- **D1. Greetings** (Carbon, Muse). A wave, a nod, a beckon and a bow, as gesture tables (11f): no code of their own.
+- **D2. A knock** (Muse, Carbon). Two or three raps with the fist on a door, a step back to wait. A contact on the
+  door's face and a beat for each rap (the game's sound). Grok thinks it does not read; the arm's swing and a sound do.
+- Paying at a stall (Muse) is a give and a take: a line in the manual, no move.
+
+### Part E. Stealth and heavy things
+
+- **E1. Dragging a body or a sack** (all four). Both hands low, leaning back, walking backward: the pull the body has
+  for a crate, for a body knocked down or a heavy thing on the floor. *Reads:* unmistakably.
+- **E2. Hiding in a wardrobe, a crate, a barrel** (Grok, Muse). In, the door shut, not seen (`map.sight`); out again. A
+  seat he is inside of.
+- **E3. Doors for sneaking** (Carbon, Grok). Opened a crack to look through, shut behind him as he goes through, an
+  ear to it.
+
+### Part F. The side views
+
+- **F1. Doors and seats for the Platformer** (all three). `operate` for a side view's door, `sit` for a bench or a
+  chair, `kneelAt`. A side-scrolling town needs these before any new move of its own
+  ([the owner's call](#the-owners-calls) 2).
+
+## The order
+
+A1, A2, A3, A4; then B1, B2 with B3, B4, B6; then C1, C2; D1, D2; E1, E2; then B5, B7, B8, C3, C4 and E3; F1 when the
+owner says. Part A first: the chair, the drawer and the meal at the table need it.
+
+## Left out, and why
+
+- **Not seen at this size**: typing fingers, turning a page, scrubbing a dish, a door knob turned, a blind's slats
+  tilted, a hand on a stair rail, brushing teeth, a mirror, counting coins, peeping at a keyhole (a pose and nothing
+  else).
+- **A placement, not a move**: two leaves that open as one (two doors placed side by side).
+- **Clips already**: dancing, push-ups, meditating, sweeping and washing a window on one spot.
+- **One game's**: a coat put on (only where the outfit changes), a bell rope, a washing line, a bucket that spills, a
+  load on one shoulder (Grok: a fourth carry, if a game asks).
+- **Later**, as the moves plan has them: petting an animal, the weather (shivering, wiping the brow, shaking off water),
+  pushing a cart, rowing, the farm's tools.
+
+## The owner's calls
+
+1. **The bed** (B7). The moves plan left lying in a bed for later; a house wants one. The plan goes by building it in
+   its place in the order.
+2. **The side views** (F1). Doors and seats for the Platformer, now or when a side-view game needs them. The plan goes
+   by when one does.
+3. **The order.** The plan goes by the one above.
+
+## Checked
+
+What the models said of the engine, checked in the code on 2026-12-20, and whether it held:
+
+| Claim | By | Held? |
+| --- | --- | --- |
+| `operate` refuses a body carrying anything, even in one hand | Carbon, Grok | Yes (`_opFree`) |
+| `sit` refuses one carrying anything, and a thing in the hands throws him off the seat | Carbon | Yes (`_seFree`, `_seStep`) |
+| `sit` passes through tables and chair backs | Carbon | Through a chair's back, yes (tested). A table as deep as the core one keeps the seat out of reach. |
+| Seated, eating, drinking and reading show nothing | Grok (not sure) | Yes (tested; pointing and shrugging too) |
+| Only the top drawer moves; nothing is inside | Carbon, Grok, Muse | Yes |
+| No stair shape; `step` 2; a step down a fall without `stepDown` | Carbon, Grok | Yes |
+| The Platformer has no doors or seats | Carbon, Grok, Muse | Yes (no `operate`, `sit`, `kneelAt`, `play`) |
+| The engine has a lever | the brief | No: the engine's is the switch; the pond's lever is the playground's own (Carbon) |
+| The clips have no knock or beckon | Carbon (not sure) | Yes: none among the 364 |
+| The playground's bench walks him up and turns him with code of its own | Carbon | Yes (`93-playground.js`, the bench) |
+
+## Progress
+
+Each item's line goes here, in its pull request: the item, the pull request, the switch that turns it on.
