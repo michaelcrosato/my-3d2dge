@@ -2316,7 +2316,7 @@ class Renderer {
   /** the r handed to draw(r), made by the game */
   constructor(game) {
     /** game: its game; items: this frame's queue (sorted by depth when the frame ends) */
-    this.game = game; this._items = []; this._decals = []; this._overlays = [];
+    this.game = game; this._items = []; this._decals = []; this._overlays = []; this._slabs = new Map();   // (_slabs: the long solids drawn in slabs this frame, each with its slabs: r.shape)
     this._aCv = mkCanvas(AS, AS); this._aG = ctx2d(this._aCv);
     // track what each actor actually draws, so outlines, tints and rim light only touch that rectangle
     const aG = this._aG, bb = this._bb = [AS, AS, 0, 0], fr = aG.fillRect.bind(aG), di = aG.drawImage.bind(aG);
@@ -2369,7 +2369,7 @@ class Renderer {
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
     if (vp) { const g = this.ctx; g.save(); g.beginPath(); g.rect(vp.x, vp.y, vp.w, vp.h); g.clip(); }   // (a viewport: the scene drawn inside it, the floor too)
     /** ix, iy: the camera's whole-pixel offset this frame (a world point is at r.w(x, y, z) on the buffer) */
-    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; (this._emis || (this._emis = [])).length = 0;
+    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; this._slabs.clear(); (this._emis || (this._emis = [])).length = 0;
     const st = this.game.stats; st.actors = 0; st.culled = 0;
     if (this._xCv.width !== this.bw || this._xCv.height !== this.bh) { this._xCv.width = this._xoCv.width = this._oCv.width = this._eCv.width = this._sCv.width = this.bw; this._xCv.height = this._xoCv.height = this._oCv.height = this._eCv.height = this._sCv.height = this.bh; }
     this._xrayUsed = false; this._xrayOl = false; this._emOn = false;
@@ -2391,10 +2391,8 @@ class Renderer {
    *  a long wall its box); top: its top's height (one under the knees hides nothing). It sorts by its one point (x, y,
    *  z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid) */
   queue(x, y, z, fn, o) {
-    let k = this.game.view.order(x, y, z) + (o && o.bias || 0);
-    const M = this._map && !(o && o.occluder) ? this._map : null; if (M) k = M._liftWalls(this.game.view, x, y, z, k, o);   // what stands on a wall block sorts after it
-    const it = { k, fn, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)),
-      map: M && M.solids && M.solids.length ? M : null, footprint: o && o.footprint, slab: o && o.slab };   // (map: one with solid shapes: after the one it stands on, before the one it is under, which _flush settles: only then has every solid been drawn, whole or in slabs)
+    const bias = o && o.bias || 0, map = o && o.occluder ? null : this._map;   // (map: what stands on a wall block of it, or on a solid shape, sorts after that, by how the whole frame is drawn: _flush)
+    const it = { k: this.game.view.order(x, y, z) + bias, fn, map, bias, footprint: o && o.footprint, slab: o && o.slab, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)) };
     this._items.push(it);
     if (it.em) this._emis.push(it);   // glowing things: canvas lighting leaves them out of the darkness (see flush)
   }
@@ -2757,7 +2755,7 @@ class Renderer {
   _flush() {
     const g = this.ctx, items = this._items;
     this.game.stats.items = items.length;
-    for (const it of items) if (it.map) it.k = it.map._liftSolids(this.game.view, it.x, it.y, it.z, it.k, it);
+    const F = { slabs: this._slabs, at: new Map(), low: new Map() }; for (const it of items) if (it.map) it.k = it.map._lift(this.game.view, it.x, it.y, it.z, it.k, it, F);   // (now that everything is queued: what stands on a solid goes by how that is drawn this frame, whichever of them came first)
     items.sort((a, b) => a.k - b.k);
     const pb = this._xrPrev; if (pb) { this._xG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xoG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xrPrev = null; }   // (the x-ray layers only ever hold the silhouettes' box)
     this._oG.clearRect(0, 0, this.bw, this.bh); this._oG._c = null;
@@ -7950,15 +7948,14 @@ class TileMap {
     }
     if (best) { b.x = best[0]; b.y = best[1]; }
   }
-  // does a thing at (x, y, z) stand on something? (or at the foot of a slope: section 13c)
-  _high(x, y, z) { return z > .5 || (!!this.slopes && !!this._slope(Math.floor(x / this.T), Math.floor(y / this.T))); }
-  /** renderer hook (r.queue's): where a thing at (x, y, z) sorts: at k, or after the wall block it stands on. o: r.queue's; its footprint ([x0, y0, x1, y1], world units) lifts a big thing over every block
-   *  under its base (a canopy over a tower's top, a cart across two cells) */
-  _liftWalls(view, x, y, z, k, o) {
-    const T = this.T, f = o && o.footprint; if (!this._high(x, y, z)) return k;
-    if (f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k); }
-    else k = this._liftOrder(view, x, y, z, k);
-    return k;
+  /** renderer hook (a frame's, as it is sorted): where a thing at (x, y, z) sorts: at k, or after the wall block or the solid shape (map.solid) it stands on. o: r.queue's; its footprint ([x0, y0, x1, y1], world
+   *  units) lifts a big thing over every block under its base (a canopy over a tower's top, a cart across two cells). F: what the frame knows: slabs (the solids drawn in slabs, each with them), at (where each
+   *  solid and slab off the floor sorts, once it has been asked), low (by map: the solids that mean anything to what is on the floor) */
+  _lift(view, x, y, z, k, o, F) {
+    const T = this.T, f = o && o.footprint, up = z > .5 || (this.slopes && !!this._slope(Math.floor(x / T), Math.floor(y / T)));   // (or at the foot of a slope it stands on: section 13c)
+    if (up && f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k); }
+    else if (up) k = this._liftOrder(view, x, y, z, k);
+    return this.solids && this.solids.length ? this._liftSolids(view, x, y, z, k, up, o, F) : k;
   }
   // after the wall block it stands on
   _liftOrder(view, x, y, z, k) {
@@ -7966,27 +7963,28 @@ class TileMap {
     if (!t || z < (t.slope ? this.topAt(cx, cy, x, y) : t.h) - 1) return k;
     return Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5);
   }
-  /** renderer hook (_flush's, when the whole frame is queued): where it sorts for the map's solid shapes: after the one it stands on (a jar on a table, a crate on a crate), even on its back half, where its own
-   *  point sorts before the shape's; and before one it is under (a beam, a bridge), even on its front half. o: its item, or { footprint, box, slab, below: of a solid's own picture, its top } */
-  _liftSolids(view, x, y, z, k, o) {
-    const own = view.order(x, y, z), high = this._high(x, y, z);
-    for (const so of this.solids) {
+  // after the solid shape it stands on (map.solid: a jar on a table, a crate on a crate), even on its back half, where its own point sorts before the shape's; and before one it is under (a beam, a bridge), even on
+  // its front half. high: it stands on something; o, F: _lift's
+  _liftSolids(view, x, y, z, k, high, o, F) {
+    const own = view.order(x, y, z); let all = high ? this.solids : F.low.get(this); if (!all) F.low.set(this, all = this.solids.filter(so => so.z > .5 || F.slabs.has(so)));   // (on the floor it is under a solid, or in a long one: the crates it may stand among ask nothing)
+    for (const so of all) {
       const dx = x - so.x, dy = y - so.y, r = so.hx + so.hy; if (dx > r || dx < -r || dy > r || dy < -r) continue;   // (nowhere near it, the common case)
-      const on = high && z >= so.top - 1, under = z < so.z - .5; if ((!on && !under && o.slab) || so.top >= o.below) continue;
+      const on = high && z >= so.top - 1, under = z < so.z - .5; if ((!on && !under && o.slab) || (under && o.bias >= 1) || so.top >= o.below) continue;   // (a bias of 1 or more is meant: a marker over all there is, under a roof too)
       if (Math.abs(dx * so.c + dy * so.s) > so.hx || Math.abs(dy * so.c - dx * so.s) > so.hy) continue;
-      const slabs = solidSlabs(view, so), at = view.order(so.px, so.py, so.z);
-      const drawn = (px, py, footprint) => { const q = view.order(px, py, so.z); if (so.z <= .5) return q; const its = { footprint, below: so.top }; return this._liftSolids(view, px, py, so.z, this._liftWalls(view, px, py, so.z, q, its), its); };   // (where its own picture sorts, what it stands on itself included: a crate on a cart, a bridge from one roof to another)
+      const slabs = F.slabs.get(so), at = view.order(so.px, so.py, so.z);
+      // where its own picture sorts, or a slab's of it (p), what it stands on itself included: a crate on a cart, a bridge from one roof to another. Asked once a frame: each goes by those under it, and they by those under them
+      const drawn = (p, px, py, footprint) => { let q = F.at.get(p); if (q === undefined) { q = view.order(px, py, so.z); if (so.z > .5) q = this._lift(view, px, py, so.z, q, { footprint, below: so.top }, F); F.at.set(p, q); } return q; };
       const over = q => { k = Math.max(k, q + .002 + z * 1e-5 + Math.max(-150, own - q) * 1e-5); }, beneath = q => { k = Math.min(k, q - .002 + Math.min(150, own - q) * 1e-5); };   // (just after it, or just before it, and the things there in their own order)
       if (!slabs) {
         if (on) over(Math.max(view.order(so.x, so.y, so.z), at));
-        if (so.z > .5 && (on || under)) { const rx = Math.abs(so.c) * so.hx + Math.abs(so.s) * so.hy, ry = Math.abs(so.s) * so.hx + Math.abs(so.c) * so.hy, q = drawn(so.px, so.py, [so.x - rx, so.y - ry, so.x + rx, so.y + ry]); if (on) k = Math.max(k, q + Math.max(1, z - so.z + own - at) * 1e-5); else beneath(q); }
+        if (so.z > .5 && (on || under)) { const rx = Math.abs(so.c) * so.hx + Math.abs(so.s) * so.hy, ry = Math.abs(so.s) * so.hx + Math.abs(so.c) * so.hy, q = drawn(so, so.px, so.py, [so.x - rx, so.y - ry, so.x + rx, so.y + ry]); if (on) k = Math.max(k, q + Math.max(1, z - so.z + own - at) * 1e-5); else beneath(q); }
         continue;
       }
       // a long one, drawn in slabs: what stands on it after those its picture is over (12 to either side, a figure's and its shadow's, so that a thing and its shadow go by the same; or its footprint's or its
       // box's columns, where those are more; a slab much nearer the camera is lower on the screen than it); what is under it before those round it; who sits in it (a bench, a boat), over it or under it as it would be against the shape whole
       const f = o.footprint, b = o.box, w = !on ? 8 * view.scale : Math.max(12 * view.scale, f ? (Math.abs(view.ax) * (f[2] - f[0]) + Math.abs(view.ay) * (f[3] - f[1])) / 2 : b ? (b[2] - b[0]) / 2 : 0);
       const u = view.ax * (x - so.px) + view.ay * (y - so.py), deep = own + (!on ? 1e9 : w > 12 * view.scale ? w / view.scale : 9); let far = 1e9, near = -1e9;
-      for (const q of slabs) if (q.b > u - w && q.a < u + w) { const n = drawn(q.x, q.y, q.box); far = Math.min(far, n); if (view.order(q.x, q.y, so.z) < deep) near = Math.max(near, n); }
+      for (const q of slabs) if (q.b > u - w && q.a < u + w) { const n = drawn(q, q.x, q.y, q.box); far = Math.min(far, n); if (view.order(q.x, q.y, so.z) < deep) near = Math.max(near, n); }
       if (on || (!under && k > at)) over(Math.max(near, far)); else beneath(far);
     }
     return k;
@@ -8033,6 +8031,14 @@ class TileMap {
       if (c === 0 && z <= step && this.blocked[cy * this.w + cx]) return false;
     }
     return this.groundAt(x, y, r, z, step) >= z - step;
+  }
+  // does the floor end in a drop on the way from (x, y, z) to dx, dy from there? Not past what would stop a body first (a wall, a solid's side, deep water: collide), and a slope down is none
+  _sheer(x, y, z, dx, dy) {
+    for (let i = 1, n = Math.ceil(Math.hypot(dx, dy) / 3); i <= n; i++) {
+      const X = x + dx * i / n, Y = y + dy * i / n; if (this.collide({ x: X, y: Y, z, r: .1 })) return false;
+      const g = this.groundAt(X, Y, 0, z, HEIGHTS.step); if (g < z - HEIGHTS.step) return true; z = g;
+    }
+    return false;
   }
   /**
    * a ledge to climb: in direction dir from `from`, the nearest top that rises min..rise above its feet within reach, with
@@ -11440,12 +11446,17 @@ class Mover extends Body {
    *  step it lands or meets a wall. Returns the thing, or null when it holds nothing or is still lifting it */
   toss(o) { return this.grab && this._gbToss ? this._gbToss(o || {}) : null; }
   /** set what it holds down on the floor just ahead (behind, when there is no room ahead); with setDown, on a table or
-   *  a shelf ahead where there is one in its reach (section 19y). Returns the thing, or null when it holds nothing, is
+   *  a shelf ahead where there is one in its reach, else on the floor, to one side before behind (section 19y). Returns the thing, or null when it holds nothing, is
    *  in the air or has no free floor for it */
   putDown() { return this.grab && this._gbDown ? this._gbDown() : null; }
   /** where putDown() would set what it holds on a top now (setDown: section 19y): [x, y, z], or null: no top in its reach, or no
-   *  room on it. ahead: as if it stood that much nearer to what it faces (a prompt that comes up as it walks at a table) */
-  setDownSpot(ahead = 0) { const H = this.holding, r = H && (H.r === undefined ? 5 : H.r), P = H && this.setDown && this._sdSpot && this._gbM && this.onGround && !this.lifting ? this._sdSpot(H, this._gbM, r, this.r + r + 1.5, ahead) : null; return P && [P[0], P[1], P[2]]; }
+   *  room on it. ahead: as if it had walked that much further straight on, as far as what it meets lets it (a prompt that comes up as it walks at a table) */
+  setDownSpot(ahead = 0) {
+    const H = this.holding, map = this._gbM; if (!H || !this.setDown || !this._sdSpot || !map || !this.onGround || this.lifting) return null;
+    const r = H.r === undefined ? 5 : H.r, q = { x: this.x, y: this.y, z: this.z, r: this.r, h: this.h, step: this.step };
+    for (let l = ahead; l > 0; l -= 4) { const k = Math.min(l, 4); q.x += Math.cos(this.facing) * k; q.y += Math.sin(this.facing) * k; if (map.collide) map.collide(q); }   // (a step at a time, along a wall as it would slide: never from inside the table)
+    const P = this._sdSpot(H, map, r, this.r + r + 1.5, q); return P && [P[0], P[1], P[2]];
+  }
   /** come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing:
    *  anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its
    *  jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false */
@@ -12099,7 +12110,7 @@ Object.assign(Mover.prototype, {
     if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging) return false;
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 10 : thing.h, tz = thing.z || 0, d = Math.hypot(thing.x - this.x, thing.y - this.y);
     if (d - this.r - tr > reach || tz > this.z + this.h + 4 || tz + th < this.z - HEIGHTS.step) return false;
-    this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false;
+    this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false; if (thing.riding) thing.riding = null;   // (what it stood on carries it no more: set down again on a raft, it would be moved by all the raft has gone since)
     const cw = thing.carry && this._cwKind ? [this.crouch, this.sprinting] : null;   // (a thing carried by its weight: section 19j)
     this._gbL = .3; this._gbD = 0; this._gbP = [thing.x, thing.y, tz]; this._gbC = true; this.crouch = false; this.sprinting = false;
     if (cw) this._cwTake(thing, cw);
@@ -12131,18 +12142,21 @@ Object.assign(Mover.prototype, {
   _gbDown() {
     const H = this.holding, map = this._gbM; if (!H || this.lifting || !this.onGround) return null;
     const tr = H.r === undefined ? 5 : H.r, d = this.r + tr + 1.5;
-    if (this.setDown && this._sdSpot && map) { const P = this._sdSpot(H, map, tr, d); if (P) { this.lifting = true; this._gbD = this._gbDT = P[3]; this._gbP = P; this.vx = this.vy = 0; return H; } }   // (onto a table or a shelf ahead, lowered at its height: section 19y)
+    if (this.setDown && this._sdSpot && map) { const P = this._sdSpot(H, map, tr, d); if (P) { this.lifting = true; this._gbD = this._gbDT = P[3]; this._gbP = P; this._gbOnto(P, map); this.vx = this.vy = 0; return H; } }   // (onto a table or a shelf ahead, lowered at its height: section 19y)
     const ways = [this.facing, this.facing + Math.PI], there = this.setDown && this._sdThere ? this._sdThere(H) : null;
     for (let i = 0; i < ways.length; i++) {
       const a = ways[i], x = this.x + Math.cos(a) * d, y = this.y + Math.sin(a) * d, g = map ? map.groundAt(x, y, tr, this.z + HEIGHTS.step) : this.z;
       if ((map && (Math.abs(g - this.z) > HEIGHTS.step || !map.standable(x, y, g, tr))) || (there && (this._sdTaken(there, H, map, tr, x, y, g) || (map && this._sdOver(map, tr, x, y, g))))) {   // (a wall there, a drop, deep water; with setDown, something that stands there, or the edge of what he stands on)
         if (there && !i) ways.splice(1, 0, a - .8, a + .8, a - 1.6, a + 1.6); continue;   // (to one side then, before behind: section 19y)
       }
-      this.lifting = true; this._gbD = this._gbDT = this.setDown && this._sdTime ? this._sdTime(H, x, y, g) : .24; this._gbP = [x, y, g]; this.facing = a; this.vx = this.vy = 0;   // (it stops to set it down; with setDown the load is lowered, by how far it goes: section 19y)
+      this.lifting = true; this._gbD = this._gbDT = this.setDown && this._sdTime ? this._sdTime(H, x, y, g) : .24; this._gbP = [x, y, g]; if (map) this._gbOnto(this._gbP, map); this.facing = a; this.vx = this.vy = 0;   // (it stops to set it down; with setDown the load is lowered, by how far it goes: section 19y)
       return H;
     }
     return null;
   },
+  // the spot it sets a thing down at, on a solid, goes where that goes, if it moves meanwhile (a table on a raft, the raft's own floor): which, and where on it; and with the solid now
+  _gbOnto(P, map) { const s = map.solids && map._under ? map._under({ x: P[0], y: P[1], z: P[2], r: 0, onGround: true }) : null; if (s) { const x = P[0] - s.x, y = P[1] - s.y; P.on = s; P.at = [x * s.c + y * s.s, y * s.c - x * s.s]; } },
+  _gbWith(P) { const s = P.on, [x, y] = P.at; P[0] = s.x + x * s.c - y * s.s; P[1] = s.y + x * s.s + y * s.c; P[2] = s.top; },
   // the step with something in its hands (true: this took the step): lifting and setting down stand still, crouch sets
   // the thing down, and the body's own step runs without the moves that want its hands
   _gbPre(dt, map, ctl, view) {
@@ -12157,6 +12171,7 @@ Object.assign(Mover.prototype, {
     if (!this.lifting && down && cw !== 'hand' && this.onGround && this._gbOn('down')) this._gbDown();   // (with a thing in one hand, crouch is the crouch: section 19j)
     if (this.lifting) {
       if (cw !== 'hand' || this._gbD > 0) c = { move: [0, 0] };   // (a light thing is picked up on the move: section 19j)
+      if (this._gbD > 0 && this._gbP.on && this._gbP.on.moved) this._gbWith(this._gbP);
       if (this._gbD > 0 && this._gbP.near) this._sdGo(dt);   // (onto a top: section 19y)
       if (this._gbD > 0) { if ((this._gbD -= dt) <= 0) { const P = this._gbP; H.x = P[0]; H.y = P[1]; H.z = P[2]; this._gbLet(H); if (H.onGround !== undefined) H.onGround = true; } }
       else if ((this._gbL -= dt) <= 0) this.lifting = false;
@@ -15904,15 +15919,18 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *      a surface   putDown(), or crouch with its hands full, looks ahead first: a top more than a step over its feet
  *                  and no more than setDownTop (26) over them (a wall type's, or a solid's: section 21g), its edge no
  *                  further off than the thing's middle would reach. A heavy thing in both arms (section 19j) goes no
- *                  higher than 8 over its belly. With none, the floor ahead, or behind, as ever.
+ *                  higher than 8 over its belly. With none, the floor: ahead, else to one side of that,
+ *                  else behind.
  *      its place   the whole of the thing's foot is on the top, never half over an edge: further in than the edge, or a
  *                  little to one side, the nearest such spot to straight ahead. On a top narrower than the thing its
  *                  middle is, on the top's own. The body turns to a spot to its side, and steps nearer to one further
- *                  off than its hands go. Nor does it hang over the edge of what the body itself stands on (a roof).
+ *                  off than its hands go: no faster than it runs, and over no edge (across a gap it reaches from where it
+ *                  is). Nor does it hang over the edge of what the body itself stands on (a roof; a step down
+ *                  the body keeps its feet on, stepDown, is no edge). A solid that moves (a raft's floor, a table on it) takes the spot with it.
  *      beside      what else there is to run into, the game says: setDown: { things: [a, b, ...] } (or () => them: any {
  *                  x, y, z, r, h }, all it has for the body's hands). A thing then goes beside what stands there, and
- *                  a top with no room left for it is none: the floor ahead is next, then to one side of that, then
- *                  behind; with no room at all the body keeps it. One that is carried or thrown is in nobody's way. A
+ *                  a top with no room left for it is none, and the floor is asked the same; with no room at all the
+ *                  body keeps it. One that is carried or thrown is in nobody's way. A
  *                  solid that stands there is, whatever the game says.
  *      lowered     the load takes setDownTime (.16 s) and its way at 120 a second, between .2 and .6 s: .45 s from
  *                  over its head to the floor, .3 to a table, less to a shelf. The body stands still for it (but for
@@ -15936,12 +15954,13 @@ Object.assign(Mover.prototype, {
     for (const t of there) if (meets(t.z || 0, (t.z || 0) + (t.h === undefined ? 10 : t.h)) && Math.hypot(t.x - x, t.y - y) < r + (t.r === undefined ? 5 : t.r)) return true;
     return false;
   },
-  // would some of its foot hang over an edge there (the floor he stands on ending in a drop; a slope goes down under it and is no edge)
-  _sdOver(map, tr, x, y, g) { for (let i = 0; i < 12; i++) { const X = x + Math.cos(i * TAU / 12) * tr, Y = y + Math.sin(i * TAU / 12) * tr; if (map.groundAt(X, Y, 0, g + HEIGHTS.step, 0) < g - HEIGHTS.step && !(map.slopes && map._slope(Math.floor(X / map.T), Math.floor(Y / map.T)))) return true; } return false; },
-  // a top ahead to set the thing on (putDown's; tr: the thing's radius, d: how far ahead it sets a thing down; on: as if it stood that much further on): [x, y, z, seconds], near: how far off it the body
+  // would some of its foot hang over an edge there (the floor he stands on ending in a drop; a slope goes down under it and is no edge, nor is a step he walks down)
+  _sdOver(map, tr, x, y, g) { const low = g - Math.max(HEIGHTS.step, this.stepDown || 0); for (let i = 0; i < 12; i++) { const X = x + Math.cos(i * TAU / 12) * tr, Y = y + Math.sin(i * TAU / 12) * tr; if (map.groundAt(X, Y, 0, g + HEIGHTS.step, 0) < low && !(map.slopes && map._slope(Math.floor(X / map.T), Math.floor(Y / map.T)))) return true; } return false; },
+  // a top ahead to set the thing on (putDown's; tr: the thing's radius, d: how far ahead it sets a thing down; from: as if it stood there): [x, y, z, seconds], near: how far off it the body
   // stands by then, turns: it is not straight ahead; or null
-  _sdSpot(H, map, tr, d, on = 0) {
-    const f = this.facing, top = this._sdUp(H), z = this.z, X = this.x + Math.cos(f) * on, Y = this.y + Math.sin(f) * on, at = (a, l) => [X + Math.cos(a) * l, Y + Math.sin(a) * l], high = (x, y) => map.groundAt(x, y, 0, z + top, 0); let all = null, there = null, was = null;
+  _sdSpot(H, map, tr, d, from = this) {
+    if (map.solids) { const l = this.r + tr * 6 + 2; map = Object.assign(Object.create(map), { solids: map.solids.filter(q => Math.hypot(q.x - from.x, q.y - from.y) < q.hx + q.hy + l) }); }   // (it asks a few hundred heights, and a prompt asks each frame: of the solids in reach alone)
+    const f = this.facing, top = this._sdUp(H), z = this.z, X = from.x, Y = from.y, at = (a, l) => [X + Math.cos(a) * l, Y + Math.sin(a) * l], high = (x, y) => map.groundAt(x, y, 0, z + top, 0); let all = null, there = null, was = null;
     // how much of its foot is on the top there: 4 the whole of it, 3 to 1 so many quarters of the way out to its rim, 0 its middle alone, -1 not that
     const foot = ([x, y], g) => { if (high(x, y) !== g || map.groundAt(x, y, tr, z + top, 0) !== g || !map.standable(x, y, g, tr)) return -1; const ring = r => { for (let i = 0; i < 12; i++) if (high(x + Math.cos(i * TAU / 12) * r, y + Math.sin(i * TAU / 12) * r) !== g) return false; return true; }; if (ring(tr)) return 4; for (let k = 1; k < 4; k++) if (!ring(tr * k / 4)) return k - 1; return 3; };
     for (const k of [0, .5, 1]) {   // (how far it reaches: the thing's middle over a top's edge)
@@ -15958,10 +15977,11 @@ Object.assign(Mover.prototype, {
     }
     return null;
   },
-  // a step while it sets a thing down: it turns to a spot that is not straight ahead, and comes nearer to one that is farther than its hands go with the thing
+  // a step while it sets a thing down: it turns to a spot that is not straight ahead, and comes nearer to one that is farther than its hands go with the thing: no faster than it runs (the spot may be going away
+  // from it, on a cart), and not over the edge of what it stands on (a top across a gap: from where it is)
   _sdGo(dt) {
     const P = this._gbP, x = P[0] - this.x, y = P[1] - this.y, d = Math.hypot(x, y) || 1, more = d - P.near; if (P.turns) this.facing = approachAng(this.facing, Math.atan2(y, x), 8 * dt);
-    if (more > 0) { const v = 1.5 * more / Math.max(dt, this._gbD) + this.accel * dt; this.vx = x / d * v; this.vy = y / d * v; }
+    if (more > 0 && !this._gbM._sheer(this.x, this.y, this.z, x / d * more, y / d * more)) { const v = Math.min(1.5 * more / Math.max(dt, this._gbD), this.run) + this.accel * dt; this.vx = x / d * v; this.vy = y / d * v; }
   }
 });
 
@@ -17519,19 +17539,17 @@ function shapeSlabs(view, c, x, y) {
   }
   return out;
 }
-// those of a solid of a map as it stands, null when it is drawn whole: kept for as long as neither it nor the view turns or moves it on the screen. SLABS: each solid's, by how it was drawn last (r.shape):
-// { long: in slabs, at: the view and its place they are of, slabs } (not on the solid itself: drawing changes nothing in the game's world)
-const SLABS = new WeakMap(), solidSlabs = (view, so) => {
-  const m = SLABS.get(so); if (!m || !m.long) return null;
-  const at = [view.ax, view.ay, view.isTop, so.px, so.py, so.x, so.y, so.c, so.s, so.hx, so.hy]; if (m.at && at.every((v, i) => v === m.at[i])) return m.slabs;
-  const X = so.hx * so.c, Y = so.hx * so.s, U = so.hy * so.s, V = so.hy * so.c; m.at = at;
-  return m.slabs = shapeSlabs(view, [[so.x - X + U, so.y - Y - V], [so.x + X + U, so.y + Y - V], [so.x + X - U, so.y + Y + V], [so.x - X - U, so.y - Y + V]], so.px, so.py);
+// those of a solid of a map as it is drawn: kept for as long as neither it nor the view turns or moves it on the screen. SLABS: each solid's, { at: the view and the footprint they are of, slabs } (not on the solid
+// itself: drawing changes nothing in the game's world)
+const SLABS = new WeakMap(), solidSlabs = (view, so, c, x, y) => {
+  const m = SLABS.get(so), at = [view.ax, view.ay, view.isTop, x, y, ...c.flat()]; if (m && at.every((v, i) => v === m.at[i])) return m.slabs;
+  const slabs = shapeSlabs(view, c, x, y); SLABS.set(so, { at, slabs }); return slabs;
 };
 /**
  * Queue a shape standing at (x, y, z), feet on the point, depth sorted like an actor: r.shape(id | entry, x, y, z, o).
  * It sorts by that point. A long solid (map.solid, map.fixture: drawn with its own o) that no one point can sort, a
  * door's leaf beside its far end, a fence, a counter, is sorted slab by slab along itself, so any number of bodies
- * before it and behind it are drawn right at every turn of the view; but whole when its o has a bias, or it is drawn with
+ * before it and behind it are drawn right at every turn of the view (on the floor; up on a wall block, most of them: section 21g); but whole when its o has a bias, or it is drawn with
  * a flash, see-through or x-ray.
  * o: { facing (radians, where its front points; default PI/2, south, as written), scale, mats: { slot: material },
  * flip (mirror it x to -x before facing), params (a generator's: { h: 30 }), bias, hides (x-ray silhouettes show through
@@ -17546,8 +17564,8 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   if (!this.visible(x, y, z, ext, ext, ext)) return;   // (before its picture is made: a room's far side costs nothing)
   const r = shapeRaster(id, rv, comp ? o : Object.assign({}, o, { outline: this.outline })); if (!r) return;
   if (!this.visible(x, y, z, r.w + 20, r.oy + 20, r.h - r.oy + 20)) return;
-  const place = placeXY(o, x, y, k), foot = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place), so = o[SOLID], long = !!so && !comp && !o.bias; if (so) { const m = SLABS.get(so); if (m) m.long = long; else SLABS.set(so, { long }); }   // (how it is drawn now: what stands on it goes by that, _liftSolids)
-  const slabs = (long && (x === so.px && y === so.py ? solidSlabs(view, so) : shapeSlabs(view, foot, x, y))) || [{ x, y }];   // (nearly always the one: itself)
+  const place = placeXY(o, x, y, k), foot = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place), so = o[SOLID], own = !!so && x === so.px && y === so.py, long = so && !comp && !o.bias ? own ? solidSlabs(view, so, foot, x, y) : shapeSlabs(view, foot, x, y) : null;   // (the footprint as it is drawn: a door the game draws swung, its solid as it was)
+  if (own && long) this._slabs.set(so, long); const slabs = long || [{ x, y }];   // (what stands on it goes by that: _liftSolids; nearly always the one slab: itself)
   // a picture of it (its own, its glow, its shadow: cv, with the placed point at ox, oy) in the frame, whole, or a slab's columns of it
   const put = (g, p, c) => { const [sx, sy] = this.w(x, y, z), X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy; if (!c.box) { g.drawImage(p.cv, X, Y); return; } const W = p.cv.width, H = p.cv.height, a = clamp(p.ox + c.a, 0, W), w = clamp(p.ox + c.b, 0, W) - a; if (w > 0) g.drawImage(p.cv, a, 0, w, H, X + a, Y, w, H); };
   if (o.shadow !== false) {   // the footprint, soft, and darker where parts meet the floor: a picture made once per view, then copied
@@ -17687,9 +17705,11 @@ E.addAssets = set => {
  *    and out of the hazard there (a raft over deep water), and a mover does not take a moving solid as its last safe
  *    spot. A jump or a step off its edge keeps the solid's speed over the ground until it comes down: a jump straight
  *    up lands on the spot it left.
- *    What stands on a solid is drawn over it, what is under one that is off the floor (a beam, a bridge) beneath it, and
- *    whoever is before it or behind it is drawn so, all along a long one (a fence, a door's leaf, a counter: r.shape, given
- *    the solid's own o, draws it in slabs), for any number of bodies and at every turn of the view. Parts of the game's own that go with one (a rider, a cart's wheels) sort with it whole when its o
+ *    What stands on a solid is drawn over it, what is under one that is off the floor (a beam, a bridge) beneath it (but
+ *    not what is queued with a bias of 1 or more: a marker meant over everything), and whoever is before it or behind it is
+ *    drawn so, all along a long one (a fence, a door's leaf, a counter: r.shape, given the solid's own o, draws it in slabs),
+ *    for any number of bodies and at every turn of the view. (On the floor: what is up on wall blocks sorts after those under
+ *    it, so on a terrace or a roof some of those beside a solid may still be drawn on its wrong side.) Parts of the game's own that go with one (a rider, a cart's wheels) sort with it whole when its o
  *    has a bias, however small.
  *    In a section of its own, so a copy that draws shapes on no tile map can drop both
  * ============================================================================= */
@@ -17966,8 +17986,10 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      screen send at and to, or call work there too), fixture.set(at) puts it at once, fixture.within(body) says whether a body could work it from where it is
  *    THE BODY  hero.operate(thing, o) -> true when it took it: on its feet and free (in no action, not knocked, afloat or on a hold, not kneeling or seated), its
  *      hands empty, the thing in its reach (a hand's point no more than reach, 14, from its middle, and for one with a front, a switch, the drawers, a lock, from
- *      before it) and with something to do. On the move it takes it from farther off, by 16% of a second of its speed: what one arm does it does in passing, and to
- *      what it stands to it comes on while it reaches, so it is at the thing as its hands are. o: { key: true, it has the key; dir: 1 | -1, a wheel's or a crank's way (without one it goes on its way, and back
+ *      before it) and with something to do. On the move it takes it from farther off: what one arm does it does in passing, by 16% of a second of its speed; to
+ *      what it stands to it comes on while it reaches, so it is at the thing as its hands are, and that is by 16% of a second of its speed toward the thing alone (run past,
+ *      a drawer is not taken), and only where it could come to stand (not through a wall, nor a crank's own posts, nor over a drop: from across one it takes only what it can
+ *      reach). o: { key: true, it has the key; dir: 1 | -1, a wheel's or a crank's way (without one it goes on its way, and back
  *      from its end); to: 0 | 1, where a switch, a drawer or a latched button is put (false when it is there already); side: 1 | -1, the hand }. hero.operating is
  *      the thing until its hand is off it. It turns to the thing as it reaches. A button and a switch are one arm's: he walks on under it, and one pressed on the
  *      move turns no feet (press as E.Use says to: its lead); so is a door pushed. To the others he stands: a jump ends it, and so does the stick pushed anew (one
@@ -18085,7 +18107,7 @@ class Fixture {
     const u = b._su || 1, [p, far] = this._handAt(b), x = p[0] - b.x, y = p[1] - b.y, d = Math.hypot(x, y), dz = p[2] - (b.z || 0), rim = this.way === 'crank' ? this.rim * this._k() : 0, vx = b.vx || 0, vy = b.vy || 0;   // (u: how big it is, section 11m: a big body bends as low as any)
     const by = this.way === 'press' || this.way === 'flip' || this.way === 'swing';   // (what one arm does as it goes by; a door pulled is stood to, which _plan alone can tell)
     if (d > far + .16 * (by ? Math.hypot(vx, vy) : Math.max(0, (vx * x + vy * y) / (d || 1)))) return false;
-    if (d > far && !by && this.map && this.map.collide({ x: p[0] - x * far / d, y: p[1] - y * far / d, z: b.z || 0, r: 2 })) return false;   // (taken by its speed toward it, it comes on to where it stands to the thing: not where the thing's own body, or a wall, is in that place: a crank, from its far side)
+    if (d > far && !by && this.map && (this.map.collide({ x: p[0] - x * far / d, y: p[1] - y * far / d, z: b.z || 0, r: 2 }) || this.map._sheer(b.x, b.y, b.z || 0, x * (d - far) / d, y * (d - far) / d))) return false;   // (taken by its speed toward it, it comes on to where it stands to the thing: not where the thing's own body, or a wall, is in that place: a crank, from its far side; nor over a drop)
     return this.way === 'stamp' ? Math.abs(dz) <= 5 * u : dz - rim >= 3 * Math.min(1, u) && dz + rim <= 30 * u;
   }
   // where a body's hand (its foot) goes on it, and how far from there the body may stand to it: [[x, y, z], units]. One on the move is taken from farther off, by its speed (within's lead), and comes that near as it reaches (Mover._opNear)
@@ -18275,7 +18297,8 @@ Object.assign(Mover.prototype, {
   // as its hands are (stopped short, they worked the air, and a held button's next turn was refused)
   _opNear(th, A, P, dt) {
     const [p, far] = th._handAt(this), dx = p[0] - this.x, dy = p[1] - this.y, d = Math.hypot(dx, dy), more = d - far + 1.5; if (d > far) P.comes = true; if (!P.comes || more <= 0) return;   // (farther off than it may stand, as it was taken or where its speed has carried it past)
-    const ux = dx / d, uy = dy / d, a = this.accel * dt, now = this.vx * ux + this.vy * uy, by = this.vy * ux - this.vx * uy, side = by - clamp(by, -2 * a, 2 * a), v = Math.min(1.25 * more / Math.max(dt, A.beats[0][1] * (1 - A._bu)), Math.sqrt(2 * this.accel * more), now + 2 * a) + a;   // (there in time, no faster than it can stop, and with no jerk; a: the ground's own drag, made up for, as _opStep steps back from a door)
+    const ux = dx / d, uy = dy / d; if (th.map && th.map._sheer(this.x, this.y, this.z, ux * more, uy * more)) return;   // (a drop between: a door to pull, across one, is left where he is)
+    const a = this.accel * dt, now = this.vx * ux + this.vy * uy, by = this.vy * ux - this.vx * uy, side = by - clamp(by, -2 * a, 2 * a), v = Math.min(1.25 * more / Math.max(dt, A.beats[0][1] * (1 - A._bu)), Math.sqrt(2 * this.accel * more), now + 2 * a) + a;   // (there in time, no faster than it can stop, and with no jerk; a: the ground's own drag, made up for, as _opStep steps back from a door)
     if (now < v) { this.vx = ux * v - uy * side; this.vy = uy * v + ux * side; }
     if (P.back) th._clear(P, this);   // (and a door is pulled from where he has come to)
   },

@@ -299,7 +299,9 @@ are TM's (the Platformer and its map), 0.26 is P's ([who they are](#working-on-i
   wrong as soon as two bodies stand at two ends. *Mended* (#486): a solid (`map.solid`, `map.fixture`) half as long
   again as it is wide, or longer, whose one point does not do in the view is drawn in slabs across the screen, each
   sorted by its own piece of the footprint. Side by side they are the same picture, pixel for pixel. No body round a
-  leaf, a fence, a cart, a table, a bench or a log is on its wrong side, in five views at every turn. What stands on
+  leaf, a fence, a cart, a table, a bench or a log is on its wrong side, in five views at every turn, on the floor: on a
+  terrace, where a thing sorts after the blocks under it, 7 to 14 in a hundred of those right beside one still are (11 to 36
+  before). What stands on
   one goes after the slabs its picture is over, so a body before a counter is drawn over the jar on it and bodies on a
   raft keep their own order; who sits in one is drawn over it, or under it, as before. Two faults of the same rule
   went with it, of solids of any size: a body under one held off the floor (a beam, a bridge) was drawn over it from
@@ -984,7 +986,8 @@ controller's; the pose reads what it decided (Grok: one jump pose with its numbe
   the highest he lands hard (1.26, the fall that hurts). The fourth is 68 where #376 says 64: a run off a top of
   exactly 64 is a fall of 63.95 by the step he leaves it on, .9999 of 1, and neither the hand nor the roll came. The
   tops are stairs from their east end (a jump at each face), a walk off one of 48 or more lowers him to hang first
-  (A4), and no sail opens over the garden (a press in the air there is the landing's own). `PG.inYard.landing` keeps
+  (A4), and no sail opens over the garden (a press in the air there is the landing's own), but after a leap off the cliff's top,
+  for the circuit. `PG.inYard.landing` keeps
   the yard's last landing for a tool (`{ land, roll, hurt }`). The page is 2,369 bytes larger for it.
 - **C3. Steering in the air** (Grok, Astra, Carbon): chest, hips and knees turn toward the stick in flight, so the
   landing already faces the way out; the air control itself by commitment (rule 5).
@@ -1421,7 +1424,7 @@ sprints); and the touch bar has a fifth button, for the next thing. The right st
   his hands full, look ahead first for a top more than a step over his feet and no more than 26 over them (a wall
   type's, or a solid's), with room for the thing and its middle on it: he sets it there, a little further in where
   the edge is in the way (the whole of it on the top, and beside what stands there, since 0.30). A heavy thing in both arms goes no higher than 8 over his belly. With no such top, the
-  floor ahead or behind, as ever. The load is lowered by how far it goes, .2 to .6 of a second: .45 from over his
+  floor: ahead, else to one side, else behind. The load is lowered by how far it goes, .2 to .6 of a second: .45 from over his
   head to the floor, .3 to a table. The pose is the hold's own, which follows the thing down: he bends and gives at
   the knees to the floor and stays up at a table.
   *In the playground (#484):* `setDown: true` on the yard's new body. The house's store (its station `setdown`): a parcel he
@@ -1788,8 +1791,8 @@ and no gate. The legs, with their times by keys, and where the yard that was bui
 |---|---|---|
 | 1 yard | west across it from the start (a dive, a slide and a roll out fit on the way), over a fence | 2.8 |
 | 2 hill | up a hill, off its crest in a long jump | 2.1 |
-| 3 moat | the pond: under, up, and a swim to the shallows of its east shore; ashore running | 3 to 5 |
-| 4 tower | along past the tower, over the stone steps, up a ladder onto the terrace, a jump for the cliff's lip, up | 5 to 6.5 |
+| 3 moat | the pond: under, up, and a swim to the shallows of its east shore; ashore running | 3.5 to 5.5 |
+| 4 tower | along past the tower, over the stone steps, up a ladder onto the terrace, a jump for the cliff's lip, up | 4.5 to 6 |
 | 5 roof | along the cliff's top, off its east end, the sail, down onto the slide's stone step, a jump, up | 5.4 to 6 |
 | 6 hillside | along the slide's top, down it, off its lip, over the long hill, home | 5.2 to 6 |
 
@@ -1801,7 +1804,8 @@ and no gate. The legs, with their times by keys, and where the yard that was bui
 - **The low bank is not either.** From it the way to the tower runs behind the ledge (52 high), which hides it. It is there for who wants to haul out.
 - **Leg 4's corner is a choice.** A jump at the tower's wall from the terrace hangs him there, and hand over hand round the corner is 3 seconds more.
 
-What was built for it, the older stations where they were: the fence (one more knee-high block, two cells, where the lane to the hill crosses it), the
+What was built for it, the older stations where they were, but for the raft's lever (two cells and a half east, out from behind the hill, whose crest hid
+it whole in the Brawler view) and the vault's reset point (half a cell west, out of the fence's line: he comes out of the vault running): the fence (one more knee-high block, two cells, where the lane to the hill crosses it), the
 hill at the pond's south-east corner (a crest of 32, as the hills'), a ladder up the terrace's south face, one cell more of the slide's stone step, to
 come down on, and a rim knee high over the cliff's back: he comes up there running north with two cells of top before him, and a hand a fifth of a
 second late on the turn ran him off it, down behind the rock where no view shows him. What was mended on him, each found by driving it: `riseRunning`
@@ -1815,7 +1819,7 @@ slide's over its step, want a jump from a stand beside them. With no breath left
 garden's tops, unhurt. A sprint held the whole way round spends his breath by the end, let go in the water and on the climb it does not. Codex and Dan
 go round it as the Wanderer does, by the same body at the same pace; their figures pass over what they have no pose for. Its check
 (`tools/ed-playground-test.mjs 26`) steers each hero by the arrows themselves, by keys, and says each leg's time: a station put in the way fails it
-there. The page is 4,093 bytes larger for it.
+there. The page is some 22,000 bytes larger for #486: 2,700 of them the yard's, the rest the engine's (0.28 to 0.30).
 
 What growing it touches: the yard is one Emberdeep world in one file, on the page that is the play file's home, and
 the play file opens once its home's part has arrived (D251; D259 kept the clip libraries off that page for it), so
@@ -2228,6 +2232,9 @@ on. The table under the lists is what was there before the work was shared out.
 
 - 0.21 to 0.25, the side views' body and its map: #366. No switch (five faults); their cases in `tools/moves/footing.mjs`.
 - 0.27, the side views' body on a ramp's own line: #475. No switch (a fault, seen with D2: #470's note for TM); its cases in `tools/moves/footing.mjs`. A low, wide body's jump at a ramp's corner, which the automated review saw in #475: #478.
+- 0.28 to 0.30, a long solid's slabs, a thing come up to that is taken on the move, and the whole of what is set down on the top: #486. No switch (three faults: a solid is drawn in slabs
+  by `r.shape` given its own `o`, whole when that has a `bias`), but for `setDown: { things }`, what else stands about, and `hero.setDownSpot()`, where it would go. Their cases:
+  `tools/moves/long-shapes.mjs`, `mover-operate.mjs` and `mover-doors.mjs`, `mover-setdown.mjs`. With them a body with `analog` turned back along a wall stops first (17q; `mover-analog.mjs`).
 - C5, the rule (a jump as high as the button is held): #368. The switch: `cut` (`new E.Mover({ cut: .45 })`), the Platformer's name; an intent holds the button with `jump: true`. No pose.
 - C6, the rule (a bonk off a wall met flat out): #370. The switch: `bonk` (`new E.Mover({ bonk: true })`). The rig's state says `bonk` beside today's `hurt`, then `sit`; the pose is P's.
 - C3, the rule (it keeps its speed in the air and steers by what it committed to): #373. The switch: `airSteer` (`new E.Mover({ airSteer: true })`); `airDrag`, `airTurn`, and each move's share in `E.Mover.STEER`. The rig's state says `steer` in the air; nothing beside it; the pose is P's. Since #439 `steer` is never exactly 0: straight ahead is .0001.
@@ -2394,7 +2401,7 @@ on. The table under the lists is what was there before the work was shared out.
 
 - **F7, station** (what #473 asks of the playground): #484. No switch. Its station is the house's workshop (`#playground/yard/wanderer/new/handwork`).
 - **F8, stations** (what #474 asks of the playground): #484. No switch. Its stations: `door`, `pull`, `slider`, `locked`, `gate`, `hatch` (`#playground/yard/wanderer/new/door` and so on).
-- **F9, station** (what #469 asks of the playground): #484. The switch: `setDown: true` on the yard's new body (`PG.inYard.mover.setDown`). Its station is the house's store (`#playground/yard/wanderer/new/setdown`).
+- **F9, station** (what #469 asks of the playground): #484. The switch: `setDown` on the yard's new body (`PG.inYard.mover.setDown`), with `{ things }` since #486. Its station is the house's store (`#playground/yard/wanderer/new/setdown`).
 - **F13, station** (what #472 asks of the playground): #484. The switch: `aim` on the yard's new body, on while the bow or a ball is ready (`PG.inYard.mover.aim`). Its station is the range's bank and its three marks (`#playground/yard/wanderer/new/aim`).
 - **F14, stations** (what #471 asks of the playground): #484. No switch. Its stations: `cart`, `horse`, `boat`, `seat` (`#playground/yard/wanderer/new/cart` and so on).
 - **G2, stations** (what #461 asks of the playground): #484. No switch. Its stations are the street's cannon and its dog (`#playground/yard/wanderer/new/startle`, `lookback`).
@@ -2405,6 +2412,8 @@ on. The table under the lists is what was there before the work was shared out.
 - **H8, station** (what #456 asks of the playground): #484. The switch: `cover` on the yard's new body, on in the street (`PG.inYard.mover.cover`), with `coverArc: .9`, the engine's new option. Its station is the two walls and the lookout (`#playground/yard/wanderer/new/cover`).
 - **B10, in the playground** (what #477 asks of it): #484. No switch: the yard and the side course read `rig.events` in one loop (`feel`; `PG.felt`).
 - **B11, in the playground** (what #479 asks of it): #484. No switch of the yard's: `mass` and `size` are two rows of the menu's START AS (`PG.startAs('weight', i)`, `PG.startAs('size', i)`).
+- **The bigger playground, the circuit** (its one way round): #486. The switch: `riseRunning: true` on the yard's new body (`PG.inYard.mover.riseRunning`), C1's, which the yard had not. In the playground:
+  `#playground/yard/wanderer/new/circuit`, its arrows (`PG.circuit`), and the sail that opens over the drop garden after a leap off the cliff's top.
 
 Four items in one merge: each merge of another's change to the engine rebuilds the same built files, so a pull request
 is in conflict again by the time its tests are through, and four in a row would each have waited their turn. They

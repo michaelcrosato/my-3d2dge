@@ -14,13 +14,20 @@
 //   5. things on a long solid's top (a counter) are drawn over it, each over its own shadow, and a body before it over them
 //   6. who sits in the middle of one (a bench, a boat) is drawn whole over it, or under it, as against the shape whole, and
 //      whoever is before the seat over both
-//   7. a long shape on a height: a fence on a terrace is drawn over the blocks under it, and sorts as on the floor
+//   7. a long shape on a height: a fence on a terrace is drawn over the blocks under it, and right against whoever stands a
+//      block before it or behind it (nearer, the blocks under them sort them, and some are wrong still: section 21g)
 //   8. what stands on one and what is under one, by rays: each point of the picture shows what a camera sees there.
 //      Three bodies side by side on a raft, one lying on it, a chest on a counter, a body on a crate on a raft, a jar on a
 //      counter the game draws with an o of its own or with a flash, two bodies under a beam and one on it, and a bridge
 //      from roof to roof with a body on it and one under
-//   9. the order is the frame's own: the same whether a body is queued before the solid it stands on or after it, on the
-//      first frame the solid is ever drawn, and on the frame a flash on it begins or ends
+//   9. what stands on one goes by how it is drawn in that very frame, queued before it or after: its first frame, the frame a
+//      flash begins and the one after it ends, a see-through copy of it drawn elsewhere, an o of the game's put in its place
+//  10. one the game draws turned otherwise than its solid stands (a door swung open, its solid shut or taken out) is sorted
+//      by the picture: nobody round the leaf on its wrong side
+//  11. under a roof: what is there is drawn beneath it, but for a marker whose bias is to lay it over everything
+//  12. a pile of solids costs by its height, not twice as much for each one more: decks over one another, a rack of shelves, crates
+//  13. one solid kept from frame to frame, as a game has it (its slabs are kept too, for as long as they hold): the view turned
+//      round it, the solid turned as a door swings and moved as a cart goes, and its o drawn at a place that is not its own
 // Usage: node tools/moves/long-shapes.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -39,9 +46,9 @@ const alone = (id, o = {}, z = 0) => { const map = new E.TileMap({ w: 40, h: 40 
 const X = 320, Y = 320, game = new E.Game({ headless: true, draw: true, view: 'iso' });
 let scene = () => {}, log = [];
 game.start({ update() {}, draw(r) { scene(r); } });
-/** one frame of scene f in a view turned so far: the shapes' pictures as they are drawn ({ a, b: the columns of the screen they cover, n: the picture }) and the bodies ({ body }) */
-function frame(id, turn, f) {
-  const r = game.r, own = r.ctx.drawImage; game.setView(id); game.resetCamera(); if (turn) game.rotateView(turn); game.focus(X, Y, 0); log = []; scene = f; game.advance(1 / 60);
+/** one frame of scene f in a view turned so far (the second it is drawn in; only: the first, after an empty one): the shapes' pictures as they are drawn ({ a, b: the columns of the screen they cover, n: the picture }) and the bodies ({ body }) */
+function frame(id, turn, f, only) {
+  const r = game.r, own = r.ctx.drawImage; game.setView(id); game.resetCamera(); if (turn) game.rotateView(turn); game.focus(X, Y, 0); log = []; scene = only ? () => {} : f; game.advance(1 / 60); scene = f;
   r.ctx.drawImage = (cv, ...a) => { if (log.on) log.push(a.length > 4 ? { a: a[4], b: a[4] + a[6], cv, from: a[0], y: a[5] } : { a: a[0], b: a[0] + cv.width, cv, from: 0, y: a[1] }); };
   log = []; log.on = true; try { game.advance(1 / 60); } finally { r.ctx.drawImage = own; } return log.slice();
 }
@@ -206,24 +213,63 @@ console.log('8. on one and under one, by rays');
   for (const name in S) { let bad = 0, most = 0, n = 0; for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) { const [map, things] = S[name](PI / 2 + Math.floor(rnd(0, 16)) * PI / 16), h = hidden(vid, turn * 45, map, things); n++; if (h > 30) bad++; most = Math.max(most, h); } check(name, bad === 0, `${bad} of ${n} frames wrong, by ${most} points at the most`); }
 }
 
-console.log('9. the order is the frame\'s own');
+console.log('9. by how it is drawn this frame');
 {
-  // one frame of a scene, with nothing drawn before it but an empty one (the camera's): the bodies' and the slabs' order in it
-  const one = f => { const r = game.r, own = r.ctx.drawImage; scene = f; log = []; r.ctx.drawImage = (cv, ...a) => log.push(a.length > 4 ? 's' + a[4] : 'w' + a[0]); try { game.advance(1 / 60); } finally { r.ctx.drawImage = own; } return log.map(q => q.body === undefined ? q : 'b' + q.body).join(); };
-  let first = 0, turn1 = 0, turn2 = 0, after = 0, n = 0, cut = 0;
-  for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) {
-    const A0 = alone('lsCounter', { facing: turn % 3 * PI / 4 }), so = A0.so, on = [-34, -20, -7, 7, 20, 34].map((d, i) => E.pointOn(so, [d, i % 2 ? 3 : -3, 14])), under = alone('lsBeam', { facing: turn % 3 * PI / 4 }, 16), low = [-20, 0, 20].map(d => E.pointOn(under.so, [d, 5, -16]));
-    const all = (A, at, flash, late) => r => { const put = () => at.forEach((p, i) => r.queue(...p, () => log.push({ body: i }))); A.map.queueWalls(r); if (!late) put(); r.shape(A.so.shape, A.so.px, A.so.py, A.so.z, flash ? { ...A.so.o, flash } : A.so.o); if (late) put(); };
-    for (const [A, at] of [[A0, on], [under, low]]) {
-      game.setView(vid); game.resetCamera(); if (turn) game.rotateView(turn * 45); game.focus(X, Y, 0); one(() => {});
-      const a = one(all(A, at)), b = one(all(A, at)), c = one(all(A, at, 0, true)), f1 = one(all(A, at, .5)), f2 = one(all(A, at, .5)), z = one(all(A, at)); n++;
-      if (a !== b) first++; if (b.replace(/b\d+,?|,$/g, '') !== c.replace(/b\d+,?|,$/g, '') || b.split(',').some((q, i) => q[0] === 'b' && b.split(',').slice(0, i).filter(w => w[0] !== 'b').length !== c.split(',').slice(0, c.split(',').indexOf(q)).filter(w => w[0] !== 'b').length)) after++;
-      if (f1 !== f2) turn1++; if (z !== b) turn2++; if (b.split(',').filter(q => q[0] !== 'b').length > 1) cut++;
-    }
+  const bad = {}; let n = 0;
+  for (const vid of ['iso', 'threequarter', 'brawler']) for (let turn = 0; turn < 8; turn++) for (const f of [0, 1, 2, 3]) {
+    const A = alone('lsCounter', { facing: f * PI / 4 }), so = A.so, o0 = so.o, on = [-34, -17, 0, 17, 34].map(d => E.pointOn(so, [d, 0, 14])); n += 5;
+    // one frame: its jars first or last, the counter by o, a see-through copy of it 60 off after it or not; which of the jars are drawn under a piece of the counter's own picture
+    const go = (name, o, first, ghost) => {
+      let at = null; const L = frame(vid, turn * 45, r => { A.map.queueWalls(r); const jars = () => on.forEach((p, i) => who(r, i, ...p)), q = r.queue; if (first) jars(); r.queue = function (x, y, z, fn, p) { return q.call(this, x, y, z, g => { const k = log.length; fn(g); for (const e of log.slice(k)) e.own = true; }, p); }; try { r.shape(so.shape, so.px, so.py, so.z, o); } finally { r.queue = q; } if (ghost) r.shape(so.shape, so.px + 60, so.py, so.z, { ...o, alpha: .5 }); if (!first) jars(); }, true);
+      on.forEach((p, i) => { const j = L.findIndex(q => q.body === i), u = L[j].u, w = 6 * game.view.scale; if (L.some((q, k) => q.own && k > j && q.b > u - w && q.a < u + w)) bad[name] = (bad[name] || 0) + 1; });
+    };
+    go('its first frame', so.o, true); go('a flash begins', { ...so.o, flash: 1 }, true); go('a flash is over', so.o, true); go('a copy of it elsewhere', so.o, false, true); go('the frame after that', so.o, true);
+    so.o = JSON.parse(JSON.stringify(o0)); go('an o of the game\'s own', so.o, false); so.o = o0;
   }
-  check('the first frame a long solid is drawn has the order of every later one', first === 0 && cut > 10, `${first} of ${n} differ (${cut} of them in slabs)`);
-  check('and the same bodies are over the same slabs when they are queued after it', after === 0, `${after} of ${n} differ`);
-  check('so has the frame a flash on it begins, and the frame it ends', turn1 === 0 && turn2 === 0, `${turn1} and ${turn2} of ${n} differ`);
+  check('the things on a long counter are drawn over it, whichever of them was queued first and however it was drawn the frame before', !Object.keys(bad).length, `${JSON.stringify(bad)} of ${n} each`);
+}
+
+console.log('10. drawn otherwise than it stands');
+for (const [name, id, gone] of [['a door its game draws swung, its solid left shut', 'door', false], ['and its solid taken out', 'door', true], ['a cart', 'cart', false]]) {
+  let bad = 0, asked = 0, first = '';
+  for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) for (let f = 0; f < 8; f += 3) for (const swing of [PI / 4, PI / 2]) {
+    const facing = f * PI / 4, A = alone(id, { facing }), s = A.so, b = E.shapeBox(id, X, Y, 0, { facing: facing + swing }); if (gone) A.map.solids.length = 0;
+    const spots = round(b).filter(([x, y]) => !A.map.collide({ x, y, z: 0, r: R - .1 }));   // (not where the solid lets nobody stand)
+    const L = frame(vid, turn * 45, r => { A.map.queueWalls(r); r.shape(s.shape, s.px, s.py, s.z, { ...s.o, facing: facing + swing }); spots.forEach(([x, y], n) => who(r, n, x, y)); }), w = wrong(L, game.view, b, spots, R); bad += w.bad; asked += w.asked; first ||= w.first;
+  }
+  check(`${name}: whoever is before it as it is drawn is over it, whoever is behind it under`, bad === 0 && asked > 1500, `${bad} wrong of ${asked}${first ? '; the first ' + first : ''}`);
+}
+
+console.log('11. under a roof');
+{
+  E.SHAPES.lsRoof = { parts: [['box', 'oak', [0, 0, 0], [40, 40, 4]]] }; const under = {};
+  for (const id of ['lsRoof', 'lsCounter']) for (const bias of [0, .002, .6, 10, 1000]) for (const vid of VIEWS) for (const d of [-5, 0, 5]) {
+    const A = alone(id, { facing: PI / 2 + .6 }, 34), L = frame(vid, 0, r => { A.draw(r); r.queue(X, Y + d, 0, () => log.push({ body: 0, u: r.w(X, Y + d, 0)[0] }), { bias }); }), j = L.findIndex(q => q.body === 0), u = L[j].u, w = 2 * game.view.scale, P = L.map((q, k) => k > j && q.cv && q.b > u - w && q.a < u + w);
+    const U = under[bias] || (under[bias] = [0, 0]); U[1]++; if (P.some(Boolean)) U[0]++;
+  }
+  check('a body, its glow and its spells are beneath the roof they are under; a marker with a bias of 10 or of 1000 is over it', [0, .002, .6].every(b => under[b][0] === under[b][1]) && [10, 1000].every(b => under[b][0] === 0), Object.entries(under).sort((a, b) => a[0] - b[0]).map(([b, [k, n]]) => `bias ${b}: ${k} of ${n} beneath`).join('; '));
+}
+
+console.log('12. one over another');
+{
+  E.SHAPES.lsDeck = { parts: [['box', 'oak', [0, 0, 0], [64, 14, 3]]] }; E.SHAPES.lsShelf = { parts: [['box', 'oak', [0, 0, 0], [40, 10, 2]]] };
+  // how many depths a frame of it works out (the view's order), in the isometric view; and what is on each level over all it stands on
+  const cost = place => { const map = flat(), up = place(map), v = (game.setView('iso'), game.view), own = v.order; let n = 0; const L = frame('iso', 0, r => { map.queueWalls(r); if (game.view.order === own) game.view.order = function (...a) { n++; return own.apply(this, a); }; for (const s of map.solids) r.shape(s.shape, s.px, s.py, s.z, s.o); up.forEach((p, i) => who(r, i, ...p)); }); delete game.view.order; return { n, L, items: L.length }; };
+  const flat = () => new E.TileMap({ w: 40, h: 40 }), pile = (id, k, dz, o) => map => { const up = []; let z = dz; for (let i = 0; i < k; i++) { const s = map.solid(id, X, Y, z, { shadow: false, ...o }); up.push([X, Y, s.top]); z = dz ? z + dz : s.top; } return up; };
+  const rack = map => { const up = []; for (let k = 0; k < 4; k++) for (let i = 1; i < 5; i++) { const s = map.solid('lsShelf', X - 54 + k * 36, Y, 12 * i, { facing: PI, shadow: false }); up.push([s.px, Y, s.top]); } return up; };
+  for (const [name, a, b, most] of [['decks 30 apart, two and three', pile('lsDeck', 2, 30), pile('lsDeck', 3, 30), 4], ['crates on one another, six and twelve', pile('crate', 6, 0), pile('crate', 12, 0), 5]]) { const A = cost(a), B = cost(b); check(`${name}: no dearer than their number and their height ask`, B.n < A.n * most, `${A.n} depths worked out, and ${B.n}`); }
+  const C = cost(rack); check('four racks of four shelves, a jar on each: the same', C.n < 100 * C.items, `${C.n} for ${C.items} things drawn`);
+}
+
+console.log('13. one solid, frame after frame');
+for (const [name, id] of [['a door\'s leaf', 'door'], ['a run of fence', 'lsFence'], ['a cart', 'cart']]) {
+  const A = alone(id), so = A.so, sum = [], all = (n, f) => { const t = { bad: 0, asked: 0 }; for (let i = 0; i < n; i++) { const w = f(i); t.bad += w.bad; t.asked += w.asked; } sum.push(t); };
+  const look = (vid, turn, b, draw) => { const spots = round(b, 24); return wrong(frame(vid, turn, r => { draw(r); spots.forEach(([x, y], n) => who(r, n, x, y)); }), game.view, b, spots, R); };
+  all(24, i => look(VIEWS[i >> 3], i % 8 * 45, so, A.draw));
+  all(32, i => { A.map.moveSolid(so, X, Y, 0, { facing: PI / 2 + i * PI / 16 }); return look('iso', 0, so, A.draw); });
+  all(16, i => { A.map.moveSolid(so, X + 3 * i, Y - 2 * i, 0, { facing: PI / 2 + PI / 8 }); return look('iso', 0, so, A.draw); });
+  all(32, i => { const o = { ...so.o, facing: PI / 2 + i * PI / 16 }; return look('iso', 0, E.shapeBox(id, X - 60, Y, 0, o), r => r.shape(id, X - 60, Y, 0, o)); });
+  check(`${name}: right all round it as the view turns, as it turns, as it goes, and where its o is drawn elsewhere`, sum.every(t => t.bad === 0 && t.asked > 150), sum.map(t => `${t.bad} wrong of ${t.asked}`).join(', '));
 }
 
 check('no warning from the engine', warns.length === 0, warns.slice(0, 3).join(' | '));

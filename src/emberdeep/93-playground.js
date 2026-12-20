@@ -1744,10 +1744,11 @@ let tufts = [], offCliff = false;   // (offCliff: the last ground he stood on wa
 // a fence; up a hill and off its crest into the pond; ashore where it is shallow; along to a ladder, up it and up onto the cliff's top; off the east end of
 // that under the sail, to the stone step; along the slide's top, down it and off its lip; and home over the long hill. Nothing keeps him on it, counts
 // it or times it. What shows the way is paint: CIRCUIT's arrows, each a line of points on the ground ([column, row]) with its head past the last, one
-// where he cannot tell from the last where to go next (wayDraw; in the new version alone). Four things stand in the yard for it alone: the fence, the
+// where he cannot tell from the last where to go next (wayDraw; in the new version alone). The one ashore
+// runs on well past the hill, whose crest hides its first half in the Brawler view: with its head alone past it, it read as the hill arrow's other end. Four things stand in the yard for it alone: the fence, the
 // hill at the pond's corner, the rim along the cliff's back (yardRows) and the ladder up the terrace (LADDERS)
 const CIRCUIT = [[[42, 18.7], [39.6, 17.9]], [[33.8, 15.5], [31.3, 14.7]], [[17.9, 11.8], [14.6, 11.2]],   // across the yard, to the fence; up the hill and off it
-  [[14.4, 7], [17, 7.2]], [[24.4, 8.8], [26.9, 9.2]], [[34.6, 7.2], [34.8, 5]],   // ashore; along to the ladder; from the terrace up
+  [[14.4, 7], [19.4, 7.4]], [[24.4, 8.8], [26.9, 9.2]], [[34.6, 7.2], [34.8, 5]],   // ashore; along to the ladder; from the terrace up
   [[38.6, 2.5], [41.4, 2.5]], [[57.1, 2], [57.6, 2]], [[62.4, 2.2], [66.4, 2.2], [66.4, 3.7]],   // off the end of the cliff's top; from the step up; along the slide's top and down it
   [[64.4, 12.8], [61.8, 12.6]], [[46.8, 13.2], [45.4, 15.2]]].map(m => m.map(([c, r]) => [c * T, r * T]));   // and west, home
 let way = null;   // (the arrows as they are painted, [{ x, y, z, P }]: wayMake, the first time they are drawn)
@@ -1945,8 +1946,8 @@ Object.assign(GROUNDS.house, {
     for (const d of doorNames) was[d] = F[d].at;
     for (const f of hs.things) if (f.user && f.user !== m) f.user = null;   // (the body that had it in hand is gone: he was put at a reset point, or is another hero's)
     for (const g of hs.gear) if (g.heldBy && g.heldBy !== m) { g.heldBy = null; g.thrown = null; }
-    if (hs.want) {                                                       // the step or two to a thing he was told to work, or to set his load on, from a little too far off; the stick, pushed anew, takes him elsewhere
-      const w = hs.want, q = w.F || w.gear || { x: E.clamp(m.x, w.top.x - w.top.hx, w.top.x + w.top.hx), y: E.clamp(m.y, w.top.y - w.top.hy, w.top.y + w.top.hy) }, dx = q.x - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy) || 1, off = !m.onGround || m.action || d > 26 || (pushed() && !w.stick);
+    if (hs.want) {                                                       // the step or two to a thing he was told to work, or straight on to a top to set his load on (the way surfaceAhead asked), from a little too far off; the stick, pushed anew, takes him elsewhere
+      const w = hs.want, q = w.F || w.gear || { x: m.x + Math.cos(m.facing) * 9, y: m.y + Math.sin(m.facing) * 9 }, dx = q.x - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy) || 1, off = !m.onGround || m.action || d > 26 || (pushed() && !w.stick);
       w.t -= dt; if (off || w.t <= 0 || (w.gear && m.holding)) hs.want = null;
       else if (w.gear && m.take(w.gear)) { hs.want = null; sfx('pickup'); }
       else if (w.F ? w.F.within(m) : w.top && m.setDownSpot()) { hs.want = null; if (w.F) workIt(w.F); else setIt(); }
@@ -2557,7 +2558,7 @@ function ballDraw(g, x, y, k) { x = Math.round(x); y = Math.round(y); E.px.disc(
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
-  [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(15), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T], [C(51), C(14.5), 46, 'hills', 7 * T], [C(62), C(6.5), 50, 'slide', 7 * T], [C(67), C(6.5), 50, 'lip', 6 * T],
+  [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(17.5), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T], [C(51), C(14.5), 46, 'hills', 7 * T], [C(62), C(6.5), 50, 'slide', 7 * T], [C(67), C(6.5), 50, 'lip', 6 * T],
   [C(72), RINK.y, 46, 'rink', 9 * T], [C(73), C(4.5), 50, 'icehill'], [C(76.5), C(21), 30, 'mud', 5 * T], [C(67), C(23), 30, 'oil', 6 * T],
   [C(52.5), C(20), 50, 'gap'], [C(52.5), C(24.5), 50, 'climbdown', 2.5 * T], [POST.x, POST.y, 44, 'takedown', 5 * T], [C(48), C(23), 34, 'blocks', 5 * T], [C(58), 17 * T + 8, 62, 'grip', 5 * T], [C(35.5), C(23), 92, 'ladders', 5 * T], [C(18.5), C(MEASURE_ROW), 104, 'measure', 7 * T], [EIGHT.x, EIGHT.y, 60, 'ring', 7 * T], [C(41), 16.6 * T, 40, 'circuit', 4.5 * T], [C(54.5), C(29), 40, 'kerb', 7 * T], [C(67), C(29), 40, 'wire', 7 * T], [C(6.5), C(28), 40, 'coals', 6 * T], [LOG.x, 30 * T, 84, 'log', 7 * T], [C(46.5), C(30), 40, 'gestures', 4 * T], [DRILL.x, DRILL.y, 48, 'drill', 5.5 * T], [C(76.5), C(35.5), 64, 'beams', 6.5 * T], [C(3.5), C(5.5), 30, 'dive', 3 * T], [C(21.5), C(11), 30, 'carry', 3.5 * T], [C(79.5), C(2), 44, 'wind', 5 * T], [C(78), C(6), 26, 'belt', 5 * T], [C(5.5), C(13), 30, 'current', 2.5 * T], [C(NARROW.c0 + 2), C(NARROW.row), 78, 'sidle', 4 * T], [NARROW.gap.x - 18, NARROW.gap.y - NARROW.gap.len / 2, 42, 'squeeze', 4 * T],
   // the house
@@ -2576,7 +2577,8 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
 // (a fifth number is a station's own reach, where it is wider than a sign's 3.5 cells: the drop garden is ten cells long)
 // a station's reset point, [x, y, z, the way he faces]: where its address stands him (#playground/yard/<hero>/<version>/
 // <station>), at rest and facing the station, and where PG.spot(id) puts him again. A tool opens a station by it
-const YARD_SPOTS = { vault: [C(25.5), C(19.5), 0, -Math.PI / 2], terrace: [C(35.5), C(4.5), 46, Math.PI / 2],
+const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the block's west cell: two cells behind its east one stands the circuit's fence, and he comes out of the vault running)
+  terrace: [C(35.5), C(4.5), 46, Math.PI / 2],
   roof: [C(32), C(5), 100, 0], bank: [C(2.5), C(1), 0, 0], cliff: [C(40), 9 * T, 0, -Math.PI / 2],
   glide: [C(41), C(3), 100, Math.PI / 2], bonk: [C(44), C(5), 0, -Math.PI / 2], grass: [C(36.5), C(15.5), 0, -Math.PI / 2],
   drops: [C(50.5), C(6.5), 0, -Math.PI / 2], hills: [C(45.5), C(12), 0, 0],
@@ -2870,8 +2872,8 @@ const yard = {
     blade = new E.Combo(['slash', new E.Attack('backslash', { a1: 2.2, z1: -3 }), new E.Attack('spin', { z0: -12, z1: -12 }), new E.Attack('spin', { z0: -9, z1: -9, reach: 11, wind: .07, active: .36, recover: .3 })], { window: .32 });   // the Wanderer's own three cuts (Emberdeep's), and a fourth that is never chained into: the wound-up spin cut
     raft = map.solid('pgRaft', C(7), C(9), 0); lift = map.solid('pgLift', C(26) - 8, C(4), 0); map.solid('pgPost', RINK.x, RINK.y, 0); map.solid('pgBrazier', BRAZIER.x, BRAZIER.y, 0); COALS.stings = 0; Object.assign(FELT, { n: 0, step: 0, jump: 0, land: 0, splash: 0, hold: 0, release: 0, beat: 0, head: 0, fire: false });
     chest = map.solid('chest', C(15), C(16), 0); chest.shutT = 0; herb = { x: C(19), y: C(17), gone: 0 }; find = null; hp = { n: 3, t: 0 };
-    map.solid('pgLever', C(15), C(8), 0); lever = { x: C(15), y: C(8), h: 16, on: true, k: 1 }; raftT = 0; raftV = 1;
-    bench = map.solid('pgBenchBack', C(30), C(13) - 1.75, 0); bench.shape = 'pgBench'; bench.o.bias = .0001; bench.seatY = C(13); sitO = [0, 0];   // a bench to sit on (seatY: the middle of its plank; a bias: sorted whole, for its back alone is solid and he sits before it)   // a lever on the pond's shore: it stops the raft and starts it
+    map.solid('pgLever', C(17.5), C(8), 0); lever = { x: C(17.5), y: C(8), h: 16, on: true, k: 1 }; raftT = 0; raftV = 1;   // (at the foot of the circuit's hill: nearer the pond its crest hid it, whole in the Brawler view)
+    bench = map.solid('pgBenchBack', C(30), C(13) - 1.75, 0); bench.shape = 'pgBench'; bench.o.bias = .0001; bench.seatY = C(13); sitO = [0, 0];   // a bench to sit on (seatY: the middle of its plank; a bias: sorted whole, for its back alone is solid and he sits before it)   // a lever by the pond: it stops the raft and starts it
     tree = Object.assign(map.solid('pgTrunk', TREE.x, TREE.y, 0), { up: true, hits: 0, shake: 0, fall: null, grow: 1, back: 0, h: 34 }); axe = { k: 0, stump: 0 }; rod = { k: 0, lag: null, tip: null, w: 0, pk: 0, fl: null, rings: [], n: 0 };   // a tree to chop (hits: blows taken; fall: on its way over; grow: 0..1 as it comes back) and its axe (k: 0..1 in his hand; stump: 0..1 stuck in the stump, not the trunk)
     vill = { x: C(27), y: C(11), z: 0, h: 26, facing: null, home: null, rig: new E.Humanoid(VRIG), met: false, waveT: 0, line: -1, has: null }; handing = null; if (CLIPS) Mocap.drive(vill.rig, CLIPS);
     boxes = [[20, 23], [23, 22], [26, 24]].map(([cx, cy]) => Object.assign(map.solid('crate', C(cx), C(cy), 0, { scale: 1.6 }), { pushable: true }));

@@ -107,7 +107,7 @@
 //      rattles, the drawer has the key and the key opens the safe, the plate is down under his feet; a door pushed open on the move costs him no
 //      stop, and a sprint bursts it; one pulled, one slid aside, the locked one tried and then unlocked; the gate, and the hatch over the cellar;
 //      the book read standing and walking and put back, the idol looked at; the parcel, the jug and the cask set on the table and the shelf by the
-//      use key, the cask beside the parcel, and offered no shelf; the traveller helped, what was done kept when the stick gets him up, the fire lit, the coffer's lock
+//      use key, the cask beside the parcel, and offered no shelf, and wherever the key says to set a thing on top a press does it; the traveller helped, what was done kept when the stick gets him up, the fire lit, the coffer's lock
 //      picked; half his size the wheel is too high for him and he is told. A hero who is no person opens the doors and is offered nothing else; as in the game the doors stand open; a pad's use button, and
 //      by touch the USE button, which winds the crank while it is held
 //   24. the street (the south side's second ground): the people walking round it, bumped he goes on past them, stood in their way they go round
@@ -120,13 +120,15 @@
 //      button held, he walks on and keeps his face to the mark he is before, the high, the level and the low, leans back or down to it, and hits it;
 //      a ball from the basket is thrown the same way; the cart, the horse, the boat and the bench are sat on and got off by the use button, and go
 //      where the stick points (thrown back as a ride sets off, forward as it stops, into a turn; the cart backs round, the horse has three gaits, the boat keeps to the
-//      water and lets him out at a shore); walls, things and people stop them; Y, the other version and another hero take him off; feet,
+//      water and lets him out at a shore); walls, things and people stop them; Y, the other version and another hero take him off; each
+//      of them, and the yard's bench, is sorted whole, by one point, at every turn of the view, for its rider and its parts go by that point; feet,
 //      jumps, landings, the water and a bonk are heard, in the yard and on the side course; and the horse by touch
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
-//      pond; ashore; up the ladder and onto the cliff's top; off that under the sail and up onto the slide; down it, off the lip and home. The
-//      time of each leg is said, and the longest he stood still and the longest he ran with no arrow in sight: a station put in the way stops him here.
+//      pond; ashore; up the ladder and onto the cliff's top; off that under the sail, opened over the drop garden, and up onto the slide; down it, off the lip and home. The
+//      time of each leg is said, how fast a vault and a climb let go of him, the longest he stood still and the longest he ran with no arrow in sight: a station put in the way stops him here.
 //      And the arrows lie whole on their ground and under his feet, and the rim along the cliff's back holds a run that turns late
+//      The hill hides neither the arrow ashore nor the lever, in any of the four views
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
@@ -482,8 +484,9 @@ await keys(['KeyW']);
 did = await tapWhen(() => __ed.PG.inYard.mover.y - 288 < 16, 'jump', 'vault');
 check(!!did, 'A8: a running jump at a knee-high block vaults it');
 check(did && did.said === await word('say.vault'), `and its word rises over him (${did && did.said})`);
+check(await until(() => __ed.PG.inYard.mover.y < 225, null, 'him past the fence\'s row'), 'and the key held, he runs on out of it, beside the circuit\'s fence and not into it');
 await keys([]); await standing(); s = await body();
-check(s.y < 272 && s.z < 1, `and lands him beyond it (${s.at})`);
+check(s.y < 225 && s.z < 1, `and lands him beyond it (${s.at})`);
 await station('vault', 'codex');   // (another hero's address stands him there too)
 // A7, the hop down: from its reset point south along the terrace (46 high; its south edge is at y 128), at a walk. The
 // press has to come within 10 of the edge: the engine steps a frame at most 50 ms long, so he is never past it unseen
@@ -2194,7 +2197,7 @@ await page.keyboard.press('Comma'); await page.waitForTimeout(150); await page.k
 const atARun = (x, y, tx, clip) => ev(([x, y, tx, clip]) => { const g = __ed.game, I = g.input, Y = __ed.PG.inYard, m = Y.mover, K = Y.rig.clips; Object.assign(m, { x, y, z: 0, vx: 0, vy: 0, vz: 0 }); g.setView('topdown'); for (let i = 0; i < 40; i++) g.advance(1 / 120); I.hold('right', true); let sp = -1, n = 0, what = null;
   for (let i = 0; i < 400; i++) { if (sp < 0 && __ed.PG.prompt && m.x > tx) { I.hold('interact', true); sp = Math.hypot(m.vx, m.vy); what = __ed.PG.prompt; } else if (sp >= 0) { I.hold('interact', false); I.hold('right', false); } g.advance(1 / 120); if (sp >= 0 && K && K.is(clip)) n++; }
   I.hold('right', false); I.hold('interact', false); return { sp, n, what }; }, [x, y, tx, clip]);
-let r = await atARun(184, 152, 216, 'Interact');
+let r = await atARun(216, 152, 260, 'Interact');
 check(r.what === 'lever' && r.sp > 30 && r.n > 60, `the lever, used at a run (${r.sp.toFixed(0)} units a second): his captured reach plays all the same (${r.n} steps)`);
 await page.waitForTimeout(2600); r = await atARun(360, 194, 408, 'Idle Listening');
 check(r.what === 'talk' && r.sp > 30 && r.n > 60, `the villager, spoken to at a run (${r.sp.toFixed(0)}): he listens all the same (${r.n} steps)`);
@@ -2484,6 +2487,13 @@ for (const [id, top, tx] of [['parcel', 16, 374], ['jug', 24, 412], ['cask', 16,
 }
 { const a = await gear('parcel'), b = await gear('cask'), d = Math.hypot(a.x - b.x, a.y - b.y); check(d > 10.8 && Math.abs(b.x - 374) <= 14.1 && Math.abs(b.y - 714) <= 1.1, `the cask stands beside the parcel and not in it, the whole of it on the table (${d.toFixed(1)} from middle to middle)`); }
 await ev(() => __ed.game.setView('iso')); await page.waitForTimeout(300); await shot('23-table'); await ev(() => __ed.game.setView('topdown'));
+// what the key says it does: told to set it on top, from right at the table, all along it and facing it this way and that, the parcel and the cask on it already; and at twice his size from as far off as he is told it. By the game's own steps
+const told = await ev(() => { const g = __ed.game, PG = __ed.PG, thing = id => PG.inYard.mover.setDown.things().find(q => q.id === id), R = { n: [0, 0], not: [] }, run = n => { for (let i = 0; i < n; i++) g.advance(1 / 60); };
+  const press = (k, id, x, y, f) => { const t = thing(id), m = PG.inYard.mover; Object.assign(m, { x, y, z: 0, vx: 0, vy: 0, vz: 0, facing: f, holding: t, lifting: false }); t.heldBy = m; t.thrown = null; run(3); if (PG.prompt !== 'set_down') return; R.n[k]++; g.input.hold('interact', true); run(3); g.input.hold('interact', false); run(50); if (m.holding) R.not.push([id, 'twice his size'][k] + ' at ' + [x, y, f].join(' ')); };
+  for (const [id, x, y] of [['parcel', 374, 716], ['cask', 386.9, 714.8]]) Object.assign(thing(id), { x, y, z: 16, vx: 0, vy: 0, vz: 0 });
+  for (const f of [-1.97, -1.17, -2.36]) for (let x = 354; x < 396; x += 4) press(0, 'jug', x, 726.05, f);
+  PG.startAs('size', 3); PG.spot('setdown'); for (let y = 742; y < 760; y += 2) press(1, 'cask', 374, y, -1.57); PG.startAs('size', 0); PG.spot('setdown'); run(2); return R; });   // (a reset point's body is a new one: asked for anew each time)
+check(told.n[0] > 15 && told.n[1] > 4 && !told.not.length, `wherever the key says to set it on top, a press does it (${told.n.join(' and ')} places${told.not.length ? '; not at ' + told.not.join(', ') : ''})`);
 // kneeling to work
 const work = id => ev(id => __ed.PG.ground('house').works.find(w => w.id === id), id);
 await station('kneel'); await stand(200, 854, 0); check(await use('work.hurt') && await until(() => !!__ed.PG.inYard.mover.kneeling && __ed.PG.ground('house').works[0].done > .6, null, 'his hands at work') && await prompt('get_up'), 'the traveller: he goes down on a knee and works, and the same key is to get up'); await ev(() => __ed.game.setView('iso')); await page.waitForTimeout(200); await shot('23-kneel'); await ev(() => __ed.game.setView('topdown'));
@@ -2709,6 +2719,11 @@ await shot('25-row'); await watch(['down'], 6, (S, PG, b, R) => { const C = R.ri
 // the bench (F14)
 await station('seat'); await put(await ev(() => __ed.PG.ground('range').rides.seat.x + 20), await ev(() => __ed.PG.ground('range').rides.seat.y), 0, Math.PI); await until(() => __ed.PG.prompt === 'seat', null, 'the bench\'s prompt'); await press('interact'); await onRide('seat'); await page.waitForTimeout(400); await shot('25-seat');
 const sat = await ev(() => { const Y = __ed.PG.inYard; return { hip: Y.mover.z + Y.rig.J.hipC[2], f: Math.cos(Y.mover.facing), p: __ed.PG.prompt }; }); check(sat.hip < 8 && sat.f > .999 && sat.p === 'get_up', `the bench: he sits on it, his back to its back, his hips ${sat.hip.toFixed(1)} up`); await press('interact'); check(await offRide(), 'and gets up by the same button');
+// sorted whole: a long solid is drawn in slabs, each sorted by a point of its own, but for one whose o has a bias (the engine's 21g)
+const whole = await ev(() => { const g = __ed.game, r = g.r, PG = __ed.PG, S = [...Object.values(PG.ground('range').rides).map(q => q.sol), ...PG.inYard.map.solids.filter(s => s.shape === 'pgBench')], Q = r.queue, P = r.shape; let on = null, asked = null, n = 0; const out = {}; g.setView('iso');
+  r.shape = function (id, x, y, z, o) { const was = on; on = o; try { return P.call(this, id, x, y, z, o); } finally { on = was; } }; r.queue = function (x, y, z, fn, o) { if (on && on === asked && o && o.solid) n++; return Q.call(this, x, y, z, fn, o); };
+  try { for (const s of S) { asked = s.o; const seen = []; Object.assign(PG.inYard.mover, { x: s.x, y: s.y + 30, z: 0, vx: 0, vy: 0, vz: 0 }); for (let i = 0; i < 40; i++) g.advance(1 / 60); for (let k = 0; k < 8; k++) { g.rotateView(45); g.advance(1 / 60); n = 0; g.advance(1 / 60, { draw: true }); seen.push(n); } out[s.shape] = seen.join(''); } } finally { r.queue = Q; r.shape = P; } return out; });
+check(Object.keys(whole).length === 5 && Object.values(whole).every(n => n === '11111111'), `the cart, the horse, the boat and both benches are each sorted whole, by the point their rider goes by, at every turn of the view (${Object.entries(whole).map(([k, n]) => k + ' ' + n).join(', ')})`);
 // what a figure did in a step, heard (B10): the sounds, by the engine's own list
 await ev(() => { const A = __ed.game.audio, f = A.sfx; window.__snd = []; A.sfx = function (n, o) { window.__snd.push([n, o && o.vol]); return f.apply(this, arguments); }; }); const heard = async () => ev(() => { const s = window.__snd, n = {}; for (const [k] of s) n[k] = (n[k] || 0) + 1; window.__snd = []; return n; });
 await ev(() => __ed.PG.spot('gestures')); await settle(); await heard(); let f0 = await ev(() => __ed.PG.felt); await watch(['left'], 1.5, () => 0); await settle(); let f1 = await ev(() => __ed.PG.felt), h1 = await heard();
@@ -2741,15 +2756,22 @@ const paint = await ev(() => { const g = __ed.game, PG = __ed.PG, map = PG.inYar
     put(x, y); g.advance(1 / 60, { draw: true }); if (!pale(m.x, m.y, 12)) R.under++; } }
   g.rotateView(-(g.yaw || 0)); put(34.8 * 16, 3.7 * 16); for (const k of ['up', 'sprint']) g.input.hold(k, true); for (let k = 0; k < 60; k++) g.advance(1 / 60); for (const k of ['up', 'sprint']) g.input.hold(k, false); R.rim = [m.x / 16, m.y / 16, m.z].map(v => v.toFixed(1)).join(', '); R.held = m.z === 100 && m.onGround; return R; });
 check(paint.seen > paint.of * .9 && paint.under === 9, `the arrows lie on the hill, the terrace and the cliff's top, whole however the view is turned (${paint.seen} of ${paint.of} points of them), and under him who stands on one (${paint.under} of 9)`);
+// and the hill hides nothing it was put before: the arrow ashore, the half of it toward its head, and the lever's red knob, in each of the four views, he himself out of the way
+const plain = await ev(() => { const g = __ed.game, PG = __ed.PG, [[x0, y0], [x1, y1]] = PG.circuit[3], L = PG.inYard.lever, at = (x, y) => { Object.assign(PG.inYard.mover, { x, y, z: 0, vx: 0, vy: 0, vz: 0 }); for (let k = 0; k < 60; k++) g.advance(1 / 60, { draw: k === 59 }); }, px = (x, y, w, h) => g.screen.ctx.getImageData(Math.round(x), Math.round(y), w, h).data, out = {};
+  for (const v of ['iso', 'topdown', 'threequarter', 'brawler']) { g.setView(v); at(x1 + 40, y1 + 20); let n = 0, red = 0; for (let k = 5; k < 10; k++) { const d = px(...g.r.w(x0 + (x1 - x0) * k / 9, y0 + (y1 - y0) * k / 9, 0), 1, 1); if (d[0] > 150 && d[0] > d[1] - 3 && d[2] > 105) n++; }
+    at(L.x + 40, L.y); const [X, Y] = g.r.w(L.x, L.y, 0), d = px(X - 16, Y - 44, 32, 48); for (let k = 0; k < d.length; k += 4) if (d[k] > 180 && d[k] > 2 * d[k + 1] && d[k] > 2 * d[k + 2]) red++; out[v] = [n, red]; }
+  g.setView('topdown'); return out; });
+check(Object.values(plain).every(([n, red]) => n === 5 && red > 8), `the hill hides neither the arrow ashore nor the lever, in any of the four views (${Object.entries(plain).map(([v, [n, red]]) => `${v} ${n} of 5 points, ${red} pixels of its knob`).join('; ')})`);
 check(paint.held, `up from the terrace and running on north a second too long he is on the cliff's top still, at its rim (${paint.rim})`);
-const LEGS = ['the yard', 'the hill', 'the pond', 'the tower', 'the air', 'the slide, home'], MOST = [4, 3, 6.5, 8, 8, 7.5];   // (the most a leg may take, seconds: a second and more over the slowest of two hundred laps, the raft elsewhere in each)
+const LEGS = ['the yard', 'the hill', 'the pond', 'the tower', 'the air', 'the slide, home'], MOST = [4, 3, 7, 8, 8, 7.5];   // (the most a leg may take, seconds: a second and more over the slowest of two hundred laps, the raft elsewhere in each)
 for (const [hero, view] of [['wanderer', 'iso'], ['codex', 'topdown'], ['dan', 'iso']]) {
-const lap = await ev(([hero, view]) => { const g = __ed.game, PG = __ed.PG, A = PG.circuit, M = () => PG.inYard.mover, down = new Set(), R = { legs: [], still: 0, where: '', blind: 0, said: [] }; let n = 0, t0 = 0, aim = 0, quiet = 0, unseen = 0; const was = [];
+const lap = await ev(([hero, view]) => { const g = __ed.game, PG = __ed.PG, A = PG.circuit, M = () => PG.inYard.mover, down = new Set(), R = { legs: [], still: 0, where: '', blind: 0, said: [], up: [] }; let n = 0, t0 = 0, aim = 0, quiet = 0, unseen = 0, doing = ''; const was = [];
   const key = (c, d) => { if (down.has(c) === d) return; if (d) down.add(c); else down.delete(c); window.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c, key: c, bubbles: true })); };
   const go = (x, y) => { const q = g.view.groundDirToScreen(x, y), a = Math.round(Math.atan2(q[1], q[0]) / (Math.PI / 4)) * Math.PI / 4, X = Math.round(Math.cos(a)), Y = Math.round(Math.sin(a)); key('KeyD', X > 0); key('KeyA', X < 0); key('KeyS', Y > 0); key('KeyW', Y < 0); };
   const seen = () => A[aim].some(([x, y]) => { const [X, Y] = g.r.w(x, y, PG.inYard.map.heightAt(x, y)); return X > 4 && X < g.W - 4 && Y > 4 && Y < g.H - 34; });   // (the next arrow, over the band at the foot)
   const run = () => { g.advance(1 / 120, { draw: n % 12 === 0 }); n++; const m = M(), q = was[n - 21], far = q ? Math.hypot(m.x - q[0], m.y - q[1], m.z - q[2]) : 99; was[n] = [m.x, m.y, m.z];   // (still: gone less than two units in the last sixth of a second, whatever he is doing)
     quiet = far < 2 ? quiet + 1 : 0; if (quiet / 120 > R.still) { R.still = quiet / 120; R.where = (m.action ? m.action.name : m.hanging ? 'hanging' : m.bonking ? 'a bonk' : 'on his feet') + ' at ' + [m.x / 16, m.y / 16].map(v => v.toFixed(1)).join(', '); }
+    const did = m.action ? m.action.name : ''; if (did !== doing && (doing === 'vault' || doing === 'climbUp') && m.onGround) R.up.push([doing, Math.hypot(m.vx, m.vy)]); doing = did;   // (how fast he goes as a vault or a climb lets go of him, the stick held)
     if (n % 12 === 1) { unseen = seen() ? 0 : unseen + 12; R.blind = Math.max(R.blind, unseen / 120); } if (PG.said && !R.said.includes(PG.said)) R.said.push(PG.said); };
   const until = (f, most = 360) => { for (let i = 0; i < most; i++) { if (f(M())) return true; run(); } return false; }, press = (c, k = 6) => { key(c, true); for (let i = 0; i < k; i++) run(); key(c, false); };
   const to = ([x, y], near = 14, done) => until(m => { if (done ? done(m) : Math.hypot(x - m.x, y - m.y) < near) return true; if (n % 10 === 0) go(x - m.x, y - m.y); return false; }, 900);
@@ -2760,7 +2782,7 @@ const lap = await ev(([hero, view]) => { const g = __ed.game, PG = __ed.PG, A = 
     aim = 2; ok = to(A[2][0]); go(A[2][1][0] - A[2][0][0], A[2][1][1] - A[2][0][1]); ok = until(m => m.x < 14.9 * 16) && ok; aim = 3; press('KeyC', 4); press('Space', 24); if (!leg(ok && until(m => m.x < 13 * 16 && m.z < 6, 240))) return;                                                  // up the hill the way the arrow points, and the long jump off its crest, to the water (or the raft, where it passes under him)
     key('ShiftLeft', false); aim = 3; to(A[3][0], 0, m => { if (m.swimming && m.hitWall) press('Space'); return Math.hypot(A[3][0][0] - m.x, A[3][0][1] - m.y) < 14; }); if (!leg(along(3) && M().onGround)) return; key('ShiftLeft', true);   // (the raft in his way: up onto it and on over it.) His breath comes back as he swims, and on the climb
     ok = along(4) && to([L.x - 14, L.y + 16]) && to([L.x, L.y], 0, m => m.onLadder); key('ShiftLeft', false); go(0, -1); ok = ok && until(m => !m.onLadder && feet(m)) && to(A[5][1], 0, m => m.y < 5.3 * 16); go(0, -1); press('Space', 24); if (!leg(ok && until(m => feet(m) && m.z > 99))) return;   // up the ladder, and a jump for the top over the terrace
-    key('ShiftLeft', true); ok = along(6) && to([45 * 16, A[6][1][1]], 0, m => m.x > 42.4 * 16); press('Space', 28); until(m => m.vz <= 0, 120); press('Space'); ok = ok && M().gliding; aim = 7; const top = A[8][0]; ok = to(top, 0, m => !m.gliding) && ok;   // off the end, and the sail
+    key('ShiftLeft', true); ok = along(6) && to([45 * 16, A[6][1][1]], 0, m => m.x > 42.4 * 16); press('Space', 28); until(m => m.x > 45.5 * 16, 120); press('Space'); ok = ok && M().gliding; aim = 7; const top = A[8][0]; ok = to(top, 0, m => !m.gliding) && ok;   // off the end, and the sail, over the drop garden, where none opens but after a leap off the cliff's top
     to(top, 0, m => feet(m) && m.x > 58.6 * 16); press('Space', 20); if (!leg(ok && to(top, 0, m => feet(m) && m.z > 95))) return;                                                // from the step up onto the slide's top
     aim = 8; ok = to(A[8][0]) && to(A[8][1]); go(0, 1); aim = 9; ok = ok && until(m => m.sliding) && to([65 * 16, 11 * 16], 0, m => m.y > 10 * 16 && m.onGround);              // down the slide and off its lip
     leg(along(9, 24) && along(10, 24) && to([x0, y0], 24) && ok); };
@@ -2768,6 +2790,7 @@ const lap = await ev(([hero, view]) => { const g = __ed.game, PG = __ed.PG, A = 
   return Object.assign(R, { hearts: PG.inYard.hp.n, breath: Math.round(M().stamina), hero: PG.state().hero }); }, [hero, view]);
 check(lap.hero === hero && lap.legs.length === 6 && lap.legs.every(([ok, t], i) => ok && t < MOST[i]) && lap.hearts === 3, `the circuit, ${hero}, by keys in the view ${view}, whole: ${lap.legs.map(([ok, t, at], i) => `${LEGS[i]} ${t.toFixed(1)}${ok ? t < MOST[i] ? '' : ' (too long)' : ' (STOPPED at ' + at + ')'}`).join(', ')}: ${lap.legs.reduce((a, l) => a + l[1], 0).toFixed(1)} seconds round, ${lap.breath} of his breath left, unhurt`);
 check(lap.still < .6 && lap.blind < 3, `and nothing on it stops him: the longest he is still is ${lap.still.toFixed(2)} of a second (${lap.where}), and the longest he goes with the next arrow off the screen ${lap.blind.toFixed(1)}`);
+check(lap.up.length >= 2 && lap.up.every(([, v]) => v > 50), `a vault and a climb up end at the run, the stick held: ${lap.up.map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')} a second`);
 if (hero === 'wanderer') { const W26 = await Promise.all(['trick.dive', 'trick.rollout', 'say.vault', 'trick.long', 'now.on_ladder', 'now.hanging', 'now.gliding', 'now.sliding'].map(word)); check(W26.every(w => lap.said.includes(w)), `and the moves of it are said on the way: ${lap.said.join(', ')}`); }
 }
 

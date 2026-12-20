@@ -29,7 +29,8 @@
 //      walk, a run and a sprint, with and without weight, from before it and from either side of that: he is in its
 //      reach and his hand on it from the beat its work begins, and a crank, its button held, is wound to its end, as
 //      from a stand; from a crank's far side, where its own posts are between, he is not taken; nor does he slide on past one he was
-//      before
+//      before; and one across a drop does not take him over its edge; and run past one that is out of his reach to the side,
+//      he is not taken: only his speed toward it counts
 // Usage: node tools/moves/mover-operate.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -360,7 +361,13 @@ console.log('13. taken on the move');
   // run past one, taken as he is before it, so fast that he slides on out of its reach: he turns back to it
   const past = id => { const map = ground(), th = map.fixture(id, 300, 300, 0, {}), m = body({ analog: true, facing: 0 }, [220, 316]), rig = new E.Humanoid({ weapon: null, seed: 3 }); let took = false, off = 0, on = 0; for (let i = 0; i < 300; i++) { th.update(DT); m.update(DT, map, took ? {} : { move: [1, 0], sprint: true }); rig.update(DT, m.rigState({ frame: true })); if (!took && m.x > 297) took = m.operate(th, KEY(id)); if (m.operating && m.doing && m.doing.beat === WORK[id]) for (const c of rig.contacts) if (c.w >= 1) { on++; off = Math.max(off, c.off); } } return { took, off, on }; }, Z = ['drawers', 'lock'].map(past);
   check('at a sprint past the drawers and the lock he does not slide on out of their reach, his hand in the air', Z.every(q => q.took && q.on > 5 && q.off < 1.5), Z.map(q => f2(q.off)).join(', '));
+  // run past one that is further to the side than he reaches from a stand: his speed is along it, not toward it
+  const by = (id, out) => { const map = ground(), th = map.fixture(id, 300, 300, 0, {}), m = body({ facing: 0 }, [220, 300 + out]); let n = 0, fast = 0; for (let i = 0; i < 180; i++) { th.update(DT); m.update(DT, map, { move: [1, 0], sprint: true }); if (th.within(m)) n++; if (Math.abs(m.x - 300) < 15) fast = Math.hypot(m.vx, m.vy); } return { id, n, fast, past: m.x > 340 }; }, B = [['drawers', 30], ['lock', 30], ['valve', 26], ['crank', 24]].map(q => by(...q));
+  check('at a sprint past one that is out of his reach to the side he is not taken, for all his speed', B.every(q => q.n === 0 && q.past && q.fast > 100), B.map(q => `${q.id} ${q.n}`).join(', ') + ` steps in reach, at ${f1(Math.min(...B.map(q => q.fast)))} a second`);
   const S = stage('crank', {}, { analog: true }), p = [S.m.x, S.m.y]; S.m.operate(S.th); through(S); check('from a stand he does not move for it, as before', Math.hypot(S.m.x - p[0], S.m.y - p[1]) < .01 && S.th.at > 0);
+  // a roof with a street one cell wide across it, the thing on its far side: run at, the stick let go as he is taken, or where he would stop of himself
+  const street = (id, run, analog, k) => { const map = new E.TileMap({ rows: Array.from({ length: 24 }, (_, r) => (r === 10 ? '.' : '#').repeat(40)), legend: { '#': 1 }, types: { 1: { h: 40 } } }), th = map.fixture(id, 320, 152, 40, {}), m = body({ z: 40, run, analog, facing: -PI / 2 }, [320, 260 - k]); m.groundZ = 40; let took = false; for (let i = 0; i < 400; i++) { th.update(DT); if (!took) took = m.operate(th, KEY(id)); m.update(DT, map, { move: !took && m.y > 187 ? [0, -1] : [0, 0] }); } return took && m.z < 39; };
+  let fell = 0, n = 0; for (const id of ['valve', 'crank', 'drawers', 'lock']) for (const run of [72, 120]) for (const analog of [false, true]) for (let k = 0; k < 4; k++) { n++; if (street(id, run, analog, k * 2)) fell++; } check('run at across a street between two roofs, none takes him over the edge', fell === 0, `he fell in ${fell} of ${n}`);
 }
 
 console.log(warns.length > 1 ? `\n(${warns.length} warnings: ${warns.slice(0, 3).join(' | ').slice(0, 300)})` : '');

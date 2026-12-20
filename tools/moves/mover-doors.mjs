@@ -11,7 +11,8 @@
 //   3. pulled: one that opens toward him alone comes in his hand, and he steps back out of its swing as it comes,
 //      away from its hinge, his face to its latch: its leaf never moves him, in a doorway or standing free, and it
 //      is open a second on; from its other face the same door is pushed. Taken on the move he comes on to its latch
-//      first, his hand on it all through, and steps back from there; so he does to a door slid aside
+//      first, his hand on it all through, and steps back from there, clear of its swing; so he does to a door slid aside; but
+//      over no edge that is between
 //   4. shut again: worked open, it goes back to where it was placed, pulled or pushed by the face he is at
 //   5. locked: he tries it and it stays, the latch of his own face in his hand; with a keyhole and its key it is
 //      unlocked from either face, and then opens
@@ -121,14 +122,22 @@ console.log('3. pulled');
   check('one that opens away from its front alone is pushed from before it', t3 && n3 === 'opPush' && S3.th.swung === -1 && S3.th.at === 1);
   // on the move: worked as soon as it may be, at a walk, a run and a sprint
   for (const [id, o, beat] of [['door', { opens: 1 }, 'pull'], ['gate', { opens: 1 }, 'pull'], ['slider', {}, 'slide']]) {
-    let off = 0, inIt = 0, open = 0, n = 0, far = 0;
+    let off = 0, inIt = 0, open = 0, n = 0, far = 0, clear = 99;
     for (const pace of [.5, 1, 2]) for (const analog of [false, true]) for (const x of [308, 314]) {
       const map = yard(false), th = map.fixture(id, 300, 300, 0, o), m = body({ facing: -PI / 2, analog }, [x, 390]), rig = new E.Humanoid({ weapon: null, seed: 3 }); let took = false;
       for (let i = 0; i < 500; i++) { th.update(DT, [m]); m.update(DT, map, took ? {} : { move: [0, -Math.min(1, pace)], sprint: pace > 1 }); rig.update(DT, m.rigState({ frame: true })); if (!took && (took = m.operate(th))) far = Math.max(far, Math.hypot(th.x - m.x, th.y - m.y)); if (m.operating && m.doing.beat === beat) for (const c of rig.contacts) if (c.w >= 1) { n++; off = Math.max(off, c.off); } if (stuck(map, m)) inIt++; }
-      if (th.at === 1) open++;
+      if (th.at === 1) open++; clear = Math.min(clear, Math.hypot(m.x - th.solid.px, m.y - th.solid.py) - 2 * th.solid.hx - m.r);
     }
     check(`${id}, taken on the move: he comes on to its latch, and it ${beat === 'pull' ? 'is pulled' : 'goes'} in his hand`, off < 1.7 && open === 12 && n > 300 && inIt === 0, `his hand at the most ${f2(off)} from it, taken from up to ${f1(far)} off; ${open} of 12 open`);
+    if (beat === 'pull') check(`${id}: and he steps clear of its swing from there, no leaf against him at its end`, clear > .8, `${f1(clear)} clear of it at the least`);
   }
+}
+
+{
+  // a door that opens toward him on the far side of a street one cell wide, on a roof: taken from across it he may fall by his own speed, as with no door there, and by no more than that
+  const street = (door, run, analog, k, stop) => { const map = new E.TileMap({ rows: Array.from({ length: 24 }, (_, r) => (r === 10 ? '.' : '#').repeat(40)), legend: { '#': 1 }, types: { 1: { h: 40 } } }), th = map.fixture('door', 320, 152, 40, { opens: 1 }), m = body({ z: 40, run, analog, facing: -PI / 2 }, [332, 260 - k]); m.groundZ = 40; let at = -1; for (let i = 0; i < 400; i++) { th.update(DT, [m]); if (at < 0 && (door ? m.operate(th) : i === stop)) at = i; m.update(DT, map, { move: at < 0 && m.y > 176 ? [0, -1] : [0, 0] }); } return { at, fell: m.z < 39 }; };
+  let n = 0, own = 0, fell = 0; for (const run of [72, 120]) for (const analog of [false, true]) for (let k = 0; k < 12; k++) { const A = street(true, run, analog, k); if (A.at < 0) continue; const B = street(false, run, analog, k, A.at); n++; if (B.fell) own++; else if (A.fell) fell++; }
+  check('a door to pull, across a drop, takes him no nearer the edge than his own speed does', n > 20 && own < n && fell === 0, `${n} taken from across it: ${own} would have gone over with no door there, ${fell} more did`);
 }
 
 console.log('4. shut again');

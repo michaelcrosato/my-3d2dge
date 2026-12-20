@@ -8,7 +8,9 @@
 //   3. how high: up to setDownTop over its feet and no higher; a heavy thing in both arms no higher than 8 over its
 //      belly; a low kerb ahead is a top too
 //   4. the spot: a little off the table the thing goes further in, so it is on the top; too far off, the
-//      floor ahead; a wall ahead, the floor behind; no room at all, it keeps the thing
+//      floor ahead; a wall ahead, the floor behind; no room at all, it keeps the thing. Asked for a prompt as if it had
+//      walked on (setDownSpot(8)), from all round a table with something on it: wherever a spot is named, walking on
+//      finds it. Its foot may hang over a step the body walks down (stepDown), and over no drop
 //   5. lowered: the load's time is by how far it goes, between .2 and .6 s: longest from over its head to the floor;
 //      setDownTime is the body's
 //   6. a solid for a table (section 21g): its top takes the thing, and the thing rests there
@@ -19,15 +21,19 @@
 //  10. random input among tables, shelves and walls, taking, setting down and throwing at random: every number a
 //      number, a thing never set higher than its reach or inside a wall, the same run twice
 //  11. its whole foot on the top: from every distance and angle the body may stand at, before a wall type's cell, a
-//      long table and one turned, the thing stands with none of it over an edge; on a top narrower than itself with
-//      its middle on it, and as near the top's middle as it was told; a far spot he steps nearer to, his hands on
+//      long table and one turned, the thing stands with none of it over an edge; on a top just wide enough, or narrower than itself, with
+//      its middle on the top's, whatever way he faces it; a far spot he steps nearer to, his hands on
 //      the thing, and a spot to his side he turns to
 //  12. beside what is there: with setDown: { things } one thing after another finds room on a table till it is full,
 //      none of them in another, and then the floor, beside what stands there, or stays in its hands; a solid that stands on the
 //      table or the floor is in the way as well; a thing carried, in the air or on another level is in nobody's way. A top
 //      just wide enough for the thing, or narrower than it, with one there already is as full as any. Asked with every
 //      frame (setDownSpot, for a prompt), a full top costs the map a few dozen questions, not thousands
-//  13. on a roof: what he sets down at his own level hangs over no edge of it either: beside, behind, or he keeps it
+//  13. on a roof: what he sets down at his own level hangs over no edge of it either: beside, behind, or he keeps it. A slope
+//      is no edge: on a hill he sets it down, whichever way he faces
+//  14. what moves, and what is far: on a raft under way, a turntable and a lift the thing goes where it would at rest, on a
+//      table there or on the floor, and he keeps his place; onto a cart that leaves him he comes no faster than he
+//      runs; onto a top across a gap he sets it from the edge he stands at, and stays there
 // Usage: node tools/moves/mover-setdown.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -95,6 +101,16 @@ console.log('4. the spot');
     T.heldBy = m; m.holding = T; m.lifting = false; for (let i = 0; i < 5; i++) m.update(DT, map, {}); return { r: m.putDown(), m, T }; })();
   check('walled in, there is no room: putDown answers null and it keeps the thing', tight.r === null && tight.m.holding === tight.T);
   check('(and none in the air, as ever)', (() => { const R = at({ steps: 0, how: 'none' }); R.m.onGround = false; return R.m.putDown() === null; })());
+  // what it is told of a spot a few steps on is so: straight on at a walk, for as long as those steps take, it has one before it. A long table (a solid) with a jug on it, and three cells of wall type with one
+  E.SHAPES.sdBoard = { parts: [['box', 'oak', [0, 0, 0], [40, 14, 16]]] }; let told = 0, not = 0;
+  for (const solid of [true, false]) for (const r of [3, 5]) for (const x of [-20, -12, -4, 4, 12, 20]) for (const gap of [.05, 2, 5, 8, 11, 14]) for (const f of [-1.3, -.9, -.45, 0, .45, .9, 1.3]) {
+    const map = solid ? new E.TileMap({ w: 30, h: 30 }) : new E.TileMap({ rows: Array.from({ length: 30 }, (_, i) => (i === 12 ? '.'.repeat(11) + 'ttt' + '.'.repeat(16) : '.'.repeat(30))), legend: { t: 1 }, types: { 1: { h: 16 } } }); if (solid) map.solid('sdBoard', 200, 200, 0, {});
+    const y = solid ? 207 : 208, m = new E.Mover({ x: 200 + x, y: y + 5 + gap, r: 5, facing: -Math.PI / 2 + f, grab: true, setDown: { things: [{ x: 200, y: 200, z: 16, r: 5, h: 8 }] } }), T = new E.Body({ x: 0, y: 0, r, h: 8 }); m.update(DT, map, {}); T.heldBy = m; m.holding = T; m.lifting = false; m.update(DT, map, {});
+    if (m.setDownSpot() || !(m.setDownSpot(4) || m.setDownSpot(8))) continue; told++; let got = false; for (let i = 0; i < 24 && !got; i++) { m.vx = Math.cos(m.facing) * 55; m.vy = Math.sin(m.facing) * 55; m.update(DT, map, {}); got = !!m.setDownSpot(); } if (!got) not++;
+  }
+  check('a spot it is told of a few steps on is there when it has walked them, along the table\'s edge too, and never one to be had from inside the table', told > 60 && not === 0, `${told} told of, ${not} of them not there`);
+  const strip = (h, opts) => { const map = new E.TileMap({ rows: Array.from({ length: 24 }, () => '.'.repeat(12) + 's' + '.'.repeat(11)), legend: { s: 1 }, types: { 1: { h } } }), m = new E.Mover({ x: 200, y: 200, z: h, r: 5, facing: Math.PI / 2, grab: true, setDown: true, ...opts }), T = new E.Body({ x: 200, y: 210, z: h, r: 9, h: 14, ...HEAVY }); m.onGround = true; m.groundZ = h; m.update(DT, map, {}); T.heldBy = m; m.holding = T; m.lifting = false; m.update(DT, map, {}); m.putDown(); for (let i = 0; i < 90; i++) { m.update(DT, map, {}); if (!T.heldBy) T.update(DT, map); } return m.holding ? 'kept' : T.z === h ? 'set' : 'fell'; };   // (along a stone step a cell wide, with a boulder wider than it)
+  const ways = [strip(3, { step: 3, stepDown: 3 }), strip(3, {}), strip(8, { step: 3, stepDown: 3 })]; check('a boulder wider than a stone step is set on it by a body that walks down such a step, and kept where it would fall off one', ways.join() === 'set,kept,kept', ways.join(', '));
 }
 
 console.log('5. lowered');
@@ -203,8 +219,9 @@ console.log('11. its whole foot on the top');
   }
   check('from as far as it may stand and from all round, before a cell, a table and one turned, no part of it is over an edge', bad === 0 && n > 400, `${bad} of ${n} over an edge${bad ? `, the worst by ${worst} of 24 points` : ''} (${floor} were too far, and went on the floor)`);
   check('and none is in the body', into === 0, `${into}`);
-  let off = 0, m = 0; for (const gap of [0, 2, 4, 6]) for (const f of [0, .4]) { const map = flat(), S = map.solid('sdNarrow', 200, 200, 0, { facing: Math.PI / 2 + f }), R = put(map, [200, 209.5 + gap], -Math.PI / 2, { r: 5 }); if (R.T.z !== 16) continue; m++; off = Math.max(off, Math.abs(-(R.T.x - 200) * S.s + (R.T.y - 200) * S.c)); }
-  check('a top narrower than the thing has it on its middle line', m >= 5 && off < 1, `${m} set, at the most ${f1(off)} off it`);
+  E.SHAPES.sdShelf = { parts: [['box', 'oak', [0, 0, 0], [24, 11, 16]]] };   // (11 deep)
+  const line = (id, r) => { let off = 0, n = 0; for (const gap of [0, 1.5, 3, 4.5, 6]) for (const f of [0, .2, .4]) for (const a of [-.3, 0, .3]) { const map = flat(), S = map.solid(id, 200, 200, 0, { facing: Math.PI / 2 + f }), R = put(map, [200, 203.5 + S.hy + 3 + gap], -Math.PI / 2 + a, { r }); if (R.T.z !== 16) continue; n++; off = Math.max(off, Math.abs(-(R.T.x - 200) * S.s + (R.T.y - 200) * S.c)); } return [n, off]; }, N = line('sdNarrow', 5), W = line('sdShelf', 5.4);
+  check('a top narrower than the thing has it on its middle line, and so has one just wide enough for it', N[0] > 30 && N[1] < .8 && W[0] > 30 && W[1] < .8, `6 deep under one 10 across: ${N[0]} set, at the most ${f2(N[1])} off it; 11 under one 10.8: ${W[0]}, ${f2(W[1])}`);
   const map = flat(); map.solid('sdLong', 200, 200, 0, {}); const far = put(map, [200, 218], -Math.PI / 2, { r: 5 }, {}, true), close = put(map, [200, 212.5], -Math.PI / 2, { r: 5 }, {}, true);
   check('set down from far off, the body steps nearer as it lowers it, and its hands go with the thing to the top', far.moved > 2 && far.moved < 8 && far.hands < 2.2 && over(map, far.T) === 0 && close.moved === 0, `${f1(far.moved)} nearer, its hands ${f1(far.hands)} off it at the end; from close up it stands still`);
   const side = put(map, [213, 212.5], -Math.PI / 2, { r: 5 }); check('at the table\'s corner it turns a little to set it whole on the top', side.T.z === 16 && over(map, side.T) === 0 && side.m.facing < -Math.PI / 2 - .05 && side.m.facing > -Math.PI / 2 - .9, `${f2(-Math.PI / 2 - side.m.facing)} round`);
@@ -226,7 +243,7 @@ console.log('12. beside what is there');
   const free = [{ x: 200, y: 202, z: 0, r: 5, h: 8 }, { x: 200, y: 202, z: 16, r: 5, h: 8, heldBy: {} }, { x: 200, y: 202, z: 16, r: 5, h: 8, thrown: {} }, { x: 200, y: 202, z: 40, r: 5, h: 8 }], m3 = flat(); m3.solid('sdLong', 200, 200, 0, {}); const none = put(m3, [200, 212.5], -Math.PI / 2, { r: 5 }, { setDown: { things: free } }), bare = put(m3, [200, 212.5], -Math.PI / 2, { r: 5 });
   check('what lies under the table, what somebody carries, what flies and what is on a shelf above are in nobody\'s way', none.T.x === bare.T.x && none.T.y === bare.T.y && none.T.z === 16);
   // a shelf 11 deep and a thing 10.8 across, whole on its middle line alone; one 8 deep, with its middle on that line: one there already, and the next only where as much of it has room
-  E.SHAPES.sdShelf = { parts: [['box', 'oak', [0, 0, 0], [24, 11, 16]]] }; E.SHAPES.sdLedge = { parts: [['box', 'oak', [0, 0, 0], [24, 8, 16]]] }; let off = 0, ons = 0;
+  E.SHAPES.sdLedge = { parts: [['box', 'oak', [0, 0, 0], [24, 8, 16]]] }; let off = 0, ons = 0;
   for (const id of ['sdShelf', 'sdLedge']) for (let x = -12; x <= 12; x += 3) { const m4 = flat(); m4.solid(id, 200, 200, 0, {}); const one = { x: 200, y: 200, z: 16, r: 5.4, h: 8 }, R = put(m4, [200 + x, 211], -Math.PI / 2, { r: 5.4 }, { setDown: { things: [one] } }); if (R.T.z === 16) { ons++; off = Math.max(off, Math.abs(R.T.y - 200)); } }
   check('a narrow shelf with one on it is full: the next is not squeezed half over its edge', off < .9, `${ons} of 18 went on it, at the most ${f1(off)} off its middle line`);
   const m5 = flat(); m5.solid('sdLong', 200, 200, 0, {}); let asks = 0; const g0 = m5.groundAt; const full = [-12, -2, 8].map(x => ({ x: 200 + x, y: 200, z: 16, r: 5, h: 8 })), H = new E.Body({ x: 200, y: 200, r: 5, h: 8 }), M = new E.Mover({ x: 200, y: 212.5, r: 5, facing: -Math.PI / 2, grab: true, setDown: { things: full } }); M.update(DT, m5, {}); H.heldBy = M; M.holding = H; M.lifting = false; M.update(DT, m5, {});
@@ -239,6 +256,33 @@ console.log('13. on a roof');
   for (let k = 0; k < 16; k++) for (const [x, y] of [[132, 132], [170, 132], [218, 170], [176, 218], [216, 216]]) { const map = new E.TileMap({ rows, legend, types }), R = put(map, [x, y], k / 16 * 2 * Math.PI, { r: 5 }, { z: 16 }); if (!R.put) { kept++; continue; } n++; let o = 0; for (let i = 0; i < 24; i++) if (map.groundAt(R.T.x + Math.cos(i / 12 * Math.PI) * 4.85, R.T.y + Math.sin(i / 12 * Math.PI) * 4.85, 0, 18, 0) !== 16) o++; if (o || R.T.z !== 16) bad++; }
   check('from a roof\'s edge and its corners, whichever way he faces, the thing stands whole on the roof', bad === 0 && n > 70 && n + kept === 80, `${bad} of ${n} over its edge, ${kept} kept`);
   const beam = new E.TileMap({ rows: rows.map((r, i) => (i === 10 ? '.'.repeat(4) + 't'.repeat(16) + '.'.repeat(4) : '.'.repeat(24))), legend, types }), A = put(beam, [192, 168], Math.PI / 2, { r: 5 }, { z: 16 }); check('on a wall\'s top a cell wide he sets it down along it', A.T.z === 16 && Math.abs(A.T.y - 168) < 3.1 && Math.abs(A.T.x - 192) > 9, `${f1(A.T.x - 192)}, ${f1(A.T.y - 168)}`);
+  // a hill, one up in four, from five places on it and facing sixteen ways
+  const hill = new E.TileMap({ rows: Array.from({ length: 24 }, () => '....abcdTTTT............'), legend: { a: 1, b: 2, c: 3, d: 4, T: 5 }, types: { 1: { h: 4, slope: 'e' }, 2: { h: 8, z: 4, slope: 'e' }, 3: { h: 12, z: 8, slope: 'e' }, 4: { h: 16, z: 12, slope: 'e' }, 5: { h: 16 } } }); let set = 0, asked = 0;
+  for (const r of [5, 6]) for (let k = 0; k < 16; k++) for (const x of [88, 92, 96, 100, 104]) { asked++; if (put(hill, [x, 200], k / 16 * 2 * Math.PI, { r }, { z: hill.heightAt(x, 200) }).put) set++; }
+  check('a slope that goes down under the thing is no edge: on a hill he sets it down, whichever way he faces', set === asked, `${set} of ${asked}`);
+}
+
+console.log('14. what moves, and what is far');
+{
+  E.SHAPES.sdRaft = { parts: [['box', 'oak', [0, 0, 0], [120, 70, 3]]] }; E.SHAPES.sdStand = { parts: [['box', 'oak', [0, 0, 0], [24, 24, 14]]] };
+  /** a body on a raft that goes at vx, vy, turns (a second) and rises, with a table 25 ahead of its middle or none: where the thing and he end, in the raft's own place, and his own speed at the most */
+  const ride = (vx, vy, turn, vz, table, setDown = true) => {
+    const map = new E.TileMap({ w: 120, h: 60 }), raft = map.solid('sdRaft', 900, 400, 0), T = table ? map.solid('sdStand', 925, 400, 3) : null, m = new E.Mover({ x: 904, y: 400, z: 3, r: 5, facing: 0, grab: true, setDown }), H = new E.Body({ x: 895, y: 400, z: 3, r: 4, h: 8 }); let t = 0;
+    const step = () => { t += DT; const a = turn * t, x = 900 + vx * t, y = 400 + vy * t, z = vz * t; map.moveSolid(raft, x, y, z, { facing: Math.PI / 2 + a }); if (T) map.moveSolid(T, x + 25 * Math.cos(a), y + 25 * Math.sin(a), z + 3, { facing: Math.PI / 2 + a }); m.update(DT, map, {}); if (!H.heldBy) H.update(DT, map); };
+    const own = b => { const x = b.x - raft.x, y = b.y - raft.y; return [x * raft.c + y * raft.s, y * raft.c - x * raft.s, b.z - raft.top]; }; m.onGround = true; m.groundZ = 3; for (let i = 0; i < 5; i++) step(); m.take(H); for (let i = 0; i < 60; i++) step();
+    m.facing = turn * t; m.x = raft.x + 4 * raft.c; m.y = raft.y + 4 * raft.s; step(); const at = own(m); m.putDown(); let v = 0; for (let i = 0; i < 120; i++) { step(); v = Math.max(v, Math.hypot(m.vx, m.vy)); } return { thing: own(H), off: Math.hypot(...own(m).map((q, i) => q - at[i])), v };
+  };
+  for (const [name, table, sd] of [['on a table that rides with him', true, true], ['on the raft\'s floor', false, true], ['and so without setDown', false, false]]) {
+    const still = ride(0, 0, 0, 0, table, sd), all = [[60, 0, 0, 0], [-60, 0, 0, 0], [0, -60, 0, 0], [0, 0, .8, 0], [0, 0, 0, 30], [-90, 40, .5, 0]].map(q => ride(...q, table, sd)), far = Math.max(...all.map(q => Math.hypot(...q.thing.map((c, i) => c - still.thing[i]))));
+    check(`under way, turning and rising, the thing goes where it would at rest, ${name}`, far < 1.5 && near(still.thing[2], table ? 14 : 0, .01), `at the most ${f1(far)} off it`);
+    check('and he keeps his place and runs nowhere', all.every(q => q.off < 1.5 && q.v < 12), `${f1(Math.max(...all.map(q => q.off)))} off it, at ${f1(Math.max(...all.map(q => q.v)))} a second at the most`);
+  }
+  const map = flat(), cart = map.solid('sdStand', 220, 200, 0), m = new E.Mover({ x: 202, y: 200, r: 5, facing: 0, grab: true, setDown: true }), H = new E.Body({ x: 194, y: 200, r: 4, h: 8 }); m.update(DT, map, {}); m.take(H); for (let i = 0; i < 60; i++) m.update(DT, map, {}); m.facing = 0; m.x = 202; m.update(DT, map, {}); m.putDown(); let v = 0;
+  for (let i = 0; i < 150; i++) { map.moveSolid(cart, cart.px + 60 * DT, 200); m.update(DT, map, {}); if (!H.heldBy) H.update(DT, map); v = Math.max(v, Math.hypot(m.vx, m.vy)); } check('onto a cart that drives off he sets it where he meant to, coming after it no faster than he runs', H.z === 14 && over(map, H) === 0 && v > 20 && v <= m.run + m.accel * DT + 1e-6, `at ${f1(v)} a second at the most`);
+  let n = 0, fell = 0; for (const r of [4, 5, 7, 9]) for (let k = 0; k < 12; k++) for (const f of [-.3, 0, .3]) {   // a roof 40 high, and across one cell of nothing a top 50 high
+    const map = new E.TileMap({ rows: Array(20).fill('aaaaaaaaaa.bbbbbbbbb'), legend: { a: 1, b: 2 }, types: { 1: { h: 40 }, 2: { h: 50 } } }), R = put(map, [161.8 - k * .7, 168], f, { r }, { z: 40 }); if (R.T.z !== 50) continue; n++; for (let i = 0; i < 120; i++) R.m.update(DT, map, {}); if (R.m.z < 39) fell++;
+  }
+  check('at the edge of a roof, onto a top across a gap: the thing is on it, and he is on his roof still', n > 40 && fell === 0, `${n} set over there, he fell in ${fell}`);
 }
 
 check('no warning from the engine', warns.length === 0, warns.slice(0, 3).join(' | '));
