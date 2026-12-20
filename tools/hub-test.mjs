@@ -16,7 +16,7 @@
 // (pasted, or loaded from vendor/hub/session.js); and the page on its own, as hub-check opens it (Enter and Space
 // pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture, one round
 // more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step. A page's own moments
-// (hub:moment) are each played at least once besides the harness's draws: three a round at 1 player in the head's order
+// (hub:moment) are each played at least once besides the rounds the hub would deal it: three a round at 1 player in the head's order
 // (&moment=a,b,c; the last round wraps to the first). The fixture with its own card (hub.html?card=1: E.Hub answers
 // Enter, Cross, T and Triangle) plays parallel at 2, ghost at 4, moments at 2 and co-op hosted by a server, where the
 // harness checks "its own card: Enter answers Ready" (--quick: parallel at 2).
@@ -26,7 +26,7 @@
 // (index.html, whose home is Emberdeep: the game 52in1 has, D250), and the short plan of --quick on Emberdeep's own page
 // (examples/emberdeep.html), which is the same game in a page of its own.
 // --quick: the fixture's parallel at 1, ghost at 2 and co-op and versus at 2, another
-// page's parallel at 1 and 2, ghost at 2 and moments at 1 (the harness's draw): about six minutes with both pages; with
+// page's parallel at 1 and 2, ghost at 2 and moments at 1 (the hub's deal): about six minutes with both pages; with
 // no flag the whole plan, and Emberdeep's finish: about twenty-five minutes. CHROMIUM_PATH picks a browser.
 // The play file once more, in the scripted hub: a home that cannot start tells the hub, which skips the copy, and never
 // falls back to its list as it does on its own (tools/play.mjs, the bootstrap).
@@ -43,7 +43,7 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { modesOf, isOnline, parseMoments, SELF_REPORTED } from '../vendor/hub/round.js';
+import { modesOf, isOnline, parseMoments, pickChallenges, SELF_REPORTED } from '../vendor/hub/round.js';
 import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
@@ -87,7 +87,7 @@ function headOf(page) {
   for (const m of head.matchAll(/<meta\b([^>]*)>/gi)) { const a = {}; for (const x of m[1].matchAll(/([\w:-]+)="([^"]*)"/g)) a[x[1]] = x[2]; if (a.name) metas.push([a.name, a.content || '']); }
   const one = k => (metas.find(([n]) => n === k) || [])[1] ?? null;
   return { session: one('hub:session'), sessionMode: one('hub:session-mode'), sessionPlayers: one('hub:session-players'), multiplayer: one('hub:multiplayer'), players: one('hub:players'), minutes: one('hub:session-minutes'),
-    tags: (one('hub:tags') || '').split(',').map(t => t.trim()).filter(Boolean), moments: metas.filter(([n]) => n === 'hub:moment').map(([, c]) => c) };
+    tags: (one('hub:tags') || '').split(',').map(t => t.trim()).filter(Boolean), moments: metas.filter(([n]) => n === 'hub:moment').map(([, c]) => c), short: metas.filter(([n]) => n === 'hub:short').map(([, c]) => c) };
 }
 /** hub-check's plan for a page: each online mode at its counts, the host leaving, a server once for each shared world's play */
 function planOf(page) {
@@ -95,17 +95,20 @@ function planOf(page) {
   for (const m of modes) {
     if (ONLY && m.where !== ONLY) continue;
     const counts = (ASKED || (m.where === 'parallel' || m.where === 'moments' ? '1,2' : '2,3,4')).split(',').map(Number).filter(n => n >= 1 && n <= 4 && (ASKED || (n >= m.seats[0] && n <= m.seats[1])));
-    for (const n of counts) plan.push({ mode: m, n, scenario: 'standard' });
+    // in the moments mode, what the hub deals a page (round.js pickChallenges: three moments, or one short challenge, as which it plays a moment over 15 s), by a seed of the run's
+    // own: the harness, left to itself, still draws three moments of any length
+    const deal = seed => m.where === 'moments' && !page.startsWith(FIXTURE) ? { dealt: true, moment: pickChallenges(headOf(page), seed).map(x => x.id).join(',') } : {};
+    for (const n of counts) plan.push({ mode: m, n, scenario: 'standard', ...deal(n) });
     const leaving = Math.max(2, Math.min(3, Math.max(...counts, 0)));
-    if (ASKED || leaving <= m.seats[1]) plan.push({ mode: m, n: leaving, scenario: 'host-leave' });
+    if (ASKED || leaving <= m.seats[1]) plan.push({ mode: m, n: leaving, scenario: 'host-leave', ...deal(3) });
     if (!SELF_REPORTED.includes(m.where) && (ASKED || (m.seats[0] <= 2 && m.seats[1] >= 2))) plan.push({ mode: m, n: 2, scenario: 'server' });
     // a page's own moments (not the fixture's): every one played at least once, three a round in the head's order at 1
-    // player (the round wraps to the first), on top of the harness's own draws
+    // player (the round wraps to the first), on top of the hub's deals
     const ids = m.where === 'moments' && !page.startsWith(FIXTURE) ? parseMoments(headOf(page).moments).moments.map(x => x.id) : [];
     for (let i = 0; i < ids.length && !ASKED; i += 3) plan.push({ mode: m, n: 1, scenario: 'standard', moment: [0, 1, 2].map(k => ids[(i + k) % ids.length]).join(',') });
   }
   const quick = r => r.scenario === 'standard' && (page.startsWith(FIXTURE) ? (r.mode.where === 'parallel' && r.n === 1) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'shared-world' && r.n === 2)
-    : (r.mode.where === 'parallel' && r.n <= 2) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'moments' && r.n === 1 && !r.moment));
+    : (r.mode.where === 'parallel' && r.n <= 2) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'moments' && r.n === 1 && r.dealt));
   // the fixture with its own card: the card in each kind of round (a shared world's server shows none), not every count again
   const card = r => (r.scenario === 'standard' && ((r.mode.where === 'parallel' && r.n === 2) || (!QUICK && ((r.mode.where === 'ghost' && r.n === 4) || (r.mode.where === 'moments' && r.n === 2))))) || (!QUICK && r.scenario === 'server' && r.mode.play === 'co-op');
   if (page.startsWith(FIXTURE) && /[?&]card=1\b/.test(page)) return plan.filter(card);
