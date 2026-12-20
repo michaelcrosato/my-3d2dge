@@ -11825,27 +11825,33 @@ class Mover extends Body {
   }
   /** hold on to face W: facing into it, the body's radius off it (dt: from another face, in a step of that long: it turns to it) */
   _hold(W, dt) {
-    this.wall = W; if (dt === undefined) { this.facing = W.facing; this._clC = this._clK = null; } else this.facing = approachAng(this.facing, W.facing, dt * 24);
+    this.wall = W; if (dt === undefined) { this.facing = W.facing; this._wcC = this._wcK = null; } else this.facing = approachAng(this.facing, W.facing, dt * 24);
     const k = (this.r || 5) + 1; if (W.nx) this.x = W.x + W.nx * k; if (W.ny) this.y = W.y + W.ny * k;
   }
-  // a step of the way round an outer corner (C: _climbStep's), as fast as along a face (al: its speed there; nz, vz: up or down it meanwhile): it stays there if the stick does, and goes back if that does
-  _clRound(dt, map, C, al, nz, vz) {
-    const r = this.r || 5, L = C.way.length; C.s += al * C.side * dt; const q = C.way.at(clamp(C.s, 0, L));
-    this.vx = (q[0] - this.x) / dt; this.vy = (q[1] - this.y) / dt; this.vz = vz; this.x = C.x = q[0]; this.y = C.y = q[1]; this.z = Math.max(nz, map.groundAt(q[0], q[1], r, nz + HEIGHTS.step)); this.facing = C.A.facing + angDiff(C.A.facing, C.B.facing) * q[2];
+  // a step of the way round an outer corner (C: _climbStep's), as fast as along a face (al: its speed there; nz, vz: up or down it meanwhile): it stays there if the stick does, and goes back if that does.
+  // Both faces are looked for again each step: where one has moved (a solid shape that moves) it is on the far one at once, as a climber was before it went round, and where that is gone it lets go
+  _wcRound(dt, map, C, al, nz, vz) {
+    const r = this.r || 5, L = C.way.length, A = map.wall({ x: C.x0, y: C.y0, z: nz, r }, C.A.facing, { reach: r + 4 }), B = map.wall({ x: C.X, y: C.Y, z: nz, r }, C.B.facing, { reach: r + 4 }), still = (F, G) => !!G && G.top < 1e8 && G.nx === F.nx && G.ny === F.ny && Math.abs(F.nx ? G.x - F.x : G.y - F.y) < .01;
+    if (!still(C.A, A) || !still(C.B, B)) {   // (where the corner ends, carried as far as the shape went along the far face: by how far the near one moved)
+      this._wcC = null; if (!(B && B.top < 1e8)) { this.wall = null; this.vz = 0; return; }
+      const d = A && A.top < 1e8 && A.nx === C.A.nx && A.ny === C.A.ny ? (C.A.nx ? A.x - C.A.x : A.y - C.A.y) : 0; this.x = C.X + (C.A.nx ? d : 0); this.y = C.Y + (C.A.ny ? d : 0); this.z = nz; this._hold(B, dt); this._wcGoes(B, -C.A.nx, -C.A.ny, C.side); return;
+    }
+    C.s += al * C.side * dt; const q = C.way.at(clamp(C.s, 0, L));
+    if (dt > 0) { this.vx = (q[0] - this.x) / dt; this.vy = (q[1] - this.y) / dt; } this.vz = vz; this.x = C.x = q[0]; this.y = C.y = q[1]; this.z = Math.max(nz, map.groundAt(q[0], q[1], r, nz + HEIGHTS.step)); this.facing = C.A.facing + angDiff(C.A.facing, C.B.facing) * q[2];
     if (C.s < L && C.s > 0) return; const [F, O, o] = C.s > 0 ? [C.B, C.A, C.s - L] : [C.A, C.B, -C.s];   // (there, or back: onto that face, and the rest of the step along it)
-    this._clC = null; this._hold(F, dt); this.x -= O.nx * o; this.y -= O.ny * o; if (F === C.B) this._clGoes(F, -O.nx, -O.ny, C.side);
+    this._wcC = null; this._hold(F, dt); this.x -= O.nx * o; this.y -= O.ny * o; if (F === C.B) this._wcGoes(F, -O.nx, -O.ny, C.side);
   }
   // it comes onto face B from face A with the stick still held that way (side), and goes on away from A as long as it is: what is right on the screen may be left on the face B
   // ([the way held, which of B's ways that is]); let go and held anew, it is read against the wall it is on (as along a lip: section 17j)
-  _clGoes(B, ax, ay, side) { this._clK = [Math.sign(side), (Math.sign(B.ny * ax - B.nx * ay) || 1) * Math.sign(side)]; }
+  _wcGoes(B, ax, ay, side) { this._wcK = [Math.sign(side), (Math.sign(B.ny * ax - B.nx * ay) || 1) * Math.sign(side)]; }
   /** one step on a wall: raw is the stick as the screen shows it ([along, down] for an AI's intent) */
   _climbStep(dt, map, raw, view, jumpPressed, crouchPressed) {
     const W = this.wall, r = this.r || 5, sp = this.climbSpeed, up = -clamp(raw[1] || 0, -1, 1), side = clamp(raw[0] || 0, -1, 1);
-    const C = this._clC; if ((C ? Math.hypot(this.x - C.x, this.y - C.y) : Math.abs((this.x - W.x) * W.nx + (this.y - W.y) * W.ny - r - 1)) > r || this.z > W.top) { this.wall = null; this.vx = this.vy = this.vz = 0; this._peak = this.z; return; }   // (the game has moved it off its hold: it lets go, as it does of a lip, section 17j)
+    const C = this._wcC; if ((C ? Math.hypot(this.x - C.x, this.y - C.y) : Math.abs((this.x - W.x) * W.nx + (this.y - W.y) * W.ny - r - 1)) > r || this.z > W.top) { this.wall = null; this.vx = this.vy = this.vz = 0; this._peak = this.z; return; }   // (the game has moved it off its hold: it lets go, as it does of a lip, section 17j)
     // along the face: the tangent that goes right on the screen (an intent: right of facing into the wall)
     let tx = W.ny, ty = -W.nx;
-    if (this._clK && !(side * this._clK[0] > .15)) this._clK = null;
-    if (this._clK ? this._clK[1] < 0 : !raw[2] && view && view.p(this.x + tx, this.y + ty, this.z)[0] < view.p(this.x, this.y, this.z)[0]) { tx = -tx; ty = -ty; }
+    if (this._wcK && !(side * this._wcK[0] > .15)) this._wcK = null;
+    if (this._wcK ? this._wcK[1] < 0 : !raw[2] && view && view.p(this.x + tx, this.y + ty, this.z)[0] < view.p(this.x, this.y, this.z)[0]) { tx = -tx; ty = -ty; }
     if (crouchPressed || !this._tire('climb', dt * (up || side ? 1 : .25))) { this.wall = null; this.crouch = false; this.vz = 0; return; }   // let go (or out of stamina): it falls
     if (jumpPressed) {
       if (up < -.5) { this.wall = null; this.vz = this.jumpSpeed * .7; this.vx = W.nx * 80; this.vy = W.ny * 80; this.facing = Math.atan2(W.ny, W.nx); this._peak = this.z; return; }   // push off
@@ -11854,11 +11860,11 @@ class Mover extends Body {
       if (room > 10 && (!this.moves || this.can('climbJump')) && this._tire('climbJump', 1)) this.facing = C ? this.facing : W.facing, this.play('climbJump', { rise: Math.min(24 * this.size, room - 8), map }); return;
     }
     const al = side * sp * .8, nz = Math.min(this.z + up * sp * dt, W.top - 6 * (this._su || 1));   // (the hands stay below the top)
-    if (C) { this._clRound(dt, map, C, al, nz, up * sp); return; }
+    if (C) { this._wcRound(dt, map, C, al, nz, up * sp); return; }
     let nx = this.x + tx * al * dt, ny = this.y + ty * al * dt;
     this.vx = tx * al; this.vy = ty * al; this.vz = up * sp;
     // an inner corner ahead: turn onto the wall across the way
-    if (al) { const I = map.wall({ x: this.x, y: this.y, z: this.z, r }, [tx * Math.sign(al), ty * Math.sign(al)], { reach: r + 1.5 }); if (I && I.top < 1e8) { this._hold(I, dt); this._clGoes(I, W.nx, W.ny, side); return; } if (I) { nx = this.x; ny = this.y; this.vx = this.vy = 0; } }   // (the map's edge is no wall to turn onto: it stops there)
+    if (al) { const I = map.wall({ x: this.x, y: this.y, z: this.z, r }, [tx * Math.sign(al), ty * Math.sign(al)], { reach: r + 1.5 }); if (I && I.top < 1e8) { this._hold(I, dt); this._wcGoes(I, W.nx, W.ny, side); return; } if (I) { nx = this.x; ny = this.y; this.vx = this.vy = 0; } }   // (the map's edge is no wall to turn onto: it stops there)
     // the top: pull up onto it
     if (W.top - nz <= 22 * (this._su || 1) && up > 0) { const L = this._top(map); if (L) { this.wall = null; this.play('climbUp', { to: L, map }); return; } }
     // the floor: stand on it
@@ -11875,7 +11881,7 @@ class Mover extends Body {
       const d = Math.sign(al), cx = nx - W.nx * (r + 3) + tx * d * (r + 1), cy = ny - W.ny * (r + 3) + ty * d * (r + 1), O = map.wall({ x: cx, y: cy, z: at.z, r }, [-tx * d, -ty * d], { reach: r + 4 });
       if (O && O.top < 1e8 && map.heightAt(cx, cy) <= at.z + HEIGHTS.step) {   // (the corner's far side is open air, not the inside of a wall)
         const way = _corner(this.x, this.y, O.nx ? O.x + O.nx * (r + 1) : cx, O.ny ? O.y + O.ny * (r + 1) : cy, W, O, r + 1);
-        this.wall = O; this._clRound(dt, map, this._clC = { A: W, B: O, way, side: Math.sign(side), s: 0, x: this.x, y: this.y }, al, nz, up * sp); return;
+        this.wall = O; this._wcRound(dt, map, this._wcC = { A: W, B: O, way, side: Math.sign(side), s: 0, x: this.x, y: this.y, x0: this.x, y0: this.y, X: O.nx ? O.x + O.nx * (r + 1) : cx, Y: O.ny ? O.y + O.ny * (r + 1) : cy }, al, nz, up * sp); return;
       }
       this.vx = this.vy = 0; return;   // (the face ends: hold where it is)
     }
@@ -12617,11 +12623,11 @@ Object.assign(Mover.prototype, {
   },
   // take the hold `at` (_lgAt's), swinging in under the lip over d seconds; low: lowering itself from the top
   _lgHold(at, d, low, K) {
-    this.hanging = at[2]; this._lgE = { x: this.x, y: this.y, z: this.z, hx: at[0], hy: at[1], t: 0, d, low: !!low };
+    this.hanging = at[2]; this._lgE = { x: this.x, y: this.y, z: this.z, hx: at[0], hy: at[1], t: 0, d, low: !!low }; this._lgJ = false;
     this._lgT = this._lgA = this._lgS = 0; this._lgK = K || null; this._lgC = true;
   },
   // let go: it falls from where it hangs, and catches nothing for a moment
-  _lgGo() { this.hanging = this._lgE = this._lgK = null; this._lgCD = .35; this.onGround = false; this.vx = this.vy = this.vz = 0; this._peak = this.z; this._jb = this._coy = 0; },
+  _lgGo() { this.hanging = this._lgE = this._lgK = null; this._lgJ = false; this._lgCD = .35; this.onGround = false; this.vx = this.vy = this.vz = 0; this._peak = this.z; this._jb = this._coy = 0; },
   // pull up onto the top, where there is room to stand (the climbUp action, from its pull): true when it did
   _lgUp(map) {
     const L = this._top(map, this.hanging); if (!L) return false;

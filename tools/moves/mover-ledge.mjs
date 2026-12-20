@@ -163,6 +163,10 @@ console.log('\nMover ledges (engine/my-3d2dge.js, section 17j)\n');
 // a jump pressed in the swing onto the lip counts as the swing ends
 {
   const press = o => { let at = -1; return sim({ o: Object.assign({ climb: false }, o), steps: 420, go: (i, h, R) => { const l = R.log[R.log.length - 1]; if (at < 0 && l && l.caught) at = i; return at >= 0 ? { jumpPressed: i === at + 3 } : jumpAt()(i); } }); }, R = press({}), c = R.log.findIndex(l => l.caught), up = R.log.findIndex(l => l.act === 'climbUp');
+  // the game puts it somewhere else on the step that swing ends, with the press still kept: the next catch, with no press, hangs
+  { const map = new E.TileMap({ rows: BLOCK, legend: LEGEND, types: TYPES }), m = new E.Mover({ x: 40, y: 56, r: 5, ledge: true, climb: false }); let pulled = false, caught = false;
+    for (let round = 0; round < 2; round++) for (let i = 0; i < 400; i++) { const swing = !!m.hanging && !!m._lgE; m.update(DT, map, i < 40 ? east : i === 40 ? { move: [1, 0], jumpPressed: true } : m.hanging ? { jumpPressed: !round && swing } : east); if (round && m.hanging) caught = true; if (round && m.action && m.action.name === 'climbUp') pulled = true; if (!round && swing && !m._lgE && m.hanging) { m.place(40, 56, 0); break; } }
+    check('and a press kept in a swing that the game cut short, putting it somewhere else, is not the next catch\'s: that one hangs', caught && !pulled && !!m.hanging, `${caught ? 'caught' : 'not caught'}, ${pulled ? 'pulled up unasked' : 'hanging'}`); }
   check('a jump pressed in the swing onto the lip pulls it up as the swing ends', c > 0 && up > c + 4 && up < c + 30 && last(R).z === 48 && last(R).g, c > 0 ? `caught at step ${c}, pressed at ${c + 4}, up from ${up}, at the end ${where(last(R))}` : 'never caught');
 }
 

@@ -10,7 +10,9 @@
 //   4. let go and held anew on the far side, the stick is read against the face it is on: right is right on the screen
 //   5. an inner corner: it turns onto the wall across its way without a leap, and goes on along it
 //   6. the game puts it somewhere else: it has let go, on a face, at a corner and on a top; a jump press later it climbs again
-//   7. random input round towers and into corners, through a view, with leaps, hits and the game moving it: every number a
+//   7. with the rest of a body on (clearance, as the playground's yard has it), on a shape that moves, and in a step of no
+//      time: round as ever, never in the shape, every number a number
+//   8. random input round towers and into corners, through a view, with leaps, hits and the game moving it: every number a
 //      number, never in a wall, no leap along a face, the same run twice
 // Usage: node tools/moves/mover-climb.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
@@ -97,14 +99,25 @@ console.log('6. put somewhere else');
   check('and it takes hold again as ever, with nothing left of the corner it was at', side(A) === 'S' && near(A.y, 150) && A.x > 184, say(A));
 }
 
-console.log('7. random input');
+console.log('7. with the rest of a body, on a shape that moves, in no time');
+{
+  const YARD = { vault: 16, acrobatics: true, grab: true, lively: true, hitSides: true, clearance: true, crouchSlide: true, forces: true, rollOn: true, sidle: true, ledge: true, shove: true, analog: true, crawl: true, cut: .45, bonk: true, airSteer: true, landBySpeed: true, walkOff: true, traction: true, brace: true, gripSlip: true, kickOff: true, stumble: true, riseRunning: true, cover: true };
+  const bad = []; for (const way of [1, -1]) { const map = tower(), m = onto(map, YARD), faces = [side(m)]; let leap = 0, was = [m.x, m.y]; for (let i = 0; i < 120 * 14; i++) { m.update(DT, map, pad(way), E.VIEWS.iso); if (!m.wall) { faces.push('let go'); break; } leap = Math.max(leap, hyp(m.x - was[0], m.y - was[1])); was = [m.x, m.y]; if (side(m) !== faces[faces.length - 1]) faces.push(side(m)); } if (faces.length < 5 || faces.includes('let go') || leap > .5) bad.push(`${way > 0 ? 'right' : 'left'}: ${faces.join('')}, ${f2(leap)} a step`); }
+  check('the playground yard\'s body (clearance, crawl and the rest): round a tower as ever', !bad.length, bad.join('; '));
+  const moving = []; for (const [vx, vy] of [[20, 0], [-20, 0], [0, 20]]) for (const way of [1, -1]) { const map = tower('solid'), s = map.solids[0]; let px = 184, py = 120; const m = onto(map); let inside = 0, n = 0, f = side(m), held = true; for (let i = 0; i < 120 * 12; i++) { px += vx * DT; py += vy * DT; map.moveSolid(s, px, py, 0); m.update(DT, map, { move: [way, 0] }); if (!m.wall) { held = false; break; } if (off(m, px, py) < 0) inside++; if (side(m) !== f) { n++; f = side(m); } } if (!held || inside || n > 8) moving.push(`(${vx}, ${vy}) ${way}: ${held ? '' : 'let go, '}${inside} steps in it, ${n} corners`); }
+  check('round a solid shape that moves under its hands: never in it, and on round', !moving.length, moving.join('; '));
+  const map = tower(), m = onto(map); for (let i = 0; i < 900 && !(m.x > 208 && m.y > 144); i++) m.update(DT, map, { move: [1, 0] }); for (let i = 0; i < 10; i++) m.update(DT, map, { move: [1, 0] }); const at = [m.x, m.y]; m.update(0, map, { move: [1, 0] }); const rs = m.rigState();
+  check('a step of no time in a corner moves nothing, and every number is one', m.x === at[0] && m.y === at[1] && [m.vx, m.vy, m.vz, rs.vx, rs.vy].every(Number.isFinite), `${m.vx}, ${m.vy}`);
+}
+
+console.log('8. random input');
 {
   const ids = ['iso', 'threequarter', 'topdown', 'brawler'];
   const once = seed => {
     let s = seed; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, map = tower('cells', true); map.solid('mcTower', 320, 120, 0);
     const m = onto(map, { acrobatics: true, ledge: seed % 2 === 0, glide: seed % 3 === 0, analog: seed % 4 < 2, climbMax: 30, staminaMax: 100 }); let c = pad(0), view = E.VIEWS.iso, bad = 0, inside = 0, leaps = 0, held = 0, round = 0, f = '', sum = 0, was = null;
     for (let i = 0; i < 24000; i++) {
-      const n = i % 1600; let moved = false;
+      const n = i % 1600; let moved = false; if (n === 800) m.clearance = !m.clearance;   // (half its climbs with clearance on: section 19h keeps words of its own)
       if (n === 0) { view = E.VIEWS[ids[i / 1600 % 4]]; m.place(184 + rnd() * 10, 151, 0); m.facing = -Math.PI / 2; m.stamina = 100; c = pad(0, -1); moved = true; } else if (n === 5 || n === 35) c = pad(0, -1, ['jump']); else if (n < 130) c = pad(0, -1);   // (to the tower's foot, and up it, so that it climbs whatever the numbers are)
       else if (n % 80 === 10) { const l = rnd() < .12 ? 0 : 1, a = rnd(); c = pad(rnd() < .5 ? -l : l, a < .2 ? -l : a < .4 ? l : 0, rnd() < .12 ? ['jump'] : rnd() < .04 ? ['crouch'] : []); } else c = pad(...c.move());
       if (n > 130 && rnd() < .0006) { m.x = 30 + rnd() * 320; m.y = 30 + rnd() * 50; m.z = 0; moved = true; } if (rnd() < .0004) m.knock(rnd() * 6.283);   // (the game puts it out in the open, by its numbers alone)
