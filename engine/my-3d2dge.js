@@ -11864,20 +11864,20 @@ class Mover extends Body {
       if (room > 10 && (!this.moves || this.can('climbJump')) && this._tire('climbJump', 1)) this.facing = C ? this.facing : W.facing, this.play('climbJump', { rise: Math.min(24 * this.size, room - 8), map }); return;
     }
     const al = side * sp * .8, nz = Math.min(this.z + up * sp * dt, W.top - 6 * (this._su || 1));   // (the hands stay below the top)
-    if (C) { this._wcRound(dt, map, C, al, nz, up * sp); return; }
-    let nx = this.x + tx * al * dt, ny = this.y + ty * al * dt;
-    this.vx = tx * al; this.vy = ty * al; this.vz = up * sp;
+    let nx = C ? this.x : this.x + tx * al * dt, ny = C ? this.y : this.y + ty * al * dt;   // (C: going round a corner, which has a way of its own: _wcRound)
+    if (!C) { this.vx = tx * al; this.vy = ty * al; } this.vz = up * sp;
     // an inner corner ahead: turn onto the wall across the way
-    if (al) { const I = map.wall({ x: this.x, y: this.y, z: this.z, r }, [tx * Math.sign(al), ty * Math.sign(al)], { reach: r + 1.5 }); if (I && I.top < 1e8) { this._hold(I, dt); this._wcGoes(I, W.nx, W.ny, side); return; } if (I) { nx = this.x; ny = this.y; this.vx = this.vy = 0; } }   // (the map's edge is no wall to turn onto: it stops there)
+    if (al && !C) { const I = map.wall({ x: this.x, y: this.y, z: this.z, r }, [tx * Math.sign(al), ty * Math.sign(al)], { reach: r + 1.5 }); if (I && I.top < 1e8) { this._hold(I, dt); this._wcGoes(I, W.nx, W.ny, side); return; } if (I) { nx = this.x; ny = this.y; this.vx = this.vy = 0; } }   // (the map's edge is no wall to turn onto: it stops there)
     // the top: pull up onto it
-    if (W.top - nz <= 22 * (this._su || 1) && up > 0) { const L = this._top(map); if (L) { this.wall = null; this.play('climbUp', { to: L, map }); return; } }
+    if (W.top - nz <= 22 * (this._su || 1) && up > 0) { const L = this._top(map); if (L) { this.wall = this._wcC = null; this.play('climbUp', { to: L, map }); return; } }
     // the floor: stand on it
     const floor = map.groundAt(nx, ny, r, nz + HEIGHTS.step);
     if (nz <= floor + .5 && up < 0) {
-      this.wall = null; this.z = floor; this.onGround = true; this.vz = 0; this._peak = floor;
+      this.wall = this._wcC = null; this.z = floor; this.onGround = true; this.vz = 0; this._peak = floor;
       if (floor <= HEIGHTS.step && map.blocked) { const cx = Math.floor(this.x / map.T), cy = Math.floor(this.y / map.T); if (map.cell(cx, cy) === 0 && map.blocked[cy * map.w + cx]) this.inHazard = true; }   // (down into deep water)
       return;
     }
+    if (C) { this._wcRound(dt, map, C, al, nz, up * sp); return; }
     const at = { x: nx, y: ny, z: Math.max(nz, floor), r }, H = map.wall(at, W.facing, { reach: r + 4 });
     if (H) { this.z = at.z; this.x = nx; this.y = ny; this._hold(H, dt); return; }
     // an outer corner: round it onto the side face

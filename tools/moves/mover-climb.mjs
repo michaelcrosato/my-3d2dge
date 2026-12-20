@@ -6,7 +6,8 @@
 //   2. the stick as a person holds it, to one side of the screen, in each of the ground views: it goes on round the tower
 //      as long as the stick is held, and never back and forth at a corner
 //   3. at a corner: the stick let go, it stays there; pulled back, it goes back; a jump leaps up there; a crouch lets go,
-//      clear of the block; what is climbed meanwhile counts
+//      clear of the block; the stick up alone pulls it up onto the top, down alone puts it on the floor; what is climbed
+//      meanwhile counts
 //   4. let go and held anew on the far side, the stick is read against the face it is on: right is right on the screen
 //   5. an inner corner: it turns onto the wall across its way without a leap, and goes on along it
 //   6. the game puts it somewhere else: it has let go, on a face, at a corner and on a top; a jump press later it climbs again
@@ -67,6 +68,8 @@ console.log('3. at a corner');
   check('a jump leaps up there, and it goes on round', act === 'climbJump' && up > 20 && still && side(B) === 'E' && near(B.x, 214), `${act}, ${f1(up)} up, then on ${side(B)} at ${f1(B.x)}, ${f1(B.y)}`);
   const C = half(map), c0 = [C.x, C.y]; C.update(DT, map, { move: [1, 0], crouch: true }); let near0 = 99; for (let i = 0; i < 200; i++) { C.update(DT, map, { move: [0, 0] }); near0 = Math.min(near0, off(C)); }
   check('a crouch lets go: it falls from there to the floor, clear of the block', !C.wall && C.onGround && C.z === 0 && hyp(C.x - c0[0], C.y - c0[1]) < 3 && near0 >= 5 - .01, `down at ${f1(C.x)}, ${f1(C.y)}, ${f1(near0)} from the block`);
+  const ends = [['up', 60], ['down', 200]].map(([way, top]) => { const M = new E.TileMap({ rows: Array.from({ length: 16 }, (_, y) => row(y)), legend: { '#': 1 }, types: { 1: { h: top } } }), b = onto(M, { climbMax: 30 }, way === 'up' ? 20 : 40); for (let i = 0; i < 900 && !(b.x > 208 && b.y > 144); i++) b.update(DT, M, { move: [1, 0] }); for (let i = 0; i < 18; i++) b.update(DT, M, { move: [1, 0] }); let act = null; for (let i = 0; i < 900 && (b.wall || b.action); i++) { b.update(DT, M, { move: [0, way === 'up' ? -1 : 1] }); if (b.action) act = b.action.name; } return [act, b.onGround, b.z, top]; });
+  check('there, the stick up alone pulls it up onto the top, and down alone puts it on the floor', ends[0][0] === 'climbUp' && ends[0][1] && ends[0][2] === 60 && !ends[1][0] && ends[1][1] && ends[1][2] === 0, ends.map(e => `${e[0] || 'no action'}, standing ${e[1]} at ${f1(e[2])}`).join('; '));
   const D = onto(map), d0 = D.z; for (let i = 0; i < 900 && side(D) !== 'E'; i++) D.update(DT, map, { move: [.7, -.7] }); const way = D.z - d0, n = D.x - 184 > 0; const F = onto(map); let k = 0; for (; k < 900 && side(F) !== 'E'; k++) F.update(DT, map, { move: [.7, -.7] }); const rose = F.z; for (let i = 0; i < 40; i++) F.update(DT, map, { move: [.7, -.7] });
   check('climbing as it goes round it goes on climbing', n && way > 15 && F.z - rose > 34 * .7 * 40 * DT * .9, `${f1(way)} up on the way to the corner, ${f1(F.z - rose)} in the third of a second round it`);
 }
