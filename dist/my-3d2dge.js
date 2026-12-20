@@ -989,91 +989,91 @@ The line each starts on; the comment there is its manual.
   8489 11m. WHAT A BODY IS
   8599 12. BLOB RIG
   8699 13. TILE MAP
-  9419 13c. SLOPES
-  9546 13d. GRIP
-  9563 13e. WATER WITH DEPTH
-  9594 13f. CARRY AND WIND
-  9629 13b. MATERIALS
-  9895 14. FLOW FIELD
- 10040 15. TEXTURE HELPERS for floorTex functions
- 10103 16. PLATFORM MAP
- 10543 16b. PLATFORMER
- 10768 16c. TRAVERSAL
- 11572 16d. PLATFORMER HITS
- 11651 16e. PLATFORMER STOMPS
- 11706 16f. PLATFORMER TWIRL
- 11843 16g. PLATFORMER SLIPPING GRIP
- 11882 16h. PLATFORMER BREAKFALL
- 11931 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 11959 17. BODY
- 12027 17b. ACTIONS
- 12179 17c. MOVER
- 12887 17e. MOVER ACROBATICS
- 13053 17f. MOVER HANDS
- 13167 17g. MOVER REACTIONS
- 13284 17h. MOVER HITS
- 13358 17i. MOVER SWIMMING
- 13465 17j. MOVER LEDGES
- 13632 17k. MOVER STOMPS
- 13696 17l. MOVER TWIRL
- 13754 17m. MOVER SHOVES
- 13869 17n. MOVER SWING
- 14013 17o. MOVER POLES
- 14191 17p. MOVER RAILS
- 14345 17q. MOVER ANALOG
- 14482 17r. MOVER JUMP BY THE BUTTON
- 14512 17s. MOVER BONK
- 14581 17t. MOVER AIR STEERING
- 14635 17u. MOVER LANDING BY SPEED
- 14670 17v. MOVER OFF AN EDGE
- 14693 17w. MOVER ON A SLOPE
- 14709 17x. MOVER DOWNHILL SLIDE
- 14793 17y. MOVER TRACTION
- 14847 17z. MOVER BRACING
- 14887 19. MOVER SLIPPING GRIP
- 14932 19b. MOVER LADDERS
- 15123 19c. PLUNGE
- 15192 19d. MOVER STUMBLE
- 15272 19e. MOVER HOT GROUND
- 15338 19f. MOVER BREAKFALL
- 15372 19g. MOVER HITS BY SIDE AND WEIGHT
- 15425 19h. MOVER CLEARANCE
- 15507 19i. MOVER UNDER THE WATER
- 15612 19j. MOVER CARRYING BY WEIGHT
- 15681 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15754 19l. MOVER CROUCH SLIDE
- 15847 19m. MOVER TURNING TO FACE
- 15912 19n. MOVER FORCES
- 16015 17d. PERCEPTION
- 16080 19o. MOVER ROLLING ON
- 16131 19p. MOVER SWING DIVE
- 16164 19q. MOVER SIDLING AND SQUEEZING
- 16314 19s. MOVER COVER
- 16484 19t. MOVER BUMPING INTO PEOPLE
- 16556 19u. MOVER STARTLED, AND LOOKING BACK
- 16648 19v. MOVER KNEELING TO WORK
- 16732 19w. READING AND EXAMINING
- 16758 19x. MOVER GUARD
- 16865 19y. MOVER SETTING DOWN
- 16898 19z. MOVER A SEAT TO RIDE
- 17081 19a. MOVER AIMING
- 17214 19r. RISE INTO STRIDE
- 17249 18. BULLETS
- 17329 20. AUDIO
- 17729 21b. BACKDROPS
- 17887 21c. PROPS
- 18024 21e. SHAPES
- 18569 21g. SOLID SHAPES
- 18730 21f. THE CORE LIBRARY
- 18798 24. THINGS WORKED BY HAND
- 19172 21. UI
- 19740 21d. SHELL
- 20480 22. GPU LIGHTING (WebGPU)
- 20822 23. SESSIONS
- 21270 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 21510 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 21824 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 22436 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  9423 13c. SLOPES
+  9550 13d. GRIP
+  9567 13e. WATER WITH DEPTH
+  9598 13f. CARRY AND WIND
+  9633 13b. MATERIALS
+  9899 14. FLOW FIELD
+ 10044 15. TEXTURE HELPERS for floorTex functions
+ 10107 16. PLATFORM MAP
+ 10547 16b. PLATFORMER
+ 10772 16c. TRAVERSAL
+ 11576 16d. PLATFORMER HITS
+ 11655 16e. PLATFORMER STOMPS
+ 11710 16f. PLATFORMER TWIRL
+ 11847 16g. PLATFORMER SLIPPING GRIP
+ 11886 16h. PLATFORMER BREAKFALL
+ 11935 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 11963 17. BODY
+ 12031 17b. ACTIONS
+ 12183 17c. MOVER
+ 12891 17e. MOVER ACROBATICS
+ 13057 17f. MOVER HANDS
+ 13171 17g. MOVER REACTIONS
+ 13288 17h. MOVER HITS
+ 13362 17i. MOVER SWIMMING
+ 13469 17j. MOVER LEDGES
+ 13636 17k. MOVER STOMPS
+ 13700 17l. MOVER TWIRL
+ 13758 17m. MOVER SHOVES
+ 13873 17n. MOVER SWING
+ 14017 17o. MOVER POLES
+ 14195 17p. MOVER RAILS
+ 14349 17q. MOVER ANALOG
+ 14486 17r. MOVER JUMP BY THE BUTTON
+ 14516 17s. MOVER BONK
+ 14585 17t. MOVER AIR STEERING
+ 14639 17u. MOVER LANDING BY SPEED
+ 14674 17v. MOVER OFF AN EDGE
+ 14697 17w. MOVER ON A SLOPE
+ 14713 17x. MOVER DOWNHILL SLIDE
+ 14797 17y. MOVER TRACTION
+ 14851 17z. MOVER BRACING
+ 14891 19. MOVER SLIPPING GRIP
+ 14936 19b. MOVER LADDERS
+ 15127 19c. PLUNGE
+ 15196 19d. MOVER STUMBLE
+ 15276 19e. MOVER HOT GROUND
+ 15342 19f. MOVER BREAKFALL
+ 15376 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15429 19h. MOVER CLEARANCE
+ 15511 19i. MOVER UNDER THE WATER
+ 15616 19j. MOVER CARRYING BY WEIGHT
+ 15685 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15758 19l. MOVER CROUCH SLIDE
+ 15851 19m. MOVER TURNING TO FACE
+ 15916 19n. MOVER FORCES
+ 16019 17d. PERCEPTION
+ 16084 19o. MOVER ROLLING ON
+ 16135 19p. MOVER SWING DIVE
+ 16168 19q. MOVER SIDLING AND SQUEEZING
+ 16318 19s. MOVER COVER
+ 16488 19t. MOVER BUMPING INTO PEOPLE
+ 16560 19u. MOVER STARTLED, AND LOOKING BACK
+ 16652 19v. MOVER KNEELING TO WORK
+ 16736 19w. READING AND EXAMINING
+ 16762 19x. MOVER GUARD
+ 16869 19y. MOVER SETTING DOWN
+ 16902 19z. MOVER A SEAT TO RIDE
+ 17085 19a. MOVER AIMING
+ 17218 19r. RISE INTO STRIDE
+ 17253 18. BULLETS
+ 17333 20. AUDIO
+ 17733 21b. BACKDROPS
+ 17891 21c. PROPS
+ 18028 21e. SHAPES
+ 18573 21g. SOLID SHAPES
+ 18734 21f. THE CORE LIBRARY
+ 18802 24. THINGS WORKED BY HAND
+ 19176 21. UI
+ 19744 21d. SHELL
+ 20484 22. GPU LIGHTING (WebGPU)
+ 20826 23. SESSIONS
+ 21274 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 21514 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 21828 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 22440 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -2189,7 +2189,7 @@ class Input {
   /** hold an action down (on) or let it go (false), as its key would; hold('move', [x, y]) pushes the stick that way on screen
    *  (view.groundDirToScreen gives the push for a way over the ground), hold('move', false) lets it go */
   hold(a, on = true) {
-    if (a === 'move') { this._push = Array.isArray(on) ? on : null; return; }
+    if (a === 'move') { this._push = Array.isArray(on) ? on : null; if (this._push || (!on && !this.map.move)) return; }   // (an action a game calls move is held as any other)
     if (!this.map[a]) { this._check(a); return; }
     const c = 'Act:' + a, d = this.lastDevice; if (on) { this._holds.add(c); this.press(c); } else { this._holds.delete(c); this.release(c); }
     this.lastDevice = d;   // (no device either; and a tap of a held action leaves it held)
@@ -8832,7 +8832,11 @@ class TileMap {
     this.spawns = L ? L.spawns.map(sp => Object.assign(sp, { x: (sp.cx + .5) * this.T, y: (sp.cy + .5) * this.T, z: 0 })) : [];
     // a wall type that names no colors has its materials' own (a brick face is brick red, a grass roof green), else the plain wall's
     const own = (m, d) => typeof m !== 'string' ? d : m[0] === '#' ? m.split(' ')[0] : (MATERIALS[m] && MATERIALS[m].color) || d;
-    for (const id in this.types) { const t = this.types[id]; if (t) { if (!t.side) t.side = own(t.face, DEFAULT_WALL.side); if (!t.top) t.top = own(t.roof, DEFAULT_WALL.top); } }
+    for (const id in this.types) {
+      let t = this.types[id]; if (!t) continue;
+      if (!Object.isExtensible(t)) t = this.types[id] = { ...t };   // (a frozen type of the game's: its copy)
+      if (!t.side) t.side = own(t.face, DEFAULT_WALL.side); if (!t.top) t.top = own(t.roof, DEFAULT_WALL.top);
+    }
     for (const id of new Set(this.cells)) if (id > 0 && !this.types[id]) { warn('walltype:' + id, 'TileMap: wall type ' + id + ' is used in the map but missing from types (using a plain grey wall)'); this.types[id] = DEFAULT_WALL; }
     /** floorTex: floorTex(x, y, tag, view) -> [r, g, b], the floor's color per pixel; cutaway: walls between the
      *  camera and the floor drop low (types with cut: true; false turns it off); floors: the baked floor images by
@@ -21394,7 +21398,7 @@ class Arcade {
   /** the attract mode, each step on the title: 'title', 'demo' (o.idle seconds without input; it lasts o.demo seconds or
    *  until endDemo()), 'scores' (o.scores seconds), then 'title' again; any input goes back to 'title' */
   attract(dt) {
-    const I = this.game.input, o = this.o, P = this.game.players || [I], n = P.length, joined = n !== (this._n || 1); this._n = n;
+    const I = this.game.input, o = this.o, P = this.game.players, n = P.length, joined = n !== (this._n || 1); this._n = n;
     if (P.some(q => q.anyPressed()) || joined || I.clicked() || I.swipe()) { this._idle = 0; this.phase = 'title'; return 'title'; }   // (any player's input, a tap or a flick, or one joining)
     this._idle += dt;
     const next = this.phase === 'title' ? (this._idle >= o.idle ? 'demo' : null) : this.phase === 'demo' ? (this._idle >= o.demo ? 'scores' : null) : this._idle >= o.scores ? 'title' : null;
@@ -21444,7 +21448,7 @@ class Arcade {
     if (c && !e) {
       c.t -= dt; c.up += dt;
       const yes = I.pressed('start') || I.pressed('confirm') || !!tap, paid = this.credits === null || this.credits >= this.o.credits;
-      const no = c.up > .5 && (I.pressed('cancel') || !!(I.swipe && I.swipe(true)));
+      const no = c.up > .5 && (I.pressed('cancel') || !!I.swipe(true));
       if (yes && paid) {
         if (this.credits !== null) this.credits -= this.o.credits;
         this._cont = null; for (const p of this.players) p.lives = this.o.lives;
