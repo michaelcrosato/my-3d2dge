@@ -1,9 +1,9 @@
 # Handoff: everyday moves
 
-> **Status (2026-12-20): a plan, nothing built yet.** The everyday moves the hero still needs, inside a house first: the
-> chair at a table, the meal at it, a drawer reached into, curtains and blinds, a cupboard, a bed, work at a counter, a
-> lean, a knock, a wave. What the figure already has, what is missing or wrong (each checked in the code), the items in
-> the order to build them, what is left out and why, and [the owner's calls](#the-owners-calls). Builds on
+> **Status (2026-12-20): a plan, decided, nothing built yet.** The everyday moves the hero still needs, inside a
+> house first: the chair at a table, the meal at it, a drawer reached into, curtains and blinds, a cupboard, a bed, work
+> at a counter, a lean, a knock, a wave. What the figure already has, what is missing or wrong (each checked in the
+> code), the items in the order to build them, what is left out and why, and [what was decided](#decided). Builds on
 > `docs/HANDOFF-MOVES.md`, whose rules every item here keeps ([How an item lands](#how-an-item-lands)).
 
 **What the owner asked** (2026-12-20): "a plan for more basic animations that would be necessary, including but not
@@ -127,7 +127,7 @@ Fixes and missing pieces under the rest: without them a house's moves cannot be 
   body has; a quiet climb of its own waits for a game that needs one.
 - **B6. A lamp, a candle, a hearth** (Carbon, Muse). Lit or put out by a hand to the wick, a press at a point. The
   light is the game's. *Reads:* by the light changing; the move itself is small.
-- **B7. A bed** (Muse; left for later in the moves plan, [the owner's call](#the-owners-calls) 1). A seat to lie on:
+- **B7. A bed** (Muse; left for later in the moves plan, built in this one: [decided](#decided), 1). A seat to lie on:
   walked up to, sat on its side, then lain down along its top and still, as a body knocked down lies (`downed`), and
   up again as the get-up gets him up (`getUp`); the captured `Sleeping` and `LayToIdle` show the way. The blanket is
   the game's. *Reads:* well. *Station:* the house's bed.
@@ -166,13 +166,13 @@ Fixes and missing pieces under the rest: without them a house's moves cannot be 
 ### Part F. The side views
 
 - **F1. Doors and seats for the Platformer** (all three). `operate` for a side view's door, `sit` for a bench or a
-  chair, `kneelAt`. A side-scrolling town needs these before any new move of its own
-  ([the owner's call](#the-owners-calls) 2).
+  chair, `kneelAt`. A side-scrolling town needs these before any new move of its own; they are built when a side-view
+  game needs them ([decided](#decided), 2).
 
 ## The order
 
-A1, A2, A3, A4; then B1, B2 with B3, B4, B6; then C1, C2; D1, D2; E1, E2; then B5, B7, B8, C3, C4 and E3; F1 when the
-owner says. Part A first: the chair, the drawer and the meal at the table need it.
+A1, A2, A3, A4; then B1, B2 with B3, B4, B6; then C1, C2; D1, D2; E1, E2; then B5, B7, B8, C3, C4 and E3; F1 when a
+side-view game needs it. Part A first: the chair, the drawer and the meal at the table need it.
 
 ## Left out, and why
 
@@ -186,13 +186,18 @@ owner says. Part A first: the chair, the drawer and the meal at the table need i
 - **Later**, as the moves plan has them: petting an animal, the weather (shivering, wiping the brow, shaking off water),
   pushing a cart, rowing, the farm's tools.
 
-## The owner's calls
+## Decided
 
-1. **The bed** (B7). The moves plan left lying in a bed for later; a house wants one. The plan goes by building it in
-   its place in the order.
-2. **The side views** (F1). Doors and seats for the Platformer, now or when a side-view game needs them. The plan goes
-   by when one does.
-3. **The order.** The plan goes by the one above.
+The owner left this plan's three calls to the agent (2026-12-20: "just make those decisions for me").
+
+1. **The bed** (B7): built, in its place in the order. A house wants one, and it costs little: a bed is a seat to lie
+   on, and the figure already has the lying (`downed`) and the getting up (`getUp`).
+2. **The side views** (F1): built when a side-view game needs them, not before. Emberdeep and the playground's house
+   are ground views, and no side-view game here needs a house yet; built now, they would wait for a game to use them.
+   Meanwhile the new fixtures and seats keep their state and their timing in the thing itself, not in the ground body,
+   so a port has less to move.
+3. **The order**: as above. Part A first, because the chair, the drawer and the meal at the table need it; then the
+   house's things the owner named (the chair, the drawer, the blinds); then work, people and stealth.
 
 ## Checked
 

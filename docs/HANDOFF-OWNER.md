@@ -19,8 +19,6 @@
   (`git show c90d6af:docs/HANDOFF-MUSEUM.md`, 8); 52in1's hold, storage in 52in1's frame, the way home from the starters,
   tried marks, the hub's back (`git show c90d6af:docs/HANDOFF-FRONT.md`, 8: questions 2, 3, 5, 6 and 10).
 - **The plan that replaces co-op** (`git show c90d6af:docs/HANDOFF-FINISH.md`, B3), and the agent's Part C after your answers.
-- **The everyday moves** (`docs/HANDOFF-EVERYDAY.md`, The owner's calls): a bed in the house, doors and seats for the
-  side views, and the order to build in.
 - **Outside models for audits:** which to keep? In three rounds on 2026-12-18 GPT's and Gemini's claims held up best; most
   that failed the check were Grok's and Muse's.
 
