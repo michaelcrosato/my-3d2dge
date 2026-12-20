@@ -14,14 +14,15 @@ ideas, review all the suggestions, see which ones we need and which we don't."
 
 **Where the ideas come from.** The owner's list; a pass over the engine, its fixtures, gestures, actions and its 364
 captured clips; and one brief to four outside models, by the moves plan's short names: Carbon (Gemini 4 Carbon High),
-Grok (Grok 4.7), Muse (MetaMuse 1.3) and Astra (GPT 6.3 Astra). Astra's first try stopped at the owner's usage limit;
-it is asked again, and what it adds comes in here. Each item says who asked for it. Every claim they made
+Grok (Grok 4.7), Muse (MetaMuse 1.3) and Astra (GPT 6.3 Astra). Astra did not answer: its first try stopped at the
+owner's usage limit, its second at a sign-in that had run out (`codex login` again). What it adds comes in here when it
+does. Each item says who asked for it. Every claim they made
 about the engine was checked against the code before it went in here ([Checked](#checked)), and an idea is here only
 where it is worth building: seen at a figure's size, and of use to more than one kind of game.
 
 ## What the figure has today
 
-As of main on 2026-12-20 (v0.182.0, then #484 and #486):
+As of v0.183.0 (2026-12-20):
 
 - **Things worked by hand** (section 24, `map.fixture`): doors pushed on the move, pulled, slid aside, locked and
   unlocked with a key, burst at a sprint; gates; floor hatches lifted; a chest of drawers; buttons, switches, valves,
