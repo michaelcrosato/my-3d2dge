@@ -3,9 +3,9 @@ my-3D2dge v0.182.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 2.2 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 572. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 574 to 953 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 955.
+1. Read the manual, the API card, whole: lines 13 to 574. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 576 to 955 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 957.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -189,8 +189,8 @@ game.start({ scene: 'play', scenes: { play } });
 ## How it works
 - **The world is 3D, the camera is 2D.** x east, y south, z up, in world units: a tile is 16, a body's `z` is its feet. Game logic
   uses world units and `dt`, never pixels. Angles are radians: 0 east, `Math.PI / 2` south.
-- **`update(dt)` runs in exact fixed steps**: 1/120 s of real time each, `dt = 1/120 * game.timeScale`, the same at any refresh rate. Read
-  input only there. A frame past 50 ms gives up its time: a test waits on the game's state, not the clock.
+- **`update(dt)` runs in exact fixed steps**: 1/120 s of real time each, `dt = 1/120 * game.timeScale` (above 1, two or more updates share it: no `dt` is over 1/120), the same at any
+  refresh rate. Read input only there. A frame past 50 ms gives up its time: a test waits on the game's state, not the clock.
 - **`draw(r)` in this order**: backgrounds (`r.sky`, a backdrop, `map.drawFloor(r)` and `map.queueWalls(r)`, or `level.draw(r)`); then whatever can
   overlap, through `r.actor`, `r.sprite`, `r.prop`, `r.shape` or `r.queue`, which sort by depth; then the HUD, through `r.text` and `r.overlay`, in
   screen pixels (`r.W` x `r.H`).
@@ -233,7 +233,7 @@ new E.Game({ canvas: 'screen', res, expand, view, views, input, bg, menu })
            (a map without the preset has no moves, no pause and no menu keys)
 start({ update(dt), draw(r) })   or   start({ scene: 'title', scenes: { title: {...}, play: {...} }, boot })
 scene     { enter(data), exit(), update(dt), draw(r), pausable: true, view, views, input, res, expand, touch: ['jump', 'attack'], camera, propSize, back() }
-          its options apply as it is entered, its input in place of the game's; what a scene leaves out stays as the last one had it
+          its options apply as it is entered, its input in place of the game's; what a scene leaves out stays as the last one had it (propSize ends with its scene)
 go(name, data, { fade: .22 })   a dithered fade ({ fade: 0 } cuts, 'white' goes through white); timers and particles are cleared
 camera    follow(obj, { z: 16, lead: 20 }) once, or focus(x, y, z) every update; mouseGround() -> [x, y] or null
           cam.bounds = v => map.bounds(v); cam.room = [w, h] room by room (cam.moving while it slides); cam.smooth (0: locked); cam.window = [48, 24] a
@@ -329,7 +329,8 @@ clock   pos -> { t, step, beat, bar }, onBeat(fn), at(step, fn), tempo(bpm), lay
 legend    a number: a wall type; a string: a spawn tag; { tile, floor: 'water', spawn, block: true }: any of them together (block: walkers stop there, jumpers pass over)
 types     { h: height, face: 'brick' | 'stone' | 'rock' | 'plank' | 'timber' | 'plaster' | 'hedge' | 'none', roof: 'speckle' | 'plain' | 'tiles' | 'slab' | 'leaves' | 'grass',
             side: '#hex', top: '#hex' (left out: the materials' own colors), cut: true (drops low in front of the floor), slope, friction, windows, door, shutters, balcony, arch, decorate(face) } (13b)
-floorTex  (x, y, floorTag) => [r, g, b]: E.tex.flagstone, grass, dirt, water, planks, checker, plain, each (x, y) or with colors of yours (x, y, { base, dark, light }); or floorMat: a material's name
+floorTex  (x, y, floorTag) => [r, g, b]: E.tex.grass, dirt, water, planks, plain, checker, flagstone, each (x, y) or with colors of yours: grass, dirt, water (x, y, { base, dark, light }), planks { base, dark, line },
+            plain { base }, checker { a, b }, flagstone { stones: [a few], mortar, hi, lo, speck }; or floorMat: a material's name
 read      find(tag), findAll(tag) -> { x, y, cx, cy }; cell(cx, cy), toCell(x, y), center(cx, cy), height(cx, cy), heightAt(x, y), floorAt(x, y), bounds(view), walkable(cx, cy)
 change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, block); fill(cx, cy, w, h, id). Walls, sight and paths follow
 ```
@@ -354,7 +355,8 @@ draw      draw(r) right after the sky; drawWater(r) after the actors
 ```
 
 ## Bodies
-All are driven alike: options in the constructor (or set later as fields), `update` once a step, then `rig.update(dt, body.rigState())` poses the figure for whatever the body does.
+All are driven alike: options in the constructor (or set later as fields), `update` once a step, then `rig.update(dt, body.rigState())` poses the figure for whatever the body does
+(a Mover's and a Platformer's; a plain Body has no `rigState`: give its figure `{ x, y, z, vx, vy, facing }`).
 **An option you don't name is off; a call is always there.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
 
 **Body** (17; enemies, bombs, balls, crates): `new E.Body({ x, y, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2 })`. Set `vx`, `vy`, then `update(dt, map)`; `push(vx, vy, vz)` knocks it back,
@@ -609,7 +611,7 @@ The engine's defaults reach SNES quality by themselves; games reach the PS1/N64 
 - *Units that merge.* Units a genre keeps small (tactics, strategy, a crowd) must read apart where they overlap:
   draw them as rigs through `r.actor`, which outlines each (`r.outline`), or as sprites with `{ outline: true }` (a sprite has no outline by default), and give each side its own palette.
 - *Empty fields.* Open ground (a track's infield, an overworld, the land round a pitch) is dressed like a room: stripes or a texture on the field, rows of trees and props past its edges, a backdrop over its horizon.
-- *Weak hits.* Every hit gets hit-stop (`game.freeze(.04-.08)`), shake, sparks and a sound.
+- *Weak hits.* Every hit gets hit-stop (`game.freeze(.06)`, .04 to .08 s), shake, sparks and a sound.
   Every death and explosion gets `particles.explosion(x, y, z, size)` and, for big ones, `game.flash`.
   Pickups get `particles.glints`.
 - *NES typography.* Use the default 5x7 font with a drop shadow for HUD text, `E.ui.box` gradient panels and bars, and `E.font.title` with a 3-4 color gradient and extrusion for logos.
@@ -954,115 +956,115 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1105 1. MATH
-  1336 1b. MORE EASINGS
-  1357 1c. ADVICE
-  1418 2. PIXEL PRIMITIVES
-  1567 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1620 3. VIEWS (projections)
-  1716 4. SCREEN
-  1828 5. INPUT
-  2673 6. PIXEL FONTS
-  2852 6b. LANGUAGES
-  3139 7. LIGHTING
-  3248 8. PARTICLES
-  3364 9. RENDERER
-  3947 10. GAME
-  4727 10b. STANDARD FEATURES
-  4942 10c. BOOT
-  5094 10e. PATHS
-  5148 10i. CAMERA WINDOW AND FRAMING
-  5175 10j. PLAYERS AND SPLIT SCREEN
-  5343 10l. MORE INPUT
-  5405 11. HUMANOID RIG
-  6883 11b. HEAD TURN
-  6973 11c. ACTIONS
-  7335 11d. CARRY
-  7424 11e. REACTIONS
-  7551 11p. THE MOVES' POSES
-  7885 11f. GESTURES
-  7994 11g. THE FIRST STEP
-  8039 11h. HAND TO HAND
-  8084 11i. FEET THAT STAY PUT
-  8191 11j. CONTACTS
-  8320 11k. THE WALK'S WEIGHT
-  8395 11l. EVENTS
-  8507 11m. WHAT A BODY IS
-  8617 11n. EATING AND DRINKING
-  8644 12. BLOB RIG
-  8744 13. TILE MAP
-  9468 13c. SLOPES
-  9595 13d. GRIP
-  9612 13e. WATER WITH DEPTH
-  9643 13f. CARRY AND WIND
-  9678 13b. MATERIALS
-  9944 14. FLOW FIELD
- 10089 15. TEXTURE HELPERS for floorTex functions
- 10152 16. PLATFORM MAP
- 10592 16b. PLATFORMER
- 10817 16c. TRAVERSAL
- 11641 16d. PLATFORMER HITS
- 11720 16e. PLATFORMER STOMPS
- 11775 16f. PLATFORMER TWIRL
- 11912 16g. PLATFORMER SLIPPING GRIP
- 11951 16h. PLATFORMER BREAKFALL
- 12000 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12028 17. BODY
- 12096 17b. ACTIONS
- 12248 17c. MOVER
- 12956 17e. MOVER ACROBATICS
- 13122 17f. MOVER HANDS
- 13236 17g. MOVER REACTIONS
- 13353 17h. MOVER HITS
- 13427 17i. MOVER SWIMMING
- 13537 17j. MOVER LEDGES
- 13704 17k. MOVER STOMPS
- 13768 17l. MOVER TWIRL
- 13826 17m. MOVER SHOVES
- 13941 17n. MOVER SWING
- 14085 17o. MOVER POLES
- 14263 17p. MOVER RAILS
- 14417 17q. MOVER ANALOG
- 14554 17r. MOVER JUMP BY THE BUTTON
- 14584 17s. MOVER BONK
- 14653 17t. MOVER AIR STEERING
- 14707 17u. MOVER LANDING BY SPEED
- 14742 17v. MOVER OFF AN EDGE
- 14765 17w. MOVER ON A SLOPE
- 14781 17x. MOVER DOWNHILL SLIDE
- 14865 17y. MOVER TRACTION
- 14919 17z. MOVER BRACING
- 14959 19. MOVER SLIPPING GRIP
- 15004 19b. MOVER LADDERS
- 15195 19c. PLUNGE
- 15264 19d. MOVER STUMBLE
- 15344 19e. MOVER HOT GROUND
- 15410 19f. MOVER BREAKFALL
- 15444 19g. MOVER HITS BY SIDE AND WEIGHT
- 15497 19h. MOVER CLEARANCE
- 15579 19i. MOVER UNDER THE WATER
- 15684 19j. MOVER CARRYING BY WEIGHT
- 15753 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15826 19l. MOVER CROUCH SLIDE
- 15919 19m. MOVER TURNING TO FACE
- 15984 19n. MOVER FORCES
- 16087 17d. PERCEPTION
- 16152 19o. MOVER ROLLING ON
- 16203 19p. MOVER SWING DIVE
- 16236 19q. MOVER SIDLING AND SQUEEZING
- 16386 19s. MOVER COVER
- 16556 19t. MOVER BUMPING INTO PEOPLE
- 16628 19u. MOVER STARTLED, AND LOOKING BACK
- 16720 19v. MOVER KNEELING TO WORK
- 16804 19w. READING AND EXAMINING
- 16830 19x. MOVER GUARD
- 16937 19y. MOVER SETTING DOWN
- 16970 19z. MOVER A SEAT TO RIDE
- 17153 19a. MOVER AIMING
- 17286 19r. RISE INTO STRIDE
- 17321 18. BULLETS
- 17401 20. AUDIO
- 17801 21b. BACKDROPS
+  1107 1. MATH
+  1338 1b. MORE EASINGS
+  1359 1c. ADVICE
+  1420 2. PIXEL PRIMITIVES
+  1569 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1622 3. VIEWS (projections)
+  1718 4. SCREEN
+  1830 5. INPUT
+  2675 6. PIXEL FONTS
+  2854 6b. LANGUAGES
+  3141 7. LIGHTING
+  3250 8. PARTICLES
+  3366 9. RENDERER
+  3949 10. GAME
+  4729 10b. STANDARD FEATURES
+  4944 10c. BOOT
+  5096 10e. PATHS
+  5150 10i. CAMERA WINDOW AND FRAMING
+  5177 10j. PLAYERS AND SPLIT SCREEN
+  5345 10l. MORE INPUT
+  5407 11. HUMANOID RIG
+  6884 11b. HEAD TURN
+  6974 11c. ACTIONS
+  7336 11d. CARRY
+  7425 11e. REACTIONS
+  7552 11p. THE MOVES' POSES
+  7886 11f. GESTURES
+  7995 11g. THE FIRST STEP
+  8040 11h. HAND TO HAND
+  8085 11i. FEET THAT STAY PUT
+  8192 11j. CONTACTS
+  8321 11k. THE WALK'S WEIGHT
+  8396 11l. EVENTS
+  8508 11m. WHAT A BODY IS
+  8618 11n. EATING AND DRINKING
+  8645 12. BLOB RIG
+  8745 13. TILE MAP
+  9469 13c. SLOPES
+  9596 13d. GRIP
+  9613 13e. WATER WITH DEPTH
+  9644 13f. CARRY AND WIND
+  9679 13b. MATERIALS
+  9945 14. FLOW FIELD
+ 10090 15. TEXTURE HELPERS for floorTex functions
+ 10153 16. PLATFORM MAP
+ 10593 16b. PLATFORMER
+ 10818 16c. TRAVERSAL
+ 11642 16d. PLATFORMER HITS
+ 11721 16e. PLATFORMER STOMPS
+ 11776 16f. PLATFORMER TWIRL
+ 11913 16g. PLATFORMER SLIPPING GRIP
+ 11952 16h. PLATFORMER BREAKFALL
+ 12001 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12029 17. BODY
+ 12097 17b. ACTIONS
+ 12249 17c. MOVER
+ 12957 17e. MOVER ACROBATICS
+ 13123 17f. MOVER HANDS
+ 13237 17g. MOVER REACTIONS
+ 13354 17h. MOVER HITS
+ 13428 17i. MOVER SWIMMING
+ 13538 17j. MOVER LEDGES
+ 13705 17k. MOVER STOMPS
+ 13769 17l. MOVER TWIRL
+ 13827 17m. MOVER SHOVES
+ 13942 17n. MOVER SWING
+ 14086 17o. MOVER POLES
+ 14264 17p. MOVER RAILS
+ 14418 17q. MOVER ANALOG
+ 14555 17r. MOVER JUMP BY THE BUTTON
+ 14585 17s. MOVER BONK
+ 14654 17t. MOVER AIR STEERING
+ 14708 17u. MOVER LANDING BY SPEED
+ 14743 17v. MOVER OFF AN EDGE
+ 14766 17w. MOVER ON A SLOPE
+ 14782 17x. MOVER DOWNHILL SLIDE
+ 14866 17y. MOVER TRACTION
+ 14920 17z. MOVER BRACING
+ 14960 19. MOVER SLIPPING GRIP
+ 15005 19b. MOVER LADDERS
+ 15196 19c. PLUNGE
+ 15265 19d. MOVER STUMBLE
+ 15345 19e. MOVER HOT GROUND
+ 15411 19f. MOVER BREAKFALL
+ 15445 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15498 19h. MOVER CLEARANCE
+ 15580 19i. MOVER UNDER THE WATER
+ 15685 19j. MOVER CARRYING BY WEIGHT
+ 15754 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15827 19l. MOVER CROUCH SLIDE
+ 15920 19m. MOVER TURNING TO FACE
+ 15985 19n. MOVER FORCES
+ 16088 17d. PERCEPTION
+ 16153 19o. MOVER ROLLING ON
+ 16204 19p. MOVER SWING DIVE
+ 16237 19q. MOVER SIDLING AND SQUEEZING
+ 16387 19s. MOVER COVER
+ 16557 19t. MOVER BUMPING INTO PEOPLE
+ 16629 19u. MOVER STARTLED, AND LOOKING BACK
+ 16721 19v. MOVER KNEELING TO WORK
+ 16805 19w. READING AND EXAMINING
+ 16831 19x. MOVER GUARD
+ 16938 19y. MOVER SETTING DOWN
+ 16971 19z. MOVER A SEAT TO RIDE
+ 17154 19a. MOVER AIMING
+ 17287 19r. RISE INTO STRIDE
+ 17322 18. BULLETS
+ 17402 20. AUDIO
+ 17802 21b. BACKDROPS
  17959 21c. PROPS
  18096 21e. SHAPES
  18641 21g. SOLID SHAPES
@@ -1158,10 +1160,10 @@ const cssColor = s => {
 /** '#rrggbb' or '#rgb', rgb(), rgba(), hsl(), hsla(), a basic CSS name ('orange', 'navy') or an [r, g, b] array -> [r, g, b] */
 const hex = h => {
   if (Array.isArray(h)) return h.slice(0, 3);
-  let s = String(h).trim(); if (s[0] === '#') s = s.slice(1); else { const c = cssColor(s.toLowerCase()); if (c) s = c; }   // (rgb(), hsl(), a basic name)
-  if (s.length === 3 || s.length === 4) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  let s = typeof h === 'string' ? h.trim() : ''; if (s[0] === '#') s = s.slice(1); else { const c = cssColor(s.toLowerCase()); if (c) s = c; }   // (rgb(), hsl(), a basic name)
+  if (s.length === 3 || s.length === 4) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2] + (s[3] ? s[3] + s[3] : '');
   const n = parseInt(s.slice(0, 6), 16);
-  if (s.length < 6 || isNaN(n)) { warn('hex:' + h, 'color "' + h + '" is no color the engine reads ("#rrggbb", rgb(), hsl() or a basic name): drawn magenta'); return [255, 0, 255]; }
+  if (!/^([\da-f]{2}){3,4}$/i.test(s)) { warn('hex:' + h, 'color "' + h + '" is no color the engine reads ("#rrggbb", rgb(), hsl() or a basic name): drawn magenta'); return [255, 0, 255]; }
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 };
 /** [r, g, b] -> '#rrggbb' */
@@ -4245,7 +4247,7 @@ class Game {
   /** the standard features in a page (section 10b): the page set up for phones, pausing when it is hidden, the player's
    *  full-screen choice kept, a phone's first tap going full screen, the corner buttons and the menu screens */
   _standard(signal) {
-    const on = (t, type, fn, o) => t.addEventListener(type, fn, Object.assign({ signal }, o)), fs = this.fullscreen;
+    const on = (t, type, fn, o) => t.addEventListener(type, fn, Object.assign({ signal }, o));
     pageSetup(this.screen.canvas);
     on(window, 'blur', () => this._autoPause('focus'));
     on(document, 'visibilitychange', () => { if (document.hidden) this._autoPause('focus'); this.audio._background(document.hidden && !this.settings.background); });   // a hidden page sleeps its sound
@@ -4618,7 +4620,7 @@ class Game {
     if (!s) throw new Error('scene "' + name + '" does not exist. Scenes: ' + Object.keys(this.scenes).join(', '));
     const old = this.scene;
     if (old && old.exit) old.exit();
-    if (old && old._propWas !== undefined) { E.style.propSize = old._propWas; old._propWas = undefined; }
+    if (this._propWas) { E.style.propSize = this._propWas[0]; this._propWas = null; }
     this.scene = s; this.sceneName = name; this.paused = false; if (old) prune(this._timers, t => !t.keep); this.hitstop = 0;   // (timers made before the first scene live into it)
     for (const I of this._players || [this.input]) I._dropLate();   // (and the presses a hit-stop kept for the old scene)
     if (this.input) this.input._relayout();   // (a new screen: laid out for the device in use, not one a press held)
@@ -4632,7 +4634,7 @@ class Game {
     else if (!s.pausable && this.input._touchArgs && (this.input._touchScene || (old && SCENE_FIELDS.touch(old.touch)))) this.input._touchOff();   // (a title or a game over that names no buttons: those a scene named go, even ones its enter set again; buttons the game set itself from a scene that names none stay)
     if (ok('cursor')) { this.input.padCursor = s.cursor; this._sceneCursor = true; } else if (this._sceneCursor) { this.input.padCursor = false; this._sceneCursor = false; }   // (a scene's cursor ends with it)
     ok('camera');
-    if (s.propSize !== undefined) { s._propWas = E.style.propSize; E.style.propSize = s.propSize; }   // scene option: prop scale while this scene runs
+    if (s.propSize !== undefined) { this._propWas = [E.style.propSize]; E.style.propSize = s.propSize; }   // scene option: prop scale while this scene runs
     this._zoomFit(true);   // its camera: its zoom to start at, and whether the player's applies
     if (s.pausable || name === 'main') this._fsAuto = this._autoFull();   // a game starting from a tap goes full screen again
     for (const f of HOOKS.enter) f(this, old);
@@ -6236,7 +6238,6 @@ class Humanoid {
     // shaded polygon: dark shape, then a slightly inset copy shifted toward the light
     const inset = (pts, d) => { let cx = 0, cy = 0; for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= pts.length; cy /= pts.length; return pts.map(p => { const vx = p[0] - cx, vy = p[1] - cy, l = Math.hypot(vx, vy) || 1, m = Math.max(0, l - d) / l; return [cx + vx * m - .6, cy + vy * m - .6]; }); };
     const slab = (pts, c, far) => { const t = tones(c); px.poly(g, pts, far ? t.deep : t.sh); px.poly(g, inset(pts, 1.1), far ? t.sh : t.base); };
-    const W = s => (s > 0 ? 1 : -1);
     // ---- legs and boots ----
     for (const s of [-1, 1]) {
       const hip = s > 0 ? Q.hipR : Q.hipL, knee = s > 0 ? Q.kneeR : Q.kneeL, foot = s > 0 ? Q.footR : Q.footL, far = knee[2] < dC;
@@ -6619,7 +6620,7 @@ const HUMANOID_HATS = {};
 /** held poses of a game's own (state.pose: an id), by id: E.Humanoid.pose(id, (J, w, rig) => ...) adds one */
 const HUMANOID_POSES = {};
 HUMANOID_WEAPONS.sword = { length: rig => rig.o.bladeLen, rest: [.55, .35, -.75], blade: true, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, o, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Lb = o.bladeLen, Hn = Q.handR, sl = Math.hypot(bd[0], bd[1]) || 1, gx = -bd[1] / sl * 1.8, gy = bd[0] / sl * 1.8;
     const tip = Sp(hd, bd[0] * Lb, bd[1] * Lb, bd[2] * Lb), b0 = Sp(hd, bd[0] * 1.5, bd[1] * 1.5, bd[2] * 1.5), pom = Sp(hd, -bd[0] * 1.5, -bd[1] * 1.5, -bd[2] * 1.5);
@@ -6645,7 +6646,7 @@ HUMANOID_WEAPONS.sword = { length: rig => rig.o.bladeLen, rest: [.55, .35, -.75]
   }
 } };
 HUMANOID_WEAPONS.gun = { length: 5, rest: [.8, 0, -.6], blade: false, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, mz = Sp(hd, bd[0] * 5.5, bd[1] * 5.5, bd[2] * 5.5), gp = Sp(hd, -bd[0] * .6, -bd[1] * .6, -bd[2] * .6 - 1.4), m = tones(C.metal);
     ops.push({ d: Hn[2] + .03, f: () => { cap(Hn, gp, .8 * u, .7 * u, m.deep); cap(Hn, mz, .95 * u, .75 * u, m.sh); cap(Hn, mz, Math.max(.4, .95 * u - .8), Math.max(.4, .75 * u - .8), m.base, -.5, -.5); px.dot(g, mz[0], mz[1], '#ffffff'); } });
@@ -6655,13 +6656,13 @@ HUMANOID_WEAPONS.gun = { length: 5, rest: [.8, 0, -.6], blade: false, draw(w) {
   }
 } };
 HUMANOID_WEAPONS.staff = { length: 10, rest: [.3, .15, 1], blade: false, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, top = Sp(hd, bd[0] * 10, bd[1] * 10, bd[2] * 10), bot = Sp(hd, -bd[0] * 7, -bd[1] * 7, -bd[2] * 7), wt = tones(C.staff || '#8a5a32'), ot = tones(C.orb || '#7fe3ff');
     ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { cap(bot, top, .6 * u, .6 * u, wt.sh); px.line(g, bot[0] - .5, bot[1] - .5, top[0] - .5, top[1] - .5, wt.lt); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, u * 1.5), ot.sh); px.disc(g, top[0] - .6, top[1] - .6, Math.max(.6, u * 1.5 - 1), ot.base); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
   } else {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, top = Sp(hd, bd[0] * 10, bd[1] * 10, bd[2] * 10), bot = Sp(hd, -bd[0] * 7, -bd[1] * 7, -bd[2] * 7);
-    ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { px.line(g, bot[0], bot[1], top[0], top[1], C.staff || '#8a5a32', Math.max(1, Math.round(sc * .9))); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, sc * 1.4), C.orb || '#7fe3ff'); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
+    ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { px.line(g, bot[0], bot[1], top[0], top[1], C.staff || '#8a5a32', Math.max(1, Math.round(u * .9))); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, u * 1.4), C.orb || '#7fe3ff'); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
   }
 } };
 HUMANOID_HATS.cap = h => {
@@ -6670,23 +6671,23 @@ HUMANOID_HATS.cap = h => {
   px.disc(g, t[0], t[1], r * .92, c); px.line(g, b[0], b[1], b2[0], b2[1], dk, 2);
 };
 HUMANOID_HATS.band = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c } = h;
   const a = Sp(J.head, R * .6, -R * .9, R * .55), b = Sp(J.head, R * .6, R * .9, R * .55), f = Sp(J.head, R * .95, 0, R * .5), k = Sp(J.head, -R * .95, 0, R * .5), t2 = Sp(J.head, -R * 2.2, -.6, -.4), t3 = Sp(J.head, -R * 2, .6, -1.2);
   px.line(g, a[0], a[1], b[0], b[1], c, 2); px.line(g, f[0], f[1], k[0], k[1], c, 2); px.line(g, k[0], k[1], t2[0], t2[1], c); px.line(g, k[0], k[1], t3[0], t3[1], c);
 };
 HUMANOID_HATS.crown = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c } = h;
   for (const k of [-1, 0, 1]) { const p = Sp(J.head, 0, k * R * .6, R * .9), q = Sp(J.head, 0, k * R * .6, R * 1.6); px.line(g, p[0], p[1], q[0], q[1], c, 2); }
   const a = Sp(J.head, 0, -R * .8, R * .85), b = Sp(J.head, 0, R * .8, R * .85); px.line(g, a[0], a[1], b[0], b[1], c, 2);
 };
 HUMANOID_HATS.helmet = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, r, R, c } = h;
   const t = Sp(J.head, -.8, 0, .6), cr = Sp(J.head, 0, 0, R * 1.05);
   px.disc(g, t[0], t[1], r * 1.02, c); px.disc(g, cr[0], cr[1], Math.max(1, r * .28), shade(c, .35));
   const f = Sp(J.head, R * .75, 0, -.2); px.disc(g, f[0], f[1], r * .55, h.rig.C.skin);
 };
 HUMANOID_HATS.pointed = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c, dk } = h;
   const a = Sp(J.head, R * .2, -R * .95, R * .45), b = Sp(J.head, R * .2, R * .95, R * .45), f = Sp(J.head, R * .75, 0, R * .5), k = Sp(J.head, -R * .9, 0, R * .25), tip = Sp(J.head, -R * 2.3, 0, R * 1.6);
   px.poly(g, [f, k, tip], c); px.poly(g, [a, b, tip], c); px.line(g, a[0], a[1], b[0], b[1], dk); px.line(g, f[0], f[1], k[0], k[1], dk);
 };
@@ -10428,7 +10429,7 @@ class PlatformMap {
     const back = t.kind === 'back', flat = back || t.kind === 'ladder' || t.kind === 'rope' || t.kind === 'bars' || t.kind === 'deco' || st === 'spikes';
     const yf = back ? -d : flat ? 0 : d, P = (x, y, z) => r.w(x, y, z);
     const above = this.cell(cx, cz + 1), aboveT = above > 0 ? this.types[above] : null, openTop = !aboveT || (aboveT.kind !== 'solid' && aboveT.kind !== 'back' && aboveT.kind !== 'slope');
-    const col = back ? shade(side, -.38) : side, hi = shade(col, .28), lo = shade(col, -.32), line = t.line || shade(col, -.3);
+    const col = back ? shade(side, -.38) : side, hi = shade(col, .28), lo = shade(col, -.32);
     // front face as a screen rectangle (exact for yaw-0 views)
     const tl = P(x0, yf, z1), br = P(x1, yf, z0), X0 = Math.round(tl[0]), Y0 = Math.round(tl[1]), X1 = Math.round(br[0]), Y1 = Math.round(br[1]), W = X1 - X0, H = Y1 - Y0;
     if (W <= 0 || H <= 0) return;
@@ -17850,9 +17851,8 @@ class Backdrop {
     const key = l.kind + ':' + l.seed + ':' + l.color + ':' + H + ':' + l.height + ':' + (l.windows || '') + ':' + (l.snow || '');
     let c = this._bake.get(key); if (c) return c;
     const P = 512, lh = Math.max(4, Math.round(l.height * H)), cv = mkCanvas(P, lh + 2), g = ctx2d(cv), t = tones(l.color), s = l.seed;
-    const n1 = x => noise2(x * .012 + s, s * .37), n2 = x => noise2(x * .045 + s * 1.7, s), n3 = x => noise2(x * .17 + s * 3.1, s * .5);
+    const n2 = x => noise2(x * .045 + s * 1.7, s);
     const wrapN = (f, x) => lerp(f(x), f(x - P), x / P);   // make the strip tile seamlessly
-    const col = (x, top, cTop, cBody) => { px.rect(g, x, top, 1, lh + 2 - top, cBody); if (cTop) px.dot(g, x, top, cTop); };
     const k = l.kind;
     // seamless profiles: sums of sines with whole cycles per strip, ridged for mountains, smooth for hills
     const rp = rng(s * 7919 + 11), ph = Array.from({ length: 6 }, () => rp() * TAU);
@@ -19718,7 +19718,7 @@ class Wheel {
   draw(r) {
     if (!this.open) return;
     r.overlay(g => {
-      const { cx, cy, R, rd, k, n, at } = this._layout(), inp = this.input || this.game.input, bg = Array.isArray(this.bg) ? this.bg[0] : this.bg;
+      const { cx, cy, R, rd, k, at } = this._layout(), inp = this.input || this.game.input, bg = Array.isArray(this.bg) ? this.bg[0] : this.bg;
       const u = this.game.reduceMotion ? 1 : clamp((inp.clock - this._at) / .08, .4, 1), T = { align: 'center', outline: false, shadow: '#05040a', scale: k };
       px.blend(g, .55, 'normal', () => px.disc(g, cx, cy, Math.round((R + rd + 3 * k) * u), '#05040a'));   // a dark plate under it: the game goes on round it
       this.items.forEach((it, i) => {

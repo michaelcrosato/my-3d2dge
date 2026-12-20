@@ -129,8 +129,9 @@ each frame, whichever scene draws the world) }
       time, stats; set at any time (dusk, a hall that is lit): world.ambient = [sky, ground, intensity], world.sky =
       '#hex' or [top, horizon], world.sun = { intensity, color, dir } (a world that will dawn is made with sun: { intensity: 0 })
   world.ground(x, y)   the ground's height (a wall's top on a wall; bottom over a pit)
-  world.floorAt(x, y, z)   the surface a body at height z stands on or falls to (platforms too)
-  world.topH(x, y)     the top of whatever stands there (shots stop below it)
+  world.floorAt(x, y, z)   the level's surface a body at height z stands on or falls to (its { platform } tiles too)
+  world.topH(x, y)     the top of what the level has there (shots stop below it). Neither sees what you placed (a moving
+      world.platform, a crate, a solid shape): world.ray(x, y, z, 0, 0, -1, len) from above does
   world.tile(cx, cy), spec(cx, cy), solidTile(cx, cy)   the level's character, its legend entry, walls and pillars
   world.flow() -> flow: flow.to(x, y) aims it; flow.dir(x, y, out) -> the way there ([x, y], or null: go straight);
       it climbs stairs and gentle slopes and drops off ledges, never jumps
@@ -202,12 +203,12 @@ a.vy, a.vz, a.grounded, a.landed (this step), a.fell (dropped below the level), 
   false leave them to the game), 'first' (the target's eyes), 'fly', 'fixed' (camera.fixed = { x, y, z, yaw, pitch, roll, fov }: your own,
   where you put it, inside a wall too; roll as pen.at's; a camera for each room: set it from the room the hero is in)
   camera: { capture: true (a click captures the mouse in any mode; camera.takeMouse(out) -> its [dx, dy] since the last
-  call: turn your own camera), near, far (units) }; camera.target also sizes the outlines and centres the sun's shadow
+  call: turn your own camera), near, far (units; proj: 'ortho' keeps its own) }; camera.target also sizes the outlines and centres the sun's shadow
   camera.set(mode), camera.follow(actor), camera.ground(move, out) -> the stick turned to the ground,
   camera.aim(actor) -> the angle the mouse (on the floor) or right stick points from it (where the stick turns the camera, ahead), or null; camera.heading,
   camera.pose, camera.chase = { pitch, dist, fov, height, auto }, camera.first = { pitch, fov }
-  Lock-on (Zelda's targeting): camera.lock(hero, mobs, { range: 160 }) -> the one in sight (alive, in range, a clear
-  line) nearest where hero faces, or null; camera.cycle(mobs, 1 | -1) the next round the hero; camera.unlock();
+  Lock-on (Zelda's targeting): camera.lock(hero, mobs, { range: 160 }) -> the best one in sight (alive, in range, a
+  clear line), or null: the nearest, a radian off where hero faces counting as 60 units more; camera.cycle(mobs, 1 | -1) the next round the hero; camera.unlock();
   camera.lockOn. The chase and first cameras swing behind the hero to frame both, the view frames both, ground() strafes
   round it, a reticle marks it (camera.reticle: a color, false); it lets go when the target dies (alive = false), leaves
   or goes past 1.25 times the range. Turn the hero to it yourself
@@ -254,20 +255,20 @@ runs fixed steps at once; game.input.hold / tap script input. The kits expose wi
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-   277 1. SETUP
-   365 2. TEXTURES AND MATERIALS
-   507 3. LEVEL
-   884 3b. TERRAIN
-  1124 4. PARTS DRAWN BY CODE
-  1264 5. THINGS
-  1303 5b. SHAPES
-  1400 6. CHARACTERS DRAWN
-  1601 7. CAMERA
-  1831 8. ACTORS
-  1888 9. THE WORLD
-  2305 10. DRAWING
-  2788 10b. FILTERS
-  2875 11. THE ENGINE'S HANDLES
+   278 1. SETUP
+   366 2. TEXTURES AND MATERIALS
+   508 3. LEVEL
+   885 3b. TERRAIN
+  1125 4. PARTS DRAWN BY CODE
+  1265 5. THINGS
+  1304 5b. SHAPES
+  1401 6. CHARACTERS DRAWN
+  1602 7. CAMERA
+  1832 8. ACTORS
+  1891 9. THE WORLD
+  2309 10. DRAWING
+  2792 10b. FILTERS
+  2879 11. THE ENGINE'S HANDLES
 */
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
@@ -1003,7 +1004,7 @@ const _tc = new Float64Array(6), _tn = [0, 0, 1];
  *      mottle), a pool of meshes sharing one index, and the quadtree that picks which to draw ---- */
 Terrain.prototype.meshes = function (world) {
   const def = this.def, n = this.n, V = (n + 1) * (n + 1) + 4 * (n + 1), own = x => world._own(x);
-  const { attribute, positionWorld, normalWorld, texture, vec2, vec3, mix, smoothstep, float } = TSL;
+  const { attribute, positionWorld, normalWorld, texture, vec2, mix, smoothstep, float } = TSL;
   // the speckle and mottle: value noise in grey (linear filtering, mipmaps: it is seen from far off)
   const noiseTex = (w, f) => { const cv = document.createElement('canvas'); cv.width = cv.height = w; const g = cv.getContext('2d'), img = g.createImageData(w, w);
     for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const v = f(x, y) * 255, i = (y * w + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
@@ -1081,7 +1082,7 @@ Terrain.prototype._build = function (slot, L, nx, ny) {
 Terrain.prototype.drawStream = function (world, x, y, z, budget = TERRAIN_BUILDS, again = false) {
   // frame: what this frame built or showed is never taken for another node in it; pass: what the last look showed
   const frame = again ? this._frame : ++this._frame, pass = this._pass = (this._pass || 0) + 1, show = this._show || (this._show = []), queue = this._queue || (this._queue = []); show.length = 0; queue.length = 0;
-  const nodes = this._nodes, n = this.n, cs = this.cs, far = this.far, K = this.split;
+  const nodes = this._nodes, cs = this.cs, far = this.far, K = this.split;
   const ready = (L, nx, ny) => nodes.get(L + ':' + nx + ':' + ny);
   // nearest first, so what stands closest is built first
   // a node splits into its four when the camera is within K of its size; one whose four aren't all built yet stands in
@@ -1873,9 +1874,11 @@ class Actor {
   /** a new half for its capsule (its straight part), the feet kept where they are: a crouch, a slide, standing up again
    *  (check the room above first: world.ray up from its head) */
   resize(half) {
-    if (half === this.half || !this.col || !this.half) return this;
+    if (half === this.half || !this.col || this.col.shapeType() !== RAPIER.ShapeType.Capsule) return this;   // (made a ball, it stays one)
     const d = half - this.half; this.half = half; this.foot = half + this.r; this.col.setHalfHeight(half);
-    const p = this.body.translation(); this.body.setTranslation({ x: p.x, y: p.y, z: p.z + d }, true);
+    // a mob a hair to the side too: moved straight up or down on a flat floor, Rapier keeps the contact it had, the old
+    // capsule's, and lifts it off the floor by the difference (.01 out, .01 back as it stands again)
+    const p = this.body.translation(); this.body.setTranslation({ x: p.x + (this.kind === 'mob' ? Math.sign(d) * .01 : 0), y: p.y, z: p.z + d }, true);
     if (this.kind === 'hero') this.body.setNextKinematicTranslation({ x: p.x, y: p.y, z: p.z + d });
     this.world.pw.propagateModifiedBodyPositionsToColliders();
     return this;
@@ -2170,15 +2173,16 @@ class World3D {
     if (t.solid) this.setSolid(t, true);
     this.things.push(t); return t;
   }
-  /** a thing's block on (a chest) or off (open): a fixed collider of its solid size where it stands */
+  /** a thing's block on (a chest) or off (open): a fixed collider of its solid size where it stands (on again: the same) */
   setSolid(t, on) {
+    if (Array.isArray(t.solid)) t._block = t.solid;
     if (t.body) { this.pw.removeRigidBody(t.body); t.body = null; }
     if (on) {
-      const s = Array.isArray(t.solid) ? t.solid : t.kind === 'chest' ? [14, 10, 10] : [t.r * 2, t.r * 2, 12];
+      const s = t._block || (t.kind === 'chest' ? [14, 10, 10] : [t.r * 2, t.r * 2, 12]);
       t.body = this.pw.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(t.x, t.y, t.z + s[2] / 2).setRotation({ x: 0, y: 0, z: Math.sin(t.yaw / 2), w: Math.cos(t.yaw / 2) }));
       this.pw.createCollider(RAPIER.ColliderDesc.cuboid(s[0] / 2, s[1] / 2, s[2] / 2).setCollisionGroups(GROUPS.level), t.body);
     }
-    t.solid = on ? (t.solid || true) : false;
+    t.solid = on ? t._block || true : false;
     return t;
   }
   /** the things (of a kind, or any) an actor touches: within its radius plus theirs, and 20 units up or down */

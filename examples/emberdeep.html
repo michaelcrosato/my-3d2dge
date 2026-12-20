@@ -8632,10 +8632,10 @@ const cssColor = s => {
 /** '#rrggbb' or '#rgb', rgb(), rgba(), hsl(), hsla(), a basic CSS name ('orange', 'navy') or an [r, g, b] array -> [r, g, b] */
 const hex = h => {
   if (Array.isArray(h)) return h.slice(0, 3);
-  let s = String(h).trim(); if (s[0] === '#') s = s.slice(1); else { const c = cssColor(s.toLowerCase()); if (c) s = c; }   // (rgb(), hsl(), a basic name)
-  if (s.length === 3 || s.length === 4) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  let s = typeof h === 'string' ? h.trim() : ''; if (s[0] === '#') s = s.slice(1); else { const c = cssColor(s.toLowerCase()); if (c) s = c; }   // (rgb(), hsl(), a basic name)
+  if (s.length === 3 || s.length === 4) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2] + (s[3] ? s[3] + s[3] : '');
   const n = parseInt(s.slice(0, 6), 16);
-  if (s.length < 6 || isNaN(n)) { warn('hex:' + h, 'color "' + h + '" is no color the engine reads ("#rrggbb", rgb(), hsl() or a basic name): drawn magenta'); return [255, 0, 255]; }
+  if (!/^([\da-f]{2}){3,4}$/i.test(s)) { warn('hex:' + h, 'color "' + h + '" is no color the engine reads ("#rrggbb", rgb(), hsl() or a basic name): drawn magenta'); return [255, 0, 255]; }
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 };
 /** [r, g, b] -> '#rrggbb' */
@@ -11719,7 +11719,7 @@ class Game {
   /** the standard features in a page (section 10b): the page set up for phones, pausing when it is hidden, the player's
    *  full-screen choice kept, a phone's first tap going full screen, the corner buttons and the menu screens */
   _standard(signal) {
-    const on = (t, type, fn, o) => t.addEventListener(type, fn, Object.assign({ signal }, o)), fs = this.fullscreen;
+    const on = (t, type, fn, o) => t.addEventListener(type, fn, Object.assign({ signal }, o));
     pageSetup(this.screen.canvas);
     on(window, 'blur', () => this._autoPause('focus'));
     on(document, 'visibilitychange', () => { if (document.hidden) this._autoPause('focus'); this.audio._background(document.hidden && !this.settings.background); });   // a hidden page sleeps its sound
@@ -12092,7 +12092,7 @@ class Game {
     if (!s) throw new Error('scene "' + name + '" does not exist. Scenes: ' + Object.keys(this.scenes).join(', '));
     const old = this.scene;
     if (old && old.exit) old.exit();
-    if (old && old._propWas !== undefined) { E.style.propSize = old._propWas; old._propWas = undefined; }
+    if (this._propWas) { E.style.propSize = this._propWas[0]; this._propWas = null; }
     this.scene = s; this.sceneName = name; this.paused = false; if (old) prune(this._timers, t => !t.keep); this.hitstop = 0;   // (timers made before the first scene live into it)
     for (const I of this._players || [this.input]) I._dropLate();   // (and the presses a hit-stop kept for the old scene)
     if (this.input) this.input._relayout();   // (a new screen: laid out for the device in use, not one a press held)
@@ -12106,7 +12106,7 @@ class Game {
     else if (!s.pausable && this.input._touchArgs && (this.input._touchScene || (old && SCENE_FIELDS.touch(old.touch)))) this.input._touchOff();   // (a title or a game over that names no buttons: those a scene named go, even ones its enter set again; buttons the game set itself from a scene that names none stay)
     if (ok('cursor')) { this.input.padCursor = s.cursor; this._sceneCursor = true; } else if (this._sceneCursor) { this.input.padCursor = false; this._sceneCursor = false; }   // (a scene's cursor ends with it)
     ok('camera');
-    if (s.propSize !== undefined) { s._propWas = E.style.propSize; E.style.propSize = s.propSize; }   // scene option: prop scale while this scene runs
+    if (s.propSize !== undefined) { this._propWas = [E.style.propSize]; E.style.propSize = s.propSize; }   // scene option: prop scale while this scene runs
     this._zoomFit(true);   // its camera: its zoom to start at, and whether the player's applies
     if (s.pausable || name === 'main') this._fsAuto = this._autoFull();   // a game starting from a tap goes full screen again
     for (const f of HOOKS.enter) f(this, old);
@@ -13710,7 +13710,6 @@ class Humanoid {
     // shaded polygon: dark shape, then a slightly inset copy shifted toward the light
     const inset = (pts, d) => { let cx = 0, cy = 0; for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= pts.length; cy /= pts.length; return pts.map(p => { const vx = p[0] - cx, vy = p[1] - cy, l = Math.hypot(vx, vy) || 1, m = Math.max(0, l - d) / l; return [cx + vx * m - .6, cy + vy * m - .6]; }); };
     const slab = (pts, c, far) => { const t = tones(c); px.poly(g, pts, far ? t.deep : t.sh); px.poly(g, inset(pts, 1.1), far ? t.sh : t.base); };
-    const W = s => (s > 0 ? 1 : -1);
     // ---- legs and boots ----
     for (const s of [-1, 1]) {
       const hip = s > 0 ? Q.hipR : Q.hipL, knee = s > 0 ? Q.kneeR : Q.kneeL, foot = s > 0 ? Q.footR : Q.footL, far = knee[2] < dC;
@@ -14093,7 +14092,7 @@ const HUMANOID_HATS = {};
 /** held poses of a game's own (state.pose: an id), by id: E.Humanoid.pose(id, (J, w, rig) => ...) adds one */
 const HUMANOID_POSES = {};
 HUMANOID_WEAPONS.sword = { length: rig => rig.o.bladeLen, rest: [.55, .35, -.75], blade: true, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, o, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Lb = o.bladeLen, Hn = Q.handR, sl = Math.hypot(bd[0], bd[1]) || 1, gx = -bd[1] / sl * 1.8, gy = bd[0] / sl * 1.8;
     const tip = Sp(hd, bd[0] * Lb, bd[1] * Lb, bd[2] * Lb), b0 = Sp(hd, bd[0] * 1.5, bd[1] * 1.5, bd[2] * 1.5), pom = Sp(hd, -bd[0] * 1.5, -bd[1] * 1.5, -bd[2] * 1.5);
@@ -14119,7 +14118,7 @@ HUMANOID_WEAPONS.sword = { length: rig => rig.o.bladeLen, rest: [.55, .35, -.75]
   }
 } };
 HUMANOID_WEAPONS.gun = { length: 5, rest: [.8, 0, -.6], blade: false, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, mz = Sp(hd, bd[0] * 5.5, bd[1] * 5.5, bd[2] * 5.5), gp = Sp(hd, -bd[0] * .6, -bd[1] * .6, -bd[2] * .6 - 1.4), m = tones(C.metal);
     ops.push({ d: Hn[2] + .03, f: () => { cap(Hn, gp, .8 * u, .7 * u, m.deep); cap(Hn, mz, .95 * u, .75 * u, m.sh); cap(Hn, mz, Math.max(.4, .95 * u - .8), Math.max(.4, .75 * u - .8), m.base, -.5, -.5); px.dot(g, mz[0], mz[1], '#ffffff'); } });
@@ -14129,13 +14128,13 @@ HUMANOID_WEAPONS.gun = { length: 5, rest: [.8, 0, -.6], blade: false, draw(w) {
   }
 } };
 HUMANOID_WEAPONS.staff = { length: 10, rest: [.3, .15, 1], blade: false, draw(w) {
-  const { g, C, J, Q, Sp, ops, cap, o } = w, u = w.u, sc = w.u;
+  const { g, C, J, Q, Sp, ops, cap, u } = w;
   if (w.style === 'hd') {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, top = Sp(hd, bd[0] * 10, bd[1] * 10, bd[2] * 10), bot = Sp(hd, -bd[0] * 7, -bd[1] * 7, -bd[2] * 7), wt = tones(C.staff || '#8a5a32'), ot = tones(C.orb || '#7fe3ff');
     ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { cap(bot, top, .6 * u, .6 * u, wt.sh); px.line(g, bot[0] - .5, bot[1] - .5, top[0] - .5, top[1] - .5, wt.lt); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, u * 1.5), ot.sh); px.disc(g, top[0] - .6, top[1] - .6, Math.max(.6, u * 1.5 - 1), ot.base); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
   } else {
     const hd = J.handR, bd = J.bladeDir, Hn = Q.handR, top = Sp(hd, bd[0] * 10, bd[1] * 10, bd[2] * 10), bot = Sp(hd, -bd[0] * 7, -bd[1] * 7, -bd[2] * 7);
-    ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { px.line(g, bot[0], bot[1], top[0], top[1], C.staff || '#8a5a32', Math.max(1, Math.round(sc * .9))); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, sc * 1.4), C.orb || '#7fe3ff'); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
+    ops.push({ d: (Hn[2] + top[2]) / 2, f: () => { px.line(g, bot[0], bot[1], top[0], top[1], C.staff || '#8a5a32', Math.max(1, Math.round(u * .9))); px.glow(g, 1); px.disc(g, top[0], top[1], Math.max(1, u * 1.4), C.orb || '#7fe3ff'); px.dot(g, top[0] - 1, top[1] - 1, '#ffffff'); } });
   }
 } };
 HUMANOID_HATS.cap = h => {
@@ -14144,23 +14143,23 @@ HUMANOID_HATS.cap = h => {
   px.disc(g, t[0], t[1], r * .92, c); px.line(g, b[0], b[1], b2[0], b2[1], dk, 2);
 };
 HUMANOID_HATS.band = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c } = h;
   const a = Sp(J.head, R * .6, -R * .9, R * .55), b = Sp(J.head, R * .6, R * .9, R * .55), f = Sp(J.head, R * .95, 0, R * .5), k = Sp(J.head, -R * .95, 0, R * .5), t2 = Sp(J.head, -R * 2.2, -.6, -.4), t3 = Sp(J.head, -R * 2, .6, -1.2);
   px.line(g, a[0], a[1], b[0], b[1], c, 2); px.line(g, f[0], f[1], k[0], k[1], c, 2); px.line(g, k[0], k[1], t2[0], t2[1], c); px.line(g, k[0], k[1], t3[0], t3[1], c);
 };
 HUMANOID_HATS.crown = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c } = h;
   for (const k of [-1, 0, 1]) { const p = Sp(J.head, 0, k * R * .6, R * .9), q = Sp(J.head, 0, k * R * .6, R * 1.6); px.line(g, p[0], p[1], q[0], q[1], c, 2); }
   const a = Sp(J.head, 0, -R * .8, R * .85), b = Sp(J.head, 0, R * .8, R * .85); px.line(g, a[0], a[1], b[0], b[1], c, 2);
 };
 HUMANOID_HATS.helmet = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, r, R, c } = h;
   const t = Sp(J.head, -.8, 0, .6), cr = Sp(J.head, 0, 0, R * 1.05);
   px.disc(g, t[0], t[1], r * 1.02, c); px.disc(g, cr[0], cr[1], Math.max(1, r * .28), shade(c, .35));
   const f = Sp(J.head, R * .75, 0, -.2); px.disc(g, f[0], f[1], r * .55, h.rig.C.skin);
 };
 HUMANOID_HATS.pointed = h => {
-  const { g, Sp, J, r, R, c, dk } = h;
+  const { g, Sp, J, R, c, dk } = h;
   const a = Sp(J.head, R * .2, -R * .95, R * .45), b = Sp(J.head, R * .2, R * .95, R * .45), f = Sp(J.head, R * .75, 0, R * .5), k = Sp(J.head, -R * .9, 0, R * .25), tip = Sp(J.head, -R * 2.3, 0, R * 1.6);
   px.poly(g, [f, k, tip], c); px.poly(g, [a, b, tip], c); px.line(g, a[0], a[1], b[0], b[1], dk); px.line(g, f[0], f[1], k[0], k[1], dk);
 };
@@ -17902,7 +17901,7 @@ class PlatformMap {
     const back = t.kind === 'back', flat = back || t.kind === 'ladder' || t.kind === 'rope' || t.kind === 'bars' || t.kind === 'deco' || st === 'spikes';
     const yf = back ? -d : flat ? 0 : d, P = (x, y, z) => r.w(x, y, z);
     const above = this.cell(cx, cz + 1), aboveT = above > 0 ? this.types[above] : null, openTop = !aboveT || (aboveT.kind !== 'solid' && aboveT.kind !== 'back' && aboveT.kind !== 'slope');
-    const col = back ? shade(side, -.38) : side, hi = shade(col, .28), lo = shade(col, -.32), line = t.line || shade(col, -.3);
+    const col = back ? shade(side, -.38) : side, hi = shade(col, .28), lo = shade(col, -.32);
     // front face as a screen rectangle (exact for yaw-0 views)
     const tl = P(x0, yf, z1), br = P(x1, yf, z0), X0 = Math.round(tl[0]), Y0 = Math.round(tl[1]), X1 = Math.round(br[0]), Y1 = Math.round(br[1]), W = X1 - X0, H = Y1 - Y0;
     if (W <= 0 || H <= 0) return;
@@ -25324,9 +25323,8 @@ class Backdrop {
     const key = l.kind + ':' + l.seed + ':' + l.color + ':' + H + ':' + l.height + ':' + (l.windows || '') + ':' + (l.snow || '');
     let c = this._bake.get(key); if (c) return c;
     const P = 512, lh = Math.max(4, Math.round(l.height * H)), cv = mkCanvas(P, lh + 2), g = ctx2d(cv), t = tones(l.color), s = l.seed;
-    const n1 = x => noise2(x * .012 + s, s * .37), n2 = x => noise2(x * .045 + s * 1.7, s), n3 = x => noise2(x * .17 + s * 3.1, s * .5);
+    const n2 = x => noise2(x * .045 + s * 1.7, s);
     const wrapN = (f, x) => lerp(f(x), f(x - P), x / P);   // make the strip tile seamlessly
-    const col = (x, top, cTop, cBody) => { px.rect(g, x, top, 1, lh + 2 - top, cBody); if (cTop) px.dot(g, x, top, cTop); };
     const k = l.kind;
     // seamless profiles: sums of sines with whole cycles per strip, ridged for mountains, smooth for hills
     const rp = rng(s * 7919 + 11), ph = Array.from({ length: 6 }, () => rp() * TAU);
@@ -27192,7 +27190,7 @@ class Wheel {
   draw(r) {
     if (!this.open) return;
     r.overlay(g => {
-      const { cx, cy, R, rd, k, n, at } = this._layout(), inp = this.input || this.game.input, bg = Array.isArray(this.bg) ? this.bg[0] : this.bg;
+      const { cx, cy, R, rd, k, at } = this._layout(), inp = this.input || this.game.input, bg = Array.isArray(this.bg) ? this.bg[0] : this.bg;
       const u = this.game.reduceMotion ? 1 : clamp((inp.clock - this._at) / .08, .4, 1), T = { align: 'center', outline: false, shadow: '#05040a', scale: k };
       px.blend(g, .55, 'normal', () => px.disc(g, cx, cy, Math.round((R + rd + 3 * k) * u), '#05040a'));   // a dark plate under it: the game goes on round it
       this.items.forEach((it, i) => {
@@ -33890,8 +33888,7 @@ function def(kind,id,spec){if(!REG[kind])throw new Error('EMBERDEEP: unknown reg
 if(REG[kind][id])E.warn("ed:dup:"+kind+id,"EMBERDEEP: "+kind+' "'+id+'" registered twice (the last one wins)')
 spec.id=id
 REG[kind][id]=spec
-return spec}const reg=(kind,id)=>REG[kind][id]||null
-const BUS={L:{},on(ev,fn,scope="global"){(this.L[ev]||(this.L[ev]=[])).push({fn:fn,scope:scope})
+return spec}const BUS={L:{},on(ev,fn,scope="global"){(this.L[ev]||(this.L[ev]=[])).push({fn:fn,scope:scope})
 return fn},off(ev,fn){const l=this.L[ev]
 if(l)this.L[ev]=l.filter(x=>x.fn!==fn)},emit(ev,d){const l=this.L[ev]
 if(!l)return d
@@ -36018,7 +36015,7 @@ add(F[2]+.02,()=>{for(const[df,dr]of[[3,-1.5],[3.7,0],[3,1.5]]){const tq=S(V.add
 px.line(g,F[0],F[1],tq[0],tq[1],LN,W1+2*O)}for(const[df,dr]of[[3,-1.5],[3.7,0],[3,1.5]]){const tq=S(V.add(ft,[df,sd*dr*.9,-.4]))
 px.line(g,F[0],F[1],tq[0],tq[1],bn.base,W1)
 px.dot(g,tq[0],tq[1],bn.hi)}const sp=S(V.add(hk,[-1.8,0,-.4]))
-px.line(g,H[0],H[1],sp[0],sp[1],bn.sh,W1)},wet)}const hipC=J.hipC,shC=J.shC,A0=S(hipC)
+px.line(g,H[0],H[1],sp[0],sp[1],bn.sh,W1)},wet)}const hipC=J.hipC,shC=J.shC
 cap(V.add(hipC,[-1.8,0,-.5]),V.add(hipC,[.9,0,.5]),3.2,3.5,un)
 const ripe=this.ripe
 for(let i=0;i<DAN_SACS;i++){const sd=i%2?1:-1,j=i>>1,c=V.add(hipC,[-1.2+j*1.5,sd*(4.4+(j===1?.9:0)),-1.6+(j===1?1.4:0)-j*.3])
@@ -40265,7 +40262,6 @@ this.rig.codexStroke=this.t<wind?-this.t/wind*.5:Math.max(0,1-(this.t-wind)/reco
 if(!this.fired&&this.t>=wind){this.fired=true
 const empowered=ctx.id!=="cx_quill"&&h.manuscript>=3
 if(empowered){h.manuscript=0
-h.illuminatedT=1
 cxBurst(h.x,h.y,22,CX.gold)}fire(empowered?1.5:1,empowered)
 sfx(pose==="quill"?"cx_write":"cx_seal",{vol:.6})}this.free=this.fired&&this.t>wind+recovery*.55
 return this.t<wind+recovery}}}function cxQuill(h,ctx,a,scale=1,options={}){const p=h.rig.hand("R")
@@ -40862,7 +40858,6 @@ return false}}return true}function MON_raise(kind,x,y,owner){const id=REG.archet
 if(!s)return null
 s.ai.aware=true
 s.MON_rise={t:0,dur:1.6}
-s.MON_owner=owner||null
 s.xp*=.5
 s.noLoot=Math.random()<.75
 s.cool=.6
@@ -41486,7 +41481,7 @@ if(s){MON_blinkStart(m,s[0],s[1],{color:"#ff6a3a",out:.12,in:.2})
 m.ai.blinkCd=3.5}}},post(m,r){const c=m.alive&&m.ai.cast
 if(!c)return
 const u=clamp(c.t/.6,0,1),e=EL(m.el==="phys"?"fire":m.el),z=m.z+(16+4*u)*m.scale
-r.queue(m.x,m.y,z,g=>{const[x,y]=r.w(m.x,m.y,z),zm=r.view.zoom||1,s=(1+u*1.4)*zm,fl=Math.sin(game.time*40)*.4
+r.queue(m.x,m.y,z,g=>{const[x,y]=r.w(m.x,m.y,z),zm=r.view.zoom||1,fl=Math.sin(game.time*40)*.4
 px.glow(g,1)
 r.glowDisc(g,x,y,(3+2.5*u)*zm,e.glow,.45)
 px.disc(g,x,y,(.9+.9*u)*zm+fl,e.color)
@@ -42096,10 +42091,9 @@ px.glow(G,1)
 px.disc(G,q[0],q[1],rr,this.dead?T.base.deep:C.eye)
 if(big&&rr>.8)px.dot(G,q[0]-.5,q[1]-.6,"#ffffff")
 glow.push([q[3][0],q[3][1],q[3][2],rr])}})
-const fo=W.fang,fangs=[]
+const fo=W.fang
 for(const s of[-1,1]){const c0=Bp(2.2*cS+2.5*cS,s*.8*cS,-.7*cS),c1=Bp(2.2*cS+3.4*cS+fo*.5,s*(.7+fo*.5)*cS,-2*cS+fo*.6)
 const tip=Bp(2.2*cS+3.6*cS+fo*1.6,s*(.15+fo*1.7)*cS,-2.7*cS+fo*1.2),mid=[(c0[0]+tip[0])/2,(c0[1]+tip[1])/2,(c0[2]+tip[2])/2]
-fangs.push(tip)
 push(mid,()=>{const G=g0(),A0=P(c0),B0=P(c1),Tp=P(tip)
 BST_limb(G,A0,B0,Math.max(.6,.72*sc),Math.max(.55,.6*sc),T.base,false,ol)
 px.line(G,B0[0],B0[1],Tp[0],Tp[1],T.fang.base,Math.max(1,Math.round(sc*.4)))
@@ -42107,8 +42101,7 @@ px.dot(G,Tp[0],Tp[1],T.fang.deep)})
 if(o.palps){const p0=Bp(2.2*cS+2.2*cS,s*1.5*cS,-.4*cS),tw=Math.sin(this.t*6+s*1.7)*.8+W.rear*2,p1=Bp(2.2*cS+4*cS,s*2.3*cS,.6+tw),p2=Bp(2.2*cS+5.6*cS,s*2.1*cS,-1.6*cS+tw*.6+W.rear*2-(1-W.rear)*1.2)
 push(p1,()=>{const G=g0(),A0=P(p0),B0=P(p1),C0=P(p2)
 BST_limb(G,A0,B0,Math.max(.5,.45*sc),Math.max(.5,.4*sc),T.leg,false,ol)
-BST_limb(G,B0,C0,Math.max(.5,.4*sc),Math.max(.5,.45*sc),T.leg,false,ol)})}}this.fangTips=fangs
-let gg=g
+BST_limb(G,B0,C0,Math.max(.5,.4*sc),Math.max(.5,.45*sc),T.leg,false,ol)})}}let gg=g
 function g0(){return gg}if(!Q){ops.sort((a,b)=>a.d-b.d)
 for(const op of ops)op.f()
 return}for(const op of ops)Q.r.queue(rx+op.ax,ry+op.ay,Math.max(0,op.az),G=>{gg=G
@@ -44917,7 +44910,7 @@ else{c.metal=E.mix(c.metal||"#dce8f1",G.c,.5)
 c.metalDk=E.mix(c.metalDk||"#7f93ab",E.shade(G.c,-.45),.5)
 c.hilt=E.mix(c.hilt||"#e8b04e",G.c,.35)}}else if(it.slot==="helm"){if(lk.hat)lk.hat=Object.assign({},lk.hat,{color:E.mix(lk.hat.color,G.c,lk.hat.style==="cap"?.25:.32)})}else if(it.slot==="chest"||it.slot==="cloak"){c.trim=c.trim?E.mix(c.trim,G.c,.5):G.c
 if(lk.armor)c.metal=E.mix(c.metal||"#b9c1cf",G.c,.4)}else if(base.gems)it.gem=G.c
-else if(base.lookKey&&c[base.lookKey])c[base.lookKey]=E.mix(c[base.lookKey],G.c,METAL.includes(c[base.lookKey])?.45:.2)}const WPN=["weapon"],ARM=ARMOR_SLOTS,JWL=JEWEL_SLOTS,ANY=SLOTS.filter(s=>s!=="ring2")
+else if(base.lookKey&&c[base.lookKey])c[base.lookKey]=E.mix(c[base.lookKey],G.c,METAL.includes(c[base.lookKey])?.45:.2)}const WPN=["weapon"],ARM=ARMOR_SLOTS,JWL=JEWEL_SLOTS
 const TIER_NAMES=id=>[1,2,3,4,5].map(i=>TX("item.affix."+id+".name_"+i))
 const AF=(id,stat,kind,slots,v,o={})=>def("itemAffixes",id,Object.assign({stat:stat,kind:kind,slots:slots,v:v,names:TIER_NAMES(id),scale:"pct",weight:10,minIlvl:1},o))
 AF("sharp","dmgFlat","prefix",WPN,[2,5],{scale:"flat",weight:14})
@@ -50514,7 +50507,7 @@ bx(-4,-3,5,4,3,7.5,ir.sh,ir.deep)
 bx(-2.4,-1.8,7.5,2.4,1.8,11,ir.sh,ir.deep)
 bx(-7,-1.6,12.5,-5.5,1.6,15,ir.lt,ir.sh)
 bx(-5.5,-2.6,11,5,2.6,15,ir.lt,ir.base)
-const h0=r.w(t.x+5*A[0],t.y+5*A[1],15),h1=r.w(t.x+10.5*A[0],t.y+10.5*A[1],14.2),h2=r.w(t.x+5*A[0],t.y+5*A[1],11.5),hs=r.w(t.x+5*A[0]+2.6*B[0],t.y+5*A[1]+2.6*B[1],15),hn=r.w(t.x+5*A[0]-2.6*B[0],t.y+5*A[1]-2.6*B[1],15)
+const h1=r.w(t.x+10.5*A[0],t.y+10.5*A[1],14.2),h2=r.w(t.x+5*A[0],t.y+5*A[1],11.5),hs=r.w(t.x+5*A[0]+2.6*B[0],t.y+5*A[1]+2.6*B[1],15),hn=r.w(t.x+5*A[0]-2.6*B[0],t.y+5*A[1]-2.6*B[1],15)
 px.poly(g,[hn,h1,hs],ir.lt)
 px.poly(g,[hs,h1,h2],ir.base)
 px.line(g,hn[0],hn[1],h1[0],h1[1],ir.hi)})
@@ -52562,7 +52555,7 @@ glowAt(r,x,y,7*sz,9*sz,.35+.1*Math.sin(t*1.7+x),c)
 L.add(x,y,6,30*sz,.3,{color:c})}}}function candles(list,lightK=.5){const cx=list.reduce((a,p)=>a+p[0],0)/list.length,cy=list.reduce((a,p)=>a+p[1],0)/list.length
 return{kind:"candles",x:cx,y:cy,r:0,keep:true,draw(r){if(!r.visible(cx,cy,0,50,50,40))return
 const t=game.time
-for(const[x,y,h=4]of list)r.queue(x,y,0,g=>{const s=r.view.scale,[bx,by]=r.w(x,y,0),[tx,ty]=r.w(x,y,h)
+for(const[x,y,h=4]of list)r.queue(x,y,0,g=>{const s=r.view.scale,[,by]=r.w(x,y,0),[tx,ty]=r.w(x,y,h)
 px.rect(g,tx-s,ty,Math.max(2,2*s),by-ty+1,"#e8dcc0")
 px.rect(g,tx+s*.3,ty,Math.max(1,.7*s),by-ty+1,"#b8a890")
 flame(g,tx,ty,1.6*s,3.4*s,t,x*.7)})
@@ -52924,7 +52917,7 @@ return K.piece("candelabra",x,y,2.5,(r,g)=>{const s=r.view.scale,t=game.time
 K.cyl(r,g,x,y,0,1.4,3.2,"#2e2a36",{n:8,top:"#3e3a48"})
 K.cyl(r,g,x,y,1.4,22,.7,"#2a2632",{n:6,top:null,bands:[8,16],band:"#4a4656"})
 K.line3(r,g,[x-4,y,22],[x+4,y,22],"#2a2632",K.zw(r))
-for(const k of[-4,0,4]){const[bx,by]=r.w(x+k,y,22+(k?0:1.5)),[tx,ty]=r.w(x+k,y,26+(k?0:1.5))
+for(const k of[-4,0,4]){const[,by]=r.w(x+k,y,22+(k?0:1.5)),[tx,ty]=r.w(x+k,y,26+(k?0:1.5))
 px.rect(g,tx-s*.8,ty,Math.max(2,1.6*s),by-ty,"#e8dcc0")
 K.flame(g,tx,ty,1.5*s,3.2*s,t,x+k)}},{light:r=>{K.glowAt(r,x,y,26,12,.9,"#ffc070")
 L.add(x,y,26,48,.55*(.92+.08*Math.sin(game.time*9+x)),{color:"#ffb060"})}})}function QTR_pot(x,y,c="#8a4a2e",leaf="#3e6e40"){const K=TOWN.kit,C=E.ramp(leaf,5,1.1),k0=Math.floor(x*3+y*7)
@@ -53016,7 +53009,7 @@ K.quad(r,g,[P(-4,-2.6,12.7),P(-.2,-2.6,12.7),P(-.2,2,10.6),P(-4,2,10.6)],"#f0e6d
 K.quad(r,g,[P(.2,-2.6,12.7),P(4,-2.6,12.7),P(4,2,10.6),P(.2,2,10.6)],"#e6dcc4")
 for(let k=0;k<3;k++)K.line3(r,g,P(-3.4,-1.6+k*1.2,12.3-k*.5),P(-1,-1.6+k*1.2,12.3-k*.5),"#6a5a50")
 K.line3(r,g,P(3,-2.4,12.8),P(1.4,-4.4,17),"#f0f0f8")
-const s=r.view.scale,[bx,by]=r.w(x+4.2,y-3.6,12.6),[tx,ty]=r.w(x+4.2,y-3.6,15.4)
+const s=r.view.scale,[,by]=r.w(x+4.2,y-3.6,12.6),[tx,ty]=r.w(x+4.2,y-3.6,15.4)
 px.rect(g,tx-s*.7,ty,Math.max(2,1.4*s),by-ty,"#e8dcc0")
 K.flame(g,tx,ty,1.3*s,2.8*s,game.time,x)},{light:r=>{K.glowAt(r,154,82,15,10,.7,"#ffc070")
 L.add(154,82,15,36,.45,{color:"#ffb060"})}}))
@@ -53431,7 +53424,7 @@ return F?Math.min(H-8,F.L.h):60},open(d){QTR_PANEL.X=d&&d.X||null},close(){QTR_P
 if(!F)return
 hot(0,0,game.W,game.H,{click:()=>UI.close("exhibit")})
 hot(x,y,w,h,{click:()=>{}})
-const Y=F.L,e=X.entry,cx=x+Y.cx
+const Y=F.L,cx=x+Y.cx
 Y.kick.forEach((l,i)=>E.font.text(g,l,cx,y+Y.at.kick+i*7,"#9a90b8",{align:"center",font:"tiny",outline:false}))
 px.rect(g,x+10,y+Y.at.title-2,Y.tw,1,"#3a3050")
 if(Y.t2)E.font.text(g,Y.title[0],cx,y+Y.at.title+1,GOLD,{align:"center",scale:2,outline:false,shadow:"#05040a"})
@@ -53764,18 +53757,7 @@ E.ui.box(g,x,y,w,h,{bg:o.disabled?"#242030":lit?E.shade(c,.25):c,border:lit?GOLD
 const f=E.font.width(label)>w-4&&E.font.width(label,{font:"tiny"})<=w-4?{font:"tiny"}:{}
 E.font.text(g,label,x+w/2,UI_ty(y,h,f),o.disabled?"#6a6488":lit?"#fff6d8":"#e8e0f8",Object.assign({align:"center",outline:false,shadow:"#05040a"},f))
 void m
-return over}function slider(g,x,y,w,v,lo,hi,step,onChange,o={}){const m=UI.mouse,u=clamp((v-lo)/(hi-lo),0,1),setAt=mx=>{const q=clamp((mx-x)/w,0,1),nv=Math.round((lo+q*(hi-lo))/step)*step
-if(Math.abs(nv-v)>1e-9){v=+nv.toFixed(4)
-onChange(v)
-sfx("select",{vol:.3})}}
-const over=hot(x-3,y-3,w+6,10,{drag:setAt,tip:o.tip})
-px.rect(g,x,y+1,w,3,"#0c0818")
-px.rect(g,x+1,y+2,Math.round((w-2)*u),1,o.color||GOLD)
-if(o.mark!==undefined){const mx=x+Math.round((o.mark-lo)/(hi-lo)*w)
-px.rect(g,mx,y-1,1,7,"#6a5a88")}const kx=x+Math.round(u*w)
-px.rect(g,kx-2,y-1,5,7,over||o.focus?"#fff6d8":"#c8b8e8")
-px.rect(g,kx-1,y,3,5,o.color||GOLD)
-void m}function tipBox(g,lines,x,y,o={}){if(!lines||!lines.length)return
+return over}function tipBox(g,lines,x,y,o={}){if(!lines||!lines.length)return
 lines=lines.flatMap(l=>{if(!l.t||l.t.indexOf("{")<0)return[l]
 const t=keyText(l.t)
 return t?[Object.assign({},l,{t:t})]:[]})
@@ -55320,7 +55302,7 @@ for(const[id,name]of MENU_TABS){const list=MENU_SET.filter(it=>it.page===id&&(!i
 if(!list.length)continue
 formElement("h3",name,el)
 menuSettings(el,list)
-n+=list.length}for(const[k,label,about]of DIFF_ROWS)if((label+" "+about+" "+menuTabName("difficulty")).toLowerCase().includes(q)){formElement("h3",menuTabName("difficulty"),el)
+n+=list.length}for(const[,label,about]of DIFF_ROWS)if((label+" "+about+" "+menuTabName("difficulty")).toLowerCase().includes(q)){formElement("h3",menuTabName("difficulty"),el)
 formButton(el,label+" →",()=>menuGo("difficulty"))
 n++
 break}n+=devSearch(el,q)
@@ -55836,7 +55818,7 @@ const PTY_right=()=>Math.max(PTY_plateW,PTY.wide)+8
 function PTY_platesTop(f){const n=ED.heroes.length-1
 return n>0?f.H-48-n*(PTY_plateH()+4):f.H}function PTY_clearOf(c,w){if(c.half||c.view||ED.heroes.length<2||c.over>c.H-52)return c.mid
 return Math.max(c.mid,Math.min(PTY_right()+w/2,c.W-3-w/2))}function PTY_beside(c,w,y){if(c.half||c.view||ED.heroes.length<2||y>=c.H-52||c.mid-w/2>=PTY_right())return c.mid
-return Math.max(c.mid,Math.min(PTY_right()+w/2,c.W-3-w/2))}function PTY_plate(g,x,y,hh,h){const c=seatColor(h),f=UI_tf({outline:false}),up=UI_up(f),name=seatName(h),lv=CAPS(TX("hud.lv",{level:NUM(h.level)})),tv=!f.font,ny=y+(tv?2:3)-UI_nm(name)
+return Math.max(c.mid,Math.min(PTY_right()+w/2,c.W-3-w/2))}function PTY_plate(g,x,y,hh,h){const c=seatColor(h),f=UI_tf({outline:false}),name=seatName(h),lv=CAPS(TX("hud.lv",{level:NUM(h.level)})),tv=!f.font,ny=y+(tv?2:3)-UI_nm(name)
 const col=Math.max(E.font.width(name)+5,E.font.width(lv,f))+5,w=Math.max(PTY_plateW,col+78),ix=x+col+4,by=y+hh-9,down=h.dead||!h.alive
 px.blend(g,.82,"normal",()=>px.rect(g,x,y,w,hh,"#0c0818"))
 px.rect(g,x,y,2,hh,c)
@@ -62440,7 +62422,7 @@ h.x=x
 h.y=y
 h.vx=h.vy=0
 game.cam.snap=true}}
-window.__ed={PG:PG,TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,galItems:galItems,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame,panel:hubPanel,map:()=>HUD_map(game.W-UI.frame.l-UI.frame.r)},net:netTools,SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
+window.__ed={PG:PG,TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame,panel:hubPanel,map:()=>HUD_map(game.W-UI.frame.l-UI.frame.r)},net:netTools,SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
 if(h&&h.alive)killUnit(h,{src:null,amount:h.hp,el:"phys",tags:["test"]})
 return!!h},go:depth=>descend(depth),end:()=>PTY_end(),list:()=>ED.heroes.map((h,k)=>({seat:k,character:h.character,bot:!!h.bot,alive:!!h.alive,dead:!!h.dead,hp:Math.round(h.hp),maxHp:Math.round(h.maxHp),level:h.level,x:Math.round(h.x),y:Math.round(h.y),kills:h.kills||0,gold:h.gold,bag:h.bag.length})),target:m=>AI.target(m),mark:m=>AI.mark(m),standing:standing,nearestHero:nearestHero,heroInput:heroInput,heroKeys:heroKeys,isHero:isHero,heroOf:heroOf,promptOf:promptOf,UI_hero:UI_hero,UI_in:UI_in,stats:PTY.stats,raise:k=>PTY_raise(ED.heroes[k],standing()[0]),down:PTY_down,box:()=>PTY_box(standing().map(h=>[h.x,h.y])),room:PTY_room,huds:()=>HUD_heroes(game.r).length,plates:()=>PTY.plates.map(p=>({x:p.x,y:p.y,color:seatColor(p.h),faded:p.over})),seatName:seatName,seatColor:seatColor,makeInput:makeBotInput,dropFor:dropFor,chest:(x,y)=>BOS_chestDrop(x,y,{}),leave:retry=>RUN_leave(retry),split:on=>{PTY.view=on===false?"same":"split"
 PTY_camera()
