@@ -26,6 +26,8 @@
 
 - **Let GitHub hold the gate:** a green `tests` job is what a pull request needs to merge (`CLAUDE.md`), by rule only.
   Settings, Branches, main, "Require status checks", `tests` makes GitHub refuse a merge without it.
+- **IY's 19 old branches** (`moves-iy-*`, all but `moves-iy-h3-drink`): their pull requests were closed and their work
+  merged in others; each one's last commit is in a merged pull request (checked 2026-12-19). Delete them, or say the word.
 
 ## 52in1
 
