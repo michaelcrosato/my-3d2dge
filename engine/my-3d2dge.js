@@ -801,8 +801,8 @@ class Screen {
  *    copied whole every time. In a fight that was most of a frame, and as much again in the browser's own process. So the frame
  *    (game.screen.ctx, r.ctx, the g a draw is handed) and the renderer's own pictures are drawn by the code below, into an
  *    Int32Array, and the browser is handed one finished picture a frame. A game draws on them as on any 2D context:
- *      - drawn here: fillRect and clearRect (an edge between two pixels covers a part of one, as on a canvas), drawImage (any
- *        picture; scaled to whole pixels, turned over), putImageData, getImageData, globalAlpha, save, restore, translate, scale, a
+ *      - drawn here: fillRect (an edge between two pixels covers a part of one, as on a canvas), clearRect (whole pixels, as Chromium's
+ *        does), drawImage (any picture; scaled to whole pixels, turned over), putImageData, getImageData, globalAlpha, save, restore, translate, scale, a
  *        clip of one rectangle on whole pixels, and the blends source-over, lighter, source-in, source-atop, destination-in,
  *        destination-out, multiply, screen, difference and overlay
  *      - the rest (paths, strokes, text, gradients, patterns, shadows, filters, turns, other clips and blends) is the browser's:
@@ -3073,7 +3073,7 @@ class Renderer {
     let K = keep && keep.get(o.key);
     if (K && (this._frameNo === K.n || (this._frameNo - K.n < o.every && (this._frameNo + K.turn) % o.every))) {   // its kept image, where it stands now (turn: not all of a crowd's on the same frame)
       const [sx, sy] = this.w(x, y, z); g.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
-      const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(K.cv, 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; return;
+      const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; return;
     }
     const aG = this._aG, bb = this._bb, P = this._R;
     if (this._mem) aG._fresh(); aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;
@@ -3115,7 +3115,7 @@ class Renderer {
     else { put(1); if (rim) { T.globalAlpha = ta * this.rimAlpha; put(2); } }
     T.globalAlpha = 1;
     }
-    if (keep) { g.globalAlpha = al; g.drawImage(K.cv, 0, 0, K.w, K.h, bx + K.x0, by + K.y0, K.w, K.h); g.globalAlpha = 1; }
+    if (keep) { g.globalAlpha = al; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, bx + K.x0, by + K.y0, K.w, K.h); g.globalAlpha = 1; }
     if (o.ghost) {
       const gp = this._ghostPool[this._ghostIdx++ % this._ghostPool.length];
       gp.g.clearRect(0, 0, AS, AS); this._tint(gp.g, this._aCv, o.ghost.color || '#62d8ff', R);

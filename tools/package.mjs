@@ -111,7 +111,7 @@ if (DEST === HANDIN && !CHECK) stop('examples/PACKAGE is the hand-in, which only
 for (const G of GAMES) {
   const f = join(root, G.from);
   if (!existsSync(f)) stop(`${G.from} is not built: run node tools/build.mjs`);
-  const html = readFileSync(f, 'utf8'), v = (/const E = \{ version: '([^']+)'/.exec(html) || [])[1];
+  const html = readFileSync(f, 'utf8'), v = (/const E ?= ?\{ ?version: ?['"]([^'"]+)['"]/.exec(html) || [])[1];   // (as the engine writes it, or as tools/slim.mjs does)
   if (v !== VERSION) stop(`${G.from} is the build of ${v || 'no version'}, package.json says ${VERSION}: run node tools/build.mjs`);
   if (!html.includes(PLACEHOLDER)) stop(`${G.from} carries no ${PLACEHOLDER} placeholder (stamped in the repository?): run node tools/build.mjs`);
 }
