@@ -319,3 +319,11 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   prop and the sound the game's; the walk up to the face goes on only while it gets nearer, a second at the most. Station:
   the cottage kitchen's counter, kneading dough (`#playground/yard/<hero>/new/counter`). Checks:
   `tools/moves/mover-kneel.mjs` (section 11), and part 27.
+- **C2, leaning**: [pull request 501](https://github.com/michaelcrosato/my-3d2dge/pull/501). No switch:
+  `hero.leanOn(thing, { wall, height, side, hold })`, kneeling's machinery again (`leaning` is the thing; no work is
+  counted). Its forearms on a counter's or a rail's top, the trunk bent over it from the hips till its elbows rest there,
+  the hands crossed before it (`E.ACTIONS.leanTop`); or with `wall` a shoulder against a wall, its side to it, the body
+  rolled to it, its arms folded (`leanWall`). Held until it moves: `leanOn(null)`, the stick or a jump ends it. Decided:
+  it walks up to a solid's face first, as workAt does; the shoulder is the one that was nearer; the sword goes to his
+  hip while he leans or works. Station: the cottage bedroom's sideboard and post (`#playground/yard/<hero>/new/lean`).
+  Checks: `tools/moves/mover-kneel.mjs` (section 12), and part 27.
