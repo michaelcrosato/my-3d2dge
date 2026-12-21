@@ -14879,16 +14879,16 @@ Object.assign(Mover.prototype, {
   // the step (_step's, its buttons read): true when the drag took it. The stick away from the thing backs it off with the thing; else it stands holding it
   _dgStep(dt, map, mx, my, press) {
     const T = this.dragging;
-    if (press || T.heldBy || T.draggedBy !== this || this.stun > 0 || this.downed || !this.onGround || this.action || (T instanceof Mover && !T.downed && !(T.stun > 0))) { this._dgOff(); return false; }   // (and a body dragged that gets up is let go of)
+    if (press || T.heldBy || T.draggedBy !== this || this.stun > 0 || this.downed || !this.onGround || this.action || (T instanceof Mover && ((!T.downed && !(T.stun > 0)) || T.action))) { this._dgOff(); return false; }   // (and a body dragged that gets up is let go of)
     this._dgOk = true;
     const dx = T.x - this.x, dy = T.y - this.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, ml = Math.hypot(mx, my), back = ml > .1 ? Math.max(0, -(mx * ux + my * uy) / ml) : 0, top = (this.dragSpeed === undefined ? 26 : +this.dragSpeed) * (this._su || 1) * Math.min(1, back * 1.4);   // (the way the stick is pushed, not how far: a drag is slow at the most)
     const tv = back > .2 ? top : 0, a = this.accel * dt, cv = -(this.vx * ux + this.vy * uy), nv = approach(cv, tv, a); this.vx = -ux * nv; this.vy = -uy * nv;
     this.facing = approachAng(this.facing, Math.atan2(dy, dx), this.turn * dt); this.sprinting = false; this.sprintK = 0; this.crouch = false; this._coy = this.coyote;
-    const x0 = this.x, y0 = this.y; this._fall(dt, map);
+    const x0 = this.x, y0 = this.y, z0 = this.z, vz0 = this.vz, g0 = this.onGround, undo = () => { this.x = x0; this.y = y0; this.z = z0; this.vz = vz0; this.onGround = g0; this.vx = this.vy = 0; }; this._fall(dt, map);   // (a step refused is undone whole: where it stood, and on its floor)
     const dry = map && (map._dry || map);   // (a swimmer's map has its deep water open: the drag goes by the dry one)
-    if (dry && !dry.standable(this.x, this.y, this.z, this.r || 5)) { this.x = x0; this.y = y0; this.vx = this.vy = 0; }   // (not backward into the water, nor off its floor)
+    if (dry && (!dry.standable(this.x, this.y, this.z, this.r || 5) || Math.abs(this.z - z0) > HEIGHTS.step)) undo();   // (not backward into the water, nor off its floor)
     const tx = this.x + ux * this._dgD, ty = this.y + uy * this._dgD, tr = T.r === undefined ? 5 : T.r, g = map ? map.groundAt(tx, ty, tr, (T.z || 0) + HEIGHTS.step) : T.z || 0;
-    if (dry && (!dry.standable(tx, ty, g, tr) || Math.abs(g - (T.z || 0)) > HEIGHTS.step)) { this.x = x0; this.y = y0; this.vx = this.vy = 0; }   // (it will not go where there is no floor for it, or over a step: neither does he)
+    if (dry && (!dry.standable(tx, ty, g, tr, HEIGHTS.step, T.h || 0) || Math.abs(g - (T.z || 0)) > HEIGHTS.step)) undo();   // (it will not go where there is no floor for it, or over a step: neither does he)
     else { T.x = tx; T.y = ty; T.z = g; T.vx = this.vx; T.vy = this.vy; T.vz = 0; if (typeof T.facing === 'number' && T.draggedFacing === undefined) T.draggedFacing = T.facing; }
     return true;
   },

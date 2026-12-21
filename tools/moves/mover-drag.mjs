@@ -11,7 +11,8 @@
 //   6. the same run twice
 //   7. as the review found them: backing toward a pond it stops at the water and never swims with the thing; another move
 //      that takes its step lets go, and so do a thing taken in hand, a lean and place(); let go of, the thing stays where it
-//      was left; a body dragged that gets up is let go of
+//      was left; a body dragged that gets up is let go of as it begins to; a sack wider than he is stops at a
+//      solid; backing to a raised floor's edge he stops there, still holding on
 // Usage: node tools/moves/mover-drag.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -80,8 +81,19 @@ console.log('7. as the review found them');
   const P = yard(); P.m.drag(P.sack); P.step(5); P.m.place(60, 300); P.step(5); check('place() (respawn) lets go, and the thing stays where it was', !P.m.dragging && Math.hypot(P.sack.x - 200, P.sack.y - 200) < 3, `the sack at ${f1(P.sack.x)}, ${f1(P.sack.y)}`);
   const F = yard(); F.m.drag(F.sack); F.step(60, { move: [0, 1] }); F.m.drag(null); const x0 = F.sack.x, y0 = F.sack.y; F.step(240); check('let go of, the thing stays where it was left: it does not slide on', Math.hypot(F.sack.x - x0, F.sack.y - y0) < .5, `${f1(Math.hypot(F.sack.x - x0, F.sack.y - y0))} after`);
   const G = yard(), guard = new E.Mover({ x: 200, y: 200, r: 5, facing: PI / 2 }); Object.assign(G.m, { y: 254 }); const gs = (n, c = {}) => { for (let i = 0; i < n; i++) { guard.update(DT, G.map, {}); G.m.update(DT, G.map, c); } };
-  gs(10); guard.knock({ x: 200, y: 180 }, { down: true }); for (let i = 0; i < 400 && !(guard.onGround && guard.z === 0 && Math.hypot(guard.vx, guard.vy) < 1); i++) gs(1); const took = guard.downed ? G.m.drag(guard) : false; let up = 0; for (let i = 0; i < 1200 && G.m.dragging; i++) { gs(1); if (!guard.downed && !(guard.stun > 0)) up++; }
-  check('a body dragged that gets up is let go of', !guard.downed && !G.m.dragging && up < 3, `took ${took}, ${up} steps held after it was up, downed ${!!guard.downed}`);
+  gs(10); guard.knock({ x: 200, y: 180 }, { down: true }); for (let i = 0; i < 400 && !(guard.onGround && guard.z === 0 && Math.hypot(guard.vx, guard.vy) < 1); i++) gs(1); const took = guard.downed ? G.m.drag(guard) : false; let up = 0; let hop = 0, px = guard.x, py = guard.y; for (let i = 0; i < 1200 && G.m.dragging; i++) { gs(1, { move: [0, 1] }); if (!guard.downed && !(guard.stun > 0)) up++; if (i > 5) hop = Math.max(hop, Math.hypot(guard.x - px, guard.y - py)); px = guard.x; py = guard.y; }   // (past the first steps, where the hold takes it to his hands)
+  for (let i = 0; i < 240; i++) { gs(1); hop = Math.max(hop, Math.hypot(guard.x - px, guard.y - py)); px = guard.x; py = guard.y; } const jump = hop;
+  check('a body dragged that gets up is let go of as it begins to, and gets up where it was dragged to', took && !G.m.dragging && up < 3 && !guard.downed && jump < 3, `${up} steps held after it was up, ${jump.toFixed(1)} in a step at the most`);
+}
+
+{
+  E.SHAPES.dgPillar = E.SHAPES.dgPillar || { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [10, 10, 40]]] };
+  const S = yard(); Object.assign(S.sack, { r: 10, x: 200, y: 196 }); S.map.solid('dgPillar', 213, 214, 0); S.m.drag(S.sack); let into = 0; for (let i = 0; i < 240; i++) { S.step(1, { move: [0, 1] }); const sol = S.map.solids[0], nx = Math.max(sol.x - sol.hx, Math.min(S.sack.x, sol.x + sol.hx)), ny = Math.max(sol.y - sol.hy, Math.min(S.sack.y, sol.y + sol.hy)); if (Math.hypot(S.sack.x - nx, S.sack.y - ny) < S.sack.r - .5) into++; }
+  check('a sack wider than he is stops at a solid beside his way, and so does he', into === 0, `${into} steps the sack in the solid`);
+  const rows = Array.from({ length: 30 }, (_, r) => r >= 10 && r <= 16 ? '.'.repeat(8) + 'P'.repeat(10) + '.'.repeat(22) : '.'.repeat(40)); const map = new E.TileMap({ rows, legend: { P: 1 }, types: { 1: { h: 20 } } });
+  const sack = Object.assign(new E.Body({ x: 200, y: 200, z: 20, r: 6, gravity: 700 }), { h: 10 }), m = new E.Mover({ x: 200, y: 214, z: 20, r: 5, facing: -PI / 2 }); m.groundZ = 20; for (let i = 0; i < 20; i++) { if (!sack.draggedBy) sack.update(DT, map); m.update(DT, map, {}); }
+  m.drag(sack); let lowest = 99; for (let i = 0; i < 400; i++) { if (!sack.draggedBy) sack.update(DT, map); m.update(DT, map, { move: [0, 1] }); lowest = Math.min(lowest, m.z); }
+  check('backing to the edge of a raised floor, he stops at it, still holding the sack, and stays up', !!m.dragging && lowest > 19.5 && m.onGround, `dragging ${!!m.dragging}, lowest ${lowest.toFixed(1)}`);
 }
 
 console.log('6. the same run twice');

@@ -2754,7 +2754,7 @@ Object.assign(GROUNDS.cottage, {
     if (mover.doing) return; cs.t -= dt; if (cs.t > 0) return;
     if (mover.play(cs.n % 3 === 2 ? 'drink' : 'eat', { side: -1 })) { cs.n++; cs.t = .45; }   // (a bite, a bite and a drink, over and over)
   },
-  held() { const S = onChair(); return S && mover.seating !== 'out' ? S : null; },
+  held() { if (cs.heavy && mover.dragging === cs.heavy) return cs.heavy; const S = onChair(); return S && mover.seating !== 'out' ? S : null; },   // (E1: dragging the sack, the button is its, whatever lies nearer)
   usable(out, free, full) {   // (full: his hands hold a thing: the door if a free hand or his shoulder works it, and with a light thing the chairs)
     if (cs.door.user === mover || mover.operating === cs.door) { out.push(cs.door); return; }   // (the door he is at stays the button's while his hand or his shoulder is on it)
     if (mover.dragging === cs.heavy) { out.push(cs.heavy); return; }   // (E1: dragging it, wherever he takes it, the button lets go and is nothing else's)
