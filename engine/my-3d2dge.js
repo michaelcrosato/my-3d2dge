@@ -398,50 +398,62 @@ px.dot = (g, x, y, c) => { px.col(g, c); g.fillRect(Math.round(x), Math.round(y)
 px.line = (g, x0, y0, x1, y1, c, w = 1) => {
   px.col(g, c);
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
-  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1, o = w >> 1;
-  let e = dx + dy;
+  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1, o = w >> 1, own = g._no === 0 && w === o + o + (w & 1) && w > 0 && w < 99 && g._plain();
+  let e = dx + dy, n = 0;
   for (let i = 0; i < 2000; i++) {
-    g.fillRect(x0 - o, y0 - o, w, w);
+    if (own) { if (n + 3 * w > _sp.length) n = _spans(g, n); for (let j = 0; j < w; j++, n += 3) { _sp[n] = x0 - o; _sp[n + 1] = x0 - o + w - 1; _sp[n + 2] = y0 - o + j; } }
+    else g.fillRect(x0 - o, y0 - o, w, w);
     if (x0 === x1 && y0 === y1) break;
     const e2 = 2 * e;
     if (e2 >= dy) { e += dy; x0 += sx; }
     if (e2 <= dx) { e += dx; y0 += sy; }
   }
+  if (own) _spans(g, n);
 };
 /** a filled circle */
 px.disc = (g, cx, cy, r, c) => {
   px.col(g, c); cx = Math.round(cx); cy = Math.round(cy);
-  const R = r + .35, R2 = R * R, n = Math.floor(R);
-  for (let dy = -n; dy <= n; dy++) { const hw = Math.floor(Math.sqrt(R2 - dy * dy)); g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); }
+  const R = r + .35, R2 = R * R, n = Math.floor(R), own = g._no === 0 && g._plain(); let m = 0;
+  for (let dy = -n; dy <= n; dy++) { const hw = Math.floor(Math.sqrt(R2 - dy * dy)); if (own) { if (m === _sp.length) m = _spans(g, m); _sp[m] = cx - hw; _sp[m + 1] = cx + hw; _sp[m + 2] = cy + dy; m += 3; } else g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); }
+  if (own) _spans(g, m);
 };
 /** a filled ellipse */
 px.ell = (g, cx, cy, rx, ry, c) => {
   px.col(g, c); cx = Math.round(cx); cy = Math.round(cy);
-  const Ry = ry + .35, n = Math.floor(Ry);
+  const Ry = ry + .35, n = Math.floor(Ry), own = g._no === 0 && g._plain(); let m = 0;
   for (let dy = -n; dy <= n; dy++) {
     const t = 1 - (dy * dy) / (Ry * Ry); if (t < 0) continue;
-    const hw = Math.floor((rx + .35) * Math.sqrt(t)); g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
+    const hw = Math.floor((rx + .35) * Math.sqrt(t)); if (own) { if (m === _sp.length) m = _spans(g, m); _sp[m] = cx - hw; _sp[m + 1] = cx + hw; _sp[m + 2] = cy + dy; m += 3; } else g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
   }
+  if (own) _spans(g, m);
 };
-// the rows of a polygon: span(from, to, y) for each stretch of each. _ed: its edges, six numbers each (a point, the way to the next, the
-// rows it crosses: from lo to before hi); _xs: a row's crossings, where there are more than two
+// rows on their way into a picture in memory (_spans, section 4b) or to who asked for them (scan): three numbers each, from x, to x (it too), y
+let _sp = new Float64Array(3 * 256), _sp2 = null;
+// the rows of a polygon from row lo to hi, into _sp: each stretch of each; returns how many numbers. _ed: its edges, six numbers each (a point, the
+// way to the next, the rows it crosses: from lo to before hi); _xs: a row's crossings, where there are more than two
 const _xs = []; let _ed = new Float64Array(6 * 32);
-function scan(pts, span) {
-  let y0 = 1e9, y1 = -1e9, m = 0; const n = pts.length; if (_ed.length < n * 6) _ed = new Float64Array(n * 6); const E = _ed;
+const _put = (s, a, b, y) => { if (s === _sp.length) { const was = _sp; _sp = new Float64Array(s * 2); _sp.set(was); } _sp[s] = a; _sp[s + 1] = b; _sp[s + 2] = y; return s + 3; };
+function rows(pts, lo, hi) {
+  let y0 = 1e9, y1 = -1e9, m = 0, s = 0; const n = pts.length; if (_ed.length < n * 6) _ed = new Float64Array(n * 6); const E = _ed;
   for (let i = 0, j = n - 1; i < n; j = i++) {
     const a = pts[i], b = pts[j], ax = a[0], ay = a[1], by = b[1]; if (ay < y0) y0 = ay; if (ay > y1) y1 = ay; if (ay === by) continue;   // (a level edge crosses no row)
     E[m] = ax; E[m + 1] = ay; E[m + 2] = b[0] - ax; E[m + 3] = by - ay; E[m + 4] = ay < by ? ay : by; E[m + 5] = ay < by ? by : ay; m += 6;
   }
-  y0 = Math.round(y0); y1 = Math.round(y1);
+  y0 = Math.max(lo, Math.round(y0)); y1 = Math.min(hi, Math.round(y1));
   for (let y = y0; y <= y1; y++) {
     let c = 0, p = 0, q = 0;
     for (let k = 0; k < m; k += 6) if (E[k + 4] <= y && y < E[k + 5]) { const x = E[k] + (y - E[k + 1]) / E[k + 3] * E[k + 2]; if (c === 0) p = x; else if (c === 1) q = x; else { if (c === 2) { _xs.length = 0; _xs.push(p, q); } _xs.push(x); } c++; }
-    if (c === 2) { const xa = Math.round(p < q ? p : q), xb = Math.round(p < q ? q : p); span(xa, xb, y); }
-    else if (c > 2) { _xs.sort((p, q) => p - q); for (let k = 0; k + 1 < _xs.length; k += 2) { const xa = Math.round(_xs[k]), xb = Math.round(_xs[k + 1]); span(xa, Math.max(xa, xb), y); } }
+    if (c === 2) { const xa = Math.round(p < q ? p : q), xb = Math.round(p < q ? q : p); s = _put(s, xa, xb, y); }
+    else if (c > 2) { _xs.sort((p, q) => p - q); for (let k = 0; k + 1 < _xs.length; k += 2) { const xa = Math.round(_xs[k]), xb = Math.round(_xs[k + 1]); s = _put(s, xa, Math.max(xa, xb), y); } }
   }
+  return s;
 }
+// span(from, to, y) for each of them (which may draw shapes of its own as it goes: they get a list of theirs)
+function scan(pts, span) { const n = rows(pts, -1e9, 1e9), S = _sp; _sp = _sp2 || new Float64Array(3 * 256); _sp2 = null; for (let i = 0; i < n; i += 3) span(S[i], S[i + 1], S[i + 2]); _sp2 = _sp; _sp = S; }
 /** a filled polygon through [[x, y], ...] */
-px.poly = (g, pts, c) => { px.col(g, c); scan(pts, (a, b, y) => g.fillRect(a, y, b - a + 1, 1)); };
+px.poly = (g, pts, c) => {
+  px.col(g, c); if (g._no === 0 && g._plain()) _spans(g, rows(pts, g._y0 - g._ty, g._y1 - g._ty - 1)); else scan(pts, (a, b, y) => g.fillRect(a, y, b - a + 1, 1));
+};
 /**
  * Translucency style. 'alpha' (default, PS1 / N64 / SNES color math): real transparency in 1/8 steps, plus blend modes.
  * 'dither' (NES, Game Boy, Genesis look): ordered-dither patterns. Set E.style.trans = 'dither' for the older look.
@@ -916,6 +928,24 @@ const _layAll = (d, W, s, sW, sx, sy, w, h, dx, dy) => { for (let y = 0; y < h; 
 const _laySolid = (d, W, c, x0, y0, x1, y1) => { const n = x1 - x0; if (n > 24) for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) d.fill(c, o, o + n); else for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) for (let i = o, j = o + n; i < j; i++) d[i] = c; };
 /* ... of a colour that lets some of what is under it through: k 256ths of that stay, rb and ga are the colour's own share (with a half, to round) */
 const _layThin = (d, W, k, rb, ga, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0, e = y * W + x1; i < e; i++) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } };
+/* the first n numbers of _sp, rows of a shape (section 2), put into g's pixels in the colour, alpha and blend in force: what fillRect does with each of
+   them, all in one go (a crowded frame has thirty thousand). Only where g._plain() says so. Returns 0, for the next to be filled from there */
+const _spans = (g, n) => {
+  const S = _sp, d = g._pix, W = g._w, X0 = g._x0, X1 = g._x1, Y0 = g._y0, Y1 = g._y1, tx = g._tx, ty = g._ty, C = g._fs, op = g._op, c = C.i, A = g._ga * C.a / 255, a = Math.round(A * 256);
+  // how a pixel takes it: 0 it is that colour, 1 some of what it was stays (_layThin's), 2 it is added (_plus), 3 it is taken away (_part)
+  const how = op === 0 ? (A === 1 ? 0 : 1) : op === 1 ? 2 : 3, k = how === 3 ? 255 - Math.round(A * 255) : 256 - a, rb = Math.imul(c & 0xff00ff, a) + 0x800080 | 0, ga = Math.imul(c >>> 8 & 0xff00ff, a) + 0x800080 | 0, p = how === 2 ? _ink1(C, a) : 0;
+  let ax = X1, ay = Y1, bx = X0, by = Y0;
+  for (let s = 0; s < n; s += 3) {
+    const y = S[s + 2] + ty; if (!(y >= Y0 && y < Y1)) continue; let l = S[s] + tx, r = S[s + 1] + tx + 1; if (l < X0) l = X0; if (r > X1) r = X1; if (!(l < r)) continue;
+    if (l < ax) ax = l; if (r > bx) bx = r; if (y < ay) ay = y; if (y >= by) by = y + 1; let i = y * W + l | 0; const e = y * W + r | 0;
+    if (how === 0) { if (e - i > 64) d.fill(c, i, e); else for (; i < e; i++) d[i] = c; }
+    else if (how === 1) { if (a !== 0) for (; i < e; i++) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } }
+    else if (how === 2) { if (p !== 0) for (; i < e; i++) d[i] = _plus(p, d[i]); }
+    else for (; i < e; i++) d[i] = k ? _part(d[i], k) : 0;
+  }
+  if (ax >= bx) return 0;
+  g._v++; if (g._bb !== null) g._grow(ax, ay, bx, by); if (how === 3 && g._solid) g._full(false); return 0;
+};
 /* what a mask m covers of d put back from another picture of it (lit), inside x0, y0, x1, y1 */
 const _putBack = (d, lit, m, W, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0, e = y * W + x1; i < e; i++) { const a = m[i] >>> 24; if (a !== 0) d[i] = a === 255 ? lit[i] : _over(_part(lit[i], a), d[i]); } };
 class Mem2D {
@@ -1041,6 +1071,8 @@ class Mem2D {
     if (this._pn === 1 && r && r.every(Number.isInteger)) { this._x0 = Math.max(this._x0, Math.min(r[0], r[2])); this._y0 = Math.max(this._y0, Math.min(r[1], r[3])); this._x1 = Math.max(this._x0, Math.min(this._x1, Math.max(r[0], r[2]))); this._y1 = Math.max(this._y0, Math.min(this._y1, Math.max(r[1], r[3]))); }
     else if (this._pn === 0) this._x1 = this._x0; else this._no |= 4;
   }
+  // true where a shape's rows may go straight into its pixels (_spans): a plain colour laid over, added or taken out, on whole pixels
+  _plain() { return this._no === 0 && !this._out && (this._op < 2 || this._op === 5) && (!this._tf || (this._sx === 1 && this._sy === 1 && (this._tx | 0) === this._tx && (this._ty | 0) === this._ty)); }
   _grow(x0, y0, x1, y1) { const B = this._bb; if (x0 < B[0]) B[0] = x0; if (y0 < B[1]) B[1] = y0; if (x1 > B[2]) B[2] = x1; if (y1 > B[3]) B[3] = y1; }
   fillRect(x, y, w, h) {
     x = +x; y = +y; w = +w; h = +h;   // (what a canvas takes as numbers: '20' too)
@@ -2132,17 +2164,19 @@ E.font = {
     x = Math.round(x); y = Math.round(y);
     let w = 0;
     const glyphs = (line, lx, ly, ox, oy, c, useGrad, main) => {   // the pixel font's letters of a line (or a run) from lx
-      let cx = 0;
+      let cx = 0, m = 0, now = null, own = false;   // (now: the colour they are in; own: their rows go straight into the pixels)
       for (const ch of line) {
         if (ch === ' ') { cx += f.space + 1; continue; }
         const g0 = this._g(f, ch); if (!g0 && LANG_DEV.ZW.test(ch)) continue;
         const gl = g0 || f.glyphs['?'], off = f.mono ? Math.floor((f.mono - gl.w) / 2) : 0, ink = main && o.glyphs !== false && PS_INK[ch];   // (a PlayStation button in its colour)
         for (const [rx, ry, rn] of gl.runs) {
-          px.col(g, ink || (useGrad ? grad[clamp(Math.floor(ry / Math.max(1, f.h) * grad.length), 0, grad.length - 1)] : c));
-          g.fillRect(lx + (cx + off + rx) * sc + ox, ly + ry * sc + oy, rn * sc, sc);
+          const X = lx + (cx + off + rx) * sc + ox, Y = ly + ry * sc + oy, k = ink || (useGrad ? grad[clamp(Math.floor(ry / Math.max(1, f.h) * grad.length), 0, grad.length - 1)] : c);
+          if (k !== now) { if (m) m = _spans(g, m); px.col(g, k); now = k; own = g._no === 0 && g._plain(); }
+          if (own) for (let j = 0; j < sc; j++) m = _put(m, X, X + rn * sc - 1, Y + j); else g.fillRect(X, Y, rn * sc, sc);
         }
         cx += (f.mono || gl.w) + 1;
       }
+      if (m) _spans(g, m);
     };
     const RS = lines.map(line => LANG_DEV.runs(has, line, f.key)), LW = lines.map((line, li) => RS[li] ? this._lw(f, line, sc, g) : this._lineW(f, line) * sc);   // (each line measured once, not once a pass)
     const draw = (ox, oy, c, useGrad, main) => {
@@ -2513,31 +2547,32 @@ Object.assign(ENGINE_LINES, {
 /* =============================================================================
  * 7. LIGHTING  per-pixel darkness with dithered bands, lights measured on the ground
  * ============================================================================= */
-const LIGHT_K = 256, LIGHT_MOST = 64;   // (the light's tables: so many slots to a light of strength 1; a light's strength is held within LIGHT_MOST either way, past all a frame can show)
-/* a row's light from x to to, between two edges of lights (Lighting.render), into Q: a depth of darkness in the top eight bits, a colour to add
-   in the rest. C: the parabolas there (how lit, then red, green, blue: three numbers each); S: the tables; faint: see there */
-const _lightSpan = (Q, x, to, C, S, faint, top) => {
-  const K = LIGHT_K, t0 = S.t0, t1 = S.t1, t2 = S.t2, t3 = S.t3, l0 = S.l0, l1 = S.l1, l2 = S.l2, l3 = S.l3, e0 = S.e0, e1 = S.e1, low = .03 * K, n = 2 * x + 1;
-  let v = K * (C[0] + x * (C[1] + x * C[2])), dv = K * (C[1] + C[2] * n), p = K * (C[3] + x * (C[4] + x * C[5])), dp = K * (C[4] + C[5] * n), q = K * (C[6] + x * (C[7] + x * C[8])), dq = K * (C[7] + C[8] * n), w = K * (C[9] + x * (C[10] + x * C[11])), dw = K * (C[10] + C[11] * n);
-  const ei = 2 * K * C[2], er = 2 * K * C[5], eg = 2 * K * C[8], eb = 2 * K * C[11];
-  if (top) for (; x < to; x++) {   // (more light than the tables hold: past their end, their last slot, which is all the light there is)
-    let a = t0[v > 0 ? (v < top ? v | 0 : top) : 0], b = t1[p > 0 ? (p < top ? p | 0 : top) : 0], c = t2[q > 0 ? (q < top ? q | 0 : top) : 0], h = t3[w > 0 ? (w < top ? w | 0 : top) : 0];
-    if (a < 0) a = v < e0[~a] ? l0[~a] : l0[-a]; if (b < 0) b = p < e1[~b] ? l1[~b] : l1[-b]; if (c < 0) c = q < e1[~c] ? l2[~c] : l2[-c]; if (h < 0) h = w < e1[~h] ? l3[~h] : l3[-h];
-    Q[x] = faint && p + q + w < low ? a : a | b | c | h; v += dv; dv += ei; p += dp; dp += er; q += dq; dq += eg; w += dw; dw += eb;
-  }
-  else for (; x < to; x++) {   // (a light below 0 takes light away: nothing is darker than 0)
-    let a = t0[v > 0 ? v | 0 : 0], b = t1[p > 0 ? p | 0 : 0], c = t2[q > 0 ? q | 0 : 0], h = t3[w > 0 ? w | 0 : 0];
-    if (a < 0) a = v < e0[~a] ? l0[~a] : l0[-a]; if (b < 0) b = p < e1[~b] ? l1[~b] : l1[-b]; if (c < 0) c = q < e1[~c] ? l2[~c] : l2[-c]; if (h < 0) h = w < e1[~h] ? l3[~h] : l3[-h];
-    Q[x] = faint && p + q + w < low ? a : a | b | c | h; v += dv; dv += ei; p += dp; dp += er; q += dq; dq += eg; w += dw; dw += eb;
+const LIGHT_MOST = 64;   // (a light's strength is held within this either way, past all a frame can show)
+/* The light over a stretch of a row, between two edges of lights (Lighting.render), is four parabolas: how lit it is, then red, green and blue. C has them,
+   three numbers each. They are added up a pixel at a time, their value, its step and its step's step, in whole numbers: T.unit to a light of strength 1,
+   T.zero under nothing at all, so that >> T.sh gives a slot of the tables. T.lay: what so much light leaves of a pixel (255ths, in the top eight bits) and the
+   darkness's own colour over it; T.warm: how much of its colour is added */
+/* ... from x to to laid on the pixels D from i on */
+const _lightLay = (D, i, x, to, C, T) => {
+  const lay = T.lay, warm = T.warm, sh = T.sh, U = T.unit, z = T.zero, n = 2 * x + 1, e = i + to - x;
+  let v = (C[0] + x * (C[1] + x * C[2])) * U + z | 0, dv = (C[1] + C[2] * n) * U | 0, r = (C[3] + x * (C[4] + x * C[5])) * U + z | 0, dr = (C[4] + C[5] * n) * U | 0, g = (C[6] + x * (C[7] + x * C[8])) * U + z | 0, dg = (C[7] + C[8] * n) * U | 0, b = (C[9] + x * (C[10] + x * C[11])) * U + z | 0, db = (C[10] + C[11] * n) * U | 0;
+  const ev = 2 * U * C[2] | 0, er = 2 * U * C[5] | 0, eg = 2 * U * C[8] | 0, eb = 2 * U * C[11] | 0;
+  for (; i < e; i++) {
+    const t = lay[v >> sh], k = t >>> 24, c = D[i]; let p = Math.imul(c & 0xff00ff, k) + 0x800080 | 0, q = (c >>> 8 & 255) * k + 128;
+    p = (p + (p >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + (t & 0xff00ff) + (warm[r >> sh] | warm[b >> sh] << 16); q = (q + (q >> 8) >> 8) + (t >>> 8 & 255) + warm[g >> sh];
+    const over = p & 0x1000100, oq = q & 256; D[i] = 0xff000000 | (p | over - (over >>> 8)) & 0xff00ff | ((q | oq - (oq >>> 8)) & 255) << 8;   // (past 255: 255)
+    v = v + dv | 0; dv = dv + ev | 0; r = r + dr | 0; dr = dr + er | 0; g = g + dg | 0; dg = dg + eg | 0; b = b + db | 0; db = db + eb | 0;
   }
 };
-/* a row of it laid on the pixels D from o on: what the darkness leaves of each, the darkness's own colour, the lights' */
-const _lightRow = (D, o, Q, x0, x1, left, rb0, g0) => {
-  for (let x = x0; x < x1; x++, o++) {
-    const z = Q[x]; if (z === 0) continue; const p = D[o], t = z >>> 24, k = left[t]; let rb = Math.imul(p & 0xff00ff, k) + 0x800080 | 0, g = (p >>> 8 & 255) * k + 128;
-    rb = (rb + (rb >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + rb0[t] + (z & 0xff00ff); g = (g + (g >> 8) >> 8) + g0[t] + (z >>> 8 & 255);
-    const over = rb & 0x1000100, og = g & 256; D[o] = 0xff000000 | (rb | over - (over >>> 8)) & 0xff00ff | ((g | og - (og >>> 8)) & 255) << 8;   // (past 255: 255)
-  }
+/* ... where no light reaches: the same t (T.lay's) from i to e */
+const _lightNone = (D, i, e, t) => {
+  const k = t >>> 24, rb = t & 0xff00ff, gg = t >>> 8 & 255; if (k === 255) return;
+  for (; i < e; i++) { const c = D[i]; let p = Math.imul(c & 0xff00ff, k) + 0x800080 | 0, q = (c >>> 8 & 255) * k + 128; p = (p + (p >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + rb; q = (q + (q >> 8) >> 8) + gg; D[i] = 0xff000000 | p | q << 8; }
+};
+/* ... kept as numbers in Q, for a frame that is the browser's: what is left of a pixel in the top eight bits, the colour to add in the rest */
+const _lightSpan = (Q, x, to, C, T) => {
+  const at = (k, x) => (C[k] + x * (C[k + 1] + x * C[k + 2])) * T.unit + T.zero >> T.sh, W = T.warm;
+  for (; x < to; x++) Q[x] = T.lay[at(0, x)] & 0xff000000 | W[at(9, x)] << 16 | W[at(6, x)] << 8 | W[at(3, x)];
 };
 class Lighting {
   /** game.lights (made by the game): canvas lighting, darkness over the frame with lights cut out of it; turn it on with
@@ -2580,16 +2615,18 @@ class Lighting {
   caster(x, y, r, top) { this._casters.push({ x, y, r, top }); }
   /** heat shimmer above a point (GPU only). width in world units, strength ~0.5..1.5 */
   heat(x, y, z, width, strength = 1) { this._heats.push({ x, y, z, w: width, s: strength }); }
-  // a curve that goes by steps, from f(0) to f(end), made to be looked up at LIGHT_K times what is asked for. t: the level (its bits moved up
-  // by each of shifts, a table each); below 0 in a slot a step falls in, which says which one (~n): lv[n] holds before it, lv[n + 1] after; at: where each step is
-  _table(f, shifts, end, size) {
-    const K = LIGHT_K, at = [], lv = [f(0)], t = new Int32Array(size); let was = lv[0], i = 0;
-    for (; i < size && i <= end * K; i++) {
-      const next = f((i + 1) / K); if (next === was) { t[i] = was; continue; }
-      let a = i / K, b = (i + 1) / K; for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (m <= a || m >= b) break; if (f(m) === was) a = m; else b = m; }
-      t[i] = ~at.length; at.push(b * K); lv.push(next); was = next;
-    }
-    t.fill(was, i); return { at: Float64Array.from(at), t: shifts.map(n => n ? t.map(v => v < 0 ? v : v << n) : t), lv: shifts.map(n => Int32Array.from(lv, v => v << n)) };
+  // the tables a frame's light is looked up in (_lightLay): PS1-style, a smooth cool darkness where light is weak, in sixteenths, then the lights' own
+  // colours added on top, in steps of 8 (they saturate: overlapping lights warm a surface, they never bleach it white). most: the most light the frame's
+  // can come to, less: the least (a light below 0 takes light away: nothing is darker than 0). Made again when they no longer reach, or what they are made of changes
+  _table(most, less) {
+    const maxA = this.darkness === undefined ? .9 : this.darkness, tint = (this.tint === undefined ? .32 : this.tint) * 255, d = this.dark, of = maxA + '|' + tint + '|' + d, was = this._T;
+    if (was && was.of === of && was.most >= most && was.less >= less) return was;
+    most = 2 ** Math.ceil(Math.log2(most)); less = less > 0 ? 2 ** Math.ceil(Math.log2(less)) : 0;
+    const K = Math.min(2048, 131072 / (most + less)), z = Math.ceil(less * K) + 64, size = Math.ceil(most * K) + z + 64, sh = Math.floor(30 - Math.log2(size)), lay = new Int32Array(size).fill(255 << 24), warm = new Uint8Array(size);   // (K slots to a light of strength 1, so a band's edge falls within a fraction of a pixel of its place; and 64 past each end, for what the sums round off)
+    const D = Array.from({ length: 17 }, (_, i) => { const a = Math.min(255, i * 16), k = a / 255; return 255 - a << 24 | Math.round(d[2] * k) << 16 | Math.round(d[1] * k) << 8 | Math.round(d[0] * k); }), dark = v => D[v >= 1 ? 0 : clamp(Math.round((1 - Math.max(0, v)) * maxA * 16), 0, 16)];
+    const colour = v => v < .0125 ? 0 : Math.min(248, Math.round((1 - Math.exp(-v)) * tint / 8) * 8), last = colour(1e9);   // (all but out, a light adds no colour: a strong tint's first step would show as its edge)
+    let k = 0; for (; k < size; k++) { const v = (k - z + .5) / K; lay[k] = dark(v); warm[k] = colour(v); if (v >= 1 && warm[k] === last) break; } warm.fill(last, k);
+    return (this._T = { of, most, less, lay, warm, sh, unit: K * 2 ** sh, zero: z * 2 ** sh, dark });
   }
   /** darken the frame by the lights (the renderer calls it after the queue, when enabled) */
   render(r) {
@@ -2600,26 +2637,16 @@ class Lighting {
     }
     if (!this._Q || this._Q.length < W) { this._Q = new Int32Array(W); this._V = new Float32Array(W); }
     // screen-space lights when there is no ground plane to measure on (side view, or side-scroller levels)
-    const view = r.view, ix = r.ix, iy = r.iy, inv = (this.screen || this._screenFrame) ? null : view.inv, ux = inv ? inv[0] : 1, uy = inv ? inv[2] : 0, A = ux * ux + uy * uy, tall = Math.hypot(view.bx, view.by), amb = this.ambient, K = LIGHT_K;
+    const view = r.view, ix = r.ix, iy = r.iy, inv = (this.screen || this._screenFrame) ? null : view.inv, ux = inv ? inv[0] : 1, uy = inv ? inv[2] : 0, A = ux * ux + uy * uy, tall = Math.hypot(view.bx, view.by), amb = this.ambient;
     // a light's falloff along a row, 1 - d^2 / r^2, is a parabola, and so is the sum of any number of them. So each row is worked out from edge
     // to edge of its lights: a value, its step and its step's step, added up a pixel at a time, however many lights there are
-    const Ls = []; let most = Math.max(1, amb); for (const L of this.list) {
+    const Ls = []; let most = Math.max(1, amb), less = Math.max(0, -amb); for (const L of this.list) {
       const lc = L.color ? hex(L.color) : [255, 236, 200], R = inv ? L.r : L.r * view.scale, s = view.p(L.x, L.y, inv ? 0 : L.z), up = inv ? R * tall : R, y0 = Math.max(0, Math.floor(s[1] - iy - up)), y1 = Math.min(H - 1, Math.ceil(s[1] - iy + up)); if (y0 > y1) continue;
-      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; const li = clamp(+L.i || 0, -LIGHT_MOST, LIGHT_MOST); most += Math.abs(li); Ls.push({ y0, y1, gx, gy, R2: R * R, k: li / (R * R), r: lc[0] / 255, g: lc[1] / 255, b: lc[2] / 255, c0: 0, c1: 0, c2: 0 });
+      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; const li = clamp(+L.i || 0, -LIGHT_MOST, LIGHT_MOST); if (li < 0) less -= li; else most += li; Ls.push({ y0, y1, gx, gy, R2: R * R, k: li / (R * R), r: lc[0] / 255, g: lc[1] / 255, b: lc[2] / 255, c0: 0, c1: 0, c2: 0 });
     }
-    // PS1-style lighting: a smooth cool darkness where light is weak, in sixteenths, then the lights' own colors added on top, in steps of 8 (they
-    // saturate: overlapping lights warm a surface, they never bleach it white). Both as tables, as far as this frame's lights reach together
-    const d = this.dark, maxA = this.darkness === undefined ? .9 : this.darkness, tint = (this.tint === undefined ? .32 : this.tint) * 255, size = Math.max(4096, 2 ** Math.ceil(Math.log2(Math.min(most, 512) * K + 2))), top = most > 512 ? size - 1 : 0, deep = v => v >= 1 ? 0 : clamp(Math.round((1 - Math.max(0, v)) * maxA * 16), 0, 16);
-    if (!this._deep || this._deep.maxA !== maxA || this._deep.t[0].length < size) this._deep = Object.assign(this._table(deep, [24], 1, size), { maxA });
-    if (!this._warm || this._warm.tint !== tint || this._warm.t[0].length < size) { const warm = v => Math.min(248, Math.round((1 - Math.exp(-v)) * tint / 8) * 8), last = warm(1e9); let end = 0; while (warm(end) !== last && end < 40) end += .25; this._warm = Object.assign(this._table(warm, [0, 8, 16], end, size), { tint }); }
-    if (!this._dk || this._dk.of !== '' + d) {   // (_dk: each depth of darkness: what it leaves of a pixel, then its own colour in that much, two channels and one; and as a pixel)
-      const S = Array.from({ length: 17 }, (_, i) => { const a = Math.min(255, i * 16), k = a / 255; return [255 - a, Math.round(d[2] * k) << 16 | Math.round(d[0] * k), Math.round(d[1] * k), a ? a << 24 | d[2] << 16 | d[1] << 8 | d[0] : 0]; }); this._dk = [0, 1, 2, 3].map(k => Int32Array.from(S, x => x[k])); this._dk.of = '' + d;
-    }
-    const P = this._deep, M = this._warm; if (!this._tables || this._tables.P !== P || this._tables.M !== M) this._tables = { P, M, t0: P.t[0], t1: M.t[0], t2: M.t[1], t3: M.t[2], l0: P.lv[0], l1: M.lv[0], l2: M.lv[1], l3: M.lv[2], e0: P.at, e1: M.at };
-    const S = this._tables, faint = M.at.length > 0 && M.at[0] < .03 * K, [left, rb0, g0a, dark] = this._dk, Q = this._Q, V = this._V, C = this._C || (this._C = new Float64Array(12));   // (faint: a colour strong enough to show where the lights are all but out: there it is left off)
+    const T = this._table(most, less), Q = this._Q, V = this._V, C = this._C || (this._C = new Float64Array(12)), none = T.dark(amb);   // (none: what is left where no light reaches)
     const vx = inv ? inv[1] : 0, vy = inv ? inv[3] : 1, edges = 2 * Ls.length + 2; if (!this._at || this._at.length < edges) { this._at = new Int32Array(edges * 2); this._who = new Int32Array(edges * 2); } const at = this._at, who = this._who;
     const ox = F ? F._tx | 0 : 0, oy = F ? F._ty | 0 : 0, X0 = F ? Math.max(0, F._x0 - ox) : 0, X1 = F ? Math.min(W, F._x1 - ox) : W, Y0 = F ? Math.max(0, F._y0 - oy) : 0, Y1 = F ? Math.min(H, F._y1 - oy) : H; if (F) F._v++;
-    const none = deep(amb) << 24;   // (where no light reaches)
     for (let y = Y0; y < Y1; y++) {
       let m = 0;   // this row's edges, in order: where, and whose (~: it ends there)
       for (let l = 0; l < Ls.length; l++) {
@@ -2637,12 +2664,11 @@ class Lighting {
         if (on === 0) { C.fill(0); C[0] = amb; }   // (none here: no rounding left over)
         const to = e < m ? at[e] : X1;
         if (!al) { for (; x < to; x++) V[x] = C[0] + x * (C[1] + x * C[2]); continue; }
-        if (on === 0) Q.fill(none, x, to); else _lightSpan(Q, x, to, C, S, faint, top);
+        if (F) { const i = (y + oy) * F._w + ox + x; if (on === 0) _lightNone(F._pix, i, i + to - x, none); else _lightLay(F._pix, i, x, to, C, T); }   // (into the frame's own pixels)
+        else if (on === 0) Q.fill(none & 0xff000000, x, to); else _lightSpan(Q, x, to, C, T);
         x = to;
       }
-      if (F && al) {   // into the frame's own pixels
-        _lightRow(F._pix, (y + oy) * F._w + ox + X0, Q, X0, X1, left, rb0, g0a);
-      } else if (al) { const u = this._u32, u2 = this._u32b; for (let x = 0, k = y * W; x < W; x++, k++) { const z = Q[x]; u[k] = dark[z >>> 24]; u2[k] = z & 0xffffff ? z | 0xff000000 : 0; } }
+      if (al) { if (F) continue; const u = this._u32, u2 = this._u32b, d = this.dark, ink = d[2] << 16 | d[1] << 8 | d[0]; for (let x = 0, k = y * W; x < W; x++, k++) { const z = Q[x], a = 255 - (z >>> 24); u[k] = a ? a << 24 | ink : 0; u2[k] = z & 0xffffff ? z | 0xff000000 : 0; } }
       else {
         const cols = this._cols, NL = this.levels.length - 1, D = F && F._pix, u = this._u32;
         for (let x = X0; x < X1; x++) {
@@ -2900,8 +2926,12 @@ class Renderer {
   /** a ring lying on the ground (radius in world units) */
   groundRing(x, y, rad, color, alpha = 1, z = 0) {
     const g = this.tgt, n = Math.max(16, Math.round(rad * this.view.scale * 5)), al = useAlpha(g), ga = g.globalAlpha; px.col(g, color);
-    if (al) g.globalAlpha = ga * qa(alpha);
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, [sx, sy] = this.w(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z), X = Math.round(sx), Y = Math.round(sy); if (al || alpha > bayer(X + this.ix, Y + this.iy)) g.fillRect(X, Y, 1, 1); }
+    if (al) g.globalAlpha = ga * qa(alpha); const own = g._no === 0 && g._plain(); let m = 0;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU, [sx, sy] = this.w(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z), X = Math.round(sx), Y = Math.round(sy); if (!al && !(alpha > bayer(X + this.ix, Y + this.iy))) continue;
+      if (own) { if (m === _sp.length) m = _spans(g, m); _sp[m] = _sp[m + 1] = X; _sp[m + 2] = Y; m += 3; } else g.fillRect(X, Y, 1, 1);
+    }
+    if (own) _spans(g, m);
     g.globalAlpha = ga;
   }
   /** a band of a ring on the ground from radius r0 to r1 and angle a0 to a1 (radians): melee telegraphs, sight cones */
