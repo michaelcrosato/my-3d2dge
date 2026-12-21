@@ -13,7 +13,7 @@ AGENTS: this header is the whole manual for the 3D side; the API card (API.md; d
 2D side (E.Game, input, rigs, moves, E.font, E.ui, E.Menu, audio). Read the code below to debug it, or to change it (it is yours to change, in any
 way you see fit): its sections start with "/* ===" and a number.
 
-## Host it (served: browsers load modules only over http; npx serve at the repository's root)
+## Host it (served: a browser takes modules from a web address only; npx serve at the repository's root)
 <script type="importmap">{ "imports": { "three": "/vendor/three-0.182.0/three.webgpu.min.js",
   "three/webgpu": "/vendor/three-0.182.0/three.webgpu.min.js", "three/tsl": "/vendor/three-0.182.0/three.tsl.min.js",
   "@dimforge/rapier3d-simd-compat": "/vendor/rapier3d-simd-compat-0.19.3/rapier.js" } }</script>
@@ -26,7 +26,9 @@ way you see fit): its sections start with "/* ===" and a number.
 Inlined into a page's own script tag instead, this file ends the page at its first closing script tag (this header has
 four): write each with a backslash before its slash, as the build's single files do. Handed on its own, this file goes
 with dist/my-3d2dge.js and vendor/'s three-0.182.0/ and rapier3d-simd-compat-0.19.3/, at the paths above (or the import
-map and the scripts pointed at where they are).
+map and the scripts pointed at where they are). Opened from a disk, that page says it has to be served. A page that opens with
+a double-click carries the libraries in itself, as text a short script makes modules of, as the 3D kits do
+(dist/kits/my-3d2dge-3d-action.html: the scripts marked data-lib and the one after them): a game made from a kit does too.
 
 ## Mental model
 - The 2D engine's units: x east, y south, z up; 16 units = 1 metre = 1 tile; speeds in units a second; angles in

@@ -10,16 +10,15 @@
 //     stays out.
 //   each page's links to the others become routes (labs.html is the home, '?'; a page's own way home is '?#<its id>',
 //     so the home can bring the player back to its place: D127, Emberdeep's quarter since D139), and its module scripts
-//     are written inert: document.write never runs a module, so the bootstrap puts each back, in its order, once the page
+//     are written inert: document.write never runs a module, so the bootstrap runs them, in their order, once the page
 //     is in
-//   a script body two pages share (the engine, in every lab) is kept once; every page, part and library sits in a
+//   a script body two pages share (the engine, in every lab; three.js and Rapier, which each 3D kit carries as text and
+//     makes modules of itself: packImportmap, tools/build.mjs) is kept once; every page and part sits in a
 //     <script type="text/plain">, with each '<' that could end it or open a comment there written as U+E000
 //   the home comes first, after the shared parts it refers to, and opens as soon as it is in, about a third of the file;
 //     every other page opens once the whole file is (D251)
 //   52in1's session client is the file's first script (<!-- @play-client -->), so 52in1 can open it for a round: its home
 //     plays it (D250)
-//   a 3D page's libraries (vendor/: three.js, Rapier) become modules made on the device (blob: addresses), named in its
-//     import map, each library's imports of the others pointed at theirs: nothing is loaded from anywhere
 // Used by tools/build.mjs (pack), tools/labs-test.mjs (prepare; and window.__play.page(id) at ?list, a page as
 // the file carries it), tools/quarter-test.mjs (pages) and tools/replay.mjs (pageFile).
 import { readFileSync, existsSync } from 'node:fs';
@@ -67,8 +66,7 @@ export const pageFile = (root, id, hash = '') => {
 };
 
 /** a page as the play file carries it: its links to the others are routes, its way home '?#<self>' (self, the page's own
- *  id: its place in the home; '?' with none), its modules inert, its import map's libraries play:/vendor/... (the
- *  bootstrap swaps each for the module it makes), and its session client left out: the file
+ *  id: its place in the home; '?' with none), its modules inert, and its session client left out: the file
  *  has one copy, its own first script (D250), whose window.AIHub is the home's too (document.write keeps the window), so
  *  52in1's tools find that one and bring it up to date, never a second packed inside (D159) */
 export function prepare(html, ids, self = '') {
@@ -80,7 +78,6 @@ export function prepare(html, ids, self = '') {
     return k && ids.includes(k[1]) ? to(k[1], tail) : m;
   });
   return scripts(link, (a, b, c) => a === '<script type="module">' ? '<script type="text/x-play-module">' + b + c
-    : a === '<script type="importmap">' ? a + b.replace(/"(\/vendor\/[^"]+)"/g, '"play:$1"') + c
     : a === '<script>' && CLIENT.test(b) ? '' : a + b + c);
 }
 
@@ -136,15 +133,6 @@ function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
     let html = page(id);
     if (html === null && home) return toList('the file has no Emberdeep');
     if (html === null) { hide.remove(); const sp = $('#e3-boot'); if (sp) sp.remove(); document.body.insertAdjacentHTML('afterbegin', '<p class="missing">This file has no page called <b></b>. Here is everything it has.</p>'); $('.missing b').textContent = id; return; }
-    if (html.includes('"play:/vendor/')) {   // a 3D page: its libraries, made here as modules, a library's imports first
-      const made = {};
-      for (const el of document.querySelectorAll('script[data-vendor]')) {
-        let src = un(el.textContent);
-        for (const [quoted, dep] of JSON.parse(el.dataset.imports)) src = src.split(quoted).join(JSON.stringify(made[dep]));
-        made[el.dataset.vendor] = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-      }
-      html = html.replace(/"play:(\/vendor\/[^"]+)"/g, (m, p) => JSON.stringify(made[p] || p));
-    }
     // the home's words (D140): the root's lines block (the quarter's lines, the list's, the engine's) and the translations
     // put beside it go into Emberdeep's page, so E.t reads them there: the root's lines merged into the page's own
     // block (its head's, D145: E.t reads the first; the page's own lines win a clash), else that block put in, and the
@@ -165,9 +153,12 @@ function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
       if (add) html = html.replace(/<\/head>/, m => add + m);
     }
     document.open(); document.write(html); document.close();
-    // document.write never runs a module: each goes back in, in its order (not async: they run one after another)
-    for (const old of document.querySelectorAll('script[type="text/x-play-module"]')) {
-      const s = document.createElement('script'); s.type = 'module'; s.async = false; s.textContent = old.textContent; old.replaceWith(s);
+    // document.write never runs a module, so the page's last one goes back in, importing the ones before it: they run in the
+    // page's order (put back side by side, Firefox runs each as it is ready: the game before the 3D engine it needs)
+    const inert = [...document.querySelectorAll('script[type="text/x-play-module"]')], last = inert.pop();
+    if (last) {
+      const s = document.createElement('script'), first = inert.map(o => 'import ' + JSON.stringify(URL.createObjectURL(new Blob([o.textContent], { type: 'text/javascript' }))) + ';');
+      s.type = 'module'; s.async = false; s.textContent = first.join('') + last.textContent; last.replaceWith(s);
     }
     if (home) watch();
   };
@@ -195,7 +186,7 @@ function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
 }
 
 /** the play file's parts: { boot } for its head; { body } for the end of its body: the data (the shared parts, the
- *  pages, the libraries). lists: the list forms of the address (list and each section's id); home: 'emberdeep' or 'list' */
+ *  pages). lists: the list forms of the address (list and each section's id); home: 'emberdeep' or 'list' */
 export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   const list = pages(root), ids = list.map(p => p[0]);
   const texts = list.map(([id, f]) => [id, prepare(read(root, f), ids, id)]);
@@ -214,20 +205,11 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   if (first) { shares(h => first.has(h)); paged(home); body += '<script>window.__play && __play.come && __play.come();</script>\n'; }
   shares(h => !first || !first.has(h));
   for (const id of marked.keys()) if (!first || id !== home) paged(id);
-  // the libraries the 3D pages' import maps name, and what each imports of the others ("./three.core.min.js"), those first
-  const libs = [], add = p => {
-    if (libs.some(l => l.path === p)) return;
-    const src = read(root, p.slice(1)), dir = p.slice(0, p.lastIndexOf('/') + 1), imports = [];
-    for (const m of src.matchAll(/(?:from|import)\s*((["'])\.\/([^"']+)\2)/g)) { add(dir + m[3]); imports.push([m[1], dir + m[3]]); }
-    libs.push({ path: p, src, imports });
-  };
-  for (const [, s] of texts) for (const m of s.matchAll(/"play:(\/vendor\/[^"]+)"/g)) add(m[1]);
-  for (const l of libs) body += `<script type="text/plain" data-vendor="${l.path}" data-imports='${JSON.stringify(l.imports).replace(/'/g, '&#39;')}'>${esc(l.src)}</script>\n`;
   const args = [ESC, MARK, lists, home, editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0]))].map(v => JSON.stringify(v)).join(', ');
   // the bootstrap sits raw in the root's head: a script's closing tag would end it there, and the head's own closing
   // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment); nor a
   // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself
   const code = `(${boot.toString()})(${args});`, bad = /<\/script|<\/head|<!--|<script\b[^>]*\bid\s*=\s*["']?game-(?:lines|translations)\b/i.exec(code);
   if (bad) throw new Error('tools/play.mjs: the bootstrap spells ' + bad[0] + ' (write it as <\\/script, a regular expression, or in two pieces)');
-  return { boot: `<script>${code}</script>`, body, pages: list, parts: shared.size, libs: libs.length };
+  return { boot: `<script>${code}</script>`, body, pages: list, parts: shared.size };
 }
