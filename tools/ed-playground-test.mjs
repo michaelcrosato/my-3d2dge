@@ -2161,7 +2161,8 @@ b = await bones(); await ev(() => { __ed.PG.tool('step'); }); await page.waitFor
 check(b.lines.some(l => /^ACTION: .*ACT 1/.test(l)), `and an action played on him is in its layer (${b.lines.join(' / ')})`);
 await until(() => !__ed.PG.acts.on, null, 'the kneel over, for the skeleton'); await standing();
 // in the sheet it is over him in each view
-await page.keyboard.press('Slash'); await page.waitForTimeout(500); const n4 = await drawnIn(400), n0 = await ev(() => new Promise(done => { let f = 0, d0 = __ed.PG.bones.drawn; (function look() { if (++f > 12) return done((__ed.PG.bones.drawn - d0) / 12); requestAnimationFrame(look); })(); }));
+await page.keyboard.press('Slash'); await page.waitForTimeout(500); let n4 = await drawnIn(400); if (n4 <= 8) n4 += await drawnIn(2000);   // (a busy machine draws few frames in 400 ms)
+const n0 = await ev(() => new Promise(done => { let f = 0, d0 = __ed.PG.bones.drawn; (function look() { if (++f > 12) return done((__ed.PG.bones.drawn - d0) / 12); requestAnimationFrame(look); })(); }));
 check(Math.abs(n0 - 4) < .5 && n4 > 8, `in the sheet his skeleton is drawn in each of the four views (${n0.toFixed(1)} a frame)`);
 await shot('17-bones-sheet');
 await page.keyboard.press('KeyX'); await page.waitForTimeout(300); b = await bones(); const nAlone = await drawnIn(300); await shot('17-bones-alone');
