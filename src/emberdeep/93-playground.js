@@ -2785,6 +2785,7 @@ Object.assign(GROUNDS.cottage, {
     if (mover.dragging === cs.heavy && Math.hypot(mover.vx, mover.vy) > 5) { cs.scrape = (cs.scrape || 0) - dt; if (cs.scrape <= 0) { cs.scrape = .35; sfx('step'); } }   // (dragged: it scrapes along)
   },
   after(dt) {
+    { const Wd = cs.ward; if (mover.seated === Wd.seat && !mover.seating) mover.hidden = Wd.leaf.at < .05 && Wd.leaf.to < .5; }   // (E2: and after his body's step too, where the seat's swing ends and says hidden: hidden only while the door is shut)
     if (mover.doing && mover.doing.name === 'opShoulder' && mover.doing.beat === 'push' && !cs.shoved) { cs.shoved = true; say(W('say.shouldered')); } else if (!mover.doing || mover.doing.name !== 'opShoulder') cs.shoved = false;   // (both arms full, his shoulder opens the door)
     const S = atTable(); if (!S || mover.seating || mover.holding) { cs.t = .7; return; }   // (the first bite a breath after he has sat down; with the jug in his hand he only sits)
     mover.idle = 0; mover.fidget = null;                                  // (he is at his meal: no stretching or looking about)
