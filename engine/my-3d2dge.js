@@ -16273,6 +16273,12 @@ Object.assign(Mover.prototype, {
  *      front    true: a seat that stands on the floor (a chair, a bench, a stool), sat on from its front: walked up to,
  *               turned from and sat back onto (WALKED TO, below), and got up from with a step forward. A number: how far
  *               before the seat's point it turns (else its solid's front, as the seat faces, and the body's radius and 1.5 past that)
+ *      lie      true: a bed, lain on: at is where its hips lie, on its top, and facing the way its feet point (toward the
+ *               bed's foot). It walks up to the bed's side nearer it, turns its back to it and sits on its edge, then
+ *               swings its legs up and round and lies down along it on its back, as a body knocked down lies (the rig's
+ *               state says down: 1, and .45 as it sits up along it); stand() or a jump gets it up the same way, sitting up
+ *               onto the edge as the get-up goes, and off it with a step forward. seatLie (.9 s) is how long either takes.
+ *               The blanket is the game's
  *      inside   true: a seat the body is inside of (a wardrobe, a crate, a barrel): walked up to from its front, as front's,
  *               in with no hop, and on it hidden (hidden is true: map.sight and E.sees see it not, and its rig's state says
  *               hidden, for the game to draw it not; a game with a door may set it false while the door stands open and true
@@ -16349,7 +16355,13 @@ Object.assign(Mover.prototype, {
   // the hands the seat it is on holds (on the reins, a wheel, the oars): 1 the left, 2 the right, 3 both, 0 none
   _seHold() { const H = this.seated && this.seated.hands; return H ? (H[0] ? 1 : 0) | (H[1] ? 2 : 0) : 0; },
   // where a seat is now: [x, y, the z of its top, the way a rider faces]
-  _seAt(S) { const p = S.on ? E.pointOn(S.on, S.at) : S.at, on = S.on; return [p[0], p[1], p[2] || 0, (on ? Math.atan2(on.s, on.c) + Math.PI / 2 : 0) + (+S.facing || 0)]; },
+  _seAt(S) { return S.lie && this.seated === S && !this._seLain && this._seLieSd ? this._seEdge(S) : this._seAt0(S); },
+  // the seat's own point and facing, [x, y, z, facing]: where a bed is lain on (lie), what is sat on of any other
+  _seAt0(S) { const p = S.on ? E.pointOn(S.on, S.at) : S.at, on = S.on; return [p[0], p[1], p[2] || 0, (on ? Math.atan2(on.s, on.c) + Math.PI / 2 : 0) + (+S.facing || 0)]; },
+  // a bed's edge on the side it came to (_seLieSd: 1, its right as it lies; -1 its left): sat on facing out, 2 in from the side of its solid
+  _seEdge(S) { const P = this._seAt0(S), f = P[3], d = this._seLieD !== undefined ? this._seLieD : this._seLieDist(S, P, this._seLieSd || 1); return [P[0] - Math.sin(f) * d, P[1] + Math.cos(f) * d, P[2], f + (d >= 0 ? 1 : -1) * Math.PI / 2]; },
+  // how far across from a bed's middle its edge is on side sd, 2 in from the side of its solid (its box seen from the floor)
+  _seLieDist(S, P, sd) { const on = S.on; if (!on || !(on.hx > 0)) return sd * 2; const fx = Math.cos(P[3]), fy = Math.sin(P[3]); let lo = Infinity, hi = -Infinity; for (const u of [-on.hx, on.hx]) for (const v of [-on.hy, on.hy]) { const qx = on.x + u * on.c - v * on.s - P[0], qy = on.y + u * on.s + v * on.c - P[1], b = qy * fx - qx * fy; lo = Math.min(lo, b); hi = Math.max(hi, b); } return sd > 0 ? hi - 2 : lo + 2; },
   // how far on or off it is, 0 to 1 (1 on the step the time is up, whatever the sum of the steps lost in the adding)
   _seUp(u) { return u >= 1 - 1e-9 ? 1 : u; },
   // a point of the seat's (its hands, its out) in the world
@@ -16362,10 +16374,19 @@ Object.assign(Mover.prototype, {
     if (!S || !S.at || this.seated || !this._seFree() || (S.rider && S.rider !== this && S.rider.seated === S) || (this.holding && !this._seRoom(S))) return false;   // (a light thing: a hand free for it)
     const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : 16 * (this._su || 1)) + (this.r || 5);
     if (Math.hypot(P[0] - this.x, P[1] - this.y) > reach || Math.abs(P[2] - this.z) > this.h) return false;
+    /** _seLieSd: the side of a bed it came to (lie: 1 or -1); _seLain: true while it lies on it, or lies down or gets up */
+    if (S.lie && this.holding) return false;   // (a bed is lain on with the hands free)
+    this._seLain = false; this._seLieSd = S.lie ? (-Math.sin(P[3]) * (this.x - P[0]) + Math.cos(P[3]) * (this.y - P[1]) >= 0 ? 1 : -1) : 0; this._seLieD = undefined;
+    if (S.lie) {   // (the side nearer it, unless there is no room to stand beside that one and there is beside the other)
+      const map = this._m && this._m._dry || this._m, r = this.r || 5, out = sd => { const d = this._seLieDist(S, P, sd), f = P[3] + sd * Math.PI / 2, e = d + sd * (r + 3.5); return [P[0] - Math.sin(P[3]) * e, P[1] + Math.cos(P[3]) * e]; }, ok = sd => { if (!map) return true; const q = out(sd); return map.standable(q[0], q[1], map.groundAt(q[0], q[1], r, P[2]), r); };
+      if (!ok(this._seLieSd) && ok(-this._seLieSd)) this._seLieSd = -this._seLieSd;
+      this._seLieD = this._seLieDist(S, P, this._seLieSd);
+    }
     /** seated: the seat it is on (sit's, section 19z), from the step it takes it until it stands beside it again; null on none */
     this.seated = S; S.rider = this;
     /** seating: with seated (section 19z), 'walk' on its way to a seat's front, 'pull' and 'push' while it takes a chair at a table out or in, 'tuckIn' and 'tuckOut'
-     *  while the chair goes in or out with it on it, 'in' while it swings onto the seat, 'out' while it steps off it, null while it sits */
+     *  while the chair goes in or out with it on it, 'in' while it swings onto the seat, 'lie' and 'rise' while it lies down along a bed and gets up
+     *  again (lie), 'out' while it steps off it, null while it sits (or lies) */
     this.seating = 'in';
     /** seatStick: with seated (section 19z), the stick as the body read it this step, [x, y] on the ground: the game's to drive the ride by */
     this.seatStick = [0, 0];
@@ -16375,7 +16396,7 @@ Object.assign(Mover.prototype, {
     if (S.tuck && S.on) {   // (a chair at a table: walked to behind it and pulled out first, unless it is out already; then in from its side)
       if (this._tkK(S) < .5) { this._seTkN = 'pull'; if (this._seWay(S, P, this._seBox(S, P)[0] - (this.r || 5) - 1.5)) { this.seating = 'walk'; return true; } this._seTkN = null; this._tkGo(S, P); return true; }   // (behind it already: it takes its back at once)
       this._seTkN = null; if (this._tkSide(S, P)) { this.seating = 'walk'; return true; }
-    } else if ((S.front || S.inside) && this._seWay(S, P)) { this.seating = 'walk'; return true; }   // (a seat on the floor, and one it gets into: walked up to from its front first: _seWalk)
+    } else if ((S.front || S.inside || S.lie) && this._seWay(S, this._seAt(S))) { this.seating = 'walk'; return true; }   // (a seat on the floor, and one it gets into: walked up to from its front first: _seWalk)
     this.vx = this.vy = this.vz = 0;
     return true;
   },
@@ -16464,10 +16485,11 @@ Object.assign(Mover.prototype, {
   _seOut() {
     const S = this.seated; if (!S) return false; if (this.seating === 'out') return true;   // (map: a swimmer's has its deep water open, and that is no place to get off to: section 17i)
     if (this.seating === 'walk' || this.seating === 'pull') { this._seOff(); return true; }   // (on its way to it, or pulling it out: it goes no further)
-    if (this.seating === 'push' || this.seating === 'tuckOut') return true;
+    if (this.seating === 'push' || this.seating === 'tuckOut' || this.seating === 'rise') return true;
+    if (S.lie && this._seLain) { if (this.seating === 'lie') { this._seU = 1 - this._seU; } else this._seU = 0; this.seating = 'rise'; return true; }   // (lying: up onto its edge first, as the get-up goes; lying down still, it comes back up from where it is)
     if (S.tuck && S.on && !this.seating && this._tkK(S) < .5) { this.seating = 'tuckOut'; this._seU = 0; this._seK0 = this._tkK(S); return true; }   // (a chair at a table: out from under it first, he on it)
     const map = this._m && this._m._dry || this._m, P = this._seAt(S), r = this.r || 5, c = Math.cos(P[3]), sn = Math.sin(P[3]), on = S.on, out = this._sePt(S, S.out), Q = out ? [out] : [];
-    if (!out && (S.front || S.inside) && !S.tuck) { const d = typeof S.front === 'number' && S.front > 0 ? S.front : this._seBox(S, P)[1] + r + 1.5; Q.push([P[0] + c * d, P[1] + sn * d]); }   // (a seat on the floor: up, and a step forward)
+    if (!out && (S.front || S.inside || S.lie) && !S.tuck) { const d = typeof S.front === 'number' && S.front > 0 ? S.front : this._seBox(S, P)[1] + r + 1.5; Q.push([P[0] + c * d, P[1] + sn * d]); }   // (a seat on the floor: up, and a step forward)
     // is a spot in the seat's own solid, its feet at g? (beside a cart it stands clear of the cart: not pushed out of it as it lands; on its top only with its middle over it, not half off its edge)
     const inIt = (x, y, g) => { if (!on || g + this.h <= on.z) return false; const lx = Math.abs((x - on.x) * on.c + (y - on.y) * on.s), ly = Math.abs(-(x - on.x) * on.s + (y - on.y) * on.c); return lx < on.hx + r && ly < on.hy + r && (g < on.top - HEIGHTS.step || lx > on.hx || ly > on.hy); };
     const feet = P[2] - (S.legs === undefined ? 7 : +S.legs), low = (x, y) => (map ? map.groundAt(x, y, r, P[2] + HEIGHTS.step) : feet);
@@ -16489,7 +16511,7 @@ Object.assign(Mover.prototype, {
   },
   // off the seat where it is (a hit, an action, respawn; and the end of getting off): the seat is free. up: it is
   // on the seat's top, not with its feet under it (thrown off it, it is thrown from there, and not from inside a cart)
-  _seOff(up) { this._seTkN = null; this._seTkV = null; this.hidden = false; const S = this.seated; if (S && S.inside && (this.seating === null || this.seating === 'in' || this.seating === 'out')) { const G = this._seExit(S); if (G) { this.x = G[0]; this.y = G[1]; up = false; } } if (up && S && !this.seating) { this.z = Math.max(this.z, this._seAt(S)[2]); this._peak = this.z; } if (S && S.rider === this) S.rider = null; this.seated = null; this.seating = null; this._seP = this._seV = this._seZ = this._seTo = this._seFrom = null; this._seL = [0, 0, 0]; this.seatStick = [0, 0]; },   // (off a thing it was inside of, by a hit or an action: from its way in, not through its sides)
+  _seOff(up) { const lain = this._seLain; this._seTkN = null; this._seTkV = null; this.hidden = false; this._seLain = false; this._seDn = 0; const S = this.seated; if (S && S.lie && (lain || this.seating === 'lie' || this.seating === 'rise') && this._seLieSd) { const E0 = this._seEdge(S), r = this.r || 5, q = [E0[0] + Math.cos(E0[3]) * (r + 3.5), E0[1] + Math.sin(E0[3]) * (r + 3.5)], map = this._m && this._m._dry || this._m, g = map ? map.groundAt(q[0], q[1], r, E0[2]) : 0; if (!map || map.standable(q[0], q[1], g, r)) { this.x = q[0]; this.y = q[1]; this.z = g; up = false; } } if (S && S.inside && (this.seating === null || this.seating === 'in' || this.seating === 'out')) { const G = this._seExit(S); if (G) { this.x = G[0]; this.y = G[1]; up = false; } } if (up && S && !this.seating) { this.z = Math.max(this.z, this._seAt(S)[2]); this._peak = this.z; } if (S && S.rider === this) S.rider = null; this.seated = null; this.seating = null; this._seP = this._seV = this._seZ = this._seTo = this._seFrom = null; this._seL = [0, 0, 0]; this.seatStick = [0, 0]; },   // (off a thing it was inside of, by a hit or an action: from its way in, not through its sides)
   // the step on a seat (_step's; ctl: its intent or its Input): true when the seat took it
   _seStep(dt, map, ctl, view) {
     const S = this.seated;
@@ -16501,7 +16523,7 @@ Object.assign(Mover.prototype, {
     if (ctl && typeof ctl.move === 'function') { const v = view || (E.current && E.current.view), m = ctl.move(), g = v ? v.screenDirToGround(m[0], m[1]) : m; mx = g[0]; my = g[1]; jump = !!ctl.map.jump && ctl.pressed('jump'); }
     else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; jump = !!ctl.jumpPressed; }
     this.seatStick = [mx, my];
-    const P = this._seAt(S), T = [P[0], P[1], P[2] - (S.legs === undefined ? 7 : +S.legs)], sm = u => u * u * (3 - 2 * u);
+    const P = this._seAt(S), T = [P[0], P[1], P[2] - (S.lie && this._seLain ? 0 : S.legs === undefined ? 7 : +S.legs)], sm = u => u * u * (3 - 2 * u);
     this.vx = this.vy = this.vz = 0; this.onGround = true; this.crouch = this.sprinting = this.crawling = false; this.sprintK = 0; this._coy = this.coyote; this._jb = 0; this._peak = T[2]; this._rdR = null;
     if (this.seating === 'pull' || this.seating === 'push') {   // (a chair at a table: its back in his hands, it comes out as he steps back, or goes in as he pushes it)
       const pull = this.seating === 'pull', F = this._seFrom, u = this._seU = this._seUp(this._seU + dt / ((pull ? .5 : .45) * (this._mk || 1))), e = sm(u), L = this._tkLen(S), f = P[3], wx = this.x, wy = this.y;
@@ -16518,10 +16540,18 @@ Object.assign(Mover.prototype, {
       if (u >= 1) { this.seating = null; if (!inn && !this._seOut()) this.seating = null; }   // (out from under it, he gets up: with no room, he stays on it)
       return true;
     }
+    if (this.seating === 'lie' || this.seating === 'rise') {   // (a bed: from sitting on its edge it lies down along its top, its legs up and round first and then onto its back; or up again the same way: the get-up's lie and sit)
+      const lie = this.seating === 'lie', u = this._seU = this._seUp(this._seU + dt / Math.max(.02, (this.seatLie === undefined ? .9 : +this.seatLie) * (this._mk || 1))), k = lie ? u : 1 - u, a = sm(clamp(k / .45, 0, 1)), E0 = this._seEdge(S), L0 = this._seAt0(S), legs = S.legs === undefined ? 7 : +S.legs;
+      this.x = lerp(E0[0], L0[0], a); this.y = lerp(E0[1], L0[1], a); this.z = k < .45 ? E0[2] - legs : L0[2]; this.facing = lerpAng(E0[3], L0[3], a);   // (seated, it turns along it and its hips go in over it; then, sat up along it, down onto its back)
+      /** _seDn: how far down it lies on a bed (the figure's down: .45 sat up along it, 1 on its back; 0 while it still sits, turning onto it) */
+      this._seDn = k < .45 ? 0 : .45 + .55 * sm((k - .45) / .55);
+      if (u >= 1) { this.seating = null; if (!lie) { this._seLain = false; this._seDn = 0; this._seOut(); } }   // (up on its edge: and off it with a step forward, where there is room)
+      return true;
+    }
     if (this.seating === 'in') {   // (swinging onto it, from where it stood)
       const F = this._seFrom, u = this._seU = this._seUp(this._seU + dt / Math.max(.02, this.seatIn === undefined ? .3 * (this._mk || 1) : +this.seatIn)), e = sm(u);
-      this.x = lerp(F[0], T[0], e); this.y = lerp(F[1], T[1], e); this.z = lerp(F[2], T[2], e) + (S.front || S.tuck || S.inside ? 0 : Math.sin(e * Math.PI) * 3); this.facing = lerpAng(F[3], P[3], e);   // (from before a seat on the floor, or a chair's side, it sits onto it: no hop)
-      if (u >= 1) { this.seating = null; if (S.tuck && S.on && this._tkK(S) > .02) { this.seating = 'tuckIn'; this._seU = 0; this._seK0 = this._tkK(S); } }   // (a chair at a table goes in under him)
+      this.x = lerp(F[0], T[0], e); this.y = lerp(F[1], T[1], e); this.z = lerp(F[2], T[2], e) + (S.front || S.tuck || S.inside || S.lie ? 0 : Math.sin(e * Math.PI) * 3); this.facing = lerpAng(F[3], P[3], e);   // (from before a seat on the floor, or a chair's side, it sits onto it: no hop)
+      if (u >= 1) { this.seating = null; if (S.tuck && S.on && this._tkK(S) > .02) { this.seating = 'tuckIn'; this._seU = 0; this._seK0 = this._tkK(S); } if (S.lie) { this.seating = 'lie'; this._seU = 0; this._seLain = true; } }   // (a chair at a table goes in under him; on a bed's edge, he lies down)
       /** hidden: true while it is inside a thing it sits in (a seat's inside: a wardrobe, a crate, a barrel; section 19z): map.sight sees it not, and the game draws it not */
       if (!this.seating && S.inside) this.hidden = true;
     } else if (this.seating === 'out') {   // (stepping off it, to where it will stand)
@@ -16559,6 +16589,7 @@ Object.assign(Mover.prototype, {
     if (this.seating === 'pull' || this.seating === 'push') { const b = this._tkBack(S), h = this._seLight() ? (this.carrySide < 0 ? 0 : 1) : -1, V = this._seTkV || [0, 0]; return Object.assign({ air: false, crouch: false, sprint: false, vx: V[0], vy: V[1], vz: 0 }, HOOKS.holds ? HOOKS.holds(extra, h === 0 ? null : b[0], h === 1 ? null : b[1]) : null); }   // (its hands on the chair's back: the free one, with a light thing in the other)
     if (this.seating === 'out') return s;
     if (this.hidden) s.hidden = true;   // (inside it: the game draws it not)
+    if (S.lie && this._seLain && this._seDn > 0) return Object.assign(s, { down: this._seDn, facing: this.facing });   // (on a bed: lain along it, on its back, as a body knocked down lies; sat up along it as it lies down or gets up)
     s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = true; if (this._seHold()) s.seatHold = this._seHold();
     if (Math.abs(L[0]) > .004) s.seatLean = L[0]; if (Math.abs(L[1]) > .004) s.seatBank = L[1]; if (Math.abs(L[2]) > .02) s.seatGive = L[2];
     if (!this.seating && S.hands && HOOKS.holds) Object.assign(s, HOOKS.holds(extra, this._sePt(S, S.hands[0]), this._sePt(S, S.hands[1])));

@@ -134,7 +134,8 @@
 //      back again, the next drawer down next; the cupboard's light leaf by one hand with no step back, a cup off its shelf; up for the jar on
 //      the high shelf. B4, the bedroom's windows: the curtains parted by both hands at his shoulders and drawn together, not with a thing in his
 //      hand; the blind pulled down by one hand up at its hem and let up. B5, between them a casement's leaf swung in by one hand at its latch
-//      and shut, and a sash lifted by both hands on its bottom rail and pulled down. B6, the candle on the table lit by a hand at its wick and put out,
+//      and shut, and a sash lifted by both hands on its bottom rail and pulled down. B7, the bed: to its side, onto its edge, lain down along it
+//      on his back, and up again the same way. B6, the candle on the table lit by a hand at its wick and put out,
 //      the hearth by a hand down to its logs. C1, the counter: worked at standing, square to it, the hands on its top, the dough kneaded.
 //      C2, leaning: the forearms on the sideboard's top till he moves, a shoulder against the post. D2, the front door knocked on from the
 //      garden, nobody coming, and then opened. E1, the heavy sack dragged as he walks backward, and let go. E2, the wardrobe: its door opened,
@@ -2938,6 +2939,15 @@ check(Wn.prompt === 'casement_open' && Wn.open === 1 && Wn.on && Wn.one > 20 && 
 await ev(() => { const m = __ed.PG.inYard.mover, S = __ed.PG.ground('cottage').sash; Object.assign(m, { x: S.solid.px, y: 1020, vx: 0, vy: 0, facing: -Math.PI / 2 }); });
 Wn = await windowAt('window', 'sash');
 check(Wn.prompt === 'sash_up' && Wn.open === 1 && Wn.on && Wn.both > 20 && Wn.top > 19 && Wn.next === 'sash_down' && Wn.back, `at the sash the use key: both hands on its bottom rail lift it (${Wn.both} frames with both, up to ${Wn.top.toFixed(1)}), and again it is pulled down (${Wn.seen.join(' ')})`);
+// B7: the bed: to its side, sat on its edge, lain down along it on his back; the use key gets him up the same way and off it on that side
+await station('bed'); const bd = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, B = __ed.PG.ground('cottage').bed, R = { seen: [], dn: [] }; g.setView('topdown'); const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0; if (m.seating && m.seating !== R.seen[R.seen.length - 1]) R.seen.push(m.seating); if (step >= 2) R.dn.push(m.rigState().down || 0);
+    if (step === 0) { I.hold('up', true); I.hold('right', true); if (__ed.PG.prompt === 'lie_down') { I.hold('up', false); I.hold('right', false); R.prompt = __ed.PG.prompt; I.tap('interact'); step = 1; } }
+    else if (step === 1 && m.seated === B && !m.seating && t > 1) { R.down = m.rigState().down; R.z = m.z; R.next = __ed.PG.prompt; R.side = Math.sign(m.x - B.on.x); R.facing = m.facing; I.tap('interact'); step = 2; }
+    else if (step === 2 && !m.seated) { R.off = Math.sign(m.x - B.on.x) === -1 && Math.abs(m.x - B.on.x) > 12; return done(R); }
+    if (t > 10) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(bd.prompt === 'lie_down' && bd.seen.join(' ').startsWith('walk in lie') && bd.down === 1 && Math.abs(bd.z - 7.5) < .2 && Math.abs(Math.sin(bd.facing) - 1) < .05 && bd.next === 'get_up', `at the bed the use key: to its side, onto its edge and down along it on his back, his feet to its foot (${bd.seen.join(' ')}; down ${bd.down}, ${(bd.z || 0).toFixed(1)} up)`);
+check(bd.seen.includes('rise') && bd.dn.some(d => d > .3 && d < .6) && bd.off, `again: he sits up along it and steps off it on his side (${bd.seen.join(' ')})`);
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; C.set(0); Object.assign(m, { x: C.solid.px - 9, y: C.solid.py + 17, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await until(() => __ed.PG.prompt === 'curtains_open', null, 'the curtains from off their middle');
 await tap('interact'); check(await until(() => __ed.PG.ground('cottage').curtains.at === 1, null, 'parted from off their middle') && await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; return Math.abs(m.x - C.solid.px) < 3; }), 'from off their middle the use key steps him before it, and he parts them');
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, j = __ed.PG.ground('cottage').gear.jug; j.heldBy = m; m.holding = j; m.lifting = false; m.y -= 14; }); await page.waitForTimeout(400);

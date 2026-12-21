@@ -373,3 +373,13 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   window with a low sill is the vault the body has, as the plan says, once nothing solid is in the way (a sash's solid is
   its whole frame: the game takes it away for that), and the playground's windows are in a wall too high to climb. Station: between the bedroom's curtains and its blind
   (`#playground/yard/<hero>/new/window`). Checks: `tools/moves/mover-window.mjs` section 7, and part 27.
+- **B7, a bed**: [pull request 507](https://github.com/michaelcrosato/my-3d2dge/pull/507). No switch: a seat with
+  `lie: true` (section 19z) is a bed, its `at` where the hips lie on its top and its facing the way the feet point. He
+  walks up to the bed's side nearer him (round it, as to a front seat), turns his back to it and sits on its edge, then
+  swings his legs up and round and lies down along it on his back: the rig's `down`, as a body knocked down lies (.45 as
+  he sits up along it, 1 on his back). `stand()` or a jump gets him up the same way, the get-up's lie and sit, onto the
+  edge and off it with a step forward on that side; a hit throws him off. `seatLie` (.9 s) times either. Decided: the
+  bed is a seat, so everything a seat has (the use button, a hit, another hero) works on it as it does on a chair; the
+  pose is the knocked-down body's, which the figure already has, rather than a captured `Sleeping`, so every hero lies
+  the same way; the blanket stays the game's. Station: the bedroom's back corner, the engine's own bed shape, its head
+  to the wall (`#playground/yard/<hero>/new/bed`). Checks: `tools/moves/mover-bed.mjs`, and part 27.
