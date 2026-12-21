@@ -393,3 +393,11 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   hatch's lid stays its own shape and the dark of the hole is the game's to draw; it is worked from the landing only,
   so nobody shuts it on his own head. Station: the trapdoor in the landing at the top of the hall's stairs
   (`#playground/yard/<hero>/new/trapdoor`). Checks: `tools/moves/mover-hatch.mjs`, and part 27.
+- **C3, sweeping on the move**: [pull request 509](https://github.com/michaelcrosato/my-3d2dge/pull/509). No switch:
+  `sweep`, one more of the gestures' tables (section 19w, beside `read` and `examine`): both hands low on a broom's
+  handle before him, one over the other, the chest bent over it and the head down, the broom going to one side and
+  the other a stroke a beat, looped until it is let go, the body walking on under it at half its speed. A jump or a
+  crouch lets go. Decided: a table and not a capture, so it plays on the walk, upper body only, on every build (the
+  captured `Sweep_Loop` sweeps on one spot); the broom is the game's to draw from `rig.hand(side)`, and the playground
+  draws its handle through the higher hand to its head on the floor before him. Station: the broom against the hall's
+  west wall (`#playground/yard/<hero>/new/sweep`). Checks: `tools/moves/read-examine.mjs` section 8, and part 27.
