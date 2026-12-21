@@ -56,49 +56,49 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 205 Sprite frames, turns and swaps
 - 210 Views (projections); E.View: view
 - 238 Screen; game.screen
-- 260 Input; E.Input: input
-- 362 Pixel fonts
-- 374 Languages
-- 408 Lighting; game.lights
-- 427 Particles; E.Particles: game.particles
-- 448 Renderer; r
-- 496 Game; E.Game: game
-- 622 Standard features; settings, fullscreen
-- 639 10c. Boot
-- 644 10e. Paths; E.Path: path
-- 654 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 748 11c. Actions; E.Action: action
-- 776 11e. Reactions
-- 790 11f. Gestures
-- 795 11h. Hand to hand
-- 799 11j. Contacts
-- 804 11l. Events
-- 808 Blob rig; E.Blob: blob
-- 828 Tile map; E.TileMap: map
-- 909 Materials
-- 930 Flow field; E.FlowField: flow
-- 948 Texture helpers for floortex functions
-- 959 Platform map; E.PlatformMap: level
-- 993 Platformer; E.Platformer: hero
-- 1109 Body; E.Body: body
-- 1133 17c. Mover; E.Mover: mover
-- 1458 17d. Perception; E.Suspicion: suspicion
-- 1475 19z. Mover a seat to ride
-- 1479 Bullets; E.Bullets: shots
-- 1499 Audio; game.audio
-- 1533 Backdrops; E.Backdrop: backdrop
-- 1541 21c. Props
-- 1546 21e. Shapes
-- 1558 21g. Solid shapes
-- 1562 Things worked by hand; E.Fixture: fixture
-- 1591 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1697 21d. Shell; E.Shell: shell
-- 1726 Gpu lighting (webgpu); game.gpu
-- 1747 Sessions
-- 1757 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1792 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1798 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1807 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 261 Input; E.Input: input
+- 363 Pixel fonts
+- 375 Languages
+- 409 Lighting; game.lights
+- 428 Particles; E.Particles: game.particles
+- 449 Renderer; r
+- 497 Game; E.Game: game
+- 624 Standard features; settings, fullscreen
+- 641 10c. Boot
+- 646 10e. Paths; E.Path: path
+- 656 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 750 11c. Actions; E.Action: action
+- 778 11e. Reactions
+- 792 11f. Gestures
+- 797 11h. Hand to hand
+- 801 11j. Contacts
+- 806 11l. Events
+- 810 Blob rig; E.Blob: blob
+- 830 Tile map; E.TileMap: map
+- 911 Materials
+- 932 Flow field; E.FlowField: flow
+- 950 Texture helpers for floortex functions
+- 961 Platform map; E.PlatformMap: level
+- 995 Platformer; E.Platformer: hero
+- 1111 Body; E.Body: body
+- 1135 17c. Mover; E.Mover: mover
+- 1460 17d. Perception; E.Suspicion: suspicion
+- 1477 19z. Mover a seat to ride
+- 1481 Bullets; E.Bullets: shots
+- 1501 Audio; game.audio
+- 1535 Backdrops; E.Backdrop: backdrop
+- 1543 21c. Props
+- 1548 21e. Shapes
+- 1560 21g. Solid shapes
+- 1564 Things worked by hand; E.Fixture: fixture
+- 1593 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1699 21d. Shell; E.Shell: shell
+- 1728 Gpu lighting (webgpu); game.gpu
+- 1749 Sessions
+- 1759 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1794 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1800 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1809 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -240,6 +240,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.RES: nes, snes, gb, gbc, gba, genesis, md, pce, n64, ps1, wide`: classic console resolutions for new Game({ res: 'snes' }) (width x height in pixels)
 - `game.screen.clear`: true when the game's bg is null (or 'transparent'): the buffer and the canvas are cleared instead of filled, so a picture under the canvas shows through the game's (a 3D world drawn by engine/my-3d2dge-3d.js)
 - `game.screen.clientToScreen(cx, cy)`: browser client coords -> projected screen pixels (same space as view.p)
+- `game.screen.memory`: true while the frame is drawn in memory (section 4b); false: on the browser's canvas
 - `game.screen.resize()`: fit the buffer to the canvas again (on window resize; after changing sizing options, setOptions does it)
 - `game.screen.setOptions(o)`: change sizing at runtime, e.g. { minH: 400, maxW: 1080, maxH: 660 } to pull the camera back
 - `game.screen.setScale(v)`: how a fixed resolution fills the screen: 'sharp' | 'fill' | 'auto' (see scale)
@@ -502,6 +503,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `new E.Game({ headless })`: no screen, renderer, sound or DOM input (tests, tools, a simulation in Node, where it is the default): scenes update and draw is skipped; drive it with advance() and input.press / release / tap / hold
 - `new E.Game({ draw })`: true (headless): draw runs each advance on a stand-in renderer, its errors in game.errors
 - `new E.Game({ loop })`: false makes a game in a page that runs only by advance()
+- `new E.Game({ memory })`: false leaves every frame to the browser's canvases (by default a frame is drawn in memory: section 4b)
 - `new E.Game({ menu })`: the pause, settings and controls screens ({ items, settings, controls, quit } adjusts them, false leaves them out)
 - `new E.Game({ fullscreen })`: 'tap' (a phone goes full screen at its first tap and when a game starts, unless the player turned it off), 'button' (only when asked) or false
 - `new E.Game({ corner, backGesture })`: corner: the menu and full-screen buttons (top right); backGesture: a phone's back steps back in the game first (false: it leaves the page)
@@ -886,7 +888,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.blocked`: cells nobody can walk on (deep water, lava, pits): legend { floor: 'water', block: true } or TileMap { block: ['water'] }
 - `map.carry`: { tag: [vx, vy] } for the cells with that floor tag: how fast the floor or the water there carries what is on it, world units a second (no entry: it does not), for the bodies that mind it (section 13f). A legend entry says its cells' own ({ floor: 'belt', carry: [60, 0] }), and map.setCarry one cell's
 - `map.cells`: the wall type id of every cell, row by row (index cy * w + cx; change one with set)
-- `map.chunks`: the floor baked in squares of 128 screen pixels as the camera comes to them (its colors and the GPU lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows; a change to cells re-bakes only the squares over them. True, false, or by default when the map has more than 128 x 128 cells
+- `map.chunks`: the floor baked in squares of 64 screen pixels as the camera comes to them (its colors and the GPU lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows, and any map's first picture waits for what it shows, not for the whole floor; a change to cells re-bakes only the squares over them. True, false, or by default when the map has more than 128 x 128 cells
 - `map.cutaway`: walls between the camera and the floor drop low (types with cut: true; false turns it off)
 - `map.depth`: { tag: units } for the cells with that floor tag: how deep the water is there, its bed that far under its surface (no entry: none), for the bodies that swim under it (section 13e). A legend entry says its cells' own ({ floor: 'water', block: true, depth: 20 }), and map.setDepth one cell's
 - `map.floorBudget`: the bytes the floor's bakes may hold (64 MB): past it the least recently used go (floorBytes())
@@ -1726,12 +1728,12 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## 22. Gpu lighting (webgpu)
 
 - `game.gpu.active(view)`: true when it lights frames in this view (ready, enabled and a ground view)
+- `game.gpu.enabled`: false switches it off for now (and the canvas lighting with it, unless game.lights.enabled). It starts up the first time it is true (the card asked for, its programs made), so a game that offers it switched off (enableGPU({ map, enabled: false })) pays nothing for it
 - `game.gpu.snapshot()`: offscreen mode only: read the last frame back as a PNG data URL
-- `game.gpu.status()`: 'loading' | 'on' | 'off' | 'unavailable'
+- `game.gpu.status()`: 'loading' | 'on' | 'off' | 'unavailable' (where the browser has no WebGPU, or once it tried and couldn't start)
 - `game.gpu.adapterInfo`: the GPU's description from the browser (vendor, architecture), or null
 - `game.gpu.ambient`: the unlit color, [r, g, b] 0..1
 - `game.gpu.bands = 6`: how many light bands (fewer is more retro)
-- `game.gpu.enabled = true`: false switches it off for now (and the canvas lighting with it, unless game.lights.enabled)
 - `game.gpu.failed = null`: why it couldn't start, or null
 - `game.gpu.fallback = true`: false keeps a frame it can't draw unlit (by default the canvas lighting stands in, game.lights.on)
 - `game.gpu.glow = .22`: the strength of px.glow surfaces
