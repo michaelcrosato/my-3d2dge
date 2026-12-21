@@ -9,9 +9,7 @@
     "start.boot.line_7": "Untangling the Brood Mother's webs",
     "start.boot.line_8": "Sweeping the ash out of Emberhold",
     "start.boot.line_9": "Composing a boss for depth {depth}",
-    "start.boot.line_10": "Rolling legendary powers nobody has seen",
-    "start.boot.reach": "Measuring every monster's reach",
-    "start.boot.compose": "Composing the depths past {depth}"
+    "start.boot.line_10": "Rolling legendary powers nobody has seen"
   },
   "notes": {
     "start.boot.line_1": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Braziers: the iron bowls of burning coals that light the dungeon.",
@@ -23,8 +21,6 @@
     "start.boot.line_7": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). The Brood Mother is a giant spider, one of the bosses.",
     "start.boot.line_8": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Emberhold is the town, the last lit town.",
     "start.boot.line_9": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Past the planned depths the game composes (builds) its bosses from parts; {depth} is 2,000, a depth (a dungeon floor) very far down.",
-    "start.boot.line_10": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Legendary powers are the rarest items' special abilities, rolled (picked at random like dice) when an item drops.",
-    "start.boot.reach": "A step the loading screen shows while it really happens, in the -ing form: the game works out how far each kind of monster's attacks can reach.",
-    "start.boot.compose": "A step the loading screen shows while it really happens, in the -ing form: the game works out the depths (dungeon floors) it composes itself, the ones after depth {depth} (the last planned one, a number)."
+    "start.boot.line_10": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Legendary powers are the rarest items' special abilities, rolled (picked at random like dice) when an item drops."
   }
 }

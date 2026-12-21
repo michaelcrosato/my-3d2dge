@@ -2230,6 +2230,19 @@ const LANG_OWN = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOw
 const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
 const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
 const LANG_INTL = (k, lang, o) => { const c = LANG_INTL.c || (LANG_INTL.c = new Map()), key = k + '|' + lang + '|' + JSON.stringify(o || ''); if (!c.has(key)) { let v = null; try { v = typeof Intl !== 'undefined' && Intl[k] ? new Intl[k](lang, o) : null; } catch (e) { try { v = new Intl[k]('en', o); } catch (e2) { v = null; } } c.set(key, v); } return c.get(key); };
+// a number in lang's own way (o: Intl.NumberFormat's options). In English a plain one is written here: a browser's first formatter takes as long to
+// make as a frame. (null: one to be rounded, or an option that is the browser's to follow)
+const LANG_PLAIN = (n, o) => {
+  const pc = o.style === 'percent', x = pc ? Math.round(n * 100) : n, group = o.useGrouping !== false; let lo = 0, hi = -1, ints = 1;
+  for (const k in o) { const v = o[k]; if (k === 'minimumFractionDigits') lo = v; else if (k === 'maximumFractionDigits') hi = v; else if (k === 'minimumIntegerDigits' && !group) ints = v; else if (!(k === 'useGrouping' && typeof v === 'boolean') && !(k === 'style' && pc)) return null; }
+  const m = Math.abs(x) < 1e15 && !Object.is(x, -0) && !(pc && Math.abs(n * 100 - x) > 1e-9) && /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(x)); if (!m) return null;
+  const f = m[3] || ''; if (f.length > (hi < 0 ? Math.max(lo, pc ? 0 : 3) : hi)) return null;
+  const a = m[2].padStart(ints, '0'), b = f.padEnd(lo, '0'); return m[1] + (group ? a.replace(/\B(?=(\d{3})+$)/g, ',') : a) + (b && '.' + b) + (pc ? '%' : '');
+};
+const LANG_NUM = (n, lang, o) => {
+  const own = lang === 'en' && typeof n === 'number' ? LANG_PLAIN(n, o || {}) : null; if (own !== null) return own;
+  const f = LANG_INTL('NumberFormat', lang, o); return f ? f.format(n) : String(n);
+};
 /** the engine's own words by id, in English: each part that shows words adds its own where it is written (the menus, the
  *  notes, the key names); E.lang.engineLines() lists them */
 const ENGINE_LINES = {};
@@ -2253,7 +2266,7 @@ E.lang = {
   /** read the page's two blocks and choose the language (the first E.t does it; call it again after changing them).
    *  o, in place of the page and the address (Node, tests): { lines: a game-lines object, translations, lang } */
   load(o) {
-    const dom = typeof document !== 'undefined' && !!document.getElementById, block = id => { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; } };
+    const dom = typeof document !== 'undefined' && !!document.getElementById, block = id => { const b = document.getElementById(id); if (b) try { return JSON.parse(b.textContent); } catch (e) { /* not one we can read */ } return null; };   // (none there is no error: a browser reads the whole engine again to say where one came from)
     const src = o && o.lines ? (o.lines.lines ? o.lines : { language: 'en', lines: o.lines }) : dom ? block('game-lines') : null, tr = o && o.translations ? o.translations : o && o.lines ? null : dom ? block('game-translations') : null;
     this._src = src && typeof src === 'object' && src.lines && typeof src.lines === 'object' ? src : { language: 'en', lines: {} };
     this._tr = tr && typeof tr === 'object' && !Array.isArray(tr) ? tr : {};
@@ -2275,7 +2288,7 @@ E.lang = {
    *  game's own. A code matches in full, then the same language in the same writing, then the same language (a browser
    *  set to zh-TW gets zh-Hant before zh-Hans; es-MX gets es-419). quiet: neither storage nor the browser (Node, tests) */
   pick(available, asked = this.asked, quiet = false) {
-    if (LANG_FAKE.includes(asked)) return asked;
+    if (LANG_FAKE.includes(asked)) return asked; if (available.length < 2) return available[0] || 'en';
     let saved = null, nav = [];
     if (!quiet && typeof document !== 'undefined') {
       try { saved = localStorage.getItem('lang:' + pageKey()); } catch (e) { /* storage blocked */ }
@@ -2317,10 +2330,10 @@ E.lang = {
   _fill(line, v, lang, max) {
     if (typeof line === 'object') { const n = typeof v.count === 'number' ? v.count : 0, pr = LANG_INTL('PluralRules', lang); line = (n === 0 && line.zero) || (pr && line[pr.select(n)]) || line.other || Object.values(line)[0]; }
     if (max !== false && this.test) line = this.fake(line, max);
-    const rtl = this.dir === 'rtl', nf = LANG_INTL('NumberFormat', lang);
+    const rtl = this.dir === 'rtl';
     line = String(line).replace(/\{key:(\w+)\}/g, (tag, a) => { const c = this.control(a); return c ? (rtl ? '⁨' + c + '⁩' : c) : tag; }).replace(/\{(\w+)\}/g, (tag, k) => {
       if (!Object.prototype.hasOwnProperty.call(v, k)) return tag;
-      const x = v[k], s = typeof x === 'number' && nf ? nf.format(x) : String(x);
+      const x = v[k], s = typeof x === 'number' ? LANG_NUM(x, lang) : String(x);
       return rtl ? '⁨' + s + '⁩' : s;   // (isolated: a Latin name or a number can't scramble the line round it)
     });
     if (rtl) line = LANG_RUNS(line);
@@ -2371,7 +2384,7 @@ E.lang = {
     try { location.reload(); } catch (e) { this.load(); }
   },
   /** a number in the player's language: num(12500) is 12,500 in English, 12.500 in German (o: Intl.NumberFormat's) */
-  num(n, o) { this._ensure(); const f = LANG_INTL('NumberFormat', this.code, o); return f ? f.format(n) : String(n); },
+  num(n, o) { this._ensure(); return LANG_NUM(n, this.code, o); },
   /** a date in the player's language (o: Intl.DateTimeFormat's) */
   date(d, o) { this._ensure(); const f = LANG_INTL('DateTimeFormat', this.code, o); return f ? f.format(d) : String(d); },
   /** a list joined in the player's language: list(['Pip', 'Vex', 'Lynx']) is 'Pip, Vex, and Lynx' in English */
@@ -4245,6 +4258,7 @@ class Game {
     if (fl > 0) this.r.overlay(g => { const r = this.r, c = F.kind === 'white' ? '#ffffff' : '#000000'; g.save(); if (E.style.trans === 'dither') g.fillStyle = g.createPattern(r._fadePattern(fl, c), 'repeat'); else { g.fillStyle = c; g.globalAlpha = Math.round(fl * 16) / 16; } g.fillRect(0, 0, r.bw, r.bh); g.restore(); g._c = null; });
     this.r._finish(); drawing = false;
     if (!this.headless && !BOOT.played && !this._booting && (this._drawn = (this._drawn || 0) + 1) >= 2) BOOT._finish();   // play has begun (two frames drawn under the boot screen: the caches are warm; a headless game's has none)
+    else if (this.audio._late && BOOT.played) this.audio._heard();   // (and its music is heard, once those two are up)
   }
 }
 E.Game = Game;
@@ -17617,7 +17631,7 @@ class ChipAudio {
     /** offset: seconds the music sounds early, for speakers and headphones that lag (settings.audioOffset); drift: what
      *  is heard against the game's clock at the last frame (seconds: the sound follows the clock, so it stays near 0);
      *  anchors: how many times the sound was moved to meet the clock */
-    this.offset = 0; this.drift = 0; this.anchors = 0; this._ats = []; this._beats = []; this._fading = []; this._stings = []; this._fr = null; this._timer = null;
+    this.offset = 0; this.drift = 0; this.anchors = 0; this._ats = []; this._beats = []; this._fading = []; this._stings = []; this._fr = null; this._timer = null; this._late = null;
     // sound draws its own random numbers (noise, pitch variation): whether sound is on, muted or not yet unlocked by a tap
     // never shifts the game's Math.random, so the same seed and inputs play the same game with or without it
     this._rnd = rng(0x51A7E);
@@ -17843,8 +17857,10 @@ class ChipAudio {
     }
     if (this._ats.length) this._ats = this._ats.filter(a => !a.dead);
   }
-  // the sound of a song: a bus with a gain for each track (its layer); its notes scheduled ahead on the music clock
+  // the sound of a song: a bus with a gain for each track (its layer); its notes scheduled ahead on the music clock. A song asked for before the
+  // game has shown anything is heard once it has (_heard): its clock runs without the sound, and a browser may take a while to open that
   _sound(C, fade) {
+    const G = this._game; if (C && !this.ctx && !BOOT.played && !G.headless && G.o.loop !== false) { this._late = [C, fade]; return; }
     if (!C || !this._init()) return;
     const c = this.ctx, bus = c.createGain(); bus.connect(this._musBus); C.bus = bus;
     if (fade > 0) { bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(1, c.currentTime + fade); }
@@ -17852,6 +17868,7 @@ class ChipAudio {
     if (!this._timer) this._timer = setInterval(() => { try { this._schedule(); } catch (e) { warn('music-fail', 'music stopped: ' + e.message); this.stopMusic(); } }, 25);
     this._schedule();
   }
+  _heard() { const [C, fade] = this._late; this._late = null; if (C === this.song) this._sound(C, fade); }
   _stopSound(S, fade) {
     if (!S || !S.bus || !this.ctx) return;
     const c = this.ctx, n = c.currentTime, f = Math.max(.02, fade || .06), bus = S.bus, g = bus.gain;

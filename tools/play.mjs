@@ -15,10 +15,12 @@
 //   a script body two pages share (the engine, in every lab; three.js and Rapier, which each 3D kit carries as text and
 //     makes modules of itself: packImportmap, tools/build.mjs) is kept once; every page and part sits in a
 //     <script type="text/plain">, with each '<' that could end it or open a comment there written as U+E000
-//   the home comes first, after the shared parts it refers to, and opens as soon as it is in, about a third of the file;
-//     every other page opens once the whole file is (D251). A player waits for just that much, so its copy here carries the
-//     engine and the engine's modules without their comments (tools/slim.mjs: nothing renamed, a statement to a line, so an
-//     error still says where): a fifth less to fetch. The page of its own (examples/emberdeep.html) has them readable
+//   the home comes first, after its parts, and opens as soon as it is in, about a third of the file; every other page opens
+//     once the whole file is (D251). A player waits for just that much, so its copy here carries its scripts without their
+//     comments and the names inside their functions cut short (tools/slim.mjs: a statement to a line, every function by its
+//     name, so an error still says where), and its lines without what is for their translators: a quarter less to fetch. Its
+//     long scripts are parts too, shared or not, and run from there: the browser reads the page it is handed, not three
+//     megabytes of script inside it again. The page of its own (examples/emberdeep.html) has everything readable
 //   52in1's session client is the file's first script (<!-- @play-client -->), so 52in1 can open it for a round: its home
 //     plays it (D250)
 // Used by tools/build.mjs (pack), tools/labs-test.mjs (prepare; and window.__play.page(id) at ?list, a page as
@@ -68,10 +70,15 @@ export const pageFile = (root, id, hash = '') => {
   return (list.find(p => p[0] === id) || [])[1] || null;
 };
 
+/** a page's lines as a player's copy needs them: the words, and how long each may grow. What tells a translator about them
+ *  (notes, names, the brief) stays in the page of its own and in the lines files. On one line, its words from LINES on */
+const LINES = '"lines":{', playLines = json => { const { version, language, lines, max } = JSON.parse(json); return JSON.stringify({ version, language, lines, max }).replace(/</g, '\\u003c'); };
+
 /** a page as the play file carries it: its links to the others are routes, its way home '?#<self>' (self, the page's own
  *  id: its place in the home; '?' with none), its modules inert, and its session client left out: the file
  *  has one copy, its own first script (D250), whose window.AIHub is the home's too (document.write keeps the window), so
- *  52in1's tools find that one and bring it up to date, never a second packed inside (D159) */
+ *  52in1's tools find that one and bring it up to date, never a second packed inside (D159). The home's scripts slim
+ *  (tools/slim.mjs), its lines without their notes (above) */
 export function prepare(html, ids, self = '') {
   const link = html.replace(/(["'])((?:\.\.\/)?(?:examples\/|dist\/(?:kits\/)?)?([\w-]+)\.html)([?#][^"'\s]*)?\1/g, (m, q, path, base, tail = '') => {
     const to = (id, t) => q + '?play=' + id + (t.startsWith('?') ? '&' + t.slice(1) : t) + q;
@@ -80,9 +87,10 @@ export function prepare(html, ids, self = '') {
     const k = /^my-3d2dge-([\w-]+)$/.exec(base);   // (a kit's page: by its name, as the file carries it)
     return k && ids.includes(k[1]) ? to(k[1], tail) : m;
   });
-  const home = self === 'emberdeep', code = /^\s*\/\* ---- inlined from engine\/(?:modules\/[\w-]+|my-3d2dge)\.js ---- \*\//;   // (the home's engine and modules, without their comments)
+  const home = self === 'emberdeep', code = /^\s*\/\* ---- inlined from /;   // (the home's scripts: tools/build.mjs heads each so)
   return scripts(link, (a, b, c) => a === '<script type="module">' ? '<script type="text/x-play-module">' + b + c
-    : a === '<script>' && CLIENT.test(b) ? '' : home && a === '<script>' && code.test(b) ? a + '\n' + slim(b.trim(), 3).replaceAll('</script', '<\\/script') + '\n' + c : a + b + c);
+    : home && a === '<script type="application/json" id="game-lines">' ? a + playLines(b) + c
+    : a === '<script>' && CLIENT.test(b) ? '' : home && a === '<script>' && code.test(b) ? a + '\n' + slim(b.trim().replaceAll('<\\/script', '</script'), 3, true).replaceAll('</script', '<\\/script') + '\n' + c : a + b + c);
 }
 
 /** the bootstrap, in the play file's head. On ?play=<id>, that page over the root. At the root, the home @play-boot
@@ -96,11 +104,11 @@ export function prepare(html, ids, self = '') {
  *  asleep in a recorded or replayed session. Opened by 52in1 for a round (its client, the file's first script, says so),
  *  the file is its home whatever the address says, and never the list: a home that didn't start tells the hub, which
  *  skips the copy; how long a copy may take to load is the hub's to say (D250) */
-function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
-  const $ = sel => document.querySelector(sel), un = s => s.split(ESC).join('<');
-  const page = id => {   // a page whole: its text, each shared part put back
+function boot(ESC, MARK, LINES, LISTS, HOME, EDITIONS) {
+  const $ = sel => document.querySelector(sel), un = s => s.split(ESC).join('<'), part = h => $('script[data-part="' + h + '"]');
+  const page = (id, run) => {   // a page whole: its text, each part put back (run: a word that runs it, in the place of one that is a plain script)
     const el = $('script[data-page="' + id + '"]');
-    return el ? un(el.textContent).replace(new RegExp(MARK + '(\\w+)' + MARK, 'g'), (m, h) => un($('script[data-part="' + h + '"]').textContent)) : null;
+    return el ? un(el.textContent).replace(new RegExp('(<script>)?' + MARK + '(\\w+)' + MARK, 'g'), (m, plain, h) => (plain || '') + (plain && run ? run(h) : un(part(h).textContent))) : null;
   };
   const q = new URLSearchParams(location.search), hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
   const round = HOME === 'emberdeep' && !!(window.AIHub && window.AIHub.active);   // (52in1 opened it for a round)
@@ -134,27 +142,29 @@ function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
    *  calls, the rest still on its way: D251), any other once the whole file is */
   const open = () => {
     if (opened) return; opened = true;
-    let html = page(id);
+    const parts = {};   // (the home's scripts, each held here till the page comes to it: the page they are in goes)
+    let html = page(id, home && (h => { parts[h] = part(h); return '__play.run("' + h + '")'; }));
     if (html === null && home) return toList('the file has no Emberdeep');
     if (html === null) { hide.remove(); const sp = $('#e3-boot'); if (sp) sp.remove(); document.body.insertAdjacentHTML('afterbegin', '<p class="missing">This file has no page called <b></b>. Here is everything it has.</p>'); $('.missing b').textContent = id; return; }
-    // the home's words (D140): the root's lines block (the quarter's lines, the list's, the engine's) and the translations
-    // put beside it go into Emberdeep's page, so E.t reads them there: the root's lines merged into the page's own
-    // block (its head's, D145: E.t reads the first; the page's own lines win a clash), else that block put in, and the
-    // translations just before its head's closing tag (its only one). This code never spells that tag (it is in the root's
-    // head, which 52in1 reads up to the first one), nor a script's closing tag in full (the head's script would end there)
+    // the home's words (D140): the root's lines (the quarter's, the list's, the engine's) and the translations put beside
+    // them go into Emberdeep's page, so E.t reads them there: the root's lines written into the page's own block (its
+    // head's, D145: E.t reads the first), before its own, which win a clash (the later of two is read), else a block put
+    // in, and the translations just before its head's closing tag (its only one). This code never spells that tag (it is
+    // in the root's head, which 52in1 reads up to the first one), nor a script's closing tag in full (the head's script
+    // would end there)
     if (home) {
       const tag = id => '<script type="application/json" id="' + id + '">', block = (id, text) => tag(id) + text + '<\/script>\n';   // (never the block's tag spelt whole: 52in1 reads the first it finds, in a script too)
-      const R = document.getElementById('game-lines'), T = document.getElementById('game-translations'), open = tag('game-lines');
+      const R = document.getElementById('game-lines'), T = document.getElementById('game-translations');
       let add = '';
       if (R) {
-        const i = html.indexOf(open), j = i < 0 ? -1 : html.indexOf('<\/script>', i);
-        let mine = null;
-        if (j > 0) try { mine = JSON.parse(html.slice(i + open.length, j)); const root = JSON.parse(R.textContent); for (const k of ['lines', 'notes', 'max']) mine[k] = Object.assign({}, root[k], mine[k]); } catch (e) { mine = null; }
-        if (mine) html = html.slice(0, i + open.length) + JSON.stringify(mine).replace(/</g, '\\u003c') + html.slice(j);
-        else add += block('game-lines', R.textContent);
+        const i = html.indexOf(tag('game-lines')), k = i < 0 ? -1 : html.indexOf(LINES, i) + LINES.length;
+        let own = ''; try { own = JSON.stringify(JSON.parse(R.textContent).lines || {}).slice(1, -1).replace(/</g, '\\u003c'); } catch (e) { /* no lines to be read there */ }
+        if (i < 0) add += block('game-lines', R.textContent); else if (own && k > i) html = html.slice(0, k) + own + (html[k] === '}' ? '' : ',') + html.slice(k);
       }
       if (T) add += block('game-translations', T.textContent);
       if (add) html = html.replace(/<\/head>/, m => add + m);
+      /** one of its scripts, run where the page has it: a plain script put in runs at once, as the page's own would */
+      window.__play.run = h => { const s = document.createElement('script'); s.textContent = un(parts[h].textContent); delete parts[h]; document.currentScript.replaceWith(s); };
     }
     document.open(); document.write(html); document.close();
     // document.write never runs a module, so the page's last one goes back in, importing the ones before it: they run in the
@@ -194,9 +204,9 @@ function boot(ESC, MARK, LISTS, HOME, EDITIONS) {
 export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   const list = pages(root), ids = list.map(p => p[0]);
   const texts = list.map(([id, f]) => [id, prepare(read(root, f), ids, id)]);
-  // the shared parts: a script body of SHARE characters or more that two pages or more carry
+  // the parts: a script body of SHARE characters or more that two pages or more carry, or that is one of the home's plain scripts
   const seen = new Map();
-  for (const [, s] of texts) scripts(s, (a, b, c) => { if (b.length >= SHARE) { const h = hash(b); seen.set(h, { body: b, n: (seen.has(h) ? seen.get(h).n : 0) + 1 }); } return a + b + c; });
+  for (const [id, s] of texts) scripts(s, (a, b, c) => { if (b.length >= SHARE) { const h = hash(b); seen.set(h, { body: b, n: (seen.has(h) ? seen.get(h).n : 0) + (id === home && a === '<script>' ? 2 : 1) }); } return a + b + c; });
   const shared = new Map([...seen].filter(([, v]) => v.n > 1));
   const esc = s => s.replace(/<(?=!--|\/?script)/gi, ESC);
   let body = '';
@@ -209,7 +219,7 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   if (first) { shares(h => first.has(h)); paged(home); body += '<script>window.__play && __play.come && __play.come();</script>\n'; }
   shares(h => !first || !first.has(h));
   for (const id of marked.keys()) if (!first || id !== home) paged(id);
-  const args = [ESC, MARK, lists, home, editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0]))].map(v => JSON.stringify(v)).join(', ');
+  const args = [ESC, MARK, LINES, lists, home, editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0]))].map(v => JSON.stringify(v)).join(', ');
   // the bootstrap sits raw in the root's head: a script's closing tag would end it there, and the head's own closing
   // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment); nor a
   // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself

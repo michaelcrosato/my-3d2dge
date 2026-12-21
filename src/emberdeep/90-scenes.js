@@ -300,7 +300,7 @@ const titleScene = {
     game.cam.snap = true; game.setZoom(1.75); playSong('title');
   },
   update(dt) {
-    TITLE.t += dt;
+    TITLE.t += dt; measureNext();
     if (updateUI(dt)) return;
     const h = ED.titleHero, items = titleItems();
     const C = characterOf(h), zoom = titleZoom();

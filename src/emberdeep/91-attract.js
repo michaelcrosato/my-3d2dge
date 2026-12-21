@@ -89,7 +89,6 @@ function SCN_pristine(c) {
   Object.assign(TUNE, TUNE_DEFAULT);
   for (const k in TUNE_OVR) ovrWrite(k, undefined);   // the registries' own numbers again (TUNE_OVR and its storage untouched)
   tuneApply(TUNE.windUp !== windUp ? undefined : 'scene');
-  for (const k in REG.archetypes) measureAttacks(REG.archetypes[k]);   // (a swing measured again, an override undone, now: measuring draws on Math.random, which would shift the build's stream)
   Object.assign(DIFF, DIFF_DEFAULT, S.diff || null);
   Object.assign(DEV, DEV_DEFAULT, c.moment ? null : { god: true, resources: true });
   for (const k in BOSS_SCARS) delete BOSS_SCARS[k];

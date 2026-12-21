@@ -29,18 +29,30 @@ function foeSpec(a, arch) {
   return Object.assign(sp, { wind: TUNE.windUp * Math.max(arch && (arch.mass || 1) >= 2 ? .42 : .36, sp.wind * (a.wind || 2.2)), recover: sp.recover + (a.recover === undefined ? .14 : a.recover) });
 }
 const strikePt = (rig, spec) => rig.o.weapon && spec.blade !== 0 && spec.hand !== 'L' ? rig.tip() : rig.hand(spec.hand === 'L' ? 'L' : 'R');
-/** measure each attack once on a spare rig: how far its strike reaches and where the monster should stand for it */
+/** measure each attack once on a spare rig: how far its strike reaches and where the monster should stand for it. Its first
+ *  spawn does it, or measureNext before that. The rig has a seed of its own, so it takes none of the game's random numbers
+ *  and it is all the same when a kind is measured */
 function measureAttacks(arch) {
   if (arch._measured || !arch.attacks) return; arch._measured = true;
   const size = (arch.rig && arch.rig.size) || 1;
   for (const a of arch.attacks) {
     a.spec = foeSpec(a, arch);
     if (arch.body !== 'humanoid' && arch.body !== undefined) { a.reach = a.reach || 14; a.stand = a.stand || 12; continue; }
-    const rig = new E.Humanoid(arch.rig || {}); let far = 0, head = 0;
+    const rig = new E.Humanoid(Object.assign({ seed: 1 }, arch.rig)); let far = 0, head = 0;
     for (let u = 0; u <= 1; u += .1) { rig.update(1, { x: 0, y: 0, stance: arch.stance, attack: { spec: a.spec, phase: 'active', u } }); far = Math.max(far, strikePt(rig, a.spec)[0]); head = Math.max(head, rig.head()[0]); }
     a.reach = far; a.stand = Math.max(far + 4.5 - 1.5, head + 8.5 * size);
   }
 }
+
+/** one more kind measured, thirty a second of the title and of play from their second second on, until all have been: so none is
+ *  left for its first spawn in the middle of a fight, and the game's start waits for none */
+let TO_MEASURE = null, MEASURE_AT = 1;
+function measureNext() {
+  if (game.time < MEASURE_AT) return; if (!TO_MEASURE) TO_MEASURE = Object.values(REG.archetypes);
+  MEASURE_AT = TO_MEASURE.length ? game.time + 1 / 30 : Infinity;
+  for (let a; (a = TO_MEASURE.pop());) if (a.attacks && !a._measured) { measureAttacks(a); return; }
+}
+BUS.on('step', measureNext, 'global');
 
 /* ---------- making monsters ---------- */
 /** a rare's name (monsters.elite.name, '{name} {epithet}': Gorak the Hollow): a made-up name of two syllables (a, b),
