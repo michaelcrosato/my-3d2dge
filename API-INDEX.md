@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 993 Platformer; E.Platformer: hero
 - 1109 Body; E.Body: body
 - 1133 17c. Mover; E.Mover: mover
-- 1457 17d. Perception; E.Suspicion: suspicion
-- 1474 19z. Mover a seat to ride
-- 1478 Bullets; E.Bullets: shots
-- 1498 Audio; game.audio
-- 1532 Backdrops; E.Backdrop: backdrop
-- 1540 21c. Props
-- 1545 21e. Shapes
-- 1557 21g. Solid shapes
-- 1561 Things worked by hand; E.Fixture: fixture
-- 1590 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1696 21d. Shell; E.Shell: shell
-- 1725 Gpu lighting (webgpu); game.gpu
-- 1746 Sessions
-- 1756 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1791 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1797 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1806 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1458 17d. Perception; E.Suspicion: suspicion
+- 1475 19z. Mover a seat to ride
+- 1479 Bullets; E.Bullets: shots
+- 1499 Audio; game.audio
+- 1533 Backdrops; E.Backdrop: backdrop
+- 1541 21c. Props
+- 1546 21e. Shapes
+- 1558 21g. Solid shapes
+- 1562 Things worked by hand; E.Fixture: fixture
+- 1591 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1697 21d. Shell; E.Shell: shell
+- 1726 Gpu lighting (webgpu); game.gpu
+- 1747 Sessions
+- 1757 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1792 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1798 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1807 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1394,6 +1394,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.seatFull`: seatLean and seatBank, radians: back as the ride gathers speed and forward as it brakes, and into a turn, by how hard the seat is pushed (.3 at the most, at seatFull, 500 a second each second) (section 19z)
 - `mover.seatGrip`: On ground it can walk it slides on, slowing (seatGrip: 150): once slower than its run, the stick held brings it up running at the speed it has (section 17x)
 - `mover.seatIn`, `mover.seating`: It swings onto it in seatIn (.3 s): seating is 'in', then null (section 19z)
+- `mover.seatLie`: seatLie (.9 s) is how long either takes (section 19z)
 - `mover.seatOut`: GETTING OFF it steps to the seat's out, else beside it, in seatOut (.25 s): seating is 'out', and then it stands there, at a stand, and seated is null: on the ground there, or on what it can step to under the seat's top (a deck, a platform) (section 19z)
 - `mover.seatPull`, `mover.seatTop`: The slope speeds it up down its fall line (seatPull: its gravity, times the slope's own share of it: what a slope with no grip gives) to seatTop (260) at the most (section 17x)
 - `mover.seatStick`: seatStick is the stick, [x, y] on the ground, for the game to drive by (section 19z)
