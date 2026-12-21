@@ -2939,25 +2939,25 @@ const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the 
   aim: [C(62.6), 48 * T, 12, -Math.PI / 2], cart: [C(72), C(55.8), 0, -Math.PI / 2], horse: [C(60.5), C(53), 0, -Math.PI / 2], boat: [C(77), C(50), 0, -Math.PI / 2], seat: [C(71.5), C(48), 0, -Math.PI / 2],   // (on the bank, the marks before him; and a few steps south of each ride, facing it)
   // the cottage
   meal: [CM.table[0] + 47, CM.table[1], 0, Math.PI],   // (two steps east of the table's east chair, facing it)
-  table: [CM.table[0] - 44, CM.table[1], 0, 0],
+  table: [CM.table[0] - 44, CM.table[1], 0, 0],   // (a step behind the table's west chair, facing it and the table: a step nearer, he pulls it out and sits)
   drawers: [CM.chest[0], 64.5 * T, 0, -Math.PI / 2],   // (two steps before the chest, facing it)
   cupboard: [CM.cupboard[0] + 4, 64.5 * T, 0, -Math.PI / 2],   // (two steps before the cupboard, a little to the side its leaf swings clear of)
   shelf: [CM.shelf[0], 64.5 * T, 0, -Math.PI / 2],   // (two steps before the high shelf, facing it)
   candle: [CM.table[0], CM.table[1] + 34, 0, -Math.PI / 2],   // (south of the table, facing it and the candle on it)
   hearth: [CM.hearth[0], CM.hearth[1] + 29, 0, -Math.PI / 2],   // (two steps before the hearth, facing it)
   counter: [CM.counter[0], CM.counter[1] - 30, 0, Math.PI / 2],   // (two steps before the counter, facing it)
-  lean: [CM.sideboard[0] + 22, CM.sideboard[1] - 30, 0, Math.PI / 2],
-  knock: [CM.door[0] + 8, CM.door[1] + 34, 0, -Math.PI / 2],
-  drag: [CM.heavy[0], CM.heavy[1] + 30, 0, -Math.PI / 2],
-  hide: [CM.wardrobe[0], CM.wardrobe[1] + 36, 0, -Math.PI / 2],   // (before the wardrobe, facing it)   // (in the garden, two steps from the heavy sack, facing it)   // (in the garden before the front door, facing it)   // (between the sideboard and the post, facing the front wall)
+  lean: [CM.sideboard[0] + 22, CM.sideboard[1] - 30, 0, Math.PI / 2],   // (between the sideboard and the post, facing the front wall)
+  knock: [CM.door[0] + 8, CM.door[1] + 34, 0, -Math.PI / 2],   // (in the garden before the front door, facing it)
+  drag: [CM.heavy[0], CM.heavy[1] + 30, 0, -Math.PI / 2],   // (in the garden, two steps from the heavy sack, facing it)
+  hide: [CM.wardrobe[0], CM.wardrobe[1] + 36, 0, -Math.PI / 2],   // (before the wardrobe, facing it)
   curtains: [CM.curtains[0], 64 * T, 0, -Math.PI / 2],   // (two steps before the curtained window, facing it)
-  blind: [CM.blind[0], 64 * T, 0, -Math.PI / 2],
-  window: [CM.window[0] + 2, 64 * T, 0, -Math.PI / 2],
-  bed: [CM.bed[0] - 18, CM.bed[1] + 32, 0, -1.06],
-  trapdoor: [CM.trap[0] + 30, CM.trap[1], 18, Math.PI],
-  sweep: [CM.broom[0] + 26, CM.broom[1] + 6, 0, Math.PI],
-  pump: [CM.pump[0] - 34, CM.pump[1], 0, 0],
-  sneak: [CM.inner[0] + 38, CM.inner[1] + 8, 0, Math.PI],   // (in the bedroom, before the shut door to the hall, facing it)   // (in the garden, two steps west of the pump's handle, facing it)   // (in the hall, east of the broom, facing it)   // (on the landing, east of the trapdoor, facing it)   // (beside the bed's foot, facing it: he goes to its side, sits and lies down)   // (two steps before the casement, facing it; the sash to its right)   // (two steps before the window with the blind, facing it)   // (a step behind the table's west chair, facing it and the table: a step nearer, he pulls it out and sits)
+  blind: [CM.blind[0], 64 * T, 0, -Math.PI / 2],   // (two steps before the window with the blind, facing it)
+  window: [CM.window[0] + 2, 64 * T, 0, -Math.PI / 2],   // (two steps before the casement, facing it; the sash to its right)
+  bed: [CM.bed[0] - 18, CM.bed[1] + 32, 0, -1.06],   // (beside the bed's foot, facing it: he goes to its side, sits and lies down)
+  trapdoor: [CM.trap[0] + 30, CM.trap[1], 18, Math.PI],   // (on the landing, east of the trapdoor, facing it)
+  sweep: [CM.broom[0] + 26, CM.broom[1] + 6, 0, Math.PI],   // (in the hall, east of the broom, facing it)
+  pump: [CM.pump[0] - 34, CM.pump[1], 0, 0],   // (in the garden, two steps west of the pump's handle, facing it)
+  sneak: [CM.inner[0] + 38, CM.inner[1] + 8, 0, Math.PI],   // (in the bedroom, before the shut door to the hall, facing it)
   hands: [C(17.5), C(65.5), 0, Math.PI / 2],   // (in the hall, the front door before him, the jug to his left and the sack to his right)
   chair: [CM.chair[0] + 10, CM.chair[1] - 26, 0, Math.PI / 2],   // (behind the bedroom's chair and to its side, facing it: he goes round it to sit)
   stairs: [C(19.5), 67 * T, 0, -Math.PI / 2]   // (in the hall a step before the flight's foot, facing up it; the jug behind him)

@@ -1,10 +1,12 @@
 # Handoff: everyday moves
 
-> **Status (2026-12-21): a plan, decided, being built in its order: [Progress](#progress).** The everyday moves the hero still needs, inside a
-> house first: the chair at a table, the meal at it, a drawer reached into, curtains and blinds, a cupboard, a bed, work
-> at a counter, a lean, a knock, a wave. What the figure already has, what is missing or wrong (each checked in the
-> code), the items in the order to build them, what is left out and why, and [what was decided](#decided). Builds on
-> `docs/HANDOFF-MOVES.md`, whose rules every item here keeps ([How an item lands](#how-an-item-lands)).
+> **Status (2026-12-21, v0.184.0): built, every item but F1**, doors and seats for the side view, which waits for a
+> side-scrolling game that needs them ([what was decided](#decided)). Each item, its pull request, its switch and its
+> station: [Progress](#progress). The everyday moves the hero needed, inside a house first: the chair at a table, the
+> meal at it, a drawer reached into, curtains and blinds, a cupboard, a bed, work at a counter, a lean, a knock, a
+> wave. What the figure had before them, what was missing or wrong (each checked in the code), the items in the order
+> they were built, and what is left out and why. Builds on `docs/HANDOFF-MOVES.md`, whose rules every item here keeps
+> ([How an item lands](#how-an-item-lands)).
 
 **What the owner asked** (2026-12-20): "a plan for more basic animations that would be necessary, including but not
 limited to animations used inside a house or building: pulling out a chair, sitting down on a chair, opening a door,
