@@ -291,3 +291,14 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   rising on the toes yet); the wardrobe is placed with E2, which hides in it. Stations: the
   cottage kitchen's back wall (`#playground/yard/<hero>/new/drawers`, `cupboard`, `shelf`). Checks:
   `tools/moves/mover-reach.mjs`, and part 27.
+- **B4, curtains and a blind**: [pull request 498](https://github.com/michaelcrosato/my-3d2dge/pull/498). No switch: two
+  new fixtures, `curtains` (way `part`) and `blind` (way `roll`), and their shapes. Curtains are parted to their sides by
+  both hands on their inner edges at the shoulders, sweeping wide (`opPart`), and drawn together the same way; a blind
+  is pulled down by its hem with one hand overhead (`opRoll`), from under it, and let up, the hand going up with it. `on` says open for curtains, shut
+  for a blind; what the room's light and a guard's sight do with them is the game's. Decided: curtains want both hands,
+  so with a thing in one hand they are refused (`canOperate` says false) while the blind is pulled by the free hand;
+  curtains are worked only from before their middle (`front`), so both hands reach their panels at full spread, and the
+  playground steps him there; left mid-way, curtains and a blind pulled down stay where they were left;
+  the window is 24 wide, so no step along with the panels (that waits for a window wide enough to want it). Stations:
+  the cottage bedroom's back wall (`#playground/yard/<hero>/new/curtains`, `blind`). Checks:
+  `tools/moves/mover-window.mjs`, and part 27.

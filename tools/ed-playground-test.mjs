@@ -132,7 +132,8 @@
 //      B1, the chair at the table: pulled out by its back, stepped into, and in under him; up again the same backward; the stick held, it
 //      stays out. B2, B3, the kitchen's back wall: a drawer out by one hand, the other in at its height and the thing his, the drawer shut, and
 //      back again, the next drawer down next; the cupboard's light leaf by one hand with no step back, a cup off its shelf; up for the jar on
-//      the high shelf. A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
+//      the high shelf. B4, the bedroom's windows: the curtains parted by both hands at his shoulders and drawn together, not with a thing in his
+//      hand; the blind pulled down by one hand up at its hem and let up. A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
 //      beam, and the game's hero put beside the flight
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
@@ -2913,6 +2914,23 @@ check(await ev(() => { const k = __ed.PG.ground('cottage').k; return !k.hand && 
 await station('drawers'); await ev(() => { const k = __ed.PG.ground('cottage').k, m = __ed.PG.inYard.mover; k.hand = { what: 'spoon', from: 0, side: -1 }; k.chest[0].set(1); Object.assign(m, { y: m.y - 14 }); }); await until(() => __ed.PG.prompt === 'put_back', null, 'put back into the open drawer');
 const seen = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, k = __ed.PG.ground('cottage').k, R = []; g.input.tap('interact'); const t0 = g.time; (function look() { const d = m.doing && m.doing.name; if (d && d !== R[R.length - 1]) R.push(d); if ((g.time - t0 > .4 && !k.job && !d) || g.time - t0 > 5) return done({ R, hand: !!k.hand, at: k.chest[0].at }); requestAnimationFrame(look); })(); }));
 check(seen.R[0] === 'reach' && !seen.hand && seen.at < .05, `into a drawer left open, the thing goes straight back in, and it is shut (${seen.R.join(' ')})`);
+// B4: the bedroom's windows: walked up to by the keys, the use key, and the curtains parted by both hands, the blind pulled down by one
+const windowAt = (st, id) => ev(([st, id]) => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, F = __ed.PG.ground('cottage')[id], R = { seen: [], both: 0, one: 0, top: 0 }; g.setView('topdown'); const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0, d = m.doing && m.doing.name; if (d && d !== R.seen[R.seen.length - 1]) R.seen.push(d);
+    if (d === 'opPart' || d === 'opRoll') { const s = m.rigState({ frame: true }); if (s.handL > .5 && s.handR > .5) R.both++; else if (s.handL > .5 || s.handR > .5) R.one++; const Y = __ed.PG.inYard.rig; R.top = Math.max(R.top, Math.max(Y.hand('L')[2], Y.hand('R')[2]) - m.z); }
+    if (step === 0) { I.hold('up', true); const p = __ed.PG.prompt; if (p && (p.startsWith('curtains_') || p.startsWith('blind_'))) { I.hold('up', false); R.prompt = p; I.tap('interact'); step = 1; } }
+    else if (step === 1 && !d && t > .4 && F.at === 1) { R.open = F.at; R.on = F.on; R.next = __ed.PG.prompt; I.tap('interact'); step = 2; }
+    else if (step === 2 && !d && t > .8 && F.at === 0) { R.back = true; return done(R); }
+    if (t > 8) { R.timeout = step; R.at = F.at; return done(R); } requestAnimationFrame(look); })(); }), [st, id]);
+await station('curtains'); let Wn = await windowAt('curtains', 'curtains');
+check(Wn.prompt === 'curtains_open' && Wn.open === 1 && Wn.on && Wn.both > 20 && Wn.next === 'curtains_shut' && Wn.back, `at the curtained window the use key: both hands part them (${Wn.both} frames with both on them), and again they are drawn together (${Wn.seen.join(' ')})`);
+await station('blind'); Wn = await windowAt('blind', 'blind');
+check(Wn.prompt === 'blind_down' && Wn.open === 1 && Wn.on && Wn.one > 20 && Wn.both === 0 && Wn.top > 22 && Wn.next === 'blind_up' && Wn.back, `at the window with the blind: one hand up to its hem (${Wn.top.toFixed(1)} up) and it comes down; again, a tug and it rolls up (${Wn.seen.join(' ')})`);
+await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; C.set(0); Object.assign(m, { x: C.solid.px - 9, y: C.solid.py + 17, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await until(() => __ed.PG.prompt === 'curtains_open', null, 'the curtains from off their middle');
+await tap('interact'); check(await until(() => __ed.PG.ground('cottage').curtains.at === 1, null, 'parted from off their middle') && await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; return Math.abs(m.x - C.solid.px) < 3; }), 'from off their middle the use key steps him before it, and he parts them');
+await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, j = __ed.PG.ground('cottage').gear.jug; j.heldBy = m; m.holding = j; m.lifting = false; m.y -= 14; }); await page.waitForTimeout(400);
+check(await ev(() => __ed.PG.prompt) !== 'curtains_open', 'with the jug in his hand the curtains are not offered: they want both hands');
+await ev(() => { const m = __ed.PG.inYard.mover, j = m.holding; if (j) { j.heldBy = null; m.holding = null; } });
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);
