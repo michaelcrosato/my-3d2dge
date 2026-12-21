@@ -28,7 +28,8 @@
  *                east field, a crouch that sneaks in the long grass, cover at the street's walls), and the yard's things to
  *                use (a chest, a herb, a lever, a villager, a bench, a tree, a rod, a bow, a spin cut), some of them captured
  *                (src/mocap/sets/yard.js); and south of a lane three grounds: a house with things worked by hand and doors,
- *                a street with people in it, a range with marks to shoot at and things to ride (THE SOUTH SIDE, below).
+ *                a street with people in it, a range with marks to shoot at and things to ride (THE SOUTH SIDE, below);
+ *                and south of a back lane a cottage, where the everyday moves have their stations (docs/HANDOFF-EVERYDAY.md)
  *                The side course is the new version only: Emberdeep is not played from the side.
  *                Its body has every move E.Platformer has; those that would take a move from its older stations the
  *                page switches on by place too, east of the wall jump's shaft: momentum over the hill, an air jump,
@@ -1031,7 +1032,9 @@ const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, l
   // the street
   bump: 2, startle: 2, lookback: 3, guard: 3, cover: 4,
   // the range
-  aim: 4, cart: 3, horse: 3, boat: 3, seat: 1
+  aim: 4, cart: 3, horse: 3, boat: 3, seat: 1,
+  // the cottage
+  meal: 2
   // (the south side's end)
   },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
@@ -1396,17 +1399,19 @@ function crateSide(r, g, c) {
  * field: the slide against its north wall, and east of that the icy slope, the rink, the mud and the oil; ten rows
  * were added south of it all, the south field, for the bigger playground's tools: the measured wall; and twenty more
  * south of those, the south side: a lane from wall to wall and, off it, the house, the street and the range (GROUNDS),
- * each a section of its own below). The page draws what the engine leaves to a game: the poles, the bars and the zip
+ * each a section of its own below); and twenty-two more south of those again, a back lane and the cottage, a ground too, where the everyday
+ * moves have their stations (docs/HANDOFF-EVERYDAY.md). The page draws what the engine leaves to a game: the poles, the bars and the zip
  * line with their posts, and the rope's frame.
  * ===================================================================================== */
-const YW = 86, YH = 58;
+const YW = 86, YH = 80;
 // the south side (the plan's bigger playground: its House, Village corner, Reaction lane and Training yard): the yard's old south wall is gone
 // but for a stretch of it the beams stand against (BEAMS), a lane two cells wide runs from wall to wall (LANE), and south of it are three
 // grounds (their cells: HOUSE, STREET, RANGE), each with a section of its own (THE SOUTH SIDE): the house (hand work, doors, setting down, reading,
 // kneeling), the street (people, a start, the guard, cover) and the range (aiming on the move, seats to
 // ride). Rows 37 and 40, and the columns between two grounds, are open grass: the way round, and room between two stations'
 // signs. Over the lane, at the head of each ground, hangs a board with its name (YARD_SIGNS: no station, so no how-to and no address)
-const LANE = { r0: 38, r1: 39 }, HOUSE = { c0: 2, r0: 41, c1: 27, r1: 55, wall: 50 }, STREET = { c0: 30, r0: 41, c1: 55, r1: 55 }, RANGE = { c0: 58, r0: 41, c1: 83, r1: 55 }, GROUNDS = { house: {}, street: {}, range: {} };
+// South of them, where the yard's south wall stood, a back lane runs from wall to wall (BACK) and south of it is the cottage (COTTAGE), a fourth ground
+const LANE = { r0: 38, r1: 39 }, HOUSE = { c0: 2, r0: 41, c1: 27, r1: 55, wall: 50 }, STREET = { c0: 30, r0: 41, c1: 55, r1: 55 }, RANGE = { c0: 58, r0: 41, c1: 83, r1: 55 }, BACK = { r0: 57, r1: 58 }, COTTAGE = { c0: 2, r0: 59, c1: 41, r1: 78 }, GROUNDS = { house: {}, street: {}, range: {}, cottage: {} };
 /** is a wall of the house (its type: HOUSE.wall) before one of its rooms as the camera looks, so that it is drawn low? A cutaway wall is cut where any
  *  floor lies behind it, and round a house in the open there is grass behind every wall of it: all would be low, and none left to make a house. Here it is
  *  the rooms' floor alone ('boards') that counts, beside the cell or past its corner, so the two walls at the back stand */
@@ -1527,7 +1532,8 @@ function yardRows() {
   fill(NARROW.c0, NARROW.row, NARROW.c1, NARROW.row, 'N'); fill(NARROW.c0, NARROW.row + 1, NARROW.c0, NARROW.row + 1, 'n'); fill(NARROW.c1, NARROW.row + 1, NARROW.c1, NARROW.row + 1, 'n');   // narrow places, in the south field (the plan's H7): a wall with a top at either end of its south face, for the shelf between them
   fill(GALE.rock[0], GALE.rock[1], GALE.rock[0], GALE.rock[2], 'Y'); fill(YBELT.c0, YBELT.r0, YBELT.c1, YBELT.r1, '>');   // what moves him, in the north-east corner (the plan's G4): a rock in the windy strip, and south of the strip a belt, eight cells by two
   fill(1, LANE.r0, YW - 2, LANE.r1, '='); fill(70, 37, 83, 37, '#');   // the south side: the lane from wall to wall, and the stretch of the old south wall the beams stand against, so that the way round them is by the north still (past the last of them a gap lets him out to the lane)
-  south('rows', fill);                                                    // and its three grounds, each by its own section
+  fill(1, BACK.r0, YW - 2, BACK.r1, '=');                               // the back lane, where the yard's south wall stood
+  south('rows', fill);                                                    // and its four grounds, each by its own section
   fill(0, 0, YW - 1, 0, '#'); fill(0, YH - 1, YW - 1, YH - 1, '#'); fill(0, 0, 0, YH - 1, '#'); fill(YW - 1, 0, YW - 1, YH - 1, '#');
   g[18][16] = '@';                                                      // the start: in the open, between the poles and the beam
   return g.map(row => row.join(''));
@@ -2556,6 +2562,73 @@ function aimThings() { const y = (BANK.r1 + 1) * T - 4; rack = map.solid('pgBowR
 /** a ball: in his hand (the weapon 'swordbow' draws it while rig.ball says so) and in the air */
 function ballDraw(g, x, y, k) { x = Math.round(x); y = Math.round(y); E.px.disc(g, x, y, 2.9 * k, '#4a1420'); E.px.disc(g, x, y, 2.1 * k, '#c8384a'); E.px.dot(g, x - 1, y - 1, '#ffb0a8'); }
 
+/* ---- the cottage: the everyday moves (docs/HANDOFF-EVERYDAY.md), each at a station of its own as it is built ---- */
+// A cottage south of the back lane (COTTAGE): three rooms side by side behind a front wall that is drawn low, as the house's is, its north wall standing
+// behind them. A doorway into the hall from the lane at the back, and one out of it to the garden at the front; one each way from the hall into the
+// rooms. What is in it, room by room, and the plan's item each shows:
+//   the kitchen    west: a table laid for two, a chair at each end (A1). He sits on one, and at the laid table he eats his meal by himself, seated:
+//                  a bite, a bite and a drink, over and over, his legs the chair's and his arms his own, until he gets up
+//   the hall       between the two
+//   the bedroom    east
+// A chair is the engine's seat (section 19z: E.seat, on the chair's solid), got onto and off by the use button as the range's bench is; a jump
+// press gets him off too. The meal's bites and drinks are the engine's eat and drink (section 11n), played on the body while it sits
+const CM = { table: [C(8), C(66)] };   // where its things stand
+E.SHAPES.pgBowl = { mats: { s: '#8a4a26 noise' }, parts: [['lathe', 'clay', [0, 0, 0], [[0, 0], [1.6, 0], [2.8, 1.4], [3, 2.2], [2.5, 2.2], [2.2, 1.4], [0, 1.4]]], ['cyl', 's', [0, 0, 1.4], 2.5, .5]] };   // a bowl of stew
+E.SHAPES.pgCup = { parts: [['lathe', 'porcelain', [0, 0, 0], [[0, 0], [1.1, 0], [1.4, 3], [0, 3]]], ['box', 'porcelain', [1.6, 0, 1.6], [.6, .5, 1.6]]] };   // a cup
+E.SHAPES.pgLoaf = { mats: { b: '#c8904a noise' }, parts: [['ball', 'b', [0, 0, .9], 2.2, { sz: .55 }]] };   // a loaf
+let cs = null;   // the cottage as it stands: its chairs (seats), and the meal (when the next bite comes, how many there have been)
+/** the chair he sits on at the table, or null */
+const atTable = () => (cs && mover && cs.seats.includes(mover.seated) ? mover.seated : null);
+/** a cup or a bit of bread in his left hand while he drinks or eats at the table: a few pixels at the hand (the engine draws no flask and no bread) */
+function mealHand(r) {
+  const A = atTable() && (mover.does('eat') || mover.does('drink')); if (!A || !yrig.J || !yrig.J.handL) return;
+  const h = yrig.hand('L'), S = shapeAt(r, mover.x, mover.y, mover.z), drink = A.name === 'drink', held = drink || A.beat !== 'lower';
+  if (held) r.queue(h[0], h[1], h[2], g => { const [x, y] = S(h); if (drink) { E.px.rect(g, x - 1, y - 2, 2, 3, '#ece6dc'); E.px.dot(g, x - 1, y - 2, '#ffffff'); } else { E.px.rect(g, x - 1, y - 1, 3, 2, '#c8904a'); E.px.dot(g, x, y - 1, '#e8b878'); } }, { bias: .03 });
+}
+Object.assign(GROUNDS.cottage, {
+  rows(fill) {
+    fill(2, 61, 33, 71, 'C'); fill(3, 62, 13, 70, 'F'); fill(15, 62, 20, 70, 'F'); fill(22, 62, 32, 70, 'F');   // its walls, and in them the kitchen, the hall and the bedroom
+    fill(17, 61, 17, 61, 'F'); fill(17, 71, 17, 71, 'F'); fill(14, 66, 14, 66, 'F'); fill(21, 66, 21, 66, 'F');   // its doorways: from the lane, to the garden, into the kitchen, into the bedroom
+    fill(16, 59, 18, 60, '=');                                            // the path in from the back lane
+  },
+  enter() {
+    const [tx, ty] = CM.table; map.solid('table', tx, ty, 0);
+    // the two chairs, one at each end, each facing the table (a solid faces the way its shape's own y goes, and so does who sits on it: section 19z)
+    cs = { seats: [[tx - 19, 0], [tx + 19, Math.PI]].map(([x, a]) => { const sol = map.solid('chair', x, ty, 0, { facing: a }); return E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, out: [12, 0], reach: 17 }); }), t: 0, n: 0 };
+    for (const S of cs.seats) useHow.set(S, { kind: 'seat', range: 22, id: () => (mover.seated === S ? 'get_up' : 'sit_table'), word: () => (mover.seated === S ? 'get_up' : null) });
+  },
+  reset() { cs.t = 0; cs.n = 0; },
+  step() {
+    for (const S of cs.seats) if (S.rider && S.rider !== mover) S.rider = null;   // (a body the yard has put away sits on nothing)
+    if (atTable() && !person(yrig) && !mover.seating && !mover.stand()) mover.respawn();   // (another hero, and no person's body: he gets up)
+  },
+  after(dt) {
+    const S = atTable(); if (!S || mover.seating) { cs.t = .7; return; }   // (the first bite a breath after he has sat down)
+    mover.idle = 0; mover.fidget = null;                                  // (he is at his meal: no stretching or looking about)
+    if (mover.doing) return; cs.t -= dt; if (cs.t > 0) return;
+    if (mover.play(cs.n % 3 === 2 ? 'drink' : 'eat', { side: -1 })) { cs.n++; cs.t = .45; }   // (a bite, a bite and a drink, over and over)
+  },
+  held() { const S = atTable(); return S && mover.seating !== 'out' ? S : null; },
+  usable(out, free) { if (free && inCells(COTTAGE, mover)) for (const S of cs.seats) out.push(S); },
+  use(t) {
+    if (!cs.seats.includes(t)) return false;
+    if (mover.seated === t) mover.stand();
+    else if (mover.sit(t)) { gest = null; blade.cancel(); sfx('pickup'); }
+    else { say(W('say.too_high')); sfx('bump'); }
+    return true;
+  },
+  state: () => (atTable() ? { sheathe: true } : null),                    // (both hands are at the meal: the sword is at his hip)
+  bias(r) { const S = PS.version === 'new' && atTable(); if (!S) return 0; const own = r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); return Math.max(0, r.view.order(S.on.px, S.on.py, 0) + .006 - own); },   // (he sits in the chair: drawn over it, as a rider over his ride)
+  words() { flag(!!atTable() && !mover.seating, 'meal', W('now.meal')); },
+  draw(r) {
+    const [tx, ty] = CM.table; if (!r.visible(tx, ty, 0, 60, 40, 30)) return;
+    const S = atTable(), mine = S ? cs.seats.indexOf(S) : -1, cup = mine >= 0 && mover.does('drink');
+    for (const i of [0, 1]) { const d = i ? 1 : -1; r.shape('pgBowl', tx + d * 6, ty, 12); r.shape('pgLoaf', tx + d * 7, ty - 4, 12); if (!(cup && i === mine)) r.shape('pgCup', tx + d * 7.5, ty + 4.5, 12); }   // (the meal at each place; his cup is in his hand while he drinks)
+    mealHand(r);
+  },
+  info() { return { seats: cs.seats, table: CM.table, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n }; }
+});
+
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
   [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(17.5), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps'], [C(25.5), C(17), 30, 'vault'], [C(35.5), C(6), 62, 'terrace'], [C(32.5), C(5), 118, 'roof'], [C(4.5), C(1), 36, 'bank'], [C(40), 7 * T + 6, 70, 'cliff'], [C(41), C(5), 122, 'glide'], [FAN.x, FAN.y, 44, 'fan'], [C(43.5), C(3), 106, 'bonk'], [C(36.5), C(12.5), 30, 'grass'], [C(50.5), C(5), 30, 'drops', 7 * T], [C(51), C(14.5), 46, 'hills', 7 * T], [C(62), C(6.5), 50, 'slide', 7 * T], [C(67), C(6.5), 50, 'lip', 6 * T],
@@ -2569,7 +2642,10 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
   [CROWD.x, CROWD.y, 44, 'bump', 7 * T], [CANNON.x, CANNON.y + 4, 34, 'startle', 5 * T], [HOUND.x - 4, HOUND.y - 8, 34, 'lookback', 6 * T], [SPAR.x + 14, SPAR.y, 52, 'guard', 5 * T], [LOOKOUT.x, LOOKOUT.y + 52, 46, 'cover', 6.5 * T],
   // the range
   [C(70), 38 * T, 44, 'range', T],
-  [C(58.5), C(46.5), 34, 'aim', 6.5 * T], [C(72), C(53.5), 44, 'cart'], [C(60.5), C(50.6), 46, 'horse'], [C(77), 48 * T - 9, 34, 'boat'], [C(71), C(46), 25, 'seat', 3.2 * T]   // (the rides' four go with their rides: the range's step)
+  [C(58.5), C(46.5), 34, 'aim', 6.5 * T], [C(72), C(53.5), 44, 'cart'], [C(60.5), C(50.6), 46, 'horse'], [C(77), 48 * T - 9, 34, 'boat'], [C(71), C(46), 25, 'seat', 3.2 * T],   // (the rides' four go with their rides: the range's step)
+  // the cottage
+  [C(17), BACK.r0 * T, 44, 'cottage', T],
+  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T]
   // (the south side's end)
 ];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
@@ -2590,7 +2666,9 @@ const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the 
   // the street
   bump: [C(36.5), CROWD.y - CROWD.ry, 0, 0], startle: [CANNON.mark.x, CANNON.mark.y, 0, Math.PI / 2], lookback: [C(37), HOUND.y, 0, Math.PI], guard: [SPAR.x + 34, SPAR.y, 0, Math.PI], cover: [C(49), C(53.5), 0, -Math.PI / 2],   // (the cannon's: on its marks, his back to it; the cover's: a step short of what the lookout sees)
   // the range
-  aim: [C(62.6), 48 * T, 12, -Math.PI / 2], cart: [C(72), C(55.8), 0, -Math.PI / 2], horse: [C(60.5), C(53), 0, -Math.PI / 2], boat: [C(77), C(50), 0, -Math.PI / 2], seat: [C(71.5), C(48), 0, -Math.PI / 2]   // (on the bank, the marks before him; and a few steps south of each ride, facing it)
+  aim: [C(62.6), 48 * T, 12, -Math.PI / 2], cart: [C(72), C(55.8), 0, -Math.PI / 2], horse: [C(60.5), C(53), 0, -Math.PI / 2], boat: [C(77), C(50), 0, -Math.PI / 2], seat: [C(71.5), C(48), 0, -Math.PI / 2],   // (on the bank, the marks before him; and a few steps south of each ride, facing it)
+  // the cottage
+  meal: [CM.table[0] + 47, CM.table[1], 0, Math.PI]   // (two steps east of the table's east chair, facing it)
   // (the south side's end)
 };   // (the wind's: in the strip, facing the gust, the rock two cells ahead and room behind him to be blown back over through a whole gust; the belt's: a step west of its west end; the current's: on the channel's west shore, near its head)   // (the gestures': south-east of its sign, facing west, so the sign is ahead and to his right hand)   // (A9's five: on the channel's west shore, the rope ahead over the water; on the ramps' top, the gap before him; on the island, a step from its south edge; behind the sentry; west of a stone block, its court's curb between)   // (the slippery ground's four: a run west of the rink, its post ahead and a little to his left; on the icy slope's top; south of the mud; a run west of the oil)   // (the ladders': a step east of the west tower's ladder, facing it)
 E.SHAPES.pgRaft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };

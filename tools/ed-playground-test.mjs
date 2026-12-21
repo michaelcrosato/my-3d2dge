@@ -123,6 +123,9 @@
 //      water and lets him out at a shore); walls, things and people stop them; Y, the other version and another hero take him off; each
 //      of them, and the yard's bench, is sorted whole, by one point, at every turn of the view, for its rider and its parts go by that point; feet,
 //      jumps, landings, the water and a bonk are heard, in the yard and on the side course; and the horse by touch
+//   27. the cottage (docs/HANDOFF-EVERYDAY.md, each of its items at a station): A1, at the laid table the use key sits him on a chair, facing the
+//      table, and he eats his meal by himself, a bite and a drink, his hand at his mouth and his hips on the chair; the use key gets him up, and so
+//      does a jump
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
 //      pond; ashore; up the ladder and onto the cliff's top; off that under the sail, opened over the drop garden, and up onto the slide; down it, off the lip and home. The
@@ -1003,7 +1006,7 @@ const wall = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M 
   for (let c = 0; c < map.w; c += 2) { const x = (c + 1) * 16, h = map.heightAt(x, face - 8); if (h > 0 && h < 100 && map.heightAt(x, face + 8) === 0 && map.heightAt(x, face - 24) === 0) R.parts.push({ h, walk: go(x, face + 30, false, 240).up, jump: go(x, face + 59, true, 420) }); }
   PG.spot('measure'); for (let i = 0; i < 12; i++) g.advance(1 / 120); g.setView('threequarter'); return R; });
 const WP = Object.fromEntries(wall.parts.map(p => [p.h, p]));
-check(wall.rows === 58 && wall.parts.map(p => p.h).join(' ') === '3 16 40 68 84', `the measured wall stands in the south field (the yard is ${wall.rows} rows now), five heights side by side: ${wall.parts.map(p => p.h).join(', ')}`);
+check(wall.rows === 80 && wall.parts.map(p => p.h).join(' ') === '3 16 40 68 84', `the measured wall stands in the south field (the yard is ${wall.rows} rows now), five heights side by side: ${wall.parts.map(p => p.h).join(', ')}`);
 check(WP[3] && WP[3].walk >= 0 && WP[16].walk < 0, `he walks up the 3 (${WP[3] && WP[3].walk} steps), and not up the 16`);
 check(WP[16] && WP[16].jump.up >= 0 && !WP[16].jump.seen.length, `a jump at a run lands on the 16, with no hold of it (${WP[16] && WP[16].jump.up} steps)`);
 check(WP[40] && WP[40].jump.up >= 0 && WP[40].jump.seen.includes('climbUp') && !WP[40].jump.seen.includes('hang'), `at the 40 the jump catches its top and he pulls up, with no hang (${WP[40] && WP[40].jump.seen.join(', ')})`);
@@ -2794,6 +2797,24 @@ check(lap.up.length >= 2 && lap.up.every(([, v]) => v > 50), `a vault and a clim
 if (hero === 'wanderer') { const W26 = await Promise.all(['trick.dive', 'trick.rollout', 'say.vault', 'trick.long', 'now.on_ladder', 'now.hanging', 'now.gliding', 'now.sliding'].map(word)); check(W26.every(w => lap.said.includes(w)), `and the moves of it are said on the way: ${lap.said.join(', ')}`); }
 }
 
+}
+// ---- 27. the cottage (docs/HANDOFF-EVERYDAY.md: each item's station) ----
+if (await part('27')) {
+console.log('\n27. the cottage');
+const tap = a => ev(a => { __ed.game.input.tap(a); }, a), seatedAt = () => until(() => { const m = __ed.PG.inYard.mover; return !!m.seated && !m.seating && __ed.PG.ground('cottage').at >= 0; }, null, 'on a chair at the table');
+// A1: at the laid table he sits by the use key and eats by himself, his arms his own while the chair has his legs
+await station('meal'); const ch = await ev(() => { const S = __ed.PG.ground('cottage').seats[1]; return [S.x, S.y]; });
+await put(ch[0] + 18, ch[1], 0, Math.PI); check(await until(() => __ed.PG.prompt === 'sit_table', null, 'the chair\'s prompt'), 'beside a chair at the laid table the use key says it sits him there');
+await tap('interact'); check(await seatedAt() && await ev(() => Math.cos(__ed.PG.inYard.mover.facing) < -.999), 'and he sits on the chair, facing the table');
+const meal = await ev(() => new Promise(done => { const Y = __ed.PG.inYard, C = __ed.PG.ground('cottage'), R = { near: 9, hips: [], n0: C.n, names: new Set() }, t0 = __ed.game.time;
+  (function look() { const m = Y.mover, J = Y.rig.J; if (m.doing) R.names.add(m.doing.name); R.near = Math.min(R.near, Math.hypot(J.handL[0] - J.head[0], J.handL[1] - J.head[1], J.handL[2] - J.head[2]) / Y.rig.o.headR); R.hips.push(J.hipC[2]);
+    if (__ed.game.time - t0 > 6) { R.n = __ed.PG.ground('cottage').n - R.n0; R.seated = !!m.seated; R.names = [...R.names]; R.hips = [Math.min(...R.hips), Math.max(...R.hips)]; return done(R); } requestAnimationFrame(look); })(); }));
+check(meal.seated && meal.n >= 3 && meal.names.includes('eat') && meal.names.includes('drink'), `seated he eats his meal by himself, a bite, a bite and a drink (${meal.n} in six seconds: ${meal.names.join(', ')})`);
+check(meal.near < 1.7 && meal.hips[1] - meal.hips[0] < .2, `his hand comes up to his mouth (${meal.near.toFixed(2)} head radii from his head's middle) while his hips stay on the chair (${meal.hips.map(v => v.toFixed(1)).join(' to ')})`);
+await ev(() => __ed.game.setView('iso')); await page.waitForTimeout(500); await shot('27-meal'); await ev(() => __ed.game.setView('topdown'));
+await tap('interact'); check(await until(() => !__ed.PG.inYard.mover.seated, null, 'up from the chair'), 'the use key gets him up from the table');
+await page.waitForTimeout(500); await put(ch[0] + 18, ch[1], 0, Math.PI); await until(() => __ed.PG.prompt === 'sit_table', null, 'the chair\'s prompt again'); await tap('interact'); await seatedAt(); await tap('jump');
+check(await until(() => !__ed.PG.inYard.mover.seated, null, 'up by a jump'), 'and so does a jump');
 }
 // ---- 8. on a phone ----
 if (await part('8')) {

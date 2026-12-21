@@ -1,6 +1,6 @@
 # Handoff: everyday moves
 
-> **Status (2026-12-20): a plan, decided, nothing built yet.** The everyday moves the hero still needs, inside a
+> **Status (2026-12-21): a plan, decided, being built in its order: [Progress](#progress).** The everyday moves the hero still needs, inside a
 > house first: the chair at a table, the meal at it, a drawer reached into, curtains and blinds, a cupboard, a bed, work
 > at a counter, a lean, a knock, a wave. What the figure already has, what is missing or wrong (each checked in the
 > code), the items in the order to build them, what is left out and why, and [what was decided](#decided). Builds on
@@ -219,3 +219,15 @@ What the models said of the engine, checked in the code on 2026-12-20, and wheth
 ## Progress
 
 Each item's line goes here, in its pull request: the item, the pull request, the switch that turns it on.
+
+- **A1, the arms free while seated**: [pull request 492](https://github.com/michaelcrosato/my-3d2dge/pull/492). No switch:
+  what changes is what a seat used to hide (a seated body played an action and showed nothing). The seat's pose is an
+  entry that lies under (section 11c's `under`): what has a mask and a lower rank is laid over it, posed from it.
+  Decided: on a seat that holds its hands (the reins, a wheel, the oars) the arms stay the seat's, so what moves a hand
+  answers null there and a nod goes on; a whole body's action under the seat's rank answers null on any seat, since the
+  seat would hide it; a jump press that gets him off is no jump, so a book read on the seat is read on as he stands.
+  The forearms on the table between bites are left to B1, whose chair brings him to the table's edge. Station: the
+  cottage, a new ground south of the back lane where the yard's south wall stood (the yard grows from 58 rows to 80),
+  since the house has no room left for the plan's kitchen, bedroom and stairs; its kitchen's laid table
+  (`#playground/yard/<hero>/new/meal`), where he sits and eats his meal by himself. Checks: `tools/moves/mover-seat-arms.mjs`,
+  and part 27 of `tools/ed-playground-test.mjs`.
