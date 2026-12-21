@@ -50,12 +50,12 @@ if (does('calls')) {
     let same = 0;
     for (let seed = 1; seed <= seeds; seed++) {
       const rnd = E.rng(seed * 77 + 1), R = (a, b) => a + (rnd() * (b - a + 1) | 0), pick = a => a[rnd() * a.length | 0], cv = document.createElement('canvas'); cv.width = cv.height = S; const real = cv.getContext('2d', { willReadFrequently: true }); real.imageSmoothingEnabled = false;
-      const both = f => { f(mem); f(real); }, log = [], own = sheet(rnd, true), foreign = sheet(rnd, false), solid = seed % 3 !== 0;
+      const both = f => { f(mem); f(real); }, log = [], own = sheet(rnd, true), foreign = sheet(rnd, false), solid = seed % 3 !== 0, big = E.mkCanvas(200, 260), bg = big.getContext('2d'); for (let i = 0; i < 40; i++) { bg.fillStyle = `rgba(${rnd() * 256 | 0},${rnd() * 256 | 0},${rnd() * 256 | 0},${i % 4 ? 1 : .5})`; bg.fillRect(rnd() * 180 | 0, rnd() * 240 | 0, 1 + rnd() * 60 | 0, 1 + rnd() * 60 | 0); }
       game.screen._begin(0, 0, solid ? '#203040' : null); both(g => { g.reset ? g.reset() : 0; g.imageSmoothingEnabled = false; g.fillStyle = '#203040'; if (solid) g.fillRect(0, 0, S, S); });
       const col = () => pick(['#' + (rnd() * 0xffffff | 0).toString(16).padStart(6, '0'), `rgba(${R(0, 255)}, ${R(0, 255)}, ${R(0, 255)}, ${pick([.25, .5, .75])})`, 'gold', 'hsl(200 60% 40%)', '#8af', '#ff800080']);
       let deep = 0; const n = 6 + (seed % 9);
       for (let k = 0; k < n; k++) {
-        const op = pick(['fill', 'fill', 'fill', 'part', 'copy', 'copy', 'copy', 'cut', 'scaled', 'alpha', 'blend', 'blend', 'save', 'restore', 'clip', 'shift', 'flip', 'clear', 'data', 'self', 'image', 'change', 'path', 'text', 'grad', 'pattern', 'turn', 'shadow'].filter(o => !skip.includes(o))); log.push(op);
+        const op = pick(['fill', 'fill', 'fill', 'part', 'copy', 'copy', 'copy', 'cut', 'scaled', 'alpha', 'blend', 'blend', 'save', 'restore', 'clip', 'shift', 'flip', 'clear', 'data', 'self', 'image', 'change', 'big', 'big', 'bigcut', 'bigchange', 'path', 'text', 'grad', 'pattern', 'turn', 'shadow'].filter(o => !skip.includes(o))); log.push(op);
         if (op === 'fill') { const a = [R(-8, S), R(-8, S), R(1, 50), R(1, 40)], c = col(); both(g => { g.fillStyle = c; g.fillRect(...a); }); }
         else if (op === 'part') { const a = [R(0, 80) + pick([0, .5, .25]), R(0, 80) + pick([0, .5, .75]), R(1, 20) + pick([0, .5, .25]), R(1, 20) + pick([0, .5])], c = col(); both(g => { if (/in$|atop|out$/.test(g.globalCompositeOperation)) return; g.fillStyle = c; g.fillRect(...a); }); }
         else if (op === 'copy') { const s = pick([own, own, own, foreign, bmp]), a = [R(-12, S - 6), R(-12, S - 6)]; both(g => g.drawImage(s, ...a)); }
@@ -72,6 +72,9 @@ if (does('calls')) {
         else if (op === 'self') { const a = [R(0, 60), R(0, 60), 30, 30, R(0, 60), R(0, 60), 30, 30]; both(g => { if (!/in$/.test(g.globalCompositeOperation)) g.drawImage(g.canvas, ...a); }); }
         else if (op === 'image') { const a = [R(-5, 80), R(-5, 80)]; both(g => g.drawImage(img, ...a)); }
         else if (op === 'change') { const g = own.getContext('2d'); g.fillStyle = col(); g.fillRect(R(0, 20), R(0, 20), 9, 7); }
+        else if (op === 'big') { const a = [R(-190, S - 6), R(-250, S - 6)]; both(g => g.drawImage(big, ...a)); }
+        else if (op === 'bigcut') { const a = [R(-20, 190), R(-20, 250), R(3, 60), R(3, 60)], b = [R(-20, 85), R(-20, 85)], f = pick([1, 1, 1, 2]); both(g => g.drawImage(big, ...a, ...b, a[2] * f, a[3] * f)); }
+        else if (op === 'bigchange') { bg.fillStyle = col(); bg.fillRect(R(0, 190), R(0, 250), 30, 20); }
         else if (op === 'path') { const a = [R(10, 80), R(10, 80), R(4, 20)], c = col(); both(g => { g.fillStyle = c; g.beginPath(); g.moveTo(a[0], a[1] - a[2]); g.lineTo(a[0] + a[2], a[1] + a[2]); g.lineTo(a[0] - a[2], a[1] + a[2]); g.closePath(); g.fill(); }); }
         else if (op === 'text') { const a = [R(0, 60), R(12, 90)], c = col(); both(g => { g.fillStyle = c; g.font = '14px monospace'; g.fillText('Ab9', ...a); }); }
         else if (op === 'grad') { const a = [R(0, 50), R(0, 50), 40, 30], [c, d] = [col(), col()]; both(g => { const q = g.createLinearGradient(a[0], 0, a[0] + 40, 0); q.addColorStop(0, c); q.addColorStop(1, d); g.fillStyle = q; g.fillRect(...a); }); }

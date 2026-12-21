@@ -147,7 +147,7 @@ const _keeping = cv => {
     for (const k of ['clearRect', 'fillRect', 'strokeRect', 'fill', 'stroke', 'fillText', 'strokeText', 'putImageData', 'reset']) { const f = GP[k]; if (f) G[k] = function () { this.canvas._px = null; return f.apply(this, arguments); }; }
     G.drawImage = function (img) { this.canvas._px = null; if (img && img._mem) img._mem.flush(); return GP.drawImage.apply(this, arguments); };   // (from a picture in memory: its pixels put on its canvas first)
     G.createPattern = function (img, how) { if (img && img._mem) img._mem.flush(); return GP.createPattern.call(this, img, how); };
-    _KEEP = Object.create(CP, { width: size('width'), height: size('height'),
+    _KEEP = Object.create(CP, { width: size('width'), height: size('height'), _keeps: { value: true },
       getContext: { value(t, o) { const g = get.call(this, t, t === '2d' ? Object.assign({ willReadFrequently: true }, o) : o); if (g && t === '2d' && Object.getPrototypeOf(g) !== G) Object.setPrototypeOf(g, G); return g; }, configurable: true, writable: true } });
   }
   return Object.setPrototypeOf(cv, _KEEP);
@@ -808,8 +808,9 @@ class Screen {
  *      - the rest (paths, strokes, text, gradients, patterns, shadows, filters, turns, other clips and blends) is the browser's:
  *        the pixels go onto a canvas of its own, the call is made there, and what follows it is drawn there too, until the
  *        renderer's next stage (the queue, the lighting) reads them back. So all of it works, and costs one trip each way a stage
- *      - a picture is read once and kept until something draws on it. E.mkCanvas's canvases notice that by themselves; a
- *        canvas from document.createElement, or a video, is read every time it is drawn from: make yours with E.mkCanvas
+ *      - a picture is read once and kept until something draws on it, then read again, no more of it than shows. E.mkCanvas's
+ *        canvases notice that by themselves; a canvas from document.createElement, or a video, is read whole every time it is
+ *        drawn from: make yours with E.mkCanvas
  *      - a page's own context (document.createElement('canvas').getContext('2d')) that copies the frame's canvas while it is being
  *        drawn sees the last frame shown; one of E.mkCanvas's sees it as it is
  *    new E.Game({ memory: false }) leaves every frame to the browser's canvases, as before. So do GPU lighting while it lights the frame
@@ -849,17 +850,21 @@ const _runs = (d, w, h) => {
   at[h] = X.length; return { at, x: Int16Array.from(X) };
 };
 /* what a picture is made of, to copy from: { d (its pixels), w, h, R (its runs, or null), x, y (where in the picture d begins) }. img: a
-   canvas in memory, one of mkCanvas's (kept until it changes; one that changes between its copies is read a part at a time), or anything a
-   canvas draws (an image or a bitmap is kept: it never changes). null: nothing to draw yet (an image still loading) */
+   canvas in memory, one of mkCanvas's, or anything a canvas draws (an image or a bitmap is kept: it never changes). sx, sy, sw, sh: the part
+   of it asked for. One of mkCanvas's is kept until it changes. As it may change before its next copy it is read a part at a time (n: which
+   part this is since it changed), and whole once three have been wanted and it still has not (n: 0). null: nothing to draw yet (an image
+   still loading) */
 const _stills = typeof WeakMap === 'function' ? new WeakMap() : null; let _readG = null;
 const _pixels = (img, sx, sy, sw, sh) => {
   const M = img._mem; if (M && !M._stay) return M._picture();
-  if (img._px) return img._px;
-  if (_KEEP && Object.getPrototypeOf(img) === _KEEP) {
-    const w = img.width, h = img.height, n = img._reads = (img._reads || 0) + 1, g = img.getContext('2d');
+  const K = img._px; if (K && K.n === 0) return K;
+  if (img._keeps) {
+    const w = img.width, h = img.height, x = clamp(Math.floor(Math.min(sx, sx + sw)), 0, w), y = clamp(Math.floor(Math.min(sy, sy + sh)), 0, h), ww = clamp(Math.ceil(Math.max(sx, sx + sw)), 0, w) - x, hh = clamp(Math.ceil(Math.max(sy, sy + sh)), 0, h) - y; if (!(ww > 0 && hh > 0)) return null;
+    if (K && x >= K.x && y >= K.y && x + ww <= K.x + K.w && y + hh <= K.y + K.h) return K;
+    const n = K ? K.n + 1 : 1, g = img.getContext('2d');
     if (g) {
-      if (n > 4 && sw * sh < w * h * .7) { const x = clamp(Math.floor(sx), 0, w - 1), y = clamp(Math.floor(sy), 0, h - 1), ww = Math.min(w, Math.ceil(sx + sw)) - x, hh = Math.min(h, Math.ceil(sy + sh)) - y; return ww > 0 && hh > 0 ? { d: _premul(new Int32Array(g.getImageData(x, y, ww, hh).data.buffer)), w: ww, h: hh, R: null, x, y } : null; }
-      const d = _premul(new Int32Array(g.getImageData(0, 0, w, h).data.buffer)); return (img._px = { d, w, h, R: n > 4 ? null : _runs(d, w, h) || null, x: 0, y: 0 });
+      const part = n < 4 && ww * hh < w * h * .7, d = _premul(new Int32Array((part ? g.getImageData(x, y, ww, hh) : g.getImageData(0, 0, w, h)).data.buffer)); if (part) return (img._px = { d, w: ww, h: hh, R: null, x, y, n });
+      const often = (img._reads = (img._reads || 0) + 1) > 4 && n < 4; return (img._px = { d, w, h, R: often ? null : _runs(d, w, h) || null, x: 0, y: 0, n: 0 });   // (its runs are worth working out for one that stays as it is)
     }
   }
   const still = (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement) || (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap), was = still && _stills.get(img), key = still && (img.currentSrc || img.src || '');
@@ -1033,9 +1038,17 @@ class Mem2D {
   }
   drawImage(img, a, b, c, d, e, f, g, h) {
     const M = img && img._mem; if (this._out || this._no & 15 || (this._op > 5 && this._op < 10)) { if (M) M.flush(); const G = this._go(); G.drawImage.apply(G, arguments); return; }
-    let sx = 0, sy = 0, sw, sh, dx = a, dy = b, dw, dh; const full = arguments.length < 9;
+    let sx = 0, sy = 0, sw, sh, dx = a, dy = b, dw, dh, full = arguments.length < 9;
     if (!full) { sx = a; sy = b; sw = c; sh = d; dx = e; dy = f; dw = g; dh = h; }
-    let S; try { S = img ? _pixels(img, sx, sy, full ? Infinity : sw, full ? Infinity : sh) : null; } catch (err) { S = false; }
+    const K = img ? img._px : null; let S = K && K.n === 0 ? K : null;
+    if (S === null) try {
+      let l = 0, t = 0, r = Infinity, u = Infinity; const own = img && img._keeps;
+      if (own && full) { full = false; sw = img.width; sh = img.height; if (arguments.length > 3) { dw = c; dh = d; } else { dw = sw; dh = sh; } } if (!full) { r = sw; u = sh; }
+      if (own && dw === sw && dh === sh && sw > 0 && sh > 0 && this._sx === 1 && this._sy === 1 && dx - dx === 0 && dy - dy === 0) {   // (one of mkCanvas's: no more of it is read than shows)
+        const X = this._tx + dx, Y = this._ty + dy; l = Math.max(0, Math.floor(this._x0 - X) - 1); t = Math.max(0, Math.floor(this._y0 - Y) - 1); r = Math.min(sw, Math.ceil(this._x1 - X) + 1); u = Math.min(sh, Math.ceil(this._y1 - Y) + 1); if (r <= l || u <= t) { this._none(); return; }
+      }
+      S = img ? _pixels(img, sx + l, sy + t, r - l, u - t) : null;
+    } catch (err) { S = false; }
     if (!S) { if (S === false || !img || typeof img !== 'object' || (M && M._stay)) { const G = this._go(); G.drawImage.apply(G, arguments); } return; }   // (another site's picture, which no page may read: the browser's from here on; not a picture: its own error)
     if (full) { sw = S.w; sh = S.h; if (arguments.length > 3) { dw = c; dh = d; } else { dw = sw; dh = sh; } }
     if (!(dx - dx === 0 && dy - dy === 0 && dw - dw === 0 && dh - dh === 0 && sw && sh)) return;
