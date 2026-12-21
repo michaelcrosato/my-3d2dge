@@ -127,7 +127,8 @@
 //      table, and he eats his meal by himself, a bite and a drink, his hand at his mouth and his hips on the chair; the use key gets him up, and so
 //      does a jump. A2, hands full: the jug taken in one hand, the use key at the front door opens it by his free hand; the sack in both arms,
 //      the door's prompt is still a push and his shoulder opens it as he walks into it, turned to it; with the jug he sits at the table and keeps
-//      it; and a house's door, with the jug in his hand, is offered and opened too
+//      it; and a house's door, with the jug in his hand, is offered and opened too. A3, the bedroom's chair standing free: asked from behind it he
+//      walks round its side to its front, never through it, turns and sits facing as it faces; the use key gets him up with a step forward
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
 //      pond; ashore; up the ladder and onto the cliff's top; off that under the sail, opened over the drop garden, and up onto the slide; down it, off the lip and home. The
@@ -2724,6 +2725,17 @@ await shot('25-row'); await watch(['down'], 6, (S, PG, b, R) => { const C = R.ri
 // the bench (F14)
 await station('seat'); await put(await ev(() => __ed.PG.ground('range').rides.seat.x + 20), await ev(() => __ed.PG.ground('range').rides.seat.y), 0, Math.PI); await until(() => __ed.PG.prompt === 'seat', null, 'the bench\'s prompt'); await press('interact'); await onRide('seat'); await page.waitForTimeout(400); await shot('25-seat');
 const sat = await ev(() => { const Y = __ed.PG.inYard; return { hip: Y.mover.z + Y.rig.J.hipC[2], f: Math.cos(Y.mover.facing), p: __ed.PG.prompt }; }); check(sat.hip < 8 && sat.f > .999 && sat.p === 'get_up', `the bench: he sits on it, his back to its back, his hips ${sat.hip.toFixed(1)} up`); await press('interact'); check(await offRide(), 'and gets up by the same button');
+// walked to from behind it (A3), he is not drawn over the bench until he is on it; from against its front he goes straight in
+await put(await ev(() => __ed.PG.ground('range').rides.seat.x - 18), await ev(() => __ed.PG.ground('range').rides.seat.y - 4), 0, 0); await until(() => __ed.PG.prompt === 'seat', null, 'the bench\'s prompt from behind it');
+const behind = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, H = __ed.ED.hero, R = { walk: 0, over: 0 }; g.input.tap('interact'); const t0 = g.time;
+  (function look() { if (m.seating === 'walk') { R.walk++; if ((H.drawBias || 0) > .0001) R.over++; } if ((m.seated && !m.seating) || g.time - t0 > 4) { R.sat = !!m.seated && !m.seating; return done(R); } requestAnimationFrame(look); })(); }));
+check(behind.sat && behind.walk > 10 && behind.over === 0, `from behind the bench he walks round it, not drawn over it on the way (${behind.over} of ${behind.walk} frames over it), and sits`);
+await press('interact'); await offRide(); await put(await ev(() => __ed.PG.ground('range').rides.seat.x + 14), await ev(() => __ed.PG.ground('range').rides.seat.y), 0, Math.PI);
+const front = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { path: 0 }; I.hold('left', true); const t0 = g.time; let last = null, asked = false;
+  (function look() { const t = g.time - t0; if (t > .7 && I.down('left')) I.hold('left', false); if (t > 1 && !asked) { asked = true; I.tap('interact'); last = [m.x, m.y]; }
+    if (asked && m.seating === 'walk') { R.path += Math.hypot(m.x - last[0], m.y - last[1]); last = [m.x, m.y]; } if ((asked && m.seated && !m.seating) || t > 5) { R.sat = !!m.seated && !m.seating; return done(R); } requestAnimationFrame(look); })(); }));
+check(front.sat && front.path < 12, `walked up against the bench's front, he sits from there with no walk round it (${front.path.toFixed(1)} walked)`);
+await press('interact'); await offRide();
 // sorted whole: a long solid is drawn in slabs, each sorted by a point of its own, but for one whose o has a bias (the engine's 21g)
 const whole = await ev(() => { const g = __ed.game, r = g.r, PG = __ed.PG, S = [...Object.values(PG.ground('range').rides).map(q => q.sol), ...PG.inYard.map.solids.filter(s => s.shape === 'pgBench')], Q = r.queue, P = r.shape; let on = null, asked = null, n = 0; const out = {}; g.setView('iso');
   r.shape = function (id, x, y, z, o) { const was = on; on = o; try { return P.call(this, id, x, y, z, o); } finally { on = was; } }; r.queue = function (x, y, z, fn, o) { if (on && on === asked && o && o.solid) n++; return Q.call(this, x, y, z, fn, o); };
@@ -2852,6 +2864,14 @@ check(await until(() => __ed.PG.ground('cottage').door.at > .9, null, 'the door 
 await ev(() => { const m = __ed.PG.inYard.mover, G = __ed.PG.ground('cottage'); G.door.set(0); m.holding.heldBy = null; G.gear.sack.heldBy = m; m.holding = G.gear.sack; m.lifting = false; const d = G.door; Object.assign(m, { x: d.x, y: d.y - 13, vx: 0, vy: 0, facing: Math.PI / 2 }); });
 await until(() => __ed.PG.prompt === 'push_open', null, 'the door with the sack'); await tap('interact'); await page.waitForTimeout(250); await tap('interact'); await page.waitForTimeout(900);
 check(await ev(() => { const m = __ed.PG.inYard.mover; return !!m.holding && m.holding.id === 'sack' && __ed.PG.ground('cottage').door.at > .9; }), 'a second press while his shoulder opens the door throws nothing: the sack is still his');
+// A3: a chair standing free, sat on from its front
+await station('chair'); await ev(() => { const m = __ed.PG.inYard.mover, c = __ed.PG.ground('cottage').chair; if (m.holding) { m.holding.heldBy = null; m.holding = null; } Object.assign(m, { x: c.x + 4, y: c.y - 15, vx: 0, vy: 0, facing: Math.PI / 2 }); });
+check(await until(() => __ed.PG.prompt === 'sit_chair', null, 'the chair\'s prompt'), 'behind the bedroom\'s chair the use key says it sits him on it');
+const walk = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, c = __ed.PG.ground('cottage').chair, map = __ed.PG.inYard.map, R = { walked: false, inside: 0, round: false }; g.input.tap('interact'); const t0 = g.time;
+  (function look() { if (m.seating === 'walk') { R.walked = true; if (map.collide({ x: m.x, y: m.y, r: m.r - .6, z: m.z })) R.inside++; if (Math.abs(m.x - c.x) > 9) R.round = true; }
+    if ((m.seated && !m.seating && g.time - t0 > .2) || g.time - t0 > 4) { R.seated = !!m.seated && !m.seating; R.facing = m.facing; R.at = [m.x - c.x, m.y - c.y]; return done(R); } requestAnimationFrame(look); })(); }));
+check(walk.walked && walk.round && walk.inside === 0 && walk.seated && Math.abs(Math.sin(walk.facing - Math.PI / 2)) < .01, `he walks round its side to its front, never through it, turns and sits facing as it faces (${walk.inside} steps inside, at ${walk.at.map(v => v.toFixed(1)).join(', ')})`);
+await tap('interact'); check(await until(() => !__ed.PG.inYard.mover.seated, null, 'up from the chair') && await ev(() => { const m = __ed.PG.inYard.mover, c = __ed.PG.ground('cottage').chair; return m.y > c.y + 8; }), 'the use key gets him up, with a step forward');
 }
 // ---- 8. on a phone ----
 if (await part('8')) {

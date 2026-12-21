@@ -245,3 +245,14 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   a light thing is in, it goes to the other hand, and on one that holds both he does not sit with it. Station: the
   cottage's hall (`#playground/yard/<hero>/new/hands`): its front door, a jug and a sack; the house's doors are offered
   with full hands too. Checks: `tools/moves/mover-hands-full.mjs`, and part 27.
+- **A3, sitting down walks up and turns**: [pull request 494](https://github.com/michaelcrosato/my-3d2dge/pull/494). The
+  seat's `front` (true, or the distance before it where he turns): a seat that stands on the floor is walked to (seating
+  `walk`), round its solid from behind it or beside it, never through it or anything else, turned from and sat back
+  onto with no hop; got up from with a step forward. Seats without it swing as before. Decided: the solid's box is
+  measured as the seat faces, from the seat's point, so a seat at a bench's end goes round the nearer end; the way is
+  kept in the seat's frame, so it goes with a seat that moves; from beside it with that side shut he goes round its
+  back; what the seat would not show is let go of when the sit is asked, as on any seat; on the way the stick pushed
+  anew, a jump, a crouch, stand() or a hit ends the walk, and with no way on (a table before the seat) he gives up
+  after .7 s without getting nearer; on the way the use key lets him go on, and its word is still the seat's; the
+  range's bench is a seat on the floor too. Station: the cottage bedroom's chair standing free
+  (`#playground/yard/<hero>/new/chair`). Checks: `tools/moves/mover-seat-front.mjs`, and part 27.
