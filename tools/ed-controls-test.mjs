@@ -57,6 +57,7 @@ async function canvasButton(p, label, touch = false) {
 				((h.y + h.h / 2) * sc.S + sc.OY - Math.round(sc.fy * sc.S)) / sc.dpr,
 		];
 	}, label);
+	await p.waitForTimeout(100);   // (a person's finger: a tap within some 30 ms of a window's closing is that window's, not the game's)
 	if (touch) await p.touchscreen.tap(x, y);
 	else await p.mouse.click(x, y);
 	await p.waitForTimeout(130);

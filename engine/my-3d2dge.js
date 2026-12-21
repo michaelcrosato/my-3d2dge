@@ -2413,6 +2413,7 @@ Object.assign(ENGINE_LINES, {
 /* =============================================================================
  * 7. LIGHTING  per-pixel darkness with dithered bands, lights measured on the ground
  * ============================================================================= */
+const LIGHT_K = 256;   // (the light's tables: so many slots to a light of strength 1)
 class Lighting {
   /** game.lights (made by the game): canvas lighting, darkness over the frame with lights cut out of it; turn it on with
    *  game.lights.enabled = true and add lights each frame with game.lights.add(x, y, z, radius, intensity, o) */
@@ -2454,34 +2455,43 @@ class Lighting {
   caster(x, y, r, top) { this._casters.push({ x, y, r, top }); }
   /** heat shimmer above a point (GPU only). width in world units, strength ~0.5..1.5 */
   heat(x, y, z, width, strength = 1) { this._heats.push({ x, y, z, w: width, s: strength }); }
-  // a curve that goes by steps, as a table: K entries a unit, up to TOP; one a step falls in says 255, and is worked out (by f) where it is met
-  _steps(f, K, TOP) { const t = new Uint8Array(K * TOP + 1); let was = f(0); for (let i = 0; i <= K * TOP; i++) { const next = f((i + 1) / K); t[i] = was === next ? was : 255; was = next; } t[K * TOP] = f(TOP); return t; }
+  // a curve that goes by steps, from f(0) to f(end), made to be looked up at LIGHT_K times what is asked for. t: the level (its bits moved up
+  // by each of shifts, a table each); below 0 in a slot a step falls in, which says which one (~n): lv[n] holds before it, lv[n + 1] after; at: where each step is
+  _table(f, shifts, end, size) {
+    const K = LIGHT_K, at = [], lv = [f(0)], t = new Int32Array(size); let was = lv[0], i = 0;
+    for (; i < size && i <= end * K; i++) {
+      const next = f((i + 1) / K); if (next === was) { t[i] = was; continue; }
+      let a = i / K, b = (i + 1) / K; for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (m <= a || m >= b) break; if (f(m) === was) a = m; else b = m; }
+      t[i] = ~at.length; at.push(b * K); lv.push(next); was = next;
+    }
+    t.fill(was, i); return { at: Float64Array.from(at), t: shifts.map(n => n ? t.map(v => v < 0 ? v : v << n) : t), lv: shifts.map(n => Int32Array.from(lv, v => v << n)) };
+  }
   /** darken the frame by the lights (the renderer calls it after the queue, when enabled) */
   render(r) {
-    const W = r.bw, H = r.bh, al = E.style.trans !== 'dither', F = r.ctx instanceof Mem2D && !r.ctx._back()._out ? r.ctx : null;   // (F: the frame, where it is in memory: section 4b)
+    const W = r.bw, H = r.bh, al = E.style.trans !== 'dither', F = r.ctx instanceof Mem2D && !r.ctx._back()._out && r.ctx._solid ? r.ctx : null;   // (F: the frame, where it is in memory: section 4b)
     if (!F && (!this._img || this._img.width !== W || this._img.height !== H)) {
       this._cv.width = W; this._cv.height = H; this._img = this._g.createImageData(W, H); this._u32 = new Uint32Array(this._img.data.buffer);
       this._cv2 = plainCanvas(W, H); this._g2 = this._cv2.getContext('2d'); this._img2 = this._g2.createImageData(W, H); this._u32b = new Uint32Array(this._img2.data.buffer);
     }
-    if (!this._T || this._T.length < W) { this._T = new Uint8Array(W); this._Q = new Int32Array(W); this._V = new Float32Array(W); }
-    // PS1-style lighting: a smooth cool darkness where light is weak, in sixteenths, then the lights' own colors added on top, in steps
-    // of 8 (they saturate: overlapping lights warm a surface, they never bleach it white)
-    const d = this.dark, maxA = this.darkness === undefined ? .9 : this.darkness, tint = (this.tint === undefined ? .32 : this.tint) * 255, K = 512, TOP = 12, key = maxA + ':' + tint + ':' + d;
-    const deep = v => v >= 1 ? 0 : clamp(Math.round((1 - Math.max(0, v)) * maxA * 16), 0, 16), warm = v => Math.min(248, Math.round((1 - Math.exp(-v)) * tint / 8) * 8);
-    if (this._key !== key) {   // (_dk: each depth of darkness: its alpha, then its colour at it, two channels and one)
-      this._key = key; this._tDeep = this._steps(deep, K, 1); this._tWarm = this._steps(warm, K, TOP);
-      this._dk = Array.from({ length: 17 }, (_, i) => { const a = Math.min(255, i * 16), k = a / 255; return [a, Math.round(d[2] * k) << 16 | Math.round(d[0] * k), Math.round(d[1] * k), (a << 24 | d[2] << 16 | d[1] << 8 | d[0]) >>> 0]; });
-    }
-    const tDeep = this._tDeep, tWarm = this._tWarm, dk = this._dk, T = this._T, Q = this._Q, V = this._V, END = K * TOP;
+    if (!this._Q || this._Q.length < W) { this._Q = new Int32Array(W); this._V = new Float32Array(W); }
     // screen-space lights when there is no ground plane to measure on (side view, or side-scroller levels)
-    const view = r.view, ix = r.ix, iy = r.iy, inv = (this.screen || this._screenFrame) ? null : view.inv, ux = inv ? inv[0] : 1, uy = inv ? inv[2] : 0, A = ux * ux + uy * uy, tall = Math.hypot(view.bx, view.by);
+    const view = r.view, ix = r.ix, iy = r.iy, inv = (this.screen || this._screenFrame) ? null : view.inv, ux = inv ? inv[0] : 1, uy = inv ? inv[2] : 0, A = ux * ux + uy * uy, tall = Math.hypot(view.bx, view.by), amb = this.ambient, K = LIGHT_K;
     // a light's falloff along a row, 1 - d^2 / r^2, is a parabola, and so is the sum of any number of them. So each row is worked out from edge
     // to edge of its lights: a value, its step and its step's step, added up a pixel at a time, however many lights there are
-    const Ls = []; for (const L of this.list) {
+    const Ls = []; let most = Math.max(1, amb); for (const L of this.list) {
       const lc = L.color ? hex(L.color) : [255, 236, 200], R = inv ? L.r : L.r * view.scale, s = view.p(L.x, L.y, inv ? 0 : L.z), up = inv ? R * tall : R, y0 = Math.max(0, Math.floor(s[1] - iy - up)), y1 = Math.min(H - 1, Math.ceil(s[1] - iy + up)); if (y0 > y1) continue;
-      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; Ls.push({ y0, y1, gx, gy, R2: R * R, k: L.i / (R * R), r: lc[0] / 255, g: lc[1] / 255, b: lc[2] / 255, c0: 0, c1: 0, c2: 0 });
+      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; most += Math.abs(L.i); Ls.push({ y0, y1, gx, gy, R2: R * R, k: L.i / (R * R), r: lc[0] / 255, g: lc[1] / 255, b: lc[2] / 255, c0: 0, c1: 0, c2: 0 });
     }
-    const vx = inv ? inv[1] : 0, vy = inv ? inv[3] : 1, at = this._at || (this._at = []), who = this._who || (this._who = []), amb = this.ambient;
+    // PS1-style lighting: a smooth cool darkness where light is weak, in sixteenths, then the lights' own colors added on top, in steps of 8 (they
+    // saturate: overlapping lights warm a surface, they never bleach it white). Both as tables, as far as this frame's lights reach together
+    const d = this.dark, maxA = this.darkness === undefined ? .9 : this.darkness, tint = (this.tint === undefined ? .32 : this.tint) * 255, size = Math.max(4096, 2 ** Math.ceil(Math.log2(most * K + 2))), deep = v => v >= 1 ? 0 : clamp(Math.round((1 - Math.max(0, v)) * maxA * 16), 0, 16);
+    if (!this._deep || this._deep.maxA !== maxA || this._deep.t[0].length < size) this._deep = Object.assign(this._table(deep, [24], 1, size), { maxA });
+    if (!this._warm || this._warm.tint !== tint || this._warm.t[0].length < size) { const warm = v => Math.min(248, Math.round((1 - Math.exp(-v)) * tint / 8) * 8), last = warm(1e9); let end = 0; while (warm(end) !== last && end < 40) end += .25; this._warm = Object.assign(this._table(warm, [0, 8, 16], end, size), { tint }); }
+    if (!this._dk || this._dk.of !== '' + d) {   // (_dk: each depth of darkness: what it leaves of a pixel, then its own colour in that much, two channels and one; and as a pixel)
+      const S = Array.from({ length: 17 }, (_, i) => { const a = Math.min(255, i * 16), k = a / 255; return [255 - a, Math.round(d[2] * k) << 16 | Math.round(d[0] * k), Math.round(d[1] * k), a ? a << 24 | d[2] << 16 | d[1] << 8 | d[0] : 0]; }); this._dk = [0, 1, 2, 3].map(k => Int32Array.from(S, x => x[k])); this._dk.of = '' + d;
+    }
+    const [t0] = this._deep.t, [l0] = this._deep.lv, e0 = this._deep.at, [t1, t2, t3] = this._warm.t, [l1, l2, l3] = this._warm.lv, e1 = this._warm.at, faint = e1.length > 0 && e1[0] < .03 * K, [left, rb0, g0a, dark] = this._dk, Q = this._Q, V = this._V;   // (faint: a colour strong enough to show where the lights are all but out: there it is left off)
+    const vx = inv ? inv[1] : 0, vy = inv ? inv[3] : 1, at = this._at || (this._at = []), who = this._who || (this._who = []);
     const ox = F ? F._tx | 0 : 0, oy = F ? F._ty | 0 : 0, X0 = F ? Math.max(0, F._x0 - ox) : 0, X1 = F ? Math.min(W, F._x1 - ox) : W, Y0 = F ? Math.max(0, F._y0 - oy) : 0, Y1 = F ? Math.min(H, F._y1 - oy) : H; if (F) F._v++;
     for (let y = Y0; y < Y1; y++) {
       let m = 0;   // this row's edges, in order: where, and whose (~: it ends there)
@@ -2500,27 +2510,22 @@ class Lighting {
         if (on === 0) { i0 = amb; i1 = i2 = r0 = r1 = r2 = g0 = g1 = g2 = b0 = b1 = b2 = 0; }   // (none here: no rounding left over)
         const to = e < m ? at[e] : X1; let v = i0 + x * (i1 + x * i2), dv = i1 + i2 * (2 * x + 1);
         if (!al) { for (const e2 = 2 * i2; x < to; x++, v += dv, dv += e2) V[x] = v; continue; }
-        if (on === 0) { const t = deep(v); for (; x < to; x++) { T[x] = t; Q[x] = 0; } continue; }
-        let p = r0 + x * (r1 + x * r2), dp = r1 + r2 * (2 * x + 1), q = g0 + x * (g1 + x * g2), dq = g1 + g2 * (2 * x + 1), w = b0 + x * (b1 + x * b2), dw = b1 + b2 * (2 * x + 1); const ei = 2 * i2, er = 2 * r2, eg = 2 * g2, eb = 2 * b2;
-        for (; x < to; x++) {
-          let t = v >= 1 ? 0 : v <= 0 ? tDeep[0] : tDeep[v * K | 0]; if (t === 255) t = deep(v); T[x] = t;
-          if (p + q + w < .03) Q[x] = 0;
-          else {
-            let a = p * K | 0, b = q * K | 0, c = w * K | 0; a = tWarm[a < 0 ? 0 : a > END ? END : a]; b = tWarm[b < 0 ? 0 : b > END ? END : b]; c = tWarm[c < 0 ? 0 : c > END ? END : c]; if (a === 255) a = warm(p); if (b === 255) b = warm(q); if (c === 255) c = warm(w);
-            Q[x] = c << 16 | b << 8 | a | 1 << 24;   // (the top bit: some light's own colour is here, if only a trace)
-          }
-          v += dv; dv += ei; p += dp; dp += er; q += dq; dq += eg; w += dw; dw += eb;
+        if (on === 0) { Q.fill(deep(v) << 24, x, to); x = to; continue; }
+        let p = K * (r0 + x * (r1 + x * r2)), dp = K * (r1 + r2 * (2 * x + 1)), q = K * (g0 + x * (g1 + x * g2)), dq = K * (g1 + g2 * (2 * x + 1)), w = K * (b0 + x * (b1 + x * b2)), dw = K * (b1 + b2 * (2 * x + 1)); v *= K; dv *= K; const ei = 2 * K * i2, er = 2 * K * r2, eg = 2 * K * g2, eb = 2 * K * b2;
+        for (; x < to; x++) {   // (a light below 0 takes light away: nothing is darker than 0)
+          let a = t0[v > 0 ? v | 0 : 0], b = t1[p > 0 ? p | 0 : 0], c = t2[q > 0 ? q | 0 : 0], h = t3[w > 0 ? w | 0 : 0];
+          if (a < 0) a = v < e0[~a] ? l0[~a] : l0[-a]; if (b < 0) b = p < e1[~b] ? l1[~b] : l1[-b]; if (c < 0) c = q < e1[~c] ? l2[~c] : l2[-c]; if (h < 0) h = w < e1[~h] ? l3[~h] : l3[-h];
+          Q[x] = faint && p + q + w < .03 * K ? a : a | b | c | h; v += dv; dv += ei; p += dp; dp += er; q += dq; dq += eg; w += dw; dw += eb;
         }
       }
-      if (F && al) {   // into the frame's own pixels
+      if (F && al) {   // into the frame's own pixels: what the darkness leaves of each, its colour, the lights'
         const D = F._pix; let o = (y + oy) * F._w + ox + X0;
         for (let x = X0; x < X1; x++, o++) {
-          const t = T[x], q = Q[x]; if (t === 0 && (q & 0xffffff) === 0) continue; const p = D[o]; let rb = p & 0xff00ff, g = p >>> 8 & 255;
-          if (t !== 0) { const S = dk[t], k = 255 - S[0]; rb = Math.imul(rb, k) + 0x800080 | 0; rb = (rb + (rb >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + S[1]; g = g * k + 128; g = (g + (g >> 8) >> 8) + S[2]; }
-          rb += q & 0xff00ff; const over = rb >>> 8 & 0x10001; if (over !== 0) rb = (rb | (over << 8) - over) & 0xff00ff; g += q >>> 8 & 255; if (g > 255) g = 255;
-          D[o] = p & 0xff000000 | rb | g << 8;
+          const z = Q[x]; if (z === 0) continue; const p = D[o], t = z >>> 24, k = left[t]; let rb = Math.imul(p & 0xff00ff, k) + 0x800080 | 0, g = (p >>> 8 & 255) * k + 128;
+          rb = (rb + (rb >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + rb0[t] + (z & 0xff00ff); g = (g + (g >> 8) >> 8) + g0a[t] + (z >>> 8 & 255);
+          const over = rb & 0x1000100, og = g & 256; D[o] = 0xff000000 | (rb | over - (over >>> 8)) & 0xff00ff | ((g | og - (og >>> 8)) & 255) << 8;   // (past 255: 255)
         }
-      } else if (al) { const u = this._u32, u2 = this._u32b; for (let x = 0, k = y * W; x < W; x++, k++) { const t = T[x], q = Q[x]; u[k] = t ? dk[t][3] : 0; u2[k] = q ? (q | 255 << 24) >>> 0 : 0; } }
+      } else if (al) { const u = this._u32, u2 = this._u32b; for (let x = 0, k = y * W; x < W; x++, k++) { const z = Q[x]; u[k] = dark[z >>> 24]; u2[k] = z & 0xffffff ? z | 0xff000000 : 0; } }
       else {
         const cols = this._cols, NL = this.levels.length - 1, D = F && F._pix, u = this._u32;
         for (let x = X0; x < X1; x++) {
