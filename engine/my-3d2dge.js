@@ -5944,7 +5944,9 @@ Humanoid.prototype._offsets = function (S) {
  *                 a word aside: an entry that gives way to them says null itself
  *      instead    [word, ...]: words of the state passed over while a word's entry shows (today's stand-ins for it)
  *      under      true: a pose of the whole body that what has a mask and a lower rank is laid over, posed from it, where it would
- *                 otherwise take its place: a seat's (section 19z), so a seated body drinks, reads, points and nods, its legs the seat's
+ *                 otherwise take its place: a seat's (section 19z), so a seated body drinks, reads, points and nods, its legs the seat's.
+ *                 Or (s, keys) => true where what moves those joints may lie over it now (s: the state): a seat that holds a hand keeps
+ *                 it. One over it that it takes or gives back (it comes or goes) eases from where it was shown, as one begun anew does
  *      setup, at, safe, hold: for an action that moves the body along a way of its own (section 17b). With a pose, setup may change the
  *                 seconds of its beats, not their names
  *    The figure goes by the entry's own rank, fade and out for what a body does; the play's options are the body's.
@@ -6200,7 +6202,7 @@ Object.assign(Humanoid.prototype, {
     for (const N of S.slice()) if (N.e.instead && S.includes(N)) for (const k of N.e.instead) { const i = S.findIndex(M => M !== N && M.name === k && M.key.startsWith('word ')); if (i >= 0) S.splice(i, 1); }   // (a word another stands in for has no pose of its own to show)
     // by rank, the body's before a word's, each where no higher one moves a joint of its own
     // (over a pose that lies under, under: a seat's, what has a mask and a lower rank shows as well, posed from it: N.over)
-    const X = [], over = (x, keys, r) => !!x.e.under && !!keys && r < x.rank; for (let r = 3; r >= 0; r--) for (const N of S) if (N.rank === r && !X.some(x => meets(x.keys, N.keys) && !over(x, N.keys, r))) { N.over = X.some(x => over(x, N.keys, r)); X.push(N); }
+    const X = [], over = (x, keys, r) => { const u = x.e.under; return !!u && !!keys && r < x.rank && (u === true || !!u(s, keys)); }; for (let r = 3; r >= 0; r--) for (const N of S) if (N.rank === r && !X.some(x => meets(x.keys, N.keys) && !over(x, N.keys, r))) { N.over = X.some(x => over(x, N.keys, r)); X.push(N); }
     for (const N of X.slice()) if (N.e.instead) { if (!S.copy) { s = Object.assign({}, s); S.copy = true; } for (const k of N.e.instead) delete s[k]; }
     // its own, by rank: each ends for what outranks it or is its equal, for a blow that wants its hand, for a hit, by its until
     for (const A of (this._acts || []).slice().sort((a, b) => rankOf(b.spec, b.o) - rankOf(a.spec, a.o))) {
@@ -6224,18 +6226,27 @@ Object.assign(Humanoid.prototype, {
       for (const f of F.slice()) if (!n.keys || (f.keys && f.keys.every(k => n.keys.includes(k)))) F.splice(F.indexOf(f), 1);   // (it holds all that was seen of those whose joints it covers)
       F.push(Object.assign({}, was, { keys: n.keys, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out }));
     }
-    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.keys : F.flatMap(f => f.keys).filter(k => !N.keys || N.keys.includes(k)) }) : null }); a.N = N; a.all = N.all; }
+    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.keys : F.flatMap(f => f.keys).filter(k => !N.keys || N.keys.includes(k)) }) : null }); a.N = N; a.all = N.all;
+      if (a.over !== undefined && a.over !== !!N.over && was) { a.w = 0; a.slow = .18; a.from = Object.assign({}, was, { keys: N.keys }); }   // (what it lay over came or went, a seat sat on or left: it eases from where it was shown, at a seat's pace)
+      a.over = !!N.over; }
     this._slK = 0; if (!L.length && !F.length) { this._slP = null; return null; }
     const bare = copyJ(this.J), spin = this.spin; let k = 0; this._slS = spin; this._slD = this.downW || 0; this._slAll = {};   // (_slAll: how far each joint is moved, for the limbs' lengths)
-    for (const f of F.slice()) { f.w = f.out > 0 ? f.w - dt / f.out : 0; if (!(f.w > 0)) { F.splice(F.indexOf(f), 1); continue; } const w = easeW(f.w); this._lay(f, w); k = Math.max(k, w); }
-    for (const a of L) { const f = a.N.fade === undefined ? a.N.e.fade === undefined ? .06 : a.N.e.fade : a.N.fade; a.w = f > 0 ? Math.min(1, a.w + dt / f) : 1; if (a.w >= 1) a.from = null; if (a.from) { this._lay(a.from, 1); k = 1; } }
-    for (const a of L.filter(a => a.N.e.under).concat(L.filter(a => !a.N.e.under))) {   // (a pose that lies under first: what is over it is posed from it, N.over)
+    const layF = f => { const w = easeW(f.w); this._lay(f, w); k = Math.max(k, w); }, from = a => { if (a.from) { this._lay(a.from, 1); k = 1; } };
+    const lay = a => {   // (an entry posed and laid: from the body's own joints, or, over a pose that lies under, from the joints as they are by then: N.over)
       const N = a.N, w = easeW(a.w), J = this.J, sp = this.spin, tl = this.mocapTilt, d = this.downW, fn = typeof N.e.pose === 'string' ? (Humanoid.poses || {})[N.e.pose] : N.e.pose;
       if (fn) {
         this.J = copyJ(N.over ? J : bare); this.spin = N.over ? sp : spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side, s: this._slSt });
         const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
       }
       k = Math.max(k, w);
+    };
+    for (const f of F.slice()) { f.w = f.out > 0 ? f.w - dt / f.out : 0; if (!(f.w > 0)) F.splice(F.indexOf(f), 1); }
+    for (const a of L) { const f = Math.max(a.slow || 0, a.N.fade === undefined ? a.N.e.fade === undefined ? .06 : a.N.e.fade : a.N.fade); a.w = f > 0 ? Math.min(1, a.w + dt / f) : 1; if (a.w >= 1) a.from = a.slow = null; }
+    const U = L.filter(a => a.N.e.under);
+    if (!U.length) { F.forEach(layF); L.forEach(from); L.forEach(lay); }
+    else {   // (what lies under first, what of the whole body lets go under it; then what of a part lets go over it, a cut action's last picture, and what is over it)
+      F.filter(f => !f.keys).forEach(layF); for (const a of U) { from(a); lay(a); }
+      F.filter(f => f.keys).forEach(layF); for (const a of L) if (!a.N.e.under) { from(a); lay(a); }
     }
     this._slK = k; this._slP = { J: copyJ(this.J), spin: this.spin, tilt: this.mocapTilt || null, down: this.downW };
     if (hung && this._turns) { const d = V3.sub(this.J.shC, bare.shC); this._turns.push(q => V3.add(q, d)); }   // (the cloth is turned for drawing after this: the shift goes last)
@@ -11428,7 +11439,7 @@ class Mover extends Body {
   // that move none of its joints
   _do(name, e, o) {
     const M = maskOf(e, o.side === undefined ? e.side : o.side); if (this._busy() || (e.may && !e.may(this, o)) || !givesWay(this._doings, M, o.rank || e.rank)) return null;
-    if (this.seated && (M ? this.seated.hands && meets(M, ['handL', 'handR']) : rankOf(e, o) < 2)) return null;   // (on a seat, what it can't show there: a hand the seat holds, or the whole body under the seat's own rank, section 19z)
+    if (this.seated && this.seating !== 'out' && this._seCant(M, e)) return null;   // (on a seat, what it can't show there: section 19z)
     const A = new Action(name, Object.assign({ body: this }, o)); this._letGo(M);
     A._ground = !M && this.onGround; A._k = placeIn(this._doings); this._doings.push(A); return this.doing = A;
   }
@@ -16087,14 +16098,21 @@ Object.assign(Mover.prototype, {
  *    ITS ARMS  the seat has its hips and its legs; what it plays with a mask goes on over the seat, posed from it (the
  *    entry's under, section 11c): hero.play('drink'), 'eat', 'read', 'examine', 'give', 'point', 'shrug', 'no', a
  *    game's own gesture, its trunk, arms and head as a standing body's would go from where they are on the seat. Where
- *    the seat gives hands (the reins, a wheel, the oars) the arms are the seat's: play answers null for what moves a
- *    hand, and a nod goes on. Something of the whole body under the seat's own rank ('move') answers null too: the
- *    seat would hide it.
+ *    the seat gives a hand (the reins, a wheel, the oars) that arm is the seat's: play answers null for what moves it, and
+ *    a nod goes on (with one hand given, the other is free); sat down with something of its own in that hand, it lets go
+ *    of it. play answers null too for what the seat would hide or that would take the seat away: of the whole body, under
+ *    the seat's own rank ('move'); with a mask, of that rank or over. Ranked as the figure ranks it, by the entry's own.
+ *    The rig's state says seatHold (1 the left, 2 the right, 3 both) for the hands the seat holds.
  *    In a section of its own: a copy whose game never calls sit can drop it.
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to take a seat: on its feet, nothing else has it, and its hands are empty
   _seFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  // what the seat would not show of an action played on it (mask M, entry e), ranked as the figure ranks a body's: of the whole body, one under the
+  // seat's own rank; with a mask, one of its rank or over (it would take the seat away), or one that moves a hand the seat holds
+  _seCant(M, e) { const r = rankOf(e), h = this._seHold(); return M ? r >= 2 || (h & 1 && (M.includes('handL') || M.includes('elbowL'))) || (h & 2 && (M.includes('handR') || M.includes('elbowR'))) : r < 2; },
+  // the hands the seat it is on holds (on the reins, a wheel, the oars): 1 the left, 2 the right, 3 both, 0 none
+  _seHold() { const H = this.seated && this.seated.hands; return H ? (H[0] ? 1 : 0) | (H[1] ? 2 : 0) : 0; },
   // where a seat is now: [x, y, the z of its top, the way a rider faces]
   _seAt(S) { const p = S.on ? E.pointOn(S.on, S.at) : S.at, on = S.on; return [p[0], p[1], p[2] || 0, (on ? Math.atan2(on.s, on.c) + Math.PI / 2 : 0) + (+S.facing || 0)]; },
   // how far on or off it is, 0 to 1 (1 on the step the time is up, whatever the sum of the steps lost in the adding)
@@ -16115,6 +16133,8 @@ Object.assign(Mover.prototype, {
     this.seatStick = [0, 0];
     this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this._seP = this._seV = this._seZ = null; this._seL = [0, 0, 0];
     this.vx = this.vy = this.vz = 0; this.crouch = this.sprinting = this.crawling = false; this.sprintK = 0;
+    for (const A of this._doings.slice()) if (this._seCant(maskOf(A.spec, A.side), A.spec)) { const i = this._doings.indexOf(A); if (i >= 0) this._doings.splice(i, 1); if (!A.done) A.cancel(); }   // (what the seat would hide it lets go of: a book, where the reins want its hands)
+    this.doing = this._doings[this._doings.length - 1] || null;
     return true;
   },
   // stand's own: true when it is getting off
@@ -16185,7 +16205,7 @@ Object.assign(Mover.prototype, {
   _seRig(extra) {
     const S = this.seated, s = { air: false, crouch: false, sprint: false, vx: 0, vy: 0, vz: 0 }, L = this._seL || [0, 0, 0];
     if (this.seating === 'out') return s;
-    s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = true;
+    s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = true; if (this._seHold()) s.seatHold = this._seHold();
     if (Math.abs(L[0]) > .004) s.seatLean = L[0]; if (Math.abs(L[1]) > .004) s.seatBank = L[1]; if (Math.abs(L[2]) > .02) s.seatGive = L[2];
     if (!this.seating && S.hands && HOOKS.holds) Object.assign(s, HOOKS.holds(extra, this._sePt(S, S.hands[0]), this._sePt(S, S.hands[1])));
     return s;
@@ -16203,7 +16223,8 @@ E.seat = S => {
 // is how far under it its feet rest), its thighs out before it and its shins down, or a leg down each side; its
 // trunk up, leant as the ride throws it (seatLean: forward; seatBank: toward its right) and shorter or longer as the
 // seat is over or under where it rides (seatGive), its hands in its lap
-ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', under: true, fade: .14, out: .16, word: v => (+v > 0 ? {} : null),
+ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: .16, word: v => (+v > 0 ? {} : null),
+  under: (s, keys) => !(((s.seatHold | 0) & 1 && (keys.includes('handL') || keys.includes('elbowL'))) || ((s.seatHold | 0) & 2 && (keys.includes('handR') || keys.includes('elbowR')))),   // (what has a mask goes over it, but for a hand the seat holds: seatHold)
   pose(J, w, rig, A) {
     if (!J.hipC || !J.shC || !J.shL || !J.shR || !J.handL || !J.footL) return;
     const o = rig.o, s = A.s || {}, sz = o.size || 1, h = Math.max(.5, +s.seat || 7) / sz, L1 = o.legUpper, L2 = o.legLower, T = {}, ride = !!s.astride;

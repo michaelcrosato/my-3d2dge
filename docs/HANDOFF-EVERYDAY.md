@@ -223,9 +223,12 @@ Each item's line goes here, in its pull request: the item, the pull request, the
 - **A1, the arms free while seated**: [pull request 492](https://github.com/michaelcrosato/my-3d2dge/pull/492). No switch:
   what changes is what a seat used to hide (a seated body played an action and showed nothing). The seat's pose is an
   entry that lies under (section 11c's `under`): what has a mask and a lower rank is laid over it, posed from it.
-  Decided: on a seat that holds its hands (the reins, a wheel, the oars) the arms stay the seat's, so what moves a hand
-  answers null there and a nod goes on; a whole body's action under the seat's rank answers null on any seat, since the
-  seat would hide it; a jump press that gets him off is no jump, so a book read on the seat is read on as he stands.
+  Decided: a hand the seat holds (the reins, a wheel, the oars) stays the seat's, so what moves it answers null there,
+  a nod goes on, and with one hand held the other is free; sat down on such a seat with a book in hand, he lets go of
+  it; what the seat would hide (a whole body's action under its rank) or that would take it away (a masked one of its
+  rank or over) answers null, ranked as the figure ranks it, by the entry; a jump press that gets him off is no jump,
+  so a book read on the seat is read on as he stands; an action over the seat eases to and from it as he sits or
+  stands, and one cut short lets go over the seat as it does standing.
   The forearms on the table between bites are left to B1, whose chair brings him to the table's edge. Station: the
   cottage, a new ground south of the back lane where the yard's south wall stood (the yard grows from 58 rows to 80),
   since the house has no room left for the plan's kitchen, bedroom and stairs; its kitchen's laid table
