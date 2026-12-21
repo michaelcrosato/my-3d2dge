@@ -8,7 +8,8 @@
 //   4. up: the stick into the ladder climbs it, and at its top he goes over onto the floor, head first, standing on it
 //   5. shut again, its solid is back; set() does the same
 //   6. the same run twice
-//   7. as the review found them: placed open, its way down is open at once
+//   7. as the review found them: placed open, its way down is open at once; moved by map.moveSolid, shut it stays floor and
+//      the map's version stays
 // Usage: node tools/moves/mover-hatch.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -52,6 +53,11 @@ console.log('5. shut again');
 
 console.log('7. as the review found them');
 { const map = new E.TileMap({ rows: Array(30).fill('.'.repeat(30)) }), F = map.fixture('hatch', 200, 200, 18, { facing: PI / 2, hole: true, at: 1 }); check('placed open, its way down is open at once, before any step', F.on && !map.solids.includes(F.solid)); }
+{ // and as the verify pass found it: a hatch with hole that a game moves (map.moveSolid, a deck's or a raft's) is floor shut whichever goes first, and the map's version stays
+  for (const first of ['moveSolid', 'update']) { const map = new E.TileMap({ rows: Array(30).fill('.'.repeat(30)) }), F = map.fixture('hatch', 200, 200, 18, { facing: PI / 2, hole: true }), v0 = map.version; let worst = 0;
+    for (let i = 0; i < 120; i++) { const mv = () => map.moveSolid(F.solid, 200 + i * .1, 200); if (first === 'moveSolid') { mv(); F.update(DT, []); } else { F.update(DT, []); mv(); } worst = Math.max(worst, Math.abs(F.solid.top - 19.6)); }
+    check(`moved by map.moveSolid (${first} first): shut it stays floor, its top its lid's, and the map's version stays`, worst < .01 && map.version === v0, `${f1(worst)} off at the most, ${map.version - v0} versions`); }
+}
 
 console.log('6. the same run twice');
 { const run = () => { const S = loft(); S.F.set(1); S.step(5); S.step(300, { move: [0, -1] }); S.step(300, () => (S.m.z > 17.5 && !S.m.onLadder ? {} : { move: [0, 1] })); return S.log.map(e => [e.x, e.y, e.z].map(v => v.toFixed(3)).join(',')).join(' '); }; check('the same run twice', run() === run()); }

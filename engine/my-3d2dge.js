@@ -18126,14 +18126,15 @@ E.materialTile = (id, o = {}) => {
   return { w: n, h: n, rgba };
 };
 /** where a placed shape stands, as both engines collide with it: E.shapeBox(id | entry, x, y, z, { facing, scale, flip,
- *  params }) -> { x, y (its footprint's middle), z, top, hx, hy (half its footprint, along its own x and y), c, s (the
- *  turn's cosine and sine) }; null for an unknown shape. map.solid makes one solid; world.shape gives it a collider */
+ *  params, height }) -> { x, y (its footprint's middle), z, top, hx, hy (half its footprint, along its own x and y), c, s (the
+ *  turn's cosine and sine) }; null for an unknown shape. height: its top over its foot in the shape's own units, in place of
+ *  the shape's own height (a trapdoor's lid flush in a floor, its ring handle above it). map.solid makes one solid; world.shape gives it a collider */
 E.shapeBox = (id, x, y, z = 0, o = {}) => {
   const S = shapeOf(id); if (!S) return null;
   const G = shapeGeom(S, o), k = scaleOf(S, o), a = (o.facing === undefined ? Math.PI / 2 : o.facing) - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), f = G.foot;
   // the footprint's middle, turned into place, and its half sizes (mirroring only moves the middle)
   const mx = (f[0] + f[2]) / 2 * (o.flip ? -k : k), my = (f[1] + f[3]) / 2 * k;
-  return { x: x + mx * c - my * s, y: y + mx * s + my * c, z, top: z + G.bounds[5] * k, hx: (f[2] - f[0]) / 2 * k, hy: (f[3] - f[1]) / 2 * k, c, s };
+  return { x: x + mx * c - my * s, y: y + mx * s + my * c, z, top: z + (o.height > 0 ? +o.height : G.bounds[5]) * k, hx: (f[2] - f[0]) / 2 * k, hy: (f[3] - f[1]) / 2 * k, c, s };
 };
 const VIEWS_BY_ID = id => E.VIEWS[id] || (warn('view:' + id, 'unknown view "' + id + '": ' + Object.keys(E.VIEWS).join(', ')), E.VIEWS.iso);
 /**
@@ -18181,7 +18182,8 @@ E.addAssets = set => {
  *    In a section of its own, so a copy that draws shapes on no tile map can drop both
  * ============================================================================= */
 /* ---- collision: a solid shape is a box with a bottom and a top, turned with the shape ---- */
-/** make a shape solid in this map: map.solid(id | entry, x, y, z, o) with r.shape's placement (facing, scale, flip, params)
+/** make a shape solid in this map: map.solid(id | entry, x, y, z, o) with r.shape's placement (facing, scale, flip, params;
+ *  and height, its top's height over its foot where that is not its shape's: E.shapeBox)
  *  -> the solid ({ x, y (the footprint's middle), z, top, hx, hy, c, s, shape, px, py (where it was placed), o (its
  *  placement options, a copy), moved (map.moveSolid has moved it) }; map.solids holds them; what stands on one sorts
  *  after it). A body overlapping its span in height is pushed
@@ -18640,7 +18642,8 @@ class Fixture {
      *  light one goes at a steady pace); still: its solid stays as it was placed whatever its part does (a hatch: what it opens is the game's); stays:
      *  of a lid (way 'lift'), it stays where it is let go of (a sash window), where a hatch's lid let go of under half way falls shut; hole: of a hatch, open past half
      *  way its own solid is out of its map, so the way down through it is open (a hatch in a raised floor: DOWN THROUGH A HATCH), and
-     *  shut its solid's top is its lid's (flush: how high that is over its foot; the hatch's 1.6), so it is floor to walk over */
+     *  shut its solid's top is its lid's (flush: how high that is over its foot, the hatch's 1.6; set as its solid's placement height,
+     *  E.shapeBox), so it is floor to walk over */
     Object.assign(this, { kind: 'fixture', way: 'press', hand: null, into: null, drawer: 0, light: false, hub: null, rim: 4, half: null, keyhole: null, params: null, steps: 2, range: 10, front: Math.PI, reach: 14, turns: 1, step: 1, hold: .25, back: 8, latch: false, locked: false, dir: 1, prompt: '', off: 0, open: 1.7, opens: 0, travel: 15, heavy: false, still: false, stays: false, hole: false, flush: 0 }, F, own);
     oneOf('E.Fixture way', this.way, WAYS);
     if (this.drawer && FIXTURES[id] && FIXTURES[id].drawer !== undefined && own.keyhole === undefined) this.keyhole = null;   // (a chest's middle and bottom drawers: no keyhole of their own; the shape draws the top drawer's)
@@ -18658,6 +18661,7 @@ class Fixture {
      *  shoulder burst it open */
     this.swung = o.swung < 0 ? -1 : 1; this.barged = false;
     this._rate = 0; this._cue = 0; this._hold = 0; this._key = ''; this._v = 0; this._p0 = [sol.px, sol.py, sol.o && sol.o.facing !== undefined ? sol.o.facing : Math.PI / 2];   // (_p0: where it was placed, and how it faced: a door's own turn and a slider's way are counted from there)
+    if (this.hole && this.flush > 0) { sol.o = sol.o || {}; sol.o.height = this.flush; Object.assign(sol, E.shapeBox(sol.shape, sol.px, sol.py, sol.z, sol.o)); if (this.map) this.map.version++; }   // (a hatch with hole: shut it is floor, its solid's top its lid's and not its handle's, wherever map.moveSolid takes it)
     if (this.hole) this._hole();   // (placed open, a hatch with hole: its way down open at once)
     this._show();
   }
@@ -18840,7 +18844,7 @@ class Fixture {
   /** put its part at once: fixture.set(1) a drawer that is out as the game loads. Nothing is said. Returns the fixture */
   set(at) { this.at = this.to = clamp(+at || 0, 0, 1); this.on = this.at > .5; this._hold = 0; this._v = 0; if (this.hole) this._hole(); this._show(); return this; }
   // a hatch with hole: open past half way its solid is out of its map (no floor there, no wall: the way down is open), shut it is back
-  _hole() { const M = this.map, L = M && (M.solids || (M.solids = [])); if (!L) return; const i = L.indexOf(this.solid); if (this.on && i >= 0) { L.splice(i, 1); M.version++; } else if (!this.on && i < 0) { L.push(this.solid); M.version++; } if (!this.on && this.flush > 0 && this.solid.top !== this.solid.z + this.flush * this._k()) { this.solid.top = this.solid.z + this.flush * this._k(); M.version++; } }   // (shut, it is floor: its solid's top its lid's, not its handle's)
+  _hole() { const M = this.map, L = M && (M.solids || (M.solids = [])); if (!L) return; const i = L.indexOf(this.solid); if (this.on && i >= 0) { L.splice(i, 1); M.version++; } else if (!this.on && i < 0) { L.push(this.solid); M.version++; } }
   /** draw it as it is: r.shape with its solid's place and its part's params (o: more of r.shape's options) */
   draw(r, o) { const s = this.solid; return r.shape(s.shape, s.px, s.py, s.z, o ? Object.assign({}, s.o, o) : s.o); }
 }
