@@ -1,8 +1,8 @@
 // The moves suite: the engine's bodies move by move, each case scripted with no browser at the engine's own 120 steps a
 // second. Each move's suite is a file of its own in tools/moves/, its header its manual (what it holds and how):
 //   E.Platformer, the side views (section 16): acrobatics, footing, grab, knock, lively
-//   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-aim, mover-air, mover-analog, mover-bonk,
-//     mover-brace, mover-bump, mover-carry, mover-chair-table, mover-clearance, mover-climb, mover-cover,
+//   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-aim, mover-air, mover-analog, mover-bed,
+//     mover-bonk, mover-brace, mover-bump, mover-carry, mover-chair-table, mover-clearance, mover-climb, mover-cover,
 //     mover-crouchslide, mover-doors, mover-drag, mover-edge, mover-faceto, mover-forces, mover-grab, mover-grip,
 //     mover-guard, mover-hands-full, mover-hide, mover-hot, mover-jump, mover-kneel, mover-knock, mover-land,
 //     mover-ledge, mover-light, mover-lively, mover-operate, mover-rap, mover-reach, mover-roll, mover-seat,
