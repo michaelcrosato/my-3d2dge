@@ -7,9 +7,9 @@
 //                                diet, which left out the sections a kit's game never called, retired with D274)
 //   dist/my-3d2dge.js            the engine alone, the copy an agent is handed (D268): its manual (the card, API.md), the guide
 //                                (AI_GUIDE.md), the line each section starts on, the core and every module (engine/modules/), readable, in one file
-//   dist/kits/my-3d2dge-3d-<genre>.html  a 3D genre kit: the engine and the 3D engine (engine/my-3d2dge-3d.js: three.js
-//                                r182 and Rapier 0.19.3 from vendor/, through the page's import map: served, not
-//                                double-clicked), the API card and ONE 3D slice (src/starter3d/)
+//   dist/kits/my-3d2dge-3d-<genre>.html  a 3D genre kit: the engine, the 3D engine (engine/my-3d2dge-3d.js) with its
+//                                libraries packed in (three.js r182 and Rapier 0.19.3, from vendor/: LIBRARIES, below), the
+//                                API card and ONE 3D slice (src/starter3d/)
 //   (each kit's page is the play file's and the Labs page's too: the pages of every slice, a 2D and a 3D one, retired
 //   with the kits D274 took)
 //   dist/my-3d2dge-3d.js         the 3D engine alone (an ES module), readable: its manual ends with the line of each section
@@ -24,6 +24,8 @@
 // MODULES (engine/modules/<name>.js, engine/modules/README.md): each loads after the core, in a <script> of its own.
 // dist/my-3d2dge.js carries every module; a kit carries the ones its slice names in its header (@modules arcade dualsense)
 // and the ones those need; an examples page the ones its entry names (Emberdeep: dualsense, hub).
+// LIBRARIES (three.js and Rapier, for the 3D engine): <!-- @pack-importmap --> right before a template's import map packs the
+// files of vendor/ it names into the page, so the page opens from a disk (packImportmap, below).
 // THE SESSION CLIENT (AI Hub Session Protocol v1; D159): <!-- @hub-client --> in a template's <head>, right after its
 // <meta charset>, becomes 52in1's client exactly as vendor/hub/session.js holds it, in a <script> of its own with nothing
 // else inside (52in1's checker finds it by its banner and hashes it to its last line), the page's first script. The
@@ -182,6 +184,41 @@ const iconLink = file => {
   const svg = readFileSync(join(root, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
   return `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(svg)}">`;
 };
+// <!-- @pack-importmap --> and the import map after it become the files that map names, packed into the page. A browser takes a
+// module from a web address or from a blob the page made, never from a file, so this is what lets a 3D page open from a
+// disk. Each file goes in as text, marked with the names it answers to (data-lib), its library's license before the first of
+// it; what one imports from beside itself ("./three.core.min.js") it imports by a bare name (a blob has no beside). Then
+// LIB_LOADER makes the blobs and their import map. In the play file the two kits share one copy (tools/play.mjs)
+const LIB_LOADER = `<script>
+// the libraries above, made modules: a blob of each, and the import map that gives each its names (its data-lib)
+(() => {
+  const imports = {};
+  for (const el of document.querySelectorAll('script[data-lib]')) {
+    const url = URL.createObjectURL(new Blob([el.textContent], { type: 'text/javascript' }));
+    for (const name of el.dataset.lib.split(' ')) imports[name] = url;
+  }
+  const map = document.createElement('script');
+  map.type = 'importmap'; map.textContent = JSON.stringify({ imports });
+  document.currentScript.after(map);
+})();
+</script>`;
+function packImportmap(imports) {
+  const libs = new Map(), named = new Map(), text = f => readFileSync(join(root, f), 'utf8');
+  const add = (path, name) => {
+    if (named.has(name)) { if (named.get(name) !== path) throw new Error(`the import map's ${name} would be both ${named.get(name)} and ${path}`); return; }
+    named.set(name, path);
+    if (libs.has(path)) { libs.get(path).names.push(name); return; }
+    const lib = { names: [name], dir: dirname(path) }; libs.set(path, lib);
+    lib.src = text(path).replace(/\b(from|import)(\s*)(["'])\.\/([^"']+)\3/g, (_, word, gap, q, f) => { add(lib.dir + '/' + f, f); return word + gap + q + f + q; });
+  };
+  for (const [name, path] of Object.entries(imports)) add(path.slice(1), name);
+  const seen = new Set(), out = [...libs].map(([path, { names, dir, src }]) => {
+    const v = JSON.parse(text(dir + '/VERSION.json')), license = seen.has(dir) ? '' : `/*\n${text(dir + '/LICENSE').trim()}\n*/\n`; seen.add(dir);
+    if (/<\/script|<!--/i.test(src + license) || license.split('*/').length > 2) throw new Error(`${path} or its license holds </script, <!-- or the end of a comment: it cannot be packed as it is`);
+    return `<script type="text/plain" data-lib="${names.join(' ')}">\n/* ---- inlined from ${path} (${v.package} ${v.version}, ${v.license}) ---- */\n${license}${src}\n</script>`;
+  });
+  return [...out, LIB_LOADER].join('\n');
+}
 /** an attribute's value: its & and " written as entities */
 const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 /** the catalogue's tags for a page's head (o: PLAY_HUB), in two parts around the template's theme-color: 'description',
@@ -204,7 +241,7 @@ const hubHead = (o, part) => {
 //                                       git show c90d6af:docs/HANDOFF-52IN1.md; Emberdeep's page carries the rest in a block of its own),
 //                                       the names of the dir's every part, labs.json's prose (labsLines), the engine core's
 //   <!-- @play-splash Title -->         the boot screen's splash, as @boot makes it (the home's, while the file is read)
-//   <!-- @play-data -->                 the pages, the shared parts and the libraries
+//   <!-- @play-data -->                 the pages and the shared parts
 const PLAY_LINE = /^[ \t]*<!-- @play-(lines|splash|head|client)\b.*? -->\n?/gm;
 const kb = n => n.toLocaleString('en-US');
 function playStep(b, html) {
@@ -231,7 +268,7 @@ function playStep(b, html) {
   html = html.replace(/<!-- @play-boot(?: \w+)? -->/, () => p.boot).replace('<!-- @play-data -->', () => p.body);
   const head = Buffer.byteLength(html.slice(0, html.indexOf('</head>'))), size = Buffer.byteLength(html);   // (its sizes, said and never a limit: D252)
   const parts = (html.match(/<script type="text\/plain" data-part="/g) || []).length;
-  console.log(`  (the play file: ${p.pages.length} pages, ${parts} data-part elements, ${p.libs} 3D libraries, its home ${home === 'emberdeep' ? 'Emberdeep' : 'the Labs list'}; its head ${kb(head)} B, the file ${kb(size)} B)`);
+  console.log(`  (the play file: ${p.pages.length} pages, ${parts} data-part elements, its home ${home === 'emberdeep' ? 'Emberdeep' : 'the Labs list'}; its head ${kb(head)} B, the file ${kb(size)} B)`);
   return html;
 }
 for (const b of builds) {
@@ -272,7 +309,8 @@ for (const b of builds) {
     const how = file !== ENGINE || !min ? '' : ' (minified; the readable engine is in the repo)';
     return `<script>\n/* ---- inlined from ${file}${how} ---- */\n${src}\n</script>` + (file === ENGINE && mods ? '\n' + mods : '');
   });
-  html = html.replace('<!-- @hub-client -->', () => hubClientScript());   // (after every other directive: none of them reads the client)
+  html = html.replace(/<!-- @pack-importmap -->\s*<script type="importmap">([\s\S]*?)<\/script>/, (_, map) => packImportmap(JSON.parse(map).imports));
+  html = html.replace('<!-- @hub-client -->', () => hubClientScript());   // (after every other directive: none of them reads the client, nor the libraries)
   html = playStep(b, html);   // last: no directive above searches the pages the play file carries (D125)
   mkdirSync(dirname(join(root, b.out)), { recursive: true });
   writeFileSync(join(root, b.out), html);

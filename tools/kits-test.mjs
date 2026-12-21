@@ -9,16 +9,16 @@
 //   4b. its words (AI Hub Languages v1, docs/LANGUAGES.md): its game-lines block passes the hub's checks (tools/lines.mjs),
 //      and it starts in each test language (en-XA, zh-XC, ar-XB) with no error; in en-XA, where every line is bracketed,
 //      every word its title and its slice draw is a line
-// The 2D kits open from their files; the 3D kits are served (they load vendor/), on WebGL 2 (kit3d-test runs WebGPU too).
+// Every kit opens from its file, as a player who downloaded it does, and loads nothing else (kit3d-test serves the 3D ones, on
+// WebGPU too). A 3D kit's first page has no WebGPU at all, not even its names, as Firefox on Linux: it starts on WebGL 2.
 //   --compare <dir>  also film each 2D kit, its title and its slice in play, beside the same kit in <dir> (the kits of
 //                    another build: the ones before a change) and fail on any pixel that differs (tools/filmstrip.mjs
 //                    --compare --expect-same): how a change that must not show proves it
 // Usage: node tools/kits-test.mjs [--compare <dir>] [kit ...]   (exit code 1 on a failure; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
-import { createServer } from 'node:http';
-import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirname, join, extname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check as linesCheck } from './lines.mjs';
 import { BOTS } from './kit-bots.mjs';   // (what each slice's bot() must reach)
@@ -34,15 +34,6 @@ const kits = readdirSync(K).filter(f => /^my-3d2dge-.+\.html$/.test(f)).sort().m
   .filter(k => !only.length || only.includes(k.id) || only.includes(k.file.replace(/^my-3d2dge-|\.html$/g, '')));
 if (!kits.length) { console.error('no kits in dist/kits/ (run node tools/build.mjs)' + (only.length ? ' named ' + only.join(', ') : '')); process.exit(1); }
 
-// the 3D kits are served, from the repository's root
-const server = createServer((req, res) => {
-  const file = join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end('not found'); return; }
-  res.writeHead(200, { 'content-type': { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' }[extname(file)] || 'application/octet-stream' });
-  res.end(readFileSync(file));
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const SITE = 'http://127.0.0.1:' + server.address().port;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--disable-vulkan-surface'] });
 
 let plain = null;   // (the 2D kits' test languages: a browser of their own, without WebGPU)
@@ -52,13 +43,17 @@ for (const k of kits) {
   const page = await browser.newPage({ viewport: { width: 960, height: 640 } }), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  page.on('response', r => { if (r.status() >= 400 && !/\/favicon\.ico$/.test(r.url())) errors.push(r.status() + ' ' + r.url()); });   // (a missing file, not the browser's icon)
-  await page.goto(k.is3d ? SITE + '/dist/kits/' + k.file + '?backend=webgl' : pathToFileURL(join(K, k.file)).href);
+  const url = pathToFileURL(join(K, k.file)).href;
+  page.on('request', r => { if (r.url().split(/[?#]/)[0] !== url && !/^(blob|data):/.test(r.url())) errors.push('it asked for ' + r.url()); });   // (one file, and what it makes itself)
+  if (k.is3d) await page.addInitScript(() => { delete Navigator.prototype.gpu; for (const n of ['GPUShaderStage', 'GPUBufferUsage', 'GPUTextureUsage', 'GPUMapMode', 'GPUColorWrite']) delete window[n]; });
+  await page.goto(url);
   try { await page.waitForFunction(() => window.__game && __game.game.sceneName === 'title', null, { timeout: k.is3d ? 120000 : 30000 }); }
   catch (e) { check(k.file + ': the title', false, 'it did not start: ' + errors.slice(0, 2).join(' | ')); await page.close(); continue; }
   const menu = await page.evaluate(() => __game.titleMenu && __game.titleMenu.items.map(x => typeof x === 'string' ? x : x.label));
   check(k.file + ': the title, its menu listing its one slice', !errors.length && Array.isArray(menu) && menu.length === 1, JSON.stringify(menu) + ' ' + errors.slice(0, 2).join(' | '));
   if (k.is3d) {
+    const guide = await page.evaluate(() => { const at = id => document.getElementById(id); at('guideBtn').click(); const t = at('guideText').textContent; at('guideClose').click(); return t; });
+    check(k.file + ': its ? button opens the 3D engine\'s manual, then the card', /^my-3D2dge 3D v[\s\S]*\n# my-3D2dge API card/.test(guide), JSON.stringify(guide.slice(0, 60)));
     await page.evaluate(id => __game.game.go(id, null, { fade: 0 }), k.id);
     await page.waitForFunction(id => __game.game.sceneName === id && __game.scenes[id].world.stats.frames > 2, k.id, { timeout: 60000 }).catch(() => {});
   }
@@ -84,7 +79,7 @@ for (const k of kits) {
       const seen = window.__drawn = new Set(); let E0;
       Object.defineProperty(window, 'My3D2dge', { configurable: true, get() { return E0; }, set(E) { E0 = E; const f = E && E.font; if (!f || f._noted) return; f._noted = true; for (const m of ['text', 'title']) { const o = f[m]; f[m] = function (g, s, ...r) { seen.add(String(s)); return o.call(this, g, s, ...r); }; } } });
     });
-    await p2.goto((k.is3d ? SITE + '/dist/kits/' + k.file + '?backend=webgl&' : pathToFileURL(join(K, k.file)).href + '?') + 'lang=' + L);
+    await p2.goto(url + (k.is3d ? '?backend=webgl&' : '?') + 'lang=' + L);
     const ok = await p2.waitForFunction(() => window.__game && __game.game.sceneName === 'title', null, { timeout: k.is3d ? 120000 : 30000 }).then(() => true, () => false);
     if (ok) { await p2.waitForTimeout(600); await p2.evaluate(id => __game.game.go(id, null, { fade: 0 }), k.id); await p2.waitForTimeout(k.is3d ? 2500 : 1500); }
     const r = await p2.evaluate(() => ({ lang: My3D2dge.lang.code, errors: __game.game.errors.map(e => e.message), drawn: [...window.__drawn] })).catch(e => ({ lang: '?', errors: [e.message], drawn: [] }));
@@ -94,7 +89,7 @@ for (const k of kits) {
     await p2.close();
   }
 }
-await browser.close(); if (plain) await plain.close(); server.close();
+await browser.close(); if (plain) await plain.close();
 
 // --compare: each 2D kit filmed beside the same kit of another build, title and play, pixel for pixel
 const PLAY = {   // keys that play each slice for a few seconds (the slice's own controls)

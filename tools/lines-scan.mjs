@@ -3,7 +3,7 @@
 // bracketed and accented ([Stárt ··]), and lists the text drawn (E.font.text, E.font.title, r.text) or put in the page (the
 // menus' HTML) with three letters or more, no bracket and no accent: a word the code wrote itself.
 //   node tools/lines-scan.mjs <page.html> [#slice[/part]] [--seconds 6] [--keys confirm,start] [--allow 'regex']
-// The page is served from the repository (a 3D kit loads vendor/), its hash taken as the place to start. It presses the
+// The page is served from the repository (a 3D game may load modules), its hash taken as the place to start. It presses the
 // keys given (confirm and start by default: past a title), opens the pause menu and its settings and controls, and
 // prints each word once with how often it showed; exit code 1 when there is one. --allow: words it may show (names,
 // units). Run node tools/build.mjs first.

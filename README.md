@@ -54,6 +54,6 @@ npm run test:changed          # the suites your change can break
 node tools/check.mjs <page>   # play a page, screenshot it, report errors and a thin look
 ```
 
-`examples/labs.html` lists every page: the Asset Lab, the Mocap Lab, the kits (the 3D ones need `npx serve`). What each release changed is in [`CHANGELOG.md`](CHANGELOG.md).
+`examples/labs.html` lists every page: the Asset Lab, the Mocap Lab, the kits. What each release changed is in [`CHANGELOG.md`](CHANGELOG.md).
 
 MIT license.

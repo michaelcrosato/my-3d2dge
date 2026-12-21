@@ -134,7 +134,7 @@ if (JSON.stringify(Object.keys(got)) !== JSON.stringify(ids)) fail(`the play fil
 for (const [id, f] of carried) if (got[id] !== prepare(readFileSync(join(root, f), 'utf8'), ids, id)) fail(`the play file's ${id} is not ${f} as the play file carries it`);
 for (const [id, s] of Object.entries(got)) for (const m of s.matchAll(/(["'])([^"'\s<>]*\.html)([?#][^"'\s]*)?\1/g)) if (!/^https?:/.test(m[2])) fail(`the play file's ${id} links to ${m[2]}, a file it doesn't carry`);
 // every route plays its page, from the file: no page error, nothing loaded but the file itself and the modules it makes
-const threeD = new Set(ids.filter(id => (got[id] || '').includes('"play:/vendor/')));
+const threeD = new Set(ids.filter(id => (got[id] || '').includes('<script type="text/plain" data-lib="')));   // (the pages that carry the 3D engine's libraries)
 const titleOf2 = id => ((got[id] || '').match(/<title>([^<]*)<\/title>/) || [, ''])[1].replace(/&amp;/g, '&');
 const playRoute = async (href, p = page) => {
   const id = new URL(href).searchParams.get('play');
