@@ -16,9 +16,9 @@ ideas, review all the suggestions, see which ones we need and which we don't."
 captured clips; and one brief to four outside models, by the moves plan's short names: Carbon (Gemini 4 Carbon High),
 Grok (Grok 4.7), Muse (MetaMuse 1.3) and Astra (GPT 6.3 Astra). Astra did not answer: its first try stopped at the
 owner's usage limit, its second at a sign-in that had run out (`codex login` again). What it adds comes in here when it
-does. Each item says who asked for it. Every claim they made
-about the engine was checked against the code before it went in here ([Checked](#checked)), and an idea is here only
-where it is worth building: seen at a figure's size, and of use to more than one kind of game.
+does. Each item says who asked for it ("all three" are Carbon, Grok and Muse). Every claim they made about the engine
+was checked against the code before it went in here ([Checked](#checked)), and an idea is here only where it is worth
+building: seen at a figure's size, and of use to more than one kind of game.
 
 ## What the figure has today
 
@@ -110,7 +110,7 @@ Fixes and missing pieces under the rest: without them a house's moves cannot be 
   at once and the chair stays out. The chair is a solid that moves (`map.moveSolid`), and the seat goes with it. A hit
   throws him off and leaves the chair where it is. *Reads:* the chair sliding, the turn to the table. *Station:* the
   house's table, two chairs.
-- **B2. Into a drawer, and out with the thing; put back** (the owner; all four). Drawers at three heights, any of
+- **B2. Into a drawer, and out with the thing; put back** (the owner; all three). Drawers at three heights, any of
   which opens. One action for every reach into or onto a thing: the near hand opens the drawer, the other goes in to a
   point at its own height (a squat for the lowest, the toes for a high shelf), the thing comes into the hand on one
   beat (what it is, and its picture, are the game's), and the hand comes out; a second press, or the action's end,
@@ -118,7 +118,7 @@ Fixes and missing pieces under the rest: without them a house's moves cannot be 
   cupboard. *Reads:* the bend or the stretch, and the thing appearing in the hand. *Station:* a dresser and a shelf.
 - **B3. A cupboard or a wardrobe** (Carbon, Grok, Muse). A small door, one leaf or two, at the height of a hand,
   pulled open with one hand and no step back (it is light), then B2's reach. A wide leaf reads; a narrow one does not.
-- **B4. Curtains and a blind** (the owner; all four). Curtains: two panels drawn apart or together, the hands sweeping
+- **B4. Curtains and a blind** (the owner; all three). Curtains: two panels drawn apart or together, the hands sweeping
   wide at the shoulders, a step along with each panel where the window is wide. A blind: pulled down by its hem, one
   hand overhead, or let up. What the room's light and a guard's sight do with them is the game's (the fixture says
   open or shut). *Reads:* cloth moving across a window that faces the camera. A blind on a wall seen from straight
@@ -140,7 +140,7 @@ Fixes and missing pieces under the rest: without them a house's moves cannot be 
   workbench, a sink or a desk, the hands working at its height. Stirring, kneading, washing, wiping, writing and
   hammering are one loop; the prop and the sound make the difference. *Reads:* the lean over the counter and the
   elbows working. *Station:* the house's kitchen.
-- **C2. Leaning** (all four). The forearms on a counter or a rail, or a shoulder against a wall, held until he moves.
+- **C2. Leaning** (all three). The forearms on a counter or a rail, or a shoulder against a wall, held until he moves.
   Held to the counter by contacts, so the arms meet it. *Reads:* in the three-quarter and side views; from straight
   above he only gets shorter.
 - **C3. Sweeping on the move** (Grok). The upper body's sweep while he walks slowly; the broom is the game's to draw.
@@ -156,7 +156,7 @@ Fixes and missing pieces under the rest: without them a house's moves cannot be 
 
 ### Part E. Stealth and heavy things
 
-- **E1. Dragging a body or a sack** (all four). Both hands low, leaning back, walking backward: the pull the body has
+- **E1. Dragging a body or a sack** (all three). Both hands low, leaning back, walking backward: the pull the body has
   for a crate, for a body knocked down or a heavy thing on the floor. *Reads:* unmistakably.
 - **E2. Hiding in a wardrobe, a crate, a barrel** (Grok, Muse). In, the door shut, not seen (`map.sight`); out again. A
   seat he is inside of.
