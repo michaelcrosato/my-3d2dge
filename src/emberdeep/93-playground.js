@@ -1034,7 +1034,7 @@ const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, l
   // the range
   aim: 4, cart: 3, horse: 3, boat: 3, seat: 1,
   // the cottage
-  meal: 2, table: 2, hands: 3, chair: 2, stairs: 2
+  meal: 2, table: 2, drawers: 2, cupboard: 2, shelf: 2, hands: 3, chair: 2, stairs: 2
   // (the south side's end)
   },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
@@ -2580,12 +2580,16 @@ function ballDraw(g, x, y, k) { x = Math.round(x); y = Math.round(y); E.px.disc(
 //                  door; with the sack in both arms he walks into it and his shoulder opens it, and he cannot pull it; with the jug he sits at the table
 //   the bedroom    east: a chair standing free by the window (A3): asked to sit from behind it or beside it, he walks round to its front, turns
 //                  his back to it and sits down onto it, never through it; he gets up with a step forward
+// Along the kitchen's back wall (B2, B3): a chest of three drawers, a cupboard of two leaves and a shelf over his head. At the chest the use key
+// opens a drawer with his near hand, his other goes in for what is in it, and it is shut; again, it goes back, and the next drawer down is next. The
+// cupboard's leaf is light: one hand and no step back, then the same reach for a cup on its shelf. The shelf: his arm up for its jar
 // In the hall a flight of stairs climbs north along its east side to a landing against the back wall (A4: the core library's stairs, map.stairs, a
 // solid a step; he walks up and down it on his feet, the engine's stairs switch on his body)
 // A chair is the engine's seat (section 19z: E.seat, on the chair's solid), got onto and off by the use button as the range's bench is; a jump
 // press gets him off too. The meal's bites and drinks are the engine's eat and drink (section 11n), played on the body while it sits
-const CM = { table: [C(8), C(66)], door: [17 * T, 71.5 * T], jug: [C(19.2), C(69)], sack: [C(15.6), C(69)], chair: [C(27), C(65.5)], stairs: [C(19.5), 66 * T], landing: [C(19), 66 * T - 46] };   // where its things stand (the door: its hinge, its leaf across the doorway east of it; the stairs: the foot of the flight, which climbs north 30 to the landing's edge: its south edge on the top step)
+const CM = { table: [C(8), C(66)], door: [17 * T, 71.5 * T], jug: [C(19.2), C(69)], sack: [C(15.6), C(69)], chair: [C(27), C(65.5)], stairs: [C(19.5), 66 * T], landing: [C(19), 66 * T - 46], chest: [C(4.5), 62 * T + 4], cupboard: [C(10), 62 * T + 4], shelf: [C(12.5), 62 * T + 3] };   // where its things stand (the door: its hinge, its leaf across the doorway east of it; the stairs: the foot of the flight, which climbs north 30 to the landing's edge: its south edge on the top step)
 E.SHAPES.pgLanding = { params: { h: 18 }, mats: { w: 'oak', r: 'walnut' }, make: ({ h }) => [['box', 'w', [0, 0, 0], [48, 32, h - .6]], ['box', 'r', [0, 0, h - .6], [48.4, 32.4, .6]]] };   // the landing at the top of the stairs: a floor as high as the flight, boarded (a solid is one box: no rail, or it would be a wall)
+E.SHAPES.pgShelfHi = { about: 'a shelf on the kitchen wall, above a body\'s head, on two brackets', mats: { w: 'birch' }, parts: [['box', 'w', [0, 0, 24], [18, 6, 1.2]], ['mirror', 'x', ['box', 'w', [7, -2, 19.5], [1.2, 2, 4.5]]]] };   // (B2: the high shelf: up on his toes for its jar)
 E.SHAPES.pgBowl = { mats: { s: '#8a4a26 noise' }, parts: [['lathe', 'clay', [0, 0, 0], [[0, 0], [1.6, 0], [2.8, 1.4], [3, 2.2], [2.5, 2.2], [2.2, 1.4], [0, 1.4]]], ['cyl', 's', [0, 0, 1.4], 2.5, .5]] };   // a bowl of stew
 E.SHAPES.pgCup = { parts: [['lathe', 'porcelain', [0, 0, 0], [[0, 0], [1.1, 0], [1.4, 3], [0, 3]]], ['box', 'porcelain', [1.6, 0, 1.6], [.6, .5, 1.6]]] };   // a cup
 E.SHAPES.pgLoaf = { mats: { b: '#c8904a noise' }, parts: [['ball', 'b', [0, 0, .9], 2.2, { sz: .55 }]] };   // a loaf
@@ -2594,6 +2598,7 @@ let cs = null;   // the cottage as it stands: its chairs (seats), the meal (when
 function cottageBack(id) {
   if (!id || id === 'hands') { cs.door.set(0); for (const g of cs.gear) Object.assign(g, { x: g.home[0], y: g.home[1], z: 0, vx: 0, vy: 0, vz: 0, thrown: null, heldBy: null }); }
   if (!id || id === 'meal') { cs.t = 0; cs.n = 0; }
+  { const k = cs.k; k.job = null; k.hand = null; k.want = null; if (!id || ['drawers', 'cupboard', 'shelf'].includes(id)) { k.next = 0; for (const F of [...k.chest, k.leaf, k.leaf2]) F.set(0); } }   // (put at any station, what he had from the kitchen is back in it)
   if (!id || id === 'meal' || id === 'table') for (const S of cs.seats) if (S.rider !== mover) map.moveSolid(S.on, S.home[0], S.home[1]);   // (the table's chairs in again)
 }
 /** the chair he sits on at the table, or null */
@@ -2605,6 +2610,55 @@ function mealHand(r) {
   const A = atTable() && (mover.does('eat') || mover.does('drink')); if (!A || !yrig.J || !yrig.J.handL) return;
   const h = yrig.hand('L'), S = shapeAt(r, mover.x, mover.y, mover.z), drink = A.name === 'drink', held = drink || A.beat !== 'lower';
   if (held) r.queue(h[0], h[1], h[2], g => { const [x, y] = S(h); if (drink) { E.px.rect(g, x - 1, y - 2, 2, 3, '#ece6dc'); E.px.dot(g, x - 1, y - 2, '#ffffff'); } else { E.px.rect(g, x - 1, y - 1, 3, 2, '#c8904a'); E.px.dot(g, x, y - 1, '#e8b878'); } }, { bias: .03 });
+}
+const KITCHEN_THINGS = ['spoon', 'cloth', 'candle', 'cup', 'jar'];   // what the chest's three drawers hold, top to bottom, and the cupboard and the high shelf (from: its index)
+/** the kitchen's back wall at the use key (B2, B3): a drawer or the cupboard opened by his near hand, his other in for what is there (or to put it back),
+ *  and shut; or up to the shelf. t: the chest's top drawer (it stands for all three), the cupboard's leaf, the shelf */
+function kitchenUse(t) {
+  const k = cs.k; if (k.job || !person(yrig)) return;
+  const hs0 = k.hand ? k.hand.side || -1 : 0, free = hs0 ? -hs0 : undefined;   // (the hand that holds what he has from here is not the one that works a handle: the other)
+  if (t === k.shelf) {
+    if (mover.size < .8) { say(W('say.too_high')); sfx('bump'); return; }   // (half his size, the shelf is over his reach)
+    if (!nearShelf()) { k.want = { t, time: .8, stick: pushed() }; return; }   // (close under it first)
+    const A = kitchenReach(!!k.hand, 4, () => E.pointOn(k.shelf, [-3, 1, 25.4]), k.hand ? hs0 : -1); if (A) k.job = { phase: 'reach', A, F: null, m: mover }; return;
+  }
+  const open = k.chest.find(F => F.at > .5 && !(k.hand && k.chest[k.hand.from] === F));
+  if (t === k.chest[0] && open) { if (mover.operate(open, { side: free })) k.job = { phase: 'shut', F: open, m: mover }; return; }   // (one left open, a jump between: shut first)
+  const from = t === k.leaf ? 3 : k.hand ? k.hand.from : k.next, F = from === 3 ? k.leaf : k.chest[from], at = from === 3 ? () => E.pointOn(k.body, [-3, 2, 10.8]) : () => F.inside();
+  if (!F.within(mover)) { k.want = { t, time: .6, stick: pushed() }; return; }   // (a step or two nearer first)
+  if (F.at > .9) { k.job = { phase: 'open', F, from, put: !!k.hand, side: k.hand ? hs0 : -E.nearHand(mover, [F.x, F.y, 10]), at, m: mover }; return; }   // (out already: straight in)
+  if (!mover.operate(F, { side: free })) return; const D = mover.doing;   // (operate's own action: its side is the hand on it)
+  k.job = { phase: 'open', F, from, put: !!k.hand, side: k.hand ? hs0 : -((D && D.side) || E.nearHand(mover, [F.x, F.y, 10])), at, m: mover };
+}
+/** close enough under the high shelf for his arm to go up to its jar */
+const nearShelf = () => { const p = E.pointOn(cs.k.shelf, [-3, 1, 0]); return Math.hypot(p[0] - mover.x, p[1] - mover.y) < 10.5; };
+/** the reach in or up: the thing comes into his hand on its beat, or out of it (put); from: KITCHEN_THINGS' index */
+function kitchenReach(put, from, at, side) {
+  const k = cs.k; return mover.reach(at, { side, on: { take: A => { if (put) { k.hand = null; if (from < 3) k.next = (from + 1) % 3; sfx('select'); } else { k.hand = { what: KITCHEN_THINGS[from], from, side: A.side }; sfx('pickup'); } } } });
+}
+/** a step of the kitchen's job: each part of it begun when the one before is done (a drawer out, the hand in and out, the drawer shut) */
+function kitchenStep(dt, I) {
+  const k = cs.k;
+  if (!person(yrig) || (k.job && k.job.m !== mover)) { k.job = null; k.want = null; if (!person(yrig)) k.hand = null; }   // (another body: a job begun by the one put away is over; no person's hands hold what he had)
+  for (const F of [...k.chest, k.leaf, k.leaf2]) { if (F.user && F.user !== mover) F.user = null; F.update(dt, [mover]); if (F.worked) sfx('bump'); }
+  if (k.want) { const q = k.want.t, d = Math.hypot(q.x - mover.x, q.y - mover.y) || 1; k.want.time -= dt;
+    const st = Math.hypot(...I.move()) > .5; if (!st) k.want.stick = false;   // (a stick held since the press waits; pushed anew, it takes him elsewhere)
+    if (!mover.onGround || mover.action || k.job || k.want.time <= 0 || (st && !k.want.stick)) k.want = null;
+    else if (q === k.shelf ? nearShelf() : q.within(mover)) { k.want = null; kitchenUse(q); } else { const g = q === k.shelf ? E.pointOn(k.shelf, [-3, 9, 0]) : [q.x, q.y], e = Math.hypot(g[0] - mover.x, g[1] - mover.y) || 1; mover.vx = (g[0] - mover.x) / e * 55; mover.vy = (g[1] - mover.y) / e * 55; } }   // (under the shelf: before it, its jar over him)
+  const j = k.job; if (!j || (j.A && !j.A.done) || (!j.A && j.F && mover.operating === j.F)) return;   // (the hand at it: a reach is an action, operate's is the thing it works)
+  if (j.phase === 'open') { if (j.F.at < .9) { k.job = null; return; } j.phase = 'reach'; j.A = kitchenReach(j.put, j.from, j.at, j.side); if (!j.A) k.job = null; return; }   // (out: his other hand in)
+  if (j.phase === 'reach' && j.F) { j.phase = 'shut'; j.A = null; if (!mover.operate(j.F, { side: k.hand ? -(k.hand.side || -1) : undefined })) k.job = null; return; }   // (and the drawer, or the leaf, shut: by the hand that holds nothing)
+  k.job = null;
+}
+/** what he has from the kitchen, in his hand: a few pixels at it (the engine draws no spoon) */
+function kitchenHand(r) {
+  const k = cs.k, H = k.hand; if (!H || !yrig.J || !yrig.J.handL) return;
+  const A = mover.does('reach'), side = A ? A.side : k.hand.side || 1; if (A) k.hand.side = A.side;
+  const h = yrig.hand(side < 0 ? 'L' : 'R'), S = shapeAt(r, mover.x, mover.y, mover.z);
+  if (H.what === 'cup' || H.what === 'jar') { const z = mover.z + (h[2] - (H.what === 'cup' ? 2.5 : 3.5) - mover.z) * MOV_tall(r.view); r.shape(H.what === 'cup' ? 'pgCup' : 'jar', h[0], h[1], z, H.what === 'jar' ? { scale: .45 } : undefined); return; }   // (the cup and the jar as they stood, in his hand)
+  r.queue(h[0], h[1], h[2], g => { const [x, y] = S(h), X = Math.round(x), Y = Math.round(y), P = (dx, dy, w, hh, c) => E.px.rect(g, X + dx, Y + dy, w, hh, c);
+    if (H.what === 'spoon') { P(0, -3, 1, 4, '#b8bcc8'); P(-1, -4, 2, 1, '#d8dce8'); } else if (H.what === 'cloth') { P(-1, -1, 3, 3, '#e8e0d0'); P(0, 0, 1, 1, '#c84838'); }
+    else { P(0, -3, 1, 4, '#f0e6c8'); E.px.dot(g, X, Y - 4, '#ffb030'); } }, { bias: .002 });
 }
 Object.assign(GROUNDS.cottage, {
   rows(fill) {
@@ -2622,6 +2676,13 @@ Object.assign(GROUNDS.cottage, {
     useHow.set(free, { kind: 'seat', range: 22, id: () => (sitsOn(free) ? 'get_up' : 'sit_chair'), word: () => (sitsOn(free) ? 'get_up' : null) });
     const door = cs.door = map.fixture('door', ...CM.door); cs.open = null;   // the front door: pushed open from the hall, pulled from the garden
     useHow.set(door, { kind: 'fixture', range: 21, id: () => (doorPulls(door) ? 'pull_' : 'push_') + (door.to > .5 ? 'shut' : 'open') });
+    const k = cs.k = { job: null, next: 0, hand: null };   // the kitchen's back wall (B2, B3): the chest's three drawers, the cupboard, the high shelf; job: what his hands are about; hand: what he has from them
+    k.chest = [map.fixture('drawers', ...CM.chest, 0, { facing: Math.PI / 2 })]; for (const n of [1, 2]) k.chest.push(new E.Fixture(k.chest[0].solid, { map, drawer: n }));
+    k.body = map.solid('cupboardBody', ...CM.cupboard, 0, { facing: Math.PI / 2 }); k.leaf = map.fixture('cupboard', CM.cupboard[0] - 8, CM.cupboard[1] + 4, 0, { facing: Math.PI / 2 }); k.leaf2 = map.fixture('cupboard', CM.cupboard[0] + 8, CM.cupboard[1] + 4, 0, { facing: Math.PI / 2, flip: true });
+    k.shelf = map.solid('pgShelfHi', ...CM.shelf, 0);
+    useHow.set(k.chest[0], { kind: 'fixture', range: 21, id: () => (k.hand && k.hand.from < 3 ? 'put_back' : 'take_drawer') });
+    useHow.set(k.leaf, { kind: 'fixture', range: 21, id: () => (k.hand && k.hand.from === 3 ? 'put_back' : 'take_cup') });
+    useHow.set(k.shelf, { kind: 'pickup', range: 20, id: () => (k.hand && k.hand.from === 4 ? 'put_back' : 'take_jar') });
     cs.gear = [{ id: 'jug', at: CM.jug, r: 3, h: 8, carry: 'hand', shape: 'pgJug' }, { id: 'sack', at: CM.sack, r: 5.5, h: 11, carry: 'arms', shape: 'sack' }].map(g => Object.assign(new E.Body({ x: g.at[0], y: g.at[1], r: g.r, gravity: 700, friction: 6 }), { h: g.h, carry: g.carry, id: g.id, shape: g.shape, home: g.at }));
     for (const g of cs.gear) useHow.set(g, Object.assign({}, LOOSE, { range: 15 }));
   },
@@ -2638,6 +2699,7 @@ Object.assign(GROUNDS.cottage, {
       else if (q === cs.door ? q.within(mover) : false) { cs.want = null; mover.operate(q); }
       else if (q !== cs.door && mover.take(q)) { cs.want = null; sfx('pickup'); }
       else { mover.vx = dx / d * 55; mover.vy = dy / d * 55; } }
+    kitchenStep(dt, I);                                                   // (the chest, the cupboard and the shelf: before his body, as the door)
     cs.door.update(dt, [mover]);                                          // (before his body: a hand or a shoulder is on it)
     if (cs.door.worked) sfx('bump'); if (cs.door.barged) { say(W('say.burst')); sfx('crack'); game.shake(2); }
     for (const g of cs.gear) { if (g.heldBy) continue; g.update(dt, map); if (g.crashed) sfx(g.carry === 'arms' ? 'thud' : 'bump'); }
@@ -2654,19 +2716,23 @@ Object.assign(GROUNDS.cottage, {
     if (cs.door.user === mover || mover.operating === cs.door) { out.push(cs.door); return; }   // (the door he is at stays the button's while his hand or his shoulder is on it)
     if (!inCells(COTTAGE, mover)) return;
     const d = cs.door, light = full && mover.holding.carry === 'hand'; if ((standIn(d) || d.within(mover)) && fullOk(d) && (free || full || bladeFree())) out.push(d);
+    const k = cs.k, J = k.job; if (J || k.want) { out.push(J ? (J.F === k.leaf ? k.leaf : J.F ? k.chest[0] : k.shelf) : k.want.t); return; }   // (his hands at the kitchen's things: they stay the button's)
+    if (k.hand) { out.push(k.hand.from < 3 ? k.chest[0] : k.hand.from === 3 ? k.leaf : k.shelf); return; }   // (what he has from them: only where it goes back)
+    if (free) { if (standIn(k.chest[0])) out.push(k.chest[0]); if (standIn(k.leaf)) out.push(k.leaf); out.push(k.shelf); }
     if (free || light) for (const S of [...cs.seats, cs.chair]) out.push(S);
     if (!full) for (const g of cs.gear) if (!g.heldBy) out.push(g);
   },
   use(t) {
     if (t === cs.door) { if (mover.operating === t) return true; if (t.within(mover)) mover.operate(t); else cs.want = { t, time: .5, stick: pushed() }; return true; }   // (a step or two nearer first, as the house's)
     if (cs.gear.includes(t)) { if (mover.take(t)) sfx('pickup'); else cs.want = { t, time: .5, stick: pushed() }; return true; }
+    if (t === cs.k.chest[0] || t === cs.k.leaf || t === cs.k.shelf) { kitchenUse(t); return true; }
     if (!cs.seats.includes(t) && t !== cs.chair) return false;
     if (mover.seated === t) { if (sitsOn(t)) mover.stand(); }   // (on his way to it, a press lets him go on)
     else if (mover.sit(t)) { gest = null; blade.cancel(); sfx('pickup'); }
     else { say(W('say.too_high')); sfx('bump'); }
     return true;
   },
-  state: () => (onChair() ? { sheathe: true } : null),                    // (both hands at the meal, or in his lap: the sword is at his hip)
+  state: () => (onChair() || cs.k.hand || cs.k.job ? { sheathe: true } : null),   // (and a thing from the kitchen in his hand, or his hands at it: the sword at his hip)                    // (both hands at the meal, or in his lap: the sword is at his hip)
   bias(r) { const S = PS.version === 'new' && onChair(); if (!S || onWay()) return 0; const own = r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); return Math.max(0, r.view.order(S.on.px, S.on.py, 0) + .006 - own); },   // (he sits in the chair: drawn over it, as a rider over his ride)
   words() { flag(!!atTable() && !mover.seating, 'meal', W('now.meal')); flag(cs.chair === mover.seated && !mover.seating, 'chair', W('now.sitting')); },
   still() { if (cs.open === null) { cs.open = cs.door.to; cs.door.set(1); } },   // (as in the game, where his hands open no door, it stands open)
@@ -2675,10 +2741,12 @@ Object.assign(GROUNDS.cottage, {
     const tall = MOV_tall(r.view); for (const g of cs.gear) if (r.visible(g.x, g.y, 0, 30, 30, 30)) { const z0 = g.heldBy ? g.heldBy.z : g.z; r.shape(g.shape, g.x, g.y, z0 + (g.z - z0) * tall); }   // (the jug and the sack, wherever they are: in his hands, carried off, thrown; on the figures' scale in a steep view)
     const [tx, ty] = CM.table; if (!r.visible(C(17), C(66), 0, 30 * T, 14 * T, 40)) return;
     const S = atTable(), mine = S ? cs.seats.indexOf(S) : -1, cup = mine >= 0 && mover.does('drink');
-    for (const i of [0, 1]) { const d = i ? 1 : -1; r.shape('pgBowl', tx + d * 6, ty, 12); r.shape('pgLoaf', tx + d * 7, ty - 4, 12); if (!(cup && i === mine)) r.shape('pgCup', tx + d * 7.5, ty + 4.5, 12); }   // (the meal at each place; his cup is in his hand while he drinks)
-    mealHand(r);
+    const z12 = 12 * MOV_tall(r.view); for (const i of [0, 1]) { const d = i ? 1 : -1; r.shape('pgBowl', tx + d * 6, ty, z12); r.shape('pgLoaf', tx + d * 7, ty - 4, z12); if (!(cup && i === mine)) r.shape('pgCup', tx + d * 7.5, ty + 4.5, z12); }   // (the meal at each place, on the table's top at the view's scale; his cup is in his hand while he drinks)
+    mealHand(r); kitchenHand(r);
+    const k = cs.k, tl = MOV_tall(r.view); if (!(k.hand && k.hand.from === 4)) { const p = E.pointOn(k.shelf, [-3, 0, 25.2]); r.shape('jar', p[0], p[1], p[2] * tl, { scale: .6 }); }   // (the jar on the high shelf, and the cup on the cupboard's: at their height on the view's scale, as the solids under them)
+    if (!(k.hand && k.hand.from === 3)) { const p = E.pointOn(k.body, [-3, 1, 10.8]); r.shape('pgCup', p[0], p[1], p[2] * tl); }
   },
-  info() { return { seats: cs.seats, chair: cs.chair, table: CM.table, stairs: CM.stairs, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n, door: cs.door, gear: Object.fromEntries(cs.gear.map(g => [g.id, g])) }; }
+  info() { return { k: cs.k, seats: cs.seats, chair: cs.chair, table: CM.table, stairs: CM.stairs, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n, door: cs.door, gear: Object.fromEntries(cs.gear.map(g => [g.id, g])) }; }
 });
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
@@ -2697,7 +2765,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
   [C(58.5), C(46.5), 34, 'aim', 6.5 * T], [C(72), C(53.5), 44, 'cart'], [C(60.5), C(50.6), 46, 'horse'], [C(77), 48 * T - 9, 34, 'boat'], [C(71), C(46), 25, 'seat', 3.2 * T],   // (the rides' four go with their rides: the range's step)
   // the cottage
   [C(17), BACK.r0 * T, 44, 'cottage', T],
-  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [CM.table[0] - 28, CM.table[1] - 4, 36, 'table', 3 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
+  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [CM.table[0] - 28, CM.table[1] - 4, 36, 'table', 3 * T], [CM.chest[0], CM.chest[1] + 10, 40, 'drawers', 3 * T], [CM.cupboard[0], CM.cupboard[1] + 10, 44, 'cupboard', 3 * T], [CM.shelf[0], CM.shelf[1] + 8, 50, 'shelf', 3 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
   // (the south side's end)
 ];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
@@ -2721,7 +2789,10 @@ const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the 
   aim: [C(62.6), 48 * T, 12, -Math.PI / 2], cart: [C(72), C(55.8), 0, -Math.PI / 2], horse: [C(60.5), C(53), 0, -Math.PI / 2], boat: [C(77), C(50), 0, -Math.PI / 2], seat: [C(71.5), C(48), 0, -Math.PI / 2],   // (on the bank, the marks before him; and a few steps south of each ride, facing it)
   // the cottage
   meal: [CM.table[0] + 47, CM.table[1], 0, Math.PI],   // (two steps east of the table's east chair, facing it)
-  table: [CM.table[0] - 44, CM.table[1], 0, 0],   // (a step behind the table's west chair, facing it and the table: a step nearer, he pulls it out and sits)
+  table: [CM.table[0] - 44, CM.table[1], 0, 0],
+  drawers: [CM.chest[0], 64.5 * T, 0, -Math.PI / 2],   // (two steps before the chest, facing it)
+  cupboard: [CM.cupboard[0] + 4, 64.5 * T, 0, -Math.PI / 2],   // (two steps before the cupboard, a little to the side its leaf swings clear of)
+  shelf: [CM.shelf[0], 64.5 * T, 0, -Math.PI / 2],   // (two steps before the high shelf, facing it)   // (a step behind the table's west chair, facing it and the table: a step nearer, he pulls it out and sits)
   hands: [C(17.5), C(65.5), 0, Math.PI / 2],   // (in the hall, the front door before him, the jug to his left and the sack to his right)
   chair: [CM.chair[0] + 10, CM.chair[1] - 26, 0, Math.PI / 2],   // (behind the bedroom's chair and to its side, facing it: he goes round it to sit)
   stairs: [C(19.5), 67 * T, 0, -Math.PI / 2]   // (in the hall a step before the flight's foot, facing up it; the jug behind him)

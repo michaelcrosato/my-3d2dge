@@ -275,3 +275,19 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   free hand takes the back; a hit throws him off and leaves the chair where it is. Station: the cottage kitchen's table,
   both chairs (`#playground/yard/<hero>/new/table`; the meal at the same table now pulls its chair out too). Checks:
   `tools/moves/mover-chair-table.mjs`, and part 27.
+- **B2 with B3, into a drawer and out with the thing, put back; a cupboard or a wardrobe**: [pull request
+  497](https://github.com/michaelcrosato/my-3d2dge/pull/497). No switch: what is new is new (a chest's middle and bottom
+  drawers, `hero.reach`, the `cupboard` and `wardrobe` leaves and bodies); a chest placed alone pulls its top drawer as
+  before. Any of a chest's three drawers opens (`new E.Fixture(chest.solid, { map, drawer: 1 })`, each its own param on
+  the one solid; `drawer.inside()` a point in it as far out as it is). `hero.reach(at, { side, on: { take } })`: one hand
+  in to a point at its own height and out again (in, take, out), the knees giving for one that is low and the arm going
+  up for one that is high, the thing coming into the hand on the take beat, what it is and its picture the game's. A
+  cupboard's or a wardrobe's leaf is `light`: pulled with one hand and no step back, at a steady pace, and burst by no
+  shoulder. Decided: one PR for the two, as the plan's order pairs them (a cupboard is a light door and then B2's
+  reach); the opening hand is operate's, the reach the other; with a light thing in one hand the reach is the other
+  hand's, and with both arms full there is none; the order of the parts (out, in, shut) is the game's to call, so the
+  playground does it, not the engine; the middle and bottom drawers have no keyhole of their own; a light leaf steps
+  him back only out of its swing, if he stands in it; a high shelf is reached with the arm up, the knees straight (no
+  rising on the toes yet); the wardrobe is placed with E2, which hides in it. Stations: the
+  cottage kitchen's back wall (`#playground/yard/<hero>/new/drawers`, `cupboard`, `shelf`). Checks:
+  `tools/moves/mover-reach.mjs`, and part 27.

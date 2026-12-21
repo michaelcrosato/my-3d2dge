@@ -130,7 +130,9 @@
 //      it; and a house's door, with the jug in his hand, is offered and opened too. A3, the bedroom's chair standing free: asked from behind it he
 //      walks round its side to its front, never through it, turns and sits facing as it faces; the use key gets him up with a step forward.
 //      B1, the chair at the table: pulled out by its back, stepped into, and in under him; up again the same backward; the stick held, it
-//      stays out. A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
+//      stays out. B2, B3, the kitchen's back wall: a drawer out by one hand, the other in at its height and the thing his, the drawer shut, and
+//      back again, the next drawer down next; the cupboard's light leaf by one hand with no step back, a cup off its shelf; up for the jar on
+//      the high shelf. A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
 //      beam, and the game's hero put beside the flight
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
@@ -2889,6 +2891,28 @@ const left = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.
   (function look() { if (m.seating === 'out' && !held) { held = true; I.hold('down', true); } if ((!m.seated && g.time - t0 > .3) || g.time - t0 > 5) { I.hold('down', false); return done({ free: !m.seated, out: Math.hypot(S.on.px - home[0], S.on.py - home[1]) }); } requestAnimationFrame(look); })(); }));
 check(left.free && left.out > 8, `with the stick held as he gets up he goes at once, and the chair stays out (${left.out.toFixed(1)} out)`);
 await ev(() => __ed.PG.spot('table')); await page.waitForTimeout(200); check(await ev(() => { const S = __ed.PG.ground('cottage').seats[0]; return Math.hypot(S.on.px - S.home[0], S.on.py - S.home[1]) < .01; }), 'the station\'s reset, in the same page, puts the chair in again');
+// B2, B3: the chest's drawers, the cupboard and the high shelf: walked up to by the keys, the use key, and what he did, part by part
+const kitchen = st => ev(st => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, k = __ed.PG.ground('cottage').k, R = { seen: [], back: 0, low: 99, high: -99 }; g.setView('topdown'); const t0 = g.time; let step = 0, y0 = 0;
+  (function look() { const t = g.time - t0, d = m.doing && m.doing.name; if (d && d !== R.seen[R.seen.length - 1]) R.seen.push(d);
+    if (step === 0) { I.hold('up', true); if (__ed.PG.prompt && __ed.PG.prompt.startsWith('take_')) { I.hold('up', false); R.prompt = __ed.PG.prompt; I.tap('interact'); y0 = m.y; step = 1; } }
+    else { R.back = Math.max(R.back, m.y - y0); if (d === 'reach') { const s = m.rigState({ frame: true }), H = __ed.PG.inYard.rig.hand(m.doing.side < 0 ? 'L' : 'R'); R.low = Math.min(R.low, H[2] - m.z); R.high = Math.max(R.high, H[2] - m.z); void s; }
+      if (step === 1 && k.hand && !k.job && !d) { R.got = k.hand.what; R.next = __ed.PG.prompt; R.shut = [...k.chest, k.leaf].every(F => F.at < .05); I.tap('interact'); step = 2; }
+      else if (step === 2 && !k.hand && !k.job && !d && t > 1) { R.put = true; R.after = k.next; R.shut2 = [...k.chest, k.leaf].every(F => F.at < .05); return done(R); } }
+    if (t > 10) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }), st);
+await station('drawers'); await ev(() => { __ed.PG.ground('cottage').k.next = 2; }); let K = await kitchen('drawers');
+check(K.prompt === 'take_drawer' && K.got === 'candle' && K.seen.join(' ') === 'opPull reach opPull reach opPull' && K.next === 'put_back' && K.shut && K.low < 8, `at the chest the use key: the bottom drawer out by one hand, the other in low (the hand ${K.low.toFixed(1)} up), the candle his, the drawer shut (${K.seen.join(' ')})`);
+check(K.put && K.shut2 && K.after === 0, `the use key again: the candle back in its drawer, shut, and the top drawer next (${K.after})`);
+await station('drawers'); K = await kitchen('drawers'); check(K.got === 'spoon' && K.high > K.low && K.put, `the top drawer: the spoon, the hand in at its height (${K.low.toFixed(1)} to ${K.high.toFixed(1)} up), put back`);
+await station('cupboard'); K = await kitchen('cupboard');
+check(K.prompt === 'take_cup' && K.got === 'cup' && K.seen.join(' ') === 'opDraw reach opDraw reach opDraw' && K.back < 1 && K.shut && K.put && K.shut2, `at the cupboard: its leaf pulled open with one hand and no step back (${K.back.toFixed(1)}), the cup off its shelf, the leaf shut; again, put back (${K.seen.join(' ')})`);
+await station('shelf'); K = await kitchen('shelf');
+check(K.prompt === 'take_jar' && K.got === 'jar' && K.seen.join(' ') === 'reach' && K.high > 22 && K.put, `under the high shelf: up for the jar, the hand ${K.high.toFixed(1)} up, and put back`);
+await ev(() => __ed.PG.version('game')); await ev(() => __ed.PG.version('new')); check(await ev(() => { const k = __ed.PG.ground('cottage').k; return !k.job && !k.hand; }), 'through a switch of version and back the kitchen is as it was');
+await station('drawers'); await ev(() => { const k = __ed.PG.ground('cottage').k; k.hand = { what: 'spoon', from: 0, side: -1 }; k.chest[0].set(1); }); await ev(() => __ed.PG.spot('chair')); await page.waitForTimeout(200);
+check(await ev(() => { const k = __ed.PG.ground('cottage').k; return !k.hand && !k.job; }), 'put at another station, what he had from the kitchen is back in it');
+await station('drawers'); await ev(() => { const k = __ed.PG.ground('cottage').k, m = __ed.PG.inYard.mover; k.hand = { what: 'spoon', from: 0, side: -1 }; k.chest[0].set(1); Object.assign(m, { y: m.y - 14 }); }); await until(() => __ed.PG.prompt === 'put_back', null, 'put back into the open drawer');
+const seen = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, k = __ed.PG.ground('cottage').k, R = []; g.input.tap('interact'); const t0 = g.time; (function look() { const d = m.doing && m.doing.name; if (d && d !== R[R.length - 1]) R.push(d); if ((g.time - t0 > .4 && !k.job && !d) || g.time - t0 > 5) return done({ R, hand: !!k.hand, at: k.chest[0].at }); requestAnimationFrame(look); })(); }));
+check(seen.R[0] === 'reach' && !seen.hand && seen.at < .05, `into a drawer left open, the thing goes straight back in, and it is shut (${seen.R.join(' ')})`);
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);
