@@ -617,7 +617,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.yaw = 0`: its turn in degrees on top of the view (rotateView)
 - `game.zoom = 1`: the camera's zoom now (1 = as the view is): the game's (setZoom, a scene's camera.start) times the player's (settings.zoom: the wheel, a pinch), within the scene's camera.zoom range
 - `E.PLAYER_COLORS: #4a8aff, #ff4a4a, #4ad860, #ffd040`: the players' colors: player 1 blue, 2 red, 3 green, 4 yellow (game.players)
-- `E.showError(title, e)`: show an error in the red box at the top of the page (the engine does it for errors in update and draw); a click hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot
+- `E.showError(title, e)`: show an error in the red box at the top of the page (the engine does it for errors in update and draw); a click hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot, the first error at its head and what came of it under it. When a script of the page did not load, it says so in plain words: before the error, or after it once the game plays
 
 ## 10b. Standard features
 

@@ -13,7 +13,7 @@ AGENTS: this header is the whole manual for the 3D side; the API card (API.md; d
 2D side (E.Game, input, rigs, moves, E.font, E.ui, E.Menu, audio). Read the code below to debug it, or to change it (it is yours to change, in any
 way you see fit): its sections start with "/* ===" and a number.
 
-## Host it (served: browsers load modules only over http; npx serve at the repository's root)
+## Host it (served: a browser takes modules from a web address only; npx serve at the repository's root)
 <script type="importmap">{ "imports": { "three": "/vendor/three-0.182.0/three.webgpu.min.js",
   "three/webgpu": "/vendor/three-0.182.0/three.webgpu.min.js", "three/tsl": "/vendor/three-0.182.0/three.tsl.min.js",
   "@dimforge/rapier3d-simd-compat": "/vendor/rapier3d-simd-compat-0.19.3/rapier.js" } }</script>
@@ -26,7 +26,10 @@ way you see fit): its sections start with "/* ===" and a number.
 Inlined into a page's own script tag instead, this file ends the page at its first closing script tag (this header has
 four): write each with a backslash before its slash, as the build's single files do. Handed on its own, this file goes
 with dist/my-3d2dge.js and vendor/'s three-0.182.0/ and rapier3d-simd-compat-0.19.3/, at the paths above (or the import
-map and the scripts pointed at where they are).
+map and the scripts pointed at where they are). Opened from a disk that page stays black, since its paths start at the disk's
+root; with ./ paths the 2D engine loads, and says the page has to be served. A page that opens with a double-click carries the
+libraries in itself, as text a short script makes modules of, as the 3D kits do (dist/kits/my-3d2dge-3d-action.html: the
+scripts marked data-lib and the one after them): a game made from a kit does too.
 
 ## Mental model
 - The 2D engine's units: x east, y south, z up; 16 units = 1 metre = 1 tile; speeds in units a second; angles in
@@ -255,20 +258,20 @@ runs fixed steps at once; game.input.hold / tap script input. The kits expose wi
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-   278 1. SETUP
-   366 2. TEXTURES AND MATERIALS
-   508 3. LEVEL
-   885 3b. TERRAIN
-  1125 4. PARTS DRAWN BY CODE
-  1265 5. THINGS
-  1304 5b. SHAPES
-  1401 6. CHARACTERS DRAWN
-  1602 7. CAMERA
-  1832 8. ACTORS
-  1891 9. THE WORLD
-  2309 10. DRAWING
-  2792 10b. FILTERS
-  2879 11. THE ENGINE'S HANDLES
+   281 1. SETUP
+   369 2. TEXTURES AND MATERIALS
+   511 3. LEVEL
+   888 3b. TERRAIN
+  1128 4. PARTS DRAWN BY CODE
+  1268 5. THINGS
+  1307 5b. SHAPES
+  1404 6. CHARACTERS DRAWN
+  1605 7. CAMERA
+  1835 8. ACTORS
+  1894 9. THE WORLD
+  2312 10. DRAWING
+  2795 10b. FILTERS
+  2882 11. THE ENGINE'S HANDLES
 */
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
