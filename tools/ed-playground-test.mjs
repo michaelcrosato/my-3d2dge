@@ -2975,6 +2975,30 @@ const kn = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG
     else if (step === 2 && t > 1.2 && (D.at > .5 || t > 5)) { R.open = D.at; return done(R); }
     if (t > 7) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
 check(kn.beats.join() === 'reach,rap1,rap2,rap3,back' && kn.back > 3 && kn.door < .05 && kn.next !== 'knock' && kn.open > .5, `at the shut front door from the garden the use key: three raps and a step back (${(kn.back || 0).toFixed(1)}), the door still shut; a step to it again, and the key opens it (${kn.beats.join(' ')})`);
+// E1: the heavy sack in the garden: hold of it by the use key, dragged as he walks backward, and let go
+await station('drag');
+const dr = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, H = __ed.PG.ground('cottage').heavy, R = { top: 0 }; g.setView('topdown'); const t0 = g.time; let step = 0, y0 = 0, s0 = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('up', true); if (__ed.PG.prompt === 'drag') { I.hold('up', false); I.tap('interact'); step = 1; } }
+    else if (step === 1 && m.dragging === H) { y0 = m.y; s0 = H.y; I.hold('down', true); step = 2; R.pull = !!m.rigState({ frame: true }).pull; }
+    else if (step === 2) { if (t > (R.t2 || (R.t2 = t + .3))) R.top = Math.max(R.top, Math.hypot(m.vx, m.vy)); R.most = 26 * (m._su || 1) + 1; if (t > 2.2) { I.hold('down', false); R.moved = m.y - y0; R.sack = H.y - s0; R.gap = Math.hypot(H.x - m.x, H.y - m.y); I.tap('interact'); step = 3; } }
+    else if (step === 3 && t > 2.5) { R.free = !m.dragging && !H.draggedBy; return done(R); }
+    if (t > 6) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(dr.pull && dr.moved > 15 && Math.abs(dr.sack - dr.moved) < 2 && dr.top < dr.most && dr.free, `at the heavy sack the use key: both hands low on it, and with the stick away he drags it ${(dr.moved || 0).toFixed(0)} back, slowly (${(dr.top || 0).toFixed(1)} a second, his size's 26); again, he lets go`);
+// and as the review found them: while he drags the sack the button is its alone, the sword stays at his hip, and out past the cottage it still lets go;
+// the jug and the light sack are drawn
+await station('drag'); const dr2 = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, H = __ed.PG.ground('cottage').heavy, R = {}; const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('up', true); if (__ed.PG.prompt === 'drag') { I.hold('up', false); I.tap('interact'); step = 1; } }
+    else if (step === 1 && m.dragging === H) { I.tap('attack'); step = 2; R.t1 = t; R.cut = false; }
+    else if (step === 2 && t <= R.t1 + .4) { if (__ed.PG.inYard.blade.state) R.cut = true; }
+    else if (step === 2 && t > R.t1 + .4) { R.held = !!m.dragging; Object.assign(m, { x: 43 * 16 + 30, vx: 0, vy: 0 }); Object.assign(H, { x: m.x, y: m.y - 13 }); step = 3; R.t2 = t; }
+    else if (step === 3 && t > R.t2 + .3) { R.prompt = __ed.PG.prompt; I.tap('interact'); step = 4; R.t3 = t; }
+    else if (step === 4 && t > R.t3 + .3) { R.free = !m.dragging; return done(R); }
+    if (t > 6) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(!dr2.cut && dr2.held && dr2.prompt === 'let_go' && dr2.free, `dragging, the sword key cuts nothing and he holds on (${dr2.cut ? 'a cut' : 'no cut'}); out past the cottage the use key still says let go (${dr2.prompt}) and lets go`);
+await station('hands'); const gearDrawn = await ev(() => { const g = __ed.game, r = g.r, P = r.shape; let n = 0; r.shape = function (id) { if (id === 'pgJug' || id === 'sack') n++; return P.apply(this, arguments); }; try { g.advance(1 / 60, { draw: true }); } finally { r.shape = P; } return n; });
+check(gearDrawn >= 2, `the hall's jug and light sack are drawn (${gearDrawn} drawn)`);
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);

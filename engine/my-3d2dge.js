@@ -11490,7 +11490,7 @@ class Mover extends Body {
   /** put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands */
   place(x, y, z = 0) { this.lastSafe = { x, y, z }; this.respawn(); this.groundZ = z; return this; }
   /** back to the last safe spot (after water, a pit, a fall it shouldn't survive) */
-  respawn() { this._letGo(); if (this.seated && this._seOff) this._seOff(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, onLadder: null, bonking: null, stumbling: 0 }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
+  respawn() { this._letGo(); if (this.seated && this._seOff) this._seOff(); if (this.dragging && this._dgOff) this._dgOff(); if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null, onPole: null, onRail: null, onLadder: null, bonking: null, stumbling: 0 }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
   /** throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in
    *  the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet.
    *  Returns true when it dived */
@@ -11605,6 +11605,10 @@ class Mover extends Body {
     if (thing && !o.wall && !(this.leaning === thing)) { const top = o.height > 0 ? +o.height : thing.top !== undefined ? +thing.top - this.z : 14 * (this._su || 1); if (top > this.h * .6 || top < this.h * .3) return false; }   // (a top over its middle, as high as the bent trunk brings its elbows down to, or under its knees, is none to lean on)
     return this._kwGo ? this._kwGo(thing, Object.assign({}, o, { stand: true, lean: o.wall ? 'wall' : 'top' })) : false;
   }
+  /** drag a thing along the floor (section 19j's DRAGGING): a sack, a body knocked down, a heavy thing ({ x, y, z, r }, an E.Body). Both hands low on it,
+   *  leaning back, it walks backward with it: the stick away from the thing drags it, slowly (dragSpeed, 26). null lets go, and so do a jump and a crouch.
+   *  dragging is the thing, thing.draggedBy the body. Returns true when it took hold, or let go */
+  drag(thing) { return this._dgGo ? this._dgGo(thing) : false; }
   /** get onto a seat and ride it (section 19z): a cart's, a boat's, a horse's, a bench's. seat: { at: [x, y, z], the middle of
    *  its top; on: the solid it is a part of (section 21g; at is then a point of that solid's shape, as E.pointOn takes
    *  it), facing, legs, astride, hands, out, reach, keep }. It goes where the seat goes and faces as it faces; seated is
@@ -11678,7 +11682,10 @@ class Mover extends Body {
     if (this.hipSliding) this._csOk = false;   // (and a slide on a hip: section 19l)
     if (this.sidling || this.squeezing) this._sqOk = false;   // (and a sidle or a squeeze: section 19q)
     if (this.inCover) this._cvOk = false;   // (and cover: section 19s)
-    if (this.kneeling || this.working || this.leaning || this.workDone) { this._kwOk = false; this.workDone = false; }   // (and a knee it works on, or a counter; workDone lasted until this step: section 19v)
+    // workDone: true for the one step a timed work at a knee or a counter comes to its end (section 19v), the game's cue; it lasted until this step
+    if (this.kneeling || this.working || this.leaning || this.workDone) { this._kwOk = false; this.workDone = false; }
+    this._dgOk = false;   // (a drag is kept only by its own step: section 19j)
+    if (this.dragging && this._dgOff && (this.stun > 0 || this.downed || this.action || this.heldBy || this.seated || this.holding || this.kneeling || this.working || this.leaning)) this._dgOff();   // (a hit, an action, hands that carry it: it lets go of what it drags, section 19j)   // (and a knee it works on, or a counter; workDone lasted until this step: section 19v)
     if (this.guard && this._gdPre) { if (!this._gbIn) this._gdPre(dt, map, ctl); } else if (this._gdOn && this._gdOff) this._gdOff();   // (its guard, by the button, and its slide back from a blow on it: section 19x)
     if (this.aim && this._amPre) { if (!this._gbIn) this._amPre(dt, map, ctl); } else if (this._amOn && this._amOff) this._amOff();   // (its aim, by the button: the draw, and what it looses: section 19a)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
@@ -11702,7 +11709,8 @@ class Mover extends Body {
     if (this.rolling > 0 && this._roEnd) this._roEnd();   // (a roll out of a landing that something else took the step from is over: section 19o)
     if ((this.sidling || this.squeezing || this._sqR0) && this._sqEnd) this._sqEnd(map);   // (a sidle or a squeeze its own step did not keep is over, and it is as wide as it was once there is room: section 19q)
     if (this.inCover && !this._cvOk && this._cvOut) this._cvOut(0);   // (cover its own step did not keep is over: section 19s)
-    if ((this.kneeling || this.working || this.leaning) && !this._kwOk && this._kwOut) this._kwOut();   // (and so is kneeling to work, or working standing: section 19v)
+    if ((this.kneeling || this.working || this.leaning) && !this._kwOk && this._kwOut) this._kwOut();
+    if (this.dragging && !this._dgOk && this._dgOff) this._dgOff();   // (and a drag another move took the step from: the water, a ladder, a slide)   // (and so is kneeling to work, or working standing: section 19v)
     if ((this.hotGround || this.hotFoot) && this._htPost) this._htPost(map);   // (a hop off hot ground lasts until it is down on ground that is not: section 19e)
     if (hs0) this._hsPost();
     if (this.traction && this._trEnd) this._trEnd(dt, map);   // (its slip, by what its feet asked of the ground: section 17y)
@@ -11799,6 +11807,7 @@ class Mover extends Body {
     if (this.cover && this._cvStep && map && this._cvStep(dt, map, mx, my, jumpPressed, sprint)) return this;   // (its back to a wall in cover, peeking past it: section 19s)
     if ((this.kneeling || this.working || this.leaning) && this._kwStep && this._kwStep(dt, map, mx, my, jumpPressed)) return this;   // (on a knee, or at a counter, its hands at work: section 19v)
     if (this._kwGo2) { mx = this._kwGo2[0]; my = this._kwGo2[1]; sprint = jumpPressed = crouchPressed = false; spK = 0; this._jb = 0; this._kwGo2 = null; }   // (stepping up to a counter's face first: section 19v)
+    if (this.dragging && this._dgStep && this._dgStep(dt, map, mx, my, jumpPressed || crouchPressed)) return this;   // (dragging a thing along the floor: section 19j)
     if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
@@ -12025,6 +12034,7 @@ class Mover extends Body {
     if (this._bpT > 0 && this._bpRig) extra = Object.assign(this._bpRig(), extra);   // (a shoulder turned in past someone it bumped: section 19t)
     if ((this.startled > 0 || this.looksBack) && this._slRig) extra = Object.assign(this._slRig(), extra);   // (startled, or glancing back over a shoulder: section 19u)
     if ((this.kneeling || this.working || this.leaning) && this._kwRig) extra = Object.assign(this._kwRig(), extra);   // (on a knee, or at a counter, its hands at work: section 19v)
+    if (this.dragging && this._dgRig) extra = Object.assign(this._dgRig(extra), extra);   // (dragging a thing: section 19j)
     if (this.seated && this._seRig) extra = Object.assign(this._seRig(extra), extra);   // (on a seat: section 19z)
     if (this.operating && this._opRig) extra = Object.assign(this._opRig(), extra);   // (working a thing by hand, its eyes on it: section 24)
     if ((this.guarding || this._gdT !== undefined) && this._gdRig) extra = Object.assign(this._gdRig(), extra);   // (its guard, and a blow on it: section 19x)
@@ -14811,6 +14821,14 @@ Object.assign(Mover.prototype, {
  *    else.
  *    Its numbers, as holdZ is the head's: handZ (16.4: how high over its feet the hand holds a thing) and bellyZ (12:
  *    how high a heavy thing's foot rides), for a figure taller or shorter than the body.
+ *    DRAGGING  drag(thing): a thing too heavy to lift, or one that lies on the floor (a sack, a body knocked down: any
+ *    { x, y, z, r, h }, an E.Body) is taken by both hands low, before its feet, and dragged: it walks backward with the
+ *    thing kept before it, the stick away from the thing (dragSpeed: 26 a second at the most); toward it or let go, it
+ *    stands holding on. Where there is no floor for the thing, or a step, neither goes. dragging is the thing and
+ *    thing.draggedBy the body; drag(null), a jump, a crouch, a hit or an action let go, and so do a thing taken in hand,
+ *    a knee, work, a lean, a seat, any move that takes its step (the water, a ladder) and respawn; a body dragged that
+ *    gets up is let go of. It backs into no water, and the thing let go of stays where it was left. The rig's state says
+ *    17m's pull (leant back, holding on) at the thing's height, its hands told on it (section 11j).
  *    The rig's state says carryHand (the side: 1 or -1) or carryArms (how wide the thing is) beside hold, once the
  *    thing is up; E.ACTIONS.carryHand and E.ACTIONS.carryArms are their poses (section 11c): one arm bent with the
  *    thing, the other free for whatever the body does besides (hero.does); both arms round it, the chest leant back.
@@ -14844,6 +14862,41 @@ Object.assign(Mover.prototype, {
     const k = this._cwKind(H), tr = H.r === undefined ? 5 : H.r, hold = [(H.x - this.x) * Math.cos(f) + (H.y - this.y) * Math.sin(f), H.z - this.z, tr, H.h === undefined ? 10 : H.h];
     if (k === 'hand') return this.lifting ? { hold } : this.crawling ? {} : { hold, carryHand: this.carrySide < 0 ? -1 : 1 };   // (on hands and knees the crawl has both its arms, and the thing goes along the ground in its hand)
     return this.lifting ? { hold, crouch: false, sprint: false } : { hold, carryArms: clamp(tr / 16, .01, 1), crouch: false, sprint: false };
+  }
+});
+// dragging (section 19j's DRAGGING): it takes hold of a thing on the floor before it, and walks backward with it, the thing kept that far before its feet
+Object.assign(Mover.prototype, {
+  _dgGo(thing) {
+    if (!thing) { if (!this.dragging) return false; this._dgOff(); return true; }
+    if (this.dragging || !this.onGround || this.action || this.holding || this.heldBy || this.seated || this.kneeling || this.working || this.leaning || this.swimming || this.wall || this.hanging || this.shoving || this.stun > 0 || this.downed || thing === this || thing.heldBy || thing.draggedBy) return false;
+    const tr = thing.r === undefined ? 5 : thing.r, d = Math.hypot(thing.x - this.x, thing.y - this.y); if (d > (this.r || 5) + tr + 8 * (this._su || 1) || Math.abs((thing.z || 0) - this.z) > HEIGHTS.step + 1) return false;   // (before it, on its floor)
+    /** dragging: the thing it drags along the floor (drag: section 19j), or null; thing.draggedBy is the body */
+    this.dragging = thing; thing.draggedBy = this; this._dgD = (this.r || 5) + tr + 1.5 * (this._su || 1); this.crouch = this.sprinting = false;
+    if (d > .01) this.facing = Math.atan2(thing.y - this.y, thing.x - this.x);
+    return true;
+  },
+  _dgOff() { const T = this.dragging; if (T && T.draggedBy === this) { T.draggedBy = null; T.vx = T.vy = 0; } this.dragging = null; },   // (let go of, it stays where it was left: no speed of his)
+  // the step (_step's, its buttons read): true when the drag took it. The stick away from the thing backs it off with the thing; else it stands holding it
+  _dgStep(dt, map, mx, my, press) {
+    const T = this.dragging;
+    if (press || T.heldBy || T.draggedBy !== this || this.stun > 0 || this.downed || !this.onGround || this.action || (T instanceof Mover && ((!T.downed && !(T.stun > 0)) || T.action))) { this._dgOff(); return false; }   // (and a body dragged that gets up is let go of)
+    this._dgOk = true;
+    const dx = T.x - this.x, dy = T.y - this.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, ml = Math.hypot(mx, my), back = ml > .1 ? Math.max(0, -(mx * ux + my * uy) / ml) : 0, top = (this.dragSpeed === undefined ? 26 : +this.dragSpeed) * (this._su || 1) * Math.min(1, back * 1.4);   // (the way the stick is pushed, not how far: a drag is slow at the most)
+    const tv = back > .2 ? top : 0, a = this.accel * dt, cv = -(this.vx * ux + this.vy * uy), nv = approach(cv, tv, a); this.vx = -ux * nv; this.vy = -uy * nv;
+    this.facing = approachAng(this.facing, Math.atan2(dy, dx), this.turn * dt); this.sprinting = false; this.sprintK = 0; this.crouch = false; this._coy = this.coyote;
+    const x0 = this.x, y0 = this.y, z0 = this.z, vz0 = this.vz, g0 = this.onGround, undo = () => { this.x = x0; this.y = y0; this.z = z0; this.vz = vz0; this.onGround = g0; this.vx = this.vy = 0; }; this._fall(dt, map);   // (a step refused is undone whole: where it stood, and on its floor)
+    const dry = map && (map._dry || map);   // (a swimmer's map has its deep water open: the drag goes by the dry one)
+    if (dry && (!dry.standable(this.x, this.y, this.z, this.r || 5) || Math.abs(this.z - z0) > HEIGHTS.step)) undo();   // (not backward into the water, nor off its floor)
+    const tx = this.x + ux * this._dgD, ty = this.y + uy * this._dgD, tr = T.r === undefined ? 5 : T.r, g = map ? map.groundAt(tx, ty, tr, (T.z || 0) + HEIGHTS.step) : T.z || 0;
+    if (dry && (!dry.standable(tx, ty, g, tr, HEIGHTS.step, T.h || 0) || Math.abs(g - (T.z || 0)) > HEIGHTS.step)) undo();   // (it will not go where there is no floor for it, or over a step: neither does he)
+    else { T.x = tx; T.y = ty; T.z = g; T.vx = this.vx; T.vy = this.vy; T.vz = 0; if (typeof T.facing === 'number' && T.draggedFacing === undefined) T.draggedFacing = T.facing; }
+    return true;
+  },
+  // the rig's words while it drags (rigState's): leant back, both hands low on the thing (17m's pull pose, and its hands told)
+  _dgRig(extra) {
+    const T = this.dragging, f = Math.atan2(T.y - this.y, T.x - this.x), c = Math.cos(f), n = Math.sin(f), tr = T.r === undefined ? 5 : T.r, near = Math.hypot(T.x - this.x, T.y - this.y) - tr * .7, z = (T.z || 0) + Math.min(T.h === undefined ? 6 : T.h * .6, 6) - this.z;
+    const hands = HOOKS.holds && HOOKS.holds(extra, ...[-2.6, 2.6].map(k => [this.x + c * near - n * k, this.y + n * near + c * k, this.z + z]));
+    return Object.assign({ pull: Math.max(.5, near), gripZ: z, facing: f, crouch: false, sprint: false }, hands);
   }
 });
 // the figure's poses for the two, through the actions' frame (section 11c). Each answers its word of the state and is
@@ -16044,7 +16097,7 @@ E.gesture('examine', { beats: [['lift', .25], ['turn', 1.4], ['lower', .3]], mas
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to hold a guard: on its feet, standing, nothing else has it, and its hands are empty
-  _gdFree() { return !this.working && !this.leaning && this.onGround && !this.crouch && !this.crawling && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.pulling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  _gdFree() { return !this.working && !this.leaning && !this.dragging && this.onGround && !this.crouch && !this.crawling && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.pulling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
   // the share of its speeds behind its guard (update's)
   _gdShare() { return clamp(this.guardPace === undefined ? .5 : +this.guardPace, 0, 1); },
   // a blow that reaches a body on its guard (knock's; dx, dy: the way it would be thrown): true where the guard stops it
@@ -16571,7 +16624,7 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to aim: on its feet, its hands its own
-  _amFree() { return !this.working && !this.leaning && this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.lifting && !this.shoving && !this.pulling && !this.gliding && !this.crawling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.rolling > 0) && !this.hipSliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.guarding && !this.seated && !this.burning; },
+  _amFree() { return !this.working && !this.leaning && !this.dragging && this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.lifting && !this.shoving && !this.pulling && !this.gliding && !this.crawling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.rolling > 0) && !this.hipSliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.guarding && !this.seated && !this.burning; },
   // the share of its speeds the draw leaves it (update's)
   _amShare() { return 1 - clamp(this.aimSlow === undefined ? .45 : +this.aimSlow, 0, 1) * (this._amK || 0); },
   // the way it aims: [on the ground, up or down, is it aimed at a thing or a way (not the way it faces)]
@@ -18723,7 +18776,7 @@ TileMap.prototype.fixture = function (id, x, y, z = 0, o = {}) {
 };
 Object.assign(Mover.prototype, {
   // free to work a thing: on its feet, nothing else has it, and its hands not busy lifting or setting down (what they hold: _opCan)
-  _opFree() { return this.onGround && !this._busy() && !this.lifting && !this.shoving && !this.kneeling && !this.working && !this.leaning && !this.seated && !this.plunging && !this.sidling && !this.squeezing && !this.inCover && !this.hipSliding && !this.sliding && !this.burning && !(this.rolling > 0) && !(this.slipped > 0) && !(this.stumbling > 0); },
+  _opFree() { return this.onGround && !this._busy() && !this.lifting && !this.shoving && !this.kneeling && !this.working && !this.leaning && !this.dragging && !this.seated && !this.plunging && !this.sidling && !this.squeezing && !this.inCover && !this.hipSliding && !this.sliding && !this.burning && !(this.rolling > 0) && !(this.slipped > 0) && !(this.stumbling > 0); },
   // what working the thing now would be, its hands as they are (operate's and canOperate's): the thing's plan, or null. With one thing in one hand its
   // free hand works what one hand works; with both arms full (or a thing over its head) a door it would push is shouldered open, and nothing else is worked
   _opCan(th, o) {
