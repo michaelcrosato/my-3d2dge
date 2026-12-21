@@ -487,7 +487,7 @@ rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover o
 rig.draw(g, ox, oy, r.view) inside r.actor;  rig.drawSmear(r) the blade's trail;  rig.hand(), rig.tip() -> world points (in a step the body's own, whatever the camera; asked for in draw, where the picture has them);  rig.snap(state) that pose at once, nothing left of the last;  rig.kick(v)
 for (const e of rig.events) {}   each step, right after rig.update: e.type 'step' (foot), 'jump', 'land', 'splash', 'hold' and 'release' (limb, what), 'beat' (name, beat: a blow's 'wind' | 'active' | 'recover', an action's own, 'end'), each with x, y, z and k (how hard): the sound and the dust of every figure in one loop (11l)
 rig.play(name): an action on the figure alone, only to be seen (11c): E.ACTIONS.wave = { beats: [['up', .2], ['shake', .6]], mask: 'arm', pose(J, w, rig, A) {} }
-gestures (11f): hero.play or rig.play 'point' | 'shrug' | 'no' | 'handsUp' (stays until let go); a point goes where the head looks (lookAt). Each is a table of E.GESTURES; your own: E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } }); fromHead: true in a pose places its hands from the head's middle in head radii, turned with it (the mouth is [.9, 0, -.45])
+gestures (11f): hero.play or rig.play 'point' | 'shrug' | 'no' | 'handsUp' (stays until let go), and the greetings 'wave' | 'nod' | 'beckon' | 'bow'; a point goes where the head looks (lookAt). Each is a table of E.GESTURES; your own: E.gesture('salute', { beats: [['up', .2], ['held', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [.8, .6, .4] }, held: 'up' } }); fromHead: true in a pose places its hands from the head's middle in head radii, turned with it (the mouth is [.9, 0, -.45])
 hand to hand (11h): E.handOver(giver, taker, { pass() {} }) plays 'give' on one and 'receive' on the other (bodies or figures, face to face an arm and a half apart) and calls pass as the hands meet; arms: true for 'offer' and 'accept' (both arms); side, takerSide: 1 | -1. Whose the thing is, is the game's
 eating and drinking (11n): hero.play('drink', { on: { swig() {} } }) the hand to the mouth, the elbow out, the head tipped back (1.16 s; swig is the moment); hero.play('eat', { on: { bite() {} } }) the head down to the hand, then a chew (1.4 s). The left hand unless side: 1; it walks on, a crouch ends it. No flask is drawn: the game's
 reading and examining (19w): hero.play or rig.play 'read' (a book or a map held wide before the chest, the head down to it: it stays until let go, the body walking on at half its speed) | 'examine' (the side's hand up before the chin, turned one way and the other: 1.95 s; { side: -1 } the left). Two more tables of E.GESTURES, of the rank work; what is held is the game's to draw: rig.hand(side)
@@ -987,101 +987,101 @@ The line each starts on; the comment there is its manual.
   7444 11e. REACTIONS
   7571 11p. THE MOVES' POSES
   7905 11f. GESTURES
-  8014 11g. THE FIRST STEP
-  8059 11h. HAND TO HAND
-  8104 11i. FEET THAT STAY PUT
-  8211 11j. CONTACTS
-  8340 11k. THE WALK'S WEIGHT
-  8414 11l. EVENTS
-  8526 11m. WHAT A BODY IS
-  8636 11n. EATING AND DRINKING
-  8663 12. BLOB RIG
-  8763 13. TILE MAP
-  9519 13c. SLOPES
-  9646 13d. GRIP
-  9663 13e. WATER WITH DEPTH
-  9694 13f. CARRY AND WIND
-  9729 13b. MATERIALS
-  9995 14. FLOW FIELD
- 10140 15. TEXTURE HELPERS for floorTex functions
- 10203 16. PLATFORM MAP
- 10643 16b. PLATFORMER
- 10868 16c. TRAVERSAL
- 11692 16d. PLATFORMER HITS
- 11771 16e. PLATFORMER STOMPS
- 11826 16f. PLATFORMER TWIRL
- 11963 16g. PLATFORMER SLIPPING GRIP
- 12002 16h. PLATFORMER BREAKFALL
- 12051 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12079 17. BODY
- 12147 17b. ACTIONS
- 12306 17c. MOVER
- 13091 17e. MOVER ACROBATICS
- 13257 17f. MOVER HANDS
- 13379 17g. MOVER REACTIONS
- 13497 17h. MOVER HITS
- 13571 17i. MOVER SWIMMING
- 13681 17j. MOVER LEDGES
- 13848 17k. MOVER STOMPS
- 13912 17l. MOVER TWIRL
- 13970 17m. MOVER SHOVES
- 14085 17n. MOVER SWING
- 14229 17o. MOVER POLES
- 14407 17p. MOVER RAILS
- 14561 17q. MOVER ANALOG
- 14703 17r. MOVER JUMP BY THE BUTTON
- 14733 17s. MOVER BONK
- 14802 17t. MOVER AIR STEERING
- 14856 17u. MOVER LANDING BY SPEED
- 14891 17v. MOVER OFF AN EDGE
- 14914 17w. MOVER ON A SLOPE
- 14930 17x. MOVER DOWNHILL SLIDE
- 15014 17y. MOVER TRACTION
- 15068 17z. MOVER BRACING
- 15108 19. MOVER SLIPPING GRIP
- 15153 19b. MOVER LADDERS
- 15344 19c. PLUNGE
- 15413 19d. MOVER STUMBLE
- 15493 19e. MOVER HOT GROUND
- 15559 19f. MOVER BREAKFALL
- 15593 19g. MOVER HITS BY SIDE AND WEIGHT
- 15646 19h. MOVER CLEARANCE
- 15729 19i. MOVER UNDER THE WATER
- 15834 19j. MOVER CARRYING BY WEIGHT
- 15907 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15980 19l. MOVER CROUCH SLIDE
- 16073 19m. MOVER TURNING TO FACE
- 16138 19n. MOVER FORCES
- 16241 17d. PERCEPTION
- 16306 19o. MOVER ROLLING ON
- 16357 19p. MOVER SWING DIVE
- 16390 19q. MOVER SIDLING AND SQUEEZING
- 16540 19s. MOVER COVER
- 16713 19t. MOVER BUMPING INTO PEOPLE
- 16785 19u. MOVER STARTLED, AND LOOKING BACK
- 16877 19v. MOVER KNEELING TO WORK
- 17023 19w. READING AND EXAMINING
- 17049 19x. MOVER GUARD
- 17156 19y. MOVER SETTING DOWN
- 17230 19z. MOVER A SEAT TO RIDE
- 17577 19a. MOVER AIMING
- 17710 19r. RISE INTO STRIDE
- 17745 18. BULLETS
- 17825 20. AUDIO
- 18225 21b. BACKDROPS
- 18382 21c. PROPS
- 18519 21e. SHAPES
- 19102 21g. SOLID SHAPES
- 19281 21f. THE CORE LIBRARY
- 19351 24. THINGS WORKED BY HAND
- 19830 21. UI
- 20398 21d. SHELL
- 21138 22. GPU LIGHTING (WebGPU)
- 21480 23. SESSIONS
- 21928 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 22168 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 22482 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 23094 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  8023 11g. THE FIRST STEP
+  8068 11h. HAND TO HAND
+  8113 11i. FEET THAT STAY PUT
+  8220 11j. CONTACTS
+  8349 11k. THE WALK'S WEIGHT
+  8423 11l. EVENTS
+  8535 11m. WHAT A BODY IS
+  8645 11n. EATING AND DRINKING
+  8672 12. BLOB RIG
+  8772 13. TILE MAP
+  9528 13c. SLOPES
+  9655 13d. GRIP
+  9672 13e. WATER WITH DEPTH
+  9703 13f. CARRY AND WIND
+  9738 13b. MATERIALS
+ 10004 14. FLOW FIELD
+ 10149 15. TEXTURE HELPERS for floorTex functions
+ 10212 16. PLATFORM MAP
+ 10652 16b. PLATFORMER
+ 10877 16c. TRAVERSAL
+ 11701 16d. PLATFORMER HITS
+ 11780 16e. PLATFORMER STOMPS
+ 11835 16f. PLATFORMER TWIRL
+ 11972 16g. PLATFORMER SLIPPING GRIP
+ 12011 16h. PLATFORMER BREAKFALL
+ 12060 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12088 17. BODY
+ 12156 17b. ACTIONS
+ 12315 17c. MOVER
+ 13100 17e. MOVER ACROBATICS
+ 13266 17f. MOVER HANDS
+ 13388 17g. MOVER REACTIONS
+ 13506 17h. MOVER HITS
+ 13580 17i. MOVER SWIMMING
+ 13690 17j. MOVER LEDGES
+ 13857 17k. MOVER STOMPS
+ 13921 17l. MOVER TWIRL
+ 13979 17m. MOVER SHOVES
+ 14094 17n. MOVER SWING
+ 14238 17o. MOVER POLES
+ 14416 17p. MOVER RAILS
+ 14570 17q. MOVER ANALOG
+ 14712 17r. MOVER JUMP BY THE BUTTON
+ 14742 17s. MOVER BONK
+ 14811 17t. MOVER AIR STEERING
+ 14865 17u. MOVER LANDING BY SPEED
+ 14900 17v. MOVER OFF AN EDGE
+ 14923 17w. MOVER ON A SLOPE
+ 14939 17x. MOVER DOWNHILL SLIDE
+ 15023 17y. MOVER TRACTION
+ 15077 17z. MOVER BRACING
+ 15117 19. MOVER SLIPPING GRIP
+ 15162 19b. MOVER LADDERS
+ 15353 19c. PLUNGE
+ 15422 19d. MOVER STUMBLE
+ 15502 19e. MOVER HOT GROUND
+ 15568 19f. MOVER BREAKFALL
+ 15602 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15655 19h. MOVER CLEARANCE
+ 15738 19i. MOVER UNDER THE WATER
+ 15843 19j. MOVER CARRYING BY WEIGHT
+ 15916 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15989 19l. MOVER CROUCH SLIDE
+ 16082 19m. MOVER TURNING TO FACE
+ 16147 19n. MOVER FORCES
+ 16250 17d. PERCEPTION
+ 16315 19o. MOVER ROLLING ON
+ 16366 19p. MOVER SWING DIVE
+ 16399 19q. MOVER SIDLING AND SQUEEZING
+ 16549 19s. MOVER COVER
+ 16722 19t. MOVER BUMPING INTO PEOPLE
+ 16794 19u. MOVER STARTLED, AND LOOKING BACK
+ 16886 19v. MOVER KNEELING TO WORK
+ 17032 19w. READING AND EXAMINING
+ 17058 19x. MOVER GUARD
+ 17165 19y. MOVER SETTING DOWN
+ 17239 19z. MOVER A SEAT TO RIDE
+ 17586 19a. MOVER AIMING
+ 17719 19r. RISE INTO STRIDE
+ 17754 18. BULLETS
+ 17834 20. AUDIO
+ 18234 21b. BACKDROPS
+ 18391 21c. PROPS
+ 18528 21e. SHAPES
+ 19111 21g. SOLID SHAPES
+ 19290 21f. THE CORE LIBRARY
+ 19360 24. THINGS WORKED BY HAND
+ 19839 21. UI
+ 20407 21d. SHELL
+ 21147 22. GPU LIGHTING (WebGPU)
+ 21489 23. SESSIONS
+ 21937 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 22177 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22491 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 23103 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -7908,7 +7908,7 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      rig.play('no')           on a figure alone, only to be seen
  *      hero.play('handsUp')     stays up until it is let go: hero.does('handsUp').cancel()
  *      hero.play('point')       it points where it looks: rig.update(dt, hero.rigState({ lookAt: door })) (section 11b)
- *    THE FOUR (rank 'gesture': any work, move or hit takes their place)
+ *    THE ENGINE'S (rank 'gesture': any work, move or hit takes their place)
  *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
  *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
  *                holds both ahead
@@ -7917,8 +7917,12 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      no        the head to one side and the other, twice. The arms are not its own, so a lantern stays held
  *      handsUp   both hands up beside the head, the chest back a little. It stays, and the body keeps half its speed under
  *                it: backing off at a weapon's point is the game's own walk
+ *      wave      the side's hand up beside the head and to and fro, three times: a greeting, a farewell, a call across a street
+ *      nod       the head down and up again, twice: yes, and a greeting in passing. The arms are not its own
+ *      beckon    the side's hand out before him at the waist, drawn back toward him and out again, three times: come here
+ *      bow       the chest and the head bowed forward, the side's hand to his chest, held a moment, and up: a greeting, thanks
  *    ONE OF YOUR OWN
- *      E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } });
+ *      E.gesture('salute', { beats: [['up', .2], ['held', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [.8, .6, .4] }, held: 'up' } });
  *    E.gesture(name, table) keeps the table in E.GESTURES and writes its action to E.ACTIONS: play it by its name. A TABLE
  *    is an entry of E.ACTIONS without a pose (beats, mask, side, stay, loop, until, walk, fade, out, on; its rank is
  *    'gesture' unless it says), and
@@ -7945,7 +7949,7 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *    Every length is the figure's own, so one table fits every build and size, and a table is plain data: a game may keep
  *    its gestures in a file and hand each to E.gesture.
  * ============================================================================= */
-/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, and a game's own. Each is played as the
+/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, the greetings wave, nod, beckon and bow, and a game's own. Each is played as the
  *  action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
 const GESTURES = {};
 E.GESTURES = GESTURES;
@@ -8008,6 +8012,11 @@ E.gesture('point', { beats: [['raise', .16], ['hold', .7], ['lower', .24]], mask
 E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: 'upper', poses: { up: { shrug: 1.8, hands: [.2, .62, .02], elbows: [-.2, .3, -1], head: [0, .2] }, hold: 'up' } });
 E.gesture('no', { beats: [['shake', 1]], mask: 'head', sway: { shake: { head: [1.1, 0], times: 2 } } });
 E.gesture('handsUp', { beats: [['raise', .2], ['held', .4]], mask: 'upper', stay: true, walk: .5, out: .25, poses: { raise: { hands: [.12, .42, .62], elbows: [0, 1, -.3], lean: [-.25, 0, 0], head: [0, .1] }, held: 'raise' } });
+// the greetings (docs/HANDOFF-EVERYDAY.md, D1): four more tables, with no code of their own
+E.gesture('wave', { beats: [['up', .2], ['wave', .9], ['down', .22]], mask: 'arm', poses: { up: { hand: [.12, .5, .86], elbow: [.1, 1, -.2] }, wave: 'up' }, sway: { wave: { hand: [0, .2, -.04], times: 3 } } });
+E.gesture('nod', { beats: [['nod', .8]], mask: 'head', poses: { nod: { head: [0, -.2] } }, sway: { nod: { head: [0, .2], times: 2 } } });
+E.gesture('beckon', { beats: [['out', .22], ['come', 1], ['back', .2]], mask: 'arm', poses: { out: { hand: [.62, .14, -.5], elbow: [0, .6, -1] }, come: 'out' }, sway: { come: { hand: [-.24, 0, .08], times: 3 } } });   // (the hand out before him at the waist, drawn in and out)
+E.gesture('bow', { beats: [['down', .35], ['held', .4], ['up', .35]], mask: 'upper', poses: { down: { lean: [1.3, 0, -.7], head: [0, -.55], hand: [.32, -.48, -.08], elbow: [-.3, 1, -.6] }, held: 'down' } });
 /* ---- 11f ends ---- */
 
 /* =============================================================================

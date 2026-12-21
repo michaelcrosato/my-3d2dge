@@ -3840,6 +3840,9 @@
     "playground.wheel.things": "Ready",
     "playground.wheel.gestures": "Gesture",
     "playground.gesture.wave": "Wave",
+    "playground.gesture.nod": "Nod",
+    "playground.gesture.beckon": "Beckon",
+    "playground.gesture.bow": "Bow",
     "playground.gesture.cheer": "Cheer",
     "playground.gesture.hips": "Stand easy",
     "playground.gesture.kneel": "Kneel",
@@ -4285,7 +4288,7 @@
     "playground.gesture.no": "No",
     "playground.gesture.hands_up": "Hands up",
     "playground.sign.gestures": "Gestures: the wheel",
-    "playground.howto.yard.gestures.1": "Hold {key:slot3} for the wheel of gestures: point, shrug, no, hands up",
+    "playground.howto.yard.gestures.1": "Hold {key:slot3} for the wheel of gestures: wave, nod, beckon, bow, point, shrug, no, hands up",
     "playground.howto.yard.gestures.2": "Point: his head turns to the station's sign and his arm goes out along it",
     "playground.howto.yard.gestures.3": "Hands up stays until you pick it again. Pull the stick back and he backs off",
     "playground.tool.react": "{name}: {from}, {hard}",
@@ -7601,6 +7604,9 @@
     "playground.wheel.things": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, in the middle of a selection wheel held open, in capitals, while no entry is picked yet: this wheel chooses what the hero has ready in his hands. One short word.",
     "playground.wheel.gestures": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, in the middle of a selection wheel held open, in capitals, while no entry is picked yet: this wheel chooses a gesture for the hero to make. One short word.",
     "playground.gesture.wave": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he waves a hand.",
+    "playground.gesture.nod": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he nods his head, yes or hello.",
+    "playground.gesture.beckon": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he waves someone over with his hand: come here.",
+    "playground.gesture.bow": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he bows, a hand to his chest.",
     "playground.gesture.cheer": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he cheers, both arms up.",
     "playground.gesture.hips": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he stands at ease, his hands on his hips.",
     "playground.gesture.kneel": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of a gesture the hero makes, in the middle of a selection wheel and as the word that rises over him when he makes it, in capitals: he goes down on one knee.",
@@ -8851,6 +8857,9 @@
     "playground.wheel.things": 12,
     "playground.wheel.gestures": 12,
     "playground.gesture.wave": 12,
+    "playground.gesture.nod": 12,
+    "playground.gesture.beckon": 12,
+    "playground.gesture.bow": 12,
     "playground.gesture.cheer": 12,
     "playground.gesture.hips": 12,
     "playground.gesture.kneel": 12,
@@ -15910,7 +15919,7 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      rig.play('no')           on a figure alone, only to be seen
  *      hero.play('handsUp')     stays up until it is let go: hero.does('handsUp').cancel()
  *      hero.play('point')       it points where it looks: rig.update(dt, hero.rigState({ lookAt: door })) (section 11b)
- *    THE FOUR (rank 'gesture': any work, move or hit takes their place)
+ *    THE ENGINE'S (rank 'gesture': any work, move or hit takes their place)
  *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
  *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
  *                holds both ahead
@@ -15919,8 +15928,12 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      no        the head to one side and the other, twice. The arms are not its own, so a lantern stays held
  *      handsUp   both hands up beside the head, the chest back a little. It stays, and the body keeps half its speed under
  *                it: backing off at a weapon's point is the game's own walk
+ *      wave      the side's hand up beside the head and to and fro, three times: a greeting, a farewell, a call across a street
+ *      nod       the head down and up again, twice: yes, and a greeting in passing. The arms are not its own
+ *      beckon    the side's hand out before him at the waist, drawn back toward him and out again, three times: come here
+ *      bow       the chest and the head bowed forward, the side's hand to his chest, held a moment, and up: a greeting, thanks
  *    ONE OF YOUR OWN
- *      E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } });
+ *      E.gesture('salute', { beats: [['up', .2], ['held', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [.8, .6, .4] }, held: 'up' } });
  *    E.gesture(name, table) keeps the table in E.GESTURES and writes its action to E.ACTIONS: play it by its name. A TABLE
  *    is an entry of E.ACTIONS without a pose (beats, mask, side, stay, loop, until, walk, fade, out, on; its rank is
  *    'gesture' unless it says), and
@@ -15947,7 +15960,7 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *    Every length is the figure's own, so one table fits every build and size, and a table is plain data: a game may keep
  *    its gestures in a file and hand each to E.gesture.
  * ============================================================================= */
-/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, and a game's own. Each is played as the
+/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, the greetings wave, nod, beckon and bow, and a game's own. Each is played as the
  *  action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
 const GESTURES = {};
 E.GESTURES = GESTURES;
@@ -16010,6 +16023,11 @@ E.gesture('point', { beats: [['raise', .16], ['hold', .7], ['lower', .24]], mask
 E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: 'upper', poses: { up: { shrug: 1.8, hands: [.2, .62, .02], elbows: [-.2, .3, -1], head: [0, .2] }, hold: 'up' } });
 E.gesture('no', { beats: [['shake', 1]], mask: 'head', sway: { shake: { head: [1.1, 0], times: 2 } } });
 E.gesture('handsUp', { beats: [['raise', .2], ['held', .4]], mask: 'upper', stay: true, walk: .5, out: .25, poses: { raise: { hands: [.12, .42, .62], elbows: [0, 1, -.3], lean: [-.25, 0, 0], head: [0, .1] }, held: 'raise' } });
+// the greetings (docs/HANDOFF-EVERYDAY.md, D1): four more tables, with no code of their own
+E.gesture('wave', { beats: [['up', .2], ['wave', .9], ['down', .22]], mask: 'arm', poses: { up: { hand: [.12, .5, .86], elbow: [.1, 1, -.2] }, wave: 'up' }, sway: { wave: { hand: [0, .2, -.04], times: 3 } } });
+E.gesture('nod', { beats: [['nod', .8]], mask: 'head', poses: { nod: { head: [0, -.2] } }, sway: { nod: { head: [0, .2], times: 2 } } });
+E.gesture('beckon', { beats: [['out', .22], ['come', 1], ['back', .2]], mask: 'arm', poses: { out: { hand: [.62, .14, -.5], elbow: [0, .6, -1] }, come: 'out' }, sway: { come: { hand: [-.24, 0, .08], times: 3 } } });   // (the hand out before him at the waist, drawn in and out)
+E.gesture('bow', { beats: [['down', .35], ['held', .4], ['up', .35]], mask: 'upper', poses: { down: { lean: [1.3, 0, -.7], head: [0, -.55], hand: [.32, -.48, -.08], elbow: [-.3, 1, -.6] }, held: 'down' } });
 /* ---- 11f ends ---- */
 
 /* =============================================================================
@@ -59778,9 +59796,9 @@ return[W("tool.bones",{percent:Math.round((R.phase/(Math.PI*2)%1+1)%1*100)})].co
 try{if(UI.hideHud)return
 for(const v of game.viewports){const c=sheetClear(v),lab=!v.i&&PS.hud[0]?PS.hud[0][3]+1:0,name=CAPS(v.view?v.view.label:game.view.label)
 UI_say(g,name,c[0]-F.l+4,Math.max(c[1]-F.t+3,lab),v.view&&v.view.id===game.baseView.id?GOLD:"#c8c0d8",{font:"tiny",shadow:"#05040a",outline:false})}}finally{HUD_out(g)}})}const SLOT_THINGS=["sword","bow","away",null]
-const GESTURES=[["wave",1.7],["cheer",1.3],["hips",0],["kneel",0],["point",-1],["shrug",-1],["no",-1],["handsUp",-1]]
+const GESTURES=[["wave",1.7],["cheer",1.3],["hips",0],["kneel",0],["nod",-1],["beckon",-1],["bow",-1],["point",-1],["shrug",-1],["no",-1],["handsUp",-1]]
 const THING_ART=(()=>{const S=(rows,c)=>E.sprite(rows,c),wood={b:"#a8743a",s:"#efe6c8"},man={o:"#e8b890",c:"#e8e0f8"}
-return{sword:S([".......ww","......wW.",".....wW..","....wW...",".h.wW....","..hW.....","..bh.....",".b..h....","b........"],{w:"#f2f6fa",W:"#8a94a4",h:"#c9a66b",b:"#5a3620"}),bow:S(["...bbs...","..b..s...",".b...s...",".b...s...",".b...s...",".b...s...",".b...s...","..b..s...","...bbs..."],wood),away:S(["..o.o.o..","..o.o.o..","o.o.o.o..","o.ooooo.o","o.ooooooo",".ooooooo.",".ooooooo.","..ooooo..","..ooooo.."],man),wave:S(["....o..c.","....o.c..","...ccc...","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),cheer:S([".c..o..c.",".c..o..c.","..ccccc..","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),hips:S(["....o....","....o....","..ccccc..",".c..c..c.","..c.c.c..","....c....","...c.c...","...c.c...","..cc.cc.."],man),kneel:S(["....o....","....o....","...ccc...","..c.c.c..","....c....","....cc...","...c..c..","...c..cc.","..cc....."],man),point:S(["....o....","....o....","...cccccc","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),shrug:S(["....o....","....o....","..ccccc..",".c..c..c.","c...c...c","....c....","...c.c...","...c.c...","..cc.cc.."],man),no:S([".c.ooo.c.","c..ooo..c",".c.ooo.c.","....c....","..ccccc..","....c....","...c.c...","...c.c...","..cc.cc.."],man),handsUp:S(["c...o...c","c...o...c","ccccccccc","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man)}})()
+return{sword:S([".......ww","......wW.",".....wW..","....wW...",".h.wW....","..hW.....","..bh.....",".b..h....","b........"],{w:"#f2f6fa",W:"#8a94a4",h:"#c9a66b",b:"#5a3620"}),bow:S(["...bbs...","..b..s...",".b...s...",".b...s...",".b...s...",".b...s...",".b...s...","..b..s...","...bbs..."],wood),away:S(["..o.o.o..","..o.o.o..","o.o.o.o..","o.ooooo.o","o.ooooooo",".ooooooo.",".ooooooo.","..ooooo..","..ooooo.."],man),wave:S(["....o..c.","....o.c..","...ccc...","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),cheer:S([".c..o..c.",".c..o..c.","..ccccc..","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),hips:S(["....o....","....o....","..ccccc..",".c..c..c.","..c.c.c..","....c....","...c.c...","...c.c...","..cc.cc.."],man),kneel:S(["....o....","....o....","...ccc...","..c.c.c..","....c....","....cc...","...c..c..","...c..cc.","..cc....."],man),point:S(["....o....","....o....","...cccccc","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),shrug:S(["....o....","....o....","..ccccc..",".c..c..c.","c...c...c","....c....","...c.c...","...c.c...","..cc.cc.."],man),no:S([".c.ooo.c.","c..ooo..c",".c.ooo.c.","....c....","..ccccc..","....c....","...c.c...","...c.c...","..cc.cc.."],man),nod:S(["...ooo...","...ooo...","....o....","...ccc...","..c.c.c..","....c....","...c.c...","...c.c...","..cc.cc.."],man),beckon:S(["....o....","....o....","...ccc...","..c.c.ccc","..c.c...c","....c....","...c.c...","...c.c...","..cc.cc.."],man),bowing:S([".........",".oo......",".oocc....","...ccc...","...c.c...","....c....","...c.c...","...c.c...","..cc.cc.."],man),handsUp:S(["c...o...c","c...o...c","ccccccccc","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man)}})()
 const thing=()=>person(yrig)?PS.ready:"sword"
 const readied=()=>!person(yrig)?null:PS.away?"away":PS.ready
 function setReady(what){if(!person(yrig))return
@@ -59804,7 +59822,7 @@ if(now&&right)right.cancel()
 if(want!==!!mover.sheathed&&(now||!right))mover.sheathed=want}let wheels=null,gest=null,stowTap=false
 const gestWord=id=>W("gesture."+(id==="handsUp"?"hands_up":id))
 function makeWheels(){const art=id=>(g,x,y)=>px.sprite(g,THING_ART[id],x-4,y-4),keys=["slot1","slot2","slot3","slot4"],look={pick:GOLD,bg:"#1c1830",border:"#8a7aa8",sound:false}
-return{things:new E.Wheel(game,["sword","bow","away"].map(id=>({id:id,label:W("thing."+id),icon:art(id)})),Object.assign({hold:"slot1",keys:keys,title:W("wheel.things"),current:()=>["sword","bow","away"].indexOf(readied())},look)),gestures:new E.Wheel(game,GESTURES.map(([id])=>({id:id,label:gestWord(id),icon:art(id)})),Object.assign({hold:"slot3",keys:keys,title:W("wheel.gestures")},look))}}const hideWheels=()=>{if(wheels){wheels.things.hide()
+return{things:new E.Wheel(game,["sword","bow","away"].map(id=>({id:id,label:W("thing."+id),icon:art(id)})),Object.assign({hold:"slot1",keys:keys,title:W("wheel.things"),current:()=>["sword","bow","away"].indexOf(readied())},look)),gestures:new E.Wheel(game,GESTURES.map(([id])=>({id:id,label:gestWord(id),icon:art(id==="bow"?"bowing":id)})),Object.assign({hold:"slot3",keys:keys,title:W("wheel.gestures")},look))}}const hideWheels=()=>{if(wheels){wheels.things.hide()
 wheels.gestures.hide()}}
 function startGesture(id){if(!mover.onGround||find||hardT>0||blade.busy||guard||bow.st||!bladeFree())return
 bladeStep(true)
