@@ -183,7 +183,7 @@ game.start({ scene: 'play', scenes: { play } });
   overlap, through `r.actor`, `r.sprite`, `r.prop`, `r.shape` or `r.queue`, which sort by depth; then the HUD, through `r.text` and `r.overlay`, in
   screen pixels (`r.W` x `r.H`).
 - **Draw only with `E.px`, `E.font`, `E.ui`, sprites, props and `r.*`**: they keep to whole pixels. `ctx.arc`, `stroke`, `fillText` and canvas gradients blur
-  the look. Translucency and glow: `px.blend`, `px.polyDither`, `px.ddisc`, `r.glowDisc`, `r.shadow`.
+  the look, and cost more: a frame is drawn in memory (4b), those by the browser. A picture of your own to draw again and again: `E.mkCanvas(w, h)`. Translucency and glow: `px.blend`, `px.polyDither`, `px.ddisc`, `r.glowDisc`, `r.shadow`.
 - **Characters are rigs posed every step** from continuous values (velocity, timers), never lists of frames.
 - **Colors** are `'#rrggbb'`, `'#rgb'`, `rgb()`, `hsl()` or a basic name; any other draws magenta and warns.
 - **Read the console while you build.** An error shows there and in a red box on screen. A line that starts with `my-3D2dge:` is the engine's advice, said once: an option,

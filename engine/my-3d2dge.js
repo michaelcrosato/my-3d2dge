@@ -3651,12 +3651,14 @@ class Game {
    *  { x0, y0, x1, y1 } (r.W and r.H's space), or null while none show: keep a HUD clear of it. o: { pinned: true } only
    *  where the menu button stays in play (a touch screen), so a HUD doesn't jump as the mouse nears the top */
   cornerArea(o) {
-    if (o && o.pinned && !(this.input._touched || (window.matchMedia && matchMedia('(pointer: coarse)').matches))) return null;
+    if (o && o.pinned && !(this.input._touched || this._isCoarse())) return null;
     const c = this._corner && this._corner.style.display !== 'none' ? this._corner : this.input._startEl; if (!c || !c.isConnected || !this.screen.canvas) return null;
     const q = c.getBoundingClientRect(); if (!q.width) return null;
     const a = this.input.screenPoint(q.left, q.top), b = this.input.screenPoint(q.right, q.bottom);
     return { x0: a[0], y0: a[1], x1: b[0], y1: b[1] };
   }
+  // is a finger the main pointer (a phone, a tablet)? The query is kept: this is asked every frame
+  _isCoarse() { return !!(this._coarse || (this._coarse = window.matchMedia && matchMedia('(pointer: coarse)')) || {}).matches; }
   /** show or hide the corner buttons: shown while the game isn't being played (a title, a game over, a pause without
    *  the menu), for a moment after the mouse comes near the top, and the menu always on a touch screen (with the
    *  engine's touch buttons it is their START); hidden under an open menu screen (its close button is there) */
@@ -3665,7 +3667,7 @@ class Game {
     const c = this._corner; if (!c) return;
     const sh = this.shell, s = this.scene, I = this.input, fs = this.fullscreen, open = !!(sh && sh.screen);
     const main = !!s && (!!s.pausable || this.sceneName === 'main'), play = main && !this.paused, near = performance.now() - (this._mouseTop || -1e9) < 2500;
-    const touch = I._touched || !!(this._coarse || (this._coarse = window.matchMedia && matchMedia('(pointer: coarse)')) || {}).matches;   // (the query kept: this runs every frame)
+    const touch = I._touched || this._isCoarse();
     const showM = !open && (this.o.menu !== false ? (!!(sh && sh._menu()) || main) && (!play || near || touch) : !!I._touchEl);   // (menu: false: the touch START alone)
     const showF = this.o.fullscreen !== false && fs.supported && !fs.standalone && !open && (!play || near);
     const key = (showM ? 1 : 0) + (showF ? 2 : 0) + (fs.on ? 4 : 0);
@@ -8225,9 +8227,11 @@ function outsideRects(r, f, rect) {
   if (y0 > 0) rect(0, 0, W, Math.min(H, y0)); if (y1 < H) rect(0, Math.max(0, y1), W, H - Math.max(0, y1));
   const a = Math.max(0, y0), b = Math.min(H, y1); if (b > a) { if (x0 > 0) rect(0, a, Math.min(W, x0), b - a); if (x1 < W) rect(Math.max(0, x1), a, W - Math.max(0, x1), b - a); }
 }
-const FLOOR_CHUNK = 128, FLOOR_CHUNKED = 128 * 128;   // a floor chunk's side in screen pixels; maps of more cells bake in chunks
+const FLOOR_CHUNK = 64, FLOOR_CHUNKED = 128 * 128, FLOOR_KEPT = 12 << 20;   // a floor chunk's side in screen pixels; maps of more cells bake in chunks; the bytes of chunks kept, wherever the camera went
 /** a wall type's options */
 const WALL = ['h', 'h0', 'top', 'side', 'line', 'course', 'face', 'roof', 'beam', 'cut', 'cutH', 'slope', 'slide', 'friction', 'windows', 'door', 'shutters', 'balcony', 'arch', 'decorate'];
+/* the eight cells round one, in the order of _bake's bits: the sides, then the corners */
+const AO_AT = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
 class TileMap {
   /**
    * Walls standing on a floor (top-down, isometric, brawler). Either
@@ -8308,9 +8312,10 @@ class TileMap {
      *  outside: the ground beyond the map (ground views): undefined continues the map's floor past its edge, darkening
      *  into one color that fills the rest of the screen, a color ('#2a2630') fades into that, false leaves it empty */
     this.light = o.light || null; this.version = 0; this.outside = o.outside;
-    /** chunks: the floor baked in squares of 128 screen pixels as the camera comes to them (its colors and the GPU
-     *  lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows; a change to
-     *  cells re-bakes only the squares over them. True, false, or by default when the map has more than 128 x 128 cells */
+    /** chunks: the floor baked in squares of 64 screen pixels as the camera comes to them (its colors and the GPU
+     *  lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows, and any map's first
+     *  picture waits for what it shows, not for the whole floor; a change to cells re-bakes only the squares over them. True,
+     *  false, or by default when the map has more than 128 x 128 cells */
     this.chunks = o.chunks === undefined ? this.w * this.h > FLOOR_CHUNKED : !!o.chunks;
     advise('E.TileMap', o, this.constructor, { whole: true });
     for (const id in o.types) { const t = o.types[id]; advise('a TileMap wall type', t, WALL); for (const k of ['face', 'roof']) if (/^[\w-]+$/.test(t[k] || '')) oneOf('TileMap ' + k, t[k], Object.keys(MATERIALS).concat('none')); }
@@ -8655,45 +8660,53 @@ class TileMap {
   }
   /* the floor f's pixels bx..bx + bw, by..by + bh baked: { cv, info } (info: the GPU lighting's canvas, when asked for) */
   _bake(view, f, bx, by, bw, bh, info) {
-    const T = this.T, W = this.w * T, H = this.h * T, out = !!view.inv && this.outside !== false, oc = out && this._outsideCol(view), x0 = f.x0 + bx, y0 = f.y0 + by;
-    const cv = memCanvas(bw, bh), g = cv.getContext('2d'), img = g.createImageData(bw, bh), d = img.data;
+    const T = this.T, W = this.w * T, H = this.h * T, inv = view.inv, out = !!inv && this.outside !== false, oc = out && this._outsideCol(view), x0 = f.x0 + bx, y0 = f.y0 + by;
+    const cv = memCanvas(bw, bh), g = cv.getContext('2d'), M = cv._mem, img = M ? null : g.createImageData(bw, bh), d = M ? new Uint8ClampedArray(M._pix.buffer) : img.data;   // (in memory: written where it stays)
     const icv = info ? plainCanvas(bw, bh) : null, ig = icv && icv.getContext('2d'), iimg = ig && ig.createImageData(bw, bh), id = iimg && iimg.data;
+    const R = this.ao, sl = this.slopes, wall = (cx, cy, dx, dy) => this.cell(cx + dx, cy + dy) > 0 && !(sl && this._foot(cx + dx, cy + dy, -dx, -dy));   // (not at the foot of a slope, where its top comes down to the floor: section 13c)
+    let atX = -1, atY = -1, walls = 0;   // (the walls round the last cell looked at, a bit each: the next pixel is most often in it too)
     for (let py = 0; py < bh; py++) for (let pxx = 0; pxx < bw; pxx++) {
       let gx, gy;
-      if (view.inv) { const q = view.toGround(pxx + x0 + .5, py + y0 + .5); gx = q[0]; gy = q[1]; }
+      if (inv) { const sx = pxx + x0 + .5, sy = py + y0 + .5; gx = inv[0] * sx + inv[1] * sy; gy = inv[2] * sx + inv[3] * sy; }
       else { gx = (pxx + x0 + .5) / view.ax; gy = H * .5 + (py + by) * 2; }
       if (gx < 0 || gy < 0 || gx >= W || gy >= H) {
         if (!out) continue;
         // past the edge: the floor mirrored back over it, darkening over 48 units into the outside color
         const mx = clamp(gx < 0 ? -gx : gx >= W ? 2 * W - gx : gx, 0, W - .01), my = clamp(gy < 0 ? -gy : gy >= H ? 2 * H - gy : gy, 0, H - .01);
-        const fk = Math.min(1, Math.hypot(Math.max(0, -gx, gx - W), Math.max(0, -gy, gy - H)) / 48), s = this._ground(mx, my, view) || oc, k = (py * bw + pxx) * 4;
-        for (let i = 0; i < 3; i++) d[k + i] = lerp(s[i] * .7, oc[i], fk); d[k + 3] = 255;
+        const fk = Math.min(1, Math.hypot(Math.max(0, -gx, gx - W), Math.max(0, -gy, gy - H)) / 48), k = (py * bw + pxx) * 4;
+        if (fk >= 1) { d[k] = oc[0]; d[k + 1] = oc[1]; d[k + 2] = oc[2]; }   // (all the way out: that color, whatever the floor is)
+        else { const s = this._ground(mx, my, view) || oc; for (let i = 0; i < 3; i++) d[k + i] = lerp(s[i] * .7, oc[i], fk); }
+        d[k + 3] = 255;
         if (id) { id[k] = 0; id[k + 1] = 40; id[k + 2] = 0; id[k + 3] = 255; }
         continue;
       }
-      if (view.inv && this.cell(Math.floor(gx / T), Math.floor(gy / T)) !== 0) continue;
-      const tag = this.floorTags ? this.floorTags[Math.floor(gy / T) * this.w + Math.floor(gx / T)] : null, fmat = (this.floorMats && tag !== null && this.floorMats[tag]) || this.floorMat;
-      let c = fmat ? this._floorColor(fmat, gx, gy, tag, view) : this.floorTex(gx, gy, tag, view); if (!c) continue;
-      if (this.ao) {   // soft contact shadow where the floor meets a wall (not at the map's edge: a floor can run on past it)
-        const fcx = Math.floor(gx / T), fcy = Math.floor(gy / T), lx = gx - fcx * T, ly = gy - fcy * T, R = this.ao;
-        let ao = 0;
-        const sl = this.slopes, wall = (dx, dy) => this.cell(fcx + dx, fcy + dy) > 0 && !(sl && this._foot(fcx + dx, fcy + dy, -dx, -dy));   // (not at the foot of a slope, where its top comes down to the floor: section 13c)
-        if (wall(-1, 0)) ao = Math.max(ao, 1 - lx / R); if (wall(1, 0)) ao = Math.max(ao, 1 - (T - lx) / R);
-        if (wall(0, -1)) ao = Math.max(ao, 1 - ly / R); if (wall(0, 1)) ao = Math.max(ao, 1 - (T - ly) / R);
-        if (wall(-1, -1)) ao = Math.max(ao, 1 - Math.hypot(lx, ly) / R); if (wall(1, -1)) ao = Math.max(ao, 1 - Math.hypot(T - lx, ly) / R);
-        if (wall(-1, 1)) ao = Math.max(ao, 1 - Math.hypot(lx, T - ly) / R); if (wall(1, 1)) ao = Math.max(ao, 1 - Math.hypot(T - lx, T - ly) / R);
-        if (ao > 0) { const k = 1 - .4 * Math.round(ao * 5) / 5; c = [c[0] * k, c[1] * k * .98, c[2] * k * 1.02, c[3]]; }
+      const fcx = Math.floor(gx / T), fcy = Math.floor(gy / T);
+      if (inv && this.cell(fcx, fcy) !== 0) continue;
+      const tag = this.floorTags ? this.floorTags[fcy * this.w + fcx] : null, fmat = (this.floorMats && tag !== null && this.floorMats[tag]) || this.floorMat;
+      const c = fmat ? this._floorColor(fmat, gx, gy, tag, view) : this.floorTex(gx, gy, tag, view); if (!c) continue;
+      let c0 = c[0], c1 = c[1], c2 = c[2];
+      if (R) {   // soft contact shadow where the floor meets a wall (not at the map's edge: a floor can run on past it)
+        if (fcx !== atX || fcy !== atY) { atX = fcx; atY = fcy; walls = 0; for (let k = 0; k < 8; k++) if (wall(fcx, fcy, AO_AT[k][0], AO_AT[k][1])) walls |= 1 << k; }
+        if (walls !== 0) {
+          const lx = gx - fcx * T, ly = gy - fcy * T, rx = T - lx, ry = T - ly; let ao = 0;
+          if (walls & 1) ao = Math.max(ao, 1 - lx / R); if (walls & 2) ao = Math.max(ao, 1 - rx / R);
+          if (walls & 4) ao = Math.max(ao, 1 - ly / R); if (walls & 8) ao = Math.max(ao, 1 - ry / R);
+          if (walls & 16 && lx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(lx, ly) / R); if (walls & 32 && rx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(rx, ly) / R);
+          if (walls & 64 && lx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(lx, ry) / R); if (walls & 128 && rx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(rx, ry) / R);
+          if (ao > 0) { const k = 1 - .4 * Math.round(ao * 5) / 5; c0 *= k; c1 = c1 * k * .98; c2 = c2 * k * 1.02; }
+        }
       }
-      if (!view.inv) { const row = py + by; c = c.map(v => v * (row < 2 ? 1.1 : .55 - row * .01)); }
-      const k = (py * bw + pxx) * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+      if (!inv) { const row = py + by, k = row < 2 ? 1.1 : .55 - row * .01; c0 *= k; c1 *= k; c2 *= k; }
+      const k = (py * bw + pxx) * 4; d[k] = c0; d[k + 1] = c1; d[k + 2] = c2; d[k + 3] = 255;
       if (id) { id[k] = 0; id[k + 1] = 40; id[k + 2] = Math.round(clamp(c[3] || 0, 0, 1) * 255); id[k + 3] = 255; }
     }
-    g.putImageData(img, 0, 0);
+    if (M) M._v++; else g.putImageData(img, 0, 0);
     if (ig) ig.putImageData(iimg, 0, 0);
     return { cv, info: icv };
   }
-  /* a chunked floor drawn: the squares over the screen (baked as they first show), one more of the ring around them
-     baked each frame ahead of the camera, and the least recently drawn let go past twice what the screen needs */
+  /* a chunked floor drawn: the squares over the screen (baked as they first show), then those round them, two deep, the
+     nearest first, one a frame and more while a millisecond holds them, so the camera comes to squares that are ready; and
+     past what FLOOR_KEPT holds, and twice what the screen needs, the least recently drawn are let go */
   _drawChunks(r, f) {
     const C = FLOOR_CHUNK, nx = Math.ceil(f.w / C), ny = Math.ceil(f.h / C), gpu = !!r.gpu, t = f.t = (f.t || 0) + 1;
     const i0 = Math.max(0, Math.floor((r.ix - f.x0) / C)), i1 = Math.min(nx - 1, Math.floor((r.ix + r.bw - 1 - f.x0) / C));
@@ -8710,8 +8723,9 @@ class TileMap {
       const ch = get(i, j), X = f.x0 + ch.x - r.ix, Y = f.y0 + ch.y - r.iy;
       r.ctx.drawImage(_shown(r.ctx, ch.cv), X, Y); if (gpu && ch.info) r._iG.drawImage(ch.info, X, Y);
     }
-    ring: for (let j = Math.max(0, j0 - 1); j <= Math.min(ny - 1, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(nx - 1, i1 + 1); i++) if (!f.chunks.has(j * nx + i)) { get(i, j); break ring; }
-    const keep = 2 * Math.max(1, i1 - i0 + 3) * Math.max(1, j1 - j0 + 3);   // (never below 2: a low pitch can see no rows, j1 < j0)
+    const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now();
+    ring: for (let e = 1; e <= 2; e++) for (let j = Math.max(0, j0 - e); j <= Math.min(ny - 1, j1 + e); j++) for (let i = Math.max(0, i0 - e); i <= Math.min(nx - 1, i1 + e); i++) if (!f.chunks.has(j * nx + i)) { get(i, j); if (now() - t0 > 1) break ring; }
+    const keep = Math.max(2 * Math.max(1, i1 - i0 + 5) * Math.max(1, j1 - j0 + 5), FLOOR_KEPT / (C * C * (gpu ? 8 : 4)));   // (never below 2: a low pitch can see no rows, j1 < j0)
     if (f.chunks.size > keep) { const old = [...f.chunks].sort((a, b) => a[1].t - b[1].t); for (let n = f.chunks.size - keep, k = 0; k < n; k++) f.chunks.delete(old[k][0]); }
   }
   // the zoom moving (a camera that zooms smoothly): the latest bake of the view's angle drawn scaled to the zoom now, if
@@ -20868,15 +20882,15 @@ const WGSL_FINAL = /* wgsl */`
 class GPULighting {
   /** game.enableGPU({ map, bands, ambient, ... }) makes it: per-pixel WebGPU lighting with shadows and glow, falling back to
    *  the canvas lighting where there is no WebGPU */
-  constructor(game, o = {}) {
-    /** enabled: false switches it off for now (and the canvas lighting with it, unless game.lights.enabled); fallback:
-     *  false keeps a frame it can't draw unlit (by default the canvas lighting stands in, game.lights.on); ready: true once the GPU is set up;
+  constructor(game, opts = {}) {
+    const { enabled = true, ...o } = opts;   // (enabled last: it may start the card up)
+    /** fallback: false keeps a frame it can't draw unlit (by default the canvas lighting stands in, game.lights.on); ready: true once the GPU is set up;
      *  failed: why it couldn't start, or null; bands: how many light bands (fewer is more retro); wrap: how far
      *  light wraps round wall corners, 0..1; ambient: the unlit color, [r, g, b] 0..1; spill: how far light spills
      *  past its radius; glow: the strength of px.glow surfaces; shadows: casters block light; map: the TileMap it
      *  measures walls on; onStatus: called (gpu) when its status changes; offscreen: render into a texture instead
      *  of the page (automated tests; read it with snapshot()) */
-    Object.assign(this, { enabled: true, ready: false, failed: null, bands: 6, wrap: .45, ambient: [.07, .07, .12], spill: 1.1, glow: .22, shadows: true, map: null, onStatus: null, offscreen: false, fallback: true }, o);
+    Object.assign(this, { ready: false, failed: null, bands: 6, wrap: .45, ambient: [.07, .07, .12], spill: 1.1, glow: .22, shadows: true, map: null, onStatus: null, offscreen: false, fallback: true }, o);
     /** game: its game */
     this._game = game; this._u = new Float32Array(352); this._colors = {};
     /** cv: the canvas it draws on, laid over the game's */
@@ -20884,13 +20898,16 @@ class GPULighting {
     this._cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;image-rendering:pixelated';
     game.screen.canvas.insertAdjacentElement('afterend', this._cv);
     /** loading: true while it starts up */
-    this._loading = true;
-    this._init();
+    this._loading = false; this.enabled = enabled;
   }
+  /** enabled: false switches it off for now (and the canvas lighting with it, unless game.lights.enabled). It starts up the first time it
+   *  is true (the card asked for, its programs made), so a game that offers it switched off (enableGPU({ map, enabled: false })) pays nothing for it */
+  get enabled() { return this._on; }
+  set enabled(v) { this._on = !!v; if (v && !this._begun) { this._begun = this._loading = true; this._init(); } }
   /** true where the browser has WebGPU */
   static supported() { return typeof navigator !== 'undefined' && !!navigator.gpu; }
-  /** 'loading' | 'on' | 'off' | 'unavailable' */
-  status() { return this.failed ? 'unavailable' : this._loading ? 'loading' : this.enabled ? 'on' : 'off'; }
+  /** 'loading' | 'on' | 'off' | 'unavailable' (where the browser has no WebGPU, or once it tried and couldn't start) */
+  status() { return this.failed || !GPULighting.supported() ? 'unavailable' : this._loading ? 'loading' : this.enabled ? 'on' : 'off'; }
   /** true when it lights frames in this view (ready, enabled and a ground view) */
   active(view) { return this.ready && this.enabled && !!view.inv; }
   /** show or hide its canvas */

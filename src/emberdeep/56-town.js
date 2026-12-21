@@ -154,7 +154,7 @@ function buildMap() {
         if (d < pathD[k]) pathD[k] = d;
       }
   }
-  const map = new E.TileMap({ w: TW, h: TH, tile: U, cells, types: TYPES, floorTex: (x, y, tag) => floorTex(x, y, tag) });
+  const map = new E.TileMap({ w: TW, h: TH, tile: U, cells, types: TYPES, chunks: true, floorTex: (x, y, tag) => floorTex(x, y, tag) });
   map.floorTags = tags; map.blocked = blocked;
   MAP = { cells, tags, blocked, kind, pathD, map, MW };
   MAP.flow = new E.FlowField(map);
@@ -1709,9 +1709,9 @@ function weaponRack(r, g, x, y) {
 }
 /* ---------- the outskirts: the land beyond the wall, so the town never floats on the dusk. A road leaves the gate between
  * hedged fields (wheat, cabbages, furrows, pasture), a stream winds through the east meadow, the north and west are dark
- * meadow under the pines; the ground dims with distance and dithers out into the sky. Baked per view in 128-unit chunks,
- * lazily (a few per frame), only the ones on screen ---------- */
-const OMW = TW * U, OMH = TH * U, OUT = { fade0: 110, fade1: 205, C: 128, x0: -256, y0: -256, x1: TW * U + 256, y1: TH * U + 256, cache: null };
+ * meadow under the pines; the ground dims with distance and dithers out into the sky. Baked per view in 32-unit squares,
+ * the ones on screen as they show, those about to be a few a frame ahead of the camera ---------- */
+const OMW = TW * U, OMH = TH * U, OUT = { fade0: 110, fade1: 205, C: 32, near: 128, x0: -256, y0: -256, x1: TW * U + 256, y1: TH * U + 256, cache: null };
 const DUSK = rgb('#231c3a'), HEDGE = ['#1e3a2a', '#27462f', '#315438'].map(rgb), WHEAT = ['#8a6a32', '#a8864a', '#c4a25a'].map(rgb), WATER = ['#1e3450', '#2a4a6e', '#6a9ac8'].map(rgb);
 /** how far a point lies outside the walls (0 inside) */
 function outDist(x, y) { const dx = Math.max(0, -x, x - OMW), dy = Math.max(0, -y, y - OMH); return Math.hypot(dx, dy); }
@@ -1742,37 +1742,42 @@ function outTex(x, y) {
   if (d < 7) c = mixc(c, [18, 14, 28], (7 - d) / 7 * .45);   // the wall's shadow at its foot
   return mixc(c, DUSK, clamp((d - 20) / 200, 0, 1) * .6);   // the land dims into the dusk with distance
 }
-function drawOutskirts(r) {
-  const v = r.view; if (!v.inv) return;
-  const key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg + ':' + v.scale;
-  if (!OUT.cache || OUT.cache.key !== key) OUT.cache = { key, m: new Map() };
-  let budget = 2;   // chunks baked this frame, ~12 ms each at the closest zoom (the rest next frame: no hitch when the view or the zoom changes)
+/** the squares there are to paint in a view: every one of the land's that is not wholly inside the walls or past the fade, and where it lies on the picture */
+function outSquares(v) {
+  const L = [];
   for (let cy = OUT.y0; cy < OUT.y1; cy += OUT.C) for (let cx = OUT.x0; cx < OUT.x1; cx += OUT.C) {
     if (cx >= 0 && cy >= 0 && cx + OUT.C <= OMW && cy + OUT.C <= OMH) continue;   // wholly inside the walls
     if (Math.hypot(Math.max(0, cx - OMW, -(cx + OUT.C)), Math.max(0, cy - OMH, -(cy + OUT.C))) > OUT.fade1) continue;   // wholly past the fade
-    const idx = cx + ':' + cy; let ch = OUT.cache.m.get(idx);
-    if (!ch) {
-      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (const [a, b] of [[cx, cy], [cx + OUT.C, cy], [cx, cy + OUT.C], [cx + OUT.C, cy + OUT.C]]) { const q = v.p(a, b, 0); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
-      ch = { x0: Math.floor(x0), y0: Math.floor(y0), w: Math.ceil(x1) - Math.floor(x0) + 1, h: Math.ceil(y1) - Math.floor(y0) + 1, cv: null };
-      OUT.cache.m.set(idx, ch);
-    }
-    const sx = ch.x0 - r.ix, sy = ch.y0 - r.iy; if (sx > r.bw || sy > r.bh || sx + ch.w < 0 || sy + ch.h < 0) continue;   // off screen
-    if (!ch.cv) {
-      if (budget-- <= 0) continue;
-      const cv = E.mkCanvas(ch.w, ch.h), g = cv.getContext('2d'), img = g.createImageData(ch.w, ch.h), dd = img.data;
-      for (let py = 0; py < ch.h; py++) for (let pxx = 0; pxx < ch.w; pxx++) {
-        const q = v.toGround(pxx + ch.x0 + .5, py + ch.y0 + .5); if (!q) continue;
-        const gx = q[0], gy = q[1]; if (gx < cx || gy < cy || gx >= cx + OUT.C || gy >= cy + OUT.C) continue;
-        const dist = outDist(gx, gy); if (dist <= 0 || dist > OUT.fade1) continue;
-        if (dist > OUT.fade0 && (dist - OUT.fade0) / (OUT.fade1 - OUT.fade0) > E.bayer(pxx + ch.x0, py + ch.y0)) continue;   // dithered into the sky
-        const c = outTex(gx, gy); if (!c) continue;
-        const k = (py * ch.w + pxx) * 4; dd[k] = c[0]; dd[k + 1] = c[1]; dd[k + 2] = c[2]; dd[k + 3] = 255;
-      }
-      g.putImageData(img, 0, 0); ch.cv = cv;
-    }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [a, b] of [[cx, cy], [cx + OUT.C, cy], [cx, cy + OUT.C], [cx + OUT.C, cy + OUT.C]]) { const q = v.p(a, b, 0); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    L.push({ cx, cy, x0: Math.floor(x0), y0: Math.floor(y0), w: Math.ceil(x1) - Math.floor(x0) + 1, h: Math.ceil(y1) - Math.floor(y0) + 1, cv: null });
+  }
+  return L;
+}
+function outBake(v, ch) {
+  const { cx, cy } = ch, cv = E.mkCanvas(ch.w, ch.h), g = cv.getContext('2d'), img = g.createImageData(ch.w, ch.h), dd = img.data;
+  for (let py = 0; py < ch.h; py++) for (let pxx = 0; pxx < ch.w; pxx++) {
+    const q = v.toGround(pxx + ch.x0 + .5, py + ch.y0 + .5); if (!q) continue;
+    const gx = q[0], gy = q[1]; if (gx < cx || gy < cy || gx >= cx + OUT.C || gy >= cy + OUT.C) continue;
+    const dist = outDist(gx, gy); if (dist <= 0 || dist > OUT.fade1) continue;
+    if (dist > OUT.fade0 && (dist - OUT.fade0) / (OUT.fade1 - OUT.fade0) > E.bayer(pxx + ch.x0, py + ch.y0)) continue;   // dithered into the sky
+    const c = outTex(gx, gy); if (!c) continue;
+    const k = (py * ch.w + pxx) * 4; dd[k] = c[0]; dd[k + 1] = c[1]; dd[k + 2] = c[2]; dd[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); ch.cv = cv;
+}
+function drawOutskirts(r) {
+  const v = r.view; if (!v.inv) return;
+  const key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg + ':' + v.scale;
+  if (!OUT.cache || OUT.cache.key !== key) OUT.cache = { key, list: outSquares(v) };
+  let left = 32, ahead = 2, next = null;   // squares baked this frame where they show, under a millisecond each at the closest zoom (the rest next frame: no hitch when the view or the zoom changes)
+  for (const ch of OUT.cache.list) {
+    const sx = ch.x0 - r.ix, sy = ch.y0 - r.iy, m = OUT.near;
+    if (sx > r.bw || sy > r.bh || sx + ch.w < 0 || sy + ch.h < 0) { if (!ch.cv && ahead > 0 && sx < r.bw + m && sy < r.bh + m && sx + ch.w > -m && sy + ch.h > -m) { ahead--; (next || (next = [])).push(ch); } continue; }   // off screen
+    if (!ch.cv) { if (left-- <= 0) continue; outBake(v, ch); }
     r.ctx.drawImage(ch.cv, sx, sy);
   }
+  if (next && left === 32) for (const ch of next) outBake(v, ch);   // (a frame with none to bake where it shows: the nearest to come)
 }
 /** the low things out there: fence posts along the road, haystacks, a signpost home, a wayside lamp; pines only far off */
 function dressOutskirts(Lv) {

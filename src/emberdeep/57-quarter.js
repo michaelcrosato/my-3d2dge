@@ -207,7 +207,7 @@ function QTR_room(id, B, o = {}) {
   cells[(h - 1) * w + B.door] = 0;   // the doorway
   for (const i of plan && plan.open || []) cells[i] = 0;   // (the museum's arch to its annex, in its north wall)
   const wall = typeof B.wall === 'function' ? B.wall(w, h) : B.wall;   // (a room whose size is its plan's: its walls' faces made for it)
-  const map = new E.TileMap({ w, h, tile: U, cells, types: { 1: wall }, floorTex: (x, y) => B.floor(x, y, plan), outside: false });
+  const map = new E.TileMap({ w, h, tile: U, cells, types: { 1: wall }, chunks: true, floorTex: (x, y) => B.floor(x, y, plan), outside: false });
   // the walls toward the camera (the row or column on its side, corners too) drop to a ledge, so the room shows whole
   map.isFront = (cx, cy, v) => { if (v.isTop || v.pitchDeg > 75) return false; const bx = -Math.round(v.fx), by = -Math.round(v.fy); return (by < 0 && cy === h - 1) || (by > 0 && cy === 0) || (bx < 0 && cx === w - 1) || (bx > 0 && cx === 0); };
   // the camera's bounds padded to the screen where the room is smaller: it holds the room in the middle (a low view

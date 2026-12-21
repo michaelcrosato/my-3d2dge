@@ -373,8 +373,11 @@ and `23-executions.js` (`E.ACTIONS.takedown` on the hero and a monster at once, 
 They lean on the game's helpers and shared state, so adapt them rather than paste them; `docs/CHARACTERS.md` is the recipe for a new body and what makes one read at game scale.
 
 ## Performance
-- **Rigs:** projection costs microseconds. The outline composite is the expensive part, so crowds should use `outline: false`.
-- **Walls, floors and PlatformMap chunks** are baked once per view.
-- **Canvas lighting** scans pixels inside each light, so keep radii sensible or use GPU lighting.
+- **The frame** is drawn in memory (section 4b), so `E.px`, sprites, copies, alpha and blends cost what the pixels they touch cost. A path, `fillText`, a canvas gradient or a turn on `r.ctx`
+  is the browser's: the first of a stage takes the whole frame there and back. Draw such a thing once into an `E.mkCanvas` and copy that.
+- **Rigs:** drawing one costs far more than posing it (a crowd: `every: 3` in `r.actor`), its outline and lit edge about a sixth of the drawing.
+- **Walls, floors and PlatformMap chunks** are baked once per view. A map with `chunks: true` bakes its floor in squares as the camera comes to them, so a level's first picture doesn't wait for all of it.
+- **Canvas lighting** costs the same however many lights there are and however far they reach.
+- **GPU lighting** starts up when it is first switched on: `game.enableGPU({ map, enabled: false })` offers it for nothing. `node tools/bench.mjs` measures a frame.
 - **Particles** are capped at 900 (`game.particles.max`) and bullets at 800 per pool.
 - **Crowd separation:** bucket them by cell each step (a `Map` from cell to list) and test the neighbouring cells, not all pairs.

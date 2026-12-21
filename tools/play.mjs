@@ -15,7 +15,9 @@
 //   a script body two pages share (the engine, in every lab) is kept once; every page, part and library sits in a
 //     <script type="text/plain">, with each '<' that could end it or open a comment there written as U+E000
 //   the home comes first, after the shared parts it refers to, and opens as soon as it is in, about a third of the file;
-//     every other page opens once the whole file is (D251)
+//     every other page opens once the whole file is (D251). A player waits for just that much, so its copy here carries the
+//     engine and the engine's modules without their comments (tools/slim.mjs: nothing renamed, a statement to a line, so an
+//     error still says where): a fifth less to fetch. The page of its own (examples/emberdeep.html) has them readable
 //   52in1's session client is the file's first script (<!-- @play-client -->), so 52in1 can open it for a round: its home
 //     plays it (D250)
 //   a 3D page's libraries (vendor/: three.js, Rapier) become modules made on the device (blob: addresses), named in its
@@ -25,6 +27,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { slim } from './slim.mjs';
 
 const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
 const read = (root, f) => {
@@ -79,9 +82,10 @@ export function prepare(html, ids, self = '') {
     const k = /^my-3d2dge-([\w-]+)$/.exec(base);   // (a kit's page: by its name, as the file carries it)
     return k && ids.includes(k[1]) ? to(k[1], tail) : m;
   });
+  const home = self === 'emberdeep', code = /^\s*\/\* ---- inlined from engine\/(?:modules\/[\w-]+|my-3d2dge)\.js ---- \*\//;   // (the home's engine and modules, without their comments)
   return scripts(link, (a, b, c) => a === '<script type="module">' ? '<script type="text/x-play-module">' + b + c
     : a === '<script type="importmap">' ? a + b.replace(/"(\/vendor\/[^"]+)"/g, '"play:$1"') + c
-    : a === '<script>' && CLIENT.test(b) ? '' : a + b + c);
+    : a === '<script>' && CLIENT.test(b) ? '' : home && a === '<script>' && code.test(b) ? a + '\n' + slim(b.trim(), 3).replaceAll('</script', '<\\/script') + '\n' + c : a + b + c);
 }
 
 /** the bootstrap, in the play file's head. On ?play=<id>, that page over the root. At the root, the home @play-boot
