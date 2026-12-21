@@ -125,7 +125,9 @@
 //      jumps, landings, the water and a bonk are heard, in the yard and on the side course; and the horse by touch
 //   27. the cottage (docs/HANDOFF-EVERYDAY.md, each of its items at a station): A1, at the laid table the use key sits him on a chair, facing the
 //      table, and he eats his meal by himself, a bite and a drink, his hand at his mouth and his hips on the chair; the use key gets him up, and so
-//      does a jump
+//      does a jump. A2, hands full: the jug taken in one hand, the use key at the front door opens it by his free hand; the sack in both arms,
+//      the door's prompt is still a push and his shoulder opens it as he walks into it, turned to it; with the jug he sits at the table and keeps
+//      it; and a house's door, with the jug in his hand, is offered and opened too
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
 //      pond; ashore; up the ladder and onto the cliff's top; off that under the sail, opened over the drop garden, and up onto the slide; down it, off the lip and home. The
@@ -2815,6 +2817,41 @@ await ev(() => __ed.game.setView('iso')); await page.waitForTimeout(500); await 
 await tap('interact'); check(await until(() => !__ed.PG.inYard.mover.seated, null, 'up from the chair'), 'the use key gets him up from the table');
 await page.waitForTimeout(500); await put(ch[0] + 18, ch[1], 0, Math.PI); await until(() => __ed.PG.prompt === 'sit_table', null, 'the chair\'s prompt again'); await tap('interact'); await seatedAt(); await tap('jump');
 check(await until(() => !__ed.PG.inYard.mover.seated, null, 'up by a jump'), 'and so does a jump');
+// A2: hands full, at the front door and the table
+const C = () => ev(() => { const m = __ed.PG.inYard.mover, G = __ed.PG.ground('cottage'); return { holding: m.holding && m.holding.id, door: G.door.at, prompt: __ed.PG.prompt, doing: m.doing && m.doing.name, facing: m.facing, y: m.y }; });
+const byThing = id => ev(id => { const m = __ed.PG.inYard.mover, g = __ed.PG.ground('cottage').gear[id]; Object.assign(m, { x: g.x + (id === 'jug' ? -8 : 9), y: g.y - 6, vx: 0, vy: 0, facing: Math.atan2(6, id === 'jug' ? 8 : -9) }); }, id);
+const atDoor = () => ev(() => { const m = __ed.PG.inYard.mover, d = __ed.PG.ground('cottage').door; Object.assign(m, { x: d.x, y: d.y - 13, vx: 0, vy: 0, facing: Math.PI / 2 }); });
+await station('hands'); await byThing('jug'); await until(() => __ed.PG.prompt === 'pick_up', null, 'the jug\'s prompt'); await tap('interact');
+check(await until(() => { const m = __ed.PG.inYard.mover; return m.holding && m.holding.id === 'jug' && !m.lifting; }, null, 'the jug in his hand'), 'the jug: the use key takes it in one hand');
+await atDoor(); check(await until(() => __ed.PG.prompt === 'push_open', null, 'the door\'s prompt'), 'at the front door with the jug in his hand the use key says it pushes the door open');
+await tap('interact'); check(await until(() => __ed.PG.ground('cottage').door.at > .9, null, 'the door open') && (await C()).holding === 'jug', 'and his free hand opens it, the jug kept');
+await ev(() => { const G = __ed.PG.ground('cottage'), m = __ed.PG.inYard.mover, j = m.holding; G.door.set(0); if (j) { m.holding = null; m.lifting = false; j.heldBy = null; Object.assign(j, { x: j.home[0], y: j.home[1], z: 0, vx: 0, vy: 0 }); } });
+await byThing('sack'); await until(() => __ed.PG.prompt === 'pick_up', null, 'the sack\'s prompt'); await tap('interact');
+check(await until(() => { const m = __ed.PG.inYard.mover; return m.holding && m.holding.id === 'sack' && !m.lifting; }, null, 'the sack in his arms'), 'the sack: the use key takes it in both arms');
+await atDoor(); check(await until(() => __ed.PG.prompt === 'push_open', null, 'the door\'s prompt with the sack'), 'at the door with the sack the prompt is a push still');
+const sh = await ev(() => new Promise(done => { const g = __ed.game, I = g.input, m = __ed.PG.inYard.mover, R = { turned: 0, shoulder: false }; I.tap('interact'); const t0 = g.time;
+  (function look() { if (m.doing && m.doing.name === 'opShoulder') { R.shoulder = true; R.turned = Math.max(R.turned, Math.abs(Math.atan2(Math.sin(m.facing - Math.PI / 2), Math.cos(m.facing - Math.PI / 2)))); } m.vy = Math.max(m.vy, 25); if (g.time - t0 > 1.6) { R.door = __ed.PG.ground('cottage').door.at; R.held = m.holding && m.holding.id; R.said = __ed.PG.said; return done(R); } requestAnimationFrame(look); })(); }));
+check(sh.shoulder && sh.door > .9 && sh.held === 'sack' && sh.turned > .5, `and his shoulder opens it, turned to it ${sh.turned.toFixed(2)} radians, the sack kept (open ${sh.door.toFixed(2)})`);
+await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(400); await shot('27-shoulder'); await ev(() => { __ed.game.setView('topdown'); });
+await ev(() => { const G = __ed.PG.ground('cottage'), m = __ed.PG.inYard.mover, j = m.holding; G.door.set(0); if (j) { m.holding = null; m.lifting = false; j.heldBy = null; Object.assign(j, { x: j.home[0], y: j.home[1], z: 0, vx: 0, vy: 0 }); } const g = G.gear.jug; g.heldBy = m; m.holding = g; m.lifting = false; });
+await put(ch[0] + 18, ch[1], 0, Math.PI); check(await until(() => __ed.PG.prompt === 'sit_table', null, 'the chair\'s prompt with the jug'), 'with the jug in his hand a chair at the table says it sits him there');
+await tap('interact'); await seatedAt(); await page.waitForTimeout(1500); const jug = await ev(() => { const m = __ed.PG.inYard.mover; return { seated: !!m.seated, held: m.holding && m.holding.id, eats: !!m.does('eat') || __ed.PG.ground('cottage').n > 0 }; });
+check(jug.seated && jug.held === 'jug', `and he sits with it in his hand${jug.eats ? '' : ', and does not eat with his hand full'}`);
+await tap('interact'); await until(() => !__ed.PG.inYard.mover.seated, null, 'up again');
+await station('door'); await ev(() => { const m = __ed.PG.inYard.mover, g = __ed.PG.ground('cottage').gear.jug; if (m.holding) { m.holding.heldBy = null; m.holding = null; } g.heldBy = m; m.holding = g; m.lifting = false; Object.assign(m, { x: 104, y: 806, vx: 0, vy: 0, facing: -Math.PI / 2 }); });
+check(await until(() => __ed.PG.prompt === 'push_open', null, 'the house door\'s prompt with the jug'), 'a house\'s door, with the jug in his hand, is offered');
+await tap('interact'); check(await until(() => __ed.PG.ground('house').things.push.at > .9, null, 'the house\'s door open with the jug'), 'and opened by his free hand');
+await ev(() => { const P = __ed.PG, m = P.inYard.mover; Object.assign(m, { x: 284, y: 725, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await page.waitForTimeout(400);
+check(await ev(() => __ed.PG.prompt) !== 'read', 'with the jug in his hand the book is not offered: it wants both hands');
+await ev(() => { const m = __ed.PG.inYard.mover, g = __ed.PG.ground('cottage').gear; m.holding.heldBy = null; g.sack.heldBy = m; m.holding = g.sack; m.lifting = false; Object.assign(m, { x: 365, y: 806, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await page.waitForTimeout(400);
+check(await ev(() => __ed.PG.prompt) !== 'try_door', 'nor, with the sack in both arms, the locked door: it is tried by a hand');
+// the door from a step or two off, and a second press while he shoulders it
+await station('hands'); await ev(() => { const m = __ed.PG.inYard.mover, G = __ed.PG.ground('cottage'), j = G.gear.jug; if (m.holding) { m.holding.heldBy = null; m.holding = null; } j.heldBy = m; m.holding = j; m.lifting = false; const d = G.door; Object.assign(m, { x: d.x, y: d.y - 18, vx: 0, vy: 0, facing: Math.PI / 2 }); });
+await until(() => __ed.PG.prompt === 'push_open', null, 'the door from a little off'); await tap('interact');
+check(await until(() => __ed.PG.ground('cottage').door.at > .9, null, 'the door open from a step off'), 'from a step or two off the use key takes him to the door, and opens it');
+await ev(() => { const m = __ed.PG.inYard.mover, G = __ed.PG.ground('cottage'); G.door.set(0); m.holding.heldBy = null; G.gear.sack.heldBy = m; m.holding = G.gear.sack; m.lifting = false; const d = G.door; Object.assign(m, { x: d.x, y: d.y - 13, vx: 0, vy: 0, facing: Math.PI / 2 }); });
+await until(() => __ed.PG.prompt === 'push_open', null, 'the door with the sack'); await tap('interact'); await page.waitForTimeout(250); await tap('interact'); await page.waitForTimeout(900);
+check(await ev(() => { const m = __ed.PG.inYard.mover; return !!m.holding && m.holding.id === 'sack' && __ed.PG.ground('cottage').door.at > .9; }), 'a second press while his shoulder opens the door throws nothing: the sack is still his');
 }
 // ---- 8. on a phone ----
 if (await part('8')) {

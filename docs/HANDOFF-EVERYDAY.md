@@ -234,3 +234,14 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   since the house has no room left for the plan's kitchen, bedroom and stairs; its kitchen's laid table
   (`#playground/yard/<hero>/new/meal`), where he sits and eats his meal by himself. Checks: `tools/moves/mover-seat-arms.mjs`,
   and part 27 of `tools/ed-playground-test.mjs`.
+- **A2, hands full**: [pull request 493](https://github.com/michaelcrosato/my-3d2dge/pull/493). No switch: what changes is
+  what used to be refused (operate and sit with anything in the hands). With one thing in one hand the free hand works
+  what one hand works, whatever the side asked: a button, a switch, a drawer, a key, a crank, a door pushed or pulled, a
+  slider, a plate (a foot); with both arms full, or a thing over the head, a door it would push is shouldered open
+  (`opShoulder`), and nothing else. `hero.canOperate(thing)` says whether operate would take it now. A light thing is sat
+  down with and kept on a seat; a heavy one taken on a seat gets him up with it. Decided: a wheel and a hatch want both
+  hands, so a light thing refuses them; a locked door with full arms is not tried (trying is a hand's); the book and
+  the idol in the house are not offered with a thing in the hand (both hands hold them); on a seat that holds the hand
+  a light thing is in, it goes to the other hand, and on one that holds both he does not sit with it. Station: the
+  cottage's hall (`#playground/yard/<hero>/new/hands`): its front door, a jug and a sack; the house's doors are offered
+  with full hands too. Checks: `tools/moves/mover-hands-full.mjs`, and part 27.
