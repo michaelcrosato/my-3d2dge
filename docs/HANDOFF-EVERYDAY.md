@@ -256,3 +256,12 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   after .7 s without getting nearer; on the way the use key lets him go on, and its word is still the seat's; the
   range's bench is a seat on the floor too. Station: the cottage bedroom's chair standing free
   (`#playground/yard/<hero>/new/chair`). Checks: `tools/moves/mover-seat-front.mjs`, and part 27.
+- **A4, stairs, ready to use**: [pull request 495](https://github.com/michaelcrosato/my-3d2dge/pull/495). The switch: the
+  body's `stairs` (true: a riser of 3, a tenth of a standing body; or the riser's height): step and stepDown made at
+  least that, and its figure told the ground so each foot stands on its step. The core library's `stairs` and
+  `map.stairs(x, y, z, { facing, n, rise, tread, w })`, a solid per step. Decided: a solid per step, not one box (a solid
+  is one box with one top), so each step sorts on its own too; the yard's body takes the switch in place of the step and
+  stepDown it set by hand; the switch makes them a hair over the riser (a step's top, summed from its parts, may be a
+  rounding over it, as a flight on a floor at no round height is); a flight one cell wide is no beam, so a lively body
+  holds no arms out on it. Station: the cottage hall's flight up to a landing (`#playground/yard/<hero>/new/stairs`).
+  Checks: `tools/moves/mover-stairs.mjs`, and part 27.

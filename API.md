@@ -329,7 +329,7 @@ change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, 
 - **Water with depth** (13e): `depth: { water: 48 }` by floor tag, `depth: 14` in a legend entry for its cells, or `map.setDepth(cx, cy, d)`: how far the bed lies under the surface. A Mover swims under it with `swimUnder: true`. `map.depthAt(x, y)`.
 - **Carry and wind** (13f): `carry: { belt: [60, 0], river: [0, 40] }` by floor tag, `carry: [60, 0]` in a legend entry, or `map.setCarry(cx, cy, v)`: how fast a floor or its water carries what is on it. `map.wind = [wx, wy]` is the air's speed, the game's to set. A Mover minds them with `forces: true`. `map.carryAt(x, y)`.
 - **Solid shapes, rafts and lifts** (21g): `const raft = map.solid('crate', x, y, 0, { scale: 2 })`; each step, before the bodies, `map.moveSolid(raft, x, y, z)` carries whoever stands on it; draw it with
-  `r.shape(raft.shape, raft.px, raft.py, raft.z, raft.o)`. `raft.pushable = true` lets a Mover with `shove` push it.
+  `r.shape(raft.shape, raft.px, raft.py, raft.z, raft.o)`. `raft.pushable = true` lets a Mover with `shove` push it. A flight of stairs: `map.stairs(x, y, 0, { facing })` places the core library's `stairs`, a solid per step (`n`, `rise`, `tread`, `w`), so a body walks up it a step at a time.
 - **Paths** (14): `const flow = new E.FlowField(map, { climb, drop, jump })`; each step `flow.update(tx, ty)` (or a list of targets), then `flow.dir(x, y, tx, ty)` -> `[dx, dy]` round the walls for every enemy.
 
 **PlatformMap** (16; side views): `new E.PlatformMap({ rows, legend, types })`, the top row first.
@@ -348,7 +348,7 @@ All are driven alike: options in the constructor (or set later as fields), `upda
 **An option you don't name is off; a call is always there.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
 
 **Body** (17; enemies, bombs, balls, crates): `new E.Body({ x, y, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2 })`. Set `vx`, `vy`, then `update(dt, map)`; `push(vx, vy, vz)` knocks it back,
-`jump(v)`, `place(x, y, z)` puts it somewhere standing still; read `z`, `onGround`, `landed`, `hitWall`, `bounced`, `riding`. It walks over tops lower than its feet plus `step`; `stepDown` is how deep a step it walks down with no fall.
+`jump(v)`, `place(x, y, z)` puts it somewhere standing still; read `z`, `onGround`, `landed`, `hitWall`, `bounced`, `riding`. It walks over tops lower than its feet plus `step`; `stepDown` is how deep a step it walks down with no fall. An `E.Mover` with `stairs: true` (a riser of 3, or the riser's height) has both, and its figure puts each foot on the step it stands on.
 
 **Mover** (17c; a hero or a guard in a ground view): `hero = new E.Mover({ x, y, climbAny: true, ... })`, then each step `hero.update(dt, map, game.input)`, or for an AI `{ move: [dx, dy], sprint, crouch, jump, jumpPressed }`.
 Every Mover walks 50, runs 85, sprints 125 and sneaks 32 (`walk`, `run`, `sprintSpeed`, `sneak`). A jump press does what the place asks: climbs a ledge up to `climbMax` 82, vaults a wall up to `vault` 14, leaps a gap, hops down a drop

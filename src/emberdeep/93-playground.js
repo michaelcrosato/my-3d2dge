@@ -1034,7 +1034,7 @@ const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, l
   // the range
   aim: 4, cart: 3, horse: 3, boat: 3, seat: 1,
   // the cottage
-  meal: 2, hands: 3, chair: 2
+  meal: 2, hands: 3, chair: 2, stairs: 2
   // (the south side's end)
   },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
@@ -2579,9 +2579,12 @@ function ballDraw(g, x, y, k) { x = Math.round(x); y = Math.round(y); E.px.disc(
 //                  door; with the sack in both arms he walks into it and his shoulder opens it, and he cannot pull it; with the jug he sits at the table
 //   the bedroom    east: a chair standing free by the window (A3): asked to sit from behind it or beside it, he walks round to its front, turns
 //                  his back to it and sits down onto it, never through it; he gets up with a step forward
+// In the hall a flight of stairs climbs north along its east side to a landing against the back wall (A4: the core library's stairs, map.stairs, a
+// solid a step; he walks up and down it on his feet, the engine's stairs switch on his body)
 // A chair is the engine's seat (section 19z: E.seat, on the chair's solid), got onto and off by the use button as the range's bench is; a jump
 // press gets him off too. The meal's bites and drinks are the engine's eat and drink (section 11n), played on the body while it sits
-const CM = { table: [C(8), C(66)], door: [17 * T, 71.5 * T], jug: [C(19.2), C(69)], sack: [C(15.6), C(69)], chair: [C(27), C(65.5)] };   // where its things stand (the door: its hinge, its leaf across the doorway east of it)
+const CM = { table: [C(8), C(66)], door: [17 * T, 71.5 * T], jug: [C(19.2), C(69)], sack: [C(15.6), C(69)], chair: [C(27), C(65.5)], stairs: [C(19.5), 66 * T], landing: [C(19), 66 * T - 46] };   // where its things stand (the door: its hinge, its leaf across the doorway east of it; the stairs: the foot of the flight, which climbs north 30 to the landing's edge: its south edge on the top step)
+E.SHAPES.pgLanding = { params: { h: 18 }, mats: { w: 'oak', r: 'walnut' }, make: ({ h }) => [['box', 'w', [0, 0, 0], [48, 32, h - .6]], ['box', 'r', [0, 0, h - .6], [48.4, 32.4, .6]]] };   // the landing at the top of the stairs: a floor as high as the flight, boarded (a solid is one box: no rail, or it would be a wall)
 E.SHAPES.pgBowl = { mats: { s: '#8a4a26 noise' }, parts: [['lathe', 'clay', [0, 0, 0], [[0, 0], [1.6, 0], [2.8, 1.4], [3, 2.2], [2.5, 2.2], [2.2, 1.4], [0, 1.4]]], ['cyl', 's', [0, 0, 1.4], 2.5, .5]] };   // a bowl of stew
 E.SHAPES.pgCup = { parts: [['lathe', 'porcelain', [0, 0, 0], [[0, 0], [1.1, 0], [1.4, 3], [0, 3]]], ['box', 'porcelain', [1.6, 0, 1.6], [.6, .5, 1.6]]] };   // a cup
 E.SHAPES.pgLoaf = { mats: { b: '#c8904a noise' }, parts: [['ball', 'b', [0, 0, .9], 2.2, { sz: .55 }]] };   // a loaf
@@ -2609,6 +2612,7 @@ Object.assign(GROUNDS.cottage, {
   },
   enter() {
     const [tx, ty] = CM.table; map.solid('table', tx, ty, 0);
+    const F = map.stairs(...CM.stairs, 0, { facing: -Math.PI / 2, n: 6 }); map.solid('pgLanding', ...CM.landing, 0, { params: { h: F.top } });   // the flight up to the landing, as high as its last step
     // the two chairs, one at each end, each facing the table (a solid faces the way its shape's own y goes, and so does who sits on it: section 19z)
     cs = { seats: [[tx - 19, 0], [tx + 19, Math.PI]].map(([x, a]) => { const sol = map.solid('chair', x, ty, 0, { facing: a }); return E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, out: [12, 0], reach: 17 }); }), t: 0, n: 0 };
     for (const S of cs.seats) useHow.set(S, { kind: 'seat', range: 22, id: () => (sitsOn(S) ? 'get_up' : 'sit_table'), word: () => (sitsOn(S) ? 'get_up' : null) });
@@ -2672,7 +2676,7 @@ Object.assign(GROUNDS.cottage, {
     for (const i of [0, 1]) { const d = i ? 1 : -1; r.shape('pgBowl', tx + d * 6, ty, 12); r.shape('pgLoaf', tx + d * 7, ty - 4, 12); if (!(cup && i === mine)) r.shape('pgCup', tx + d * 7.5, ty + 4.5, 12); }   // (the meal at each place; his cup is in his hand while he drinks)
     mealHand(r);
   },
-  info() { return { seats: cs.seats, chair: cs.chair, table: CM.table, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n, door: cs.door, gear: Object.fromEntries(cs.gear.map(g => [g.id, g])) }; }
+  info() { return { seats: cs.seats, chair: cs.chair, table: CM.table, stairs: CM.stairs, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n, door: cs.door, gear: Object.fromEntries(cs.gear.map(g => [g.id, g])) }; }
 });
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
@@ -2691,7 +2695,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
   [C(58.5), C(46.5), 34, 'aim', 6.5 * T], [C(72), C(53.5), 44, 'cart'], [C(60.5), C(50.6), 46, 'horse'], [C(77), 48 * T - 9, 34, 'boat'], [C(71), C(46), 25, 'seat', 3.2 * T],   // (the rides' four go with their rides: the range's step)
   // the cottage
   [C(17), BACK.r0 * T, 44, 'cottage', T],
-  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T]
+  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
   // (the south side's end)
 ];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
@@ -2716,7 +2720,8 @@ const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the 
   // the cottage
   meal: [CM.table[0] + 47, CM.table[1], 0, Math.PI],   // (two steps east of the table's east chair, facing it)
   hands: [C(17.5), C(65.5), 0, Math.PI / 2],   // (in the hall, the front door before him, the jug to his left and the sack to his right)
-  chair: [CM.chair[0] + 10, CM.chair[1] - 26, 0, Math.PI / 2]   // (behind the bedroom's chair and to its side, facing it: he goes round it to sit)
+  chair: [CM.chair[0] + 10, CM.chair[1] - 26, 0, Math.PI / 2],   // (behind the bedroom's chair and to its side, facing it: he goes round it to sit)
+  stairs: [C(19.5), 67 * T, 0, -Math.PI / 2]   // (in the hall a step before the flight's foot, facing up it; the jug behind him)
   // (the south side's end)
 };   // (the wind's: in the strip, facing the gust, the rock two cells ahead and room behind him to be blown back over through a whole gust; the belt's: a step west of its west end; the current's: on the channel's west shore, near its head)   // (the gestures': south-east of its sign, facing west, so the sign is ahead and to his right hand)   // (A9's five: on the channel's west shore, the rope ahead over the water; on the ramps' top, the gap before him; on the island, a step from its south edge; behind the sentry; west of a stone block, its court's curb between)   // (the slippery ground's four: a run west of the rink, its post ahead and a little to his left; on the icy slope's top; south of the mud; a run west of the oil)   // (the ladders': a step east of the west tower's ladder, facing it)
 E.SHAPES.pgRaft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };
@@ -2909,7 +2914,7 @@ function sentryStep(dt) {
 function makeMover(x, y, f, z = 0) {
   const m = new E.Mover({ x, y, z, vault: 16, acrobatics: true, grab: true, lively: true, hitSides: true, clearance: true, crouchSlide: true, forces: true, rollOn: true, swingDive: true, sidle: true, swim: ['deep'], swimUnder: true, ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true, twirlSpin: true, walkOff: true, hillSlide: true, traction: true, brace: true, gripSlip: true, kickOff: true, plunge: true, stumble: true, hotGround: true, breakfall: true, guard: true, guardButton: 'pull', cover: true, aim: true, setDown: { things: () => [...loose(), ...southAll('goods')] }, riseRunning: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2; twirlSpin: a quick full turn of the stick twirls, the engine's own count: F5; walkOff: it says when it has gone off an edge with no jump, offEdge: C4; hillSlide: on ground too steep to stand on he sits down and slides: D3; traction: he minds the grip of the ground under him, the map's table GRIP and the icy slope's types: D4; brace: it says how hard the floor it rides pushes it, the lift and the raft: D5; clearance: he minds what is over his head, and ducks, crawls or is stopped by it: D6; crouchSlide: crouch pressed at a sprint drops him onto a hip, feet first, and he comes up running: H6; forces: the map's wind, its belt and its current move him, and he braces against them: G4; rollOn: the roll he lands a long drop in keeps the speed he came down with, and he is running as it ends: C9; swingDive: flung off the rope he flies as a dive, his chest to where his flight goes: A3; sidle: on a shelf too narrow to walk he turns his back to the wall and shuffles along it, and into a gap too narrow for his shoulders he turns sideways and goes through: H7; guard: a blow met on his guard from in front is stopped, and one met as it goes up is parried, by the pull button where there is nothing to pull: G6; cover: in the street the stick held into a wall puts his back to it, and past its end or over its top he peeks: H8; aim: the bow drawn on the move, by the attack button while it is what he has ready: F13; setDown: what he carries goes down on a table or a shelf before him, at its height: F9; riseRunning: with the stick held, the end of a vault, a climb up, a roll, a slide or a get-up is already the run: C1. guard and aim the yard switches each step, as his hands have it, and cover by where he is)
   bodyAs(m); m.facing = f || 0; m.ladders = LADDERS; WIRE.px = null;   // (ladders: the plan's E4, the engine's section 19b)
-  m.step = m.stepDown = 3;   // (he walks up one of the stone steps, and down one without falling; the engine's own step is 2)
+  m.stairs = true;   // (a house's stairs, the engine's switch: he walks up one of the stone steps and the cottage's flight, and down one without falling, step and stepDown 3; the engine's own step is 2)
   // (vault: 16, where the engine's own is 14: the knee-high blocks are 16 high, so a running jump at one is the vault they
   // were built for. Nothing else in the yard has a top between 14 and 16, so nothing else changes)
   m.tire.climb = 36; m.tire.climbJump = 30;   // (the cliff's own cost, where the engine's is 9 a second and 14 a leap: he climbs nowhere else, and at the engine's the yard's breath of 100 would last four cliffs. At these one climb of it takes most of his breath: a long way round or a wait on the wall, and it runs out and he lets go. On the ground it is back in three seconds)
@@ -2946,7 +2951,7 @@ function groundNear(x, y) {
   const free = (px, py) => {
     const cx = Math.floor(px / T), cy = Math.floor(py / T); if (cx < 1 || cy < 1 || cx >= map.w - 1 || cy >= map.h - 1) return false;
     const i = cy * map.w + cx; if (map.cells[i] !== 0 || map.blocked[i] || map.floorTags[i] === 'deep') return false;
-    return !map.solids.some(s => Math.abs(s.px - px) < (s.hx || 6) + 7 && Math.abs(s.py - py) < (s.hy || 6) + 7);
+    return !map.solids.some(s => Math.abs(s.x - px) < (s.hx || 6) + 7 && Math.abs(s.y - py) < (s.hy || 6) + 7);   // (each by its box's middle: a flight's steps stand off the foot they are placed by)
   };
   if (free(x, y)) return [x, y];
   for (let r = 4; r < 420; r += 4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (free(px, py)) return [px, py]; }
