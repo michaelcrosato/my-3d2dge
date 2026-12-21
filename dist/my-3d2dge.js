@@ -1,5 +1,5 @@
 /*!
-my-3D2dge v0.183.0 (dev-build): the whole 2D engine, its modules and its manual in one file
+my-3D2dge v0.184.0 (dev-build): the whole 2D engine, its modules and its manual in one file
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 2.3 MB: never read it whole.
@@ -10,7 +10,7 @@ HOW TO READ IT. It is 2.3 MB: never read it whole.
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
 
-# my-3D2dge API card (v0.183.0)
+# my-3D2dge API card (v0.184.0)
 
 The whole 2D engine on one card: read it once, top to bottom, and build. my-3D2dge is a retro-modern 2D engine made for AI
 models. Everything is drawn by code (no image or sound files), characters are 3D skeletons drawn as pixel art, and one world
@@ -1018,72 +1018,72 @@ The line each starts on; the comment there is its manual.
  12103 17. BODY
  12171 17b. ACTIONS
  12343 17c. MOVER
- 13151 17e. MOVER ACROBATICS
- 13317 17f. MOVER HANDS
- 13439 17g. MOVER REACTIONS
- 13557 17h. MOVER HITS
- 13631 17i. MOVER SWIMMING
- 13741 17j. MOVER LEDGES
- 13908 17k. MOVER STOMPS
- 13972 17l. MOVER TWIRL
- 14030 17m. MOVER SHOVES
- 14145 17n. MOVER SWING
- 14289 17o. MOVER POLES
- 14467 17p. MOVER RAILS
- 14621 17q. MOVER ANALOG
- 14763 17r. MOVER JUMP BY THE BUTTON
- 14793 17s. MOVER BONK
- 14862 17t. MOVER AIR STEERING
- 14916 17u. MOVER LANDING BY SPEED
- 14951 17v. MOVER OFF AN EDGE
- 14974 17w. MOVER ON A SLOPE
- 14990 17x. MOVER DOWNHILL SLIDE
- 15074 17y. MOVER TRACTION
- 15128 17z. MOVER BRACING
- 15168 19. MOVER SLIPPING GRIP
- 15213 19b. MOVER LADDERS
- 15404 19c. PLUNGE
- 15473 19d. MOVER STUMBLE
- 15553 19e. MOVER HOT GROUND
- 15619 19f. MOVER BREAKFALL
- 15653 19g. MOVER HITS BY SIDE AND WEIGHT
- 15706 19h. MOVER CLEARANCE
- 15789 19i. MOVER UNDER THE WATER
- 15894 19j. MOVER CARRYING BY WEIGHT
- 16010 19k. MOVER BLADE DRAWN AND PUT AWAY
- 16083 19l. MOVER CROUCH SLIDE
- 16176 19m. MOVER TURNING TO FACE
- 16241 19n. MOVER FORCES
- 16344 17d. PERCEPTION
- 16410 19o. MOVER ROLLING ON
- 16461 19p. MOVER SWING DIVE
- 16494 19q. MOVER SIDLING AND SQUEEZING
- 16644 19s. MOVER COVER
- 16817 19t. MOVER BUMPING INTO PEOPLE
- 16889 19u. MOVER STARTLED, AND LOOKING BACK
- 16981 19v. MOVER KNEELING TO WORK
- 17127 19w. READING AND EXAMINING
- 17162 19x. MOVER GUARD
- 17269 19y. MOVER SETTING DOWN
- 17343 19z. MOVER A SEAT TO RIDE
- 17732 19a. MOVER AIMING
- 17865 19r. RISE INTO STRIDE
- 17900 18. BULLETS
- 17980 20. AUDIO
- 18380 21b. BACKDROPS
- 18537 21c. PROPS
- 18674 21e. SHAPES
- 19258 21g. SOLID SHAPES
- 19438 21f. THE CORE LIBRARY
- 19508 24. THINGS WORKED BY HAND
- 20040 21. UI
- 20608 21d. SHELL
- 21348 22. GPU LIGHTING (WebGPU)
- 21690 23. SESSIONS
- 22138 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 22378 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 22692 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 23304 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 13152 17e. MOVER ACROBATICS
+ 13318 17f. MOVER HANDS
+ 13440 17g. MOVER REACTIONS
+ 13558 17h. MOVER HITS
+ 13632 17i. MOVER SWIMMING
+ 13742 17j. MOVER LEDGES
+ 13909 17k. MOVER STOMPS
+ 13973 17l. MOVER TWIRL
+ 14031 17m. MOVER SHOVES
+ 14146 17n. MOVER SWING
+ 14290 17o. MOVER POLES
+ 14468 17p. MOVER RAILS
+ 14622 17q. MOVER ANALOG
+ 14764 17r. MOVER JUMP BY THE BUTTON
+ 14794 17s. MOVER BONK
+ 14863 17t. MOVER AIR STEERING
+ 14917 17u. MOVER LANDING BY SPEED
+ 14952 17v. MOVER OFF AN EDGE
+ 14975 17w. MOVER ON A SLOPE
+ 14991 17x. MOVER DOWNHILL SLIDE
+ 15075 17y. MOVER TRACTION
+ 15129 17z. MOVER BRACING
+ 15169 19. MOVER SLIPPING GRIP
+ 15214 19b. MOVER LADDERS
+ 15405 19c. PLUNGE
+ 15474 19d. MOVER STUMBLE
+ 15554 19e. MOVER HOT GROUND
+ 15620 19f. MOVER BREAKFALL
+ 15654 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15707 19h. MOVER CLEARANCE
+ 15790 19i. MOVER UNDER THE WATER
+ 15895 19j. MOVER CARRYING BY WEIGHT
+ 16011 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 16084 19l. MOVER CROUCH SLIDE
+ 16177 19m. MOVER TURNING TO FACE
+ 16242 19n. MOVER FORCES
+ 16345 17d. PERCEPTION
+ 16411 19o. MOVER ROLLING ON
+ 16462 19p. MOVER SWING DIVE
+ 16495 19q. MOVER SIDLING AND SQUEEZING
+ 16645 19s. MOVER COVER
+ 16818 19t. MOVER BUMPING INTO PEOPLE
+ 16890 19u. MOVER STARTLED, AND LOOKING BACK
+ 16982 19v. MOVER KNEELING TO WORK
+ 17138 19w. READING AND EXAMINING
+ 17173 19x. MOVER GUARD
+ 17280 19y. MOVER SETTING DOWN
+ 17354 19z. MOVER A SEAT TO RIDE
+ 17747 19a. MOVER AIMING
+ 17880 19r. RISE INTO STRIDE
+ 17915 18. BULLETS
+ 17995 20. AUDIO
+ 18395 21b. BACKDROPS
+ 18552 21c. PROPS
+ 18689 21e. SHAPES
+ 19273 21g. SOLID SHAPES
+ 19453 21f. THE CORE LIBRARY
+ 19523 24. THINGS WORKED BY HAND
+ 20055 21. UI
+ 20623 21d. SHELL
+ 21363 22. GPU LIGHTING (WebGPU)
+ 21705 23. SESSIONS
+ 22153 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 22393 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22707 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 23319 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -1094,7 +1094,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.183.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.184.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
@@ -12854,6 +12854,7 @@ class Mover extends Body {
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
+    if (this._kwCr && this._kwPre && this._kwPre(mx, my)) { mx = my = 0; raw = [0, 0, raw[2]]; sprint = false; spK = 0; }   // (down on a knee, at work or leaning, the stick held since before it was asked waits: section 19v)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
     if (this.guarding || this.aiming) { sprint = false; spK = 0; }   // (behind its guard it does not sprint: section 19x; nor as it aims: section 19a)
     if (this.swimming && this.swimUnder && this._uwPre) this._uwPre(map, ctl);   // (under the water the step is taken at the surface's level, and its buttons are read: section 19i)
@@ -16982,17 +16983,19 @@ ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08,
  *    searching, tending, reviving, lighting a fire. There is no switch: the game says when, and at what.
  *      hero.kneelAt(chest, { time: 2 });   ...   if (hero.workDone) chest.open();
  *      hero.kneelAt(fire);   ...   hero.kneelAt(null);              // until the game says so, or the stick does
- *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a knee;
- *    true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is done;
- *    hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with none), null
- *    when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands work: worked is
- *    the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the work comes to it
- *    workDone is true, until its next step, and it gets up; without one it works until kneelAt(null). The stick held
- *    (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it was: the game
- *    sees kneeling gone and no workDone. A hit, an action, a fall and the ground going from under it end it the same
- *    way. Returns true when it went down, or got up: it goes down on its feet and free (not in an action, knocked,
- *    afloat, on a hold, sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes
- *    down). Called again while it kneels, it turns to the new thing and takes the new time, and the work goes on.
+ *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a
+ *    knee; true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is
+ *    done; hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with
+ *    none), null when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands
+ *    work: worked is the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the
+ *    work comes to it workDone is true, until its next step, and it gets up; without one it works until kneelAt(null).
+ *    The stick pushed (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it
+ *    was: the game sees kneeling gone and no workDone. A stick held since before it was asked (it walked up to the
+ *    thing, the use button pressed on the way) waits until it is let go of or pushed another way, and nothing else of
+ *    the body's sees it. A hit, an action, a fall and the ground going from under it end it the same way. Returns true
+ *    when it went down, or got up: it goes down on its feet and free (not in an action, knocked, afloat, on a hold,
+ *    sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes down). Called again
+ *    while it kneels, it turns to the new thing and takes the new time, and the work goes on.
  *    On a knee its crouch is on, so it is as low as a crouch to sight (E.sees) and to what is over its head, and its
  *    own again when it is up. It bumps no one (section 19t), and no twirl begins.
  *    The rig's state says pose: 'kneel', the figure's own (section 11), and, once it is down, work (how far through
@@ -17029,7 +17032,7 @@ Object.assign(Mover.prototype, {
     if (!now && (this.kneeling || this.working || this.leaning)) this._kwOut();   // (from a knee to a counter, or to leaning, or back: the one ends)
     if (!this.kneeling && !this.working && !this.leaning) {
       if (!this._kwFree()) return false;
-      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch;
+      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch; this._kwStk = null;
       /** worked: with kneeling (section 19v), the seconds of work its hands have done since it went down (it stays when it is up again); not set on a body that has never knelt */
       this.worked = 0;
       /** workDone: with kneelAt's time (section 19v), true from the step its work comes to that time until its next step: the game's cue; else false */
@@ -17049,11 +17052,19 @@ Object.assign(Mover.prototype, {
   },
   // up again: its crouch is its own
   _kwOut() { if (this._kwCr) this.crouch = !!this._kwC0; this.kneeling = null; this.working = null; this.leaning = null; this._kwL = null; this._kwRl = 0; this._kwCr = false; this._kwT = 0; this._kwUp = false; this._kwG0 = undefined; this._kwGo2 = null; },
+  // as the step reads the stick, on a knee, at work or leaning: true, and nothing of the body's sees the stick (no cover, no push at the wall
+  // it is up against), while it is the one held since before it was asked, or with hold
+  _kwPre(mx, my) {
+    const l = Math.hypot(mx, my); if (this._kwH) return true;
+    /** _kwStk: the way the stick was held as it was asked, [x, y], while it is held so still; false once it is let go of or pushed another way; null: not read yet */
+    if (this._kwStk === null) this._kwStk = l > .3 ? [mx / l, my / l] : false; else if (this._kwStk && (l <= .3 || (mx * this._kwStk[0] + my * this._kwStk[1]) / l < .5)) this._kwStk = false;
+    return !!this._kwStk;
+  },
   // the step (_step's, once its buttons are read): true when the knee took it
   _kwStep(dt, map, mx, my, jump) {
     const K = this.kneeling || this.working || this.leaning, knee = !!this.kneeling, wall = this._kwL === 'wall';
     if (!this._kwFree()) return false;   // (something else has it: update ends what this step did not keep)
-    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, or a jump: up at once, and the step is the body's own)
+    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, but the one held since before it was asked: _kwPre; or a jump: up at once, and the step is the body's own)
     this._kwOk = true; this.sprinting = false; this.sprintK = 0; this.crawling = false; this._coy = this.coyote; this.crouch = knee;
     if (wall && this._kwSd === undefined && K !== true) { const dx = (K.x !== undefined ? +K.x : +K[0]) - this.x, dy = (K.y !== undefined ? +K.y : +K[1]) - this.y; this._kwSd = Math.sin(angDiff(this.facing, Math.atan2(dy, dx))) < 0 ? -1 : 1; }   // (the shoulder that was nearer, chosen before it walks up: section 19v's LEANING)
     if (!knee && !this._kwUp && K !== true && K.hx > 0 && K.c !== undefined) {   // (standing at a solid: up to its face first, a step or two, at a walk; so long as it gets nearer)
@@ -17361,7 +17372,9 @@ Object.assign(Mover.prototype, {
  *      out      [x, y]: where it steps off to, a point as at is. Left out, or with no room there: beside the seat, to
  *               its left, its right, behind it, before it, the first with room to stand: 7 past its own radius
  *               from the seat's middle, or as much further as clears the seat's own solid (the side of a cart)
- *      reach    how far from the seat it may get on from (16, past its own radius)
+ *      reach    how far from the seat it may get on from, past its own radius (16; a seat it walks to, one with a front, a
+ *               tuck, an inside or a lie: 40, so a press on the use button's first word, at a run, still takes it there). By
+ *               the body's size (a seat it walks to: never under 40, for the button's own reach is no shorter for a small one)
  *      keep     true: a jump press does not get it off (stand() does)
  *      front    true: a seat that stands on the floor (a chair, a bench, a stool), sat on from its front: walked up to,
  *               turned from and sat back onto (WALKED TO, below), and got up from with a step forward. A number: how far
@@ -17393,8 +17406,8 @@ Object.assign(Mover.prototype, {
  *    bench, a seat that faces along it), and on a solid it stands on (a raft) the seat's own room is 4 each way. The way
  *    goes with a seat that moves or turns. There it sits back onto it, its back
  *    turned, with no hop. On the way the stick pushed anew (one held since the sit was asked waits), a jump or a crouch
- *    takes it off the walk, as stand() and a hit do; with no way on (a table before the seat) it gives up after a while
- *    and stands where it got to (so too where the seat goes faster than it walks). Its rig's state is its own walk
+ *    takes it off the walk, as stand() and a hit do; with no way on (a table before the seat) it gives up after a while,
+ *    and at a drop at once, and stands where it got to (so too where the seat goes faster than it walks). Its rig's state is its own walk
  *    meanwhile, a light thing in its hand at its hand; what the seat would not show it let go of when the sit was asked
  *    (ITS ARMS, below). The seat is taken (rider) all the way.
  *    PULLED OUT  a seat with a tuck that stands in: the body walks to behind it (round it as WALKED TO goes), takes its
@@ -17466,7 +17479,7 @@ Object.assign(Mover.prototype, {
   _seGo(S, o) {
     if (this.moves && HOOKS.has && !HOOKS.has(this, 'seat')) return false;   // (not a move of its: section 11m)
     if (!S || !S.at || this.seated || !this._seFree() || (S.rider && S.rider !== this && S.rider.seated === S) || (this.holding && !this._seRoom(S))) return false;   // (a light thing: a hand free for it)
-    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : 16 * (this._su || 1)) + (this.r || 5);
+    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : S.front || S.tuck || S.inside || S.lie ? 40 * Math.max(1, this._su || 1) : 16 * (this._su || 1)) + (this.r || 5);   // (a seat it walks to: from further off, as far as E.Use offers one to a body on the move)
     if (Math.hypot(P[0] - this.x, P[1] - this.y) > reach || Math.abs(P[2] - this.z) > this.h) return false;
     /** _seLieSd: the side of a bed it came to (lie: 1 or -1); _seLain: true while it lies on it, or lies down or gets up */
     if (S.lie && this.holding) return false;   // (a bed is lain on with the hands free)
@@ -17504,7 +17517,7 @@ Object.assign(Mover.prototype, {
     if (Math.abs(b) < 1.6 && Math.abs(a - out) < 1.6) return false;   // (there already)
     const at = q => [P[0] + fx * q[0] + rx * q[1], P[1] + fy * q[0] + ry * q[1]], map = this._m && this._m._dry || this._m, room = q => !map || map.standable(...at(q), this.z, r);
     const Fc = Math.max(out, front + r + 1), Bc = back - r - 2, side = g => (g > 0 ? hi + r + 2 : lo - r - 2), own = b >= (lo + hi) / 2 ? 1 : -1, way = [];   // (own: the side of its box nearer him)
-    let sg = own; if (!room([Fc, side(sg)]) && room([Fc, side(-sg)])) sg = -sg;   // (round the nearer side, or the other where that one is shut)
+    const open = g => room([Fc, side(g)]) && (a >= back - r + .5 || room([a, side(g)])); let sg = own; if (!open(sg) && open(-sg)) sg = -sg;   // (round the nearer side, or the other where that one is shut: at its corner before the seat, or, from behind it, where he would go aside)
     if (a < front + r - .5) {   // (not clear before it: out to its side, and along it)
       if (sg === own || a < back - r + .5) { if (sg * b < sg * side(sg) - 1) way.push([a, side(sg)]); }   // (from behind it, aside; from against its side, out from it)
       else way.push([a, side(own)], [Bc, side(own)], [Bc, side(sg)]);   // (beside it, and his side shut: round its back to the other)
@@ -17571,7 +17584,9 @@ Object.assign(Mover.prototype, {
     while (way.length > 1 && d < 2.5) { way.shift(); q = at(way[0]); d = Math.hypot(q[0] - this.x, q[1] - this.y); this._seBest = [Infinity, this._seT]; }
     if (way.length === 1 && d < 1.6 && this._seTkN === 'pull') { this._seTkN = null; this.vx = this.vy = 0; this._tkGo(S, P); return this._seStep(0, null, null, view); }   // (behind a chair at a table: it takes its back to pull it out)
     if (way.length === 1 && d < 1.6) { this.seating = 'in'; this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this.vx = this.vy = 0; return this._seStep(0, null, null, view); }   // (at its front: it turns its back to it and sits)
-    if (d < this._seBest[0] - .4) this._seBest = [d, this._seT]; else if (this._seT - this._seBest[1] > .7) { this._seOff(); return false; }   // (no nearer for a while: something stands in the way, or the seat goes faster than it walks, and it gives up)
+    if (this._seT < .4 || d < this._seBest[0] - .4) this._seBest = [d, this._seT];   // (.4: asked at a sprint, it runs on a way before it turns to it)
+    else if (this._seT - this._seBest[1] > .7) { this._seOff(); return false; }   // (no nearer for a while: something stands in the way, or the seat goes faster than it walks, and it gives up)
+    if (this._m && this.z - this._m.groundAt(this.x + (q[0] - this.x) / d * ((this.r || 5) + 2), this.y + (q[1] - this.y) / d * ((this.r || 5) + 2), 0, this.z) >= HEIGHTS.level) { this._seOff(); return false; }   // (a drop before it, on the way: it goes no further)
     const sp = Math.min(1, d / 6) * .5; this._seW = [(q[0] - this.x) / d * sp, (q[1] - this.y) / d * sp];
     return false;
   },
@@ -22135,7 +22150,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.183.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.184.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -22375,7 +22390,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.183.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.184.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -22689,7 +22704,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB v0.183.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.184.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -23301,7 +23316,7 @@ E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB-WORLD v0.183.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.184.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: hub.
 
