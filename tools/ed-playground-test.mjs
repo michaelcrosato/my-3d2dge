@@ -2998,6 +2998,15 @@ await station('sweep'); await ev(() => __ed.PG.ready('bow')); const sw3 = await 
     if (t > 8) { I.hold('left', false); I.hold('attack', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
 await ev(() => __ed.PG.ready('sword'));
 check(!sw3.timeout && !sw3.aimed && !sw3.shot && sw3.out < .2 && sw3.still, `with the bow ready, sweeping: the bow is away and the attack key draws nothing (${JSON.stringify(sw3)})`);
+// and as Codex found it: with the sword ready, both hands on the broom, the block key guards nothing (the sword is sheathed)
+await station('sweep'); const sw4 = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { guarded: false }; const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('left', true); if (__ed.PG.prompt === 'take_broom') { I.hold('left', false); I.tap('interact'); step = 1; R.t1 = t; } }
+    else if (step === 1 && t > R.t1 + .5) { I.hold('pull', true); step = 2; R.t2 = t; }
+    else if (step === 2 && t <= R.t2 + .6) { if (m.guarding) R.guarded = true; }
+    else if (step === 2) { I.hold('pull', false); R.still = !!m.does('sweep'); I.tap('interact'); return done(R); }
+    if (t > 8) { I.hold('left', false); I.hold('pull', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(!sw4.timeout && !sw4.guarded && sw4.still, `with the sword ready, sweeping: the block key guards nothing, and he sweeps on (${JSON.stringify(sw4)})`);
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; C.set(0); Object.assign(m, { x: C.solid.px - 9, y: C.solid.py + 17, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await until(() => __ed.PG.prompt === 'curtains_open', null, 'the curtains from off their middle');
 await tap('interact'); check(await until(() => __ed.PG.ground('cottage').curtains.at === 1, null, 'parted from off their middle') && await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; return Math.abs(m.x - C.solid.px) < 3; }), 'from off their middle the use key steps him before it, and he parts them');
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, j = __ed.PG.ground('cottage').gear.jug; j.heldBy = m; m.holding = j; m.lifting = false; m.y -= 14; }); await page.waitForTimeout(400);

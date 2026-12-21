@@ -16070,8 +16070,8 @@ E.gesture('examine', { beats: [['lift', .25], ['turn', 1.4], ['lower', .3]], mas
   poses: { lift: { hand: [.5, -.3, .16], elbow: [-.1, .55, -.85], head: [0, -.2] }, turn: 'lift' },
   sway: { turn: { hand: [.03, .09, .05], head: [.1, .04], times: 2 } } });
 E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'work', loop: true, walk: .5, out: .3, until: 'jump crouch',   // (C3: a broom's strokes, side to side, on the walk)
-  poses: { to: { handL: [.45, .15, -.6], handR: [.42, -.42, -.8], elbows: [-.2, .6, -.8], lean: [.7, 0, -.25], head: [-.25, -.5] },   // (the left hand the higher on the handle in both strokes, the head going with the broom)
-    fro: { handL: [.42, -.38, -.6], handR: [.45, .19, -.8], elbows: [-.2, .6, -.8], lean: [.7, 0, -.25], head: [.25, -.5] } } });
+  poses: { to: { handL: [.25, -.25, -.2], handR: [.35, -.45, -.8], elbows: [-.2, .6, -.8], lean: [.7, 0, -.25], head: [-.25, -.5] },   // (both hands on one steep shaft: the left high, at the chest, where it turns; the right down it at the hip, its head on the floor before him, to the left)
+    fro: { handL: [.25, -.33, -.2], handR: [.35, -.2, -.8], elbows: [-.2, .6, -.8], lean: [.7, 0, -.25], head: [.25, -.5] } } });   // (and to the right: the head the farthest, the right hand less, the left hand hardly moving)
 
 /* =============================================================================
  * 19x. MOVER GUARD  the ground views' body holds a guard, and a blow that meets it from in front is stopped: the guard

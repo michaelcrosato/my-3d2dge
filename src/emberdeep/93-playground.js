@@ -2669,8 +2669,9 @@ const onChair = () => (cs && mover && (cs.seats.includes(mover.seated) || cs.cha
 /** C3: the broom in his hands while he sweeps: its handle through both hands, on down to its head on the floor before him; else against the hall's wall */
 function broomHand(r) {
   const A = cs.broomOut && mover.does('sweep'); if (!A || !yrig.J || !yrig.J.handL) { r.shape('pgBroom', ...CM.broom, 0); return; }
-  const a = yrig.hand('L'), b = yrig.hand('R'), hi = a, c = Math.cos(mover.facing), n = Math.sin(mover.facing), f = [(a[0] + b[0]) / 2 + c * 8, (a[1] + b[1]) / 2 + n * 8, mover.z + .6], u = [hi[0] - f[0], hi[1] - f[1], hi[2] - f[2]], ul = Math.hypot(...u) || 1, top = [hi[0] + u[0] / ul * 3, hi[1] + u[1] / ul * 3, hi[2] + u[2] / ul * 3], S = shapeAt(r, mover.x, mover.y, mover.z);   // (its head on the floor before him, under his hands, and its handle up through the higher hand)
-  const lo = b;   // (the left hand the higher on the handle, as the sweep's poses hold it)
+  const a = yrig.hand('L'), b = yrig.hand('R'), fz = mover.z + .6, dz = a[2] - b[2], k = dz > .8 ? (b[2] - fz) / dz : -1, c = Math.cos(mover.facing), n = Math.sin(mover.facing);
+  const f = k > 0 && k < 6 ? [b[0] + (b[0] - a[0]) * k, b[1] + (b[1] - a[1]) * k, fz] : [(a[0] + b[0]) / 2 + c * 8, (a[1] + b[1]) / 2 + n * 8, fz];   // (its head: down the line through both hands, the left over the right, to the floor; while they are about level, as he takes it up, ahead of them)
+  const u = [a[0] - f[0], a[1] - f[1], a[2] - f[2]], ul = Math.hypot(...u) || 1, top = [a[0] + u[0] / ul * 3, a[1] + u[1] / ul * 3, a[2] + u[2] / ul * 3], S = shapeAt(r, mover.x, mover.y, mover.z), lo = b;   // (its end a little over the left hand)
   r.queue(lo[0], lo[1], lo[2], g => { const [x0, y0] = S(top), [x1, y1] = S(f); E.px.line(g, x0, y0, x1, y1, '#4a2e1a', 2); E.px.rect(g, x1 - 3, y1 - 1, 7, 3, '#c09a52'); E.px.rect(g, x1 - 3, y1 + 2, 7, 1, '#8a6a34'); E.px.rect(g, x1 - 1, y1 - 2, 3, 1, '#6a4a2a'); }, { bias: .02 });
 }
 /** a cup or a bit of bread in his left hand while he drinks or eats at the table: a few pixels at the hand (the engine draws no flask and no bread) */
@@ -3497,7 +3498,7 @@ const yard = {
     mover.aimAt = mover.lock && !mover.lock.aim ? mover.lock : south('mark', aimA) || aimA;
     // and the pull button away from a crate and a block is his guard (the plan's G6, the engine's section 19x), the sword held up across him: the sword's,
     // so with the bow ready the button is the pull alone
-    mover.guard = thing() === 'sword' && !find && !blade.busy && !atBlock();
+    mover.guard = thing() === 'sword' && !find && !blade.busy && !atBlock() && !(cs && cs.broomOut);   // (C3: both hands on the broom, nothing is guarded)
     mover.cover = !!mover.inCover || inCells(STREET, mover);             // (he takes cover in the street alone, where its walls stand for it: with it on, the stick held into any wall turns his back to it, so he would lean on none, and turn away from a switch on one as he walked up to it)
     for (const a of arrows) {                                             // arrows in flight: they drop a little, stick where they land, and fell a slime (a weak shot only knocks it dizzy)
       a.life -= dt; if (a.stuck) continue;
