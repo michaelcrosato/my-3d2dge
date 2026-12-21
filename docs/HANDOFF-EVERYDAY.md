@@ -353,3 +353,11 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   hands, on a seat or at work; the figure is 17m's pull, leant back, its hands told on the thing. Station: a sack too
   heavy to lift in the cottage's garden (`#playground/yard/<hero>/new/drag`). Checks: `tools/moves/mover-drag.mjs`, and
   part 27.
+- **E2, hiding in a wardrobe**: [pull request 505](https://github.com/michaelcrosato/my-3d2dge/pull/505). No switch: a
+  seat with `inside: true` (section 19z) is one he gets into, with no hop: once in, `hidden` is true, `map.sight` sees him
+  not, and his rig's state says `hidden` for the game to draw him not; out again (a jump, `stand()`, a hit) he is seen as
+  he steps out. Decided: hiding is a seat, so a crate or a barrel is the same words with another `at`, and the door is the
+  game's (the playground's wardrobe opens its leaves, steps him in, shuts them behind him, and opens them to let him out,
+  and he is hidden only while they are shut);
+  the engine leaves the drawing to the game, because a game knows what it draws. Station: the bedroom's wardrobe
+  (`#playground/yard/<hero>/new/hide`). Checks: `tools/moves/mover-hide.mjs`, and part 27.
