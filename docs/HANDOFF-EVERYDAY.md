@@ -409,3 +409,14 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   is the game's, while the pump is worked; a bucket drawn up at a well is the crank the engine has, as the plan says,
   so it needs nothing new. Station: the cottage garden's pump, its handle to the west and its spout toward the
   cameras (`#playground/yard/<hero>/new/pump`). Checks: `tools/moves/mover-pump.mjs`, and part 27.
+- **E3, doors for sneaking**: [pull request 511](https://github.com/michaelcrosato/my-3d2dge/pull/511). No switch:
+  `operate(door, { crack: true })` opens a door a crack and no more (.14 of its way), pushed or pulled as it would be,
+  never swung on past it by his walking pace and with no step back; worked again it opens the rest of its way. An ear
+  to a shut door is one more gesture table, `listen` (section 11f): the chest leant in, the head turned away from the
+  side's hand so that ear is to the door, the hand flat on it; it stays until the stick or a jump lets go. Shutting it
+  behind him as he goes through is the door's own pull from its far side. Decided: a crack is a door's `to` and not a
+  new way, so a game's own door has it for nothing; listening is a pose and not a sense, what he hears is the game's.
+  Station: the door between the hall and the bedroom, shut as the front door is (`#playground/yard/<hero>/new/sneak`; the
+  game version stands it open, as it does the front door):
+  the use key a crack, the rest of its way, shut; crouched at it shut, an ear to it. Checks: `tools/moves/mover-doors.mjs`
+  section 12, and part 27.

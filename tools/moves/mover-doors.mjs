@@ -27,6 +27,10 @@
 //  10. placed otherwise: turned and flipped, pushed from either face, it opens away from him
 //  11. random input in a yard of doors, with hits: every number a number, nobody left in a wall, a door has the
 //      user that works it and no other, no part off its way, the same run twice
+//  12. a crack (E3): operate(door, { crack: true }) opens it a crack and no more, from either face, and he stays where he
+//      stands; worked again it opens the rest of its way; listen, an ear to a shut door, stays until the stick lets go; with
+//      either hand, its head turned away from that hand and its chest leant toward it; a table that names its arms (the sweep)
+//      is played as written with either side
 // Usage: node tools/moves/mover-doors.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -256,6 +260,29 @@ console.log('11. random input in a yard of doors, with hits');
   check('and they did work them: hundreds of times, pulled and pushed, and burst some at a sprint', a.took > 150 && c.took > 150 && a.pulls > 5 && a.barged > 3 && c.barged > 3, `${a.took} and ${c.took} taken, ${a.pulls} of them pulls; ${a.barged} and ${c.barged} burst`);
   check('the same run twice is the same run', a.sig === b.sig && a.sig !== c.sig);
 }
+
+console.log('12. a crack, and an ear to it (E3)');
+for (const side of [1, -1]) {
+  const S = stage('door', {}, side), y0 = S.m.y, go = S.m.operate(S.th, { crack: true }); settle(S, 240);
+  check(`from the ${side > 0 ? 'south' : 'north'}: opened a crack and no more, and he stays where he stands`, !!go && Math.abs(S.th.at - .14) < .01 && Math.abs(S.th.to - .14) < .01 && !S.th.on && Math.abs(S.m.y - y0) < 1.5, `at ${f2(S.th.at)}, ${f1(Math.abs(S.m.y - y0))} moved`);
+  const again = S.m.operate(S.th, { crack: true }); settle(S, 120); check('a crack again is no more: refused, and it stays a crack', !again && Math.abs(S.th.at - .14) < .01 && Math.abs(S.th.to - .14) < .01, `${again}, at ${f2(S.th.at)}`);
+  if (side > 0) { const go2 = S.m.operate(S.th, { to: 0 }); through(S); settle(S, 300); check('a cracked door is shut with { to: 0 }', !!go2 && S.th.at < .02, `${f2(S.th.at)}`); }
+}
+{ const S = stage('door'); S.th.set(.6); S.run(2); check('a door that stands open has no crack', !S.m.operate(S.th, { crack: true })); }
+{ const S = stage('door'); S.m.facing = -PI / 2; S.run(1); const y = S.m.y; S.m.y += 6; S.run(20, { move: [0, -1] }); S.m.operate(S.th, { crack: true }); let most = 0; for (let i = 0; i < 300; i++) { S.step(i < 10 ? { move: [0, -1] } : {}); most = Math.max(most, S.th.at); }
+  check('taken on the move, a crack is still a crack: it does not swing on past it', most < .2 && Math.abs(S.th.at - .14) < .02, `as far as ${f2(most)}, then ${f2(S.th.at)}`);
+  S.m.operate(S.th); through(S); settle(S, 200);
+  check('worked again it opens the rest of its way', S.th.at > .95, `${f2(S.th.at)}`);
+}
+for (const sd of [1, -1]) {
+  const S = stage('door'), A = S.m.play('listen', sd < 0 ? { side: -1 } : undefined); settle(S, 120); const r = S.rig, n = sd < 0 ? 'L' : 'R', J = r.J, out = J['hand' + n][0] - J['sh' + n][0], lean = J.shC[1] - J.hipC[1];
+  check(`listen with the ${sd > 0 ? 'right' : 'left'} hand: an ear to a shut door, the head turned away from the hand on it and the chest leant in toward it; it stays`, !!A && !A.done && E.GESTURES.listen && Math.abs(r.headYaw) > 1 && Math.sign(r.headYaw) === -sd && out > 4 && J.shC[0] - J.hipC[0] > .5 && Math.sign(lean) === sd, `yaw ${f2(r.headYaw)}, the ${n} hand ${f1(out)} out, the chest ${f1(J.shC[0] - J.hipC[0])} in and ${f2(lean)} to the side`);
+  S.run(5, { move: [1, 0] }); check('the stick lets go of it', A.done);
+}
+{ // and as the verify pass found it: a table that names its arms (the sweep: handL, handR) is played as it is written whatever the side, its head too
+  const run = sd => { const S = stage('door'); S.m.play('sweep', sd < 0 ? { side: -1 } : undefined); const out = []; for (let i = 0; i < 160; i++) { S.step(); if (i % 8 === 7) out.push([S.rig.headYaw, S.rig.J.handL[1], S.rig.J.handR[1]]); } return out; };
+  const R = run(1), L = run(-1), most = Math.max(...R.map((r, i) => Math.max(Math.abs(r[0] - L[i][0]), Math.abs(r[1] - L[i][1]), Math.abs(r[2] - L[i][2]))));
+  check('the sweep (its arms named) played with { side: -1 } is as it is with the right: its hands and its head', R.length > 10 && most < .01, `${f2(most)} apart at the most`); }
 
 console.log(warns.length ? `\n(${warns.length} warnings: ${warns.slice(0, 3).join(' | ').slice(0, 300)})` : '');
 if (problems.length) { console.log(`\nmover-doors: ${problems.length} problem(s)`); for (const p of problems) console.log('  - ' + p); process.exit(1); }
