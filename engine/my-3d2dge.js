@@ -18368,7 +18368,7 @@ wardrobe: { about: 'a wardrobe\'s leaf, hinged at its origin, running east 9 fro
   parts: [['box','w',[4.5,0,1],[9,1,33]], ['mirror','y',['ball','k',[7.6,.9,16],.7]]] },
 // a candle on its stick and a hearth, lit (t: 1) and put out by a hand to the wick or the logs: the flame glows; any other light is the game's (game.lights)
 candle: { about: 'a candle on an iron stick, lit by t (0 or 1)', tags: 'fixture light', mats: { i: 'iron', w: '#efe6cf', f: 'flame' }, params: { t: 0 }, foot: [-2, -2, 2, 2],
-  make: ({ t }) => [['cyl','i',[0,0,0],2,.8], ['cyl','i',[0,0,.8],.5,6], ['cyl','i',[0,0,6.8],1.6,.6], ['cyl','w',[0,0,7.4],.9,4.6], ...(t > .5 ? [['cyl','f',[0,0,12],.5,1.8,{r2:0}]] : [['cyl','i',[0,0,12],.15,.6]])] },
+  make: ({ t }) => [['cyl','i',[0,0,0],2,.8], ['cyl','i',[0,0,.8],.5,6], ['cyl','i',[0,0,6.8],1.6,.6], ['cyl','w',[0,0,7.4],.9,4.6], ...(t > .5 ? [['cyl','f',[0,0,12],.5,1.8,{r2:0}]] : [['cyl','i',[0,0,12],.35,.9]])] },
 hearth: { about: 'a stone hearth against a wall, logs on its bed, burning by t (0 or 1)', tags: 'fixture light kitchen', mats: { s: 'granite', b: 'bark', f: 'flame', a: '#2a2420' }, params: { t: 0 }, foot: [-10, -5, 10, 5],
   make: ({ t }) => [['box','s',[0,-3.5,0],[20,3,24]], ['mirror','x',['box','s',[8.5,0,0],[3,10,16]]], ['box','s',[0,-1,14],[20,8,3]], ['box','a',[0,0,0],[14,8,.6]],
     ['cyl','b',[-2,1.5,1.4],1,9,{rot:[0,90,20]}], ['cyl','b',[2,2.5,1.4],1,8,{rot:[0,90,-25]}], ...(t > .5 ? [['cyl','f',[-1,2,2],2.2,6,{r2:0}], ['cyl','f',[2,2.4,2],1.6,4.6,{r2:0}]] : [])] },
