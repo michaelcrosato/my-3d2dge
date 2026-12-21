@@ -427,7 +427,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `workAt(thing)` | the same on its feet: it stops, squares up to a counter, a stove, a bench, a sink or a desk, and its hands work on its top, the trunk leant over it the more the lower it is (`{ height }` over its feet, else the solid's top). Stirring, kneading, washing, writing are this one loop: the prop and the sound are the game's | `working` | 19v |
 | `drag(thing)` | takes a thing on the floor before it by both hands low and drags it, walking backward as the stick pulls away from it (`dragSpeed`, 26); a jump, a crouch, a hit or `drag(null)` let go | `dragging` (and on the thing, draggedBy: the body) | 19j |
 | `leanOn(thing)` | it leans until it moves: its forearms on a counter's or a rail's top, or with `{ wall: true }` a shoulder against a wall, its side to it, its arms folded; `leanOn(null)`, the stick or a jump ends it | `leaning` | 19v |
-| `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep, front, tuck }`; a seat with `front` stands on the floor: it walks to its front, round its side, turns and sits back onto it, and gets up with a step forward; a chair with `tuck` stands at a table: it pulls it out by its back, steps in from its side and sits, the chair going in under it, and gets up the same backward, pushing it in (the stick held, it stays out); `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off. Seated, what it plays with a mask (a drink, a book, a point, a nod) shows over the seat, its legs the seat's; on a seat that holds its hands, nothing that moves a hand | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
+| `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep, front, tuck, inside }`; a seat with `front` stands on the floor: it walks to its front, round its side, turns and sits back onto it, and gets up with a step forward; a chair with `tuck` stands at a table: it pulls it out by its back, steps in from its side and sits, the chair going in under it, and gets up the same backward, pushing it in (the stick held, it stays out); a seat with `inside` is one it gets into, a wardrobe, a crate, a barrel: on it `hidden`, and `map.sight` sees it not; `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off. Seated, what it plays with a mask (a drink, a book, a point, a nod) shows over the seat, its legs the seat's; on a seat that holds its hands, nothing that moves a hand | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
 | `operate(thing)` | works a thing by hand: `map.fixture('valve', x, y, 0, { facing })` places one (`button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`: a solid with a part that moves, an `E.Fixture`; `E.FIXTURES` takes a game's own), `thing.update(dt)` each step before the bodies and `thing.draw(r)` each frame. Its near hand goes to the thing and works it, and it turns to it as it reaches: a button and a switch on the move, to the others it comes and stands, a wheel hand over hand, and a crank round after round while the button asks. The game reads `thing.at`, `on`, `worked`, `changed` and `refused`; `locked` is its to set, and `{ key: true }` turns the key. Any of a chest's three drawers opens (`new E.Fixture(chest.solid, { map, drawer: 1 })`, `drawer.inside()` a point in it); a `cupboard` or `wardrobe` leaf is light: one hand, no step back; `curtains` are parted by both hands at the shoulders, a `blind` pulled down by its hem with one; a `candle` and a `hearth` are lit and put out by a hand to the wick or the logs (the light is the game's) | `operating` | 24 |
 | `reach(at, o)` | one hand into a thing or onto it and out again, at its height: a drawer, a shelf, a table's top, a cupboard; the knees give for one that is low, the arm goes up for one that is high, and `o.on.take(action)` comes on the beat the hand is there (what is in it, and its picture, are the game's) | | 24 |
 | `rap(door)` | a knock: its fist to the face of the door it stands at, two or three raps (`{ raps }`), and a step back to wait; `{ on: { rap1, rap2, rap3, back } }` for the sounds and the answer, which are the game's | | 24 |
@@ -999,91 +999,91 @@ The line each starts on; the comment there is its manual.
   8649 11n. EATING AND DRINKING
   8676 12. BLOB RIG
   8776 13. TILE MAP
-  9532 13c. SLOPES
-  9659 13d. GRIP
-  9676 13e. WATER WITH DEPTH
-  9707 13f. CARRY AND WIND
-  9742 13b. MATERIALS
- 10008 14. FLOW FIELD
- 10153 15. TEXTURE HELPERS for floorTex functions
- 10216 16. PLATFORM MAP
- 10656 16b. PLATFORMER
- 10881 16c. TRAVERSAL
- 11705 16d. PLATFORMER HITS
- 11784 16e. PLATFORMER STOMPS
- 11839 16f. PLATFORMER TWIRL
- 11976 16g. PLATFORMER SLIPPING GRIP
- 12015 16h. PLATFORMER BREAKFALL
- 12064 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12092 17. BODY
- 12160 17b. ACTIONS
- 12332 17c. MOVER
- 13140 17e. MOVER ACROBATICS
- 13306 17f. MOVER HANDS
- 13428 17g. MOVER REACTIONS
- 13546 17h. MOVER HITS
- 13620 17i. MOVER SWIMMING
- 13730 17j. MOVER LEDGES
- 13897 17k. MOVER STOMPS
- 13961 17l. MOVER TWIRL
- 14019 17m. MOVER SHOVES
- 14134 17n. MOVER SWING
- 14278 17o. MOVER POLES
- 14456 17p. MOVER RAILS
- 14610 17q. MOVER ANALOG
- 14752 17r. MOVER JUMP BY THE BUTTON
- 14782 17s. MOVER BONK
- 14851 17t. MOVER AIR STEERING
- 14905 17u. MOVER LANDING BY SPEED
- 14940 17v. MOVER OFF AN EDGE
- 14963 17w. MOVER ON A SLOPE
- 14979 17x. MOVER DOWNHILL SLIDE
- 15063 17y. MOVER TRACTION
- 15117 17z. MOVER BRACING
- 15157 19. MOVER SLIPPING GRIP
- 15202 19b. MOVER LADDERS
- 15393 19c. PLUNGE
- 15462 19d. MOVER STUMBLE
- 15542 19e. MOVER HOT GROUND
- 15608 19f. MOVER BREAKFALL
- 15642 19g. MOVER HITS BY SIDE AND WEIGHT
- 15695 19h. MOVER CLEARANCE
- 15778 19i. MOVER UNDER THE WATER
- 15883 19j. MOVER CARRYING BY WEIGHT
- 15999 19k. MOVER BLADE DRAWN AND PUT AWAY
- 16072 19l. MOVER CROUCH SLIDE
- 16165 19m. MOVER TURNING TO FACE
- 16230 19n. MOVER FORCES
- 16333 17d. PERCEPTION
- 16398 19o. MOVER ROLLING ON
- 16449 19p. MOVER SWING DIVE
- 16482 19q. MOVER SIDLING AND SQUEEZING
- 16632 19s. MOVER COVER
- 16805 19t. MOVER BUMPING INTO PEOPLE
- 16877 19u. MOVER STARTLED, AND LOOKING BACK
- 16969 19v. MOVER KNEELING TO WORK
- 17115 19w. READING AND EXAMINING
- 17141 19x. MOVER GUARD
- 17248 19y. MOVER SETTING DOWN
- 17322 19z. MOVER A SEAT TO RIDE
- 17669 19a. MOVER AIMING
- 17802 19r. RISE INTO STRIDE
- 17837 18. BULLETS
- 17917 20. AUDIO
- 18317 21b. BACKDROPS
- 18474 21c. PROPS
- 18611 21e. SHAPES
- 19194 21g. SOLID SHAPES
- 19373 21f. THE CORE LIBRARY
- 19443 24. THINGS WORKED BY HAND
- 19925 21. UI
- 20493 21d. SHELL
- 21233 22. GPU LIGHTING (WebGPU)
- 21575 23. SESSIONS
- 22023 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 22263 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 22577 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 23189 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  9534 13c. SLOPES
+  9661 13d. GRIP
+  9678 13e. WATER WITH DEPTH
+  9709 13f. CARRY AND WIND
+  9744 13b. MATERIALS
+ 10010 14. FLOW FIELD
+ 10155 15. TEXTURE HELPERS for floorTex functions
+ 10218 16. PLATFORM MAP
+ 10658 16b. PLATFORMER
+ 10883 16c. TRAVERSAL
+ 11707 16d. PLATFORMER HITS
+ 11786 16e. PLATFORMER STOMPS
+ 11841 16f. PLATFORMER TWIRL
+ 11978 16g. PLATFORMER SLIPPING GRIP
+ 12017 16h. PLATFORMER BREAKFALL
+ 12066 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12094 17. BODY
+ 12162 17b. ACTIONS
+ 12334 17c. MOVER
+ 13142 17e. MOVER ACROBATICS
+ 13308 17f. MOVER HANDS
+ 13430 17g. MOVER REACTIONS
+ 13548 17h. MOVER HITS
+ 13622 17i. MOVER SWIMMING
+ 13732 17j. MOVER LEDGES
+ 13899 17k. MOVER STOMPS
+ 13963 17l. MOVER TWIRL
+ 14021 17m. MOVER SHOVES
+ 14136 17n. MOVER SWING
+ 14280 17o. MOVER POLES
+ 14458 17p. MOVER RAILS
+ 14612 17q. MOVER ANALOG
+ 14754 17r. MOVER JUMP BY THE BUTTON
+ 14784 17s. MOVER BONK
+ 14853 17t. MOVER AIR STEERING
+ 14907 17u. MOVER LANDING BY SPEED
+ 14942 17v. MOVER OFF AN EDGE
+ 14965 17w. MOVER ON A SLOPE
+ 14981 17x. MOVER DOWNHILL SLIDE
+ 15065 17y. MOVER TRACTION
+ 15119 17z. MOVER BRACING
+ 15159 19. MOVER SLIPPING GRIP
+ 15204 19b. MOVER LADDERS
+ 15395 19c. PLUNGE
+ 15464 19d. MOVER STUMBLE
+ 15544 19e. MOVER HOT GROUND
+ 15610 19f. MOVER BREAKFALL
+ 15644 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15697 19h. MOVER CLEARANCE
+ 15780 19i. MOVER UNDER THE WATER
+ 15885 19j. MOVER CARRYING BY WEIGHT
+ 16001 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 16074 19l. MOVER CROUCH SLIDE
+ 16167 19m. MOVER TURNING TO FACE
+ 16232 19n. MOVER FORCES
+ 16335 17d. PERCEPTION
+ 16401 19o. MOVER ROLLING ON
+ 16452 19p. MOVER SWING DIVE
+ 16485 19q. MOVER SIDLING AND SQUEEZING
+ 16635 19s. MOVER COVER
+ 16808 19t. MOVER BUMPING INTO PEOPLE
+ 16880 19u. MOVER STARTLED, AND LOOKING BACK
+ 16972 19v. MOVER KNEELING TO WORK
+ 17118 19w. READING AND EXAMINING
+ 17144 19x. MOVER GUARD
+ 17251 19y. MOVER SETTING DOWN
+ 17325 19z. MOVER A SEAT TO RIDE
+ 17682 19a. MOVER AIMING
+ 17815 19r. RISE INTO STRIDE
+ 17850 18. BULLETS
+ 17930 20. AUDIO
+ 18330 21b. BACKDROPS
+ 18487 21c. PROPS
+ 18624 21e. SHAPES
+ 19207 21g. SOLID SHAPES
+ 19386 21f. THE CORE LIBRARY
+ 19456 24. THINGS WORKED BY HAND
+ 19938 21. UI
+ 20506 21d. SHELL
+ 21246 22. GPU LIGHTING (WebGPU)
+ 21588 23. SESSIONS
+ 22036 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 22276 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22590 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 23202 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -9122,8 +9122,10 @@ class TileMap {
     }) || { clear: true, t: 1, x: b.x, y: b.y, z: z0 + dz };
   }
   /** can a's eyes (z + eye) see b's chest (z + chest)? E.HEIGHTS gives both unless o ({ eye, target }) or the bodies' own
-   *  eye and chest say otherwise. A guard sees over a planter lower than its eyes, and down from a roof */
+   *  eye and chest say otherwise. A guard sees over a planter lower than its eyes, and down from a roof; a body hidden (inside a
+   *  wardrobe or a barrel: its hidden) it sees not */
   sight(a, b, o = {}) {
+    if (b && b.hidden) return false;   // (a body hidden inside a thing, a wardrobe, a barrel: section 19z's inside)
     const eye = o.eye !== undefined ? o.eye : a.eye !== undefined ? a.eye : HEIGHTS.eye, target = o.target !== undefined ? o.target : b.chest !== undefined ? b.chest : HEIGHTS.chest;
     return this.ray(a, b, { eye, target }).clear;
   }
@@ -16340,12 +16342,13 @@ ACTIONS.faceArm = { beats: [['up', 1]], mask: 'armL', fade: .1, out: .2, word: v
  * can observer see target? { seen, d (ground distance), angle (observer -> target), exposure: 0..1 }. The target must be
  * within range and inside the cone fov wide (radians) about the observer's facing; exposure is the share of three points on
  * it (its feet, its chest, its head) that the observer's eyes see past every top of o.map, times the target's own exposure
- * (default 1) and .6 when it crouches (it also shows lower). o: { range: 120, fov: 1.6, facing, map, eye }
+ * (default 1) and .6 when it crouches (it also shows lower). A body hidden (inside a wardrobe, a barrel: section 19z) is seen
+ * not. o: { range: 120, fov: 1.6, facing, map, eye }
  */
 const sees = (obs, tgt, o = {}) => {
   const range = o.range === undefined ? 120 : o.range, fov = o.fov === undefined ? 1.6 : o.fov, facing = o.facing === undefined ? obs.facing || 0 : o.facing;
   const dx = tgt.x - obs.x, dy = tgt.y - obs.y, d = Math.hypot(dx, dy), angle = Math.atan2(dy, dx), out = { seen: false, d, angle, exposure: 0 };
-  if (d > range + (tgt.r || 0) || (d > (obs.r || 0) && Math.abs(angDiff(facing, angle)) > fov / 2)) return out;
+  if (tgt.hidden || d > range + (tgt.r || 0) || (d > (obs.r || 0) && Math.abs(angDiff(facing, angle)) > fov / 2)) return out;   // (a body hidden inside a thing: section 19z's inside)
   const low = tgt.crouch ? .55 : 1, eye = o.eye !== undefined ? o.eye : obs.eye !== undefined ? obs.eye : HEIGHTS.eye;
   let vis = 0;
   for (const h of [3, (tgt.chest !== undefined ? tgt.chest : HEIGHTS.chest) * low, (HEIGHTS.eye + 2) * (tgt._su || 1) * low]) if (!o.map || o.map.ray(obs, tgt, { eye, target: h }).clear) vis++;
@@ -17345,6 +17348,11 @@ Object.assign(Mover.prototype, {
  *      front    true: a seat that stands on the floor (a chair, a bench, a stool), sat on from its front: walked up to,
  *               turned from and sat back onto (WALKED TO, below), and got up from with a step forward. A number: how far
  *               before the seat's point it turns (else its solid's front, as the seat faces, and the body's radius and 1.5 past that)
+ *      inside   true: a seat the body is inside of (a wardrobe, a crate, a barrel): walked up to from its front, as front's,
+ *               in with no hop, and on it hidden (hidden is true: map.sight and E.sees see it not, and its rig's state says
+ *               hidden, for the game to draw it not; a game with a door may set it false while the door stands open and true
+ *               once it is shut); out again only by its way in, its out or a step before it, never through its sides, and a
+ *               hit or an action puts it there too
  *      tuck     true: a chair at a table, on a solid it slides (PULLED OUT, below): 9 out, a chair's depth, as much as
  *               lets its seat clear the table's edge for a body to step in (more pulls it into the room for nothing). A
  *               number: how far out (by the body's size). Where it stands when first sat on is where it stands in; a
@@ -17421,6 +17429,8 @@ Object.assign(Mover.prototype, {
   _seUp(u) { return u >= 1 - 1e-9 ? 1 : u; },
   // a point of the seat's (its hands, its out) in the world
   _sePt(S, p) { return !p ? null : S.on ? E.pointOn(S.on, p) : p; },
+  // the way out of a seat it is inside of (inside): its out, else a step before it; null where there is no floor for it
+  _seExit(S) { const P = this._seAt(S), r = this.r || 5, o = this._sePt(S, S.out), d = typeof S.front === 'number' && S.front > 0 ? S.front : this._seBox(S, P)[1] + r + 1.5, q = o || [P[0] + Math.cos(P[3]) * d, P[1] + Math.sin(P[3]) * d], map = this._m && this._m._dry || this._m; return !map || map.standable(q[0], q[1], map.groundAt(q[0], q[1], r, P[2] + HEIGHTS.step), r) ? q : null; },
   // sit's own (the class's sit calls it): true when it took the seat
   _seGo(S, o) {
     if (this.moves && HOOKS.has && !HOOKS.has(this, 'seat')) return false;   // (not a move of its: section 11m)
@@ -17440,7 +17450,7 @@ Object.assign(Mover.prototype, {
     if (S.tuck && S.on) {   // (a chair at a table: walked to behind it and pulled out first, unless it is out already; then in from its side)
       if (this._tkK(S) < .5) { this._seTkN = 'pull'; if (this._seWay(S, P, this._seBox(S, P)[0] - (this.r || 5) - 1.5)) { this.seating = 'walk'; return true; } this._seTkN = null; this._tkGo(S, P); return true; }   // (behind it already: it takes its back at once)
       this._seTkN = null; if (this._tkSide(S, P)) { this.seating = 'walk'; return true; }
-    } else if (S.front && this._seWay(S, P)) { this.seating = 'walk'; return true; }   // (a seat on the floor: walked up to from its front first: _seWalk)
+    } else if ((S.front || S.inside) && this._seWay(S, P)) { this.seating = 'walk'; return true; }   // (a seat on the floor, and one it gets into: walked up to from its front first: _seWalk)
     this.vx = this.vy = this.vz = 0;
     return true;
   },
@@ -17532,11 +17542,11 @@ Object.assign(Mover.prototype, {
     if (this.seating === 'push' || this.seating === 'tuckOut') return true;
     if (S.tuck && S.on && !this.seating && this._tkK(S) < .5) { this.seating = 'tuckOut'; this._seU = 0; this._seK0 = this._tkK(S); return true; }   // (a chair at a table: out from under it first, he on it)
     const map = this._m && this._m._dry || this._m, P = this._seAt(S), r = this.r || 5, c = Math.cos(P[3]), sn = Math.sin(P[3]), on = S.on, out = this._sePt(S, S.out), Q = out ? [out] : [];
-    if (!out && S.front && !S.tuck) { const d = typeof S.front === 'number' && S.front > 0 ? S.front : this._seBox(S, P)[1] + r + 1.5; Q.push([P[0] + c * d, P[1] + sn * d]); }   // (a seat on the floor: up, and a step forward)
+    if (!out && (S.front || S.inside) && !S.tuck) { const d = typeof S.front === 'number' && S.front > 0 ? S.front : this._seBox(S, P)[1] + r + 1.5; Q.push([P[0] + c * d, P[1] + sn * d]); }   // (a seat on the floor: up, and a step forward)
     // is a spot in the seat's own solid, its feet at g? (beside a cart it stands clear of the cart: not pushed out of it as it lands; on its top only with its middle over it, not half off its edge)
     const inIt = (x, y, g) => { if (!on || g + this.h <= on.z) return false; const lx = Math.abs((x - on.x) * on.c + (y - on.y) * on.s), ly = Math.abs(-(x - on.x) * on.s + (y - on.y) * on.c); return lx < on.hx + r && ly < on.hy + r && (g < on.top - HEIGHTS.step || lx > on.hx || ly > on.hy); };
     const feet = P[2] - (S.legs === undefined ? 7 : +S.legs), low = (x, y) => (map ? map.groundAt(x, y, r, P[2] + HEIGHTS.step) : feet);
-    for (const [f, l] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {   // (to its left, its right, behind it, before it: of each the nearest spot that is clear of the seat's solid)
+    if (!S.inside) for (const [f, l] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {   // (out of a thing it is inside of by its way in alone, never through its sides: that shut, it stays in; else to its left, its right, behind it, before it: of each the nearest spot that is clear of the seat's solid)
       let d = r + 7; const ux = c * f - sn * l, uy = sn * f + c * l; while (d < r + 47 && inIt(P[0] + ux * d, P[1] + uy * d, low(P[0] + ux * d, P[1] + uy * d))) d += 2;
       Q.push([P[0] + ux * d, P[1] + uy * d]);
     }
@@ -17549,12 +17559,12 @@ Object.assign(Mover.prototype, {
       return null;
     }, G = spot(false) || spot(true);
     if (!G) return false;
-    this.seating = 'out'; this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this._seTo = G;
+    this.seating = 'out'; this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this._seTo = G; this.hidden = false;   // (out of a thing it was inside of: seen again as it steps out)
     return true;
   },
   // off the seat where it is (a hit, an action, respawn; and the end of getting off): the seat is free. up: it is
   // on the seat's top, not with its feet under it (thrown off it, it is thrown from there, and not from inside a cart)
-  _seOff(up) { this._seTkN = null; this._seTkV = null; const S = this.seated; if (up && S && !this.seating) { this.z = Math.max(this.z, this._seAt(S)[2]); this._peak = this.z; } if (S && S.rider === this) S.rider = null; this.seated = null; this.seating = null; this._seP = this._seV = this._seZ = this._seTo = this._seFrom = null; this._seL = [0, 0, 0]; this.seatStick = [0, 0]; },
+  _seOff(up) { this._seTkN = null; this._seTkV = null; this.hidden = false; const S = this.seated; if (S && S.inside && (this.seating === null || this.seating === 'in' || this.seating === 'out')) { const G = this._seExit(S); if (G) { this.x = G[0]; this.y = G[1]; up = false; } } if (up && S && !this.seating) { this.z = Math.max(this.z, this._seAt(S)[2]); this._peak = this.z; } if (S && S.rider === this) S.rider = null; this.seated = null; this.seating = null; this._seP = this._seV = this._seZ = this._seTo = this._seFrom = null; this._seL = [0, 0, 0]; this.seatStick = [0, 0]; },   // (off a thing it was inside of, by a hit or an action: from its way in, not through its sides)
   // the step on a seat (_step's; ctl: its intent or its Input): true when the seat took it
   _seStep(dt, map, ctl, view) {
     const S = this.seated;
@@ -17585,8 +17595,10 @@ Object.assign(Mover.prototype, {
     }
     if (this.seating === 'in') {   // (swinging onto it, from where it stood)
       const F = this._seFrom, u = this._seU = this._seUp(this._seU + dt / Math.max(.02, this.seatIn === undefined ? .3 * (this._mk || 1) : +this.seatIn)), e = sm(u);
-      this.x = lerp(F[0], T[0], e); this.y = lerp(F[1], T[1], e); this.z = lerp(F[2], T[2], e) + (S.front || S.tuck ? 0 : Math.sin(e * Math.PI) * 3); this.facing = lerpAng(F[3], P[3], e);   // (from before a seat on the floor, or a chair's side, it sits onto it: no hop)
+      this.x = lerp(F[0], T[0], e); this.y = lerp(F[1], T[1], e); this.z = lerp(F[2], T[2], e) + (S.front || S.tuck || S.inside ? 0 : Math.sin(e * Math.PI) * 3); this.facing = lerpAng(F[3], P[3], e);   // (from before a seat on the floor, or a chair's side, it sits onto it: no hop)
       if (u >= 1) { this.seating = null; if (S.tuck && S.on && this._tkK(S) > .02) { this.seating = 'tuckIn'; this._seU = 0; this._seK0 = this._tkK(S); } }   // (a chair at a table goes in under him)
+      /** hidden: true while it is inside a thing it sits in (a seat's inside: a wardrobe, a crate, a barrel; section 19z): map.sight sees it not, and the game draws it not */
+      if (!this.seating && S.inside) this.hidden = true;
     } else if (this.seating === 'out') {   // (stepping off it, to where it will stand)
       const F = this._seFrom, G = this._seTo, u = this._seU = this._seUp(this._seU + dt / Math.max(.02, this.seatOut === undefined ? .25 * (this._mk || 1) : +this.seatOut)), e = sm(u);
       this.x = lerp(F[0], G[0], e); this.y = lerp(F[1], G[1], e); this.z = lerp(F[2], G[2], e) + Math.sin(e * Math.PI) * 3;
@@ -17621,6 +17633,7 @@ Object.assign(Mover.prototype, {
     if (this.seating === 'walk') return {};   // (on its way to a seat's front: its own walk)
     if (this.seating === 'pull' || this.seating === 'push') { const b = this._tkBack(S), h = this._seLight() ? (this.carrySide < 0 ? 0 : 1) : -1, V = this._seTkV || [0, 0]; return Object.assign({ air: false, crouch: false, sprint: false, vx: V[0], vy: V[1], vz: 0 }, HOOKS.holds ? HOOKS.holds(extra, h === 0 ? null : b[0], h === 1 ? null : b[1]) : null); }   // (its hands on the chair's back: the free one, with a light thing in the other)
     if (this.seating === 'out') return s;
+    if (this.hidden) s.hidden = true;   // (inside it: the game draws it not)
     s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = true; if (this._seHold()) s.seatHold = this._seHold();
     if (Math.abs(L[0]) > .004) s.seatLean = L[0]; if (Math.abs(L[1]) > .004) s.seatBank = L[1]; if (Math.abs(L[2]) > .02) s.seatGive = L[2];
     if (!this.seating && S.hands && HOOKS.holds) Object.assign(s, HOOKS.holds(extra, this._sePt(S, S.hands[0]), this._sePt(S, S.hands[1])));

@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 993 Platformer; E.Platformer: hero
 - 1109 Body; E.Body: body
 - 1133 17c. Mover; E.Mover: mover
-- 1456 17d. Perception; E.Suspicion: suspicion
-- 1473 19z. Mover a seat to ride
-- 1477 Bullets; E.Bullets: shots
-- 1497 Audio; game.audio
-- 1531 Backdrops; E.Backdrop: backdrop
-- 1539 21c. Props
-- 1544 21e. Shapes
-- 1556 21g. Solid shapes
-- 1560 Things worked by hand; E.Fixture: fixture
-- 1589 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1695 21d. Shell; E.Shell: shell
-- 1724 Gpu lighting (webgpu); game.gpu
-- 1745 Sessions
-- 1755 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1790 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1796 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1805 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1457 17d. Perception; E.Suspicion: suspicion
+- 1474 19z. Mover a seat to ride
+- 1478 Bullets; E.Bullets: shots
+- 1498 Audio; game.audio
+- 1532 Backdrops; E.Backdrop: backdrop
+- 1540 21c. Props
+- 1545 21e. Shapes
+- 1557 21g. Solid shapes
+- 1561 Things worked by hand; E.Fixture: fixture
+- 1590 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1696 21d. Shell; E.Shell: shell
+- 1725 Gpu lighting (webgpu); game.gpu
+- 1746 Sessions
+- 1756 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1791 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1797 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1806 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -868,7 +868,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.setCarry(cx, cy, v)`: have one cell carry at a speed of its own: [vx, vy] ([0, 0]: not at all; null: its floor tag's again)
 - `map.setDepth(cx, cy, d)`: give one cell a depth of water of its own (0: none there; null: its floor tag's again)
 - `map.setFloor(cx, cy, tag, block)`: give a cell a floor tag ('water', 'grass', what floorTex and floorAt read), and block it (deep water, lava) or not
-- `map.sight(a, b, o = {})`: can a's eyes (z + eye) see b's chest (z + chest)? E.HEIGHTS gives both unless o ({ eye, target }) or the bodies' own eye and chest say otherwise. A guard sees over a planter lower than its eyes, and down from a roof
+- `map.sight(a, b, o = {})`: can a's eyes (z + eye) see b's chest (z + chest)? E.HEIGHTS gives both unless o ({ eye, target }) or the bodies' own eye and chest say otherwise. A guard sees over a planter lower than its eyes, and down from a roof; a body hidden (inside a wardrobe or a barrel: its hidden) it sees not
 - `map.slopeAt(x, y)`: the ground's slope at a world point: [gx, gy], its rise over run eastward and southward (1 is 45 degrees; [0, 0] on the level, on a wall's top and off a slope: section 13c)
 - `map.slopes()`: true when one of the map's wall types is a slope (section 13c: types[id].slope). Read from the types when the map is made and again whenever its cells change (set, fill): a type made a slope later counts from then
 - `map.solid(id, x, y, z = 0, o = {})`: make a shape solid in this map: map.solid(id | entry, x, y, z, o) with r.shape's placement (facing, scale, flip, params) -> the solid ({ x, y (the footprint's middle), z, top, hx, hy, c, s, shape, px, py (where it was placed), o (its placement options, a copy), moved (map.moveSolid has moved it) }; map.solids holds them; what stands on one sorts after it). A body overlapping its span in height is pushed out of its footprint; one coming down onto it lands on its top; one wholly below passes under. Register solids before the bodies' updates; drawing never sets them. sol.pushable = true lets a mover with shove push and pull it (section 17m)
@@ -1348,6 +1348,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.headHit`: headHit is 1 on that step, dying away in .2 s (section 19h)
 - `mover.heavySpeed`: It goes at heavySpeed of its walk (.55), does not run, sprint or jump, and toss() heaves it a short way ahead (section 19j)
 - `mover.heldBy`: so does the game, with thing.heldBy = null (section 17f)
+- `mover.hidden`: ... inside of (a wardrobe, a crate, a barrel): walked up to from its front, as front's, in with no hop, and on it hidden (hidden is true: map.sight and E.sees see it not, and its rig's state says hidden, for the game to draw it not (section 19z)
 - `mover.hillSlide`: past the steepest grade it can walk, the ground views' body sits down and slides (a tile map's slopes: section 13c) (section 17x)
 - `mover.hipSliding`, `mover.slideFrom`: in crouch pressed on the ground at slideFrom or faster (half way from its run to its sprint): hipSliding is true, and it goes the way it went with the speed it had (section 19l)
 - `mover.hitSides`: the ground views' body takes a hit by its weight and on the side it came from: from a flinch to a stagger to a knockdown, thrown away from the side it was hit on (section 19g)
@@ -1468,7 +1469,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `suspicion.since = 0`: seconds since it last saw or heard anything
 - `suspicion.state = 'calm'`: 'calm' | 'notice' | 'search' | 'alert'
 - `E.hears(lis, noise, map)`: how loud a noise ({ x, y, z, loud: its radius in world units, 80 }) is where listener stands: 1 at the noise, 0 at its radius and beyond, halved when a top of map stands between them (a wall muffles it)
-- `E.sees(obs, tgt, o = {})`: can observer see target? { seen, d (ground distance), angle (observer -> target), exposure: 0..1 }. The target must be within range and inside the cone fov wide (radians) about the observer's facing; exposure is the share of three points on it (its feet, its chest, its head) that the observer's eyes see past every top of o.map, times the target's own exposure (default 1) and .6 when it crouches (it also shows lower). o: { range: 120, fov: 1.6, facing, map, eye }
+- `E.sees(obs, tgt, o = {})`: can observer see target? { seen, d (ground distance), angle (observer -> target), exposure: 0..1 }. The target must be within range and inside the cone fov wide (radians) about the observer's facing; exposure is the share of three points on it (its feet, its chest, its head) that the observer's eyes see past every top of o.map, times the target's own exposure (default 1) and .6 when it crouches (it also shows lower). A body hidden (inside a wardrobe, a barrel: section 19z) is seen not. o: { range: 120, fov: 1.6, facing, map, eye }
 
 ## 19z. Mover a seat to ride
 
