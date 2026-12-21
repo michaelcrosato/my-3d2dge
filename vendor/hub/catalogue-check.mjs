@@ -59,12 +59,14 @@ export const STRIP = Object.freeze({
 });
 
 /** The hub:* tags a game may carry: this page's, then the session protocol's. checkPage flags any other; scan.mjs reads only these and the four the README adds (hub:collection, hub:engine, hub:goal, hub:howto). */
-export const CATALOGUE_TAGS = ['hub:catalogue', 'hub:type', 'hub:genre', 'hub:tags', 'hub:controls', 'hub:model', 'hub:effort', 'hub:harness', 'hub:session', 'hub:source', 'hub:series', 'hub:players', 'hub:multiplayer', 'hub:webgpu', 'hub:play-start', 'hub:dualsense', 'hub:name', 'hub:tagline'];
+export const CATALOGUE_TAGS = ['hub:catalogue', 'hub:type', 'hub:genre', 'hub:tags', 'hub:controls', 'hub:model', 'hub:effort', 'hub:harness', 'hub:session', 'hub:source', 'hub:series', 'hub:players', 'hub:multiplayer', 'hub:webgpu', 'hub:vr', 'hub:play-start', 'hub:dualsense', 'hub:name', 'hub:tagline'];
 export const SESSION_TAGS = ['hub:session-players', 'hub:session-mode', 'hub:session-goal', 'hub:session-howto', 'hub:session-minutes', 'hub:moment', 'hub:short', 'hub:medium', 'hub:long'];
 /** The card's text for one online mode of several: hub:session-goal-versus. WORD is the mode's own, or a shared world's play. */
 export const MODE_TEXT = /^hub:session-(goal|howto|minutes)-(parallel|ghost|moments|co-op|versus|other)$/;
 /** What a game does with a DualSense, beyond what every controller does (hub:dualsense, *Settings and the DualSense*). */
 export const DUALSENSE = ['light bar', 'adaptive triggers', 'haptics', 'motion', 'touchpad', 'speaker', 'microphone'];
+/** How a game tagged vr is played in the headset (hub:vr): with VR controls alone, or with a gamepad or a mouse and keyboard. */
+export const VR = ['controllers', 'gamepad'];
 /** The tags a page gives once a challenge (the session protocol, *Challenges*), and so the tags it may give many times. */
 export const REPEATED = ['hub:moment', 'hub:short', 'hub:medium', 'hub:long'];
 /** The challenges longer than a moment, each with its own tag (hub:short, hub:medium, hub:long). */
@@ -727,6 +729,14 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
     }
   }
   if (tags.has('hub:webgpu')) check(one('hub:webgpu') === 'required', () => error('hub:webgpu is "required", or left out'));
+  // How a game tagged vr is played in the headset: the wall sorts VR's games by it. Asked for since 2026-12-21, never required.
+  const vr = one('hub:vr');
+  if (tags.has('hub:vr')) {
+    check(VR.includes(vr), () => error(`hub:vr is ${quoted(vr)}: one of ${list(VR)}`));
+    check(tagList.includes('vr'), () => error('hub:vr is for a game tagged vr'));
+  } else {
+    check(!tagList.includes('vr'), () => warning('no hub:vr on a game tagged vr: controllers when VR controllers play all of it in the headset, gamepad when any of it needs a gamepad or a mouse and keyboard'));
+  }
   if (tags.has('hub:play-start')) check(one('hub:play-start') === '1', () => error('hub:play-start is "1", or left out'));
 
   // A DualSense's extras: named from the list, each once, on a game that plays fully on any controller, and reached through AIHubSettings.
