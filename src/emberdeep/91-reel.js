@@ -535,6 +535,7 @@ function REEL_dig(L0, cells) {
   const M = L0.map, W = M.w, S = L0.MKB_fl, set = new Set(cells), on = o => set.has(Math.floor(o.y / T16) * W + Math.floor(o.x / T16));
   if (S) { for (const i of cells) { if (S.own[i] !== 2) S.deep.push(i); S.own[i] = 2; S.v[i] = 9; S.vis[i] = S.wet[i] = 0; } S.band = S.band.filter(i => !set.has(i)); S.dirty = true; }
   for (const i of cells) M.setFloor(i % W, i / W | 0, 'deep', true);
+  M.floors = {};   // (the kerbs beside what is left of a channel worked out again: 51-themes.js, WLD_curbs)
   if (L0.props) L0.props = L0.props.filter(p => !on(p));
   for (const t of L0.things) if (on(t)) t.dead = true;
   for (let i = ED.foes.length - 1; i >= 0; i--) if (on(ED.foes[i])) ED.foes.splice(i, 1);

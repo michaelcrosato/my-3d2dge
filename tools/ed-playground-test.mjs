@@ -2161,7 +2161,8 @@ b = await bones(); await ev(() => { __ed.PG.tool('step'); }); await page.waitFor
 check(b.lines.some(l => /^ACTION: .*ACT 1/.test(l)), `and an action played on him is in its layer (${b.lines.join(' / ')})`);
 await until(() => !__ed.PG.acts.on, null, 'the kneel over, for the skeleton'); await standing();
 // in the sheet it is over him in each view
-await page.keyboard.press('Slash'); await page.waitForTimeout(500); const n4 = await drawnIn(400), n0 = await ev(() => new Promise(done => { let f = 0, d0 = __ed.PG.bones.drawn; (function look() { if (++f > 12) return done((__ed.PG.bones.drawn - d0) / 12); requestAnimationFrame(look); })(); }));
+await page.keyboard.press('Slash'); await page.waitForTimeout(500); let n4 = await drawnIn(400); if (n4 <= 8) n4 += await drawnIn(2000);   // (a busy machine draws few frames in 400 ms)
+const n0 = await ev(() => new Promise(done => { let f = 0, d0 = __ed.PG.bones.drawn; (function look() { if (++f > 12) return done((__ed.PG.bones.drawn - d0) / 12); requestAnimationFrame(look); })(); }));
 check(Math.abs(n0 - 4) < .5 && n4 > 8, `in the sheet his skeleton is drawn in each of the four views (${n0.toFixed(1)} a frame)`);
 await shot('17-bones-sheet');
 await page.keyboard.press('KeyX'); await page.waitForTimeout(300); b = await bones(); const nAlone = await drawnIn(300); await shot('17-bones-alone');
@@ -3017,12 +3018,12 @@ await station('pump'); const pm = await ev(() => new Promise(done => { const g =
 check(pm.prompt === 'pump' && pm.strokes >= 5 && pm.hi - pm.lo > 5, `at the pump the use key held: stroke after stroke (${pm.strokes}), his hand on the handle's end going down and up (${pm.lo.toFixed(1)} to ${pm.hi.toFixed(1)} up)`);
 // and as the audit found it: the pump is out of the house, so its water shows in every view, not only where the house shows (the view turned round)
 await station('pump'); const pw = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, v0 = g.baseView.id, y0 = g.yaw || 0, R = { wet: 0 }; const t0 = g.time; let step = 0;
-  const P = CanvasRenderingContext2D.prototype, f = P.fillRect; P.fillRect = function (...a) { if (step === 2 && (this.fillStyle === '#7ac0ec' || this.fillStyle === '#5aa0d8')) R.wet++; return f.apply(this, a); };
+  const P = g.r.ctx, f = P.fillRect; P.fillRect = function (...a) { if (step === 2 && (this.fillStyle === '#7ac0ec' || this.fillStyle === '#5aa0d8')) R.wet++; return f.apply(this, a); };
   (function look() { const t = g.time - t0;
     if (step === 0) { I.hold('right', true); if (__ed.PG.prompt === 'pump') { I.hold('right', false); I.hold('interact', true); step = 1; } }
     else if (step === 1 && m.operating) { g.setView('iso'); g.rotateView(180 - (g.yaw || 0)); step = 2; R.t2 = t; }
     else if (step === 2 && t > R.t2 + .8) { R.on = m.operating === __ed.PG.ground('cottage').pump; step = 3; }
-    if (step === 3 || t > 6) { P.fillRect = f; I.hold('right', false); I.hold('interact', false); g.setView(v0); g.rotateView(y0 - (g.yaw || 0)); if (step !== 3) R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+    if (step === 3 || t > 6) { delete P.fillRect; I.hold('right', false); I.hold('interact', false); g.setView(v0); g.rotateView(y0 - (g.yaw || 0)); if (step !== 3) R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
 check(!pw.timeout && pw.on && pw.wet > 0, `pumping with the view turned round (iso, 180): its water still runs from the spout (${JSON.stringify(pw)})`);
 // E3: the door between the hall and the bedroom: a crack, the rest of its way, shut behind him; crouched at it shut, an ear to it
 await station('sneak'); const sk = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, F = __ed.PG.ground('cottage').inner, R = { seen: [] }; g.setView('topdown'); const t0 = g.time; let step = 0;

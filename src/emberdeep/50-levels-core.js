@@ -368,7 +368,7 @@ function buildLevel(rec) {
   L0.start = { x: (sx + .5) * T16, y: (sy + .5) * T16 }; L0.exit = { x: (ex + .5) * T16, y: (ey + .5) * T16, open: !rec.boss };
   L0.runes.push({ x: L0.start.x, y: L0.start.y, r: 30 }, { x: L0.exit.x, y: L0.exit.y, r: 26 });
   const floorTag = G0.tags.slice();
-  L0.map = new E.TileMap({ w: G0.w, h: G0.h, tile: T16, cells: G0.cells, types, floorTex: (x, y, tag) => th.floor(L0, x, y, tag) });
+  L0.map = new E.TileMap({ w: G0.w, h: G0.h, tile: T16, cells: G0.cells, types, chunks: true, floorTex: (x, y, tag) => th.floor(L0, x, y, tag) });
   L0.map.floorTags = floorTag; L0.map.blocked = new Uint8Array(G0.w * G0.h);
   L0.map.floorTags.forEach((t, i) => { if (t === 'pit' || t === 'deep') L0.map.blocked[i] = 1; });
   deepCutaway(L0.map);

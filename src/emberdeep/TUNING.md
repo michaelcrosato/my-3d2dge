@@ -320,7 +320,10 @@ fight at that depth, far enough that the hero who has been there stays ahead.
 What a split screen costs (DESIGN.md, "The split screen"; `node tools/ed-party-test.mjs --perf`, v0.158.1's tree with Part I,
 15 s each): a phone on its side (844 x 390 at three pixels to one, 507 x 234 game pixels), its canvas drawn by a desktop's
 graphics card, its processor slowed, every hero the autopilot's, the automatic quality on. Update and draw of a frame, the
-middle one, and its share of one hero's alone; the machine was at other work, so read the shares, not the milliseconds:
+middle one, and its share of one hero's alone; the machine was at other work, so read the shares, not the milliseconds.
+**These tables are from before a frame was drawn in memory** (the engine's section 4b, 2026-12-21). Since then, slowed 4 times
+(6 s each, a quiet machine): the boss of depth 5 takes 17 ms with one hero (55 fps), 28 in 2 views (34), 42 in 3 (23), 52 in 4 (19) and 26
+with 4 on one screen (37); the eighth wave 29 (33), 53 (18), 66 (15), 89 (11) and 53 (19):
 
 | Where, and the processor | One hero | 2 views | 3 views | 4 views | 4 on one screen (zoom .75) |
 |---|---|---|---|---|---|

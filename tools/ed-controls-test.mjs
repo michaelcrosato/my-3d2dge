@@ -41,6 +41,7 @@ async function key(p, code) {
 	await p.waitForTimeout(80);
 }
 async function canvasButton(p, label, touch = false) {
+	await p.waitForTimeout(100);   // (the screen as a person sees it: as a window over the title closes, its rows are drawn where they are now a frame later)
 	await p.waitForFunction(
 		(label) => window.__ed.UI.hot.some((h) => h.label === label),
 		label,

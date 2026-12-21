@@ -370,22 +370,26 @@ def('archetypes', 'crawler', { name: TX('monster.crawler.name'), tags: ['beast',
  * areas, novas, waves and beams, fire hits and burning units ignite the cell; flame runs along connected webs and
  * sets alight every monster standing in it.
  * ============================================================================= */
-/** re-rasterize a few floor cells into the current view's baked floor (a copy of the TileMap's own bake, per cell) */
+/** re-rasterize a few floor cells into the current view's baked floor (a copy of the TileMap's own bake, per cell): into each of its squares
+ *  they lie over (the map bakes them as the camera comes: chunks), one not baked yet being painted as it is by then */
 function BST_repaint(map, cells) {
   if (!map || !map.floors || !cells.length) return;
   const view = game.view, key = view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale, f = map.floors[key];
   for (const k in map.floors) if (k !== key) delete map.floors[k];   // other views re-bake when next shown
   if (!f || !view.inv) return;
-  const T = map.T, g = f.cv.getContext('2d'), gi = f.info ? f.info.getContext('2d') : null, W = f.cv.width, Hh = f.cv.height;
+  const T = map.T, squares = f.chunks ? [...f.chunks.values()] : [{ cv: f.cv, info: f.info, x: 0, y: 0 }];
   for (const [cx, cy] of cells) {
     if (map.cell(cx, cy) !== 0) continue;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const [x, y] of [[cx * T, cy * T], [cx * T + T, cy * T], [cx * T, cy * T + T], [cx * T + T, cy * T + T]]) { const s = view.p(x, y, 0); x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); y0 = Math.min(y0, s[1]); y1 = Math.max(y1, s[1]); }
-    const X0 = clamp(Math.floor(x0 - f.x0) - 1, 0, W - 1), Y0 = clamp(Math.floor(y0 - f.y0) - 1, 0, Hh - 1), X1 = clamp(Math.ceil(x1 - f.x0) + 1, 0, W - 1), Y1 = clamp(Math.ceil(y1 - f.y0) + 1, 0, Hh - 1), w = X1 - X0 + 1, h = Y1 - Y0 + 1;
+    for (const q of squares) {
+    const W = q.cv.width, Hh = q.cv.height, fx = f.x0 + q.x, fy = f.y0 + q.y; if (x1 < fx - 1 || y1 < fy - 1 || x0 > fx + W || y0 > fy + Hh) continue;
+    const g = q.cv.getContext('2d'), gi = q.info ? q.info.getContext('2d') : null;
+    const X0 = clamp(Math.floor(x0 - fx) - 1, 0, W - 1), Y0 = clamp(Math.floor(y0 - fy) - 1, 0, Hh - 1), X1 = clamp(Math.ceil(x1 - fx) + 1, 0, W - 1), Y1 = clamp(Math.ceil(y1 - fy) + 1, 0, Hh - 1), w = X1 - X0 + 1, h = Y1 - Y0 + 1;
     if (w < 1 || h < 1) continue;
     const img = g.getImageData(X0, Y0, w, h), d = img.data, ii = gi && gi.getImageData(X0, Y0, w, h), id = ii && ii.data, tag = map.floorTags ? map.floorTags[cy * map.w + cx] : null;
     for (let py = 0; py < h; py++) for (let pxx = 0; pxx < w; pxx++) {
-      const q = view.toGround(X0 + pxx + f.x0 + .5, Y0 + py + f.y0 + .5), gx = q[0], gy = q[1];
+      const at = view.toGround(X0 + pxx + fx + .5, Y0 + py + fy + .5), gx = at[0], gy = at[1];
       if (Math.floor(gx / T) !== cx || Math.floor(gy / T) !== cy) continue;
       let c = map.floorTex(gx, gy, tag); if (!c) continue;
       if (map.ao) {   // the same contact shadow the TileMap bakes along wall feet
@@ -398,6 +402,7 @@ function BST_repaint(map, cells) {
       if (id) { id[k] = 0; id[k + 1] = 40; id[k + 2] = Math.round(clamp(c[3] || 0, 0, 1) * 255); id[k + 3] = 255; }
     }
     g.putImageData(img, X0, Y0); if (ii) gi.putImageData(ii, X0, Y0);
+    }
   }
 }
 /** webs drawn as real silk: radial spokes and a spiral round the nearest web centre, thin and pale over a hazed floor.

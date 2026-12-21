@@ -5,7 +5,7 @@
  * ============================================================================= */
 let gpu = null;
 function setupGPU(map) {
-  if (!gpu) { gpu = game.enableGPU({ map, ambient: [.15, .14, .24], wrap: .5, bands: 6 }); gpu.enabled = OPT.gpu !== false; }
+  if (!gpu) { gpu = game.enableGPU({ map, ambient: [.15, .14, .24], wrap: .5, bands: 6, enabled: OPT.gpu !== false }); }   // (it starts up when it is first switched on)
   gpu.map = map;
 }
 /* ---------- save / load ---------- */
@@ -292,7 +292,7 @@ const titleScene = {
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
     for (const [px0, py0] of [[6, 5], [22, 5], [6, 17], [22, 17]]) for (let k = 0; k < 4; k++) cells[(py0 + (k >> 1)) * w + px0 + (k & 1)] = 2;
     const L0 = { kind: 'title', rec, depth: 0, name: rec.name, theme: REG.themes.crypt, hue: 0, w, h: hh, cells, tags: new Array(w * hh).fill(null), rooms: [{ x: 1, y: 1, w: w - 2, h: hh - 2, cx: w / 2, cy: hh / 2 }], things: [], props: [], torches: [], runes: [{ x: w * 8, y: hh * 8, r: 54 }], mechs: [], seen: new Uint8Array(w * hh), npcs: [] };
-    L0.pal = CRYPT; L0.map = new E.TileMap({ w, h: hh, tile: T16, cells, types: REG.themes.crypt.walls, floorTex: (x, y, tag) => cryptFloor(L0, x, y, tag, CRYPT) }); L0.flow = new E.FlowField(L0.map);
+    L0.pal = CRYPT; L0.map = new E.TileMap({ w, h: hh, tile: T16, cells, types: REG.themes.crypt.walls, chunks: true, floorTex: (x, y, tag) => cryptFloor(L0, x, y, tag, CRYPT) }); L0.flow = new E.FlowField(L0.map);
     for (const [x, y] of [[10, 8], [20, 8], [10, 16], [20, 16]]) L0.torches.push({ x: x * T16, y: y * T16, t: Math.random() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true });
     L0.start = { x: w * 8, y: hh * 8 };   // the centre of the rune circle
     enterWorld(L0); L.ambient = .1;
@@ -580,7 +580,7 @@ const provingScene = {
     for (let py = 7; py < hh - 4; py += 10) for (let pxx = 7; pxx < w - 4; pxx += 10) { if (Math.abs(pxx + 1 - w / 2) < 6 && Math.abs(py + 1 - hh / 2) < 5) continue; for (let k = 0; k < 4; k++) cells[(py + (k >> 1)) * w + pxx + (k & 1)] = 2; }
     for (let i = 0; i < 16; i++) { const x = 3 + Math.floor(R() * (w - 8)), y = 3 + Math.floor(R() * (hh - 8)), hz = R() < .5; if (Math.abs(x - w / 2) < 7 && Math.abs(y - hh / 2) < 6) continue; for (let k = 0; k < 3; k++) { const cx = x + (hz ? k : 0), cy = y + (hz ? 0 : k); if (cells[cy * w + cx] === 0) cells[cy * w + cx] = 3; } }
     const L0 = { kind: 'proving', rec, depth: ED.depth, name: rec.name, theme: REG.themes.crypt, hue: 0, w, h: hh, cells, tags: new Array(w * hh).fill(null), rooms: [{ x: 2, y: 2, w: w - 4, h: hh - 4, cx: w / 2, cy: hh / 2 }], things: [], props: [], torches: [], runes: [{ x: w * 8, y: hh * 8, r: 54 }], mechs: [], seen: new Uint8Array(w * hh).fill(1), t: 0 };
-    L0.pal = CRYPT; L0.map = new E.TileMap({ w, h: hh, tile: T16, cells, types: REG.themes.crypt.walls, floorTex: (x, y, tag) => cryptFloor(L0, x, y, tag, CRYPT) }); L0.flow = new E.FlowField(L0.map);
+    L0.pal = CRYPT; L0.map = new E.TileMap({ w, h: hh, tile: T16, cells, types: REG.themes.crypt.walls, chunks: true, floorTex: (x, y, tag) => cryptFloor(L0, x, y, tag, CRYPT) }); L0.flow = new E.FlowField(L0.map);
     L0.randomFloor = (Rr, o) => randomFloor(L0, Rr, o);
     for (let ty = 4; ty < hh - 3; ty += 6) for (let tx = 4; tx < w - 3; tx += 7) { if (Math.hypot(tx - w / 2, ty - hh / 2) < 5 || R() < .5 || cells[ty * w + tx]) continue; L0.torches.push({ x: (tx + .5) * T16, y: (ty + .5) * T16, t: R() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true }); }
     L0.start = { x: w * 8, y: hh * 8 + 40 };
