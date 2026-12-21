@@ -265,3 +265,13 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   rounding over it, as a flight on a floor at no round height is); a flight one cell wide is no beam, so a lively body
   holds no arms out on it. Station: the cottage hall's flight up to a landing (`#playground/yard/<hero>/new/stairs`).
   Checks: `tools/moves/mover-stairs.mjs`, and part 27.
+- **B1, the chair at a table**: [pull request 496](https://github.com/michaelcrosato/my-3d2dge/pull/496). The seat's
+  `tuck` (true: 9 out; or how far): a chair at a table is walked to behind it, its back taken in both hands as he steps
+  back and it slides out (seating `pull`), stepped into from its side with no hop, and it goes in under him (`tuckIn`),
+  he on it facing the table; getting up is the same backward (`tuckOut`, `out`, `push`), and with the stick held as he
+  steps off he goes at once and it stays out. Decided: 9 out, a chair's depth, the least that lets him step in (half
+  his height pulled it into the room for nothing); where it stands in is read from where its solid stands, so a game
+  puts it back with `map.moveSolid`; one that is out already is not pulled again; with a light thing in one hand the
+  free hand takes the back; a hit throws him off and leaves the chair where it is. Station: the cottage kitchen's table,
+  both chairs (`#playground/yard/<hero>/new/table`; the meal at the same table now pulls its chair out too). Checks:
+  `tools/moves/mover-chair-table.mjs`, and part 27.

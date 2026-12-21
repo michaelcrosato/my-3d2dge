@@ -1034,7 +1034,7 @@ const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, l
   // the range
   aim: 4, cart: 3, horse: 3, boat: 3, seat: 1,
   // the cottage
-  meal: 2, hands: 3, chair: 2, stairs: 2
+  meal: 2, table: 2, hands: 3, chair: 2, stairs: 2
   // (the south side's end)
   },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
@@ -2417,7 +2417,8 @@ const RIDES = [
 ];
 let rides = [], marks = [], rack = null, basket = null, aimed = null, hitAll = 0;
 const rideOf = S => rides.find(R => R.seat === S), onRide = () => mover && mover.seated ? rideOf(mover.seated) || null : null;
-const sitsOn = S => mover.seated === S && mover.seating !== 'walk';   // (on a seat, or getting on or off it: not on his way to a seat on the floor)
+const onWay = () => mover.seating === 'walk' || mover.seating === 'pull' || mover.seating === 'push';   // (on his way to a seat, pulling a chair out or pushing it in: on his feet, not on it)
+const sitsOn = S => mover.seated === S && !onWay();   // (on a seat, or getting on or off it, or it going in or out under him)
 /** may a ride stand there, turned so? On the ground where it is level and free, and nobody in its way; on the water where all of it is afloat */
 function rideFits(R, x, y, a) {
   const s = R.sol, c = Math.cos(a - Math.PI / 2), n = Math.sin(a - Math.PI / 2);
@@ -2593,6 +2594,7 @@ let cs = null;   // the cottage as it stands: its chairs (seats), the meal (when
 function cottageBack(id) {
   if (!id || id === 'hands') { cs.door.set(0); for (const g of cs.gear) Object.assign(g, { x: g.home[0], y: g.home[1], z: 0, vx: 0, vy: 0, vz: 0, thrown: null, heldBy: null }); }
   if (!id || id === 'meal') { cs.t = 0; cs.n = 0; }
+  if (!id || id === 'meal' || id === 'table') for (const S of cs.seats) if (S.rider !== mover) map.moveSolid(S.on, S.home[0], S.home[1]);   // (the table's chairs in again)
 }
 /** the chair he sits on at the table, or null */
 const atTable = () => (cs && mover && cs.seats.includes(mover.seated) ? mover.seated : null);
@@ -2614,7 +2616,7 @@ Object.assign(GROUNDS.cottage, {
     const [tx, ty] = CM.table; map.solid('table', tx, ty, 0);
     const F = map.stairs(...CM.stairs, 0, { facing: -Math.PI / 2, n: 6 }); map.solid('pgLanding', ...CM.landing, 0, { params: { h: F.top } });   // the flight up to the landing, as high as its last step
     // the two chairs, one at each end, each facing the table (a solid faces the way its shape's own y goes, and so does who sits on it: section 19z)
-    cs = { seats: [[tx - 19, 0], [tx + 19, Math.PI]].map(([x, a]) => { const sol = map.solid('chair', x, ty, 0, { facing: a }); return E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, out: [12, 0], reach: 17 }); }), t: 0, n: 0 };
+    cs = { seats: [[tx - 19, 0], [tx + 19, Math.PI]].map(([x, a]) => { const sol = map.solid('chair', x, ty, 0, { facing: a }); return Object.assign(E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, out: [12, 0], reach: 17, tuck: true }), { home: [x, ty] }); }), t: 0, n: 0 };   // (B1: chairs at a table, pulled out by their backs, and in under him)
     for (const S of cs.seats) useHow.set(S, { kind: 'seat', range: 22, id: () => (sitsOn(S) ? 'get_up' : 'sit_table'), word: () => (sitsOn(S) ? 'get_up' : null) });
     const free = cs.chair = E.seat({ on: map.solid('chair', ...CM.chair, 0, { facing: Math.PI / 2 }), at: [0, 0, 8.5], legs: 8.5, front: true, reach: 17 });   // the chair standing free in the bedroom, facing south: sat on from its front
     useHow.set(free, { kind: 'seat', range: 22, id: () => (sitsOn(free) ? 'get_up' : 'sit_chair'), word: () => (sitsOn(free) ? 'get_up' : null) });
@@ -2626,7 +2628,7 @@ Object.assign(GROUNDS.cottage, {
   reset(id) { cottageBack(id); cs.want = null; },
   step(dt, I) {
     for (const S of [...cs.seats, cs.chair]) if (S.rider && S.rider !== mover) S.rider = null;   // (a body the yard has put away sits on nothing)
-    if (onChair() && !person(yrig) && (!mover.seating || mover.seating === 'walk') && !mover.stand()) mover.respawn();   // (another hero, and no person's body: he gets up, or goes no further on his way to it)
+    if (onChair() && !person(yrig) && (!mover.seating || mover.seating === 'walk' || mover.seating === 'pull') && !mover.stand()) mover.respawn();   // (another hero, and no person's body: he gets up, or goes no further on his way to it)
     if (cs.open !== null) { if (Math.hypot(mover.x - cs.door.solid.px, mover.y - cs.door.solid.py) > 40) cs.door.set(cs.open); cs.open = null; }   // (back from the game version, where it stood open: as it was left, but with him by it)
     if (cs.door.user && cs.door.user !== mover) cs.door.user = null;
     for (const g of cs.gear) if (g.heldBy && g.heldBy !== mover) { g.heldBy = null; g.thrown = null; }
@@ -2665,7 +2667,7 @@ Object.assign(GROUNDS.cottage, {
     return true;
   },
   state: () => (onChair() ? { sheathe: true } : null),                    // (both hands at the meal, or in his lap: the sword is at his hip)
-  bias(r) { const S = PS.version === 'new' && onChair(); if (!S || mover.seating === 'walk') return 0; const own = r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); return Math.max(0, r.view.order(S.on.px, S.on.py, 0) + .006 - own); },   // (he sits in the chair: drawn over it, as a rider over his ride)
+  bias(r) { const S = PS.version === 'new' && onChair(); if (!S || onWay()) return 0; const own = r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); return Math.max(0, r.view.order(S.on.px, S.on.py, 0) + .006 - own); },   // (he sits in the chair: drawn over it, as a rider over his ride)
   words() { flag(!!atTable() && !mover.seating, 'meal', W('now.meal')); flag(cs.chair === mover.seated && !mover.seating, 'chair', W('now.sitting')); },
   still() { if (cs.open === null) { cs.open = cs.door.to; cs.door.set(1); } },   // (as in the game, where his hands open no door, it stands open)
   goods: () => cs.gear,
@@ -2695,7 +2697,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
   [C(58.5), C(46.5), 34, 'aim', 6.5 * T], [C(72), C(53.5), 44, 'cart'], [C(60.5), C(50.6), 46, 'horse'], [C(77), 48 * T - 9, 34, 'boat'], [C(71), C(46), 25, 'seat', 3.2 * T],   // (the rides' four go with their rides: the range's step)
   // the cottage
   [C(17), BACK.r0 * T, 44, 'cottage', T],
-  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
+  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [CM.table[0] - 28, CM.table[1] - 4, 36, 'table', 3 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
   // (the south side's end)
 ];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
@@ -2719,6 +2721,7 @@ const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the 
   aim: [C(62.6), 48 * T, 12, -Math.PI / 2], cart: [C(72), C(55.8), 0, -Math.PI / 2], horse: [C(60.5), C(53), 0, -Math.PI / 2], boat: [C(77), C(50), 0, -Math.PI / 2], seat: [C(71.5), C(48), 0, -Math.PI / 2],   // (on the bank, the marks before him; and a few steps south of each ride, facing it)
   // the cottage
   meal: [CM.table[0] + 47, CM.table[1], 0, Math.PI],   // (two steps east of the table's east chair, facing it)
+  table: [CM.table[0] - 44, CM.table[1], 0, 0],   // (a step behind the table's west chair, facing it and the table: a step nearer, he pulls it out and sits)
   hands: [C(17.5), C(65.5), 0, Math.PI / 2],   // (in the hall, the front door before him, the jug to his left and the sack to his right)
   chair: [CM.chair[0] + 10, CM.chair[1] - 26, 0, Math.PI / 2],   // (behind the bedroom's chair and to its side, facing it: he goes round it to sit)
   stairs: [C(19.5), 67 * T, 0, -Math.PI / 2]   // (in the hall a step before the flight's foot, facing up it; the jug behind him)

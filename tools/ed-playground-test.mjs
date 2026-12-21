@@ -129,7 +129,8 @@
 //      the door's prompt is still a push and his shoulder opens it as he walks into it, turned to it; with the jug he sits at the table and keeps
 //      it; and a house's door, with the jug in his hand, is offered and opened too. A3, the bedroom's chair standing free: asked from behind it he
 //      walks round its side to its front, never through it, turns and sits facing as it faces; the use key gets him up with a step forward.
-//      A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
+//      B1, the chair at the table: pulled out by its back, stepped into, and in under him; up again the same backward; the stick held, it
+//      stays out. A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
 //      beam, and the game's hero put beside the flight
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
@@ -2874,6 +2875,20 @@ const walk = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.
     if ((m.seated && !m.seating && g.time - t0 > .2) || g.time - t0 > 4) { R.seated = !!m.seated && !m.seating; R.facing = m.facing; R.at = [m.x - c.x, m.y - c.y]; return done(R); } requestAnimationFrame(look); })(); }));
 check(walk.walked && walk.round && walk.inside === 0 && walk.seated && Math.abs(Math.sin(walk.facing - Math.PI / 2)) < .01, `he walks round its side to its front, never through it, turns and sits facing as it faces (${walk.inside} steps inside, at ${walk.at.map(v => v.toFixed(1)).join(', ')})`);
 await tap('interact'); check(await until(() => !__ed.PG.inYard.mover.seated, null, 'up from the chair') && await ev(() => { const m = __ed.PG.inYard.mover, c = __ed.PG.ground('cottage').chair; return m.y > c.y + 8; }), 'the use key gets him up, with a step forward');
+// B1: the chair at a table
+await station('table'); await put(await ev(() => __ed.PG.ground('cottage').seats[0].home[0] - 16), await ev(() => __ed.PG.ground('cottage').seats[0].home[1]), 0, 0); await until(() => __ed.PG.prompt === 'sit_table', null, 'the table chair\'s prompt from behind it');
+const pull = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, S = __ed.PG.ground('cottage').seats[0], home = [S.on.px, S.on.py], R = { seen: [], hands: 0, out: 0 }; g.input.tap('interact'); const t0 = g.time;
+  (function look() { const k = String(m.seating); if (k !== R.seen[R.seen.length - 1]) R.seen.push(k); if (m.seating === 'pull') { const s = m.rigState({ frame: true }); if (s.handL > .5 && s.handR > .5) R.hands++; } R.out = Math.max(R.out, Math.hypot(S.on.px - home[0], S.on.py - home[1]));
+    if ((m.seated && !m.seating && g.time - t0 > .3) || g.time - t0 > 6) { R.sat = !!m.seated && !m.seating; R.back = Math.hypot(S.on.px - home[0], S.on.py - home[1]); R.facing = m.facing; return done(R); } requestAnimationFrame(look); })(); }));
+check(pull.sat && pull.seen.includes('pull') && pull.seen.includes('tuckIn') && pull.hands > 5 && pull.out > 8 && pull.back < .01 && Math.cos(pull.facing) > .99, `behind the chair at the table the use key: he pulls it out by its back (both hands on it ${pull.hands} frames, ${pull.out.toFixed(1)} out), steps in, sits, and it goes back in under him, facing the table (${pull.seen.join(' ')})`);
+await page.waitForTimeout(300); const up = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, S = __ed.PG.ground('cottage').seats[0], home = [S.on.px, S.on.py], R = { seen: [] }; g.input.tap('interact'); const t0 = g.time;
+  (function look() { const k = String(m.seating); if (k !== R.seen[R.seen.length - 1]) R.seen.push(k); if ((!m.seated && g.time - t0 > .3) || g.time - t0 > 5) { R.free = !m.seated; R.back = Math.hypot(S.on.px - home[0], S.on.py - home[1]); return done(R); } requestAnimationFrame(look); })(); }));
+check(up.free && up.seen.join(' ').includes('tuckOut out push') && up.back < .01, `the use key again: the chair out with him, up, and pushed in (${up.seen.join(' ')}, the chair ${up.back.toFixed(1)} from where it stood)`);
+await station('table'); await put(await ev(() => __ed.PG.ground('cottage').seats[0].home[0] - 16), await ev(() => __ed.PG.ground('cottage').seats[0].home[1]), 0, 0); await until(() => __ed.PG.prompt === 'sit_table', null, 'the prompt again'); await tap('interact'); await seatedAt(); await page.waitForTimeout(300);
+const left = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, S = __ed.PG.ground('cottage').seats[0], home = [S.on.px, S.on.py]; I.tap('interact'); const t0 = g.time; let held = false;
+  (function look() { if (m.seating === 'out' && !held) { held = true; I.hold('down', true); } if ((!m.seated && g.time - t0 > .3) || g.time - t0 > 5) { I.hold('down', false); return done({ free: !m.seated, out: Math.hypot(S.on.px - home[0], S.on.py - home[1]) }); } requestAnimationFrame(look); })(); }));
+check(left.free && left.out > 8, `with the stick held as he gets up he goes at once, and the chair stays out (${left.out.toFixed(1)} out)`);
+await ev(() => __ed.PG.spot('table')); await page.waitForTimeout(200); check(await ev(() => { const S = __ed.PG.ground('cottage').seats[0]; return Math.hypot(S.on.px - S.home[0], S.on.py - S.home[1]) < .01; }), 'the station\'s reset, in the same page, puts the chair in again');
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);
