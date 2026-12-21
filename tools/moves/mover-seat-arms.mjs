@@ -82,7 +82,9 @@ console.log('3. after it');
   check('a figure alone, its state seated, shows a point played on it (rig.play)', !!P && out > F.o.armUpper + F.o.armLower * .6 && dist(F.J.handR, lapF) > 5, `the hand ${f2(out)} ahead of its shoulder`);
   const G = new E.Humanoid({ seed: 7 }); for (let i = 0; i < 60; i++) G.update(DT, st); const legsG = LEGS.map(k => G.J[k].slice()); G.play('point'); let legG = 0; for (let i = 0; i < 70; i++) { G.update(DT, st); legG = Math.max(legG, ...LEGS.map((k, j) => dist(G.J[k], legsG[j]))); }
   check('and its hips, knees and feet stay the seat\'s', legG < .05, `${f2(legG)} at most`);
-  const R = rider(null); R.m.play('read'); R.step(30); R.m.sit(bench()); R.step(120); const sh = R.rig.J.shC, hl = R.rig.J.handL;
+  const R = rider(null); R.m.play('read'); R.step(30); const pts = () => ['shC', 'head', 'handL', 'elbowL'].map(k => R.rig.J[k].slice()); let jump = 0, was = pts(), long = 0; R.m.sit(bench());
+  for (let i = 0; i < 120; i++) { R.step(); const now = pts(); jump = Math.max(jump, ...now.map((p, j) => dist(p, was[j]))); long = Math.max(long, dist(R.rig.J.shC, R.rig.J.hipC)); was = now; } const sh = R.rig.J.shC, hl = R.rig.J.handL;
+  check('sitting down mid-read nothing leaps and the trunk keeps its length: the book goes down with the seat', jump < 1.5 && long < R.rig.o.torso + 1, `${f2(jump)} a step at most, the trunk ${f2(long)} at most`);
   check('a book opened standing and sat down with is read from the seat: before the seated chest, the head down', !!R.m.seated && !!R.m.does('read') && hl[0] > sh[0] + 3 && hl[2] < sh[2] && sh[2] - R.rig.J.hipC[2] < R.rig.o.torso + .5 && (R.rig.headPitch || 0) < -.3, `hands ${f2(hl[0] - sh[0])} ahead and ${f2(sh[2] - hl[2])} under the shoulders`);
   const wasFrame = E.style.frame; E.style.frame = false;
   const C = rider(bench()); C.m.play('shrug'); C.step(60); let cut = 0, prev = C.rig.J.handL.slice(); C.m.play('no'); for (let i = 0; i < 60; i++) { C.step(); cut = Math.max(cut, dist(C.rig.J.handL, prev)); prev = C.rig.J.handL.slice(); }
