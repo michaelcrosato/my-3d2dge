@@ -2964,6 +2964,17 @@ await hold('KeyA', 300); check(await ev(() => !__ed.PG.inYard.mover.leaning), 't
 await ev(() => __ed.PG.spot('gestures')); await page.waitForTimeout(400);
 const greet = await ev(() => { const P = __ed.PG, m = P.inYard.mover, out = {}; for (const n of ['wave', 'nod', 'beckon', 'bow']) { P.gesture(n); __ed.game.advance(1 / 60); out[n] = !!m.does(n) && P.inYard.gesture === n; for (let i = 0; i < 150; i++) __ed.game.advance(1 / 60); } return out; });
 check(Object.values(greet).every(Boolean), `on the wheel of gestures the greetings: a wave, a nod, a beckon and a bow, each played on his body (${Object.entries(greet).map(([k, v]) => k + ' ' + v).join(', ')})`);
+// D2: a knock at the front door from the garden: three raps of his fist and a step back; then the use key opens it
+await station('knock'); await ev(() => __ed.PG.ground('cottage').door.set(0));
+const kn = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, D = __ed.PG.ground('cottage').door, R = { beats: [], said: null }; g.setView('topdown'); const t0 = g.time; let step = 0, y0 = 0;
+  (function look() { const t = g.time - t0, a = m.action && m.action.name === 'rap' ? m.action.beat : null; if (a && a !== R.beats[R.beats.length - 1]) R.beats.push(a); if (__ed.PG.said && !R.said) R.said = __ed.PG.said;
+    if (step === 0) { I.hold('up', true); if (__ed.PG.prompt === 'knock') { I.hold('up', false); I.tap('interact'); step = 1; } }
+    else if (step === 1 && R.beats.includes('rap1') && !y0) y0 = m.y;
+    else if (step === 1 && R.beats.includes('back') && !m.action && t > .8) { R.back = m.y - y0; R.door = D.at; step = 3; }
+    else if (step === 3) { I.hold('up', true); const p = __ed.PG.prompt; if (p) { I.hold('up', false); R.next = p; I.tap('interact'); step = 2; } }
+    else if (step === 2 && t > 1.2 && (D.at > .5 || t > 5)) { R.open = D.at; return done(R); }
+    if (t > 7) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(kn.beats.join() === 'reach,rap1,rap2,rap3,back' && kn.back > 3 && kn.door < .05 && kn.next !== 'knock' && kn.open > .5, `at the shut front door from the garden the use key: three raps and a step back (${(kn.back || 0).toFixed(1)}), the door still shut; a step to it again, and the key opens it (${kn.beats.join(' ')})`);
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);

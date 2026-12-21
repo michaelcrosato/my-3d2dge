@@ -1037,7 +1037,7 @@ const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, l
   // the range
   aim: 4, cart: 3, horse: 3, boat: 3, seat: 1,
   // the cottage
-  meal: 2, table: 2, drawers: 2, cupboard: 2, shelf: 2, candle: 2, hearth: 2, counter: 2, lean: 2, hands: 3, chair: 2, curtains: 2, blind: 2, stairs: 2
+  meal: 2, table: 2, drawers: 2, cupboard: 2, shelf: 2, candle: 2, hearth: 2, counter: 2, lean: 2, knock: 2, hands: 3, chair: 2, curtains: 2, blind: 2, stairs: 2
   // (the south side's end)
   },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
@@ -2589,6 +2589,7 @@ function ballDraw(g, x, y, k) { x = Math.round(x); y = Math.round(y); E.px.disc(
 // The kitchen's table has a candle on it, and its back wall a hearth (B6): each lit and put out by his hand, to the wick or down to the logs
 // In the bedroom's front corner (C2) a sideboard and a post: he leans, his forearms on the sideboard's top, or a shoulder against the post
 // Along the kitchen's front wall a counter (C1): he works at it standing, square to it, his hands kneading dough on its top
+// The front door, from the garden (D2): shut, the use key knocks, three raps and a step back to wait; nobody comes, and the key then opens it
 // On the bedroom's back wall (B4) two windows: curtains, parted wide by both hands at his shoulders and drawn together; a blind, pulled down
 // by its hem with one hand over his head, and let up
 // In the hall a flight of stairs climbs north along its east side to a landing against the back wall (A4: the core library's stairs, map.stairs, a
@@ -2608,7 +2609,8 @@ E.SHAPES.pgLoaf = { mats: { b: '#c8904a noise' }, parts: [['ball', 'b', [0, 0, .
 let cs = null;   // the cottage as it stands: its chairs (seats), the meal (when the next bite comes, how many there have been), its front door, what is to carry (gear), and the door as it was left while the game version stood it open (open)
 /** the cottage's things back as they were: those of a station (its reset point), or all */
 function cottageBack(id) {
-  if (!id || id === 'hands') { cs.door.set(0); for (const g of cs.gear) Object.assign(g, { x: g.home[0], y: g.home[1], z: 0, vx: 0, vy: 0, vz: 0, thrown: null, heldBy: null }); }
+  cs.knocked = false;
+  if (!id || id === 'hands' || id === 'knock') { cs.door.set(0); for (const g of cs.gear) Object.assign(g, { x: g.home[0], y: g.home[1], z: 0, vx: 0, vy: 0, vz: 0, thrown: null, heldBy: null }); }
   if (!id || id === 'meal') { cs.t = 0; cs.n = 0; }
   { const k = cs.k; k.job = null; k.hand = null; k.want = null; if (!id || ['drawers', 'cupboard', 'shelf'].includes(id)) { k.next = 0; for (const F of [...k.chest, k.leaf, k.leaf2]) F.set(0); } }   // (put at any station, what he had from the kitchen is back in it)
   if (!id || id === 'counter') cs.dough = 0;
@@ -2616,6 +2618,8 @@ function cottageBack(id) {
   if (!id || id === 'curtains') cs.curtains.set(0); if (!id || id === 'blind') cs.blind.set(0);
   if (!id || id === 'meal' || id === 'table') for (const S of cs.seats) if (S.rider !== mover) map.moveSolid(S.on, S.home[0], S.home[1]);   // (the table's chairs in again)
 }
+/** at the front door from the garden, shut and not knocked at yet: the use key knocks (D2), and then opens it */
+const knockFirst = () => cs.door.to < .5 && cs.door.at < .05 && mover.y > cs.door.solid.py + 2 && !cs.knocked && person(yrig) && !mover.holding;
 /** where he stands to part the curtains: before their middle (they are worked only from there) */
 const curtainsAt = () => E.pointOn(cs.curtains.solid, [0, 11, 0]);
 /** the chair he sits on at the table, or null */
@@ -2692,7 +2696,7 @@ Object.assign(GROUNDS.cottage, {
     const free = cs.chair = E.seat({ on: map.solid('chair', ...CM.chair, 0, { facing: Math.PI / 2 }), at: [0, 0, 8.5], legs: 8.5, front: true, reach: 17 });   // the chair standing free in the bedroom, facing south: sat on from its front
     useHow.set(free, { kind: 'seat', range: 22, id: () => (sitsOn(free) ? 'get_up' : 'sit_chair'), word: () => (sitsOn(free) ? 'get_up' : null) });
     const door = cs.door = map.fixture('door', ...CM.door); cs.open = null;   // the front door: pushed open from the hall, pulled from the garden
-    useHow.set(door, { kind: 'fixture', range: 21, id: () => (doorPulls(door) ? 'pull_' : 'push_') + (door.to > .5 ? 'shut' : 'open') });
+    useHow.set(door, { kind: 'fixture', range: 21, id: () => (knockFirst() ? 'knock' : (doorPulls(door) ? 'pull_' : 'push_') + (door.to > .5 ? 'shut' : 'open')) });   // (D2: from the garden, shut, a knock first)
     const k = cs.k = { job: null, next: 0, hand: null };   // the kitchen's back wall (B2, B3): the chest's three drawers, the cupboard, the high shelf; job: what his hands are about; hand: what he has from them
     k.chest = [map.fixture('drawers', ...CM.chest, 0, { facing: Math.PI / 2 })]; for (const n of [1, 2]) k.chest.push(new E.Fixture(k.chest[0].solid, { map, drawer: n }));
     k.body = map.solid('cupboardBody', ...CM.cupboard, 0, { facing: Math.PI / 2 }); k.leaf = map.fixture('cupboard', CM.cupboard[0] - 8, CM.cupboard[1] + 4, 0, { facing: Math.PI / 2 }); k.leaf2 = map.fixture('cupboard', CM.cupboard[0] + 8, CM.cupboard[1] + 4, 0, { facing: Math.PI / 2, flip: true });
@@ -2720,11 +2724,12 @@ Object.assign(GROUNDS.cottage, {
     if (onChair() && !person(yrig) && (!mover.seating || mover.seating === 'walk' || mover.seating === 'pull') && !mover.stand()) mover.respawn();   // (another hero, and no person's body: he gets up, or goes no further on his way to it)
     if (cs.open !== null) { if (Math.hypot(mover.x - cs.door.solid.px, mover.y - cs.door.solid.py) > 40) cs.door.set(cs.open); cs.open = null; }   // (back from the game version, where it stood open: as it was left, but with him by it)
     if (cs.door.user && cs.door.user !== mover) cs.door.user = null;
+    if (cs.knocked && (cs.door.at > .5 || Math.hypot(mover.x - cs.door.solid.px, mover.y - cs.door.solid.py) > 48)) cs.knocked = false;   // (knocked: until it is opened, or he walks off)
     for (const g of cs.gear) if (g.heldBy && g.heldBy !== mover) { g.heldBy = null; g.thrown = null; }
     if (cs.want) {                                                        // the step or two to the door or a thing he was told to take, from a little too far off; the stick, pushed anew, takes him elsewhere
       const w = cs.want, q = w.t, dx = q.x - mover.x, dy = q.y - mover.y, d = Math.hypot(dx, dy) || 1, pushed = Math.hypot(...I.move()) > .5; w.time -= dt;
       if (!mover.onGround || mover.action || d > 30 || w.time <= 0 || (pushed && !w.stick)) cs.want = null;
-      else if (q.kind === 'fixture' ? q.within(mover) : false) { cs.want = null; mover.operate(q); }   // (the door, a window's, the candle, the hearth)
+      else if (q.kind === 'fixture' ? q.within(mover) : false) { cs.want = null; if (q === cs.door && knockFirst()) GROUNDS.cottage.use(q); else mover.operate(q); }   // (at the front door from the garden: the knock)   // (the door, a window's, the candle, the hearth)
       else if (q.kind !== 'fixture' && mover.take(q)) { cs.want = null; sfx('pickup'); }
       else { const g = w.to || [q.x, q.y], gx = g[0] - mover.x, gy = g[1] - mover.y, e = Math.hypot(gx, gy) || 1; mover.vx = gx / e * 55; mover.vy = gy / e * 55; } }   // (to: a spot of its own to stand at, the curtains' middle)
     kitchenStep(dt, I);                                                   // (the chest, the cupboard and the shelf: before his body, as the door)
@@ -2759,6 +2764,7 @@ Object.assign(GROUNDS.cottage, {
     if (!full) for (const g of cs.gear) if (!g.heldBy) out.push(g);
   },
   use(t) {
+    if (t === cs.door && knockFirst()) { if (mover.rap(t, { on: { rap1: () => sfx('bump'), rap2: () => sfx('bump'), rap3: () => sfx('bump'), back: () => { cs.knocked = true; say(W('say.nobody_home')); } } })) blade.cancel(); else cs.want = { t, time: .5, stick: pushed() }; return true; }   // (D2: three raps and a step back; then the key opens it)
     if (t === cs.door) { if (mover.operating === t) return true; if (t.within(mover)) mover.operate(t); else cs.want = { t, time: .5, stick: pushed() }; return true; }   // (a step or two nearer first, as the house's)
     if (cs.gear.includes(t)) { if (mover.take(t)) sfx('pickup'); else cs.want = { t, time: .5, stick: pushed() }; return true; }
     if (t === cs.k.chest[0] || t === cs.k.leaf || t === cs.k.shelf) { kitchenUse(t); return true; }
@@ -2805,7 +2811,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
   [C(58.5), C(46.5), 34, 'aim', 6.5 * T], [C(72), C(53.5), 44, 'cart'], [C(60.5), C(50.6), 46, 'horse'], [C(77), 48 * T - 9, 34, 'boat'], [C(71), C(46), 25, 'seat', 3.2 * T],   // (the rides' four go with their rides: the range's step)
   // the cottage
   [C(17), BACK.r0 * T, 44, 'cottage', T],
-  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [CM.table[0] - 28, CM.table[1] - 4, 36, 'table', 3 * T], [CM.chest[0], CM.chest[1] + 10, 40, 'drawers', 3 * T], [CM.cupboard[0], CM.cupboard[1] + 10, 44, 'cupboard', 3 * T], [CM.shelf[0], CM.shelf[1] + 8, 50, 'shelf', 3 * T], [CM.table[0], CM.table[1] + 12, 30, 'candle', 3 * T], [CM.hearth[0], CM.hearth[1] + 9, 30, 'hearth', 3 * T], [CM.counter[0], CM.counter[1] - 6, 34, 'counter', 3 * T], [CM.sideboard[0] + 20, CM.sideboard[1] - 8, 40, 'lean', 3.5 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [CM.curtains[0], CM.curtains[1] + 8, 46, 'curtains', 3 * T], [CM.blind[0], CM.blind[1] + 8, 46, 'blind', 3 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
+  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [CM.table[0] - 28, CM.table[1] - 4, 36, 'table', 3 * T], [CM.chest[0], CM.chest[1] + 10, 40, 'drawers', 3 * T], [CM.cupboard[0], CM.cupboard[1] + 10, 44, 'cupboard', 3 * T], [CM.shelf[0], CM.shelf[1] + 8, 50, 'shelf', 3 * T], [CM.table[0], CM.table[1] + 12, 30, 'candle', 3 * T], [CM.hearth[0], CM.hearth[1] + 9, 30, 'hearth', 3 * T], [CM.counter[0], CM.counter[1] - 6, 34, 'counter', 3 * T], [CM.sideboard[0] + 20, CM.sideboard[1] - 8, 40, 'lean', 3.5 * T], [CM.door[0] + 8, CM.door[1] + 22, 40, 'knock', 3 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [CM.curtains[0], CM.curtains[1] + 8, 46, 'curtains', 3 * T], [CM.blind[0], CM.blind[1] + 8, 46, 'blind', 3 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
   // (the south side's end)
 ];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
@@ -2836,7 +2842,8 @@ const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the 
   candle: [CM.table[0], CM.table[1] + 34, 0, -Math.PI / 2],   // (south of the table, facing it and the candle on it)
   hearth: [CM.hearth[0], CM.hearth[1] + 29, 0, -Math.PI / 2],   // (two steps before the hearth, facing it)
   counter: [CM.counter[0], CM.counter[1] - 30, 0, Math.PI / 2],   // (two steps before the counter, facing it)
-  lean: [CM.sideboard[0] + 22, CM.sideboard[1] - 30, 0, Math.PI / 2],   // (between the sideboard and the post, facing the front wall)
+  lean: [CM.sideboard[0] + 22, CM.sideboard[1] - 30, 0, Math.PI / 2],
+  knock: [CM.door[0] + 8, CM.door[1] + 34, 0, -Math.PI / 2],   // (in the garden before the front door, facing it)   // (between the sideboard and the post, facing the front wall)
   curtains: [CM.curtains[0], 64 * T, 0, -Math.PI / 2],   // (two steps before the curtained window, facing it)
   blind: [CM.blind[0], 64 * T, 0, -Math.PI / 2],   // (two steps before the window with the blind, facing it)   // (a step behind the table's west chair, facing it and the table: a step nearer, he pulls it out and sits)
   hands: [C(17.5), C(65.5), 0, Math.PI / 2],   // (in the hall, the front door before him, the jug to his left and the sack to his right)

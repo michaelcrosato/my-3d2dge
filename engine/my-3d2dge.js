@@ -7000,6 +7000,8 @@ HOOKS.clock = function (dt, s, speed) {
  *      accept    both hands out to meet it, and drawn in to the belly with it
  *    Their rank is 'work': a gesture gives way to them, and a move or a hit takes their place. The arms go where the head
  *    looks (a pose's aim), so two who look at one another reach toward one another: lookAt in each one's state.
+ *    Paying at a stall is two of these: E.handOver(hero, seller, { pass: pay }) for the coin, then E.handOver(seller,
+ *    hero, { pass: take }) for the goods; no move of its own.
  *    BOTH AT ONCE
  *      E.handOver(giver, taker, { pass() { lantern.owner = taker; } })
  *    plays give on one and receive on the other (bodies or figures: whatever has play) and calls pass at the moment the
@@ -11104,6 +11106,19 @@ const _corner = (x, y, X, Y, A, B, R) => {
 };
 // the engine's own (E.ACTIONS: section 11c)
 Object.assign(ACTIONS, {
+  /** a knock on a door (hero.rap: section 24's A KNOCK): the hand to its face, two or three raps, a step back to wait. o.at: the point on its face; o.out: the way
+   *  out from it, toward him; o.raps */
+  rap: {
+    beats: [['reach', .2], ['rap1', .15], ['rap2', .15], ['rap3', .15], ['back', .32]], cancel: ['back'],
+    contacts: [{ limb: 'hand', on: ['rap1', 'rap2', 'rap3'], at(A) { const q = A.o.at, w = A.o.out, k = A.beat && A.beat.startsWith('rap') ? 1.4 * (1 - Math.sin(Math.min(1, A._bu * 1.6) * Math.PI)) : 1.4; return q && w ? [q[0] + w[0] * k, q[1] + w[1] * k, q[2]] : null; } }],   // (the fist on its face at each rap, and off it between)
+    setup(A) { if (!A.o.at) throw new Error('E.Action("rap") needs { at }: hero.rap(door) gives it'); if ((A.o.raps | 0) === 2) { A.beats = A.beats.map(b => b[0] === 'rap3' ? [b[0], 0] : b); if (A.o.on && A.o.on.rap3) { A.o.on = Object.assign({}, A.o.on); delete A.o.on.rap3; } } A.facing = Math.atan2(A.o.at[1] - A.start.y, A.o.at[0] - A.start.x); },   // (two raps: the third beat no time, and no word of it)
+    at(A, b, u) {
+      const w = A.o.out || [0, 0], map = A.o.map, r = A.body.r || 5;
+      if (A._rpD === undefined) { const D = 6 * (A.body._su || 1); A._rpD = D; if (map) for (let s = 1; s <= 6; s++) if (!map.standable(A.start.x + w[0] * D * s / 6, A.start.y + w[1] * D * s / 6, A.start.z, r, HEIGHTS.step, A.body.h || 0)) { A._rpD = D * (s - 1) / 6; break; } }   // (the step back, as far as there is floor for it)
+      const d = b === 'back' ? A._rpD * easeW(u) : 0, x = A.start.x + w[0] * d, y = A.start.y + w[1] * d, z = map ? map.groundAt(x, y, r, A.start.z + HEIGHTS.step) : A.start.z;
+      return { x, y, z, state: { facing: A.facing } };   // (it stands to the door, and steps back from it to wait)
+    }
+  },
   /** onto a ledge (o.to: a map.ledge result): reach and hang below the edge, pull up, stand. reverse: climb down from it to o.from */
   climbUp: {
     beats: [['hang', .28], ['pull', .42], ['stand', .2]], cancel: ['hang'], rise: 'stand', legs: true, framed: true,
@@ -11617,6 +11632,19 @@ class Mover extends Body {
     let side = H ? (this.carrySide < 0 ? 1 : -1) : o.side || (p ? E.nearHand(this, p) : 1);   // (with a light thing in one hand, the other)
     const held = this.seated && this._seHold ? this._seHold() : 0; if (held & (side < 0 ? 1 : 2)) { if (H || (held & (side < 0 ? 2 : 1))) return null; side = -side; }   // (on a seat that holds that hand, the other; both held, none)
     return this.play('reach', Object.assign({ at }, o, { side }));
+  }
+  /** knock on a door (section 24's A KNOCK): two or three raps with the fist on its face, the side he stands at, and a step back to wait. thing: a door's
+   *  E.Fixture, or a point of the world, [x, y, z]; o: { raps: 2 or 3 (3), side: the hand, on: { rap1, rap2, rap3, back: (A) => ... } }, each rap's moment
+   *  (the sound is the game's). Returns the E.Action, or null when something has the body or its hands, or it is not before the thing. On a low
+   *  gate the raps land on its top rail; the step back goes as far as there is floor for it */
+  rap(thing, o = {}) {
+    if (!thing || this.action || this.holding || !this.onGround || this.stun > 0 || this.downed || (this._opFree && !this._opFree()) || (this.moves && HOOKS.has && !HOOKS.has(this, 'operate'))) return null;   // (a thing in its hands: a knock would drop it; knocked, or its body another move's: none)
+    const F = thing.solid ? thing : null; let p, n;   // (the point on its face, the side he is at, at his chest; and the way out from it)
+    if (F) { const k = F._k(), along = Math.min(9, ((typeof F.hand === 'function' ? F.hand(0) : F.hand) || [9])[0] * .62), tall = F.solid.top !== undefined ? F.solid.top - F.solid.z : 1e9, z = Math.max(2, Math.min(18 * (this._su || 1), tall - 2.5)) / k, face = F._from(this)[1] < 0 ? -1 : 1, mid = E.pointOn(F.solid, [along, 0, z]); p = E.pointOn(F.solid, [along, face * (F.off || 1.4), z]); n = [p[0] - mid[0], p[1] - mid[1]]; }
+    else { p = thing; n = [this.x - p[0], this.y - p[1]]; }
+    if (Math.hypot(p[0] - this.x, p[1] - this.y) > 16 * (this._su || 1)) return null;   // (before it: no further than a knock reaches)
+    const nl = Math.hypot(n[0], n[1]) || 1;
+    return this.play('rap', Object.assign({ map: this._m }, o, { at: p, out: [n[0] / nl, n[1] / nl], side: o.side || E.nearHand(this, p) }));
   }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
@@ -18347,6 +18375,9 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *                a shoulder: barged and worked are true for that step, by is who, and he is through and never slowed, his shoulder turned in (the rig's bump:
  *                section 19t). One that opens toward him alone stops him as a wall does, and so does a locked one. Given nobody, no door is burst
  *      slid, lifted  he stands, his hand on its pull as it goes; a hatch with both hands. What stands in a slider's way is moved by it, as by any solid
+ *    A KNOCK  hero.rap(door, o): two or three raps with the fist on the face of the door he stands at (o.raps: 2 or 3), his hand on it at each rap
+ *      and off it between, and a step back to wait: an action that has the body (rap: section 17b), .97 s, its moments rap1, rap2, rap3 and back,
+ *      for the game's sounds and its answer (o.on). A point of the world in place of a door raps there. null when he is not before it
  *    A FIXTURE'S STATE  at: where its part is, 0 to 1, and to: where it is going; on: past the half of its way. worked: true for the step after a hand began to work
  *      it (a click, a creak: the game's); changed: true on the step on changed (open the gate); refused: true for the step after a hand tried it locked; barged: true
  *      for the step a shoulder burst a door; swung: the way a door stands open, 1 toward its front, -1 away (o.swung, with at: 1, places one open). locked: the
