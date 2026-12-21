@@ -19,6 +19,9 @@
 //  10. a seat that moves: the way goes with it, and he swings onto it from just before it
 //  11. what he has on the way: a light thing in his hand rides at his hand, not at his lap; a doing the seat can't show
 //      (of the whole body) is let go of when the sit is asked, and he walks; beside it with his side shut, round its back
+//  12. from as far off as the use button offers it (E.Use on its own numbers): pressed on the prompt's first step at a
+//      run, from four sides, he goes to it and sits, at half the size and at twice it too; from the same way off a seat
+//      with no front is too far; and across a gap he stops at the edge of it, never over it
 // Usage: node tools/moves/mover-seat-front.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -176,9 +179,32 @@ console.log('11. what he has on the way');
 {
   const rows = Array.from({ length: 30 }, (_, r) => r === 13 ? '.'.repeat(13) + '#' + '.'.repeat(26) : '.'.repeat(40));   // (a wall cell shutting the corner before the chair on its east side)
   let n = 0, inside = 0; for (const at of [[210, 196], [211, 200], [213, 200]]) { const R = room({}, rows), o = sitFrom(R, at, 480); if (o.m.seated && !o.m.seating) n++; inside += o.inside; }
+  { const map = new E.TileMap({ rows: Array.from({ length: 30 }, (_, y) => '.'.repeat(11) + (y === 10 ? '#' : '.') + '.'.repeat(28)), legend: { '#': 1 }, types: { 1: { h: 40 } } }), sol = map.solid('chair', 200, 200, 0, { facing: PI / 2 }), seat = E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, front: true }), m = new E.Mover({ x: 198, y: 172, r: 5, facing: PI / 2 }); m.update(DT, map, {});
+    const on = m.sit(seat); for (let i = 0; i < 700 && !(m.seated && !m.seating); i++) m.update(DT, map, {});
+    check('from behind it, a wall where he would go aside on the nearer side: round the other', on && !!m.seated && !m.seating, `${m.seated ? 'seated' : 'gave up'} at ${f1(m.x)}, ${f1(m.y)}`); }
   check('beside it, the corner before him shut: round its back to the other side, never through it', n === 3 && inside === 0, `${n} of 3, ${inside} steps inside`);
 }
 
+console.log('12. from as far off as the use button offers it');
+{
+  const game = { input: { clock: 0, hit: false, pressed() { return this.hit; }, label: () => 'E' } }, got = [];
+  for (const [o, size] of [[{ front: true }], [{ front: true }, .5], [{ front: true }, 2], [{ tuck: true }], [{}]]) for (const [dx, dy] of [[0, 90], [90, 0], [0, -90], [-90, 0]]) {
+    const map = new E.TileMap({ rows: Array(30).fill('.'.repeat(40)) }), sol = map.solid('chair', 240, 240, 0, { facing: PI / 2 }), seat = E.seat(Object.assign({ on: sol, at: [0, 0, 8.5], legs: 8.5 }, o)), m = new E.Mover(Object.assign({ x: 240 + dx, y: 240 + dy, r: 5 * (size || 1), facing: Math.atan2(-dy, -dx) }, size ? { size } : null)), use = new E.Use(game);
+    let off = 0, took = null; const go = { move: [-dx / 90, -dy / 90], sprint: true };
+    for (let i = 0; i < 400 && took === null; i++) { game.input.hit = false; use.update(DT, m, [seat]); if (use.thing) { game.input.hit = true; const hit = use.update(DT, m, [seat]); off = Math.hypot(m.x - seat.x, m.y - seat.y); took = !!hit && m.sit(hit); } m.update(DT, map, took === null ? go : {}); }
+    for (let i = 0; i < 480 && took && !(m.seated && !m.seating); i++) m.update(DT, map, {});
+    got.push([o.front || o.tuck ? 1 : 0, took, !!m.seated && !m.seating, off]);
+  }
+  const W = got.filter(g => g[0]), H = got.filter(g => !g[0]);
+  check('pressed on the prompt\'s first step at a sprint, he goes to a seat he walks to and sits, from every side', W.length === 16 && W.every(g => g[1] && g[2]) && W.some(g => g[3] > 22), `${W.filter(g => g[1] && g[2]).length} of ${W.length}, from up to ${f1(Math.max(...W.map(g => g[3])))} off`);
+  { const map = new E.TileMap({ rows: Array.from({ length: 30 }, (_, y) => (y === 14 ? '.' : '#').repeat(40)), legend: { '#': 1 }, types: { 1: { h: 60 } } }), sol = map.solid('chair', 240, 216, 60, { facing: 0 }), seat = E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, front: true }), m = new E.Mover({ x: 240, y: 247, z: 60, r: 5, facing: 0 }); m.update(DT, map, {});
+    const on = m.sit(seat); let low = 1e9; for (let i = 0; i < 480; i++) { m.update(DT, map, {}); low = Math.min(low, m.z); }
+    check('a gap between them: he stops at its edge, and never goes over it', on && low > 59 && !m.seated && m.onGround, `lowest ${f1(low)}, at ${f1(m.x)}, ${f1(m.y)}`); }
+  { const map = new E.TileMap({ rows: Array(30).fill('.'.repeat(40)) }), sol = map.solid('chair', 260, 240, 0, { facing: 0 }), seat = E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, front: true }), m = new E.Mover({ x: 90, y: 236, r: 5, facing: 0, accel: 260 }); let on = false;
+    for (let i = 0; i < 400 && !on; i++) { m.update(DT, map, { move: [1, 0], sprint: true }); if (m.x > 212) on = m.sit(seat); } for (let i = 0; i < 700 && !(m.seated && !m.seating); i++) m.update(DT, map, {});
+    check('from behind it at a full sprint, he runs on, turns, and still goes round to it', on && !!m.seated && !m.seating, `${m.seated ? 'seated' : 'gave up'} at ${f1(m.x)}, ${f1(m.y)}`); }
+  check('from as far off a seat he swings onto is out of his reach still', H.every(g => g[1] === false) && Math.min(...H.map(g => g[3])) > 21, `from ${f1(Math.min(...H.map(g => g[3])))}`);
+}
 if (warns.length) check('the engine said nothing in the console', false, warns.slice(0, 3).join(' | '));
 console.log(problems.length ? `\n${problems.length} failed` : '\nall passed');
 process.exit(problems.length ? 1 : 0);
