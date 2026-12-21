@@ -2641,7 +2641,7 @@ function wardStep(dt) {
   const j = Wd.job; if (!j) return; if (!person(yrig) && j.phase !== 'close') { Wd.job = null; return; }
   if (j.phase === 'in' && mover.operating !== Wd.leaf) { if (Wd.leaf.at > .9 && Wd.leaf2.at > .9) { j.phase = 'go'; j.t = 1.2; } else if (Wd.leaf.to < .5) Wd.job = null; return; }   // (its hand off it, the leaf still swinging: wait for it)
   if (j.phase === 'go') {   // (the leaf open: a step to before its middle, then in, backward)
-    const q = E.pointOn(Wd.body, [0, 12.5, 0]), dx = q[0] - mover.x, dy = q[1] - mover.y, d = Math.hypot(dx, dy), st = game.input.move(); j.t -= dt;
+    const q = E.pointOn(Wd.body, [0, 12.5, 0]), dx = q[0] - mover.x, dy = q[1] - mover.y, d = Math.hypot(dx, dy), st = hs.stick || [0, 0]; j.t -= dt;
     if (Math.hypot(st[0], st[1]) > .5) { const g = game.view.screenDirToGround(st[0], st[1]); if (g[0] * dx + g[1] * dy < 0) { Wd.leaf.work({ to: 0 }); Wd.job = null; return; } }   // (the stick away from it: he goes no further, and the door swings to)
     if (d < 1.6 || j.t <= 0) { if (mover.sit(Wd.seat)) j.phase = 'shut'; else Wd.job = null; } else { mover.vx = dx / d * 45; mover.vy = dy / d * 45; } return; }
   if (j.phase === 'shut' && mover.seated === Wd.seat && !mover.seating) { Wd.leaf.work({ to: 0 }); Wd.job = null; say(W('say.hidden')); return; }
