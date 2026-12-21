@@ -1034,7 +1034,7 @@ const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, l
   // the range
   aim: 4, cart: 3, horse: 3, boat: 3, seat: 1,
   // the cottage
-  meal: 2, hands: 3
+  meal: 2, hands: 3, chair: 2
   // (the south side's end)
   },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
@@ -2413,10 +2413,11 @@ const RIDES = [
   { id: 'cart', high: 44, shape: 'pgCart', home: [C(72), C(53.5), 0], at: [0, -2.6, 16.5], legs: 8, hands: [[5, 4.6, 20.6], [-5, 4.6, 20.6]], range: 23, go: 78, fast: 128, acc: 85, brake: 190, turn: 2.1, spin: .16, back: 30, parts: [['pgCartStove', [0, -1]], ['pgCartBar', [0, 1]]], now: 'driving' },
   { id: 'horse', high: 46, shape: 'pgHorse', home: [C(60.5), C(50.6), 0], at: [0, -1.2, 21], legs: 12.5, astride: true, hands: [[1.8, 5.6, 25], [-1.8, 5.6, 25]], range: 23, go: 96, fast: 176, acc: 170, brake: 230, turn: 3.1, spin: 1, back: 0, parts: [['pgHorseHead', [0, 1]]], now: 'riding' },
   { id: 'boat', high: 34, shape: 'pgBoat', home: [C(77), 48 * T - 9, 0], at: [0, 2.2, 6.4], facing: Math.PI, legs: 5, hands: [[0, 0, 0], [0, 0, 0]], range: 24, go: 46, fast: 66, acc: 60, brake: 26, turn: 1.15, spin: .55, back: 0, water: true, parts: [['pgBoatL', [1, 0]], ['pgBoatR', [-1, 0]], ['pgBoatBow', [0, 1]], ['pgBoatStern', [0, -1]]], now: 'rowing' },
-  { id: 'seat', high: 25, shape: 'pgSettle', home: [C(71), C(46), 0], at: [0, 1.6, 5.4], legs: 5.4, range: 24, out: [0, 13], still: true, parts: [['pgSettleBack', [0, -1]]], now: 'sitting' }
+  { id: 'seat', high: 25, shape: 'pgSettle', home: [C(71), C(46), 0], at: [0, 1.6, 5.4], legs: 5.4, range: 24, out: [0, 13], still: true, front: true, parts: [['pgSettleBack', [0, -1]]], now: 'sitting' }
 ];
 let rides = [], marks = [], rack = null, basket = null, aimed = null, hitAll = 0;
 const rideOf = S => rides.find(R => R.seat === S), onRide = () => mover && mover.seated ? rideOf(mover.seated) || null : null;
+const sitsOn = S => mover.seated === S && mover.seating !== 'walk';   // (on a seat, or getting on or off it: not on his way to a seat on the floor)
 /** may a ride stand there, turned so? On the ground where it is level and free, and nobody in its way; on the water where all of it is afloat */
 function rideFits(R, x, y, a) {
   const s = R.sol, c = Math.cos(a - Math.PI / 2), n = Math.sin(a - Math.PI / 2);
@@ -2482,7 +2483,7 @@ const rideHome = R => { Object.assign(R, { x: R.home[0], y: R.home[1], a: R.home
 /** the way the pieces of a ride are drawn while he sits on it: r.shape's bias that puts one just over him, or just under. Its solid is the yard's to
  *  draw, with everything that is solid; his own bias, over that, is rideBias's (the yard's draw asks it with the bench's) */
 const rideOrder = (r, R) => Math.max(r.view.order(R.sol.px, R.sol.py, 0) + .006, r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)));
-const rideBias = r => { const R = PS.version === 'new' && onRide(); return R ? rideOrder(r, R) - r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)) : 0; };
+const rideBias = r => { const R = PS.version === 'new' && mover.seating !== 'walk' && onRide(); return R ? rideOrder(r, R) - r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)) : 0; };
 // a point of a thing standing on the ground as its shape is drawn (a steep view draws shapes from a lower angle: yardDraw's atShape says the same)
 const shapeAt = (r, bx, by, bz = 0) => { const o = r.w(bx, by, bz), v = r.view.pitchDeg >= 70 ? E.charView(r.view) : r.view; return p => { const q = v.p(p[0] - bx, p[1] - by, p[2] - bz); return [Math.round(o[0] + q[0]), Math.round(o[1] + q[1])]; }; };
 /** the legs of a rider astride: the one on the far side of the horse is behind it, and he is drawn over it, whole. So for a view that sees the horse from a side that leg
@@ -2504,8 +2505,8 @@ Object.assign(GROUNDS.range, {
     for (const c of [65, 79]) map.solid('pgBale', C(c), C(52), 0, { facing: c > 70 ? 2 : 1.2 });   // two bales to ride round
     marks = MARKS.map(m => { map.solid('pgMark' + m.mid, m.x, m.y, 0); return { x: m.x, y: m.y, z: m.mid - 2, h: 4, r: m.r, mid: m.mid, hits: 0, shake: 0, down: false }; }); aimed = null; hitAll = 0; aimThings();
     rides = RIDES.map(K => { const R = Object.assign({}, K), sol = R.sol = map.solid(K.shape, K.home[0], K.home[1], 0, { facing: K.home[2], hides: false, bias: .0001 });   // (a bias: sorted whole, for its rider and its parts go by the one point: rideOrder)
-      R.seat = E.seat({ on: sol, at: K.at, legs: K.legs, facing: K.facing || 0, astride: !!K.astride, hands: K.hands, out: K.out, reach: K.range }); R.sign = YARD_SIGNS.find(s => s[3] === K.id); rideHome(R);
-      useHow.set(R.seat, { kind: 'seat', range: K.range, id: () => mover.seated === R.seat ? (K.still ? 'get_up' : 'get_off') : K.id, word: () => mover.seated === R.seat ? (K.still ? 'get_up' : 'get_off') : null }); return R; });
+      R.seat = E.seat({ on: sol, at: K.at, legs: K.legs, facing: K.facing || 0, astride: !!K.astride, hands: K.hands, out: K.out, reach: K.range, front: !!K.front }); R.sign = YARD_SIGNS.find(s => s[3] === K.id); rideHome(R);
+      useHow.set(R.seat, { kind: 'seat', range: K.range, id: () => sitsOn(R.seat) ? (K.still ? 'get_up' : 'get_off') : K.id, word: () => sitsOn(R.seat) ? (K.still ? 'get_up' : 'get_off') : null }); return R; });
   },
   reset(id) { const R = rides.find(R => R.id === id); if (R) rideHome(R); else if (id === 'aim') { aimed = null; for (const m of marks) m.down = false; } },
   step(dt, I) {
@@ -2515,7 +2516,7 @@ Object.assign(GROUNDS.range, {
       if (!R.still) { rideStep(R, dt, I); ridePut(R); }
       R.sign[0] = R.x; R.sign[1] = R.y; R.sign[2] = mover.seated === R.seat ? -400 : R.high;   // (its sign goes with it, and is put away while he sits on it: he is at its station, and reads its line)
     }
-    const R = onRide(); if (R && !person(yrig) && !mover.seating && !mover.stand()) mover.respawn();   // (another hero, and no person's body: he gets off)
+    const R = onRide(); if (R && !person(yrig) && (!mover.seating || mover.seating === 'walk') && !mover.stand()) mover.respawn();   // (another hero, and no person's body: he gets off, or goes no further on his way to it)
     for (const m of marks) m.shake = Math.max(0, m.shake - dt);
   },
   held() { const R = onRide(); return R && mover.seating !== 'out' ? R.seat : null; },
@@ -2523,7 +2524,7 @@ Object.assign(GROUNDS.range, {
   use(t) {
     if (t === rack || t === basket) { setReady(t === rack ? 'bow' : 'ball'); sfx('pickup'); mover.facing = Math.atan2(t.y - mover.y, t.x - mover.x); return true; }
     const R = rideOf(t); if (!R) return false;
-    if (mover.seated === t) { if (!mover.stand()) { say(W('say.no_shore')); sfx('bump'); } }
+    if (mover.seated === t) { if (sitsOn(t) && !mover.stand()) { say(W('say.no_shore')); sfx('bump'); } }   // (on his way to it, a press lets him go on)
     else if (mover.sit(t)) { gest = null; blade.cancel(); sfx('pickup'); }
     else { say(W('say.too_high')); sfx('bump'); }                      // (half his size, the saddle is over his head)
     return true;
@@ -2552,7 +2553,7 @@ Object.assign(GROUNDS.range, {
     rideLegs(r);
     for (const R of rides) {
       if (!r.visible(R.x, R.y, 0, 60, 60, 70)) continue;
-      const own = r.view.order(R.sol.px, R.sol.py, 0), on = PS.version === 'new' && onRide() === R, at = on ? rideOrder(r, R) : own + .004, c = Math.cos(R.a - Math.PI / 2), n = Math.sin(R.a - Math.PI / 2), l = Math.hypot(r.view.fx, r.view.fy) || 1, S = shapeAt(r, R.x, R.y);
+      const own = r.view.order(R.sol.px, R.sol.py, 0), on = PS.version === 'new' && mover.seating !== 'walk' && onRide() === R, at = on ? rideOrder(r, R) : own + .004, c = Math.cos(R.a - Math.PI / 2), n = Math.sin(R.a - Math.PI / 2), l = Math.hypot(r.view.fx, r.view.fy) || 1, S = shapeAt(r, R.x, R.y);
       for (const [id, [x, y]] of R.parts) { const k = ((x * c - y * n) * r.view.fx + (x * n + y * c) * r.view.fy) / l; r.shape(id, R.x, R.y, 0, { facing: R.a, hides: false, shadow: false, bias: at - own + (k > .15 ? .002 + k * .001 : -.002 + k * .001), params: id === 'pgHorseHead' ? R.p : id === 'pgCartBar' ? { t: R.bar } : undefined }); }
       if (R.id === 'horse' && on && !mover.seating) for (const h of ['L', 'R']) r.queue(R.x, R.y, 0, g => { const a = (R.g === 'gallop' ? 48 : 33) * Math.PI / 180, b = a + 88 * Math.PI / 180, p = S(E.pointOn(R.sol, [h === 'L' ? 2 : -2, 6.6 + 13.4 * Math.sin(a) + 5.5 * Math.sin(b), 15.6 + hoofUp(R.g, R.u) + 13.4 * Math.cos(a) + 5.5 * Math.cos(b)])), q = S(yrig.hand(h)); E.px.line(g, p[0], p[1], q[0], q[1], '#2a1a14'); }, { bias: at - own + .004 });   // (the reins)
       if (R.id === 'boat') for (const i of [0, 1]) { const x = i ? 7 : -7, H = R.seat.hands[i], k = 2.35, B = [x + (x - H[0]) * k, -2.5 + (-2.5 - H[1]) * k, Math.max(.4, 8.2 + (8.2 - H[2]) * k)], side = ((x * c) * r.view.fx + (x * n) * r.view.fy) / l / 7;   // (the oars: from his hands through their locks to the blades)
@@ -2576,10 +2577,11 @@ function ballDraw(g, x, y, k) { x = Math.round(x); y = Math.round(y); E.px.disc(
 //                  a bite, a bite and a drink, over and over, his legs the chair's and his arms his own, until he gets up
 //   the hall       between the two: the front door to the garden, and by it a jug and a sack (A2). With the jug in one hand his free hand opens the
 //                  door; with the sack in both arms he walks into it and his shoulder opens it, and he cannot pull it; with the jug he sits at the table
-//   the bedroom    east
+//   the bedroom    east: a chair standing free by the window (A3): asked to sit from behind it or beside it, he walks round to its front, turns
+//                  his back to it and sits down onto it, never through it; he gets up with a step forward
 // A chair is the engine's seat (section 19z: E.seat, on the chair's solid), got onto and off by the use button as the range's bench is; a jump
 // press gets him off too. The meal's bites and drinks are the engine's eat and drink (section 11n), played on the body while it sits
-const CM = { table: [C(8), C(66)], door: [17 * T, 71.5 * T], jug: [C(19.2), C(69)], sack: [C(15.6), C(69)] };   // where its things stand (the door: its hinge, its leaf across the doorway east of it)
+const CM = { table: [C(8), C(66)], door: [17 * T, 71.5 * T], jug: [C(19.2), C(69)], sack: [C(15.6), C(69)], chair: [C(27), C(65.5)] };   // where its things stand (the door: its hinge, its leaf across the doorway east of it)
 E.SHAPES.pgBowl = { mats: { s: '#8a4a26 noise' }, parts: [['lathe', 'clay', [0, 0, 0], [[0, 0], [1.6, 0], [2.8, 1.4], [3, 2.2], [2.5, 2.2], [2.2, 1.4], [0, 1.4]]], ['cyl', 's', [0, 0, 1.4], 2.5, .5]] };   // a bowl of stew
 E.SHAPES.pgCup = { parts: [['lathe', 'porcelain', [0, 0, 0], [[0, 0], [1.1, 0], [1.4, 3], [0, 3]]], ['box', 'porcelain', [1.6, 0, 1.6], [.6, .5, 1.6]]] };   // a cup
 E.SHAPES.pgLoaf = { mats: { b: '#c8904a noise' }, parts: [['ball', 'b', [0, 0, .9], 2.2, { sz: .55 }]] };   // a loaf
@@ -2591,6 +2593,8 @@ function cottageBack(id) {
 }
 /** the chair he sits on at the table, or null */
 const atTable = () => (cs && mover && cs.seats.includes(mover.seated) ? mover.seated : null);
+/** a chair of the cottage's he is on, or on his way to (the table's, the bedroom's), or null */
+const onChair = () => (cs && mover && (cs.seats.includes(mover.seated) || cs.chair === mover.seated) ? mover.seated : null);
 /** a cup or a bit of bread in his left hand while he drinks or eats at the table: a few pixels at the hand (the engine draws no flask and no bread) */
 function mealHand(r) {
   const A = atTable() && (mover.does('eat') || mover.does('drink')); if (!A || !yrig.J || !yrig.J.handL) return;
@@ -2607,7 +2611,9 @@ Object.assign(GROUNDS.cottage, {
     const [tx, ty] = CM.table; map.solid('table', tx, ty, 0);
     // the two chairs, one at each end, each facing the table (a solid faces the way its shape's own y goes, and so does who sits on it: section 19z)
     cs = { seats: [[tx - 19, 0], [tx + 19, Math.PI]].map(([x, a]) => { const sol = map.solid('chair', x, ty, 0, { facing: a }); return E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, out: [12, 0], reach: 17 }); }), t: 0, n: 0 };
-    for (const S of cs.seats) useHow.set(S, { kind: 'seat', range: 22, id: () => (mover.seated === S ? 'get_up' : 'sit_table'), word: () => (mover.seated === S ? 'get_up' : null) });
+    for (const S of cs.seats) useHow.set(S, { kind: 'seat', range: 22, id: () => (sitsOn(S) ? 'get_up' : 'sit_table'), word: () => (sitsOn(S) ? 'get_up' : null) });
+    const free = cs.chair = E.seat({ on: map.solid('chair', ...CM.chair, 0, { facing: Math.PI / 2 }), at: [0, 0, 8.5], legs: 8.5, front: true, reach: 17 });   // the chair standing free in the bedroom, facing south: sat on from its front
+    useHow.set(free, { kind: 'seat', range: 22, id: () => (sitsOn(free) ? 'get_up' : 'sit_chair'), word: () => (sitsOn(free) ? 'get_up' : null) });
     const door = cs.door = map.fixture('door', ...CM.door); cs.open = null;   // the front door: pushed open from the hall, pulled from the garden
     useHow.set(door, { kind: 'fixture', range: 21, id: () => (doorPulls(door) ? 'pull_' : 'push_') + (door.to > .5 ? 'shut' : 'open') });
     cs.gear = [{ id: 'jug', at: CM.jug, r: 3, h: 8, carry: 'hand', shape: 'pgJug' }, { id: 'sack', at: CM.sack, r: 5.5, h: 11, carry: 'arms', shape: 'sack' }].map(g => Object.assign(new E.Body({ x: g.at[0], y: g.at[1], r: g.r, gravity: 700, friction: 6 }), { h: g.h, carry: g.carry, id: g.id, shape: g.shape, home: g.at }));
@@ -2615,7 +2621,8 @@ Object.assign(GROUNDS.cottage, {
   },
   reset(id) { cottageBack(id); cs.want = null; },
   step(dt, I) {
-    for (const S of cs.seats) if (S.rider && S.rider !== mover) S.rider = null;   // (a body the yard has put away sits on nothing)
+    for (const S of [...cs.seats, cs.chair]) if (S.rider && S.rider !== mover) S.rider = null;   // (a body the yard has put away sits on nothing)
+    if (onChair() && !person(yrig) && (!mover.seating || mover.seating === 'walk') && !mover.stand()) mover.respawn();   // (another hero, and no person's body: he gets up, or goes no further on his way to it)
     if (cs.open !== null) { if (Math.hypot(mover.x - cs.door.solid.px, mover.y - cs.door.solid.py) > 40) cs.door.set(cs.open); cs.open = null; }   // (back from the game version, where it stood open: as it was left, but with him by it)
     if (cs.door.user && cs.door.user !== mover) cs.door.user = null;
     for (const g of cs.gear) if (g.heldBy && g.heldBy !== mover) { g.heldBy = null; g.thrown = null; }
@@ -2628,7 +2635,6 @@ Object.assign(GROUNDS.cottage, {
     cs.door.update(dt, [mover]);                                          // (before his body: a hand or a shoulder is on it)
     if (cs.door.worked) sfx('bump'); if (cs.door.barged) { say(W('say.burst')); sfx('crack'); game.shake(2); }
     for (const g of cs.gear) { if (g.heldBy) continue; g.update(dt, map); if (g.crashed) sfx(g.carry === 'arms' ? 'thud' : 'bump'); }
-    if (atTable() && !person(yrig) && !mover.seating && !mover.stand()) mover.respawn();   // (another hero, and no person's body: he gets up)
   },
   after(dt) {
     if (mover.doing && mover.doing.name === 'opShoulder' && mover.doing.beat === 'push' && !cs.shoved) { cs.shoved = true; say(W('say.shouldered')); } else if (!mover.doing || mover.doing.name !== 'opShoulder') cs.shoved = false;   // (both arms full, his shoulder opens the door)
@@ -2637,26 +2643,26 @@ Object.assign(GROUNDS.cottage, {
     if (mover.doing) return; cs.t -= dt; if (cs.t > 0) return;
     if (mover.play(cs.n % 3 === 2 ? 'drink' : 'eat', { side: -1 })) { cs.n++; cs.t = .45; }   // (a bite, a bite and a drink, over and over)
   },
-  held() { const S = atTable(); return S && mover.seating !== 'out' ? S : null; },
+  held() { const S = onChair(); return S && mover.seating !== 'out' ? S : null; },
   usable(out, free, full) {   // (full: his hands hold a thing: the door if a free hand or his shoulder works it, and with a light thing the chairs)
     if (cs.door.user === mover || mover.operating === cs.door) { out.push(cs.door); return; }   // (the door he is at stays the button's while his hand or his shoulder is on it)
     if (!inCells(COTTAGE, mover)) return;
     const d = cs.door, light = full && mover.holding.carry === 'hand'; if ((standIn(d) || d.within(mover)) && fullOk(d) && (free || full || bladeFree())) out.push(d);
-    if (free || light) for (const S of cs.seats) out.push(S);
+    if (free || light) for (const S of [...cs.seats, cs.chair]) out.push(S);
     if (!full) for (const g of cs.gear) if (!g.heldBy) out.push(g);
   },
   use(t) {
     if (t === cs.door) { if (mover.operating === t) return true; if (t.within(mover)) mover.operate(t); else cs.want = { t, time: .5, stick: pushed() }; return true; }   // (a step or two nearer first, as the house's)
     if (cs.gear.includes(t)) { if (mover.take(t)) sfx('pickup'); else cs.want = { t, time: .5, stick: pushed() }; return true; }
-    if (!cs.seats.includes(t)) return false;
-    if (mover.seated === t) mover.stand();
+    if (!cs.seats.includes(t) && t !== cs.chair) return false;
+    if (mover.seated === t) { if (sitsOn(t)) mover.stand(); }   // (on his way to it, a press lets him go on)
     else if (mover.sit(t)) { gest = null; blade.cancel(); sfx('pickup'); }
     else { say(W('say.too_high')); sfx('bump'); }
     return true;
   },
-  state: () => (atTable() ? { sheathe: true } : null),                    // (both hands are at the meal: the sword is at his hip)
-  bias(r) { const S = PS.version === 'new' && atTable(); if (!S) return 0; const own = r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); return Math.max(0, r.view.order(S.on.px, S.on.py, 0) + .006 - own); },   // (he sits in the chair: drawn over it, as a rider over his ride)
-  words() { flag(!!atTable() && !mover.seating, 'meal', W('now.meal')); },
+  state: () => (onChair() ? { sheathe: true } : null),                    // (both hands at the meal, or in his lap: the sword is at his hip)
+  bias(r) { const S = PS.version === 'new' && onChair(); if (!S || mover.seating === 'walk') return 0; const own = r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); return Math.max(0, r.view.order(S.on.px, S.on.py, 0) + .006 - own); },   // (he sits in the chair: drawn over it, as a rider over his ride)
+  words() { flag(!!atTable() && !mover.seating, 'meal', W('now.meal')); flag(cs.chair === mover.seated && !mover.seating, 'chair', W('now.sitting')); },
   still() { if (cs.open === null) { cs.open = cs.door.to; cs.door.set(1); } },   // (as in the game, where his hands open no door, it stands open)
   goods: () => cs.gear,
   draw(r) {
@@ -2666,7 +2672,7 @@ Object.assign(GROUNDS.cottage, {
     for (const i of [0, 1]) { const d = i ? 1 : -1; r.shape('pgBowl', tx + d * 6, ty, 12); r.shape('pgLoaf', tx + d * 7, ty - 4, 12); if (!(cup && i === mine)) r.shape('pgCup', tx + d * 7.5, ty + 4.5, 12); }   // (the meal at each place; his cup is in his hand while he drinks)
     mealHand(r);
   },
-  info() { return { seats: cs.seats, table: CM.table, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n, door: cs.door, gear: Object.fromEntries(cs.gear.map(g => [g.id, g])) }; }
+  info() { return { seats: cs.seats, chair: cs.chair, table: CM.table, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n, door: cs.door, gear: Object.fromEntries(cs.gear.map(g => [g.id, g])) }; }
 });
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
@@ -2685,7 +2691,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
   [C(58.5), C(46.5), 34, 'aim', 6.5 * T], [C(72), C(53.5), 44, 'cart'], [C(60.5), C(50.6), 46, 'horse'], [C(77), 48 * T - 9, 34, 'boat'], [C(71), C(46), 25, 'seat', 3.2 * T],   // (the rides' four go with their rides: the range's step)
   // the cottage
   [C(17), BACK.r0 * T, 44, 'cottage', T],
-  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [C(17.5), C(67), 40, 'hands', 3 * T]
+  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T]
   // (the south side's end)
 ];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
@@ -2709,7 +2715,8 @@ const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the 
   aim: [C(62.6), 48 * T, 12, -Math.PI / 2], cart: [C(72), C(55.8), 0, -Math.PI / 2], horse: [C(60.5), C(53), 0, -Math.PI / 2], boat: [C(77), C(50), 0, -Math.PI / 2], seat: [C(71.5), C(48), 0, -Math.PI / 2],   // (on the bank, the marks before him; and a few steps south of each ride, facing it)
   // the cottage
   meal: [CM.table[0] + 47, CM.table[1], 0, Math.PI],   // (two steps east of the table's east chair, facing it)
-  hands: [C(17.5), C(65.5), 0, Math.PI / 2]   // (in the hall, the front door before him, the jug to his left and the sack to his right)
+  hands: [C(17.5), C(65.5), 0, Math.PI / 2],   // (in the hall, the front door before him, the jug to his left and the sack to his right)
+  chair: [CM.chair[0] + 10, CM.chair[1] - 26, 0, Math.PI / 2]   // (behind the bedroom's chair and to its side, facing it: he goes round it to sit)
   // (the south side's end)
 };   // (the wind's: in the strip, facing the gust, the rock two cells ahead and room behind him to be blown back over through a whole gust; the belt's: a step west of its west end; the current's: on the channel's west shore, near its head)   // (the gestures': south-east of its sign, facing west, so the sign is ahead and to his right hand)   // (A9's five: on the channel's west shore, the rope ahead over the water; on the ramps' top, the gap before him; on the island, a step from its south edge; behind the sentry; west of a stone block, its court's curb between)   // (the slippery ground's four: a run west of the rink, its post ahead and a little to his left; on the icy slope's top; south of the mud; a run west of the oil)   // (the ladders': a step east of the west tower's ladder, facing it)
 E.SHAPES.pgRaft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };
