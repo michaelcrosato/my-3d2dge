@@ -327,3 +327,11 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   it walks up to a solid's face first, as workAt does; the shoulder is the one that was nearer; the sword goes to his
   hip while he leans or works. Station: the cottage bedroom's sideboard and post (`#playground/yard/<hero>/new/lean`).
   Checks: `tools/moves/mover-kneel.mjs` (section 12), and part 27.
+- **D1, greetings**: [pull request 502](https://github.com/michaelcrosato/my-3d2dge/pull/502). No switch: four gesture
+  tables of the engine's (section 11f), no code of their own: `wave` (the hand up beside the head, to and fro three
+  times), `nod` (the head down and up twice; the arms not its own), `beckon` (the hand out at the waist, drawn in and out
+  again three times: come here) and `bow` (the chest and the head forward, the hand to the chest, held, and up). Decided:
+  the manual's example of a game's own table, which was a nod, is a salute now; the playground's wheel of gestures plays
+  the engine's wave where it held a pose of its own, and has the other three. Station: the yard's wheel of gestures
+  (`#playground/yard/<hero>/new/gestures`, hold the third slot). Checks: `tools/moves/gestures.mjs` (section 10), part 21,
+  and part 27.

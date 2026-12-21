@@ -2363,9 +2363,9 @@ const names = await ev(() => __ed.PG.inYard.wheels.gestures.items.map(i => i.id)
 // on the wheel: the third slot's button held, the mouse moved a new entry's way, the button let go
 await until(() => { const m = __ed.PG.inYard.mover; return m.onGround && Math.hypot(m.vx, m.vy) < 1; }, null, 'standing still at the gestures');
 await page.keyboard.down('Digit3'); await until(() => __ed.PG.inYard.wheels.gestures.open, null, 'the gestures\' wheel, at its station');
-const e4 = await ev(() => { const w = __ed.PG.inYard.wheels.gestures, at = w.entryAt(4), c = document.querySelector('canvas'), rc = c.getBoundingClientRect(), sc = __ed.game.screen; return { x: rc.left + at[0] / sc.W * rc.width, y: rc.top + at[1] / sc.H * rc.height }; });
+const e4 = await ev(() => { const w = __ed.PG.inYard.wheels.gestures, at = w.entryAt(7), c = document.querySelector('canvas'), rc = c.getBoundingClientRect(), sc = __ed.game.screen; return { x: rc.left + at[0] / sc.W * rc.width, y: rc.top + at[1] / sc.H * rc.height }; });
 await page.mouse.move(e4.x - 24, e4.y - 8); await page.mouse.move(e4.x, e4.y); await page.waitForTimeout(150); const lit = await ev(() => __ed.PG.inYard.wheels.gestures.i); await shot('21-wheel'); await page.keyboard.up('Digit3');
-check(names.join() === 'wave,cheer,hips,kneel,point,shrug,no,handsUp' && lit === 4 && await until(w => __ed.PG.inYard.gesture === 'point' && __ed.PG.said === w, wPoint, 'a point from the wheel'), `the wheel of gestures has the engine's four after its own, and the mouse moved one's way picks it: a point (${names.join(' ')}; lit ${lit})`);
+check(names.join() === 'wave,cheer,hips,kneel,nod,beckon,bow,point,shrug,no,handsUp' && lit === 7 && await until(w => __ed.PG.inYard.gesture === 'point' && __ed.PG.said === w, wPoint, 'a point from the wheel'), `the wheel of gestures has the engine's after its own (the greetings, then the four), and the mouse moved one's way picks it: a point (${names.join(' ')}; lit ${lit})`);
 await page.waitForTimeout(250); await shot('21-point');
 check(await until(() => __ed.PG.inYard.gesture === null, null, 'the point over'), 'and the point ends by itself');
 // (the rest by the game's own steps, run at once and counted)
@@ -2960,6 +2960,10 @@ await tap('interact'); check(await until(() => !__ed.PG.inYard.mover.leaning, nu
 await put(await ev(() => __ed.PG.ground('cottage').post.x - 13), await ev(() => __ed.PG.ground('cottage').post.y), 0, 0); await until(() => __ed.PG.prompt === 'lean_wall', null, 'the post\'s prompt'); await tap('interact');
 check(await until(() => { const m = __ed.PG.inYard.mover; return m.leaning === __ed.PG.ground('cottage').post && Math.abs(Math.sin(m.facing)) > .97 && !!m.rigState({ frame: true }).leanWall; }, null, 'against the post'), 'at the post: a shoulder against it, his side to it');
 await hold('KeyA', 300); check(await ev(() => !__ed.PG.inYard.mover.leaning), 'the stick: he moves off it');
+// D1: the greetings, on the wheel of gestures: the wave, a nod, a beckon and a bow, each the engine's table played on his body
+await ev(() => __ed.PG.spot('gestures')); await page.waitForTimeout(400);
+const greet = await ev(() => { const P = __ed.PG, m = P.inYard.mover, out = {}; for (const n of ['wave', 'nod', 'beckon', 'bow']) { P.gesture(n); __ed.game.advance(1 / 60); out[n] = !!m.does(n) && P.inYard.gesture === n; for (let i = 0; i < 150; i++) __ed.game.advance(1 / 60); } return out; });
+check(Object.values(greet).every(Boolean), `on the wheel of gestures the greetings: a wave, a nod, a beckon and a bow, each played on his body (${Object.entries(greet).map(([k, v]) => k + ' ' + v).join(', ')})`);
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);

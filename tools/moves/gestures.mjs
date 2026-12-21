@@ -10,6 +10,9 @@
 //   8. a table of a game's own: a held pose by name, a sway, a loop, a hand placed from the head, and its slips said in
 //      plain words
 //   9. what is drawn: other than the body's own in every view while one shows, and the same as it once it is over
+//  10. the greetings (D1): a wave (the hand up beside the head and to and fro), a nod (the head down and up, no arm), a
+//      beckon (the hand out at the waist, drawn in and out again), a bow (the chest forward, the hand to it): each where it
+//      goes, of the rank gesture, done by itself, and afterwards as one that never made it
 // Usage: node tools/moves/gestures.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -119,14 +122,14 @@ console.log('7. on a body');
 
 console.log('8. a table of a game\'s own');
 {
-  const e = E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } });
-  { const r = run(mk(), 60), b = run(mk(), 60), A = r.play('nod'); let lo = 0, m = 0; for (let i = 0; i < 80; i++) { run(r, 1); run(b, 1); lo = Math.min(lo, r.headPitch); m = Math.max(m, far(r, b)); }
-    check('the header\'s nod: kept in E.GESTURES, an action of E.ACTIONS, the head down and up again, no joint moved', E.GESTURES.nod && E.ACTIONS.nod === e && e.rank === 'gesture' && !('poses' in e) && A.done && lo < -.3 && m < .05 && run(r, 40).headPitch === 0, f2(lo)); }
+  const e = E.gesture('myNod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } });
+  { const r = run(mk(), 60), b = run(mk(), 60), A = r.play('myNod'); let lo = 0, m = 0; for (let i = 0; i < 80; i++) { run(r, 1); run(b, 1); lo = Math.min(lo, r.headPitch); m = Math.max(m, far(r, b)); }
+    check('a nod of a game\'s own: kept in E.GESTURES, an action of E.ACTIONS, the head down and up again, no joint moved', E.GESTURES.myNod && E.ACTIONS.myNod === e && e.rank === 'gesture' && !('poses' in e) && A.done && lo < -.3 && m < .05 && run(r, 40).headPitch === 0, f2(lo)); }
   E.gesture('salute', { beats: [['up', .1], ['hold', .3], ['snap', .1], ['down', .1]], mask: 'arm', poses: { up: { hand: [.2, .25, .45], elbow: [0, 1, 0] }, hold: 'up', snap: { hand: [.6, .5, .2] } } });
   { const r = run(mk(), 60), A = r.play('salute'); run(r, 13); const a = r.J.handR.slice(); run(r, 30); const held = dist(a, r.J.handR) < .4 && A.beat === 'hold'; run(r, 17); const c = r.J.handR.slice(); run(r, 16);
     check('a beat named in place of a pose holds that beat\'s pose, the next goes on from it, and a beat with none comes back to the body\'s own', held && dist(a, c) > 2 && A.done && whole(r) < .05, `held within ${f2(dist(a, r.J.handR))}, then ${f2(dist(a, c))} on`); }
-  E.gesture('beckon', { beats: [['up', .15], ['come', .6], ['down', .15]], mask: 'arm', poses: { up: { hand: [.6, .1, .2] }, come: 'up' }, sway: { come: { hand: [.25, 0, 0], times: 2 } } });
-  { const r = run(mk(), 60); r.play('beckon'); run(r, 18); const xs = []; for (let i = 0; i < 72; i++) { run(r, 1); xs.push(r.J.handR[0]); } let turns = 0; for (let i = 2; i < xs.length; i++) if ((xs[i] - xs[i - 1]) * (xs[i - 1] - xs[i - 2]) < 0) turns++;
+  E.gesture('myBeckon', { beats: [['up', .15], ['come', .6], ['down', .15]], mask: 'arm', poses: { up: { hand: [.6, .1, .2] }, come: 'up' }, sway: { come: { hand: [.25, 0, 0], times: 2 } } });
+  { const r = run(mk(), 60); r.play('myBeckon'); run(r, 18); const xs = []; for (let i = 0; i < 72; i++) { run(r, 1); xs.push(r.J.handR[0]); } let turns = 0; for (let i = 2; i < xs.length; i++) if ((xs[i] - xs[i - 1]) * (xs[i - 1] - xs[i - 2]) < 0) turns++;
     check('a sway carries the hand to and fro about its pose, as many times as it says', turns === 4 && Math.max(...xs) - Math.min(...xs) > 3, `${turns} turns over ${f2(Math.max(...xs) - Math.min(...xs))}`); }
   E.gesture('fan', { beats: [['a', .3], ['b', .3]], mask: 'arm', loop: true, until: null, poses: { a: { hand: [.5, .3, .1] }, b: { hand: [.5, -.1, .1] } } });
   { const r = run(mk(), 60), A = r.play('fan'); run(r, 36 * 3 + 35); const y1 = r.J.handR[1]; run(r, 36); const y2 = r.J.handR[1]; let jump = 0, last = r.J.handR; for (let i = 0; i < 90; i++) { run(r, 1); jump = Math.max(jump, dist(r.J.handR, last)); last = r.J.handR; }
@@ -154,6 +157,23 @@ console.log('9. what is drawn');
   check('never a number that is none, on any build, at any step of any of them', bad === 0, String(bad));
 }
 check('the engine said nothing in its console through all of it', warns.length === 0, warns.slice(0, 3).join(' | '));
+
+console.log('10. the greetings');
+{
+  const G = ['wave', 'nod', 'beckon', 'bow'];
+  check('the engine has the greetings, tables and actions of the rank gesture', G.every(n => E.GESTURES[n] && E.ACTIONS[n] && E.ACTIONS[n].rank === 'gesture'));
+  const side = (name, k, n) => { const { r, b } = at(name, n); return { r, b }; };
+  { let hi = -99, sway = []; const { r } = at('wave', 0); for (let i = 0; i < 120; i++) { run(r, 1); hi = Math.max(hi, r.J.handR[2] - r.J.shR[2]); if (i > 40 && i < 120) sway.push(r.J.handR[1]); }
+    check('a wave: the hand up beside the head, and to and fro', hi > 2 && Math.max(...sway) - Math.min(...sway) > 1.2, `the hand ${f2(hi)} over the shoulder, ${f2(Math.max(...sway) - Math.min(...sway))} to and fro`); }
+  { const { r, b } = at('nod', 0); let dip = 0, arms = 0; for (let i = 0; i < 90; i++) { run(r, 1); run(b, 1); dip = Math.max(dip, (b.J.head[2] - r.J.head[2]) + Math.abs(r.headPitch || 0)); arms = Math.max(arms, far(r, b, ARMS)); }
+    check('a nod: the head down and up, the arms not its own', dip > .1 && arms < 1e-6, `the head ${f2(dip)}, the arms ${arms.toExponential(1)}`); }
+  { let fwd = [], hz = 99; const { r } = at('beckon', 0); for (let i = 0; i < 160; i++) { run(r, 1); if (i > 30 && i < 140) { fwd.push(r.J.handR[0] - r.J.shR[0]); hz = Math.min(hz, Math.abs(r.J.handR[2] - r.J.hipC[2])); } }
+    check('a beckon: the hand out before him at the waist, drawn in and out again', Math.max(...fwd) > 3 && Math.max(...fwd) - Math.min(...fwd) > 1.5 && hz < 6, `out ${f2(Math.max(...fwd))}, drawn in by ${f2(Math.max(...fwd) - Math.min(...fwd))}, the hand ${f2(hz)} off the waist`); }
+  { const { r, b } = at('bow', 40); const lean = (r.J.shC[0] - r.J.hipC[0]) - (b.J.shC[0] - b.J.hipC[0]), toChest = dist(r.J.handR, r.J.shC);
+    check('a bow: the chest forward, the hand to his chest', lean > 1.5 && toChest < 6, `${f2(lean)} forward, the hand ${f2(toChest)} from the chest`); }
+  let worst = 0; for (const n of G) { const { r, b, A } = at(n, 0); run(r, 300); run(b, 300); worst = Math.max(worst, far(r, b)); check(`${n}: done by itself`, A.done); }
+  check('and afterwards as one that never made it', worst < 1e-9, worst.toExponential(1));
+}
 
 console.log(problems.length ? `\nFAILED: ${problems.length} check(s)\n  ` + problems.join('\n  ') : '\nok: the gestures');
 process.exit(problems.length ? 1 : 0);
