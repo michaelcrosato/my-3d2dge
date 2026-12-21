@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.183.0)
+# my-3D2dge API index (v0.184.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `quick-check` fails when a public name has no description here. Search it for a name; `API.md` is the overview.
 
@@ -107,7 +107,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.183.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.184.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -617,7 +617,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.yaw = 0`: its turn in degrees on top of the view (rotateView)
 - `game.zoom = 1`: the camera's zoom now (1 = as the view is): the game's (setZoom, a scene's camera.start) times the player's (settings.zoom: the wheel, a pinch), within the scene's camera.zoom range
 - `E.PLAYER_COLORS: #4a8aff, #ff4a4a, #4ad860, #ffd040`: the players' colors: player 1 blue, 2 red, 3 green, 4 yellow (game.players)
-- `E.showError(title, e)`: show an error in the red box at the top of the page (the engine does it for errors in update and draw); a click hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot
+- `E.showError(title, e)`: show an error in the red box at the top of the page (the engine does it for errors in update and draw); a click hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot, the first error at its head and what came of it under it. When a script of the page did not load, it says so in plain words: before the error, or after it once the game plays
 
 ## 10b. Standard features
 

@@ -7,7 +7,7 @@ what neither says: how it is checked, and what was learned the hard way.
 | What | Where |
 | --- | --- |
 | The engine (an ES module) | `engine/my-3d2dge-3d.js`; handed to an agent as `dist/my-3d2dge-3d.js`, with `dist/my-3d2dge.js` and the two libraries, `vendor/three-0.182.0/` and `vendor/rapier3d-simd-compat-0.19.3/`, at the paths its manual's page names |
-| Two whole games on it | `src/starter3d/10-action.js` (a torch-lit hall: a combo, a dash, lock-on, five waves and a knight) and `src/starter3d/30-shooter.js` (a badlands two kilometres across, in first or third person); their kits, `dist/kits/my-3d2dge-3d-action.html` and `-shooter.html`, are served, not opened from a disk |
+| Two whole games on it | `src/starter3d/10-action.js` (a torch-lit hall: a combo, a dash, lock-on, five waves and a knight) and `src/starter3d/30-shooter.js` (a badlands two kilometres across, in first or third person); their kits, `dist/kits/my-3d2dge-3d-action.html` and `-shooter.html`, are each one file that opens from a disk, the two libraries packed in as text and made modules by the page (`packImportmap`, `tools/build.mjs`) |
 | The libraries | pinned, with checksums: `node tools/vendor-3d.mjs --check` |
 
 Its rules: WebGPURenderer and node materials only, no compute or storage buffers, vendored imports, nothing read back from the GPU. The
@@ -27,6 +27,9 @@ game's, the touch buttons are there). Pictures in `check-output/kit3d/`.
 
 ## Things to know
 
+- **three r182 needs `GPUShaderStage` to load**: it reads WebGPU's stage numbers in its first lines, so in a browser without
+  WebGPU (Firefox on Linux, any browser on a plain http address but localhost) it threw before it could fall back to WebGL 2.
+  The 2D engine, which runs before any module, defines them where they are missing (`GPULighting`'s section).
 - **three r182's `compileAsync`** left a light's shadow without its map in this setup (an error on the next frame), so
   `world.prepare()` draws a warm-up frame instead.
 - **Rapier's character controller follows a moving floor on some steps and not others.** `world.step` carries a hero on

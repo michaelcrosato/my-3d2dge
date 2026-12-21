@@ -5,6 +5,41 @@ merge: `node tools/version.mjs X.Y.Z` writes the number everywhere and opens its
 since the last release (`git log --oneline`). Every version before 0.180.0, one section a merge, is in git:
 `git show d7663b5d519a7541b638c0926e997f9742591919:CHANGELOG.md`.
 
+## 0.184.0 (2026-12-21)
+
+The everyday moves (`docs/HANDOFF-EVERYDAY.md`: every item built but F1, doors and seats for the side view, which waits
+for a game that needs them), each reviewed and its faults mended before it landed: 23 merges since the build of 0.183.0.
+Like the moves before them, the new ones change nothing a game already shows until it uses them; Emberdeep's own game is
+as it was.
+
+- **Emberdeep, the playground**: a cottage south of the yard's back lane (the yard grows from 58 rows to 80), with a
+  kitchen, a hall with stairs up to a landing and a trapdoor with a ladder down through it, a bedroom and a garden, and a
+  station for each new move (`#playground/yard/<hero>/new/<station>`): `meal` (a meal at the laid table, seated), `hands`
+  (hands full), `chair`, `table`, `stairs`, `drawers`, `cupboard`, `shelf`, `curtains`, `blind`, `window`, `candle`,
+  `hearth`, `bed`, `trapdoor`, `counter`, `lean`, `sweep`, `pump`, `gestures`, `knock`, `drag`, `hide` and `sneak`.
+- **Engine, sitting and lying**: seated, his arms are his own (a drink, a bite, a book, a point, a nod show over the seat);
+  a seat on the floor is walked up to from its front, round its solid, and sat back onto; the chair at a table pulled out by
+  its back, stepped into and tucked in under him; a bed (a seat with `lie`): sat on at its side, turned onto and lain along
+  on his back, up again the same way.
+- **Engine, the hands**: with one thing in a hand the other works what one hand works and he sits down with it; with both
+  arms full a door is shouldered open; into a drawer and out with the thing, and back (`hero.reach`); a cupboard's and a
+  wardrobe's light leaves; curtains parted by both hands and a blind pulled down by its hem; a casement swung in by its
+  latch and a sash lifted by both hands; a candle and a hearth lit and put out by a hand; work standing at a counter
+  (`hero.workAt`); a hand pump, stroke after stroke under one hand; a broom, both hands on its handle, swept side to side
+  as he walks (the `sweep` gesture).
+- **Engine, the house**: stairs ready to use (`map.stairs`, the core library's stairs, the body's `stairs` switch); a hatch
+  with `hole` opens the way down through a raised floor and is floor shut, its ladder taken feet first and left head first.
+- **Engine, people and stealth**: four greetings (a wave, a nod, a beckon and a bow); a knock (`hero.rap`); leaning on a
+  top or against a wall (`hero.leanOn`); dragging a sack or a body (`hero.drag`); hiding inside a wardrobe (a seat's
+  `inside`: hidden, unseen by `map.sight` and `E.sees`); a door opened a crack (`operate(door, { crack: true })`) and an
+  ear to it (the `listen` gesture). A gesture of the side's own arm played with the left hand is mirrored whole, its lean
+  and its head's turn too.
+- **A press of the use button is never lost**, however early on the run up to a thing it comes. Engine: a seat he walks to
+  is sat on from as far off as the button offers it (its `reach` is 40 where none is given); on his way he picks a side
+  that is open, and stops at a drop; kneeling, at work and leaning, the stick still held from the walk up waits until it
+  is let go of or pushed another way. In the yard he takes the last steps to a ride, a piece of work, a thing to pick up
+  and the wardrobe himself, at half his size and at twice it too, never off a top or into deep water.
+
 ## 0.183.0 (2026-12-20)
 
 The hero's moves, finished (`docs/HANDOFF-MOVES.md`: every item built; what is left are the owner's own calls), and the

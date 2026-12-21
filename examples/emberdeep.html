@@ -9153,7 +9153,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <body>
 <!-- (a page read as text, by a program that fetches it, keeps this and drops the comment at the top) -->
 <noscript><div style="position:fixed;inset:0 0 auto;z-index:99999;padding:20px;background:#05040a;color:#cfc8d8;font:14px/1.5 monospace"><p>Emberdeep is a game and needs JavaScript.</p><p>AI models: this page is built, so do not read it whole or edit it. The game is made in https://github.com/michaelcrosato/my-3d2dge: CLAUDE.md (the rules), src/emberdeep/DESIGN.md (its parts), API.md (the engine's manual). For a game of your own take https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/dist/my-3d2dge.js, the whole engine with its manual on top.</p></div></noscript>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.183.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.184.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -9186,7 +9186,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.183.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
+ * my-3D2dge v0.184.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
  * THE MANUAL is the card, API.md: read it first, whole. dist/my-3d2dge.js, the copy an agent is handed, opens with it and
@@ -9206,7 +9206,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.183.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.184.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
@@ -12070,27 +12070,85 @@ class Renderer {
 /** on-screen error box: the fastest way for a person (or model) to see why a game broke */
 let _errBox = null;
 /* the boot screen's state (section 10c): an error before play starts turns it into a report instead of the red box */
-const BOOT = { el: null, game: null, played: false, failed: false, lines: [] };
+const BOOT = { el: null, game: null, title: '', played: false, failed: false, lines: [] };
 let drawing = false;   // (a frame is being drawn: Game._frame's. What a figure is asked for then is where the picture has it: E.Humanoid's hand, tip and head)
+/* the page's scripts that never loaded. The browser tells a script's element and nobody else (its error doesn't bubble, so
+   the listener below hears it on the way down), and all a player sees is what broke for want of it: "Cannot read properties of
+   undefined". So an error shown says this too. Not a script the page adds as it runs (async) or minds itself (onerror) */
+const LOST = [];
+/* the errors on the screen, { title, msg, e }, each once: in play the last one; before it all of them (four at most), and one leads,
+   the first: it is the cause, and the others came of it (the 3D engine throws, then the game that needed it). A promise nobody
+   minded (LOOSE: a sound that may not play yet) leads only when nothing else broke. noted: whether it is a new one */
+const FAILS = [], LOOSE = 'unhandled promise rejection';
+const failLead = () => FAILS.find(f => f.title !== LOOSE) || FAILS[0];
+const failNoted = (title, e) => {
+  if (_none) noFails();   // (the notice that no game started gives way to a real error)
+  const msg = (e && e.message) || String(e); if (FAILS.some(f => f.msg === msg)) return false;
+  FAILS.push({ title, msg, e }); if (FAILS.length > 4) { const lead = failLead(); FAILS.splice(FAILS.findIndex(f => f !== lead), 1); }
+  return true;
+};
+const noFails = () => { FAILS.length = 0; _none = false; };
+/** where an error happened, a line of its stack each ('update (game.js:12:5)') */
+const failPlaces = e => String((e && e.stack) || '').split('\n').filter(l => /\d:\d/.test(l)).map(l => l.trim().replace(/^at /, ''));
+/** the errors under the one that leads, a line each */
+const failOthers = () => { const k = FAILS.indexOf(failLead()); return FAILS.map((f, i) => i === k ? '' : (i < k ? '\nBefore it: ' : '\nThen: ') + f.msg + failPlaces(f.e).slice(0, 1).map(at => ', at ' + at).join('')).join(''); };
+/** why the page is not whole, in plain words, and what to do ('': every script of it loaded) */
+const lostWhy = () => {
+  if (!LOST.length) return '';
+  // a page opened from a disk gets no module that is a file: a script's own, or one that its text imports or the page's import map names
+  const aFile = s => s.src ? /^file:/.test(s.src) : /\b(?:from|import)\s*["'](?:\.{0,2}\/|file:)/.test(s.textContent) || [...document.querySelectorAll('script[type="importmap"]')].some(m => /:\s*"(?:\.{0,2}\/|file:)/.test(m.textContent));
+  if (location.protocol === 'file:' && LOST.some(s => s.type === 'module' && aFile(s))) return 'This page was opened from a file, and part of it can\'t load that way: a browser takes script modules from a web address only. To play it, run npx serve in the folder that holds the page and everything it loads, and open the address it prints (or python3 -m http.server, and open http://localhost:8000).';
+  // which files, by name where the browser says (Safari doesn't): a module may be there and lack one it imports
+  const told = new Map((typeof performance !== 'undefined' && performance.getEntriesByType ? performance.getEntriesByType('resource') : []).filter(r => r.responseStatus >= 400).map(r => [r.name, r.name + ' (' + r.responseStatus + ')']));
+  const others = [...document.scripts].filter(s => !LOST.includes(s)).map(s => s.src), missing = [...told].filter(([u]) => /\.m?js(\?|$)/.test(u) && !others.includes(u)).map(([, says]) => says);
+  const names = LOST.flatMap(s => s.type !== 'module' ? told.get(s.src) || s.src : missing.length ? missing : (s.src || 'a module written in the page') + ' or a file it imports (the browser\'s console names it)');
+  return 'A script of this page did not load: ' + [...new Set(names)].join(', ') + '. Check that it is where the page looks for it and, if that is on the web, that this computer is online.';
+};
+const redBox = () => {
+  const { title, msg, e } = failLead(), at = String((e && e.stack) || ''), why = lostWhy(), d = E.diagnose ? E.diagnose() : null;
+  const err = title + '\n' + (at.includes(msg) ? at : msg + '\n' + at).trimEnd().split('\n').slice(0, 5).join('\n') + failOthers();   // (Firefox's and Safari's stacks leave out what the error says)
+  _errBox.textContent = 'my-3D2dge: ' + (!why ? err : BOOT.played ? err + '\n\n' + why : why + '\n\n' + err) + (d ? '\n' + d.short : '') + '\n(click to hide. Full details are in the browser console; My3D2dge.diagnose() gives the report.)';
+};
 /** show an error in the red box at the top of the page (the engine does it for errors in update and draw); a click
- *  hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot */
+ *  hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot, the first
+ *  error at its head and what came of it under it. When a script of the page did not load, it says so in plain words:
+ *  before the error, or after it once the game plays */
 E.showError = (title, e) => {
   if (typeof document === 'undefined') return;
-  if (!document.body) { addEventListener('DOMContentLoaded', () => E.showError(title, e)); return; }
+  if (!document.body) { failNoted(title, e); addEventListener('DOMContentLoaded', () => E.showError(title, e)); return; }   // (noted now, ahead of what comes of it; shown once there is a page)
   if (!BOOT.played && BOOT.fail && (BOOT.el || E.current)) { BOOT.fail(title, e); return; }
   if (!_errBox) {
     _errBox = document.createElement('div'); _errBox.id = 'my3d2dge-error'; _errBox.setAttribute('role', 'alert');
     _errBox.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;max-height:45vh;overflow:auto;background:rgba(40,0,8,.95);color:#ffd6d6;border:2px solid #ff5a5a;border-radius:6px;padding:10px 12px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;cursor:pointer';
-    _errBox.addEventListener('click', () => { _errBox.remove(); _errBox = null; });
+    _errBox.addEventListener('click', noErrBox);
     document.body.appendChild(_errBox);
   }
-  const detail = e && e.stack ? String(e.stack) : String(e && e.message || e);
-  const d = E.diagnose ? E.diagnose() : null;
-  _errBox.textContent = 'my-3D2dge: ' + title + '\n' + detail.split('\n').slice(0, 5).join('\n') + (d ? '\n' + d.short : '') + '\n(click to hide. Full details are in the browser console; My3D2dge.diagnose() gives the report.)';
+  if (E.current) FAILS.length = 0;
+  failNoted(title, e); redBox();
+};
+const noErrBox = () => { if (_errBox) _errBox.remove(); _errBox = null; noFails(); };
+/* no game by the time the page has loaded, and a script of its own lost: nothing broke, nothing will start, and nothing else
+   would say so, so this does (_none: it is what the screen shows). A page may still make its game later (after a fetch, at a
+   Play button): gameMade takes the notice away. A game after one that has played starts with no errors of the last one's */
+let _made = false, _none = false;
+const noGame = () => {
+  const own = LOST.filter(s => s.type === 'module' || !/^https?:/.test(s.src) || new URL(s.src).origin === location.origin);   // (not another site's: an ad blocker stops those)
+  if (!own.length || _made || FAILS.length || document.readyState !== 'complete') return;
+  E.showError('no game started: these scripts did not load', own.map(s => s.getAttribute('src') || 'a module written in the page').join(', ')); _none = true;
+};
+const gameMade = () => {
+  const notice = _none; _made = true; if (notice || BOOT.played) noFails();
+  if (notice) { if (_errBox) noErrBox(); else if (BOOT.el) BOOT._open(null, null); }
 };
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('error', ev => { if (ev && (ev.error || ev.message)) E.showError('script error (the game could not start, or crashed outside update/draw)', ev.error || (ev.message + ' (line ' + ev.lineno + ')')); });
-  window.addEventListener('unhandledrejection', ev => E.showError('unhandled promise rejection', ev.reason));
+  window.addEventListener('unhandledrejection', ev => E.showError(LOOSE, ev.reason));
+  window.addEventListener('load', noGame);
+  window.addEventListener('error', ev => {
+    const s = ev && ev.target; if (!s || s.tagName !== 'SCRIPT' || s.async || s.onerror) return;
+    LOST.push(s);
+    if (FAILS.length && BOOT.failed && BOOT.el) BOOT._report(); else if (FAILS.length && _errBox) redBox(); else noGame();   // (Safari tells of one after what broke for want of it, or after the page has loaded)
+  }, true);
 }
 
 /** the players' colors: player 1 blue, 2 red, 3 green, 4 yellow (game.players) */
@@ -12231,7 +12289,7 @@ class Game {
     /** the error a boot step failed with (the game did not start), or null */
     this.bootError = null;
     if (!this.headless) this._standard(signal);
-    E.current = this;   // handy for tools and tests: My3D2dge.current is the latest game
+    E.current = this; if (!this.headless) gameMade();   // handy for tools and tests: My3D2dge.current is the latest game
     advise('E.Game', this.o, GAME, { whole: true });
   }
   static _makeCanvas() { const c = document.createElement('canvas'); c.id = 'screen'; document.body.appendChild(c); Game._fillPage(c); return c; }
@@ -12628,7 +12686,7 @@ class Game {
     if (live) { BOOT._open(this, o); BOOT._checks(this); }
     const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now(), n = steps.length;   // (no clock in a bare Node context)
     let i = 0;
-    const fail = (label, e) => { this._booting = false; this.bootError = e; this.fail('boot step "' + label + '"', e); BOOT.fail('boot step "' + label + '"', e); res(this); };
+    const fail = (label, e) => { this._booting = false; this.bootError = e; BOOT.fail('boot step "' + label + '"', e); this.fail('boot step "' + label + '"', e); res(this); };
     const next = () => {
       if (this.disposed) return;
       while (i < n) {
@@ -13059,7 +13117,10 @@ function pageSetup(canvas) {
  *    step, a progress bar and lines of its own ("Reticulating splines"), then a warm-up frame drawn under it, so play
  *    starts without a hitch. A step may return a promise (it is waited for). If anything fails before play, the screen
  *    becomes a report a player can screenshot: what failed, the error, the engine and game versions, the browser, the
- *    screen, the renderer, sound, storage and input, and a short code. E.diagnose() gives that report at any time.
+ *    screen, the renderer, sound, storage and input, and a short code. E.diagnose() gives that report at any time. The
+ *    first error leads the report, and what came of it is a line under it. A page that lost a script (a 3D game opened from a
+ *    disk without its libraries in it, a file not where the page looks) says so before either, with what to do about it, and
+ *    says so too when no game starts at all.
  *      game.start({ scenes, scene: 'title', boot: { title: 'VESPER', version: '1.0',
  *        steps: [['Raising the harbour', () => { map = buildHarbour(); }], ['Teaching the guards to look up', loadGuards]],
  *        messages: ['Counting the bells', 'Oiling the hinges'], min: 0 } })
@@ -13078,7 +13139,7 @@ font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:max(16px,env(safe-ar
 #e3-boot.out{opacity:0;pointer-events:none}#e3-boot b{color:#f4f0ff;font-size:16px;letter-spacing:.08em}#e3-boot .ok{color:#8fd49a}#e3-boot .no{color:#e8a06a}
 #e3-boot pre{margin:0;font:inherit;white-space:pre-wrap;word-break:break-word}#e3-boot .e3-bar{display:block;height:4px;max-width:440px;background:#ffffff14;margin:6px 0 4px;overflow:hidden}
 #e3-boot .e3-bar i{display:block;height:100%;background:var(--e3-accent,#d9b77c);transition:width .2s}#e3-boot .e3-quip{color:var(--e3-accent,#d9b77c);font-style:italic}
-#e3-boot[data-failed]{justify-content:flex-start;color:#e8dcd6}#e3-boot[data-failed] b{color:#ff8a7a}#e3-boot .e3-err{color:#ffd6d0;border-left:3px solid #ff5a5a;padding-left:10px;margin:8px 0}
+#e3-boot[data-failed]{justify-content:flex-start;color:#e8dcd6}#e3-boot[data-failed] b{color:#ff8a7a}#e3-boot .e3-err{color:#ffd6d0;border-left:3px solid #ff5a5a;padding-left:10px;margin:8px 0;max-width:110ch;overflow-wrap:anywhere}
 #e3-boot button{font:600 13px system-ui,sans-serif;min-height:44px;padding:8px 16px;margin:10px 8px 0 0;border-radius:6px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#e3-boot,#e3-boot .e3-bar i{transition:none}}`;
 const bootEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -13137,8 +13198,8 @@ Object.assign(BOOT, {
     if (!document.getElementById('e3-boot-css')) { const st = document.createElement('style'); st.id = 'e3-boot-css'; st.textContent = BOOT_CSS; document.head.appendChild(st); }
     let el = document.getElementById('e3-boot');
     if (!el) { el = document.createElement('div'); el.id = 'e3-boot'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    const had = el.querySelector('b'), title = this.title = (o && o.title) || (el.hasAttribute('data-failed') ? this.title : had && had.textContent) || document.title || '';   // (the splash's own title, the build's, before the page's <title>; never a report's "... could not start")
     el.removeAttribute('style'); el.classList.remove('out'); el.removeAttribute('data-failed'); el.hidden = false; if (o && o.accent) el.style.setProperty('--e3-accent', o.accent);
-    const had = el.querySelector('b'), title = (o && o.title) || (had && had.textContent) || document.title || '';   // (the splash's own title, the build's, before the page's <title>)
     el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step"></div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
     el.querySelector('.e3-step').textContent = ENG('boot.starting');
     el.querySelector('b').textContent = title;
@@ -13171,7 +13232,7 @@ Object.assign(BOOT, {
   },
   /** play has started (the game drew under the screen): take the screen away */
   _finish() {
-    this.played = true; clearInterval(this._quip); const el = this.el; this.el = null;
+    this.played = true; clearInterval(this._quip); noFails(); const el = this.el; this.el = null;
     if (!el || el.hasAttribute('data-failed')) return;
     el.querySelector('.e3-bar i') && (el.querySelector('.e3-bar i').style.width = '100%');
     const reduce = this.game && this.game.reduceMotion;
@@ -13182,22 +13243,27 @@ Object.assign(BOOT, {
    *  (none in a 52in1 session: the page stays, and the hub skips a copy that cannot start), Copy report and Continue */
   fail(title, e) {
     if (typeof document === 'undefined' || !document.body) return;
-    const el = this.el || this._open(this.game || E.current, this.game && this.game._bootOpt);
-    if (!el) return;
-    this.failed = true; clearInterval(this._quip);
-    const msg = (e && e.message) || String(e), stack = e && e.stack ? String(e.stack).split('\n').filter(l => /\d:\d/.test(l)).slice(0, 3).map(l => l.trim().replace(/^at /, '')) : [];
+    const up = this.failed && this.el; if (up && FAILS.length > 3 && failLead().title !== LOOSE) return;   // (the cause and three more say enough: one new in every frame would leave nothing still to read or press)
+    if (!this.el && !this._open(this.game || E.current, this.game && this.game._bootOpt)) return;
+    this.failed = true; clearInterval(this._quip); if (failNoted(title, e) || !up) this._report();
+  },
+  /** the report itself: what the page lost (lostWhy), then what failed (FAILS). Its texts follow what comes later; its buttons
+   *  are made once, so none is taken away from under a pointer by an error in every frame */
+  _report() {
+    const el = this.el, { title, msg, e } = failLead(), others = failOthers(), stack = failPlaces(e).slice(0, 3), why = lostWhy();
     const d = E.diagnose(this.game || E.current), code = 'E3-' + (hashStr(msg + (stack[0] || '')) >>> 0).toString(16).slice(0, 6).toUpperCase();
-    const report = d.game + ' could not start\nWhat failed: ' + title + '\nError: ' + msg + (stack.length ? '\n  ' + stack.join('\n  ') : '') + '\nCode: ' + code + '\n\n' + d.text;
-    el.setAttribute('data-failed', ''); el.setAttribute('role', 'alert'); el.classList.remove('out');
-    el.innerHTML = '<div><b></b><div class="e3-err"></div><pre class="e3-rep"></pre><div class="e3-act"></div></div>';
+    this.report = d.game + ' could not start\n' + (why && 'Why: ' + why + '\n') + 'What failed: ' + title + '\nError: ' + msg + (stack.length ? '\n  ' + stack.join('\n  ') : '') + others + '\nCode: ' + code + '\n\n' + d.text;
+    if (!el.hasAttribute('data-failed')) {
+      el.setAttribute('data-failed', ''); el.setAttribute('role', 'alert'); el.classList.remove('out');
+      el.innerHTML = '<div><b></b><div class="e3-err" style="white-space:pre-wrap"></div><pre class="e3-rep"></pre><div class="e3-act"></div></div>';
+      const act = el.querySelector('.e3-act'), btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; act.appendChild(b); return b; };
+      if (!(typeof window !== 'undefined' && window.AIHub && window.AIHub.active)) btn('Try again', () => location.reload());   // (a 52in1 session's page never reloads: its round goes on without it)
+      const copy = btn('Copy report', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(this.report).then(done, () => { copy.textContent = 'Select the text to copy'; }); } catch (x) { copy.textContent = 'Select the text to copy'; } });
+      btn('Continue', () => { this.played = true; el.hidden = true; el.style.display = 'none'; this.el = null; noFails(); });
+    }
     el.querySelector('b').textContent = d.game + ' could not start';
-    el.querySelector('.e3-err').textContent = title + '\n' + msg; el.querySelector('.e3-err').style.whiteSpace = 'pre-wrap';
+    el.querySelector('.e3-err').textContent = (why && why + '\n\n') + title + '\n' + msg + others;
     el.querySelector('.e3-rep').textContent = (stack.length ? stack.join('\n') + '\n' : '') + 'Code     ' + code + '\n' + d.text;
-    const act = el.querySelector('.e3-act'), btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; act.appendChild(b); return b; };
-    if (!(typeof window !== 'undefined' && window.AIHub && window.AIHub.active)) btn('Try again', () => location.reload());   // (a 52in1 session's page never reloads: its round goes on without it)
-    const copy = btn('Copy report', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(report).then(done, () => { copy.textContent = 'Select the text to copy'; }); } catch (x) { copy.textContent = 'Select the text to copy'; } });
-    btn('Continue', () => { this.played = true; el.hidden = true; el.style.display = 'none'; this.el = null; });
-    this.report = report;
   }
 });
 /** a 32-bit hash of a string (the failure's short code) */
@@ -20966,6 +21032,7 @@ class Mover extends Body {
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
+    if (this._kwCr && this._kwPre && this._kwPre(mx, my)) { mx = my = 0; raw = [0, 0, raw[2]]; sprint = false; spK = 0; }   // (down on a knee, at work or leaning, the stick held since before it was asked waits: section 19v)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
     if (this.guarding || this.aiming) { sprint = false; spK = 0; }   // (behind its guard it does not sprint: section 19x; nor as it aims: section 19a)
     if (this.swimming && this.swimUnder && this._uwPre) this._uwPre(map, ctl);   // (under the water the step is taken at the surface's level, and its buttons are read: section 19i)
@@ -25094,17 +25161,19 @@ ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08,
  *    searching, tending, reviving, lighting a fire. There is no switch: the game says when, and at what.
  *      hero.kneelAt(chest, { time: 2 });   ...   if (hero.workDone) chest.open();
  *      hero.kneelAt(fire);   ...   hero.kneelAt(null);              // until the game says so, or the stick does
- *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a knee;
- *    true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is done;
- *    hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with none), null
- *    when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands work: worked is
- *    the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the work comes to it
- *    workDone is true, until its next step, and it gets up; without one it works until kneelAt(null). The stick held
- *    (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it was: the game
- *    sees kneeling gone and no workDone. A hit, an action, a fall and the ground going from under it end it the same
- *    way. Returns true when it went down, or got up: it goes down on its feet and free (not in an action, knocked,
- *    afloat, on a hold, sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes
- *    down). Called again while it kneels, it turns to the new thing and takes the new time, and the work goes on.
+ *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a
+ *    knee; true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is
+ *    done; hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with
+ *    none), null when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands
+ *    work: worked is the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the
+ *    work comes to it workDone is true, until its next step, and it gets up; without one it works until kneelAt(null).
+ *    The stick pushed (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it
+ *    was: the game sees kneeling gone and no workDone. A stick held since before it was asked (it walked up to the
+ *    thing, the use button pressed on the way) waits until it is let go of or pushed another way, and nothing else of
+ *    the body's sees it. A hit, an action, a fall and the ground going from under it end it the same way. Returns true
+ *    when it went down, or got up: it goes down on its feet and free (not in an action, knocked, afloat, on a hold,
+ *    sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes down). Called again
+ *    while it kneels, it turns to the new thing and takes the new time, and the work goes on.
  *    On a knee its crouch is on, so it is as low as a crouch to sight (E.sees) and to what is over its head, and its
  *    own again when it is up. It bumps no one (section 19t), and no twirl begins.
  *    The rig's state says pose: 'kneel', the figure's own (section 11), and, once it is down, work (how far through
@@ -25141,7 +25210,7 @@ Object.assign(Mover.prototype, {
     if (!now && (this.kneeling || this.working || this.leaning)) this._kwOut();   // (from a knee to a counter, or to leaning, or back: the one ends)
     if (!this.kneeling && !this.working && !this.leaning) {
       if (!this._kwFree()) return false;
-      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch;
+      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch; this._kwStk = null;
       /** worked: with kneeling (section 19v), the seconds of work its hands have done since it went down (it stays when it is up again); not set on a body that has never knelt */
       this.worked = 0;
       /** workDone: with kneelAt's time (section 19v), true from the step its work comes to that time until its next step: the game's cue; else false */
@@ -25161,11 +25230,19 @@ Object.assign(Mover.prototype, {
   },
   // up again: its crouch is its own
   _kwOut() { if (this._kwCr) this.crouch = !!this._kwC0; this.kneeling = null; this.working = null; this.leaning = null; this._kwL = null; this._kwRl = 0; this._kwCr = false; this._kwT = 0; this._kwUp = false; this._kwG0 = undefined; this._kwGo2 = null; },
+  // as the step reads the stick, on a knee, at work or leaning: true, and nothing of the body's sees the stick (no cover, no push at the wall
+  // it is up against), while it is the one held since before it was asked, or with hold
+  _kwPre(mx, my) {
+    const l = Math.hypot(mx, my); if (this._kwH) return true;
+    /** _kwStk: the way the stick was held as it was asked, [x, y], while it is held so still; false once it is let go of or pushed another way; null: not read yet */
+    if (this._kwStk === null) this._kwStk = l > .3 ? [mx / l, my / l] : false; else if (this._kwStk && (l <= .3 || (mx * this._kwStk[0] + my * this._kwStk[1]) / l < .5)) this._kwStk = false;
+    return !!this._kwStk;
+  },
   // the step (_step's, once its buttons are read): true when the knee took it
   _kwStep(dt, map, mx, my, jump) {
     const K = this.kneeling || this.working || this.leaning, knee = !!this.kneeling, wall = this._kwL === 'wall';
     if (!this._kwFree()) return false;   // (something else has it: update ends what this step did not keep)
-    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, or a jump: up at once, and the step is the body's own)
+    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, but the one held since before it was asked: _kwPre; or a jump: up at once, and the step is the body's own)
     this._kwOk = true; this.sprinting = false; this.sprintK = 0; this.crawling = false; this._coy = this.coyote; this.crouch = knee;
     if (wall && this._kwSd === undefined && K !== true) { const dx = (K.x !== undefined ? +K.x : +K[0]) - this.x, dy = (K.y !== undefined ? +K.y : +K[1]) - this.y; this._kwSd = Math.sin(angDiff(this.facing, Math.atan2(dy, dx))) < 0 ? -1 : 1; }   // (the shoulder that was nearer, chosen before it walks up: section 19v's LEANING)
     if (!knee && !this._kwUp && K !== true && K.hx > 0 && K.c !== undefined) {   // (standing at a solid: up to its face first, a step or two, at a walk; so long as it gets nearer)
@@ -25473,7 +25550,9 @@ Object.assign(Mover.prototype, {
  *      out      [x, y]: where it steps off to, a point as at is. Left out, or with no room there: beside the seat, to
  *               its left, its right, behind it, before it, the first with room to stand: 7 past its own radius
  *               from the seat's middle, or as much further as clears the seat's own solid (the side of a cart)
- *      reach    how far from the seat it may get on from (16, past its own radius)
+ *      reach    how far from the seat it may get on from, past its own radius (16; a seat it walks to, one with a front, a
+ *               tuck, an inside or a lie: 40, so a press on the use button's first word, at a run, still takes it there). By
+ *               the body's size (a seat it walks to: never under 40, for the button's own reach is no shorter for a small one)
  *      keep     true: a jump press does not get it off (stand() does)
  *      front    true: a seat that stands on the floor (a chair, a bench, a stool), sat on from its front: walked up to,
  *               turned from and sat back onto (WALKED TO, below), and got up from with a step forward. A number: how far
@@ -25505,8 +25584,8 @@ Object.assign(Mover.prototype, {
  *    bench, a seat that faces along it), and on a solid it stands on (a raft) the seat's own room is 4 each way. The way
  *    goes with a seat that moves or turns. There it sits back onto it, its back
  *    turned, with no hop. On the way the stick pushed anew (one held since the sit was asked waits), a jump or a crouch
- *    takes it off the walk, as stand() and a hit do; with no way on (a table before the seat) it gives up after a while
- *    and stands where it got to (so too where the seat goes faster than it walks). Its rig's state is its own walk
+ *    takes it off the walk, as stand() and a hit do; with no way on (a table before the seat) it gives up after a while,
+ *    and at a drop at once, and stands where it got to (so too where the seat goes faster than it walks). Its rig's state is its own walk
  *    meanwhile, a light thing in its hand at its hand; what the seat would not show it let go of when the sit was asked
  *    (ITS ARMS, below). The seat is taken (rider) all the way.
  *    PULLED OUT  a seat with a tuck that stands in: the body walks to behind it (round it as WALKED TO goes), takes its
@@ -25578,7 +25657,7 @@ Object.assign(Mover.prototype, {
   _seGo(S, o) {
     if (this.moves && HOOKS.has && !HOOKS.has(this, 'seat')) return false;   // (not a move of its: section 11m)
     if (!S || !S.at || this.seated || !this._seFree() || (S.rider && S.rider !== this && S.rider.seated === S) || (this.holding && !this._seRoom(S))) return false;   // (a light thing: a hand free for it)
-    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : 16 * (this._su || 1)) + (this.r || 5);
+    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : S.front || S.tuck || S.inside || S.lie ? 40 * Math.max(1, this._su || 1) : 16 * (this._su || 1)) + (this.r || 5);   // (a seat it walks to: from further off, as far as E.Use offers one to a body on the move)
     if (Math.hypot(P[0] - this.x, P[1] - this.y) > reach || Math.abs(P[2] - this.z) > this.h) return false;
     /** _seLieSd: the side of a bed it came to (lie: 1 or -1); _seLain: true while it lies on it, or lies down or gets up */
     if (S.lie && this.holding) return false;   // (a bed is lain on with the hands free)
@@ -25616,7 +25695,7 @@ Object.assign(Mover.prototype, {
     if (Math.abs(b) < 1.6 && Math.abs(a - out) < 1.6) return false;   // (there already)
     const at = q => [P[0] + fx * q[0] + rx * q[1], P[1] + fy * q[0] + ry * q[1]], map = this._m && this._m._dry || this._m, room = q => !map || map.standable(...at(q), this.z, r);
     const Fc = Math.max(out, front + r + 1), Bc = back - r - 2, side = g => (g > 0 ? hi + r + 2 : lo - r - 2), own = b >= (lo + hi) / 2 ? 1 : -1, way = [];   // (own: the side of its box nearer him)
-    let sg = own; if (!room([Fc, side(sg)]) && room([Fc, side(-sg)])) sg = -sg;   // (round the nearer side, or the other where that one is shut)
+    const open = g => room([Fc, side(g)]) && (a >= back - r + .5 || room([a, side(g)])); let sg = own; if (!open(sg) && open(-sg)) sg = -sg;   // (round the nearer side, or the other where that one is shut: at its corner before the seat, or, from behind it, where he would go aside)
     if (a < front + r - .5) {   // (not clear before it: out to its side, and along it)
       if (sg === own || a < back - r + .5) { if (sg * b < sg * side(sg) - 1) way.push([a, side(sg)]); }   // (from behind it, aside; from against its side, out from it)
       else way.push([a, side(own)], [Bc, side(own)], [Bc, side(sg)]);   // (beside it, and his side shut: round its back to the other)
@@ -25683,7 +25762,9 @@ Object.assign(Mover.prototype, {
     while (way.length > 1 && d < 2.5) { way.shift(); q = at(way[0]); d = Math.hypot(q[0] - this.x, q[1] - this.y); this._seBest = [Infinity, this._seT]; }
     if (way.length === 1 && d < 1.6 && this._seTkN === 'pull') { this._seTkN = null; this.vx = this.vy = 0; this._tkGo(S, P); return this._seStep(0, null, null, view); }   // (behind a chair at a table: it takes its back to pull it out)
     if (way.length === 1 && d < 1.6) { this.seating = 'in'; this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this.vx = this.vy = 0; return this._seStep(0, null, null, view); }   // (at its front: it turns its back to it and sits)
-    if (d < this._seBest[0] - .4) this._seBest = [d, this._seT]; else if (this._seT - this._seBest[1] > .7) { this._seOff(); return false; }   // (no nearer for a while: something stands in the way, or the seat goes faster than it walks, and it gives up)
+    if (this._seT < .4 || d < this._seBest[0] - .4) this._seBest = [d, this._seT];   // (.4: asked at a sprint, it runs on a way before it turns to it)
+    else if (this._seT - this._seBest[1] > .7) { this._seOff(); return false; }   // (no nearer for a while: something stands in the way, or the seat goes faster than it walks, and it gives up)
+    if (this._m && this.z - this._m.groundAt(this.x + (q[0] - this.x) / d * ((this.r || 5) + 2), this.y + (q[1] - this.y) / d * ((this.r || 5) + 2), 0, this.z) >= HEIGHTS.level) { this._seOff(); return false; }   // (a drop before it, on the way: it goes no further)
     const sp = Math.min(1, d / 6) * .5; this._seW = [(q[0] - this.x) / d * sp, (q[1] - this.y) / d * sp];
     return false;
   },
@@ -29626,6 +29707,10 @@ const WGSL_FINAL = /* wgsl */`
   return vec4f(mix(lit, ov.rgb, ov.a), 1.0);
 }
 `;
+// three.js r182, which the 3D engine imports (a module, so it runs after this script), reads GPUShaderStage as it loads and
+// stops there in a browser without WebGPU: Firefox on Linux, any browser on a plain http address but localhost. WebGPU's own
+// three numbers, and it loads, and draws with WebGL 2
+if (typeof window !== 'undefined' && !window.GPUShaderStage) window.GPUShaderStage = { VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 };
 class GPULighting {
   /** game.enableGPU({ map, bands, ambient, ... }) makes it: per-pixel WebGPU lighting with shadows and glow, falling back to
    *  the canvas lighting where there is no WebGPU */
@@ -30250,7 +30335,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.183.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.184.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -30567,7 +30652,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.183.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.184.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -31182,7 +31267,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.183.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.184.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: hub.
 
@@ -60182,7 +60267,8 @@ if(open||drawn)stickFree=false
 else if(!turn)stickFree=true
 else if(stickFree&&I.repeat("pgTurn"+turn,.45,.3))I.tap(turn==="L"?"camLeft":"camRight")}function heroFor(id){const h=loadHeroOrNew(id),b=h.rig
 if((PS.version==="new"||PS.place==="side")&&person(b)){if(b.o.weapon==="sword")b.o.weapon="swordbow"
-if(CLIPS&&characterOf(h).clips!==false)Mocap.drive(b,CLIPS)}return h}function setHero(id){const was=PGH,h=heroFor(CHARACTERS[id]?id:CHAR.selected)
+if(CLIPS&&characterOf(h).clips!==false)Mocap.drive(b,CLIPS)}return h}function setHero(id){dropWants()
+const was=PGH,h=heroFor(CHARACTERS[id]?id:CHAR.selected)
 if(was){h.x=was.x
 h.y=was.y
 h.z=was.z||0
@@ -60761,7 +60847,9 @@ handSettle=.33}else if(L.onGround!==undefined)L.onGround=false}function carrySte
 q.t-=dt
 if(mover.holding||q.what.heldBy||q.what.gone>0||q.t<=0)reachFor=null
 else if(mover.take(q.what)){sfx("pickup")
-reachFor=null}}for(const p of carries){if(p.heldBy)continue
+reachFor=null}else{const dx=q.what.x-mover.x,dy=q.what.y-mover.y,d=Math.hypot(dx,dy)||1,st=pushed()
+if(!st)q.stick=false
+if(d>wantFar()||!mover.onGround||mover.action||st&&!q.stick||!st&&!stepTo([q.what.x,q.what.y]))reachFor=null}}for(const p of carries){if(p.heldBy)continue
 p.update(dt,map)
 if(p.crashed)sfx(p.carry==="arms"?"thud":"bump")}}const COALS={c0:4,c1:9,r0:29,r1:31,stings:0,t:0},BRAZIER={x:C(11.5),y:C(33),r:5.5,secs:3},POOL={c0:6,c1:7,r0:34,r1:35}
 const EMBER={base:"#3b2620",dark:"#23140f",light:"#f0702a"}
@@ -60838,6 +60926,15 @@ const doorFace=F=>{const a=E.pointOn(F.solid,[0,0,0]),b=E.pointOn(F.solid,[0,1,0
 return(mover.x-a[0])*(b[0]-a[0])+(mover.y-a[1])*(b[1]-a[1])<0?-1:1}
 const doorPulls=F=>{const f=doorFace(F),opens=F.to<.5,way=!opens||F.at>.02?F.swung:F.opens||-f
 return(opens?way:-way)===f}
+const wantFar=()=>44*Math.max(1,mover.size||1)
+function stepTo([x,y],most=8){const dx=x-mover.x,dy=y-mover.y,d=Math.hypot(dx,dy)||1,a=mover.r+2,ax=mover.x+dx/d*a,ay=mover.y+dy/d*a,g=map.groundAt(ax,ay,0,mover.z)
+if(mover.z-g>=most||g<1&&map.floorAt(ax,ay)==="deep")return false
+mover.vx=dx/d*55
+mover.vy=dy/d*55
+return true}const dropWants=()=>{reachFor=rideWant=null
+if(hs)hs.want=null
+if(cs){cs.want=null
+if(cs.k)cs.k.want=null}}
 const standIn=(F,up=0)=>{const m=up?Object.create(mover,{z:{value:mover.z+up}}):mover
 if(F.within(m))return true
 const dx=F.x-m.x,dy=F.y-m.y,d=Math.hypot(dx,dy),k=1-(14*Math.min(1,m.size||1)-(F.way==="crank"||F.way==="stamp"?3.5:F.way==="turn"?2.5:1.5))/d
@@ -60863,7 +60960,9 @@ if(p)return hs.tops.find(t=>Math.abs(p[0]-t.x)<=t.hx&&Math.abs(p[1]-t.y)<=t.hy)|
 sfx("select")}}
 const pushed=()=>Math.hypot(hs.stick[0],hs.stick[1])>.5
 function workIt(F){if(F.within(mover))mover.operate(F,hs.key?{key:true}:undefined)
-else hs.want={F:F,t:.5,stick:pushed()}}function workDone(w){w.done=w.secs
+else hs.want={F:F,t:.9,stick:pushed()}}const workNear=w=>(w.id==="hurt"?23:18)+Math.max(0,mover.r-5),workAtIt=w=>{hs.from=w.done
+if(mover.kneelAt(w,{time:w.secs-w.done}))hs.at=w}
+function workDone(w){w.done=w.secs
 w.t=0
 say(W("say.work."+w.id))
 if(w.id==="hurt"){w.up=new E.Action("getUp",{body:{x:w.x,y:w.y+w.fy,z:0,facing:w.facing}})
@@ -60933,19 +61032,20 @@ for(const w of hs.works)if(w.up===1&&id!=="kneel")w.t=0},step(dt,I){const F=hs.F
 hs.t+=dt
 hs.stick=I.move()
 for(const w of hs.works)if(w.done>=w.secs)w.t+=dt
-if(!hs.open&&!inCells({c0:HOUSE.c0-12,c1:HOUSE.c1+12,r0:HOUSE.r0-12,r1:HOUSE.r1},m)&&!hs.gear.some(g=>g.heldBy||!g.onGround))return
+if(!hs.open&&!inCells({c0:HOUSE.c0-12,c1:HOUSE.c1+12,r0:HOUSE.r0-12,r1:HOUSE.r1+3},m)&&!hs.gear.some(g=>g.heldBy||!g.onGround))return
 if(hs.open){for(const d of doorNames)if(Math.hypot(m.x-F[d].solid.px,m.y-F[d].solid.py)>40)F[d].set(hs.open[d])
 hs.open=null}for(const d of doorNames)was[d]=F[d].at
 for(const f of hs.things)if(f.user&&f.user!==m)f.user=null
 for(const g of hs.gear)if(g.heldBy&&g.heldBy!==m){g.heldBy=null
-g.thrown=null}if(hs.want){const w=hs.want,q=w.F||w.gear||{x:m.x+Math.cos(m.facing)*9,y:m.y+Math.sin(m.facing)*9},dx=q.x-m.x,dy=q.y-m.y,d=Math.hypot(dx,dy)||1,off=!m.onGround||m.action||d>26||pushed()&&!w.stick
+g.thrown=null}if(hs.want){if(!pushed())hs.want.stick=false
+const w=hs.want,q=w.F||w.gear||w.work||{x:m.x+Math.cos(m.facing)*9,y:m.y+Math.sin(m.facing)*9},dx=q.x-m.x,dy=q.y-m.y,d=Math.hypot(dx,dy)||1,off=!m.onGround||m.action||d>wantFar()||pushed()&&!w.stick
 w.t-=dt
 if(off||w.t<=0||w.gear&&m.holding)hs.want=null
 else if(w.gear&&m.take(w.gear)){hs.want=null
-sfx("pickup")}else if(w.F?w.F.within(m):w.top&&m.setDownSpot()){hs.want=null
+sfx("pickup")}else if(w.work&&d<workNear(w.work)){hs.want=null
+workAtIt(w.work)}else if(w.F?w.F.within(m):w.top&&m.setDownSpot()){hs.want=null
 if(w.F)workIt(w.F)
-else setIt()}else{m.vx=dx/d*55
-m.vy=dy/d*55}}for(const f of hs.things)f.update(dt,f===F.plate?[m,...hs.gear]:[m])
+else setIt()}else if(!stepTo([q.x,q.y]))hs.want=null}for(const f of hs.things)f.update(dt,f===F.plate?[m,...hs.gear]:[m])
 if(m.operating===F.crank&&I.down("interact"))m.operate(F.crank)
 for(const f of hs.things)if(f.refused){say(W("say.locked"))
 sfx("clang")}for(const d of doorNames){const f=F[d]
@@ -61029,10 +61129,11 @@ for(const g of hs.gear)if(!g.heldBy)out.push(g)},use(t){const m=mover
 if(hs.tops.includes(t)){if(m.setDownSpot())setIt()
 else hs.want={top:t,t:.4,stick:pushed()}
 return true}if(hs.gear.includes(t)){if(m.take(t))sfx("pickup")
-else hs.want={gear:t,t:.5,stick:pushed()}
+else hs.want={gear:t,t:.9,stick:pushed()}
 return true}if(hs.works.includes(t)){if(m.kneeling)m.kneelAt(null)
-else{hs.from=t.done
-if(m.kneelAt(t,{time:t.secs-t.done}))hs.at=t}return true}if(t===hs.F.book&&hs.out==="book"){const A=m.does("read")
+else if(Math.hypot(t.x-m.x,t.y-m.y)<workNear(t))workAtIt(t)
+else hs.want={work:t,t:.9,stick:pushed()}
+return true}if(t===hs.F.book&&hs.out==="book"){const A=m.does("read")
 if(A)A.cancel()
 return true}if(hs.name.has(t)){if(overHead(t)){say(W("say.too_high"))
 sfx("bump")}else if(!m.operating)workIt(t)
@@ -61448,7 +61549,11 @@ return[["lathe","coat",[0,-11,z],[[0,0],[3.2,.6],[4.7,3.4],[4.2,10],[4.6,16],[3.
 return["group",[x,y,z-1.4],[a,0,0],[["cyl","coat",[0,0,-7],1.5,7.6,{r2:2.4}],["group",[0,0,-6.8],[k,0,0],[["cyl","sock",[0,0,-6],1.15,6.2,{r2:1.4}],["cyl","hoof",[0,.3,-7.4],1.8,1.7,{r2:1.4}]]]]]})]}},pgHorseHead:{mats:{coat:"#9a5c34 noise",mane:"#3a2620",nose:"#6a3c24",rein:"#2a1a14"},params:{g:"",f:0},make:({g:g,f:f})=>{const u=f/HOOF_N,up=hoofUp(g,u),n=g?4*Math.sin(u*Math.PI*2*HOOF[g].n+1):0,a=(g==="gallop"?-48:-33)+n
 return[["group",[0,6.6,15.6+up],[a,0,0],[["cyl","coat",[0,0,0],3.7,14,{r2:2.3}],["box","mane",[0,-2.6,2],[1.5,2.6,13]],["group",[0,.4,13.4],[-88,0,0],[["cyl","coat",[0,0,-1.6],2.5,8,{r2:1.8}],["cyl","nose",[0,0,6.2],1.9,2.6,{r2:1.6}],["cyl","rein",[0,0,5],2.15,.9],["mirror","x",["cyl","coat",[1.3,-1.7,0],.9,3.4,{r2:.3,rot:[105,0,0]}]]]]]]]}},pgBoat:{mats:BOAT_WOOD,foot:[-7,-15,7,15],parts:[["prism","hull",[0,0,0],[[-5.5,-13],[5.5,-13],[6.4,4],[4,11],[0,15],[-4,11],[-6.4,4]],1.6,{axis:"z"}],["box","oak",[0,2.5,5],[12,4.4,1.4]],["box","oak",[0,-9,4],[11,3.4,1.2]],["mirror","x",["row",2,[0,2.4,0],["box","iron",[6.4,-2.5,6],[.9,.9,5.4]]]]]},pgBoatL:{mats:BOAT_WOOD,parts:[["box","hull",[6.3,-4.6,0],[1.3,17,6.6],{rot:-3}],["box","rim",[6.4,-4.6,6.6],[1.9,17.4,1],{rot:-3}],["box","hull",[4.9,7.4,0],[1.3,8.4,7],{rot:22}],["box","rim",[5,7.4,7],[1.9,8.8,1],{rot:22}]]},pgBoatR:{mats:BOAT_WOOD,parts:[["box","hull",[-6.3,-4.6,0],[1.3,17,6.6],{rot:3}],["box","rim",[-6.4,-4.6,6.6],[1.9,17.4,1],{rot:3}],["box","hull",[-4.9,7.4,0],[1.3,8.4,7],{rot:-22}],["box","rim",[-5,7.4,7],[1.9,8.8,1],{rot:-22}]]},pgBoatBow:{mats:BOAT_WOOD,parts:[["mirror","x",["box","hull",[1.9,12.8,0],[1.3,5.4,7.8],{rot:45}]],["mirror","x",["box","rim",[1.9,12.8,7.8],[1.8,5.8,1],{rot:45}]]]},pgBoatStern:{mats:BOAT_WOOD,parts:[["box","hull",[0,-13,0],[11.6,1.3,6.6]],["box","rim",[0,-13,6.6],[12.4,1.9,1]]]},pgBale:{parts:[["box","straw",[0,0,0],[15,10,9]],["mirror","x",["box","leather",[4,0,-.1],[1,10.3,9.3]]]]}})
 const RIDES=[{id:"cart",high:44,shape:"pgCart",home:[C(72),C(53.5),0],at:[0,-2.6,16.5],legs:8,hands:[[5,4.6,20.6],[-5,4.6,20.6]],range:23,go:78,fast:128,acc:85,brake:190,turn:2.1,spin:.16,back:30,parts:[["pgCartStove",[0,-1]],["pgCartBar",[0,1]]],now:"driving"},{id:"horse",high:46,shape:"pgHorse",home:[C(60.5),C(50.6),0],at:[0,-1.2,21],legs:12.5,astride:true,hands:[[1.8,5.6,25],[-1.8,5.6,25]],range:23,go:96,fast:176,acc:170,brake:230,turn:3.1,spin:1,back:0,parts:[["pgHorseHead",[0,1]]],now:"riding"},{id:"boat",high:34,shape:"pgBoat",home:[C(77),48*T-9,0],at:[0,2.2,6.4],facing:Math.PI,legs:5,hands:[[0,0,0],[0,0,0]],range:24,go:46,fast:66,acc:60,brake:26,turn:1.15,spin:.55,back:0,water:true,parts:[["pgBoatL",[1,0]],["pgBoatR",[-1,0]],["pgBoatBow",[0,1]],["pgBoatStern",[0,-1]]],now:"rowing"},{id:"seat",high:25,shape:"pgSettle",home:[C(71),C(46),0],at:[0,1.6,5.4],legs:5.4,range:24,out:[0,13],still:true,front:true,parts:[["pgSettleBack",[0,-1]]],now:"sitting"}]
-let rides=[],marks=[],rack=null,basket=null,aimed=null,hitAll=0
+let rideWant=null,rides=[],marks=[],rack=null,basket=null,aimed=null,hitAll=0
+const getOn=R=>{if(mover.sit(R.seat,R.front?{reach:64*Math.max(1,mover.size||1)}:undefined)){gest=null
+blade.cancel()
+sfx("pickup")}else{if(mover.z+mover.h<R.seat.z+R.legs)say(W("say.too_high"))
+sfx("bump")}}
 const rideOf=S=>rides.find(R=>R.seat===S),onRide=()=>mover&&mover.seated?rideOf(mover.seated)||null:null
 const onWay=()=>mover.seating==="walk"||mover.seating==="pull"||mover.seating==="push"
 const sitsOn=S=>mover.seated===S&&!onWay()
@@ -61533,14 +61638,21 @@ aimed=null
 hitAll=0
 aimThings()
 rides=RIDES.map(K=>{const R=Object.assign({},K),sol=R.sol=map.solid(K.shape,K.home[0],K.home[1],0,{facing:K.home[2],hides:false,bias:1e-4})
-R.seat=E.seat({on:sol,at:K.at,legs:K.legs,facing:K.facing||0,astride:!!K.astride,hands:K.hands,out:K.out,reach:K.range,front:!!K.front})
+R.seat=E.seat({on:sol,at:K.at,legs:K.legs,facing:K.facing||0,astride:!!K.astride,hands:K.hands,out:K.out,reach:K.front?undefined:K.range,front:!!K.front})
 R.sign=YARD_SIGNS.find(s=>s[3]===K.id)
 rideHome(R)
 useHow.set(R.seat,{kind:"seat",range:K.range,id:()=>sitsOn(R.seat)?K.still?"get_up":"get_off":K.id,word:()=>sitsOn(R.seat)?K.still?"get_up":"get_off":null})
 return R})},reset(id){const R=rides.find(R=>R.id===id)
 if(R)rideHome(R)
 else if(id==="aim"){aimed=null
-for(const m of marks)m.down=false}},step(dt,I){rideFolk=[vill,drill,...sentry.lie>0||sentry.up?[]:[sentry],...southAll("people")]
+for(const m of marks)m.down=false}},step(dt,I){if(rideWant){const w=rideWant,dx=w.R.seat.x-mover.x,dy=w.R.seat.y-mover.y,d=Math.hypot(dx,dy)||1
+w.time-=dt
+if(!pushed())w.stick=false
+if(mover.seated||mover.action||d>1.5*wantFar()||pushed()&&!w.stick)rideWant=null
+else if(w.time<=0){rideWant=null
+sfx("bump")}else if(!mover.onGround){}else if(d<=w.R.range+mover.r){rideWant=null
+getOn(w.R)}else if(!stepTo([w.R.seat.x,w.R.seat.y],BANK.h+4)){rideWant=null
+sfx("bump")}}rideFolk=[vill,drill,...sentry.lie>0||sentry.up?[]:[sentry],...southAll("people")]
 for(const R of rides){if(R.seat.rider&&R.seat.rider!==mover)R.seat.rider=null
 if(!R.still){rideStep(R,dt,I)
 ridePut(R)}R.sign[0]=R.x
@@ -61557,10 +61669,9 @@ mover.facing=Math.atan2(t.y-mover.y,t.x-mover.x)
 return true}const R=rideOf(t)
 if(!R)return false
 if(mover.seated===t){if(sitsOn(t)&&!mover.stand()){say(W("say.no_shore"))
-sfx("bump")}}else if(mover.sit(t)){gest=null
-blade.cancel()
-sfx("pickup")}else{say(W("say.too_high"))
-sfx("bump")}return true},state:()=>mover.seated?{sheathe:true}:null,how(){const R=onRide()
+sfx("bump")}}else if(!R.front&&Math.hypot(t.x-mover.x,t.y-mover.y)>R.range+mover.r)rideWant={R:R,time:1.4,stick:pushed()}
+else getOn(R)
+return true},state:()=>mover.seated?{sheathe:true}:null,how(){const R=onRide()
 return R&&!R.still&&!mover.seating?"ride."+R.id:null},bias:rideBias,parked:()=>rides.filter(R=>!R.water&&!R.still),targets:()=>marks,mark(way){if(!inCells(SHOOT,mover))return aimed=null
 if(way===null&&mover.aiming&&aimed)return aimed
 const off=m=>Math.abs(E.angDiff(way===null?mover.facing:way,Math.atan2(m.y-mover.y,m.x-mover.x)))
@@ -61646,12 +61757,14 @@ if(!id||id==="trapdoor")cs.trap.set(0)
 if(!id||id==="pump")cs.pump.set(0)
 if(!id||id==="sneak")cs.inner.set(0)
 if(!id||id==="meal"||id==="table")for(const S of cs.seats)if(S.rider!==mover)map.moveSolid(S.on,S.home[0],S.home[1])}const knockFirst=()=>cs.door.to<.5&&cs.door.at<.05&&mover.y>cs.door.solid.py+2&&!cs.knocked&&person(yrig)&&!mover.holding
+const beforeWard=()=>{const B=cs.ward.body,a=E.pointOn(B,[0,0,0]),b=E.pointOn(B,[0,1,0]),fx=b[0]-a[0],fy=b[1]-a[1],x=mover.x-a[0],y=mover.y-a[1]
+return x*fx+y*fy>B.hy+mover.r-1.5&&Math.abs(x*fy-y*fx)<B.hx-2}
 function wardUse(){const Wd=cs.ward
 if(Wd.job||!person(yrig))return
 if(mover.seated===Wd.seat){if(mover.seating)return
 Wd.leaf.work({to:1})
 Wd.job={phase:"out"}
-return}if(Wd.leaf.to<.5){if(!Wd.leaf.within(mover)){cs.want={t:Wd.leaf,time:.6,stick:pushed()}
+return}if(Wd.leaf.to<.5){if(!Wd.leaf.within(mover)||!beforeWard()){cs.want={t:Wd.leaf,time:1.2,stick:pushed(),to:E.pointOn(Wd.body,[0,Wd.body.hy+mover.r+4,0])}
 return}if(mover.operate(Wd.leaf))Wd.job={phase:"in"}
 return}if(mover.sit(Wd.seat))Wd.job={phase:"shut"}}function wardStep(dt){const Wd=cs.ward
 for(const F of[Wd.leaf,Wd.leaf2]){if(F.user&&F.user!==mover)F.user=null
@@ -61711,13 +61824,13 @@ if(k.job||!person(yrig))return
 const hs0=k.hand?k.hand.side||-1:0,free=hs0?-hs0:undefined
 if(t===k.shelf){if(mover.size<.8){say(W("say.too_high"))
 sfx("bump")
-return}if(!nearShelf()){k.want={t:t,time:.8,stick:pushed()}
+return}if(!nearShelf()){k.want={t:t,time:.9,stick:pushed()}
 return}const A=kitchenReach(!!k.hand,4,()=>E.pointOn(k.shelf,[-3,1,25.4]),k.hand?hs0:-1)
 if(A)k.job={phase:"reach",A:A,F:null,m:mover}
 return}const open=k.chest.find(F=>F.at>.5&&!(k.hand&&k.chest[k.hand.from]===F))
 if(t===k.chest[0]&&open){if(mover.operate(open,{side:free}))k.job={phase:"shut",F:open,m:mover}
 return}const from=t===k.leaf?3:k.hand?k.hand.from:k.next,F=from===3?k.leaf:k.chest[from],at=from===3?()=>E.pointOn(k.body,[-3,2,10.8]):()=>F.inside()
-if(!F.within(mover)){k.want={t:t,time:.6,stick:pushed()}
+if(!F.within(mover)){k.want={t:t,time:.9,stick:pushed()}
 return}if(F.at>.9){k.job={phase:"open",F:F,from:from,put:!!k.hand,side:k.hand?hs0:-E.nearHand(mover,[F.x,F.y,10]),at:at,m:mover}
 return}if(!mover.operate(F,{side:free}))return
 const D=mover.doing
@@ -61738,9 +61851,7 @@ const st=Math.hypot(...I.move())>.5
 if(!st)k.want.stick=false
 if(!mover.onGround||mover.action||k.job||k.want.time<=0||st&&!k.want.stick)k.want=null
 else if(q===k.shelf?nearShelf():q.within(mover)){k.want=null
-kitchenUse(q)}else{const g=q===k.shelf?E.pointOn(k.shelf,[-3,9,0]):[q.x,q.y],e=Math.hypot(g[0]-mover.x,g[1]-mover.y)||1
-mover.vx=(g[0]-mover.x)/e*55
-mover.vy=(g[1]-mover.y)/e*55}}const j=k.job
+kitchenUse(q)}else if(!stepTo(q===k.shelf?E.pointOn(k.shelf,[-3,9,0]):[q.x,q.y]))k.want=null}const j=k.job
 if(!j||j.A&&!j.A.done||!j.A&&j.F&&mover.operating===j.F)return
 if(j.phase==="open"){if(j.F.at<.9){k.job=null
 return}j.phase="reach"
@@ -61773,7 +61884,7 @@ map.solid("table",tx,ty,0)
 const F=map.stairs(...CM.stairs,0,{facing:-Math.PI/2,n:6}),lh=F.top,[lx,ly]=CM.landing,[trx,try_]=CM.trap
 for(const[x0,x1,y0,y1]of[[lx-24,trx-8,ly-16,ly+16],[trx+8,lx+24,ly-16,ly+16],[trx-8,trx+8,ly-16,try_-8],[trx-8,trx+8,try_+8,ly+16]])map.solid("pgLoft",(x0+x1)/2,(y0+y1)/2,0,{params:{w:x1-x0,d:y1-y0,h:lh}})
 cs={seats:[[tx-19,0],[tx+19,Math.PI]].map(([x,a])=>{const sol=map.solid("chair",x,ty,0,{facing:a})
-return Object.assign(E.seat({on:sol,at:[0,0,8.5],legs:8.5,out:[12,0],reach:17,tuck:true}),{home:[x,ty]})}),t:0,n:0}
+return Object.assign(E.seat({on:sol,at:[0,0,8.5],legs:8.5,out:[12,0],tuck:true}),{home:[x,ty]})}),t:0,n:0}
 for(const S of cs.seats)useHow.set(S,{kind:"seat",range:22,id:()=>sitsOn(S)?"get_up":"sit_table",word:()=>sitsOn(S)?"get_up":null})
 cs.pump=map.fixture("pump",...CM.pump,0,{facing:Math.PI})
 useHow.set(cs.pump,{kind:"fixture",range:21,id:"pump"})
@@ -61785,9 +61896,9 @@ cs.trapLad={x:trx+7,y:try_,z:0,h:lh,face:Math.PI,own:true,over:false}
 if(!LADDERS.some(l=>l.own))LADDERS.push(cs.trapLad)
 else Object.assign(LADDERS.find(l=>l.own),cs.trapLad),cs.trapLad=LADDERS.find(l=>l.own)
 useHow.set(cs.trap,{kind:"fixture",get range(){return cs.trap.to>.5?32:21},get arc(){return cs.trap.to>.5&&mover&&!mover.onLadder?Math.PI:undefined},id:()=>cs.trap.to>.5?"lid_shut":"lid_open"})
-const free=cs.chair=E.seat({on:map.solid("chair",...CM.chair,0,{facing:Math.PI/2}),at:[0,0,8.5],legs:8.5,front:true,reach:17})
+const free=cs.chair=E.seat({on:map.solid("chair",...CM.chair,0,{facing:Math.PI/2}),at:[0,0,8.5],legs:8.5,front:true})
 useHow.set(free,{kind:"seat",range:22,id:()=>sitsOn(free)?"get_up":"sit_chair",word:()=>sitsOn(free)?"get_up":null})
-cs.bed=E.seat({on:map.solid("bed",...CM.bed,0,{facing:Math.PI/2}),at:[0,1,7.5],legs:7,lie:true,reach:30})
+cs.bed=E.seat({on:map.solid("bed",...CM.bed,0,{facing:Math.PI/2}),at:[0,1,7.5],legs:7,lie:true})
 useHow.set(cs.bed,{kind:"seat",range:30,id:()=>sitsOn(cs.bed)?"get_up":"lie_down",word:()=>sitsOn(cs.bed)?"get_up":null})
 const door=cs.door=map.fixture("door",...CM.door)
 cs.open=null
@@ -61844,13 +61955,12 @@ if(cs.knocked&&(cs.door.at>.5||Math.hypot(mover.x-cs.door.solid.px,mover.y-cs.do
 for(const g of cs.gear)if(g.heldBy&&g.heldBy!==mover){g.heldBy=null
 g.thrown=null}if(cs.want){const w=cs.want,q=w.t,dx=q.x-mover.x,dy=q.y-mover.y,d=Math.hypot(dx,dy)||1,pushed=Math.hypot(...I.move())>.5
 w.time-=dt
-if(!mover.onGround||mover.action||d>30||w.time<=0||pushed&&!w.stick)cs.want=null
-else if(q.kind==="fixture"?q.within(mover):false){cs.want=null
+if(!pushed)w.stick=false
+if(!mover.onGround||mover.action||d>wantFar()||w.time<=0||pushed&&!w.stick)cs.want=null
+else if(q.kind==="fixture"?q.within(mover)&&(q!==cs.ward.leaf||beforeWard()):false){cs.want=null
 if(q===cs.door&&knockFirst()||q===cs.ward.leaf||q===cs.inner)GROUNDS.cottage.use(q)
 else mover.operate(q)}else if(w.drag?mover.drag(q):q.kind!=="fixture"&&mover.take(q)){cs.want=null
-sfx("pickup")}else{const g=w.to||[q.x,q.y],gx=g[0]-mover.x,gy=g[1]-mover.y,e=Math.hypot(gx,gy)||1
-mover.vx=gx/e*55
-mover.vy=gy/e*55}}kitchenStep(dt,I)
+sfx("pickup")}else if(!stepTo(w.to||[q.x,q.y]))cs.want=null}kitchenStep(dt,I)
 if(mover.operating===cs.pump&&I.down("interact"))mover.operate(cs.pump)
 if(cs.broomOut&&(!person(yrig)||blade.busy||find)){const A=mover.does("sweep")
 if(A)A.cancel()}if(cs.broomOut&&!mover.does("sweep"))cs.broomOut=false
@@ -61900,7 +62010,7 @@ const S=onChair()
 return S&&mover.seating!=="out"?S:null},usable(out,free,full){if(cs.door.user===mover||mover.operating===cs.door){out.push(cs.door)
 return}if(mover.dragging===cs.heavy){out.push(cs.heavy)
 return}if(cs.broomOut){out.push(cs.broom)
-return}if(!inCells(COTTAGE,mover))return
+return}if(!inCells(COTTAGE,mover)||mover.squeezing)return
 const d=cs.door,light=full&&mover.holding.carry==="hand"
 if((standIn(d)||d.within(mover))&&fullOk(d)&&(free||full||bladeFree()))out.push(d)
 const k=cs.k,J=k.job
@@ -61910,24 +62020,24 @@ return}const atCandle=Math.abs(mover.x-cs.candle.x)<9&&mover.y>cs.candle.y&&move
 if(atCandle&&free&&mover.operating!==cs.candle&&!cs.candle.within(mover)&&!standIn(cs.candle))out.push(cs.candle)
 {const F=cs.inner,d=Math.hypot(mover.x-F.x,mover.y-F.y),mid=E.pointOn(F.solid,[8,0,0]),dm=Math.hypot(mover.x-mid[0],mover.y-mid[1])
 if(mover.operating===F||mover.does("listen")||F.to<.05&&mover.crouch&&dm<11&&!mover.holding||(standIn(F)||F.within(mover)||F.to>.05&&F.to<.5&&d<26)&&fullOk(F)&&(free||full))out.push(F)}{const F=cs.trap
-if(mover.operating===F||!mover.onLadder&&mover.z>cs.trapLad.h-2&&mover.x>F.solid.px+8&&F.within(mover)&&fullOk(F)&&free)out.push(F)}for(const F of[cs.curtains,cs.blind,cs.casL,cs.casR,cs.sash,cs.pump,cs.candle,cs.hearth])if(mover.operating===F||(standIn(F)||F.within(mover)||F===cs.curtains&&Math.hypot(mover.x-curtainsAt()[0],mover.y-curtainsAt()[1])<16)&&fullOk(F)&&(free||full))out.push(F)
+if(mover.operating===F||!mover.onLadder&&mover.z>cs.trapLad.h-2&&mover.x>F.solid.px+8&&F.within(mover)&&fullOk(F)&&free)out.push(F)}for(const F of[cs.curtains,cs.blind,cs.casL,cs.casR,cs.sash,cs.pump,cs.candle,cs.hearth])if(mover.operating===F||(standIn(F)&&(F!==cs.pump||mover.x<CM.pump[0]+2)||F.within(mover)||F===cs.curtains&&Math.hypot(mover.x-curtainsAt()[0],mover.y-curtainsAt()[1])<16)&&fullOk(F)&&(free||full))out.push(F)
 if(mover.working===cs.counter||free&&Math.hypot(mover.x-cs.counter.x,mover.y-cs.counter.y)<22)out.push(cs.counter)
 if(free&&Math.hypot(mover.x-cs.broom.x,mover.y-cs.broom.y)<22)out.push(cs.broom)
 {const W=cs.ward
 if(W.job||mover.seated===W.seat||free&&(standIn(W.leaf)||W.leaf.within(mover)||Math.hypot(mover.x-W.leaf.x,mover.y-W.leaf.y)<20))out.push(W.leaf)}if(mover.dragging===cs.heavy||free&&Math.hypot(mover.x-cs.heavy.x,mover.y-cs.heavy.y)<22)out.push(cs.heavy)
-for(const L of[cs.sideboard,cs.post])if(mover.leaning===L||free&&Math.hypot(mover.x-L.x,mover.y-L.y)<20)out.push(L)
+for(const L of[cs.sideboard,cs.post])if(mover.leaning===L||free&&(L===cs.post||L.top<=mover.h*.6&&L.top>=mover.h*.3)&&Math.hypot(mover.x-L.x,mover.y-L.y)<20)out.push(L)
 if(free){if(standIn(k.chest[0]))out.push(k.chest[0])
 if(standIn(k.leaf))out.push(k.leaf)
 out.push(k.shelf)}if(free||light)for(const S of[...cs.seats,cs.chair])if(!(atCandle&&cs.seats.includes(S)))out.push(S)
 if(free||mover.seated===cs.bed)out.push(cs.bed)
 if(!full)for(const g of cs.gear)if(!g.heldBy)out.push(g)},use(t){if(t===cs.door&&knockFirst()){if(mover.rap(t,{on:{rap1:()=>sfx("bump"),rap2:()=>sfx("bump"),rap3:()=>sfx("bump"),back:()=>{cs.knocked=true
 say(W("say.nobody_home"))}}}))blade.cancel()
-else cs.want={t:t,time:.5,stick:pushed()}
+else cs.want={t:t,time:.9,stick:pushed()}
 return true}if(t===cs.door){if(mover.operating===t)return true
 if(t.within(mover))mover.operate(t)
-else cs.want={t:t,time:.5,stick:pushed()}
+else cs.want={t:t,time:.9,stick:pushed()}
 return true}if(cs.gear.includes(t)){if(mover.take(t))sfx("pickup")
-else cs.want={t:t,time:.5,stick:pushed()}
+else cs.want={t:t,time:.9,stick:pushed()}
 return true}if(t===cs.k.chest[0]||t===cs.k.leaf||t===cs.k.shelf){kitchenUse(t)
 return true}if(t===cs.ward.leaf){wardUse()
 return true}if(t===cs.broom){if(cs.broomOut){const A=mover.does("sweep")
@@ -61937,7 +62047,7 @@ sfx("select")}else if(mover.play("sweep")){cs.broomOut=true
 blade.cancel()
 sfx("pickup")}return true}if(t===cs.heavy){if(mover.dragging===t)mover.drag(null)
 else if(mover.drag(t)){blade.cancel()
-sfx("pickup")}else cs.want={t:t,time:.5,stick:pushed(),drag:true}
+sfx("pickup")}else cs.want={t:t,time:.9,stick:pushed(),drag:true}
 return true}if(t===cs.sideboard||t===cs.post){if(mover.leaning===t)mover.leanOn(null)
 else if(mover.leanOn(t,t===cs.post?{wall:true}:undefined))blade.cancel()
 return true}if(t===cs.inner){const L=mover.does("listen")
@@ -61956,10 +62066,10 @@ else cs.want={t:t,time:.8,stick:pushed(),to:t===cs.curtains?curtainsAt():null}
 return true}if(t===cs.counter){if(mover.working===t)mover.workAt(null)
 else if(mover.workAt(t,{time:2.4})){cs.dough=0
 blade.cancel()}return true}if(!cs.seats.includes(t)&&t!==cs.chair&&t!==cs.bed)return false
-if(mover.seated===t){if(sitsOn(t))mover.stand()}else if(mover.sit(t)){gest=null
+if(mover.seated===t){if(sitsOn(t))mover.stand()}else if(mover.sit(t,{reach:64*Math.max(1,mover.size||1)})){gest=null
 blade.cancel()
-sfx("pickup")}else{say(W("say.too_high"))
-sfx("bump")}return true},state:()=>onChair()||cs.k.hand||cs.k.job||mover.leaning||mover.working||mover.dragging||cs.broomOut?{sheathe:true}:null,bias(r){const S=PS.version==="new"&&onChair()
+sfx("pickup")}else sfx("bump")
+return true},state:()=>onChair()||cs.k.hand||cs.k.job||mover.leaning||mover.working||mover.dragging||cs.broomOut?{sheathe:true}:null,bias(r){const S=PS.version==="new"&&onChair()
 if(!S||onWay())return 0
 const own=r.view.order(PGH.x,PGH.y,MOV_drawZ(PGH,r.view))
 return Math.max(0,r.view.order(S.on.px,S.on.py,0)+.006-own)},words(){flag(!!mover.hidden,"hidden",W("now.hidden"))
@@ -62145,6 +62255,7 @@ swingCool=0
 game.follow(hero,{z:24,lead:20})
 if(rig&&rig.snap)rig.snap(hero.rigState())
 return true}if(PS.version!=="new")return false
+dropWants()
 handQuit()
 for(const t of[...pots,...carries,...slimes])if(t.heldBy){t.heldBy=null
 t.thrown=null}GALE.t=0
@@ -62567,7 +62678,7 @@ sfx("whoosh")}}else{const near=loose().sort((a,b)=>(b===useBtn.thing)-(a===useBt
 let got=false
 for(const t of near)if(mover.take(t)){sfx("pickup")
 got=true
-break}if(!got&&useBtn&&useBtn.thing&&near[0]===useBtn.thing)reachFor={what:near[0],t:.3}}}else if(I.pressed("attack")){if(mover.holding){mover.toss()
+break}if(!got&&useBtn&&useBtn.thing&&near[0]===useBtn.thing)reachFor={what:near[0],t:.8,stick:pushed()}}}else if(I.pressed("attack")){if(mover.holding){mover.toss()
 sfx("whoosh")}else{PS.away=false
 gest=null
 bladeStep(true)

@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.183.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
+ * my-3D2dge v0.184.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
  * THE MANUAL is the card, API.md: read it first, whole. dist/my-3d2dge.js, the copy an agent is handed, opens with it and
@@ -19,7 +19,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.183.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.184.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
@@ -3420,27 +3420,85 @@ class Renderer {
 /** on-screen error box: the fastest way for a person (or model) to see why a game broke */
 let _errBox = null;
 /* the boot screen's state (section 10c): an error before play starts turns it into a report instead of the red box */
-const BOOT = { el: null, game: null, played: false, failed: false, lines: [] };
+const BOOT = { el: null, game: null, title: '', played: false, failed: false, lines: [] };
 let drawing = false;   // (a frame is being drawn: Game._frame's. What a figure is asked for then is where the picture has it: E.Humanoid's hand, tip and head)
+/* the page's scripts that never loaded. The browser tells a script's element and nobody else (its error doesn't bubble, so
+   the listener below hears it on the way down), and all a player sees is what broke for want of it: "Cannot read properties of
+   undefined". So an error shown says this too. Not a script the page adds as it runs (async) or minds itself (onerror) */
+const LOST = [];
+/* the errors on the screen, { title, msg, e }, each once: in play the last one; before it all of them (four at most), and one leads,
+   the first: it is the cause, and the others came of it (the 3D engine throws, then the game that needed it). A promise nobody
+   minded (LOOSE: a sound that may not play yet) leads only when nothing else broke. noted: whether it is a new one */
+const FAILS = [], LOOSE = 'unhandled promise rejection';
+const failLead = () => FAILS.find(f => f.title !== LOOSE) || FAILS[0];
+const failNoted = (title, e) => {
+  if (_none) noFails();   // (the notice that no game started gives way to a real error)
+  const msg = (e && e.message) || String(e); if (FAILS.some(f => f.msg === msg)) return false;
+  FAILS.push({ title, msg, e }); if (FAILS.length > 4) { const lead = failLead(); FAILS.splice(FAILS.findIndex(f => f !== lead), 1); }
+  return true;
+};
+const noFails = () => { FAILS.length = 0; _none = false; };
+/** where an error happened, a line of its stack each ('update (game.js:12:5)') */
+const failPlaces = e => String((e && e.stack) || '').split('\n').filter(l => /\d:\d/.test(l)).map(l => l.trim().replace(/^at /, ''));
+/** the errors under the one that leads, a line each */
+const failOthers = () => { const k = FAILS.indexOf(failLead()); return FAILS.map((f, i) => i === k ? '' : (i < k ? '\nBefore it: ' : '\nThen: ') + f.msg + failPlaces(f.e).slice(0, 1).map(at => ', at ' + at).join('')).join(''); };
+/** why the page is not whole, in plain words, and what to do ('': every script of it loaded) */
+const lostWhy = () => {
+  if (!LOST.length) return '';
+  // a page opened from a disk gets no module that is a file: a script's own, or one that its text imports or the page's import map names
+  const aFile = s => s.src ? /^file:/.test(s.src) : /\b(?:from|import)\s*["'](?:\.{0,2}\/|file:)/.test(s.textContent) || [...document.querySelectorAll('script[type="importmap"]')].some(m => /:\s*"(?:\.{0,2}\/|file:)/.test(m.textContent));
+  if (location.protocol === 'file:' && LOST.some(s => s.type === 'module' && aFile(s))) return 'This page was opened from a file, and part of it can\'t load that way: a browser takes script modules from a web address only. To play it, run npx serve in the folder that holds the page and everything it loads, and open the address it prints (or python3 -m http.server, and open http://localhost:8000).';
+  // which files, by name where the browser says (Safari doesn't): a module may be there and lack one it imports
+  const told = new Map((typeof performance !== 'undefined' && performance.getEntriesByType ? performance.getEntriesByType('resource') : []).filter(r => r.responseStatus >= 400).map(r => [r.name, r.name + ' (' + r.responseStatus + ')']));
+  const others = [...document.scripts].filter(s => !LOST.includes(s)).map(s => s.src), missing = [...told].filter(([u]) => /\.m?js(\?|$)/.test(u) && !others.includes(u)).map(([, says]) => says);
+  const names = LOST.flatMap(s => s.type !== 'module' ? told.get(s.src) || s.src : missing.length ? missing : (s.src || 'a module written in the page') + ' or a file it imports (the browser\'s console names it)');
+  return 'A script of this page did not load: ' + [...new Set(names)].join(', ') + '. Check that it is where the page looks for it and, if that is on the web, that this computer is online.';
+};
+const redBox = () => {
+  const { title, msg, e } = failLead(), at = String((e && e.stack) || ''), why = lostWhy(), d = E.diagnose ? E.diagnose() : null;
+  const err = title + '\n' + (at.includes(msg) ? at : msg + '\n' + at).trimEnd().split('\n').slice(0, 5).join('\n') + failOthers();   // (Firefox's and Safari's stacks leave out what the error says)
+  _errBox.textContent = 'my-3D2dge: ' + (!why ? err : BOOT.played ? err + '\n\n' + why : why + '\n\n' + err) + (d ? '\n' + d.short : '') + '\n(click to hide. Full details are in the browser console; My3D2dge.diagnose() gives the report.)';
+};
 /** show an error in the red box at the top of the page (the engine does it for errors in update and draw); a click
- *  hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot */
+ *  hides it. Before play has started it shows on the boot screen instead, as a report a player can screenshot, the first
+ *  error at its head and what came of it under it. When a script of the page did not load, it says so in plain words:
+ *  before the error, or after it once the game plays */
 E.showError = (title, e) => {
   if (typeof document === 'undefined') return;
-  if (!document.body) { addEventListener('DOMContentLoaded', () => E.showError(title, e)); return; }
+  if (!document.body) { failNoted(title, e); addEventListener('DOMContentLoaded', () => E.showError(title, e)); return; }   // (noted now, ahead of what comes of it; shown once there is a page)
   if (!BOOT.played && BOOT.fail && (BOOT.el || E.current)) { BOOT.fail(title, e); return; }
   if (!_errBox) {
     _errBox = document.createElement('div'); _errBox.id = 'my3d2dge-error'; _errBox.setAttribute('role', 'alert');
     _errBox.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;max-height:45vh;overflow:auto;background:rgba(40,0,8,.95);color:#ffd6d6;border:2px solid #ff5a5a;border-radius:6px;padding:10px 12px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;cursor:pointer';
-    _errBox.addEventListener('click', () => { _errBox.remove(); _errBox = null; });
+    _errBox.addEventListener('click', noErrBox);
     document.body.appendChild(_errBox);
   }
-  const detail = e && e.stack ? String(e.stack) : String(e && e.message || e);
-  const d = E.diagnose ? E.diagnose() : null;
-  _errBox.textContent = 'my-3D2dge: ' + title + '\n' + detail.split('\n').slice(0, 5).join('\n') + (d ? '\n' + d.short : '') + '\n(click to hide. Full details are in the browser console; My3D2dge.diagnose() gives the report.)';
+  if (E.current) FAILS.length = 0;
+  failNoted(title, e); redBox();
+};
+const noErrBox = () => { if (_errBox) _errBox.remove(); _errBox = null; noFails(); };
+/* no game by the time the page has loaded, and a script of its own lost: nothing broke, nothing will start, and nothing else
+   would say so, so this does (_none: it is what the screen shows). A page may still make its game later (after a fetch, at a
+   Play button): gameMade takes the notice away. A game after one that has played starts with no errors of the last one's */
+let _made = false, _none = false;
+const noGame = () => {
+  const own = LOST.filter(s => s.type === 'module' || !/^https?:/.test(s.src) || new URL(s.src).origin === location.origin);   // (not another site's: an ad blocker stops those)
+  if (!own.length || _made || FAILS.length || document.readyState !== 'complete') return;
+  E.showError('no game started: these scripts did not load', own.map(s => s.getAttribute('src') || 'a module written in the page').join(', ')); _none = true;
+};
+const gameMade = () => {
+  const notice = _none; _made = true; if (notice || BOOT.played) noFails();
+  if (notice) { if (_errBox) noErrBox(); else if (BOOT.el) BOOT._open(null, null); }
 };
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('error', ev => { if (ev && (ev.error || ev.message)) E.showError('script error (the game could not start, or crashed outside update/draw)', ev.error || (ev.message + ' (line ' + ev.lineno + ')')); });
-  window.addEventListener('unhandledrejection', ev => E.showError('unhandled promise rejection', ev.reason));
+  window.addEventListener('unhandledrejection', ev => E.showError(LOOSE, ev.reason));
+  window.addEventListener('load', noGame);
+  window.addEventListener('error', ev => {
+    const s = ev && ev.target; if (!s || s.tagName !== 'SCRIPT' || s.async || s.onerror) return;
+    LOST.push(s);
+    if (FAILS.length && BOOT.failed && BOOT.el) BOOT._report(); else if (FAILS.length && _errBox) redBox(); else noGame();   // (Safari tells of one after what broke for want of it, or after the page has loaded)
+  }, true);
 }
 
 /** the players' colors: player 1 blue, 2 red, 3 green, 4 yellow (game.players) */
@@ -3582,7 +3640,7 @@ class Game {
     /** the error a boot step failed with (the game did not start), or null */
     this.bootError = null;
     if (!this.headless) this._standard(signal);
-    E.current = this;   // handy for tools and tests: My3D2dge.current is the latest game
+    E.current = this; if (!this.headless) gameMade();   // handy for tools and tests: My3D2dge.current is the latest game
     advise('E.Game', this.o, GAME, { whole: true });
   }
   static _makeCanvas() { const c = document.createElement('canvas'); c.id = 'screen'; document.body.appendChild(c); Game._fillPage(c); return c; }
@@ -3981,7 +4039,7 @@ class Game {
     if (live) { BOOT._open(this, o); BOOT._checks(this); }
     const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now(), n = steps.length;   // (no clock in a bare Node context)
     let i = 0;
-    const fail = (label, e) => { this._booting = false; this.bootError = e; this.fail('boot step "' + label + '"', e); BOOT.fail('boot step "' + label + '"', e); res(this); };
+    const fail = (label, e) => { this._booting = false; this.bootError = e; BOOT.fail('boot step "' + label + '"', e); this.fail('boot step "' + label + '"', e); res(this); };
     const next = () => {
       if (this.disposed) return;
       while (i < n) {
@@ -4412,7 +4470,10 @@ function pageSetup(canvas) {
  *    step, a progress bar and lines of its own ("Reticulating splines"), then a warm-up frame drawn under it, so play
  *    starts without a hitch. A step may return a promise (it is waited for). If anything fails before play, the screen
  *    becomes a report a player can screenshot: what failed, the error, the engine and game versions, the browser, the
- *    screen, the renderer, sound, storage and input, and a short code. E.diagnose() gives that report at any time.
+ *    screen, the renderer, sound, storage and input, and a short code. E.diagnose() gives that report at any time. The
+ *    first error leads the report, and what came of it is a line under it. A page that lost a script (a 3D game opened from a
+ *    disk without its libraries in it, a file not where the page looks) says so before either, with what to do about it, and
+ *    says so too when no game starts at all.
  *      game.start({ scenes, scene: 'title', boot: { title: 'VESPER', version: '1.0',
  *        steps: [['Raising the harbour', () => { map = buildHarbour(); }], ['Teaching the guards to look up', loadGuards]],
  *        messages: ['Counting the bells', 'Oiling the hinges'], min: 0 } })
@@ -4431,7 +4492,7 @@ font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:max(16px,env(safe-ar
 #e3-boot.out{opacity:0;pointer-events:none}#e3-boot b{color:#f4f0ff;font-size:16px;letter-spacing:.08em}#e3-boot .ok{color:#8fd49a}#e3-boot .no{color:#e8a06a}
 #e3-boot pre{margin:0;font:inherit;white-space:pre-wrap;word-break:break-word}#e3-boot .e3-bar{display:block;height:4px;max-width:440px;background:#ffffff14;margin:6px 0 4px;overflow:hidden}
 #e3-boot .e3-bar i{display:block;height:100%;background:var(--e3-accent,#d9b77c);transition:width .2s}#e3-boot .e3-quip{color:var(--e3-accent,#d9b77c);font-style:italic}
-#e3-boot[data-failed]{justify-content:flex-start;color:#e8dcd6}#e3-boot[data-failed] b{color:#ff8a7a}#e3-boot .e3-err{color:#ffd6d0;border-left:3px solid #ff5a5a;padding-left:10px;margin:8px 0}
+#e3-boot[data-failed]{justify-content:flex-start;color:#e8dcd6}#e3-boot[data-failed] b{color:#ff8a7a}#e3-boot .e3-err{color:#ffd6d0;border-left:3px solid #ff5a5a;padding-left:10px;margin:8px 0;max-width:110ch;overflow-wrap:anywhere}
 #e3-boot button{font:600 13px system-ui,sans-serif;min-height:44px;padding:8px 16px;margin:10px 8px 0 0;border-radius:6px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#e3-boot,#e3-boot .e3-bar i{transition:none}}`;
 const bootEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -4490,8 +4551,8 @@ Object.assign(BOOT, {
     if (!document.getElementById('e3-boot-css')) { const st = document.createElement('style'); st.id = 'e3-boot-css'; st.textContent = BOOT_CSS; document.head.appendChild(st); }
     let el = document.getElementById('e3-boot');
     if (!el) { el = document.createElement('div'); el.id = 'e3-boot'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    const had = el.querySelector('b'), title = this.title = (o && o.title) || (el.hasAttribute('data-failed') ? this.title : had && had.textContent) || document.title || '';   // (the splash's own title, the build's, before the page's <title>; never a report's "... could not start")
     el.removeAttribute('style'); el.classList.remove('out'); el.removeAttribute('data-failed'); el.hidden = false; if (o && o.accent) el.style.setProperty('--e3-accent', o.accent);
-    const had = el.querySelector('b'), title = (o && o.title) || (had && had.textContent) || document.title || '';   // (the splash's own title, the build's, before the page's <title>)
     el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step"></div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
     el.querySelector('.e3-step').textContent = ENG('boot.starting');
     el.querySelector('b').textContent = title;
@@ -4524,7 +4585,7 @@ Object.assign(BOOT, {
   },
   /** play has started (the game drew under the screen): take the screen away */
   _finish() {
-    this.played = true; clearInterval(this._quip); const el = this.el; this.el = null;
+    this.played = true; clearInterval(this._quip); noFails(); const el = this.el; this.el = null;
     if (!el || el.hasAttribute('data-failed')) return;
     el.querySelector('.e3-bar i') && (el.querySelector('.e3-bar i').style.width = '100%');
     const reduce = this.game && this.game.reduceMotion;
@@ -4535,22 +4596,27 @@ Object.assign(BOOT, {
    *  (none in a 52in1 session: the page stays, and the hub skips a copy that cannot start), Copy report and Continue */
   fail(title, e) {
     if (typeof document === 'undefined' || !document.body) return;
-    const el = this.el || this._open(this.game || E.current, this.game && this.game._bootOpt);
-    if (!el) return;
-    this.failed = true; clearInterval(this._quip);
-    const msg = (e && e.message) || String(e), stack = e && e.stack ? String(e.stack).split('\n').filter(l => /\d:\d/.test(l)).slice(0, 3).map(l => l.trim().replace(/^at /, '')) : [];
+    const up = this.failed && this.el; if (up && FAILS.length > 3 && failLead().title !== LOOSE) return;   // (the cause and three more say enough: one new in every frame would leave nothing still to read or press)
+    if (!this.el && !this._open(this.game || E.current, this.game && this.game._bootOpt)) return;
+    this.failed = true; clearInterval(this._quip); if (failNoted(title, e) || !up) this._report();
+  },
+  /** the report itself: what the page lost (lostWhy), then what failed (FAILS). Its texts follow what comes later; its buttons
+   *  are made once, so none is taken away from under a pointer by an error in every frame */
+  _report() {
+    const el = this.el, { title, msg, e } = failLead(), others = failOthers(), stack = failPlaces(e).slice(0, 3), why = lostWhy();
     const d = E.diagnose(this.game || E.current), code = 'E3-' + (hashStr(msg + (stack[0] || '')) >>> 0).toString(16).slice(0, 6).toUpperCase();
-    const report = d.game + ' could not start\nWhat failed: ' + title + '\nError: ' + msg + (stack.length ? '\n  ' + stack.join('\n  ') : '') + '\nCode: ' + code + '\n\n' + d.text;
-    el.setAttribute('data-failed', ''); el.setAttribute('role', 'alert'); el.classList.remove('out');
-    el.innerHTML = '<div><b></b><div class="e3-err"></div><pre class="e3-rep"></pre><div class="e3-act"></div></div>';
+    this.report = d.game + ' could not start\n' + (why && 'Why: ' + why + '\n') + 'What failed: ' + title + '\nError: ' + msg + (stack.length ? '\n  ' + stack.join('\n  ') : '') + others + '\nCode: ' + code + '\n\n' + d.text;
+    if (!el.hasAttribute('data-failed')) {
+      el.setAttribute('data-failed', ''); el.setAttribute('role', 'alert'); el.classList.remove('out');
+      el.innerHTML = '<div><b></b><div class="e3-err" style="white-space:pre-wrap"></div><pre class="e3-rep"></pre><div class="e3-act"></div></div>';
+      const act = el.querySelector('.e3-act'), btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; act.appendChild(b); return b; };
+      if (!(typeof window !== 'undefined' && window.AIHub && window.AIHub.active)) btn('Try again', () => location.reload());   // (a 52in1 session's page never reloads: its round goes on without it)
+      const copy = btn('Copy report', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(this.report).then(done, () => { copy.textContent = 'Select the text to copy'; }); } catch (x) { copy.textContent = 'Select the text to copy'; } });
+      btn('Continue', () => { this.played = true; el.hidden = true; el.style.display = 'none'; this.el = null; noFails(); });
+    }
     el.querySelector('b').textContent = d.game + ' could not start';
-    el.querySelector('.e3-err').textContent = title + '\n' + msg; el.querySelector('.e3-err').style.whiteSpace = 'pre-wrap';
+    el.querySelector('.e3-err').textContent = (why && why + '\n\n') + title + '\n' + msg + others;
     el.querySelector('.e3-rep').textContent = (stack.length ? stack.join('\n') + '\n' : '') + 'Code     ' + code + '\n' + d.text;
-    const act = el.querySelector('.e3-act'), btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; act.appendChild(b); return b; };
-    if (!(typeof window !== 'undefined' && window.AIHub && window.AIHub.active)) btn('Try again', () => location.reload());   // (a 52in1 session's page never reloads: its round goes on without it)
-    const copy = btn('Copy report', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(report).then(done, () => { copy.textContent = 'Select the text to copy'; }); } catch (x) { copy.textContent = 'Select the text to copy'; } });
-    btn('Continue', () => { this.played = true; el.hidden = true; el.style.display = 'none'; this.el = null; });
-    this.report = report;
   }
 });
 /** a 32-bit hash of a string (the failure's short code) */
@@ -12333,6 +12399,7 @@ class Mover extends Body {
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
+    if (this._kwCr && this._kwPre && this._kwPre(mx, my)) { mx = my = 0; raw = [0, 0, raw[2]]; sprint = false; spK = 0; }   // (down on a knee, at work or leaning, the stick held since before it was asked waits: section 19v)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
     if (this.guarding || this.aiming) { sprint = false; spK = 0; }   // (behind its guard it does not sprint: section 19x; nor as it aims: section 19a)
     if (this.swimming && this.swimUnder && this._uwPre) this._uwPre(map, ctl);   // (under the water the step is taken at the surface's level, and its buttons are read: section 19i)
@@ -16461,17 +16528,19 @@ ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08,
  *    searching, tending, reviving, lighting a fire. There is no switch: the game says when, and at what.
  *      hero.kneelAt(chest, { time: 2 });   ...   if (hero.workDone) chest.open();
  *      hero.kneelAt(fire);   ...   hero.kneelAt(null);              // until the game says so, or the stick does
- *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a knee;
- *    true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is done;
- *    hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with none), null
- *    when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands work: worked is
- *    the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the work comes to it
- *    workDone is true, until its next step, and it gets up; without one it works until kneelAt(null). The stick held
- *    (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it was: the game
- *    sees kneeling gone and no workDone. A hit, an action, a fall and the ground going from under it end it the same
- *    way. Returns true when it went down, or got up: it goes down on its feet and free (not in an action, knocked,
- *    afloat, on a hold, sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes
- *    down). Called again while it kneels, it turns to the new thing and takes the new time, and the work goes on.
+ *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a
+ *    knee; true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is
+ *    done; hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with
+ *    none), null when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands
+ *    work: worked is the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the
+ *    work comes to it workDone is true, until its next step, and it gets up; without one it works until kneelAt(null).
+ *    The stick pushed (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it
+ *    was: the game sees kneeling gone and no workDone. A stick held since before it was asked (it walked up to the
+ *    thing, the use button pressed on the way) waits until it is let go of or pushed another way, and nothing else of
+ *    the body's sees it. A hit, an action, a fall and the ground going from under it end it the same way. Returns true
+ *    when it went down, or got up: it goes down on its feet and free (not in an action, knocked, afloat, on a hold,
+ *    sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes down). Called again
+ *    while it kneels, it turns to the new thing and takes the new time, and the work goes on.
  *    On a knee its crouch is on, so it is as low as a crouch to sight (E.sees) and to what is over its head, and its
  *    own again when it is up. It bumps no one (section 19t), and no twirl begins.
  *    The rig's state says pose: 'kneel', the figure's own (section 11), and, once it is down, work (how far through
@@ -16508,7 +16577,7 @@ Object.assign(Mover.prototype, {
     if (!now && (this.kneeling || this.working || this.leaning)) this._kwOut();   // (from a knee to a counter, or to leaning, or back: the one ends)
     if (!this.kneeling && !this.working && !this.leaning) {
       if (!this._kwFree()) return false;
-      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch;
+      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch; this._kwStk = null;
       /** worked: with kneeling (section 19v), the seconds of work its hands have done since it went down (it stays when it is up again); not set on a body that has never knelt */
       this.worked = 0;
       /** workDone: with kneelAt's time (section 19v), true from the step its work comes to that time until its next step: the game's cue; else false */
@@ -16528,11 +16597,19 @@ Object.assign(Mover.prototype, {
   },
   // up again: its crouch is its own
   _kwOut() { if (this._kwCr) this.crouch = !!this._kwC0; this.kneeling = null; this.working = null; this.leaning = null; this._kwL = null; this._kwRl = 0; this._kwCr = false; this._kwT = 0; this._kwUp = false; this._kwG0 = undefined; this._kwGo2 = null; },
+  // as the step reads the stick, on a knee, at work or leaning: true, and nothing of the body's sees the stick (no cover, no push at the wall
+  // it is up against), while it is the one held since before it was asked, or with hold
+  _kwPre(mx, my) {
+    const l = Math.hypot(mx, my); if (this._kwH) return true;
+    /** _kwStk: the way the stick was held as it was asked, [x, y], while it is held so still; false once it is let go of or pushed another way; null: not read yet */
+    if (this._kwStk === null) this._kwStk = l > .3 ? [mx / l, my / l] : false; else if (this._kwStk && (l <= .3 || (mx * this._kwStk[0] + my * this._kwStk[1]) / l < .5)) this._kwStk = false;
+    return !!this._kwStk;
+  },
   // the step (_step's, once its buttons are read): true when the knee took it
   _kwStep(dt, map, mx, my, jump) {
     const K = this.kneeling || this.working || this.leaning, knee = !!this.kneeling, wall = this._kwL === 'wall';
     if (!this._kwFree()) return false;   // (something else has it: update ends what this step did not keep)
-    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, or a jump: up at once, and the step is the body's own)
+    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, but the one held since before it was asked: _kwPre; or a jump: up at once, and the step is the body's own)
     this._kwOk = true; this.sprinting = false; this.sprintK = 0; this.crawling = false; this._coy = this.coyote; this.crouch = knee;
     if (wall && this._kwSd === undefined && K !== true) { const dx = (K.x !== undefined ? +K.x : +K[0]) - this.x, dy = (K.y !== undefined ? +K.y : +K[1]) - this.y; this._kwSd = Math.sin(angDiff(this.facing, Math.atan2(dy, dx))) < 0 ? -1 : 1; }   // (the shoulder that was nearer, chosen before it walks up: section 19v's LEANING)
     if (!knee && !this._kwUp && K !== true && K.hx > 0 && K.c !== undefined) {   // (standing at a solid: up to its face first, a step or two, at a walk; so long as it gets nearer)
@@ -16840,7 +16917,9 @@ Object.assign(Mover.prototype, {
  *      out      [x, y]: where it steps off to, a point as at is. Left out, or with no room there: beside the seat, to
  *               its left, its right, behind it, before it, the first with room to stand: 7 past its own radius
  *               from the seat's middle, or as much further as clears the seat's own solid (the side of a cart)
- *      reach    how far from the seat it may get on from (16, past its own radius)
+ *      reach    how far from the seat it may get on from, past its own radius (16; a seat it walks to, one with a front, a
+ *               tuck, an inside or a lie: 40, so a press on the use button's first word, at a run, still takes it there). By
+ *               the body's size (a seat it walks to: never under 40, for the button's own reach is no shorter for a small one)
  *      keep     true: a jump press does not get it off (stand() does)
  *      front    true: a seat that stands on the floor (a chair, a bench, a stool), sat on from its front: walked up to,
  *               turned from and sat back onto (WALKED TO, below), and got up from with a step forward. A number: how far
@@ -16872,8 +16951,8 @@ Object.assign(Mover.prototype, {
  *    bench, a seat that faces along it), and on a solid it stands on (a raft) the seat's own room is 4 each way. The way
  *    goes with a seat that moves or turns. There it sits back onto it, its back
  *    turned, with no hop. On the way the stick pushed anew (one held since the sit was asked waits), a jump or a crouch
- *    takes it off the walk, as stand() and a hit do; with no way on (a table before the seat) it gives up after a while
- *    and stands where it got to (so too where the seat goes faster than it walks). Its rig's state is its own walk
+ *    takes it off the walk, as stand() and a hit do; with no way on (a table before the seat) it gives up after a while,
+ *    and at a drop at once, and stands where it got to (so too where the seat goes faster than it walks). Its rig's state is its own walk
  *    meanwhile, a light thing in its hand at its hand; what the seat would not show it let go of when the sit was asked
  *    (ITS ARMS, below). The seat is taken (rider) all the way.
  *    PULLED OUT  a seat with a tuck that stands in: the body walks to behind it (round it as WALKED TO goes), takes its
@@ -16945,7 +17024,7 @@ Object.assign(Mover.prototype, {
   _seGo(S, o) {
     if (this.moves && HOOKS.has && !HOOKS.has(this, 'seat')) return false;   // (not a move of its: section 11m)
     if (!S || !S.at || this.seated || !this._seFree() || (S.rider && S.rider !== this && S.rider.seated === S) || (this.holding && !this._seRoom(S))) return false;   // (a light thing: a hand free for it)
-    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : 16 * (this._su || 1)) + (this.r || 5);
+    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : S.front || S.tuck || S.inside || S.lie ? 40 * Math.max(1, this._su || 1) : 16 * (this._su || 1)) + (this.r || 5);   // (a seat it walks to: from further off, as far as E.Use offers one to a body on the move)
     if (Math.hypot(P[0] - this.x, P[1] - this.y) > reach || Math.abs(P[2] - this.z) > this.h) return false;
     /** _seLieSd: the side of a bed it came to (lie: 1 or -1); _seLain: true while it lies on it, or lies down or gets up */
     if (S.lie && this.holding) return false;   // (a bed is lain on with the hands free)
@@ -16983,7 +17062,7 @@ Object.assign(Mover.prototype, {
     if (Math.abs(b) < 1.6 && Math.abs(a - out) < 1.6) return false;   // (there already)
     const at = q => [P[0] + fx * q[0] + rx * q[1], P[1] + fy * q[0] + ry * q[1]], map = this._m && this._m._dry || this._m, room = q => !map || map.standable(...at(q), this.z, r);
     const Fc = Math.max(out, front + r + 1), Bc = back - r - 2, side = g => (g > 0 ? hi + r + 2 : lo - r - 2), own = b >= (lo + hi) / 2 ? 1 : -1, way = [];   // (own: the side of its box nearer him)
-    let sg = own; if (!room([Fc, side(sg)]) && room([Fc, side(-sg)])) sg = -sg;   // (round the nearer side, or the other where that one is shut)
+    const open = g => room([Fc, side(g)]) && (a >= back - r + .5 || room([a, side(g)])); let sg = own; if (!open(sg) && open(-sg)) sg = -sg;   // (round the nearer side, or the other where that one is shut: at its corner before the seat, or, from behind it, where he would go aside)
     if (a < front + r - .5) {   // (not clear before it: out to its side, and along it)
       if (sg === own || a < back - r + .5) { if (sg * b < sg * side(sg) - 1) way.push([a, side(sg)]); }   // (from behind it, aside; from against its side, out from it)
       else way.push([a, side(own)], [Bc, side(own)], [Bc, side(sg)]);   // (beside it, and his side shut: round its back to the other)
@@ -17050,7 +17129,9 @@ Object.assign(Mover.prototype, {
     while (way.length > 1 && d < 2.5) { way.shift(); q = at(way[0]); d = Math.hypot(q[0] - this.x, q[1] - this.y); this._seBest = [Infinity, this._seT]; }
     if (way.length === 1 && d < 1.6 && this._seTkN === 'pull') { this._seTkN = null; this.vx = this.vy = 0; this._tkGo(S, P); return this._seStep(0, null, null, view); }   // (behind a chair at a table: it takes its back to pull it out)
     if (way.length === 1 && d < 1.6) { this.seating = 'in'; this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this.vx = this.vy = 0; return this._seStep(0, null, null, view); }   // (at its front: it turns its back to it and sits)
-    if (d < this._seBest[0] - .4) this._seBest = [d, this._seT]; else if (this._seT - this._seBest[1] > .7) { this._seOff(); return false; }   // (no nearer for a while: something stands in the way, or the seat goes faster than it walks, and it gives up)
+    if (this._seT < .4 || d < this._seBest[0] - .4) this._seBest = [d, this._seT];   // (.4: asked at a sprint, it runs on a way before it turns to it)
+    else if (this._seT - this._seBest[1] > .7) { this._seOff(); return false; }   // (no nearer for a while: something stands in the way, or the seat goes faster than it walks, and it gives up)
+    if (this._m && this.z - this._m.groundAt(this.x + (q[0] - this.x) / d * ((this.r || 5) + 2), this.y + (q[1] - this.y) / d * ((this.r || 5) + 2), 0, this.z) >= HEIGHTS.level) { this._seOff(); return false; }   // (a drop before it, on the way: it goes no further)
     const sp = Math.min(1, d / 6) * .5; this._seW = [(q[0] - this.x) / d * sp, (q[1] - this.y) / d * sp];
     return false;
   },
@@ -20993,6 +21074,10 @@ const WGSL_FINAL = /* wgsl */`
   return vec4f(mix(lit, ov.rgb, ov.a), 1.0);
 }
 `;
+// three.js r182, which the 3D engine imports (a module, so it runs after this script), reads GPUShaderStage as it loads and
+// stops there in a browser without WebGPU: Firefox on Linux, any browser on a plain http address but localhost. WebGPU's own
+// three numbers, and it loads, and draws with WebGL 2
+if (typeof window !== 'undefined' && !window.GPUShaderStage) window.GPUShaderStage = { VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 };
 class GPULighting {
   /** game.enableGPU({ map, bands, ambient, ... }) makes it: per-pixel WebGPU lighting with shadows and glow, falling back to
    *  the canvas lighting where there is no WebGPU */

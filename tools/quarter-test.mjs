@@ -642,7 +642,7 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
   // the home opens as soon as its own part of the file is in (D251): over a server that sends the file up to the word
   // after the home's page and then holds the rest until the title shows; the rest, arriving, leaves the page alone
   const html = readFileSync('index.html', 'utf8'), word = '<script>window.__play && __play.come && __play.come();</script>', at = html.indexOf(word), cut = at + word.length;
-  const before = [...html.slice(0, at).matchAll(/<script type="text\/plain" data-(part|page|vendor)="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]), uses = new Set(html.slice(html.indexOf('data-page="emberdeep"'), at).match(/(?<=\uE001)\w+(?=\uE001)/g));
+  const before = [...html.slice(0, at).matchAll(/<script type="text\/plain" data-(part|page)="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]), uses = new Set(html.slice(html.indexOf('data-page="emberdeep"'), at).match(/(?<=\uE001)\w+(?=\uE001)/g));
   check(at > 0 && html.indexOf(word, cut) < 0 && before.at(-1) === 'page emberdeep' && before.slice(0, -1).every(b => uses.has(b.slice(5))) && before.length === uses.size + 1,
     `the file's first ${(Buffer.byteLength(html.slice(0, cut)) / 2 ** 20).toFixed(1)} MiB of ${(Buffer.byteLength(html) / 2 ** 20).toFixed(1)} are its home: Emberdeep's page after the ${uses.size} shared parts it refers to, and no others`, 'before the home opens: ' + JSON.stringify(before));
   let more = null; const go = new Promise(r => { more = r; });
@@ -652,7 +652,7 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
   page.on('pageerror', e => errors.push('page error: ' + (e && e.message || e)));
   page.goto(`http://127.0.0.1:${server.address().port}/`).catch(() => {});
   const early = await emberdeepUp(page).then(() => true, () => false);
-  const look = () => page.evaluate(() => ({ scene: __ed.game.sceneName, t: __ed.game.time, data: document.querySelectorAll('script[data-part],script[data-page],script[data-vendor]').length, kids: document.body.children.length, failed: __play.failed }));
+  const look = () => page.evaluate(() => ({ scene: __ed.game.sceneName, t: __ed.game.time, data: document.querySelectorAll('script[data-part],script[data-page]').length, kids: document.body.children.length, failed: __play.failed }));
   const a = early ? await look() : null; more(); await page.waitForTimeout(2500); const b = early ? await look() : null;
   check(early && a.scene === 'title', 'its title is up and playing with the rest of the file still to come', 'with the rest held back: ' + JSON.stringify(a));
   check(early && b.scene === 'title' && b.t > a.t + 1 && !a.data && !b.data && b.kids === a.kids && !b.failed && !errors.length, 'the rest, arriving, adds nothing to the page and stops nothing', 'once the rest came: ' + JSON.stringify({ a, b, errors: errors.slice(0, 2) }));
