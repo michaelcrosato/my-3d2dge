@@ -21,7 +21,8 @@
 //  11. standing at a counter (workAt, C1): working is the thing, kneeling null, no crouch; it squares up to it; its
 //      hands work at the top's height, going round; the lower the top the more the trunk leans over it; with a time,
 //      workDone and it is free; workAt(null) and the stick end it; from a knee to a counter the knee ends; a step or two
-//      off, it walks up to the face first, and its hands are on the top
+//      off, it walks up to the face first, and its hands are on the top; the stick still held from the walk up to it
+//      waits, on a knee, at work and leaning (the use button pressed on the way)
 //  12. leaning (leanOn, C2): its forearms on a counter's top, the elbows at its height, the trunk bent over it, no work
 //      counted, held until the stick; a shoulder against a wall (o.wall), its side to it, the body rolled to it; leanOn(null)
 //      ends it; from leaning to working the one ends; a wall lean walked up to keeps the nearer shoulder and leans only once
@@ -190,6 +191,14 @@ console.log('11. standing at a counter');
   const { map, c } = counter(14), m = body({ facing: -Math.PI / 2 }, [200, 212]); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c); for (let i = 0; i < 60; i++) m.update(DT, map, {});
   const stop = m.workAt(null); m.update(DT, map, {}); check('workAt(null) ends it', stop && !m.working);
   m.workAt(c); for (let i = 0; i < 60; i++) m.update(DT, map, {}); for (let i = 0; i < 20; i++) m.update(DT, map, { move: EAST }); check('and so does the stick', !m.working && m.x > 201);
+  // the use button pressed on the way: the stick held since before it was asked waits until it is let go of, kneeling, at work and leaning
+  const held = ['kneelAt', 'workAt', 'leanOn'].map(k => { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2 }, [200, 236]), N = [0, -1], of = k === 'kneelAt' ? 'kneeling' : k === 'workAt' ? 'working' : 'leaning'; let i = 0; while (m.y > 216 && i++ < 200) m.update(DT, map, { move: N });
+    const on = m[k](c), at = []; for (let j = 0; j < 50; j++) { m.update(DT, map, { move: N }); at.push(!!m[of]); } m.update(DT, map, {}); at.push(!!m[of]); m.update(DT, map, { move: EAST }); return [k, on && at.every(Boolean), !m[of]]; });
+  check('the stick still held from the walk up to it waits; let go of and pushed anew, it ends it', held.every(h => h[1] && h[2]), held.map(h => `${h[0]} ${h[1] ? 'goes on' : 'ENDED'}, ${h[2] ? 'ends' : 'GOES ON'}`).join('; '));
+  { const N = [0, -1], S = [0, 1], tall = 24, all = ['kneelAt', 'workAt', 'leanOn'].map(k => { E.SHAPES.kwCtr24 = E.SHAPES.kwCtr24 || { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [40, 10, tall]]] }; const map = ground(), c = map.solid('kwCtr24', 200, 200, 0), of = k === 'kneelAt' ? 'kneeling' : k === 'workAt' ? 'working' : 'leaning', o = k === 'leanOn' ? { wall: true } : undefined;
+      const m = body({ facing: -Math.PI / 2, lively: true, cover: true }, [200, 216]); for (let i = 0; i < 6; i++) m.update(DT, map, { move: N }); const on = m[k](c, o); let kept = 0, push = 0, cover = 0; for (let i = 0; i < 180; i++) { m.update(DT, map, { move: N }); const s = m.rigState({ frame: true }); if (m[of]) kept++; if (m.pushing || s.push) push++; if (m.inCover) cover++; }
+      m.update(DT, map, { move: S }); return [k, on && kept === 180, push, cover, !m[of]]; });
+    check('held into a wall meanwhile, it is neither in cover nor pushing at the wall; swung round to another way with no let up, it ends it', all.every(a => a[1] && !a[2] && !a[3] && a[4]), all.map(a => `${a[0]}: ${a[1] ? 'kept' : 'LOST'}, ${a[2]} steps pushing, ${a[3]} in cover, ${a[4] ? 'up' : 'STILL DOWN'}`).join('; ')); }
   const K = body({}, [200, 230]); const g2 = ground(); for (let i = 0; i < 5; i++) K.update(DT, g2, {}); K.kneelAt(true); for (let i = 0; i < 60; i++) K.update(DT, g2, {}); K.workAt(true); for (let i = 0; i < 30; i++) K.update(DT, g2, {});
   check('from a knee to a counter: the knee ends', !K.kneeling && !!K.working && !K.crouch);
   { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2, lively: true }, [200, 212]); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c); let fid = 0; for (let i = 0; i < 120 * 12; i++) { m.update(DT, map, {}); if (m.fidget) fid++; }

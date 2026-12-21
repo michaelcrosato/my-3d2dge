@@ -824,6 +824,7 @@ function heroFor(id) {
 /** the hero id in the playground, where the last one stood, and his body for the place's code (rig on the side course,
  *  yrig in the yard) and its clip player (RC) */
 function setHero(id) {
+  dropWants();
   const was = PGH, h = heroFor(CHARACTERS[id] ? id : CHAR.selected);
   if (was) { h.x = was.x; h.y = was.y; h.z = was.z || 0; h.facing = h.aim = was.facing; }
   PS.id = h.character; PGH = ED.hero = h;
@@ -1687,7 +1688,8 @@ function handStep(dt) {
   L.heldBy = null; L.vx = L.vy = L.vz = 0; const f = mover.facing; if (mover.take(L, 12)) { mover.facing = f; handSettle = .33; } else if (L.onGround !== undefined) L.onGround = false;   // (his body has it again, facing as he did: its take turns to a thing; a hand that cannot hold it now lets it fall where it is)
 }
 function carryStep(dt) {
-  if (reachFor) { const q = reachFor; q.t -= dt; if (mover.holding || q.what.heldBy || q.what.gone > 0 || q.t <= 0) reachFor = null; else if (mover.take(q.what)) { sfx('pickup'); reachFor = null; } }   // (a press of the use button on a thing not yet in reach)
+  if (reachFor) { const q = reachFor; q.t -= dt; if (mover.holding || q.what.heldBy || q.what.gone > 0 || q.t <= 0) reachFor = null; else if (mover.take(q.what)) { sfx('pickup'); reachFor = null; }
+    else { const dx = q.what.x - mover.x, dy = q.what.y - mover.y, d = Math.hypot(dx, dy) || 1, st = pushed(); if (!st) q.stick = false; if (d > wantFar() || !mover.onGround || mover.action || (st && !q.stick) || (!st && !stepTo([q.what.x, q.what.y]))) reachFor = null; } }   // (a press of the use button on a thing not yet in reach: a step or two to it, unless the stick takes him elsewhere)
   for (const p of carries) { if (p.heldBy) continue; p.update(dt, map); if (p.crashed) sfx(p.carry === 'arms' ? 'thud' : 'bump'); }
 }
 // the coals, the brazier and the pool (what the plan's G5 asks of the playground; the engine's section 19e: the yard's new body is made with
@@ -1867,6 +1869,19 @@ const doorNames = ['push', 'slide', 'pull', 'locked', 'gate'];
 /** which face of a swinging door his side is on: 1 its front, -1 its back; and whether working it now is a pull (the leaf goes toward him) or a push (the engine's rule, section 24: A door) */
 const doorFace = F => { const a = E.pointOn(F.solid, [0, 0, 0]), b = E.pointOn(F.solid, [0, 1, 0]); return (mover.x - a[0]) * (b[0] - a[0]) + (mover.y - a[1]) * (b[1] - a[1]) < 0 ? -1 : 1; };
 const doorPulls = F => { const f = doorFace(F), opens = F.to < .5, way = !opens || F.at > .02 ? F.swung : F.opens || -f; return (opens ? way : -way) === f; };
+/* THE LAST STEPS  a prompt comes up as he runs at a thing, further off than his hands reach (his speed adds to the use button's reach), and a press on it
+ * is never lost: he takes the last steps himself, at a walk, and then does it. What he is on his way to is hs.want in the house, cs.want in the cottage and
+ * k.want in its kitchen, rideWant at the range, reachFor for a loose thing; each ends as its time is up, in an action, or with the stick pushed anew */
+/** how far off he sets out for a thing at all: as far as any prompt shows at a sprint, by his size */
+const wantFar = () => 44 * Math.max(1, mover.size || 1);
+/** one step of the way there: false, and none taken, with a drop of `most` or deep water before him */
+function stepTo([x, y], most = 8) {
+  const dx = x - mover.x, dy = y - mover.y, d = Math.hypot(dx, dy) || 1, a = mover.r + 2, ax = mover.x + dx / d * a, ay = mover.y + dy / d * a, g = map.groundAt(ax, ay, 0, mover.z);
+  if (mover.z - g >= most || (g < 1 && map.floorAt(ax, ay) === 'deep')) return false;
+  mover.vx = dx / d * 55; mover.vy = dy / d * 55; return true;
+}
+/** he is on his way to nothing: put back at a station, another hero, the other version */
+const dropWants = () => { reachFor = rideWant = null; if (hs) hs.want = null; if (cs) { cs.want = null; if (cs.k) cs.k.want = null; } };
 /** can he work it: from where he stands (the engine's within), or from a step or two nearer (he takes them: hs.want). The prompt comes up as he walks at a thing, for his speed adds to his reach, and must not go out again as he stops */
 const standIn = (F, up = 0) => {                                          // (up: as if he stood that much higher: overHead)
   const m = up ? Object.create(mover, { z: { value: mover.z + up } }) : mover; if (F.within(m)) return true;
@@ -1904,8 +1919,10 @@ const pushed = () => Math.hypot(hs.stick[0], hs.stick[1]) > .5;
 /** his hand on a thing: worked, with the key where he has it, at once or after a step nearer */
 function workIt(F) {
   if (F.within(mover)) mover.operate(F, hs.key ? { key: true } : undefined);
-  else hs.want = { F, t: .5, stick: pushed() };
+  else hs.want = { F, t: .9, stick: pushed() };
 }
+/** down on a knee at a piece of work, from where he can reach it (workNear: how near; the traveller lies long, and nobody walks onto him), and on with what he had done of it */
+const workNear = w => (w.id === 'hurt' ? 23 : 18) + Math.max(0, mover.r - 5), workAtIt = w => { hs.from = w.done; if (mover.kneelAt(w, { time: w.secs - w.done })) hs.at = w; };
 /** a piece of work done: the traveller is up and waves, the fire burns, the coffer is open */
 function workDone(w) {
   w.done = w.secs; w.t = 0; say(W('say.work.' + w.id));
@@ -1954,17 +1971,18 @@ Object.assign(GROUNDS.house, {
   reset(id) { houseBack(id); for (const w of hs.works) if (w.up === 1 && id !== 'kneel') w.t = 0; },
   step(dt, I) {
     const F = hs.F, m = mover, was = {}; hs.t += dt; hs.stick = I.move(); for (const w of hs.works) if (w.done >= w.secs) w.t += dt;
-    if (!hs.open && !inCells({ c0: HOUSE.c0 - 12, c1: HOUSE.c1 + 12, r0: HOUSE.r0 - 12, r1: HOUSE.r1 }, m) && !hs.gear.some(g => g.heldBy || !g.onGround)) return;   // (a dozen cells off and more, the house stands still: nothing in it moves with nobody by)
+    if (!hs.open && !inCells({ c0: HOUSE.c0 - 12, c1: HOUSE.c1 + 12, r0: HOUSE.r0 - 12, r1: HOUSE.r1 + 3 }, m) && !hs.gear.some(g => g.heldBy || !g.onGround)) return;   // (a dozen cells off and more, the house stands still: nothing in it moves with nobody by)
     if (hs.open) { for (const d of doorNames) if (Math.hypot(m.x - F[d].solid.px, m.y - F[d].solid.py) > 40) F[d].set(hs.open[d]); hs.open = null; }   // (back from the yard as in the game, where the doors all stood open: each as it was left, but for one he stands by)
     for (const d of doorNames) was[d] = F[d].at;
     for (const f of hs.things) if (f.user && f.user !== m) f.user = null;   // (the body that had it in hand is gone: he was put at a reset point, or is another hero's)
     for (const g of hs.gear) if (g.heldBy && g.heldBy !== m) { g.heldBy = null; g.thrown = null; }
     if (hs.want) {                                                       // the step or two to a thing he was told to work, or straight on to a top to set his load on (the way surfaceAhead asked), from a little too far off; the stick, pushed anew, takes him elsewhere
-      const w = hs.want, q = w.F || w.gear || { x: m.x + Math.cos(m.facing) * 9, y: m.y + Math.sin(m.facing) * 9 }, dx = q.x - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy) || 1, off = !m.onGround || m.action || d > 26 || (pushed() && !w.stick);
+      if (!pushed()) hs.want.stick = false; const w = hs.want, q = w.F || w.gear || w.work || { x: m.x + Math.cos(m.facing) * 9, y: m.y + Math.sin(m.facing) * 9 }, dx = q.x - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy) || 1, off = !m.onGround || m.action || d > wantFar() || (pushed() && !w.stick);
       w.t -= dt; if (off || w.t <= 0 || (w.gear && m.holding)) hs.want = null;
       else if (w.gear && m.take(w.gear)) { hs.want = null; sfx('pickup'); }
+      else if (w.work && d < workNear(w.work)) { hs.want = null; workAtIt(w.work); }
       else if (w.F ? w.F.within(m) : w.top && m.setDownSpot()) { hs.want = null; if (w.F) workIt(w.F); else setIt(); }
-      else { m.vx = dx / d * 55; m.vy = dy / d * 55; } }
+      else if (!stepTo([q.x, q.y])) hs.want = null; }
     for (const f of hs.things) f.update(dt, f === F.plate ? [m, ...hs.gear] : [m]);   // (before the bodies: a hand is on what moves; a door takes a shoulder at a sprint, and the plate whoever stands on it)
     if (m.operating === F.crank && I.down('interact')) m.operate(F.crank);   // (the button held: he winds on)
     for (const f of hs.things) if (f.refused) { say(W('say.locked')); sfx('clang'); }
@@ -2029,8 +2047,8 @@ Object.assign(GROUNDS.house, {
   use(t) {
     const m = mover;
     if (hs.tops.includes(t)) { if (m.setDownSpot()) setIt(); else hs.want = { top: t, t: .4, stick: pushed() }; return true; }
-    if (hs.gear.includes(t)) { if (m.take(t)) sfx('pickup'); else hs.want = { gear: t, t: .5, stick: pushed() }; return true; }
-    if (hs.works.includes(t)) { if (m.kneeling) m.kneelAt(null); else { hs.from = t.done; if (m.kneelAt(t, { time: t.secs - t.done })) hs.at = t; } return true; }
+    if (hs.gear.includes(t)) { if (m.take(t)) sfx('pickup'); else hs.want = { gear: t, t: .9, stick: pushed() }; return true; }
+    if (hs.works.includes(t)) { if (m.kneeling) m.kneelAt(null); else if (Math.hypot(t.x - m.x, t.y - m.y) < workNear(t)) workAtIt(t); else hs.want = { work: t, t: .9, stick: pushed() }; return true; }   // (a step or two nearer first)
     if (t === hs.F.book && hs.out === 'book') { const A = m.does('read'); if (A) A.cancel(); return true; }
     if (hs.name.has(t)) { if (overHead(t)) { say(W('say.too_high')); sfx('bump'); } else if (!m.operating) workIt(t); return true; }
     return false;
@@ -2418,7 +2436,9 @@ const RIDES = [
   { id: 'boat', high: 34, shape: 'pgBoat', home: [C(77), 48 * T - 9, 0], at: [0, 2.2, 6.4], facing: Math.PI, legs: 5, hands: [[0, 0, 0], [0, 0, 0]], range: 24, go: 46, fast: 66, acc: 60, brake: 26, turn: 1.15, spin: .55, back: 0, water: true, parts: [['pgBoatL', [1, 0]], ['pgBoatR', [-1, 0]], ['pgBoatBow', [0, 1]], ['pgBoatStern', [0, -1]]], now: 'rowing' },
   { id: 'seat', high: 25, shape: 'pgSettle', home: [C(71), C(46), 0], at: [0, 1.6, 5.4], legs: 5.4, range: 24, out: [0, 13], still: true, front: true, parts: [['pgSettleBack', [0, -1]]], now: 'sitting' }
 ];
-let rides = [], marks = [], rack = null, basket = null, aimed = null, hitAll = 0;
+let rideWant = null, rides = [], marks = [], rack = null, basket = null, aimed = null, hitAll = 0;
+/** onto a ride, or onto the range's bench from as far as its prompt shows (he walks to that) */
+const getOn = R => { if (mover.sit(R.seat, R.front ? { reach: 64 * Math.max(1, mover.size || 1) } : undefined)) { gest = null; blade.cancel(); sfx('pickup'); } else { if (mover.z + mover.h < R.seat.z + R.legs) say(W('say.too_high')); sfx('bump'); } };   // (half his size, the saddle is over his head)
 const rideOf = S => rides.find(R => R.seat === S), onRide = () => mover && mover.seated ? rideOf(mover.seated) || null : null;
 const onWay = () => mover.seating === 'walk' || mover.seating === 'pull' || mover.seating === 'push';   // (on his way to a seat, pulling a chair out or pushing it in: on his feet, not on it)
 const sitsOn = S => mover.seated === S && !onWay();   // (on a seat, or getting on or off it, or it going in or out under him)
@@ -2509,11 +2529,18 @@ Object.assign(GROUNDS.range, {
     for (const c of [65, 79]) map.solid('pgBale', C(c), C(52), 0, { facing: c > 70 ? 2 : 1.2 });   // two bales to ride round
     marks = MARKS.map(m => { map.solid('pgMark' + m.mid, m.x, m.y, 0); return { x: m.x, y: m.y, z: m.mid - 2, h: 4, r: m.r, mid: m.mid, hits: 0, shake: 0, down: false }; }); aimed = null; hitAll = 0; aimThings();
     rides = RIDES.map(K => { const R = Object.assign({}, K), sol = R.sol = map.solid(K.shape, K.home[0], K.home[1], 0, { facing: K.home[2], hides: false, bias: .0001 });   // (a bias: sorted whole, for its rider and its parts go by the one point: rideOrder)
-      R.seat = E.seat({ on: sol, at: K.at, legs: K.legs, facing: K.facing || 0, astride: !!K.astride, hands: K.hands, out: K.out, reach: K.range, front: !!K.front }); R.sign = YARD_SIGNS.find(s => s[3] === K.id); rideHome(R);
+      R.seat = E.seat({ on: sol, at: K.at, legs: K.legs, facing: K.facing || 0, astride: !!K.astride, hands: K.hands, out: K.out, reach: K.front ? undefined : K.range, front: !!K.front }); R.sign = YARD_SIGNS.find(s => s[3] === K.id); rideHome(R);
       useHow.set(R.seat, { kind: 'seat', range: K.range, id: () => sitsOn(R.seat) ? (K.still ? 'get_up' : 'get_off') : K.id, word: () => sitsOn(R.seat) ? (K.still ? 'get_up' : 'get_off') : null }); return R; });
   },
   reset(id) { const R = rides.find(R => R.id === id); if (R) rideHome(R); else if (id === 'aim') { aimed = null; for (const m of marks) m.down = false; } },
   step(dt, I) {
+    if (rideWant) {                                                       // the step or two to a ride he was told to get on; the stick, pushed anew, takes him elsewhere
+      const w = rideWant, dx = w.R.seat.x - mover.x, dy = w.R.seat.y - mover.y, d = Math.hypot(dx, dy) || 1; w.time -= dt; if (!pushed()) w.stick = false;
+      if (mover.seated || mover.action || d > 1.5 * wantFar() || (pushed() && !w.stick)) rideWant = null;
+      else if (w.time <= 0) { rideWant = null; sfx('bump'); }
+      else if (!mover.onGround) { /* (off the bank's edge on his way: on as he lands) */ }
+      else if (d <= w.R.range + mover.r) { rideWant = null; getOn(w.R); }
+      else if (!stepTo([w.R.seat.x, w.R.seat.y], BANK.h + 4)) { rideWant = null; sfx('bump'); } }
     rideFolk = [vill, drill, ...(sentry.lie > 0 || sentry.up ? [] : [sentry]), ...southAll('people')];
     for (const R of rides) {
       if (R.seat.rider && R.seat.rider !== mover) R.seat.rider = null;    // (a body the yard has put away, at a reset point or a switch of version, sits on nothing)
@@ -2529,8 +2556,8 @@ Object.assign(GROUNDS.range, {
     if (t === rack || t === basket) { setReady(t === rack ? 'bow' : 'ball'); sfx('pickup'); mover.facing = Math.atan2(t.y - mover.y, t.x - mover.x); return true; }
     const R = rideOf(t); if (!R) return false;
     if (mover.seated === t) { if (sitsOn(t) && !mover.stand()) { say(W('say.no_shore')); sfx('bump'); } }   // (on his way to it, a press lets him go on)
-    else if (mover.sit(t)) { gest = null; blade.cancel(); sfx('pickup'); }
-    else { say(W('say.too_high')); sfx('bump'); }                      // (half his size, the saddle is over his head)
+    else if (!R.front && Math.hypot(t.x - mover.x, t.y - mover.y) > R.range + mover.r) rideWant = { R, time: 1.4, stick: pushed() };   // (a step or two nearer first: the prompt comes up as he runs at it)
+    else getOn(R);
     return true;
   },
   state: () => (mover.seated ? { sheathe: true } : null),                 // (no blade in a hand that holds the reins, or lies in his lap)
@@ -2638,11 +2665,13 @@ function cottageBack(id) {
 }
 /** at the front door from the garden, shut and not knocked at yet: the use key knocks (D2), and then opens it */
 const knockFirst = () => cs.door.to < .5 && cs.door.at < .05 && mover.y > cs.door.solid.py + 2 && !cs.knocked && person(yrig) && !mover.holding;
+/** is he before the wardrobe's front (at its side its door is in his reach, and there is no way in) */
+const beforeWard = () => { const B = cs.ward.body, a = E.pointOn(B, [0, 0, 0]), b = E.pointOn(B, [0, 1, 0]), fx = b[0] - a[0], fy = b[1] - a[1], x = mover.x - a[0], y = mover.y - a[1]; return x * fx + y * fy > B.hy + mover.r - 1.5 && Math.abs(x * fy - y * fx) < B.hx - 2; };
 /** the wardrobe at the use key (E2): shut, its leaf opened, in, and shut on him; in it, opened, out, and shut. Each part when the one before is done */
 function wardUse() {
   const Wd = cs.ward; if (Wd.job || !person(yrig)) return;
   if (mover.seated === Wd.seat) { if (mover.seating) return; Wd.leaf.work({ to: 1 }); Wd.job = { phase: 'out' }; return; }   // (from inside: the leaf open, by a push from within)
-  if (Wd.leaf.to < .5) { if (!Wd.leaf.within(mover)) { cs.want = { t: Wd.leaf, time: .6, stick: pushed() }; return; } if (mover.operate(Wd.leaf)) Wd.job = { phase: 'in' }; return; }
+  if (Wd.leaf.to < .5) { if (!Wd.leaf.within(mover) || !beforeWard()) { cs.want = { t: Wd.leaf, time: 1.2, stick: pushed(), to: E.pointOn(Wd.body, [0, Wd.body.hy + mover.r + 4, 0]) }; return; } if (mover.operate(Wd.leaf)) Wd.job = { phase: 'in' }; return; }   // (to: before its front, from its side too)
   if (mover.sit(Wd.seat)) Wd.job = { phase: 'shut' };
 }
 /** a step of the wardrobe's job: open, then in; in, then shut on him; open from within, then out, then shut */
@@ -2697,13 +2726,13 @@ function kitchenUse(t) {
   const hs0 = k.hand ? k.hand.side || -1 : 0, free = hs0 ? -hs0 : undefined;   // (the hand that holds what he has from here is not the one that works a handle: the other)
   if (t === k.shelf) {
     if (mover.size < .8) { say(W('say.too_high')); sfx('bump'); return; }   // (half his size, the shelf is over his reach)
-    if (!nearShelf()) { k.want = { t, time: .8, stick: pushed() }; return; }   // (close under it first)
+    if (!nearShelf()) { k.want = { t, time: .9, stick: pushed() }; return; }   // (close under it first)
     const A = kitchenReach(!!k.hand, 4, () => E.pointOn(k.shelf, [-3, 1, 25.4]), k.hand ? hs0 : -1); if (A) k.job = { phase: 'reach', A, F: null, m: mover }; return;
   }
   const open = k.chest.find(F => F.at > .5 && !(k.hand && k.chest[k.hand.from] === F));
   if (t === k.chest[0] && open) { if (mover.operate(open, { side: free })) k.job = { phase: 'shut', F: open, m: mover }; return; }   // (one left open, a jump between: shut first)
   const from = t === k.leaf ? 3 : k.hand ? k.hand.from : k.next, F = from === 3 ? k.leaf : k.chest[from], at = from === 3 ? () => E.pointOn(k.body, [-3, 2, 10.8]) : () => F.inside();
-  if (!F.within(mover)) { k.want = { t, time: .6, stick: pushed() }; return; }   // (a step or two nearer first)
+  if (!F.within(mover)) { k.want = { t, time: .9, stick: pushed() }; return; }   // (a step or two nearer first)
   if (F.at > .9) { k.job = { phase: 'open', F, from, put: !!k.hand, side: k.hand ? hs0 : -E.nearHand(mover, [F.x, F.y, 10]), at, m: mover }; return; }   // (out already: straight in)
   if (!mover.operate(F, { side: free })) return; const D = mover.doing;   // (operate's own action: its side is the hand on it)
   k.job = { phase: 'open', F, from, put: !!k.hand, side: k.hand ? hs0 : -((D && D.side) || E.nearHand(mover, [F.x, F.y, 10])), at, m: mover };
@@ -2722,7 +2751,7 @@ function kitchenStep(dt, I) {
   if (k.want) { const q = k.want.t, d = Math.hypot(q.x - mover.x, q.y - mover.y) || 1; k.want.time -= dt;
     const st = Math.hypot(...I.move()) > .5; if (!st) k.want.stick = false;   // (a stick held since the press waits; pushed anew, it takes him elsewhere)
     if (!mover.onGround || mover.action || k.job || k.want.time <= 0 || (st && !k.want.stick)) k.want = null;
-    else if (q === k.shelf ? nearShelf() : q.within(mover)) { k.want = null; kitchenUse(q); } else { const g = q === k.shelf ? E.pointOn(k.shelf, [-3, 9, 0]) : [q.x, q.y], e = Math.hypot(g[0] - mover.x, g[1] - mover.y) || 1; mover.vx = (g[0] - mover.x) / e * 55; mover.vy = (g[1] - mover.y) / e * 55; } }   // (under the shelf: before it, its jar over him)
+    else if (q === k.shelf ? nearShelf() : q.within(mover)) { k.want = null; kitchenUse(q); } else if (!stepTo(q === k.shelf ? E.pointOn(k.shelf, [-3, 9, 0]) : [q.x, q.y])) k.want = null; }   // (under the shelf: before it, its jar over him)
   const j = k.job; if (!j || (j.A && !j.A.done) || (!j.A && j.F && mover.operating === j.F)) return;   // (the hand at it: a reach is an action, operate's is the thing it works)
   if (j.phase === 'open') { if (j.F.at < .9) { k.job = null; return; } j.phase = 'reach'; j.A = kitchenReach(j.put, j.from, j.at, j.side); if (!j.A) k.job = null; return; }   // (out: his other hand in)
   if (j.phase === 'reach' && j.F) { j.phase = 'shut'; j.A = null; if (!mover.operate(j.F, { side: k.hand ? -(k.hand.side || -1) : undefined })) k.job = null; return; }   // (and the drawer, or the leaf, shut: by the hand that holds nothing)
@@ -2749,16 +2778,16 @@ Object.assign(GROUNDS.cottage, {
     const F = map.stairs(...CM.stairs, 0, { facing: -Math.PI / 2, n: 6 }), lh = F.top, [lx, ly] = CM.landing, [trx, try_] = CM.trap;   // (the landing: 48 by 32, its west part round the trapdoor's gap, 16 square)
     for (const [x0, x1, y0, y1] of [[lx - 24, trx - 8, ly - 16, ly + 16], [trx + 8, lx + 24, ly - 16, ly + 16], [trx - 8, trx + 8, ly - 16, try_ - 8], [trx - 8, trx + 8, try_ + 8, ly + 16]]) map.solid('pgLoft', (x0 + x1) / 2, (y0 + y1) / 2, 0, { params: { w: x1 - x0, d: y1 - y0, h: lh } });
     // the two chairs, one at each end, each facing the table (a solid faces the way its shape's own y goes, and so does who sits on it: section 19z)
-    cs = { seats: [[tx - 19, 0], [tx + 19, Math.PI]].map(([x, a]) => { const sol = map.solid('chair', x, ty, 0, { facing: a }); return Object.assign(E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, out: [12, 0], reach: 17, tuck: true }), { home: [x, ty] }); }), t: 0, n: 0 };   // (B1: chairs at a table, pulled out by their backs, and in under him)
+    cs = { seats: [[tx - 19, 0], [tx + 19, Math.PI]].map(([x, a]) => { const sol = map.solid('chair', x, ty, 0, { facing: a }); return Object.assign(E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, out: [12, 0], tuck: true }), { home: [x, ty] }); }), t: 0, n: 0 };   // (B1: chairs at a table, pulled out by their backs, and in under him)
     for (const S of cs.seats) useHow.set(S, { kind: 'seat', range: 22, id: () => (sitsOn(S) ? 'get_up' : 'sit_table'), word: () => (sitsOn(S) ? 'get_up' : null) });
     cs.pump = map.fixture('pump', ...CM.pump, 0, { facing: Math.PI }); useHow.set(cs.pump, { kind: 'fixture', range: 21, id: 'pump' });   // (C4: a hand pump in the garden, its handle toward the west and its spout toward the south, where the cameras see it run)
     cs.broom = { x: CM.broom[0], y: CM.broom[1], z: 0 }; cs.broomOut = false; useHow.set(cs.broom, { kind: 'pickup', range: 20, id: () => (cs.broomOut ? 'put_broom' : 'take_broom') });   // (C3: the broom against the hall's west wall)
     cs.trap = map.fixture('hatch', trx, try_, lh - .6, { facing: 0, hole: true, reach: 30 });   // (reach: over the hole to its lid, standing up, from the landing to its east)   // (B8: a trapdoor in the landing, hinged on its west edge: lifted from the landing to its east, it opens the way down)
     cs.trapLad = { x: trx + 7, y: try_, z: 0, h: lh, face: Math.PI, own: true, over: false }; if (!LADDERS.some(l => l.own)) LADDERS.push(cs.trapLad); else Object.assign(LADDERS.find(l => l.own), cs.trapLad), cs.trapLad = LADDERS.find(l => l.own);   // (its ladder in the gap, against its east side: down feet first, up head first)
     useHow.set(cs.trap, { kind: 'fixture', get range() { return cs.trap.to > .5 ? 32 : 21; }, get arc() { return cs.trap.to > .5 && mover && !mover.onLadder ? Math.PI : undefined; }, id: () => (cs.trap.to > .5 ? 'lid_shut' : 'lid_open') });   // (open, its lid is over the hole's far side: offered from as far as he reaches it)   // the flight up to the landing, as high as its last step
-    const free = cs.chair = E.seat({ on: map.solid('chair', ...CM.chair, 0, { facing: Math.PI / 2 }), at: [0, 0, 8.5], legs: 8.5, front: true, reach: 17 });   // the chair standing free in the bedroom, facing south: sat on from its front
+    const free = cs.chair = E.seat({ on: map.solid('chair', ...CM.chair, 0, { facing: Math.PI / 2 }), at: [0, 0, 8.5], legs: 8.5, front: true });   // the chair standing free in the bedroom, facing south: sat on from its front
     useHow.set(free, { kind: 'seat', range: 22, id: () => (sitsOn(free) ? 'get_up' : 'sit_chair'), word: () => (sitsOn(free) ? 'get_up' : null) });
-    cs.bed = E.seat({ on: map.solid('bed', ...CM.bed, 0, { facing: Math.PI / 2 }), at: [0, 1, 7.5], legs: 7, lie: true, reach: 30 });   // (B7: the bed against the bedroom's back wall, its head to it: lain on from its side)
+    cs.bed = E.seat({ on: map.solid('bed', ...CM.bed, 0, { facing: Math.PI / 2 }), at: [0, 1, 7.5], legs: 7, lie: true });   // (B7: the bed against the bedroom's back wall, its head to it: lain on from its side)
     useHow.set(cs.bed, { kind: 'seat', range: 30, id: () => (sitsOn(cs.bed) ? 'get_up' : 'lie_down'), word: () => (sitsOn(cs.bed) ? 'get_up' : null) });
     const door = cs.door = map.fixture('door', ...CM.door); cs.open = null;   // the front door: pushed open from the hall, pulled from the garden
     cs.inner = map.fixture('door', ...CM.inner, 0, { facing: Math.PI });   // (E3: the door between the hall and the bedroom, hinged at the doorway's north post, shut as the front door is)
@@ -2804,11 +2833,11 @@ Object.assign(GROUNDS.cottage, {
     if (cs.knocked && (cs.door.at > .5 || Math.hypot(mover.x - cs.door.solid.px, mover.y - cs.door.solid.py) > 48)) cs.knocked = false;   // (knocked: until it is opened, or he walks off)
     for (const g of cs.gear) if (g.heldBy && g.heldBy !== mover) { g.heldBy = null; g.thrown = null; }
     if (cs.want) {                                                        // the step or two to the door or a thing he was told to take, from a little too far off; the stick, pushed anew, takes him elsewhere
-      const w = cs.want, q = w.t, dx = q.x - mover.x, dy = q.y - mover.y, d = Math.hypot(dx, dy) || 1, pushed = Math.hypot(...I.move()) > .5; w.time -= dt;
-      if (!mover.onGround || mover.action || d > 30 || w.time <= 0 || (pushed && !w.stick)) cs.want = null;
-      else if (q.kind === 'fixture' ? q.within(mover) : false) { cs.want = null; if ((q === cs.door && knockFirst()) || q === cs.ward.leaf || q === cs.inner) GROUNDS.cottage.use(q); else mover.operate(q); }   // (the knock, and the wardrobe's own job, by the use key's own way)   // (at the front door from the garden: the knock)   // (the door, a window's, the candle, the hearth)
+      const w = cs.want, q = w.t, dx = q.x - mover.x, dy = q.y - mover.y, d = Math.hypot(dx, dy) || 1, pushed = Math.hypot(...I.move()) > .5; w.time -= dt; if (!pushed) w.stick = false;   // (a stick held since the press waits)
+      if (!mover.onGround || mover.action || d > wantFar() || w.time <= 0 || (pushed && !w.stick)) cs.want = null;
+      else if (q.kind === 'fixture' ? q.within(mover) && (q !== cs.ward.leaf || beforeWard()) : false) { cs.want = null; if ((q === cs.door && knockFirst()) || q === cs.ward.leaf || q === cs.inner) GROUNDS.cottage.use(q); else mover.operate(q); }   // (the knock, and the wardrobe's own job, by the use key's own way)   // (at the front door from the garden: the knock)   // (the door, a window's, the candle, the hearth)
       else if (w.drag ? mover.drag(q) : q.kind !== 'fixture' && mover.take(q)) { cs.want = null; sfx('pickup'); }   // (the heavy sack: hold of it, to drag)
-      else { const g = w.to || [q.x, q.y], gx = g[0] - mover.x, gy = g[1] - mover.y, e = Math.hypot(gx, gy) || 1; mover.vx = gx / e * 55; mover.vy = gy / e * 55; } }   // (to: a spot of its own to stand at, the curtains' middle)
+      else if (!stepTo(w.to || [q.x, q.y])) cs.want = null; }   // (to: a spot of its own to stand at, the curtains' middle)
     kitchenStep(dt, I);                                                   // (the chest, the cupboard and the shelf: before his body, as the door)
     if (mover.operating === cs.pump && I.down('interact')) mover.operate(cs.pump);   // (C4: the button held: he pumps on, stroke after stroke)
     if (cs.broomOut && (!person(yrig) || blade.busy || find)) { const A = mover.does('sweep'); if (A) A.cancel(); }   // (no person's body sweeps; a blow or a find puts the broom down)
@@ -2840,7 +2869,7 @@ Object.assign(GROUNDS.cottage, {
     if (cs.door.user === mover || mover.operating === cs.door) { out.push(cs.door); return; }   // (the door he is at stays the button's while his hand or his shoulder is on it)
     if (mover.dragging === cs.heavy) { out.push(cs.heavy); return; }
     if (cs.broomOut) { out.push(cs.broom); return; }   // (C3: sweeping, wherever he takes it, the button puts the broom back)   // (E1: dragging it, wherever he takes it, the button lets go and is nothing else's)
-    if (!inCells(COTTAGE, mover)) return;
+    if (!inCells(COTTAGE, mover) || mover.squeezing) return;   // (squeezed in behind the furniture, he has no hand to give)
     const d = cs.door, light = full && mover.holding.carry === 'hand'; if ((standIn(d) || d.within(mover)) && fullOk(d) && (free || full || bladeFree())) out.push(d);
     const k = cs.k, J = k.job; if (J || k.want) { out.push(J ? (J.F === k.leaf ? k.leaf : J.F ? k.chest[0] : k.shelf) : k.want.t); return; }   // (his hands at the kitchen's things: they stay the button's)
     if (k.hand) { out.push(k.hand.from < 3 ? k.chest[0] : k.hand.from === 3 ? k.leaf : k.shelf); return; }   // (what he has from them: only where it goes back)
@@ -2848,25 +2877,25 @@ Object.assign(GROUNDS.cottage, {
     if (atCandle && free && mover.operating !== cs.candle && !cs.candle.within(mover) && !standIn(cs.candle)) out.push(cs.candle);   // (offered from a step off: he takes it, cs.want)
     { const F = cs.inner, d = Math.hypot(mover.x - F.x, mover.y - F.y), mid = E.pointOn(F.solid, [8, 0, 0]), dm = Math.hypot(mover.x - mid[0], mover.y - mid[1]); if (mover.operating === F || mover.does('listen') || (F.to < .05 && mover.crouch && dm < 11 && !mover.holding) || ((standIn(F) || F.within(mover) || (F.to > .05 && F.to < .5 && d < 26)) && fullOk(F) && (free || full))) out.push(F); }   // (an ear to it only at it; ajar, from a step off; open, from where he reaches it)   // (E3: the inner door: a crack, the rest of its way, shut; crouched at it shut, an ear to it)
     { const F = cs.trap; if (mover.operating === F || (!mover.onLadder && mover.z > cs.trapLad.h - 2 && mover.x > F.solid.px + 8 && F.within(mover) && fullOk(F) && free)) out.push(F); }   // (from the landing's east piece, where the ladder leaves him: never by a step toward it over the hole)   // (B8: worked from the landing, with both hands)
-    for (const F of [cs.curtains, cs.blind, cs.casL, cs.casR, cs.sash, cs.pump, cs.candle, cs.hearth]) if (mover.operating === F || ((standIn(F) || F.within(mover) || (F === cs.curtains && Math.hypot(mover.x - curtainsAt()[0], mover.y - curtainsAt()[1]) < 16)) && fullOk(F) && (free || full))) out.push(F);   // (the curtains from near their middle too: he steps there)   // (with a light thing in his hand, the blind; the curtains want both)
+    for (const F of [cs.curtains, cs.blind, cs.casL, cs.casR, cs.sash, cs.pump, cs.candle, cs.hearth]) if (mover.operating === F || (((standIn(F) && (F !== cs.pump || mover.x < CM.pump[0] + 2)) || F.within(mover) || (F === cs.curtains && Math.hypot(mover.x - curtainsAt()[0], mover.y - curtainsAt()[1]) < 16)) && fullOk(F) && (free || full))) out.push(F);   // (the curtains from near their middle too: he steps there)   // (with a light thing in his hand, the blind; the curtains want both)
     if (mover.working === cs.counter || (free && Math.hypot(mover.x - cs.counter.x, mover.y - cs.counter.y) < 22)) out.push(cs.counter);
     if (free && Math.hypot(mover.x - cs.broom.x, mover.y - cs.broom.y) < 22) out.push(cs.broom);   // (C3: the broom, in both hands)   // (C1: the counter, worked with both hands)
     { const W = cs.ward; if (W.job || mover.seated === W.seat || (free && (standIn(W.leaf) || W.leaf.within(mover) || Math.hypot(mover.x - W.leaf.x, mover.y - W.leaf.y) < 20))) out.push(W.leaf); }   // (E2: the wardrobe, to hide in and come out of)
     if (mover.dragging === cs.heavy || (free && Math.hypot(mover.x - cs.heavy.x, mover.y - cs.heavy.y) < 22)) out.push(cs.heavy);   // (E1: the sack, dragged with both hands)
-    for (const L of [cs.sideboard, cs.post]) if (mover.leaning === L || (free && Math.hypot(mover.x - L.x, mover.y - L.y) < 20)) out.push(L);   // (C2: leant on, his hands free)
+    for (const L of [cs.sideboard, cs.post]) if (mover.leaning === L || (free && (L === cs.post || (L.top <= mover.h * .6 && L.top >= mover.h * .3)) && Math.hypot(mover.x - L.x, mover.y - L.y) < 20)) out.push(L);   // (C2: leant on, his hands free)
     if (free) { if (standIn(k.chest[0])) out.push(k.chest[0]); if (standIn(k.leaf)) out.push(k.leaf); out.push(k.shelf); }
     if (free || light) for (const S of [...cs.seats, cs.chair]) if (!(atCandle && cs.seats.includes(S))) out.push(S);
     if (free || mover.seated === cs.bed) out.push(cs.bed);   // (B7: lain on with his hands free)   // (at the table's side, before the candle, the candle is his: not the chairs at its ends)
     if (!full) for (const g of cs.gear) if (!g.heldBy) out.push(g);
   },
   use(t) {
-    if (t === cs.door && knockFirst()) { if (mover.rap(t, { on: { rap1: () => sfx('bump'), rap2: () => sfx('bump'), rap3: () => sfx('bump'), back: () => { cs.knocked = true; say(W('say.nobody_home')); } } })) blade.cancel(); else cs.want = { t, time: .5, stick: pushed() }; return true; }   // (D2: three raps and a step back; then the key opens it)
-    if (t === cs.door) { if (mover.operating === t) return true; if (t.within(mover)) mover.operate(t); else cs.want = { t, time: .5, stick: pushed() }; return true; }   // (a step or two nearer first, as the house's)
-    if (cs.gear.includes(t)) { if (mover.take(t)) sfx('pickup'); else cs.want = { t, time: .5, stick: pushed() }; return true; }
+    if (t === cs.door && knockFirst()) { if (mover.rap(t, { on: { rap1: () => sfx('bump'), rap2: () => sfx('bump'), rap3: () => sfx('bump'), back: () => { cs.knocked = true; say(W('say.nobody_home')); } } })) blade.cancel(); else cs.want = { t, time: .9, stick: pushed() }; return true; }   // (D2: three raps and a step back; then the key opens it)
+    if (t === cs.door) { if (mover.operating === t) return true; if (t.within(mover)) mover.operate(t); else cs.want = { t, time: .9, stick: pushed() }; return true; }   // (a step or two nearer first, as the house's)
+    if (cs.gear.includes(t)) { if (mover.take(t)) sfx('pickup'); else cs.want = { t, time: .9, stick: pushed() }; return true; }
     if (t === cs.k.chest[0] || t === cs.k.leaf || t === cs.k.shelf) { kitchenUse(t); return true; }
     if (t === cs.ward.leaf) { wardUse(); return true; }   // (E2: in, or out)
     if (t === cs.broom) { if (cs.broomOut) { const A = mover.does('sweep'); if (A) A.cancel(); cs.broomOut = false; sfx('select'); } else if (mover.play('sweep')) { cs.broomOut = true; blade.cancel(); sfx('pickup'); } return true; }   // (C3: taken, he sweeps as he walks; again, back against the wall)
-    if (t === cs.heavy) { if (mover.dragging === t) mover.drag(null); else if (mover.drag(t)) { blade.cancel(); sfx('pickup'); } else cs.want = { t, time: .5, stick: pushed(), drag: true }; return true; }   // (E1: hold of it, or let go)
+    if (t === cs.heavy) { if (mover.dragging === t) mover.drag(null); else if (mover.drag(t)) { blade.cancel(); sfx('pickup'); } else cs.want = { t, time: .9, stick: pushed(), drag: true }; return true; }   // (E1: hold of it, or let go)
     if (t === cs.sideboard || t === cs.post) { if (mover.leaning === t) mover.leanOn(null); else if (mover.leanOn(t, t === cs.post ? { wall: true } : undefined)) blade.cancel(); return true; }   // (C2: leant on till he moves)
     if (t === cs.inner) { const L = mover.does('listen'); if (L) { L.cancel(); return true; } if (mover.operating === t) return true; if (t.to < .05 && mover.crouch) { const P = E.pointOn(t.solid, [8, 0, 0]); mover.facing = Math.atan2(P[1] - mover.y, P[0] - mover.x); mover.play('listen'); return true; } const o = t.to < .05 ? { crack: true } : t.to > .5 ? { to: 0 } : {}; if (t.within(mover)) mover.operate(t, o); else cs.want = { t, time: .8, stick: pushed() }; return true; }   // (E3)
     if (t === cs.trap) { if (mover.operating !== t && t.within(mover)) mover.operate(t); return true; }   // (B8: worked where he stands, or not at all)
@@ -2874,8 +2903,8 @@ Object.assign(GROUNDS.cottage, {
     if (t === cs.counter) { if (mover.working === t) mover.workAt(null); else if (mover.workAt(t, { time: 2.4 })) { cs.dough = 0; blade.cancel(); } return true; }   // (C1: up to it, square, and the dough kneaded)
     if (!cs.seats.includes(t) && t !== cs.chair && t !== cs.bed) return false;
     if (mover.seated === t) { if (sitsOn(t)) mover.stand(); }   // (on his way to it, a press lets him go on)
-    else if (mover.sit(t)) { gest = null; blade.cancel(); sfx('pickup'); }
-    else { say(W('say.too_high')); sfx('bump'); }
+    else if (mover.sit(t, { reach: 64 * Math.max(1, mover.size || 1) })) { gest = null; blade.cancel(); sfx('pickup'); }   // (reach: from as far as its prompt shows, at a sprint: he walks to it)
+    else sfx('bump');   // (busy with something else)
     return true;
   },
   state: () => (onChair() || cs.k.hand || cs.k.job || mover.leaning || mover.working || mover.dragging || cs.broomOut ? { sheathe: true } : null),   // (seated, a thing from the kitchen in his hand or his hands at it, at the counter, leaning: the sword at his hip)
@@ -3174,7 +3203,7 @@ function toSpot(id) {
     if (rig && rig.snap) rig.snap(hero.rigState());   // (his figure with it, in the pose of a stand there and nothing left of what it was doing: the plan's B2)
     return true;
   }
-  if (PS.version !== 'new') return false;
+  if (PS.version !== 'new') return false; dropWants();
   handQuit(); for (const t of [...pots, ...carries, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }
   GALE.t = 0; if (GALE.blowing) { GALE.blowing = false; map.wind = null; }   // (a gust is over, and the strip's calm begins again)
   if (id === 'carry') for (const p of carries) Object.assign(p, { x: p.home[0], y: p.home[1], z: 0, vx: 0, vy: 0, vz: 0, thrown: null });   // (and that station's two things are back at their places)
@@ -3481,7 +3510,7 @@ const yard = {
       else {
         const near = loose().sort((a, b) => (b === useBtn.thing) - (a === useBtn.thing) || Math.hypot(a.x - mover.x, a.y - mover.y) - Math.hypot(b.x - mover.x, b.y - mover.y));   // (the one the prompt names first, then the nearest)
         let got = false; for (const t of near) if (mover.take(t)) { sfx('pickup'); got = true; break; }
-        if (!got && useBtn && useBtn.thing && near[0] === useBtn.thing) reachFor = { what: near[0], t: .3 };   // (at a run the prompt leads him by a moment, the engine's E.Use: a press on it is kept until his hands reach the thing)
+        if (!got && useBtn && useBtn.thing && near[0] === useBtn.thing) reachFor = { what: near[0], t: .8, stick: pushed() };   // (at a run the prompt leads him by a moment, the engine's E.Use: a press on it is kept until his hands reach the thing, he taking the last step to it)
       }
     }
     else if (I.pressed('attack')) {                                     // the attack button: what he carries, thrown; else what his hands have ready, drawn again on this press if it was put away

@@ -34,6 +34,11 @@ as it was.
   `inside`: hidden, unseen by `map.sight` and `E.sees`); a door opened a crack (`operate(door, { crack: true })`) and an
   ear to it (the `listen` gesture). A gesture of the side's own arm played with the left hand is mirrored whole, its lean
   and its head's turn too.
+- **A press of the use button is never lost**, however early on the run up to a thing it comes. Engine: a seat he walks to
+  is sat on from as far off as the button offers it (its `reach` is 40 where none is given); on his way he picks a side
+  that is open, and stops at a drop; kneeling, at work and leaning, the stick still held from the walk up waits until it
+  is let go of or pushed another way. In the yard he takes the last steps to a ride, a piece of work, a thing to pick up
+  and the wardrobe himself, at half his size and at twice it too, never off a top or into deep water.
 
 ## 0.183.0 (2026-12-20)
 

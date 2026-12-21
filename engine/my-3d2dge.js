@@ -11779,6 +11779,7 @@ class Mover extends Body {
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
     if (this.hotGround && this._htPre) this._htPre(jumpPressed);   // (a jump pressed in a hop off hot ground is kept for its landing: section 19e)
     if (this._jcOn && this._jcStep) this._jcStep(ctl);   // (a jump by the button, let go of: section 17r)
+    if (this._kwCr && this._kwPre && this._kwPre(mx, my)) { mx = my = 0; raw = [0, 0, raw[2]]; sprint = false; spK = 0; }   // (down on a knee, at work or leaning, the stick held since before it was asked waits: section 19v)
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed; this._lvJ = jumpPressed; if (this._dw === 0) mx = my = 0;   // (_dw: it stands to what it does, section 11c)
     if (this.guarding || this.aiming) { sprint = false; spK = 0; }   // (behind its guard it does not sprint: section 19x; nor as it aims: section 19a)
     if (this.swimming && this.swimUnder && this._uwPre) this._uwPre(map, ctl);   // (under the water the step is taken at the surface's level, and its buttons are read: section 19i)
@@ -15907,17 +15908,19 @@ ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08,
  *    searching, tending, reviving, lighting a fire. There is no switch: the game says when, and at what.
  *      hero.kneelAt(chest, { time: 2 });   ...   if (hero.workDone) chest.open();
  *      hero.kneelAt(fire);   ...   hero.kneelAt(null);              // until the game says so, or the stick does
- *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a knee;
- *    true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is done;
- *    hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with none), null
- *    when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands work: worked is
- *    the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the work comes to it
- *    workDone is true, until its next step, and it gets up; without one it works until kneelAt(null). The stick held
- *    (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it was: the game
- *    sees kneeling gone and no workDone. A hit, an action, a fall and the ground going from under it end it the same
- *    way. Returns true when it went down, or got up: it goes down on its feet and free (not in an action, knocked,
- *    afloat, on a hold, sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes
- *    down). Called again while it kneels, it turns to the new thing and takes the new time, and the work goes on.
+ *    kneelAt(thing, o): thing is what it works at ({ x, y }, or [x, y]): it stops, turns to it and goes down on a
+ *    knee; true kneels where it stands, as it faces; null gets it up. o: { time: seconds of work, after which it is
+ *    done; hold: true, the stick and a jump do not get it up (the game does) }. kneeling is the thing (true with
+ *    none), null when it is not on a knee. It is down after kneelDown (.3 s) and stopped, and from then its hands
+ *    work: worked is the seconds of work done, for a bar of the game's (worked / time). With a time, on the step the
+ *    work comes to it workDone is true, until its next step, and it gets up; without one it works until kneelAt(null).
+ *    The stick pushed (more than .3) or a jump gets it up at once, the step its own again, and worked stays where it
+ *    was: the game sees kneeling gone and no workDone. A stick held since before it was asked (it walked up to the
+ *    thing, the use button pressed on the way) waits until it is let go of or pushed another way, and nothing else of
+ *    the body's sees it. A hit, an action, a fall and the ground going from under it end it the same way. Returns true
+ *    when it went down, or got up: it goes down on its feet and free (not in an action, knocked, afloat, on a hold,
+ *    sidling, squeezed or in cover), with nothing in its hands, at any speed (it stops as it goes down). Called again
+ *    while it kneels, it turns to the new thing and takes the new time, and the work goes on.
  *    On a knee its crouch is on, so it is as low as a crouch to sight (E.sees) and to what is over its head, and its
  *    own again when it is up. It bumps no one (section 19t), and no twirl begins.
  *    The rig's state says pose: 'kneel', the figure's own (section 11), and, once it is down, work (how far through
@@ -15954,7 +15957,7 @@ Object.assign(Mover.prototype, {
     if (!now && (this.kneeling || this.working || this.leaning)) this._kwOut();   // (from a knee to a counter, or to leaning, or back: the one ends)
     if (!this.kneeling && !this.working && !this.leaning) {
       if (!this._kwFree()) return false;
-      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch;
+      this._kwT = 0; this._kwCr = true; this._kwC0 = !!this.crouch; this._kwStk = null;
       /** worked: with kneeling (section 19v), the seconds of work its hands have done since it went down (it stays when it is up again); not set on a body that has never knelt */
       this.worked = 0;
       /** workDone: with kneelAt's time (section 19v), true from the step its work comes to that time until its next step: the game's cue; else false */
@@ -15974,11 +15977,19 @@ Object.assign(Mover.prototype, {
   },
   // up again: its crouch is its own
   _kwOut() { if (this._kwCr) this.crouch = !!this._kwC0; this.kneeling = null; this.working = null; this.leaning = null; this._kwL = null; this._kwRl = 0; this._kwCr = false; this._kwT = 0; this._kwUp = false; this._kwG0 = undefined; this._kwGo2 = null; },
+  // as the step reads the stick, on a knee, at work or leaning: true, and nothing of the body's sees the stick (no cover, no push at the wall
+  // it is up against), while it is the one held since before it was asked, or with hold
+  _kwPre(mx, my) {
+    const l = Math.hypot(mx, my); if (this._kwH) return true;
+    /** _kwStk: the way the stick was held as it was asked, [x, y], while it is held so still; false once it is let go of or pushed another way; null: not read yet */
+    if (this._kwStk === null) this._kwStk = l > .3 ? [mx / l, my / l] : false; else if (this._kwStk && (l <= .3 || (mx * this._kwStk[0] + my * this._kwStk[1]) / l < .5)) this._kwStk = false;
+    return !!this._kwStk;
+  },
   // the step (_step's, once its buttons are read): true when the knee took it
   _kwStep(dt, map, mx, my, jump) {
     const K = this.kneeling || this.working || this.leaning, knee = !!this.kneeling, wall = this._kwL === 'wall';
     if (!this._kwFree()) return false;   // (something else has it: update ends what this step did not keep)
-    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, or a jump: up at once, and the step is the body's own)
+    if (!this._kwH && (Math.hypot(mx, my) > .3 || jump || this._jb > 0)) { this._kwOut(); return false; }   // (the stick, but the one held since before it was asked: _kwPre; or a jump: up at once, and the step is the body's own)
     this._kwOk = true; this.sprinting = false; this.sprintK = 0; this.crawling = false; this._coy = this.coyote; this.crouch = knee;
     if (wall && this._kwSd === undefined && K !== true) { const dx = (K.x !== undefined ? +K.x : +K[0]) - this.x, dy = (K.y !== undefined ? +K.y : +K[1]) - this.y; this._kwSd = Math.sin(angDiff(this.facing, Math.atan2(dy, dx))) < 0 ? -1 : 1; }   // (the shoulder that was nearer, chosen before it walks up: section 19v's LEANING)
     if (!knee && !this._kwUp && K !== true && K.hx > 0 && K.c !== undefined) {   // (standing at a solid: up to its face first, a step or two, at a walk; so long as it gets nearer)
@@ -16286,7 +16297,9 @@ Object.assign(Mover.prototype, {
  *      out      [x, y]: where it steps off to, a point as at is. Left out, or with no room there: beside the seat, to
  *               its left, its right, behind it, before it, the first with room to stand: 7 past its own radius
  *               from the seat's middle, or as much further as clears the seat's own solid (the side of a cart)
- *      reach    how far from the seat it may get on from (16, past its own radius)
+ *      reach    how far from the seat it may get on from, past its own radius (16; a seat it walks to, one with a front, a
+ *               tuck, an inside or a lie: 40, so a press on the use button's first word, at a run, still takes it there). By
+ *               the body's size (a seat it walks to: never under 40, for the button's own reach is no shorter for a small one)
  *      keep     true: a jump press does not get it off (stand() does)
  *      front    true: a seat that stands on the floor (a chair, a bench, a stool), sat on from its front: walked up to,
  *               turned from and sat back onto (WALKED TO, below), and got up from with a step forward. A number: how far
@@ -16318,8 +16331,8 @@ Object.assign(Mover.prototype, {
  *    bench, a seat that faces along it), and on a solid it stands on (a raft) the seat's own room is 4 each way. The way
  *    goes with a seat that moves or turns. There it sits back onto it, its back
  *    turned, with no hop. On the way the stick pushed anew (one held since the sit was asked waits), a jump or a crouch
- *    takes it off the walk, as stand() and a hit do; with no way on (a table before the seat) it gives up after a while
- *    and stands where it got to (so too where the seat goes faster than it walks). Its rig's state is its own walk
+ *    takes it off the walk, as stand() and a hit do; with no way on (a table before the seat) it gives up after a while,
+ *    and at a drop at once, and stands where it got to (so too where the seat goes faster than it walks). Its rig's state is its own walk
  *    meanwhile, a light thing in its hand at its hand; what the seat would not show it let go of when the sit was asked
  *    (ITS ARMS, below). The seat is taken (rider) all the way.
  *    PULLED OUT  a seat with a tuck that stands in: the body walks to behind it (round it as WALKED TO goes), takes its
@@ -16391,7 +16404,7 @@ Object.assign(Mover.prototype, {
   _seGo(S, o) {
     if (this.moves && HOOKS.has && !HOOKS.has(this, 'seat')) return false;   // (not a move of its: section 11m)
     if (!S || !S.at || this.seated || !this._seFree() || (S.rider && S.rider !== this && S.rider.seated === S) || (this.holding && !this._seRoom(S))) return false;   // (a light thing: a hand free for it)
-    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : 16 * (this._su || 1)) + (this.r || 5);
+    const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : S.front || S.tuck || S.inside || S.lie ? 40 * Math.max(1, this._su || 1) : 16 * (this._su || 1)) + (this.r || 5);   // (a seat it walks to: from further off, as far as E.Use offers one to a body on the move)
     if (Math.hypot(P[0] - this.x, P[1] - this.y) > reach || Math.abs(P[2] - this.z) > this.h) return false;
     /** _seLieSd: the side of a bed it came to (lie: 1 or -1); _seLain: true while it lies on it, or lies down or gets up */
     if (S.lie && this.holding) return false;   // (a bed is lain on with the hands free)
@@ -16429,7 +16442,7 @@ Object.assign(Mover.prototype, {
     if (Math.abs(b) < 1.6 && Math.abs(a - out) < 1.6) return false;   // (there already)
     const at = q => [P[0] + fx * q[0] + rx * q[1], P[1] + fy * q[0] + ry * q[1]], map = this._m && this._m._dry || this._m, room = q => !map || map.standable(...at(q), this.z, r);
     const Fc = Math.max(out, front + r + 1), Bc = back - r - 2, side = g => (g > 0 ? hi + r + 2 : lo - r - 2), own = b >= (lo + hi) / 2 ? 1 : -1, way = [];   // (own: the side of its box nearer him)
-    let sg = own; if (!room([Fc, side(sg)]) && room([Fc, side(-sg)])) sg = -sg;   // (round the nearer side, or the other where that one is shut)
+    const open = g => room([Fc, side(g)]) && (a >= back - r + .5 || room([a, side(g)])); let sg = own; if (!open(sg) && open(-sg)) sg = -sg;   // (round the nearer side, or the other where that one is shut: at its corner before the seat, or, from behind it, where he would go aside)
     if (a < front + r - .5) {   // (not clear before it: out to its side, and along it)
       if (sg === own || a < back - r + .5) { if (sg * b < sg * side(sg) - 1) way.push([a, side(sg)]); }   // (from behind it, aside; from against its side, out from it)
       else way.push([a, side(own)], [Bc, side(own)], [Bc, side(sg)]);   // (beside it, and his side shut: round its back to the other)
@@ -16496,7 +16509,9 @@ Object.assign(Mover.prototype, {
     while (way.length > 1 && d < 2.5) { way.shift(); q = at(way[0]); d = Math.hypot(q[0] - this.x, q[1] - this.y); this._seBest = [Infinity, this._seT]; }
     if (way.length === 1 && d < 1.6 && this._seTkN === 'pull') { this._seTkN = null; this.vx = this.vy = 0; this._tkGo(S, P); return this._seStep(0, null, null, view); }   // (behind a chair at a table: it takes its back to pull it out)
     if (way.length === 1 && d < 1.6) { this.seating = 'in'; this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this.vx = this.vy = 0; return this._seStep(0, null, null, view); }   // (at its front: it turns its back to it and sits)
-    if (d < this._seBest[0] - .4) this._seBest = [d, this._seT]; else if (this._seT - this._seBest[1] > .7) { this._seOff(); return false; }   // (no nearer for a while: something stands in the way, or the seat goes faster than it walks, and it gives up)
+    if (this._seT < .4 || d < this._seBest[0] - .4) this._seBest = [d, this._seT];   // (.4: asked at a sprint, it runs on a way before it turns to it)
+    else if (this._seT - this._seBest[1] > .7) { this._seOff(); return false; }   // (no nearer for a while: something stands in the way, or the seat goes faster than it walks, and it gives up)
+    if (this._m && this.z - this._m.groundAt(this.x + (q[0] - this.x) / d * ((this.r || 5) + 2), this.y + (q[1] - this.y) / d * ((this.r || 5) + 2), 0, this.z) >= HEIGHTS.level) { this._seOff(); return false; }   // (a drop before it, on the way: it goes no further)
     const sp = Math.min(1, d / 6) * .5; this._seW = [(q[0] - this.x) / d * sp, (q[1] - this.y) / d * sp];
     return false;
   },
