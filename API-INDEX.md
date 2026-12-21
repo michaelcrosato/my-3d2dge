@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 993 Platformer; E.Platformer: hero
 - 1109 Body; E.Body: body
 - 1133 17c. Mover; E.Mover: mover
-- 1452 17d. Perception; E.Suspicion: suspicion
-- 1469 19z. Mover a seat to ride
-- 1473 Bullets; E.Bullets: shots
-- 1493 Audio; game.audio
-- 1527 Backdrops; E.Backdrop: backdrop
-- 1535 21c. Props
-- 1540 21e. Shapes
-- 1552 21g. Solid shapes
-- 1556 Things worked by hand; E.Fixture: fixture
-- 1585 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1691 21d. Shell; E.Shell: shell
-- 1720 Gpu lighting (webgpu); game.gpu
-- 1741 Sessions
-- 1751 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1786 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1792 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1801 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1453 17d. Perception; E.Suspicion: suspicion
+- 1470 19z. Mover a seat to ride
+- 1474 Bullets; E.Bullets: shots
+- 1494 Audio; game.audio
+- 1528 Backdrops; E.Backdrop: backdrop
+- 1536 21c. Props
+- 1541 21e. Shapes
+- 1553 21g. Solid shapes
+- 1557 Things worked by hand; E.Fixture: fixture
+- 1586 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1692 21d. Shell; E.Shell: shell
+- 1721 Gpu lighting (webgpu); game.gpu
+- 1742 Sessions
+- 1752 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1787 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1793 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1802 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -747,7 +747,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (78)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (79)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1153,6 +1153,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.place(x, y, z = 0)`: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
 - `mover.play(name, o = {})`: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, when its moves leave that one out (section 11m), or, for one that goes on over the step, when something has the body or what it is doing does not give way, or on a seat when the seat could not show it (section 19z)
 - `mover.putDown()`: set what it holds down on the floor just ahead (behind, when there is no room ahead); with setDown, on a table or a shelf ahead where there is one in its reach, else on the floor, to one side before behind (section 19y). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
+- `mover.rap(thing, o = {})`: knock on a door (section 24's A KNOCK): two or three raps with the fist on its face, the side he stands at, and a step back to wait. thing: a door's E.Fixture, or a point of the world, [x, y, z]; o: { raps: 2 or 3 (3), side: the hand, on: { rap1, rap2, rap3, back: (A) => ... } }, each rap's moment (the sound is the game's). Returns the E.Action, or null when something has the body or its hands, or it is not before the thing. On a low gate the raps land on its top rail; the step back goes as far as there is floor for it
 - `mover.reach(at, o = {})`: reach into a thing or onto it, and out again (section 24's REACHING IN): at, the point ([x, y, z], or (action) => one); o: { side: the hand (the nearer; with a function, the right), on: { take(A) { ... } }: the moment the hand is there, to put the thing in it or take it }. Returns the E.Action, or null when something has the body
 - `mover.release(up)`: let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one
 - `mover.respawn()`: back to the last safe spot (after water, a pit, a fall it shouldn't survive)

@@ -3,9 +3,9 @@ my-3D2dge v0.183.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 2.3 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 578. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 580 to 959 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 961.
+1. Read the manual, the API card, whole: lines 13 to 579. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 581 to 960 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 962.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -429,6 +429,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep, front, tuck }`; a seat with `front` stands on the floor: it walks to its front, round its side, turns and sits back onto it, and gets up with a step forward; a chair with `tuck` stands at a table: it pulls it out by its back, steps in from its side and sits, the chair going in under it, and gets up the same backward, pushing it in (the stick held, it stays out); `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off. Seated, what it plays with a mask (a drink, a book, a point, a nod) shows over the seat, its legs the seat's; on a seat that holds its hands, nothing that moves a hand | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
 | `operate(thing)` | works a thing by hand: `map.fixture('valve', x, y, 0, { facing })` places one (`button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`: a solid with a part that moves, an `E.Fixture`; `E.FIXTURES` takes a game's own), `thing.update(dt)` each step before the bodies and `thing.draw(r)` each frame. Its near hand goes to the thing and works it, and it turns to it as it reaches: a button and a switch on the move, to the others it comes and stands, a wheel hand over hand, and a crank round after round while the button asks. The game reads `thing.at`, `on`, `worked`, `changed` and `refused`; `locked` is its to set, and `{ key: true }` turns the key. Any of a chest's three drawers opens (`new E.Fixture(chest.solid, { map, drawer: 1 })`, `drawer.inside()` a point in it); a `cupboard` or `wardrobe` leaf is light: one hand, no step back; `curtains` are parted by both hands at the shoulders, a `blind` pulled down by its hem with one; a `candle` and a `hearth` are lit and put out by a hand to the wick or the logs (the light is the game's) | `operating` | 24 |
 | `reach(at, o)` | one hand into a thing or onto it and out again, at its height: a drawer, a shelf, a table's top, a cupboard; the knees give for one that is low, the arm goes up for one that is high, and `o.on.take(action)` comes on the beat the hand is there (what is in it, and its picture, are the game's) | | 24 |
+| `rap(door)` | a knock: its fist to the face of the door it stands at, two or three raps (`{ raps }`), and a step back to wait; `{ on: { rap1, rap2, rap3, back } }` for the sounds and the answer, which are the game's | | 24 |
 | `operate(door)` | works a door: `map.fixture('door', x, y)` places one with its hinge there (`door`, `gate`, `slider`, `hatch`: the solid itself turns or slides, so shut it stops a body), and `door.update(dt, [hero])` goes each step before the bodies. Pushed, it opens away from him under one arm and he walks on: on the move it sets out at his own pace, so taken as soon as it is in reach he loses no step. One that opens toward him (`opens: 1`) he pulls, stepping back out of its swing; a slider goes aside, a hatch is lifted with both hands, a `locked` one is tried and stays (`{ key: true }` where it has a `keyhole`). At a sprint a shoulder bursts a shut one that is not locked: `door.barged`. The game reads `at`, `on`, `swung`, `worked`, `changed`, `refused` | `operating` | 24 |
 | `canOperate(thing)` | would `operate` take it now, its hands as they are (it does nothing)? With a light thing in one hand its free hand works what one hand works (not a wheel or a hatch); with both arms full it shoulders open a door it pushes, and works nothing else; with a light thing it also sits down, and one taken on a seat stays in its hand | `holding` | 24, 19z |
 | `sheathe()`, `unsheathe()` | puts its blade away and draws it on the move, with one arm while the legs go on; the figure keeps it at its left hip, or across its back with `new E.Humanoid({ stow: 'back' })` | `sheathed` | 19k |
@@ -960,128 +961,128 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1111 1. MATH
-  1343 1b. MORE EASINGS
-  1364 1c. ADVICE
-  1425 2. PIXEL PRIMITIVES
-  1574 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1627 3. VIEWS (projections)
-  1723 4. SCREEN
-  1835 5. INPUT
-  2680 6. PIXEL FONTS
-  2859 6b. LANGUAGES
-  3146 7. LIGHTING
-  3255 8. PARTICLES
-  3371 9. RENDERER
-  3947 10. GAME
-  4728 10b. STANDARD FEATURES
-  4943 10c. BOOT
-  5095 10e. PATHS
-  5149 10i. CAMERA WINDOW AND FRAMING
-  5176 10j. PLAYERS AND SPLIT SCREEN
-  5344 10l. MORE INPUT
-  5406 11. HUMANOID RIG
-  6889 11b. HEAD TURN
-  6979 11c. ACTIONS
-  7355 11d. CARRY
-  7444 11e. REACTIONS
-  7571 11p. THE MOVES' POSES
-  7905 11f. GESTURES
-  8023 11g. THE FIRST STEP
-  8068 11h. HAND TO HAND
-  8113 11i. FEET THAT STAY PUT
-  8220 11j. CONTACTS
-  8349 11k. THE WALK'S WEIGHT
-  8423 11l. EVENTS
-  8535 11m. WHAT A BODY IS
-  8645 11n. EATING AND DRINKING
-  8672 12. BLOB RIG
-  8772 13. TILE MAP
-  9528 13c. SLOPES
-  9655 13d. GRIP
-  9672 13e. WATER WITH DEPTH
-  9703 13f. CARRY AND WIND
-  9738 13b. MATERIALS
- 10004 14. FLOW FIELD
- 10149 15. TEXTURE HELPERS for floorTex functions
- 10212 16. PLATFORM MAP
- 10652 16b. PLATFORMER
- 10877 16c. TRAVERSAL
- 11701 16d. PLATFORMER HITS
- 11780 16e. PLATFORMER STOMPS
- 11835 16f. PLATFORMER TWIRL
- 11972 16g. PLATFORMER SLIPPING GRIP
- 12011 16h. PLATFORMER BREAKFALL
- 12060 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12088 17. BODY
- 12156 17b. ACTIONS
- 12315 17c. MOVER
- 13100 17e. MOVER ACROBATICS
- 13266 17f. MOVER HANDS
- 13388 17g. MOVER REACTIONS
- 13506 17h. MOVER HITS
- 13580 17i. MOVER SWIMMING
- 13690 17j. MOVER LEDGES
- 13857 17k. MOVER STOMPS
- 13921 17l. MOVER TWIRL
- 13979 17m. MOVER SHOVES
- 14094 17n. MOVER SWING
- 14238 17o. MOVER POLES
- 14416 17p. MOVER RAILS
- 14570 17q. MOVER ANALOG
- 14712 17r. MOVER JUMP BY THE BUTTON
- 14742 17s. MOVER BONK
- 14811 17t. MOVER AIR STEERING
- 14865 17u. MOVER LANDING BY SPEED
- 14900 17v. MOVER OFF AN EDGE
- 14923 17w. MOVER ON A SLOPE
- 14939 17x. MOVER DOWNHILL SLIDE
- 15023 17y. MOVER TRACTION
- 15077 17z. MOVER BRACING
- 15117 19. MOVER SLIPPING GRIP
- 15162 19b. MOVER LADDERS
- 15353 19c. PLUNGE
- 15422 19d. MOVER STUMBLE
- 15502 19e. MOVER HOT GROUND
- 15568 19f. MOVER BREAKFALL
- 15602 19g. MOVER HITS BY SIDE AND WEIGHT
- 15655 19h. MOVER CLEARANCE
- 15738 19i. MOVER UNDER THE WATER
- 15843 19j. MOVER CARRYING BY WEIGHT
- 15916 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15989 19l. MOVER CROUCH SLIDE
- 16082 19m. MOVER TURNING TO FACE
- 16147 19n. MOVER FORCES
- 16250 17d. PERCEPTION
- 16315 19o. MOVER ROLLING ON
- 16366 19p. MOVER SWING DIVE
- 16399 19q. MOVER SIDLING AND SQUEEZING
- 16549 19s. MOVER COVER
- 16722 19t. MOVER BUMPING INTO PEOPLE
- 16794 19u. MOVER STARTLED, AND LOOKING BACK
- 16886 19v. MOVER KNEELING TO WORK
- 17032 19w. READING AND EXAMINING
- 17058 19x. MOVER GUARD
- 17165 19y. MOVER SETTING DOWN
- 17239 19z. MOVER A SEAT TO RIDE
- 17586 19a. MOVER AIMING
- 17719 19r. RISE INTO STRIDE
- 17754 18. BULLETS
- 17834 20. AUDIO
- 18234 21b. BACKDROPS
- 18391 21c. PROPS
- 18528 21e. SHAPES
- 19111 21g. SOLID SHAPES
- 19290 21f. THE CORE LIBRARY
- 19360 24. THINGS WORKED BY HAND
- 19839 21. UI
- 20407 21d. SHELL
- 21147 22. GPU LIGHTING (WebGPU)
- 21489 23. SESSIONS
- 21937 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 22177 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 22491 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 23103 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1112 1. MATH
+  1344 1b. MORE EASINGS
+  1365 1c. ADVICE
+  1426 2. PIXEL PRIMITIVES
+  1575 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1628 3. VIEWS (projections)
+  1724 4. SCREEN
+  1836 5. INPUT
+  2681 6. PIXEL FONTS
+  2860 6b. LANGUAGES
+  3147 7. LIGHTING
+  3256 8. PARTICLES
+  3372 9. RENDERER
+  3948 10. GAME
+  4729 10b. STANDARD FEATURES
+  4944 10c. BOOT
+  5096 10e. PATHS
+  5150 10i. CAMERA WINDOW AND FRAMING
+  5177 10j. PLAYERS AND SPLIT SCREEN
+  5345 10l. MORE INPUT
+  5407 11. HUMANOID RIG
+  6890 11b. HEAD TURN
+  6980 11c. ACTIONS
+  7356 11d. CARRY
+  7445 11e. REACTIONS
+  7572 11p. THE MOVES' POSES
+  7906 11f. GESTURES
+  8024 11g. THE FIRST STEP
+  8069 11h. HAND TO HAND
+  8116 11i. FEET THAT STAY PUT
+  8223 11j. CONTACTS
+  8352 11k. THE WALK'S WEIGHT
+  8426 11l. EVENTS
+  8538 11m. WHAT A BODY IS
+  8648 11n. EATING AND DRINKING
+  8675 12. BLOB RIG
+  8775 13. TILE MAP
+  9531 13c. SLOPES
+  9658 13d. GRIP
+  9675 13e. WATER WITH DEPTH
+  9706 13f. CARRY AND WIND
+  9741 13b. MATERIALS
+ 10007 14. FLOW FIELD
+ 10152 15. TEXTURE HELPERS for floorTex functions
+ 10215 16. PLATFORM MAP
+ 10655 16b. PLATFORMER
+ 10880 16c. TRAVERSAL
+ 11704 16d. PLATFORMER HITS
+ 11783 16e. PLATFORMER STOMPS
+ 11838 16f. PLATFORMER TWIRL
+ 11975 16g. PLATFORMER SLIPPING GRIP
+ 12014 16h. PLATFORMER BREAKFALL
+ 12063 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12091 17. BODY
+ 12159 17b. ACTIONS
+ 12331 17c. MOVER
+ 13129 17e. MOVER ACROBATICS
+ 13295 17f. MOVER HANDS
+ 13417 17g. MOVER REACTIONS
+ 13535 17h. MOVER HITS
+ 13609 17i. MOVER SWIMMING
+ 13719 17j. MOVER LEDGES
+ 13886 17k. MOVER STOMPS
+ 13950 17l. MOVER TWIRL
+ 14008 17m. MOVER SHOVES
+ 14123 17n. MOVER SWING
+ 14267 17o. MOVER POLES
+ 14445 17p. MOVER RAILS
+ 14599 17q. MOVER ANALOG
+ 14741 17r. MOVER JUMP BY THE BUTTON
+ 14771 17s. MOVER BONK
+ 14840 17t. MOVER AIR STEERING
+ 14894 17u. MOVER LANDING BY SPEED
+ 14929 17v. MOVER OFF AN EDGE
+ 14952 17w. MOVER ON A SLOPE
+ 14968 17x. MOVER DOWNHILL SLIDE
+ 15052 17y. MOVER TRACTION
+ 15106 17z. MOVER BRACING
+ 15146 19. MOVER SLIPPING GRIP
+ 15191 19b. MOVER LADDERS
+ 15382 19c. PLUNGE
+ 15451 19d. MOVER STUMBLE
+ 15531 19e. MOVER HOT GROUND
+ 15597 19f. MOVER BREAKFALL
+ 15631 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15684 19h. MOVER CLEARANCE
+ 15767 19i. MOVER UNDER THE WATER
+ 15872 19j. MOVER CARRYING BY WEIGHT
+ 15945 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 16018 19l. MOVER CROUCH SLIDE
+ 16111 19m. MOVER TURNING TO FACE
+ 16176 19n. MOVER FORCES
+ 16279 17d. PERCEPTION
+ 16344 19o. MOVER ROLLING ON
+ 16395 19p. MOVER SWING DIVE
+ 16428 19q. MOVER SIDLING AND SQUEEZING
+ 16578 19s. MOVER COVER
+ 16751 19t. MOVER BUMPING INTO PEOPLE
+ 16823 19u. MOVER STARTLED, AND LOOKING BACK
+ 16915 19v. MOVER KNEELING TO WORK
+ 17061 19w. READING AND EXAMINING
+ 17087 19x. MOVER GUARD
+ 17194 19y. MOVER SETTING DOWN
+ 17268 19z. MOVER A SEAT TO RIDE
+ 17615 19a. MOVER AIMING
+ 17748 19r. RISE INTO STRIDE
+ 17783 18. BULLETS
+ 17863 20. AUDIO
+ 18263 21b. BACKDROPS
+ 18420 21c. PROPS
+ 18557 21e. SHAPES
+ 19140 21g. SOLID SHAPES
+ 19319 21f. THE CORE LIBRARY
+ 19389 24. THINGS WORKED BY HAND
+ 19871 21. UI
+ 20439 21d. SHELL
+ 21179 22. GPU LIGHTING (WebGPU)
+ 21521 23. SESSIONS
+ 21969 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 22209 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22523 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 23135 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -8073,6 +8074,8 @@ HOOKS.clock = function (dt, s, speed) {
  *      accept    both hands out to meet it, and drawn in to the belly with it
  *    Their rank is 'work': a gesture gives way to them, and a move or a hit takes their place. The arms go where the head
  *    looks (a pose's aim), so two who look at one another reach toward one another: lookAt in each one's state.
+ *    Paying at a stall is two of these: E.handOver(hero, seller, { pass: pay }) for the coin, then E.handOver(seller,
+ *    hero, { pass: take }) for the goods; no move of its own.
  *    BOTH AT ONCE
  *      E.handOver(giver, taker, { pass() { lantern.owner = taker; } })
  *    plays give on one and receive on the other (bodies or figures: whatever has play) and calls pass at the moment the
@@ -12177,6 +12180,19 @@ const _corner = (x, y, X, Y, A, B, R) => {
 };
 // the engine's own (E.ACTIONS: section 11c)
 Object.assign(ACTIONS, {
+  /** a knock on a door (hero.rap: section 24's A KNOCK): the hand to its face, two or three raps, a step back to wait. o.at: the point on its face; o.out: the way
+   *  out from it, toward him; o.raps */
+  rap: {
+    beats: [['reach', .2], ['rap1', .15], ['rap2', .15], ['rap3', .15], ['back', .32]], cancel: ['back'],
+    contacts: [{ limb: 'hand', on: ['rap1', 'rap2', 'rap3'], at(A) { const q = A.o.at, w = A.o.out, k = A.beat && A.beat.startsWith('rap') ? 1.4 * (1 - Math.sin(Math.min(1, A._bu * 1.6) * Math.PI)) : 1.4; return q && w ? [q[0] + w[0] * k, q[1] + w[1] * k, q[2]] : null; } }],   // (the fist on its face at each rap, and off it between)
+    setup(A) { if (!A.o.at) throw new Error('E.Action("rap") needs { at }: hero.rap(door) gives it'); if ((A.o.raps | 0) === 2) { A.beats = A.beats.map(b => b[0] === 'rap3' ? [b[0], 0] : b); if (A.o.on && A.o.on.rap3) { A.o.on = Object.assign({}, A.o.on); delete A.o.on.rap3; } } A.facing = Math.atan2(A.o.at[1] - A.start.y, A.o.at[0] - A.start.x); },   // (two raps: the third beat no time, and no word of it)
+    at(A, b, u) {
+      const w = A.o.out || [0, 0], map = A.o.map, r = A.body.r || 5;
+      if (A._rpD === undefined) { const D = 6 * (A.body._su || 1); A._rpD = D; if (map) for (let s = 1; s <= 6; s++) if (!map.standable(A.start.x + w[0] * D * s / 6, A.start.y + w[1] * D * s / 6, A.start.z, r, HEIGHTS.step, A.body.h || 0)) { A._rpD = D * (s - 1) / 6; break; } }   // (the step back, as far as there is floor for it)
+      const d = b === 'back' ? A._rpD * easeW(u) : 0, x = A.start.x + w[0] * d, y = A.start.y + w[1] * d, z = map ? map.groundAt(x, y, r, A.start.z + HEIGHTS.step) : A.start.z;
+      return { x, y, z, state: { facing: A.facing } };   // (it stands to the door, and steps back from it to wait)
+    }
+  },
   /** onto a ledge (o.to: a map.ledge result): reach and hang below the edge, pull up, stand. reverse: climb down from it to o.from */
   climbUp: {
     beats: [['hang', .28], ['pull', .42], ['stand', .2]], cancel: ['hang'], rise: 'stand', legs: true, framed: true,
@@ -12690,6 +12706,19 @@ class Mover extends Body {
     let side = H ? (this.carrySide < 0 ? 1 : -1) : o.side || (p ? E.nearHand(this, p) : 1);   // (with a light thing in one hand, the other)
     const held = this.seated && this._seHold ? this._seHold() : 0; if (held & (side < 0 ? 1 : 2)) { if (H || (held & (side < 0 ? 2 : 1))) return null; side = -side; }   // (on a seat that holds that hand, the other; both held, none)
     return this.play('reach', Object.assign({ at }, o, { side }));
+  }
+  /** knock on a door (section 24's A KNOCK): two or three raps with the fist on its face, the side he stands at, and a step back to wait. thing: a door's
+   *  E.Fixture, or a point of the world, [x, y, z]; o: { raps: 2 or 3 (3), side: the hand, on: { rap1, rap2, rap3, back: (A) => ... } }, each rap's moment
+   *  (the sound is the game's). Returns the E.Action, or null when something has the body or its hands, or it is not before the thing. On a low
+   *  gate the raps land on its top rail; the step back goes as far as there is floor for it */
+  rap(thing, o = {}) {
+    if (!thing || this.action || this.holding || !this.onGround || this.stun > 0 || this.downed || (this._opFree && !this._opFree()) || (this.moves && HOOKS.has && !HOOKS.has(this, 'operate'))) return null;   // (a thing in its hands: a knock would drop it; knocked, or its body another move's: none)
+    const F = thing.solid ? thing : null; let p, n;   // (the point on its face, the side he is at, at his chest; and the way out from it)
+    if (F) { const k = F._k(), along = Math.min(9, ((typeof F.hand === 'function' ? F.hand(0) : F.hand) || [9])[0] * .62), tall = F.solid.top !== undefined ? F.solid.top - F.solid.z : 1e9, z = Math.max(2, Math.min(18 * (this._su || 1), tall - 2.5)) / k, face = F._from(this)[1] < 0 ? -1 : 1, mid = E.pointOn(F.solid, [along, 0, z]); p = E.pointOn(F.solid, [along, face * (F.off || 1.4), z]); n = [p[0] - mid[0], p[1] - mid[1]]; }
+    else { p = thing; n = [this.x - p[0], this.y - p[1]]; }
+    if (Math.hypot(p[0] - this.x, p[1] - this.y) > 16 * (this._su || 1)) return null;   // (before it: no further than a knock reaches)
+    const nl = Math.hypot(n[0], n[1]) || 1;
+    return this.play('rap', Object.assign({ map: this._m }, o, { at: p, out: [n[0] / nl, n[1] / nl], side: o.side || E.nearHand(this, p) }));
   }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
@@ -19420,6 +19449,9 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *                a shoulder: barged and worked are true for that step, by is who, and he is through and never slowed, his shoulder turned in (the rig's bump:
  *                section 19t). One that opens toward him alone stops him as a wall does, and so does a locked one. Given nobody, no door is burst
  *      slid, lifted  he stands, his hand on its pull as it goes; a hatch with both hands. What stands in a slider's way is moved by it, as by any solid
+ *    A KNOCK  hero.rap(door, o): two or three raps with the fist on the face of the door he stands at (o.raps: 2 or 3), his hand on it at each rap
+ *      and off it between, and a step back to wait: an action that has the body (rap: section 17b), .97 s, its moments rap1, rap2, rap3 and back,
+ *      for the game's sounds and its answer (o.on). A point of the world in place of a door raps there. null when he is not before it
  *    A FIXTURE'S STATE  at: where its part is, 0 to 1, and to: where it is going; on: past the half of its way. worked: true for the step after a hand began to work
  *      it (a click, a creak: the game's); changed: true on the step on changed (open the gate); refused: true for the step after a hand tried it locked; barged: true
  *      for the step a shoulder burst a door; swung: the way a door stands open, 1 toward its front, -1 away (o.swung, with at: 1, places one open). locked: the
