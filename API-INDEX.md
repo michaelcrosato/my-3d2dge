@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 993 Platformer; E.Platformer: hero
 - 1109 Body; E.Body: body
 - 1133 17c. Mover; E.Mover: mover
-- 1450 17d. Perception; E.Suspicion: suspicion
-- 1467 19z. Mover a seat to ride
-- 1471 Bullets; E.Bullets: shots
-- 1491 Audio; game.audio
-- 1525 Backdrops; E.Backdrop: backdrop
-- 1533 21c. Props
-- 1538 21e. Shapes
-- 1550 21g. Solid shapes
-- 1554 Things worked by hand; E.Fixture: fixture
-- 1583 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1689 21d. Shell; E.Shell: shell
-- 1718 Gpu lighting (webgpu); game.gpu
-- 1739 Sessions
-- 1749 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1784 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1790 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1799 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1452 17d. Perception; E.Suspicion: suspicion
+- 1469 19z. Mover a seat to ride
+- 1473 Bullets; E.Bullets: shots
+- 1493 Audio; game.audio
+- 1527 Backdrops; E.Backdrop: backdrop
+- 1535 21c. Props
+- 1540 21e. Shapes
+- 1552 21g. Solid shapes
+- 1556 Things worked by hand; E.Fixture: fixture
+- 1585 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1691 21d. Shell; E.Shell: shell
+- 1720 Gpu lighting (webgpu); game.gpu
+- 1741 Sessions
+- 1751 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1786 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1792 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1801 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -747,7 +747,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (72)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (74)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -1144,6 +1144,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.invulnerable`: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.kneelAt(thing, o)`: go down on a knee and work with its hands (section 19v): picking a lock, searching, tending, lighting a fire. thing: what it works at ({ x, y } or [x, y]: it turns to it), true: where it stands, as it faces; null: it gets up. o: { time: seconds of work, after which workDone is true for a step and it gets up (none: until it is let go); hold: true, the stick and a jump do not get it up }. kneeling is the thing, worked the seconds of work done. Returns true when it went down, or got up: on its feet and free, its hands empty
 - `mover.knock(from, o)`: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
+- `mover.leanOn(thing, o = {})`: lean on a thing until it moves (section 19v's LEANING): its forearms on a counter's or a rail's top, or (o.wall) a shoulder against a wall. o: { wall, height: the top's over its feet (the thing's top, else 14), hold }. leaning is the thing; null, or the stick, stops it. Returns true when it began, or stopped
 - `mover.leaveCover()`: out of cover on its next step (section 19s). Returns the body
 - `mover.lookBack(thing)`: what it runs from (section 19u): while it moves away from the thing it glances back at it over a shoulder, its legs running on: looksBack is 1 or -1 during a glance, the shoulder it looks over. thing: { x, y } (with z and h) or [x, y]; null lets it be. lookingBack is the thing. Returns the thing
 - `mover.mass`: how heavy it is: 1 as it always was, 2 twice that, .5 half (an option, and to be set at any time: armour put on). Its starts, stops, turns and rolls, and what a blow does to it, go by it, and its rigState tells its figure (section 11m)
@@ -1359,6 +1360,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.ladderSlide`, `mover.ladderSpeed`: its speed up and down a ladder, and sliding down one with sprint held (60; 150) (section 19b)
 - `mover.landBySpeed`: it lands as hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the roll (64) (section 17u)
 - `mover.landFrom`, `mover.landHand`: how hard the rig's state says land on the step it lands, 0 to 1.5: by the drop its speed is worth (the fall that gives it that speed), nothing under landFrom (3), 1 at landHand (64: twice its height), and on up in the same line (section 17u)
+- `mover.leaning`: leaning is the thing (section 19v)
 - `mover.lee`: the lee behind something as tall as its chest, within 20 upwind of it, it is out of the wind: lee goes to 1 there, and the wind is nothing to it (section 19n)
 - `mover.lookingBack`: lookingBack is the thing (section 19u)
 - `mover.looksBack`: looksBack is 1 or -1 during a glance, the shoulder it looks over (1: its right (section 19u)
