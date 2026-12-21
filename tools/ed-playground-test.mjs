@@ -135,7 +135,9 @@
 //      the high shelf. B4, the bedroom's windows: the curtains parted by both hands at his shoulders and drawn together, not with a thing in his
 //      hand; the blind pulled down by one hand up at its hem and let up. B6, the candle on the table lit by a hand at its wick and put out,
 //      the hearth by a hand down to its logs. C1, the counter: worked at standing, square to it, the hands on its top, the dough kneaded.
-//      C2, leaning: the forearms on the sideboard's top till he moves, a shoulder against the post. A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
+//      C2, leaning: the forearms on the sideboard's top till he moves, a shoulder against the post. D2, the front door knocked on from the
+//      garden, nobody coming, and then opened. E1, the heavy sack dragged as he walks backward, and let go. E2, the wardrobe: its door opened,
+//      in, and it shuts on him, no eye seeing him; out again the same way (D1's greetings are part 21's wheel). A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
 //      beam, and the game's hero put beside the flight
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
@@ -2999,6 +3001,32 @@ await station('drag'); const dr2 = await ev(() => new Promise(done => { const g 
 check(!dr2.cut && dr2.held && dr2.prompt === 'let_go' && dr2.free, `dragging, the sword key cuts nothing and he holds on (${dr2.cut ? 'a cut' : 'no cut'}); out past the cottage the use key still says let go (${dr2.prompt}) and lets go`);
 await station('hands'); const gearDrawn = await ev(() => { const g = __ed.game, r = g.r, P = r.shape; let n = 0; r.shape = function (id) { if (id === 'pgJug' || id === 'sack') n++; return P.apply(this, arguments); }; try { g.advance(1 / 60, { draw: true }); } finally { r.shape = P; } return n; });
 check(gearDrawn >= 2, `the hall's jug and light sack are drawn (${gearDrawn} drawn)`);
+// E2: hiding in the bedroom's wardrobe: its door opened, in, and it shuts on him; no eye sees him; out again the same way
+await station('hide');
+const hd = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, Wd = __ed.PG.ground('cottage').ward, map = __ed.PG.inYard.map, eye = { x: m.x, y: m.y + 40, z: 0 }, R = { drawnShut: 0, drawnOpen: 0, hidOpen: 0 }; g.setView('topdown'); const t0 = g.time; let step = 0;
+  const Y = __ed.PG.inYard.rig, D = Y.draw; let n = 0; Y.draw = function () { n++; return D.apply(this, arguments); }; const end = v => { Y.draw = D; done(v); };
+  R.seen0 = map.sight(eye, m);
+  (function look() { const t = g.time - t0, drawn = n > 0; n = 0;
+    if (m.seated === Wd.seat && Wd.leaf.at > .3) { if (drawn) R.drawnOpen++; if (m.hidden) R.hidOpen++; } else if (m.hidden && Wd.leaf.at < .05 && drawn) R.drawnShut++;
+    if (step === 0) { I.hold('up', true); if (__ed.PG.prompt === 'hide') { I.hold('up', false); I.tap('interact'); step = 1; } }
+    else if (step === 1 && m.hidden && Wd.leaf.at < .05 && !Wd.job) { R.hidden = true; R.unseen = !map.sight(eye, m); R.prompt = __ed.PG.prompt; I.tap('interact'); step = 2; }
+    else if (step === 2 && !m.seated && Wd.leaf.at < .05 && !Wd.job && t > 1) { R.out = !m.hidden && map.sight(eye, m); return end(R); }
+    if (t > 9) { R.timeout = step; R.leaf = Wd.leaf.at; R.job = Wd.job && Wd.job.phase; R.seated = !!m.seated; return end(R); } requestAnimationFrame(look); })(); }));
+check(hd.seen0 && hd.hidden && hd.unseen && hd.prompt === 'come_out' && hd.out, `at the wardrobe the use key: its door open, in, and shut on him, unseen; again, out and seen (${JSON.stringify(hd)})`);
+check(hd.drawnShut === 0 && hd.drawnOpen > 5 && hd.hidOpen === 0, `shut in it he is not drawn (${hd.drawnShut} frames drawn); in it with its door open he is drawn and seen (${hd.drawnOpen} frames drawn, ${hd.hidOpen} hidden)`);
+// and as the review found them: a jump and the roll button in it do nothing (the use key gets him out); the stick away on his way in stops him there
+await station('hide'); const hd2 = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, Wd = __ed.PG.ground('cottage').ward, R = {}; const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('up', true); if (__ed.PG.prompt === 'hide') { I.hold('up', false); I.tap('interact'); step = 1; } }
+    else if (step === 1 && m.hidden && Wd.leaf.at < .05 && !Wd.job) { I.tap('jump'); step = 2; R.t2 = t; }
+    else if (step === 2 && t > R.t2 + .4) { R.jumpIn = m.seated === Wd.seat && m.hidden; I.tap('dodge'); step = 3; R.t3 = t; }
+    else if (step === 3 && t > R.t3 + .4) { R.rollIn = m.seated === Wd.seat && m.hidden; I.tap('interact'); step = 4; }
+    else if (step === 4 && !m.seated && Wd.leaf.at < .05 && !Wd.job) { step = 5; R.t5 = t; I.hold('up', true); }
+    else if (step === 5 && Wd.job && Wd.job.phase === 'go') { I.hold('up', false); I.hold('down', true); step = 6; R.t6 = t; }
+    else if (step === 6 && t > R.t6 + .8) { I.hold('down', false); R.walkedOff = !m.seated && !Wd.job; return done(R); }
+    if (step === 5 && __ed.PG.prompt === 'hide' && !Wd.job) I.tap('interact');
+    if (t > 12) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(hd2.jumpIn && hd2.rollIn && hd2.walkedOff, `in the wardrobe a jump (${hd2.jumpIn ? 'still in' : 'out'}) and the roll button (${hd2.rollIn ? 'still in' : 'out'}) leave him in it; on his way in the stick away stops him (${hd2.walkedOff ? 'stopped' : 'went in'}${hd2.timeout ? ', timeout ' + hd2.timeout : ''})`);
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);
