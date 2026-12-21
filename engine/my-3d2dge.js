@@ -11638,7 +11638,7 @@ class Mover extends Body {
    *  (the sound is the game's). Returns the E.Action, or null when something has the body or its hands, or it is not before the thing. On a low
    *  gate the raps land on its top rail; the step back goes as far as there is floor for it */
   rap(thing, o = {}) {
-    if (!thing || this.action || this.holding || !this.onGround || (this.moves && HOOKS.has && !HOOKS.has(this, 'operate'))) return null;   // (a thing in its hands: a knock would drop it)
+    if (!thing || this.action || this.holding || !this.onGround || this.stun > 0 || this.downed || (this._opFree && !this._opFree()) || (this.moves && HOOKS.has && !HOOKS.has(this, 'operate'))) return null;   // (a thing in its hands: a knock would drop it; knocked, or its body another move's: none)
     const F = thing.solid ? thing : null; let p, n;   // (the point on its face, the side he is at, at his chest; and the way out from it)
     if (F) { const k = F._k(), along = Math.min(9, ((typeof F.hand === 'function' ? F.hand(0) : F.hand) || [9])[0] * .62), tall = F.solid.top !== undefined ? F.solid.top - F.solid.z : 1e9, z = Math.max(2, Math.min(18 * (this._su || 1), tall - 2.5)) / k, face = F._from(this)[1] < 0 ? -1 : 1, mid = E.pointOn(F.solid, [along, 0, z]); p = E.pointOn(F.solid, [along, face * (F.off || 1.4), z]); n = [p[0] - mid[0], p[1] - mid[1]]; }
     else { p = thing; n = [this.x - p[0], this.y - p[1]]; }

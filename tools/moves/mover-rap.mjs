@@ -5,7 +5,7 @@
 //   2. at a door, from either face: it turns to the door, its fist goes to the face it stands at, three times, on and off;
 //      then a step back from it to wait; the moments rap1, rap2, rap3 and back come once each, in order
 //   3. two raps with raps: 2, and no word of a third; a point of the world in place of a door raps there; too far off, or in
-//      the air, or with something else having the body, or a thing in its hands, null; a wall close behind it shortens the step
+//      the air, or with something else having the body, or a thing in its hands, or knocked, null; a wall close behind it shortens the step
 //      back; on a low gate the raps land under its top
 //   4. a hit ends it; the same run twice
 // Usage: node tools/moves/mover-rap.mjs   (needs no build and no browser). Exit code 1 on failure.
@@ -46,6 +46,7 @@ console.log('3. how many, where, and when not');
   const R = door(); R.m.play('roll', { dir: 0, dist: 20, map: R.map }); check('something else has the body: null', R.m.rap(R.D) === null);
   const H = door(), jug = Object.assign(new E.Body({ x: H.m.x, y: H.m.y + 6, r: 3, gravity: 700 }), { h: 8, carry: 'hand' }); H.m.grab = true; H.m.facing = PI / 2; H.step(5); H.m.take(jug); H.step(90); H.m.facing = -PI / 2; H.step(10);
   check('a thing in its hands: null, and the thing kept', !!H.m.holding && H.m.rap(H.D) === null && H.m.holding === jug);
+  const K = door(); K.m.knock({ x: K.m.x, y: K.m.y + 20 }, { up: 0 }); K.step(1); const st0 = K.m.stun; check('knocked (stunned or down): null, and the hit runs its course', st0 > 0 && K.m.rap(K.D) === null && !K.m.action, `stun ${f2(st0)}`);
   { const rows = Array(60).fill('.'.repeat(80)); rows[27] = '#'.repeat(80); const map = new E.TileMap({ rows, tile: 8, legend: { '#': 1 }, types: { 1: { h: 40 } } }), D = map.fixture('door', 192, 200, 0, { facing: PI / 2 }), m = new E.Mover({ x: 199, y: 210, r: 5, facing: -PI / 2 });
     for (let i = 0; i < 10; i++) { D.update(DT, [m]); m.update(DT, map, {}); } const y0 = m.y; m.rap(D); let deep = 0; for (let i = 0; i < 150; i++) { D.update(DT, [m]); m.update(DT, map, {}); deep = Math.max(deep, m.y + 5 - 216); }
     check('a wall close behind: the step back goes as far as there is floor for it, not into the wall', deep <= .01 && m.y - y0 >= 0, `${f1(m.y - y0)} back; ${f2(deep)} into the wall at the most`); }
