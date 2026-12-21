@@ -341,7 +341,7 @@ change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, 
 - **Water with depth** (13e): `depth: { water: 48 }` by floor tag, `depth: 14` in a legend entry for its cells, or `map.setDepth(cx, cy, d)`: how far the bed lies under the surface. A Mover swims under it with `swimUnder: true`. `map.depthAt(x, y)`.
 - **Carry and wind** (13f): `carry: { belt: [60, 0], river: [0, 40] }` by floor tag, `carry: [60, 0]` in a legend entry, or `map.setCarry(cx, cy, v)`: how fast a floor or its water carries what is on it. `map.wind = [wx, wy]` is the air's speed, the game's to set. A Mover minds them with `forces: true`. `map.carryAt(x, y)`.
 - **Solid shapes, rafts and lifts** (21g): `const raft = map.solid('crate', x, y, 0, { scale: 2 })`; each step, before the bodies, `map.moveSolid(raft, x, y, z)` carries whoever stands on it; draw it with
-  `r.shape(raft.shape, raft.px, raft.py, raft.z, raft.o)`. `raft.pushable = true` lets a Mover with `shove` push it.
+  `r.shape(raft.shape, raft.px, raft.py, raft.z, raft.o)`. `raft.pushable = true` lets a Mover with `shove` push it. A flight of stairs: `map.stairs(x, y, 0, { facing })` places the core library's `stairs`, a solid per step (`n`, `rise`, `tread`, `w`), so a body walks up it a step at a time.
 - **Paths** (14): `const flow = new E.FlowField(map, { climb, drop, jump })`; each step `flow.update(tx, ty)` (or a list of targets), then `flow.dir(x, y, tx, ty)` -> `[dx, dy]` round the walls for every enemy.
 
 **PlatformMap** (16; side views): `new E.PlatformMap({ rows, legend, types })`, the top row first.
@@ -360,7 +360,7 @@ All are driven alike: options in the constructor (or set later as fields), `upda
 **An option you don't name is off; a call is always there.** The bracketed section's header is each move's full manual: its numbers, what it reads, what wins over it.
 
 **Body** (17; enemies, bombs, balls, crates): `new E.Body({ x, y, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2 })`. Set `vx`, `vy`, then `update(dt, map)`; `push(vx, vy, vz)` knocks it back,
-`jump(v)`, `place(x, y, z)` puts it somewhere standing still; read `z`, `onGround`, `landed`, `hitWall`, `bounced`, `riding`. It walks over tops lower than its feet plus `step`; `stepDown` is how deep a step it walks down with no fall.
+`jump(v)`, `place(x, y, z)` puts it somewhere standing still; read `z`, `onGround`, `landed`, `hitWall`, `bounced`, `riding`. It walks over tops lower than its feet plus `step`; `stepDown` is how deep a step it walks down with no fall. An `E.Mover` with `stairs: true` (a riser of 3, or the riser's height) has both, and its figure puts each foot on the step it stands on.
 
 **Mover** (17c; a hero or a guard in a ground view): `hero = new E.Mover({ x, y, climbAny: true, ... })`, then each step `hero.update(dt, map, game.input)`, or for an AI `{ move: [dx, dy], sprint, crouch, jump, jumpPressed }`.
 Every Mover walks 50, runs 85, sprints 125 and sneaks 32 (`walk`, `run`, `sprintSpeed`, `sneak`). A jump press does what the place asks: climbs a ledge up to `climbMax` 82, vaults a wall up to `vault` 14, leaps a gap, hops down a drop
@@ -958,127 +958,127 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 ## Sections of this file
 The line each starts on; the comment there is its manual.
   1108 1. MATH
-  1339 1b. MORE EASINGS
-  1360 1c. ADVICE
-  1421 2. PIXEL PRIMITIVES
-  1570 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1623 3. VIEWS (projections)
-  1719 4. SCREEN
-  1831 5. INPUT
-  2676 6. PIXEL FONTS
-  2855 6b. LANGUAGES
-  3142 7. LIGHTING
-  3251 8. PARTICLES
-  3367 9. RENDERER
-  3943 10. GAME
-  4724 10b. STANDARD FEATURES
-  4939 10c. BOOT
-  5091 10e. PATHS
-  5145 10i. CAMERA WINDOW AND FRAMING
-  5172 10j. PLAYERS AND SPLIT SCREEN
-  5340 10l. MORE INPUT
-  5402 11. HUMANOID RIG
-  6885 11b. HEAD TURN
-  6975 11c. ACTIONS
-  7351 11d. CARRY
-  7440 11e. REACTIONS
-  7567 11p. THE MOVES' POSES
-  7901 11f. GESTURES
-  8010 11g. THE FIRST STEP
-  8055 11h. HAND TO HAND
-  8100 11i. FEET THAT STAY PUT
-  8207 11j. CONTACTS
-  8336 11k. THE WALK'S WEIGHT
-  8410 11l. EVENTS
-  8522 11m. WHAT A BODY IS
-  8632 11n. EATING AND DRINKING
-  8659 12. BLOB RIG
-  8759 13. TILE MAP
-  9515 13c. SLOPES
-  9642 13d. GRIP
-  9659 13e. WATER WITH DEPTH
-  9690 13f. CARRY AND WIND
-  9725 13b. MATERIALS
-  9991 14. FLOW FIELD
- 10136 15. TEXTURE HELPERS for floorTex functions
- 10199 16. PLATFORM MAP
- 10639 16b. PLATFORMER
- 10864 16c. TRAVERSAL
- 11688 16d. PLATFORMER HITS
- 11767 16e. PLATFORMER STOMPS
- 11822 16f. PLATFORMER TWIRL
- 11959 16g. PLATFORMER SLIPPING GRIP
- 11998 16h. PLATFORMER BREAKFALL
- 12047 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12075 17. BODY
- 12143 17b. ACTIONS
- 12302 17c. MOVER
- 13060 17e. MOVER ACROBATICS
- 13226 17f. MOVER HANDS
- 13348 17g. MOVER REACTIONS
- 13465 17h. MOVER HITS
- 13539 17i. MOVER SWIMMING
- 13649 17j. MOVER LEDGES
- 13816 17k. MOVER STOMPS
- 13880 17l. MOVER TWIRL
- 13938 17m. MOVER SHOVES
- 14053 17n. MOVER SWING
- 14197 17o. MOVER POLES
- 14375 17p. MOVER RAILS
- 14529 17q. MOVER ANALOG
- 14671 17r. MOVER JUMP BY THE BUTTON
- 14701 17s. MOVER BONK
- 14770 17t. MOVER AIR STEERING
- 14824 17u. MOVER LANDING BY SPEED
- 14859 17v. MOVER OFF AN EDGE
- 14882 17w. MOVER ON A SLOPE
- 14898 17x. MOVER DOWNHILL SLIDE
- 14982 17y. MOVER TRACTION
- 15036 17z. MOVER BRACING
- 15076 19. MOVER SLIPPING GRIP
- 15121 19b. MOVER LADDERS
- 15312 19c. PLUNGE
- 15381 19d. MOVER STUMBLE
- 15461 19e. MOVER HOT GROUND
- 15527 19f. MOVER BREAKFALL
- 15561 19g. MOVER HITS BY SIDE AND WEIGHT
- 15614 19h. MOVER CLEARANCE
- 15696 19i. MOVER UNDER THE WATER
- 15801 19j. MOVER CARRYING BY WEIGHT
- 15874 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15947 19l. MOVER CROUCH SLIDE
- 16040 19m. MOVER TURNING TO FACE
- 16105 19n. MOVER FORCES
- 16208 17d. PERCEPTION
- 16273 19o. MOVER ROLLING ON
- 16324 19p. MOVER SWING DIVE
- 16357 19q. MOVER SIDLING AND SQUEEZING
- 16507 19s. MOVER COVER
- 16680 19t. MOVER BUMPING INTO PEOPLE
- 16752 19u. MOVER STARTLED, AND LOOKING BACK
- 16844 19v. MOVER KNEELING TO WORK
- 16928 19w. READING AND EXAMINING
- 16954 19x. MOVER GUARD
- 17061 19y. MOVER SETTING DOWN
- 17135 19z. MOVER A SEAT TO RIDE
- 17408 19a. MOVER AIMING
- 17541 19r. RISE INTO STRIDE
- 17576 18. BULLETS
- 17656 20. AUDIO
- 18056 21b. BACKDROPS
- 18213 21c. PROPS
- 18350 21e. SHAPES
- 18933 21g. SOLID SHAPES
- 19102 21f. THE CORE LIBRARY
- 19170 24. THINGS WORKED BY HAND
- 19582 21. UI
- 20150 21d. SHELL
- 20890 22. GPU LIGHTING (WebGPU)
- 21232 23. SESSIONS
- 21680 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 21920 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 22234 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 22846 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1340 1b. MORE EASINGS
+  1361 1c. ADVICE
+  1422 2. PIXEL PRIMITIVES
+  1571 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1624 3. VIEWS (projections)
+  1720 4. SCREEN
+  1832 5. INPUT
+  2677 6. PIXEL FONTS
+  2856 6b. LANGUAGES
+  3143 7. LIGHTING
+  3252 8. PARTICLES
+  3368 9. RENDERER
+  3944 10. GAME
+  4725 10b. STANDARD FEATURES
+  4940 10c. BOOT
+  5092 10e. PATHS
+  5146 10i. CAMERA WINDOW AND FRAMING
+  5173 10j. PLAYERS AND SPLIT SCREEN
+  5341 10l. MORE INPUT
+  5403 11. HUMANOID RIG
+  6886 11b. HEAD TURN
+  6976 11c. ACTIONS
+  7352 11d. CARRY
+  7441 11e. REACTIONS
+  7568 11p. THE MOVES' POSES
+  7902 11f. GESTURES
+  8011 11g. THE FIRST STEP
+  8056 11h. HAND TO HAND
+  8101 11i. FEET THAT STAY PUT
+  8208 11j. CONTACTS
+  8337 11k. THE WALK'S WEIGHT
+  8411 11l. EVENTS
+  8523 11m. WHAT A BODY IS
+  8633 11n. EATING AND DRINKING
+  8660 12. BLOB RIG
+  8760 13. TILE MAP
+  9516 13c. SLOPES
+  9643 13d. GRIP
+  9660 13e. WATER WITH DEPTH
+  9691 13f. CARRY AND WIND
+  9726 13b. MATERIALS
+  9992 14. FLOW FIELD
+ 10137 15. TEXTURE HELPERS for floorTex functions
+ 10200 16. PLATFORM MAP
+ 10640 16b. PLATFORMER
+ 10865 16c. TRAVERSAL
+ 11689 16d. PLATFORMER HITS
+ 11768 16e. PLATFORMER STOMPS
+ 11823 16f. PLATFORMER TWIRL
+ 11960 16g. PLATFORMER SLIPPING GRIP
+ 11999 16h. PLATFORMER BREAKFALL
+ 12048 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12076 17. BODY
+ 12144 17b. ACTIONS
+ 12303 17c. MOVER
+ 13069 17e. MOVER ACROBATICS
+ 13235 17f. MOVER HANDS
+ 13357 17g. MOVER REACTIONS
+ 13475 17h. MOVER HITS
+ 13549 17i. MOVER SWIMMING
+ 13659 17j. MOVER LEDGES
+ 13826 17k. MOVER STOMPS
+ 13890 17l. MOVER TWIRL
+ 13948 17m. MOVER SHOVES
+ 14063 17n. MOVER SWING
+ 14207 17o. MOVER POLES
+ 14385 17p. MOVER RAILS
+ 14539 17q. MOVER ANALOG
+ 14681 17r. MOVER JUMP BY THE BUTTON
+ 14711 17s. MOVER BONK
+ 14780 17t. MOVER AIR STEERING
+ 14834 17u. MOVER LANDING BY SPEED
+ 14869 17v. MOVER OFF AN EDGE
+ 14892 17w. MOVER ON A SLOPE
+ 14908 17x. MOVER DOWNHILL SLIDE
+ 14992 17y. MOVER TRACTION
+ 15046 17z. MOVER BRACING
+ 15086 19. MOVER SLIPPING GRIP
+ 15131 19b. MOVER LADDERS
+ 15322 19c. PLUNGE
+ 15391 19d. MOVER STUMBLE
+ 15471 19e. MOVER HOT GROUND
+ 15537 19f. MOVER BREAKFALL
+ 15571 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15624 19h. MOVER CLEARANCE
+ 15706 19i. MOVER UNDER THE WATER
+ 15811 19j. MOVER CARRYING BY WEIGHT
+ 15884 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15957 19l. MOVER CROUCH SLIDE
+ 16050 19m. MOVER TURNING TO FACE
+ 16115 19n. MOVER FORCES
+ 16218 17d. PERCEPTION
+ 16283 19o. MOVER ROLLING ON
+ 16334 19p. MOVER SWING DIVE
+ 16367 19q. MOVER SIDLING AND SQUEEZING
+ 16517 19s. MOVER COVER
+ 16690 19t. MOVER BUMPING INTO PEOPLE
+ 16762 19u. MOVER STARTLED, AND LOOKING BACK
+ 16854 19v. MOVER KNEELING TO WORK
+ 16938 19w. READING AND EXAMINING
+ 16964 19x. MOVER GUARD
+ 17071 19y. MOVER SETTING DOWN
+ 17145 19z. MOVER A SEAT TO RIDE
+ 17418 19a. MOVER AIMING
+ 17551 19r. RISE INTO STRIDE
+ 17586 18. BULLETS
+ 17666 20. AUDIO
+ 18066 21b. BACKDROPS
+ 18223 21c. PROPS
+ 18360 21e. SHAPES
+ 18943 21g. SOLID SHAPES
+ 19122 21f. THE CORE LIBRARY
+ 19192 24. THINGS WORKED BY HAND
+ 19604 21. UI
+ 20172 21d. SHELL
+ 20912 22. GPU LIGHTING (WebGPU)
+ 21254 23. SESSIONS
+ 21702 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 21942 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22256 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 22868 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -1278,6 +1278,7 @@ const overlapBox = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && a.z < b.z + 
  * Humanoid; a body's own eye and chest override these (crouching lowers them)
  */
 const HEIGHTS = { eye: 30, chest: 22, level: 8, step: 2 };
+const STAIR_RISE = 3;   // a house's riser, for a body's stairs: true and the core library's stairs: a tenth of a standing body's height
 /** melee cone on the ground: is b (with optional radius r) within range of a and within halfAngle of facing? dz (optional)
  *  also limits the height difference, so a hero on a roof can't hit a guard in the street (left out, height is ignored) */
 const inArc = (a, facing, b, range, halfAngle, dz) => { const dx = b.x - a.x, dy = b.y - a.y; return Math.hypot(dx, dy) <= range + (b.r || 0) && Math.abs(angDiff(facing, Math.atan2(dy, dx))) <= halfAngle && (dz === undefined || Math.abs((b.z || 0) - (a.z || 0)) <= dz); };
@@ -12083,7 +12084,7 @@ class Body {
    *  above that and walks into one in that span); gravity: pulls z down (world units per second squared); friction: slows vx and vy per
    *  second (0 = none); bounce: 0..1, how much speed it keeps off walls and the floor; step: the height it walks up
    *  without jumping (E.HEIGHTS.step); stepDown: the drop it walks down without falling (unset: any drop is a fall;
-   *  give it step's height for stairs); onGround: standing; groundZ: the height of what is under it; hitWall: it
+   *  give it step's height for stairs: an E.Mover's stairs does both); onGround: standing; groundZ: the height of what is under it; hitWall: it
    *  touched a wall this step; landed: it landed this step; heldBy: the mover carrying it (an E.Mover with grab: it rides in
    *  those hands and its own update leaves it there); thrown: the mover that threw it, while it flies; crashed: that
    *  mover, the one step its flight ends on the ground or at a wall; mass: how hard a thing with one hits (1; knock's from, a block pushed: section 11m); riding: the solid shape under its feet (map.solid's),
@@ -12374,7 +12375,9 @@ class Mover extends Body {
      *  jump's upward speed; coyote: seconds a jump still works after leaving an edge; buffer: seconds a jump press is kept;
      *  climb: climbs ledges (true); climbMax: the highest ledge it climbs; vault: walls up to this high are vaulted at a run; gapAssist: a jump at a gap
      *  aims for the far side; hopMax: drops up to this deep are hopped down; rollAt, hurtAt: fall heights that roll and that
-     *  hurt; turn: how fast it turns, radians a second; facing: the angle it faces; crouch: sneaking (a toggle); sprinting:
+     *  hurt; stairs: a house's stairs (true: a riser of 3, or the riser's height): it walks up and down a flight on its feet, its
+     *  step and stepDown made at least that (a hair over it), and its figure puts each foot on the step it stands on (map.stairs places one: section 21g);
+     *  turn: how fast it turns, radians a second; facing: the angle it faces; crouch: sneaking (a toggle); sprinting:
      *  sprinting now; action: the E.Action that moves it, or null; doing: what it does over its own step (play), the newest of several, or null; fell, hurt, inHazard: what happened this step; lastSafe: the
      *  last spot it stood safely, for respawn(); climbAny: climbs any wall face (see the section's header); climbSpeed:
      *  its climbing speed; wall: the face it holds on to (map.wall's), or null; glide: opens a glide in the air (see the
@@ -12672,6 +12675,11 @@ class Mover extends Body {
    *  the jump button held, read with cut (section 17r); left out, it is held } */
   update(dt, map, ctl = {}, view) {
     if (this._m === undefined && HOOKS.fields) HOOKS.fields(this);   // (its first step: a subclass's mass and size, section 11m)
+    if (this.stairs) {   // (stairs: up and down a riser on its feet, its step and stepDown at least that: section 21g)
+      const r = (this.stairs === true ? STAIR_RISE : +this.stairs || 0) + 1e-3; if (!(this.step >= r)) this.step = r;   // (a hair over the riser: a step's top, summed from its parts, may be a rounding over it)
+      /** stepDown: the drop it walks down on its feet (the Body's), made at least a riser's with stairs */
+      if (!(this.stepDown >= r)) this.stepDown = r;
+    }
     if ((this.moves || this._mvS) && HOOKS.only && !this._gbIn) HOOKS.only(this, MOVER_MOVES);   // (no move its moves leave out: section 11m)
     if (BUILDING && !this._told && ctl && typeof ctl.move !== 'function') { this._told = true; advise("a Mover's intent", ctl, this.constructor, { from: 'ctl' }); }
     const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz, ls = this.lastSafe;   // (a swimmer's map, its deep water open to it: section 17i)
@@ -13007,6 +13015,7 @@ class Mover extends Body {
    *  action's pose; extra is merged over it */
   rigState(extra) {
     if (this._ms !== undefined || this._su) extra = HOOKS.says(this, extra);   // (how heavy it is and how big, for its figure: section 11m)
+    if (this.stairs && this._m && !(extra && extra.ground)) extra = Object.assign({ ground: this._stG || (this._stG = (x, y) => { const m = this._m, h = m ? m.heightAt(x, y) : this.z; return Math.abs(h - this.z) <= this.step + .01 ? h : this.z; }) }, extra);   // (on stairs its figure puts each foot on the step it stands on: section 11i)
     if (this._rdR && (extra && extra.frame !== undefined ? extra.frame : E.style.frame)) extra = Object.assign({ rideX: this._rdR[0], rideY: this._rdR[1] }, this._rdR[2] && { rideTurn: this._rdR[2] }, extra);   // (how fast what it stands on carries it and turns it, for its feet: section 11i; with the frame's switch on, said here or the style's)
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
@@ -13350,7 +13359,8 @@ Object.assign(Mover.prototype, {
  *    the body moves: only what it reports and how the rig stands.
  *      push      run head-on at a wall too tall to step over, it leans in and shoves (pushing: the face, map.wall's)
  *      teeter    stopped at the very edge of a drop, it sways and wheels its arms (teetering: [dx, dy] toward the drop)
- *      balance   along a beam or a wall's top one cell wide, a drop on each side, it holds its arms out (balancing)
+ *      balance   along a beam or a wall's top one cell wide, a drop on each side, it holds its arms out (balancing); not
+ *                on a flight of stairs (map.stairs), however narrow
  *      fidget    left alone it glances round, stretches and taps a foot; where there is room it sits down, and later
  *                dozes off (idle: seconds left alone; fidget: 'glance', 'stretch', 'tap', 'sit', 'doze', or null;
  *                fidgetWait: seconds before the first, 4). Any input wakes it, as does an attack or a pose of the game's
@@ -13393,7 +13403,7 @@ Object.assign(Mover.prototype, {
     this.teetering = hold('_lvT', !!te, .05) ? te : null;
     /** balancing: true while it walks a beam: a top one cell wide with a drop on each side (section 17g: lively) */
     let beam = false;
-    if (map && free && g && sp > 3 && !this.crouch && this._lvOn('balance')) { const k = (map.T * .5 + this.r) / sp, px = -this.vy * k, py = this.vx * k; beam = low(this.x + px, this.y + py) && low(this.x - px, this.y - py) && !low(this.x, this.y); }
+    if (map && free && g && sp > 3 && !this.crouch && !(this.riding && this.riding.shape === 'stairs') && this._lvOn('balance')) { const k = (map.T * .5 + this.r) / sp, px = -this.vy * k, py = this.vx * k; beam = low(this.x + px, this.y + py) && low(this.x - px, this.y - py) && !low(this.x, this.y); }   // (a flight of stairs one cell wide is no beam)
     this.balancing = hold('_lvBm', beam, .08);
     /** panting: true while it stands bent over getting its breath back, from the moment it runs out of stamina
      *  (exhausted) until more than half is back (section 17g: lively) */
@@ -18976,6 +18986,16 @@ TileMap.prototype.moveSolid = function (sol, x, y, z, o) {
   Object.assign(sol, b); sol.px = px; sol.py = py;
   return sol;
 };
+/** a flight of stairs made solid in this map, a solid per step, so a body walks up it a step at a time: map.stairs(x, y, z, o) places the core library's
+ *  stairs (section 21f) with its foot, the middle of its first step's front, at x, y, z, climbing the way it faces (o.facing: radians, south by default,
+ *  as any solid's; scale, flip) -> { steps: [the solids, from the foot up], n, rise, tread, top: the height of its last step }. o: n (6 steps), rise
+ *  (3: a house's), tread (5 deep), w (16 wide). A body walks up and down it on its feet with step and stepDown at least its rise: E.Mover's stairs */
+TileMap.prototype.stairs = function (x, y, z = 0, o = {}) {
+  const P = { n: 6, rise: STAIR_RISE, tread: 5, w: 16 }; for (const k of ['n', 'rise', 'tread', 'w']) if (o[k] !== undefined) P[k] = +o[k];
+  const place = {}; for (const k of ['facing', 'scale', 'flip']) if (o[k] !== undefined) place[k] = o[k];
+  const steps = []; for (let i = 0; i < P.n; i++) steps.push(this.solid('stairs', x, y, z, Object.assign({}, place, { params: Object.assign({}, P, { from: i, n: i + 1 }) })));
+  const k = place.scale || 1; return { steps, n: P.n, rise: P.rise * k, tread: P.tread * k, top: z + P.n * P.rise * k };
+};
 /** E.pointOn(solid, [x, y, z]): where a point of a solid is in the world now, given in its shape's own place as the shape's parts are (E.SHAPES): a door's
  *  latch, a lid's edge, the rim of a wheel: what a hand is on (section 11j) */
 E.pointOn = (sol, p) => { const k = scaleOf(shapeOf(sol.shape), sol.o), x = p[0] * (sol.o && sol.o.flip ? -k : k), y = p[1] * k; return [sol.px + x * sol.c - y * sol.s, sol.py + x * sol.s + y * sol.c, sol.z + (p[2] || 0) * k]; };
@@ -19131,6 +19151,8 @@ bed: { about: 'wooden bed, red blanket, head at the back', tags: 'furniture inn'
 bookcase: { about: 'tall bookcase full of books', tags: 'furniture library', mats: { w: 'walnut', a: '#8a2a2a', b: '#2a4a8a' },
   parts: [['box','w',[0,-3.5,0],[17,1,30]], ['mirror','x',['box','w',[8,0,0],[1.5,8,30]]], ['row',4,[0,0,9.5],['box','w',[0,0,14],[16,8,1.5]]],
     ['row',3,[0,0,9.5],['row',3,[5,0,0],['group',[0,0,10.5],0,[['box','a',[-1,0,0],[2,6,7]],['box','b',[1.5,0,0],[2,6,6]]]]]]] },
+stairs: { about: 'a flight of stairs, n steps rise high and tread deep, w wide, climbing along its own y from its foot (its origin, the middle of its first step\'s front); from: the first step drawn (map.stairs makes a solid of each)', tags: 'house stairs', mats: { w: 'oak', t: 'birch' }, params: { n: 6, rise: 3, tread: 5, w: 16, from: 0 },
+  make: ({ n, rise, tread, w, from }) => { const out = []; for (let i = Math.max(0, from | 0); i < n; i++) out.push(['box','w',[0,(i + .5) * tread,0],[w,tread,(i + 1) * rise - .6]], ['box','t',[0,(i + .5) * tread + .2,(i + 1) * rise - .6],[w,tread + .4,.6]]); return out; } },
 shelf: { about: 'low shelf with a jar and a pot', tags: 'furniture shop', mats: { w: 'birch' },
   parts: [['mirror','x',['box','w',[8,0,0],[1.5,6,16]]], ['row',2,[0,0,7.5],['box','w',[0,0,7],[17,6,1.5]]], ['use','jar',[-4,0,5],{scale:.7}], ['use','pot',[4,0,12.5],{scale:.5}]] },
 pot: { about: 'round glazed clay pot', tags: 'container breakable', mats: { c: 'clay' }, parts: [['lathe','c',[0,0,0],[[0,0],[3,0],[5,3],[5,6],[3.5,9],[4,10],[3,10],[2.5,9],[0,9]]]] },

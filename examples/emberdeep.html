@@ -4492,6 +4492,7 @@
     "playground.sign.meal": "Table: sit, eat, drink",
     "playground.sign.hands": "Hands full: jug, sack",
     "playground.sign.chair": "Chair: walk round, sit",
+    "playground.sign.stairs": "Stairs: up and down",
     "playground.howto.yard.aim.1": "Take the bow from its rack. Hold {key:attack} to draw it, let go and the arrow flies",
     "playground.howto.yard.aim.2": "Walk as you draw: he steps aside, back or in with his face to the mark",
     "playground.howto.yard.aim.3": "One mark is over him, one at his chest, one at his feet: he leans back or bends to each",
@@ -4513,6 +4514,8 @@
     "playground.howto.yard.hands.3": "With the jug he sits at the table, and keeps it",
     "playground.howto.yard.chair.1": "{key:interact} from behind it: he walks round to its front, turns and sits",
     "playground.howto.yard.chair.2": "{key:interact} again: up, and a step forward",
+    "playground.howto.yard.stairs.1": "Walk up the stairs to the landing, and down again: his feet on each step",
+    "playground.howto.yard.stairs.2": "At a run or a walk, no stop and no fall",
     "playground.ride.cart": "The stick drives it. {key:sprint} goes faster; pulled back, it brakes and backs",
     "playground.ride.horse": "The stick rides it. {key:sprint} gallops",
     "playground.ride.boat": "The stick rows it. Get out at the shore",
@@ -8203,6 +8206,7 @@
     "playground.sign.meal": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard, in capitals, naming what to try there. Keep it short. Here: a kitchen table laid for a meal, a chair at each end.",
     "playground.sign.hands": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard, in capitals, naming what to try there. Keep it short. Here: a cottage's hall with its front door, a jug and a heavy sack: the hero opens the door with his hands full.",
     "playground.sign.chair": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard, in capitals, naming what to try there. Keep it short. Here: a chair standing on its own in a bedroom; the hero walks round to its front before he sits on it.",
+    "playground.sign.stairs": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a sign floating over a part of the yard, in capitals, naming what to try there. Keep it short. Here: a flight of stairs inside a cottage up to a landing.",
     "playground.howto.yard.aim.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: a rack with a bow stands on the bank; {key:attack} is the attack button. \"Marks\" are the round targets.",
     "playground.howto.yard.aim.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: the hero keeps facing the target and keeps aiming while he walks in any direction.",
     "playground.howto.yard.aim.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: the three targets hang at three heights, and his upper body tilts up or down to aim.",
@@ -8224,6 +8228,8 @@
     "playground.howto.yard.hands.3": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move. One short line. Here: holding the jug in one hand the hero can sit on a chair at the kitchen table, the jug still in his hand.",
     "playground.howto.yard.chair.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: {key:interact} is the use button; standing behind a chair, the hero walks round it to its front, turns his back to it and sits down.",
     "playground.howto.yard.chair.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move, the key filled in in brackets. One short line. Here: {key:interact} pressed again gets the hero up from the chair with a step forward.",
+    "playground.howto.yard.stairs.1": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move. One short line. Here: the hero walks up a flight of stairs and down again, each foot set on the step it stands on.",
+    "playground.howto.yard.stairs.2": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero is at this station: how to do its move. One short line. Here: whether walking or running, the hero goes up and down the stairs without stopping or falling.",
     "playground.ride.cart": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero rides a thing, over the line that says how to get off: how to drive it, the key filled in in brackets. One short line. Here: the cart.",
     "playground.ride.horse": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero rides a thing, over the line that says how to get off: how to drive it, the key filled in in brackets. One short line. Here: the horse.",
     "playground.ride.boat": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, at the foot of the screen while the hero rides a thing, over the line that says how to get off: how to drive it, the key filled in in brackets. One short line. Here: the rowing boat.",
@@ -8807,6 +8813,7 @@
     "playground.sign.meal": 24,
     "playground.sign.hands": 24,
     "playground.sign.chair": 24,
+    "playground.sign.stairs": 24,
     "playground.hint.get_off": 8,
     "playground.hint.ball": 8,
     "playground.button.get_off": 8,
@@ -9172,6 +9179,7 @@ const overlapBox = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && a.z < b.z + 
  * Humanoid; a body's own eye and chest override these (crouching lowers them)
  */
 const HEIGHTS = { eye: 30, chest: 22, level: 8, step: 2 };
+const STAIR_RISE = 3;   // a house's riser, for a body's stairs: true and the core library's stairs: a tenth of a standing body's height
 /** melee cone on the ground: is b (with optional radius r) within range of a and within halfAngle of facing? dz (optional)
  *  also limits the height difference, so a hero on a roof can't hit a guard in the street (left out, height is ignored) */
 const inArc = (a, facing, b, range, halfAngle, dz) => { const dx = b.x - a.x, dy = b.y - a.y; return Math.hypot(dx, dy) <= range + (b.r || 0) && Math.abs(angDiff(facing, Math.atan2(dy, dx))) <= halfAngle && (dz === undefined || Math.abs((b.z || 0) - (a.z || 0)) <= dz); };
@@ -19977,7 +19985,7 @@ class Body {
    *  above that and walks into one in that span); gravity: pulls z down (world units per second squared); friction: slows vx and vy per
    *  second (0 = none); bounce: 0..1, how much speed it keeps off walls and the floor; step: the height it walks up
    *  without jumping (E.HEIGHTS.step); stepDown: the drop it walks down without falling (unset: any drop is a fall;
-   *  give it step's height for stairs); onGround: standing; groundZ: the height of what is under it; hitWall: it
+   *  give it step's height for stairs: an E.Mover's stairs does both); onGround: standing; groundZ: the height of what is under it; hitWall: it
    *  touched a wall this step; landed: it landed this step; heldBy: the mover carrying it (an E.Mover with grab: it rides in
    *  those hands and its own update leaves it there); thrown: the mover that threw it, while it flies; crashed: that
    *  mover, the one step its flight ends on the ground or at a wall; mass: how hard a thing with one hits (1; knock's from, a block pushed: section 11m); riding: the solid shape under its feet (map.solid's),
@@ -20268,7 +20276,9 @@ class Mover extends Body {
      *  jump's upward speed; coyote: seconds a jump still works after leaving an edge; buffer: seconds a jump press is kept;
      *  climb: climbs ledges (true); climbMax: the highest ledge it climbs; vault: walls up to this high are vaulted at a run; gapAssist: a jump at a gap
      *  aims for the far side; hopMax: drops up to this deep are hopped down; rollAt, hurtAt: fall heights that roll and that
-     *  hurt; turn: how fast it turns, radians a second; facing: the angle it faces; crouch: sneaking (a toggle); sprinting:
+     *  hurt; stairs: a house's stairs (true: a riser of 3, or the riser's height): it walks up and down a flight on its feet, its
+     *  step and stepDown made at least that (a hair over it), and its figure puts each foot on the step it stands on (map.stairs places one: section 21g);
+     *  turn: how fast it turns, radians a second; facing: the angle it faces; crouch: sneaking (a toggle); sprinting:
      *  sprinting now; action: the E.Action that moves it, or null; doing: what it does over its own step (play), the newest of several, or null; fell, hurt, inHazard: what happened this step; lastSafe: the
      *  last spot it stood safely, for respawn(); climbAny: climbs any wall face (see the section's header); climbSpeed:
      *  its climbing speed; wall: the face it holds on to (map.wall's), or null; glide: opens a glide in the air (see the
@@ -20566,6 +20576,11 @@ class Mover extends Body {
    *  the jump button held, read with cut (section 17r); left out, it is held } */
   update(dt, map, ctl = {}, view) {
     if (this._m === undefined && HOOKS.fields) HOOKS.fields(this);   // (its first step: a subclass's mass and size, section 11m)
+    if (this.stairs) {   // (stairs: up and down a riser on its feet, its step and stepDown at least that: section 21g)
+      const r = (this.stairs === true ? STAIR_RISE : +this.stairs || 0) + 1e-3; if (!(this.step >= r)) this.step = r;   // (a hair over the riser: a step's top, summed from its parts, may be a rounding over it)
+      /** stepDown: the drop it walks down on its feet (the Body's), made at least a riser's with stairs */
+      if (!(this.stepDown >= r)) this.stepDown = r;
+    }
     if ((this.moves || this._mvS) && HOOKS.only && !this._gbIn) HOOKS.only(this, MOVER_MOVES);   // (no move its moves leave out: section 11m)
     if (BUILDING && !this._told && ctl && typeof ctl.move !== 'function') { this._told = true; advise("a Mover's intent", ctl, this.constructor, { from: 'ctl' }); }
     const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz, ls = this.lastSafe;   // (a swimmer's map, its deep water open to it: section 17i)
@@ -20901,6 +20916,7 @@ class Mover extends Body {
    *  action's pose; extra is merged over it */
   rigState(extra) {
     if (this._ms !== undefined || this._su) extra = HOOKS.says(this, extra);   // (how heavy it is and how big, for its figure: section 11m)
+    if (this.stairs && this._m && !(extra && extra.ground)) extra = Object.assign({ ground: this._stG || (this._stG = (x, y) => { const m = this._m, h = m ? m.heightAt(x, y) : this.z; return Math.abs(h - this.z) <= this.step + .01 ? h : this.z; }) }, extra);   // (on stairs its figure puts each foot on the step it stands on: section 11i)
     if (this._rdR && (extra && extra.frame !== undefined ? extra.frame : E.style.frame)) extra = Object.assign({ rideX: this._rdR[0], rideY: this._rdR[1] }, this._rdR[2] && { rideTurn: this._rdR[2] }, extra);   // (how fast what it stands on carries it and turns it, for its feet: section 11i; with the frame's switch on, said here or the style's)
     if ((this.slipHand || this._koT > 0) && this._gsRig) extra = Object.assign(this._gsRig(), extra);   // (a hand off its hold, a kick off a hang: section 19)
     if (this.plunging && this._pgRig) extra = Object.assign(this._pgRig(), extra);   // (going into the water: section 19c)
@@ -21244,7 +21260,8 @@ Object.assign(Mover.prototype, {
  *    the body moves: only what it reports and how the rig stands.
  *      push      run head-on at a wall too tall to step over, it leans in and shoves (pushing: the face, map.wall's)
  *      teeter    stopped at the very edge of a drop, it sways and wheels its arms (teetering: [dx, dy] toward the drop)
- *      balance   along a beam or a wall's top one cell wide, a drop on each side, it holds its arms out (balancing)
+ *      balance   along a beam or a wall's top one cell wide, a drop on each side, it holds its arms out (balancing); not
+ *                on a flight of stairs (map.stairs), however narrow
  *      fidget    left alone it glances round, stretches and taps a foot; where there is room it sits down, and later
  *                dozes off (idle: seconds left alone; fidget: 'glance', 'stretch', 'tap', 'sit', 'doze', or null;
  *                fidgetWait: seconds before the first, 4). Any input wakes it, as does an attack or a pose of the game's
@@ -21287,7 +21304,7 @@ Object.assign(Mover.prototype, {
     this.teetering = hold('_lvT', !!te, .05) ? te : null;
     /** balancing: true while it walks a beam: a top one cell wide with a drop on each side (section 17g: lively) */
     let beam = false;
-    if (map && free && g && sp > 3 && !this.crouch && this._lvOn('balance')) { const k = (map.T * .5 + this.r) / sp, px = -this.vy * k, py = this.vx * k; beam = low(this.x + px, this.y + py) && low(this.x - px, this.y - py) && !low(this.x, this.y); }
+    if (map && free && g && sp > 3 && !this.crouch && !(this.riding && this.riding.shape === 'stairs') && this._lvOn('balance')) { const k = (map.T * .5 + this.r) / sp, px = -this.vy * k, py = this.vx * k; beam = low(this.x + px, this.y + py) && low(this.x - px, this.y - py) && !low(this.x, this.y); }   // (a flight of stairs one cell wide is no beam)
     this.balancing = hold('_lvBm', beam, .08);
     /** panting: true while it stands bent over getting its breath back, from the moment it runs out of stamina
      *  (exhausted) until more than half is back (section 17g: lively) */
@@ -26870,6 +26887,16 @@ TileMap.prototype.moveSolid = function (sol, x, y, z, o) {
   Object.assign(sol, b); sol.px = px; sol.py = py;
   return sol;
 };
+/** a flight of stairs made solid in this map, a solid per step, so a body walks up it a step at a time: map.stairs(x, y, z, o) places the core library's
+ *  stairs (section 21f) with its foot, the middle of its first step's front, at x, y, z, climbing the way it faces (o.facing: radians, south by default,
+ *  as any solid's; scale, flip) -> { steps: [the solids, from the foot up], n, rise, tread, top: the height of its last step }. o: n (6 steps), rise
+ *  (3: a house's), tread (5 deep), w (16 wide). A body walks up and down it on its feet with step and stepDown at least its rise: E.Mover's stairs */
+TileMap.prototype.stairs = function (x, y, z = 0, o = {}) {
+  const P = { n: 6, rise: STAIR_RISE, tread: 5, w: 16 }; for (const k of ['n', 'rise', 'tread', 'w']) if (o[k] !== undefined) P[k] = +o[k];
+  const place = {}; for (const k of ['facing', 'scale', 'flip']) if (o[k] !== undefined) place[k] = o[k];
+  const steps = []; for (let i = 0; i < P.n; i++) steps.push(this.solid('stairs', x, y, z, Object.assign({}, place, { params: Object.assign({}, P, { from: i, n: i + 1 }) })));
+  const k = place.scale || 1; return { steps, n: P.n, rise: P.rise * k, tread: P.tread * k, top: z + P.n * P.rise * k };
+};
 /** E.pointOn(solid, [x, y, z]): where a point of a solid is in the world now, given in its shape's own place as the shape's parts are (E.SHAPES): a door's
  *  latch, a lid's edge, the rim of a wheel: what a hand is on (section 11j) */
 E.pointOn = (sol, p) => { const k = scaleOf(shapeOf(sol.shape), sol.o), x = p[0] * (sol.o && sol.o.flip ? -k : k), y = p[1] * k; return [sol.px + x * sol.c - y * sol.s, sol.py + x * sol.s + y * sol.c, sol.z + (p[2] || 0) * k]; };
@@ -27025,6 +27052,8 @@ bed: { about: 'wooden bed, red blanket, head at the back', tags: 'furniture inn'
 bookcase: { about: 'tall bookcase full of books', tags: 'furniture library', mats: { w: 'walnut', a: '#8a2a2a', b: '#2a4a8a' },
   parts: [['box','w',[0,-3.5,0],[17,1,30]], ['mirror','x',['box','w',[8,0,0],[1.5,8,30]]], ['row',4,[0,0,9.5],['box','w',[0,0,14],[16,8,1.5]]],
     ['row',3,[0,0,9.5],['row',3,[5,0,0],['group',[0,0,10.5],0,[['box','a',[-1,0,0],[2,6,7]],['box','b',[1.5,0,0],[2,6,6]]]]]]] },
+stairs: { about: 'a flight of stairs, n steps rise high and tread deep, w wide, climbing along its own y from its foot (its origin, the middle of its first step\'s front); from: the first step drawn (map.stairs makes a solid of each)', tags: 'house stairs', mats: { w: 'oak', t: 'birch' }, params: { n: 6, rise: 3, tread: 5, w: 16, from: 0 },
+  make: ({ n, rise, tread, w, from }) => { const out = []; for (let i = Math.max(0, from | 0); i < n; i++) out.push(['box','w',[0,(i + .5) * tread,0],[w,tread,(i + 1) * rise - .6]], ['box','t',[0,(i + .5) * tread + .2,(i + 1) * rise - .6],[w,tread + .4,.6]]); return out; } },
 shelf: { about: 'low shelf with a jar and a pot', tags: 'furniture shop', mats: { w: 'birch' },
   parts: [['mirror','x',['box','w',[8,0,0],[1.5,6,16]]], ['row',2,[0,0,7.5],['box','w',[0,0,7],[17,6,1.5]]], ['use','jar',[-4,0,5],{scale:.7}], ['use','pot',[4,0,12.5],{scale:.5}]] },
 pot: { about: 'round glazed clay pot', tags: 'container breakable', mats: { c: 'clay' }, parts: [['lathe','c',[0,0,0],[[0,0],[3,0],[5,3],[5,6],[3.5,9],[4,10],[3,10],[2.5,9],[0,9]]]] },
@@ -59659,7 +59688,7 @@ return top}function usePrompt(){if(PS.place==="side")return hero.holding?"side.t
 if(mover.holding&&!held){const t=inReach()
 return t===vill?"give":t?howOf(t,"id"):mover.holding.carry==="hand"?"put_down":"throw"}if(find)return find.what===ROD&&find.ph===1?find.s==="out"?"reel":"cast":find.what===bench&&find.ph===1?"stand":null
 const T=useBtn&&useBtn.thing
-return T?T===vill&&vill.has&&handy()?"take_back":howOf(T,"id"):null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:3,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:5,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:3,cliff:2,glide:2,fan:1,bonk:4,grass:1,drops:4,hills:3,slide:5,lip:1,rink:3,icehill:1,mud:1,oil:1,gap:1,climbdown:1,takedown:2,blocks:1,grip:4,ladders:3,measure:3,ring:3,circuit:1,kerb:2,wire:2,coals:3,log:3,gestures:3,drill:3,beams:5,dive:3,carry:4,wind:3,belt:2,current:2,sidle:3,squeeze:2,handwork:3,door:2,pull:2,slider:1,locked:2,gate:1,hatch:2,read:2,setdown:3,kneel:2,bump:2,startle:2,lookback:3,guard:3,cover:4,aim:4,cart:3,horse:3,boat:3,seat:1,meal:2,hands:3,chair:2},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
+return T?T===vill&&vill.has&&handy()?"take_back":howOf(T,"id"):null}const HOWTO={yard:{monkey_bars:1,raft:1,rope_swing:3,ledge_jump:1,lift:1,zip_line:1,poles:1,beam:1,crates:1,slimes:5,shallows:1,steps:1,vault:1,terrace:1,roof:3,bank:3,cliff:2,glide:2,fan:1,bonk:4,grass:1,drops:4,hills:3,slide:5,lip:1,rink:3,icehill:1,mud:1,oil:1,gap:1,climbdown:1,takedown:2,blocks:1,grip:4,ladders:3,measure:3,ring:3,circuit:1,kerb:2,wire:2,coals:3,log:3,gestures:3,drill:3,beams:5,dive:3,carry:4,wind:3,belt:2,current:2,sidle:3,squeeze:2,handwork:3,door:2,pull:2,slider:1,locked:2,gate:1,hatch:2,read:2,setdown:3,kneel:2,bump:2,startle:2,lookback:3,guard:3,cover:4,aim:4,cart:3,horse:3,boat:3,seat:1,meal:2,hands:3,chair:2,stairs:2},side:{jumps:1,ledge:1,pound_it:1,carry:4,swim:1,rope_bars:1,swing_up:1,wall_jump:1,ladder:3,hill:2,dip:2,ice:1,belt:1,airjump:1,dash:2,cling:1}}
 function stationAt(list,x,y){const reach=s=>s[4]||3.5*T,far=s=>Math.hypot(s[0]-x,s[1]-y)/reach(s)
 let best=null,bd=1e9
 for(const s of list){const d=far(s)
@@ -60932,7 +60961,8 @@ useHow.set(basket,{kind:"pickup",range:17,id:"ball"})}function ballDraw(g,x,y,k)
 y=Math.round(y)
 E.px.disc(g,x,y,2.9*k,"#4a1420")
 E.px.disc(g,x,y,2.1*k,"#c8384a")
-E.px.dot(g,x-1,y-1,"#ffb0a8")}const CM={table:[C(8),C(66)],door:[17*T,71.5*T],jug:[C(19.2),C(69)],sack:[C(15.6),C(69)],chair:[C(27),C(65.5)]}
+E.px.dot(g,x-1,y-1,"#ffb0a8")}const CM={table:[C(8),C(66)],door:[17*T,71.5*T],jug:[C(19.2),C(69)],sack:[C(15.6),C(69)],chair:[C(27),C(65.5)],stairs:[C(19.5),66*T],landing:[C(19),66*T-46]}
+E.SHAPES.pgLanding={params:{h:18},mats:{w:"oak",r:"walnut"},make:({h:h})=>[["box","w",[0,0,0],[48,32,h-.6]],["box","r",[0,0,h-.6],[48.4,32.4,.6]]]}
 E.SHAPES.pgBowl={mats:{s:"#8a4a26 noise"},parts:[["lathe","clay",[0,0,0],[[0,0],[1.6,0],[2.8,1.4],[3,2.2],[2.5,2.2],[2.2,1.4],[0,1.4]]],["cyl","s",[0,0,1.4],2.5,.5]]}
 E.SHAPES.pgCup={parts:[["lathe","porcelain",[0,0,0],[[0,0],[1.1,0],[1.4,3],[0,3]]],["box","porcelain",[1.6,0,1.6],[.6,.5,1.6]]]}
 E.SHAPES.pgLoaf={mats:{b:"#c8904a noise"},parts:[["ball","b",[0,0,.9],2.2,{sz:.55}]]}
@@ -60957,6 +60987,8 @@ fill(14,66,14,66,"F")
 fill(21,66,21,66,"F")
 fill(16,59,18,60,"=")},enter(){const[tx,ty]=CM.table
 map.solid("table",tx,ty,0)
+const F=map.stairs(...CM.stairs,0,{facing:-Math.PI/2,n:6})
+map.solid("pgLanding",...CM.landing,0,{params:{h:F.top}})
 cs={seats:[[tx-19,0],[tx+19,Math.PI]].map(([x,a])=>{const sol=map.solid("chair",x,ty,0,{facing:a})
 return E.seat({on:sol,at:[0,0,8.5],legs:8.5,out:[12,0],reach:17})}),t:0,n:0}
 for(const S of cs.seats)useHow.set(S,{kind:"seat",range:22,id:()=>sitsOn(S)?"get_up":"sit_table",word:()=>sitsOn(S)?"get_up":null})
@@ -61022,9 +61054,9 @@ const S=atTable(),mine=S?cs.seats.indexOf(S):-1,cup=mine>=0&&mover.does("drink")
 for(const i of[0,1]){const d=i?1:-1
 r.shape("pgBowl",tx+d*6,ty,12)
 r.shape("pgLoaf",tx+d*7,ty-4,12)
-if(!(cup&&i===mine))r.shape("pgCup",tx+d*7.5,ty+4.5,12)}mealHand(r)},info(){return{seats:cs.seats,chair:cs.chair,table:CM.table,at:atTable()?cs.seats.indexOf(atTable()):-1,n:cs.n,door:cs.door,gear:Object.fromEntries(cs.gear.map(g=>[g.id,g]))}}})
-const YARD_SIGNS=[[C(7),C(6),76,"monkey_bars"],[C(7),C(9),18,"raft"],[C(8),C(15),156,"rope_swing",5*T],[C(19),C(6),64,"ledge_jump"],[C(25),C(7),28,"lift"],[C(30),C(12),134,"zip_line"],[C(21),C(16),96,"poles"],[C(18),C(21),36,"beam"],[C(23),C(22),34,"crates"],[C(7),C(21),30,"slimes"],[C(15),C(16),46,"chest"],[C(19),C(17),38,"herb"],[C(17.5),C(8),36,"lever"],[C(13),C(1),30,"shallows"],[C(27),C(11),44,"talk"],[C(30),C(13),32,"bench"],[TREE.x,TREE.y,64,"tree"],[ROD.x+6,ROD.y,44,"rod"],[C(30.5),C(9.5),46,"steps"],[C(25.5),C(17),30,"vault"],[C(35.5),C(6),62,"terrace"],[C(32.5),C(5),118,"roof"],[C(4.5),C(1),36,"bank"],[C(40),7*T+6,70,"cliff"],[C(41),C(5),122,"glide"],[FAN.x,FAN.y,44,"fan"],[C(43.5),C(3),106,"bonk"],[C(36.5),C(12.5),30,"grass"],[C(50.5),C(5),30,"drops",7*T],[C(51),C(14.5),46,"hills",7*T],[C(62),C(6.5),50,"slide",7*T],[C(67),C(6.5),50,"lip",6*T],[C(72),RINK.y,46,"rink",9*T],[C(73),C(4.5),50,"icehill"],[C(76.5),C(21),30,"mud",5*T],[C(67),C(23),30,"oil",6*T],[C(52.5),C(20),50,"gap"],[C(52.5),C(24.5),50,"climbdown",2.5*T],[POST.x,POST.y,44,"takedown",5*T],[C(48),C(23),34,"blocks",5*T],[C(58),17*T+8,62,"grip",5*T],[C(35.5),C(23),92,"ladders",5*T],[C(18.5),C(MEASURE_ROW),104,"measure",7*T],[EIGHT.x,EIGHT.y,60,"ring",7*T],[C(41),16.6*T,40,"circuit",4.5*T],[C(54.5),C(29),40,"kerb",7*T],[C(67),C(29),40,"wire",7*T],[C(6.5),C(28),40,"coals",6*T],[LOG.x,30*T,84,"log",7*T],[C(46.5),C(30),40,"gestures",4*T],[DRILL.x,DRILL.y,48,"drill",5.5*T],[C(76.5),C(35.5),64,"beams",6.5*T],[C(3.5),C(5.5),30,"dive",3*T],[C(21.5),C(11),30,"carry",3.5*T],[C(79.5),C(2),44,"wind",5*T],[C(78),C(6),26,"belt",5*T],[C(5.5),C(13),30,"current",2.5*T],[C(NARROW.c0+2),C(NARROW.row),78,"sidle",4*T],[NARROW.gap.x-18,NARROW.gap.y-NARROW.gap.len/2,42,"squeeze",4*T],[C(7),44*T,50,"handwork",4.5*T],[C(6),50*T,40,"door",6.5*T],[C(18),50*T,40,"pull",2.6*T],[216,752,40,"slider",2.6*T],[C(22),50*T,40,"locked",2.6*T],[HM.gate[0],862,30,"gate",2.6*T],[HM.hatch[0]+12,HM.hatch[1],30,"hatch",3*T],[C(18.5),44*T,50,"read",3.5*T],[C(24),44*T,50,"setdown",5*T],[HM.hurt[0],HM.hurt[1]-8,36,"kneel",5*T],[C(14),38*T,44,"house",T],[C(42),38*T,44,"street",T],[CROWD.x,CROWD.y,44,"bump",7*T],[CANNON.x,CANNON.y+4,34,"startle",5*T],[HOUND.x-4,HOUND.y-8,34,"lookback",6*T],[SPAR.x+14,SPAR.y,52,"guard",5*T],[LOOKOUT.x,LOOKOUT.y+52,46,"cover",6.5*T],[C(70),38*T,44,"range",T],[C(58.5),C(46.5),34,"aim",6.5*T],[C(72),C(53.5),44,"cart"],[C(60.5),C(50.6),46,"horse"],[C(77),48*T-9,34,"boat"],[C(71),C(46),25,"seat",3.2*T],[C(17),BACK.r0*T,44,"cottage",T],[CM.table[0],CM.table[1]-6,40,"meal",3.5*T],[C(17.5),C(67),40,"hands",3*T],[CM.chair[0],CM.chair[1]-4,36,"chair",3.5*T]]
-const YARD_SPOTS={vault:[C(25),C(19.5),0,-Math.PI/2],terrace:[C(35.5),C(4.5),46,Math.PI/2],roof:[C(32),C(5),100,0],bank:[C(2.5),C(1),0,0],cliff:[C(40),9*T,0,-Math.PI/2],glide:[C(41),C(3),100,Math.PI/2],bonk:[C(44),C(5),0,-Math.PI/2],grass:[C(36.5),C(15.5),0,-Math.PI/2],drops:[C(50.5),C(6.5),0,-Math.PI/2],hills:[C(45.5),C(12),0,0],slide:[C(62),C(1.5),96,Math.PI/2],lip:[C(66.5),C(1.5),96,Math.PI/2],rink:[C(64.5),RINK.y+2*T,0,0],icehill:[C(73),C(1.5),32,Math.PI/2],mud:[C(76.5),C(24.5),0,-Math.PI/2],oil:[C(62),C(23),0,0],rope_swing:[C(4),C(15),0,0],gap:[C(52.5),C(18.5),32,Math.PI/2],climbdown:[C(52.5),C(24),32,Math.PI/2],takedown:[POST.x,C(20.5),0,-Math.PI/2],blocks:[C(43.5),C(22),0,0],grip:[C(60),C(15.5),0,Math.PI/2],ladders:[34*T+24,C(23),0,Math.PI],measure:[C(18.5),C(MEASURE_ROW+3),0,-Math.PI/2],ring:[EIGHT.x,EIGHT.y,0,-Math.PI/2],circuit:[C(43),C(19),0,Math.PI],kerb:[C(50.5),33*T,0,0],wire:[C(62.5),33*T,0,0],coals:[C(2),C(30),0,0],log:[LOG.x+14,C(35),0,-Math.PI/2],gestures:[C(48.5),C(28.5),0,Math.PI/2],drill:[DRILL.x,DRILL.y,0,Math.PI/2],beams:[C(70.5),BEAMS.y,0,0],dive:[C(1),C(5.5),0,0],carry:[C(22.5),C(13),0,-Math.PI/2],wind:[C(80.5),C(2),0,0],belt:[C(75),6*T,0,0],current:[C(5),C(13.5),0,0],sidle:[C(NARROW.c0),NARROW.shelf.y+5,NARROW.shelf.top,0],squeeze:[NARROW.gap.x,NARROW.gap.y+NARROW.gap.len/2+14,0,-Math.PI/2],handwork:[108,742,0,-Math.PI/2],door:[104,886,0,-Math.PI/2],pull:[298,816,0,-Math.PI/2],slider:[228,760,0,Math.PI],locked:[362,816,0,-Math.PI/2],gate:[302,862,0,0],hatch:[HM.hatch[0],880,0,-Math.PI/2],read:[290,738,0,-Math.PI/2],setdown:[386,764,0,-Math.PI/2],kneel:[HM.hurt[0]-20,HM.hurt[1],0,0],bump:[C(36.5),CROWD.y-CROWD.ry,0,0],startle:[CANNON.mark.x,CANNON.mark.y,0,Math.PI/2],lookback:[C(37),HOUND.y,0,Math.PI],guard:[SPAR.x+34,SPAR.y,0,Math.PI],cover:[C(49),C(53.5),0,-Math.PI/2],aim:[C(62.6),48*T,12,-Math.PI/2],cart:[C(72),C(55.8),0,-Math.PI/2],horse:[C(60.5),C(53),0,-Math.PI/2],boat:[C(77),C(50),0,-Math.PI/2],seat:[C(71.5),C(48),0,-Math.PI/2],meal:[CM.table[0]+47,CM.table[1],0,Math.PI],hands:[C(17.5),C(65.5),0,Math.PI/2],chair:[CM.chair[0]+10,CM.chair[1]-26,0,Math.PI/2]}
+if(!(cup&&i===mine))r.shape("pgCup",tx+d*7.5,ty+4.5,12)}mealHand(r)},info(){return{seats:cs.seats,chair:cs.chair,table:CM.table,stairs:CM.stairs,at:atTable()?cs.seats.indexOf(atTable()):-1,n:cs.n,door:cs.door,gear:Object.fromEntries(cs.gear.map(g=>[g.id,g]))}}})
+const YARD_SIGNS=[[C(7),C(6),76,"monkey_bars"],[C(7),C(9),18,"raft"],[C(8),C(15),156,"rope_swing",5*T],[C(19),C(6),64,"ledge_jump"],[C(25),C(7),28,"lift"],[C(30),C(12),134,"zip_line"],[C(21),C(16),96,"poles"],[C(18),C(21),36,"beam"],[C(23),C(22),34,"crates"],[C(7),C(21),30,"slimes"],[C(15),C(16),46,"chest"],[C(19),C(17),38,"herb"],[C(17.5),C(8),36,"lever"],[C(13),C(1),30,"shallows"],[C(27),C(11),44,"talk"],[C(30),C(13),32,"bench"],[TREE.x,TREE.y,64,"tree"],[ROD.x+6,ROD.y,44,"rod"],[C(30.5),C(9.5),46,"steps"],[C(25.5),C(17),30,"vault"],[C(35.5),C(6),62,"terrace"],[C(32.5),C(5),118,"roof"],[C(4.5),C(1),36,"bank"],[C(40),7*T+6,70,"cliff"],[C(41),C(5),122,"glide"],[FAN.x,FAN.y,44,"fan"],[C(43.5),C(3),106,"bonk"],[C(36.5),C(12.5),30,"grass"],[C(50.5),C(5),30,"drops",7*T],[C(51),C(14.5),46,"hills",7*T],[C(62),C(6.5),50,"slide",7*T],[C(67),C(6.5),50,"lip",6*T],[C(72),RINK.y,46,"rink",9*T],[C(73),C(4.5),50,"icehill"],[C(76.5),C(21),30,"mud",5*T],[C(67),C(23),30,"oil",6*T],[C(52.5),C(20),50,"gap"],[C(52.5),C(24.5),50,"climbdown",2.5*T],[POST.x,POST.y,44,"takedown",5*T],[C(48),C(23),34,"blocks",5*T],[C(58),17*T+8,62,"grip",5*T],[C(35.5),C(23),92,"ladders",5*T],[C(18.5),C(MEASURE_ROW),104,"measure",7*T],[EIGHT.x,EIGHT.y,60,"ring",7*T],[C(41),16.6*T,40,"circuit",4.5*T],[C(54.5),C(29),40,"kerb",7*T],[C(67),C(29),40,"wire",7*T],[C(6.5),C(28),40,"coals",6*T],[LOG.x,30*T,84,"log",7*T],[C(46.5),C(30),40,"gestures",4*T],[DRILL.x,DRILL.y,48,"drill",5.5*T],[C(76.5),C(35.5),64,"beams",6.5*T],[C(3.5),C(5.5),30,"dive",3*T],[C(21.5),C(11),30,"carry",3.5*T],[C(79.5),C(2),44,"wind",5*T],[C(78),C(6),26,"belt",5*T],[C(5.5),C(13),30,"current",2.5*T],[C(NARROW.c0+2),C(NARROW.row),78,"sidle",4*T],[NARROW.gap.x-18,NARROW.gap.y-NARROW.gap.len/2,42,"squeeze",4*T],[C(7),44*T,50,"handwork",4.5*T],[C(6),50*T,40,"door",6.5*T],[C(18),50*T,40,"pull",2.6*T],[216,752,40,"slider",2.6*T],[C(22),50*T,40,"locked",2.6*T],[HM.gate[0],862,30,"gate",2.6*T],[HM.hatch[0]+12,HM.hatch[1],30,"hatch",3*T],[C(18.5),44*T,50,"read",3.5*T],[C(24),44*T,50,"setdown",5*T],[HM.hurt[0],HM.hurt[1]-8,36,"kneel",5*T],[C(14),38*T,44,"house",T],[C(42),38*T,44,"street",T],[CROWD.x,CROWD.y,44,"bump",7*T],[CANNON.x,CANNON.y+4,34,"startle",5*T],[HOUND.x-4,HOUND.y-8,34,"lookback",6*T],[SPAR.x+14,SPAR.y,52,"guard",5*T],[LOOKOUT.x,LOOKOUT.y+52,46,"cover",6.5*T],[C(70),38*T,44,"range",T],[C(58.5),C(46.5),34,"aim",6.5*T],[C(72),C(53.5),44,"cart"],[C(60.5),C(50.6),46,"horse"],[C(77),48*T-9,34,"boat"],[C(71),C(46),25,"seat",3.2*T],[C(17),BACK.r0*T,44,"cottage",T],[CM.table[0],CM.table[1]-6,40,"meal",3.5*T],[C(17.5),C(67),40,"hands",3*T],[CM.chair[0],CM.chair[1]-4,36,"chair",3.5*T],[C(19.5),65*T,50,"stairs",4*T]]
+const YARD_SPOTS={vault:[C(25),C(19.5),0,-Math.PI/2],terrace:[C(35.5),C(4.5),46,Math.PI/2],roof:[C(32),C(5),100,0],bank:[C(2.5),C(1),0,0],cliff:[C(40),9*T,0,-Math.PI/2],glide:[C(41),C(3),100,Math.PI/2],bonk:[C(44),C(5),0,-Math.PI/2],grass:[C(36.5),C(15.5),0,-Math.PI/2],drops:[C(50.5),C(6.5),0,-Math.PI/2],hills:[C(45.5),C(12),0,0],slide:[C(62),C(1.5),96,Math.PI/2],lip:[C(66.5),C(1.5),96,Math.PI/2],rink:[C(64.5),RINK.y+2*T,0,0],icehill:[C(73),C(1.5),32,Math.PI/2],mud:[C(76.5),C(24.5),0,-Math.PI/2],oil:[C(62),C(23),0,0],rope_swing:[C(4),C(15),0,0],gap:[C(52.5),C(18.5),32,Math.PI/2],climbdown:[C(52.5),C(24),32,Math.PI/2],takedown:[POST.x,C(20.5),0,-Math.PI/2],blocks:[C(43.5),C(22),0,0],grip:[C(60),C(15.5),0,Math.PI/2],ladders:[34*T+24,C(23),0,Math.PI],measure:[C(18.5),C(MEASURE_ROW+3),0,-Math.PI/2],ring:[EIGHT.x,EIGHT.y,0,-Math.PI/2],circuit:[C(43),C(19),0,Math.PI],kerb:[C(50.5),33*T,0,0],wire:[C(62.5),33*T,0,0],coals:[C(2),C(30),0,0],log:[LOG.x+14,C(35),0,-Math.PI/2],gestures:[C(48.5),C(28.5),0,Math.PI/2],drill:[DRILL.x,DRILL.y,0,Math.PI/2],beams:[C(70.5),BEAMS.y,0,0],dive:[C(1),C(5.5),0,0],carry:[C(22.5),C(13),0,-Math.PI/2],wind:[C(80.5),C(2),0,0],belt:[C(75),6*T,0,0],current:[C(5),C(13.5),0,0],sidle:[C(NARROW.c0),NARROW.shelf.y+5,NARROW.shelf.top,0],squeeze:[NARROW.gap.x,NARROW.gap.y+NARROW.gap.len/2+14,0,-Math.PI/2],handwork:[108,742,0,-Math.PI/2],door:[104,886,0,-Math.PI/2],pull:[298,816,0,-Math.PI/2],slider:[228,760,0,Math.PI],locked:[362,816,0,-Math.PI/2],gate:[302,862,0,0],hatch:[HM.hatch[0],880,0,-Math.PI/2],read:[290,738,0,-Math.PI/2],setdown:[386,764,0,-Math.PI/2],kneel:[HM.hurt[0]-20,HM.hurt[1],0,0],bump:[C(36.5),CROWD.y-CROWD.ry,0,0],startle:[CANNON.mark.x,CANNON.mark.y,0,Math.PI/2],lookback:[C(37),HOUND.y,0,Math.PI],guard:[SPAR.x+34,SPAR.y,0,Math.PI],cover:[C(49),C(53.5),0,-Math.PI/2],aim:[C(62.6),48*T,12,-Math.PI/2],cart:[C(72),C(55.8),0,-Math.PI/2],horse:[C(60.5),C(53),0,-Math.PI/2],boat:[C(77),C(50),0,-Math.PI/2],seat:[C(71.5),C(48),0,-Math.PI/2],meal:[CM.table[0]+47,CM.table[1],0,Math.PI],hands:[C(17.5),C(65.5),0,Math.PI/2],chair:[CM.chair[0]+10,CM.chair[1]-26,0,Math.PI/2],stairs:[C(19.5),67*T,0,-Math.PI/2]}
 E.SHAPES.pgRaft={parts:[["box","oak",[0,0,0],[40,30,4]]]}
 E.SHAPES.pgBlock={parts:[["box","granite",[0,0,0],[15,15,13]]]}
 E.SHAPES.pgPost={parts:[["cyl","oak",[0,0,0],2.6,30],["cyl","iron",[0,0,30],3.2,1.5]]}
@@ -61154,7 +61186,7 @@ bodyAs(m)
 m.facing=f||0
 m.ladders=LADDERS
 WIRE.px=null
-m.step=m.stepDown=3
+m.stairs=true
 m.tire.climb=36
 m.tire.climbJump=30
 m.lift=b=>Math.hypot(b.x-FAN.x,b.y-FAN.y)<FAN.r?FAN.lift*E.clamp((FAN.top-b.z)/40,0,1):0
@@ -61200,7 +61232,7 @@ return true}function groundNear(x,y){const free=(px,py)=>{const cx=Math.floor(px
 if(cx<1||cy<1||cx>=map.w-1||cy>=map.h-1)return false
 const i=cy*map.w+cx
 if(map.cells[i]!==0||map.blocked[i]||map.floorTags[i]==="deep")return false
-return!map.solids.some(s=>Math.abs(s.px-px)<(s.hx||6)+7&&Math.abs(s.py-py)<(s.hy||6)+7)}
+return!map.solids.some(s=>Math.abs(s.x-px)<(s.hx||6)+7&&Math.abs(s.y-py)<(s.hy||6)+7)}
 if(free(x,y))return[x,y]
 for(let r=4;r<420;r+=4)for(let k=0;k<16;k++){const a=k*Math.PI/8,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r
 if(free(px,py))return[px,py]}return[C(16),C(18)]}function dummies(){for(const[cx,cy]of[[5,22],[8,24],[10,21]]){const m=spawnMonster("dummy",C(cx),C(cy),{instant:true})

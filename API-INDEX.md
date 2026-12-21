@@ -75,30 +75,30 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 804 11l. Events
 - 808 Blob rig; E.Blob: blob
 - 828 Tile map; E.TileMap: map
-- 908 Materials
-- 929 Flow field; E.FlowField: flow
-- 947 Texture helpers for floortex functions
-- 958 Platform map; E.PlatformMap: level
-- 992 Platformer; E.Platformer: hero
-- 1108 Body; E.Body: body
-- 1132 17c. Mover; E.Mover: mover
-- 1444 17d. Perception; E.Suspicion: suspicion
-- 1461 19z. Mover a seat to ride
-- 1465 Bullets; E.Bullets: shots
-- 1485 Audio; game.audio
-- 1519 Backdrops; E.Backdrop: backdrop
-- 1527 21c. Props
-- 1532 21e. Shapes
-- 1544 21g. Solid shapes
-- 1548 Things worked by hand; E.Fixture: fixture
-- 1575 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1681 21d. Shell; E.Shell: shell
-- 1710 Gpu lighting (webgpu); game.gpu
-- 1731 Sessions
-- 1741 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1776 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1782 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1791 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 909 Materials
+- 930 Flow field; E.FlowField: flow
+- 948 Texture helpers for floortex functions
+- 959 Platform map; E.PlatformMap: level
+- 993 Platformer; E.Platformer: hero
+- 1109 Body; E.Body: body
+- 1133 17c. Mover; E.Mover: mover
+- 1447 17d. Perception; E.Suspicion: suspicion
+- 1464 19z. Mover a seat to ride
+- 1468 Bullets; E.Bullets: shots
+- 1488 Audio; game.audio
+- 1522 Backdrops; E.Backdrop: backdrop
+- 1530 21c. Props
+- 1535 21e. Shapes
+- 1547 21g. Solid shapes
+- 1551 Things worked by hand; E.Fixture: fixture
+- 1578 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1684 21d. Shell; E.Shell: shell
+- 1713 Gpu lighting (webgpu); game.gpu
+- 1734 Sessions
+- 1744 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1779 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1785 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1794 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -875,6 +875,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.solidAt(x, y)`: solidCell at a world point
 - `map.solidCell(cx, cy)`: true where a cell has a wall (or is outside the map); walkable() also counts blocked floor
 - `map.solidFits(sol, x, y, z, o)`: would a solid stand free at a place? map.solidFits(sol, x, y, z, o): true when the solid, placed as map.moveSolid would place it (x, y, z: each as it is when left out; o: placement options to change), overlaps no wall, no other solid and not the map's edge, and has floor on its own level under all of it: no drop, no step, no blocked floor. It moves nothing: a block of the game's asks before it moves, and so does a mover's shove (section 17m)
+- `map.stairs(x, y, z = 0, o = {})`: a flight of stairs made solid in this map, a solid per step, so a body walks up it a step at a time: map.stairs(x, y, z, o) places the core library's stairs (section 21f) with its foot, the middle of its first step's front, at x, y, z, climbing the way it faces (o.facing: radians, south by default, as any solid's; scale, flip) -> { steps: [the solids, from the foot up], n, rise, tread, top: the height of its last step }. o: n (6 steps), rise (3: a house's), tread (5 deep), w (16 wide). A body walks up and down it on its feet with step and stepDown at least its rise: E.Mover's stairs
 - `map.standable(x, y, z, r = 5, step = HEIGHTS.step, h = 0)`: can a body of radius r stand at (x, y) with its feet at z? Nothing under its footprint rises above z + step (it would collide), no blocked floor (water, lava) is under it at floor level, and a top within step below z holds it up. With h, how tall it is, no solid shape (map.solid) is in its way either: a crate that stands there, a beam low over it
 - `map.toCell(x, y)`: world point -> [cx, cy] cell (center(cx, cy) goes back)
 - `map.topAt(cx, cy, x, y)`: the height of cell (cx, cy)'s top under the world point (x, y), taken at the point of the cell nearest it: a wall's h, 0 on the floor, 1e9 outside the map, and on a slope (section 13c) from its h0 (0) at its low side to its h
@@ -1107,7 +1108,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 17. Body
 
-- `new E.Body(o = {}) → body`: new E.Body({ x, y, r: 5, ... }); stepDown: the drop it walks down without falling (unset: any drop is a fall; give it step's height for stairs); heldBy: the mover carrying it (an E.Mover with grab: it rides in those hands and its own update leaves it there); mass: how hard a thing with one hits (1; knock's from, a block pushed: section 11m)
+- `new E.Body(o = {}) → body`: new E.Body({ x, y, r: 5, ... }); stepDown: the drop it walks down without falling (unset: any drop is a fall; give it step's height for stairs: an E.Mover's stairs does both); heldBy: the mover carrying it (an E.Mover with grab: it rides in those hands and its own update leaves it there); mass: how hard a thing with one hits (1; knock's from, a block pushed: section 11m)
 - `body.jump(v = 220)`: leave the ground with upward speed v (only when standing). Returns true if it jumped
 - `body.place(x, y, z = 0)`: put it somewhere, standing still (a teleport, a checkpoint, a test's start): place(x, y, z), z the top it stands on
 - `body.push(ix, iy, iz = 0)`: add an impulse (knockback, explosion): push(vx, vy, vz)
@@ -1242,6 +1243,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.stamina`: what is left (full to start)
 - `mover.staminaMax = 0`: its stamina (0: none)
 - `mover.staminaRegen = 35`: refilled a second standing
+- `mover.stepDown`: the drop it walks down on its feet (the Body's), made at least a riser's with stairs
 - `mover.stompN = 0`: how many it has stomped since it last stood on the ground
 - `mover.stomped = false`: 'stomp' or 'slam' on the step it came down on a thing's top and sprang off it (stomp: section 17k), else false
 - `mover.stun = 0`: seconds left of a hit's flinch, without control (knock: section 17h)
@@ -1360,7 +1362,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.looksBack`: looksBack is 1 or -1 during a glance, the shoulder it looks over (1: its right (section 19u)
 - `mover.moves`: the moves it has, by name (['ledge', 'swim', 'roll']), or { roll: false }, those it has not (left out: all; can(name) asks: section 11m) (section 17g)
 - `mover.nocked`: ... hands full or on a thing), aiming is true: the bow comes up and an arrow goes on the string in aimNock (.19 s), nocked, and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the press (section 19a)
-- `mover.offEdge`, `mover.stepDown`: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
+- `mover.offEdge`: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
 - `mover.operating`: hero.operating is the thing until its hand is off it (section 24)
 - `mover.parried`, `mover.parryTime`: a parry a blow met within parryTime (.3 s) of the button going down: parried is true beside blocked, and there is no slide (section 19x)
 - `mover.peekAt`: peekAt is where its eyes are while it peeks, [x, y, z], for a game's sight and camera (section 19s)
@@ -1411,6 +1413,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.squeezeGap`: ... two walls that face each other (a corner's two are no gap), narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder first (squeezing is 1, its right shoulder, or -1), is as thin as the gap lets it be .. (section 19q)
 - `mover.squeezeSpeed`: ... until it is out: a body's r is read back as it was made once there is room for it), and goes along the gap at squeezeSpeed (24), either way (section 19q)
 - `mover.squeezing`: squeezing the stick held into a gap between two walls that face each other (a corner's two are no gap), narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder first (squeezing is 1, its right shoulder, .. (section 19q)
+- `mover.stairs`: a house's stairs (true: a riser of 3, or the riser's height): it walks up and down a flight on its feet, its step and stepDown made at least that (a hair over it), and its figure puts each foot on the step it stands on (map.stairs places one: section 21g) (section 17g)
 - `mover.startleTime`: time: how long (startleTime, .5 s) } (section 19u)
 - `mover.startled`, `mover.startledBy`: startled is the seconds of it left (0 when none) and startledBy what it was (section 19u)
 - `mover.steep`: steep the steepest grade it walks, rise over run (.8: about 39 degrees) (section 17x)
@@ -1531,7 +1534,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 21e. Shapes
 
-- `E.SHAPES: barrel, crate, chest, table, chair, stool, bench, bed, bookcase, shelf, pot, jar, sack, cart, ... (36)`: the shapes by id: { about, tags, mats: { slot: material }, parts | make(params), params, foot, lights, flames } (the core library's, the sets' as 'SET:id' from E.addAssets, and your own: E.SHAPES.stool = {...})
+- `E.SHAPES: barrel, crate, chest, table, chair, stool, bench, bed, bookcase, stairs, shelf, pot, jar, sack, ... (37)`: the shapes by id: { about, tags, mats: { slot: material }, parts | make(params), params, foot, lights, flames } (the core library's, the sets' as 'SET:id' from E.addAssets, and your own: E.SHAPES.stool = {...})
 - `E.addAssets(set)`: register a store set (src/assets/sets/*.js: { set, format: 1, credit, sources, materials, shapes, sprites }): its entries are named 'SET:id' (so one set never changes another's, or the core's) and find their own set's materials and shapes first. An id that is already there warns and keeps the first. Returns { shapes: [ids], materials: [ids], sprites: { id: sprite } } (sprites are E.sprite data; a color may be 'material:tone', tone deep | sh | base | lt | hi)
 - `E.materialTile(id, o = {})`: a material's pattern as a tile of pixels, for a 3D renderer's texture: E.materialTile(id, { size: 32 (world units square: it repeats every size; a face pattern's whole face), px: 2 (pixels a unit), lid: false (true: as on a face looking up), curved (as on a turned face), band: 2 (the light: 0 dark .. 4 bright) }) -> { w, h, rgba (Uint8ClampedArray, top row first, v up the tile) }; null for an unknown material
 - `E.shapeBox(id, x, y, z = 0, o = {})`: where a placed shape stands, as both engines collide with it: E.shapeBox(id | entry, x, y, z, { facing, scale, flip, params }) -> { x, y (its footprint's middle), z, top, hx, hy (half its footprint, along its own x and y), c, s (the turn's cosine and sine) }; null for an unknown shape. map.solid makes one solid; world.shape gives it a collider
