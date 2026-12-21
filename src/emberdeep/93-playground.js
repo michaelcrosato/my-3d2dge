@@ -681,7 +681,7 @@ function sheetNames(r) {
  * change it (slot1 to slot4 of the new version's keys: the d-pad's up, right, down and left, the number keys 1 to 4), and
  * the touch bar's button takes the next. Readying a thing never uses it, and nothing here is a move ---- */
 const SLOT_THINGS = ['sword', 'bow', 'away', null];   // (what each slot readies: the third puts away, the fourth is empty)
-const GESTURES = [['wave', 1.7], ['cheer', 1.3], ['hips', 0], ['kneel', 0], ['point', -1], ['shrug', -1], ['no', -1], ['handsUp', -1]];   // (the gestures' wheel: a held pose of the engine's each, and how long he holds it; 0: until he moves. -1: one of the engine's gestures (E.GESTURES, its section 11f: the plan's H1), played as its action, so he walks on under it)
+const GESTURES = [['wave', 1.7], ['cheer', 1.3], ['hips', 0], ['kneel', 0], ['nod', -1], ['beckon', -1], ['bow', -1], ['point', -1], ['shrug', -1], ['no', -1], ['handsUp', -1]];   // (the gestures' wheel: a held pose of the engine's each, and how long he holds it; 0: until he moves. -1: one of the engine's gestures (E.GESTURES, its section 11f: the plan's H1), played as its action, so he walks on under it)
 // their pictures, nine pixels square: on the slots at the top of the screen and on the wheels
 const THING_ART = (() => { const S = (rows, c) => E.sprite(rows, c), wood = { b: '#a8743a', s: '#efe6c8' }, man = { o: '#e8b890', c: '#e8e0f8' };
   return { sword: S(['.......ww', '......wW.', '.....wW..', '....wW...', '.h.wW....', '..hW.....', '..bh.....', '.b..h....', 'b........'], { w: '#f2f6fa', W: '#8a94a4', h: '#c9a66b', b: '#5a3620' }),
@@ -694,6 +694,9 @@ const THING_ART = (() => { const S = (rows, c) => E.sprite(rows, c), wood = { b:
     point: S(['....o....', '....o....', '...cccccc', '..c.c....', '..c.c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     shrug: S(['....o....', '....o....', '..ccccc..', '.c..c..c.', 'c...c...c', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     no: S(['.c.ooo.c.', 'c..ooo..c', '.c.ooo.c.', '....c....', '..ccccc..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
+    nod: S(['...ooo...', '...ooo...', '....o....', '...ccc...', '..c.c.c..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
+    beckon: S(['....o....', '....o....', '...ccc...', '..c.c.ccc', '..c.c...c', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
+    bowing: S(['.........', '.oo......', '.oocc....', '...ccc...', '...c.c...', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),   // (the bow, the greeting: the weapon's picture is bow)
     handsUp: S(['c...o...c', 'c...o...c', 'ccccccccc', '....c....', '....c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man) }; })();
 /** what the attack button would use now: the thing a person has ready, the sword for any other body */
 const thing = () => person(yrig) ? PS.ready : 'sword';
@@ -732,7 +735,7 @@ const gestWord = id => W('gesture.' + (id === 'handsUp' ? 'hands_up' : id));   /
 function makeWheels() {
   const art = id => (g, x, y) => px.sprite(g, THING_ART[id], x - 4, y - 4), keys = ['slot1', 'slot2', 'slot3', 'slot4'], look = { pick: GOLD, bg: '#1c1830', border: '#8a7aa8', sound: false };
   return { things: new E.Wheel(game, ['sword', 'bow', 'away'].map(id => ({ id, label: W('thing.' + id), icon: art(id) })), Object.assign({ hold: 'slot1', keys, title: W('wheel.things'), current: () => ['sword', 'bow', 'away'].indexOf(readied()) }, look)),
-    gestures: new E.Wheel(game, GESTURES.map(([id]) => ({ id, label: gestWord(id), icon: art(id) })), Object.assign({ hold: 'slot3', keys, title: W('wheel.gestures') }, look)) };
+    gestures: new E.Wheel(game, GESTURES.map(([id]) => ({ id, label: gestWord(id), icon: art(id === 'bow' ? 'bowing' : id) })), Object.assign({ hold: 'slot3', keys, title: W('wheel.gestures') }, look)) };   // (the greeting's bow: its own picture; the weapon's is bow)
 }
 const hideWheels = () => { if (wheels) { wheels.things.hide(); wheels.gestures.hide(); } };
 /** a gesture from the wheel: a held pose where he stands, for its time or until he moves (nothing while his hands or his

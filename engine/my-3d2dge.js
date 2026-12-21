@@ -6835,7 +6835,7 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      rig.play('no')           on a figure alone, only to be seen
  *      hero.play('handsUp')     stays up until it is let go: hero.does('handsUp').cancel()
  *      hero.play('point')       it points where it looks: rig.update(dt, hero.rigState({ lookAt: door })) (section 11b)
- *    THE FOUR (rank 'gesture': any work, move or hit takes their place)
+ *    THE ENGINE'S (rank 'gesture': any work, move or hit takes their place)
  *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
  *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
  *                holds both ahead
@@ -6844,8 +6844,12 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      no        the head to one side and the other, twice. The arms are not its own, so a lantern stays held
  *      handsUp   both hands up beside the head, the chest back a little. It stays, and the body keeps half its speed under
  *                it: backing off at a weapon's point is the game's own walk
+ *      wave      the side's hand up beside the head and to and fro, three times: a greeting, a farewell, a call across a street
+ *      nod       the head down and up again, twice: yes, and a greeting in passing. The arms are not its own
+ *      beckon    the side's hand out before him at the waist, drawn back toward him and out again, three times: come here
+ *      bow       the chest and the head bowed forward, the side's hand to his chest, held a moment, and up: a greeting, thanks
  *    ONE OF YOUR OWN
- *      E.gesture('nod', { beats: [['down', .18], ['up', .22]], mask: 'head', poses: { down: { head: [0, -.6] } } });
+ *      E.gesture('salute', { beats: [['up', .2], ['held', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [.8, .6, .4] }, held: 'up' } });
  *    E.gesture(name, table) keeps the table in E.GESTURES and writes its action to E.ACTIONS: play it by its name. A TABLE
  *    is an entry of E.ACTIONS without a pose (beats, mask, side, stay, loop, until, walk, fade, out, on; its rank is
  *    'gesture' unless it says), and
@@ -6872,7 +6876,7 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *    Every length is the figure's own, so one table fits every build and size, and a table is plain data: a game may keep
  *    its gestures in a file and hand each to E.gesture.
  * ============================================================================= */
-/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, and a game's own. Each is played as the
+/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, the greetings wave, nod, beckon and bow, and a game's own. Each is played as the
  *  action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
 const GESTURES = {};
 E.GESTURES = GESTURES;
@@ -6935,6 +6939,11 @@ E.gesture('point', { beats: [['raise', .16], ['hold', .7], ['lower', .24]], mask
 E.gesture('shrug', { beats: [['up', .18], ['hold', .42], ['down', .25]], mask: 'upper', poses: { up: { shrug: 1.8, hands: [.2, .62, .02], elbows: [-.2, .3, -1], head: [0, .2] }, hold: 'up' } });
 E.gesture('no', { beats: [['shake', 1]], mask: 'head', sway: { shake: { head: [1.1, 0], times: 2 } } });
 E.gesture('handsUp', { beats: [['raise', .2], ['held', .4]], mask: 'upper', stay: true, walk: .5, out: .25, poses: { raise: { hands: [.12, .42, .62], elbows: [0, 1, -.3], lean: [-.25, 0, 0], head: [0, .1] }, held: 'raise' } });
+// the greetings (docs/HANDOFF-EVERYDAY.md, D1): four more tables, with no code of their own
+E.gesture('wave', { beats: [['up', .2], ['wave', .9], ['down', .22]], mask: 'arm', poses: { up: { hand: [.12, .5, .86], elbow: [.1, 1, -.2] }, wave: 'up' }, sway: { wave: { hand: [0, .2, -.04], times: 3 } } });
+E.gesture('nod', { beats: [['nod', .8]], mask: 'head', poses: { nod: { head: [0, -.2] } }, sway: { nod: { head: [0, .2], times: 2 } } });
+E.gesture('beckon', { beats: [['out', .22], ['come', 1], ['back', .2]], mask: 'arm', poses: { out: { hand: [.62, .14, -.5], elbow: [0, .6, -1] }, come: 'out' }, sway: { come: { hand: [-.24, 0, .08], times: 3 } } });   // (the hand out before him at the waist, drawn in and out)
+E.gesture('bow', { beats: [['down', .35], ['held', .4], ['up', .35]], mask: 'upper', poses: { down: { lean: [1.3, 0, -.7], head: [0, -.55], hand: [.32, -.48, -.08], elbow: [-.3, 1, -.6] }, held: 'down' } });
 /* ---- 11f ends ---- */
 
 /* =============================================================================
