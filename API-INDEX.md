@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 993 Platformer; E.Platformer: hero
 - 1109 Body; E.Body: body
 - 1133 17c. Mover; E.Mover: mover
-- 1447 17d. Perception; E.Suspicion: suspicion
-- 1464 19z. Mover a seat to ride
-- 1468 Bullets; E.Bullets: shots
-- 1488 Audio; game.audio
-- 1522 Backdrops; E.Backdrop: backdrop
-- 1530 21c. Props
-- 1535 21e. Shapes
-- 1547 21g. Solid shapes
-- 1551 Things worked by hand; E.Fixture: fixture
-- 1578 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1684 21d. Shell; E.Shell: shell
-- 1713 Gpu lighting (webgpu); game.gpu
-- 1734 Sessions
-- 1744 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1779 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1785 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1794 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1448 17d. Perception; E.Suspicion: suspicion
+- 1465 19z. Mover a seat to ride
+- 1469 Bullets; E.Bullets: shots
+- 1489 Audio; game.audio
+- 1523 Backdrops; E.Backdrop: backdrop
+- 1531 21c. Props
+- 1536 21e. Shapes
+- 1548 21g. Solid shapes
+- 1552 Things worked by hand; E.Fixture: fixture
+- 1581 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1687 21d. Shell; E.Shell: shell
+- 1716 Gpu lighting (webgpu); game.gpu
+- 1737 Sessions
+- 1747 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1782 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1788 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1797 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -747,7 +747,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (69)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (70)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -850,7 +850,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.fill(cx, cy, w, h, id)`: put wall type id in every cell of a w x h block of cells (0 clears them): build maps in code
 - `map.find(tag)`: first spawn with this tag ({ x, y, z, cx, cy }), or null
 - `map.findAll(tag)`: every spawn with this tag
-- `map.fixture(id, x, y, z = 0, o = {})`: place a thing worked by hand: map.fixture(id, x, y, z, o) -> an E.Fixture (section 24), its solid placed as map.solid places one (o: facing, scale, flip, and the fixture's own: locked, latch, step, turns, at, ...). id: 'button', 'switch', 'valve', 'crank', 'drawers', 'lock', 'plate', or a shape of your own with an entry of E.FIXTURES (or a way in o). null for an unknown shape
+- `map.fixture(id, x, y, z = 0, o = {})`: place a thing worked by hand: map.fixture(id, x, y, z, o) -> an E.Fixture (section 24), its solid placed as map.solid places one (o: facing, scale, flip, and the fixture's own: locked, latch, step, turns, at, ...). id: 'button', 'switch', 'valve', 'crank', 'drawers', 'lock', 'plate', 'door', 'gate', 'slider', 'hatch', 'cupboard', 'wardrobe', or a shape of your own with an entry of E.FIXTURES (or a way in o). null for an unknown shape
 - `map.floorAt(x, y)`: floor tag from the legend ({ floor: 'water' }) at a world point, or null
 - `map.floorBytes()`: the bytes the baked floors hold now (each view's, chunks and the lighting's canvases counted): what a big map's floor costs in memory
 - `map.frictionAt(x, y, z = 0)`: the grip of the ground under the world point (x, y) for feet at z (0 to 1; 1: as ground does): the friction of the wall type whose top they stand on (types[id].friction), else of the floor's tag there (the map's friction table, { tag: grip }), else 1
@@ -1152,6 +1152,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.place(x, y, z = 0)`: put it somewhere, standing, with nothing left of what it was doing: no climb, fall, action, hit or thing in its hands
 - `mover.play(name, o = {})`: start an action now (E.ACTIONS name, its options). One that moves the body (at) has it until it ends: action. Any other goes on over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, when its moves leave that one out (section 11m), or, for one that goes on over the step, when something has the body or what it is doing does not give way, or on a seat when the seat could not show it (section 19z)
 - `mover.putDown()`: set what it holds down on the floor just ahead (behind, when there is no room ahead); with setDown, on a table or a shelf ahead where there is one in its reach, else on the floor, to one side before behind (section 19y). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
+- `mover.reach(at, o = {})`: reach into a thing or onto it, and out again (section 24's REACHING IN): at, the point ([x, y, z], or (action) => one); o: { side: the hand (the nearer; with a function, the right), on: { take(A) { ... } }: the moment the hand is there, to put the thing in it or take it }. Returns the E.Action, or null when something has the body
 - `mover.release(up)`: let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one
 - `mover.respawn()`: back to the last safe spot (after water, a pit, a fall it shouldn't survive)
 - `mover.rigState(extra)`: the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing action's pose; extra is merged over it
@@ -1534,7 +1535,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 21e. Shapes
 
-- `E.SHAPES: barrel, crate, chest, table, chair, stool, bench, bed, bookcase, stairs, shelf, pot, jar, sack, ... (37)`: the shapes by id: { about, tags, mats: { slot: material }, parts | make(params), params, foot, lights, flames } (the core library's, the sets' as 'SET:id' from E.addAssets, and your own: E.SHAPES.stool = {...})
+- `E.SHAPES: barrel, crate, chest, table, chair, stool, bench, bed, bookcase, stairs, shelf, pot, jar, sack, ... (41)`: the shapes by id: { about, tags, mats: { slot: material }, parts | make(params), params, foot, lights, flames } (the core library's, the sets' as 'SET:id' from E.addAssets, and your own: E.SHAPES.stool = {...})
 - `E.addAssets(set)`: register a store set (src/assets/sets/*.js: { set, format: 1, credit, sources, materials, shapes, sprites }): its entries are named 'SET:id' (so one set never changes another's, or the core's) and find their own set's materials and shapes first. An id that is already there warns and keeps the first. Returns { shapes: [ids], materials: [ids], sprites: { id: sprite } } (sprites are E.sprite data; a color may be 'material:tone', tone deep | sh | base | lt | hi)
 - `E.materialTile(id, o = {})`: a material's pattern as a tile of pixels, for a 3D renderer's texture: E.materialTile(id, { size: 32 (world units square: it repeats every size; a face pattern's whole face), px: 2 (pixels a unit), lid: false (true: as on a face looking up), curved (as on a turned face), band: 2 (the light: 0 dark .. 4 bright) }) -> { w, h, rgba (Uint8ClampedArray, top row first, v up the tile) }; null for an unknown material
 - `E.shapeBox(id, x, y, z = 0, o = {})`: where a placed shape stands, as both engines collide with it: E.shapeBox(id | entry, x, y, z, { facing, scale, flip, params }) -> { x, y (its footprint's middle), z, top, hx, hy (half its footprint, along its own x and y), c, s (the turn's cosine and sine) }; null for an unknown shape. map.solid makes one solid; world.shape gives it a collider
@@ -1550,9 +1551,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 24. Things worked by hand
 
-- `E.FIXTURES: button, switch, valve, crank, drawers, lock, plate, door, gate, slider, hatch`: how each thing worked by hand is worked (section 24), by its shape's id: { way, hand | hub and rim, params, steps, range, front, ... }, the fields of an E.Fixture, which a placement's own options go over. The engine's: button, switch, valve, crank, drawers, lock, plate, and the doors: door, gate, slider, hatch. Add your own: E.FIXTURES.dial = { way: 'turn', hub: [0, 0, 12], rim: 3 } for the shape E.SHAPES.dial
+- `E.FIXTURES: button, switch, valve, crank, drawers, lock, plate, door, gate, slider, cupboard, wardrobe, hatch`: how each thing worked by hand is worked (section 24), by its shape's id: { way, hand | hub and rim, params, steps, range, front, ... }, the fields of an E.Fixture, which a placement's own options go over. The engine's: button, switch, valve, crank, drawers, lock, plate, and the doors: door, gate, slider, hatch, and the light leaves cupboard and wardrobe. Add your own: E.FIXTURES.dial = { way: 'turn', hub: [0, 0, 12], rim: 3 } for the shape E.SHAPES.dial
 - `new E.Fixture(sol, o = {}) → fixture`: A THING WORKED BY HAND (section 24): a solid of a map with a part that moves, and where a hand goes on it. map.fixture(id, x, y, z, o) places one; new E.Fixture(solid, o) makes one of a solid already placed (o.map: its map). o goes over what E.FIXTURES says of its shape. fixture.update(dt, bodies) each step, before the bodies' updates; hero.operate(fixture) a body works it; fixture.draw(r) each frame
 - `fixture.draw(r, o)`: draw it as it is: r.shape with its solid's place and its part's params (o: more of r.shape's options)
+- `fixture.inside()`: a point inside it as it is now, in the world, where a hand goes in (hero.reach): a drawer's middle as far out as it is. null for one with no into
 - `fixture.set(at)`: put its part at once: fixture.set(1) a drawer that is out as the game loads. Nothing is said. Returns the fixture
 - `fixture.update(dt, bodies)`: one step, before the bodies' updates: its part goes on its way, a button and a plate come back, and worked, refused, changed and barged are said. bodies: who may stand on it, for a plate ([hero, ...]): it is down while one of them stands on it; and who may burst it with a shoulder, for a door: one of them at a sprint into its face, shut and not locked, throws it open. Returns the fixture
 - `fixture.within(b)`: could a body ({ x, y, z, facing, vx, vy }) work it from where it is: in its front, and its hand (or its foot) getting there. A thing to give the use button only then: use.update(dt, hero, things.filter(t => t.within(hero)))
@@ -1565,6 +1567,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `fixture.by = null`: the body that worked it last, null for work()
 - `fixture.changed = false`: true on the step its on changed
 - `fixture.dir`: of a wheel or a crank, the way it is turned next, 1 or -1: the way it went last, until it is at that end
+- `fixture.keyhole = null`: a chest's middle and bottom drawers: no keyhole of their own; the shape draws the top drawer's
 - `fixture.locked`: it does not move, and a hand that tries it rattles it: the game's to set, and a key's turn sets it
 - `fixture.map`: its map, where it was given one: a plate's top then goes down with it under who stands on it
 - `fixture.on`: its part is past the half of its way
