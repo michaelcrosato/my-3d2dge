@@ -302,3 +302,12 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   the window is 24 wide, so no step along with the panels (that waits for a window wide enough to want it). Stations:
   the cottage bedroom's back wall (`#playground/yard/<hero>/new/curtains`, `blind`). Checks:
   `tools/moves/mover-window.mjs`, and part 27.
+- **B6, a lamp, a candle, a hearth**: [pull request 499](https://github.com/michaelcrosato/my-3d2dge/pull/499). No switch:
+  two new fixtures and their shapes, `candle` (on its stick) and `hearth` (against a wall, logs on its bed), each a press
+  that latches: lit by a hand to the wick or down to the logs, and put out the same way; `on` says lit. The light is the
+  game's (the shapes' flame glows; `game.lights` where a game has them). Decided: a lamp is the house's lamp and switch
+  already (a game's own shape for its light), so the new two are the candle and the hearth; with a thing in one hand the
+  free hand lights them; the candle is reached from the table's edge, not across it; a thing standing on another (the
+  candle on its table) is no ceiling for a body that minds its head, so it does not crawl at the table; the hearth stands
+  on the back wall, its fire seen from before it. Stations: the candle on the cottage kitchen's table, the hearth on its back wall
+  (`#playground/yard/<hero>/new/candle`, `hearth`). Checks: `tools/moves/mover-light.mjs`, and part 27.
