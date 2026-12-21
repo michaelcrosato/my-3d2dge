@@ -128,7 +128,9 @@
 //      does a jump. A2, hands full: the jug taken in one hand, the use key at the front door opens it by his free hand; the sack in both arms,
 //      the door's prompt is still a push and his shoulder opens it as he walks into it, turned to it; with the jug he sits at the table and keeps
 //      it; and a house's door, with the jug in his hand, is offered and opened too. A3, the bedroom's chair standing free: asked from behind it he
-//      walks round its side to its front, never through it, turns and sits facing as it faces; the use key gets him up with a step forward
+//      walks round its side to its front, never through it, turns and sits facing as it faces; the use key gets him up with a step forward.
+//      A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
+//      beam, and the game's hero put beside the flight
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
 //      pond; ashore; up the ladder and onto the cliff's top; off that under the sail, opened over the drop garden, and up onto the slide; down it, off the lip and home. The
@@ -2872,6 +2874,15 @@ const walk = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.
     if ((m.seated && !m.seating && g.time - t0 > .2) || g.time - t0 > 4) { R.seated = !!m.seated && !m.seating; R.facing = m.facing; R.at = [m.x - c.x, m.y - c.y]; return done(R); } requestAnimationFrame(look); })(); }));
 check(walk.walked && walk.round && walk.inside === 0 && walk.seated && Math.abs(Math.sin(walk.facing - Math.PI / 2)) < .01, `he walks round its side to its front, never through it, turns and sits facing as it faces (${walk.inside} steps inside, at ${walk.at.map(v => v.toFixed(1)).join(', ')})`);
 await tap('interact'); check(await until(() => !__ed.PG.inYard.mover.seated, null, 'up from the chair') && await ev(() => { const m = __ed.PG.inYard.mover, c = __ed.PG.ground('cottage').chair; return m.y > c.y + 8; }), 'the use key gets him up, with a step forward');
+// A4: the stairs, walked up and down
+await station('stairs');
+const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);
+  (function look() { const t = g.time - t0; if (!m.onGround) R.air++; if (m.balancing) R.bal++; if (m.teetering && m.z > 17) R.teeter++; R.top = Math.max(R.top, m.z); if (t > 2.4 && I.down('up')) { I.hold('up', false); I.hold('down', true); } if (t > 2.4) R.low = Math.min(R.low, m.z);
+    if (t > 4.8) { I.hold('down', false); R.end = m.z; R.stairs = !!m.stairs; return done(R); } requestAnimationFrame(look); })(); }));
+check(climb.stairs && climb.top === 18 && climb.end === 0 && climb.air === 0, `up the flight to the landing (${climb.top} high) by the keys and down again, his feet never off the ground (${climb.air} steps in the air)`);
+check(climb.bal === 0 && climb.teeter === 0, `no arms held out on the flight, as on a beam (${climb.bal} frames), and no wobble at the top, where the landing meets the last step (${climb.teeter})`);
+const asGame = await ev(() => { const P = __ed.PG, m = P.inYard.mover, map = P.inYard.map, G = P.ground('cottage'); Object.assign(m, { x: G.stairs[0], y: G.stairs[1] - 15.5, z: 12, vx: 0, vy: 0 }); __ed.game.advance(1 / 60); P.version('game'); const H = __ed.ED.hero, inside = map.heightAt(H.x, H.y) > H.z + .5; P.version('new'); return { inside, at: [H.x, H.y, H.z] }; });
+check(!asGame.inside, `from halfway up the flight the game's hero is put beside it, not in it (at ${asGame.at.map(v => v.toFixed(0)).join(', ')})`);
 }
 // ---- 8. on a phone ----
 if (await part('8')) {

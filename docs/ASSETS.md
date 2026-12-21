@@ -40,7 +40,8 @@ const icon = E.shapeSprite('chest', { view: 'iso' });
 
 **Shapes** (sized for a 26-unit hero; generators take params): barrel, crate, chest, table, chair, stool, bench, bed,
 bookcase, shelf, pot, jar, sack, cart, well, sign, lamppost, anvil; fence { len: 16 }, pine { h: 41, tiers: 4 },
-tree { h: 40, seed: 1 }, bush { r: 7 }, grass { h: 6, n: 6 }, rock { r: 7.5, seed: 2 }, crystal { h: 18, seed: 1 }.
+tree { h: 40, seed: 1 }, bush { r: 7 }, grass { h: 6, n: 6 }, rock { r: 7.5, seed: 2 }, crystal { h: 18, seed: 1 },
+stairs { n: 6, rise: 3, tread: 5, w: 16 } (made solid a step at a time by `map.stairs`).
 `r.shape('pine', x, y, 0, { params: { h: 30 } })`; `E.SHAPES.barrel.about` says what each is.
 
 **Materials:** woods oak walnut birch crate plank planks wood; stones stone cobble marble granite sandstone slate rock
