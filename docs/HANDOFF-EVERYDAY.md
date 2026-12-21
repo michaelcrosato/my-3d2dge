@@ -402,3 +402,10 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   captured `Sweep_Loop` sweeps on one spot); the broom is the game's to draw from `rig.hand(side)`, and the playground
   draws its handle through the higher hand to its head on the floor before him. Station: the broom against the hall's
   west wall (`#playground/yard/<hero>/new/sweep`). Checks: `tools/moves/read-examine.mjs` section 8, and part 27.
+- **C4, water**: [pull request 510](https://github.com/michaelcrosato/my-3d2dge/pull/510). No switch: a new fixture,
+  `pump`, and its shape: a hand pump whose handle goes down and up under one hand, a stroke a press, and held it goes
+  on. It is a crank with no hub (way `crank`, its turns the strokes, four to its way), its hand the handle's end, so
+  everything a crank has (held, the next stroke follows; at its end it goes back) is the pump's too. Decided: the water
+  is the game's, while the pump is worked; a bucket drawn up at a well is the crank the engine has, as the plan says,
+  so it needs nothing new. Station: the cottage garden's pump, its handle to the west and its spout toward the
+  cameras (`#playground/yard/<hero>/new/pump`). Checks: `tools/moves/mover-pump.mjs`, and part 27.
