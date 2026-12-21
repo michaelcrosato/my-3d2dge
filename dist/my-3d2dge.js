@@ -2,7 +2,7 @@
 my-3D2dge v0.183.0 (dev-build): the whole 2D engine, its modules and its manual in one file
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
-HOW TO READ IT. It is 2.2 MB: never read it whole.
+HOW TO READ IT. It is 2.3 MB: never read it whole.
 1. Read the manual, the API card, whole: lines 13 to 574. It is enough to build a game from.
 2. To build a genre, or make a game look good, search the guide: lines 576 to 955 (its headings start with ##, its recipes with **).
 3. For more on one thing, go to its section: the list of them, each with its line, starts at line 957.
@@ -424,7 +424,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `startle(from)` | it starts at a near miss or a sudden noise: its shoulders rise, its head snaps round to what it was, its weight rocks back from it and settles. Its legs go on and its speed is its own; true when it took | `startled`, `startledBy`, `startleTime` | 19u |
 | `lookBack(thing)` | what it runs from: while it moves away from the thing it glances back at it over a shoulder, the first glance at once, the legs running on; `lookBack(null)` lets it be | `lookingBack`, `looksBack`, `glanceTime`, `glanceEvery`, `lookBackNear` | 19u |
 | `kneelAt(thing)` | it stops, turns to the thing and goes down on a knee, and its hands work: at a lock, a fire, someone hurt. With `{ time }`, `workDone` is true for a step when the work is done and it gets up; the stick or a jump gets it up sooner (not with `hold`), and `kneelAt(null)` at any time | `kneeling`, `worked`, `workDone`, `kneelDown`, `workTurn` | 19v |
-| `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep }`; `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
+| `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep }`; `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off. Seated, what it plays with a mask (a drink, a book, a point, a nod) shows over the seat, its legs the seat's; on a seat that holds its hands, nothing that moves a hand | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
 | `operate(thing)` | works a thing by hand: `map.fixture('valve', x, y, 0, { facing })` places one (`button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`: a solid with a part that moves, an `E.Fixture`; `E.FIXTURES` takes a game's own), `thing.update(dt)` each step before the bodies and `thing.draw(r)` each frame. Its near hand goes to the thing and works it, and it turns to it as it reaches: a button and a switch on the move, to the others it comes and stands, a wheel hand over hand, and a crank round after round while the button asks. The game reads `thing.at`, `on`, `worked`, `changed` and `refused`; `locked` is its to set, and `{ key: true }` turns the key | `operating` | 24 |
 | `operate(door)` | works a door: `map.fixture('door', x, y)` places one with its hinge there (`door`, `gate`, `slider`, `hatch`: the solid itself turns or slides, so shut it stops a body), and `door.update(dt, [hero])` goes each step before the bodies. Pushed, it opens away from him under one arm and he walks on: on the move it sets out at his own pace, so taken as soon as it is in reach he loses no step. One that opens toward him (`opens: 1`) he pulls, stepping back out of its swing; a slider goes aside, a hatch is lifted with both hands, a `locked` one is tried and stays (`{ key: true }` where it has a `keyhole`). At a sprint a shoulder bursts a shut one that is not locked: `door.barged`. The game reads `at`, `on`, `swung`, `worked`, `changed`, `refused` | `operating` | 24 |
 | `sheathe()`, `unsheathe()` | puts its blade away and draws it on the move, with one arm while the legs go on; the figure keeps it at its left hip, or across its back with `new E.Humanoid({ stow: 'back' })` | `sheathed` | 19k |
@@ -979,105 +979,105 @@ The line each starts on; the comment there is its manual.
   5401 11. HUMANOID RIG
   6884 11b. HEAD TURN
   6974 11c. ACTIONS
-  7336 11d. CARRY
-  7425 11e. REACTIONS
-  7552 11p. THE MOVES' POSES
-  7886 11f. GESTURES
-  7995 11g. THE FIRST STEP
-  8040 11h. HAND TO HAND
-  8085 11i. FEET THAT STAY PUT
-  8192 11j. CONTACTS
-  8321 11k. THE WALK'S WEIGHT
-  8395 11l. EVENTS
-  8507 11m. WHAT A BODY IS
-  8617 11n. EATING AND DRINKING
-  8644 12. BLOB RIG
-  8744 13. TILE MAP
-  9500 13c. SLOPES
-  9627 13d. GRIP
-  9644 13e. WATER WITH DEPTH
-  9675 13f. CARRY AND WIND
-  9710 13b. MATERIALS
-  9976 14. FLOW FIELD
- 10121 15. TEXTURE HELPERS for floorTex functions
- 10184 16. PLATFORM MAP
- 10624 16b. PLATFORMER
- 10849 16c. TRAVERSAL
- 11673 16d. PLATFORMER HITS
- 11752 16e. PLATFORMER STOMPS
- 11807 16f. PLATFORMER TWIRL
- 11944 16g. PLATFORMER SLIPPING GRIP
- 11983 16h. PLATFORMER BREAKFALL
- 12032 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12060 17. BODY
- 12128 17b. ACTIONS
- 12287 17c. MOVER
- 13037 17e. MOVER ACROBATICS
- 13203 17f. MOVER HANDS
- 13325 17g. MOVER REACTIONS
- 13442 17h. MOVER HITS
- 13516 17i. MOVER SWIMMING
- 13626 17j. MOVER LEDGES
- 13793 17k. MOVER STOMPS
- 13857 17l. MOVER TWIRL
- 13915 17m. MOVER SHOVES
- 14030 17n. MOVER SWING
- 14174 17o. MOVER POLES
- 14352 17p. MOVER RAILS
- 14506 17q. MOVER ANALOG
- 14648 17r. MOVER JUMP BY THE BUTTON
- 14678 17s. MOVER BONK
- 14747 17t. MOVER AIR STEERING
- 14801 17u. MOVER LANDING BY SPEED
- 14836 17v. MOVER OFF AN EDGE
- 14859 17w. MOVER ON A SLOPE
- 14875 17x. MOVER DOWNHILL SLIDE
- 14959 17y. MOVER TRACTION
- 15013 17z. MOVER BRACING
- 15053 19. MOVER SLIPPING GRIP
- 15098 19b. MOVER LADDERS
- 15289 19c. PLUNGE
- 15358 19d. MOVER STUMBLE
- 15438 19e. MOVER HOT GROUND
- 15504 19f. MOVER BREAKFALL
- 15538 19g. MOVER HITS BY SIDE AND WEIGHT
- 15591 19h. MOVER CLEARANCE
- 15673 19i. MOVER UNDER THE WATER
- 15778 19j. MOVER CARRYING BY WEIGHT
- 15847 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15920 19l. MOVER CROUCH SLIDE
- 16013 19m. MOVER TURNING TO FACE
- 16078 19n. MOVER FORCES
- 16181 17d. PERCEPTION
- 16246 19o. MOVER ROLLING ON
- 16297 19p. MOVER SWING DIVE
- 16330 19q. MOVER SIDLING AND SQUEEZING
- 16480 19s. MOVER COVER
- 16653 19t. MOVER BUMPING INTO PEOPLE
- 16725 19u. MOVER STARTLED, AND LOOKING BACK
- 16817 19v. MOVER KNEELING TO WORK
- 16901 19w. READING AND EXAMINING
- 16927 19x. MOVER GUARD
- 17034 19y. MOVER SETTING DOWN
- 17108 19z. MOVER A SEAT TO RIDE
- 17291 19a. MOVER AIMING
- 17424 19r. RISE INTO STRIDE
- 17459 18. BULLETS
- 17539 20. AUDIO
- 17939 21b. BACKDROPS
- 18096 21c. PROPS
- 18233 21e. SHAPES
- 18816 21g. SOLID SHAPES
- 18985 21f. THE CORE LIBRARY
- 19053 24. THINGS WORKED BY HAND
- 19448 21. UI
- 20016 21d. SHELL
- 20756 22. GPU LIGHTING (WebGPU)
- 21098 23. SESSIONS
- 21546 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 21786 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 22100 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 22712 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  7350 11d. CARRY
+  7439 11e. REACTIONS
+  7566 11p. THE MOVES' POSES
+  7900 11f. GESTURES
+  8009 11g. THE FIRST STEP
+  8054 11h. HAND TO HAND
+  8099 11i. FEET THAT STAY PUT
+  8206 11j. CONTACTS
+  8335 11k. THE WALK'S WEIGHT
+  8409 11l. EVENTS
+  8521 11m. WHAT A BODY IS
+  8631 11n. EATING AND DRINKING
+  8658 12. BLOB RIG
+  8758 13. TILE MAP
+  9514 13c. SLOPES
+  9641 13d. GRIP
+  9658 13e. WATER WITH DEPTH
+  9689 13f. CARRY AND WIND
+  9724 13b. MATERIALS
+  9990 14. FLOW FIELD
+ 10135 15. TEXTURE HELPERS for floorTex functions
+ 10198 16. PLATFORM MAP
+ 10638 16b. PLATFORMER
+ 10863 16c. TRAVERSAL
+ 11687 16d. PLATFORMER HITS
+ 11766 16e. PLATFORMER STOMPS
+ 11821 16f. PLATFORMER TWIRL
+ 11958 16g. PLATFORMER SLIPPING GRIP
+ 11997 16h. PLATFORMER BREAKFALL
+ 12046 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12074 17. BODY
+ 12142 17b. ACTIONS
+ 12301 17c. MOVER
+ 13052 17e. MOVER ACROBATICS
+ 13218 17f. MOVER HANDS
+ 13340 17g. MOVER REACTIONS
+ 13457 17h. MOVER HITS
+ 13531 17i. MOVER SWIMMING
+ 13641 17j. MOVER LEDGES
+ 13808 17k. MOVER STOMPS
+ 13872 17l. MOVER TWIRL
+ 13930 17m. MOVER SHOVES
+ 14045 17n. MOVER SWING
+ 14189 17o. MOVER POLES
+ 14367 17p. MOVER RAILS
+ 14521 17q. MOVER ANALOG
+ 14663 17r. MOVER JUMP BY THE BUTTON
+ 14693 17s. MOVER BONK
+ 14762 17t. MOVER AIR STEERING
+ 14816 17u. MOVER LANDING BY SPEED
+ 14851 17v. MOVER OFF AN EDGE
+ 14874 17w. MOVER ON A SLOPE
+ 14890 17x. MOVER DOWNHILL SLIDE
+ 14974 17y. MOVER TRACTION
+ 15028 17z. MOVER BRACING
+ 15068 19. MOVER SLIPPING GRIP
+ 15113 19b. MOVER LADDERS
+ 15304 19c. PLUNGE
+ 15373 19d. MOVER STUMBLE
+ 15453 19e. MOVER HOT GROUND
+ 15519 19f. MOVER BREAKFALL
+ 15553 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15606 19h. MOVER CLEARANCE
+ 15688 19i. MOVER UNDER THE WATER
+ 15793 19j. MOVER CARRYING BY WEIGHT
+ 15862 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15935 19l. MOVER CROUCH SLIDE
+ 16028 19m. MOVER TURNING TO FACE
+ 16093 19n. MOVER FORCES
+ 16196 17d. PERCEPTION
+ 16261 19o. MOVER ROLLING ON
+ 16312 19p. MOVER SWING DIVE
+ 16345 19q. MOVER SIDLING AND SQUEEZING
+ 16495 19s. MOVER COVER
+ 16668 19t. MOVER BUMPING INTO PEOPLE
+ 16740 19u. MOVER STARTLED, AND LOOKING BACK
+ 16832 19v. MOVER KNEELING TO WORK
+ 16916 19w. READING AND EXAMINING
+ 16942 19x. MOVER GUARD
+ 17049 19y. MOVER SETTING DOWN
+ 17123 19z. MOVER A SEAT TO RIDE
+ 17322 19a. MOVER AIMING
+ 17455 19r. RISE INTO STRIDE
+ 17490 18. BULLETS
+ 17570 20. AUDIO
+ 17970 21b. BACKDROPS
+ 18127 21c. PROPS
+ 18264 21e. SHAPES
+ 18847 21g. SOLID SHAPES
+ 19016 21f. THE CORE LIBRARY
+ 19084 24. THINGS WORKED BY HAND
+ 19479 21. UI
+ 20047 21d. SHELL
+ 20787 22. GPU LIGHTING (WebGPU)
+ 21129 23. SESSIONS
+ 21577 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 21817 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22131 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 22743 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -7012,6 +7012,10 @@ Humanoid.prototype._offsets = function (S) {
  *                 It is given the whole state too, (v, s) =>, and null says not now; {} runs it from its start. A blow, an aim or a load does not put
  *                 a word aside: an entry that gives way to them says null itself
  *      instead    [word, ...]: words of the state passed over while a word's entry shows (today's stand-ins for it)
+ *      under      true: a pose of the whole body that what has a mask and a lower rank is laid over, posed from it, where it would
+ *                 otherwise take its place: a seat's (section 19z), so a seated body drinks, reads, points and nods, its legs the seat's.
+ *                 Or (s, keys) => true where what moves those joints may lie over it now (s: the state): a seat that holds a hand keeps
+ *                 it. One over it that it takes or gives back (it comes or goes) eases from where it was shown, as one begun anew does
  *      setup, at, safe, hold: for an action that moves the body along a way of its own (section 17b). With a pose, setup may change the
  *                 seconds of its beats, not their names
  *    The figure goes by the entry's own rank, fade and out for what a body does; the play's options are the body's.
@@ -7266,17 +7270,18 @@ Object.assign(Humanoid.prototype, {
     } }
     for (const N of S.slice()) if (N.e.instead && S.includes(N)) for (const k of N.e.instead) { const i = S.findIndex(M => M !== N && M.name === k && M.key.startsWith('word ')); if (i >= 0) S.splice(i, 1); }   // (a word another stands in for has no pose of its own to show)
     // by rank, the body's before a word's, each where no higher one moves a joint of its own
-    const X = []; for (let r = 3; r >= 0; r--) for (const N of S) if (N.rank === r && !X.some(x => meets(x.keys, N.keys))) X.push(N);
+    // (over a pose that lies under, under: a seat's, what has a mask and a lower rank shows as well, posed from it: N.over)
+    const X = [], over = (x, keys, r) => { const u = x.e.under; return !!u && !!keys && r < x.rank && (u === true || !!u(s, keys)); }; for (let r = 3; r >= 0; r--) for (const N of S) if (N.rank === r && !X.some(x => meets(x.keys, N.keys) && !over(x, N.keys, r))) { N.over = X.some(x => over(x, N.keys, r)); X.push(N); }
     for (const N of X.slice()) if (N.e.instead) { if (!S.copy) { s = Object.assign({}, s); S.copy = true; } for (const k of N.e.instead) delete s[k]; }
     // its own, by rank: each ends for what outranks it or is its equal, for a blow that wants its hand, for a hit, by its until
     for (const A of (this._acts || []).slice().sort((a, b) => rankOf(b.spec, b.o) - rankOf(a.spec, a.o))) {
       const M = maskOf(A.spec, A.side), r = rankOf(A.spec, A.o); if (!this._acts.includes(A)) continue;
-      if (X.some(N => N.rank >= r && (N.rank > 0 || !N.e.word) && meets(N.keys, M)) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
+      if (X.some(N => N.rank >= r && (N.rank > 0 || !N.e.word) && meets(N.keys, M) && !over(N, M, r)) || this._wants(s, M) || (r < 3 && (s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die')) || A._out({ move: Math.hypot(s.vx || 0, s.vy || 0) > 12, jump: !!s.air, crouch: !!s.crouch })) A.cancel();
       else if (dt > 0) A.update(dt);
       if (A.done) { const i = this._acts.indexOf(A); if (i >= 0) this._acts.splice(i, 1); this.action = this._acts[this._acts.length - 1] || null; continue; }
       if (A.spec.contacts) { if (!S.copy) { s = Object.assign({}, s); S.copy = true; } Object.assign(s, A._holds()); }
-      for (let i = X.length; i-- > 0;) if (meets(X[i].keys, M)) X.splice(i, 1);   // (it outranks those: they go on beneath, unseen)
-      X.push({ key: A, e: A.spec, name: A.name, beat: A.beat, u: A._bu, all: A.o.reverse ? 1 - A.u : A.u, side: A.side, fade: A.o.fade, out: A.o.out, keys: M });
+      const on = X.some(N => over(N, M, r)); for (let i = X.length; i-- > 0;) if (meets(X[i].keys, M) && !over(X[i], M, r)) X.splice(i, 1);   // (it outranks those: they go on beneath, unseen; a pose it lies over stays)
+      X.push({ key: A, e: A.spec, name: A.name, beat: A.beat, u: A._bu, all: A.o.reverse ? 1 - A.u : A.u, side: A.side, fade: A.o.fade, out: A.o.out, keys: M, rank: r, over: on });
     }
     this._slX = X; this._slN = S; return s;   // (_slN: all that the state names, shown or not: its events, section 11l)
   },
@@ -7290,18 +7295,27 @@ Object.assign(Humanoid.prototype, {
       for (const f of F.slice()) if (!n.keys || (f.keys && f.keys.every(k => n.keys.includes(k)))) F.splice(F.indexOf(f), 1);   // (it holds all that was seen of those whose joints it covers)
       F.push(Object.assign({}, was, { keys: n.keys, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out }));
     }
-    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.keys : F.flatMap(f => f.keys).filter(k => !N.keys || N.keys.includes(k)) }) : null }); a.N = N; a.all = N.all; }
+    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.keys : F.flatMap(f => f.keys).filter(k => !N.keys || N.keys.includes(k)) }) : null }); a.N = N; a.all = N.all;
+      if (a.over !== undefined && a.over !== !!N.over && was) { a.w = 0; a.slow = .18; a.from = Object.assign({}, was, { keys: N.keys }); }   // (what it lay over came or went, a seat sat on or left: it eases from where it was shown, at a seat's pace)
+      a.over = !!N.over; }
     this._slK = 0; if (!L.length && !F.length) { this._slP = null; return null; }
     const bare = copyJ(this.J), spin = this.spin; let k = 0; this._slS = spin; this._slD = this.downW || 0; this._slAll = {};   // (_slAll: how far each joint is moved, for the limbs' lengths)
-    for (const f of F.slice()) { f.w = f.out > 0 ? f.w - dt / f.out : 0; if (!(f.w > 0)) { F.splice(F.indexOf(f), 1); continue; } const w = easeW(f.w); this._lay(f, w); k = Math.max(k, w); }
-    for (const a of L) { const f = a.N.fade === undefined ? a.N.e.fade === undefined ? .06 : a.N.e.fade : a.N.fade; a.w = f > 0 ? Math.min(1, a.w + dt / f) : 1; if (a.w >= 1) a.from = null; if (a.from) { this._lay(a.from, 1); k = 1; } }
-    for (const a of L) {
+    const layF = f => { const w = easeW(f.w); this._lay(f, w); k = Math.max(k, w); }, from = a => { if (a.from) { this._lay(a.from, 1); k = 1; } };
+    const lay = (a, base) => {   // (an entry posed and laid: from the body's own joints, or, over a pose that lies under, from the joints as that has left them: base, N.over)
       const N = a.N, w = easeW(a.w), J = this.J, sp = this.spin, tl = this.mocapTilt, d = this.downW, fn = typeof N.e.pose === 'string' ? (Humanoid.poses || {})[N.e.pose] : N.e.pose;
       if (fn) {
-        this.J = copyJ(bare); this.spin = spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side, s: this._slSt });
+        this.J = copyJ(N.over ? base || J : bare); this.spin = N.over ? sp : spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side, s: this._slSt });
         const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
       }
       k = Math.max(k, w);
+    };
+    for (const f of F.slice()) { f.w = f.out > 0 ? f.w - dt / f.out : 0; if (!(f.w > 0)) F.splice(F.indexOf(f), 1); }
+    for (const a of L) { const f = Math.max(a.slow || 0, a.N.fade === undefined ? a.N.e.fade === undefined ? .06 : a.N.e.fade : a.N.fade); a.w = f > 0 ? Math.min(1, a.w + dt / f) : 1; if (a.w >= 1) a.from = a.slow = null; }
+    const U = L.filter(a => a.N.e.under);
+    if (!U.length) { F.forEach(layF); L.forEach(from); L.forEach(lay); }
+    else {   // (what lies under first, what of the whole body lets go under it; then what of a part lets go over it, a cut action's last picture, and what is over it)
+      F.filter(f => !f.keys).forEach(layF); for (const a of U) { from(a); lay(a); }
+      const base = copyJ(this.J); F.filter(f => f.keys).forEach(layF); for (const a of L) if (!a.N.e.under) { from(a); lay(a, base); }   // (posed from what lies under, not from what it eases from: sat down mid-drink, the drink goes down with the seat)
     }
     this._slK = k; this._slP = { J: copyJ(this.J), spin: this.spin, tilt: this.mocapTilt || null, down: this.downW };
     if (hung && this._turns) { const d = V3.sub(this.J.shC, bare.shC); this._turns.push(q => V3.add(q, d)); }   // (the cloth is turned for drawing after this: the shift goes last)
@@ -12479,7 +12493,7 @@ class Mover extends Body {
    *  over the body's own step: doing (section 11c), on the body's clock: one with a mask walks on under it, one of the whole body
    *  stands to it (walk: its share of the speed), and it ends when something takes the body (a hit, a ledge, the water), by its
    *  until, or as a whole body's feet leave the ground. Returns the E.Action; null when its may says no, when its moves leave that one out (section 11m), or, for one that goes on
-   *  over the step, when something has the body or what it is doing does not give way */
+   *  over the step, when something has the body or what it is doing does not give way, or on a seat when the seat could not show it (section 19z) */
   play(name, o = {}) {
     const e = typeof name === 'string' ? ACTIONS[name] : name; if (e && !e.at) return this._do(name, e, o); if (this.moves && HOOKS.has && !HOOKS.has(this, e === name ? Object.keys(ACTIONS).find(k => ACTIONS[k] === e) : name)) return null;   // (a move its moves leave out: section 11m)
     const A = new Action(name, Object.assign({ body: this }, o)); this._letGo(); return this.action = A;
@@ -12494,6 +12508,7 @@ class Mover extends Body {
   // that move none of its joints
   _do(name, e, o) {
     const M = maskOf(e, o.side === undefined ? e.side : o.side); if (this._busy() || (e.may && !e.may(this, o)) || !givesWay(this._doings, M, o.rank || e.rank)) return null;
+    if (this.seated && this.seating !== 'out' && this._seCant(M, e)) return null;   // (on a seat, what it can't show there: section 19z)
     const A = new Action(name, Object.assign({ body: this }, o)); this._letGo(M);
     A._ground = !M && this.onGround; A._k = placeIn(this._doings); this._doings.push(A); return this.doing = A;
   }
@@ -17149,11 +17164,24 @@ Object.assign(Mover.prototype, {
  *    level; 2 at the most); its hands' points; and rideX, rideY, rideTurn, the ride's speed (section 11i).
  *    E.ACTIONS.seat is the pose (section 11c), of the whole body: its hips on the seat, its thighs out before it and
  *    its shins down to where its feet rest, or a leg down each side, its hands in its lap.
+ *    ITS ARMS  the seat has its hips and its legs; what it plays with a mask goes on over the seat, posed from it (the
+ *    entry's under, section 11c): hero.play('drink'), 'eat', 'read', 'examine', 'give', 'point', 'shrug', 'no', a
+ *    game's own gesture, its trunk, arms and head as a standing body's would go from where they are on the seat. Where
+ *    the seat gives a hand (the reins, a wheel, the oars) that arm is the seat's: play answers null for what moves it, and
+ *    a nod goes on (with one hand given, the other is free); sat down with something of its own in that hand, it lets go
+ *    of it. play answers null too for what the seat would hide or that would take the seat away: of the whole body, under
+ *    the seat's own rank ('move'); with a mask, of that rank or over. Ranked as the figure ranks it, by the entry's own.
+ *    The rig's state says seatHold (1 the left, 2 the right, 3 both) for the hands the seat holds.
  *    In a section of its own: a copy whose game never calls sit can drop it.
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to take a seat: on its feet, nothing else has it, and its hands are empty
   _seFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  // what the seat would not show of an action played on it (mask M, entry e), ranked as the figure ranks a body's: of the whole body, one under the
+  // seat's own rank; with a mask, one of its rank or over (it would take the seat away), or one that moves a hand the seat holds
+  _seCant(M, e) { const r = rankOf(e), h = this._seHold(); return M ? r >= 2 || (h & 1 && (M.includes('handL') || M.includes('elbowL'))) || (h & 2 && (M.includes('handR') || M.includes('elbowR'))) : r < 2; },
+  // the hands the seat it is on holds (on the reins, a wheel, the oars): 1 the left, 2 the right, 3 both, 0 none
+  _seHold() { const H = this.seated && this.seated.hands; return H ? (H[0] ? 1 : 0) | (H[1] ? 2 : 0) : 0; },
   // where a seat is now: [x, y, the z of its top, the way a rider faces]
   _seAt(S) { const p = S.on ? E.pointOn(S.on, S.at) : S.at, on = S.on; return [p[0], p[1], p[2] || 0, (on ? Math.atan2(on.s, on.c) + Math.PI / 2 : 0) + (+S.facing || 0)]; },
   // how far on or off it is, 0 to 1 (1 on the step the time is up, whatever the sum of the steps lost in the adding)
@@ -17174,6 +17202,8 @@ Object.assign(Mover.prototype, {
     this.seatStick = [0, 0];
     this._seU = 0; this._seFrom = [this.x, this.y, this.z, this.facing]; this._seP = this._seV = this._seZ = null; this._seL = [0, 0, 0];
     this.vx = this.vy = this.vz = 0; this.crouch = this.sprinting = this.crawling = false; this.sprintK = 0;
+    for (const A of this._doings.slice()) if (this._seCant(maskOf(A.spec, A.side), A.spec)) { const i = this._doings.indexOf(A); if (i >= 0) this._doings.splice(i, 1); if (!A.done) A.cancel(); }   // (what the seat would hide it lets go of: a book, where the reins want its hands)
+    this.doing = this._doings[this._doings.length - 1] || null;
     return true;
   },
   // stand's own: true when it is getting off
@@ -17244,7 +17274,7 @@ Object.assign(Mover.prototype, {
   _seRig(extra) {
     const S = this.seated, s = { air: false, crouch: false, sprint: false, vx: 0, vy: 0, vz: 0 }, L = this._seL || [0, 0, 0];
     if (this.seating === 'out') return s;
-    s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = true;
+    s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = true; if (this._seHold()) s.seatHold = this._seHold();
     if (Math.abs(L[0]) > .004) s.seatLean = L[0]; if (Math.abs(L[1]) > .004) s.seatBank = L[1]; if (Math.abs(L[2]) > .02) s.seatGive = L[2];
     if (!this.seating && S.hands && HOOKS.holds) Object.assign(s, HOOKS.holds(extra, this._sePt(S, S.hands[0]), this._sePt(S, S.hands[1])));
     return s;
@@ -17263,6 +17293,7 @@ E.seat = S => {
 // trunk up, leant as the ride throws it (seatLean: forward; seatBank: toward its right) and shorter or longer as the
 // seat is over or under where it rides (seatGive), its hands in its lap
 ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: .16, word: v => (+v > 0 ? {} : null),
+  under: (s, keys) => !(((s.seatHold | 0) & 1 && (keys.includes('handL') || keys.includes('elbowL'))) || ((s.seatHold | 0) & 2 && (keys.includes('handR') || keys.includes('elbowR')))),   // (what has a mask goes over it, but for a hand the seat holds: seatHold)
   pose(J, w, rig, A) {
     if (!J.hipC || !J.shC || !J.shL || !J.shR || !J.handL || !J.footL) return;
     const o = rig.o, s = A.s || {}, sz = o.size || 1, h = Math.max(.5, +s.seat || 7) / sz, L1 = o.legUpper, L2 = o.legLower, T = {}, ride = !!s.astride;
