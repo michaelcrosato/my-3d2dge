@@ -196,6 +196,9 @@ console.log('11. standing at a counter');
     for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(A); for (let i = 0; i < 240; i++) m.update(DT, map, {}); m.workAt(B); for (let i = 0; i < 240; i++) m.update(DT, map, {});
     const gap = Math.hypot(m.x - Math.max(B.x - B.hx, Math.min(m.x, B.x + B.hx)), m.y - Math.max(B.y - B.hy, Math.min(m.y, B.y + B.hy))) - 5;
     check('from one counter to the next: it walks up to the new one\'s face', m.working === B && gap < 1.5, `${f1(gap)} off its face`); }
+  { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2 }, [200, 230]); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c, { hold: true }); for (let i = 0; i < 6; i++) m.update(DT, map, {});
+    let up = 0; m.update(DT, map, { jumpPressed: true, jumpHeld: true }); for (let i = 0; i < 60; i++) { m.update(DT, map, {}); up = Math.max(up, m.vz || 0, m.z - (m.groundZ || 0)); }
+    check('held, a jump pressed on the walk up to it neither jumps nor ends the work', up < .01 && m.working === c, `up ${f2(up)}, working ${!!m.working}`); }
   { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2 }, [212, 224]), rig = new E.Humanoid({ seed: 3 }); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c); let hy = Infinity;
     for (let i = 0; i < 240; i++) { m.update(DT, map, {}); const s = m.rigState({ frame: true }); rig.update(DT, s); if (i > 180) hy = Math.min(hy, Math.min(rig.hand('L')[1], rig.hand('R')[1])); }
     check('a step or two off, it walks up to the counter\'s face first, and its hands are on the top', m.y - 5 - (c.y + c.hy) < 1.5 && hy < c.y + c.hy, `its edge ${f1(m.y - 5 - (c.y + c.hy))} off the face, the hands ${f1(c.y + c.hy - hy)} over it`); }

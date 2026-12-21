@@ -2720,7 +2720,8 @@ Object.assign(GROUNDS.cottage, {
       else { const g = w.to || [q.x, q.y], gx = g[0] - mover.x, gy = g[1] - mover.y, e = Math.hypot(gx, gy) || 1; mover.vx = gx / e * 55; mover.vy = gy / e * 55; } }   // (to: a spot of its own to stand at, the curtains' middle)
     kitchenStep(dt, I);                                                   // (the chest, the cupboard and the shelf: before his body, as the door)
     for (const F of [cs.curtains, cs.blind, cs.candle, cs.hearth]) { if (F.user && F.user !== mover) F.user = null; F.update(dt, [mover]); if (F.worked) sfx(F === cs.hearth && F.to > .5 ? 'whoosh' : 'select'); }   // (the bedroom's windows, the candle, the hearth)
-    if (mover.working === cs.counter && Math.floor(mover.worked / .45) !== cs.push) { cs.push = Math.floor(mover.worked / .45); if (mover.worked > 0) sfx('step'); } if (mover.workDone && cs.dough < 1) { cs.dough = 1; say(W('say.kneaded')); sfx('pickup'); }   // (C1: each push of the dough heard, twice a turn of his hands; kneaded)
+    if (mover.working === cs.counter && Math.floor(mover.worked / .45) !== cs.push) { cs.push = Math.floor(mover.worked / .45); if (mover.worked > 0) sfx('step'); } if (mover.working === cs.counter) cs.atCtr = true; else if (!mover.workDone) cs.atCtr = false;   // (the counter's own work: a knee's in the house is not the dough's)
+    if (mover.workDone && cs.atCtr && cs.dough < 1) { cs.atCtr = false; cs.dough = 1; say(W('say.kneaded')); sfx('pickup'); }   // (C1: each push of the dough heard, twice a turn of his hands; kneaded)
     cs.door.update(dt, [mover]);                                          // (before his body: a hand or a shoulder is on it)
     if (cs.door.worked) sfx('bump'); if (cs.door.barged) { say(W('say.burst')); sfx('crack'); game.shake(2); }
     for (const g of cs.gear) { if (g.heldBy) continue; g.update(dt, map); if (g.crashed) sfx(g.carry === 'arms' ? 'thud' : 'bump'); }

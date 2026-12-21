@@ -11755,7 +11755,7 @@ class Mover extends Body {
     if (this.sidle && this._sqStep && map && this._sqStep(dt, map, mx, my, jumpPressed)) return this;   // (sidling along a narrow shelf, squeezing through a gap: section 19q)
     if (this.cover && this._cvStep && map && this._cvStep(dt, map, mx, my, jumpPressed, sprint)) return this;   // (its back to a wall in cover, peeking past it: section 19s)
     if ((this.kneeling || this.working) && this._kwStep && this._kwStep(dt, map, mx, my, jumpPressed)) return this;   // (on a knee, or at a counter, its hands at work: section 19v)
-    if (this._kwGo2) { mx = this._kwGo2[0]; my = this._kwGo2[1]; sprint = jumpPressed = crouchPressed = false; spK = 0; this._kwGo2 = null; }   // (stepping up to a counter's face first: section 19v)
+    if (this._kwGo2) { mx = this._kwGo2[0]; my = this._kwGo2[1]; sprint = jumpPressed = crouchPressed = false; spK = 0; this._jb = 0; this._kwGo2 = null; }   // (stepping up to a counter's face first: section 19v)
     if (this.facingTo && this._ftStep) this._ftStep(dt, mx, my);   // (turning to face a thing from where it stands: section 19m)
     if ((this.crouchSlide || this.hipSliding) && this._csStep && map && this._csStep(dt, map, mx, my)) return this;   // (a crouch at a sprint: down on a hip, feet first: section 19l)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
