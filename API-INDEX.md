@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 993 Platformer; E.Platformer: hero
 - 1109 Body; E.Body: body
 - 1133 17c. Mover; E.Mover: mover
-- 1448 17d. Perception; E.Suspicion: suspicion
-- 1465 19z. Mover a seat to ride
-- 1469 Bullets; E.Bullets: shots
-- 1489 Audio; game.audio
-- 1523 Backdrops; E.Backdrop: backdrop
-- 1531 21c. Props
-- 1536 21e. Shapes
-- 1548 21g. Solid shapes
-- 1552 Things worked by hand; E.Fixture: fixture
-- 1581 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1687 21d. Shell; E.Shell: shell
-- 1716 Gpu lighting (webgpu); game.gpu
-- 1737 Sessions
-- 1747 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1782 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1788 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1797 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1450 17d. Perception; E.Suspicion: suspicion
+- 1467 19z. Mover a seat to ride
+- 1471 Bullets; E.Bullets: shots
+- 1491 Audio; game.audio
+- 1525 Backdrops; E.Backdrop: backdrop
+- 1533 21c. Props
+- 1538 21e. Shapes
+- 1550 21g. Solid shapes
+- 1554 Things worked by hand; E.Fixture: fixture
+- 1583 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1689 21d. Shell; E.Shell: shell
+- 1718 Gpu lighting (webgpu); game.gpu
+- 1739 Sessions
+- 1749 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1784 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1790 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1799 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1173,6 +1173,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.twirling`: true while it twirls, 'jump' in a spin jump (section 17l)
 - `mover.unsheathe()`: draw its blade on the move: sheathed is false the moment its hand has the hilt (section 19k). Returns the action; null when the blade is in its hand already, something has the body, or its right hand is full
 - `mover.update(dt, map, ctl = {}, view)`: one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed, jump: the jump button held, read with cut (section 17r); left out, it is held }
+- `mover.workAt(thing, o)`: work standing at a thing (section 19v's STANDING): a counter, a stove, a workbench, a sink, a desk. As kneelAt, on its feet: it stops, squares up to it and its hands work at its height. o: { time, hold, height: of its top over its feet (left out: the thing's top, else 14) }. working is the thing; worked and workDone as kneeling's. null stops it. Returns true when it began, or stopped
 - `mover.accel = 700`, `mover.airAccel = 260`: how fast it gets there
 - `mover.acrobatics = false`: the jumps a run strings together (true: all of them; { dive: false } leaves one out: section 17e)
 - `mover.action = null`: the E.Action that moves it, or null
@@ -1263,7 +1264,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.wadeDepth = 4.5`: how deep it stands there, world units (4.5: to the knee)
 - `mover.wading = 0`: how far in it is now, 0..1 (section 17q)
 - `mover.wall = null`: the face it holds on to (map.wall's), or null
-- `mover.workDone = false`: and a knee it works on; workDone lasted until this step: section 19v
+- `mover.workDone = false`: and a knee it works on, or a counter; workDone lasted until this step: section 19v
 - `mover.aim`: the ground views' body aims on the move: a bow drawn, or a throw cocked, as it steps aside, back and in (section 19a)
 - `mover.aimAt`: hero.aimAt = game.aimAngle(hero) ?? hero.lock (section 19a)
 - `mover.aimButton`: aimButton names another (section 19a)
@@ -1444,6 +1445,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.windGive`: a faster one carries it at windGive (.3) of what is over (section 19n)
 - `mover.windHold`: On its feet a wind slower than windHold (60 (section 19n)
 - `mover.workTurn`: a turn is workTurn, .9 s) and lookAt: down at its hands (a game's own lookAt wins) (section 19v)
+- `mover.working`: working is the thing (kneeling stays null), worked and workDone the same, and it crouches not (section 19v)
 
 ## 17d. Perception
 
