@@ -335,3 +335,12 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   the engine's wave where it held a pose of its own, and has the other three. Station: the yard's wheel of gestures
   (`#playground/yard/<hero>/new/gestures`, hold the third slot). Checks: `tools/moves/gestures.mjs` (section 10), part 21,
   and part 27.
+- **D2, a knock**: [pull request 503](https://github.com/michaelcrosato/my-3d2dge/pull/503). No switch:
+  `hero.rap(door, { raps, side, on })`, an action that has the body (`rap`, section 17b): his fist to the face of the door
+  he stands at, two or three raps (the hand on it at each and off it between), and a step back to wait; its moments
+  `rap1`, `rap2`, `rap3` and `back` are for the game's sounds and its answer. A point of the world in place of a door
+  raps there. Decided: a knock has the body (he stands to it), so a hit ends it; at a door he is not before, `rap` is
+  null. Station: the cottage's front door from the garden, shut: the use key knocks first, nobody comes, and the key
+  then opens it (`#playground/yard/<hero>/new/knock`). Checks: `tools/moves/mover-rap.mjs`, and part 27.
+- Paying at a stall, the plan's line under D: a give and a take (section 11h's hand to hand) and its manual's line;
+  no move of its own.
