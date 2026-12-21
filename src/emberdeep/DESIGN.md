@@ -1273,7 +1273,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
 - **In town, by walking up**: the vendors, the smith, the mystic, the stash, the waystone (any depth reached, in fives); the Lantern Quarter's two houses, east of the square (ENTER at the door;
   inside, Leave, or walk out). In the Hall of the Road each exhibit's panel (View: PLAY, its links) and Wren (Talk: the road's story); past five on the road, the annex (Enter at its arch).
   In the Workshop each station's panel (View), and the Notice Board's inbox (Read: the notes to check, Copy a note).
-- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`; `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#check` (the Notice Board's inbox), `#at/<key>` (an exhibit, a station,
+- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`, `?memory=off` (frames drawn by the browser's canvases, as before the engine drew them in memory: the same picture, slower); `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#check` (the Notice Board's inbox), `#at/<key>` (an exhibit, a station,
   a folded kit or a note, its panel open: `#at/line/emberwell`, `#at/check/<slug>`), `#<page id>` (a page's way home:
   before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#board` and `#board/<slug>` the inbox and a note, `#wing/road` the museum,
   the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/side`, `#playground/yard/<hero>/<game or new>[/<station>]`, `#playground/side/<hero>[/<station>]`),
@@ -1300,6 +1300,8 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
     in any view (`V` cycles iso / three-quarter / top-down / brawler; Settings' VIEW row picks one), and at any zoom.
   - They must combine with anything else.
 - **Performance:** 100-200 monsters in a level; keep per-frame work small and cull off-screen drawing with `r.visible`.
+  Every map is made with `chunks: true`, so a level's first picture waits for the floor on the screen and not for all of it; a floor that changes in play is repainted a cell at a time (`BST_repaint`, `33-beasts.js`).
+  `node tools/bench.mjs` measures a frame in six places, the way into a depth and the start, and `--against <a page from before>` sets two builds side by side.
 - **No external files and no network.** Keep the house style: dense, commented code like the rest of the repo, no TypeScript.
 
 ## Testing (every module MUST be tested before you report done)

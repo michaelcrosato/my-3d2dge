@@ -893,7 +893,7 @@ class Mem2D {
   _bind(cv, stay) { const w = this._w || +cv.width, h = this._h || +cv.height; this.canvas = cv; cv._mem = this; Object.setPrototypeOf(cv, _memClass()); this._g = null; this._stay = stay; this._size(w, h); }
   // a new size: clear, everything set as at first
   _size(w, h) {
-    w = this._w = Math.max(0, w | 0); h = this._h = Math.max(0, h | 0); const S = _memClass().sizes; S.w.set.call(this.canvas, w); S.h.set.call(this.canvas, h);
+    w = this._w = Math.max(0, w | 0); h = this._h = Math.max(0, h | 0); const S = _memClass()._sizes; S.w.set.call(this.canvas, w); S.h.set.call(this.canvas, h);
     this._pix = this._stay ? null : new Int32Array(w * h); this._im = null; this._out = this._stay; this._v++; this._shown = this._v; this._stack.length = 0;
     this._fs = _INK0; this._fo = null; this._ga = 1; this._op = 0; this._on = 'source-over'; this._sm = this._sm || false; this._no = 0; this._pn = 0; this._pr = null;
     this._x0 = this._y0 = 0; this._x1 = w; this._y1 = h; this._tf = false; this._sx = this._sy = 1; this._tx = this._ty = 0;
@@ -1081,7 +1081,7 @@ let _MEMC = null;
 const _memClass = () => {
   if (_MEMC) return _MEMC;
   const CP = HTMLCanvasElement.prototype, GP = CanvasRenderingContext2D.prototype, M = Mem2D.prototype, at = k => Object.getOwnPropertyDescriptor(CP, k);
-  _MEMC = Object.create(CP, { sizes: { value: { w: at('width'), h: at('height') } },
+  _MEMC = Object.create(CP, { _sizes: { value: { w: at('width'), h: at('height') } },
     width: { get() { return this._mem._w; }, set(v) { this._mem._size(v, this._mem._h); }, configurable: true }, height: { get() { return this._mem._h; }, set(v) { this._mem._size(this._mem._w, v); }, configurable: true },
     getContext: { value(t, o) { return t === '2d' ? this._mem : CP.getContext.call(this, t, o); }, configurable: true, writable: true } });
   const path = ['moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'bezierCurveTo', 'quadraticCurveTo', 'roundRect', 'closePath'], draws = ['fill', 'stroke', 'strokeRect', 'fillText', 'strokeText', 'drawFocusIfNeeded'];
@@ -4357,7 +4357,7 @@ E.diagnose = (game = E.current) => {
     browser: N.userAgent ? uaName(N.userAgent) : 'none (Node)',
     device: [N.hardwareConcurrency && N.hardwareConcurrency + ' cores', N.deviceMemory && N.deviceMemory + ' GB', mm('(pointer: coarse)') ? 'touch' : W ? 'mouse' : ''].filter(Boolean).join(' · ') || 'unknown',
     screen: W ? W.innerWidth + 'x' + W.innerHeight + ' @' + Math.round((W.devicePixelRatio || 1) * 100) / 100 + 'x' + (g && g.fullscreen && g.fullscreen.on ? ' · full screen' : '') : 'none',
-    canvas: !g ? 'no game yet' : g.headless ? 'none (headless)' : sc._sctx ? sc.W + 'x' + sc.H + ' at ' + Math.round(sc.S * 100) / 100 + 'x (' + sc.scale + ')' : 'FAILED: no 2D drawing on this canvas',
+    canvas: !g ? 'no game yet' : g.headless ? 'none (headless)' : sc._sctx ? sc.W + 'x' + sc.H + ' at ' + Math.round(sc.S * 100) / 100 + 'x (' + sc.scale + ')' + (sc.memory ? ', drawn in memory' : ', drawn by the browser') : 'FAILED: no 2D drawing on this canvas',
     gpu: G ? 'WebGPU lighting ' + G.status() + (G.failed ? ': ' + G.failed : '') : N.gpu ? 'WebGPU available, not used' : 'canvas only (no WebGPU)',
     sound: !A ? 'no game yet' : A.failed ? 'off: ' + A.failed : A.ready ? 'on' : 'waits for a tap or key',
     storage,

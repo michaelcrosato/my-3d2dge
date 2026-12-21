@@ -54,7 +54,7 @@ const INPUT = {
   camView: ['KeyV'], camIn: ['Equal', 'NumpadAdd'], camOut: ['Minus', 'NumpadSubtract'], camLeft: ['BracketLeft'], camRight: ['BracketRight'], camReset: ['Digit0'], mute: ['KeyM'], hud: ['KeyH']
 };
 const SLOT_ACTS = ['s0', 's1', 's2', 's3', 's4', 's5'];
-const game = new E.Game(Object.assign({ canvas, menu: false, corner: false, fullscreen: 'button', view: qs.get('view') || 'iso', bg: '#05040a', input: INPUT }, BASE));
+const game = new E.Game(Object.assign({ canvas, menu: false, corner: false, fullscreen: 'button', view: qs.get('view') || 'iso', bg: '#05040a', input: INPUT, memory: qs.get('memory') !== 'off' }, BASE));   // (?memory=off: every frame drawn by the browser's canvases, to set beside the engine's own way: section 4b)
 /* the 52in1 round (98-hub.js; engine/modules/hub.js, E.Hub): joined at load, before the boot, so the hello leaves at once and
    the hub's input lock (before GO, after the end) runs ahead of every 'input' hook below; after this copy's result 98-hub.js
    drops only the presses that act in the world (no lockAfterResult: the sound, the camera and a panel's Esc stay); outside a

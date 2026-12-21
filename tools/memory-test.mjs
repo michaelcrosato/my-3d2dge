@@ -7,11 +7,14 @@
 //               r.actor, props, shapes, sprites, shadows, glows, particles, a tile map's floor and walls, the canvas lighting, in every
 //               view, split, zoomed, dithered, over a clear background; the same picture but for rounding
 //   3. ways out GPU lighting on and off again, a picture from another site (the frame is the browser's from there on, and drawn), memory: false
+//   4. game    Emberdeep itself, the built page (node tools/build.mjs) beside itself at ?memory=off: the title, the town, four depths, the Proving
+//               Grounds and a split screen, played the same by the autopilot, the same pictures (skipped where the page is not built)
 // Rounding: a browser's blends round as its graphics card or its processor does, so two of them differ by a step or two as well; and Firefox and
 // WebKit have ways of their own with a part of a pixel, a few pixels of a frame.
-// Usage: node tools/memory-test.mjs [--seeds 400] [--only calls,frames,ways]   (no build; exit code 1 on failure; BROWSER=firefox | webkit, where Playwright has it)
-import { readFileSync } from 'node:fs';
+// Usage: node tools/memory-test.mjs [--seeds 400] [--only calls,frames,ways,game]   (the first three need no build; exit code 1 on failure; BROWSER=firefox | webkit, where Playwright has it)
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import * as PW from 'playwright';
 import { chromium } from './browser.mjs';
 import { root, CORE } from './engine-lib.mjs';
@@ -157,6 +160,29 @@ if (does('ways')) {
   check('a picture from another site is drawn, what follows it too, and the frames are the browser\'s from then on', !r.shut[0] && r.shut[1] && r.shut[2] === 0, JSON.stringify(r.shut));
   check('memory: false: a frame on the browser\'s own context', !r.off[0] && r.off[1] === 100 && r.off[2], JSON.stringify(r.off));
   check('no errors', !errors.length && !r.errors.length, [...errors, ...r.errors].slice(0, 3).join(' | ')); await page.close();
+}
+
+/* ---------- 4. the game ---------- */
+const GAME = join(root, 'examples/emberdeep.html');
+if (does('game') && !existsSync(GAME)) console.log('  (examples/emberdeep.html is not built: the game is left out)');
+else if (does('game')) {
+  const scene = async ([hash, frames, o = {}]) => {   // the same frames of a place, both ways, in two pages
+    const shots = await Promise.all(['', '&memory=off'].map(async q => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+      await page.addInitScript(() => { window.AudioContext = window.webkitAudioContext = undefined; let r = 5; Math.random = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+        let vt = 1000; Object.defineProperty(performance, 'now', { value: () => vt, configurable: true }); Date.now = () => 1.7e12 + vt; window.requestAnimationFrame = f => { const g = window.My3D2dge && My3D2dge.current; if (g && g._booting) setTimeout(() => f(vt), 0); return 0; }; window.__tick = () => { vt += 1000 / 60; __ed.game.advance(1 / 60, { draw: true }); }; });
+      await page.goto(pathToFileURL(GAME).href + '?test=memory' + q + (hash ? '#' + hash : '')); await page.waitForFunction(() => window.__ed, null, { timeout: 30000 }); await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => 1));
+      const r = await page.evaluate(async ([hash, frames, o]) => {
+        const X = __ed, out = []; X.OPT.autoQuality = false; for (const h of X.ED.heroes) if (h) { h.maxHp *= 50; h.hp = h.maxHp; } if (o.split) { for (let k = 1; k < o.split; k++) X.party.add({ character: ['codex', 'dan', 'wanderer'][k - 1] }); X.party.split(true); } if (hash === 'proving') { X.PROVE.wave = 7; X.PROVE.next = .1; } if (/^depth|proving/.test(hash)) X.bot(true); if (o.menu) X.UI.toggle ? X.UI.toggle(o.menu) : 0;
+        for (let i = 1; i <= frames; i++) { for (const h of X.ED.heroes) if (h) h.hp = h.maxHp; if (hash === 'town') X.game.input.hold('move', [Math.cos(i / 40), Math.sin(i / 40)]); __tick(); if (i % (frames / 3) === 0) { const s = X.game.screen.buf, d = s.getContext('2d').getImageData(0, 0, s.width, s.height).data; let t = ''; for (let k = 0; k < d.length; k += 32768) t += String.fromCharCode.apply(null, d.subarray(k, k + 32768)); out.push(btoa(t)); await new Promise(f => setTimeout(f, 0)); } }
+        return { out, memory: X.game.screen.memory, at: X.ED.hero ? [X.ED.hero.x, X.ED.hero.y] : [], errors: X.game.errors.map(e => e.where + ': ' + e.message) };
+      }, [hash, frames, o]); await ctx.close(); return { ...r, errors: [...errors, ...r.errors] };
+    }));
+    let most = 0, off = 0; const [a, b] = shots; a.out.forEach((x, k) => { const p = Buffer.from(x, 'base64'), q = Buffer.from(b.out[k], 'base64'); let n = 0; for (let i = 0; i < p.length; i += 4) { const d = Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])); if (d > 3) n++; if (d > most) most = d; } off = Math.max(off, n / (p.length / 4)); });
+    check(`Emberdeep, ${o.name || hash || 'the title'}: ${a.out.length} pictures over ${frames} frames, the same both ways (more than three steps of 255 apart: ${(off * 100).toFixed(3)}% of the pixels at most; the furthest ${most})`, a.memory && !b.memory && a.out.length === 3 && off < .003 && JSON.stringify(a.at) === JSON.stringify(b.at) && !a.errors.length && !b.errors.length, [...a.errors, ...b.errors].slice(0, 2).join(' | ') + (JSON.stringify(a.at) === JSON.stringify(b.at) ? '' : ' the hero ends elsewhere: ' + a.at + ' and ' + b.at));
+  };
+  const PLACES = [['', 60], ['town', 90], ['depth-1', 90], ['depth-5', 90], ['depth-9', 90], ['depth-14', 90], ['proving', 150], ['depth-5', 60, { split: 2, name: 'depth-5 on a split screen' }]];
+  for (let i = 0; i < PLACES.length; i += 4) await Promise.all(PLACES.slice(i, i + 4).map(scene));
 }
 await browser.close();
 console.log(bad.length ? `\nFAILED: ${bad.length} check(s)\n  ` + bad.join('\n  ') : '\nok: a frame in memory is the browser\'s');
