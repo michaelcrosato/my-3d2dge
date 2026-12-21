@@ -10,7 +10,8 @@
 //   5. from the other side: he lies down from there and gets up there
 //   6. the same run twice
 //   7. as the review found them: hit while lying, thrown from beside the bed; asked from the side against a wall, he goes round to
-//      the other; not with a thing in his hands; seated while he turns onto it, never upright on it; a low bed's edge holds still
+//      the other; not with a thing in his hands, nor one taken lying there; seated while he turns onto it, never upright on it, and
+//      no pop as his feet go up onto it; a low bed's edge holds still
 // Usage: node tools/moves/mover-bed.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -73,6 +74,14 @@ console.log('7. as the review found them');
   const map2 = new E.TileMap({ rows: Array(30).fill('.'.repeat(40)) }), mat = map2.solid('btMat', 200, 200, 0, { facing: PI / 2 }), s2 = E.seat({ on: mat, at: [0, 1, 8], legs: 7, lie: true, reach: 30 }), b2 = new E.Mover({ x: 222, y: 214, r: 5, facing: PI });
   for (let i = 0; i < 10; i++) b2.update(DT, map2, {}); b2.sit(s2); let jump = 0, lx0 = null; for (let i = 0; i < 500; i++) { b2.update(DT, map2, {}); if (b2.seating === 'lie' || b2.seating === 'rise') { const lx2 = (b2.x - 200); if (lx0 !== null) jump = Math.max(jump, Math.abs(lx2 - lx0)); lx0 = lx2; } if (i === 300) b2.stand(); }
   check('on a low bed (a mattress), the edge holds still as he lies down and gets up', jump < .5, `${f2(jump)} in a step at the most`);
+}
+
+{
+  const S = room(); S.m.sit(S.seat); let jump = 0, last = null; for (let i = 0; i < 400; i++) { S.step(); const h = S.rig.J.head && S.rig.J.head[2] + S.m.z; if (last !== null && S.m.seating) jump = Math.max(jump, Math.abs(h - last)); last = h; }
+  S.m.stand(); last = null; for (let i = 0; i < 300; i++) { S.step(); const h = S.rig.J.head && S.rig.J.head[2] + S.m.z; if (last !== null && S.m.seating) jump = Math.max(jump, Math.abs(h - last)); last = h; }
+  check('lying down and getting up, the figure\'s head moves smoothly: no pop as the feet go up onto the bed', jump < 1.5, `${f2(jump)} in a step at the most`);
+  const T = room(); T.m.grab = true; T.m.sit(T.seat); T.step(400); const jug = Object.assign(new E.Body({ x: T.m.x + 6, y: T.m.y, z: 7.5, r: 3, gravity: 0 }), { h: 8, carry: 'hand' });
+  check('lying there, his hands take nothing', !T.m.take(jug) && !T.m.holding);
 }
 
 console.log('6. the same run twice');

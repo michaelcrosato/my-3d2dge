@@ -12256,7 +12256,7 @@ Object.assign(Mover.prototype, {
   },
   // take: see mover.take
   _gbTake(thing, reach) {
-    if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging) return false;
+    if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging || (this.seated && this.seated.lie)) return false;   // (lying on a bed, or lying down or getting up: its hands take nothing)
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 10 : thing.h, tz = thing.z || 0, d = Math.hypot(thing.x - this.x, thing.y - this.y);
     if (d - this.r - tr > reach || tz > this.z + this.h + 4 || tz + th < this.z - HEIGHTS.step) return false;
     this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false; if (thing.riding) thing.riding = null;   // (what it stood on carries it no more: set down again on a raft, it would be moved by all the raft has gone since)
@@ -16542,7 +16542,7 @@ Object.assign(Mover.prototype, {
     }
     if (this.seating === 'lie' || this.seating === 'rise') {   // (a bed: from sitting on its edge it lies down along its top, its legs up and round first and then onto its back; or up again the same way: the get-up's lie and sit)
       const lie = this.seating === 'lie', u = this._seU = this._seUp(this._seU + dt / Math.max(.02, (this.seatLie === undefined ? .9 : +this.seatLie) * (this._mk || 1))), k = lie ? u : 1 - u, a = sm(clamp(k / .45, 0, 1)), E0 = this._seEdge(S), L0 = this._seAt0(S), legs = S.legs === undefined ? 7 : +S.legs;
-      this.x = lerp(E0[0], L0[0], a); this.y = lerp(E0[1], L0[1], a); this.z = k < .45 ? E0[2] - legs : L0[2]; this.facing = lerpAng(E0[3], L0[3], a);   // (seated, it turns along it and its hips go in over it; then, sat up along it, down onto its back)
+      this.x = lerp(E0[0], L0[0], a); this.y = lerp(E0[1], L0[1], a); this.z = lerp(E0[2] - legs, L0[2], sm(clamp((k - .45) / .18, 0, 1))); this.facing = lerpAng(E0[3], L0[3], a);   // (its feet up onto the bed as the figure goes from the seat's pose to sitting up along it: the figure's own blend, .16 s, so its hips stay on the top)
       /** _seDn: how far down it lies on a bed (the figure's down: .45 sat up along it, 1 on its back; 0 while it still sits, turning onto it) */
       this._seDn = k < .45 ? 0 : .45 + .55 * sm((k - .45) / .55);
       if (u >= 1) { this.seating = null; if (!lie) { this._seLain = false; this._seDn = 0; this._seOut(); } }   // (up on its edge: and off it with a step forward, where there is room)
