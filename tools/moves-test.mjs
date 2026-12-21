@@ -4,7 +4,7 @@
 //   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-aim, mover-air, mover-analog, mover-bonk,
 //     mover-brace, mover-bump, mover-carry, mover-clearance, mover-climb, mover-cover, mover-crouchslide, mover-doors, mover-edge,
 //     mover-faceto, mover-forces, mover-grab, mover-grip, mover-guard, mover-hot, mover-jump, mover-kneel, mover-knock,
-//     mover-land, mover-ledge, mover-lively, mover-operate, mover-roll, mover-seat, mover-setdown, mover-sheathe,
+//     mover-land, mover-ledge, mover-lively, mover-operate, mover-roll, mover-seat, mover-seat-arms, mover-setdown, mover-sheathe,
 //     mover-sidle, mover-slide, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, pole, rail, shove,
 //     swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
