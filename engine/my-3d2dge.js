@@ -11578,7 +11578,7 @@ class Mover extends Body {
   /** lean on a thing until it moves (section 19v's LEANING): its forearms on a counter's or a rail's top, or (o.wall) a shoulder against a wall. o: { wall,
    *  height: the top's over its feet (the thing's top, else 14), hold }. leaning is the thing; null, or the stick, stops it. Returns true when it began, or stopped */
   leanOn(thing, o = {}) {
-    if (thing && !o.wall && !(this.leaning === thing)) { const top = o.height > 0 ? +o.height : thing.top !== undefined ? +thing.top - this.z : 14 * (this._su || 1); if (top > this.h * .8 || top < this.h * .3) return false; }   // (a top over its chest, or under its knees, is none to lean on)
+    if (thing && !o.wall && !(this.leaning === thing)) { const top = o.height > 0 ? +o.height : thing.top !== undefined ? +thing.top - this.z : 14 * (this._su || 1); if (top > this.h * .6 || top < this.h * .3) return false; }   // (a top over its middle, as high as the bent trunk brings its elbows down to, or under its knees, is none to lean on)
     return this._kwGo ? this._kwGo(thing, Object.assign({}, o, { stand: true, lean: o.wall ? 'wall' : 'top' })) : false;
   }
   /** get onto a seat and ride it (section 19z): a cart's, a boat's, a horse's, a bench's. seat: { at: [x, y, z], the middle of
@@ -12360,7 +12360,7 @@ Object.assign(Mover.prototype, {
     this.panting = !!this._lvW && free && g && sp < this.walk * .6 && !this.crouch && !this.pushing && !this.teetering && this._lvOn('tired');
     /** idle: seconds it has stood with nothing asked of it; fidget: what it does to pass them ('glance', 'stretch',
      *  'tap', then 'sit' and 'doze' where there is room), or null (section 17g: lively) */
-    this.idle = rest && !this.doing && !this.working && !this.teetering && !this.panting && !this._lvB && !this._jb ? (this.idle || 0) + dt : 0;   // (at work standing it is not idle: no fidget)
+    this.idle = rest && !this.doing && !this.working && !this.leaning && !this.teetering && !this.panting && !this._lvB && !this._jb ? (this.idle || 0) + dt : 0;   // (at work standing it is not idle: no fidget)
     const t = this.idle - (this.fidgetWait === undefined ? 4 : this.fidgetWait); let fd = null;
     if (this.idle > 0 && t >= 0 && this._lvOn('fidget')) {
       const f = this.facing, ax = this.x + Math.cos(f) * (this.r + 7), ay = this.y + Math.sin(f) * (this.r + 7);
@@ -15659,7 +15659,7 @@ ACTIONS.peekUp = { beats: [['up', 1]], stay: true, fade: .12, out: .18, word: v 
 Object.assign(Mover.prototype, {
   // bump's own (the class's bump calls it): true on the step it first touches the thing
   _bpGo(T, o) {
-    if (!T || T === this || this.working || T.heldBy === this || this.holding === T || this.heldBy === T || !this.onGround || this.action || this.stun > 0 || this.downed || this.swimming || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging || this.heldBy || this.inHazard || this.bonking || this.sidling || this.squeezing || this.inCover || this.kneeling) return false;
+    if (!T || T === this || this.working || this.leaning || T.heldBy === this || this.holding === T || this.heldBy === T || !this.onGround || this.action || this.stun > 0 || this.downed || this.swimming || this.wall || this.hanging || this.onPole || this.onRail || this.onLadder || this.swinging || this.heldBy || this.inHazard || this.bonking || this.sidling || this.squeezing || this.inCover || this.kneeling) return false;
     const tz = +T.z || 0, th = T.h === undefined ? 28 : +T.h; if (tz >= this.z + this.h || tz + th <= this.z) return false;   // (over its head, or under its feet)
     const r = (this.r || 5) + (T.r === undefined ? 5 : +T.r), dx = this.x - T.x, dy = this.y - T.y, d = Math.hypot(dx, dy); if (!(d < r)) return false;
     let nx, ny; if (d > 1e-6) { nx = dx / d; ny = dy / d; } else { nx = -Math.cos(this.facing); ny = -Math.sin(this.facing); }   // (the way out of the thing; right on top of it, back the way it faces from)
@@ -15834,7 +15834,7 @@ ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08,
  *    (the trunk bent over it from the hips till its elbows rest there, its hands crossed before it), or with o.wall a
  *    shoulder against a wall (its side to it, the shoulder that was nearer, the whole body leant to it, its arms
  *    folded). o.height: the top's over its feet, as workAt's; o.side: against a wall, the shoulder (1 the right). leaning
- *    is the thing; leanOn(null), the stick or a jump ends it, as kneeling's. No work is counted. A top over .8 of its
+ *    is the thing; leanOn(null), the stick or a jump ends it, as kneeling's. No work is counted. A top over .6 of its
  *    height or under .3 of it is none to lean on (null); against a wall the shoulder is the one that was nearer as it was
  *    asked, before it walks up, and the whole body eases into the lean. The rig's state says
  *    leanTop: the height, or leanWall: the side, with roll; E.ACTIONS.leanTop and leanWall are the poses. It reads in
@@ -15934,7 +15934,7 @@ ACTIONS.leanTop = { beats: [['on', .3]], stay: true, mask: 'upper', fade: .25, o
     const o = rig.o, top = (+A.s.leanTop || 14) / (o.size || 1), ox = J.hipC[0], oz = J.hipC[2], want = top + o.armUpper * .92, a = Math.acos(clamp((want - oz) / o.torso, -.2, .99)), c = Math.cos(a), sn = Math.sin(a), e = A.beat === 'on' ? easeW(A.u) : 1;
     const T = {}; for (const k of ['shC', 'shL', 'shR', 'head']) { const p = J[k]; if (p) T[k] = [ox + (p[0] - ox) * c + (p[2] - oz) * sn, p[1], oz - (p[0] - ox) * sn + (p[2] - oz) * c]; }   // (bent over it from the hips)
     for (const d of [-1, 1]) {   // (the elbows on the top under the shoulders, the forearms along it to the hands crossed before him)
-      const sh = d > 0 ? T.shR : T.shL, el = V3.add(sh, V3.mul(V3.norm(V3.sub([sh[0] + .8, sh[1] + d * .3, top + .7], sh)), o.armUpper)), hd = V3.add(el, V3.mul(V3.norm(V3.sub([sh[0] + o.armLower * .9, -d * .9, top + .9 + (d > 0 ? .5 : 0)], el)), o.armLower));
+      const sh = d > 0 ? T.shR : T.shL, dz = sh[2] - (top + .7), fl = dz > 0 && dz < o.armUpper ? Math.sqrt(o.armUpper * o.armUpper - dz * dz) / Math.hypot(.8, .3) : 0, el = fl ? [sh[0] + .8 * fl, sh[1] + d * .3 * fl, top + .7] : V3.add(sh, V3.mul(V3.norm(V3.sub([sh[0] + .8, sh[1] + d * .3, top + .7], sh)), o.armUpper)), hd = V3.add(el, V3.mul(V3.norm(V3.sub([sh[0] + o.armLower * .9, -d * .9, top + .9 + (d > 0 ? .5 : 0)], el)), o.armLower));   // (the elbow on the top: as far before the shoulder as the upper arm reaches down to it)
       T[d > 0 ? 'elbowR' : 'elbowL'] = el; T[d > 0 ? 'handR' : 'handL'] = hd; }
     for (const k in T) if (J[k]) J[k] = e < 1 ? V3.lerp(J[k], T[k], e) : T[k];
   } };
@@ -16007,7 +16007,7 @@ E.gesture('examine', { beats: [['lift', .25], ['turn', 1.4], ['lower', .3]], mas
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to hold a guard: on its feet, standing, nothing else has it, and its hands are empty
-  _gdFree() { return !this.working && this.onGround && !this.crouch && !this.crawling && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.pulling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  _gdFree() { return !this.working && !this.leaning && this.onGround && !this.crouch && !this.crawling && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.pulling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
   // the share of its speeds behind its guard (update's)
   _gdShare() { return clamp(this.guardPace === undefined ? .5 : +this.guardPace, 0, 1); },
   // a blow that reaches a body on its guard (knock's; dx, dy: the way it would be thrown): true where the guard stops it
@@ -16534,7 +16534,7 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to aim: on its feet, its hands its own
-  _amFree() { return !this.working && this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.lifting && !this.shoving && !this.pulling && !this.gliding && !this.crawling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.rolling > 0) && !this.hipSliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.guarding && !this.seated && !this.burning; },
+  _amFree() { return !this.working && !this.leaning && this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.lifting && !this.shoving && !this.pulling && !this.gliding && !this.crawling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.rolling > 0) && !this.hipSliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.guarding && !this.seated && !this.burning; },
   // the share of its speeds the draw leaves it (update's)
   _amShare() { return 1 - clamp(this.aimSlow === undefined ? .45 : +this.aimSlow, 0, 1) * (this._amK || 0); },
   // the way it aims: [on the ground, up or down, is it aimed at a thing or a way (not the way it faces)]
@@ -18683,7 +18683,7 @@ TileMap.prototype.fixture = function (id, x, y, z = 0, o = {}) {
 };
 Object.assign(Mover.prototype, {
   // free to work a thing: on its feet, nothing else has it, and its hands not busy lifting or setting down (what they hold: _opCan)
-  _opFree() { return this.onGround && !this._busy() && !this.lifting && !this.shoving && !this.kneeling && !this.working && !this.seated && !this.plunging && !this.sidling && !this.squeezing && !this.inCover && !this.hipSliding && !this.sliding && !this.burning && !(this.rolling > 0) && !(this.slipped > 0) && !(this.stumbling > 0); },
+  _opFree() { return this.onGround && !this._busy() && !this.lifting && !this.shoving && !this.kneeling && !this.working && !this.leaning && !this.seated && !this.plunging && !this.sidling && !this.squeezing && !this.inCover && !this.hipSliding && !this.sliding && !this.burning && !(this.rolling > 0) && !(this.slipped > 0) && !(this.stumbling > 0); },
   // what working the thing now would be, its hands as they are (operate's and canOperate's): the thing's plan, or null. With one thing in one hand its
   // free hand works what one hand works; with both arms full (or a thing over its head) a door it would push is shouldered open, and nothing else is worked
   _opCan(th, o) {

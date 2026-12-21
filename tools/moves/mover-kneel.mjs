@@ -25,7 +25,8 @@
 //  12. leaning (leanOn, C2): its forearms on a counter's top, the elbows at its height, the trunk bent over it, no work
 //      counted, held until the stick; a shoulder against a wall (o.wall), its side to it, the body rolled to it; leanOn(null)
 //      ends it; from leaning to working the one ends; a wall lean walked up to keeps the nearer shoulder and leans only once
-//      there, easing into it; a top over its chest is none to lean on
+//      there, easing into it; a top over its chest is none to lean on; leaning it neither fidgets nor guards nor aims, and on a
+//      higher top it takes the elbows rest on it
 // Usage: node tools/moves/mover-kneel.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -229,6 +230,10 @@ console.log('12. leaning');
     check('a wall lean walked up to: the shoulder that was nearer kept, no lean till it is there, the roll eased', q.rigState().leanWall === want && early === 0 && rollJump < .05, `side ${q.rigState().leanWall} of ${want}, ${early} steps early, roll ${f2(rollJump)} in a step at the most`); }
   { const { map: M2, c: c2 } = counter(15), small = body({ facing: -Math.PI / 2, size: .5 }, [200, 210]); for (let i = 0; i < 10; i++) small.update(DT, M2, {});
     check('a top over its chest is none to lean on', !small.leanOn(c2) && !small.leaning); }
+  { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2, lively: true, guard: true, aim: true }, [200, 212]); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.leanOn(c); let fid = 0, cmb = 0; for (let i = 0; i < 120 * 25; i++) { m.update(DT, map, i > 2000 ? { block: true, aim: true } : {}); if (m.fidget) fid++; if (m.guarding || m.aiming) cmb++; }
+    check('leaning, a lively body does not fidget nor sit down, and neither guards nor aims', fid === 0 && cmb === 0 && !!m.leaning, `${fid} steps fidgeting, ${cmb} guarding or aiming`); }
+  { const { map, c } = counter(18), m = body({ facing: -Math.PI / 2 }, [200, 212]), rg = new E.Humanoid({ seed: 3 }); for (let i = 0; i < 10; i++) m.update(DT, map, {}); const ok = m.leanOn(c); for (let i = 0; i < 240; i++) { m.update(DT, map, {}); rg.update(DT, m.rigState({ frame: true })); }
+    const off = Math.max(Math.abs(rg.J.elbowL[2] - 18.7), Math.abs(rg.J.elbowR[2] - 18.7)); check('on a higher top it takes, the elbows rest on it', ok && off < .5, `${f2(off)} off the top at the most`); }
 }
 
 check('no warning from the engine', warns.length === 0, warns.slice(0, 3).join(' | '));
