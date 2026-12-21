@@ -16274,7 +16274,8 @@ Object.assign(Mover.prototype, {
  *               turned from and sat back onto (WALKED TO, below), and got up from with a step forward. A number: how far
  *               before the seat's point it turns (else its solid's front, as the seat faces, and the body's radius and 1.5 past that)
  *      lie      true: a bed, lain on: at is where its hips lie, on its top, and facing the way its feet point (toward the
- *               bed's foot). It walks up to the bed's side nearer it, turns its back to it and sits on its edge, then
+ *               bed's foot). It walks up to the bed's side nearer it (or the other, where there is no room to stand beside
+ *               that one), turns its back to it and sits on its edge, then
  *               swings its legs up and round and lies down along it on its back, as a body knocked down lies (the rig's
  *               state says down: 1, and .45 as it sits up along it); stand() or a jump gets it up the same way, sitting up
  *               onto the edge as the get-up goes, and off it with a step forward. seatLie (.9 s) is how long either takes.

@@ -4,7 +4,7 @@
 //   1. asked for nothing, it is what it was: on a seat with no lie the rig's state never says down
 //   2. lain on: from beside the bed he walks to its side, turns his back to it and sits on its edge, then lies down along it:
 //      on his back (down 1), his feet toward its foot and his head on the pillow, on its top, his hips where the seat says
-//   3. never through it: on his way to its side he never walks through the bed
+//   3. never through it: from the middle of its foot, on his way to its side he never walks through the bed: round its corner
 //   4. up again: stand() sits him up along it and onto its edge (down through .45 to none), and a step forward off it, on the side
 //      he came to; a jump press does the same, and a hit throws him off it
 //   5. from the other side: he lies down from there and gets up there
@@ -38,10 +38,12 @@ console.log('2. lain on');
   check('he sat on its edge facing out, his back to it', Math.abs(sx) > 5 && Math.abs(sx) < 8.6 && Math.abs(Math.cos(sat.f - PI / 2)) < .2 && Math.sign(Math.cos(sat.f)) === Math.sign(sx), `${f1(sx)} across, facing ${f2(sat.f)}`);
   check('lying: on his back (down 1), his feet toward its foot, on its top, his hips where the seat says', last.s.down === 1 && Math.abs(Math.sin(last.f) - 1) < .02 && Math.abs(S.m.z - 7.5) < .1 && Math.hypot(S.m.x - P[0], S.m.y - P[1]) < .5, `down ${last.s.down}, facing ${f2(last.f)}, z ${f1(S.m.z)}, ${f1(Math.hypot(S.m.x - P[0], S.m.y - P[1]))} off`);
   const h = S.rig.J.head, hp = S.rig.J.hipC, wy = q => q[1];
-  check('the figure lies along it, its head toward the pillow', !!h && !!hp && Math.abs(h[2] - hp[2]) < 4, h && hp ? `head ${f1(h[2])} up, hips ${f1(hp[2])} up` : 'no joints');
-  const S2 = room(); S2.m.sit(S2.seat); let n = 0, low = 0; for (let i = 0; i < 400; i++) { S2.step(); const e = S2.log[S2.log.length - 1], [lx, ly] = box(S2, e); if (Math.abs(lx) < 8.5 + 4 && Math.abs(ly) < 15 + 4) { n++; if (e.z < 4 && (e.seating === 'walk' || !e.seating) && Math.abs(lx) < 8.5 + 4 && Math.abs(ly) < 15 + 4) low++; } }
+  const wh = S.rig.hand ? null : null, fl = S.m.facing, hw = (q) => [S.m.x + q[0] * Math.cos(fl) - q[1] * Math.sin(fl), S.m.y + q[0] * Math.sin(fl) + q[1] * Math.cos(fl)], hW = h && hw(h), pW = hp && hw(hp);
+  check('the figure lies along it, its head toward the pillow (the bed\'s head, north)', !!h && !!hp && Math.abs(h[2] - hp[2]) < 4 && pW[1] - hW[1] > 6, h && hp ? `head ${f1(h[2])} up, hips ${f1(hp[2])} up; the head ${f1(pW[1] - hW[1])} north of the hips` : 'no joints');
+  const S2 = room([200, 234]); S2.m.sit(S2.seat); let n = 0, low = 0; for (let i = 0; i < 400; i++) { S2.step(); const e = S2.log[S2.log.length - 1], [lx, ly] = box(S2, e); if (Math.abs(lx) < 8.5 + 4 && Math.abs(ly) < 15 + 4) { n++; if (e.z < 4 && (e.seating === 'walk' || !e.seating) && Math.abs(lx) < 8.5 + 4 && Math.abs(ly) < 15 + 4) low++; } }
   console.log('3. never through it');
-  check('on his way to it he never walks through the bed: he goes round it to its side', low === 0, `${low} steps in it, of ${n} by it`);
+  const pass = S2.log.some(e => e.seating === 'walk' && box(S2, e)[1] > 15);
+  check('from the middle of its foot, on his way to its side he never walks through the bed: he goes round its corner', low === 0 && pass && S2.m.seated && !S2.m.seating, `${low} steps in it, of ${n} by it; past its end ${pass}`);
 }
 
 console.log('4. up again');
@@ -68,7 +70,7 @@ console.log('7. as the review found them');
   check('asked from the side against a wall, he goes to the other side and lies down', took && !!m.seated && !m.seating && m.rigState().down === 1, `seated ${!!m.seated}, seating ${m.seating}`);
   const H = room(), jug = Object.assign(new E.Body({ x: H.m.x, y: H.m.y + 6, r: 3, gravity: 700 }), { h: 8, carry: 'hand' }); H.m.grab = true; H.m.facing = PI / 2; H.step(5); H.m.take(jug); H.step(90);
   check('not with a thing in his hands', !!H.m.holding && !H.m.sit(H.seat));
-  const L = room(); L.m.sit(L.seat); let stoodUp = 0, sat = 0; for (let i = 0; i < 400; i++) { L.step(); const e = L.log[L.log.length - 1]; if (e.seating === 'lie') { if (e.s.down) { if (e.s.down < .44) stoodUp++; } else if (e.s.seat) sat++; } }
+  const L = room(); L.m.sit(L.seat); let stoodUp = 0, sat = 0; for (let i = 0; i < 400; i++) { L.step(); const e = L.log[L.log.length - 1]; if (e.seating === 'lie') { if (e.s.down) { if (e.s.down < .44) stoodUp++; } else if (e.s.seat) sat++; else stoodUp++; } }
   check('lying down, he turns onto it seated, then is down along it: never upright on it', stoodUp === 0 && sat > 10, `${sat} steps seated, ${stoodUp} upright`);
   E.SHAPES.btMat = E.SHAPES.btMat || { mats: { w: 'linen' }, parts: [['box', 'w', [0, 0, 0], [17, 30, 8]]] };
   const map2 = new E.TileMap({ rows: Array(30).fill('.'.repeat(40)) }), mat = map2.solid('btMat', 200, 200, 0, { facing: PI / 2 }), s2 = E.seat({ on: mat, at: [0, 1, 8], legs: 7, lie: true, reach: 30 }), b2 = new E.Mover({ x: 222, y: 214, r: 5, facing: PI });

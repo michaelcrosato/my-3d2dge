@@ -375,7 +375,7 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   (`#playground/yard/<hero>/new/window`). Checks: `tools/moves/mover-window.mjs` section 7, and part 27.
 - **B7, a bed**: [pull request 507](https://github.com/michaelcrosato/my-3d2dge/pull/507). No switch: a seat with
   `lie: true` (section 19z) is a bed, its `at` where the hips lie on its top and its facing the way the feet point. He
-  walks up to the bed's side nearer him (round it, as to a front seat), turns his back to it and sits on its edge, then
+  walks up to the bed's side nearer him (round it, as to a front seat; the other side where there is no room beside that one), turns his back to it and sits on its edge, then
   swings his legs up and round and lies down along it on his back: the rig's `down`, as a body knocked down lies (.45 as
   he sits up along it, 1 on his back). `stand()` or a jump gets him up the same way, the get-up's lie and sit, onto the
   edge and off it with a step forward on that side; a hit throws him off. `seatLie` (.9 s) times either. Decided: the
