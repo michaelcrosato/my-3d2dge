@@ -16054,8 +16054,9 @@ ACTIONS.leanWall = { beats: [['on', .3]], stay: true, mask: 'upper', fade: .25, 
  *    examine   one hand up before the chin, half an arm out and in to the body's middle, the elbow down, the head down
  *              to it; through the turn the hand rocks and the head goes with it, to one side and the other. The other
  *              arm is the body's own. Beats: lift (.25 s), turn (1.4 s), lower (.3 s)
- *    sweep     both hands low on a broom's handle before him, the left over the right, the chest bent over it and the head down to it:
- *              the broom goes to one side and the other, a stroke a beat, over and over until it is let go
+ *    sweep     both hands on a broom's handle, one steep shaft: the left at the chest, where it turns, and the right down it at the
+ *              hip, the line through them meeting the floor before him (where a game draws the broom's head); the chest bent over
+ *              it and the head down to it: the broom goes to one side and the other, a stroke a beat, over and over until it is let go
  *              (hero.does('sweep').cancel()), the body walking on under it at half its speed, slowly, as one sweeps a
  *              floor. Beats: to (.45 s), fro (.45 s), looped
  *    All three are of the rank 'work', as giving and taking are: a gesture gives way to them, a move or a hit takes their
