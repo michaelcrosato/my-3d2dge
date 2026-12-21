@@ -87,7 +87,8 @@ const SUITES = [
   ['moves', 'node tools/moves-test.mjs', ['tools/moves-test.mjs', 'tools/moves/'], { mins: MOVES * .24, cores: 1, parts: Array.from({ length: MOVES_IN }, (_, i) => [`--part ${i + 1}/${MOVES_IN}`]) }],   // (no browser: the engine in Node)
   ['views', 'node tools/views-test.mjs', ['tools/views-test.mjs', 'tools/fixtures/bigmap.html', 'tools/filmstrip.mjs'], { mins: 0.4 }],   // (a TileMap's floor baked in chunks, its big map in three views)
   ['crowd', 'node tools/crowd-test.mjs', ['tools/crowd-test.mjs'], { mins: 0.2 }],   // (r.actor's picture put together, what is off the screen, kept images, in Chromium, no build)
-  ['memory', 'node tools/memory-test.mjs', ['tools/memory-test.mjs'], { mins: 0.2 }],   // (a frame drawn in memory against the browser's own canvas: random calls, whole frames, the ways out, in Chromium, no build)
+  // a frame drawn in memory (engine section 4b) against the browser's own canvas: random calls, whole frames, the ways out, and the built Emberdeep both ways
+  ['memory', 'node tools/memory-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/memory-test.mjs'], { mins: 0.6 }],
   ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
   ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'tools/clips-test.mjs', 'tools/cmu.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs']],   // (no browser: the engine in Node)
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/cmu.mjs', 'tools/asf-amc.mjs', 'tools/mocap-lib.mjs'], { mins: 2.8 }],
