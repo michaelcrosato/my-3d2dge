@@ -22,6 +22,10 @@
 //      hands work at the top's height, going round; the lower the top the more the trunk leans over it; with a time,
 //      workDone and it is free; workAt(null) and the stick end it; from a knee to a counter the knee ends; a step or two
 //      off, it walks up to the face first, and its hands are on the top
+//  12. leaning (leanOn, C2): its forearms on a counter's top, the elbows at its height, the trunk bent over it, no work
+//      counted, held until the stick; a shoulder against a wall (o.wall), its side to it, the body rolled to it; leanOn(null)
+//      ends it; from leaning to working the one ends; a wall lean walked up to keeps the nearer shoulder and leans only once
+//      there, easing into it; a top over its chest is none to lean on
 // Usage: node tools/moves/mover-kneel.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -202,6 +206,29 @@ console.log('11. standing at a counter');
   { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2 }, [212, 224]), rig = new E.Humanoid({ seed: 3 }); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c); let hy = Infinity;
     for (let i = 0; i < 240; i++) { m.update(DT, map, {}); const s = m.rigState({ frame: true }); rig.update(DT, s); if (i > 180) hy = Math.min(hy, Math.min(rig.hand('L')[1], rig.hand('R')[1])); }
     check('a step or two off, it walks up to the counter\'s face first, and its hands are on the top', m.y - 5 - (c.y + c.hy) < 1.5 && hy < c.y + c.hy, `its edge ${f1(m.y - 5 - (c.y + c.hy))} off the face, the hands ${f1(c.y + c.hy - hy)} over it`); }
+}
+
+console.log('12. leaning');
+{
+  const counter = (top) => { const map = ground(); E.SHAPES['kwCtr' + top] = E.SHAPES['kwCtr' + top] || { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [40, 10, top]]] }; return { map, c: map.solid('kwCtr' + top, 200, 200, 0) }; };
+  const { map, c } = counter(14), m = body({ facing: -Math.PI / 2 + .4 }, [204, 214]), rig = new E.Humanoid({ seed: 3 }); for (let i = 0; i < 10; i++) m.update(DT, map, {});
+  const go = m.leanOn(c); let el = [], st = null; for (let i = 0; i < 120; i++) { m.update(DT, map, {}); st = m.rigState({ frame: true }); rig.update(DT, st); if (i > 80) el.push([rig.J.elbowL[2], rig.J.elbowR[2]].map(z => z * (rig.o.size || 1))); }
+  const e = el[el.length - 1] || [0, 0], lean = rig.J.shC ? Math.hypot(rig.J.shC[0] - rig.J.hipC[0], rig.J.shC[1] - rig.J.hipC[1]) : 0;
+  check('leanOn(counter): leaning is the thing, its elbows on the top, the trunk bent over it', go && m.leaning === c && !m.working && Math.abs(e[0] - 14) < 2.5 && Math.abs(e[1] - 14) < 2.5 && lean > 3, `elbows ${f1(e[0])}, ${f1(e[1])} up on a top of 14, the trunk ${f1(lean)} over`);
+  check('square to the counter, no work counted, the rig told leanTop', near(Math.sin(m.facing), -1, .02) && !(m.worked > 0) && st.leanTop === 14, `facing ${f2(m.facing)}, worked ${m.worked}`);
+  for (let i = 0; i < 120; i++) m.update(DT, map, {}); check('held until it moves', m.leaning === c);
+  for (let i = 0; i < 10; i++) m.update(DT, map, { move: EAST }); check('the stick ends it', !m.leaning);
+  const W = ground(); E.SHAPES.kwWall = E.SHAPES.kwWall || { mats: { w: 'stone' }, parts: [['box', 'w', [0, 0, 0], [60, 8, 40]]] }; const wall = W.solid('kwWall', 200, 200, 0), n = body({ facing: -Math.PI / 2 }, [200, 211]), r2 = new E.Humanoid({ seed: 3 }); for (let i = 0; i < 10; i++) n.update(DT, W, {});
+  n.leanOn(wall, { wall: true }); let s2 = null; for (let i = 0; i < 120; i++) { n.update(DT, W, {}); s2 = n.rigState({ frame: true }); r2.update(DT, s2); }
+  check('a shoulder against a wall: its side to it, the body rolled to it', n.leaning === wall && Math.abs(Math.cos(n.facing)) > .98 && !!s2.leanWall && Math.abs(s2.roll || 0) > .1, `facing ${f2(n.facing)}, leanWall ${s2.leanWall}, roll ${f2(s2.roll || 0)}`);
+  const stop = n.leanOn(null); n.update(DT, W, {}); check('leanOn(null) ends it', stop && !n.leaning);
+  n.leanOn(wall, { wall: true }); for (let i = 0; i < 30; i++) n.update(DT, W, {}); n.workAt(wall); for (let i = 0; i < 30; i++) n.update(DT, W, {}); check('from leaning to working the one ends', !n.leaning && n.working === wall);
+  { const W2 = ground(); const w2 = W2.solid('kwWall', 200, 200, 0), q = body({ facing: -Math.PI / 2 + .9 }, [215, 226]), r3 = new E.Humanoid({ seed: 3 }); for (let i = 0; i < 10; i++) q.update(DT, W2, {});
+    const toW = Math.atan2(200 - q.y, 200 - q.x), want = Math.sin(Math.atan2(Math.sin(toW - q.facing), Math.cos(toW - q.facing))) < 0 ? -1 : 1; q.leanOn(w2, { wall: true }); let early = 0, rollJump = 0, last = 0;
+    for (let i = 0; i < 200; i++) { q.update(DT, W2, {}); const st = q.rigState({ frame: true }); r3.update(DT, st); if (!q._kwUp && (st.leanWall || st.leanTop)) early++; const rl = st.roll || 0; rollJump = Math.max(rollJump, Math.abs(rl - last)); last = rl; }
+    check('a wall lean walked up to: the shoulder that was nearer kept, no lean till it is there, the roll eased', q.rigState().leanWall === want && early === 0 && rollJump < .05, `side ${q.rigState().leanWall} of ${want}, ${early} steps early, roll ${f2(rollJump)} in a step at the most`); }
+  { const { map: M2, c: c2 } = counter(15), small = body({ facing: -Math.PI / 2, size: .5 }, [200, 210]); for (let i = 0; i < 10; i++) small.update(DT, M2, {});
+    check('a top over its chest is none to lean on', !small.leanOn(c2) && !small.leaning); }
 }
 
 check('no warning from the engine', warns.length === 0, warns.slice(0, 3).join(' | '));

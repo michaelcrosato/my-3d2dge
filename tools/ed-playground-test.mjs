@@ -135,7 +135,7 @@
 //      the high shelf. B4, the bedroom's windows: the curtains parted by both hands at his shoulders and drawn together, not with a thing in his
 //      hand; the blind pulled down by one hand up at its hem and let up. B6, the candle on the table lit by a hand at its wick and put out,
 //      the hearth by a hand down to its logs. C1, the counter: worked at standing, square to it, the hands on its top, the dough kneaded.
-//      A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
+//      C2, leaning: the forearms on the sideboard's top till he moves, a shoulder against the post. A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
 //      beam, and the game's hero put beside the flight
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
@@ -2952,6 +2952,14 @@ const ctr = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.P
     else { if (m.working) { R.work++; if (m.crouch) R.crouch++; const Y = __ed.PG.inYard.rig; R.hand.push(Math.max(Y.hand('L')[2], Y.hand('R')[2]) - m.z); R.facing = m.facing; } if (t > .6 && !m.working && __ed.PG.ground('cottage').dough === 1) { R.done = true; return done(R); } }
     if (t > 6) return done(R); requestAnimationFrame(look); })(); }));
 check(ctr.done && ctr.work > 100 && ctr.crouch === 0 && Math.abs(Math.sin(ctr.facing) - 1) < .02 && Math.abs(ctr.hand[ctr.hand.length >> 1] - 14) < 3, `at the counter the use key: he stands square to it (${(ctr.facing || 0).toFixed(2)}), his hands on its top (${(ctr.hand[ctr.hand.length >> 1] || 0).toFixed(1)} up), and kneads the dough`);
+// C2: leaning, on the sideboard's top by his forearms and against the post by a shoulder, until he moves
+await station('lean'); await put(await ev(() => __ed.PG.ground('cottage').sideboard.x), await ev(() => __ed.PG.ground('cottage').sideboard.y - 16), 0, Math.PI / 2); await until(() => __ed.PG.prompt === 'lean_top', null, 'the sideboard\'s prompt'); await tap('interact');
+check(await until(() => { const m = __ed.PG.inYard.mover; return m.leaning === __ed.PG.ground('cottage').sideboard && m.rigState({ frame: true }).leanTop > 0; }, null, 'leaning on the sideboard') && await ev(() => { const Y = __ed.PG.inYard, s = Y.mover.rigState({ frame: true }); return Math.abs(Y.rig.J.elbowL[2] * (Y.rig.o.size || 1) - s.leanTop) < 3; }), 'at the sideboard the use key: his forearms on its top, the elbows at its height');
+await page.waitForTimeout(1500); check(await ev(() => !!__ed.PG.inYard.mover.leaning) && await ev(() => __ed.PG.prompt) === 'stop_lean', 'and so he stays until he moves, the use key standing him up');
+await tap('interact'); check(await until(() => !__ed.PG.inYard.mover.leaning, null, 'up from the sideboard'), 'the use key: he stands up');
+await put(await ev(() => __ed.PG.ground('cottage').post.x - 13), await ev(() => __ed.PG.ground('cottage').post.y), 0, 0); await until(() => __ed.PG.prompt === 'lean_wall', null, 'the post\'s prompt'); await tap('interact');
+check(await until(() => { const m = __ed.PG.inYard.mover; return m.leaning === __ed.PG.ground('cottage').post && Math.abs(Math.sin(m.facing)) > .97 && !!m.rigState({ frame: true }).leanWall; }, null, 'against the post'), 'at the post: a shoulder against it, his side to it');
+await hold('KeyA', 300); check(await ev(() => !__ed.PG.inYard.mover.leaning), 'the stick: he moves off it');
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);
