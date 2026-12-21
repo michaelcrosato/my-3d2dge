@@ -3027,6 +3027,13 @@ await station('hide'); const hd2 = await ev(() => new Promise(done => { const g 
     if (step === 5 && __ed.PG.prompt === 'hide' && !Wd.job) I.tap('interact');
     if (t > 12) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
 check(hd2.jumpIn && hd2.rollIn && hd2.walkedOff, `in the wardrobe a jump (${hd2.jumpIn ? 'still in' : 'out'}) and the roll button (${hd2.rollIn ? 'still in' : 'out'}) leave him in it; on his way in the stick away stops him (${hd2.walkedOff ? 'stopped' : 'went in'}${hd2.timeout ? ', timeout ' + hd2.timeout : ''})`);
+await station('hide'); const wj = await ev(() => new Promise(done => { const g = __ed.game, I = g.input, Wd = __ed.PG.ground('cottage').ward, t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('up', true); if (__ed.PG.prompt === 'hide') { I.hold('up', false); I.tap('interact'); step = 1; } }
+    else if (step === 1 && Wd.job) { __ed.PG.spot('chair'); step = 2; }
+    else if (step === 2) { const m = __ed.PG.inYard.mover; return done({ job: Wd.job, seated: !!m.seated, x: m.x }); }
+    if (t > 6) { I.hold('up', false); return done({ timeout: step }); } requestAnimationFrame(look); })(); }));
+check(!wj.job && !wj.seated && !wj.timeout, `put at another station while the wardrobe walks him in, its job ends with the old body (${JSON.stringify(wj)})`);
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);

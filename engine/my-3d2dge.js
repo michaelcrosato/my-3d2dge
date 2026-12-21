@@ -16468,11 +16468,10 @@ Object.assign(Mover.prototype, {
     if (S.tuck && S.on && !this.seating && this._tkK(S) < .5) { this.seating = 'tuckOut'; this._seU = 0; this._seK0 = this._tkK(S); return true; }   // (a chair at a table: out from under it first, he on it)
     const map = this._m && this._m._dry || this._m, P = this._seAt(S), r = this.r || 5, c = Math.cos(P[3]), sn = Math.sin(P[3]), on = S.on, out = this._sePt(S, S.out), Q = out ? [out] : [];
     if (!out && (S.front || S.inside) && !S.tuck) { const d = typeof S.front === 'number' && S.front > 0 ? S.front : this._seBox(S, P)[1] + r + 1.5; Q.push([P[0] + c * d, P[1] + sn * d]); }   // (a seat on the floor: up, and a step forward)
-    if (S.inside) Q.length = Math.min(Q.length, 1);   // (out of a thing it is inside of: by its way in alone, never through its sides)
     // is a spot in the seat's own solid, its feet at g? (beside a cart it stands clear of the cart: not pushed out of it as it lands; on its top only with its middle over it, not half off its edge)
     const inIt = (x, y, g) => { if (!on || g + this.h <= on.z) return false; const lx = Math.abs((x - on.x) * on.c + (y - on.y) * on.s), ly = Math.abs(-(x - on.x) * on.s + (y - on.y) * on.c); return lx < on.hx + r && ly < on.hy + r && (g < on.top - HEIGHTS.step || lx > on.hx || ly > on.hy); };
     const feet = P[2] - (S.legs === undefined ? 7 : +S.legs), low = (x, y) => (map ? map.groundAt(x, y, r, P[2] + HEIGHTS.step) : feet);
-    for (const [f, l] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {   // (to its left, its right, behind it, before it: of each the nearest spot that is clear of the seat's solid)
+    if (!S.inside) for (const [f, l] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {   // (out of a thing it is inside of by its way in alone, never through its sides: that shut, it stays in; else to its left, its right, behind it, before it: of each the nearest spot that is clear of the seat's solid)
       let d = r + 7; const ux = c * f - sn * l, uy = sn * f + c * l; while (d < r + 47 && inIt(P[0] + ux * d, P[1] + uy * d, low(P[0] + ux * d, P[1] + uy * d))) d += 2;
       Q.push([P[0] + ux * d, P[1] + uy * d]);
     }

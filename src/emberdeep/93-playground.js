@@ -2616,7 +2616,7 @@ function cottageBack(id) {
   if (!id || id === 'meal') { cs.t = 0; cs.n = 0; }
   { const k = cs.k; k.job = null; k.hand = null; k.want = null; if (!id || ['drawers', 'cupboard', 'shelf'].includes(id)) { k.next = 0; for (const F of [...k.chest, k.leaf, k.leaf2]) F.set(0); } }   // (put at any station, what he had from the kitchen is back in it)
   if (!id || id === 'counter') cs.dough = 0;
-  if (!id || id === 'hide') { const W = cs.ward; W.job = null; W.leaf.set(0); W.leaf2.set(0); }
+  cs.ward.job = null; if (!id || id === 'hide') { const W = cs.ward; W.leaf.set(0); W.leaf2.set(0); }   // (its job ends at any reset: a new body is no one it was walking in)
   if ((!id || id === 'drag') && cs.heavy.draggedBy !== mover) Object.assign(cs.heavy, { x: cs.heavy.home[0], y: cs.heavy.home[1], z: 0, vx: 0, vy: 0, vz: 0, draggedBy: null });
   if (!id || id === 'candle') cs.candle.set(0); if (!id || id === 'hearth') cs.hearth.set(0);
   if (!id || id === 'curtains') cs.curtains.set(0); if (!id || id === 'blind') cs.blind.set(0);

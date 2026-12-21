@@ -7,7 +7,8 @@
 //   3. out: stand() steps him out to the seat's out, seen again from the first step of it; a hit throws him out, seen
 //   4. the same run twice
 //   5. as the review found them: E.sees sees a hidden body not; an inside seat with no out is walked up to from its front and
-//      left by its front alone; a hit or an action while hidden starts from before it, not through its back or sides
+//      left by its front alone; a hit or an action while hidden starts from before it, not through its back or sides; its
+//      way out shut, he stays in
 // Usage: node tools/moves/mover-hide.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -56,6 +57,9 @@ console.log('5. as the review found them');
   const A = room(); A.m.sit(A.seat); A.step(120); A.m.play('roll', { dir: 0, dist: 20, map: A.map }); let ain = 0; for (let i = 0; i < 60; i++) { A.step(); if (inside(A.m, A.sol)) ain++; } const [ax, ay] = inBox(A.m, A.sol);
   check('an action while hidden starts from before it, not through its side', !A.m.seated && ain === 0, `${ain} steps in it; at ${f1(ax)} across, ${f1(ay)} before it`);
 }
+
+{ const S = room(); S.m.sit(S.seat); S.step(120); S.map.set(12, 13, 1); const went = S.m.stand(); S.step(60);   // (a wall where its way out is: the cell at (200, 216))
+  check('its way out shut (a wall before it), he stays in: never out through its sides or its back', !went && !!S.m.seated && S.m.hidden, `stand ${went}, seated ${!!S.m.seated}, at ${f1(S.m.x)}, ${f1(S.m.y)}`); }
 
 console.log('4. the same run twice');
 { const run = () => { const S = room(); S.m.sit(S.seat); S.step(100); S.m.stand(); S.step(60); return S.log.map(e => [e.hidden, e.z.toFixed(3)].join()).join(' '); }; check('the same run twice', run() === run()); }
