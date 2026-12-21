@@ -82,23 +82,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 993 Platformer; E.Platformer: hero
 - 1109 Body; E.Body: body
 - 1133 17c. Mover; E.Mover: mover
-- 1453 17d. Perception; E.Suspicion: suspicion
-- 1470 19z. Mover a seat to ride
-- 1474 Bullets; E.Bullets: shots
-- 1494 Audio; game.audio
-- 1528 Backdrops; E.Backdrop: backdrop
-- 1536 21c. Props
-- 1541 21e. Shapes
-- 1553 21g. Solid shapes
-- 1557 Things worked by hand; E.Fixture: fixture
-- 1586 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1692 21d. Shell; E.Shell: shell
-- 1721 Gpu lighting (webgpu); game.gpu
-- 1742 Sessions
-- 1752 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1787 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1793 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1802 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1456 17d. Perception; E.Suspicion: suspicion
+- 1473 19z. Mover a seat to ride
+- 1477 Bullets; E.Bullets: shots
+- 1497 Audio; game.audio
+- 1531 Backdrops; E.Backdrop: backdrop
+- 1539 21c. Props
+- 1544 21e. Shapes
+- 1556 21g. Solid shapes
+- 1560 Things worked by hand; E.Fixture: fixture
+- 1589 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1695 21d. Shell; E.Shell: shell
+- 1724 Gpu lighting (webgpu); game.gpu
+- 1745 Sessions
+- 1755 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1790 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1796 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1805 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1140,6 +1140,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.dive(dir)`: throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet. Returns true when it dived
 - `mover.dodge(dir, dist = 34 * this.size)`: a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null
 - `mover.does(name)`: what it is doing by that name, or null: hero.does('lantern') (several at once, where their masks share no joint: section 11c)
+- `mover.drag(thing)`: drag a thing along the floor (section 19j's DRAGGING): a sack, a body knocked down, a heavy thing ({ x, y, z, r }, an E.Body). Both hands low on it, leaning back, it walks backward with it: the stick away from the thing drags it, slowly (dragSpeed, 26). null lets go, and so do a jump and a crouch. dragging is the thing, thing.draggedBy the body. Returns true when it took hold, or let go
 - `mover.faceTo(thing)`: turn to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then two steps of its feet; faced is true once its feet have come round, and any input takes over at once (section 19m). thing: { x, y } (with z and h, its head looks at its top) or [x, y]; null lets it go. Returns the thing
 - `mover.invulnerable`: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
 - `mover.kneelAt(thing, o)`: go down on a knee and work with its hands (section 19v): picking a lock, searching, tending, lighting a fire. thing: what it works at ({ x, y } or [x, y]: it turns to it), true: where it stands, as it faces; null: it gets up. o: { time: seconds of work, after which workDone is true for a step and it gets up (none: until it is let go); hold: true, the stick and a jump do not get it up }. kneeling is the thing, worked the seconds of work done. Returns true when it went down, or got up: on its feet and free, its hands empty
@@ -1266,7 +1267,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.wadeDepth = 4.5`: how deep it stands there, world units (4.5: to the knee)
 - `mover.wading = 0`: how far in it is now, 0..1 (section 17q)
 - `mover.wall = null`: the face it holds on to (map.wall's), or null
-- `mover.workDone = false`: and a knee it works on, or a counter; workDone lasted until this step: section 19v
+- `mover.workDone = false`: true for the one step a timed work at a knee or a counter comes to its end (section 19v), the game's cue; it lasted until this step
 - `mover.aim`: the ground views' body aims on the move: a bow drawn, or a throw cocked, as it steps aside, back and in (section 19a)
 - `mover.aimAt`: hero.aimAt = game.aimAngle(hero) ?? hero.lock (section 19a)
 - `mover.aimButton`: aimButton names another (section 19a)
@@ -1318,6 +1319,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.curb`, `mover.stumbleAt`, `mover.stumbleTime`: A stumble is a short state of its own (stumbleTime: .5 s), from a real event: a curb met at a sprint (going at stumbleAt or faster: midway between a run and a sprint), a low top no higher than curb (10) above its feet, which stops a body dead .. (section 19d)
 - `mover.cut`: the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes a tap a hop; undefined, or 1: a press is the whole jump) (section 17r)
 - `mover.diveSpeed`, `mover.kickSpeed`, `mover.longSpeed`: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run) (section 17e)
+- `mover.dragSpeed`: ... before its feet, and dragged: it walks backward with the thing kept before it, the stick away from the thing (dragSpeed: 26 a second at the most) (section 19j)
+- `mover.dragging`: dragging is the thing and thing.draggedBy the body (section 19j)
 - `mover.drawTime`: ... comes up and an arrow goes on the string in aimNock (.19 s), nocked, and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the press (section 19a)
 - `mover.drawn`: Its rigState carries the depth (wade): the rig is drawn cut at the surface In the air it steers as ever (airAccel), at the stick's speed (section 17q)
 - `mover.dropMin`: how deep a drop is an edge to it (8) (section 17g)
