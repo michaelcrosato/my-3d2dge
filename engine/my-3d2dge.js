@@ -2889,11 +2889,22 @@ let drawing = false;   // (a frame is being drawn: Game._frame's. What a figure 
    the listener below hears it on the way down), and all a player sees is what broke for want of it: "Cannot read properties of
    undefined". So an error shown says this too. Not a script the page adds as it runs (async) or minds itself (onerror) */
 const LOST = [];
-/* the errors on the screen, { title, msg, e }: in play the last one; before it all of them in order, the first the cause and the
-   rest what came of it (the 3D engine throws, then the game that needed it) */
-const FAILS = [];
-const failNoted = (title, e) => { const msg = (e && e.message) || String(e), i = FAILS.findIndex(f => f.msg === msg); FAILS.splice(i < 0 ? FAILS.length : i, 1, { title, msg, e }); };   // (one told twice, a boot step's, keeps its place)
-const failThen = () => FAILS.slice(1, 4).map(f => '\nThen: ' + f.msg).join('');
+/* the errors on the screen, { title, msg, e }, each once: in play the last one; before it all of them (four at most), and one leads,
+   the first: it is the cause, and the others came of it (the 3D engine throws, then the game that needed it). A promise nobody
+   minded (LOOSE: a sound that may not play yet) leads only when nothing else broke. noted: whether it is a new one */
+const FAILS = [], LOOSE = 'unhandled promise rejection';
+const failLead = () => FAILS.find(f => f.title !== LOOSE) || FAILS[0];
+const failNoted = (title, e) => {
+  if (_none) noFails();   // (the notice that no game started gives way to a real error)
+  const msg = (e && e.message) || String(e); if (FAILS.some(f => f.msg === msg)) return false;
+  FAILS.push({ title, msg, e }); if (FAILS.length > 4) { const lead = failLead(); FAILS.splice(FAILS.findIndex(f => f !== lead), 1); }
+  return true;
+};
+const noFails = () => { FAILS.length = 0; _none = false; };
+/** where an error happened, a line of its stack each ('update (game.js:12:5)') */
+const failPlaces = e => String((e && e.stack) || '').split('\n').filter(l => /\d:\d/.test(l)).map(l => l.trim().replace(/^at /, ''));
+/** the errors under the one that leads, a line each */
+const failOthers = () => { const k = FAILS.indexOf(failLead()); return FAILS.map((f, i) => i === k ? '' : (i < k ? '\nBefore it: ' : '\nThen: ') + f.msg + failPlaces(f.e).slice(0, 1).map(at => ', at ' + at).join('')).join(''); };
 /** why the page is not whole, in plain words, and what to do ('': every script of it loaded) */
 const lostWhy = () => {
   if (!LOST.length) return '';
@@ -2903,12 +2914,12 @@ const lostWhy = () => {
   // which files, by name where the browser says (Safari doesn't): a module may be there and lack one it imports
   const told = new Map((typeof performance !== 'undefined' && performance.getEntriesByType ? performance.getEntriesByType('resource') : []).filter(r => r.responseStatus >= 400).map(r => [r.name, r.name + ' (' + r.responseStatus + ')']));
   const others = [...document.scripts].filter(s => !LOST.includes(s)).map(s => s.src), missing = [...told].filter(([u]) => /\.m?js(\?|$)/.test(u) && !others.includes(u)).map(([, says]) => says);
-  const names = LOST.map(s => s.type !== 'module' ? told.get(s.src) || s.src : missing.join(', ') || (s.src || 'a module written in the page') + ' or a file it imports (the browser\'s console names it)');
+  const names = LOST.flatMap(s => s.type !== 'module' ? told.get(s.src) || s.src : missing.length ? missing : (s.src || 'a module written in the page') + ' or a file it imports (the browser\'s console names it)');
   return 'A script of this page did not load: ' + [...new Set(names)].join(', ') + '. Check that it is where the page looks for it and, if that is on the web, that this computer is online.';
 };
 const redBox = () => {
-  const { title, e } = FAILS[0], detail = e && e.stack ? String(e.stack) : String(e && e.message || e), why = lostWhy(), d = E.diagnose ? E.diagnose() : null;
-  const err = title + '\n' + detail.split('\n').slice(0, 5).join('\n') + failThen();
+  const { title, msg, e } = failLead(), at = String((e && e.stack) || ''), why = lostWhy(), d = E.diagnose ? E.diagnose() : null;
+  const err = title + '\n' + (at.includes(msg) ? at : msg + '\n' + at).trimEnd().split('\n').slice(0, 5).join('\n') + failOthers();   // (Firefox's and Safari's stacks leave out what the error says)
   _errBox.textContent = 'my-3D2dge: ' + (!why ? err : BOOT.played ? err + '\n\n' + why : why + '\n\n' + err) + (d ? '\n' + d.short : '') + '\n(click to hide. Full details are in the browser console; My3D2dge.diagnose() gives the report.)';
 };
 /** show an error in the red box at the top of the page (the engine does it for errors in update and draw); a click
@@ -2917,7 +2928,7 @@ const redBox = () => {
  *  before the error, or after it once the game plays */
 E.showError = (title, e) => {
   if (typeof document === 'undefined') return;
-  if (!document.body) { addEventListener('DOMContentLoaded', () => E.showError(title, e)); return; }
+  if (!document.body) { failNoted(title, e); addEventListener('DOMContentLoaded', () => E.showError(title, e)); return; }   // (noted now, ahead of what comes of it; shown once there is a page)
   if (!BOOT.played && BOOT.fail && (BOOT.el || E.current)) { BOOT.fail(title, e); return; }
   if (!_errBox) {
     _errBox = document.createElement('div'); _errBox.id = 'my3d2dge-error'; _errBox.setAttribute('role', 'alert');
@@ -2928,22 +2939,23 @@ E.showError = (title, e) => {
   if (E.current) FAILS.length = 0;
   failNoted(title, e); redBox();
 };
-const noErrBox = () => { if (_errBox) _errBox.remove(); _errBox = null; FAILS.length = 0; };
+const noErrBox = () => { if (_errBox) _errBox.remove(); _errBox = null; noFails(); };
 /* no game by the time the page has loaded, and a script of its own lost: nothing broke, nothing will start, and nothing else
-   would say so. A page may still make its game later (after a fetch, at a Play button): gameMade takes the word back */
+   would say so, so this does (_none: it is what the screen shows). A page may still make its game later (after a fetch, at a
+   Play button): gameMade takes the notice away. A game after one that has played starts with no errors of the last one's */
 let _made = false, _none = false;
 const noGame = () => {
   const own = LOST.filter(s => s.type === 'module' || !/^https?:/.test(s.src) || new URL(s.src).origin === location.origin);   // (not another site's: an ad blocker stops those)
   if (!own.length || _made || FAILS.length || document.readyState !== 'complete') return;
-  _none = true; E.showError('no game started: these scripts did not load', own.map(s => s.getAttribute('src') || 'a module written in the page').join(', '));
+  E.showError('no game started: these scripts did not load', own.map(s => s.getAttribute('src') || 'a module written in the page').join(', ')); _none = true;
 };
 const gameMade = () => {
-  const only = _none && FAILS.length === 1; _made = true; _none = false;
-  if (only) { if (_errBox) noErrBox(); else if (BOOT.el) BOOT._open(null, null); }
+  const notice = _none; _made = true; if (notice || BOOT.played) noFails();
+  if (notice) { if (_errBox) noErrBox(); else if (BOOT.el) BOOT._open(null, null); }
 };
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('error', ev => { if (ev && (ev.error || ev.message)) E.showError('script error (the game could not start, or crashed outside update/draw)', ev.error || (ev.message + ' (line ' + ev.lineno + ')')); });
-  window.addEventListener('unhandledrejection', ev => E.showError('unhandled promise rejection', ev.reason));
+  window.addEventListener('unhandledrejection', ev => E.showError(LOOSE, ev.reason));
   window.addEventListener('load', noGame);
   window.addEventListener('error', ev => {
     const s = ev && ev.target; if (!s || s.tagName !== 'SCRIPT' || s.async || s.onerror) return;
@@ -3090,7 +3102,7 @@ class Game {
     /** the error a boot step failed with (the game did not start), or null */
     this.bootError = null;
     if (!this.headless) this._standard(signal);
-    E.current = this; gameMade();   // handy for tools and tests: My3D2dge.current is the latest game
+    E.current = this; if (!this.headless) gameMade();   // handy for tools and tests: My3D2dge.current is the latest game
     advise('E.Game', this.o, GAME, { whole: true });
   }
   static _makeCanvas() { const c = document.createElement('canvas'); c.id = 'screen'; document.body.appendChild(c); Game._fillPage(c); return c; }
@@ -3487,7 +3499,7 @@ class Game {
     if (live) { BOOT._open(this, o); BOOT._checks(this); }
     const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now(), n = steps.length;   // (no clock in a bare Node context)
     let i = 0;
-    const fail = (label, e) => { this._booting = false; this.bootError = e; this.fail('boot step "' + label + '"', e); BOOT.fail('boot step "' + label + '"', e); res(this); };
+    const fail = (label, e) => { this._booting = false; this.bootError = e; BOOT.fail('boot step "' + label + '"', e); this.fail('boot step "' + label + '"', e); res(this); };
     const next = () => {
       if (this.disposed) return;
       while (i < n) {
@@ -3919,7 +3931,7 @@ function pageSetup(canvas) {
  *    starts without a hitch. A step may return a promise (it is waited for). If anything fails before play, the screen
  *    becomes a report a player can screenshot: what failed, the error, the engine and game versions, the browser, the
  *    screen, the renderer, sound, storage and input, and a short code. E.diagnose() gives that report at any time. The
- *    first error is the report's, and what came of it a line under it. A page that lost a script (a 3D game opened from a
+ *    first error leads the report, and what came of it is a line under it. A page that lost a script (a 3D game opened from a
  *    disk without its libraries in it, a file not where the page looks) says so before either, with what to do about it, and
  *    says so too when no game starts at all.
  *      game.start({ scenes, scene: 'title', boot: { title: 'VESPER', version: '1.0',
@@ -3999,13 +4011,13 @@ Object.assign(BOOT, {
     if (!document.getElementById('e3-boot-css')) { const st = document.createElement('style'); st.id = 'e3-boot-css'; st.textContent = BOOT_CSS; document.head.appendChild(st); }
     let el = document.getElementById('e3-boot');
     if (!el) { el = document.createElement('div'); el.id = 'e3-boot'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    const had = el.hasAttribute('data-failed') ? null : el.querySelector('b'), title = this.title = (o && o.title) || (had ? had.textContent : this.title) || document.title || '';   // (the splash's own title, the build's, before the page's <title>; never a report's "... could not start")
+    const had = el.querySelector('b'), title = this.title = (o && o.title) || (el.hasAttribute('data-failed') ? this.title : had && had.textContent) || document.title || '';   // (the splash's own title, the build's, before the page's <title>; never a report's "... could not start")
     el.removeAttribute('style'); el.classList.remove('out'); el.removeAttribute('data-failed'); el.hidden = false; if (o && o.accent) el.style.setProperty('--e3-accent', o.accent);
     el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step"></div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
     el.querySelector('.e3-step').textContent = ENG('boot.starting');
     el.querySelector('b').textContent = title;
     el.querySelector('div').dir = E.lang._ensure().dir;   // (the title, the step and the lines in the language's direction; the system's check stays left to right)
-    this.el = el; this.game = game; this.lines = []; this.played = this.failed = false; FAILS.length = 0;
+    this.el = el; this.game = game; this.lines = []; this.played = this.failed = false;
     const msgs = o && o.messages === false ? [] : (o && o.messages) || BOOT_MESSAGES.map((m, i) => ENG('boot.' + (i + 1))), pick = rng((Date.now() >>> 0) || 1), q = el.querySelector('.e3-quip');   // (its own random numbers: never the game's)
     const quip = () => { if (msgs.length && this.el === el) q.textContent = msgs[Math.floor(pick() * msgs.length)] + '…'; };
     quip(); clearInterval(this._quip); this._quip = setInterval(quip, 1400);
@@ -4033,7 +4045,7 @@ Object.assign(BOOT, {
   },
   /** play has started (the game drew under the screen): take the screen away */
   _finish() {
-    this.played = true; clearInterval(this._quip); const el = this.el; this.el = null;
+    this.played = true; clearInterval(this._quip); noFails(); const el = this.el; this.el = null;
     if (!el || el.hasAttribute('data-failed')) return;
     el.querySelector('.e3-bar i') && (el.querySelector('.e3-bar i').style.width = '100%');
     const reduce = this.game && this.game.reduceMotion;
@@ -4044,24 +4056,27 @@ Object.assign(BOOT, {
    *  (none in a 52in1 session: the page stays, and the hub skips a copy that cannot start), Copy report and Continue */
   fail(title, e) {
     if (typeof document === 'undefined' || !document.body) return;
+    const up = this.failed && this.el; if (up && FAILS.length > 3 && failLead().title !== LOOSE) return;   // (the cause and three more say enough: one new in every frame would leave nothing still to read or press)
     if (!this.el && !this._open(this.game || E.current, this.game && this.game._bootOpt)) return;
-    this.failed = true; clearInterval(this._quip); failNoted(title, e); this._report();
+    this.failed = true; clearInterval(this._quip); if (failNoted(title, e) || !up) this._report();
   },
-  /** the report itself: what the page lost (lostWhy), then what failed (FAILS) */
+  /** the report itself: what the page lost (lostWhy), then what failed (FAILS). Its texts follow what comes later; its buttons
+   *  are made once, so none is taken away from under a pointer by an error in every frame */
   _report() {
-    const el = this.el, { title, msg, e } = FAILS[0], then = failThen(), stack = e && e.stack ? String(e.stack).split('\n').filter(l => /\d:\d/.test(l)).slice(0, 3).map(l => l.trim().replace(/^at /, '')) : [];
-    const why = lostWhy(), d = E.diagnose(this.game || E.current), code = 'E3-' + (hashStr(msg + (stack[0] || '')) >>> 0).toString(16).slice(0, 6).toUpperCase();
-    const report = d.game + ' could not start\n' + (why && 'Why: ' + why + '\n') + 'What failed: ' + title + '\nError: ' + msg + (stack.length ? '\n  ' + stack.join('\n  ') : '') + then + '\nCode: ' + code + '\n\n' + d.text;
-    el.setAttribute('data-failed', ''); el.setAttribute('role', 'alert'); el.classList.remove('out');
-    el.innerHTML = '<div><b></b><div class="e3-err"></div><pre class="e3-rep"></pre><div class="e3-act"></div></div>';
+    const el = this.el, { title, msg, e } = failLead(), others = failOthers(), stack = failPlaces(e).slice(0, 3), why = lostWhy();
+    const d = E.diagnose(this.game || E.current), code = 'E3-' + (hashStr(msg + (stack[0] || '')) >>> 0).toString(16).slice(0, 6).toUpperCase();
+    this.report = d.game + ' could not start\n' + (why && 'Why: ' + why + '\n') + 'What failed: ' + title + '\nError: ' + msg + (stack.length ? '\n  ' + stack.join('\n  ') : '') + others + '\nCode: ' + code + '\n\n' + d.text;
+    if (!el.hasAttribute('data-failed')) {
+      el.setAttribute('data-failed', ''); el.setAttribute('role', 'alert'); el.classList.remove('out');
+      el.innerHTML = '<div><b></b><div class="e3-err" style="white-space:pre-wrap"></div><pre class="e3-rep"></pre><div class="e3-act"></div></div>';
+      const act = el.querySelector('.e3-act'), btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; act.appendChild(b); return b; };
+      if (!(typeof window !== 'undefined' && window.AIHub && window.AIHub.active)) btn('Try again', () => location.reload());   // (a 52in1 session's page never reloads: its round goes on without it)
+      const copy = btn('Copy report', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(this.report).then(done, () => { copy.textContent = 'Select the text to copy'; }); } catch (x) { copy.textContent = 'Select the text to copy'; } });
+      btn('Continue', () => { this.played = true; el.hidden = true; el.style.display = 'none'; this.el = null; noFails(); });
+    }
     el.querySelector('b').textContent = d.game + ' could not start';
-    el.querySelector('.e3-err').textContent = (why && why + '\n\n') + title + '\n' + msg + then; el.querySelector('.e3-err').style.whiteSpace = 'pre-wrap';
+    el.querySelector('.e3-err').textContent = (why && why + '\n\n') + title + '\n' + msg + others;
     el.querySelector('.e3-rep').textContent = (stack.length ? stack.join('\n') + '\n' : '') + 'Code     ' + code + '\n' + d.text;
-    const act = el.querySelector('.e3-act'), btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; act.appendChild(b); return b; };
-    if (!(typeof window !== 'undefined' && window.AIHub && window.AIHub.active)) btn('Try again', () => location.reload());   // (a 52in1 session's page never reloads: its round goes on without it)
-    const copy = btn('Copy report', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(report).then(done, () => { copy.textContent = 'Select the text to copy'; }); } catch (x) { copy.textContent = 'Select the text to copy'; } });
-    btn('Continue', () => { this.played = true; el.hidden = true; el.style.display = 'none'; this.el = null; FAILS.length = 0; });
-    this.report = report;
   }
 });
 /** a 32-bit hash of a string (the failure's short code) */
