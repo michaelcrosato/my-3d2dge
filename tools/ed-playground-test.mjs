@@ -134,7 +134,8 @@
 //      back again, the next drawer down next; the cupboard's light leaf by one hand with no step back, a cup off its shelf; up for the jar on
 //      the high shelf. B4, the bedroom's windows: the curtains parted by both hands at his shoulders and drawn together, not with a thing in his
 //      hand; the blind pulled down by one hand up at its hem and let up. B6, the candle on the table lit by a hand at its wick and put out,
-//      the hearth by a hand down to its logs. A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
+//      the hearth by a hand down to its logs. C1, the counter: worked at standing, square to it, the hands on its top, the dough kneaded.
+//      A4, the hall's stairs: up the flight to the landing by the keys and down again, his feet never off the ground, no arms held out as on a
 //      beam, and the game's hero put beside the flight
 //   26. the circuit (the bigger playground's way round): from its address each hero goes round it whole, by the keys a person has, along its
 //      painted arrows and from each to the next: across the yard with a dive, a slide and a roll, over the fence; up the hill and off it into the
@@ -2944,6 +2945,13 @@ await station('candle'); let Lt = await lightAt('candle', 'up');
 check(Lt.prompt === 'light_candle' && Lt.lit && Lt.next === 'out_candle' && Lt.out && Lt.hand[1] > 22, `at the table the use key: a hand up to the candle's wick (${Lt.hand[1].toFixed(1)} up) and it is lit; again, put out (${Lt.seen.join(' ')})`);
 await station('hearth'); Lt = await lightAt('hearth', 'up');
 check(Lt.prompt === 'light_fire' && Lt.lit && Lt.next === 'out_fire' && Lt.out && Lt.hand[0] < 7, `at the hearth: down to the logs (the hand ${Lt.hand[0].toFixed(1)} up) and the fire is lit; again, put out`);
+// C1: at the counter, walked up to by the keys: the use key, and he works standing, square to it, his hands on its top; the dough kneaded
+await station('counter');
+const ctr = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { work: 0, crouch: 0, hand: [] }; g.setView('topdown'); const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0; if (step === 0) { I.hold('down', true); if (__ed.PG.prompt === 'work.knead') { I.hold('down', false); I.tap('interact'); step = 1; } }
+    else { if (m.working) { R.work++; if (m.crouch) R.crouch++; const Y = __ed.PG.inYard.rig; R.hand.push(Math.max(Y.hand('L')[2], Y.hand('R')[2]) - m.z); R.facing = m.facing; } if (t > .6 && !m.working && __ed.PG.ground('cottage').dough === 1) { R.done = true; return done(R); } }
+    if (t > 6) return done(R); requestAnimationFrame(look); })(); }));
+check(ctr.done && ctr.work > 100 && ctr.crouch === 0 && Math.abs(Math.sin(ctr.facing) - 1) < .02 && Math.abs(ctr.hand[ctr.hand.length >> 1] - 14) < 3, `at the counter the use key: he stands square to it (${(ctr.facing || 0).toFixed(2)}), his hands on its top (${(ctr.hand[ctr.hand.length >> 1] || 0).toFixed(1)} up), and kneads the dough`);
 // A4: the stairs, walked up and down
 await station('stairs');
 const climb = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { air: 0, top: 0, low: 99, bal: 0, teeter: 0 }; g.setView('topdown'); const t0 = g.time; I.hold('up', true);

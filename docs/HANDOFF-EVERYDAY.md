@@ -311,3 +311,11 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   candle on its table) is no ceiling for a body that minds its head, so it does not crawl at the table; the hearth stands
   on the back wall, its fire seen from before it. Stations: the candle on the cottage kitchen's table, the hearth on its back wall
   (`#playground/yard/<hero>/new/candle`, `hearth`). Checks: `tools/moves/mover-light.mjs`, and part 27.
+- **C1, work standing at a counter**: [pull request 500](https://github.com/michaelcrosato/my-3d2dge/pull/500). No switch:
+  `hero.workAt(thing, { time, hold, height })`, kneeling's machinery on its feet (`working` is the thing; `worked` and
+  `workDone` as kneeling's). It stops, walks up to the counter's face if a step or two off, squares up to it (the
+  nearest point of a solid's box, not its middle), and its hands work on its top, going round, the trunk leant over it
+  the more the lower it is. Decided: stirring, kneading, washing, wiping, writing and hammering are this one loop, the
+  prop and the sound the game's; the walk up to the face goes on only while it gets nearer, a second at the most. Station:
+  the cottage kitchen's counter, kneading dough (`#playground/yard/<hero>/new/counter`). Checks:
+  `tools/moves/mover-kneel.mjs` (section 11), and part 27.

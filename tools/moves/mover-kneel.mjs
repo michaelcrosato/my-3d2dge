@@ -18,6 +18,10 @@
 //      reach, one going round as the other comes back; the legs are the kneel's; every joint stays a number
 //  10. random input, kneeling at random, with hits and walls: every number a number, never in a wall, workDone only
 //      as a timed work ends, its crouch not left on, the same run twice
+//  11. standing at a counter (workAt, C1): working is the thing, kneeling null, no crouch; it squares up to it; its
+//      hands work at the top's height, going round; the lower the top the more the trunk leans over it; with a time,
+//      workDone and it is free; workAt(null) and the stick end it; from a knee to a counter the knee ends; a step or two
+//      off, it walks up to the face first, and its hands are on the top
 // Usage: node tools/moves/mover-kneel.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -161,6 +165,40 @@ console.log('10. random input, kneeling at random, with hits and walls');
   check('workDone is said only on the step a timed work ends and it gets up', a.wrong === 0 && c.wrong === 0);
   check('its crouch is never left on once it is up', a.stuck === 0 && c.stuck === 0, `${a.stuck}, ${c.stuck} steps`);
   check('the same run twice is the same run', a.sig === b.sig && a.sig !== c.sig);
+}
+
+console.log('11. standing at a counter');
+{
+  const counter = (top, y = 200) => { const map = ground(); E.SHAPES['kwCtr' + top] = E.SHAPES['kwCtr' + top] || { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [40, 10, top]]] }; return { map, c: map.solid('kwCtr' + top, 200, y, 0) }; };
+  const at = (top, n = 160, mo = {}) => { const { map, c } = counter(top), m = body(Object.assign({ facing: -Math.PI / 2 + .6 }, mo), [203, 212]), rig = new E.Humanoid({ seed: 3 }); for (let i = 0; i < 10; i++) m.update(DT, map, {});
+    const go = m.workAt(c, { time: 1 }); const R = { m, rig, go, map, c, hands: [], lean: [], done: 0, crouch: 0, freeAt: -1 };
+    for (let i = 0; i < n; i++) { m.update(DT, map, {}); const s = m.rigState({ frame: true }); rig.update(DT, s); if (m.workDone) R.done++; if (m.crouch) R.crouch++; if (m.working && i > 40) { R.hands.push([rig.hand('L')[2] - m.z, rig.hand('R')[2] - m.z, rig.hand('L')[0], rig.hand('R')[0]]); R.lean.push(rig.J.shC ? Math.hypot(rig.J.shC[0] - rig.J.hipC[0], rig.J.shC[1] - rig.J.hipC[1]) : 0); } if (!m.working && R.freeAt < 0 && i > 5) R.freeAt = i; }
+    return R; };
+  const A = at(14); const h = A.hands, mid = h[Math.floor(h.length / 2)] || [0, 0];
+  check('workAt(counter): working is the thing, kneeling null, no crouch', A.go && A.crouch === 0 && !A.m.kneeling);
+  check('it squares up to it', near(Math.sin(A.m.facing), -1, .02), `facing ${f2(A.m.facing)}`);
+  check('its hands work at the top\'s height', h.length > 20 && Math.abs(mid[0] - 14) < 3 && Math.abs(mid[1] - 14) < 3, `${f1(mid[0])}, ${f1(mid[1])} up on a top of 14`);
+  check('going round, one after the other', h.length > 20 && Math.max(...h.map(e => e[0])) - Math.min(...h.map(e => e[0])) > .8);
+  const lowTop = at(9), lean = R => R.lean.reduce((a, b) => a + b, 0) / Math.max(1, R.lean.length);
+  check('the lower the top, the more the trunk leans over it', lean(lowTop) > lean(A) + .5, `${f1(lean(A))} at 14, ${f1(lean(lowTop))} at 9`);
+  check('with a time: workDone, and it is free', A.done === 1 && !A.m.working, `${A.done}`);
+  const { map, c } = counter(14), m = body({ facing: -Math.PI / 2 }, [200, 212]); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c); for (let i = 0; i < 60; i++) m.update(DT, map, {});
+  const stop = m.workAt(null); m.update(DT, map, {}); check('workAt(null) ends it', stop && !m.working);
+  m.workAt(c); for (let i = 0; i < 60; i++) m.update(DT, map, {}); for (let i = 0; i < 20; i++) m.update(DT, map, { move: EAST }); check('and so does the stick', !m.working && m.x > 201);
+  const K = body({}, [200, 230]); const g2 = ground(); for (let i = 0; i < 5; i++) K.update(DT, g2, {}); K.kneelAt(true); for (let i = 0; i < 60; i++) K.update(DT, g2, {}); K.workAt(true); for (let i = 0; i < 30; i++) K.update(DT, g2, {});
+  check('from a knee to a counter: the knee ends', !K.kneeling && !!K.working && !K.crouch);
+  { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2, lively: true }, [200, 212]); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c); let fid = 0; for (let i = 0; i < 120 * 12; i++) { m.update(DT, map, {}); if (m.fidget) fid++; }
+    check('a lively body at work does not fidget, nor sit down', fid === 0 && !!m.working, `${fid} steps fidgeting`); }
+  { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2, guard: true, aim: true }, [200, 212]); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c); for (let i = 0; i < 60; i++) m.update(DT, map, {});
+    const v = map.fixture('valve', 190, 205, 0, { facing: Math.PI / 2 }); const op = m.operate(v); for (let i = 0; i < 10; i++) m.update(DT, map, { block: true, aim: true }); const P = body({}, [204, 212]);
+    check('at work, other moves wait: no operate, no guard, no aim, no bump', !op && !m.guarding && !m.aiming && !m.bump(P) && !!m.working, `operate ${op}, guarding ${!!m.guarding}, aiming ${!!m.aiming}`); }
+  { const map = ground(); E.SHAPES.kwCtr14 = E.SHAPES.kwCtr14 || { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [40, 10, 14]]] }; const A = map.solid('kwCtr14', 200, 200, 0), B = map.solid('kwCtr14', 260, 230, 0), m = body({ facing: -Math.PI / 2 }, [200, 212]);
+    for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(A); for (let i = 0; i < 240; i++) m.update(DT, map, {}); m.workAt(B); for (let i = 0; i < 240; i++) m.update(DT, map, {});
+    const gap = Math.hypot(m.x - Math.max(B.x - B.hx, Math.min(m.x, B.x + B.hx)), m.y - Math.max(B.y - B.hy, Math.min(m.y, B.y + B.hy))) - 5;
+    check('from one counter to the next: it walks up to the new one\'s face', m.working === B && gap < 1.5, `${f1(gap)} off its face`); }
+  { const { map, c } = counter(14), m = body({ facing: -Math.PI / 2 }, [212, 224]), rig = new E.Humanoid({ seed: 3 }); for (let i = 0; i < 10; i++) m.update(DT, map, {}); m.workAt(c); let hy = Infinity;
+    for (let i = 0; i < 240; i++) { m.update(DT, map, {}); const s = m.rigState({ frame: true }); rig.update(DT, s); if (i > 180) hy = Math.min(hy, Math.min(rig.hand('L')[1], rig.hand('R')[1])); }
+    check('a step or two off, it walks up to the counter\'s face first, and its hands are on the top', m.y - 5 - (c.y + c.hy) < 1.5 && hy < c.y + c.hy, `its edge ${f1(m.y - 5 - (c.y + c.hy))} off the face, the hands ${f1(c.y + c.hy - hy)} over it`); }
 }
 
 check('no warning from the engine', warns.length === 0, warns.slice(0, 3).join(' | '));
