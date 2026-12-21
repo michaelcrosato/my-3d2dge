@@ -425,7 +425,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `lookBack(thing)` | what it runs from: while it moves away from the thing it glances back at it over a shoulder, the first glance at once, the legs running on; `lookBack(null)` lets it be | `lookingBack`, `looksBack`, `glanceTime`, `glanceEvery`, `lookBackNear` | 19u |
 | `kneelAt(thing)` | it stops, turns to the thing and goes down on a knee, and its hands work: at a lock, a fire, someone hurt. With `{ time }`, `workDone` is true for a step when the work is done and it gets up; the stick or a jump gets it up sooner (not with `hold`), and `kneelAt(null)` at any time | `kneeling`, `worked`, `workDone`, `kneelDown`, `workTurn` | 19v |
 | `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep, front, tuck }`; a seat with `front` stands on the floor: it walks to its front, round its side, turns and sits back onto it, and gets up with a step forward; a chair with `tuck` stands at a table: it pulls it out by its back, steps in from its side and sits, the chair going in under it, and gets up the same backward, pushing it in (the stick held, it stays out); `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off. Seated, what it plays with a mask (a drink, a book, a point, a nod) shows over the seat, its legs the seat's; on a seat that holds its hands, nothing that moves a hand | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
-| `operate(thing)` | works a thing by hand: `map.fixture('valve', x, y, 0, { facing })` places one (`button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`: a solid with a part that moves, an `E.Fixture`; `E.FIXTURES` takes a game's own), `thing.update(dt)` each step before the bodies and `thing.draw(r)` each frame. Its near hand goes to the thing and works it, and it turns to it as it reaches: a button and a switch on the move, to the others it comes and stands, a wheel hand over hand, and a crank round after round while the button asks. The game reads `thing.at`, `on`, `worked`, `changed` and `refused`; `locked` is its to set, and `{ key: true }` turns the key. Any of a chest's three drawers opens (`new E.Fixture(chest.solid, { map, drawer: 1 })`, `drawer.inside()` a point in it); a `cupboard` or `wardrobe` leaf is light: one hand, no step back | `operating` | 24 |
+| `operate(thing)` | works a thing by hand: `map.fixture('valve', x, y, 0, { facing })` places one (`button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`: a solid with a part that moves, an `E.Fixture`; `E.FIXTURES` takes a game's own), `thing.update(dt)` each step before the bodies and `thing.draw(r)` each frame. Its near hand goes to the thing and works it, and it turns to it as it reaches: a button and a switch on the move, to the others it comes and stands, a wheel hand over hand, and a crank round after round while the button asks. The game reads `thing.at`, `on`, `worked`, `changed` and `refused`; `locked` is its to set, and `{ key: true }` turns the key. Any of a chest's three drawers opens (`new E.Fixture(chest.solid, { map, drawer: 1 })`, `drawer.inside()` a point in it); a `cupboard` or `wardrobe` leaf is light: one hand, no step back; `curtains` are parted by both hands at the shoulders, a `blind` pulled down by its hem with one | `operating` | 24 |
 | `reach(at, o)` | one hand into a thing or onto it and out again, at its height: a drawer, a shelf, a table's top, a cupboard; the knees give for one that is low, the arm goes up for one that is high, and `o.on.take(action)` comes on the beat the hand is there (what is in it, and its picture, are the game's) | | 24 |
 | `operate(door)` | works a door: `map.fixture('door', x, y)` places one with its hinge there (`door`, `gate`, `slider`, `hatch`: the solid itself turns or slides, so shut it stops a body), and `door.update(dt, [hero])` goes each step before the bodies. Pushed, it opens away from him under one arm and he walks on: on the move it sets out at his own pace, so taken as soon as it is in reach he loses no step. One that opens toward him (`opens: 1`) he pulls, stepping back out of its swing; a slider goes aside, a hatch is lifted with both hands, a `locked` one is tried and stays (`{ key: true }` where it has a `keyhole`). At a sprint a shoulder bursts a shut one that is not locked: `door.barged`. The game reads `at`, `on`, `swung`, `worked`, `changed`, `refused` | `operating` | 24 |
 | `canOperate(thing)` | would `operate` take it now, its hands as they are (it does nothing)? With a light thing in one hand its free hand works what one hand works (not a wheel or a hatch); with both arms full it shoulders open a door it pushes, and works nothing else; with a light thing it also sits down, and one taken on a seat stays in its hand | `holding` | 24, 19z |
@@ -1072,14 +1072,14 @@ The line each starts on; the comment there is its manual.
  19026 21g. SOLID SHAPES
  19205 21f. THE CORE LIBRARY
  19275 24. THINGS WORKED BY HAND
- 19726 21. UI
- 20294 21d. SHELL
- 21034 22. GPU LIGHTING (WebGPU)
- 21376 23. SESSIONS
- 21824 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 22064 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 22378 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 22990 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 19743 21. UI
+ 20311 21d. SHELL
+ 21051 22. GPU LIGHTING (WebGPU)
+ 21393 23. SESSIONS
+ 21841 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 22081 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22395 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 23007 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -19303,6 +19303,12 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *                (wardrobeBody). Light: it swings toward whoever pulls it, at a steady pace, and he pulls it with one hand and no step back (only
  *                out of its swing, if he stands in it); no shoulder
  *                bursts it. What is in it is the game's: reach into it (REACHING IN)
+ *      curtains  two panels on a rod before a window: parted to its sides (way 'part', at 1: open) by both hands on their inner edges at the shoulders,
+ *                sweeping wide, and drawn together again. He stands before its middle (front: worked only from there); his hands off them mid-way, they
+ *                stay where they were left
+ *      blind     a roller blind: pulled down by its hem, one hand overhead and down with it (way 'roll', at 1: down), from under it; let up again,
+ *                his hand going up with the hem (left mid-way, it rolls on up by its spring; pulled down, it stays where it was left).
+ *                What the light and a guard's sight do with either is the game's: on says shut for a blind, open for curtains
  *      hatch     a trap door in the floor, its lid hinged at its back: lifted from before it with both hands, he goes down to it. Its solid stays as it was placed
  *                (still): what it opens, a ladder, a hole (map.set), is the game's, on changed. Let go of under half way it falls shut
  *      your own  a shape (E.SHAPES) with a make(params) for its part, and how it is worked: E.FIXTURES.dial = { way: 'turn', hub: [0, 0, 12], rim: 3 }. way: 'press',
@@ -19346,7 +19352,7 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      if (use.thing === crank && game.input.down('interact')) hero.operate(crank)) it goes on with the next, its hands still on it, to the end of its way.
  *      hero.canOperate(thing, o) says whether operate would take it now, and does nothing: the things to give the use button
  *    HANDS FULL  with one thing in one hand (carry: 'hand', section 19j) its free hand works what one hand works, whatever o.side says: a button, a switch, a
- *      drawer, a key, a crank, a door pushed or pulled, a slider, a plate (a foot); not a wheel or a hatch, which want both. With both arms full (carry: 'arms',
+ *      drawer, a key, a crank, a door pushed or pulled, a slider, a plate (a foot), a blind; not a wheel, a hatch or curtains, which want both. With both arms full (carry: 'arms',
  *      or a thing over its head) a door it would push is shouldered open as it walks into it, its near shoulder turned to the leaf (opShoulder: the door goes
  *      at its pace, as one pushed on the move), and nothing else is worked: not a door it would pull. While it lifts a thing or sets it down, nothing
  *      is worked (canOperate says false)
@@ -19358,13 +19364,13 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      thing over its head or a lift, it does not (null); on a seat that holds a hand, the other. What the thing is, and its picture in the
  *      hand, are the game's (rig.hand(side)). A crouch or a jump ends it
  *    THE FIGURE  no pose is written: E.ACTIONS.opPress and opFlip (one arm's), opPull, opTurn (both hands), opCrank, opKey, opRattle (one that is locked, tried),
- *      opStamp (a foot), a door's opPush (one arm's), opDraw and opSlide, and a hatch's opLift (both hands) are contacts (section 11j), and a door shouldered,
- *      opShoulder, is the body turned to it with no hand on it: the figure reaches, bends its back and
+ *      opStamp (a foot), a door's opPush (one arm's), opDraw and opSlide, a hatch's opLift (both hands), curtains' opPart (both) and a blind's opRoll are
+ *      contacts (section 11j), and a door shouldered, opShoulder, is the body turned to it with no hand on it: the figure reaches, bends its back and
  *      its knees to what is low, and keeps its hands on the thing as it moves. The rig's state says them as any contact (handR and its point), and lookAt: the
  *      thing (a lookAt of the game's wins). Another screen is told the hands as they are; the thing's own state is the game's to send (a door's: at, to, swung)
  *    In a section of its own: a copy whose game places no fixture can drop it, and the eleven shapes with it.
  * ============================================================================= */
-const WAYS = ['press', 'flip', 'turn', 'crank', 'pull', 'key', 'stamp', 'swing', 'slide', 'lift'];
+const WAYS = ['press', 'flip', 'turn', 'crank', 'pull', 'key', 'stamp', 'swing', 'slide', 'lift', 'part', 'roll'];
 const OP_SHOULDER = .85;   // how far a body with its arms full turns from a door it shoulders open, radians: its near shoulder to the leaf
 const DRAWER_Z = [14.5, 9, 3.5];   // the heights of the chest's three drawers' handles: the top, the middle, the bottom (its drawer)
 const OP_SEG = Math.PI / 3, OP_GRIP = .42, OP_ROUND = .8, OP_TURN = 9, OP_MORE = .25, OP_CLEAR = 1.5, OP_SPRING = 30, OP_DAMP = 11, OP_BARGE = 100, OP_BURST = 14, OP_PUSH = 12, OP_DRAW = 2.5;   // a wheel goes a sixth of a turn to each grip of a hand, in this many seconds; a crank's round takes this many; how fast the body turns to the thing (radians a second); how long before a turn's end a held button asks for the next; how far clear of the swing of a door it pulls it steps back; a heavy part's spring and its drag (a door starts slowly); the speed from which a shoulder bursts a door, and how fast that door sets out (ways a second); a door pushed on the move sets out at his speed into it over this; a door he pulls comes this fast in his hand at the least (ways a second)
@@ -19385,6 +19391,8 @@ const FIXTURES = E.FIXTURES = {
   gate: { way: 'swing', hand: [14.2, 0, 11.7], off: 2, open: 1.6, heavy: true },
   slider: { way: 'slide', hand: [13, 0, 14.5], off: 2.2, travel: 15, heavy: true },
   cupboard: { way: 'swing', hand: [6.8, 0, 11], off: 1.3, open: 1.95, opens: 1, light: true },
+  curtains: { way: 'part', hand: [0, 2.2, 21], spread: 8.4, off: .6, steps: 6, front: .22, reach: 12, range: 12 },   // (front: worked from before its middle, so both hands reach their panels at full spread)
+  blind: { way: 'roll', hand: t => [0, 1.6, 28.6 - 13 * t], steps: 7, front: 1.2, reach: 9, range: 12 },   // (reach: under it, so the arm up reaches its hem)
   wardrobe: { way: 'swing', hand: [7.6, 0, 16], off: 1.3, open: 1.95, opens: 1, light: true },
   hatch: { way: 'lift', hand: t => { const a = t * 100 * DEG; return [0, -7 + 12.5 * Math.cos(a) - 3.4 * Math.sin(a), .6 + 12.5 * Math.sin(a) + 3.4 * Math.cos(a)]; }, off: 2, heavy: true, still: true, steps: 5, range: 12 }
 };
@@ -19423,6 +19431,11 @@ wardrobeBody: { about: 'a wardrobe\'s body, open before for its two leaves (ward
   parts: [['box','w',[0,-5.5,0],[18,1,36]], ['mirror','x',['box','w',[8.5,0,0],[1,12,36]]], ['box','w',[0,0,35],[18,12,1.5]], ['box','w',[0,0,0],[18,12,1]], ['box','d',[0,-4.9,1],[16,.2,34]], ['box','w',[0,-2,30],[16,.6,.6]]] },
 wardrobe: { about: 'a wardrobe\'s leaf, hinged at its origin, running east 9 from there, 33 high from 1 up, a knob near its far edge', tags: 'fixture door furniture', mats: { w: 'walnut', k: 'gold' }, foot: [0, -.5, 9, .5],
   parts: [['box','w',[4.5,0,1],[9,1,33]], ['mirror','y',['ball','k',[7.6,.9,16],.7]]] },
+// curtains and a blind on a window in a wall (the wall's own: these hang before it, raised on its face)
+curtains: { about: 'curtains on a rod before a window 24 wide, two panels drawn apart to its sides by t (0 to 1: open)', tags: 'fixture window', mats: { c: 'wool', r: 'iron' }, params: { t: 0 }, foot: [-13, 0, 13, 1.6],
+  make: ({ t }) => { const w = 12 * (1 - .7 * t), out = [['box','r',[0,.8,33],[27,.6,.6]]]; for (const s of [-1, 1]) out.push(['box','c',[s * (12 - w / 2),.8,10],[w,.6,22]], ['box','c',[s * (12 - w / 2 + w / 4 * .5),1.2,10],[w * .3,.4,22]]); return out; } },
+blind: { about: 'a roller blind before a window 20 wide, pulled down by t (0 to 1: down, shut)', tags: 'fixture window', mats: { c: 'linen', r: 'walnut' }, params: { t: 0 }, foot: [-11, 0, 11, 2],
+  make: ({ t }) => [['cyl','r',[0,1,30],1.2,22,{rot:[0,90,0]}], ['box','c',[0,1,29.4 - 13 * t],[20,.4,13 * t + .6]], ['box','r',[0,1.2,28.6 - 13 * t],[20,.8,.8]]] },
 hatch: { about: 'a trapdoor in a stone frame, its lid lifted on its north edge by t (0 to 1)', tags: 'fixture door floor', mats: { f: 'granite', w: 'oak', i: 'iron' }, params: { t: 0 }, foot: [-8, -8, 8, 8],
   make: ({ t }) => [['box','f',[0,0,0],[16,16,.6]], ['group',[0,-7,.6],[100 * t,0,0],[['box','w',[0,7,0],[14,14,1]], ['mirror','x',['box','i',[2,12.5,1],[1,1,2.4]]], ['box','i',[0,12.5,2.8],[5,1,1]]]]] }
 });
@@ -19446,7 +19459,8 @@ class Fixture {
      *  ways a second; latch: a button or a plate stays in until it is worked again; locked: it does not move, and a hand that tries it rattles it; dir: of a
      *  wheel or a crank, the way it is turned next, 1 or -1; prompt: its words for the use button; off: of a door, how far its latch stands off each of its
      *  faces (of a hatch, half the way between its two hands); open: how far a door swings, radians; opens: the way a door swings: 1 toward its front alone,
-     *  -1 away from it alone, 0 away from whoever opens it; travel: how far a sliding door slides; light: a door pulled with no step back and burst by no
+     *  -1 away from it alone, 0 away from whoever opens it; travel: how far a sliding door slides; spread: curtains' (way 'part'), how far each hand goes
+     *  aside with its panel, from off; light: a door pulled with no step back and burst by no
      *  shoulder (a cupboard's leaf); heavy: its part goes by a spring, slowly at first (a
      *  light one goes at a steady pace); still: its solid stays as it was placed whatever its part does (a hatch: what it opens is the game's) */
     Object.assign(this, { kind: 'fixture', way: 'press', hand: null, into: null, drawer: 0, light: false, hub: null, rim: 4, half: null, keyhole: null, params: null, steps: 2, range: 10, front: Math.PI, reach: 14, turns: 1, step: 1, hold: .25, back: 8, latch: false, locked: false, dir: 1, prompt: '', off: 0, open: 1.7, opens: 0, travel: 15, heavy: false, still: false }, F, own);
@@ -19517,9 +19531,9 @@ class Fixture {
       const to = clamp(this.to + d * this.step, 0, 1), ang = Math.abs(to - this.at) * this.turns * TAU;   // (from where it is going: one still on its way goes on from there)
       Object.assign(P, { e: w === 'turn' ? 'opTurn' : 'opCrank', dir: d, to, secs: Math.max(.25, w === 'turn' ? ang / OP_SEG * OP_GRIP : ang / TAU * OP_ROUND) });
     } else {
-      const both = w === 'flip' || w === 'pull' || this.latch, to = o.to !== undefined ? (o.to ? 1 : 0) : both ? (this.to > .5 ? 0 : 1) : 1;
+      const both = w === 'flip' || w === 'pull' || w === 'part' || w === 'roll' || this.latch, to = o.to !== undefined ? (o.to ? 1 : 0) : both ? (this.to > .5 ? 0 : 1) : 1;
       if (both && to === this.to && this.at === to) return null;   // (there already)
-      Object.assign(P, { e: { press: 'opPress', flip: 'opFlip', pull: 'opPull', stamp: 'opStamp' }[w] || 'opPress', to, secs: { flip: .16, pull: .3, stamp: .05 }[w] || .06 });
+      Object.assign(P, { e: { press: 'opPress', flip: 'opFlip', pull: 'opPull', stamp: 'opStamp', part: 'opPart', roll: 'opRoll' }[w] || 'opPress', to, secs: { flip: .16, pull: .3, stamp: .05, part: .55, roll: .5 }[w] || .06 });
     }
     if (b) {
       const q = this._from(b), A0 = o.again && o.again.e === P.e && o.again.dir === P.dir ? o.again : null;
@@ -19552,7 +19566,8 @@ class Fixture {
     else if (H && this.way === 'crank') { const a = this.at * this.turns * TAU; p = [H[0], H[1] - this.rim * Math.sin(a), H[2] + this.rim * Math.cos(a)]; }
     else if (H) p = [H[0] + this.rim * Math.cos(P.gb || 0), H[1] + this.rim * Math.sin(P.gb || 0), H[2]];   // (a wheel that is locked: the rim, where it is nearest)
     else p = this._own(this.at).slice();
-    if (this.off && this.way === 'lift') p[0] += (k || 0) * this.off * (P.face || 1) * (this.solid.o && this.solid.o.flip ? -1 : 1); else if (this.off && P.face) p[1] += P.face * this.off;   // (a hatch's two hands, each side of its handle; a door's latch, on the face he is at)
+    if (this.way === 'part') p[0] += (k || 0) * ((this.spread || 0) * this.at + (this.off || 0)) * (this.solid.o && this.solid.o.flip ? -1 : 1);   // (curtains: each hand on its panel's inner edge, going apart with it, or together: pointOn mirrors x on a flipped one)
+    else if (this.off && this.way === 'lift') p[0] += (k || 0) * this.off * (P.face || 1) * (this.solid.o && this.solid.o.flip ? -1 : 1); else if (this.off && P.face) p[1] += P.face * this.off;   // (a hatch's two hands, each side of its handle; a door's latch, on the face he is at)
     if (A && P.no && P.tug && A.beat === 'try') { const k = 1.5 * Math.abs(Math.sin(A._bu * 3 * Math.PI)) * (1 - .5 * A._bu); p[0] += P.tug[0] * k; p[1] += P.tug[1] * k; }   // (it rattles: three short tugs toward him, and it does not come)
     if (A && P.e === 'opKey' && A.beat === 'turn') p[0] += .8 * Math.sin(Math.min(1, A._bu * 2) * Math.PI);   // (the key's turn: the hand goes over with it, and back)
     return p;
@@ -19577,7 +19592,7 @@ class Fixture {
   }
   // a body's action on it is over: what only its hand moves stays where the hand left it (a door goes on by its own weight)
   _stop(A) {
-    if (A._opOn && !A.finished && (this.way === 'turn' || this.way === 'crank' || this.way === 'pull')) this.to = this.at;
+    if (A._opOn && !A.finished && (this.way === 'turn' || this.way === 'crank' || this.way === 'pull' || this.way === 'part' || (this.way === 'roll' && this.to === 1))) this.to = this.at;   // (and curtains, and a blind pulled down: a blind let up rolls on by its spring)
     if (A._opOn && !A.finished && this.way === 'lift' && this.to > 0 && this.at < .5) this.to = 0;   // (a lid let go of under half way falls shut again)
     if (this.user === A.body) this.user = null;
   }
@@ -19661,7 +19676,7 @@ Object.assign(Mover.prototype, {
     if (!th || typeof th._plan !== 'function' || (this.moves && HOOKS.has && !HOOKS.has(this, 'operate'))) return null;   // (or it is not a move of its: section 11m)
     if ((this._opA && !this._opA.done) || !this._opFree() || (th.user && th.user !== this)) return null;
     const H = this.holding, k = H && this._cwKind ? this._cwKind(H) : null, P = th._plan(this, H && k === 'hand' ? Object.assign({}, o, { side: this.carrySide < 0 ? 1 : -1 }) : o); if (!P) return null;
-    if (H) { if (k === 'hand') { if (P.e === 'opTurn' || P.e === 'opLift') return null; } else if (P.e === 'opPush') P.e = 'opShoulder'; else return null; }   // (a wheel and a lid want both hands; both arms full, a shoulder)
+    if (H) { if (k === 'hand') { if (P.e === 'opTurn' || P.e === 'opLift' || P.e === 'opPart') return null; } else if (P.e === 'opPush') P.e = 'opShoulder'; else return null; }   // (a wheel, a lid and curtains want both hands; both arms full, a shoulder)
     return P;
   },
   // operate's own (the class's operate calls it): true when it took the thing, or will go on with it
@@ -19719,6 +19734,8 @@ Object.assign(ACTIONS, {
   opDraw: { beats: [['reach', .2], ['pull', .42], ['off', .1]], until: opTill, setup: opSet, contacts: [{ limb: 'hand', on: ['pull'], at: opAt(0) }], on: opOn('pull') },
   opSlide: { beats: [['reach', .2], ['slide', .4]], until: opTill, setup: opSet, contacts: [{ limb: 'hand', on: ['slide'], at: opAt(0) }], on: opOn('slide') },
   opLift: { beats: [['reach', .25], ['lift', .5]], until: opTill, setup: opSet, contacts: [{ limb: 'handL', on: ['lift'], at: opAt(-1) }, { limb: 'handR', on: ['lift'], at: opAt(1) }], on: opOn('lift') },
+  opPart: { beats: [['reach', .22], ['draw', .6], ['off', .1]], until: opTill, setup: opSet, contacts: [{ limb: 'handL', on: ['draw'], at: opAt(-1) }, { limb: 'handR', on: ['draw'], at: opAt(1) }], on: opOn('draw') },   // (curtains: both hands on the panels' inner edges, sweeping them wide at the shoulders, or together)
+  opRoll: { beats: [['reach', .22], ['pull', .52], ['off', .1]], until: opTill, setup: opSet, contacts: [{ limb: 'hand', on: ['pull'], at: opAt(0) }], on: opOn('pull') },   // (a blind: a hand up to its hem, down with it, or a tug and up it goes)
   reach: { beats: [['in', .3], ['take', .2], ['out', .2]], mask: 'arm', walk: 0, rank: 'work', until: 'jump crouch', contacts: [{ limb: 'hand', on: ['take'], at: A => (typeof A.o.at === 'function' ? A.o.at(A) : A.o.at) || null }] }   // (hero.reach: a hand into a thing and out)
 });
 
