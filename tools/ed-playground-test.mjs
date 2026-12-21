@@ -136,7 +136,8 @@
 //      hand; the blind pulled down by one hand up at its hem and let up. B5, between them a casement's leaf swung in by one hand at its latch
 //      and shut, and a sash lifted by both hands on its bottom rail and pulled down. B7, the bed: to its side, onto its edge, lain down along it
 //      on his back, and up again the same way. B8, the trapdoor in the landing: lifted, then down the ladder under it feet first and up again
-//      head first. C3, the hall's broom: taken, he sweeps as he walks, slowly, and puts it back. B6, the candle on the table lit by a hand at its wick and put out,
+//      head first. C3, the hall's broom: taken, he sweeps as he walks, slowly, and puts it back. C4, the garden's pump: held, stroke after
+//      stroke of its handle under his hand. B6, the candle on the table lit by a hand at its wick and put out,
 //      the hearth by a hand down to its logs. C1, the counter: worked at standing, square to it, the hands on its top, the dough kneaded.
 //      C2, leaning: the forearms on the sideboard's top till he moves, a shoulder against the post. D2, the front door knocked on from the
 //      garden, nobody coming, and then opened. E1, the heavy sack dragged as he walks backward, and let go. E2, the wardrobe: its door opened,
@@ -3007,6 +3008,22 @@ await station('sweep'); const sw4 = await ev(() => new Promise(done => { const g
     else if (step === 2) { I.hold('pull', false); R.still = !!m.does('sweep'); I.tap('interact'); return done(R); }
     if (t > 8) { I.hold('left', false); I.hold('pull', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
 check(!sw4.timeout && !sw4.guarded && sw4.still, `with the sword ready, sweeping: the block key guards nothing, and he sweeps on (${JSON.stringify(sw4)})`);
+// C4: the pump in the garden: the use key held, a stroke of its handle after another, his hand on its end going down and up, and water runs
+await station('pump'); const pm = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, F = __ed.PG.ground('cottage').pump, R = { lo: 99, hi: -99, strokes: 0 }; g.setView('topdown'); const t0 = g.time; let step = 0, last = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('right', true); if (__ed.PG.prompt === 'pump') { I.hold('right', false); R.prompt = __ed.PG.prompt; I.hold('interact', true); step = 1; } }
+    else if (step === 1) { const s = m.rigState({ frame: true }), Y = __ed.PG.inYard.rig; if (m.doing && m.doing.name === 'opCrank' && (s.handL > .5 || s.handR > .5)) { const h = Y.hand(s.handL > .5 ? 'L' : 'R')[2] - m.z; R.lo = Math.min(R.lo, h); R.hi = Math.max(R.hi, h); } const k = Math.round(F.at * 4); if (k !== last) { R.strokes++; last = k; } if (t > 5.4) { I.hold('interact', false); R.at = F.at; return done(R); } }
+    if (t > 8) { I.hold('right', false); I.hold('interact', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(pm.prompt === 'pump' && pm.strokes >= 5 && pm.hi - pm.lo > 5, `at the pump the use key held: stroke after stroke (${pm.strokes}), his hand on the handle's end going down and up (${pm.lo.toFixed(1)} to ${pm.hi.toFixed(1)} up)`);
+// and as the audit found it: the pump is out of the house, so its water shows in every view, not only where the house shows (the view turned round)
+await station('pump'); const pw = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, v0 = g.baseView.id, y0 = g.yaw || 0, R = { wet: 0 }; const t0 = g.time; let step = 0;
+  const P = CanvasRenderingContext2D.prototype, f = P.fillRect; P.fillRect = function (...a) { if (step === 2 && (this.fillStyle === '#7ac0ec' || this.fillStyle === '#5aa0d8')) R.wet++; return f.apply(this, a); };
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('right', true); if (__ed.PG.prompt === 'pump') { I.hold('right', false); I.hold('interact', true); step = 1; } }
+    else if (step === 1 && m.operating) { g.setView('iso'); g.rotateView(180 - (g.yaw || 0)); step = 2; R.t2 = t; }
+    else if (step === 2 && t > R.t2 + .8) { R.on = m.operating === __ed.PG.ground('cottage').pump; step = 3; }
+    if (step === 3 || t > 6) { P.fillRect = f; I.hold('right', false); I.hold('interact', false); g.setView(v0); g.rotateView(y0 - (g.yaw || 0)); if (step !== 3) R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(!pw.timeout && pw.on && pw.wet > 0, `pumping with the view turned round (iso, 180): its water still runs from the spout (${JSON.stringify(pw)})`);
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; C.set(0); Object.assign(m, { x: C.solid.px - 9, y: C.solid.py + 17, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await until(() => __ed.PG.prompt === 'curtains_open', null, 'the curtains from off their middle');
 await tap('interact'); check(await until(() => __ed.PG.ground('cottage').curtains.at === 1, null, 'parted from off their middle') && await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; return Math.abs(m.x - C.solid.px) < 3; }), 'from off their middle the use key steps him before it, and he parts them');
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, j = __ed.PG.ground('cottage').gear.jug; j.heldBy = m; m.holding = j; m.lifting = false; m.y -= 14; }); await page.waitForTimeout(400);

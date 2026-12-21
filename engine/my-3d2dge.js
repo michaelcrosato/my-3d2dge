@@ -18435,6 +18435,9 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      switch    a handle on a post, up or down. Flipped, it goes over, and stays
  *      valve     a wheel flat on a standpipe: both hands on its rim, hand over hand, a sixth of a turn to each grip. One working takes it step (1: all) of its way,
  *                which is turns (.5) turns of the wheel from shut to open; the next takes it back
+ *      pump      a hand pump: its handle raised and lowered by one hand, a stroke a press (way 'crank', its turns the strokes, held it
+ *                goes on, past its end too, back the other way: loops; as a crank with no hub, its hand the handle's end); the water is the
+ *                game's, while it is worked
  *      crank     a windlass: its handle goes round under one hand, a round to each working: step (a third) of its way of turns (3) rounds. Held, it goes on
  *      drawers   a chest of three drawers: the top one pulled out to him, and pushed in again. He stands: his hand moves no body. Any of the three:
  *                drawer: 1 the middle, 2 the bottom; the others are fixtures on the same solid: new E.Fixture(top.solid, { map, drawer: 1 })
@@ -18538,6 +18541,8 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      thing (a lookAt of the game's wins). Another screen is told the hands as they are; the thing's own state is the game's to send (a door's: at, to, swung)
  *    In a section of its own: a copy whose game places no fixture can drop it, and the eleven shapes with it.
  * ============================================================================= */
+/** a hand pump's handle (FIXTURES.pump): its angle, radians, up 25 degrees and down as far, a stroke for each of its turns */
+const PUMP_A = (t, F) => 25 * DEG * Math.cos(t * (F && F.turns || 4) * TAU);
 const WAYS = ['press', 'flip', 'turn', 'crank', 'pull', 'key', 'stamp', 'swing', 'slide', 'lift', 'part', 'roll'];
 const OP_SHOULDER = .85;   // how far a body with its arms full turns from a door it shoulders open, radians: its near shoulder to the leaf
 const DRAWER_Z = [14.5, 9, 3.5];   // the heights of the chest's three drawers' handles: the top, the middle, the bottom (its drawer)
@@ -18551,6 +18556,7 @@ const FIXTURES = E.FIXTURES = {
   switch: { way: 'flip', hand: t => { const a = (40 - 80 * t) * DEG; return [0, 2.2 + 3.6 * Math.cos(a), 15 + 3.6 * Math.sin(a)]; }, steps: 4, front: 1.4 },
   valve: { way: 'turn', hub: [0, 0, 16.9], rim: 4.4, turns: .5, range: 12, params: (t, F) => ({ a: ((Math.round(t * F.turns * 24) % 6) + 6) % 6 * 15 }) },
   crank: { way: 'crank', hub: [9.1, 0, 16], rim: 3.9, turns: 3, step: 1 / 3, range: 11, params: (t, F) => ({ a: ((Math.round(t * F.turns * 24) % 24) + 24) % 24 * 15 }) },
+  pump: { way: 'crank', hand: (t, F) => { const a = PUMP_A(t, F); return [0, -1 + 9.4 * Math.cos(a), 17.4 + 9.4 * Math.sin(a)]; }, turns: 4, step: 1 / 4, range: 12, loops: true, params: (t, F) => ({ a: Math.round(PUMP_A(t, F) / DEG) }) },   // (a hand pump: its handle's end up and down, a stroke a press, held it goes on; a crank with no hub, its hand the handle's)
   drawers: { way: 'pull', hand: (t, F) => [0, 5.8 + 5 * t, DRAWER_Z[(F && F.drawer) | 0]], keyhole: [0, 5.2, 16.4], steps: 5, front: 1.2, drawer: 0,
     params: (t, F) => ({ [F.drawer ? 't' + F.drawer : 't']: Math.round(t * (F.steps || 5)) / (F.steps || 5) }), into: (t, F) => [0, 2.5 + 5 * t, DRAWER_Z[F.drawer | 0] - 1.2] },
   lock: { way: 'key', hand: [0, 4.2, 14.2], steps: 3, front: 1.3, locked: true },
@@ -18576,6 +18582,9 @@ switch: { about: 'a switch on a post: its handle up, or down by t (0 to 1)', tag
   make: ({ t }) => [['box','w',[0,0,0],[3,3,13]], ['box','i',[0,1.5,11.5],[5,1.5,7]], ['group',[0,2.2,15],[40 - 80 * t,0,0],[['box','i',[0,1.6,-.5],[1,3.2,1]], ['ball','k',[0,3.6,0],1.2]]]] },
 valve: { about: 'a valve: a wheel flat on a standpipe, turned by a (degrees)', tags: 'fixture pipe', mats: { p: 'iron', w: '#b03a2e', h: 'steel' }, params: { a: 0 }, foot: [-3, -3, 3, 3],
   make: ({ a }) => [['cyl','p',[0,0,0],2,15], ['cyl','p',[0,0,5],3,1.2], ['group',[0,0,15],a,[['lathe','w',[0,0,0],[[5,0],[5,1.3],[3.8,1.3],[3.8,0]]], ['cyl','h',[0,0,.2],1.3,1.6], ['ring',4,2.5,['box','w',[0,0,.3],[2.8,.9,.7]]]]]] },
+pump: { about: 'a hand pump of cast iron on a stone: a spout to its east, the handle at its top before it raised and lowered by a (degrees: + up)', tags: 'fixture water', mats: { i: 'iron', s: 'granite', w: 'oak' }, params: { a: 25 }, foot: [-4, -4, 4, 4],
+  make: ({ a }) => [['box','s',[0,0,0],[8,8,2]], ['cyl','i',[0,0,2],2.1,15], ['cyl','i',[0,0,17],2.4,1.2], ['box','i',[3.2,0,10.4],[4.4,1.4,1.4]], ['box','i',[5,0,9.4],[1.2,1.2,1.4]],
+    ['group',[0,-1,17.4],[a,0,0],[['box','i',[0,4.7,-.4],[1,9.4,1]], ['box','w',[0,9,-.6],[1.4,2.6,1.4]]]]] },
 crank: { about: 'a windlass: a drum on two posts, the crank at its end turned by a (degrees)', tags: 'fixture winch', mats: { w: 'oak', d: 'walnut', i: 'iron', r: 'burlap' }, params: { a: 0 }, foot: [-6.5, -2, 10.5, 2],
   make: ({ a }) => [['mirror','x',['box','w',[5.5,0,0],[2,3.5,19]]], ['cyl','d',[-4.5,0,16],2.2,9,{rot:[0,90,0]}], ['cyl','r',[-2,0,16],2.9,4,{rot:[0,90,0]}],
     ['group',[6.5,0,16],[a,0,0],[['box','i',[.6,0,-.6],[1.2,1.2,4.6]], ['box','i',[2.2,0,3.4],[3.2,1.1,1.1]]]]] },
@@ -18648,12 +18657,12 @@ class Fixture {
      *  -1 away from it alone, 0 away from whoever opens it; travel: how far a sliding door slides; spread: curtains' (way 'part'), how far each hand goes
      *  aside with its panel, from off; light: a door pulled with no step back and burst by no
      *  shoulder (a cupboard's leaf); heavy: its part goes by a spring, slowly at first (a
-     *  light one goes at a steady pace); still: its solid stays as it was placed whatever its part does (a hatch: what it opens is the game's); stays:
+     *  light one goes at a steady pace); loops: of a crank, held at its end it goes on back the other way (a pump: its strokes have no end); still: its solid stays as it was placed whatever its part does (a hatch: what it opens is the game's); stays:
      *  of a lid (way 'lift'), it stays where it is let go of (a sash window), where a hatch's lid let go of under half way falls shut; hole: of a hatch, open past half
      *  way its own solid is out of its map, so the way down through it is open (a hatch in a raised floor: DOWN THROUGH A HATCH), and
      *  shut its solid's top is its lid's (flush: how high that is over its foot, the hatch's 1.6; set as its solid's placement height,
      *  E.shapeBox), so it is floor to walk over */
-    Object.assign(this, { kind: 'fixture', way: 'press', hand: null, into: null, drawer: 0, light: false, hub: null, rim: 4, half: null, keyhole: null, params: null, steps: 2, range: 10, front: Math.PI, reach: 14, turns: 1, step: 1, hold: .25, back: 8, latch: false, locked: false, dir: 1, prompt: '', off: 0, open: 1.7, opens: 0, travel: 15, heavy: false, still: false, stays: false, hole: false, flush: 0 }, F, own);
+    Object.assign(this, { kind: 'fixture', way: 'press', hand: null, into: null, drawer: 0, light: false, hub: null, rim: 4, half: null, keyhole: null, params: null, steps: 2, range: 10, front: Math.PI, reach: 14, turns: 1, step: 1, hold: .25, back: 8, latch: false, locked: false, dir: 1, prompt: '', off: 0, open: 1.7, opens: 0, travel: 15, heavy: false, still: false, loops: false, stays: false, hole: false, flush: 0 }, F, own);
     oneOf('E.Fixture way', this.way, WAYS);
     if (this.drawer && FIXTURES[id] && FIXTURES[id].drawer !== undefined && own.keyhole === undefined) this.keyhole = null;   // (a chest's middle and bottom drawers: no keyhole of their own; the shape draws the top drawer's)
     /** _many: one of several fixtures on one solid (a chest's drawers): its params go over what the others said */
@@ -18723,7 +18732,7 @@ class Fixture {
     }
     else if (w === 'turn' || w === 'crank') {
       let d = o.dir ? (o.dir < 0 ? -1 : 1) : this.dir < 0 ? -1 : 1; const ends = d > 0 ? this.to >= 1 - 1e-9 : this.to <= 1e-9;
-      if (ends) { if (o.dir || o.again) return null; d = -d; }   // (at its end: the other way, but for a turn it was told, or one that only goes on)
+      if (ends) { if (o.dir || (o.again && !this.loops)) return null; d = -d; }   // (at its end: the other way, but for a turn it was told, or one that only goes on and is not a pump's, which loops)
       const to = clamp(this.to + d * this.step, 0, 1), ang = Math.abs(to - this.at) * this.turns * TAU;   // (from where it is going: one still on its way goes on from there)
       Object.assign(P, { e: w === 'turn' ? 'opTurn' : 'opCrank', dir: d, to, secs: Math.max(.25, w === 'turn' ? ang / OP_SEG * OP_GRIP : ang / TAU * OP_ROUND) });
     } else {
