@@ -41,6 +41,7 @@ async function key(p, code) {
 	await p.waitForTimeout(80);
 }
 async function canvasButton(p, label, touch = false) {
+	await p.waitForTimeout(100);   // (the screen as a person sees it: as a window over the title closes, its rows are drawn where they are now a frame later)
 	await p.waitForFunction(
 		(label) => window.__ed.UI.hot.some((h) => h.label === label),
 		label,
@@ -57,7 +58,6 @@ async function canvasButton(p, label, touch = false) {
 				((h.y + h.h / 2) * sc.S + sc.OY - Math.round(sc.fy * sc.S)) / sc.dpr,
 		];
 	}, label);
-	await p.waitForTimeout(100);   // (a person's finger: a tap within some 30 ms of a window's closing is that window's, not the game's)
 	if (touch) await p.touchscreen.tap(x, y);
 	else await p.mouse.click(x, y);
 	await p.waitForTimeout(130);

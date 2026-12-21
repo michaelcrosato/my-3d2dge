@@ -650,6 +650,7 @@ const FS = {   // the engine's game.fullscreen (new E.Game({ fullscreen: 'button
 for (const ev of ["fullscreenchange", "webkitfullscreenchange"])
 	document.addEventListener(ev, () => syncTouchControls(true));
 const TOUCH = { el: null, key: "" };
+let TOUCH_any = null;
 function syncTouchControls(force = false) {
 	const show =
 		!UI_bare() &&   // (?noui in a scene: only the picture)
@@ -657,7 +658,7 @@ function syncTouchControls(force = false) {
 		!UI.top()?.dom &&
 		(CONTROL.touch === "on" ||
 			(CONTROL.touch === "auto" &&
-				matchMedia("(any-pointer: coarse)").matches));
+				(TOUCH_any || (TOUCH_any = matchMedia("(any-pointer: coarse)"))).matches));   // (the query kept: this is asked every step)
 	const panel = UI.modal || ED.mode === "title" || ED.mode === "gallery";
 	const pg = ED.mode === "playground" ? PG.touch() : null;   // (the playground's: its version's buttons, or the game's own, and its bar: 93-playground.js)
 	const key = [
