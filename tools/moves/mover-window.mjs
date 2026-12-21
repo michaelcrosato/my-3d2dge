@@ -13,6 +13,11 @@
 //   6. as the review found them: let go of mid-way, curtains and a blind pulled down stay where they were left (a blind let
 //      up rolls on); curtains are worked from before their middle only, flipped ones by each hand on its own side; the
 //      blind's hand on its hem as the pull begins
+//   7. a casement swung in by one hand on its latch at his chest, light (no step back), and shut again, by the free hand with a
+//      thing in the other; a sash lifted by both hands on its bottom rail from the waist to the chest, staying where it is let go
+//      of, pulled down again, and not with a thing in one hand (B5)
+//   8. as the review found them: a light leaf is not worked from behind its wall; a body too small to reach a sash's top lifts
+//      it as far as it reaches and pulls it down from there; a sash let go of part way is drawn where it stays
 // Usage: node tools/moves/mover-window.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -83,6 +88,44 @@ console.log('6. as the review found them');
     check('flipped curtains: each hand on its own side, the arms not crossed', n > 10 && ok === n, `${ok} of ${n}`); }
   { const S = win('blind'); S.m.operate(S.F); let gap = 99; for (let i = 0; i < 60; i++) { S.step(); const e = S.log[S.log.length - 1]; if (e.d === 'opRoll' && (e.s.handL > .5 || e.s.handR > .5)) { const hem = E.pointOn(S.F.solid, S.F.hand(S.F.at)), H = e.s.handL > .5 ? e.L : e.R; gap = Math.min(gap, Math.hypot(H[0] - hem[0], H[1] - hem[1], H[2] - hem[2])); } }
     check('the blind\'s hand on its hem as the pull goes', gap < 1.5, `${f2(gap)} from it at the nearest`); }
+}
+
+console.log('7. a casement and a sash (B5)');
+{
+  const W = E.FIXTURES; check('two windows of their own: a casement, a light leaf, and a sash, a lid that stays', W.casement && W.casement.way === 'swing' && W.casement.light && W.sash && W.sash.way === 'lift' && W.sash.stays);
+  const hand = e => (e.s.handL > .5 ? e.L : e.R), up = e => hand(e)[2] - e.z;
+  const S = win('casement', { x: 204, y: 214 }), y0 = S.m.y, go = S.m.operate(S.F); S.step(150);
+  const pull = S.log.filter(e => e.d === 'opDraw' && (e.s.handL > .5 || e.s.handR > .5)), hi = pull.length ? Math.max(...pull.map(up)) : 0, lo = pull.length ? Math.min(...pull.map(up)) : 0;
+  check('a casement: swung in by one hand on its latch (opDraw), at his chest', go && pull.length > 10 && pull.every(e => !(e.s.handL > .5 && e.s.handR > .5)) && lo > 15 && hi < 24, `${pull.length} steps, the hand ${f1(lo)} to ${f1(hi)} up`);
+  check('open: at 1, toward his side of the wall, and on says so', S.F.at === 1 && S.F.on && S.F.swung === 1);
+  check('light: no step back, out of its swing', Math.abs(S.m.y - y0) < .5, `${f1(S.m.y - y0)} moved`);
+  S.log.length = 0; S.m.operate(S.F); S.step(150); check('shut again by the same hand, drawn back to the wall from beside it', S.F.at === 0 && S.log.some(e => e.d === 'opDraw' || e.d === 'opPush'));
+  const thing = (T, carry) => { const t = Object.assign(new E.Body({ x: T.m.x, y: T.m.y + 6, r: 3, gravity: 700 }), { h: 8, carry }); T.m.grab = true; T.m.facing = PI / 2; T.step(5); T.m.take(t); T.step(90); T.m.facing = -PI / 2; T.step(10); return t; };
+  const H = win('casement', { x: 204, y: 214 }); thing(H, 'hand'); const okH = H.m.canOperate(H.F) && H.m.operate(H.F); H.step(150);
+  check('with a light thing in one hand, the casement by the free hand', !!H.m.holding && okH && H.F.at === 1);
+  const Q = win('sash'), gq = Q.m.operate(Q.F); Q.step(150); const lift = Q.log.filter(e => e.d === 'opLift' && e.s.handL > .5 && e.s.handR > .5);
+  const zs = lift.map(e => (up({ s: { handL: 1 }, L: e.L, z: e.z }) + up({ s: { handL: 0, handR: 1 }, R: e.R, z: e.z })) / 2);
+  check('a sash: lifted by both hands (opLift) on its bottom rail, from his waist to his chest', gq && lift.length > 10 && zs[0] < 16 && zs[zs.length - 1] > 19, zs.length ? `${f1(zs[0])} up, then ${f1(zs[zs.length - 1])}` : 'no hands');
+  check('up: at 1, and on says open', Q.F.at === 1 && Q.F.on);
+  const z = t => { const P = E.SHAPES.sash.make({ t }), g = P.filter(p => p[1] === 'g'); return g[g.length - 1][2][2]; };
+  check('the shape\'s lower sash goes up with it', z(1) > z(0) + 8, `${f1(z(0))}, ${f1(z(1))}`);
+  const L = win('sash'); L.m.operate(L.F); let n = 0; while (L.F.at < .3 && n++ < 200) L.step(); L.step(2, { jumpPressed: true, jump: true }); const left = L.F.at; L.step(150);
+  check('let go of under half way, it stays where it was left (a hatch\'s lid falls shut)', left > .2 && L.F.at > .2 && Math.abs(L.F.at - left) < .05, `${f2(left)}, then ${f2(L.F.at)}`);
+  Q.log.length = 0; Q.m.operate(Q.F); Q.step(150); check('pulled down again', Q.F.at === 0 && Q.log.some(e => e.d === 'opLift'));
+  const J = win('sash'); thing(J, 'hand'); check('a sash wants both hands: not with a thing in one', !!J.m.holding && !J.m.canOperate(J.F));
+}
+
+console.log('8. as the review found them (B5)');
+{
+  const rows = Array(30).fill('.'.repeat(40)); rows[11] = '#'.repeat(40); const map = new E.TileMap({ rows, legend: { '#': 1 }, types: { 1: { h: 34 } } });   // (a wall 16 thick, y 176 to 192)
+  const F = map.fixture('casement', 200, 192.6, 0, { facing: PI / 2 }), m = new E.Mover({ x: 180, y: 170, r: 5, facing: 0 }); let took = false;
+  for (let i = 0; i < 90; i++) { F.update(DT, [m]); m.update(DT, map, { move: [1, 0] }); if (F.within(m) || m.canOperate(F)) took = true; }
+  check('a light leaf is not worked from behind the wall it hangs on, at a walk past it', !took && F.at === 0);
+  const S = win('casement', { x: 204, y: 214 }); check('from before it, it still is', S.m.canOperate(S.F));
+  const Q = win('sash', { size: .5, y: 206 }); const go = Q.m.operate(Q.F); Q.step(200); const top = Q.F.at, hand = E.pointOn(Q.F.solid, Q.F._own(top))[2] - Q.m.z;
+  Q.log.length = 0; const down = Q.m.operate(Q.F); Q.step(200);
+  check('a body too small to reach the sash\'s top lifts it as far as its hands reach, and pulls it down from there', !!go && top > .05 && top < .95 && hand <= 15.05 && !!down && Q.F.at === 0, `up to ${f2(top)} (the hands ${f1(hand)} up), then ${f2(Q.F.at)}`);
+  const D = win('sash'); D.F.set(.24); D.step(1); const t = D.F.solid.o.params && D.F.solid.o.params.t; check('a sash let go of part way is drawn where it stays', Math.abs(t - .24) < .05, `drawn at ${t}`);
 }
 
 if (warns.length) check('the engine said nothing in the console', false, warns.slice(0, 3).join(' | '));

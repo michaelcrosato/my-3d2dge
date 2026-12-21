@@ -361,3 +361,15 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   and he is hidden only while they are shut);
   the engine leaves the drawing to the game, because a game knows what it draws. Station: the bedroom's wardrobe
   (`#playground/yard/<hero>/new/hide`). Checks: `tools/moves/mover-hide.mjs`, and part 27.
+- **B5, a window**: [pull request 506](https://github.com/michaelcrosato/my-3d2dge/pull/506). No switch: two new
+  fixtures and their shapes, raised on a wall's face over the window the wall draws. A `casement` leaf (one of a pair, the
+  right one `flip: true`) is light, as a cupboard's: swung in toward his side of the wall by one hand on its latch at his
+  chest, and shut again. A `sash` is a lid (way `lift`): its lower sash lifted by both hands on its bottom rail from his
+  waist to his chest, and pulled down, and with `stays` (a new fixture option) it stays where it is let go of, where a
+  hatch's lid falls shut. Decided: the casement opens inward, toward the room, so the cameras see it swing, and from
+  beside its swing he needs no step back; it is worked from either side of its swing (no `front`), since the leaf itself
+  turns, but not from behind the face it hangs on; the sash wants both hands, so not with a thing in one, while the
+  casement takes the free hand, and a body too small to reach its top lifts it as far as it reaches; climbing through a
+  window with a low sill is the vault the body has, as the plan says, once nothing solid is in the way (a sash's solid is
+  its whole frame: the game takes it away for that), and the playground's windows are in a wall too high to climb. Station: between the bedroom's curtains and its blind
+  (`#playground/yard/<hero>/new/window`). Checks: `tools/moves/mover-window.mjs` section 7, and part 27.

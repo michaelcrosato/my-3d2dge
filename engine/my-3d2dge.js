@@ -18418,6 +18418,13 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      blind     a roller blind: pulled down by its hem, one hand overhead and down with it (way 'roll', at 1: down), from under it; let up again,
  *                his hand going up with the hem (left mid-way, it rolls on up by its spring; pulled down, it stays where it was left).
  *                What the light and a guard's sight do with either is the game's: on says shut for a blind, open for curtains
+ *      casement  a window's leaf, one of a pair (the right one flip: true), raised on a wall's face over the window the wall draws: light, as a
+ *                cupboard's, swung in toward his side of the wall (opens: 1) by one hand on its latch at his chest, and pushed shut; sash, a sash window, its lower sash lifted by both hands on its
+ *                bottom rail from his waist to his chest (way 'lift', as a hatch's lid, but stays: let go of, it stays where it is; a body too small
+ *                to reach its top lifts it as far as it reaches). A light leaf is not worked from behind the face it hangs on. Climbing through
+ *                a window whose sill is lower than a vault (14) is the vault the body has (section 17b's vault), once nothing solid stands in
+ *                the way: a casement's leaves swing clear, but a sash's solid is its whole frame, so the game takes it away for that; a quiet
+ *                climb of its own waits for a game that needs one
  *      hatch     a trap door in the floor, its lid hinged at its back: lifted from before it with both hands, he goes down to it. Its solid stays as it was placed
  *                (still): what it opens, a ladder, a hole (map.set), is the game's, on changed. Let go of under half way it falls shut
  *      your own  a shape (E.SHAPES) with a make(params) for its part, and how it is worked: E.FIXTURES.dial = { way: 'turn', hub: [0, 0, 12], rim: 3 }. way: 'press',
@@ -18464,7 +18471,8 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      if (use.thing === crank && game.input.down('interact')) hero.operate(crank)) it goes on with the next, its hands still on it, to the end of its way.
  *      hero.canOperate(thing, o) says whether operate would take it now, and does nothing: the things to give the use button
  *    HANDS FULL  with one thing in one hand (carry: 'hand', section 19j) its free hand works what one hand works, whatever o.side says: a button, a switch, a
- *      drawer, a key, a crank, a door pushed or pulled, a slider, a plate (a foot), a blind; not a wheel, a hatch or curtains, which want both. With both arms full (carry: 'arms',
+ *      drawer, a key, a crank, a door pushed or pulled, a slider, a plate (a foot), a blind, a casement; not a wheel, a hatch, a sash or curtains, which
+ *      want both. With both arms full (carry: 'arms',
  *      or a thing over its head) a door it would push is shouldered open as it walks into it, its near shoulder turned to the leaf (opShoulder: the door goes
  *      at its pace, as one pushed on the move), and nothing else is worked: not a door it would pull. While it lifts a thing or sets it down, nothing
  *      is worked (canOperate says false)
@@ -18508,6 +18516,8 @@ const FIXTURES = E.FIXTURES = {
   hearth: { way: 'press', hand: [0, 2.6, 3.4], latch: true, steps: 1, front: 1.3, range: 12 },
   blind: { way: 'roll', hand: t => [0, 1.6, 28.6 - 13 * t], steps: 7, front: 1.2, reach: 9, range: 12 },   // (reach: under it, so the arm up reaches its hem)
   wardrobe: { way: 'swing', hand: [7.6, 0, 16], off: 1.3, open: 1.95, opens: 1, light: true },
+  casement: { way: 'swing', hand: [6.6, 0, 19.6], off: 1.2, open: 1.6, opens: 1, light: true, reach: 16, range: 12 },   // (a window's leaf, one of a pair, its latch at his chest: one hand, no step back but out of its swing)
+  sash: { way: 'lift', hand: t => [0, 1.8, 13.4 + 8.4 * t], off: 4.4, stays: true, front: 1.2, reach: 11, range: 12, steps: 12 },   // (both hands on its bottom rail, lifted to his chest, and down again: it stays where it is left)
   hatch: { way: 'lift', hand: t => { const a = t * 100 * DEG; return [0, -7 + 12.5 * Math.cos(a) - 3.4 * Math.sin(a), .6 + 12.5 * Math.sin(a) + 3.4 * Math.cos(a)]; }, off: 2, heavy: true, still: true, steps: 5, range: 12 }
 };
 // the engine's own things, as shapes (section 21e): each is written with its part where t (or a, degrees) has it, and a foot that part does not change
@@ -18556,6 +18566,14 @@ curtains: { about: 'curtains on a rod before a window 24 wide, two panels drawn 
   make: ({ t }) => { const w = 12 * (1 - .7 * t), out = [['box','r',[0,.8,33],[27,.6,.6]]]; for (const s of [-1, 1]) out.push(['box','c',[s * (12 - w / 2),.8,10],[w,.6,22]], ['box','c',[s * (12 - w / 2 + w / 4 * .5),1.2,10],[w * .3,.4,22]]); return out; } },
 blind: { about: 'a roller blind before a window 20 wide, pulled down by t (0 to 1: down, shut)', tags: 'fixture window', mats: { c: 'linen', r: 'walnut' }, params: { t: 0 }, foot: [-11, 0, 11, 2],
   make: ({ t }) => [['cyl','r',[0,1,30],1.2,22,{rot:[0,90,0]}], ['box','c',[0,1,29.4 - 13 * t],[20,.4,13 * t + .6]], ['box','r',[0,1.2,28.6 - 13 * t],[20,.8,.8]]] },
+// two windows of their own, raised on a wall's face over the window the wall draws: a casement's leaf and a sash
+casement: { about: 'a window\'s leaf, one of a pair (the right one flip: true), hinged at its origin, running east 8 from there, 17 high from 12.5 up, two panes, a latch near its far edge', tags: 'fixture window door', mats: { w: 'oak', g: '#9cbfd0', i: 'iron' }, foot: [0, -.5, 8, .5],
+  parts: [['box','w',[4,0,12.5],[8,1,1]], ['box','w',[4,0,28.5],[8,1,1]], ['box','w',[.5,0,12.5],[1,1,17]], ['box','w',[7.5,0,12.5],[1,1,17]], ['box','w',[4,0,20.6],[6,.8,.8]],
+    ['box','g',[4,0,13.5],[6,.3,15]], ['mirror','y',['box','i',[6.6,.7,18.8],[.6,.8,1.6]]]] },
+sash: { about: 'a sash window 16 wide, its frame 18 high from 12 up, the lower sash lifted by t (0 to 1: up, open) in front of the upper', tags: 'fixture window', mats: { w: 'birch', g: '#9cbfd0', i: 'gold' }, params: { t: 0 }, foot: [-9, 0, 9, 2],
+  make: ({ t }) => { const z = 12 + 8.4 * t; return [['box','w',[-8.5,1,11],[1,2,20]], ['box','w',[8.5,1,11],[1,2,20]], ['box','w',[0,1,11],[18,2,1]], ['box','w',[0,1,30],[18,2,1]],
+    ['box','g',[0,.5,21],[16,.3,9]], ['box','w',[0,.6,20.6],[16,.6,.8]], ['box','w',[0,.6,25.5],[.6,.5,4.6]],
+    ['box','g',[0,1.4,z + .8],[16,.3,8]], ['box','w',[0,1.5,z],[16,.8,1]], ['box','w',[0,1.5,z + 8.2],[16,.8,.8]], ['box','w',[0,1.5,z + .8],[.6,.5,7.4]], ['mirror','x',['box','i',[4.4,2,z + .2],[1.6,.6,.6]]]]; } },
 hatch: { about: 'a trapdoor in a stone frame, its lid lifted on its north edge by t (0 to 1)', tags: 'fixture door floor', mats: { f: 'granite', w: 'oak', i: 'iron' }, params: { t: 0 }, foot: [-8, -8, 8, 8],
   make: ({ t }) => [['box','f',[0,0,0],[16,16,.6]], ['group',[0,-7,.6],[100 * t,0,0],[['box','w',[0,7,0],[14,14,1]], ['mirror','x',['box','i',[2,12.5,1],[1,1,2.4]]], ['box','i',[0,12.5,2.8],[5,1,1]]]]] }
 });
@@ -18582,8 +18600,9 @@ class Fixture {
      *  -1 away from it alone, 0 away from whoever opens it; travel: how far a sliding door slides; spread: curtains' (way 'part'), how far each hand goes
      *  aside with its panel, from off; light: a door pulled with no step back and burst by no
      *  shoulder (a cupboard's leaf); heavy: its part goes by a spring, slowly at first (a
-     *  light one goes at a steady pace); still: its solid stays as it was placed whatever its part does (a hatch: what it opens is the game's) */
-    Object.assign(this, { kind: 'fixture', way: 'press', hand: null, into: null, drawer: 0, light: false, hub: null, rim: 4, half: null, keyhole: null, params: null, steps: 2, range: 10, front: Math.PI, reach: 14, turns: 1, step: 1, hold: .25, back: 8, latch: false, locked: false, dir: 1, prompt: '', off: 0, open: 1.7, opens: 0, travel: 15, heavy: false, still: false }, F, own);
+     *  light one goes at a steady pace); still: its solid stays as it was placed whatever its part does (a hatch: what it opens is the game's); stays:
+     *  of a lid (way 'lift'), it stays where it is let go of (a sash window), where a hatch's lid let go of under half way falls shut */
+    Object.assign(this, { kind: 'fixture', way: 'press', hand: null, into: null, drawer: 0, light: false, hub: null, rim: 4, half: null, keyhole: null, params: null, steps: 2, range: 10, front: Math.PI, reach: 14, turns: 1, step: 1, hold: .25, back: 8, latch: false, locked: false, dir: 1, prompt: '', off: 0, open: 1.7, opens: 0, travel: 15, heavy: false, still: false, stays: false }, F, own);
     oneOf('E.Fixture way', this.way, WAYS);
     if (this.drawer && FIXTURES[id] && FIXTURES[id].drawer !== undefined && own.keyhole === undefined) this.keyhole = null;   // (a chest's middle and bottom drawers: no keyhole of their own; the shape draws the top drawer's)
     /** _many: one of several fixtures on one solid (a chest's drawers): its params go over what the others said */
@@ -18620,12 +18639,15 @@ class Fixture {
   within(b) {
     if (!b) return false;
     const q = this._from(b); if (this.front < Math.PI && Math.hypot(q[0], q[1]) > .01 && Math.abs(angDiff(Math.PI / 2, Math.atan2(q[1], q[0]))) > this.front) return false;
+    if (this.light && this.way === 'swing') { const P0 = this._p0; if ((b.x - P0[0]) * Math.cos(P0[2]) + (b.y - P0[1]) * Math.sin(P0[2]) < -1) return false; }   // (a light leaf hangs on a face: from behind it, through what it hangs on, it is worked not)
     const u = b._su || 1, [p, far] = this._handAt(b), x = p[0] - b.x, y = p[1] - b.y, d = Math.hypot(x, y), dz = p[2] - (b.z || 0), rim = this.way === 'crank' ? this.rim * this._k() : 0, vx = b.vx || 0, vy = b.vy || 0;   // (u: how big it is, section 11m: a big body bends as low as any)
     const by = this.way === 'press' || this.way === 'flip' || this.way === 'swing';   // (what one arm does as it goes by; a door pulled is stood to, which _plan alone can tell)
     if (d > far + .16 * (by ? Math.hypot(vx, vy) : Math.max(0, (vx * x + vy * y) / (d || 1)))) return false;
     if (d > far && !by && this.map && (this.map.collide({ x: p[0] - x * far / d, y: p[1] - y * far / d, z: b.z || 0, r: 2 }) || this.map._sheer(b.x, b.y, b.z || 0, x * (d - far) / d, y * (d - far) / d))) return false;   // (taken by its speed toward it, it comes on to where it stands to the thing: not where the thing's own body, or a wall, is in that place: a crank, from its far side; nor over a drop)
     return this.way === 'stamp' ? Math.abs(dz) <= 5 * u : dz - rim >= (this.way === 'pull' ? 2 : 3) * Math.min(1, u) && dz + rim <= 30 * u;   // (a drawer pulled, a chest's lowest, as low as 2)
   }
+  // a lid that stays (a sash): the furthest of its way a body's hands reach up to (30 of its own units over its feet), from where it is
+  _liftTop(b) { const u = b._su || 1, hz = t => E.pointOn(this.solid, this._own(t))[2] - (b.z || 0); if (hz(1) <= 30 * u) return 1; let lo = Math.min(this.at, 1), hi = 1; if (hz(lo) > 30 * u) return lo; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (hz(m) <= 30 * u) lo = m; else hi = m; } return lo; }
   // where a body's hand (its foot) goes on it, and how far from there the body may stand to it: [[x, y, z], units]. One on the move is taken from farther off, by its speed (within's lead), and comes that near as it reaches (Mover._opNear)
   _handAt(b) {
     const u = b._su || 1; if (this.way === 'stamp') { const s = this._spot(this._from(b)); return [E.pointOn(this.solid, [s[0], s[1], this._own(this.at)[2]]), 8 * u]; }
@@ -18640,10 +18662,11 @@ class Fixture {
     else if (this.locked) { P.e = 'opRattle'; P.no = true; }
     else if (w === 'key') return null;   // (open, and no key to lock it with)
     else if (w === 'swing' || w === 'slide' || w === 'lift') {
-      const opening = o.to !== undefined ? !!o.to : this.to < .5; if (opening === this.to >= .5 && this.at === this.to) return null;   // (there already)
+      const top = w === 'lift' && this.stays && b ? this._liftTop(b) : 1;   // (a sash: as high as his hands reach, and no higher)
+      const opening = o.to !== undefined ? !!o.to : top < 1 ? this.to < top - .02 : this.to < .5; if (top < 1 ? (opening ? this.to >= top - .02 : this.to <= .001 && this.at === this.to) : opening === this.to >= .5 && this.at === this.to) return null;   // (there already)
       const face = b ? (this._from(b)[1] < 0 ? -1 : 1) : 0, sw = !opening || this.at > .02 || w !== 'swing' ? this.swung : this.opens ? (this.opens < 0 ? -1 : 1) : face ? -face : 1;   // (a door opens the one way it can, else away from him)
       const goes = w !== 'swing' ? 0 : opening ? sw : -sw, pulls = !!face && goes === face;   // (the way its leaf goes now: toward the face he is at, he pulls it)
-      Object.assign(P, { e: w === 'slide' ? 'opSlide' : w === 'lift' ? 'opLift' : pulls ? 'opDraw' : 'opPush', to: opening ? 1 : 0, secs: .3, face: face || 1, swung: sw, back: pulls && (!this.light || (!!b && Math.hypot(b.x - this.solid.px, b.y - this.solid.py) < this.solid.hx * 2 + (b.r || 5))) });   // (a light one, a cupboard's, is pulled with no step back: unless he stands in its swing, and then only out of it)
+      Object.assign(P, { e: w === 'slide' ? 'opSlide' : w === 'lift' ? 'opLift' : pulls ? 'opDraw' : 'opPush', to: opening ? top : 0, secs: .3, face: face || 1, swung: sw, back: pulls && (!this.light || (!!b && Math.hypot(b.x - this.solid.px, b.y - this.solid.py) < this.solid.hx * 2 + (b.r || 5))) });   // (a light one, a cupboard's, is pulled with no step back: unless he stands in its swing, and then only out of it)
     }
     else if (w === 'turn' || w === 'crank') {
       let d = o.dir ? (o.dir < 0 ? -1 : 1) : this.dir < 0 ? -1 : 1; const ends = d > 0 ? this.to >= 1 - 1e-9 : this.to <= 1e-9;
@@ -18712,8 +18735,8 @@ class Fixture {
   }
   // a body's action on it is over: what only its hand moves stays where the hand left it (a door goes on by its own weight)
   _stop(A) {
-    if (A._opOn && !A.finished && (this.way === 'turn' || this.way === 'crank' || this.way === 'pull' || this.way === 'part' || (this.way === 'roll' && this.to === 1))) this.to = this.at;   // (and curtains, and a blind pulled down: a blind let up rolls on by its spring)
-    if (A._opOn && !A.finished && this.way === 'lift' && this.to > 0 && this.at < .5) this.to = 0;   // (a lid let go of under half way falls shut again)
+    if (A._opOn && !A.finished && (this.way === 'turn' || this.way === 'crank' || this.way === 'pull' || this.way === 'part' || (this.way === 'roll' && this.to === 1) || (this.way === 'lift' && this.stays))) this.to = this.at;   // (and curtains, and a blind pulled down: a blind let up rolls on by its spring)
+    if (A._opOn && !A.finished && this.way === 'lift' && !this.stays && this.to > 0 && this.at < .5) this.to = 0;   // (a lid let go of under half way falls shut again)
     if (this.user === A.body) this.user = null;
   }
   // its shape's params for where its part is: the solid's own, so r.shape draws it so (and the map places it so, for a top that goes down); a door's solid is turned or moved instead
