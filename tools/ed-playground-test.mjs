@@ -135,7 +135,8 @@
 //      the high shelf. B4, the bedroom's windows: the curtains parted by both hands at his shoulders and drawn together, not with a thing in his
 //      hand; the blind pulled down by one hand up at its hem and let up. B5, between them a casement's leaf swung in by one hand at its latch
 //      and shut, and a sash lifted by both hands on its bottom rail and pulled down. B7, the bed: to its side, onto its edge, lain down along it
-//      on his back, and up again the same way. B6, the candle on the table lit by a hand at its wick and put out,
+//      on his back, and up again the same way. B8, the trapdoor in the landing: lifted, then down the ladder under it feet first and up again
+//      head first. B6, the candle on the table lit by a hand at its wick and put out,
 //      the hearth by a hand down to its logs. C1, the counter: worked at standing, square to it, the hands on its top, the dough kneaded.
 //      C2, leaning: the forearms on the sideboard's top till he moves, a shoulder against the post. D2, the front door knocked on from the
 //      garden, nobody coming, and then opened. E1, the heavy sack dragged as he walks backward, and let go. E2, the wardrobe: its door opened,
@@ -990,7 +991,7 @@ if (await part('10g')) {
 await station('ladders');
 const ladder = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = PG.inYard, M = () => PG.inYard.mover, L = M().ladders, R = { said: [] }, rel = () => { for (const k of ['left', 'right', 'sprint', 'jump', 'crouch']) I.hold(k, false); };   // (M(): a station's reset makes his body anew)
   const run = (n, stop) => { for (let i = 0; i < n; i++) { g.advance(1 / 120); const w = PG.said; if (w && !R.said.includes(w)) R.said.push(w); if (stop && stop(M(), i)) return i; } return stop ? -1 : n; };
-  g.setView('topdown'); R.gap = Math.hypot(L[1].x - L[0].x, L[1].y - L[0].y); R.n = L.length; R.x1 = L[1].x;   // (the third is the circuit's, up the terrace)
+  g.setView('topdown'); R.gap = Math.hypot(L[1].x - L[0].x, L[1].y - L[0].y); R.n = L.length; R.x1 = L[1].x;   // (the third is the circuit's, up the terrace; the fourth the cottage's, under its trapdoor: B8)
   I.hold('left', true); R.on = run(200, m => !!m.onLadder); R.faces = Math.abs(Math.cos(M().facing) + 1) < .1; R.top = run(400, m => !m.onLadder && m.onGround && m.z > 60); const x0 = M().x; run(40); R.walked = x0 - M().x; rel(); run(30);
   I.hold('right', true); R.back = run(300, m => !!m.onLadder); R.backZ = M().z; R.foot = run(400, m => !m.onLadder && m.onGround && m.z < 1); rel(); run(30); R.hp = Y.hp.n;
   I.hold('left', true); run(300, m => !!m.onLadder && m.z > 40); rel(); I.hold('right', true); R.down = run(400, m => !m.onLadder); rel(); run(30);
@@ -1000,7 +1001,7 @@ const ladder = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, 
   Object.assign(M(), { x: L[1].x + 20, y: L[1].y, vx: 0, vy: 0 }); run(20); I.hold('left', true); I.hold('sprint', true); R.took = false; R.off = run(300, m => { if (m.onLadder) R.took = true; return m.onGround && m.z < 1; }); rel(); run(120);
   PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 30); rel(); I.hold('crouch', true); run(3); I.hold('crouch', false); run(2); R.let = !M().onLadder; run(120); rel(); PG.spot('ladders'); run(10); return R; });
 const WL = { on: await word('now.on_ladder'), slide: await word('now.ladder_slide'), kick: await word('say.kick_off') };
-check(ladder.n === 3 && Math.abs(ladder.gap - 56) < .01 && ladder.on >= 0 && ladder.faces && ladder.top > 0 && ladder.walked > 8 && ladder.said.includes(WL.on), `E4, the ladders: walking into one he takes hold of it, facing it (${ladder.on} steps from the station's reset point), climbs, goes over its top and walks on (${ladder.top} steps more to the top, ${ladder.walked.toFixed(0)} units on), and its word rises (${ladder.said.join(', ')})`);
+check(ladder.n === 4 && Math.abs(ladder.gap - 56) < .01 && ladder.on >= 0 && ladder.faces && ladder.top > 0 && ladder.walked > 8 && ladder.said.includes(WL.on), `E4, the ladders: walking into one he takes hold of it, facing it (${ladder.on} steps from the station's reset point), climbs, goes over its top and walks on (${ladder.top} steps more to the top, ${ladder.walked.toFixed(0)} units on), and its word rises (${ladder.said.join(', ')})`);
 check(ladder.back >= 0 && ladder.backZ > 30 && ladder.foot > 0 && ladder.hp === 3, `back out over its head he turns and steps down onto it (from the top, ${ladder.backZ.toFixed(0)} up), and climbs down to its foot, unhurt (${ladder.foot} steps)`);
 check(ladder.slide > 0 && ladder.slide < ladder.down * .6 && ladder.said.includes(WL.slide), `with sprint held on the way down he slides, his word with it: from 40 up, ${ladder.slide} steps where the climb down took ${ladder.down}`);
 check(ladder.caught > 0 && ladder.caughtZ > 20 && ladder.said.includes(WL.kick), `a jump on the ladder leaps off backwards and he catches the ladder across the way (from ${ladder.from.toFixed(0)} up: its top at ${ladder.peak.toFixed(0)}, caught at ${ladder.caughtZ.toFixed(0)} after ${ladder.caught} steps), the body saying KICK OFF`);
@@ -2948,6 +2949,24 @@ await station('bed'); const bd = await ev(() => new Promise(done => { const g = 
     if (t > 10) { R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
 check(bd.prompt === 'lie_down' && bd.seen.join(' ').startsWith('walk in lie') && bd.down === 1 && Math.abs(bd.z - 7.5) < .2 && Math.abs(Math.sin(bd.facing) - 1) < .05 && bd.next === 'get_up', `at the bed the use key: to its side, onto its edge and down along it on his back, his feet to its foot (${bd.seen.join(' ')}; down ${bd.down}, ${(bd.z || 0).toFixed(1)} up)`);
 check(bd.seen.includes('rise') && bd.dn.some(d => d > .3 && d < .6) && bd.off, `again: he sits up along it and steps off it on his side (${bd.seen.join(' ')})`);
+// B8, as the audit found it: shut, the trapdoor is floor: walking across the landing he walks over it
+await station('trapdoor'); const tw = await ev(() => new Promise(done => { const g = __ed.game, I = g.input, m = __ed.PG.inYard.mover, F = __ed.PG.ground('cottage').trap, t0 = g.time; let over = false; g.setView('topdown'); I.hold('left', true);
+  (function look() { const t = g.time - t0; if (Math.abs(m.x - F.solid.px) < 4 && m.z > 17) over = true; if (t > .9 || m.z < 10) { I.hold('left', false); return done({ over, x: m.x }); } requestAnimationFrame(look); })(); }));
+check(tw.over, `shut, the trapdoor is floor: walking across the landing he goes over it (${JSON.stringify(tw)})`);
+// B8: the trapdoor in the landing: lifted by both hands, then down the ladder under it feet first, and up again head first onto the landing
+await station('trapdoor'); const td = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, C = __ed.PG.ground('cottage'), F = C.trap, R = { seen: [] }; g.setView('topdown'); const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0, d = m.doing && m.doing.name; if (d && d !== R.seen[R.seen.length - 1]) R.seen.push(d);
+    if (step === 0) { I.hold('left', true); if (__ed.PG.prompt === 'lid_open') { I.hold('left', false); R.prompt = __ed.PG.prompt; I.tap('interact'); step = 1; } }
+    else if (step === 1 && F.at === 1 && !d) { R.open = !__ed.PG.inYard.map.solids.includes(F.solid); I.hold('left', true); step = 2; }
+    else if (step === 2 && m.onLadder && !R.on) R.on = true;
+    else if (step === 2 && m.onLadder && m.z < 12 && R.face === undefined) R.face = m.facing;   // (part way down: turned to the ladder)
+    else if (step === 2 && R.on && !m.onLadder && m.z < 1) { I.hold('left', false); R.down = m.z; step = 3; R.t3 = t; }
+    else if (step === 3 && t > R.t3 + .4) { I.hold('right', true); step = 4; }
+    else if (step === 4 && m.z > 17 && !m.onLadder) { I.hold('right', false); R.up = m.z; step = 5; R.t5 = t; }
+    else if (step === 5 && t > R.t5 + .3 && __ed.PG.prompt === 'lid_shut') { I.tap('interact'); step = 6; }
+    else if (step === 6 && F.at === 0 && !m.doing) { R.shut = m.z > 17; return done(R); }
+    if (t > 12) { I.hold('left', false); I.hold('right', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(td.prompt === 'lid_open' && td.seen.includes('opLift') && td.open && td.on && Math.abs(Math.cos(td.face) - 1) < .3 && td.down < 1 && td.up > 17 && td.shut, `at the trapdoor the use key: both hands lift it, the way down open; walking at it he turns round onto the ladder and goes down, up again onto the landing, and shuts it from there (${JSON.stringify(td)})`);
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; C.set(0); Object.assign(m, { x: C.solid.px - 9, y: C.solid.py + 17, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await until(() => __ed.PG.prompt === 'curtains_open', null, 'the curtains from off their middle');
 await tap('interact'); check(await until(() => __ed.PG.ground('cottage').curtains.at === 1, null, 'parted from off their middle') && await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; return Math.abs(m.x - C.solid.px) < 3; }), 'from off their middle the use key steps him before it, and he parts them');
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, j = __ed.PG.ground('cottage').gear.jug; j.heldBy = m; m.holding = j; m.lifting = false; m.y -= 14; }); await page.waitForTimeout(400);

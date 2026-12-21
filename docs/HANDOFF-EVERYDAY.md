@@ -383,3 +383,13 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   pose is the knocked-down body's, which the figure already has, rather than a captured `Sleeping`, so every hero lies
   the same way; the blanket stays the game's. Station: the bedroom's back corner, the engine's own bed shape, its head
   to the wall (`#playground/yard/<hero>/new/bed`). Checks: `tools/moves/mover-bed.mjs`, and part 27.
+- **B8, down through a hatch and up out of it**: [pull request 508](https://github.com/michaelcrosato/my-3d2dge/pull/508).
+  No switch: a hatch with `hole: true` (section 24): open past half way its own solid is out of its map, so in a raised
+  floor (solids round a gap it lies over) the way down is open, and shut it is back. The rest is the ladder the body has
+  (section 19b): one in the gap, its head at the gap's edge, takes him down feet first (the stick held out over the gap:
+  he turns round and steps down onto it) and up head first (over its top onto the floor); the game sets `ladder.over`
+  to the hatch's `on`, so a shut hatch is a ceiling. Decided: the map has no floor below the ground, so the way down is
+  from a raised floor, the hall's landing, into a shaft under it, which is the cellar's move whatever lies below; the
+  hatch's lid stays its own shape and the dark of the hole is the game's to draw; it is worked from the landing only,
+  so nobody shuts it on his own head. Station: the trapdoor in the landing at the top of the hall's stairs
+  (`#playground/yard/<hero>/new/trapdoor`). Checks: `tools/moves/mover-hatch.mjs`, and part 27.
