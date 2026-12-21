@@ -3,9 +3,9 @@ my-3D2dge v0.183.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 2.3 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 574. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 576 to 955 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 957.
+1. Read the manual, the API card, whole: lines 13 to 575. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 577 to 956 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 958.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -427,6 +427,7 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `sit(seat)`, `stand()` | it gets onto a seat and rides it: a cart's, a boat's, a horse's, a bench's (`{ at, on, facing, legs, astride, hands, out, reach, keep }`; `E.seat(seat)` makes it a thing for `E.Use`). It goes where the seat goes and faces as it faces, `seatStick` is the stick for the game to drive by, and a jump press (not with `keep`) or `stand()` gets it off beside the seat; a hit throws it off. Seated, what it plays with a mask (a drink, a book, a point, a nod) shows over the seat, its legs the seat's; on a seat that holds its hands, nothing that moves a hand | `seated`, `seating`, `seatStick`, `seatIn`, `seatOut`, `seatFull` | 19z |
 | `operate(thing)` | works a thing by hand: `map.fixture('valve', x, y, 0, { facing })` places one (`button`, `switch`, `valve`, `crank`, `drawers`, `lock`, `plate`: a solid with a part that moves, an `E.Fixture`; `E.FIXTURES` takes a game's own), `thing.update(dt)` each step before the bodies and `thing.draw(r)` each frame. Its near hand goes to the thing and works it, and it turns to it as it reaches: a button and a switch on the move, to the others it comes and stands, a wheel hand over hand, and a crank round after round while the button asks. The game reads `thing.at`, `on`, `worked`, `changed` and `refused`; `locked` is its to set, and `{ key: true }` turns the key | `operating` | 24 |
 | `operate(door)` | works a door: `map.fixture('door', x, y)` places one with its hinge there (`door`, `gate`, `slider`, `hatch`: the solid itself turns or slides, so shut it stops a body), and `door.update(dt, [hero])` goes each step before the bodies. Pushed, it opens away from him under one arm and he walks on: on the move it sets out at his own pace, so taken as soon as it is in reach he loses no step. One that opens toward him (`opens: 1`) he pulls, stepping back out of its swing; a slider goes aside, a hatch is lifted with both hands, a `locked` one is tried and stays (`{ key: true }` where it has a `keyhole`). At a sprint a shoulder bursts a shut one that is not locked: `door.barged`. The game reads `at`, `on`, `swung`, `worked`, `changed`, `refused` | `operating` | 24 |
+| `canOperate(thing)` | would `operate` take it now, its hands as they are (it does nothing)? With a light thing in one hand its free hand works what one hand works (not a wheel or a hatch); with both arms full it shoulders open a door it pushes, and works nothing else; with a light thing it also sits down, and one taken on a seat stays in its hand | `holding` | 24, 19z |
 | `sheathe()`, `unsheathe()` | puts its blade away and draws it on the move, with one arm while the legs go on; the figure keeps it at its left hip, or across its back with `new E.Humanoid({ stow: 'back' })` | `sheathed` | 19k |
 
 **Platformer** (16b; the side views' body): `new E.Platformer({ x, z, w: 8, h: 22, run: 95, jump: 285, gravity: 800 })`, then `hero.update(dt, level, game.input, solids)`; an AI passes `{ x: -1..1, jump, jumpPressed, up, down, dash }`.
@@ -956,128 +957,128 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1107 1. MATH
-  1338 1b. MORE EASINGS
-  1359 1c. ADVICE
-  1420 2. PIXEL PRIMITIVES
-  1569 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1622 3. VIEWS (projections)
-  1718 4. SCREEN
-  1830 5. INPUT
-  2675 6. PIXEL FONTS
-  2854 6b. LANGUAGES
-  3141 7. LIGHTING
-  3250 8. PARTICLES
-  3366 9. RENDERER
-  3942 10. GAME
-  4723 10b. STANDARD FEATURES
-  4938 10c. BOOT
-  5090 10e. PATHS
-  5144 10i. CAMERA WINDOW AND FRAMING
-  5171 10j. PLAYERS AND SPLIT SCREEN
-  5339 10l. MORE INPUT
-  5401 11. HUMANOID RIG
-  6884 11b. HEAD TURN
-  6974 11c. ACTIONS
-  7350 11d. CARRY
-  7439 11e. REACTIONS
-  7566 11p. THE MOVES' POSES
-  7900 11f. GESTURES
-  8009 11g. THE FIRST STEP
-  8054 11h. HAND TO HAND
-  8099 11i. FEET THAT STAY PUT
-  8206 11j. CONTACTS
-  8335 11k. THE WALK'S WEIGHT
-  8409 11l. EVENTS
-  8521 11m. WHAT A BODY IS
-  8631 11n. EATING AND DRINKING
-  8658 12. BLOB RIG
-  8758 13. TILE MAP
-  9514 13c. SLOPES
-  9641 13d. GRIP
-  9658 13e. WATER WITH DEPTH
-  9689 13f. CARRY AND WIND
-  9724 13b. MATERIALS
-  9990 14. FLOW FIELD
- 10135 15. TEXTURE HELPERS for floorTex functions
- 10198 16. PLATFORM MAP
- 10638 16b. PLATFORMER
- 10863 16c. TRAVERSAL
- 11687 16d. PLATFORMER HITS
- 11766 16e. PLATFORMER STOMPS
- 11821 16f. PLATFORMER TWIRL
- 11958 16g. PLATFORMER SLIPPING GRIP
- 11997 16h. PLATFORMER BREAKFALL
- 12046 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12074 17. BODY
- 12142 17b. ACTIONS
- 12301 17c. MOVER
- 13052 17e. MOVER ACROBATICS
- 13218 17f. MOVER HANDS
- 13340 17g. MOVER REACTIONS
- 13457 17h. MOVER HITS
- 13531 17i. MOVER SWIMMING
- 13641 17j. MOVER LEDGES
- 13808 17k. MOVER STOMPS
- 13872 17l. MOVER TWIRL
- 13930 17m. MOVER SHOVES
- 14045 17n. MOVER SWING
- 14189 17o. MOVER POLES
- 14367 17p. MOVER RAILS
- 14521 17q. MOVER ANALOG
- 14663 17r. MOVER JUMP BY THE BUTTON
- 14693 17s. MOVER BONK
- 14762 17t. MOVER AIR STEERING
- 14816 17u. MOVER LANDING BY SPEED
- 14851 17v. MOVER OFF AN EDGE
- 14874 17w. MOVER ON A SLOPE
- 14890 17x. MOVER DOWNHILL SLIDE
- 14974 17y. MOVER TRACTION
- 15028 17z. MOVER BRACING
- 15068 19. MOVER SLIPPING GRIP
- 15113 19b. MOVER LADDERS
- 15304 19c. PLUNGE
- 15373 19d. MOVER STUMBLE
- 15453 19e. MOVER HOT GROUND
- 15519 19f. MOVER BREAKFALL
- 15553 19g. MOVER HITS BY SIDE AND WEIGHT
- 15606 19h. MOVER CLEARANCE
- 15688 19i. MOVER UNDER THE WATER
- 15793 19j. MOVER CARRYING BY WEIGHT
- 15862 19k. MOVER BLADE DRAWN AND PUT AWAY
- 15935 19l. MOVER CROUCH SLIDE
- 16028 19m. MOVER TURNING TO FACE
- 16093 19n. MOVER FORCES
- 16196 17d. PERCEPTION
- 16261 19o. MOVER ROLLING ON
- 16312 19p. MOVER SWING DIVE
- 16345 19q. MOVER SIDLING AND SQUEEZING
- 16495 19s. MOVER COVER
- 16668 19t. MOVER BUMPING INTO PEOPLE
- 16740 19u. MOVER STARTLED, AND LOOKING BACK
- 16832 19v. MOVER KNEELING TO WORK
- 16916 19w. READING AND EXAMINING
- 16942 19x. MOVER GUARD
- 17049 19y. MOVER SETTING DOWN
- 17123 19z. MOVER A SEAT TO RIDE
- 17322 19a. MOVER AIMING
- 17455 19r. RISE INTO STRIDE
- 17490 18. BULLETS
- 17570 20. AUDIO
- 17970 21b. BACKDROPS
- 18127 21c. PROPS
- 18264 21e. SHAPES
- 18847 21g. SOLID SHAPES
- 19016 21f. THE CORE LIBRARY
- 19084 24. THINGS WORKED BY HAND
- 19479 21. UI
- 20047 21d. SHELL
- 20787 22. GPU LIGHTING (WebGPU)
- 21129 23. SESSIONS
- 21577 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 21817 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 22131 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 22743 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1108 1. MATH
+  1339 1b. MORE EASINGS
+  1360 1c. ADVICE
+  1421 2. PIXEL PRIMITIVES
+  1570 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1623 3. VIEWS (projections)
+  1719 4. SCREEN
+  1831 5. INPUT
+  2676 6. PIXEL FONTS
+  2855 6b. LANGUAGES
+  3142 7. LIGHTING
+  3251 8. PARTICLES
+  3367 9. RENDERER
+  3943 10. GAME
+  4724 10b. STANDARD FEATURES
+  4939 10c. BOOT
+  5091 10e. PATHS
+  5145 10i. CAMERA WINDOW AND FRAMING
+  5172 10j. PLAYERS AND SPLIT SCREEN
+  5340 10l. MORE INPUT
+  5402 11. HUMANOID RIG
+  6885 11b. HEAD TURN
+  6975 11c. ACTIONS
+  7351 11d. CARRY
+  7440 11e. REACTIONS
+  7567 11p. THE MOVES' POSES
+  7901 11f. GESTURES
+  8010 11g. THE FIRST STEP
+  8055 11h. HAND TO HAND
+  8100 11i. FEET THAT STAY PUT
+  8207 11j. CONTACTS
+  8336 11k. THE WALK'S WEIGHT
+  8410 11l. EVENTS
+  8522 11m. WHAT A BODY IS
+  8632 11n. EATING AND DRINKING
+  8659 12. BLOB RIG
+  8759 13. TILE MAP
+  9515 13c. SLOPES
+  9642 13d. GRIP
+  9659 13e. WATER WITH DEPTH
+  9690 13f. CARRY AND WIND
+  9725 13b. MATERIALS
+  9991 14. FLOW FIELD
+ 10136 15. TEXTURE HELPERS for floorTex functions
+ 10199 16. PLATFORM MAP
+ 10639 16b. PLATFORMER
+ 10864 16c. TRAVERSAL
+ 11688 16d. PLATFORMER HITS
+ 11767 16e. PLATFORMER STOMPS
+ 11822 16f. PLATFORMER TWIRL
+ 11959 16g. PLATFORMER SLIPPING GRIP
+ 11998 16h. PLATFORMER BREAKFALL
+ 12047 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12075 17. BODY
+ 12143 17b. ACTIONS
+ 12302 17c. MOVER
+ 13059 17e. MOVER ACROBATICS
+ 13225 17f. MOVER HANDS
+ 13347 17g. MOVER REACTIONS
+ 13464 17h. MOVER HITS
+ 13538 17i. MOVER SWIMMING
+ 13648 17j. MOVER LEDGES
+ 13815 17k. MOVER STOMPS
+ 13879 17l. MOVER TWIRL
+ 13937 17m. MOVER SHOVES
+ 14052 17n. MOVER SWING
+ 14196 17o. MOVER POLES
+ 14374 17p. MOVER RAILS
+ 14528 17q. MOVER ANALOG
+ 14670 17r. MOVER JUMP BY THE BUTTON
+ 14700 17s. MOVER BONK
+ 14769 17t. MOVER AIR STEERING
+ 14823 17u. MOVER LANDING BY SPEED
+ 14858 17v. MOVER OFF AN EDGE
+ 14881 17w. MOVER ON A SLOPE
+ 14897 17x. MOVER DOWNHILL SLIDE
+ 14981 17y. MOVER TRACTION
+ 15035 17z. MOVER BRACING
+ 15075 19. MOVER SLIPPING GRIP
+ 15120 19b. MOVER LADDERS
+ 15311 19c. PLUNGE
+ 15380 19d. MOVER STUMBLE
+ 15460 19e. MOVER HOT GROUND
+ 15526 19f. MOVER BREAKFALL
+ 15560 19g. MOVER HITS BY SIDE AND WEIGHT
+ 15613 19h. MOVER CLEARANCE
+ 15695 19i. MOVER UNDER THE WATER
+ 15800 19j. MOVER CARRYING BY WEIGHT
+ 15873 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 15946 19l. MOVER CROUCH SLIDE
+ 16039 19m. MOVER TURNING TO FACE
+ 16104 19n. MOVER FORCES
+ 16207 17d. PERCEPTION
+ 16272 19o. MOVER ROLLING ON
+ 16323 19p. MOVER SWING DIVE
+ 16356 19q. MOVER SIDLING AND SQUEEZING
+ 16506 19s. MOVER COVER
+ 16679 19t. MOVER BUMPING INTO PEOPLE
+ 16751 19u. MOVER STARTLED, AND LOOKING BACK
+ 16843 19v. MOVER KNEELING TO WORK
+ 16927 19w. READING AND EXAMINING
+ 16953 19x. MOVER GUARD
+ 17060 19y. MOVER SETTING DOWN
+ 17134 19z. MOVER A SEAT TO RIDE
+ 17342 19a. MOVER AIMING
+ 17475 19r. RISE INTO STRIDE
+ 17510 18. BULLETS
+ 17590 20. AUDIO
+ 17990 21b. BACKDROPS
+ 18147 21c. PROPS
+ 18284 21e. SHAPES
+ 18867 21g. SOLID SHAPES
+ 19036 21f. THE CORE LIBRARY
+ 19104 24. THINGS WORKED BY HAND
+ 19516 21. UI
+ 20084 21d. SHELL
+ 20824 22. GPU LIGHTING (WebGPU)
+ 21166 23. SESSIONS
+ 21614 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 21854 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 22168 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 22780 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -12649,8 +12650,14 @@ class Mover extends Body {
   /** work a thing by hand (section 24): a button, a switch, a valve, a crank, a drawer, a lock, a floor plate (an E.Fixture: map.fixture places one). Its near hand
    *  goes to the thing and works it, and it turns to it as it reaches; operating is the thing meanwhile. o: { key: true, it has its key; dir: 1 | -1, a wheel's or
    *  a crank's way; to: 0 | 1, the place a switch or a drawer is put; side: 1 | -1, the hand }. Returns true when it took the thing: on its feet and free, its
-   *  hands empty, the thing within its reach and with something to do; called again as a wheel's or a crank's turn ends, it goes on with the next */
+   *  hands empty (or one thing in one hand: its free hand works what one hand works; both arms full, a door it pushes is shouldered open), the thing within
+   *  its reach and with something to do; called again as a wheel's or a crank's turn ends, it goes on with the next */
   operate(thing, o) { return this._opGo ? this._opGo(thing, o || {}) : false; }
+  /** would operate(thing, o) take it now, its hands as they are (section 24)? It does nothing: for a prompt, or E.Use's list */
+  canOperate(thing, o) {
+    const A0 = this._opA; if (A0 && !A0.done) return !!thing && this.operating === thing && A0.duration - A0.t <= OP_MORE && (thing.way === 'turn' || thing.way === 'crank') && !thing.locked;   // (a held wheel or crank goes on: as operate)
+    return !!this._opCan && !!this._opCan(thing, o || {});
+  }
   /** true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's
    *  middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); } */
   get invulnerable() { return this.stun > 0 || !!this.downed || this.mercy > 0 || (!!this.action && this.action.invulnerable) || (this.rolling > .075 && this.rolling < .5); }
@@ -12696,7 +12703,7 @@ class Mover extends Body {
     try { this._step(dt, map, ctl, view); } finally { if (pace) MOVER_PACE.forEach((k, i) => { this[k] = pace[i]; }); }
     if (cl0 !== null) this._clPost(map, cl0);
     if (this.doing && !this._gbIn) this._doStep(dt);   // (_gbIn: its hands full, it steps within its own step)
-    if (this._opA && this._opStep) this._opStep(dt);   // (working a thing by hand: it turns to it, and goes on while the button asks: section 24)
+    if (this._opA && this._opStep && !this._gbIn) this._opStep(dt);   // (working a thing by hand: it turns to it, and goes on while the button asks: section 24. Once a step: with its hands full the step runs inside the hands' own)
     if (bk0) this._bkMeet(map, bk0);
     if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 19d)
     if (this.rolling > 0 && this._roEnd) this._roEnd();   // (a roll out of a landing that something else took the step from is over: section 19o)
@@ -15801,6 +15808,9 @@ Object.assign(Mover.prototype, {
  *               its walk (.55), does not run, sprint or jump, and toss() heaves it a short way ahead.
  *    With either it does not climb, vault, glide or do a trick, as with its hands full, and whatever lets go of a
  *    thing lets go of these (section 17f). hero.holding.carry says which it is, as the game wrote it.
+ *    With a light thing its free hand works what one hand works (operate: section 24's HANDS FULL) and it sits down
+ *    with it (sit: section 19z), the thing in its lap hand; with a heavy one it shoulders a door open, and works nothing
+ *    else.
  *    Its numbers, as holdZ is the head's: handZ (16.4: how high over its feet the hand holds a thing) and bellyZ (12:
  *    how high a heavy thing's foot rides), for a figure taller or shorter than the body.
  *    The rig's state says carryHand (the side: 1 or -1) or carryArms (how wide the thing is) beside hold, once the
@@ -15824,7 +15834,8 @@ Object.assign(Mover.prototype, {
     const a = this.facing, ca = Math.cos(a), sa = Math.sin(a), u = (this._clH0 || this.h) / 32, th = T.h === undefined ? 10 : T.h, tr = T.r === undefined ? 5 : T.r;
     if (k === 'hand') {   // (the hand's place by its stance and its pace, as the figure's arm has it: the chest leans into a run, and comes down in a crouch)
       const s = this.carrySide < 0 ? -1 : 1, low = !!this.crouch && this.onGround, q = Math.hypot(this.vx, this.vy) / 50, hz = this.handZ === undefined ? 16.4 * u : this.handZ;
-      const f = (this.crawling ? 13.4 : (low ? 7.4 : 4.2) + .65 * q * q * (low ? .6 : 1)) * u, d = 4.6 * u * s, z = this.crawling ? 1 : hz * (low ? .69 : 1) - .18 * q * q * u - th * .25;
+      const S = this.seated, on = !S || this.seating === 'walk' ? 0 : this.seating === 'in' ? easeW(this._seU || 0) : this.seating === 'out' ? 1 - easeW(this._seU || 0) : 1, seat = on ? (11.1 * u - (S.legs === undefined ? 7 : +S.legs)) * on : 0;   // (seated, the hand is lower by as much as its hips are, higher on a seat higher than they stand: section 19z; eased as it sits and stands)
+      const f = (this.crawling ? 13.4 : (low ? 7.4 : 4.2) + .65 * q * q * (low ? .6 : 1)) * u, d = 4.6 * u * s, z = this.crawling ? 1 : hz * (low ? .69 : 1) - .18 * q * q * u - th * .25 - seat;
       return [this.x + ca * f - sa * d, this.y + sa * f + ca * d, this.z + Math.max(0, z)];
     }
     const f = this.r * .2 + tr * .8; return [this.x + ca * f, this.y + sa * f, this.z + (this.bellyZ === undefined ? 12 * u : this.bellyZ)];
@@ -17145,7 +17156,7 @@ Object.assign(Mover.prototype, {
  *      keep     true: a jump press does not get it off (stand() does)
  *      rider    written by the engine: the body on it, null when it is free. A taken seat takes no other
  *    GETTING ON  sit(seat) from on its feet and free (not in the air, an action, knocked, afloat, on a hold, crouched in
- *    cover, on a knee), its hands empty, within reach and no more than its own height under or over the seat. It
+ *    cover, on a knee), its hands empty or a light thing in one of them (carry: 'hand', section 19j), within reach and no more than its own height under or over the seat. It
  *    swings onto it in seatIn (.3 s): seating is 'in', then null. seated is the seat.
  *    ON IT  the ride has the body: it is where the seat is and faces as the seat faces, every step, whatever the solid
  *    does (move the solid before the bodies' updates). Its own speed is 0; nothing pushes it, it bumps into no wall
@@ -17156,7 +17167,10 @@ Object.assign(Mover.prototype, {
  *    deck, a platform). Where the ground is further under its feet than its chest is high (a high wagon, a seat at an
  *    edge) it takes a spot it need not drop from first, and with none steps off and falls. With no room anywhere
  *    stand() answers false and it stays. A hit that
- *    lands (knock) throws it off at once, as a hit throws it; an action played and respawn() take it off too.
+ *    lands (knock) throws it off at once, as a hit throws it; an action played and respawn() take it off too. A light
+ *    thing put in its hand on the seat (take, or handed to it) stays there, and it sits on with it; a heavy one gets it up
+ *    and off the seat as stand() does, the thing in its arms. Where the seat holds the hand a light thing is in, the thing goes to the
+ *    other hand (carrySide); where it holds both, it does not sit with one, and one taken there gets it up.
  *    THE FIGURE  the rig's state says seat (its legs), and astride; seatLean and seatBank, radians: back as the ride
  *    gathers speed and forward as it brakes, and into a turn, by how hard the seat is pushed (.3 at the most, at
  *    seatFull, 500 a second each second); seatGive, units: how far the seat is over or under where it rides (a
@@ -17175,8 +17189,13 @@ Object.assign(Mover.prototype, {
  *    In a section of its own: a copy whose game never calls sit can drop it.
  * ============================================================================= */
 Object.assign(Mover.prototype, {
-  // free to take a seat: on its feet, nothing else has it, and its hands are empty
-  _seFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  // free to take a seat: on its feet, nothing else has it, and its hands empty, or a light thing in one of them (section 19j)
+  _seFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && (!this.holding || (this._seLight() && !this.lifting)) && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  // is what it holds a light thing, carried in one hand (section 19j)? It sits with that
+  _seLight() { return !!this.holding && !!this._cwKind && this._cwKind(this.holding) === 'hand'; },
+  // with a light thing, on a seat S: true where a hand is free for it (it goes to the other hand where the seat holds the one it is in, when it is
+  // switched: carrySide); false where the seat holds both
+  _seRoom(S, change) { const H = S && S.hands, k = this.carrySide < 0 ? 0 : 1; if (!H || !H[k]) return true; if (H[1 - k]) return false; if (change) this.carrySide = k ? -1 : 1; return true; },
   // what the seat would not show of an action played on it (mask M, entry e), ranked as the figure ranks a body's: of the whole body, one under the
   // seat's own rank; with a mask, one of its rank or over (it would take the seat away), or one that moves a hand the seat holds
   _seCant(M, e) { const r = rankOf(e), h = this._seHold(); return M ? r >= 2 || (h & 1 && (M.includes('handL') || M.includes('elbowL'))) || (h & 2 && (M.includes('handR') || M.includes('elbowR'))) : r < 2; },
@@ -17191,7 +17210,7 @@ Object.assign(Mover.prototype, {
   // sit's own (the class's sit calls it): true when it took the seat
   _seGo(S, o) {
     if (this.moves && HOOKS.has && !HOOKS.has(this, 'seat')) return false;   // (not a move of its: section 11m)
-    if (!S || !S.at || this.seated || !this._seFree() || (S.rider && S.rider !== this && S.rider.seated === S)) return false;
+    if (!S || !S.at || this.seated || !this._seFree() || (S.rider && S.rider !== this && S.rider.seated === S) || (this.holding && !this._seRoom(S))) return false;   // (a light thing: a hand free for it)
     const P = this._seAt(S), reach = (o.reach !== undefined ? +o.reach : S.reach !== undefined ? +S.reach : 16 * (this._su || 1)) + (this.r || 5);
     if (Math.hypot(P[0] - this.x, P[1] - this.y) > reach || Math.abs(P[2] - this.z) > this.h) return false;
     /** seated: the seat it is on (sit's, section 19z), from the step it takes it until it stands beside it again; null on none */
@@ -17235,7 +17254,8 @@ Object.assign(Mover.prototype, {
   // the step on a seat (_step's; ctl: its intent or its Input): true when the seat took it
   _seStep(dt, map, ctl, view) {
     const S = this.seated;
-    if (this.action || this.holding || this.inHazard) { this._seOff(true); return false; }   // (something else has the body: it is off the seat, and the step is its own)
+    if (this.action || this.inHazard) { this._seOff(true); return false; }   // (something else has the body: it is off the seat, and the step is its own)
+    if (this.holding && (!this._seLight() || !this._seRoom(S, true)) && this.seating !== 'out' && !this._seOut()) { this._seOff(true); return false; }   // (a heavy thing taken on the seat gets it up, with the thing; with no room, off where it is. A light one stays in a free hand: on a seat that holds both, it gets up)
     let mx = 0, my = 0, jump = false;
     if (ctl && typeof ctl.move === 'function') { const v = view || (E.current && E.current.view), m = ctl.move(), g = v ? v.screenDirToGround(m[0], m[1]) : m; mx = g[0]; my = g[1]; jump = !!ctl.map.jump && ctl.pressed('jump'); }
     else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; jump = !!ctl.jumpPressed; }
@@ -19135,7 +19155,7 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      { key: true }). user: the body at it now (one at a time); by: who worked it last. fixture.work(o) works it with no hand (a trap, a clock; on another
  *      screen send at and to, or call work there too), fixture.set(at) puts it at once, fixture.within(body) says whether a body could work it from where it is
  *    THE BODY  hero.operate(thing, o) -> true when it took it: on its feet and free (in no action, not knocked, afloat or on a hold, not kneeling or seated), its
- *      hands empty, the thing in its reach (a hand's point no more than reach, 14, from its middle, and for one with a front, a switch, the drawers, a lock, from
+ *      hands free (HANDS FULL, below), the thing in its reach (a hand's point no more than reach, 14, from its middle, and for one with a front, a switch, the drawers, a lock, from
  *      before it) and with something to do. On the move it takes it from farther off: what one arm does it does in passing, by 16% of a second of its speed; to
  *      what it stands to it comes on while it reaches, so it is at the thing as its hands are, and that is by 16% of a second of its speed toward the thing alone (run past,
  *      a drawer is not taken), and only where it could come to stand (not through a wall, nor a crank's own posts, nor over a drop: from across one it takes only what it can
@@ -19145,14 +19165,21 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      move turns no feet (press as E.Use says to: its lead); so is a door pushed. To the others he stands: a jump ends it, and so does the stick pushed anew (one
  *      held since before it began waits); a hit, a fall, the water end it as they end anything it does. What only his hand moves (a wheel, a crank, a drawer) stays
  *      where the hand left it; a door goes on by its own weight. Called again in the last quarter second of a wheel's or a crank's turn (a held button:
- *      if (use.thing === crank && game.input.down('interact')) hero.operate(crank)) it goes on with the next, its hands still on it, to the end of its way
+ *      if (use.thing === crank && game.input.down('interact')) hero.operate(crank)) it goes on with the next, its hands still on it, to the end of its way.
+ *      hero.canOperate(thing, o) says whether operate would take it now, and does nothing: the things to give the use button
+ *    HANDS FULL  with one thing in one hand (carry: 'hand', section 19j) its free hand works what one hand works, whatever o.side says: a button, a switch, a
+ *      drawer, a key, a crank, a door pushed or pulled, a slider, a plate (a foot); not a wheel or a hatch, which want both. With both arms full (carry: 'arms',
+ *      or a thing over its head) a door it would push is shouldered open as it walks into it, its near shoulder turned to the leaf (opShoulder: the door goes
+ *      at its pace, as one pushed on the move), and nothing else is worked: not a door it would pull. While it lifts a thing or sets it down, nothing
  *    THE FIGURE  no pose is written: E.ACTIONS.opPress and opFlip (one arm's), opPull, opTurn (both hands), opCrank, opKey, opRattle (one that is locked, tried),
- *      opStamp (a foot), a door's opPush (one arm's), opDraw and opSlide, and a hatch's opLift (both hands) are contacts (section 11j): the figure reaches, bends its back and
+ *      opStamp (a foot), a door's opPush (one arm's), opDraw and opSlide, and a hatch's opLift (both hands) are contacts (section 11j), and a door shouldered,
+ *      opShoulder, is the body turned to it with no hand on it: the figure reaches, bends its back and
  *      its knees to what is low, and keeps its hands on the thing as it moves. The rig's state says them as any contact (handR and its point), and lookAt: the
  *      thing (a lookAt of the game's wins). Another screen is told the hands as they are; the thing's own state is the game's to send (a door's: at, to, swung)
  *    In a section of its own: a copy whose game places no fixture can drop it, and the eleven shapes with it.
  * ============================================================================= */
 const WAYS = ['press', 'flip', 'turn', 'crank', 'pull', 'key', 'stamp', 'swing', 'slide', 'lift'];
+const OP_SHOULDER = .85;   // how far a body with its arms full turns from a door it shoulders open, radians: its near shoulder to the leaf
 const OP_SEG = Math.PI / 3, OP_GRIP = .42, OP_ROUND = .8, OP_TURN = 9, OP_MORE = .25, OP_CLEAR = 1.5, OP_SPRING = 30, OP_DAMP = 11, OP_BARGE = 100, OP_BURST = 14, OP_PUSH = 12, OP_DRAW = 2.5;   // a wheel goes a sixth of a turn to each grip of a hand, in this many seconds; a crank's round takes this many; how fast the body turns to the thing (radians a second); how long before a turn's end a held button asks for the next; how far clear of the swing of a door it pulls it steps back; a heavy part's spring and its drag (a door starts slowly); the speed from which a shoulder bursts a door, and how fast that door sets out (ways a second); a door pushed on the move sets out at his speed into it over this; a door he pulls comes this fast in his hand at the least (ways a second)
 /** E.FIXTURES: how each thing worked by hand is worked (section 24), by its shape's id: { way, hand | hub and rim, params, steps, range, front, ... }, the
  *  fields of an E.Fixture, which a placement's own options go over. The engine's: button, switch, valve, crank, drawers, lock, plate, and the doors: door,
@@ -19340,7 +19367,7 @@ class Fixture {
     /** dir: of a wheel or a crank, the way it is turned next, 1 or -1: the way it went last, until it is at that end */
     if (P.dir) this.dir = P.dir;
     if (P.swung && P.to > 0 && this.at <= .02) this.swung = P.swung;
-    if (P.e === 'opPush' && P.body) { const b = P.body, c = this.solid, v = Math.max(P.v0 || 0, -P.face * ((b.vy || 0) * c.c - (b.vx || 0) * c.s)) / OP_PUSH; this._v = P.to > this.at ? Math.max(this._v, v) : Math.min(this._v, -v); }   // (pushed on the move, it goes at his own pace: a door run at flies open before his hand)
+    if ((P.e === 'opPush' || P.e === 'opShoulder') && P.body) { const b = P.body, c = this.solid, v = Math.max(P.v0 || 0, -P.face * ((b.vy || 0) * c.c - (b.vx || 0) * c.s)) / OP_PUSH; this._v = P.to > this.at ? Math.max(this._v, v) : Math.min(this._v, -v); }   // (pushed on the move, it goes at his own pace: a door run at flies open before his hand)
     if (P.to !== undefined) { this.to = P.to; this._rate = Math.abs(P.to - this.at) / Math.max(.02, (P.secs || .06) - .02); this._hold = (this.way === 'press' || this.way === 'stamp') && !this.latch && P.to > 0 ? this.hold : 0; }
   }
   // a body's action on it is over: what only its hand moves stays where the hand left it (a door goes on by its own weight)
@@ -19417,15 +19444,23 @@ TileMap.prototype.fixture = function (id, x, y, z = 0, o = {}) {
   const sol = this.solid(id, x, y, z, pl); return sol ? new Fixture(sol, Object.assign({}, o, { map: this })) : null;
 };
 Object.assign(Mover.prototype, {
-  // free to work a thing: on its feet, nothing else has it, and its hands are empty
-  _opFree() { return this.onGround && !this._busy() && !this.holding && !this.shoving && !this.kneeling && !this.seated && !this.plunging && !this.sidling && !this.squeezing && !this.inCover && !this.hipSliding && !this.sliding && !this.burning && !(this.rolling > 0) && !(this.slipped > 0) && !(this.stumbling > 0); },
+  // free to work a thing: on its feet, nothing else has it, and its hands not busy lifting or setting down (what they hold: _opCan)
+  _opFree() { return this.onGround && !this._busy() && !this.lifting && !this.shoving && !this.kneeling && !this.seated && !this.plunging && !this.sidling && !this.squeezing && !this.inCover && !this.hipSliding && !this.sliding && !this.burning && !(this.rolling > 0) && !(this.slipped > 0) && !(this.stumbling > 0); },
+  // what working the thing now would be, its hands as they are (operate's and canOperate's): the thing's plan, or null. With one thing in one hand its
+  // free hand works what one hand works; with both arms full (or a thing over its head) a door it would push is shouldered open, and nothing else is worked
+  _opCan(th, o) {
+    if (!th || typeof th._plan !== 'function' || (this.moves && HOOKS.has && !HOOKS.has(this, 'operate'))) return null;   // (or it is not a move of its: section 11m)
+    if ((this._opA && !this._opA.done) || !this._opFree() || (th.user && th.user !== this)) return null;
+    const H = this.holding, k = H && this._cwKind ? this._cwKind(H) : null, P = th._plan(this, H && k === 'hand' ? Object.assign({}, o, { side: this.carrySide < 0 ? 1 : -1 }) : o); if (!P) return null;
+    if (H) { if (k === 'hand') { if (P.e === 'opTurn' || P.e === 'opLift') return null; } else if (P.e === 'opPush') P.e = 'opShoulder'; else return null; }   // (a wheel and a lid want both hands; both arms full, a shoulder)
+    return P;
+  },
   // operate's own (the class's operate calls it): true when it took the thing, or will go on with it
   _opGo(th, o) {
-    if (!th || typeof th._plan !== 'function' || (this.moves && HOOKS.has && !HOOKS.has(this, 'operate'))) return false;   // (or it is not a move of its: section 11m)
+    if (!th || typeof th._plan !== 'function') return false;
     const A0 = this._opA;
     if (A0 && !A0.done) { if (this.operating === th && A0.duration - A0.t <= OP_MORE && (th.way === 'turn' || th.way === 'crank') && !th.locked) { this._opMore = o; return true; } return false; }   // (held: once more when this turn is done)
-    if (!this._opFree() || (th.user && th.user !== this)) return false;
-    const P = th._plan(this, o); if (!P) return false;
+    const P = this._opCan(th, o); if (!P) return false;
     const A = this.play(P.e, { thing: th, plan: P, side: P.side }); if (!A) return false;
     /** operating: the thing it works by hand (operate's, section 24), while its hand is on its way there and on it; null when none (not set on a body that has never worked one) */
     this.operating = th; this._opA = A; this._opMore = null; th.user = this;
@@ -19437,7 +19472,8 @@ Object.assign(Mover.prototype, {
     if (A && !A.done && th) {
       const P = A.o.plan; if (P && !A._i && !P.again && this.onGround && !maskOf(A.spec, A.side)) this._opNear(th, A, P, dt);
       if (P && P.back && P.away && A.beat === 'pull' && this.onGround) { const w = Math.min(1, A._bu / .15) * (1 - A._bu) / .42875, v = P.backV * w + (w > 0 ? this.accel * dt : 0); this.vx = P.away[0] * v; this.vy = P.away[1] * v; }   // (a door pulled: it steps back out of its swing as it comes, quickest at first, the ground's own drag made up for; its hand moves no body)
-      if (!maskOf(A.spec, A.side) || Math.hypot(this.vx, this.vy) < 12 || (P && P.back)) { const dx = th.x - this.x, dy = th.y - this.y; if (dx * dx + dy * dy > 4) this.facing = approachAng(this.facing, Math.atan2(dy, dx), OP_TURN * dt); }   // (one it walks on under turns no feet)
+      if (A.name === 'opShoulder') { const dx = th.x - this.x, dy = th.y - this.y; if (dx * dx + dy * dy > 4) this.facing = approachAng(this.facing, Math.atan2(dy, dx) - (A.o.plan.side || 1) * OP_SHOULDER, OP_TURN * 3.5 * dt); }   // (both arms full: its near shoulder turned to the leaf, faster than its walk turns it back)
+      else if (!maskOf(A.spec, A.side) || Math.hypot(this.vx, this.vy) < 12 || (P && P.back)) { const dx = th.x - this.x, dy = th.y - this.y; if (dx * dx + dy * dy > 4) this.facing = approachAng(this.facing, Math.atan2(dy, dx), OP_TURN * dt); }   // (one it walks on under turns no feet)
       return;
     }
     const more = this._opMore; this.operating = null; this._opA = null; this._opMore = null; if (th && th.user === this) th.user = null;
@@ -19470,6 +19506,7 @@ Object.assign(ACTIONS, {
   opRattle: { beats: [['reach', .16], ['try', .34]], until: opTill, setup: opSet, contacts: [{ limb: 'hand', on: ['try'], at: opAt(0) }], on: opOn('try') },
   opStamp: { beats: [['lift', .16], ['down', .08], ['stamp', .12], ['off', .12]], until: opTill, setup: opSet, contacts: [{ limb: 'foot', on: ['lift', 'down', 'stamp'], at: opAt(0) }], on: opOn('stamp') },
   opPush: { beats: [['reach', .16], ['push', .3]], mask: 'arm', setup: opSet, contacts: [{ limb: 'hand', on: ['push'], at: opAt(0) }], on: opOn('push') },
+  opShoulder: { beats: [['lean', .16], ['push', .3]], mask: 'head', setup: opSet, on: opOn('push') },   // (both arms full: no hand on it, the body turned to it, _opStep)
   opDraw: { beats: [['reach', .2], ['pull', .42], ['off', .1]], until: opTill, setup: opSet, contacts: [{ limb: 'hand', on: ['pull'], at: opAt(0) }], on: opOn('pull') },
   opSlide: { beats: [['reach', .2], ['slide', .4]], until: opTill, setup: opSet, contacts: [{ limb: 'hand', on: ['slide'], at: opAt(0) }], on: opOn('slide') },
   opLift: { beats: [['reach', .25], ['lift', .5]], until: opTill, setup: opSet, contacts: [{ limb: 'handL', on: ['lift'], at: opAt(-1) }, { limb: 'handR', on: ['lift'], at: opAt(1) }], on: opOn('lift') }
