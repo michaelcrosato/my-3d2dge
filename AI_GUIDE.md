@@ -374,7 +374,7 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Performance
 - **The frame** is drawn in memory (section 4b), so `E.px`, sprites, copies, alpha and blends cost what the pixels they touch cost. A path, `fillText`, a canvas gradient or a turn on `r.ctx`
-  is the browser's: the first of a stage takes the whole frame there and back. Draw such a thing once into an `E.mkCanvas` and copy that.
+  is the browser's: a box round each such call goes there and back. Many of them a frame: draw the thing once into an `E.mkCanvas` and copy that.
 - **Rigs:** drawing one costs far more than posing it (a crowd: `every: 3` in `r.actor`), its outline and lit edge about a sixth of the drawing.
 - **Walls, floors and PlatformMap chunks** are baked once per view. A map with `chunks: true` bakes its floor in squares as the camera comes to them, so a level's first picture doesn't wait for all of it.
 - **Canvas lighting** costs the same however many lights there are and however far they reach.
