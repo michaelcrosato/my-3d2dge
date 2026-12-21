@@ -26,9 +26,10 @@ way you see fit): its sections start with "/* ===" and a number.
 Inlined into a page's own script tag instead, this file ends the page at its first closing script tag (this header has
 four): write each with a backslash before its slash, as the build's single files do. Handed on its own, this file goes
 with dist/my-3d2dge.js and vendor/'s three-0.182.0/ and rapier3d-simd-compat-0.19.3/, at the paths above (or the import
-map and the scripts pointed at where they are). Opened from a disk, that page says it has to be served. A page that opens with
-a double-click carries the libraries in itself, as text a short script makes modules of, as the 3D kits do
-(dist/kits/my-3d2dge-3d-action.html: the scripts marked data-lib and the one after them): a game made from a kit does too.
+map and the scripts pointed at where they are). Opened from a disk that page stays black, since its paths start at the disk's
+root; with ./ paths the 2D engine loads, and says the page has to be served. A page that opens with a double-click carries the
+libraries in itself, as text a short script makes modules of, as the 3D kits do (dist/kits/my-3d2dge-3d-action.html: the
+scripts marked data-lib and the one after them): a game made from a kit does too.
 
 ## Mental model
 - The 2D engine's units: x east, y south, z up; 16 units = 1 metre = 1 tile; speeds in units a second; angles in

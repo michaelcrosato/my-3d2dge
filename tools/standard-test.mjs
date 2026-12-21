@@ -31,7 +31,7 @@
 //                it boots stays on it as the later steps run; after play an error goes to the red box with the report's line; boot: false takes a splash away; E.diagnose()
 //   a lost script  a page opened from a disk whose modules can't load says it has to be served, before the error that came of
 //                it, or alone when no game started (in the red box with no boot screen); served, the missing file is named; a
-//                game that starts without a script its page lost shows nothing
+//                game that starts without a script its page lost, at once or late, shows nothing; before play the first error leads
 // Usage: node tools/standard-test.mjs [--node]   (exit code 1 on a failure; CHROMIUM_PATH picks a browser)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -449,25 +449,36 @@ if (!process.argv.includes('--node')) {
   const top = await ev(b, () => { const el = document.querySelector('#e3-boot[data-failed]'); return el ? el.innerText : ''; });
   check('a script error before play is reported on the boot screen', /could not start/i.test(top) && /bad level rows/.test(top), top.slice(0, 200));
   await b.close();
-  // a page that lost a script says so first, in plain words, and what to do; one that lost a script it can play without says nothing
-  const GAME = 'My3D2dge.current || new My3D2dge.Game({ canvas: "screen", res: "snes" }).start({ scene: "play", scenes: { play: { update() {}, draw(r) { r.sky(["#123", "#456"]); } } } });';
-  const LIB = '<script type="importmap">{"imports":{"lib":"./lib.js"}}</script><script type="module">import "lib"; window.lib = { INPUT: 1 };</script><script type="module">window.lib.INPUT;</script>';
-  const lostPage = (body, sp = splash) => `<!doctype html><html><head><meta charset="utf-8"><title>Harbour</title></head><body>${sp}<canvas id="screen"></canvas><script>${engine}</script>${body}</body></html>`;
-  const disk = join(root, 'check-output/standard'); mkdirSync(disk, { recursive: true }); writeFileSync(join(disk, 'game.js'), GAME); writeFileSync(join(disk, 'lib.js'), '');
-  const lost = async (where, body, sp) => {
-    const q = await desk.newPage(); let url = 'http://standard.test/harbour.html';
-    if (where === 'disk') { const f = join(disk, 'harbour.html'); writeFileSync(f, lostPage(body, sp)); url = pathToFileURL(f).href; }
-    else await q.route('http://standard.test/**', r => /\.js$/.test(r.request().url()) ? r.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' }) : r.fulfill({ contentType: 'text/html', body: lostPage(body, sp) }));
-    await q.goto(url); await q.waitForTimeout(400);
-    const said = await ev(q, () => { const el = document.querySelector('#e3-boot[data-failed]'), red = document.getElementById('my3d2dge-error'); return [el ? el.querySelector('.e3-err').textContent : '', red ? red.textContent : '', My3D2dge.current ? My3D2dge.current.sceneName : null]; });
-    await q.close(); return said;
-  };
-  const SERVE = /^This page was opened from a file, and part of it can't load that way.*npx serve/;
-  let l = await lost('disk', LIB); check('a page of modules opened from a disk says it has to be served, before the error that came of it', SERVE.test(l[0]) && /\n.*reading 'INPUT'/s.test(l[0]) && !l[1], JSON.stringify(l));
-  l = await lost('disk', '<script type="module" src="./game.js"></script>'); check('... and when nothing broke, and no game started: what did not load', SERVE.test(l[0]) && /no game started: these scripts did not load\n\.\/game\.js$/.test(l[0]), JSON.stringify(l));
-  l = await lost('disk', '<script type="module" src="./game.js"></script>', ''); check('... in the red box on a page with no boot screen', /my-3D2dge: This page was opened from a file/.test(l[1]) && !l[0], JSON.stringify(l));
-  l = await lost('web', LIB); check('a library that is not where a served page looks is named, before the error that came of it', /^A script of this page did not load: http:\/\/standard\.test\/lib\.js \(404\)\..*reading 'INPUT'/s.test(l[0]), JSON.stringify(l));
-  l = await lost('web', '<script async src="./stats.js"></script><script src="./extra.js"></script><script>' + GAME + '</script>'); check('a game that starts without a script the page lost shows no error', !l[0] && !l[1] && l[2] === 'play', JSON.stringify(l));
+  // a page that lost a script says so in plain words, and what to do; one that plays without it says nothing. Each case is a
+  // page of its own (from a disk, or served where every .js is a 404 and the other sites don't answer), all at once
+  const GO = 'new My3D2dge.Game({ canvas: "screen", res: "snes" }).start({ scene: "play", scenes: { play: { update() { if (window.boom) throw new Error("a bug in play"); }, draw(r) { r.sky(["#123", "#456"]); } } } });';
+  const LATE = `<script>addEventListener("load", () => setTimeout(() => { window.before = !!document.querySelector("#my3d2dge-error, #e3-boot[data-failed]"); ${GO} }, 150));</script>`;
+  const LIB = at => `<script type="importmap">{"imports":{"lib":"${at}"}}</script><script type="module">import "lib"; window.lib = { INPUT: 1 };</script><script type="module">window.lib.INPUT;</script>`;
+  const MODULE = '<script type="module" src="./game.js"></script>', EXTRA = '<script src="./extra.js"></script>', NONE = '', none = l => !l.report && !l.red;
+  const SERVE = /^(my-3D2dge: )?This page was opened from a file, and part of it can't load that way.*npx serve/, INPUT = /\n.*reading 'INPUT'/s;
+  const disk = join(root, 'check-output/standard'); mkdirSync(disk, { recursive: true }); for (const f of ['game.js', 'lib.js']) writeFileSync(join(disk, f), '');
+  await Promise.all([   // [what it holds, where, the page's scripts, whether so, its splash]
+    ['a page of modules opened from a disk says it has to be served, before the error that came of it', 'disk', LIB('./lib.js'), l => SERVE.test(l.report) && INPUT.test(l.report) && !l.red],
+    ['... and when nothing broke, and no game started: what did not load', 'disk', MODULE, l => SERVE.test(l.report) && /no game started: these scripts did not load\n\.\/game\.js$/.test(l.report)],
+    ['... in the red box on a page with no boot screen', 'disk', MODULE, l => SERVE.test(l.red) && !l.report, NONE],
+    ['... but not when what it lost was to come from the web', 'disk', LIB('https://lib.test/lib.js'), l => /^A script of this page did not load: a module written in the page or a file it imports.*online/.test(l.report) && INPUT.test(l.report)],
+    ['a library that is not where a served page looks is named, before the error that came of it', 'web', LIB('./lib.js'), l => /^A script of this page did not load: http:\/\/standard\.test\/lib\.js \(404\)\./.test(l.report) && INPUT.test(l.report)],
+    ['... another site\'s too, and never a script the page adds or can do without', 'web', '<script async src="./stats.js"></script><script src="http://lib.test/physics.js"></script><script>Physics;</script>', l => /^A script of this page did not load: http:\/\/lib\.test\/physics\.js\. .*Physics is not defined/s.test(l.report)],
+    ['... and one the browser tells of after the error', 'web', '<script>setTimeout(() => { const s = document.createElement("script"); s.async = false; s.src = "./gone.js"; document.body.append(s); }, 100); null.x;</script>', l => /^A script of this page did not load: [^ ]*\/gone\.js \(404\).*reading 'x'/s.test(l.report)],
+    ['a game that starts without a script the page lost shows no error', 'web', '<script async src="./stats.js"></script>' + EXTRA + `<script>${GO}</script>`, l => none(l) && l.scene === 'play'],
+    ['... one that starts late takes back the word that none had', 'web', EXTRA + LATE, l => l.before && none(l) && !l.boot && l.scene === 'play'],
+    ['... with no boot screen too', 'web', EXTRA + LATE, l => l.before && none(l) && l.scene === 'play', NONE],
+    ['another site\'s script stopped (an ad blocker) is no reason to say that no game started', 'web', '<script defer src="http://ads.test/a.js"></script>' + LATE, l => l.before === false && none(l) && l.scene === 'play', NONE],
+    ['an error in play comes before the script the page lost', 'web', EXTRA + `<script>${GO} setTimeout(() => { window.boom = 1; }, 250);</script>`, l => /^my-3D2dge: error in update\(\).*a bug in play.*\n\nA script of this page did not load/s.test(l.red)],
+    ['before play the first error is the report, and what came of it a line under it', 'web', '<script type="module">throw new Error("the cause");</script><script type="module">window.lib.INPUT;</script>', l => /\nthe cause\nThen: .*reading 'INPUT'\)$/.test(l.report)]
+  ].map(async ([name, where, body, ok, sp = splash], i) => {
+    const q = await desk.newPage(), html = `<!doctype html><html><head><meta charset="utf-8"><title>Harbour</title></head><body>${sp}<canvas id="screen"></canvas><script>${engine}</script>${body}</body></html>`; let url = 'http://standard.test/harbour.html';
+    await q.route(/^https?:/, r => { const u = r.request().url(); return !u.startsWith('http://standard.test/') ? r.abort() : /\.js$/.test(u) ? r.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' }) : r.fulfill({ contentType: 'text/html', body: html }); });
+    if (where === 'disk') { const f = join(disk, `harbour-${i}.html`); writeFileSync(f, html); url = pathToFileURL(f).href; }
+    await q.goto(url); await q.waitForTimeout(1200);
+    const l = await ev(q, () => { const el = document.getElementById('e3-boot'), up = !!el && getComputedStyle(el).display !== 'none', red = document.getElementById('my3d2dge-error'); return { report: up && el.hasAttribute('data-failed') ? el.querySelector('.e3-err').textContent : '', boot: up, red: red ? red.textContent : '', scene: My3D2dge.current ? My3D2dge.current.sceneName : null, before: window.before }; });
+    check(name, ok(l), JSON.stringify(l)); await q.close();
+  }));
   b = await bootPage('', 'false'); await b.waitForTimeout(200);
   check('boot: false takes the splash away at once', (await ev(b, () => [getComputedStyle(document.getElementById('e3-boot')).display, game.sceneName])).join() === 'none,play');
   await b.close(); await desk.close();
