@@ -44,7 +44,7 @@ Give it one of these. Each opens with its own manual, then says which line each 
 | `src/starter/`, `src/starter3d/` | the three kits: small complete games to read (a shoot-'em-up; in 3D, action and a shooter) |
 | `src/assets/`, `src/mocap/` | the store: objects, materials and motion clips as readable data ([`docs/ASSETS.md`](docs/ASSETS.md), [`docs/CLIPS.md`](docs/CLIPS.md)) |
 | `docs/` | a page a subject: controls, languages, characters, the 3D engine, plans in flight (`HANDOFF-*.md`) |
-| `tools/` | build, check, film and replay; each tool's header says how to call it |
+| `tools/` | build, check, film, replay and measure; each tool's header says how to call it |
 | `dist/`, `examples/`, `index.html`, `API-INDEX.md` | what the build writes: never edited by hand |
 
 ```
@@ -52,6 +52,7 @@ npm ci                        # once
 node tools/build.mjs          # the sources into dist/, examples/ and index.html
 npm run test:changed          # the suites your change can break
 node tools/check.mjs <page>   # play a page, screenshot it, report errors and a thin look
+node tools/bench.mjs          # what Emberdeep costs a machine: a frame, going into a place, the start (--against <a page from before>)
 ```
 
 `examples/labs.html` lists every page: the Asset Lab, the Mocap Lab, the kits (the 3D ones need `npx serve`). What each release changed is in [`CHANGELOG.md`](CHANGELOG.md).
