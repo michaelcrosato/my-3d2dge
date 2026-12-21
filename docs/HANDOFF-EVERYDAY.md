@@ -344,3 +344,12 @@ Each item's line goes here, in its pull request: the item, the pull request, the
   then opens it (`#playground/yard/<hero>/new/knock`). Checks: `tools/moves/mover-rap.mjs`, and part 27.
 - Paying at a stall, the plan's line under D: a give and a take (section 11h's hand to hand) and its manual's line;
   no move of its own.
+- **E1, dragging a body or a sack**: [pull request 504](https://github.com/michaelcrosato/my-3d2dge/pull/504). No switch:
+  `hero.drag(thing)`: a thing on the floor before it (a sack, a body knocked down: any `{ x, y, z, r }`, an E.Body),
+  taken by both hands low; the stick away from it walks him backward with it at `dragSpeed` (26 a second), the thing
+  kept that far before his feet; toward it, or let go of, he stands holding on; where there is no floor for it, or a
+  step, neither goes. `dragging` is the thing and `thing.draggedBy` the body. Decided: the stick's way and not its
+  reach sets the pace (a drag is slow at the most); a hit, an action, a jump or a crouch let go; not with a thing in his
+  hands, on a seat or at work; the figure is 17m's pull, leant back, its hands told on the thing. Station: a sack too
+  heavy to lift in the cottage's garden (`#playground/yard/<hero>/new/drag`). Checks: `tools/moves/mover-drag.mjs`, and
+  part 27.
