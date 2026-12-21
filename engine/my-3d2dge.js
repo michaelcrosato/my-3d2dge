@@ -805,12 +805,14 @@ class Screen {
  *        does), drawImage (any picture; scaled to whole pixels, turned over), putImageData, getImageData, globalAlpha, save, restore, translate, scale, a
  *        clip of one rectangle on whole pixels, and the blends source-over, lighter, source-in, source-atop, destination-in,
  *        destination-out, multiply, screen, difference and overlay
- *      - the rest (paths, strokes, text, gradients, patterns, shadows, filters, turns, other clips and blends) is the browser's:
- *        the pixels go onto a canvas of its own, the call is made there, and what follows it is drawn there too, until the
- *        renderer's next stage (the queue, the lighting) reads them back. So all of it works, and costs one trip each way a stage
+ *      - the rest (paths, strokes, text, gradients, patterns, turns, other clips and blends) is the browser's: the pixels in a box
+ *        round what the call can touch go onto a canvas of its own, the call is made there, and that box comes back. A shadow, a
+ *        filter, a blend that clears what it doesn't touch, or many such calls in one stage take the whole frame over instead, and
+ *        what follows is drawn there too, until the renderer's next stage (the queue, the lighting) reads it back. So all of it
+ *        works, a box each way a call, or the whole once a stage
  *      - a picture is read once and kept until something draws on it, then read again, no more of it than shows. E.mkCanvas's
- *        canvases notice that by themselves; a canvas from document.createElement, or a video, is read whole every time it is
- *        drawn from: make yours with E.mkCanvas
+ *        canvases notice that by themselves, and so does a canvas of the page's own from the first time a frame draws it (its
+ *        context is made one of theirs); a video is the browser's to draw
  *      - a page's own context (document.createElement('canvas').getContext('2d')) that copies the frame's canvas while it is being
  *        drawn sees the last frame shown; one of E.mkCanvas's sees it as it is
  *    new E.Game({ memory: false }) leaves every frame to the browser's canvases, as before. So do GPU lighting while it lights the frame
@@ -838,6 +840,9 @@ const _ink = v => {
 };
 /* pixels as a canvas's ImageData has them (each colour whole) made as they are kept here (each colour times its alpha), in place */
 const _premul = d => { for (let i = 0; i < d.length; i++) { const p = d[i], a = p >>> 24; if (a === 255 || p === 0) continue; d[i] = a === 0 ? 0 : a << 24 | Math.round((p >>> 16 & 255) * a / 255) << 16 | Math.round((p >>> 8 & 255) * a / 255) << 8 | Math.round((p & 255) * a / 255); } return d; };
+const _premul1 = p => { const a = p >>> 24; return a === 255 ? p : a === 0 ? 0 : a << 24 | Math.round((p >>> 16 & 255) * a / 255) << 16 | Math.round((p >>> 8 & 255) * a / 255) << 8 | Math.round((p & 255) * a / 255); };
+/* the blends that change what they don't touch too (all of it, inside the clip) */
+const _WIDE = new Set(['copy', 'source-in', 'source-out', 'destination-in', 'destination-atop']);
 const _unmul = p => { const a = p >>> 24; if (a === 255 || a === 0) return a ? p : 0; const u = v => Math.min(255, Math.round(v * 255 / a)); return a << 24 | u(p >>> 16 & 255) << 16 | u(p >>> 8 & 255) << 8 | u(p & 255); };
 /* a still picture's runs, the stretches of its rows that hold something: a copy passes over what is clear and tests no pixel. at[y] to
    at[y + 1]: row y's, three numbers each in x: from, to, 1 where every pixel is solid. false: too broken up to be worth it */
@@ -867,6 +872,10 @@ const _pixels = (img, sx, sy, sw, sh) => {
       const often = (img._reads = (img._reads || 0) + 1) > 4 && n < 4; return (img._px = { d, w, h, R: often ? null : _runs(d, w, h) || null, x: 0, y: 0, n: 0 });   // (its runs are worth working out for one that stays as it is)
     }
   }
+  if (typeof HTMLCanvasElement !== 'undefined' && img instanceof HTMLCanvasElement && !M) {   // a canvas of the page's own: from now on one that notices when it is drawn on (its context, which the page holds, made one of mkCanvas's)
+    let g = null; try { g = HTMLCanvasElement.prototype.getContext.call(img, '2d'); } catch (e) {} if (g) { _keeping(img).getContext('2d'); return _pixels(img, sx, sy, sw, sh); }
+  }
+  if ((typeof HTMLVideoElement !== 'undefined' && img instanceof HTMLVideoElement) || (typeof VideoFrame !== 'undefined' && img instanceof VideoFrame)) return false;   // (a video: the browser's to draw)
   const still = (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement) || (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap), was = still && _stills.get(img), key = still && (img.currentSrc || img.src || '');
   if (was && was.key === key) return was;
   if (img.complete === false || img.naturalWidth === 0) return null;
@@ -915,7 +924,7 @@ class Mem2D {
     const g = this; g._c = null; g._info = g._cover = false; g._r = g._mat = null; g._z = 0;   // (px's own words on a context)
     this._pix = null; this._w = this._h = 0; this._v = 0; this._shown = -1; this._bb = null;   // (_v counts what is drawn; _shown: the count its canvas has; _bb: what is drawn on is noted here, [x0, y0, x1, y1])
     this._g = null; this._out = false; this._stay = false; this._solid = false;   // (_g: the browser's context of the canvas; _out: the pixels are there now; _stay: for good; _solid: no pixel is ever clear)
-    this._stack = []; this._pic = { d: null, w: 0, h: 0, R: null, x: 0, y: 0, v: -1, n: 0 };
+    this._stack = []; this._pic = { d: null, w: 0, h: 0, R: null, x: 0, y: 0, v: -1, n: 0 }; this._pb = [Infinity, Infinity, -Infinity, -Infinity];   // (_pb: the path's box on the canvas, _pk: known)
     this._bind(cv, false);
   }
   _bind(cv, stay) { const w = this._w || +cv.width, h = this._h || +cv.height; this.canvas = cv; cv._mem = this; Object.setPrototypeOf(cv, _memClass()); this._g = null; this._stay = stay; this._size(w, h); }
@@ -924,7 +933,8 @@ class Mem2D {
     w = this._w = Math.max(0, w | 0); h = this._h = Math.max(0, h | 0); const S = _memClass()._sizes; S.w.set.call(this.canvas, w); S.h.set.call(this.canvas, h);
     this._pix = this._stay ? null : new Int32Array(w * h); this._im = null; this._out = this._stay; this._v++; this._shown = this._v; this._stack.length = 0;
     this._fs = _INK0; this._fo = null; this._ga = 1; this._op = 0; this._on = 'source-over'; this._sm = this._sm || false; this._no = 0; this._pn = 0; this._pr = null;
-    this._x0 = this._y0 = 0; this._x1 = w; this._y1 = h; this._tf = false; this._sx = this._sy = 1; this._tx = this._ty = 0;
+    this._x0 = this._y0 = 0; this._x1 = w; this._y1 = h; this._tf = false; this._sx = this._sy = 1; this._tx = this._ty = 0; this._mb = this._mc = 0; this._solid = false;
+    this._trips = this._area = 0; this._wide = this._went = false; this._pk = true; const P = this._pb; P[0] = P[1] = Infinity; P[2] = P[3] = -Infinity;   // (_trips, _area: boxes taken to the browser this stage; _wide: all of it taken)
     if (this._g) this._g.imageSmoothingEnabled = this._sm; if (this._stay) this._real();
   }
   // the browser's context of its canvas. Its transform, clip, path and saved states are always as they are here (every call that changes
@@ -935,19 +945,25 @@ class Mem2D {
   }
   _state(G) { G.fillStyle = this._fo || this._fs.s; G.globalAlpha = this._ga; G.globalCompositeOperation = this._on; G.imageSmoothingEnabled = this._sm; }
   // the drawing goes on in the browser's
-  _go() { const G = this._real(), B = this._bb; if (B) { B[0] = B[1] = 0; B[2] = this._w; B[3] = this._h; } if (!this._out) { this.flush(); this._out = true; this._state(G); } return G; }
+  _go() { const G = this._real(), B = this._bb; if (B) { B[0] = B[1] = 0; B[2] = this._w; B[3] = this._h; this._wide = true; } if (!this._out) { this.flush(); this._out = true; this._state(G); } return G; }
   // and back here (nothing to do where it never left)
   _back() {
-    if (!this._out || this._stay) return this; let im; try { im = this._g.getImageData(0, 0, this._w, this._h); } catch (e) { this._stay = true; _memOK = false; return this; }   // (another site's picture is on it, and no page may read it: frames are the browser's from here on)
+    this._trips = this._area = 0; if (!this._out || this._stay) return this; let im; try { im = this._g.getImageData(0, 0, this._w, this._h); } catch (e) { this._stay = true; _memOK = false; return this; }   // (another site's picture is on it, and no page may read it: frames are the browser's from here on)
     const s = new Int32Array(im.data.buffer); let i = 0; while (i < s.length && s[i] >>> 24 === 255) i++; if (i < s.length) { _premul(s); this._full(false); } this._pix.set(s); this._out = false; this._v++; this._shown = this._v; return this;
   }
   // every pixel solid (a frame over a background, until something cuts into it): its canvas is given the very array
   _full(v) { if (this._solid !== v) { this._solid = v; this._im = null; } }
   // everything is about to be painted over: what the browser's has is not read back
-  _fresh() { if (!this._stay) { this._out = false; this._v++; } }
+  _fresh() { this._trips = this._area = 0; this._wide = this._went = false; if (!this._stay) { this._out = false; this._v++; } }
   /** its canvas given the pixels, for what reads it: the page, another context (the renderer does it as a frame ends) */
-  flush() {
-    if (this._out || this._shown === this._v) return; this._shown = this._v; const G = this._real(); if (!this._w || !this._h) return;
+  flush(x0, y0, x1, y1) {
+    if (this._out || this._shown === this._v) return; const G = this._real(); if (!this._w || !this._h) return;
+    if (x0 !== undefined) {   // (x0, y0 to x1, y1 of it only: the rest when all of it is asked for)
+      const w = Math.min(x1, this._w) - x0, h = Math.min(y1, this._h) - y0, d = this._pix; if (!(w > 0 && h > 0)) return; const im = new ImageData(w, h), o = new Int32Array(im.data.buffer);
+      for (let y = 0, k = 0; y < h; y++) for (let i = (y0 + y) * this._w + x0, e = i + w; i < e; i++, k++) { const p = d[i], a = p >>> 24; o[k] = a === 255 || p === 0 ? p : _unmul(p); }
+      G.putImageData(im, x0, y0); return;
+    }
+    this._shown = this._v;
     if (this._solid) { if (!this._im) this._im = new ImageData(new Uint8ClampedArray(this._pix.buffer), this._w, this._h); }   // (the very pixels: no copy)
     else { if (!this._im) this._im = new ImageData(this._w, this._h); const o = new Int32Array(this._im.data.buffer), d = this._pix; for (let i = 0; i < d.length; i++) { const p = d[i], a = p >>> 24; o[i] = a === 255 || p === 0 ? p : _unmul(p); } }
     G.putImageData(this._im, 0, 0);
@@ -965,13 +981,13 @@ class Mem2D {
   set globalCompositeOperation(v) { const o = _BLENDS[v]; if (o === undefined) { const G = this._real(), was = G.globalCompositeOperation; G.globalCompositeOperation = v; const now = G.globalCompositeOperation; G.globalCompositeOperation = was; if (now !== v) return; this._no |= 8; } else this._no &= ~8; this._op = o || 0; this._on = v; if (this._out) this._g.globalCompositeOperation = v; }
   get imageSmoothingEnabled() { return this._sm; }
   set imageSmoothingEnabled(v) { this._sm = !!v; if (this._g) this._g.imageSmoothingEnabled = this._sm; }
-  save() { this._real().save(); this._stack.push([this._fs, this._fo, this._ga, this._op, this._on, this._sm, this._no, this._x0, this._y0, this._x1, this._y1, this._tf, this._sx, this._sy, this._tx, this._ty]); }
+  save() { this._real().save(); this._stack.push([this._fs, this._fo, this._ga, this._op, this._on, this._sm, this._no, this._x0, this._y0, this._x1, this._y1, this._tf, this._sx, this._sy, this._tx, this._ty, this._mb, this._mc]); }
   restore() {
     const G = this._real(), s = this._stack.pop(); G.restore(); if (!s) return;
-    [this._fs, this._fo, this._ga, this._op, this._on, this._sm, this._no, this._x0, this._y0, this._x1, this._y1, this._tf, this._sx, this._sy, this._tx, this._ty] = s; if (this._out) this._state(G);
+    [this._fs, this._fo, this._ga, this._op, this._on, this._sm, this._no, this._x0, this._y0, this._x1, this._y1, this._tf, this._sx, this._sy, this._tx, this._ty, this._mb, this._mc] = s; if (this._out) this._state(G);
   }
   // the transform is the browser's to work out: here it is a scale and a shift, or the browser's altogether
-  _turned() { const m = this._g.getTransform(); this._sx = m.a; this._sy = m.d; this._tx = m.e; this._ty = m.f; this._tf = m.a !== 1 || m.d !== 1 || m.e !== 0 || m.f !== 0; if (m.b || m.c) this._no |= 1; else this._no &= ~1; }
+  _turned() { const m = this._g.getTransform(); this._sx = m.a; this._sy = m.d; this._tx = m.e; this._ty = m.f; this._mb = m.b; this._mc = m.c; this._tf = m.a !== 1 || m.d !== 1 || m.e !== 0 || m.f !== 0; if (m.b || m.c) this._no |= 1; else this._no &= ~1; }
   translate(x, y) { this._real().translate(x, y); this._turned(); }
   scale(x, y) { this._real().scale(x, y); this._turned(); }
   rotate(a) { this._real().rotate(a); this._turned(); }
@@ -979,8 +995,47 @@ class Mem2D {
   setTransform(...a) { this._real().setTransform(...a); this._turned(); }
   resetTransform() { this._real().resetTransform(); this._turned(); }
   // a clip: one rectangle on whole pixels is kept here too (_pn: how many parts the path has)
-  beginPath() { this._real().beginPath(); this._pn = 0; }
-  rect(x, y, w, h) { this._real().rect(x, y, w, h); this._pn++; this._pr = this._no & 1 ? null : [x * this._sx + this._tx, y * this._sy + this._ty, (x + w) * this._sx + this._tx, (y + h) * this._sy + this._ty]; }
+  beginPath() { this._real().beginPath(); this._pn = 0; this._pk = true; const P = this._pb; P[0] = P[1] = Infinity; P[2] = P[3] = -Infinity; }
+  // where things land on the canvas: the path's box grown by x, y (r round it), a rectangle's box, the width a stroke adds
+  _pt(x, y, r) { const X = this._sx * x + this._mc * y + this._tx, Y = this._mb * x + this._sy * y + this._ty, u = r ? r * Math.hypot(this._sx, this._mc) : 0, v = r ? r * Math.hypot(this._mb, this._sy) : 0; this._pbAdd(X - u, Y - v, X + u, Y + v); }
+  _pbAdd(x0, y0, x1, y1) { const P = this._pb; if (x0 < P[0]) P[0] = x0; if (y0 < P[1]) P[1] = y0; if (x1 > P[2]) P[2] = x1; if (y1 > P[3]) P[3] = y1; }
+  _box(x, y, w, h) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let k = 0; k < 4; k++) { const u = k & 1 ? x + w : x, v = k & 2 ? y + h : y, X = this._sx * u + this._mc * v + this._tx, Y = this._mb * u + this._sy * v + this._ty; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    return [x0, y0, x1, y1];
+  }
+  _lw() { const G = this._real(); return G.lineWidth / 2 * Math.max(G.lineJoin === 'miter' ? G.miterLimit : 1, 1.5) * Math.max(Math.hypot(this._sx, this._mb), Math.hypot(this._mc, this._sy)) + 1; }
+  // the browser draws call(G) on its own canvas in the box x0, y0, x1, y1 round all it can change: that part of the pixels taken
+  // there and brought back. false where it can't (a shadow or a filter, a blend that clears what it doesn't touch, more than a
+  // frame's worth this stage): _go then. any: a call that is none of those (clearRect)
+  _trip(x0, y0, x1, y1, call, any) {
+    if (!any && (this._no & 2 || this._op === 2 || this._op === 4 || _WIDE.has(this._on))) return false;
+    const X0 = Math.max(this._x0, Math.floor(x0) - 1), Y0 = Math.max(this._y0, Math.floor(y0) - 1), X1 = Math.min(this._x1, Math.ceil(x1) + 1), Y1 = Math.min(this._y1, Math.ceil(y1) + 1), w = X1 - X0, h = Y1 - Y0;
+    if (!(w > 0 && h > 0)) return true;   // (nothing of it in sight)
+    if (++this._trips > 32 || (this._area += w * h) > this._w * this._h) return false; this._went = true;   // (_went: something of it was the browser's since _fresh)
+    const G = this._real(), d = this._pix, W = this._w, im = new ImageData(w, h), o = new Int32Array(im.data.buffer); this._state(G);
+    for (let y = 0, k = 0; y < h; y++) for (let i = (Y0 + y) * W + X0, e = i + w; i < e; i++, k++) { const p = d[i], a = p >>> 24; o[k] = a === 255 || p === 0 ? p : _unmul(p); }
+    G.putImageData(im, X0, Y0); call(G);
+    const r = new Int32Array(G.getImageData(X0, Y0, w, h).data.buffer); let solid = true;
+    for (let y = 0, k = 0; y < h; y++) for (let i = (Y0 + y) * W + X0, e = i + w; i < e; i++, k++) { const p = r[k]; if (p >>> 24 !== 255) { solid = false; d[i] = _premul1(p); } else d[i] = p; }
+    if (!solid && this._solid) this._full(false); this._v++; if (this._bb !== null) this._grow(X0, Y0, X1, Y1); return true;
+  }
+  _text(t, x, y, m) {
+    const q = this._real().measureText(String(t)); if (typeof q.actualBoundingBoxLeft !== 'number') return null;
+    const B = this._box(x - q.actualBoundingBoxLeft, y - q.actualBoundingBoxAscent, q.actualBoundingBoxLeft + q.actualBoundingBoxRight, q.actualBoundingBoxAscent + q.actualBoundingBoxDescent); B[0] -= m + 1; B[1] -= m + 1; B[2] += m + 1; B[3] += m + 1; return B;
+  }
+  fill(...a) { const P = this._pb; if (this._out || !this._pk || (a.length && typeof a[0] === 'object') || !this._trip(P[0], P[1], P[2], P[3], G => G.fill(...a))) this._go().fill(...a); }
+  stroke(...a) { const P = this._pb, m = this._out ? 0 : this._lw(); if (this._out || !this._pk || (a.length && typeof a[0] === 'object') || !this._trip(P[0] - m, P[1] - m, P[2] + m, P[3] + m, G => G.stroke(...a))) this._go().stroke(...a); }
+  strokeRect(x, y, w, h) { const B = this._out ? null : this._box(+x, +y, +w, +h), m = B ? this._lw() : 0; if (!B || !this._trip(B[0] - m, B[1] - m, B[2] + m, B[3] + m, G => G.strokeRect(x, y, w, h))) this._go().strokeRect(x, y, w, h); }
+  fillText(t, x, y, ...mw) { const B = this._out ? null : this._text(t, +x, +y, 0); if (!B || !this._trip(B[0], B[1], B[2], B[3], G => G.fillText(t, x, y, ...mw))) this._go().fillText(t, x, y, ...mw); }
+  strokeText(t, x, y, ...mw) { const B = this._out ? null : this._text(t, +x, +y, this._lw()); if (!B || !this._trip(B[0], B[1], B[2], B[3], G => G.strokeText(t, x, y, ...mw))) this._go().strokeText(t, x, y, ...mw); }
+  // a picture the browser draws: in a box round where it lands, else over all of it
+  _native(img, args) {
+    const M = img && img._mem; if (M) M.flush(); let B = null;
+    if (!this._out && img && typeof img === 'object') { const n = args.length, w = n === 3 ? +(img.naturalWidth || img.videoWidth || img.displayWidth || img.width) : +args[n === 5 ? 3 : 7], h = n === 3 ? +(img.naturalHeight || img.videoHeight || img.displayHeight || img.height) : +args[n === 5 ? 4 : 8]; if (w && h) B = this._box(+args[n === 9 ? 5 : 1], +args[n === 9 ? 6 : 2], w, h); }
+    if (!B || !this._trip(B[0], B[1], B[2], B[3], G => G.drawImage.apply(G, args))) { const G = this._go(); G.drawImage.apply(G, args); }
+  }
+  rect(x, y, w, h) { this._real().rect(x, y, w, h); this._pn++; const B = this._box(+x, +y, +w, +h); this._pbAdd(B[0], B[1], B[2], B[3]); this._pr = this._no & 1 ? null : [x * this._sx + this._tx, y * this._sy + this._ty, (x + w) * this._sx + this._tx, (y + h) * this._sy + this._ty]; }
   clip(...a) {
     this._real().clip(...a); const r = this._pr; if (a.length && typeof a[0] === 'object') { this._no |= 4; return; }
     if (this._pn === 1 && r && r.every(Number.isInteger)) { this._x0 = Math.max(this._x0, Math.min(r[0], r[2])); this._y0 = Math.max(this._y0, Math.min(r[1], r[3])); this._x1 = Math.max(this._x0, Math.min(this._x1, Math.max(r[0], r[2]))); this._y1 = Math.max(this._y0, Math.min(this._y1, Math.max(r[1], r[3]))); }
@@ -988,7 +1043,8 @@ class Mem2D {
   }
   _grow(x0, y0, x1, y1) { const B = this._bb; if (x0 < B[0]) B[0] = x0; if (y0 < B[1]) B[1] = y0; if (x1 > B[2]) B[2] = x1; if (y1 > B[3]) B[3] = y1; }
   fillRect(x, y, w, h) {
-    if (this._no !== 0 || this._out) { const G = this._out ? this._g : this._go(); G.fillRect(x, y, w, h); if (this._bb) this._go(); return; }
+    x = +x; y = +y; w = +w; h = +h;   // (what a canvas takes as numbers: '20' too)
+    if (this._no !== 0 || this._out) { const B = this._out ? null : this._box(x, y, w, h); if (!B || !this._trip(B[0], B[1], B[2], B[3], G => G.fillRect(x, y, w, h))) this._go().fillRect(x, y, w, h); return; }
     if (this._tf) { x = x * this._sx + this._tx; w *= this._sx; y = y * this._sy + this._ty; h *= this._sy; }
     let X0 = x | 0, Y0 = y | 0, X1 = x + w, Y1 = y + h;
     if (X0 !== x || Y0 !== y || (X1 | 0) !== X1 || (Y1 | 0) !== Y1 || w < 0 || h < 0) { this._edges(x, y, X1, Y1); return; }
@@ -1025,37 +1081,42 @@ class Mem2D {
       return;
     }
     const mix1 = op === 6 ? (s, q) => s * q / 255 : op === 7 ? (s, q) => s + q - s * q / 255 : op === 8 ? (s, q) => Math.abs(s - q) : (s, q) => q < 128 ? 2 * s * q / 255 : 255 - 2 * (255 - s) * (255 - q) / 255;
+    const ch = (s, v, qa) => { const b = qa ? v / qa : 0; return Math.round(clamp(A * ((1 - qa) * s + qa * mix1(s, b)) + (1 - A) * v, 0, 255)); };
+    const T = (y1 - y0) * n > 256 ? [C.r, C.g, C.b].map(s => Uint8Array.from({ length: 256 }, (_, v) => ch(s, v, 1))) : null, T0 = T && T[0], T1 = T && T[1], T2 = T && T[2];   // (a big one: a solid pixel's channels looked up)
     for (let y = y0; y < y1; y++) for (let i = y * W + x0, e = i + n; i < e; i++) {
-      const q = d[i], qa = (q >>> 24) / 255, ch = (s, v) => { const b = qa ? v / qa : 0; return Math.round(clamp(A * ((1 - qa) * s + qa * mix1(s, b)) + (1 - A) * v, 0, 255)); };
-      d[i] = Math.round((A + qa - A * qa) * 255) << 24 | ch(C.b, q >>> 16 & 255) << 16 | ch(C.g, q >>> 8 & 255) << 8 | ch(C.r, q & 255);
+      const q = d[i]; if (T !== null && q >>> 24 === 255) { d[i] = 0xff000000 | T2[q >>> 16 & 255] << 16 | T1[q >>> 8 & 255] << 8 | T0[q & 255]; continue; }
+      const qa = (q >>> 24) / 255; d[i] = Math.round((A + qa - A * qa) * 255) << 24 | ch(C.b, q >>> 16 & 255, qa) << 16 | ch(C.g, q >>> 8 & 255, qa) << 8 | ch(C.r, q & 255, qa);
     }
   }
   clearRect(x, y, w, h) {
-    if (this._out || this._no & 5) { this._go().clearRect(x, y, w, h); return; }
+    x = +x; y = +y; w = +w; h = +h;
+    if (this._out || this._no & 5) { const B = this._out ? null : this._box(x, y, w, h); if (!B || !this._trip(B[0], B[1], B[2], B[3], G => G.clearRect(x, y, w, h), true)) this._go().clearRect(x, y, w, h); return; }
     let a = x * this._sx + this._tx, b = y * this._sy + this._ty, c = (x + w) * this._sx + this._tx, e = (y + h) * this._sy + this._ty; if (c < a) [a, c] = [c, a]; if (e < b) [b, e] = [e, b]; if (!(a - a === 0 && b - b === 0 && c - c === 0 && e - e === 0)) return;
     a = Math.max(this._x0, Math.round(a)); b = Math.max(this._y0, Math.round(b)); c = Math.min(this._x1, Math.round(c)); e = Math.min(this._y1, Math.round(e)); if (a >= c || b >= e) return; this._v++; if (this._solid) this._full(false);
     const d = this._pix, W = this._w; if (c - a === W) d.fill(0, b * W, e * W); else for (let o = b * W; o < e * W; o += W) d.fill(0, o + a, o + c);
   }
   drawImage(img, a, b, c, d, e, f, g, h) {
-    const M = img && img._mem; if (this._out || this._no & 15 || (this._op > 5 && this._op < 10)) { if (M) M.flush(); const G = this._go(); G.drawImage.apply(G, arguments); return; }
-    let sx = 0, sy = 0, sw, sh, dx = a, dy = b, dw, dh, full = arguments.length < 9;
-    if (!full) { sx = a; sy = b; sw = c; sh = d; dx = e; dy = f; dw = g; dh = h; }
+    const M = img && img._mem; if (this._out || this._no & 15 || (this._op > 5 && this._op < 10)) { this._native(img, arguments); return; }
+    let sx = 0, sy = 0, sw, sh, dx = +a, dy = +b, dw, dh, full = arguments.length < 9;
+    if (!full) { sx = +a; sy = +b; sw = +c; sh = +d; dx = +e; dy = +f; dw = +g; dh = +h; }
     const K = img ? img._px : null; let S = K && K.n === 0 ? K : null;
     if (S === null) try {
       let l = 0, t = 0, r = Infinity, u = Infinity; const own = img && img._keeps;
-      if (own && full) { full = false; sw = img.width; sh = img.height; if (arguments.length > 3) { dw = c; dh = d; } else { dw = sw; dh = sh; } } if (!full) { r = sw; u = sh; }
+      if (own && full) { full = false; sw = img.width; sh = img.height; if (arguments.length > 3) { dw = +c; dh = +d; } else { dw = sw; dh = sh; } } if (!full) { r = sw; u = sh; }
       if (own && dw === sw && dh === sh && sw > 0 && sh > 0 && this._sx === 1 && this._sy === 1 && dx - dx === 0 && dy - dy === 0) {   // (one of mkCanvas's: no more of it is read than shows)
         const X = this._tx + dx, Y = this._ty + dy; l = Math.max(0, Math.floor(this._x0 - X) - 1); t = Math.max(0, Math.floor(this._y0 - Y) - 1); r = Math.min(sw, Math.ceil(this._x1 - X) + 1); u = Math.min(sh, Math.ceil(this._y1 - Y) + 1); if (r <= l || u <= t) { this._none(); return; }
       }
       S = img ? _pixels(img, sx + l, sy + t, r - l, u - t) : null;
     } catch (err) { S = false; }
     if (!S) { if (S === false || !img || typeof img !== 'object' || (M && M._stay)) { const G = this._go(); G.drawImage.apply(G, arguments); } return; }   // (another site's picture, which no page may read: the browser's from here on; not a picture: its own error)
-    if (full) { sw = S.w; sh = S.h; if (arguments.length > 3) { dw = c; dh = d; } else { dw = sw; dh = sh; } }
+    if (full) { sw = S.w; sh = S.h; if (arguments.length > 3) { dw = +c; dh = +d; } else { dw = sw; dh = sh; } }
     if (!(dx - dx === 0 && dy - dy === 0 && dw - dw === 0 && dh - dh === 0 && sw && sh)) return;
     if (S.d === this._pix) S = { d: S.d.slice(), w: S.w, h: S.h, R: null, x: 0, y: 0 };   // (itself)
+    if (sw < 0) { sx += sw; sw = -sw; } if (sh < 0) { sy += sh; sh = -sh; } if (dw < 0) { dx += dw; dw = -dw; } if (dh < 0) { dy += dh; dh = -dh; }   // (a size below 0 in the call: the rectangle the other way round, as a canvas takes it; a turned-over transform still turns it over)
     if (this._tf) { dx = dx * this._sx + this._tx; dy = dy * this._sy + this._ty; dw *= this._sx; dh *= this._sy; }
-    if (dw !== sw || dh !== sh || (sx | 0) !== sx || (sy | 0) !== sy || sw < 0 || sh < 0) { if (this._sm && (dw !== sw || dh !== sh)) { if (M) M.flush(); const G = this._go(); G.drawImage.apply(G, arguments); return; } this._scaled(S, sx - S.x, sy - S.y, sw, sh, dx, dy, dw, dh); return; }
-    if ((dx | 0) !== dx) dx = Math.ceil(dx - .5); if ((dy | 0) !== dy) dy = Math.ceil(dy - .5);   // (a pixel is where its middle falls)
+    if (dw !== sw || dh !== sh || (sx | 0) !== sx || (sy | 0) !== sy || sw < 0 || sh < 0) { if (this._sm && (dw !== sw || dh !== sh)) { this._native(img, arguments); return; } this._scaled(S, sx - S.x, sy - S.y, sw, sh, dx, dy, dw, dh); return; }
+    if (this._sm && ((dx | 0) !== dx || (dy | 0) !== dy)) { this._native(img, arguments); return; }   // (smoothing on, between pixels: the browser blends it)
+    if ((dx | 0) !== dx) dx = Math.floor(dx + .5); if ((dy | 0) !== dy) dy = Math.floor(dy + .5);   // (to the nearest pixel, a half up, as Chromium puts it)
     this._put(S, sx - S.x, sy - S.y, sw, sh, dx, dy);
   }
   // S's sx, sy, w, h put at dx, dy, pixel for pixel
@@ -1072,7 +1133,7 @@ class Mem2D {
       if (op === 0) d[j] = _over(p, d[j]); else if (op === 1) d[j] = _plus(p, d[j]); else if (op === 5) d[j] = _part(d[j], 255 - (p >>> 24)); else if (op === 4) d[j] = _part(d[j], p >>> 24); else { const q = d[j]; d[j] = op === 2 ? _part(p, q >>> 24) : _part(p, q >>> 24) + _part(q, 255 - (p >>> 24)) | 0; }
     }
   }
-  // S's sx, sy, sw, sh as dx, dy, dw, dh: each pixel the one its middle falls on (no smoothing); a size below 0 is turned over
+  // S's sx, sy, sw, sh as dx, dy, dw, dh: each pixel the one its middle falls on (no smoothing); a size below 0 here (the transform's) is turned over
   _scaled(S, sx, sy, sw, sh, dx, dy, dw, dh) {
     if (dw < 0) { dx += dw; dw = -dw; sx += sw; sw = -sw; } if (dh < 0) { dy += dh; dh = -dh; sy += sh; sh = -sh; }
     const x0 = Math.max(this._x0, Math.ceil(dx - .5)), y0 = Math.max(this._y0, Math.ceil(dy - .5)), x1 = Math.min(this._x1, Math.ceil(dx + dw - .5)), y1 = Math.min(this._y1, Math.ceil(dy + dh - .5)), w = x1 - x0, h = y1 - y0; if (!(w > 0 && h > 0)) { this._none(); return; }
@@ -1083,7 +1144,8 @@ class Mem2D {
   }
   createImageData(w, h) { return w && typeof w === 'object' ? new ImageData(w.width, w.height) : new ImageData(Math.abs(w), Math.abs(h)); }
   getImageData(x, y, w, h) {
-    this._back(); if (this._stay) return this._g.getImageData(x, y, w, h); if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+    this._back(); if (this._stay || !(Number.isFinite(+x) && Number.isFinite(+y) && Number.isFinite(+w) && Number.isFinite(+h))) return this._real().getImageData(x, y, w, h);   // (what is no number: the browser's own error)
+    x = Math.trunc(+x); y = Math.trunc(+y); w = Math.trunc(+w); h = Math.trunc(+h); if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
     const im = new ImageData(w, h), o = new Int32Array(im.data.buffer), W = this._w, a = Math.max(0, -x), b = Math.min(w, W - x); for (let j = Math.max(0, -y), e = Math.min(h, this._h - y); j < e; j++) for (let i = a, s = (y + j) * W + x + a, k = j * w + a; i < b; i++, s++, k++) o[k] = _unmul(this._pix[s]); return im;
   }
   putImageData(im, x, y, ...part) {
@@ -1106,12 +1168,15 @@ const _memClass = () => {
   _MEMC = Object.create(CP, { _sizes: { value: { w: at('width'), h: at('height') } },
     width: { get() { return this._mem._w; }, set(v) { this._mem._size(v, this._mem._h); }, configurable: true }, height: { get() { return this._mem._h; }, set(v) { this._mem._size(this._mem._w, v); }, configurable: true },
     getContext: { value(t, o) { return t === '2d' ? this._mem : CP.getContext.call(this, t, o); }, configurable: true, writable: true } });
+  const corners = (g, a) => { const B = g._box(+a[0], +a[1], +a[2], +a[3]); g._pbAdd(B[0], B[1], B[2], B[3]); };   // (a path's box: what each word adds to it; a curve keeps within its points, arcTo can stray: unknown)
+  const grow = { moveTo: (g, a) => g._pt(+a[0], +a[1], 0), lineTo: (g, a) => g._pt(+a[0], +a[1], 0), arc: (g, a) => g._pt(+a[0], +a[1], Math.abs(a[2])), ellipse: (g, a) => g._pt(+a[0], +a[1], Math.max(Math.abs(a[2]), Math.abs(a[3]))),
+    bezierCurveTo: (g, a) => { g._pt(+a[0], +a[1], 0); g._pt(+a[2], +a[3], 0); g._pt(+a[4], +a[5], 0); }, quadraticCurveTo: (g, a) => { g._pt(+a[0], +a[1], 0); g._pt(+a[2], +a[3], 0); }, roundRect: corners, arcTo: g => { g._pk = false; }, closePath: () => {} };
   const path = ['moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'bezierCurveTo', 'quadraticCurveTo', 'roundRect', 'closePath'], draws = ['fill', 'stroke', 'strokeRect', 'fillText', 'strokeText', 'drawFocusIfNeeded'];
   for (const k of Object.getOwnPropertyNames(GP)) {
     if (k === 'constructor' || k === 'canvas' || Object.prototype.hasOwnProperty.call(M, k)) continue; const p = Object.getOwnPropertyDescriptor(GP, k);
     if (typeof p.value !== 'function') Object.defineProperty(M, k, /^(filter|shadow\w+)$/.test(k) ? { get() { return this._real()[k]; }, set(v) { const G = this._real(); G[k] = v; if ((G.filter && G.filter !== 'none') || G.shadowBlur || G.shadowOffsetX || G.shadowOffsetY) this._no |= 2; else this._no &= ~2; }, configurable: true }   // (a shadow or a filter in force: what is drawn is the browser's)
       : { get() { return this._real()[k]; }, set(v) { this._real()[k] = v; }, configurable: true });
-    else M[k] = draws.includes(k) ? function (...a) { return this._go()[k](...a); } : path.includes(k) ? function (...a) { this._pn += 9; return this._real()[k](...a); } : function (...a) { return this._real()[k](...a); };
+    else M[k] = draws.includes(k) ? function (...a) { return this._go()[k](...a); } : path.includes(k) ? function (...a) { this._pn += 9; grow[k](this, a); return this._real()[k](...a); } : function (...a) { return this._real()[k](...a); };
   }
   return _MEMC;
 };
@@ -2435,14 +2500,19 @@ Object.assign(ENGINE_LINES, {
 /* =============================================================================
  * 7. LIGHTING  per-pixel darkness with dithered bands, lights measured on the ground
  * ============================================================================= */
-const LIGHT_K = 256;   // (the light's tables: so many slots to a light of strength 1)
+const LIGHT_K = 256, LIGHT_MOST = 64;   // (the light's tables: so many slots to a light of strength 1; a light's strength is held within LIGHT_MOST either way, past all a frame can show)
 /* a row's light from x to to, between two edges of lights (Lighting.render), into Q: a depth of darkness in the top eight bits, a colour to add
    in the rest. C: the parabolas there (how lit, then red, green, blue: three numbers each); S: the tables; faint: see there */
-const _lightSpan = (Q, x, to, C, S, faint) => {
+const _lightSpan = (Q, x, to, C, S, faint, top) => {
   const K = LIGHT_K, t0 = S.t0, t1 = S.t1, t2 = S.t2, t3 = S.t3, l0 = S.l0, l1 = S.l1, l2 = S.l2, l3 = S.l3, e0 = S.e0, e1 = S.e1, low = .03 * K, n = 2 * x + 1;
   let v = K * (C[0] + x * (C[1] + x * C[2])), dv = K * (C[1] + C[2] * n), p = K * (C[3] + x * (C[4] + x * C[5])), dp = K * (C[4] + C[5] * n), q = K * (C[6] + x * (C[7] + x * C[8])), dq = K * (C[7] + C[8] * n), w = K * (C[9] + x * (C[10] + x * C[11])), dw = K * (C[10] + C[11] * n);
   const ei = 2 * K * C[2], er = 2 * K * C[5], eg = 2 * K * C[8], eb = 2 * K * C[11];
-  for (; x < to; x++) {   // (a light below 0 takes light away: nothing is darker than 0)
+  if (top) for (; x < to; x++) {   // (more light than the tables hold: past their end, their last slot, which is all the light there is)
+    let a = t0[v > 0 ? (v < top ? v | 0 : top) : 0], b = t1[p > 0 ? (p < top ? p | 0 : top) : 0], c = t2[q > 0 ? (q < top ? q | 0 : top) : 0], h = t3[w > 0 ? (w < top ? w | 0 : top) : 0];
+    if (a < 0) a = v < e0[~a] ? l0[~a] : l0[-a]; if (b < 0) b = p < e1[~b] ? l1[~b] : l1[-b]; if (c < 0) c = q < e1[~c] ? l2[~c] : l2[-c]; if (h < 0) h = w < e1[~h] ? l3[~h] : l3[-h];
+    Q[x] = faint && p + q + w < low ? a : a | b | c | h; v += dv; dv += ei; p += dp; dp += er; q += dq; dq += eg; w += dw; dw += eb;
+  }
+  else for (; x < to; x++) {   // (a light below 0 takes light away: nothing is darker than 0)
     let a = t0[v > 0 ? v | 0 : 0], b = t1[p > 0 ? p | 0 : 0], c = t2[q > 0 ? q | 0 : 0], h = t3[w > 0 ? w | 0 : 0];
     if (a < 0) a = v < e0[~a] ? l0[~a] : l0[-a]; if (b < 0) b = p < e1[~b] ? l1[~b] : l1[-b]; if (c < 0) c = q < e1[~c] ? l2[~c] : l2[-c]; if (h < 0) h = w < e1[~h] ? l3[~h] : l3[-h];
     Q[x] = faint && p + q + w < low ? a : a | b | c | h; v += dv; dv += ei; p += dp; dp += er; q += dq; dq += eg; w += dw; dw += eb;
@@ -2522,11 +2592,11 @@ class Lighting {
     // to edge of its lights: a value, its step and its step's step, added up a pixel at a time, however many lights there are
     const Ls = []; let most = Math.max(1, amb); for (const L of this.list) {
       const lc = L.color ? hex(L.color) : [255, 236, 200], R = inv ? L.r : L.r * view.scale, s = view.p(L.x, L.y, inv ? 0 : L.z), up = inv ? R * tall : R, y0 = Math.max(0, Math.floor(s[1] - iy - up)), y1 = Math.min(H - 1, Math.ceil(s[1] - iy + up)); if (y0 > y1) continue;
-      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; most += Math.abs(L.i); Ls.push({ y0, y1, gx, gy, R2: R * R, k: L.i / (R * R), r: lc[0] / 255, g: lc[1] / 255, b: lc[2] / 255, c0: 0, c1: 0, c2: 0 });
+      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; const li = clamp(+L.i || 0, -LIGHT_MOST, LIGHT_MOST); most += Math.abs(li); Ls.push({ y0, y1, gx, gy, R2: R * R, k: li / (R * R), r: lc[0] / 255, g: lc[1] / 255, b: lc[2] / 255, c0: 0, c1: 0, c2: 0 });
     }
     // PS1-style lighting: a smooth cool darkness where light is weak, in sixteenths, then the lights' own colors added on top, in steps of 8 (they
     // saturate: overlapping lights warm a surface, they never bleach it white). Both as tables, as far as this frame's lights reach together
-    const d = this.dark, maxA = this.darkness === undefined ? .9 : this.darkness, tint = (this.tint === undefined ? .32 : this.tint) * 255, size = Math.max(4096, 2 ** Math.ceil(Math.log2(most * K + 2))), deep = v => v >= 1 ? 0 : clamp(Math.round((1 - Math.max(0, v)) * maxA * 16), 0, 16);
+    const d = this.dark, maxA = this.darkness === undefined ? .9 : this.darkness, tint = (this.tint === undefined ? .32 : this.tint) * 255, size = Math.max(4096, 2 ** Math.ceil(Math.log2(Math.min(most, 512) * K + 2))), top = most > 512 ? size - 1 : 0, deep = v => v >= 1 ? 0 : clamp(Math.round((1 - Math.max(0, v)) * maxA * 16), 0, 16);
     if (!this._deep || this._deep.maxA !== maxA || this._deep.t[0].length < size) this._deep = Object.assign(this._table(deep, [24], 1, size), { maxA });
     if (!this._warm || this._warm.tint !== tint || this._warm.t[0].length < size) { const warm = v => Math.min(248, Math.round((1 - Math.exp(-v)) * tint / 8) * 8), last = warm(1e9); let end = 0; while (warm(end) !== last && end < 40) end += .25; this._warm = Object.assign(this._table(warm, [0, 8, 16], end, size), { tint }); }
     if (!this._dk || this._dk.of !== '' + d) {   // (_dk: each depth of darkness: what it leaves of a pixel, then its own colour in that much, two channels and one; and as a pixel)
@@ -2554,7 +2624,7 @@ class Lighting {
         if (on === 0) { C.fill(0); C[0] = amb; }   // (none here: no rounding left over)
         const to = e < m ? at[e] : X1;
         if (!al) { for (; x < to; x++) V[x] = C[0] + x * (C[1] + x * C[2]); continue; }
-        if (on === 0) Q.fill(none, x, to); else _lightSpan(Q, x, to, C, S, faint);
+        if (on === 0) Q.fill(none, x, to); else _lightSpan(Q, x, to, C, S, faint, top);
         x = to;
       }
       if (F && al) {   // into the frame's own pixels
@@ -3091,12 +3161,13 @@ class Renderer {
     const aG = this._aG, bb = this._bb, P = this._R;
     if (this._mem) aG._fresh(); aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;
     bb[0] = AS; bb[1] = AS; bb[2] = 0; bb[3] = 0;
-    drawFn(aG, AOX, AOY); const mem = this._mem && !aG._back()._out;
+    drawFn(aG, AOX, AOY); const went = !!(aG._went || aG._wide), mem = this._mem && !aG._back()._out;   // (went: the browser drew some of it, which counted as all of its scratch for the masks below, as it did)
+    if (aG._wide) { aG._wide = false; if (mem) { const s = aG._pix; let a = AS, b = AS, c = 0, e = 0; for (let y = 0, i = 0; y < AS; y++) for (let x = 0; x < AS; x++, i++) if (s[i] !== 0) { if (x < a) a = x; if (x >= c) c = x + 1; if (y < b) b = y; e = y + 1; } bb[0] = a; bb[1] = b; bb[2] = c; bb[3] = e; } }   // (the browser drew it over all its scratch: where it really drew)
     const x0 = Math.max(0, Math.floor(bb[0]) - 2), y0 = Math.max(0, Math.floor(bb[1]) - 2), x1 = Math.min(AS, Math.ceil(bb[2]) + 2), y1 = Math.min(AS, Math.ceil(bb[3]) + 2);
     if (x1 <= x0 || y1 <= y0) { this._R = [0, 0, 0, 0]; return; }
     const R = this._R = [x0, y0, x1 - x0, y1 - y0], w = R[2], h = R[3];
     const [sx, sy] = this.w(x, y, z), bx = Math.round(sx) - AOX, by = Math.round(sy) - AOY, al = o.alpha === undefined ? 1 : o.alpha;
-    if (g === this.ctx) this._comp = { x0, y0, w, h, bx, by, ol: o.outline !== false };
+    if (g === this.ctx) this._comp = { x0, y0, w, h, bx, by, ol: o.outline !== false, all: went };
     let T = g, tx = bx, ty = by, ta = al;   // where the layers go: the frame, or the kept image (a pixel of margin for the outline), drawn into it after
     if (keep) {
       if (!K) keep.set(o.key, K = { cv: (mem ? memCanvas : plainCanvas)(8, 8), turn: this._turn = (this._turn || 0) + 1 });
@@ -3106,10 +3177,10 @@ class Renderer {
     }
     if (g === this.ctx && !keep && !o.ghost && !o.xray) { const v = this.viewport, X = bx + x0, Y = by + y0; if (X + w < (v ? v.x : 0) || Y + h < (v ? v.y : 0) || X > (v ? v.x + v.w : this.bw) || Y > (v ? v.y + v.h : this.bh)) return; }   // (near the frame, and none of it inside)
     if (mem) {   // in one pass, straight into the frame where that is in memory too and plainly drawn on; else as a finished picture
-      const M = T instanceof Mem2D && !T._out && T._no === 0 && T._op === 0 && !T._tf ? T : null, k = M ? null : this._kCv, G = M || ctx2d(k), cut = M && M === this.ctx && this._cut && this._cut(bx + x0, by + y0, bx + x0 + w, by + y0 + h) ? this._eG : null;   // (its shape goes into the glow mask with it, where it goes straight into the frame: _flush)
+      const M = T instanceof Mem2D && !T._out && T._no === 0 && T._op === 0 && !T._tf ? T : null, k = M ? null : this._kCv, G = M || ctx2d(k), cut = M && M === this.ctx && this._cut && (went ? this._cut(bx, by, bx + AS, by + AS) : this._cut(bx + x0, by + y0, bx + x0 + w, by + y0 + h)) ? this._eG : null;   // (its shape goes into the glow mask with it, where it goes straight into the frame: _flush)
       if (!M) G.clearRect(0, 0, AS + 2, AS + 2);
       this._dress(G, M ? tx : 1 - x0, M ? ty : 1 - y0, R, o, ta, al, cut); if (cut) this._cutDid = true;
-      if (!M) { T.globalAlpha = 1; T.drawImage(_shown(T, k), 0, 0, w + 2, h + 2, tx + x0 - 1, ty + y0 - 1, w + 2, h + 2); }
+      if (!M) { T.globalAlpha = 1; if (T instanceof Mem2D && T._out) { k._mem.flush(0, 0, w + 2, h + 2); T._g.drawImage(k, 0, 0, w + 2, h + 2, tx + x0 - 1, ty + y0 - 1, w + 2, h + 2); } else T.drawImage(_shown(T, k), 0, 0, w + 2, h + 2, tx + x0 - 1, ty + y0 - 1, w + 2, h + 2); }   // (the browser's: only the part of k it fills handed over)
       T.globalAlpha = 1; T._c = null;
     } else {
     // the pictures it is made of, side by side on a sheet no larger than they need (q: one's side): its outline's color, itself, its lit edge or its flash. A
@@ -3164,9 +3235,10 @@ class Renderer {
       if (F) lay(F, a * al * fm); else if (E1 && a) lay(E1, a * (255 - r) / 255 * ta * this.rimAlpha);
     };
     for (let y = ya; y < yb; y++) {
-      let j = (ty + y) * W + tx + xa; if (edge || !plain) { for (let x = xa; x < xb; x++, j++) any(x, y, j); continue; }
-      let i = y * AS + xa, l = s[i - 1], p = s[i];
-      for (let x = xa; x < xb; x++, i++, j++) {
+      let j = (ty + y) * W + tx + xa, x = xa; if (!plain || y < 1 || y > AS - 2) { for (; x < xb; x++, j++) any(x, y, j); continue; }
+      const fa = Math.min(xb, 1), fb = Math.min(xb, AS - 1); for (; x < fa; x++, j++) any(x, y, j);   // (by the scratch's own edge: what is past it is clear)
+      let i = y * AS + x, l = s[i - 1], p = s[i];
+      for (; x < fb; x++, i++, j++) {
         const r = s[i + 1];
         if (p === 0) {
           if (L !== null) { const u = s[i - AS], b = s[i + AS]; if ((r | l | u | b) !== 0) { if (r >>> 24 === 255 || l >>> 24 === 255 || u >>> 24 === 255 || b >>> 24 === 255) { d[j] = line; if (m !== null) m[j] = SOLID; } else any(x, y, j); } }
@@ -3176,6 +3248,7 @@ class Renderer {
         } else any(x, y, j);
         l = p; p = r;
       }
+      for (; x < xb; x++, j++) any(x, y, j);
     }
   }
   /** add a solid item's shape to the cut mask: a body from its composite (with its outline), a wall by drawing it again */
@@ -3245,7 +3318,7 @@ class Renderer {
         } else if (this._cutDid) kOn = true;
         else if (eOn && it.solid) {
           const c = this._comp; let hit;
-          if (c) hit = cell(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h, false);
+          if (c) hit = c.all ? cell(c.bx, c.by, c.bx + AS, c.by + AS, false) : cell(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h, false);
           else { const [sx, sy] = this.w(it.x, it.y, it.z), s = this.view.scale || 1; hit = cell(sx - 24 * s | 0, sy - 72 * s | 0, sx + 24 * s | 0, sy + 16 * s | 0, false); }
           if (hit) { this._emCut(eG, it); kOn = true; }
         }
@@ -3258,7 +3331,7 @@ class Renderer {
       else if (xr && (it.occ || it.hides || (xa && it.actor)) && !(it.top !== undefined && it.top < xz + HEIGHTS.level)) {   // (a top under the knees hides nothing: the roof he stands on, a cut-down wall)   // x-ray occluders go into the mask: walls and props drawn again, bodies from their composite
         const c = this._comp;   // (props and bodies only where they overlap a silhouette: a crowd redrawn in full cost a third of the frame)
         if (it.actor && !it.occ) {
-          if (c) { if (xOver(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h)) this._oG.drawImage(_shown(this._oG, this._aCv), c.x0, c.y0, c.w, c.h, c.bx + c.x0, c.by + c.y0, c.w, c.h); }
+          if (c) { if (c.all ? xOver(c.bx, c.by, c.bx + AS, c.by + AS) : xOver(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h)) this._oG.drawImage(_shown(this._oG, this._aCv), c.x0, c.y0, c.w, c.h, c.bx + c.x0, c.by + c.y0, c.w, c.h); }
           else { const [sx, sy] = this.w(it.x, it.y, it.z), s = this.view.scale || 1; if (xRe < 4 && xOver(sx - 12 * s, sy - 30 * s, sx + 12 * s, sy + 4 * s)) { xRe++; this._oG.globalAlpha = 1; it.fn(this._oG); this._oG.globalAlpha = 1; } }   // a body drawn straight to the frame is drawn again: only the few right in front
         } else if (it.box ? xOver(it.box[0], it.box[1], it.box[2], it.box[3]) : !it.occ || (() => { const [sx, sy] = this.w(it.x, it.y, 0), s = this.view.scale || 1; return xOver(sx - 24 * s, sy - 120 * s, sx + 24 * s, sy + 20 * s); })()) { this._oG.globalAlpha = 1; it.fn(this._oG); this._oG.globalAlpha = 1; }   // (a wall block far from every silhouette is skipped: a generous box, a block is 16 wide and rarely 70 tall)
       }
@@ -8750,14 +8823,7 @@ class TileMap {
     const C = FLOOR_CHUNK, nx = Math.ceil(f.w / C), ny = Math.ceil(f.h / C), gpu = !!r.gpu, t = f.t = (f.t || 0) + 1;
     const i0 = Math.max(0, Math.floor((r.ix - f.x0) / C)), i1 = Math.min(nx - 1, Math.floor((r.ix + r.bw - 1 - f.x0) / C));
     const j0 = Math.max(0, Math.floor((r.iy - f.y0) / C)), j1 = Math.min(ny - 1, Math.floor((r.iy + r.bh - 1 - f.y0) / C));
-    const get = (i, j) => {
-      const k = j * nx + i; let ch = f.chunks.get(k);
-      if (!ch || (gpu && !ch.info)) {   // (lighting turned on since it was baked: its canvas too)
-        const bw = Math.min(C, f.w - i * C), bh = Math.min(C, f.h - j * C);
-        f.chunks.set(k, ch = Object.assign(this._bake(f.view, f, i * C, j * C, bw, bh, gpu), { x: i * C, y: j * C, w: bw, h: bh }));
-      }
-      ch.t = t; return ch;
-    };
+    const get = (i, j) => this._chunk(f, i, j, gpu, t);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const ch = get(i, j), X = f.x0 + ch.x - r.ix, Y = f.y0 + ch.y - r.iy;
       r.ctx.drawImage(_shown(r.ctx, ch.cv), X, Y); if (gpu && ch.info) r._iG.drawImage(ch.info, X, Y);
@@ -8766,6 +8832,12 @@ class TileMap {
     ring: for (let e = 1; e <= 2; e++) for (let j = Math.max(0, j0 - e); j <= Math.min(ny - 1, j1 + e); j++) for (let i = Math.max(0, i0 - e); i <= Math.min(nx - 1, i1 + e); i++) if (!f.chunks.has(j * nx + i)) { get(i, j); if (now() - t0 > 1) break ring; }
     const keep = Math.max(2 * Math.max(1, i1 - i0 + 5) * Math.max(1, j1 - j0 + 5), FLOOR_KEPT / (C * C * (gpu ? 8 : 4)));   // (never below 2: a low pitch can see no rows, j1 < j0)
     if (f.chunks.size > keep) { const old = [...f.chunks].sort((a, b) => a[1].t - b[1].t); for (let n = f.chunks.size - keep, k = 0; k < n; k++) f.chunks.delete(old[k][0]); }
+  }
+  // the square i, j of floor f, baked if it isn't yet (or wants the GPU lighting's canvas too: lighting turned on since), marked drawn at t
+  _chunk(f, i, j, gpu, t) {
+    const C = FLOOR_CHUNK, k = j * Math.ceil(f.w / C) + i; let ch = f.chunks.get(k);
+    if (!ch || (gpu && !ch.info)) { const bw = Math.min(C, f.w - i * C), bh = Math.min(C, f.h - j * C); f.chunks.set(k, ch = Object.assign(this._bake(f.view, f, i * C, j * C, bw, bh, gpu), { x: i * C, y: j * C, w: bw, h: bh })); }
+    ch.t = t; return ch;
   }
   // the zoom moving (a camera that zooms smoothly): the latest bake of the view's angle drawn scaled to the zoom now, if
   // within 1.25 times either way (no bake a frame); false when there is none
@@ -8777,7 +8849,10 @@ class TileMap {
       const sc = { x0: f.x0 * k, y0: f.y0 * k, w: f.w * k, h: f.h * k };
       if (v.inv && this.outside !== false) { const c = this._outsideCol(v); r.ctx.fillStyle = 'rgb(' + c.map(Math.round).join(',') + ')'; r.ctx._c = null; outsideRects(r, sc, (x, y, ww, hh) => r.ctx.fillRect(x, y, ww, hh)); }
       const put = (cv, info, x, y, ww, hh) => { const X = (f.x0 + x) * k - r.ix, Y = (f.y0 + y) * k - r.iy; r.ctx.drawImage(_shown(r.ctx, cv), X, Y, ww * k, hh * k); if (r.gpu && info) r._iG.drawImage(info, X, Y, ww * k, hh * k); };
-      if (f.chunks) for (const ch of f.chunks.values()) put(ch.cv, ch.info, ch.x, ch.y, ch.w, ch.h); else put(f.cv, f.info, 0, 0, f.cv.width, f.cv.height);
+      if (f.chunks) {   // (its squares over the screen at this zoom, baked as they come into it: none missing at its edge as it zooms out)
+        const C = FLOOR_CHUNK, t = f.t = (f.t || 0) + 1, gpu = !!r.gpu, i0 = Math.max(0, Math.floor((r.ix / k - f.x0) / C)), i1 = Math.min(Math.ceil(f.w / C) - 1, Math.floor(((r.ix + r.bw) / k - f.x0) / C)), j0 = Math.max(0, Math.floor((r.iy / k - f.y0) / C)), j1 = Math.min(Math.ceil(f.h / C) - 1, Math.floor(((r.iy + r.bh) / k - f.y0) / C));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = this._chunk(f, i, j, gpu, t); put(ch.cv, ch.info, ch.x, ch.y, ch.w, ch.h); }
+      } else put(f.cv, f.info, 0, 0, f.cv.width, f.cv.height);
       return true;
     }
     return false;
@@ -20938,6 +21013,7 @@ class GPULighting {
     game.screen.canvas.insertAdjacentElement('afterend', this._cv);
     /** loading: true while it starts up */
     this._loading = false; this.enabled = enabled;
+    if (!this._begun && GPULighting.supported()) navigator.gpu.requestAdapter().then(ad => { if (!ad && !this._begun && !this.failed) { this.failed = 'No compatible GPU was found'; if (this.onStatus) this.onStatus(this); } }, () => {});   // (no card to give: 'unavailable' at once, as when it started at once)
   }
   /** enabled: false switches it off for now (and the canvas lighting with it, unless game.lights.enabled). It starts up the first time it
    *  is true (the card asked for, its programs made), so a game that offers it switched off (enableGPU({ map, enabled: false })) pays nothing for it */
