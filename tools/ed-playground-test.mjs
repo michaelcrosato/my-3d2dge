@@ -137,7 +137,7 @@
 //      and shut, and a sash lifted by both hands on its bottom rail and pulled down. B7, the bed: to its side, onto its edge, lain down along it
 //      on his back, and up again the same way. B8, the trapdoor in the landing: lifted, then down the ladder under it feet first and up again
 //      head first. C3, the hall's broom: taken, he sweeps as he walks, slowly, and puts it back. C4, the garden's pump: held, stroke after
-//      stroke of its handle under his hand. B6, the candle on the table lit by a hand at its wick and put out,
+//      stroke of its handle under his hand. E3, the inner door: a crack, open, shut behind him; crouched at it shut, an ear to it. B6, the candle on the table lit by a hand at its wick and put out,
 //      the hearth by a hand down to its logs. C1, the counter: worked at standing, square to it, the hands on its top, the dough kneaded.
 //      C2, leaning: the forearms on the sideboard's top till he moves, a shoulder against the post. D2, the front door knocked on from the
 //      garden, nobody coming, and then opened. E1, the heavy sack dragged as he walks backward, and let go. E2, the wardrobe: its door opened,
@@ -3024,6 +3024,18 @@ await station('pump'); const pw = await ev(() => new Promise(done => { const g =
     else if (step === 2 && t > R.t2 + .8) { R.on = m.operating === __ed.PG.ground('cottage').pump; step = 3; }
     if (step === 3 || t > 6) { P.fillRect = f; I.hold('right', false); I.hold('interact', false); g.setView(v0); g.rotateView(y0 - (g.yaw || 0)); if (step !== 3) R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
 check(!pw.timeout && pw.on && pw.wet > 0, `pumping with the view turned round (iso, 180): its water still runs from the spout (${JSON.stringify(pw)})`);
+// E3: the door between the hall and the bedroom: a crack, the rest of its way, shut behind him; crouched at it shut, an ear to it
+await station('sneak'); const sk = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, F = __ed.PG.ground('cottage').inner, R = { seen: [] }; g.setView('topdown'); const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0, p = __ed.PG.prompt; if (p && p !== R.seen[R.seen.length - 1]) R.seen.push(p);
+    if (step === 0) { I.hold('left', true); if (p === 'door_crack') { I.hold('left', false); I.tap('interact'); step = 1; } }
+    else if (step === 1 && !m.doing && Math.abs(F.at - .14) < .01 && t > 1) { R.crack = F.at; I.tap('interact'); step = 2; }
+    else if (step === 2 && !m.doing && F.at > .95 && t > 2) { step = 25; }
+    else if (step === 25) { if (p === 'pull_shut' || p === 'push_shut') { I.hold('left', false); I.tap('interact'); step = 3; } else I.hold('left', true); }
+    else if (step === 3 && !m.doing && F.at < .02 && t > 3) { R.shut = true; R.side = Math.sign(m.x - F.solid.px); I.hold('crouch', true); step = 4; R.t4 = t; }
+    else if (step === 4 && t > R.t4 + .3) { if (p === 'listen') { I.hold('right', false); I.tap('interact'); step = 5; R.t5 = t; } else I.hold('right', true); }   // (crouched, up to the door's face)
+    else if (step === 5 && t > R.t5 + .8) { R.listen = !!m.does('listen'); I.hold('crouch', false); return done(R); }
+    if (t > 14) { I.hold('left', false); I.hold('right', false); I.hold('crouch', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(Math.abs(sk.crack - .14) < .01 && sk.shut && sk.side < 0 && sk.listen && sk.seen.includes('listen'), `at the inner door the use key: a crack, then the rest of its way, then shut behind him from the hall; crouched at it shut, an ear to it (${sk.seen.join(' ')})`);
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; C.set(0); Object.assign(m, { x: C.solid.px - 9, y: C.solid.py + 17, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await until(() => __ed.PG.prompt === 'curtains_open', null, 'the curtains from off their middle');
 await tap('interact'); check(await until(() => __ed.PG.ground('cottage').curtains.at === 1, null, 'parted from off their middle') && await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; return Math.abs(m.x - C.solid.px) < 3; }), 'from off their middle the use key steps him before it, and he parts them');
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, j = __ed.PG.ground('cottage').gear.jug; j.heldBy = m; m.holding = j; m.lifting = false; m.y -= 14; }); await page.waitForTimeout(400);
