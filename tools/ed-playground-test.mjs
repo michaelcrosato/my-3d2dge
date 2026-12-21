@@ -136,7 +136,7 @@
 //      hand; the blind pulled down by one hand up at its hem and let up. B5, between them a casement's leaf swung in by one hand at its latch
 //      and shut, and a sash lifted by both hands on its bottom rail and pulled down. B7, the bed: to its side, onto its edge, lain down along it
 //      on his back, and up again the same way. B8, the trapdoor in the landing: lifted, then down the ladder under it feet first and up again
-//      head first. B6, the candle on the table lit by a hand at its wick and put out,
+//      head first. C3, the hall's broom: taken, he sweeps as he walks, slowly, and puts it back. B6, the candle on the table lit by a hand at its wick and put out,
 //      the hearth by a hand down to its logs. C1, the counter: worked at standing, square to it, the hands on its top, the dough kneaded.
 //      C2, leaning: the forearms on the sideboard's top till he moves, a shoulder against the post. D2, the front door knocked on from the
 //      garden, nobody coming, and then opened. E1, the heavy sack dragged as he walks backward, and let go. E2, the wardrobe: its door opened,
@@ -2967,6 +2967,46 @@ await station('trapdoor'); const td = await ev(() => new Promise(done => { const
     else if (step === 6 && F.at === 0 && !m.doing) { R.shut = m.z > 17; return done(R); }
     if (t > 12) { I.hold('left', false); I.hold('right', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
 check(td.prompt === 'lid_open' && td.seen.includes('opLift') && td.open && td.on && Math.abs(Math.cos(td.face) - 1) < .3 && td.down < 1 && td.up > 17 && td.shut, `at the trapdoor the use key: both hands lift it, the way down open; walking at it he turns round onto the ladder and goes down, up again onto the landing, and shuts it from there (${JSON.stringify(td)})`);
+// C3: the broom in the hall: taken by the use key, he sweeps as he walks, slowly; again, it goes back against the wall
+await station('sweep'); const sw = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, C = __ed.PG.ground('cottage'), R = {}; g.setView('topdown'); const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('left', true); if (__ed.PG.prompt === 'take_broom') { I.hold('left', false); R.prompt = __ed.PG.prompt; I.tap('interact'); step = 1; R.t1 = t; } }
+    else if (step === 1 && t > R.t1 + .3) { R.sweep = !!m.does('sweep'); I.hold('right', true); step = 2; R.t2 = t; }
+    else if (step === 2 && t > R.t2 + 1.2) { R.v = Math.hypot(m.vx, m.vy); R.walk = m.run; R.still = !!m.does('sweep'); I.hold('right', false); R.next = __ed.PG.prompt; I.tap('interact'); step = 3; R.t3 = t; }
+    else if (step === 3 && t > R.t3 + .3) { R.back = !m.does('sweep') && !__ed.PG.ground('cottage').broomOut; return done(R); }
+    if (t > 8) { I.hold('left', false); I.hold('right', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(sw.prompt === 'take_broom' && sw.sweep && sw.still && sw.v > 5 && sw.v < sw.walk * .6 && sw.next === 'put_broom' && sw.back, `at the broom the use key: he takes it and sweeps as he walks, slowly (${(sw.v || 0).toFixed(1)} of his run's ${sw.walk}); again, it goes back (${JSON.stringify(sw)})`);
+// and as the review found them: sweeping, the sword key cuts nothing; out of the cottage the use key is still the broom's and puts it back
+await station('sweep'); const sw2 = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = {}; const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('left', true); if (__ed.PG.prompt === 'take_broom') { I.hold('left', false); I.tap('interact'); step = 1; R.t1 = t; } }
+    else if (step === 1 && t > R.t1 + .3) { I.tap('attack'); step = 2; R.t2 = t; R.cut = false; }
+    else if (step === 2 && t <= R.t2 + .4) { if (__ed.PG.inYard.blade.state) R.cut = true; }
+    else if (step === 2) { R.still = !!m.does('sweep'); Object.assign(m, { x: 17 * 16 + 8, y: 57 * 16 + 8 }); step = 3; R.t3 = t; }
+    else if (step === 3 && t > R.t3 + .4) { R.prompt = __ed.PG.prompt; I.tap('interact'); step = 4; R.t4 = t; }
+    else if (step === 4 && t > R.t4 + .3) { R.back = !__ed.PG.ground('cottage').broomOut && !m.does('sweep'); return done(R); }
+    if (t > 8) { I.hold('left', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(!sw2.cut && sw2.still && sw2.prompt === 'put_broom' && sw2.back, `sweeping, the sword key cuts nothing (${sw2.cut ? 'a cut' : 'no cut'}); out in the back lane the use key puts the broom back (${sw2.prompt})`);
+// and as the audit found it: with the bow ready, both hands on the broom, the bow is away and the attack key draws nothing
+await station('sweep'); await ev(() => __ed.PG.ready('bow')); const sw3 = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { aimed: false, out: 0 }; const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0, Y = __ed.PG.inYard;
+    if (step === 0) { I.hold('left', true); if (__ed.PG.prompt === 'take_broom') { I.hold('left', false); I.tap('interact'); step = 1; R.t1 = t; R.n0 = Y.arrows.length; } }
+    else if (step === 1 && t > R.t1 + .5) { I.hold('attack', true); step = 2; R.t2 = t; }
+    else if (step === 2 && t <= R.t2 + .9) { if (m.aiming) R.aimed = true; R.out = Math.max(R.out, Y.bow.out); }
+    else if (step === 2) { I.hold('attack', false); step = 3; R.t3 = t; }
+    else if (step === 3 && t > R.t3 + .4) { R.still = !!m.does('sweep'); R.shot = Y.arrows.length - R.n0; I.tap('interact'); return done(R); }
+    if (t > 8) { I.hold('left', false); I.hold('attack', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+await ev(() => __ed.PG.ready('sword'));
+check(!sw3.timeout && !sw3.aimed && !sw3.shot && sw3.out < .2 && sw3.still, `with the bow ready, sweeping: the bow is away and the attack key draws nothing (${JSON.stringify(sw3)})`);
+// and as Codex found it: with the sword ready, both hands on the broom, the block key guards nothing (the sword is sheathed)
+await station('sweep'); const sw4 = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { guarded: false }; const t0 = g.time; let step = 0;
+  (function look() { const t = g.time - t0;
+    if (step === 0) { I.hold('left', true); if (__ed.PG.prompt === 'take_broom') { I.hold('left', false); I.tap('interact'); step = 1; R.t1 = t; } }
+    else if (step === 1 && t > R.t1 + .5) { I.hold('pull', true); step = 2; R.t2 = t; }
+    else if (step === 2 && t <= R.t2 + .6) { if (m.guarding) R.guarded = true; }
+    else if (step === 2) { I.hold('pull', false); R.still = !!m.does('sweep'); I.tap('interact'); return done(R); }
+    if (t > 8) { I.hold('left', false); I.hold('pull', false); R.timeout = step; return done(R); } requestAnimationFrame(look); })(); }));
+check(!sw4.timeout && !sw4.guarded && sw4.still, `with the sword ready, sweeping: the block key guards nothing, and he sweeps on (${JSON.stringify(sw4)})`);
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; C.set(0); Object.assign(m, { x: C.solid.px - 9, y: C.solid.py + 17, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await until(() => __ed.PG.prompt === 'curtains_open', null, 'the curtains from off their middle');
 await tap('interact'); check(await until(() => __ed.PG.ground('cottage').curtains.at === 1, null, 'parted from off their middle') && await ev(() => { const m = __ed.PG.inYard.mover, C = __ed.PG.ground('cottage').curtains; return Math.abs(m.x - C.solid.px) < 3; }), 'from off their middle the use key steps him before it, and he parts them');
 await station('curtains'); await ev(() => { const m = __ed.PG.inYard.mover, j = __ed.PG.ground('cottage').gear.jug; j.heldBy = m; m.holding = j; m.lifting = false; m.y -= 14; }); await page.waitForTimeout(400);

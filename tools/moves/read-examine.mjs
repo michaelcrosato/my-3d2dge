@@ -12,6 +12,9 @@
 //   6. on a body: its state's words, another screen's figure, the walk under it at half its speed, and what lets go:
 //      a jump, a crouch, a hit, a move; a gesture does not take its place
 //   7. every joint stays a number, both through, on every build
+//   8. sweeping (C3): both hands on one handle (the line through them its shaft), the left over the right, its head on the floor
+//      before him going to one side and the other over and over, the legs his
+//      own, on every build; on a body on the walk at half its speed until let go; a jump lets go of it
 // Usage: node tools/moves/read-examine.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from '../engine-lib.mjs';
 
@@ -95,6 +98,22 @@ console.log('7. every joint stays a number');
 {
   let ok = true, n = 0; for (const build of BUILDS) for (const name of ['read', 'examine']) for (const side of [1, -1]) { const r = run(mk({ build }), 30); r.play(name, { side }); for (let i = 0; i < 330; i++) { run(r, 1, { vx: i > 100 && i < 200 ? 60 : 0 }); if (!num(r) || !Number.isFinite(r.headYaw || 0) || !Number.isFinite(r.headPitch || 0) || whole(r) > .05) ok = false; n++; } }
   check('both through, with either hand, standing and on the walk, on every build: every joint a number and every arm its own length', ok, `${n} steps`);
+}
+
+console.log('8. sweeping (C3)');
+{
+  check('the table is there, of the rank work, looped', !!E.GESTURES.sweep && E.ACTIONS.sweep && E.ACTIONS.sweep.rank === 'work' && E.ACTIONS.sweep.loop === true);
+  // the broom: its shaft the line through both hands, the left over the right, and its head where that line meets the floor (the figure's own frame: forward, right, up)
+  const broom = r => { const L = r.J.handL, R = r.J.handR, dz = L[2] - R[2]; if (!(dz > .5)) return null; const k = R[2] / dz; return [R[0] + (R[0] - L[0]) * k, R[1] + (R[1] - L[1]) * k]; };
+  for (const build of BUILDS) { const { r, b } = at('sweep', 40, { build }); let gap = 0, side = [], ahead = [99, -99], off = 0, legs = 0, bad = 0; for (let i = 0; i < 360; i++) { run(r, 1); run(b, 1); const L = r.J.handL, R = r.J.handR, h = broom(r); if (i > 120) gap = Math.max(gap, dist(L, R)); if (i > 60) { if (!h) off++; else { side.push(h[1] - r.J.hipC[1]); ahead = [Math.min(ahead[0], h[0]), Math.max(ahead[1], h[0])]; } } legs = Math.max(legs, far(r, b, LEGS)); bad = Math.max(bad, whole(r)); }
+    const sw = Math.max(...side) - Math.min(...side), turns = side.reduce((n, v, i) => n + (i > 1 && (side[i - 1] - side[i - 2]) * (v - side[i - 1]) < 0 ? 1 : 0), 0), sz = r.o.size || 1;
+    check(`${build}: both hands on one handle, the left over the right, its head on the floor before him going to one side and the other, over and over; the legs its own`, !off && ahead[0] > 4 * sz && ahead[1] < 20 * sz && Math.max(...side.map(Math.abs)) < 12 * sz && gap < r.o.armLower * 1.5 && sw > 5 * sz && turns >= 5 && legs < 1e-6 && bad < .05, `the broom's head ${f2(ahead[0])} to ${f2(ahead[1])} ahead, ${f2(Math.min(...side))} to ${f2(Math.max(...side))} to the side, ${turns} turns; the hands ${f2(gap)} apart at the most (a forearm ${f2(r.o.armLower)})${off ? `, ${off} steps level` : ''}; legs ${legs.toExponential(1)}, arms off ${bad.toExponential(1)}`); }
+  { const { r } = at('sweep', 40); let over = 0, n = 0, along = 0; for (let i = 0; i < 360; i++) { run(r, 1); if (i < 60) continue; n++; if (r.J.handL[2] > r.J.handR[2]) over++; const h = broom(r), side = h ? h[1] - r.J.hipC[1] : 0; if (Math.abs(side) > 1 && Math.sign(side) === Math.sign(r.headYaw || 0)) along++; }
+    check('the left hand over the right all through, and the head turned the way the broom goes', over === n && along > n * .5, `${over} of ${n} steps the left over, the head with the broom ${along}`); }
+  const map = ground(), mkB = () => { const h = new E.Mover({ x: 160, y: 160 }); for (let i = 0; i < 30; i++) h.update(DT, map, {}); return h; };
+  { const h = mkB(), free = mkB(), A = h.play('sweep'); for (let i = 0; i < 360; i++) { h.update(DT, map, { move: [1, 0] }); free.update(DT, map, { move: [1, 0] }); } const v = Math.hypot(h.vx, h.vy), v0 = Math.hypot(free.vx, free.vy), still = h.doing === A && !A.done; A.cancel(); for (let i = 0; i < 60; i++) h.update(DT, map, { move: [1, 0] });
+    check('on a body it sweeps on the walk at half its speed, until it is let go', still && Math.abs(v - v0 * .5) < .5 && Math.abs(Math.hypot(h.vx, h.vy) - v0) < .5, `${f2(v)} of ${f2(v0)}`); }
+  { const h = mkB(); h.play('sweep'); for (let i = 0; i < 40; i++) h.update(DT, map, {}); const was = !!h.doing; h.update(DT, map, { jumpPressed: true, jump: true }); for (let i = 0; i < 5; i++) h.update(DT, map, { jump: true }); check('a jump lets go of it', was && !h.doing); }
 }
 
 check('no warning from the engine', warns.length === 0, warns.slice(0, 3).join(' | '));

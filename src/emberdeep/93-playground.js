@@ -1037,7 +1037,7 @@ const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, l
   // the range
   aim: 4, cart: 3, horse: 3, boat: 3, seat: 1,
   // the cottage
-  meal: 2, table: 2, drawers: 2, cupboard: 2, shelf: 2, candle: 2, hearth: 2, counter: 2, lean: 2, knock: 2, drag: 2, hide: 2, hands: 3, chair: 2, curtains: 2, blind: 2, window: 2, bed: 2, trapdoor: 2, stairs: 2
+  meal: 2, table: 2, drawers: 2, cupboard: 2, shelf: 2, candle: 2, hearth: 2, counter: 2, lean: 2, knock: 2, drag: 2, hide: 2, hands: 3, chair: 2, curtains: 2, blind: 2, window: 2, bed: 2, trapdoor: 2, sweep: 2, stairs: 2
   // (the south side's end)
   },
   side: { jumps: 1, ledge: 1, pound_it: 1, carry: 4, swim: 1, rope_bars: 1, swing_up: 1, wall_jump: 1, ladder: 3, hill: 2, dip: 2, ice: 1, belt: 1, airjump: 1, dash: 2, cling: 1 } };
@@ -2600,13 +2600,15 @@ function ballDraw(g, x, y, k) { x = Math.round(x); y = Math.round(y); E.px.disc(
 // back; the use key, or a jump, gets him up the same way, sitting up onto its edge and off it
 // In the landing at the top of the hall's stairs a trapdoor (B8) over a ladder down to the hall: lifted with both hands, the way down is open; the stick
 // held out over it, he turns round and steps down onto the ladder feet first, and climbing it again he comes up head first over its top
+// Against the hall's west wall a broom (C3): taken in both hands, he sweeps the floor as he walks, slowly, side to side; the use key puts it back
 // In the hall a flight of stairs climbs north along its east side to a landing against the back wall (A4: the core library's stairs, map.stairs, a
 // solid a step; he walks up and down it on his feet, the engine's stairs switch on his body)
 // A chair is the engine's seat (section 19z: E.seat, on the chair's solid), got onto and off by the use button as the range's bench is; a jump
 // press gets him off too. The meal's bites and drinks are the engine's eat and drink (section 11n), played on the body while it sits
-const CM = { table: [C(8), C(66)], door: [17 * T, 71.5 * T], jug: [C(19.2), C(69)], sack: [C(15.6), C(69)], chair: [C(27), C(65.5)], stairs: [C(19.5), 66 * T], landing: [C(19), 66 * T - 46], chest: [C(4.5), 62 * T + 4], cupboard: [C(10), 62 * T + 4], shelf: [C(12.5), 62 * T + 3], curtains: [C(24.5), 62 * T], blind: [C(30), 62 * T], window: [C(26.1), 62 * T], sash: [C(28.1), 62 * T], bed: [518, 62 * T + 16], trap: [C(18.25), 66 * T - 46], hearth: [C(7.5), 62 * T + 5], counter: [C(10), 71 * T - 5], sideboard: [C(27), 71 * T - 5], post: [33 * T - 3, C(68.5)], heavy: [C(26), C(75)], wardrobe: [C(22.5) + 4, 62 * T + 6] };   // where its things stand (the door: its hinge, its leaf across the doorway east of it; the stairs: the foot of the flight, which climbs north 30 to the landing's edge: its south edge on the top step)
+const CM = { table: [C(8), C(66)], door: [17 * T, 71.5 * T], jug: [C(19.2), C(69)], sack: [C(15.6), C(69)], chair: [C(27), C(65.5)], stairs: [C(19.5), 66 * T], landing: [C(19), 66 * T - 46], chest: [C(4.5), 62 * T + 4], cupboard: [C(10), 62 * T + 4], shelf: [C(12.5), 62 * T + 3], curtains: [C(24.5), 62 * T], blind: [C(30), 62 * T], window: [C(26.1), 62 * T], sash: [C(28.1), 62 * T], bed: [518, 62 * T + 16], trap: [C(18.25), 66 * T - 46], broom: [15 * T + 3, 64 * T - 4], hearth: [C(7.5), 62 * T + 5], counter: [C(10), 71 * T - 5], sideboard: [C(27), 71 * T - 5], post: [33 * T - 3, C(68.5)], heavy: [C(26), C(75)], wardrobe: [C(22.5) + 4, 62 * T + 6] };   // where its things stand (the door: its hinge, its leaf across the doorway east of it; the stairs: the foot of the flight, which climbs north 30 to the landing's edge: its south edge on the top step)
 E.SHAPES.pgLoft = { params: { w: 16, d: 8, h: 18 }, mats: { w: 'oak', r: 'walnut' }, make: ({ w, d, h }) => [['box', 'w', [0, 0, 0], [w, d, h - .6]], ['box', 'r', [0, 0, h - .6], [w, d, .6]]] };   // (B8: the landing in four pieces round the trapdoor's gap, no rim over it)
 E.SHAPES.pgHatchLadder = { params: { h: 18 }, mats: { w: 'oak' }, make: ({ h }) => [['box', 'w', [-5, 0, 0], [1.4, 1.4, h - .7]], ['box', 'w', [5, 0, 0], [1.4, 1.4, h - .7]], ...Array.from({ length: Math.floor(h / 4) }, (_, i) => ['box', 'w', [0, 0, 4 * (i + 1) - .5], [10, .9, .9]])] };   // (its ladder, no higher than the floor it leads to)
+E.SHAPES.pgBroom = { parts: [['cyl', 'walnut', [0, 0, 3], .5, 24], ['box', '#b08a48', [0, 0, 0], [6, 1.6, 4]], ['box', '#8a6a34', [0, 0, 3.6], [6.4, 1.8, .8]]] };   // (C3: a broom stood on its head against a wall, its handle up)
 E.SHAPES.pgTrapHole = { parts: [['box', '#0b0912', [0, 0, .62], [14, 14, .1]]] };   // (the way down, dark, over the frame when the trapdoor stands open)
 E.SHAPES.pgLanding = { params: { h: 18 }, mats: { w: 'oak', r: 'walnut' }, make: ({ h }) => [['box', 'w', [0, 0, 0], [48, 32, h - .6]], ['box', 'r', [0, 0, h - .6], [48.4, 32.4, .6]]] };   // the landing at the top of the stairs: a floor as high as the flight, boarded (a solid is one box: no rail, or it would be a wall)
 E.SHAPES.pgCounter = { about: 'a kitchen counter against a wall, 40 long, 10 deep, its top 14 high', mats: { w: 'oak', t: 'birch' }, parts: [['box', 'w', [0, 0, 0], [40, 10, 13.2]], ['box', 't', [0, .3, 13.2], [40.6, 10.6, .8]]] };   // (C1: worked at standing)
@@ -2664,6 +2666,14 @@ const curtainsAt = () => E.pointOn(cs.curtains.solid, [0, 11, 0]);
 const atTable = () => (cs && mover && cs.seats.includes(mover.seated) ? mover.seated : null);
 /** a chair of the cottage's he is on, or on his way to (the table's, the bedroom's), or null */
 const onChair = () => (cs && mover && (cs.seats.includes(mover.seated) || cs.chair === mover.seated || cs.bed === mover.seated) ? mover.seated : null);   // (a chair, or the bed)
+/** C3: the broom in his hands while he sweeps: its handle through both hands, on down to its head on the floor before him; else against the hall's wall */
+function broomHand(r) {
+  const A = cs.broomOut && mover.does('sweep'); if (!A || !yrig.J || !yrig.J.handL) { r.shape('pgBroom', ...CM.broom, 0); return; }
+  const a = yrig.hand('L'), b = yrig.hand('R'), fz = mover.z + .6, dz = a[2] - b[2], k = dz > .8 ? (b[2] - fz) / dz : -1, c = Math.cos(mover.facing), n = Math.sin(mover.facing);
+  const f = k > 0 && k < 6 ? [b[0] + (b[0] - a[0]) * k, b[1] + (b[1] - a[1]) * k, fz] : [(a[0] + b[0]) / 2 + c * 8, (a[1] + b[1]) / 2 + n * 8, fz];   // (its head: down the line through both hands, the left over the right, to the floor; while they are about level, as he takes it up, ahead of them)
+  const u = [a[0] - f[0], a[1] - f[1], a[2] - f[2]], ul = Math.hypot(...u) || 1, top = [a[0] + u[0] / ul * 3, a[1] + u[1] / ul * 3, a[2] + u[2] / ul * 3], S = shapeAt(r, mover.x, mover.y, mover.z), lo = b;   // (its end a little over the left hand)
+  r.queue(lo[0], lo[1], lo[2], g => { const [x0, y0] = S(top), [x1, y1] = S(f); E.px.line(g, x0, y0, x1, y1, '#4a2e1a', 2); E.px.rect(g, x1 - 3, y1 - 1, 7, 3, '#c09a52'); E.px.rect(g, x1 - 3, y1 + 2, 7, 1, '#8a6a34'); E.px.rect(g, x1 - 1, y1 - 2, 3, 1, '#6a4a2a'); }, { bias: .02 });
+}
 /** a cup or a bit of bread in his left hand while he drinks or eats at the table: a few pixels at the hand (the engine draws no flask and no bread) */
 function mealHand(r) {
   const A = atTable() && (mover.does('eat') || mover.does('drink')); if (!A || !yrig.J || !yrig.J.handL) return;
@@ -2732,6 +2742,7 @@ Object.assign(GROUNDS.cottage, {
     // the two chairs, one at each end, each facing the table (a solid faces the way its shape's own y goes, and so does who sits on it: section 19z)
     cs = { seats: [[tx - 19, 0], [tx + 19, Math.PI]].map(([x, a]) => { const sol = map.solid('chair', x, ty, 0, { facing: a }); return Object.assign(E.seat({ on: sol, at: [0, 0, 8.5], legs: 8.5, out: [12, 0], reach: 17, tuck: true }), { home: [x, ty] }); }), t: 0, n: 0 };   // (B1: chairs at a table, pulled out by their backs, and in under him)
     for (const S of cs.seats) useHow.set(S, { kind: 'seat', range: 22, id: () => (sitsOn(S) ? 'get_up' : 'sit_table'), word: () => (sitsOn(S) ? 'get_up' : null) });
+    cs.broom = { x: CM.broom[0], y: CM.broom[1], z: 0 }; cs.broomOut = false; useHow.set(cs.broom, { kind: 'pickup', range: 20, id: () => (cs.broomOut ? 'put_broom' : 'take_broom') });   // (C3: the broom against the hall's west wall)
     cs.trap = map.fixture('hatch', trx, try_, lh - .6, { facing: 0, hole: true, reach: 30 });   // (reach: over the hole to its lid, standing up, from the landing to its east)   // (B8: a trapdoor in the landing, hinged on its west edge: lifted from the landing to its east, it opens the way down)
     cs.trapLad = { x: trx + 7, y: try_, z: 0, h: lh, face: Math.PI, own: true, over: false }; if (!LADDERS.some(l => l.own)) LADDERS.push(cs.trapLad); else Object.assign(LADDERS.find(l => l.own), cs.trapLad), cs.trapLad = LADDERS.find(l => l.own);   // (its ladder in the gap, against its east side: down feet first, up head first)
     useHow.set(cs.trap, { kind: 'fixture', get range() { return cs.trap.to > .5 ? 32 : 21; }, get arc() { return cs.trap.to > .5 && mover && !mover.onLadder ? Math.PI : undefined; }, id: () => (cs.trap.to > .5 ? 'lid_shut' : 'lid_open') });   // (open, its lid is over the hole's far side: offered from as far as he reaches it)   // the flight up to the landing, as high as its last step
@@ -2787,6 +2798,9 @@ Object.assign(GROUNDS.cottage, {
       else if (w.drag ? mover.drag(q) : q.kind !== 'fixture' && mover.take(q)) { cs.want = null; sfx('pickup'); }   // (the heavy sack: hold of it, to drag)
       else { const g = w.to || [q.x, q.y], gx = g[0] - mover.x, gy = g[1] - mover.y, e = Math.hypot(gx, gy) || 1; mover.vx = gx / e * 55; mover.vy = gy / e * 55; } }   // (to: a spot of its own to stand at, the curtains' middle)
     kitchenStep(dt, I);                                                   // (the chest, the cupboard and the shelf: before his body, as the door)
+    if (cs.broomOut && (!person(yrig) || blade.busy || find)) { const A = mover.does('sweep'); if (A) A.cancel(); }   // (no person's body sweeps; a blow or a find puts the broom down)
+    if (cs.broomOut && !mover.does('sweep')) cs.broomOut = false;   // (C3: let go of the sweep, a jump or a crouch, the broom is back against the wall)
+    Object.assign(cs.broom, cs.broomOut ? { x: mover.x, y: mover.y } : { x: CM.broom[0], y: CM.broom[1] });   // (in his hands it goes with him: the use key puts it back from anywhere)
     if (cs.trap.user && cs.trap.user !== mover) cs.trap.user = null; cs.trap.update(dt, [mover]); cs.trapLad.over = cs.trap.on; if (cs.trap.worked) sfx('bump'); if (cs.trap.changed) sfx('thud');   // (B8: the trapdoor, and its ladder leading up through it only while it is open)
     for (const F of [cs.curtains, cs.blind, cs.casL, cs.casR, cs.sash, cs.candle, cs.hearth]) { if (F.user && F.user !== mover) F.user = null; F.update(dt, [mover]); if (F.worked) sfx(F === cs.hearth && F.to > .5 ? 'whoosh' : 'select'); }   // (the bedroom's windows, the candle, the hearth)
     if (mover.working === cs.counter && Math.floor(mover.worked / .45) !== cs.push) { cs.push = Math.floor(mover.worked / .45); if (mover.worked > 0) sfx('step'); } if (mover.working === cs.counter) cs.atCtr = true; else if (!mover.workDone) cs.atCtr = false;   // (the counter's own work: a knee's in the house is not the dough's)
@@ -2806,10 +2820,11 @@ Object.assign(GROUNDS.cottage, {
     if (mover.doing) return; cs.t -= dt; if (cs.t > 0) return;
     if (mover.play(cs.n % 3 === 2 ? 'drink' : 'eat', { side: -1 })) { cs.n++; cs.t = .45; }   // (a bite, a bite and a drink, over and over)
   },
-  held() { if (cs.heavy && mover.dragging === cs.heavy) return cs.heavy; const S = onChair(); return S && mover.seating !== 'out' ? S : null; },   // (E1: dragging the sack, the button is its, whatever lies nearer)
+  held() { if (cs.heavy && mover.dragging === cs.heavy) return cs.heavy; if (cs.broomOut) return cs.broom; const S = onChair(); return S && mover.seating !== 'out' ? S : null; },   // (E1: dragging the sack, the button is its, whatever lies nearer; C3: sweeping, the broom's, wherever he is)
   usable(out, free, full) {   // (full: his hands hold a thing: the door if a free hand or his shoulder works it, and with a light thing the chairs)
     if (cs.door.user === mover || mover.operating === cs.door) { out.push(cs.door); return; }   // (the door he is at stays the button's while his hand or his shoulder is on it)
-    if (mover.dragging === cs.heavy) { out.push(cs.heavy); return; }   // (E1: dragging it, wherever he takes it, the button lets go and is nothing else's)
+    if (mover.dragging === cs.heavy) { out.push(cs.heavy); return; }
+    if (cs.broomOut) { out.push(cs.broom); return; }   // (C3: sweeping, wherever he takes it, the button puts the broom back)   // (E1: dragging it, wherever he takes it, the button lets go and is nothing else's)
     if (!inCells(COTTAGE, mover)) return;
     const d = cs.door, light = full && mover.holding.carry === 'hand'; if ((standIn(d) || d.within(mover)) && fullOk(d) && (free || full || bladeFree())) out.push(d);
     const k = cs.k, J = k.job; if (J || k.want) { out.push(J ? (J.F === k.leaf ? k.leaf : J.F ? k.chest[0] : k.shelf) : k.want.t); return; }   // (his hands at the kitchen's things: they stay the button's)
@@ -2818,7 +2833,8 @@ Object.assign(GROUNDS.cottage, {
     if (atCandle && free && mover.operating !== cs.candle && !cs.candle.within(mover) && !standIn(cs.candle)) out.push(cs.candle);   // (offered from a step off: he takes it, cs.want)
     { const F = cs.trap; if (mover.operating === F || (!mover.onLadder && mover.z > cs.trapLad.h - 2 && mover.x > F.solid.px + 8 && F.within(mover) && fullOk(F) && free)) out.push(F); }   // (from the landing's east piece, where the ladder leaves him: never by a step toward it over the hole)   // (B8: worked from the landing, with both hands)
     for (const F of [cs.curtains, cs.blind, cs.casL, cs.casR, cs.sash, cs.candle, cs.hearth]) if (mover.operating === F || ((standIn(F) || F.within(mover) || (F === cs.curtains && Math.hypot(mover.x - curtainsAt()[0], mover.y - curtainsAt()[1]) < 16)) && fullOk(F) && (free || full))) out.push(F);   // (the curtains from near their middle too: he steps there)   // (with a light thing in his hand, the blind; the curtains want both)
-    if (mover.working === cs.counter || (free && Math.hypot(mover.x - cs.counter.x, mover.y - cs.counter.y) < 22)) out.push(cs.counter);   // (C1: the counter, worked with both hands)
+    if (mover.working === cs.counter || (free && Math.hypot(mover.x - cs.counter.x, mover.y - cs.counter.y) < 22)) out.push(cs.counter);
+    if (free && Math.hypot(mover.x - cs.broom.x, mover.y - cs.broom.y) < 22) out.push(cs.broom);   // (C3: the broom, in both hands)   // (C1: the counter, worked with both hands)
     { const W = cs.ward; if (W.job || mover.seated === W.seat || (free && (standIn(W.leaf) || W.leaf.within(mover) || Math.hypot(mover.x - W.leaf.x, mover.y - W.leaf.y) < 20))) out.push(W.leaf); }   // (E2: the wardrobe, to hide in and come out of)
     if (mover.dragging === cs.heavy || (free && Math.hypot(mover.x - cs.heavy.x, mover.y - cs.heavy.y) < 22)) out.push(cs.heavy);   // (E1: the sack, dragged with both hands)
     for (const L of [cs.sideboard, cs.post]) if (mover.leaning === L || (free && Math.hypot(mover.x - L.x, mover.y - L.y) < 20)) out.push(L);   // (C2: leant on, his hands free)
@@ -2833,6 +2849,7 @@ Object.assign(GROUNDS.cottage, {
     if (cs.gear.includes(t)) { if (mover.take(t)) sfx('pickup'); else cs.want = { t, time: .5, stick: pushed() }; return true; }
     if (t === cs.k.chest[0] || t === cs.k.leaf || t === cs.k.shelf) { kitchenUse(t); return true; }
     if (t === cs.ward.leaf) { wardUse(); return true; }   // (E2: in, or out)
+    if (t === cs.broom) { if (cs.broomOut) { const A = mover.does('sweep'); if (A) A.cancel(); cs.broomOut = false; sfx('select'); } else if (mover.play('sweep')) { cs.broomOut = true; blade.cancel(); sfx('pickup'); } return true; }   // (C3: taken, he sweeps as he walks; again, back against the wall)
     if (t === cs.heavy) { if (mover.dragging === t) mover.drag(null); else if (mover.drag(t)) { blade.cancel(); sfx('pickup'); } else cs.want = { t, time: .5, stick: pushed(), drag: true }; return true; }   // (E1: hold of it, or let go)
     if (t === cs.sideboard || t === cs.post) { if (mover.leaning === t) mover.leanOn(null); else if (mover.leanOn(t, t === cs.post ? { wall: true } : undefined)) blade.cancel(); return true; }   // (C2: leant on till he moves)
     if (t === cs.trap) { if (mover.operating !== t && t.within(mover)) mover.operate(t); return true; }   // (B8: worked where he stands, or not at all)
@@ -2844,7 +2861,7 @@ Object.assign(GROUNDS.cottage, {
     else { say(W('say.too_high')); sfx('bump'); }
     return true;
   },
-  state: () => (onChair() || cs.k.hand || cs.k.job || mover.leaning || mover.working || mover.dragging ? { sheathe: true } : null),   // (seated, a thing from the kitchen in his hand or his hands at it, at the counter, leaning: the sword at his hip)
+  state: () => (onChair() || cs.k.hand || cs.k.job || mover.leaning || mover.working || mover.dragging || cs.broomOut ? { sheathe: true } : null),   // (seated, a thing from the kitchen in his hand or his hands at it, at the counter, leaning: the sword at his hip)
   bias(r) { const S = PS.version === 'new' && onChair(); if (!S || onWay()) return 0; const own = r.view.order(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); return Math.max(0, r.view.order(S.on.px, S.on.py, 0) + .006 - own); },   // (he sits in the chair: drawn over it, as a rider over his ride)
   words() { flag(!!mover.hidden, 'hidden', W('now.hidden')); flag(!!atTable() && !mover.seating, 'meal', W('now.meal')); flag(cs.chair === mover.seated && !mover.seating, 'chair', W('now.sitting')); flag(cs.bed === mover.seated && !mover.seating, 'bed', W('now.lying')); },
   still() { if (cs.open === null) { cs.open = cs.door.to; cs.door.set(1); } },   // (as in the game, where his hands open no door, it stands open)
@@ -2852,15 +2869,16 @@ Object.assign(GROUNDS.cottage, {
   draw(r) {
     { const L = cs.trapLad; r.shape('pgHatchLadder', L.x, L.y, 0, { facing: L.face, params: { h: L.h } }); if (!map.solids.includes(cs.trap.solid)) { cs.trap.draw(r); r.shape('pgTrapHole', cs.trap.solid.px, cs.trap.solid.py, cs.trap.solid.z, { shadow: false }); } }   // (B8: the trapdoor's ladder, and the trapdoor open: its solid is out of the map, so the yard's own loop draws it not)
     const tall = MOV_tall(r.view); { const h = cs.heavy; if (r.visible(h.x, h.y, 0, 30, 30, 30)) r.shape('sack', h.x, h.y, h.z * tall, { scale: 1.35 }); } for (const g of cs.gear) if (r.visible(g.x, g.y, 0, 30, 30, 30)) { const z0 = g.heldBy ? g.heldBy.z : g.z; r.shape(g.shape, g.x, g.y, z0 + (g.z - z0) * tall); }   // (E1: the heavy sack, where it lies or is dragged; then the jug and the sack, wherever they are: in his hands, carried off, thrown; on the figures' scale in a steep view)
+    if (cs.broomOut) broomHand(r);   // (C3: the broom in his hands, wherever he takes it)
     const [tx, ty] = CM.table; if (!r.visible(C(17), C(66), 0, 30 * T, 14 * T, 40)) return;
     const S = atTable(), mine = S ? cs.seats.indexOf(S) : -1, cup = mine >= 0 && mover.does('drink');
     const z12 = 12 * MOV_tall(r.view); for (const i of [0, 1]) { const d = i ? 1 : -1; r.shape('pgBowl', tx + d * 6, ty, z12); r.shape('pgLoaf', tx + d * 7, ty - 4, z12); if (!(cup && i === mine)) r.shape('pgCup', tx + d * 7.5, ty + 4.5, z12); }   // (the meal at each place, on the table's top at the view's scale; his cup is in his hand while he drinks)
-    mealHand(r); kitchenHand(r);
+    mealHand(r); kitchenHand(r); if (!cs.broomOut) broomHand(r);
     const k = cs.k, tl = MOV_tall(r.view); if (!(k.hand && k.hand.from === 4)) { const p = E.pointOn(k.shelf, [-3, 0, 25.2]); r.shape('jar', p[0], p[1], p[2] * tl, { scale: .6 }); }   // (the jar on the high shelf, and the cup on the cupboard's: at their height on the view's scale, as the solids under them)
     if (!(k.hand && k.hand.from === 3)) { const p = E.pointOn(k.body, [-3, 1, 10.8]); r.shape('pgCup', p[0], p[1], p[2] * tl); }
     { const c = cs.counter, w = mover.working === c, f = w ? .5 + .5 * Math.sin(game.time * 11) : cs.dough ? .15 : 0, p = E.pointOn(c, [0, 3, 14]); r.shape('pgDough', p[0], p[1], p[2] * MOV_tall(r.view), { params: { f: Math.round(f * 4) / 4 } }); }   // (the dough on the counter: pressed under his hands as he works)
   },
-  info() { return { ward: cs.ward, heavy: cs.heavy, sideboard: cs.sideboard, post: cs.post, counter: cs.counter, dough: cs.dough, candle: cs.candle, hearth: cs.hearth, curtains: cs.curtains, blind: cs.blind, casL: cs.casL, casR: cs.casR, sash: cs.sash, bed: cs.bed, trap: cs.trap, trapLad: cs.trapLad, k: cs.k, seats: cs.seats, chair: cs.chair, table: CM.table, stairs: CM.stairs, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n, door: cs.door, gear: Object.fromEntries(cs.gear.map(g => [g.id, g])) }; }
+  info() { return { ward: cs.ward, heavy: cs.heavy, sideboard: cs.sideboard, post: cs.post, counter: cs.counter, dough: cs.dough, candle: cs.candle, hearth: cs.hearth, curtains: cs.curtains, blind: cs.blind, casL: cs.casL, casR: cs.casR, sash: cs.sash, bed: cs.bed, trap: cs.trap, trapLad: cs.trapLad, broom: cs.broom, broomOut: cs.broomOut, k: cs.k, seats: cs.seats, chair: cs.chair, table: CM.table, stairs: CM.stairs, at: atTable() ? cs.seats.indexOf(atTable()) : -1, n: cs.n, door: cs.door, gear: Object.fromEntries(cs.gear.map(g => [g.id, g])) }; }
 });
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
@@ -2879,7 +2897,7 @@ const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [
   [C(58.5), C(46.5), 34, 'aim', 6.5 * T], [C(72), C(53.5), 44, 'cart'], [C(60.5), C(50.6), 46, 'horse'], [C(77), 48 * T - 9, 34, 'boat'], [C(71), C(46), 25, 'seat', 3.2 * T],   // (the rides' four go with their rides: the range's step)
   // the cottage
   [C(17), BACK.r0 * T, 44, 'cottage', T],
-  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [CM.table[0] - 28, CM.table[1] - 4, 36, 'table', 3 * T], [CM.chest[0], CM.chest[1] + 10, 40, 'drawers', 3 * T], [CM.cupboard[0], CM.cupboard[1] + 10, 44, 'cupboard', 3 * T], [CM.shelf[0], CM.shelf[1] + 8, 50, 'shelf', 3 * T], [CM.table[0], CM.table[1] + 12, 30, 'candle', 3 * T], [CM.hearth[0], CM.hearth[1] + 9, 30, 'hearth', 3 * T], [CM.counter[0], CM.counter[1] - 6, 34, 'counter', 3 * T], [CM.sideboard[0] + 20, CM.sideboard[1] - 8, 40, 'lean', 3.5 * T], [CM.door[0] + 8, CM.door[1] + 22, 40, 'knock', 3 * T], [CM.heavy[0], CM.heavy[1] - 12, 36, 'drag', 3.5 * T], [CM.wardrobe[0], CM.wardrobe[1] + 12, 48, 'hide', 3 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [CM.curtains[0], CM.curtains[1] + 8, 46, 'curtains', 3 * T], [CM.blind[0], CM.blind[1] + 8, 46, 'blind', 3 * T], [CM.window[0] + 2, CM.window[1] + 8, 38, 'window', 3.5 * T], [CM.bed[0], CM.window[1] + 8, 34, 'bed', 3.5 * T], [CM.trap[0] + 10, CM.trap[1] - 10, 48, 'trapdoor', 4 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
+  [CM.table[0], CM.table[1] - 6, 40, 'meal', 3.5 * T], [CM.table[0] - 28, CM.table[1] - 4, 36, 'table', 3 * T], [CM.chest[0], CM.chest[1] + 10, 40, 'drawers', 3 * T], [CM.cupboard[0], CM.cupboard[1] + 10, 44, 'cupboard', 3 * T], [CM.shelf[0], CM.shelf[1] + 8, 50, 'shelf', 3 * T], [CM.table[0], CM.table[1] + 12, 30, 'candle', 3 * T], [CM.hearth[0], CM.hearth[1] + 9, 30, 'hearth', 3 * T], [CM.counter[0], CM.counter[1] - 6, 34, 'counter', 3 * T], [CM.sideboard[0] + 20, CM.sideboard[1] - 8, 40, 'lean', 3.5 * T], [CM.door[0] + 8, CM.door[1] + 22, 40, 'knock', 3 * T], [CM.heavy[0], CM.heavy[1] - 12, 36, 'drag', 3.5 * T], [CM.wardrobe[0], CM.wardrobe[1] + 12, 48, 'hide', 3 * T], [C(17.5), C(67), 40, 'hands', 3 * T], [CM.chair[0], CM.chair[1] - 4, 36, 'chair', 3.5 * T], [CM.curtains[0], CM.curtains[1] + 8, 46, 'curtains', 3 * T], [CM.blind[0], CM.blind[1] + 8, 46, 'blind', 3 * T], [CM.window[0] + 2, CM.window[1] + 8, 38, 'window', 3.5 * T], [CM.bed[0], CM.window[1] + 8, 34, 'bed', 3.5 * T], [CM.trap[0] + 10, CM.trap[1] - 10, 48, 'trapdoor', 4 * T], [CM.broom[0] + 8, CM.broom[1] - 10, 34, 'sweep', 3 * T], [C(19.5), 65 * T, 50, 'stairs', 4 * T]
   // (the south side's end)
 ];   // (the rink's plate stands at its west edge, where he comes onto it)
 // (the bonk's plate stands over the cliff's top, 100: lower than that, the cliff's rows south of it cover its first
@@ -2918,7 +2936,8 @@ const YARD_SPOTS = { vault: [C(25), C(19.5), 0, -Math.PI / 2],   // (before the 
   blind: [CM.blind[0], 64 * T, 0, -Math.PI / 2],
   window: [CM.window[0] + 2, 64 * T, 0, -Math.PI / 2],
   bed: [CM.bed[0] - 18, CM.bed[1] + 32, 0, -1.06],
-  trapdoor: [CM.trap[0] + 30, CM.trap[1], 18, Math.PI],   // (on the landing, east of the trapdoor, facing it)   // (beside the bed's foot, facing it: he goes to its side, sits and lies down)   // (two steps before the casement, facing it; the sash to its right)   // (two steps before the window with the blind, facing it)   // (a step behind the table's west chair, facing it and the table: a step nearer, he pulls it out and sits)
+  trapdoor: [CM.trap[0] + 30, CM.trap[1], 18, Math.PI],
+  sweep: [CM.broom[0] + 26, CM.broom[1] + 6, 0, Math.PI],   // (in the hall, east of the broom, facing it)   // (on the landing, east of the trapdoor, facing it)   // (beside the bed's foot, facing it: he goes to its side, sits and lies down)   // (two steps before the casement, facing it; the sash to its right)   // (two steps before the window with the blind, facing it)   // (a step behind the table's west chair, facing it and the table: a step nearer, he pulls it out and sits)
   hands: [C(17.5), C(65.5), 0, Math.PI / 2],   // (in the hall, the front door before him, the jug to his left and the sack to his right)
   chair: [CM.chair[0] + 10, CM.chair[1] - 26, 0, Math.PI / 2],   // (behind the bedroom's chair and to its side, facing it: he goes round it to sit)
   stairs: [C(19.5), 67 * T, 0, -Math.PI / 2]   // (in the hall a step before the flight's foot, facing up it; the jug behind him)
@@ -2964,7 +2983,7 @@ const toCamera = () => { const g = game.view.screenDirToGround(0, 1); return Mat
 // the lift: two seconds at the foot, two going up, two at the top, two coming down
 const ease = u => u * u * (3 - 2 * u), liftZ = t => { const p = t % 8; return 94 * (p < 2 ? 0 : p < 4 ? ease((p - 2) / 2) : p < 6 ? 1 : 1 - ease((p - 6) / 2)); };
 // the sword is free when its hands are: not carrying, gliding, hanging, climbing, swimming, crawling, knocked or mid-action, nor on a seat, a knee, in cover or at a thing he works
-const bladeFree = () => !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.swinging || mover.swimming || mover.crawling || mover.crouch || mover.action || mover.wall || mover.stun > 0 || mover.downed || mover.trick || mover.bonking || mover.inCover || mover.kneeling || mover.working || mover.leaning || mover.dragging || mover.seated || mover.operating);
+const bladeFree = () => !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.swinging || mover.swimming || mover.crawling || mover.crouch || mover.action || mover.wall || mover.stun > 0 || mover.downed || mover.trick || mover.bonking || mover.inCover || mover.kneeling || mover.working || mover.leaning || mover.dragging || mover.seated || mover.operating || (cs && cs.broomOut));
 // what the use button would use from where he stands, in front of him and within his reach (null: nothing, and it is his hands or the sword)
 // what his hands can pick up: the pots and the slimes knocked dizzy
 const loose = () => [...pots.filter(p => !p.gone), ...carries.filter(c => !c.heldBy || c.heldBy === mover), ...slimes.filter(s => s.dead <= 0 && s.dizzy > 0)];   // (what the villager holds, or a hand to hand has, is not lying loose)
@@ -3054,7 +3073,7 @@ const touchWords = () => {
  *  arrow let fly on the step the body says it is loosed */
 function bowStep(dt) {
   const B = bow, m = mover, has = person(yrig) && PS.ready === 'bow' && !PS.away, J = yrig.J;
-  const own = !(m.holding || m.lifting || m.gliding || m.hanging || m.onPole || m.onRail || m.swinging || m.swimming || m.crawling || m.wall || m.downed || m.seated || m.operating || m.kneeling || m.does('read') || m.does('examine') || find);   // (own: his hands are his own)
+  const own = !(m.holding || m.lifting || m.gliding || m.hanging || m.onPole || m.onRail || m.swinging || m.swimming || m.crawling || m.wall || m.downed || m.seated || m.operating || m.kneeling || m.does('read') || m.does('examine') || (cs && cs.broomOut) || find);   // (own: his hands are his own)
   B.out = E.approach(B.out, has && own ? 1 : 0, dt * 6);              // (in his left hand while it is ready)
   if (m.loosed) arrowLoose(m.loosed, PS.ready === 'ball');
   B.st = !m.aiming ? null : m.loosed ? 'loose' : B.st !== 'loose' || m.nocked ? 'draw' : B.st;
@@ -3475,11 +3494,11 @@ const yard = {
     // arrow on the press and draws for as long as it is held, in game time, his steps slowed as the string goes back; let go, the arrow flies (arrowLoose),
     // so a tap is a light shot and a hold a hard one. Locked on, he aims at what he is locked on; else at a mark that lies the way he aims (south:
     // the range's); else that way: the right stick's or the mouse's (stickStep's aimA), and with neither the way he faces
-    mover.aimPose = PS.ready === 'ball' ? 'throw' : 'bow'; mover.aim = person(yrig) && PS.ready !== 'sword' && !PS.away && !find && hardT <= 0 && !blade.busy && !mover.hurt && !(cheerP > 0) && !gest;
+    mover.aimPose = PS.ready === 'ball' ? 'throw' : 'bow'; mover.aim = person(yrig) && PS.ready !== 'sword' && !PS.away && !find && hardT <= 0 && !blade.busy && !mover.hurt && !(cheerP > 0) && !gest && !(cs && cs.broomOut);   // (C3: both hands on the broom, the bow is away and draws nothing)
     mover.aimAt = mover.lock && !mover.lock.aim ? mover.lock : south('mark', aimA) || aimA;
     // and the pull button away from a crate and a block is his guard (the plan's G6, the engine's section 19x), the sword held up across him: the sword's,
     // so with the bow ready the button is the pull alone
-    mover.guard = thing() === 'sword' && !find && !blade.busy && !atBlock();
+    mover.guard = thing() === 'sword' && !find && !blade.busy && !atBlock() && !(cs && cs.broomOut);   // (C3: both hands on the broom, nothing is guarded)
     mover.cover = !!mover.inCover || inCells(STREET, mover);             // (he takes cover in the street alone, where its walls stand for it: with it on, the stick held into any wall turns his back to it, so he would lean on none, and turn away from a switch on one as he walked up to it)
     for (const a of arrows) {                                             // arrows in flight: they drop a little, stick where they land, and fell a slime (a weak shot only knocks it dizzy)
       a.life -= dt; if (a.stuck) continue;

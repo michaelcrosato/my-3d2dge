@@ -16041,21 +16041,27 @@ ACTIONS.leanWall = { beats: [['on', .3]], stay: true, mask: 'upper', fade: .25, 
 
 /* =============================================================================
  * 19w. READING AND EXAMINING  a book or a map held wide before the chest with the head down to it, and a thing held up
- *    before the face and turned. Two more of the gestures' tables (section 11f), so each is plain data played as an
+ *    before the face and turned; and sweeping, a broom's strokes on the walk. Three more of the gestures' tables (section 11f), so each is plain data played as an
  *    action (section 11c); there is no switch, and nothing shows until a game plays one.
  *      hero.play('read')          it opens the thing before its chest and reads: it stays until it is let go
  *                                 (hero.does('read').cancel()), the body walking on under it at half its speed
  *      hero.play('examine')       the side's hand lifts the thing before its face, turns it one way and the other,
  *                                 twice, and lowers it: 1.95 s. The left hand: { side: -1 }
+ *      hero.play('sweep')         a broom's strokes, side to side, until it is let go, the body walking slowly under it
  *    read      both hands out before the chest, a little under the shoulders and wide of them (a map's two edges, a
  *              book's two covers), the elbows down and in, the chest bent a little over it and the head down to it;
  *              its eyes go down the page once, and it holds. Beats: open (.3 s), read (2.4 s)
  *    examine   one hand up before the chin, half an arm out and in to the body's middle, the elbow down, the head down
  *              to it; through the turn the hand rocks and the head goes with it, to one side and the other. The other
  *              arm is the body's own. Beats: lift (.25 s), turn (1.4 s), lower (.3 s)
- *    Both are of the rank 'work', as giving and taking are: a gesture gives way to them, a move or a hit takes their
- *    place. Their mask is the upper body, since the head is part of both, and the legs are the body's own: it reads on
- *    the walk. A jump or a crouch lets go of either. What is held (the book, the map, the gem) is the game's to draw:
+ *    sweep     both hands on a broom's handle, one steep shaft: the left at the chest, where it turns, and the right down it at the
+ *              hip, the line through them meeting the floor before him (where a game draws the broom's head); the chest bent over
+ *              it and the head down to it: the broom goes to one side and the other, a stroke a beat, over and over until it is let go
+ *              (hero.does('sweep').cancel()), the body walking on under it at half its speed, slowly, as one sweeps a
+ *              floor. Beats: to (.45 s), fro (.45 s), looped
+ *    All three are of the rank 'work', as giving and taking are: a gesture gives way to them, a move or a hit takes their
+ *    place. Their mask is the upper body, since the head is part of each, and the legs are the body's own: it reads on
+ *    the walk. A jump or a crouch lets go of any. What is held (the book, the map, the gem, the broom) is the game's to draw:
  *    rig.hand(side) says where each hand is. A game's own table by either name takes its place (E.gesture).
  * ============================================================================= */
 E.gesture('read', { beats: [['open', .3], ['read', 2.4]], mask: 'upper', rank: 'work', stay: true, walk: .5, out: .3, until: 'jump crouch',
@@ -16064,6 +16070,9 @@ E.gesture('read', { beats: [['open', .3], ['read', 2.4]], mask: 'upper', rank: '
 E.gesture('examine', { beats: [['lift', .25], ['turn', 1.4], ['lower', .3]], mask: 'upper', rank: 'work', walk: .5, until: 'jump crouch',
   poses: { lift: { hand: [.5, -.3, .16], elbow: [-.1, .55, -.85], head: [0, -.2] }, turn: 'lift' },
   sway: { turn: { hand: [.03, .09, .05], head: [.1, .04], times: 2 } } });
+E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'work', loop: true, walk: .5, out: .3, until: 'jump crouch',   // (C3: a broom's strokes, side to side, on the walk)
+  poses: { to: { handL: [.25, -.25, -.2], handR: [.35, -.45, -.8], elbows: [-.2, .6, -.8], lean: [.7, 0, -.25], head: [-.25, -.5] },   // (both hands on one steep shaft: the left high, at the chest, where it turns; the right down it at the hip, its head on the floor before him, to the left)
+    fro: { handL: [.25, -.33, -.2], handR: [.35, -.2, -.8], elbows: [-.2, .6, -.8], lean: [.7, 0, -.25], head: [.25, -.5] } } });   // (and to the right: the head the farthest, the right hand less, the left hand hardly moving)
 
 /* =============================================================================
  * 19x. MOVER GUARD  the ground views' body holds a guard, and a blow that meets it from in front is stopped: the guard
