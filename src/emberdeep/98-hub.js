@@ -236,7 +236,8 @@ function hubFingerprint(hero = true) {
 // the clip's time, its weight); lw how badly hurt (the hunch); pt the potion's progress; ac an action under way; fz
 // frozen; fd the fade (a blink); w the weapon's look where it is not the body's own; h the hero's own fields the body
 // reads (the character's ghostFields: Dan's brood); ok 1 once his result is in; g the move his body is in, as [code,
-// value] (24-moves.js MOV_ghost: a lively pose's teeter, pant, sit or balance, its keys not sent by their own names) }.
+// its numbers] (24-moves.js MOV_ghost, from the move's row, 18-characters.js: what no single key carries, those keys not
+// sent by their own names) }.
 // Numbers to a tenth (angles and shares to a hundredth), so E.Hub's Track lerps them; everything else holds until the
 // next frame's time. About 75 bytes while he walks, 110 to 160 on average in a fight, at most about 270 (mid-swing, a
 // skill's own spec: ['', its fields]).
@@ -339,7 +340,7 @@ function hubRigState(s) {
 /** a seat's ghost body: its character's own rig (a Humanoid in the plain look, CodexRig, DanRig) on a stand-in hero
  *  that carries only what a body reads of him; built from its own numbers (a body's constructor may draw Math.random) */
 function hubGhostBody(G, id, c, w) {
-  const C = CHARACTERS[characterId(c)], gh = { character: C.id, gear: {}, potionT: 0, hp: 1, maxHp: 1, dead: false, act: null, dodgeT: 0, woundK: 0, drinkK: 0 }, look = hubPlainLook(C.id, w), was = Math.random;
+  const C = CHARACTERS[characterId(c)], gh = { character: C.id, gear: {}, potionT: 0, hp: 1, maxHp: 1, dead: false, act: null, dodgeT: 0 }, look = hubPlainLook(C.id, w), was = Math.random;
   Math.random = E.rng(7919 + (id | 0));
   try { gh.rig = charRig(gh, look, { colors: Object.assign({}, look.colors), seed: 7919 + (id | 0) }); } finally { Math.random = was; }
   gh.look = look; Object.assign(G, { gh, rig: gh.rig, c, w, C, fresh: true });
@@ -387,8 +388,7 @@ function hubPose(G, s, step) {
   hubGhostClip(G, s);
   rig.update(s.fz ? 0 : step, rs); G.rs = rs;
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
-  if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
-  heroWoundPose(gh, step, rs.pose || rs.hurt ? 0 : lw);
+  heroLeftArm(gh, step, rs, rs.pose || rs.hurt ? 0 : lw);
   if (MOV_capeFree(G, rs, step, rig) && gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
 }
 /** a ghost that threw (posed or drawn from a frame its body cannot take): hidden, its body dropped (built again from

@@ -107,6 +107,7 @@ const REG = {
   itemBases: {}, itemAffixes: {}, powers: {}, uniques: {}, mechanics: {}, themes: {}, layouts: {}, npcs: {}, passives: {}, songs: {},
   characters: {},  // playable heroes (18-characters.js)
   moves: {},       // what a body does that is no walk, blow or cast: one row a move (18-characters.js)
+  leftArm: {},     // what may want the Wanderer's left arm: the flask, a wound, what he carries in it (20-hero.js)
   scene: {}        // scenes: what the attract mode's clips and the moments open into (91-attract.js, 91-reel.js)
 };
 const REG_ON = {};   // a registry that keeps lists of its own hears of each part as it is registered: REG_ON.moves = spec => { ... } (18-characters.js)
