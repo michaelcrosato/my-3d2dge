@@ -4,7 +4,7 @@
 //   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-aim, mover-air, mover-analog, mover-bed,
 //     mover-bonk, mover-brace, mover-bump, mover-carry, mover-chair-table, mover-clearance, mover-climb, mover-cover,
 //     mover-crouchslide, mover-doors, mover-drag, mover-edge, mover-faceto, mover-forces, mover-grab, mover-grip,
-//     mover-guard, mover-hands-full, mover-hatch, mover-hide, mover-hot, mover-jump, mover-kneel, mover-knock,
+//     mover-guard, mover-hands-full, mover-hatch, mover-hide, mover-high, mover-hot, mover-jump, mover-kneel, mover-knock,
 //     mover-land, mover-ledge, mover-light, mover-lively, mover-operate, mover-pump, mover-rap, mover-reach,
 //     mover-roll, mover-seat, mover-seat-arms, mover-seat-front, mover-setdown, mover-sheathe, mover-sidle,
 //     mover-slide, mover-stairs, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, mover-vault,
@@ -12,7 +12,8 @@
 //     pole, rail, shove, swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
 //   both bodies: breakfall, grip, hit-sides, hung (by its hands, the ground told), plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
-//     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover;
+//     (11b): lookat, lively-head; its gestures (11f): gestures; those of the whole body, the feelings and signs, and the music's beat: whole-body; the dances,
+//     two hand in hand, the instruments and what a figure holds (29): dance-music; a thing given and taken (11h): handover;
 //     a thing read, and one held up and turned (19w): read-examine; a bite and a drink (11n): eat-drink
 //   what a body is, both of them and the figure (11m): mass (how heavy, how big, what it can do)
 //   the ground they walk (13c, 13e): depth, slopes

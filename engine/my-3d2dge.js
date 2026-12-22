@@ -5087,7 +5087,7 @@ const HUMAN_COLORS = {
   cape: '#c8452f', capeIn: '#7a2622', metal: '#dce8f1', metalDk: '#7f93ab', hilt: '#e8b04e', eye: '#1a1320'
 };
 /** every color a rig reads, the ones it makes of others too */
-const COLOR_NAMES = Object.keys(HUMAN_COLORS).concat('bone', 'bootDk', 'clothDk', 'clothLt', 'coat', 'eyeWhite', 'glove', 'iris', 'orb', 'pantsDk', 'plate', 'ripple', 'skinDk', 'staff', 'trim');
+const COLOR_NAMES = Object.keys(HUMAN_COLORS).concat('bone', 'bootDk', 'clothDk', 'clothLt', 'coat', 'eyeWhite', 'flag', 'gem', 'glove', 'iris', 'orb', 'pantsDk', 'plate', 'ripple', 'skinDk', 'staff', 'trim', 'umbrella');
 const JOINT_KEYS = ['hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'hipC', 'shC', 'shL', 'shR', 'head', 'elbowL', 'elbowR', 'handL', 'handR'];
 /** body proportions: 'chibi' (default, big head, Secret of Mana), 'heroic' (tall, Symphony of the Night), 'bulky' (brawlers, bosses) */
 const BUILDS = {
@@ -5231,6 +5231,8 @@ class Humanoid {
    *   still it treads water (section 16c), and a whole-body clip lets go by itself (Mocap.drive)
    *   handR: 0..1, with handRX, handRY, handRZ: its right hand is on that point of the world, and the body bends to it; handL, footL, footR the same
    *   (E.contact writes the four words, an action's contacts say them by themselves: section 11j)
+   *   heldR, heldL: what it holds in that hand and draws there, an id of E.Humanoid.things ('torch', 'lantern', 'mug': section 29); carryHigh: 0..1, its right
+   *   arm up over its head with it (0..-1: its left), carryTrophy: 0..1, both (section 19j)
    *   lookAt: what its head turns to look at (a thing, a world point [x, y, z], a ground direction [dx, dy] or
    *   { yaw, pitch }: section 11b)
    *   gait: true walks and runs the natural way (opposite arm and leg, planted feet, a run with both feet off the
@@ -6062,6 +6064,7 @@ class Humanoid {
     }
     // ---- the weapon (E.Humanoid.weapons), and the game's own drawing under and over the body ----
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('hd', g, Q, Sp, u, ops, cap)); }
+    if (this._held && HOOKS.things) HOOKS.things(this, this._weaponDraw('hd', g, Q, Sp, u, ops, cap));   // (what its hands hold: section 29)
     if (o.draw) this._drawHooks(g, Q, ops);
     ops.sort(_byD);
     if ((this._deep === this.t || (this._afl && this._swimW > .5)) && (this._afl || this.z < 0) && HOOKS.afloat) HOOKS.afloat(this, g, ops, S, view);   // (afloat, on its way in or under: drawn in the water, section 17i)
@@ -6148,6 +6151,7 @@ class Humanoid {
       ops.push({ d: hd[2] + .02, f: () => px.rect(g, hd[0] - 1, hd[1] - 1, 2, 2, far ? C.skinDk : C.skin) });
     }
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('classic', g, Q, Sp, sc, ops, null)); }   // (E.Humanoid.weapons)
+    if (this._held && HOOKS.things) HOOKS.things(this, this._weaponDraw('classic', g, Q, Sp, sc, ops, null));
     if (o.draw) this._drawHooks(g, Q, ops);
     ops.sort(_byD);
     for (const op of ops) op.f();
@@ -6646,6 +6650,7 @@ Humanoid.prototype._offsets = function (S) {
  *      hero.play('drink')     on a body (a Mover): what the game must know about (a door, a drink, a pick-up). It runs on the
  *                             body's clock and its rigState names it, so every hero has it, whatever figure it wears. A hit
  *                             ends it; a blow the game strikes does not, though it is shown in its place: hero.doing.cancel()
+ *                             lets it go at once, and hero.doing.finish() lets it come to its own end (loop, keep, stay)
  *      rig.play('wave')       on the figure alone: only to be seen. Nothing of play may hang on it
  *      { bonk: 'sit' }        a word of the state: the pose of a rule that has the body already. An entry with word is shown
  *                             while the state says its name
@@ -6655,14 +6660,24 @@ Humanoid.prototype._offsets = function (S) {
  *      beats      [[name, seconds], ...]: its moments, in order, each name once
  *      pose       (J, w, rig, A): moves the joints of J to the pose, as E.Humanoid.pose's functions do (or the name of one of
  *                 those). J is this step's own joints to start from, w is 1 (the easing is not its business), A says the
- *                 moment: { name, beat, u: 0..1 through that beat, all: 0..1 through the whole, side: 1 right, -1 left, s: the figure's state }.
+ *                 moment: { name, beat, u: 0..1 through that beat, all: 0..1 through the whole, side: 1 right, -1 left, lap: the times it has come
+ *                 round, over: true where it lies over another (under), s: the figure's state }.
  *                 It may set rig.spin, a turn of the whole body. Mocap.action(set, clip, o) makes an entry out of a clip
  *      mask       what of the figure it moves: 'all' (or left out), 'upper', 'arm' (the side's), 'armL', 'armR', 'head'
  *      side       1 or -1: the hand it uses (the play's option wins)
  *      fade .06, out .1   seconds its pose eases in, and lets go over whatever comes next. Half way between two poses a hand goes round the
  *                 chest, not through it (straight, where the body itself turns over or both hands hold one thing), the elbow turns about
  *                 the arm, and every limb keeps its length
- *      loop       goes round until it is let go;  stay: holds its last moment until it is let go
+ *      loop       goes round until it is let go (a number: so many times round);  stay: holds its last moment until it is let go
+ *      keep       beat, or [first, last]: one that loops goes round in these alone. The beats before them are its way in, those after them its way
+ *                 out (down on both knees, still, and up again): finish() plays out the beat it is in and goes on to the way out. One with no
+ *                 keep, or with phrase: true, plays its whole round out first
+ *      cues       { name: [beat, ...] }: one name for several of its beats, heard as a beat is: on: { note: A => pluck(A) } is called as each begins
+ *      time       'beat': its beats last beats of music and not seconds: game.audio's (or the option audio's), in step with it: one that goes
+ *                 round whole comes in at the place in its round the music is at, so all who play it are at the same one, and any other
+ *                 comes to its keep on a beat; out of step it goes up to .6 faster or slower till it is in. With no music playing it goes at bpm (120; the option wins)
+ *      begin      how far into its way it begins, in seconds (or beats of music, ahead of the others who play it), or A => that (A.body: whose it
+ *                 is). The play's option wins. What is behind it is not told
  *      rank       'gesture', 'work' (or left out), 'move', 'hit': a higher one takes its place at any moment, one of its own rank
  *                 in a cancel beat (any beat, when it names none)
  *      cancel     [beat, ...]: the beats it may be cut short in
@@ -6671,6 +6686,10 @@ Humanoid.prototype._offsets = function (S) {
  *                 from its second beat on. Or (by, A) => true with by { move, jump, crouch }, asked at every moment (A.canCancel)
  *      may        (body, o) => false: it can't start now (play answers null). Not for a move of the body (at)
  *      walk       0..1, on a body: the share of its speed the body keeps under it (1 with a mask; 0, it stands, without)
+ *      slows      on a Mover, with a walk of 0: it slides to its stand, slower by this many units a second each second, where it would stop short
+ *      thing      a thing of E.Humanoid.things the figure holds in the side's hand (or in both) as long as it shows (section 29);  stow: true: a weapon
+ *                 is at the hip meanwhile, the hands empty ('side': where the side's hand is the one that has it). A thing in that hand does so by itself.
+ *                 A play's own option thing is held in place of the entry's, on every screen that has its state: hero.play('aloft', { thing: 'gem' })
  *      contacts   [{ limb: 'hand' or 'foot' (the side's), 'handL', 'footR', ..., on: [beat, ...], at: [x, y, z] or A => one, or null: not now }]: what a
  *                 limb is on, a point of the world, and when. The full engine's figure reaches it and bends to it, whatever the mask: no pose is needed (section 11j)
  *      on         { beat: A => ..., end: A => ... }: called once as that beat begins, and once when it is over, however it ended
@@ -6684,7 +6703,8 @@ Humanoid.prototype._offsets = function (S) {
  *      under      true: a pose of the whole body that what has a mask and a lower rank is laid over, posed from it, where it would
  *                 otherwise take its place: a seat's (section 19z), so a seated body drinks, reads, points and nods, its legs the seat's.
  *                 Or (s, keys) => true where what moves those joints may lie over it now (s: the state): a seat that holds a hand keeps
- *                 it. One over it that it takes or gives back (it comes or goes) eases from where it was shown, as one begun anew does
+ *                 it. One over it that it takes or gives back (it comes or goes) eases from where it was shown, as one begun anew does. One
+ *                 that is played (sitDown) lets the others be played beside it, and goes on when they are over
  *      setup, at, safe, hold: for an action that moves the body along a way of its own (section 17b). With a pose, setup may change the
  *                 seconds of its beats, not their names
  *    The figure goes by the entry's own rank, fade and out for what a body does; the play's options are the body's.
@@ -6703,6 +6723,10 @@ const RANKS = ['gesture', 'work', 'move', 'hit'], rankOf = (e, o) => RANKS.index
 const meets = (a, b) => !a || !b || a.some(k => b.includes(k));
 const maskOf = (e, side) => !e.mask || e.mask === 'all' ? null : MASKS[e.mask === 'arm' ? side < 0 ? 'armL' : 'armR' : e.mask] || null;
 const wayOf = e => e.beats.reduce((a, b) => a + b[1], 0);
+// the part of its way an entry goes round in while it loops, where its keep names a beat, or the first and the last of several: [from, to], in the seconds of its beats; null: the whole. And where t seconds of that are:
+// [seconds into its beats, the times it has come round]
+const keepOf = (e, B = e.beats) => { if (!e.keep) return null; const [a, b] = Array.isArray(e.keep) ? e.keep : [e.keep, e.keep]; let t = 0, from = 0, to = 0; for (const [n, d] of B) { if (n === a) from = t; t += d; if (n === b) to = t; } return to > from ? [from, to] : null; };
+const roundIn = (K, t) => { const n = t < K[1] ? 0 : 1 + Math.floor((t - K[1]) / (K[1] - K[0])); return [n ? K[1] + (t - K[1]) - n * (K[1] - K[0]) : t, n]; };
 const easeW = w => w * w * (3 - 2 * w);
 const framed = extra => !!(extra && extra.frame !== undefined ? extra.frame : E.style.frame);   // (the frame's switch, as a body's rigState is told it)
 // an arm or a leg half way between two of its poses. A hand goes round the chest, by an angle, a distance from the spine and a height, the way it
@@ -6745,7 +6769,9 @@ function checkEntry(A) {
   if (typeof U === 'string') for (const k of U.split(' ')) if (!['move', 'jump', 'crouch'].includes(k)) bad('until', k, ['move', 'jump', 'crouch']);
   for (const c of s.contacts || []) { if (!/^(hand|foot)[LR]?$/.test(c.limb)) bad('a contact\'s limb', c.limb, ['hand', 'handL', 'handR', 'foot', 'footL', 'footR']); for (const b of c.on) if (!beats.includes(b)) bad('a contact\'s beat', b, beats); }
   if (s.rise !== undefined && !beats.includes(s.rise)) bad('rise', s.rise, beats);
-  for (const on of [s.on, A.o.on]) for (const b in on || {}) if (b !== 'end' && !beats.includes(b)) bad('on', b, [...beats, 'end']);
+  for (const c in s.cues || {}) for (const b of s.cues[c]) if (!beats.includes(b)) bad('the cue ' + c, b, beats);
+  for (const on of [s.on, A.o.on]) for (const b in on || {}) if (b !== 'end' && !beats.includes(b) && !(s.cues && s.cues[b])) bad('on', b, [...beats, ...Object.keys(s.cues || {}), 'end']);
+  for (const b of [].concat(s.keep || [])) if (!beats.includes(b)) bad('keep', b, beats);
 }
 // the same for an entry the state names (nobody plays it, so nobody would hear): said once in the console, and passed over
 const CHECKED = new WeakMap(), entryOk = (name, e) => {
@@ -6772,12 +6798,16 @@ class Action {
     if (spec.setup) spec.setup(this);
     checkEntry(this);
     /** the action's length in seconds (o.speed shortens it) */
-    this.duration = this.beats.reduce((a, b) => a + b[1], 0) / (o.speed || 1) * (spec.legs ? o.body._mk || 1 : 1);   // (legs: as long as a body of its mass takes: section 11m)
+    this.duration = this.beats.reduce((a, b) => a + b[1], 0) / (o.speed || 1) * (spec.legs ? o.body._mk || 1 : 1) * (spec.time === 'beat' ? 60 / (+o.bpm || spec.bpm || 120) : 1);   // (legs: as long as a body of its mass takes: section 11m; time: 'beat': its beats are beats of music, at its own tempo here: section 11f)
+    const go = this._loop, K = go ? keepOf(spec, this.beats) : null, T = wayOf(this), k = this.duration / (T || 1), rounds = o.loop === undefined ? spec.loop : o.loop, begin = +(o.begin !== undefined ? o.begin : typeof spec.begin === 'function' ? spec.begin(this) : 0);
+    if (K) { const i = [].concat(spec.keep).map(n => this.beats.findIndex(b => b[0] === n)); this._kp = [K[0] * k, K[1] * k]; this._ki = [i[0], i[i.length - 1]]; }   // (the part of its way it goes round in: keep)
+    if (go && typeof rounds === 'number') this._ends(rounds - 1);   // (so many times round, and then it is over by itself)
+    if (begin > 0 && !(spec.time === 'beat' && go)) { this.t = Math.min(T, go && !K ? begin % T : begin) * k; this._said = this._at(this.t)[2] - 1; }   // (begun part way through: what is behind it is not told)
     this._apply(0);
   }
   /** the beat playing now and how far through it (0..1): [name, u, its place in beats] */
   _at(t) {
-    const D = this.duration, B = this.beats, k = D > 0 ? clamp((this._loop ? t % D : t) / D, 0, 1) : 1, T = wayOf(this), raw = (this.o.reverse ? 1 - k : k) * T;
+    const D = this.duration, B = this.beats, k = D > 0 ? clamp((this._kp ? this._kept(t)[0] : this._loop ? t % D : t) / D, 0, 1) : 1, T = wayOf(this), raw = (this.o.reverse ? 1 - k : k) * T;
     let acc = 0, i = 0; while (i < B.length - 1 && raw > acc + B[i][1]) acc += B[i++][1];
     return [B[i][0], B[i][1] > 0 ? clamp((raw - acc) / B[i][1], 0, 1) : 1, i];
   }
@@ -6805,11 +6835,12 @@ class Action {
   /** move the bodies one step; returns true while the action runs (false once it has ended) */
   update(dt) {
     if (this.done) return false;
-    const T = this.duration, loop = this._loop, lap = loop ? this._laps(this.t + dt) - this._laps(this.t) : 0;
-    this.t = loop ? this.t + dt : Math.min(T, this.t + dt); const over = !loop && this.t >= T;
-    if (lap && this._n && !this.spec.loop) this._n = this.body['_actN' + (this._k || '')] += lap;   // (an entry that is no loop, played round and round: each time is a play of its own to a figure)
+    if (this.spec.time === 'beat' && HOOKS.inStep) { const k = this.duration / wayOf(this); dt = k * HOOKS.inStep(this.t / k, this.spec, this.o, dt, !(this.t > 0), this.beats); if (!(this.t > 0) && this._loop && !this._kp) this._said = this._at(dt)[2] - 1 + (this._laps(dt) ? this.beats.length : 0); }   // (in step with the music: section 11f)
+    const loop = this._loop, T = !loop ? this.duration : this._end === undefined ? Infinity : this._end, lap = loop ? this._laps(this.t + dt) - this._laps(this.t) : 0;   // (_end: when one that goes round is over, once finish() has said so)
+    this.t = Math.min(T, this.t + dt); const over = this.t >= T;
+    if (lap && this._n && !this.spec.loop && !this.spec.keep) this._n = this.body['_actN' + (this._k || '')] += lap;   // (an entry that is no loop, played round and round: each time is a play of its own to a figure)
     this._apply(dt); this._tell(lap, over);
-    if (!this.done && over && !this._stay) {
+    if (!this.done && over && (!this._stay || this._go)) {
       this.done = this.finished = true; const b = this.body;
       if (this.spec.at && b.onGround !== undefined && !this.spec.hold) { b.onGround = true; b.vz = 0; b.groundZ = b.z; }   // (spec.hold: it ends where it holds on, a wall)
       if (this.other && this.other.onGround !== undefined) this.other.onGround = true;
@@ -6817,19 +6848,21 @@ class Action {
     }
     return !this.done;
   }
-  _laps(t) { const T = this.duration; return T > 0 ? Math.round((t - t % T) / T) : 0; }   // (by the remainder _at goes by)
+  _laps(t) { const T = this.duration; return this._kp ? this._kept(t)[1] : T > 0 ? Math.round((t - t % T) / T) : 0; }   // (by the remainder _at goes by)
+  // where t seconds are of one that goes round in a part of its way (keep: _kp, in its own seconds): [seconds into its beats, times round]; _kx: [when it goes on to what comes after, the rounds it has made by then]
+  _kept(t) { const O = this._kx; return O && t >= O[0] ? [this._kp[1] + t - O[0], O[1]] : roundIn(this._kp, t); }
   // its beats, told as they begin (every one passed since the last step, in order; lap: the times it has come round; over: its way is
   // at its end), and its end. Everything anybody hears of an action goes through _emit
   _tell(lap, over) {
     if (!this.spec.on && !this.o.on) return;
     const B = this.beats, n = B.length, to = over ? n - 1 : (this.o.reverse ? n - 1 - this._i : this._i) + lap * n;
-    while (this._said < to && !this.done) { const k = ++this._said % n; this._emit(B[this.o.reverse ? n - 1 - k : k][0]); }
+    while (this._said < to && !this.done) { const k = ++this._said % n; if (this._kp && ((lap && (k > this._ki[1] || (this._said >= n && k < this._ki[0]))) || (k > this._skip && k <= this._ki[1]))) continue; this._emit(B[this.o.reverse ? n - 1 - k : k][0]); }   // (_ki: in a part of its way, the beats outside that are not come to again; _skip: nor those behind the one finish() went on from)
     if (lap && !this.done) this._said -= lap * n;
   }
-  _emit(what) { for (const on of [this.spec.on, this.o.on]) if (on && on[what]) on[what](this); }
+  _emit(what) { const C = this.spec.cues; for (const on of [this.spec.on, this.o.on]) if (on) { if (on[what]) on[what](this); for (const c in C) if (on[c] && C[c].includes(what)) on[c](this); } }   // (cues: one name for several of its beats)
   _stop() { if (!this._over) { this._over = true; this._emit('end'); } }
   /** 0..1 through the whole action (a loop: through this time round) */
-  get u() { const T = this.duration; return T ? (this._loop ? this.t % T : this.t) / T : 1; }
+  get u() { const T = this.duration; return T ? (this._kp ? this._kept(this.t)[0] : this._loop ? this.t % T : this.t) / T : 1; }
   /** true during a beat marked as one the action may be cut short in (spec.cancel) */
   get canCancel() { return !this.done && !!this.spec.cancel && this.spec.cancel.includes(this.beat); }
   /** true while hits should miss (spec.safe: [from, to] of the action's progress) */
@@ -6840,6 +6873,16 @@ class Action {
   gives(rank = 'work') { const a = RANKS.indexOf(rank), b = rankOf(this.spec, this.o); return this.done || a > b || (a === b && (!this.spec.cancel || this.canCancel)); }
   /** stop now: the bodies stay where they are */
   cancel() { this.done = true; this._stop(); }
+  /** let one that goes round, or stays, come to its own end (cancel() is at once, from wherever it is). One that goes round in a part of its way (keep):
+   *  the beat it is in is played out, and then the beats that come after that part (he stands up again); one that goes round whole, or a phrase, plays
+   *  its round out; one that holds its last moment is over at its next step */
+  finish() {
+    if (this._go || this.done) return; this._go = true; if (!this._loop || (this._kx && this.t >= this._kx[0])) return; const K = this._kp, n = this._laps(this.t); if (!K || this.spec.phrase) { this._ends(n); return; }
+    this._skip = Math.max(this._i, this._ki[0] - 1); const [s] = this._kept(this.t), k = this.duration / (wayOf(this) || 1); let e = 0; if (s < K[0]) e = K[0]; else for (const b of this.beats) { e += b[1] * k; if (e > s + 1e-9) break; }
+    this._kx = [this.t + e - s, n]; this._end = this._kx[0] + this.duration - K[1];
+  }
+  // one that goes round is over with its n-th round (0: the first), and then what comes after the part it goes round in
+  _ends(n) { const T = this.duration, K = this._kp; if (K) { this._kx = [K[1] + n * (K[1] - K[0]), n]; this._end = this._kx[0] + T - K[1]; } else this._end = (n + 1) * T; }
   // does what the player asks for now end it (its until)? by: { move, jump, crouch }, read every step
   _out(by) {
     const h = this._by0 || (this._by0 = { move: !!by.move, jump: !!by.jump, crouch: !!by.crouch }); for (const k in h) if (!by[k]) h[k] = false;   // (so since before it began, and not let go of since)
@@ -6869,21 +6912,22 @@ class Action {
   // four and runs evenly from one to the next never shows it going back
   _word() {
     const i = this._k ? this._k + 1 : '', c = '_actN' + (this._k || ''), b = this.body; if (!this._n) this._n = b[c] = (b[c] || 0) + 1;   // (which play of its body's it is, in its place: counted as it is first said)
-    const rev = !!this.o.reverse, n = this.beats.length, u = rev ? 1 - this._bu : this._bu, N = this._n * 1e6 + (this.spec.loop && this._loop ? this._laps(this.t) * n : 0) + (rev ? n - 1 - this._i : this._i) + u * .999;
-    const w = { ['act' + i]: this.name, ['actN' + i]: rev ? -N : N }; if (this.side < 0) w['actSide' + i] = -1; return w;   // (_k: 0, 1 or 2, its place among the ones its body does at once: act, act2, act3)
+    const rev = !!this.o.reverse, n = this.beats.length, u = rev ? 1 - this._bu : this._bu, N = this._n * 1e6 + ((this.spec.loop || this.spec.keep) && this._loop ? this._laps(this.t) * n : 0) + (rev ? n - 1 - this._i : this._i) + u * .999;
+    const w = { ['act' + i]: this.name, ['actN' + i]: rev ? -N : N }; if (this.side < 0) w['actSide' + i] = -1; if (this.o.thing) w[this.side < 0 ? 'heldL' : 'heldR'] = this.o.thing; return w;   // (_k: 0, 1 or 2, its place among the ones its body does at once: act, act2, act3)
   }
   /** the rig state for the body (merge extra over it): x, y, z, its speed, facing and the beat's pose */
   rigState(extra) { const b = this.body; return Object.assign({ x: b.x, y: b.y, z: b.z, vx: this._vx, vy: this._vy, vz: this._vz }, this._state, this._says(extra), extra); }
   /** the rig state for the other body of a paired action (the victim of a takedown) */
-  otherState(extra) { const v = this.other || {}; return Object.assign({ x: v.x, y: v.y, z: v.z, vx: 0, vy: 0 }, this._other && this._other.state, extra); }
+  otherState(extra) { const v = this.other || {}; return Object.assign({ x: v.x, y: v.y, z: v.z, vx: 0, vy: 0 }, this.other && this.spec.both ? Object.assign(this._word(), { actSide: -1 }) : null, this._other && this._other.state, extra); }   // (both: its pose is the other's too)
 }
 E.Action = Action;
 
 // a list of actions that run at once, on a body or a figure: do those that move a joint of M give way to this rank? Let go of them, and of any that
 // one's end plays as it is cut short (the cap: an end that always plays again). The first of three places that is free
-const meeting = (L, M) => L.filter(a => meets(M, maskOf(a.spec, a.side))), givesWay = (L, M, rank) => meeting(L, M).every(a => a.gives(rank));
-const letGoOf = (L, M, newest) => {   // (newest: told which is the newest of those left, before each end is told)
-  const off = A => { L.splice(L.indexOf(A), 1); newest(L[L.length - 1] || null); }; for (let i = 0; i < 9; i++) { const A = meeting(L, M)[0]; if (!A) return; off(A); if (!A.done) A.cancel(); } meeting(L, M).forEach(off);
+// (rank: the one that wants them. Over one that lies under what has a mask and a lower rank, its under, that one goes: the two do not meet)
+const meeting = (L, M, rank) => L.filter(a => meets(M, maskOf(a.spec, a.side)) && !(M && rank !== undefined && a.spec.under && RANKS.indexOf(rank || 'work') < rankOf(a.spec, a.o))), givesWay = (L, M, rank = 'work') => meeting(L, M, rank).every(a => a.gives(rank));
+const letGoOf = (L, M, newest, rank) => {   // (newest: told which is the newest of those left, before each end is told)
+  const off = A => { L.splice(L.indexOf(A), 1); newest(L[L.length - 1] || null); }; for (let i = 0; i < 9; i++) { const A = meeting(L, M, rank)[0]; if (!A) return; off(A); if (!A.done) A.cancel(); } meeting(L, M, rank).forEach(off);
 };
 const placeIn = L => [0, 1, 2].find(i => !L.some(a => a._k === i)) || 0;
 
@@ -6897,10 +6941,10 @@ Object.assign(Humanoid.prototype, {
     if (e && ((e.may && !e.may(this, o)) || !givesWay(this._acts, M, o.rank || e.rank))) return null;
     const A = new Action(name, Object.assign({ body: this }, o));
     if (A._until === undefined && !M && !A._stay) A._until = by => by.move;
-    this._quit(M); this._acts.push(A); return this.action = A;
+    this._quit(M, o.rank || e.rank || 'work'); this._acts.push(A); return this.action = A;
   },
-  // let go of its own actions that move a joint of M (null: all of them), each told its end
-  _quit(M = null) { const now = A => { this.action = A; }; letGoOf(this._acts || (this._acts = []), M, now); now(this._acts[this._acts.length - 1] || null); },
+  // let go of its own actions that move a joint of M (null: all of them; rank: but for those one of that rank goes over), each told its end
+  _quit(M = null, rank) { const now = A => { this.action = A; }; letGoOf(this._acts || (this._acts = []), M, now, rank); now(this._acts[this._acts.length - 1] || null); },
   // does the state's blow, aim or cast want a hand that a mask moves? (a kick: the whole body alone)
   _wants(s, M) {
     const L = !M || M.includes('handL'), R = !M || M.includes('handR'), at = s.attack, h = at && (at.spec.hand || 'R');
@@ -6913,14 +6957,14 @@ Object.assign(Humanoid.prototype, {
     if (this._slD !== undefined) { this.downW = this._slD; this._slD = undefined; }   // (its own again: the slot's was for drawing)
     if (this._slTl) { this.mocapTilt = null; this._slTl = false; }
     const S = [], C0 = this._slC || {}, C1 = this._slC = {}, shown = this._slL || [];   // (S: what the state names, each with its moment; _slC: the clocks of those that run on the figure's)
-    const name = (key, e, name, v, u, side, sure) => {   // (a moment: a beat and how far through it; a beat alone, or true, runs on the figure's clock; a number is how far through the whole)
-      if (side < 0) key += ' L'; const B = e.beats, T = wayOf(e), C = C1[key] = C0[key] || { v, t: -dt }, was = shown.find(a => a.key === key); let cut = false, i = typeof v === 'string' ? B.findIndex(b => b[0] === v) : -1, t = 0, acc = 0; const own = i < 0 && typeof v !== 'number';   // (own: from beat to beat on the figure's clock)
+    const name = (key, e, name, v, u, side, sure, lap = 0) => {   // (a moment: a beat and how far through it; a beat alone, or true, runs on the figure's clock; a number is how far through the whole. lap: the times it has come round)
+      if (side < 0) key += ' L'; const B = e.beats, T = wayOf(e), C = C1[key] = C0[key] || { v, t: (typeof e.begin === 'function' && !(e.time === 'beat') ? +e.begin({ body: this, spec: e }) || 0 : 0) - dt }, was = shown.find(a => a.key === key); let cut = false, i = typeof v === 'string' ? B.findIndex(b => b[0] === v) : -1, t = 0, acc = 0; const own = i < 0 && typeof v !== 'number';   // (own: from beat to beat on the figure's clock)
       if (typeof v !== 'number' && C.v !== v) { cut = u === undefined && !!was && was.N.u < 1 - 1e-6; C.v = v; C.t = -dt; }   // (cut: on to another beat before this one was through)
-      C.t += dt;
+      if (e.time === 'beat' && HOOKS.inStep) C.t = C.t < 0 ? HOOKS.inStep(0, e, {}, dt, true) : C.t + HOOKS.inStep(C.t, e, {}, dt); else C.t += dt; const K = own && e.loop ? keepOf(e) : null, R = K && roundIn(K, Math.max(0, C.t)); if (R) lap = R[1]; else if (own && e.loop && T > 0) lap = Math.floor(C.t / T);
       if (typeof v === 'string' && i < 0) warn('beat:' + name + ' ' + v, 'E.ACTIONS.' + name + ' has no beat "' + v + '" (it has ' + B.map(b => b[0]).join(', ') + '): it is shown from its start');
       if (i >= 0) { const d = B[i][1]; if (u === undefined) u = d > 0 ? e.loop ? C.t / d % 1 : Math.min(1, C.t / d) : 1; }
-      else { t = typeof v === 'number' ? clamp(v, 0, 1) * T : e.loop && T > 0 ? C.t % T : Math.min(T, C.t); for (i = 0; i < B.length - 1 && t > B[i][1]; i++) t -= B[i][1]; u = B[i][1] > 0 ? Math.min(1, t / B[i][1]) : 1; }
-      u = clamp(+u || 0, 0, 1); for (let k = 0; k < i; k++) acc += B[k][1]; S.push({ key, e, name, beat: B[i][0], u, all: T > 0 ? (acc + u * B[i][1]) / T : u, side, cut, sure, clock: own, keys: maskOf(e, side), rank: rankOf(e) });
+      else { t = typeof v === 'number' ? clamp(v, 0, 1) * T : R ? R[0] : e.loop && T > 0 ? C.t % T : Math.min(T, C.t); for (i = 0; i < B.length - 1 && t > B[i][1]; i++) t -= B[i][1]; u = B[i][1] > 0 ? Math.min(1, t / B[i][1]) : 1; }
+      u = clamp(+u || 0, 0, 1); for (let k = 0; k < i; k++) acc += B[k][1]; S.push({ key, e, name, beat: B[i][0], u, all: T > 0 ? (acc + u * B[i][1]) / T : u, side, cut, sure, clock: own, lap, keys: maskOf(e, side), rank: rankOf(e) });
     };
     for (const p of ['', 2, 3]) {   // (what its body does: up to three)
       const n = s['act' + p], e = n && ACTIONS[n], side = s['actSide' + p] < 0 ? -1 : 1; if (!n) continue;
@@ -6928,9 +6972,9 @@ Object.assign(Humanoid.prototype, {
       if (!e.pose || !entryOk(n, e) || (rankOf(e) < 2 && this._wants(s, maskOf(e, side)))) continue;   // (a blow, an aim or a cast shows in its place where it wants its hand)
       const q = Math.abs(+s['actN' + p] || 0), B = e.beats, l = B.length; if (!(q >= 1 && q < 1e15)) { name('act ' + n, e, n, s['actBeat' + p] || true, s['actU' + p], side, false); continue; }
       // (an action's own number: _word's)
-      const back = s['actN' + p] < 0, c = Math.floor(q / 1e6), r = q - c * 1e6, key = 'act' + p + ' ' + n + ' ' + c + (back ? ' back' : ''); let i = Math.floor(r), k = Math.min(1, (r - i) / .999); const was = (i >= 1e5 || (i >= l && !e.loop)) && shown.find(a => a.N.sure && a.N.name === n && a.N.side === side);
+      const back = s['actN' + p] < 0, c = Math.floor(q / 1e6), r = q - c * 1e6, key = 'act' + p + ' ' + n + ' ' + c + (back ? ' back' : ''); let i = Math.floor(r), k = Math.min(1, (r - i) / .999); const was = (i >= 1e5 || (i >= l && !e.loop && !e.keep)) && shown.find(a => a.N.sure && a.N.name === n && a.N.side === side);
       if (was) { S.push(was.N); continue; }   // (between one play and the next, on a screen that runs from one number to the other: no such moment ever was, and it waits where it is)
-      if (i >= l) { if (e.loop && i < 1e5) i %= l; else { i = l - 1; k = 1; } } if (back) { i = l - 1 - i; k = 1 - k; } name(key, e, n, B[i][0], k, side, true);
+      const goes = (e.loop || e.keep) && i < 1e5, lap = goes ? Math.floor(i / l) : 0; if (i >= l) { if (goes) i %= l; else { i = l - 1; k = 1; } } if (back) { i = l - 1 - i; k = 1 - k; } name(key, e, n, B[i][0], k, side, true, lap);
     }
     for (const k in s) { const w = s[k] ? ACTIONS[k] : null; if (w && w.word && w.pose && entryOk(k, w)) {
       let v = s[k], u, side = w.side < 0 ? -1 : 1;
@@ -6950,7 +6994,7 @@ Object.assign(Humanoid.prototype, {
       if (A.done) { const i = this._acts.indexOf(A); if (i >= 0) this._acts.splice(i, 1); this.action = this._acts[this._acts.length - 1] || null; continue; }
       if (A.spec.contacts) { if (!S.copy) { s = Object.assign({}, s); S.copy = true; } Object.assign(s, A._holds()); }
       const on = X.some(N => over(N, M, r)); for (let i = X.length; i-- > 0;) if (meets(X[i].keys, M) && !over(X[i], M, r)) X.splice(i, 1);   // (it outranks those: they go on beneath, unseen; a pose it lies over stays)
-      X.push({ key: A, e: A.spec, name: A.name, beat: A.beat, u: A._bu, all: A.o.reverse ? 1 - A.u : A.u, side: A.side, fade: A.o.fade, out: A.o.out, keys: M, rank: r, over: on });
+      X.push({ key: A, e: A.spec, name: A.name, beat: A.beat, u: A._bu, all: A.o.reverse ? 1 - A.u : A.u, side: A.side, fade: A.o.fade, out: A.o.out, thing: A.o.thing, lap: A._loop ? A._laps(A.t) : 0, keys: M, rank: r, over: on });
     }
     this._slX = X; this._slN = S; return s;   // (_slN: all that the state names, shown or not: its events, section 11l)
   },
@@ -6958,14 +7002,15 @@ Object.assign(Humanoid.prototype, {
   // each rising. hung: what the cape and the hair hang from, taken along. Returns the joints without them, or null when there is nothing on
   _slot(dt, hung) {
     const X = this._slX, L = this._slL || (this._slL = []), F = this._slF || (this._slF = []), was = this._slP;   // (L: what is on: { key, N: its moment, w: how far in, d, t: the turns left to it and to each limb, from: what was letting go where it began, whole under it till it is in, so the body's own never shows between the two }; F: the pictures letting go; was: the last step's)
+    for (const N of X) { N.legs = N.e.whole && HOOKS.legs ? HOOKS.legs(this, this._slSt, N.e, N.over) : 0; N.show = N.legs > 0 ? null : N.keys; }   // (show: the joints it is laid on. A gesture of the whole body has a mask, so that it goes over a seat; with every joint its own where it lies over nothing, and the legs left to the walk: section 11f)
     for (const a of L.slice()) {   // what was on gives way: its last picture stands still and lets go over its own out
       const N = X.find(n => n.key === a.key); if (N && !N.cut && !(typeof N.key === 'string' && !N.sure && !N.e.loop && a.all !== null && Math.abs(N.all - a.all) > .35)) continue;   // (a leap in a moment given by hand: the same one, begun again)
       L.splice(L.indexOf(a), 1); const n = a.N; if (!was) continue;
-      for (const f of F.slice()) if (!n.keys || (f.keys && f.keys.every(k => n.keys.includes(k)))) F.splice(F.indexOf(f), 1);   // (it holds all that was seen of those whose joints it covers)
-      F.push(Object.assign({}, was, { keys: n.keys, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out }));
+      for (const f of F.slice()) if (!n.show || (f.keys && f.keys.every(k => n.show.includes(k)))) F.splice(F.indexOf(f), 1);   // (it holds all that was seen of those whose joints it covers)
+      F.push(Object.assign({}, was, { keys: n.show, arc: !!n.e.whole, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out }));
     }
-    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.keys : F.flatMap(f => f.keys).filter(k => !N.keys || N.keys.includes(k)) }) : null }); a.N = N; a.all = N.all;
-      if (a.over !== undefined && a.over !== !!N.over && was) { a.w = 0; a.slow = .18; a.from = Object.assign({}, was, { keys: N.keys }); }   // (what it lay over came or went, a seat sat on or left: it eases from where it was shown, at a seat's pace)
+    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.show)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.show : F.flatMap(f => f.keys).filter(k => !N.show || N.show.includes(k)) }) : null }); if (a.N && a.N.beat !== N.beat) a.left = a.N.beat; a.N = N; a.all = N.all;   // (left: the beat it was in before this one)
+      if (a.over !== undefined && a.over !== !!N.over && was) { a.w = 0; a.slow = .18; a.from = Object.assign({}, was, { keys: N.show }); }   // (what it lay over came or went, a seat sat on or left: it eases from where it was shown, at a seat's pace)
       a.over = !!N.over; }
     this._slK = 0; if (!L.length && !F.length) { this._slP = null; return null; }
     const bare = copyJ(this.J), spin = this.spin; let k = 0; this._slS = spin; this._slD = this.downW || 0; this._slAll = {};   // (_slAll: how far each joint is moved, for the limbs' lengths)
@@ -6973,8 +7018,8 @@ Object.assign(Humanoid.prototype, {
     const lay = (a, base) => {   // (an entry posed and laid: from the body's own joints, or, over a pose that lies under, from the joints as that has left them: base, N.over)
       const N = a.N, w = easeW(a.w), J = this.J, sp = this.spin, tl = this.mocapTilt, d = this.downW, fn = typeof N.e.pose === 'string' ? (Humanoid.poses || {})[N.e.pose] : N.e.pose;
       if (fn) {
-        this.J = copyJ(N.over ? base || J : bare); this.spin = N.over ? sp : spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side, s: this._slSt });
-        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.keys, d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
+        this.J = copyJ(N.over ? base || J : bare); this.spin = N.over ? sp : spin; this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side, lap: N.lap || 0, over: !!N.over, left: a.left, legs: N.legs, s: this._slSt });
+        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.show, arc: !!N.e.whole, d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
       }
       k = Math.max(k, w);
     };
@@ -6998,7 +7043,7 @@ Object.assign(Humanoid.prototype, {
     for (const k of P.keys || Object.keys(P.J)) { const q = P.J[k], j = J[k]; if (q && q.slice) { B[k] = q; J[k] = !j || w >= 1 ? q.slice() : k === 'bladeDir' ? V3.norm(V3.lerp(j, q, w)) : V3.lerp(j, q, w); } }
     if (A) {   // (each limb as it goes, section 11c's blendLimb. round: two hands that are near each other at both ends hold one thing, and go straight)
       let T = null; const apart = Q => V3.len(V3.sub(Q.handL, Q.handR)), round = (all || (P.keys.includes('handL') && P.keys.includes('handR'))) && A.handL && A.handR && B.handL && B.handR ? clamp(Math.max(apart(A), apart(B)) / 4 - 1, 0, 1) : 1;
-      for (const l of LIMBS) if ((all || (P.keys.includes(l[1]) && P.keys.includes(l[2]))) && l.slice(0, 3).every(k => A[k] && B[k])) { T = T || [trunkOf(A), trunkOf(B), trunkOf(J)]; const t = P.t || (P.t = {}); t[l[2]] = blendLimb(l, this.o, A, B, J, w, ...T, round, l[6] || P.out !== undefined || w > .2 ? t[l[2]] : undefined); }   // (a leg may choose its way round anew while a pose is hardly in; P.out: one that lets go)
+      for (const l of LIMBS) if ((all || (P.keys.includes(l[1]) && P.keys.includes(l[2]))) && l.slice(0, 3).every(k => A[k] && B[k])) { if (P.arc && l[6]) { armLay(l, this.o, A, B, J, w); continue; } T = T || [trunkOf(A), trunkOf(B), trunkOf(J)]; const t = P.t || (P.t = {}); t[l[2]] = blendLimb(l, this.o, A, B, J, w, ...T, round, l[6] || P.out !== undefined || w > .2 ? t[l[2]] : undefined); }   // (a leg may choose its way round anew while a pose is hardly in; P.out: one that lets go)
     }
     for (const k of P.keys || Object.keys(P.J)) this._slAll[k] = Math.max(this._slAll[k] || 0, w); if (!all) return;
     let d = P.spin === this.spin ? 0 : angDiff(this.spin, P.spin); if (P.d !== undefined && Math.abs(d - P.d) > Math.PI) d += d < P.d ? TAU : -TAU;
@@ -7588,12 +7633,16 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
 /* ---- 11p ends ---- */
 
 /* =============================================================================
- * 11f. GESTURES  what a figure says with its hands and its head: a point, a shrug, a "no", both hands up. Each is an action
- *    in place (section 11c), and each is a table of where the hands go and how the head turns, with no code of its own:
+ * 11f. GESTURES  what a figure says with its hands and its head: a point, a shrug, a "no", both hands up; and with all of
+ *    itself: a leap for joy, a knee to the ground, a seat on the bare floor, a dance. Each is an action in place (section
+ *    11c), and each is a table of poses, with no code of its own:
  *      hero.play('shrug')       on a body: it walks on under it, and every screen that has its state sees it
  *      rig.play('no')           on a figure alone, only to be seen
  *      hero.play('handsUp')     stays up until it is let go: hero.does('handsUp').cancel()
+ *      hero.play('sitDown')     goes on until it is let go: hero.does('sitDown').finish() gets it up again, its own way
  *      hero.play('point')       it points where it looks: rig.update(dt, hero.rigState({ lookAt: door })) (section 11b)
+ *      act = new E.Action('joy', { body: npc })     on any { x, y, z } that is no Mover: each step
+ *                               if (act.update(dt)) rig.update(dt, act.rigState({ facing: npc.facing }))
  *    THE ENGINE'S (rank 'gesture': any work, move or hit takes their place)
  *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
  *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
@@ -7609,10 +7658,40 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      bow       the chest and the head bowed forward, the side's hand to his chest, held a moment, and up: a greeting, thanks
  *      listen    an ear to a door: the chest leant in, the head turned away from the side's hand so that ear is to the door, the side's hand flat
  *                on it at the chest. It stays until the stick or a jump lets go (rank 'work': a gesture gives way to it)
+ *    FEELINGS AND SIGNS, of the whole body (their beats, in seconds; the state's pose: 'cheer' is as it was)
+ *      joy        .84   squat .17, leap .17, fall .16, land .12, rise .22: a squat, then off the floor with both arms over the head
+ *      pump      1.09   wind .17, punch .13, pull .15, again .12, held .28, down .24: a fist up over the head, pulled down, and up again
+ *      laugh     2.45   back .25, ha .9, fold .3, hee .7, up .3: leant back, both hands on the belly; then folded over, a hand on the knee
+ *      grief     2.6    sink .5, sob 1.6, up .5: bowed, the face in both hands, the shoulders going
+ *      despair   3.1    reel .3, drop .3, rock 2, up .5: both hands to the head, down on both knees, rocking there
+ *      anger     1.53   raise .18, slam .12, held .14, again .17, down .12, glare .5, ease .3: both fists slammed down with a stamp, twice
+ *      help      2.37   up .2, out .24, cross .24 (four times over), down .25: both arms crossed and flung wide overhead, with a hop: over here!
+ *      applaud   2.29   up .22, open .14, clap .12 (seven times over), down .25: clapping over the head. Its cue: claps, as the hands meet
+ *      kneeSlide 1.26   drop .16, slide .7, rise .4: out of a run onto both knees, leant back, the arms flung wide. A Mover slides to its stand
+ *                       under it (some 30 units out of a run); a game's own body slows itself
+ *      salute    1.25   up .18, held .75, cut .12, down .2: the side's hand to the brow, the feet together, and cut away
+ *      toast     1.85   raise .3, held .45, drink .3, swig .5, lower .3: a step, a mug raised in the side's hand, and drunk from
+ *      aloft     1.54   up .34, held .9, down .3: a find held up to be looked at, the head tipped to it; in the left hand (the right: { side: 1 }).
+ *                       The thing: { thing: 'gem' } or another of E.Humanoid.things (section 29), or the game's own, drawn at rig.hand('L')
+ *    Longer: { loop: true } goes round in its middle (laugh all but the rising, grief sob, despair rock, help and applaud their pairs, aloft held) till
+ *    finish(). These go on so by themselves:
+ *      sitDown   cross .24, sink .32, [sat 1.2], lean .24, rise .42: down on the bare ground, the legs crossed, and up again. What has a mask and a lower
+ *                rank is played over it, by that body as over a chair (section 19z): it drinks there, eats, talks, points and laughs (rank 'move')
+ *      pray      knee .3, both .28, [still 1.5], up .3, stand .35: down on one knee, on both, the hands together and the head bowed
+ *      wait      fold .32, [stand 2.2, look 1.5], drop .28: the arms folded, a foot that taps, a look to one side; the other side the next time round
+ *      attend    settle .35, [hear 1.5, nod .8], ease .3: listening to somebody: the hands behind the back, the weight on one leg, a nod
+ *      warm      near .32, [hold 1.5, rub .9], back .3: the hands held out low to a fire, and rubbed
+ *      talk      [tell .28, round .5, weigh .3, both 1.1, big .28, wide .55, insist .3, chop .9, rest .3], ease .15: talking with the hands, larger than
+ *                life: told, with a sweep of one arm; one thing weighed against another; how big it was; and driven home with the edge of a hand. Then the
+ *                same by the other hand. Where it stands says with which of the four it begins, so two who talk do not go through them together
+ *    What stands still for them: a Mover under sitDown, pray, despair and kneeSlide; grief keeps half its speed; the others it walks on under. What lets them go by
+ *    itself: the stick or a jump (sitDown, pray, despair, warm; kneeSlide a jump), a hit, a blow that wants the hand, whatever outranks them.
+ *    A weapon is waved by joy, pump, anger, help and kneeSlide, and is at the hip while the others have the hands.
  *    ONE OF YOUR OWN
- *      E.gesture('salute', { beats: [['up', .2], ['held', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [.8, .6, .4] }, held: 'up' } });
+ *      E.gesture('shade', { beats: [['up', .2], ['held', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [.8, .6, .4] }, held: 'up' } });
+ *      E.gesture('stamp', { beats: [['lift', .15], ['down', .08], ['held', .3]], poses: { lift: { footR: [.1, .05, .3], hands: 'hip' }, down: { hips: [0, 0, -.08], hands: 'hip', face: 'angry', ease: 'inQuad' }, held: 'down' } });
  *    E.gesture(name, table) keeps the table in E.GESTURES and writes its action to E.ACTIONS: play it by its name. A TABLE
- *    is an entry of E.ACTIONS without a pose (beats, mask, side, stay, loop, until, walk, fade, out, on; its rank is
+ *    is an entry of E.ACTIONS without a pose (beats, mask, side, stay, loop, keep, cues, time, until, walk, fade, out, thing, on; its rank is
  *    'gesture' unless it says), and
  *      poses    { beat: pose }: the pose it has come to as that beat ends, eased there through the beat from the pose of
  *               the beat before. A beat with none goes back to the body's own, which is also where it begins. A beat's
@@ -7636,11 +7715,34 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *                head radii (the mouth is [.9, 0, -.45]), and they turn as the head is turned: a hand at the mouth stays
  *                at the mouth as the head tips back. For a flask, a bite, a hand over the eyes or at an ear, a salute:
  *                what has to meet the face on a build of any shape. A hand out of the arm's reach goes as far as it can
+ *    THE WHOLE BODY  a table any of whose poses has one of these is of the whole body (it takes no mask and no aim). What its poses name they move, and a
+ *    foot nobody names stays planted where it stands: the hips come down as far as it takes. Lengths for the legs are leg lengths (thigh and shin)
+ *      hips      [ahead, right, up] from where they are: [0, 0, -.2] is a squat, [0, .15, 0] the weight on the right leg
+ *      feet, footL, footR    [ahead, out, up] from where each stands. One that is put down elsewhere is lifted on its way, one after the other
+ *      knees, kneeL, kneeR   the way a knee points, a direction (ahead, and a little out)
+ *      bend      [ahead, to its right, round to its right], radians: the trunk bent from the hips, its head nearer upright. The hands named in that pose go
+ *                with it: ahead is ahead of the chest
+ *      hop       off the floor by that much: up as a thrown body goes, and down again on its way to a beat without one
+ *      turn      radians, + to its right: the whole body turned. One that goes round ends its round at whole turns ({ turn: 2 * Math.PI })
+ *      kneel     'L', 'R' or 'both': on that knee, or on both (hips shifts it there, ahead and to a side)
+ *      sit       true: on the ground, the legs crossed before it
+ *      hand      (each of them) also a word: 'hip', 'knee', 'belly', 'heart', 'back', 'elbow' (the other one: the arms folded), 'floor', 'palms' (together before the chest), 'over' (together over
+ *                the head), 'head', 'face', 'brow', 'ear', 'mouth';
+ *                or [word, ahead, out, up], that far off it. The hand meets it on every build, and an elbow left out goes the way that is good there
+ *      blade     the way a weapon in the hand points, a direction; left out it goes with the back
+ *      face      an expression (rig.expr: 'smile', 'shout', 'angry', 'wince'), where nobody has given it another
+ *      ease      how the beat gets there: a name of E.ease ('inQuad' for what comes down hard, 'outQuad' for what is flung); left out: soft at both ends
+ *    A hand goes from pose to pose in an arc about its shoulder. sway takes hips, bend, turn, hop and feet too (a foot's up, and a hop: up and down again at each
+ *    swing, never into the ground); times .5 is one swing out and back, for a beat that comes round (a breath, a step to the music). Of the table:
+ *      turnabout true: every other round is the other way round, the left hand for the right: the two sides of a dance step, written once
+ *      legs      true: it has the legs at any speed (and takes a heavier body longer: section 11m). Left out, the legs are the walk's as soon as it goes faster than 12 a second (by its size), runs, crouches, kneels, sits or
+ *                hangs: joy in the middle of a run is both arms flung up. They come and go in .13 s. Over a seat and over sitDown only the upper half is laid
+ *    TO THE MUSIC  time: 'beat' has a table's beats last beats of music (section 11c): the dances are such tables (section 29).
  *    Every length is the figure's own, so one table fits every build and size, and a table is plain data: a game may keep
  *    its gestures in a file and hand each to E.gesture.
  * ============================================================================= */
-/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, the greetings wave, nod, beckon and bow, and a game's own. Each is played as the
- *  action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
+/** E.GESTURES: the gestures' tables by name (section 11f): point, shrug, no, handsUp, the greetings wave, nod, beckon and bow, joy, grief, anger and the other feelings and signs, the dances and the
+ *  music (section 29), and a game's own. Each is played as the action of its name (hero.play('shrug'), rig.play('no')); E.gesture(name, table) adds or changes one */
 const GESTURES = {};
 E.GESTURES = GESTURES;
 const GEST_POSE = ['hand', 'elbow', 'handL', 'handR', 'elbowL', 'elbowR', 'hands', 'elbows', 'aim', 'shrug', 'lean', 'head', 'fromHead'], GEST_SWAY = ['times', 'hand', 'handL', 'handR', 'hands', 'shrug', 'lean', 'head'];
@@ -7666,12 +7768,14 @@ function gestLay(J, rig, P, side, S, s, mir) {
     J['elbow' + n] = mid; J['hand' + n] = end;
   }
 }
+// the places in a table's beats of the first and the last it goes round in (keep: section 11c), or null
+const keepAt = T => { if (!T.keep) return null; const i = [].concat(T.keep).map(n => T.beats.findIndex(b => b[0] === n)); return [i[0], i[i.length - 1]]; };
 // the pose of a table's action (E.ACTIONS: section 11c): this moment's, between the pose of the beat before and this beat's
 const gestPose = T => {
-  const own = p => !!p && typeof p === 'object' && !!(p.hand || p.elbow), sided = Object.values(T.poses || {}).some(own) || Object.values(T.sway || {}).some(own);   // (a table of the side's own arm: played with the left hand it is mirrored whole)
+  const own = p => !!p && typeof p === 'object' && !!(p.hand || p.elbow), sided = Object.values(T.poses || {}).some(own) || Object.values(T.sway || {}).some(own), K = keepAt(T);   // (a table of the side's own arm: played with the left hand it is mirrored whole)
   return (J, w, rig, A) => {
   const B = T.beats, mir = sided && A.side < 0, i = Math.max(0, B.findIndex(b => b[0] === A.beat)), S = (T.sway || {})[B[i][0]] || null, s = S ? Math.sin(A.u * TAU * (S.times || 1)) : 0;
-  const to = gestAt(T, B[i][0]) || (S ? {} : null), from = i > 0 ? gestAt(T, B[i - 1][0]) : T.loop ? gestAt(T, B[B.length - 1][0]) : null, e = from === to ? 1 : ease.inOut(A.u);
+  const to = gestAt(T, B[i][0]) || (S ? {} : null), from = K && A.lap > 0 && i === K[0] ? gestAt(T, B[K[1]][0]) : i > 0 ? gestAt(T, B[i - 1][0]) : T.loop ? gestAt(T, B[B.length - 1][0]) : null, e = from === to ? 1 : ease.inOut(A.u);
   if (!from && !to) return;
   const a = from && e < 1 ? copyJ(J) : null, b = to ? copyJ(J) : null;
   if (a) gestLay(a, rig, from, A.side, null, 0, mir);
@@ -7682,24 +7786,141 @@ const gestPose = T => {
   };
 };
 // a gesture's head goes to the head turn (section 11b) in place of the state's lookAt, on the step its pose was laid in
-{ const turn = HOOKS.head; if (turn) HOOKS.head = function (dt, s) { const h = this._gsH; this._gsH = null; turn.call(this, dt, h ? Object.assign({}, s, { lookAt: { yaw: h[0], pitch: h[1] } }) : s); }; }
+{ const turn = HOOKS.head; if (turn) HOOKS.head = function (dt, s) { if (this._held || this._gsS > 0 || s.heldR || s.heldL || (this._slL && this._slL.length)) heldStep(this, dt, s); const h = this._gsH; this._gsH = null; turn.call(this, dt, h ? Object.assign({}, s, { lookAt: { yaw: h[0], pitch: h[1] } }) : s); }; }
+/* ---- THE WHOLE BODY: a table whose poses name the hips, the legs or the trunk's bend */
+// what makes a table one of the whole body, what may sway of it, and what else such a pose may say
+const GEST_WHOLE = ['hips', 'bend', 'hop', 'turn', 'kneel', 'sit', 'feet', 'footL', 'footR', 'knees', 'kneeL', 'kneeR'], GEST_MORE = ['blade', 'face', 'ease'], NONE3 = [0, 0, 0];
+// where a word puts a hand (the d side's; K: the joints as they are, their legs too; B: the trunk's bend; hd: a place from the head's middle, in its radii, turned as it is), and the way its elbow goes
+const HAND_AT = {
+  hip: (K, o, d, B) => [V3.add(d < 0 ? K.hipL : K.hipR, B([-.2, d * 1.6, 1.3])), [-.55, 1, -.05]],
+  knee: (K, o, d) => [V3.add(d < 0 ? K.kneeL : K.kneeR, [.3, 0, 1]), [-.3, 1, -.4]],
+  belly: (K, o, d, B) => [V3.add(K.hipC, B([o.torsoW * .5 + 1.5, d * .7, o.torso * .36])), [-.4, 1, -.3]],
+  heart: (K, o, d, B) => [V3.add(K.shC, B([o.torsoW * .5 + 1.3, d * .3, -o.torso * .28])), [-.3, 1, -.7]],
+  palms: (K, o, d, B) => [V3.add(K.shC, B([o.torsoW * .5 + 3, d * .45, -o.torso * .12])), [-.2, .6, -1]],
+  over: (K, o, d, B) => [V3.add(K.shC, B([.4, d * .35, Math.sqrt(Math.max(1, Math.pow((o.armUpper + o.armLower) * .965, 2) - o.shoulderHalf * o.shoulderHalf))])), [0, 1, 0]],
+  back: (K, o, d, B) => [V3.add(K.hipC, B([-o.torsoW * .5 - 1.5, d * .3, o.torso * .22])), [-.8, 1, .1]],
+  elbow: (K, o, d, B) => [V3.add(K.shC, B([2.7, -d * 2.5, -o.armUpper * .82])), [.1, 1, -.5]],
+  floor: (K, o, d) => [[K.hipC[0] - .6, K.hipC[1] + d * (o.shoulderHalf + 2.2), .4], [-.7, 1, .4]],
+  head: (K, o, d, B, hd) => [hd([.12, d * .72, .82]), [.15, 1, .25]],
+  face: (K, o, d, B, hd) => [hd([1.12, d * .42, -.12]), [.1, .9, -.9]],
+  brow: (K, o, d, B, hd) => [hd([.92, d * .52, .34]), [.05, 1, .12]],
+  ear: (K, o, d, B, hd) => [hd([.2, d * 1.2, .05]), [-.1, 1, -.5]],
+  mouth: (K, o, d, B, hd) => [hd([1.2, d * .14, -.5]), [0, 1, -.5]]
+};
+// a trunk bent by b ([ahead, to its right, its shoulders round], radians): a function that turns what is told from the hips or the shoulders
+const bentBy = b => { const [a, c, t] = b, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(c), sb = Math.sin(c), ct = Math.cos(t), st = Math.sin(t); return p => { const f = p[0] * ct - p[1] * st, r = p[0] * st + p[1] * ct, z = p[2] * ca - f * sa; return [f * ca + p[2] * sa, r * cb + z * sb, z * cb - r * sb]; }; };
+// a pose's own word for a limb: k 'hand', 'elbow', 'foot', 'knee', i 0 the left, 1 the right, as it is written or, mir, the other way round; [ahead, aside, up] with aside to the figure's right, or a word, or undefined
+const saysOf = (P, k, i, mir) => { const n = (i === 1) !== mir ? 'R' : 'L', v = P[k + n] || P[k + 's'] || (k === 'foot' ? P.feet : n === 'R' ? P[k] : undefined); return v; };
+// where a pose (null: the body's own) has the hips (h), the feet (f), the ways the knees bend (k), the bend (b), the hop (z) and the turn (t), in the figure's own units, from this step's joints. down: a knee or its seat is on the ground
+const standOf = (P, J, o, mir) => {
+  const G = o.legUpper + o.legLower, U = o.legUpper, m = mir ? -1 : 1, own = (i, q, e, p) => { const n = V3.norm(V3.sub(J[e], J[p])), v = V3.sub(J[q], J[p]), off = V3.sub(v, V3.mul(n, V3.dot(v, n))); return V3.len(off) > .2 ? V3.norm(off) : [1, i ? .15 : -.15, .1]; };
+  const S = { h: J.hipC, f: [J.footL, J.footR], k: [own(0, 'kneeL', 'footL', 'hipL'), own(1, 'kneeR', 'footR', 'hipR')], b: NONE3, z: 0, t: 0, down: 0 }; if (!P) return S;
+  const q = P.hips || NONE3, b = P.bend || NONE3, h = S.h = [J.hipC[0] + (+q[0] || 0) * G, J.hipC[1] + (+q[1] || 0) * G * m, J.hipC[2] + (+q[2] || 0) * G]; S.b = [+b[0] || 0, (+b[1] || 0) * m, (+b[2] || 0) * m]; S.z = (+P.hop || 0) * G; S.t = (+P.turn || 0) * m;
+  S.f = [0, 1].map(i => { const v = saysOf(P, 'foot', i, mir), f = J[i ? 'footR' : 'footL']; return v ? [f[0] + (+v[0] || 0) * G, f[1] + (+v[1] || 0) * G * (i ? 1 : -1), Math.max(0, f[2] + (+v[2] || 0) * G)] : f; });
+  S.k = [0, 1].map(i => { const v = saysOf(P, 'knee', i, mir); return v ? V3.norm([v[0], v[1] * (i ? 1 : -1), v[2]]) : S.f[i] === J[i ? 'footR' : 'footL'] && !P.hips ? S.k[i] : V3.norm([1, i ? .15 : -.15, .1]); });
+  if (P.kneel) {   // (the knees that are down stand on the ground, their shins laid back along it, and the thigh says how high the hips are; the other foot is flat ahead)
+    const both = P.kneel === 'both', low = .9, on = i => both || (P.kneel === 'R') === ((i === 1) !== mir), kx = both ? .1 * G : -.06 * G, ky = i => (o.hipHalf + .6) * (i ? 1 : -1); h[0] = kx + (+q[0] || 0) * G; h[1] = (+q[1] || 0) * G * m; let z = 99; S.down = 1;
+    for (const i of [0, 1]) if (on(i)) { const x = kx - h[0], y = ky(i) - h[1] - o.hipHalf * (i ? 1 : -1); z = Math.min(z, low + Math.sqrt(Math.max(1, U * U - x * x - y * y))); S.f[i] = [kx - o.legLower * .96, ky(i), .7]; S.k[i] = V3.norm([1, 0, -1.2]); } else { S.f[i] = [.34 * G, ky(i) * 1.1, 0]; S.k[i] = V3.norm([.8, i ? .3 : -.3, 1]); }
+    h[2] = z;
+  }
+  if (P.sit) { h[0] = -.16 * G + (+q[0] || 0) * G; h[1] = (+q[1] || 0) * G * m; h[2] = 1.7; S.down = 1; S.f = [0, 1].map(i => { const d = (i === 1) !== mir ? 1 : -1; return [(d < 0 ? .25 : .17) * G, -.09 * G * (i ? 1 : -1), .7]; }); S.k = [0, 1].map(i => V3.norm([.35, i ? 1 : -1, .42])); }   // (on the ground, its legs crossed before it, the knees out)
+  return S;
+};
+// between two of them: e, how far, eased; u, by the clock. The hop goes as a thrown body does, and a foot that is put down elsewhere is lifted on its way, one after the other
+const standAt = (A, B, u, e) => {
+  if (e >= 1 && u >= 1) return B; const l = (p, q) => V3.lerp(p, q, e), air = A.z > 0 || B.z > 0, far = [0, 1].map(i => Math.hypot(B.f[i][0] - A.f[i][0], B.f[i][1] - A.f[i][1])), step = far.map((d, i) => !air && d > .5 && A.f[i][2] < 1.2 && B.f[i][2] < 1.2), two = step[0] && step[1], first = far[1] > far[0] + .2 ? 1 : 0;
+  const f = [0, 1].map(i => { if (!step[i]) return l(A.f[i], B.f[i]); const w = two ? clamp((u - (i === first ? 0 : .48)) / .52, 0, 1) : clamp(u / .85, 0, 1), p = V3.lerp(A.f[i], B.f[i], ease.inOut(w)); return [p[0], p[1], p[2] + Math.min(2.4, .5 + .35 * far[i]) * Math.sin(Math.PI * w)]; });
+  return { h: l(A.h, B.h), f, k: [0, 1].map(i => l(A.k[i], B.k[i])), b: l(A.b, B.b), z: A.z === B.z ? A.z : B.z > A.z ? lerp(A.z, B.z, 1 - (1 - u) * (1 - u)) : lerp(A.z, B.z, u * u), t: lerp(A.t, B.t, e), down: lerp(A.down, B.down, e) };
+};
+// an arm on its way from one place to another ([where the hand is, the way its elbow goes] each), sh its shoulder, d its side: the hand swings round the shoulder in an arc, out past its own side where the two lie opposite, and the elbow turns about the arm, by the way it is made for
+const armWay = (A, B, sh, e, d) => {
+  const a = V3.sub(A[0], sh), b = V3.sub(B[0], sh), la = V3.len(a), lb = V3.len(b), na = V3.norm(a), nb = V3.norm(b), sum = V3.add(na, nb), m = V3.norm(V3.add(sum, V3.mul([.35, d, 0], .5 * (1 - V3.dot(na, nb))))), q = V3.sub(V3.mul(m, 2), V3.mul(sum, .5));
+  const n = V3.norm([0, 1, 2].map(i => (1 - e) * (1 - e) * na[i] + 2 * e * (1 - e) * q[i] + e * e * nb[i])), off = (v, u) => V3.sub(v, V3.mul(u, V3.dot(v, u))), x = V3.norm(off([-.4, d, -.8], n)), y = crossOf(n, x);
+  const round = (u, v) => { const k = 1 + V3.dot(u, n), w = k > 1e-3 ? V3.sub(v, V3.mul(V3.add(u, n), V3.dot(v, n) / k)) : v; return Math.atan2(V3.dot(w, y), V3.dot(w, x)); }, va = off(V3.norm(A[1]), na), vb = off(V3.norm(B[1]), nb), ta = round(na, va), t = ta + (round(nb, vb) - ta) * part(V3.len(va), V3.len(vb), e);
+  return [V3.add(sh, V3.mul(n, lerp(la, lb, e))), V3.add(V3.mul(x, Math.cos(t)), V3.mul(y, Math.sin(t)))];
+};
+// an arm of a picture that is laid over the joints by w, or lets go (section 11c's _lay; l: its limb; A, B: the joints it goes from and to): by the same arc
+const armLay = (l, o, A, B, J, w) => {
+  const [p, q, e, up, low, , side] = l, own = Math.min(1, w * 3), long = (a, b, L) => lerp(V3.len(V3.sub(A[b], A[a])), L, own), of = Q => [V3.add(J[p], V3.sub(Q[e], Q[p])), V3.sub(Q[q], Q[p])], [h, pole] = armWay(of(A), of(B), J[p], w, side);
+  [J[q], J[e]] = ik3(J[p], h, long(p, q, o[up]), long(q, e, o[low]), pole);
+};
+// how much of the legs a table has now, 0 to 1: none while the body walks, sits, flies, crouches or has them for a move of its own (legs: true, a table that has them at any speed: a slide on the knees)
+const legsHad = HOOKS.legs = (rig, s, T, over) => {
+  const M = rig._gsLo, on = M && rig.t - M[1] >= 0 && rig.t - M[1] < .1, walks = Math.hypot(s.vx || 0, s.vy || 0) > 12 * (rig.o.size || 1) || !!s.run || !!s.crouch, to = over || s.seat > 0 || feetTaken(s) || s.pose === 'kneel' || s.pose === 'crouch' || (walks && !T.legs) ? 0 : 1;
+  const v = on ? approach(M[0], to, (rig.t - M[1]) / .13) : to; rig._gsLo = [v, rig.t]; return easeW(v);
+};
+// the pose of such a table: the numbers between the pose of the beat before and this beat's, solved once: the hips, the trunk over them, the legs to where the feet stand, the arms from the shoulders
+const wholePose = T => {
+  const B = T.beats, last = B.length - 1, K = keepAt(T);
+  return (J, w, rig, A) => {
+    const o = rig.o, i = Math.max(0, B.findIndex(b => b[0] === A.beat)), S = (T.sway || {})[B[i][0]] || null, sd = A.side < 0, flip = l => sd !== (!!T.turnabout && l % 2 === 1), mir = flip(A.lap), u = A.u;
+    const again = A.lap > 0 && i === (K ? K[0] : 0), left = K && i === K[1] + 1 ? B.findIndex(b => b[0] === A.left) : -1, from = again ? gestAt(T, B[K ? K[1] : last][0]) : i > 0 ? gestAt(T, B[left >= 0 && left < i ? left : i - 1][0]) : null, was = again ? flip(A.lap - 1) : mir, to = gestAt(T, B[i][0]) || (S ? from || {} : null);   // (again: come round; left: what comes after the part it goes round in goes on from the beat it was in, wherever that was: finish)
+    if (!from && !to) return; const ez = to && to.ease && ease[to.ease] ? ease[to.ease] : ease.inOut, e = from === to && was === mir ? 1 : ez(u), swing = S ? Math.sin(u * TAU * (S.times || 1)) : 0, sw = (v, k = swing) => v ? [(+v[0] || 0) * k, (+v[1] || 0) * k, (+v[2] || 0) * k] : NONE3;
+    // the hips, the bend and the feet
+    const lo = A.legs === undefined ? 1 : A.legs, P0 = standOf(from, J, o, was), P1 = standOf(to, J, o, mir), G = o.legUpper + o.legLower, m = mir ? -1 : 1; if (again) P0.t -= TAU * Math.round(P0.t / TAU);   // (come round again: its whole turns are behind it)
+    const Q = standAt(P0, P1, u, e), b = S && S.bend ? V3.add(Q.b, sw([S.bend[0], S.bend[1] * m, S.bend[2] * m])) : Q.b, hop = (Q.z + (S && S.hop ? Math.abs(swing) * S.hop * G : 0)) * lo, h = V3.lerp(J.hipC, S && S.hips ? V3.add(Q.h, sw([S.hips[0] * G, S.hips[1] * G * m, S.hips[2] * G])) : Q.h, lo), bend = bentBy(b), own = { ...J };
+    for (const j of [0, 1]) { const v = S && saysOf(S, 'foot', j, mir), f = J[j ? 'footR' : 'footL'], p = v ? V3.add(Q.f[j], [v[0] * G * swing, v[1] * G * swing * (j ? 1 : -1), Math.abs(swing) * v[2] * G]) : Q.f[j]; Q.f[j] = lo < 1 ? V3.lerp(f, p, lo) : p; }
+    if (!(hop > 0) && !(Q.down > .5)) for (const j of [0, 1]) { const f = Q.f[j], x = f[0] - h[0], y = f[1] - h[1] - (j ? o.hipHalf : -o.hipHalf); if (f[2] < .1 * G) h[2] = Math.min(h[2], f[2] + Math.sqrt(Math.max(1, G * G * .985 - x * x - y * y))); }   // (a foot that stands stays down: the hips come down as far as it takes)
+    const T0 = V3.sub(own.shC, own.hipC), H = J.hipC = [h[0], h[1], h[2] + hop], pel = v => V3.rz(v, b[2] * .3 * lo);
+    for (const j of [0, 1]) { const [p, q, f] = LIMBS[j + 2]; J[p] = V3.add(H, pel(V3.sub(own[p], own.hipC))); if (lo > 0) [J[q], J[f]] = ik3(J[p], [Q.f[j][0], Q.f[j][1], Q.f[j][2] + hop], o.legUpper, o.legLower, lo < 1 ? V3.lerp(standOf(null, own, o, false).k[j], Q.k[j], lo) : Q.k[j]); }
+    // the trunk, shifted and shrugged as any gesture's (lean, shrug), its head nearer upright than its back
+    const mix = k => { const p = from && from[k], q = to && to[k], z = S && S[k]; return typeof (p || q || z) === 'number' ? lerp(+p || 0, +q || 0, e) + (z ? z * swing : 0) : V3.add(V3.lerp(p ? [p[0], (p[1] || 0) * (was ? -1 : 1), p[2] || 0] : NONE3, q ? [q[0], (q[1] || 0) * m, q[2] || 0] : NONE3, e), z ? sw([z[0], (z[1] || 0) * m, z[2] || 0]) : NONE3); };
+    const lean = V3.mul(mix('lean'), o.headR), up = [0, 0, (+mix('shrug') || 0) * o.neck], S0 = J.shC = V3.add(V3.add(H, bend(T0)), lean), hb = bentBy([b[0] * .7, b[1] * .7, b[2]]);
+    for (const k of ['shL', 'shR']) J[k] = V3.add(V3.add(S0, bend(V3.sub(own[k], own.shC))), up); J.head = V3.add(S0, hb(V3.sub(own.head, own.shC)));
+    // the arms: each from where the pose before has it to where this one has it, its own where neither says
+    const L = o.armUpper + o.armLower, hy = rig.headYaw || 0, hc = Math.cos(rig.headPitch || 0), hs = Math.sin(rig.headPitch || 0), hd = p => V3.add(J.head, V3.mul(V3.rz([p[0] * hc - p[2] * hs, p[1], p[0] * hs + p[2] * hc], hy), o.headR));
+    for (const j of [0, 1]) {
+      const [p, q, f] = LIMBS[j], d = j ? 1 : -1, sh = J[p], free = V3.rz(V3.sub(own[f], own[p]), b[2]), el = V3.rz(V3.sub(own[q], own[p]), b[2]), way = V3.norm(free), bent = V3.sub(el, V3.mul(way, V3.dot(el, way)));
+      const at = (P, mir) => {   // ([the hand's place, the way its elbow goes])
+        const v = P && saysOf(P, 'hand', j, mir), e = P && saysOf(P, 'elbow', j, mir), out = q => bend([q[0], q[1] * d, q[2]]); if (!v) return [V3.add(sh, free), e ? out(e) : V3.len(bent) > .1 ? bent : [-1, d * .7, -.2]];
+        if (typeof v === 'string' || typeof v[0] === 'string') { const n = typeof v === 'string' ? v : v[0], r = HAND_AT[n](J, o, d, bend, hd); return [typeof v === 'string' ? r[0] : V3.add(r[0], V3.mul(out([v[1], v[2], v[3]]), L)), e ? out(e) : [r[1][0], r[1][1] * d, r[1][2]]]; }
+        return [P.fromHead ? hd([v[0], v[1] * d, v[2]]) : V3.add(sh, V3.mul(out(v), L)), out(e || [-.4, 1, -.8])];
+      }, z = S && saysOf(S, 'hand', j, mir), c = e === 1 ? at(to, mir) : armWay(at(from, was), at(to, mir), sh, e, d); if (z) c[0] = V3.add(c[0], V3.mul(bend([z[0] * swing, z[1] * swing * d, z[2] * swing]), L)); c[0][2] = Math.max(.3, c[0][2]);
+      [J[q], J[f]] = ik3(sh, c[0], o.armUpper, o.armLower, c[1]);
+    }
+    if (J.bladeDir) { const bl = P => P && P.blade ? V3.norm(bend([P.blade[0], P.blade[1], P.blade[2]])) : bend(own.bladeDir); J.bladeDir = V3.norm(V3.lerp(from ? bl(from) : own.bladeDir, to ? bl(to) : own.bladeDir, e)); }
+    rig.spin += (Q.t + (S && S.turn ? S.turn * swing * m : 0)) * lo; const face = (e > .35 ? to : from) || {}; if (face.face) rig.expr = rig.expr || face.face;
+    const hh = to && to.head, hz = S && S.head; if (hh || hz) rig._gsH = [m * ((hh ? +hh[0] || 0 : 0) + (hz ? (+hz[0] || 0) * swing : 0)), (hh ? +hh[1] || 0 : 0) + (hz ? (+hz[1] || 0) * swing : 0)];
+  };
+};
+// what its hands hold as it is drawn (_held: [{ id, side, k: 0 to 1, how far in it is, m: the moment of the action whose thing it is }], null for nothing): the state's heldR and heldL, and an action's own thing (its entry's thing, on its side) while it shows; and
+// a weapon at the hip (_gsS) for as long as a hand that has it wants to be empty (stow), or holds one of those
+const heldStep = (rig, dt, s) => {
+  const T = Humanoid.things || {}, now = [], quick = dt > 0 && dt < .1 ? dt : 1, want = (id, side, m) => { if (!T[id]) Humanoid.things && warn('thing:' + id, 'a figure is told to hold "' + id + '", which is none of E.Humanoid.things: ' + Object.keys(T).join(', ')); else if (!now.some(h => h.id === id && h.side === side)) now.push({ id, side, m }); }; let stow = 0;
+  for (const a of rig._slL || []) { const N = a.N, e = N.e, sd = N.side < 0 ? -1 : 1, th = e.thing || N.thing; if (th) want((sd > 0 ? s.heldR : s.heldL) || N.thing || th, sd, N); if (e.stow === true || (e.stow === 'side' && sd > 0) || (th && (sd > 0 || (T[th] || {}).both))) stow = 1; }   // (what the play or the state has him hold wins over the table's own)
+  if (s.heldR) { want(s.heldR, 1, null); stow = 1; } if (s.heldL) want(s.heldL, -1, null);
+  const L = (rig._held || []).filter(h => h.k > 0 && !now.some(n => n.id === h.id && n.side === h.side)).map(h => Object.assign(h, { k: approach(h.k, 0, quick * 9), m: null })).filter(h => h.k > 0);
+  for (const n of now) { const h = (rig._held || []).find(h => h.id === n.id && h.side === n.side); n.k = approach(h ? h.k : n.m ? 0 : 1, 1, quick * 7); L.push(n); }
+  rig._held = L.length ? L : null; rig._gsS = approach(rig._gsS || 0, stow, quick * (stow ? 9 : 7)); if (rig._gsS > 0) rig._sheW = Math.max(rig._sheW || 0, easeW(rig._gsS));
+};
+// beats that are the music's (time: 'beat'): how many of them go by in this step, for a table p beats into its way. A song's own (its place is game time: section 20), and where it is out of step with it no more than six
+// tenths faster or slower till it is in; with none playing, its own tempo (bpm). One that goes round from its start comes in (first) at the place of its round the music is at, so all who play it are at the same one, from beats on;
+// one that begins with something of its own, or is over at its end, is in step with the beat alone
+HOOKS.inStep = (p, e, o, dt, first, B) => {
+  const A = o.audio || (E.current && E.current.audio), M = A ? A.pos : null, sp = o.speed || 1, K = e.loop ? keepOf(e, B) : null, whole = !!e.loop && !K, more = +o.begin || 0; if (!M || !M.playing) return (first && whole ? more : 0) + dt * (+o.bpm || e.bpm || 120) / 60 * sp;
+  const go = dt * M.bpm / 60 * sp, L = whole ? wayOf(e) * (e.turnabout ? 2 : 1) : 1; let off = (M.beat + (whole ? more : 0)) * sp - (p - (K ? K[0] : 0)) - go; if (first && whole) return (((go + off) % L) + L) % L;
+  off -= L * Math.round(off / L); return go + clamp(off, -.6 * go, .6 * go);
+};
 /** E.gesture(name, table): a gesture of a game's own, or one of the engine's changed (section 11f). The table is kept in
  *  E.GESTURES and its action written to E.ACTIONS, to be played as any: hero.play(name), rig.play(name). table: { beats,
- *  mask, side, stay, loop, until, walk, fade, out, rank, on, poses: { beat: pose }, sway: { beat: { times, ... } } }; a
- *  pose: { hand, elbow, handL, handR, elbowL, elbowR, hands, elbows, aim, shrug, lean, head, fromHead }. A slip in it is said in
- *  plain words at once. Returns the action's entry */
+ *  mask, side, stay, loop, keep, cues, time, bpm, until, walk, fade, out, rank, thing, stow, turnabout, legs, on, poses: { beat: pose }, sway: { beat:
+ *  { times, ... } } }; a pose: { hand, elbow, handL, handR, elbowL, elbowR, hands, elbows, aim, shrug, lean, head, fromHead }, and one of the whole body also
+ *  { hips, feet, footL, footR, knees, kneeL, kneeR, bend, hop, turn, kneel, sit, blade, face, ease }. A slip in it is said in plain words at once. Returns the action's entry */
 E.gesture = (name, T) => {
   const say = why => { throw new Error('E.gesture("' + name + '"): ' + why); };
   if (!T || !Array.isArray(T.beats) || !T.beats.length) say('it needs beats, [[name, seconds], ...]');
   const B = T.beats.map(b => b[0]), M = !T.mask || T.mask === 'all' || T.mask === 'arm' ? null : MASKS[T.mask] || say('mask "' + T.mask + '" is none of: all, arm, ' + Object.keys(MASKS).join(', '));
-  for (const [what, O, known] of [['poses', T.poses, GEST_POSE], ['sway', T.sway, GEST_SWAY]]) for (const b in O || {}) {
+  const all = [...Object.values(T.poses || {}), ...Object.values(T.sway || {})].filter(P => P && typeof P === 'object'), words = P => Object.keys(P).filter(k => k.startsWith('hand')).map(k => Array.isArray(P[k]) ? P[k][0] : P[k]).filter(v => typeof v === 'string');
+  const whole = all.map(P => Object.keys(P).find(k => GEST_WHOLE.includes(k) || GEST_MORE.includes(k)) || words(P)[0]).find(Boolean) || !!T.turnabout;   // (whole: a table of the whole body, by the first of its words that says so)
+  if (whole && T.mask && T.mask !== 'upper') say('"' + whole + '" is of the whole body, and its mask "' + T.mask + '" leaves that out (leave the mask out)'); if (whole && all.some(P => P.aim)) say('aim is not for a table of the whole body (its arms go with its back)'); for (const P of all) if (P.ease && !ease[P.ease]) say('its ease "' + P.ease + '" is none of: ' + Object.keys(ease).join(', ')); for (const P of all) for (const v of words(P)) if (!HAND_AT[v]) say('a hand at "' + v + '", which is none of: ' + Object.keys(HAND_AT).join(', '));
+  for (const [what, O, known] of [['poses', T.poses, whole ? [...GEST_POSE, ...GEST_WHOLE, ...GEST_MORE] : GEST_POSE], ['sway', T.sway, whole ? [...GEST_SWAY, 'hips', 'bend', 'hop', 'turn', 'feet', 'footL', 'footR'] : GEST_SWAY]]) for (const b in O || {}) {
     const P = O[b]; if (!B.includes(b)) say(what + ' names a beat "' + b + '", and its beats are: ' + B.join(', '));
     if (typeof P === 'string') { if (what === 'sway' || !B.includes(P)) say('the ' + what + ' of "' + b + '" names "' + P + '", which is ' + (what === 'sway' ? 'not a sway' : 'none of its beats: ' + B.join(', '))); continue; }
     for (const k in P) if (!known.includes(k)) say('"' + k + '" in the ' + what + ' of "' + b + '" is none of: ' + known.join(', '));
     if (P.head && (T.mask === 'arm' || (M && !M.includes('head')))) say('the ' + what + ' of "' + b + '" turns the head, and its mask "' + T.mask + '" leaves the head out (\'head\', \'upper\', or none)');
     if (T.mask === 'head' && Object.keys(P).some(k => /^(hand|elbow)/.test(k))) say('the ' + what + ' of "' + b + '" places a hand, and its mask "head" leaves the arms out (\'arm\', \'armL\', \'armR\', \'upper\', or none)');
   }
-  const e = Object.assign({ rank: 'gesture' }, T); delete e.poses; delete e.sway; e.pose = gestPose(T);
+  const e = Object.assign({ rank: 'gesture' }, T); delete e.poses; delete e.sway; e.pose = whole ? wholePose(T) : gestPose(T); if (whole) { e.whole = true; e.mask = 'upper'; }
   GESTURES[name] = T; return ACTIONS[name] = e;
 };
 E.gesture('point', { beats: [['raise', .16], ['hold', .7], ['lower', .24]], mask: 'arm', poses: { raise: { hand: [.98, .04, .03], aim: true }, hold: 'raise' } });
@@ -7712,6 +7933,66 @@ E.gesture('nod', { beats: [['nod', .8]], mask: 'head', poses: { nod: { head: [0,
 E.gesture('beckon', { beats: [['out', .22], ['come', 1], ['back', .2]], mask: 'arm', poses: { out: { hand: [.62, .14, -.5], elbow: [0, .6, -1] }, come: 'out' }, sway: { come: { hand: [-.24, 0, .08], times: 3 } } });   // (the hand out before him at the waist, drawn in and out)
 E.gesture('bow', { beats: [['down', .35], ['held', .4], ['up', .35]], mask: 'upper', poses: { down: { lean: [1.3, 0, -.7], head: [0, -.55], hand: [.32, -.48, -.08], elbow: [-.3, 1, -.6] }, held: 'down' } });
 E.gesture('listen', { beats: [['lean', .35], ['held', 1.5]], mask: 'upper', stay: true, rank: 'work', until: 'jump move', poses: { lean: { lean: [.75, .3, -.1], head: [-1.35, -.05], hand: [.62, .18, .05], elbow: [-.2, .8, -.4] }, held: 'lean' } });   // (E3: an ear to a door, the side's hand flat on it)
+// feelings and signs (docs/HANDOFF-HANDS.md, A5): tables of the whole body, with no code of their own
+E.gesture('joy', { beats: [['squat', .17], ['leap', .17], ['fall', .16], ['land', .12], ['rise', .22]], out: .18, poses: {
+  squat: { hips: [-.08, 0, -.24], bend: [.42, 0, 0], hands: [-.45, .4, -.7], elbows: [-1, .5, 0], knees: [1, .4, .2], head: [0, -.25] },
+  leap: { hop: .66, bend: [-.12, 0, 0], hands: [.08, .4, .9], elbows: [0, 1, 0], footL: [.1, .14, .05], footR: [-.32, .1, .16], head: [0, .3], face: 'shout', blade: [.1, .2, 1], ease: 'outQuad' },
+  fall: { bend: [-.05, 0, 0], hands: [.05, .46, .86], elbows: [0, 1, 0], feet: [0, .08, 0], head: [0, .2], face: 'shout', blade: [.1, .2, 1] },
+  land: { hips: [-.04, 0, -.2], bend: [.2, 0, 0], hands: [.12, .62, .62], elbows: [0, 1, -.2], feet: [0, .08, 0], knees: [1, .5, .2], face: 'smile', blade: [.1, .3, 1], ease: 'outQuad' } } });
+E.gesture('pump', { beats: [['wind', .17], ['punch', .13], ['pull', .15], ['again', .12], ['held', .28], ['down', .24]], out: .18, poses: {
+  wind: { hips: [-.04, .05, -.18], bend: [.24, .14, .5], hand: [-.3, .3, -.62], elbow: [-1, .5, .1], handL: [.42, .1, -.3], footL: [.16, .06, 0], head: [-.35, -.1] },
+  punch: { hop: .18, hips: [.05, .03, .03], bend: [-.08, .14, .12], hand: [-.04, .4, .92], elbow: [0, 1, 0], handL: [-.1, .4, -.7], footL: [.16, .06, 0], footR: [-.08, .08, .03], head: [.15, .35], face: 'shout', blade: [.05, .25, 1], ease: 'outQuad' },
+  pull: { hips: [.02, .03, -.1], bend: [.08, .1, .2], hand: [.1, .55, .2], elbow: [-.1, 1, -.8], handL: [-.1, .4, -.7], footL: [.16, .06, 0], footR: [-.08, .08, 0], head: [.15, .2], face: 'shout', blade: [.1, .2, 1] },
+  again: { hips: [.05, .06, .03], bend: [-.1, .2, .12], hand: [-.04, .42, .91], elbow: [0, 1, 0], handL: [-.1, .4, -.7], footL: [.16, .06, 0], footR: [-.08, .08, .03], head: [.15, .4], face: 'shout', blade: [.05, .25, 1], ease: 'outQuad' }, held: 'again' } });
+E.gesture('grief', { beats: [['sink', .5], ['sob', 1.6], ['up', .5]], loop: 1, keep: 'sob', walk: .5, stow: true, poses: {
+  sink: { hips: [-.05, 0, -.09], bend: [.5, 0, 0], hands: 'face', elbows: [.25, .5, -1], feet: [0, -.03, 0], knees: [1, -.1, .1], head: [0, -.5], face: 'wince' }, sob: 'sink' }, sway: { sob: { times: 5, bend: [.07, 0, 0], shrug: .8 } } });
+E.gesture('despair', { beats: [['reel', .3], ['drop', .3], ['rock', 2], ['up', .5]], loop: 1, keep: 'rock', walk: 0, until: 'move jump', out: .2, stow: true, poses: {
+  reel: { hips: [-.05, 0, -.06], bend: [-.2, 0, 0], hands: 'head', head: [0, .3], face: 'shout' },
+  drop: { kneel: 'both', hips: [-.18, 0, 0], bend: [.3, 0, 0], hands: 'head', head: [0, -.4], face: 'wince', ease: 'inQuad' }, rock: 'drop' }, sway: { rock: { bend: [.1, .24, 0], head: [.35, 0] } } });
+E.gesture('laugh', { beats: [['back', .25], ['ha', .9], ['fold', .3], ['hee', .7], ['up', .3]], loop: 1, keep: ['back', 'hee'], stow: true, poses: {
+  back: { hips: [.09, 0, -.06], bend: [-.42, 0, 0], hands: 'belly', elbows: [-.3, 1, -.2], footL: [.14, .05, 0], head: [0, .45], face: 'shout' }, ha: 'back',
+  fold: { hips: [-.12, 0, -.14], bend: [.62, 0, 0], handL: 'belly', handR: 'knee', footL: [.14, .05, 0], head: [0, -.2], face: 'shout' }, hee: 'fold' },
+  sway: { ha: { times: 4, shrug: 1, bend: [.07, 0, 0], hips: [0, 0, .035] }, hee: { times: 3, shrug: 1, bend: [.09, 0, 0], hips: [0, 0, .03] } } });
+E.gesture('anger', { beats: [['raise', .18], ['slam', .12], ['held', .14], ['again', .17], ['down', .12], ['glare', .5], ['ease', .3]], out: .18, poses: {
+  raise: { hips: [-.05, 0, .02], bend: [-.2, 0, 0], hands: [.3, .42, .62], elbows: [.1, 1, -.3], footR: [.06, .04, .2], head: [0, .1], face: 'angry', blade: [-.2, .2, 1] },
+  slam: { hips: [.06, 0, -.12], bend: [.34, 0, 0], hands: [-.12, .62, -.68], elbows: [-1, .6, .3], footR: [.1, .06, 0], footL: [-.03, .05, 0], head: [0, .05], face: 'shout', blade: [.1, .6, -.8], ease: 'inQuad' }, held: 'slam',
+  again: { hips: [-.05, 0, .02], bend: [-.2, 0, 0], hands: [.3, .42, .62], elbows: [.1, 1, -.3], footR: [.1, .06, 0], footL: [.02, .05, .2], head: [0, .1], face: 'angry', blade: [-.2, .2, 1] },
+  down: { hips: [.06, 0, -.12], bend: [.38, 0, 0], hands: [-.12, .62, -.68], elbows: [-1, .6, .3], footR: [.1, .06, 0], footL: [.08, .07, 0], head: [0, .05], face: 'shout', blade: [.1, .6, -.8], ease: 'inQuad' }, glare: 'down' }, sway: { glare: { times: 4, shrug: .4 } } });
+E.gesture('help', { beats: [['up', .2], ['out', .24], ['cross', .24], ['down', .25]], loop: 4, keep: ['out', 'cross'], out: .18, poses: {
+  up: { hands: ['over', 0, .12, 0], head: [0, .15], face: 'shout', blade: [.1, .3, 1] },
+  out: { hop: .16, bend: [-.06, 0, 0], hands: [.05, .74, .66], elbows: [0, 1, .1], feet: [0, .06, 0], head: [0, .15], face: 'shout', blade: [.1, .6, 1] },
+  cross: { hips: [0, 0, -.1], bend: [-.04, 0, 0], shrug: 1, hands: ['over', 0, -.12, 0], feet: [0, .06, 0], head: [0, .15], face: 'shout', blade: [.1, -.3, 1] } } });
+E.gesture('applaud', { beats: [['up', .22], ['open', .14], ['clap', .12], ['down', .25]], loop: 7, keep: ['open', 'clap'], cues: { claps: ['open', 'down'] }, out: .18, stow: true, poses: {   // (claps: the hands have just met)
+  up: { shrug: 1.6, hands: 'over', head: [0, .15], face: 'smile' }, open: { hips: [0, 0, -.06], shrug: .8, hands: [.05, .52, .82], elbows: [0, 1, 0], head: [0, .15], face: 'smile' },
+  clap: { hips: [0, 0, .01], shrug: 1.6, hands: 'over', head: [0, .15], face: 'smile' } } });
+E.gesture('kneeSlide', { beats: [['drop', .16], ['slide', .7], ['rise', .4]], legs: true, walk: 0, slows: 120, until: 'jump', out: .2, poses: {
+  drop: { kneel: 'both', hips: [-.2, 0, 0], bend: [-.3, 0, 0], hands: [-.15, .85, .4], elbows: [-.2, 1, -.1], head: [0, .4], face: 'shout', blade: [-.1, .7, .7], ease: 'outQuad' },
+  slide: { kneel: 'both', hips: [-.26, 0, 0], bend: [-.42, 0, 0], hands: [-.02, .6, .78], elbows: [-.2, 1, -.1], head: [0, .55], face: 'shout', blade: [.1, .4, 1] } } });
+E.gesture('salute', { beats: [['up', .18], ['held', .75], ['cut', .12], ['down', .2]], out: .16, stow: true, poses: {
+  up: { hips: [.03, 0, .02], bend: [-.1, 0, .16], hand: ['brow', -.2, .2, .02], elbow: [-.1, 1, .25], handL: [-.02, .02, -.97], feet: [0, -.06, 0], head: [-.16, .12] }, held: 'up',
+  cut: { hips: [.03, 0, .02], bend: [-.05, 0, .05], hand: [.35, .75, -.3], elbow: [-.3, 1, -.4], handL: [-.02, .02, -.97], feet: [0, -.06, 0], ease: 'outQuad' } } });
+E.gesture('pray', { beats: [['knee', .3], ['both', .28], ['still', 1.5], ['up', .3], ['stand', .35]], loop: true, keep: 'still', walk: 0, until: 'move jump', out: .22, stow: true, poses: {
+  knee: { kneel: 'R', bend: [.25, 0, 0], hands: [.4, .1, -.5], head: [0, -.2] }, both: { kneel: 'both', hips: [-.06, 0, 0], bend: [.16, 0, 0], hands: 'palms', head: [0, -.55] }, still: 'both',
+  up: { kneel: 'R', bend: [.3, 0, 0], handL: 'knee', handR: [.3, .1, -.7] } }, sway: { still: { times: .5, bend: [.035, 0, 0] } } });
+E.gesture('toast', { thing: 'mug', beats: [['raise', .3], ['held', .45], ['drink', .3], ['swig', .5], ['lower', .3]], out: .18, poses: {
+  raise: { hips: [.1, 0, .03], bend: [-.07, .08, .1], hand: [.29, .4, .87], elbow: [0, 1, -.4], footR: [.22, .02, 0], head: [.12, .25], face: 'smile' }, held: { hips: [.1, 0, -.02], bend: [-.02, .06, .1], hand: [.32, .4, .84], elbow: [0, 1, -.4], footR: [.22, .02, 0], head: [.12, .2], face: 'smile' },
+  drink: { hips: [-.02, 0, 0], bend: [-.12, 0, 0], hand: 'mouth', elbow: [.1, 1, -.2], footR: [.22, .02, 0], head: [0, .15] }, swig: { hips: [.05, 0, -.02], bend: [-.34, 0, 0], hand: 'mouth', elbow: [.1, 1, .15], footR: [.22, .02, 0], head: [0, .6] } } });
+// four ways of talking with the hands, one after another, and then the other way round
+E.gesture('talk', { beats: [['tell', .28], ['round', .5], ['weigh', .3], ['both', 1.1], ['big', .28], ['wide', .55], ['insist', .3], ['chop', .9], ['rest', .3], ['ease', .15]], loop: true, keep: ['tell', 'rest'], turnabout: true, stow: true, fade: .22, begin: A => [0, .79, 2.19, 3.02][Math.floor(hash2(Math.round(A.body.x), Math.round(A.body.y)) * 4)], poses: {   // (begin: each where he stands begins with another of the four)
+  tell: { hips: [0, .06, -.02], bend: [.08, .04, -.25], hand: [.62, .1, .1], elbow: [-.2, 1, -.6], handL: [.1, .2, -.8], head: [.1, .05] }, round: { hips: [0, .12, -.03], bend: [-.02, .1, .35], hand: [.25, .88, .12], elbow: [-.3, 1, -.5], handL: [.1, .2, -.8], head: [.4, .05] },
+  weigh: { hips: [0, 0, -.03], bend: [.06, 0, 0], hands: [.52, .42, -.18], elbows: [-.4, .8, -1] }, both: 'weigh', big: { hips: [.05, 0, -.02], bend: [-.2, 0, 0], hands: [.25, .92, .3], elbows: [-.2, 1, -.5], feet: [0, .05, 0], head: [0, .25], face: 'shout' }, wide: 'big',
+  insist: { hips: [.08, 0, -.04], bend: [.22, 0, -.2], hand: [.55, .12, .2], elbow: [0, 1, -.6], handL: 'hip', footR: [.2, 0, 0], head: [0, 0] }, chop: 'insist' },
+  sway: { round: { times: .5, hand: [0, 0, .18] }, both: { times: 2, handL: [0, 0, .3], handR: [0, 0, -.3], hips: [0, -.05, 0], bend: [0, .1, 0] }, wide: { hands: [0, .06, .08] }, chop: { times: 3, hand: [.12, 0, -.34], bend: [.07, 0, 0], head: [0, -.12] } } });
+E.gesture('attend', { beats: [['settle', .35], ['hear', 1.5], ['nod', .8], ['ease', .3]], loop: true, keep: ['hear', 'nod'], turnabout: true, stow: true, poses: { settle: { hips: [-.02, .1, 0], bend: [.16, -.06, 0], hands: 'back', footL: [.16, .06, 0], head: [-.25, -.05] }, hear: 'settle', nod: 'settle' },
+  sway: { hear: { bend: [.02, .03, 0] }, nod: { times: 2, bend: [.09, 0, 0], head: [0, -.22] } } });
+E.gesture('wait', { beats: [['fold', .32], ['stand', 2.2], ['look', 1.5], ['drop', .28]], loop: true, keep: ['stand', 'look'], turnabout: true, stow: true, poses: { fold: { hips: [0, .12, -.01], bend: [-.07, -.1, 0], hands: 'elbow', footL: [.2, .1, 0], head: [0, .05] }, stand: 'fold', look: { hips: [0, .02, 0], bend: [-.03, 0, .3], hands: 'elbow', footL: [.05, .06, 0], head: [.8, .05] } },
+  sway: { stand: { times: 4, footL: [0, 0, .07] } } });
+E.gesture('sitDown', { beats: [['cross', .24], ['sink', .32], ['sat', 1.2], ['lean', .24], ['rise', .42]], loop: true, keep: 'sat', walk: 0, rank: 'move', under: true, until: 'move jump', out: .25, stow: true, poses: {
+  cross: { hips: [-.05, 0, -.16], bend: [.3, 0, 0], hands: [.3, .6, -.4], footL: [.1, -.12, 0], footR: [-.02, -.12, 0], head: [0, -.2] }, sink: { sit: true, bend: [.22, 0, 0], hands: 'floor', head: [0, 0], ease: 'inQuad' },
+  sat: { sit: true, bend: [.05, 0, 0], hands: 'knee', elbows: [-.4, 1, -.1], head: [0, .05], ease: 'outQuad' }, lean: { sit: true, bend: [.45, .1, 0], handR: 'floor', handL: 'knee' } }, sway: { sat: { times: .5, bend: [.025, 0, 0], shrug: .25 } } });
+E.gesture('warm', { beats: [['near', .32], ['hold', 1.5], ['rub', .9], ['back', .3]], loop: true, keep: ['hold', 'rub'], until: 'move jump', out: .2, stow: true, poses: { near: { hips: [-.12, 0, -.17], bend: [.36, 0, 0], hands: [.78, .06, -.3], elbows: [-.3, .7, -1], feet: [0, .04, 0], head: [0, -.25] }, hold: 'near',
+  rub: { hips: [-.08, 0, -.1], bend: [.24, 0, 0], hands: ['palms', .16, .03, -.12], elbows: [-.3, 1, -.7], feet: [0, .04, 0], head: [0, -.15] } }, sway: { hold: { hands: [.03, .05, .05] }, rub: { times: 5, handL: [.13, 0, 0], handR: [-.13, 0, 0] } } });
+E.gesture('aloft', { beats: [['up', .34], ['held', .9], ['down', .3]], side: -1, loop: 1, keep: 'held', out: .2, poses: { up: { hips: [.03, .04, .05], bend: [-.15, .1, -.25], hand: [.1, .24, .96], elbow: [0, 1, 0], handL: [-.1, .3, -.85], footL: [.1, .05, 0], head: [.3, .62], face: 'smile' }, held: { hips: [.02, .04, .01], bend: [-.12, .1, -.25], hand: [.1, .24, .96], elbow: [0, 1, 0], handL: [-.1, .3, -.85], footL: [.1, .05, 0], head: [.3, .6], face: 'smile' } }, sway: { held: { hand: [.02, 0, .02] } } });
 /* ---- 11f ends ---- */
 
 /* =============================================================================
@@ -7804,6 +8085,256 @@ E.handOver = (giver, taker, o = {}) => {
   return [A, B];
 };
 /* ---- 11h ends ---- */
+
+/* =============================================================================
+ * 29. DANCE AND MUSIC  dances on the music's beat, alone and for two hand in hand; a lute, a pipe, a drum and a horn, played; water poured, seed scattered,
+ *    a bucketful thrown; and the things a figure holds in its hands, drawn by the figure from every side.
+ *    The dances, the players and the three jobs are gestures' tables of the whole body (section 11f), played as any action (section 11c):
+ *      hero.play('jig')                       on a Mover, under its rules; it goes on until it is let go
+ *      rig.play('lute')                       on a figure alone, only to be seen
+ *      act = new E.Action('groove', { body: npc })       on any { x, y, z }: act.update(dt), and rig.update(dt, act.rigState({ facing: npc.facing }))
+ *      act.finish()                           plays out the round (a dance) or the beat (the music, the can) it is in, and what comes after it; cancel() ends it at once
+ *    THE DANCES  (beats of the music, at bpm with none playing; rank 'gesture', danced on the spot; a Mover's stick or jump ends them)
+ *      groove    112   step 1: the weight to one side, the hips and an arm up with it, and to the other; two beats and he is where he began
+ *      jig       126   hop .5, down .5: a hop on one leg with the other knee up, one arm high and a hand on the hip, and on the other leg
+ *      whirl     116   right 1, left 1, wind .5, spin 1.25, land .25: a step to each side, and all the way round on one foot, both arms up
+ *      hopak     124   r1 .5, in1 .5, l1 .5, in2 .5, r2 .5, in3 .5, l2 .5, deep .5, rise 1, gather 1, leap .6, fall .4, squat 1: kicks from a squat, the arms folded; up; and a leap
+ *                      with both legs flung out. Its cue: kick, as each leg goes out
+ *    ON THE BEAT  time: 'beat' (section 11c): while game.audio plays a song they are in step with it, and all who dance one dance are on the same foot of it.
+ *    { begin: 1 } is a beat ahead of them (a round, a line of dancers one after another), { bpm } the pace with no music, { audio } another E.Audio.
+ *    FOR TWO  E.together(a, b) has them take both hands and go round one another. a is a Mover, whose action it is then (the stick does not end it), or any { x, y, z }; b is any
+ *    { x, y, z }. Both are moved (and b.facing turned), so nothing else moves b meanwhile: no step of its own mind. The action is ACTIONS.round, 'move':
+ *      meet 1 (up to 3 where they stand far apart): they step to their places and take hands;  [ round 6: one and a half times round, two steps to a beat;  raise .5, twirl 1.5: one
+ *      lifts a hand and the other turns under it ];  part 1.4: they let go, step back and bow. Beats of the music (116). The phrase in brackets goes round until finish(), which plays it out.
+ *      b twirls first, then a, and so on; where one is much smaller, that one each time. The other's figure has its words from act.otherState():
+ *      const act = E.together(hero, npc);                                        // hero: a Mover, updated as ever; else each step act.update(dt)
+ *      each step:  heroRig.update(dt, hero.rigState()); npcRig.update(dt, act.done ? { x: npc.x, y: npc.y, z: npc.z, facing: npc.facing } : act.otherState());
+ *      to end it:  act.finish()
+ *      Options: at [x, y], the middle of their ring (half way between them); gap, how far apart they dance (14.6 for bodies 32 high); loop: 2, so many phrases; bpm, audio.
+ *      They need open floor round that middle, 13 units and their own width, which is the game's to see to. A figure's state says ring (half the gap, units) and handL, handR beside act.
+ *    THE MUSIC  (rank 'work'; walk .5, the horn .4: he plays as he walks, and on a chair; a jump or a crouch puts it away; the weapon is at the hip)
+ *      lute      108   take .6, [down1 .5, up1 .5, down2 .5, up2 .5]: strummed down and up.  Cues: note (each of the four), beat (down1, down2)
+ *      pipe      108   take .6, [right 1, rise 1, left 1, dip 1]: a long pipe out to the right, he sways with it.  Cue: note (each)
+ *      drum      108   take .6, [right .5, left .5]: at the belly on a strap, a stick in each hand.  Cues: note (that stick is on the skin), beat (right)
+ *      horn      s     lift .28, breath .22, [blow 1.3], lower .35: one long call to the sky; { loop: true } blows on till finish().  Cue: note (blow)
+ *      hero.play('lute', { on: { note: A => game.audio.play('pluck', { at: hero }) } });        // the sound is the game's: with a song on, note is on its half beats
+ *    WHAT FLIES  (seconds; rank 'work'; the drops and the seeds are the game's: here is when, and from where)
+ *      pour      tip .35, [out .7, back .7], up .3: a can tipped and swept from side to side as he walks (walk .5).  The water runs while its beat is out or back, from
+ *                rig.heldAt('spout'), downward.  Cue: flows, as each sweep out begins
+ *      scatter   1.04: dip .32, draw .1, cast .18, follow .18, back .26: a hand into the bag at his other hip, and flung round in a wide flat arc (walk .6).  Cue: flies (cast begins,
+ *                the arm out ahead): through that beat the open hand goes round to his right, and the seed leaves it all the way, from rig.hand('R') outward.  { loop: true }: row after row
+ *      douse     .97: swing .36, heave .07, throw .08, held .16, back .3: a bucket in both hands swung back and thrown out ahead in a sheet (walk 0).  Cue: flies (throw begins): from
+ *                rig.heldAt('mouth'), the way he faces and a little up
+ *      hero.play('douse', { on: { flies: A => splash(rig.heldAt('mouth'), hero.facing) } });
+ *    IN ITS HANDS  E.Humanoid.things: what a figure draws in a hand, among its own parts by their depth, in every view:
+ *      lute, pipe, drum, horn, can, bag, bucket, mug, torch, lantern, flag, umbrella, trophy, gem
+ *      Who says it: the state (heldR: 'torch', heldL: 'lantern'), the table that needs it (its thing), a play ({ thing: 'gem' }), a thing a Mover carries (its held: section 19j).
+ *      With one in the right hand, or in both, a weapon is at the hip. It is held as the arm has it: with the arm up by carryHigh (section 19j), one that stands or hangs.
+ *      The figure's colors say flag (else the cape's), umbrella and gem. The light of a torch is the game's, at rig.heldAt('flame').
+ *      rig.heldAt(point): where a point of what it holds is, in the world: can spout, bucket mouth, torch and lantern flame, horn bell; null when it holds none that has it
+ *      ONE OF YOUR OWN  E.Humanoid.thing(id, { draw(w), both, points }): both: true, it takes both hands. points: { name: w => a point in the figure's own frame }. draw is told
+ *      w.hand (the joint that holds it), w.other, w.side, w.fore (the way the forearm goes), w.up (the spine), w.J, w.o, w.rig, w.t (its clock), w.k (how far in it is), w.m (the moment of
+ *      the action it belongs to: beat, u, lap; else null), w.by(ahead, right, up): a vector of the trunk's, w.at(p): [x, y, depth] on the screen, and is made of
+ *      w.rod(a, b, width, color, bias), w.body(points, color, bias) (what is round: the outline of the points), w.plate(points, color, bias, edge) (what is flat), w.dot(p, radius, color, bias, glows),
+ *      w.ring(middle, a, b, n): n points round it; w.faces(way, at) over 0: that side is seen. bias: nearer the eye by that much
+ *      E.Humanoid.thing('fan', { draw(w) { const v = [0, 0, 1]; w.rod(w.hand, V(w.hand, v, 3), .6, '#6a4128'); w.plate(w.ring(V(w.hand, v, 6), [0, 3, 0], [0, 0, 3], 10), '#d8b060', .2, '#8a5a34'); } });
+ *                               with const V = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k, p[2] + d[2] * k];   then: rig.update(dt, hero.rigState({ heldR: 'fan' }))
+ *    WHAT SHUTS THEM OUT  a hit, a blow that wants the hands, whatever outranks them (section 11c). The legs are the walk's as soon as he goes (section 11f); a dance is over then.
+ *    In a section of its own: a copy whose game has none of it can drop it (a table that names a thing then shows empty hands).
+ * ============================================================================= */
+/* ---- 29 begins ---- */
+/* ---- what a hand holds, drawn by the figure: E.Humanoid.things */
+const HUMANOID_THINGS = {};
+/** the things a Humanoid draws in its hands, by id: { draw(w), both, points }: the engine's (lute, pipe, drum, horn, can, bag, bucket, mug, torch, lantern, flag, umbrella, trophy, gem) and a game's own (E.Humanoid.thing) */
+Humanoid.things = HUMANOID_THINGS;
+/** a thing of the game's own for a figure's hands (section 29): E.Humanoid.thing(id, { draw(w), points, both }). The state's heldR or heldL, or a table's thing, says its id; draw(w) draws it, among the body's parts by depth */
+Humanoid.thing = (id, spec) => { HUMANOID_THINGS[id] = typeof spec === 'function' ? { draw: spec } : spec; return HUMANOID_THINGS[id]; };
+// the hull of points on the screen: the outline of a thing with a round side
+const hullOf = Q => {
+  const P = Q.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = L => { const h = []; for (const p of L) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  return P.length < 3 ? P : half(P).concat(half(P.reverse()));
+};
+// what a thing's draw(w) gets beside what a weapon's does (g, rig, o, J, u: pixels a unit, push(depth, fn), ...): side, hand (the joint, in the figure's frame), k: how far in it is, t: the figure's clock, m: its action's moment ({ beat, u, lap }, or null);
+// at(p): a point of the figure's frame on the screen, [x, y, depth]; by(f, r, z): a vector of the trunk's own frame; ring(c, a, b, n): points round c; body(P3, color, bias), plate(P3, color, bias), rod(a, b, width, color, bias): the parts it is made of
+const gripOf = (rig, side, m = null) => { const J = rig.J, [up, f, r] = trunkOf(J), n = side < 0 ? 'L' : 'R', q = side < 0 ? 'R' : 'L'; return { J, rig, o: rig.o, side, m, t: rig.t, hand: J['hand' + n], other: J['hand' + q], fore: V3.norm(V3.sub(J['hand' + n], J['elbow' + n])), up, by: (a, b, c) => [0, 1, 2].map(i => f[i] * a + r[i] * b + up[i] * c) }; };
+const holdOf = (w, side, k, m) => {
+  const { g, Sp, u } = w, at = p => Sp(p), H = Object.assign(Object.create(w), gripOf(w.rig, side, m), { k, at });
+  const inset = (P, d) => { let x = 0, y = 0; for (const p of P) { x += p[0]; y += p[1]; } x /= P.length; y /= P.length; return P.map(p => { const a = p[0] - x, b = p[1] - y, l = Math.hypot(a, b) || 1, q = Math.max(0, l - d) / l; return [x + a * q - .5, y + b * q - .5]; }); }, mid = Q => Q.reduce((s, p) => s + p[2], 0) / Q.length;
+  H.ring = (c, a, b, n = 14) => Array.from({ length: n }, (_, i) => { const q = i / n * TAU; return V3.add(c, V3.add(V3.mul(a, Math.cos(q)), V3.mul(b, Math.sin(q)))); });
+  H.faces = (n, c) => { const a = at(c), b = at(V3.add(c, n)); return b[2] - a[2]; };   // (over 0: what looks that way is seen)
+  H.body = (P, color, bias = 0) => { const Q = P.map(at), h = hullOf(Q), t = tones(color); w.push(mid(Q) + bias, () => { px.poly(g, h, t.sh); if (u > .9) px.poly(g, inset(h, Math.max(.8, u * .55)), t.base); }); };
+  H.plate = (P, color, bias = 0, edge) => { const Q = P.map(at); w.push(mid(Q) + bias, () => { px.poly(g, Q, edge || color); if (edge) px.poly(g, inset(Q, .9), color); }); };
+  H.rod = (a, b, width, color, bias = 0, lit) => { const A = at(a), B = at(b), W = Math.max(1, Math.round(width * u)), t = tones(color); w.push((A[2] + B[2]) / 2 + bias, () => { px.line(g, A[0], A[1], B[0], B[1], t.sh, W); if (W > 1 || lit) px.line(g, A[0] - (W > 1 ? .5 : 0), A[1] - .5, B[0] - (W > 1 ? .5 : 0), B[1] - .5, t.lt, Math.max(1, W - 1)); }); };
+  H.dot = (p, rad, color, bias = 0, glow) => { const A = at(p); w.push(A[2] + bias, () => { if (glow) px.glow(g, 1); px.disc(g, A[0], A[1], Math.max(0, rad * u - .35), color); }); };
+  return H;
+};
+/** where a point of a thing in its hands is, in the world (section 29): rig.heldAt('spout') of the can, 'mouth' of the bucket, 'flame' of the torch and the lantern, 'bell' of the horn, a game's own thing's points. null when it holds none that has it */
+Humanoid.prototype.heldAt = function (point) { for (const h of this._held || []) { const P = (HUMANOID_THINGS[h.id] || {}).points, f = P && P[point]; if (f) return this._point(f(gripOf(this, h.side, h.m))); } return null; };
+HOOKS.things = (rig, w) => { for (const h of rig._held) if (h.k > .5 && HUMANOID_THINGS[h.id]) HUMANOID_THINGS[h.id].draw(holdOf(w, h.side, h.k, h.m)); };
+Humanoid.thing('lute', { both: true, draw(w) {
+  // a pear of a body slung before the belly, its belly to the front, the neck up along the arm that fingers it
+  const { J, o } = w, L = o.armUpper + o.armLower, C = V3.add(V3.lerp(J.hipC, J.shC, .36), w.by(o.torsoW * .5 + 2.6, 1.3, 0)), N = w.other, d = V3.norm(V3.sub(N, C)), n = V3.norm(V3.sub(w.by(1, 0, .25), V3.mul(d, V3.dot(w.by(1, 0, .25), d)))), b = crossOf(n, d), k = L / 9.2;
+  const rim = (s, back) => Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU, c = Math.cos(a), q = Math.sin(a) * 3.5 * (1 - .3 * c) * s * k, l = c * 4.5 * (c > 0 ? 1.15 : .95) * s * k; return V3.add(C, V3.add(V3.add(V3.mul(d, l), V3.mul(b, q)), V3.mul(n, -back))); }), end = V3.add(C, V3.mul(d, 13.2 * k)), front = w.faces(n, C) > 0;
+  w.body(rim(1, 0).concat(rim(.55, 2.8 * k)), '#a85f28', -.1);
+  if (front) { w.plate(rim(.98, 0), '#e2ab62', .5, '#6b3a18'); w.dot(V3.add(C, V3.mul(d, 1.2 * k)), .95 * k, '#3a1d10', 1); w.rod(V3.add(C, V3.add(V3.mul(d, -2.6 * k), V3.mul(b, -1.1 * k))), V3.add(C, V3.add(V3.mul(d, -2.6 * k), V3.mul(b, 1.1 * k))), .5, '#5a3018', .9); }
+  else for (const q of [-.5, 0, .5]) w.rod(V3.add(C, V3.add(V3.mul(d, -3.2 * k), V3.add(V3.mul(b, q * 3 * k), V3.mul(n, -2.4 * k)))), V3.add(C, V3.add(V3.mul(d, 3.6 * k), V3.add(V3.mul(b, q * 2 * k), V3.mul(n, -1.6 * k)))), .4, '#d08a44', .6);
+  w.rod(V3.add(C, V3.mul(d, 4.4 * k)), end, 1.15, '#5e3416', front ? .7 : .2);
+  w.rod(end, V3.add(end, V3.add(V3.mul(d, .8 * k), V3.mul(n, -2.6 * k))), 1.1, '#4a2810', front ? .6 : .3); w.dot(V3.add(end, V3.add(V3.mul(b, 1 * k), V3.mul(n, -1 * k))), .4, '#f0e0b0', .8); w.dot(V3.add(end, V3.add(V3.mul(b, -1 * k), V3.mul(n, -1 * k))), .4, '#f0e0b0', .8);
+  if (front) { const A = w.at(V3.add(C, V3.mul(d, -2.6 * k))), B = w.at(end), hit = !!w.m && w.m.u < .3; w.push((A[2] + B[2]) / 2 + 1.1, () => px.line(w.g, A[0], A[1], B[0], B[1], hit ? '#ffffff' : '#ffe9b8', 1)); }
+} });
+Humanoid.thing('pipe', { both: true, draw(w) {   // from the mouth, out ahead and to its right, past the outline from any side
+  const { J, o } = w, R = o.headR, y = w.rig.headYaw || 0, p = Math.sin(w.rig.headPitch || 0), a = V3.add(J.head, V3.rz([R * 1.02, 0, -R * .5], y)), h = J.handR, d = V3.norm(V3.sub(h, a)), e = V3.add(a, V3.mul(d, R * 3.3));
+  w.rod(V3.add(a, V3.mul(d, -.6)), e, .95, '#c9a25c', 1.2); w.rod(V3.add(a, V3.mul(d, R * 2.95)), e, 1.5, '#e8c878', 1.3); w.dot(a, .5, '#7a4a20', 1.4); for (const q of [1.1, 1.7, 2.3]) w.dot(V3.add(a, V3.mul(d, R * q)), .3, '#5a3414', 1.5);
+} });
+Humanoid.thing('drum', { both: true, draw(w) {   // at its belly, hung from a strap over the shoulder; a stick in each hand
+  const { J, o } = w, n = V3.norm(w.by(.22, 0, 1)), a = V3.norm(w.by(1, 0, -.22)), b = crossOf(n, a), C = V3.add(J.hipC, w.by(o.torsoW * .5 + 4.9, 0, .9)), R = 4.7, T = 2.3, top = w.ring(V3.add(C, V3.mul(n, T)), V3.mul(a, R), V3.mul(b, R), 18), low = w.ring(V3.add(C, V3.mul(n, -T)), V3.mul(a, R * .94), V3.mul(b, R * .94), 18);
+  w.body(top.concat(low), '#a83328', 0); const seen = i => { const q = V3.sub(top[i], V3.add(C, V3.mul(n, T))); return w.faces(q, C) > 0; };
+  for (let i = 0; i < 18; i += 2) { const j = (i + 1) % 18, k = (i + 2) % 18; if (seen(i) && seen(j)) w.rod(top[i], low[j], .35, '#f0dca8', 3.2); if (seen(j) && seen(k)) w.rod(low[j], top[k], .35, '#f0dca8', 3.2); }
+  for (let i = 0; i < 18; i++) { const j = (i + 1) % 18; if (seen(i) || seen(j)) { w.rod(top[i], top[j], .8, '#d8a440', 3.4); w.rod(low[i], low[j], .7, '#b8862c', 3.4); } }
+  if (w.faces(n, C) > 0) { w.plate(top, '#f4e8cc', 3, '#d8a440'); }
+  w.rod(V3.add(C, V3.add(V3.mul(b, -R), V3.mul(n, T))), V3.add(J.shR, w.by(.6, -.6, .9)), .5, '#5a3018', 2.2); w.rod(V3.add(J.shR, w.by(.6, -.6, .9)), V3.add(J.hipC, w.by(-o.torsoW * .5 - .6, -1.6, 3)), .5, '#5a3018', .2);
+  for (const s of [-1, 1]) { const h = J[s < 0 ? 'handL' : 'handR'], tip = V3.add(C, V3.add(V3.mul(n, T + .3 + Math.max(0, h[2] - C[2] - T - 3.2) * 1.05), V3.add(V3.mul(b, s * 1.5), V3.mul(a, .6)))), d = V3.norm(V3.sub(tip, h)); w.rod(V3.add(h, V3.mul(d, -1)), V3.add(h, V3.mul(d, 5)), .5, '#ecd9a4', 3.6, true); w.dot(V3.add(h, V3.mul(d, 5)), .65, '#fff4d8', 3.8); }
+} });
+Humanoid.thing('horn', { draw(w) {   // an ox's horn with bands of gold, curving up from the mouth, wider and wider
+  const { J, o } = w, R = o.headR, y = w.rig.headYaw || 0, p = w.rig.headPitch || 0, c = Math.cos(p), s = Math.sin(p), t = ([f, r, z]) => V3.add(J.head, V3.rz([f * c - z * s, r, f * s + z * c], y)), q = v => t([R * (1 + 2.5 * v), 0, R * (-.55 - .4 * Math.sin(v * Math.PI * .6) + 2.4 * v * v)]), n = 7;
+  const rings = Array.from({ length: n + 1 }, (_, i) => { const v = i / n, d = V3.norm(V3.sub(q(v + .05), q(v - .05))), a = V3.norm(crossOf(d, V3.rz([0, 1, 0], y))), b = crossOf(d, a), r = .45 + 2.1 * v * (.45 + .55 * v); return [w.ring(q(v), V3.mul(a, r), V3.mul(b, r), 10), d]; });
+  for (let i = 0; i < n; i++) w.body(rings[i][0].concat(rings[i + 1][0]), i === 1 || i === n - 1 ? '#e0a83c' : '#efe0bc', 1.2 + i * .01);
+  w.plate(rings[n][0], w.faces(rings[n][1], q(1)) > 0 ? '#3a2418' : '#cdb98c', 1.6, '#e0a83c');
+}, points: { bell: ({ J, o, rig }) => { const R = o.headR, p = rig.headPitch || 0; return V3.add(J.head, V3.rz([R * (3.5 * Math.cos(p) - 1.47 * Math.sin(p)), 0, R * (3.5 * Math.sin(p) + 1.47 * Math.cos(p))], rig.headYaw || 0)); } } });
+Humanoid.thing('can', { draw(w) {   // a watering can hung from its handle: the more the hand tips it (tip), the lower its spout
+  const h = w.hand, tip = w.m && w.m.name === 'pour' ? 1 : 0, f = V3.norm(w.by(1, -w.side * .1, 0)), a = .12 + .62 * tip, d = V3.norm(V3.add(V3.mul(f, Math.cos(a)), [0, 0, -Math.sin(a)])), n = V3.norm(V3.add(V3.mul(f, Math.sin(a)), [0, 0, Math.cos(a)])), b = crossOf(n, d), C = V3.add(h, V3.add(V3.mul(n, -3.6), V3.mul(d, .9))), R = 2.3;
+  const top = w.ring(V3.add(C, V3.mul(n, 1.9)), V3.mul(d, R * .86), V3.mul(b, R * .86), 12), low = w.ring(V3.add(C, V3.mul(n, -1.9)), V3.mul(d, R), V3.mul(b, R), 12), s0 = V3.add(C, V3.add(V3.mul(d, R * .8), V3.mul(n, -1))), s1 = V3.add(C, V3.add(V3.mul(d, R + 3.9), V3.mul(n, 1.9)));
+  w.rod(s0, s1, .85, '#4f86a8', .3); w.body(top.concat(low), '#4f86a8', .2); if (w.faces(n, C) > 0) w.plate(top, '#2c4a66', .5, '#8fc0d8'); w.dot(s1, 1.1, '#8fc0d8', .5);
+  for (const [p, q] of [[V3.add(C, V3.add(V3.mul(d, -R * .8), V3.mul(n, 1.7))), h], [h, V3.add(C, V3.add(V3.mul(d, R * .7), V3.mul(n, 2)))]]) w.rod(p, q, .6, '#8fc0d8', .1);
+}, points: { spout: w => { const f = V3.norm(w.by(1, -w.side * .1, 0)), a = .74, d = V3.add(V3.mul(f, Math.cos(a)), [0, 0, -Math.sin(a)]), n = V3.add(V3.mul(f, Math.sin(a)), [0, 0, Math.cos(a)]); return V3.add(w.hand, V3.add(V3.mul(n, -1.7), V3.mul(d, 7.2))); } } });
+Humanoid.thing('bag', { draw(w) {   // a sack of seed at the hip away from the hand that throws it, on a strap across the chest
+  const { J, o } = w, s = -w.side, hip = J[s < 0 ? 'hipL' : 'hipR'], C = V3.add(hip, w.by(1.6, s * 2.2, -.6)), top = w.ring(V3.add(C, w.by(0, 0, 2)), w.by(1.9, 0, 0), w.by(0, 1.5, 0), 10), low = w.ring(V3.add(C, w.by(.2, 0, -1.4)), w.by(2.6, 0, 0), w.by(0, 2, 0), 10), end = w.ring(V3.add(C, w.by(.2, 0, -2.4)), w.by(1.5, 0, 0), w.by(0, 1.2, 0), 8);
+  w.body(top.concat(low, end), '#c8a873', .6); w.plate(top, '#e9d28c', .9, '#8a6a3c'); const sh = V3.add(J[s < 0 ? 'shR' : 'shL'], w.by(.7, 0, .9)); w.rod(V3.add(C, w.by(-.4, 0, 2)), sh, .55, '#7a5630', 1.4); w.rod(sh, V3.add(J.hipC, w.by(-o.torsoW * .5 - .5, s * 1.6, 1)), .55, '#7a5630', .2);
+} });
+Humanoid.thing('bucket', { both: true, draw(w) {   // a pail held by its rim and its foot, its mouth the way the arms point; full till it is thrown
+  const { J } = w, M = V3.lerp(J.handL, J.handR, .5), m = w.m, S = V3.lerp(J.shL, J.shR, .5), out = V3.norm(V3.sub(M, S)), thrown = m && (m.beat === 'back' || m.beat === 'held' || (m.beat === 'throw' && m.u > .5)), go = !m ? 0 : m.beat === 'heave' ? .35 * easeW(m.u) : m.beat === 'throw' ? .35 + .65 * easeW(m.u) : thrown ? 1 : 0, back = m && m.beat === 'back' ? easeW(m.u) : 0, n = V3.norm(V3.lerp([0, 0, 1], V3.add(out, [0, 0, .25]), go * (1 - back) * .95 + .001)), a = V3.norm(crossOf(n, V3.norm(w.by(.02, 1, 0)))), b = crossOf(n, a), C = V3.add(M, V3.mul(n, .4));
+  const top = w.ring(V3.add(C, V3.mul(n, 2.5)), V3.mul(a, 3), V3.mul(b, 3), 14), mid = w.ring(V3.add(C, V3.mul(n, 1.1)), V3.mul(a, 2.75), V3.mul(b, 2.75), 14), low = w.ring(V3.add(C, V3.mul(n, -2.5)), V3.mul(a, 2.1), V3.mul(b, 2.1), 14), seen = (R, i, c) => w.faces(V3.sub(R[i], c), C) > 0;
+  w.body(top.concat(low), '#9a6a3c', .4); for (const [R, k] of [[mid, 1.1], [low, -2.5]]) for (let i = 0; i < 14; i++) { const j = (i + 1) % 14, c = V3.add(C, V3.mul(n, k)); if (seen(R, i, c) || seen(R, j, c)) w.rod(R[i], R[j], .45, '#8a94a4', 3); } if (w.faces(n, C) > 0) w.plate(top, thrown ? '#3a2614' : '#6fc0f0', .9, '#c08a50');
+}, points: { mouth: w => { const M = V3.lerp(w.J.handL, w.J.handR, .5), S = V3.lerp(w.J.shL, w.J.shR, .5); return V3.add(M, V3.mul(V3.norm(V3.sub(M, S)), 3)); } } });
+Humanoid.thing('mug', { draw(w) {   // a wooden tankard with foam on it; tipped to the mouth it lies over
+  const h = w.hand, m = w.m, t = m && m.name === 'toast' && (m.beat === 'swig' || m.beat === 'drink') ? (m.beat === 'drink' ? easeW(m.u) * .5 : .5 + .5 * easeW(Math.min(1, m.u * 3))) : 0, y = w.rig.headYaw || 0, f = V3.rz([-1, 0, 0], y), n = V3.norm(V3.lerp([0, 0, 1], f, t * .72)), a = V3.norm(crossOf(n, V3.norm(w.by(.02, 1, 0)))), b = crossOf(n, a), C = V3.add(h, V3.add(V3.mul(n, .5), w.by(.5, -w.side * .7, 0)));
+  const top = w.ring(V3.add(C, V3.mul(n, 1.9)), V3.mul(a, 1.55), V3.mul(b, 1.55), 10), low = w.ring(V3.add(C, V3.mul(n, -1.7)), V3.mul(a, 1.75), V3.mul(b, 1.75), 10); w.body(top.concat(low), '#a8743c', .4); w.rod(V3.add(C, V3.mul(a, 0)), V3.add(C, V3.mul(n, .1)), .5, '#8a94a4', .5);
+  if (w.faces(n, C) > 0) w.plate(top, '#fff3d6', .6, '#7a5028'); if (t < .3) w.dot(V3.add(C, V3.mul(n, 2.3)), 1.15, '#fffaf0', .8);
+} });
+// what is held up: an upright thing stands on the hand, one that hangs hangs from it, whichever way the arm goes
+Humanoid.thing('torch', { draw(w) {
+  const h = w.hand, t = w.t, v = V3.norm([.1, w.side * .06, 1]), a = V3.add(h, V3.mul(v, -2.4)), b = V3.add(h, V3.mul(v, 4.4)), fl = V3.add(h, V3.mul(v, 5)), sway = Math.sin(t * 13) * .5 + Math.sin(t * 23) * .3, up = 1 + .18 * Math.sin(t * 17);
+  w.rod(a, b, .95, '#7a4e2a', .1); w.dot(b, 1.25, '#4a3424', .3); const F = w.at(fl), u = w.u; w.push(F[2] + .6, () => { const g = w.g, x = F[0], y = F[1], T = (r, k, c) => { px.poly(g, [[x - r * u, y], [x - r * .75 * u, y - 1.7 * k * u], [x + sway * u * k, y - 4.6 * k * up * u], [x + r * .75 * u, y - 1.5 * k * u], [x + r * u, y]], c); px.disc(g, x, y, Math.max(0, r * u - .35), c); }; px.glow(g, 1); T(1.9, 1, '#e8581c'); T(1.35, .78, '#ff9a2c'); T(.75, .5, '#ffe884'); });
+}, points: { flame: w => V3.add(w.hand, [.6, w.side * .3, 6.6]) } });
+Humanoid.thing('lantern', { draw(w) {   // iron and glass on a ring, swinging as he goes
+  const h = w.hand, sw = Math.sin((w.rig._gaitW > .5 ? w.rig.phase : w.t * 2.1)) * (.12 + .3 * Math.min(1, w.rig._spW || 0)), d = V3.norm([Math.sin(sw) * .6, Math.sin(sw * .7) * .5, -1]), a = V3.norm(crossOf(d, [0, 1, 0])), b = crossOf(d, a), P = (k, r, n = 8) => w.ring(V3.add(h, V3.mul(d, k)), V3.mul(a, r), V3.mul(b, r), n);
+  w.rod(h, V3.add(h, V3.mul(d, 1.8)), .4, '#3a3440', .2); w.body(P(1.6, .5).concat(P(2.7, 1.75)), '#4a4456', .3); w.body(P(2.7, 1.45).concat(P(5.6, 1.6)), '#ffb648', .32); const C = w.at(V3.add(h, V3.mul(d, 4.2))); w.push(C[2] + 1.9, () => { px.glow(w.g, 1); px.disc(w.g, C[0], C[1], Math.max(.6, 1.15 * w.u - .35), '#ffe9a0'); px.disc(w.g, C[0], C[1], Math.max(0, .55 * w.u - .35), '#fffdf0'); }); w.body(P(5.6, 1.85).concat(P(6.3, 1.7)), '#4a4456', .34);
+}, points: { flame: w => V3.add(w.hand, [0, 0, -4.2]) } });
+Humanoid.thing('flag', { draw(w) {   // a pole and a swallow-tailed banner, streaming back from the way he goes
+  const h = w.hand, t = w.t, v = V3.norm([.04, 0, 1]), a = V3.add(h, V3.mul(v, -5)), b = V3.add(h, V3.mul(v, 15)), c = w.rig.C.flag || w.rig.C.cape || '#c8452f', go = Math.min(1, w.rig._spW || 0), out = V3.norm([-1, -w.side * .35 * (1 - go), -.12]), N = 6, len = 11, at = (i, z) => { const k = i / N; return V3.add(V3.add(b, V3.mul(v, -.6 - z)), V3.add(V3.mul(out, len * k), [0, Math.sin(t * (6 + 5 * go) - k * 4.4) * 1.5 * k, -k * k * 2.2 * (1 - go) + Math.sin(t * 5 - k * 3) * .5 * k])); };
+  w.rod(a, b, .75, '#8a5e34', .1); w.dot(b, 1, '#f0c850', .3); const T = tones(c); for (let i = 0; i < N; i++) { const tail = i === N - 1, P = [at(i, 0), at(i + 1, 0), at(tail ? i : i + 1, 3.3), at(i + 1, 6.6), at(i, 6.6)].map(w.at), k = Math.cos(t * (6 + 5 * go) - i / N * 4.4); w.push((P[0][2] + P[4][2]) / 2 + .1, () => { px.poly(w.g, P, k > .3 ? T.lt : k < -.4 ? T.sh : T.base); if (!i) px.line(w.g, P[0][0], P[0][1], P[4][0], P[4][1], T.sh); }); }
+} });
+Humanoid.thing('umbrella', { draw(w) {   // eight ribs and a scalloped edge: a roof over his head
+  const h = w.hand, c = w.rig.C.umbrella || '#c8404a', v = V3.norm([.02, -w.side * .16, 1]), T = V3.add(h, V3.mul(v, 8.2)), a = V3.norm(crossOf(v, [0, 1, 0])), b = crossOf(v, a), R = 9.6, n = 8, edge = i => V3.add(V3.add(T, V3.mul(v, -4.6)), V3.add(V3.mul(a, Math.cos(i / n * TAU) * R), V3.mul(b, Math.sin(i / n * TAU) * R))), mid = (i, k, z) => V3.add(V3.add(T, V3.mul(v, z)), V3.add(V3.mul(a, Math.cos(i / n * TAU) * R * k), V3.mul(b, Math.sin(i / n * TAU) * R * k))), t = tones(c), t2 = tones('#f2e6d0');
+  w.rod(V3.add(h, V3.mul(v, -2.6)), V3.add(T, V3.mul(v, 1.2)), .6, '#4a3a34', .2); w.rod(V3.add(h, V3.mul(v, -2.6)), V3.add(V3.add(h, V3.mul(v, -3)), w.by(1.1, 0, 0)), .6, '#7a4e2a', .2);
+  const top = w.at(T), under = w.faces(v, T) < 0; for (let i = 0; i < n; i++) { const P = [T, mid(i, .6, -1.5), edge(i), V3.lerp(V3.lerp(edge(i), edge(i + 1), .5), V3.add(T, V3.mul(v, -4)), .12), edge(i + 1), mid(i + 1, .6, -1.5)].map(w.at), q = w.faces(V3.add(V3.sub(mid(i + .5, 1, 0), T), V3.mul(v, R * 1.1)), T), out = w.faces(V3.sub(mid(i + .5, 1, 0), T), T), C = i % 2 ? t2 : t; w.push((q > 0 ? 40 : -40) + top[2] + out, () => px.poly(w.g, P, q > 0 && !under ? (out > 3 ? C.base : out < -3 ? C.lt : C.lt) : C.deep)); }
+  w.dot(V3.add(T, V3.mul(v, 1.4)), .6, '#f0c850', 60);
+} });
+Humanoid.thing('trophy', { both: true, draw(w) {   // a cup of gold on both hands
+  const { J } = w, M = V3.lerp(J.handL, J.handR, .5), P = (k, r, n = 12) => w.ring(V3.add(M, [0, 0, k]), [r, 0, 0], [0, r, 0], n), t = w.t, h = Math.max(2, V3.len(V3.sub(J.handR, J.handL)) / 2);
+  w.body(P(-.4, 2.1).concat(P(.6, 1.8)), '#7a4e2a', .4); w.body(P(.6, 1.3).concat(P(2.1, .6)), '#d89a28', .45); w.body(P(2, .8).concat(P(3.6, 2.6), P(6.4, 3.2)), '#f0bc3c', .5); w.plate(P(6.4, 3.05), '#a86c14', .7, '#ffe48a'); for (const s of [-1, 1]) { const q = V3.add(M, [0, s * 3, 5.7]), e = V3.add(M, [0, s * 4.7, 4.6]), f = V3.add(M, [0, s * h * .8, .8]); w.rod(q, e, .6, '#f0bc3c', .4); w.rod(e, f, .6, '#d89a28', .4); }
+  if (Math.sin(t * 3.1) > .8) w.dot(V3.add(M, [1.6, 1, 5]), .5, '#ffffff', 4, true);
+} });
+Humanoid.thing('gem', { draw(w) {   // a find: a cut stone with light in it
+  const t = w.t, C = V3.add(w.hand, [.2, 0, 2.6 + .25 * Math.sin(t * 3)]), a = t * 1.3, R = 1.9, ring = Array.from({ length: 6 }, (_, i) => V3.add(C, [Math.cos(a + i / 6 * TAU) * R, Math.sin(a + i / 6 * TAU) * R, .5])), top = V3.add(C, [0, 0, 1.7]), low = V3.add(C, [0, 0, -2.5]), c = w.rig.C.gem || '#46c8e8', T = tones(c);
+  for (let i = 0; i < 6; i++) { const p = ring[i], q = ring[(i + 1) % 6], m = w.faces(V3.sub(V3.lerp(p, q, .5), C), C); if (m < -.3) continue; const A = [top, p, q].map(w.at), B = [low, p, q].map(w.at), d = w.at(C)[2] + 1 + m * .1; w.push(d, () => { px.glow(w.g, .8); px.poly(w.g, A, i % 2 ? T.hi : T.lt); px.poly(w.g, B, i % 2 ? T.base : T.sh); }); }
+  const k = (t * .9) % 1; if (k < .35) { const S = w.at(V3.add(C, [0, 0, 1.2])), r = Math.sin(k / .35 * Math.PI) * 3.4 * w.u; w.push(S[2] + 3, () => { px.glow(w.g, 1); px.line(w.g, S[0] - r, S[1], S[0] + r, S[1], '#ffffff'); px.line(w.g, S[0], S[1] - r, S[0], S[1] + r, '#ffffff'); }); }
+} });
+// the dances, a beat of the music to a step (docs/HANDOFF-HANDS.md, A5)
+E.gesture('groove', { time: 'beat', bpm: 112, beats: [['step', 1]], loop: true, turnabout: true, fade: .15, out: .18, walk: 0, until: 'move jump', stow: true,
+  poses: { step: { hips: [0, .19, -.07], bend: [.04, -.24, .22], handR: [.12, .6, .62], elbowR: [0, 1, -.5], handL: [.35, .1, -.3], elbowL: [-.7, 1, -.2], footL: [.02, -.08, .02], footR: [0, .1, 0], knees: [1, .35, .2], head: [-.3, .1], face: 'smile' } }, sway: { step: { times: .5, hips: [0, 0, -.07], shrug: .5 } } });
+E.gesture('jig', { time: 'beat', bpm: 126, beats: [['hop', .5], ['down', .5]], loop: true, turnabout: true, fade: .12, out: .15, walk: 0, until: 'move jump', stow: true, poses: {
+  hop: { hop: .2, bend: [-.06, -.08, .2], footR: [.34, .04, .34], kneeR: [1, .3, .6], handL: [.05, .42, .86], elbowL: [0, 1, 0], handR: 'hip', head: [-.15, .15], face: 'smile' },
+  down: { hips: [0, -.03, -.08], bend: [0, -.05, .1], footR: [.42, .02, .16], kneeR: [1, .1, .4], handL: [.1, .5, .75], elbowL: [0, 1, 0], handR: 'hip', head: [-.1, .1], face: 'smile' } } });
+E.gesture('whirl', { time: 'beat', bpm: 116, beats: [['right', 1], ['left', 1], ['wind', .5], ['spin', 1.25], ['land', .25]], loop: true, fade: .15, out: .18, walk: 0, until: 'move jump', stow: true, poses: {
+  right: { hips: [0, .14, -.05], bend: [0, .14, .2], handR: [.15, .95, .2], handL: [.4, .35, .1], footR: [0, .16, 0], footL: [0, 0, 0], elbows: [-.2, 1, -.4], head: [.5, .1] }, left: { hips: [0, -.14, -.05], bend: [0, -.14, -.2], handL: [.15, .95, .2], handR: [.4, .35, .1], footL: [0, .16, 0], footR: [0, 0, 0], elbows: [-.2, 1, -.4], head: [-.5, .1] },
+  wind: { turn: -.55, hips: [0, 0, -.16], bend: [.12, 0, -.5], handR: [.55, -.2, -.1], handL: [-.2, .7, -.2], feet: [0, .03, 0], knees: [1, .4, .2] }, spin: { turn: TAU, hips: [.02, 0, .05], bend: [-.05, 0, 0], hands: [.05, -.05, .98], elbows: [0, 1, 0], footR: [.12, -.12, .42], kneeR: [.4, 1, .3], footL: [.02, -.12, .04], head: [0, .3], face: 'smile', ease: 'outQuad' },
+  land: { turn: TAU, hips: [0, 0, -.1], bend: [.06, 0, 0], hands: [.2, .9, .1], elbows: [-.2, 1, -.4], feet: [0, .06, 0], face: 'smile' } } });
+{ const kick = s => { const o = s === 'R' ? 'L' : 'R'; return { hop: .07, hips: [-.13, 0, -.42], bend: [.18, 0, 0], hands: 'elbow', ['foot' + s]: [.66, .08, .2], ['knee' + s]: [1, .1, .6], ['foot' + o]: [-.04, .02, 0], ['knee' + o]: [1, .5, .2], head: [0, .15], face: 'smile' }; }, low = { hips: [-.04, 0, -.48], bend: [.2, 0, 0], hands: 'elbow', feet: [0, .04, 0], knees: [1, .7, .2], head: [0, .1] };
+  E.gesture('hopak', { time: 'beat', bpm: 124, beats: [['r1', .5], ['in1', .5], ['l1', .5], ['in2', .5], ['r2', .5], ['in3', .5], ['l2', .5], ['deep', .5], ['rise', 1], ['gather', 1], ['leap', .6], ['fall', .4], ['squat', 1]], loop: true, fade: .15, out: .2, walk: 0, until: 'move jump', stow: true, cues: { kick: ['r1', 'l1', 'r2', 'l2'] },
+    poses: { r1: kick('R'), in1: low, l1: kick('L'), in2: low, r2: kick('R'), in3: low, l2: kick('L'), deep: low, squat: low, rise: { bend: [-.08, 0, 0], hands: [.1, .95, .25], elbows: [-.2, 1, -.4], footL: [.1, .06, 0], head: [0, .25], face: 'shout' }, gather: { hips: [-.08, 0, -.28], bend: [.4, 0, 0], hands: [-.4, .45, -.6], elbows: [-1, .5, 0], feet: [0, .02, 0], knees: [1, .5, .2] },
+      leap: { hop: .72, bend: [.3, 0, 0], hands: [.6, .62, .05], elbows: [0, 1, .1], feet: [.42, .5, .5], knees: [.8, .5, 1], head: [0, .2], face: 'shout', ease: 'outQuad' }, fall: { bend: [.1, 0, 0], hands: [.2, .85, .4], elbows: [-.2, 1, -.1], feet: [0, .1, 0], face: 'shout', ease: 'inQuad' } } }); }
+// the music: each instrument's way of being held is its own drawing's (Humanoid.thing, above)
+{ const lute = (x, up) => ({ hips: [0, .07 * x, -.02], bend: [.05, -.07 * x, -.1], handL: [.6, .42, .03], elbowL: [-.1, .7, -1], handR: [.53, -.06, up ? -.44 : -.72], elbowR: [-.5, 1, -.1], footL: [.12, .05, 0], footR: [-.04, .05, 0], head: [-.25, -.15] });
+  E.gesture('lute', { thing: 'lute', rank: 'work', time: 'beat', bpm: 108, beats: [['take', .6], ['down1', .5], ['up1', .5], ['down2', .5], ['up2', .5]], loop: true, keep: ['down1', 'up2'], walk: .5, out: .2, until: 'jump crouch', cues: { note: ['down1', 'up1', 'down2', 'up2'], beat: ['down1', 'down2'] }, poses: { take: lute(0, 1), down1: lute(.6, 0), up1: lute(1, 1), down2: lute(-.6, 0), up2: lute(-1, 1) } });
+  const pipe = (x, y) => ({ fromHead: true, hips: [0, .09 * x, -.03 - .03 * Math.abs(y)], bend: [.03 + .1 * y, -.12 * x, .1 * x], handL: [1.24, -.92, -.62], elbowL: [0, 1, -.5], handR: [1.42, 2.05, -.74], elbowR: [-.3, 1, -.5], head: [.12 * x, -.08 - .15 * y] }), trill = { times: 4, handR: [0, 0, .03], handL: [0, 0, -.03] };
+  E.gesture('pipe', { thing: 'pipe', rank: 'work', time: 'beat', bpm: 108, beats: [['take', .6], ['right', 1], ['rise', 1], ['left', 1], ['dip', 1]], loop: true, keep: ['right', 'dip'], walk: .5, out: .2, until: 'jump crouch', cues: { note: ['right', 'rise', 'left', 'dip'] }, poses: { take: pipe(0, 0), right: pipe(1, .3), rise: pipe(.2, -1), left: pipe(-1, .3), dip: pipe(-.2, 1) }, sway: { right: trill, rise: trill, left: trill, dip: trill } });
+  const drum = (r, l, x) => ({ hips: [-.02, .05 * x, -.03 - .02 * Math.abs(x)], bend: [.02, 0, .14 * x], handR: r ? [.42, .16, .34] : [.44, .04, -.36], handL: l ? [.42, .16, .34] : [.44, .04, -.36], elbows: [-.3, 1, -.35], footL: [.14, .06, 0], footR: [-.05, .06, 0], head: [.12 * x, -.2], ease: x ? 'inQuad' : 'inOut' });
+  E.gesture('drum', { thing: 'drum', rank: 'work', time: 'beat', bpm: 108, beats: [['take', .6], ['right', .5], ['left', .5]], loop: true, keep: ['right', 'left'], walk: .5, out: .2, until: 'jump crouch', cues: { note: ['right', 'left'], beat: ['right'] }, poses: { take: drum(0, 1, 0), right: drum(1, 0, 1), left: drum(0, 1, -1) } });   // (as a beat begins that side's stick is on the skin: the pose it comes to is the other's)
+  const horn = m => ({ fromHead: true, handR: [2, .2, -.62], elbowR: [0, 1, -.5], handL: 'hip', footL: [.14, .05, 0], ...m });
+  E.gesture('horn', { thing: 'horn', rank: 'work', beats: [['lift', .28], ['breath', .22], ['blow', 1.3], ['lower', .35]], loop: 1, keep: 'blow', walk: .4, until: 'jump crouch', cues: { note: ['blow'] }, poses: { lift: horn({ bend: [.05, 0, 0] }), breath: horn({ hips: [-.04, 0, -.05], bend: [.16, 0, 0], head: [0, -.1] }), blow: horn({ hips: [.1, 0, -.02], bend: [-.42, 0, 0], elbowR: [0, 1, -.1], head: [0, .42], ease: 'outCubic' }) }, sway: { blow: { times: 6, bend: [.015, 0, 0] } } });
+}
+// what is poured, scattered and thrown
+E.gesture('pour', { thing: 'can', rank: 'work', beats: [['tip', .35], ['out', .7], ['back', .7], ['up', .3]], loop: true, keep: ['out', 'back'], walk: .5, out: .2, until: 'jump crouch', cues: { flows: ['out'] }, poses: {
+  tip: { hips: [-.03, 0, -.03], bend: [.26, 0, .25], hand: [.62, -.2, -.36], elbow: [-.3, 1, -.4], handL: [-.25, .5, -.6], head: [-.2, -.35] }, out: { hips: [-.03, .06, -.05], bend: [.26, .05, .3], hand: [.6, .3, -.34], elbow: [-.3, 1, -.4], handL: [-.3, .45, -.62], head: [.3, -.35] }, back: { hips: [-.03, -.04, -.05], bend: [.26, -.03, -.35], hand: [.62, -.16, -.36], elbow: [-.3, 1, -.4], handL: [-.15, .6, -.52], head: [-.3, -.35] } } });
+E.gesture('scatter', { thing: 'bag', rank: 'work', beats: [['dip', .32], ['draw', .1], ['cast', .18], ['follow', .18], ['back', .26]], walk: .6, until: 'jump crouch', cues: { flies: ['cast'] }, poses: {
+  dip: { hips: [-.02, -.06, -.06], bend: [.2, -.1, -.5], hand: [.42, -.62, -.62], elbow: [0, 1, .1], handL: [.3, 0, -.78], elbowL: [-.8, 1, 0], head: [-.35, -.35] }, draw: { hips: [.01, .02, -.05], bend: [.14, -.02, -.2], hand: [.86, -.22, -.3], elbow: [-.1, 1, -.3], handL: [.2, .05, -.8], elbowL: [-.8, 1, 0], head: [0, -.15], ease: 'inQuad' },
+  cast: { hips: [.03, .1, -.03], bend: [.05, .08, .4], hand: [.52, .84, -.03], elbow: [-.4, 1, -.6], handL: [.2, .05, -.8], elbowL: [-.8, 1, 0], head: [.2, 0], ease: 'linear' }, follow: { hips: [.03, .11, -.02], bend: [.02, .1, .7], hand: [-.05, .98, .08], elbow: [-.6, 1, -.6], handL: [.2, .05, -.8], elbowL: [-.8, 1, 0], head: [.4, 0], ease: 'outQuad' } } });
+E.gesture('douse', { thing: 'bucket', rank: 'work', beats: [['swing', .36], ['heave', .07], ['throw', .08], ['held', .16], ['back', .3]], walk: 0, out: .16, cues: { flies: ['throw'] }, poses: {
+  swing: { hips: [-.12, .04, -.17], bend: [.3, .12, .95], handR: [.3, -.2, -.82], handL: [.34, -.52, -.72], elbows: [-.6, 1, 0], footL: [.2, .04, 0], footR: [-.1, .06, 0], head: [-.5, 0] }, heave: { hips: [.02, .02, -.1], bend: [.14, .04, .3], handR: [.68, -.2, -.5], handL: [.68, -.4, -.44], elbows: [-.6, 1, -.2], footL: [.26, .04, 0], footR: [-.12, .06, 0], head: [-.1, 0], ease: 'inQuad' },
+  throw: { hips: [.12, 0, 0], bend: [-.12, 0, -.35], handR: [.9, -.2, .2], handL: [.9, -.32, .22], elbows: [-.4, 1, -.5], footL: [.26, .04, 0], footR: [-.12, .06, .03], head: [.1, .1], face: 'shout', ease: 'outQuad' }, held: 'throw' } });
+/* ---- two who dance: round */
+// the round, by the beat: p beats into it (its phrases of ROUND_N one after another, a turn and a half in each and then a twirl), how far round they have gone (radians), the same for whoever asks and whenever: it speeds up over a beat and slows over one
+const ROUND_N = 8, ROUND_GO = 6, ROUND_TURN = 3 * Math.PI, roundAt = p => { if (p < 0) return 0; const n = Math.floor(p / ROUND_N), q = Math.min(p - n * ROUND_N, ROUND_GO), e = q < 1 ? q * q / 2 : q > ROUND_GO - 1 ? ROUND_GO - 1 - (ROUND_GO - q) * (ROUND_GO - q) / 2 : q - .5; return ROUND_TURN * (n + e / (ROUND_GO - 1)); };
+// how far apart they are then, a share of the gap: close together for the twirl
+const roundGap = p => { const q = p - Math.floor(p / ROUND_N) * ROUND_N; return p < 0 ? 1 : 1 - .44 * easeW(clamp((q - ROUND_GO + .25) / .75, 0, 1)) * (1 - easeW(clamp((q - ROUND_N + .5) / .5, 0, 1))); };
+// where each foot is then, in the figure's own frame, r its way from the middle: two steps a beat, the one that stands stays where it is on the ground as the body goes by over it: [ahead, to its right, up]
+const roundFoot = (p, i, r) => {
+  const n = Math.floor(p - i * .5), t = p - i * .5 - n, w = clamp(t / .5, 0, 1), at = k => { const T = k + i * .5 + .75, q = r * roundGap(T) - .4; return [roundAt(T) + (i ? -1 : 1) * 1.9 / q, q]; }, A = at(n - 1), B = at(n), go = Math.abs(B[0] - A[0]) * r, a = lerp(A[0], B[0], ease.inOut(w)) - roundAt(p), q = lerp(A[1], B[1], ease.inOut(w));   // (to its left is the way they go)
+  return [r * roundGap(p) - q * Math.cos(a), -q * Math.sin(a), Math.sin(Math.PI * w) * (1.1 + Math.min(1.6, .28 * go))];
+};
+// how they part: a bow to each other, a hand to the heart (a table of its own beats, run through the last one)
+const PART = { beats: [['down', .5], ['held', .3], ['up', .6]], poses: { down: { hips: [-.12, 0, -.05], bend: [.6, 0, 0], handR: 'heart', handL: [-.35, .55, -.55], elbowL: [-1, .6, 0], footL: [.16, .02, 0], head: [0, -.3], face: 'smile' }, held: 'down' } }, partPose = wholePose(PART);
+const tallOf = b => b.h || 32 * ((b.o && b.o.size) || 1);
+/** round: two hand in hand, round one another on the music's beat; after a turn and a half one raises a hand and the other twirls under it, then they go on and it is the other's turn (E.together: section 29). o.other: whom it dances with; o.at: [x, y], the middle of their ring (else half way between
+ *  the two); o.gap: how far apart they are (14.6 by their size) */
+ACTIONS.round = {
+  time: 'beat', bpm: 116, beats: [['meet', 1], ['round', ROUND_GO], ['raise', .5], ['twirl', 1.5], ['part', 1.4]], loop: true, keep: ['round', 'twirl'], phrase: true, both: true, rank: 'move', fade: .12, out: .2, stow: true,
+  setup(A) {
+    const a = A.body, b = A.o.other; if (!b) throw new Error('E.Action("round") needs { other }: whom it dances with (E.together(a, b))'); const k = Math.min(tallOf(a), tallOf(b)) / 32, M = A.o.at || [(a.x + b.x) / 2, (a.y + b.y) / 2], d = Math.hypot(b.x - a.x, b.y - a.y);
+    A.r = (A.o.gap > 0 ? +A.o.gap : 14.6 * k) / 2; A.k = k; A.mid = [M[0], M[1]]; A.a0 = d > .01 ? Math.atan2(a.y - b.y, a.x - b.x) : (a.facing || 0) + Math.PI; A.from = [a, b].map(q => ({ x: q.x, y: q.y, z: q.z || 0, f: q.facing }));
+    const far = Math.max(...A.from.map((p, i) => Math.hypot(M[0] + Math.cos(A.a0 + i * Math.PI) * A.r - p.x, M[1] + Math.sin(A.a0 + i * Math.PI) * A.r - p.y))); A.beats = A.beats.map(q => q[0] === 'meet' ? ['meet', clamp(far / (46 * k) * (+A.o.bpm || 116) / 60, .8, 3)] : q);   // (they walk to their places first)
+    const ta = tallOf(a), tb = tallOf(b); A.low = Math.abs(ta - tb) > .1 * Math.max(ta, tb) ? ta < tb ? 0 : 1 : -1;   // (one much smaller than the other: it is the one that twirls, each time)
+  },
+  at(A, b, u) {
+    const lap = A.t > 0 ? A._laps(A.t) : 0, p = lap * ROUND_N + (b === 'meet' ? 0 : b === 'round' ? u * ROUND_GO : b === 'raise' ? ROUND_GO + u * .5 : ROUND_GO + .5 + u * 1.5), leave = b === 'part', q = leave ? lap * ROUND_N + ROUND_N : p, th = A.a0 + roundAt(q), r = A.r * (leave ? 1 + .8 * ease.outQuad(clamp(u * 1.8, 0, 1)) : b === 'meet' ? 1 : roundGap(p)), z = Math.max(A.from[0].z, A.from[1].z), meets = A.beats[0][1] * A.duration / wayOf(A) || 1;
+    const place = i => { const a = th + i * Math.PI, X = A.mid[0] + Math.cos(a) * r, Y = A.mid[1] + Math.sin(a) * r, P = A.from[i]; return b === 'meet' ? { x: lerp(P.x, X, u), y: lerp(P.y, Y, u), z: P.z, a: lerpAng(typeof P.f === 'number' ? P.f : a + Math.PI, a + Math.PI, easeW(Math.min(1, u * 2))), vx: (X - P.x) / meets, vy: (Y - P.y) / meets } : { x: X, y: Y, z, a: angDiff(0, a + Math.PI) }; }, me = place(0), you = place(1);
+    // their hands: each two on one point between them; in the twirl one pair goes up over the head of the one who turns, and the other two let go
+    const who = A.low >= 0 ? A.low : lap % 2 ? 0 : 1, up = b === 'raise' ? easeW(u) : b === 'twirl' ? 1 - easeW(clamp((u - .72) / .28, 0, 1)) : 0, free = b === 'twirl' ? easeW(clamp(u / .15, 0, 1)) * (1 - easeW(clamp((u - .75) / .25, 0, 1))) : 0, take = b === 'meet' ? easeW(clamp((u - .6) / .4, 0, 1)) : leave ? 1 - clamp(u / .16, 0, 1) : 1, c = Math.cos(th), s = Math.sin(th), T = who ? you : me, H = 18.6 * A.k + z;
+    const bob = b === 'round' ? .5 * A.k * Math.sin(p * TAU) : 0, P = d => { const f = [me.x * .5 + you.x * .5 - s * d * 4.4 * A.k, me.y * .5 + you.y * .5 + c * d * 4.4 * A.k, H + bob]; return d > 0 ? [lerp(f[0], lerp(A.mid[0], T.x, .36), up), lerp(f[1], lerp(A.mid[1], T.y, .36), up), lerp(f[2], z + 30.6 * A.k, up)] : f; };   // (d: 1, on the side of the body's left hand and the other's right)
+    const spin = i => b === 'twirl' && i === who ? -TAU * ease.inOut(clamp(u / .8, 0, 1)) : 0, say = (i, me) => { const l = i ? -1 : 1, st = { facing: me.a, ring: A.r, ...E.contact('handL', P(l), take * (l > 0 ? 1 : 1 - free)), ...E.contact('handR', P(-l), take * (l < 0 ? 1 : 1 - free)) }; const w = spin(i); if (w) st.spin = w; if (up > 0 && (A.low < 0 || A.low === i)) st[l > 0 ? 'handLUp' : 'handRUp'] = up; return st; };
+    if (typeof A.other.facing === 'number') A.other.facing = you.a;
+    return { x: me.x, y: me.y, z: me.z, state: say(0, me), other: { x: you.x, y: you.y, z: you.z, state: Object.assign(b === 'meet' ? { vx: you.vx, vy: you.vy } : {}, say(1, you)) } };
+  },
+  pose(J, w, rig, A) {   // (side: 1 the one who asked, -1 the other; m: how far it has come into the dance from its walk to the other)
+    const o = rig.o, s = A.s || {}, ring = (s.ring > 0 ? s.ring : 7.3 * (o.size || 1)) / (o.size || 1); if (A.beat === 'part') {   // (a bow, a step back with each foot: they leave from where the dance had them)
+      const t = A.u * 1.4, i = t < .5 ? 0 : t < .8 ? 1 : 2, [n, d] = PART.beats[i], F = [0, 1].map(i => roundFoot((A.lap + 1) * ROUND_N, i, ring)), back = .8 * ease.outQuad(clamp(A.u * 1.8, 0, 1)) * ring, m = 1 - easeW(clamp(A.u * 4, 0, 1)), low = .055 * o.hipZ * m, b = bentBy([-.1 * m, 0, 0]);
+      partPose(J, w, rig, { ...A, side: 1, legs: 1, beat: n, u: Math.min(1, (t - [0, .5, .8][i]) / d), lap: 0, over: false }); const H = J.hipC, H1 = [H[0], H[1], H[2] - low]; for (const k of MASKS.upper) if (k !== 'bladeDir' && J[k]) J[k] = V3.add(H1, b(V3.sub(J[k], H)));
+      for (const i of [0, 1]) { const [hp, kn, ft] = LIMBS[i + 2], w = clamp((t - i * .3) / .32, 0, 1), f = V3.lerp([F[i][0] + back, F[i][1], F[i][2]], J[ft], ease.inOut(w)); J[hp] = V3.add(H1, V3.sub(J[hp], H)); [J[kn], J[ft]] = ik3(J[hp], [f[0], f[1], f[2] + 1.5 * Math.sin(Math.PI * w)], o.legUpper, o.legLower, [1, i ? .2 : -.2, .1]); }
+      J.hipC = H1; return;
+    }
+    const m = A.beat === 'meet' ? easeW(clamp((A.u - .35) / .65, 0, 1)) : 1, r = ring, p = A.lap * ROUND_N + (A.beat === 'meet' ? 0 : A.beat === 'round' ? A.u * ROUND_GO : A.beat === 'raise' ? ROUND_GO + A.u * .5 : ROUND_GO + .5 + A.u * 1.5); if (!(m > 0)) return;
+    const turns = A.beat === 'twirl' && !!s.spin, go = Math.min(1, Math.abs(roundAt(p + .25) - roundAt(p - .25)) / .5), F = [0, 1].map(i => roundFoot(p, i, r)), hop = Math.abs(Math.sin(p * TAU)) * (.5 + .5 * go), b = bentBy([(-.1 - .1 * go) * m, -.09 * go * m, .12 * Math.sin(p * Math.PI) * m]), T = V3.sub(J.shC, J.hipC), own = { ...J };
+    const H = J.hipC = V3.lerp(own.hipC, [-.6 * go, -.7 * go, o.hipZ * (.945 + (turns ? .03 : 0)) + hop], m); for (const i of [0, 1]) { const [hp, kn, ft] = LIMBS[i + 2], f = F[i]; J[hp] = V3.add(H, V3.sub(own[hp], own.hipC)); [J[kn], J[ft]] = ik3(J[hp], V3.lerp(own[ft], [f[0], f[1], f[2] + (turns ? .4 : 0)], m), o.legUpper, o.legLower, [1, i ? .2 : -.2, .1]); }
+    J.shC = V3.add(H, b(T)); for (const q of ['shL', 'shR']) J[q] = V3.add(J.shC, b(V3.sub(own[q], own.shC))); J.head = V3.add(J.shC, bentBy([-.04 * m, -.03 * go * m, 0])(V3.sub(own.head, own.shC)));
+    for (const i of [0, 1]) { const [s, e, h] = LIMBS[i], d = i ? 1 : -1; [J[e], J[h]] = ik3(J[s], V3.add(J[s], V3.lerp(V3.sub(own[h], own[s]), turns ? [1.5, d * 5.5, 1] : [6.6, d * 1.6, -1.8], m)), o.armUpper, o.armLower, [-.3, d, -.8]); }
+    rig.expr = rig.expr || 'smile';
+  }
+};
+/** E.together(a, b, name, o): two do a thing together that moves them both: 'round' (a dance, hand in hand and round one another), or an action of a game's own whose at() returns other (section 17b). a is a Mover (it plays it, as hero.play(name, { other: b })) or any { x, y, z, facing }; b any such. Returns the E.Action, or null when a can't
+ *  now. Each step, for a that is no Mover, act.update(dt); act.rigState() is a's figure's state and act.otherState() b's; act.finish() ends the dance at the end of its phrase, act.cancel() at once (section 29) */
+E.together = (a, b, name = 'round', o = {}) => { const q = Object.assign({}, o, { other: b }); return typeof a.play === 'function' && a.rigState ? a.play(name, q) : new Action(name, Object.assign(q, { body: a })); };
+/* ---- 29 ends ---- */
 
 
 /* =============================================================================
@@ -7983,7 +8514,8 @@ HOOKS.hold = function (dt, s, hung) {
   if (!H) H = this._ho = { L: LIMBS.map(() => ({ w: 0, k: 0, p: null, v: null, e: null, q: null, t: undefined, far: 0, had: false })), free: busy ? 0 : 1, w: 0, turn: undefined, lip: s.hang || s.hangZ > 0 ? 1 : 0, hung: hangs0 ? 1 : 0, down: 0 };
   let on = false;
   H.L.forEach((h, i) => {
-    const n = LIMBS[i][2], P = s[n] > 0 ? ['X', 'Y', 'Z'].map(c => +s[n + c] || 0) : null, wants = i < 2 ? this._wants(s, [n]) : i === 3 && !!at && !!at.spec.kick;
+    const n = LIMBS[i][2], P = s[n] > 0 ? ['X', 'Y', 'Z'].map(c => +s[n + c] || 0) : null, wants = i < 2 ? this._wants(s, [n]) : i === 3 && !!at && !!at.spec.kick, U = P && i < 2 ? +s[n + 'Up'] || 0 : 0;
+    if (U > 0) P[2] = lerp(P[2], this.z + (J[LIMBS[i][0]][2] + (o.armUpper + o.armLower) * 1.16) * kz, Math.min(1, U));   // (held up over a head: at the end of its own arm, whatever its build)
     if (P) {
       const d = h.p ? V3.sub(P, h.p) : [0, 0, 0]; if (!h.p) { h.had = false; h.e = h.w > 0 && eases ? V3.sub(out(h.q), P) : d; h.v = d; }   // (told again before it was home: from where it is)
       else if (eases) { if (V3.len(V3.sub(d, V3.mul(h.v, dt))) > HOLD_LEAP * sz * dt) { h.had = false; h.e = V3.sub(h.e, d); } h.v = V3.mul(d, 1 / dt); }
@@ -8169,17 +8701,19 @@ const evHeld = s => s.hang ? 'hang' : s.climb ? 'climb' : s.pole ? 'pole' : isSa
 // where a joint of it is in the world (p left out: where it stands), not as it was last turned to the eye
 const evAt = (rig, p) => { if (!p) return [rig.x, rig.y, rig.z]; const a = (rig.facing || 0) + (rig.spin || 0), c = Math.cos(a), n = Math.sin(a), q = rig.sq || 0, sz = (rig.o && rig.o.size) || 1, k = (1 - q * .4) * sz; return [rig.x + (p[0] * c - p[1] * n) * k, rig.y + (p[0] * n + p[1] * c) * k, rig.z + p[2] * (1 + q) * sz]; };
 // what it does by beats: the state's blow, its body's actions, the words it shows and its own: [{ id: one play of it, name, B: its beats, i: how many have begun, less one, u: through this one, one: no beat leads to it }]. was: the last step's
+// one that goes round in a part of its way (keep: section 11c) comes round past the beats outside that: the places of its first and its last; and is the k-th beat one of those, on the way to the to-th of l a round?
+const evKeep = (keep, B) => { if (!keep) return null; const i = [].concat(keep).map(n => B.findIndex(b => b[0] === n)); return [i[0], i[i.length - 1]]; }, evPast = (K, k, to, l, w) => !!K && ((k >= l && k % l < K[0]) || (k % l > K[1] && Math.floor(to / l) > Math.floor(k / l)) || (w >= 0 && to % l > K[1] && Math.floor(to / l) === Math.floor(k / l) && k % l >= K[0] && k % l <= K[1]));
 const evDoes = (rig, s, was) => {
   const L = [], A = s.attack, names = e => e.beats.map(b => b[0]), blow = A && A.spec ? EV_BLOW.indexOf(A.phase) : -1; if (blow >= 0) L.push({ id: 'blow ' + (A.spec.name || ''), name: A.spec.name || 'blow', B: EV_BLOW, i: blow, u: A.u || 0 });   // (by its name: a game may write the spec anew at every step)
   // one whose moment has no number (N: the figure's, where it has one; i: else its beat's place). A loop that comes round goes on: it has not ended. On the figure's clock every beat is passed (seen again after another move hid it, only the one it is at); given by hand, only the one said
-  const moment = (id, name, e, N, i) => { const w = was.find(d => d.id === id), l = e.beats.length; if (N) i = e.beats.findIndex(b => b[0] === N.beat); else if (i < 0) i = w ? w.i % l : 0; if (w && e.loop) i = w.i + ((i - w.i) % l + l) % l; L.push({ id, name, B: names(e), i, one: !(w && N && N.clock) }); };
+  const moment = (id, name, e, N, i) => { const w = was.find(d => d.id === id), l = e.beats.length; if (N) i = e.beats.findIndex(b => b[0] === N.beat); else if (i < 0) i = w ? w.i % l : 0; if (w && e.loop) i = w.i + ((i - w.i) % l + l) % l; L.push({ id, name, B: names(e), K: evKeep(e.keep, e.beats), i, one: !(w && N && N.clock) }); };
   for (const p of ['', 2, 3]) {
     const n = s['act' + p], e = n && ACTIONS[n]; if (!e || !(e.pose ? entryOk(n, e) : Array.isArray(e.beats) && e.beats.length && e.beats.every(Array.isArray))) continue; const q = Math.abs(+s['actN' + p] || 0), c = Math.floor(q / 1e6), B = names(e), id = 'act' + p + ' ' + n + ' ' + c, i = Math.floor(q - c * 1e6);   // (one that is none is passed over, as its pose is; so is one whose beats its setup alone knows)
     if (!(q >= 1)) { const key = 'act ' + n + (s['actSide' + p] < 0 ? ' L' : ''); moment(id, n, e, (rig._slN || []).find(N => N.key === key), B.indexOf(s['actBeat' + p])); }
-    else if (i < (e.loop ? 1e5 : B.length)) L.push({ id, name: n, B: s['actN' + p] < 0 ? B.reverse() : B, i }); else for (const w of was) if (w.name === n) L.push(w);   // (a screen that runs from one play's number to the next: no such moment ever was)
+    else if (i < (e.loop || e.keep ? 1e5 : B.length)) L.push({ id, name: n, B: s['actN' + p] < 0 ? B.reverse() : B, K: evKeep(e.keep, e.beats), i }); else for (const w of was) if (w.name === n) L.push(w);   // (a screen that runs from one play's number to the next: no such moment ever was)
   }
   for (const N of rig._slX || []) if (typeof N.key === 'string' && N.key.startsWith('word ')) moment(N.key, N.name, N.e, N);
-  for (const a of rig._acts || []) { const l = a.beats.length, rev = a.o.reverse, B = names(a); L.push({ id: a, name: a.name, B: rev ? B.reverse() : B, i: (a._loop ? a._laps(a.t) * l : 0) + (rev ? l - 1 - a._i : a._i) }); }
+  for (const a of rig._acts || []) { const l = a.beats.length, rev = a.o.reverse, B = names(a); L.push({ id: a, name: a.name, B: rev ? B.reverse() : B, K: a._kp ? a._ki : null, i: (a._loop ? a._laps(a.t) * l : 0) + (rev ? l - 1 - a._i : a._i) }); }
   return L;
 };
 // _ev: air: seconds off the ground, vz: its speed up as it last was there, leaps: that grows, land, wetT: seconds since it landed and since its water changed (wet: 0 none, 1 in it, 2 afloat), said: the state said land, both: neither foot has been down since it landed; up: that foot has been up, lie: seconds it has lain on the ground since, in a move that has the feet (then it is no step as that ends), fz: its height a step ago,
@@ -8221,7 +8755,7 @@ E.eventsOf = (rig, dt, s) => {
   // its beats: what is over, then what has begun (every one passed since the last step, in order)
   if (s.attack || s.act || s.act2 || s.act3 || M.does.length || (rig._slX && rig._slX.length)) {
     const D = evDoes(rig, s, M.does), here = evAt(rig), on = M.does.filter(w => { const n = D.find(d => d.id === w.id), over = !n || n.i < w.i || (n.i === w.i && n.u < w.u); if (over) tell('beat', here, 1, { name: w.name, beat: 'end', was: w.B[w.i % w.B.length] }, true); return !over; });
-    for (const n of D) { const w = on.find(d => d.id === n.id), l = n.B.length; for (let k = n.one ? w && w.i === n.i ? n.i + 1 : n.i : Math.max(w ? w.i + 1 : 0, n.i - l + 1); k <= n.i; k++) tell('beat', here, 1, { name: n.name, beat: n.B[k % l], was: n.one ? w ? w.B[w.i % l] : null : k ? n.B[(k - 1) % l] : null }, true); }
+    for (const n of D) { const w = on.find(d => d.id === n.id), l = n.B.length; for (let k = n.one ? w && w.i === n.i ? n.i + 1 : n.i : Math.max(w ? w.i + 1 : 0, n.i - l + 1); k <= n.i; k++) if (!evPast(n.K, k, n.i, l, w ? w.i : -1)) tell('beat', here, 1, { name: n.name, beat: n.B[k % l], was: n.one ? w ? w.B[w.i % l] : null : k ? n.B[n.K && k >= l && k % l === n.K[0] ? n.K[1] : n.K && w && k % l === n.K[1] + 1 ? w.i % l : (k - 1) % l] : null }, true); }
     M.does = D;
   }
   M.x = rig.x; M.y = rig.y; M.z = rig.z; return L;
@@ -11931,7 +12465,7 @@ E.Body = Body;
  *    Your own: E.ACTIONS.myMove = { beats: [['name', seconds], ...], cancel: ['name'], hold, setup(A) {...}, at(A, beat, u) {...} },
  *    where at() returns { x, y, z, state: {...rig state...}, other: { x, y, z, state } } (and framed: {...}, words of the state said
  *    with the frame's switch on alone: climbUp's overTop, hangZ and lipX); hold: true ends it where it holds
- *    on (a wall) instead of standing; legs: true, it takes a heavier body longer (section 11m); rise: 'name', the beat it comes up in, where a body with riseRunning runs out of it (section 19r). What else
+ *    on (a wall) instead of standing; both: true, its pose is the other's too (otherState() says its words, with side -1: section 29's dance); legs: true, it takes a heavier body longer (section 11m); rise: 'name', the beat it comes up in, where a body with riseRunning runs out of it (section 19r). What else
  *    an entry may say (its pose, its mask, what ends it, ...), and the class E.Action: section 11c
  * ============================================================================= */
 const _dir = d => typeof d === 'number' ? d : Math.atan2(d[1], d[0]);
@@ -12301,8 +12835,8 @@ class Mover extends Body {
     const A = new Action(name, Object.assign({ body: this }, o)); this._letGo(); return this.action = A;
   }
   // let go of what it is doing (M: those that move a joint of it; left out, all, and the move that has the body), each told its end
-  _letGo(M) {
-    const all = M === undefined, now = A => { this.doing = A; }; letGoOf(this._doings, all ? null : M, now);
+  _letGo(M, rank) {
+    const all = M === undefined, now = A => { this.doing = A; }; letGoOf(this._doings, all ? null : M, now, rank);
     for (let i = 0; all && this.action && i < 9; i++) { const A = this.action; this.action = null; if (!A.done) A.cancel(); letGoOf(this._doings, null, now); }
     if (all) this.action = null; now(this._doings[this._doings.length - 1] || null);
   }
@@ -12311,7 +12845,7 @@ class Mover extends Body {
   _do(name, e, o) {
     const M = maskOf(e, o.side === undefined ? e.side : o.side); if (this._busy() || (e.may && !e.may(this, o)) || !givesWay(this._doings, M, o.rank || e.rank)) return null;
     if (this.seated && this.seating !== 'out' && this._seCant(M, e)) return null;   // (on a seat, what it can't show there: section 19z)
-    const A = new Action(name, Object.assign({ body: this }, o)); this._letGo(M);
+    const A = new Action(name, Object.assign({ body: this }, o)); this._letGo(M, o.rank || e.rank || 'work');
     A._ground = !M && this.onGround; A._k = placeIn(this._doings); this._doings.push(A); return this.doing = A;
   }
   // a step of them, once the body's own is over: what took the body ends them, and what the player asked for (until); one of the whole
@@ -12417,6 +12951,10 @@ class Mover extends Body {
   /** draw its blade on the move: sheathed is false the moment its hand has the hilt (section 19k). Returns the action;
    *  null when the blade is in its hand already, something has the body, or its right hand is full */
   unsheathe() { return this._bdPlay ? this._bdPlay('unsheathe', 'grip', false) : null; }
+  /** raise the light thing its hand carries (carry: 'hand' or 'high': section 19j) up over its head: a lantern, a torch, a flag; raise(false) lowers it to
+   *  its side again, raise() is the other way from now. The arm eases there (raiseTime, .28 s) at any gait; raised is how far up it is, 0 to 1.
+   *  Returns true when there is such a thing in its hand */
+  raise(on) { return this._cwRaise ? this._cwRaise(on) : false; }
   /** bump into someone on its way, and past them (section 19t). Call it for each person near, each step, after the body's
    *  update: thing is anything with x, y and r (z, its feet, 0; h, its height, 28). Where they touch, it is moved out of them, its
    *  speed is turned along their side so its walk goes on, and it turns a shoulder in: bumping is 1 (they are to its right) or -1
@@ -12544,7 +13082,8 @@ class Mover extends Body {
     const dw = this._dw = this._doings.reduce((w, A) => Math.min(w, A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0), Math.min(this.guarding && this._gdShare ? this._gdShare() : 1, this.aiming && this._amShare ? this._amShare() : 1)), pace = dw === 1 || !(dw > 0) || this._gbIn ? null : MOVER_PACE.map(k => this[k]);
     if (pace) for (const k of MOVER_PACE) if (this[k]) this[k] *= dw;
     const cl0 = this.clearance && this._clPost ? this._clTick(dt) : this._clH0 ? this._clOff() : null;   // (its height before the step: a ceiling met on the way up, section 19h; switched off, it is as tall as it was made)
-    try { this._step(dt, map, ctl, view); } finally { if (pace) MOVER_PACE.forEach((k, i) => { this[k] = pace[i]; }); }
+    const sl = this._doings.find(A => A.spec.slows > 0), ac0 = sl ? [this.accel, this.analogBrake] : null; if (ac0) this.accel = this.analogBrake = +sl.spec.slows;   // (one that slides: it slows by so much a second, where it would stand at once: section 11c's slows)
+    try { this._step(dt, map, ctl, view); } finally { if (pace) MOVER_PACE.forEach((k, i) => { this[k] = pace[i]; }); if (ac0) [this.accel, this.analogBrake] = ac0; }
     if (cl0 !== null) this._clPost(map, cl0);
     if (this.doing && !this._gbIn) this._doStep(dt);   // (_gbIn: its hands full, it steps within its own step)
     if (this._opA && this._opStep && !this._gbIn) this._opStep(dt);   // (working a thing by hand: it turns to it, and goes on while the button asks: section 24. Once a step: with its hands full the step runs inside the hands' own)
@@ -13094,7 +13633,7 @@ Object.assign(Mover.prototype, {
   _gbOn(k) { const a = this.grab; return a === true || (!!a && (!k || a[k] !== false)); },
   // let go of thing where it is, with a speed
   _gbLet(H, vx = 0, vy = 0, vz = 0) {
-    this.holding = null; this.lifting = false; this._gbL = this._gbD = 0;
+    this.holding = null; this.lifting = false; this._gbL = this._gbD = 0; if (this.raised) this.raised = 0;
     if (H.heldBy === this) { H.heldBy = null; H.vx = vx; H.vy = vy; H.vz = vz; if (H.onGround !== undefined) H.onGround = false; if (H._peak !== undefined) H._peak = H.z; }
   },
   // take: see mover.take
@@ -13179,7 +13718,7 @@ Object.assign(Mover.prototype, {
     if (T && (this.hurt || this.inHazard || this.action || this.wall)) this._gbLet(T, Math.cos(f) * 30 + this.vx * .4, Math.sin(f) * 30 + this.vy * .4, 40);   // shaken loose
     else if (T) {   // it rides over the head; on its way up or down, along an arc between there and the floor
       const a = this.facing, P = this._gbP; let x = this.x + Math.cos(a) * .5, y = this.y + Math.sin(a) * .5, z = this.z + (this.holdZ === undefined ? this.h + (this._su || 1) : this.holdZ);
-      if (cw && T === H) { const q = this._cwAt(cw, T); x = q[0]; y = q[1]; z = q[2]; }   // (in its hand, or against its belly: section 19j)
+      if (cw && T === H) { if (this._cwRise) this._cwRise(dt); const q = this._cwAt(cw, T); x = q[0]; y = q[1]; z = q[2]; }   // (in its hand, or against its belly: section 19j)
       if (this.lifting) { const u = this._gbD > 0 ? this._gbD / (this._gbDT || .24) : 1 - this._gbL / .3, e = u * u * (3 - 2 * u); x = lerp(P[0], x, e); y = lerp(P[1], y, e); z = lerp(P[2], z, e) + Math.sin(e * Math.PI) * 1.5; }
       T.x = x; T.y = y; T.z = z; T.vx = this.vx; T.vy = this.vy; T.vz = this.vz; if (typeof T.facing === 'number') T.facing = a;
     }
@@ -15657,15 +16196,27 @@ Object.assign(Mover.prototype, {
  *               the body's side, in its right hand (carrySide: -1 is the left). Every gait is free, and the jump: it
  *               walks, runs, sprints, sneaks, crouches and crawls as with empty hands, and crouch does not set it
  *               down (putDown() does). toss() throws it, as it throws anything.
+ *      'high'   a light thing that goes up over the head as soon as it is taken, one arm straight up at every gait: a torch,
+ *               a lantern, a flag, an umbrella. In all else it is 'hand'. raise(false) has the arm ease down to its side,
+ *               raise(true) up again, in raiseTime (.28 s), and raise() turns it over; a 'hand' thing goes up by raise(true)
+ *               too. raised is how far up it is, 0 to 1. It is at the waist while it is picked up, set down and crawled with.
+ *      'trophy' a thing held up over the head in both hands, the arms straight: a cup, a prize. It walks, runs, sprints and
+ *               jumps with it; crouch sets it down and toss() throws it, as a thing with no word of its own (whose arms are bent).
  *      'arms'   a heavy thing against the belly in both arms: a boulder, an anvil, a body. It goes at heavySpeed of
  *               its walk (.55), does not run, sprint or jump, and toss() heaves it a short way ahead.
- *    With either it does not climb, vault, glide or do a trick, as with its hands full, and whatever lets go of a
+ *    With any of them it does not climb, vault, glide or do a trick, as with its hands full, and whatever lets go of a
  *    thing lets go of these (section 17f). hero.holding.carry says which it is, as the game wrote it.
- *    With a light thing its free hand works what one hand works (operate: section 24's HANDS FULL) and it sits down
- *    with it (sit: section 19z), the thing in its lap hand; with a heavy one it shoulders a door open, and works nothing
+ *    With a light thing, up or down, its free hand works what one hand works (operate: section 24's HANDS FULL) and it sits down
+ *    with it (sit: section 19z), the thing in its lap hand; with both hands full it shoulders a door open, and works nothing
  *    else.
- *    Its numbers, as holdZ is the head's: handZ (16.4: how high over its feet the hand holds a thing) and bellyZ (12:
- *    how high a heavy thing's foot rides), for a figure taller or shorter than the body.
+ *    Its numbers, as holdZ is the head's: handZ (16.4: how high over its feet the hand holds a thing), highZ (33.8: how high
+ *    the foot of one held up, or of a trophy, is over them) and bellyZ (12: how high a heavy thing's foot rides), for a figure
+ *    taller or shorter than the body.
+ *    DRAWN BY THE FIGURE  thing.held = 'torch', an id of E.Humanoid.things (section 29): the figure draws it in the hand
+ *    itself, among its own parts, and the game draws the thing only while hero.holding is not it, or hero.lifting:
+ *      const torch = new E.Body({ x: 90, y: 60, r: 3, h: 8, carry: 'high', held: 'torch' });
+ *      hero.take(torch);                                        // a button by it; hero.raise() on another, up and down
+ *      each step:  hero.update(dt, map, game.input); rig.update(dt, hero.rigState()); const flame = rig.heldAt('flame');
  *    DRAGGING  drag(thing): a thing too heavy to lift, or one that lies on the floor (a sack, a body knocked down: any
  *    { x, y, z, r, h }, an E.Body) is taken by both hands low, before its feet, and dragged: it walks backward with the
  *    thing kept before it, the stick away from the thing (dragSpeed: 26 a second at the most); toward it or let go, it
@@ -15674,21 +16225,30 @@ Object.assign(Mover.prototype, {
  *    a knee, work, a lean, a seat, any move that takes its step (the water, a ladder) and respawn; a body dragged that
  *    gets up is let go of. It backs into no water, and the thing let go of stays where it was left. The rig's state says
  *    17m's pull (leant back, holding on) at the thing's height, its hands told on it (section 11j).
- *    The rig's state says carryHand (the side: 1 or -1) or carryArms (how wide the thing is) beside hold, once the
- *    thing is up; E.ACTIONS.carryHand and E.ACTIONS.carryArms are their poses (section 11c): one arm bent with the
- *    thing, the other free for whatever the body does besides (hero.does); both arms round it, the chest leant back.
+ *    A FIGURE WITH NO MOVER  says it in its own state: carryHigh, how far up the arm is, 0 to 1 (the left: 0 to -1), with heldR
+ *    or heldL, what is in that hand; carryTrophy, 0 to 1, both arms. The number is the way up: k = E.approach(k, up ? 1 : 0,
+ *    dt / .28), rig.update(dt, { ..., carryHigh: k, heldR: 'lantern' }). Told 1 at once the arm is up in .12 s, and told no
+ *    more it is down in .18. The legs, the other arm and whatever they do are left alone; a blow of the right arm, and an
+ *    action that wants that arm, have it meanwhile.
+ *    The rig's state says carryHand (the side: 1 or -1), with carryHigh (the side times raised) while it is up, carryTrophy (1)
+ *    or carryArms (how wide the thing is) beside hold, once the thing is up; the entries of those names in E.ACTIONS are their
+ *    poses (section 11c): one arm bent with the thing, or straight up, the other free for whatever the body does besides
+ *    (hero.does); both straight up; both arms round it, the chest leant back.
  *    In a section of its own: a copy whose game never writes carry can drop it.
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // how a thing is carried, by its own word: 'hand', 'arms', or null (over the head)
-  _cwKind(t) { return t && (t.carry === 'hand' || t.carry === 'arms') ? t.carry : null; },
+  _cwKind(t) { const c = t && t.carry; return c === 'high' ? 'hand' : c === 'hand' || c === 'arms' || c === 'trophy' ? c : null; },   // (high: a light thing in one hand, raised as soon as it is up)
   // it has taken hold of one (take's; was: [crouched, sprinting] until then): a light thing is up sooner and leaves the legs as they were
-  _cwTake(thing, was) { if (this._cwKind(thing) === 'hand') { this._gbL = .2; this.crouch = was[0]; this.sprinting = was[1]; } },
+  _cwTake(thing, was) { this.raised = 0; this._cwHi = thing.carry === 'high'; if (this._cwKind(thing) === 'hand') { this._gbL = .2; this.crouch = was[0]; this.sprinting = was[1]; } },
+  // raise: see mover.raise; and a step of its way up or down (_gbPre's): down at the waist while it is picked up, set down and on hands and knees
+  _cwRaise(on) { if (!this.holding || this._cwKind(this.holding) !== 'hand') return false; this._cwHi = on === undefined ? !this._cwHi : !!on; return true; },
+  _cwRise(dt) { this.raised = approach(this.raised || 0, this._cwHi && !this.lifting && !this.crawling ? 1 : 0, dt / (this.raiseTime > 0 ? +this.raiseTime : .28)); },
   // the buttons it reads with it (the hands' step's; c: what a body with its hands full reads): a heavy thing takes the
   // jump away; with a light one it reads them all, but for the moment it sets the thing down
-  _cwCtl(k, c, ctl) { if (k === 'arms') { c.jumpPressed = false; return c; } return this._gbD > 0 ? c : ctl || {}; },
+  _cwCtl(k, c, ctl) { if (k === 'arms') { c.jumpPressed = false; return c; } if (k === 'trophy') { c.sprint = ctl ? typeof ctl.move === 'function' ? !!ctl.map.sprint && ctl.down('sprint') : !!ctl.sprint : false; return c; } return this._gbD > 0 ? c : ctl || {}; },
   // the share of its pace it keeps with it
-  _cwPace(k) { return k === 'hand' ? 1 : this.heavySpeed === undefined ? .55 : this.heavySpeed; },
+  _cwPace(k) { return k === 'hand' || k === 'trophy' ? 1 : this.heavySpeed === undefined ? .55 : this.heavySpeed; },
   // where the thing rides ([x, y, z], z its foot): in the hand at its side, a quarter of its height below the grip; or
   // against the belly
   _cwAt(k, T) {
@@ -15697,15 +16257,19 @@ Object.assign(Mover.prototype, {
       const s = this.carrySide < 0 ? -1 : 1, low = !!this.crouch && this.onGround, q = Math.hypot(this.vx, this.vy) / 50, hz = this.handZ === undefined ? 16.4 * u : this.handZ;
       const S = this.seated, on = !S || this.seating === 'walk' ? 0 : this.seating === 'in' ? easeW(this._seU || 0) : this.seating === 'out' ? 1 - easeW(this._seU || 0) : 1, seat = on ? (11.1 * u - (S.legs === undefined ? 7 : +S.legs)) * on : 0;   // (seated, the hand is lower by as much as its hips are, higher on a seat higher than they stand: section 19z; eased as it sits and stands)
       const f = (this.crawling ? 13.4 : (low ? 7.4 : 4.2) + .65 * q * q * (low ? .6 : 1)) * u, d = 4.6 * u * s, z = this.crawling ? 1 : hz * (low ? .69 : 1) - .18 * q * q * u - th * .25 - seat;
+      if (this.raised > 0) { const [a, r] = HIGH(easeW(this.raised)), A = 11 * u, up = this.highZ === undefined ? 0 : this.highZ - 33.8 * u, F = f + A * (Math.cos(a) * r - .39), Z = hz * (low ? .69 : 1) + A * (Math.sin(a) * r + .68) + up * easeW(this.raised) - th * .25 * (1 - easeW(this.raised)) - seat; return [this.x + ca * F - sa * d, this.y + sa * F + ca * d, this.z + Math.max(0, Z)]; }   // (raised: its foot is at the hand, over the head, by the way the figure's arm goes there)
       return [this.x + ca * f - sa * d, this.y + sa * f + ca * d, this.z + Math.max(0, z)];
     }
+    if (k === 'trophy') return [this.x + ca * .8 * u, this.y + sa * .8 * u, this.z + (this.highZ === undefined ? 33.8 * u : this.highZ) - (this.crouch && this.onGround ? 9 * u : 0)];
     const f = this.r * .2 + tr * .8; return [this.x + ca * f, this.y + sa * f, this.z + (this.bellyZ === undefined ? 12 * u : this.bellyZ)];
   },
   // the rig's state with it (rigState's): on its way up or down the body is bent to it, as to anything it lifts; then
   // the carry's own word, beside hold
   _cwRig(H, f) {
     const k = this._cwKind(H), tr = H.r === undefined ? 5 : H.r, hold = [(H.x - this.x) * Math.cos(f) + (H.y - this.y) * Math.sin(f), H.z - this.z, tr, H.h === undefined ? 10 : H.h];
-    if (k === 'hand') return this.lifting ? { hold } : this.crawling ? {} : { hold, carryHand: this.carrySide < 0 ? -1 : 1 };   // (on hands and knees the crawl has both its arms, and the thing goes along the ground in its hand)
+    const sd = this.carrySide < 0 ? -1 : 1, own = H.held && !this.lifting ? { [k === 'hand' && sd < 0 ? 'heldL' : 'heldR']: H.held } : null;   // (held: a thing of E.Humanoid.things, that the figure draws in its hand: section 29)
+    if (k === 'trophy') return this.lifting ? { hold, crouch: false, sprint: false } : { hold, carryTrophy: 1, ...own };
+    if (k === 'hand') return this.lifting ? { hold } : this.crawling ? { ...own } : { hold, carryHand: sd, ...(this.raised > 0 ? { carryHigh: sd * this.raised } : null), ...own };   // (on hands and knees the crawl has both its arms, and the thing goes along the ground in its hand)
     return this.lifting ? { hold, crouch: false, sprint: false } : { hold, carryArms: clamp(tr / 16, .01, 1), crouch: false, sprint: false };
   }
 });
@@ -15753,6 +16317,19 @@ ACTIONS.carryHand = { beats: [['hold', 1]], mask: 'arm', fade: .12, out: .15, wo
     const r = ik3(q, [q[0] + o.armLower * .78, q[1] + s * 1.1, q[2] - o.armUpper * 1.36], o.armUpper, o.armLower, [-.5, s * .4, -.8]);
     J['elbow' + S] = r[0]; J['hand' + S] = r[1];
   } };
+// an arm from the waist (k 0), past the front, up straight over the shoulder (1): [its way above level, radians, how far out the hand is, in arm lengths]
+const HIGH = k => [lerp(-1.05, 1.46, k), lerp(.78, .975, Math.min(1, k * 1.6))];
+ACTIONS.carryHigh = { beats: [['hold', 1]], mask: 'arm', fade: .12, out: .18, stow: 'side', word: (v, s) => s.attack && v > 0 ? null : { side: v, all: Math.min(1, Math.abs(v)) }, instead: ['hold', 'carryHand'],
+  pose(J, w, rig, A) {
+    const o = rig.o, s = A.side < 0 ? -1 : 1, S = s > 0 ? 'R' : 'L', q = J['sh' + S]; if (!q) return; const k = easeW(A.all), [a, r] = HIGH(k), L = o.armUpper + o.armLower;
+    const p = ik3(q, [q[0] + Math.cos(a) * r * L, q[1] + s * lerp(1.1, L * .24, k), q[2] + Math.sin(a) * r * L], o.armUpper, o.armLower, [-.5 + .3 * k, s * lerp(.4, 1, k), -.8 + .5 * k]); J['elbow' + S] = p[0]; J['hand' + S] = p[1];
+  } };
+ACTIONS.carryTrophy = { beats: [['hold', 1]], mask: 'arms', fade: .16, out: .2, stow: true, word: v => Math.min(1, Math.abs(v)), instead: ['hold', 'carryHand'],
+  // both arms straight up past the ears, a hand each side of a cup (A.all: how far up, from before the belly)
+  pose(J, w, rig, A) {
+    const o = rig.o, k = easeW(A.all), [a, r] = HIGH(k), L = o.armUpper + o.armLower; if (!J.shL || !J.shR) return;
+    for (const s of [-1, 1]) { const S = s > 0 ? 'R' : 'L', q = J['sh' + S], p = ik3(q, [q[0] + (Math.cos(a) - .16 * k) * r * L, q[1] - s * lerp(o.shoulderHalf - 1.7, o.shoulderHalf * .12, k), q[2] + Math.sin(a) * r * L * .985], o.armUpper, o.armLower, [-.2, s, -.5 + .4 * k]); J['elbow' + S] = p[0]; J['hand' + S] = p[1]; }
+  } };
 ACTIONS.carryArms = { beats: [['hold', 1]], mask: 'upper', fade: .15, out: .18, word: v => v, instead: ['hold'],
   // both arms round it from under, the chest and the head leant back from the hips to bear it (A.all: half its width, of 16)
   pose(J, w, rig, A) {
@@ -15790,7 +16367,7 @@ Object.assign(Mover.prototype, {
   // one of the two, sheathe's or unsheathe's (to: what sheathed is from its moment on): not when it is so already, nor
   // with its right hand full
   _bdPlay(name, moment, to) {
-    const H = this.holding; if (!!this.sheathed === to || this.does(name) || (H && !(H.carry === 'hand' && this.carrySide < 0))) return null;
+    const H = this.holding; if (!!this.sheathed === to || this.does(name) || (H && !((H.carry === 'hand' || H.carry === 'high') && this.carrySide < 0))) return null;
     return this.play(name, { on: { [moment]: () => { this.sheathed = to; } } });
   }
 });
