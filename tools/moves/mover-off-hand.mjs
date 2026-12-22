@@ -1,16 +1,19 @@
 // The other hand, the body's half (engine/my-3d2dge.js: E.Mover's rules of section 30): a guard behind a shield and the rush
 // behind it, a gun raised and loaded, an aim out of cover, and a seat that lets its rider fight or turns with his aim. The
 // figure's half is off-hand's. Each case scripted with no browser, at the engine's own 120 steps a second.
-//   1. told none of it, a body guards, aims, hides and rides as it did, number for number, and has no word of it
+//   1. told none of it, a body guards, aims, hides and rides as it did, number for number, and has no word of it (against main's own bodies:
+//      node tools/figure-same.mjs --part bodies)
 //   2. behind a shield (guardPose: 'shield'): the rig's word is its own, crouched too, then with no crawl, and with its blade
 //      put away; two blows in one showing are two (guardN); parryBy goes with a parry
 //   3. the rush (guardRush): sprint held and the stick pushed, at the sprint's speed, the way it faces, which the stick bends; a
-//      blow does not slow it; rushTime ends it, and a new press starts the next; a wall ends it, and rushed says so for a step
+//      blow does not slow it; rushTime ends it, and a new press starts the next; a wall met head-on ends it, and rushed says so for
+//      a step, a bonk or no bonk; at a slant it slides along; none from a seat
 //   4. a gun (aimPose: 'gun') says aimGun in aimBow's place; a body that loads (reload, span) does not aim, and the cues come once
 //   5. out of cover (coverAim): drawn behind the wall, out past the end its aim is nearer to, loosed only when it is out, and
 //      back; over a low wall it sees over; no aim where the wall goes on, or without the switch
 //   6. a seat that fights: it aims there, turned to the mark, its seat facing as it did; the reins let go of for an aim and by the
-//      one hand for a blow, and held again; without the word there is no aim on a seat
+//      one hand for a blow, by the left for the shield, by both for a parry and a loading, and held again; without the word there is
+//      no aim on a seat
 //   7. a seat that turns: to what is aimed at, as fast as it says, the solid with it; else to the stick; both hands stay on its gun
 //   8. random input with all of it on: every number a number, never in a wall, the same run twice
 // Usage: node tools/moves/mover-off-hand.mjs   (needs no build and no browser). Exit code 1 on failure.
@@ -36,6 +39,9 @@ console.log('1. told none of it');
     return { sig: out.join(), m, words: out.filter(q => typeof q === 'string').join('') };
   }, a = run(), b = run(told);
   check('a body told none of it, and one told no, are the same step for step', a.sig === b.sig);
+  // two things main's body does that a rule of this section once changed for everyone
+  { const m = body({ guard: true, crawl: true }), map = yard(); go(m, map, 60, { block: true }); m.update(DT, map, { block: true, crouch: true, move: EAST }); check('a body with another guard crawls from the step it crouches', m.crawling === true && m.rigState().crouch === false); }
+  { const m = body({ aim: true }, [300, 352]), map = yard(), L = []; go(m, map, 90, { aim: true }); m.sit(E.seat({ at: [300, 340, 9], legs: 7, hands: [[306, 337, 16], [306, 343, 16]] })); go(m, map, 30, {}, () => L.push(m.rigState().aimBow || 0)); check('and a drawn bow comes down on a plain seat, step by step, both its hands wanted or not', L[0] > .7 && L[29] < .3 && L[29] > 0 && L.every((v, i) => !i || L[i - 1] - v < .05), `${f2(L[0])} to ${f2(L[29])}`); }
   check('and nothing of it is said', !/guardN|parryBy|aimGun|leanOut|leanUp|fights|aimTurn/.test(a.words) && /aimBow/.test(a.words) && /"pose":"block"/.test(a.words) && /"cover":"tall"/.test(a.words) && /"seatHold"/.test(a.words) && a.m.rushing === undefined);
 }
 
@@ -59,6 +65,10 @@ console.log('3. the rush');
   { const { m, map } = start(); go(m, map, 60, { ...C, move: SOUTH }); const half = m.facing; check('the stick bends its way, no faster than 2.6 radians a second', near(half, 60 * DT * 2.6, .05), f2(half)); }
   { const { m, map } = start(); go(m, map, 30, C); const v = speed(m), got = m.knock({ x: m.x + 10, y: m.y }, { weight: 1 }), x = m.x; go(m, map, 30, C); check('a blow on the shield is stopped, and does not slow it', got === false && speed(m) >= v && m.x - x > 25, `${f1(m.x - x)} on in .25 s`); }
   { const { m, map } = start({}, [200, 130]); m.facing = -PI / 2; let said = 0, hit = 0; go(m, map, 140, { ...C, move: NORTH }, () => { if (m.rushed) said++; if (m.rigState().guardHit) hit++; }); check('a wall ends it, said for one step and felt through the arm', said === 1 && hit > 20 && !m.rushing && m.y > 80, `at ${f1(m.y)}`); }
+  { const out = []; for (const deg of [10, 20, 45]) { const a = -deg * PI / 180, way = [Math.cos(a), Math.sin(a)], { m, map } = start({ bonk: true }, [100, 85 + 40 * Math.sin(-a)]); m.facing = a; let said = 0, touched = 0; const x = m.x; go(m, map, 130, { ...C, move: way }, () => { if (m.rushed) said++; if (m.hitWall) touched++; }); if (said || !touched || !(m.rushing > 1) || m.x - x < 80) out.push(`${deg} degrees: ${said} said, ${f1(m.x - x)} on`); } check('met at a slant it slides along, as a sprint does', !out.length, out.join('; ')); }
+  { const { m, map } = start({ bonk: true }, [200, 130]); m.facing = -PI / 2; let said = 0, bonks = 0, down = 0; go(m, map, 140, { ...C, move: NORTH }, () => { if (m.rushed) said++; if (m.bonked || m.bonking) bonks++; if (!m.guarding) down++; }); check('with bonk too the wall is a blow on the shield: he keeps his feet and his guard', said === 1 && !bonks && !down); }
+  { const { m, map } = start({}, [200, 85.5]); m.facing = -PI / 2; let said = 0, n = 0; go(m, map, 120, { ...C, move: NORTH }, () => { if (m.rushed) said++; if (m.rushing > 0) n++; }); check('begun with his shield to a wall it gets nowhere, and is over with no crash', said === 0 && n < 30, `${n} steps`); }
+  { const { m, map } = start({ aim: true }, [200, 205]), seat = E.seat({ at: [200, 194, 9], legs: 7, fights: true }); m.sit(seat); go(m, map, 60); let n = 0; go(m, map, 60, C, () => { if (m.rushing > 0) n++; }); check('and none on a seat', m.seated === seat && m.guarding && n === 0); }
 }
 
 console.log('4. a gun');
@@ -90,7 +100,12 @@ console.log('6. a seat that fights');
   const { m, seat } = mk({ fights: true }); check('with it the figure is told, and he has the reins till he wants his hands', m.rigState().fights === true && m.rigState().seatHold === 3);
   m.aimAt = [300, 200, 10]; let shot = null; go(m, map, 100, i => (i < 80 ? { aim: true } : {}), () => { if (m.loosed) shot = [m.aimYaw, m.loosed]; }); const s = m.rigState({ frame: true }); check('he aims from it, both hands off the reins', shot && near(off(shot[0], -PI / 2), 0, .01) && s.aimBow > .3 && s.seatHold === undefined && s.handL === undefined, shot && f2(shot[1])); check('turned to the mark, the seat as it was', near(s.aimTurn, -PI / 2, .02) && m.facing === 0 && m.seated === seat, f2(s.aimTurn)); go(m, map, 150); check('and has them again', m.rigState().seatHold === 3 && !m.rigState().aimTurn);
   const back = mk({ fights: true }).m; back.aimAt = [100, 341, 10]; go(back, map, 90, { aim: true }); check('behind him he turns by his left, where the bow arm goes', back.rigState().aimTurn < -2, f2(back.rigState().aimTurn));
-  const A = new E.Attack('slash'); A.start(); const b = m.rigState({ attack: A.state, frame: true }), two = m.rigState({ attack: E.move('shieldbash', .5), frame: true }); check('for a blow the right hand lets go, for one of the left or of both, both', b.seatHold === 1 && b.handR === undefined && b.handL === 1 && two.seatHold === undefined && two.handL === undefined);
+  const A = new E.Attack('slash'); A.start(); const b = m.rigState({ attack: A.state, frame: true }), two = m.rigState({ attack: E.move('shieldbash', .5), frame: true }); check('for a blow the right hand lets go, for one of the left or of both, both', b.seatHold === 1 && b.handR === undefined && b.handL === 1 && two.seatHold === undefined && two.handL === undefined && m.rigState({ attack: E.move('scissor', .5) }).seatHold === undefined);
+  { const K = mk({ fights: true }, { guard: true, guardPose: 'shield', aimPose: 'gun' }).m, rig = new E.Humanoid({ off: 'shield', seed: 3 }), see = (n, c) => { go(K, map, n, c, () => rig.update(DT, K.rigState({ frame: true, gait: true }))); const q = K.rigState({ frame: true }), t = rig.tip('L'); return [q, (t[0] - K.x) * Math.cos(K.facing) + (t[1] - K.y) * Math.sin(K.facing)]; }, ride = see(60, {}), up = see(40, { block: true });
+    check('the block held, his left hand lets go of the rein and the shield comes up before him', ride[0].seatHold === 3 && ride[1] < 0 && K.guarding && up[0].seatHold === 2 && up[0].handL === undefined && up[0].handR === 1 && up[1] > 5, `from ${f1(ride[1])} to ${f1(up[1])} ahead`);
+    go(K, map, 40); go(K, map, 10, { block: true }); K.knock({ x: K.x + Math.cos(K.facing) * 12, y: K.y + Math.sin(K.facing) * 12 }, { weight: .5 }); go(K, map, 4, { block: true }); const p = K.rigState({ frame: true }); check('for a parry both do', K.seated && p.parry > 0 && p.seatHold === undefined && p.handR === undefined); go(K, map, 60);
+    const cue = []; check('a gun is loaded from it, a crossbow is not (that wants his feet)', !!K.play('reload', { on: { in: () => cue.push(1) } }) && K.play('span') === null); go(K, map, 20); check('with both hands', K.rigState({ frame: true }).seatHold === undefined && K.rigState().act === 'reload'); go(K, map, 140); check('and the reins are his again', cue.length === 1 && K.rigState({ frame: true }).seatHold === 3);
+    const plain = mk({}, { aimPose: 'gun' }).m; check('on a seat that does not fight both stay on them', plain.play('reload') === null); }
 }
 
 console.log('7. a seat that turns');

@@ -1,17 +1,24 @@
 // The other hand, the figure's half (engine/my-3d2dge.js, section 30): what a Humanoid's left hand holds, the weapons that want both, and the pictures that go with them, each by a
 // word of its state. The body's rules are mover-off-hand's. Each case scripted with no browser.
 //   1. nothing asked, nothing there; with a thing in the left hand the legs, the trunk and the other arm are as they were, at a stand, a walk and a run
-//   2. the seven things, drawn in both styles from eight sides in five views; changed on a living figure; a name that is none is said once; one of a game's own
-//   3. on his back while both hands are wanted, and in the hand again after; the state's word wins over the option
-//   4. behind the shield: before his chest, lower when he crouches, his left side ahead; a blow on it drives the arm in and it comes back, and so does each new one
-//   5. the blows: as long as they say, wound up from where he was seen, the shield and the torch out at arm's length, the two blades across each other; a run's feet stay the run's
-//   6. three parries, three pictures; a figure that says none of it has the old one
+//   2. the seven things, drawn in both styles from eight sides in five views; changed on a living figure; a name that is none is said once; one of a game's own, a shield behind him
+//      where it belongs there
+//   3. on his back while both hands are wanted, and in the hand again after; the state's word wins over the option; the book in his hand is what he reads; knocked out, his arm lies slack
+//   4. behind the shield: before his chest, lower when he crouches, his left side ahead; a blow on it drives the arm in and it comes back, and so does each new one;
+//      his cape hangs from the shoulders he has there, and is seen through every blow
+//   5. the blows: as long as they say, wound up from where he was seen, the shield and the torch out at arm's length, the two blades across each other; a run's feet stay the run's;
+//      with the frame's switch on the foot ahead takes the step
+//   6. three parries, three pictures, his trunk its own length in each from any stance; a figure that says none of it has the old one
 //   7. the flame's place; out when the game says so and in the water; a lantern hangs and swings
-//   8. a gun in both hands: the left on it in every state, across him at a run, along the aim at his shoulder, kicked by a shot; on his back with a hold; the bow's grip is its tip
-//   9. from a seat that lets him fight: a blow is seen, and hand() and tip() are where it is seen; to either side low; without the word it is not, as ever
-//  10. on a board: side on to his way, his feet on it, a lean to each side, a hop with his soles still on it, the shield under them; a blow goes the way he goes
+//   8. a gun in both hands: the left on it in every state, across him at a run, along the aim at his shoulder, kicked by a shot; on his back with a hold, and
+//      under his trunk there; a crossbow spanned with both hands on its string and its stock before him; the bow's grip is its tip
+//   9. from a seat that lets him fight: a blow is seen, and hand() and tip() are where it is seen; to either side low; the shield up, he stays down in it and it stays up; two blades; a
+//      light held up; without the word a blow is not seen, as ever
+//  10. on a board: side on to his way, his feet on it, a lean to each side, a hop with his soles still on it, the shield under them, and still as the other foot
+//      shoves; a blow goes the way he goes
 //  11. a left-handed one is the right-handed one in a mirror, in every state there is, and says the world's sides
-//  12. at random: every number a number, no arm or leg longer than it is, the same twice over; and a copy of the engine without the section runs
+//  12. a step of 0 half way through anything changes nothing; at random: every number a number, no arm or leg longer than it is, the same twice over; and a copy of the engine without the
+//      section runs
 // Usage: node tools/moves/off-hand.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,6 +37,8 @@ const drawn = (rig, view = 'iso') => { const c = new SoftCanvas(90, 90, '#445566
 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; return n; };
 /** a blow whole on a figure: fn(rig, t, phase) after each step; pre: the state under it */
 const blow = (rig, name, pre = {}, fn = () => {}) => { const at = new E.Attack(name); at.start(); let t = 0; while (at.busy) { step(rig, Object.assign({ attack: at.state }, pre), 0); fn(rig, t, at.phase); at.update(DT); t += DT; } return t; };
+/** how many pixels of the figure from that side are a color of its own, a loud one (its cape's, a game's own shield's) */
+const loud = (rig, view) => { const d = drawn(rig, view); let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 90 && d[i + 2] > 90 && d[i + 1] < d[i] * .55 && Math.abs(d[i] - d[i + 2]) < 40) n++; return n; }, long = J => gap(J.shC, J.hipC);
 const THINGS = ['shield', 'kite', 'buckler', 'blade', 'torch', 'lantern', 'book'], NOT = new Set(['elbowL', 'handL']);
 
 console.log('1. nothing asked');
@@ -49,6 +58,8 @@ console.log('2. the things');
   const n = warns.length; made({ off: 'shild' }, {}, 3); check('a name that is none leaves the hand empty, and is said once', warns.length === n + 1 && /shild/.test(warns[n]) && /shield/.test(warns[n]), warns[n]); warns.length = n;
   const got = []; E.Humanoid.off('mug', { kind: 'thing', length: 2, rest: { hand: [.5, .1, -.4], dir: [0, 0, 1] }, draw(w) { got.push([w.style, w.at(0, 0).length, w.G.length, w.lit >= 0 && w.lit <= 1]); w.push(w.mid, () => {}); } });
   drawn(made({ off: 'mug' })); check('one of a game\'s own is carried and drawn', got.length === 1 && got[0][0] === 'hd' && got[0][1] >= 3 && got[0][2] === 3 && got[0][3] && made({ off: 'mug' }).J.handL[0] > 3); delete E.Humanoid.offs.mug;
+  const mine = top => { E.Humanoid.off('mine', { kind: 'shield', rest: { hand: [.3, .18, -.8] }, draw(w) { w.push(top ? 1e9 : w.mid, () => E.px.poly(w.g, [[-4, 4], [4, 4], [4, -5], [-4, -5]].map(q => w.at(q[0], q[1], .3)), '#ff00ff')); } }); return Array.from({ length: 8 }, (_, k) => loud(made({ off: 'mine' }, {}, 20, k * T / 8))); }, on = mine(true), own = mine(false); delete E.Humanoid.offs.mine;
+  check('a shield of a game\'s own is behind him from the sides where it is on the far one', own.filter((n, k) => n < on[k] * .6).length >= 2 && own.filter((n, k) => n > on[k] * .88).length >= 2, `${own.join()} of ${on.join()} pixels`);
 }
 
 console.log('3. on his back');
@@ -60,6 +71,8 @@ console.log('3. on his back');
   const hands = ['a drink with the right', 'a wave', 'a nod', 'a point'].map((n, i) => made({ off: 'shield' }, [{ act: 'drink', actBeat: 'swig', actSide: 1 }, { act: 'wave', actBeat: 'wave' }, { act: 'nod', actBeat: 'nod' }, { act: 'point', actBeat: 'hold' }][i], 30)._of.k);
   check('and in his hand through what the other does', hands.every(k => k === 0), hands.join());
   check('the state\'s word wins over the option, and null empties the hand', made({ off: 'shield' }, { off: 'torch' }).flame() !== null && made({ off: 'shield' }, { off: null }).tip('L') === null && made({}, { off: 'kite' }).tip('L') !== null);
+  const r = made({ off: 'book', weapon: null }), mid = () => V3.lerp(r.J.handL, r.J.handR, .5); r.play('read'); for (let i = 0; i < 40; i++) step(r, {}); const b = V3.sub(r.tip('L'), [r.x, r.y, r.z]); check('told to read he reads the book in his hand: it lies between the two', r._of.k === 0 && gap(b, r.worldOffset(mid())) < 3.5 && gap(r.J.handL, r.J.handR) < 8 && r.J.handR[2] > r.J.hipC[2], `${f1(gap(b, r.worldOffset(mid())))} from their middle`); r.does('read').cancel(); for (let i = 0; i < 40; i++) step(r, {}); const after = gap(r.J.handL, made({ off: 'book', weapon: null }).J.handL); check('and has it in the one again after', after < .8 && gap(r.J.handL, r.J.handR) > 5, f2(after));
+  const slack = made({}, { down: 1 }).J.handL[2], up = ['torch', 'lantern', 'book'].map(off => made({ off }, { down: 1 }).J.handL[2] - slack); check('knocked out he holds nothing up: the arm lies as an empty one does', Math.max(...up) < .3, up.map(f1).join(', '));
 }
 
 console.log('4. behind the shield');
@@ -71,6 +84,10 @@ console.log('4. behind the shield');
   check('rushing, the shoulder goes low behind it and the blade trails', run.J.shC[0] - run.J.hipC[0] > 3 && run.J.shL[0] - run.J.shR[0] > 4 && run.J.bladeDir[0] < -.6);
   const hit = (k, n) => { const r = made({ off: 'shield' }, G), x0 = r.J.handL[0]; let least = 99; for (let i = 0; i < 40; i++) { step(r, { ...G, guardHit: i < 18 ? k : 0, guardN: n }); least = Math.min(least, r.J.handL[0]); } return [x0 - least, Math.abs(r.J.handL[0] - x0)]; }, soft = hit(.3, 1), hard = hit(1, 1);
   check('a blow on it drives the arm in by its weight, and it comes back', soft[0] > .4 && hard[0] > 2 * soft[0] && hard[0] > 2 && hard[1] < .1, `${f1(soft[0])} for .3, ${f1(hard[0])} for 1`);
+  const CAPE = { off: 'shield', cape: { len: 6, width: 5, seg: 2.5 }, colors: { cape: '#ff00ff', capeIn: '#ff00ff' } }, hung = q => Math.max(...['L', 'R'].map(k => { const c = q['cape' + k][0], s = q.worldOffset(q.J['sh' + k]); return gap([c.x - q.x, c.y - q.y, c.z - q.z], s); })), off = [G, { ...G, crouch: true }, { ...G, sprint: true, v: 120 }].map(st => hung(made(CAPE, st)));
+  check('his cape hangs from the shoulders he has there, standing, low and rushing', Math.max(...off) < 2, off.map(f1).join(', '));
+  const BACK = [.75, 1, 1.25, 1.5], least = (k, st) => { const R = BACK.map(a => made(CAPE, st, 60, a * Math.PI)), was = R.reduce((n, q) => n + loud(q), 0); let low = 9; for (let i = 0; i < 14; i++) { R.forEach((q, j) => step(q, { ...st, guardHit: k, guardN: 1 }, 0, BACK[j] * Math.PI)); low = Math.min(low, R.reduce((n, q) => n + loud(q), 0) / was); } return low; }, kept = [least(.6, G), least(1, G), least(1, { ...G, crouch: true })];
+  check('and is seen on his back all through a blow on the shield', kept[0] > .55 && kept[1] > .42 && kept[2] > .55, kept.map(v => Math.round(v * 100) + '%').join(', '));
   const r = made({ off: 'shield' }, G), peaks = []; let was = 0, up = false; for (let i = 0; i < 60; i++) { step(r, { ...G, guardHit: .8, guardN: i < 24 ? 1 : 2 }); const j = r._of.j || 0; if (j > was) up = true; else if (up && j < was && was > .3) { peaks.push(i); up = false; } was = j; }
   check('two blows of the same weight, one after the other, are two', peaks.length === 2 && peaks[1] > 24, peaks.join());
 }
@@ -89,15 +106,22 @@ console.log('5. the blows');
   check('the torch goes out at a face, and low across the shins, not into the floor', end.torchthrust[0][0] > 14 && end.torchthrust[0][2] > 15 && (z => z < 5 && z > -.5)(Math.min(...path.torchsweep.map(q => q[1][2]))), `${end.torchthrust[0].map(f1)}; ${f1(Math.min(...path.torchsweep.map(q => q[1][2])))} up`);
   const feet = (a, b) => Math.max(gap(a.J.footL, b.J.footL), gap(a.J.footR, b.J.footR)), A = made({ off: 'blade' }, { v: 88 }), B = made({ off: 'blade' }, { v: 88 }), at = new E.Attack('offslash'); at.start(); let far = 0; while (at.busy) { step(A, { v: 88, attack: at.state }); step(B, { v: 88 }); far = Math.max(far, feet(A, B)); at.update(DT); }
   check('on the run his feet are the run\'s', far < 1.2, `${f1(far)} off`);
+  const steps = (name, off, dt, pre = {}) => { const S = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0, gait: true, frame: true, ...pre }, q = made({ off }, { frame: true, ...pre }), at = new E.Attack(name); at.start(); do { q.update(dt, { ...S, attack: at.state }); at.update(dt); } while (at.phase !== 'recover'); q.update(dt, { ...S, attack: at.state }); return Math.max(q.J.footL[0], q.J.footR[0]); }, far5 = [];
+  for (const [name, off, least, pre] of [['shieldbash', 'shield', 7], ['shieldbash', 'shield', 7, { pose: 'shield' }], ['torchthrust', 'torch', 6.5], ['scissor', 'blade', 7], ['offslash', 'blade', 4.5], ['torchsweep', 'torch', 4.5]]) for (const dt of [1 / 60, 1 / 120]) { const x = steps(name, off, dt, pre); if (x < least) far5.push(`${name} at 1/${Math.round(1 / dt)}: ${f1(x)}`); }
+  check('with the frame\'s switch on, from a stand, the foot ahead has taken its step as the blow lands', !far5.length, far5.join('; '));
   let n = 0; const rib = made({ off: 'torch' }); blow(rib, 'torchsweep', {}, r => { let q = 0; r.drawSmear({ queue: () => { q++; }, view: E.VIEWS.iso }); n = Math.max(n, q); }); check('a ribbon goes with the left hand\'s, and no fist\'s beside it', n === 1 && rib.trail.length === 0, `${n}`);
 }
 
 console.log('6. three parries');
 {
   const at = (o, more) => { const r = made(o, {}); for (let i = 0; i < 9; i++) step(r, { parry: .02 + i / 21, ...more }); return r.J; }, far = (a, b) => Math.max(gap(a.handL, b.handL), gap(a.handR, b.handR)), S = at({ off: 'shield' }), B = at({}), H = at({ weapon: null }, { parryBy: 'hands' }), O = at({ weapon: null });
+  const bent = [], OVER = { stand: {}, crouched: { crouch: true }, 'low behind the shield': { pose: 'shield', crouch: true }, 'on a knee': { pose: 'kneel' }, seated: { seat: 7, astride: true, fights: true }, sneaking: { crouch: true, v: 25 }, 'on a board': { board: true } };
+  for (const n in OVER) for (const [o, more] of [[{ off: 'shield' }, {}], [{ weapon: null }, { parryBy: 'hands' }], [{}, {}]]) for (const frame of [true, false]) { const st = { ...OVER[n], frame }, r = made(o, st), l = long(r.J); let d = 0; for (let i = 0; i < 24; i++) { step(r, { ...st, ...more, ...(i < 21 ? { parry: .02 + i / 21.5 } : {}) }); d = Math.max(d, Math.abs(long(r.J) - l)); } if (d > .5) bent.push(`${n}, by ${o.off || (o.weapon === null ? 'hands' : 'blade')}: ${f1(d)}`); }
+  check('from any stance his trunk is its own length all through one', !bent.length, bent.slice(0, 6).join('; '));
   check('by a shield, a blade and bare hands: no two alike', far(S, B) > 6 && far(S, H) > 6 && far(B, H) > 6, [far(S, B), far(S, H), far(B, H)].map(f1).join(', '));
   check('the shield is flung wide to his left, the bare hand across to his right, the blade out to its own side', S.handL[1] < -7 && H.handL[1] > 0 && B.handR[1] > 6, [S.handL[1], H.handL[1], B.handR[1]].map(f1).join(', '));
   check('a figure that says none of it has the parry it had', far(O, B) < 1e-9); check('and one with a shield may say another', far(at({ off: 'shield' }, { parryBy: 'blade' }), B) < 1e-9);
+  { const p = o => { const r = made(o, { board: true }); for (let i = 0; i < 9; i++) step(r, { board: true, parry: .02 + i / 21 }); return r.J.handL; }; check('nor does he parry with one that is under his feet', gap(p({ off: 'shield' }), p({})) < 1e-9); }
 }
 
 console.log('7. the flame');
@@ -111,14 +135,24 @@ console.log('7. the flame');
 console.log('8. in both hands');
 {
   const W = E.Humanoid.weapons.rifle, off = [], place = r => { const d = r.J.bladeDir, up = V3.norm(V3.sub([0, 0, 1], V3.mul(d, d[2]))); return gap(r.J.handL, V3.add(r.J.handR, V3.add(V3.mul(d, W.both[0]), V3.mul(up, W.both[1])))); };
-  const S = { stand: {}, walk: { v: 35 }, run: { v: 88 }, sprint: { v: 120, sprint: true }, crouch: { crouch: true }, jump: { air: true, vz: 120, z: 5 }, fall: { air: true, vz: -150, z: 5 }, aim: { aimGun: 1 }, 'aim up': { aimGun: 1, aim: .9 }, 'aim down': { aimGun: 1, aim: -.9 }, point: { point: true, aim: .3 }, 'old walk': { v: 60, gait: false }, seat: { seat: 7 }, shot: { aimGun: 1, aimLoose: .1 } };
+  const S = { stand: {}, walk: { v: 35 }, run: { v: 88 }, sprint: { v: 120, sprint: true }, crouch: { crouch: true }, jump: { air: true, vz: 120, z: 5 }, fall: { air: true, vz: -150, z: 5 }, aim: { aimGun: 1 }, 'aim up': { aimGun: 1, aim: .9 }, 'aim down': { aimGun: 1, aim: -.9 }, point: { point: true, aim: .3 }, 'old walk': { v: 60, gait: false }, seat: { seat: 7 }, 'low cover': { cover: 'low' }, 'tall cover': { cover: 'tall' }, 'a peek': { cover: 'tall', peek: 1 }, shot: { aimGun: 1, aimLoose: .1 } };
   for (const n in S) { const d = place(made({ weapon: 'rifle' }, S[n])); if (d > .05) off.push(`${n}: ${f2(d)}`); } check('the left hand is on it in every state', !off.length, off.join('; '));
+  { const low = []; for (const weapon of ['rifle', 'crossbow']) for (const cover of ['low', 'tall']) low.push(made({ weapon }, { cover }).tip()[2]); check('waiting in cover it stands up before him, not in the floor', Math.min(...low) > 10, low.map(f1).join(', ')); }
   const run = made({ weapon: 'rifle' }, { v: 88 }), aim = made({ weapon: 'rifle' }, { aimGun: 1, aim: .4 }), t = aim.tip(); check('across his chest at a run, its muzzle up to his left', run.J.bladeDir[1] < -.4 && run.J.bladeDir[2] > .4 && run.J.handR[2] > run.J.hipC[2]);
   check('at his shoulder along the aim', Math.abs(Math.atan2(aim.J.bladeDir[2], Math.hypot(aim.J.bladeDir[0], aim.J.bladeDir[1])) - .4) < .02 && Math.abs(aim.J.bladeDir[1]) < .02 && t[0] > 14, t.map(f1).join(', '));
   const k = made({ weapon: 'rifle' }, { aimGun: 1 }), z = k.tip()[2], x = k.J.shC[0]; let up = 0, back = 0; for (let i = 0; i < 24; i++) { step(k, { aimGun: 1, aimLoose: (i + 1) / 25 }); up = Math.max(up, k.tip()[2] - z); back = Math.max(back, x - k.J.shC[0]); } check('a shot kicks it up and him back, and it settles', up > 2.5 && back > 1.2 && Math.abs(k.tip()[2] - z) < .5, `${f1(up)} up, ${f1(back)} back`);
   const c = made({ weapon: 'rifle' }, { climb: true, vz: 30 }, 40); check('climbing, it is on his back', c._of.wk === 1 && c._sheW === 1 && c.o.stow === undefined);
+  // on his back: what it covers of him from in front, by the figure without it
+  const over = []; for (const view of ['iso', 'brawler']) for (const weapon of ['rifle', 'crossbow', 'bow']) for (const deg of [-60, -45, -20, 0, 20, 45, 60]) { const a = (view === 'iso' ? 45 : 90) + deg, p = drawn(made({ weapon }, { sheathe: true }, 60, a * Math.PI / 180), view), q = drawn(made({ weapon: null }, { sheathe: true }, 60, a * Math.PI / 180), view); let n = 0; for (let i = 0; i < p.length; i += 4) if (!(q[i] === 0x44 && q[i + 1] === 0x55 && q[i + 2] === 0x66) && (p[i] !== q[i] || p[i + 1] !== q[i + 1] || p[i + 2] !== q[i + 2])) n++; if (n > 2) over.push(`${weapon}, ${view}, ${deg}: ${n}`); }
+  check('put away it is behind his trunk from in front', !over.length, over.slice(0, 5).join('; '));
+  // the spanning: the stock's line against his trunk's, and his hands on the string
+  const thin = [], slips = [], line = (a, b, c, d) => { let m = 99; for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) m = Math.min(m, gap(V3.lerp(a, b, i / 20), V3.lerp(c, d, j / 20))); return m; };
+  for (const build of ['chibi', 'heroic', 'bulky', 'skeleton']) { const r = made({ weapon: 'crossbow', build }, { empty: true }), A = r.play('span'); let near = 99, slip = 0; for (let i = 0; i < 56; i++) { step(r, { empty: true }); const P = r._of.wp, d = P.d, J = r.J, k = r._of.pull; near = Math.min(near, line(V3.add(P.G, V3.mul(d, -4)), V3.add(P.G, V3.mul(d, 8.6)), J.hipC, J.shC)); if (A.beat === 'hook' || (A.beat === 'pull' && A.u > .02)) { const m = V3.lerp(J.handL, J.handR, .5), at = V3.dot(V3.sub(m, P.G), d); slip = Math.max(slip, Math.abs(at - (6.6 - 5 * k)), Math.abs(gap(J.handL, J.handR) - 3)); } } if (near < r.o.torsoW * .5 - .15) thin.push(`${build}: ${f1(near)}`); if (slip > .1) slips.push(`${build}: ${f1(slip)}`); }
+  check('a crossbow is spanned with its stock before him, not through him, in every build', !thin.length, thin.join('; ')); check('and both his hands go up with its string', !slips.length, slips.join('; '));
   const b = made({ weapon: 'bow' }, { aimBow: 1 }), g = b.tip(); check('a bow\'s tip is at its grip, out along the aim, and its shield is kept meanwhile', g[0] > 9 && gap(g, b.hand('L')) < 4 && made({ weapon: 'bow', off: 'shield' }, {})._of.k === 1, g.map(f1).join(', '));
   const N = made({ weapon: 'bow' }, { aimBow: 1 }), before = drawn(N); for (let i = 0; i < 3; i++) step(N, { aimBow: 1, aimLoose: .02 + i * .04 }); const gone = differ(before, drawn(N)); for (let i = 0; i < 30; i++) step(N, { aimBow: Math.max(.3, 1 - i * .03) }); check('the arrow is gone with the shot, and none is on the string as the bow comes down', gone > 20 && N._of.shot === true); for (let i = 0; i < 10; i++) step(N, { aimBow: .3 + i * .05 }); check('drawn again, there is one', N._of.shot === false);
+  { const got = [], own = (st, n) => { const r = made({ weapon: 'longbow' }, st, n); got.length = 0; drawn(r); return got[0] || []; }; E.Humanoid.weapon('longbow', { left: true, carry: { hand: [.36, .24, -.74], dir: [.3, .12, .94], face: [.95, .1, -.3] }, draw(w) { got.push([w.pull, w.nocked, w.k, V3.sub(w.on(7), w.on(-7)), w.G]); w.push(w.Sp(w.G)[2], () => {}); } });
+    const rest = own({}), full = own({ aimBow: 1 }), shot = own({ aimBow: 1, aimLoose: .3 }), away = own({ sheathe: true }); got.length = 0; drawn(new E.Humanoid({ weapon: 'longbow' })); check('a bow of a game\'s own, by the manual: its string, its arrow, and on his back; drawn before its first step too', rest[0] === 0 && !rest[1] && rest[2] === 0 && full[0] > .8 && full[1] && !shot[1] && away[2] === 1 && Math.hypot(...rest[3].slice(0, 2)) > 6 && got.length === 1 && got[0][4].length === 3, `drawn ${f2(full[0])}`); delete E.Humanoid.weapons.longbow; }
   const sum = n => E.ACTIONS[n].beats.reduce((a, q) => a + q[1], 0); check('the two loadings are as long as they say', Math.abs(sum('reload') - 1.08) < 1e-9 && Math.abs(sum('span') - 1.12) < 1e-9);
   const G = made({ weapon: E.Humanoid.weapon('greatsword', { length: 14, both: [-2.6, 0], draw() {} }) && 'greatsword' }), w = []; blow(G, 'slash', {}, r => w.push(gap(r.J.handL, r.J.handR))); check('a game\'s own great sword has both his hands through a blow', Math.max(...w) < 4.5, f1(Math.max(...w))); delete E.Humanoid.weapons.greatsword;
 }
@@ -130,6 +164,10 @@ console.log('9. from a seat');
   check('without the word a blow on a seat is not seen, as ever', no[0] < .5, f1(no[0])); check('with it, it is, and hand() and tip() are where it is seen', yes[0] > 8 && yes[2] < 1e-9, `${f1(yes[0])} from his lap`);
   check('leant out, the blade goes low past the saddle', R[1] < 1 && L[1] < 1, `${f1(R[1])}, ${f1(L[1])} up`);
   const side = d => { const r = made({}, S); let y = 0, z = 99; blow(r, 'slash', { ...S, fights: true, leanOut: d }, (q, t, ph) => { if (ph === 'active') { const l = q.J.shC[1] - q.J.hipC[1]; if (Math.abs(l) > Math.abs(y)) y = l; z = Math.min(z, q.tip()[2] - q.J.hipC[2]); } }); return [y, z]; }, sR = side(1), sL = side(-1), s0 = side(0); check('his trunk over to the side it is told, the blade under his hips', sR[0] > 3.5 && sL[0] < -3.5 && Math.abs(s0[0]) < 2 && sR[1] < -9 && sL[1] < -7 && s0[1] > -7, [sR, sL, s0].map(q => q.map(f1).join(' and ')).join('; '));
+  { const G = { ...S, fights: true, pose: 'shield' }, get = (name, off) => { const r = made({ off }, G), h = r.J.hipC[2], x0 = r.tip('L')[0]; let up = 0, least = 99, most = 0, foot = 0; const f0 = r.J.footL; blow(r, name, G, q => { up = Math.max(up, Math.abs(q.J.hipC[2] - h)); foot = Math.max(foot, gap(q.J.footL, f0)); const x = q.tip('L')[0]; least = Math.min(least, x); most = Math.max(most, x - x0); }); for (let i = 0; i < 20; i++) { step(r, G); up = Math.max(up, Math.abs(r.J.hipC[2] - h)); } return { up, least, most, foot }; }, s = get('slash', 'shield'), h = get('shieldbash', 'shield');
+    check('with the shield raised there he stays in the saddle through a blow and after it', Math.max(s.up, h.up) < .1 && Math.max(s.foot, h.foot) < .1, `hips ${f1(Math.max(s.up, h.up))}, a foot ${f1(Math.max(s.foot, h.foot))}`); check('it stays before him under a blow of the right hand, and is driven out by a bash', s.least > 6 && h.most > 4, `${f1(s.least)} ahead at the least, ${f1(h.most)} further`); }
+  { const r = made({ off: 'blade' }, S), h0 = r.J.handL; let far = 0; blow(r, 'scissor', { ...S, fights: true }, q => { far = Math.max(far, gap(q.J.handL, h0)); }); check('two blades from there are two', far > 8, `the left ${f1(far)} from his lap`); }
+  { const r = made({ off: 'torch' }, { seat: 7 }), held = made({ off: 'torch' }, { seat: 7, seatHold: 3, handL: 1, handLX: 7, handLY: -2, handLZ: 12, handR: 1, handRX: 7, handRY: 2, handRZ: 12, frame: true }); check('a light is held up beside him where that hand is his own, and at his belt where the reins have it', r.flame()[2] > r.J.shC[2] + 2 && held._of.k === 1, `${f1(r.flame()[2])} up, his shoulders ${f1(r.J.shC[2])}`); }
   const b = made({ weapon: 'bow' }, { ...S, fights: true, aimBow: 1, aimTurn: -1.6 }), g = b.tip(); check('a bow drawn from it turns to where it is told', g[1] < -8 && Math.abs(g[0]) < 5 && Math.abs(b.J.hipC[2] - made({}, S).J.hipC[2]) < 1e-9, g.map(f1).join(', '));
 }
 
@@ -142,6 +180,7 @@ console.log('10. on a board');
   check('goofy the same way', (() => { const l = q => { const p = made({}, { board: -1, boardLean: q, v: 70 }); return at(p, p.J.shC)[1]; }; return l(1) - l(-1) > 5; })());
   const hop = made({}, { board: true, v: 70 }); let far = 0; for (let i = 0; i < 24; i++) { step(hop, { board: true, air: true, z: 6, v: 70 }); far = Math.max(far, hop.J.footL[2], hop.J.footR[2]); } let sunk = 99; const rides = made({}, { board: true, v: 70 }).J.hipC[2]; for (let i = 0; i < 40; i++) { step(hop, { board: true, v: 70 }); sunk = Math.min(sunk, hop.J.hipC[2]); } check('in a hop his soles stay on it, and he lands into his knees and is up again', far < .6 && sunk < rides - 1 && Math.abs(hop.J.hipC[2] - rides) < .6, `${f1(far)} off it; ${f1(sunk)} under ${f1(rides)}`);
   const t = r.tip('L'); check('the shield is under his feet', t[2] < 0 && Math.hypot(t[0], t[1]) < 5, t.map(f1).join(', '));
+  { let went = 0; const q = made({ off: 'shield' }, { board: true, v: 70 }), t0 = q.tip('L'); for (let i = 0; i <= 30; i++) { step(q, { board: true, v: 70, boardPush: i / 30.5 }); went = Math.max(went, gap(q.tip('L'), t0)); } check('and lies still there while the other foot shoves', went < .4, f1(went)); }
   const s = made({}, { board: true, v: 70 }); let ahead = -99; blow(s, 'slash', { board: true, v: 70 }, (q, x, ph) => { if (ph === 'active') ahead = Math.max(ahead, at(q, V3.add(q.J.handR, V3.mul(q.J.bladeDir, 11)))[0]); }); check('a blow from it goes the way he goes', ahead > 12, f1(ahead));
   check('it has the feet: with the frame\'s switch on none is planted', made({}, { board: true, v: 70, frame: true }).planted.L === null);
 }
@@ -160,6 +199,10 @@ console.log('11. left-handed');
 
 console.log('12. at random');
 {
+  // a clock that stands still (a foe held by a spell, a frozen frame): half way through each, a step of 0 of the same
+  const HALF = { 'a blow on the shield': [{ off: 'shield' }, { pose: 'shield' }, { guardHit: 1, guardN: 1 }], 'the shield going up': [{ off: 'shield' }, {}, { pose: 'shield' }], 'on its way to his back': [{ off: 'shield' }, {}, { hold: [.5, 30, 5, 12] }], 'a rifle on its way there': [{ weapon: 'rifle' }, {}, { climb: true, vz: 30 }], 'a rifle raised': [{ weapon: 'rifle' }, {}, { aimGun: .6 }], 'one thing for another': [{ off: 'shield' }, { off: 'torch' }, {}], 'a lantern swinging': [{ off: 'lantern' }, { v: 85 }, {}], 'a lean on a board': [{ off: 'shield' }, { board: true, v: 70 }, { boardLean: 1 }], 'a push there': [{ off: 'shield' }, { board: true, v: 70 }, { boardPush: .3 }], 'out of cover': [{ weapon: 'bow' }, { cover: 'tall' }, { leanOut: .6, aimBow: 1 }], 'a loading': [{ weapon: 'rifle' }, {}, { act: 'reload', actBeat: 'out', actU: .5 }], 'a book opened': [{ off: 'book', weapon: null }, {}, { act: 'read', actBeat: 'open', actU: .3 }], 'a blow from a seat': [{ off: 'shield' }, { seat: 7, fights: true, pose: 'shield' }, { attack: E.move('slash', .5, 'wind') }], 'a bash': [{ off: 'shield' }, {}, { attack: E.move('shieldbash', .5, 'wind') }] }, moved = [];
+  for (const n in HALF) for (const frame of [true, false]) { const [o, pre, st] = HALF[n], r = made(o, { ...pre, frame }), now = { ...pre, frame, ...st }; for (let i = 0; i < 3; i++) step(r, now); const J = { ...r.J }, t = r.tip('L'), s = { x: r.x, y: r.y, z: 0, vx: now.v || 0, vy: 0, facing: 0, gait: true, ...now }; delete s.v; r.update(0, s); let d = t && r.tip('L') ? gap(t, r.tip('L')) : 0; for (const k in J) if (J[k]) d = Math.max(d, gap(J[k], r.J[k])); if (d > 1e-6) moved.push(`${n}: ${f1(d)}`); }
+  check('a step of 0 half way through a thing moves nothing', !moved.length, moved.slice(0, 6).join('; '));
   const run = seed => {
     const R = E.rng(seed), pick = a => a[Math.floor(R() * a.length)], out = [], bad = [], o = { seed, build: pick(['chibi', 'heroic', 'bulky', 'skeleton']), weapon: pick(['sword', 'bow', 'rifle', 'crossbow', 'gun', null]), off: pick([...THINGS, null]), size: pick([.8, 1, 1.4]), lefty: R() < .2, cape: { len: 5 } }, rig = new E.Humanoid(o), names = Object.keys(E.MOVES); let s = {}, at = null, x = 0, y = 0, fa = 0;
     for (let i = 0; i < 900; i++) {

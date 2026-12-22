@@ -1,4 +1,4 @@
-// Is the figure (E.Humanoid) the same, bit for bit, as an older engine's? Two engines side by side in Node: the same seeded
+// Is the figure (E.Humanoid) the same, bit for bit, as an older engine's, and the body (E.Mover) that drives it? Two engines side by side in Node: the same seeded
 // figures driven through the same states, and after every step each joint, the cape, the hair, the weapon's trail, hand(),
 // tip() and the numbers a game reads compared exactly, on one step in 13 every other field too; and pictures, and the pose
 // a portrait leaves behind (not the portrait's own picture: its canvas is a browser's). For a change to the poser that must not show (docs/HANDOFF-MOVES.md, Part B): what stands behind a switch, with the switch off.
@@ -7,9 +7,11 @@
 //   3. mixed   random mixes of states, odd steps (0, 1/480 ... 1 s), teleports, kicks, landings, drawings, portraits
 //   4. whole   attacks from wind-up to recovery and into the next, a brake to a stand, uneven ground, every E.ACTIONS,
 //              a Mover at random play, every clip of the hero's set over the figure (Mocap.drive), masked and faded
+//   5. bodies  an E.Mover of each engine, with any of the switches both have, at the same random play over the same ground: every public field, and
+//              every word its rigState says. (A rule of its own that is new must be off till it is asked for; a branch that changes one on purpose reads here what)
 // A difference names the figure, the state, the step and the first number that is not the same. What it cannot see: what
 // only a browser draws, and a state key that list has not (add it there with the item that brings it).
-// Usage: node tools/figure-same.mjs [--with <commit | file>] [--part rows,pairs,mixed,whole] [--list]
+// Usage: node tools/figure-same.mjs [--with <commit | file>] [--part rows,pairs,mixed,whole,bodies] [--list]
 //   --with    the older engine: a commit (its engine/my-3d2dge.js), or a file. Without it, where this branch left main
 // No browser, no build. Exit code 1 on a difference.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -22,7 +24,7 @@ import { root, CORE } from './engine-lib.mjs';
 import { SoftCanvas } from './soft-canvas.mjs';
 import { STATES, FIGURES } from './figure-states.mjs';
 
-const PARTS = ['rows', 'pairs', 'mixed', 'whole'], TAU = Math.PI * 2, quiet = { log() {}, warn() {}, error() {}, info() {} };
+const PARTS = ['rows', 'pairs', 'mixed', 'whole', 'bodies'], TAU = Math.PI * 2, quiet = { log() {}, warn() {}, error() {}, info() {} };
 const random = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -76,12 +78,12 @@ if (isMainThread) {
   let name = opt('--with'), before, mocap = null;   // (mocap: the clip player of that commit; a file's is this checkout's)
   if (name && existsSync(name)) before = readFileSync(resolve(name), 'utf8');
   else { name = name || git('merge-base', 'HEAD', 'origin/main').trim(); before = git('show', `${name}:${CORE}`); mocap = git('show', `${name}:src/mocap/mocap.js`); name = name.slice(0, 12); }
-  const t0 = performance.now(), jobs = parts.flatMap(p => p === 'pairs' ? [0, 1, 2, 3, 4, 5].map(k => [p, k, 6]) : p === 'mixed' ? [0, 1].map(k => [p, k, 2]) : [[p, 0, 1]]);
+  const t0 = performance.now(), jobs = parts.flatMap(p => p === 'pairs' ? [0, 1, 2, 3, 4, 5].map(k => [p, k, 6]) : p === 'mixed' ? [0, 1].map(k => [p, k, 2]) : p === 'bodies' ? [0, 1, 2, 3, 4, 5].map(k => [p, k, 6]) : [[p, 0, 1]]);
   console.log(`${CORE} against ${name}${here === before ? ' (the same file: this proves only that the check runs)' : ''}`);
   const res = await Promise.all(jobs.map(job => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { job, here, before, mocap } }); w.on('message', ok); w.on('error', no); })));
   let bad = 0;
   for (const p of parts) { const R = res.filter(r => r.part === p), n = R.reduce((a, r) => a + r.steps, 0), pics = R.reduce((a, r) => a + r.pics, 0), B = R.flatMap(r => r.bad); bad += B.length; console.log(`  ${B.length ? 'FAIL' : 'ok  '} ${p.padEnd(6)} ${n} steps${pics ? `, ${pics} pictures` : ''}${B.length ? `: ${B.length} difference${B.length > 1 ? 's' : ''}` : ': the same, bit for bit'}`); for (const b of B.slice(0, 6)) console.log('         ' + b); }
-  console.log(`${bad ? 'NOT the same' : 'the same figure'}, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(`${bad ? 'NOT the same' : parts.join() === 'bodies' ? 'the same body' : 'the same figure'}, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   process.exit(bad ? 1 : 0);
 } else {
   const { job: [part, share, of], here, before, mocap } = workerData, N = engine(here, 'now'), O = engine(before, 'before', mocap), figs = FIGURES;
@@ -159,6 +161,27 @@ if (isMainThread) {
       const box = { x: 60, y: 60, z: 0, r: 5, h: 10 };
       for (let i = 0; i < 3600 && !gone; i++) { if (i % 24 === 0) { const a = r() * TAU, k = r(); c = { move: k < .3 ? [0, 0] : [Math.cos(a) * k, Math.sin(a) * k], sprint: r() < .3, crouch: r() < .12 }; } c.jumpPressed = r() < .02; c.divePressed = r() < .006; c.twirlPressed = r() < .004;
         if (r() < .004) m.knock(r() * TAU, { down: r() < .4 }); if (r() < .004) m.dodge(r() * TAU); if (r() < .01) m.holding ? m.toss() : m.take(box, 60); if (m.inHazard) m.respawn(); m.update(1 / 120, map, c); const st = m.rigState(); step(P, 1 / 120, i, () => st, () => st, {}, `${fn}, a Mover at play (${seed}), step ${i} (${m.action ? m.action.name : m.trick || m.fidget || 'free'})`); if (i % 400 === 399 && !gone) draw(P, VIEWS[i % 5], `a Mover at play (${seed})`); }
+    }
+  }
+  if (part === 'bodies') {
+    const SWITCHES = ['acrobatics', 'aim', 'airSteer', 'analog', 'bonk', 'brace', 'breakfall', 'clearance', 'climbAny', 'cover', 'crawl', 'crouchSlide', 'forces', 'glide', 'grab', 'gripSlip', 'guard', 'hillSlide', 'hitSides', 'hotGround', 'landBySpeed', 'ledge', 'lively', 'plunge', 'riseRunning', 'rollOn', 'setDown', 'shove', 'sidle', 'stairs', 'stumble', 'swim', 'swimUnder', 'traction', 'walkOff'];
+    const rows = Array.from({ length: 30 }, (_, r) => r === 4 ? '#'.repeat(40) : r === 14 ? '....##....' + '#'.repeat(10) + '....' + 'l'.repeat(10) + '.'.repeat(6) : r === 20 || r === 21 ? '..kk......~~~~~~....' + '.'.repeat(20) : '.'.repeat(40)), legend = { '.': 0, '#': 1, l: 2, k: 3, '~': { floor: 'water', blocked: true } }, types = { 1: { h: 90 }, 2: { h: 20 }, 3: { h: 12 } };
+    const told = m => { const o = {}; for (const k of Object.keys(m)) if (k[0] !== '_' && ['number', 'boolean', 'string'].includes(typeof m[k])) o[k] = m[k]; return o; }, apart = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => k + ': ' + JSON.stringify(a[k]) + ' here, ' + JSON.stringify(b[k]) + ' before');
+    for (let run = 0; run < 240; run++) {
+      if (run % of !== share) continue; const r = random(run * 131 + 7), o = { x: 100 + r() * 420, y: 90 + r() * 330, r: 5 }; for (const k of SWITCHES) if (r() < .4) o[k] = true;
+      if (o.guard && r() < .5) o.guardPose = r() < .5 ? 'guard' : 'block'; if (o.aim && r() < .4) o.aimPose = 'throw'; if (r() < .2) o.staminaMax = 60; if (r() < .3) o.cut = .45; if (r() < .2) o.size = r() < .5 ? .7 : 1.5; if (run % 4 === 0) Object.assign(o, { x: 188 + r() * 24, y: 326 + r() * 12 }, r() < .6 ? { aim: true } : {});   // (one in four by a seat)
+      const W = [N, O].map(({ E }) => { const map = new E.TileMap({ rows, legend, types }), m = new E.Mover(Object.assign({}, o)); return { E, map, m, box: { x: 300, y: 300, z: 0, r: 4, h: 8 }, seats: [E.seat({ at: [200, 320, 14], legs: 7, astride: true, hands: [[208, 317, 20], [208, 323, 20]] }), E.seat({ at: [420, 300, 9], legs: 7 })] }; });
+      let c = { move: [0, 0] }, at = null; gone = false; const where = i => 'a body with ' + SWITCHES.filter(k => o[k]).concat(o.guardPose || [], o.aimPose || []).join(' ') + ', run ' + run + ', step ' + i;
+      for (let i = 0; i < 420 && !gone; i++) {
+        if (i % 20 === 0) { const a = r() * TAU, k = r(); c = { move: k < .25 ? [0, 0] : [Math.cos(a) * Math.min(1, k + .4), Math.sin(a) * Math.min(1, k + .4)], sprint: r() < .4, block: r() < .4, aim: r() < .4, crouch: r() < .25, jump: r() < .3 }; at = r() < .5 ? [r() * 640, r() * 400, r() * 30] : null; }
+        const dt = r() < .96 ? r() < .5 ? 1 / 60 : 1 / 120 : [0, 1 / 30, .1][r() * 3 | 0], jump = r() < .02, dive = r() < .01, ev = r(), k = r(), q = r();
+        for (const { E, map, m, box, seats } of W) {
+          m.aimAt = at; if (ev < (run % 4 === 0 ? .02 : .006)) m.sit(seats[q < .7 ? 0 : 1]); else if (ev < .024) m.stand(); else if (ev < .034) m.knock({ x: m.x + Math.cos(k * TAU) * 10, y: m.y + Math.sin(k * TAU) * 10 }, { weight: q }); else if (ev < .044) m.play(['wave', 'drink', 'point', 'examine', 'read'][k * 5 | 0]); else if (ev < .05) m.holding ? m.toss() : m.take(box, 60); else if (ev < .054) m.dodge(k * TAU); if (m.inHazard) m.respawn();
+          m.update(dt, map, { ...c, move: c.move.slice(), jumpPressed: jump, divePressed: dive });
+        }
+        steps++; const [A1, B1] = W.map(({ m }) => told(m)), [A2, B2] = W.map(({ m }) => m.rigState({ gait: true, frame: run % 2 === 0 })), d = apart(A1, B1).concat(apart(A2, B2).map(t => 'the word ' + t)); if (d.length) say(where(i), d.slice(0, 5).join('; '));
+      }
+      if (N.draws() !== O.draws()) { say(where('the last'), N.draws() + ' draws of Math.random here, ' + O.draws() + ' before'); break; }
     }
   }
   parentPort.postMessage({ part, steps, pics, bad });

@@ -17674,60 +17674,67 @@ ACTIONS.aimThrow = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, 
  *      shield, kite, buckler   a round one, a long one with bands, a small one all of steel. On the forearm: its face looks away from his body wherever the arm goes
  *      blade      a short one, 8 long. In an E.Combo with the right hand's: ['slash', 'offslash', 'scissor']
  *      torch      held up and out; its flame leans back from the way it goes, and is out in the water. lantern: hangs from his hand and swings as he starts, stops and steps
- *      book       open before him, shut at his side at a run
- *    It is carried so at every gait, in the older walk and the natural one, a jump, a crouch, a flinch, lying down. Colors: field (a shield's face), steel (rims, a lantern, a gun; else
- *    metal), wood, trim (a kite's bands), leather and page (a book), flame (a fire of another color; the light's is
- *    the game's). Where both hands are wanted it goes to his back in .17 s (a light and a book to his belt, burning on) and
- *    comes back after: hanging, climbing, a pole, a rope, swimming, crawling, a load, a push, a hand told a point (handL), work that takes that arm (a drink with the left, a
- *    book read, a knee worked on), and a weapon held in both. One changed for another comes off his back.
+ *      book       open before him, shut at his side at a run. hero.play('read') (section 19w), and it is what he reads, a hand to each cover
+ *    It is carried so at every gait, in the older walk and the natural one, a jump, a crouch, a flinch. On a seat a light is held up beside him and a book open before him, where the seat
+ *    has not that hand. Knocked out, his arm lies slack and the thing in it. Colors: field (a shield's face), steel (rims, a lantern, a gun; else metal), wood, trim (a kite's bands),
+ *    leather and page (a book), flame (a fire of another color; the light's is the game's). Where both hands are wanted it goes to his back in .17 s (a light and a book to his belt,
+ *    burning on) and comes back after: hanging, climbing, a pole, a rope, swimming, crawling, a load, a push, a hand told a point (handL), work that takes that arm (a drink with the
+ *    left, a map read, a knee worked on), and a weapon held in both. One changed for another comes off his back.
  *      rig.hand('L')    the hand. rig.tip('L'): the far end of the thing, a shield's middle; null with none
  *      rig.flame()      where its flame is, for the game's light; null with none, or with it out: rig.o.lit = false puts it out
  *      lefty: true      an option of the figure: left-handed, the blade in his left and this in his right. All of him is mirrored, his blows, his clips and his stances, so what the
  *                       world says of a side (a point a hand is on, a blow from his right, a lean, a gesture's side: his free hand is side: 1) stays the world's. In his own frame (rig.J, a pose of a game's own) R is still
  *                       the hand with the weapon: rig.worldOffset(rig.J.handR) and hand() say where that is
- *    ONE OF YOUR OWN  E.Humanoid.off(id, { kind, length, rest, back, flame, hangs, draw(w) }), kept in E.Humanoid.offs
+ *    ONE OF YOUR OWN  E.Humanoid.off(id, { kind, length, rest, back, flame, drowns, hangs, color, draw(w) }), kept in E.Humanoid.offs
  *      kind       'shield' (the guard, the bash and the parry are a shield's with it), 'blade', 'light', 'book', 'thing'. length: from the hand to its far end
  *      rest       { hand: [ahead, out, up] from the shoulder by the arm's length, swing: the share of the walk's swing it keeps, dir: the way it points, face: the way its face
- *                 looks (each [ahead, out, up], out to the left), run: { ... } what is another at a run }
- *      back       { at: [ahead, out, up] from the hips' middle, up by the trunk's length, dir, face }: where it is kept. flame: how far along it one burns; hangs: true, it hangs
+ *                 looks (each [ahead, out, up], out to the left), elbow: the way that goes, run: { ... } what is another at a run }
+ *      back       { at: [ahead, out, up] from the hips' middle, up by the trunk's length, dir, face }: where it is kept. hangs: true, it hangs from the hand
+ *      flame      how far along it one burns; drowns: true, that is out in the water (a torch's is, a lantern's is not): draw it where w.flame says it burns
  *      draw(w)    as a weapon's, and G, t, f, c: its grip (a shield's: its middle), the way it points, the way its face looks and across it, in the figure's frame; w.at(across, up,
- *                 out) and w.on(along): points on it, on the screen; front, edge: its face is seen, it is seen along its edge; lit: the light on it, 0 to 1; mid: its depth, for push
+ *                 out) and w.on(along): points on it, on the screen; front, edge: its face is seen, it is seen along its edge; lit: the light on it, 0 to 1; color: its own. A shield
+ *                 too draws by w.push(depth, fn), at w.mid, its depth: so it is behind him where it belongs there
  *
  *    A WEAPON IN BOTH HANDS  weapon: 'bow' | 'crossbow' | 'rifle'. With what the left hand holds on his back, and itself there while both hands are wanted, or with the state's sheathe
  *      bow        in the left hand. The state's aimBow (section 19a) draws it: the arrow on the string from .3, the limbs bent and the string to his fingers by the draw, and as
  *                 aimLoose begins the arrow is gone (the game's flies from rig.tip()) and the string sings
- *      rifle      across his chest, lower at a stand, up at a run; the left hand on it in every stance. crossbow: the same, its string back while it is loaded: empty: true says it is not
+ *      rifle      across his chest, lower at a stand, up at a run, and in cover (section 19s) stood up before it with its muzzle by his cheek; the left hand on it in every stance but where
+ *                 his arms are out or thrown up: a board, a beam, a brink, a cheer, a blow taken. crossbow: the same, its string back while it is loaded: empty: true says it is not
  *      aimGun     0 to 1, as aimBow is told (.3: up at the shoulder; 1: steady), with aim, up or down, and aimLoose, 0 to 1 after a shot: the kick, through the shoulder, in the first
  *                 third of it. The old pistol (weapon: 'gun') is held out in both hands. point: true raises a long gun the same way. At a stand he sets his feet for any of them
- *      reload     hero.play('reload', { on: { in() { ammo = 6; } } }), 1.08 s, walking on at .75: out (.22 s, the muzzle down: what is spent falls), belt (.3), in (.14, slapped
- *                 home: the cue), rack (.18), up (.24). A jump ends it. A pistol too
- *      span       hero.play('span', { on: { bolt() { ... } } }), a crossbow's, 1.12 s, at a stand (the stick or a jump ends it): down (.22, its nose to the ground and a foot on it),
- *                 hook (.12), pull (.3, the string up with his back), bolt (.26, one laid on), up (.22). A body that loads does not aim
+ *      reload     hero.play('reload', { on: { in() { ammo = 6; } } }), 1.08 s, walking on at .75: out (.22 s, the muzzle up by his cheek: what is spent falls), belt (.3), in
+ *                 (.14, slapped home: the cue), rack (.18), up (.24). A jump ends it. A pistol too, and from a seat that fights (below)
+ *      span       hero.play('span', { on: { bolt() { ... } } }), a crossbow's, 1.12 s, at a stand, not from a seat (the stick or a jump ends it): down (.22, its nose to the
+ *                 ground before him, a foot on it, both hands to the string), hook (.12), pull (.3, up with his back, the string with him), bolt (.26, one laid on), up (.22). A body that
+ *                 loads does not aim
  *      your own   E.Humanoid.weapon(id, { both: [ahead along it, up], ... }): the left hand goes there on it in every stance and blow (a great sword: both: [-2.6, 0]). carry: the
- *                 right arm at rest, as rest above (out: to the right); left out, the arm is the sword's. stock: how far behind the grip its butt is. stow: 'back'. tip(rig, J)
+ *                 right arm at rest, as rest above (out: to the right); left out, the arm is the sword's. stock: how far behind the grip its butt is. stow: 'back'. tip(rig, J).
+ *                 left: true: held in the left alone, as the bow is: carry (with its face) and back are that hand's, as rest and back above, and its draw(w) has G, t, f (its grip, up
+ *                 along it, ahead of it), on(up, ahead) (a point of it, on the screen), pull (how far the string is back, 0 to 1), nocked (an arrow is on it) and k (how far on his back)
  *
  *    BEHIND THE SHIELD
  *      pose: 'shield'   his left side ahead, the shield before his chest, the blade back over his shoulder; in and out in .11 s. On the move the legs are the walk's. With crouch: down
  *                       behind it, its face tipped up. With sprint: the rush, the shoulder low behind it, the blade trailing. A blow of the right arm goes over its rim
  *      guardHit         a blow on it, its weight (.05 to 1): the arm is driven in and comes back, .3 s. Said as long as the game likes: each rise is a blow, and so is a new guardN
  *      shieldbash       of E.MOVES, .13 + .08 + .28 s: drawn in to the chest, driven out from the shoulder with a long step, held. The blow and what it does are the game's
- *      parry            0 to 1 through .35 s (section 19x). With a shield on the arm: flung wide by it, the blade at the foe. With a blade: as it was. parryBy: 'hands' (or 'shield',
- *                       'blade', to say it): he sways off its line and a palm turns it by, the other fist back at the hip.
+ *      parry            0 to 1 through .35 s (section 19x), from whatever stance he is in. With a shield on the arm: flung wide by it, the blade at the foe. With a blade: as it
+ *                       was. parryBy: 'hands' (or 'shield', 'blade', to say it): he sways off its line and a palm turns it by, the other fist back at the hip.
  *    TWO BLADES, AND FIRE  of E.MOVES: offslash (.07 + .1 + .2 s: the left blade's cut, from his left across), scissor (.13 + .1 + .3: both flung wide, then in and crossed before him on a
  *      long step), torchthrust (.13 + .08 + .27: out at a face, the flame flaring) and torchsweep (.14 + .15 + .28: low across the shins, crouched). drawSmear draws the left hand's
  *      ribbon beside the right's, a torch's in its own fire. A foot of the run stays the run's under all of them
  *
  *    FROM A SEAT, AND OUT OF COVER
- *      fights: true   beside seat (section 19z): a blow is seen from the seat, any of E.MOVES, and so are an aim and the shield raised. leanOut -1 or 1: the blow is a cut leant out low
- *                     past the saddle, to his left or his right, the other hand on the pommel: its point goes 6 under his feet, so a mount's, not a bench's. aimTurn: an aim turned that far off the way he sits, radians (+ to his right; 2.5 to
- *                     his left, 1.7 to his right at the most)
+ *      fights: true   beside seat (section 19z): a blow is seen from the seat, any of E.MOVES, and so are an aim, a parry and the shield raised: his left arm alone goes up with that,
+ *                     and stays there under a blow of the right. leanOut -1 or 1: the blow is a cut leant out low past the saddle, to his left or his right, the other hand on the pommel:
+ *                     its point goes 6 under his feet, so a mount's, not a bench's. aimTurn: an aim turned that far off the way he sits, radians (+ to his right; 2.5 to his left, 1.7 to
+ *                     his right at the most)
  *      leanOut        off a seat, -1 to 1: he steps half out to that side with what he aims, on a knee with cover: 'low'. leanUp, 0 to 1: right up behind a low wall, the weapon
  *                     at his cheek to clear it. The aim's arms go over both; they take the place of cover, peek and peekUp
  *    ON A THING THAT SLIDES
  *      board          true (his left foot ahead) or -1 (his right): side on to the way he faces, knees deep, arms out, his face ahead. boardLean, -1 to 1: into a turn, + to the right of
  *                     his way (eased, .1 s; the arms swing against it). boardPush, 0 to 1 through some .5 s: the foot behind goes to the ground, shoves and is back. boardLow, 0 to 1:
- *                     down for speed. With air his knees come up under him and his arms; he lands into his knees by himself. A shield he holds is under his feet, face down: a game
- *                     with a board draws that at the figure's x, y, z, his soles on it. Aims and gestures go over it
+ *                     down for speed. With air his knees come up under him and his arms; he lands into his knees by himself. A shield he holds is under his feet, face down, fast to the
+ *                     one ahead: a game with a board draws that at the figure's x, y, z, his soles on it. Aims and gestures go over it
  *    WHAT WINS  a hit, a fall and a move of its rank take the place of any of these, as section 11c has it.
  *
  *    THE BODY'S RULES (E.Mover)
@@ -17735,13 +17742,15 @@ ACTIONS.aimThrow = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, 
  *      parryBy               what its parry shows: 'hands' for a bare-handed one; left out, by what its figure holds.
  *      guardRush: true       sprint held behind the shield and the stick pushed: it runs behind it at its sprint, the way it faces, the stick bending that. rushTurn (2.6): how fast the
  *                            stick bends it, radians a second. rushTime (1.2): the seconds it lasts at the most; a new press for each. rushing: the seconds of it so far, 0 in none.
- *                            rushed: true for the step a wall ends it. A blow on the shield does not slow it. Whom it runs into is the game's to throw: if (hero.rushing &&
+ *                            rushed: true for the step a wall met head-on ends it: that is a blow on the shield, with all his weight, and no bonk (section 17s). At a slant it goes on
+ *                            along the wall. None from a seat. A blow on the shield does not slow it. Whom it runs into is the game's to throw: if (hero.rushing &&
  *                            E.overlap(hero, foe)) foe.knock(hero, { down: true }).
  *      aimPose: 'gun'        with aim (section 19a): aimGun in aimBow's place. The press raises it, let go it shoots.
  *      coverAim: true        with cover and aim: the aim's button works in cover where a wall's end is near or the wall is no higher than its chest (22). It draws behind the wall, goes to
  *                            the end its aim is nearer to and leans out as the arrow is on (.2 s), or up over it; it looses once it is out, and is back in .2 s. coverOut (14): how near
  *                            that end has to be. The shot leaves from hero.peekAt; with aimAt null it goes over the wall.
- *      a seat's fights       { at, on, ..., fights: true }: on it he aims, and the reins are let go of while he does, or while the state has a blow: hero.rigState({ attack: blade.state,
+ *      a seat's fights       { at, on, ..., fights: true }: on it he aims, guards and loads (reload), and lets go of the reins with the hands he wants for it, the left for the shield, both
+ *                            for an aim, a parry and a loading; and for a blow, where the state has one: hero.rigState({ attack: blade.state,
  *                            leanOut: E.nearHand(hero, [foe.x, foe.y]) }). A shot leaves from some 16 over his feet.
  *      a seat's turns        true, or radians a second (2.4): the seat, and the solid it is on, turn to where he aims (aimAt), else where the stick points: a gunner's. The seat's turning
  *                            is how fast it goes round now, for its sound. With both its hands on the gun those stay there, and loosed is the shot.
@@ -17752,7 +17761,7 @@ const HUMANOID_OFFS = {};
 /** what a Humanoid's left hand may hold, by id: the engine's (shield, kite, buckler, blade, torch, lantern, book) and a game's own (section 30) */
 Humanoid.offs = HUMANOID_OFFS;
 /** a thing of the game's own for a figure's left hand (or a built-in replaced): { kind: 'shield' | 'blade' | 'light' | 'book' | 'thing', length: from the hand to its far end, rest: how he carries it, back: where
- *  it is kept while both hands are wanted, flame, hangs, draw(w): in both styles } (section 30). new E.Humanoid({ off: id }) holds it */
+ *  it is kept while both hands are wanted, flame, drowns, hangs, color, draw(w): in both styles } (section 30). new E.Humanoid({ off: id }) holds it */
 Humanoid.off = (id, spec) => { HUMANOID_OFFS[id] = Object.assign({ kind: 'thing', length: 3 }, spec); return HUMANOID_OFFS[id]; };
 if (HOOKS.rows) {
 const { aims, sidesOf, armOf, legOf, numbersOf, mixed, other, limb, draw, face } = HOOKS.rows, sm = easeW;
@@ -17969,16 +17978,22 @@ ACTIONS.span = { beats: [['down', .22], ['hook', .12], ['pull', .3], ['bolt', .2
   limb(J, o, 0, L, [-.2, -1, -.2]); limb(J, o, 1, R, [-.2, 1, -.2]); onBent(rig, J); if (b === 'pull') face(rig, 'shout');
 } };
 SHOWN.add('aimGun').add('aimBow').add('reload').add('span').add('leanOut').add('leanUp').add('board');
+// what the draw(w) of one held in the left hand alone (left: true) has besides a weapon's own: its frame, a point of it on the screen, and its string
+const plain = Humanoid.prototype._weaponDraw;
+Humanoid.prototype._weaponDraw = function (...a) {
+  const w = plain.apply(this, a), W = HUMANOID_WEAPONS[this.o.weapon]; if (!W || !W.left) return w; const J = this.J, C = W.carry || {}, M = this._of || { d: V3.norm(C.dir || [0, 0, 1]), f: C.face ? V3.norm(C.face) : null, a: inOf(trunkOf(J), foreOf(J)), hang: [0, 0], wk: 0 };   // (one drawn before its first step, in a menu)
+  const F = frameNow(this, J, M, W, M.wk), kept = 1 - F.k, back = V3.len(V3.sub(J.handR, V3.add(F.G, V3.mul(F.f, -1.7))));
+  return Object.assign(w, F, { on: (up, ahead = 0) => w.Sp([0, 1, 2].map(i => F.G[i] + F.t[i] * up + F.f[i] * ahead)), pull: M.p > .2 && !M.shot ? clamp((back - .2) / 8, 0, 1) * kept : 0, nocked: M.p > .06 && !M.shot && kept > .5 });
+};
 HUMANOID_WEAPONS.bow = { length: 3, rest: [.3, .3, -.9], blade: false, left: true, kind: 'bow', back: { at: [-3.2, 0, .55], dir: [0, .5, .86], face: [-1, 0, 0] }, carry: { hand: [.36, .24, -.74], swing: .35, dir: [.3, .12, .94], face: [.95, .1, -.3], run: { hand: [.3, .34, -.56], dir: [.86, .16, .48], face: [.48, .1, -.86] } }, tip: (rig, J) => { const M = rig._of, F = M && frameNow(rig, J, M, HUMANOID_WEAPONS.bow, M.wk); return F ? V3.add(F.G, V3.mul(F.f, 3)) : J.handL; }, draw(w) {
-  const { g, u, C, rig } = w, M = rig._of; if (!M) return; const J = rig.J, F = frameNow(rig, J, M, this, M.wk), { G, t, f } = F, hd = w.style === 'hd', at = (h, e) => [0, 1, 2].map(i => G[i] + t[i] * h + f[i] * e), S = p => w.Sp(p), wt = tones(C.wood || '#9a6232'), kept = 1 - F.k;
-  const on = M.p > .2 && !M.shot, far = V3.len(V3.sub(J.handR, at(0, -1.7))), q = on ? clamp((far - .2) / 8, 0, 1) * kept : 0, tw = M.twang === undefined ? 0 : Math.exp(-9 * M.twang) * Math.sin(M.twang * 88) * 1.5, H = 7.6 - .9 * q, tip = -2 - 2.5 * q;
+  const { g, u, C, rig, G, t, f, pull: q } = w, M = rig._of || {}, J = rig.J, hd = w.style === 'hd', at = (h, e) => [0, 1, 2].map(i => G[i] + t[i] * h + f[i] * e), S = p => w.Sp(p), wt = tones(C.wood || '#9a6232'), kept = 1 - w.k, on = M.p > .2 && !M.shot, tw = M.twang === undefined ? 0 : Math.exp(-9 * M.twang) * Math.sin(M.twang * 88) * 1.5, H = 7.6 - .9 * q, tip = -2 - 2.5 * q;
   const T1 = at(H, tip), T2 = at(-H, tip), N = on ? V3.lerp(at(0, tip), J.handR, clamp(M.p * 5 - 1, 0, 1) * kept) : at(0, tip + tw), limb = d => [[0, 0], [.32 * H * d, .7 - .5 * q], [.7 * H * d, .1 - 1.1 * q], [H * d, tip]].map(([h, e]) => S(at(h, e))), a = limb(1), b = limb(-1), n = S(N), t1 = S(T1), t2 = S(T2), z = S(G)[2], fat = Math.max(1, Math.round(.75 * u));
-  w.push(F.k > .5 ? HOOKS.onBack(rig, z + 1.2, w.Q, w.Sp) : z + .02, () => {
+  w.push(w.k > .5 ? HOOKS.onBack(rig, z + 1.2, w.Q, w.Sp) : z + .02, () => {
     px.line(g, t1[0], t1[1], n[0], n[1], '#efe6c8'); px.line(g, n[0], n[1], t2[0], t2[1], '#efe6c8');
     for (const l of [a, b]) for (let i = 0; i < 3; i++) { const A = l[i], B = l[i + 1]; if (hd) px.line(g, A[0] + .7, A[1] + .7, B[0] + .7, B[1] + .7, wt.deep, fat); px.line(g, A[0], A[1], B[0], B[1], i === 2 ? wt.lt : wt.base, i === 2 ? 1 : fat); }
     const g0 = S(at(1, .1)), g1 = S(at(-1, .1)); px.line(g, g0[0], g0[1], g1[0], g1[1], '#3a2418', fat + (hd ? 1 : 0));
   });
-  if (M.p > .06 && !M.shot && kept > .5) {   // the arrow: in his fingers on its way to the string, then on it
+  if (w.nocked) {   // the arrow: in his fingers on its way to the string, then on it
     const to = V3.sub(at(.25, .4), N), l = V3.len(to), v = l > 1.2 && on ? V3.mul(to, 1 / l) : V3.norm(V3.lerp(f, [.2, -.5, -.6], clamp(1.2 - M.p * 5, 0, 1))), base = on ? N : J.handR, e = S(V3.add(base, V3.mul(v, 12.6))), p = S(base), h = S(V3.add(base, V3.mul(v, 11))), fl = S(V3.add(base, V3.mul(v, 2.2)));
     w.push((p[2] + e[2]) / 2 + .3, () => { px.line(g, p[0], p[1], h[0], h[1], '#ead9a4'); px.line(g, p[0], p[1], fl[0], fl[1], '#d2453a', hd ? 2 : 1); px.line(g, h[0], h[1], e[0], e[1], '#f4f8ff', hd ? 2 : 1); px.dot(g, e[0], e[1], '#ffffff'); });
   }
@@ -18098,7 +18113,7 @@ const inLap = (J, rig, s) => {
   const o = rig.o, M = rig._of, W = HUMANOID_WEAPONS[o.weapon], O = M && HUMANOID_OFFS[M.id]; if (!J.hipC || !J.shL) return 0; if (W && W.both) { limb(J, o, 1, V3.add(J.hipC, [2.6, 2.2, 2.4]), [-.5, 1, -.4]); J.bladeDir = V3.norm([.5, -.8, .22]); }
   const w = O && O.rest && O.rest.hand && (O.kind === 'light' || O.kind === 'book') && !((s.seatHold | 0) & 1) ? 1 - sm(M.k) : 0; if (w > 0) { const T = trunkOf(J); limb(J, o, 0, V3.lerp(J.handL, V3.add(J.shL, V3.mul(outOf(T, O.rest.hand), armOf(o))), w), outOf(T, [-.4, 1, -.8])); } return w;
 };
-if (sat) ACTIONS.seat.pose = (J, w, rig, A) => { if (rig._of && rig._of.sat === rig.t) return; sat(J, w, rig, A); inLap(J, rig, A.s); const g = A.s.fights && rig._ownW ? rig._ownW.shield || 0 : 0; if (g > 0 && rig._of) raised(rig, g); };   // (where he strikes from it the body's own joints sit on it already: HOOKS.off)
+if (sat) ACTIONS.seat.pose = (J, w, rig, A) => { if (rig._of && rig._of.sat === rig.t) return; sat(J, w, rig, A); inLap(J, rig, A.s); const g = A.s.fights && rig._ownW ? rig._ownW.shield || 0 : 0; if (!rig._of) return; if (g > 0) raised(rig, g); else rig._of.want = null; };   // (where he strikes from it the body's own joints sit on it already: HOOKS.off)
 // a blow struck from a seat (the state's fights), laid into the body's own joints, so hand() and tip() answer by it (up: how far his guard is up: the shield stays there under a blow of the right hand)
 Humanoid.prototype._satBlow = function (M, s, at, up) {
   const J = this.J, o = this.o, B0 = numbersOf(J, o), K = BLOWS[at.spec.name], side = +s.leanOut ? (s.leanOut < 0 ? -1 : 1) : 0, u = at.u; sat(J, 1, this, { beat: 'on', u: 1, s }); const has = Math.max(inLap(J, this, s), up); if (up > 0) raised(this, up); M.sat = this.t; this._smear = null;   // (has: how far the left arm is taken by what is on it)
@@ -18152,7 +18167,7 @@ ACTIONS.board = { beats: [['ride', .3]], stay: true, rank: 'move', under: true, 
 } };
 
 /* ---- what a game asks ---- */
-// a point of what the left hand holds, in the world: on: how far along it (left out: its end); null: it holds none, or has it on its back
+// a point of what the left hand holds, in the world: on: how far along it (left out: its end); null: it holds none. On his back it is where it lies there
 HOOKS.offPoint = (rig, on) => { const M = rig._of, O = M && HUMANOID_OFFS[M.id]; if (!O) return null; const J = rig._hOn ? rig._hJ : rig.J, F = frameNow(rig, J, M, O, M.k); return rig._point(V3.add(F.G, O.kind === 'shield' ? V3.mul(F.f, 1.5) : V3.mul(F.t, on === undefined ? O.length : on))); };
 HOOKS.flame = rig => { const M = rig._of, O = M && HUMANOID_OFFS[M.id]; return O && O.flame && burns(rig, O) ? HOOKS.offPoint(rig, O.flame) : null; };
 
@@ -18202,9 +18217,10 @@ Object.assign(Mover.prototype, {
   // the end of a step of it (b0: its speed before that): a wall run into head-on ends it, a blow on the shield with the whole of his weight; at a slant he runs along it (by the part of his speed the wall took, as a bonk goes: section 17s), and pressed against one he gets nowhere
   _rhMeet(b0) {
     if (!this.hitWall || !(this.rushing > 0)) return; const most = this.sprintSpeed, took = Math.hypot(b0[0] - this.vx, b0[1] - this.vy);
-    if (took >= most * .765) { this._gdT = 0; this._gdP = false; this._gdK = 1; this._gdA = this.facing; this._gdN = (this._gdN || 0) + 1; /** rushed: with guardRush (section 30), true for the one step a wall ends its rush */ this.rushed = true; }
-    else if (!(this.rushing > .12 && Math.hypot(this.vx, this.vy) < most * .3)) return;
-    this.rushing = 0; this._rhN = true;
+    const met = took >= most * .765; if (!met && !(this.rushing > .12 && Math.hypot(this.vx, this.vy) < most * .3)) return;
+    if (met) { this._gdT = 0; this._gdP = false; this._gdK = 1; this._gdA = this.facing; this._gdN = (this._gdN || 0) + 1; }
+    /** rushed: with guardRush (section 30), true for the one step a wall met head-on ends its rush: the game's cue (dust, a thud, a shake) */
+    this.rushed = met; this.rushing = 0; this._rhN = true;
   },
   // the way it goes: ahead, and the stick bends it round by rushTurn
   _rhWay(dt, mx, my) { if (Math.hypot(mx, my) > .3) this.facing = approachAng(this.facing, Math.atan2(my, mx), (this.rushTurn === undefined ? 2.6 : +this.rushTurn) * dt); return [Math.cos(this.facing), Math.sin(this.facing)]; }
