@@ -157,10 +157,14 @@
 //      every action of the bench, played where the gestures' station stands him, shows on his figure or says what it needs; the work of his hands is on a thing
 //      conjured before him, whose part he moves, at three sizes, and which is gone after; an aim gives him back what he had ready, or leaves him what he chose meanwhile
 //      Y and G, pressed as he winds up a cut, strikes and recovers, and as he winds up the spin, leave him standing: no blow, no step, until the next press
+//      down the zip line the cable runs over his fists in the steep view at five turns of the camera and in the other views, a strap from it in both, and he never jumps on the
+//      screen, from the leap that takes it to the grass; the fishing float is at the end of its line in every view and turn, thrown short, far and wound back with a fish on it
+//      the near side of the boat is drawn over him only once he is in over it, getting in and getting out; on the horse his hips keep to the saddle that is drawn, walking,
+//      trotting and galloping, and his head goes smoothly
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
-//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in six shares, the last of them what the others don't name)
+//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in seven shares, the last of them what the others don't name)
 import { chromium } from './browser.mjs';
 import { repeatable } from './filmstrip.mjs';
 import { resolve } from 'node:path';
@@ -3290,10 +3294,10 @@ await tapAct('pause'); check(await until(() => __ed.UI.isOpen('pause'), null, 't
 if (await part('28')) {
 console.log('\n28. what he holds, and what is drawn over him, frame by frame');
 /** in the page: __see.tick(n) runs n frames of a sixtieth, and what each drew is kept: lines, by the view they are in (the sheet has four), every line of E.px.line as
- *  [colour, x0, y0, x1, y1]; and __see.each(r, lines, i), when set, is called once a view as that view is done, r its renderer */
+ *  [colour, x0, y0, x1, y1, the picture it is on]; and __see.each(r, lines, i), when set, is called once a view as that view is done, r its renderer */
 const see = () => {
   const E = My3D2dge, S = window.__see = { by: [[]], i: 0, each: null }, line = E.px.line;
-  E.px.line = (g, x0, y0, x1, y1, c, w) => { S.by[S.i].push([c, x0, y0, x1, y1]); return line(g, x0, y0, x1, y1, c, w); };
+  E.px.line = (g, x0, y0, x1, y1, c, w) => { S.by[S.i].push([c, x0, y0, x1, y1, g]); return line(g, x0, y0, x1, y1, c, w); };
   for (const k of ['yard', 'side']) { const P = __ed.PG[k], draw = P.draw; P.draw = function (r) { const i = S.i = r.viewport ? r.viewport.i : 0; S.by[i] = []; draw.call(this, r); r.overlay(() => { if (S.each) S.each(r, S.by[i], i); }); }; }
   S.tick = n => __film.tick(n);
   /** how far a point of the screen is from the nearest line of a colour (Infinity: none drawn) */
@@ -3383,6 +3387,51 @@ const still = await films(['Y', 'G'].flatMap(how => [3, 9, 18, 60].map(at => () 
 check(still.map(q => q && q.was).join() === 'wind,active,recover,coil,wind,active,recover,coil', `a cut wound up, striking and coming back, and the spin wound up, each met by Y and by G (${still.map(q => q && q.was).join(', ')})`);
 check(still.every(q => q && q.version === 'new' && !q.blow && q.far < .01 && q.speed < .01), `after either he stands: no blow, no step, no speed for a second (${still.map(q => q && q.blow).join(', ')} frames of a blow)`);
 check(still.every(q => q && q.ready === 'sword' && q.next === 0), 'what he had ready is his still, and the next press is a first cut');
+
+// 6. the zip line, from the leap off the tower that takes it: the steep view at five turns of the camera, and the four views at once. How far the cable is from the middle of his fists where he
+// hangs, and the strap's two ends from them, once his hands are up (a dozen frames); and the furthest his hips go on the screen in one frame, until he has stood on the grass a while
+const ZIPS = [[0, 'topdown'], [45, 'topdown'], [90, 'topdown'], [-45, 'topdown'], [-90, 'topdown'], [0, '']], zips = await films(ZIPS.map(([yaw, view]) => () => film('playground/yard/wanderer/new/roof', ([yaw, view]) => {
+  const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, G = __ed.game, I = G.input, R = { on: 0, off: 0, strap: 0, step: 0, down: 0 }, was = [];
+  if (yaw) G.rotateView(yaw); if (!view) P.tool('views'); m.place(488, 92, 100); S.tick(60);
+  S.each = (r, L, i) => { const hip = P.onHero(r, Y.rig.J.hipC), k = r.view.scale / 1.5; if (was[i]) R.step = Math.max(R.step, Math.hypot(hip[0] - was[i][0], hip[1] - was[i][1]) / k); was[i] = hip; if (!m.onRail || R.on < 12) return;
+    const f = ['L', 'R'].map(h => P.onHero(r, Y.rig.J['hand' + h])), M = [(f[0][0] + f[1][0]) / 2, (f[0][1] + f[1][1]) / 2]; R.off = Math.max(R.off, S.off(M, L, '#dcdcec') / k); R.strap = Math.max(R.strap, ...f.map(p => Math.min(Infinity, ...L.filter(l => l[0] === '#3a2a20').map(l => Math.hypot(l[3] - p[0], l[4] - p[1])) ))); };
+  I.hold('move', G.view.groundDirToScreen(0, 1)); I.hold('jump', true);
+  for (let i = 0; i < 260 && R.down < 20; i++) { S.tick(1); if (i === 24) I.hold('jump', false); if (m.onRail) { if (!R.on++) I.hold('move', null); } else if (R.on && m.onGround) R.down++; }
+  return R; }, [yaw, view], view ? '?view=' + view : '')));
+const zipAt = i => ZIPS[i][1] ? `turned ${ZIPS[i][0]}` : 'the four views';
+check(zips.every(q => q && q.on > 100 && q.down === 20 && q.off <= 9 && q.strap <= 1.5), `down the zip line the cable is over his fists wherever the camera stands, his strap from it in both (${zips.map((q, i) => q && `${zipAt(i)}: ${fx(q.off)} px`).join(', ')})`);
+check(zips.every(q => q && q.step <= 10), `and nowhere from the leap to the grass does he jump on the screen (${zips.map(q => q && fx(q.step)).join(', ')} px at most in a frame)`);
+
+// 7. the float: thrown short, far, and far with a fish on it as it is wound back; the four views at once, and the steep one turned a quarter
+const FLOATS = [[14, 0, false], [60, 0, false], [60, 90, true]], floats = await films(FLOATS.map(q => () => film('playground/yard/wanderer/new/dive', ([hold, yaw, fish]) => {
+  const S = __see, E = My3D2dge, P = __ed.PG, Y = P.inYard, I = __ed.game.input, rect = E.px.rect, R = { fly: 0, water: 0, back: 0, off: 0, fish: 0 }; let at = null;
+  E.px.rect = (g, x, y, w, h, c) => { if (c === '#e04040' && w === 2 && h === 2) at = [x + 1, y + 2, g]; return rect(g, x, y, w, h, c); };
+  if (yaw) __ed.game.rotateView(yaw); else P.tool('views'); Object.assign(Y.mover, { x: 26, y: 174, facing: -Math.PI / 2 }); S.tick(20); I.tap('interact'); S.tick(60); I.hold('sprint', true); S.tick(hold); I.hold('sprint', false);
+  S.each = (r, L) => { const fl = P.inYard.rod.fl; if (!fl || fl.st === 'hang') { at = null; return; } if (fish && fl.st === 'back') fl.fish = true; R[fl.st]++; if (fl.fish) R.fish++;
+    const own = L.filter(l => l[0] === '#f4f8ff' && l[5] === (at && at[2])), e = own[own.length - 1]; R.off = Math.max(R.off, at && e ? Math.hypot(e[3] - at[0], e[4] - at[1]) : Infinity); at = null; };
+  S.tick(90); I.tap('interact'); S.tick(100); return R; }, q, q[1] ? '?view=topdown' : '')));
+check(floats.every((q, i) => q && q.fly > 20 && q.water > 20 && q.back > 20 && q.off <= 1.5 && (!FLOATS[i][2] || q.fish > 20)), `the float is at the end of its line on its way out, on the water and on its way back (${floats.map(q => q && `${fx(q.off)} px`).join(', ')} at worst: thrown short, far, and wound back with a fish)`);
+
+// 8. the boat, from the shore into it and out again, the four views at once: the nearest of its sides against him, by the order they are drawn in, and where his middle is
+const boat = await film('playground/yard/wanderer/new/boat', () => {
+  const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, I = __ed.game.input, B = P.ground('range').rides.boat, R = { on: 0, off: 0, seated: 0, wrong: [], bare: 0 }; let near = -Infinity, him = null, set = false;
+  P.tool('views'); m.place(1240, 780, 0); S.tick(20); let way = 'on';
+  S.each = r => { if (!set) { set = true; const p = Object.getPrototypeOf(r), shape = p.shape, actor = p.actor; p.shape = function (id, x, y, z, o) { if (/^pgBoat[LRBS]/.test(id)) near = Math.max(near, this.view.order(x, y, z) + (o && o.bias || 0)); return shape.apply(this, arguments); }; p.actor = function (x, y, z, f, o) { if (x === m.x && y === m.y && o && o.xray) him = this.view.order(x, y, z) + (o.bias || 0); return actor.apply(this, arguments); }; }
+    else if (him !== null) { const s = B.sol, dx = m.x - s.px, dy = m.y - s.py, inside = Math.abs(dx * s.c + dy * s.s) < s.hx && Math.abs(dy * s.c - dx * s.s) < s.hy, over = near > him, sat = !!m.seated && !m.seating; if (m.seating && !inside) R[way]++; if (sat) { R.seated++; if (!over) R.bare++; } if (over && !inside && R.wrong.length < 4) R.wrong.push([way, +m.x.toFixed(1), +m.y.toFixed(1)]); }
+    near = -Infinity; him = null; };
+  S.tick(2); I.tap('interact'); S.tick(70); way = 'off'; I.tap('interact'); S.tick(50); return R; });
+check(boat && boat.on > 8 && boat.off > 8 && !boat.wrong.length, `the boat's near side is behind him until his middle is in over it, getting in and getting out (${boat && `${boat.on} and ${boat.off} looks at him half way${boat.wrong.length ? '; wrong at ' + JSON.stringify(boat.wrong) : ''}`})`);
+check(boat && boat.seated > 40 && !boat.bare, `and before him while he sits in it (${boat && boat.seated} looks)`);
+
+// 8b. the horse: his hips as they are drawn against its back in the pose of the round it is drawn in (one of eight; up: how far its back rises in a gait, n: how often in a round, both 93-playground's HOOF)
+const rode = await films([['walk', .35, 2], ['trot', 1.2, 2], ['gallop', 1.9, 1]].map(q => () => film('playground/yard/wanderer/new/horse', ([gait, up, n]) => {
+  const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, I = __ed.game.input, H = () => P.ground('range').rides.horse, rig = Y.rig, draw = rig.draw, hips = [], head = []; let at = 0, top = 0, was = null;
+  m.place(H().x, H().y + 22, 0); S.tick(12); I.tap('interact'); S.tick(90); if (m.seated !== H().seat) return null;
+  rig.draw = function () { at = this.z + this.J.hipC[2]; top = this.z + this.J.head[2]; return draw.apply(this, arguments); }; I.hold('move', [1, 0]); if (gait === 'walk') I.hold('walk', true); if (gait === 'gallop') I.hold('sprint', true);
+  for (let i = 0; i < 220 && hips.length < 60; i++) { S.tick(1); const h = H(); if (h.g !== gait || i < 50) { was = null; continue; } hips.push(at - up * Math.sin(Math.floor(h.u * 8) % 8 / 8 * Math.PI * 2 * n)); if (was !== null) head.push(Math.abs(top - was)); was = top; }
+  return { n: hips.length, off: Math.max(...hips) - Math.min(...hips), head: Math.max(...head) }; }, q, '?view=brawler')));
+check(rode.every(q => q && q.n === 60 && q.off < .1), `on the horse his hips keep to the saddle as it is drawn, at a walk, a trot and a gallop (${rode.map(q => q && q.off.toFixed(2)).join(', ')} units)`);
+check(rode.every(q => q && q.head < .3), `and his head goes up and down smoothly (${rode.map(q => q && q.head.toFixed(2)).join(', ')} units in a frame at most)`);
 }
 await browser.close();
 if (asked.size) problems.push(`no such part: ${[...asked].join(', ')}`);

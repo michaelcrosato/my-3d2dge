@@ -439,10 +439,13 @@ his figure's scale in a steep view, as fits each: the bars and the rope's frame 
 tall over the ground under him from the moment he takes them until he lands (so a drop from them falls down the screen);
 from a ledge's lip, the world's, his figure is drawn down (`MOV_drawZ` with `h.holdZ`, easing in and out); what he
 carries or sends flying is on his scale until it lands, what is in his hands goes through his figure's view, and the
-yard's own props are drawn as a shape is. The zip line is left as it was (drawn tall it would start far above the tower,
-and it shows little). The engine's two (0.14, 0.15) are mended in sections 17e and 17g, each with its case in the rail,
-swing, pole and reactions suites; the yard's, with section 9 of `tools/ed-playground-test.mjs`. **0.20, the cape,
-mended in v0.171.9**, in the engine's cloth (on every figure that wears one, both editions): its swing about the
+yard's own props are drawn as a shape is. The zip line was left as it was (drawn tall it would start far above the tower,
+and it shows little), and with the camera turned across it the cable ran past his belt: since the audit of 0.183.0 it is
+drawn as tall as the figures too, over the way from the roof its one post stands on down to the grass at its other, he
+hangs on the same scale, and a strap runs from the cable to his fists. The engine's two (0.14, 0.15) are mended in
+sections 17e and 17g, each with its case in the rail, swing, pole and reactions suites; the yard's, with section 9 of
+`tools/ed-playground-test.mjs`. **0.20, the cape, mended in v0.171.9**, in the engine's cloth (on every figure that wears
+one, both editions): its swing about the
 shoulders that hold it now dies away (its own damping, beside the air's drag), and it lies on the back, turning with
 it but for a little it lags. A walk's start lifts it 30 degrees where it was 59 and a run's 60 where it was 95, a run
 still trailing it at about 50; after a twirl, a turn about or the chest's turn to the camera it is behind him, not out at
