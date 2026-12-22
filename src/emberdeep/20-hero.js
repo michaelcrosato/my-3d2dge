@@ -362,7 +362,7 @@ function collideUnit(u, map) {
   const L0 = ED.L; if (!L0 || !L0.map) return;
   if (u.team === 'foe' && (u.kbT > 0 || u.air || u.canFly || u.z > 2)) { _probe.x = u.x; _probe.y = u.y; _probe.r = u.r; _probe.z = Math.max(u.z || 0, 4.5); L0.map.collide(_probe); u.x = _probe.x; u.y = _probe.y; }
   else (map || L0.map).collide(u);
-  if (L0.things) for (const t of L0.things) if (t.solid && !t.dead) { const dx = u.x - t.x, dy = u.y - t.y, d = Math.hypot(dx, dy), m = u.r + t.r; if (d < m && d > .001) { u.x = t.x + dx / d * m; u.y = t.y + dy / d * m; } }
+  if (L0.things) for (const t of L0.things) if (t.solid && !t.dead) { const dx = u.x - t.x, dy = u.y - t.y, m = u.r + t.r; if (dx >= m || dx <= -m || dy >= m || dy <= -m) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < m && d > .001) { u.x = t.x + dx / d * m; u.y = t.y + dy / d * m; } }
 }
 /** after a spin, lunge or knockback the cape keeps its swing: draw it back toward hanging (from the stress test) */
 function settleCape(rig, dt, w) {

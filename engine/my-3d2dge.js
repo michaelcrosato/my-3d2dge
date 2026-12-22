@@ -158,7 +158,7 @@ const V3 = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],   // a - b
   mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],   // a scaled by s
   dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],   // dot product
-  len: a => Math.hypot(a[0], a[1], a[2]),   // length
+  len: a => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]),   // length (Math.hypot takes five times as long and leaves its numbers to be cleared away: where a frame asks by the thousand, a square root)
   norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },   // unit vector the same way
   lerp: (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)],   // the point t of the way from a to b
   rz: (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; }   // v turned by angle a (radians) about the z axis
@@ -5446,9 +5446,9 @@ class Humanoid {
     for (let i = 1; i < P.length; i++) { const n = P[i], vx = (n.x - n.px) * damp, vy = (n.y - n.py) * damp, vz = (n.z - n.pz) * damp; n.px = n.x; n.py = n.y; n.pz = n.z; n.x += vx - fx * 20 * dt2; n.y += vy - fy * 20 * dt2; n.z += vz - 200 * dt2; }
     const shZ = this.z + J.shC[2] * o.size, bodyR = (o.torsoW * .75 + .6) * o.size, headTop = this.z + (J.head[2] + o.headR * .6) * o.size;
     for (let it = 0; it < 3; it++) for (let i = 1; i < P.length; i++) {
-      const A = P[i - 1], B = P[i], dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, d = Math.hypot(dx, dy, dz) || 1e-6, kk = (d - seg) / d;
+      const A = P[i - 1], B = P[i], dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, kk = (d - seg) / d;
       if (i === 1) { B.x -= dx * kk; B.y -= dy * kk; B.z -= dz * kk; } else { A.x += dx * kk * .5; A.y += dy * kk * .5; A.z += dz * kk * .5; B.x -= dx * kk * .5; B.y -= dy * kk * .5; B.z -= dz * kk * .5; }
-      const rx = B.x - this.x, ry = B.y - this.y, rd = Math.hypot(rx, ry);
+      const rx = B.x - this.x, ry = B.y - this.y, rd = Math.sqrt(rx * rx + ry * ry);
       if (B.z < shZ + 2 * o.size && rd < bodyR) { const ux = rd > .01 ? rx / rd : -fx, uy = rd > .01 ? ry / rd : -fy; B.x = this.x + ux * bodyR; B.y = this.y + uy * bodyR; }
       if (B.z < this.z + .5) B.z = this.z + .5;
       if (B.z > headTop) B.z = headTop;   // no plume over the head on attacks and knockbacks
@@ -5765,16 +5765,16 @@ class Humanoid {
     const L = this.capeL, R = this.capeR, bodyR = (c.body || 3.4) * sz, shZ = this.z + J.shC[2] * sz;
     for (let it = 0; it < 4; it++) {
       for (const ch of [L, R]) for (let i = 1; i < N; i++) {
-        const a = ch[i - 1], b = ch[i], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - seg) / d;
+        const a = ch[i - 1], b = ch[i], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, k = (d - seg) / d;
         if (i === 1) { b.x -= dx * k; b.y -= dy * k; b.z -= dz * k; } else { a.x += dx * k * .5; a.y += dy * k * .5; a.z += dz * k * .5; b.x -= dx * k * .5; b.y -= dy * k * .5; b.z -= dz * k * .5; }
       }
       for (let i = 1; i < N; i++) {
-        const a = L[i], b = R[i], w = W0 * (1 + .25 * i / N), dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - w) / d * .5;
+        const a = L[i], b = R[i], w = W0 * (1 + .25 * i / N), dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, k = (d - w) / d * .5;
         a.x += dx * k; a.y += dy * k; a.z += dz * k; b.x -= dx * k; b.y -= dy * k; b.z -= dz * k;
       }
       for (const ch of [L, R]) for (let i = 1; i < N; i++) {
         const n = ch[i]; if (n.z < this.z + .4) n.z = this.z + .4; if (n.z > shZ + seg * .6) n.z = shZ + seg * .6;   // never whips up over the head
-        const rx = n.x - this.x, ry = n.y - this.y, d = Math.hypot(rx, ry), fwd = rx * fx + ry * fy;
+        const rx = n.x - this.x, ry = n.y - this.y, d = Math.sqrt(rx * rx + ry * ry), fwd = rx * fx + ry * fy;
         if (n.z < shZ + 1 && fwd > -bodyR * .35) { n.x -= fx * (fwd + bodyR * .35); n.y -= fy * (fwd + bodyR * .35); }   // cloth stays behind the back plane, never across the chest
         else if (n.z < shZ + 1 && d < bodyR) { const ux = d > .01 ? rx / d : -fx, uy = d > .01 ? ry / d : -fy; n.x = this.x + ux * bodyR; n.y = this.y + uy * bodyR; }
       }
@@ -5828,7 +5828,7 @@ class Humanoid {
     const dC = (Q.hipC[2] + Q.shC[2]) * .5, u = sc, lw = o.limbW / 2;   // u: screen pixels per world unit, lw: limb thickness from the build
     // a capsule between projected points A and B with screen radii ra, rb (dx, dy shift it)
     const cap = (A, B, ra, rb, col, dx = 0, dy = 0, G = g) => {   // (G: another surface to draw on)
-      const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L = Math.hypot(vx, vy);
+      const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L = Math.sqrt(vx * vx + vy * vy);
       if (ra < .75 && rb < .75) { px.line(G, ax, ay, bx, by, col, 1); return; }
       if (L > .01) { const nx = -vy / L, ny = vx / L; _quad(G, ax + nx * ra, ay + ny * ra, bx + nx * rb, by + ny * rb, bx - nx * rb, by - ny * rb, ax - nx * ra, ay - ny * ra, col); }
       px.disc(G, ax, ay, Math.max(0, ra - .35), col); px.disc(G, bx, by, Math.max(0, rb - .35), col);
@@ -5840,7 +5840,7 @@ class Humanoid {
       ops.push({ d: (A[2] + B[2]) * .5 + bias, u: uw !== undefined ? uw : A[3] < 0 && B[3] < 0, o: A[3] >= 0 && B[3] >= 0, f: (G = g) => {   // (u: wholly under the rig's feet, o: wholly over them; G: another surface to draw on. For a swimmer, section 17i)
         cap(A, B, ra, rb, dk, 0, 0, G);
         cap(A, B, Math.max(.45, ra - .7), Math.max(.45, rb - .7), base, -.6, -.6, G);
-        if (ra > 1.5 && !far) { const vx = B[0] - A[0], vy = B[1] - A[1], L = Math.hypot(vx, vy) || 1; let nx = -vy / L, ny = vx / L; if (nx * -.6 + ny * -.8 < 0) { nx = -nx; ny = -ny; } const off = ra - 1.1; px.line(G, A[0] + vx * .2 + nx * off, A[1] + vy * .2 + ny * off, A[0] + vx * .75 + nx * off, A[1] + vy * .75 + ny * off, lt); }
+        if (ra > 1.5 && !far) { const vx = B[0] - A[0], vy = B[1] - A[1], L = Math.sqrt(vx * vx + vy * vy) || 1; let nx = -vy / L, ny = vx / L; if (nx * -.6 + ny * -.8 < 0) { nx = -nx; ny = -ny; } const off = ra - 1.1; px.line(G, A[0] + vx * .2 + nx * off, A[1] + vy * .2 + ny * off, A[0] + vx * .75 + nx * off, A[1] + vy * .75 + ny * off, lt); }
       } });
     };
     // shaded polygon: dark shape, then a slightly inset copy shifted toward the light
@@ -8643,7 +8643,7 @@ class TileMap {
         if (c === 0) { if (!this.blocked[cy * this.w + cx] || (zA && b.z > step) || held()) continue; }   // blocked floor: stops walkers, not jumpers (nor a body a solid shape holds up over it: a raft)
         else if (zA && c > 0 && (sl ? !this._rises(cx, cy, c, b.x, b.y, b.z, step) : this.types[c].h <= b.z + step)) continue;   // (sl: on a map with slopes a top stops it where it rises over its step faster than the slope does: a slope's flanks and its back, section 13c)
         const nx = clamp(b.x, cx * T, cx * T + T), ny = clamp(b.y, cy * T, cy * T + T);
-        let dx = b.x - nx, dy = b.y - ny, d = Math.hypot(dx, dy);
+        let dx = b.x - nx, dy = b.y - ny, d = Math.sqrt(dx * dx + dy * dy);
         if (d >= b.r) continue;
         hit = true;
         if (d < 1e-4) {   // center inside the cell: leave toward the nearest open neighbour, or search for open ground
@@ -9774,7 +9774,7 @@ class FlowField {
       const nx = cx + dx, ny = cy + dy; if (!can(nx, ny)) continue;
       const v = this.d[ny * W + nx] + (dx && dy ? .4 : 0); if (v < best) { best = v; bx = dx; by = dy; }
     }
-    const tx = (cx + bx + .5) * T - x, ty = (cy + by + .5) * T - y, l = Math.hypot(tx, ty) || 1;
+    const tx = (cx + bx + .5) * T - x, ty = (cy + by + .5) * T - y, l = Math.sqrt(tx * tx + ty * ty) || 1;
     return [tx / l, ty / l];
   }
 }

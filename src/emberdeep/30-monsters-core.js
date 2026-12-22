@@ -334,7 +334,7 @@ function updateFoes(dt) {
     if (m.drift) { m.x += m.drift[0] * dt; m.y += m.drift[1] * dt; }
     m.traction = undefined; m.speedK = undefined; m.drift = null;   // set by mechanics every step (ice, mud, wind)
     collideUnit(m);
-    for (const h of ED.heroes) if (h.alive) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y, dd = Math.hypot(dx, dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
+    for (const h of ED.heroes) if (h.alive) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
     animFoe(m, dt);
   }
   separate(list, dt0);
@@ -365,7 +365,7 @@ function separate(list) {
     const cx = (e.x / G.C) | 0, cy = (e.y / G.C) | 0;
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
       const a = G.m.get(G.key(cx + ox, cy + oy)); if (!a) continue;
-      for (const b of a) { if (b === e || b.air) continue; const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy), mm = e.r + b.r + 2; if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
+      for (const b of a) { if (b === e || b.air) continue; const dx = e.x - b.x, dy = e.y - b.y, mm = e.r + b.r + 2; if (dx >= mm || dx <= -mm || dy >= mm || dy <= -mm) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
     }
   }
 }

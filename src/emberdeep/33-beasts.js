@@ -20,7 +20,7 @@ const BST_rnd = (a, b) => a + Math.random() * (b - a);
 const BST_p = (view, ox, oy, x, y, z) => [ox + view.ax * x + view.ay * y, oy + view.bx * x + view.by * y + view.bz * z, view.dx * x + view.dy * y + view.dz * z];
 /** a capsule between two screen points (radii in pixels): the limb shape of the Humanoid */
 function BST_cap(g, A, B, ra, rb, col, dx = 0, dy = 0) {
-  const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L0 = Math.hypot(vx, vy);
+  const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L0 = Math.sqrt(vx * vx + vy * vy);
   if (ra < .7 && rb < .7) { px.line(g, ax, ay, bx, by, col, 1); return; }
   if (L0 > .01) { const nx = -vy / L0, ny = vx / L0; px.poly(g, [[ax + nx * ra, ay + ny * ra], [bx + nx * rb, by + ny * rb], [bx - nx * rb, by - ny * rb], [ax - nx * ra, ay - ny * ra]], col); }
   px.disc(g, ax, ay, Math.max(0, ra - .35), col); px.disc(g, bx, by, Math.max(0, rb - .35), col);
@@ -886,7 +886,7 @@ class BST_Eye {
     this.tend.forEach((ch, i) => {
       const a = anchor(i); Object.assign(ch[0], { x: a[0], y: a[1], z: a[2], px: a[0], py: a[1], pz: a[2] });
       for (let j = 1; j < ch.length; j++) { const n = ch[j], vx = (n.x - n.px) * damp, vy = (n.y - n.py) * damp, vz = (n.z - n.pz) * damp, w = Math.sin(this.t * 3.2 + i * 1.7 + j * .9) * 90 * (this.dead ? 0 : 1); n.px = n.x; n.py = n.y; n.pz = n.z; n.x += vx + (L0[0] * 75 + sd[0] * w) * dt2; n.y += vy + (L0[1] * 75 + sd[1] * w) * dt2; n.z += vz - grav * dt2; if (n.z < 0) n.z = 0; }
-      for (let it = 0; it < 3; it++) for (let j = 1; j < ch.length; j++) { const A0 = ch[j - 1], B = ch[j], dx = B.x - A0.x, dy = B.y - A0.y, dz = B.z - A0.z, d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - sg * (1 - j * .06)) / d; if (j === 1) { B.x -= dx * k; B.y -= dy * k; B.z -= dz * k; } else { A0.x += dx * k * .5; A0.y += dy * k * .5; A0.z += dz * k * .5; B.x -= dx * k * .5; B.y -= dy * k * .5; B.z -= dz * k * .5; } }
+      for (let it = 0; it < 3; it++) for (let j = 1; j < ch.length; j++) { const A0 = ch[j - 1], B = ch[j], dx = B.x - A0.x, dy = B.y - A0.y, dz = B.z - A0.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, k = (d - sg * (1 - j * .06)) / d; if (j === 1) { B.x -= dx * k; B.y -= dy * k; B.z -= dz * k; } else { A0.x += dx * k * .5; A0.y += dy * k * .5; A0.z += dz * k * .5; B.x -= dx * k * .5; B.y -= dy * k * .5; B.z -= dz * k * .5; } }
     });
   }
   /** the eye opening's frame on the orb: centre (relative), its two axes and whether it faces the camera */
@@ -942,7 +942,7 @@ class BST_Eye {
     this._drawEye(g, Math.round(ox), Math.round(oy), r.view, ev, true);
   }
 }
-const BST_norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const BST_norm = v => { const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 function BST_eyeBody(opts) {
   return m => {
     const pal = m.pal || {}, rig = new BST_Eye(Object.assign({}, opts, { size: (opts.size || 1) * (m.scale || 1), colors: Object.assign({}, pal, pal.eyeGlow ? { iris: pal.eyeGlow } : {}) }));
