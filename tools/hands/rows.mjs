@@ -53,6 +53,8 @@ for (const id of ['codex', 'dan']) {
 check(X.CHAR_STATES.length === n0 + 1 && X.checkRig('codex').states === n0 + 1, 'it is a state of the checks and of the character sheet');
 check(X.MOV.stages().some(S => S.name === 'test_bow') && X.MOV.stage('test_bow') === true, 'and its stage is one the character test plays');
 
+const n1 = list.length; R.def('moves', 'test_bow', Object.assign({}, X.REG.moves.test_bow, { rank: 4 })); check(list.length === n1 && X.CHAR_STATES.length === n0 + 1 && list.filter(M => M.id === 'test_bow').length === 1 && list.find(M => M.id === 'test_bow').rank === 4, 'registered again, the last one is the row, and the only one');
+
 // ---- a blow's hands ----
 const blow = u => ({ attack: { spec: E.MOVES.slash, phase: u < .1 ? 'wind' : 'active', u: Math.min(.99, u < .1 ? u * 10 : (u - .1) * 10) } });
 for (const id of ['codex']) {   // (the bolts leave from Codex's quill and gauntlets: D174)

@@ -106,7 +106,7 @@ const res = await page.evaluate(([id, SC]) => {
   const bonesOf = rig => rig.bones || (rig instanceof E.Humanoid ? HUMAN : []);
   const lints = [], notes = [], len = {}; let topSpeed = 0, topAt = '';
   const engineMoves = idle instanceof E.Humanoid ? CHAR_STATES.filter(r => r[3] && r[3].move).map(r => r[0]) : [];
-  if (engineMoves.length) notes.push('its limbs are not measured in ' + engineMoves.join(', ') + ': the engine\'s own move poses (section 17g), bent without IK, not this body\'s to fix');
+  if (engineMoves.length) notes.push('its limbs are not measured in the ' + engineMoves.length + ' moves\' rows (' + engineMoves.slice(0, 3).join(', ') + ' ...): the engine\'s own move poses (section 17g), bent without IK, not this body\'s to fix');
   for (const [name, st, hold, mv] of CHAR_STATES) {   // (mv.below: a body lying in water may go under the floor)
     const rig = make(), size = (rig.o && rig.o.size) || 1, seq = [[{}, .3], [st, hold], [{}, .5]], pops = {}, steps = {}, bones = engineMoves.includes(name) ? [] : bonesOf(rig); let prev = null, slide = 0;
     for (const [s0, secs] of seq) for (let i = 0; i < Math.round(secs * 60); i++) {

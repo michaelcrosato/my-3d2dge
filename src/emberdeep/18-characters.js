@@ -183,6 +183,7 @@ def('characters', 'wanderer', {
 const ROWS = [];   // every row, the lowest rank first: as they are laid
 const ROW_FIELDS = new Set('id word when side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move'.split(' '));
 REG_ON.moves = M => {
+  const was = ROWS.findIndex(q => q.id === M.id), st = CHAR_STATES.findIndex(q => q[3] && q[3].id === M.id); if (was >= 0) ROWS.splice(was, 1); if (st >= 0) CHAR_STATES.splice(st, 1);   // (registered again: the last one is the row)
   if (M.rank === undefined) M.rank = 1; M.move = !M.look; let i = ROWS.length; while (i > 0 && ROWS[i - 1].rank > M.rank) i--; ROWS.splice(i, 0, M);
   if (M.state) CHAR_STATES.push([M.id.replace(/_/g, ' '), M.state, M.secs || .6, M]);
 };

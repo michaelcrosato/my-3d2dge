@@ -389,7 +389,7 @@ function settleCape(rig, dt, w) {
  * The bodies of their own move their own arms: a word of the state, and a row for it (18-characters.js, one row a move). What the engine has him hold in that hand
  * goes where the arm goes. Called once a step after the rig's, for him, a ghost (98-hub.js hubPose) and another player's hero. */
 const HERO_LEFT = [];   // what may want it, the lowest rank first
-REG_ON.leftArm = M => { let i = HERO_LEFT.length; while (i > 0 && HERO_LEFT[i - 1].rank > M.rank) i--; HERO_LEFT.splice(i, 0, M); };
+REG_ON.leftArm = M => { const was = HERO_LEFT.findIndex(q => q.id === M.id); if (was >= 0) HERO_LEFT.splice(was, 1); let i = HERO_LEFT.length; while (i > 0 && HERO_LEFT[i - 1].rank > M.rank) i--; HERO_LEFT.splice(i, 0, M); };
 function heroLeftArm(h, dt, s, low) {
   const { J, o } = h.rig, A = h.leftArm || (h.leftArm = { w: {}, k: {}, skill: false }), at = s.attack; if (!J.shL || !J.head) return;
   A.skill = s.pose === 'cast' || !!(at && at.spec && (at.spec.hand === 'L' || at.spec.hand === 'both')); let hand = null, way = null;
