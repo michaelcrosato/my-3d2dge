@@ -12297,7 +12297,7 @@ pair('boot', { oneLeg: true, beats: [['step', .2], ['strike', .12], ['fly', .33]
     const m = A.me.k, v = A.it.k, d = his(A, KICK, 'footR')[0] + its(A, CAVED, 'chest', 0, FOOT)[0], out = outOf(A, 34 / A.heavy), s = 1.5 * v, x = s - d, push = 3.2 * m, p = [s + push, 0, 1.2 * v];   // (push: how far his leg drives it before it flies)
     return { him: [[0, A.h0], [.9, [x - 1.5 * m, 0, 0, 0], oq], [1.08, [x, 0, 0, 0]], [1.42, [x + push, 0, 0, 0], lin], [2.5, [x + push - m, 0, 0, 0]]], it: c => c < 1.42 ? track([[0, A.v0], [.8, [s, 0, 0, PI]], [1.08, [s, 0, 0, PI]], [1.42, [...p, PI], lin]], c) : [...flight(p, out, dropOf(A), clamp((c - 1.42) / 1.58, 0, 1), 8 / A.heavy), PI] };
   },
-  say: (A, c) => [{ attack: c < .7 ? E.move('kick', c / .7, 'wind') : c < 1.4 ? E.move('kick', (c - .7) / .7) : c < 3 ? E.move('kick', clamp(.2 + (c - 1.4) / 2, 0, 1), 'recover') : null, expr: c > .9 && c < 2 ? 'shout' : 'angry' }, { hurt: c > 1 && c < 3, air: c > 1.5 && c < 2.9, down: c < 2 ? 0 : 1, lie: 'back', expr: 'wince' }],
+  say: (A, c) => [{ attack: c < .7 ? E.move('kick', c / .7, 'wind') : c < 1.4 ? E.move('kick', (c - .7) / .7) : c < 3 ? E.move('kick', clamp(.2 + (c - 1.4) / 2, 0, 1), 'recover') : null, expr: c > .9 && c < 2 ? 'shout' : 'angry' }, { hurt: c > 1 && c < 3, air: c > 1.5 && c < 2.7, down: c < 2 ? 0 : 1, lie: 'back', expr: 'wince' }],
   stir: { him(P, c, t, s) { if (s.air && c < 1) P.l = V3.lerp(P.l, [-.4, .12, .24], 4 * Math.min(1, c / .9) * (1 - Math.min(1, c / .9))); } },   // (leaping in, the leg he leaps from trails)
   holds: [['footR', .85, 1.42, A => spot(A, 'chest', 0, FOOT)]]
 });
@@ -12320,7 +12320,7 @@ pair('runThrough', { beats: [['step', .19], ['strike', .13], ['lift', .3], ['boo
     return { him: [[0, A.h0], [.55, [-d1 - 4 * m, 0, 0, 0], oq], [1.03, [-d1, 0, 0, 0], sq], [1.8, [-d1, 0, 0, 0]], [2.6, [-d2, 0, 0, 0]], [5, [-d2, 0, 0, 0]]],
       it: c => c < 3.3 ? track([[0, A.v0], [.8, [1.5 * v, 0, 0, PI]], [1, [0, 0, 0, PI]], [1.8, [0, 0, 0, PI]], [2.55, [0, 0, up, PI]], [3.3, [0, 0, up, PI]]], c) : [...flight([0, 0, up], out, dropOf(A), clamp((c - 3.3) / 1.6, 0, 1), 3), PI] };
   },
-  say: (A, c) => [{ attack: c < .88 ? E.move('thrust', c / .88, 'wind') : c < 1.6 ? E.move('thrust', (c - .88) / .72) : c < 3 ? E.move('thrust', .15, 'recover') : c < 3.5 ? E.move('kick', (c - 3) * 2) : c < 4 ? E.move('kick', .2, 'recover') : null, expr: c > .9 && c < 4 ? 'shout' : 'angry' }, { hurt: c > 1 && c < 4, air: c > 2 && c < 4.8, flail: c > 2 && c < 3 ? .5 : 0, down: c < 4 ? 0 : 1, lie: 'back', expr: 'wince' }],
+  say: (A, c) => [{ attack: c < .88 ? E.move('thrust', c / .88, 'wind') : c < 1.6 ? E.move('thrust', (c - .88) / .72) : c < 3 ? E.move('thrust', .15, 'recover') : c < 3.5 ? E.move('kick', (c - 3) * 2) : c < 4 ? E.move('kick', .2, 'recover') : null, expr: c > .9 && c < 4 ? 'shout' : 'angry' }, { hurt: c > 1 && c < 4, air: c > 2 && c < 4.5, flail: c > 2 && c < 3 ? .5 : 0, down: c < 4 ? 0 : 1, lie: 'back', expr: 'wince' }],
   stir: { it(P, c) { if (c > 2.2 && c < 3.1) { const q = .12 * Math.sin(c * 10); P.r = [P.r[0] + q, P.r[1], P.r[2]]; P.l = [P.l[0] - q, P.l[1], P.l[2] + .05]; } } },
   holds: [['handR', .9, 3, A => off(A, spot(A, 'belly'), (A.arms === 'staff' ? 8.5 : .3) * A.me.k, A.arms === 'staff' ? -3 : 0)], ['handL', 1.9, 3, A => off(A, spot(A, 'belly'), (A.arms === 'staff' ? 5 : 1) * A.me.k, -1.4)], ['footR', 3.15, 3.5, A => spot(A, 'belly', 0, FOOT)]]
 });
@@ -12363,7 +12363,7 @@ pair('cutDown', { beats: [['coil', .17], ['strike', .18], ['stand', .24], ['fall
     const m = A.me.k, v = A.it.k, s = 4.8 * m + 3.8 * v, far = 10 * m + 4 * v;
     return { him: [[0, A.h0], [.7, [-9 * m - 3 * v, -s * .5, 0, 0], oq], [.82, [-9 * m - 3 * v, -s * .55, 0, 0]], [1.4, [0, -s, 0, -PI], lin], [1.75, [far * .6, -s, 0, -1.7 * PI], lin], [2.2, [far, -s * .72, 0, -TAU], oq], [5, [far, -s * .72, 0, -TAU]]], it: [[0, A.v0], [.8, [0, 0, 0, PI]], [5, [0, 0, 0, PI]]] };
   },
-  say: (A, c) => [{ attack: c < .8 ? E.move('spin', c / .8, 'wind') : c < 1.95 ? E.move('backslash', (c - .8) / 1.15) : c < 2.6 ? E.move('backslash', (c - 1.95) / .65, 'recover') : null, crouch: c < 4, expr: c > .8 && c < 2 ? 'shout' : null }, { hurt: c > 1.2 && c < 2, down: iq(clamp((c - 3.5) / .45, 0, 1)), lie: 'face', expr: c > 1.2 ? 'wince' : null }]
+  say: (A, c) => [{ attack: c < .8 ? E.move('spin', c / .8, 'wind') : c < 1.95 ? E.move('backslash', (c - .8) / 1.15) : c < 2.6 ? E.move('backslash', (c - 1.95) / .65, 'recover') : null, crouch: c < 4, expr: c > .8 && c < 2 ? 'shout' : null }, { hurt: c > 1.2 && c < 2, down: iq(clamp((c - 3.45) / .3, 0, 1)), lie: 'face', expr: c > 1.2 ? 'wince' : null }]
 });
 
 /* ---- the blade down through one that lies ---- */
@@ -12448,7 +12448,7 @@ pair('hurl', { beats: [['wind', .28], ['strike', .4], ['recover', .26]], spread:
     const o = A.other, g = o.gravity > 0 ? o.gravity : 700, F = A.o.force || [], v = num(F[0], 190 / A.heavy), up = num(F[1], 60 / A.heavy), p = placeOf(A.o.at), t = (up + Math.sqrt(up * up + 2 * g * Math.max(0, A.leaves[2]))) / g, x = p ? p[0] - o.x : A.ca, y = p ? p[1] - (o.y || 0) : A.sa, d = Math.hypot(x, y) || 1, s = p ? Math.min(d / t, v * 1.5) : v;
     o.vx = x / d * s; o.vy = y / d * s; o.vz = up; o.thrown = A.body; if (o.crashed !== undefined) o.crashed = null; if (o.onGround !== undefined) o.onGround = false; if (o._leap !== undefined) o._leap = true; if (o._peak !== undefined) o._peak = o.z;
   },
-  say: (A, c) => [{ hold: c < 1.3 ? [.5, 29 * A.me.k, A.grip, 6 * A.it.k] : null, toss: c >= 1 && c < 2 ? clamp((c - .7) / .8, .01, 1) : 0, expr: c < 1.6 ? 'shout' : null }, { down: 1, ...(c >= 1 ? { lie: 'back' } : null), flail: c < 2 ? 1 : 0, air: c < 1.95, expr: 'wince' }],
+  say: (A, c) => [{ hold: c < 1.3 ? [.5, 29 * A.me.k, A.grip, 6 * A.it.k] : null, toss: c >= 1 && c < 2 ? clamp((c - .7) / .8, .01, 1) : 0, expr: c < 1.6 ? 'shout' : null }, { down: 1, ...(c >= 1 ? { lie: 'back' } : null), flail: c < 2 ? 1 : 0, air: c < 1.8, expr: 'wince' }],
   stir: { it(P, c, t) { if (c < 1.9) kicks(P, t, c < 1 ? 1 : .6); } }
 });
 
@@ -12487,7 +12487,7 @@ pair('takedown', { beats: [['reach', .2], ['strike', .22], ['drop', .45], ['reco
   it: [[0, {}], [.66, {}], [1, ARCHED, oq], [1.25, STABBED, oq], [1.8, STABBED], [2.1, ARCHED], [2.5, SINKING, iq], [2.65, SINKING], [2.95, PRONE, iq], [4, PRONE]],
   axis: (A, to) => A.o.other.facing === undefined ? to : faceOf(A.o.other),
   way(A) { const g = beside(A); return { him: [[0, A.h0], [.9, [-g, 0, 0, 0], oq], [1.2, [-g + 1.2, 0, 0, 0]], [2, [-g + 1.2, 0, 0, 0]], [2.6, [-g - 1.2, 0, 0, 0]], [3.2, [-g - 1.2, 0, 0, 0]], [4, [-g, 0, 0, 0]]], it: [[0, A.v0], [4, [0, 0, 0, 0]]] }; },
-  say: (A, c) => [{ attack: c < 1 ? null : c < 2 ? E.move('thrust', Math.min(1, c - 1)) : c < 2.6 ? E.move('thrust', 1, 'recover') : null, crouch: c > 2.4 && c < 3.5, stance: c < 1 ? 'ready' : null }, { hurt: c > .8 && c < 2.6, down: c < 2 ? 0 : iq(clamp(c - 2, 0, 1)), lie: 'face', expr: c > .9 ? 'wince' : null }],
+  say: (A, c) => [{ attack: c < 1 ? null : c < 2 ? E.move('thrust', Math.min(1, c - 1)) : c < 2.6 ? E.move('thrust', 1, 'recover') : null, crouch: c > 2.4 && c < 3.5, stance: c < 1 ? 'ready' : null }, { hurt: c > .8 && c < 2.6, down: iq(clamp((c - 2) / .75, 0, 1)), lie: 'face', expr: c > .9 ? 'wince' : null }],
   holds: [['handL', .6, 2.9, A => A.c < 2 ? spot(A, 'mouth', 0, 24.5) : mix3(spot(A, 'mouth', 0, 24.5), spot(A, 'neck'), (A.c - 2) * 3)], ['handR', 1.02, 1.9, A => off(A, spot(A, 'back'), A.arms === 'staff' ? 7 * A.me.k : .4, A.arms === 'staff' ? -2 : 0)]]
 });
 const SOARS = { h: [.02, 0, 1.02], t: [-.25, 0, 0], g: [0], n: [.1, 0], y: [0, -.2], R: [.2, -.2, .95], L: [.15, -.25, .85], r: [.3, .2, .42], l: [-.15, .2, .3], b: [-.35, .1, .9], o: [0] };
@@ -12537,7 +12537,7 @@ pair('fell', { beats: [['run', .18], ['climb', .18], ['strike', .16], ['topple',
     return { him: [[0, A.h0], [.95, [kx - 9 * m, ky + 1.5 * m, 0, 0], oq], [1.25, [kx - 5.5 * m, ky + 1 * m, kz * .55, 0], lin], [1.62, [d - 1.5 * m, s, z + 4 * m, -.1], oq], [2.12, [d, s, z, -.2], iq], [3, [d, s, z - 1.2, -.2]], [3.35, [d - 5 * m, s, z + 2, -.1], oq], [3.72, [d - 12 * m, s, 0, 0], iq], [5, [d - 12 * m, s, 0, 0]]],
       it: [[0, A.v0], [.8, [0, 0, 0, PI]], [3.1, [0, 0, 0, PI]], [4, [5 * v, 0, 0, PI], iq], [5, [5 * v, 0, 0, PI]]] };
   },
-  say: (A, c) => [{ attack: c > 1 && c < 1.6 ? E.move('overhead', (c - 1) / .6, 'wind') : c >= 1.6 && c < 2.6 ? E.move('overhead', c - 1.6) : null, air: c > 1.2 && c < 3.7, land: c > 3.72 ? .5 : 0, crouch: c > 3.7 && c < 4.4, expr: c > 1 && c < 3.4 ? 'shout' : 'angry' }, { pose: c < 3.2 ? 'kneel' : null, hurt: c > 2 && c < 3.4, down: c < 3 ? 0 : iq(c > 4 ? 1 : c - 3), lie: 'back', expr: 'wince' }],
+  say: (A, c) => [{ attack: c > 1 && c < 1.6 ? E.move('overhead', (c - 1) / .6, 'wind') : c >= 1.6 && c < 2.6 ? E.move('overhead', c - 1.6) : null, air: c > 1.2 && c < 3.7, land: c > 3.72 ? .5 : 0, crouch: c > 3.7 && c < 4.4, expr: c > 1 && c < 3.4 ? 'shout' : 'angry' }, { pose: c < 3.2 ? 'kneel' : null, hurt: c > 2 && c < 3.4, down: iq(clamp((c - 3) / .75, 0, 1)), lie: 'back', expr: 'wince' }],
   holds: [['footR', 1, 1.42, A => { const p = jointsOf(A, 'it').kneeL; return itsJoint(A, [p[0] - 1, p[1], p[2] + 1.6]); }], ['handR', 2.05, 3, A => off(A, spot(A, 'collarM', 0, 1e9), 0, 1.4)], ['handL', 2.05, 3, A => off(A, spot(A, 'collarM', 0, 1e9), .4, 2.8)]]
 });
 
@@ -12559,7 +12559,7 @@ pair('headsTogether', { beats: [['reach', .24], ['strike', .13], ['reel', .24], 
     const side = (at, M, s, f) => { const T = -s * PI / 2, J = put({}, M.o, { ...STAND, ...CLONK }), near = (J.head[0] + M.o.headR) * M.k; return [[0, [at[0], at[1], 0, T + angDiff(T, (f === undefined ? A.a + T : f) - A.a)]], [.7, [0, s * (near + 4 * M.k), 0, T]], [1, [0, s * near, 0, T], iq], [1.2, [0, s * near, 0, T]], [2, [-.5, s * (near + 2.5 * M.k), 0, T], oq], [3, [-.5, s * (near + 3 * M.k), 0, T]], [4, [-.5, s * (near + 8 * M.k), 0, T], iq], [5, [-.5, s * (near + 8 * M.k), 0, T]]]; };
     return { him: [[0, A.h0], [.7, [-z - 4 * m, 0, 0, 0], oq], [2, [-z - 4 * m, 0, 0, 0]], [2.4, [-z - 7 * m, 0, 0, 0]], [5, [-z - 7 * m, 0, 0, 0]]], it: side(p, A.it, s, faceOf(A.o.other)), and: side(rel(w), W, -s, faceOf(w)) };
   },
-  say: (A, c) => [{ hold: c > .5 && c < 1.7 ? [7 * A.me.k, 18 * A.it.k, c < 1 ? 9 : 3, 6] : null, expr: c > .8 && c < 2 ? 'shout' : null }, { hurt: c > 1 && c < 3.3, down: c < 3 ? 0 : iq(clamp(c - 3, 0, 1)), lie: 'back', expr: 'wince' }],
+  say: (A, c) => [{ hold: c > .5 && c < 1.7 ? [7 * A.me.k, 18 * A.it.k, c < 1 ? 9 : 3, 6] : null, expr: c > .8 && c < 2 ? 'shout' : null }, { hurt: c > 1 && c < 3.3, down: iq(clamp((c - 3) / .75, 0, 1)), lie: 'back', expr: 'wince' }],
   stir: { it(P, c) { const k = .16 * clamp((c - 1.6) * 2, 0, 1) * clamp((3.1 - c) * 3, 0, 1); P.t = [P.t[0], P.t[1] + k * Math.sin(c * 5), P.t[2]]; P.n = [P.n[0], P.n[1] + k * 1.5 * Math.sin(c * 5 - .8)]; } },
   holds: [['handL', -1], ['handR', 1]].map(([l, s]) => [l, .62, 1.5, A => A.S === s ? spot(A, 'nape') : inWorld(A.o.and, A._and.facing, A.wo.k, spotOf(A.wo, put({}, A.wo.o, rowAt(A.P, 'it', A.c)), 'nape', 0, HAND * A.me.k))])
 });
