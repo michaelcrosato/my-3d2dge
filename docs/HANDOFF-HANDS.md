@@ -39,6 +39,7 @@ As a move of `docs/HANDOFF-MOVES.md` does (its [How a move lands](HANDOFF-MOVES.
    autopilot (it takes nothing new but in a show, and gets itself out of whatever takes hold of it), Codex's and Dan's own starts, a phone.
 5. **Levels stay the levels they are:** what is new in a level is placed after it is built, from a random stream of its own. In a 52in1 round, a clip and a moment (`HUB.active`, `ED.staged`) what
    changes a level's making stays off; how bodies move is the same everywhere.
+6. **Looked at alone first.** Before a move goes into the yard or the game: `node tools/pose-strip.mjs <action or spec.js> --view all --measure`, from every side, at the size it is played, for each hero (`--hero codex`); again after every change to its pose.
 
 ## The packages
 
