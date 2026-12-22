@@ -17718,7 +17718,7 @@ ACTIONS.aimThrow = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, 
  *
  *    FROM A SEAT, AND OUT OF COVER
  *      fights: true   beside seat (section 19z): a blow is seen from the seat, any of E.MOVES, and so are an aim and the shield raised. leanOut -1 or 1: the blow is a cut leant out low
- *                     past the saddle, to his left or his right, the other hand on the pommel. aimTurn: an aim turned that far off the way he sits, radians (+ to his right; 2.5 to
+ *                     past the saddle, to his left or his right, the other hand on the pommel: its point goes 6 under his feet, so a mount's, not a bench's. aimTurn: an aim turned that far off the way he sits, radians (+ to his right; 2.5 to
  *                     his left, 1.7 to his right at the most)
  *      leanOut        off a seat, -1 to 1: he steps half out to that side with what he aims, on a knee with cover: 'low'. leanUp, 0 to 1: right up behind a low wall, the weapon
  *                     at his cheek to clear it. The aim's arms go over both; they take the place of cover, peek and peekUp
@@ -18012,7 +18012,7 @@ const BLOWS = {
     recover: [[.36, { h: [.29, 0, .8], t: [.34, 0, .95], g: [.5], n: [.3, 0], L: [.64, .66, .2], R: [-.6, .6, -.4], b: [-.6, .6, -.3], r: [-.55, .2, .03], l: [.72, .12, 0], d: [.93, -.02, .36] }], [1, {}]] },
   torchsweep: {
     wind: [[1, { h: [-.1, 0, .7], t: [.2, 0, -.9], g: [-.4], n: [.3, 0], L: [-.4, .84, .3], R: [.42, .36, -.4], b: [.75, .35, .4], r: [.3, .2, 0], l: [-.36, .24, 0], d: [-.5, -.7, .5] }, ease.outQuad]],
-    active: [[.5, { h: [.08, 0, .5], t: [.82, 0, -.05], g: [.1], n: [.85, 0], L: [.62, .55, -.72], R: [-.2, .62, -.2], b: [.1, .85, .4], r: [.02, .26, 0], l: [.3, .26, 0], d: [.72, -.55, -.42] }], [1, { h: [.12, 0, .5], t: [.8, 0, .85], g: [.4], n: [.8, 0], L: [.66, -.4, -.74], R: [-.6, .66, .1], b: [-.5, .75, .4], r: [-.42, .26, 0], l: [.46, .22, 0], d: [.4, .82, -.38] }, ease.outQuad]],
+    active: [[.5, { h: [.08, 0, .5], t: [.82, 0, -.05], g: [.1], n: [.85, 0], L: [.62, .55, -.62], R: [-.2, .62, -.2], b: [.1, .85, .4], r: [.02, .26, 0], l: [.3, .26, 0], d: [.76, -.6, -.2] }], [1, { h: [.12, 0, .5], t: [.8, 0, .85], g: [.4], n: [.8, 0], L: [.66, -.4, -.66], R: [-.6, .66, .1], b: [-.5, .75, .4], r: [-.42, .26, 0], l: [.46, .22, 0], d: [.42, .88, -.16] }, ease.outQuad]],
     recover: [[.34, { h: [.1, 0, .52], t: [.72, 0, .95], g: [.4], n: [.75, 0], L: [.5, -.52, -.66], R: [-.6, .66, .05], b: [-.55, .75, .35], r: [-.42, .26, 0], l: [.46, .22, 0], d: [.2, .9, -.3] }], [1, {}]] }
 };
 // the numbers u of the way along a row of keys, out of from; B: this step's own
