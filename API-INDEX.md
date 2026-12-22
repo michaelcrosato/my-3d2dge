@@ -62,43 +62,43 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 409 Lighting; game.lights
 - 428 Particles; E.Particles: game.particles
 - 449 Renderer; r
-- 497 Game; E.Game: game
-- 624 Standard features; settings, fullscreen
-- 641 10c. Boot
-- 646 10e. Paths; E.Path: path
-- 656 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 750 11c. Actions; E.Action: action
-- 778 11e. Reactions
-- 792 11f. Gestures
-- 797 11h. Hand to hand
-- 801 11j. Contacts
-- 806 11l. Events
-- 810 Blob rig; E.Blob: blob
-- 830 Tile map; E.TileMap: map
-- 911 Materials
-- 932 Flow field; E.FlowField: flow
-- 950 Texture helpers for floortex functions
-- 961 Platform map; E.PlatformMap: level
-- 995 Platformer; E.Platformer: hero
-- 1111 Body; E.Body: body
-- 1135 17c. Mover; E.Mover: mover
-- 1460 17d. Perception; E.Suspicion: suspicion
-- 1477 19z. Mover a seat to ride
-- 1481 Bullets; E.Bullets: shots
-- 1501 Audio; game.audio
-- 1535 Backdrops; E.Backdrop: backdrop
-- 1543 21c. Props
-- 1548 21e. Shapes
-- 1560 21g. Solid shapes
-- 1564 Things worked by hand; E.Fixture: fixture
-- 1593 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1699 21d. Shell; E.Shell: shell
-- 1728 Gpu lighting (webgpu); game.gpu
-- 1749 Sessions
-- 1759 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1794 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1800 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1809 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 499 Game; E.Game: game
+- 626 Standard features; settings, fullscreen
+- 643 10c. Boot
+- 648 10e. Paths; E.Path: path
+- 658 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 752 11c. Actions; E.Action: action
+- 780 11e. Reactions
+- 794 11f. Gestures
+- 799 11h. Hand to hand
+- 803 11j. Contacts
+- 808 11l. Events
+- 812 Blob rig; E.Blob: blob
+- 832 Tile map; E.TileMap: map
+- 913 Materials
+- 934 Flow field; E.FlowField: flow
+- 952 Texture helpers for floortex functions
+- 963 Platform map; E.PlatformMap: level
+- 997 Platformer; E.Platformer: hero
+- 1113 Body; E.Body: body
+- 1137 17c. Mover; E.Mover: mover
+- 1462 17d. Perception; E.Suspicion: suspicion
+- 1479 19z. Mover a seat to ride
+- 1483 Bullets; E.Bullets: shots
+- 1503 Audio; game.audio
+- 1537 Backdrops; E.Backdrop: backdrop
+- 1545 21c. Props
+- 1550 21e. Shapes
+- 1562 21g. Solid shapes
+- 1566 Things worked by hand; E.Fixture: fixture
+- 1595 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1701 21d. Shell; E.Shell: shell
+- 1730 Gpu lighting (webgpu); game.gpu
+- 1751 Sessions
+- 1761 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1796 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1802 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1811 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -117,7 +117,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.V3`: small 3D vector helpers on [x, y, z] arrays
 - `E.V3.add(a, b)`: a + b
 - `E.V3.dot(a, b)`: dot product
-- `E.V3.len(a)`: length
+- `E.V3.len(a)`: length (Math.hypot takes five times as long and leaves its numbers to be cleared away: where a frame asks by the thousand, a square root)
 - `E.V3.lerp(a, b, t)`: the point t of the way from a to b
 - `E.V3.mul(a, s)`: a scaled by s
 - `E.V3.norm(a)`: unit vector the same way
@@ -457,6 +457,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.actor({ every, key })`: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it flashes, with a ghost, x-ray or GPU lighting
 - `r.actor({ wrap })`: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
 - `r.actorNow(x, y, z, drawFn, o = {})`: draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into a void painted over the level), with r.actor's options (outline, flash, alpha, ...)
+- `r.ahead(fn, o = {})`: pictures made ahead: r.ahead(fn, { x, y, z, zoom, ms }) runs fn(r), the drawing of a place the player is about to come to, or of a part of it, for the pictures that needs and for nothing else: the floor's squares, wall blocks, shapes and props are made and kept, as they are in play, and none of it is seen, lit or sorted. x, y, z: the point the camera will look at there; zoom: its zoom (the one now); ms: how long it may take (3). What there was no time for is left, and ahead returns false: ask again in the next frame's draw, until it says true (each call makes one picture at least). For a scene with time to spare, a title or a menu: the way in is then a frame like any other. fn may draw whatever it draws in play, and must move nothing, as ever; its actors are left out, being drawn anew every frame. Give a large place in parts, a fn for each, so that no frame walks the whole of it. A game's own picture, painted when it is first drawn, asks r.late first. What fn throws, ahead throws
 - `r.bh`: the buffer's height (H + 2)
 - `r.box(g, x0, y0, z0, x1, y1, z1, top, side)`: extruded box prop (crate, pedestal, table). Call inside a queue fn with its g.
 - `r.bw`: the buffer's width (W + 2: a pixel of margin each side for the sub-pixel camera)
@@ -467,6 +468,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.groundDisc(x, y, rad, color, alpha = 1, z = 0)`: a dithered disc lying on the ground (radius in world units, z its height): shadows, auras, area attacks
 - `r.groundPts(x, y, rad, n = 18, z = 0)`: n screen points round a circle of radius rad on the ground at (x, y), height z: the outline of a ring or a fan
 - `r.groundRing(x, y, rad, color, alpha = 1, z = 0)`: a ring lying on the ground (radius in world units)
+- `r.late`: ask it just before painting a picture that is then kept: true in a drawing run by r.ahead once its time is up (leave it for the next frame); false in any other
 - `r.marker(x, y, z = 0, o = {})`: an objective marker over a world point: a bobbing diamond (and its label) while it is on screen, an arrow at the screen's edge pointing to it while it is off (offscreen: false hides it then). o: { label, color: '#ffd040', offscreen: 'arrow', font: 'tiny' (the label's; 'normal' reads from a sofa) }
 - `r.overlay(fn)`: draw fn(g) on top of everything, in screen pixels (HUD, dialog, menus)
 - `r.ppu`: pixels per world unit on the ground here: the view's scale times the zoom (iso 1.41, the others 1.5, overhead 1, at zoom 1). Rigs, maps and props grow with it; a sprite's pixel is a screen pixel at zoom 1 unless drawn with world: true
@@ -545,7 +547,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.resume()`: take the game out of pause (and close the pause screen)
 - `game.rotateView(deg)`: turn the camera around the vertical axis in ground views: game.rotateView(45) (degrees). Side views never turn
 - `game.setView(v)`: switch the view: an id from E.VIEWS ('iso', 'side', ...) or a View; keeps zoom and turn
-- `game.setZoom(z)`: camera zoom on top of the view: game.setZoom(1.5) (.5 .. 3), the game's own; where the scene lets the player zoom (camera.zoom), theirs multiplies it (game.zoom is the two together). Characters, maps, props, particles and lights are drawn by code, so they re-rasterize crisply at the new size; HUD text and overlays stay the same.
+- `game.setZoom(z)`: camera zoom on top of the view: game.setZoom(1.5) (.5 .. 3), the game's own; where the scene lets the player zoom (camera.zoom), theirs multiplies it (game.zoom is the two together). Characters, maps, props, particles and lights are drawn by code, so they re-rasterize crisply at the new size; HUD text and overlays stay the same. A zoom that glides (a little further every step: a camera leaning in) costs next to nothing: walls, props and shapes are drawn from their pictures for a zoom a few percent off, scaled, each made anew in its turn, and all are crisp an eighth of a second after it holds still.
 - `game.shake(a)`: shake the screen by a (pixels, decaying; at most 10 in all); none when reduceMotion, scaled by the player's settings.shake
 - `game.shaking`: how hard the screen shakes now (0 still, up to 10): shake() adds to it and it dies away. A camera of the game's own (a 3D world's) shakes by it
 - `game.splitScreen(n, o = {})`: split the screen into n viewports (2 to 4; 0 or 1: one screen again), o: { layout: 'auto' (side by side on a wide screen, stacked on a tall one; a grid for 3 or 4) | 'columns' | 'rows' | 'grid', follow: [targets], z: 16, gap: 1, views: [a view for each viewport: an id of E.VIEWS or a View; a hole, or no list: the game's own] }. With views the one scene is seen in two to four views at once, each with the camera's zoom and turn on it: viewport.view is the chosen one (null: the game's), and game.view is the viewport's own while its camera is worked out and while it is drawn, so a scene draws by r.view as ever. The moves still go by the game's own view (setView)
@@ -1543,7 +1545,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## 21c. Props
 
 - `E.PROPS: torch, candle, candelabra, chandelier, brazier, window, banner, pillar, statue, crate, barrel, chest, pot, sign, fence, lamp, door, tree, pine, bush, flowers, grass, rock, crystal, bones, skull, vines, cobweb, lantern, streetlamp, awning, hydrant, trashcan, firedrum, sandbags, cactus, palm, mushroom`: the names of the built-in props for r.prop(name, x, y, z, opts) and E.prop(name, opts)
-- `E.prop(name, o = {})`: build (and cache) a prop: { frames: [sprite], glow: [sprite] | null, w, h }
+- `E.prop(name, o = {}, ask = false)`: build (and cache) a prop: { frames: [sprite], glow: [sprite] | null, w, h }
 
 ## 21e. Shapes
 
