@@ -501,13 +501,15 @@ const toolLine = () => TOOLS.held ? W('tool.held', { n: TOOLS.steps, ms: Math.ro
  * names), the apostrophe plays it on him, the backslash shows it a moment at a time. One that leaves the way to the
  * body's own step (a pose over it: hero.play's doing) plays wherever he stands free; one that moves the body along a
  * way of its own plays where the place gives it what it needs (ACT_PLACE: a ledge before him, an edge, a low wall, the
- * cliff under his hands, the sentry's back), and says what it needs where it does not. While one plays, a line under the
+ * cliff under his hands, the sentry's back), and says what it needs where it does not. The work of his hands (a button, a wheel,
+ * a door: the engine's section 24) wants a thing under them: one is conjured before him for as long as he is at it (ACT_PROP).
+ * While one plays, a line under the
  * place's label names it, its beat and how far through the whole it is; with time stopped that is a move read a step
  * at a time. A moment is one of an action with a pose, held on the figure through the state's own words (act, actBeat,
  * actU: the start, the middle and the end of each beat in turn, then none) while he walks and the view turns under
  * it. The yard's new version alone; a button of the touch bar plays, and three rows of the menu do all three, which is
  * where a pad finds them ---- */
-const ACTS = { i: 0, hold: null, no: null, at: -9 };   // (i: the one chosen; hold: the moment held; no: the line of the last refusal, until one plays; at: when it was last chosen, by the page's clock)
+const ACTS = { i: 0, hold: null, no: null, at: -9, show: null };   // (i: the one chosen; hold: the moment held; no: the line of the last refusal, until one plays; at: when it was last chosen, by the page's clock; show: one played by the words a button or the stick would give it, actShow)
 // the engine's reactions on the bench too (what #422 asks of the playground: the plan's B4), after the actions: one entry for each of
 // E.REACTIONS (hurt, headHit, brace, jolt, land), named react and its name. Played, it is a call on his figure (rig.react: only to be seen), from
 // the side chosen, and harder at each play: a flinch, a stagger, the whole of it. The bench's third control takes the next side
@@ -551,7 +553,48 @@ const ACT_PLACE = {
     return null;
   }
 };
-const ACT_NEEDS = { climbUp: 'ledge', hopDown: 'edge', vault: 'wall', climbJump: 'cliff', takedown: 'sentry' };   // (the moves whose place has a line of its own, tool.act_needs.<what>; any other wants the ground under him)
+const ACT_NEEDS = { climbUp: 'ledge', hopDown: 'edge', vault: 'wall', climbJump: 'cliff', takedown: 'sentry', opShoulder: 'arms' };   // (the moves whose place has a line of its own, tool.act_needs.<what>; any other wants the ground under him)
+// what his hands work on, for the engine's hand work (section 24: its poses are the thing's own points): [the fixture (E.FIXTURES); how far along it the point is that
+// stands before him (a door's latch, a crank's handle); how he works it, where that is not hero.operate; what it is placed with; how far clear of it his body stands (.5; a plate is stamped on
+// from its edge)]
+const ACT_PROP = { opPress: ['button'], opFlip: ['switch'], opPull: ['drawers'], opTurn: ['valve'], opCrank: ['crank', 8], opKey: ['lock', 0, F => mover.operate(F, { key: true })], opRattle: ['lock'], opStamp: ['plate', 0, null, null, -3.5],
+  opPush: ['door', 11], opDraw: ['door', 11, null, { opens: 1 }], opSlide: ['slider', 11], opLift: ['hatch'], opPart: ['curtains'], opRoll: ['blind'], rap: ['door', 8, F => mover.rap(F)], reach: ['drawers', 0, F => mover.reach(F.set(1).inside())] };
+let prop = null;   // (the thing conjured: { F: the engine's fixture, A: the action on it, t: how long he has been done with it }, or null)
+/** a thing for the action name put before him, as big as he is and its front to him, as near as his body leaves room for, and worked. -> the E.Action, or null: no level, free ground
+ *  there for it */
+function propPlay(name) {
+  propOff(); const [id, along = 0, work, own, clear = .5] = ACT_PROP[name], u = mover.size || 1, f = mover.facing, c = Math.cos(f), n = Math.sin(f), o = { facing: f + Math.PI, scale: u };   // (its own length runs to his right)
+  for (let d = 6; d < 20; d++) {
+    const x = mover.x + (c * d + n * along) * u, y = mover.y + (n * d - c * along) * u, b = E.shapeBox(id, x, y, mover.z, o), dx = mover.x - b.x, dy = mover.y - b.y;
+    if (Math.abs(dx * b.c + dy * b.s) < b.hx + mover.r && Math.abs(dy * b.c - dx * b.s) < b.hy + mover.r + clear * u) continue;   // (he stands in it: a little further off)
+    if (!map.solidFits({ shape: id, px: x, py: y, z: mover.z, o })) return null;
+    const F = map.fixture(id, x, y, mover.z, Object.assign({}, own, o)), did = F.within(mover) && (work ? work(F) : mover.operate(F)), A = did && (mover.action && mover.action.name === name ? mover.action : mover.does(name)); prop = { F, A, t: 0 }; map.version++;
+    if (!A) { propOff(); return null; } puff(F); return A;
+  }
+  return null;
+}
+const puff = F => game.particles.dust(F.solid.x, F.solid.y, F.solid.z + 2, 8, { speed: 26 });
+/** a step of the thing, before his body's: his hand is on what moves. He is done with it: a moment more, and it is gone */
+function propStep(dt) { if (!prop) return; prop.F.update(dt, [mover]); if (prop.A.done && (prop.t += dt) > .6) { puff(prop.F); propOff(); } }
+/** and gone at once (another action, a reset point, another hero or version, the yard left) */
+function propOff() { if (!prop) return; const i = map.solids.indexOf(prop.F.solid); if (i >= 0) map.solids.splice(i, 1); map.version++; if (!prop.A || prop.A.done) { /* (his hand is off it) */ } else prop.A.cancel(); if (mover && mover.riding === prop.F.solid) mover.riding = null; prop = null; }
+// three more are a button's or the stick's to show, so the bench gives them what those would: an aim is the real one, the bow or the ball in his hand, drawn for as long as a full draw
+// takes and let go (aimRun), and what he had ready is his again after it; the turn in the air is the stick pushed to one side and then the other. ACT_WORDS: the figure's words for a moment of one
+// held (u: 0..1 through it), and for the turn while it plays
+const ACT_AIMS = { aimBow: 'bow', aimThrow: 'ball' }, ACT_WORDS = { aimBow: u => ({ aimBow: .3 + .7 * u }), aimThrow: u => ({ aimThrow: .3 + .7 * u }), steer: u => ({ steer: 1.2 * Math.sin(u * Math.PI * 2) }) }, AIM_SHOW = 1.3, STEER_SHOW = 1.6;
+/** one of those three set going. -> { name }, or null: no person's hands, or he is off his feet */
+function actShow(name) {
+  if (!person(yrig) || !mover.onGround) return null; const G = ACTS.show = { name, t: 0, was: [PS.ready, PS.away] }; gestQuit(); gest = null; if (blade.busy) blade.cancel();
+  if (ACT_AIMS[name]) { PS.ready = ACT_AIMS[name]; PS.away = false; bladeStep(true); } return G;
+}
+/** over: what he had ready is his again */
+function showOff() { const G = ACTS.show; if (!G) return; ACTS.show = null; if (ACT_AIMS[G.name]) { [PS.ready, PS.away] = G.was; if (mover && yrig) bladeStep(true); } }
+/** a step of it, and what his body is told while it is an aim (null otherwise): the button held for a full draw and let go, his feet still. The stick, a button, a hit, a hold: it is over */
+function aimRun(dt, I) {
+  const G = ACTS.show; if (!G) return null; const mv = I.move(), aims = !!ACT_AIMS[G.name]; G.t += dt;
+  if (Math.hypot(mv[0], mv[1]) > .3 || PRESSES.yard.some(a => I.pressed(a)) || I.pressed('interact') || mover.stun > 0 || mover.downed || !mover.onGround || mover.action || (aims ? G.t > AIM_SHOW && !mover.aiming : G.t > STEER_SHOW)) { showOff(); return null; }
+  return aims ? { move: [0, 0], aim: G.t < AIM_SHOW } : null;
+}
 /** play the chosen action on him now. -> the E.Action, or null with a notice of why not: he is busy with a thing or a
  *  move, what he is doing does not give way, or the place has not what a move of the body needs */
 function actPlay() {
@@ -559,8 +602,13 @@ function actPlay() {
   if (reactOf(actName())) return reactPlay(actName());
   const name = actName(), e = E.ACTIONS[name], no = id => { ACTS.no = id; notify(W(id, { name }), '#bfe2ff', 2.5); return null; };
   if (find || mover.holding || (mover.action && !mover.action.done)) return no('tool.act_busy');
-  ACTS.hold = ACTS.no = null; let A = null;
+  ACTS.hold = ACTS.no = null; let A = null; showOff();
   { const on = !e.at && (e.stay || e.loop) && mover.does(name); if (on) { on.cancel(); sfx('select'); return on; } }   // (one that stays or goes round, played again: put away)
+  const needs = what => { const id = 'tool.act_needs.' + what; ACTS.no = id; notify(W(id, { name }), '#bfe2ff', 2.5); return null; };
+  if (ACT_PROP[name]) { if (!mover.onGround) return no('tool.act_needs'); A = propPlay(name); if (!A) return needs('room'); sfx('select'); return A; }   // (the work of his hands: on a thing of the engine's, conjured before him)
+  if (name === 'opShoulder') return needs('arms');   // (a door shouldered open wants both arms full and the door: no pose of its own. The cottage has them)
+  if (ACT_WORDS[name]) { const G = actShow(name); if (!G) return no('tool.act_busy'); sfx('select'); return G; }
+  if ((name === 'sheathe' || name === 'unsheathe') && person(yrig)) { const away = name === 'sheathe'; PS.ready = 'sword'; PS.away = !away; bladeStep(true); setReady(away ? 'away' : 'sword'); return mover.does(name) || no('tool.act_busy'); }   // (where his blade is his slots say: put where the move begins, at once, and then moved by them)
   if (!e.at) A = mover.play(name, ACT_ON[name]);
   else {
     let o = null; try { o = name in ACT_PLACE ? ACT_PLACE[name]() : mover.onGround ? { map } : null; if (o) A = mover.play(name, o); } catch (err) { o = null; }   // (a move this page has no place for, played bare: the engine says what it lacks by throwing)
@@ -584,7 +632,9 @@ function actMoment() {
 const ACT_ON = { drink: { on: { swig: A => pgSip(A.body) } }, eat: { on: { bite: A => pgSip(A.body) } } };
 function pgSip(body) { if (body === mover && PS.place === 'yard' && hp.n > 0 && hp.n < 3) { hp.n++; hp.t = .8; say(W('say.mended')); sfx('pickup'); } }
 /** the bench's words of the figure's state while a moment is held (the yard's rigState takes them), else null */
-const actState = () => ACTS.hold && E.ACTIONS[ACTS.hold.name] ? { act: ACTS.hold.name, actBeat: ACTS.hold.beat, actU: ACTS.hold.u, actSide: E.ACTIONS[ACTS.hold.name].side } : null;
+const actState = () => ACTS.show && ACTS.show.name === 'steer' ? ACT_WORDS.steer(ACTS.show.t / STEER_SHOW) : ACTS.hold && E.ACTIONS[ACTS.hold.name] ? Object.assign({ act: ACTS.hold.name, actBeat: ACTS.hold.beat, actU: ACTS.hold.u, actSide: E.ACTIONS[ACTS.hold.name].side }, ACT_WORDS[ACTS.hold.name] && ACT_WORDS[ACTS.hold.name](ACTS.hold.name === 'steer' ? ACTS.hold.u / 4 : ACTS.hold.u)) : null;
+/** one of the three a button or the stick shows, as the bench says it: { name, beat, u }, or null */
+const showNow = () => { const G = ACTS.show; return G ? { name: G.name, beat: E.ACTIONS[G.name].beats[0][0], u: Math.min(1, G.t / (ACT_AIMS[G.name] ? AIM_SHOW : STEER_SHOW)) } : null; };
 /** every action on him now: his body's move if it is in one, then all he is doing beside it, in the table's order (several
  *  at once, where their masks share no joint: the plan's B3, mover.does) */
 const actsOn = () => !mover ? [] : [mover.action && !mover.action.done ? mover.action : null, ...actNames().map(n => mover.does(n))].filter(Boolean);
@@ -594,6 +644,7 @@ function actLine() {
   if (PS.place !== 'yard' || PS.version !== 'new' || !mover) return null;
   const on = actsOn().filter(A => E.ACTIONS[A.name] === A.spec);
   if (on.length) return on.map(A => W('tool.act_on', { name: A.name, beat: A.beat, percent: Math.round((A.o.reverse ? 1 - A.u : A.u) * 100) })).join(' + ');
+  const G = showNow(); if (G) return W('tool.act_on', { name: G.name, beat: G.beat, percent: Math.round(G.u * 100) });
   return ACTS.hold ? W('tool.act_hold', { name: ACTS.hold.name, beat: ACTS.hold.beat, percent: Math.round(ACTS.hold.u * 100) }) : game.real - ACTS.at < 2.5 ? W('tool.act', { name: actName() }) : null;
 }
 /* ---- the skeleton, and what poses the figure (docs/HANDOFF-MOVES.md, B12: the next of its tools). X draws the
@@ -705,7 +756,7 @@ const readied = () => !person(yrig) ? null : PS.away ? 'away' : PS.ready;
 /** ready a thing ('sword', 'bow') or put it away ('away'): the slots', the things' wheel's and the touch bar's. Its word
  *  rises; nothing is used */
 function setReady(what) {
-  if (!person(yrig)) return;
+  if (!person(yrig)) return; ACTS.show = null;                          // (chosen while the bench shows an aim: that is over, and this is what he has, not what he had before it)
   if (what === 'away' && readied() === 'away') { PS.stow = PS.stow === 'back' ? 'hip' : 'back'; say(W('say.stow.' + PS.stow)); sfx('select'); return; }   // (put away again: where it is kept, his hip or his back)
   if (what === readied()) return;
   if (what === 'away') PS.away = true; else { PS.ready = what; PS.away = false; }
@@ -821,6 +872,9 @@ function heroFor(id) {
   }
   return h;
 }
+/** his hands still, as another body, another figure or a reset point begins: the cut he is in and what a press would chain onto it, the spin he winds up, its ring and its light, a cheer
+ *  about to come. What he has ready stays his (a slot is chosen, not a move). Without this the cut he was in when G or Y was pressed went on in the new body: up, down and a step into it */
+function handsStill() { if (blade) blade.cancel(); if (coil) Object.assign(coil, { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0 }); if (yrig) yrig.coilK = 0; hardT = cheerT = cheerP = 0; }
 /** the hero id in the playground, where the last one stood, and his body for the place's code (rig on the side course,
  *  yrig in the yard) and its clip player (RC) */
 function setHero(id) {
@@ -830,7 +884,7 @@ function setHero(id) {
   PS.id = h.character; PGH = ED.hero = h;
   RC = (PS.version === 'new' || PS.place === 'side') && person(h.rig) && CLIPS && characterOf(h).clips !== false ? h.rig.clips : null;
   if (PS.place === 'side') rig = h.rig;
-  else { yrig = h.rig; yrig.bow = bow; yrig.coilK = 0; find = null; PS.lip = null; PS.flown = false; gest = null; hideWheels(); }
+  else { yrig = h.rig; yrig.bow = bow; handsStill(); find = null; PS.lip = null; PS.flown = false; gest = null; hideWheels(); }
 }
 /** the next hero (the playable characters in their order) */
 function nextHero() { const ids = Object.keys(CHARACTERS), i = ids.indexOf(PS.id); setHero(ids[(i + 1) % ids.length]); sfx('select'); pgNote(); }
@@ -843,7 +897,7 @@ function setVersion(v) {
   handQuit(); for (const t of [...pots, ...carries, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }   // (what he held is let go where it is)
   const at = v === 'game' ? groundNear(mover.x, mover.y) : [PGH.x, PGH.y], f = v === 'game' ? mover.facing : PGH.facing;
   PS.version = v; PGH.x = at[0]; PGH.y = at[1]; PGH.z = 0; PGH.facing = f;
-  find = null; lockOn = false; guard = false; Object.assign(bow, { st: null, up: 0, out: 0, k: 0, e: 0, nock: false }); arrows = []; coil.on = coil.armed = false; hardT = 0; if (useBtn) useBtn.update(0, mover, null);   // (the use button lets go of what it had: the other version has its own)
+  find = null; lockOn = false; guard = false; Object.assign(bow, { st: null, up: 0, out: 0, k: 0, e: 0, nock: false }); arrows = []; if (useBtn) useBtn.update(0, mover, null);   // (the use button lets go of what it had: the other version has its own)
   setHero(PS.id);
   mover = makeMover(at[0], at[1], f);
   ED.foes.length = 0; ED.corpses.length = 0; if (v === 'game') dummies();
@@ -1880,8 +1934,8 @@ function stepTo([x, y], most = 8) {
   if (mover.z - g >= most || (g < 1 && map.floorAt(ax, ay) === 'deep')) return false;
   mover.vx = dx / d * 55; mover.vy = dy / d * 55; return true;
 }
-/** he is on his way to nothing: put back at a station, another hero, the other version */
-const dropWants = () => { reachFor = rideWant = null; if (hs) hs.want = null; if (cs) { cs.want = null; if (cs.k) cs.k.want = null; } };
+/** he is on his way to nothing, and the bench's thing and its aim are gone: put back at a station, another hero, the other version */
+const dropWants = () => { propOff(); showOff(); reachFor = rideWant = null; if (hs) hs.want = null; if (cs) { cs.want = null; if (cs.k) cs.k.want = null; } };
 /** can he work it: from where he stands (the engine's within), or from a step or two nearer (he takes them: hs.want). The prompt comes up as he walks at a thing, for his speed adds to his reach, and must not go out again as he stops */
 const standIn = (F, up = 0) => {                                          // (up: as if he stood that much higher: overHead)
   const m = up ? Object.create(mover, { z: { value: mover.z + up } }) : mover; if (F.within(m)) return true;
@@ -3207,7 +3261,7 @@ function toSpot(id) {
   handQuit(); for (const t of [...pots, ...carries, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }
   GALE.t = 0; if (GALE.blowing) { GALE.blowing = false; map.wind = null; }   // (a gust is over, and the strip's calm begins again)
   if (id === 'carry') for (const p of carries) Object.assign(p, { x: p.home[0], y: p.home[1], z: 0, vx: 0, vy: 0, vz: 0, thrown: null });   // (and that station's two things are back at their places)
-  find = null; lockOn = false; guard = false; hardT = 0; coil.on = coil.armed = false; hp = { n: 3, t: 0 }; if (RC && RC.playing) RC.stop(0);   // (out of hearts and lying there too: he is whole again and the fall's clip lets go of him)
+  find = null; lockOn = false; guard = false; handsStill(); hp = { n: 3, t: 0 }; if (RC && RC.playing) RC.stop(0);   // (out of hearts and lying there too: he is whole again and the fall's clip lets go of him)
   Object.assign(bow, { st: null, up: 0, k: 0, e: 0, nock: false }); arrows = []; gest = null; hideWheels();   // (what he has ready stays his: a reset point is a place, not a new visit)
   mover = makeMover(s[0], s[1], s[3], s[2]); south('reset', id);
   if (yrig && yrig.snap) yrig.snap(mover.rigState());   // (his figure with it, in the pose of a stand there and nothing left of what it was doing: the plan's B2, rig.snap. A body that is no person's has none)
@@ -3291,7 +3345,7 @@ const yard = {
     START.pot = Object.assign(new E.Body({ x: C(2), y: C(2), r: 5, gravity: 700, friction: 6 }), { h: 10, home: [C(2), C(2)], gone: 1e9 }); pots.push(START.pot); START.go = null; START.last = null;   // (the tool's own pot, gone until he is started with it in his hands: starting again at once)
     slimes = [[4, 21], [8, 23], [11, 21]].map(([cx, cy]) => Object.assign(new E.Body({ x: C(cx), y: C(cy), r: 6, gravity: 700, friction: 5 }),
       { h: 12, home: [C(cx), C(cy)], hop: Math.random(), dead: 0, dizzy: 0, blob: new E.Blob(SLIME) }));
-    yt = 0; guard = false; lockOn = false; hardT = 0; wasDown = false; beaten = 0; cheerT = cheerP = 0; landing = null;
+    prop = null; ACTS.show = null; yt = 0; guard = false; lockOn = false; hardT = 0; wasDown = false; beaten = 0; cheerT = cheerP = 0; landing = null;
     bow = { st: null, up: 0, out: 0, k: 0, a: -.45, e: 0, nock: false }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw' or 'loose' while he aims: bowStep; out: in his hand at all, up: raised, k: the draw, a and e: the way it points)
     PS.ready = 'sword'; PS.away = false; PS.stow = 'hip'; gest = null; wheels = makeWheels(); useBtn = makeUse();   // (each visit begins with the sword in his hand)
     south('enter');                                                     // the south side's three grounds: their things placed
@@ -3311,7 +3365,7 @@ const yard = {
     map.moveSolid(raft, C(7) + 56 * Math.sin(raftT * .45), raft.py, 0);   // before the bodies: what stands on them goes with them
     map.moveSolid(lift, lift.px, lift.py, liftZ(yt));
     if (PS.version === 'game') { gameStep(dt); return; }   // the game's own hero code: the rest is the new version's
-    south('step', dt, I);                                               // the south side's things before the bodies: what moves, what is worked, what he drives
+    south('step', dt, I); propStep(dt);                                 // the south side's things before the bodies: what moves, what is worked, what he drives; and the bench's
     readyStep(I);                                                       // the quick slots and their wheels: what his hands have ready
     useBtn.update(dt, mover, usable());                                 // the use button: the one thing in front of him (read below, and by the prompt)
     stickStep(I);                                                       // the right stick: a wheel's, else the bow's aim, else the view's turn
@@ -3568,7 +3622,7 @@ const yard = {
     mover.shove = blocks.some(b => Math.abs(b.px - mover.x) < b.hx + mover.r + 6 && Math.abs(b.py - mover.y) < b.hy + mover.r + 6) ? SHOVE_GRID : true;   // (beside a stone block he pushes and pulls in whole tiles, the Mover's shove: { grid }; a crate goes as far as he pushes it. A step once begun is finished whatever this says next)
     mover.crawl = map.floorAt(mover.x, mover.y) !== 'tall';              // (and in the long grass a crouch sneaks: everywhere else in the yard it crawls)
     rimStep(I);                                                         // by touch, sprint at the stick's rim
-    { const ring = !find && !(hardT > 0) && !mover.aiming ? ringRun(I) || startRun(I) : (RING.auto = false, START.go = null, null);   // (the camera ring's run of the eight, the stick let go; or his arrival at a station he was put back at, the bigger playground's third tool)
+    { const ring = aimRun(dt, I) || (!find && !(hardT > 0) && !mover.aiming ? ringRun(I) || startRun(I) : (RING.auto = false, START.go = null, null));   // (the camera ring's run of the eight, the stick let go; or his arrival at a station he was put back at, the bigger playground's third tool)
       mover.update(dt, map, ring ? ring : find || hardT > 0 ? { move: find && find.walk || [0, 0], jump: I.down('jump'), jumpPressed: !!find && find.what === FALLEN && mover.downed && find.t > 2 && I.pressed('jump') } : I); }    // (his hands are in the chest, or he has just come down hard: the stick waits)
     sailK = mover.gliding ? E.approach(sailK, 1, dt * 5) : 0;
     bowStep(dt); south('after', dt, I);
@@ -3937,11 +3991,11 @@ return {
    *  moved him, and how long it took), null before one: for a test */
   get bones() { return { lines: bonesLines(), drawn: PS.bonesN || 0, limbs: MEAS.limbs, under: MEAS.under, press: MEAS.press && { a: MEAS.press.a, ms: MEAS.press.ms } }; },
   /** the bench: the action chosen and all there are to choose from (the engine's names), the one on him now (on: its
-   *  name, beat and 0..1 through the whole), all: the names of every one on him, and the moment held ({ name, beat, u }), each null with none; no: the line
+   *  name, beat and 0..1 through the whole), all: the names of every one on him, and the moment held ({ name, beat, u }), each null with none; prop: the thing conjured for his hands ({ shape, at: how far its part is, x, y }) or null; no: the line
    *  of the last refusal ('tool.act_busy', 'tool.act_needs.wall', ...), null once one plays; and the bench
    *  worked by hand, as its keys would: act('next'), act('play') -> the E.Action or null, act('moment'), or a name to
    *  choose that one */
-  get acts() { const A = mover && (mover.action && !mover.action.done ? mover.action : mover.doing && !mover.doing.done ? mover.doing : null); return { name: actName(), names: actNames(), on: A ? { name: A.name, beat: A.beat, u: A.u } : null, all: actsOn().map(A => A.name), hold: ACTS.hold ? { name: ACTS.hold.name, beat: ACTS.hold.beat, u: ACTS.hold.u } : null, no: ACTS.no, react: reactOf(actName()), from: REACT.from, hard: REACT.hard }; },
+  get acts() { const A = mover && (mover.action && !mover.action.done ? mover.action : mover.doing && !mover.doing.done ? mover.doing : null); return { name: actName(), names: actNames(), on: A ? { name: A.name, beat: A.beat, u: A.u } : showNow(), prop: prop ? { shape: prop.F.solid.shape, at: prop.F.at, x: prop.F.x, y: prop.F.y } : null, all: actsOn().map(A => A.name), hold: ACTS.hold ? { name: ACTS.hold.name, beat: ACTS.hold.beat, u: ACTS.hold.u } : null, no: ACTS.no, react: reactOf(actName()), from: REACT.from, hard: REACT.hard }; },
   act: id => { if (ED.mode !== 'playground') return null; if (id === 'next') actNext(); else if (id === 'play') return actPlay(); else if (id === 'moment') actMoment(); else if (actNames().includes(id)) { ACTS.i = actNames().indexOf(id); ACTS.hold = null; } return null; },
   /** what a person's hands have ready put by hand ('sword', 'bow', 'away'), as a slot's press would: for a test */
   ready: what => { if (ED.mode === 'playground' && PS.place === 'yard' && PS.version === 'new' && ['sword', 'bow', 'away'].includes(what)) setReady(what); },

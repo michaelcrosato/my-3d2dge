@@ -4029,6 +4029,8 @@
     "playground.tool.act_needs.wall": "{name}: face a low wall",
     "playground.tool.act_needs.cliff": "{name}: hang on the cliff",
     "playground.tool.act_needs.sentry": "{name}: behind the sentry",
+    "playground.tool.act_needs.room": "{name}: open ground before him",
+    "playground.tool.act_needs.arms": "{name}: at Hands full, the sack, then the door",
     "playground.tool.act_no_pose": "{name} moves the body: stop time and step",
     "playground.tool.act_note": "The actions are for the yard's new moves",
     "playground.tool.bones": "Stride {percent}%",
@@ -7840,6 +7842,8 @@
     "playground.tool.act_needs.wall": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to vault and there is nothing to vault over: he has to stand facing a wall no higher than his knee. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
     "playground.tool.act_needs.cliff": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to leap up a rock face and he is not climbing one: he has to be hanging on the yard's cliff first. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
     "playground.tool.act_needs.sentry": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to take a guard down and he is not in place for it: he has to stand close behind the sentry in the yard. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_needs.room": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to work a thing with his hands (press a button, turn a wheel, open a door): the thing is put in front of him for it, and there is no free, level ground there. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
+    "playground.tool.act_needs.arms": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to push a door open with his shoulder, which he only does with both arms full: the player is told where to try it, at the station of the yard whose sign says Hands full, by lifting the sack there and walking into the door beside it. {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
     "playground.tool.act_no_pose": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks to see a frozen moment of an action that has none to show, because it carries the hero's whole body along a path: the player is told to stop time and step through it instead (two other tools of this screen). {name} is the name the game's code gives the action, one word in Latin letters: keep it as it is.",
     "playground.tool.act_note": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a notice at the top of the screen when the player asks the hero to perform a chosen action where that is not offered: on the side-on course, or while the yard plays as in the game.",
     "playground.tool.bones": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, a line at the top left of the screen, under the hero's name, in capitals, while the hero's skeleton is drawn over him: how far he is through one full stride of his walk (two steps, left then right), {percent} a whole number from 0 to 99.",
@@ -60660,7 +60664,7 @@ v.focus(mover.x,mover.y,16+Math.max(0,mover.z))
 v.cam.offset=[Math.round((c[0]+c[2])/2-v.x-v.w/2),Math.round((c[1]+c[3])/2-v.y-v.h/2)]
 v.cam.smooth=0
 if(snap)v.cam.snap=true}}const toolLine=()=>TOOLS.held?W("tool.held",{n:TOOLS.steps,ms:Math.round(TOOLS.steps*1e3/120)}):TOOLS.slow?W("tool.slow",{percent:Math.round(SLOW_K*100)}):null
-const ACTS={i:0,hold:null,no:null,at:-9}
+const ACTS={i:0,hold:null,no:null,at:-9,show:null}
 const REACT={from:0,hard:-1},REACT_FROM=[0,Math.PI/2,-Math.PI,-Math.PI/2],REACT_HARD=[.3,.6,1]
 const reactNames=()=>Object.keys(E.REACTIONS||{}).map(n=>"react"+n[0].toUpperCase()+n.slice(1))
 const reactOf=name=>{const i=reactNames().indexOf(name)
@@ -60694,8 +60698,47 @@ for(let k=2,c=Math.cos(L.facing),s=Math.sin(L.facing);k<=30;k++){const x=L.edge[
 if(map.heightAt(x,y)>mover.z+st)continue
 const tx=x+c*(mover.r+1),ty=y+s*(mover.r+1),g=map.groundAt(tx,ty,mover.r,mover.z+st)
 return g<=mover.z+st&&map.standable(tx,ty,g,mover.r)?{to:{x:tx,y:ty,z:g},top:L.z,map:map}:null}return null}}
-const ACT_NEEDS={climbUp:"ledge",hopDown:"edge",vault:"wall",climbJump:"cliff",takedown:"sentry"}
-function actPlay(){if(PS.place!=="yard"||PS.version!=="new"){ACTS.no="tool.act_note"
+const ACT_NEEDS={climbUp:"ledge",hopDown:"edge",vault:"wall",climbJump:"cliff",takedown:"sentry",opShoulder:"arms"}
+const ACT_PROP={opPress:["button"],opFlip:["switch"],opPull:["drawers"],opTurn:["valve"],opCrank:["crank",8],opKey:["lock",0,F=>mover.operate(F,{key:true})],opRattle:["lock"],opStamp:["plate",0,null,null,-3.5],opPush:["door",11],opDraw:["door",11,null,{opens:1}],opSlide:["slider",11],opLift:["hatch"],opPart:["curtains"],opRoll:["blind"],rap:["door",8,F=>mover.rap(F)],reach:["drawers",0,F=>mover.reach(F.set(1).inside())]}
+let prop=null
+function propPlay(name){propOff()
+const[id,along=0,work,own,clear=.5]=ACT_PROP[name],u=mover.size||1,f=mover.facing,c=Math.cos(f),n=Math.sin(f),o={facing:f+Math.PI,scale:u}
+for(let d=6;d<20;d++){const x=mover.x+(c*d+n*along)*u,y=mover.y+(n*d-c*along)*u,b=E.shapeBox(id,x,y,mover.z,o),dx=mover.x-b.x,dy=mover.y-b.y
+if(Math.abs(dx*b.c+dy*b.s)<b.hx+mover.r&&Math.abs(dy*b.c-dx*b.s)<b.hy+mover.r+clear*u)continue
+if(!map.solidFits({shape:id,px:x,py:y,z:mover.z,o:o}))return null
+const F=map.fixture(id,x,y,mover.z,Object.assign({},own,o)),did=F.within(mover)&&(work?work(F):mover.operate(F)),A=did&&(mover.action&&mover.action.name===name?mover.action:mover.does(name))
+prop={F:F,A:A,t:0}
+map.version++
+if(!A){propOff()
+return null}puff(F)
+return A}return null}const puff=F=>game.particles.dust(F.solid.x,F.solid.y,F.solid.z+2,8,{speed:26})
+function propStep(dt){if(!prop)return
+prop.F.update(dt,[mover])
+if(prop.A.done&&(prop.t+=dt)>.6){puff(prop.F)
+propOff()}}function propOff(){if(!prop)return
+const i=map.solids.indexOf(prop.F.solid)
+if(i>=0)map.solids.splice(i,1)
+map.version++
+if(!prop.A||prop.A.done){}else prop.A.cancel()
+if(mover&&mover.riding===prop.F.solid)mover.riding=null
+prop=null}const ACT_AIMS={aimBow:"bow",aimThrow:"ball"},ACT_WORDS={aimBow:u=>({aimBow:.3+.7*u}),aimThrow:u=>({aimThrow:.3+.7*u}),steer:u=>({steer:1.2*Math.sin(u*Math.PI*2)})},AIM_SHOW=1.3,STEER_SHOW=1.6
+function actShow(name){if(!person(yrig)||!mover.onGround)return null
+const G=ACTS.show={name:name,t:0,was:[PS.ready,PS.away]}
+gestQuit()
+gest=null
+if(blade.busy)blade.cancel()
+if(ACT_AIMS[name]){PS.ready=ACT_AIMS[name]
+PS.away=false
+bladeStep(true)}return G}function showOff(){const G=ACTS.show
+if(!G)return
+ACTS.show=null
+if(ACT_AIMS[G.name]){[PS.ready,PS.away]=G.was
+if(mover&&yrig)bladeStep(true)}}function aimRun(dt,I){const G=ACTS.show
+if(!G)return null
+const mv=I.move(),aims=!!ACT_AIMS[G.name]
+G.t+=dt
+if(Math.hypot(mv[0],mv[1])>.3||PRESSES.yard.some(a=>I.pressed(a))||I.pressed("interact")||mover.stun>0||mover.downed||!mover.onGround||mover.action||(aims?G.t>AIM_SHOW&&!mover.aiming:G.t>STEER_SHOW)){showOff()
+return null}return aims?{move:[0,0],aim:G.t<AIM_SHOW}:null}function actPlay(){if(PS.place!=="yard"||PS.version!=="new"){ACTS.no="tool.act_note"
 notify(W("tool.act_note"),"#bfe2ff",2.5)
 return null}if(reactOf(actName()))return reactPlay(actName())
 const name=actName(),e=E.ACTIONS[name],no=id=>{ACTS.no=id
@@ -60704,10 +60747,28 @@ return null}
 if(find||mover.holding||mover.action&&!mover.action.done)return no("tool.act_busy")
 ACTS.hold=ACTS.no=null
 let A=null
+showOff()
 {const on=!e.at&&(e.stay||e.loop)&&mover.does(name)
 if(on){on.cancel()
 sfx("select")
-return on}}if(!e.at)A=mover.play(name,ACT_ON[name])
+return on}}const needs=what=>{const id="tool.act_needs."+what
+ACTS.no=id
+notify(W(id,{name:name}),"#bfe2ff",2.5)
+return null}
+if(ACT_PROP[name]){if(!mover.onGround)return no("tool.act_needs")
+A=propPlay(name)
+if(!A)return needs("room")
+sfx("select")
+return A}if(name==="opShoulder")return needs("arms")
+if(ACT_WORDS[name]){const G=actShow(name)
+if(!G)return no("tool.act_busy")
+sfx("select")
+return G}if((name==="sheathe"||name==="unsheathe")&&person(yrig)){const away=name==="sheathe"
+PS.ready="sword"
+PS.away=!away
+bladeStep(true)
+setReady(away?"away":"sword")
+return mover.does(name)||no("tool.act_busy")}if(!e.at)A=mover.play(name,ACT_ON[name])
 else{let o=null
 try{o=name in ACT_PLACE?ACT_PLACE[name]():mover.onGround?{map:map}:null
 if(o)A=mover.play(name,o)}catch(err){o=null}if(!o){const what=ACT_NEEDS[name]
@@ -60727,11 +60788,15 @@ sfx("select")}const ACT_ON={drink:{on:{swig:A=>pgSip(A.body)}},eat:{on:{bite:A=>
 function pgSip(body){if(body===mover&&PS.place==="yard"&&hp.n>0&&hp.n<3){hp.n++
 hp.t=.8
 say(W("say.mended"))
-sfx("pickup")}}const actState=()=>ACTS.hold&&E.ACTIONS[ACTS.hold.name]?{act:ACTS.hold.name,actBeat:ACTS.hold.beat,actU:ACTS.hold.u,actSide:E.ACTIONS[ACTS.hold.name].side}:null
+sfx("pickup")}}const actState=()=>ACTS.show&&ACTS.show.name==="steer"?ACT_WORDS.steer(ACTS.show.t/STEER_SHOW):ACTS.hold&&E.ACTIONS[ACTS.hold.name]?Object.assign({act:ACTS.hold.name,actBeat:ACTS.hold.beat,actU:ACTS.hold.u,actSide:E.ACTIONS[ACTS.hold.name].side},ACT_WORDS[ACTS.hold.name]&&ACT_WORDS[ACTS.hold.name](ACTS.hold.name==="steer"?ACTS.hold.u/4:ACTS.hold.u)):null
+const showNow=()=>{const G=ACTS.show
+return G?{name:G.name,beat:E.ACTIONS[G.name].beats[0][0],u:Math.min(1,G.t/(ACT_AIMS[G.name]?AIM_SHOW:STEER_SHOW))}:null}
 const actsOn=()=>!mover?[]:[mover.action&&!mover.action.done?mover.action:null,...actNames().map(n=>mover.does(n))].filter(Boolean)
 function actLine(){if(PS.place!=="yard"||PS.version!=="new"||!mover)return null
 const on=actsOn().filter(A=>E.ACTIONS[A.name]===A.spec)
 if(on.length)return on.map(A=>W("tool.act_on",{name:A.name,beat:A.beat,percent:Math.round((A.o.reverse?1-A.u:A.u)*100)})).join(" + ")
+const G=showNow()
+if(G)return W("tool.act_on",{name:G.name,beat:G.beat,percent:Math.round(G.u*100)})
 return ACTS.hold?W("tool.act_hold",{name:ACTS.hold.name,beat:ACTS.hold.beat,percent:Math.round(ACTS.hold.u*100)}):game.real-ACTS.at<2.5?W("tool.act",{name:actName()}):null}const BONE_LINES=[["hipL","kneeL","#2aa6c0"],["kneeL","footL","#2aa6c0"],["hipR","kneeR","#46f0ff"],["kneeR","footR","#46f0ff"],["shL","elbowL","#b04a98"],["elbowL","handL","#b04a98"],["shR","elbowR","#ff5ad1"],["elbowR","handR","#ff5ad1"],["hipL","hipR","#ffe45a"],["shL","shR","#ffe45a"],["hipC","shC","#ffe45a"],["shC","head","#ffe45a"]]
 const toolRig=()=>PS.place==="side"?rig:yrig
 function toolBones(){if(!TOOLS.bones&&!person(toolRig())){notify(W("tool.bones_note"),"#bfe2ff",2.5)
@@ -60777,6 +60842,7 @@ return{sword:S([".......ww","......wW.",".....wW..","....wW...",".h.wW....","..h
 const thing=()=>person(yrig)?PS.ready:"sword"
 const readied=()=>!person(yrig)?null:PS.away?"away":PS.ready
 function setReady(what){if(!person(yrig))return
+ACTS.show=null
 if(what==="away"&&readied()==="away"){PS.stow=PS.stow==="back"?"hip":"back"
 say(W("say.stow."+PS.stow))
 sfx("select")
@@ -60855,7 +60921,10 @@ if(open||drawn)stickFree=false
 else if(!turn)stickFree=true
 else if(stickFree&&I.repeat("pgTurn"+turn,.45,.3))I.tap(turn==="L"?"camLeft":"camRight")}function heroFor(id){const h=loadHeroOrNew(id),b=h.rig
 if((PS.version==="new"||PS.place==="side")&&person(b)){if(b.o.weapon==="sword")b.o.weapon="swordbow"
-if(CLIPS&&characterOf(h).clips!==false)Mocap.drive(b,CLIPS)}return h}function setHero(id){dropWants()
+if(CLIPS&&characterOf(h).clips!==false)Mocap.drive(b,CLIPS)}return h}function handsStill(){if(blade)blade.cancel()
+if(coil)Object.assign(coil,{on:false,armed:false,t:0,k:0,pw:0,ring:0})
+if(yrig)yrig.coilK=0
+hardT=cheerT=cheerP=0}function setHero(id){dropWants()
 const was=PGH,h=heroFor(CHARACTERS[id]?id:CHAR.selected)
 if(was){h.x=was.x
 h.y=was.y
@@ -60866,7 +60935,7 @@ RC=(PS.version==="new"||PS.place==="side")&&person(h.rig)&&CLIPS&&characterOf(h)
 if(PS.place==="side")rig=h.rig
 else{yrig=h.rig
 yrig.bow=bow
-yrig.coilK=0
+handsStill()
 find=null
 PS.lip=null
 PS.flown=false
@@ -60890,8 +60959,6 @@ lockOn=false
 guard=false
 Object.assign(bow,{st:null,up:0,out:0,k:0,e:0,nock:false})
 arrows=[]
-coil.on=coil.armed=false
-hardT=0
 if(useBtn)useBtn.update(0,mover,null)
 setHero(PS.id)
 mover=makeMover(at[0],at[1],f)
@@ -61519,7 +61586,9 @@ function stepTo([x,y],most=8){const dx=x-mover.x,dy=y-mover.y,d=Math.hypot(dx,dy
 if(mover.z-g>=most||g<1&&map.floorAt(ax,ay)==="deep")return false
 mover.vx=dx/d*55
 mover.vy=dy/d*55
-return true}const dropWants=()=>{reachFor=rideWant=null
+return true}const dropWants=()=>{propOff()
+showOff()
+reachFor=rideWant=null
 if(hs)hs.want=null
 if(cs){cs.want=null
 if(cs.k)cs.k.want=null}}
@@ -62852,8 +62921,7 @@ map.wind=null}if(id==="carry")for(const p of carries)Object.assign(p,{x:p.home[0
 find=null
 lockOn=false
 guard=false
-hardT=0
-coil.on=coil.armed=false
+handsStill()
 hp={n:3,t:0}
 if(RC&&RC.playing)RC.stop(0)
 Object.assign(bow,{st:null,up:0,k:0,e:0,nock:false})
@@ -62951,6 +63019,8 @@ pots.push(START.pot)
 START.go=null
 START.last=null
 slimes=[[4,21],[8,23],[11,21]].map(([cx,cy])=>Object.assign(new E.Body({x:C(cx),y:C(cy),r:6,gravity:700,friction:5}),{h:12,home:[C(cx),C(cy)],hop:Math.random(),dead:0,dizzy:0,blob:new E.Blob(SLIME)}))
+prop=null
+ACTS.show=null
 yt=0
 guard=false
 lockOn=false
@@ -62992,6 +63062,7 @@ map.moveSolid(raft,C(7)+56*Math.sin(raftT*.45),raft.py,0)
 map.moveSolid(lift,lift.px,lift.py,liftZ(yt))
 if(PS.version==="game"){gameStep(dt)
 return}south("step",dt,I)
+propStep(dt)
 readyStep(I)
 useBtn.update(dt,mover,usable())
 stickStep(I)
@@ -63313,7 +63384,7 @@ mover.glide=mover.x>=GLIDE_X&&(mover.x<DROP_X0&&mover.y<LANE.r0*T||offCliff||mov
 mover.lively=sl[0]||sl[1]?ON_A_HILL:true}mover.shove=blocks.some(b=>Math.abs(b.px-mover.x)<b.hx+mover.r+6&&Math.abs(b.py-mover.y)<b.hy+mover.r+6)?SHOVE_GRID:true
 mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
 rimStep(I)
-{const ring=!find&&!(hardT>0)&&!mover.aiming?ringRun(I)||startRun(I):(RING.auto=false,START.go=null,null)
+{const ring=aimRun(dt,I)||(!find&&!(hardT>0)&&!mover.aiming?ringRun(I)||startRun(I):(RING.auto=false,START.go=null,null))
 mover.update(dt,map,ring?ring:find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:I)}sailK=mover.gliding?E.approach(sailK,1,dt*5):0
 bowStep(dt)
 south("after",dt,I)
@@ -63705,7 +63776,7 @@ else if(id==="ring")toolRing()
 else if(id==="shade")toolShade()},get start(){return{breath:START.breath,hearts:START.hearts,hands:START.hands,pace:START.pace,weight:START.weight,size:START.size,last:START.last,going:!!START.go,line:startLine(),sub:PS.sub||null}},again:startAgain,startAs:startAs,get log(){return{at:LOG,now:log,hits:log?log.hits:0,rolls:log?log.rolls:0}},get drill(){return{at:DRILL,now:drill,post:drillPost(),weights:DRILL_WEIGHTS}},get beams(){return{at:BEAMS,list:BEAMS.list,bumps:BEAMS.bumps}},get narrow(){return{shelf:Object.assign({},NARROW.shelf),gap:Object.assign({},NARROW.gap)}},get forces(){return{gale:Object.assign({},GALE),belt:Object.assign({},YBELT),stream:Object.assign({},STREAM),wind:map&&map.wind?map.wind.slice():null}},get pond(){return{deep:POND.deep,shelves:POND.shelves,dives:POND.dives}},get carry(){return{things:carries,lantern:carries&&carries[0],boulder:carries&&carries[1]}},get hand(){const H=handing
 return{reach:HAND_REACH,has:!!(vill&&vill.has),on:!!H,to:H?H.to===vill?"vill":"hero":null,passed:!!(H&&H.passed),give:H?H.A.name+" "+H.A.beat:null,take:H?H.B.name+" "+H.B.beat:null}},get coals(){const box=(c0,r0,c1,r1)=>({x0:c0*T,x1:(c1+1)*T,y0:r0*T,y1:(r1+1)*T})
 return{bed:box(COALS.c0,COALS.r0,COALS.c1,COALS.r1),pool:box(POOL.c0,POOL.r0,POOL.c1,POOL.r1),brazier:{x:BRAZIER.x,y:BRAZIER.y,r:BRAZIER.r,secs:BRAZIER.secs},stings:COALS.stings,hotFoot:PS.place==="yard"&&mover&&mover.hotFoot||0,burning:!!(PS.place==="yard"&&mover&&mover.burning)}},get kerb(){return{x0:KERB.c0*T,x1:(KERB.c1+1)*T,y0:KERB.r0*T,y1:(KERB.r1+1)*T,h:KERB.h,wire:{x:WIRE.x,y0:WIRE.y0,y1:WIRE.y1,pace:WIRE.pace,t:WIRE.t},by:PS.stumble||null}},get circuit(){return CIRCUIT},get ring(){return{on:TOOLS.ring,n:RING.n,view:game.baseView.id,yaw:game.yaw||0,auto:RING.auto,u:RING.u,every:RING.every,line:ringLine(),shaded:!!PGH&&PGH.drawExtra===shadeDraw,eight:{x:EIGHT.x,y:EIGHT.y,r:EIGHT.r,at:eightAt}}},get bones(){return{lines:bonesLines(),drawn:PS.bonesN||0,limbs:MEAS.limbs,under:MEAS.under,press:MEAS.press&&{a:MEAS.press.a,ms:MEAS.press.ms}}},get acts(){const A=mover&&(mover.action&&!mover.action.done?mover.action:mover.doing&&!mover.doing.done?mover.doing:null)
-return{name:actName(),names:actNames(),on:A?{name:A.name,beat:A.beat,u:A.u}:null,all:actsOn().map(A=>A.name),hold:ACTS.hold?{name:ACTS.hold.name,beat:ACTS.hold.beat,u:ACTS.hold.u}:null,no:ACTS.no,react:reactOf(actName()),from:REACT.from,hard:REACT.hard}},act:id=>{if(ED.mode!=="playground")return null
+return{name:actName(),names:actNames(),on:A?{name:A.name,beat:A.beat,u:A.u}:showNow(),prop:prop?{shape:prop.F.solid.shape,at:prop.F.at,x:prop.F.x,y:prop.F.y}:null,all:actsOn().map(A=>A.name),hold:ACTS.hold?{name:ACTS.hold.name,beat:ACTS.hold.beat,u:ACTS.hold.u}:null,no:ACTS.no,react:reactOf(actName()),from:REACT.from,hard:REACT.hard}},act:id=>{if(ED.mode!=="playground")return null
 if(id==="next")actNext()
 else if(id==="play")return actPlay()
 else if(id==="moment")actMoment()

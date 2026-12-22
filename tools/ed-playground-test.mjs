@@ -154,10 +154,13 @@
 //      the side course's rope ends in his fists at every step of the swing, each hero's, and his body never sinks under it; the sail he glides under hangs
 //      from both his hands, sinking and lifted, at half, his own and double size; over the yard's knee-high block, at a run and a sprint and at three sizes, and over the
 //      street's low cover, a hand is on its top, no foot, knee or shin of his goes into it, and he is out of it at the speed he came
+//      every action of the bench, played where the gestures' station stands him, shows on his figure or says what it needs; the work of his hands is on a thing
+//      conjured before him, whose part he moves, at three sizes, and which is gone after; an aim gives him back what he had ready, or leaves him what he chose meanwhile
+//      Y and G, pressed as he winds up a cut, strikes and recovers, and as he winds up the spin, leave him standing: no blow, no step, until the next press
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
-//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in five shares, the last of them what the others don't name)
+//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in six shares, the last of them what the others don't name)
 import { chromium } from './browser.mjs';
 import { repeatable } from './filmstrip.mjs';
 import { resolve } from 'node:path';
@@ -3346,6 +3349,40 @@ check(vaults.every(q => q && q.act && q.n > 25), `he vaults the yard's block and
 check(vaults.every(q => q && q.into <= 1.2), `and no foot, knee or shin of his goes into it: ${vaults.map((q, i) => q && `${vaultOf(VQ[i])} ${fx(q.into)}`).join('; ')} units under its top at the most`);
 check(vaults.every(q => q && q.hand >= 4), `a hand is on its top as he goes over (${vaults.map(q => q && q.hand).join(', ')} frames)`);
 check(vaults.slice(0, 6).every((q, i) => q && Math.abs(q.out - (VQ[i].sprint ? 125 : 85)) < 3), `and he is out of it at the speed he came (${vaults.slice(0, 6).map(q => q && Math.round(q.out)).join(', ')} a second)`);
+
+// 4. the bench: every entry, put back at the station before each: how far a joint of his goes from where it was, or his head turns, within a second and a half; or the notice
+const NAMES = await film('playground/yard/wanderer/new/gestures', () => __ed.PG.acts.names) || [], shows = (await films([0, 1, 2, 3].map(k => () => film('playground/yard/wanderer/new/gestures', names => {
+  const S = __see, P = __ed.PG, out = [];
+  for (const name of names) {
+    P.ready('sword'); P.spot('gestures'); S.tick(16); const Y = P.inYard, r = Y.rig, n0 = Y.map.solids.length, J0 = {}, h0 = [r.headYaw, r.headPitch]; for (const k in r.J) if (k !== 'bladeDir') J0[k] = r.J[k].slice();
+    P.act(name); const A = P.act('play'), no = P.acts.no; let far = 0, head = 0, thing = null; for (let i = 0; i < 90 && !(far > 1 && i > 6); i++) { S.tick(1); if (P.acts.prop) thing = P.acts.prop.shape; for (const k in J0) far = Math.max(far, Math.hypot(...r.J[k].map((v, q) => v - J0[k][q]))); head = Math.max(head, Math.abs(r.headYaw - h0[0]), Math.abs(r.headPitch - h0[1])); }
+    P.spot('gestures'); out.push({ name, played: !!A, no, far, head, thing, left: Y.map.solids.length - n0, ready: P.inYard.ready });
+  }
+  return out; }, NAMES.filter((q, i) => i % 4 === k))))).flat().filter(Boolean);
+const dead = shows.filter(q => q.played ? q.far < .8 && q.head < .1 : !q.no), told = shows.filter(q => !q.played);
+check(shows.length > 90 && shows.length === NAMES.length && !dead.length, `each of the bench's ${shows.length} actions shows on his figure, or says what it needs (${dead.length ? 'nothing seen of ' + dead.map(q => q.name).join(', ') : 'told of ' + told.map(q => q.name + ': ' + q.no.replace('tool.act_needs.', '')).join(', ')})`);
+check(shows.every(q => q.left === 0 && (q.ready === 'sword' || /sheathe/.test(q.name))), `and what was conjured for one is gone with it, his sword in his hand again (${shows.filter(q => q.thing).length} had a thing to work)`);
+const HANDS = ['opPress', 'opFlip', 'opPull', 'opTurn', 'opCrank', 'opKey', 'opStamp', 'opPush', 'opDraw', 'opSlide', 'opLift', 'opPart', 'opRoll'], worked = await films([0, 1, 3].map(size => () => film('playground/yard/wanderer/new/gestures', ([size, names]) => {
+  const S = __see, P = __ed.PG, out = {}; if (size) P.startAs('size', size);
+  for (const name of names) { P.spot('gestures'); S.tick(8); P.act(name); const A = P.act('play'); let at = 0; for (let i = 0; i < 100 && at < .3; i++) { S.tick(1); if (P.acts.prop) at = Math.max(at, P.acts.prop.at); } out[name] = A ? at : -1; }
+  return out; }, [size, HANDS])));
+check(worked.every(q => q && HANDS.every(n => q[n] >= .3)), `the work of his hands moves the thing under them, at his own, half and double size (${worked.map((q, i) => HANDS.filter(n => !(q && q[n] >= .3)).join(' ') || 'all ' + HANDS.length).join('; ')})`);
+const aims = await film('playground/yard/wanderer/new/gestures', () => { const S = __see, P = __ed.PG, out = {}; for (const name of ['aimBow', 'aimThrow']) { P.spot('gestures'); P.ready('sword'); S.tick(20); P.act(name); P.act('play'); let bow = 0, flew = false; for (let i = 0; i < 140; i++) { S.tick(1); const Y = P.inYard; bow = Math.max(bow, name === 'aimBow' ? Y.bow.up : Y.rig.ball ? 1 : 0); if (Y.arrows.length) flew = true; } out[name] = { bow, flew, ready: P.inYard.ready, on: P.acts.on }; } return out; });
+check(aims && ['aimBow', 'aimThrow'].every(n => aims[n].bow > .9 && aims[n].flew && aims[n].ready === 'sword' && !aims[n].on), 'an aim is the real one, the bow or the ball in his hand, drawn and let fly, and then he has his sword again');
+const chosen = await film('playground/yard/wanderer/new/gestures', () => { const S = __see, P = __ed.PG, I = __ed.game.input, out = []; for (const [name, slot] of [['aimBow', 'slot3'], ['aimBow', 'slot2'], ['aimThrow', 'slot3'], ['aimThrow', 'slot2']]) { P.spot('gestures'); P.ready('sword'); S.tick(20); P.act(name); P.act('play'); S.tick(30); I.tap(slot); S.tick(130); out.push([P.inYard.ready, !!P.acts.on]); } return out; });
+check(JSON.stringify(chosen) === '[["away",false],["bow",false],["away",false],["bow",false]]', `a slot chosen in the middle of one ends it, and is what he has after (${chosen && chosen.map(q => q[0]).join(', ')})`);
+
+// 5. put back, or turned to the other version and back, in the middle of a cut (3 frames into it he winds up, 9 strikes, 18 recovers) or of the spin's winding up
+const still = await films(['Y', 'G'].flatMap(how => [3, 9, 18, 60].map(at => () => film('playground/yard/wanderer/new/gestures', ([how, at]) => {
+  const S = __see, P = __ed.PG, I = __ed.game.input, press = a => { I.hold(a, true); S.tick(2); I.hold(a, false); S.tick(1); }, R = {}; S.tick(60);
+  I.hold('attack', true); S.tick(2); if (at < 60) I.hold('attack', false); S.tick(at - 2); const b = P.inYard.blade.state; R.was = at === 60 ? (P.inYard.coil.k > .1 ? 'coil' : 'none') : b ? b.phase : 'none';
+  if (how === 'Y') press('pgAgain'); else { press('pgVersion'); S.tick(75); press('pgVersion'); } I.hold('attack', false);
+  const Y = P.inYard, x = Y.mover.x, y = Y.mover.y; R.version = P.state().version; R.blow = 0; R.far = 0; R.speed = 0;
+  for (let i = 0; i < 60; i++) { S.tick(1); const Z = P.inYard; if (Z.blade.state || Z.coil.k > 0 || Z.coil.ring > 0) R.blow++; R.speed = Math.max(R.speed, Math.hypot(Z.mover.vx, Z.mover.vy)); R.far = Math.max(R.far, Math.hypot(Z.mover.x - x, Z.mover.y - y)); }
+  R.ready = P.inYard.ready; I.tap('attack'); S.tick(3); R.next = P.inYard.blade.step; return R; }, [how, at]))));
+check(still.map(q => q && q.was).join() === 'wind,active,recover,coil,wind,active,recover,coil', `a cut wound up, striking and coming back, and the spin wound up, each met by Y and by G (${still.map(q => q && q.was).join(', ')})`);
+check(still.every(q => q && q.version === 'new' && !q.blow && q.far < .01 && q.speed < .01), `after either he stands: no blow, no step, no speed for a second (${still.map(q => q && q.blow).join(', ')} frames of a blow)`);
+check(still.every(q => q && q.ready === 'sword' && q.next === 0), 'what he had ready is his still, and the next press is a first cut');
 }
 await browser.close();
 if (asked.size) problems.push(`no such part: ${[...asked].join(', ')}`);
