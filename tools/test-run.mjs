@@ -53,9 +53,9 @@ const SUITES = [
   // step) and each reaction when it should, in Chromium (about a minute)
   ['ed-moves', 'node tools/ed-moves-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-moves-test.mjs'], { mins: 4.3 }],
   // what bodies do to each other and what hands do in the deep (docs/HANDOFF-HANDS.md): a file a subject in tools/hands/, on
-  // the built page with no browser (a second or two each)
-  ['ed-hands', 'node tools/ed-hands-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-hands-test.mjs', 'tools/hands/'],
-    { mins: Math.max(.3, HANDS * .06), ...(HANDS > 24 && { parts: Array.from({ length: Math.ceil(HANDS / 16) }, (_, i, l) => [`--part ${i + 1}/${l.length}`]) }) }],
+  // the built page with no browser (a second or two each; filed and shows, which play a shared world, half a minute together)
+  ['ed-hands', 'node tools/ed-hands-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-hands-test.mjs', 'tools/hands/', 'tools/hub-page.mjs', 'tools/page.mjs'],
+    { mins: .7 + HANDS * .06, ...(HANDS > 24 && { parts: Array.from({ length: Math.ceil(HANDS / 16) }, (_, i, l) => [`--part ${i + 1}/${l.length}`]) }) }],
   // the playground (src/emberdeep/93-playground.js, under the Gallery): every hero in both versions, the side course, the
   // Clips reel and its addresses, on a phone too, in Chromium (about a minute)
   ['ed-playground', 'node tools/ed-playground-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/ed-playground-test.mjs'],
