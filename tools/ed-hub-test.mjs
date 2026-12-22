@@ -1,8 +1,8 @@
 // Emberdeep's 52in1 round, controlled (git show c90d6af:docs/HANDOFF-52IN1.md, Part C-2; src/emberdeep/98-hub.js): examples/emberdeep.html
 // in the scripted hub (tools/fixtures/hub-host.html: 52in1's own bridge and round, no latency, nothing moving but what
 // the test does), in Chromium, served from the repository's root.
-//   1. straight into the round: each copy opens into depth 1 with no key pressed, readies by itself, and its boot leaves
-//      the composing of the deep out; the hero's skill point is spent (slot 1 holds a skill)
+//   1. straight into the round: each copy opens into depth 1 with no key pressed, readies by itself, and no step of its boot
+//      holds it up; the hero's skill point is spent (slot 1 holds a skill)
 //   2. the same start: two copies of seed 7 build the same depth 1 (hero included), seed 8 another; ?hubtest=round&seed=7
 //      offline builds seed 7's; outside a session the depth's seed is as before ('emberdeep:1:1') and the play file's
 //      Emberdeep finds the file's own client, inactive; depth 2 the same on both copies after one of them fought (its combat rolls drawn)
@@ -194,7 +194,7 @@ async function controlled() {
   check('each copy opens straight into depth 1 of the round, the Wanderer, with no title', s0.every(s => s.scene === 'level' && s.mode === 'level' && s.depth === 1 && s.hero === 'wanderer' && s.phase === 'card'), JSON.stringify(s0.map(s => [s.scene, s.mode, s.depth, s.hero, s.phase])));
   const readies = await Promise.all([0, 1].map(i => A.posts(i)));
   check('each copy readied once, with no key pressed', readies.every(p => p.filter(m => m.type === 'ready').length === 1), readies.map(p => p.map(m => m.type).join(',')).join(' | '));
-  check('the boot measured the monsters\' reach and left the composing of the deep out', s0.every(s => s.boot.some(r => /reach/i.test(r)) && !s.boot.some(r => /Composing/i.test(r))), JSON.stringify(s0[0].boot.filter(r => /^\s+\d/.test(r))));
+  check('no step of the boot held the round up (each copy measures a monster as the first of its kind comes)', s0.every(s => !s.boot.some(r => /^\s+\d/.test(r))), JSON.stringify(s0[0].boot.filter(r => /^\s+\d/.test(r))));
   const kit = await Promise.all(A.frames.map(f => ed(f, () => ({ pts: __ed.ED.hero.pts.skill, slots: __ed.ED.hero.slots.slice() }))));
   check('the hero\'s skill point is spent before the clock runs (slot 1 holds a skill), the same on both copies', kit.every(k => k.pts === 0 && !!k.slots[2]) && JSON.stringify(kit[0]) === JSON.stringify(kit[1]), JSON.stringify(kit));
   const fp = await Promise.all(A.frames.map(f => ed(f, () => __ed.ED.round.fp)));

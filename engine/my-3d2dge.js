@@ -4125,7 +4125,7 @@ class Game {
       if (bg && h.scenes && h.scenes[bg.name]) Object.assign(h, { scene: bg.name, data: bg.data }); else if (bg) warn('go:' + bg.name, 'game.go("' + bg.name + '") in a boot step: no such scene. Scenes: ' + Object.keys(h.scenes || {}).join(', '));
       this.start(h); res(this);
     };
-    next();
+    if (live) Promise.resolve().then(next); else next();   // (live: the script that starts the game ends first, and what its parts left for then: a boot with no step to wait for would start it in the middle)
     return this;
   }
   /** stop the loop; the game keeps its state, and start() resumes it */
