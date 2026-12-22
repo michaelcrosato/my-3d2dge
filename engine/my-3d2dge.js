@@ -8664,6 +8664,8 @@ class TileMap {
   height(cx, cy) { const c = this.cell(cx, cy); return c > 0 ? this.types[c].h : c < 0 ? 1e9 : 0; }
   /** wall height at a world point (0 on the floor; on a slope, section 13c, its top under that point) */
   heightAt(x, y) { const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T), c = this.cell(cx, cy); return c > 0 && this.types[c].slope ? this.topAt(cx, cy, x, y) : this.height(cx, cy); }
+  // heightAt, for a line from (x0, y0) to (x1, y1) that is asked at many points: (x, y) => the height there (section 21g: of the solids near the line alone)
+  _heights() { return (x, y) => this.heightAt(x, y); }
   /** floor tag from the legend ({ floor: 'water' }) at a world point, or null */
   floorAt(x, y) { if (!this.floorTags) return null; const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); return cx < 0 || cy < 0 || cx >= this.w || cy >= this.h ? null : this.floorTags[cy * this.w + cx]; }
   /** highest surface under a circle footprint that a body at height z can stand on (floor = 0) */
@@ -8819,7 +8821,7 @@ class TileMap {
     const tall = o.h === undefined ? from.h : o.h, reach = o.reach === undefined ? 18 : o.reach, min = o.min === undefined ? 4 : o.min, rise = o.rise === undefined ? 82 : o.rise, spread = o.spread === undefined ? .28 : o.spread;
     const r = from.r || 5, z = from.z || 0, [ux, uy] = groundDir(dir), a0 = Math.atan2(uy, ux); let best = null;
     for (const off of spread ? [0, -spread, spread] : [0]) {
-      const a = a0 + off, dx = Math.cos(a), dy = Math.sin(a), at = d => this.heightAt(from.x + dx * d, from.y + dy * d);
+      const a = a0 + off, dx = Math.cos(a), dy = Math.sin(a), H = this._heights(from.x, from.y, from.x + dx * reach, from.y + dy * reach), at = d => H(from.x + dx * d, from.y + dy * d);
       for (let d = 1, prev = 0, zs = z; d <= reach; d++) {
         const h = at(d);
         if (this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) { prev = d; continue; }   // (up or down a slope it walks: no ledge; zs: its feet as they would be there, section 13c)
@@ -8848,9 +8850,9 @@ class TileMap {
    */
   wall(from, dir, o = {}) {
     const r = from.r || 5, z = from.z || 0, reach = o.reach === undefined ? r + 4 : o.reach, [dx, dy] = groundDir(dir), T = this.T; let zs = z;   // (zs: its feet as they would be there, up or down a slope it walks: section 13c)
-    const hit = d => this.heightAt(from.x + dx * d, from.y + dy * d) > zs + HEIGHTS.step;
+    const H = this._heights(from.x, from.y, from.x + dx * reach, from.y + dy * reach), hit = d => H(from.x + dx * d, from.y + dy * d) > zs + HEIGHTS.step;
     for (let d = .5; d <= reach; d += .5) {
-      if (this.slopes) { const x = from.x + dx * d, y = from.y + dy * d; zs = this._along(x, y, this.heightAt(x, y), zs); }
+      if (this.slopes) { const x = from.x + dx * d, y = from.y + dy * d; zs = this._along(x, y, H(x, y), zs); }
       if (!hit(d)) continue;
       let lo = d - .5, hi = d; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (hit(m)) hi = m; else lo = m; }   // the edge
       const ax = from.x + dx * lo, ay = from.y + dy * lo, ex = from.x + dx * hi, ey = from.y + dy * hi, c0x = Math.floor(ax / T), c0y = Math.floor(ay / T), c1x = Math.floor(ex / T), c1y = Math.floor(ey / T);
@@ -8871,9 +8873,9 @@ class TileMap {
   landing(from, dir, o = {}) {
     const min = o.min === undefined ? 35 : o.min, max = o.max === undefined ? 83 : o.max, rise = o.rise === undefined ? 11 : o.rise, drop = o.drop === undefined ? 18 : o.drop;
     const apex = o.apex === undefined ? 20 : o.apex, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir);
-    let gap = false, low = 1e9, zs = z;
+    let gap = false, low = 1e9, zs = z; const H = this._heights(from.x, from.y, from.x + dx * max, from.y + dy * max);
     for (let d = 1; d <= max; d++) {
-      const h = this.heightAt(from.x + dx * d, from.y + dy * d);
+      const h = H(from.x + dx * d, from.y + dy * d);
       if (!gap && this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) continue;   // (a slope it walks is no gap and no wall; zs: its feet as they would be there, section 13c)
       if (!gap) { if (h > zs + st) return null; if (h < zs - st) { gap = true; low = h; } continue; }
       low = Math.min(low, h);
@@ -8887,9 +8889,9 @@ class TileMap {
    *  and the ground a body of its radius lands on just past it: { x, y, z, fall } or null (no edge, or a wall first).
    *  AI that won't walk off roofs, hop-downs, fall warnings */
   drop(from, dir, o = {}) {
-    const reach = o.reach === undefined ? 12 : o.reach, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir);
+    const reach = o.reach === undefined ? 12 : o.reach, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir), H = this._heights(from.x, from.y, from.x + dx * reach, from.y + dy * reach);
     for (let d = 1, zs = z; d <= reach; d++) {
-      const h = this.heightAt(from.x + dx * d, from.y + dy * d);
+      const h = H(from.x + dx * d, from.y + dy * d);
       if (this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) continue;   // (down a slope it walks is no drop; zs: its feet as they would be there, section 13c)
       if (h > zs + st) return null;
       if (h < zs - st) { const x = from.x + dx * (d + r), y = from.y + dy * (d + r), g = this.groundAt(x, y, r, z, st); return { x, y, z: g, fall: z - g }; }
@@ -19146,11 +19148,15 @@ TileMap.prototype.groundAt = function (x, y, r = 0, z = 1e9, step = 2) {
   if (this.solids) for (const s of this.solids) if (s.top <= z + step && s.top > g && solidPush(s, x, y, Math.max(.01, r * .6))) g = s.top;
   return g;
 };
-TileMap.prototype.heightAt = function (x, y) {
-  let h = _heightAt.call(this, x, y);
-  // a raised solid counts only from what reaches it (a crate on a shelf is not a wall to a bullet under the shelf): passes until none adds
-  if (this.solids) for (let n = 0, up = true; up && n < 8; n++) { up = false; for (const s of this.solids) if (s.top > h && s.z <= h + HEIGHTS.step && solidPush(s, x, y, .01)) { h = s.top; up = true; } }
-  return h;
+// the height h of the tiles at a point, or of the highest of these solids that reaches it. A raised solid counts only from what reaches it (a crate on a shelf is not a wall to a bullet under the shelf): passes until none adds
+const topOf = (solids, h, x, y) => { for (let n = 0, up = true; up && n < 8; n++) { up = false; for (const s of solids) if (s.top > h && s.z <= h + HEIGHTS.step && solidPush(s, x, y, .01)) { h = s.top; up = true; } } return h; };
+const heightAt = TileMap.prototype.heightAt = function (x, y) { const h = _heightAt.call(this, x, y); return this.solids ? topOf(this.solids, h, x, y) : h; };
+// (a look for a wall or a ledge asks for the height at forty points of a line a few units long, and a figure at the run looks a dozen times a step: the solids that can't be on the line, by solidPush's own first question,
+// are left out once for all of them, the rest asked in their order. A map with a heightAt of its own is asked that)
+TileMap.prototype._heights = function (x0, y0, x1, y1) {
+  if (this.heightAt !== heightAt) return (x, y) => this.heightAt(x, y); const L = this.solids, ax = Math.min(x0, x1), bx = Math.max(x0, x1), ay = Math.min(y0, y1), by = Math.max(y0, y1), near = [];
+  if (L) for (const s of L) { const far = s.hx + s.hy + .02; if (s.x + far >= ax && s.x - far <= bx && s.y + far >= ay && s.y - far <= by) near.push(s); }
+  return near.length ? (x, y) => topOf(near, _heightAt.call(this, x, y), x, y) : (x, y) => _heightAt.call(this, x, y);
 };
 
 /* =============================================================================
