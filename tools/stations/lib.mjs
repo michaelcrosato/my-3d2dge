@@ -4,7 +4,7 @@
 //   import { station, check, every, done } from './lib.mjs';
 //   const S = station('hearth');
 //   await S.stands();                                          // its address: he stands at its reset point, its sign and its how-to there, all of it words
-//   const W = await S.walkUps({ to: F => F.PG.ground('cottage').hearth, from: ['s', 'se', 'sw'], prompt: 'light_fire' },
+//   const W = await S.walkUps({ from: ['s', 'se', 'sw'], prompt: 'light_fire' },
 //     F => ({ lit: F.until(() => F.PG.ground('cottage').hearth.on, 3) }));     // from three sides at three sizes, the use key on the first frame the prompt shows
 //   every(W, w => w.lit > 0, 'pressed as the prompt shows, he lights it');
 //   done();                                                    // the last line: what went wrong in the pages counts too
@@ -17,8 +17,8 @@
 //   visits(list)          several side by side: [[o, fn, arg], ...] -> what each gave
 //   stands(heroes)        at its address he is at its reset point, at rest, facing it, its own sign the nearest, its how-to lines whole: checked for each hero (all three)
 //   walkUps(o, fn)        (the yard's) he is put so far from a thing on each side and walks at it until its prompt shows; on that frame the stick is let go and the key pressed, and fn(F, w)
-//                         goes on from there. o: to: F => the thing or its point; from: sides of it by the compass (['n', 'e', 's', 'w']; a wall's thing has fewer) or
-//                         degrees; prompt: the id, or several; press ('interact'; null: none); sizes ([1, .5, 2]); far (44; nearer where that is no floor); held (0: seconds he
+//                         goes on from there. o: prompt: the id, or several; from: sides of it by the compass (['n', 'e', 's', 'w']; a wall's thing has fewer) or degrees;
+//                         to: F => the thing or its point (without it the one straight ahead of the reset point that the prompt is for); press ('interact'; null: none); sizes ([1, .5, 2]); far (44; nearer where that is no floor); held (0: seconds he
 //                         still pushes after the press); heroes (['wanderer']), views (['iso']), secs (4: to get there). -> a row a walk: { hero, view, size, from,
 //                         prompt: seconds until it showed, -1 for never, gap: how far off he was, ...what fn gave }; a side with no floor to come from is an error:
 //                         name another
@@ -36,7 +36,7 @@ let fails = 0, told = [], browser = null;
 const say = v => v === undefined ? '' : ': ' + (typeof v === 'string' ? v : JSON.stringify(v, (k, x) => typeof x === 'number' ? +x.toFixed(3) : x));
 export function check(ok, what, detail) { if (!ok) fails++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : say(detail)}`); return !!ok; }
 export function every(rows, test, what) { const bad = rows.filter(r => !test(r)); return check(rows.length > 0 && !bad.length, `${what} (${rows.length - bad.length} of ${rows.length})`, bad.length ? bad.slice(0, 4) : 'no row to look at'); }
-export const note = text => console.log('       ' + text), secs = v => v < 0 ? 'never' : v.toFixed(2) + ' s';
+export const note = text => console.log('       ' + text), secs = v => v >= 0 ? v.toFixed(2) + ' s' : 'never';
 /** the file's end: what the pages reported (an error, a warning, a line that is none) fails it. The runner takes the exit for the file's turn */
 export function done() { if (told.length) check(false, 'nothing went wrong in the pages', [...new Set(told)].slice(0, 6).join(' | ')); const n = fails; fails = 0; told = []; process.exit(n ? 1 : 0); }
 /** the runner's: the browser every file shares, shut */
@@ -62,18 +62,22 @@ export function station(id, { side = false } = {}) {
     return R;
   }
   /** up to a thing from each side, at each size, the key on the first frame its prompt shows */
-  async function walkUps({ to, from = ['n', 'e', 's', 'w'], prompt, press = 'interact', sizes = [1, .5, 2], far = 44, held = 0, heroes = ['wanderer'], views = ['iso'], secs = 4 }, fn = null) {
+  async function walkUps({ to = null, from = ['n', 'e', 's', 'w'], prompt, press = 'interact', sizes = [1, .5, 2], far = 44, held = 0, heroes = ['wanderer'], views = ['iso'], secs = 4 }, fn = null) {
     const rows = await visits(heroes.flatMap(hero => views.flatMap(view => sizes.map(size => [{ hero, size, view }, (F, o) => {
-      const ANGLE = { e: 0, se: 45, s: 90, sw: 135, w: 180, nw: 225, n: 270, ne: 315 }, thing = (0, eval)('(' + o.to + ')'), then = o.fn && (0, eval)('(' + o.fn + ')'), out = [], point = () => { const p = thing(F); return Array.isArray(p) ? p : [p.x, p.y]; };
+      const ANGLE = { e: 0, se: 45, s: 90, sw: 135, w: 180, nw: 225, n: 270, ne: 315 }, then = o.fn && (0, eval)('(' + o.fn + ')'), shows = () => o.prompt.includes(F.prompt), out = []; let thing = o.to && (0, eval)('(' + o.to + ')');
+      if (!thing) {   // (none said: the one the prompt is for when he walks straight ahead from the reset point, which faces it)
+        const f = F.spot(o.id).tick(6).h.facing; F.go(Math.cos(f), Math.sin(f)); const met = F.until(shows, 3); F.go(); const T = F.PG.inYard.use && F.PG.inYard.use.thing; if (met < 0 || !T || T.x === undefined) throw new Error(`straight ahead of its reset point ${met < 0 ? `"${o.prompt.join('", "')}" never shows (${F.prompt || 'nothing'} does)` : 'the prompt is for no one thing'}: say where it is, to: F => the thing or its point`); thing = () => T;
+      }
+      const point = () => { const p = thing(F); return Array.isArray(p) ? p : [p.x, p.y]; };
       for (const from of o.from) {
         F.spot(o.id).tick(6); const a = (typeof from === 'number' ? from : ANGLE[from]) * Math.PI / 180, p = point(); if (Number.isNaN(a)) throw new Error(`from "${from}": n, ne, e, se, s, sw, w, nw or degrees`);
         let far = o.far; while (far > 16 && !F.free(p[0] + Math.cos(a) * far, p[1] + Math.sin(a) * far)) far -= 2; if (far <= 16) throw new Error(`from ${from} there is no floor to come from (${p.map(Math.round)})`);
-        F.put(p[0] + Math.cos(a) * far, p[1] + Math.sin(a) * far, a + Math.PI).tick(10); const w = { hero: o.hero, view: o.view, size: o.size, from }, shows = () => o.prompt.includes(F.prompt); if (shows()) throw new Error(`from ${from} its prompt shows already where he is put, ${far} off: far: more`);
+        F.put(p[0] + Math.cos(a) * far, p[1] + Math.sin(a) * far, a + Math.PI).tick(10); const w = { hero: o.hero, view: o.view, size: o.size, from }; if (shows()) throw new Error(`from ${from} its prompt shows already where he is put, ${far} off: far: more`);
         F.fresh(); w.prompt = F.walk(point, shows, o.secs, !!o.held); { const q = point(); w.gap = Math.hypot(q[0] - F.h.x, q[1] - F.h.y); }
         if (w.prompt >= 0 && o.press) F.press(o.press); if (o.held) { F.tick(Math.round(o.held * 60)); F.go(); } if (then && w.prompt >= 0) Object.assign(w, then(F, w)); F.go(); out.push(w);
       }
       return out;
-    }, { id, hero, view, size, to: String(to), fn: fn ? String(fn) : null, from, prompt: [].concat(prompt), press, far, held, secs }]))));
+    }, { id, hero, view, size, to: to && String(to), fn: fn ? String(fn) : null, from, prompt: [].concat(prompt), press, far, held, secs }]))));
     return rows.flatMap(r => r || []);
   }
   return { id, visit, visits, stands, walkUps };

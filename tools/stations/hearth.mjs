@@ -11,7 +11,7 @@ const S = station('hearth');
 console.log('1. its address'); await S.stands();
 
 console.log('2. walked up to, and pressed on the frame its prompt shows');
-const W = await S.walkUps({ to: F => F.PG.ground('cottage').hearth, from: ['s', 'se', 'sw'], prompt: 'light_fire' }, (F, w) => {
+const W = await S.walkUps({ from: ['s', 'se', 'sw'], prompt: 'light_fire' }, F => {
   const H = F.PG.ground('cottage').hearth, logs = [H.x, H.y, 4]; let hand = 99; const off = F.watch(() => { hand = Math.min(hand, F.near(logs)); });
   const lit = F.until(() => H.on, 2); off(); const up = F.until(() => !F.act, 2); F.tick(4);
   const then = F.walk(H, () => F.prompt === 'out_fire', 2); F.press('interact'); return { lit, hand, up, then, out: F.until(() => !H.on, 2), last: F.until(() => !F.act, 2) };   // (at double size he lit it from further off than he reaches when he stands again: a step nearer)

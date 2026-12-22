@@ -125,7 +125,7 @@ function hand() {
     px(p, b) { const s = g.screen, v = g.view, P = (x, y, z) => { const q = v.p(x, side() ? 0 : y, z); return [q[0] - s.ix + 1, q[1] - s.iy + 1]; }; if (!b) { p = pt(p); return P(p[0], p[1], p[2] || 0); } const R = rigOf(b), at = P(b.x, b.y, b.z || 0), q = E.charView(v).p(p[0] - R.x, p[1] - R.y, p[2] - (R.z || 0)); return [at[0] + q[0], at[1] + q[1]]; },
     // ---- words
     get said() { return yard() ? PG.said : ''; }, get prompt() { if (yard()) return PG.prompt; const p = X.party.promptOf(ED.hero); return p ? String(p.text || p) : null; }, fresh() { F.words = []; was = F.said; return F; },
-    line: (id, v) => E.lang.upper(E.t('playground.' + id, v)), noLines: () => [...(window.__noLine || [])],
+    line: (id, v) => E.lang.upper(E.t('playground.' + id, v)),
     // ---- pictures
     /** the top left corner, on the frame drawn last, of a picture of him w by h (his feet nearly three quarters down it: over them there is room for Codex, and for arms thrown up), or of one with the point at in its middle */
     corner({ w = 120, h = 100, at = null } = {}) { const H = F.h, p = F.px(at || [H.x, H.y, H.z || 0]); return [Math.round(p[0] - w / 2), Math.round(p[1] - (at ? .5 : .72) * h)]; },
