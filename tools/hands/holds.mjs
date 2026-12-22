@@ -15,7 +15,7 @@ const blow = (o = {}) => { h.inv = 0; X.dealDamage(h, Object.assign({ src: { x: 
 // ---------- begun, let go, done ----------
 let u = wheel(); await back(); down(); let bare = 0; await G.step(60, () => { if (!X.UI.promptVerb) bare++; }); const half = [h.act && h.act.on === u, +u.k.toFixed(2), u.who === h, h.rigState.pose]; await let_(); const off = [!h.act, u.k, u.at, log.join(), said()];
 check(half[0] && near(half[1], .5, .03) && half[2] && half[3] === 'kneel' && !bare, 'he is at it while the button is down, kneeling, and how far he has come stands on it; the prompt with its word stands all the while', [half, bare]);
-check(off[0] && off[1] === 0 && off[2] === 0 && off[3] === 'stop' && off[4] === 'hold begin stop', 'let go it is over, and what he had is lost', off);
+check(off[0] && off[1] === 0 && off[2] === 0 && off[3] === 'stop' && off[4] === 'begin hold stop', 'let go it is over, and what he had is lost', off);
 await back(); down(); const took = await G.until(() => log.includes('done'), 200); await G.step(100);
 check(near(took * S, 1, .03) && log.filter(v => v === 'done').length === 1 && !h.act, 'held whole it is done, once; the key still down begins nothing anew', [took * S, log]); await let_(); down(); await G.step(10); check(!!(h.act && h.act.on === u), 'a new press does');
 await back(); u.dead = true; await G.step(1); I._d.interact = true; await G.step(5); u = wheel(); await G.step(30); check(!h.act && /Turn/.test(says(h)), 'a key that was down before its prompt came begins nothing', [h.act && h.act.name, says(h)]);

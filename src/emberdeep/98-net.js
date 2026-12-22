@@ -1109,6 +1109,6 @@ const NET_ALONE = {
   MKA_soul: true,    // the wisp a monster lost to a pit pays a hero with: a light, for the one it heals
   onDie: true        // what an affix adds to a fallen elite: the nova or the blast itself is a maker's
 };
-Object.assign(NET_ALONE, HND_FILED.alone);
+Object.assign(NET_ALONE, HND_FILED.alone); HND.shut = true;
 const netTools = { X: NET_X, W: NET, THING: NET_THING, MECH: NET_MECH, MAKERS: NET_MAKERS, ALLY: NET_ALLY, DID: NET_DID, use: netUseRef, useOf: netUseOf, print: netPrint, hash: netHash, replays: netReplays, purity: netPurity, census: netCensus, own: netOwn, hero: netHero, finish: netFinish, sayCast: netSayCast, fair: netKitFair, lend: NET_LEND,
   get epoch() { return NET.epoch; }, get stats() { return NET.stats; }, get now() { return NET.now; }, get what() { return ED.net; }, get log() { return NET_X.log; } };

@@ -94,8 +94,9 @@
  * ============================================================================= */
 REG.placers = {}; REG.shows = {};   // (this part's registries: def('placers', ...), def('shows', ...))
 /** placing: a depth is being built (its placers run); told: the host's word is being written into this copy (98-net.js); why: what the last change
- *  of floor was refused for; keep: a test asks each placer's doing to be noted (L.HND.log) */
-const HND = { placing: 0, told: 0, why: null, keep: false };
+ *  of floor was refused for; keep: a test asks each placer's doing to be noted (L.HND.log); shut: 98-net.js
+ *  has taken up what the parts filed */
+const HND = { placing: 0, told: 0, why: null, keep: false, shut: false };
 /** how near a use is offered from; how much further off he may be while he is at it; how much nearer another must be to take its place; within what a foe that
  *  knows of him makes it a fight; the beat after a foe has slipped away; how long the shortest hold shows; how long the word on holding stays; how
  *  long before the end another device's letting go still counts */
@@ -222,10 +223,10 @@ function HND_say(h, text, verb, fn) {
 }
 /** h begins use u: the press is its own from here until he lets go. False: nothing began (98-net.js has the host hear of it) */
 function HND_begin(h, u) {
-  const o = typeof u.hold === 'function' ? u.hold(h, u) : u.hold, press = () => asWorld(() => u.press(h, u), u), was = h.act; let ok = true; h.HND_key = u; if (!u.raise) MOV.applied = true;
-  if (o && u.press) tapOrHold(h, { beat: Object.assign({ face: HND_way(h, u) }, u.beat), say: HND_line(h, u), tap: press, hold: () => holdUse(h, u, o) });
-  else if (o) holdUse(h, u, o); else ok = press() !== false;
-  h.HND_did = h.act !== was ? h.act : null; if (ok) BUS.emit('use', { h, u, what: 'begin' }); return ok;
+  const o = typeof u.hold === 'function' ? u.hold(h, u) : u.hold, press = () => asWorld(() => u.press(h, u), u), was = h.act, tell = () => BUS.emit('use', { h, u, what: 'begin' }); h.HND_key = u; if (!u.raise) MOV.applied = true;
+  if (!o) { if (press() === false) return false; tell(); }
+  else { tell(); if (u.press) tapOrHold(h, { beat: Object.assign({ face: HND_way(h, u) }, u.beat), say: HND_line(h, u), tap: press, hold: () => holdUse(h, u, o) }); else holdUse(h, u, o); }
+  h.HND_did = h.act !== was ? h.act : null; return true;
 }
 const HND_way = (h, u) => { const [x, y] = useSpot(u); return Math.hypot(x - h.x, y - h.y) > 1 ? Math.atan2(y - h.y, x - h.x) : h.facing; };
 
@@ -247,7 +248,7 @@ function holdUse(h, u, o = {}) {
     },
     end() {
       if (bare) MOV_sheathe(h, this, false);
-      if (this.over) return; if (this.t < .35 * secs && !useDown(h)) h.HND_early = game.time;   // (let go at once: the prompt says that it is held)
+      if (this.over) return; if (this.t < Math.min(.5, .35 * secs) && !useDown(h)) h.HND_early = game.time;   // (let go at once: the prompt says that it is held)
       this.over = true; if (o.keep) u.NET_own = game.time + .5; tell('stop'); call(o.stop);
     } }, o.act));
   if (bare) MOV_sheathe(h, act, true);
@@ -327,10 +328,11 @@ function HND_bare(L0, put) {
 /* ---------- 5. filed for a shared world ---------- */
 const HND_FILED = { things: {}, mechs: {}, makers: {}, draws: {}, allies: {}, alone: {}, did: {} };
 function netFile(o) {
+  if (HND.shut) throw new Error('EMBERDEEP: netFile is called as a part loads (98-net.js has folded in what was filed)');
   for (const k of Object.keys(o)) {
     const F = HND_FILED[k]; if (!F) throw new Error('EMBERDEEP: netFile knows no "' + k + '" (' + Object.keys(HND_FILED).join(', ') + ')');
     for (const id of Object.keys(o[k])) { if (Object.hasOwn(F, id)) E.warn('ed:file:' + k + id, 'EMBERDEEP: ' + k + ' "' + id + '" is filed twice for a shared world (the last one wins)'); F[id] = o[k][id]; }
   }
 }
 /** the tests' and tools' handle (window.__ed.hands, 99-start.js) */
-const HND_tools = { HND, K: HND_K, def, addUse, addThing: (L0, t) => addThing(L0, t), useOf, useDown, useGap, useCan, inFight, begin: HND_begin, holdUse, tapOrHold, mayPlace, changeFloor, tryFloor, file: netFile, filed: HND_FILED, uses: () => (ED.L && ED.L.HND ? ED.L.HND.uses : []), log: () => (ED.L && ED.L.HND && ED.L.HND.log) || [] };
+const HND_tools = { HND, K: HND_K, def, addUse, addThing: (L0, t) => addThing(L0, t), useOf, useDown, useGap, useCan, inFight, begin: HND_begin, holdUse, tapOrHold, mayPlace, changeFloor, tryFloor, filed: HND_FILED, uses: () => (ED.L && ED.L.HND ? ED.L.HND.uses : []), log: () => (ED.L && ED.L.HND && ED.L.HND.log) || [] };
