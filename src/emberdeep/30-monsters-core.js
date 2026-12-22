@@ -44,8 +44,8 @@ function measureAttacks(arch) {
   }
 }
 
-/** one more kind measured, thirty a second of the title and of play from their second second on, until all have been: so none is
- *  left for its first spawn in the middle of a fight, and the game's start waits for none */
+/** one more kind measured, thirty a second once the game (its title or play) has run for one, until all have been: so none is left
+ *  for its first spawn in the middle of a fight, and the game's start waits for none */
 let TO_MEASURE = null, MEASURE_AT = 1;
 function measureNext() {
   if (game.time < MEASURE_AT) return; if (!TO_MEASURE) TO_MEASURE = Object.values(REG.archetypes);

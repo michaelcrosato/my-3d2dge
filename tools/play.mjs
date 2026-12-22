@@ -91,7 +91,7 @@ export function prepare(html, ids, self = '') {
   const home = self === 'emberdeep', code = /^\s*\/\* ---- inlined from /;   // (the home's scripts: tools/build.mjs heads each so)
   return scripts(link, (a, b, c) => a === '<script type="module">' ? '<script type="text/x-play-module">' + b + c
     : home && a === '<script type="application/json" id="game-lines">' ? a + playLines(b) + c
-    : a === '<script>' && CLIENT.test(b) ? '' : home && a === '<script>' && code.test(b) ? a + '\n' + slim(b.trim().replaceAll('<\\/script', '</script'), 3, true).replaceAll('</script', '<\\/script') + '\n' + c : a + b + c);
+    : a === '<script>' && CLIENT.test(b) ? '' : home && a === '<script>' && code.test(b) ? a + '\n' + slim(b.trim(), 3, true).replaceAll('</script', '<\\/script') + '\n' + c : a + b + c);
 }
 
 /** the bootstrap, in the play file's head. On ?play=<id>, that page over the root. At the root, the home @play-boot
