@@ -2836,13 +2836,15 @@ E.Particles = Particles;
 const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
 /** a prop's options: r.prop's, then those some props take (section 21c) */
 const PROP = ['size', 'color', 'flip', 'light', 'anchor', 'halo', 'haloR', 'haloColor', 'cone', 'lightColor', 'lightRadius', 'lightIntensity', 'shadow', 'bias', 'hides', 'footprint', 'color2', 'colors', 'open', 'broken', 'variant', 'emblem', 'flame', 'flameOut', 'berries', 'blossom'];
+/* in order of depth: a queue by k, a figure's parts by d (by comparing, not by the difference: a fraction handed to a sort is a thing to clear away, ten thousand a frame) */
+const _byK = (a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0, _byD = (a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0;
 /* a circle of radius 1 in n equal steps, x and y of each in turn, kept: a crowd has thirty rings of a hundred steps on the ground every frame */
 const _rounds = new Map(), _round = n => { let O = _rounds.get(n); if (!O) { O = new Float64Array(2 * Math.max(0, Math.ceil(n))); for (let i = 0; i < n; i++) { const a = i / n * TAU; O[2 * i] = Math.cos(a); O[2 * i + 1] = Math.sin(a); } if (_rounds.size > 400) _rounds.clear(); _rounds.set(n, O); } return O; };
 class Renderer {
   /** the r handed to draw(r), made by the game */
   constructor(game) {
     /** game: its game; items: this frame's queue (sorted by depth when the frame ends) */
-    this.game = game; this._items = []; this._decals = []; this._overlays = []; this._slabs = new Map();   // (_slabs: the long solids drawn in slabs this frame, each with its slabs: r.shape)
+    this.game = game; this._items = []; this._pool = []; this._used = 0; this._decals = []; this._overlays = []; this._slabs = new Map();   // (_slabs: the long solids drawn in slabs this frame, each with its slabs: r.shape)
     this._surfaces(game.screen.memory);
     const ck = mkCanvas(2, 2), cg = ck.getContext('2d'); cg.fillStyle = '#000'; cg.fillRect(0, 0, 1, 1); cg.fillRect(1, 1, 1, 1);
     /** checker: a 2 x 2 checkerboard canvas (a pattern for x-ray and dithered fills) */
@@ -2909,7 +2911,7 @@ class Renderer {
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
     if (vp) { const g = this.ctx; g.save(); g.beginPath(); g.rect(vp.x, vp.y, vp.w, vp.h); g.clip(); }   // (a viewport: the scene drawn inside it, the floor too)
     /** ix, iy: the camera's whole-pixel offset this frame (a world point is at r.w(x, y, z) on the buffer) */
-    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; this._slabs.clear(); (this._emis || (this._emis = [])).length = 0;
+    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; if (this._pool.length > this._used) this._pool.length = this._used; this._used = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; this._slabs.clear(); (this._emis || (this._emis = [])).length = 0;
     const st = this.game.stats; st.actors = 0; st.culled = 0;
     if (this._xCv.width !== this.bw || this._xCv.height !== this.bh) { this._xCv.width = this._xoCv.width = this._oCv.width = this._eCv.width = this._sCv.width = this.bw; this._xCv.height = this._xoCv.height = this._oCv.height = this._eCv.height = this._sCv.height = this.bh; }
     this._xrayUsed = false; this._xrayOl = false; this._emOn = false;
@@ -2930,7 +2932,9 @@ class Renderer {
    *  z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid) */
   queue(x, y, z, fn, o) {
     const bias = o && o.bias || 0, map = o && o.occluder ? null : this._map;   // (map: what stands on a wall block of it, or on a solid shape, sorts after that, by how the whole frame is drawn: _flush)
-    const it = { k: this.game.view.order(x, y, z) + bias, fn, map, bias, footprint: o && o.footprint, slab: o && o.slab, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)) };
+    let it = this._pool[this._used++]; if (it === undefined) this._pool.push(it = { k: .5, fn, map, bias: .5, footprint: undefined, slab: undefined, occ: undefined, hides: undefined, top: undefined, box: undefined, actor: undefined, xray: undefined, x: .5, y: .5, z: .5, info: undefined, noInfo: undefined, em: false, solid: false });   // (last frame's, filled in anew: a thousand made every frame are much to clear away)
+    it.k = this.game.view.order(x, y, z) + bias; it.fn = fn; it.map = map; it.bias = bias; it.x = x; it.y = y; it.z = z; it.em = !!(o && o.emissive); it.solid = !!(o && (o.solid || o.occluder));
+    it.footprint = o && o.footprint; it.slab = o && o.slab; it.occ = o && o.occluder; it.hides = o && o.hides; it.top = o && o.top; it.box = o && o.box; it.actor = o && o.actor; it.xray = o && o.xray; it.info = o && o.info; it.noInfo = o && o.noInfo;
     this._items.push(it);
     if (it.em) this._emis.push(it);   // glowing things: canvas lighting leaves them out of the darkness (see flush)
   }
@@ -3348,7 +3352,7 @@ class Renderer {
     const g = this.ctx, items = this._items; if (this._mem) { g._back(); for (const G of [this._xG, this._xoG, this._oG, this._eG, this._sG]) G._back(); }   // (section 4b)
     this.game.stats.items = items.length;
     const F = { slabs: this._slabs, at: new Map(), low: new Map() }; for (const it of items) if (it.map) it.k = it.map._lift(this.game.view, it.x, it.y, it.z, it.k, it, F);   // (now that everything is queued: what stands on a solid goes by how that is drawn this frame, whichever of them came first)
-    items.sort((a, b) => a.k - b.k);
+    items.sort(_byK);
     const pb = this._xrPrev; if (pb) { this._xG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xoG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xrPrev = null; }   // (the x-ray layers only ever hold the silhouettes' box)
     this._oG.clearRect(0, 0, this.bw, this.bh); this._oG._c = null;
     let xr = false, xa = false, xRe = 0, xz = Infinity;   // an x-ray actor has been drawn (walls and hiding things after it cover it); one asked for bodies too
@@ -3450,7 +3454,7 @@ class Renderer {
         if (this._mem) g._back(); if (!g.canvas.standIn) game.lights.render(this);   // (a stand-in screen, headless: no pixels to light)
         if (this._emis.length && this._mem && !g._out && !this._eG._back()._out) {   // in memory: the lit picture kept aside, and put back where the mask is
           const d = g._pix, m = this._eG._pix; let lit = this._litPx; if (this._emOn) { if (!lit || lit.length !== d.length) lit = this._litPx = new Int32Array(d.length); lit.set(d); }
-          this._emis.sort((a, b) => a.k - b.k); if (!this._emOn) for (const it of this._emis) it.fn(g);
+          this._emis.sort(_byK); if (!this._emOn) for (const it of this._emis) it.fn(g);
           else {   // walls and bodies in front of a glow keep their lit pixels: where a glow has been drawn again (noted by squares of 32), and the mask is
             const W = g._w, B = [0, 0, 0, 0], n = (W >> 5) + 1, C = this._lit32 && this._lit32.length === n * ((g._h >> 5) + 1) ? this._lit32.fill(0) : (this._lit32 = new Uint8Array(n * ((g._h >> 5) + 1)));
             for (const it of this._emis) { B[0] = W; B[1] = g._h; B[2] = B[3] = 0; g._bb = B; it.fn(g); for (let y = B[1] >> 5; y << 5 < B[3]; y++) for (let x = B[0] >> 5; x << 5 < B[2]; x++) C[y * n + x] = 1; } g._bb = null;
@@ -3460,7 +3464,7 @@ class Renderer {
         } else if (this._emis.length) {
           const sG = this._sG, cv = g.canvas; if (g instanceof Mem2D) { g.flush(); this._eCv._mem && this._eCv._mem.flush(); }
           if (this._emOn) { sG.globalCompositeOperation = 'source-over'; sG.globalAlpha = 1; sG.clearRect(0, 0, this.bw, this.bh); sG.drawImage(cv, 0, 0); sG.globalCompositeOperation = 'destination-in'; sG.drawImage(this._eCv, 0, 0); sG.globalCompositeOperation = 'source-over'; }
-          this._emis.sort((a, b) => a.k - b.k); for (const it of this._emis) it.fn(g);
+          this._emis.sort(_byK); for (const it of this._emis) it.fn(g);
           if (this._emOn) g.drawImage(this._sCv, 0, 0);   // walls and bodies in front of a glow keep their lit pixels
         }
       }
@@ -5998,7 +6002,7 @@ class Humanoid {
     // ---- the weapon (E.Humanoid.weapons), and the game's own drawing under and over the body ----
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('hd', g, Q, Sp, u, ops, cap)); }
     if (o.draw) this._drawHooks(g, Q, ops);
-    ops.sort((a, b) => a.d - b.d);
+    ops.sort(_byD);
     if ((this._deep === this.t || (this._afl && this._swimW > .5)) && (this._afl || this.z < 0) && HOOKS.afloat) HOOKS.afloat(this, g, ops, S, view);   // (afloat, on its way in or under: drawn in the water, section 17i)
     else if (wd > 0) this._drawWade(g, ops, wet, view);
     else for (const op of ops) op.f();
@@ -6084,7 +6088,7 @@ class Humanoid {
     }
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('classic', g, Q, Sp, sc, ops, null)); }   // (E.Humanoid.weapons)
     if (o.draw) this._drawHooks(g, Q, ops);
-    ops.sort((a, b) => a.d - b.d);
+    ops.sort(_byD);
     for (const op of ops) op.f();
   }
   _hat(g, Sp, J, r, H) {

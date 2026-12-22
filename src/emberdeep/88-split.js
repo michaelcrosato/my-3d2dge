@@ -111,14 +111,6 @@ function SPL_late(r, fn) { if (r.viewport) SPL.late.push(fn); else r.overlay(fn)
     queue.call(this, x, y, z, fn, o);
   };
 }
-/** the canvas's light is worked out for the view's own part of the picture (the engine works out the whole of it, once a view) */
-{ const all = L.render;
-  L.render = function (r) {
-    const v = r.viewport; if (!v) return all.call(this, r);
-    const V = game.viewports, g = r.ctx, part = Object.create(r, { bw: { value: Math.max(...V.map(q => q.w)) }, bh: { value: Math.max(...V.map(q => q.h)) }, ix: { value: r.ix + v.x }, iy: { value: r.iy + v.y } });   // (one size for every view: its buffers are kept)
-    g.save(); g.translate(v.x, v.y); try { all.call(this, part); } finally { g.restore(); }
-  };
-}
 /** a view's draw begins (worldDraw): the frame's randomness is its own from the first view on, and the view shakes */
 function SPL_begin(r) {
   const v = r.viewport, q = SPL.quake[v.i], t = game.real;
