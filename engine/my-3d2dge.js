@@ -6678,7 +6678,7 @@ Humanoid.prototype._offsets = function (S) {
  *      on         { beat: A => ..., end: A => ... }: called once as that beat begins, and once when it is over, however it ended
  *                 (A.finished: it ran to its end). The play's own on is called beside it
  *      word       it answers the state's word of its own name: true (the word's value names a beat, or, anything else that is
- *                 true, runs it from its start), or v => how far through the whole it is, 0..1, or { all, beat, u, side }, for
+ *                 true, runs it from its start), or v => how far through the whole it is, 0..1, or { all, beat, u, side, out }, for
  *                 a word that counts or names a side (stumble: v => v; headHit, dying away from 1: v => 1 - v; slipHand: v => ({ side: v })).
  *                 It is given the whole state too, the figure and the step's seconds, (v, s, rig, dt) =>, for a word that goes by a clock of its own (section 25's lie); null says not now; {} runs it from its start. A blow, an aim or a load does not put
  *                 a word aside: an entry that gives way to them says null itself
@@ -6935,9 +6935,9 @@ Object.assign(Humanoid.prototype, {
       if (i >= l) { if (e.loop && i < 1e5) i %= l; else { i = l - 1; k = 1; } } if (back) { i = l - 1 - i; k = 1 - k; } name(key, e, n, B[i][0], k, side, true);
     }
     for (const k in s) { const w = s[k] ? ACTIONS[k] : null; if (w && w.word && w.pose && entryOk(k, w)) {
-      let v = s[k], u, side = w.side < 0 ? -1 : 1;
-      if (typeof w.word === 'function') { const r = w.word(v, s, this, dt); if (r === null) continue; const q = typeof r === 'object' ? r : { all: r }; if (q.side) side = q.side < 0 ? -1 : 1; u = q.u; v = q.beat || (q.all === undefined ? true : +q.all || 0); } else if (typeof v !== 'string') v = true;
-      name('word ' + k, w, k, v, u, side, false);
+      let v = s[k], u, out, side = w.side < 0 ? -1 : 1;
+      if (typeof w.word === 'function') { const r = w.word(v, s, this, dt); if (r === null) continue; const q = typeof r === 'object' ? r : { all: r }; if (q.side) side = q.side < 0 ? -1 : 1; u = q.u; out = q.out; v = q.beat || (q.all === undefined ? true : +q.all || 0); } else if (typeof v !== 'string') v = true;
+      name('word ' + k, w, k, v, u, side, false); if (out !== undefined) S[S.length - 1].out = out;
     } }
     for (const N of S.slice()) if (N.e.instead && S.includes(N)) for (const k of N.e.instead) { const i = S.findIndex(M => M !== N && M.name === k && M.key.startsWith('word ')); if (i >= 0) S.splice(i, 1); }   // (a word another stands in for has no pose of its own to show)
     // by rank, the body's before a word's, each where no higher one moves a joint of its own
@@ -6966,7 +6966,7 @@ Object.assign(Humanoid.prototype, {
       for (const f of F.slice()) if (!n.keys || (f.keys && f.keys.every(k => n.keys.includes(k)))) F.splice(F.indexOf(f), 1);   // (it holds all that was seen of those whose joints it covers)
       F.push(Object.assign({}, was, { keys: n.keys, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out }));
     }
-    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.keys : F.flatMap(f => f.keys).filter(k => !N.keys || N.keys.includes(k)) }) : null }); a.N = N; a.all = N.all;
+    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => f.out > 0 && meets(f.keys, N.keys)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.keys : F.flatMap(f => f.keys).filter(k => !N.keys || N.keys.includes(k)) }) : null }); a.N = N; a.all = N.all;
       if (a.over !== undefined && a.over !== !!N.over && was) { a.w = 0; a.slow = .18; a.from = Object.assign({}, was, { keys: N.keys }); }   // (what it lay over came or went, a seat sat on or left: it eases from where it was shown, at a seat's pace)
       a.over = !!N.over; }
     this._slK = 0; if (!L.length && !F.length) { this._slP = null; return null; }
@@ -17891,7 +17891,7 @@ ACTIONS.lie = { rank: 'hit', fade: 0, out: .25, beats: [['struck', .1], ['goes',
   word(v, s, rig, dt) { if (!LIES[v] || !(s.down > 0 || s.down === true)) return null; const T = fallClock(rig, s, dt, v).T; return T < .1 ? { beat: 'struck', u: T / .1 } : T < FLOOR ? { beat: 'goes', u: (T - .1) / (FLOOR - .1) } : T < .66 ? { beat: 'lands', u: (T - FLOOR) / .24 } : { beat: 'lies', u: Math.min(1, (T - .66) / .4) }; },
   pose(J, w, rig, A) { if (rig._slFl) falling(J, rig, rig._slFl); } };
 // a fall's picture, by its clock: the lie's, and the get-up's while that is not over (after something else was seen in between, a scramble, it goes on from there)
-const falling = (J, rig, M) => { const L = LIES[M.key]; if (M.B && rig.t - M.at > .11) M.B = M.keys = M.still = null; if (!M.B) { const was = !!rig._slP; M.B = lastSeen(rig, J); if (M.T > M.from + .06 && !M.set && (was || M.T < L.T)) M.from = M.T; } M.at = rig.t; still(M, M.T > L.T + .06, J, rig, L.cape, () => play(J, rig, later(M, L.keys, M.from), M.B, M.T, M.from > .3 ? {} : L.lag, L.cape && clamp((M.T - FLOOR) / .07, 0, 1))); face(rig, 'wince', M.T > .5); };
+const falling = (J, rig, M) => { const L = LIES[M.key]; if (M.B && rig.t - M.at > .11) M.B = M.keys = M.still = null; if (!M.B) { const was = !!rig._slP; M.B = lastSeen(rig, J); if (was && !M.set && M.T > M.from + .06) M.from = M.T; } M.at = rig.t; still(M, M.T > L.T + .06, J, rig, L.cape, () => play(J, rig, later(M, L.keys, M.from), M.B, M.T, M.from > .3 ? {} : L.lag, L.cape && clamp((M.T - FLOOR) / .07, 0, 1))); face(rig, 'wince', M.T > .5); };
 /* ---- and up again ---- */
 // from his back: the shoulders come up with the knees, a hand behind him; he sits on it; over onto a knee, that hand ahead of him on the floor; up over the other foot, a hand on its knee
 const U_CURL = { h: [-.13, 0, .17], t: [1, PI, .12], n: [.55, 0, 0], R: [.62, .1, -.3], L: [-.46, .5, .04, 1], r: [.42, .2, 0], l: [.66, .24, .03], kr: [.3, .3, 1], kl: [.3, .4, 1], b: [.7, .5, .4] };
@@ -17957,7 +17957,7 @@ const W_FLAT = { h: [-.2, 0, .97], t: [.06, PI, 0], n: [.12, .12, .1], R: [-.1, 
 const W_SLIDE = { h: [-.2, .01, .56], t: [.05, PI, .05], n: [.35, -.1, 0], R: [.02, .8, .5], L: [.02, .86, .36], r: [.32, .26, 0], l: [.22, .3, 0], kr: [1, .3, .8], kl: [1, .3, .8], b: [.1, .8, .5], d: 0 };
 const W_SEAT = { h: [-.2, .02, .17], t: [.06, .6, .1], n: [.8, .2, 0], R: [-.04, .56, .04, 1], L: [.02, .54, .04, 1], eR: [-.6, 1, -.2], eL: [-.6, 1, -.2], r: [.68, .26, .03], l: [.48, .34, 0], kr: [.3, .5, 1], kl: [.4, .8, 1], b: [.4, .9, .05], d: .5 };
 const W_BUMP = { ...W_SEAT, h: [-.2, .02, .2], t: [.12, PI, .05], n: [.1, .1, 0], R: [.2, .6, -.6], L: [.2, .6, -.6], r: [.66, .26, .16], l: [.52, .32, .12] };
-const DOWN_WALL = [[.05, W_FLAT, ease.outQuad], [.2, W_FLAT], [.38, W_SLIDE, ease.inQuad], [.54, W_BUMP, ease.linear], [.74, W_SEAT], [.8, W_SEAT]];
+const DOWN_WALL = [[.09, W_FLAT, ease.outQuad], [.2, W_FLAT], [.38, W_SLIDE, ease.inQuad], [.54, W_BUMP, ease.linear], [.74, W_SEAT], [.8, W_SEAT]];
 // struck down for good: the same way down, then once more the head comes up, a hand, and they drop
 const LAST = { back: { ...BACK, t: [1.28, PI, .04], n: [.75, .05, .15], L: [.6, .3, .2] }, face: { ...FACE, t: [1.3, 0, .1], n: [-.6, .05, .35], R: [.3, .34, .9] }, left: { ...SIDE, t: [1.34, -HALF, -.2], n: [.2, .4, .3], R: [.62, .1, -.3] } };
 const dying = k => ({ ...LIES[k], T: 1.06, floor: FLOOR, low: LOW, keys: [...LIES[k].keys, [.84, LAST[k]], [.9, LAST[k]], [1.06, LIES[k].rest, ease.inQuad]] });
@@ -17969,11 +17969,11 @@ const DEATHS = {
 };
 DEATHS.right = { ...DEATHS.left, keys: turnedKeys(DEATHS.left.keys), lag: LIES.right.lag }; for (const k in LIES) LIES[k].T = .72;
 /** dieBy: how one who dies (pose: 'die') goes down: 'back', 'face', 'left', 'right', 'knees', 'stiff', 'burnt', 'wall' (section 25) */
-ACTIONS.dieBy = { rank: 'hit', fade: 0, out: .25, beats: [['struck', .1], ['falls', .7], ['lands', .3], ['lies', .4]],
+ACTIONS.dieBy = { rank: 'hit', fade: 0, out: .28, beats: [['struck', .1], ['falls', .7], ['lands', .3], ['lies', .4]],
   word(v, s, rig, dt) {
     if (s.pose !== 'die' || !(DEATHS[v] || v === 'stiff')) return null; const D = DEATHS[v] || STIFF; let M = rig._slDi; if (!M || M.by !== v || !(rig.dieT > 0)) { const low = lowOf(rig, v === 'wall'), from = low > 2 || !D.low ? 0 : D.low[low] || 0; M = rig._slDi = { by: v, late: -from, from, lies: low > 2, fly: 0, B: null, keys: null, T: 0, side: Math.floor(rig.t * 977) & 1 ? 1 : -1 }; }
     const dz = Math.abs((+s.z || 0) - rig.z); M.fly = s.air || s.tumble || (dz > 1e-6 && dz < 20) ? 2 : Math.max(0, M.fly - 1); const at = (rig.dieT || 0) + dt - M.late, held = D.floor === FLOOR ? AIR : D.floor - .02; if (M.fly && at > held && M.T <= held + 1e-6) { M.late += at - held; M.T = held; } else M.T = at;   // (in the air it waits, just short of the floor)
-    const T = M.T, a = D.floor; return M.lies ? { beat: T < .24 ? 'struck' : 'lies', u: T < .24 ? T / .24 : Math.min(1, (T - .24) / .4) } : T < .1 ? { beat: 'struck', u: Math.max(0, T) / .1 } : T < a ? { beat: 'falls', u: (T - .1) / (a - .1) } : T < D.T ? { beat: 'lands', u: (T - a) / (D.T - a) } : { beat: 'lies', u: Math.min(1, (T - D.T) / .4) };
+    const T = M.T, a = D.floor, now = (beat, u) => ({ beat, u }); return M.lies ? T < .24 ? now('struck', T / .24) : now('lies', Math.min(1, (T - .24) / .4)) : T < .1 ? now('struck', Math.max(0, T) / .1) : T < a ? now('falls', (T - .1) / (a - .1)) : T < D.T ? now('lands', (T - a) / (D.T - a)) : now('lies', Math.min(1, (T - D.T) / .4));
   },
   pose(J, w, rig, A) {
     const M = rig._slDi; if (!M) return; if (!M.B) M.B = lastSeen(rig, J); if (M.lies) { const up = axes(M.B.q)[0][2] < -.5; still(M, M.T > .3, J, rig, up, () => play(J, rig, shudder(M), M.B, M.T, { n: .02, R: .04, L: .05, r: .03 }, up)); face(rig, 'wince', M.T > .1); return; }
@@ -18011,8 +18011,8 @@ const turnAll = (J, rig, q, C, D, T, J0, own) => {
   const over = m => matOf(qMul(q, m ? ofMat(m) : UP)); rig.mocapTilt = { body: over(T && T.body), head: over(T && T.head) }; rig.downW = 0; drape(rig, J0, qMul(q, own), 0);
 };
 /** tumble: thrown through the air he turns over, 0 to 1 through the flight; below 0 once more round (section 25) */
-ACTIONS.tumble = { rank: 'hit', fade: 0, out: .07, instead: ['hurt', 'lie'], beats: [['thrown', .3], ['over', .5], ['falls', .2]],
-  word: v => ({ all: Math.min(1, Math.max(1e-4, Math.abs(+v || 0))), side: v < 0 ? -1 : 1 }),
+ACTIONS.tumble = { rank: 'hit', fade: 0, out: .18, instead: ['hurt', 'lie'], beats: [['thrown', .3], ['over', .5], ['falls', .2]],
+  word: (v, s, rig) => ({ all: Math.min(1, Math.max(1e-4, Math.abs(+v || 0))), side: v < 0 ? -1 : 1, out: (s.frame !== undefined ? s.frame : rig.o.frame !== undefined ? rig.o.frame : E.style.frame) ? 0 : undefined }),   // (cut short, his head down, he is not faded upright through himself: with the frame's switch on its carry, 11d, turns him)
   pose(J, w, rig, A) {
     const u = A.all, o = rig.o, J0 = { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR }, lie = LONG[A.s.lie] === undefined ? 'back' : A.s.lie, way = LONG[lie] + (A.side > 0 ? PI : 0), first = Math.abs(angDiff(way, PI)) < .8 ? T_FRONT : Math.abs(angDiff(way, 0)) < .8 ? T_BEHIND : angDiff(0, way) < 0 ? T_LEFT : T_RIGHT; let M = rig._slTu; if (!M || !(M.u <= u + 1e-6) || rig.t - M.t > .3) M = rig._slTu = { B: lastSeen(rig, J) }; M.u = u; M.t = rig.t;
     const own = put(J, rig, () => between(rig, [[.1, first, ease.outQuad], [.42, T_LOOSE], [.78, T_TRAIL], [1, T_LOOSE]], M.B, u)), T = rig.mocapTilt; rig.mocapTilt = null; turnAll(J, rig, qOf((A.side > 0 ? 1.5 : 2.5) * PI * (u < .12 ? u * u / .24 : (u - .06) / .94), way), [0, 0, o.hipZ + o.torso * .3], [0, 0, lerp(o.hipZ + o.torso * .3, o.hipZ * .2, ease.inQuad(u))], T, J0, own);
@@ -18056,7 +18056,7 @@ const reeling = rig => ({ ...P_FOURS, h: [-.07, 0, .53 + .012 * Math.sin(rig.t *
 /** crumple: a landing that hurts, onto hands and knees, the head shaken, and up: played, or 0 to 1 (section 25) */
 ACTIONS.crumple = { rank: 'hit', fade: 0, out: .16, instead: ['hurt'], until: 'move jump', cancel: ['shakes', 'knee', 'stand'], beats: [['drops', .18], ['reels', .26], ['shakes', .3], ['knee', .22], ['stand', .24]],
   word: v => ({ all: clamp(+v || 0, 0, 1) }),
-  pose(J, w, rig, A) { let M = rig._slCr; if (!M || !(M.x <= A.all + 1e-6) || rig.t - M.t > .3) M = rig._slCr = { B: lastSeen(rig, J) }; M.x = A.all; M.t = rig.t; const T = A.all * 1.2, own = T > .9 ? seen(J, rig.o) : M.B; play(J, rig, [[.07, C_DROP, ease.outQuad], [.18, C_DROP], [.4, hung], [.46, reeling], [.7, reeling], [.92, P_FOOT], [1, U_PUSH], [1.2, own]], M.B, T, {}, true, true); face(rig, 'wince'); } };
+  pose(J, w, rig, A) { let M = rig._slCr; if (!M || !(M.x <= A.all + 1e-6) || rig.t - M.t > .3) M = rig._slCr = { B: lastSeen(rig, J) }; M.x = A.all; M.t = rig.t; const T = A.all * 1.2, own = T > .9 ? seen(J, rig.o) : M.B; play(J, rig, [[.09, C_DROP, ease.outQuad], [.18, C_DROP], [.4, hung], [.46, reeling], [.7, reeling], [.92, P_FOOT], [1, U_PUSH], [1.2, own]], M.B, T, {}, true, true); face(rig, 'wince'); } };
 /** lowHit: a hit taken on hands and knees, 1 dying away, its sign the side it came from (section 25) */
 ACTIONS.lowHit = { rank: 'hit', fade: .02, out: .12, instead: ['hurt'], beats: [['gives', .3]], word: v => ({ all: clamp(1 - Math.abs(+v || 0), 0, 1), side: v < 0 ? -1 : 1 }),
   pose(J, w, rig, A) {

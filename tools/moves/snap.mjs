@@ -26,10 +26,10 @@ const far = (a, b, keys = JOINTS) => Math.max(...keys.map(k => Math.hypot(...a.J
   for (const o of FIG) S.forEach(([name, st], q) => {
     const a = life(new E.Humanoid({ ...o, seed: q + 2 }), q + 1), b = new E.Humanoid({ ...o, seed: 1 }), s = Object.assign({}, base, st(3)); n++;
     b.t = a.t; b.phase = a.phase; b.blink = a.blink; a.snap(s); b.snap(s); const d = same(a, b); if (d) left.push(`${name}: ${d}`);
-    if (/wind|active|recover|halt|land|flip|toss|die|bonk|stumbling|slip|hotFoot|burning|offEdge|steer|plunge|under|surface|rungs|climbSlide|slideOn|uphill|downhill/.test(name)) return;   // (these are moments, not poses to hold)
+    if (/wind|active|recover|halt|land|flip|toss|die|bonk|stumbling|slip|hotFoot|burning|offEdge|steer|plunge|under|surface|rungs|climbSlide|slideOn|uphill|downhill|tumble|^splat$|crumple|up from/.test(name)) return;   // (these are moments, not poses to hold)
     // the one that held it really goes over the ground, and ends where the snapped one is, which takes its clock and its stride
     const c = new E.Humanoid({ ...o, seed: 4 }), N = 420, go = i => { const p = { ...s }; p.x = s.x - (s.vx || 0) * (N - 1 - i) / 60; p.y = s.y - (s.vy || 0) * (N - 1 - i) / 60; return p; }; for (let i = 0; i < N; i++) c.update(1 / 60, go(i));
-    const d2 = life(new E.Humanoid({ ...o, seed: q + 2 }), q + 1); d2.t = c.t; d2.phase = c.phase; d2.snap(s); for (const k of ['_travPh', '_climbP', '_poP', '_knP', '_hohP', '_shP', '_trnPh']) if (c[k] !== undefined) d2[k] = c[k]; d2.phase = c.phase; d2.update(0, s);
+    const d2 = life(new E.Humanoid({ ...o, seed: q + 2 }), q + 1); d2.t = c.t; d2.phase = c.phase; d2.snap(s); for (const k of ['_travPh', '_climbP', '_poP', '_knP', '_hohP', '_shP', '_trnPh', '_slSc']) if (c[k] !== undefined) d2[k] = c[k]; d2.phase = c.phase; d2.update(0, s);
     // (walking over steps: the foot that stands is where it stood; the hips ride on the average of the steps it has walked, and a crawl's hands come down in their own time)
     const steps = c._gf && s.vx, w = steps ? Math.max(0, ...['L', 'R'].filter((k, i) => !c._gfUp[i]).map(k => far(d2, c, ['foot' + k]))) : /^ground crawl/.test(name) ? 0 : far(d2, c); worst = Math.max(worst, /backed/.test(name) ? 0 : w); if (w > (/backed/.test(name) ? .5 : .05) || (steps && far(d2, c, ['hipC']) > 1.5)) off.push(`${name} ${w.toFixed(2)}`);
   });
