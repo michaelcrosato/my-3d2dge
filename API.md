@@ -277,6 +277,7 @@ r.queue(x, y, z, g => {...}, { bias, emissive, solid, footprint: [x0, y0, x1, y1
 r.prop(name, x, y, z, { size, color, light: true }) (21c); r.shape(id, x, y, z, { facing, scale }) (21e; a long solid, given its own `o`, sorts all along itself); r.box(g, x0, y0, z0, x1, y1, z1, top, side) inside a queue
 r.shadow(x, y, radius, alpha, color, surfaceZ); floor marks: r.decal(() => r.groundDisc(x, y, rad, color, alpha)), r.groundRing, r.groundArc(x, y, r0, r1, a0, a1, color, alpha)
 r.text(str, x, y, color, { align, scale, outline, shadow }); r.textAt(x, y, z, str, color); r.overlay(g => {...}); r.marker(x, y, z, { label }): an arrow at the screen's edge
+r.ahead(r => map.drawFloor(r), { x, y, z, zoom, ms }) -> done: the next place's pictures made before he comes to it, a few ms a frame, on a title or a menu: ask until true
 r.w(x, y, z) -> [px, py], the pixel of a world point: where px.* draws inside a queue; r.glowDisc(g, px, py, radius, color, 0..1); r.visible(x, y, z); r.W, r.H, r.view, r.ppu (pixels a unit)
 ```
 **Pixels** (2; `g` comes from a queue, an overlay or an actor): `px.rect(g, x, y, w, h, c)`, `dot(g, x, y, c)`, `line(g, x0, y0, x1, y1, c, width)`, `disc(g, x, y, r, c)`, `ell(g, x, y, rx, ry, c)`,

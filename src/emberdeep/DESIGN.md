@@ -486,6 +486,8 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
 - **Boot and debug** (99-start.js): `game.start`'s `boot` gives the page's boot screen Emberdeep's title, accent and lines, and no step of its own to wait for.
   A monster's reach is measured in the first seconds of the title and of play (`measureNext`) or as the first of its kind spawns, whichever comes first,
   on a rig with a seed of its own, so none of it touches the game's random numbers. The composed depths are ordered as they are come to (`comboAt`).
+  The town's first sight (its ground, walls, houses, trees and stalls where the camera will first look) is made ready while the title waits (`townAhead`, 90-scenes.js: the engine's `r.ahead`, a part a frame),
+  so the way in from the title stands still for a tenth of a second, not for half a one.
   `game.debug.snapshot()` (mode, depth, level, foes, the Wardens' states, the hero) is what `tools/check.mjs` and `tools/replay.mjs` print, and `game.debug.teleport(x, y)` moves him.
 - **Scenes** (53-scenes.js): small stories laid out in the rooms on top of each theme's own dressing (a robbed tomb, a smith's corner, a wake, a lost expedition's camp, a miners' table) and a scatter of single objects,
   from the asset store's shapes (the page's set `emberdeep`, cut by `tools/asset-set.mjs`, its colours toned to the game's once at load).

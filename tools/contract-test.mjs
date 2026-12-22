@@ -666,6 +666,12 @@ function heights(E) {
   const gaps = h => new E.TileMap({ rows: ['#########', '#AA.P.BB#', '#########'], legend: { '#': 1, A: 2, P: 3, B: 4 }, types: { 1: { h: 120 }, 2: { h: 40 }, 3: { h: 70 }, 4: { h } } });
   const runner = { x: 2.5 * T, y: 1.5 * T, z: 40, r: 5 };
   check('no landing when a pole in the gap rises above the arc', gaps(40).landing(runner, 0, { min: 20 }) === null);
+  { // a look along a line asks the solids near it alone (TileMap._heights): the same answers as asking them all, which a map with a heightAt of its own does
+    const R = E.rng(11), w = 20, h = 16, open = new E.TileMap({ w, h, tile: 16, cells: Array.from({ length: w * h }, () => R() < .12 ? 1 : 0), types: { 1: { h: 20 } } }); for (let i = 0; i < 60; i++) open.solid(['crate', 'barrel', 'table', 'bench'][i & 3], R() * w * 16, R() * h * 16, R() < .3 ? 8 + R() * 20 : 0, { facing: R() * 6.28, scale: .6 + R() });
+    const all = Object.create(open); let asked = 0, hits = 0, off = 0; all.heightAt = function (x, y) { asked++; return E.TileMap.prototype.heightAt.call(open, x, y); };
+    for (let i = 0; i < 1500; i++) { const from = { x: R() * w * 16, y: R() * h * 16, z: R() < .5 ? 0 : R() * 30, r: 3 + R() * 4, h: 28 }, dir = R() * 6.28, o = { reach: 4 + R() * 30 }; for (const [k, q] of [['wall', o], ['ledge', o], ['drop', o], ['landing', {}]]) { const a = JSON.stringify(open[k](from, dir, q)), b = JSON.stringify(all[k](from, dir, q)); if (a !== 'null') hits++; if (a !== b) off++; } }
+    check('wall, ledge, drop and landing among solids: as if every solid were asked', off === 0 && hits > 1000 && asked > 1000, JSON.stringify({ off, hits, asked }));
+  }
   const P = gaps(40).landing(runner, 0, { min: 20, apex: 40 });
   check('a higher arc clears the pole', P && P.z === 40 && P.x > 6 * T, JSON.stringify(P));
   check('no landing on a roof higher than rise', gaps(60).landing(runner, 0, { min: 20, apex: 45 }) === null && !!gaps(60).landing(runner, 0, { min: 20, apex: 45, rise: 25 }));

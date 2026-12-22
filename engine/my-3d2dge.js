@@ -2832,6 +2832,8 @@ E.Particles = Particles;
  *    split screen, off the viewport being drawn), and a figure that is drawn costs ten times what posing it does, or more. Where dozens are on the
  *    screen at once, have those that matter least drawn anew every third frame only; they move every frame all the same, and take turns:
  *      for (const t of townsfolk) r.actor(t.x, t.y, t.z, (g, ox, oy) => t.rig.draw(g, ox, oy, r.view), { every: 3, key: t });
+ *    THE NEXT PLACE  A place's first frame makes every picture it shows, the floor under it, its walls, its trees, and stands still for it: a fifth of a second and more on a phone. A scene with time to spare
+ *    before it (a title, a menu, a shop) can have them made ahead, a few milliseconds a frame, by its own drawing: ready = ready || r.ahead(r => { town.drawFloor(r); town.queueWalls(r); }, { x, y })
  * ============================================================================= */
 const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
 /** a prop's options: r.prop's, then those some props take (section 21c) */
