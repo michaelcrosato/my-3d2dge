@@ -1,5 +1,5 @@
 /*!
-my-3D2dge v0.184.0 (dev-build): the whole 2D engine, its modules and its manual in one file
+my-3D2dge v0.185.0 (dev-build): the whole 2D engine, its modules and its manual in one file
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 2.5 MB: never read it whole.
@@ -10,7 +10,7 @@ HOW TO READ IT. It is 2.5 MB: never read it whole.
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
 
-# my-3D2dge API card (v0.184.0)
+# my-3D2dge API card (v0.185.0)
 
 The whole 2D engine on one card: read it once, top to bottom, and build. my-3D2dge is a retro-modern 2D engine made for AI
 models. Everything is drawn by code (no image or sound files), characters are 3D skeletons drawn as pixel art, and one world
@@ -1099,7 +1099,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.184.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.185.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
@@ -23007,7 +23007,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.184.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.185.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -23247,7 +23247,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.184.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.185.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -23561,7 +23561,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB v0.184.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.185.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -24173,7 +24173,7 @@ E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB-WORLD v0.184.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.185.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: hub.
 
