@@ -159,7 +159,7 @@ function botThink(h, dt) {
   let goal = null, obj = null;
   if (friend) {
     goal = [friend.x, friend.y]; obj = friend;
-    if (Math.hypot(friend.x - h.x, friend.y - h.y) < PTY_REACH - 4) { if (!(h.act && h.act.on)) I.press('interact'); I._d.interact = true; I.aimAt = goal; B.gT = 0; B.stuck = 0; B.lx = h.x; B.ly = h.y; return; }
+    if (Math.hypot(friend.x - h.x, friend.y - h.y) < PTY_REACH - 4) { if (!(h.act && h.act.atUse)) I.press('interact'); I._d.interact = true; I.aimAt = goal; B.gT = 0; B.stuck = 0; B.lx = h.x; B.ly = h.y; return; }
   } else if (near) { goal = [foe.x, foe.y]; obj = foe; }
   else if (B.come) { goal = [B.come.x, B.come.y]; obj = B.come; }
   else if (!leave) {   // loot on safe ground nearby (an item on lava or in a wall is not worth a life, or an afternoon)
@@ -273,7 +273,7 @@ function botLoose(h) { const L0 = ED.L, V = L0.MOV; return !ED.net ? [] : (MOV_c
 function botHands(h, I, B, dt) {
   for (const id in REG.shows) if (REG.shows[id].step && REG.shows[id].step(h, I, B, dt)) { botDid(id); return true; }
   const a = h.act, u = useOf(h), L0 = ED.L, tried = B.tried && B.triedL === L0 ? B.tried : (B.triedL = L0, B.tried = new Map()), near = ED.foes.some(m => m.alive && !m.dormant && Math.hypot(m.x - h.x, m.y - h.y) < 60);
-  B.heldT = a && a.on ? (B.heldT || 0) + dt : 0; if (a && a.on && !a.on.raise && B.heldT < 8) { I._d.interact = true; I.aimAt = useSpot(a.on); B.useT = 0; B.stuck = 0; return true; }
+  B.heldT = a && a.atUse ? (B.heldT || 0) + dt : 0; if (a && a.atUse && !a.atUse.raise && B.heldT < 8) { I._d.interact = true; I.aimAt = useSpot(a.atUse); B.useT = 0; B.stuck = 0; return true; }
   if ((B.useT = (B.useT || 0) - dt) > 0) { I._d.interact = true; return !!a; }
   if (a && a.aims && a.use && a.use(h) && ED.net) { const c = MOV_crowd(h) || MOV_crowd(h, 0); if (c) I.aimAt = [c.x, c.y]; if (a.t > .6) I.press('interact'); return true; }   // (what he carries, thrown at the thickest of them)
   if (a || h.dodgeT > 0) return false;

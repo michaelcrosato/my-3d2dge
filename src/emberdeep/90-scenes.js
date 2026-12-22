@@ -400,7 +400,7 @@ const townScene = {
     worldStep(dt, { town: true, canAct: true });
     for (const n of L0.npcs) updateNPC(n, dt);
     townServed(L0);
-    const use = useOf(h) || (h.act && h.act.on) ? null : townUse(L0, h);   // (a use of 17-hands.js that stands here: its prompt is up already)
+    const use = useOf(h) || (h.act && h.act.atUse) ? null : townUse(L0, h);   // (a use of 17-hands.js that stands here: its prompt is up already)
     if (use) heroPrompt(h, use.label, use.verb, use.fn);
     const T = TOWN_HOLD;   // a controller at a shopkeeper: a tap of interact opens the shop, a hold talks (the mouse clicks them to talk)
     if (T.use && (T.use.label !== (use && use.label) || !inp.down('interact'))) { if (T.use.label === (use && use.label)) T.use.fn(); T.use = null; }
@@ -408,7 +408,7 @@ const townScene = {
     else if (use && use.hold && inp.lastDevice === 'gamepad' && inp.pressed('interact')) { inp.consume('interact'); T.use = use; T.t = 0; }
     else if (!T.use) promptUse(h);
     for (let k = 1; k < ED.heroes.length && !UI.modal; k++) {   // (another player's use: the shops, the waystone and the place's own things; the chats are player 1's)
-      const q = ED.heroes[k], own = useOf(q) || (q.act && q.act.on), u = !own && heroKeys(q) && townUse(L0, q); if (u) heroPrompt(q, u.label, u.verb, u.fn); if (u || own) promptUse(q);
+      const q = ED.heroes[k], own = useOf(q) || (q.act && q.act.atUse), u = !own && heroKeys(q) && townUse(L0, q); if (u) heroPrompt(q, u.label, u.verb, u.fn); if (u || own) promptUse(q);
     }
     if (L0.portal && ED.savedLevel && nearHero(L0.portal.x, L0.portal.y, 10)) returnThroughPortal();   // (any hero walking in takes the party)
   },

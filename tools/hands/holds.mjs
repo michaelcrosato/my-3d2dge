@@ -13,19 +13,19 @@ const back = async (k = 2) => { await let_(); X.reviveHero(h); G.put(h, x, y, 0)
 const blow = (o = {}) => { h.inv = 0; X.dealDamage(h, Object.assign({ src: { x: h.x + 10, y: h.y, team: 'foe' }, amount: 1, var: 0, crit: false, el: 'phys', kb: 0 }, o)); };
 
 // ---------- begun, let go, done ----------
-let u = wheel(); await back(); down(); let bare = 0; await G.step(60, () => { if (!X.UI.promptVerb) bare++; }); const half = [h.act && h.act.on === u, +u.k.toFixed(2), u.who === h, h.rigState.pose]; await let_(); const off = [!h.act, u.k, u.at, log.join(), said()];
+let u = wheel(); await back(); down(); let bare = 0; await G.step(60, () => { if (!X.UI.promptVerb) bare++; }); const half = [h.act && h.act.atUse === u, +u.k.toFixed(2), u.who === h, h.rigState.pose]; await let_(); const off = [!h.act, u.k, u.at, log.join(), said()];
 check(half[0] && near(half[1], .5, .03) && half[2] && half[3] === 'kneel' && !bare, 'he is at it while the button is down, kneeling, and how far he has come stands on it; the prompt with its word stands all the while', [half, bare]);
 check(off[0] && off[1] === 0 && off[2] === 0 && off[3] === 'stop' && off[4] === 'begin hold stop', 'let go it is over, and what he had is lost', off);
 await back(); down(); const took = await G.until(() => log.includes('done'), 200); await G.step(100);
-check(near(took * S, 1, .03) && log.filter(v => v === 'done').length === 1 && !h.act, 'held whole it is done, once; the key still down begins nothing anew', [took * S, log]); await let_(); down(); await G.step(10); check(!!(h.act && h.act.on === u), 'a new press does');
+check(near(took * S, 1, .03) && log.filter(v => v === 'done').length === 1 && !h.act, 'held whole it is done, once; the key still down begins nothing anew', [took * S, log]); await let_(); down(); await G.step(10); check(!!(h.act && h.act.atUse === u), 'a new press does');
 await back(); u.dead = true; await G.step(1); I._d.interact = true; await G.step(5); u = wheel(); await G.step(30); check(!h.act && /Turn/.test(says(h)), 'a key that was down before its prompt came begins nothing', [h.act && h.act.name, says(h)]);
 await back(); await tap(G, h); await G.step(30); check(!h.act && /^Hold \(/.test(says(h)), 'tapped only, the prompt says that it is held', says(h)); await G.step(420); check(!/^Hold/.test(says(h)), 'for a while', says(h));
 
 // ---------- what ends it ----------
-const during = async (what, o = {}, w) => { u = wheel(o, w); await back(); down(); await G.step(30); const on = !!(h.act && h.act.on === u); await what(); return on; };
-let on = await during(async () => { blow(); }); const broke = !h.act; await G.step(20); check(on && broke && log[0] === 'stop' && h.act && h.act.on === u && u.k < .3, 'any blow ends it; the press is still his, so with the key down it starts over', [on, broke, log, u.k]);
-on = await during(async () => { blow(); await G.step(2); }, { tough: true }); check(on && h.act && h.act.on === u && !log.length, 'not where it is tough', log); blow({ kb: 260 }); check(h.act && h.act.felled && log[0] === 'stop', 'but what knocks him off his feet does', h.act && h.act.name);
-on = await during(async () => { I._p.dodge = true; I.worldMove = [-1, 0]; await G.step(2); I._p.dodge = false; I.worldMove = [0, 0]; }); check(on && h.dodgeT > 0 && log[0] === 'stop' && !(h.act && h.act.on), 'a roll'); await G.step(60);
+const during = async (what, o = {}, w) => { u = wheel(o, w); await back(); down(); await G.step(30); const on = !!(h.act && h.act.atUse === u); await what(); return on; };
+let on = await during(async () => { blow(); }); const broke = !h.act; await G.step(20); check(on && broke && log[0] === 'stop' && h.act && h.act.atUse === u && u.k < .3, 'any blow ends it; the press is still his, so with the key down it starts over', [on, broke, log, u.k]);
+on = await during(async () => { blow(); await G.step(2); }, { tough: true }); check(on && h.act && h.act.atUse === u && !log.length, 'not where it is tough', log); blow({ kb: 260 }); check(h.act && h.act.felled && log[0] === 'stop', 'but what knocks him off his feet does', h.act && h.act.name);
+on = await during(async () => { I._p.dodge = true; I.worldMove = [-1, 0]; await G.step(2); I._p.dodge = false; I.worldMove = [0, 0]; }); check(on && h.dodgeT > 0 && log[0] === 'stop' && !(h.act && h.act.atUse), 'a roll'); await G.step(60);
 on = await during(async () => { I._p.s0 = true; await G.step(2); I._p.s0 = false; }); check(on && h.act && h.act.skill === h.slots[0] && log[0] === 'stop', 'a strike', h.act && h.act.name);
 on = await during(async () => { X.party.kill(0); await G.step(2); }); check(on && h.dead && !h.act && log[0] === 'stop' && u.k === 0, 'a fall');
 on = await during(async () => { h.x += 40; await G.step(2); }); check(on && !h.act && log[0] === 'stop', 'out of its reach');
@@ -46,7 +46,7 @@ let left = 0; await back(); X.hands.tapOrHold(h, { tap: () => { left += 1; }, ho
 
 // ---------- the blade ----------
 const W = () => h.rig.o.weapon, blade = W(); u = wheel({ bare: true, secs: 1 }); await back(); down(); await G.step(20); const away = W(); await let_(); const again = W(); down(); await G.step(20); blow(); const hit = W(); await let_(); check(!!blade && !away && again === blade && hit === blade, 'both hands on it (bare), his blade is away, and back when it is over or broken off', [blade, away, again, hit]);
-await back(); down(); await G.step(20); const gone = W(); const was = ED.L; X.descend(2); await G.until(() => ED.L !== was, 300); check(!gone && W() === blade && !(h.act && h.act.on) && log.includes('stop'), 'and in the next depth, left with the key down', [gone, W(), h.act && h.act.name]); I._d.interact = false;
+await back(); down(); await G.step(20); const gone = W(); const was = ED.L; X.descend(2); await G.until(() => ED.L !== was, 300); check(!gone && W() === blade && !(h.act && h.act.atUse) && log.includes('stop'), 'and in the next depth, left with the key down', [gone, W(), h.act && h.act.name]); I._d.interact = false;
 let ended = 0; h.act = null; X.hands.def('shows', 'tst', {}); h.act = { name: 'tstAny', t: 0, moveK: 0, rig: {}, update: () => true, end() { ended++; } }; const L2 = ED.L; X.descend(3); await G.until(() => ED.L !== L2, 300); check(ended === 1, 'every action hears of its end as a depth is left', ended);
 G.hand(h); h.act = { name: 'tstAny', t: 0, moveK: 0, rig: {}, update: () => true, end() { ended++; } }; X.game.go('proving'); await G.until(() => ED.mode === 'proving', 300); h.act = { name: 'tstAny', t: 0, moveK: 0, rig: {}, update: () => true, end() { ended++; } }; X.game.go('town', {}); await G.until(() => ED.mode === 'town', 300); h.act = { name: 'tstAny', t: 0, moveK: 0, rig: {}, update: () => true, end() { ended++; } }; X.game.go('level', { depth: 1 }); await G.until(() => ED.mode === 'level', 300); check(ended === 4, 'the Proving Grounds and the town left too', ended);
 done();

@@ -269,7 +269,7 @@ const NET_DID = Object.assign({
       h.NET_usedT = game.time; return HND_begin(h, u);
     },
     missed(h, g) {   // (his copy had done it already: the action it began ends, and what it changed is the record's again; a use it had spent is there still)
-      const [last, did] = h.HND_did || [], u = last && netUseRef(last) === g[0] ? last : netUseOf(g[0]), a = h.act, N = ED.L && ED.L.HND; h.HND_key = null; if (a && (a === did || (u && a.on === u))) endAction(h); if (!u) return;
+      const [last, did] = h.HND_did || [], u = last && netUseRef(last) === g[0] ? last : netUseOf(g[0]), a = h.act, N = ED.L && ED.L.HND; h.HND_key = null; if (a && (a === did || (u && a.atUse === u))) endAction(h); if (!u) return;
       u.NET_own = 0; if (u.thing) u.thing.NET_own = 0; if (u.dead && u.n >= 0 && N && !(u.thing && u.thing.dead) && !N.gone.includes(u.n)) { u.dead = false; if (!N.uses.includes(u)) N.uses.push(u); }
     }
   },
@@ -338,7 +338,7 @@ const netPhase = v => { const r = v - 4 * Math.floor(v / 4), i = Math.min(2, Mat
 /** a hero's record: his frame as a ghost race sends it (his place, his body's state), and the action he is in when it is no skill's
  *  (an: his skills' are told as they begin), and in it the use he is at and how far (us, uk) */
 for (const k of ['an', 'us', 'uk']) HUB_KEYS.add(k);
-function netHeroPack(h) { const f = hubFrame(null, h), a = h.act; if (f && a && !a.skill && a.name) { f.an = a.name; const r = a.on && !a.over ? netUseRef(a.on) : null; if (r) { f.us = r; f.uk = netR2(a.k || 0); } } return f; }
+function netHeroPack(h) { const f = hubFrame(null, h), a = h.act; if (f && a && !a.skill && a.name) { f.an = a.name; const r = a.atUse && !a.over ? netUseRef(a.atUse) : null; if (r) { f.us = r; f.uk = netR2(a.k || 0); } } return f; }
 const NET_HERO = { x: 0, y: 0, z: 0 };
 /** his numbers: [life, most, ember, most, potions, rolls, level, xp, gold, flags (1 fallen), kills, pages or brood, the last kit heard,
  *  his last hurt ([count, angle, how many times knocked down, the last of them (1, or 2 for long), his action broken, how far it shoves him x, y]), statuses, cooldowns ([id, the hub's time it ends]), 0 (who raises
@@ -527,7 +527,7 @@ Object.assign(NET_MECH, HND_FILED.mechs);
  *  hero is at goes by him, this copy's own for half a second after too */
 function netUsesPack(L0) { const N = L0.HND; if (!N) return 0; const at = []; for (const u of N.uses) { const r = u.at > 0 ? netUseRef(u) : null; if (r) at.push(r, netR2(u.at)); } return at.length || N.gone.length ? [at, N.gone] : 0; }
 function netUsesPut(L0, r) {
-  const N = L0.HND, busy = new Set(ED.heroes.map(h => h.act && h.act.on)); if (!N) return; const at = Array.isArray(r) && Array.isArray(r[0]) ? r[0] : [], gone = Array.isArray(r) && Array.isArray(r[1]) ? r[1] : [];
+  const N = L0.HND, busy = new Set(ED.heroes.map(h => h.act && h.act.atUse)); if (!N) return; const at = Array.isArray(r) && Array.isArray(r[0]) ? r[0] : [], gone = Array.isArray(r) && Array.isArray(r[1]) ? r[1] : [];
   for (const u of N.uses) { if (gone.includes(u.n)) { u.dead = true; continue; } if (busy.has(u) || u.NET_own > game.time) continue; const i = at.length ? at.indexOf(netUseRef(u)) : -1; u.at = i >= 0 ? clamp(netNum(at[i + 1]), 0, 1) : 0; }
 }
 /** the level's record: the level's clock against the hub's, the waystone open, taken, the Proving Grounds' wave, whom the waystone waits for, each mechanic's (and versus' clock, vs), and the uses' (u) */
@@ -901,16 +901,16 @@ function netReplica(h, dt) {
 /** the action another player's hero is in, by its name alone, and the use he is at in it (us: netUseOf), with what every copy shows of that (its arc, its sound, the way it keeps) */
 function netStub(h, r) {
   const u = r.us ? netUseOf(r.us) : null, o = u && (typeof u.hold === 'function' ? u.hold(h, u) : u.hold), a = { name: r.an, NET_stub: true, t: 0, moveK: 0, rig: {}, us: r.us, update: () => true };
-  return u ? Object.assign(a, { on: u, k: 0, keep: !!(o && o.keep), sound: o && o.sound, ring: o && o.ring }) : a;
+  return u ? Object.assign(a, { atUse: u, k: 0, keep: !!(o && o.keep), sound: o && o.sound, ring: o && o.ring }) : a;
 }
 /** where he is and what his body wears (98-hub.js hubPose), from his record; an action that is no skill's is a name here (its pose is in the record), with what it
  *  shows beside it: a keg in his hands, the rope he swings on, what a lip hides of him */
 function netHeroPut(h, r, dt) {
   const G = h.NET_G || (h.NET_G = { gh: h, real: true, C: characterOf(h) }), a = h.act; G.rig = h.rig; if (![r.x, r.y, r.z].every(Number.isFinite)) return;
-  if (r.an && typeof r.an === 'string') { if (!a || !a.NET_stub || a.name !== r.an || a.us !== r.us || (r.us && !a.on)) { if (a && !a.NET_stub) netAs(h, () => endAction(h)); h.act = netStub(h, r); } else a.t += dt; } else if (a && a.NET_stub) h.act = null;
+  if (r.an && typeof r.an === 'string') { if (!a || !a.NET_stub || a.name !== r.an || a.us !== r.us || (r.us && !a.atUse)) { if (a && !a.NET_stub) netAs(h, () => endAction(h)); h.act = netStub(h, r); } else a.t += dt; } else if (a && a.NET_stub) h.act = null;
   hubPose(G, r, dt); const rs = G.rs; h.vx = netNum(rs.vx); h.vy = netNum(rs.vy); h.facing = netNum(rs.facing); h.rigState = rs; h.fade = typeof r.fd === 'number' ? r.fd : undefined;
   if (!(h.act && h.act.skill)) h.aim = h.facing;
-  if (h.act && h.act.NET_stub) { h.act.rig.attack = rs.attack || null; h.act.noShadow = !!rs.swim || ((!!rs.hang || rs.swing !== undefined) && MOV_pit(ED.L, h.x, h.y)); h.act.collide = rs.hang || rs.swing !== undefined ? false : undefined; if (h.act.on) { h.act.k = clamp(netNum(r.uk), 0, 1); if (h.act.keep) h.act.on.at = h.act.k; } }
+  if (h.act && h.act.NET_stub) { h.act.rig.attack = rs.attack || null; h.act.noShadow = !!rs.swim || ((!!rs.hang || rs.swing !== undefined) && MOV_pit(ED.L, h.x, h.y)); h.act.collide = rs.hang || rs.swing !== undefined ? false : undefined; if (h.act.atUse) { h.act.k = clamp(netNum(r.uk), 0, 1); if (h.act.keep) h.act.atUse.at = h.act.k; } }
   h.drawExtra = rs.hold || rs.hang || rs.swing !== undefined ? (g, ox, oy, view) => { MOV_paintHeld(g, h.rig, ox, oy, view, rs, G.C.head); MOV_paintVoid(g, h.rig, ox, oy, view, rs); } : undefined;
 }
 /** another player's cast, run here: the skill's own code on his body, with his rank, rune, aim and reach as the host had them */

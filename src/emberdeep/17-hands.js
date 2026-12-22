@@ -185,7 +185,7 @@ function useStep(L0, dt) {
   for (let i = U.length - 1; i >= 0; i--) { const u = U[i]; if (useGone(u)) { u.dead = true; U.splice(i, 1); if (!u.thing && !u.of) own.gone.push(u.n); } else { u.k = 0; u.who = null; } }
   for (const h of H) if (h.PTY_u) { h.PTY_u.k = 0; h.PTY_u.who = null; }
   for (const h of H) {
-    const a = h.act, u = a && a.on; if (!u || a.over) continue; if (!u.who) u.who = h; u.k = Math.max(u.k, a.k || 0);
+    const a = h.act, u = a && a.atUse; if (!u || a.over) continue; if (!u.who) u.who = h; u.k = Math.max(u.k, a.k || 0);
     const S = a.sound; if (S && dt > 0) { const n = Math.floor((a.heard = (a.heard || 0) + dt) / S[1]); if (n !== a.beatN) { a.beatN = n; sfx(S[0], Object.assign({}, S[2])); } }
   }
   if (ED.net !== 'client') for (const u of U) if (u.back > 0 && u.at > 0 && u.at < 1 && !u.who) u.at = Math.max(0, u.at - u.back * dt);
@@ -247,7 +247,7 @@ const HND_way = (h, u) => { const [x, y] = useSpot(u); return Math.hypot(x - h.x
 function holdUse(h, u, o = {}) {
   const secs = Math.max(.05, o.secs || 1), pose = o.rig || HND_KNEEL, bare = o.bare ? { bare: true } : null, dress = k => { const r = typeof pose === 'function' ? pose(h, u, k) : pose; return bare ? Object.assign({}, r, bare) : r; };
   const call = (fn, ...a) => { if (fn) asWorld(() => fn(h, u, ...a), u); }, tell = what => BUS.emit('use', { h, u, what }); u.back = o.keep ? o.back || 0 : 0; h.HND_key = u;
-  const act = startAction(h, Object.assign({ name: 'HND_hold' /* not words */, on: u, k: o.keep ? u.at : 0, keep: !!o.keep, over: false, cancel: 'skill', frail: !o.tough, moveK: 0, face: HND_way(h, u), rig: dress(o.keep ? u.at : 0), sound: o.sound, ring: o.ring,
+  const act = startAction(h, Object.assign({ name: 'HND_hold' /* not words */, atUse: u, k: o.keep ? u.at : 0, keep: !!o.keep, over: false, cancel: 'skill', frail: !o.tough, moveK: 0, face: HND_way(h, u), rig: dress(o.keep ? u.at : 0), sound: o.sound, ring: o.ring,
     use: () => HND_line(h, u),
     update(dt) {
       if (this.over) return false; this.t += dt; const down = useDown(h), near = !useGone(u) && useGap(u, h, HND_K.slack) !== null && !uiBusy(h) && (!o.can || !!o.can(h, u));
@@ -289,7 +289,7 @@ function asWorld(fn, u) { if (!ED.net) return fn(); if (ED.net === 'client' && u
 BUS.on('draw', ({ r }) => {
   if (UI_bare()) return;
   for (const h of ED.heroes) {
-    const a = h.act, u = a && a.on; if (!u || !(a.k > 0) || a.ring === 0) continue; const [x, y] = useSpot(u), b = u.of || u.thing; if (!r.visible(x, y, 0, 30, 30, 30)) continue;
+    const a = h.act, u = a && a.atUse; if (!u || !(a.k > 0) || a.ring === 0) continue; const [x, y] = useSpot(u), b = u.of || u.thing; if (!r.visible(x, y, 0, 30, 30, 30)) continue;
     const R0 = a.ring || (b ? (b.r || 5) + 5 : 11); r.decal(() => { r.groundArc(x, y, R0, R0 + 3.5, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(a.k, 0, 1), '#fff2c4', .95); r.groundRing(x, y, R0 + 4, ED.heroes.length > 1 ? seatColor(h) : '#d8c8a0', .7); }, { emissive: .7 });
   }
 }, 'global');
