@@ -6420,7 +6420,7 @@ class Attack {
   /** begin a swing if idle (or when canCancel and already recovering). Returns true if it started */
   start(canCancel = false) {
     if (this.phase && !(canCancel && this.phase === 'recover')) return false;
-    this.phase = 'wind'; this.t = 0; this.hit.clear(); return true;
+    this.phase = 'wind'; this.t = 0; this._held = null; this.hit.clear(); return true;
   }
   /** true from the wind-up to the end of the recovery */
   get busy() { return !!this.phase; }
@@ -6451,7 +6451,7 @@ class Attack {
     return n;
   }
   /** stop the swing at once (hurt, dodged into) */
-  cancel() { this.phase = null; this.t = 0; }
+  cancel() { this.phase = null; this.t = 0; this._held = null; }
 }
 E.Attack = Attack;
 
@@ -6503,6 +6503,9 @@ E.Combo = Combo;
  *   (always vertical), blade: 0 (no trail)
  * - wind, active, recover: the phases' seconds
  * - kick, spin, lunge, hop, crouch, lean, twist, hold: the body's motion (kick: true swings the right foot)
+ * - body, hitAt, far, arc, falls: drawn with the whole body, by those rows of E.BLOWS; the share of the strike before it can hit; how far and how
+ *   wide it reaches; it lasts until it lands (section 27, which adds cut, backcut, roundcut, lance, launcher, cleave, skycut, skewer, dashcut,
+ *   lead, straight, swing, wallop, boot, legsweep, skykick, wheelkick and risesweep, and says which fits how somebody stands: E.strikeFor)
  */
 E.MOVES = {
   // blades, staves and clubs (the right hand)
@@ -7071,12 +7074,12 @@ HOOKS.carry = function (dt, s) {
       if (c.T && leftOf(c.T.t += dt) < .002) c.T = null; if (c.T) left = 1;
       c.L = c.L.map(l => { if (!l) return l; l.t += dt; l.F = turnedBy(l.F, l.w, l.r * dt); l.r *= k; const n = leftOf(l.t); if (n < .002) return null; left = 1; return l; }); if (left < .02) c = C.c = restOf();
     }
-    // a blow's own speed is no leap (its arms, the leg it kicks with, its spin), nor an arm that comes up to aim or cast
-    const at = s.attack, kick = !!at && !!at.spec.kick, blow = !!at || this._armW > .01 || !!s.point || s.pose === 'cast', near = (a, b) => Math.abs(a) < Math.abs(b) ? a : b;
-    const faced = near(angDiff(C.yaw + C.yawR * dt, yaw), angDiff(C.yaw + C.yawW * dt, yaw)), spun = Math.abs(faced) > CARRY_TURN * Math.min(dt, 1 / 60) && !(at && at.spec.spin && at.phase === 'active');
+    // a blow's own speed is no leap (its arms, the leg it kicks with, its spin; the whole of one drawn with the whole body, from its second step on: section 27), nor an arm that comes up to aim or cast
+    const at = s.attack, kick = !!at && !!at.spec.kick, drawn = !!at && !!at.spec.body && C.blow === at.spec.body, blow = !!at || this._armW > .01 || !!s.point || s.pose === 'cast', near = (a, b) => Math.abs(a) < Math.abs(b) ? a : b;
+    const faced = near(angDiff(C.yaw + C.yawR * dt, yaw), angDiff(C.yaw + C.yawW * dt, yaw)), spun = Math.abs(faced) > CARRY_TURN * Math.min(dt, 1 / 60) && !(at && at.spec.spin && at.phase === 'active') && !drawn;
     let most = 0; const least = CARRY_LEAP * Math.min(dt, 1 / 30) * (C.fresh ? 2 : 1); C.fresh = 0;   // (fresh: the step after a leap, when the new one's speed is not known yet)
     for (const j of CARRY_ENDS) {
-      if ((blow && (j === 'handL' || j === 'handR')) || (kick && j === 'footR')) continue;
+      if (drawn || (blow && (j === 'handL' || j === 'handR')) || (kick && j === 'footR')) continue;
       const m = V3.sub(J[j], C.J[j]); if (C.U && V3.len(m) < least) continue; most = Math.max(most, V3.len(C.U ? V3.sub(m, V3.mul(C.U[j], dt)) : m));   // (one that stops has not leapt)
     }
     if (spun) { let y = angDiff(yaw, C.yaw + C.yawR * dt + c.y[0]); if (Math.abs(y) > Math.PI - .05 && Math.sin(yaw + y / 2) < 0) y += y < 0 ? TAU : -TAU; c.y[0] = y; c.on = true; }   // (half a turn: by the side of the eye)
@@ -7087,10 +7090,10 @@ HOOKS.carry = function (dt, s) {
       if (C.tilt || this.mocapTilt) c.T = { was: C.tilt, t: 0 };
       c.L = W.L.map((l, i) => limbFrom(l, C.V && C.Q.L[i], dt, C.Q.L[i])); c.on = true; C.U = null; C.fresh = 1;
     } else {
-      P.L.forEach((l, i) => { const w = C.P.L[i], q = C.Q.L[i]; if (!(blow && i < 2) && !(kick && i === 3) && V3.dot(l.F[1], w.F[1]) < .8 && Math.max(l.off, w.off, q.off) * V3.len(V3.sub(l.F[1], w.F[1])) > 1.5) { c.L[i] = limbFrom(q); c.on = true; } });   // (a limb that came through straight and bends the other way: that one alone)
+      P.L.forEach((l, i) => { const w = C.P.L[i], q = C.Q.L[i]; if (!drawn && !(blow && i < 2) && !(kick && i === 3) && V3.dot(l.F[1], w.F[1]) < .8 && Math.max(l.off, w.off, q.off) * V3.len(V3.sub(l.F[1], w.F[1])) > 1.5) { c.L[i] = limbFrom(q); c.on = true; } });   // (a limb that came through straight and bends the other way: that one alone)
       const U = {}; for (const j of CARRY_ENDS) U[j] = V3.mul(V3.sub(J[j], C.J[j]), 1 / dt); C.U = U;
     }
-    const d = angDiff(C.yaw, yaw), w = Math.abs(d) < 1.5 ? d / dt : 0; C.yawR = w * C.yawW > 0 ? near(w, C.yawW) : 0; C.yawW = w; C.yaw = yaw; C.J = copyJ(J); C.P = P;
+    const d = angDiff(C.yaw, yaw), w = Math.abs(d) < 1.5 ? d / dt : 0; C.yawR = w * C.yawW > 0 ? near(w, C.yawW) : 0; C.yawW = w; C.yaw = yaw; C.J = copyJ(J); C.P = P; C.blow = at ? at.spec.body : undefined;
   }
   let D = J, Q = P;
   if (c.on) {
@@ -8270,8 +8273,8 @@ E.eventsOf = (rig, dt, s) => {
  *                       A switch the game turns off meanwhile stays off
  *      hero.can(name)   would it, where the world lets it? false for what it can not and for a switch that is off: for a sign, a prompt, an AI. Where a ladder is, is the map's to say
  *      the names        a switch of either body: climbAny, glide, grab, swim, swimUnder, ledge, poles, rails, ladders, crawl, shove, wade, bonk, stumble, hotGround, breakfall, hillSlide, crouchSlide, sidle, cover,
- *                       guard, setDown, aim, twirlSpin; wallCling, wallJump, dash, airJumps, momentum. ladders, swim, poles (ropes) and rails (bars) are the side views' tiles too
- *                       an entry of E.ACTIONS that moves the body: climbUp, climbJump, vault, hopDown, roll, getUp, takedown. acrobatics or a part of it: chain, long, backflip, turnflip, slam, dive, wallkick
+ *                       guard, setDown, aim, twirlSpin, charge; wallCling, wallJump, dash, airJumps, momentum. ladders, swim, poles (ropes) and rails (bars) are the side views' tiles too
+ *                       an entry of E.ACTIONS that moves the body: climbUp, climbJump, vault, hopDown, roll, getUp, takedown; stepBack, stepIn, stepAside, sway, cartwheel, dashCut, wallFlip (section 27). acrobatics or a part of it: chain, long, backflip, turnflip, slam, dive, wallkick
  *                       crouch (hands and knees are crawl's, with no crouch too); twirl; swing (swingFrom); kneel (kneelAt); seat (sit); operate
  *                       and breakfall asks for roll as well, swimUnder for swim, setDown for grab, twirlSpin for twirl
  *      Walking, jumping, falling and what a hit does are no moves; nor is an action that leaves the body where it is (a drink, a wave): that runs on any body.
@@ -16968,7 +16971,7 @@ E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'w
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to hold a guard: on its feet, standing, nothing else has it, and its hands are empty
-  _gdFree() { return !this.working && !this.leaning && !this.dragging && this.onGround && !this.crouch && !this.crawling && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.pulling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
+  _gdFree() { return !this.blow && !this.working && !this.leaning && !this.dragging && this.onGround && !this.crouch && !this.crawling && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.pulling && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.kneeling && !this.burning; },
   // the share of its speeds behind its guard (update's)
   _gdShare() { return clamp(this.guardPace === undefined ? .5 : +this.guardPace, 0, 1); },
   // a blow that reaches a body on its guard (knock's; dx, dy: the way it would be thrown): true where the guard stops it
@@ -17041,7 +17044,94 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
   } };
 
 /* =============================================================================
- * 27. THE STEP AND THE BLADE  (manual to come)
+ * 27. THE STEP AND THE BLADE  a quick step that keeps its face to the foe; the blow that fits how somebody stands; a dash that strikes, a
+ *    charge behind the shoulder, a wind-up, a burst, a blade lit, a taunt; a backflip off a wall over whoever follows. The calls are on every
+ *    ground body and do nothing until a game makes them; charge: true is an option. Every picture is there without the rule: a word of the
+ *    rig's state, or an E.Action played on anything with x, y, z and facing.
+ *      const hero = new E.Mover({ x, y, charge: true });                                    // each step of a game:
+ *      if (input.buffered('dodge') && hero.quickstep(way)) input.consume('dodge');         // way: [dx, dy] or an angle; left out: a sway
+ *      if (input.buffered('attack') && hero.strike({ armed })) input.consume('attack');    // armed: false: its fists
+ *      hero.update(dt, map, input, view);
+ *      for (const foe of foes) {
+ *        if (hero.strikes(foe)) foe.knock(hero, { weight: hero.blow.spec.falls ? 1 : .6 });
+ *        if (hero.dashHit(foe)) foe.knock(hero, { weight: .3 });
+ *        if (hero.charged(foe)) foe.knock(hero, { down: true });
+ *      }
+ *      rig.update(dt, hero.rigState());
+ *
+ *    THE STEP  hero.quickstep(dir, o): 26 units (times its size; o.dist) in .22 s, .32 s in all, its face where it was or to hero.lock: away from
+ *      it (more than 2.3 radians off) a hop back off both feet, low, landing wide; toward it (less than .8) a short lunge in; else aside, thrown
+ *      low that way, one leg long behind it, that hand near the floor. With no dir it sways: the trunk thrown back under the cut, its feet where
+ *      they were (.3 s). Nothing hits it from .04 to .18 s (invulnerable). A strike, a dash or another action may cut it short from .16 s,
+ *      and with riseRunning the stick from .22. A second in a row (asked within .3 s of the first one's end) follows from .22 s, and one that goes
+ *      aside is a cartwheel (38 units in .36 s, .5 in all, safe from .03 to .35; o.cartwheel: false, a plain step); then stepWait (.25 s) before
+ *      the next. One asked for too soon is kept for .3 s and taken as soon as it may be. Walls stop it, it slides along them, it stops at a drop
+ *      of more than 8, and it goes with the solid it rides. Not in the air, in a slide, on a hold, knocked, or while its blow strikes; tire:
+ *      { quickstep: 15 } has each cost that much. hero.stepping: 'back' | 'in' | 'left' | 'right' | 'sway' | 'cartwheel', or null. dodge() is the
+ *      roll it was.
+ *        E.ACTIONS stepBack, stepIn, stepAside, sway, cartwheel: words of the state, 0 to 1 through the whole (stepAside and cartwheel below 0
+ *        to the left), or played: new E.Action('stepBack', { body, dir, dist, lock, side, map }), which moves the body (dir left out: by its
+ *        facing; side: -1 left). Beats push .05, fly .11, land .06, settle .1; sway back .08, held .08, up .14; cartwheel over .36, land .08,
+ *        settle .06.
+ *
+ *    THE BLOW BY HOW IT STANDS  E.strikeFor(who, o), asked as the attack is pressed; who: a Mover, or a rig's state ({ air, crouch, vx, vy,
+ *      sprint, flip, down }):
+ *        by       'stand'                                     'held'    'run'   'crouch'  'air'     'drop'   'down'
+ *        a blade  cut, backcut, roundcut                      cleave    lance   launcher  skycut    skewer   risesweep
+ *        fists    lead, straight, swing, wheelkick            wallop    boot    legsweep  skykick   skykick  risesweep
+ *      run: at a run or a sprint (o.run: from what speed; three quarters of a Mover's own, 62 for another), out of a roll, a step in or a dash;
+ *      drop: in the air with crouch (o.crouch); held: o.held, the game's to say (it was held and wound up); o.n: which of the chain this is,
+ *      o.close: its last; o.armed: false for fists (left out: a blade that is not put away). Returns { move: a name in E.MOVES, by, n, spin: it
+ *      strikes all about it, falls: it lasts until it lands, far, arc: how far it reaches and how wide to either side, pace: the share of its own
+ *      speed it keeps, lunge, hop, drop: speeds ahead, up and down for its body, to be given as the strike begins }.
+ *        hero.strike(o)    does all that for a Mover: begins the blow, gives its lunge, hop or drop with the strike, holds one that falls until it
+ *                          lands, and strikes the way it was aimed. o: strikeFor's, or { move: 'cleave' }. Pressed again in the recovery, or
+ *                          within chainWait (.3 s) of its end, it is the chain's next. From the floor (downed) it is the rise with a sweep, and
+ *                          nothing hits it for .45 s. Returns the E.Attack; true where the press waits for the charge (below); null when it cannot:
+ *                          a blow is still going, or something else has the body. A hit, an action or a jump out of its wind-up lets it go.
+ *        hero.blow         that attack while it lasts (phase, u, spec), or null; rigState() says it as attack
+ *        hero.strikes(foe, far)   true once a blow for each thing it reaches as it strikes
+ *      The moves (seconds: wind, active, recover), for any E.Attack, E.Combo or attack in a state:
+ *        cut .08 .12 .24, backcut .07 .12 .24, roundcut .1 .26 .26; cleave .24 .11 .34 (both hands over the head and down); lance .08 .09 .28 (the
+ *        whole of him in one line with it); launcher .1 .16 .3 (low, then up off the ground: hop 190); skycut .13 .12 .26 (over the head in the
+ *        air); skewer .12 .2 .42 (straight down, both knees drawn up: drop 380; he kneels on it and pulls it free); lead .04 .07 .15, straight
+ *        .06 .08 .18, swing .09 .11 .22, wheelkick .1 .24 .26; wallop .26 .11 .34; boot .08 .1 .26; legsweep .1 .26 .24; skykick .08 .26 .2;
+ *        risesweep .16 .26 .24 (from lying: say down 0 in the step it begins); dashcut .07 .24 .28 (the dash's blade)
+ *      They are drawn with the whole body, by rows of numbers (11p's: E.BLOWS; the older moves are as they were). A game's own: E.BLOWS.mine =
+ *      [[when, row, ease, by], ...] and E.MOVES.mine = { ...E.MOVES.slash, body: 'mine' }; when: 0 to 1 the wind-up, to 2 the strike, to 3 the
+ *      recovery. In the water, on a hold, on a seat, lying or flinching the move it is made from is seen instead.
+ *      slash.hold('wind') keeps a swing drawn back for as long as a button is held, slash.hold('active') a cut in the air until it lands;
+ *      slash.hold() lets it go on; slash.follow() goes on to the recovery now.
+ *
+ *    THE DASH  hero.dashCut(dir, o): four cells (64, o.dist) low along the ground, its head at its waist, both arms wide, through whatever it passes,
+ *      and up out of it at a skid: .59 s, safe from .03 to .32, free from .47. hero.dashHit(foe) is true once for each it goes through or its blade
+ *      passes. The word dashCut, 0 to 1; beats low .07, dash .24, skid .16, up .12; its action says attack too, for the blade's ribbon.
+ *    THE CHARGE  charge: true, and the attack button (chargeButton; an intent's charge) held at a sprint for chargeAfter (.12 s): low and long
+ *      behind the shoulder at chargeSpeed (1.25 of its sprint), hardly steered (chargeTurn, 1.1 radians a second), for chargeTime (1 s) at the
+ *      most and chargeMin (.2) at the least; let go, it runs on. The same button let go before that is the thrust, so a game calls strike()
+ *      as it is pressed and says charge while it is held. charging is true; hero.charged(foe) is true once for each its shoulder meets, and one of
+ *      chargeStop (2) times its mass stops it with a jolt. A tall wall is a bonk (section 17s, with bonk or without), a low one stops it, a door
+ *      that is not locked bursts (section 24: door.update(dt, [hero])), a jump jumps, an edge drops it. The word charging: true; its legs go by the
+ *      walk's own clock.
+ *
+ *    IN PLACE  words of the state; coil, gather, burst, kindle and taunt give way to a blow, an aim and any move. true in place of the number, or
+ *      hero.play(name), runs one on its own clock.
+ *        coil       0 to 1    how far a blow is wound up: knees bent, chest turned away, the blade trailing low behind; it trembles from .55. His
+ *                             legs are the walk's while he goes
+ *        gather     0 to 1    drawn in low, fists shut, shaking harder and harder; then burst, 0 to 1: flung open, chest out (open .1, held .32,
+ *                             close .2)
+ *        kindle     0 to 1    the blade held across him, his left hand running up it from hilt to tip, then raised, lit (lay .16, run .34, lit .26,
+ *                             lower .2). The fire is the game's: in 'run' it is at rig.hand('L'), and in 'lit' the whole blade has it. Played, he
+ *                             may walk, at half his speed
+ *        taunt      true      the blade on his shoulder, the other hand calling: come on, come on (out .24, in .18, again .16, back .18, wait .34, and
+ *                             round); it ends as he moves
+ *        pullFree   0 to 1    the blade heaved up out of the floor and swung clear (stuck .1, heave .12, free .06, up .1): skewer's own end, alone
+ *    OFF A WALL  hero.wallFlip(o): from a run at a wall 24 high and more, no further than 18 past its own edge: a foot planted on it, over
+ *      backward above whoever follows, and down 62 out from the wall (o.dist, or o.to a spot; less where there is no floor), its face still to
+ *      the wall and to them. For a body that is no Mover: new E.Action('wallFlip', { body, wall: map.wall(body, dir, { reach }) }), or { map }. Beats run
+ *      .05 to .16, plant .09, over .44, land .17; safe from the plant until just before it lands; the word wallFlip, 0 to 1.
+ *    The hits, the sounds, the dust, the light on the blade and the shake are the game's: hero.blow.phase, stepping, charging, bonked and rig.events say when.
+ *    In a section of its own: a copy whose game never asks for these can drop it.
  * ============================================================================= */
 {
 const { aims, sidesOf, armOf, legOf, both, numbersOf, along, trunk, limb, reach } = HOOKS.rows;
@@ -17106,10 +17196,10 @@ const gone = (A, beat, u, n) => { let a = 0, all = 0, on = true; A.beats.forEach
 const setOut = (turn, far) => A => { const b = A.body, d = A.o.dir === undefined || A.o.dir === null ? (b.facing || 0) + turn * A.side : _dir(A.o.dir); A.faces = b.facing || 0; A.wx = Math.cos(d); A.wy = Math.sin(d); A.far = A.o.dist === undefined ? far * (b._su || 1) : +A.o.dist; };
 const facesNow = A => { const L = A.o.lock, b = A.body; if (L) A.faces = approachAng(A.faces, Math.atan2((L.y === undefined ? L[1] : L.y) - b.y, (L.x === undefined ? L[0] : L.x) - b.x), .12); return A.faces; };
 const share = v => v, sided = v => ({ all: Math.abs(v), side: v < 0 ? -1 : 1 });
-// a step: its rows (R: to its right, where it has a side), the way and how far, its hop, and what is another's own
+// a step: its rows (R: to its right, where it has a side), the way and how far, its hop, and what is another's own. The hop is the figure's: the body stays on the ground, so what it rides carries it
 const step = (K, turn, far, hop, o, R) => Object.assign({ beats: [['push', .05], ['fly', .11], ['land', .06], ['settle', .1]], cancel: ['land', 'settle'], rise: 'settle', legs: true, safe: [.125, .5625], rank: 'move', fade: .03, out: .12, word: R ? sided : share, setup: setOut(turn, far),
-  at(A, beat, u) { const p = onWay(A, ease.outQuad(gone(A, beat, u, 3))), fly = beat === 'fly'; if (fly) p.z += hop * Math.sin(Math.PI * u) * (A.body._su || 1); return Object.assign(p, { state: { facing: facesNow(A), air: fly, land: beat === 'land' ? .35 : 0 } }); },
-  pose(J, w, rig, A) { show(J, rig, R && A.side > 0 ? R : K, A.all); } }, o);
+  at(A, beat, u) { return Object.assign(onWay(A, ease.outQuad(gone(A, beat, u, 3))), { state: { facing: facesNow(A), air: beat === 'fly', land: beat === 'land' ? .35 : 0 } }); },
+  pose(J, w, rig, A) { const P = rowAt(J, rig, R && A.side > 0 ? R : K, A.all); P.up = [hop * Math.sin(Math.PI * clamp((A.all - .15) / .35, 0, 1)) / rig.o.hipZ]; lay(J, rig, P); } }, o);
 const BACK = [
   [.1, { h: [.06, 0, .72], t: [.42, 0, .1], g: [0], n: [.5, 0], R: [.35, .5, -.45], L: [.3, .4, -.4], r: [.36, .16, 0], l: [-.32, .2, 0], b: [.55, .7, .4], st: [1, 1] }, ease.outQuad],
   [.32, { h: [-.14, 0, .88], t: [.6, 0, .1], g: [0], n: [.55, 0], R: [.3, .85, .05], L: [.4, .85, .15], r: [.62, .2, .24], l: [.36, .26, .12], b: [.45, .75, .55] }],
@@ -17171,7 +17261,7 @@ const BLOWS = {
     [2.4, { h: [.06, 0, .54], t: [.4, .1, .1], g: [0], n: [.35, 0], R: [.15, 1, .05], L: [-.35, .9, .1], l: [.5, .24, 0], r: [-.5, .36, 0], b: [-.15, .98, .08], sp: [-TAU] }],
     [3, { h: [.02, 0, .84], t: [.22, 0, .2], g: [.1], n: [.25, 0], R: [.25, .6, -.35], L: [.2, .5, -.4], l: [.3, .2, 0], r: [-.26, .24, 0], b: [.55, .7, .3], sp: [-TAU] }]],
   risesweep: [
-    [.45, { h: [-.12, .06, .22], t: [-.55, .35, .3], g: [.2], n: [.1, .2], R: [-.55, .7, -.7], L: [.4, .6, .3], l: [.5, .3, .3], r: [.55, .5, .35], b: [-.3, .95, .1] }, ease.outQuad],
+    [.45, { h: [-.12, .06, .22], t: [-.55, .35, .3], g: [.2], n: [.1, .2], R: [-.55, .7, -.7], L: [.4, .6, .3], l: [.5, .3, .3], r: [.55, .5, .35], b: [-.3, .95, .1], kl: [.4, .5, 1], kr: [.4, .5, 1] }, ease.outQuad],
     [1, { h: [0, -.05, .34], t: [.35, -.75, 0], g: [0], n: [.3, -.4], L: [.35, .85, -.5], R: [-.1, .95, .3], r: [-.05, .9, .06], l: [.16, .26, 0], b: [-.2, .8, .55], kl: [1, .8, .6], sp: [-.6] }],
     [2, { h: [0, -.04, .4], t: [.4, -.6, 0], g: [0], n: [.35, -.3], L: [.35, .8, -.6], R: [-.05, .98, .2], r: [.05, 1.02, .04], l: [.12, .22, 0], b: [-.1, .9, .4], kl: [1, .8, .5], sp: [-TAU - .6] }, ease.outQuad],
     [2.35, { h: [0, -.02, .52], t: [.4, -.3, 0], g: [0], n: [.35, -.2], L: [.3, .7, -.4], R: [.1, .95, .05], r: [-.12, .7, .02], l: [.2, .24, 0], b: [.2, .9, .4], sp: [-TAU] }],
@@ -17231,7 +17321,7 @@ const BLOWS = {
   wallop: [
     [.6, { h: [-.14, .04, .64], t: [.1, .3, 1.25], g: [.8], n: [.2, .15], L: [.8, -.1, .1], R: [-.75, .7, .25], l: [.5, .2, 0], r: [-.45, .26, 0], st: [1, 1] }, ease.outQuad],
     [1, { h: [-.18, .05, .6], t: [.05, .35, 1.4], g: [.85], n: [.2, .15], L: [.85, -.1, .1], R: [-.85, .65, .3], l: [.5, .2, 0], r: [-.45, .26, 0], st: [1, 1] }],
-    [1.6, { h: [.34, 0, .62], t: [.72, -.1, -1.15], g: [-.9], n: [.55, 0], L: [-.6, .6, -.1], R: [.5, .95, .55], l: [.62, .2, 0], r: [-.6, .2, .2], st: [1, 0] }, u => u * (.8 + .2 * u), { R: [.1, 1.15, .5] }],
+    [1.5, { h: [.34, 0, .62], t: [.72, -.1, -1.15], g: [-.9], n: [.55, 0], L: [-.6, .6, -.1], R: [.5, .95, .55], l: [.62, .2, 0], r: [-.6, .2, .2], st: [1, 0] }, u => u * (.8 + .2 * u), { R: [.1, 1.15, .5] }],
     [2.3, { h: [.36, -.04, .56], t: [.9, -.2, -1.6], g: [-1], n: [.7, -.1], L: [-.7, .6, .1], R: [.7, .5, 0], l: [.62, .2, 0], r: [-.5, .3, .22], st: [1, 0] }],
     [3, { h: [.06, 0, .84], t: [.3, 0, 0], g: [0], n: [.3, 0], L: [.4, 0, .1], R: [.3, .1, 0], l: [.36, .18, 0], r: [-.26, .22, 0], st: [1, 0] }]],
   boot: [
@@ -17267,12 +17357,12 @@ const BLOWS = {
 E.BLOWS = BLOWS;
 // the moves they are of: another's shape for whoever reads that (a figure that hangs, swims or climbs, another rig's), with times of their own; far, arc: how far from its middle it strikes, world units, and how far to either side of ahead, radians
 const blow = (name, of, o) => { E.MOVES[name] = Object.assign({}, E.MOVES[of], { body: name }, o); };
-blow('cut', 'slash', { wind: .08, active: .12, recover: .24, far: 25, arc: 1.3 }); blow('backcut', 'backslash', { wind: .07, active: .12, recover: .24, far: 25, arc: 1.3 }); blow('roundcut', 'spin', { wind: .1, active: .26, recover: .26, far: 25, arc: Math.PI });
-blow('lance', 'thrust', { wind: .08, active: .09, recover: .28, lunge: 4, lean: .6, r1: 11, far: 32, arc: .45 }); blow('launcher', 'rising', { wind: .1, active: .16, recover: .3, hop: 0, far: 22, arc: .9 }); blow('cleave', 'twohand', { wind: .24, active: .11, recover: .34, lunge: 3, far: 30, arc: .6 });
-blow('skycut', 'twohand', { wind: .13, active: .12, recover: .26, lunge: 1, falls: true, far: 24, arc: .9 }); blow('skewer', 'plunge', { wind: .12, active: .2, recover: .42, falls: true, far: 12, arc: Math.PI });
-blow('lead', 'jab', { wind: .04, active: .07, recover: .15, far: 19, arc: .7 }); blow('straight', 'cross', { wind: .06, active: .08, recover: .18, far: 20, arc: .7 }); blow('swing', 'hook', { wind: .09, active: .11, recover: .22, far: 18, arc: 1.1 }); blow('wallop', 'haymaker', { wind: .26, active: .11, recover: .34, far: 21, arc: .9 });
-blow('boot', 'kick', { wind: .08, active: .1, recover: .26, far: 20, arc: .6 }); blow('legsweep', 'sweep', { wind: .1, active: .26, recover: .24, far: 19, arc: Math.PI }); blow('skykick', 'flyingkick', { wind: .08, active: .26, recover: .2, hop: 0, falls: true, far: 19, arc: .8 }); blow('wheelkick', 'roundhouse', { wind: .1, active: .24, recover: .26, far: 20, arc: Math.PI });
-blow('risesweep', 'sweep', { wind: .16, active: .26, recover: .24, far: 19, arc: Math.PI }); blow('dashcut', 'slash', { wind: .07, active: .24, recover: .28, far: 20, arc: Math.PI });
+blow('cut', 'slash', { wind: .08, active: .12, recover: .24, hitAt: .3, far: 25, arc: 1.3 }); blow('backcut', 'backslash', { wind: .07, active: .12, recover: .24, hitAt: .3, far: 25, arc: 1.3 }); blow('roundcut', 'spin', { wind: .1, active: .26, recover: .26, hitAt: .1, far: 25, arc: Math.PI });
+blow('lance', 'thrust', { wind: .08, active: .09, recover: .28, hitAt: .35, lunge: 4, lean: .6, r1: 11, far: 32, arc: .45 }); blow('launcher', 'rising', { wind: .1, active: .16, recover: .3, hitAt: .3, hop: 0, far: 22, arc: .9 }); blow('cleave', 'twohand', { wind: .24, active: .11, recover: .34, hitAt: .45, lunge: 3, far: 30, arc: .6 });
+blow('skycut', 'twohand', { wind: .13, active: .12, recover: .26, hitAt: .4, lunge: 1, falls: true, far: 24, arc: .9 }); blow('skewer', 'plunge', { wind: .12, active: .2, recover: .42, hitAt: 0, falls: true, far: 12, arc: Math.PI });
+blow('lead', 'jab', { wind: .04, active: .07, recover: .15, hitAt: .4, far: 19, arc: .7 }); blow('straight', 'cross', { wind: .06, active: .08, recover: .18, hitAt: .4, far: 20, arc: .7 }); blow('swing', 'hook', { wind: .09, active: .11, recover: .22, hitAt: .45, far: 18, arc: 1.1 }); blow('wallop', 'haymaker', { wind: .26, active: .11, recover: .34, hitAt: .5, far: 21, arc: .9 });
+blow('boot', 'kick', { wind: .08, active: .1, recover: .26, hitAt: .3, far: 20, arc: .6 }); blow('legsweep', 'sweep', { wind: .1, active: .26, recover: .24, hitAt: .05, far: 19, arc: Math.PI }); blow('skykick', 'flyingkick', { wind: .08, active: .26, recover: .2, hitAt: .2, hop: 0, falls: true, far: 19, arc: .8 }); blow('wheelkick', 'roundhouse', { wind: .1, active: .24, recover: .26, hitAt: .2, far: 20, arc: Math.PI });
+blow('risesweep', 'sweep', { wind: .16, active: .26, recover: .24, hitAt: .05, far: 19, arc: Math.PI }); blow('dashcut', 'slash', { wind: .07, active: .24, recover: .28, hitAt: 0, far: 20, arc: Math.PI });
 // between two steps of a tip as fast as these, the ribbon's points in between, on the arc it went (null: further than any swing: the figure was put somewhere else)
 HOOKS.swept = (rig, p, b, t) => {
   const at = q => [rig.x + q[0], rig.y + q[1], rig.z + q[2]], B = at(b), T = at(t), far = V3.len(V3.sub(T, p.t)) / rig.o.size; if (far > 75) return null;
@@ -17283,10 +17373,13 @@ const PHASES = ['wind', 'active', 'recover'], shuts = s => !!(s.hang || s.climb 
 // a blow's entry: shown by HOOKS.blow while the state's attack is one of them (in the water, on a hold, on a seat, in a flinch the older shape is seen)
 const BLOW = { beats: PHASES.map(p => [p, 1]), rank: 'move', fade: .035, out: .13, drawn: true,
   pose(J, w, rig, A) {
-    const at = A.s.attack, K = at && E.BLOWS[at.spec.body]; if (!K) return; let x = PHASES.indexOf(A.beat) + A.u; if (at.spec.falls && x > 1) x = A.s.air ? Math.min(x, 2) : Math.max(x, 2.12);   // (one that lasts until it lands: held in the air, and come down it stands in it)
+    const at = A.s.attack, K = at && E.BLOWS[at.spec.body]; if (!K) return; let x = PHASES.indexOf(A.beat) + A.u; if (at.spec.falls && x > 1 && rig._blA) x = A.s.air ? Math.min(x, 2) : Math.max(x, 2.12);   // (one that lasts until it lands: held in the air, and come down it stands in it)
     const P = rowAt(J, rig, K, x); if (P.up[0]) P.up = [P.up[0] * (1 - (rig._airW || 0))]; lay(J, rig, P); if (at.spec.body === 'risesweep') rig.downW = (rig.downW || 0) * clamp(1 - x * 1.4, 0, 1);
   } };
-HOOKS.blow = (rig, s, name) => { const at = s.attack, n = at.spec && at.spec.body; if (n && E.BLOWS[n] && PHASES.includes(at.phase) && !shuts(s)) name('blow ' + n + (at.spec.falls && at.phase !== 'wind' && !s.air ? ' down' : ''), BLOW, n, at.phase, clamp(+at.u || 0, 0, 1), 1, false); };   // (landed: a slot of its own, so it rises out of the last picture in the air)
+HOOKS.blow = (rig, s, name) => {
+  const at = s.attack, n = at.spec && at.spec.body; if (!n || !E.BLOWS[n] || !PHASES.includes(at.phase) || shuts(s)) return; if (at.phase === 'wind') rig._blA = false; else if (s.air) rig._blA = true;   // (_blA: it has been in the air as it struck)
+  name('blow ' + n + (at.spec.falls && rig._blA && !s.air ? ' down' : ''), BLOW, n, at.phase, clamp(+at.u || 0, 0, 1), 1, false);   // (landed: a slot of its own, so it rises out of the last picture in the air)
+};
 /** hold the swing at the end of a phase ('wind': drawn back, for as long as a button is held; 'active': a cut in the air, until it lands), or let it go on (nothing). Returns the attack */
 Attack.prototype.hold = function (phase = null) { this._held = phase; return this; };
 /** on to the follow-through now, whatever was left of the strike: a cut in the air has landed. Returns the attack */
@@ -17299,7 +17392,7 @@ const GIVES = { cut: { lunge: 100, pace: .3 }, backcut: { lunge: 100, pace: .3 }
  *  spin: it strikes all about it, falls: it lasts until it lands, pace: the share of its own speed it keeps, far, arc: how far it reaches and how wide }. who: an E.Mover, or a rig's state ({ air, crouch, vx, vy, sprint, flip, down }). o: { armed: false for bare hands (left out: a
  *  blade that is put away), held: it was held and wound up, crouch: the crouch button in the air, n: which blow of a chain this is (0, 1, ...), close: the chain's last, run: the speed that is a run } */
 E.strikeFor = (who, o = {}) => {
-  const b = who || {}, air = b.onGround !== undefined ? !b.onGround : !!b.air, own = b.run > 1, v = Math.hypot(b.vx || 0, b.vy || 0), run = o.run === undefined ? (own ? b.run * .75 : 62) : +o.run, armed = o.armed === undefined ? !(b.sheathed || b.sheathe === true) : !!o.armed, low = o.crouch === undefined ? !!(b.crouch || b._acH || b.trick === 'slam') : !!o.crouch;
+  const b = who || {}, air = b.onGround !== undefined ? !b.onGround : !!b.air, own = b.run > 1, v = Math.hypot(b.vx || 0, b.vy || 0), run = o.run === undefined ? (own ? b.run * .75 : 62) : +o.run, armed = o.armed === undefined ? !(b.sheathed || b.sheathe === true) : !!o.armed, low = o.crouch !== undefined ? !!o.crouch : air && b._acH !== undefined ? b._acH || b.trick === 'slam' : !!b.crouch;   // (in the air a body's crouch button, not the crouch it jumped from)
   const A = b.action && !b.action.done ? b.action.name : '', out = !!(b.sprinting || b.sprint || v > run || b.rolling > 0 || (b.flip !== undefined && !air) || A === 'roll' || A === 'stepIn' || A === 'dashCut'), by = b.downed || b.down > 0 ? 'down' : air ? low ? 'drop' : 'air' : out ? 'run' : low ? 'crouch' : o.held ? 'held' : 'stand';
   const T = STANDS[armed ? 'blade' : 'fists'][by], n = Array.isArray(T) ? o.close ? T.length - 1 : (o.n || 0) % T.length : 0, move = Array.isArray(T) ? T[n] : T, m = E.MOVES[move]; return Object.assign({ move, by, n, lunge: 0, hop: 0, drop: 0, spin: false, falls: !!m.falls, pace: 0, far: m.far, arc: m.arc }, GIVES[move]);
 };
@@ -17309,6 +17402,7 @@ const COIL = [
   [0, { h: [0, 0, .9], t: [.2, 0, .35], g: [.2], n: [.2, 0], R: [.05, .6, -.45], L: [.4, .3, -.3], l: [.26, .2, 0], r: [-.24, .22, 0], b: [.1, .9, .1] }],
   [.5, { h: [-.03, .01, .7], t: [.32, .05, 1], g: [.5], n: [.3, .05], R: [-.5, .65, -.4], L: [.65, -.05, -.05], l: [.42, .2, 0], r: [-.38, .28, 0], b: [-.8, .45, -.3] }],
   [1, { h: [-.1, .03, .56], t: [.42, .08, 1.35], g: [.7], n: [.38, .05], R: [-.72, .55, -.36], L: [.78, -.2, 0], l: [.56, .2, 0], r: [-.46, .32, 0], b: [-.92, .3, -.2] }]];
+/** coil (0 to 1): a blow wound up: knees bent, chest turned away, the blade trailing low behind it, trembling as it is nearly whole */
 ACTIONS.coil = { beats: [['wound', .5]], stay: true, rank: 'work', fade: .07, out: .12, word: v => typeof v === 'number' ? v : 1,
   pose(J, w, rig, A) {
     const B = own(J, rig), P = along(B, COIL, A.all), k = clamp((A.all - .55) / .45, 0, 1) * .022, go = clamp((rig._spW || 0) * 3, 0, 1), q = Math.sin(rig.t * 71) * k, z = Math.sin(rig.t * 53 + 1) * k;
@@ -17317,14 +17411,17 @@ ACTIONS.coil = { beats: [['wound', .5]], stay: true, rank: 'work', fade: .07, ou
 const LOW = k => both([.28, .42, -.62], { h: [-.06, 0, .56 - .06 * k], t: [.5 + .18 * k, 0, 0], g: [0], n: [.62 + .2 * k, 0], b: [.35, .92, -.1], er: [-.2, 1, .1], el: [-.2, 1, .1], kr: [.9, .8, .4], kl: [.9, .8, .4], y: [0, -.25] }, [.06, .4, 0]);
 const OPEN = both([-.35, .95, .28], { h: [.06, 0, .98], t: [-.42, 0, 0], g: [0], n: [-.5, 0], b: [.1, .75, .65], er: [-.4, .8, -.6], el: [-.4, .8, -.6], y: [0, .6] }, [.02, .5, 0]);
 const shaking = (rig, P, k) => { const a = rig.t; P.h = [P.h[0] + .014 * k * Math.sin(a * 83), P.h[1] + .02 * k * Math.sin(a * 67), P.h[2]]; P.t = [P.t[0] + .03 * k * Math.sin(a * 59), P.t[1] + .035 * k * Math.sin(a * 73), P.t[2]]; for (const s of ['R', 'L']) P[s] = [P[s][0], P[s][1] + .05 * k * Math.sin(a * 91 + (s === 'R' ? 2 : 0)), P[s][2] + .05 * k * Math.sin(a * 77)]; };
+/** gather (0 to 1): drawn in low, fists shut, shaking harder and harder */
 ACTIONS.gather = { beats: [['gather', .6]], stay: true, rank: 'work', fade: .1, out: .06, word: v => typeof v === 'number' ? v : {},
   pose(J, w, rig, A) { const P = along(own(J, rig), [[0, LOW(A.all)]], 1); shaking(rig, P, .35 + .9 * A.all); lay(J, rig, P); rig.expr = rig.expr || 'angry'; } };
+/** burst (0 to 1): out of gather, flung open, its chest out and its arms wide, and down again */
 ACTIONS.burst = { beats: [['open', .1], ['held', .32], ['close', .2]], rank: 'work', fade: .03, out: .14, cancel: ['close'], word: v => typeof v === 'number' ? v : {},
   pose(J, w, rig, A) {
     const u = A.all, P = along(own(J, rig), [[0, LOW(1)], [.16, OPEN, ease.outCubic], [.68, { ...OPEN, h: [.05, 0, .96], t: [-.36, 0, 0], n: [-.45, 0] }], [1, { h: [0, 0, .92], t: [.1, 0, 0], g: [0], n: [.12, 0], R: [.2, .5, -.6], L: [.15, .5, -.6], r: [-.05, .24, 0], l: [.08, .24, 0], b: [.6, .5, -.4], y: [0, 0] }]], u);
     shaking(rig, P, u > .16 && u < .68 ? .5 * (1 - (u - .16) / .52) : 0); lay(J, rig, P); if (u < .75) rig.expr = rig.expr || 'shout';
   } };
 const ALONG = [.15, -.95, .28];   // the way the blade is held up to be lit
+/** kindle (0 to 1): the blade across it, its left hand running up it from hilt to tip, then raised, lit */
 ACTIONS.kindle = { beats: [['lay', .16], ['run', .34], ['lit', .26], ['lower', .2]], mask: 'upper', walk: .5, rank: 'work', fade: .08, out: .16, word: v => typeof v === 'number' ? v : {},
   pose(J, w, rig, A) {
     const o = rig.o, B = own(J, rig), hold = { t: [.02, 0, .12], n: [.34, 0], R: [.5, .28, -.28], L: [.55, -.05, -.25], b: ALONG, y: [-.1, -.25] }, up = { t: [-.12, 0, -.15], n: [-.05, 0], R: [.35, .45, .6], L: [-.2, .8, -.1], b: [.15, .35, .95], y: [0, .3] }, k = A.beat;
@@ -17332,10 +17429,12 @@ ACTIONS.kindle = { beats: [['lay', .16], ['run', .34], ['lit', .26], ['lower', .
     const s = k === 'lay' ? 0 : k === 'run' ? ease.inOut(A.u) : 1, on = k === 'lay' ? ease.inOut(A.u) : k === 'run' ? 1 : k === 'lit' ? 1 - clamp(A.u * 3, 0, 1) : 0; if (on > 0) { const p = V3.add(J.handR, V3.mul(V3.norm(J.bladeDir), lerp(1.8, (o.bladeLen || 11) * .96, s))); limb(J, o, 0, V3.lerp(J.handL, p, on), [-.1, -1, -.5]); }
   } };
 const CALLS = { out: u => lerp(.25, 1, ease.inOut(u)), in: u => 1 - ease.outQuad(u), again: u => .85 * ease.inOut(u), back: u => lerp(.85, .25, ease.outQuad(u)), wait: () => .25 };   // (how far the calling arm is out, by the beat)
+/** taunt: the blade on its shoulder, the other hand calling */
 ACTIONS.taunt = { beats: [['out', .24], ['in', .18], ['again', .16], ['back', .18], ['wait', .34]], loop: true, rank: 'work', fade: .12, out: .14, until: 'move jump crouch', word: true,
   pose(J, w, rig, A) {
     const s = CALLS[A.beat](A.u), P = along(own(J, rig), [[0, { h: [-.05 + .03 * s, .1, .94], t: [-.24 + .1 * s, .1, .45], g: [.35], n: [-.14 + .12 * s, -.12], R: [.15, .42, .28], L: [lerp(.3, .92, s), lerp(.32, .46, s), lerp(.5, .05, s)], er: [.3, 1, -1], el: [.1, .5, -1], l: [.4, .24, 0], r: [-.14, .18, 0], b: [-.88, -.1, .42], y: [-.2, .16 - .1 * s] }]], 1); lay(J, rig, P); rig.expr = rig.expr || 'smile';
   } };
+/** pullFree (0 to 1): its blade heaved up out of the floor and swung clear */
 ACTIONS.pullFree = { beats: [['stuck', .1], ['heave', .12], ['free', .06], ['up', .1]], rank: 'move', fade: .05, out: .14, cancel: ['up'], word: v => typeof v === 'number' ? v : {}, pose(J, w, rig, A) { show(J, rig, BLOWS.skewer, 2.12 + .88 * A.all); } };
 /** charging: low and long behind its left shoulder at a run, the blade arm thrown back; the legs go by the walk's own clock */
 const CHARGE = { h: [.02, 0, .68], t: [1.02, -.12, 1.15], g: [.35], n: [.8, -.25], R: [-.75, .55, -.2], L: [.12, -.45, -.42], el: [1, .7, -.2], b: [-.96, .2, .12] };
@@ -17387,12 +17486,13 @@ const STEPS = { stepBack: () => 'back', stepIn: () => 'in', stepAside: A => A.si
 // its feet, its hands and its legs its own, on the ground; and in the air
 const held = b => !!(b.inHazard || b.stun > 0 || b.downed || b.bonking || b.heldBy || b.holding || b.lifting || b.swimming || b.plunging || b.wall || b.hanging || b.onPole || b.onRail || b.onLadder || b.seated || b.gliding || b.dragging);
 const onFeet = b => b.onGround && !held(b) && !(b.sliding || b.slipped > 0 || b.hipSliding || b.sidling || b.squeezing || b.inCover || b.kneeling || b.working || b.leaning || b.trick || b.stumbling > 0 || b.shoving || b.pulling || (b.rolling > 0 && b.rolling < .7) || (b.clearance && b._clF)), inAir = b => !b.onGround && !held(b) && !b.action && !(b.swinging && b.swinging.taut) && b.trick !== 'dive';
+const cuts = A => !A || A.done || (A.canCancel && A.name !== 'climbUp');   // (what it plays may be cut short here: hung from a lip, it has no footing)
 const level = (b, q, down = 0) => { const z = q.z || 0; return z < b.z + b.h && z + (q.h === undefined ? 16 : q.h) > b.z - down; }, wide = q => q.r === undefined ? 5 : q.r;
 /** a quick step (section 27), its face kept where it is, or to its lock. dir: the way (an angle or [dx, dy]): back, aside or in by how that lies to the way it faces; left out, a sway on the spot. o: { dist: 26 times its size, cartwheel: false: a second one aside is a plain step }.
  *  Returns the action, or null: it is not on its feet and free, or it must wait (one asked for as another lasts is taken as soon as it may be) */
 Mover.prototype.quickstep = function (dir, o = {}) {
-  this._skOn = true; const d = dir === undefined || dir === null ? null : _dir(dir), A = this.action, on = !!A && !A.done && !!STEPS[A.name]; if (this._qsW > 0 || (on && (!A.canCancel || A.beat === 'land'))) { this._qsQ = [d, o, .3]; return null; }
-  if ((A && !on && !A.canCancel) || !onFeet(this) || (this.tire.quickstep > 0 && !this._tire('quickstep', 1))) return null;
+  this._skOn = true; const d = dir === undefined || dir === null ? null : _dir(dir), A = this.action, on = !!A && !A.done && !!STEPS[A.name]; if (this._qsW > 0 || (on && (!A.canCancel || A.beat === 'land')) || (this.blow && this.blow.phase === 'active')) { this._qsQ = [d, o, .3]; return null; }
+  if ((!on && !cuts(A)) || !onFeet(this) || (this.tire.quickstep > 0 && !this._tire('quickstep', 1))) return null;
   const L = this.lock, f = L ? Math.atan2((L.y === undefined ? L[1] : L.y) - this.y, (L.x === undefined ? L[0] : L.x) - this.x) : this.facing, q = d === null ? 0 : angDiff(f, d), n = (this._qsN || 0) + 1, aside = Math.abs(q) >= .8 && Math.abs(q) <= 2.3;
   const N = this.play(d === null ? 'sway' : !aside ? Math.abs(q) < .8 ? 'stepIn' : 'stepBack' : n === 2 && o.cartwheel !== false && this.can('cartwheel') ? 'cartwheel' : 'stepAside', { dir: d, dist: o.dist, lock: L, side: q < 0 ? -1 : 1, map: this._m }); if (!N) return null;
   this._qsN = n < 2 ? n : 0; this._qsT = N.duration + .3; if (n >= 2) this._qsW = N.duration + val(this.stepWait, .25); this.crouch = false; return N;
@@ -17400,13 +17500,13 @@ Mover.prototype.quickstep = function (dir, o = {}) {
 /** which quick step it is in: 'back' | 'in' | 'left' | 'right' | 'sway' | 'cartwheel', or null (section 27) */
 Object.defineProperty(Mover.prototype, 'stepping', { get() { const A = this.action; return A && !A.done && STEPS[A.name] ? STEPS[A.name](A) : null; } });
 /** a dash that strikes (section 27): four cells low along the ground toward dir (an angle or [dx, dy]; the way it faces), through whatever it passes, and up out of it at a skid; dashHit says what it met. o: { dist: 64 times its size }. Returns the action, or null: it is not on its feet and free */
-Mover.prototype.dashCut = function (dir, o = {}) { const A = this.action; if ((A && !A.canCancel) || !onFeet(this)) return null; this._skOn = true; this._dcS = new Set(); this.crouch = false; return this.play('dashCut', { dir, dist: o.dist, map: this._m }); };
+Mover.prototype.dashCut = function (dir, o = {}) { if (!cuts(this.action) || !onFeet(this) || (this.blow && this.blow.phase === 'active')) return null; this._skOn = true; this._dcS = new Set(); this.crouch = false; return this.play('dashCut', { dir, dist: o.dist, map: this._m }); };
 /** true once a dash (dashCut) for each thing it goes through or its blade passes: if (hero.dashHit(foe)) hurt(foe). thing: { x, y, r, h } (z: its feet, 0); reach: how far past its own edge the blade goes (9 times its size) */
 Mover.prototype.dashHit = function (thing, reach = 9 * (this._su || 1)) {
   const A = this.action, S = this._dcS; if (!A || A.name !== 'dashCut' || A.beat !== 'dash' || !thing || thing === this || S.has(thing) || !level(this, thing)) return false;
   const [x, y] = A.was, dx = this.x - x, dy = this.y - y, l = dx * dx + dy * dy, t = l > 0 ? clamp(((thing.x - x) * dx + (thing.y - y) * dy) / l, 0, 1) : 0; if (Math.hypot(thing.x - x - dx * t, thing.y - y - dy * t) > (this.r || 5) + wide(thing) + reach) return false; S.add(thing); return true;
 };
-/** true once a charge (charge: true, section 27) for each thing its shoulder meets: if (hero.charged(foe)) foe.knock(hero, { down: true }). thing: { x, y, r, h, mass }; one twice as heavy as it is (chargeStop) stops it, with a jolt; reach: past its own edge (4 times its size) */
+/** true once a charge (charge: true, section 27) for each thing its shoulder meets: if (hero.charged(foe)) foe.knock(hero, { down: true }). thing: { x, y, r, h, mass }; one twice as heavy as it is (chargeStop) stops it, with a jolt; reach: past its own edge (4 times its size). A game asks it each step, after update */
 Mover.prototype.charged = function (thing, reach = 4 * (this._su || 1)) {
   if (!this.charging || !thing || thing === this || this._cgS.has(thing) || !level(this, thing)) return false; const dx = thing.x - this.x, dy = thing.y - this.y, d = Math.hypot(dx, dy); if (d > (this.r || 5) + wide(thing) + reach || (d > 2 && Math.abs(angDiff(this.facing, Math.atan2(dy, dx))) > 1.2)) return false;
   this._cgS.add(thing); if ((thing.mass || 1) >= val(this.chargeStop, 2) * this.mass) { this.charging = false; this._cgJ = .22; this.vx = -Math.cos(this.facing) * 40; this.vy = -Math.sin(this.facing) * 40; } return true;
@@ -17414,10 +17514,10 @@ Mover.prototype.charged = function (thing, reach = 4 * (this._su || 1)) {
 /** strike, by how it stands (section 27): E.strikeFor's blow begun, its body given what goes with it. o: E.strikeFor's ({ armed, held, close, crouch, move: a move's name in its place }). blow is then the E.Attack that runs, rigState says it, and strikes() what it hits. Returns it, or null: a blow is still going, or something
  *  else has the body (a step, a roll and a dash may be cut short by one once they have landed); keep the press and ask again */
 Mover.prototype.strike = function (o = {}) {
-  const B = this.blow, A = this.action, down = this.downed && this.onGround; this._skOn = true; if (B && B.phase && B.phase !== 'recover') return null; if (!down && (A ? !A.canCancel || A.name === 'climbUp' : !(onFeet(this) || inAir(this)))) return null;
-  if (this.charge && !this._cgN && !down && this.onGround && this.sprinting && !A) { this._cgO = o; return null; }   // (at a sprint, with the charge: held, the button is that; let go, it is the thrust)
+  const B = this.blow, A = this.action, down = this.downed && this.onGround; this._skOn = true; if (B && B.phase && B.phase !== 'recover') return null; if (!down && (A ? !cuts(A) : !(onFeet(this) || inAir(this)))) return null;
+  if (this.charge && !this._cgN && !down && this.onGround && this.sprinting && !A) { if (!this.charging) this._cgO = o; return true; }   // (at a sprint, with the charge: held, the button is that; let go, it is the thrust)
   const S = o.move ? Object.assign(E.strikeFor(this, o), { move: o.move, far: 20, arc: 1, falls: false }, GIVES[o.move], E.MOVES[o.move] && { far: E.MOVES[o.move].far || 20, arc: E.MOVES[o.move].arc || 1, falls: !!E.MOVES[o.move].falls }) : E.strikeFor(this, Object.assign({ n: this._skT > 0 ? this._skN : 0 }, o));
-  if (down) { if (A) A.cancel(); this.action = this._knUp = null; this.downed = false; this.stun = 0; this.mercy = Math.max(this.mercy, .45); this.vx = this.vy = 0; } else if (A) this._letGo(); if (this.trick && this._acEnd) this._acEnd(); this._skN = S.by === 'stand' ? S.n + 1 : 0; this._skT = 9; this.crouch = this.sprinting = false; this.rolling = 0;
+  if (down) { if (A) A.cancel(); this.action = this._knUp = null; this.downed = false; this.stun = 0; this.mercy = Math.max(this.mercy, .45); this.vx = this.vy = 0; } else this._letGo(); if (this.trick && this._acEnd) this._acEnd(); this._skN = S.by === 'stand' ? S.n + 1 : 0; this._skT = 9; this.crouch = this.sprinting = this.guarding = this.charging = false; this.rolling = 0;
   const N = new Attack(S.move); N.start(); if (S.by === 'held') N.t = N.spec.wind * .5; this._skS = S;   // (held: it is half wound up already)
   /** blow: the E.Attack of its strike (hero.strike, section 27) while it lasts, or null: its phase, its spec (far, arc) and what it has hit */
   this.blow = N; return N;
@@ -17427,7 +17527,7 @@ Mover.prototype.strikes = function (thing, far) {
   const B = this.blow, S = this._skS; if (!B || B.phase !== 'active' || B.u < (B.spec.hitAt || 0) || !thing || thing === this || B.hit.has(thing) || !level(this, thing, S.falls ? 12 : 2) || !inArc(this, this.facing, thing, far === undefined ? S.far * (this._su || 1) : far, S.arc)) return false; B.hit.add(thing); return true;
 };
 /** from a run at a tall wall, off it in a backflip over whoever follows (section 27; E.ACTIONS.wallFlip): the wall ahead, 24 high and more, within reach (18 past its own edge). o: { dist, to }. Returns the action, or null: no such wall, or it is not on its feet and free */
-Mover.prototype.wallFlip = function (o = {}) { const M = this._m, k = this._su || 1, W = M && M.wall && (!this.action || this.action.canCancel) && onFeet(this) ? M.wall(this, this.facing, { reach: this.r + 18 * k }) : null; return W && W.top - this.z >= 24 * k ? this.play('wallFlip', Object.assign({ map: M, wall: W }, o)) : null; };
+Mover.prototype.wallFlip = function (o = {}) { const M = this._m, k = this._su || 1, W = M && M.wall && cuts(this.action) && onFeet(this) ? M.wall(this, this.facing, { reach: this.r + 18 * k }) : null; return W && W.top - this.z >= 24 * k ? this.play('wallFlip', Object.assign({ map: M, wall: W }, o)) : null; };
 Object.assign(Mover.prototype, {
   // before its step (update's; ctl: its intent or its Input): a step that waits its turn, the charge's button, what was asked at a sprint
   _skPre(dt, map, ctl) {
@@ -17435,7 +17535,8 @@ Object.assign(Mover.prototype, {
     const Q = this._qsQ; if (Q) { this._qsQ = null; if (!this.quickstep(Q[0] === null ? undefined : Q[0], Q[1]) && this._qsQ && !((this._qsQ[2] = Q[2] - (this.action ? 0 : dt)) > 0)) this._qsQ = null; }   // (kept a quarter of a second past the last)
     if (!this.charge) { if (this.charging) this.charging = false; this._cgO = null; return; }
     const b = this.chargeButton || 'attack', inp = !!ctl && typeof ctl.move === 'function', H = !!ctl && (inp ? !!ctl.map[b] && ctl.down(b) : !!ctl.charge), press = inp ? !!ctl.map[b] && ctl.pressed(b) : H && !this._cgH; this._cgH = H; const O = this._cgO;
-    if (this.charging) return; if (press) this._cgP = 0; if (!H) { this._cgP = undefined; if (O) { this._cgO = null; this._cgN = true; this.strike(O); this._cgN = false; } return; }
+    if (this.charging) { if ((this.action && !this.action.done) || !onFeet(this)) this.charging = false; return; }   // (something else has the body)
+    if (press) this._cgP = 0; if (!H) { this._cgP = undefined; if (O) { this._cgO = null; this._cgN = true; this.strike(O); this._cgN = false; } return; }
     if (this._cgP === undefined || !this.sprinting || this.action || this.blow || !onFeet(this) || this.exhausted) { if (this._cgP !== undefined && !this.sprinting) this._cgP = 0; return; } if ((this._cgP += dt) < val(this.chargeAfter, .12)) return;
     /** charging: with charge (section 27), true while it runs behind its shoulder */
     this.charging = true; this._cgO = null; this._cgP = undefined; this._cgT = 0; this._cgS = new Set(); this._cgV = Math.hypot(this.vx, this.vy);
@@ -17450,9 +17551,11 @@ Object.assign(Mover.prototype, {
   },
   // after its step: the blow it strikes
   _skPost(dt) {
-    const B = this.blow, S = this._skS; if (held(this) || (this.action && !this.action.done)) { B.cancel(); this.blow = null; return; }
+    const B = this.blow, S = this._skS, jumps = !this.onGround && this.vz > 0 && !S.hop && S.by !== 'air' && S.by !== 'drop' && B.phase !== 'active'; if (held(this) || (this.action && !this.action.done) || jumps) { B.cancel(); this.blow = null; return; }   // (a hit, an action, a jump before it strikes or after)
     if (S.falls) { if (!this.onGround) B.hold('active'); else { B.hold(); if (B.phase === 'wind') B.t = Math.max(B.t, B.spec.wind); else if (B.phase === 'active' && B.u >= (B.spec.hitAt || 0)) B.follow(); } }
+    if (B.phase === 'active' && !this.lock) this.facing = this._skF;   // (it strikes the way it was aimed)
     if (B.update(dt) === 'active') {   // (its strike begins: what goes with it)
+      this._skF = this.facing;
       const c = Math.cos(this.facing), s = Math.sin(this.facing), k = Math.max(S.lunge, this.vx * c + this.vy * s); if (S.lunge) { this.vx = c * k; this.vy = s * k; }
       if (S.hop && this.onGround) { this.vz = S.hop; this.onGround = false; this._peak = this.z; this._jb = this._coy = 0; } if (S.drop && !this.onGround) { this.vz = Math.min(this.vz, -S.drop); this.vx *= .2; this.vy *= .2; }
     }

@@ -1,8 +1,9 @@
 // What a figure can be asked for: every state, and the figures it is asked of. For tools/figure-same.mjs and tools/moves/snap.mjs.
 // A new state key comes with its row here.
 
-/** every state a figure can be asked for: [label, i => state] (i: the step, for the ones that move). Made for each engine
- *  apart (E.move keeps its specs, and the figure tells a new blow by its spec) */
+/** every state a figure can be asked for: [label, i => state, word] (i: the step, for the ones that move; word: the entry of
+ *  E.ACTIONS or E.MOVES that shows it, where it is newer than the list: an engine that has it not is not asked). Made for each
+ *  engine apart (E.move keeps its specs, and the figure tells a new blow by its spec) */
 export function STATES(E) {
   const other = Object.assign(new E.Humanoid({ seed: 1 }), { x: 30, y: 12, z: 6 });   // (someone to look at)
   const at = (n, o) => [n, () => o], ground = (x, y) => 2 * Math.round(x / 9) + (y > 4 ? 30 : 0), out = [
@@ -34,7 +35,12 @@ export function STATES(E) {
     at('own flip', { pose: 'same_own', flip: .4 }), at('hang slash', { hang: true, hangZ: 28, attack: E.move('slash', .4, 'active') }), at('hurt carry', { hurt: true, hold: [.5, 30, 5, 12] }), at('swim hurt', { swim: true, afloat: true, hurt: true }), at('kneel slash', { pose: 'kneel', attack: E.move('slash', .6, 'active') }), at('gait slash', { gait: true, vx: 60, attack: E.move('slash', .3, 'active') }), at('sneak point', { crouch: true, point: true }), at('climb hurt', { climb: true, vz: 20, hurt: true }),
     at('under', { swim: true, swimPitch: .5, stroke: .6, vx: 60, vz: 33 }), at('under, down', { swim: true, swimPitch: -.8, stroke: .6, vx: 50, vz: -50, gait: true, frame: true }), at('surface', { swim: true, afloat: true, surface: .7, vx: 30 }), at('over a lip', { overTop: .3, crouch: true, hangZ: 6, lipX: 3 }), at('duck', { duck: .6, gait: true, frame: true }),
     at('uphill', { grade: .8, vx: 60, gait: true, frame: true }), at('downhill', { grade: -1, camber: .2, vx: 70, gait: true, frame: true }), at('on a hill', { grade: .5, camber: -.7, gait: true, frame: true }), at('belly on a hill', { grade: -.8, slide: true, gait: true, frame: true }),
-    at('heavy', { mass: 4, vx: 70, gait: true }), at('heavy land', { mass: 4, land: .6, frame: true }), at('light', { mass: .3, vx: 70 }), at('light run', { mass: .5, vx: 85, gait: true }), at('large', { size: 1.4, mass: 2, vx: 60, gait: true }),   // (last: tools/moves/carry.mjs takes its pairs by their place in this list)
+    at('heavy', { mass: 4, vx: 70, gait: true }), at('heavy land', { mass: 4, land: .6, frame: true }), at('light', { mass: .3, vx: 70 }), at('light run', { mass: .5, vx: 85, gait: true }), at('large', { size: 1.4, mass: 2, vx: 60, gait: true }),   // (new rows go last: tools/moves/carry.mjs takes its pairs by their place in this list)
+    // the step and the blade (section 27)
+    ...['stepBack', 'stepIn', 'sway', 'dashCut'].map(w => [w, i => ({ [w]: (i % 38 + 1) / 39 }), w]), ...['stepAside', 'cartwheel'].flatMap(w => [1, -1].map(k => [`${w} ${k > 0 ? 'right' : 'left'}`, i => ({ [w]: k * (i % 38 + 1) / 39 }), w])),
+    ['wallFlip', i => ({ wallFlip: (i % 96 + 1) / 97, air: true, z: 20 }), 'wallFlip'], ['coil', i => ({ coil: Math.min(1, (i + 1) / 40) }), 'coil'], ['coil walking', () => ({ coil: 1, vx: 30, gait: true }), 'coil'], ['gather', i => ({ gather: Math.min(1, (i + 1) / 60) }), 'gather'], ['burst', i => ({ burst: (i % 74 + 1) / 75 }), 'burst'],
+    ['kindle', i => ({ kindle: (i % 115 + 1) / 116 }), 'kindle'], ['kindle walking', i => ({ kindle: (i % 115 + 1) / 116, vx: 25, gait: true }), 'kindle'], ['taunt', () => ({ taunt: true }), 'taunt'], ['pullFree', i => ({ pullFree: (i % 45 + 1) / 46 }), 'pullFree'], ['charging', () => ({ charging: true, sprint: true, vx: 155 }), 'charging'],
+    ...['cut', 'backcut', 'roundcut', 'lance', 'launcher', 'cleave', 'skycut', 'skewer', 'lead', 'straight', 'swing', 'wallop', 'boot', 'legsweep', 'skykick', 'wheelkick', 'risesweep', 'dashcut'].filter(m => E.MOVES[m]).flatMap(m => ['wind', 'active', 'recover'].map(ph => [`${m} ${ph}`, i => ({ attack: E.move(m, (i % 16) / 15, ph), ...(E.MOVES[m].falls && ph !== 'recover' ? { air: true, z: 14, vz: -40 } : {}) }), m])),
   ]);
 }
 
