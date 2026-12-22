@@ -1236,8 +1236,9 @@ function MOV_leave() {
   MOV.flying.length = 0; MOV.dropped = null;
 }
 BUS.on('levelEnd', MOV_leave, 'global');
-// floor that is gone from under a rope's lip or a line's post takes the rope, the line with it (17-hands.js changeFloor)
+// floor that is gone (17-hands.js changeFloor) from under a rope's lip or a line's post takes the rope, the line with it, and a keg that stood there falls into the dark
 BUS.on('floor', ({ L: L0 }) => {
+  for (const k of L0.things) if (MOV_kegFree(k) && MOV_pit(L0, k.x, k.y)) k.dead = true;
   const V = L0.MOV, on = p => L0.map.walkable(Math.floor(p[0] / T16), Math.floor(p[1] / T16)); if (!V) return;
   for (const q of V.ropes.concat(V.cables)) if (!q.dead && !(on(q.a) && on(q.b))) { q.dead = true; for (const t of L0.things) if ((t.kind === 'MOV_rope' /* not words */ || t.kind === 'MOV_post' /* not words */) && [q.a, q.b].some(p => p[0] === t.x && p[1] === t.y)) t.dead = true; }
 }, 'global');

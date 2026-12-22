@@ -36,7 +36,7 @@
  *                  go throws it
  *     rank (0)     where several are in reach the higher comes first, then the nearer; fight: true: offered in a fight too (below)
  *     foe: true    it is a foe to be had (a dazed giant to climb, fingers at a lip); by: h: it is in this hero's hands (what he carries offers to be set
- *                  down), wherever he goes; many: true: several may hold it at once
+ *                  down), wherever he goes, until the part sets it down itself (as the level ends too); many: true: several may hold it at once
  *     tip          [id, line, colour]: said once, player 1's; bot(h, u) -> would a show's autopilot take it now (left out: yes, when nothing is on him)
  *   What u says back: u.k, how far whoever holds it has come (0..1; 0: nobody), the same on every copy: a lid's angle; u.at, the way that is kept on it
  *   (hold.keep): a gate's height; u.who, who holds it. One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is
@@ -67,14 +67,16 @@
  * 4. THE FLOOR, changed while it is played (or as it is built)
  *   changeFloor(L0, cells, o) -> true, or false with nothing changed. cells: [{ cx, cy, tag, wall, block }], each field where it changes: tag a floor tag or null, wall a
  *     wall type (0 opens it), block whether walkers are stopped (left out: 'pit' and 'deep' stop them). All of them at once, and everybody is told: the paths, the
- *     themes' pictures of cliffs and edges, the chasm's, the ropes', the minimap, set dressing that stood there (hidden), and BUS 'floor' { L, cells }. It refuses (HND.why
+ *     themes' pictures of cliffs and edges, the chasm's, the ropes', the minimap, set dressing that stood there (hidden), foes and kegs that fall, and BUS 'floor' { L, cells } for any other
+ *     part whose thing stands there. It refuses (HND.why
  *     says 'way', 'hero' or 'room') where the landing would no longer reach the waystone on foot, a hero would be cut off from it, or with rooms: true a room would
  *     be; force: true does it all the same.
  *   tryFloor(L0, cells, o) -> that word, or null: they may. Try everything that may ever fall together: two bridges may each go alone and cut the level in two between them.
  *   Cheap: a cell repainted costs a frame some ten milliseconds, so what falls bit by bit is not painted at all: give it the floor tag 'span' as the level is built (floor to a
  *     walker, void to the painter) with a thing that draws its planks, and let a plank go with changeFloor(L0, [{ cx, cy, tag: 'pit' }], { paint: false, force: true }).
  *     A body over it falls, a hero catches the lip.
- *   On another copy of a shared world it does nothing by itself: the floor there changes with the record of the thing that did it (its put calls the same line).
+ *   On another copy of a shared world it does nothing by itself: the floor there changes with the record of the thing that did it (its put calls the same line), so what goes with it is noted
+ *     where the answer is true: if (changeFloor(...)) t.down = true.
  *
  * 5. A SHARED WORLD (98-net.js; DESIGN.md, A shared world)
  *   netFile({ things, mechs, makers, draws, allies, alone, did }) from a part's own file, as it loads: the entries of NET_THING, NET_MECH, NET_MAKERS
@@ -83,7 +85,7 @@
  *   A use needs nothing more than its thing's or its body's record. His own copy begins it as he presses, says which it was, and the host's hero does the same from where he
  *     stood; refused there, it is let go here. press, tick, done and stop run on both as the world's doing (asWorld): what they change of their thing shows at once on
  *     his copy (the thing's records wait .8 s), and life, loot, monsters, effects and floor do nothing there by themselves: they come with the host's word. The others see
- *     his body, u.k and u.at, and the thing by its record.
+ *     his body, u.k and u.at, and the thing by its record. So what a hold moves is drawn by u.k or u.at, and the record has only what is left when nobody is at it.
  *   asWorld(fn): fn() as the world's doing and not his own action's, for an action a use began: what its effects' makers make is then made on every copy.
  *
  * 6. THE SHOW: def('shows', id, { step(h, I, B, dt) }): what a show's autopilot does with a new thing, asked before it thinks of the fight; true: it has pressed for this
@@ -226,7 +228,7 @@ function HND_begin(h, u) {
   const o = typeof u.hold === 'function' ? u.hold(h, u) : u.hold, press = () => asWorld(() => u.press(h, u), u), was = h.act, tell = () => BUS.emit('use', { h, u, what: 'begin' }); h.HND_key = u; if (!u.raise) MOV.applied = true;
   if (!o) { if (press() === false) return false; tell(); }
   else { tell(); if (u.press) tapOrHold(h, { beat: Object.assign({ face: HND_way(h, u) }, u.beat), say: HND_line(h, u), tap: press, hold: () => holdUse(h, u, o) }); else holdUse(h, u, o); }
-  h.HND_did = h.act !== was ? h.act : null; return true;
+  h.HND_did = [u, h.act !== was ? h.act : null]; return true;
 }
 const HND_way = (h, u) => { const [x, y] = useSpot(u); return Math.hypot(x - h.x, y - h.y) > 1 ? Math.atan2(y - h.y, x - h.x) : h.facing; };
 
@@ -295,7 +297,7 @@ function tryFloor(L0, cells, o = {}) {
   for (const c of cells) { const i = c.cy * W + c.cx; if (c.cx < 0 || c.cy < 0 || c.cx >= W || c.cy >= m.h) continue; const wall = c.wall === undefined ? m.cells[i] : c.wall; now[i] = wall === 0 && !(c.tag === undefined && c.block === undefined ? m.blocked[i] : HND_stops(c.tag === undefined ? m.floorTags && m.floorTags[i] : c.tag, c.block)) ? 1 : 0; }
   const from = at(L0.start), a = HND_flood(was, W, from), b = HND_flood(now, W, from), lost = i => i >= 0 && a[i] && !b[i];
   if (L0.exit && lost(at(L0.exit))) return 'way';
-  for (const h of standing()) { const i = at(h), j = now[i] ? i : at(h.MOV_safe && h.MOV_safeL === L0 ? { x: h.MOV_safe[0], y: h.MOV_safe[1] } : null); if (j >= 0 && now[j] && lost(j)) return 'hero'; }   // (one who stands on what goes falls, or is pushed off it)
+  for (const h of ED.heroes) { const i = at(h), j = now[i] ? i : at(h.MOV_safe && h.MOV_safeL === L0 ? { x: h.MOV_safe[0], y: h.MOV_safe[1] } : null); if (j >= 0 && now[j] && lost(j)) return 'hero'; }   // (a fallen one too: a friend must reach him. One who stands on what goes falls, or is pushed off it)
   if (o.rooms) for (const r0 of L0.rooms.concat(L0.rooms.extra || [])) { let k0 = 0, k1 = 0; for (let y = r0.y; y < r0.y + r0.h; y++) for (let x = r0.x; x < r0.x + r0.w; x++) { const i = y * W + x; if (a[i]) k0++; if (b[i]) k1++; } if (k0 && !k1) return 'room'; }
   return null;
 }

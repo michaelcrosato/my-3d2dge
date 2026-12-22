@@ -33,8 +33,8 @@ for (let k = 0; k < 10; k++) { const long = k % 3 === 1; key(AC, true); await ru
 check(JSON.stringify(count(H)) === JSON.stringify([taps, holds]) && JSON.stringify(count(B)) === JSON.stringify([taps, holds]), 'ten presses of one that is both: the host does each as his own copy did', [count(H), count(A), count(B), [taps, holds]]);
 
 // ---------- one the host refuses, a word of the part's own ----------
-lid(H).open = lid(H).shut = false; lid(H).shut = true; await run(1); for (const X of [A, B]) lid(X).open = false; await put(me, lid(A).x + 14, lid(A).y); key(AC, true); const hope = await wait(() => lid(A).open, 1); key(AC, false); await run(1.6);
-check(hope && !lid(A).open && !lid(H).open, 'one the host refuses is undone on his copy', [hope, lid(A).open, lid(H).open]);
+lid(H).open = false; lid(H).shut = true; await run(1); for (const X of [A, B]) lid(X).open = false; const spent = use(A, 'SMP_lid'), press0 = spent.press; spent.press = (h, u) => { press0(h, u); u.dead = true; }; await put(me, lid(A).x + 14, lid(A).y); key(AC, true); const hope = await wait(() => lid(A).open, 1); key(AC, false); await run(1.6);
+check(hope && !lid(A).open && !lid(H).open && !spent.dead && A.ED.L.HND.uses.includes(spent), 'one the host refuses is undone on his copy, and there to be used again', [hope, lid(A).open, lid(H).open, spent.dead]);
 S(AC).say('SMP_hop', own, 0, ['yes', 3]); await run(.6); S(AC).say('SMP_hop', own, 0, ['no']); await run(1.2); check(JSON.stringify(S(HC).SMP.hops) === JSON.stringify([[me, 'yes', 3]]) && JSON.stringify(S(AC).SMP.missed) === JSON.stringify([me, 'no', null]), 'a word of the part\'s own reaches the host once, and is told back where it could not be', [S(HC).SMP.hops, S(AC).SMP.missed]);
 
 // ---------- a floor that falls, an ally ----------

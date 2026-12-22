@@ -266,7 +266,10 @@ const NET_DID = Object.assign({
       const u = netUseOf(g[0]), a = h.act; if (!u || !h.alive || h.dead || h.dodgeT > 0 || (a && !a.free && a.cancel === false) || !useCan(u, h) || useGap(u, h, HND_K.slack + 10) === null) return false;
       h.NET_usedT = game.time; return HND_begin(h, u);
     },
-    missed(h, g) { const u = netUseOf(g[0]), a = h.act; h.HND_key = null; if (a && (a === h.HND_did || (u && a.on === u))) endAction(h); if (u) { u.NET_own = 0; if (u.thing) u.thing.NET_own = 0; } }
+    missed(h, g) {   // (his copy had done it already: the action it began ends, and what it changed is the record's again; a use it had spent is there still)
+      const [last, did] = h.HND_did || [], u = last && netUseRef(last) === g[0] ? last : netUseOf(g[0]), a = h.act, N = ED.L && ED.L.HND; h.HND_key = null; if (a && (a === did || (u && a.on === u))) endAction(h); if (!u) return;
+      u.NET_own = 0; if (u.thing) u.thing.NET_own = 0; if (u.dead && u.n >= 0 && N && !(u.thing && u.thing.dead) && !N.gone.includes(u.n)) { u.dead = false; if (!N.uses.includes(u)) N.uses.push(u); }
+    }
   },
   way: { go(h, g) { h.NET_way = !!g[0]; return true; } }   // (a tap or a hold: tapOrHold)
 }, HND_FILED.did);

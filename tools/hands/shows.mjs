@@ -1,11 +1,26 @@
 // The show autopilot (src/emberdeep/93-autopilot.js botHands; 17-hands.js, 6): under ?show, or where a test sets it, every
 // autopilot plays what hands find in a depth, by the same button as a player: alone, in a party on one screen, in a split,
 // in versus, and as a player of a shared world over a poor network (tools/hub-page.mjs). What is there is sample.js's lid,
-// wheel, tap-or-hold and planks. Without the show it touches none of it, and its runs are what they were.
+// wheel, tap-or-hold and planks. Without the show it touches none of it, and its runs are what they were. Then a soak: the
+// game as it is built, two show autopilots a second and a half in every planned depth and the Proving Grounds, without an error.
+//   node tools/hands/shows.mjs --soak 60 [--heroes 4]   the soak alone, that many seconds in each, and what was played where
 import { pageRound } from '../hub-page.mjs';
 import { game, withPart, check, note, done } from './lib.mjs';
 
-const F = withPart(), use = (X, k, i = 0) => (X.ED.L.things.filter(t => t.kind === k)[i] || {}).use, seen = { lid: 0, wheel: 0, planks: 0, both: 0 };
+/** the show autopilots through every planned depth and the Proving Grounds, secs in each: what went wrong, and what they did by depth */
+const soak = async (secs, heroes) => {
+  const G = await game({ depth: 1, keep: true, search: '?show', draw: 0 }), { X, ED } = G; for (let k = 1; k < heroes; k++) X.party.add({ character: ['wanderer', 'codex', 'dan', 'wanderer'][k] }); const bad = [], all = []; let was = {};
+  for (let d = 1; d <= 16; d++) {
+    X.game.go(d > 15 ? 'proving' : 'level', { depth: d }, { fade: 0 }); await G.step(3); for (const h of ED.heroes) h.bot = null; const H = ED.heroes; for (const h of H) { ED.heroes = [h]; X.bot(true); } ED.heroes = H;
+    await G.step(Math.round(secs * 120), () => { for (const h of H) { if (h.alive) h.hp = Math.max(h.hp, h.maxHp * .5); if (![h.x, h.y, h.z || 0].every(Number.isFinite)) { bad.push(`depth ${d}: a hero is nowhere`); return false; } } for (const u of X.hands.uses()) if (!(u.k >= 0 && u.k <= 1 && u.at >= 0 && u.at <= 1)) { bad.push(`depth ${d}: a use at ${u.k}, ${u.at}`); return false; } });
+    const did = X.hands.show.did, here = Object.keys(did).filter(k => did[k] !== was[k]).map(k => k + ' ' + (did[k] - (was[k] || 0))); was = Object.assign({}, did); all.push(`${d > 15 ? 'proving' : d}: ${here.join(', ') || 'nothing'}${X.hands.uses().length ? ` (of ${X.hands.uses().length} uses left)` : ''}`); if (ED.mode !== (d > 15 ? 'proving' : 'level') || (d < 16 && ED.depth < d)) bad.push(`depth ${d}: in ${ED.mode} ${ED.depth}`);
+  }
+  return { bad: bad.concat(G.errs()), all, played: Object.values(was).reduce((a, n) => a + n, 0) };
+};
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? +process.argv[i + 1] || d : 0; };
+if (arg('soak', 60)) { const r = await soak(arg('soak', 60), arg('heroes', 2) || 2); r.all.forEach(note); check(!r.bad.length, 'the show autopilots play every depth without an error', r.bad.slice(0, 5)); done(); }
+
+const F = withPart(), seen = { lid: 0, wheel: 0, planks: 0, both: 0 };
 /** what of the sample has been done in this level */
 const got = X => { const T = X.ED.L.things, of = k => T.filter(t => t.kind === k), l = of('SMP_lid'); return { lid: !!(l[0] && l[0].open), wheel: of('SMP_wheel').some(t => t.up), planks: of('SMP_planks').some(t => t.gone > 1), both: !!(l[1] && (l[1].taps || l[1].holds)) }; };
 /** the page's autopilots play for s seconds at the most, until all of it is done; how: before they start */
@@ -28,4 +43,5 @@ for (; t < 45 && !whole(); t += 1) { for (const h of X3[0].ED.heroes) h.hp = h.m
 const N = net(), errs = R.cells.flatMap(c => R.errors(c)); note(`a shared world: ${N.map(g => Object.values(g).filter(Boolean).length).join(', ')} of 4 on each copy in ${t} s, ${X3.map(X => X.hands.show.did.use || 0).join(', ')} uses`);
 check(N.every(g => JSON.stringify(g) === JSON.stringify(N[0])) && Object.values(N[0]).filter(Boolean).length >= 2 && X3.slice(1).some(X => X.hands.show.did.use > 0), 'in a shared world the players of other devices play it too, and every copy has the same', N); check(!errs.length, 'no copy has an error', errs.slice(0, 3));
 check(Object.values(seen).every(n => n > 0), 'each kind of use was met', seen);
+const S = await soak(1.5, 2); check(!S.bad.length, 'and the game as it is built, in every planned depth and the Proving Grounds, without an error', S.bad.slice(0, 5)); note(`there: ${S.played} things of hands played`);
 done();
