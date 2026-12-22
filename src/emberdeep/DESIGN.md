@@ -288,7 +288,7 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   A use needs no more than its thing's record: his own copy begins it at once, the host's hero of him does it, and the others see it.
 - **The show** (`h.bot.show`; `?show`, or `--show` for `tools/hub-sim.mjs` and `tools/ed-party-sim.mjs`) presses every use it is offered and walks to those near it, so the suites play what is new
   in a party, in versus, in a split and over a poor network; what it cannot do by itself is a `def('shows', id, { step(h, I, B, dt) })`. No other autopilot touches any of it.
-- **An action says by a flag what others need to know of it** (`placed frail slots aims use holds on swims arrives felled`: the head of `20-hero.js`), so nobody goes by its name.
+- **An action says by a flag what others need to know of it** (`placed frail slots aims use holds atUse swims arrives felled`: the head of `20-hero.js`), so nobody goes by its name.
   Its `end()` puts back what it took (a blade, a keg, a rope), however it ends, and is called for every hero as a place is left.
 - **Tests:** `node tools/ed-hands-test.mjs places uses holds floor filed shows levels` (no browser).
   `tools/hands/levels.txt` is a print of the levels: what a part places shows there as lines of its own, and nothing else may move. `node tools/hands/levels.mjs --write` writes it anew.

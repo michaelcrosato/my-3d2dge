@@ -32,9 +32,10 @@
  *                  two ends, a canal's bank). Nothing is offered through a wall (sight: false: it is, the wall is part of it)
  *     can(h, u)    may this hero, now? Asked every step he is near: cheap, and it changes nothing
  *     text, verb   lines (TX), or functions of (h, u): what the prompt says after the key, and the one word on the touch button (10 letters)
- *     press(h, u)  what a tap does; false: nothing after all. hold: { ... } what holding does (holdUse's options, or a function (h, u) -> them that changes
- *                  nothing: each copy of a shared world asks it). Both: a tap does the one and a hold the other (tapOrHold; beat: its options). RULE: a tap does it, a hold takes it in hand, letting
- *                  go throws it
+ *     press(h, u)  what a tap does; false: nothing after all
+ *     hold         { ... }: what holding does (holdUse's options), or a function (h, u) -> them that changes nothing (each copy of a shared world asks it).
+ *                  With press as well a tap does the one and a hold the other (tapOrHold; beat: its options).
+ *                  THE RULE for all of them: a tap does it, a hold takes it in hand, letting go throws it
  *     rank (0)     where several are in reach the higher comes first, then the nearer; fight: true: offered in a fight too (below)
  *     foe: true    it is a foe to be had (a dazed giant to climb, fingers at a lip); by: h: it is in this hero's hands (what he carries offers to be set
  *                  down), wherever he goes, until the part sets it down itself (as the level ends too); many: true: several may hold it at once
@@ -43,14 +44,14 @@
  *   (hold.keep): a gate's height; u.who, who holds it. One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is
  *   clearly nearer. The order of all that asks for the button: a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds
  *   (his action's own use: 20-hero.js; then by: h), an item, a keg, a rope or a line (24-moves.js), then these. IN A FIGHT (inFight(h): a foe that knows of him within
- *   HND_K.fight) only bodies, kegs, ways out and fight: true are offered, never a lid, an altar or a wheel; and for HND_K.slip seconds after a foe that could be
+ *   90, HND_K.fight) only bodies, kegs, ways out and fight: true are offered, never a lid, an altar or a wheel; and for .4 s (HND_K.slip) after a foe that could be
  *   had has slipped out of reach nothing is, so that a press meant for it does nothing else. The autopilot is offered a fallen friend alone, but in a show
  *   (h.bot.show). A press counts from the first step the prompt shows.
  *
  * 3. HOLDING
  *   holdUse(h, u, o): he is at use u for as long as the button is down (what a use with hold: begins). It ends when he lets go, is struck, rolls, strikes, dies, is
  *   moved out of reach, or the place is left. o:
- *     secs (1)     how long the whole takes (Infinity: no end, for as long as he holds)
+ *     secs (1)     how long the whole takes (Infinity: no end, for as long as he holds; u.k then stays 0, and u.who says that he is at it)
  *     rig          his body: rig fields, or (h, u, k) -> them; he kneels without. bare: true: both hands on it, the Wanderer's blade put away meanwhile
  *     tick(h, u, k, dt), done(h, u), stop(h, u: he left off before the end)
  *     keep: true   how far he came stays on it (u.at), for him or another to go on from; back: then it runs back by so much of the whole a second while
@@ -68,16 +69,15 @@
  * 4. THE FLOOR, changed while it is played (or as it is built)
  *   changeFloor(L0, cells, o) -> true, or false with nothing changed. cells: [{ cx, cy, tag, wall, block }], each field where it changes: tag a floor tag or null, wall a
  *     wall type (0 opens it), block whether walkers are stopped (left out: 'pit' and 'deep' stop them). All of them at once, and everybody is told: the paths, the
- *     themes' pictures of cliffs and edges, the chasm's, the ropes', the minimap, set dressing that stood there (hidden), foes and kegs that fall, and BUS 'floor' { L, cells } for any other
- *     part whose thing stands there. It refuses (HND.why
- *     says 'way', 'hero' or 'room') where the landing would no longer reach the waystone on foot, a hero would be cut off from it, or with rooms: true a room would
- *     be; force: true does it all the same.
+ *     themes' pictures of cliffs and edges, the chasm's, the ropes', the minimap, set dressing that stood there (hidden), foes and kegs that fall, and BUS 'floor'
+ *     { L, cells } for any other part whose thing stands there. It refuses (HND.why says 'way', 'hero' or 'room') where the landing would no longer reach the waystone
+ *     on foot, a hero would be cut off from it, or with rooms: true a room would be; force: true does it all the same.
  *   tryFloor(L0, cells, o) -> that word, or null: they may. Try everything that may ever fall together: two bridges may each go alone and cut the level in two between them.
  *   Cheap: a cell repainted costs a frame some ten milliseconds, so what falls bit by bit is not painted at all: give it the floor tag 'span' as the level is built (floor to a
  *     walker, void to the painter) with a thing that draws its planks, and let a plank go with changeFloor(L0, [{ cx, cy, tag: 'pit' }], { paint: false, force: true }).
  *     A body over it falls, a hero catches the lip.
- *   On another copy of a shared world it does nothing by itself: the floor there changes with the record of the thing that did it (its put calls the same line), so what goes with it is noted
- *     where the answer is true: if (changeFloor(...)) t.down = true.
+ *   On another copy of a shared world it does nothing by itself: the floor there changes with the record of the thing that did it (its put calls the same line), so what
+ *     goes with it is noted where the answer is true: if (changeFloor(...)) t.down = true.
  *
  * 5. A SHARED WORLD (98-net.js; DESIGN.md, A shared world)
  *   netFile({ things, mechs, makers, draws, allies, alone, did }) from a part's own file, as it loads: the entries of NET_THING, NET_MECH, NET_MAKERS
@@ -97,8 +97,7 @@
  * ============================================================================= */
 REG.placers = {}; REG.shows = {};   // (this part's registries: def('placers', ...), def('shows', ...))
 /** placing: a depth is being built (its placers run); told: the host's word is being written into this copy (98-net.js); why: what the last change
- *  of floor was refused for; keep: a test asks each placer's doing to be noted (L.HND.log); shut: 98-net.js
- *  has taken up what the parts filed */
+ *  of floor was refused for; keep: a test asks each placer's doing to be noted (L.HND.log); shut: 98-net.js has taken up what the parts filed */
 const HND = { placing: 0, told: 0, why: null, keep: false, shut: false };
 /** how near a use is offered from; how much further off he may be while he is at it; how much nearer another must be to take its place; within what a foe that
  *  knows of him makes it a fight; the beat after a foe has slipped away; how long the shortest hold shows; how long the word on holding stays; how
