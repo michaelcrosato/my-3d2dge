@@ -5,7 +5,7 @@
 //      with either hand, at any size
 //   3. raise: up, down, the other way; what it answers; a thing in both arms, over the head, or none
 //   4. down at the waist on hands and knees, while it is picked up and set down, and up again; on a chair; let go of
-//   5. a trophy: both arms, every gait and the jump; a crouch sets it down
+//   5. a trophy: both arms, every gait and the jump, up out of the lift with no way down between; a crouch sets it down
 //   6. held: the figure draws it, on the right side, once it is up off the floor
 //   7. at random, with all of them: no error, no number that is none; the same seed, the same run
 // Usage: node tools/moves/mover-high.mjs   (needs no build and no browser). Exit code 1 on failure.
@@ -59,6 +59,7 @@ console.log('5. a trophy');
 {
   const R = play({ thing: { carry: 'trophy', r: 4 }, steps: 300, go: i => ({ move: i > 60 ? [1, 0] : [0, 0], sprint: i > 120, jumpPressed: i === 200 }) }), F = play({ thing: { carry: 'hand' }, steps: 300, go: i => ({ move: i > 60 ? [1, 0] : [0, 0], sprint: i > 120 }) });
   check('both arms straight up under it, at a run, a sprint and in a jump', R.end.s.carryTrophy === 1 && R.end.hand > .88 * L(R.r) && R.end.other > .88 * L(R.r) && Math.abs(R.log[118].sp - F.log[118].sp) < 1e-9 && Math.abs(R.log[190].sp - F.log[190].sp) < 1e-9 && R.log.slice(200).some(l => l.z > 20) && R.log[190].gap < 6, `${f2(R.log[190].sp)} a second, ${f2(R.log[190].gap)} from the hand`);
+  { const P = play({ thing: { carry: 'trophy', held: 'trophy', r: 4 } }), i0 = P.log.findIndex(l => l.held && !l.lift); let top = -9, dip = 0; for (const l of P.log.slice(i0 - 12)) { top = Math.max(top, l.hand); dip = Math.max(dip, top - l.hand); } check('out of the lift the hands go on up with it, and never down again before his face', dip < .8, `${f2(dip)} down at the most`); }
   const D = play({ thing: { carry: 'trophy', r: 4 }, steps: 260, go: i => ({ crouch: i > 120 && i < 126 }) }); check('a crouch sets it down', !D.end.held && D.T.z < .01 && !('carryTrophy' in D.end.s));
 }
 

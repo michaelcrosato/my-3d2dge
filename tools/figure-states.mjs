@@ -38,6 +38,7 @@ export function STATES(E) {
     ...(E.Humanoid.things ? [   // (an engine from before section 29 has none of these, and is not asked)
       at('held high', { carryHigh: 1, heldR: 'torch', vx: 40 }), at('held half way up, the left', { carryHigh: -.5, heldL: 'lantern', gait: true, vx: 60 }), at('a cup up', { carryTrophy: 1, heldR: 'trophy' }), at('holds a mug', { heldR: 'mug', hold: [4, 14, 2, 6], carryHand: 1 }),
       at('act joy', { act: 'joy' }), at('act sitDown', { act: 'sitDown' }), at('act pray', { act: 'pray', actSide: -1 }), at('act jig', { act: 'jig', gait: true, frame: true }), at('act lute walking', { act: 'lute', vx: 30, gait: true }), at('act laugh on a chair', { act: 'laugh', seat: 7 }), at('act kneeSlide', { act: 'kneeSlide', vx: 60 }),
+      at('act joy with a torch up', { act: 'joy', carryHigh: 1, heldR: 'torch' }), at('act talk with a lantern', { act: 'talk', actSide: -1, carryHand: 1, heldR: 'lantern', vx: 25 }), at('act toast with a thing of the play\'s', { act: 'toast', actThing: 'gem', heldR: 'torch' }), at('act hopak with a cup', { act: 'hopak', carryTrophy: 1, heldR: 'trophy' }),
       at('act round', { act: 'round', actN: 1000001.4, ring: 7.3, handL: 1, handLX: 7.3, handLY: 4.4, handLZ: 18, handR: 1, handRX: 7.3, handRY: -4.4, handRZ: 18, handLUp: .5 }),
     ] : []),
   ]);
