@@ -17698,7 +17698,7 @@ Object.assign(Mover.prototype, {
  *                 step that says the word: in the air (air, a tumble, or hurt while z changes) it waits just short of the floor and comes down as he does; thrown up off the floor he lands again. down between 0
  *                 and 1 says how far down he is, with no clock. One who is crouched or on his hands and knees goes down from there, sooner. Beats: struck, goes, lands, lies
  *      E.lieBy(hitFrom)   the one for a blow from there (hitFrom: section 19g's, 0 from in front, + from his right, pi from behind)
- *    HE DIES  beside pose: 'die', by rig.dieT, as the old death does (a game that holds dieT or sets it holds these or sets them too):
+ *    HE DIES  beside pose: 'die', by rig.dieT, as the old death does (a game that holds dieT or sets it holds these or sets them too; rig.downW is still how far down he is):
  *      dieBy      'back', 'face', 'left', 'right': struck down, as lie, and once more the head comes up and drops: 1.06 s
  *                 'knees': worn down (poison, bleeding, breath). A hand to the belly, onto his knees; he sways, folds, and goes over on one side or the other, curled up: 1.32 s
  *                 'stiff': frozen, or stone. As he was, not a joint of him moving, over the edge of his feet like a post, away from hitFrom (said none: to a side), and a rebound: 1.12 s
@@ -17806,7 +17806,7 @@ const put = (J, rig, at, steps) => {
     [J[LIMBS[i + 2][1]], J[LIMBS[i + 2][2]]] = ik3(hip, sole, o[b1], o[b2], M.m && N.m ? way(i + 2, hip, sole, M, N, t, v => v) : M[ft][3] === 3 ? by(M['k' + ft]) : [M['k' + ft][0], M['k' + ft][1] * k, M['k' + ft][2]]); offFloor(J, i + 2, .15); about(rig, J, i + 2);
   }
   const l = o.bladeLen || 11, bl = J.bladeDir = V3.norm(mid(A.b, B.b, w)), low = (.4 - J.handR[2]) / l; if (bl[2] < low) { const h = Math.hypot(bl[0], bl[1]) || 1, z = clamp(low, -1, 1), c = Math.sqrt(1 - z * z) / h; J.bladeDir = [bl[0] * c, bl[1] * c, z]; }   // (what it holds lies on the floor, not in it)
-  rig.mocapTilt = { body: matOf(qMix(A.d, B.d, w)), head: matOf(qMix(C.e, D.e, v)) }; rig.downW = 0; rig._slHk = 1; rig._slLo = clamp((.85 - H[2] / o.hipZ) / .3, 0, 1); return q;
+  rig.mocapTilt = { body: matOf(qMix(A.d, B.d, w)), head: matOf(qMix(C.e, D.e, v)) }; rig._slHk = 1; rig._slLo = clamp((.85 - H[2] / o.hipZ) / .3, 0, 1); return q;
 };
 // the solve's own joints as a row: standing, or on his back as down tips him
 const lying = (rig, J) => { const m = rig.downW > 0 && rig._tips !== false ? matOf(qOf(rig.downW * HALF * .96, PI)) : null; return seen(J, rig.o, m && { body: m, head: m }); };
@@ -17847,7 +17847,7 @@ const play = (J, rig, keys, B, x, lag = {}, cape, steps) => { const memo = {}, n
 // lying still (done) it is reckoned once and shown again: a floor full of bodies costs what as many standing do. M: the move's own memory; pose() poses it and gives the trunk's turn
 const still = (M, done, J, rig, cape, pose) => {
   const S = done && M.still; if (!S) { const q = pose(); M.calm = done ? (M.calm || 0) + 1 : 0; M.still = M.calm > 15 ? { J: copyJ(J), T: rig.mocapTilt, q } : null; return; }
-  const J0 = cape ? { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR } : null; for (const k in S.J) J[k] = S.J[k].slice(); rig.mocapTilt = { body: S.T.body.slice(), head: S.T.head.slice() }; rig.downW = 0; rig._slHk = 1; rig._slLo = 1; if (J0) drape(rig, J0, S.q, 1);
+  const J0 = cape ? { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR } : null; for (const k in S.J) J[k] = S.J[k].slice(); rig.mocapTilt = { body: S.T.body.slice(), head: S.T.head.slice() }; rig._slHk = 1; rig._slLo = 1; if (J0) drape(rig, J0, S.q, 1);
 };
 const face = (rig, f, shut) => { rig.expr = f; if (shut) rig.blink = -.05; };
 
@@ -18012,7 +18012,7 @@ const above = (J, rig) => { let low = 0; for (const k in J) if (k !== 'bladeDir'
 // the joints turned as one by q about C, and C put at D: a body in the air, a statue
 const turnAll = (J, rig, q, C, D, T, J0, own) => {
   const [F, R, U] = axes(q), by = (x, y, z) => [F[0] * x + R[0] * y + U[0] * z, F[1] * x + R[1] * y + U[1] * z, F[2] * x + R[2] * y + U[2] * z]; for (const k in J) if (k !== 'bladeDir' && J[k]) { const p = J[k], v = by(p[0] - C[0], p[1] - C[1], p[2] - C[2]); J[k] = [v[0] + D[0], v[1] + D[1], v[2] + D[2]]; } if (J.bladeDir) J.bladeDir = by(...J.bladeDir);
-  const over = m => matOf(qMul(q, m ? ofMat(m) : UP)); rig.mocapTilt = { body: over(T && T.body), head: over(T && T.head) }; rig.downW = 0; drape(rig, J0, qMul(q, own), 0);
+  const over = m => matOf(qMul(q, m ? ofMat(m) : UP)); rig.mocapTilt = { body: over(T && T.body), head: over(T && T.head) }; drape(rig, J0, qMul(q, own), 0);
 };
 /** tumble: thrown through the air he turns over, 0 to 1 through the flight; below 0 once more round (section 25) */
 ACTIONS.tumble = { rank: 'hit', fade: 0, out: .18, instead: ['hurt', 'lie'], beats: [['thrown', .3], ['over', .5], ['falls', .2]],
