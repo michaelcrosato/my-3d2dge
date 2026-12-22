@@ -18,6 +18,27 @@ for (const M of list) {
 check(!bad.length, `each of the ${list.length} rows has a pose for both bodies of their own and the nearest word for a new one's`, bad);
 for (const id of ['wanderer', 'codex', 'dan']) { const r = X.checkRig(id), p = r.problems.filter(q => !/put nothing on screen/.test(q)); check(!p.length && r.states >= list.filter(M => M.state).length + 14, `${id} keeps the contract, every row of them (checkRig, ${r.states} states)`, p.slice(0, 4)); }   // (what it draws is the browser's to check: tools/ed-character-test.mjs)
 
+// ---- how they move: the character sheet's own marks (tools/ed-sheet.mjs, 5), here for both bodies of their own ----
+for (const id of ['codex', 'dan']) {
+  const pops = [], low = [], span = {}, said = X.CHAR_STATES.map(q => q[0]);
+  for (const [name, st, hold, mv] of X.CHAR_STATES) {
+    const rig = X.charRig(X.newHero(id)), walk = {}; let was = null, deep = 0;
+    for (const [s, secs] of [[{}, .3], [st, hold], [{}, .5]]) for (let i = 0; i < Math.round(secs * 60); i++) {
+      rig.update(1 / 60, Object.assign({}, base, { facing: .6 }, s)); const J = rig.J, now = {}; for (const k in J) if (!/^(bladeDir|dir)/.test(k)) { now[k] = rig.worldOffset(J[k]); if (was) (walk[k] || (walk[k] = [])).push(len(sub(now[k], was[k]))); deep = Math.min(deep, rig.z + now[k][2]); } was = now;
+      for (const [a, b] of rig.bones || []) { const l = len(sub(J[a], J[b])), q = span[a + '-' + b] || (span[a + '-' + b] = [l, l, '', '']); if (l < q[0]) { q[0] = l; q[2] = name; } if (l > q[1]) { q[1] = l; q[3] = name; } }
+    }
+    for (const k in walk) { const d = walk[k]; for (let i = 1; i < d.length - 1; i++) if (d[i] > 9 && d[i] > 2.5 * Math.max(d[i - 1], d[i + 1], .5)) pops.push(`${name}: ${k} ${d[i].toFixed(1)}`); }
+    if (deep < -1.5 && !(mv && mv.below)) low.push(`${name}: ${deep.toFixed(1)}`);
+  }
+  const stretched = Object.entries(span).filter(([, q]) => q[1] > q[0] * 1.12).map(([k, q]) => `${k} ${q[0].toFixed(1)} (${q[2]}) to ${q[1].toFixed(1)} (${q[3]})`);
+  check(!pops.length, `${id} eases into and out of all ${said.length} states: no joint jumps in one step`, pops); check(!low.length, 'nothing of it goes under the floor', low); check(!stretched.length, 'its bones keep their length', stretched);
+}
+for (const id of ['codex', 'dan']) {
+  const l = go(body(id), { down: 1, lie: 'left' }, 1), r = go(body(id), { down: 1, lie: 'right' }, 1), v = go(body(id), t => ({ overWall: .5, wallTop: 4, wallIn: 0, wallOut: 6, air: true, z: 16 }), .4), up = q => { const a = V3.sub(q.J.shC, q.J.hipC); return a[1]; };
+  check(id === 'dan' ? l.J.shL[2] < l.J.shR[2] - 4 && r.J.shR[2] < r.J.shL[2] - 4 : up(l) < -4 && up(r) > 4, `${id} lies on the side it is told`, id === 'dan' ? [l.J.shL[2], l.J.shR[2], r.J.shL[2], r.J.shR[2]] : [up(l), up(r)]);
+  check(near(v.J.handR[2], 5, 1.2) && len(sub(v.J.shC, v.J.hipC)) > 3 && Math.abs(up(v)) > 2.5, 'over a wall its hand is on the top and its body beside it, leant over', [v.J.handR, up(v)]);
+}
+
 // ---- one more, made here ----
 const n0 = X.CHAR_STATES.length;
 R.def('moves', 'test_bow', { word: 'testBow', side: true, state: { testBow: 1 }, rate: [20, 20], like: { pose: 'crouch' }, gallery: { testBow: 1 }, ghost: { keys: ['testAt'] }, stage: { depth: 1, begin: () => true },

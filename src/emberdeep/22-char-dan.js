@@ -272,13 +272,17 @@ class DanRig {
       for (const m of O) for (const T of [m.P.tail, m.P.add && m.P.add.tail]) if (T) { p[2] = Math.max(1 - this.z, p[2] + T[0] * Math.pow(i / 5, 1.3) * m.w); p[1] += (T[1] * i * i / 25 + Math.sin(t * 9 - i * .8) * i * .6 * T[2]) * m.w; }
       J['tail' + i] = p;
     }
-    if (roll || heels) {   // the whole of it turned about its hips: over ahead, then to its right about the way it faces; nothing of it goes into the floor
-      const c = J.hipC, co = Math.cos(heels), so = Math.sin(heels), cr = Math.cos(roll), sr = Math.sin(roll), turn = q => { const f = q[0] * co + q[2] * so, z = q[2] * co - q[0] * so; return [f, q[1] * cr + z * sr, z * cr - q[1] * sr]; }, low = .4 - this.z;
-      for (const k in J) if (/^(dir|bladeDir)/.test(k)) J[k] = turn(J[k]); else { const q = V.add(c, turn(V.sub(J[k], c))); J[k] = q[2] < low ? [q[0], q[1], low] : q; }
+    if (roll || heels) {   // the whole of it turned about its hips: over ahead, then to its right about the way it faces. Where a limb would go into the floor all of it rests on that limb, its bones as long as they are; the tail and the blades' tips lie along it
+      const c = J.hipC, co = Math.cos(heels), so = Math.sin(heels), cr = Math.cos(roll), sr = Math.sin(roll), turn = q => { const f = q[0] * co + q[2] * so, z = q[2] * co - q[0] * so; return [f, q[1] * cr + z * sr, z * cr - q[1] * sr]; }, low = .4 - this.z; let up = 0;
+      for (const k in J) if (/^(dir|bladeDir)/.test(k)) J[k] = turn(J[k]); else { J[k] = V.add(c, turn(V.sub(J[k], c))); if (!/^t(ail|ip)/.test(k)) up = Math.max(up, low - J[k][2]); }
+      for (const k in J) if (!/^(dir|bladeDir)/.test(k)) J[k] = [J[k][0], J[k][1], J[k][2] + up];
+      for (const k in J) if (/^tail/.test(k)) J[k][2] = Math.max(J[k][2], low);
+      for (const k of ['L', 'R']) { const h = J['hand' + k], q = J['tip' + k], n = Math.hypot(q[0] - h[0], q[1] - h[1]); if (q[2] < low && n > .01) { const L = this.o.bladeLen, d = Math.sqrt(Math.max(0, L * L - (low - h[2]) ** 2)) / n; J['tip' + k] = [h[0] + (q[0] - h[0]) * d, h[1] + (q[1] - h[1]) * d, low]; J['dir' + k] = V.mul(V.sub(J['tip' + k], h), 1 / L); } }
+      J.bladeDir = J.dirR;
       this.hd = turn(this.hd); this.up = turn(this.up); this.hs = turn(this.hs);
     }
     if (quiver > 0) { let i = 0; for (const k in J) if (!/^(dir|bladeDir|foot)/.test(k)) J[k] = [J[k][0], J[k][1] + quiver * Math.sin(t * 74 + i++ * .4), J[k][2]]; }
-    if (fall > 0) for (const k in J) if (!/^dir|^bladeDir/.test(k) && J[k][2] < 0) J[k] = [J[k][0], J[k][1], 0];   // nothing sinks into the floor
+    const floor = (roll || heels) && this.z > 0 ? -this.z : 0; if (fall > 0) for (const k in J) if (!/^dir|^bladeDir/.test(k) && J[k][2] < floor) J[k] = [J[k][0], J[k][1], floor];   // nothing sinks into the floor (turning over in the air, that is as far down as it is high)
     this.bones = DAN_BONES;
     this.J = J;
   }

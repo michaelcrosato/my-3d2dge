@@ -140,7 +140,7 @@ def('characters', 'wanderer', {
  *   a pose    names and numbers, { hands: [7, 4, 21], nod: .3, add: { z: -2 } }: where each part goes, whatever it was doing; what stands in add is
  *             added to what it is doing (so it goes over a run, a hit). Or keys along the number, [[0, pose], [.4, pose, ease], [1, pose]], the same names in
  *             each. Or (x, t, s, rig, m) => either: x the number (its size, where it has a side; 1 for true and a word), t the seconds since it came,
- *             m an object of its own to keep something in. As it goes out the state says it no more: read x, not s
+ *             s the state (as it goes out, the last one that said it), m an object of its own to keep something in
  *   like      what a body with no pose for it is told instead, the nearest that every body has: { pose: 'crouch' }, or (v, s) => such words. Say it always:
  *             a new hero's body has nothing else (hurt, down, air, flail, dash, sit, doze, teeter, balance, pant, stretch, hold, toss, hang, swing, reach,
  *             swim, pose 'kneel' 'crouch' 'cast' 'cheer' 'block', any attack)
@@ -150,7 +150,7 @@ def('characters', 'wanderer', {
  *             seat says one arm). 0: the idle's, under all else the body does
  *   gives     'hands': a blow, an aim or a cast has the hands at once (a skill leaves from them: D174), and the body by two thirds. 'all': so does a
  *             roll, a hit or a fall, and it is gone (the idle's). 'none': the hands hold something and stay on it
- *   instead   ['hurt', 'down']: words of the state the body is not told while it shows this in their place
+ *   instead   ['hurt', 'down']: words of the state the body is not told while it shows this in their place, or (v, s) => such a list
  *   still     true: it is held as it was caught, and only trembles (rowStill)
  *   step      (rig, s, dt) => what a body must remember of it whether it shows or not
  * THE NAMES. Both bodies (world units from its feet, radians; heights as it stands at rest, its hover and its breath go on under them):
@@ -192,14 +192,14 @@ const rowMuch = x => { const u = clamp(x / .35, 0, 1); return u * u * (3 - 2 * u
 const rowIs = (M, s) => { const v = M.when ? M.when(s) : s[M.word || M.id]; return v === undefined || v === null || v === false || v === 0 || v === '' ? null : v; };
 /** a body's own pose for row M (its hero's entry's, else the row's under the body's key), or undefined; key: the body's (CodexRig: 'codex') */
 const rowPose = (M, rig, key = rig.rowKey) => { const C = rig.hero && CHARACTERS[rig.hero.character]; return (C && C.poses && C.poses[M.id]) || (key ? M[key] : undefined); };
-const ROW_PAIR = { L: 'R', R: 'L', armL: 'armR', armR: 'armL', footL: 'footR', footR: 'footL', gripL: 'gripR', gripR: 'gripL' }, ROW_ASIDE = new Set(['at', 'tilt', 'quill', 'palm', 'mask', 'tail']), ROW_ROUND = new Set(['turn', 'look', 'cock']);   // (turned over: what changes places, whose second number is a side, and what turns)
+const ROW_PAIR = { L: 'R', R: 'L', armL: 'armR', armR: 'armL', footL: 'footR', footR: 'footL', gripL: 'gripR', gripR: 'gripL' }, ROW_ASIDE = new Set(['at', 'tilt', 'quill', 'palm', 'mask', 'tail']), ROW_ROUND = new Set(['turn', 'roll', 'look', 'cock']);   // (turned over: what changes places, whose second number is a side, and what turns)
 /** a pose turned over: what was on its right on its left */
 function rowOver(P) {
   const Q = {}; for (const k in P) { const v = P[k]; Q[ROW_PAIR[k] || k] = k === 'add' ? rowOver(v) : ROW_ASIDE.has(k) ? v.map((x, i) => (i === 1 ? -x : x)) : ROW_ROUND.has(k) ? -v : v; } return Q;
 }
 /** from pose A to pose B by w; a name only one of them has is that one's */
 function rowMix(A, B, w) {
-  if (w >= 1) return B; const Q = Object.assign({}, A);
+  if (w >= 1) return Object.assign({}, A, B); const Q = Object.assign({}, A);
   for (const k in B) Q[k] = !(k in A) ? B[k] : k === 'add' ? rowMix(A.add, B.add, w) : Array.isArray(B[k]) ? B[k].map((v, i) => lerp(A[k][i], v, w)) : lerp(A[k], B[k], w); return Q;
 }
 /** row M's vs for a body that has no pose for it: less the words it is told in its place */
@@ -226,10 +226,10 @@ function rowStep(rig, key, s, dt, blow = false, left = false, slow = dt) {
     if (M.step) M.step(rig, s, dt);
     const v = rowIs(M, told); let q = T.get(M); if (v === null && !q) continue;
     const P = rowPose(M, rig, key); if (!P) continue;
-    if (!q) T.set(M, q = { M, P: null, w: 0, l: 0, r: 0, W: 0, hl: 1, hr: 1, t: 0, x: 0, side: 1, on: false, m: {} });
+    if (!q) T.set(M, q = { M, P: null, w: 0, l: 0, r: 0, W: 0, hl: 1, hr: 1, t: 0, x: 0, side: 1, on: false, s: told, m: {} });
     if (v !== null) {
-      if (!q.on) q.t = 0; const n = typeof v === 'number' ? v : 1; q.x = M.side ? Math.abs(n) : n; q.side = M.side && n < 0 ? -1 : 1;
-      if (M.instead) { if (st === told) st = Object.assign({}, told); for (const k of M.instead) st[k] = undefined; }
+      if (!q.on) q.t = 0; q.s = told; const n = typeof v === 'number' ? v : 1; q.x = M.side ? Math.abs(n) : n; q.side = M.side && n < 0 ? -1 : 1;
+      if (M.instead) { if (st === told) st = Object.assign({}, told); for (const k of typeof M.instead === 'function' ? M.instead(v, told) : M.instead) st[k] = undefined; }
     }
     q.on = v !== null; q.t += dt;
     const all = M.gives === 'all' && busy, free = M.gives !== 'none', one = typeof P === 'object' && !Array.isArray(P), to = !q.on || all ? 0 : (M.much ? M.much(q.x) : one ? clamp(q.x, 0, 1) : 1) * (free && aims ? .35 : 1);
@@ -237,7 +237,7 @@ function rowStep(rig, key, s, dt, blow = false, left = false, slow = dt) {
     q.W = approach(q.W, to, slow * (all ? 30 : Array.isArray(R) ? R[to > q.W ? 0 : 1] : R));
     q.hl = approach(q.hl, free && (aims || left) ? 0 : 1, dt * (free && (aims || left) ? 30 : 12)); q.hr = approach(q.hr, free && aims ? 0 : 1, dt * (free && aims ? 30 : 12));
     if (q.W <= 0 && !q.on) { T.delete(M); continue; }
-    q.P = rowAt(P, q.x, q.t, told, rig, q.m); if (q.side < 0) q.P = rowOver(q.P); q.w = q.W; q.l = q.W * q.hl; q.r = q.W * q.hr;
+    q.P = rowAt(P, q.x, q.t, q.s, rig, q.m); if (q.side < 0) q.P = rowOver(q.P); q.w = q.W; q.l = q.W * q.hl; q.r = q.W * q.hr;
     (M.rank > 0 ? out.over : out.under).push(q);
   }
   out.s = st; return out;

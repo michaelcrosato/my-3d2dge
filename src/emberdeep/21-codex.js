@@ -717,7 +717,7 @@ class CodexRig {
 		if (heels || shake > 0) {
 			// head over heels, all of it about the folio's middle; and the tremble, each part a little behind the last
 			const c = [B.f, B.r, B.z], turn = (p) => E.V3.add(c, codexTurn(E.V3.sub(p, c), 0, heels, 0)), sh = (a) => shake * Math.sin(t * 74 + a);
-			handL = turn(handL); handR = turn(handR); this.maskAt = turn(mask);
+			handL = turn(handL); handR = turn(handR); this.maskAt = codexMix(turn(mask), mask, fallen); // (come off its seat, it falls to its place on the floor)
 			B.pitch += heels; this.M.nod += heels;
 			this.palm = codexTurn(this.palm, 0, heels, 0); quill = codexTurn(quill, 0, heels, 0);
 			handL[1] += sh(1); handR[1] += sh(2); this.maskAt[1] += sh(0.6); B.r += sh(0);
