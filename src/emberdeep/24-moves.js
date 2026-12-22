@@ -126,9 +126,11 @@ const MOV = {
   /** this level's ropes and zip lines (MOV_place: L.MOV); swing(h, rope), ride(h, line): h takes one from where he is;
    *  noPlace true: a level entered from now on has neither (a test) */
   ropes: () => (ED.L && ED.L.MOV || {}).ropes || [], cables: () => (ED.L && ED.L.MOV || {}).cables || [], swing: (h, R0) => MOV_swing(h, R0), ride: (h, C) => MOV_ride(h, C), noPlace: false,
-  /** put the hero where a move shows on this level and start it: the stages of the moves' rows (stage: 18-characters.js; those of this file below, THE
-   *  ROWS): 'teeter', 'pant', 'knock', 'carry', 'throw', 'swim', 'ledge', 'letgo', 'rope', 'cable', 'roll', and what other parts bring. way: which of them,
-   *  where a stage has several (the side a drop is on, the way-th rope). -> true, or false where the level has none of it, or no hero */
+  /** put the hero where a move shows on this level and start it: 'teeter' (stood at the nearest pit's edge, facing the
+   *  drop), 'pant', 'knock', 'carry', 'throw', 'swim', 'ledge', 'letgo', 'rope', 'cable', 'roll' and what other parts bring:
+   *  the stages of the moves' rows (stage: 18-characters.js, one row a move; this file's are below, under THE ROWS). way: which
+   *  of them, where a stage has several (the side a drop is on, the way-th rope). -> true, or false where the level has none
+   *  of it, or no hero */
   stage(name, way) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
     const S = MOV_stages().find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
@@ -308,12 +310,12 @@ const MOV_heldRow = s => { for (let i = ROWS.length - 1; i >= 0; i--) if (ROWS[i
 /** has it something in them that the other screens paint? */
 const MOV_holds = s => !!(MOV_heldRow(s) || {}).held;
 /** what a ghost, or another player's hero in a shared world, has in its hands (98-hub.js hubGhostPaint, 98-net.js: its own canvas, its feet at (ox, oy)), for
- *  its state s -> the rectangle it painted [x, y, w, h] in that canvas, or null. The row that says what it is paints it (held); race: false in a shared
- *  world, where the thing itself may be there */
-function MOV_paintHeld(g, rig, ox, oy, view, s, head = 26, race = true) {
+ *  its state s -> the rectangle it painted [x, y, w, h] in that canvas, or null. The row that says what it is paints it (held; its o.race is
+ *  false in a shared world, where the thing itself may be there) */
+function MOV_paintHeld(g, rig, ox, oy, view, s, head = 26) {
   const M = MOV.off || !s ? null : MOV_heldRow(s); if (!M || !M.held) return null;
   const to = p => { const q = view.p(p[0] - rig.x, p[1] - rig.y, p[2] - (rig.z || 0)); return [ox + q[0], oy + q[1]]; }, [x, y] = to(s.hold ? MOV_kegAt(rig, s, head) : rig.hand('R'));
-  return M.held(g, x, y, { rig, s, view, zoom: view.zoom || 1, head, v: rowIs(M, s), race, to }) || null;
+  return M.held(g, x, y, { rig, s, view, zoom: view.zoom || 1, head, v: rowIs(M, s), race: !ED.net, to }) || null;
 }
 
 /* ---------- THE ROWS of this file (18-characters.js, one row a move): what the bodies show, the ghosts wear, the gallery's POSES reel plays and MOV.stage

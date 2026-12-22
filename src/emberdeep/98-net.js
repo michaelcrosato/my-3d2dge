@@ -852,7 +852,8 @@ function netHeroPut(h, r, dt) {
   hubPose(G, r, dt); const rs = G.rs; h.vx = netNum(rs.vx); h.vy = netNum(rs.vy); h.facing = netNum(rs.facing); h.rigState = rs; h.fade = typeof r.fd === 'number' ? r.fd : undefined;
   if (!(h.act && h.act.skill)) h.aim = h.facing;
   if (h.act && h.act.NET_stub) { h.act.rig.attack = rs.attack || null; h.act.noShadow = !!rs.swim || ((!!rs.hang || rs.swing !== undefined) && MOV_pit(ED.L, h.x, h.y)); h.act.collide = rs.hang || rs.swing !== undefined ? false : undefined; h.act.f = r.an === 'PTY_raise' ? ED.heroes.find(q => q.dead && q.NET_rz && q.NET_rz[0] === h.pid) || NET_HERO : undefined; if (r.an === 'PTY_raise') h.act.t = h.act.f.NET_rz ? h.act.f.NET_rz[1] * TUNE.coopRaise : 0; }
-  h.drawExtra = MOV_holds(rs) || rs.hang || rs.swing !== undefined ? (g, ox, oy, view) => { MOV_paintHeld(g, h.rig, ox, oy, view, rs, G.C.head, false); MOV_paintVoid(g, h.rig, ox, oy, view, rs); } : undefined;
+  h.drawExtra = rs.hold || rs.hang || rs.swing !== undefined ? (g, ox, oy, view) => { MOV_paintHeld(g, h.rig, ox, oy, view, rs, G.C.head); MOV_paintVoid(g, h.rig, ox, oy, view, rs); } : undefined;
+  if (!h.drawExtra && MOV_holds(rs)) h.drawExtra = (g, ox, oy, view) => MOV_paintHeld(g, h.rig, ox, oy, view, rs, G.C.head);   // (what a move's row says is in his hands: 18-characters.js)
 }
 /** another player's cast, run here: the skill's own code on his body, with his rank, rune, aim and reach as the host had them */
 function netCast(h, d) {
