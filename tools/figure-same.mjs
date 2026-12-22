@@ -85,7 +85,8 @@ if (isMainThread) {
   process.exit(bad ? 1 : 0);
 } else {
   const { job: [part, share, of], here, before, mocap } = workerData, N = engine(here, 'now'), O = engine(before, 'before', mocap), figs = FIGURES;
-  const told = E => STATES(E).filter(([, st]) => 'mass' in O.E.Mover.prototype || !['mass', 'size'].some(k => k in st(0))), SN = told(N.E), SO = told(O.E);   // (an engine from before section 11m has not those two words)
+  const fresh = s => Object.keys(s).some(k => N.E.ACTIONS[k] && N.E.ACTIONS[k].word && !(O.E.ACTIONS[k] && O.E.ACTIONS[k].word));   // (it says a word the older engine has no entry for: there is nothing to be the same as)
+  const told = E => STATES(E).filter(([, st]) => !fresh(st(0)) && ('mass' in O.E.Mover.prototype || !['mass', 'size'].some(k => k in st(0)))), SN = told(N.E), SO = told(O.E);   // (an engine from before section 11m has not those two words)
   const bad = []; let steps = 0, pics = 0, gone = false;
   const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
   const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };
@@ -147,8 +148,8 @@ if (isMainThread) {
       }
     }
     for (const name of Object.keys(N.E.ACTIONS).filter(n => O.E.ACTIONS[n])) for (const [fn, o] of figs.slice(0, 3)) {   // the engine's own actions, in the states they give (one engine's, to both)
-      const P = pair(o, 31), V = pair(o, 32), b = { x: 0, y: 0, z: name === 'hopDown' ? 40 : 0, r: 5, facing: 0 }, v = { x: 12, y: 0, z: 0, r: 5, facing: 0 }, A1 = new N.E.Action(name, { body: b, other: v, to: name === 'climbUp' ? { x: 14, y: 0, z: 40, facing: 0, edge: [8, 0] } : { x: 30, y: 0, z: 0 }, at: [9, 0, 14], out: [-1, 0] }); gone = false;   // (at, out: the door a knock is on)
-      for (let i = 0; i < 200 && !gone; i++) { const on = A1.update(1 / 60), st = A1.rigState(), vs = A1.otherState(); step(P, 1 / 60, i, () => st, () => st, {}, `${fn}, E.ACTIONS.${name}, step ${i}`); if (!gone && name === 'takedown') step(V, 1 / 60, i, () => vs, () => vs, {}, `${fn}, taken down, step ${i}`); if (!on && i > 90) break; }
+      const P = pair(o, 31), V = pair(o, 32), b = { x: 0, y: 0, z: name === 'hopDown' ? 40 : 0, r: 5, facing: 0 }, v = { x: 12, y: 0, z: 0, r: 5, facing: 0 }, A1 = new N.E.Action(name, { body: b, other: v, and: { x: 12, y: 14, z: 0, r: 5, facing: 0 }, to: name === 'climbUp' ? { x: 14, y: 0, z: 40, facing: 0, edge: [8, 0] } : { x: 30, y: 0, z: 0 }, at: [9, 0, 14], out: [-1, 0] }); gone = false; if (fresh(A1.rigState())) continue;   // (at, out: the door a knock is on)
+      for (let i = 0; i < 200 && !gone; i++) { const on = A1.update(1 / 60), st = A1.rigState(), vs = A1.otherState(); step(P, 1 / 60, i, () => st, () => st, {}, `${fn}, E.ACTIONS.${name}, step ${i}`); if (!gone && Object.keys(vs).length > 5) step(V, 1 / 60, i, () => vs, () => vs, {}, `${fn}, whom ${name} is done to, step ${i}`); if (!on && i > 90) break; }
     }
     const rows = ['..........................', '....aa......T....~~~~.....', '....aa......T....~~~~.....', '.....................T....', '..bb........cccc..........', '..bb........cccc......a...', '..........................'];
     const map = new N.E.TileMap({ rows, legend: { '.': 0, a: { h: 14 }, b: { h: 30 }, c: { h: 48 }, T: { h: 70 }, '~': { floor: 'water', blocked: true } } });
