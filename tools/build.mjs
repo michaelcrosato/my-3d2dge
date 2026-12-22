@@ -289,7 +289,7 @@ for (const b of builds) {
   html = html.replace(/<!-- @inline-parts (\S+) -->/g, (_, dir) => {
     const parts = readdirSync(join(root, dir)).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort();
     const js = `/* ---- inlined from ${dir} (${parts.join(', ')}) ---- */\n${parts.map(f => read(join(dir, f))).join('\n')}`;
-    return `<script>\n${dir === 'src/emberdeep' ? slim(js) : js}\n</script>`;   // (Emberdeep's without its comments: its page has 25 MiB to keep, every translation in it: D154, D227)
+    return `<script>\n${dir === 'src/emberdeep' ? slim(js) : js}\n</script>`;   // (Emberdeep's without its comments: a player waits for its page, every translation in it: D154, D227)
   });
   // one ES module file as a <script type="module"> (the 3D engine; minified, its manual kept, in a compact build)
   const min3d = b.compact ? await engine3dMin() : null;

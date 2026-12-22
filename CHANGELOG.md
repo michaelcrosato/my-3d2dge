@@ -5,6 +5,47 @@ merge: `node tools/version.mjs X.Y.Z` writes the number everywhere and opens its
 since the last release (`git log --oneline`). Every version before 0.180.0, one section a merge, is in git:
 `git show d7663b5d519a7541b638c0926e997f9742591919:CHANGELOG.md`.
 
+## 0.185.0 (2026-12-22)
+
+Emberdeep's frames are three to nearly five times lighter than in 0.184.0, it opens faster, and it no longer fills a
+phone's memory when the hero falls; the playground's animations are mended, every finding of their audit; the 3D kits
+open from a disk. 11 merges since the build of 0.184.0. How the game plays, its balance and its look are as they were.
+
+- **Emberdeep, faster** (#514, #523; measured with `node tools/bench.mjs --against` the build of 0.184.0): a frame's
+  work on a desktop, the middle one: the town 9.6 -> 2.9 ms, depth 1 10.4 -> 3.3, depth 9 18.9 -> 6.3, a wave of a
+  hundred foes 26 -> 5.5; the longest frame on the way into a place 350-570 -> 50-100 ms. On a phone's screen with the
+  page slowed four times depth 5 holds 60 frames a second and depth 9 has 40, and the way from the title into town
+  stands still for a sixth of a second.
+- **Emberdeep, a leak**: every fall of the hero left some 150 MB behind for good (each wall block, prop and shape kept
+  at every zoom of the camera's lean-in), so a phone's browser could give the page up after a few. Six falls took the
+  browser from 340 MB to 1.2 GB; now it stays at some 310, and the lean-in is smooth.
+- **Emberdeep, what shows**: a tree, a post or a tall wall whose foot is just under the screen's edge is there, where it
+  came in late; monsters that only stand or walk move their limbs sixty times a second, whatever the screen's rate.
+- **The start**: the play file's engine runs as soon as its part of the file is in, while the rest is on its way; over a
+  quarter less to fetch before the title (1,736 -> 1,254 KB); no loading step of the game's own.
+- **Engine, how a frame is made** (section 4b): in memory, handed to the browser once a frame. Canvas lighting is added
+  up a row at a time, in whole numbers; floors are baked in squares as the camera comes to them; GPU lighting starts the
+  first time it is switched on. `new E.Game({ memory: false })` (`?memory=off` on Emberdeep) goes back to the browser's
+  canvases, which also draw where a browser alters what a page reads from them.
+- **Engine, new**: `r.ahead(fn, { x, y, z, zoom, ms })`, the next place's pictures made before he comes to it, a few
+  milliseconds a frame, and `r.late`; a zoom that glides is drawn from pictures made for one close by. A game whose boot
+  has no steps starts once the script that calls `start()` has ended (`game.booted` as before).
+- **Engine, the figure**: with `E.style.frame` on (the playground has it), a vault puts a hand on the wall's top and
+  swings the legs round it, nothing of him in the wall, and a figure hanging by its hands stays on them however fast its
+  body rises.
+- **Emberdeep, the playground**: the side course's rope ends in his fists and the glider's sail hangs from his hands, at
+  every size; the bench shows every action it plays, on a button, a crank or a door put before him, or says what it
+  needs; Y, G and N leave no blow going; the zip line, the fishing float, the boat and the saddle fit him in every view;
+  the bow is out of the hand that is wanted, he drinks from a flask and eats an apple, an arrow and a ball start at his
+  hand at every size, and the lantern goes from hand to hand at all four; no word stands over the move it names.
+- **The 3D kits** (3D action, the 3D shooter) carry three.js and Rapier in the page, so they open by a double-click; 3D
+  starts in a browser without WebGPU too.
+- **When something fails**, the error screen says the cause first and in plain words: a script the page lost, and why (a
+  page opened from a disk, a file missing on the server), then the first real error; in Firefox and Safari too.
+- **Tools**: `tools/bench.mjs` (frames, places, turns, falls, the start; `--phone`, `--rate`, `--profile`); a suite that
+  holds the frame in memory to the browser's own drawing (`tools/memory-test.mjs`); 52in1's catalogue checker as it is
+  today (a game may be up to 100 MiB there).
+
 ## 0.184.0 (2026-12-21)
 
 The everyday moves (`docs/HANDOFF-EVERYDAY.md`: every item built but F1, doors and seats for the side view, which waits
