@@ -6753,6 +6753,8 @@ const CHECKED = new WeakMap(), entryOk = (name, e) => {
   if (!CHECKED.has(e)) { let ok = true; try { checkEntry({ name, spec: e, beats: e.beats, _until: e.until, rank: e.rank, o: {} }); } catch (err) { ok = false; warn('entry:' + name, err.message + '. It is passed over'); } CHECKED.set(e, ok); }
   return CHECKED.get(e);
 };
+// the way a body faces, an angle, and that set: a side view's body (section 16) keeps it as a sign, 1 right, -1 left
+const faceOf = b => (b instanceof Platformer ? (b.facing < 0 ? Math.PI : 0) : b.facing), faceTo = (b, a) => { b.facing = b instanceof Platformer ? (Math.cos(a) < -1e-9 ? -1 : 1) : a; };
 class Action {
   /**
    * new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name]
@@ -6798,7 +6800,7 @@ class Action {
       }
       if (b.vx !== undefined) { b.vx = 0; b.vy = 0; b.vz = 0; }
     }
-    if (r.state && r.state.facing !== undefined && !this.parted) b.facing = r.state.facing;
+    if (r.state && r.state.facing !== undefined && !this.parted) faceTo(b, r.state.facing);
     /** the name of the beat playing now */
     this.beat = beat; this._bu = bu; this._i = i; this._state = r.state || {}; this._frm = r.framed || null; this._other = r.other || null;
     if (this.other && r.other && !r.other.free) { const v = this.other; v.x = r.other.x; v.y = r.other.y; v.z = r.other.z || 0; if (v.vx !== undefined) { v.vx = v.vy = 0; } }   // (free: let go of, the game's to move; it is only told how it looks: section 26)
@@ -12097,7 +12099,8 @@ Object.assign(ACTIONS, {
  *      boot            .87 s  step .2, strike .12, fly .33, recover .22: the sole of his foot to its chest (no higher than he can kick), and it flies. out (34); over an edge or into a pit: drop, how far below
  *      ram            1.07 s  seize .15, drive .24, strike .14, slide .34, recover .2: by the collar into the wall behind it; it slides down and sits. wall: how far from it the face is (30; the drive is as long)
  *      cutDown        1.11 s  coil .17, strike .18, stand .24, fall .34, recover .18: past it in a whirl, low, his back to it; it stands a moment longer, its hand opens, it goes on its face. He ends 14 beyond it
- *      pin             .89 s  step .17, raise .18, strike .12, twist .2, recover .22: for one that lies (on its back, as down has it): a foot on it, the blade down through it with both hands, wrenched out
+ *      pin             .89 s  step .17, raise .18, strike .12, twist .2, recover .22: for one that lies: a foot on it, the blade down through it with both hands, wrenched out. lie: 'face' where it lies on its face (a
+ *                             Mover's own lying is read); else on its back
  *      fell           1.14 s  run .18, climb .18, strike .16, topple .42, recover .2: for one half as large again as he: it goes to a knee, he goes up off that knee, the blade down behind its collar, and off it as
  *                             it falls like a tree
  *      headsTogether  1.09 s  reach .24, strike .13, reel .24, fall .3, recover .18: two who stand by each other (and: the second; act.andState() for its figure): by the scruff, together, and both go down
@@ -12117,9 +12120,13 @@ Object.assign(ACTIONS, {
  *    1.6 times as long). None of them refuses anybody: a brute he can not lift is the game's no, before it plays. lump: true, or an other whose rig is no Humanoid: it is no person (a slime, a keg), and is
  *    struck, trodden on, lifted and thrown by its r and h (boot, pin, heave, E.aloft, hurl).
  *    THE WORDS  pair and paired of the rig's state name the one he does and the one it is done to, pairU and pairedU how far through it is, 0 to 1 by the seconds above. rigState() and otherState() say them, with the
- *    contacts of his hands and older words beside them for a figure that has no such pose. They are all a picture needs: { paired: 'ram', pairedU: 1 } said on for as long as the body is drawn leaves it sitting at that
- *    wall. borne: 'over' is one held up, kicking; 'limp', one that is not. paired ends in down for one on its back, with lie: 'face' for one on its face. They are the whole body's: hold, hurt, sit and the poses of the
- *    moves wait under them. A blade in the way of his hands goes to his hip by itself, and is back at the end.
+ *    contacts of his hands, and older words beside them for a figure that has no such pose. They are all a picture needs, on another screen too. They are the whole body's: hold, hurt, lie and the poses of the moves
+ *    wait under them.
+ *      as it is left  the other ends in down: 1 with lie: 'back' or 'face' (section 25), at a wall in sit, doze and splat: 1. Say those on, or, exactly as it lies there: { paired: 'ram', pairedU: 1 }, for as long as the
+ *                     body is drawn
+ *      borne          'over': held up over another's head, kicking; 'limp': held so and still
+ *      stow: true     the blade at his hip (or his back), whatever the gait: both his hands are on somebody. The pairs that need both do it by themselves, and give it back at the end
+ *    THE SIDE VIEWS  two E.Platformers (section 16) can be the two: new E.Action(name, { body, other }). They end at the depth they play at, facing as they say it. What is held up lies across the view.
  *    THE GAME'S  Nobody looks at walls while it runs: ask pairFor, or see that there is floor where it says they go. Whether he can be hit meanwhile, the choice of whom, damage, sound, the blood and the hold on the
  *    camera are the game's. Take a wall that stands behind them as they are seen, not before them (pairFor's view).
  *    A finisher of your own is an entry of E.ACTIONS whose at() answers both bodies (section 17b).
@@ -12207,16 +12214,17 @@ const track = (K, c, round) => {
 const world = (A, p) => [A.at0[0] + A.ca * p[0] - A.sa * p[1], A.at0[1] + A.sa * p[0] + A.ca * p[1], A.at0[2] + p[2]];
 const meet = (A, name) => {
   const v = A.o.other; if (!v) throw new Error('E.Action("' + A.name + '") needs { other }: the one it is done to');
-  const P = PAIRS[name], b = A.body, x = v.x - A.start.x, y = (v.y || 0) - (A.start.y || 0), to = Math.hypot(x, y) > .01 ? Math.atan2(y, x) : b.facing || 0, a = P.axis ? P.axis(A, to) : A.o.dir === undefined ? to : _dir(A.o.dir), ca = Math.cos(a), sa = Math.sin(a), T = P.turn === undefined ? PI : P.turn, f = v.facing === undefined ? to + PI : v.facing;
+  const P = PAIRS[name], b = A.body, x = v.x - A.start.x, y = (v.y || 0) - (A.start.y || 0), to = Math.hypot(x, y) > .01 ? Math.atan2(y, x) : faceOf(b) || 0, a = P.axis ? P.axis(A, to) : A.o.dir === undefined ? to : _dir(A.o.dir), ca = Math.cos(a), sa = Math.sin(a), T = P.turn === undefined ? PI : P.turn, f = v.facing === undefined ? to + PI : faceOf(v), f0 = faceOf(b);
   const O = P.origin ? P.origin(A) : [v.x, v.y || 0, v.z || 0], sx = A.start.x - O[0], sy = (A.start.y || 0) - O[1], me = measure(b, A.o.rig), it = measure(v, A.o.otherRig, A.o.lump);
-  Object.assign(A, { pair: name, P, a, ca, sa, at0: O, me, it, arms: armed(me.o), heavy: heavyOf(b, v, me, it), h0: [sx * ca + sy * sa, sy * ca - sx * sa, A.start.z - O[2], angDiff(a, b.facing === undefined ? a : b.facing)], v0: [0, 0, 0, T + angDiff(T, f - a)], _jc: null });
-  A.ways = P.way(A); const q = A.ways.him[1]; if (q) A.h0[3] = q[1][3] + angDiff(q[1][3], A.h0[3]); A.beats = P.times ? P.times(A) : P.beats;
+  Object.assign(A, { pair: name, P, a, ca, sa, at0: O, me, it, arms: armed(me.o), heavy: heavyOf(b, v, me, it), h0: [sx * ca + sy * sa, sy * ca - sx * sa, A.start.z - O[2], angDiff(a, f0 === undefined ? a : f0)], v0: [0, 0, 0, T + angDiff(T, f - a)], _jc: null });
+  A.ways = P.way(A); const q = A.ways.him[1]; if (q) A.h0[3] = q[1][3] + angDiff(q[1][3], A.h0[3]); A.facing = a + (q ? q[1][3] : 0); A.beats = P.times ? P.times(A) : P.beats;
   if (!P.fixed) { const k = clamp(.7 + Math.hypot(q[1][0] - A.h0[0], q[1][1] - A.h0[1]) / 50, .7, 1.35); A.beats = A.beats.map((b, i) => i ? b : [b[0], b[1] * k]); }   // (quick where he is on it already, longer from afar)
 };
 const step = (A, b, u) => {
   const P = A.P, i = A.beats.findIndex(q => q[0] === b), c = A.c = i + u, W = A.ways, o = A.other, h = track(W.him, c, P.past ? 'past' : true), v = track(W.it, c), all = allOf(P, i, u), S = P.say(A, c), H = world(A, h), free = A.freed !== undefined && c >= A.freed, V = free ? [o.x, o.y, o.z || 0] : world(A, v), told = { facing: A.a + v[3], ...S[1], paired: A.pair, pairedU: all };
-  if (free && !A.left) P.free(A, A.left = true); else if (!free) { if (o.facing !== undefined) o.facing = A.a + v[3]; if (o.vz !== undefined) o.vz = 0; }
-  if (W.and) { const w = track(W.and, c), Q = world(A, w), q = A.o.and; q.x = Q[0]; q.y = Q[1]; q.z = Q[2]; if (q.facing !== undefined) q.facing = A.a + w[3]; if (q.vx !== undefined) q.vx = q.vy = q.vz = 0; if (q.onGround !== undefined) q.onGround = true; A._and = { facing: A.a + w[3], ...S[1], paired: A.pair, pairedU: all }; }
+  if (free && !A.left) P.free(A, A.left = true); else if (!free) { if (o.facing !== undefined) faceTo(o, A.a + v[3]); if (o.vz !== undefined) o.vz = 0; }
+  if (W.and) { const w = track(W.and, c), Q = world(A, w), q = A.o.and; q.x = Q[0]; q.y = Q[1]; q.z = Q[2]; if (q.facing !== undefined) faceTo(q, A.a + w[3]); if (q.vx !== undefined) q.vx = q.vy = q.vz = 0; if (q.onGround !== undefined) q.onGround = true; A._and = { facing: A.a + w[3], ...S[1], paired: A.pair, pairedU: all }; }
+  if (A.body instanceof Platformer && i === A.beats.length - 1) H[1] = lerp(H[1], A.start.y || 0, easeW(u));   // (a side view's body goes back to the depth it plays at)
   return { x: H[0], y: H[1], z: H[2], state: { facing: A.a + h[3], ...S[0], pair: A.pair, pairU: all }, other: { x: V[0], y: V[1], z: V[2], free, up: !free && v[2] > 1, state: told } };
 };
 // the joints of either at this moment, from its own row
@@ -12289,7 +12297,7 @@ pair('runThrough', { beats: [['step', .19], ['strike', .13], ['lift', .3], ['boo
       it: c => c < 3.3 ? track([[0, A.v0], [.8, [1.5 * v, 0, 0, PI]], [1, [0, 0, 0, PI]], [1.8, [0, 0, 0, PI]], [2.55, [0, 0, up, PI]], [3.3, [0, 0, up, PI]]], c) : [...flight([0, 0, up], out, dropOf(A), clamp((c - 3.3) / 1.6, 0, 1), 3), PI] };
   },
   say: (A, c) => [{ attack: c < .88 ? E.move('thrust', c / .88, 'wind') : c < 1.6 ? E.move('thrust', (c - .88) / .72) : c < 3 ? E.move('thrust', .15, 'recover') : c < 3.5 ? E.move('kick', (c - 3) * 2) : c < 4 ? E.move('kick', .2, 'recover') : null, expr: c > .9 && c < 4 ? 'shout' : 'angry' }, { hurt: c > 1 && c < 4, air: c > 2 && c < 4.8, flail: c > 2 && c < 3 ? .5 : 0, down: c < 4 ? 0 : 1, lie: 'back', expr: 'wince' }],
-  stir: { it(P, c, t) { if (c > 2.2 && c < 3.1) { const q = .12 * Math.sin(t * 34); P.r = [P.r[0] + q, P.r[1], P.r[2]]; P.l = [P.l[0] - q, P.l[1], P.l[2] + .05]; } } },
+  stir: { it(P, c) { if (c > 2.2 && c < 3.1) { const q = .12 * Math.sin(c * 10); P.r = [P.r[0] + q, P.r[1], P.r[2]]; P.l = [P.l[0] - q, P.l[1], P.l[2] + .05]; } } },
   holds: [['handR', .9, 3, A => off(A, spot(A, 'belly'), (A.arms === 'staff' ? 8.5 : .3) * A.me.k, A.arms === 'staff' ? -3 : 0)], ['handL', 1.9, 3, A => off(A, spot(A, 'belly'), (A.arms === 'staff' ? 5 : 1) * A.me.k, -1.4)], ['footR', 3.15, 3.5, A => spot(A, 'belly', 0, FOOT)]]
 });
 
@@ -12347,7 +12355,7 @@ const hilt = (A, up) => { const p = spot(A, A.back ? 'spine' : 'heart'); return 
 const pinned = (lay, jerk, way) => ({ beats: [['step', .17], ['raise', .18], ['strike', .12], ['twist', .2], ['recover', .22]], turn: 0, past: true, drops: [2.05, 2.9],
   him: [[0, {}], [.9, FOOTON, oq], [1.45, RAISED, oq], [1.55, RAISED], [2.08, DOWNIN, sq], [2.95, DOWNIN], [3.6, WRENCH, oq], [4, WRENCH], [5, {}]],
   it: [[0, lay], [2.02, lay], [2.4, jerk, oq], [2.6, jerk], [3.1, lay, iq], [5, lay]],
-  axis: (A, to) => A.o.other.facing === undefined ? to : A.o.other.facing,
+  axis: (A, to) => A.o.other.facing === undefined ? to : faceOf(A.o.other),
   way(A) {
     const m = A.me.k, v = A.it.k, G = A.it.lump, x = G ? 0 : way * 5.2 * v, s = A.h0[1] < 0 ? -1 : 1, d = 5.2 * m + (G ? G.r * .5 : 1.2 * v);   // (beside its chest, on the side he comes from)
     return { him: [[0, A.h0], [.85, [x, s * d, 0, -s * PI / 2], oq], [5, [x, s * d, 0, -s * PI / 2]]], it: [[0, A.v0], [5, [0, 0, 0, 0]]] };
@@ -12365,6 +12373,7 @@ pair('seize', { beats: [['step', .13], ['strike', .06], ['recover', .06]],
   him: [[0, {}], [.85, GRIP, oq], [3, GRIP]], it: [[0, {}], [.55, RECOIL, oq], [1, CAUGHT, oq], [3, CAUGHT]],
   way(A) { const d = his(A, GRIP, 'handL')[0] + its(A, CAUGHT, 'collar')[0]; return { him: [[0, A.h0], [.9, [-d, 0, 0, 0], oq], [3, [-d, 0, 0, 0]]], it: [[0, A.v0], [1, [0, 0, 0, PI]], [3, [0, 0, 0, PI]]] }; },
   say: (A, c) => [{ hold: c > .5 ? [8 * A.me.k, 15 * A.it.k, 3.1 * A.it.k, 8 * A.it.k] : null, expr: 'angry' }, { hurt: c > .9, expr: 'wince' }],
+  stir: { it(P, c, t) { const k = clamp(c - 1.5, 0, 1) * .07; P.R = [P.R[0], P.R[1] + k * Math.sin(t * 13), P.R[2] + k * Math.cos(t * 9)]; P.L = [P.L[0], P.L[1] - k * Math.sin(t * 11), P.L[2]]; P.t = [P.t[0], P.t[1] + k * Math.sin(t * 7), P.t[2]]; } },   // (held so, it tugs at him)
   holds: [['handL', .35, 3, A => spot(A, 'collar', 0)]]
 });
 
@@ -12402,7 +12411,7 @@ const placeOf = q => q ? [q.x === undefined ? q[0] : q.x, q.y === undefined ? q[
 /** away from over his head (section 26): dir, or at; out: the action flies it itself, else force: [ahead, up] and it is the game's. other (a Mover: left out, what it holds) */
 pair('hurl', { beats: [['wind', .28], ['strike', .4], ['recover', .26]], spread: c => 1 - clamp((c - 1) * 4, 0, 1), stows: [0, 0, 2.4, 2.9], drops: [1.02, 1.95], fixed: true, origin: A => [A.start.x, A.start.y || 0, A.start.z],
   times: A => [['wind', .28 * clamp(A.heavy, .85, 1.4) + .04 * Math.abs(A.h0[3])], ['strike', A.freed ? .2 : longer(A, .4 * clamp(Math.sqrt(A.out / 70), .55, 1.6))], A.P.beats[2]],
-  axis: A => { const p = placeOf(A.o.at); return p ? Math.atan2(p[1] - (A.start.y || 0), p[0] - A.start.x) : A.o.dir === undefined ? A.body.facing || 0 : _dir(A.o.dir); },
+  axis: A => { const p = placeOf(A.o.at); return p ? Math.atan2(p[1] - (A.start.y || 0), p[0] - A.start.x) : A.o.dir === undefined ? faceOf(A.body) || 0 : _dir(A.o.dir); },
   him: [[0, PRESS], [.42, LEANT, oq], [.5, LEANT], [.77, OVERTOP, sq], [1, CAST, lin], [1.4, AFTER, oq], [2, AFTER], [3, {}]],
   it: [[0, ALOFT], [1, ALOFT], [1.35, TUMBLE], [1.8, TUMBLE], [2, LIES], [3, LIES]],
   way(A) {
@@ -12451,7 +12460,7 @@ const beside = A => (A.body.r || 5) + (A.o.other.r || 5) - 2;
 pair('takedown', { beats: [['reach', .2], ['strike', .22], ['drop', .45], ['recover', .2]], drops: [1.25, 2.4], fixed: true, turn: 0,
   him: [[0, {}], [.5, STALK, oq], [.72, STALK], [1.05, CLASP, oq], [1.85, CLASP], [2.25, DRAWN, oq], [2.75, LOWERS], [3.35, LOWERS], [4, {}]],
   it: [[0, {}], [.66, {}], [1, ARCHED, oq], [1.25, STABBED, oq], [1.8, STABBED], [2.1, ARCHED], [2.5, SINKING, iq], [2.65, SINKING], [2.95, PRONE, iq], [4, PRONE]],
-  axis: (A, to) => A.o.other.facing === undefined ? to : A.o.other.facing,
+  axis: (A, to) => A.o.other.facing === undefined ? to : faceOf(A.o.other),
   way(A) { const g = beside(A); return { him: [[0, A.h0], [.9, [-g, 0, 0, 0], oq], [1.2, [-g + 1.2, 0, 0, 0]], [2, [-g + 1.2, 0, 0, 0]], [2.6, [-g - 1.2, 0, 0, 0]], [3.2, [-g - 1.2, 0, 0, 0]], [4, [-g, 0, 0, 0]]], it: [[0, A.v0], [4, [0, 0, 0, 0]]] }; },
   say: (A, c) => [{ attack: c < 1 ? null : c < 2 ? E.move('thrust', Math.min(1, c - 1)) : c < 2.6 ? E.move('thrust', 1, 'recover') : null, crouch: c > 2.4 && c < 3.5, stance: c < 1 ? 'ready' : null }, { hurt: c > .8 && c < 2.6, down: c < 2 ? 0 : iq(clamp(c - 2, 0, 1)), lie: 'face', expr: c > .9 ? 'wince' : null }],
   holds: [['handL', .6, 2.9, A => A.c < 2 ? spot(A, 'mouth', 0, 24.5) : mix3(spot(A, 'mouth', 0, 24.5), spot(A, 'neck'), (A.c - 2) * 3)], ['handR', 1.02, 1.9, A => off(A, spot(A, 'back'), A.arms === 'staff' ? 7 * A.me.k : .4, A.arms === 'staff' ? -2 : 0)]]
@@ -12473,7 +12482,7 @@ const above = away => ({ beats: [['leap', .38], ['strike', .18], ['drop', .45], 
   holds: [['handR', 5, 1.2], ['handL', 7, 2.4]].map(([l, s, z]) => [l, .98, 2.7, A => off(A, spot(A, away ? 'neck' : 'collarM', 0, 24), .5, A.arms === 'staff' ? s * A.me.k : z)]) });
 PAIRS['takedown.above'] = above(false); PAIRS['takedown.back'] = above(true);
 ACTIONS.takedown.contacts = touches(['strike', 'drop', 'recover'], PAIRS.takedown.holds); const taken = ACTIONS.takedown.setup; ACTIONS.takedown.setup = A => {
-  const v = A.o.other, n = !A.o.aerial || !v ? 'takedown' : v.facing !== undefined && Math.abs(angDiff(v.facing, Math.atan2((v.y || 0) - (A.start.y || 0), v.x - A.start.x))) < PI / 2 ? 'takedown.back' : 'takedown.above';
+  const v = A.o.other, n = !A.o.aerial || !v ? 'takedown' : v.facing !== undefined && Math.abs(angDiff(faceOf(v), Math.atan2((v.y || 0) - (A.start.y || 0), v.x - A.start.x))) < PI / 2 ? 'takedown.back' : 'takedown.above';
   if (n === 'takedown') taken(A); else meet(A, n);
 };
 
@@ -12515,9 +12524,10 @@ pair('headsTogether', { beats: [['reach', .24], ['strike', .13], ['reel', .24], 
   way(A) {
     const m = A.me.k, w = A.o.and, W = A.wo = measure(w, A.o.andRig), rel = b => { const x = b.x - A.at0[0], y = (b.y || 0) - A.at0[1]; return [x * A.ca + y * A.sa, y * A.ca - x * A.sa]; }, p = rel(A.o.other), s = A.S = p[1] < 0 ? -1 : 1, z = 3.5 * m;   // (S: the side the first is on)
     const side = (at, M, s, f) => { const T = -s * PI / 2, J = put({}, M.o, { ...STAND, ...CLONK }), near = (J.head[0] + M.o.headR) * M.k; return [[0, [at[0], at[1], 0, T + angDiff(T, (f === undefined ? A.a + T : f) - A.a)]], [.7, [0, s * (near + 4 * M.k), 0, T]], [1, [0, s * near, 0, T], iq], [1.2, [0, s * near, 0, T]], [2, [-.5, s * (near + 2.5 * M.k), 0, T], oq], [3, [-.5, s * (near + 3 * M.k), 0, T]], [4, [-.5, s * (near + 8 * M.k), 0, T], iq], [5, [-.5, s * (near + 8 * M.k), 0, T]]]; };
-    return { him: [[0, A.h0], [.7, [-z - 4 * m, 0, 0, 0], oq], [2, [-z - 4 * m, 0, 0, 0]], [2.4, [-z - 7 * m, 0, 0, 0]], [5, [-z - 7 * m, 0, 0, 0]]], it: side(p, A.it, s, A.o.other.facing), and: side(rel(w), W, -s, w.facing) };
+    return { him: [[0, A.h0], [.7, [-z - 4 * m, 0, 0, 0], oq], [2, [-z - 4 * m, 0, 0, 0]], [2.4, [-z - 7 * m, 0, 0, 0]], [5, [-z - 7 * m, 0, 0, 0]]], it: side(p, A.it, s, faceOf(A.o.other)), and: side(rel(w), W, -s, faceOf(w)) };
   },
   say: (A, c) => [{ hold: c > .5 && c < 1.7 ? [7 * A.me.k, 18 * A.it.k, c < 1 ? 9 : 3, 6] : null, expr: c > .8 && c < 2 ? 'shout' : null }, { hurt: c > 1 && c < 3.3, down: c < 3 ? 0 : iq(clamp(c - 3, 0, 1)), lie: 'back', expr: 'wince' }],
+  stir: { it(P, c) { const k = .16 * clamp((c - 1.6) * 2, 0, 1) * clamp((3.1 - c) * 3, 0, 1); P.t = [P.t[0], P.t[1] + k * Math.sin(c * 5), P.t[2]]; P.n = [P.n[0], P.n[1] + k * 1.5 * Math.sin(c * 5 - .8)]; } },
   holds: [['handL', -1], ['handR', 1]].map(([l, s]) => [l, .62, 1.5, A => A.S === s ? spot(A, 'nape') : inWorld(A.o.and, A._and.facing, A.wo.k, spotOf(A.wo, put({}, A.wo.o, rowAt(A.P, 'it', A.c)), 'nape', 0, HAND * A.me.k))])
 });
 
@@ -12530,7 +12540,7 @@ ACTIONS.borne = { word: v => (v === 'over' || v === 'limp' || v === true ? {} : 
 /** one body carried over another's head, across both hands (section 26): where it is to be this step, { x, y, z, facing }, heavy (how much longer it takes him than one like himself: go that much slower) and the
  *  words of both, his (over whatever he does) and its. o: facing (his, left out: body.facing), rig, otherRig (their figures, where the bodies have none), lump (it is no person) */
 E.aloft = (body, other, o = {}) => {
-  const A = { me: measure(body, o.rig), it: measure(other, o.otherRig, o.lump) }, m = A.me.k, f = o.facing === undefined ? body.facing || 0 : o.facing, c = Math.cos(f), n = Math.sin(f), J = put({}, A.me.o, { ...STAND, ...PRESS }), g = V3.mul(V3.lerp(J.handL, J.handR, .5), m), p = under(A, ALOFT, PI / 2, [g[0], g[1], g[2] + .3]), K = put({}, A.it.o, { ...STAND, ...ALOFT });
+  const A = { me: measure(body, o.rig), it: measure(other, o.otherRig, o.lump) }, m = A.me.k, f = o.facing === undefined ? faceOf(body) || 0 : o.facing, c = Math.cos(f), n = Math.sin(f), J = put({}, A.me.o, { ...STAND, ...PRESS }), g = V3.mul(V3.lerp(J.handL, J.handR, .5), m), p = under(A, ALOFT, PI / 2, [g[0], g[1], g[2] + .3]), K = put({}, A.it.o, { ...STAND, ...ALOFT });
   const at = { x: body.x + p[0] * c - p[1] * n, y: (body.y || 0) + p[0] * n + p[1] * c, z: (body.z || 0) + p[2], facing: f + PI / 2, heavy: heavyOf(body, other, A.me, A.it) }, hand = q => inWorld(at, at.facing, A.it.k, spotOf(A.it, K, q));
   return Object.assign(at, { his: Object.assign({ hold: [.5 * m, g[2], gripOf(A), 6 * A.it.k], stow: true, crouch: false, sprint: false }, E.contact && E.contact('handR', hand('small')), E.contact && E.contact('handL', hand('nape'))), its: { borne: 'over', down: 1, hurt: true, expr: 'wince', facing: f + PI / 2 } });
 };
@@ -12553,7 +12563,7 @@ const beyond = (M, p, a, most) => {
  *  room by itself), or what the game knows better: wall (how far beyond the other, or false), out and drop (over an edge, or false), down, behind, above (true or false); and (a second one beside it); view (no wall that would stand
  *  before them, seen so); not (a name or a list: the last ones); all (true: every one that fits, the best first); reach (44: no farther off than this); rig, otherRig, lump */
 E.pairFor = (body, other, o = {}) => {
-  const x = other.x - body.x, y = (other.y || 0) - (body.y || 0), d = Math.hypot(x, y), dz = (body.z || 0) - (other.z || 0), a = d > .01 ? Math.atan2(y, x) : body.facing || 0, me = measure(body, o.rig), it = measure(other, o.otherRig, o.lump), arms = armed(me.o), M = o.map && o.map.standable && o.map.drop ? o.map : null, L = [], is = (k, v) => (o[k] === undefined ? v : !!o[k]);
+  const x = other.x - body.x, y = (other.y || 0) - (body.y || 0), d = Math.hypot(x, y), dz = (body.z || 0) - (other.z || 0), a = d > .01 ? Math.atan2(y, x) : faceOf(body) || 0, me = measure(body, o.rig), it = measure(other, o.otherRig, o.lump), arms = armed(me.o), M = o.map && o.map.standable && o.map.drop ? o.map : null, L = [], is = (k, v) => (o[k] === undefined ? v : !!o[k]);
   const lies = is('down', !!other.downed), high = is('above', dz > 14); if (d > (o.reach === undefined ? 44 : o.reach) || (!high && Math.abs(dz) > HEIGHTS.step * 2)) return null;
   const B = M ? beyond(M, { x: other.x, y: other.y, z: other.z, r: other.r }, a, 44) : { room: 44, wall: 0, out: 0, drop: 0 }, fit = (name, q) => L.push({ name, o: { other, ...q } }), free = (ahead, side) => !M || M.standable(other.x + Math.cos(a) * ahead - Math.sin(a) * side, other.y + Math.sin(a) * ahead + Math.cos(a) * side, other.z || 0, body.r || 5);
   const big = it.k / me.k >= 1.3, hides = o.view && o.view.fx * Math.cos(a) + o.view.fy * Math.sin(a) > .35, wall = o.wall === undefined ? (hides ? 0 : B.wall) : o.wall === true ? B.wall || 30 : +o.wall || 0, out = o.out === undefined ? (o.drop === false ? 0 : B.out) : +o.out || 0;
@@ -12561,7 +12571,7 @@ E.pairFor = (body, other, o = {}) => {
   else if (lies) fit('pin');
   else if (high) fit('takedown', { aerial: true });
   else {
-    if (is('behind', other.facing !== undefined && Math.abs(angDiff(other.facing, a)) < 1.1)) fit('takedown');
+    if (is('behind', other.facing !== undefined && Math.abs(angDiff(faceOf(other), a)) < 1.1)) fit('takedown');
     if (o.and && Math.hypot(o.and.x - other.x, (o.and.y || 0) - (other.y || 0)) < 30) fit('headsTogether', { and: o.and });
     if (out && !big) fit('boot', { out, ...(+o.drop || B.drop ? { drop: +o.drop || B.drop } : null) }); if (wall && !big) fit('ram', { wall }); if (big) fit('fell');
     const plain = { cutDown: B.room >= 16 && free(14 * me.k, -6 * me.k), runThrough: !big && B.room >= 12 && { out: Math.min(24, B.room) }, boot: !out && B.room >= 16 && { out: Math.min(34, B.room) }, shoulderThrow: !big && free(-26, 0) };
