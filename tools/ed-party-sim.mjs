@@ -6,7 +6,7 @@
 //               are; a new one fails, named by its file, line and text, with where to file it (a helper of DESIGN.md's
 //               Several heroes, or player 1's own pinned in its row, saying why), and a pin no line holds fails too
 //               (converted, or its line edited). Every BUS listener of a hero's event (hurt, heroDie, heroLevel,
-//               heroFall, heroRaise, dodge, perfectDodge, potion, gold, pickup) names its hero, or LISTEN pins it. After a rebase its
+//               heroFall, heroRaise, dodge, perfectDodge, potion, gold, pickup, what hands do) names its hero, or LISTEN pins it. After a rebase its
 //               failures are the lines to redo; --pins prints every row as the files stand
 //   2. alone    depths 1 to 3 with the autopilot: one hero in ED.heroes, no foe ever given a mark (m.tgt: the party's
 //               choice), PTY.actor null, UI.prompt a data property of UI, no camera frame, no split, one player, no helper
@@ -134,7 +134,8 @@ function match(O, P) {
 /* listeners of the BUS events about a hero: each names its hero (the event's e.h or e.tgt, a { h } it takes apart,
    heroOf, heroSeat, heroKeys, isHero, eventHeroes), or is pinned here, saying why it is about no hero in particular. A
    listener that read none treated a seat's event as player 1's (his tips, his run's report, his light bar) */
-const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'dodge', 'perfectDodge', 'potion', 'gold', 'pickup'];
+const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'dodge', 'perfectDodge', 'potion', 'gold', 'pickup',
+  'seized', 'freed', 'hurled', 'parried', 'opened', 'pulled', 'turned', 'rang', 'mounted', 'bucked', 'thrownOff', 'leaptOff', 'knelt', 'rested', 'read', 'found'];   // (what hands do: 71-hands.js)
 const NAMES_HERO = /\b(e|ev)\.(h|tgt)\b|\(\s*\{[^}]*\bh\b[^}]*\}\s*\)\s*=>|\b(heroOf|heroSeat|heroKeys|isHero|eventHeroes)\(/;
 const LISTEN = {
   '47-mechanics-b.js': [['heroDie', 'MKB_rushEnd(L0)', 'a blood rush is the level\'s: any hero\'s fall ends it for all (D186)']],

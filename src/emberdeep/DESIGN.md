@@ -43,6 +43,7 @@ The **core** files are:
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
+71-hands.js         what hands do, heard and told: the sounds hnd_*, sfxAt(), sfxBody(), sfxRun(), handsEvent() (Hands: sounds and events)
 85-join.js          players joining on one device: PLAY TOGETHER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
@@ -318,6 +319,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   - the party: `partyJoin {h}`, `partyLeave {h}` (a seat taken or left: 19-heroes.js);
   - an event about a hero names him (`h`, the hurt `tgt`, a hit's or a kill's `src`, `heroOf(src)` for an echo's): a listener reads him there, never player 1's hero (Several heroes);
   - stealth: `execute {h, m, kind: 'finish' | 'silent'}` (an execution or a takedown dropped m), `alarm {m, n}` (a Warden rang: n monsters heard it);
+  - hands: a hold, a throw, a lid, a crank, a ride and the rest of what hands do, told by `handsEvent(name, e)` (Hands: sounds and events, below);
   - frame: `step {dt, L}`, `draw {r, L}`, `minimap {g, at(x, y), inside([sx, sy]), big}` (the HUD's minimap as it is drawn: a dot of one's own goes in over the map and under the hero's;
     at(x, y) is a world point's place in it).
 - **The hero's actions** (20-hero.js):
@@ -333,6 +335,54 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   - `UI.mouse.x / y` are in screen pixels;
   - tooltip lines are `[{ t: 'text', c: '#color', big, sep }]`;
   - text: `notify(text, color, dur)` for the feed, `showCard(title, sub, mechLike, dur)`.
+
+### Hands: sounds and events
+
+What bodies do to each other and what hands find to do in the deep has one set of sounds and one of events, `71-hands.js`: its header is the manual, and each sound's line there says when it is played.
+A part plays and tells these, and makes none of its own while one here says it. A new one gets its line there and its place here.
+
+- **The sounds**, each `hnd_` and its name:
+  - a body: `body_stone body_wood body_soft body_water body_wall body_body bones slide earth kneel`; hands: `grip slip struggle clap`;
+  - blades: `blade_in blade_out blades blade_shield blade_stone parry guard_break`; what bursts: `burst_wood burst_clay burst_glass coins`;
+  - lids and locks: `lid_lift lid_open lock lever chain`; what turns, grinds and falls: `crank windlass_back gate_land stone_grind pillar_go pillar_land rope rope_snap plank cart roll`;
+  - breath and small things: `breath_in breath_out heave growl whoosh bite fire ice_take ice_break page secret`.
+- **They are as loud as they should be with no `vol` at all:** the great ones just under an explosion, bodies and blades with the game's blows, small ones by a clock's tick. A `vol` is for less.
+- **From a place:** `sfxAt(name, at, { vol, pitch, vary, far, side })` for any sound, its own or another's: whole within 80 of the nearest hero, gone past 280 (`far: 3`: three times that; `side: true`: from the side of the picture it is on).
+  - `sfxBody(u, { hard, into })` is a unit coming down: the floor chooses the sound, its weight the pitch. `into: 'wall' | 'body'` in place of the floor.
+  - `sfxRun(o, name, went, every, k)` is what turns or rolls, a step at a time (a crank, a wheel on a rail, stone over stone), quicker, higher and louder with `k`; it answers true each time it sounds.
+- **A new sound** is measured before it is kept: `node tools/ed-sounds.mjs hnd_new --with thud,clang --pairs 8 --out sheet.png` says how loud, how sharp and how like another it is, and draws what an ear gets of it. Its `--check` holds the set.
+- **The events** go through `handsEvent(name, e)`. It fills in `h`, the hero it is about (`who` or `by`, null where neither is one), and `x, y`, where; what does not fit this table it tells all the same, and says so in the console, which fails the suites.
+  A field with `?` may be left out. `who` is always the one it happens to, `by` who or what did it, `k` from 0 to 1.
+
+  | Event | Carries | Told by whoever runs it, when |
+  |---|---|---|
+  | `seized` | `who`, `by`, `how` (hug pin bound foot back jaws gulp hands) | a hold is taken: a foe, a net or a snare has a hero; a hero has a foe (hands) |
+  | `freed` | `who`, `by`, `how` (force friend let lost) | it is over: he broke it, a friend's blow did, it let him go, or who held him no longer can |
+  | `hurled` | `who`, `by`, `how` (throw heave boot bat shove) | a body or a thing leaves his hands, or his boot |
+  | `crashed` | `who`, `into` (wall floor body thing water), `k`, `other?`, `by?` | what flies, falls or charges meets something, `k` hard: a thrown foe, a gate on its sill, a boss and a wall |
+  | `landed` | `who`, `k` | on his feet again out of the air: a leap, a line, a back |
+  | `felled` | `who`, `lie` (back face left right), `by?` | a blow lays it flat, alive |
+  | `risen` | `who`, `how` (up roll swing hand earth) | it stands again; earth: the dead come up out of the floor |
+  | `parried` | `who`, `by`, `what` (blow bolt) | `by`'s blow is met in time by `who` |
+  | `guardBroken` | `who`, `by?` | its guard is down, its arms wide |
+  | `opened` | `what` (chest coffer coffin door gate cell wall), `how` (hand split blast key lever windlass plate deed self), `by?`, `thing?` | it stands open; deed: by what the depth is about |
+  | `broke` | `what` (barrel crate pot bottle table door shield pillar bridge wall cart rope net web egg vein crystal), `of` (wood clay glass stone iron bone ice rope silk), `by?`, `thing?` | once, as it gives |
+  | `pulled` | `h`, `what` (lever chain rope thread root banner blade), `done`, `thing?` | a pull of his ends; `done`: it came, or went over |
+  | `turned` | `h?`, `what` (crank windlass wheel gear valve), `k`, `thing?` | a tooth further, `k` wound; with no `h` it runs back |
+  | `rang` | `h`, `what` (bell gong), `n`, `thing?` | he rang it; `n` heard (`makeNoise`) |
+  | `mounted` | `h`, `on` | he is up on a foe, a boss, a cart |
+  | `bucked` | `h`, `on`, `k`, `left?` | it lurches, `k` strong; `left` of his grip |
+  | `thrownOff` | `h`, `on` | it threw him |
+  | `leaptOff` | `h`, `on` | he left by himself |
+  | `toppled` | `who`, `by?` | a boss is brought down, alive |
+  | `knelt` | `h`, `what` (altar shrine grave friend), `id?`, `thing?` | he has knelt as long as it asks; `id`: the boon he took |
+  | `rested` | `h`, `what` (fire seat bed), `k?`, `thing?` | he gets up from it, `k` of his life mended |
+  | `read` | `h`, `what` (tome page sign map), `id?`, `thing?` | to its end; `id`: the art it taught |
+  | `found` | `h`, `what` (chest mimic passage room cache captive tome), `thing?` | he notices what was hidden, once for each |
+- **What is told already is not told twice.** A foe finished or taken from behind is `execute` (a finisher adds its id there, as `how`), a death `kill`, a boss's `bossDown`; a blow on a thing is `thingHit`, and `broke` is said once, when it gives.
+  A Warden's own bell is `alarm`, an item taken `pickup`, a roll through a blow `perfectDodge`; a hero down in a party and raised is `heroFall` and `heroRaise`.
+- **A listener** that is about a hero reads `e.h` (or `eventHeroes(ev, e)`: a power), as for any event about one (Several heroes).
+- **In a shared world** an event is told where its rule runs: by the host, and by every copy for what a hero does himself. What a client knows from a record alone (a gate that has come down) it tells as it shows it, in the `put` of its `NET_THING`; its listeners there only show and shake.
 
 ## Core features added after the first build wave
 - `92-gallery.js`: the Gallery scene (`#gallery`, and on the title menu).
@@ -700,7 +750,7 @@ the order it always did, so one player alone plays exactly as before (the balanc
   | T | the hero a monster or a boss acts on | `AI.target(m)` (`AI.mark(m)` in a draw: it reads, never chooses) |
   | E | each hero: the step, the draw, a hazard, a loot roll, a per-hero listener | `for (const h of ED.heroes)`, `standing()`, `lootHeroes()`, `eventHeroes(ev, e)` |
   | I | is this a hero; whose hit, kill, echo or event is it | `isHero(u)`, `heroOf(u)`, the event's own `h` |
-  | N | a hero near a place (ambience, waking, a sound's ear, townsfolk) | `nearestHero(x, y)`, `nearHero(x, y, d)`, `ambientHero()` |
+  | N | a hero near a place (ambience, waking, a sound's ear, townsfolk) | `nearestHero(x, y)`, `nearHero(x, y, d)`, `ambientHero()`; a sound from a place `sfxAt` |
   | U | the hero whose panel is open | `UI_hero()`; its keys `UI_in()`; open one for a hero: `UI_openFor(h, id, data)` |
   | V | the heroes a view or a HUD frame shows | `viewHeroes(r)`, `HUD_heroes(r)`, `HUD_in(g, r, h)`; how large the picture is, `viewBox(r)` |
   | R | player 1's own | `ED.hero` |
@@ -712,7 +762,7 @@ the order it always did, so one player alone plays exactly as before (the balanc
   line (its `CENSUS`, a row a file saying whose they are; a file that is player 1's whole, its count). A new use fails
   it, named by its line: file it on purpose, with a helper, or as player 1's, a pin in that row (and say why there;
   `--pins` prints the rows as the files stand). A BUS listener of an event about a hero (`hurt`, `heroDie`,
-  `heroFall`, `heroRaise`, `heroLevel`, `dodge`, `perfectDodge`, `potion`, `gold`, `pickup`) reads the event's hero (`e.h`, `e.tgt`) or asks
+  `heroFall`, `heroRaise`, `heroLevel`, `dodge`, `perfectDodge`, `potion`, `gold`, `pickup`, and what hands do) reads the event's hero (`e.h`, `e.tgt`) or asks
   a helper: one that is player 1's (his tips, his run's report, his light bar) passes a seat's by (`if
   (heroSeat(e.h)) return`); one about no hero in particular is pinned in the test's `LISTEN`, saying why.
 - **A new hazard** hurts each standing hero in its reach (`for (const h of ED.heroes) if (h.alive && ...)`), a new loot

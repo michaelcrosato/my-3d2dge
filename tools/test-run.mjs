@@ -101,6 +101,7 @@ const SUITES = [
   // out, the museum, the routes, the Workshop, and the play file's home (D139: its boot, the list, the returns)
   ['quarter', 'node tools/quarter-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'src/labs.json', 'src/mocap.template.html', 'tools/play.mjs', 'tools/quarter-test.mjs'], { mins: 1.8 }],
   ['audio', 'node tools/audio-test.mjs', ['tools/audio-test.mjs', 'tools/fixtures/audio.html'], { mins: 1.4, alone: true }],
+  ['ed-sounds', 'node tools/ed-sounds.mjs --check', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-sounds.mjs', 'tools/soft-audio.mjs', 'tools/page.mjs'], { cores: 1 }],   // (no browser: Emberdeep in tools/page.mjs, its sound into a card made of numbers: how loud, how sharp and how like another each sound of hands is)
   // 52in1's checker on Emberdeep's page and the play file, offline: every source either page carries (the play file every
   // page, the kits' modules, the 3D engine and its libraries, the card the kits inline; the core is EVERYTHING's)
   ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'engine/my-3d2dge-3d.js', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
