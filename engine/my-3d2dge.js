@@ -5835,7 +5835,7 @@ class Humanoid {
         n.x += vx - fx * 30 * dt2; n.y += vy - fy * 30 * dt2; n.z += vz + (-230 + fl) * dt2;
       }
     }
-    const L = this.capeL, R = this.capeR, bodyR = (c.body || 3.4) * sz, shZ = this.z + J.shC[2] * sz;
+    const L = this.capeL, R = this.capeR, bodyR = (c.body || 3.4) * sz, shZ = this.z + J.shC[2] * sz, bk = this._bkAt, bh = bk && bk[1], near = bodyR * .35 / (bk ? lerp(1, clamp((J.shC[2] - bh[2]) / (Math.hypot(J.shC[0] - bh[0], J.shC[2] - bh[2]) || 1), .4, 1), bk[0]) : 1);   // (_bkAt: [how much of it, his hips], where the cloth is to lie on a back that is not over where he stands: thrown back behind a shield, bent over a board: section 30)
     for (let it = 0; it < 4; it++) {
       for (const ch of [L, R]) for (let i = 1; i < N; i++) {
         const a = ch[i - 1], b = ch[i], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, k = (d - seg) / d;
@@ -5847,9 +5847,9 @@ class Humanoid {
       }
       for (const ch of [L, R]) for (let i = 1; i < N; i++) {
         const n = ch[i]; if (n.z < this.z + .4) n.z = this.z + .4; if (n.z > shZ + seg * .6) n.z = shZ + seg * .6;   // never whips up over the head
-        const rx = n.x - this.x, ry = n.y - this.y, d = Math.sqrt(rx * rx + ry * ry), fwd = rx * fx + ry * fy;
-        if (n.z < shZ + 1 && fwd > -bodyR * .35) { n.x -= fx * (fwd + bodyR * .35); n.y -= fy * (fwd + bodyR * .35); }   // cloth stays behind the back plane, never across the chest
-        else if (n.z < shZ + 1 && d < bodyR) { const ux = d > .01 ? rx / d : -fx, uy = d > .01 ? ry / d : -fy; n.x = this.x + ux * bodyR; n.y = this.y + uy * bodyR; }
+        const u = bk ? clamp((n.z - this.z - bh[2] * sz) / (Math.max(1, J.shC[2] - bh[2]) * sz), 0, 1) : 0, k = bk ? sz * bk[0] * lerp(bh[0], J.shC[0], u) : 0, m = bk ? sz * bk[0] * lerp(bh[1], J.shC[1], u) : 0, X = this.x + fx * k - fy * m, Y = this.y + fy * k + fx * m, rx = n.x - X, ry = n.y - Y, d = Math.sqrt(rx * rx + ry * ry), fwd = rx * fx + ry * fy;
+        if (n.z < shZ + 1 && fwd > -near) { n.x -= fx * (fwd + near); n.y -= fy * (fwd + near); }   // cloth stays behind the back plane, never across the chest
+        else if (n.z < shZ + 1 && d < bodyR) { const ux = d > .01 ? rx / d : -fx, uy = d > .01 ? ry / d : -fy; n.x = X + ux * bodyR; n.y = Y + uy * bodyR; }
       }
     }
   }
@@ -5976,7 +5976,7 @@ class Humanoid {
       const PW = n => { const wx = n.x - x0, wy = n.y - y0, wz = n.z - z0; return [ox + vax * wx + vay * wy, oy + vbx * wx + vby * wy + vbz * wz, vdx * wx + vdy * wy + vdz * wz]; };
       for (let i = 0; i < L.length - 1; i++) {
         const q = [PW(L[i]), PW(R[i]), PW(R[i + 1]), PW(L[i + 1])], last = i === L.length - 2;
-        ops.push({ d: capeAway ? (q[0][2] + q[2][2]) / 2 - .6 : Math.min((q[0][2] + q[2][2]) / 2 - .6, dC - .05), f: () => {
+        ops.push({ d: capeAway ? Math.max((q[0][2] + q[2][2]) / 2 - .6, this._bkAt && i < 3 ? dC + .02 : -1e9) : Math.min((q[0][2] + q[2][2]) / 2 - .6, dC - .05), f: () => {   // (_bkAt: on a back that is bent over it is over that: _cape)
           let ar = 0; for (let m = 0; m < 4; m++) { const A = q[m], B = q[(m + 1) % 4]; ar += A[0] * B[1] - B[0] * A[1]; }
           const front = view.mirror ? ar < 0 : ar > 0, t = front ? ct : it;
           px.poly(g, q, front ? (i % 2 ? t.base : t.lt) : (i % 2 ? t.sh : t.deep));
@@ -6186,7 +6186,7 @@ class Humanoid {
       J = Object.assign({}, J, { handR: at, bladeDir: V3.norm(V3.lerp(J.bladeDir, sd, e)) }); Q = Object.assign({}, Q, { handR: Sp(at) });
     }
     const hd = J.handR, bd = J.bladeDir;
-    return { style, g, rig: this, o: this.o, C: this.C, J, Q, Sp, u, ops, cap, hd, bd, hand: Q.handR, at: (t, dx = 0, dy = 0, dz = 0) => Sp(hd, bd[0] * t + dx, bd[1] * t + dy, bd[2] * t + dz), push: (d, f) => ops.push({ d, f }) };
+    return { style, g, rig: this, o: this.o, C: this.C, J, Q, Sp, u, ops, cap, hd, bd, hand: Q.handR, at: (t, dx = 0, dy = 0, dz = 0) => Sp(hd, bd[0] * t + dx, bd[1] * t + dy, bd[2] * t + dz), push: (d, f) => ops.push({ d: sw > .5 && HOOKS.onBack && (HUMANOID_WEAPONS[this.o.weapon] || {}).stow === 'back' ? HOOKS.onBack(this, d, Q, Sp) : d, f }) };   // (on its back it is under its trunk, but where that is turned to the eye: section 30)
   }
   // o.draw: { under(g, Q, rig), over(g, Q, rig) }: the game's own drawing before and after the body (Q: the joints on screen)
   _drawHooks(g, Q, ops) { const D = this.o.draw; if (D.under) ops.push({ d: -1e9, f: () => D.under(g, Q, this) }); if (D.over) ops.push({ d: 1e9, f: () => D.over(g, Q, this) }); }
@@ -12550,6 +12550,7 @@ class Mover extends Body {
     if (this.aim && this._amPre) { if (!this._gbIn) this._amPre(dt, map, ctl); } else if (this._amOn && this._amOff) this._amOff();   // (its aim, by the button: the draw, and what it looses: section 19a)
     const bk0 = this.bonk && this._bkMeet && map ? [this.vx, this.vy] : null;   // (its speed before the step: a wall met flat out, section 17s)
     if (bk0) this.bonked = false;   // (bonked lasts a step: the acrobatics clear it too, on the steps that reach them)
+    const rh0 = this.rushing > 0 && this._rhMeet ? [this.vx, this.vy] : null;   // (and that of a rush behind a shield: section 30)
     const wo0 = this.walkOff && this._woPost ? this.onGround : null;   // (on the ground before the step: off an edge with no jump, section 17v)
     const pg0 = this.plunge && this._pgPost ? (this.swimming ? 0 : [this.onGround, this.swingDive && this._sdIs && this._sdIs(true) ? 'dive' : this.trick, this.vx, this.vy, this.vz]) : null;   // (how it goes before the step: into the water, section 19c)
     const st0 = this.stumble && this._stPost ? [this.vx, this.vy] : null;   // (its speed before the step: a curb met at a sprint, section 19d)
@@ -12564,7 +12565,7 @@ class Mover extends Body {
     if (cl0 !== null) this._clPost(map, cl0);
     if (this.doing && !this._gbIn) this._doStep(dt);   // (_gbIn: its hands full, it steps within its own step)
     if (this._opA && this._opStep && !this._gbIn) this._opStep(dt);   // (working a thing by hand: it turns to it, and goes on while the button asks: section 24. Once a step: with its hands full the step runs inside the hands' own)
-    if (bk0) this._bkMeet(map, bk0);
+    if (rh0) this._rhMeet(rh0); else if (bk0) this._bkMeet(map, bk0);   // (a wall met behind the shield is a blow on that)
     if (st0) this._stPost(map, st0);   // (a curb at a sprint, a hard landing on the move: a stumble; a bonk ends one: section 19d)
     if (this.rolling > 0 && this._roEnd) this._roEnd();   // (a roll out of a landing that something else took the step from is over: section 19o)
     if ((this.sidling || this.squeezing || this._sqR0) && this._sqEnd) this._sqEnd(map);   // (a sidle or a squeeze its own step did not keep is over, and it is as wide as it was once there is room: section 19q)
@@ -12681,7 +12682,7 @@ class Mover extends Body {
     const len = Math.min(1, Math.hypot(mx, my)), moving = len > .08, an = !!this.analog && !!this._anFace;   // (an: the analog run, section 17q)
     if (an) this._anFace(dt, mx, my, moving); else if (moving && !this.guarding && !(this.aiming && this._amLk)) this.facing = approachAng(this.facing, Math.atan2(my, mx), (this.airSteer && this._asTurn && !this.onGround && !this.gliding && !this._leap ? this._asTurn() : this._turns()) * dt);   // (in the air, by what it committed to: section 17t)
     this.sprinting = sprint && moving && !this.crouch && !this.exhausted && this.onGround && !(an && (this.limp > .5 || this.wading > .5));
-    this.sprintK = this.sprinting ? (an ? spK : 1) : 0; this.crawling = !!this.crawl && this.crouch && this.onGround && !this.guarding; this._crT = this.crawling && Math.hypot(this.vx, this.vy) > 4 ? .7 : Math.max(0, (this._crT || 0) - dt);
+    this.sprintK = this.sprinting ? (an ? spK : 1) : 0; this.crawling = !!this.crawl && this.crouch && this.onGround && !(this.guarding && this.guardPose === 'shield'); this._crT = this.crawling && Math.hypot(this.vx, this.vy) > 4 ? .7 : Math.max(0, (this._crT || 0) - dt);
     if (this.sprinting) this._tire('sprint', an ? dt * spK : dt);
     else if (this.staminaMax && this.onGround) { this.stamina = Math.min(this.staminaMax, this.stamina + this.staminaRegen * dt); if (this.stamina >= this.staminaMax / 3) this.exhausted = false; }
     // coyote time and a buffered jump: parkour first (a ledge, a wall to vault, a gap), else an ordinary jump
@@ -17618,7 +17619,7 @@ Object.assign(Mover.prototype, {
   // the rig's words as it aims (rigState's): how far through the draw, the way up or down, and the loosing
   _amRig() {
     const s = { sprint: false }, st = this._amS;
-    if (!(this.seated && this._seHold && this._seHold() === 3 && !this.seated.fights)) s[this.aimPose === 'throw' ? 'aimThrow' : this.aimPose === 'gun' ? 'aimGun' : 'aimBow'] = clamp(this._amF, .0001, 1);   // (gun: section 30. With both hands on a seat's own gun, those are the seat's)
+    if (!(this.seated && this.seated.turns && !this.seated.fights && this._seHold && this._seHold() === 3)) s[this.aimPose === 'throw' ? 'aimThrow' : this.aimPose === 'gun' ? 'aimGun' : 'aimBow'] = clamp(this._amF, .0001, 1);   // (gun: section 30. With both hands on a seat's own gun, those are the seat's)
     if (this.seated && this.seated.fights && this._amTw) s.aimTurn = this._amTw;   // (turned in the saddle: section 30)
     if (st === 'loose') s.aimLoose = clamp(this._amT / Math.max(.02, this.aimFollow === undefined ? .4 : +this.aimFollow), .0001, 1);
     if (Math.abs(this.aimPitch) > .01) s.aim = this.aimPitch;
@@ -17766,7 +17767,7 @@ const inFist = (d, a, b) => { const t = turnTo(a, b); return turnBy(d, t.a, t.t[
 const shrink = (pts, d, by = .6) => { let cx = 0, cy = 0; for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= pts.length; cy /= pts.length; return pts.map(p => { const x = p[0] - cx, y = p[1] - cy, l = Math.hypot(x, y) || 1, m = Math.max(0, l - d) / l; return [cx + x * m - by, cy + y * m - by]; }); };
 const toned = (c, lit) => { const t = tones(c); return lit > .62 ? [t.sh, t.base, t.lt, t.hi] : lit > .2 ? [t.sh, t.base, t.lt, t.hi] : [t.deep, t.sh, t.base, t.lt]; };
 // a plate with a rim: from in front its field, a boss and what mark draws on it; from behind its boards and the strap; along its edge a line two pixels wide
-const plate = (w, pts, { rim = .8, field = 'field', boss = .9, mark } = {}) => {
+const plate = (w, pts, o) => w.push(w.mid, () => plated(w, pts, o)), plated = (w, pts, { rim = .8, field = 'field', boss = .9, mark } = {}) => {
   const { g, u, C } = w, S = q => q.map(p => w.at(p[0], p[1], .3)), F = S(pts), K = pts.map(p => w.at(p[0], p[1], -.45)), R = toned(C.steel || C.metal, w.lit), k = 1 - rim / Math.max(...pts.map(p => Math.hypot(p[0], p[1]))), hd = w.style === 'hd';
   px.poly(g, w.front ? K : F, R[0]); px.poly(g, w.front ? F : K, R[0]);
   let a = F[0], b = F[0]; for (const p of F.concat(K)) { if (p[0] < a[0]) a = p; if (p[0] > b[0]) b = p; } if (b[0] - a[0] < 3 || w.edge) for (let i = 0; i < F.length; i++) px.line(g, F[i][0], F[i][1], K[i][0], K[i][1], R[0]);
@@ -17825,20 +17826,25 @@ const KEPT = { shield: { at: [-3.4, 0, .62], face: [-1, 0, .1], dir: [0, .12, 1]
 
 const laid = (J, rig, P, w) => { const D = w < 1 ? copyJ(J) : J, t = rig.mocapTilt; draw(D, rig, P); rig.mocapTilt = t; if (w < 1) for (const k in D) if (J[k]) J[k] = k === 'bladeDir' ? V3.norm(V3.lerp(J[k], D[k], w)) : V3.lerp(J[k], D[k], w); };
 
+// the cape is to lie on his back where these joints have that, as much as w: thrown back behind the shield, bent over a board, out aside past a wall (_cape reads it)
+const onBent = (rig, J, w = 1) => { if (w > 0 && !(rig._bkAt && rig._bkAt[0] > w)) rig._bkAt = [w, J.hipC]; };
+
 /* ---- how he carries them ---- */
 // work that may want his arms (the slot's entry a); whether it takes the left one is seen by what it does with it: M.uses (HOOKS.both)
-const atWork = a => a.N.rank === 1 && !SHOWN.has(a.N.name) && (!a.N.keys || a.N.keys.includes('handL'));
+const atWork = a => a.N.rank === 1 && !SHOWN.has(a.N.name) && (!a.N.keys || a.N.keys.includes('handL')), itsBook = (a, O) => a.N.name === 'read' && !!O && O.kind === 'book';   // (itsBook: what he reads is what he holds, so it is not put away for that)
 // _of: the other hand's. id: the name of what it holds; k: how far that is on his back, by time (0 in the hand, 1 kept); wk: the same of a weapon held in both, on: how far the left hand has that; lag: the air a flame leans back in; hang: how a lantern swings;
 // d, f, a: the way it points, the way its face looks and the forearm's, all in the trunk's frame, as the body's own pose had them; want: a pose's word for a shield's face, [its way, how much]; put: an action's for how the thing lies, { t, f, w, at: the step it was said in }
 HOOKS.off = function (dt, s) {
   const o = this.o, id = s.off !== undefined ? s.off : o.off, O = id ? HUMANOID_OFFS[id] : null, W0 = HUMANOID_WEAPONS[o.weapon], W = W0 && (W0.both || W0.left) ? W0 : null, at = s.attack, own = at && BLOWS[at.spec.name]; let M = this._of;
   if (id && !O) warn('off:' + id, 'nothing called "' + id + '" is on E.Humanoid.offs (' + Object.keys(HUMANOID_OFFS).join(', ') + ', a game\'s own by E.Humanoid.off(id, spec)): the left hand is empty');
-  const sits = !!at && !!s.fights && s.seat > 0 && !!sat; if (!O && !W && !own && !sits) { if (M) this._of = undefined; return; }
-  const fresh = !M || !(dt > 0 && dt <= .1); if (!M) M = this._of = { id, k: 0, wk: 0, on: 1, lag: [0, 0, 0], hang: [0, 0, 0, 0], v: null };
+  const sits = !!at && !!s.fights && s.seat > 0 && !!sat, up = HUMANOID_POSES.shield === HELD ? approach((this._ownW && this._ownW.shield) || 0, s.pose === 'shield' ? 1 : 0, dt * 9) : 0;   // (up: how far his guard is up in this step, as update has it for every held pose)
+  const bk = this._bkAt; this._bkAt = bk && bk[0] > dt / .15 ? [bk[0] - dt / .15, this.J.hipC] : null;   // (what laid the cape on his back lets go of it)
+  if (!O && !W && !own && !sits) { if (M) this._of = undefined; if (up > 0) { behind(this, up); onBent(this, this.J, up); } return; }
+  const fresh = !M || !(dt >= 0 && dt <= .1); if (!M) M = this._of = { id, k: 0, wk: 0, on: 1, lag: [0, 0, 0], hang: [0, 0, 0, 0], v: null };
   const A = this._acW, H = this._ho, L = this._slL || [], hands = Math.max(this._hangW || 0, this._climbW || 0, this._poW || 0, this._swingW || 0, this._swimW || 0, this._crawlW || 0, this._kneesW || 0, A ? Math.max(A.hold, A.toss, A.push, A.pull) : 0, H ? H.L[0].k : 0);
-  const work = L.some(atWork), takes = M.uses !== undefined && L.some(a => a.key === M.uses), says = L.some(a => a.N.rank === 0 && a.N.keys && a.N.keys.includes('handL') && !(a.N.keys.includes('handR') && a.N.keys.includes('shC'))) || (this.poseW && this.poseW.wave > .3), to = (x, on, t) => (fresh ? +on : approach(x, +on, dt / t));
+  const work = L.some(atWork), workL = work && L.some(a => atWork(a) && !itsBook(a, O)), takes = M.uses !== undefined && L.some(a => a.key === M.uses), says = L.some(a => a.N.rank === 0 && a.N.keys && a.N.keys.includes('handL') && !(a.N.keys.includes('handR') && a.N.keys.includes('shC'))) || (this.poseW && this.poseW.wave > .3), to = (x, on, t) => (fresh ? +on : approach(x, +on, dt / t));
   if (M.id !== id) { M.id = id; if (!fresh) M.k = 1; }   // (a new thing comes from his back)
-  M.fk = to(M.fk || 0, M.foot !== undefined && this.t - M.foot < .05, .14); M.wk = to(M.wk, !!W && (hands > .3 || (!!H && H.L[1].k > .3) || work || !!s.sheathe), .17); M.k = to(M.k, hands > .3 || takes || !!s.aimBow || (!!W && (M.wk < .5 || work)), .17); if (says) M.loose = this.t;   // (a wave, a beckoning: the left hand leaves a gun for it)
+  M.fk = to(M.fk || 0, M.foot !== undefined && this.t - M.foot < .05, .14); M.wk = to(M.wk, !!W && (hands > .3 || (!!H && H.L[1].k > .3) || work || !!s.sheathe), .17); M.k = to(M.k, hands > .3 || takes || !!s.aimBow || (!!W && (M.wk < .5 || workL)), .17); M.two = to(M.two || 0, L.some(a => itsBook(a, O)), .26); if (says) M.loose = this.t;   // (a wave, a beckoning: the left hand leaves a gun for it)
   const J = this.J, sp = Math.min(1, this._spW), PW = this.poseW || {}, arm = armOf(o), bow = !!W && W.left, B = bow && M.wk < 1 ? W : O, w = 1 - sm(bow && M.wk < 1 ? M.wk : M.k); let T = trunkOf(J); M.want = null;
   // the arm: where the thing wants it, as far as nothing else of the solve's has it
   const place = (R, i, busy) => {
@@ -17850,7 +17856,7 @@ HOOKS.off = function (dt, s) {
     if (this._pointW > 0) shouldered(J, this, { p: this._pointW, pitch: this._aimA || 0, kick: 0, turn: 0 });
   }
   if (B) {
-    const R = B.rest || B.carry || {}, pick = place(B.left ? B.carry : R, 0, w * (1 - Math.max(held, o.weapon ? PW.wave || 0 : 0, this._rdW || 0)) * (1 - .4 * this._airW)), Q = B.left ? B.carry : R;
+    const R = B.rest || B.carry || {}, pick = place(B.left ? B.carry : R, 0, w * (1 - Math.max(held, o.weapon ? PW.wave || 0 : 0, this._rdW || 0)) * (1 - .4 * this._airW) * (1 - sm(clamp((this.downW || 0) * 1.6 - .3, 0, 1)))), Q = B.left ? B.carry : R;
     M.d = V3.norm(pick('dir') || [0, 0, 1]); M.f = Q.face ? V3.norm(pick('face')) : null; M.a = inOf(T, foreOf(J));
   } else { M.d = [0, 0, 1]; M.f = null; M.a = inOf(T, foreOf(J)); }
   if (W && (s.aimBow || s.aimGun || s.point)) M.aims = to(M.aims || 0, true, .14); else if (M.aims > 0) M.aims = to(M.aims, false, .2);
@@ -17859,9 +17865,9 @@ HOOKS.off = function (dt, s) {
   }
   // a blow of this hand's, or one that is drawn whole
   M.flare = 1; M.bw = 0; if (at && at.spec.hand === 'L' && w > 0) M.d = V3.norm(V3.lerp(M.d, inOf(T, V3.norm([Math.cos(this._theta), Math.sin(this._theta), -.12])), (this._armW || 0) * w));
-  if (sits) this._satBlow(M, s, at); else if (own) this._blowOf(M, own, at); else M.sp = null;
   const gh = s.guardHit ? +s.guardHit || 1 : 0; if (gh > (M.gh || 0) + .01 || (gh && s.guardN !== M.gn)) M.jv = (M.jv || 0) + 60 * Math.min(1, gh); M.gh = gh; M.gn = s.guardN; if (fresh) M.j = M.jv = 0;   // (a blow on the shield: the arm is driven in and comes back)
   if (M.j || M.jv) { const q = Math.min(dt, .05); for (let i = 0; i < 4; i++) { M.jv = (M.jv || 0) + (-520 * (M.j || 0) - 26 * (M.jv || 0)) * q / 4; M.j = (M.j || 0) + M.jv * q / 4; } if (Math.abs(M.j) + Math.abs(M.jv) * .03 < .004) M.j = M.jv = 0; }
+  if (sits) this._satBlow(M, s, at, up); else { if (own) this._blowOf(M, own, at); else M.sp = null; if (up > 0) behind(this, up); } onBent(this, this.J, Math.max(up, M.bw, sits ? this._armW || 0 : 0));
   if (O && O.hangs && dt > 0) {   // (a lantern hangs, and swings as he starts, stops and steps)
     const v = [s.vx || 0, s.vy || 0], q = M.hang, a = M.v && !fresh ? [(v[0] - M.v[0]) / dt, (v[1] - M.v[1]) / dt] : [0, 0]; M.v = v;
     for (const i of [0, 1]) { const step = Math.sin(this.phase * (i ? 1 : 2)) * 14 * sp; q[i + 2] += (-clamp(a[i], -900, 900) * .02 + step * (i ? .5 : 1) - 60 * q[i] - 4 * q[i + 2]) * dt; q[i] = clamp(q[i] + q[i + 2] * dt, -.9, .9); }
@@ -17870,6 +17876,8 @@ HOOKS.off = function (dt, s) {
   if (W) { const p = clamp(+s.aimBow || +s.aimGun || 0, 0, 1), rel = clamp(+s.aimLoose || 0, 0, 1); if (rel > 0) { M.shot = true; M.low = p; } else if (M.shot) { M.low = Math.min(M.low, p); if (!(p > .02) || p > M.low + .03) M.shot = false; }   // (shot: the string is empty till he is down, or goes for the next)
     if (rel > 0 && !(M.rel > 0)) M.twang = 0; else if (M.twang !== undefined) { M.twang += dt; if (M.twang > .5) M.twang = undefined; } M.p = W.left ? p : 0; M.rel = rel; M.cock = M.shot || s.empty ? 0 : 1; }
 };
+// a book held open between his two hands (J), its pages to his eyes: its middle, the way they look and up the page
+const bookAt = J => { const m = V3.lerp(J.handL, J.handR, .5), f = V3.norm(V3.sub(J.head, m)), r = V3.sub(J.handR, J.handL), t = V3.norm(cross(r, f)); return { G: V3.add(m, V3.mul(t, 1)), f, t }; };
 // the thing's frame on the joints J: { G: its grip (a shield's: its middle), t: the way it points, f: the way its face looks, c: across it, k: how far it is on his back }. O: what it is; k0: how far it is kept
 const frameNow = (rig, J, M, O, k0) => {
   const T = trunkOf(J), o = rig.o, k = sm(k0), a = inOf(T, foreOf(J)), dome = O.kind === 'shield', P = M.put && M.put.at === rig.t ? M.put : null; let G = J.handL, t, f;
@@ -17879,9 +17887,12 @@ const frameNow = (rig, J, M, O, k0) => {
   if (P && !O.hangs) { t = V3.norm(V3.lerp(t, P.t, P.w)); if (P.f) f = V3.norm(V3.lerp(f, P.f, P.w)); }
   if (dome) G = V3.add(V3.lerp(J.handL, J.elbowL, .35), V3.mul(f, 1.2));
   if (k > 0) { const B = Object.assign({}, KEPT[O.kind] || KEPT.thing, O.back), q = V3.add(J.hipC, outOf(T, [B.at[0], B.at[1], B.at[2] * o.torso])), way = 2.4 * Math.sin(Math.PI * k); G = V3.add(V3.lerp(G, q, k), outOf(T, [-.7 * way, way, way * .3])); if (!O.hangs) t = V3.norm(V3.lerp(t, outOf(T, V3.norm(B.dir)), k)); f = V3.norm(V3.add(V3.lerp(f, outOf(T, V3.norm(B.face)), k), outOf(T, [0, .6 * Math.sin(Math.PI * k), 0]))); }
-  if (dome && M.fk > 0) { const q = sm(M.fk), a = J.footL, b = J.footR, along = V3.norm([a[0] - b[0], a[1] - b[1], 0]), n = M.footN || [0, 0, -1]; G = V3.lerp(G, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(a[2], b[2]) - .7], q); f = V3.norm(V3.lerp(f, n, q)); t = V3.norm(V3.lerp(t, along, q)); }   // (under his feet, face down)
+  if (M.two > 0 && O.kind === 'book') { const q = sm(M.two) * (1 - k), B = bookAt(J); G = V3.lerp(G, B.G, q); f = V3.norm(V3.lerp(f, B.f, q)); t = V3.norm(V3.lerp(t, B.t, q)); }   // (read, it lies open between both his hands)
+  if (dome && M.fk > 0) { const q = sm(M.fk), [e, y] = M.footOn || ['footL', 0], a = J[e]; G = V3.lerp(G, [a[0], a[1] + y, a[2] - .7], q); f = V3.norm(V3.lerp(f, M.footN || [0, 0, -1], q)); t = V3.norm(V3.lerp(t, [0, y > 0 ? -1 : 1, 0], q)); }   // (under his feet, face down: it hangs from the one ahead, wherever the other is, that shoves)
   f = V3.norm(V3.sub(f, V3.mul(t, V3.dot(f, t)))); return { G, t, f, c: cross(f, t), k };
 };
+// the depth d of what he has on his back: under his trunk and his thighs, but where his back is turned to the eye
+HOOKS.onBack = (rig, d, Q, Sp) => { const J = rig.J, u = V3.norm(V3.sub(J.shC, J.hipC)); return Sp(V3.add(J.shC, [-u[2], 0, u[0]]))[2] - Q.shC[2] > .26 * rig.o.size ? d : Math.min(d, (Q.hipC[2] + Q.shC[2]) / 2 - .04, (Q.hipL[2] + Q.kneeL[2]) / 2 - .04, (Q.hipR[2] + Q.kneeR[2]) / 2 - .04); };
 // drawn, in both styles: what a thing's draw(w) gets is a weapon's, and G, t, f, c as above; at(across, up, out): a point on it; on(n): the point n along it; sp: a point of the body's frame, on the screen; front: its face is seen; edge: it is seen along its edge; lit: how much light falls on
 // its face, 0 to 1; mid: how near the eye it is; color: its own; lag, flare: its flame's
 // does its flame burn? Not where the game has it out (the figure's lit: false), nor an open one in the water
@@ -17891,14 +17902,14 @@ HOOKS.offDraw = function (style, g, Q, Sp, u, ops, cap) {
   if (!O || !O.draw) return;
   const J = this.J, F = frameNow(this, J, M, O, M.k), { G, t, f, c } = F, sp = p => Sp(p), at = (a, b, e = 0) => sp([0, 1, 2].map(i => G[i] + c[i] * a + t[i] * b + f[i] * e)), m = sp(G), n = sp(V3.add(G, f)), z = (n[2] - m[2]), front = z >= 0;
   const sg = front ? 1 : -1, lx = sg * (n[0] - m[0]) / u, ly = sg * (n[1] - m[1]) / u, w = Object.assign({ style, g, rig: this, o: this.o, C: this.C, J, Q, Sp, sp, u, ops, cap, at, on: n => sp(V3.add(G, V3.mul(t, n))), push: (d, fn) => ops.push({ d, f: fn }), front, edge: Math.abs(z) < .22, lit: clamp(.5 - .42 * lx - .5 * ly + .1 * Math.abs(z), 0, 1), color: O.color || '#8a5a32', lag: M.lag, flare: M.flare || 1, flame: burns(this, O) }, F);
-  const fore = (Q.elbowL[2] + Q.handL[2]) / 2; w.mid = O.kind === 'shield' && M.fk > .5 ? Math.min(Q.footL[2], Q.footR[2]) - 2 : F.k > .5 ? m[2] + (front ? 1.6 : -.4) : front ? Math.max(m[2], Q.handL[2] + .06, fore + .06) : Math.min(m[2], Q.handL[2] - .06, fore - .06);
-  if (O.kind === 'shield') { const d0 = O.draw; ops.push({ d: w.mid, f: () => d0.call(O, w) }); } else O.draw(w);
+  const fore = (Q.elbowL[2] + Q.handL[2]) / 2; w.mid = O.kind === 'shield' && M.fk > .5 ? Q[M.footOn ? M.footOn[0] : 'footL'][2] - 2 : F.k > .5 ? m[2] + (front ? 1.6 : -.4) : front ? Math.max(m[2], Q.handL[2] + .06, fore + .06) : Math.min(m[2], Q.handL[2] - .06, fore - .06);
+  O.draw(w);
 };
 // the end of a step: how fast what the hand has goes through the air, for its flame
 HOOKS.both = function (dt, s) {
   const M = this._of, O = HUMANOID_OFFS[M.id], W = HUMANOID_WEAPONS[this.o.weapon], o = this.o;
   if (W && W.both) {   // (the left hand on it, wherever the right has taken it; and away with it to his back)
-    M.on = !(dt > 0 && dt <= .1) ? 1 : approach(M.on, M.loose === this.t || (this._ho && this._ho.L[0].k > 0) || this.downW > .3 || this.hurtW > .5 ? 0 : 1, dt / .1); const g = sm(M.on) * (1 - sm(M.wk)); if (M.wk > 0) this._sheW = Math.max(this._sheW || 0, M.wk);
+    M.on = !(dt >= 0 && dt <= .1) ? 1 : approach(M.on, M.loose === this.t || (this._ho && this._ho.L[0].k > 0) || this.downW > .3 || this.hurtW > .5 ? 0 : 1, dt / .1); const g = sm(M.on) * (1 - sm(M.wk)); if (M.wk > 0) this._sheW = Math.max(this._sheW || 0, M.wk);
     if (g > 0) { const J = this.J, D = { ...J }, d = J.bladeDir, up = V3.norm(V3.sub([0, 0, 1], V3.mul(d, d[2]))), P = V3.add(J.handR, V3.add(V3.mul(d, W.both[0]), V3.mul(up, W.both[1]))), T = trunkOf(J), near = clamp(1.3 - (V3.len(V3.sub(P, J.shL)) - armOf(o)) / 3, 0, 1);   // (near: past his reach he lets go of it by himself)
       [D.elbowL, D.handL] = ik3(J.shL, V3.lerp(J.handL, P, g * near), o.armUpper, o.armLower, outOf(T, [-.1, .8, -1])); if (!this._hJ) { this._hJ = J; this._slS = this.spin; this._hOn = !!(s.attack || s.point || s.pose === 'cast'); } this.J = D; }
   }
@@ -17910,7 +17921,7 @@ HOOKS.both = function (dt, s) {
   M.seen = { J: { ...this.J }, d: O && O.kind !== 'shield' ? frameNow(this, this.J, M, O, M.k).t : null }; M.seenT = this.t;   // (as he is seen: where the next blow winds up from)
   if (!O) return;
   const L = this._slL || [], bare = this._hJ; if (M.uses !== undefined && !L.some(a => a.key === M.uses)) M.uses = undefined;
-  if (M.uses === undefined && bare) { const a = L.find(atWork), own = J => inOf(trunkOf(J), V3.sub(J.handL, J.shL)); if (a && V3.len(V3.sub(own(this.J), own(bare))) > 2.4) M.uses = a.key; }   // (it has the left arm: what is on that is put away till it is over)
+  if (M.uses === undefined && bare) { const a = L.find(a => atWork(a) && !itsBook(a, O)), own = J => inOf(trunkOf(J), V3.sub(J.handL, J.shL)); if (a && V3.len(V3.sub(own(this.J), own(bare))) > 2.4) M.uses = a.key; }   // (it has the left arm: what is on that is put away till it is over)
   if (O.flame) { const F = frameNow(this, this.J, M, O, M.k), q = this._w(V3.add(F.G, V3.mul(F.t, O.flame)), this.spin, 0), p = [this.x + q[0], this.y + q[1], this.z + q[2]], was = M.at; M.at = p; if (was && dt > 0 && dt <= .1) { const v = V3.mul(V3.sub(p, was), -.0085 / dt), a = this.facing + this.spin, c = Math.cos(a), n = Math.sin(a), l = V3.len(v), k = l > 1.15 ? 1.15 / l : 1; M.lag = V3.lerp(M.lag, [(v[0] * c + v[1] * n) * k, (v[1] * c - v[0] * n) * k, v[2] * k * .6], Math.min(1, dt * 16)); } }
 };
 
@@ -17933,34 +17944,36 @@ const turnedAt = (J, h, a) => { const c = Math.cos(a), n = Math.sin(a); for (con
 ACTIONS.aimGun = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, out: .18, word: v => (+v > 0 ? {} : null), pose(J, w, rig, A) { const s = A.s; if (J.hipC && J.handL) shouldered(J, rig, { p: clamp(+s.aimGun, 0, 1), pitch: clamp(+s.aim || 0, -1.2, 1.2), kick: clamp(+s.aimLoose || 0, 0, 1), turn: aimTurned(s), high: clamp(+s.leanUp || 0, 0, 1) }); } };
 if (ACTIONS.aimBow) { const bent = ACTIONS.aimBow.pose; ACTIONS.aimBow.pose = (J, w, rig, A) => { bent(J, w, rig, A); const s = A.s, M = rig._of, a = clamp(+s.aim || 0, -1.2, 1.2), q = aimTurned(s), up = sm(clamp(+s.aimBow / .3, 0, 1)), high = CHEEK * up * clamp(+s.leanUp || 0, 0, 1); if (high > 0 && J.handL && J.handR) for (const i of [0, 1]) limb(J, rig.o, i, V3.add(J[LIMBS[i][2]], [0, 0, high]), i ? [-.75, .7, -.1] : [-.1, -.5, -.85]); if (q && J.hipC) turnedAt(J, J.hipC, q * up); if (M && J.handL) M.put = { t: V3.norm(V3.rz([-Math.sin(a), -.16, Math.cos(a)], q)), f: V3.rz([Math.cos(a), 0, Math.sin(a)], q), w: up, at: rig.t }; }; }
 if (ACTIONS.aimThrow) { const cocked = ACTIONS.aimThrow.pose; ACTIONS.aimThrow.pose = (J, w, rig, A) => { cocked(J, w, rig, A); const q = aimTurned(A.s); if (q && J.hipC) turnedAt(J, J.hipC, q * sm(clamp(+A.s.aimThrow / .3, 0, 1))); }; }
-const MUZZLE = [.62, -.4, -.68], hand0 = o => [o.hipZ * .34, o.shoulderHalf * .62, o.hipZ + .1 * o.torso];
-/** reload: a long gun, or a small one, loaded on the move: its muzzle goes down and the empty one falls (out), his left hand goes to his belt (belt), comes up and slaps the full one home (in), draws the bolt (rack), and the gun comes up (up) */
+/** reload: a long gun, or a small one, loaded on the move: its muzzle goes up by his cheek and the empty one falls (out), his left hand goes to his belt (belt), comes up and slaps the full one home (in), draws the bolt (rack), and the gun comes up (up) */
 ACTIONS.reload = { beats: [['out', .22], ['belt', .3], ['in', .14], ['rack', .18], ['up', .24]], mask: 'upper', walk: .75, fade: .08, out: .14, until: 'jump', loads: true, pose(J, w, rig, A) {
   const o = rig.o, B = numbersOf(J, o), W = HUMANOID_WEAPONS[o.weapon], long = !!(W && W.both), M = rig._of, b = A.beat, e = sm(A.u), into = b === 'out' ? e : b === 'up' ? 1 - e : 1, hit = b === 'in' ? Math.sin(Math.PI * A.u) : b === 'rack' ? .5 * Math.sin(Math.PI * A.u) : 0, own = J.handR, ownL = J.handL, bd = J.bladeDir;
   const P = mixed(B, { ...B, t: [B.t[0] + .3 + .1 * hit, B.t[1], B.t[2] + .16], n: [B.n[0] + .4, B.n[1]], y: [0, -.42] }, into), T = J.hipC; draw(J, rig, P);
-  const G = V3.lerp(own, V3.add([T[0], T[1], 0], V3.add(hand0(o), [long ? 0 : 1.6, 0, long ? 0 : 1.2 + .8 * hit])), into), d = V3.norm(V3.lerp(bd, long ? V3.add(MUZZLE, [0, 0, .28 * hit]) : [.7, -.35, .62], into)); limb(J, o, 1, G, [-.4, 1, -.5]); J.bladeDir = d;
+  const G = V3.lerp(own, V3.add(T, [o.hipZ * .34 + (long ? -.2 : 1.6), o.shoulderHalf * .62, (long ? .24 : .1) * o.torso + (long ? 0 : 1.2) + .8 * hit]), into), d = V3.norm(V3.lerp(bd, long ? [.6, -.24, .76 + .28 * hit] : [.7, -.35, .62], into)); limb(J, o, 1, G, [-.4, 1, -.5]); J.bladeDir = d;
   const at = (n, h) => V3.add(J.handR, V3.add(V3.mul(d, n), V3.mul(V3.norm(V3.sub([0, 0, 1], V3.mul(d, d[2]))), h))), belt = [J.hipL[0] - 1.2, J.hipL[1] - 1.7, J.hipL[2] + .4], well = at(long ? 2.4 : .1, long ? -1.4 : -2.2), slide = at(long ? 2.6 : 2.4, .6), back = at(long ? .2 : .6, .6), fore = long ? at(W.both[0], W.both[1]) : well;
   const q = b === 'out' ? V3.lerp(ownL, belt, e) : b === 'belt' ? (A.u < .45 ? V3.lerp(belt, V3.add(belt, [0, 0, -.7]), sm(A.u / .45)) : V3.add(V3.lerp(V3.add(belt, [0, 0, -.7]), V3.add(well, V3.mul(d, .2)), sm((A.u - .45) / .55)), V3.mul([.8, -2.6, 1.4], Math.sin(Math.PI * sm((A.u - .45) / .55))))) : b === 'in' ? V3.add(well, [0, 0, .7 * hit]) : b === 'rack' ? (A.u < .4 ? V3.lerp(well, slide, sm(A.u / .4)) : V3.lerp(slide, back, Math.sin(Math.PI * (A.u - .4) / .6))) : V3.lerp(slide, long ? fore : ownL, e);
   limb(J, o, 0, q, [-.2, -1, -.5]); if (M) { M.loose = rig.t; M.shell = (b === 'belt' && A.u > .4) || (b === 'in' && A.u < .6) ? rig.t : -1; }
 } };
-/** span: a crossbow loaded at a stand: its nose to the ground and a foot on it (down), both hands to the string (hook), up with his back in it (pull), a bolt laid on (bolt), and it comes up (up) */
+/** span: a crossbow loaded at a stand: its nose to the ground before him and a foot on it (down), down on his heels for the string (hook), up with his back in it (pull), a bolt laid on (bolt), and it comes up (up) */
 ACTIONS.span = { beats: [['down', .22], ['hook', .12], ['pull', .3], ['bolt', .26], ['up', .22]], rank: 'work', until: 'move jump', loads: true, fade: .08, out: .14, pose(J, w, rig, A) {
-  const o = rig.o, B = numbersOf(J, o), M = rig._of || {}, b = A.beat, e = sm(A.u), z = o.hipZ, G0 = J.handR, d0 = J.bladeDir, L0 = J.handL, S = z / 11.6;
-  const LOW = { h: [-.12, 0, .74], t: [.86, 0, 0], g: [0], n: [.95, 0], r: [-.36, .22, 0], l: [.42, .04, .08], y: [0, -.4] }, HOOK = { ...LOW, h: [-.16, 0, .56], t: [1.16, 0, 0], n: [1.2, 0] }, HEAVED = { h: [-.2, 0, .9], t: [.08, 0, 0], g: [0], n: [.3, 0], r: [-.4, .22, 0], l: [.42, .04, .08], y: [0, -.4] }, LAID = { h: [-.04, 0, .95], t: [.22, 0, .16], g: [.1], n: [.5, 0], r: [-.24, .2, 0], l: [.2, .14, 0], y: [0, -.45] };
-  const P = b === 'down' ? mixed(B, { ...B, ...LOW }, e) : b === 'hook' ? mixed({ ...B, ...LOW }, { ...B, ...HOOK }, e) : b === 'pull' ? mixed({ ...B, ...HOOK }, { ...B, ...HEAVED }, ease.inOutQuad(Math.min(1, A.u * 1.15))) : b === 'bolt' ? mixed({ ...B, ...HEAVED }, { ...B, ...LAID }, sm(Math.min(1, A.u * 2))) : mixed({ ...B, ...LAID }, B, e);
-  const stood = [4.8 * S, 0, 9.4 * S], nose = V3.norm([.1, 0, -1]), held = [2.9 * S, .8, z + .42 * o.torso], level = V3.norm([.86, -.5, .06]), cock = b === 'pull' ? ease.inQuad(Math.min(1, A.u * 1.15)) : b === 'down' || b === 'hook' ? 0 : 1; draw(J, rig, P);
-  const up = b === 'down' ? e : b === 'bolt' ? 1 - sm(Math.min(1, A.u * 1.8)) : b === 'up' ? 0 : 1, away = b === 'down' ? 1 - e : b === 'up' ? e : 0, G = V3.lerp(V3.lerp(held, stood, up), G0, away), d = V3.norm(V3.lerp(V3.lerp(level, nose, up), d0, away)), string = a => [G[0] + d[0] * lerp(6.6, 1.6, cock) + .7, a, G[2] + d[2] * lerp(6.6, 1.6, cock)];
-  M.wp = { G, d, w: 1, at: rig.t }; M.pull = cock; M.pullT = rig.t; M.bolt = (b === 'bolt' && A.u > .72) || b === 'up'; M.loose = rig.t; J.bladeDir = d;
-  const hip = [J.hipR[0] - .6, J.hipR[1] + 1.6, J.hipR[2] + .6], on = V3.add(G, V3.add(V3.mul(d, 3.4), [0, .3, 1.1])), fore = V3.add(G, V3.mul(d, 4.4));
-  const R = b === 'down' ? V3.lerp(G0, string(1.5), e) : b === 'bolt' ? (A.u < .4 ? V3.lerp(string(1.5), hip, sm(A.u / .4)) : V3.lerp(hip, on, sm(Math.min(1, (A.u - .4) / .4)))) : b === 'up' ? V3.lerp(on, G0, e) : string(1.5), L = b === 'down' ? V3.lerp(L0, string(-1.5), e) : b === 'bolt' ? V3.lerp(string(-1.5), fore, sm(Math.min(1, A.u * 2))) : b === 'up' ? V3.lerp(fore, L0, e) : string(-1.5);
-  limb(J, o, 0, L, [-.2, -1, -.2]); limb(J, o, 1, R, [-.2, 1, -.2]); if (b === 'pull') face(rig, 'shout');
+  const o = rig.o, B = numbersOf(J, o), M = rig._of || {}, b = A.beat, u = A.u, e = sm(u), z = o.hipZ, S = z / 11.6, arm = armOf(o), T = o.torso, G0 = J.handR, d0 = J.bladeDir, L0 = J.handL, first = b === 'down' || b === 'hook';
+  // it stands on its nose, his foot there; its butt leans away from his chest while he is down, and comes to his belly as he heaves (k: how far through that, the string with it). He hangs on the string by straight arms: that says how low his hips are
+  const k = b === 'pull' ? ease.inOutQuad(Math.min(1, u * 1.15)) : first ? 0 : 1, dip = b === 'hook' ? e : first ? 0 : 1 - k, a = lerp(.24, -.04, k), nose = [-Math.sin(a), 0, -Math.cos(a)], foot = 5.8 * S, stood = [foot + 8.6 * Math.sin(a), 0, .6 + 8.6 * Math.cos(a)], t = lerp(.6 + .16 * dip, .1, k), hx = lerp(-.1, .06, k) * z;
+  const on = V3.add(stood, V3.add(V3.mul(nose, lerp(6.6, 1.6, k)), [.7 * Math.cos(a), 0, -.7 * Math.sin(a)])), hz = on[2] + Math.sqrt(Math.max(9, (arm * (.9 + .06 * Math.max(dip, k))) ** 2 - (on[0] - hx - Math.sin(t) * T) ** 2 - (o.shoulderHalf - 1.5) ** 2)) - Math.cos(t) * T;
+  const DOWN = { h: [hx / z, 0, hz / z], t: [t, 0, 0], g: [0], n: [lerp(.42, 0, k), 0], r: [-.26, .24, 0], l: [(foot - .4) / legOf(o), .05, .07], y: [0, -.3] }, LAID = { h: [-.04, 0, .95], t: [.22, 0, .16], g: [.1], n: [.5, 0], r: [-.24, .2, 0], l: [.2, .14, 0], y: [0, -.45] };
+  draw(J, rig, b === 'down' ? mixed(B, { ...B, ...DOWN }, e) : b === 'bolt' ? mixed({ ...B, ...DOWN }, { ...B, ...LAID }, sm(Math.min(1, u * 2))) : b === 'up' ? mixed({ ...B, ...LAID }, B, e) : { ...B, ...DOWN });
+  const held = [2.9 * S, .8, z + .42 * T], level = V3.norm([.86, -.5, .06]), up = b === 'down' ? e : b === 'bolt' ? 1 - sm(Math.min(1, u * 1.8)) : b === 'up' ? 0 : 1, away = b === 'down' ? 1 - e : b === 'up' ? e : 0, flat = d => V3.norm([-d[1], d[0], 0]);
+  const G = V3.lerp(V3.lerp(held, stood, up), G0, away), d = V3.norm(V3.lerp(V3.lerp(level, nose, up), d0, away)), r = V3.norm(V3.lerp(V3.lerp(flat(level), [0, 1, 0], up), flat(d0), away)), top = cross(d, r), cock = first ? 0 : k, string = y => V3.add(G, V3.add(V3.mul(d, lerp(6.6, 1.6, cock)), V3.add(V3.mul(top, .7), V3.mul(r, y))));
+  M.wp = { G, d, r, w: 1, at: rig.t }; M.pull = cock; M.pullT = rig.t; M.bolt = (b === 'bolt' && u > .72) || b === 'up'; M.loose = rig.t; J.bladeDir = d;
+  const hip = [J.hipR[0] - .6, J.hipR[1] + 1.6, J.hipR[2] + .6], laid = V3.add(G, V3.add(V3.mul(d, 3.4), [0, .3, 1.1])), fore = V3.add(G, V3.mul(d, 4.4));
+  const R = b === 'down' ? V3.lerp(G0, string(1.5), e) : b === 'bolt' ? (u < .4 ? V3.lerp(string(1.5), hip, sm(u / .4)) : V3.lerp(hip, laid, sm(Math.min(1, (u - .4) / .4)))) : b === 'up' ? V3.lerp(laid, G0, e) : string(1.5), L = b === 'down' ? V3.lerp(L0, string(-1.5), e) : b === 'bolt' ? V3.lerp(string(-1.5), fore, sm(Math.min(1, u * 2))) : b === 'up' ? V3.lerp(fore, L0, e) : string(-1.5);
+  limb(J, o, 0, L, [-.2, -1, -.2]); limb(J, o, 1, R, [-.2, 1, -.2]); onBent(rig, J); if (b === 'pull') face(rig, 'shout');
 } };
 SHOWN.add('aimGun').add('aimBow').add('reload').add('span').add('leanOut').add('leanUp').add('board');
 HUMANOID_WEAPONS.bow = { length: 3, rest: [.3, .3, -.9], blade: false, left: true, kind: 'bow', back: { at: [-3.2, 0, .55], dir: [0, .5, .86], face: [-1, 0, 0] }, carry: { hand: [.36, .24, -.74], swing: .35, dir: [.3, .12, .94], face: [.95, .1, -.3], run: { hand: [.3, .34, -.56], dir: [.86, .16, .48], face: [.48, .1, -.86] } }, tip: (rig, J) => { const M = rig._of, F = M && frameNow(rig, J, M, HUMANOID_WEAPONS.bow, M.wk); return F ? V3.add(F.G, V3.mul(F.f, 3)) : J.handL; }, draw(w) {
   const { g, u, C, rig } = w, M = rig._of; if (!M) return; const J = rig.J, F = frameNow(rig, J, M, this, M.wk), { G, t, f } = F, hd = w.style === 'hd', at = (h, e) => [0, 1, 2].map(i => G[i] + t[i] * h + f[i] * e), S = p => w.Sp(p), wt = tones(C.wood || '#9a6232'), kept = 1 - F.k;
   const on = M.p > .2 && !M.shot, far = V3.len(V3.sub(J.handR, at(0, -1.7))), q = on ? clamp((far - .2) / 8, 0, 1) * kept : 0, tw = M.twang === undefined ? 0 : Math.exp(-9 * M.twang) * Math.sin(M.twang * 88) * 1.5, H = 7.6 - .9 * q, tip = -2 - 2.5 * q;
   const T1 = at(H, tip), T2 = at(-H, tip), N = on ? V3.lerp(at(0, tip), J.handR, clamp(M.p * 5 - 1, 0, 1) * kept) : at(0, tip + tw), limb = d => [[0, 0], [.32 * H * d, .7 - .5 * q], [.7 * H * d, .1 - 1.1 * q], [H * d, tip]].map(([h, e]) => S(at(h, e))), a = limb(1), b = limb(-1), n = S(N), t1 = S(T1), t2 = S(T2), z = S(G)[2], fat = Math.max(1, Math.round(.75 * u));
-  w.push(F.k > .5 ? z + 1.2 : z + .02, () => {
+  w.push(F.k > .5 ? HOOKS.onBack(rig, z + 1.2, w.Q, w.Sp) : z + .02, () => {
     px.line(g, t1[0], t1[1], n[0], n[1], '#efe6c8'); px.line(g, n[0], n[1], t2[0], t2[1], '#efe6c8');
     for (const l of [a, b]) for (let i = 0; i < 3; i++) { const A = l[i], B = l[i + 1]; if (hd) px.line(g, A[0] + .7, A[1] + .7, B[0] + .7, B[1] + .7, wt.deep, fat); px.line(g, A[0], A[1], B[0], B[1], i === 2 ? wt.lt : wt.base, i === 2 ? 1 : fat); }
     const g0 = S(at(1, .1)), g1 = S(at(-1, .1)); px.line(g, g0[0], g0[1], g1[0], g1[1], '#3a2418', fat + (hd ? 1 : 0));
@@ -17970,8 +17983,8 @@ HUMANOID_WEAPONS.bow = { length: 3, rest: [.3, .3, -.9], blade: false, left: tru
     w.push((p[2] + e[2]) / 2 + .3, () => { px.line(g, p[0], p[1], h[0], h[1], '#ead9a4'); px.line(g, p[0], p[1], fl[0], fl[1], '#d2453a', hd ? 2 : 1); px.line(g, h[0], h[1], e[0], e[1], '#f4f8ff', hd ? 2 : 1); px.dot(g, e[0], e[1], '#ffffff'); });
   }
 } };
-// a gun's own frame: its grip, the way it points and the way that is up on it; where a loading has put it (M.wp), or in his right hand
-const gunAt = w => { const M = w.rig._of, P = M && M.wp && M.wp.at === w.rig.t && !(w.rig._sheW > .5) ? M.wp : null, G = P ? V3.lerp(w.hd, P.G, P.w) : w.hd, d = P ? V3.norm(V3.lerp(w.bd, P.d, P.w)) : V3.norm(w.bd), r = V3.norm(cross([0, 0, 1], d)), up = Math.abs(d[2]) > .985 ? [1, 0, 0] : cross(d, r); return { at: (n, h = 0, a = 0) => w.Sp([0, 1, 2].map(i => G[i] + d[i] * n + up[i] * h + r[i] * a)), d, up, r, G }; };
+// a gun's own frame: its grip, the way it points and the way that is up on it; where a loading has put it (M.wp, r: its right side, for one stood on its nose), or in his right hand
+const gunAt = w => { const M = w.rig._of, P = M && M.wp && M.wp.at === w.rig.t && !(w.rig._sheW > .5) ? M.wp : null, G = P ? V3.lerp(w.hd, P.G, P.w) : w.hd, d = P ? V3.norm(V3.lerp(w.bd, P.d, P.w)) : V3.norm(w.bd), s = P && P.r, r = V3.norm(s ? V3.sub(s, V3.mul(d, V3.dot(s, d))) : cross([0, 0, 1], d)), up = !s && Math.abs(d[2]) > .985 ? [1, 0, 0] : cross(d, r); return { at: (n, h = 0, a = 0) => w.Sp([0, 1, 2].map(i => G[i] + d[i] * n + up[i] * h + r[i] * a)), d, up, r, G }; };
 HUMANOID_WEAPONS.rifle = { length: 13.5, rest: [.5, -.8, .1], blade: false, both: [5.6, -.2], stock: 4.4, stow: 'back', carry: { hand: [.22, -.08, -.55], swing: .1, elbow: [-.7, 1, -.4], dir: [.54, .81, -.22], run: { hand: [.34, -.06, -.64], dir: [.34, .66, .67] } }, draw(w) {
   const { g, u, C, cap } = w, F = gunAt(w), at = F.at, wd = tones(C.wood || '#8a5630'), m = tones(C.steel || '#76839b'), hd = !!cap, seg = (A, B, r, c, d = 0) => (hd ? cap(A, B, r * u, r * u, c, d, d) : px.line(g, A[0], A[1], B[0], B[1], c, Math.max(1, Math.round(r * 2 * u))));
   const butt = at(-4.6, -1.1), wrist = at(-.6, -.2), rec = at(2.8, .1), fore = at(8.2, .05), mz = at(13.5, .45), br = at(2.5, .45), z = (butt[2] + mz[2]) / 2;
@@ -17992,25 +18005,26 @@ HUMANOID_WEAPONS.crossbow = { length: 9.5, rest: [.5, -.8, .1], blade: false, bo
 
 /* ---- blows that are drawn whole ---- */
 // a blow of E.MOVES by its name: for its wind, its strike and its recovery a row of keys each ([when, the numbers of section 11p, its ease]), with d: the way what the left hand holds points, and q: the way a shield looks,
-// [ahead, to the right, up]. What a key leaves out is this step's own; a recovery ends in that
+// [ahead, to the right, up]. What a key leaves out is this step's own; a recovery ends in that. steps: a foot that is lifted and put down, [which, from, to, how high at the most (by the leg's length)], from and to by the
+// blow's own time: 0 to 1 the wind-up, to 2 the strike, to 3 the recovery. With the frame's switch on a foot goes only where it is lifted (section 11i): without one it stays where he stood
 const BLOWS = {
-  shieldbash: {
-    wind: [[.75, { h: [-.16, .02, .74], t: [0, 0, 0], g: [.1], n: [.25, 0], L: [.34, -.1, -.26], R: [-.3, .55, -.1], r: [-.42, .2, 0], l: [.12, .16, 0], b: [-.4, .35, .85], q: [.92, -.35, .1] }, ease.outQuad], [1, { h: [-.18, .02, .72], t: [-.04, 0, -.06], g: [.06], n: [.25, 0], L: [.28, -.08, -.26], R: [-.3, .55, -.1], r: [-.42, .2, 0], l: [.12, .16, .03], b: [-.4, .35, .85], q: [.92, -.35, .1] }]],
+  shieldbash: { steps: [['r', 0, .75, .12], ['l', .65, 1.7, .16], ['l', 2.42, 2.95, .12]],
+    wind: [[.75, { h: [-.16, .02, .74], t: [0, 0, 0], g: [.1], n: [.25, 0], L: [.34, -.1, -.26], R: [-.3, .55, -.1], r: [-.42, .2, 0], l: [.12, .16, 0], b: [-.4, .35, .85], q: [.92, -.35, .1] }, ease.outQuad], [1, { h: [-.18, .02, .72], t: [-.04, 0, -.06], g: [.06], n: [.25, 0], L: [.28, -.08, -.26], R: [-.3, .55, -.1], r: [-.42, .2, 0], l: [.12, .16, 0], b: [-.4, .35, .85], q: [.92, -.35, .1] }]],
     active: [[.7, { h: [.3, 0, .78], t: [.4, 0, 1.1], g: [.55], n: [.4, 0], L: [.6, .74, .04], R: [-.72, .58, -.2], r: [-.56, .2, .05], l: [.74, .12, 0], b: [-.85, .4, .3], q: [1, .05, .05] }, ease.outCubic], [1, { h: [.34, 0, .77], t: [.44, 0, 1.18], g: [.6], n: [.4, 0], L: [.58, .76, .04], R: [-.74, .6, -.24], r: [-.56, .2, .05], l: [.74, .12, 0], b: [-.88, .4, .22], q: [1, .05, .05] }]],
     recover: [[.36, { h: [.31, 0, .78], t: [.36, 0, 1.1], g: [.55], n: [.4, 0], L: [.56, .7, 0], R: [-.7, .58, -.26], r: [-.54, .2, .03], l: [.74, .12, 0], b: [-.85, .4, .25], q: [1, .05, .05] }], [1, {}]] },
-  offslash: {
+  offslash: { steps: [['l', .2, 1.9, .14], ['l', 2.4, 2.95, .1]],
     wind: [[1, { h: [-.08, 0, .88], t: [.02, .06, -.85], g: [-.4], n: [.2, 0], L: [-.42, .72, .2], R: [.42, .3, -.42], b: [.78, .1, .5], r: [.3, .16, 0], l: [-.36, .2, 0], d: [-.62, -.7, .35] }, ease.outQuad]],
     active: [[.45, { h: [.1, 0, .82], t: [.26, 0, .1], g: [.1], n: [.3, 0], L: [.86, .34, -.18], R: [.05, .5, -.4], b: [.4, .55, .6], r: [.12, .2, 0], l: [.24, .16, .04], d: [.9, -.42, -.08] }], [1, { h: [.16, 0, .8], t: [.34, 0, .95], g: [.5], n: [.35, 0], L: [.6, -.62, -.4], R: [-.45, .62, -.2], b: [-.4, .7, .5], r: [-.34, .2, .02], l: [.5, .14, 0], d: [.2, .95, -.2] }, ease.outQuad]],
     recover: [[.34, { h: [.15, 0, .81], t: [.32, 0, 1.02], g: [.5], n: [.35, 0], L: [.54, -.66, -.44], R: [-.48, .62, -.2], b: [-.45, .7, .5], r: [-.34, .2, 0], l: [.5, .14, 0], d: [.1, .97, -.22] }], [1, {}]] },
-  scissor: { two: true,
+  scissor: { two: true, steps: [['r', 0, .7, .12], ['l', .6, 1.65, .16], ['l', 2.6, 2.97, .12]],
     wind: [[1, { h: [-.14, 0, .84], t: [-.2, 0, 0], g: [0], n: [-.05, 0], L: [-.5, .78, .32], R: [-.5, .78, .32], b: [-.55, .66, .5], r: [-.42, .2, 0], l: [.2, .16, .05], d: [-.55, -.66, .5] }, ease.outQuad]],
     active: [[.42, { h: [.16, 0, .78], t: [.24, 0, 0], g: [.1], n: [.3, 0], L: [.66, .62, -.02], R: [.66, .62, -.02], b: [.86, .5, .05], r: [-.46, .2, .03], l: [.6, .14, .03], d: [.86, -.5, .05] }], [1, { h: [.28, 0, .72], t: [.46, 0, 0], g: [.2], n: [.5, 0], L: [.74, -.5, -.3], R: [.8, -.5, -.18], b: [.5, -.84, -.12], r: [-.58, .2, .05], l: [.76, .14, 0], d: [.5, .84, -.12] }, ease.outQuad]],
     recover: [[.4, { h: [.26, 0, .73], t: [.44, 0, 0], g: [.2], n: [.5, 0], L: [.7, -.56, -.34], R: [.76, -.56, -.22], b: [.4, -.9, -.15], r: [-.58, .2, .03], l: [.76, .14, 0], d: [.4, .9, -.15] }], [.62, { h: [.12, 0, .82], t: [.2, 0, 0], g: [.1], n: [.3, 0], L: [.45, .4, -.4], R: [.45, .4, -.4], b: [.7, .55, .3], r: [-.4, .2, 0], l: [.5, .14, 0], d: [.7, -.55, .3] }], [1, {}]] },
-  torchthrust: {
+  torchthrust: { steps: [['r', 0, .75, .12], ['l', .65, 1.8, .16], ['l', 2.42, 2.95, .12]],
     wind: [[1, { h: [-.16, 0, .8], t: [-.08, 0, -.7], g: [-.2], n: [.15, 0], L: [-.12, .4, .12], R: [.4, .34, -.5], b: [.75, .3, .4], r: [-.4, .2, 0], l: [.14, .16, 0], d: [-.1, -.35, .93] }, ease.outQuad]],
     active: [[.7, { h: [.28, 0, .8], t: [.34, 0, .95], g: [.5], n: [.3, 0], L: [.66, .66, .28], R: [-.6, .6, -.4], b: [-.6, .6, -.3], r: [-.56, .2, .05], l: [.72, .12, 0], d: [.95, 0, .3] }, ease.outCubic], [1, { h: [.32, 0, .79], t: [.38, 0, 1.02], g: [.55], n: [.3, 0], L: [.62, .7, .28], R: [-.64, .6, -.4], b: [-.65, .6, -.3], r: [-.56, .2, .05], l: [.72, .12, 0], d: [.97, 0, .24] }]],
     recover: [[.36, { h: [.29, 0, .8], t: [.34, 0, .95], g: [.5], n: [.3, 0], L: [.64, .66, .2], R: [-.6, .6, -.4], b: [-.6, .6, -.3], r: [-.55, .2, .03], l: [.72, .12, 0], d: [.93, -.02, .36] }], [1, {}]] },
-  torchsweep: {
+  torchsweep: { steps: [['l', .1, .8, .1], ['l', 1, 1.9, .15], ['l', 2.42, 2.95, .1]],
     wind: [[1, { h: [-.1, 0, .7], t: [.2, 0, -.9], g: [-.4], n: [.3, 0], L: [-.4, .84, .3], R: [.42, .36, -.4], b: [.75, .35, .4], r: [.3, .2, 0], l: [-.36, .24, 0], d: [-.5, -.7, .5] }, ease.outQuad]],
     active: [[.5, { h: [.08, 0, .5], t: [.82, 0, -.05], g: [.1], n: [.85, 0], L: [.62, .55, -.62], R: [-.2, .62, -.2], b: [.1, .85, .4], r: [.02, .26, 0], l: [.3, .26, 0], d: [.76, -.6, -.2] }], [1, { h: [.12, 0, .5], t: [.8, 0, .85], g: [.4], n: [.8, 0], L: [.66, -.4, -.66], R: [-.6, .66, .1], b: [-.5, .75, .4], r: [-.42, .26, 0], l: [.46, .22, 0], d: [.42, .88, -.16] }, ease.outQuad]],
     recover: [[.34, { h: [.1, 0, .52], t: [.72, 0, .95], g: [.4], n: [.75, 0], L: [.5, -.52, -.66], R: [-.6, .66, .05], b: [-.55, .75, .35], r: [-.42, .26, 0], l: [.46, .22, 0], d: [.2, .9, -.3] }], [1, {}]] }
@@ -18020,12 +18034,13 @@ const keyed = (from, B, K, u) => { let P = from, t0 = 0; for (const [t, Q, e = e
 const lastOf = (B, K) => ({ ...B, ...K[K.length - 1][1] });
 // the numbers of the figure as it was seen a step ago, for what begins from there
 Humanoid.prototype._seenAs = function (M, B) { const S = M.seen; return S && this.t - M.seenT < .1 ? { ...B, ...numbersOf(S.J, this.o), d: S.d || B.d } : B; };
-Humanoid.prototype._blowOf = function (M, K, at) {
+Humanoid.prototype._blowOf = function (M, K, at, seat) {   // (seat: struck from one, which has the hips and the legs)
   const J = this.J, o = this.o, T0 = trunkOf(J), own = [.92, -.35, .1], B = { ...numbersOf(J, o), d: outOf(T0, M.d), q: own }, u = at.u, sp = clamp(this._spW * 1.6, 0, 1);
   if (M.sp !== at.spec || (at.phase === 'wind' && M.ph !== 'wind')) M.from = this._seenAs(M, B); M.sp = at.spec; M.ph = at.phase; this._smear = null;
   const P = at.phase === 'wind' ? keyed(M.from, B, K.wind, u) : at.phase === 'active' ? keyed(lastOf(B, K.wind), B, K.active, u) : keyed(lastOf(B, K.active), B, K.recover, u);
+  const now = u + (at.phase === 'wind' ? 0 : at.phase === 'active' ? 1 : 2); for (const [k, a, b, h] of K.steps || []) if (now > a && now < b) P[k] = [P[k][0], P[k][1], P[k][2] + h * Math.sin(Math.PI * (now - a) / (b - a))];
   if (sp > 0) { for (const k of ['r', 'l']) P[k] = V3.lerp(P[k], B[k], sp); P.h = [P.h[0], P.h[1], lerp(P.h[2], Math.max(P.h[2], B.h[2] - .12), sp)]; }   // (on the run his legs run on under it)
-  laid(J, this, P, 1); const T = trunkOf(J); M.d = inOf(T, V3.norm(P.d)); M.a = inOf(T, foreOf(J));
+  if (seat) upperOf(J, this, P); else laid(J, this, P, 1); const T = trunkOf(J); M.d = inOf(T, V3.norm(P.d)); M.a = inOf(T, foreOf(J));
   const x = at.phase === 'recover' ? clamp((u - .4) / .6, 0, 1) : 0; M.bw = 1 - sm(x); M.want = K === BLOWS.shieldbash ? [V3.norm(P.q), at.phase === 'wind' ? Math.min(1, u * 2) : M.bw] : M.want;
   if (/^torch/.test(at.spec.name)) M.flare = at.phase === 'active' ? 1.55 : at.phase === 'recover' ? 1.55 - .55 * sm(u) : 1 - .15 * u;
 };
@@ -18043,22 +18058,27 @@ Object.assign(E.MOVES, {
 const GUARD = { h: [-.05, 0, .86], t: [.12, 0, .5], g: [.34], n: [.3, 0], L: [.62, -.42, -.14], R: [-.3, .5, -.08], r: [-.36, .2, 0], l: [.34, .14, 0], b: [-.28, .2, .94] };
 const LOW = { h: [-.12, 0, .47], t: [.3, 0, .55], g: [.42], n: [.6, 0], L: [.66, -.34, .02], R: [-.42, .56, -.1], r: [-.5, .24, 0], l: [.34, .2, 0], b: [-.4, .3, .86] };
 const RUSH = { h: [.04, 0, .78], t: [.62, 0, 1.05], g: [.34], n: [.62, .1], L: [.62, -.2, .22], R: [-.7, .5, -.36], b: [-.9, .4, .04] };
-Humanoid.pose('shield', (J, w, rig) => {
-  const o = rig.o, M = rig._of, B = numbersOf(J, o), low = rig._sneakW || 0, go = (rig._sprintW || 0) * Math.min(1, rig._spW), sp = clamp(rig._spW * 2.2, 0, 1), aw = rig._armW || 0, x = (M && M.j) || 0; w *= 1 - ((M && M.bw) || 0); if (!(w > 0)) return;
+// (laid by HOOKS.off, as every blow is, not among the held poses: what the cape and the hair hang from is read between the two)
+const HELD = () => {};
+Humanoid.pose('shield', HELD);
+const behind = (rig, w) => {
+  const J = rig.J, o = rig.o, M = rig._of, B = numbersOf(J, o), low = rig._sneakW || 0, go = (rig._sprintW || 0) * Math.min(1, rig._spW), sp = clamp(rig._spW * 2.2, 0, 1), aw = rig._armW || 0, x = (M && M.j) || 0; w *= 1 - ((M && M.bw) || 0); if (!(w > 0)) return;
   let P = mixed(mixed({ ...B }, GUARD, 1), LOW, low); P = mixed(P, { ...P, ...RUSH }, go); for (const k of ['r', 'l']) P[k] = V3.lerp(P[k], [B[k][0], B[k][1] + .05, B[k][2]], Math.max(sp, go)); P.h[2] += (B.h[2] - 1) * sp;
   if (x) { P.L = [P.L[0] - .17 * x, P.L[1], P.L[2] + .02 * x]; P.t = [P.t[0] - .2 * x, P.t[1], P.t[2] - .3 * x]; P.h = [P.h[0] - .17 * x, P.h[1], P.h[2] - .1 * Math.abs(x)]; P.n = [P.n[0] - .06 * x, P.n[1]]; }
   if (aw > 0) for (const k of ['h', 't', 'g', 'n', 'R', 'b', 'r', 'l']) P[k] = V3.lerp(P[k].concat(0, 0), B[k].concat(0, 0), aw).slice(0, P[k].length);   // (a blow over its rim: the shield stays up)
   laid(J, rig, P, w); if (M) M.want = [V3.norm([1, -.06 - .1 * go, .1 + .42 * low + .1 * go + .55 * x]), w];
-});
+};
+// on a seat his left arm alone goes up with it (g: how far); a blow on it drives that in
+const RAISED = V3.norm([1, -.1, .12]), raised = (rig, g) => { const J = rig.J, M = rig._of, x = M.j || 0; limb(J, rig.o, 0, V3.lerp(J.handL, V3.add(J.shL, V3.mul([.62 - .17 * x, .32, -.12], armOf(rig.o))), g), [-.2, -1, -.5]); M.want = [RAISED, g]; };
 
 /* ---- a blow met ---- */
 // a word's way along a row of keys from this step's own and back to it, as an entry of E.ACTIONS lays it
 const played = (J, rig, K, u) => { const B = numbersOf(J, rig.o); draw(J, rig, keyed(B, B, K, u)); };
 const swept = ACTIONS.parry && ACTIONS.parry.pose;
-const BEATEN = [[.28, { h: [-.02, 0, .9], t: [.02, 0, -.75], g: [-.2], n: [.1, 0], L: [.36, .84, .34], R: [.34, .2, -.42], b: [.86, -.1, .42], y: [.5, 0] }, ease.outCubic], [.55, { h: [0, 0, .9], t: [.04, 0, -.62], g: [-.15], n: [.1, 0], L: [.3, .84, .26], R: [.36, .22, -.4], b: [.86, -.08, .42], y: [.4, 0] }], [1, {}]];
-const TURNED = [[.26, { h: [-.02, -.1, .86], t: [.06, -.34, .95], g: [.4], n: [.1, -.5], L: [.8, -.52, .3], R: [-.4, .28, -.52], b: [.4, .5, .75], y: [-.5, 0] }, ease.outCubic], [.55, { h: [0, -.09, .87], t: [.1, -.3, 1.05], g: [.4], n: [.12, -.44], L: [.72, -.62, .16], R: [-.42, .28, -.5], b: [.4, .5, .75], y: [-.4, 0] }], [1, {}]];
+const BEATEN = [[.28, { t: [.02, 0, -.75], g: [-.2], n: [.1, 0], L: [.36, .84, .34], R: [.34, .2, -.42], b: [.86, -.1, .42], y: [.5, 0] }, ease.outCubic], [.55, { t: [.04, 0, -.62], g: [-.15], n: [.1, 0], L: [.3, .84, .26], R: [.36, .22, -.4], b: [.86, -.08, .42], y: [.4, 0] }], [1, {}]];
+const TURNED = [[.26, { t: [.06, -.34, .95], g: [.4], n: [.1, -.5], L: [.8, -.52, .3], R: [-.4, .28, -.52], b: [.4, .5, .75], y: [-.5, 0] }, ease.outCubic], [.55, { t: [.1, -.3, 1.05], g: [.4], n: [.12, -.44], L: [.72, -.62, .16], R: [-.42, .28, -.5], b: [.4, .5, .75], y: [-.4, 0] }], [1, {}]];
 if (swept) ACTIONS.parry.pose = (J, w, rig, A) => {   // (by what meets it: the shield flung wide with the arm, a palm that turns it aside, or the blade as it was)
-  const s = A.s || {}, M = rig._of, O = M && HUMANOID_OFFS[M.id], by = s.parryBy || (O && O.kind === 'shield' && M.k < .5 ? 'shield' : 'blade'); if (by === 'blade' || !J.hipC || !J.handL) return swept(J, w, rig, A);
+  const s = A.s || {}, M = rig._of, O = M && HUMANOID_OFFS[M.id], by = s.parryBy || (O && O.kind === 'shield' && M.k < .5 && !(M.fk > .5) ? 'shield' : 'blade'); if (by === 'blade' || !J.hipC || !J.handL) return swept(J, w, rig, A);
   if (by === 'shield' && M) M.want = null; played(J, rig, by === 'shield' ? BEATEN : TURNED, A.all);
 };
 
@@ -18073,24 +18093,44 @@ const SADDLE = {
   1: { wind: [[1, { t: [-.06, .3, .62], n: [.05, .12], R: [-.5, .62, .62], b: [-.62, .3, .72] }, ease.outQuad]], active: [[.5, { t: [.4, .66, .1], n: [.4, .45], R: [-.05, .5, -.86], b: [.1, .32, -.94] }], [1, { t: [.58, .6, -.5], n: [.5, .4], R: [.78, .4, -.5], b: [.92, .3, -.2] }, ease.outQuad]], recover: [[.34, { t: [.52, .52, -.62], n: [.45, .3], R: [.84, .3, -.2], b: [.86, .2, .46] }], [1, {}]] },
   '-1': { wind: [[1, { t: [-.02, -.18, -.95], n: [.1, -.1], R: [.3, -.62, .52], b: [-.5, -.42, .76] }, ease.outQuad]], active: [[.5, { t: [.42, -.6, -.7], n: [.4, -.4], R: [.52, -.72, -.46], b: [.12, -.34, -.93] }], [1, { t: [.55, -.5, -.05], n: [.5, -.3], R: [.92, -.18, -.4], b: [.9, -.34, -.2] }, ease.outQuad]], recover: [[.34, { t: [.45, -.36, .15], n: [.42, -.2], R: [.86, .2, -.12], b: [.8, .1, .56] }], [1, {}]] } };
 const sat = ACTIONS.seat && ACTIONS.seat.pose;
-if (sat) ACTIONS.seat.pose = (J, w, rig, A) => { if (rig._of && rig._of.sat === rig.t) return; sat(J, w, rig, A); const W = HUMANOID_WEAPONS[rig.o.weapon]; if (W && W.both && J.hipC) { limb(J, rig.o, 1, V3.add(J.hipC, [2.6, 2.2, 2.4]), [-.5, 1, -.4]); J.bladeDir = V3.norm([.5, -.8, .22]); } const g = A.s.fights && rig._ownW ? rig._ownW.shield || 0 : 0; if (g > 0 && rig._of) { limb(J, rig.o, 0, V3.lerp(J.handL, V3.add(J.shL, V3.mul([.62, .32, -.12], armOf(rig.o))), g), [-.2, -1, -.5]); rig._of.want = [V3.norm([1, -.1, .12]), g]; } };   // (where he strikes from it the body's own joints sit on it already: HOOKS.off)
-// a blow struck from a seat (the state's fights), laid into the body's own joints, so hand() and tip() answer by it
-Humanoid.prototype._satBlow = function (M, s, at) {
-  const J = this.J, o = this.o, B0 = numbersOf(J, o), side = +s.leanOut ? (s.leanOut < 0 ? -1 : 1) : 0, u = at.u; sat(J, 1, this, { beat: 'on', u: 1, s }); M.sat = this.t; const B = numbersOf(J, o), two = at.spec.hand === 'both' || at.spec.hand === 'L';
+// what he holds, where he sits: a gun across his lap, a light held up beside him or a book open before him where that hand is his own (not the reins'). Returns how much of the left arm that has
+const inLap = (J, rig, s) => {
+  const o = rig.o, M = rig._of, W = HUMANOID_WEAPONS[o.weapon], O = M && HUMANOID_OFFS[M.id]; if (!J.hipC || !J.shL) return 0; if (W && W.both) { limb(J, o, 1, V3.add(J.hipC, [2.6, 2.2, 2.4]), [-.5, 1, -.4]); J.bladeDir = V3.norm([.5, -.8, .22]); }
+  const w = O && O.rest && O.rest.hand && (O.kind === 'light' || O.kind === 'book') && !((s.seatHold | 0) & 1) ? 1 - sm(M.k) : 0; if (w > 0) { const T = trunkOf(J); limb(J, o, 0, V3.lerp(J.handL, V3.add(J.shL, V3.mul(outOf(T, O.rest.hand), armOf(o))), w), outOf(T, [-.4, 1, -.8])); } return w;
+};
+if (sat) ACTIONS.seat.pose = (J, w, rig, A) => { if (rig._of && rig._of.sat === rig.t) return; sat(J, w, rig, A); inLap(J, rig, A.s); const g = A.s.fights && rig._ownW ? rig._ownW.shield || 0 : 0; if (g > 0 && rig._of) raised(rig, g); };   // (where he strikes from it the body's own joints sit on it already: HOOKS.off)
+// a blow struck from a seat (the state's fights), laid into the body's own joints, so hand() and tip() answer by it (up: how far his guard is up: the shield stays there under a blow of the right hand)
+Humanoid.prototype._satBlow = function (M, s, at, up) {
+  const J = this.J, o = this.o, B0 = numbersOf(J, o), K = BLOWS[at.spec.name], side = +s.leanOut ? (s.leanOut < 0 ? -1 : 1) : 0, u = at.u; sat(J, 1, this, { beat: 'on', u: 1, s }); const has = Math.max(inLap(J, this, s), up); if (up > 0) raised(this, up); M.sat = this.t; this._smear = null;   // (has: how far the left arm is taken by what is on it)
+  const a = inOf(trunkOf(J), foreOf(J)); M.d = inFist(M.d, M.a, a); if (M.f) M.f = inFist(M.f, M.a, a); M.a = a;   // (what the left hand has, as it lies in the fist where the seat has that)
+  if (K && !side) { M.want = null; this._blowOf(M, K, at, true); if (up > 0) { const [q, k] = M.want || [RAISED, 0]; M.want = [V3.norm(V3.lerp(RAISED, q, k)), Math.max(k, up)]; } return; }   // (one with rows of its own: his trunk and both his arms by them)
+  const B = numbersOf(J, o), two = at.spec.hand === 'both' || at.spec.hand === 'L';
   if (M.sb !== at.spec || (at.phase === 'wind' && M.sph !== 'wind')) M.sfrom = this._seenAs(M, B); M.sb = at.spec; M.sph = at.phase; let P;
   if (side) { const K = SADDLE[side]; P = at.phase === 'wind' ? keyed(M.sfrom, B, K.wind, u) : at.phase === 'active' ? keyed(lastOf(B, K.wind), B, K.active, u) : keyed(lastOf(B, K.active), B, K.recover, u); }
   else { const g = this._armW || 0, Q = { ...B, t: [B.t[0] + .55 * (B0.t[0] - .1), B.t[1], B0.t[2] * 1.15], R: B0.R, b: B0.b, L: two ? B0.L : B.L }; P = at.phase === 'wind' ? mixed(M.sfrom, Q, Math.min(1, u * 1.4)) : mixed(B, Q, at.phase === 'active' ? 1 : g); }
-  const grip = !two && s.astride ? V3.add(J.hipC, [o.legUpper * .72, -.6, o.torso * .22]) : null; upperOf(J, this, P, two ? null : { 0: grip || J.handL }); M.a = inOf(trunkOf(J), foreOf(J));
+  const grip = !two && s.astride ? V3.lerp(V3.add(J.hipC, [o.legUpper * .72, -.6, o.torso * .22]), J.handL, has) : null; upperOf(J, this, P, two ? null : { 0: grip || J.handL });
+};
+// reading (section 19w) what his left hand holds, a book: a hand to each cover, nearer than a map's edges are
+const reads = ACTIONS.read && ACTIONS.read.pose;
+if (reads) ACTIONS.read.pose = (J, w, rig, A) => {
+  reads(J, w, rig, A); const M = rig._of, O = M && HUMANOID_OFFS[M.id]; if (!(O && O.kind === 'book') || !J.handL || !J.handR || !J.head) return;
+  const e = A.beat === 'open' ? sm(A.u) : 1, m = V3.lerp(J.handL, J.handR, .5), r = V3.norm(V3.sub(J.handR, J.handL)), T = trunkOf(J); for (const i of [0, 1]) limb(J, rig.o, i, V3.lerp(J[LIMBS[i][2]], V3.add(m, V3.mul(r, i ? 3.1 : -3.1)), e), outOf(T, [-.2, i ? -.6 : .6, -.85]));
+};
+// his back to a wall (section 19s) with a gun in both hands: it stands up before his chest, its muzzle by his cheek, and does not hang from one hand to the floor
+const waits = ACTIONS.cover && ACTIONS.cover.pose;
+if (waits) ACTIONS.cover.pose = (J, w, rig, A) => {
+  const W = HUMANOID_WEAPONS[rig.o.weapon], d0 = J.bladeDir; waits(J, w, rig, A); if (!(W && W.both && W.carry) || !J.shR || !J.hipC) return;
+  const o = rig.o, e = A.beat === 'on' ? sm(A.u) : 1, T = trunkOf(J), low = A.side < 0; limb(J, o, 1, V3.lerp(J.handR, V3.add(J.shR, V3.mul(outOf(T, low ? [.44, .1, -.4] : [.4, .12, -.56]), armOf(o))), e), outOf(T, [-.5, -1, -.6])); J.bladeDir = V3.norm(V3.lerp(d0, outOf(T, low ? [.3, .62, .72] : [.16, .46, .87]), e));
 };
 // out from behind a wall with a weapon: a step out to that side, the trunk after it; low, on a knee; up over a low one
 const OUT = { h: [0, .2, .86], t: [.1, .4, 0], g: [0], n: [.16, .5], r: [.06, .56, 0], l: [-.12, .02, 0] }, OUTLOW = { h: [-.12, .16, .44], t: [.14, .46, 0], g: [0], n: [.2, .52], r: [.16, .74, 0], l: [-.34, .04, .02] };
 /** leanOut (-1 to 1, + to his right), off a seat: he leans out past a wall's end with what he aims, low where the state's cover is 'low'; the aim's own arms go over it */
 ACTIONS.leanOut = { beats: [['out', 1]], stay: true, rank: 'move', under: true, instead: ['cover', 'peek', 'peekUp'], fade: .08, out: .14, word: (v, s) => (+v && !(s.seat > 0) ? { all: Math.min(1, Math.abs(+v)), side: v < 0 ? -1 : 1 } : null), pose(J, w, rig, A) {
-  const B = numbersOf(J, rig.o), way = A.side < 0 ? other : P => P, low = A.s.cover === 'low', C = way(B), P0 = low ? { ...C, h: [-.12, 0, .4], t: [.3, 0, 0], g: [0], n: [.4, 0], r: [.2, .26, 0], l: [-.32, .22, .02] } : C; draw(J, rig, { ...way(mixed(P0, { ...P0, ...(low ? OUTLOW : OUT) }, sm(A.all))), b: B.b });
+  const B = numbersOf(J, rig.o), way = A.side < 0 ? other : P => P, low = A.s.cover === 'low', C = way(B), P0 = low ? { ...C, h: [-.12, 0, .4], t: [.3, 0, 0], g: [0], n: [.4, 0], r: [.2, .26, 0], l: [-.32, .22, .02] } : C; draw(J, rig, { ...way(mixed(P0, { ...P0, ...(low ? OUTLOW : OUT) }, sm(A.all))), b: B.b }); onBent(rig, J);
 } };
 /** leanUp (0 to 1): risen from behind a low wall with what he aims, over its top (an aim is at his cheek then, to clear it) */
 ACTIONS.leanUp = { beats: [['up', 1]], stay: true, rank: 'move', under: true, instead: ['cover', 'peek', 'peekUp'], fade: .08, out: .14, word: (v, s) => (+v > 0 && !(s.seat > 0) ? { all: Math.min(1, +v) } : null), pose(J, w, rig, A) {
-  const B = numbersOf(J, rig.o); draw(J, rig, mixed({ ...B, h: [-.12, 0, .36], t: [.34, 0, 0], g: [0], n: [.45, 0], r: [-.2, .24, 0], l: [.2, .2, 0] }, { ...B, h: [-.02, 0, .99], t: [.07, 0, .1], g: [0], n: [.12, 0], r: [-.24, .2, 0], l: [.2, .16, 0] }, A.all));
+  const B = numbersOf(J, rig.o); draw(J, rig, mixed({ ...B, h: [-.12, 0, .36], t: [.34, 0, 0], g: [0], n: [.45, 0], r: [-.2, .24, 0], l: [.2, .2, 0] }, { ...B, h: [-.02, 0, .99], t: [.07, 0, .1], g: [0], n: [.12, 0], r: [-.24, .2, 0], l: [.2, .16, 0] }, A.all)); onBent(rig, J);
 } };
 
 /* ---- on a thing that slides ---- */
@@ -18102,13 +18142,13 @@ const SHOVE = [[.24, { h: [-.02, -.2, .9], t: [.2, .1, .3], r: [.12, .1, .24], R
 /** board (true, or -1: his right foot ahead): he rides a thing that slides, standing side on to the way he faces, knees deep, arms out. boardLean, -1 to 1: into a turn, + to the right of the way he goes; boardPush, 0 to 1: through a push of the foot behind; boardLow, 0 to 1: down for speed; in the air his knees come up. A shield on his arm goes under his feet */
 ACTIONS.board = { beats: [['ride', .3]], stay: true, rank: 'move', under: true, fade: .12, out: .14, word: v => ({ side: v < 0 ? -1 : 1 }), pose(J, w, rig, A) {
   const o = rig.o, s = A.s, B = numbersOf(J, o), armed = s.attack ? copyJ(J) : null, d = A.side, t = rig.t, M = rig._bd || (rig._bd = { t: t - 1, lean: 0, low: 0, air: 0, sink: 0, v: 0 }), dt = t - M.t, fresh = !(dt >= 0 && dt < .1), go = (k, x, r) => { M[k] = fresh ? x : M[k] + (x - M[k]) * (1 - Math.exp(-r * dt)); return M[k]; }; M.t = t;
-  const was = M.lean, lean = go('lean', clamp(+s.boardLean || 0, -1, 1), 11), low = go('low', clamp(+s.boardLow || 0, 0, 1), 9), air = go('air', s.air ? 1 : 0, s.air ? 14 : 20), sw = fresh || !(dt > 0) ? 0 : clamp((lean - was) / dt * .12, -.5, .5), push = clamp(+s.boardPush || 0, 0, 1);
+  const was = M.lean, lean = go('lean', clamp(+s.boardLean || 0, -1, 1), 11), low = go('low', clamp(+s.boardLow || 0, 0, 1), 9), air = go('air', s.air ? 1 : 0, s.air ? 14 : 20), sw = M.sw = fresh ? 0 : dt > 0 ? clamp((lean - was) / dt * .12, -.5, .5) : M.sw || 0, push = clamp(+s.boardPush || 0, 0, 1);
   if (!s.air && M.was) M.v = 11; M.was = !!s.air; if (fresh) M.sink = M.v = 0; else for (let i = 0; i < 3; i++) { M.v += (-300 * M.sink - 20 * M.v) * dt / 3; M.sink += M.v * dt / 3; }   // (a hop comes down into his knees)
   const front = lean * d, on = { ...B, ...RIDE }; let P = mixed(on, { ...on, ...(front > 0 ? TOES : HEELS) }, Math.abs(front)); P = mixed(P, { ...P, ...TUCK }, low * (1 - .6 * Math.abs(lean))); if (push > 0) P = mixed(P, keyed(P, P, SHOVE, push), 1); P = mixed(P, { ...P, ...AIRED }, sm(air));
   const wob = Math.sin(t * 7.3) * .035 + Math.sin(t * 11.9) * .02; P.h = [P.h[0], P.h[1], P.h[2] + .02 * Math.sin(t * 9) - .3 * M.sink]; P.t = [P.t[0] + .1 * M.sink, P.t[1] + wob, P.t[2] + .3 * sw * d]; P.L = [P.L[0], P.L[1], P.L[2] + .1 * Math.sin(t * 6.1) + .25 * M.sink + sw]; P.R = [P.R[0], P.R[1], P.R[2] - .1 * Math.sin(t * 5.3) + .25 * M.sink - sw];
   P.y = [-1.25, -.05]; draw(J, rig, P, [.55, .7, .5], -2); if (d < 0) { for (const k in J) if (J[k] && J[k].slice && k !== 'bladeDir') J[k] = [J[k][0], -J[k][1], J[k][2]]; for (const [a, b] of [['hipL', 'hipR'], ['kneeL', 'kneeR'], ['footL', 'footR'], ['shL', 'shR'], ['elbowL', 'elbowR'], ['handL', 'handR']]) [J[a], J[b]] = [J[b], J[a]]; }
   if (armed) { const g = clamp(rig._armW || 0, 0, 1), back = v => V3.rz(v, -d * Math.PI / 2); turnedAt(J, J.hipC, -d * 1.05 * g); for (const i of [0, 1]) if (rig._wants(s, MASKS[i ? 'armR' : 'armL'])) { const [p, q, e] = LIMBS[i], to = V3.add(J.shC, back(V3.sub(armed[e], armed.shC))), el = V3.add(J.shC, back(V3.sub(armed[q], armed.shC))); limb(J, o, i, V3.lerp(J[e], to, g), V3.sub(el, J[p])); if (i) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, back(armed.bladeDir), g)); } }   // (a blow from there goes the way he goes)
-  rig.spin = d * Math.PI / 2; const T = rig.mocapTilt; if (T && d < 0) { const h = T.head; h[1] = -h[1]; h[3] = -h[3]; h[5] = -h[5]; h[7] = -h[7]; } if (rig._of) { rig._of.foot = t; rig._of.footN = V3.norm([.4 * lean * d, 0, -1]); }
+  onBent(rig, J); rig.spin = d * Math.PI / 2; const T = rig.mocapTilt; if (T && d < 0) { const h = T.head; h[1] = -h[1]; h[3] = -h[3]; h[5] = -h[5]; h[7] = -h[7]; } if (rig._of) { rig._of.foot = t; rig._of.footN = V3.norm([.4 * lean * d, 0, -1]); rig._of.footOn = [d < 0 ? 'footR' : 'footL', d * lerp(RIDE.l[1] + RIDE.r[1], AIRED.l[1] + AIRED.r[1], sm(air)) / 2 * legOf(o)]; }   // (footOn: the foot ahead, and how far behind it the middle of what they stand on is)
 } };
 
 /* ---- what a game asks ---- */
@@ -18153,13 +18193,18 @@ HOOKS.lefty = rig => { Object.setPrototypeOf(rig, leftOf(Object.getPrototypeOf(r
 Object.assign(Mover.prototype, {
   _rhTick(dt, ctl) {
     const inp = !!ctl && typeof ctl.move === 'function', held = !!this.guardRush && this.guardPose === 'shield' && (inp ? !!ctl.map.sprint && ctl.down('sprint') : !!(ctl && ctl.sprint)), m = held ? inp ? ctl.move() : ctl.move || [0, 0] : [0, 0];
-    if (this.rushed) this.rushed = false; if (!held) this._rhN = false; const may = held && this.guarding && !this.crouch && !this.exhausted;
+    if (this.rushed) this.rushed = false; if (!held) this._rhN = false; const may = held && this.guarding && !this.crouch && !this.exhausted && !this.seated;
     /** rushing: with guardRush (section 30), the seconds it has run behind its shield, 0 when it does not: whom it runs into is the game's to throw */
     if (this.rushing > 0) {
-      this.rushing += dt; const stop = this.hitWall && this.rushing > .12; if (stop) { this._gdT = 0; this._gdP = false; this._gdK = 1; this._gdA = this.facing; this._gdN = (this._gdN || 0) + 1; }   // (the wall is a blow on the shield)
-      /** rushed: with guardRush (section 30), true for the one step a wall ends its rush */
-      this.rushed = stop; if (stop || !may || this.rushing > (this.rushTime === undefined ? 1.2 : +this.rushTime)) { this.rushing = 0; this._rhN = true; }
+      this.rushing += dt; if (!may || this.rushing > (this.rushTime === undefined ? 1.2 : +this.rushTime)) { this.rushing = 0; this._rhN = true; }
     } else this.rushing = may && !this._rhN && Math.hypot(m[0], m[1]) > .3 ? dt : 0;
+  },
+  // the end of a step of it (b0: its speed before that): a wall run into head-on ends it, a blow on the shield with the whole of his weight; at a slant he runs along it (by the part of his speed the wall took, as a bonk goes: section 17s), and pressed against one he gets nowhere
+  _rhMeet(b0) {
+    if (!this.hitWall || !(this.rushing > 0)) return; const most = this.sprintSpeed, took = Math.hypot(b0[0] - this.vx, b0[1] - this.vy);
+    if (took >= most * .765) { this._gdT = 0; this._gdP = false; this._gdK = 1; this._gdA = this.facing; this._gdN = (this._gdN || 0) + 1; /** rushed: with guardRush (section 30), true for the one step a wall ends its rush */ this.rushed = true; }
+    else if (!(this.rushing > .12 && Math.hypot(this.vx, this.vy) < most * .3)) return;
+    this.rushing = 0; this._rhN = true;
   },
   // the way it goes: ahead, and the stick bends it round by rushTurn
   _rhWay(dt, mx, my) { if (Math.hypot(mx, my) > .3) this.facing = approachAng(this.facing, Math.atan2(my, mx), (this.rushTurn === undefined ? 2.6 : +this.rushTurn) * dt); return [Math.cos(this.facing), Math.sin(this.facing)]; }
@@ -18189,9 +18234,12 @@ Object.assign(Mover.prototype, {
 });
 // a seat that lets him fight (fights), and one that turns with his aim (turns)
 Object.assign(Mover.prototype, {
-  _seRig0: Mover.prototype._seRig, _seStep0: Mover.prototype._seStep,   // (section 19z's own)
+  _seRig0: Mover.prototype._seRig, _seStep0: Mover.prototype._seStep, _seCant0: Mover.prototype._seCant,   // (section 19z's own)
+  // a loading has both his hands on a seat that fights, as a shot has: the reins are let go of for it
+  _seCant(M, e) { return M && e.loads && this.seated && this.seated.fights ? rankOf(e) >= 2 : this._seCant0(M, e); },
   _seRig(extra) {
-    const s = this._seRig0(extra), S = this.seated; if (!S || !S.fights || this.seating) return s; s.fights = true; const at = extra && extra.attack, free = this.aiming ? 3 : at ? at.spec && (at.spec.hand === 'both' || at.spec.hand === 'L') ? 3 : 2 : 0;
+    const s = this._seRig0(extra), S = this.seated; if (!S || !S.fights || this.seating) return s; s.fights = true; const at = extra && extra.attack, both = !!at && !!at.spec && (at.spec.hand === 'both' || at.spec.hand === 'L' || !!(BLOWS[at.spec.name] && BLOWS[at.spec.name].two));
+    const free = this.aiming || both || (extra && extra.parry) || this._doings.some(a => a.spec.loads) || (this._gdP && this._gdT < .35) ? 3 : (at ? 2 : 0) | (this.guarding && this.guardPose === 'shield' ? 1 : 0);   // (the hands he wants for an aim, a blow, a loading, a parry, and the left for the shield)
     if (free) { if (s.seatHold && !(s.seatHold &= ~free)) delete s.seatHold; for (const [b, h] of [[1, 'handL'], [2, 'handR']]) if (free & b) for (const c of ['', 'X', 'Y', 'Z']) delete s[h + c]; } return s;   // (the reins let go of)
   },
   _seStep(dt, map, ctl, view) {
@@ -18207,7 +18255,7 @@ Object.assign(Mover.prototype, {
     return this._seStep0(dt, map, ctl, view);
   }
 });
-for (const [own, mine] of [['_cvStep0', ['_cvStep', '_cvRig', '_cvOutBy', '_cvBehind']], ['_seStep0', ['_seStep', '_seRig']]]) if (!Mover.prototype[own]) for (const k of mine) delete Mover.prototype[k];   // (a copy without section 19s, or 19z: there is nothing to go round)
+for (const [own, mine] of [['_cvStep0', ['_cvStep', '_cvRig', '_cvOutBy', '_cvBehind']], ['_seStep0', ['_seStep', '_seRig', '_seCant']]]) if (!Mover.prototype[own]) for (const k of mine) delete Mover.prototype[k];   // (a copy without section 19s, or 19z: there is nothing to go round)
 }
 
 /* =============================================================================
