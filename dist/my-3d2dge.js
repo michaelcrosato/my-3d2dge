@@ -987,107 +987,107 @@ The line each starts on; the comment there is its manual.
   5788 10j. PLAYERS AND SPLIT SCREEN
   5956 10l. MORE INPUT
   6018 11. HUMANOID RIG
-  7501 11b. HEAD TURN
-  7591 11c. ACTIONS
-  7967 11d. CARRY
-  8056 11e. REACTIONS
-  8183 11p. THE MOVES' POSES
-  8517 11f. GESTURES
-  8644 11g. THE FIRST STEP
-  8689 11h. HAND TO HAND
-  8736 11i. FEET THAT STAY PUT
-  8843 11j. CONTACTS
-  8972 11k. THE WALK'S WEIGHT
-  9046 11l. EVENTS
-  9158 11m. WHAT A BODY IS
-  9268 11n. EATING AND DRINKING
-  9295 12. BLOB RIG
-  9395 13. TILE MAP
- 10167 13c. SLOPES
- 10294 13d. GRIP
- 10311 13e. WATER WITH DEPTH
- 10342 13f. CARRY AND WIND
- 10377 13b. MATERIALS
- 10643 14. FLOW FIELD
- 10788 15. TEXTURE HELPERS for floorTex functions
- 10851 16. PLATFORM MAP
- 11291 16b. PLATFORMER
- 11516 16c. TRAVERSAL
- 12340 16d. PLATFORMER HITS
- 12419 16e. PLATFORMER STOMPS
- 12474 16f. PLATFORMER TWIRL
- 12611 16g. PLATFORMER SLIPPING GRIP
- 12650 16h. PLATFORMER BREAKFALL
- 12699 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12727 17. BODY
- 12795 17b. ACTIONS
- 12967 17c. MOVER
- 13776 17e. MOVER ACROBATICS
- 13942 17f. MOVER HANDS
- 14064 17g. MOVER REACTIONS
- 14182 17h. MOVER HITS
- 14256 17i. MOVER SWIMMING
- 14366 17j. MOVER LEDGES
- 14533 17k. MOVER STOMPS
- 14597 17l. MOVER TWIRL
- 14655 17m. MOVER SHOVES
- 14770 17n. MOVER SWING
- 14914 17o. MOVER POLES
- 15092 17p. MOVER RAILS
- 15246 17q. MOVER ANALOG
- 15388 17r. MOVER JUMP BY THE BUTTON
- 15418 17s. MOVER BONK
- 15487 17t. MOVER AIR STEERING
- 15541 17u. MOVER LANDING BY SPEED
- 15576 17v. MOVER OFF AN EDGE
- 15599 17w. MOVER ON A SLOPE
- 15615 17x. MOVER DOWNHILL SLIDE
- 15699 17y. MOVER TRACTION
- 15753 17z. MOVER BRACING
- 15793 19. MOVER SLIPPING GRIP
- 15838 19b. MOVER LADDERS
- 16029 19c. PLUNGE
- 16098 19d. MOVER STUMBLE
- 16178 19e. MOVER HOT GROUND
- 16244 19f. MOVER BREAKFALL
- 16278 19g. MOVER HITS BY SIDE AND WEIGHT
- 16331 19h. MOVER CLEARANCE
- 16414 19i. MOVER UNDER THE WATER
- 16519 19j. MOVER CARRYING BY WEIGHT
- 16635 19k. MOVER BLADE DRAWN AND PUT AWAY
- 16708 19l. MOVER CROUCH SLIDE
- 16801 19m. MOVER TURNING TO FACE
- 16866 19n. MOVER FORCES
- 16969 17d. PERCEPTION
- 17035 19o. MOVER ROLLING ON
- 17086 19p. MOVER SWING DIVE
- 17119 19q. MOVER SIDLING AND SQUEEZING
- 17269 19s. MOVER COVER
- 17442 19t. MOVER BUMPING INTO PEOPLE
- 17514 19u. MOVER STARTLED, AND LOOKING BACK
- 17606 19v. MOVER KNEELING TO WORK
- 17762 19w. READING AND EXAMINING
- 17797 19x. MOVER GUARD
- 17904 19y. MOVER SETTING DOWN
- 17978 19z. MOVER A SEAT TO RIDE
- 18371 19a. MOVER AIMING
- 18504 19r. RISE INTO STRIDE
- 18539 18. BULLETS
- 18619 20. AUDIO
- 19019 21b. BACKDROPS
- 19176 21c. PROPS
- 19313 21e. SHAPES
- 19897 21g. SOLID SHAPES
- 20077 21f. THE CORE LIBRARY
- 20147 24. THINGS WORKED BY HAND
- 20679 21. UI
- 21247 21d. SHELL
- 21987 22. GPU LIGHTING (WebGPU)
- 22337 23. SESSIONS
- 22785 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 23025 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 23339 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 23951 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  7502 11b. HEAD TURN
+  7592 11c. ACTIONS
+  7968 11d. CARRY
+  8057 11e. REACTIONS
+  8184 11p. THE MOVES' POSES
+  8518 11f. GESTURES
+  8645 11g. THE FIRST STEP
+  8690 11h. HAND TO HAND
+  8737 11i. FEET THAT STAY PUT
+  8844 11j. CONTACTS
+  8973 11k. THE WALK'S WEIGHT
+  9047 11l. EVENTS
+  9159 11m. WHAT A BODY IS
+  9269 11n. EATING AND DRINKING
+  9296 12. BLOB RIG
+  9396 13. TILE MAP
+ 10168 13c. SLOPES
+ 10295 13d. GRIP
+ 10312 13e. WATER WITH DEPTH
+ 10343 13f. CARRY AND WIND
+ 10378 13b. MATERIALS
+ 10644 14. FLOW FIELD
+ 10789 15. TEXTURE HELPERS for floorTex functions
+ 10852 16. PLATFORM MAP
+ 11292 16b. PLATFORMER
+ 11517 16c. TRAVERSAL
+ 12341 16d. PLATFORMER HITS
+ 12420 16e. PLATFORMER STOMPS
+ 12475 16f. PLATFORMER TWIRL
+ 12612 16g. PLATFORMER SLIPPING GRIP
+ 12651 16h. PLATFORMER BREAKFALL
+ 12700 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12728 17. BODY
+ 12796 17b. ACTIONS
+ 12968 17c. MOVER
+ 13777 17e. MOVER ACROBATICS
+ 13943 17f. MOVER HANDS
+ 14065 17g. MOVER REACTIONS
+ 14183 17h. MOVER HITS
+ 14257 17i. MOVER SWIMMING
+ 14367 17j. MOVER LEDGES
+ 14534 17k. MOVER STOMPS
+ 14598 17l. MOVER TWIRL
+ 14656 17m. MOVER SHOVES
+ 14771 17n. MOVER SWING
+ 14915 17o. MOVER POLES
+ 15093 17p. MOVER RAILS
+ 15247 17q. MOVER ANALOG
+ 15389 17r. MOVER JUMP BY THE BUTTON
+ 15419 17s. MOVER BONK
+ 15488 17t. MOVER AIR STEERING
+ 15542 17u. MOVER LANDING BY SPEED
+ 15577 17v. MOVER OFF AN EDGE
+ 15600 17w. MOVER ON A SLOPE
+ 15616 17x. MOVER DOWNHILL SLIDE
+ 15700 17y. MOVER TRACTION
+ 15754 17z. MOVER BRACING
+ 15794 19. MOVER SLIPPING GRIP
+ 15839 19b. MOVER LADDERS
+ 16030 19c. PLUNGE
+ 16099 19d. MOVER STUMBLE
+ 16179 19e. MOVER HOT GROUND
+ 16245 19f. MOVER BREAKFALL
+ 16279 19g. MOVER HITS BY SIDE AND WEIGHT
+ 16332 19h. MOVER CLEARANCE
+ 16415 19i. MOVER UNDER THE WATER
+ 16520 19j. MOVER CARRYING BY WEIGHT
+ 16636 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 16709 19l. MOVER CROUCH SLIDE
+ 16802 19m. MOVER TURNING TO FACE
+ 16867 19n. MOVER FORCES
+ 16970 17d. PERCEPTION
+ 17036 19o. MOVER ROLLING ON
+ 17087 19p. MOVER SWING DIVE
+ 17120 19q. MOVER SIDLING AND SQUEEZING
+ 17270 19s. MOVER COVER
+ 17443 19t. MOVER BUMPING INTO PEOPLE
+ 17515 19u. MOVER STARTLED, AND LOOKING BACK
+ 17607 19v. MOVER KNEELING TO WORK
+ 17763 19w. READING AND EXAMINING
+ 17798 19x. MOVER GUARD
+ 17905 19y. MOVER SETTING DOWN
+ 17979 19z. MOVER A SEAT TO RIDE
+ 18372 19a. MOVER AIMING
+ 18505 19r. RISE INTO STRIDE
+ 18540 18. BULLETS
+ 18620 20. AUDIO
+ 19020 21b. BACKDROPS
+ 19177 21c. PROPS
+ 19314 21e. SHAPES
+ 19898 21g. SOLID SHAPES
+ 20078 21f. THE CORE LIBRARY
+ 20148 24. THINGS WORKED BY HAND
+ 20680 21. UI
+ 21248 21d. SHELL
+ 21988 22. GPU LIGHTING (WebGPU)
+ 22338 23. SESSIONS
+ 22786 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 23026 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 23340 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 23952 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -6192,7 +6192,7 @@ class Humanoid {
    *   times its last footfall to the moment it stops and stands on both feet. ground: (x, y) => the height of the
    *   ground at a world point (say (x, y) => map.heightAt(x, y)): on steps and broken ground each foot stands on what
    *   is under it and its hips ride over the lower foot, rising and sinking smoothly where its own z steps (ground
-   *   further than about half a leg above or below its z is a wall or a drop, and does not count). grade, camber (with the frame's switch on): the slope it stands on, rise over run ahead of it and toward its right hand, as a body's rigState says them: it walks and leans as on that slope (section 11k). tired (0..1, with the natural gait): out of breath on the
+   *   further than about half a leg above or below its z is a wall or a drop, and does not count; nor, with the frame's switch on, does any while it hangs by its hands: hang, climb, pole, swing). grade, camber (with the frame's switch on): the slope it stands on, rise over run ahead of it and toward its right hand, as a body's rigState says them: it walks and leans as on that slope (section 11k). tired (0..1, with the natural gait): out of breath on the
    *   move, it slumps as it goes, its head down and its arms hanging. limp (0..1, with the natural gait): hurt in its
    *   left leg, it steps off that foot quickly and short, drops onto it, and holds the thigh; standing, it rests that leg. wade (world units, with the natural gait): it stands that deep in shallow
    *   water: drawn in the HD style that much lower and cut at the surface, its legs showing faintly through the water and rings
@@ -6467,8 +6467,9 @@ class Humanoid {
    *  looks for its ground while it is lifted or the figure is still, and keeps it while it stands and the body passes over */
   _ground(dt, s) {
     const o = this.o, z = this.z, sz = o.size || 1, lim = (o.legUpper + o.legLower) * .45 * sz, up = this._gfUp;
+    const off = s.air || ((s.hang || s.climb || s.pole || (s.swing !== undefined && s.swing !== null)) && (s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame));   // (hung by its hands it stands on nothing: eased to its own height as over steps, its hips sank under the rope it rose on)
     let g = this._gf;
-    if (!g || s.air || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && s.air) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
+    if (!g || off || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && off) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
     if (this._hl && this._hl.on) { for (const k in g) g[k] = z + (g[k] - this._hl.at[2]) * Math.exp(-20 * dt); return; }   // (on a slope the pose is made as on the level, and its feet and hips are put on the ground after it: section 11k. So in a blow, an aim and a cast too: hand() is by the hand that is seen, not under the hill)
     const still = Math.hypot(s.vx || 0, s.vy || 0) < 12;
     for (let i = 0; i < 2; i++) {

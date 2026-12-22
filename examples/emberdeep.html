@@ -14300,7 +14300,7 @@ class Humanoid {
    *   times its last footfall to the moment it stops and stands on both feet. ground: (x, y) => the height of the
    *   ground at a world point (say (x, y) => map.heightAt(x, y)): on steps and broken ground each foot stands on what
    *   is under it and its hips ride over the lower foot, rising and sinking smoothly where its own z steps (ground
-   *   further than about half a leg above or below its z is a wall or a drop, and does not count). grade, camber (with the frame's switch on): the slope it stands on, rise over run ahead of it and toward its right hand, as a body's rigState says them: it walks and leans as on that slope (section 11k). tired (0..1, with the natural gait): out of breath on the
+   *   further than about half a leg above or below its z is a wall or a drop, and does not count; nor, with the frame's switch on, does any while it hangs by its hands: hang, climb, pole, swing). grade, camber (with the frame's switch on): the slope it stands on, rise over run ahead of it and toward its right hand, as a body's rigState says them: it walks and leans as on that slope (section 11k). tired (0..1, with the natural gait): out of breath on the
    *   move, it slumps as it goes, its head down and its arms hanging. limp (0..1, with the natural gait): hurt in its
    *   left leg, it steps off that foot quickly and short, drops onto it, and holds the thigh; standing, it rests that leg. wade (world units, with the natural gait): it stands that deep in shallow
    *   water: drawn in the HD style that much lower and cut at the surface, its legs showing faintly through the water and rings
@@ -14575,8 +14575,9 @@ class Humanoid {
    *  looks for its ground while it is lifted or the figure is still, and keeps it while it stands and the body passes over */
   _ground(dt, s) {
     const o = this.o, z = this.z, sz = o.size || 1, lim = (o.legUpper + o.legLower) * .45 * sz, up = this._gfUp;
+    const off = s.air || ((s.hang || s.climb || s.pole || (s.swing !== undefined && s.swing !== null)) && (s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame));   // (hung by its hands it stands on nothing: eased to its own height as over steps, its hips sank under the rope it rose on)
     let g = this._gf;
-    if (!g || s.air || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && s.air) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
+    if (!g || off || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && off) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
     if (this._hl && this._hl.on) { for (const k in g) g[k] = z + (g[k] - this._hl.at[2]) * Math.exp(-20 * dt); return; }   // (on a slope the pose is made as on the level, and its feet and hips are put on the ground after it: section 11k. So in a blow, an aim and a cast too: hand() is by the hand that is seen, not under the hill)
     const still = Math.hypot(s.vx || 0, s.vy || 0) < 12;
     for (let i = 0; i < 2; i++) {
@@ -61184,7 +61185,7 @@ E.px.disc(g,x,y,3,"#e8e8f0")
 E.px.disc(g,x,y,1.5,"#5a5a70")})
 beltDraw(r)
 if(hero.swinging){const S=hero.swinging
-r.overlay(g=>{const a=r.w(S.x,0,S.z),b=r.w(hero.x,0,hero.z+hero.h)
+r.overlay(g=>{const a=r.w(S.x,0,S.z),L=rig.hand("L"),R=rig.hand("R"),b=r.w((L[0]+R[0])/2,0,(L[2]+R[2])/2)
 E.px.line(g,a[0],a[1],b[0],b[1],"#e8d8a0")})}if(TOOLS.bones&&person(rig))r.overlay(g=>{const at=r.w(hero.x,0,hero.z)
 PS.bonesN=(PS.bonesN||0)+1
 bonesDraw(g,rig,p=>{const o=rig.worldOffset(p),q=r.view.p(o[0],o[1],o[2])
@@ -62680,7 +62681,7 @@ E.SHAPES.pgChestOpen={parts:[["box","oak",[0,0,0],[16,10,8]],["mirror","x",["box
 const FALLEN={x:0,y:0}
 const yardGround=(x,y)=>{const h=map.heightAt(x,y),a=map.slopeAt(mover.x,mover.y),b=map.slopeAt(x,y)
 return Math.abs(h-mover.z)<=(a[0]||a[1]||b[0]||b[1]?32:mover.step+.01)?h:mover.z}
-let landing=null
+let landing=null,sailK=0
 let map,mover,yrig,raft,lift,pots,carries,reachFor=null,slimes,sentry,drill,blocks,weight,log,blade,yt=0,yswingCool=0,yswingOff=false,guard=false,lockOn=false,boxes,chest,herb,lever,vill,bench,tree,axe,rod,sitO=[0,0],raftT=0,raftV=1,hp={n:3,t:0},find=null,hardT=0,wasDown=false,beaten=0,cheerT=0,cheerP=0,bow=null,arrows=[],coil=null
 const CHOP=(()=>{const side=Math.PI*.75,fc=AXE_STRIKE[0]+AXE_L*Math.cos(AXE_TILT)+3.7*Math.sin(AXE_TILT)+3.2-1.1,d=Math.hypot(fc,AXE_STRIKE[1]),face=side+Math.PI-Math.atan2(AXE_STRIKE[1],fc)
 const x=TREE.x+Math.cos(side)*d,y=TREE.y+Math.sin(side)*d,c=Math.cos(face),n=Math.sin(face),W=p=>[p[0]*c-p[1]*n,p[0]*n+p[1]*c,p[2]],G=W(AXE_STRIKE)
@@ -63285,7 +63286,8 @@ mover.lively=sl[0]||sl[1]?ON_A_HILL:true}mover.shove=blocks.some(b=>Math.abs(b.p
 mover.crawl=map.floorAt(mover.x,mover.y)!=="tall"
 rimStep(I)
 {const ring=!find&&!(hardT>0)&&!mover.aiming?ringRun(I)||startRun(I):(RING.auto=false,START.go=null,null)
-mover.update(dt,map,ring?ring:find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:I)}bowStep(dt)
+mover.update(dt,map,ring?ring:find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:I)}sailK=mover.gliding?E.approach(sailK,1,dt*5):0
+bowStep(dt)
 south("after",dt,I)
 wireStep(dt)
 coalsStep(dt)
@@ -63561,9 +63563,10 @@ r.queue(x,y,z,g=>{const p=Wd(x,y,z),q=Wd(x,y,z+8)
 px.blend(g,.7*(1-u),"normal",()=>E.px.line(g,p[0],p[1],q[0],q[1],"#e8f6ff"))})}}for(const[x,y,h]of tufts)r.queue(x,y,0,g=>{const a=r.w(x,y,0),sw=Math.sin(yt*1.6+x*.3+y*.2)*1.1
 for(let i=-1;i<=1;i++){const b=r.w(x+i*2.4+sw,y,(h-Math.abs(i)*3)*tall)
 E.px.line(g,a[0]+i,a[1],b[0],b[1],i?"#3f8a45":"#7ccf62")}})
-if(PS.version==="new"&&mover.gliding)r.queue(mover.x,mover.y,mover.z+40,g=>{const c=Math.cos(mover.facing),n=Math.sin(mover.facing),P=(f,w,z)=>bodyPt([mover.x+c*f-n*w,mover.y+n*f+c*w,mover.z+z])
-const q=[P(9,-17,43),P(9,17,43),P(-7,15,37),P(-7,-15,37)],h=P(0,0,30)
-for(const t of[q[0],q[1]])E.px.line(g,t[0],t[1],h[0],h[1],"#3a2a20")
+if(PS.version==="new"&&mover.gliding)r.queue(mover.x,mover.y,mover.z+40,g=>{const L=yrig.hand("L"),R=yrig.hand("R"),M=L.map((v,i)=>(v+R[i])/2),k=sailK*sailK*(3-2*sailK),u=(mover.size||1)*(.25+.75*k),o=yrig.worldOffset([1,0,0]),ol=Math.hypot(o[0],o[1])||1,c=o[0]/ol,n=o[1]/ol
+const P=(f,w,z)=>bodyPt([M[0]+(c*f-n*w)*u,M[1]+(n*f+c*w)*u,M[2]+z*u])
+const q=[P(9,-17,15),P(9,17,15),P(-7,15,9),P(-7,-15,9)],l=bodyPt(L),h=bodyPt(R)
+for(const[t,p]of[[q[0],l],[q[3],l],[q[1],h],[q[2],h]])E.px.line(g,t[0],t[1],p[0],p[1],"#3a2a20")
 E.px.poly(g,q,"#d8603a")
 E.px.line(g,q[0][0],q[0][1],q[1][0],q[1][1],"#f4a070")})
 for(const R of RAILS)drawRail(r,R)
@@ -63665,7 +63668,7 @@ r.queue(PIV.x,y,z,g=>{const a=r.w(xa,y,(z+2)*up),b=r.w(xb,y,(z+2)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#8a7a68")})
 if(!mover.swinging)r.queue(PIV.x,y,z-60,g=>{const a=r.w(PIV.x,y,z*up),b=r.w(PIV.x,y,(z-70)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#e8d8a0")
-E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},get felt(){return Object.assign({},FELT)},ground:id=>GROUNDS[id]&&GROUNDS[id].info?GROUNDS[id].info():null,howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,sentry:sentry,blocks:blocks,weight:weight,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:gestOn(),wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet,bones:TOOLS.bones,ring:TOOLS.ring,shade:TOOLS.shade}},tool:id=>{if(ED.mode!=="playground")return
+E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},onHero:onHero,get felt(){return Object.assign({},FELT)},ground:id=>GROUNDS[id]&&GROUNDS[id].info?GROUNDS[id].info():null,howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,sentry:sentry,blocks:blocks,weight:weight,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:gestOn(),wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet,bones:TOOLS.bones,ring:TOOLS.ring,shade:TOOLS.shade}},tool:id=>{if(ED.mode!=="playground")return
 if(id==="slow")toolSlow()
 else if(id==="step")toolStep()
 else if(id==="views")toolSheet()
