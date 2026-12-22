@@ -103,6 +103,7 @@ console.log('6. three parries');
 console.log('7. the flame');
 {
   const r = made({ off: 'torch' }), f = r.flame(), h = r.hand('L'); check('it burns over his hand, out at his left', f[2] > h[2] + 4 && f[1] < -3 && gap(f, h) < 8, f.map(f1).join(', '));
+  { const see = (off, colors) => drawn(made({ off, colors }, {}, 20)); check('of another color, where the figure\'s colors say one', differ(see('torch', {}), see('torch', { flame: '#4a90ff' })) > 15 && differ(see('lantern', {}), see('lantern', { flame: '#4a90ff' })) > 3 && differ(see('torch', {}), see('torch')) === 0); }
   r.o.lit = false; check('put out, there is none', r.flame() === null); r.o.lit = true; const w = made({ off: 'torch' }, { swim: true, stroke: .2 }), l = made({ off: 'lantern' }, { swim: true, stroke: .2 }); check('an open one is out in the water, a lantern burns on', w.flame() === null && l.flame() !== null); for (let i = 0; i < 60; i++) step(w, {}); check('and burns again out of it', w.flame() !== null);
   const q = made({ off: 'lantern' }, {}, 90), still = Math.max(...q._of.hang.slice(0, 2).map(Math.abs)); let sw = 0; for (let i = 0; i < 60; i++) { step(q, { v: i < 20 ? 85 : 0 }); sw = Math.max(sw, Math.abs(q._of.hang[0])); } check('a lantern hangs still at a stand and swings as he starts and stops', still < .02 && sw > .15 && q.flame()[2] < q.hand('L')[2], `${f2(still)}, ${f2(sw)}`);
 }

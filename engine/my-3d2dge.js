@@ -17675,7 +17675,8 @@ ACTIONS.aimThrow = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, 
  *      torch      held up and out; its flame leans back from the way it goes, and is out in the water. lantern: hangs from his hand and swings as he starts, stops and steps
  *      book       open before him, shut at his side at a run
  *    It is carried so at every gait, in the older walk and the natural one, a jump, a crouch, a flinch, lying down. Colors: field (a shield's face), steel (rims, a lantern, a gun; else
- *    metal), wood, trim (a kite's bands), leather and page (a book). Where both hands are wanted it goes to his back in .17 s (a light and a book to his belt, burning on) and
+ *    metal), wood, trim (a kite's bands), leather and page (a book), flame (a fire of another color; the light's is
+ *    the game's). Where both hands are wanted it goes to his back in .17 s (a light and a book to his belt, burning on) and
  *    comes back after: hanging, climbing, a pole, a rope, swimming, crawling, a load, a push, a hand told a point (handL), work that takes that arm (a drink with the left, a
  *    book read, a knee worked on), and a weapon held in both. One changed for another comes off his back.
  *      rig.hand('L')    the hand. rig.tip('L'): the far end of the thing, a shield's middle; null with none
@@ -17781,12 +17782,14 @@ const plate = (w, pts, { rim = .8, field = 'field', boss = .9, mark } = {}) => {
 };
 const ring = (r, n = 16) => Array.from({ length: n }, (_, i) => [r * Math.sin(i / n * TAU), r * Math.cos(i / n * TAU)]);
 const ROUND = ring(4.6), SMALL = ring(3), KITE = [[-3.5, 4.4], [-1.8, 5.1], [1.8, 5.1], [3.5, 4.4], [3.6, .6], [2.6, -3], [0, -6.8], [-2.6, -3], [-3.6, .6]];
+// a fire's colours, from its edge to its heart, and its sparks: its own, or the figure's color flame
+const fireOf = C => { if (!C.flame) return ['#d2401c', '#ff8a24', '#ffd35a', '#fff6d0', '#e8641e']; const t = tones(C.flame); return [t.sh, t.base, t.lt, t.hi, t.base]; };
 // a flame that stands on the point p (the body's frame), size s: it leans back from the way he goes, and flickers by the figure's clock
 const flame = (w, p, s = 1) => {
-  const { g, u, rig } = w, t = rig.t, L = w.lag, at = (h, x = 0) => w.sp([p[0] + L[0] * h, p[1] + L[1] * h, p[2] + h * (1 - .3 * Math.min(1, Math.hypot(L[0], L[1])) + (L[2] || 0))]).map((v, i) => i ? v : v + x), n = 1 + .13 * Math.sin(t * 21) + .1 * Math.sin(t * 34 + 1), sw = .7 * Math.sin(t * 15) * s;
+  const { g, u, rig } = w, F = fireOf(w.C), t = rig.t, L = w.lag, at = (h, x = 0) => w.sp([p[0] + L[0] * h, p[1] + L[1] * h, p[2] + h * (1 - .3 * Math.min(1, Math.hypot(L[0], L[1])) + (L[2] || 0))]).map((v, i) => i ? v : v + x), n = 1 + .13 * Math.sin(t * 21) + .1 * Math.sin(t * 34 + 1), sw = .7 * Math.sin(t * 15) * s;
   px.glow(g, 1);
-  for (const [c, r, h] of [['#d2401c', 1.75, 6.4], ['#ff8a24', 1.3, 4.9], ['#ffd35a', .85, 3.2]]) { const b = at(.9 * s), e = at(h * s * n, sw), m = at((h * .5) * s * n, sw * .3), R = r * s * u, X = e[0] - b[0], Y = e[1] - b[1], l = Math.hypot(X, Y) || 1, ax = -Y / l * R, ay = X / l * R; px.disc(g, b[0], b[1], Math.max(.6, R - .3), c); px.poly(g, [[b[0] + ax, b[1] + ay], [m[0] + ax * .66, m[1] + ay * .66], [e[0], e[1]], [m[0] - ax * .66, m[1] - ay * .66], [b[0] - ax, b[1] - ay]], c); }
-  const c = at(.8 * s); px.dot(g, c[0], c[1], '#fff6d0'); for (const i of [0, 1]) { const q = (t * 1.15 + i * .53) % 1, z = at((5 + 7 * q) * s, Math.sin(t * 9 + i * 4) * 2.2 * q); if (q < .8) px.dot(g, z[0], z[1], q < .4 ? '#ffd35a' : '#e8641e'); }
+  for (const [c, r, h] of [[F[0], 1.75, 6.4], [F[1], 1.3, 4.9], [F[2], .85, 3.2]]) { const b = at(.9 * s), e = at(h * s * n, sw), m = at((h * .5) * s * n, sw * .3), R = r * s * u, X = e[0] - b[0], Y = e[1] - b[1], l = Math.hypot(X, Y) || 1, ax = -Y / l * R, ay = X / l * R; px.disc(g, b[0], b[1], Math.max(.6, R - .3), c); px.poly(g, [[b[0] + ax, b[1] + ay], [m[0] + ax * .66, m[1] + ay * .66], [e[0], e[1]], [m[0] - ax * .66, m[1] - ay * .66], [b[0] - ax, b[1] - ay]], c); }
+  const c = at(.8 * s); px.dot(g, c[0], c[1], F[3]); for (const i of [0, 1]) { const q = (t * 1.15 + i * .53) % 1, z = at((5 + 7 * q) * s, Math.sin(t * 9 + i * 4) * 2.2 * q); if (q < .8) px.dot(g, z[0], z[1], q < .4 ? F[2] : F[4]); }
   px.glow(g, 0);
 };
 HUMANOID_OFFS.shield = { kind: 'shield', length: 2, rest: { hand: [.3, .18, -.8], swing: .3, run: { hand: [.36, .24, -.62] } }, color: '#a83a30', draw(w) { plate(w, ROUND, { mark: (t, R) => { if (w.style === 'hd' && !w.edge) { const a = ring(2.6).map(p => w.at(p[0], p[1], .4)); for (let i = 0; i < a.length; i++) { const q = a[(i + 1) % a.length]; px.line(w.g, a[i][0], a[i][1], q[0], q[1], t[2]); } } } }); } };
@@ -17804,11 +17807,11 @@ HUMANOID_OFFS.torch = { kind: 'light', length: 6.2, flame: 6.6, drowns: true, co
   if (w.flame !== false) w.push(h[2] + .3, () => flame(w, V3.add(w.G, V3.mul(w.t, 5.6)), w.flare));
 } };
 HUMANOID_OFFS.lantern = { kind: 'light', length: 3.4, flame: 3.4, hangs: true, color: '#6a7088', rest: { hand: [.46, .4, -.4], swing: .15, run: { hand: [.42, .5, -.3] } }, draw(w) {
-  const { g, u, C } = w, a = w.on(.2), b = w.on(1.8), m = w.on(3.3), e = w.on(4.9), t = tones(C.steel || this.color), wide = Math.max(3, Math.round(3.1 * u)), lit = w.flame !== false;
+  const { g, u, C } = w, a = w.on(.2), b = w.on(1.8), m = w.on(3.3), e = w.on(4.9), t = tones(C.steel || this.color), wide = Math.max(3, Math.round(3.1 * u)), lit = w.flame !== false, F = C.flame ? fireOf(C) : ['', '#e8821e', '#ffb23a', '#fff0b8'];
   const bar = (p, n, h, c) => px.rect(g, Math.round(p[0]) - (n >> 1), Math.round(p[1]) - (h >> 1), n, h, c);
   w.push((b[2] + e[2]) / 2 + .1, () => {
     px.line(g, a[0], a[1], b[0], b[1], t.lt); if (lit) px.glow(g, 1); const n = .5 + .5 * Math.sin(w.rig.t * 13) * Math.sin(w.rig.t * 7.3);
-    px.disc(g, m[0], m[1], 1.55 * u, lit ? '#e8821e' : '#2c3346'); px.disc(g, m[0], m[1], 1.15 * u, lit ? n > .45 ? '#ffc04a' : '#ffb23a' : '#3a4258'); if (lit) { px.disc(g, m[0], m[1], .55 * u, '#fff0b8'); px.glow(g, 0); }
+    px.disc(g, m[0], m[1], 1.55 * u, lit ? F[1] : '#2c3346'); px.disc(g, m[0], m[1], 1.15 * u, lit ? n > .45 && !C.flame ? '#ffc04a' : F[2] : '#3a4258'); if (lit) { px.disc(g, m[0], m[1], .55 * u, F[3]); px.glow(g, 0); }
     bar([b[0], b[1]], wide, Math.max(1, Math.round(.8 * u)), t.sh); bar([b[0] - .5, b[1] - .5], wide - 2, 1, t.hi); bar([e[0], e[1]], wide, Math.max(1, Math.round(.8 * u)), t.sh); bar([e[0] - .5, e[1] - .5], wide - 2, 1, t.lt);
   });
 } };
@@ -18026,8 +18029,8 @@ Humanoid.prototype._blowOf = function (M, K, at) {
   const x = at.phase === 'recover' ? clamp((u - .4) / .6, 0, 1) : 0; M.bw = 1 - sm(x); M.want = K === BLOWS.shieldbash ? [V3.norm(P.q), at.phase === 'wind' ? Math.min(1, u * 2) : M.bw] : M.want;
   if (/^torch/.test(at.spec.name)) M.flare = at.phase === 'active' ? 1.55 : at.phase === 'recover' ? 1.55 - .55 * sm(u) : 1 - .15 * u;
 };
-const smears = Humanoid.prototype.drawSmear, FIRE = ['#fff6d0', '#ffd35a', '#ff8a24', '#d2401c'];
-Humanoid.prototype.drawSmear = function (r, colors) { const M = this._of, T = this.trail; if (!(M && M.cuts)) smears.call(this, r, colors); if (M && M.trail && M.trail.length >= 2) { this.trail = M.trail; try { smears.call(this, r, colors || ((HUMANOID_OFFS[M.id] || {}).kind === 'light' ? FIRE : undefined)); } finally { this.trail = T; } } };   // (a torch's in its own fire, where the game says no colours)
+const smears = Humanoid.prototype.drawSmear;
+Humanoid.prototype.drawSmear = function (r, colors) { const M = this._of, T = this.trail; if (!(M && M.cuts)) smears.call(this, r, colors); if (M && M.trail && M.trail.length >= 2) { this.trail = M.trail; try { smears.call(this, r, colors || ((HUMANOID_OFFS[M.id] || {}).kind === 'light' ? fireOf(this.C).slice(0, 4).reverse() : undefined)); } finally { this.trail = T; } } };   // (a torch's in its own fire, where the game says no colours)
 Object.assign(E.MOVES, {
   shieldbash:  { rel: true, hand: 'L', a0: .3, a1: 0, z0: -3, z1: -1, r0: 3, r1: 9.2, wind: .13, active: .08, recover: .28, lunge: 3.4, lean: .42, twist: 1.6, crouch: .3, blade: 0, hold: .4 },   // (the shield driven out from the shoulder, a step in)
   offslash:    { rel: true, hand: 'L', a0: -1.7, a1: 1.7, z0: -6, z1: -9, reach: 7.5, wind: .07, active: .1, recover: .2, lunge: 1 },   // (the left blade's cut, from his left across)
