@@ -54425,7 +54425,8 @@ R.at=[T1[0]-O[0],T1[1]-O[1]]
 w.push(mid[2]+.04,()=>{drawRod(w.g,w.Sp,pts,w.u)
 if(!R.out){drawLine(w.g,T1,e)
 drawFloat(w.g,e[0],e[1],R.fish)}})}if(w.rig.ball&&H){const at=w.Sp([H[0]+.6,H[1],H[2]+.4])
-w.push(at[2]+.06,()=>ballDraw(w.g,at[0],at[1],w.u/1.5))}const B=w.rig.bow,up=B?Math.max(B.up,B.out||0):0
+w.push(at[2]+.06,()=>ballDraw(w.g,at[0],at[1],w.u/1.5))}if(w.rig.meal&&G)mealDraw(w,G,w.rig.meal)
+const B=w.rig.bow,up=B?Math.max(B.up,B.out||0):0
 if(!B||up<=.03||!G||!H)return
 const V=E.V3,g=w.g,ce=Math.cos(B.e||0),se=Math.sin(B.e||0),cb=Math.cos(B.a),sb=Math.sin(B.a),a=[cb*ce,sb*ce,se],s=up*up*(3-2*up),th=(7.2-.8*B.k)*s,tb=(1.5+1.7*B.k)*s
 const at=(f,z)=>[G[0]+a[0]*f-cb*se*z,G[1]+a[1]*f-sb*se*z,G[2]+a[2]*f+ce*z],T1=at(-tb,th),T2=at(-tb,-th),M1=at(.55*s,th*.55),M2=at(.55*s,-th*.55),S0=at(-tb,0)
@@ -54465,6 +54466,17 @@ const ROD_S=[-.1,0,.17,.34,.5,.67,.84,1]
 const drawRod=(g,S,pts,u=1)=>{const q=pts.map(p=>S(p)),wd=Math.max(1,Math.round(u*.6))
 for(let i=1;i<q.length;i++)E.px.line(g,q[i-1][0],q[i-1][1],q[i][0],q[i][1],i<=3?"#6b4a2a":"#c9a66b",i<=2?wd:1)
 E.px.rect(g,Math.round(q[1][0])-1,Math.round(q[1][1])+1,2,2,"#9aa0b0")}
+const mealDraw=(w,G,M)=>{const V=E.V3,g=w.g,u=w.u*M.k
+if(M.flask){const d=V.norm(V.lerp([.2,0,1],[-1,0,-.35],M.tip)),P=q=>w.Sp(V.add(G,V.mul(d,q*M.k))),b=P(-1.1),n=P(1.5),t=P(2.5)
+w.push(Math.max(b[2],t[2])+.3,()=>{E.px.line(g,b[0],b[1],t[0],t[1],"#e8dcb0",Math.max(1,Math.round(u)))
+E.px.line(g,b[0],b[1],n[0],n[1],"#2c5c9c",Math.max(1,Math.round(1.3*u)))
+E.px.disc(g,b[0],b[1],1.25*u,"#2c5c9c")
+E.px.dot(g,b[0]-Math.round(.5*u),b[1]-Math.round(.5*u),"#b8e4ff")})
+return}const at=w.Sp([G[0]+.5,G[1],G[2]+1]),x=Math.round(at[0]),y=Math.round(at[1]),q=Math.max(1,Math.round(.7*u))
+w.push(at[2]+.3,()=>{E.px.disc(g,x,y,1.45*u,"#d2322a")
+E.px.rect(g,x,y-Math.round(2*u),1,q,"#4a3a1c")
+if(M.bit)E.px.disc(g,x-q,y-q,.75*u,"#fff0c4")
+else E.px.dot(g,x-q,y-q,"#ffb8a4")})}
 const drawFloat=(g,x,y,fish)=>{x=Math.round(x)
 y=Math.round(y)
 E.px.rect(g,x-1,y-2,2,2,"#e04040")
@@ -55472,10 +55484,10 @@ if(blow===G.blowing)return
 G.blowing=blow
 map.wind=blow?G.v:null
 if(blow){G.gusts++
-sfx("whoosh")}}const HAND_REACH=20
-let handing=null,handSettle=0
-const handGap=()=>1.45*(yrig.o.armUpper+yrig.o.armLower)*(yrig.o.size||1)
-const handy=()=>!!vill&&Math.hypot(mover.x-vill.x,mover.y-vill.y)<HAND_REACH&&Math.abs(mover.z-vill.z)<4
+sfx("whoosh")}}let handing=null,handSettle=0
+const armOf=rig=>(rig.o.armUpper+rig.o.armLower)*(rig.o.size||1),handGap=()=>.725*(armOf(yrig)+armOf(vill.rig))
+const handReach=()=>person(yrig)?Math.max(20,1.5*handGap()):20
+const handy=()=>!!vill&&Math.hypot(mover.x-vill.x,mover.y-vill.y)<handReach()&&Math.abs(mover.z-vill.z)<4
 const handAt=(rig,at)=>{const o=rig.worldOffset(rig.J.handR)
 return[at.x+o[0],at.y+o[1],(at.z||0)+o[2]+.8]}
 function handStart(to){const L=to===vill?mover.holding:vill.has
@@ -55486,6 +55498,8 @@ L.heldBy=vill
 L.thrown=null
 vill.has=null
 handing={to:to,L:L,A:P[0],B:P[1],passed:false,t:0}
+vill.waveT=0
+if(CLIPS&&vill.rig.clips.is("Wave_Hello"))vill.rig.clips.stop(.1)
 mover.facing=Math.atan2(vill.y-mover.y,vill.x-mover.x)
 return true}function handQuit(){handSettle=0
 if(handing){const H=handing
@@ -55502,7 +55516,7 @@ const p=handAt(yrig,mover),u=E.clamp(1-handSettle/.33,0,1),k=u*u*(3-2*u)
 Object.assign(T,{x:p[0]+(T.x-p[0])*k,y:p[1]+(T.y-p[1])*k,z:p[2]+(T.z-p[2])*k})}else handSettle=0
 return}const H=handing,L=H.L,mine=[yrig,mover],his=[vill.rig,vill],giver=H.to===vill?mine:his,taker=H.to===vill?his:mine
 const a=handAt(giver[0],giver[1]),b=handAt(taker[0],taker[1])
-if(H.passed)H.t=Math.min(1,H.t+dt/.1)
+if(H.passed&&(H.t>0||Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<1.5||H.B.beat!=="take"))H.t=Math.min(1,H.t+dt/.1)
 const k=H.t*H.t*(3-2*H.t)
 Object.assign(L,{x:a[0]+(b[0]-a[0])*k,y:a[1]+(b[1]-a[1])*k,z:a[2]+(b[2]-a[2])*k})
 const back=!H.passed&&(H.A.done||H.B.done),over=H.passed&&(H.B.done||H.B.beat==="rest")
@@ -56855,18 +56869,24 @@ touchWord("sprint",fishing?find.s==="out"?"reel":"cast":mover.swinging?"reel":"s
 touchShown("sprint",fishing||!!mover.swinging||!rimSprints())
 touchWord("lock",lockOn?"unlock":"lock")
 touchWord("pull",mover.swinging?"pay_out":mover.shoving||mover.pulling||atBlock()?"pull":"block")}
-function bowStep(dt){const B=bow,m=mover,has=person(yrig)&&PS.ready==="bow"&&!PS.away,J=yrig.J
+const handWork=side=>actsOn().filter(A=>{const e=A.spec,h=side<0?"handL":"handR",m=e.mask==="arm"?A.side<0?"armL":"armR":e.mask
+return A.rank!=="gesture"&&((e.contacts||[]).some(c=>c.limb===h||c.limb==="hand"&&A.side<0===side<0)||A.rank==="work"&&(E.MASKS[m]||[]).includes(h))})
+const handBusy=side=>handWork(side).length>0
+function mealStep(){const A=person(yrig)&&!atTable()?mover.does("drink")||mover.does("eat"):null,u=A?A.u:0,up=(a,b)=>ease(E.clamp((u-a)/(b-a),0,1))
+yrig.meal=!A?null:A.name==="drink"?{flask:true,k:up(0,.12)-up(.88,1),tip:up(.14,.3)-up(.72,.86)}:{k:up(0,.1)-up(.84,.94),bit:u>.33}}function bowStep(dt){const B=bow,m=mover,has=person(yrig)&&PS.ready==="bow"&&!PS.away,J=yrig.J
 const own=!(m.holding||m.lifting||m.gliding||m.hanging||m.onPole||m.onRail||m.swinging||m.swimming||m.crawling||m.wall||m.downed||m.seated||m.operating||m.kneeling||m.does("read")||m.does("examine")||cs&&cs.broomOut||find)
-B.out=E.approach(B.out,has&&own?1:0,dt*6)
+if(m.aiming)for(const A of[...handWork(-1),...handWork(1)])if(A!==m.action)A.cancel()
+B.busy=handBusy(-1)?.16:Math.max(0,B.busy-dt)
+B.out=E.approach(B.out,has&&own&&!(B.busy>0)?1:0,dt*6)
 if(m.loosed)arrowLoose(m.loosed,PS.ready==="ball")
 B.st=!m.aiming?null:m.loosed?"loose":B.st!=="loose"||m.nocked?"draw":B.st
 B.k=m.drawn||0
 B.nock=has&&B.st==="draw"
-yrig.ball=person(yrig)&&PS.ready==="ball"&&!PS.away&&own&&B.st!=="loose"
+yrig.ball=person(yrig)&&PS.ready==="ball"&&!PS.away&&own&&!handBusy(1)&&B.st!=="loose"
 B.up=E.approach(B.up,B.st&&has?1:0,dt*(B.st?9:5))
 B.e=E.approach(B.e,B.st?m.aimPitch||0:0,dt*6)
 const far=J&&J.handL&&J.handR?Math.hypot(J.handL[0]-J.handR[0],J.handL[1]-J.handR[1]):0
-if(B.st==="draw"&&far>4)B.a=E.approachAng(B.a,Math.atan2(J.handL[1]-J.handR[1],J.handL[0]-J.handR[0]),dt*2.5)}function arrowLoose(pw,ball){const G=(ball?yrig.J.handR:yrig.J.handL)||[8,0,18],c=Math.cos(mover.facing),n=Math.sin(mover.facing),x=mover.x+G[0]*c-G[1]*n,y=mover.y+G[0]*n+G[1]*c,z=mover.z+G[2]
+if(B.st==="draw"&&far>4)B.a=E.approachAng(B.a,Math.atan2(J.handL[1]-J.handR[1],J.handL[0]-J.handR[0]),dt*2.5)}function arrowLoose(pw,ball){const H=yrig.hand(ball?"R":"L"),x=mover.x+H[0]-yrig.x,y=mover.y+H[1]-yrig.y,z=mover.z+H[2]-yrig.z
 const T=mover.aimAt&&typeof mover.aimAt==="object"?mover.aimAt:null,sp=ball?120+120*pw:170+230*pw,th=T?Math.atan2(T.y-y,T.x-x):mover.aimYaw,far=T?Math.max(1,Math.hypot(T.x-x,T.y-y)):0,tt=far/sp
 arrows.push({x:x,y:y,z:z,vx:Math.cos(th)*sp,vy:Math.sin(th)*sp,vz:T?((T.z||0)+(T.h===undefined?5:T.h*.5)-z)/tt+80*tt:ball?45:14-20*(1-pw),pw:pw,ball:ball?1:0,life:1.5,stuck:0,d:[Math.cos(th),Math.sin(th),0]})
 sfx("whoosh")
@@ -57048,7 +57068,7 @@ wasDown=false
 beaten=0
 cheerT=cheerP=0
 landing=null
-bow={st:null,up:0,out:0,k:0,a:-.45,e:0,nock:false}
+bow={st:null,up:0,out:0,busy:0,k:0,a:-.45,e:0,nock:false}
 arrows=[]
 coil={on:false,armed:false,t:0,k:0,pw:0,ring:0,rx:0,ry:0,rr:0}
 PS.ready="sword"
@@ -57406,6 +57426,7 @@ rimStep(I)
 {const ring=aimRun(dt,I)||(!find&&!(hardT>0)&&!mover.aiming?ringRun(I)||startRun(I):(RING.auto=false,START.go=null,null))
 mover.update(dt,map,ring?ring:find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:I)}sailK=mover.gliding?E.approach(sailK,1,dt*5):0
 bowStep(dt)
+mealStep()
 south("after",dt,I)
 wireStep(dt)
 coalsStep(dt)
@@ -57806,7 +57827,7 @@ else if(id==="views")toolSheet()
 else if(id==="bones")toolBones()
 else if(id==="ring")toolRing()
 else if(id==="shade")toolShade()},get start(){return{breath:START.breath,hearts:START.hearts,hands:START.hands,pace:START.pace,weight:START.weight,size:START.size,last:START.last,going:!!START.go,line:startLine(),sub:PS.sub||null}},again:startAgain,startAs:startAs,get log(){return{at:LOG,now:log,hits:log?log.hits:0,rolls:log?log.rolls:0}},get drill(){return{at:DRILL,now:drill,post:drillPost(),weights:DRILL_WEIGHTS}},get beams(){return{at:BEAMS,list:BEAMS.list,bumps:BEAMS.bumps}},get narrow(){return{shelf:Object.assign({},NARROW.shelf),gap:Object.assign({},NARROW.gap)}},get forces(){return{gale:Object.assign({},GALE),belt:Object.assign({},YBELT),stream:Object.assign({},STREAM),wind:map&&map.wind?map.wind.slice():null}},get pond(){return{deep:POND.deep,shelves:POND.shelves,dives:POND.dives}},get carry(){return{things:carries,lantern:carries&&carries[0],boulder:carries&&carries[1]}},get hand(){const H=handing
-return{reach:HAND_REACH,has:!!(vill&&vill.has),on:!!H,to:H?H.to===vill?"vill":"hero":null,passed:!!(H&&H.passed),give:H?H.A.name+" "+H.A.beat:null,take:H?H.B.name+" "+H.B.beat:null}},get coals(){const box=(c0,r0,c1,r1)=>({x0:c0*T,x1:(c1+1)*T,y0:r0*T,y1:(r1+1)*T})
+return{reach:vill?handReach():0,has:!!(vill&&vill.has),on:!!H,to:H?H.to===vill?"vill":"hero":null,passed:!!(H&&H.passed),give:H?H.A.name+" "+H.A.beat:null,take:H?H.B.name+" "+H.B.beat:null}},get coals(){const box=(c0,r0,c1,r1)=>({x0:c0*T,x1:(c1+1)*T,y0:r0*T,y1:(r1+1)*T})
 return{bed:box(COALS.c0,COALS.r0,COALS.c1,COALS.r1),pool:box(POOL.c0,POOL.r0,POOL.c1,POOL.r1),brazier:{x:BRAZIER.x,y:BRAZIER.y,r:BRAZIER.r,secs:BRAZIER.secs},stings:COALS.stings,hotFoot:PS.place==="yard"&&mover&&mover.hotFoot||0,burning:!!(PS.place==="yard"&&mover&&mover.burning)}},get kerb(){return{x0:KERB.c0*T,x1:(KERB.c1+1)*T,y0:KERB.r0*T,y1:(KERB.r1+1)*T,h:KERB.h,wire:{x:WIRE.x,y0:WIRE.y0,y1:WIRE.y1,pace:WIRE.pace,t:WIRE.t},by:PS.stumble||null}},get circuit(){return CIRCUIT},get ring(){return{on:TOOLS.ring,n:RING.n,view:game.baseView.id,yaw:game.yaw||0,auto:RING.auto,u:RING.u,every:RING.every,line:ringLine(),shaded:!!PGH&&PGH.drawExtra===shadeDraw,eight:{x:EIGHT.x,y:EIGHT.y,r:EIGHT.r,at:eightAt}}},get bones(){return{lines:bonesLines(),drawn:PS.bonesN||0,limbs:MEAS.limbs,under:MEAS.under,press:MEAS.press&&{a:MEAS.press.a,ms:MEAS.press.ms}}},get acts(){const A=mover&&(mover.action&&!mover.action.done?mover.action:mover.doing&&!mover.doing.done?mover.doing:null)
 return{name:actName(),names:actNames(),on:A?{name:A.name,beat:A.beat,u:A.u}:showNow(),prop:prop?{shape:prop.F.solid.shape,at:prop.F.at,x:prop.F.x,y:prop.F.y}:null,all:actsOn().map(A=>A.name),hold:ACTS.hold?{name:ACTS.hold.name,beat:ACTS.hold.beat,u:ACTS.hold.u}:null,no:ACTS.no,react:reactOf(actName()),from:REACT.from,hard:REACT.hard}},act:id=>{if(ED.mode!=="playground")return null
 if(id==="next")actNext()
