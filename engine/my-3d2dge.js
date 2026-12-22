@@ -543,7 +543,7 @@ E.px = px;
 const _turn = (spr, o) => HOOKS.rot ? HOOKS.rot(spr, o.rot, o.steps) : (warn('rot', 'sprite turns (rot) are left out of this copy of the engine (section 2b): the full engine has them'), spr);
 /** a nearest-neighbour scaled copy of a sprite (cached per factor), used by the camera zoom */
 function scaleSprite(spr, z) {
-  const c = spr._zc || (spr._zc = new Map()), was = c.get(z); if (was) return was; if (c.size >= 12) c.delete(c.keys().next().value);
+  const c = spr._zc || (spr._zc = new Map()), was = c.get(z); if (was) return was; if (c.size >= 32) c.delete(c.keys().next().value);   // (the last 32 sizes: one that pulses by a sine is never twice the same)
   const w = Math.max(1, Math.round(spr.w * z)), h = Math.max(1, Math.round(spr.h * z)), cv = mkCanvas(w, h), fl = mkCanvas(w, h);
   ctx2d(cv).drawImage(spr.cv, 0, 0, w, h); ctx2d(fl).drawImage(spr.fl || spr.cv, 0, 0, w, h);
   const runs = spr.runs.map(([rx, ry, rw, rh]) => [Math.round(rx * z), Math.round(ry * z), Math.max(1, Math.round(rw * z)), Math.max(1, Math.round(rh * z))]);
