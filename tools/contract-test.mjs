@@ -275,6 +275,16 @@ function matrixHeadless(E) {
   const bg = new EW.Game({ headless: true });
   bg.start({ scenes: { title: { update() {} }, battle: { update() {} } }, scene: 'title', boot: { steps: [['Reading the link', g => g.go('battle', { from: 'link' })]] } }); bg.advance(.05);
   check('game.go in a boot step enters that scene when the boot ends', bg.sceneName === 'battle' && !warned.some(w => /needs game.start/.test(w)), bg.sceneName + ' ' + warned.join(' | '));
+  {
+  // a scene gone to through a fade has run a step before it is drawn (it would show through the old one's camera), and shows as soon as it is there
+  const order = [], fg = new E.Game({ headless: true, draw: true }), step1 = k => ({ enter() { order.push(k + ' enter'); }, update() { if (order[order.length - 1] !== k + ' step') order.push(k + ' step'); }, draw() { if (order[order.length - 1] !== k + ' draw') order.push(k + ' draw'); } });
+  fg.start({ scenes: { a: step1('a'), b: step1('b') }, scene: 'a' }); fg.advance(1 / 60); for (const odd of [0, 1]) { order.length = 0; fg.go(odd ? 'a' : 'b', null, { fade: .1 + odd / 120 }); for (let i = 0; i < 20; i++) fg.advance(1 / 60);
+    const k = odd ? 'a' : 'b', at = order.indexOf(k + ' enter'); check(`a scene gone to through a fade steps before it draws (the ${odd ? 'other' : 'one'} step of a frame)`, at >= 0 && order[at + 1] === k + ' step' && order[at + 2] === k + ' draw', JSON.stringify(order)); }
+  // numbers in English, which the engine writes itself where they are plain, are the browser's own
+  const odds = [0, -0, 7, -12, 999, 1000, -1234, 1234567, .5, -.25, .005, .125, 1.005, 2.5, 12.75, 1 / 3, 1e15, 1e21, NaN, Infinity], how = [undefined, { useGrouping: false }, { style: 'percent' }, { style: 'percent', maximumFractionDigits: 1 }, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }, { minimumFractionDigits: 2 }, { maximumFractionDigits: 0 }, { minimumIntegerDigits: 2, useGrouping: false }, { signDisplay: 'always' }, { style: 'unit', unit: 'second', unitDisplay: 'narrow' }];
+  E.lang.load({ lines: {} }); const other = how.flatMap(o => odds.filter(n => E.lang.num(n, o) !== new Intl.NumberFormat('en', o).format(n)).map(n => n + ' ' + JSON.stringify(o) + ': ' + E.lang.num(n, o)));
+  check('E.lang.num writes English as Intl.NumberFormat does', !other.length, other.slice(0, 4).join(' | '));
+  }
   // E.store with no storage (Node, a sandboxed frame): a memory store for the visit; E.store.clear() forgets it
   E.store.set('ct-visit', { n: 3 }); const kept = E.store.get('ct-visit', null); E.store.clear();
   check('E.store with no storage keeps a value for the visit; clear() forgets it', kept && kept.n === 3 && E.store.get('ct-visit', 'gone') === 'gone', JSON.stringify(kept));
