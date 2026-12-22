@@ -346,11 +346,11 @@ A part plays and tells these, and makes none of its own while one here says it. 
   - blades: `blade_in blade_out blades blade_shield blade_stone parry guard_break`; what bursts: `burst_wood burst_clay burst_glass coins`;
   - lids and locks: `lid_lift lid_open lock lever chain`; what turns, grinds and falls: `crank windlass_back gate_land stone_grind pillar_go pillar_land rope rope_snap plank cart roll`;
   - breath and small things: `breath_in breath_out heave growl whoosh bite fire ice_take ice_break page secret`.
-- **They are as loud as they should be with no `vol` at all:** the great ones just under an explosion, bodies and blades with the game's blows, small ones by a clock's tick. A `vol` is for less.
-- **From a place:** `sfxAt(name, at, { vol, pitch, vary, far, side })` for any sound, its own or another's: whole within 80 of the nearest hero, gone past 280 (`far: 3`: three times that; `side: true`: from the side of the picture it is on).
+- **They are as loud as they should be with no `vol` at all:** the great ones just under an explosion, bodies and blades with the game's blows, the smallest still heard over a depth's music. A `vol` is for less.
+- **From a place:** `sfxAt(name, at, { vol, pitch, vary, far, side })` for any sound, its own or another's: whole within 80 of the nearest hero, gone past 280 (`far: 3`: three times that; `side: true`: from the side of the picture it is on); the same one again within a tenth of a second is softer.
   - `sfxBody(u, { hard, into })` is a unit coming down: the floor chooses the sound, its weight the pitch. `into`, a crash's own word (`'wall'`, `'foe'`, `'thing'`), stands in place of the floor.
   - `sfxRun(o, name, went, every, k)` is what turns or rolls, a step at a time (a crank, a wheel on a rail, stone over stone), quicker, higher and louder with `k`; it answers true each time it sounds.
-- **A new sound** is measured before it is kept: `node tools/ed-sounds.mjs hnd_new --with thud,clang --pairs 8 --out sheet.png` says how loud, how sharp and how like another it is, and draws what an ear gets of it. Its `--check` holds the set.
+- **A new sound** is measured before it is kept: `node tools/ed-sounds.mjs hnd_new --with thud,clang --pairs 8 --out sheet.png` says how loud it is, how much of it is left over the music, how sharp and how like another, and draws what an ear gets of it. Its `--check` holds the set.
 - **The events** go through `handsEvent(name, e)`. `m` is the foe it happens to, or `h` the hero, or `thing`; `by` who or what did it; `k` from 0 to 1. A field with `?` may be left out.
   It fills in `h`, the hero it is about where it was his doing (`by`, or whose `by` is; null where there is none), and `x, y`, where: so where `m` or `thing` is given it happened to that, and where neither is, to `h` himself.
   What does not fit this table it tells all the same, and says so in the console, which fails the suites.

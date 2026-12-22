@@ -1,7 +1,8 @@
 // Emberdeep's sounds, measured and drawn: whoever makes one here cannot hear it, so each is played by the engine's own
 // synthesizer into a sound card made of numbers (tools/soft-audio.mjs: no browser), and what an ear would say of it is
-// read off: how loud, how long, how sharp, how like another. node tools/build.mjs first (it reads the built page).
-//   node tools/ed-sounds.mjs                        every sound the page has, the loudest first
+// read off: how loud, how much of it is left over the music, how long, how sharp, how like another. node tools/build.mjs
+// first (it reads the built page).
+//   node tools/ed-sounds.mjs                        every sound the page has, the loudest first (no music: --music for that too)
 //   node tools/ed-sounds.mjs hnd_grip hnd_blade     these: names, or the beginnings of names
 //     --with thud,clang     and these beside them, marked in blue: the neighbours a new sound is judged by
 //     --pairs 12            the pairs most alike: each of these against every sound of the page
@@ -13,22 +14,27 @@
 //   node tools/ed-sounds.mjs --check                the suite: the hands' set (src/emberdeep/71-hands.js) held to its header:
 //     1. the names there are the names DESIGN.md's part (Hands: sounds and events) gives, no more and no fewer
 //     2. each sounds, at the pitches it is played at (.6 to 1.5), and ends by itself within a second
-//     3. each as loud as its kind: 52 phon (a page) to under an explosion, still there out of a phone's loudspeaker, never
-//        near the top of what a loudspeaker takes; none that hisses more than the game's blades do but glass and coins
+//     3. each as loud as its kind: under an explosion, and not drowned by the music of a depth at the volumes a new player
+//        has; still there out of a phone's loudspeaker, never near the top of what one takes; none that hisses more than the
+//        game's blades do but glass, coins and paper
 //     4. no two of them alike, nor like one of the game's that is heard beside them
-// Reading the numbers: phon, 10 more is twice as loud, 2 or 3 the least one notices. How the game's own come out as it plays
-// them (2026-12-22): half of all calls under 62; a step 45, slash2 58, thud 59, punch 61, kick 66, clang 67, hit 69, explode
-// 69 at the most, boom 73. Alike: 0 the same; slash and slash2 .06, swing and whoosh .12, punch and kick .14: one kind of
-// sound to a player; jump and jump2 .21, thud and bump .30: two.
+// Reading the numbers. phon: alone, at full volume; 10 more is twice as loud, 2 or 3 the least one notices. Half of all the
+// game's calls come out under 62; a step 45, slash2 58, thud 59, punch 61, kick 66, clang 67, hit 69, explode 69 at the most,
+// boom 73. music: what is left of it over a depth's song (deep), which is what a player gets: as the game plays them a step
+// 25 (the music has it), whoosh 36, blip and thud 40, punch 44, slash2 49, pickup 53, clang and explode 54, hit 56. A sound that
+// is drowned wants to be brighter before it is louder: the songs leave room above 1.5 kHz. Alike: 0 the same; slash and slash2
+// .06, swing and whoosh .12, punch and kick .14: one kind of sound to a player; jump and jump2 .21, thud and bump .30: two.
+// (The numbers are of 2026-12-22.)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { apart, HOP, measure, synth, wav } from './soft-audio.mjs';
+import { apart, HOP, measure, over, synth, wav } from './soft-audio.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = k => { const i = args.indexOf('--' + k); return i >= 0 && !!args.splice(i, 1); };
-const FILE = resolve(root, opt('file', 'examples/emberdeep.html')), CHECK = flag('check'), WITH = (opt('with', '') || '').split(',').filter(Boolean), PAIRS = +opt('pairs', 0), OUT = opt('out'), WAV = opt('wav'), HOW = { vol: +opt('vol', 1), pitch: +opt('pitch', 1) };
+const FILE = resolve(root, opt('file', 'examples/emberdeep.html')), CHECK = flag('check'), WITH = (opt('with', '') || '').split(',').filter(Boolean), PAIRS = +opt('pairs', 0), OUT = opt('out'), WAV = opt('wav'), MUSIC = flag('music'), HOW = { vol: +opt('vol', 1), pitch: +opt('pitch', 1) };
 const S = await synth(FILE), M = new Map(), all = S.names;
 const heard = n => { if (!M.has(n)) M.set(n, measure(S.play(n, HOW))); return M.get(n); };
+let bed = null; const left = n => { bed = bed || S.bed(S.page.window.__ed.REG.songs.deep, 13); const m = heard(n); if (m.music === undefined) m.music = over(S.play(n, { ...HOW, as: 'player', secs: 1.3 }), bed, 48000, 11); return m.music; };   // (a depth's song, at the volumes a new player has)
 const f = (v, n, w) => v.toFixed(n).padStart(w);
 
 if (CHECK) {
@@ -38,7 +44,7 @@ if (CHECK) {
   const off = [...mine.filter(n => !told.includes(n)).map(n => n + ' is not in DESIGN.md'), ...told.filter(n => !mine.includes(n)).map(n => n + ' is in DESIGN.md alone')]; ok(mine.length > 40 && !off.length, `${mine.length} sounds of hands, by the names DESIGN.md gives`, off.join('; '));
   const wrong = []; for (const n of mine) for (const pitch of [.6, 1.5]) { const x = S.play(n, { pitch, secs: 1.5 }); let p = 0, late = 0; x.forEach((v, i) => { const a = Math.abs(v); if (a > p) p = a; if (i > 48000 && a > late) late = a; }); if (!(p > .003)) wrong.push(`${n} at ${pitch}: nothing`); if (late > 1e-4) wrong.push(`${n} at ${pitch}: still sounding after a second`); }
   ok(!wrong.length, 'each sounds at .6 and at 1.5 of its pitch, and is over within a second', wrong.join('; ')); const long = bad(n => heard(n).len > .95 || heard(n).len < .04); ok(!long.length, 'each is a moment, not a tune (.04 to .95 s)', long.map(row).join('; '));
-  const top = Math.min(heard('explode').phon, heard('boom').phon), loud = bad(n => heard(n).phon >= top), quiet = bad(n => heard(n).phon < 52); ok(!loud.length, `none as loud as an explosion (${top.toFixed(0)} phon)`, loud.map(row).join('; ')); ok(!quiet.length, 'none too quiet to be there (52 phon)', quiet.map(row).join('; '));
+  const top = Math.min(heard('explode').phon, heard('boom').phon), loud = bad(n => heard(n).phon >= top), drowned = bad(n => left(n) < 36.5); ok(!loud.length, `none as loud as an explosion (${top.toFixed(0)} phon)`, loud.map(row).join('; ')); ok(!drowned.length, `none drowned by a depth's music (thud, as it is mostly played: ${over(S.play('thud', { vol: .5, as: 'player', secs: 1.3 }), bed, 48000, 11).toFixed(0)} phon left of it)`, drowned.map(n => `${n} (${left(n).toFixed(0)} left)`).join('; '));
   const deaf = bad(n => heard(n).small < 48 || heard(n).phon - heard(n).small > 10); ok(!deaf.length, `each is still there out of a phone's loudspeaker (thud: ${heard('thud').small.toFixed(0)} of its ${heard('thud').phon.toFixed(0)})`, deaf.map(row).join('; ')); const near = bad(n => heard(n).peak > .4); ok(!near.length, 'none near the top of what a loudspeaker takes', near.map(row).join('; '));
   const BRIGHT = ['hnd_burst_glass', 'hnd_coins', 'hnd_page'], edge = heard('slash2').sharp + .15, sharp = bad(n => heard(n).sharp > (BRIGHT.includes(n) ? 3.8 : edge)); ok(!sharp.length, `none sharper than a blade through the air (${edge.toFixed(1)}), but glass, coins and paper`, sharp.map(row).join('; '));
   const BESIDE = ['thud', 'crack', 'bump', 'clang', 'hit', 'kick', 'punch', 'slash', 'slash2', 'swing', 'whoosh', 'hurt', 'door', 'explode', 'boom', 'bst_bite', 'freeze', 'chime', 'coin', 'secret', 'pickup', 'monRise', 'bos_rumble'], alike = []; let least = [1];
@@ -48,7 +54,7 @@ if (CHECK) {
 
 const unknown = [...args.filter(a => !all.some(n => n.startsWith(a))), ...WITH.filter(n => !all.includes(n))]; if (unknown.length) { console.error(`ed-sounds: no sound ${unknown.join(', ')} in ${FILE}. It has: ${all.join(' ')}`); process.exit(2); }
 const mine = args.length ? all.filter(n => args.some(a => n === a || n.startsWith(a))) : all, names = [...mine, ...WITH.filter(n => !mine.includes(n))], show = args.length ? names : names.slice().sort((a, b) => heard(b).phon - heard(a).phon);
-console.log('sound'.padEnd(20) + ' phon small sharp   len  rise    hz  tone  peak  pitch'); for (const n of show) { const m = heard(n); console.log(n.padEnd(20), f(m.phon, 0, 4), f(m.small, 0, 5), f(m.sharp, 1, 5), f(m.len, 2, 5), f(m.rise, 2, 5), f(m.hz, 0, 5), f(m.tone, 1, 5), f(m.peak, 2, 5), ' ' + m.pitch.map(p => p ? p.toFixed(0) : '-').join(' > ')); }
+const SONG = MUSIC || args.length > 0; console.log('sound'.padEnd(20) + ` phon${SONG ? ' music' : ''} small sharp   len  rise    hz  tone  peak  pitch`); for (const n of show) { const m = heard(n); console.log(n.padEnd(20), f(m.phon, 0, 4), ...(SONG ? [f(left(n), 0, 5)] : []), f(m.small, 0, 5), f(m.sharp, 1, 5), f(m.len, 2, 5), f(m.rise, 2, 5), f(m.hz, 0, 5), f(m.tone, 1, 5), f(m.peak, 2, 5), ' ' + m.pitch.map(p => p ? p.toFixed(0) : '-').join(' > ')); }
 if (PAIRS) { const L = []; mine.forEach((a, i) => { for (const b of all) if (b !== a && !(mine.indexOf(b) > -1 && mine.indexOf(b) < i)) L.push([apart(heard(a), heard(b)), a, b]); }); L.sort((x, y) => x[0] - y[0]); console.log('\nmost alike (0 the same, .14 one kind of sound, .2 and over two):'); for (const [d, a, b] of L.slice(0, PAIRS)) console.log(`  ${d.toFixed(2)}  ${a}  ${b}`); }
 if (WAV) { mkdirSync(WAV, { recursive: true }); for (const n of names) { const x = S.play(n, HOW); writeFileSync(join(WAV, n + '.wav'), wav(x.slice(0, Math.round((heard(n).len + .1) * 48000)))); } console.log(`\n${names.length} files in ${WAV}`); }
 if (OUT) {

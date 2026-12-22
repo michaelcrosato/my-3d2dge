@@ -2,12 +2,12 @@
 // that game.audio plays with (engine section 20: oscillators, noise from a buffer, one filter, gains and their ramps, a
 // vibrato into a frequency), drawn into a buffer of samples. The engine's own code runs, not a copy of it: the page is
 // given this in place of AudioContext, its sfx() is called, and what a loudspeaker would have got is read back. Against
-// Chromium's own (an OfflineAudioContext given to the same page, 2026-12-22) Emberdeep's 159 sounds came out within .35 dB,
-// but for two whose voices are notes in step (1.3: how such waves meet is chance in a browser too), and within .8 phon by
+// Chromium's own (an OfflineAudioContext given to the same page, 2026-12-22) Emberdeep's 159 sounds came out within .45 dB,
+// but for two whose voices are notes in step (1 dB: how such waves meet is chance in a browser too), and within 1.3 phon by
 // measure(). Its noise is the browser's sample for sample. What it leaves out (a stereo pan, a compressor, a delay) is not
 // there to be called; a filter or a wave it does not know throws by its name.
-// And what an ear would say of the samples, in numbers, since nobody who works here can listen: measure() and apart().
-//   import { synth, measure, apart, wav } from './soft-audio.mjs';
+// And what an ear would say of the samples, in numbers, since nobody who works here can listen: measure(), over() and apart().
+//   import { synth, measure, over, apart, wav } from './soft-audio.mjs';
 //   const S = await synth('examples/emberdeep.html'), m = measure(S.play('thud')); m.phon, m.len; apart(m, measure(S.play('crack')))
 // new SoftAudio({ rate: 48000 }): a context that is running from the start, its clock (currentTime) where it is put: set it
 //   on before a call to have that call heard later (a crank's clicks one after another). render(seconds) -> Float32Array,
@@ -24,6 +24,7 @@
 //   tone    0 a noise to 1 a clear note
 //   peak    its highest sample (1: full scale: over it a loudspeaker distorts)
 //   ear     its picture in the ear, frame by frame (HOP seconds): the loudness in each of 24 bands (for apart and a picture)
+// over(samples, bed) -> phon: what is left of it over music that plays (synth's bed(song)): under some 35 the music has it
 // apart(a, b) (two measures) -> 0 the same sound to 1 nothing in common, each brought to one loudness first, a slip in time
 //   of up to .04 s forgiven: what makes two sounds two is what is left. Emberdeep's slash and slash2 are .06 apart, punch and
 //   kick .14, jump and jump2 .21, thud and crack .68. It hears bands and moments, no melody: a buzz and a rush of air in the
@@ -144,13 +145,17 @@ export class SoftAudio {
   render(seconds) { const n = Math.round(seconds * this.sampleRate), o = this.destination.out(n), d = new Float32Array(n); for (let i = 0; i < o.d.length; i++) if (o.a + i < n) d[o.a + i] = o.d[i]; for (const x of [...this._nodes, this.destination]) x._o = null; return d; }
 }
 
-/** a built page's own synthesizer, played into a SoftAudio: { names (every named sound it has), play(name, { pitch, vol, vary, secs: 2 }) -> its samples,
- *  the same each time, at full volume; A: its game.audio, E: its engine, ctx: the SoftAudio, page: tools/page.mjs's } */
+/** a built page's own synthesizer, played into a SoftAudio: { names (every named sound it has), play(name or a recipe, { pitch, vol, vary, secs: 2, as }) -> its samples, the
+ *  same each time, at full volume (as: 'player', at the volumes a new player has); bed(song, secs: 9) -> { x }: a song's notes at a new player's volume, for over(); A: its
+ *  game.audio, E: its engine, ctx: the SoftAudio, page: tools/page.mjs's } */
 export async function synth(file, o = {}) {
   const { open } = await import('./page.mjs'); let ctx = null; const page = open(file, Object.assign({ hash: '#depth-1' }, o, { before(w) { w.AudioContext = function () { return ctx = new SoftAudio(); }; if (o.before) o.before(w); } })), E = page.window.My3D2dge;
   for (let i = 0; i < 200 && !(E && E.current && E.current.sceneName); i++) { page.tick(); await null; }
-  const A = E.current.audio; A.music(null); A.bus('sfx'); if (!ctx) throw new Error('soft-audio: the page opened no sound: ' + page.errors.slice(0, 2).join(' | '));
-  return { A, E, page, names: Object.keys(A.presets), get ctx() { return ctx; }, play(name, q = {}) { const { secs = 2, ...how } = q; ctx.clear(); A._last = {}; A._rnd = E.rng(0x51A7E); A.muted = false; A.volume = A.sfxVolume = 1; A.applyVolume(); A.sfx(name, Object.assign({ vary: 0 }, how)); return ctx.render(secs); } };
+  const A = E.current.audio, had = [A.volume, A.sfxVolume, A.musicVolume]; A.music(null); A.bus('sfx'); if (!ctx) throw new Error('soft-audio: the page opened no sound: ' + page.errors.slice(0, 2).join(' | '));
+  const fresh = v => { ctx.clear(); A._last = {}; A._rnd = E.rng(0x51A7E); A.muted = false; [A.volume, A.sfxVolume, A.musicVolume] = v; A.applyVolume(); };
+  return { A, E, page, names: Object.keys(A.presets), get ctx() { return ctx; },
+    play(name, q = {}) { const { secs = 2, as, ...how } = q; fresh(as === 'player' ? had : [1, 1, 1]); A.sfx(name, Object.assign({ vary: 0 }, how)); return ctx.render(secs); },
+    bed(song, secs = 9) { fresh(had); const C = A._clock(song, false, true, 0), bus = A.bus('music'); for (let k = 0, t = 0; t < secs; k++, t += C.spb) for (const tr of C.tracks) A._note(tr, k % C.len % tr.tokens.length, t, C.spb, bus); return { x: ctx.render(secs) }; } };
 }
 
 /* ---------- numbers ---------- */
@@ -189,15 +194,35 @@ export function sones(L) {
 }
 /** sones to phon: 1 is 40, twice as many 10 more */
 export const phon = n => n >= 1 ? 40 + 10 * Math.log2(n) : Math.max(0, 40 * Math.pow(n + .0005, .35));
-const HANN = n => { const w = new Float64Array(n); let s = 0; for (let i = 0; i < n; i++) { w[i] = .5 - .5 * Math.cos(PI2 * i / n); s += w[i] * w[i]; } return [w, s]; };
-/** x as an ear has it, frame by frame: { n: sones in each frame, S: the 24 bands in each }; small: out of a phone's loudspeaker */
-function hear(x, rate, small) {
-  const F = Math.ceil(x.length / rate / HOP) + 24, sizes = [[4096, 0, 13], [1024, 13, 28]], P = Array.from({ length: F }, () => new Float64Array(28));   // (the low thirds by a long look, the high ones by a short one)
-  for (const [n, a, b] of sizes) { const [w, ws] = HANN(n), df = rate / n; for (let f = 0; f < F; f++) { const at = Math.round((f + .5) * HOP * rate) - n / 2; let e = 0; const re = new Float64Array(n), im = new Float64Array(n); for (let i = 0; i < n; i++) { const v = x[at + i]; if (v) { re[i] = v * w[i]; e += v * v; } } if (e < 1e-12) continue; fft(re, im);
-    for (let k = a; k < b; k++) { const lo = THIRDS[k] / 1.122 / df, hi = THIRDS[k] * 1.122 / df; let s = 0; for (let i = Math.max(1, Math.floor(lo)); i <= Math.min(n / 2 - 1, Math.ceil(hi)); i++) { const u = Math.min(hi, i + .5) - Math.max(lo, i - .5); if (u > 0) s += u * (re[i] * re[i] + im[i] * im[i]); } P[f][k] = 2 * s / (n * ws) / .5; } } }
-  const cut = THIRDS.map(f => small ? -10 * Math.log10(1 + Math.pow(500 / f, 8)) : 0), out = { n: [], S: [] }, k1 = 1 - Math.exp(-HOP / .0035), k2 = 1 - Math.exp(-HOP / .07); let n1 = 0, n2 = 0;
-  for (const p of P) { const [N, S] = sones(Array.from(p, (v, k) => v > 1e-13 ? 10 * Math.log10(v) + FULL + cut[k] : -60)); n1 += (N - n1) * k1; n2 += (N - n2) * k2; out.n.push(.47 * n1 + .53 * n2); out.S.push(S); }
-  return out;
+const HANN = {}, hann = n => HANN[n] || (HANN[n] = Float64Array.from({ length: n }, (_, i) => .5 - .5 * Math.cos(PI2 * i / n)));
+/** the power in the 28 thirds of an octave in each frame of x (HOP seconds each): the low thirds by a long look every other frame, the high ones by a short one; two
+ *  frames to a transform (one its real half, one its other) */
+function bands(x, rate) {
+  const F = Math.ceil(x.length / rate / HOP) + 24, P = Array.from({ length: F }, () => new Float64Array(28));
+  for (const [n, from, to, hop] of [[4096, 0, 13, 2], [1024, 13, 28, 1]]) {
+    const w = hann(n), df = rate / n, norm = 4 / (n * n * .375), re = new Float64Array(n), im = new Float64Array(n), B = []; for (let k = from; k < to; k++) { const lo = THIRDS[k] / 1.122 / df, hi = THIRDS[k] * 1.122 / df, L = []; for (let i = Math.max(1, Math.floor(lo)); i <= Math.min(n / 2 - 1, Math.ceil(hi)); i++) { const u = Math.min(hi, i + .5) - Math.max(lo, i - .5); if (u > 0) L.push([i, u]); } B.push(L); }
+    const take = (d, f) => { const at = Math.round((f + .5) * HOP * rate) - n / 2, a = Math.max(0, -at), b = Math.min(n, x.length - at); let e = 0; d.fill(0); for (let i = a; i < b; i++) { const v = x[at + i]; if (v) { d[i] = v * w[i]; e += v * v; } } return e > 1e-12; };
+    for (let f = 0; f < F; f += 2 * hop) {
+      const one = take(re, f), two = take(im, f + hop); if (!one && !two) continue; fft(re, im);
+      B.forEach((L, j) => { let p = 0, q = 0; for (const [i, u] of L) { const c = re[i], d = im[i], g = re[n - i], h = im[n - i]; p += u * ((c + g) * (c + g) + (d - h) * (d - h)); q += u * ((d + h) * (d + h) + (g - c) * (g - c)); } for (let o = 0; o < hop; o++) { if (f + o < F) P[f + o][from + j] = p / 4 * norm; if (f + hop + o < F) P[f + hop + o][from + j] = q / 4 * norm; } });
+    }
+  }
+  return P;
+}
+/** a short sound's loudness as it builds and fades, from the sones of each frame: the most of it */
+function builds(N) { const k1 = 1 - Math.exp(-HOP / .0035), k2 = 1 - Math.exp(-HOP / .07), out = []; let a = 0, b = 0; for (const n of N) { a += (n - a) * k1; b += (n - b) * k2; out.push(.47 * a + .53 * b); } return out; }
+const PHONE = THIRDS.map(f => -10 * Math.log10(1 + Math.pow(500 / f, 8)));   // (what a phone's loudspeaker leaves of each third)
+/** the ear's picture of x: { n: sones as they build up, frame by frame, S: the 24 bands in each frame }; from its bands' power P; cut: dB taken off each third */
+function hear(P, cut) { const S = [], n = builds(P.map(p => { const [N, B] = sones(Array.from(p, (v, k) => v > 1e-13 ? 10 * Math.log10(v) + FULL + (cut ? cut[k] : 0) : -60)); S.push(B); return N; })); return { n, S }; }
+/** what is left of sound x over a bed that goes on (the music), in phon: both together less the bed alone, band by band, at `at` places of the bed (the middle one). Under some 35 the
+ *  music has it (tools/ed-sounds.mjs says how the game's own come out) */
+export function over(x, bed, rate = 48000, at = 11) {
+  if (!bed.P) bed.P = hear(bands(bed.x, rate)).S; let end = x.length; while (end > 1 && Math.abs(x[end - 1]) < 1e-5) end--; const pre = 20, len = Math.min(end, Math.round(1.1 * rate)), got = [], room = bed.P.length - 60 - Math.ceil(len / rate / HOP) - pre * 2;
+  for (let q = 0; q < at; q++) {
+    const f0 = 60 + Math.round(room * (q + .5) / at), a = Math.round(f0 * HOP * rate), lead = Math.round(pre * HOP * rate), mix = new Float32Array(len + lead * 2); for (let i = 0; i < mix.length; i++) mix[i] = bed.x[a - lead + i] + (i >= lead && i - lead < len ? x[i - lead] : 0);
+    const M = hear(bands(mix, rate)).S, N = []; for (let f = 12; f < M.length - 24 - 12; f++) { const B = bed.P[f0 - pre + f]; let d = 0; for (let k = 0; k < 24; k++) d += Math.max(0, M[f][k] - B[k]); N.push(f < pre - 4 ? 0 : d); } got.push(Math.max(...builds(N)));
+  }
+  got.sort((a, b) => a - b); return phon(got[at >> 1]);
 }
 /** a pitch in x from t, w seconds long, by how well it repeats itself: [Hz, how sure: 0 to 1] */
 export function pitchAt(x, rate, t, w = .05) {
@@ -209,13 +234,13 @@ export function pitchAt(x, rate, t, w = .05) {
 }
 /** what a sound is to an ear (the header says each number) */
 export function measure(x, rate = 48000) {
-  let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v)); const H = hear(x, rate), top = Math.max(...H.n), at = H.n.indexOf(top); if (!(top > 0)) return { phon: 0, small: 0, sharp: 0, len: 0, rise: 0, hz: 0, pitch: [0, 0], tone: 0, peak, ear: [] };
+  let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v)); const P = bands(x, rate), H = hear(P), top = Math.max(...H.n), at = H.n.indexOf(top); if (!(top > 0)) return { phon: 0, small: 0, sharp: 0, len: 0, rise: 0, hz: 0, pitch: [0, 0], tone: 0, peak, ear: [] };
   // how long: its level (10 ms at a time), not the ear's own afterglow
   const m = Math.round(rate * .01), lev = []; for (let i = 0; i + m <= x.length; i += m) { let s = 0; for (let j = 0; j < m; j++) s += x[i + j] * x[i + j]; lev.push(s / m); } const most = Math.max(...lev), floor = Math.max(most * Math.pow(10, -4.5), 2e-9); let end = lev.length; while (end > 1 && lev[end - 1] < floor) end--; const len = end * .01;
   let s1 = 0, s2 = 0; H.S.forEach((S, f) => { if (f * HOP > len + .02) return; for (let k = 0; k < 24; k++) { const z = k + .5; s1 += S[k]; s2 += S[k] * z * (z < 16 ? 1 : .066 * Math.exp(.171 * z)); } });
   const n = 1 << Math.ceil(Math.log2(Math.max(4096, len * rate))), re = new Float64Array(n), im = new Float64Array(n); for (let i = 0; i < Math.min(n, x.length); i++) re[i] = x[i]; fft(re, im); let e = 0, c = 0; for (let i = 1; i < n / 2; i++) { const f = i * rate / n; if (f < 30 || f > 16000) continue; const p = re[i] * re[i] + im[i] * im[i]; e += p; c += p * Math.log2(f); }
   const w = Math.min(.06, Math.max(.02, len * .4)), p1 = pitchAt(x, rate, Math.min(.012, len * .1), w), p2 = pitchAt(x, rate, len * .55, w), pm = pitchAt(x, rate, Math.max(0, at * HOP - .05), w);
-  return { phon: phon(top), small: phon(Math.max(...hear(x, rate, true).n)), sharp: .11 * s2 / s1, len, rise: at * HOP, hz: Math.pow(2, c / e), pitch: [p1[1] > .7 ? p1[0] : 0, p2[1] > .7 ? p2[0] : 0], tone: Math.max(p1[1], p2[1], pm[1]), peak, ear: H.S.slice(0, Math.min(H.S.length, Math.ceil(len / HOP) + 12)) };
+  return { phon: phon(top), small: phon(Math.max(...hear(P, PHONE).n)), sharp: .11 * s2 / s1, len, rise: at * HOP, hz: Math.pow(2, c / e), pitch: [p1[1] > .7 ? p1[0] : 0, p2[1] > .7 ? p2[0] : 0], tone: Math.max(p1[1], p2[1], pm[1]), peak, ear: H.S.slice(0, Math.min(H.S.length, Math.ceil(len / HOP) + 12)) };
 }
 /** how far apart two sounds are, 0 the same to 1 (the header) */
 export function apart(a, b) {
