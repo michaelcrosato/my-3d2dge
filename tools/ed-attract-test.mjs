@@ -7,7 +7,7 @@
 //      third to fifth seconds are (no drop-in from the dark above the depth); two clips each from #depth-2 and #town;
 //      from inside another clip (5 s into clip i, play(i + 1)) clip i resolves 'replaced' at once and clip i + 1 starts
 //      as it does from the title (its fingerprint)
-//   3. a name that is no clip rejects; a play() asked for before the boot ends starts its clip once it has
+//   3. a name that is no clip rejects; a play() asked for as soon as the page is there, before its first frame, starts its clip
 //   4. idle: 9.5 s on the title starts nothing, 10.5 s starts the first clip and the next follows it; with CHARACTER
 //      open nothing after 15 s
 //   5. input ends it, each in a run of its own from the loop: an unbound key (KeyX), a bound one (KeyW), the mouse
@@ -89,17 +89,17 @@ const CLIPS = (() => { const out = []; for (const x of html.matchAll(/def\(['"]s
   const page = await openPage();
   const r = await page.evaluate(() => ({ clips: window.attract.clips.slice(), frozen: Object.isFrozen(window.attract.clips), reg: Object.keys(window.__ed.REG.scene).filter(id => window.__ed.REG.scene[id].clip) }));
   check(/window\.attract\b/.test(html) && r.clips.join() === r.reg.join() && r.clips.join() === CLIPS.join() && r.frozen && r.clips.length >= 12, 'the page names window.attract; its ' + r.clips.length + ' clips are the registry\'s, in order: ' + r.clips.join(', '));
-  // ---------- 3. an unknown name; a play() before the boot ends ----------
+  // ---------- 3. an unknown name; a play() before the first frame ----------
   await play(page, 'nowhere'); await tick(page, .1);
   const rj = await page.evaluate(() => window.__res);
   check(rj && /no clip "nowhere"/.test(rj.thrown || ''), 'play() of a name that is no clip rejects', JSON.stringify(rj));
   await close(page);
   const p2 = await openPage({ noboot: true });
-  const booting = await p2.evaluate(() => !window.__ed.game.sceneName);
+  const first = await p2.evaluate(() => window.__ed.game.time === 0);
   await play(p2, CLIPS[2]);
   await boot(p2); await tick(p2, .2);
   const s2 = await state(p2);
-  check(booting && s2.staged === CLIPS[2], 'a play() asked for during the boot starts its clip once the boot ends', JSON.stringify({ booting, s2 }));
+  check(first && s2.staged === CLIPS[2], 'a play() asked for before the first frame starts its clip', JSON.stringify({ first, s2 }));
   check(!p2.errors.length, 'no errors so far', p2.errors.slice(0, 3).join(' | '));
   await close(p2);
 }
