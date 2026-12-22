@@ -348,37 +348,38 @@ A part plays and tells these, and makes none of its own while one here says it. 
   - breath and small things: `breath_in breath_out heave growl whoosh bite fire ice_take ice_break page secret`.
 - **They are as loud as they should be with no `vol` at all:** the great ones just under an explosion, bodies and blades with the game's blows, small ones by a clock's tick. A `vol` is for less.
 - **From a place:** `sfxAt(name, at, { vol, pitch, vary, far, side })` for any sound, its own or another's: whole within 80 of the nearest hero, gone past 280 (`far: 3`: three times that; `side: true`: from the side of the picture it is on).
-  - `sfxBody(u, { hard, into })` is a unit coming down: the floor chooses the sound, its weight the pitch. `into: 'wall' | 'body'` in place of the floor.
+  - `sfxBody(u, { hard, into })` is a unit coming down: the floor chooses the sound, its weight the pitch. `into`, a crash's own word (`'wall'`, `'foe'`, `'thing'`), stands in place of the floor.
   - `sfxRun(o, name, went, every, k)` is what turns or rolls, a step at a time (a crank, a wheel on a rail, stone over stone), quicker, higher and louder with `k`; it answers true each time it sounds.
 - **A new sound** is measured before it is kept: `node tools/ed-sounds.mjs hnd_new --with thud,clang --pairs 8 --out sheet.png` says how loud, how sharp and how like another it is, and draws what an ear gets of it. Its `--check` holds the set.
-- **The events** go through `handsEvent(name, e)`. It fills in `h`, the hero it is about (`who` or `by`, null where neither is one), and `x, y`, where; what does not fit this table it tells all the same, and says so in the console, which fails the suites.
-  A field with `?` may be left out. `who` is always the one it happens to, `by` who or what did it, `k` from 0 to 1.
+- **The events** go through `handsEvent(name, e)`. `m` is the foe it happens to, or `h` the hero, or `thing`; `by` who or what did it; `k` from 0 to 1. A field with `?` may be left out.
+  It fills in `h`, the hero it is about where it was his doing (`by`, or whose `by` is; null where there is none), and `x, y`, where: so where `m` or `thing` is given it happened to that, and where neither is, to `h` himself.
+  What does not fit this table it tells all the same, and says so in the console, which fails the suites.
 
-  | Event | Carries | Told by whoever runs it, when |
-  |---|---|---|
-  | `seized` | `who`, `by`, `how` (hug pin bound foot back jaws gulp hands) | a hold is taken: a foe, a net or a snare has a hero; a hero has a foe (hands) |
-  | `freed` | `who`, `by`, `how` (force friend let lost) | it is over: he broke it, a friend's blow did, it let him go, or who held him no longer can |
-  | `hurled` | `who`, `by`, `how` (throw heave boot bat shove) | a body or a thing leaves his hands, or his boot |
-  | `crashed` | `who`, `into` (wall floor body thing water), `k`, `other?`, `by?` | what flies, falls or charges meets something, `k` hard: a thrown foe, a gate on its sill, a boss and a wall |
-  | `landed` | `who`, `k` | on his feet again out of the air: a leap, a line, a back |
-  | `felled` | `who`, `lie` (back face left right), `by?` | a blow lays it flat, alive |
-  | `risen` | `who`, `how` (up roll swing hand earth) | it stands again; earth: the dead come up out of the floor |
-  | `parried` | `who`, `by`, `what` (blow bolt) | `by`'s blow is met in time by `who` |
-  | `guardBroken` | `who`, `by?` | its guard is down, its arms wide |
-  | `opened` | `what` (chest coffer coffin door gate cell wall), `how` (hand split blast key lever windlass plate deed self), `by?`, `thing?` | it stands open; deed: by what the depth is about |
-  | `broke` | `what` (barrel crate pot bottle table door shield pillar bridge wall cart rope net web egg vein crystal), `of` (wood clay glass stone iron bone ice rope silk), `by?`, `thing?` | once, as it gives |
-  | `pulled` | `h`, `what` (lever chain rope thread root banner blade), `done`, `thing?` | a pull of his ends; `done`: it came, or went over |
-  | `turned` | `h?`, `what` (crank windlass wheel gear valve), `k`, `thing?` | a tooth further, `k` wound; with no `h` it runs back |
-  | `rang` | `h`, `what` (bell gong), `n`, `thing?` | he rang it; `n` heard (`makeNoise`) |
-  | `mounted` | `h`, `on` | he is up on a foe, a boss, a cart |
-  | `bucked` | `h`, `on`, `k`, `left?` | it lurches, `k` strong; `left` of his grip |
-  | `thrownOff` | `h`, `on` | it threw him |
-  | `leaptOff` | `h`, `on` | he left by himself |
-  | `toppled` | `who`, `by?` | a boss is brought down, alive |
-  | `knelt` | `h`, `what` (altar shrine grave friend), `id?`, `thing?` | he has knelt as long as it asks; `id`: the boon he took |
-  | `rested` | `h`, `what` (fire seat bed), `k?`, `thing?` | he gets up from it, `k` of his life mended |
-  | `read` | `h`, `what` (tome page sign map), `id?`, `thing?` | to its end; `id`: the art it taught |
-  | `found` | `h`, `what` (chest mimic passage room cache captive tome), `thing?` | he notices what was hidden, once for each |
+  | Event | Happens to | Carries | Told by whoever runs it, when |
+  |---|---|---|---|
+  | `seized` | `m` or `h` | `by`, `how?` (hug pin bound foot back jaws gulp) | a hold is taken: by a hero or another foe of a foe; by a foe, a net or a snare of a hero (`how`) |
+  | `freed` | `m` or `h` | `by`, `why` (let go, lost, force, friend) | it is over: let go, who held is in no state to, he broke it, a friend's blow did |
+  | `hurled` | `m`, `h` or `thing` | `by?`, `how?` (heave boot bat shove), `ang?`, `speed?` | it leaves `by`'s hands, or his boot |
+  | `crashed` | `m`, `h` or `thing` | `into` (wall foe hero thing floor water), `who?`, `by?`, `k?`, `ang?`, `speed?` | what flies, falls or charges meets something (`who`), `k` hard (else by its `speed`): a thrown foe, a gate on its sill, a boss and a wall |
+  | `landed` | `m` or `h` | `k` | on his feet again out of the air: a leap, a line, a back |
+  | `felled` | `m` or `h` | `by?`, `lie?` (face left right) | a blow lays him flat, alive (`lie` left out: on his back) |
+  | `risen` | `m` or `h` | `how?` (roll swing hand earth) | he stands again; earth: the dead come up out of the floor |
+  | `parried` | `m` or `h` | `by`, `what` (blow bolt) | he met `by`'s blow in time |
+  | `guardBroken` | `m` or `h` | `by?` | his guard is down, his arms wide |
+  | `opened` | | `what` (chest coffer coffin door gate cell wall), `how` (hand split blast key lever windlass plate deed self), `by?`, `thing?` | it stands open; deed: by what the depth is about |
+  | `broke` | | `what` (barrel crate pot bottle table door shield pillar bridge wall cart rope net web egg vein crystal), `of` (wood clay glass stone iron bone ice rope silk), `by?`, `thing?` | once, as it gives |
+  | `pulled` | `h` | `what` (lever chain rope thread root banner blade), `done`, `thing?` | a pull of his ends; `done`: it came, or went over |
+  | `turned` | | `what` (crank windlass wheel gear valve), `k`, `thing?` | a tooth further, `k` wound, by `h`; with no `h` it runs back |
+  | `rang` | `h` | `what` (bell gong), `n`, `thing?` | he rang it; `n` heard (`makeNoise`) |
+  | `mounted` | `h` | `on` | he is up on a foe, a boss, a cart |
+  | `bucked` | `h` | `on`, `k`, `left?` | it lurches, `k` strong; `left` of his grip |
+  | `thrownOff` | `h` | `on` | it threw him |
+  | `leaptOff` | `h` | `on` | he left by himself |
+  | `toppled` | `m` | `by?` | a boss is brought down, alive |
+  | `knelt` | `h` | `what` (altar shrine grave friend), `id?`, `thing?` | he has knelt as long as it asks; `id`: the boon he took |
+  | `rested` | `h` | `what` (fire seat bed), `k?`, `thing?` | he gets up from it, `k` of his life mended |
+  | `read` | `h` | `what` (tome page sign map), `id?`, `thing?` | to its end; `id`: the art it taught |
+  | `found` | `h` | `what` (chest mimic passage room cache captive tome), `thing?` | he notices what was hidden, once for each |
 - **What is told already is not told twice.** A foe finished or taken from behind is `execute` (a finisher adds its id there, as `how`), a death `kill`, a boss's `bossDown`; a blow on a thing is `thingHit`, and `broke` is said once, when it gives.
   A Warden's own bell is `alarm`, an item taken `pickup`, a roll through a blow `perfectDodge`; a hero down in a party and raised is `heroFall` and `heroRaise`.
 - **A listener** that is about a hero reads `e.h` (or `eventHeroes(ev, e)`: a power), as for any event about one (Several heroes).
@@ -1303,7 +1304,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
     Settings on a touch screen (the template's CSS, `pointer: coarse`, below a TV's size): every target 44 CSS px, the pages, the choices, the sliders and their resets, the guide's questions,
     and a switch's whole row (its head is a label); on a phone on its side the search box stands in the title's row and the page's own title goes, so a page keeps the window's height.
   - *A DualSense* (the dualsense module, `97-rumble.js`; each only where the player allowed it in 52in1):
-    the light bar shows his life, L2 clicks while a potion is left, R2 pushes back while its skill waits, gyro aim, the speaker plays a potion and a pickup.
+    the light bar shows his life, L2 clicks while a potion is left, R2 pushes back while its skill waits, gyro aim, the speaker plays a potion, a pickup and the small sounds of his hands.
 - **Pause menu** (Esc): Resume, Inventory, Skills, Passives, Settings, Tools, Full screen, Town portal (in a depth), Save and quit.
   Another player's, on his own key: Resume, his Inventory, Skills and Passives, Town portal, Leave the party.
 - **Together** (from PLAY TOGETHER to the title): Options on a pad joins at any time; each player has his own keys (two at one keyboard a half each: `docs/CONTROLS.md`), panels and save.

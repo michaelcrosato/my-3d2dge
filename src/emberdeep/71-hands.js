@@ -15,13 +15,15 @@
  *              where nobody hears it. A small one of his own hands (at is the hero himself: a grip, a page, a lock) comes
  *              from player 1's controller where he has its speaker on, as a pick-up does
  *   sfxBody(u, { hard, into })   unit u's body comes down where it is: the floor under it says which, its weight how deep,
- *              hard (0 to 1, .6) how loud; into: 'wall' or 'body' in place of the floor. A skeleton rattles
+ *              hard (0 to 1, .6) how loud; into, in a crash's own words, in place of the floor: 'wall', 'foe' or 'hero',
+ *              'thing' (wood), 'water'. A skeleton rattles
  *   sfxRun(o, name, went, every, k, at)   what turns or rolls: call it each step with how far it went (units of rail, turns
  *              of a crank, seconds of a grind); each time another `every` is behind it the sound comes, higher and louder
  *              with k (how fast it goes, 0 to 1), and it answers true: the moment to tell 'turned'
- *   handsEvent(name, e)   tells BUS one of HND_EVENTS, its hero (h) and its place (x, y) filled in where they can be known.
- *              What does not fit the table is told all the same and named once in the console, which fails the suites:
- *              handsFault(name, e) is that check by itself, '' where all is well
+ *   handsEvent(name, e)   tells BUS one of HND_EVENTS: m the foe it happens to, or h the hero, by who did it. The hero it is
+ *              about (h, where it was his doing) and its place (x, y) are filled in. What does not fit the table is told all
+ *              the same and named once in the console, which fails the suites: handsFault(name, e) is that check by itself,
+ *              '' where all is well
  * What a pad feels of them is 97-rumble.js. No draw calls any of this. Private names start with HND_. No words.
  * ============================================================================= */
 // a body: comes down (sfxBody chooses by the floor), into a wall, into another; and what goes with it
@@ -104,9 +106,11 @@ function hndGround(x, y) {
   const L0 = ED.L, tag = L0 && L0.map && L0.map.floorAt ? L0.map.floorAt(x, y) : null, th = L0 && L0.theme && L0.theme.id;
   return tag === 'bridge' ? (HND_PLANKS.has(th) ? 'wood' : 'stone') : HND_FLOORS[tag] || (!tag && th === 'fungal' ? 'soft' : 'stone');
 }
+/** what a body goes into, in the words of 'crashed' (the floor asks hndGround) */
+const HND_INTO = { wall: 'wall', foe: 'body', hero: 'body', thing: 'wood', water: 'water' };
 /** unit u's body comes down, or into something (the header). The name of the sound */
 function sfxBody(u, o = {}) {
-  const hard = o.hard === undefined ? .6 : clamp(o.hard, 0, 1), name = 'hnd_body_' + (o.into === 'wall' || o.into === 'body' ? o.into : hndGround(u.x, u.y));
+  const hard = o.hard === undefined ? .6 : clamp(o.hard, 0, 1), name = 'hnd_body_' + (HND_INTO[o.into] || hndGround(u.x, u.y));
   const m = (u.mass || (isHero(u) && characterOf(u).mass) || 1) * (u.scale || 1) * (u.scale || 1), q = { vol: .5 + .5 * hard, pitch: clamp(Math.pow(m, -.2), .55, 1.25), far: o.far };
   sfxAt(name, u, q); if (u.rig && u.rig.o && u.rig.o.skeleton) sfxAt('hnd_bones', u, Object.assign({}, q, { vol: q.vol * .7 }));
   return name;
@@ -118,55 +122,58 @@ function sfxRun(o, name, went, every, k = .5, at = o) {
 }
 
 /* ---------- the events ---------- */
-/** what a field holds: a hero, a unit (a hero or a foe), any (whatever has a place: a unit, a thing), k (how much, 0 to 1), n (how many), yes (true or false), id (a name) */
+/** what a field holds: a foe, a hero, a unit (either), any (whatever has a place: a unit, a thing), k (how much, 0 to 1), n (a number), yes (true or false), id (a name) */
 const HND_KINDS = {
-  hero: v => v.team === 'hero', unit: v => v.team === 'hero' || v.team === 'foe', any: v => Number.isFinite(v.x) && Number.isFinite(v.y),
-  k: v => typeof v === 'number' && v >= 0 && v <= 1, n: v => Number.isInteger(v) && v >= 0, yes: v => typeof v === 'boolean', id: v => typeof v === 'string' && !!v
+  foe: v => v.team === 'foe', hero: v => v.team === 'hero', unit: v => v.team === 'hero' || v.team === 'foe', any: v => Number.isFinite(v.x) && Number.isFinite(v.y),
+  k: v => typeof v === 'number' && v >= 0 && v <= 1, n: v => Number.isFinite(v), yes: v => typeof v === 'boolean', id: v => typeof v === 'string' && !!v
 };
-/** every event of hands and what it carries: a kind, or the words to choose from; a field with ? may be left out. The same in all: who, the
- *  one it happens to; by, who or what did it; what, the kind of thing; how, the way; thing, the thing itself; on, what he rides; and h, the
- *  hero it is about (who or by, else null), x, y, where: filled in. A new word goes into its list, and into DESIGN.md's table */
+/** every event of hands: whom it happens to (m a foe, h a hero, thing a thing: one of those named here has to be there), and what else it
+ *  carries, a kind or the words to choose from; a field with ? may be left out. The same in all: by, who or what did it; what, the kind of
+ *  thing; how, the way; k, how hard or how far; on, what he rides. handsEvent fills in the rest: h, the hero it is about where it was his
+ *  doing (by, or whose by is: null where there is none), and x, y, where. So where an m or a thing is given it happened to that, and where
+ *  neither is, to h himself. A new word goes into its list here and in DESIGN.md's table */
 const HND_EVENTS = {
-  seized: { who: 'unit', by: 'any', how: ['hug', 'pin', 'bound', 'foot', 'back', 'jaws', 'gulp', 'hands'] },   // somebody has taken hold of who (hands: a hero of a foe)
-  freed: { who: 'unit', by: 'any', how: ['force', 'friend', 'let', 'lost'] },   // and holds him no more: he broke it, a friend's blow did, it let him go, or it is in no state to hold
-  hurled: { who: 'any', by: 'unit', how: ['throw', 'heave', 'boot', 'bat', 'shove'] },   // a body or a thing leaves by's hands (or his boot)
-  crashed: { who: 'any', into: ['wall', 'floor', 'body', 'thing', 'water'], k: 'k', 'other?': 'any', 'by?': 'any' },   // what flies, falls or charges meets something, k hard (other: the body or the thing it met; by: who sent it)
-  landed: { who: 'unit', k: 'k' },   // on his feet again out of the air: a leap, a line, a back
-  felled: { who: 'unit', lie: ['back', 'face', 'left', 'right'], 'by?': 'any' },   // laid flat, alive
-  risen: { who: 'unit', how: ['up', 'roll', 'swing', 'hand', 'earth'] },   // on his feet: got up, rolled aside, up swinging, by a friend's hand, or out of the floor
-  parried: { who: 'unit', by: 'any', what: ['blow', 'bolt'] },   // by's blow, met by who in time
-  guardBroken: { who: 'unit', 'by?': 'any' },   // who's guard is down, his arms wide
-  opened: { what: ['chest', 'coffer', 'coffin', 'door', 'gate', 'cell', 'wall'], how: ['hand', 'split', 'blast', 'key', 'lever', 'windlass', 'plate', 'deed', 'self'], 'by?': 'unit', 'thing?': 'any' },   // (deed: by what the depth is about; self: at a touch)
-  broke: { what: ['barrel', 'crate', 'pot', 'bottle', 'table', 'door', 'shield', 'pillar', 'bridge', 'wall', 'cart', 'rope', 'net', 'web', 'egg', 'vein', 'crystal'], of: ['wood', 'clay', 'glass', 'stone', 'iron', 'bone', 'ice', 'rope', 'silk'], 'by?': 'any', 'thing?': 'any' },   // once, as it gives
-  pulled: { h: 'hero', what: ['lever', 'chain', 'rope', 'thread', 'root', 'banner', 'blade'], done: 'yes', 'thing?': 'any' },   // a pull of his (done: it came, or went over; else it only gave a little)
-  turned: { 'h?': 'hero', what: ['crank', 'windlass', 'wheel', 'gear', 'valve'], k: 'k', 'thing?': 'any' },   // a tooth further, k wound; no h: it runs back
-  rang: { h: 'hero', what: ['bell', 'gong'], n: 'n', 'thing?': 'any' },   // by hand: n heard it (makeNoise)
-  mounted: { h: 'hero', on: 'any' },   // he is up on it: a foe, a boss, a cart
-  bucked: { h: 'hero', on: 'any', k: 'k', 'left?': 'k' },   // a lurch, k strong; left: what is left of his grip
-  thrownOff: { h: 'hero', on: 'any' },   // its doing
-  leaptOff: { h: 'hero', on: 'any' },   // his own
-  toppled: { who: 'unit', 'by?': 'any' },   // a boss brought down, alive: its balance is gone
-  knelt: { h: 'hero', what: ['altar', 'shrine', 'grave', 'friend'], 'id?': 'id', 'thing?': 'any' },   // he has knelt as long as it asks (id: the boon he took)
-  rested: { h: 'hero', what: ['fire', 'seat', 'bed'], 'k?': 'k', 'thing?': 'any' },   // he gets up from it, k of his life mended
-  read: { h: 'hero', what: ['tome', 'page', 'sign', 'map'], 'id?': 'id', 'thing?': 'any' },   // to its end (id: the art it taught)
-  found: { h: 'hero', what: ['chest', 'mimic', 'passage', 'room', 'cache', 'captive', 'tome'], 'thing?': 'any' }   // he has noticed what was hidden: once for each
+  seized: [['m', 'h'], { by: 'any', 'how?': ['hug', 'pin', 'bound', 'foot', 'back', 'jaws', 'gulp'] }],   // taken hold of: a foe by a hero or by another; a hero by a foe, a net, a snare (how)
+  freed: [['m', 'h'], { by: 'any', why: ['let go' /* not words */, 'lost', 'force', 'friend'] }],   // held no more (by: who held): let go, his holder in no state to, broken by himself, by a friend's blow
+  hurled: [['m', 'h', 'thing'], { 'by?': 'unit', 'how?': ['heave', 'boot', 'bat', 'shove'], 'ang?': 'n', 'speed?': 'n' }],   // it leaves by's hands, or his boot
+  crashed: [['m', 'h', 'thing'], { into: ['wall', 'foe', 'hero', 'thing', 'floor', 'water'], 'who?': 'any', 'by?': 'any', 'k?': 'k', 'ang?': 'n', 'speed?': 'n' }],   // what flies, falls or charges meets something (who: the foe, the hero or the thing; by: who sent it; k: how hard, else worked out from its speed)
+  landed: [['m', 'h'], { k: 'k' }],   // on his feet again out of the air: a leap, a line, a back
+  felled: [['m', 'h'], { 'by?': 'any', 'lie?': ['face', 'left', 'right'] }],   // laid flat, alive (lie as the figure's own word: left out, on his back)
+  risen: [['m', 'h'], { 'how?': ['roll', 'swing', 'hand', 'earth'] }],   // on his feet: got up, or rolled aside, up swinging, by a friend's hand, or out of the floor
+  parried: [['m', 'h'], { by: 'any', what: ['blow', 'bolt'] }],   // he met by's blow in time
+  guardBroken: [['m', 'h'], { 'by?': 'any' }],   // his guard is down, his arms wide
+  opened: [[], { what: ['chest', 'coffer', 'coffin', 'door', 'gate', 'cell', 'wall'], how: ['hand', 'split', 'blast', 'key', 'lever', 'windlass', 'plate', 'deed', 'self'], 'by?': 'unit', 'thing?': 'any' }],   // it stands open (deed: by what the depth is about; self: at a touch)
+  broke: [[], { what: ['barrel', 'crate', 'pot', 'bottle', 'table', 'door', 'shield', 'pillar', 'bridge', 'wall', 'cart', 'rope', 'net', 'web', 'egg', 'vein', 'crystal'], of: ['wood', 'clay', 'glass', 'stone', 'iron', 'bone', 'ice', 'rope', 'silk'], 'by?': 'any', 'thing?': 'any' }],   // once, as it gives
+  pulled: [['h'], { what: ['lever', 'chain', 'rope', 'thread', 'root', 'banner', 'blade'], done: 'yes', 'thing?': 'any' }],   // a pull of his (done: it came, or went over; else it only gave a little)
+  turned: [[], { what: ['crank', 'windlass', 'wheel', 'gear', 'valve'], k: 'k', 'thing?': 'any' }],   // a tooth further, k wound, by h; no h: it runs back
+  rang: [['h'], { what: ['bell', 'gong'], n: 'n', 'thing?': 'any' }],   // by hand: n heard it (makeNoise)
+  mounted: [['h'], { on: 'any' }],   // he is up on it: a foe, a boss, a cart
+  bucked: [['h'], { on: 'any', k: 'k', 'left?': 'k' }],   // a lurch, k strong; left: what is left of his grip
+  thrownOff: [['h'], { on: 'any' }],   // its doing
+  leaptOff: [['h'], { on: 'any' }],   // his own
+  toppled: [['m'], { 'by?': 'any' }],   // a boss brought down, alive: its balance is gone
+  knelt: [['h'], { what: ['altar', 'shrine', 'grave', 'friend'], 'id?': 'id', 'thing?': 'any' }],   // he has knelt as long as it asks (id: the boon he took)
+  rested: [['h'], { what: ['fire', 'seat', 'bed'], 'k?': 'k', 'thing?': 'any' }],   // he gets up from it, k of his life mended
+  read: [['h'], { what: ['tome', 'page', 'sign', 'map'], 'id?': 'id', 'thing?': 'any' }],   // to its end (id: the art it taught)
+  found: [['h'], { what: ['chest', 'mimic', 'passage', 'room', 'cache', 'captive', 'tome'], 'thing?': 'any' }]   // he has noticed what was hidden: once for each
 };
 /** who or what says where an event is, or undefined */
-const HND_where = e => [e.who, e.thing, e.on, e.h, e.by].find(q => q && Number.isFinite(q.x) && Number.isFinite(q.y));
+const HND_where = e => [e.m, e.thing, e.on, e.h, e.by].find(q => q && Number.isFinite(q.x) && Number.isFinite(q.y));
 /** what is wrong with event e of that name, a sentence for its maker, or '' */
 function handsFault(name, e = {}) {   // (not words: the developer's, in the console)
-  const S = HND_EVENTS[name]; if (!S) return `no event of hands is called ${name}: ${Object.keys(HND_EVENTS).join(' ')}`;   // (not words)
-  for (const q in S) {
-    const k = q.replace('?', ''), T = S[q], v = e[k]; if (v === undefined || v === null) { if (k === q) return `${name} wants ${k}`; continue; }   // (not words)
-    if (Array.isArray(T) ? !T.includes(v) : !HND_KINDS[T](v)) return `${name}: ${k} is ${typeof v === 'object' ? 'something else' : v}, not ${Array.isArray(T) ? 'one of ' + T.join(' ') : T}`;   // (not words)
+  if (!HND_EVENTS[name]) return `no event of hands is called ${name}: ${Object.keys(HND_EVENTS).join(' ')}`;   // (not words)
+  const [is, S] = HND_EVENTS[name], T = Object.assign({ 'm?': 'foe', 'h?': 'hero', 'x?': 'n', 'y?': 'n' }, is.includes('thing') ? { 'thing?': 'any' } : null, S);
+  if (is.length && (!is.some(k => e[k]) || (e.h && e.h === e.by && !e.m && !e.thing))) return `${name} wants ${is.join(' or ')}, whom it happens to`;   // (not words; h filled in from by is whose doing it was)
+  for (const q in T) {
+    const k = q.replace('?', ''), t = T[q], v = e[k]; if (v === undefined || v === null) { if (k === q) return `${name} wants ${k}`; continue; }   // (not words)
+    if (Array.isArray(t) ? !t.includes(v) : !HND_KINDS[t](v)) return `${name}: ${k} is ${typeof v === 'object' ? 'something else' : v}, not ${Array.isArray(t) ? 'one of ' + t.join(', ') : t}`;   // (not words)
   }
-  for (const k in e) if (!(k in S) && !(k + '?' in S) && k !== 'h' && k !== 'x' && k !== 'y') return `${name} carries no ${k}, but ${Object.keys(S).join(' ')}`;   // (not words)
-  if (e.h && !HND_KINDS.hero(e.h)) return `${name}: h is something else, not hero`;   // (not words)
-  return HND_where(e) || (Number.isFinite(e.x) && Number.isFinite(e.y)) ? '' : `${name} wants its place: x and y, or the thing`;   // (not words)
+  for (const k in e) if (!(k in T) && !(k + '?' in T)) return `${name} carries no ${k}, but ${[...is, ...Object.keys(S)].join(' ')}`;   // (not words)
+  return HND_where(e) || (e.x !== undefined && e.y !== undefined) ? '' : `${name} wants its place: x and y, or the thing`;   // (not words)
 }
 /** tell BUS an event of hands (the header); e, filled in */
 function handsEvent(name, e = {}) {
-  if (e.h === undefined) e.h = heroOf(e.who) || heroOf(e.by);
+  if (e.h === undefined) e.h = heroOf(e.by); if (name === 'crashed' && e.k === undefined) e.k = e.speed === undefined ? .5 : clamp(e.speed / 260, .2, 1);   // (260: about as fast as a body is flung)
   const at = HND_where(e); if (e.x === undefined && at) { e.x = at.x; e.y = at.y; }
   const bad = handsFault(name, e); if (bad) E.warn('hands:' + bad, 'EMBERDEEP: handsEvent: ' + bad + ' (71-hands.js, HND_EVENTS)');
   return BUS.emit(name, e);

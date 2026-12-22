@@ -3,7 +3,7 @@
 //   1. sfxAt: whole beside him, less with the way, nothing past 280, { far } times that; in a party by whoever is nearest;
 //      in a shared world by this copy's own hero; a pitch never quite the same but for the ones in tune; { side } from the
 //      side of the picture it is on; a small one of player 1's own hands to his controller, nobody else's; in the playground whole
-//   2. sfxBody: the floor chooses (stone, planks, soft, water), a wall and a body in its place; the heavier the deeper, the
+//   2. sfxBody: the floor chooses (stone, planks, soft, water), or what a crash says it went into; the heavier the deeper, the
 //      harder the louder; a skeleton rattles
 //   3. sfxRun: once each `every` of the way whatever the steps, forward or back; quicker, higher and louder with speed
 // Usage: node tools/build.mjs, then node tools/hands/heard.mjs [--file <a built page>]   (no browser; exit code 1 on a failure)
@@ -33,7 +33,7 @@ console.log('2. a body');
 const L = ED.L, i = Math.floor(h.y / 16) * L.w + Math.floor(h.x / 16), was = L.map.floorTags[i], theme = L.theme, body = (o, u = {}) => heard(() => H.body(Object.assign({ x: h.x, y: h.y, team: 'foe', mass: 1 }, u), o)), on = (tag, id) => { L.map.floorTags[i] = tag; L.theme = id ? { id } : theme; const n = body()[0][0].slice(9); L.map.floorTags[i] = was; L.theme = theme; return n; };
 const F = { bare: on(null, 'crypt'), ice: on('ice', 'frost'), water: on('water', 'aqueduct'), snow: on('snow', 'frost'), web: on('web', 'cavern'), planks: on('bridge', 'ruins'), arch: on('bridge', 'sky'), moss: on(null, 'fungal') };
 ok(JSON.stringify(Object.values(F)) === '["stone","stone","water","soft","soft","wood","stone","soft"]', 'the floor chooses: stone, ice, water, snow, silk, a bridge of planks, one of stone, the warrens', F);
-ok(body({ into: 'wall' })[0][0] === 'hnd_body_wall' && body({ into: 'body' })[0][0] === 'hnd_body_body', 'a wall, or another body, in its place');
+ok(['wall', 'foe', 'hero', 'thing', 'water', 'floor'].map(into => body({ into })[0][0].slice(9)).join() === 'wall,body,body,wood,water,stone', 'in its place what a crash says it went into', ['wall', 'foe', 'hero', 'thing', 'water', 'floor'].map(into => body({ into })[0][0]));
 const p = (m, s) => body({}, { mass: m, scale: s })[0][1].pitch; ok(p(1) === 1 && p(3) < .85 && p(99) >= .55 && p(.35) > 1.15 && p(1, 1.6) < .9, 'the heavier the deeper, the smaller the higher', [p(.35), p(1), p(3), p(99), p(1, 1.6)]);
 ok(body({ hard: 1 })[0][1].vol === 1 && body({ hard: 0 })[0][1].vol === .5 && body({ hard: 9 })[0][1].vol === 1, 'the harder the louder'); ok(body({}, { rig: { o: { skeleton: true } } }).map(k => k[0]).pop() === 'hnd_bones', 'a skeleton rattles');
 

@@ -21,10 +21,11 @@ const page = open(resolve(root, at >= 0 ? process.argv[at + 1] : 'examples/ember
 const names = Object.keys(H.EVENTS), said = () => page.logs.filter(l => /handsEvent/.test(l[1])).length;
 
 console.log('1. the table');
-const doc = readFileSync(join(root, 'src/emberdeep/DESIGN.md'), 'utf8'), part = doc.slice(doc.indexOf('### Hands: sounds and events'), doc.indexOf('## Core features added after')), rows = [...part.matchAll(/^ *\| `(\w+)` \| (.*?) \| (.*) \|$/gm)].map(m => [m[1], m[2], m[3]]);
+const doc = readFileSync(join(root, 'src/emberdeep/DESIGN.md'), 'utf8'), part = doc.slice(doc.indexOf('### Hands: sounds and events'), doc.indexOf('## Core features added after')), rows = [...part.matchAll(/^ *\| `(\w+)` \| (.*?) ?\| (.*?) \| (.*) \|$/gm)].map(m => [m[1], m[2], m[3]]);
 ok(rows.map(r => r[0]).join() === names.join(), `the ${names.length} events of DESIGN.md's table are the code's, in one order`, [names.filter(n => !rows.some(r => r[0] === n)), rows.map(r => r[0]).filter(n => !names.includes(n))]);
-const shape = S => Object.entries(S).map(([k, T]) => Array.isArray(T) ? `${k}(${T.join(' ')})` : k).sort().join(', '), told = r => [...r.matchAll(/`(\w+\??)`(?: \(([^)]*)\))?/g)].map(m => m[2] ? `${m[1]}(${m[2]})` : m[1]).sort().join(', '), apart = rows.filter(([n, f]) => H.EVENTS[n] && told(f) !== shape(H.EVENTS[n]));
-ok(!apart.length, 'each with the same fields and the same words', apart.map(([n, f]) => `${n}: DESIGN.md has ${told(f)}, the code ${shape(H.EVENTS[n])}`).join('; '));
+const shape = S => Object.entries(S).map(([k, T]) => Array.isArray(T) ? `${k}(${T.join(' ')})` : k).sort().join('; '), told = r => [...r.matchAll(/`(\w+\??)`(?: \(([^)]*)\))?/g)].map(m => m[2] ? `${m[1]}(${m[2].replace(/,/g, '')})` : m[1]).sort().join('; ');
+const off = rows.filter(([n, to, f]) => H.EVENTS[n] && (told(f) !== shape(H.EVENTS[n][1]) || [...to.matchAll(/`(\w+)`/g)].map(m => m[1]).join() !== H.EVENTS[n][0].join()));
+ok(!off.length, 'each happens to the same, with the same fields and the same words', off.map(([n, to, f]) => `${n}: DESIGN.md has ${to}: ${told(f)}, the code ${H.EVENTS[n][0]}: ${shape(H.EVENTS[n][1])}`).join(' | '));
 
 console.log('2. the source');
 const dir = join(root, 'src/emberdeep'), wrong = [], OLD = ['execute', 'alarm', 'thingHit', 'kill', 'bossDown', 'pickup', 'perfectDodge', 'heroFall', 'heroRaise']; let calls = 0, plays = 0;
@@ -37,19 +38,24 @@ ok(!wrong.length, `every event told and every sound played is one there is (${ca
 
 console.log('3. told');
 ED.foes.length = 0; const h = ED.hero, foe = { team: 'foe', x: 40, y: 50, alive: true }, thing = { kind: 'gate', x: 7, y: 9 }, got = []; for (const n of names) X.BUS.on(n, e => got.push([n, e]));
-/** an event of that name with everything it wants and nothing it may leave out; all: everything */
-const make = (n, all) => { const e = {}; for (const [q, T] of Object.entries(H.EVENTS[n])) { if (q.endsWith('?') && !all) continue; const k = q.replace('?', ''); e[k] = Array.isArray(T) ? T[0] : { hero: h, unit: k === 'by' ? h : foe, any: k === 'by' ? h : thing, k: .5, n: 3, yes: true, id: 'guard' }[T]; } if (!e.who && !e.h && !e.thing) { e.x = 3; e.y = 4; } return e; };
-const faults = []; for (const n of names) for (const all of [false, true]) { got.length = 0; const e = make(n, all), back = H.event(n, e), bad = H.fault(n, e); if (bad || back !== e || got.length !== 1 || got[0][0] !== n || got[0][1] !== e || !Number.isFinite(e.x) || !Number.isFinite(e.y) || e.h === undefined) faults.push(`${n}${all ? ' (whole)' : ''}: ${bad || 'told ' + got.length + ' times, at ' + e.x + ',' + e.y}`); }
-ok(!faults.length && said() === 0, 'each reaches its listeners once, as it is, with its hero and its place, and the console is silent', faults.join('; '));
-const s = H.event('seized', { who: h, by: foe, how: 'hug' }), r = H.event('seized', { who: foe, by: h, how: 'hands' }), c = H.event('crashed', { who: foe, into: 'wall', k: 1 }), g = H.event('crashed', { who: thing, into: 'floor', k: 1, x: 1, y: 2 }), o = H.event('opened', { what: 'chest', how: 'hand', by: h, thing });
-ok(s.h === h && r.h === h && c.h === null && g.h === null && o.h === h, 'its hero: who, or by, or nobody'); ok(s.x === h.x && r.x === 40 && c.y === 50 && g.x === 1 && g.y === 2 && o.x === 7, 'where: who it happens to, the thing, or as it was said', [s.x, r.x, c.y, g.x, o.x]);
+/** an event of that name as it happens to `to`, with everything it wants and nothing it may leave out; all: everything */
+const make = (n, to, all) => {
+  const e = to === 'm' ? { m: foe } : to === 'h' ? { h } : to === 'thing' ? { thing } : {}, by = to === 'h' ? foe : h;
+  for (const [q, T] of Object.entries(H.EVENTS[n][1])) { if (q.endsWith('?') && !all) continue; const k = q.replace('?', ''); e[k] = Array.isArray(T) ? T[0] : { unit: by, any: k === 'by' ? by : thing, k: .5, n: 3, yes: true, id: 'guard' }[T]; }
+  if (!to && !e.thing) { e.x = 3; e.y = 4; } return e;
+};
+const faults = []; let made = 0; for (const n of names) for (const to of H.EVENTS[n][0].length ? H.EVENTS[n][0] : ['']) for (const all of [false, true]) { made++; got.length = 0; const e = make(n, to, all), back = H.event(n, e), bad = H.fault(n, e); if (bad || back !== e || got.length !== 1 || got[0][0] !== n || got[0][1] !== e || !Number.isFinite(e.x) || !Number.isFinite(e.y) || e.h === undefined) faults.push(`${n} to ${to}${all ? ', whole' : ''}: ${bad || 'told ' + got.length + ' times, at ' + e.x + ',' + e.y}`); }
+ok(!faults.length && said() === 0, `each, whoever it happens to, reaches its listeners once, as it is, with its hero and its place, and the console is silent (${made} made)`, faults.join('; ') + ' ' + JSON.stringify(page.logs.slice(-2)));
+const s = H.event('seized', { h, by: foe, how: 'hug' }), r = H.event('seized', { m: foe, by: h }), c = H.event('crashed', { m: foe, by: null, into: 'wall', who: null, ang: 1, speed: 130 }), g = H.event('crashed', { thing, into: 'floor', k: 1, x: 1, y: 2 }), o = H.event('opened', { what: 'chest', how: 'hand', by: h, thing });
+ok(s.h === h && r.h === h && r.m === foe && c.h === null && g.h === null && o.h === h, 'its hero: whom it happens to, or whose doing it was, or nobody'); ok(s.x === h.x && r.x === 40 && c.y === 50 && g.x === 1 && g.y === 2 && o.x === 7, 'where: whom it happens to, the thing, or as it was said', [s.x, r.x, c.y, g.x, o.x]);
+ok(c.k === .5 && H.event('crashed', { m: foe, into: 'floor', speed: 900 }).k === 1 && H.event('crashed', { m: foe, into: 'foe', who: foe }).k === .5 && g.k === 1, 'how hard a crash is: as it was said, else by its speed', c.k);
 
 console.log('4. what does not fit');
-const no = (n, e, re) => { const w = said(), before = got.length, f = H.fault(n, Object.assign({}, e)); H.event(n, e); return re.test(f) && said() === w + 1 && (got.length === before + 1 || !names.includes(n)); }, A = [
-  [no('seized', { who: h, by: foe }, /^seized wants how$/), 'a field left out'], [no('seized', { who: h, by: foe, how: 'grab' }, /how is grab, not one of hug pin/), 'a word that is none of its words'], [no('landed', { who: h, k: 4 }, /k is 4, not k/), 'a number out of its range'],
-  [no('opened', { what: 'chest', how: 'hand', chest: thing }, /carries no chest/), 'a field it has not'], [no('pulled', { h: foe, what: 'lever', done: true }, /^pulled: h is something else, not hero$/), 'a foe for a hero'], [no('felled', { who: foe, lie: 'back', h: foe }, /h is something else, not hero/), 'and where a hero is not asked for'], [no('opened', { what: 'chest', how: 'hand' }, /^opened wants its place/), 'nothing that says where'], [no('grabbed', { who: h }, /no event of hands is called grabbed/), 'a name that is no event']];
-for (const [c, what] of A) ok(c, what + ': named, and told all the same'); { const w = said(); H.event('landed', { who: h, k: 4 }); ok(said() === w, 'once each, not at every step'); }
+const no = (n, e, re) => { const w = said(), before = got.length; H.event(n, e); return re.test(H.fault(n, e)) && said() === w + 1 && (got.length === before + 1 || !names.includes(n)); }, A = [
+  [no('landed', { h }, /^landed wants k$/), 'a field left out'], [no('seized', { by: h }, /^seized wants m or h, whom it happens to$/), 'nobody it happens to, though somebody did it'], [no('seized', { h, by: foe, how: 'grab' }, /how is grab, not one of hug, pin/), 'a word that is none of its words'], [no('landed', { h, k: 4 }, /k is 4, not k/), 'a number out of its range'],
+  [no('opened', { what: 'chest', how: 'hand', chest: thing }, /carries no chest/), 'a field it has not'], [no('pulled', { h: foe, what: 'lever', done: true }, /^pulled: h is something else, not hero$/), 'a foe for a hero'], [no('felled', { m: h }, /m is something else, not foe/), 'and a hero for a foe'], [no('opened', { what: 'chest', how: 'hand' }, /^opened wants its place/), 'nothing that says where'], [no('grabbed', { h }, /no event of hands is called grabbed/), 'a name that is no event']];
+for (const [c, what] of A) ok(c, what + ': named, and told all the same'); { const w = said(); H.event('landed', { h, k: 4 }); ok(said() === w, 'once each, not at every step'); }
 
 console.log('5. whose');
-const q = X.party.add({ character: 'codex' }); H.event('mounted', { h: q, on: foe }); ok(got[got.length - 1][1].h === q && H.event('hurled', { who: foe, by: q, how: 'throw' }).h === q, 'a friend\'s hands are his own, not player 1\'s'); X.party.remove(1);
+const q = X.party.add({ character: 'codex' }); H.event('mounted', { h: q, on: foe }); ok(got[got.length - 1][1].h === q && H.event('hurled', { m: foe, by: q, ang: 0, speed: 240 }).h === q, 'a friend\'s hands are his own, not player 1\'s'); X.party.remove(1);
 ok(!X.game.errors.length && !page.errors.length, 'no error in the page', page.errors.slice(0, 2)); console.log(fails ? `told: FAILED (${fails})` : 'told: all passed'); process.exit(fails ? 1 : 0);

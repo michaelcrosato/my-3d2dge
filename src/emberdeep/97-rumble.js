@@ -28,18 +28,19 @@ BUS.on('heroDie', e => RMB_feel(heroKeys(e && e.h), .9, .45));
 /* ---------- what hands do (71-hands.js: HND_EVENTS) ---------- */
 /** the pad of hero h's own player here: null for no hero, a seat of a bot's and, online, anybody but this copy's own */
 const RMB_hand = h => h && isHero(h) && (!ED.net || h === netOwn()) ? heroKeys(h) : null;
-/** what an event of hands is to the hero it is about: e => [how strong, how long], or null */
-const RMB_HANDS = {
-  seized: e => e.who === e.h ? [.55, .16] : [.25, .07], freed: e => e.who === e.h ? [.3, .1] : null, hurled: e => e.by === e.h ? [.35, .09] : null,
-  landed: e => [.14 + .5 * e.k, .05 + .1 * e.k], crashed: e => e.who === e.h ? [.35 + .6 * e.k, .08 + .16 * e.k] : null, felled: e => e.who === e.h ? [.6, .18] : null,
-  parried: e => e.who === e.h ? [.6, .06] : null, guardBroken: e => e.who === e.h ? [.8, .2] : [.4, .1],
+/** what an event of hands is to the hero it is about (e.h): e => [how strong, how long], or null. With an m or a thing it happened to that, and was his doing; with
+ *  neither it happened to him */
+const RMB_his = e => !e.m && !e.thing, RMB_HANDS = {
+  seized: e => RMB_his(e) ? [.55, .16] : [.25, .07], freed: e => RMB_his(e) ? [.3, .1] : null, hurled: e => RMB_his(e) ? [.7, .2] : [.35, .09],
+  landed: e => RMB_his(e) ? [.14 + .5 * e.k, .05 + .1 * e.k] : null, crashed: e => RMB_his(e) ? [.35 + .6 * e.k, .08 + .16 * e.k] : null, felled: e => RMB_his(e) ? [.6, .18] : null,
+  parried: e => RMB_his(e) ? [.6, .06] : [.35, .08], guardBroken: e => RMB_his(e) ? [.8, .2] : [.4, .1],   // (a blade of his thrown back; a guard he broke)
   opened: e => e.how === 'split' ? [.4, .1] : [.16, .05], pulled: e => e.done ? [.45, .12] : [.25, .08], turned: e => [.1 + .16 * e.k, .03], rang: () => [.35, .35],
   mounted: () => [.3, .1], bucked: e => [.3 + .55 * e.k, .12], thrownOff: () => [.8, .25]
 };
 for (const ev of Object.keys(RMB_HANDS)) BUS.on(ev, e => { const K = RMB_hand(e.h), r = K && RMB_HANDS[ev](e); if (r) RMB_feel(K, r[0], r[1]); });
-/** what comes down heavily is felt by everyone near it, the nearer the more: a gate, a pillar, a thrown body, a boss off his feet */
-function RMB_near(e, k, s) { for (const h of ED.heroes) { const n = h === e.who ? 0 : hndNear(h, e); if (n > .15) RMB_feel(RMB_hand(h), k * n, s); } }
-BUS.on('crashed', e => { if (e.k >= .5) RMB_near(e, (e.who.team && !e.who.boss ? .35 : .75) * e.k, .1 + .2 * e.k); });   // (a body is less than a gate)
+/** what comes down heavily is felt by everyone near it, the nearer the more (he whom it happened to has felt it already): a gate, a pillar, a boss off his feet; a thrown body less */
+function RMB_near(e, k, s) { for (const h of ED.heroes) { const n = h === e.h && RMB_his(e) ? 0 : hndNear(h, e); if (n > .15) RMB_feel(RMB_hand(h), k * n, s); } }
+BUS.on('crashed', e => { if (e.k >= .5) RMB_near(e, (e.thing || (e.m && e.m.boss) ? .75 : .35) * e.k, .1 + .2 * e.k); });
 BUS.on('toppled', e => RMB_near(e, .9, .45));
 /** hero h holds on and his grip wears out: called each step with what is left of it, 1 to 0. From .6 down a pulse in his player's hands, the
  *  next one sooner and stronger, until they let go */
@@ -53,10 +54,10 @@ function rumbleGrip(h, left) {
  * title and in menus. Adaptive triggers: L2 (the potion, where it is bound) clicks like a stopper while a potion is
  * left and goes slack with none; R2 (the sixth slot) pushes back while its skill cools or Ember is short, and buzzes
  * while a held skill runs on it; both free in menus and in death. Gyro aim (off at first: Settings, Controls,
- * Controller) fine-tunes the right stick's aim (DS_aim) and pans the passive tree. The speaker plays a potion and a
- * pickup from the controller (padSfx). The touchpad's click holds the map (INPUT.map: Pad17, beside d-pad ↑), a flick on
- * it turns a panel's tabs (pageStep). No microphone: nothing in a hack-and-slash is voiced. Every extra has another
- * way in, so the game is whole on any controller */
+ * Controller) fine-tunes the right stick's aim (DS_aim) and pans the passive tree. The speaker plays a potion, a pickup
+ * and the small sounds of his own hands (a grip, a lock, a page: sfxAt, 71-hands.js) from the controller (padSfx). The
+ * touchpad's click holds the map (INPUT.map: Pad17, beside d-pad ↑), a flick on it turns a panel's tabs (pageStep). No
+ * microphone: nothing in a hack-and-slash is voiced. Every extra has another way in, so the game is whole on any controller */
 const DS = E.DualSense ? E.DualSense.attach(game, { light: true, triggers: true, gyro: true, speaker: true }) : null;
 const DSX = { light: '', flash: 0, flashC: null, l2: '', r2: '', gyro: [0, 0] };
 /** a sound from the controller's speaker while the player has it on (else as sfx plays it) */
