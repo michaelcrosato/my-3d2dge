@@ -221,6 +221,8 @@ if (!SKIP.has('7')) for (const id of ['molten-throne', 'proving-grounds', 'lante
     await tick(page, 1);
     const title = await page.evaluate(() => window.__count.n);
     await play(page, id); await tick(page, 1); await page.evaluate(() => { window.__count.n = 0; }); await tick(page, 3);
+    // (the boot screen is put away on the browser's own clock, .4 s after play has begun. The game's five seconds here are over in one of its, stepped in one go: without this the look came before that timer had its turn)
+    await page.waitForFunction(() => { const b = document.getElementById('e3-boot'); return !b || b.hidden; }, null, { timeout: 15000, polling: 50 });
     const vis = await page.evaluate(() => { const cv = document.getElementById('screen'), up = new Set(); for (let e = cv; e; e = e.parentElement) up.add(e); const out = [];
       for (const e of document.body.querySelectorAll('*')) { if (up.has(e) || ['SCRIPT', 'STYLE', 'TEMPLATE'].includes(e.tagName)) continue; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0) out.push(e.tagName + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '')); }
       return { out: out.slice(0, 6), n: out.length, cursor: getComputedStyle(cv).cursor }; });
